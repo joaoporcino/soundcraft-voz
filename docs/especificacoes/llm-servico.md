@@ -1,7 +1,7 @@
 ## Situação atual
 
 - Estado: Integração com provedores e limite persistente implementada em simulação.
-- Integração: Serviço e terminal locais; Gemini, OpenAI e Anthropic opcionais.
+- Integração: Serviço e terminal locais; Gemini, OpenAI, Anthropic e Jev opcionais.
 - Validação: Testes de componentes e HTTP locais passaram com transporte simulado; nenhuma chamada real ou teste em equipamento físico.
 
 # Integração opcional de LLM ao serviço
@@ -22,3 +22,5 @@ O contrato distingue explicitamente `set_points` (valor absoluto de 0 a 100) e `
 - Com opção explícita, validar o pedido e o resultado e exigir confirmação distinta antes de enviar; texto reconhecido localmente não chama provedor.
 - Testar entrada maliciosa, resposta inválida, recusa de ação/ambiguidade, erro, mudança durante espera, desconexão, pausa, cliente abandonado e ausência de reenvio com serviço e transporte simulados. Cobertura por componentes e testes HTTP de integração passaram.
 - Nenhuma chave ou transcrição persistida pela integração; testes automatizados não usam credenciais ou serviços reais. Custo, endpoint, privacidade e capacidade reais seguem sem validação.
+
+A opção `jev` foi integrada parcialmente ao mesmo fluxo, com gramática local restrita e concordância da classificação; inclui ações de canal e contratos separados de consulta e cadastro. A cobertura atual e as demais operações pendentes estão em [integração Jev](integracao-jev.md) e [matriz provisória](../matriz-integracao-jev.md). Nenhuma ação real é validada por esses testes.

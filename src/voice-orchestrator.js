@@ -3,6 +3,8 @@ import { createModePolicy } from './mode-policy.js';
 import { createVoiceActivation } from './voice-activation.js';
 import { validateToolProposal } from './tool-validation.js';
 import { AmbiguousFaderScaleError, parseFaderPoints } from './fader-scale.js';
+import { parseMixerBatch } from './mixer-batch-contract.js';
+import { parseMixedBatch, projectMixedBatchForProvider } from './mixed-batch-contract.js';
 
 function localProposal(command) {
   if (command.action === 'points_absolute' || command.action === 'points_relative') {
@@ -24,6 +26,20 @@ function parseErrorIsUnknownCommand(error) {
   return error instanceof Error && error.message.startsWith('Comando não reconhecido.');
 }
 
+function hasUnsegmentedActionCue(text) {
+  // A strict batch parse has already failed. Do not give the single-action LLM
+  // path a chance to silently discard the rest of a compound utterance.
+  const withoutPolitePrefix = text.replace(/^\s*por favor,\s*/iu, '');
+  const verbs = /\b(?:mutar|muta|mute|silenciar|silencia|silencie|desmutar|desmuta|desmute|ligar|ligue|desligar|desligue|aumentar|aumente|aumenta|reduzir|reduza|diminuir|diminua|diminui|abaixar|abaixe|abaixa|subir|suba|ajustar|ajuste|definir|colocar|coloque)\b/giu;
+  return /(?:\s+e(?:\s+depois)?\s+|;|,(?=\s)|\b(?:depois|tamb[eé]m|ent[aã]o|mas|por[eé]m|contudo|todavia|n[aã]o|nunca|jamais|nem)\b|\b(?:em seguida|al[eé]m disso|bem como)\b|[.!?]\s+\p{L})/iu.test(withoutPolitePrefix) ||
+    [...withoutPolitePrefix.matchAll(/\bcanal\b/giu)].length > 1 || [...withoutPolitePrefix.matchAll(verbs)].length > 1;
+}
+
+function sameCommand(left, right) {
+  return left.action === right.action && left.channel === right.channel &&
+    (left.db ?? null) === (right.db ?? null) && (left.points ?? null) === (right.points ?? null);
+}
+
 /**
  * Coordinates textual activation and interpretation into a proposal only.
  * It deliberately has no mixer transport and never executes a command.
@@ -34,6 +50,7 @@ export function createVoiceOrchestrator({
   provider = null,
   authorizeActivation,
   authorizeCommand,
+  authorizeRegistry,
   now,
   windowMs,
 } = {}) {
@@ -83,6 +100,14 @@ export function createVoiceOrchestrator({
     }
   }
 
+  function registryAuthorized(inputId, item) {
+    try {
+      return typeof authorizeRegistry === 'function' && authorizeRegistry(inputId, item) === true;
+    } catch {
+      return false;
+    }
+  }
+
   async function process({ inputId, text, consentToProvider = false } = {}) {
     // This gate precedes activation, the local parser, and every provider call.
     if (!allowed(inputId)) {
@@ -119,6 +144,120 @@ export function createVoiceOrchestrator({
     const generation = (generations.get(inputId) ?? 0) + 1;
     generations.set(inputId, generation);
     const currentPolicyGeneration = policyGeneration;
+    const mixed = parseMixedBatch(activationResult.request);
+
+    if (mixed) {
+      const projection = projectMixedBatchForProvider(mixed);
+      if (!projection || !provider || typeof provider.interpretMixedBatch !== 'function') {
+        return { status: 'unavailable', reason: 'provider_mixed_batch_unavailable', inputId };
+      }
+      if (typeof provider.status === 'function') {
+        try {
+          if (provider.status().available !== true) return { status: 'unavailable', reason: 'provider_unavailable', inputId };
+        } catch { return { status: 'unavailable', reason: 'provider_unavailable', inputId }; }
+      }
+      if (consentToProvider !== true) return { status: 'consent-required', inputId };
+
+      const authorizeItems = () => {
+        for (const item of mixed) {
+          if (item.family === 'registry_creation' || item.family === 'registry_query') {
+            if (!registryAuthorized(inputId, item)) return { status: 'denied', reason: 'registry_not_authorized' };
+          } else {
+            try {
+              validateToolProposal(item.candidate, { authorize: authorizeCommand });
+            } catch (error) {
+              return { status: error?.code === 'not_authorized' || error?.code === 'authorization_failed' ? 'denied' : 'clarification',
+                reason: error?.code ?? 'mixed_batch_invalid_command' };
+            }
+          }
+        }
+        return null;
+      };
+      const authorizationFailure = authorizeItems();
+      if (authorizationFailure) return { ...authorizationFailure, inputId };
+
+      let interpreted;
+      try {
+        interpreted = await provider.interpretMixedBatch({ text: activationResult.request, consent: true });
+      } catch {
+        return { status: 'interpretation-failed', inputId };
+      }
+
+      if (!allowed(inputId)) return { status: 'blocked', reason: 'mode_or_input_not_allowed', inputId };
+      if (!activationAuthorized(inputId)) return { status: 'denied', inputId };
+      if (generations.get(inputId) !== generation || policyGeneration !== currentPolicyGeneration) {
+        return { status: 'cancelled', inputId };
+      }
+      const reauthorizationFailure = authorizeItems();
+      if (reauthorizationFailure) return { ...reauthorizationFailure, inputId };
+      if (!Array.isArray(interpreted) || interpreted.length !== projection.length) {
+        return { status: 'clarification', reason: 'mixed_batch_response_mismatch', inputId };
+      }
+      const intentKeys = intent => Object.keys(intent ?? {}).sort();
+      for (let index = 0; index < projection.length; index += 1) {
+        const expected = projection[index], actual = interpreted[index];
+        if (!actual || typeof actual !== 'object' || Array.isArray(actual) ||
+            Object.keys(actual).length !== 5 ||
+            actual.id !== expected.id || actual.order !== expected.order || actual.family !== expected.family ||
+            typeof actual.confidence !== 'number' || !Number.isFinite(actual.confidence) || actual.confidence < 0.8 || actual.confidence > 1 ||
+            !actual.intent || typeof actual.intent !== 'object' || Array.isArray(actual.intent) ||
+            intentKeys(actual.intent).join('\0') !== intentKeys(expected.intent).join('\0') ||
+            intentKeys(expected.intent).some(key => actual.intent[key] !== expected.intent[key])) {
+          return { status: 'clarification', reason: 'mixed_batch_provider_disagreement', inputId };
+        }
+      }
+      return { status: 'mixed-batch-proposal', inputId, source: 'provider', items: mixed, request: activationResult.request,
+        requiresConfirmation: true, confirmed: false };
+    }
+
+    const batch = parseMixerBatch(activationResult.request);
+
+    if (batch) {
+      if (!provider || typeof provider.interpretBatch !== 'function') {
+        return { status: 'unavailable', reason: 'provider_batch_unavailable', inputId };
+      }
+      if (typeof provider.status === 'function') {
+        try {
+          if (provider.status().available !== true) return { status: 'unavailable', reason: 'provider_unavailable', inputId };
+        } catch { return { status: 'unavailable', reason: 'provider_unavailable', inputId }; }
+      }
+      if (consentToProvider !== true) return { status: 'consent-required', inputId };
+
+      let interpreted;
+      try {
+        interpreted = await provider.interpretBatch({ text: activationResult.request, consent: true });
+      } catch {
+        return { status: 'interpretation-failed', inputId };
+      }
+
+      if (!allowed(inputId)) return { status: 'blocked', reason: 'mode_or_input_not_allowed', inputId };
+      if (!activationAuthorized(inputId)) return { status: 'denied', inputId };
+      if (generations.get(inputId) !== generation || policyGeneration !== currentPolicyGeneration) {
+        return { status: 'cancelled', inputId };
+      }
+      if (!Array.isArray(interpreted) || interpreted.length !== batch.length) {
+        return { status: 'clarification', reason: 'batch_response_mismatch', inputId };
+      }
+
+      const proposals = [];
+      for (let index = 0; index < batch.length; index += 1) {
+        const local = batch[index];
+        let expected, validation;
+        try {
+          expected = validateToolProposal(local.candidate, { authorize: () => true }).command;
+          validation = validateToolProposal(interpreted[index], { authorize: authorizeCommand });
+        } catch (error) {
+          return { status: error?.code === 'not_authorized' || error?.code === 'authorization_failed' ? 'denied' : 'clarification',
+            reason: error?.code ?? 'batch_invalid_proposal', inputId };
+        }
+        if (!sameCommand(validation.command, expected)) {
+          return { status: 'clarification', reason: 'batch_provider_disagreement', inputId };
+        }
+        proposals.push(validation.command);
+      }
+      return { status: 'batch-proposal', inputId, source: 'provider', proposals,
+        requiresConfirmation: true, confirmed: false };
+    }
 
     let proposal;
     let source = 'local';
@@ -130,6 +269,9 @@ export function createVoiceOrchestrator({
       }
       if (!parseErrorIsUnknownCommand(error)) {
         return { status: 'clarification', reason: 'local_command_invalid', inputId };
+      }
+      if (hasUnsegmentedActionCue(activationResult.request)) {
+        return { status: 'clarification', reason: 'batch_segmentation_incomplete', inputId };
       }
       if (!provider || typeof provider.interpret !== 'function') {
         return { status: 'unavailable', reason: 'local_command_unrecognized', inputId };

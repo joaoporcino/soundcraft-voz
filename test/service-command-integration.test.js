@@ -60,6 +60,10 @@ test('comandos locais rejeitam origem web, credencial inválida e parâmetros ex
     assert.equal((await post({}, { mode: 'passage' })).status, 401);
     assert.equal((await post({ 'x-soundcraft-token': manifest.token, origin: 'https://example.com' }, { mode: 'passage' })).status, 403);
     assert.equal((await post({ 'x-soundcraft-token': manifest.token }, { mode: 'passage', authorized: true })).status, 400);
+    const cancelUrl = `http://127.0.0.1:${service.address.port}/commands/cancel`;
+    const cancel = headers => globalThis.fetch(cancelUrl, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ id: 'teste' }) });
+    assert.equal((await cancel({})).status, 401);
+    assert.equal((await cancel({ 'x-soundcraft-token': manifest.token, origin: 'https://example.com' })).status, 403);
     assert.equal(service.commands.getStatus().mode, 'paused');
   } finally { await service.close(); await rm(dir, { recursive: true, force: true }); }
 });

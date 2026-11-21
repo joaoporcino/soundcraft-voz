@@ -6,6 +6,12 @@
 
 # Equipes, papéis e formação da sessão
 
+**Criação assistida:** grupo e papel podem ser propostos pelo contrato genérico de provedor e criados após confirmação e revisão transacional. Associações e alterações de formação também usam propostas e métodos revisados, como descrito abaixo. Ver [integração por provedor](integracao-jev.md).
+
+**Relações assistidas:** as dez variantes de inclusão e remoção de integrante, função habitual, grupo, participante e papel por sessão aceitam nomes únicos ou IDs explícitos, são revistas pelo operador e usam os métodos transacionais `Reviewed`. Referências ausentes ou ambíguas pedem esclarecimento; o provedor recebe somente a intenção, não nomes ou IDs. Não se infere identidade, presença ou permissão pelo papel.
+
+**Consulta assistida:** formação por sessão e integrantes por grupo podem ser consultados com nome único ou ID explicitamente informado, resolvido localmente em transação de leitura. Homônimos e dados ausentes exigem esclarecimento; a consulta não identifica o falante nem altera a formação.
+
 **Rodada em 20/11/2026:** variantes revisadas para inclusão e remoção de integrante, função habitual, grupo, participante e papel efetivo verificam na transação os dados e relações selecionados. O CMD usa essas variantes; operações legadas mantêm seus contratos. A revisão da formação completa pode recusar alterações em outros integrantes da mesma sessão. Sem mudança de esquema ou backup. Quatorze testes próprios passaram, inclusive concorrência por segunda conexão; suíte compartilhada 400/400 com simulação. Os parágrafos seguintes descrevem historicamente as telas anteriores a esta rodada.
 
 No CMD é possível adicionar integrante a partir da lista do grupo, com seleção de pessoa existente e revisão explícita. A tela reconsulta grupo e pessoa antes da operação e delega duplicidade e referências ao comando de domínio; não cria papel nem participação em sessão automaticamente. O contrato de inclusão anterior não recebe revisão dos objetos relacionados: alterações após a recarga e antes da gravação não são detectadas como revisão. Funções e formação também têm telas próprias, descritas abaixo. Testes com banco temporário cobrem inclusão, duplicidade, cancelamento e ausência de função automática.

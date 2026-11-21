@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { getConfigDirectory } from './config.js';
 import { MANIFEST } from './local-service.js';
 import { loadVoiceInputs, saveVoiceInputs } from './voice-input-config.js';
+import { parseServiceStatusQuery } from './service-status-assist.js';
 
 const SERVICE_ENTRY = fileURLToPath(import.meta.url);
 const DEFAULT_START_TIMEOUT_MS = 8000;
@@ -189,8 +190,8 @@ export async function runLocalServiceCli(args = process.argv.slice(2), {
     }
     if (command === 'llm') {
       if (!((args.length === 2 && ['none', 'reconhecer-restauracao'].includes(args[1])) ||
-          (args.length === 4 && ['gemini', 'openai', 'anthropic'].includes(args[1]) && args[2]?.trim() && /^[1-9]\d*$/.test(args[3])))) {
-        throw new Error('Uso: llm none | llm reconhecer-restauracao | llm gemini|openai|anthropic MODELO LIMITE_DIARIO');
+          (args.length === 4 && ['gemini', 'openai', 'anthropic', 'jev'].includes(args[1]) && args[2]?.trim() && /^[1-9]\d*$/.test(args[3])))) {
+        throw new Error('Uso: llm none | llm reconhecer-restauracao | llm gemini|openai|anthropic|jev MODELO LIMITE_DIARIO');
       }
       const running = await getStatus(directory);
       if (!running) throw new Error('Serviço local parado ou indisponível.');
@@ -200,6 +201,32 @@ export async function runLocalServiceCli(args = process.argv.slice(2), {
       const result = await request(running.manifest, endpoint, 'POST', 5000, body);
       stdout(JSON.stringify(result, null, 2));
       return result.ok === true ? 0 : 1;
+    }
+    if (command === 'cadastro-llm') {
+      if (args.length !== 3 || args[1] !== '--consinto' || !args[2]?.trim()) throw new Error('Uso: cadastro-llm --consinto FRASE; inclua o nome entre aspas.');
+      const running = await getStatus(directory);
+      if (!running) throw new Error('Serviço local parado ou indisponível.');
+      stderr('A categoria da ação será enviada ao provedor selecionado e poderá gerar custo; o limite não limita gastos.');
+      const result = await request(running.manifest, '/llm/registry-create', 'POST', 70000, { text: args[2], consent: true });
+      stdout(JSON.stringify(result, null, 2));
+      return result.status === 'proposal' ? 0 : 1;
+    }
+    if (command === 'cadastro-confirmar' || command === 'cadastro-cancelar') {
+      if (command === 'cadastro-confirmar' ? args.length !== 2 || !args[1]?.trim() : args.length > 2 || (args.length === 2 && !args[1]?.trim())) throw new Error('Uso: cadastro-confirmar ID | cadastro-cancelar [ID]');
+      const running = await getStatus(directory);
+      if (!running) throw new Error('Serviço local parado ou indisponível.');
+      const result = await request(running.manifest, command === 'cadastro-confirmar' ? '/llm/registry-confirm' : '/llm/registry-cancel', 'POST', 5000, args[1] ? { id: args[1] } : {});
+      stdout(JSON.stringify(result, null, 2));
+      return ['created', 'updated', 'proposed', 'cancelled'].includes(result.status) ? 0 : 1;
+    }
+    if (command === 'consulta-llm') {
+      if (args.length !== 3 || args[1] !== '--consinto' || !args[2]?.trim()) throw new Error('Uso: consulta-llm --consinto "listar pessoas"');
+      const manifest = parseServiceStatusQuery(args[2]) ? await readManifest(directory) : (await getStatus(directory))?.manifest;
+      if (!manifest) throw new Error('Serviço local parado ou indisponível.');
+      stderr('O pedido será enviado ao provedor selecionado e poderá gerar custo; o limite de tentativas não limita gastos.');
+      const result = await request(manifest, '/llm/registry-query', 'POST', 70000, { text: args[2], consent: true });
+      stdout(JSON.stringify(result, null, 2));
+      return result.status === 'ok' ? 0 : 1;
     }
     if (command === 'voz-entrada') {
       if (args.length === 2 && args[1] === 'listar') {
@@ -265,22 +292,23 @@ export async function runLocalServiceCli(args = process.argv.slice(2), {
       stdout(JSON.stringify(result, null, 2));
       return result.status === 'ready' ? 0 : 1;
     }
-    if (['modo', 'entradas', 'texto', 'confirmar', 'voz-iniciar', 'voz-capturar', 'voz-cadastro'].includes(command)) {
+    if (['modo', 'entradas', 'texto', 'confirmar', 'cancelar', 'voz-iniciar', 'voz-capturar', 'voz-cadastro'].includes(command)) {
       const voiceCommand = command.startsWith('voz-');
       if (command === 'entradas' ? args.length !== 3 || !args[1]?.trim() || !args[2]?.trim() : voiceCommand ? args.length > 2 || (args.length === 2 && !args[1]?.trim()) : args.length !== 2 || !args[1]?.trim()) throw new Error('Argumentos inválidos; coloque frases entre aspas.');
       const running = await getStatus(directory);
       if (!running) throw new Error('Serviço local parado ou indisponível.');
-      const endpoint = { modo: '/commands/mode', entradas: '/commands/mode-config', texto: '/commands/text', confirmar: '/commands/confirm',
+      const endpoint = { modo: '/commands/mode', entradas: '/commands/mode-config', texto: '/commands/text', confirmar: '/commands/confirm', cancelar: '/commands/cancel',
         'voz-iniciar': '/voice/start', 'voz-capturar': '/voice/capture', 'voz-cadastro': '/voice/capture-assignment' }[command];
       const body = command === 'modo' ? { mode: { pausa: 'paused', passagem: 'passage', culto: 'worship' }[args[1]] ?? args[1] }
         : command === 'entradas' ? { passageInputs: args[1] === '-' ? [] : args[1].split(','), masterInputId: args[2] === '-' ? null : args[2] }
-        : command === 'texto' ? { text: args[1] } : command === 'confirmar' ? { id: args[1] }
+        : command === 'texto' ? { text: args[1] } : ['confirmar', 'cancelar'].includes(command) ? { id: args[1] }
           : args[1] ? { inputId: args[1] } : {};
       const result = await request(running.manifest, endpoint, 'POST', voiceCommand ? 210000 : 5000, body);
       stdout(JSON.stringify(result, null, 2));
-      return ['sent', 'proposal', 'clarification', 'waiting', 'ready'].includes(result.status) || result.ok === true ? 0 : 1;
+      return ['sent', 'batch-completed', 'proposal', 'clarification', 'waiting', 'ready'].includes(result.status) ||
+        (command === 'cancelar' && result.status === 'cancelled') || result.ok === true ? 0 : 1;
     }
-    stdout('Uso: node src/local-service-cli.js <start|status|stop|painel|resposta-simulada listar|configurar JSON|enfileirar DESTINATARIO TEXTO|concluir ID|falhar ID|cancelar ID|modo pausa|modo passagem|modo culto|entradas principal,outra principal|sessao ID|nenhuma|texto "mesa, mute canal 3"|texto-entrada ENTRADA FRASE|texto-entrada-llm ENTRADA --consinto FRASE|voz-entrada listar|voz-entrada definir ENTRADA DISPOSITIVO|- CANAL|voz-entrada remover ENTRADA|llm none|llm reconhecer-restauracao|llm gemini|openai|anthropic MODELO LIMITE_DIARIO|texto-llm --consinto "mesa, pedido"|confirmar ID|voz-iniciar [ENTRADA]|voz-aceitar-dispositivo REVISAO [ENTRADA]|voz-capturar [ENTRADA]|voz-cadastro [ENTRADA]|voz-capturar-llm --consinto [ENTRADA]>');
+    stdout('Uso: node src/local-service-cli.js <start|status|stop|painel|resposta-simulada listar|configurar JSON|enfileirar DESTINATARIO TEXTO|concluir ID|falhar ID|cancelar ID|modo pausa|modo passagem|modo culto|entradas principal,outra principal|sessao ID|nenhuma|texto "mesa, mute canal 3"|texto-entrada ENTRADA FRASE|texto-entrada-llm ENTRADA --consinto FRASE|voz-entrada listar|voz-entrada definir ENTRADA DISPOSITIVO|- CANAL|voz-entrada remover ENTRADA|llm none|llm reconhecer-restauracao|llm gemini|openai|anthropic|jev MODELO LIMITE_DIARIO|texto-llm --consinto "mesa, pedido"|consulta-llm --consinto "listar pessoas"|cadastro-llm --consinto FRASE|cadastro-confirmar ID|cadastro-cancelar [ID]|confirmar ID|cancelar ID|voz-iniciar [ENTRADA]|voz-aceitar-dispositivo REVISAO [ENTRADA]|voz-capturar [ENTRADA]|voz-cadastro [ENTRADA]|voz-capturar-llm --consinto [ENTRADA]>');
     return command ? 2 : 0;
   } catch (error) {
     stderr(`Erro no serviço local: ${error.message}`);

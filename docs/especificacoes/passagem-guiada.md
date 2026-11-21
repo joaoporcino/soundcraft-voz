@@ -1,13 +1,17 @@
 ## Situação atual
 
 - Estado: Revisão guiada e correção com histórico implementadas.
-- Integração: Terminal de cadastro e SQLite; captura manual pelo serviço produz propostas sem comandar a mesa.
+- Integração: Terminal de cadastro e SQLite; captura manual pelo serviço produz propostas, e consulta assistida por provedor lê a passagem sem comandar a mesa.
 - Validação: Testes de terminal, migração e backup com bancos temporários; conferência física depende do usuário.
 
 
 **Entrega em 20/11/2026:** o CMD corrige fonte e voz com revisão da proposta e das referências selecionadas na mesma transação; voz admite desconhecido. Os comandos anteriores permanecem disponíveis. Doze testes específicos com bancos temporários cobriram concorrência entre conexões, cancelamento e recusas; suíte Node 362/362, ESLint e verificação documental passaram. A recarga da tela foi conferida em 45 testes do menu. Não houve alteração de esquema ou backup, nem validação física. Tokens não autenticam, não comprovam estado físico e não detectam mudanças revertidas.
 
 # Passagem de som guiada
+
+**Consulta e revisão assistida:** `mostrar passagem` pode ser solicitado por sessão com nome único ou ID explícito por meio do contrato genérico de provedor. Confirmação, rejeição ou revogação dos tipos suportados usam item por ID explícito, revisão local e confirmação separada. Correção de fonte/voz e substituição de vínculo usam variantes com referências revisadas e também exigem confirmação; na substituição são mostradas entradas afetadas. A referência não é enviada ao provedor. As revisões não abrangem necessariamente todos os registros relacionados e não comprovam conexão física. Ver [integração por provedor](integracao-jev.md).
+
+O mesmo fluxo permite propor correção global de pessoa ou equipamento por ID explícito e sessão de contexto, com os novos valores explícitos. Apresenta antes/depois e alerta que outras sessões podem ser afetadas; confirmação separada verifica sessão e cadastro na transação e registra histórico. Testes de integração usam banco temporário e provedor simulado, não dados físicos.
 
 **Entrega em 20/11/2026:** `passagem substituir-referencias-revisadas SESSAO vinculo ID REVISAO PESSOA EQUIPAMENTO CANAL REV_PESSOA REV_EQUIPAMENTO` exige revisões do vínculo e entradas e das novas referências na mesma transação; `passagem substituir` mantém o contrato anterior, sem revisão das referências. O CMD usa a nova variante com confirmação explícita. Oito testes específicos, suíte Node 370/370, ESLint e verificação documental passaram; backup restaurado preservou histórico e proposta pendente. Bancos temporários e serviços simulados; sem validação física. Tokens não autenticam, não comprovam estado físico e não detectam mudanças revertidas.
 

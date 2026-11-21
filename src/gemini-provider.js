@@ -9,7 +9,7 @@ const RESPONSE_SCHEMA = {
   properties: {
     intent: { type: 'STRING', enum: ['command', 'query', 'clarify', 'unknown'] },
     target: { type: 'STRING', nullable: true },
-    action: { type: 'STRING', enum: ['mute', 'unmute', 'set_level', 'adjust_level', 'set_points', 'adjust_points', 'none'] },
+    action: { type: 'STRING', enum: ['mute', 'unmute', 'set_level', 'adjust_level', 'set_points', 'adjust_points', 'create_registry', 'manage_team', 'review_soundcheck', 'propose_physical_link', 'create_physical_point', 'manage_assignment', 'correct_soundcheck', 'bind_input_source', 'unbind_input_source', 'set_aux_config', 'corrigir_pessoa_global', 'corrigir_equipamento_global', 'none'] },
     value: { type: 'NUMBER', nullable: true },
     relative: { type: 'BOOLEAN' },
     clarification: { type: 'STRING', nullable: true },
@@ -36,7 +36,7 @@ function validateInterpretation(value) {
   if (Object.keys(value).some((key) => !allowed.has(key))) fail('invalid_response_schema');
   if (!['command', 'query', 'clarify', 'unknown'].includes(value.intent)) fail('invalid_response_schema');
   if (value.target !== null && (typeof value.target !== 'string' || value.target.length > 160)) fail('invalid_response_schema');
-  if (!['mute', 'unmute', 'set_level', 'adjust_level', 'set_points', 'adjust_points', 'none'].includes(value.action)) fail('invalid_response_schema');
+  if (!['mute', 'unmute', 'set_level', 'adjust_level', 'set_points', 'adjust_points', 'create_registry', 'manage_team', 'review_soundcheck', 'propose_physical_link', 'create_physical_point', 'manage_assignment', 'correct_soundcheck', 'bind_input_source', 'unbind_input_source', 'set_aux_config', 'corrigir_pessoa_global', 'corrigir_equipamento_global', 'none'].includes(value.action)) fail('invalid_response_schema');
   if (value.value !== null && (typeof value.value !== 'number' || !Number.isFinite(value.value))) fail('invalid_response_schema');
   if (typeof value.relative !== 'boolean') fail('invalid_response_schema');
   if (value.clarification !== null && (typeof value.clarification !== 'string' || value.clarification.length > 500)) {

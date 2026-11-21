@@ -4,6 +4,8 @@
 - Integração: Terminal e SQLite; não altera roteamento da mesa.
 - Validação: Testes com banco temporário; capacidade e caminhos físicos não verificados.
 
+**Integração por provedor:** a quantidade AUX pode ser alterada somente por proposta explícita e confirmação separada. A revisão compara transacionalmente a quantidade e origem atuais e o maior AUX global apresentado; a regra que impede redução incompatível continua em vigor. O método legado é preservado. Testes com banco temporário e provedores simulados cobrem sucesso, negação, cancelamento, falhas e concorrência; não comprovam capacidade física da mesa. Evidências no [plano](../plano-de-execucao.md) e na [matriz](../matriz-integracao-jev.md).
+
 # Cadastro de retornos AUX
 
 **Rodada em 20/11/2026:** o CMD usa variantes revisadas de criação de retorno e proposta de vínculo, conferindo sessão, configuração ou referências apresentadas dentro da transação da gravação. A revisão do retorno inclui a contagem exibida de pessoas confirmadas. Os comandos anteriores continuam disponíveis; a proposta permanece pendente até confirmação separada. Sem alteração de esquema ou backup. Testes direcionados passaram 62/62; suíte compartilhada 400/400 com simulação. Os três primeiros parágrafos de contrato abaixo descrevem historicamente as telas antes desta rodada.

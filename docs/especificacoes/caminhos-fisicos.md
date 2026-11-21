@@ -1,10 +1,16 @@
 ## Situação atual
 
 - Estado: Cadastro de caminhos e propostas por fala restrita implementados.
-- Integração: Terminal, SQLite e captura manual do serviço; sem LLM neste fluxo.
+- Integração: Terminal, SQLite e captura manual do serviço; contratos genéricos por provedor para criação restrita de dispositivos e pontos, proposta de ligação e consultas.
 - Validação: Testes com dados temporários e worker simulado; patch e ligações reais não verificados.
 
+O fluxo de propostas por provedor inclui criação restrita dos oito tipos de ponto, com dados resolvidos localmente e confirmação separada; referências usam revisão transacional existente. Veja [integração Jev](integracao-jev.md) e a [matriz](../matriz-integracao-jev.md). Testes simulados não verificam a instalação física.
+
 # Caminhos físicos, patch e propostas por voz
+
+**Criação assistida:** o contrato genérico de provedor pode propor cadastro de dispositivo com nome e tipo, ponto físico ou uma ligação física, interna ou patch, sujeito a revisão e confirmação. A ligação permanece proposta e requer revisão posterior para confirmação; nenhuma dessas ações configura fisicamente o equipamento. Ver [integração por provedor](integracao-jev.md).
+
+**Consulta assistida:** ligações por sessão e caminho por sessão e ponto usam referências locais por nome único ou ID explícito, resolvidas na mesma transação de leitura. Não alteram nem comprovam patch físico.
 
 **Rodada em 20/11/2026:** o CMD usa variantes revisadas para criar pontos com referências e propor ligações, conferindo na transação sessão e referências selecionadas. Pontos de canal, mix e outro não selecionam referência externa e mantêm o comando existente. Comandos anteriores, destino desconhecido, proposta pendente e confirmação separada foram preservados; sem alteração de esquema ou backup. Testes direcionados passaram 63/63; suíte compartilhada 400/400 com simulação. Os quatro primeiros parágrafos do modelo abaixo descrevem historicamente as telas antes desta rodada.
 

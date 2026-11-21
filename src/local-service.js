@@ -22,6 +22,11 @@ import { parseSoundcheckCommand } from './soundcheck-cli.js';
 import { fileURLToPath, URL } from 'node:url';
 import { parsePhysicalRegistryCommand } from './physical-registry-cli.js';
 import { soundcheckRevision } from './soundcheck-review.js';
+import { dispatchRegistryQuery, parseRegistryQuery, parseReferencedRegistryQuery, parseSignalPathQuery, referencedQueryPrompt, REGISTRY_QUERY_CONTEXT } from './registry-query.js';
+import { createRegistryCreationFlow } from './registry-creation-flow.js';
+import { createMixedRegistryAdapter } from './mixed-registry-adapter.js';
+import { parseServiceStatusQuery, serviceStatusQueryPrompt, dispatchServiceStatusQuery, SERVICE_STATUS_QUERY_CONTEXT } from './service-status-assist.js';
+import { parseEquipmentFilterQuery, equipmentFilterQueryPrompt, dispatchEquipmentFilterQuery } from './equipment-filter-query.js';
 
 const DEFAULT_PORT = 43129;
 const MANIFEST = 'local-service.json';
@@ -103,6 +108,8 @@ export async function createLocalService({
   catch (error) { voiceConfigError = error; }
   const extraVoiceInputs = await loadVoiceInputs({ directory: runtimeDirectory });
   llm ??= createServiceLlm({ directory: runtimeDirectory });
+  const registryCreations = createRegistryCreationFlow({ provider: llm, registryPath: path.join(runtimeDirectory, 'cadastros.sqlite') });
+  const mixedRegistryAdapter = createMixedRegistryAdapter({ registryPath: path.join(runtimeDirectory, 'cadastros.sqlite') });
   const voiceConfigs = Object.fromEntries([['principal', voiceConfig], ...extraVoiceInputs.map(({ inputId, device, channel }) => [inputId, { ...voiceConfig, device, channel }])]);
   const voice = createVoicePool({ configs: voiceConfigs, createVoice, createWorker: config => {
     if (voiceConfigError) throw voiceConfigError;
@@ -111,6 +118,10 @@ export async function createLocalService({
   const commands = createServiceCommandFlow({
     modeConfig,
     provider: llm,
+    registryPath: path.join(runtimeDirectory, 'cadastros.sqlite'),
+    mixedRegistryAdapter,
+    // This callback is reachable through the authenticated administrative routes only.
+    authorizeRegistry: () => true,
     getInputContext: inputId => {
       if (activeSessionId === null) return null;
       const registry = openRegistry(path.join(runtimeDirectory, 'cadastros.sqlite'));
@@ -282,14 +293,18 @@ export async function createLocalService({
       setImmediate(() => { void close(); });
       return;
     }
-    if (request.method === 'POST' && ['/commands/mode', '/commands/mode-config', '/commands/session', '/commands/text', '/commands/confirm', '/voice/start', '/voice/capture', '/voice/capture-assignment', '/config/prepare', '/llm/configure', '/llm/acknowledge-restore', '/responses/simulation/configure', '/responses/simulation/enqueue', '/responses/simulation/complete', '/responses/simulation/cancel'].includes(request.url)) {
+    if (request.method === 'POST' && ['/commands/mode', '/commands/mode-config', '/commands/session', '/commands/text', '/commands/confirm', '/commands/cancel', '/voice/start', '/voice/capture', '/voice/capture-assignment', '/config/prepare', '/llm/configure', '/llm/acknowledge-restore', '/llm/registry-query', '/llm/registry-create', '/llm/registry-confirm', '/llm/registry-cancel', '/responses/simulation/configure', '/responses/simulation/enqueue', '/responses/simulation/complete', '/responses/simulation/cancel'].includes(request.url)) {
       if (request.headers.origin !== undefined) { response.writeHead(403).end(); return; }
       void (async () => {
         let abandoned = false;
         let requestGeneration;
         let requestInput = 'principal';
         let unreportedVoiceProposal;
+        let unreportedRegistryProposal;
+        let runningCommandConfirmation;
         response.on('close', () => {
+          if (!response.writableFinished && unreportedRegistryProposal !== undefined) registryCreations.cancel(unreportedRegistryProposal);
+          if (!response.writableFinished && runningCommandConfirmation !== undefined) commands.invalidateProposal(runningCommandConfirmation);
           if (!response.writableFinished && unreportedVoiceProposal !== undefined) {
             try {
               const registry = openRegistry(path.join(runtimeDirectory, 'cadastros.sqlite'));
@@ -309,7 +324,56 @@ export async function createLocalService({
           const targetValid = !needsTarget || await checkTarget();
           if (abandoned || state === 'encerrando' || state === 'encerrado') return;
           let result;
-          if (request.url === '/config/prepare' && hasOnly(body, [])) {
+          if (request.url === '/llm/registry-create' && hasOnly(body, ['text', 'consent']) && typeof body.text === 'string' && typeof body.consent === 'boolean') {
+            result = await registryCreations.propose({ text: body.text, consent: body.consent, authorize: () => true,
+              isActive: () => !abandoned && state !== 'encerrando' && state !== 'encerrado' });
+            if (result.status === 'proposal') unreportedRegistryProposal = result.id;
+          } else if (request.url === '/llm/registry-confirm' && hasOnly(body, ['id']) && typeof body.id === 'string') {
+            result = registryCreations.confirm({ id: body.id, authorize: () => true });
+          } else if (request.url === '/llm/registry-cancel' && hasOnly(body, ['id']) && (body.id === undefined || typeof body.id === 'string')) {
+            result = registryCreations.cancel(body.id);
+          } else if (request.url === '/llm/registry-query' && hasOnly(body, ['text', 'consent']) && typeof body.text === 'string' &&
+              typeof body.consent === 'boolean' && body.text.length <= 2000) {
+            const reference = parseSignalPathQuery(body.text) ?? parseReferencedRegistryQuery(body.text);
+            const statusTarget = parseServiceStatusQuery(body.text);
+            const equipmentFilter = parseEquipmentFilterQuery(body.text);
+            const target = statusTarget ?? equipmentFilter?.target ?? reference?.target ?? parseRegistryQuery(body.text);
+            if (!target) result = { status: 'clarification', reason: 'unsupported_query' };
+            else if (!body.consent) result = { status: 'consent-required' };
+            else if (llm.status().available !== true || typeof llm.getRevision !== 'function') result = { status: 'unavailable' };
+            else {
+              const revision = llm.getRevision();
+              if (revision === null) result = { status: 'unavailable' };
+              else {
+                try {
+                  const decision = await llm.interpret({ text: statusTarget ? serviceStatusQueryPrompt(target) : equipmentFilter ? equipmentFilterQueryPrompt(target) : reference ? referencedQueryPrompt(target) : body.text,
+                    context: statusTarget ? SERVICE_STATUS_QUERY_CONTEXT : REGISTRY_QUERY_CONTEXT, consent: true });
+                  if (abandoned || state === 'encerrando' || state === 'encerrado' || llm.getRevision() !== revision) result = { status: 'cancelled' };
+                  else if (decision.intent === 'clarify') result = { status: 'clarification', reason: 'provider_uncertain' };
+                  else {
+                    const registryPath = path.join(runtimeDirectory, 'cadastros.sqlite');
+                    if (abandoned || state === 'encerrando' || state === 'encerrado' || llm.getRevision() !== revision) result = { status: 'cancelled' };
+                    else if (statusTarget) {
+                      const mixer = connection ? { status: connection.status, connected: connection.isConnected(), restartRequired }
+                        : { status: state === 'erro-configuracao' ? state : 'sem-configuracao', connected: false, restartRequired };
+                      const snapshot = { service: state, mixer, commands: commands.getStatus(), voice: voice.getStatus() };
+                      result = { status: 'ok', target, items: dispatchServiceStatusQuery({ text: body.text, decision, snapshot, authorize: () => true }),
+                        limitation: 'Retrato em memória; não verifica configuração externa nem estado físico.' };
+                    } else {
+                      const registry = openRegistry(registryPath, { readOnly: true });
+                      try { result = { status: 'ok', target, items: equipmentFilter
+                        ? dispatchEquipmentFilterQuery({ text: body.text, decision, registry, authorize: () => true })
+                        : dispatchRegistryQuery({ text: body.text, decision, registry, authorize: () => true }) }; }
+                      finally { registry.close(); }
+                    }
+                  }
+                } catch (error) {
+                  result = ['reference_ambiguous', 'reference_not_found'].includes(error?.code)
+                    ? { status: 'clarification', reason: error.code, reference: error.reference, matches: error.matches } : { status: 'failed' };
+                }
+              }
+            }
+          } else if (request.url === '/config/prepare' && hasOnly(body, [])) {
             requireRestart();
             result = { status: 'restart-required' };
           } else if (!targetValid) {
@@ -340,10 +404,12 @@ export async function createLocalService({
           } else if (request.url === '/llm/configure' && hasOnly(body, ['provider', 'model', 'dailyLimit'])) {
             const settings = llm.configure(body);
             commands.invalidate();
+            registryCreations.invalidate();
             result = { ok: true, ...settings };
           } else if (request.url === '/llm/acknowledge-restore' && hasOnly(body, [])) {
             const settings = llm.acknowledgeRestore();
             commands.invalidate();
+            registryCreations.invalidate();
             result = { ok: true, ...settings };
           } else if (request.url === '/commands/session' && hasOnly(body, ['sessionId']) && Object.hasOwn(body, 'sessionId') &&
               (body.sessionId === null || (Number.isSafeInteger(body.sessionId) && body.sessionId > 0))) {
@@ -383,7 +449,11 @@ export async function createLocalService({
             result = await pendingRequest;
             requestGeneration = undefined;
           } else if (request.url === '/commands/confirm' && hasOnly(body, ['id']) && typeof body.id === 'string') {
-            result = commands.confirm({ id: body.id });
+            runningCommandConfirmation = body.id;
+            result = await commands.confirm({ id: body.id });
+            runningCommandConfirmation = undefined;
+          } else if (request.url === '/commands/cancel' && hasOnly(body, ['id']) && typeof body.id === 'string' && body.id.length > 0 && body.id.length <= 128) {
+            result = { status: commands.invalidateProposal(body.id) === null ? 'not-found' : 'cancelled' };
           } else if (request.url === '/voice/start' && hasOnly(body, ['inputId', 'acceptDeviceRevision']) &&
               (body.inputId === undefined || typeof body.inputId === 'string') &&
               (body.acceptDeviceRevision === undefined || (typeof body.acceptDeviceRevision === 'string' && body.acceptDeviceRevision.length > 0 && body.acceptDeviceRevision.length <= 128))) {
@@ -437,9 +507,9 @@ export async function createLocalService({
               } catch (error) { result = { status: 'failed', message: error.message }; }
             }
           } else throw new Error('body');
-          if (result.status === 'proposal' && request.url !== '/voice/capture-assignment' && !await checkTarget()) result = { status: 'restart-required' };
+          if (['proposal', 'mixed-batch-proposal'].includes(result.status) && request.url !== '/voice/capture-assignment' && !await checkTarget()) result = { status: 'restart-required' };
           if (abandoned) {
-            if (result.status === 'proposal') commands.invalidateProposal(result.id);
+            if (['proposal', 'mixed-batch-proposal'].includes(result.status)) commands.invalidateProposal(result.id);
             return;
           }
           response.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
@@ -456,7 +526,8 @@ export async function createLocalService({
   const close = () => {
     if (closePromise) return closePromise;
     state = 'encerrando';
-    commands.invalidate();
+    commands.shutdown();
+    registryCreations.invalidate();
     responses.stop();
     observation.reset(false);
     closePromise = (async () => {

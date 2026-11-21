@@ -19,6 +19,8 @@ export function teamSessionRevision(operation, context) {
 export function assertTeamSessionRevision(operation, context, expected) {
   if (typeof expected !== 'string' || !/^[a-f0-9]{64}$/u.test(expected) ||
       teamSessionRevision(operation, context) !== expected) {
-    throw new Error('Equipe ou formação alterada desde a revisão');
+    const error = new Error('Equipe ou formação alterada desde a revisão');
+    error.code = 'stale_team_revision';
+    throw error;
   }
 }

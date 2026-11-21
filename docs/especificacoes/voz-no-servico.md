@@ -12,6 +12,8 @@ Nas fases 1 e 2 do [plano](../plano-de-execucao.md), um controlador encapsula o 
 
 ## Contrato
 
+Uma captura continua produzindo uma única transcrição. Quando ela contém 2–4 comandos de mesa claramente segmentáveis, ou combinação restrita entre canal, criações simples e consultas de cadastro, o fluxo opcional de lote pode classificá-los em uma chamada ao Jev, apresentar a lista e aguardar confirmação; consulte [integração](integracao-jev.md). Isso não realiza múltiplas capturas e foi validado com worker, provedor, banco e mesa simulados. A gramática de cadastro/referências exige nomes entre aspas; a transcrição real dessa pontuação não foi verificada. O fluxo de captura ainda exige conexão e modo/entrada válidos, inclusive para combinações sem comandos de mesa.
+
 - Inicialização e captura são explícitas; iniciar novamente reutiliza o worker pronto. Uma captura por vez, sem fila nem reenvio automático.
 - `getStatus()` apresenta estado de inicialização, disponibilidade, captura, falha e encerramento, sem incluir transcrições. Erro é reportado ao chamador e o serviço continua administrável.
 - Erro de captura recuperável permite uma nova tentativa manual; falha fatal exige nova inicialização explícita com novo processo. Nenhuma transcrição é repetida automaticamente.

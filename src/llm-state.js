@@ -16,7 +16,7 @@ export function createLlmStateSchema(db) {
 }
 
 export function validateLlmSettings({ provider, model, dailyLimit }) {
-  if (!['none', 'gemini', 'openai', 'anthropic'].includes(provider)) throw new Error('Provedor inválido.');
+  if (!['none', 'gemini', 'openai', 'anthropic', 'jev'].includes(provider)) throw new Error('Provedor inválido.');
   if (provider === 'none') {
     if (model !== null || (dailyLimit !== null && (!Number.isSafeInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 100000))) throw new Error('Configuração none inválida.');
   } else if (typeof model !== 'string' || model.length > 100 || !/^[\w.-]+$/.test(model) ||

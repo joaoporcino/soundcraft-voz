@@ -4,10 +4,20 @@
 - Integração: Terminal e SQLite; a [passagem guiada](passagem-guiada.md) permite revisar e corrigir propostas de vínculo. Caminhos físicos são tratados em especificação própria.
 - Validação: Testes com bancos temporários; conferência da sessão real pendente.
 
+O fluxo de propostas por provedor inclui vínculo de fonte revisado, vínculo de retorno revisado e cadastro revisado de retorno, com resolução local e confirmação separada, conforme [integração Jev](integracao-jev.md). Validação com banco temporário e transporte simulado não comprova configuração física.
+
+Associação e remoção de entrada por provedor usam novas variantes transacionais que revisam sessão e vínculo confirmado; a remoção confere também a identidade da associação. Os comandos anteriores permanecem. A alteração concorrente de identidade bloqueia a gravação e atualmente retorna erro genérico, conforme a especificação da integração.
+
+A criação por provedor aceita equipamentos com nome e tipo ou com cor, sem fio, cápsula e modelo todos explícitos ou marcados desconhecidos; a confirmação e revisão de homônimos continuam obrigatórias. A consulta por cor é literal, local e retorna todos os resultados, conforme [integração Jev](integracao-jev.md). Os testes usam banco temporário e transporte simulado.
+
 
 **Entrega em 20/11/2026:** o CMD corrige fonte e voz com revisão da proposta e das referências selecionadas na mesma transação; voz admite desconhecido. Os comandos anteriores permanecem disponíveis. Doze testes específicos com bancos temporários cobriram concorrência entre conexões, cancelamento e recusas; suíte Node 362/362, ESLint e verificação documental passaram. A recarga da tela foi conferida em 45 testes do menu. Não houve alteração de esquema ou backup, nem validação física. Tokens não autenticam, não comprovam estado físico e não detectam mudanças revertidas.
 
 # Cadastro local e vínculos de sessão
+
+**Criação assistida:** propostas para pessoa, equipamento com nome e tipo, e sessão usam contrato independente do provedor, revisão de homônimos, confirmação separada e comparação transacional da lista. Atributos opcionais de equipamento permanecem pendentes nesse fluxo; os comandos originais continuam disponíveis. Ver [integração por provedor](integracao-jev.md).
+
+**Consulta assistida:** vínculos, retornos, vínculos de retorno e entradas de fonte podem ser consultados por sessão com nome único ou ID explícito, resolvido localmente em transação somente leitura. Isso não confirma os dados físicos.
 
 **Rodada de relações em 20/11/2026:** a sessão apresentada é revisada na transação das operações de formação, criação de retorno e proposta de vínculo ou ligação. As regras específicas constam em [equipes](equipes-sessoes.md), [retornos](cadastro-retornos.md) e [caminhos físicos](caminhos-fisicos.md); os comandos legados permanecem disponíveis e não há mudança de esquema ou backup. Suíte compartilhada 400/400 com simulação.
 

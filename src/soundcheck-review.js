@@ -21,6 +21,8 @@ export function soundcheckRevision(type, item) {
 export function assertSoundcheckRevision(type, item, expected) {
   if (expected === undefined) return; // Other registry operations keep their prior contract.
   if (typeof expected !== 'string' || !/^[a-f0-9]{64}$/.test(expected) || soundcheckRevision(type, item) !== expected) {
-    throw new Error('Proposta alterada desde a revisão; consulte a passagem novamente');
+    const error = new Error('Proposta alterada desde a revisão; consulte a passagem novamente');
+    error.code = 'stale_soundcheck_revision';
+    throw error;
   }
 }

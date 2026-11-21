@@ -1,5 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomUUID } from 'node:crypto';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { assertSoundcheckRevision, soundcheckRevision } from './soundcheck-review.js';
 import { assertTeamSessionRevision } from './team-session-review.js';
 import { physicalRevision } from './physical-review.js';
@@ -21,7 +23,9 @@ export function registryContentRevision(type, item) {
 
 function assertRegistryContentRevision(type, item, expected) {
   if (typeof expected !== 'string' || !/^[a-f0-9]{64}$/.test(expected) || registryContentRevision(type, item) !== expected) {
-    throw new Error('Cadastro alterado desde a revisão; consulte novamente');
+    const error = new Error('Cadastro alterado desde a revisão; consulte novamente');
+    error.code = 'stale_registry_revision';
+    throw error;
   }
 }
 
@@ -40,6 +44,12 @@ function optionalText(value, field, maxLength = 200) {
 function validId(value, field) {
   if (!Number.isSafeInteger(value) || value <= 0) throw new TypeError(`${field} deve ser um ID inteiro positivo`);
   return value;
+}
+
+function stalePhysical(message) {
+  const error = new Error(message);
+  error.code = 'stale_physical_revision';
+  throw error;
 }
 
 function validInputId(value) {
@@ -273,14 +283,17 @@ export function createRegistrySchema(db, { version = SCHEMA_VERSION } = {}) {
   if (version >= 7) migrateToV7(db);
 }
 
-export function openRegistry(path) {
-  if (typeof path !== 'string' || path.length === 0) throw new TypeError('path deve ser um caminho não vazio');
-  const db = new DatabaseSync(path);
+export function openRegistry(filePath, { readOnly = false, requireExisting = false } = {}) {
+  if (typeof filePath !== 'string' || filePath.length === 0) throw new TypeError('path deve ser um caminho não vazio');
+  if (typeof readOnly !== 'boolean' || typeof requireExisting !== 'boolean' || (requireExisting && filePath === ':memory:')) throw new TypeError('Opções de abertura inválidas');
+  const location = requireExisting && !readOnly ? `${pathToFileURL(path.resolve(filePath)).href}?mode=rw` : filePath;
+  const db = new DatabaseSync(location, { readOnly });
   try {
     db.exec('PRAGMA foreign_keys = ON');
     db.exec('PRAGMA busy_timeout = 5000');
     const version = db.prepare('PRAGMA user_version').get().user_version;
     if (version > SCHEMA_VERSION) throw new Error(`Versão de banco ${version} é mais recente que a suportada (${SCHEMA_VERSION})`);
+    if ((readOnly || requireExisting) && version < SCHEMA_VERSION) throw new Error('Cadastro requer migração antes da operação.');
     if (version < SCHEMA_VERSION) {
       db.exec('BEGIN IMMEDIATE');
       try {
@@ -322,6 +335,8 @@ export function openRegistry(path) {
       confirm: db.prepare("UPDATE assignments SET status = 'confirmado' WHERE id = ? RETURNING id, session_id AS sessionId, person_id AS personId, equipment_id AS equipmentId, channel, status"),
       addReturn: db.prepare('INSERT INTO monitor_returns(session_id, aux) VALUES (?, ?) RETURNING id, session_id AS sessionId, aux'),
       getAuxConfig: db.prepare('SELECT aux_count AS auxCount, source FROM monitor_config WHERE id = 1'),
+      reviewAuxConfig: db.prepare(`SELECT c.aux_count AS auxCount,c.source,
+        (SELECT max(aux) FROM monitor_returns) AS maxAux FROM monitor_config c WHERE c.id = 1`),
       setAuxConfig: db.prepare("UPDATE monitor_config SET aux_count = ?, source = 'configurado' WHERE id = 1 RETURNING aux_count AS auxCount, source"),
       maxAux: db.prepare('SELECT max(aux) AS maxAux FROM monitor_returns'),
       listReturns: db.prepare(`SELECT r.id, r.session_id AS sessionId, r.aux,
@@ -363,7 +378,11 @@ export function openRegistry(path) {
         if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) throw new Error('Revisões das referências inválidas');
         let record = db.prepare(sql).get(id);
         if (record && type === 'equipamento') record = { ...record, wireless: record.wireless === null ? null : Boolean(record.wireless) };
-        if (!record || soundcheckRevision(type, record) !== token) throw new Error('Referência alterada ou removida desde a revisão');
+        if (!record || soundcheckRevision(type, record) !== token) {
+          const error = new Error('Referência alterada ou removida desde a revisão');
+          error.code = 'stale_soundcheck_revision';
+          throw error;
+        }
       }
     }
 
@@ -371,6 +390,46 @@ export function openRegistry(path) {
       db.exec('BEGIN IMMEDIATE');
       try { const result = action(); db.exec('COMMIT'); return result; }
       catch (error) { db.exec('ROLLBACK'); throw error; }
+    }
+    function creationSnapshot(category) {
+      const sql = {
+        pessoa: 'SELECT id,name FROM people ORDER BY id', equipamento: 'SELECT id,name FROM equipment ORDER BY id',
+        sessao: 'SELECT id,name FROM sessions ORDER BY id', grupo: 'SELECT id,name FROM teams ORDER BY id',
+        papel: 'SELECT id,name FROM roles ORDER BY id', dispositivo: 'SELECT id,name FROM physical_devices ORDER BY id',
+      }[category];
+      if (!sql) throw new Error('Categoria inválida');
+      const items = db.prepare(sql).all();
+      return { items, revision: createHash('sha256').update(JSON.stringify([category, items])).digest('hex') };
+    }
+    function validateCreation(input) {
+      if (!input || typeof input !== 'object' || Array.isArray(input) ||
+          !['pessoa', 'equipamento', 'sessao', 'grupo', 'papel', 'dispositivo'].includes(input.category)) throw new TypeError('Criação inválida');
+      const legacyEquipmentKeys = ['category', 'name', 'kind'];
+      const extendedEquipmentKeys = ['category', 'name', 'kind', 'color', 'wireless', 'capsule', 'model'];
+      const allowed = input.category === 'equipamento' ? [legacyEquipmentKeys, extendedEquipmentKeys]
+        : [input.category === 'dispositivo' ? ['category', 'name', 'deviceType'] : ['category', 'name']];
+      const keys = Object.keys(input).sort().join(',');
+      const validShape = allowed.some(fields => keys === [...fields].sort().join(',') && fields.every(key => Object.hasOwn(input, key)));
+      if (!validShape) {
+        throw new TypeError('Campos de criação inválidos');
+      }
+      const name = requiredText(input.name, 'name');
+      if (input.category === 'equipamento') {
+        const kind = requiredText(input.kind, 'kind');
+        const result = { category: input.category, name, kind };
+        if (keys === [...extendedEquipmentKeys].sort().join(',')) {
+          if (input.wireless !== null && typeof input.wireless !== 'boolean') throw new TypeError('wireless deve ser explicitamente booleano ou null');
+          const explicitOptional = value => value === null ? null : requiredText(value, 'atributo opcional');
+          Object.assign(result, { color: explicitOptional(input.color), wireless: input.wireless,
+            capsule: explicitOptional(input.capsule), model: explicitOptional(input.model) });
+        }
+        return result;
+      }
+      if (input.category === 'dispositivo') {
+        if (!['mesa', 'medusa', 'outro'].includes(input.deviceType)) throw new TypeError('Tipo de dispositivo inválido');
+        return { category: input.category, name, deviceType: input.deviceType };
+      }
+      return { category: input.category, name };
     }
     function sessionFormation(sessionId) {
       validId(sessionId, 'sessionId');
@@ -450,14 +509,58 @@ export function openRegistry(path) {
 
     let closed = false;
     return {
+      withReadSnapshot(callback) {
+        if (!readOnly || typeof callback !== 'function') throw new TypeError('Transação de leitura inválida');
+        db.exec('BEGIN');
+        try {
+          const result = callback(this);
+          if (result && typeof result.then === 'function') throw new TypeError('A consulta deve ser síncrona');
+          db.exec('COMMIT');
+          return result;
+        } catch (error) { db.exec('ROLLBACK'); throw error; }
+      },
+      reviewRegistryCreation(input) {
+        const { name } = validateCreation(input);
+        const { items, revision } = creationSnapshot(input.category);
+        const normalized = name.normalize('NFC').toLocaleLowerCase('pt-BR');
+        return { revision, matches: items.filter(item => item.name.normalize('NFC').toLocaleLowerCase('pt-BR') === normalized) };
+      },
+      createRegistryReviewed(input, expectedRevision) {
+        const creation = validateCreation(input);
+        const { name } = creation;
+        if (typeof expectedRevision !== 'string' || !/^[a-f0-9]{64}$/u.test(expectedRevision)) throw new Error('Revisão obrigatória');
+        return atomic(() => {
+          if (creationSnapshot(input.category).revision !== expectedRevision) {
+            const error = new Error('Cadastro alterado desde a revisão');
+            error.code = 'stale_registry_revision';
+            throw error;
+          }
+          switch (input.category) {
+            case 'pessoa': return this.addPerson(name);
+            case 'equipamento': return this.addEquipment(creation);
+            case 'sessao': return this.createSession(name);
+            case 'grupo': return this.addTeam(name);
+            case 'papel': return this.addRole(name);
+            case 'dispositivo': return this.addPhysicalDevice({ name, type: creation.deviceType });
+            default: throw new Error('Categoria inválida');
+          }
+        });
+      },
       addPerson(name) {
         return statements.addPerson.get(requiredText(name, 'name'));
       },
       listPeople() { return statements.listPeople.all(); },
-      correctPerson(id, { name, expectedRevision } = {}) {
+      correctPerson(id, { name, expectedRevision, expectedSession } = {}) {
         validId(id, 'id'); name = requiredText(name, 'name');
         if (expectedRevision === undefined) throw new Error('Revisão obrigatória');
+        if (expectedSession !== undefined && (!expectedSession || typeof expectedSession !== 'object' || Array.isArray(expectedSession))) throw new TypeError('expectedSession inválida');
+        if (expectedSession !== undefined) validId(expectedSession.id, 'expectedSession.id');
         return atomic(() => {
+          if (expectedSession !== undefined) {
+            const session = db.prepare('SELECT id,name FROM sessions WHERE id=?').get(expectedSession.id);
+            if (!session) throw Object.assign(new Error('Sessão não encontrada desde a revisão'), { code: 'stale_registry_revision' });
+            assertRegistryContentRevision('sessao', session, expectedSession.revision);
+          }
           const before = db.prepare('SELECT id,name FROM people WHERE id=?').get(id);
           if (!before) throw new Error('Pessoa não encontrada');
           assertSoundcheckRevision('pessoa', before, expectedRevision);
@@ -489,11 +592,18 @@ export function openRegistry(path) {
       },
       correctEquipment(id, input = {}) {
         validId(id, 'id');
-        const { expectedRevision, name, kind, color, wireless, capsule, model } = input;
+        const { expectedRevision, expectedSession, name, kind, color, wireless, capsule, model } = input;
         if (expectedRevision === undefined) throw new Error('Revisão obrigatória');
+        if (expectedSession !== undefined && (!expectedSession || typeof expectedSession !== 'object' || Array.isArray(expectedSession))) throw new TypeError('expectedSession inválida');
+        if (expectedSession !== undefined) validId(expectedSession.id, 'expectedSession.id');
         if (wireless !== null && typeof wireless !== 'boolean') throw new TypeError('wireless deve ser booleano ou null');
         const values = [requiredText(name, 'name'), requiredText(kind, 'kind'), optionalText(color, 'color'), wireless === null ? null : Number(wireless), optionalText(capsule, 'capsule'), optionalText(model, 'model')];
         return atomic(() => {
+          if (expectedSession !== undefined) {
+            const session = db.prepare('SELECT id,name FROM sessions WHERE id=?').get(expectedSession.id);
+            if (!session) throw Object.assign(new Error('Sessão não encontrada desde a revisão'), { code: 'stale_registry_revision' });
+            assertRegistryContentRevision('sessao', session, expectedSession.revision);
+          }
           const normalize = row => row && ({ ...row, wireless: row.wireless === null ? null : Boolean(row.wireless) });
           const before = normalize(db.prepare('SELECT id,name,kind,color,wireless,capsule,model FROM equipment WHERE id=?').get(id));
           if (!before) throw new Error('Equipamento não encontrado');
@@ -708,6 +818,27 @@ export function openRegistry(path) {
           return { sessionId, inputId, assignmentId, bindingId };
         });
       },
+      bindInputSourceReviewed({ sessionId, inputId, assignmentId, expectedSessionRevision, expectedAssignmentRevision } = {}) {
+        validId(sessionId, 'sessionId'); validId(assignmentId, 'assignmentId'); validInputId(inputId);
+        if (typeof expectedSessionRevision !== 'string' || !/^[a-f0-9]{64}$/.test(expectedSessionRevision) ||
+            typeof expectedAssignmentRevision !== 'string' || !/^[a-f0-9]{64}$/.test(expectedAssignmentRevision)) {
+          throw new TypeError('Revisões de sessão e vínculo confirmados obrigatórias');
+        }
+        return atomic(() => {
+          const session = sessionRecord(sessionId);
+          if (!session) throw new Error('Sessão não encontrada');
+          assertRegistryContentRevision('sessao', session, expectedSessionRevision);
+          const source = statements.assignment.get(assignmentId);
+          if (!source || source.sessionId !== sessionId || source.status !== 'confirmado') throw new Error('Fonte confirmada não encontrada nesta sessão');
+          assertSoundcheckRevision('vinculo', source, expectedAssignmentRevision);
+          if (db.prepare('SELECT 1 FROM input_sources WHERE session_id=? AND input_id=?').get(sessionId, inputId)) {
+            throw new Error('Entrada já vinculada nesta sessão; remova explicitamente antes de substituir');
+          }
+          const bindingId = randomUUID();
+          db.prepare('INSERT INTO input_sources(session_id,input_id,assignment_id,binding_id) VALUES (?,?,?,?)').run(sessionId, inputId, assignmentId, bindingId);
+          return { sessionId, inputId, assignmentId, bindingId };
+        });
+      },
       listInputSources(sessionId) {
         validId(sessionId, 'sessionId');
         return db.prepare(`SELECT i.session_id AS sessionId,i.input_id AS inputId,i.assignment_id AS assignmentId,i.binding_id AS bindingId
@@ -723,6 +854,30 @@ export function openRegistry(path) {
           return true;
         }
         return db.prepare('DELETE FROM input_sources WHERE session_id=? AND input_id=?').run(sessionId, inputId).changes === 1;
+      },
+      unbindInputSourceReviewed({ sessionId, inputId, expectedBindingId, expectedSessionRevision, expectedAssignmentRevision } = {}) {
+        validId(sessionId, 'sessionId'); validInputId(inputId);
+        if (typeof expectedBindingId !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(expectedBindingId) ||
+            typeof expectedSessionRevision !== 'string' || !/^[a-f0-9]{64}$/.test(expectedSessionRevision) ||
+            typeof expectedAssignmentRevision !== 'string' || !/^[a-f0-9]{64}$/.test(expectedAssignmentRevision)) {
+          throw new TypeError('Identidade da associação e revisões de sessão e vínculo obrigatórias');
+        }
+        return atomic(() => {
+          const session = sessionRecord(sessionId);
+          if (!session) throw new Error('Sessão não encontrada');
+          assertRegistryContentRevision('sessao', session, expectedSessionRevision);
+          const association = db.prepare(`SELECT assignment_id AS assignmentId,binding_id AS bindingId
+            FROM input_sources WHERE session_id=? AND input_id=?`).get(sessionId, inputId);
+          if (!association || association.bindingId !== expectedBindingId) throw new Error('Associação alterada ou removida desde a revisão');
+          const source = statements.assignment.get(association.assignmentId);
+          if (!source || source.sessionId !== sessionId) throw new Error('Fonte confirmada não encontrada nesta sessão');
+          assertSoundcheckRevision('vinculo', source, expectedAssignmentRevision);
+          if (source.status !== 'confirmado') throw new Error('Fonte confirmada não encontrada nesta sessão');
+          const result = db.prepare(`DELETE FROM input_sources WHERE session_id=? AND input_id=? AND binding_id=? AND assignment_id=?`)
+            .run(sessionId, inputId, expectedBindingId, association.assignmentId);
+          if (result.changes !== 1) throw new Error('Associação alterada ou removida desde a revisão');
+          return true;
+        });
       },
       proposeAssignment(input) {
         if (!input || typeof input !== 'object' || Array.isArray(input)) throw new TypeError('assignment deve ser um objeto');
@@ -743,7 +898,11 @@ export function openRegistry(path) {
           const row = db.prepare('SELECT id, name, kind, color, wireless, capsule, model FROM equipment WHERE id=?').get(equipmentId);
           const equipment = row && { ...row, wireless: row.wireless === null ? null : Boolean(row.wireless) };
           for (const [type, record] of [['sessao', session], ['pessoa', person], ['equipamento', equipment]]) {
-            if (!record || soundcheckRevision(type, record) !== revisions[type]) throw new Error('Referência alterada ou removida desde a revisão');
+            if (!record || soundcheckRevision(type, record) !== revisions[type]) {
+              const error = new Error('Referência alterada ou removida desde a revisão');
+              error.code = 'stale_soundcheck_revision';
+              throw error;
+            }
           }
           return statements.addAssignment.get(sessionId, personId, equipmentId, channel);
         });
@@ -812,11 +971,39 @@ export function openRegistry(path) {
         if (!result) throw new Error('Configuração de AUX ausente ou inválida');
         return result;
       },
+      reviewAuxConfig() {
+        const result = statements.reviewAuxConfig.get();
+        if (!result) throw new Error('Configuração de AUX ausente ou inválida');
+        const config = { auxCount: result.auxCount, source: result.source };
+        return { config, maxAux: result.maxAux, expectedConfigRevision: registryContentRevision('aux-config', config) };
+      },
       setAuxConfig(auxCount) {
         validId(auxCount, 'auxCount');
         db.exec('BEGIN IMMEDIATE');
         try {
           const existingMax = statements.maxAux.get().maxAux;
+          if (existingMax !== null && existingMax > auxCount) throw new RangeError(`AUX ${existingMax} já cadastrado excede a quantidade solicitada`);
+          const result = statements.setAuxConfig.get(auxCount);
+          if (!result) throw new Error('Configuração de AUX ausente ou inválida');
+          db.exec('COMMIT');
+          return result;
+        } catch (error) { db.exec('ROLLBACK'); throw error; }
+      },
+      setAuxConfigReviewed({ auxCount, expectedConfigRevision, expectedMaxAux } = {}) {
+        validId(auxCount, 'auxCount');
+        if (expectedMaxAux === undefined) throw new TypeError('expectedMaxAux obrigatório, use null quando não houver retornos');
+        if (expectedMaxAux !== null) validId(expectedMaxAux, 'expectedMaxAux');
+        db.exec('BEGIN IMMEDIATE');
+        try {
+          const config = statements.getAuxConfig.get();
+          if (!config) throw new Error('Configuração de AUX ausente ou inválida');
+          assertRegistryContentRevision('aux-config', config, expectedConfigRevision);
+          const existingMax = statements.maxAux.get().maxAux;
+          if (existingMax !== expectedMaxAux) {
+            const error = new Error('Retornos AUX alterados desde a revisão; consulte novamente');
+            error.code = 'stale_registry_revision';
+            throw error;
+          }
           if (existingMax !== null && existingMax > auxCount) throw new RangeError(`AUX ${existingMax} já cadastrado excede a quantidade solicitada`);
           const result = statements.setAuxConfig.get(auxCount);
           if (!result) throw new Error('Configuração de AUX ausente ou inválida');
@@ -983,7 +1170,7 @@ export function openRegistry(path) {
             const item = key === 'session' ? current('session', expectedRevisions.sessionId) : current(key, idByType[key]);
             const revisionType = { monitorReturn: 'retorno', session: 'sessao', device: 'dispositivo', equipment: 'equipamento', person: 'pessoa' }[key];
             if (!item || physicalRevision(revisionType,
-              item) !== expectedRevisions[key]) throw new Error('Referência de ponto alterada ou removida desde a revisão');
+              item) !== expectedRevisions[key]) stalePhysical('Referência de ponto alterada ou removida desde a revisão');
           }
           return this.addSignalPoint(input);
         });
@@ -1017,12 +1204,12 @@ export function openRegistry(path) {
         }
         return atomic(() => {
           const session = db.prepare('SELECT id,name FROM sessions WHERE id=?').get(sessionId);
-          if (!session || physicalRevision('sessao', session) !== expectedRevisions.session) throw new Error('Sessão alterada ou removida desde a revisão');
+          if (!session || physicalRevision('sessao', session) !== expectedRevisions.session) stalePhysical('Sessão alterada ou removida desde a revisão');
           const checkedPoints = new Map();
           for (const [key, id] of [['fromPoint', fromPointId], ['toPoint', toPointId]]) {
             if (id === null) continue;
             const item = point(id);
-            if (!item || physicalRevision('ponto', item) !== expectedRevisions[key]) throw new Error('Ponto alterado ou removido desde a revisão');
+            if (!item || physicalRevision('ponto', item) !== expectedRevisions[key]) stalePhysical('Ponto alterado ou removido desde a revisão');
             validatePointSession(item, sessionId);
             checkedPoints.set(key, item);
           }
@@ -1036,7 +1223,7 @@ export function openRegistry(path) {
               (SELECT count(*) FROM monitor_assignments a WHERE a.return_id=r.id AND a.status='confirmado') AS confirmedPeople
               FROM monitor_returns r WHERE id=? AND session_id=?`).get(item.monitorReturnId, sessionId);
             if (!monitorReturn || !isToken(expectedRevisions[returnKey]) || physicalRevision('retorno', monitorReturn) !== expectedRevisions[returnKey]) {
-              throw new Error('Retorno alterado, removido ou pertencente a outra sessão desde a revisão');
+              stalePhysical('Retorno alterado, removido ou pertencente a outra sessão desde a revisão');
             }
           }
           return this.proposeSignalLink(input);

@@ -2,6 +2,8 @@
 
 Conjunto inicial de cenários para orientar futuras avaliações. Os exemplos são especificações de comportamento, não testes já executados nem evidência de suporte da mesa ou de uma LLM.
 
+A [PoC Jev](especificacoes/poc-jev.md) possui uma bateria de voz sintética e registros próprios de avaliação; o resultado com Whisper não estabelece qualidade em vozes humanas ou na mesa física.
+
 ## Registro por execução
 
 Registrar data, versão do código, modelo e configuração, ambiente, casos usados, acertos e erros relevantes, latência e limitações. Definir metas a partir da linha de base observada com a equipe. Áudio de pessoas depende de autorização; não armazenar gravações privadas no repositório público.

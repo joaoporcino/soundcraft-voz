@@ -1,6 +1,6 @@
 const API_URL = 'https://api.openai.com/v1/responses';
 const FIELDS = ['intent', 'target', 'action', 'value', 'relative', 'clarification'];
-const ACTIONS = ['mute', 'unmute', 'set_level', 'adjust_level', 'set_points', 'adjust_points', 'none'];
+const ACTIONS = ['mute', 'unmute', 'set_level', 'adjust_level', 'set_points', 'adjust_points', 'create_registry', 'manage_team', 'review_soundcheck', 'propose_physical_link', 'create_physical_point', 'manage_assignment', 'correct_soundcheck', 'bind_input_source', 'unbind_input_source', 'set_aux_config', 'corrigir_pessoa_global', 'corrigir_equipamento_global', 'none'];
 const SCHEMA = Object.freeze({
   type: 'object',
   additionalProperties: false,
