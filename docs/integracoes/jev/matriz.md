@@ -1,6 +1,6 @@
 # Matriz provisória da rodada Jev — 20/11/2026
 
-Esta matriz é parcial: a enumeração exaustiva de variantes, parâmetros e interfaces ainda está pendente. O [inventário complementar](inventario-comandos-jev.md) detalha os contratos já auditados e as lacunas restantes. “Bloqueado” significa que o fluxo Jev não despacha a operação, não que o comando original esteja indisponível. A evidência dos testes originais não comprova integração Jev. A revisão deve confrontar `registry-cli.js`, `teams-cli.js`, `physical-registry-cli.js`, `soundcheck-cli.js`, `local-service-cli.js`, `index.js`, `terminal-*.js`, `local-service.js` e métodos de `registry.js`, incluindo variantes internas não publicadas na ajuda.
+Esta matriz é parcial: a enumeração exaustiva de variantes, parâmetros e interfaces ainda está pendente. O [inventário complementar](./inventario.md) detalha os contratos já auditados e as lacunas restantes. “Bloqueado” significa que o fluxo Jev não despacha a operação, não que o comando original esteja indisponível. A evidência dos testes originais não comprova integração Jev. A revisão deve confrontar `registry-cli.js`, `teams-cli.js`, `physical-registry-cli.js`, `soundcheck-cli.js`, `local-service-cli.js`, `index.js`, `terminal-*.js`, `local-service.js` e métodos de `registry.js`, incluindo variantes internas não publicadas na ajuda.
 
 | Comando/família existente | Implementação e destino Jev | Testes e limitações |
 | --- | --- | --- |

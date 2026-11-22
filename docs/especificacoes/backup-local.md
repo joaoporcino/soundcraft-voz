@@ -64,7 +64,7 @@ Testes automatizados `node:test` em bancos e diretórios temporários: ciclo exp
 
 O terminal também foi testado em processos separados; recusa backup existente e restauração sobre dados já existentes.
 
-**Auditoria de 17/11/2026:** a suíte então existente passou nesta máquina, incluindo os testes de backup. Uma reprodução adicional, com SQLite e diretórios temporários, mostrou que esquema versão 1 com tabelas/colunas/índice esperados, porém sem restrições, foi restaurado contendo vínculo confirmado para canal 999 e referências inexistentes. O checksum foi calculado corretamente para essa cópia; não há autenticação de origem por checksum. Evidência histórica: [A7 da análise técnica](../analise-tecnica-2026-11-17.md#a7--p2-restauração-aceita-esquema-alterado-com-vínculos-inválidos). Nenhum dado real foi alterado.
+**Auditoria de 17/11/2026:** a suíte então existente passou nesta máquina, incluindo os testes de backup. Uma reprodução adicional, com SQLite e diretórios temporários, mostrou que esquema versão 1 com tabelas/colunas/índice esperados, porém sem restrições, foi restaurado contendo vínculo confirmado para canal 999 e referências inexistentes. O checksum foi calculado corretamente para essa cópia; não há autenticação de origem por checksum. Evidência histórica: [A7 da análise técnica](../historico/analises-anteriores.md#a7--p2-restauração-aceita-esquema-alterado-com-vínculos-inválidos). Nenhum dado real foi alterado.
 
 **Correção posterior:** os dois cenários de esquema alterado e conflitos em esquema canônico passaram a ser recusados nos testes automatizados, que também preservam destino inexistente. O checksum continua sem autenticar origem; recuperação com dados reais permanece pendente.
 

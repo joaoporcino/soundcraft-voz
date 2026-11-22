@@ -1,6 +1,6 @@
 # Plano proposto para integração integral do Jev
 
-**Estado:** rodada de 20/11/2026 parcialmente implementada; as etapas não marcadas seguem pendentes e não há aprovação de operação física. A [PoC existente](especificacoes/poc-jev.md), a [matriz provisória](matriz-integracao-jev.md) e o [plano de execução](plano-de-execucao.md) registram o estado e as evidências atuais. A adoção do Jev no produto ainda depende dos resultados e das decisões indicadas aqui.
+**Estado:** rodada de 20/11/2026 parcialmente implementada; as etapas não marcadas seguem pendentes e não há aprovação de operação física. A [PoC existente](../../especificacoes/poc-jev.md), a [matriz provisória](./matriz.md) e o [plano de execução](../../plano-de-execucao.md) registram o estado e as evidências atuais. A adoção do Jev no produto ainda depende dos resultados e das decisões indicadas aqui.
 
 ## Objetivo e limites
 
@@ -27,9 +27,11 @@ Fluxo proposto: microfone → Whisper → transcrição → Jev → candidato es
 
 ## Rodada solicitada — todos os comandos existentes
 
+**Revisão arquitetural posterior:** adotar o [harness comum](../../especificacoes/harness-interpretacao.md), com catálogo e contratos por comando independentes de provedor, adaptadores por capacidade e preferência por uma chamada quando demonstrada. Antes de ampliar a integração, confrontar o código existente com esse desenho e registrar reaproveitamento, migração, lacunas e critérios; não presumir que o fluxo atual já o implementa. A possibilidade de Jev associar múltiplas ações e parâmetros em uma chamada permanece a avaliar.
+
 Em 20/11/2026 o usuário solicitou uma rodada para disponibilizar ao Jev todos os comandos atuais. Isso amplia o recorte inicial de operações da mesa: o catálogo completo será definido pelo inventário do código na revisão da rodada, não por uma lista presumida. Trata-se de escopo planejado, não de operações já integradas ou de permissão para ignorar confirmação e autorização.
 
-**Andamento:** há adaptador selecionável, cinco ações limitadas de canal, consultas locais inclusive filtro de cor, criações simples e de equipamento com atributos explícitos, dez alterações de relações de equipe, proposta revisada de ligação, ações de revisão e correção de passagem, oito tipos restritos de ponto, vínculos/retornos, associação de entradas e consulta sanitizada de saúde. Lote misto restrito de canal e criação foi conectado ao serviço, sujeito aos contratos e testes descritos na matriz. O contrato é genérico entre provedores; o Jev é um adaptador. O [inventário detalhado](inventario-comandos-jev.md) e as demais operações ainda estão pendentes, de modo que a rodada não está concluída. Todas as evidências dessa integração são simuladas.
+**Andamento:** há adaptador selecionável, cinco ações limitadas de canal, consultas locais inclusive filtro de cor, criações simples e de equipamento com atributos explícitos, dez alterações de relações de equipe, proposta revisada de ligação, ações de revisão e correção de passagem, oito tipos restritos de ponto, vínculos/retornos, associação de entradas e consulta sanitizada de saúde. Lote misto restrito de canal e criação foi conectado ao serviço, sujeito aos contratos e testes descritos na matriz. O contrato é genérico entre provedores; o Jev é um adaptador. O [inventário detalhado](./inventario.md) e as demais operações ainda estão pendentes, de modo que a rodada não está concluída. Todas as evidências dessa integração são simuladas.
 
 **Inventário preliminar, sujeito à conferência exaustiva:**
 

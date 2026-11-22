@@ -4,7 +4,7 @@
 - Integração: Terminal e SQLite; não altera roteamento da mesa.
 - Validação: Testes com banco temporário; capacidade e caminhos físicos não verificados.
 
-**Integração por provedor:** a quantidade AUX pode ser alterada somente por proposta explícita e confirmação separada. A revisão compara transacionalmente a quantidade e origem atuais e o maior AUX global apresentado; a regra que impede redução incompatível continua em vigor. O método legado é preservado. Testes com banco temporário e provedores simulados cobrem sucesso, negação, cancelamento, falhas e concorrência; não comprovam capacidade física da mesa. Evidências no [plano](../plano-de-execucao.md) e na [matriz](../matriz-integracao-jev.md).
+**Integração por provedor:** a quantidade AUX pode ser alterada somente por proposta explícita e confirmação separada. A revisão compara transacionalmente a quantidade e origem atuais e o maior AUX global apresentado; a regra que impede redução incompatível continua em vigor. O método legado é preservado. Testes com banco temporário e provedores simulados cobrem sucesso, negação, cancelamento, falhas e concorrência; não comprovam capacidade física da mesa. Evidências no [plano](../plano-de-execucao.md) e na [matriz](../integracoes/jev/matriz.md).
 
 # Cadastro de retornos AUX
 

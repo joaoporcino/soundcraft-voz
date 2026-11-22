@@ -4,7 +4,7 @@
 - Integração: Terminal, SQLite e captura manual do serviço; contratos genéricos por provedor para criação restrita de dispositivos e pontos, proposta de ligação e consultas.
 - Validação: Testes com dados temporários e worker simulado; patch e ligações reais não verificados.
 
-O fluxo de propostas por provedor inclui criação restrita dos oito tipos de ponto, com dados resolvidos localmente e confirmação separada; referências usam revisão transacional existente. Veja [integração Jev](integracao-jev.md) e a [matriz](../matriz-integracao-jev.md). Testes simulados não verificam a instalação física.
+O fluxo de propostas por provedor inclui criação restrita dos oito tipos de ponto, com dados resolvidos localmente e confirmação separada; referências usam revisão transacional existente. Veja [integração Jev](integracao-jev.md) e a [matriz](../integracoes/jev/matriz.md). Testes simulados não verificam a instalação física.
 
 # Caminhos físicos, patch e propostas por voz
 

@@ -6,7 +6,7 @@
 **Integração:** somente as fatias declaradas implementadas abaixo.
 **Validação:** leitura estática das fontes, contratos, testes existentes e documentos relacionados. Não executei testes nesta auditoria.
 
-Este documento registra uma auditoria parcial da tarefa “Rodada solicitada — todos os comandos existentes” de [plano-integracao-jev.md](plano-integracao-jev.md). A [matriz-integracao-jev.md](matriz-integracao-jev.md) também é provisória. “Bloqueado” significa que o comando original existe, mas não está despachado com segurança por Jev. Catálogos de tela não autorizam operação.
+Este documento registra uma auditoria parcial da tarefa “Rodada solicitada — todos os comandos existentes” de [plano-integracao-jev.md](./plano.md). A [matriz-integracao-jev.md](./matriz.md) também é provisória. “Bloqueado” significa que o comando original existe, mas não está despachado com segurança por Jev. Catálogos de tela não autorizam operação.
 
 ## Convenções e proteções
 

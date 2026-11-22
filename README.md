@@ -8,6 +8,8 @@ O andamento, as próximas etapas e os critérios de validação estão em [docs/
 
 A [evolução da interface e dos cadastros](docs/especificacoes/evolucao-interface-cadastros.md) descreve a direção planejada para telas modulares e seletores, preservando os contratos existentes; o catálogo e seletores existem parcialmente, conforme o plano.
 
+A documentação de apoio está agrupada por finalidade: [histórico de análises](docs/historico/) (relatórios datados), [integração Jev](docs/integracoes/jev/plano.md) (plano, [matriz](docs/integracoes/jev/matriz.md) e [inventário](docs/integracoes/jev/inventario.md)) e [especificações](docs/especificacoes/).
+
 Esta primeira versão controla **mute e fader dos canais de entrada 1 a 24 no mix principal**. Não altera ganho, phantom power, equalização, auxiliares ou master. Para reduzir mudanças inesperadas, o ajuste absoluto do fader está limitado a -60 até 0 dB. Confira a transcrição e teste inicialmente em um canal sem sinal.
 
 ## Requisitos
@@ -449,7 +451,7 @@ npm start -- --texto --live --ip 127.0.0.1:56935
 
 A porta muda a cada execução. Embora o aplicativo mostre “MODO REAL” ao usar `--live`, nesse exemplo ele se conecta apenas ao simulador local; confira o endereço antes de executar. Encerre primeiro o aplicativo com `sair` e depois o simulador. O código HTML da [demonstração oficial da Soundcraft](https://www.soundcraft.com/ui24-software-demo/mixer.html) não está incluído nem conectado ao simulador.
 
-O adaptador Jev também é selecionável com `llm jev MODELO LIMITE_DIARIO` e `TYPESAFE_API_KEY` no ambiente do serviço. As propostas de mesa aceitam gramática explícita de mute, unmute, pontos absolutos, dB absolutos e variação em pontos com canal em algarismos e exigem concordância da decisão e confirmação no serviço. Ajustes relativos exigem observação recente e estável. Consultas e mutações de cadastro usam contratos independentes do provedor; exemplos e limitações estão em [integração Jev](docs/especificacoes/integracao-jev.md) e [matriz provisória](docs/matriz-integracao-jev.md). O limite diário não limita custo financeiro.
+O adaptador Jev também é selecionável com `llm jev MODELO LIMITE_DIARIO` e `TYPESAFE_API_KEY` no ambiente do serviço. As propostas de mesa aceitam gramática explícita de mute, unmute, pontos absolutos, dB absolutos e variação em pontos com canal em algarismos e exigem concordância da decisão e confirmação no serviço. Ajustes relativos exigem observação recente e estável. Consultas e mutações de cadastro usam contratos independentes do provedor; exemplos e limitações estão em [integração Jev](docs/especificacoes/integracao-jev.md) e [matriz provisória](./docs/integracoes/jev/matriz.md). O limite diário não limita custo financeiro.
 
 Também é possível propor criações de pessoa, equipamento, sessão, grupo, papel ou dispositivo físico pelo contrato genérico. Por exemplo, no PowerShell, `node src/local-service-cli.js cadastro-llm --consinto 'cadastrar pessoa "Ana"'` apresenta os dados e homônimos; `cadastro-confirmar ID` executa somente após revisão. Veja os campos exigidos e limites na especificação. Uma confirmação de cadastro não opera a mesa.
 

@@ -12,6 +12,8 @@ Fase 5 do [plano](../plano-de-execucao.md): permitir que a lógica de interpreta
 
 ## Contrato
 
+**Evolução arquitetural prevista:** o [harness comum](harness-interpretacao.md) deverá definir catálogo, propostas tipadas, contexto e capacidades por adaptador. A especificação seguinte descreve o contrato efetivamente existente; não prova que o novo harness ou lotes em todos os provedores estejam implementados.
+
 O seletor conhece identificadores `none`, `gemini`, `openai`, `anthropic` e `jev`. Um adaptador injetado implementa `interpret({text, context?, consent})` e devolve campos `intent`, `target`, `action`, `value`, `relative` e `clarification`. Os campos e tipos são validados de modo independente do provedor; dados e instruções inesperadas são recusados. O consumidor determinístico deve ainda validar alvo, parâmetros, autorização, conexão e confirmação antes de qualquer ação. Selecionar `none` ou provedor sem adaptador informa indisponibilidade, sem escolher outro automaticamente. Texto/contexto e consentimento explícito são verificados antes de invocar adaptador; erros não expõem mensagem, credenciais ou payload do provedor. Se a seleção mudar durante uma chamada, a resposta anterior é descartada; nenhum pedido é enviado automaticamente ao novo adaptador.
 
 O projeto possui adaptadores HTTP para Gemini, OpenAI e Anthropic, testados com transporte falso. Seleção e modelo são persistidos com limite local de tentativas e o envio depende de consentimento explícito; a integração está em [llm-servico](llm-servico.md). Validação com provedores reais, custos financeiros e painel continuam pendentes.

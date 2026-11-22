@@ -8,7 +8,7 @@ Lista do que depende de você, da sua decisão ou de acesso ao equipamento. O [p
 
 ## Necessário para validar no ambiente real
 
-A [auditoria de 17/11/2026](analise-tecnica-2026-11-17.md) aprovou testes simulados daquela rodada, mas não validou equipamento real. Na auditoria, o `.venv` padrão usava Python 3.14.7 sem dependências de áudio e o modo de voz falhou antes de gravar. Posteriormente foi preparado um ambiente separado, descrito abaixo; nenhum item físico foi concluído por essa preparação.
+A [auditoria de 17/11/2026](./historico/analises-anteriores.md#analise-tecnica-2026-11-17) aprovou testes simulados daquela rodada, mas não validou equipamento real. Na auditoria, o `.venv` padrão usava Python 3.14.7 sem dependências de áudio e o modo de voz falhou antes de gravar. Posteriormente foi preparado um ambiente separado, descrito abaixo; nenhum item físico foi concluído por essa preparação.
 
 As correções A1–A7 foram implementadas e testadas em simulação após a auditoria; isso não conclui os testes reais abaixo. A seleção e a validação do dispositivo de áudio ainda são necessárias.
 
@@ -53,5 +53,5 @@ Registre aqui decisões ou resultados curtos, com data, e coloque detalhes técn
 | 17/11/2026 | Auditoria local executada, sem novo teste físico. | Testes automatizados aprovados não substituem a validação de mesa, voz, USB e reinício. O modo de voz não iniciou no ambiente virtual atual por ausência de dependências; preparação e correções técnicas estão no plano. |
 | 17/11/2026 | Resposta falada individual desejada; alternativa no PA automática e limitada em ensaio/passagem. | No culto, se o retorno individual não estiver disponível, mostrar a resposta no terminal. Implementação e validação física pendentes. |
 
-- Jev: antes de qualquer uso real, definir e aceitar privacidade e orçamento, disponibilizar `TYPESAFE_API_KEY` no ambiente do serviço e escolher modelo e limite diário. A rodada de comandos segue incompleta; testes pagos, captura real e mesa física exigem execução separada explícita após revisão do operador. Ver [plano](plano-integracao-jev.md) e [matriz provisória](matriz-integracao-jev.md).
+- Jev: antes de qualquer uso real, definir e aceitar privacidade e orçamento, disponibilizar `TYPESAFE_API_KEY` no ambiente do serviço e escolher modelo e limite diário. A rodada de comandos segue incompleta; testes pagos, captura real e mesa física exigem execução separada explícita após revisão do operador. Ver [plano](./integracoes/jev/plano.md) e [matriz provisória](./integracoes/jev/matriz.md).
 - Lote misto: após decidir privacidade e orçamento, avaliar em modo controlado se o Whisper transcreve corretamente os nomes entre aspas e cada ação completa; só depois combinar teste físico com o técnico. O fluxo atual foi validado apenas com captura, transporte e mesa simulados; envio à mesa não comprova o estado físico.
