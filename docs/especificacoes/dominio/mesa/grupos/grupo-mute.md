@@ -1,0 +1,108 @@
+---
+nome: "Grupo de mute"
+resumo: "Contrato proposto de grupo de mute da mesa."
+status: "em_construcao"
+ultima_alteracao: "2026-11-24"
+links_referencia: ["../equipamento-mesa.md", "../recursos-agrupamento.md", "../../../integracoes/capacidade-mesa.md"]
+---
+## Situação atual
+
+- Estado: Modelo proposto; classe e persistência não implementadas.
+- Integração: Relacionado a [EquipamentoMesa](../equipamento-mesa.md) e [capacidades](../../../integracoes/capacidade-mesa.md).
+- Validação: Pesquisa documental registrada em [recursos de agrupamento](../recursos-agrupamento.md); sem teste de mesa, firmware ou adapter.
+
+# Grupo de mute
+
+Reúne membros para controle coletivo de mute. A interação com mute individual e grupos sobrepostos, inclusive ao desativar o grupo, deve ser especificada por equipamento. Mute All é uma operação global distinta, não se presume grupo cadastrado.
+
+## Contrato estruturado
+
+```json
+{
+  "formato": "soundcraft.entidade.v1",
+  "id": "modelo.grupo_mute",
+  "estado": "proposto",
+  "fonte": "docs/especificacoes/dominio/mesa/grupos/grupo-mute.md",
+  "campos": [
+    {
+      "nome": "codigo",
+      "tipo": "identificador",
+      "restricoes": "identidade apresentada pela mesa; formato, unicidade e obrigatoriedade pendentes"
+    },
+    {
+      "nome": "nome",
+      "tipo": "texto",
+      "restricoes": "nome do grupo quando suportado; limites e obrigatoriedade pendentes"
+    },
+    {
+      "nome": "membros",
+      "tipo": "colecao de referencias a canais ou controles silenciaveis",
+      "restricoes": "membros elegiveis e cardinalidade dependem da mesa; representacao pendente"
+    },
+    {
+      "nome": "ativo",
+      "tipo": "booleano",
+      "restricoes": "estado quando observado; ausencia ou falha de leitura nao indica falso"
+    }
+  ],
+  "referencias_entidades": [
+    "modelo.equipamento_mesa",
+    "modelo.canal"
+  ],
+  "operacoes": [
+    {
+      "nome": "contemMembro",
+      "estado": "proposto_incompleto",
+      "entrada": "referência de membro",
+      "saida": "resultado de associação ou desconhecido",
+      "regras": "Consulta composição conhecida; acionamento e combinação com mute individual dependem de suporte e configuração."
+    },
+    {
+      "nome": "adicionarMembro",
+      "estado": "proposto_incompleto",
+      "entrada": "referência de membro elegível proposta",
+      "saida": "composição resultante proposta ou recusa",
+      "regras": "Valida e produz uma proposta de composição sem alterar o estado observado, criar/excluir a entidade grupo nem efetivar associação na mesa. Elegibilidade, duplicidade, cardinalidade, sobreposição, identidade e dados obrigatórios dependem do tipo de grupo e da mesa e permanecem pendentes."
+    },
+    {
+      "nome": "removerMembro",
+      "estado": "proposto_incompleto",
+      "entrada": "referência estável para identificar o membro; no automix, referência do canal, não os dados embutidos do membro",
+      "saida": "composição resultante proposta ou recusa",
+      "regras": "Valida e produz uma proposta de composição sem alterar o estado observado, criar/excluir a entidade grupo nem efetivar remoção na mesa. Identidade, membro ausente, duplicidade e efeitos de remoção dependem do tipo de grupo e da mesa e permanecem pendentes."
+    },
+    {
+      "nome": "ativar",
+      "estado": "proposto_incompleto",
+      "entrada": "estado pretendido ativo; estado observado atual, se disponível, como contexto",
+      "saida": "proposta para ativo ou recusa",
+      "regras": "Produz somente uma proposta de estado/intenção local do grupo; não modifica estado observado nem envia comando ou comprova mute efetivo. Se ativo significa grupo habilitado ou grupo atualmente silenciado, e a interação com mutes individuais/sobrepostos, são decisões pendentes."
+    },
+    {
+      "nome": "desativar",
+      "estado": "proposto_incompleto",
+      "entrada": "estado pretendido inativo; estado observado atual, se disponível, como contexto",
+      "saida": "proposta para inativo ou recusa",
+      "regras": "Produz somente uma proposta de estado/intenção local do grupo; não modifica estado observado nem envia comando ou comprova mute efetivo. Se desativar libera membros, remove ação de mute ou apenas desabilita o grupo é decisão pendente."
+    }
+  ],
+  "limitacoes": "Proposta nao implementada; parametros, identificadores, disponibilidade, persistencia e comportamento por firmware e adapter pendentes. Metodos propostos incompletos: tipos executaveis, erros, capacidades e exposicao pendentes; nao implementados."
+}
+```
+
+## Campos e relações
+
+| Campo | Tipo | Regra |
+| --- | --- | --- |
+| `codigo` | identificador | identidade apresentada pela mesa; formato, unicidade e obrigatoriedade pendentes |
+| `nome` | texto | nome do grupo quando suportado; limites e obrigatoriedade pendentes |
+| `membros` | colecao de referencias a canais ou controles silenciaveis | membros elegiveis e cardinalidade dependem da mesa; representacao pendente |
+| `ativo` | booleano | estado quando observado; ausencia ou falha de leitura nao indica falso |
+
+## Operações e limites
+
+Operações abrangentes e assinaturas executáveis ainda não definidas; o contrato inclui método inicial proposto. A capacidade deve ser consultada por mesa e operação; autorização, confirmação, parâmetros e estado efetivo precisam ser verificados antes da execução. Comando enviado não comprova aplicação. Número de grupos, membros, faixas e limites não são universais. Persistência, concorrência, sobreposições e recuperação de falhas permanecem pendentes.
+
+## Métodos de domínio propostos
+
+Os métodos no contrato estruturado descrevem responsabilidades independentes de CRUD. São propostas incompletas: tipos executáveis, erros, capacidades, valores desconhecidos e validação permanecem pendentes. Eles não persistem nem enviam comandos; casos de uso coordenam autorização, confirmação e efeitos externos. Nenhuma operação foi implementada ou liberada por este registro. Consulte o [manual local da Ui24R](../../../../referencias/Manual.pdf), seções 6.1; o manual fundamenta possibilidades dessa mesa e não prova comportamento universal, protocolo ou implementação.

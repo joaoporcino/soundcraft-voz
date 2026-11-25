@@ -1,3 +1,10 @@
+---
+nome: "Regras do projeto"
+resumo: "Documento do projeto: Regras do projeto."
+status: "nao_avaliado"
+ultima_alteracao: "2026-11-24"
+links_referencia: ["docs/plano-de-execucao.md", "docs/arquitetura.md"]
+---
 # Regras do projeto
 
 ## Fonte de verdade
@@ -19,6 +26,9 @@
 
 ## Especificações e automações
 
+- Todo documento Markdown do projeto deve manter o cabeçalho YAML definido em `docs/especificacoes/dominio/formato.md`, incluindo data da alteração, status fundamentado, nome, resumo e links de referência. Não classifique como implementado ou validado sem evidência.
+- Documente estruturas de dados e contratos com campos, tipos, obrigatoriedade, valores permitidos, relações e regras suficientemente explícitos para implementação e validação, seguindo sempre o padrão único e versionado de contrato estruturado em `docs/especificacoes/dominio/formato.md`. Preserve identificadores e nomes de campos estáveis, registre fontes verificáveis e mantenha os dados estruturados coerentes com o texto, pensando na futura conferência automática com o código. Exemplos JSON ilustram o contrato, mas não o substituem. Identifique decisões provisórias como tais e registre questões ainda indefinidas com seu impacto, sem inventar comportamento nem apresentar propostas como código implementado. Ao encontrar lacunas relevantes durante a implementação, investigue as fontes e peça a decisão indispensável quando não houver base para resolvê-la.
+- Ao criar, alterar, mover ou remover contratos em `docs/especificacoes/` ou `docs/sistema-atual/dominio/`, execute `npm run docs:map` para atualizar `docs/especificacoes/dominio/mapa-gerado.md` e confira o resultado com `npm run docs:map:check`. Inclua o mapa atualizado na entrega. A geração apresenta referências declaradas, não comprova cardinalidade, implementação ou aderência ao código; revise as referências não resolvidas sem inventar entidades.
 - Para funcionalidades relevantes, integrações ou mudanças de comportamento com impacto, crie ou atualize uma especificação em `docs/especificacoes/` antes de implementar, usando o modelo como guia. Relacione-a ao plano e mantenha seus critérios e estado coerentes com os resultados. Para alterações pequenas e de baixo impacto, registre objetivo e validação no plano sem exigir documento próprio.
 - Cada especificação, exceto o próprio modelo, começa com `## Situação atual` e campos `Estado`, `Integração` e `Validação`, mantendo entregas anteriores identificadas como histórico. Na revisão da entrega, confira o texto contra código e evidências; verificações automáticas estruturais não substituem essa conferência.
 - Use o CI como referência para verificações compartilhadas; hooks locais são opcionais e não substituem o CI. Crie skills apenas para procedimentos recorrentes que precisem de instruções próprias, sem duplicar as regras ou a arquitetura.

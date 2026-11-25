@@ -1,0 +1,73 @@
+---
+nome: "Retorno"
+resumo: "O bloco descreve persistência e operações existentes; não define classe POO nem comprova execução por LLM."
+status: "nao_avaliado"
+ultima_alteracao: "2026-11-24"
+links_referencia: ["../../../../src/registry.js"]
+---
+## Situação atual
+
+- Estado: Registro SQLite implementado; classe de domínio separada não identificada.
+- Integração: Cadastro local em `src/registry.js`, esquema v7; AUX cadastrado para uma sessão; não é saída física geral nem comprova roteamento.
+- Validação: Conferência documental contra esquema e métodos; sem nova validação física ou de provedores.
+
+# Retorno
+
+## Contrato estruturado
+
+O bloco descreve persistência e operações existentes; não define classe POO nem comprova execução por LLM.
+
+```json
+{
+  "formato": "soundcraft.entidade.v1",
+  "id": "cadastro.monitor_returns",
+  "estado": "persistido",
+  "persistencia": {
+    "motor": "sqlite",
+    "tabela": "monitor_returns",
+    "versao_esquema": 7
+  },
+  "fonte": "src/registry.js",
+  "campos": [
+    {
+      "nome": "id",
+      "tipo_sqlite": "INTEGER",
+      "restricoes": "chave primária"
+    },
+    {
+      "nome": "session_id",
+      "tipo_sqlite": "INTEGER",
+      "restricoes": "obrigatório; referência sessions.id; único com aux"
+    },
+    {
+      "nome": "aux",
+      "tipo_sqlite": "INTEGER",
+      "restricoes": "obrigatório; positivo; único por sessão"
+    }
+  ],
+  "referencias_tabelas": [
+    "sessions"
+  ],
+  "operacoes_registry": [
+    "addMonitorReturn",
+    "addMonitorReturnReviewed",
+    "listMonitorReturns"
+  ]
+}
+```
+
+## Campos de persistência
+
+| Campo | Tipo SQLite | Identidade, referência ou restrição |
+| --- | --- | --- |
+| `id` | `INTEGER` | chave primária |
+| `session_id` | `INTEGER` | obrigatório; referência sessions.id; único com aux |
+| `aux` | `INTEGER` | obrigatório; positivo; único por sessão |
+
+## Operações e regras
+
+Operações expostas pelo objeto retornado por `openRegistry`: `addMonitorReturn`, `addMonitorReturnReviewed`, `listMonitorReturns`. São métodos do serviço de cadastro, não métodos de uma classe desta entidade. As variantes revisadas só existem onde listadas; assinaturas, regras completas e autorização de interfaces devem ser conferidas no [código](../../../../src/registry.js) e nas especificações de fluxo relacionadas. A validação de aplicação pode ser mais restritiva que o SQLite. Chaves estrangeiras usam `ON DELETE RESTRICT`; relações compostas preservam todos os componentes.
+
+## Limites
+
+AUX cadastrado para uma sessão; não é saída física geral nem comprova roteamento. A inclusão aqui não confirma estado da mesa, uma arquitetura de classes, nem cobertura completa de testes ou comandos por provedor.

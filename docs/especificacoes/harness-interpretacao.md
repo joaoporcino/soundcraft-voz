@@ -1,3 +1,10 @@
+---
+nome: "Harness comum de interpretação"
+resumo: "Adotar um orquestrador do Soundcraft com portas e adaptadores: um harness comum reúne contexto, chama o provedor selecionado e recebe propostas em contrato comum; serviços locais conservam validação,"
+status: "nao_avaliado"
+ultima_alteracao: "2026-11-23"
+links_referencia: []
+---
 ## Situação atual
 
 - Estado: Padrão arquitetural definido; implementação e contratos detalhados pendentes.

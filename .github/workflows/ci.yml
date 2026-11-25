@@ -29,6 +29,8 @@ jobs:
         run: npm run lint
       - name: Check documentation
         run: npm run docs:check
+      - name: Check generated domain map
+        run: npm run docs:map:check
       - name: Test
         run: npm test
 

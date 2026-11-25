@@ -1,3 +1,10 @@
+---
+nome: "Modelo de especificação"
+resumo: "Use este modelo de forma proporcional à mudança. Substitua ou remova seções que não forem relevantes; registre incertezas em vez de inventar resultados. Vincule a especificação ao plano de execução."
+status: "nao_avaliado"
+ultima_alteracao: "2026-11-23"
+links_referencia: []
+---
 # Modelo de especificação
 
 Use este modelo de forma proporcional à mudança. Substitua ou remova seções que não forem relevantes; registre incertezas em vez de inventar resultados. Vincule a especificação ao plano de execução.

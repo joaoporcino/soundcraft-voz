@@ -24,6 +24,40 @@ function withoutCode(content) {
   }).join('\n');
 }
 
+const metadataKeys = ['nome', 'resumo', 'status', 'ultima_alteracao', 'links_referencia'];
+const documentStatuses = new Set(['nao_avaliado', 'em_construcao', 'implementado', 'validado', 'bloqueado', 'substituido']);
+
+function readMetadata(content, display, errors) {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(content);
+  if (!match) {
+    errors.push(`${display}: cabeçalho YAML ausente ou incompleto`);
+    return { body: content, links: [] };
+  }
+  const values = {};
+  for (const line of match[1].split(/\r?\n/)) {
+    const entry = /^([a-z_]+):\s*(.+)$/.exec(line);
+    if (!entry || !metadataKeys.includes(entry[1]) || Object.hasOwn(values, entry[1])) {
+      errors.push(`${display}: campo YAML inválido ou duplicado`);
+      continue;
+    }
+    try { values[entry[1]] = JSON.parse(entry[2]); } catch { errors.push(`${display}: valor YAML inválido: ${entry[1]}`); }
+  }
+  for (const key of metadataKeys) {
+    if (!Object.hasOwn(values, key)) errors.push(`${display}: campo YAML ausente: ${key}`);
+  }
+  for (const key of ['nome', 'resumo']) {
+    if (Object.hasOwn(values, key) && (typeof values[key] !== 'string' || !values[key].trim())) errors.push(`${display}: ${key} deve ser texto não vazio`);
+  }
+  if (Object.hasOwn(values, 'status') && !documentStatuses.has(values.status)) errors.push(`${display}: status YAML inválido`);
+  if (Object.hasOwn(values, 'ultima_alteracao')) {
+    const date = values.ultima_alteracao;
+    const parsed = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T00:00:00Z`) : null;
+    if (!parsed || Number.isNaN(parsed.valueOf()) || parsed.toISOString().slice(0, 10) !== date) errors.push(`${display}: data YAML inválida`);
+  }
+  if (Object.hasOwn(values, 'links_referencia') && (!Array.isArray(values.links_referencia) || values.links_referencia.some(link => typeof link !== 'string' || !link.trim()))) errors.push(`${display}: links_referencia deve ser lista de textos não vazios`);
+  return { body: content.slice(match[0].length), links: Array.isArray(values.links_referencia) ? values.links_referencia.filter(link => typeof link === 'string' && link.trim()) : [] };
+}
+
 /** Checks a deliberate subset of Markdown: inline links and required spec fields. */
 export async function checkDocumentation(root) {
   const files = [path.join(root, 'README.md'), path.join(root, 'AGENTS.md'), ...await markdownFiles(path.join(root, 'docs'))];
@@ -31,8 +65,14 @@ export async function checkDocumentation(root) {
   for (const file of files) {
     const display = path.relative(root, file).split(path.sep).join('/');
     const content = await readFile(file, 'utf8');
-    const body = withoutCode(content);
-    if (display.startsWith('docs/especificacoes/') && display !== 'docs/especificacoes/modelo.md') {
+    const metadata = readMetadata(content, display, errors);
+    const body = withoutCode(metadata.body);
+    for (const target of metadata.links) {
+      if (/^(?:https?:\/\/|#)/i.test(target)) continue;
+      try { await stat(path.resolve(path.dirname(file), decodeURIComponent(target.split(/[?#]/, 1)[0]))); }
+      catch { errors.push(`${display}: referência YAML local não encontrada: ${target}`); }
+    }
+    if ((display.startsWith('docs/especificacoes/') && display !== 'docs/especificacoes/modelo.md') || (display.startsWith('docs/sistema-atual/especificacoes/') || display.startsWith('docs/sistema-atual/dominio/'))) {
       if (!/^\s*## Situação atual[\t ]*(?:\r?\n|$)/.test(body)) {
         errors.push(`${display}: ## Situação atual deve ser a primeira seção`);
       }

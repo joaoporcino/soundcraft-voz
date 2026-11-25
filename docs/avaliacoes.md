@@ -1,8 +1,15 @@
+---
+nome: "Avaliações de voz e interpretação"
+resumo: "Conjunto inicial de cenários para orientar futuras avaliações. Os exemplos são especificações de comportamento, não testes já executados nem evidência de suporte da mesa ou de uma LLM."
+status: "nao_avaliado"
+ultima_alteracao: "2026-11-24"
+links_referencia: ["sistema-atual/especificacoes/poc-jev.md"]
+---
 # Avaliações de voz e interpretação
 
 Conjunto inicial de cenários para orientar futuras avaliações. Os exemplos são especificações de comportamento, não testes já executados nem evidência de suporte da mesa ou de uma LLM.
 
-A [PoC Jev](especificacoes/poc-jev.md) possui uma bateria de voz sintética e registros próprios de avaliação; o resultado com Whisper não estabelece qualidade em vozes humanas ou na mesa física.
+A [PoC Jev](sistema-atual/especificacoes/poc-jev.md) possui uma bateria de voz sintética e registros próprios de avaliação; o resultado com Whisper não estabelece qualidade em vozes humanas ou na mesa física.
 
 ## Registro por execução
 

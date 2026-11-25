@@ -1,3 +1,10 @@
+---
+nome: "Análises históricas"
+resumo: "Relatórios originais reunidos para consulta histórica; os resultados descrevem suas respectivas datas."
+status: "nao_avaliado"
+ultima_alteracao: "2026-11-24"
+links_referencia: ["../sistema-atual/especificacoes/evolucao-interface-cadastros.md", "../plano-de-execucao.md"]
+---
 # Análises históricas
 
 Relatórios originais reunidos para consulta histórica; os resultados descrevem suas respectivas datas.
@@ -7,7 +14,7 @@ Relatórios originais reunidos para consulta histórica; os resultados descrevem
 
 # Análise dos cadastros e da interface
 
-Data: 19/11/2026. A análise inicial registra uma proposta; posteriormente, o catálogo versão 2 passou a cobrir pessoa, equipamento, sessão, grupo, papel e dispositivo físico, conforme a [especificação](../especificacoes/evolucao-interface-cadastros.md) e o [plano](../plano-de-execucao.md). A revisão foi feita no código e na documentação locais, inclusive alterações ainda não versionadas, sem acessar banco da igreja, serviço, mesa ou áudio reais. As afirmações da análise inicial abaixo são históricas; resultados posteriores estão no plano.
+Data: 19/11/2026. A análise inicial registra uma proposta; posteriormente, o catálogo versão 2 passou a cobrir pessoa, equipamento, sessão, grupo, papel e dispositivo físico, conforme a [especificação](../sistema-atual/especificacoes/evolucao-interface-cadastros.md) e o [plano](../plano-de-execucao.md). A revisão foi feita no código e na documentação locais, inclusive alterações ainda não versionadas, sem acessar banco da igreja, serviço, mesa ou áudio reais. As afirmações da análise inicial abaixo são históricas; resultados posteriores estão no plano.
 
 ## Conclusão
 
@@ -123,8 +130,8 @@ Usar bancos temporários para telas geradas, formulários, opcionais, campos aus
 
 ## Divergências documentais encontradas
 
-- `docs/diagramas.md` apresentava o esquema v4 como visão consolidada; o código atual declara v7 e inclui equipes, histórico e associações de entrada. O texto foi esclarecido para identificar o diagrama como recorte histórico; um diagrama completo v7 continua pendente.
-- `docs/especificacoes/backup-local.md` mencionava na seção de escopo schemas v1 a v6, enquanto `src/backup.js` inclui v7. O texto foi corrigido; não houve nova execução dos testes de backup nesta análise.
+- `docs/sistema-atual/diagramas.md` apresentava o esquema v4 como visão consolidada; o código atual declara v7 e inclui equipes, histórico e associações de entrada. O texto foi esclarecido para identificar o diagrama como recorte histórico; um diagrama completo v7 continua pendente.
+- `docs/sistema-atual/especificacoes/backup-local.md` mencionava na seção de escopo schemas v1 a v6, enquanto `src/backup.js` inclui v7. O texto foi corrigido; não houve nova execução dos testes de backup nesta análise.
 - O painel de terminal mostra somente campos e operações declarados nos módulos de tela. Sua separação atual facilita evolução, mas não comprova geração automática de formulários a partir do banco.
 
 
@@ -359,7 +366,7 @@ Data: 19/11/2026. A revisão inventariou todos os arquivos Markdown do projeto (
 | `respostas-individuais.md` | Política e fila são simuladas. Não apresentar síntese, isolamento, roteamento ou fallback ao PA como implementados. |
 | `modelo.md` | Modelo orienta novas especificações; não é evidência de implementação. |
 
-Os caminhos abreviados da tabela correspondem a `docs/` para documentos gerais e a `docs/especificacoes/` para os nomes de especificações. A lista inclui todas as especificações existentes na data da revisão; a nova especificação [evolução da interface](../especificacoes/evolucao-interface-cadastros.md) foi acrescentada após o inventário.
+Os caminhos abreviados da tabela correspondem a `docs/` para documentos gerais e a `docs/especificacoes/` para os nomes de especificações. A lista inclui todas as especificações existentes na data da revisão; a nova especificação [evolução da interface](../sistema-atual/especificacoes/evolucao-interface-cadastros.md) foi acrescentada após o inventário.
 
 ## Achados e resolução
 
@@ -374,7 +381,7 @@ Os caminhos abreviados da tabela correspondem a `docs/` para documentos gerais e
 
 ## Decisões e prioridades registradas
 
-O usuário escolheu manter CMD e telas modulares. A arquitetura registra a direção de um catálogo de apresentação e a preservação dos contratos, sem definir implementação pronta ou exigir mudança de esquema. O [plano integrado](../plano-de-execucao.md) detalha fases, dependências, aceites e limites. A [especificação](../especificacoes/evolucao-interface-cadastros.md) estabelece as fronteiras e a relação entre interface, comandos de cadastro, serviço e painel web.
+O usuário escolheu manter CMD e telas modulares. A arquitetura registra a direção de um catálogo de apresentação e a preservação dos contratos, sem definir implementação pronta ou exigir mudança de esquema. O [plano integrado](../plano-de-execucao.md) detalha fases, dependências, aceites e limites. A [especificação](../sistema-atual/especificacoes/evolucao-interface-cadastros.md) estabelece as fronteiras e a relação entre interface, comandos de cadastro, serviço e painel web.
 
 Primeira entrega futura recomendada: inventário dos contratos, baseline reproduzível e, em seguida, pessoa e equipamento usando operações existentes. Referências, relações com estados especiais, interface web e validações reais seguem por etapas. Não criar filas, fontes, permissões, transações ou capacidades de mesa que não existam nas regras atuais.
 
