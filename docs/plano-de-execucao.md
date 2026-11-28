@@ -7,6 +7,15 @@ links_referencia: ["arquitetura.md", "eap-reconstrucao.md", "suas-pendencias.md"
 ---
 # Controle de execução
 
+## Correção da conferência do mapa no CI Windows — 28/11/2026
+
+Após publicar a rodada simulada, o CI do commit `4a4100b` passou no Linux e falhou em `docs:map:check` no Windows; os testes de Windows não foram executados naquela rodada. Investigar a causa com os logs, corrigir preservando a detecção de divergências reais e conferir em ambos os sistemas via CI. Limite de duas correções distintas para essa causa; se persistir, registrar evidências e impacto.
+
+- [x] Investigar a falha e testar uma primeira correção de diferença de finais de linha; o log não identifica a causa e a hipótese ainda depende do CI Windows.
+- [ ] Executar testes e verificações locais, publicar a correção e conferir o CI das duas plataformas.
+
+Primeira correção: comparar mapa existente após normalizar apenas CRLF para LF; teste temporário cobre equivalência de finais de linha e rejeição de conteúdo efetivamente diferente. O log informa apenas mapa ausente ou desatualizado, portanto a hipótese não está confirmada até o CI Windows executar.
+
 ## Reconstrução autônoma coordenada — 28/11/2026
 
 Objetivo: avançar a reconstrução em frentes paralelas, integrando por contratos explícitos e mantendo pendências por capacidade ou decisão. Esta rodada não presume que todas as especificações estejam completas. A EAP contém o escopo amplo; nenhuma entrega será marcada concluída apenas porque uma parte foi implementada.

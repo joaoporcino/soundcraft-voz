@@ -106,7 +106,9 @@ try {
   if (check) {
     let previous;
     try { previous = await readFile(output, 'utf8'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
-    if (previous !== content) throw new Error('Mapa ausente ou desatualizado; execute npm run docs:map.');
+    // Git pode materializar arquivos Markdown com CRLF no Windows. Normalize
+    // somente a convenção de fim de linha; diferenças de conteúdo continuam falhando.
+    if (previous?.replaceAll('\r\n', '\n') !== content) throw new Error('Mapa ausente ou desatualizado; execute npm run docs:map.');
     process.stdout.write('Mapa atualizado.\n');
   } else {
     await writeFile(output, content, 'utf8');
