@@ -2,12 +2,12 @@
 nome: "Procedimento de medição da voz"
 resumo: "Procedimento reproduzível para medir o fluxo de voz persistente sem mesa física. Relaciona-se à Fase 1 — Voz mais responsiva e à especificação de voz persistente. Não é necessário hardware da mesa par"
 status: "nao_avaliado"
-ultima_alteracao: "2026-11-24"
-links_referencia: ["../plano-de-execucao.md#fase-1--voz-mais-responsiva", "especificacoes/voz-persistente.md", "especificacoes/diagnostico-voz.md"]
+ultima_alteracao: "2026-11-28"
+links_referencia: ["../historico/plano-execucao-ate-2026-11-27.md#fase-1--voz-mais-responsiva", "especificacoes/voz-persistente.md", "especificacoes/diagnostico-voz.md"]
 ---
 # Procedimento de medição da voz
 
-Procedimento reproduzível para medir o fluxo de voz persistente sem mesa física. Relaciona-se à [Fase 1 — Voz mais responsiva](../plano-de-execucao.md#fase-1--voz-mais-responsiva) e à [especificação de voz persistente](especificacoes/voz-persistente.md). Não é necessário hardware da mesa para preparar o procedimento ou desenvolver o fluxo. Para medir áudio real, é necessário um microfone; sem ele, a execução pode ser adiada sem bloquear o desenvolvimento e nenhum resultado real deve ser declarado.
+Procedimento reproduzível para medir o fluxo de voz persistente sem mesa física. Relaciona-se à [Fase 1 — Voz mais responsiva](../historico/plano-execucao-ate-2026-11-27.md#fase-1--voz-mais-responsiva) e à [especificação de voz persistente](especificacoes/voz-persistente.md). Não é necessário hardware da mesa para preparar o procedimento ou desenvolver o fluxo. Para medir áudio real, é necessário um microfone; sem ele, a execução pode ser adiada sem bloquear o desenvolvimento e nenhum resultado real deve ser declarado.
 
 ## O que esta medição cobre
 

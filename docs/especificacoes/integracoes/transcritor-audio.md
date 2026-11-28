@@ -2,7 +2,7 @@
 nome: "Porta de transcrição de áudio"
 resumo: "Contrato proposto para transcrição independente de tecnologia e fornecedor."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-28"
 links_referencia: ["capturador-audio.md", "adapters/whisper.md", "../dominio/voz/origem-voz.md", "../harness-interpretacao.md"]
 ---
 ## Situação atual
@@ -10,6 +10,14 @@ links_referencia: ["capturador-audio.md", "adapters/whisper.md", "../dominio/voz
 - Estado: porta proposta, sem contrato executável nem implementação independente comprovada.
 - Integração: recebe áudio da captura e devolve texto à aplicação; o harness recebe a transcrição conforme seu próprio contrato.
 - Validação: análise documental e inspeção do worker existente; não comprova captura multicanal, qualidade de reconhecimento ou funcionamento da porta futura.
+
+### Verificação estrutural mínima local
+
+- Estado: validação pura limitada aos campos mínimos verificáveis da solicitação, sem implementar a porta de transcrição.
+- Integração: recebe um objeto local e não captura, lê, converte ou transmite áudio.
+- Validação: `node:test` exercita presença de `solicitacao` não vazia e do campo obrigatório `audio`; o formato e limites do áudio permanecem sem validação porque não estão definidos.
+
+Essa verificação rejeita solicitação que não seja objeto, identificador ausente, não textual ou vazio, e campo `audio` ausente ou nulo. Aceitar a estrutura mínima não significa que o áudio tenha formato, duração, canais, origem ou tamanho válido, nem que a solicitação possa ser enviada a um adapter. Não se valida `origem`, pois sua obrigatoriedade depende de se tratar de comando e o contrato executável dessa distinção está pendente.
 
 # Transcritor de áudio
 

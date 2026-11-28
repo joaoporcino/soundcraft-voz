@@ -2,14 +2,14 @@
 nome: "Pessoa"
 resumo: "Contrato do modelo desejado para pessoa."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-28"
 links_referencia: ["../../../sistema-atual/dominio/pessoas/pessoa.md", "../eventos/evento.md"]
 ---
 ## Situação atual
 
-- Estado: Modelo desejado proposto; ainda não implementado como classe.
-- Integração: Relacionado ao modelo futuro de evento; tabela existente está documentada separadamente como evidência histórica.
-- Validação: Decisões da conversa; tipos concretos, operações e regras não validados em implementação.
+- Estado: Modelo desejado continua proposto; uma representação local de cadastro e opções está implementada em funções puras.
+- Integração: Referências de papéis e equipamentos são IDs opacos locais; não consultam os cadastros referenciados nem o modelo futuro de evento.
+- Validação: Testes unitários cobrem criação, opções múltiplas, duplicidade, cópia e consulta; persistência, identidade global, escala e ACL não foram validadas.
 
 # Pessoa
 
@@ -25,19 +25,24 @@ Representa uma pessoa e as opções de papéis e equipamentos que ela pode assum
   "fonte": "docs/especificacoes/dominio/pessoas/pessoa.md",
   "campos": [
     {
+      "nome": "id",
+      "tipo": "texto",
+      "restricoes": "neste recorte local é um identificador opaco não vazio; preservado e comparado exatamente, sem normalização. Unicidade global e identidade persistente não estão definidas."
+    },
+    {
       "nome": "nome",
       "tipo": "texto",
-      "restricoes": "nome da pessoa; limites e obrigatoriedade pendentes; Classificação: persistido (proposto); origem: cadastro da pessoa. Nome não comprova identidade autenticada."
+      "restricoes": "nome da pessoa; neste recorte o construtor local exige texto não vazio e preserva o valor; limite e obrigatoriedade para outras interfaces permanecem pendentes. Classificação: persistido (proposto); origem: cadastro da pessoa. Nome não comprova identidade autenticada."
     },
     {
       "nome": "papeis",
-      "tipo": "colecao de referencias a modelo.papel",
-      "restricoes": "colecao de papeis que a pessoa pode assumir; multiplos permitidos; opcoes para escolha no evento, sem ativacao automatica ou concessao de ACL; Classificação: vínculo cadastral persistido proposto; identificacao e mecanismo pendentes."
+      "tipo": "colecao de IDs opacos de modelo.papel",
+      "restricoes": "neste recorte é uma lista de strings não vazias; múltiplas opções permitidas, repetição exata rejeitada. IDs preservados sem normalização. Opções não ativam papel em evento nem concedem ACL; existência do alvo não é consultada; Classificação: vínculo cadastral persistido proposto; persistência pendente."
     },
     {
       "nome": "equipamentos",
-      "tipo": "colecao de referencias a modelo.equipamento",
-      "restricoes": "colecao de equipamentos que a pessoa pode usar; multiplos permitidos; opcoes para escolha no evento, sem provar posse, conexao fisica ou uso atual; Classificação: vínculo cadastral persistido proposto; identificacao e mecanismo pendentes."
+      "tipo": "colecao de IDs opacos de modelo.equipamento",
+      "restricoes": "neste recorte é uma lista de strings não vazias; múltiplas opções permitidas, repetição exata rejeitada. IDs preservados sem normalização. Opções não provam posse, conexão física ou uso atual; existência do alvo não é consultada; Classificação: vínculo cadastral persistido proposto; persistência pendente."
     }
   ],
   "referencias_entidades": [
@@ -46,21 +51,42 @@ Representa uma pessoa e as opções de papéis e equipamentos que ela pode assum
   ],
   "operacoes": [
     {
-      "nome": "possuiPapelHabitual",
-      "estado": "proposto_incompleto",
-      "entrada": "referência de papel",
-      "saida": "verdadeiro, falso ou desconhecido",
-      "regras": "Predicado candidato sobre o vínculo habitual cadastrado; não equivale a papel ativo no evento nem a autorização. Identidade do papel, duplicidade e resultado para referência ausente ainda precisam ser definidos."
+      "nome": "criarPessoa",
+      "estado": "implementado",
+      "entrada": "id opaco, nome, lista opcional de IDs de papéis e lista opcional de IDs de equipamentos",
+      "saida": "nova pessoa em memória",
+      "regras": "Exige id e nome como textos não vazios; aceita listas vazias ou múltiplas referências distintas; rejeita repetição exata. Não resolve IDs referenciados nem cria escala ou ACL."
     },
     {
-      "nome": "usaHabitualmenteEquipamento",
-      "estado": "proposto_incompleto",
-      "entrada": "referência de equipamento",
-      "saida": "verdadeiro, falso ou desconhecido",
-      "regras": "Predicado candidato sobre a associação habitual cadastrada à pessoa; não equivale a uso atual em evento, titularidade, conexão física ou autorização. Natureza da associação, identidade e duplicidade ainda precisam ser definidas."
+      "nome": "temOpcaoPapel",
+      "estado": "implementado",
+      "entrada": "ID opaco de papel não vazio",
+      "saida": "booleano",
+      "regras": "Consulta associação exata na lista papeis desta pessoa; false significa somente que o ID não consta nas opções cadastradas, não papel ativo ou inelegibilidade no evento, nem autorização."
+    },
+    {
+      "nome": "temOpcaoEquipamento",
+      "estado": "implementado",
+      "entrada": "ID opaco de equipamento não vazio",
+      "saida": "booleano",
+      "regras": "Consulta associação exata na lista equipamentos desta pessoa; false significa somente que o ID não consta nas opções cadastradas, não uso atual, titularidade, conexão física ou autorização."
+    },
+    {
+      "nome": "adicionarOpcaoPapel",
+      "estado": "implementado",
+      "entrada": "pessoa e ID opaco de papel não vazio",
+      "saida": "nova pessoa com a opção acrescentada",
+      "regras": "Preserva todas as opções anteriores e permite várias; rejeita repetição exata; não altera a pessoa recebida nem ativa papel em evento."
+    },
+    {
+      "nome": "adicionarOpcaoEquipamento",
+      "estado": "implementado",
+      "entrada": "pessoa e ID opaco de equipamento não vazio",
+      "saida": "nova pessoa com a opção acrescentada",
+      "regras": "Preserva todas as opções anteriores e permite várias; rejeita repetição exata; não altera a pessoa recebida nem cria uso atual no evento."
     }
   ],
-  "limitacoes": "Modelo desejado em construcao e nao implementado; identidade, obrigatoriedade, regras, metodos e persistencia permanecem pendentes. Metodos propostos incompletos: tipos executaveis, erros e exposicao pendentes; nao implementados."
+  "limitacoes": "Funções locais de cadastro e opções estão implementadas; identidade global, persistência, existência referenciada, integração com escala, autorização e exposição permanecem pendentes. O campo acessos/ACL não é criado por este contrato."
 }
 ```
 
@@ -73,8 +99,8 @@ A associação de pessoas a presets é modelada separadamente em [vínculo de pe
 
 ## Limites e regras
 
-As referências não implicam tabelas ou classes já existentes. Formato de identidade, cardinalidades, obrigatoriedade, métodos e persistência serão definidos antes da implementação. O [cadastro atual](../../../sistema-atual/dominio/pessoas/pessoa.md) descreve o banco antigo, não é o contrato do modelo novo.
+As referências não implicam tabelas ou classes já existentes. Para as funções locais implementadas nesta fatia, `id` e IDs referenciados são strings não vazias, opacas, preservadas sem normalização e comparadas exatamente (sensível a maiúsculas/minúsculas); IDs repetidos na mesma lista são rejeitados. As listas podem estar vazias. `criarPessoa` exige `nome` não vazio nesta API local. Isso é uma representação em memória; identidade global, unicidade entre registros, cardinalidade persistida, revisão e persistência continuam pendentes. O [cadastro atual](../../../sistema-atual/dominio/pessoas/pessoa.md) descreve o banco antigo, não é o contrato do modelo novo.
 
 ## Métodos de domínio propostos
 
-`possuiPapelHabitual` e `usaHabitualmenteEquipamento` são nomes anteriores de predicados candidatos: como a decisão atual trata de opções que a pessoa pode assumir ou usar, seus nomes e semântica precisam ser revistos antes da implementação; não presumir que hábito e elegibilidade sejam equivalentes. Nenhum deles indica papel ou equipamento atualmente escalado, titularidade, presença, conexão física ou autorização.
+`temOpcaoPapel` e `temOpcaoEquipamento` consultam somente as opções cadastradas na pessoa. Os predicados e operações de adição não inferem elegibilidade para escala, papel ou equipamento atualmente atribuído, titularidade, presença, conexão física ou autorização. Não consultam se a referência apontada existe. As funções são puras e retornam novas estruturas ao adicionar opções; não persistem dados.

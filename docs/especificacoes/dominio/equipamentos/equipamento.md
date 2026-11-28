@@ -1,15 +1,15 @@
 ---
 nome: "Equipamento"
 resumo: "Contrato de Equipamento com portas físicas embutidas e referência ao cadastro SQLite existente."
-status: "nao_avaliado"
-ultima_alteracao: "2026-11-27"
+status: "em_construcao"
+ultima_alteracao: "2026-11-28"
 links_referencia: ["../../../../sistema-anterior/src/registry.js", "equipamento-entrada.md", "equipamento-saida.md"]
 ---
 ## Situação atual
 
-- Estado: Contrato de Equipamento com portas definido; classe e portas ainda não implementadas.
+- Estado: Contrato de Equipamento permanece proposto; funções puras implementam somente uma representação local de porta embutida e sua localização em memória.
 - Integração: As implementações propostas compartilham a estrutura de portas; o SQLite atual possui cadastro separado, sem portas embutidas.
-- Validação: Contrato documental definido; ainda sem validação contra implementação das classes ou equipamentos físicos.
+- Validação: A fatia local de porta embutida e validação de `funcaoAudio` está coberta por testes unitários; interfaces, cadastro, persistência e equipamentos físicos não foram validados.
 
 # Equipamento
 
@@ -75,13 +75,27 @@ As implementações discutidas têm documentos próprios: [equipamento de entrad
   "operacoes": [
     {
       "nome": "localizarPorta",
-      "estado": "proposto_incompleto",
-      "entrada": "identificador local de porta",
-      "saida": "porta pertencente ao equipamento ou ausência",
-      "regras": "Busca somente nas portas do próprio equipamento; identidade e formato de ausência pendentes."
+      "estado": "implementado",
+      "entrada": "equipamento com portas embutidas válidas; codigo local textual",
+      "saida": "objeto da porta ou undefined",
+      "regras": "Busca por igualdade textual exata do codigo somente na coleção portas do equipamento. Codigo é obrigatório e único dentro do agregado, sensível a maiúsculas/minúsculas; duplicidade ou estrutura inválida gera erro. Não altera o agregado."
+    },
+    {
+      "nome": "validarFuncaoAudio",
+      "estado": "implementado",
+      "entrada": "texto",
+      "saida": "um dos valores entrada, saida ou ambas",
+      "regras": "Validação pura e exata; TypeError para tipo diferente de texto e RangeError para texto fora dos valores permitidos. Não representa fluxo nem compatibilidade física."
+    },
+    {
+      "nome": "criarPortaEmbutida",
+      "estado": "implementado",
+      "entrada": "objeto com codigo, nome e funcaoAudio",
+      "saida": "novo objeto porta com esses três campos",
+      "regras": "Neste recorte, codigo e nome são textos não vazios e funcaoAudio é entrada, saida ou ambas. Valores são preservados sem normalização; não valida unicidade sem o agregado. Campos extras são ignorados."
     }
   ],
-  "limitacoes": "Interface e portas nao implementadas; metodos comuns, persistencia e identificacao da porta padrao pendentes. Metodos propostos incompletos: tipos executaveis, erros e exposicao pendentes; nao implementados."
+  "limitacoes": "Implementada somente a representação local mínima da porta, sua validação e localização no agregado em memória. Interface completa, persistencia, identificacao/codificacao da porta padrao e conectores físicos pendentes; nenhuma função representa fluxo, presença ou compatibilidade física."
 }
 ```
 
@@ -89,7 +103,25 @@ As implementações discutidas têm documentos próprios: [equipamento de entrad
 
 Uma porta é um ponto físico de conexão pertencente a um único equipamento. Equipamentos podem ter uma ou mais portas físicas; não existe cadastro ou ciclo de vida de porta independente no modelo proposto. A decisão proposta é reter cadastro e portas junto ao equipamento entre sessões; mecanismo e esquema de persistência ainda não foram definidos. Porta física é distinta de canal, mixagem e outros recursos digitais que pode transportar.
 
-**Métodos da porta embutida:** nesta análise nenhum método próprio adicional foi justificado apenas pelos campos `codigo`, `nome` e `funcaoAudio`. Sua localização ocorre no contexto do equipamento por `localizarPorta`; avaliação de compatibilidade depende de tipo de conector e regras ainda não definidos. A função de áudio, por si só, não comprova compatibilidade física ou direção de sinal. Identificação de porta, exclusão com vínculos e operações de alteração ainda precisam de contrato; não criar cadastro independente ou concluir que a porta não terá comportamentos futuros.
+**Métodos da porta embutida:** a representação local tem `criarPortaEmbutida`; sua localização ocorre no contexto do equipamento por `localizarPorta`. Eles não executam persistência nem criam ciclo de vida independente. Avaliação de compatibilidade depende de tipo de conector e regras ainda não definidos. A função de áudio, por si só, não comprova compatibilidade física ou direção de sinal. Exclusão com vínculos e operações de alteração ainda precisam de contrato; não criar cadastro independente ou concluir que a porta não terá comportamentos futuros.
+
+### Validação restrita de `funcaoAudio`
+
+Implementou-se a validação isolada do valor conhecido deste campo: `entrada`, `saida` ou `ambas`, sempre em relação ao equipamento. Ela retorna o valor recebido sem normalização. Ausência de `funcaoAudio` continua fora do escopo porque a representação de porta sem função ainda está pendente. A validação não define direção de sinal, compatibilidade de conector ou identidade, e não libera nenhuma operação EQ.
+
+```js
+validarFuncaoAudio(valor) -> "entrada" | "saida" | "ambas"
+```
+
+Valores que não sejam texto lançam `TypeError`; textos fora dos três valores conhecidos lançam `RangeError`. A validação é local e pura.
+
+### Representação e localização da porta embutida — recorte técnico
+
+Para implementar a fatia local, cada porta criada por `criarPortaEmbutida` tem a forma `{ codigo, nome, funcaoAudio }`. Nesse recorte, `codigo` e `nome` são textos não vazios e `funcaoAudio` é obrigatório; os três valores são preservados exatamente como fornecidos. Campos extras na entrada são ignorados. Esta decisão técnica dá forma executável ao subconjunto, mas não declara esses campos obrigatórios em todas as futuras especializações ou tipos de porta.
+
+`codigo` identifica a porta somente dentro do equipamento proprietário. A comparação é textual exata e sensível a maiúsculas/minúsculas; cada agregado deve ter ao menos uma porta e não pode repetir `codigo`. `localizarPorta` recebe o agregado e esse código, retorna o objeto embutido ou `undefined` quando não há correspondência e rejeita estrutura inválida ou códigos duplicados. As funções não mutam os argumentos. Não há identidade global, igualdade estrutural, persistência ou ciclo de vida independente de porta definidos por esta implementação.
+
+O campo `funcaoAudio` conserva exclusivamente os valores `entrada`, `saida` e `ambas`. Isso não estabelece direção de sinal, alimentação, dados, compatibilidade entre conectores ou conexão física. Identificação e criação automática de porta padrão continuam pendentes porque código/nome específicos e política de construção por especialização não estão definidos.
 
 A estrutura a seguir detalha o campo `portas` do contrato futuro acima, em uma **decisão documental provisória**, não o formato do SQLite atual. Ela poderá ser revisada. Campos opcionais ausentes indicam informação não registrada; não se deve inferir um valor a partir da ausência.
 
@@ -166,7 +198,7 @@ Este bloco descreve exclusivamente a tabela SQLite e as operações existentes. 
 
 ## Campos de persistência atuais
 
-Esta tabela descreve somente a tabela SQLite `equipment` existente. Ela não possui o campo `portas`; a estrutura de portas pertence ao contrato especificado acima e ainda não foi implementada.
+Esta tabela descreve somente a tabela SQLite `equipment` existente. Ela não possui o campo `portas`; a estrutura de portas pertence ao contrato especificado acima. Há funções locais de validação e localização em memória, mas nenhuma implementação de persistência para portas.
 
 | Campo | Tipo SQLite | Identidade, referência ou restrição |
 | --- | --- | --- |
@@ -193,4 +225,4 @@ Decisão proposta: reter cadastro e portas embutidas junto ao equipamento entre 
 
 ## Métodos de domínio propostos
 
-Os métodos no contrato estruturado descrevem responsabilidades independentes de CRUD. São propostas incompletas: tipos executáveis, erros, valores desconhecidos e validação permanecem pendentes. Não executam persistência, autorização, captura nem comandos externos; casos de uso coordenam esses efeitos. Nenhuma operação foi implementada ou liberada por este registro.
+As operações implementadas são funções puras locais de validação, construção de representação e busca no agregado em memória; não fazem persistência, autorização, captura nem comandos externos. O restante dos métodos propostos continua incompleto: exposição, identidade persistente, erros transacionais e validação física permanecem pendentes. Casos de uso coordenam efeitos externos; nenhuma operação EQ foi liberada por este registro.

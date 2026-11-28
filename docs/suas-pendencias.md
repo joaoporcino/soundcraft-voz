@@ -2,7 +2,7 @@
 nome: "Suas pendências"
 resumo: "Lista do que depende de você, da sua decisão ou de acesso ao equipamento. O plano de execução mantém o detalhamento técnico. Os itens abaixo são pendentes até você confirmar o resultado; não é necessá"
 status: "nao_avaliado"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-28"
 links_referencia: ["plano-de-execucao.md", "./historico/analises-anteriores.md#analise-tecnica-2026-11-17", "sistema-atual/especificacoes/poc-jev.md"]
 ---
 # Suas pendências
@@ -14,6 +14,8 @@ Lista do que depende de você, da sua decisão ou de acesso ao equipamento. O [p
 **Não é necessário resolver todos os itens abaixo para iniciar trabalho independente e testes simulados.** Serviço, worker, cadastros e simuladores parciais pertencem ao sistema anterior, agora isolado em `sistema-anterior/`, e não são implementação da reconstrução. Identidade administrativa e demais decisões abertas podem bloquear partes específicas. Medições com voz e validações físicas permanecem separadas. Cada implementação deve seguir o [plano de execução](plano-de-execucao.md).
 
 ## Necessário para validar no ambiente real
+
+**Disponibilidade informada em 28/11:** a mesa poderá estar disponível amanhã. A preparação não autoriza alterações automáticas. Quando estiver disponível, identificar modelo e firmware e observar os controles antes de qualquer ação; combinar previamente com o operador o alvo e cada valor, registrar estado anterior e confirmar como restaurá-lo. Parar se a restauração não puder ser verificada. Os valores históricos do canal 17/AUX 5 não são o estado atual. O adapter da reconstrução ainda não foi validado nem deve ser tratado como pronto para a mesa.
 
 A [auditoria de 17/11/2026](./historico/analises-anteriores.md#analise-tecnica-2026-11-17) aprovou testes simulados daquela rodada, mas não validou equipamento real. Na auditoria, o `.venv` padrão usava Python 3.14.7 sem dependências de áudio e o modo de voz falhou antes de gravar. Posteriormente foi preparado um ambiente separado, descrito abaixo; nenhum item físico foi concluído por essa preparação.
 

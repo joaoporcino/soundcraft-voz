@@ -2,14 +2,14 @@
 nome: "Participante do evento"
 resumo: "Contrato proposto para participante do evento."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-28"
 links_referencia: ["evento.md", "../pessoas/pessoa.md", "../pessoas/papel.md", "../equipamentos/equipamento.md"]
 ---
 ## Situação atual
 
-- Estado: Modelo proposto; classe e persistência não implementadas.
-- Integração: Relacionado ao [evento](evento.md), pessoa e papel propostos; não comprova integração.
-- Validação: Revisão contra decisões informadas pelo usuário; sem teste de implementação ou equipamento.
+- Estado: Modelo e persistência continuam propostos; funções locais implementam cadastro e papéis efetivos do participante em memória.
+- Integração: IDs de evento, pessoa e papel são referências opacas; somente o vínculo local de uso individual confere que participante e uso informam o mesmo evento.
+- Validação: Testes unitários cobrem papéis múltiplos, imutabilidade e validação do vínculo; persistência, resolução de referências, ACL e equipamentos físicos não foram validados.
 
 # Participante do evento
 
@@ -25,19 +25,24 @@ Representa uma pessoa e os papéis que ela desempenha em um evento específico, 
   "fonte": "docs/especificacoes/dominio/eventos/participante-evento.md",
   "campos": [
     {
+      "nome": "id",
+      "tipo": "texto",
+      "restricoes": "neste recorte local é ID opaco não vazio, comparado exatamente; unicidade persistente/global não definida."
+    },
+    {
       "nome": "evento",
       "tipo": "referencia a modelo.evento",
-      "restricoes": "evento ao qual participa; identificacao e obrigatoriedade pendentes; Classificação: persistido (proposto), vínculo de escala ao evento; não implica propriedade do evento."
+      "restricoes": "neste recorte é ID opaco não vazio de evento; não se consulta existência do evento. Classificação: persistido (proposto), vínculo de escala; não implica propriedade do evento. Persistência pendente."
     },
     {
       "nome": "pessoa",
       "tipo": "referencia a modelo.pessoa",
-      "restricoes": "pessoa associada; identificacao e obrigatoriedade pendentes; Classificação: persistido (proposto), associação à pessoa cadastrada; não autentica nem resolve identidade."
+      "restricoes": "neste recorte é ID opaco não vazio de pessoa; não se consulta existência da pessoa. Classificação: persistido (proposto), associação à pessoa cadastrada; não autentica nem resolve identidade. Persistência pendente."
     },
     {
       "nome": "papeis",
-      "tipo": "colecao de referencias a modelo.papel",
-      "restricoes": "papeis escolhidos para a pessoa neste evento dentre suas opcoes; mais de um permitido; formato e obrigatoriedade pendentes; Classificação: persistido (proposto), vínculo na escala; ACL avalia as concessoes aplicaveis sem alterar cadastro da pessoa."
+      "tipo": "colecao de IDs opacos de modelo.papel",
+      "restricoes": "neste recorte é lista possivelmente vazia de strings não vazias e distintas por comparação exata; múltiplos papéis permitidos. Não exige que os IDs estejam nas opções da pessoa nem nos papéis habituais da equipe; não consulta existência, concede ACL ou altera cadastros. Classificação: vínculo de escala persistido proposto; persistência pendente."
     }
   ],
   "referencias_entidades": [
@@ -47,6 +52,34 @@ Representa uma pessoa e os papéis que ela desempenha em um evento específico, 
   ],
   "operacoes": [
     {
+      "nome": "criarParticipanteEvento",
+      "estado": "implementado",
+      "entrada": "id opaco, id de evento, id de pessoa e lista opcional de IDs de papel",
+      "saida": "novo participante em memória",
+      "regras": "Exige IDs não vazios; aceita papéis vazios ou múltiplos e rejeita repetição exata. Não resolve referências nem infere papéis da equipe ou opções da pessoa."
+    },
+    {
+      "nome": "adicionarPapelParticipante",
+      "estado": "implementado",
+      "entrada": "participante e ID opaco de papel",
+      "saida": "novo participante com papel acrescentado",
+      "regras": "Preserva múltiplos papéis e demais campos; rejeita repetição exata; não altera a entrada nem concede acesso."
+    },
+    {
+      "nome": "substituirPapeisParticipante",
+      "estado": "implementado",
+      "entrada": "participante e lista de IDs opacos de papéis",
+      "saida": "novo participante com papéis substituídos",
+      "regras": "Substitui integralmente a lista atual, inclusive permitindo lista vazia; rejeita repetição exata. Não altera equipe, concede ACL ou infere permissões."
+    },
+    {
+      "nome": "temPapelNoEvento",
+      "estado": "implementado",
+      "entrada": "participante e ID opaco de papel",
+      "saida": "booleano",
+      "regras": "Consulta somente a lista papeis deste participante. Não representa autorização, papel habitual ou existência do papel referenciado."
+    },
+    {
       "nome": "possuiPapel",
       "estado": "proposto_incompleto",
       "entrada": "referência de papel",
@@ -54,7 +87,7 @@ Representa uma pessoa e os papéis que ela desempenha em um evento específico, 
       "regras": "Predicado sobre os papéis efetivos registrados neste participante; não concede acesso nem presume papéis habituais da equipe. Identidade, duplicidade e resultado para referência ausente ainda precisam ser definidos."
     }
   ],
-  "limitacoes": "Proposta nao implementada; identificacao, cardinalidades, regras de convidados, politica de acesso e persistencia pendentes. Metodos propostos incompletos: tipos executaveis, erros e exposicao pendentes; nao implementados."
+  "limitacoes": "Funções locais de participante estão implementadas; identidade persistente/global, resolução de referências, prevenção de duplicidade entre registros, escala/evento completo, ACL e persistência continuam pendentes. Não inferir autorização nem papéis atuais a partir da equipe."
 }
 ```
 
@@ -74,8 +107,8 @@ A persistência proposta cobre o vínculo de escala ao evento, a pessoa associad
 
 A escala pode substituir integrantes e ajustar papéis sem alterar a equipe cadastrada. Uma pessoa pode ter vários papéis e equipamentos escolhidos no mesmo evento e mudar de instrumento durante a programação; concessões dos papéis são combinadas. O uso atual de equipamentos está em [uso de equipamento](uso-equipamento-evento.md). Como registrar a troca de instrumento, tratar convidados e evitar duplicidade de participante continua pendente; não presumir alteração automática de vínculos por etapa.
 
-Os tipos acima são conceituais; persistência, representação de nulidade, assinaturas de operações, autorização, confirmação e validação transacional permanecem pendentes. Ausência de informação não prova que uma relação inexiste.
+Para as funções locais desta fatia, IDs são strings opacas não vazias, preservadas sem normalização e comparadas exatamente, sensíveis a maiúsculas/minúsculas. `papeis` é lista e pode estar vazia ou conter vários IDs distintos. A representação de memória não resolve identidade persistente, existência de pessoa/evento/papel, convidados, duplicidade entre participantes, autorização ou persistência. Ausência de uma referência ou de papel na lista não prova inexistência ou inelegibilidade.
 
 ## Métodos de domínio propostos
 
-`possuiPapel` é um predicado candidato para verificar a associação de papel efetivo à escala individual; não cria vínculo nem autoriza ações. Permanece `proposto_incompleto`: identificação do papel, duplicidade, referência ausente, erros e assinatura executável pendem de definição. A composição de papéis para acesso cabe ao componente de acesso e não é resolvida por este predicado. Não há implementação ou exposição decorrente deste registro.
+`temPapelNoEvento` consulta a associação efetiva armazenada no participante e não cria vínculo nem autoriza ações. As funções de cadastro e substituição operam sobre listas explícitas; não incorporam papéis da equipe ou opções cadastrais da pessoa. Uma ACL separada pode combinar concessões conforme seu contrato, mas não é executada aqui. Não há persistência nem exposição por interface.

@@ -2,7 +2,7 @@
 nome: "Guia da documentação"
 resumo: "Organização das especificações, do sistema atual, do histórico e das referências."
 status: "em_construcao"
-ultima_alteracao: "2026-11-25"
+ultima_alteracao: "2026-11-28"
 links_referencia: ["arquitetura.md", "plano-de-execucao.md", "especificacoes/dominio/indice.md"]
 ---
 # Guia da documentação
@@ -19,6 +19,7 @@ links_referencia: ["arquitetura.md", "plano-de-execucao.md", "especificacoes/dom
 - [Referências](referencias/): manual disponibilizado pelo usuário e fontes de apoio.
 - [Arquitetura](arquitetura.md): decisões e comportamento pretendido, com estado e limitações.
 - [Plano de execução](plano-de-execucao.md): fonte de acompanhamento de tarefas e evidências, conforme as regras do projeto.
+- [EAP da reconstrução](eap-reconstrucao.md): entregas, precedências e sequência visual ilustrativa, com estados resumidos vinculados ao plano.
 - [Mapa gerado](especificacoes/dominio/mapa-gerado.md): campos e referências declaradas nos contratos; não prova implementação ou cardinalidade.
 
 A organização não confirma que todas as especificações já estejam completas nem que o projeto tenha sido reiniciado.

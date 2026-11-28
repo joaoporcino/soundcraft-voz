@@ -2,16 +2,36 @@
 nome: "Executor de operações autorizadas"
 resumo: "Contrato proposto para aplicar autorização e coordenar operações expostas em qualquer interface."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-28"
 links_referencia: ["../dominio/acesso/gestao-acesso.md", "../dominio/acesso/permissao.md", "../dominio/acesso/regra-acesso.md", "../../arquitetura.md"]
 ---
 ## Situação atual
 
-- Estado: Contrato de componente proposto; não implementado como proteção geral de todas as operações.
+- Estado: Contrato de componente proposto; há experimento isolado de mute, sem implementação como proteção geral de todas as operações.
 - Integração: Relacionado à [gestão de acesso](../dominio/acesso/gestao-acesso.md), interfaces, casos de uso e adapters; não altera as proteções já existentes no serviço.
-- Validação: Revisão documental da decisão discutida; sem testes funcionais, de segurança ou equipamento.
+- Validação: Revisão documental e testes do experimento com duplos locais; sem validação de segurança ou equipamento.
 
 # Executor de operações autorizadas
+
+## Experimento isolado: mute de um envio
+
+Para testar a composição, `executarMuteEnvio` recebe um contexto de ator fornecido pelo chamador confiável, um alvo com mesa, canal e saída, booleano de mute, sinal de cancelamento opcional e duas dependências injetadas: avaliador e mesa de teste. O avaliador é chamado com ator, operação fixa `mute_envio` e alvo, e somente `true` concede acesso. Ele é consultado antes de ler a mesa e novamente antes da tentativa de alteração; erro, ausência ou outra resposta recusam a operação. Este experimento não autentica o ator, não implementa perfis ou ACL persistente e não deve ser exposto por nenhuma interface.
+
+A mesa simulada recebe um alvo explícito e fornece um retrato com capacidade booleana e revisão opaca não vazia; falta de alvo, capacidade diferente de `true` ou revisão ausente impedem escrita. Após criar intenção local, a escrita simulada compara a revisão do retrato com a revisão corrente de maneira atômica no simulador; alteração concorrente gera conflito. Cancelamento é observado antes de leitura e antes de escrita. Resultados distinguem `aplicado_simulado`, `negado`, `invalido`, `indisponivel`, `conflito`, `cancelado` e `resultado_desconhecido`; erro ocorrido ao invocar a escrita é desconhecido, pois pode ter ocorrido efeito. Não usar esse último resultado como prova de aplicação ou falha. Nenhuma confirmação de usuário adicional é requerida.
+
+Os duplos de teste não comprovam capacidade, estado ou efeito físico, nem o contrato final da porta. Comparação e escrita atômicas existem apenas no simulador; não se presume essa propriedade para a mesa física. Uma revogação após a última avaliação pode ocorrer antes da escrita, e cancelamento após envio não garante interrupção. Identidade confiável, associação dos alvos, capacidades, revisions, tempos e proteção de corridas reais continuam pendentes. Esta implementação não é o executor geral nem uma API autorizada.
+
+O experimento está em [executar-mute-envio.js](../../../src/aplicacao/executar-mute-envio.js), com [testes](../../../test/aplicacao/executar-mute-envio.test.js). São necessárias revisão de segurança e especificação adicional antes de uso em interface ou integração real.
+
+### Teste incremental de resposta até mesa simulada
+
+Uma função experimental aceita pedido e catálogo locais, resposta simulada do modelo, consentimento explícito, ator de contexto confiável e dependências de acesso e mesa. Verifica o envelope com o validador do harness, exige consentimento literal verdadeiro e permite exclusivamente uma ação `mute_envio` com parâmetros exatamente `mesa`, `canal`, `saida` e `mute`. A identidade nunca é lida da resposta. A função valida o alvo e o booleano e encaminha ao experimento de mute, que reavalia autorização. Respostas de erro, esclarecimento, lista vazia, múltiplas ações, operações desconhecidas, campos extras e valores inválidos não executam. Falta de consentimento impede qualquer ação. Receber `valido` do validador de envelope não comprova autorização nem semântica dos parâmetros.
+
+A proposta também passa pelo construtor de plano do harness, exigindo a estrutura de ação que inclui o trecho textual e conservando a ordem; no experimento o despacho continua limitado a apenas uma ação. O teste adicional com SQLite `:memory:` carrega uma concessão de uma fonte experimental e confirma recusa após revogação, sem validar persistência em produção.
+
+Essa restrição é somente do experimento: não reduz o requisito futuro de múltiplos comandos. Não cria integração com provedor, não estabelece mecanismo de consentimento nem identidade, não é interface pública e não libera controle físico. A revisão atômica continua restrita ao simulador e a corrida entre autorização e efeito continua aberta.
+
+O [código experimental](../../../src/aplicacao/processar-proposta-mute-experimental.js) e os [testes incrementais](../../../test/aplicacao/processar-proposta-mute-experimental.test.js) cobrem o caminho indicado com fontes fictícias; o resolutor de referências do harness não é usado nesse experimento.
 
 Componente de aplicação que envolve operações expostas por CMD, API, MCP, interface gráfica, voz ou ferramentas de LLM. Ele coordena autorização e despacho; entidades e casos de uso preservam suas regras próprias. Os campos abaixo representam **dependências conceituais do componente**, não dados de uma entidade ou tabela SQLite.
 

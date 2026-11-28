@@ -8,6 +8,6 @@
     "docs:check": "node scripts/check-docs.js",
     "docs:map": "node scripts/generate-domain-map.js",
     "docs:map:check": "node scripts/generate-domain-map.js --check",
-    "test": "node --test test/goal-review-hook.test.js"
+    "test": "node --test \"test/**/*.test.js\""
   }
 }

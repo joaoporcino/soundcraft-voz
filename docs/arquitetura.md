@@ -2,7 +2,7 @@
 nome: "Arquitetura e visão do projeto"
 resumo: "Fronteiras e decisões arquiteturais para o sistema atual e sua reconstrução orientada por especificações."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-28"
 links_referencia: ["plano-de-execucao.md", "especificacoes/dominio/indice.md", "sistema-atual/dominio/README.md", "historico/arquitetura-anterior.md"]
 ---
 # Arquitetura e visão do projeto
@@ -11,7 +11,7 @@ links_referencia: ["plano-de-execucao.md", "especificacoes/dominio/indice.md", "
 
 O sistema auxilia a equipe e o operador na organização e operação de áudio, por texto e voz, com interfaces e integrações independentes da mesa e do provedor de linguagem. A Ui24R é a mesa de referência disponível para estudo; o modelo proposto deve admitir outras mesas sem presumir que ofereçam os mesmos recursos.
 
-O usuário pretende reconstruir o projeto a partir das especificações. O código anterior fica isolado em [sistema-anterior](../sistema-anterior/) e serve como evidência consultada para questões específicas, sem impor suas entidades, testes ou decisões ao sistema novo. O banco existente não foi apagado nem migrado; o local e o procedimento concretos do novo código ainda não foram definidos. As propostas a seguir não comprovam implementação. O [plano](plano-de-execucao.md) registra tarefas e evidências; o [guia](README.md) separa especificações desejadas, sistema anterior, histórico e referências. A [arquitetura anterior](historico/arquitetura-anterior.md) preserva decisões e detalhes históricos, que devem ser lidos conforme sua data.
+O usuário pretende reconstruir o projeto a partir das especificações. O código anterior fica isolado em [sistema-anterior](../sistema-anterior/) e serve como evidência consultada para questões específicas, sem impor suas entidades, testes ou decisões ao sistema novo. O banco existente não foi apagado nem migrado. O primeiro código da reconstrução está em `src/`, organizado por assunto de forma alinhada às especificações; há funções puras de intenção e um fluxo experimental de mute com dependências simuladas, sem determinar toda a estrutura futura nem liberar controle real. As propostas a seguir não comprovam implementação. O [plano](plano-de-execucao.md) registra tarefas e evidências; o [guia](README.md) separa especificações desejadas, sistema anterior, histórico e referências. A [arquitetura anterior](historico/arquitetura-anterior.md) preserva decisões e detalhes históricos, que devem ser lidos conforme sua data.
 
 ## Documentação, rastreabilidade e investigação de integrações
 

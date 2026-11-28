@@ -2,14 +2,14 @@
 nome: "Evento"
 resumo: "Modelo proposto de evento, equipe escalada, estados configuráveis e uso atual de equipamentos."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-28"
 links_referencia: ["../pessoas/equipe.md", "../pessoas/papel.md", "../mesa/equipamento-mesa.md", "https://www.harmanaudio.in/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwce13b735/pdfs/Soundcraft_ui24r_Manual_V1.0_Web.pdf"]
 ---
 ## Situação atual
 
-- Estado: Modelo de domínio proposto; não implementado como classe ou cadastro de evento.
-- Integração: Relações propostas com equipes, pessoas, papéis, equipamentos e mesa; a sessão e tabelas existentes são modelo anterior, sem equivalência presumida.
-- Validação: Decisões confirmadas pelo usuário em 2026-11-24 e consulta documental ao manual Ui24R; sem teste físico ou validação de implementação.
+- Estado: Modelo de Evento e persistência continuam propostos; há funções locais separadas para participante e uso de equipamento em memória.
+- Integração: As funções locais usam IDs opacos; não formam nem persistem agregado de evento e não consultam sessão/tabelas anteriores ou cadastros referenciados.
+- Validação: Testes unitários cobrem participante, múltiplos papéis, usos individuais/coletivos e imutabilidade; não validam integração, ACL, equipamento físico ou persistência.
 
 # Evento
 
@@ -117,8 +117,8 @@ Uma referência a um [recurso salvo da mesa](../mesa/configuracao-salva.md) não
 
 ## Pendências
 
-Detalhar os contratos de [participante do evento](participante-evento.md) e [uso de equipamento](uso-equipamento-evento.md), além de definir estado configurável, regras de acesso e configuração de etapa após decidir seus campos e relações. Definir se equipes são múltiplas por evento, regras para participantes convidados e o efeito de alterações posteriores no cadastro da equipe. Distinguir escolha de momento, atualização de uso atual de equipamentos e aplicação opcional de configuração da mesa. Nenhuma das regras propostas acima altera a implementação ou o SQLite atual.
+Persistem pendentes o agregado completo e a persistência de Evento, estado configurável, ACL e etapa, número de equipes por evento, convidados e efeitos de alterações posteriores na equipe. Os contratos de [participante](participante-evento.md) e [uso de equipamento](uso-equipamento-evento.md) têm funções locais em memória, sem resolver referências globais ou alterar o SQLite atual. Distinguir escolha de momento, atualização de uso atual e aplicação opcional de configuração da mesa.
 
 ## Métodos de domínio
 
-`participanteEstaNaEscala` e `validarTransicaoDeEtapa` são candidatos incompletos: expressam verificação da associação de uma escala e validação de regras do evento sem criar/alterar cadastros, conceder acesso ou acionar equipamentos. Para o primeiro, faltam identidade da entrada, convidados e unicidade; para o segundo, faltam estado ativo, modelo de transições e resultados. Consultar equipamentos em uso ainda depende da relação com etapas e das regras de pertencimento e compartilhamento. Nenhum método está implementado ou liberado; autorização e aplicação de configuração da mesa ficam fora dessas propostas.
+`participanteEstaNaEscala` e `validarTransicaoDeEtapa` permanecem candidatos incompletos. Para o primeiro, faltam identidade da entrada, convidados e unicidade; para o segundo, faltam estado ativo, modelo de transições e resultados. Funções locais de criação/consulta de participante e usos de equipamento constam nos contratos próprios; não são métodos deste agregado e não validam autorização ou atribuição de papéis da equipe. A consulta de equipamentos em uso não valida simultaneidade ou compartilhamento. Aplicação de configuração da mesa permanece fora dessas propostas.

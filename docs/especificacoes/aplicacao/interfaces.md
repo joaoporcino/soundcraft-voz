@@ -2,14 +2,14 @@
 nome: "Interfaces de operação e terminal administrativo"
 resumo: "Arquitetura proposta para interfaces, padrão de documentação e catálogo inicial de telas em Ink."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-28"
 links_referencia: ["../../arquitetura.md", "executor-operacoes.md", "casos-uso-pessoas-eventos.md", "casos-uso-equipamentos.md", "casos-uso-mesa.md", "../dominio/acesso/gestao-acesso.md", "https://github.com/vadimdemedes/ink", "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"]
 ---
 ## Situação atual
 
-- Estado: arquitetura e telas propostas; Ink escolhido pelo usuário para a TUI futura, sem versão, instalação ou implementação decididas nesta entrega.
-- Integração: terminal, futura API e MCP usam operações da aplicação e a mesma fronteira de autorização. A TUI não é adapter de mesa, LLM ou captura de áudio.
-- Validação: revisão documental e fontes oficiais; não houve execução de interface, teste de terminal, mesa ou provedor.
+- Estado: arquitetura e telas propostas; Ink escolhido para TUI futura. Existe protótipo experimental de dispatch fechado em processo, sem UI ou transporte.
+- Integração: o protótipo encaminha somente IDs de operação registrados e depende de funções de autorização/execução injetadas; não implementa ACL nem comunica com mesa.
+- Validação: testes com autorização simulada e handlers locais; sem execução de interface, terminal, mesa ou provedor real.
 
 # Interfaces de operação e terminal administrativo
 
@@ -28,6 +28,14 @@ flowchart LR
 ```
 
 As setas representam responsabilidades, não processos ou protocolo de implantação. A escolha entre chamada em processo e comunicação local entre processos permanece aberta; TUI não precisa depender de HTTP. API, MCP e tela não expõem automaticamente todas as operações: o catálogo deve permitir exposição explícita por interface, com contrato tipado e verificação no executor. Não há chamada direta de tela a banco, websocket ou adapter de LLM; os casos de uso coordenam essas dependências. Catálogo de permissões, operações executáveis e identificação dos atores ainda estão incompletos.
+
+## Protótipo local: dispatch fechado
+
+`src/interfaces/dispatch-operacoes.js` exporta `DespachanteOperacoes` como experimento em processo, sem TUI, API HTTP ou MCP. Sua construção recebe uma lista fechada de registros `{id, autorizar, executar}`; IDs devem ser não vazios e únicos e ambas as dependências devem ser funções. Não há registro dinâmico após construir o despachante.
+
+`despachar({ator, operacao, parametros})` seleciona somente um ID presente no catálogo. O ator é argumento separado, fornecido pela camada chamadora; este protótipo não o autentica nem comprova sua origem confiável. `autorizar` recebe `{ator, operacao, parametros}` e deve retornar exatamente `true` para permitir; qualquer outro resultado nega sem chamar `executar`. A autorização é chamada em cada despacho imediatamente antes do handler, e o protótipo não concede permissões nem interpreta papéis. Operação desconhecida, ator ausente e forma inválida falham sem execução. Após autorização positiva, apenas o handler registrado recebe a solicitação; validação específica de parâmetros continua responsabilidade do contrato/handler de cada operação.
+
+O formato de retorno local é `{estado: "negado"}` para recusa ou `{estado: "executado", resultado}` para handler executado. Erros lançados pela autorização ou pelo handler são propagados. Os testes injetam uma ACL falsa e funções inofensivas para verificar o limite de despacho; isso não valida nenhuma política de acesso real. O protótipo não expõe por si só qualquer operação, rota, tela ou controle de mesa e não resolve identidade, autorização por campo/escopo, revisão, concorrência, auditoria ou transporte.
 
 ## Contrato estruturado
 

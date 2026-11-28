@@ -2,7 +2,7 @@
 nome: "Adapter Soundcraft Ui"
 resumo: "Especificação proposta de controle e observação da Soundcraft Ui com biblioteca mantida em fork independente."
 status: "em_construcao"
-ultima_alteracao: "2026-11-26"
+ultima_alteracao: "2026-11-28"
 links_referencia: ["README.md", "../../../arquitetura.md", "../../../plano-de-execucao.md", "../porta-mesa.md", "../capacidade-mesa.md", "../../dominio/mesa/equipamento-mesa.md", "../../aplicacao/casos-uso-mesa.md", "../../../sistema-atual/capacidades-biblioteca.md", "https://github.com/fmalcher/soundcraft-ui", "https://github.com/fmalcher/soundcraft-ui/blob/main/LICENSE"]
 ---
 ## Situação atual
@@ -10,6 +10,16 @@ links_referencia: ["README.md", "../../../arquitetura.md", "../../../plano-de-ex
 - Estado: adapter proposto, incompleto e não implementado como esta fronteira; fork independente ainda não foi criado nem importado.
 - Integração: o sistema atual usa `soundcraft-ui-connection` 7.0.3 original, inclusive em `src/mixer-connection.js`; isso não comprova a implementação da porta comum ou do adapter descrito aqui.
 - Validação: revisão de documentação e código local. Testes de fader master e AUX 5 do canal 17 foram observados pontualmente em 22/11/2026; não comprovam efeito acústico, confirmação geral, outros controles ou este adapter. Demais evidências e limites constam na [auditoria](../../../sistema-atual/capacidades-biblioteca.md).
+
+### Mapeamento experimental isolado de mute de canal
+
+- Estado: adaptador experimental de uma única chamada tipada para o caminho de mute de canal principal; não implementa a porta geral nem está integrado à aplicação.
+- Integração: recebe biblioteca/facade, resolução do canal e sinal de conexão por dependências injetadas; não importa a biblioteca nem cria transporte.
+- Validação: testes locais usam doubles em memória; não comprovam execução na biblioteca real, transporte, firmware ou mesa física.
+
+O único mapeamento exercitado é `master.input(numero).setMute(booleano)`, declarado pela fachada 7.0.3 como `setMute` de `Channel`. O chamador deve resolver a referência de domínio para o índice da fachada e atestar conexão pronta por callbacks confiáveis; o adapter aceita somente identidade tipada `modelo.canal`, mute booleano e índices inteiros positivos devolvidos pelo resolver. As dependências são síncronas: `resolverCanal` devolve diretamente o índice e `conexaoPronta` devolve literalmente `true` somente quando pronta; Promises não são aguardadas nem aceitas como confirmação. A conexão é checada inicialmente, novamente após resolver e imediatamente antes de obter o controle, e mais uma vez imediatamente antes da invocação. Essas leituras não são atômicas com a escrita e não eliminam corrida com desconexão. Endereço, ACL, vínculo, capacidade e validade da conexão não são inferidos. A chamada da fachada retorna `void` e não comprova início, entrega ou aplicação; depois de invocá-la, o resultado é sempre `resultado_desconhecido`, inclusive se ela lançar erro. Recusas antes da invocação não emitem chamada.
+
+Faders não entram nesta fatia: embora `setFaderLevelDB` esteja declarado e existam observações pontuais de dois alvos/valores, a faixa, conversão e limites por alvo necessários para validar a entrada não são universais nem executáveis no contrato. Mute de envio também permanece excluído porque a herança da API não prova a semântica/escopo de mute do envio na mesa. Nenhum efeito físico é alegado; implementação é isolada e deve continuar fora de uso real.
 
 Em 26/11/2026 foram executados `node --test test/ui24r-websocket.test.js test/mixer-observation-websocket.test.js test/fader-scale.test.js`: 11 testes passaram. Os peers WebSocket usam `127.0.0.1` e simulam a mesa; os cenários cobrem fader/mute de entrada, quadro inválido, conexão silenciosa, queda/reconexão parcial e escala/revisão no fluxo atual. Não cobrem o adapter proposto, AUX completo, processamento, ACL geral, firmware real, áudio ou confirmação física. Esses resultados não alteram o estado proposto/incompleto desta especificação.
 

@@ -2,14 +2,14 @@
 nome: "Gestão de acesso"
 resumo: "Decisões e limites do modelo proposto de permissões por papéis e contexto de evento."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-28"
 links_referencia: ["permissao.md", "regra-acesso.md", "../eventos/evento.md", "../eventos/participante-evento.md", "../pessoas/papel.md"]
 ---
 ## Situação atual
 
-- Estado: Modelo proposto; não implementado como sistema geral de acesso por papel e contexto.
+- Estado: Modelo proposto; há avaliador de concessões, spike SQLite isolado e projeção pura de campos solicitados, sem autenticação, persistência de produção ou proteção geral.
 - Integração: Relaciona papel e participante do evento a permissões e regras propostas; não altera as proteções atualmente implementadas no serviço e interfaces.
-- Validação: Regras acordadas pelo usuário e arquitetura revisadas documentalmente; nenhuma nova validação funcional, de segurança ou equipamento.
+- Validação: Testes do avaliador, da projeção e do repositório/revisões transacionais em SQLite `:memory:`; não validam política real, identidade, arquivo de produção, migração, filtros, exportações ou segurança das interfaces.
 
 # Gestão de acesso
 
@@ -54,3 +54,45 @@ Tablet e celular também podem ser origens de comandos, sujeitos a autenticaçã
 ## Persistência, identidade e ciclo de vida
 
 A persistência de regras e associações de ACL, identidade para outras interfaces, revogação e invalidação/revalidação continuam pendentes. Para voz usa-se o participante do vínculo persistido, sem autenticar quem fala. Mudanças de papel, contexto ou política precisam provocar reavaliação antes de executar; mecanismo e recuperação ainda não definidos. Ausência de atribuição aplicável ou política desatualizada não concede acesso.
+
+## Fatia implementada: avaliação restrita de concessões
+
+O módulo `src/dominio/acesso/avaliar-concessao.js` recebe papéis já resolvidos, regras já carregadas e uma solicitação tipada pelo chamador. Concede somente se alguma regra corresponder a um dos papéis, à permissão e ao contexto exatos, e se todos os pares chave/valor do escopo forem exatamente iguais ao alvo; ambos devem ter o mesmo conjunto não vazio de chaves. Nenhuma regra correspondente, dado ausente ou dado malformado retorna `false`. A função não interpreta hierarquia, curingas, escopos parciais, negações ou predicados.
+
+Esta assinatura é um contrato local da função, não uma evolução do contrato estruturado `soundcraft.entidade.v1`:
+
+`avaliarConcessao({ papeis, regras, permissao, contexto, alvo }) -> boolean`
+
+Cada regra recebida representa uma concessão; não há propriedade `permitir` nem forma de negação. A origem dos papéis, a integridade e atualidade das regras, a semântica dos nomes de contexto e alvo, além da autorização de quem administra regras, permanecem fora deste módulo e pendentes. O retorno booleano não deve ser exposto como resposta a um usuário nem usado isoladamente para proteger uma interface: o executor ainda precisa resolver ator e política e aplicar autorização também às consultas e resultados. Esta fatia não conecta o avaliador ao executor nem altera o comportamento do sistema existente.
+
+## Adaptador simulado para o executor
+
+Para exercitar a fronteira com `executarMuteEnvio`, `src/aplicacao/acesso-concessoes.js` compõe o avaliador com três dependências injetadas: resolver de identidade/contexto a partir de um contexto capturado na composição, carregador de política para o ator e contexto resolvidos, e mapeador de identificador de operação para permissão canônica. O objeto `acesso.permite` resultante não usa um campo `ator` recebido na solicitação; a identidade vem apenas do resolver ligado ao contexto capturado. Retorno ausente, operação não mapeada, falha de dependência, política malformada ou ausência de concessão negam.
+
+O módulo não autentica o contexto capturado, não implementa os resolvers, catálogo, armazenamento ou revalidação de política. Seu uso é restrito a composição interna simulada e testes. Identificadores e regras usados nos testes são fixtures, sem significado de permissão vigente. Não se integra a interfaces ou à mesa real e não comprova identidade, atualidade, segurança ou autorização de produção. A segunda chamada do executor permite detectar uma revogação simulada entre consulta e escrita, mas não elimina a corrida entre a última consulta e o efeito; essa limitação permanece.
+
+## Spike técnico: repositório SQLite de concessões
+
+`src/integracoes/persistencia-acesso-sqlite.js` define um adapter de leitura e manutenção de regras já autorizadas por seu chamador, recebendo uma conexão `node:sqlite` explicitamente aberta. Não abre caminho de banco, não escolhe arquivo, não migra dados anteriores e não é conectado à inicialização da aplicação. Os testes usam apenas `DatabaseSync(':memory:')`; nenhuma base real é criada ou alterada nesta fatia. A arquitetura ainda não aprovou este mapeamento como persistência de produção.
+
+O schema local do spike contém somente `acl_regra_acesso(papel, permissao, contexto, escopo_json)`, com os quatro valores não vazios em texto e chave primária composta pelos quatro campos. `escopo_json` é um objeto plano não vazio cujos nomes de chave e valores são textos não vazios, sem espaços nas bordas; a serialização ordena as chaves para que a ordem de propriedades não crie regras distintas. A mesma regra de nomes de chave é aplicada pelo avaliador em memória, portanto escopo vazio ou malformado não concede mesmo que regra e alvo contenham a mesma chave inválida. Permissão permanece um identificador opaco, sem tabela de catálogo, e papel/contexto não têm chaves estrangeiras porque seus contratos de persistência estão pendentes. Não são gravados ator, identidade, histórico, data ou auditoria.
+
+O adapter oferece conceder, revogar uma regra exatamente correspondente e listar regras para papéis e contexto explícitos. Essas chamadas não verificam quem tem permissão administrativa para alterar a ACL; portanto não são uma interface de administração e só podem ser usadas por código interno autorizado. Leituras devolvem regras para o avaliador existente; o repositório não decide acesso, não resolve ator/papéis e não filtra dados de consultas. Em particular, a autorização de leitura/alteração de campos e a composição entre autorização de comando e de campos continuam pendentes: nomes de permissão de teste não definem concessões vigentes nem tornam seguro devolver objetos parciais.
+
+O schema é inicializado somente quando o adapter é criado com a conexão recebida. Versão, migração, concorrência de administração, recuperação, backup, integridade contra escrita direta e tratamento de política desatualizada não foram decididos. O spike não deve ser usado com o banco da aplicação até esses contratos serem aprovados; corrupção ou registro inválido deve causar falha fechada no consumidor, não ser ignorado como se não existisse.
+
+### Revisão local da política
+
+O spike mantém uma revisão inteira local em `acl_estado(recurso, revisao)`, com um único registro `recurso = "acl"`, iniciado em zero. Cada `conceder` ou `revogar` que muda o conjunto de regras executa a alteração e o incremento da revisão na mesma transação de escrita SQLite (`BEGIN IMMEDIATE`); repetição idempotente e revogação inexistente não incrementam. Falha no incremento desfaz a alteração. Não há reset automático; valor fora do intervalo inteiro seguro causa falha.
+
+`listarComRevisao(filtro)` captura regras e revisão na mesma transação de leitura e retorna um snapshot local. `revisaoAtual()` e `estaAtualizada(revisao)` permitem detectar se uma mudança local ocorreu após o snapshot. Erro de banco ou comparação inválida não deve ser interpretado como política atual. Escritores concorrentes são serializados pelo bloqueio SQLite; erro de bloqueio é propagado para o consumidor falhar fechado. A conexão é propriedade exclusiva do adapter enquanto suas transações são executadas; transações aninhadas não são suportadas.
+
+Essa revisão só detecta mutações feitas pela mesma base e pelo adapter, desde que o consumidor compare o snapshot antes do efeito. Não evita escrita SQL externa que ignore a revisão nem torna comparação e comando de mesa atômicos. Uma revogação ainda pode ocorrer depois de `estaAtualizada` e antes do efeito físico; não há garantia de cancelamento ou rollback da mesa. Uma versão local é evidência de atualidade do conjunto ACL no instante da leitura, não prova de identidade, autorização válida durante toda a operação ou resultado físico.
+
+## Projeção pura de campos autorizados
+
+`src/aplicacao/acesso-campos.js` define `filtrarCamposAutorizados({ dados, campos, contextoConfiavel, avaliarCampo })`. `dados` é um objeto plano já obtido pelo caso de uso; `campos` é a lista explícita de nomes de campos próprios de nível superior; `contextoConfiavel` é fornecido pela composição confiável da aplicação, não pelo registro nem pela solicitação da LLM; `avaliarCampo` é um avaliador síncrono injetado, chamado com `{ contextoConfiavel, campo, acao: "ler" }`.
+
+O resultado é um novo objeto com os valores dos campos solicitados cuja avaliação retornou literalmente `true`. Retorno falso, ausente ou de outro tipo omite somente aquele campo. Campo ausente, propriedade herdada ou accessor é omitido sem invocá-lo. Entrada estrutural inválida ou exceção do avaliador retorna objeto vazio. A função não modifica `dados`, não indica quais campos foram omitidos, não filtra/ordena registros, não avalia filtros e não decide acesso à operação ou à instância. Nomes são campos de nível superior; caminhos aninhados e projeção recursiva não são aceitos. Cada valor de campo concedido é tratado como unidade e devolvido como recebido; contratos que exijam filtragem de propriedades internas ou valores derivados continuam pendentes.
+
+O contrato é uma projeção local para uso por caso de uso já autorizado e não equivale a proteção geral de consultas, buscas ou exportações. O chamador deve autorizar a consulta/alvo, escolher somente campos conhecidos e impedir que filtros, ordenação ou outras saídas revelem campos restritos. O contexto passado ao avaliador deve vir de uma fronteira confiável; esta função não autentica nem valida a sua origem.

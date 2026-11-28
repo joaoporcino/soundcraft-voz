@@ -2,7 +2,7 @@
 nome: "Porta de controle e observação de mesa"
 resumo: "Responsabilidades, dados, estados e garantias propostos para comunicação independente de fabricante."
 status: "em_construcao"
-ultima_alteracao: "2026-11-26"
+ultima_alteracao: "2026-11-28"
 links_referencia: ["../../arquitetura.md", "capacidade-mesa.md", "adapters/soundcraft-ui.md", "../aplicacao/casos-uso-mesa.md", "../aplicacao/executor-operacoes.md"]
 ---
 ## Situação atual
@@ -12,6 +12,14 @@ links_referencia: ["../../arquitetura.md", "capacidade-mesa.md", "adapters/sound
 - Validação: revisão documental e de declarações da biblioteca 7.0.3; sem teste da porta futura, mesa física ou comprovação de completude.
 
 # Porta de controle e observação de mesa
+
+## Simulador restrito de mute para desenvolvimento
+
+O simulador em memória aceita entradas iniciais explícitas de envios identificados por `mesa`, `canal` e `saida`, com `mute` e capacidade `suportado` booleanos. A identidade é o trio exato; referências duplicadas ou incompletas são recusadas e nenhum envio é criado implicitamente. A operação `observar(alvo)` devolve somente capacidade e revisão local opaca; alvo ausente é erro. `aplicarMute({alvo, mute, revisao})` exige alvo existente, mute booleano e capacidade suportada; compara a revisão atual e retorna `conflito` se não corresponder. Em caso válido muda o mute, avança a revisão e retorna `aplicado_simulado`. `consultarParaTeste` expõe uma cópia do estado para verificação, sem representar leitura autorizada do sistema real.
+
+Essa é uma implementação de teste limitada ao experimento de mute, não a porta geral, ACL ou adapter Soundcraft. A comparação e escrita são atômicas apenas por ocorrerem na mesma chamada síncrona de um único processo; isso não demonstra que a mesa física ofereça revisões ou compare e grave atomicamente. Não conecta à rede, não persiste, não representa múltiplas vias nem efeitos indiretos. A exposição do controle continua bloqueada até identidade, ACL, vínculo de alvos e semântica real serem definidos.
+
+Implementação em [mesa-simulada.js](../../../src/integracoes/mesa-simulada.js); os [testes](../../../test/integracoes/mesa-simulada.test.js) verificam o fluxo experimental e a preservação de outros envios. Não equivale à especificação completa desta porta.
 
 **Decisão posterior de operação:** a aplicação futura não solicita confirmação adicional do usuário antes de despachar comandos compreendidos, completos e autorizados. Referências abaixo à confirmação do usuário são históricas; validações, ACL, revisão aplicável e distinção entre envio e efeito observado permanecem. Isso não altera o código atual nem autoriza testes físicos.
 

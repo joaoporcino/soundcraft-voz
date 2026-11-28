@@ -2,14 +2,14 @@
 nome: "Casos de uso de pessoas, equipes e eventos"
 resumo: "Casos propostos para cadastros de pessoas, papéis, equipes, eventos, acesso e origens de voz."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-28"
 links_referencia: ["../../arquitetura.md", "../../plano-de-execucao.md", "formato-caso-uso.md", "../dominio/pessoas/pessoa.md", "../dominio/pessoas/equipe.md", "../dominio/eventos/evento.md", "../dominio/acesso/gestao-acesso.md", "../dominio/voz/origem-voz.md"]
 ---
 ## Situação atual
 
-- Estado: casos propostos e incompletos para o modelo futuro, sem contratos executáveis ou liberação de operações.
-- Integração: interfaces encaminham operações ao executor autorizado proposto; casos coordenam entidades e repositórios. O sistema atual tem cadastros e fluxos próprios, sem equivalência automática a estes casos.
-- Validação: revisão documental dos contratos relacionados; sem implementação nova, teste funcional, validação de segurança ou acesso a equipamento.
+- Estado: casos propostos e incompletos para o modelo futuro; há recortes experimentais em memória para pessoa/equipe e composição local de evento, sem liberação de operações.
+- Integração: funções locais coordenam entidades de domínio com conjuntos explícitos de referências semeadas; não integram executor, ACL, interfaces ou persistência.
+- Validação: testes automatizados simulados cobrem contratos dos repositórios em memória; sem validação de segurança, persistência ou serviço real.
 
 # Casos de uso de pessoas, equipes e eventos
 
@@ -36,6 +36,34 @@ Cada variante de criar, consultar, listar, alterar ou remover é uma operação 
 
 **Fluxo comum:** receber ator, operação e parâmetros tipados; resolver alvos inequívocos sem revelar dados não autorizados; o [executor](executor-operacoes.md) verifica ator, operação, instância e campos; consultar estado e revisão, validar efeitos e revalidar permissões, contexto, alvos e revisão antes do efeito, sem confirmação adicional. Persistir atomicamente quando aplicável e filtrar consultas. Ator ausente, permissão desconhecida, parâmetros ausentes ou referências ambíguas não geram ação; interação para esclarecimento é futura. Escopos de ACL, auditoria e erros precisam de definição; não há transação com a mesa presumida.
 
+## Recorte experimental local: pessoa e equipe
+
+O módulo `src/aplicacao/pessoas-equipes-memoria.js` implementa somente cadastro, consulta e alterações em um repositório efêmero dentro do processo. Não é persistência, API ou executor e não tem ACL. O recorte não altera o estado das variantes PES-01 a PES-05, que continuam `proposto_incompleto`.
+
+**Representação técnica:** IDs são strings não vazias opacas, preservadas e comparadas exatamente, sensíveis a maiúsculas/minúsculas. IDs de pessoa e equipe devem ser únicos nos respectivos mapas do repositório. `codigo` da equipe não recebe restrição de unicidade, pois isso permanece pendente. Os IDs de papéis e equipamentos conhecidos são sementes explícitas de referência ao construir o repositório; uma referência fora dessas listas gera `ReferenceError` neste experimento. Isso não afirma a inexistência em outro armazenamento.
+
+**Operações experimentais:**
+
+- `criarPessoa` recebe os campos do contrato local de Pessoa, valida IDs de opções de papel/equipamento nas sementes, rejeita ID duplicado e grava após validação integral.
+- `consultarPessoa` retorna uma cópia do cadastro ou `undefined` quando o ID não está no mapa local.
+- `alterarPessoa` aceita somente `nome`; as opções cadastradas da pessoa usam as operações separadas `associarOpcaoPapel` e `associarOpcaoEquipamento`. Opção cadastrada não é papel ou equipamento habitual/ativo. Cada alteração retorna cópia e não muda participantes ou usos de evento.
+- `criarEquipe` resolve as pessoas integrantes e IDs de papéis nas sementes, rejeita equipe com ID repetido e não compara papéis da equipe com opções da pessoa.
+- `consultarEquipe` retorna cópia ou `undefined` no mapa local.
+- `alterarEquipe` aceita `codigo`, `nome` e/ou `integrantes`; se `integrantes` for enviado, substitui integralmente a lista após validar todas as referências. Sem esse campo, a lista atual é preservada.
+- `adicionarIntegrante` e `substituirPapeisHabituais` delegam as regras ao domínio; referência de pessoa precisa estar no repositório e referências de papel nas sementes.
+
+Campos desconhecidos e atualizações sem campos são rejeitados. Valores são validados antes da gravação, assim falhas não deixam estado parcial no mapa. Erros deste recorte: `TypeError` para forma/tipo inválido, `RangeError` para ID duplicado, registro ausente ou mudança de domínio inválida e `ReferenceError` para referência não semeada. As leituras devolvem cópias para que alteração do resultado não modifique o repositório.
+
+**Limites:** sem operações de remoção, listagem, revisão/concorrência, transação durável, ACL, auditoria ou interface. A referência existente é conhecida somente no conjunto de IDs passado ao construtor. A lista atual de equipe não é propagada a eventos, e papéis habituais não viram papéis efetivos. Este recorte não valida a existência de participante em escala nem autorização.
+
+## Recorte experimental local: evento, participantes e usos
+
+O módulo `src/aplicacao/eventos-memoria.js` implementa `RepositorioEventosMemoria`, estritamente em memória. O construtor recebe listas explícitas de IDs conhecidos em `{pessoas, equipes, papeis, equipamentos}`; cada lista ausente equivale a conjunto vazio. Estas sementes são o universo local de referências para esta instância, não uma afirmação sobre cadastros ou armazenamento externos.
+
+`criarEvento` recebe `{id, codigo, nome, equipe?, participantes, usosEquipamento}`. `id`, `codigo` e `nome` são textos não vazios; `equipe` é opcional e, quando fornecida, deve estar semeada. `participantes` é uma lista de `{id, pessoa, papeis?}`: cada pessoa e papel deve estar semeado; papéis são lista distinta de IDs opacos e pode estar vazia. IDs de participantes são únicos dentro do evento no recorte. `usosEquipamento` é lista de `{id, equipamento, participante?}`; equipamento deve estar semeado, e `participante`, quando presente, precisa identificar participante incluído neste evento. Ausência de participante representa uso coletivo, preservando a forma do domínio. Participantes podem acumular vários papéis e vários usos; não se compara esses papéis com equipe habitual nem opções da pessoa.
+
+A gravação ocorre somente após validar o evento e todas as referências e relações locais; IDs de evento são únicos no repositório. Consultas devolvem cópia ou `undefined`. Erros técnicos locais: `TypeError` para entrada de forma/tipo inválido, `RangeError` para IDs locais repetidos ou restrição de domínio, e `ReferenceError` para ID não semeado ou participante não incluído no evento. Nenhum recorte concede ACL ou autorização, autentica pessoas, resolve identidade, determina elegibilidade, prova presença, simultaneidade, conexão ou estado físico. Criação do evento não inicia evento, muda etapa ou aplica configuração. Persistência, alteração/remoção, transações, concorrência e reconciliação após reinício seguem pendentes.
+
 Os critérios abaixo são requisitos para testes futuros, no [formato de caso de uso](formato-caso-uso.md). Cada caso está `proposto_incompleto`; variantes ainda precisam de parâmetros, erros e políticas executáveis. As regras de exclusão com vínculos não permitem presumir cascata. Dados ausentes não comprovam estado, presença ou identidade.
 
 ## Inventário de variantes e contratos pendentes
@@ -53,11 +81,11 @@ Todas as linhas passam pelo fluxo comum e pelo [executor](executor-operacoes.md)
 | PES-01 listar pessoas | Filtros tipados; contrato atual não define filtros/paginação. | Autorizar coleção, filtros e campos retornados; revisão/snapshot e confirmação não definidos. | Retorna somente registros/campos permitidos, nunca busca irrestrita por inferência. | Busca indireta sem vazamento, filtro inválido, negação. Definir filtros, ordenação, paginação e consistência. |
 | PES-01 corrigir pessoa | Referência, campos explicitamente alteráveis (conhecido: `nome: texto`) e revisão do cadastro. | Autorizar alteração por campo; revalidar revisão antes de gravar; sem confirmação adicional. | Atualiza apenas campos registrados; conflito não sobrescreve silenciosamente. | Campo arbitrário, nome inválido, revisão concorrente, negação/falha. Definir identidade, validação e atomicidade. |
 | PES-01 remover pessoa | Referência e revisão; enumerar vínculos com equipe, evento e equipamento. | Autorizar remoção e efeitos, revalidar revisão; sem confirmação adicional. | Remove pessoa e vínculos; limpa as referências afetadas, sem excluir as entidades relacionadas. | Testar múltiplos vínculos, autorização, conflito e falha atômica; definir representação vazia em relações obrigatórias e tratamento de objetos dependentes. |
-| PES-02 consultar associações habituais | Referência de pessoa; associação a `modelo.papel` e/ou `modelo.equipamento`. | Autorizar leitura da pessoa, associação e alvos; revisão da origem; sem inferir permissões. | Retorna as associações cadastradas; não indica escala/uso atual nem propriedade. | Referência ausente, alvo restrito, negação. Definir IDs e forma da associação. |
-| PES-02 associar papel habitual | Pessoa e referência existente a papel; cardinalidade/duplicidade pendentes. | Autorizar associação e alvos; revisão aplicável; sem confirmação. | Registra papel que a pessoa pode assumir; não ativa papel em evento nem concede ACL por si. O nome histórico da variante deve ser revisto. | Par repetido, papel inexistente, conflito e negação. Definir duplicidade e formato persistido. |
-| PES-02 desassociar papel habitual | Pessoa, papel associado e revisão. | Autorizar remoção da associação; revalidar associação; sem confirmação adicional. | Remove só o vínculo habitual; não remove papel nem papéis efetivos em eventos. | Ausente, vínculo alterado, negação. Definir comportamento idempotente e efeitos sobre outros vínculos. |
-| PES-02 associar equipamento habitual | Pessoa e referência de equipamento; sem equivalência a titularidade. | Autorizar associação e alvos; revisão aplicável; sem confirmação. | Registra equipamento que a pessoa pode usar; não prova posse ou uso atual. O nome histórico da variante deve ser revisto. | Equipamento inexistente, duplicado, negação/conflito. Definir duplicidade e formato persistido. |
-| PES-02 desassociar equipamento habitual | Pessoa, equipamento vinculado e revisão. | Autorizar remoção; verificar usos de evento afetados; sem confirmação adicional. | Remove vínculo cadastral sem alterar uso atual de evento ou equipamento. | Referência ausente, uso concomitante, conflito. Definir retenção e impacto em eventos. |
+| PES-02 consultar opções | Referência de pessoa; opções cadastradas de `modelo.papel` e/ou `modelo.equipamento`. | Autorizar leitura da pessoa, associação e alvos; revisão da origem; sem inferir permissões. | Retorna as opções cadastradas; não indica escala/uso atual, papel habitual na equipe ou propriedade. | Referência ausente, alvo restrito, negação. Definir IDs e forma da associação. |
+| PES-02 associar opção de papel | Pessoa e referência existente a papel; cardinalidade/duplicidade pendentes. | Autorizar associação e alvos; revisão aplicável; sem confirmação. | Registra uma opção de papel que a pessoa pode assumir; não a ativa no evento nem concede ACL. | Par repetido, papel inexistente, conflito e negação. Definir duplicidade e formato persistido. |
+| PES-02 desassociar opção de papel | Pessoa, opção de papel associada e revisão. | Autorizar remoção da opção; revalidar associação; sem confirmação adicional. | Remove somente a opção cadastrada; não remove o papel, papéis efetivos em eventos ou papéis habituais de equipe. | Ausente, vínculo alterado, negação. Definir comportamento idempotente e efeitos sobre outros vínculos. |
+| PES-02 associar opção de equipamento | Pessoa e referência de equipamento; sem equivalência a titularidade. | Autorizar associação e alvos; revisão aplicável; sem confirmação. | Registra um equipamento que a pessoa pode usar como opção; não prova posse ou uso atual. | Equipamento inexistente, duplicado, negação/conflito. Definir duplicidade e formato persistido. |
+| PES-02 desassociar opção de equipamento | Pessoa, opção de equipamento associada e revisão. | Autorizar remoção da opção; verificar usos de evento afetados; sem confirmação adicional. | Remove só a opção cadastral sem alterar usos atuais de evento ou associação habitual da equipe. | Referência ausente, uso concomitante, conflito. Definir retenção e impacto em eventos. |
 | PES-03 criar papel | `codigo: texto`, `nome: texto`; `acessos` é visão de regras, não permissão implícita. Obrigatoriedade/formato pendentes. | Autorizar criação e campos; regra ACL não nasce apenas pelo nome; revisão de unicidade pendente; sem confirmação adicional. | Cria papel reutilizável sem conceder acesso automaticamente. | Código inválido/duplicado, negação/falha. Definir ID, formato e unicidade. |
 | PES-03 consultar papel | Referência inequívoca e campos autorizados. | Autorizar leitura do papel e de regras acessíveis; revisão conforme persistência. | Retorna dados permitidos; papel não revela campos de regra sem autorização. | Campo/regra restrita, papel ausente, negação. Definir ID e projeção de `acessos`. |
 | PES-03 listar papéis | Filtros explícitos; filtros e paginação pendentes. | Autorizar coleção e campos; revisão/snapshot pendentes. | Retorna papéis visíveis, sem inferir direitos a partir da listagem. | Filtro inválido, dados restritos, negação. Definir critérios de busca e paginação. |
@@ -129,7 +157,7 @@ As 59 linhas do inventário preservam entradas, efeitos e testes próprios. A cl
 | PES-01 criar, corrigir | Negócio: obrigatoriedade, limites e duplicidade; contrato: identidade e atualização atômica. Sem essas regras não definir cadastro válido nem prevenção de sobrescrita. |
 | PES-01 consultar, listar | Negócio: divulgação de existência e uso de filtros restritos; contrato: identificação, paginação e projeção. Campos não autorizados são omitidos. |
 | PES-01 remover | Negócio: bloqueio, retenção e vínculos; contrato: revisão local. Não inferir cascata nem histórico. |
-| PES-02 consultar, associar e desassociar papel ou equipamento | Negócio decidido: listas registram opções de papéis e equipamentos que a pessoa pode assumir ou usar; não representam uso atual. Contrato: identidade, cardinalidade e idempotência; nomes históricos com “habitual” devem ser revistos. |
+| PES-02 consultar, associar e desassociar opções de papel/equipamento | Negócio decidido: listas registram opções que a pessoa pode assumir ou usar; não representam uso atual nem papéis habituais da equipe. Contrato: identidade, cardinalidade e idempotência das variantes completas permanecem pendentes; neste recorte local, inclusão de opção existe, sem desassociação implementada. |
 | PES-03 criar, alterar, remover | Negócio: unicidade, edição e efeitos sobre referências; contrato: identidade e concorrência. Criar papel não cria concessão por si só. |
 | PES-03 consultar, listar | Negócio: visibilidade de regras e critérios de busca; contrato: identidade, projeção e paginação. Não expor regras ACL sem permissão de leitura. |
 | PES-04 criar, alterar, remover; PES-05 incluir, alterar papéis e remover integrante | Negócio: elegibilidade, duplicidade, alteração de coleção e dependências; contrato: identidade e atomicidade. Alterar cadastro da equipe não altera escala existente automaticamente. |
@@ -163,21 +191,21 @@ Esta classificação não declara as variantes implementadas, não define automa
 | Critérios de validação | Testar cada variante permitida, nome inválido ou ambíguo, negação, vínculos, conflito, falha e confirmação quando exigida. |
 | Pendências | Definir identidade, nome obrigatório, duplicidade, filtros, remoção e retenção. |
 
-## PES-02 — Manter associações habituais da pessoa
+## PES-02 — Manter opções de papel e equipamento da pessoa
 
 | Campo | Especificação |
 | --- | --- |
 | Identificador e estado | PES-02 — proposto_incompleto |
-| Objetivo e atores | Consultar, associar e desassociar papéis possíveis e equipamentos associados à pessoa. |
-| Fonte e domínio | [Pessoa](../dominio/pessoas/pessoa.md); `possuiPapelHabitual` e `usaHabitualmenteEquipamento` propostos. |
-| Entrada | Pessoa, referência de papel ou equipamento e revisão; tipo de associação e cardinalidades pendentes. |
+| Objetivo e atores | Consultar, associar e desassociar opções de papéis possíveis e equipamentos que a pessoa pode usar. |
+| Fonte e domínio | [Pessoa](../dominio/pessoas/pessoa.md); `temOpcaoPapel`, `temOpcaoEquipamento`, `adicionarOpcaoPapel` e `adicionarOpcaoEquipamento`. |
+| Entrada | Pessoa e ID de papel ou equipamento; múltiplas opções são permitidas. Identidade persistente e revisão continuam pendentes. |
 | Pré-condições | Referências existentes e inequívocas; autorização para todas as instâncias afetadas. |
-| Fluxo | Aplicar fluxo comum e persistir associação habitual; consultar associações sem inferir escala ativa. |
+| Fluxo | Aplicar fluxo comum e manter opções cadastradas da pessoa; consultar opções sem inferir escala ativa ou papel habitual na equipe. |
 | Autorização e confirmação | Autorizar leitura ou alteração da pessoa, associação e alvos; confirmação quando definida. |
-| Resultado e falhas | Retornar associação persistida ou resultado conhecido; não estabelece propriedade, uso atual nem permissão. |
+| Resultado e falhas | Retornar opção cadastrada ou resultado conhecido; não estabelece propriedade, uso atual, papel habitual na equipe nem permissão. |
 | Concorrência e efeitos | Tratar remoções e alterações concorrentes; impacto sobre participantes e usos de eventos precisa de política. |
 | Critérios de validação | Testar múltiplas associações, referência ausente, duplicidade conforme regra, negação, conflito e falha. |
-| Pendências | Definir identidade, duplicidade, semântica de equipamento permitido/habitual e efeito em escalas existentes. |
+| Pendências | Definir identidade persistente, remoção de opções e efeito em escalas existentes. A função local experimental aceita apenas inclusão e rejeita repetição exata. |
 
 ## PES-06 — Associar pessoa a preset
 

@@ -2,14 +2,14 @@
 nome: "Uso de equipamento no evento"
 resumo: "Contrato proposto para uso de equipamento no evento."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-28"
 links_referencia: ["evento.md", "../../../sistema-atual/dominio/pessoas/pessoa.md", "../../../sistema-atual/dominio/pessoas/papel.md", "../equipamentos/equipamento.md"]
 ---
 ## Situação atual
 
-- Estado: Modelo proposto; classe e persistência não implementadas.
-- Integração: Relacionado ao [evento](evento.md) proposto e aos cadastros existentes; não comprova integração.
-- Validação: Revisão contra decisões informadas pelo usuário; sem teste de implementação ou equipamento.
+- Estado: Modelo e persistência continuam propostos; funções locais representam em memória usos individuais e coletivos.
+- Integração: IDs de evento/equipamento/participante são referências opacas; uso individual confere somente a igualdade local do ID de evento com o participante fornecido.
+- Validação: Testes unitários cobrem uso individual/coletivo, múltiplos usos e imutabilidade; resolução de referências, ACL, persistência e conexão física não foram validadas.
 
 # Uso de equipamento no evento
 
@@ -25,19 +25,24 @@ Representa o uso atual de um equipamento em um evento, com participante individu
   "fonte": "docs/especificacoes/dominio/eventos/uso-equipamento-evento.md",
   "campos": [
     {
+      "nome": "id",
+      "tipo": "texto",
+      "restricoes": "neste recorte local é ID opaco não vazio, único na coleção atual de um evento e comparado exatamente; unicidade persistente/global não definida."
+    },
+    {
       "nome": "evento",
       "tipo": "referencia a modelo.evento",
-      "restricoes": "obrigatoria; exatamente um evento por registro de uso; identificacao pendente; Classificação: persistido (proposto), vínculo do uso ao evento."
+      "restricoes": "neste recorte é ID opaco não vazio do evento; todos os usos da coleção atual pertencem ao evento indicado. Não consulta existência do evento; Classificação: persistido (proposto), vínculo do uso ao evento."
     },
     {
       "nome": "participante",
-      "tipo": "referencia a modelo.participante_evento",
-      "restricoes": "opcional; quando presente pertence ao mesmo evento; exatamente um por registro; identificacao e representacao de ausencia pendentes; Classificação: persistido (proposto), associação opcional; ausência não identifica usuários coletivos."
+      "tipo": "ID opaco opcional de modelo.participante_evento",
+      "restricoes": "neste recorte, quando presente é string não vazia referente a um participante do mesmo evento, validado localmente ao construir o uso individual. Uso coletivo omite a propriedade participante; null é rejeitado. Ausência não identifica usuários coletivos; Classificação: vínculo persistido proposto."
     },
     {
       "nome": "equipamento",
       "tipo": "referencia a modelo.equipamento",
-      "restricoes": "equipamento de entrada ou saida utilizado; identificacao e obrigatoriedade pendentes; Classificação: persistido (proposto), equipamento associado ao uso atual; não comprova conexão ou estado físico."
+      "restricoes": "neste recorte é ID opaco não vazio de equipamento; não consulta existência nem classifica entrada/saída. Classificação: persistido (proposto), equipamento associado ao uso atual; não comprova conexão ou estado físico."
     }
   ],
   "referencias_entidades": [
@@ -47,6 +52,34 @@ Representa o uso atual de um equipamento em um evento, com participante individu
   ],
   "operacoes": [
     {
+      "nome": "criarUsoIndividualEquipamentoEvento",
+      "estado": "implementado",
+      "entrada": "id opaco de uso, id de evento, id de equipamento e participante do evento",
+      "saida": "novo uso atual com participante",
+      "regras": "Exige que o participante fornecido tenha o mesmo ID de evento; armazena somente seu ID. Não consulta existência de pessoa, equipamento, papel ou evento nem concede autorização."
+    },
+    {
+      "nome": "criarUsoColetivoEquipamentoEvento",
+      "estado": "implementado",
+      "entrada": "id opaco de uso, id de evento e id de equipamento",
+      "saida": "novo uso atual sem propriedade participante",
+      "regras": "Representa uso coletivo omitindo participante; null não é aceito como alias. Não infere quais pessoas usam o equipamento, habilita voz ou concede autorização."
+    },
+    {
+      "nome": "substituirUsosEquipamentoEvento",
+      "estado": "implementado",
+      "entrada": "id do evento e lista atual de usos",
+      "saida": "nova lista de usos atuais",
+      "regras": "Substitui a lista corrente sem histórico; IDs dos usos devem ser únicos e todos os usos pertencem ao evento indicado. Vários usos pelo mesmo participante e equipamento são preservados; não infere exclusividade ou simultaneidade física."
+    },
+    {
+      "nome": "usosDoParticipante",
+      "estado": "implementado",
+      "entrada": "id do evento, lista de usos e id do participante",
+      "saida": "lista dos usos individuais encontrados",
+      "regras": "Retorna cópia de todos os usos com participante igual ao ID informado, excluindo os coletivos; lista vazia não comprova existência ou inexistência do participante."
+    },
+    {
       "nome": "equipamentoEstaAssociado",
       "estado": "proposto_incompleto",
       "entrada": "referência de equipamento",
@@ -54,13 +87,13 @@ Representa o uso atual de um equipamento em um evento, com participante individu
       "regras": "Predicado candidato para o equipamento deste uso do evento, com ou sem participante atribuido. Não altera a associação, não prova conexão física e não presume exclusividade, direção de sinal ou presença. Identidade e duplicidade ainda precisam ser definidas."
     }
   ],
-  "limitacoes": "Proposta nao implementada; cardinalidade, compartilhamento, conflitos, historico de outros fluxos e persistencia pendentes. Metodos propostos incompletos: tipos executaveis, erros e exposicao pendentes; nao implementados."
+  "limitacoes": "Funções locais para representar/substituir usos atuais estão implementadas; referências globais, persistência, integração com a entidade Evento, ACL, exclusividade e simultaneidade seguem pendentes. Não inferir presença, conexão, roteamento ou habilitação de voz."
 }
 ```
 
 ## Persistência e ciclo de vida dos campos
 
-Este contrato representa somente o uso atual: persistir a associação configurada e substituir seus valores quando houver troca; não registrar histórico de trocas. A recuperação do vínculo após reinício é requisito proposto. Referências não implicam propriedade dos cadastros, conexão física, roteamento ou estado da mesa. Ao alterar/remover este uso, a visão derivada do evento deve ser recalculada; regras transacionais e tratamento de referências ausentes permanecem pendentes. Persistência e recuperação não estão implementadas.
+Este contrato representa somente o uso atual: substituir a lista de associação ao mudar a configuração, sem registrar histórico de trocas nesta coleção. Para as funções locais, IDs são strings opacas não vazias, preservadas e comparadas exatamente; IDs de uso são únicos dentro da lista atual de um evento. O construtor de uso individual exige referência a participante cujo `evento` tenha ID igual; construtores não procuram pessoa, equipamento ou evento em repositório. A substituição da coleção valida a estrutura e o ID do evento, mas não resolve se cada ID de participante existe na escala do evento. Uso coletivo é criado por função própria e não contém `participante`; nunca é convertido em uso individual por inferência. As funções não verificam simultaneidade, exclusividade, conexão física, roteamento, estado da mesa ou autorização. Persistência, recuperação e recálculo da visão derivada do evento continuam pendentes.
 
 ## Campos e relações
 
@@ -85,4 +118,4 @@ O usuário descreveu o uso simultâneo de violão, microfone e fone, seguido de 
 
 ## Métodos de domínio
 
-`equipamentoEstaAssociado` é um predicado candidato sobre o equipamento no registro de uso do evento, com ou sem participante, não uma operação de inclusão ou remoção. Permanece incompleto porque identidade, duplicidade e relação com etapas não foram definidos; não determina exclusividade, direção, presença ou conexão física. Não há implementação ou exposição decorrente deste registro.
+`criarUsoIndividualEquipamentoEvento` e `criarUsoColetivoEquipamentoEvento` deixam explícita a presença ou ausência de participante. `substituirUsosEquipamentoEvento` representa apenas a coleção atual, enquanto `usosDoParticipante` deriva uma visão filtrada sem duplicar ou promover usos coletivos. Essas funções não atuam no equipamento e não fazem validação de autorização; não há persistência ou exposição por interface.

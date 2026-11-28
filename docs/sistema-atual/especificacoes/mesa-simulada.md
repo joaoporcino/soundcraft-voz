@@ -2,8 +2,8 @@
 nome: "Mesa simulada em memória e por WebSocket"
 resumo: "Permitir testes automáticos das regras e da comunicação com a biblioteca JavaScript sem mesa física. Separar um modelo em memória de um servidor WebSocket para exercitar a conexão real da biblioteca."
 status: "nao_avaliado"
-ultima_alteracao: "2026-11-24"
-links_referencia: ["../../plano-de-execucao.md#fase-inicial--base-de-qualidade"]
+ultima_alteracao: "2026-11-28"
+links_referencia: ["../../historico/plano-execucao-ate-2026-11-27.md#fase-inicial--base-de-qualidade"]
 ---
 ## Situação atual
 
@@ -16,7 +16,7 @@ links_referencia: ["../../plano-de-execucao.md#fase-inicial--base-de-qualidade"]
 ## Estado e vínculo
 
 - **Estado:** implementado e validado em testes locais simulados; não validado na mesa física.
-- **Plano:** [Fase inicial — Base de qualidade](../../plano-de-execucao.md#fase-inicial--base-de-qualidade).
+- **Plano:** [Fase inicial — Base de qualidade](../../historico/plano-execucao-ate-2026-11-27.md#fase-inicial--base-de-qualidade).
 - **Última revisão:** 16/11/2026.
 
 ## Problema e objetivo

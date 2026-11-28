@@ -2,8 +2,8 @@
 nome: "Processo de voz persistente"
 resumo: "Antes desta implementação, o protótipo iniciava um processo Python e carregava o modelo Whisper a cada gravação de cinco segundos. O objetivo é reutilizar o processo e o modelo entre pedidos, reduzind"
 status: "nao_avaliado"
-ultima_alteracao: "2026-11-24"
-links_referencia: ["../../plano-de-execucao.md#fase-1--voz-mais-responsiva"]
+ultima_alteracao: "2026-11-28"
+links_referencia: ["../../historico/plano-execucao-ate-2026-11-27.md#fase-1--voz-mais-responsiva"]
 ---
 ## Situação atual
 
@@ -16,7 +16,7 @@ links_referencia: ["../../plano-de-execucao.md#fase-1--voz-mais-responsiva"]
 ## Estado e vínculo
 
 - **Estado:** implementada e testada com modelo e áudio simulados; validação real de áudio pendente.
-- **Plano:** [Fase 1 — Voz mais responsiva](../../plano-de-execucao.md#fase-1--voz-mais-responsiva).
+- **Plano:** [Fase 1 — Voz mais responsiva](../../historico/plano-execucao-ate-2026-11-27.md#fase-1--voz-mais-responsiva).
 - **Última revisão:** 16/11/2026.
 
 ## Problema e objetivo

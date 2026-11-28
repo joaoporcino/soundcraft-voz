@@ -2,14 +2,14 @@
 nome: "Casos de uso de equipamentos"
 resumo: "Casos de uso propostos para equipamentos, portas, instalação e uso no evento."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-28"
 links_referencia: ["../../arquitetura.md", "../../plano-de-execucao.md", "formato-caso-uso.md", "executor-operacoes.md", "../dominio/equipamentos/equipamento.md", "../dominio/equipamentos/equipamento-entrada.md", "../dominio/equipamentos/equipamento-saida.md", "../dominio/equipamentos/equipamento-conector.md", "../dominio/mesa/equipamento-mesa.md", "../dominio/instalacao/conexao-portas.md", "../dominio/instalacao/via-interna.md", "../dominio/eventos/uso-equipamento-evento.md", "../dominio/eventos/evento.md", "../dominio/voz/origem-voz.md"]
 ---
 ## Situação atual
 
-- Estado: casos propostos e incompletos; não são contratos executáveis nem liberação de operações.
-- Integração: operações passam pelo executor autorizado proposto; entidades protegem invariantes e casos de uso coordenam repositórios e relações. A implementação atual não garante essa fronteira.
-- Validação: análise documental dos contratos vinculados; nenhuma implementação, teste funcional ou verificação física foi feita nesta rodada.
+- Estado: casos propostos e incompletos; existe um protótipo local em memória limitado a cadastro básico e referências de portas.
+- Integração: o protótipo não usa executor/ACL, interface, persistência durável ou equipamento físico; entidades de domínio existentes validam a forma local da porta.
+- Validação: testes automatizados locais do repositório experimental; sem validação de compatibilidade, topologia completa, instalação ou mesa física.
 
 # Casos de uso de equipamentos
 
@@ -18,6 +18,14 @@ links_referencia: ["../../arquitetura.md", "../../plano-de-execucao.md", "format
 O escopo cobre equipamentos de entrada, saída, conexão e mesa como cadastro de equipamento, portas físicas embutidas, instalação e uso no evento. A mesa implementa `Equipamento`; suas operações de áudio, patch e rede pertencem aos [casos da mesa](casos-uso-mesa.md). O cadastro de um equipamento não comprova sua presença física nem habilita comandos. Referências e permissões precisam ser resolvidas com dados locais confiáveis; nomes ambíguos exigem esclarecimento sem divulgar alvos não autorizados.
 
 O fluxo comum identifica ator e solicitação, autoriza operação e campos pelo [executor](executor-operacoes.md), resolve referências, valida regras, revalida autorização e revisão e persiste atomicamente quando aplicável, sem solicitar confirmação. Consultas não expõem campos restritos; pedido ambíguo ou incompleto não executa. Detalhes de ACL, concorrência, erros e auditoria continuam pendentes.
+
+## Recorte experimental local: cadastro e ligação de portas
+
+Este recorte técnico local é implementado por `src/aplicacao/equipamentos-memoria.js`, em `RepositorioEquipamentosMemoria`. Ele registra em memória equipamentos identificados por texto (`id`, `nome`, `tipo`) e uma lista não vazia de portas embutidas (`portas`); cada porta passa pela validação já existente de `criarPortaEmbutida`, incluindo `codigo`, `nome` e `funcaoAudio` (`entrada`, `saida` ou `ambas`). `tipo` é texto livre neste recorte e não valida especialização. Códigos de porta são locais ao equipamento e comparados exatamente, respeitando a validação do domínio. IDs, nomes e códigos devem ser texto não vazio; os valores originais são preservados.
+
+`conectarPortas({id, extremidadeA, extremidadeB})` armazena uma relação topológica local. Cada extremidade contém `{equipamento, porta}` e é resolvida contra equipamento e código de porta já cadastrados. ID de equipamento e de conexão não podem se repetir no repositório. Referência inexistente falha antes de gravar; também não há gravação parcial em uma operação inválida. Leituras e resultados devolvem cópias dos registros. Não são criadas portas padrão automaticamente, pois códigos e nomes correspondentes seguem pendentes.
+
+Essa forma é apenas uma representação local binária de dois endpoints para experimentação. Não define nem valida compatibilidade, direção de sinal, ocupação, conectores físicos, vias internas, derivações, medusas/divisores, topologia completa ou existência da ligação física; uma conexão armazenada não comprova instalação. As referências são resolvidas somente dentro do repositório em memória. Persistência durável, atualização/remoção, ACL, interface, transação distribuída e concorrência seguem fora do recorte.
 
 Os casos abaixo seguem o [formato de aplicação](formato-caso-uso.md); variantes com efeitos diferentes precisam de contratos tipados antes de exposição em CMD, API, MCP ou outra interface. Critérios são requisitos futuros de teste. Nenhum caso declara disponibilidade no sistema atual. Portas pertencem ao equipamento; não se cria uma rota independente de cadastro de portas por inferência. Os oito IDs EQ são mantidos. As variantes detalhadas ao final explicitam as intenções presentes nos contratos sem ampliar suporte.
 

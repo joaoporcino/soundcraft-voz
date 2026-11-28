@@ -1,0 +1,83 @@
+import { criarIntencaoNivel } from "../dominio/mesa/envio.js";
+
+function texto(valor) {
+  return typeof valor === "string" && valor.trim() !== "";
+}
+
+function alvoValido(alvo) {
+  return alvo !== null && typeof alvo === "object" && !Array.isArray(alvo)
+    && ["mesa", "canal", "saida"].every((campo) => texto(alvo[campo]));
+}
+
+// Experimento isolado: capacidade, acesso e mesa são fornecidos por fixtures de teste.
+export async function executarFaderEnvioSimulado({ ator, alvo, nivel, sinal, acesso, mesa } = {}) {
+  if (!texto(ator) || !alvoValido(alvo) || nivel === null || typeof nivel !== "object"
+    || Array.isArray(nivel) || !Number.isFinite(nivel.valor) || !texto(nivel.unidade)) {
+    return { estado: "invalido" };
+  }
+  const destino = { mesa: alvo.mesa, canal: alvo.canal, saida: alvo.saida };
+  const valor = { valor: nivel.valor, unidade: nivel.unidade };
+
+  const cancelado = () => {
+    try { return sinal?.aborted === true; } catch { return true; }
+  };
+  const concedido = async () => {
+    try {
+      return await acesso.permite({ ator, operacao: "nivel_envio", alvo: { ...destino } }) === true;
+    } catch {
+      return false;
+    }
+  };
+  if (cancelado()) return { estado: "cancelado" };
+  if (!await concedido()) return { estado: "negado" };
+  if (cancelado()) return { estado: "cancelado" };
+
+  let observacao;
+  try {
+    const resposta = await mesa.observar({ ...destino });
+    if (resposta === null || typeof resposta !== "object" || Array.isArray(resposta)
+      || resposta.suportado !== true || !texto(resposta.revisao)
+      || !texto(resposta.unidade) || !Number.isFinite(resposta.minimo)
+      || !Number.isFinite(resposta.maximo) || resposta.minimo > resposta.maximo) {
+      return { estado: "indisponivel" };
+    }
+    observacao = {
+      suportado: true,
+      revisao: resposta.revisao,
+      unidade: resposta.unidade,
+      minimo: resposta.minimo,
+      maximo: resposta.maximo,
+    };
+  } catch {
+    return { estado: "indisponivel" };
+  }
+
+  let intencao;
+  try {
+    const capacidade = {
+      suportado: true,
+      unidade: observacao.unidade,
+      minimo: observacao.minimo,
+      maximo: observacao.maximo,
+    };
+    intencao = criarIntencaoNivel(destino, valor, capacidade);
+  } catch {
+    return { estado: "invalido" };
+  }
+  if (cancelado()) return { estado: "cancelado" };
+  if (!await concedido()) return { estado: "negado" };
+  if (cancelado()) return { estado: "cancelado" };
+
+  try {
+    const resultado = await mesa.aplicarNivel({
+      alvo: { ...intencao.alvo },
+      nivel: { ...intencao.nivel },
+      revisao: observacao.revisao,
+    });
+    if (resultado === "aplicado_simulado") return { estado: "aplicado_simulado" };
+    if (resultado === "conflito") return { estado: "conflito" };
+    return { estado: "resultado_desconhecido" };
+  } catch {
+    return { estado: "resultado_desconhecido" };
+  }
+}

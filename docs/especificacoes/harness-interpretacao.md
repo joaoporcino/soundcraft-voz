@@ -2,7 +2,7 @@
 nome: "Harness comum de interpretação"
 resumo: "Contratos propostos de contexto, interpretação e propostas independentes de provedor."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-28"
 links_referencia: ["../arquitetura.md", "../plano-de-execucao.md", "dominio/eventos/evento.md", "dominio/mesa/envio.md", "aplicacao/executor-operacoes.md", "integracoes/adapters/jev.md", "https://json-schema.org/specification"]
 ---
 ## Situação atual
@@ -10,6 +10,60 @@ links_referencia: ["../arquitetura.md", "../plano-de-execucao.md", "dominio/even
 - Estado: contratos documentais propostos; harness comum, esquemas executáveis e catálogo geral não implementados.
 - Integração: a integração existente é parcial e preservada; não migrar automaticamente. O [adapter Jev](integracoes/adapters/jev.md) descreve o mapeamento futuro e o código atual.
 - Validação: revisão documental; exemplos hipotéticos, sem teste funcional do novo contrato, chamada paga ou mesa física.
+
+### Fatia local de validação do envelope
+
+- Estado: contrato restrito proposto para uma função pura que rejeita envelopes inconsistentes; não implementa interpretação, adapter ou execução.
+- Integração: recebe pedido e catálogo já montados e a resposta de um adapter escolhido externamente; não seleciona provedor nem consulta serviços.
+- Validação: testes `node:test` determinísticos com objetos locais; não avaliam semântica de parâmetros, autorização, consentimento, validade do catálogo ou resposta real de provedor.
+
+O validador aceita apenas os tipos `proposta`, `esclarecimento` e `erro` definidos nos exemplos abaixo. Exige `pedido_id`, `retrato_id` e `catalogo_versao` como textos não vazios no pedido e na resposta, e exige correspondência entre eles; quando `catalogo.versao` é texto não vazio, também exige que corresponda a `pedido.catalogo_versao`. Para propostas, exige uma ou mais ações, posições inteiras começando em 1 sem lacunas, IDs presentes no catálogo e `parametros` como objeto. Para esclarecimento e erro, exige lista de ações vazia e os campos exclusivos do tipo. Objetos de entrada não são modificados. A função retorna `{ valido, erros }`; não transforma resultado inválido em executável nem declara válida a semântica da proposta. Chaves adicionais, referências, trechos e os campos internos do esclarecimento/erro além dos mínimos estruturais não são validados nesta fatia. Esta regra não substitui JSON Schema, validação por operação, executor, ACL ou revalidação de estado.
+
+### Resolução estrutural de referência no retrato
+
+- Estado: validação pura de uma identidade tipada contra `contexto.entidades`; não implementa catálogo nem executor.
+- Integração: recebe referência e retrato já montado localmente; não carrega dados nem altera o retrato.
+- Validação: testes determinísticos para referência única, ausente, ambígua e malformada.
+
+A referência é `{ tipo, id, escopo }`, com `tipo` e `id` textos não vazios e `escopo` texto não vazio ou `null`, conforme os contratos documentais. A função exige exatamente uma entidade cujo `ref` tenha os mesmos três valores. Zero correspondências é referência não resolvida; mais de uma é ambígua. Esta checagem só comprova presença estrutural no retrato fornecido: não prova autorização, pertinência para operação, verdade atual, relação de domínio nem capacidade da mesa. Não se infere referência a partir de texto nem se valida semântica dos parâmetros.
+
+### Resolução local de referências em ações propostas
+
+- Estado: fluxo puro proposto para resolver referências que o catálogo declara explicitamente como parâmetros do tipo `referencia`.
+- Integração: consome lista de ações, catálogo e contexto já disponíveis em memória; não chama adapter, provedor, executor, persistência ou mesa.
+- Validação: testes determinísticos para catálogo/operação/parâmetro/referência ausentes, duplicidade e resolução integral.
+
+Decisões locais desta fatia: processar ações na ordem recebida e exigir posições inteiras sequenciais a partir de 1; exigir operação única por `id` no catálogo; ler parâmetros declarados em `operacoes[].parametros`; tratar como referência somente parâmetro cujo `tipo` seja exatamente `referencia`; validar parâmetros obrigatórios declarados; quando `restricoes.tipo` existir como texto não vazio, exigir que corresponda a `referencia.tipo`; resolver cada identidade com a regra da seção anterior. Parâmetros não declarados como referência não são inspecionados nem incluídos na tabela de resoluções. Catálogo, operação, definição de parâmetro ou referência ambígua/ausente resulta em falha de toda a lista, sem resolução parcial. Em sucesso, o resultado lista por ação e nome de parâmetro a identidade e a entidade encontradas, sem reescrever ou executar a ação. Esta validação não substitui validação completa de parâmetros, ACL, invariantes de domínio, revisão ou executor; ausência de operação no catálogo também não constitui autorização.
+
+### Plano local de ações tipadas
+
+- Estado: função pura para empacotar uma proposta não vazia cuja ordem e estrutura mínima correspondem ao contrato `harness.v1`.
+- Integração: recebe somente ações locais já tipadas; não acessa catálogo, contexto, adapter ou executor.
+- Validação: testes determinísticos para preservação da ordem e duplicatas, estrutura inválida, posições e isolamento das entradas.
+
+Decisões locais: exigir para cada ação exatamente as chaves `posicao`, `operacao_id`, `parametros` e `trecho`; exigir posição inteira igual à posição no array (começando em 1), `operacao_id` texto não vazio, `parametros` objeto não-array e `trecho` texto. A lista vazia é inválida porque esta função recebe proposta, não esclarecimento ou erro. O plano contém uma cópia estruturada das ações na ordem recebida; não ordena, completa, normaliza, deduplica ou interpreta. Repetições de operação são preservadas, pois o contrato não proíbe a mesma operação mais de uma vez. A função não verifica valores internos dos parâmetros, identidade no catálogo, semântica, ACL, revisão, consentimento ou capacidades. Sucesso gera apenas dado local para revisão/validação posterior e jamais autoriza ou executa ação.
+
+### Fila incremental simulada
+
+- Estado: coordenador assíncrono de teste, isolado dos adapters e do executor de produção.
+- Integração: recebe plano local, mapa de handlers injetados por ID de operação, função de autorização por ação e opcional sinal de cancelamento.
+- Validação: testes com callbacks em memória cobrem preflight integral, sequência, autorização individual, falha, cancelamento e retornos conhecidos.
+
+Antes de iniciar callbacks, validar integralmente o plano com a regra acima, confirmar que cada `operacao_id` tem exatamente uma função própria no mapa injetado e que a função `autorizarAcao` existe. Operações repetidas são permitidas; operação sem handler interrompe no preflight, sem chamar autorização ou handlers. Durante a fila, chamar `autorizarAcao(acao, sinal)` para cada ação imediatamente antes do respectivo handler; somente retorno literal `true` permite esse handler. Negação ou erro de autorização para a fila. Chamar um handler por vez, aguardando seu retorno antes da próxima autorização.
+
+O protocolo de retorno do handler é fechado: somente `{ "estado": "concluido", "retorno": valor }` (com `retorno` presente e copiável por `structuredClone`) permite continuar. São terminais conhecidos `{ "estado": "negado" }`, `{ "estado": "indisponivel" }`, `{ "estado": "resultado_desconhecido" }`, `{ "estado": "falha" }` e `{ "estado": "cancelado" }`; todos param a fila. `negado` é recusa; `cancelado` é cancelamento; `indisponivel`, `resultado_desconhecido` e `falha` são falhas. Forma malformada, chave extra ou estado não reconhecido também para como falha. Toda resposta copiável, inclusive terminal ou inválida, é preservada como resposta opaca na posição correspondente. Essa resposta não declara efeito.
+
+Sinal já cancelado impede o início; cancelamento entre ações impede as seguintes. Se um handler retorna `concluido` enquanto o sinal é cancelado, seu retorno conhecido é registrado e a fila para antes da próxima ação. Se handler lança erro, seu resultado é desconhecido e a fila para; resultados retornados anteriormente permanecem registrados. Nenhum rollback ou compensação é presumido. O resultado é estado de coordenação e retornos opacos dos doubles de teste; não prova efeito físico, execução real ou autorização do sistema. Este módulo é somente para testes locais e não deve receber handlers de produção.
+
+### Preflight local do lote proposto
+
+- Estado: composição pura das verificações estruturais disponíveis antes de entregar uma proposta ao planejador/fila simulada.
+- Integração: recebe pedido, catálogo, retrato e resposta comum já montados; não chama autorização nem despacho.
+- Validação: testes `node:test` cobrem correlação, catálogo duplicado/malformado, nomes e tipos dos parâmetros, referências e recusa de propostas incompletas.
+
+O preflight aceita somente resposta `proposta`; exige os campos documentados do pedido, correlação dos IDs, versão `harness.v1`, retrato com `retrato_id` correspondente e lista de entidades. Para esta fila, uma origem `transcricao` exige `origem_voz` não nula e resolvida no retrato; texto digitado pode ter origem nula. Para esta fila, exige retrato e catálogo `completa_no_escopo`; versões parciais impedem provar cobertura e unicidade dentro do escopo. Valida o catálogo inteiro conforme seus campos estruturais documentados, IDs globais únicos e nomes de parâmetros únicos; exige operação e parâmetros conhecidos, todos os obrigatórios presentes, nenhum parâmetro adicional e tipo estrutural correspondente por ação. Tipos verificáveis são texto, número finito, inteiro, booleano, enum como escalar JSON, objeto, lista e referência local. `null` é recusado porque o contrato não padroniza declaração executável de nulidade; referência exige objeto fechado `{tipo,id,escopo}`, tipo esperado e correspondência única no retrato. O resultado válido inclui o plano estrutural e a tabela de resoluções, sem modificar entradas.
+
+Limite deliberado: a função não interpreta restrições livres de `restricoes` para provar membro de enum, unidade, faixa numérica, nulidade, nem aplica JSON Schema aninhado de objeto/lista; esses formatos precisam de contrato executável antes de validação completa. O valor de catálogo `confirmacao: "exigida"` permanece apenas um dado estrutural histórico e não faz este preflight pedir aprovação; a decisão vigente é encaminhar pedidos completos ao executor sem confirmação adicional, mantendo ACL e revalidação nesse componente. Assim, aprovação estrutural não comprova validade semântica, autorização, consentimento vigente, capacidade, revisão ou segurança do despacho. A fila simulada continua exigindo sua autorização injetada por ação e não deve ser conectada a efeitos reais.
 
 # Harness comum de interpretação
 
