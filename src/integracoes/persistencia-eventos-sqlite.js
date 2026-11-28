@@ -1,6 +1,7 @@
 import { criarParticipanteEvento } from '../dominio/eventos/participante-evento.js';
 import { substituirUsosEquipamentoEvento } from '../dominio/eventos/uso-equipamento-evento.js';
 import { criarPersistenciaEquipesSQLite } from './persistencia-equipes-sqlite.js';
+import { verificarIndicesUnicos } from './sqlite-indices-unicos.js';
 
 const T_EVENTO = 'evento_local_experimental';
 const T_PARTICIPANTE = 'evento_participante_experimental';
@@ -41,10 +42,52 @@ function colunas(db, tabela, esperadas) {
 }
 
 function fks(db, tabela, esperadas) {
-  const forma = db.prepare(`PRAGMA foreign_key_list(${tabela})`).all()
-    .map(fk => `${fk.from}->${fk.table}.${fk.to}`).sort();
-  if (JSON.stringify(forma) !== JSON.stringify([...esperadas].sort())) {
+  const linhas = db.prepare(`PRAGMA foreign_key_list(${tabela})`).all();
+  const grupos = new Map();
+  for (const linha of linhas) {
+    if (!Number.isInteger(linha.id) || !Number.isInteger(linha.seq)) {
+      throw new Error(`agrupamento de chave estrangeira experimental inválido para ${tabela}`);
+    }
+    let grupo = grupos.get(linha.id);
+    if (grupo === undefined) {
+      grupo = {
+        tabela: linha.table,
+        atualizacao: linha.on_update,
+        exclusao: linha.on_delete,
+        correspondencia: linha.match,
+        colunas: [],
+      };
+      grupos.set(linha.id, grupo);
+    }
+    if (grupo.tabela !== linha.table || grupo.atualizacao !== linha.on_update
+        || grupo.exclusao !== linha.on_delete || grupo.correspondencia !== linha.match
+        || grupo.colunas[linha.seq] !== undefined) {
+      throw new Error(`agrupamento de chave estrangeira experimental inválido para ${tabela}`);
+    }
+    grupo.colunas[linha.seq] = [linha.from, linha.to];
+  }
+  const ordenar = lista => lista.map(grupo => ({
+    tabela: grupo.tabela,
+    atualizacao: grupo.atualizacao ?? 'NO ACTION',
+    exclusao: grupo.exclusao ?? 'NO ACTION',
+    correspondencia: grupo.correspondencia ?? 'NONE',
+    colunas: grupo.colunas,
+  })).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+  const gruposAtuais = [...grupos.values()];
+  if (gruposAtuais.some(grupo => grupo.colunas.length === 0
+      || grupo.colunas.some(coluna => !Array.isArray(coluna) || coluna.length !== 2))) {
+    throw new Error(`agrupamento de chave estrangeira experimental inválido para ${tabela}`);
+  }
+  const forma = ordenar(gruposAtuais);
+  const esperado = ordenar(esperadas);
+  if (JSON.stringify(forma) !== JSON.stringify(esperado)) {
     throw new Error(`chaves estrangeiras experimentais incompatíveis para ${tabela}`);
+  }
+}
+
+function validarOrdem(ordem, contexto) {
+  if (!Number.isSafeInteger(ordem) || ordem < 0) {
+    throw new Error(`ordem persistida inválida em ${contexto}`);
   }
 }
 
@@ -142,15 +185,25 @@ export function criarPersistenciaEventosSQLite(db) {
     { nome: 'participante_id', tipo: 'TEXT', obrigatorio: false, chave: 0 },
     { nome: 'ordem', tipo: 'INTEGER', obrigatorio: true, chave: 0 },
   ]);
-  fks(db, T_PARTICIPANTE, [`evento_id->${T_EVENTO}.id`, `pessoa_id->${T_PESSOA}.id`]);
+  fks(db, T_PARTICIPANTE, [
+    { tabela: T_EVENTO, colunas: [['evento_id', 'id']] },
+    { tabela: T_PESSOA, colunas: [['pessoa_id', 'id']] },
+  ]);
   fks(db, T_PAPEL, [
-    `evento_id->${T_PARTICIPANTE}.evento_id`,
-    `participante_id->${T_PARTICIPANTE}.id`, `papel_id->${T_FUNCAO}.id`,
+    { tabela: T_PARTICIPANTE, colunas: [['evento_id', 'evento_id'], ['participante_id', 'id']] },
+    { tabela: T_FUNCAO, colunas: [['papel_id', 'id']] },
   ]);
   fks(db, T_USO, [
-    `evento_id->${T_EVENTO}.id`, `equipamento_id->${T_EQUIPAMENTO}.id`,
-    `evento_id->${T_PARTICIPANTE}.evento_id`, `participante_id->${T_PARTICIPANTE}.id`,
+    { tabela: T_EVENTO, colunas: [['evento_id', 'id']] },
+    { tabela: T_EQUIPAMENTO, colunas: [['equipamento_id', 'id']] },
+    { tabela: T_PARTICIPANTE, colunas: [['evento_id', 'evento_id'], ['participante_id', 'id']] },
   ]);
+  verificarIndicesUnicos(db, T_EVENTO, [['id']]);
+  verificarIndicesUnicos(db, T_PARTICIPANTE, [['evento_id', 'id'], ['evento_id', 'ordem']]);
+  verificarIndicesUnicos(db, T_PAPEL, [
+    ['evento_id', 'participante_id', 'papel_id'], ['evento_id', 'participante_id', 'ordem'],
+  ]);
+  verificarIndicesUnicos(db, T_USO, [['evento_id', 'id'], ['evento_id', 'ordem']]);
   if (db.prepare('PRAGMA foreign_key_check').all().length) {
     throw new Error('foram encontradas referências órfãs no SQLite em memória');
   }
@@ -166,22 +219,26 @@ export function criarPersistenciaEventosSQLite(db) {
 
   function consultar(id) {
     if (acharEvento.get(id) === undefined) return undefined;
-    const participantes = db.prepare(`SELECT id, evento_id, pessoa_id FROM ${T_PARTICIPANTE}
-      WHERE evento_id = ? ORDER BY ordem`).all(id).map(row => ({
-      id: row.id,
-      evento: row.evento_id,
-      pessoa: row.pessoa_id,
-      papeis: db.prepare(`SELECT papel_id FROM ${T_PAPEL}
-        WHERE evento_id = ? AND participante_id = ? ORDER BY ordem`)
-        .all(id, row.id).map(p => p.papel_id),
-    }));
-    const usosEquipamento = db.prepare(`SELECT id, evento_id, equipamento_id, participante_id
-      FROM ${T_USO} WHERE evento_id = ? ORDER BY ordem`).all(id).map(row => ({
-      id: row.id,
-      evento: row.evento_id,
-      equipamento: row.equipamento_id,
-      ...(row.participante_id === null ? {} : { participante: row.participante_id }),
-    }));
+    const participantes = db.prepare(`SELECT id, evento_id, pessoa_id, ordem FROM ${T_PARTICIPANTE}
+      WHERE evento_id = ? ORDER BY ordem`).all(id).map(row => {
+      validarOrdem(row.ordem, T_PARTICIPANTE);
+      const papeis = db.prepare(`SELECT papel_id, ordem FROM ${T_PAPEL}
+        WHERE evento_id = ? AND participante_id = ? ORDER BY ordem`).all(id, row.id).map(papel => {
+        validarOrdem(papel.ordem, T_PAPEL);
+        return papel.papel_id;
+      });
+      return { id: row.id, evento: row.evento_id, pessoa: row.pessoa_id, papeis };
+    });
+    const usosEquipamento = db.prepare(`SELECT id, evento_id, equipamento_id, participante_id, ordem
+      FROM ${T_USO} WHERE evento_id = ? ORDER BY ordem`).all(id).map(row => {
+      validarOrdem(row.ordem, T_USO);
+      return {
+        id: row.id,
+        evento: row.evento_id,
+        equipamento: row.equipamento_id,
+        ...(row.participante_id === null ? {} : { participante: row.participante_id }),
+      };
+    });
     return { id, participantes, usosEquipamento };
   }
 

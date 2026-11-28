@@ -126,3 +126,58 @@ test('rejeita campos desconhecidos e IDs repetidos sem sobrescrever evento', () 
   ] }), TypeError);
   assert.deepEqual(eventos.consultarEvento('evento-1'), original);
 }));
+
+test('inicialização rejeita schema de uso sem UNIQUE por ordem', () => comBanco(({ db }) => {
+  db.exec(`ALTER TABLE evento_uso_equipamento_experimental RENAME TO uso_antigo;
+    CREATE TABLE evento_uso_equipamento_experimental (
+      id TEXT NOT NULL, evento_id TEXT NOT NULL, equipamento_id TEXT NOT NULL,
+      participante_id TEXT, ordem INTEGER NOT NULL CHECK (ordem >= 0),
+      PRIMARY KEY (evento_id, id),
+      FOREIGN KEY (evento_id) REFERENCES evento_local_experimental(id),
+      FOREIGN KEY (equipamento_id) REFERENCES equipamento_local_experimental(id),
+      FOREIGN KEY (evento_id, participante_id)
+        REFERENCES evento_participante_experimental(evento_id, id)
+    );
+    DROP TABLE uso_antigo;`);
+  assert.throws(() => criarPersistenciaEventosSQLite(db), /índice UNIQUE experimental ausente/);
+}));
+
+test('inicialização rejeita FKs independentes que simulam a lista achatada da FK composta', () => comBanco(({ db, eventos }) => {
+  eventos.criarEvento({ id: 'evento-a', participantes: [participante('part-a', 'pessoa-1', [], 'evento-a')] });
+  eventos.criarEvento({ id: 'evento-b', participantes: [participante('part-b', 'pessoa-2', [], 'evento-b')] });
+  db.exec(`CREATE UNIQUE INDEX participante_evento_aux ON evento_participante_experimental(evento_id);
+    CREATE UNIQUE INDEX participante_id_aux ON evento_participante_experimental(id);
+    ALTER TABLE evento_uso_equipamento_experimental RENAME TO uso_antigo;
+    CREATE TABLE evento_uso_equipamento_experimental (
+      id TEXT NOT NULL, evento_id TEXT NOT NULL, equipamento_id TEXT NOT NULL,
+      participante_id TEXT, ordem INTEGER NOT NULL CHECK (ordem >= 0),
+      PRIMARY KEY (evento_id, id), UNIQUE (evento_id, ordem),
+      FOREIGN KEY (evento_id) REFERENCES evento_local_experimental(id),
+      FOREIGN KEY (equipamento_id) REFERENCES equipamento_local_experimental(id),
+      FOREIGN KEY (evento_id) REFERENCES evento_participante_experimental(evento_id),
+      FOREIGN KEY (participante_id) REFERENCES evento_participante_experimental(id)
+    );
+    DROP TABLE uso_antigo;`);
+  assert.equal(db.prepare('PRAGMA foreign_key_check').all().length, 0);
+  assert.throws(() => criarPersistenciaEventosSQLite(db), /chaves estrangeiras experimentais incompatíveis/);
+}));
+
+test('consulta falha fechado ao reidratar ordens inválidas em schema sem CHECK', () => comBanco(({ db }) => {
+  db.exec(`ALTER TABLE evento_uso_equipamento_experimental RENAME TO uso_antigo;
+    CREATE TABLE evento_uso_equipamento_experimental (
+      id TEXT NOT NULL, evento_id TEXT NOT NULL, equipamento_id TEXT NOT NULL,
+      participante_id TEXT, ordem INTEGER NOT NULL,
+      PRIMARY KEY (evento_id, id), UNIQUE (evento_id, ordem),
+      FOREIGN KEY (evento_id) REFERENCES evento_local_experimental(id),
+      FOREIGN KEY (equipamento_id) REFERENCES equipamento_local_experimental(id),
+      FOREIGN KEY (evento_id, participante_id)
+        REFERENCES evento_participante_experimental(evento_id, id)
+    );
+    DROP TABLE uso_antigo;`);
+  const eventos = criarPersistenciaEventosSQLite(db);
+  eventos.criarEvento({ id: 'evento-ordem' });
+  const inserirUso = db.prepare(`INSERT INTO evento_uso_equipamento_experimental
+    (id, evento_id, equipamento_id, participante_id, ordem) VALUES (?, ?, ?, NULL, ?)`);
+  inserirUso.run('uso-negativo', 'evento-ordem', 'eq-1', -3);
+  assert.throws(() => eventos.consultarEvento('evento-ordem'), /ordem persistida inválida/);
+}));

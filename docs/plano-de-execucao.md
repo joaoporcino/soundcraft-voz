@@ -26,6 +26,10 @@ Escopo: persistir eventos, participantes e usos em SQLite temporário com refer�
 
 Análise do harness: enums e limites escalares já declarados admitem verificação local separada do preflight; um `enum` sem lista não é suficientemente definido para execução. Objetos/listas e schemas seguem como validação incompleta, sem implementar subconjunto de JSON Schema ou inferir limites da mesa. Persistem divergência entre especificação de schema obrigatório e arquitetura que ainda trata sua escolha como candidata, e fixtures que não possuem schema; não considerar essas variantes liberadas.
 
+Comparação documental: `soundcraft.entidade.v1` registra estado, origem e relações, mas contém texto livre não executável. JSON Schema 2020-12 pode validar forma e restrições declaradas de dados, mas não comprova ACL, capacidade contextual, atualidade ou referências; limites físicos devem vir da capacidade comprovada. O piloto deve escolher uma única fonte autorada por regra e gerar ou verificar as vistas derivadas, evitando edição paralela de valores. A escolha de como incorporar ou derivar o schema, migração, nulidade e compatibilidade das fixtures permanece pendente; não foi introduzido validador novo nem declarada conformidade JSON Schema.
+
+Auditoria posterior do adapter de eventos reproduziu a aceitação de FKs separadas como se fossem compostas e de schema sem unicidade. A correção verifica agrupamento e ordem dos pares de FK, tuplas UNIQUE e rejeita ordem inválida ao reidratar; testes em SQLite temporário incluem referência a participante de outro evento. A validação de `CHECK` e a inicialização DDL totalmente atômica permanecem pendentes, e uma conexão experimental com falha de inicialização deve ser descartada. `npm test` passou com 321 testes; `docs:map`, `docs:map:check`, `docs:check` e `git diff --check` passaram com avisos LF/CRLF. Sem alteração em banco real.
+
 - [x] Implementar e revisar os recortes e identificar lacunas não resolvidas.
 - [x] Integrar testes e executar verificações; sincronização após commit.
 
