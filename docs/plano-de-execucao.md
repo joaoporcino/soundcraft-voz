@@ -12,9 +12,9 @@ links_referencia: ["arquitetura.md", "eap-reconstrucao.md", "suas-pendencias.md"
 Após publicar a rodada simulada, o CI do commit `4a4100b` passou no Linux e falhou em `docs:map:check` no Windows; os testes de Windows não foram executados naquela rodada. Investigar a causa com os logs, corrigir preservando a detecção de divergências reais e conferir em ambos os sistemas via CI. Limite de duas correções distintas para essa causa; se persistir, registrar evidências e impacto.
 
 - [x] Investigar a falha e testar uma primeira correção de diferença de finais de linha; o log não identifica a causa e a hipótese ainda depende do CI Windows.
-- [ ] Executar testes e verificações locais, publicar a correção e conferir o CI das duas plataformas.
+- [x] Executar testes e verificações locais, publicar a correção e conferir o CI das duas plataformas.
 
-Primeira correção: comparar mapa existente após normalizar apenas CRLF para LF; teste temporário cobre equivalência de finais de linha e rejeição de conteúdo efetivamente diferente. O log informa apenas mapa ausente ou desatualizado, portanto a hipótese não está confirmada até o CI Windows executar.
+Primeira correção: comparar mapa existente após normalizar apenas CRLF para LF; teste temporário cobre equivalência de finais de linha e rejeição de conteúdo efetivamente diferente. O CI do commit `1f83d88` passou em Windows e Linux ([execução](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46153844268)); o log anterior informava apenas mapa ausente ou desatualizado, sem diagnóstico específico. Foram executados 205 testes locais com sucesso.
 
 ## Reconstrução autônoma coordenada — 28/11/2026
 
