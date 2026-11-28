@@ -20,6 +20,21 @@ Primeira correção: comparar mapa existente após normalizar apenas CRLF para L
 
 Objetivo: avançar a reconstrução em frentes paralelas, integrando por contratos explícitos e mantendo pendências por capacidade ou decisão. Esta rodada não presume que todas as especificações estejam completas. A EAP contém o escopo amplo; nenhuma entrega será marcada concluída apenas porque uma parte foi implementada.
 
+### Rodada: persistência experimental e transcrição simulada
+
+Escopo: persistência experimental de equipamentos e portas com SQLite injetado e temporário, recorte de porta de transcrição com motor fictício e revisão de segurança das proteções experimentais de administração e interface. Documentar cada contrato antes do código; manter identidade, consentimento, formato e integrações reais como pendências quando não estiverem definidos. Testar falhas, dados inválidos, autorização e cancelamento quando aplicáveis. Acrescentar verificações incrementais e sincronizar após sucesso; não acessar banco existente, mesa, rede ou provedores pagos.
+
+A revisão encontrou mutação do objeto de ator durante espera da ACL no dispatcher experimental. Capturar cópias independentes do ator antes de autorização e de execução e rejeitar dados não copiáveis; isso não autentica a identidade recebida nem torna confiável um ator fornecido por interface externa.
+
+O teste incremental de transcrição usa motor fictício e passa o texto obtido a uma resposta fictícia do harness; sem consentimento o motor não é chamado. O teste não cobre captura, modelo real, origem de voz verificada ou autorização para executar ações. A implementação de persistência de equipamentos fica sujeita a revisão antes da integração.
+
+Auditoria da rodada encontrou releituras inconsistentes por getters e cancelamento de motor pendente na transcrição; a correção deve capturar dados validados, rejeitar getters e encerrar a espera no aborto sem afirmar que o motor foi interrompido. A persistência experimental usou `DatabaseSync.isTransaction`, introduzido no Node 22.16, incompatível com o mínimo 22.13; ajustar mantendo proteção de transações antes de consolidar. Fonte: [documentação Node.js](https://nodejs.org/download/release/v22.23.0/docs/api/sqlite.html#databaseistransaction).
+
+- [x] Implementar ou registrar bloqueios dos recortes delimitados.
+- [x] Integrar os recortes compatíveis e executar as verificações; sincronização após o commit da rodada.
+
+Resultado: persistência experimental de equipamentos e portas apenas em SQLite `:memory:`, com schema provisório, chaves estrangeiras e transação; cenário incremental cobre cadastro e recuperação da porta padrão. Transcrição com motor fictício exige consentimento explícito, recusa getters inconsistentes, distingue falha/silêncio e encerra a espera no cancelamento, sem garantir interrupção do motor. O dispatcher agora isola cópias de ator e parâmetros entre autorização e handler, mas continua exigindo uma fonte confiável de identidade. `npm test` passou com 245 testes; `docs:map`, `docs:map:check`, `docs:check` e `git diff --check` passaram, com avisos LF/CRLF. A ausência de `isTransaction` foi simulada e a API incompatível removida; execução exata no Node 22.13 não foi feita. Sem acesso a mesa, banco real, captura ou provedor.
+
 ### Rodada retomada: equipamentos, interface e acesso
 
 Escopo: estabelecer representação local de portas padrão para equipamentos de entrada e saída, testar a integração incremental do dispatcher de interface ao fluxo simulado e avaliar um recorte administrativo de concessões com dependências confiáveis. Em cada frente, registrar contrato e restrições antes da implementação e não presumir conector físico, identidade autenticada ou autorização. Validar sucesso, entradas inválidas, negação e falhas aplicáveis com integração simulada; revisar mapa e documentação, rodar suíte consolidada e sincronizar o GitHub após a rodada. Administração real e mesa física permanecem indisponíveis até contratos e validações correspondentes.

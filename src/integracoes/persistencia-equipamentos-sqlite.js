@@ -1,0 +1,183 @@
+import { criarPortaEmbutida, localizarPorta } from '../dominio/equipamentos/porta-embutida.js';
+
+const TABELA_EQUIPAMENTO = 'equipamento_local_experimental';
+const TABELA_PORTA = 'porta_local_embutida_experimental';
+
+function texto(valor, nome) {
+  if (typeof valor !== 'string' || valor.trim().length === 0) {
+    throw new TypeError(`${nome} deve ser texto não vazio`);
+  }
+  return valor;
+}
+
+function objeto(valor, nome) {
+  if (valor === null || typeof valor !== 'object' || Array.isArray(valor)) {
+    throw new TypeError(`${nome} deve ser objeto`);
+  }
+  return valor;
+}
+
+function validarChaves(valor, esperadas, nome) {
+  objeto(valor, nome);
+  if (Object.keys(valor).length !== esperadas.length || esperadas.some(chave => !Object.hasOwn(valor, chave))) {
+    throw new TypeError(`${nome} deve conter somente ${esperadas.join(', ')}`);
+  }
+}
+
+function validarEquipamento(dados) {
+  validarChaves(dados, ['id', 'tipo', 'nome', 'portas'], 'equipamento');
+  const equipamento = {
+    id: texto(dados.id, 'id'),
+    tipo: texto(dados.tipo, 'tipo'),
+    nome: texto(dados.nome, 'nome'),
+  };
+  if (!Array.isArray(dados.portas)) throw new TypeError('portas deve ser lista');
+  const portas = dados.portas.map(criarPortaEmbutida);
+  if (portas.length === 0) throw new RangeError('equipamento deve possuir ao menos uma porta');
+  localizarPorta({ portas }, portas[0].codigo);
+  return { ...equipamento, portas };
+}
+
+function garantirBancoEmMemoria(db) {
+  const bancos = db.prepare('PRAGMA database_list').all();
+  if (!Array.isArray(bancos) || bancos.length === 0 || bancos.some(banco => banco.file !== '')) {
+    throw new TypeError('a conexão deve usar exclusivamente bancos SQLite em memória');
+  }
+}
+
+function garantirSemTransacaoAtiva(db) {
+  try {
+    db.exec('BEGIN IMMEDIATE');
+  } catch (erro) {
+    // Não emitir ROLLBACK: o BEGIN pode ter falhado por uma transação do chamador.
+    throw new TypeError('a conexão deve estar fora de uma transação', { cause: erro });
+  }
+  try {
+    db.exec('ROLLBACK');
+  } catch (erro) {
+    throw new Error('não foi possível encerrar a transação de verificação', { cause: erro });
+  }
+}
+
+function verificarColunas(db, tabela, esperadas) {
+  const colunas = db.prepare(`PRAGMA table_info(${tabela})`).all();
+  const forma = colunas.map(coluna => ({
+    nome: coluna.name,
+    tipo: coluna.type,
+    obrigatorio: coluna.notnull === 1,
+    chave: coluna.pk,
+  }));
+  if (JSON.stringify(forma) !== JSON.stringify(esperadas)) {
+    throw new Error(`schema experimental incompatível para ${tabela}`);
+  }
+}
+
+function verificarChavePorta(db) {
+  const referencias = db.prepare(`PRAGMA foreign_key_list(${TABELA_PORTA})`).all();
+  if (referencias.length !== 1
+      || referencias[0].table !== TABELA_EQUIPAMENTO
+      || referencias[0].from !== 'equipamento_id'
+      || referencias[0].to !== 'id') {
+    throw new Error(`chave estrangeira incompatível para ${TABELA_PORTA}`);
+  }
+}
+
+function transacionar(db, executar) {
+  let iniciou = false;
+  try {
+    db.exec('BEGIN IMMEDIATE');
+    iniciou = true;
+    const resultado = executar();
+    db.exec('COMMIT');
+    iniciou = false;
+    return resultado;
+  } catch (erro) {
+    if (iniciou) {
+      try { db.exec('ROLLBACK'); } catch { /* mantém o erro original */ }
+    }
+    throw erro;
+  }
+}
+
+/** Persistência experimental para uso exclusivo com conexão SQLite em memória injetada. */
+export function criarPersistenciaEquipamentosSQLite(db) {
+  if (!db || typeof db.exec !== 'function' || typeof db.prepare !== 'function') {
+    throw new TypeError('conexão SQLite aberta deve ser fornecida');
+  }
+  garantirBancoEmMemoria(db);
+  garantirSemTransacaoAtiva(db);
+  db.exec('PRAGMA foreign_keys = ON');
+  if (db.prepare('PRAGMA foreign_keys').get()?.foreign_keys !== 1) {
+    throw new Error('não foi possível ativar chaves estrangeiras SQLite');
+  }
+  db.exec(`CREATE TABLE IF NOT EXISTS ${TABELA_EQUIPAMENTO} (
+    id TEXT NOT NULL PRIMARY KEY,
+    tipo TEXT NOT NULL,
+    nome TEXT NOT NULL
+  )`);
+  db.exec(`CREATE TABLE IF NOT EXISTS ${TABELA_PORTA} (
+    equipamento_id TEXT NOT NULL,
+    ordem INTEGER NOT NULL CHECK (ordem >= 0),
+    codigo TEXT NOT NULL,
+    nome TEXT NOT NULL,
+    funcao_audio TEXT NOT NULL CHECK (funcao_audio IN ('entrada', 'saida', 'ambas')),
+    PRIMARY KEY (equipamento_id, codigo),
+    UNIQUE (equipamento_id, ordem),
+    FOREIGN KEY (equipamento_id) REFERENCES ${TABELA_EQUIPAMENTO}(id)
+  )`);
+  verificarColunas(db, TABELA_EQUIPAMENTO, [
+    { nome: 'id', tipo: 'TEXT', obrigatorio: true, chave: 1 },
+    { nome: 'tipo', tipo: 'TEXT', obrigatorio: true, chave: 0 },
+    { nome: 'nome', tipo: 'TEXT', obrigatorio: true, chave: 0 },
+  ]);
+  verificarColunas(db, TABELA_PORTA, [
+    { nome: 'equipamento_id', tipo: 'TEXT', obrigatorio: true, chave: 1 },
+    { nome: 'ordem', tipo: 'INTEGER', obrigatorio: true, chave: 0 },
+    { nome: 'codigo', tipo: 'TEXT', obrigatorio: true, chave: 2 },
+    { nome: 'nome', tipo: 'TEXT', obrigatorio: true, chave: 0 },
+    { nome: 'funcao_audio', tipo: 'TEXT', obrigatorio: true, chave: 0 },
+  ]);
+  verificarChavePorta(db);
+
+  const inserirEquipamento = db.prepare(`INSERT INTO ${TABELA_EQUIPAMENTO} (id, tipo, nome)
+    VALUES (?, ?, ?)`);
+  const inserirPorta = db.prepare(`INSERT INTO ${TABELA_PORTA}
+    (equipamento_id, ordem, codigo, nome, funcao_audio) VALUES (?, ?, ?, ?, ?)`);
+  const consultarEquipamento = db.prepare(`SELECT id, tipo, nome FROM ${TABELA_EQUIPAMENTO} WHERE id = ?`);
+  const consultarPortas = db.prepare(`SELECT codigo, nome, funcao_audio AS funcaoAudio
+    FROM ${TABELA_PORTA} WHERE equipamento_id = ? ORDER BY ordem`);
+
+  function ler(id) {
+    const registro = consultarEquipamento.get(id);
+    if (registro === undefined) return undefined;
+    const equipamento = {
+      id: texto(registro.id, 'id persistido'),
+      tipo: texto(registro.tipo, 'tipo persistido'),
+      nome: texto(registro.nome, 'nome persistido'),
+    };
+    const portas = consultarPortas.all(id).map(criarPortaEmbutida);
+    if (portas.length === 0) throw new Error('equipamento persistido sem porta embutida');
+    localizarPorta({ portas }, portas[0].codigo);
+    return { ...equipamento, portas };
+  }
+
+  return Object.freeze({
+    cadastrarEquipamento(dados) {
+      const equipamento = validarEquipamento(dados);
+      return transacionar(db, () => {
+        if (consultarEquipamento.get(equipamento.id) !== undefined) {
+          throw new RangeError('id de equipamento já cadastrado');
+        }
+        inserirEquipamento.run(equipamento.id, equipamento.tipo, equipamento.nome);
+        for (const [ordem, porta] of equipamento.portas.entries()) {
+          inserirPorta.run(equipamento.id, ordem, porta.codigo, porta.nome, porta.funcaoAudio);
+        }
+        return ler(equipamento.id);
+      });
+    },
+
+    consultarEquipamento(id) {
+      return ler(texto(id, 'id'));
+    },
+  });
+}

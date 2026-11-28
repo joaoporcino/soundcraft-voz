@@ -7,9 +7,9 @@ links_referencia: ["capturador-audio.md", "adapters/whisper.md", "../dominio/voz
 ---
 ## Situação atual
 
-- Estado: porta proposta, sem contrato executável nem implementação independente comprovada.
-- Integração: recebe áudio da captura e devolve texto à aplicação; o harness recebe a transcrição conforme seu próprio contrato.
-- Validação: análise documental e inspeção do worker existente; não comprova captura multicanal, qualidade de reconhecimento ou funcionamento da porta futura.
+- Estado: há uma porta experimental com motor injetado, consentimento literal e cancelamento por `AbortSignal`; não implementa captura nem adapter de fornecedor.
+- Integração: recebe um payload de áudio opaco e entrega somente texto reconhecido ou estados neutros; não interpreta comandos, concede acesso nem chama serviços externos.
+- Validação: testes fake cobrem consentimento, validação mínima, falhas, cancelamento anterior e resposta tardia. Não comprovam formato de áudio, reconhecimento, cancelamento físico do motor ou qualidade de transcrição.
 
 ### Verificação estrutural mínima local
 
@@ -18,6 +18,16 @@ links_referencia: ["capturador-audio.md", "adapters/whisper.md", "../dominio/voz
 - Validação: `node:test` exercita presença de `solicitacao` não vazia e do campo obrigatório `audio`; o formato e limites do áudio permanecem sem validação porque não estão definidos.
 
 Essa verificação rejeita solicitação que não seja objeto, identificador ausente, não textual ou vazio, e campo `audio` ausente ou nulo. Aceitar a estrutura mínima não significa que o áudio tenha formato, duração, canais, origem ou tamanho válido, nem que a solicitação possa ser enviada a um adapter. Não se valida `origem`, pois sua obrigatoriedade depende de se tratar de comando e o contrato executável dessa distinção está pendente.
+
+### Porta experimental com motor injetado
+
+`criarTranscritorLocal({ motor })` aceita uma única função assíncrona injetada, sem resolver modelo, abrir arquivo, capturar áudio, acessar rede ou selecionar fornecedor. `transcrever({ solicitacao, audio, consentimento, signal })` exige objeto de entrada plano, propriedades próprias de dados para `solicitacao`, `audio` e `consentimento`, identificador textual não vazio, payload `audio` presente e não nulo, e `consentimento === true`. A porta captura esses valores uma vez antes de qualquer espera; accessors/getters nos campos necessários são inválidos e nunca são invocados. O booleano representa somente a autorização explícita fornecida pelo chamador para esta chamada; não é persistido nem prova consentimento de terceiros. Recusa ou entrada inválida não invoca o motor.
+
+O payload de áudio é opaco para a porta: não há formato, duração, canal, taxa, codificação ou limite definidos. O motor fake/injetado recebe `{ solicitacao, audio, signal }` e deve resolver para `{ estado: "transcrito", texto: string não vazia }` ou `{ estado: "sem_fala" }`. O resultado deve ser objeto plano com propriedades próprias de dados exatamente no formato da variante; accessors/getters e chaves extras são falha sem leitura dos getters. Outros retornos resultam em `falha`; exceções do motor também resultam em `falha`, sem propagar texto arbitrário como sucesso. A saída válida preserva o identificador capturado da solicitação. `sem_fala`, erro, recusa e cancelamento são estados diferentes.
+
+O sinal é opcional; quando presente deve seguir a interface `AbortSignal`. Sinal já cancelado impede invocar o motor. Se cancelar enquanto o motor trabalha, a porta passa o sinal ao motor e encerra imediatamente sua própria espera com `cancelado`, descarta qualquer resposta ou rejeição tardia e remove o listener de aborto; ela não garante que o motor interrompa o processamento. Sem cancelamento, a saída do motor é validada antes da publicação. Nenhuma concorrência, timeout ou resultado parcial é oferecido.
+
+Este contrato é restrito ao invólucro e ao motor injetado. A validação não prova que áudio seja válido, que texto seja correto, que origem/evento permaneça associado, nem que o chamador tenha obtido consentimento de forma válida. Um fluxo que use transcrição como comando ainda deve fornecer e verificar origem confiável e autorização no executor. Testes usam funções fake e não instalam modelo, capturam áudio ou fazem chamadas externas.
 
 # Transcritor de áudio
 
@@ -30,18 +40,20 @@ Essa verificação rejeita solicitação que não seja objeto, identificador aus
   "estado": "proposto",
   "fonte": "docs/especificacoes/integracoes/transcritor-audio.md",
   "campos": [
-    {"nome": "solicitacao", "tipo": "identificador opaco", "restricoes": "obrigatorio; correlaciona resultado e cancelamento; formato e unicidade pendentes"},
-    {"nome": "audio", "tipo": "audio delimitado", "restricoes": "obrigatorio; dados, formato, taxa, canais e limites devem ser explicitados; transporte e representacao executaveis pendentes"},
+    {"nome": "solicitacao", "tipo": "texto", "restricoes": "obrigatorio e nao vazio na porta experimental; correlaciona resultado e cancelamento; unicidade pendente"},
+    {"nome": "audio", "tipo": "payload opaco", "restricoes": "obrigatorio e nao nulo; formato, taxa, canais, duracao, limites, transporte e representacao pendentes; a porta nao interpreta"},
     {"nome": "origem", "tipo": "referencia opaca", "restricoes": "obrigatoria para comandos; pertence ao contexto confiavel da aplicacao e nao comprova identidade"},
+    {"nome": "consentimento", "tipo": "booleano", "restricoes": "na porta experimental deve ser literalmente true; declara somente a decisao do chamador para a chamada, sem provar sua validade ou persistir evidencia"},
+    {"nome": "signal", "tipo": "AbortSignal ou ausente", "restricoes": "opcional; se cancelado antes do motor, nao invoca; se cancelado durante, descarta resultado tardio; interrupcao do motor nao garantida"},
     {"nome": "idioma", "tipo": "texto ou ausente", "restricoes": "opcional; definido pela aplicacao ou deteccao quando suportada; valores e padrao pendentes"},
     {"nome": "contexto", "tipo": "lista de termos ou ausente", "restricoes": "opcional; somente dados autorizados; suporte, limites e formato dependem do adapter"},
-    {"nome": "resultado", "tipo": "resultado de transcricao", "restricoes": "correlacionado ao pedido; texto reconhecido ou ausencia de fala, erro ou cancelamento; variantes e esquema executaveis pendentes"}
+    {"nome": "resultado", "tipo": "variante fechada", "restricoes": "porta experimental retorna transcrito com texto nao vazio, sem_fala, entrada_invalida, recusado, falha ou cancelado; resultado inclui solicitacao quando identificavel"}
   ],
   "operacoes": [
-    {"nome": "transcrever", "estado": "proposto_incompleto", "entrada": "solicitacao e audio delimitado", "saida": "resultado correlacionado", "regras": "nao interpreta comandos nem concede acesso; limites, formatos e prazo devem ser informados antes da execucao"},
-    {"nome": "cancelar", "estado": "proposto_incompleto", "entrada": "identificador da solicitacao", "saida": "estado de cancelamento", "regras": "impede uso de resultado tardio; interrupcao efetiva do processamento e garantias dependem da implementacao"}
+    {"nome": "transcrever", "estado": "proposto_incompleto", "entrada": "solicitacao, payload de audio opaco, consentimento literal e sinal opcional", "saida": "variante neutra correlacionada", "regras": "motor assíncrono injetado; sem captura, seleção de modelo, transporte ou interpretação de comando; só publica formatos de resultado explicitamente reconhecidos"},
+    {"nome": "cancelar", "estado": "proposto_incompleto", "entrada": "AbortSignal opcional na chamada", "saida": "estado cancelado se o sinal estiver ativo antes da publicação", "regras": "o motor recebe o sinal; resposta após cancelamento é descartada, mas a interrupção física do processamento não é garantida"}
   ],
-  "limitacoes": "Assinaturas, formatos, limites, sincronizacao, concorrencia, tempo limite, erros, resultados parciais e politica de contexto ainda nao foram definidos ou testados."
+  "limitacoes": "Contrato executável é somente o invólucro do motor injetado. Formato/limites de áudio, origem/evento, timeout, sincronização, concorrência, streaming, configuração de contexto, qualidade e cancelamento efetivo não foram definidos nem validados. Testes usam fakes."
 }
 ```
 
