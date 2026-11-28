@@ -332,7 +332,7 @@ flowchart LR
 | [modelo.interface_operacao_terminal](../aplicacao/interfaces.md) | proposto | tecnologia: texto<br>telaAtual: identificador de tela<br>contextoOperador: contexto confiavel ou desconhecido<br>estadoApresentacao: objeto<br>fronteiraOperacoes: dependencia de executor de operacoes autorizadas |
 | [modelo.origem_captura_voz](voz/origem-voz.md) | proposto | evento: referencia a modelo.evento<br>comandosHabilitados: booleano |
 | [modelo.origem_voz_microfone_mesa](voz/origem-microfone-mesa.md) | proposto | usoEquipamento: referencia a modelo.uso_equipamento_evento<br>canalCaptura: referencia a modelo.canal_captura |
-| [modelo.papel](pessoas/papel.md) | proposto | codigo: texto<br>nome: texto<br>acessos: visao de referencias a modelo.regra_acesso |
+| [modelo.papel](pessoas/papel.md) | proposto | id: texto<br>codigo: texto<br>nome: texto<br>acessos: visao de referencias a modelo.regra_acesso |
 | [modelo.participante_evento](eventos/participante-evento.md) | proposto | id: texto<br>evento: referencia a modelo.evento<br>pessoa: referencia a modelo.pessoa<br>papeis: colecao de IDs opacos de modelo.papel |
 | [modelo.permissao](acesso/permissao.md) | proposto | codigo: texto<br>nome: texto<br>operacao: referencia a operacao tipada<br>categoria: texto<br>acao: texto<br>campo: objeto embutido<br>campo.entidade: identificador de entidade<br>campo.nome: identificador de campo |
 | [modelo.pessoa](pessoas/pessoa.md) | proposto | id: texto<br>nome: texto<br>papeis: colecao de IDs opacos de modelo.papel<br>equipamentos: colecao de IDs opacos de modelo.equipamento |

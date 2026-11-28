@@ -11,6 +11,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { RepositorioPessoasEquipesMemoria } from '../../src/aplicacao/pessoas-equipes-memoria.js';
 import { criarParticipanteEvento, adicionarPapelParticipante } from '../../src/dominio/eventos/participante-evento.js';
 import { RepositorioEventosMemoria } from '../../src/aplicacao/eventos-memoria.js';
+import { criarPapel } from '../../src/dominio/pessoas/papel.js';
 import { validarEnvelopeResposta } from '../../src/harness/validar-envelope-resposta.js';
 import { criarPlanoAcoes } from '../../src/harness/criar-plano-acoes.js';
 import { executarFilaSimulada } from '../../src/harness/executar-fila-simulada.js';
@@ -194,8 +195,9 @@ test('cadastro de pessoa e equipe não concede automaticamente acesso ao evento'
 
 test('participante carregado do evento fornece papéis efetivos ao fluxo simulado', async () => {
   const c = preparar();
-  const eventos = new RepositorioEventosMemoria({ pessoas: ['ana'], papeis: ['musico'] });
-  eventos.criarEvento({ id: 'evento', codigo: 'E1', nome: 'Evento', participantes: [{ id: 'p1', pessoa: 'ana', papeis: ['musico'] }], usosEquipamento: [] });
+  const papel = criarPapel({ id: 'musico', codigo: 'M', nome: 'Músico' });
+  const eventos = new RepositorioEventosMemoria({ pessoas: ['ana'], papeis: [papel.id] });
+  eventos.criarEvento({ id: 'evento', codigo: 'E1', nome: 'Evento', participantes: [{ id: 'p1', pessoa: 'ana', papeis: [papel.id] }], usosEquipamento: [] });
   const acesso = criarAcessoPorContexto({}, {
     resolverIdentidade: async () => ({ ator: 'ana', contexto: 'evento' }),
     mapearPermissao: async (op) => op === 'mute_envio' ? op : null,

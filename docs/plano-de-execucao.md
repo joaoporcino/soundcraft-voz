@@ -20,6 +20,15 @@ Primeira correção: comparar mapa existente após normalizar apenas CRLF para L
 
 Objetivo: avançar a reconstrução em frentes paralelas, integrando por contratos explícitos e mantendo pendências por capacidade ou decisão. Esta rodada não presume que todas as especificações estejam completas. A EAP contém o escopo amplo; nenhuma entrega será marcada concluída apenas porque uma parte foi implementada.
 
+### Rodada: voz simulada e origem confiável
+
+Escopo inicial: conectar transcrição por motor fictício a pedido com origem de voz resolvida, preflight, fila, ACL SQLite temporária e mesa simulada em teste integrado. Consentimento e atribuições devem ser explícitos nas fixtures, sem afirmar que autenticam o falante; sem fala, falha, cancelamento, origem inválida e ACL negada não devem resultar em ação. Revisar também pendências de persistência e escopo de campos; executar suíte e verificações e sincronizar após sucesso. Não usar áudio real, provedor ou equipamento.
+
+- [x] Implementar e revisar o teste ponta a ponta com fixtures e negativas relevantes.
+- [x] Implementar papel local e projeção assíncrona experimental, registrar limites e validar a rodada; sincronização após commit.
+
+Resultado: teste de voz fake conecta transcrição, consentimento de processamento antes do provedor simulado, origem de voz no retrato, preflight, fila, ACL SQLite temporária e mesa simulada; não solicita confirmação de comando. Silêncio, falha, cancelamento, falta de consentimento, origem inválida e ACL negada são testados. Papel local não concede acesso. A projeção de campos exige autorização de consulta injetada, verifica revisão e descarta dados em falhas; não autentica nem expõe consulta real. `npm test` passou com 262 testes; `docs:map`, `docs:map:check`, `docs:check` e `git diff --check` passaram, com avisos LF/CRLF. Não houve mesa, captura ou provedor real.
+
 ### Rodada: persistência experimental e transcrição simulada
 
 Escopo: persistência experimental de equipamentos e portas com SQLite injetado e temporário, recorte de porta de transcrição com motor fictício e revisão de segurança das proteções experimentais de administração e interface. Documentar cada contrato antes do código; manter identidade, consentimento, formato e integrações reais como pendências quando não estiverem definidos. Testar falhas, dados inválidos, autorização e cancelamento quando aplicáveis. Acrescentar verificações incrementais e sincronizar após sucesso; não acessar banco existente, mesa, rede ou provedores pagos.

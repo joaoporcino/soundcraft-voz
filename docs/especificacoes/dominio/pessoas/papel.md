@@ -2,14 +2,14 @@
 nome: "Papel"
 resumo: "Contrato do modelo desejado para papel."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-28"
 links_referencia: ["../../../sistema-atual/dominio/pessoas/papel.md", "../eventos/evento.md"]
 ---
 ## Situação atual
 
-- Estado: Modelo desejado proposto; ainda não implementado como classe.
-- Integração: Relacionado ao modelo futuro de evento; tabela existente está documentada separadamente como evidência histórica.
-- Validação: Decisões da conversa; tipos concretos, operações e regras não validados em implementação.
+- Estado: Modelo desejado continua proposto; há uma função pura local de validação/criação cadastral limitada a ID opaco, código e nome.
+- Integração: A representação não inclui concessões, não consulta regras ACL e não equivale à tabela histórica nem a cadastro persistente.
+- Validação: Testes unitários locais cobrem campos textuais, preservação dos valores e rejeição de campos fora do recorte; persistência, identidade global e autorização não foram validadas.
 
 # Papel
 
@@ -25,14 +25,19 @@ Papel configurável que uma pessoa pode assumir em equipe ou evento. Uma pessoa 
   "fonte": "docs/especificacoes/dominio/pessoas/papel.md",
   "campos": [
     {
+      "nome": "id",
+      "tipo": "texto",
+      "restricoes": "ID opaco não vazio somente para a representação local implementada; preservado e comparado exatamente. Identidade persistente/global e unicidade ainda pendentes."
+    },
+    {
       "nome": "codigo",
       "tipo": "texto",
-      "restricoes": "codigo do papel; formato, unicidade e obrigatoriedade pendentes; Classificação: persistido (proposto); origem: cadastro/configuração do papel."
+      "restricoes": "no recorte local, texto não vazio preservado sem normalização; formato, unicidade, obrigatoriedade fora do recorte e semântica de catálogo permanecem pendentes. Classificação: persistido (proposto); origem: cadastro/configuração do papel."
     },
     {
       "nome": "nome",
       "tipo": "texto",
-      "restricoes": "nome do papel; limites e obrigatoriedade pendentes; Classificação: persistido (proposto); origem: cadastro/configuração do papel."
+      "restricoes": "no recorte local, texto não vazio preservado sem normalização; limites e obrigatoriedade fora do recorte permanecem pendentes. Classificação: persistido (proposto); origem: cadastro/configuração do papel."
     },
     {
       "nome": "acessos",
@@ -43,8 +48,16 @@ Papel configurável que uma pessoa pode assumir em equipe ou evento. Uma pessoa 
   "referencias_entidades": [
     "modelo.regra_acesso"
   ],
-  "operacoes": "nao definidas",
-  "limitacoes": "Modelo desejado em construcao e nao implementado; identidade, obrigatoriedade, regras, metodos e persistencia permanecem pendentes. Metodos propostos incompletos: tipos executaveis, erros e exposicao pendentes; nao implementados."
+  "operacoes": [
+    {
+      "nome": "criarPapel",
+      "estado": "implementado",
+      "entrada": "objeto com id opaco, codigo e nome textuais não vazios",
+      "saida": "nova representação local {id, codigo, nome}",
+      "regras": "Preserva exatamente os três valores; rejeita forma ou campo fora do recorte. Não inclui nem calcula acessos, não referencia concessões e não autoriza ações."
+    }
+  ],
+  "limitacoes": "Somente representação local pura de id/codigo/nome está implementada. Persistência, catálogo, identidade persistente/global, unicidade, operações de alteração/remoção, concessões e aplicação ACL permanecem pendentes. A função não concede acesso."
 }
 ```
 
@@ -55,8 +68,8 @@ Código e nome são dados cadastrais com persistência proposta, ainda sem imple
 
 ## Limites e regras
 
-As referências não implicam tabelas ou classes já existentes. Formato de identidade, cardinalidades, obrigatoriedade, métodos e persistência serão definidos antes da implementação. O [cadastro atual](../../../sistema-atual/dominio/pessoas/papel.md) descreve o banco antigo, não é o contrato do modelo novo.
+As referências não implicam tabelas ou classes já existentes. A função local recebe `id`, `codigo` e `nome` como textos não vazios, preservados exatamente; o `id` é opaco e serve apenas para representação local, sem definir identidade global ou persistente. Nenhum formato ou unicidade do `codigo` foi inferido. O [cadastro atual](../../../sistema-atual/dominio/pessoas/papel.md) descreve o banco antigo, não é o contrato do modelo novo.
 
 ## Métodos de domínio
 
-Nenhum método próprio foi definido. Consultar regras é leitura cadastral; compor concessões depende do ator, contexto e escopo e pertence ao componente de acesso, não ao cadastro do papel. O objeto não decide sozinho se uma regra aplica. Não há implementação ou exposição decorrente deste registro.
+`criarPapel` constrói uma representação nova com `id`, `codigo` e `nome`. `acessos` fica fora da entrada e do resultado desta função; não consulta, agrega ou concede regras. Compor concessões depende do ator, contexto e escopo e pertence ao componente de acesso, não ao cadastro do papel. Não há persistência nem exposição por interface decorrente deste registro.
