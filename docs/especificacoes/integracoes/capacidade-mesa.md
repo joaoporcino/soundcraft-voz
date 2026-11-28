@@ -2,14 +2,14 @@
 nome: "Capacidade da mesa e suporte do adapter"
 resumo: "Proposta de capacidade por recurso, operação, equipamento e adapter com evidência e estados desconhecidos."
 status: "em_construcao"
-ultima_alteracao: "2026-11-26"
+ultima_alteracao: "2026-11-28"
 links_referencia: ["../dominio/mesa/equipamento-mesa.md", "../dominio/mesa/recursos-agrupamento.md", "porta-mesa.md", "../../sistema-atual/capacidades-biblioteca.md"]
 ---
 ## Situação atual
 
-- Estado: Contrato proposto; não implementado.
-- Integração: Associado à [mesa](../dominio/mesa/equipamento-mesa.md) e ao adapter específico; não prova recurso ou operação existente.
-- Validação: Decisão de arquitetura derivada da pesquisa documental; sem implementação, firmware ou teste físico.
+- Estado: contrato conceitual acrescido de uma consulta estrutural pura experimental; não avalia suficiência de evidência nem libera operação.
+- Integração: associa referência de mesa, recurso, variante de operação e contexto a um registro local fornecido pelo chamador; não consulta mesa nem adapter.
+- Validação: testes fake cobrem registro único, ausência, ambiguidade e distinção de leitura/escrita. Não há fonte real de capacidades nem validação física.
 
 # Capacidade da mesa e suporte do adapter
 
@@ -140,3 +140,13 @@ Para escrita, a capacidade sozinha não concede acesso: o executor e o caso de u
 Quando modelo, firmware, adapter ou configuração capaz de mudar o recurso for alterado, a avaliação anterior deve ser invalidada ou reavaliada antes de nova escrita. A duração do cache, a composição de evidências conflitantes e a definição de suficiente para cada operação ainda dependem de contrato e testes: até então, a implementação não pode converter dado sem atualidade conhecida em suporte atual. A geração de conexão pode impor revalidação quando necessária, mas reconectar não comprova automaticamente que o modelo ou firmware mudou.
 
 A lista é conceitual, não afirma entidade persistente independente; catálogo de recursos, estrutura de restrições, critérios de evidência e versão do adapter exigem especificação executável e testes.
+
+## Consulta estrutural experimental
+
+Esta fatia define somente como localizar uma declaração fornecida em memória. A consulta contém `mesa` como referência fechada `{tipo,id,escopo}`, `recurso` como texto opaco não vazio, `operacao` como `{id,direcao}` com `direcao` literalmente `leitura` ou `escrita`, e `contextoAvaliacao` como objeto JSON plano. `id` da operação é opaco: não há catálogo canônico nesta fatia. Direções e IDs diferentes são chaves diferentes; suporte de leitura não implica suporte de escrita.
+
+Cada registro fornecido tem esses quatro campos de chave mais `suporteMesa`, `suporteAdapter`, `restricoes` e `evidencia`. Os dois estados de suporte devem ser um de `suportado`, `nao_suportado` ou `desconhecido`. Restrições devem ser objeto JSON e evidências uma lista JSON; seu conteúdo é preservado, sem avaliação. Valores não JSON, campos extras/ausentes e estruturas malformadas invalidam a consulta inteira para que uma entrada ignorada não esconda ambiguidade.
+
+`resolverCapacidadeMesa({capacidades, mesa, recurso, operacao, contextoAvaliacao})` retorna `invalida`, `ausente`, `ambigua` ou `encontrada`. A correspondência exige igualdade estrutural exata de todos os componentes da chave; não aplica fallback de modelo/firmware, não trata contexto parcial como coringa e não consolida evidências. Nenhuma correspondência é `ausente`, não `nao_suportado`; duas ou mais correspondências são `ambigua`, inclusive registros idênticos. Uma correspondência única devolve a declaração separada de suporte da mesa e do adapter, restrições e evidências, sem alterar os dados.
+
+O estado `encontrada` significa apenas que houve uma declaração local estruturalmente válida e única. Não significa que a declaração seja verdadeira, atual, aplicável, suficientemente evidenciada, nem que a operação esteja liberada. Esta consulta não interpreta `restricoes`, não autoriza, não lê nem escreve na mesa e não determina se uma direção precisa de limites específicos. Escrita permanece bloqueada por verificações do executor e do caso de uso; os critérios de atualidade, proveniência, suficiência de evidência, equivalência de contexto, limites executáveis e liberação continuam pendentes.

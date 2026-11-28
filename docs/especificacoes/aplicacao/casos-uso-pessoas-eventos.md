@@ -7,9 +7,9 @@ links_referencia: ["../../arquitetura.md", "../../plano-de-execucao.md", "format
 ---
 ## Situação atual
 
-- Estado: casos propostos e incompletos para o modelo futuro; há recortes experimentais em memória para pessoa/equipe e composição local de evento, sem liberação de operações.
-- Integração: funções locais coordenam entidades de domínio com conjuntos explícitos de referências semeadas; não integram executor, ACL, interfaces ou persistência.
-- Validação: testes automatizados simulados cobrem contratos dos repositórios em memória; sem validação de segurança, persistência ou serviço real.
+- Estado: casos propostos e incompletos para o modelo futuro; há recortes experimentais em memória para pessoa/equipe e evento, além de persistência SQLite exclusivamente temporária para papel/pessoa/opções.
+- Integração: adapter de pessoas compõe na mesma conexão em memória o schema experimental de equipamentos existente; não integra executor, ACL, interfaces ou banco em arquivo.
+- Validação: testes automatizados em memória cobrem cadastro, referências, rollback e cópias; sem validação de segurança, persistência durável ou serviço real.
 
 # Casos de uso de pessoas, equipes e eventos
 
@@ -63,6 +63,16 @@ O módulo `src/aplicacao/eventos-memoria.js` implementa `RepositorioEventosMemor
 `criarEvento` recebe `{id, codigo, nome, equipe?, participantes, usosEquipamento}`. `id`, `codigo` e `nome` são textos não vazios; `equipe` é opcional e, quando fornecida, deve estar semeada. `participantes` é uma lista de `{id, pessoa, papeis?}`: cada pessoa e papel deve estar semeado; papéis são lista distinta de IDs opacos e pode estar vazia. IDs de participantes são únicos dentro do evento no recorte. `usosEquipamento` é lista de `{id, equipamento, participante?}`; equipamento deve estar semeado, e `participante`, quando presente, precisa identificar participante incluído neste evento. Ausência de participante representa uso coletivo, preservando a forma do domínio. Participantes podem acumular vários papéis e vários usos; não se compara esses papéis com equipe habitual nem opções da pessoa.
 
 A gravação ocorre somente após validar o evento e todas as referências e relações locais; IDs de evento são únicos no repositório. Consultas devolvem cópia ou `undefined`. Erros técnicos locais: `TypeError` para entrada de forma/tipo inválido, `RangeError` para IDs locais repetidos ou restrição de domínio, e `ReferenceError` para ID não semeado ou participante não incluído no evento. Nenhum recorte concede ACL ou autorização, autentica pessoas, resolve identidade, determina elegibilidade, prova presença, simultaneidade, conexão ou estado físico. Criação do evento não inicia evento, muda etapa ou aplica configuração. Persistência, alteração/remoção, transações, concorrência e reconciliação após reinício seguem pendentes.
+
+## Recorte experimental: persistência de papel e pessoa/opções
+
+`src/integracoes/persistencia-pessoas-sqlite.js` exporta `criarPersistenciaPessoasSQLite(db)` para conexão SQLite injetada, exclusivamente em memória e sem transação externa ativa. Na mesma conexão, compõe o schema experimental de equipamento chamando `criarPersistenciaEquipamentosSQLite(db)`; não recria nem duplica a tabela de equipamentos. A composição está acoplada às tabelas experimentais desse adapter e não define schema comum de produção. Os dois adapters abrem transações próprias por operação; não chamar suas operações dentro de uma transação do chamador ou da outra camada. A conexão é validada antes de criar tabelas, e o adapter não abre arquivo de banco.
+
+O adapter cria tabelas provisórias `papel_local_experimental`, `pessoa_local_experimental`, `pessoa_opcao_papel_experimental` e `pessoa_opcao_equipamento_experimental`. IDs de papel e pessoa são chaves primárias textuais locais; código de papel não é único porque sua unicidade não foi definida. As tabelas de opções referenciam por FK pessoa e papel locais ou `equipamento_local_experimental` do adapter existente. Chaves e ordens locais preservam a ordem das listas na reidratação; opções não são papéis efetivos de evento nem concessões.
+
+`cadastrarPapel({id,codigo,nome})` usa `criarPapel`; `consultarPapel(id)` retorna cópia ou `undefined`. `cadastrarPessoa({id,nome,papeis?,equipamentos?})` usa `criarPessoa`, aceita listas opcionais vazias ou múltiplas, exige que cada ID de papel tenha sido cadastrado neste adapter e cada equipamento tenha sido cadastrado no adapter composto, e grava pessoa/opções numa única transação. `consultarPessoa(id)` reidrata cópia com as listas na ordem gravada. `associarOpcaoPapel(pessoaId,papelId)` e `associarOpcaoEquipamento(pessoaId,equipamentoId)` validam pessoa e alvo existentes, rejeitam associação repetida e gravam atomicamente; a referência não demonstra elegibilidade, posse, uso atual nem ACL.
+
+IDs de pessoa/papel/equipamento inexistentes geram `ReferenceError`; duplicidade de ID ou vínculo repetido gera `RangeError`; entrada inválida gera `TypeError`. FK permanece habilitada. Em qualquer falha de uma operação, rollback preserva ausência ou estado anterior de todos os registros dessa operação. Não há remoção, alteração, consulta de equipe, ACL/concessão, histórico, interface ou persistência em arquivo. Falhas de composição de schema, ausência da tabela de equipamento ou FK incompatível impedem inicialização/alteração sem tentar reparar tabelas externas. Estes nomes e constraints são somente experimentais.
 
 Os critérios abaixo são requisitos para testes futuros, no [formato de caso de uso](formato-caso-uso.md). Cada caso está `proposto_incompleto`; variantes ainda precisam de parâmetros, erros e políticas executáveis. As regras de exclusão com vínculos não permitem presumir cascata. Dados ausentes não comprovam estado, presença ou identidade.
 

@@ -20,6 +20,17 @@ Primeira correção: comparar mapa existente após normalizar apenas CRLF para L
 
 Objetivo: avançar a reconstrução em frentes paralelas, integrando por contratos explícitos e mantendo pendências por capacidade ou decisão. Esta rodada não presume que todas as especificações estejam completas. A EAP contém o escopo amplo; nenhuma entrega será marcada concluída apenas porque uma parte foi implementada.
 
+### Rodada: cadastros, consultas e capacidade
+
+Escopo: estudar persistência experimental de pessoas/papéis e vínculos sem inventar existência de referência; integrar em teste a consulta com filtro por campo e dispatcher; estabelecer verificação de capacidade de mesa sem presumir suporte. Usar SQLite exclusivamente temporário nas novas provas, identidades injetadas e integrações simuladas. Registrar contratos antes do código, testar falhas e permissões, e manter as limitações de integridade transacional e equipamentos reais explícitas. Após testes e mapa, sincronizar com o GitHub.
+
+A auditoria independente reproduziu que o preflight estrutural pode retornar `valido` para enum fora da lista, capacidade ausente ou número fora da faixa quando essas restrições não estão formalizadas. A fila simulada pode prosseguir se receber callbacks fictícios que aceitam esses dados; isso não equivale a controle real. Nenhum consumidor de produção foi identificado. O resultado do preflight não autoriza execução: validação semântica, capacidade e revisão por operação continuam obrigatórias e pendentes antes de exposição real.
+
+- [x] Entregar recortes viáveis e registrar dependências bloqueadas.
+- [x] Integrar e executar verificações; sincronização após commit.
+
+Resultado: persistência experimental de papel, pessoa e opções com FK para equipamentos na mesma conexão SQLite em memória; E2E recupera equipamento e pessoa e constrói uso individual, sem persistir evento ou estabelecer ACL. Consulta de campos passa por dispatcher e ACL temporária em testes, com revisão e omissão explícitas. Resolução estrutural de capacidade distingue registro único, ausência, ambiguidade e direção; E2E usa declarações fictícias e não comprova suporte real. `npm test` passou com 280 testes; `docs:map`, `docs:map:check`, `docs:check` e `git diff --check` passaram, com avisos LF/CRLF. Ficam pendentes atomicidade entre adapters, exclusões/cascatas, política de produção, capacidades/evidências reais e validação semântica por comando.
+
 ### Rodada: voz simulada e origem confiável
 
 Escopo inicial: conectar transcrição por motor fictício a pedido com origem de voz resolvida, preflight, fila, ACL SQLite temporária e mesa simulada em teste integrado. Consentimento e atribuições devem ser explícitos nas fixtures, sem afirmar que autenticam o falante; sem fala, falha, cancelamento, origem inválida e ACL negada não devem resultar em ação. Revisar também pendências de persistência e escopo de campos; executar suíte e verificações e sincronizar após sucesso. Não usar áudio real, provedor ou equipamento.
