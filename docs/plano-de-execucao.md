@@ -20,6 +20,19 @@ Primeira correção: comparar mapa existente após normalizar apenas CRLF para L
 
 Objetivo: avançar a reconstrução em frentes paralelas, integrando por contratos explícitos e mantendo pendências por capacidade ou decisão. Esta rodada não presume que todas as especificações estejam completas. A EAP contém o escopo amplo; nenhuma entrega será marcada concluída apenas porque uma parte foi implementada.
 
+### Rodada: exclusão experimental de equipamento e auditoria
+
+Escopo: experimentar exclusão transacional de equipamento somente em SQLite temporário, removendo opções, usos e portas conhecidos e preservando demais cadastros; não tocar banco real nem presumir vínculos de conexões que ainda não são persistidos. Auditar schemas e fila simulada para alterações inesperadas durante espera. Especificar antes de implementar, testar sucesso/ausência/rollback e permissões aplicáveis; integrar e sincronizar após verificações. A política para exclusão de pessoa com uso individual e a autorização administrativa real permanecem pendentes.
+
+Auditorias reproduziram: troca de handler da fila após o preflight durante espera da autorização; FK composta de equipe que aceitava constraints separadas; reidratação de integrantes órfãos; e ações de FK de schema preexistente não verificadas. Corrigir somente nos recortes experimentais, com testes de regressão e sem inferir proteção de produção. As referências de funções despachadas devem ser capturadas por propriedade de dados antes de qualquer espera; schemas incompatíveis ou órfãos devem ser recusados. Não executar dados reais.
+
+- [x] Implementar o recorte experimental, com integridade e rollback verificáveis.
+- [x] Revisar auditorias e executar testes locais; sincronização depende do resultado do envio e CI.
+
+Resultado local: exclusão experimental remove opções, usos e portas do equipamento na mesma transação SQLite em memória; preserva cadastros relacionados e reverte alterações em falha. A fila captura os despachantes antes das esperas; os adapters experimentais verificam agrupamento e ações das chaves estrangeiras, e a consulta de equipe recusa referências órfãs. A suíte passou com 339 testes; a validação é simulada, sem ACL real, conexões físicas persistidas ou banco de produção. Validação completa de schemas, concorrência com efeitos externos e implementação geral permanecem pendentes.
+
+Compactação do contexto: a documentação oficial de hooks do Codex descreve eventos antes e depois de uma compactação automática ou manual, mas não documenta uma saída de hook capaz de iniciá-la a cada entrega. Não foi configurado um hook que alegue fazê-lo. O plano e o Git preservam o estado das entregas; a compactação da conversa continua sob controle do Codex ou do usuário. Fonte: https://learn.chatgpt.com/docs/hooks.
+
 ### Rodada: exclusão experimental de evento e revisão semântica
 
 Escopo: implementar exclusão de evento apenas em SQLite temporário, removendo relações locais explicitamente numa transação e preservando pessoas/equipamentos/outros eventos; não pressupor cascatas nem modificar dados reais. Testar falha tardia e rollback, ausência e integridade de referências. Revisar a validação semântica do harness e registrar a decisão de fonte dos contratos apenas quando houver base suficiente; não inventar JSON Schema ou capacidades. Ao final, integrar, rodar verificações e sincronizar.

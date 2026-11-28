@@ -7,13 +7,13 @@ links_referencia: ["../../arquitetura.md", "../../plano-de-execucao.md", "format
 ---
 ## Situação atual
 
-- Estado: casos propostos e incompletos; protótipos locais cobrem cadastro em memória, referências de portas e persistência SQLite exclusivamente temporária.
-- Integração: adapters recebem conexão SQLite em memória injetada; não usam executor/ACL, interface, arquivo de banco ou equipamento físico.
-- Validação: testes automatizados com `node:sqlite` em `:memory:` cobrem persistência, referências e rollback; sem validação de compatibilidade, topologia completa, instalação ou mesa física.
+- Estado: casos propostos e incompletos; protótipos locais cobrem cadastro em memória, referências de portas, persistência SQLite temporária e exclusão experimental de equipamento.
+- Integração: adapters e serviço recebem conexão SQLite em memória injetada; não usam executor/ACL, interface, arquivo de banco ou equipamento físico.
+- Validação: testes automatizados com `node:sqlite` em `:memory:` cobrem persistência, referências, exclusão de vínculos e rollback; sem validação de compatibilidade, topologia completa, instalação ou mesa física.
 
 # Casos de uso de equipamentos
 
-**Decisões atuais:** comandos autorizados, entendidos e completos são executados sem confirmação adicional; se houver dúvida ou ausência de dados não executam. Ao excluir equipamento, remover seus vínculos e limpar as referências afetadas sem excluir pessoas, eventos ou outros equipamentos; representação de vazio, objetos subordinados e tratamento transacional permanecem pendentes. Esta decisão substitui menções anteriores neste documento à confirmação como condição e à política de exclusão de vínculos como indecisa; não realiza exclusão ou altera a mesa física.
+**Decisões atuais:** comandos autorizados, entendidos e completos são executados sem confirmação adicional; se houver dúvida ou ausência de dados não executam. Ao excluir equipamento, remover seus vínculos e limpar as referências afetadas sem excluir pessoas, eventos ou outros equipamentos; o serviço local descrito abaixo implementa esse recorte somente em memória. Nada disso altera a mesa física.
 
 O escopo cobre equipamentos de entrada, saída, conexão e mesa como cadastro de equipamento, portas físicas embutidas, instalação e uso no evento. A mesa implementa `Equipamento`; suas operações de áudio, patch e rede pertencem aos [casos da mesa](casos-uso-mesa.md). O cadastro de um equipamento não comprova sua presença física nem habilita comandos. Referências e permissões precisam ser resolvidas com dados locais confiáveis; nomes ambíguos exigem esclarecimento sem divulgar alvos não autorizados.
 
@@ -38,6 +38,14 @@ Cadastro do equipamento e de todas as portas ocorre na mesma transação SQLite;
 Na inicialização e antes de cada consulta pública, o adapter executa `PRAGMA foreign_key_check` e falha se houver qualquer referência órfã no banco em memória. Isso também detecta corrupção introduzida após a criação do repositório com `foreign_keys` temporariamente desligado. A verificação do schema confere colunas, tipos, `NOT NULL`, chaves primárias, a declaração da FK da porta e os conjuntos de colunas únicos não parciais exigidos: `(id)` em equipamento, `(equipamento_id,codigo)` e `(equipamento_id,ordem)` em porta. A verificação usa `PRAGMA index_list` e `PRAGMA index_info`, comparando nomes e ordem de colunas, sem interpretar SQL de constraints. Não comprova restrições `CHECK`, collation nem integridade física completa. Como `CREATE TABLE IF NOT EXISTS` não compõe todo o DDL em uma única transação, uma inicialização que falhe por schema preexistente incompatível pode deixar tabelas experimentais parciais na conexão; descarte essa conexão em memória após falha e não a reutilize como se inicializada.
 
 IDs vazios/tipos/forma inválidos geram `TypeError`; equipamento ou código de porta duplicado na representação local gera `RangeError`; duplicidade de ID cadastrado gera `RangeError`; violações SQLite, falhas injetadas e falhas de leitura são propagadas após rollback quando a transação estiver aberta. O adapter não autentica nem autoriza, não valida conector, compatibilidade, sentido de sinal, existência física ou estado de mesa.
+
+## Recorte experimental: exclusão transacional de equipamento
+
+`src/aplicacao/excluir-equipamento-simulado.js` exporta `excluirEquipamentoSimulado({db, equipamentoId})`. É um serviço de aplicação local que recebe conexão SQLite aberta e injetada, aceita somente conexão cujo banco principal e anexados sejam exclusivamente `:memory:` (sem arquivo) e rejeita conexão já em transação. Antes da escrita compõe o adapter de eventos, que inicializa e confere os schemas experimentais existentes de equipamento, pessoa/opções, equipe e evento na mesma conexão; não duplica schema.
+
+O ID deve ser texto não vazio; se o equipamento não existir, retorna `false` sem alterações. Para ID existente, abre uma única transação `BEGIN IMMEDIATE` e remove explicitamente, na ordem, as opções de equipamento das pessoas, os usos atuais em eventos, as portas embutidas e o equipamento. Confere que não restam referências órfãs com `PRAGMA foreign_key_check`, confirma que o equipamento foi removido e então faz commit; falha em qualquer etapa provoca rollback integral. Retorna `true` após sucesso. Pessoas, papéis, equipes, eventos e outros equipamentos são preservados. Não há conexões/vias persistidas neste schema experimental.
+
+Este serviço não aplica ACL, não é exposto por rota/interface, não acessa arquivo de banco, serviço externo ou equipamento físico e não possui operação para alterar conexões. O comportamento em produção, concorrência distribuída, revisão/auditoria e schemas futuros continuam fora deste protótipo. O ID inexistente retorna `false` como resultado técnico local, sem afirmar que um equipamento esteja ausente fora desta conexão.
 
 Os casos abaixo seguem o [formato de aplicação](formato-caso-uso.md); variantes com efeitos diferentes precisam de contratos tipados antes de exposição em CMD, API, MCP ou outra interface. Critérios são requisitos futuros de teste. Nenhum caso declara disponibilidade no sistema atual. Portas pertencem ao equipamento; não se cria uma rota independente de cadastro de portas por inferência. Os oito IDs EQ são mantidos. As variantes detalhadas ao final explicitam as intenções presentes nos contratos sem ampliar suporte.
 

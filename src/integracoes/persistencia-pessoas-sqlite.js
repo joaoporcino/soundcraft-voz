@@ -4,7 +4,7 @@ import {
   criarPessoa,
 } from '../dominio/pessoas/pessoa.js';
 import { criarPapel } from '../dominio/pessoas/papel.js';
-import { criarPersistenciaEquipamentosSQLite } from './persistencia-equipamentos-sqlite.js';
+import { criarPersistenciaEquipamentosSQLite, verificarFksSQLite } from './persistencia-equipamentos-sqlite.js';
 import { verificarIndicesUnicos } from './sqlite-indices-unicos.js';
 
 const TABELA_PAPEL = 'papel_local_experimental';
@@ -61,14 +61,6 @@ function verificarColunas(db, tabela, esperadas) {
   }));
   if (JSON.stringify(forma) !== JSON.stringify(esperadas)) {
     throw new Error(`schema experimental incompatível para ${tabela}`);
-  }
-}
-
-function verificarFks(db, tabela, esperadas) {
-  const fks = db.prepare(`PRAGMA foreign_key_list(${tabela})`).all();
-  const atual = fks.map(fk => `${fk.from}->${fk.table}.${fk.to}`).sort();
-  if (JSON.stringify(atual) !== JSON.stringify([...esperadas].sort())) {
-    throw new Error(`chaves estrangeiras experimentais incompatíveis para ${tabela}`);
   }
 }
 
@@ -138,11 +130,13 @@ export function criarPersistenciaPessoasSQLite(db) {
     { nome: 'ordem', tipo: 'INTEGER', obrigatorio: true, chave: 0 },
     { nome: 'equipamento_id', tipo: 'TEXT', obrigatorio: true, chave: 2 },
   ]);
-  verificarFks(db, TABELA_OPCAO_PAPEL, [
-    `pessoa_id->${TABELA_PESSOA}.id`, `papel_id->${TABELA_PAPEL}.id`,
+  verificarFksSQLite(db, TABELA_OPCAO_PAPEL, [
+    { tabela: TABELA_PESSOA, colunas: [['pessoa_id', 'id']] },
+    { tabela: TABELA_PAPEL, colunas: [['papel_id', 'id']] },
   ]);
-  verificarFks(db, TABELA_OPCAO_EQUIPAMENTO, [
-    `pessoa_id->${TABELA_PESSOA}.id`, `equipamento_id->${TABELA_EQUIPAMENTO}.id`,
+  verificarFksSQLite(db, TABELA_OPCAO_EQUIPAMENTO, [
+    { tabela: TABELA_PESSOA, colunas: [['pessoa_id', 'id']] },
+    { tabela: TABELA_EQUIPAMENTO, colunas: [['equipamento_id', 'id']] },
   ]);
   verificarIndicesUnicos(db, TABELA_PAPEL, [['id']]);
   verificarIndicesUnicos(db, TABELA_PESSOA, [['id']]);

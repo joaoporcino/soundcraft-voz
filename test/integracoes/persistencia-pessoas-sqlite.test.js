@@ -175,3 +175,19 @@ test('inicialização rejeita schema de opções de papel sem UNIQUE na ordem lo
     assert.throws(() => criarPersistenciaPessoasSQLite(db), /índice UNIQUE experimental ausente/);
   } finally { db.close(); }
 });
+
+test('inicialização rejeita ação de cascata incompatível na FK de opção de papel', () => {
+  const db = new DatabaseSync(':memory:');
+  try {
+    criarPersistenciaPessoasSQLite(db);
+    db.exec(`ALTER TABLE ${TABELA_OPCAO_PAPEL} RENAME TO opcao_papel_antiga;
+      CREATE TABLE ${TABELA_OPCAO_PAPEL} (
+        pessoa_id TEXT NOT NULL, ordem INTEGER NOT NULL CHECK (ordem >= 0), papel_id TEXT NOT NULL,
+        PRIMARY KEY (pessoa_id, papel_id), UNIQUE (pessoa_id, ordem),
+        FOREIGN KEY (pessoa_id) REFERENCES ${TABELA_PESSOA}(id),
+        FOREIGN KEY (papel_id) REFERENCES ${TABELA_PAPEL}(id) ON DELETE CASCADE
+      );
+      DROP TABLE opcao_papel_antiga;`);
+    assert.throws(() => criarPersistenciaPessoasSQLite(db), /chaves estrangeiras experimentais incompatíveis/);
+  } finally { db.close(); }
+});

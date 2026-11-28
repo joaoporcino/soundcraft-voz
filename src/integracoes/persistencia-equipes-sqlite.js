@@ -4,6 +4,7 @@ import {
   substituirPapeisHabituais as substituirPapeisDominio,
 } from '../dominio/pessoas/equipe.js';
 import { criarPersistenciaPessoasSQLite } from './persistencia-pessoas-sqlite.js';
+import { verificarFksSQLite } from './persistencia-equipamentos-sqlite.js';
 import { verificarIndicesUnicos } from './sqlite-indices-unicos.js';
 
 const TABELA_EQUIPE = 'equipe_local_experimental';
@@ -54,14 +55,6 @@ function validarColunas(db, tabela, esperadas) {
   }));
   if (JSON.stringify(forma) !== JSON.stringify(esperadas)) {
     throw new Error(`schema experimental incompatível para ${tabela}`);
-  }
-}
-
-function validarFks(db, tabela, esperadas) {
-  const fks = db.prepare(`PRAGMA foreign_key_list(${tabela})`).all();
-  const forma = fks.map(fk => `${fk.from}->${fk.table}.${fk.to}`).sort();
-  if (JSON.stringify(forma) !== JSON.stringify([...esperadas].sort())) {
-    throw new Error(`chaves estrangeiras experimentais incompatíveis para ${tabela}`);
   }
 }
 
@@ -136,13 +129,13 @@ export function criarPersistenciaEquipesSQLite(db) {
     { nome: 'ordem', tipo: 'INTEGER', obrigatorio: true, chave: 0 },
     { nome: 'papel_id', tipo: 'TEXT', obrigatorio: true, chave: 3 },
   ]);
-  validarFks(db, TABELA_INTEGRANTE, [
-    `equipe_id->${TABELA_EQUIPE}.id`, `pessoa_id->${TABELA_PESSOA}.id`,
+  verificarFksSQLite(db, TABELA_INTEGRANTE, [
+    { tabela: TABELA_EQUIPE, colunas: [['equipe_id', 'id']] },
+    { tabela: TABELA_PESSOA, colunas: [['pessoa_id', 'id']] },
   ]);
-  validarFks(db, TABELA_PAPEL_INTEGRANTE, [
-    `equipe_id->${TABELA_INTEGRANTE}.equipe_id`,
-    `pessoa_id->${TABELA_INTEGRANTE}.pessoa_id`,
-    `papel_id->${TABELA_PAPEL}.id`,
+  verificarFksSQLite(db, TABELA_PAPEL_INTEGRANTE, [
+    { tabela: TABELA_INTEGRANTE, colunas: [['equipe_id', 'equipe_id'], ['pessoa_id', 'pessoa_id']] },
+    { tabela: TABELA_PAPEL, colunas: [['papel_id', 'id']] },
   ]);
   verificarIndicesUnicos(db, TABELA_EQUIPE, [['id']]);
   verificarIndicesUnicos(db, TABELA_INTEGRANTE, [['equipe_id', 'pessoa_id'], ['equipe_id', 'ordem']]);
@@ -165,6 +158,9 @@ export function criarPersistenciaEquipesSQLite(db) {
     WHERE equipe_id = ? AND pessoa_id = ?`);
 
   function lerEquipe(id) {
+    if (db.prepare('PRAGMA foreign_key_check').all().length > 0) {
+      throw new Error('foram encontradas referências órfãs no SQLite em memória');
+    }
     const linha = consultarEquipeStmt.get(id);
     if (linha === undefined) return undefined;
     const integrantes = listarIntegrantes.all(id).map(({ pessoa_id: pessoaId }) => ({

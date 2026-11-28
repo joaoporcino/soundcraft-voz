@@ -7,6 +7,7 @@ import { criarUsoIndividualEquipamentoEvento } from '../../src/dominio/eventos/u
 import { criarEquipamentoEntrada } from '../../src/dominio/equipamentos/equipamento-entrada.js';
 import { criarPersistenciaEquipamentosSQLite } from '../../src/integracoes/persistencia-equipamentos-sqlite.js';
 import { DatabaseSync } from 'node:sqlite';
+import { excluirEquipamentoSimulado } from '../../src/aplicacao/excluir-equipamento-simulado.js';
 import { criarPersistenciaPessoasSQLite } from '../../src/integracoes/persistencia-pessoas-sqlite.js';
 import { criarPersistenciaEquipesSQLite } from '../../src/integracoes/persistencia-equipes-sqlite.js';
 import { criarPersistenciaEventosSQLite } from '../../src/integracoes/persistencia-eventos-sqlite.js';
@@ -40,9 +41,12 @@ test('cadastros e uso individual preservam referência sem conceder autorizaçã
   assert.equal(recuperado.usosEquipamento[0].participante, participante.id);
   assert.equal(recuperado.usosEquipamento[0].equipamento, 'mic1');
   assert.deepEqual(participante.papeis, []);
+  assert.equal(excluirEquipamentoSimulado({ db, equipamentoId: 'mic1' }), true);
+  assert.deepEqual(eventos.consultarEvento('evento').usosEquipamento, []);
+  assert.deepEqual(pessoas.consultarPessoa('ana').equipamentos, []);
+  assert.equal(persistencia.consultarEquipamento('mic1'), undefined);
   assert.equal(eventos.excluirEvento('evento'), true);
   assert.equal(eventos.consultarEvento('evento'), undefined);
   assert.equal(pessoas.consultarPessoa('ana').id, 'ana');
-  assert.equal(persistencia.consultarEquipamento('mic1').id, 'mic1');
   assert.equal(equipes.consultarEquipe('e1').id, 'e1');
 });

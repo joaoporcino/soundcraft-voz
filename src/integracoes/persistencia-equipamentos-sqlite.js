@@ -73,14 +73,53 @@ function verificarColunas(db, tabela, esperadas) {
   }
 }
 
-function verificarChavePorta(db) {
-  const referencias = db.prepare(`PRAGMA foreign_key_list(${TABELA_PORTA})`).all();
-  if (referencias.length !== 1
-      || referencias[0].table !== TABELA_EQUIPAMENTO
-      || referencias[0].from !== 'equipamento_id'
-      || referencias[0].to !== 'id') {
-    throw new Error(`chave estrangeira incompatível para ${TABELA_PORTA}`);
+export function verificarFksSQLite(db, tabela, esperadas) {
+  const linhas = db.prepare(`PRAGMA foreign_key_list(${tabela})`).all();
+  const grupos = new Map();
+  for (const linha of linhas) {
+    if (!Number.isInteger(linha.id) || !Number.isInteger(linha.seq)) {
+      throw new Error(`agrupamento de chave estrangeira experimental inválido para ${tabela}`);
+    }
+    let grupo = grupos.get(linha.id);
+    if (grupo === undefined) {
+      grupo = {
+        tabela: linha.table,
+        atualizacao: linha.on_update,
+        exclusao: linha.on_delete,
+        correspondencia: linha.match,
+        colunas: [],
+      };
+      grupos.set(linha.id, grupo);
+    }
+    if (grupo.tabela !== linha.table || grupo.atualizacao !== linha.on_update
+        || grupo.exclusao !== linha.on_delete || grupo.correspondencia !== linha.match
+        || grupo.colunas[linha.seq] !== undefined) {
+      throw new Error(`agrupamento de chave estrangeira experimental inválido para ${tabela}`);
+    }
+    grupo.colunas[linha.seq] = [linha.from, linha.to];
   }
+  const normalizar = lista => lista.map(grupo => ({
+    tabela: grupo.tabela,
+    atualizacao: grupo.atualizacao ?? 'NO ACTION',
+    exclusao: grupo.exclusao ?? 'NO ACTION',
+    correspondencia: grupo.correspondencia ?? 'NONE',
+    colunas: grupo.colunas,
+  })).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+  const atuais = [...grupos.values()];
+  if (atuais.some(grupo => grupo.colunas.length === 0
+      || grupo.colunas.some(coluna => !Array.isArray(coluna) || coluna.length !== 2))) {
+    throw new Error(`agrupamento de chave estrangeira experimental inválido para ${tabela}`);
+  }
+  if (JSON.stringify(normalizar(atuais)) !== JSON.stringify(normalizar(esperadas))) {
+    throw new Error(`chaves estrangeiras experimentais incompatíveis para ${tabela}`);
+  }
+}
+
+function verificarChavePorta(db) {
+  verificarFksSQLite(db, TABELA_PORTA, [{
+    tabela: TABELA_EQUIPAMENTO,
+    colunas: [['equipamento_id', 'id']],
+  }]);
 }
 
 function verificarIntegridadeReferencial(db) {

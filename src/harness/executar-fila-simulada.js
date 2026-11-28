@@ -58,12 +58,25 @@ export async function executarFilaSimulada(planoRecebido, dependencias) {
   }
   const acoes = planoValidado.plano.acoes;
 
-  // Preflight completo: nenhum callback pode ocorrer até todos os handlers estarem presentes.
+  // Captura um snapshot de dados próprios para não reler um mapa mutável após awaits.
+  const handlersCapturados = new Map();
   for (let indice = 0; indice < acoes.length; indice += 1) {
     const id = acoes[indice].operacao_id;
-    if (!Object.hasOwn(despachantes, id) || typeof despachantes[id] !== "function") {
+    if (handlersCapturados.has(id)) continue;
+
+    let descriptor;
+    try {
+      descriptor = Object.getOwnPropertyDescriptor(despachantes, id);
+    } catch {
+      return { estado: "invalido", resultados, erro: "despachante_invalido", posicao: indice + 1 };
+    }
+    if (descriptor === undefined) {
       return { estado: "invalido", resultados, erro: "despachante_ausente", posicao: indice + 1 };
     }
+    if (!Object.hasOwn(descriptor, "value") || typeof descriptor.value !== "function") {
+      return { estado: "invalido", resultados, erro: "despachante_invalido", posicao: indice + 1 };
+    }
+    handlersCapturados.set(id, descriptor.value);
   }
 
   if (cancelada(signal)) return { estado: "cancelado", resultados };
@@ -83,7 +96,7 @@ export async function executarFilaSimulada(planoRecebido, dependencias) {
 
     let retorno;
     try {
-      retorno = await despachantes[acao.operacao_id](structuredClone(acao), signal);
+      retorno = await handlersCapturados.get(acao.operacao_id)(structuredClone(acao), signal);
     } catch {
       const estado = cancelada(signal) ? "cancelado" : "falha";
       const erro = estado === "cancelado" ? "retorno_desconhecido_ao_cancelar" : "despachante_lancou";

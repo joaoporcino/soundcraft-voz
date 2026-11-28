@@ -179,3 +179,56 @@ test('inicialização rejeita schema de papéis de integrante sem UNIQUE na orde
     assert.throws(() => criarPersistenciaEquipesSQLite(db), /índice UNIQUE experimental ausente/);
   } finally { db.close(); }
 });
+
+test('inicialização rejeita FKs separadas no lugar da referência composta do papel de integrante', () => {
+  const db = new DatabaseSync(':memory:');
+  try {
+    criarPersistenciaPessoasSQLite(db);
+    criarPersistenciaEquipesSQLite(db);
+    db.exec(`CREATE UNIQUE INDEX integrante_equipe_aux ON ${TABELA_INTEGRANTE}(equipe_id);
+      CREATE UNIQUE INDEX integrante_pessoa_aux ON ${TABELA_INTEGRANTE}(pessoa_id);
+      ALTER TABLE ${TABELA_PAPEL_INTEGRANTE} RENAME TO papel_antigo;
+      CREATE TABLE ${TABELA_PAPEL_INTEGRANTE} (
+        equipe_id TEXT NOT NULL, pessoa_id TEXT NOT NULL,
+        ordem INTEGER NOT NULL CHECK (ordem >= 0), papel_id TEXT NOT NULL,
+        PRIMARY KEY (equipe_id, pessoa_id, papel_id),
+        UNIQUE (equipe_id, pessoa_id, ordem),
+        FOREIGN KEY (equipe_id) REFERENCES ${TABELA_INTEGRANTE}(equipe_id),
+        FOREIGN KEY (pessoa_id) REFERENCES ${TABELA_INTEGRANTE}(pessoa_id),
+        FOREIGN KEY (papel_id) REFERENCES ${TABELA_PAPEL}(id)
+      );
+      DROP TABLE papel_antigo;`);
+    assert.equal(db.prepare('PRAGMA foreign_key_check').all().length, 0);
+    assert.throws(() => criarPersistenciaEquipesSQLite(db), /chaves estrangeiras experimentais incompatíveis/);
+  } finally { db.close(); }
+});
+
+test('consulta de equipe falha fechado quando uma FK virou órfã após inicialização', () => comRepositorios((db, pessoas, equipes) => {
+  equipes.criarEquipe({ id: 'eqp-1', codigo: 'fixture', nome: 'Fixture' });
+  db.exec('PRAGMA foreign_keys = OFF');
+  db.prepare(`INSERT INTO ${TABELA_INTEGRANTE} (equipe_id, ordem, pessoa_id) VALUES (?, ?, ?)`)
+    .run('eqp-1', 0, 'pessoa-ausente');
+  db.exec('PRAGMA foreign_keys = ON');
+
+  assert.equal(db.prepare('PRAGMA foreign_key_check').all().length, 1);
+  assert.throws(() => equipes.consultarEquipe('eqp-1'), /referências órfãs/);
+}));
+
+test('inicialização rejeita ação ON DELETE incompatível na FK de papel habitual', () => {
+  const db = new DatabaseSync(':memory:');
+  try {
+    criarPersistenciaPessoasSQLite(db);
+    criarPersistenciaEquipesSQLite(db);
+    db.exec(`ALTER TABLE ${TABELA_PAPEL_INTEGRANTE} RENAME TO papel_antigo;
+      CREATE TABLE ${TABELA_PAPEL_INTEGRANTE} (
+        equipe_id TEXT NOT NULL, pessoa_id TEXT NOT NULL,
+        ordem INTEGER NOT NULL CHECK (ordem >= 0), papel_id TEXT NOT NULL,
+        PRIMARY KEY (equipe_id, pessoa_id, papel_id), UNIQUE (equipe_id, pessoa_id, ordem),
+        FOREIGN KEY (equipe_id, pessoa_id)
+          REFERENCES ${TABELA_INTEGRANTE}(equipe_id, pessoa_id),
+        FOREIGN KEY (papel_id) REFERENCES ${TABELA_PAPEL}(id) ON DELETE CASCADE
+      );
+      DROP TABLE papel_antigo;`);
+    assert.throws(() => criarPersistenciaEquipesSQLite(db), /chaves estrangeiras experimentais incompatíveis/);
+  } finally { db.close(); }
+});

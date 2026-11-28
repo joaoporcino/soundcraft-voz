@@ -41,6 +41,69 @@ test("preflight encontra handler ausente em qualquer ponto antes de iniciar call
   assert.equal(callbacks, 0);
 });
 
+test("despacho usa snapshot mesmo se mapa for substituído ou removido durante autorização", async (t) => {
+  for (const mutacao of ["substituir", "remover"]) {
+    await t.test(mutacao, async () => {
+      const chamadas = [];
+      const substituto = async () => {
+        chamadas.push("substituto");
+        return { estado: "concluido", retorno: "substituto" };
+      };
+      const despachantes = {
+        "som.mute": async (acao) => {
+          chamadas.push(`capturado:${acao.posicao}`);
+          return { estado: "concluido", retorno: { handler: "capturado" } };
+        },
+      };
+      let liberarAutorizacao;
+      const barreira = new Promise((resolve) => { liberarAutorizacao = resolve; });
+      const execucao = executarFilaSimulada(criarPlano(), {
+        autorizarAcao: async (acao) => {
+          if (acao.posicao === 1) await barreira;
+          return true;
+        },
+        despachantes,
+      });
+
+      if (mutacao === "substituir") despachantes["som.mute"] = substituto;
+      else delete despachantes["som.mute"];
+      liberarAutorizacao();
+      const resultado = await execucao;
+
+      assert.equal(resultado.estado, "concluido");
+      assert.deepEqual(chamadas, ["capturado:1", "capturado:2"]);
+      assert.ok(resultado.resultados.every((item) => item.resposta.retorno.handler === "capturado"));
+    });
+  }
+});
+
+test("preflight rejeita accessor sem executá-lo", async () => {
+  let leiturasGetter = 0;
+  let callbacks = 0;
+  const despachantes = {};
+  Object.defineProperty(despachantes, "som.mute", {
+    enumerable: true,
+    get() {
+      leiturasGetter += 1;
+      return async () => ({ estado: "concluido", retorno: true });
+    },
+  });
+
+  const resultado = await executarFilaSimulada(criarPlano(), {
+    autorizarAcao: async () => { callbacks += 1; return true; },
+    despachantes,
+  });
+
+  assert.deepEqual(resultado, {
+    estado: "invalido",
+    resultados: [],
+    erro: "despachante_invalido",
+    posicao: 1,
+  });
+  assert.equal(leiturasGetter, 0);
+  assert.equal(callbacks, 0);
+});
+
 test("preflight rejeita ação malformada no fim do plano antes de qualquer callback", async () => {
   const planoInvalido = {
     valido: true,
