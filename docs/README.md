@@ -14,6 +14,7 @@ links_referencia: ["arquitetura.md", "plano-de-execucao.md", "especificacoes/dom
 - [Interfaces e TUI administrativa](especificacoes/aplicacao/interfaces.md): arquitetura proposta, padrão de telas, catálogo inicial e limites de API e MCP.
 - [Adapters](especificacoes/integracoes/adapters/README.md): índice para especificações de integrações concretas e referências aos contratos compartilhados.
 - [Sistema atual](sistema-atual/): especificações, diagramas e procedimentos do código existente, com suas evidências e limitações. Não são automaticamente requisitos para reconstrução.
+- [Código do sistema anterior](../sistema-anterior/): fonte histórica isolada; o guia, scripts e testes preservados podem exigir adaptação após a movimentação. Não determinam os contratos do sistema novo.
 - [Histórico](historico/): registros datados de rodadas e análises. Inclui a rodada Jev; consulte o plano geral para pendências ainda abertas.
 - [Referências](referencias/): manual disponibilizado pelo usuário e fontes de apoio.
 - [Arquitetura](arquitetura.md): decisões e comportamento pretendido, com estado e limitações.

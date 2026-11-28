@@ -3,7 +3,7 @@ nome: "Equipamento"
 resumo: "Contrato de Equipamento com portas físicas embutidas e referência ao cadastro SQLite existente."
 status: "nao_avaliado"
 ultima_alteracao: "2026-11-27"
-links_referencia: ["../../../../src/registry.js", "equipamento-entrada.md", "equipamento-saida.md"]
+links_referencia: ["../../../../sistema-anterior/src/registry.js", "equipamento-entrada.md", "equipamento-saida.md"]
 ---
 ## Situação atual
 
@@ -117,7 +117,7 @@ Este bloco descreve exclusivamente a tabela SQLite e as operações existentes. 
     "tabela": "equipment",
     "versao_esquema": 7
   },
-  "fonte": "src/registry.js",
+  "fonte": "sistema-anterior/src/registry.js",
   "campos": [
     {
       "nome": "id",
@@ -180,7 +180,7 @@ Esta tabela descreve somente a tabela SQLite `equipment` existente. Ela não pos
 
 ## Operações e regras
 
-Operações expostas pelo objeto retornado por `openRegistry`: `addEquipment`, `listEquipment`, `correctEquipment`. São métodos do serviço de cadastro, não métodos de uma classe desta entidade. As variantes revisadas só existem onde listadas; assinaturas, regras completas e autorização de interfaces devem ser conferidas no [código](../../../../src/registry.js) e nas especificações de fluxo relacionadas. A validação de aplicação pode ser mais restritiva que o SQLite. Chaves estrangeiras usam `ON DELETE RESTRICT`; relações compostas preservam todos os componentes.
+Operações expostas pelo objeto retornado por `openRegistry`: `addEquipment`, `listEquipment`, `correctEquipment`. São métodos do serviço de cadastro, não métodos de uma classe desta entidade. As variantes revisadas só existem onde listadas; assinaturas, regras completas e autorização de interfaces devem ser conferidas no [código](../../../../sistema-anterior/src/registry.js) e nas especificações de fluxo relacionadas. A validação de aplicação pode ser mais restritiva que o SQLite. Chaves estrangeiras usam `ON DELETE RESTRICT`; relações compostas preservam todos os componentes.
 
 ## Limites
 

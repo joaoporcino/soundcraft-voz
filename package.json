@@ -1,27 +1,13 @@
 {
-  "name": "soundcraft-voz",
+  "name": "soundcraft-documentacao",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": {
-    "node": ">=22.13.0"
-  },
+  "engines": { "node": ">=22.13.0" },
   "scripts": {
-    "start": "node src/index.js",
-    "test": "node --test",
-    "lint": "eslint src test scripts fixtures",
     "docs:check": "node scripts/check-docs.js",
-    "simulador": "node src/simulator/cli.js",
     "docs:map": "node scripts/generate-domain-map.js",
-    "docs:map:check": "node scripts/generate-domain-map.js --check"
-  },
-  "dependencies": {
-    "soundcraft-ui-connection": "7.0.3"
-  },
-  "devDependencies": {
-    "@eslint/js": "^9.39.5",
-    "eslint": "^9.0.0",
-    "playwright": "^1.65.1",
-    "ws": "^8.23.0"
+    "docs:map:check": "node scripts/generate-domain-map.js --check",
+    "test": "node --test test/goal-review-hook.test.js"
   }
 }

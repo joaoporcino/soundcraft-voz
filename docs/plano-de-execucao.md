@@ -1115,6 +1115,14 @@ A limpeza de proposta não entregue confere a revisão original na mesma transa�
 
 - [x] Implementar e testar a revisão guiada, mantendo a distinção entre confirmação no cadastro e constatação física. `node --test test/soundcheck-cli.test.js test/registry-cli.test.js test/physical-registry-cli.test.js`: 9/9 testes com bancos temporários; ESLint direcionado aprovado. Sessão, correção e confirmação de propostas, isolamento, conflitos e persistência foram exercitados; nenhuma mesa ou passagem física foi testada. Vínculos simples ainda não têm rejeição; sua proposta pode ser corrigida. A confirmação no banco não comprova o patch ou o áudio.
 
+## Isolamento do sistema anterior — 27/11/2026
+
+Em 28/11/2026, após uma tentativa bloqueada pela revisão automática, a limpeza autorizada de ambientes, caches e arquivos temporários foi repetida com as permissões atuais e concluída. Antes da remoção, o relatório local do experimento externo registrava uma amostra de arquivo com Whisper `base`, transcrição normalizada coincidente e duração de 1.599 ms; não houve avaliação Jev nesse resultado, e uma única amostra não mede captura real nem desempenho geral. A bateria mais ampla e sua evidência permanecem registradas abaixo.
+
+- [x] Separar código, testes, fixtures e ferramentas operacionais antigos em `sistema-anterior/`; dados locais e histórico preservados. Scripts legados podem precisar de adaptação, conforme autorizado pelo usuário; não foram executados após a movimentação.
+- [x] Manter ferramentas de documentação e revisão de metas acessíveis na raiz; CI e pontos de entrada agora verificam documentação e hook, não apresentam o legado como implementação nova. O CI deixou de executar as suítes Node e Python legadas; sua recuperação e validação são trabalho futuro caso necessárias.
+- [x] Registrar fronteira entre especificações e evidências antigas na arquitetura, regras e guias; referências locais verificadas foram ajustadas. Em 27/11/2026, `npm run docs:map`, `npm run docs:map:check`, `npm run docs:check`, `npm test` (4 testes do hook) e `git diff --check` passaram; avisos de finais de linha. O guia e comandos históricos podem conter caminhos antigos e não foram inteiramente revalidados. Não houve teste físico nem migração de banco.
+
 ## Estudo e especificação inicial das interfaces — 27/11/2026
 
 - [x] Pesquisar Ink e referências de interface; definir fronteiras comuns, estrutura documental, padrões de tela e recorte administrativo inicial, sem implementar ou presumir identidade resolvida.

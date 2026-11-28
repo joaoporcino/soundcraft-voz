@@ -3,7 +3,7 @@ nome: "Retorno"
 resumo: "O bloco descreve persistência e operações existentes; não define classe POO nem comprova execução por LLM."
 status: "nao_avaliado"
 ultima_alteracao: "2026-11-24"
-links_referencia: ["../../../../src/registry.js"]
+links_referencia: ["../../../../sistema-anterior/src/registry.js"]
 ---
 ## Situação atual
 
@@ -27,7 +27,7 @@ O bloco descreve persistência e operações existentes; não define classe POO 
     "tabela": "monitor_returns",
     "versao_esquema": 7
   },
-  "fonte": "src/registry.js",
+  "fonte": "sistema-anterior/src/registry.js",
   "campos": [
     {
       "nome": "id",
@@ -66,7 +66,7 @@ O bloco descreve persistência e operações existentes; não define classe POO 
 
 ## Operações e regras
 
-Operações expostas pelo objeto retornado por `openRegistry`: `addMonitorReturn`, `addMonitorReturnReviewed`, `listMonitorReturns`. São métodos do serviço de cadastro, não métodos de uma classe desta entidade. As variantes revisadas só existem onde listadas; assinaturas, regras completas e autorização de interfaces devem ser conferidas no [código](../../../../src/registry.js) e nas especificações de fluxo relacionadas. A validação de aplicação pode ser mais restritiva que o SQLite. Chaves estrangeiras usam `ON DELETE RESTRICT`; relações compostas preservam todos os componentes.
+Operações expostas pelo objeto retornado por `openRegistry`: `addMonitorReturn`, `addMonitorReturnReviewed`, `listMonitorReturns`. São métodos do serviço de cadastro, não métodos de uma classe desta entidade. As variantes revisadas só existem onde listadas; assinaturas, regras completas e autorização de interfaces devem ser conferidas no [código](../../../../sistema-anterior/src/registry.js) e nas especificações de fluxo relacionadas. A validação de aplicação pode ser mais restritiva que o SQLite. Chaves estrangeiras usam `ON DELETE RESTRICT`; relações compostas preservam todos os componentes.
 
 ## Limites
 

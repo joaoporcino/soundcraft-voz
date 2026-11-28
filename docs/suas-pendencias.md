@@ -11,7 +11,7 @@ Lista do que depende de você, da sua decisão ou de acesso ao equipamento. O [p
 
 ## Para continuar a implementação
 
-**Nenhuma pendência sua bloqueia o desenvolvimento e os testes simulados.** Serviço, worker persistente, cadastros e simuladores já têm implementações parciais; podemos continuar integrando os componentes disponíveis. Medições com voz e validações físicas permanecem separadas. Cada implementação deve seguir o [plano de execução](plano-de-execucao.md).
+**Não é necessário resolver todos os itens abaixo para iniciar trabalho independente e testes simulados.** Serviço, worker, cadastros e simuladores parciais pertencem ao sistema anterior, agora isolado em `sistema-anterior/`, e não são implementação da reconstrução. Identidade administrativa e demais decisões abertas podem bloquear partes específicas. Medições com voz e validações físicas permanecem separadas. Cada implementação deve seguir o [plano de execução](plano-de-execucao.md).
 
 ## Necessário para validar no ambiente real
 
