@@ -20,6 +20,17 @@ Primeira correção: comparar mapa existente após normalizar apenas CRLF para L
 
 Objetivo: avançar a reconstrução em frentes paralelas, integrando por contratos explícitos e mantendo pendências por capacidade ou decisão. Esta rodada não presume que todas as especificações estejam completas. A EAP contém o escopo amplo; nenhuma entrega será marcada concluída apenas porque uma parte foi implementada.
 
+### Rodada: exclusão experimental de evento e revisão semântica
+
+Escopo: implementar exclusão de evento apenas em SQLite temporário, removendo relações locais explicitamente numa transação e preservando pessoas/equipamentos/outros eventos; não pressupor cascatas nem modificar dados reais. Testar falha tardia e rollback, ausência e integridade de referências. Revisar a validação semântica do harness e registrar a decisão de fonte dos contratos apenas quando houver base suficiente; não inventar JSON Schema ou capacidades. Ao final, integrar, rodar verificações e sincronizar.
+
+Auditoria do E2E identificou perda do qualificador de escopo ao converter referências em IDs para autorização e despacho: o teste deve recusar escopo diferente da fixture confiável, sem afirmar solução geral. O validador semântico pressupõe preflight genuíno e pode aceitar um objeto de preflight forjado; não deve ser exposto como autorização ou execução de produção. `nulo_permitido` é recusado pelo preflight mesmo quando declarado; é limitação funcional a reconciliar, não evidência de suporte. Identidade canônica e vínculo de referência/escopo continuam pendentes antes da execução real.
+
+- [x] Implementar exclusão local e testes de integridade/rollback.
+- [x] Revisar achados do harness e validar; sincronização após commit, sem declarar conclusão da reconstrução.
+
+Resultado: exclusão de evento no SQLite `:memory:` remove vínculos explicitamente em uma transação, preserva outros cadastros e reverte diante de falha no último passo; não modifica o seletor de último evento, ainda não implementado. Teste integrado confirma preservação de pessoa, equipe e equipamento. A fixture do E2E recusa escopo diferente mesmo com ID igual; a solução geral de identidade e escopo não está implementada. `npm test` passou com 325 testes; `docs:map`, `docs:map:check`, `docs:check` e `git diff --check` passaram, com avisos LF/CRLF. Não houve exclusão de banco real.
+
 ### Rodada: eventos persistidos e integridade de schemas
 
 Escopo: persistir eventos, participantes e usos em SQLite temporário com referências locais e transação única de criação; verificar restrições `UNIQUE` necessárias dos schemas experimentais existentes; analisar validação semântica de comandos sem inventar limites. Documentar os contratos antes do código e manter pendentes exclusões/cascatas, schema de produção, autenticação, mesa real e validação semântica não formalizada. Usar somente bancos temporários e testes simulados; integrar incrementalmente, verificar documentação e sincronizar após sucesso.

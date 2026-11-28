@@ -42,6 +42,12 @@ function acao(posicao, mute = true, canalId = ALVO.canal) {
   };
 }
 
+function extrairAlvoDoEscopoFixture(parametros) {
+  const referencias = [parametros.mesa, parametros.canal, parametros.saida];
+  if (referencias.some(referencia => referencia.escopo !== ESCOPO)) return null;
+  return { mesa: parametros.mesa.id, canal: parametros.canal.id, saida: parametros.saida.id };
+}
+
 function criarEntrada({ acoes = [acao(1)], ambigua = false, canaisAdicionais = [] } = {}) {
   const entidades = [
     {
@@ -163,8 +169,11 @@ function prepararAmbiente(t) {
     const fila = await executarFilaSimulada(semantica.estado === 'valido_no_recorte' ? preflight : { valido: false }, {
       autorizarAcao: async (item) => {
         chamadas.autorizar += 1;
-        const parametros = item.parametros;
-        const alvo = { mesa: parametros.mesa.id, canal: parametros.canal.id, saida: parametros.saida.id };
+        const alvo = extrairAlvoDoEscopoFixture(item.parametros);
+        if (alvo === null) {
+          chamadas.alvosAutorizados.push(null);
+          return false;
+        }
         chamadas.alvosAutorizados.push(alvo);
         return acesso.permite({ operacao: item.operacao_id, alvo });
       },
@@ -270,4 +279,26 @@ test('escopo SQLite autoriza a primeira ação e recusa o canal fora do escopo n
   assert.equal(ambiente.chamadas.despachar, 1);
   assert.deepEqual(ambiente.chamadasMesa, { observar: 1, aplicar: 1 });
   assert.equal(ambiente.mesa.consultarParaTeste(ALVO).mute, true);
+});
+
+test('referência com ID repetido em escopo diferente é recusada antes da autorização ACL e do efeito', async (t) => {
+  const ambiente = prepararAmbiente(t);
+  const entrada = criarEntrada();
+  const canalConfiavel = entrada.contexto.entidades.find(entidade => entidade.ref.id === ALVO.canal);
+  const canalOutroEscopo = structuredClone(canalConfiavel);
+  canalOutroEscopo.ref.escopo = 'instalacao-fora-da-fixture';
+  entrada.contexto.entidades.push(canalOutroEscopo);
+  entrada.resultado.acoes[0].parametros.canal.escopo = 'instalacao-fora-da-fixture';
+
+  const { preflight, fila } = await ambiente.executar(entrada);
+
+  assert.equal(preflight.valido, true);
+  assert.equal(fila.estado, 'recusado');
+  assert.equal(fila.parou_em.etapa, 'autorizacao');
+  assert.deepEqual(ambiente.chamadas.alvosAutorizados, [null]);
+  assert.equal(ambiente.chamadas.autorizar, 1);
+  assert.equal(ambiente.chamadas.consultarAcl, 0);
+  assert.equal(ambiente.chamadas.despachar, 0);
+  assert.deepEqual(ambiente.chamadasMesa, { observar: 0, aplicar: 0 });
+  assert.equal(ambiente.mesa.consultarParaTeste(ALVO).mute, false);
 });

@@ -40,4 +40,9 @@ test('cadastros e uso individual preservam referência sem conceder autorizaçã
   assert.equal(recuperado.usosEquipamento[0].participante, participante.id);
   assert.equal(recuperado.usosEquipamento[0].equipamento, 'mic1');
   assert.deepEqual(participante.papeis, []);
+  assert.equal(eventos.excluirEvento('evento'), true);
+  assert.equal(eventos.consultarEvento('evento'), undefined);
+  assert.equal(pessoas.consultarPessoa('ana').id, 'ana');
+  assert.equal(persistencia.consultarEquipamento('mic1').id, 'mic1');
+  assert.equal(equipes.consultarEquipe('e1').id, 'e1');
 });

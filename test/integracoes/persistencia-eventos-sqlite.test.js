@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { criarPersistenciaEventosSQLite } from '../../src/integracoes/persistencia-eventos-sqlite.js';
 import { criarPersistenciaEquipamentosSQLite } from '../../src/integracoes/persistencia-equipamentos-sqlite.js';
+import { criarPersistenciaEquipesSQLite } from '../../src/integracoes/persistencia-equipes-sqlite.js';
 import { criarPersistenciaPessoasSQLite } from '../../src/integracoes/persistencia-pessoas-sqlite.js';
 
 function comBanco(teste) {
@@ -107,6 +108,84 @@ test('falha tardia reverte evento, participantes, papéis e usos integralmente',
     assert.equal(db.prepare(`SELECT COUNT(*) AS total FROM ${table}`).get().total, 0, table);
   }
   assert.equal(db.prepare('SELECT COUNT(*) AS total FROM pessoa_local_experimental').get().total, 2);
+}));
+
+test('exclui somente evento e vínculos em transação, preservando outros cadastros e evento', () => comBanco(({ db, eventos }) => {
+  const equipes = criarPersistenciaEquipesSQLite(db);
+  const equipeAntes = equipes.criarEquipe({
+    id: 'equipe-preservada', codigo: 'e1', nome: 'Equipe',
+    integrantes: [{ pessoa: 'pessoa-1', papeis: ['papel-1'] }],
+  });
+  eventos.criarEvento({ id: 'evento-apagar',
+    participantes: [participante('part-1', 'pessoa-1', ['papel-1', 'papel-2'], 'evento-apagar')],
+    usosEquipamento: [
+      { id: 'uso-individual', evento: 'evento-apagar', equipamento: 'eq-1', participante: 'part-1' },
+      { id: 'uso-coletivo', evento: 'evento-apagar', equipamento: 'eq-2' },
+    ] });
+  const eventoOutro = eventos.criarEvento({ id: 'evento-manter',
+    participantes: [{ id: 'part-2', evento: 'evento-manter', pessoa: 'pessoa-2', papeis: ['papel-2'] }],
+    usosEquipamento: [{ id: 'uso-outro', evento: 'evento-manter', equipamento: 'eq-1', participante: 'part-2' }],
+  });
+  const tabelasPreservadas = [
+    'pessoa_local_experimental', 'papel_local_experimental', 'equipamento_local_experimental',
+    'porta_local_embutida_experimental', 'equipe_local_experimental',
+    'equipe_integrante_experimental', 'equipe_integrante_papel_experimental',
+  ];
+  const antes = Object.fromEntries(tabelasPreservadas.map(tabela => [
+    tabela, db.prepare(`SELECT COUNT(*) AS total FROM ${tabela}`).get().total,
+  ]));
+
+  assert.equal(eventos.excluirEvento('evento-apagar'), true);
+  assert.equal(eventos.consultarEvento('evento-apagar'), undefined);
+  assert.deepEqual(eventos.consultarEvento('evento-manter'), eventoOutro);
+  for (const tabela of [
+    'evento_participante_experimental', 'evento_participante_papel_experimental',
+    'evento_uso_equipamento_experimental',
+  ]) {
+    assert.equal(db.prepare(`SELECT COUNT(*) AS total FROM ${tabela} WHERE evento_id = ?`)
+      .get('evento-apagar').total, 0, tabela);
+  }
+  for (const tabela of tabelasPreservadas) {
+    assert.equal(db.prepare(`SELECT COUNT(*) AS total FROM ${tabela}`).get().total, antes[tabela], tabela);
+  }
+  assert.deepEqual(equipes.consultarEquipe('equipe-preservada'), equipeAntes);
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
+}));
+
+test('exclusão de evento ausente retorna false e ID inválido não altera dados', () => comBanco(({ db, eventos }) => {
+  const original = eventos.criarEvento({ id: 'evento-1', participantes: [participante('part-1', 'pessoa-1')] });
+  assert.equal(eventos.excluirEvento('ausente'), false);
+  assert.throws(() => eventos.excluirEvento('  '), TypeError);
+  assert.deepEqual(eventos.consultarEvento('evento-1'), original);
+  assert.equal(db.prepare('SELECT COUNT(*) AS total FROM evento_local_experimental').get().total, 1);
+}));
+
+test('FK bloqueia DELETE direto e exclusão explícita falha tarde com rollback completo', () => comBanco(({ db, eventos }) => {
+  const original = eventos.criarEvento({ id: 'evento-rollback',
+    participantes: [participante('part-rb', 'pessoa-1', ['papel-1', 'papel-2'], 'evento-rollback')],
+    usosEquipamento: [
+      { id: 'uso-individual-rb', evento: 'evento-rollback', equipamento: 'eq-1', participante: 'part-rb' },
+      { id: 'uso-coletivo-rb', evento: 'evento-rollback', equipamento: 'eq-2' },
+    ],
+  });
+  assert.throws(() => db.prepare('DELETE FROM evento_local_experimental WHERE id = ?').run('evento-rollback'));
+  assert.deepEqual(eventos.consultarEvento('evento-rollback'), original);
+  db.exec(`CREATE TRIGGER falhar_exclusao_evento BEFORE DELETE ON evento_local_experimental
+    BEGIN SELECT RAISE(ABORT, 'falha simulada na remoção do evento'); END`);
+  assert.throws(() => eventos.excluirEvento('evento-rollback'), /falha simulada na remoção do evento/);
+  assert.deepEqual(eventos.consultarEvento('evento-rollback'), original);
+  for (const tabela of [
+    'evento_participante_experimental', 'evento_participante_papel_experimental',
+    'evento_uso_equipamento_experimental',
+  ]) {
+    assert.equal(db.prepare(`SELECT COUNT(*) AS total FROM ${tabela} WHERE evento_id = ?`)
+      .get('evento-rollback').total, {
+        evento_participante_experimental: 1,
+        evento_participante_papel_experimental: 2,
+        evento_uso_equipamento_experimental: 2,
+      }[tabela], tabela);
+  }
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
 }));
 
 test('rejeita campos desconhecidos e IDs repetidos sem sobrescrever evento', () => comBanco(({ eventos }) => {

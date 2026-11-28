@@ -216,6 +216,10 @@ export function criarPersistenciaEventosSQLite(db) {
     (evento_id, participante_id, papel_id, ordem) VALUES (?, ?, ?, ?)`);
   const inserirUso = db.prepare(`INSERT INTO ${T_USO}
     (id, evento_id, equipamento_id, participante_id, ordem) VALUES (?, ?, ?, ?, ?)`);
+  const excluirUsos = db.prepare(`DELETE FROM ${T_USO} WHERE evento_id = ?`);
+  const excluirPapeis = db.prepare(`DELETE FROM ${T_PAPEL} WHERE evento_id = ?`);
+  const excluirParticipantes = db.prepare(`DELETE FROM ${T_PARTICIPANTE} WHERE evento_id = ?`);
+  const excluirEventoStmt = db.prepare(`DELETE FROM ${T_EVENTO} WHERE id = ?`);
 
   function consultar(id) {
     if (acharEvento.get(id) === undefined) return undefined;
@@ -306,6 +310,22 @@ export function criarPersistenciaEventosSQLite(db) {
       }
       const evento = consultar(id);
       return evento === undefined ? undefined : copiar(evento);
+    },
+
+    excluirEvento(eventoId) {
+      const id = texto(eventoId, 'id do evento');
+      return transacionar(db, () => {
+        if (acharEvento.get(id) === undefined) return false;
+        excluirUsos.run(id);
+        excluirPapeis.run(id);
+        excluirParticipantes.run(id);
+        const resultado = excluirEventoStmt.run(id);
+        if (resultado.changes !== 1) throw new Error('evento não foi removido conforme esperado');
+        if (db.prepare('PRAGMA foreign_key_check').all().length) {
+          throw new Error('exclusão deixou referências órfãs no SQLite em memória');
+        }
+        return true;
+      });
     },
   });
 }
