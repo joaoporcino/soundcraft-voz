@@ -24,7 +24,26 @@ test('despacha somente operação registrada após ACL falsa aprovar o pedido', 
   });
   assert.deepEqual(chamadas.map(([tipo]) => tipo), ['acl', 'handler']);
   assert.equal(chamadas[0][1].ator, ator);
-  assert.equal(chamadas[0][1].parametros, parametros);
+  assert.deepEqual(chamadas[0][1].parametros, parametros);
+  assert.notEqual(chamadas[0][1].parametros, parametros);
+});
+
+test('preserva o pedido capturado mesmo se o autorizador alterar argumentos ou solicitação', async () => {
+  const solicitacao = { ator: 'ana', operacao: 'teste', parametros: { valor: 3 } };
+  const dispatch = new DespachanteOperacoes([{
+    id: 'teste',
+    autorizar: async (pedido) => { pedido.parametros.valor = 9; solicitacao.ator = 'outra'; solicitacao.parametros.valor = 8; return true; },
+    executar: async (pedido) => pedido,
+  }]);
+  const resultado = await dispatch.despachar(solicitacao);
+  assert.deepEqual(resultado.resultado, { ator: 'ana', operacao: 'teste', parametros: { valor: 3 } });
+});
+
+test('recusa parâmetros não copiáveis antes da autorização', async () => {
+  let chamadas = 0;
+  const dispatch = new DespachanteOperacoes([{ id: 'teste', autorizar: async () => { chamadas++; return true; }, executar: async () => null }]);
+  await assert.rejects(dispatch.despachar({ ator: 'ana', operacao: 'teste', parametros: { valor: () => null } }));
+  assert.equal(chamadas, 0);
 });
 
 test('nega sem executar quando autorização não retorna exatamente true', async () => {

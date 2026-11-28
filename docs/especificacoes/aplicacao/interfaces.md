@@ -31,6 +31,8 @@ As setas representam responsabilidades, não processos ou protocolo de implanta�
 
 ## Protótipo local: dispatch fechado
 
+O despachante captura uma cópia estruturada dos parâmetros antes de autorizar; autorizador e handler recebem cópias independentes desse retrato. Dados que não possam ser copiados são recusados antes da autorização. Mutações concorrentes da interface ou alterações pelo autorizador não modificam o que será executado. O ator continua fornecido pelo contexto confiável; a cópia não valida identidade, ACL, revisão ou efeitos externos.
+
 `src/interfaces/dispatch-operacoes.js` exporta `DespachanteOperacoes` como experimento em processo, sem TUI, API HTTP ou MCP. Sua construção recebe uma lista fechada de registros `{id, autorizar, executar}`; IDs devem ser não vazios e únicos e ambas as dependências devem ser funções. Não há registro dinâmico após construir o despachante.
 
 `despachar({ator, operacao, parametros})` seleciona somente um ID presente no catálogo. O ator é argumento separado, fornecido pela camada chamadora; este protótipo não o autentica nem comprova sua origem confiável. `autorizar` recebe `{ator, operacao, parametros}` e deve retornar exatamente `true` para permitir; qualquer outro resultado nega sem chamar `executar`. A autorização é chamada em cada despacho imediatamente antes do handler, e o protótipo não concede permissões nem interpreta papéis. Operação desconhecida, ator ausente e forma inválida falham sem execução. Após autorização positiva, apenas o handler registrado recebe a solicitação; validação específica de parâmetros continua responsabilidade do contrato/handler de cada operação.

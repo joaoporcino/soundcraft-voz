@@ -121,7 +121,7 @@ Para implementar a fatia local, cada porta criada por `criarPortaEmbutida` tem a
 
 `codigo` identifica a porta somente dentro do equipamento proprietário. A comparação é textual exata e sensível a maiúsculas/minúsculas; cada agregado deve ter ao menos uma porta e não pode repetir `codigo`. `localizarPorta` recebe o agregado e esse código, retorna o objeto embutido ou `undefined` quando não há correspondência e rejeita estrutura inválida ou códigos duplicados. As funções não mutam os argumentos. Não há identidade global, igualdade estrutural, persistência ou ciclo de vida independente de porta definidos por esta implementação.
 
-O campo `funcaoAudio` conserva exclusivamente os valores `entrada`, `saida` e `ambas`. Isso não estabelece direção de sinal, alimentação, dados, compatibilidade entre conectores ou conexão física. Identificação e criação automática de porta padrão continuam pendentes porque código/nome específicos e política de construção por especialização não estão definidos.
+O campo `funcaoAudio` conserva exclusivamente os valores `entrada`, `saida` e `ambas`. Isso não estabelece direção de sinal, alimentação, dados, compatibilidade entre conectores ou conexão física. As especializações de entrada e saída têm construção local inicial da porta padrão, com convenções próprias documentadas; identidade física, conectores e persistência continuam pendentes.
 
 A estrutura a seguir detalha o campo `portas` do contrato futuro acima, em uma **decisão documental provisória**, não o formato do SQLite atual. Ela poderá ser revisada. Campos opcionais ausentes indicam informação não registrada; não se deve inferir um valor a partir da ausência.
 
@@ -133,7 +133,7 @@ A estrutura a seguir detalha o campo `portas` do contrato futuro acima, em uma *
 
 A representação do tipo físico do conector ainda não foi decidida. Não há campo definido para conectores ou plugues neste contrato. A função de áudio não determina a direção de alimentação ou dados.
 
-Equipamentos de entrada e de saída terão respectivamente uma porta padrão de saída e de entrada criada automaticamente. Seu código e nome específicos e seus conectores ainda não foram definidos; a implementação da criação automática depende dessa decisão. Mesa e medusa podem possuir várias conexões, sem presumir uma única porta padrão. Portas adicionais, representação de conexões e vias, exclusão de equipamento com conexões e métodos permanecem em aberto; a decisão proposta é reter conexões configuradas entre sessões, embora mecanismo/esquema não estejam definidos.
+Equipamentos de entrada e de saída têm respectivamente uma porta padrão local de saída e de entrada criada automaticamente pelas funções nas especificações [entrada](equipamento-entrada.md) e [saída](equipamento-saida.md). Os nomes e códigos adotados são convenções locais, sem indicar conectores físicos. Mesa e medusa podem possuir várias conexões, sem presumir uma única porta padrão. A representação completa de conexões e vias, exclusão de equipamento com conexões e persistência permanecem em aberto.
 
 ## Contrato estruturado do SQLite existente
 

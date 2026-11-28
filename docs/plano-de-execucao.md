@@ -20,6 +20,17 @@ Primeira correção: comparar mapa existente após normalizar apenas CRLF para L
 
 Objetivo: avançar a reconstrução em frentes paralelas, integrando por contratos explícitos e mantendo pendências por capacidade ou decisão. Esta rodada não presume que todas as especificações estejam completas. A EAP contém o escopo amplo; nenhuma entrega será marcada concluída apenas porque uma parte foi implementada.
 
+### Rodada retomada: equipamentos, interface e acesso
+
+Escopo: estabelecer representação local de portas padrão para equipamentos de entrada e saída, testar a integração incremental do dispatcher de interface ao fluxo simulado e avaliar um recorte administrativo de concessões com dependências confiáveis. Em cada frente, registrar contrato e restrições antes da implementação e não presumir conector físico, identidade autenticada ou autorização. Validar sucesso, entradas inválidas, negação e falhas aplicáveis com integração simulada; revisar mapa e documentação, rodar suíte consolidada e sincronizar o GitHub após a rodada. Administração real e mesa física permanecem indisponíveis até contratos e validações correspondentes.
+
+- [x] Implementar e revisar os recortes viáveis e documentar bloqueios específicos.
+- [x] Acrescentar testes incrementais e rodar verificações; sincronização da rodada após commit.
+
+O teste incremental da interface identificou mutação de parâmetros entre autorização assíncrona e execução: a correção deve capturar um retrato dos parâmetros e entregar cópias independentes ao autorizador e ao handler; ela não substitui revalidação de identidade, política ou estado externo.
+
+Resultado: portas padrão locais de entrada/saída com código e nome convencionais; dispatcher com cópias independentes; experimento interno de concessão/revogação com ACL injetada e cópias da regra; testes incrementais com interface, SQLite temporário, fila, fader e mute simulados. Não houve interface real, aprovação de política administrativa, hierarquia, conectores físicos ou mesa. Regressões de mutação da solicitação e da regra durante autorização foram corrigidas. `npm test` passou com 225 testes; `docs:map`, `docs:map:check`, `docs:check` e `git diff --check` passaram, com avisos LF/CRLF. A corrida de autorização após a última checagem permanece pendente. A aplicação completa e a integração Jev ainda não estão prontas.
+
 Padrão comum: cada frente consulta arquitetura, plano e especificações vigentes; registra antes do código o contrato e limites da fatia; implementa em arquivos de sua responsabilidade; testa sucesso, dados inválidos, regras e falhas aplicáveis com dependências simuladas; comunica contratos, arquivos, evidências e pendências ao integrador. O integrador reconcilia dependências, atualiza o plano e EAP, gera o mapa e executa a suíte completa. Não usar código anterior como requisito automático, nem acessar mesa, serviço pago ou dados externos; não inferir autorização ou suporte.
 
 ### Coordenação do grafo de agentes

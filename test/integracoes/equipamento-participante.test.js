@@ -4,10 +4,13 @@ import { RepositorioEquipamentosMemoria } from '../../src/aplicacao/equipamentos
 import { RepositorioPessoasEquipesMemoria } from '../../src/aplicacao/pessoas-equipes-memoria.js';
 import { criarParticipanteEvento } from '../../src/dominio/eventos/participante-evento.js';
 import { criarUsoIndividualEquipamentoEvento } from '../../src/dominio/eventos/uso-equipamento-evento.js';
+import { criarEquipamentoEntrada } from '../../src/dominio/equipamentos/equipamento-entrada.js';
 
 test('cadastros e uso individual preservam referência sem conceder autorização', () => {
   const equipamentos = new RepositorioEquipamentosMemoria();
-  equipamentos.cadastrarEquipamento({ id: 'mic1', nome: 'Microfone', tipo: 'entrada', portas: [{ codigo: 'p1', nome: 'saída', funcaoAudio: 'saida' }] });
+  const equipamento = criarEquipamentoEntrada({ nome: 'Microfone', tipo: 'entrada' });
+  equipamentos.cadastrarEquipamento({ id: 'mic1', ...equipamento });
+  assert.equal(equipamentos.consultarEquipamento('mic1').portas[0].funcaoAudio, 'saida');
   const cadastros = new RepositorioPessoasEquipesMemoria({ equipamentos: ['mic1'] });
   const pessoa = cadastros.criarPessoa({ id: 'ana', nome: 'Ana', equipamentos: ['mic1'] });
   const participante = criarParticipanteEvento({ id: 'participante', evento: 'evento', pessoa: pessoa.id, papeis: [] });

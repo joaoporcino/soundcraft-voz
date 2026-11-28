@@ -46,13 +46,15 @@ export class DespachanteOperacoes {
     const registro = this.#operacoes.get(operacao);
     if (registro === undefined) throw new ReferenceError(`operação não registrada: ${operacao}`);
 
+    const ator = solicitacao.ator;
+    const parametros = structuredClone(solicitacao.parametros);
     const contexto = {
-      ator: solicitacao.ator,
+      ator,
       operacao,
-      parametros: solicitacao.parametros,
+      parametros: structuredClone(parametros),
     };
     if (await registro.autorizar(contexto) !== true) return { estado: 'negado' };
-    const resultado = await registro.executar(contexto);
+    const resultado = await registro.executar({ ator, operacao, parametros: structuredClone(parametros) });
     return { estado: 'executado', resultado };
   }
 }

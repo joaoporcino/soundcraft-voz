@@ -7,9 +7,9 @@ links_referencia: ["permissao.md", "regra-acesso.md", "../eventos/evento.md", ".
 ---
 ## Situação atual
 
-- Estado: Modelo proposto; há avaliador de concessões, spike SQLite isolado e projeção pura de campos solicitados, sem autenticação, persistência de produção ou proteção geral.
+- Estado: Modelo proposto; há avaliador de concessões, spike SQLite isolado, projeção pura de campos e experimento interno de manutenção administrativa, sem autenticação, política administrativa real, persistência de produção ou proteção geral.
 - Integração: Relaciona papel e participante do evento a permissões e regras propostas; não altera as proteções atualmente implementadas no serviço e interfaces.
-- Validação: Testes do avaliador, da projeção e do repositório/revisões transacionais em SQLite `:memory:`; não validam política real, identidade, arquivo de produção, migração, filtros, exportações ou segurança das interfaces.
+- Validação: Testes do avaliador, projeção, manutenção administrativa e repositório/revisões transacionais em SQLite `:memory:`; não validam hierarquia ou ACL administrativa real, identidade, arquivo de produção, migração, filtros, exportações ou segurança das interfaces.
 
 # Gestão de acesso
 
@@ -80,6 +80,14 @@ O schema local do spike contém somente `acl_regra_acesso(papel, permissao, cont
 O adapter oferece conceder, revogar uma regra exatamente correspondente e listar regras para papéis e contexto explícitos. Essas chamadas não verificam quem tem permissão administrativa para alterar a ACL; portanto não são uma interface de administração e só podem ser usadas por código interno autorizado. Leituras devolvem regras para o avaliador existente; o repositório não decide acesso, não resolve ator/papéis e não filtra dados de consultas. Em particular, a autorização de leitura/alteração de campos e a composição entre autorização de comando e de campos continuam pendentes: nomes de permissão de teste não definem concessões vigentes nem tornam seguro devolver objetos parciais.
 
 O schema é inicializado somente quando o adapter é criado com a conexão recebida. Versão, migração, concorrência de administração, recuperação, backup, integridade contra escrita direta e tratamento de política desatualizada não foram decididos. O spike não deve ser usado com o banco da aplicação até esses contratos serem aprovados; corrupção ou registro inválido deve causar falha fechada no consumidor, não ser ignorado como se não existisse.
+
+### Experimento interno de manutenção de concessões
+
+Para exercitar operações de concessão e revogação sem inventar hierarquia, permissão administrativa ou identidade, `src/aplicacao/administrar-acesso-concessoes.js` compõe um contexto confiável capturado, um callback de autorização e um repositório injetados. A assinatura é `criarAdministracaoConcessoes(contextoConfiavel, { autorizarAdministracao, repositorio })`; retorna `conceder(regra)` e `revogar(regra)`. Não recebe `ator`, identidade, papel autorizador ou código de permissão na chamada. O callback confiável recebe `{ contextoConfiavel, acao, regra }` com ação `conceder` ou `revogar` e deve resolver identidade pela origem apropriada, consultar uma ACL explícita e retornar literalmente `true`; retorno ausente, falso, de outro tipo ou exceção nega antes de chamar o repositório. Ausência ou falha de resolução de identidade deve fazer esse callback negar. O módulo não autentica o contexto nem pode verificar se o callback está corretamente ligado à ACL; uma composição permissiva é insegura e este experimento não deve ser exposto a interfaces ou usado em produção.
+
+`regra` deve ser um objeto plano de dados próprios exatos `papel`, `permissao`, `contexto` e `escopo`; os três primeiros são textos não vazios. `escopo` é objeto plano não vazio com chaves e valores texto não vazios, sem espaços nas bordas das chaves. Getters, valores ausentes e chaves adicionais são inválidos. A aplicação captura uma cópia sanitizada antes do primeiro `await`, passa uma cópia independente ao autorizador e outra ao repositório; mutações pelo chamador durante a espera ou pelo callback não alteram a regra autorizada/persistida. O repositório deve oferecer o método síncrono correspondente (`conceder` ou `revogar`). Resultado autorizado distingue `alterada` de `inalterada`; falha do repositório retorna resultado genérico de persistência sem mensagem bruta. Com o SQLite atual, cada escrita e incremento de revisão pertencem à transação do repositório e uma falha antes do commit deve desfazer ambos. A aplicação não promete atomicidade entre callback ACL e escrita: revogação de quem administra pode ocorrer entre a autorização e a transação; política de revisão/serialização administrativa continua pendente.
+
+O callback de autorização é uma porta de composição, não a decisão de negócio definitiva. A relação de superioridade, a permissão canônica para administrar ACL, proteção contra autoconcessão, auditoria, conflito entre administradores e recuperação administrativa permanecem indefinidos. Conflito/erro de banco é reportado como falha genérica de persistência, sem inferir se houve commit em adapter arbitrário. Testes com SQLite em memória verificam negação e falha antes da escrita, idempotência e rollback transacional; não validam uma política administrativa real.
 
 ### Revisão local da política
 

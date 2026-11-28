@@ -1,15 +1,15 @@
 ---
 nome: "Equipamento de saída"
 resumo: "Recebe sinal do sistema. Fone e caixa de som são exemplos discutidos. O nome considera a função do equipamento no sistema."
-status: "nao_avaliado"
-ultima_alteracao: "2026-11-27"
+status: "em_construcao"
+ultima_alteracao: "2026-11-28"
 links_referencia: ["equipamento.md"]
 ---
 ## Situação atual
 
-- Estado: Modelo futuro acordado em parte; classe não implementada.
-- Integração: Implementação proposta da interface [Equipamento](equipamento.md), que descreve a porta embutida.
-- Validação: Decisões registradas a partir da conversa; sem validação de implementação.
+- Estado: Modelo futuro acordado em parte; criação pura local de equipamento de saída e porta padrão implementada no recorte abaixo.
+- Integração: A função retorna representação simples compatível com os campos locais de Equipamento e valida portas pela função `criarPortaEmbutida` existente.
+- Validação: Testes unitários locais cobrem entrada, direção da porta padrão, portas adicionais e erros; sem persistência, integração, autorização ou validação física.
 
 # Equipamento de saída
 
@@ -37,7 +37,7 @@ Recebe sinal do sistema. Fone e caixa de som são exemplos discutidos. O nome co
     {
       "nome": "portas",
       "tipo": "lista de porta embutida",
-      "restricoes": "inclui porta padrao de entrada criada automaticamente; identificacao da porta padrao pendente; Classificação: configuração embutida; fonte: cadastro explícito do equipamento; recuperar com o equipamento; decisão proposta: reter com o equipamento; identidade, mecanismo/esquema e política de exclusão pendentes."
+      "restricoes": "neste recorte local inclui porta padrão com codigo PADRAO_ENTRADA, nome Entrada padrão e funcaoAudio entrada; esses valores são identidade técnica local, não conector ou identidade física. Portas adicionais podem ser fornecidas; Classificação: configuração embutida; fonte: cadastro explícito; persistência futura pendente."
     }
   ],
   "referencias_entidades": [
@@ -46,13 +46,13 @@ Recebe sinal do sistema. Fone e caixa de som são exemplos discutidos. O nome co
   "operacoes": [
     {
       "nome": "definirPortaPadrao",
-      "estado": "proposto_incompleto",
-      "entrada": "nenhuma",
+      "estado": "implementado",
+      "entrada": "objeto com tipo e nome textuais não vazios, portasAdicionais opcional",
       "saida": "configuração inicial com porta padrão",
-      "regras": "A porta padrão tem direção de entrada; identidade, conector e modo de construção pendentes."
+      "regras": "Retorna uma representação nova com a porta padrão local de entrada primeiro, seguida por portas adicionais validadas; códigos devem ser únicos no agregado. Não infere conector nem efeito físico."
     }
   ],
-  "limitacoes": "Sem classe implementada; criacao automatica depende da definicao do codigo da porta padrao. Metodos propostos incompletos: tipos executaveis, erros e exposicao pendentes; nao implementados."
+  "limitacoes": "Implementação pura local de criação; não implementa classe persistente, identidade global do equipamento, exclusão, autorização, exposição ou integração física. Identificadores PADRAO_ENTRADA e Entrada padrão são convenções técnicas locais e não comprovam compatibilidade."
 }
 ```
 
@@ -62,17 +62,21 @@ Recebe sinal do sistema. Fone e caixa de som são exemplos discutidos. O nome co
 | --- | --- | --- |
 | `tipo` | Tipo de equipamento, representação a definir | Identifica o tipo, como fone ou caixa de som. |
 | `nome` | Texto | Nome do equipamento. |
-| `portas` | Lista de objetos embutidos | Inclui a porta padrão de entrada criada automaticamente; como identificá-la ainda será definido. |
+| `portas` | Lista de objetos embutidos | Neste recorte começa com porta padrão `{codigo: PADRAO_ENTRADA, nome: Entrada padrão, funcaoAudio: entrada}`; pode conter outras portas. |
 
-Os nomes são propostos; obrigatoriedade, limites e identidade ainda não foram definidos. A decisão proposta é reter o cadastro entre sessões; mecanismo e esquema de persistência permanecem pendentes.
+No recorte local, `tipo` e `nome` são textos obrigatórios não vazios, preservados exatamente; identidade global, limites de tamanho, duplicidade de cadastro e persistência continuam pendentes.
 
 ## Regra acordada
 
-O sistema criará a porta padrão automaticamente, sem exigir seu cadastro. Sua seleção poderá ficar implícita na interface ao conectar o equipamento. Código e tipo físico do conector não foram definidos e não devem ser presumidos.
+O sistema criará a porta padrão automaticamente, sem exigir seu cadastro. Sua seleção poderá ficar implícita em uma interface futura ao conectar o equipamento. Para a representação local desta implementação, o código estável `PADRAO_ENTRADA` e o nome `Entrada padrão` são escolhidos apenas como convenção de referência no agregado, com `funcaoAudio: entrada`. Não representam código universal, tipo físico de conector, compatibilidade ou direção comprovada de sinal.
+
+### Criação local implementada
+
+`criarEquipamentoSaida({tipo, nome, portasAdicionais?})` é função pura. `tipo` e `nome` devem ser textos não vazios. `portasAdicionais`, quando informado, é lista de portas no formato local validado por `criarPortaEmbutida`; códigos devem ser únicos junto ao código reservado da porta padrão. A saída tem `{tipo, nome, portas}` e inicia `portas` pela porta padrão local acima. A função não muta a entrada nem cria objetos de domínio global.
 
 ## Pendências
 
-Definir métodos, criação e persistência, portas adicionais e tratamento de equipamentos com capacidades combinadas.
+Permanecem pendentes persistência, identidade global, política para capacidades combinadas, alterações/remoções e semântica de conectores. A convenção local do código/nome padrão pode ser revista sem alegar migração de cadastro persistido.
 
 ## Ciclo de vida comum
 
@@ -80,4 +84,4 @@ Decisão proposta: reter cadastro e portas embutidas junto ao equipamento entre 
 
 ## Métodos de domínio propostos
 
-Os métodos no contrato estruturado descrevem responsabilidades independentes de CRUD. São propostas incompletas: tipos executáveis, erros, valores desconhecidos e validação permanecem pendentes. Não executam persistência, autorização, captura nem comandos externos; casos de uso coordenam esses efeitos. Nenhuma operação foi implementada ou liberada por este registro.
+Os métodos no contrato estruturado descrevem responsabilidades independentes de CRUD. `definirPortaPadrao` tem a realização pura limitada acima; demais tipos de operação, persistência, autorização, captura e comandos externos permanecem fora de escopo. Nenhuma operação é liberada por esta implementação.

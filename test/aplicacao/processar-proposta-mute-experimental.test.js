@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { processarPropostaMuteExperimental } from '../../src/aplicacao/processar-proposta-mute-experimental.js';
 import { avaliarConcessao } from '../../src/dominio/acesso/avaliar-concessao.js';
 import { criarAcessoPorContexto } from '../../src/aplicacao/acesso-concessoes.js';
+import { criarAdministracaoConcessoes } from '../../src/aplicacao/administrar-acesso-concessoes.js';
 import { filtrarCamposAutorizados } from '../../src/aplicacao/acesso-campos.js';
 import { criarMesaSimulada } from '../../src/integracoes/mesa-simulada.js';
 import { criarPersistenciaAcessoSQLite } from '../../src/integracoes/persistencia-acesso-sqlite.js';
@@ -95,6 +96,27 @@ test('revogação em SQLite após leitura e antes da revalidação impede escrit
   c.mesa.observar = async (alvo) => { const retrato = await observar(alvo); repo.revogar(regra); return retrato; };
   assert.equal((await processarPropostaMuteExperimental({ ...c, acesso })).estado, 'negado');
   assert.equal(c.mesa.consultarParaTeste(c.alvo).mute, false);
+});
+
+test('concessão administrativa autorizada habilita operação simulada e revogação a bloqueia', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const c = preparar();
+  const repo = criarPersistenciaAcessoSQLite(db);
+  const regra = { papel: 'musico', permissao: 'mute_envio', contexto: 'evento', escopo: c.alvo };
+  const admin = criarAdministracaoConcessoes({ id: 'admin-fixture' }, { repositorio: repo, autorizarAdministracao: async ({ contextoConfiavel }) => contextoConfiavel.id === 'admin-fixture' });
+  const acesso = criarAcessoPorContexto({}, {
+    resolverIdentidade: async () => ({ ator: 'ana', contexto: 'evento' }),
+    mapearPermissao: async (op) => op === 'mute_envio' ? op : null,
+    carregarPolitica: async ({ contexto }) => ({ papeis: ['musico'], regras: repo.listar({ papeis: ['musico'], contexto }) }),
+  });
+  assert.equal((await processarPropostaMuteExperimental({ ...c, acesso })).estado, 'negado');
+  assert.equal((await admin.conceder(regra)).estado, 'alterada');
+  assert.equal((await processarPropostaMuteExperimental({ ...c, acesso })).estado, 'aplicado_simulado');
+  assert.equal((await admin.revogar(regra)).estado, 'alterada');
+  c.resposta.acoes[0].parametros.mute = false;
+  assert.equal((await processarPropostaMuteExperimental({ ...c, acesso })).estado, 'negado');
+  assert.equal(c.mesa.consultarParaTeste(c.alvo).mute, true);
 });
 
 test('revogação após última verificação caracteriza janela ainda não resolvida', async (t) => {
