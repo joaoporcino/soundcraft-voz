@@ -8,6 +8,7 @@ import { criarEquipamentoEntrada } from '../../src/dominio/equipamentos/equipame
 import { criarPersistenciaEquipamentosSQLite } from '../../src/integracoes/persistencia-equipamentos-sqlite.js';
 import { DatabaseSync } from 'node:sqlite';
 import { criarPersistenciaPessoasSQLite } from '../../src/integracoes/persistencia-pessoas-sqlite.js';
+import { criarPersistenciaEquipesSQLite } from '../../src/integracoes/persistencia-equipes-sqlite.js';
 
 test('cadastros e uso individual preservam referência sem conceder autorização', (t) => {
   const db = new DatabaseSync(':memory:');
@@ -22,9 +23,13 @@ test('cadastros e uso individual preservam referência sem conceder autorizaçã
   const cadastros = new RepositorioPessoasEquipesMemoria({ equipamentos: ['mic1'] });
   const pessoa = cadastros.criarPessoa({ id: 'ana', nome: 'Ana', equipamentos: ['mic1'] });
   const pessoas = criarPersistenciaPessoasSQLite(db);
+  pessoas.cadastrarPapel({ id: 'musico', codigo: 'M', nome: 'Músico' });
   pessoas.cadastrarPessoa(pessoa);
   const recuperada = pessoas.consultarPessoa('ana');
   assert.deepEqual(recuperada.equipamentos, ['mic1']);
+  const equipes = criarPersistenciaEquipesSQLite(db);
+  equipes.criarEquipe({ id: 'e1', codigo: 'E', nome: 'Equipe', integrantes: [{ pessoa: recuperada.id, papeis: ['musico'] }] });
+  assert.deepEqual(equipes.consultarEquipe('e1').integrantes[0].papeis, ['musico']);
   const participante = criarParticipanteEvento({ id: 'participante', evento: 'evento', pessoa: recuperada.id, papeis: [] });
   const uso = criarUsoIndividualEquipamentoEvento({ id: 'uso', evento: 'evento', equipamento: equipamentos.consultarEquipamento('mic1').id, participante });
   assert.deepEqual(uso, { id: 'uso', evento: 'evento', equipamento: 'mic1', participante: 'participante' });

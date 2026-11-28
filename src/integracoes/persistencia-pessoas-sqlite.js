@@ -71,6 +71,13 @@ function verificarFks(db, tabela, esperadas) {
   }
 }
 
+function verificarIntegridadeReferencial(db) {
+  const violacoes = db.prepare('PRAGMA foreign_key_check').all();
+  if (violacoes.length > 0) {
+    throw new Error('foram encontradas referências órfãs no SQLite em memória');
+  }
+}
+
 function copiar(valor) {
   return structuredClone(valor);
 }
@@ -136,6 +143,7 @@ export function criarPersistenciaPessoasSQLite(db) {
   verificarFks(db, TABELA_OPCAO_EQUIPAMENTO, [
     `pessoa_id->${TABELA_PESSOA}.id`, `equipamento_id->${TABELA_EQUIPAMENTO}.id`,
   ]);
+  verificarIntegridadeReferencial(db);
 
   const inserirPapel = db.prepare(`INSERT INTO ${TABELA_PAPEL} (id, codigo, nome) VALUES (?, ?, ?)`);
   const consultarPapelStmt = db.prepare(`SELECT id, codigo, nome FROM ${TABELA_PAPEL} WHERE id = ?`);
@@ -159,6 +167,10 @@ export function criarPersistenciaPessoasSQLite(db) {
     if (linha === undefined) return undefined;
     const papeis = listarPapeis.all(id).map(({ papel_id: papelId }) => papelId);
     const equipamentosIds = listarEquipamentos.all(id).map(({ equipamento_id: equipamentoId }) => equipamentoId);
+    if (papeis.some(papelId => consultarPapelStmt.get(papelId) === undefined)
+        || equipamentosIds.some(equipamentoId => equipamentos.consultarEquipamento(equipamentoId) === undefined)) {
+      throw new Error('pessoa persistida referencia papel ou equipamento inexistente');
+    }
     return criarPessoa({ id: linha.id, nome: linha.nome, papeis, equipamentos: equipamentosIds });
   }
 
@@ -183,7 +195,9 @@ export function criarPersistenciaPessoasSQLite(db) {
     },
 
     consultarPapel(papelId) {
-      return lerPapel(texto(papelId, 'id do papel'));
+      const id = texto(papelId, 'id do papel');
+      verificarIntegridadeReferencial(db);
+      return lerPapel(id);
     },
 
     cadastrarPessoa(dados) {
@@ -202,6 +216,7 @@ export function criarPersistenciaPessoasSQLite(db) {
 
     consultarPessoa(pessoaId) {
       const id = texto(pessoaId, 'id da pessoa');
+      verificarIntegridadeReferencial(db);
       const pessoa = lerPessoa(id);
       return pessoa === undefined ? undefined : copiar(pessoa);
     },

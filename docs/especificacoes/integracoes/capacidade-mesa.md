@@ -7,9 +7,9 @@ links_referencia: ["../dominio/mesa/equipamento-mesa.md", "../dominio/mesa/recur
 ---
 ## Situação atual
 
-- Estado: contrato conceitual acrescido de uma consulta estrutural pura experimental; não avalia suficiência de evidência nem libera operação.
-- Integração: associa referência de mesa, recurso, variante de operação e contexto a um registro local fornecido pelo chamador; não consulta mesa nem adapter.
-- Validação: testes fake cobrem registro único, ausência, ambiguidade e distinção de leitura/escrita. Não há fonte real de capacidades nem validação física.
+- Estado: contrato conceitual com consulta estrutural e avaliação pura experimental de declarações; a avaliação só classifica candidata sob verificador injetado.
+- Integração: associa chave exata a declarações fornecidas localmente; não consulta mesa nem adapter e não libera operação.
+- Validação: testes fake cobrem declaração única, ausência, ambiguidade, leituras/escritas distintas e verificação injetada. Não há fonte real de capacidades nem validação física.
 
 # Capacidade da mesa e suporte do adapter
 
@@ -150,3 +150,11 @@ Cada registro fornecido tem esses quatro campos de chave mais `suporteMesa`, `su
 `resolverCapacidadeMesa({capacidades, mesa, recurso, operacao, contextoAvaliacao})` retorna `invalida`, `ausente`, `ambigua` ou `encontrada`. A correspondência exige igualdade estrutural exata de todos os componentes da chave; não aplica fallback de modelo/firmware, não trata contexto parcial como coringa e não consolida evidências. Nenhuma correspondência é `ausente`, não `nao_suportado`; duas ou mais correspondências são `ambigua`, inclusive registros idênticos. Uma correspondência única devolve a declaração separada de suporte da mesa e do adapter, restrições e evidências, sem alterar os dados.
 
 O estado `encontrada` significa apenas que houve uma declaração local estruturalmente válida e única. Não significa que a declaração seja verdadeira, atual, aplicável, suficientemente evidenciada, nem que a operação esteja liberada. Esta consulta não interpreta `restricoes`, não autoriza, não lê nem escreve na mesa e não determina se uma direção precisa de limites específicos. Escrita permanece bloqueada por verificações do executor e do caso de uso; os critérios de atualidade, proveniência, suficiência de evidência, equivalência de contexto, limites executáveis e liberação continuam pendentes.
+
+### Avaliação restrita da declaração resolvida
+
+`avaliarCapacidadeMesa(resolucao, { verificarEvidencias })` recebe o resultado da consulta estrutural anterior. Não substitui nem repete a resolução: qualquer estado diferente de `encontrada` retorna `{estado:"bloqueada", motivo:<estado>}`. Para uma capacidade encontrada, valida estrutura fechada dos campos de suporte e das evidências. O suporte de mesa e o suporte do adapter são avaliados separadamente; qualquer `nao_suportado` produz `negada` com os motivos correspondentes; se algum for `desconhecido`, o estado é `desconhecida`. Nenhum estado é inferido pela ausência de registro.
+
+Uma capacidade só pode ser classificada como `candidata` quando ambos os campos de suporte são literalmente `suportado`, há pelo menos uma evidência estruturalmente preenchida, e a função síncrona injetada `verificarEvidencias(evidencias, capacidade)` retorna literalmente `true`. Sem verificador, evidência ausente ou retorno diferente de `true`, o estado é `desconhecida`; verificador que lança também retorna desconhecida. Para esta fatia, cada item de evidência deve ser objeto JSON com `origem`, `metodo`, `afirmacao` como textos não vazios e `escopo` como objeto; `versoes` e `data` são opcionais e, se presentes, devem ser objetos e texto não vazio, respectivamente. Campos adicionais ou inválidos invalidam a avaliação. Este recorte só valida a forma mínima; não confirma autenticidade, escopo material ou veracidade das evidências.
+
+Sem callback, com evidência vazia, callback que retorna valor diferente de `true` ou callback que lança, a avaliação retorna `desconhecida`. A função é determinística/pura somente quando o verificador injetado também for síncrono, determinístico e sem efeitos colaterais. O estado `candidata` significa apenas que declarações suportadas e verificadas por essa dependência passaram por este filtro local; não prova suporte físico real, atualidade, unidade, faixa, limites ou compatibilidade, não autoriza leitura/escrita e não deve liberar produção. Restrições são preservadas mas não interpretadas; limites ou unidades ausentes continuam desconhecidos.

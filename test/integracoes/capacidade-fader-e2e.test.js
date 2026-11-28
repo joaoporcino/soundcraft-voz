@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolverCapacidadeMesa } from '../../src/integracoes/capacidade-mesa.js';
+import { avaliarCapacidadeMesa } from '../../src/integracoes/avaliar-capacidade-mesa.js';
 import { criarFaderSimulado } from '../../src/integracoes/fader-simulada.js';
 import { executarFaderEnvioSimulado } from '../../src/aplicacao/fader-envio-simulado.js';
 
@@ -18,7 +19,8 @@ test('declaração específica da fixture é consultada antes de fader simulado'
   // Apenas regra da fixture: a consulta estrutural sozinha não comprova capacidade real.
   const executarFixture = async (declaracoes) => {
     const consulta = resolverCapacidadeMesa({ capacidades: declaracoes, mesa, recurso: 'envio', operacao, contextoAvaliacao });
-    if (consulta.estado !== 'encontrada' || consulta.capacidade.suporteMesa !== 'suportado' || consulta.capacidade.suporteAdapter !== 'suportado') return { estado: 'indisponivel' };
+    const avaliada = avaliarCapacidadeMesa(consulta, { verificarEvidencias: () => true });
+    if (avaliada.estado !== 'candidata') return { estado: 'indisponivel' };
     return executarFaderEnvioSimulado({ ator: 'fixture', alvo, nivel: { valor: 3, unidade: 'ficticia' }, acesso, mesa: simulador });
   };
   assert.equal((await executarFixture([])).estado, 'indisponivel');

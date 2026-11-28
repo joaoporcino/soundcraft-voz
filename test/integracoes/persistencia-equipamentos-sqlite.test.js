@@ -117,3 +117,21 @@ test('aceita conexão compatível sem propriedade isTransaction quando livre', (
     db.close();
   }
 });
+
+test('consulta e inicialização rejeitam porta órfã persistida com foreign_keys desativadas', () => {
+  const db = new DatabaseSync(':memory:');
+  try {
+    const persistencia = criarPersistenciaEquipamentosSQLite(db);
+    db.exec('PRAGMA foreign_keys = OFF');
+    db.prepare(`INSERT INTO ${TABELA_PORTA}
+      (equipamento_id, ordem, codigo, nome, funcao_audio) VALUES (?, ?, ?, ?, ?)`)
+      .run('equipamento-inexistente', 0, 'P1', 'Porta órfã', 'entrada');
+    db.exec('PRAGMA foreign_keys = ON');
+
+    assert.equal(db.prepare('PRAGMA foreign_key_check').all().length, 1);
+    assert.throws(() => persistencia.consultarEquipamento('equipamento-inexistente'), /referências órfãs/);
+    assert.throws(() => criarPersistenciaEquipamentosSQLite(db), /referências órfãs/);
+  } finally {
+    db.close();
+  }
+});

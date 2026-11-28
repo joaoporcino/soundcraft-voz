@@ -140,3 +140,22 @@ test('recusa conexão SQLite em arquivo e conexão já transacionada antes de in
     db.close();
   }
 });
+
+test('consulta e inicialização rejeitam opção órfã persistida com foreign_keys desativadas', () => {
+  const db = new DatabaseSync(':memory:');
+  try {
+    const pessoas = criarPersistenciaPessoasSQLite(db);
+    db.exec('PRAGMA foreign_keys = OFF');
+    db.prepare(`INSERT INTO ${TABELA_PESSOA} (id, nome) VALUES (?, ?)`)
+      .run('pes-orfã', 'Pessoa fixture');
+    db.prepare(`INSERT INTO ${TABELA_OPCAO_PAPEL} (pessoa_id, ordem, papel_id) VALUES (?, ?, ?)`)
+      .run('pes-orfã', 0, 'papel-inexistente');
+    db.exec('PRAGMA foreign_keys = ON');
+
+    assert.equal(db.prepare('PRAGMA foreign_key_check').all().length, 1);
+    assert.throws(() => pessoas.consultarPessoa('pes-orfã'), /referências órfãs/);
+    assert.throws(() => criarPersistenciaPessoasSQLite(db), /referências órfãs/);
+  } finally {
+    db.close();
+  }
+});

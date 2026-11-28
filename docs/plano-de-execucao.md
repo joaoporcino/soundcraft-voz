@@ -20,6 +20,15 @@ Primeira correção: comparar mapa existente após normalizar apenas CRLF para L
 
 Objetivo: avançar a reconstrução em frentes paralelas, integrando por contratos explícitos e mantendo pendências por capacidade ou decisão. Esta rodada não presume que todas as especificações estejam completas. A EAP contém o escopo amplo; nenhuma entrega será marcada concluída apenas porque uma parte foi implementada.
 
+### Rodada: persistência de equipes e capacidade
+
+Escopo: persistir equipe e suas referências de pessoa/papel em SQLite temporário compartilhado, avaliar declarações experimentais de capacidade sem presumir suporte e auditar integridade dos adapters existentes. Contratos e testes antes da exposição; sem banco real, ACL de produção ou mesa. Integrar os recortes compatíveis, executar verificações e sincronizar após sucesso.
+
+- [x] Implementar/revisar os recortes e registrar limites verificáveis.
+- [x] Acrescentar integração incremental e executar suíte e verificações documentais; sincronização após commit.
+
+Resultado: equipes e vínculos de integrantes/papéis foram persistidos em SQLite temporário na mesma conexão de pessoas/equipamentos. O E2E verifica recuperação e não promove papel habitual a papel ativo. A avaliação estrutural de capacidade só retorna candidata com suporte declarado e verificador de evidências injetado, sem liberar operação real; foi conectada ao fader fake. Uma revisão identificou aceitação de FK órfã em schemas/dados previamente corrompidos: as consultas e inicializações de pessoas/equipamentos agora recusam violações, com regressões em memória. Verificação completa de `CHECK`/`UNIQUE` preexistentes e DDL atômica continuam pendentes. A implementação de equipe teve uma primeira falha de teste na ordenação, corrigida antes da consolidação. `npm test` passou com 296 testes; `docs:map`, `docs:map:check`, `docs:check` e `git diff --check` passaram, com avisos LF/CRLF. Sem banco real ou mesa física.
+
 ### Rodada: cadastros, consultas e capacidade
 
 Escopo: estudar persistência experimental de pessoas/papéis e vínculos sem inventar existência de referência; integrar em teste a consulta com filtro por campo e dispatcher; estabelecer verificação de capacidade de mesa sem presumir suporte. Usar SQLite exclusivamente temporário nas novas provas, identidades injetadas e integrações simuladas. Registrar contratos antes do código, testar falhas e permissões, e manter as limitações de integridade transacional e equipamentos reais explícitas. Após testes e mapa, sincronizar com o GitHub.

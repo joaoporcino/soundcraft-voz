@@ -82,6 +82,13 @@ function verificarChavePorta(db) {
   }
 }
 
+function verificarIntegridadeReferencial(db) {
+  const violacoes = db.prepare('PRAGMA foreign_key_check').all();
+  if (violacoes.length > 0) {
+    throw new Error('foram encontradas referências órfãs no SQLite em memória');
+  }
+}
+
 function transacionar(db, executar) {
   let iniciou = false;
   try {
@@ -138,6 +145,7 @@ export function criarPersistenciaEquipamentosSQLite(db) {
     { nome: 'funcao_audio', tipo: 'TEXT', obrigatorio: true, chave: 0 },
   ]);
   verificarChavePorta(db);
+  verificarIntegridadeReferencial(db);
 
   const inserirEquipamento = db.prepare(`INSERT INTO ${TABELA_EQUIPAMENTO} (id, tipo, nome)
     VALUES (?, ?, ?)`);
@@ -177,7 +185,9 @@ export function criarPersistenciaEquipamentosSQLite(db) {
     },
 
     consultarEquipamento(id) {
-      return ler(texto(id, 'id'));
+      const equipamentoId = texto(id, 'id');
+      verificarIntegridadeReferencial(db);
+      return ler(equipamentoId);
     },
   });
 }
