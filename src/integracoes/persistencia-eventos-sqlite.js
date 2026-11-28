@@ -1,0 +1,254 @@
+import { criarParticipanteEvento } from '../dominio/eventos/participante-evento.js';
+import { substituirUsosEquipamentoEvento } from '../dominio/eventos/uso-equipamento-evento.js';
+import { criarPersistenciaEquipesSQLite } from './persistencia-equipes-sqlite.js';
+
+const T_EVENTO = 'evento_local_experimental';
+const T_PARTICIPANTE = 'evento_participante_experimental';
+const T_PAPEL = 'evento_participante_papel_experimental';
+const T_USO = 'evento_uso_equipamento_experimental';
+const T_PESSOA = 'pessoa_local_experimental';
+const T_FUNCAO = 'papel_local_experimental';
+const T_EQUIPAMENTO = 'equipamento_local_experimental';
+
+function texto(valor, nome) {
+  if (typeof valor !== 'string' || valor.trim().length === 0) {
+    throw new TypeError(`${nome} deve ser texto não vazio`);
+  }
+  return valor;
+}
+
+function objeto(valor, nome) {
+  if (valor === null || typeof valor !== 'object' || Array.isArray(valor)) {
+    throw new TypeError(`${nome} deve ser objeto`);
+  }
+  return valor;
+}
+
+function chaves(valor, permitidas, nome) {
+  objeto(valor, nome);
+  if (Reflect.ownKeys(valor).some(chave => !permitidas.includes(chave))) {
+    throw new TypeError(`${nome} contém campo não permitido`);
+  }
+}
+
+function colunas(db, tabela, esperadas) {
+  const forma = db.prepare(`PRAGMA table_info(${tabela})`).all().map(c => ({
+    nome: c.name, tipo: c.type, obrigatorio: c.notnull === 1, chave: c.pk,
+  }));
+  if (JSON.stringify(forma) !== JSON.stringify(esperadas)) {
+    throw new Error(`schema experimental incompatível para ${tabela}`);
+  }
+}
+
+function fks(db, tabela, esperadas) {
+  const forma = db.prepare(`PRAGMA foreign_key_list(${tabela})`).all()
+    .map(fk => `${fk.from}->${fk.table}.${fk.to}`).sort();
+  if (JSON.stringify(forma) !== JSON.stringify([...esperadas].sort())) {
+    throw new Error(`chaves estrangeiras experimentais incompatíveis para ${tabela}`);
+  }
+}
+
+function transacionar(db, executar) {
+  let iniciou = false;
+  try {
+    db.exec('BEGIN IMMEDIATE');
+    iniciou = true;
+    const resultado = executar();
+    db.exec('COMMIT');
+    iniciou = false;
+    return resultado;
+  } catch (erro) {
+    if (iniciou) {
+      try { db.exec('ROLLBACK'); } catch { /* preserva o erro original */ }
+    }
+    throw erro;
+  }
+}
+
+function copiar(valor) {
+  return structuredClone(valor);
+}
+
+/** Persistência experimental de evento, escala e usos, somente em SQLite em memória. */
+export function criarPersistenciaEventosSQLite(db) {
+  if (!db || typeof db.exec !== 'function' || typeof db.prepare !== 'function') {
+    throw new TypeError('conexão SQLite aberta deve ser fornecida');
+  }
+  const databases = db.prepare('PRAGMA database_list').all();
+  if (databases.length === 0 || databases.some(banco => banco.file !== '')) {
+    throw new TypeError('a conexão deve usar exclusivamente bancos SQLite em memória');
+  }
+  // A composição garante cadastros compartilhados na mesma conexão; não cria schemas paralelos.
+  const equipes = criarPersistenciaEquipesSQLite(db);
+  if (!equipes || db.prepare('PRAGMA foreign_keys').get()?.foreign_keys !== 1) {
+    throw new Error('composição de cadastros ou chaves estrangeiras indisponível');
+  }
+
+  db.exec(`CREATE TABLE IF NOT EXISTS ${T_EVENTO} (
+    id TEXT NOT NULL PRIMARY KEY
+  )`);
+  db.exec(`CREATE TABLE IF NOT EXISTS ${T_PARTICIPANTE} (
+    id TEXT NOT NULL,
+    evento_id TEXT NOT NULL,
+    pessoa_id TEXT NOT NULL,
+    ordem INTEGER NOT NULL CHECK (ordem >= 0),
+    PRIMARY KEY (evento_id, id),
+    UNIQUE (evento_id, ordem),
+    FOREIGN KEY (evento_id) REFERENCES ${T_EVENTO}(id),
+    FOREIGN KEY (pessoa_id) REFERENCES ${T_PESSOA}(id)
+  )`);
+  db.exec(`CREATE TABLE IF NOT EXISTS ${T_PAPEL} (
+    evento_id TEXT NOT NULL,
+    participante_id TEXT NOT NULL,
+    papel_id TEXT NOT NULL,
+    ordem INTEGER NOT NULL CHECK (ordem >= 0),
+    PRIMARY KEY (evento_id, participante_id, papel_id),
+    UNIQUE (evento_id, participante_id, ordem),
+    FOREIGN KEY (evento_id, participante_id)
+      REFERENCES ${T_PARTICIPANTE}(evento_id, id),
+    FOREIGN KEY (papel_id) REFERENCES ${T_FUNCAO}(id)
+  )`);
+  db.exec(`CREATE TABLE IF NOT EXISTS ${T_USO} (
+    id TEXT NOT NULL,
+    evento_id TEXT NOT NULL,
+    equipamento_id TEXT NOT NULL,
+    participante_id TEXT,
+    ordem INTEGER NOT NULL CHECK (ordem >= 0),
+    PRIMARY KEY (evento_id, id),
+    UNIQUE (evento_id, ordem),
+    FOREIGN KEY (evento_id) REFERENCES ${T_EVENTO}(id),
+    FOREIGN KEY (equipamento_id) REFERENCES ${T_EQUIPAMENTO}(id),
+    FOREIGN KEY (evento_id, participante_id)
+      REFERENCES ${T_PARTICIPANTE}(evento_id, id)
+  )`);
+
+  colunas(db, T_EVENTO, [{ nome: 'id', tipo: 'TEXT', obrigatorio: true, chave: 1 }]);
+  colunas(db, T_PARTICIPANTE, [
+    { nome: 'id', tipo: 'TEXT', obrigatorio: true, chave: 2 },
+    { nome: 'evento_id', tipo: 'TEXT', obrigatorio: true, chave: 1 },
+    { nome: 'pessoa_id', tipo: 'TEXT', obrigatorio: true, chave: 0 },
+    { nome: 'ordem', tipo: 'INTEGER', obrigatorio: true, chave: 0 },
+  ]);
+  colunas(db, T_PAPEL, [
+    { nome: 'evento_id', tipo: 'TEXT', obrigatorio: true, chave: 1 },
+    { nome: 'participante_id', tipo: 'TEXT', obrigatorio: true, chave: 2 },
+    { nome: 'papel_id', tipo: 'TEXT', obrigatorio: true, chave: 3 },
+    { nome: 'ordem', tipo: 'INTEGER', obrigatorio: true, chave: 0 },
+  ]);
+  colunas(db, T_USO, [
+    { nome: 'id', tipo: 'TEXT', obrigatorio: true, chave: 2 },
+    { nome: 'evento_id', tipo: 'TEXT', obrigatorio: true, chave: 1 },
+    { nome: 'equipamento_id', tipo: 'TEXT', obrigatorio: true, chave: 0 },
+    { nome: 'participante_id', tipo: 'TEXT', obrigatorio: false, chave: 0 },
+    { nome: 'ordem', tipo: 'INTEGER', obrigatorio: true, chave: 0 },
+  ]);
+  fks(db, T_PARTICIPANTE, [`evento_id->${T_EVENTO}.id`, `pessoa_id->${T_PESSOA}.id`]);
+  fks(db, T_PAPEL, [
+    `evento_id->${T_PARTICIPANTE}.evento_id`,
+    `participante_id->${T_PARTICIPANTE}.id`, `papel_id->${T_FUNCAO}.id`,
+  ]);
+  fks(db, T_USO, [
+    `evento_id->${T_EVENTO}.id`, `equipamento_id->${T_EQUIPAMENTO}.id`,
+    `evento_id->${T_PARTICIPANTE}.evento_id`, `participante_id->${T_PARTICIPANTE}.id`,
+  ]);
+  if (db.prepare('PRAGMA foreign_key_check').all().length) {
+    throw new Error('foram encontradas referências órfãs no SQLite em memória');
+  }
+
+  const inserirEvento = db.prepare(`INSERT INTO ${T_EVENTO} (id) VALUES (?)`);
+  const acharEvento = db.prepare(`SELECT id FROM ${T_EVENTO} WHERE id = ?`);
+  const inserirParticipante = db.prepare(`INSERT INTO ${T_PARTICIPANTE}
+    (id, evento_id, pessoa_id, ordem) VALUES (?, ?, ?, ?)`);
+  const inserirPapel = db.prepare(`INSERT INTO ${T_PAPEL}
+    (evento_id, participante_id, papel_id, ordem) VALUES (?, ?, ?, ?)`);
+  const inserirUso = db.prepare(`INSERT INTO ${T_USO}
+    (id, evento_id, equipamento_id, participante_id, ordem) VALUES (?, ?, ?, ?, ?)`);
+
+  function consultar(id) {
+    if (acharEvento.get(id) === undefined) return undefined;
+    const participantes = db.prepare(`SELECT id, evento_id, pessoa_id FROM ${T_PARTICIPANTE}
+      WHERE evento_id = ? ORDER BY ordem`).all(id).map(row => ({
+      id: row.id,
+      evento: row.evento_id,
+      pessoa: row.pessoa_id,
+      papeis: db.prepare(`SELECT papel_id FROM ${T_PAPEL}
+        WHERE evento_id = ? AND participante_id = ? ORDER BY ordem`)
+        .all(id, row.id).map(p => p.papel_id),
+    }));
+    const usosEquipamento = db.prepare(`SELECT id, evento_id, equipamento_id, participante_id
+      FROM ${T_USO} WHERE evento_id = ? ORDER BY ordem`).all(id).map(row => ({
+      id: row.id,
+      evento: row.evento_id,
+      equipamento: row.equipamento_id,
+      ...(row.participante_id === null ? {} : { participante: row.participante_id }),
+    }));
+    return { id, participantes, usosEquipamento };
+  }
+
+  return Object.freeze({
+    criarEvento(dados) {
+      chaves(dados, ['id', 'participantes', 'usosEquipamento'], 'dados do evento');
+      const id = texto(dados.id, 'id do evento');
+      const participantesRaw = dados.participantes === undefined ? [] : dados.participantes;
+      const usosRaw = dados.usosEquipamento === undefined ? [] : dados.usosEquipamento;
+      if (!Array.isArray(participantesRaw)) throw new TypeError('participantes deve ser lista');
+      if (!Array.isArray(usosRaw)) throw new TypeError('usosEquipamento deve ser lista');
+      const participantes = participantesRaw.map((p) => {
+        chaves(p, ['id', 'evento', 'pessoa', 'papeis'], 'participante');
+        const participante = criarParticipanteEvento(p);
+        if (participante.evento !== id) throw new RangeError('participante pertence a outro evento');
+        return participante;
+      });
+      const idsParticipantes = new Set();
+      for (const participante of participantes) {
+        if (idsParticipantes.has(participante.id)) throw new RangeError('id de participante repetido no evento');
+        idsParticipantes.add(participante.id);
+      }
+      for (const uso of usosRaw) chaves(uso, ['id', 'evento', 'equipamento', 'participante'], 'uso de equipamento');
+      const usosEquipamento = substituirUsosEquipamentoEvento(id, usosRaw);
+      const participantesPorId = new Map(participantes.map(p => [p.id, p]));
+      for (const uso of usosEquipamento) {
+        if (Object.hasOwn(uso, 'participante')) {
+          const participante = participantesPorId.get(uso.participante);
+          if (!participante) throw new ReferenceError(`participante não existe na escala do evento: ${uso.participante}`);
+        }
+      }
+      return transacionar(db, () => {
+        if (acharEvento.get(id) !== undefined) throw new RangeError('ID de evento já cadastrado');
+        for (const p of participantes) {
+          if (db.prepare(`SELECT id FROM ${T_PESSOA} WHERE id = ?`).get(p.pessoa) === undefined) {
+            throw new ReferenceError(`pessoa não cadastrada: ${p.pessoa}`);
+          }
+          for (const papelId of p.papeis) {
+            if (db.prepare(`SELECT id FROM ${T_FUNCAO} WHERE id = ?`).get(papelId) === undefined) {
+              throw new ReferenceError(`papel não cadastrado: ${papelId}`);
+            }
+          }
+        }
+        for (const uso of usosEquipamento) {
+          if (db.prepare(`SELECT id FROM ${T_EQUIPAMENTO} WHERE id = ?`).get(uso.equipamento) === undefined) {
+            throw new ReferenceError(`equipamento não cadastrado: ${uso.equipamento}`);
+          }
+        }
+        inserirEvento.run(id);
+        participantes.forEach((p, ordem) => {
+          inserirParticipante.run(p.id, id, p.pessoa, ordem);
+          p.papeis.forEach((papelId, ordemPapel) => inserirPapel.run(id, p.id, papelId, ordemPapel));
+        });
+        usosEquipamento.forEach((uso, ordem) => inserirUso.run(
+          uso.id, id, uso.equipamento, uso.participante ?? null, ordem,
+        ));
+        return copiar(consultar(id));
+      });
+    },
+
+    consultarEvento(eventoId) {
+      const id = texto(eventoId, 'id do evento');
+      if (db.prepare('PRAGMA foreign_key_check').all().length) {
+        throw new Error('foram encontradas referências órfãs no SQLite em memória');
+      }
+      const evento = consultar(id);
+      return evento === undefined ? undefined : copiar(evento);
+    },
+  });
+}

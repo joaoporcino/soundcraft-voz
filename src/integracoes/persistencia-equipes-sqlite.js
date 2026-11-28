@@ -4,6 +4,7 @@ import {
   substituirPapeisHabituais as substituirPapeisDominio,
 } from '../dominio/pessoas/equipe.js';
 import { criarPersistenciaPessoasSQLite } from './persistencia-pessoas-sqlite.js';
+import { verificarIndicesUnicos } from './sqlite-indices-unicos.js';
 
 const TABELA_EQUIPE = 'equipe_local_experimental';
 const TABELA_INTEGRANTE = 'equipe_integrante_experimental';
@@ -142,6 +143,11 @@ export function criarPersistenciaEquipesSQLite(db) {
     `equipe_id->${TABELA_INTEGRANTE}.equipe_id`,
     `pessoa_id->${TABELA_INTEGRANTE}.pessoa_id`,
     `papel_id->${TABELA_PAPEL}.id`,
+  ]);
+  verificarIndicesUnicos(db, TABELA_EQUIPE, [['id']]);
+  verificarIndicesUnicos(db, TABELA_INTEGRANTE, [['equipe_id', 'pessoa_id'], ['equipe_id', 'ordem']]);
+  verificarIndicesUnicos(db, TABELA_PAPEL_INTEGRANTE, [
+    ['equipe_id', 'pessoa_id', 'papel_id'], ['equipe_id', 'pessoa_id', 'ordem'],
   ]);
 
   const inserirEquipe = db.prepare(`INSERT INTO ${TABELA_EQUIPE} (id, codigo, nome) VALUES (?, ?, ?)`);

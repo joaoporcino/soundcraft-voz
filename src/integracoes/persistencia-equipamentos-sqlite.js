@@ -1,4 +1,5 @@
 import { criarPortaEmbutida, localizarPorta } from '../dominio/equipamentos/porta-embutida.js';
+import { verificarIndicesUnicos } from './sqlite-indices-unicos.js';
 
 const TABELA_EQUIPAMENTO = 'equipamento_local_experimental';
 const TABELA_PORTA = 'porta_local_embutida_experimental';
@@ -145,6 +146,8 @@ export function criarPersistenciaEquipamentosSQLite(db) {
     { nome: 'funcao_audio', tipo: 'TEXT', obrigatorio: true, chave: 0 },
   ]);
   verificarChavePorta(db);
+  verificarIndicesUnicos(db, TABELA_EQUIPAMENTO, [['id']]);
+  verificarIndicesUnicos(db, TABELA_PORTA, [['equipamento_id', 'codigo'], ['equipamento_id', 'ordem']]);
   verificarIntegridadeReferencial(db);
 
   const inserirEquipamento = db.prepare(`INSERT INTO ${TABELA_EQUIPAMENTO} (id, tipo, nome)

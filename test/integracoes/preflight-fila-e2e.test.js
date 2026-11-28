@@ -5,6 +5,7 @@ import { criarAcessoPorContexto } from '../../src/aplicacao/acesso-concessoes.js
 import { executarMuteEnvio } from '../../src/aplicacao/executar-mute-envio.js';
 import { avaliarConcessao } from '../../src/dominio/acesso/avaliar-concessao.js';
 import { executarFilaSimulada } from '../../src/harness/executar-fila-simulada.js';
+import { validarSemanticaLote } from '../../src/harness/validar-semantica-lote.js';
 import { preflightLoteProposto } from '../../src/harness/preflight-lote-proposto.js';
 import { criarMesaSimulada } from '../../src/integracoes/mesa-simulada.js';
 import { criarPersistenciaAcessoSQLite } from '../../src/integracoes/persistencia-acesso-sqlite.js';
@@ -158,7 +159,8 @@ function prepararAmbiente(t) {
   };
   async function executar(entrada) {
     const preflight = preflightLoteProposto(entrada);
-    const fila = await executarFilaSimulada(preflight, {
+    const semantica = preflight.valido ? validarSemanticaLote({ preflight, catalogo: entrada.catalogo }) : { estado: 'incompleto' };
+    const fila = await executarFilaSimulada(semantica.estado === 'valido_no_recorte' ? preflight : { valido: false }, {
       autorizarAcao: async (item) => {
         chamadas.autorizar += 1;
         const parametros = item.parametros;
@@ -232,6 +234,19 @@ test('parâmetro inválido na ação posterior bloqueia o lote inteiro antes da 
   assert.equal(ambiente.chamadas.consultarAcl, 0);
   assert.equal(ambiente.chamadas.despachar, 0);
   assert.deepEqual(ambiente.chamadasMesa, { observar: 0, aplicar: 0 });
+  assert.equal(ambiente.mesa.consultarParaTeste(ALVO).mute, false);
+});
+
+test('restrição declarada no catálogo impede lote antes da primeira ação', async (t) => {
+  const ambiente = prepararAmbiente(t);
+  const entrada = criarEntrada({ acoes: [acao(1), acao(2, false)] });
+  entrada.catalogo.operacoes[0].parametros.find((p) => p.nome === 'mute').restricoes = { enum: [true] };
+  const { preflight, fila } = await ambiente.executar(entrada);
+  assert.equal(preflight.valido, true); // A verificação estrutural não avalia o enum.
+  assert.equal(validarSemanticaLote({ preflight, catalogo: entrada.catalogo }).estado, 'invalido');
+  assert.equal(fila.estado, 'invalido');
+  assert.equal(ambiente.chamadas.autorizar, 0);
+  assert.equal(ambiente.chamadas.despachar, 0);
   assert.equal(ambiente.mesa.consultarParaTeste(ALVO).mute, false);
 });
 

@@ -135,3 +135,20 @@ test('consulta e inicialização rejeitam porta órfã persistida com foreign_ke
     db.close();
   }
 });
+
+test('inicialização rejeita schema de porta sem UNIQUE global na ordem declarada', () => {
+  const db = new DatabaseSync(':memory:');
+  try {
+    criarPersistenciaEquipamentosSQLite(db);
+    db.exec(`ALTER TABLE ${TABELA_PORTA} RENAME TO porta_antiga;
+      CREATE TABLE ${TABELA_PORTA} (
+        equipamento_id TEXT NOT NULL, ordem INTEGER NOT NULL CHECK (ordem >= 0),
+        codigo TEXT NOT NULL, nome TEXT NOT NULL,
+        funcao_audio TEXT NOT NULL CHECK (funcao_audio IN ('entrada', 'saida', 'ambas')),
+        PRIMARY KEY (equipamento_id, codigo),
+        FOREIGN KEY (equipamento_id) REFERENCES ${TABELA_EQUIPAMENTO}(id)
+      );
+      DROP TABLE porta_antiga;`);
+    assert.throws(() => criarPersistenciaEquipamentosSQLite(db), /índice UNIQUE experimental ausente/);
+  } finally { db.close(); }
+});

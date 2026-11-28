@@ -159,3 +159,19 @@ test('consulta e inicialização rejeitam opção órfã persistida com foreign_
     db.close();
   }
 });
+
+test('inicialização rejeita schema de opções de papel sem UNIQUE na ordem local', () => {
+  const db = new DatabaseSync(':memory:');
+  try {
+    criarPersistenciaPessoasSQLite(db);
+    db.exec(`ALTER TABLE ${TABELA_OPCAO_PAPEL} RENAME TO opcao_papel_antiga;
+      CREATE TABLE ${TABELA_OPCAO_PAPEL} (
+        pessoa_id TEXT NOT NULL, ordem INTEGER NOT NULL CHECK (ordem >= 0), papel_id TEXT NOT NULL,
+        PRIMARY KEY (pessoa_id, papel_id),
+        FOREIGN KEY (pessoa_id) REFERENCES ${TABELA_PESSOA}(id),
+        FOREIGN KEY (papel_id) REFERENCES papel_local_experimental(id)
+      );
+      DROP TABLE opcao_papel_antiga;`);
+    assert.throws(() => criarPersistenciaPessoasSQLite(db), /índice UNIQUE experimental ausente/);
+  } finally { db.close(); }
+});

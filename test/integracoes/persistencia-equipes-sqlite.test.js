@@ -160,3 +160,22 @@ test('rejeita campos extras e IDs duplicados sem substituir equipe existente', (
     id: 'eqp-1', codigo: 'banda', nome: 'Banda', integrantes: [],
   });
 }));
+
+test('inicialização rejeita schema de papéis de integrante sem UNIQUE na ordem local', () => {
+  const db = new DatabaseSync(':memory:');
+  try {
+    criarPersistenciaPessoasSQLite(db);
+    criarPersistenciaEquipesSQLite(db);
+    db.exec(`ALTER TABLE ${TABELA_PAPEL_INTEGRANTE} RENAME TO integrante_papel_antiga;
+      CREATE TABLE ${TABELA_PAPEL_INTEGRANTE} (
+        equipe_id TEXT NOT NULL, pessoa_id TEXT NOT NULL,
+        ordem INTEGER NOT NULL CHECK (ordem >= 0), papel_id TEXT NOT NULL,
+        PRIMARY KEY (equipe_id, pessoa_id, papel_id),
+        FOREIGN KEY (equipe_id, pessoa_id)
+          REFERENCES ${TABELA_INTEGRANTE}(equipe_id, pessoa_id),
+        FOREIGN KEY (papel_id) REFERENCES ${TABELA_PAPEL}(id)
+      );
+      DROP TABLE integrante_papel_antiga;`);
+    assert.throws(() => criarPersistenciaEquipesSQLite(db), /índice UNIQUE experimental ausente/);
+  } finally { db.close(); }
+});

@@ -20,6 +20,17 @@ Primeira correção: comparar mapa existente após normalizar apenas CRLF para L
 
 Objetivo: avançar a reconstrução em frentes paralelas, integrando por contratos explícitos e mantendo pendências por capacidade ou decisão. Esta rodada não presume que todas as especificações estejam completas. A EAP contém o escopo amplo; nenhuma entrega será marcada concluída apenas porque uma parte foi implementada.
 
+### Rodada: eventos persistidos e integridade de schemas
+
+Escopo: persistir eventos, participantes e usos em SQLite temporário com referências locais e transação única de criação; verificar restrições `UNIQUE` necessárias dos schemas experimentais existentes; analisar validação semântica de comandos sem inventar limites. Documentar os contratos antes do código e manter pendentes exclusões/cascatas, schema de produção, autenticação, mesa real e validação semântica não formalizada. Usar somente bancos temporários e testes simulados; integrar incrementalmente, verificar documentação e sincronizar após sucesso.
+
+Análise do harness: enums e limites escalares já declarados admitem verificação local separada do preflight; um `enum` sem lista não é suficientemente definido para execução. Objetos/listas e schemas seguem como validação incompleta, sem implementar subconjunto de JSON Schema ou inferir limites da mesa. Persistem divergência entre especificação de schema obrigatório e arquitetura que ainda trata sua escolha como candidata, e fixtures que não possuem schema; não considerar essas variantes liberadas.
+
+- [x] Implementar e revisar os recortes e identificar lacunas não resolvidas.
+- [x] Integrar testes e executar verificações; sincronização após commit.
+
+Resultado: evento, participantes e usos agora têm persistência experimental transacional em SQLite temporário; FK composta vincula uso individual ao participante do mesmo evento. O E2E recupera equipamento, pessoa, equipe e evento, sem conceder acesso implicitamente. Adapters existentes verificam tuplas UNIQUE via catálogo; `CHECK`, collation e integridade física completa não são comprovados. Uma verificação semântica separada cobre enums/limites escalares declarados, deixa objetos/listas incompletos e foi exercitada no teste de lote antes da fila. `npm test` passou com 318 testes; `docs:map`, `docs:map:check`, `docs:check` e `git diff --check` passaram, com avisos LF/CRLF. A divergência sobre JSON Schema, autorização real, exclusões e mesa física continuam pendentes.
+
 ### Rodada: persistência de equipes e capacidade
 
 Escopo: persistir equipe e suas referências de pessoa/papel em SQLite temporário compartilhado, avaliar declarações experimentais de capacidade sem presumir suporte e auditar integridade dos adapters existentes. Contratos e testes antes da exposição; sem banco real, ACL de produção ou mesa. Integrar os recortes compatíveis, executar verificações e sincronizar após sucesso.

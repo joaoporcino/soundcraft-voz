@@ -5,6 +5,7 @@ import {
 } from '../dominio/pessoas/pessoa.js';
 import { criarPapel } from '../dominio/pessoas/papel.js';
 import { criarPersistenciaEquipamentosSQLite } from './persistencia-equipamentos-sqlite.js';
+import { verificarIndicesUnicos } from './sqlite-indices-unicos.js';
 
 const TABELA_PAPEL = 'papel_local_experimental';
 const TABELA_PESSOA = 'pessoa_local_experimental';
@@ -143,6 +144,10 @@ export function criarPersistenciaPessoasSQLite(db) {
   verificarFks(db, TABELA_OPCAO_EQUIPAMENTO, [
     `pessoa_id->${TABELA_PESSOA}.id`, `equipamento_id->${TABELA_EQUIPAMENTO}.id`,
   ]);
+  verificarIndicesUnicos(db, TABELA_PAPEL, [['id']]);
+  verificarIndicesUnicos(db, TABELA_PESSOA, [['id']]);
+  verificarIndicesUnicos(db, TABELA_OPCAO_PAPEL, [['pessoa_id', 'papel_id'], ['pessoa_id', 'ordem']]);
+  verificarIndicesUnicos(db, TABELA_OPCAO_EQUIPAMENTO, [['pessoa_id', 'equipamento_id'], ['pessoa_id', 'ordem']]);
   verificarIntegridadeReferencial(db);
 
   const inserirPapel = db.prepare(`INSERT INTO ${TABELA_PAPEL} (id, codigo, nome) VALUES (?, ?, ?)`);

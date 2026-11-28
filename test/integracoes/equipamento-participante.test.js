@@ -9,6 +9,7 @@ import { criarPersistenciaEquipamentosSQLite } from '../../src/integracoes/persi
 import { DatabaseSync } from 'node:sqlite';
 import { criarPersistenciaPessoasSQLite } from '../../src/integracoes/persistencia-pessoas-sqlite.js';
 import { criarPersistenciaEquipesSQLite } from '../../src/integracoes/persistencia-equipes-sqlite.js';
+import { criarPersistenciaEventosSQLite } from '../../src/integracoes/persistencia-eventos-sqlite.js';
 
 test('cadastros e uso individual preservam referência sem conceder autorização', (t) => {
   const db = new DatabaseSync(':memory:');
@@ -33,5 +34,10 @@ test('cadastros e uso individual preservam referência sem conceder autorizaçã
   const participante = criarParticipanteEvento({ id: 'participante', evento: 'evento', pessoa: recuperada.id, papeis: [] });
   const uso = criarUsoIndividualEquipamentoEvento({ id: 'uso', evento: 'evento', equipamento: equipamentos.consultarEquipamento('mic1').id, participante });
   assert.deepEqual(uso, { id: 'uso', evento: 'evento', equipamento: 'mic1', participante: 'participante' });
+  const eventos = criarPersistenciaEventosSQLite(db);
+  eventos.criarEvento({ id: 'evento', participantes: [participante], usosEquipamento: [uso] });
+  const recuperado = eventos.consultarEvento('evento');
+  assert.equal(recuperado.usosEquipamento[0].participante, participante.id);
+  assert.equal(recuperado.usosEquipamento[0].equipamento, 'mic1');
   assert.deepEqual(participante.papeis, []);
 });
