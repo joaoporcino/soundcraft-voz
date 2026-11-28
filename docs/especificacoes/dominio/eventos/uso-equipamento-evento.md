@@ -2,7 +2,7 @@
 nome: "Uso de equipamento no evento"
 resumo: "Contrato proposto para uso de equipamento no evento."
 status: "em_construcao"
-ultima_alteracao: "2026-11-25"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["evento.md", "../../../sistema-atual/dominio/pessoas/pessoa.md", "../../../sistema-atual/dominio/pessoas/papel.md", "../equipamentos/equipamento.md"]
 ---
 ## Situação atual
@@ -27,17 +27,17 @@ Representa o uso atual de um equipamento em um evento, com participante individu
     {
       "nome": "evento",
       "tipo": "referencia a modelo.evento",
-      "restricoes": "obrigatoria; exatamente um evento por registro de uso; identificacao pendente"
+      "restricoes": "obrigatoria; exatamente um evento por registro de uso; identificacao pendente; Classificação: persistido (proposto), vínculo do uso ao evento."
     },
     {
       "nome": "participante",
       "tipo": "referencia a modelo.participante_evento",
-      "restricoes": "opcional; quando presente pertence ao mesmo evento; exatamente um por registro; identificacao e representacao de ausencia pendentes"
+      "restricoes": "opcional; quando presente pertence ao mesmo evento; exatamente um por registro; identificacao e representacao de ausencia pendentes; Classificação: persistido (proposto), associação opcional; ausência não identifica usuários coletivos."
     },
     {
       "nome": "equipamento",
       "tipo": "referencia a modelo.equipamento",
-      "restricoes": "equipamento de entrada ou saida utilizado; identificacao e obrigatoriedade pendentes"
+      "restricoes": "equipamento de entrada ou saida utilizado; identificacao e obrigatoriedade pendentes; Classificação: persistido (proposto), equipamento associado ao uso atual; não comprova conexão ou estado físico."
     }
   ],
   "referencias_entidades": [
@@ -57,6 +57,10 @@ Representa o uso atual de um equipamento em um evento, com participante individu
   "limitacoes": "Proposta nao implementada; cardinalidade, compartilhamento, conflitos, historico de outros fluxos e persistencia pendentes. Metodos propostos incompletos: tipos executaveis, erros e exposicao pendentes; nao implementados."
 }
 ```
+
+## Persistência e ciclo de vida dos campos
+
+Este contrato representa somente o uso atual: persistir a associação configurada e substituir seus valores quando houver troca; não registrar histórico de trocas. A recuperação do vínculo após reinício é requisito proposto. Referências não implicam propriedade dos cadastros, conexão física, roteamento ou estado da mesa. Ao alterar/remover este uso, a visão derivada do evento deve ser recalculada; regras transacionais e tratamento de referências ausentes permanecem pendentes. Persistência e recuperação não estão implementadas.
 
 ## Campos e relações
 

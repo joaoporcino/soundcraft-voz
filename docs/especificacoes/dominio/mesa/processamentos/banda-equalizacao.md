@@ -2,7 +2,7 @@
 nome: "Banda de equalização"
 resumo: "Contrato proposto de banda de equalização no modelo da mesa."
 status: "em_construcao"
-ultima_alteracao: "2026-11-24"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["../canal.md", "https://www.harmanaudio.in/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwce13b735/pdfs/Soundcraft_ui24r_Manual_V1.0_Web.pdf", "https://support.allen-heath.com/hc/en-gb/articles/45946563062929-SQ-Processing"]
 ---
 ## Situação atual
@@ -27,27 +27,27 @@ Uma banda descreve os parâmetros de uma faixa do equalizador paramétrico; não
     {
       "nome": "codigo",
       "tipo": "texto",
-      "restricoes": "identificador da banda dentro do equalizador; formato e obrigatoriedade pendentes"
+      "restricoes": "identificador da banda dentro do equalizador; formato e obrigatoriedade pendentes; Classificação: identidade da entidade; fonte (gerada pelo sistema ou fornecida pela mesa) não definida. Decidir a autoridade e o mapeamento antes de sincronizar, para evitar colisões ou troca de identidade."
     },
     {
       "nome": "frequenciaHz",
       "tipo": "numero",
-      "restricoes": "frequencia central em Hz quando suportada; faixa e obrigatoriedade dependem do equipamento"
+      "restricoes": "frequencia central em Hz quando suportada; faixa e obrigatoriedade dependem do equipamento; Classificação: parâmetro de configuração (frequência da banda); valor corrente observado em memória e possível inclusão em configuração nativa salva dependem da mesa. O adapter precisa definir leitura e recuperação deste campo antes de tratá-lo como atual."
     },
     {
       "nome": "ganhoDb",
       "tipo": "numero",
-      "restricoes": "ganho em dB quando suportado; faixa e obrigatoriedade dependem do equipamento"
+      "restricoes": "ganho em dB quando suportado; faixa e obrigatoriedade dependem do equipamento; Classificação: parâmetro de configuração (ganho da banda); valor corrente observado em memória e possível inclusão em configuração nativa salva dependem da mesa. O adapter precisa definir leitura e recuperação deste campo antes de tratá-lo como atual."
     },
     {
       "nome": "q",
       "tipo": "numero",
-      "restricoes": "Q adimensional quando suportado; faixa e obrigatoriedade dependem do equipamento"
+      "restricoes": "Q adimensional quando suportado; faixa e obrigatoriedade dependem do equipamento; Classificação: parâmetro de configuração (largura/Q da banda); valor corrente observado em memória e possível inclusão em configuração nativa salva dependem da mesa. O adapter precisa definir leitura e recuperação deste campo antes de tratá-lo como atual."
     },
     {
       "nome": "tipo",
       "tipo": "texto",
-      "restricoes": "forma da banda quando selecionavel; opcoes e obrigatoriedade dependem do equipamento"
+      "restricoes": "forma da banda quando selecionavel; opcoes e obrigatoriedade dependem do equipamento; Classificação: dado descritivo/metadado (tipo); fonte de verdade entre cadastro, adapter e mesa ainda não definida. Definir autoridade e atualização para evitar sobrescrita ou valor obsoleto."
     }
   ],
   "referencias_entidades": [
@@ -89,6 +89,11 @@ Para cada uma das quatro bandas, o manual informa frequência 20 Hz a 22 kHz, Q 
 ## Comparação e limitações
 
 A SQ oferece opções de tipo em bandas extremas e descreve também largura em oitavas; não converter Q e largura sem fórmula e limites verificados. [Documentação oficial de comparação](https://support.allen-heath.com/hc/en-gb/articles/45946563062929-SQ-Processing). Comandos, assinaturas, representação executável de valores desconhecidos, conversão do protocolo, precisão, persistência e sincronização continuam pendentes. Alteração enviada não significa alteração confirmada.
+
+## Ciclo de vida, ressincronização e invalidação
+
+
+Estado observado da mesa é uma projeção em memória: após reinício/desconexão, ressincronizar pelo adapter antes de tratá-lo como atual; não restaurar cópia antiga nem reaplicar automaticamente. Configuração nativa da mesa, configuração salva pelo sistema e cadastro são ciclos distintos. Fonte, persistência e leitura de cada campo dependem do contrato e da capacidade comprovada do adapter; não se presume esquema SQLite.
 
 ## Métodos de domínio propostos
 

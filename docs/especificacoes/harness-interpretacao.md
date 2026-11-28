@@ -1,161 +1,1112 @@
 ---
 nome: "Harness comum de interpretação"
-resumo: "Adotar um orquestrador do Soundcraft com portas e adaptadores: um harness comum reúne contexto, chama o provedor selecionado e recebe propostas em contrato comum; serviços locais conservam validação,"
-status: "nao_avaliado"
-ultima_alteracao: "2026-11-23"
-links_referencia: []
+resumo: "Contratos propostos de contexto, interpretação e propostas independentes de provedor."
+status: "em_construcao"
+ultima_alteracao: "2026-11-27"
+links_referencia: ["../arquitetura.md", "../plano-de-execucao.md", "dominio/eventos/evento.md", "dominio/mesa/envio.md", "aplicacao/executor-operacoes.md", "integracoes/adapters/jev.md", "https://json-schema.org/specification"]
 ---
 ## Situação atual
 
-- Estado: Padrão arquitetural definido; implementação e contratos detalhados pendentes.
-- Integração: Previsto para os provedores selecionáveis e os serviços locais existentes; não substitui automaticamente os fluxos atuais.
-- Validação: Decisão documental; nenhuma validação de provedor real ou mesa física nesta revisão.
+- Estado: contratos documentais propostos; harness comum, esquemas executáveis e catálogo geral não implementados.
+- Integração: a integração existente é parcial e preservada; não migrar automaticamente. O [adapter Jev](integracoes/adapters/jev.md) descreve o mapeamento futuro e o código atual.
+- Validação: revisão documental; exemplos hipotéticos, sem teste funcional do novo contrato, chamada paga ou mesa física.
 
 # Harness comum de interpretação
 
-## Objetivo e fronteiras
+**Decisão posterior de operação:** comandos entendidos e completos não aguardam confirmação adicional do usuário; passam pelas validações e ACL do executor. Ambiguidade ou dados insuficientes não geram efeito. Perguntas interativas para esclarecer pedidos são uma evolução futura. Referências abaixo à confirmação de proposta ou ao fluxo interativo de esclarecimento são históricas e não definem requisito inicial; consentimento para uso de provedor e observação do efeito da mesa são conceitos distintos. A decisão não altera a integração existente.
 
-Adotar um orquestrador do Soundcraft com portas e adaptadores: um harness comum reúne contexto, chama o provedor selecionado e recebe propostas em contrato comum; serviços locais conservam validação, autorização, confirmação e execução. Jev, Gemini, OpenAI e Anthropic são adaptadores, sem escolha automática ou fallback implícito. Não é exigido framework externo. Voz produz uma transcrição por pedido; texto pode usar a mesma entrada.
+## Fronteiras e evidências
 
-O harness não autoriza operações, não transforma saída em shell e não presume que o envio à mesa comprove efeito físico. Operações administrativas, backup, restauração e configurações sensíveis seguem contratos e proteções próprios. Holyrics está fora deste escopo.
+O harness recebe um único texto digitado ou transcrito, prepara projeção autorizada e catálogo, consulta o adapter selecionado e valida sintaticamente o resultado. `origem_voz` referencia a interface de origem configurada; o vínculo por microfone é uma implementação proposta dessa interface, não uma identidade de falante. A interface coleta entrada e apresenta proposta ou esclarecimento; a captura de voz e o Whisper produzem texto, sem autenticar falante. O catálogo descreve operações efetivamente disponíveis e seus parâmetros; o adapter traduz a porta comum para o fornecedor e não acessa banco ou mesa. O [executor](aplicacao/executor-operacoes.md) coordena identidade, ACL, confirmação e despacho explícito para os casos de uso; estes validam invariantes e usam portas de persistência ou mesa. O adapter da mesa traduz comandos para seu equipamento. Não executar shell ou código recebido de modelo; seleção explícita, sem fallback automático.
 
-## Contratos a definir antes de implementar
+O código atual em `src/jev-provider.js` usa parser local e escolha Jev concordante; `src/jev-mixed-batch.js` recebe projeções canônicas de 2–4 itens, sem interpretação independente do texto original. Há lotes limitados com confirmação e revalidação no serviço; [integração atual](../sistema-atual/especificacoes/integracao-jev.md) e [matriz](../historico/jev/matriz.md) registram limites e testes. Isso não implementa este contrato. Sessões e retornos da implementação antiga não são automaticamente equivalentes a evento e saída dos novos domínios.
 
-- Catálogo versionado de operações efetivamente implementadas: identificador, descrição, parâmetros e tipos por comando, referências, efeitos, capacidades, permissões, confirmação e revisão; exemplos ou ideias não comprovam disponibilidade.
-- Proposta independente de provedor: lista ordenada de ações discriminadas por comando, parâmetros tipados, dados ausentes ou ambíguos e esclarecimentos; definir limites, versionamento e representação de falhas. Referências devem ser opções verificáveis ou resolvidas localmente; nunca inventar IDs, quantidades ou revisões.
-- Contexto: preparar para envio, mediante consentimento e política de privacidade, o catálogo completo de comandos disponibilizados e o retrato operacional da sessão, com entradas, saídas, nomes, cores e vínculos conhecidos. Definir tratamento do IP, retenção, orçamento, limites e eventual cache. Cadastro e estado físico podem mudar: revalidar antes de executar; contexto em cache não é prova de estado atual.
-- Porta de interpretação: solicitar proposta, declarar capacidades e limites por adaptador e normalizar erros, cancelamento e indisponibilidade. Não presumir que todos os provedores suportam as mesmas modalidades, lote, saída ou cache.
-- Fila: definir revisão, confirmação e cancelamento por operação, parada em erro, resultados parciais e comportamento concorrente; ações concluídas não são automaticamente desfeitas e mesa e banco não formam transação única.
+## Contratos estruturados propostos
 
-Preferir uma chamada para uma transcrição e múltiplas ações quando o provedor e os testes sustentarem associação correta entre ordem, ações e parâmetros. Se impossível ou ambíguo, esclarecer ou usar etapas adicionais dentro dos limites e consentimento aplicáveis, sem repetir operações. Não garantir uma chamada para todos os comandos.
+Os blocos seguintes usam a convenção documental `soundcraft.entidade.v1`; `harness.v1` é a versão proposta do protocolo comum. Os nomes indicados são canônicos para este desenho, não provam campos persistidos ou implementados. Objeto fechado: chaves adicionais são inválidas, exceto objetos `atributos` e `parametros`, limitados pelo esquema de domínio ou operação indicado. Obrigatório significa presente e não nulo, salvo indicação explícita. Identificadores são textos não vazios e opacos; datas seguem RFC 3339 UTC. Campos ausentes não equivalem a zero, falso, vazio ou ausência física. Um JSON Schema executável futuro pode formalizar estes contratos, discriminadores e `oneOf`; o bloco documental atual não é esse schema nem garante comparação automatizada.
 
-## Modelo proposto de contexto JSON
-
-O modelo separa **cadastro declarado**, **observação da mesa**, **capacidades** e **catálogo**. As referências são tipadas e apontam para entidades únicas no mesmo retrato; o consumidor deve recusar referências quebradas ou inconsistentes. Números, nomes, horários e IDs a seguir são fictícios. É uma proposta, não um esquema implementado ou um retrato de equipamento real.
+### Pedido
 
 ```json
 {
-  "versao_esquema": "1",
-  "pedido": {
-    "texto": "silencie o canal 3",
-    "origem": "whisper",
-    "entrada_voz_id": null
-  },
-  "retrato": {
-    "id": "retrato-exemplo",
-    "gerado_em": "2026-11-21T12:00:00Z",
-    "sessao_ativa_id": 1,
-    "completude": "exemplo_parcial"
-  },
-  "cadastro": {
-    "sessoes": [
-      { "id": 1, "nome": "Ensaio" }
-    ],
-    "pessoas": [
-      { "id": 10, "nome": "Ana" }
-    ],
-    "equipamentos": [
-      { "id": 20, "nome": "Microfone", "tipo": "microfone", "cor": "azul" }
-    ],
-    "dispositivos_fisicos": [
-      { "id": 30, "nome": "Mesa", "tipo": "mesa" }
-    ],
-    "vinculos_fonte": [
+  "formato": "soundcraft.entidade.v1",
+  "id": "modelo.harness_pedido",
+  "estado": "proposto",
+  "fonte": "docs/especificacoes/harness-interpretacao.md",
+  "campos": [
+    {
+      "nome": "versao",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; valor fixo harness.v1"
+    },
+    {
+      "nome": "pedido_id",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; identificador opaco gerado localmente, unico entre pedidos ativos e estavel durante seu ciclo; nao e credencial"
+    },
+    {
+      "nome": "texto",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; nao vazio; tamanho maximo por politica e capacidade; sem truncamento silencioso"
+    },
+    {
+      "nome": "origem",
+      "tipo": "enum",
+      "restricoes": "obrigatorio; texto ou transcricao"
+    },
+    {
+      "nome": "origem_voz",
+      "tipo": "referencia ou nulo",
+      "restricoes": "obrigatorio; referencia verificada a modelo.origem_captura_voz quando conhecida e autorizada; nao autentica falante",
+      "campos": [
+        {
+          "nome": "tipo",
+          "tipo": "texto",
+          "restricoes": "obrigatorio; valor fixo modelo.origem_captura_voz"
+        },
+        {
+          "nome": "id",
+          "tipo": "texto",
+          "restricoes": "obrigatorio; identificador local opaco, unico no escopo do retrato"
+        },
+        {
+          "nome": "escopo",
+          "tipo": "texto ou nulo",
+          "restricoes": "obrigatorio; identificador da mesa ou evento quando necessario para unicidade; null somente se nao aplicavel"
+        }
+      ]
+    },
+    {
+      "nome": "provedor",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; selecionado explicitamente pela configuracao local"
+    },
+    {
+      "nome": "consentimento_id",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; referencia a concessao local valida para provedor, dados e finalidade no momento da chamada; revogacao invalida resultado pendente; formato e persistencia da concessao pendentes"
+    },
+    {
+      "nome": "retrato_id",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; identifica retrato usado"
+    },
+    {
+      "nome": "catalogo_versao",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; identificador imutavel da projecao para este pedido e solicitante; muda quando projecao ou politica mudar"
+    }
+  ],
+  "referencias_entidades": [
+    "modelo.origem_captura_voz"
+  ],
+  "limitacoes": "Proposto; validação executável e integração pendentes."
+}
+```
+
+### Contexto
+
+```json
+{
+  "formato": "soundcraft.entidade.v1",
+  "id": "modelo.harness_contexto",
+  "estado": "proposto",
+  "fonte": "docs/especificacoes/harness-interpretacao.md",
+  "campos": [
+    {
+      "nome": "versao",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; harness.v1"
+    },
+    {
+      "nome": "retrato_id",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; referencia local opaca unica por montagem"
+    },
+    {
+      "nome": "gerado_em",
+      "tipo": "data-hora",
+      "restricoes": "obrigatorio; coleta nao implica atomicidade entre fontes"
+    },
+    {
+      "nome": "completude",
+      "tipo": "enum",
+      "restricoes": "obrigatorio; completa_no_escopo somente se todas fontes do escopo foram avaliadas e incluidas; parcial se qualquer fonte falha, e omitida ou nao e avaliada; nao significa completude da mesa"
+    },
+    {
+      "nome": "escopo",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; descricao do escopo autorizado e limites de origem"
+    },
+    {
+      "nome": "entidades",
+      "tipo": "lista de objeto",
+      "restricoes": "obrigatorio; pode ser vazia quando explicitamente sem dados; tipos e atributos permitidos por politica e dominio",
+      "campos": [
+        {
+          "nome": "ref",
+          "tipo": "referencia",
+          "restricoes": "obrigatorio; identidade tipada e escopo",
+          "campos": [
+            {
+              "nome": "tipo",
+              "tipo": "texto",
+              "restricoes": "obrigatorio; id do contrato de dominio existente, por exemplo modelo.canal"
+            },
+            {
+              "nome": "id",
+              "tipo": "texto",
+              "restricoes": "obrigatorio; identificador local opaco, unico no escopo do retrato"
+            },
+            {
+              "nome": "escopo",
+              "tipo": "texto ou nulo",
+              "restricoes": "obrigatorio; identificador da mesa ou evento quando necessario para unicidade; null somente se nao aplicavel"
+            }
+          ]
+        },
+        {
+          "nome": "fonte",
+          "tipo": "proveniencia",
+          "restricoes": "obrigatorio; cadastro, observacao ou derivado",
+          "campos": [
+            {
+              "nome": "origem",
+              "tipo": "enum",
+              "restricoes": "obrigatorio; cadastro, observacao_mesa ou derivado"
+            },
+            {
+              "nome": "revisao",
+              "tipo": "texto ou nulo",
+              "restricoes": "obrigatorio; token de fonte verificavel; null se indisponivel e nao autoriza alteracao que a exija"
+            },
+            {
+              "nome": "observado_em",
+              "tipo": "data-hora ou nulo",
+              "restricoes": "obrigatorio; momento de coleta para observacao, null se nao aplicavel"
+            }
+          ]
+        },
+        {
+          "nome": "atributos",
+          "tipo": "objeto",
+          "restricoes": "obrigatorio; somente atributos autorizados do dominio, conforme contrato de origem; valores ausentes sao desconhecidos"
+        },
+        {
+          "nome": "relacoes",
+          "tipo": "lista de referencia",
+          "restricoes": "obrigatorio; liga campo de referencia declarado pelo dominio a alvo verificavel no retrato; vazia nao prova inexistencia",
+          "campos": [
+            {
+              "nome": "campo",
+              "tipo": "texto",
+              "restricoes": "obrigatorio; nome exato do campo de relacao definido no contrato da entidade de origem"
+            },
+            {
+              "nome": "alvo",
+              "tipo": "referencia",
+              "restricoes": "obrigatorio; resolve em entidades do mesmo retrato",
+              "campos": [
+                {
+                  "nome": "tipo",
+                  "tipo": "texto",
+                  "restricoes": "obrigatorio; id do contrato de dominio existente, por exemplo modelo.canal"
+                },
+                {
+                  "nome": "id",
+                  "tipo": "texto",
+                  "restricoes": "obrigatorio; identificador local opaco, unico no escopo do retrato"
+                },
+                {
+                  "nome": "escopo",
+                  "tipo": "texto ou nulo",
+                  "restricoes": "obrigatorio; identificador da mesa ou evento quando necessario para unicidade; null somente se nao aplicavel"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nome": "observacoes",
+      "tipo": "lista de objeto",
+      "restricoes": "obrigatorio; pode ser vazia; nao confundir observacao com cadastro",
+      "campos": [
+        {
+          "nome": "alvo",
+          "tipo": "referencia",
+          "restricoes": "obrigatorio; resolve em entidades do retrato",
+          "campos": [
+            {
+              "nome": "tipo",
+              "tipo": "texto",
+              "restricoes": "obrigatorio; id do contrato de dominio existente, por exemplo modelo.canal"
+            },
+            {
+              "nome": "id",
+              "tipo": "texto",
+              "restricoes": "obrigatorio; identificador local opaco, unico no escopo do retrato"
+            },
+            {
+              "nome": "escopo",
+              "tipo": "texto ou nulo",
+              "restricoes": "obrigatorio; identificador da mesa ou evento quando necessario para unicidade; null somente se nao aplicavel"
+            }
+          ]
+        },
+        {
+          "nome": "propriedade",
+          "tipo": "texto",
+          "restricoes": "obrigatorio; propriedade reconhecida na capacidade local"
+        },
+        {
+          "nome": "valor",
+          "tipo": "valor JSON ou nulo",
+          "restricoes": "obrigatorio; null somente com estado desconhecido"
+        },
+        {
+          "nome": "estado",
+          "tipo": "enum",
+          "restricoes": "obrigatorio; conhecido ou desconhecido"
+        },
+        {
+          "nome": "unidade",
+          "tipo": "texto ou nulo",
+          "restricoes": "obrigatorio; explicita quando pertinente"
+        },
+        {
+          "nome": "fonte",
+          "tipo": "proveniencia",
+          "restricoes": "obrigatorio; origem observacao_mesa, revisao e horario verificaveis quando existentes",
+          "campos": [
+            {
+              "nome": "origem",
+              "tipo": "enum",
+              "restricoes": "obrigatorio; cadastro, observacao_mesa ou derivado"
+            },
+            {
+              "nome": "revisao",
+              "tipo": "texto ou nulo",
+              "restricoes": "obrigatorio; token de fonte verificavel; null se indisponivel e nao autoriza alteracao que a exija"
+            },
+            {
+              "nome": "observado_em",
+              "tipo": "data-hora ou nulo",
+              "restricoes": "obrigatorio; momento de coleta para observacao, null se nao aplicavel"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "referencias_entidades": [
+    "modelo.evento",
+    "modelo.etapa_evento",
+    "modelo.participante_evento",
+    "modelo.uso_equipamento_evento",
+    "modelo.equipamento",
+    "modelo.equipamento_mesa",
+    "modelo.canal",
+    "modelo.saida_digital",
+    "modelo.envio"
+  ],
+  "limitacoes": "Projecao da aplicacao; modelos de evento e mesa ainda propostos e nao equivalem a tabelas atuais. Sem garantia de revisao ou snapshot atomico."
+}
+```
+
+### Catálogo
+
+```json
+{
+  "formato": "soundcraft.entidade.v1",
+  "id": "modelo.harness_catalogo",
+  "estado": "proposto",
+  "fonte": "docs/especificacoes/harness-interpretacao.md",
+  "campos": [
+    {
+      "nome": "versao",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; revisao do catalogo projetado"
+    },
+    {
+      "nome": "completude",
+      "tipo": "enum",
+      "restricoes": "obrigatorio; completa_no_escopo ou parcial"
+    },
+    {
+      "nome": "operacoes",
+      "tipo": "lista de objeto",
+      "restricoes": "obrigatorio; ids unicos; somente implementadas, habilitadas e autorizadas para exposicao",
+      "campos": [
+        {
+          "nome": "id",
+          "tipo": "texto",
+          "restricoes": "obrigatorio; identificador estavel atribuido pelo sistema"
+        },
+        {
+          "nome": "descricao",
+          "tipo": "texto",
+          "restricoes": "obrigatorio; significado para interpretacao"
+        },
+        {
+          "nome": "parametros",
+          "tipo": "lista de objeto",
+          "restricoes": "obrigatorio; nomes unicos; esquema completo por operacao",
+          "campos": [
+            {
+              "nome": "nome",
+              "tipo": "texto",
+              "restricoes": "obrigatorio"
+            },
+            {
+              "nome": "tipo",
+              "tipo": "enum",
+              "restricoes": "obrigatorio; texto, numero, inteiro, booleano, enum, referencia, objeto ou lista"
+            },
+            {
+              "nome": "obrigatorio",
+              "tipo": "booleano",
+              "restricoes": "obrigatorio"
+            },
+            {
+              "nome": "restricoes",
+              "tipo": "objeto",
+              "restricoes": "obrigatorio; enum, unidades, faixas, nulidade e tipo de referencia quando pertinentes; para objeto ou lista inclui schema JSON Schema 2020-12 de propriedades ou itens; vazio se nao aplicavel"
+            }
+          ]
+        },
+        {
+          "nome": "efeito",
+          "tipo": "enum",
+          "restricoes": "obrigatorio; leitura, cadastro, mesa ou administracao"
+        },
+        {
+          "nome": "capacidade",
+          "tipo": "texto ou nulo",
+          "restricoes": "obrigatorio; capacidade exigida ou null quando nao aplicavel"
+        },
+        {
+          "nome": "confirmacao",
+          "tipo": "enum",
+          "restricoes": "obrigatorio; exigida ou politica_local"
+        },
+        {
+          "nome": "revisao_exigida",
+          "tipo": "booleano",
+          "restricoes": "obrigatorio; revalidacao local conforme operacao"
+        }
+      ]
+    }
+  ],
+  "referencias_entidades": [],
+  "limitacoes": "Autorizacao real e regras de operacao nao derivam do catalogo recebido pelo modelo."
+}
+```
+
+### Capacidades do adapter
+
+```json
+{
+  "formato": "soundcraft.entidade.v1",
+  "id": "modelo.harness_capacidades_adapter",
+  "estado": "proposto",
+  "fonte": "docs/especificacoes/harness-interpretacao.md",
+  "campos": [
+    {
+      "nome": "provedor",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; id selecionado explicitamente"
+    },
+    {
+      "nome": "versao",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; versao da declaracao do adapter"
+    },
+    {
+      "nome": "multiplas_acoes",
+      "tipo": "enum",
+      "restricoes": "obrigatorio; suportado, limitado ou desconhecido; nao garante qualidade"
+    },
+    {
+      "nome": "saida_estruturada",
+      "tipo": "enum",
+      "restricoes": "obrigatorio; nativa, traduzida ou desconhecida"
+    },
+    {
+      "nome": "limite_entrada",
+      "tipo": "inteiro ou nulo",
+      "restricoes": "obrigatorio; limite positivo conhecido na unidade descrita; null desconhecido"
+    },
+    {
+      "nome": "unidade_limite",
+      "tipo": "enum ou nulo",
+      "restricoes": "obrigatorio; caracteres, bytes ou tokens; null quando limite desconhecido"
+    },
+    {
+      "nome": "cancelamento",
+      "tipo": "enum",
+      "restricoes": "obrigatorio; suportado, melhor_esforco ou desconhecido; nao garante estorno; refere-se ao transporte local, nao a parada ou ausencia de custo no provedor"
+    },
+    {
+      "nome": "observacoes",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; limites de versao e suporte, sem segredos"
+    }
+  ],
+  "referencias_entidades": [],
+  "limitacoes": "Proposto; validação executável e integração pendentes."
+}
+```
+
+### Resultado de interpretação
+
+```json
+{
+  "formato": "soundcraft.entidade.v1",
+  "id": "modelo.harness_resultado",
+  "estado": "proposto",
+  "fonte": "docs/especificacoes/harness-interpretacao.md",
+  "campos": [
+    {
+      "nome": "versao",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; harness.v1"
+    },
+    {
+      "nome": "pedido_id",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; igual ao pedido"
+    },
+    {
+      "nome": "retrato_id",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; igual ao pedido"
+    },
+    {
+      "nome": "catalogo_versao",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; igual ao pedido"
+    },
+    {
+      "nome": "tipo",
+      "tipo": "enum",
+      "restricoes": "obrigatorio; proposta, esclarecimento, erro ou cancelado"
+    },
+    {
+      "nome": "acoes",
+      "tipo": "lista de objeto",
+      "restricoes": "obrigatorio; nao vazia apenas para proposta, vazia nos demais tipos; ordem e significativa",
+      "campos": [
+        {
+          "nome": "posicao",
+          "tipo": "inteiro",
+          "restricoes": "obrigatorio; consecutivo, inicia em 1"
+        },
+        {
+          "nome": "operacao_id",
+          "tipo": "texto",
+          "restricoes": "obrigatorio; presente no catalogo do pedido"
+        },
+        {
+          "nome": "parametros",
+          "tipo": "objeto",
+          "restricoes": "obrigatorio; somente chaves e valores validados pelo contrato da operacao; referencias pertencem ao retrato"
+        },
+        {
+          "nome": "trecho",
+          "tipo": "texto",
+          "restricoes": "obrigatorio; trecho da mensagem associado; nao prova completude ou intencao"
+        }
+      ]
+    },
+    {
+      "nome": "esclarecimento",
+      "tipo": "objeto ou nulo",
+      "restricoes": "obrigatorio; nao nulo se e somente se tipo esclarecimento; null nos demais tipos",
+      "campos": [
+        {
+          "nome": "pergunta",
+          "tipo": "texto",
+          "restricoes": "obrigatorio; identifica informacao faltante ou ambigua"
+        },
+        {
+          "nome": "opcoes",
+          "tipo": "lista de referencia",
+          "restricoes": "obrigatorio; somente referencias locais verificaveis; pode ser vazia",
+          "campos": [
+            {
+              "nome": "tipo",
+              "tipo": "texto",
+              "restricoes": "obrigatorio; id do contrato de dominio existente, por exemplo modelo.canal"
+            },
+            {
+              "nome": "id",
+              "tipo": "texto",
+              "restricoes": "obrigatorio; identificador local opaco, unico no escopo do retrato"
+            },
+            {
+              "nome": "escopo",
+              "tipo": "texto ou nulo",
+              "restricoes": "obrigatorio; identificador da mesa ou evento quando necessario para unicidade; null somente se nao aplicavel"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nome": "erro",
+      "tipo": "objeto ou nulo",
+      "restricoes": "obrigatorio; nao nulo se e somente se tipo erro; null nos demais tipos",
+      "campos": [
+        {
+          "nome": "codigo",
+          "tipo": "enum",
+          "restricoes": "obrigatorio; entrada_invalida, nao_autorizado, limite, configuracao, indisponivel, timeout, resposta_invalida ou contexto_obsoleto; nao_autorizado e produzido apenas pelo controle local, nunca por decisao do modelo"
+        },
+        {
+          "nome": "mensagem",
+          "tipo": "texto",
+          "restricoes": "obrigatorio; sanitizada, sem credenciais ou conteudo sensivel"
+        }
+      ]
+    }
+  ],
+  "referencias_entidades": [],
+  "limitacoes": "Confianca nao e autorizacao; nenhum resultado executa acoes. Codigos sao proposta comum, nao afirmam distincao no adapter atual."
+}
+```
+
+### Semântica do contrato e fronteira de chamada
+
+O catálogo usa `restricoes` como objeto fechado: chaves opcionais `enum` (lista não vazia de valores do tipo), `minimo` e `maximo` (números finitos inclusivos), `unidade` (texto), `tipo` (ID de domínio exigido para referência), `nulo_permitido` (booleano) e `schema` (objeto JSON Schema 2020-12 sem referências remotas; obrigatório para objeto ou lista). Quando omitido, `nulo_permitido` é falso; parâmetros desconhecidos, números não finitos e valores fora da restrição são recusados. Cada catálogo deve definir limites necessários e revisões próprias da operação; schemas compostos e seus identificadores precisam ser validados localmente antes da publicação. Este vocabulário é proposta documental; compatibilidade com subconjuntos de schema dos fornecedores depende do adapter.
+
+O resultado é uma união exclusiva: `proposta` exige pelo menos uma ação e os dois outros campos nulos; `esclarecimento` exige ações vazias, objeto de esclarecimento e erro nulo; `erro` exige ações vazias, esclarecimento nulo e objeto de erro; `cancelado` exige ações vazias e ambos nulos. `nao_autorizado` pode ser produzido pelo serviço local ao compor o resultado, nunca concedido ou decidido pela LLM. O harness gera `cancelado` ao receber cancelamento local e descarta qualquer resposta tardia; deve solicitar interrupção ao transporte quando possível. Abort não garante término do processamento remoto ou ausência de cobrança.
+
+O serviço guarda fora da projeção o contexto do ator resolvido pelo sistema, a revisão imutável da seleção do provedor, consentimento e associação da proposta ao pedido. Na voz por microfone, o ator é o participante da atribuição persistida, sem autenticação do falante; a identificação das demais interfaces permanece a definir. Confere vínculos e revogação antes da chamada, ao receber resultado e antes de cada execução. O identificador no JSON não é prova de identidade nem autorização. Se uma fonte não puder ser lida, o retrato é parcial; se a informação necessária estiver ausente, deve ser solicitada ou o pedido recusado. Fontes não atômicas não formam uma revisão transacional comum. A disponibilidade de versões confiáveis, o tempo máximo de validade e o mecanismo de concessão/revogação ainda dependem de contratos e testes locais.
+
+## Gestão do contexto e execução
+
+O retrato é montado a partir das fontes locais autorizadas. Evento pode referenciar participantes, etapas e usos de equipamento; uso pode ser coletivo, sem pessoa. Mesa possui canais e saídas digitais; envio relaciona canal e saída, sem confundir seu fader com o fader geral. São modelos propostos; relações, capacidades e identificadores só são incluídos quando uma fonte local os comprova. Para voz, o participante e seus papéis são resolvidos pelo vínculo persistido e ACL, não pela LLM ou por autenticação de falante; o vínculo não prova quem fala. A etapa não altera automaticamente os acessos, conforme [gestão de acesso](dominio/acesso/gestao-acesso.md).
+
+O escopo pretendido é enviar catálogo completo **disponibilizado ao solicitante** e retrato operacional autorizado, mediante consentimento. O serviço decide quais campos podem sair; segredos, credenciais, tokens e backups são excluídos. IP, retenção do fornecedor, orçamento, limites exatos, cache e critério de expiração exigem decisão; até então não liberar envio dos dados correspondentes por presunção. Não interpretar omissão por privacidade como inexistência; se faltar dado necessário ou tamanho exceder o limite conhecido, solicitar esclarecimento ou retornar `limite`; não cortar nem executar parcialmente. Uma nova chamada ou fragmentação exige política e consentimento adequados, sem repetição automática. A seleção do provedor é explícita; alteração durante espera invalida resultado.
+
+O serviço recebe proposta somente se todos os IDs, versões, campos e parâmetros forem válidos, o pedido completo estiver representado e a associação ação/alvo/valor estiver demonstrada pela estratégia e testes. Validade estrutural não comprova intenção, correção semântica ou autorização. Ausência, homônimos, negação com escopo incerto, parâmetros ou unidades implícitos geram esclarecimento, sem executar subconjunto. Nenhuma pontuação concede acesso. Identidade e ACL são locais e verificadas também para leitura de dados e retorno de resultados.
+
+O executor apresenta efeitos e solicita confirmação quando exigida; vincula-a à proposta e revisões. Antes de cada ação revalida identidade, ACL, capacidade, referência, política, revisões e confirmação aplicáveis. Uma lista é sequencial e para no primeiro erro, recusa, cancelamento ou contexto obsoleto; os itens anteriores conservam seus efeitos e posteriores são não tentados. Para uma ação já enviada, cancelamento não prova que não ocorreu; retorno deve distinguir sucesso local confirmado, envio sem confirmação física, entrega desconhecida e não tentado. Não repetir comandos de entrega incerta nem presumir rollback ou transação entre SQLite e mesa. O formato exato dos resultados de execução e a atomicidade de cada operação pertencem ao executor e seguem pendentes.
+
+## Exemplos de contrato
+
+Todos os IDs, operações e valores seguintes são **fictícios**, exclusivamente para ilustrar o formato futuro; os IDs de operação não liberam funções. `contexto` e `catalogo` abaixo são compartilhados pelos quatro pedidos; limites são hipóteses do exemplo, não limites universais nem capacidades comprovadas. O retrato é parcial: não comprova que a mesa pertence ao evento, a ligação de microfone ao canal ou a identidade e ACL da pessoa; não inclui o envio observado. Nenhuma autorização pode ser inferida dele. A solicitação conceitual de interpretação é a composição de `pedido`, `contexto`, `catalogo` e `capacidades_adapter`; somente a projeção consentida chega ao provedor. O sinal local de cancelamento e prazo acompanha a chamada fora do JSON. A saída de `interpretar` é o `modelo.harness_resultado`; nenhum exemplo executa efeitos.
+
+### Dados compartilhados
+
+```json
+{
+  "contexto": {
+    "versao": "harness.v1",
+    "retrato_id": "r-1",
+    "gerado_em": "2026-11-27T12:00:00Z",
+    "completude": "parcial",
+    "escopo": "exemplo ficticio; subconjunto ilustrativo",
+    "entidades": [
       {
-        "id": 40,
-        "sessao_id": 1,
-        "pessoa_id": 10,
-        "equipamento_id": 20,
-        "canal_declarado": 3,
-        "estado": "confirmado"
-      }
-    ],
-    "entradas_fonte": [
-      {
-        "sessao_id": 1,
-        "entrada_id": "entrada-exemplo",
-        "vinculo_fonte_id": 40
-      }
-    ],
-    "retornos": [
-      { "id": 50, "sessao_id": 1, "aux": 2 }
-    ],
-    "vinculos_retorno": [
-      { "id": 60, "sessao_id": 1, "pessoa_id": 10, "retorno_id": 50, "estado": "confirmado" }
-    ],
-    "pontos_fisicos": [
-      { "id": 70, "tipo": "channel", "rotulo": "Canal 3", "dispositivo_id": 30, "canal": 3 },
-      { "id": 71, "tipo": "monitor_return", "rotulo": "Retorno AUX 2", "retorno_id": 50 }
-    ],
-    "ligacoes": []
-  },
-  "observacao_mesa": {
-    "dispositivo_id": 30,
-    "conexao": "conectada",
-    "origem": "conexao_atual",
-    "controles": [
-      {
-        "alvo": { "tipo": "canal_entrada", "numero": 3 },
-        "propriedade": "mute",
-        "valor": false,
-        "observado_em": "2026-11-21T11:59:59Z"
+        "ref": {
+          "tipo": "modelo.evento",
+          "id": "evento-A",
+          "escopo": null
+        },
+        "fonte": {
+          "origem": "cadastro",
+          "revisao": "ev-rev-1",
+          "observado_em": null
+        },
+        "atributos": {
+          "nome": "Culto"
+        },
+        "relacoes": [
+          {
+            "campo": "etapas",
+            "alvo": {
+              "tipo": "modelo.etapa_evento",
+              "id": "etapa-A",
+              "escopo": "evento-A"
+            }
+          },
+          {
+            "campo": "participantes",
+            "alvo": {
+              "tipo": "modelo.participante_evento",
+              "id": "participante-A",
+              "escopo": "evento-A"
+            }
+          },
+          {
+            "campo": "usosEquipamento",
+            "alvo": {
+              "tipo": "modelo.uso_equipamento_evento",
+              "id": "uso-A",
+              "escopo": "evento-A"
+            }
+          }
+        ]
       },
       {
-        "alvo": { "tipo": "canal_entrada", "numero": 3 },
-        "propriedade": "fader_linear",
-        "valor": 0.5,
-        "unidade": "linear_0_a_1",
-        "observado_em": "2026-11-21T11:59:59Z"
+        "ref": {
+          "tipo": "modelo.etapa_evento",
+          "id": "etapa-A",
+          "escopo": "evento-A"
+        },
+        "fonte": {
+          "origem": "cadastro",
+          "revisao": "et-rev-1",
+          "observado_em": null
+        },
+        "atributos": {
+          "nome": "Passagem"
+        },
+        "relacoes": [
+          {
+            "campo": "evento",
+            "alvo": {
+              "tipo": "modelo.evento",
+              "id": "evento-A",
+              "escopo": null
+            }
+          }
+        ]
+      },
+      {
+        "ref": {
+          "tipo": "modelo.equipamento_mesa",
+          "id": "mesa-A",
+          "escopo": null
+        },
+        "fonte": {
+          "origem": "cadastro",
+          "revisao": "mesa-rev-1",
+          "observado_em": null
+        },
+        "atributos": {
+          "nome": "Mesa A"
+        },
+        "relacoes": [
+          {
+            "campo": "canais",
+            "alvo": {
+              "tipo": "modelo.canal",
+              "id": "ch-3",
+              "escopo": "mesa-A"
+            }
+          },
+          {
+            "campo": "saidasDigitais",
+            "alvo": {
+              "tipo": "modelo.saida_digital",
+              "id": "aux-2",
+              "escopo": "mesa-A"
+            }
+          }
+        ]
+      },
+      {
+        "ref": {
+          "tipo": "modelo.canal",
+          "id": "ch-3",
+          "escopo": "mesa-A"
+        },
+        "fonte": {
+          "origem": "cadastro",
+          "revisao": "ch-rev-1",
+          "observado_em": null
+        },
+        "atributos": {
+          "codigo": "3",
+          "nome": "Voz"
+        },
+        "relacoes": []
+      },
+      {
+        "ref": {
+          "tipo": "modelo.saida_digital",
+          "id": "aux-2",
+          "escopo": "mesa-A"
+        },
+        "fonte": {
+          "origem": "cadastro",
+          "revisao": "aux-rev-1",
+          "observado_em": null
+        },
+        "atributos": {
+          "nome": "AUX 2"
+        },
+        "relacoes": []
+      },
+      {
+        "ref": {
+          "tipo": "modelo.pessoa",
+          "id": "pessoa-A",
+          "escopo": null
+        },
+        "fonte": {
+          "origem": "cadastro",
+          "revisao": "pessoa-rev-1",
+          "observado_em": null
+        },
+        "atributos": {
+          "nome": "Ana"
+        },
+        "relacoes": []
+      },
+      {
+        "ref": {
+          "tipo": "modelo.participante_evento",
+          "id": "participante-A",
+          "escopo": "evento-A"
+        },
+        "fonte": {
+          "origem": "cadastro",
+          "revisao": "participante-rev-1",
+          "observado_em": null
+        },
+        "atributos": {},
+        "relacoes": [
+          {
+            "campo": "evento",
+            "alvo": {
+              "tipo": "modelo.evento",
+              "id": "evento-A",
+              "escopo": null
+            }
+          },
+          {
+            "campo": "pessoa",
+            "alvo": {
+              "tipo": "modelo.pessoa",
+              "id": "pessoa-A",
+              "escopo": null
+            }
+          }
+        ]
+      },
+      {
+        "ref": {
+          "tipo": "modelo.equipamento",
+          "id": "microfone-A",
+          "escopo": null
+        },
+        "fonte": {
+          "origem": "cadastro",
+          "revisao": "equip-rev-1",
+          "observado_em": null
+        },
+        "atributos": {
+          "nome": "Microfone A"
+        },
+        "relacoes": []
+      },
+      {
+        "ref": {
+          "tipo": "modelo.uso_equipamento_evento",
+          "id": "uso-A",
+          "escopo": "evento-A"
+        },
+        "fonte": {
+          "origem": "cadastro",
+          "revisao": "uso-rev-1",
+          "observado_em": null
+        },
+        "atributos": {},
+        "relacoes": [
+          {
+            "campo": "evento",
+            "alvo": {
+              "tipo": "modelo.evento",
+              "id": "evento-A",
+              "escopo": null
+            }
+          },
+          {
+            "campo": "participante",
+            "alvo": {
+              "tipo": "modelo.participante_evento",
+              "id": "participante-A",
+              "escopo": "evento-A"
+            }
+          },
+          {
+            "campo": "equipamento",
+            "alvo": {
+              "tipo": "modelo.equipamento",
+              "id": "microfone-A",
+              "escopo": null
+            }
+          }
+        ]
+      }
+    ],
+    "observacoes": [
+      {
+        "alvo": {
+          "tipo": "modelo.canal",
+          "id": "ch-3",
+          "escopo": "mesa-A"
+        },
+        "propriedade": "mute",
+        "valor": false,
+        "estado": "conhecido",
+        "unidade": null,
+        "fonte": {
+          "origem": "observacao_mesa",
+          "revisao": "obs-1",
+          "observado_em": "2026-11-27T11:59:59Z"
+        }
       }
     ]
   },
-  "capacidades": {
-    "observacoes_suportadas": ["mute_canal", "fader_linear_canal"],
-    "observacoes_nao_incluidas": "desconhecidas"
-  },
   "catalogo": {
-    "versao": "exemplo",
-    "comandos": [
+    "versao": "catalogo-exemplo-1",
+    "completude": "parcial",
+    "operacoes": [
       {
-        "id": "silenciar_canal",
-        "descricao": "Silenciar um canal de entrada.",
-        "efeito": "mesa",
+        "id": "exemplo.mute_canal",
+        "descricao": "Silenciar um canal.",
         "parametros": [
-          { "nome": "canal", "tipo": "inteiro", "minimo": 1, "maximo": 24, "obrigatorio": true }
+          {
+            "nome": "canal",
+            "tipo": "referencia",
+            "obrigatorio": true,
+            "restricoes": {
+              "tipo": "modelo.canal"
+            }
+          }
         ],
-        "confirmacao": "conforme_politica_local"
+        "efeito": "mesa",
+        "capacidade": "exemplo.mute",
+        "confirmacao": "exigida",
+        "revisao_exigida": true
+      },
+      {
+        "id": "exemplo.nivel_envio",
+        "descricao": "Ajustar nivel relativo de envio de canal para saida.",
+        "parametros": [
+          {
+            "nome": "canal",
+            "tipo": "referencia",
+            "obrigatorio": true,
+            "restricoes": {
+              "tipo": "modelo.canal"
+            }
+          },
+          {
+            "nome": "saida",
+            "tipo": "referencia",
+            "obrigatorio": true,
+            "restricoes": {
+              "tipo": "modelo.saida_digital"
+            }
+          },
+          {
+            "nome": "variacao",
+            "tipo": "numero",
+            "obrigatorio": true,
+            "restricoes": {
+              "unidade": "pontos"
+            }
+          }
+        ],
+        "efeito": "mesa",
+        "capacidade": "exemplo.envio_relativo",
+        "confirmacao": "exigida",
+        "revisao_exigida": true
       }
-    ],
-    "completude": "exemplo_parcial"
+    ]
   },
-  "rede": {
-    "ip_mesa": null,
-    "compartilhamento_ip": "nao_decidido"
+  "capacidades_adapter": {
+    "provedor": "provedor-exemplo",
+    "versao": "1",
+    "multiplas_acoes": "desconhecido",
+    "saida_estruturada": "traduzida",
+    "limite_entrada": null,
+    "unidade_limite": null,
+    "cancelamento": "melhor_esforco",
+    "observacoes": "Apenas ilustrativo; nenhuma capacidade foi comprovada."
   }
 }
 ```
 
-### Regras de identidade, proveniência e completude
+### Uma ação
 
-- IDs numéricos de cadastro pertencem à coleção indicada pelo nome do campo; `entrada_id` identifica a entrada de origem, enquanto `canal_declarado` é número de canal. Nenhum ID é derivado de nome ou cor. O exemplo usa o mesmo ID apenas para referir a mesma entidade; vínculos compostos preservam sua chave e estado.
-- Vínculo confirmado é um registro confirmado, não evidência de patch, roteamento ou presença física. Uma pessoa pode compartilhar retorno e não se infere qual é o retorno do falante. Nome duplicado, ausência e referências incompatíveis exigem esclarecimento ou recusa.
-- Valores observados têm alvo, propriedade, valor, origem de conexão e horário; valor ausente é desconhecido, não zero nem falso. Valores vencidos ou de conexão anterior não devem ser usados. A revisão de fader para confirmação é mantida e revalidada localmente; o snapshot público atual não expõe necessariamente essa revisão. Mute observado e fader linear são os campos acompanhados pelo código atual; nenhum outro controle é presumido.
-- `retrato.id`, horário de geração, catálogo versionado, metadados de completude e a associação do dispositivo observado ao cadastro são propostas para o novo contrato, não propriedades comprovadamente implementadas. Sua geração e consistência devem ser especificadas antes do uso. O estado observado pode mudar enquanto os registros são lidos: não presumir snapshot atômico entre mesa e banco.
-- O exemplo é parcial apenas para leitura. O produto pretendido montará o catálogo completo de comandos disponibilizados e o retrato operacional autorizado da sessão, incluindo demais entidades e referências necessárias. Completude, paginação, limites e falhas devem ser explícitos; não truncar silenciosamente e tratar dados omitidos como inexistentes.
-- A projeção enviada ao provedor pode diferir do retrato interno, respeitando consentimento e política de privacidade. Dados pessoais, nomes e cores previstos para envio exigem decisão sobre retenção e custo. O IP segue pendente de decisão; credenciais, tokens e conteúdo de backup não são enviados. Referências e permissões são revalidadas localmente antes da execução.
-- O contrato de resposta será separado e conterá ações ordenadas, parâmetros próprios, dúvidas e falhas. O sistema ainda precisa provar que o Jev consegue associar parâmetros às ações em uma chamada, especialmente para listas de tamanho variável.
+```json
+{
+  "pedido": {
+    "versao": "harness.v1",
+    "pedido_id": "p-1",
+    "texto": "silencie o canal 3",
+    "origem": "transcricao",
+    "origem_voz": null,
+    "provedor": "provedor-exemplo",
+    "consentimento_id": "consentimento-exemplo",
+    "retrato_id": "r-1",
+    "catalogo_versao": "catalogo-exemplo-1"
+  },
+  "resultado": {
+    "versao": "harness.v1",
+    "pedido_id": "p-1",
+    "retrato_id": "r-1",
+    "catalogo_versao": "catalogo-exemplo-1",
+    "tipo": "proposta",
+    "acoes": [
+      {
+        "posicao": 1,
+        "operacao_id": "exemplo.mute_canal",
+        "parametros": {
+          "canal": {
+            "tipo": "modelo.canal",
+            "id": "ch-3",
+            "escopo": "mesa-A"
+          }
+        },
+        "trecho": "silencie o canal 3"
+      }
+    ],
+    "esclarecimento": null,
+    "erro": null
+  }
+}
+```
 
-## Jev e demais provedores
+Verificar referência, capacidade de mute, ACL, revisão e confirmação. Envio à mesa não comprova efeito.
 
-O adaptador Jev traduz contexto e perguntas para primitivas suportadas e converte respostas em proposta comum. Um `Choice` seleciona uma opção fechada; perguntas independentes não garantem que valores e referências pertençam à ação correta. Avaliar opções explícitas para ausência, negação e ambiguidade, valores livres e numéricos e quantidade variável de ações. A confiança do provedor não substitui validação nem comprova correção. Viabilidade de uma chamada geral, sessão persistente ou cache depende de documentação e testes próprios; não presumir essas capacidades.
+### Duas ações
 
-Outros adaptadores podem preencher o mesmo contrato por mecanismos diferentes. A troca de provedor preserva contratos de domínio e não reenvia pedidos pendentes. O comportamento atual é parcial: o Jev e o reconhecimento local já participam de fluxos restritos; os demais provedores reais ainda não implementam os contratos de lote existentes. Esta decisão não declara a migração concluída.
+```json
+{
+  "pedido": {
+    "versao": "harness.v1",
+    "pedido_id": "p-2",
+    "texto": "silencie o canal 3 e reduza o canal 3 no AUX 2 em 5 pontos",
+    "origem": "transcricao",
+    "origem_voz": null,
+    "provedor": "provedor-exemplo",
+    "consentimento_id": "consentimento-exemplo",
+    "retrato_id": "r-1",
+    "catalogo_versao": "catalogo-exemplo-1"
+  },
+  "resultado": {
+    "versao": "harness.v1",
+    "pedido_id": "p-2",
+    "retrato_id": "r-1",
+    "catalogo_versao": "catalogo-exemplo-1",
+    "tipo": "proposta",
+    "acoes": [
+      {
+        "posicao": 1,
+        "operacao_id": "exemplo.mute_canal",
+        "parametros": {
+          "canal": {
+            "tipo": "modelo.canal",
+            "id": "ch-3",
+            "escopo": "mesa-A"
+          }
+        },
+        "trecho": "silencie o canal 3"
+      },
+      {
+        "posicao": 2,
+        "operacao_id": "exemplo.nivel_envio",
+        "parametros": {
+          "canal": {
+            "tipo": "modelo.canal",
+            "id": "ch-3",
+            "escopo": "mesa-A"
+          },
+          "saida": {
+            "tipo": "modelo.saida_digital",
+            "id": "aux-2",
+            "escopo": "mesa-A"
+          },
+          "variacao": -5
+        },
+        "trecho": "reduza o canal 3 no AUX 2 em 5 pontos"
+      }
+    ],
+    "esclarecimento": null,
+    "erro": null
+  }
+}
+```
 
-## Critérios de aceite
+A proposta inteira só é aceitável após verificar associação e ordem conforme estratégia testada; nenhuma verificação elimina a possibilidade de erro semântico; o ajuste relativo também exige observação atual e revisão do envio. Como não há essa observação no retrato ilustrado, a execução deve ser bloqueada até consulta autorizada e nova revisão; nunca inventar nível.
 
-- [ ] Inventariar o código e comparar fluxos existentes, contratos seguros e reaproveitamento; registrar lacunas por comando na matriz.
-- [ ] Especificar e testar o catálogo, contexto, proposta discriminada, capacidades, ciclo de vida e política de fila antes da migração.
-- [ ] Demonstrar o mesmo contrato com provedores simulados distintos, incluindo ausência de capacidade e troca durante a interpretação, sem fallback automático.
-- [ ] Testar por família parâmetros ausentes ou inválidos, ambiguidade, negação, autorização, confirmação, concorrência, falha parcial e cancelamento com banco temporário e mesa simulada.
-- [ ] Avaliar extração e associação de múltiplas ações, limites, privacidade, custo e latência; separar simulação de resultados reais.
-- [ ] Planejar testes pagos e físicos para acionamento explícito, com operador e evidências; não presumir sucesso físico a partir de envio.
+### Ambiguidade
+
+```json
+{
+  "pedido": {
+    "versao": "harness.v1",
+    "pedido_id": "p-3",
+    "texto": "reduza o volume no meu retorno",
+    "origem": "transcricao",
+    "origem_voz": null,
+    "provedor": "provedor-exemplo",
+    "consentimento_id": "consentimento-exemplo",
+    "retrato_id": "r-1",
+    "catalogo_versao": "catalogo-exemplo-1"
+  },
+  "resultado": {
+    "versao": "harness.v1",
+    "pedido_id": "p-3",
+    "retrato_id": "r-1",
+    "catalogo_versao": "catalogo-exemplo-1",
+    "tipo": "esclarecimento",
+    "acoes": [],
+    "esclarecimento": {
+      "pergunta": "Qual canal, saída e variação com unidade você deseja?",
+      "opcoes": []
+    },
+    "erro": null
+  }
+}
+```
+
+Sem canal, saída e quantidade verificáveis, nenhuma ação é proposta ou aplicada.
+
+### Falha
+
+```json
+{
+  "pedido": {
+    "versao": "harness.v1",
+    "pedido_id": "p-4",
+    "texto": "silencie o canal 3",
+    "origem": "transcricao",
+    "origem_voz": null,
+    "provedor": "provedor-exemplo",
+    "consentimento_id": "consentimento-exemplo",
+    "retrato_id": "r-1",
+    "catalogo_versao": "catalogo-exemplo-1"
+  },
+  "resultado": {
+    "versao": "harness.v1",
+    "pedido_id": "p-4",
+    "retrato_id": "r-1",
+    "catalogo_versao": "catalogo-exemplo-1",
+    "tipo": "erro",
+    "acoes": [],
+    "esclarecimento": null,
+    "erro": {
+      "codigo": "timeout",
+      "mensagem": "O provedor não respondeu no prazo."
+    }
+  }
+}
+```
+
+Sem proposta, confirmação ou execução; o prazo não garante que o provedor não tenha processado ou cobrado a chamada.
+
+## Protocolos, interoperabilidade e avaliação
+
+A versão de contrato é do sistema; a projeção para cada fornecedor pode ser diferente. O adapter recebe somente dados aprovados para a chamada. `Choice` Jev seleciona uma opção fechada; perguntas independentes não garantem associação entre parâmetros ou ordem. O [adapter Jev](integracoes/adapters/jev.md) é a fonte para tradução e estratégia ainda não comprovada. Uma API com ferramentas ou JSON estruturado pode representar outra estratégia; nenhuma libera execução nem garante completude. MCP é uma possível interface externa de descoberta e invocação de ferramentas, não componente obrigatório do harness e não substitui ACL. Referências oficiais consultadas em 27/11/2026: [JSON Schema](https://json-schema.org/specification), [MCP tools, versão 2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25/server/tools) e [Choice Jev](https://docs.typesafe.ai/primitives/choice.md).
+
+Antes de liberar implementação, criar schema executável e validadores independentes, catálogo efetivo por operação e adaptadores testados com o mesmo contrato. Exercitar frases com várias ações, associação, ordem, omissão, negação, dados conflitantes, permissões, alterações concorrentes, valores inválidos, limite, falha e cancelamento com provedores e mesa simulados; testes de segurança devem demonstrar ausência de caminhos alternativos ao executor. Avaliar precisão e completude com dados rotulados, inclusive falsos positivos, separadamente para cada provedor e versão; métricas, limiares e orçamento precisam de definição. Ensaios reais de serviço e de mesa exigem acionamento explícito, operador, política de privacidade e evidências; testes de estrutura não medem qualidade do modelo.

@@ -2,7 +2,7 @@
 nome: "Equipe"
 resumo: "Contrato do modelo desejado para equipe."
 status: "em_construcao"
-ultima_alteracao: "2026-11-24"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["../../../sistema-atual/dominio/pessoas/equipe.md", "../eventos/evento.md"]
 ---
 ## Situação atual
@@ -27,27 +27,27 @@ Equipe reutilizável em eventos, com integrantes e seus papéis habituais. Troca
     {
       "nome": "codigo",
       "tipo": "texto",
-      "restricoes": "codigo da equipe; formato, unicidade e obrigatoriedade pendentes"
+      "restricoes": "codigo da equipe; formato, unicidade e obrigatoriedade pendentes; Classificação: persistido (proposto); origem: configuração cadastral da equipe; atualizar junto ao cadastro."
     },
     {
       "nome": "nome",
       "tipo": "texto",
-      "restricoes": "nome da equipe; limites e obrigatoriedade pendentes"
+      "restricoes": "nome da equipe; limites e obrigatoriedade pendentes; Classificação: persistido (proposto); origem: configuração cadastral da equipe; atualizar junto ao cadastro."
     },
     {
       "nome": "integrantes",
       "tipo": "colecao de objetos embutidos",
-      "restricoes": "relaciona pessoas e papeis habituais; formato, quantidade e obrigatoriedade pendentes",
+      "restricoes": "relaciona pessoas e papeis habituais; formato, quantidade e obrigatoriedade pendentes; Classificação: persistido (proposto); vínculo habitual deve sobreviver a reinício. Representação e identidade pendentes.",
       "campos": [
         {
           "nome": "pessoa",
           "tipo": "referencia a modelo.pessoa",
-          "restricoes": "pessoa integrante; identificacao e obrigatoriedade pendentes"
+          "restricoes": "pessoa integrante; identificacao e obrigatoriedade pendentes; Classificação: persistido (proposto); referência no vínculo habitual deve sobreviver a reinício. Representação e identidade pendentes."
         },
         {
           "nome": "papeis",
           "tipo": "colecao de referencias a modelo.papel",
-          "restricoes": "papeis habituais da pessoa na equipe; cardinalidade e obrigatoriedade pendentes"
+          "restricoes": "papeis habituais da pessoa na equipe; cardinalidade e obrigatoriedade pendentes; Classificação: persistido (proposto); papéis habituais no vínculo devem sobreviver a reinício. Representação e identidade pendentes; não define ACL."
         }
       ]
     }
@@ -68,6 +68,10 @@ Equipe reutilizável em eventos, com integrantes e seus papéis habituais. Troca
   "limitacoes": "Modelo desejado em construcao e nao implementado; identidade, obrigatoriedade, regras, metodos e persistencia permanecem pendentes. Metodos propostos incompletos: tipos executaveis, erros e exposicao pendentes; nao implementados."
 }
 ```
+
+## Persistência e ciclo de vida dos campos
+
+Código e nome são dados cadastrais com persistência proposta, ainda sem esquema ou implementação. A composição embutida de integrantes e papéis habituais tem persistência proposta e deve sobreviver a reinício; formato e identidade do vínculo permanecem pendentes. Referências não autenticam identidades; cadastro de equipe não concede ACL.
 
 ## Limites e regras
 

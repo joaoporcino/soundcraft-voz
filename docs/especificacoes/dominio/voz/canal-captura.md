@@ -2,7 +2,7 @@
 nome: "Canal de captura de áudio"
 resumo: "Contrato proposto de canal de captura de áudio para captura de áudio."
 status: "em_construcao"
-ultima_alteracao: "2026-11-25"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["origem-voz.md", "../mesa/canal.md", "https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia"]
 ---
 ## Situação atual
@@ -15,7 +15,7 @@ links_referencia: ["origem-voz.md", "../mesa/canal.md", "https://developer.mozil
 
 Uma entrada pode disponibilizar um ou vários canais de captura. Este canal é uma **via recebida pelo computador**, distinta do canal de processamento da mesa. Para USB DAW, uma associação ao canal da mesa depende do equipamento, roteamento, interface, driver e configuração observados; não deduzir por número ou nome.
 
-Múltiplos canais podem estar disponíveis. A [origem de captura de voz](origem-voz.md) pertence ao evento; no escopo inicial, um microfone habilitado para comandos aponta para uso de equipamento atribuído a um único participante. A origem e o canal não pertencem à pessoa, e um canal recebido não prova quem está falando. Comandos por microfone compartilhado estão fora do escopo inicial.
+Múltiplos canais podem estar disponíveis. A [origem de captura de voz](origem-voz.md) pertence ao evento; no escopo inicial, um microfone habilitado para comandos aponta para uso de equipamento atribuído a um único participante. A [origem por microfone da mesa](origem-microfone-mesa.md) referencia este canal; a origem e o canal não pertencem à pessoa, e um canal recebido não prova quem está falando. Comandos por microfone compartilhado estão fora do escopo inicial.
 
 ## Contrato estruturado
 
@@ -29,22 +29,22 @@ Múltiplos canais podem estar disponíveis. A [origem de captura de voz](origem-
     {
       "nome": "entrada",
       "tipo": "referencia a modelo.entrada_audio_sistema",
-      "restricoes": "origem a que a via pertence; identificacao e obrigatoriedade pendentes"
+      "restricoes": "origem a que a via pertence; identificacao e obrigatoriedade pendentes; Classificação: referência à entrada de áudio descoberta; fonte: provider/driver; observação transitória, redescobrir e resolver após reinício/reconexão; identidade estável do dispositivo ainda pendente."
     },
     {
       "nome": "identificador",
       "tipo": "identificador",
-      "restricoes": "identidade ou indice fornecido pela origem e driver; base numerica, estabilidade e obrigatoriedade pendentes"
+      "restricoes": "identidade ou indice fornecido pela origem e driver; base numerica, estabilidade e obrigatoriedade pendentes; Classificação: dado observado da origem/provider, não cadastro da mesa; fonte: descoberta/driver; transitório, redescobrir após reconexão; estabilidade e cache pendentes."
     },
     {
       "nome": "nome",
       "tipo": "texto",
-      "restricoes": "nome de exibicao quando disponivel; nao comprova mapeamento"
+      "restricoes": "nome de exibicao quando disponivel; nao comprova mapeamento; Classificação: dado observado da origem/provider, não cadastro da mesa; fonte: descoberta/driver; transitório, redescobrir após reconexão; estabilidade e cache pendentes."
     },
     {
       "nome": "canalMesa",
       "tipo": "referencia a modelo.canal",
-      "restricoes": "canal da mesa associado quando aplicavel e confirmado; cardinalidade e presenca pendentes"
+      "restricoes": "canal da mesa associado quando aplicavel e confirmado; cardinalidade e presenca pendentes; Classificação: mapeamento explícito entre captura e canal da mesa; fonte: configuração validada com evidência de roteamento, não seleção de evento nem driver isolado; decisão proposta: reter vínculo entre sessões; mecanismo/esquema e identidade estável pendentes; após reconexão, redescobrir hardware e revalidar o mapeamento, sem inferir por nome/índice."
     }
   ],
   "referencias_entidades": [
@@ -67,7 +67,11 @@ Múltiplos canais podem estar disponíveis. A [origem de captura de voz](origem-
 
 ## Limites
 
-Operações, inicialização, cancelamento, formatos de áudio, sincronização, persistência, detecção de mudanças e tratamento de falhas ainda exigem especificação e testes. Um dispositivo indisponível ou vínculo desconhecido não deve ser interpretado como uma entrada silenciosa ou pessoa identificada.
+O [contrato de captura](../../integracoes/capturador-audio.md) define requisitos propostos para formatos, inicialização, cancelamento e falhas; assinatura executável, sincronização, mecanismo de persistência e comportamento real ainda exigem definição ou testes. Um dispositivo indisponível ou vínculo desconhecido não deve ser interpretado como uma entrada silenciosa ou pessoa identificada. A retenção proposta do vínculo não torna persistente o estado detectado pelo driver.
+
+## Ciclo de vida comum
+
+Decisão proposta: reter associações configuradas entre sessões; mecanismo e esquema de persistência não estão implementados. Identificador/nome/canais descobertos pelo provider são observações transitórias, devem ser redescobertos após reinício/reconexão e não ganham valor padrão. O vínculo ao canal da mesa requer evidência de roteamento e revalidação; se não puder ser resolvido, permanece desconhecido.
 
 ## Métodos de domínio
 

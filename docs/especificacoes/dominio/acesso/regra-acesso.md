@@ -2,7 +2,7 @@
 nome: "Regra de acesso"
 resumo: "Contrato proposto de regra de acesso na gestão de acesso."
 status: "em_construcao"
-ultima_alteracao: "2026-11-24"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["gestao-acesso.md", "../eventos/evento.md", "../pessoas/papel.md"]
 ---
 ## Situação atual
@@ -13,7 +13,7 @@ links_referencia: ["gestao-acesso.md", "../eventos/evento.md", "../pessoas/papel
 
 # Regra de acesso
 
-Representa uma concessão proposta de uma permissão a um papel em determinado contexto. A pessoa acumula as permissões concedidas por seus papéis aplicáveis, conforme decisão do usuário. A representação de negações explícitas, conflitos, ordem de precedência e eventuais exceções ainda não foi decidida. O contexto não é a sessão de LLM: pode ser uma etapa do evento, mas sua estrutura e relação com um estado separado permanecem em discussão.
+Representa uma concessão proposta de uma permissão a um papel. A pessoa acumula as concessões aplicáveis dos seus papéis; não há negações explícitas. O acesso permanece até alteração solicitada explicitamente por perfil superior autorizado, sem mudança automática por etapa. Hierarquia e escopo continuam pendentes.
 
 ## Contrato estruturado
 
@@ -27,22 +27,22 @@ Representa uma concessão proposta de uma permissão a um papel em determinado c
     {
       "nome": "papel",
       "tipo": "referencia a modelo.papel",
-      "restricoes": "papel ao qual se associa a regra; identificacao, escopo e obrigatoriedade pendentes"
+      "restricoes": "papel ao qual se associa a regra; identificacao, escopo e obrigatoriedade pendentes; Classificação: desconhecido; vínculo de política ACL proposto, identidade e persistência da política pendentes."
     },
     {
       "nome": "permissao",
       "tipo": "referencia a modelo.permissao",
-      "restricoes": "permissao de campo ou comando concedida pela regra; identificacao e obrigatoriedade pendentes"
+      "restricoes": "permissao de campo ou comando concedida pela regra; identificacao e obrigatoriedade pendentes; Classificação: desconhecido; referência à permissão ACL proposta, persistência não definida."
     },
     {
       "nome": "contexto",
       "tipo": "referencia a contexto configuravel",
-      "restricoes": "define quando a regra se aplica; etapa versus estado separado, escopo e obrigatoriedade pendentes"
+      "restricoes": "contexto de aplicacao ainda a definir; nao altera acesso automaticamente por etapa; Classificação: desconhecido; fonte/configuração e persistência pendentes."
     },
     {
       "nome": "escopo",
       "tipo": "estrutura de alvos a definir",
-      "restricoes": "delimita instancias, alvos e limites quando aplicavel; formato, valores e obrigatoriedade pendentes"
+      "restricoes": "delimita instancias, alvos e limites quando aplicavel; formato, valores e obrigatoriedade pendentes; Classificação: desconhecido; estrutura de alvos ACL ainda não definida."
     }
   ],
   "referencias_entidades": [
@@ -51,9 +51,14 @@ Representa uma concessão proposta de uma permissão a um papel em determinado c
     "modelo.evento"
   ],
   "operacoes": "nao definidas",
-  "limitacoes": "Modelo proposto; sem implementacao ou validacao. Autenticacao, escopos, negacoes, conflitos, persistencia e operacoes exigem definicao propria. Metodos propostos incompletos: tipos executaveis, erros e exposicao pendentes; nao implementados."
+  "limitacoes": "Modelo proposto; sem implementacao ou validacao. Escopos, hierarquia, persistencia, concorrencia e operacoes exigem definicao; nao ha negacoes explicitas."
 }
 ```
+
+## Persistência, identidade e ciclo de vida
+
+Todos os campos permanecem desconhecidos quanto à persistência e ao mecanismo de atualização/revogação da política ACL. Identidade, aplicação do contexto, semântica do escopo e invalidação de decisões continuam pendentes; ausência ou desatualização não concede acesso. A regra proposta não está implementada nem deve ser tratada como autorização.
+
 
 ## Campos e regras
 
@@ -61,7 +66,7 @@ Representa uma concessão proposta de uma permissão a um papel em determinado c
 | --- | --- | --- |
 | `papel` | referencia a modelo.papel | papel ao qual se associa a regra; identificacao, escopo e obrigatoriedade pendentes |
 | `permissao` | referencia a modelo.permissao | permissao de campo ou comando concedida pela regra; identificacao e obrigatoriedade pendentes |
-| `contexto` | referencia a contexto configuravel | define quando a regra se aplica; etapa versus estado separado, escopo e obrigatoriedade pendentes |
+| `contexto` | referencia a contexto configuravel | contexto e obrigatoriedade pendentes; etapa não altera acessos automaticamente |
 | `escopo` | estrutura de alvos a definir | delimita instancias, alvos e limites quando aplicavel; formato, valores e obrigatoriedade pendentes |
 
 A estrutura não define uma API executável, valores padrão, persistência ou assinaturas. Ausência de regra ou informação não constitui autorização.
@@ -71,4 +76,4 @@ Uma regra pode conceder leitura ou alteração de um campo, ou execução de um 
 
 ## Métodos de domínio
 
-Nenhum método próprio foi definido. A leitura de seus campos seria CRUD; uma avaliação da regra seria comportamento próprio possível, mas não há base para especificar seu resultado sem decidir identidade, contexto aplicável, semântica do escopo e tratamento de negações e conflitos. Essas decisões são pré-requisitos concretos; até lá, não inferir autorização por correspondência de campos. Não há implementação ou exposição decorrente deste registro.
+Nenhum método próprio foi definido. A avaliação ainda depende de origem, contexto e semântica do escopo; não inferir autorização por correspondência de campos. Não há implementação ou exposição decorrente deste registro.

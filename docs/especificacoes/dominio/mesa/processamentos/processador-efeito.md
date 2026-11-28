@@ -2,7 +2,7 @@
 nome: "Processador de efeito"
 resumo: "Contrato proposto de processador de efeito no modelo da mesa."
 status: "em_construcao"
-ultima_alteracao: "2026-11-24"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["../canal.md", "https://www.harmanaudio.in/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwce13b735/pdfs/Soundcraft_ui24r_Manual_V1.0_Web.pdf", "https://manual.yamaha.com/pa/mixers/dm3/rm/en-US/7432684939.html"]
 ---
 ## Situação atual
@@ -27,22 +27,22 @@ O processador aplica um algoritmo como reverberação ou delay. Pode receber env
     {
       "nome": "id",
       "tipo": "identificador",
-      "restricoes": "unico no escopo da mesa; formato e obrigatoriedade pendentes"
+      "restricoes": "unico no escopo da mesa; formato e obrigatoriedade pendentes; Classificação: identidade da entidade; fonte (gerada pelo sistema ou fornecida pela mesa) não definida. Decidir a autoridade e o mapeamento antes de sincronizar, para evitar colisões ou troca de identidade."
     },
     {
       "nome": "tipo",
       "tipo": "texto",
-      "restricoes": "tipo ou algoritmo efetivamente suportado; valores e obrigatoriedade dependem da mesa"
+      "restricoes": "tipo ou algoritmo efetivamente suportado; valores e obrigatoriedade dependem da mesa; Classificação: dado descritivo/metadado (tipo); fonte de verdade entre cadastro, adapter e mesa ainda não definida. Definir autoridade e atualização para evitar sobrescrita ou valor obsoleto."
     },
     {
       "nome": "parametros",
       "tipo": "estrutura tipada por algoritmo",
-      "restricoes": "campos, unidades, faixas, obrigatoriedade e mudanca de algoritmo devem ser especificados por tipo e mesa; contrato ainda nao definido"
+      "restricoes": "campos, unidades, faixas, obrigatoriedade e mudanca de algoritmo devem ser especificados por tipo e mesa; contrato ainda nao definido; Classificação: parâmetro de configuração (parâmetros do efeito); valor corrente observado em memória e possível inclusão em configuração nativa salva dependem da mesa. O adapter precisa definir leitura e recuperação deste campo antes de tratá-lo como atual."
     },
     {
       "nome": "retorno",
       "tipo": "referencia",
-      "restricoes": "retorno do efeito quando suportado; tipo, cardinalidade e obrigatoriedade pendentes"
+      "restricoes": "retorno do efeito quando suportado; tipo, cardinalidade e obrigatoriedade pendentes; Classificação: relação/visão para retorno, não um valor do processador. Se é cadastrada pelo sistema ou observada na mesa, e sua persistência, ainda depende da fonte; definir no contrato de origem para não duplicar estado."
     }
   ],
   "referencias_entidades": [
@@ -96,6 +96,11 @@ Os efeitos da Yamaha DM3 exibem parâmetros que variam de acordo com o algoritmo
 ## Parâmetros documentados na Ui24R v1.0
 
 O [manual oficial, seções 7.0–7.3](https://www.harmanaudio.in/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwce13b735/pdfs/Soundcraft_ui24r_Manual_V1.0_Web.pdf), descreve envios e retornos FX separados e, entre os controles: reverb com HF damping, time, bass, LPF e HPF; delay com time, tempo/subdivisão, feedback e LPF; chorus com density, detune e LPF. O complemento v3 também introduz pré-delay de reverb. Isso é evidência documental para essa versão, não contrato exaustivo, faixas, suporte do adapter ou confirmação física. Os tipos e limites dos parâmetros, variantes e operação de cada efeito continuam pendentes antes da implementação.
+
+## Ciclo de vida, ressincronização e invalidação
+
+
+Estado observado da mesa é uma projeção em memória: após reinício/desconexão, ressincronizar pelo adapter antes de tratá-lo como atual; não restaurar cópia antiga nem reaplicar automaticamente. Configuração nativa da mesa, configuração salva pelo sistema e cadastro são ciclos distintos. Fonte, persistência e leitura de cada campo dependem do contrato e da capacidade comprovada do adapter; não se presume esquema SQLite.
 
 ## Métodos de domínio propostos
 

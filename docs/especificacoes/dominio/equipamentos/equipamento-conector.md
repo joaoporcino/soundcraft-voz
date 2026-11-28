@@ -2,7 +2,7 @@
 nome: "Equipamento conector"
 resumo: "Na proposta, implementa Equipamento. A medusa foi discutida como exemplo de equipamento com múltiplas vias."
 status: "nao_avaliado"
-ultima_alteracao: "2026-11-24"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["equipamento.md"]
 ---
 ## Situação atual
@@ -27,22 +27,22 @@ Na proposta, implementa `Equipamento`. A medusa foi discutida como exemplo de eq
     {
       "nome": "tipo",
       "tipo": "texto ou tipo a definir",
-      "restricoes": "proposto; obrigatoriedade pendente"
+      "restricoes": "proposto; obrigatoriedade pendente; Classificação: dado cadastral configurado explicitamente; fonte: cadastro do equipamento; recuperar do cadastro, sem inferir do estado físico; decisão proposta: reter entre sessões; identidade e mecanismo/esquema de persistência pendentes."
     },
     {
       "nome": "nome",
       "tipo": "texto",
-      "restricoes": "proposto; obrigatoriedade pendente"
+      "restricoes": "proposto; obrigatoriedade pendente; Classificação: dado cadastral configurado explicitamente; fonte: cadastro do equipamento; recuperar do cadastro, sem inferir do estado físico; decisão proposta: reter entre sessões; identidade e mecanismo/esquema de persistência pendentes."
     },
     {
       "nome": "portas",
       "tipo": "lista de porta embutida",
-      "restricoes": "estrutura de porta definida em modelo.equipamento"
+      "restricoes": "estrutura de porta definida em modelo.equipamento; Classificação: configuração embutida; fonte: cadastro explícito do equipamento; recuperar com o equipamento; decisão proposta: reter com o equipamento; identidade, mecanismo/esquema e política de exclusão pendentes."
     },
     {
       "nome": "conexoes",
       "tipo": "colecao de relacoes entre portas",
-      "restricoes": "estrutura e alcance pendentes; diferenciar vias internas de ligacoes externas"
+      "restricoes": "estrutura e alcance pendentes; diferenciar vias internas de ligacoes externas; Classificação: dado cadastral configurado explicitamente; fonte: cadastro do equipamento; recuperar do cadastro, sem inferir do estado físico; decisão proposta: reter entre sessões; identidade e mecanismo/esquema de persistência pendentes."
     }
   ],
   "referencias_entidades": [
@@ -70,11 +70,11 @@ Na proposta, implementa `Equipamento`. A medusa foi discutida como exemplo de eq
 | `portas` | Lista de objetos embutidos | Portas que pertencem ao equipamento, conforme o contrato comum. |
 | `conexoes` | Coleção de relações entre portas, estrutura a definir | Lista proposta de vínculos entre portas; seu alcance e representação precisam ser definidos. |
 
-Os nomes são propostos; obrigatoriedade, identificador e persistência ainda não foram definidos.
+Os nomes são propostos; obrigatoriedade e identidade ainda não foram definidas. A decisão proposta é reter o cadastro entre sessões; mecanismo e esquema de persistência permanecem pendentes.
 
 Para representar um caminho através de uma medusa, é necessário identificar a correspondência entre as extremidades de cada via. Isso é distinto das conexões externas que ligam essas extremidades a outros equipamentos. Ainda precisamos definir como guardar esse vínculo e se o conector terá campos ou estruturas específicas para isso.
 
-A representação das vias e suas extremidades, os tipos e métodos e a persistência ainda precisam ser definidos. Ainda não foi decidido se cabos serão equipamentos conectores ou como serão representados.
+A representação das vias e suas extremidades, os tipos e métodos e o mecanismo/esquema de persistência ainda precisam ser definidos; a decisão proposta é reter a configuração entre sessões. Ainda não foi decidido se cabos serão equipamentos conectores ou como serão representados.
 
 
 ## Consulta das conexões — direção ainda em definição
@@ -83,6 +83,10 @@ Para inspecionar um caminho físico, deve ser possível percorrer as conexões a
 
 
 A proposta de [via interna](../instalacao/via-interna.md) detalha correspondências entre portas deste equipamento; [conexões externas](../instalacao/conexao-portas.md) relacionam portas de equipamentos. O campo `conexoes` permanece em revisão: sua equivalência ou substituição pela coleção de vias internas ainda não foi decidida.
+
+## Ciclo de vida comum
+
+Decisão proposta: reter cadastro e portas embutidas junto ao equipamento entre sessões; mecanismo e esquema de persistência não estão implementados, e portas não têm ciclo independente. Estes contratos não definem estado físico detectado: quando observado em outro contexto, deve ser sincronizado após conexão/reconexão e nunca atribuído por padrão.
 
 ## Métodos de domínio propostos
 

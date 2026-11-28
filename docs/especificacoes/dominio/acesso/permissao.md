@@ -2,7 +2,7 @@
 nome: "Permissão"
 resumo: "Contrato proposto de permissão na gestão de acesso."
 status: "em_construcao"
-ultima_alteracao: "2026-11-24"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["gestao-acesso.md", "../eventos/evento.md", "../../../sistema-atual/dominio/pessoas/papel.md"]
 ---
 ## Situação atual
@@ -27,42 +27,42 @@ Identifica uma ação autorizável sobre um campo ou a execução de um comando 
     {
       "nome": "codigo",
       "tipo": "texto",
-      "restricoes": "identificacao estavel da permissao autorizavel; formato, unicidade e obrigatoriedade pendentes"
+      "restricoes": "identificacao estavel da permissao autorizavel; formato, unicidade e obrigatoriedade pendentes; Classificação: desconhecido; persistência e ciclo de catálogo ACL não definidos."
     },
     {
       "nome": "nome",
       "tipo": "texto",
-      "restricoes": "descricao legivel da operacao; obrigatoriedade e limites pendentes"
+      "restricoes": "identifica campo na entidade; formato e obrigatoriedade pendentes; Classificação: desconhecido; identificador do descritor de campo, catálogo não definido."
     },
     {
       "nome": "operacao",
       "tipo": "referencia a operacao tipada",
-      "restricoes": "para categoria comando, referencia explicita ao comando tipado; para campo nao se aplica; formato e obrigatoriedade pendentes"
+      "restricoes": "para categoria comando, referencia explicita ao comando tipado; para campo nao se aplica; formato e obrigatoriedade pendentes; Classificação: desconhecido; referência a catálogo de operações ainda não definido."
     },
     {
       "nome": "categoria",
       "tipo": "texto",
-      "restricoes": "valores propostos: campo ou comando; obrigatoria na representacao proposta"
+      "restricoes": "valores propostos: campo ou comando; obrigatoria na representacao proposta; Classificação: desconhecido; parte do contrato ACL proposto, armazenamento não definido."
     },
     {
       "nome": "acao",
       "tipo": "texto",
-      "restricoes": "para campo: ler ou alterar; para comando: executar; combinacoes sao distintas e nao implicam outras permissoes"
+      "restricoes": "para campo: ler ou alterar; para comando: executar; combinacoes sao distintas e nao implicam outras permissoes; Classificação: desconhecido; sem ciclo de catálogo ACL definido."
     },
     {
       "nome": "campo",
       "tipo": "objeto embutido",
-      "restricoes": "para categoria campo, identifica explicitamente entidade e campo; para comando nao se aplica; formato de referencia pendente",
+      "restricoes": "para categoria campo, identifica explicitamente entidade e campo; para comando nao se aplica; formato de referencia pendente; Classificação: desconhecido; descritor embutido proposto, representação e persistência não definidas.",
       "campos": [
         {
           "nome": "entidade",
           "tipo": "identificador de entidade",
-          "restricoes": "identifica tipo de entidade em catalogo; formato e obrigatoriedade pendentes"
+          "restricoes": "identifica tipo de entidade em catalogo; formato e obrigatoriedade pendentes; Classificação: desconhecido; identificador do descritor de campo, catálogo não definido."
         },
         {
           "nome": "nome",
           "tipo": "identificador de campo",
-          "restricoes": "identifica campo na entidade; formato e obrigatoriedade pendentes"
+          "restricoes": "identifica campo na entidade; formato e obrigatoriedade pendentes; Classificação: desconhecido; identificador do descritor de campo, catálogo não definido."
         }
       ]
     }
@@ -77,9 +77,14 @@ Identifica uma ação autorizável sobre um campo ou a execução de um comando 
       "regras": "Compara a descrição desta permissão com uma operação tipada identificada; não autentica a origem, concede acesso, valida parâmetros/alvos nem resolve escopo, combinação ou conflitos de regras. Sem catálogo ou identificador suficiente, o resultado é desconhecido e não autoriza execução."
     }
   ],
-  "limitacoes": "Modelo proposto; sem implementacao ou validacao. Formato executavel, catalogos, autenticacao, escopos, negacoes, conflitos, persistencia e operacoes exigem definicao propria. Metodos propostos incompletos: tipos executaveis, erros e exposicao pendentes; nao implementados."
+  "limitacoes": "Modelo proposto; sem implementacao ou validacao. Formato executavel, catalogos, escopos, persistencia e operacoes exigem definicao; nao ha negacoes explicitas."
 }
 ```
+
+## Persistência, identidade e ciclo de vida
+
+Todos os campos deste contrato ACL permanecem desconhecidos quanto à persistência: catálogo, armazenamento, atualização e revogação ainda não foram definidos. A descrição de uma permissão não autentica uma origem nem concede acesso. Identidade, persistência da política e revalidação/invalidação de decisões são pendências necessárias antes de implementar; ausência ou desatualização não autoriza.
+
 
 ## Campos e regras
 

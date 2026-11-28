@@ -2,7 +2,7 @@
 nome: "Configuração salva da mesa"
 resumo: "Modelo neutro proposto para identificar configurações salvas e descrever diferenças entre mesas."
 status: "em_construcao"
-ultima_alteracao: "2026-11-24"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["equipamento-mesa.md", "../eventos/evento.md", "https://adn.harmanpro.com/product_documents/documents/7495_1548346954/Ui24R_addendum_V3_original.pdf", "https://support.allen-heath.com/hc/en-gb/articles/45946971277201-SQ-Saving-and-Recalling-Shows-Scenes-Libraries", "https://manual.yamaha.com/pa/mixers/dm3/rm/en-US/6296221195.html", "https://cdn-media.empowertribe.com/2f4ea7e0bddc49fcb0880c598930ae2f/X32_M_EN.pdf"]
 ---
 ## Situação atual
@@ -27,32 +27,32 @@ Representa uma configuração identificável na própria mesa que pode ser salva
     {
       "nome": "mesa",
       "tipo": "referencia a modelo.equipamento_mesa",
-      "restricoes": "mesa a que o recurso pertence; forma da referencia pendente"
+      "restricoes": "mesa a que o recurso pertence; forma da referencia pendente; Classificação: vínculo com o equipamento de origem; identidade do equipamento segue o contrato de cadastro e não é a configuração salva."
     },
     {
       "nome": "identificacaoNativa",
       "tipo": "identificador",
-      "restricoes": "identificacao apresentada pelo adapter; escopo e formato dependem da mesa; obrigatoriedade pendente"
+      "restricoes": "identificacao apresentada pelo adapter; escopo e formato dependem da mesa; obrigatoriedade pendente; Classificação: metadado do recurso nativo; recurso pertence à mesa e sua leitura depende do adapter. Cópia no sistema e identificação estável não estão definidas."
     },
     {
       "nome": "nome",
       "tipo": "texto",
-      "restricoes": "nome apresentado na mesa quando disponivel; obrigatoriedade e limites pendentes"
+      "restricoes": "nome apresentado na mesa quando disponivel; obrigatoriedade e limites pendentes; Classificação: metadado do recurso nativo; recurso pertence à mesa e sua leitura depende do adapter. Cópia no sistema e identificação estável não estão definidas."
     },
     {
       "nome": "tipoNativo",
       "tipo": "texto",
-      "restricoes": "identificacao do tipo disponibilizada pelo adapter, como snapshot, cue, scene ou snippet; nao implica equivalencia entre fabricantes"
+      "restricoes": "identificacao do tipo disponibilizada pelo adapter, como snapshot, cue, scene ou snippet; nao implica equivalencia entre fabricantes; Classificação: metadado do recurso nativo; recurso pertence à mesa e sua leitura depende do adapter. Cópia no sistema e identificação estável não estão definidas."
     },
     {
       "nome": "escopo",
       "tipo": "descricao estruturada a definir",
-      "restricoes": "parametros e objetos potencialmente afetados, somente quando conhecidos; desconhecido nao significa completo nem vazio"
+      "restricoes": "parametros e objetos potencialmente afetados, somente quando conhecidos; desconhecido nao significa completo nem vazio; Classificação: metadado do recurso nativo; recurso pertence à mesa e sua leitura depende do adapter. Cópia no sistema e identificação estável não estão definidas."
     },
     {
       "nome": "colecaoNativa",
       "tipo": "referencia a definir",
-      "restricoes": "agrupamento nativo quando suportado; identidade e cardinalidade pendentes"
+      "restricoes": "agrupamento nativo quando suportado; identidade e cardinalidade pendentes; Classificação: membro da coleção nativa; recurso pertence à mesa e sua leitura depende do adapter. Cópia no sistema e identificação estável não estão definidas."
     }
   ],
   "referencias_entidades": [
@@ -71,6 +71,8 @@ Representa uma configuração identificável na própria mesa que pode ser salva
   "limitacoes": "Contrato conceitual nao implementado; sem contrato executavel de capacidade, identificacao, leitura, escopo, aplicacao, sincronizacao ou confirmacao. Nao garante suporte a nenhuma mesa. Metodos propostos incompletos: tipos executaveis, erros, capacidades e exposicao pendentes; nao implementados."
 }
 ```
+
+O contrato de [preset](preset.md) e sua [referência externa](referencia-preset-externo.md) tratam recursos reutilizáveis por alvo; a relação formal com configuração salva ainda não foi decidida. Não presumir equivalência a show, snapshot ou cue, nem duplicar automaticamente sua identidade.
 
 ## Campos e relações
 
@@ -107,6 +109,11 @@ Conforme orientação do usuário, avançar com a Ui24R e os recursos fundamenta
 
 
 A [coleção nativa de configurações](colecao-configuracoes.md) documenta o agrupamento proposto, incluindo o show da Ui24R. A forma de vinculação entre os contratos permanece pendente.
+
+## Ciclo de vida, ressincronização e invalidação
+
+
+Estado observado da mesa é uma projeção em memória: após reinício/desconexão, ressincronizar pelo adapter antes de tratá-lo como atual; não restaurar cópia antiga nem reaplicar automaticamente. Configuração nativa da mesa, configuração salva pelo sistema e cadastro são ciclos distintos. Fonte, persistência e leitura de cada campo dependem do contrato e da capacidade comprovada do adapter; não se presume esquema SQLite.
 
 ## Métodos de domínio propostos
 

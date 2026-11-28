@@ -11,6 +11,8 @@ links_referencia: ["arquitetura.md", "plano-de-execucao.md", "especificacoes/dom
 - [Casos de uso de pessoas, equipes e eventos](especificacoes/aplicacao/casos-uso-pessoas-eventos.md): cadastros, escala, etapas, acesso e origens de voz propostos.
 - [Casos de uso de equipamentos](especificacoes/aplicacao/casos-uso-equipamentos.md): cadastro, portas, instalação e uso no evento, como propostas incompletas.
 - [Casos de uso da mesa](especificacoes/aplicacao/casos-uso-mesa.md): catálogo proposto de objetivos, dependências e validações pendentes.
+- [Interfaces e TUI administrativa](especificacoes/aplicacao/interfaces.md): arquitetura proposta, padrão de telas, catálogo inicial e limites de API e MCP.
+- [Adapters](especificacoes/integracoes/adapters/README.md): índice para especificações de integrações concretas e referências aos contratos compartilhados.
 - [Sistema atual](sistema-atual/): especificações, diagramas e procedimentos do código existente, com suas evidências e limitações. Não são automaticamente requisitos para reconstrução.
 - [Histórico](historico/): registros datados de rodadas e análises. Inclui a rodada Jev; consulte o plano geral para pendências ainda abertas.
 - [Referências](referencias/): manual disponibilizado pelo usuário e fontes de apoio.

@@ -2,7 +2,7 @@
 nome: "Executor de operações autorizadas"
 resumo: "Contrato proposto para aplicar autorização e coordenar operações expostas em qualquer interface."
 status: "em_construcao"
-ultima_alteracao: "2026-11-24"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["../dominio/acesso/gestao-acesso.md", "../dominio/acesso/permissao.md", "../dominio/acesso/regra-acesso.md", "../../arquitetura.md"]
 ---
 ## Situação atual
@@ -14,6 +14,8 @@ links_referencia: ["../dominio/acesso/gestao-acesso.md", "../dominio/acesso/perm
 # Executor de operações autorizadas
 
 Componente de aplicação que envolve operações expostas por CMD, API, MCP, interface gráfica, voz ou ferramentas de LLM. Ele coordena autorização e despacho; entidades e casos de uso preservam suas regras próprias. Os campos abaixo representam **dependências conceituais do componente**, não dados de uma entidade ou tabela SQLite.
+
+**Decisão atual:** não solicitar confirmação adicional para executar comandos. Solicitações completas e entendidas seguem diretamente para validação, autorização e despacho; dúvidas ou parâmetros ausentes não produzem efeito e a interação de esclarecimento fica para evolução futura. As estruturas de confirmação abaixo são preservadas como histórico documental e não integram o fluxo futuro. O serviço atualmente implementado tem proteções próprias, que não foram alteradas por esta decisão.
 
 ## Contrato estruturado
 
@@ -42,7 +44,7 @@ Componente de aplicação que envolve operações expostas por CMD, API, MCP, in
     {
       "nome": "confirmacao",
       "tipo": "dependencia de verificacao de confirmacao",
-      "restricoes": "quando exigida, vinculada a operacao e alvo; formato, expiracao e garantia ainda pendentes"
+      "restricoes": "historico: dependencia proposta anteriormente; nao usar no fluxo futuro sem confirmacao adicional"
     }
   ],
   "referencias_entidades": [
@@ -52,32 +54,333 @@ Componente de aplicação que envolve operações expostas por CMD, API, MCP, in
   "operacoes": [
     {
       "nome": "executarOperacaoAutorizada",
-      "entrada": "solicitacao tipada: identidade autenticada ou origem verificavel, identificador de operacao, alvo, parametros, campos solicitados ou alterados e contexto confiavel; comprovante de confirmacao quando exigido",
-      "saida": "resultado tipado da operacao, necessidade de confirmacao ou esclarecimento, negacao ou falha; detalhes e representacao pendentes",
-      "regras": "resolver operacao no catalogo; validar identidade, autorizacao e escopo de campos e comando; confirmar e revalidar antes de executar; despachar explicitamente; proteger resultados e distinguir comando enviado de efeito observado"
+      "entrada": "solicitacao tipada: ator atribuido ou identidade conforme interface, operacao, alvo, parametros, campos e contexto confiavel",
+      "saida": "resultado tipado, negacao, invalidez, ambiguidade ou falha; detalhes e representacao pendentes",
+      "regras": "resolver operacao no catalogo; validar ator, autorizacao, alvos e parametros; revalidar antes do efeito e despachar sem confirmacao adicional; pedido incompleto nao produz efeito"
     }
   ],
-  "limitacoes": "Contrato proposto; nao implementado. Identidade, catalogo, escopo, conflitos de ACL, composicao de permissoes, formato de resultado, revisoes, transacoes e confirmacoes exigem definicao e testes."
+  "limitacoes": "Contrato proposto; nao implementado. Ator, catalogo, escopo, composicao de permissoes, resultado, revisoes e transacoes exigem definicao e testes; nao solicitar confirmacao adicional."
 }
 ```
 
+## Contratos de fronteira — proposta documental `operacao.v1`
+
+Os blocos seguem `soundcraft.entidade.v1`; `operacao.v1` é versão conceitual da mensagem, não schema executável ou API pronta. Ator, papéis e permissões vêm do contexto do executor, não de `parametros`, texto da LLM ou identificador de correlação. Na voz, o ator é o participante atribuído à origem persistida, sem autenticar quem fala; outras interfaces permanecem a definir. Os contratos de cada variante especificam alvo, parâmetros, capacidades, revisões e resultados aplicáveis. Valores ausentes não concedem acesso.
+
+### Solicitação
+
+```json
+{
+  "formato": "soundcraft.entidade.v1",
+  "id": "modelo.solicitacao_operacao",
+  "estado": "proposto",
+  "fonte": "docs/especificacoes/aplicacao/executor-operacoes.md",
+  "campos": [
+    {
+      "nome": "versao",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; valor operacao.v1 proposto"
+    },
+    {
+      "nome": "solicitacaoId",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; identificador opaco para correlacao, nao autorizacao"
+    },
+    {
+      "nome": "operacao",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; ID de variante explicitamente registrada no catalogo"
+    },
+    {
+      "nome": "alvo",
+      "tipo": "referencia tipada ou nulo",
+      "restricoes": "obrigatorio; referencia local inequivoca conforme variante; null apenas quando operacao nao possui alvo"
+    },
+    {
+      "nome": "parametros",
+      "tipo": "objeto",
+      "restricoes": "obrigatorio; chaves, tipos, obrigatoriedade, unidades e limites conforme contrato da variante; nao aceitar campo arbitrario"
+    },
+    {
+      "nome": "revisoes",
+      "tipo": "lista de objeto",
+      "restricoes": "obrigatorio; vazia somente se a variante nao exigir revisao; cada entrada vincula fonte e token a recurso verificavel",
+      "campos": [
+        {
+          "nome": "recurso",
+          "tipo": "referencia tipada",
+          "restricoes": "obrigatorio; recurso ao qual o token pertence"
+        },
+        {
+          "nome": "origem",
+          "tipo": "enum",
+          "restricoes": "obrigatorio; cadastro ou observacao_mesa"
+        },
+        {
+          "nome": "token",
+          "tipo": "texto",
+          "restricoes": "obrigatorio; token local opaco fornecido pela fonte, nao inventar quando ausente"
+        }
+      ]
+    },
+    {
+      "nome": "confirmacaoId",
+      "tipo": "texto ou nulo",
+      "restricoes": "historico da proposta anterior; no fluxo futuro sem confirmacao adicional deve ser null; formato do contrato final sera revisado"
+    }
+  ],
+  "referencias_entidades": [],
+  "limitacoes": "Proposta documental nao implementada; ator, ACL, contratos executaveis e revisoes exigem definicao e testes; nao se exige confirmacao adicional."
+}
+```
+
+### Confirmação
+
+```json
+{
+  "formato": "soundcraft.entidade.v1",
+  "id": "modelo.confirmacao_operacao",
+  "estado": "substituido",
+  "fonte": "docs/especificacoes/aplicacao/executor-operacoes.md",
+  "campos": [
+    {
+      "nome": "confirmacaoId",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; referencia opaca local, uso unico"
+    },
+    {
+      "nome": "solicitacaoId",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; correlaciona solicitacao"
+    },
+    {
+      "nome": "ator",
+      "tipo": "referencia confiavel",
+      "restricoes": "obrigatorio; vinculo obtido fora da entrada nao confiavel"
+    },
+    {
+      "nome": "operacao",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; igual a variante apresentada"
+    },
+    {
+      "nome": "alvo",
+      "tipo": "referencia tipada ou nulo",
+      "restricoes": "obrigatorio; igual ao apresentado"
+    },
+    {
+      "nome": "parametros",
+      "tipo": "objeto",
+      "restricoes": "obrigatorio; corresponde exatamente aos efeitos apresentados"
+    },
+    {
+      "nome": "revisoes",
+      "tipo": "lista de objeto",
+      "restricoes": "obrigatorio; revisoes que fundamentaram apresentacao; mesma semantica da solicitacao"
+    },
+    {
+      "nome": "estado",
+      "tipo": "enum",
+      "restricoes": "obrigatorio; pendente, confirmada, recusada, cancelada, expirada ou consumida"
+    },
+    {
+      "nome": "expiraEm",
+      "tipo": "data-hora ou nulo",
+      "restricoes": "obrigatorio; instante decidido pela politica ou null se ainda nao definida; antes de liberar operacao que exige confirmacao, validade verificavel obrigatoria"
+    }
+  ],
+  "referencias_entidades": [],
+  "limitacoes": "Proposta documental nao implementada; identidade, ACL, contratos executaveis e politicas de revisao e confirmacao exigem definicao e testes."
+}
+```
+
+### Resultado
+
+```json
+{
+  "formato": "soundcraft.entidade.v1",
+  "id": "modelo.resultado_operacao",
+  "estado": "proposto",
+  "fonte": "docs/especificacoes/aplicacao/executor-operacoes.md",
+  "campos": [
+    {
+      "nome": "versao",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; operacao.v1"
+    },
+    {
+      "nome": "solicitacaoId",
+      "tipo": "texto",
+      "restricoes": "obrigatorio; corresponde a solicitacao"
+    },
+    {
+      "nome": "estado",
+      "tipo": "enum",
+      "restricoes": "obrigatorio; consultado, persistido, enviado_nao_confirmado, observado, ambiguo, incompleto, negado, invalido, conflito, indisponivel, cancelado, falha ou entrega_desconhecida; esquema final pendente"
+    },
+    {
+      "nome": "dados",
+      "tipo": "objeto ou lista ou nulo",
+      "restricoes": "obrigatorio; apenas campos autorizados e pertinentes; null para ausencia de dados"
+    },
+    {
+      "nome": "motivo",
+      "tipo": "texto ou nulo",
+      "restricoes": "obrigatorio; codigo sanitizado por variante quando aplicavel; null se nao aplicavel; catalogo de codigos especificos pendente"
+    },
+    {
+      "nome": "confirmacaoId",
+      "tipo": "texto ou nulo",
+      "restricoes": "historico da proposta anterior; no fluxo futuro sem confirmacao adicional deve ser null; contrato final sera revisado"
+    },
+    {
+      "nome": "itens",
+      "tipo": "lista de objeto",
+      "restricoes": "obrigatorio; vazia para alvo unico; para varios alvos informa recurso, estado e motivo sanitizado sem inferir rollback",
+      "campos": [
+        {
+          "nome": "alvo",
+          "tipo": "referencia tipada",
+          "restricoes": "obrigatorio"
+        },
+        {
+          "nome": "estado",
+          "tipo": "enum",
+          "restricoes": "obrigatorio; estados deste contrato ou nao_tentado"
+        },
+        {
+          "nome": "motivo",
+          "tipo": "texto ou nulo",
+          "restricoes": "obrigatorio; codigo sanitizado ou null"
+        }
+      ]
+    }
+  ],
+  "referencias_entidades": [],
+  "limitacoes": "Proposta documental nao implementada; ator, ACL, contratos executaveis e revisoes exigem definicao e testes; nao se exige confirmacao adicional."
+}
+```
+
+O contrato de confirmação acima é histórico e foi substituído pela decisão de execução sem aprovação adicional; não gera espera ou bloqueio no modelo futuro. Para efeitos locais, comparar revisão e gravar atomicamente quando a operação exigir. Na mesa, revalidar observação e capacidade, distinguir envio de efeito observado e não repetir entrega desconhecida. O token de revisão é associado à fonte e ao recurso; revisão do banco não comprova estado da mesa e não há transação distribuída.
+
+### Exemplos de fluxo — proposta, sem efeito
+
+**Consulta:** `EQ-02` recebe referência de equipamento e campos pretendidos. O executor verifica ator e leitura de instância/campos; o caso de uso retorna apenas os campos autorizados, omitindo os demais. Referência ambígua, autorização desconhecida ou leitura indisponível não vira cadastro vazio nem comprova ausência física. Indicação de omissões e tratamento de filtros e ordenação ainda exigem definição.
+
+**Ajuste relativo:** `MESA-03` recebe canal, saída, variação e unidade explícita. Consulta observação atual e capacidade da mesa e adapter; não pede confirmação. Antes do envio, revalida ACL, alvo, observação/revisão e capacidade. Mudança concorrente gera `conflito`; sem leitura confiável, não calcula variação. Após o envio retorna `enviado_nao_confirmado`, `observado` somente com evidência aplicável, ou `entrega_desconhecida`; não presume rollback, nem que pontos correspondam a dB. Aqui `enviado_nao_confirmado` descreve efeito físico ainda não observado, não aprovação do usuário.
+
+### Exemplos de mensagens propostas
+
+IDs, valores e revisão abaixo são fictícios e não registram operações disponíveis. O ator é fornecido ao executor por contexto separado; para voz é atribuído pelo vínculo persistido sem autenticação do falante. As referências ilustram `{tipo,id,escopo}` conforme o harness, cuja adaptação ao catálogo ainda precisa de contrato. Os exemplos não definem todas as propriedades do domínio.
+
+#### Consulta de equipamento
+
+```json
+{
+  "solicitacao": {
+    "versao": "operacao.v1",
+    "solicitacaoId": "consulta-exemplo",
+    "operacao": "exemplo.consultar_equipamento",
+    "alvo": {
+      "tipo": "modelo.equipamento",
+      "id": "equip-exemplo",
+      "escopo": null
+    },
+    "parametros": {
+      "campos": [
+        "nome"
+      ]
+    },
+    "revisoes": [],
+    "confirmacaoId": null
+  },
+  "resultado": {
+    "versao": "operacao.v1",
+    "solicitacaoId": "consulta-exemplo",
+    "estado": "consultado",
+    "dados": {
+      "nome": "Microfone exemplo"
+    },
+    "motivo": null,
+    "confirmacaoId": null,
+    "itens": []
+  }
+}
+```
+
+Consulta realizada apenas após autorização de leitura de instância e campo; `revisoes: []` ilustra variante que não exige revisão para leitura.
+
+#### Ajuste relativo
+
+```json
+{
+  "solicitacao": {
+    "versao": "operacao.v1",
+    "solicitacaoId": "ajuste-exemplo",
+    "operacao": "exemplo.ajustar_envio_relativo",
+    "alvo": {
+      "tipo": "modelo.envio",
+      "id": "envio-exemplo",
+      "escopo": "mesa-exemplo"
+    },
+    "parametros": {
+      "canal": {
+        "tipo": "modelo.canal",
+        "id": "canal-exemplo",
+        "escopo": "mesa-exemplo"
+      },
+      "saida": {
+        "tipo": "modelo.saida_digital",
+        "id": "aux-exemplo",
+        "escopo": "mesa-exemplo"
+      },
+      "variacao": -5,
+      "unidade": "pontos"
+    },
+    "revisoes": [
+      {
+        "recurso": {
+          "tipo": "modelo.envio",
+          "id": "envio-exemplo",
+          "escopo": "mesa-exemplo"
+        },
+        "origem": "observacao_mesa",
+        "token": "rev-ficticia"
+      }
+    ],
+    "confirmacaoId": null
+  },
+  "resultado": {
+    "versao": "operacao.v1",
+    "solicitacaoId": "ajuste-exemplo",
+    "estado": "enviado_nao_confirmado",
+    "dados": null,
+    "motivo": null,
+    "confirmacaoId": null,
+    "itens": []
+  }
+}
+```
+
+O exemplo não requer confirmação do usuário. Envio ainda não observado não comprova aplicação na mesa; ausência ou alteração da observação impede o ajuste.
+
 ## Método proposto: `executarOperacaoAutorizada`
 
-Recebe uma solicitação identificada por operação tipada do catálogo, origem autenticada ou verificável, alvo, parâmetros, campos relevantes e contexto confiável. A forma exata dos tipos e o vínculo da confirmação serão definidos antes da implementação. Identidade, papéis, contexto e escopo devem vir de fontes verificáveis do sistema; valores fornecidos pelo cliente ou LLM não se tornam confiáveis por fazerem parte da solicitação.
+Recebe solicitação por operação tipada, ator atribuído ou autenticado conforme interface, alvo, parâmetros, campos e contexto confiável. A forma exata dos tipos será definida antes da implementação. Ator, papéis, contexto e escopo vêm de fontes verificáveis; valores fornecidos pelo cliente ou LLM não se tornam confiáveis por estarem na solicitação.
 
 1. Resolver a operação no catálogo explícito. Operação desconhecida é recusada; texto do modelo não é executado como shell nem como callback arbitrário.
 2. Verificar identidade, papéis, regras aplicáveis e escopo de instância, campo, comando e parâmetros. A ausência de informação ou permissão não concede acesso. Uma LLM não concede autorização.
-3. Aplicar as permissões de leitura e alteração a campos e resultados, inclusive listas, busca, exportação e efeitos indiretos. A política de filtrar ou recusar e a composição de permissões por comando ainda devem ser definidas, sem vazamento de dados.
-4. Quando exigido, apresentar a ação e aguardar confirmação específica. Cancelamento ou recusa impede a execução. Antes de executar, revalidar identidade, autorização, contexto, alvo, revisão e confirmação, para não usar decisão obsoleta.
+3. Aplicar as permissões de leitura e alteração a campos e resultados, inclusive listas, busca, exportação e efeitos indiretos. Consultas retornam somente os campos permitidos, omitindo os demais; negar a operação inteira continua possível quando não houver concessão para a própria consulta ou alvo. Revalidar ou interromper assinaturas diante de revogação; filtros sobre campos restritos e composição de permissões por comando ainda precisam de contrato que evite vazamentos. Não transferir a decisão de acesso ao adapter.
+4. Sem solicitar confirmação adicional, revalidar ator, autorização, contexto e alvo, além da revisão quando aplicável; cancelamento anterior ao efeito impede a execução e dados insuficientes não são inventados.
 5. Despachar somente a operação tipada para o caso de uso. Para alterações locais, verificações de revisão e gravação precisam ser atômicas quando exigidas pela operação. A mesa e o banco não formam uma transação comum; falhas e resultados parciais devem ser relatados sem presumir rollback.
-6. Retornar resultado autorizado: distinguir negação, necessidade de esclarecimento ou confirmação, falha e sucesso; para mesa, diferenciar comando enviado de efeito observado. Os formatos e códigos ainda serão especificados.
+6. Retornar resultado autorizado: distinguir negação, pedido incompleto ou ambíguo, falha e sucesso; para mesa, diferenciar comando enviado de efeito observado. Mensagem de esclarecimento é evolução futura. Os formatos e códigos ainda serão especificados.
 
 ## Limites da proteção
 
 Interfaces, ferramentas e pontos de entrada expostos devem encaminhar operações protegidas pelo executor ou por uma fronteira equivalente comprovadamente protegida; o código não deve poder contornar a autorização ao chamar serviços diretamente. Não é necessário envolver toda chamada interna entre métodos, mas os caminhos de execução precisam ser delimitados e testados. Operações públicas, execução interna confiável e acesso administrativo ainda exigem definição explícita e não são exceções automáticas.
 
-Verificar autorização não substitui invariantes das entidades, validação, confirmação, permissões de campos ou regras transacionais. A gestão de ACL e a união de concessões são tratadas nos contratos de acesso; negações e conflitos ainda estão em aberto. O token local existente não comprova identidade individual.
+Verificar autorização não substitui invariantes das entidades, validação, permissões de campos ou regras transacionais. A ACL combina concessões aplicáveis e não usa negações explícitas. O token local existente não comprova identidade individual; a voz usa a atribuição operacional sem autenticar o falante.
 
 ## Validação necessária antes de liberar
 
-Testar ausência de identidade, ACL negada, união de papéis, acesso indevido a campos ou instâncias, operação desconhecida, respostas e exportações indiretas, cancelamento, confirmação inadequada, mudança de permissão ou contexto durante a espera, concorrência entre revisão e gravação, falha de adapter e execução por cada interface. Verificar explicitamente que nenhum caminho público contorna a proteção. Usar serviços e mesa simulados; resultado de envio não comprova aplicação física. Esses testes não foram implementados ou executados nesta revisão documental.
+Testar ausência de atribuição, ACL negada, união de papéis, acesso indevido, operação desconhecida, respostas e exportações indiretas, pedido ambíguo que não executa, cancelamento, mudança de permissão ou contexto, concorrência, falha de adapter e execução por interface sem confirmação adicional. Verificar que nenhum caminho público contorna a proteção. Usar serviços e mesa simulados; envio não comprova aplicação física. Esses testes não foram executados nesta revisão documental.

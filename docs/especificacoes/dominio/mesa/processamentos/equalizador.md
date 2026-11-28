@@ -2,7 +2,7 @@
 nome: "Equalizador paramétrico"
 resumo: "Contrato proposto de equalizador paramétrico no modelo da mesa."
 status: "em_construcao"
-ultima_alteracao: "2026-11-24"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["../canal.md", "https://www.harmanaudio.in/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwce13b735/pdfs/Soundcraft_ui24r_Manual_V1.0_Web.pdf", "https://support.allen-heath.com/hc/en-gb/articles/45946563062929-SQ-Processing"]
 ---
 ## Situação atual
@@ -27,17 +27,17 @@ Organiza o estado de um EQ paramétrico e suas bandas. HPF, LPF e de-esser têm 
     {
       "nome": "ativo",
       "tipo": "booleano",
-      "restricoes": "quando suportado e conhecido; obrigatoriedade, formato de valor nao observado e capacidade pendentes; bypass afeta apenas o processamento especificado"
+      "restricoes": "quando suportado e conhecido; obrigatoriedade, formato de valor nao observado e capacidade pendentes; bypass afeta apenas o processamento especificado; Classificação: configuração de ativação do processamento; valor corrente deve ser observado em memória. Pode integrar configuração nativa salva, mas inclusão e recuperação dependem da mesa/adapter e ainda não foram confirmadas."
     },
     {
       "nome": "bandas",
       "tipo": "lista ordenada de modelo.banda_equalizacao",
-      "restricoes": "quando suportado; numero e tipos disponiveis dependem da mesa; identificacao e obrigatoriedade pendentes"
+      "restricoes": "quando suportado; numero e tipos disponiveis dependem da mesa; identificacao e obrigatoriedade pendentes; Classificação: parâmetro de configuração (bandas); valor corrente observado em memória e possível inclusão em configuração nativa salva dependem da mesa. O adapter precisa definir leitura e recuperação deste campo antes de tratá-lo como atual."
     },
     {
       "nome": "modo",
       "tipo": "texto",
-      "restricoes": "quando suportado; opcoes e alteracao de modo dependem da mesa; obrigatoriedade pendente"
+      "restricoes": "quando suportado; opcoes e alteracao de modo dependem da mesa; obrigatoriedade pendente; Classificação: parâmetro de configuração (modo); valor corrente observado em memória e possível inclusão em configuração nativa salva dependem da mesa. O adapter precisa definir leitura e recuperação deste campo antes de tratá-lo como atual."
     }
   ],
   "referencias_entidades": [
@@ -104,6 +104,11 @@ A Allen & Heath SQ oferece modos por banda e um HPF independente, enquanto sua r
 ## Curva paramétrica e EQ gráfico
 
 A curva mostrada no editor paramétrico representa a resposta das bandas ajustadas por frequência, ganho e Q. Isso é distinto do processamento chamado GEQ no [manual Ui24R v1.0, seção 5.3](https://www.harmanaudio.in/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwce13b735/pdfs/Soundcraft_ui24r_Manual_V1.0_Web.pdf), descrito para masters AUX e estéreo como 31 bandas de frequências fixas com ganho ajustável. O contrato do GEQ ainda não está definido; não inferir automaticamente que suas 31 bandas derivam das quatro bandas paramétricas.
+
+## Ciclo de vida, ressincronização e invalidação
+
+
+Estado observado da mesa é uma projeção em memória: após reinício/desconexão, ressincronizar pelo adapter antes de tratá-lo como atual; não restaurar cópia antiga nem reaplicar automaticamente. Configuração nativa da mesa, configuração salva pelo sistema e cadastro são ciclos distintos. Fonte, persistência e leitura de cada campo dependem do contrato e da capacidade comprovada do adapter; não se presume esquema SQLite.
 
 ## Métodos de domínio propostos
 

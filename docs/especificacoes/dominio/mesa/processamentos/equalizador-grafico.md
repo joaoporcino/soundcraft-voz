@@ -2,7 +2,7 @@
 nome: "Equalizador gráfico"
 resumo: "Contrato proposto para EQ gráfico associado a saída ou outro ponto suportado pela mesa."
 status: "em_construcao"
-ultima_alteracao: "2026-11-25"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["equalizador.md", "../saida-digital.md", "https://www.harmanaudio.in/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwce13b735/pdfs/Soundcraft_ui24r_Manual_V1.0_Web.pdf"]
 ---
 ## Situação atual
@@ -27,22 +27,22 @@ O EQ gráfico mantém bandas de frequência fixa com ganho ajustável; não é a
     {
       "nome": "ativo",
       "tipo": "booleano",
-      "restricoes": "quando observado e suportado; desconhecido nao significa desativado"
+      "restricoes": "quando observado e suportado; desconhecido nao significa desativado; Classificação: configuração de ativação do processamento; valor corrente deve ser observado em memória. Pode integrar configuração nativa salva, mas inclusão e recuperação dependem da mesa/adapter e ainda não foram confirmadas."
     },
     {
       "nome": "bandas",
       "tipo": "lista de objetos embutidos",
-      "restricoes": "frequencias fixas e quantidade conforme mesa; identidade e ordenacao pendentes",
+      "restricoes": "frequencias fixas e quantidade conforme mesa; identidade e ordenacao pendentes; Classificação: parâmetro de configuração (bandas); valor corrente observado em memória e possível inclusão em configuração nativa salva dependem da mesa. O adapter precisa definir leitura e recuperação deste campo antes de tratá-lo como atual.",
       "campos": [
         {
           "nome": "frequenciaHz",
           "tipo": "numero",
-          "restricoes": "frequencia fixa da banda em Hz; valores suportados dependem da mesa"
+          "restricoes": "frequencia fixa da banda em Hz; valores suportados dependem da mesa; Classificação: parâmetro de configuração (frequência da banda); valor corrente observado em memória e possível inclusão em configuração nativa salva dependem da mesa. O adapter precisa definir leitura e recuperação deste campo antes de tratá-lo como atual."
         },
         {
           "nome": "ganhoDb",
           "tipo": "numero",
-          "restricoes": "ganho da banda em dB; faixa e precisao dependem da mesa"
+          "restricoes": "ganho da banda em dB; faixa e precisao dependem da mesa; Classificação: parâmetro de configuração (ganho da banda); valor corrente observado em memória e possível inclusão em configuração nativa salva dependem da mesa. O adapter precisa definir leitura e recuperação deste campo antes de tratá-lo como atual."
         }
       ]
     }
@@ -84,6 +84,11 @@ A saída mantém referência ao EQ quando houver suporte. As bandas são embutid
 A edição local do manual apresenta divergência: §1.3, p.9 do PDF, menciona 32 bandas, enquanto §1.0, p.4, e §5.3, p.55, mencionam 31. O [manual oficial Ui24R em inglês v1.0](https://www.harmanaudio.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwce13b735/pdfs/Soundcraft_ui24r_Manual_V1.0_Web.pdf), §§1.3 e 5.3, também descreve 31. Essas referências não confirmam o firmware efetivo; quantidade e frequências devem vir de capacidade verificável, sem fixar um valor universal. A divergência e suas fontes constam da [matriz](../../../aplicacao/matriz-funcoes-ui24r.md).
 
 Cada banda embutida é tratada no contexto do equalizador por `configurarBanda`. Nenhum método ou cadastro independente de banda gráfica foi definido nesta revisão; identidade, quantidade e valores disponíveis dependem da capacidade da mesa. Esse objeto não é automaticamente o mesmo contrato de uma banda paramétrica.
+
+## Ciclo de vida, ressincronização e invalidação
+
+
+Estado observado da mesa é uma projeção em memória: após reinício/desconexão, ressincronizar pelo adapter antes de tratá-lo como atual; não restaurar cópia antiga nem reaplicar automaticamente. Configuração nativa da mesa, configuração salva pelo sistema e cadastro são ciclos distintos. Fonte, persistência e leitura de cada campo dependem do contrato e da capacidade comprovada do adapter; não se presume esquema SQLite.
 
 ## Métodos de domínio propostos
 

@@ -2,7 +2,7 @@
 nome: "Matriz de funções do manual Ui24R"
 resumo: "Levantamento de funções documentadas e sua destinação para os casos de uso propostos."
 status: "em_construcao"
-ultima_alteracao: "2026-11-25"
+ultima_alteracao: "2026-11-26"
 links_referencia: ["../../referencias/Manual.pdf", "casos-uso-mesa.md", "../../plano-de-execucao.md", "../dominio/inventario-metodos.md", "../../sistema-atual/capacidades-biblioteca.md"]
 ---
 ## Situação atual
@@ -36,7 +36,7 @@ A primeira tabela sintetiza funções centrais; as tabelas seguintes ampliam o l
 | §4.2 p.39 | Ligar/desligar mute ou solo de canal. | Agrupado em MESA-07; canal `configurarMute`; solo requer contrato. | A propagação para envios, grupos e monitoração depende do modo e da mesa. |
 | §4.2 p.39 | Ajustar pan ou equilíbrio. | Agrupado em MESA-06; canal `configurarPanOuEquilibrio`. | Distinguir pan de canal mono, balance estéreo e eventual controle de envio; não presumir faixa comum. |
 | §4.2 p.39; §4.2.1 p.40 | Selecionar ou renomear canal. | Seleção é interface; renomeação tem destino MESA-53, com operação tipada ainda pendente. | Identificação, elegibilidade e suporte do adapter precisam de verificação. |
-| §4.2.1 p.40 | Consultar/salvar presets de canal. | MESA-29; configurações salvas. | Escopo, sobrescrita e efeitos precisam de contrato específico. |
+| §4.2.1 p.40 e capturas da demonstração | Consultar/salvar presets de canal; gerenciadores de canal, EQ, gate, dinâmica do compressor e DigiTech. | MESA-29; [preset](../dominio/mesa/preset.md). | Telas são evidência de gerenciadores distintos, não do efeito independente nem dos campos carregados; escopo, sobrescrita, firmware e adapter pendentes. |
 | §4.2.1 p.40 | Copiar/colar configurações entre canais. | MESA-30; canal e configurações. | Campos copiados, compatibilidade, revisão e impacto precisam de definição. |
 | §4.2.1 p.40 | Atribuir canal a subgrupo. | Agrupado em MESA-14; subgrupo `adicionarMembro`/`removerMembro`. | Não confundir subgrupo de áudio com VCA; verificar membros elegíveis e efeito. |
 | §4.2.1 p.40 | Vincular duas entradas em estéreo. | Agrupado em MESA-13; vínculo `proporVinculo`. | Par ímpar/par descrito para esta mesa; parâmetros sincronizados e operação de propor desvinculação permanecem pendentes. |

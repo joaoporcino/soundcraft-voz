@@ -2,7 +2,7 @@
 nome: "Conexão externa entre portas"
 resumo: "Contrato proposto de conexão externa entre portas."
 status: "em_construcao"
-ultima_alteracao: "2026-11-24"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["../equipamentos/equipamento.md", "via-interna.md"]
 ---
 ## Situação atual
@@ -27,41 +27,41 @@ Relação proposta entre duas portas pertencentes a equipamentos; não cria uma 
     {
       "nome": "extremidadeA",
       "tipo": "objeto de referencia a porta embutida",
-      "restricoes": "equipamento e porta identificados localmente; formato e obrigatoriedade pendentes",
+      "restricoes": "equipamento e porta identificados localmente; formato e obrigatoriedade pendentes; Classificação: vínculo de instalação configurado explicitamente; fonte: associação cadastrada de equipamentos/portas; preservar entre sessões; decisão proposta: reter vínculo entre sessões; identidade, mecanismo/esquema e regra de exclusão pendentes.",
       "campos": [
         {
           "nome": "equipamento",
           "tipo": "referencia a modelo.equipamento",
-          "restricoes": "proprietario da porta; formato pendente"
+          "restricoes": "proprietario da porta; formato pendente; Classificação: vínculo de instalação configurado explicitamente; fonte: associação cadastrada de equipamentos/portas; preservar entre sessões; decisão proposta: reter vínculo entre sessões; identidade, mecanismo/esquema e regra de exclusão pendentes."
         },
         {
           "nome": "porta",
           "tipo": "identificador local",
-          "restricoes": "identifica porta pertencente ao equipamento; formato e unicidade pendentes"
+          "restricoes": "identifica porta pertencente ao equipamento; formato e unicidade pendentes; Classificação: vínculo de instalação configurado explicitamente; fonte: associação cadastrada de equipamentos/portas; preservar entre sessões; decisão proposta: reter vínculo entre sessões; identidade, mecanismo/esquema e regra de exclusão pendentes."
         }
       ]
     },
     {
       "nome": "extremidadeB",
       "tipo": "objeto de referencia a porta embutida",
-      "restricoes": "equipamento e porta identificados localmente; formato e obrigatoriedade pendentes",
+      "restricoes": "equipamento e porta identificados localmente; formato e obrigatoriedade pendentes; Classificação: vínculo de instalação configurado explicitamente; fonte: associação cadastrada de equipamentos/portas; preservar entre sessões; decisão proposta: reter vínculo entre sessões; identidade, mecanismo/esquema e regra de exclusão pendentes.",
       "campos": [
         {
           "nome": "equipamento",
           "tipo": "referencia a modelo.equipamento",
-          "restricoes": "proprietario da porta; formato pendente"
+          "restricoes": "proprietario da porta; formato pendente; Classificação: vínculo de instalação configurado explicitamente; fonte: associação cadastrada de equipamentos/portas; preservar entre sessões; decisão proposta: reter vínculo entre sessões; identidade, mecanismo/esquema e regra de exclusão pendentes."
         },
         {
           "nome": "porta",
           "tipo": "identificador local",
-          "restricoes": "identifica porta pertencente ao equipamento; formato e unicidade pendentes"
+          "restricoes": "identifica porta pertencente ao equipamento; formato e unicidade pendentes; Classificação: vínculo de instalação configurado explicitamente; fonte: associação cadastrada de equipamentos/portas; preservar entre sessões; decisão proposta: reter vínculo entre sessões; identidade, mecanismo/esquema e regra de exclusão pendentes."
         }
       ]
     },
     {
       "nome": "sentidoSinal",
       "tipo": "valor de sentido a definir",
-      "restricoes": "sentido efetivo permitido ou desconhecido; representacao e regras pendentes"
+      "restricoes": "sentido efetivo permitido ou desconhecido; representacao e regras pendentes; Classificação: sentido permitido/desconhecido ainda não definido; fonte: regra/evidência específica do equipamento; não presumir valor; validade e atualização pendentes."
     }
   ],
   "referencias_entidades": [
@@ -101,7 +101,11 @@ Cada extremidade identifica o equipamento e a porta nele embutida. Consulta topo
 
 As extremidades A e B são descritores embutidos de equipamento e porta, sem ciclo de vida ou método próprio definido nesta revisão. As operações de comparação, percurso e avaliação do sentido pertencem à conexão; resolução da referência e verificação física exigem outras dependências e ainda não estão especificadas.
 
-Tipos são conceituais: identidade, obrigatoriedade, nulidade, operações, persistência e transações não estão prontos para implementação. Ausência de informação não comprova estado, permissão ou ligação.
+Tipos são conceituais: identidade, obrigatoriedade, nulidade, operações, mecanismo/esquema de persistência e transações não estão prontos para implementação. Ausência de informação não comprova estado, permissão ou ligação.
+
+## Ciclo de vida comum
+
+Decisão proposta: reter vínculos de instalação explicitamente configurados entre sessões; mecanismo e esquema de persistência não estão implementados. Alterações em equipamento ou porta exigem revalidar referências; estado físico atual e direção efetiva não são inferidos nem atribuídos por padrão.
 
 ## Métodos de domínio propostos
 

@@ -2,7 +2,7 @@
 nome: "Entrada digital"
 resumo: "Modelo de domínio proposto para entrada digital."
 status: "em_construcao"
-ultima_alteracao: "2026-11-24"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["equipamento-mesa.md"]
 ---
 ## Situação atual
@@ -27,17 +27,17 @@ Representa a entrada lógica associada ao canal na proposta. O [roteamento](rote
     {
       "nome": "id",
       "tipo": "identificador",
-      "restricoes": "unico no escopo da mesa; formato pendente"
+      "restricoes": "unico no escopo da mesa; formato pendente; Classificação: identidade da entidade; fonte (gerada pelo sistema ou fornecida pela mesa) não definida. Decidir a autoridade e o mapeamento antes de sincronizar, para evitar colisões ou troca de identidade."
     },
     {
       "nome": "codigo",
       "tipo": "texto",
-      "restricoes": "identificacao na mesa; formato pendente"
+      "restricoes": "identificacao na mesa; formato pendente; Classificação: identificador ou metadado fornecido/observado pela mesa conforme a restrição; escopo, estabilidade e atualização continuam sujeitos ao adapter."
     },
     {
       "nome": "nome",
       "tipo": "texto",
-      "restricoes": "presenca e limites pendentes"
+      "restricoes": "presenca e limites pendentes; Classificação: dado descritivo/metadado (nome); fonte de verdade entre cadastro, adapter e mesa ainda não definida. Definir autoridade e atualização para evitar sobrescrita ou valor obsoleto."
     }
   ],
   "referencias_entidades": [
@@ -51,4 +51,7 @@ Representa a entrada lógica associada ao canal na proposta. O [roteamento](rote
 
 ## Métodos de domínio
 
-Nenhum método próprio independente de CRUD foi definido nesta revisão. Identificação e mapeamento ainda estão em definição; consultar o código não é um método de negócio adicional. Não há implementação ou exposição decorrente deste registro.
+Nenhum método próprio independente de CRUD foi definido nesta revisão. Identificação e mapeamento ainda estão em definição; consultar o código não é um método de negócio adicional. Não há implementação ou exposição decorrente deste registro.## Ciclo de vida, ressincronização e invalidação
+
+
+Estado observado da mesa é uma projeção em memória: após reinício/desconexão, ressincronizar pelo adapter antes de tratá-lo como atual; não restaurar cópia antiga nem reaplicar automaticamente. Configuração nativa da mesa, configuração salva pelo sistema e cadastro são ciclos distintos. Fonte, persistência e leitura de cada campo dependem do contrato e da capacidade comprovada do adapter; não se presume esquema SQLite.

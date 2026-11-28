@@ -2,7 +2,7 @@
 nome: "Via interna de equipamento conector"
 resumo: "Contrato proposto de via interna de equipamento conector."
 status: "em_construcao"
-ultima_alteracao: "2026-11-24"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["../equipamentos/equipamento-conector.md", "conexao-portas.md"]
 ---
 ## Situação atual
@@ -27,17 +27,17 @@ Correspondência proposta entre portas de um equipamento conector, para represen
     {
       "nome": "equipamento",
       "tipo": "referencia a modelo.equipamento_conector",
-      "restricoes": "equipamento proprietario das portas; formato e obrigatoriedade pendentes"
+      "restricoes": "equipamento proprietario das portas; formato e obrigatoriedade pendentes; Classificação: vínculo de instalação configurado explicitamente; fonte: associação cadastrada de equipamentos/portas; preservar entre sessões; decisão proposta: reter vínculo entre sessões; identidade, mecanismo/esquema e regra de exclusão pendentes."
     },
     {
       "nome": "portas",
       "tipo": "colecao de identificadores locais",
-      "restricoes": "portas do mesmo equipamento participantes da via; quantidade, referencia e obrigatoriedade pendentes"
+      "restricoes": "portas do mesmo equipamento participantes da via; quantidade, referencia e obrigatoriedade pendentes; Classificação: vínculo de instalação configurado explicitamente; fonte: associação cadastrada de equipamentos/portas; preservar entre sessões; decisão proposta: reter vínculo entre sessões; identidade, mecanismo/esquema e regra de exclusão pendentes."
     },
     {
       "nome": "sentidoSinal",
       "tipo": "valor de sentido a definir",
-      "restricoes": "sentidos permitidos ou desconhecidos; sem inferir combinacao segura de fontes"
+      "restricoes": "sentidos permitidos ou desconhecidos; sem inferir combinacao segura de fontes; Classificação: sentido permitido/desconhecido ainda não definido; fonte: regra/evidência específica do equipamento; não presumir valor; validade e atualização pendentes."
     }
   ],
   "referencias_entidades": [
@@ -75,7 +75,11 @@ Correspondência proposta entre portas de um equipamento conector, para represen
 
 Uma via pode envolver mais de duas portas, como em uma derivação, sem assumir que sinais de várias fontes possam ser combinados. Percorrer a relação em ambos os sentidos para consulta não comprova transporte nos dois sentidos. Associação entre porta e via, caminhos, isolamento, compatibilidade e compartilhamento precisam ser definidos por tipo de equipamento.
 
-Tipos são conceituais: identidade, obrigatoriedade, nulidade, operações, persistência e transações não estão prontos para implementação. Ausência de informação não comprova estado, permissão ou ligação.
+Tipos são conceituais: identidade, obrigatoriedade, nulidade, operações, mecanismo/esquema de persistência e transações não estão prontos para implementação. Ausência de informação não comprova estado, permissão ou ligação.
+
+## Ciclo de vida comum
+
+Decisão proposta: reter vínculos de instalação explicitamente configurados entre sessões; mecanismo e esquema de persistência não estão implementados. Alterações em equipamento ou porta exigem revalidar referências; estado físico atual e direção efetiva não são inferidos nem atribuídos por padrão.
 
 ## Métodos de domínio propostos
 

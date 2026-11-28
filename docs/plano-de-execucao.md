@@ -2,10 +2,347 @@
 nome: "Controle de execução"
 resumo: "Plano proposto para integração integral, dependências, critérios de avanço e parada: plano de integração do Jev. É planejamento, não aprovação de adoção nem evidência de implementação; as tarefas nele"
 status: "nao_avaliado"
-ultima_alteracao: "2026-11-25"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["sistema-atual/especificacoes/observacao-parcial-mesa.md", "./historico/jev/plano.md", "./historico/jev/plano.md#rodada-solicitada--todos-os-comandos-existentes"]
 ---
 # Controle de execução
+
+## Decisões sobre perfis, etapas e exclusão — 27/11/2026
+
+Escopo documental: reconciliar as decisões do usuário sobre múltiplos perfis/equipamentos, perfis configuráveis, execução sem confirmação, ativação explícita de etapa com configuração da mesa, remoção de vínculos e recuperação por interface. Atualizar arquitetura, domínios, casos de uso, executor e pendências; preservar histórico e comportamento atual do código. Sem implementação, exclusão de dados ou ações físicas/externas.
+
+- [ ] Registrar decisões, identificar efeitos e limites sem inventar associação ou capacidade; reconciliar contratos e textos contraditórios.
+- [x] Gerar e conferir mapa, validar documentação e diff e registrar decisões técnicas ainda necessárias.
+
+Andamento: decisões registradas na arquitetura, domínios de pessoa, participante, etapa e papel, ACL, executor, casos de uso, harness, porta da mesa, adapter Jev e pendências do usuário. Fluxos e concessões de mesa foram parcialmente reconciliados; existem referências anteriores a confirmação em descrições e critérios de variantes, marcadas como substituídas pelas decisões atuais e ainda a revisar individualmente. Ordem e resultado da troca de etapa em falha, representação de referências vazias e recuperação administrativa permanecem sem contrato. `docs:map`, `docs:map:check`, `docs:check` e `git diff --check` passaram; último com avisos LF/CRLF. Não houve implementação, exclusão, chamada paga ou mesa física.
+
+## Meta: revisão individual dos contratos dos casos de uso — 27/11/2026
+
+Escopo documental: revisar variantes de mesa, equipamentos, pessoas, equipe, evento, acesso e voz a partir dos contratos existentes e decisões atuais; registrar por variante comportamento, origem das lacunas e próximo passo verificável. Preservar distinção entre propostas, código atual e evidência física. Não implementar, apagar dados ou fazer chamadas externas.
+
+- [x] Inventariar variantes e conferir os registros existentes contra fontes, decisões recentes e responsabilidades do executor; corrigir divergências concretas.
+- [x] Registrar cobertura e classificar pendências em decisões de negócio, evidências ou contratos executáveis, sem criar autorizações ou valores por inferência.
+- [x] Reconciliar arquitetura, especificações e pendências; executar verificações aplicáveis e registrar resultados e limites.
+
+Inventário inicial por inspeção dos documentos: 56 seções MESA, 28 variantes EQ em subtítulos e 59 linhas de variantes PES/EVT/AC/VOZ. São unidades de revisão documental, não contagem de operações implementadas ou cobertura comprovada. Foi identificada divergência entre regras de filtragem de consulta e textos antigos que exigiam recusa ou mantinham essa escolha pendente; executor e ocorrências localizadas foram reconciliados com a decisão do usuário. A autorização por atribuição de microfone sem autenticação do falante foi esclarecida em variantes de ACL e voz; não estender essa decisão automaticamente a outras interfaces. A distinção entre listas de equipamentos/papéis que uma pessoa pode usar e associações apenas habituais ainda exige confronto com as decisões da conversa e respectivos domínios, antes de afirmar uma regra ou alterar os contratos. Revisão integral e validações finais ainda pendentes.
+
+Andamento: as 28 variantes EQ foram examinadas contra os próprios casos, ACL e vínculos de domínio declarados; a [revisão por variante](especificacoes/aplicacao/casos-uso-equipamentos.md#revisão-das-variantes-de-equipamento--27112026) agrupa apenas dependências comuns, identificando negócio, contrato e evidência e preservando detalhes de cada variante. Foi corrigida a variante individual que descrevia participante como opcional e a alternativa obsoleta de recusar campos restritos. Pergunta sobre elegibilidade de equipamentos e papéis foi encaminhada ao usuário; a revisão de outros casos pode prosseguir sem inferir a resposta. Ainda não se declarou a cobertura das demais famílias.
+
+Andamento adicional: conferidas as 56 seções MESA quanto à presença dos campos do formato, entradas, autorização, resultado, pendências e referências do índice; [classificação de lacunas por caso](especificacoes/aplicacao/casos-uso-mesa-detalhados.md#revisão-documental-das-operações-de-mesa--27112026) cobre os 56 IDs. Comparação de identificadores encontrou 167 linhas UI-V declaradas, 167 referenciadas e nenhuma divergência entre IDs associados nas seções e no índice do adapter. Algumas linhas agrupam operações, portanto esse confronto não comprova exaustividade de variantes nem substitui a análise semântica específica de suas evidências. Foi corrigida a posição da pendência MESA-03 na tabela e a política de filtragem em MESA-01/19; confirmação por etapa do procedimento de feedback foi distinguida de mudança de perfil do evento. Próximo passo: revisar as linhas UI-V agrupadas e as variantes PES/EVT/AC/VOZ, sem inventar suporte ou política.
+
+Andamento seguinte: as 59 linhas PES/EVT/AC/VOZ foram conferidas quanto a entradas, autorização, efeitos, erros e pendências, com [classificação por variante](especificacoes/aplicacao/casos-uso-pessoas-eventos.md#classificação-das-pendências-por-variante--27112026). Corrigidas exigências obsoletas de autenticação do falante, negação explícita e confirmação obrigatória não decidida. A pergunta sobre elegibilidade segue pendente; não modifica nem impede revisão das demais variantes. Restam a análise das linhas UI-V agrupadas, reconciliação de fontes relacionadas e auditoria final dos critérios; não se afirma que os contratos estejam implementados.
+
+Andamento de reconciliação: a [porta de mesa](especificacoes/integracoes/porta-mesa.md) foi alinhada à omissão dos campos não autorizados; o tratamento de seleção vazia, filtros e indicação de omissões permanece pendente. O [índice do adapter](especificacoes/integracoes/adapters/soundcraft-ui.md#revisão-de-linhas-agrupadas--distinções-necessárias) registra distinções entre linhas agrupadas e próximos passos, sem criar operações executáveis ou presumir desdobramento exaustivo. Foram corrigidas pendências antigas sobre negações, mudanças de acesso por etapa e autenticação do falante em [suas pendências](suas-pendencias.md), arquitetura e origem de voz. Resta conferir completude e consistência semântica e reunir decisões indispensáveis antes de concluir.
+
+Auditoria documental final: a conferência de estrutura encontrou 56 casos MESA com as oito seções exigidas, 28 variantes EQ com entrada, pré-condições, autorização/revisão, efeitos/testes e pendência, 59 linhas PES/EVT/AC/VOZ com cinco colunas não vazias, e 167 linhas UI-V todas referenciadas no índice. Os dados das linhas e suas lacunas permanecem nas fontes específicas, com classificações por área e distinções em linhas agrupadas; verificação de contagem não comprova correção semântica, exaustividade do manual, schema executável ou suporte físico. Foram alinhados também harness, etapa e recuperação ao uso da atribuição persistida sem autenticação do falante e à permanência das permissões entre etapas. As decisões que dependem do usuário e os testes reais estão em [suas pendências](suas-pendencias.md); a pergunta sobre listas de papéis e equipamentos permanece sem resposta e não foi presumida. Ainda faltam políticas concretas de confirmação, escopos e hierarquia da ACL, tipos executáveis, revisões e evidências do adapter por variante antes de implementar ou liberar os recursos; estas lacunas são resultados registrados da revisão, não trabalho executado.
+
+Verificações desta auditoria: `npm run docs:map`, `npm run docs:map:check`, `npm run docs:check` e `git diff --check` passaram; o último emitiu avisos LF/CRLF. Não houve implementação, teste funcional, download, equipamento ou chamada paga.
+
+## Ampliação dos comportamentos dos casos de uso — 27/11/2026
+
+Escopo documental: ampliar a revisão em lote para casos de mesa, equipamento, pessoas, evento, ACL e voz, com cenários observáveis por família e referências aos casos existentes. Preservar decisões em aberto, não inventar suporte físico nem implementar código. Validar links, mapa e diff; cobertura por família não declara variantes integralmente especificadas.
+
+Resultado: cenários complementares registrados nos documentos das três áreas, com exemplos de resultados, limites e falhas por família. `docs:check`, `docs:map:check` e `git diff --check` passaram; o diff relatou avisos LF/CRLF. Não foram executados testes funcionais ou físicos. Permanecem pendentes decisões por variante, confirmações, revisões, capacidade de mesas e contratos executáveis; o agrupamento não equivale a uma revisão integral de cada variante.
+
+## Comportamentos dos casos de uso — 27/11/2026
+
+Objetivo documental: completar comportamentos observáveis já decididos, começando por envio da mesa, cadastro de equipamento e atribuição de equipamento no evento; reconciliar ACL e identificar decisões e evidências ainda necessárias. Sem implementar código, banco, mesa ou contratos executáveis.
+
+- [x] Detalhar cenários de sucesso e falha das três famílias sem inventar parâmetros ou decisões.
+- [x] Reconciliar regras comuns e exemplos de consulta com filtragem de campos e atribuição de voz decididas; conferir documentação e registrar limitações.
+- [ ] Aplicar o refinamento às demais variantes, resolvendo decisões de negócio e evidências de mesa quando disponíveis; não declarar contratos completos enquanto existirem lacunas específicas.
+
+Evidência: `docs:check`, `docs:map:check` e `git diff --check` passaram; avisos LF/CRLF no diff. São verificações estruturais; não testam a aplicação. As três amostras mantêm pendências específicas, inclusive identificação, confirmação, revisões e capacidades do adapter; demais variantes não foram auditadas individualmente nesta rodada.
+
+## Decisões de ACL e origem por voz — 27/11/2026
+
+Escopo documental: registrar concessões, filtragem de campos, permanência dos acessos, atribuição de voz e canal administrador informado na instalação; reconciliar arquitetura e especificações sem implementar ou modificar dados. Validar coerência documental e mapa. Permanecem pendentes hierarquia superior, atribuição de canais, alterações concorrentes e recuperação administrativa.
+
+Evidência: `docs:map`, `docs:map:check`, `docs:check` e `git diff --check` passaram; avisos de fim de linha no diff. Verificações estruturais não validam autorização, captura ou instalação. Nenhuma funcionalidade ou teste físico foi executado nesta rodada.
+
+## Avaliação futura de transcritores locais — 27/11/2026
+
+Preferência do usuário: transcrição local sem cobrança por uso; velocidade será medida, não presumida. Procedimento e critérios registrados na [porta de transcrição](especificacoes/integracoes/transcritor-audio.md): comparar faster-whisper e Parakeet TDT v3 com mesmas gravações autorizadas, avaliar licenças, qualidade por intenção, latência e recursos. A comparação, licença comercial de cada componente e limites de aceite continuam pendentes; nenhum modelo foi escolhido, baixado ou testado nesta rodada.
+
+## Documentação do adapter Whisper — 27/11/2026
+
+Objetivo: especificar uma porta de transcrição independente de fornecedor e o adapter local Whisper, distinguindo o worker existente da arquitetura proposta. Escopo documental; sem implementar, baixar modelos, captar áudio, executar chamadas pagas ou alterar o banco.
+
+- [x] Registrar entradas, resultados, configuração, privacidade, falhas, cancelamento e critérios de avaliação, identificando decisões pendentes e evidências do código.
+- [x] Atualizar índice e arquitetura, gerar e conferir o mapa, verificar documentação e diff. `docs:map`, `docs:map:check`, `docs:check` e `git diff --check` passaram; aviso de conversão de fim de linha no diff. Verificações estruturais não validam a porta ou o adapter propostos.
+
+Os contratos executáveis, formato de áudio, gestão do modelo, limites, erros e concorrência permanecem pendentes antes da implementação. Nenhuma captura, download, teste físico ou chamada paga foi realizado nesta rodada.
+
+## Documentação e investigação de integrações — 26/11/2026
+
+**Objetivo:** registrar práticas de organização e rastreabilidade, evitando retrabalho e mantendo separadas evidências, propostas e implementação.
+
+- [x] Registrar na arquitetura referências a arc42, rastreabilidade, ADR, C4 e JSON Schema, com aplicação proporcional e sem alegar conformidade integral; vincular o fluxo às regras do projeto.
+- [ ] Avaliar em piloto de fader e mute uma matriz estruturada única, sua compatibilidade com `soundcraft.entidade.v1`, geração de vistas e verificações possíveis. Definir critérios de migração e não duplicar fontes de verdade.
+- [ ] Após o piloto, decidir se há procedimento recorrente suficiente para criar skill específica; não presumir que schema, script ou skill já existam.
+- [x] `npm run docs:check`, `npm run docs:map:check` e `git diff --check` passaram; o último apresentou aviso de fim de linha no mapa gerado. São verificações estruturais, sem validar o futuro schema ou comportamento de código.
+
+## Persistência e ciclo de vida dos campos — 27/11/2026
+
+Escopo documental: contratos propostos de todas as entidades de domínio, origem, estado observado, referências, configurações salvas, reinício e instalação futura. Sem alteração de banco, código, equipamentos ou chamadas pagas.
+
+- [x] Inventariar contratos e campos recursivos; classificar fonte, persistência, recuperação e invalidação ou registrar pendência fundamentada no contrato responsável.
+- [x] Registrar recuperação do último evento e vínculos, banco inicial vazio, instalador futuro, diagnóstico opcional e sugestão de configuração por data apenas como evolução futura; reconciliar pendências.
+- [x] Revisar consistência entre entidades, mesa, captura, executor, harness e arquitetura; atualizar mapa, auditar cobertura e executar verificações documentais.
+
+Critérios: cada campo proposto classificado ou com bloqueio explícito; distinguir estado observado em memória de cadastro persistido, configuração salva, referência externa e derivação; não reaplicar configuração da mesa no reinício; nenhum schema, instalador ou migração é implementado por esta rodada. Em caso de falha repetida, no máximo duas correções distintas para a mesma causa; registrar impacto e continuar trabalho independente.
+
+Evidência documental de 27/11: 45 contratos propostos de domínio em 45 documentos, com 241 campos recursivos; auditoria pontual de JSON e presença de marcador de classificação encontrou zero campos sem marcador e zero JSON inválido. Essa contagem não comprova correção semântica nem aderência ao código. Os contratos distinguem dado cadastral proposto, vínculo, visão derivada, observação em memória, recurso salvo na mesa ou origem e persistência ainda não decididas; revisão por amostragem e integração preservaram limites. O único contrato de SQLite persistido no mesmo conjunto não foi convertido em modelo futuro.
+
+A [arquitetura](arquitetura.md#persistência-e-estado-operacional-da-mesa) registra recuperação do último evento, sincronização sem reaplicar controles, novo banco vazio e instalador futuro. Diagnóstico de dados reais permanece decisão futura, sem habilitação ou retenção automática; sugestão por data é futura. Persistem pendências de identificação e autorização, origem/recuperação de diversos campos, regras de confirmação, detecção de referência inválida e transações, mapeamento de captura, persistência segura de segredos e conteúdo/capacidade por mesa. Nenhuma dessas pendências foi tratada como implementada.
+
+`npm run docs:map`, `npm run docs:map:check`, `npm run docs:check` e `git diff --check` passaram; mapa sem referências não resolvidas. O diff emitiu avisos de conversão LF/CRLF, sem erro. Nenhum teste funcional, acesso à mesa, chamada paga, criação de instalador ou alteração de banco foi realizado.
+
+
+## Contratos dos casos de uso e executor — 27/11/2026
+
+Objetivo: detalhar documentalmente contratos comuns e todos os casos e variantes catalogados de mesa, equipamentos, pessoas, equipes, eventos, acesso, instalação e voz. A rodada não implementa código, schema executável ou operação física.
+
+- [x] Inventariar casos e variantes e identificar fontes, dependências e lacunas sem presumir implementação.
+- [x] Detalhar contrato comum do executor, confirmação, revisão, resultados e erros, com exemplos completos de consulta e ajuste relativo.
+- [x] Detalhar ou registrar bloqueio verificável para cada variante, mantendo rastreabilidade por família e integrando análise dos subagentes.
+- [x] Revisar consistência com arquitetura, domínios, capacidades, fontes e pendências; gerar mapa e executar verificações documentais e auditoria de cobertura.
+
+Critérios: cada caso e variante catalogado com contrato ou bloqueio fundamentado e próximo passo; não inventar políticas ou capacidades. Resultados distinguem persistência, envio, observação e entrega desconhecida; revisões e confirmação são contextualizadas. Nenhuma marcação de implementação ou validação real decorre da rodada. Máximo de duas correções distintas por causa de falha; registrar bloqueio e prosseguir com partes independentes.
+
+Evidência documental de 27/11: [executor](especificacoes/aplicacao/executor-operacoes.md) possui contratos propostos de solicitação, confirmação e resultado e exemplos fictícios de leitura e ajuste relativo. [Equipamentos](especificacoes/aplicacao/casos-uso-equipamentos.md) desdobra 28 variantes em oito casos; [pessoas, eventos, acesso e voz](especificacoes/aplicacao/casos-uso-pessoas-eventos.md) desdobra 59 linhas em 15 casos. Os 56 [casos da mesa](especificacoes/aplicacao/casos-uso-mesa-detalhados.md) remetem às 167 linhas UI-V do [índice do adapter](especificacoes/integracoes/adapters/soundcraft-ui.md#índice-de-casos-e-variantes-investigadas), com pendência e próximo passo por caso. Comparação automática pontual conferiu, por caso, os IDs UI-V do índice e dos casos, sem divergências; verificou também que todos os 8 e 15 casos possuem variantes. Contagens e referências não comprovam que as listas existentes sejam exaustivas, nem a correção semântica ou suporte de cada variante.
+
+`npm run docs:map`, `npm run docs:map:check`, `npm run docs:check` e `git diff --check` passaram; mapa sem referências não resolvidas. O diff indicou avisos LF/CRLF em dois arquivos. Os blocos JSON e a correlação dos IDs dos exemplos foram verificados pontualmente. Sem implementação, testes funcionais, chamadas pagas ou mesa física. Políticas de identidade e ACL, confirmação e validade, schemas executáveis, faixas e capacidades por mesa/adapter, revisões e segurança de acesso continuam pendentes; as variantes sem essas decisões ou evidências não estão liberadas.
+
+
+## Interface de origem de comando por voz — 27/11/2026
+
+- [x] Reorganizar o contrato proposto de origem como interface comum e criar contrato específico para microfone da mesa, sem duplicar pessoa, equipamento ou via de captura.
+- [x] Conciliar arquitetura, referências, caso de uso e pendências; atualizar mapa e conferir documentação. Não cadastrar dispositivo remoto nem implementar comportamento.
+
+Critérios: evento e habilitação comuns; uso do equipamento e canal de captura no vínculo por microfone; participante e equipamento derivados do uso; associação à mesa apenas por mapeamento verificável; identidade, ACL e confirmação não presumidas. Manter histórico documental e declarar a compatibilidade da mudança proposta; verificações estruturais não comprovam implementação ou captura física.
+
+Evidência de 27/11: contrato comum e contrato de microfone propostos no padrão documental; referências e histórico conciliados. `npm run docs:map`, `npm run docs:map:check`, `npm run docs:check` e `git diff --check` passaram; mapa sem referências não resolvidas. O diff avisou conversão LF/CRLF no mapa. Sem implementação ou teste de áudio, mesa ou acesso. Identidade do falante, persistência, revisão e comprovação do mapeamento continuam pendentes.
+
+
+## Skill e hook de revisão de metas — 27/11/2026
+
+- [x] Criar skill de projeto para formular e revisar metas conforme o guia oficial e AGENTS.md, sem substituir o julgamento semântico ou inventar autorização.
+- [x] Preparar hook local consultivo para eventos suportados pelo Codex, com diagnóstico dos elementos e aviso sobre suas limitações; não registrar objetivos ou segredos, nem alegar cobertura de todos os caminhos `/goal`.
+- [x] Testar entradas de meta, chamadas não relacionadas, lacunas e contexto; verificar skill, documentação e diff. Registrar necessidade de confiança e limitações de eventos e ambientes.
+
+Critérios: revisão humana/modelo de resultado, evidência, restrições, limites, iteração e bloqueios; preservar a intenção do usuário e não impedir tarefas independentes por falsos positivos. O hook é proteção auxiliar e não valida semântica por palavras-chave ou substitui instruções persistentes.
+
+Evidência de 27/11: skill de projeto em `.agents/skills/modelar-metas/SKILL.md`; hook configurado em `.codex/hooks.json` para `UserPromptSubmit` em mensagens `/goal` e `PreToolUse` em `create_goal`, quando o Codex expõe os eventos. O script `scripts/goal-review-hook.mjs` emite sinais textuais e orientação sem reproduzir a meta, sem pontuação nem bloqueio; a revisão de qualidade é semântica pela skill. `node --test test/goal-review-hook.test.js` passou 4/4, ESLint dos dois arquivos passou, e o comando Windows foi exercitado manualmente a partir de subdiretório com evento fictício. O validador `quick_validate.py` passou no Python de `.venv`; Python global não tinha PyYAML e `.venv/voice312` apontava para runtime ausente. `npm run docs:check` e `git diff --check` passaram; houve aviso de conversão LF/CRLF no mapa.
+
+A configuração foi preparada, mas sua execução dentro do Codex Desktop e a interceptação da criação de meta ainda não foram verificadas. O Codex pode ignorar hooks não confiáveis, desabilitados, não suportados no caminho ou em execução remota; revisão e confiança do hook pelo usuário podem ser necessárias via `/hooks`. Falhas do hook não são uma barreira obrigatória. A [documentação oficial de hooks](https://learn.chatgpt.com/docs/hooks) descreve eventos, confiança e limitações. Não houve chamada paga ou nova meta de teste.
+
+
+## Padrão de metas e delegação — 26/11/2026
+
+- [x] Registrar em [AGENTS.md](../AGENTS.md) o conteúdo mínimo de metas e a preferência por subagentes Luna em atividades simples, quando disponíveis e autorizados, preservando a revisão do agente principal.
+- [x] `npm run docs:check` e `git diff --check` passaram; o diff apresentou aviso de final de linha em mapa gerado. A alteração é documental e não altera a implementação nem inicia ou substitui metas por si só.
+
+## Domínios de preset e vínculo com pessoa — 26/11/2026
+
+**Objetivo:** registrar propostas independentes de fabricante para preset, referência externa e vínculo com pessoa, com base no manual e nas telas da demonstração Ui24R fornecidas pelo usuário. Não implementar nem operar a mesa.
+
+- [x] Documentar contratos propostos de [preset](especificacoes/dominio/mesa/preset.md), [referência externa](especificacoes/dominio/mesa/referencia-preset-externo.md) e [vínculo com pessoa](especificacoes/dominio/pessoas/vinculo-pessoa-preset.md), incluindo campos, ciclos de vida, responsabilidades, cardinalidades, identificação e limitações.
+- [x] Reconciliar catálogo e caso MESA-29, caso PES-06, matriz, índice, inventário de métodos, arquitetura e pendências com as capturas e o estado proposto.
+- [x] Gerar e conferir o mapa de domínio e executar as verificações documentais disponíveis.
+- [ ] Antes de implementação: definir contratos executáveis, capacidades por adapter/firmware, sincronização e identificação; verificar escopo real dos presets e aplicação independente em simulação e, quando autorizado e disponível, na mesa física.
+
+**Evidências e limitações:** imagens da demonstração fornecidas pelo usuário foram preservadas em `docs/referencias/presets-demo-ui24r/`; mostram gerenciadores e comandos visíveis, não efeitos reais ou suporte da integração. `npm run docs:map`, `npm run docs:map:check`, `npm run docs:check` e `git diff --check` passaram em 26/11; o mapa não apresentou referências não resolvidas. São verificações estruturais e revisão documental, sem teste funcional, mesa física ou alteração de implementação. A relação com configuração salva, conteúdo exato, efeitos independentes, identificação por nome e suporte por firmware/adapter continuam pendentes.
+
+## Investigação da porta e do adapter Soundcraft — 26/11/2026
+
+**Objetivo:** produzir especificação de implementação da porta comum e do adapter Soundcraft, distinguindo evidência, decisões propostas e lacunas que exigem validação. Não criar fork, mudar código ou testar equipamento nesta rodada.
+
+- [x] Confrontar as fontes disponíveis, incluindo implementação atual, biblioteca 7.0.3, manual e upstream identificado por versão, registrando resultados e limites no adapter. O commit upstream `f86b214d91b6010c75fccc4ef27ee342efa421d1`, consultado em 26/11, declara 7.1.0 e contém fachada de EQ paramétrico não identificada na 7.0.3 instalada; o npm retornou 7.1.0 como latest.
+- [ ] Comparar integralmente o build upstream com o pacote publicado e executar testes upstream: tentativa de build interrompida após duas correções distintas sem instalação funcional; evidências, impacto e próximo passo constam abaixo. Não tratar como resultado validado.
+- [x] Documentar proposta da porta comum, ciclo de conexão, estado observado, concorrência, erros, capacidades, fronteiras e destinação inicial para adapter e fork; a [porta proposta](especificacoes/integracoes/porta-mesa.md) explicita seis variantes iniciais e limitações.
+- [ ] Antes da implementação, formalizar os tipos executáveis, contratos das demais variantes, políticas e mapeamentos ainda não comprovados; a proposta documental não libera sua execução.
+- [x] Destinar os 56 casos de uso a evidência local ou lacuna por família na [especificação do adapter](especificacoes/integracoes/adapters/soundcraft-ui.md); conferência por script de intervalos encontrou 56 IDs, nenhum ausente ou duplicado. Isso não comprova cobertura das variantes nem libera recursos.
+- [x] Diferenciar na matriz a seleção sincronizada da biblioteca das operações de View e MoreMe; as ações de selecionar View, associar canais, associar AUX e ajustar equilíbrio têm destinação documental individual e continuam sem contrato executável ou suporte comprovado.
+- [x] Desdobrar consultas, gravações e recalls declarados de shows, snapshots e cues na matriz, distinguindo sobrescrita, fonte e escopo da evidência; conteúdo e efeitos por firmware permanecem pendentes de comprovação.
+- [x] Separar na matriz as operações de efeitos por algoritmo, parâmetro, BPM, envio, retorno e Repeat Hold, distinguindo o que declara a fachada 7.0.3 do alcance descrito pelo manual; mapeamentos e efeitos físicos permanecem pendentes.
+- [x] Detalhar variantes distintas de equalização, dinâmica, filtros, rede, acesso, reset, firmware e arquivos, vinculando-as às linhas originais e às fontes disponíveis; métodos remotos e comportamento por firmware seguem desconhecidos quando não comprovados.
+- [x] Acrescentar índice de MESA-01 a MESA-56 para as linhas de investigação, com cobertura parcial expressa e referências ao manual, código atual e tarefas futuras; conferir identificadores sem duplicação ou lacunas.
+- [x] Conferir as operações expressas no catálogo por blocos MESA-01–18, 19–37 e 38–56 contra a matriz e explicitar a preparação de firmware separadamente da atualização. As linhas agrupadas e capacidades desconhecidas continuam identificadas; a revisão não comprova exaustividade de protocolo ou manual.
+- [x] Documentar cenários simulados, critérios de aceite, medições e protocolo físico posterior, com dependências e limitações; cada variante ainda precisa de casos concretos.
+- [x] Executar `npm run docs:map`, `npm run docs:map:check`, `npm run docs:check` e `git diff --check` em 26/11; verificações estruturais passaram com aviso de final de linha no diff. Essas verificações são documentais; os testes funcionais simulados selecionados estão registrados separadamente abaixo e não houve teste físico nesta rodada.
+
+**Progresso adicional:** a matriz detalhada contém 167 linhas de variantes, incluindo linhas compartilhadas entre casos; os 56 casos aparecem individualmente. A contagem estrutural não demonstra cobertura integral das variantes. Comparação com o catálogo detalhado explicitou variantes antes agrupadas e corrigiu a contagem de casos no cabeçalho, sem presumi-los implementados. A [porta](especificacoes/integracoes/porta-mesa.md) tem contrato documental estruturado e detalha seis variantes iniciais, ciclo de vida, condições de erro, dados compartilhados e limites de retrato/assinatura; contratos executáveis e demais variantes continuam pendentes. O adapter documenta a correspondência das operações da porta, transições propostas e separação entre resultado de envio e evento de observação; os nomes e contratos de versão executáveis ainda não foram definidos. Inspeção em memória do tarball npm 7.1.0 confirmou declarações de EQ e SHA-512 igual ao metadado do registro; não demonstra equivalência integral ao commit ou comportamento físico. Comparação dos arquivos upstream de conexão, store e fachada principal entre as duas referências constatou conteúdo idêntico nesses arquivos, sem afirmar equivalência de todo o pacote. A inspeção identificou regiões de RxJS e tslib embutidas no bundle local; o lockfile upstream 7.0.3 informa licenças Apache-2.0 e 0BSD, respectivamente, sem comprovar versões efetivamente utilizadas no bundle. A distribuição do fork exige conferência de origens e avisos aplicáveis. Auditoria de código da biblioteca identificou que `state$` incorpora mensagens enviadas e espera inicial tem limite temporal; ensaio local pontual de WebSocket sem parâmetros reforçou que conexão aberta não prova estado completo. A análise de `reconnect()` após desconexão já concluída apresentou promessa pendente no ensaio local; confirmar com testes reproduzíveis ao implementar. Sem teste físico ou chamada paga.
+
+**Mapeamento de fader:** inspeção estática da implementação instalada 7.0.3 encontrou conversão de índice, limitação interna de posição, cálculo relativo sobre estado da biblioteca e propagação para IDs vinculados conhecidos. O [adapter](especificacoes/integracoes/adapters/soundcraft-ui.md) registra os caminhos candidatos para fader/mute do canal 17 principal e envio AUX 5, distinguindo testes físicos pontuais de construção estática. Registra também a necessidade de validar faixa, vínculo e modo AUX/matriz antes de enviar; sem comprovação do vínculo, não presumir que é inexistente. Ainda não há teste do adapter futuro.
+
+**Seletores e conversão:** a implementação 7.0.3 usa defaults em mute, solo, pan, delay e vínculo quando faltam chaves; esses defaults não comprovam observação. Os conversores inspecionados têm saturação, arredondamento e tratamento assimétrico de `NaN`/infinito. A especificação exige validação e separação de origem; a escala do fluxo atual de produto não é escala universal. Não houve validação do futuro adapter ou medição física nesta pesquisa.
+
+**Mensagens recebidas:** a inspeção da biblioteca identificou o enquadramento e a conversão `Number` do store sem validação completa por campo; o observador atual valida apenas mute e mix de entradas 0–23. A especificação registra regras e cenários futuros para mensagens ausentes, inválidas, não mapeadas e de gerações antigas, sem generalizar a gramática para todos os recursos.
+
+**Testes atuais selecionados:** em 26/11, `node --test test/ui24r-websocket.test.js test/mixer-observation-websocket.test.js test/fader-scale.test.js` passou 11 testes, incluindo comunicação em loopback com peer simulado, observação parcial e escala/revisão do fluxo atual. Não cobre a porta ou adapter futuros, recursos completos da mesa, ACL geral nem comportamento físico.
+
+**Capacidades:** o contrato proposto de [capacidade](especificacoes/integracoes/capacidade-mesa.md) é a referência para a porta e explicita o mapeamento entre recurso/alvo e operação/variante, leitura e escrita separadas, escopo de evidência, condições e reavaliação por mudança. Evidências de modelo ou biblioteca não comprovam a instância conectada. A chave e forma executáveis, as restrições por variante, duração de cache e composição de evidências conflitantes seguem pendentes; nenhuma operação foi liberada por esta revisão.
+
+**Restrições de capacidade:** o contrato documental apresenta campos propostos para condições, parâmetros, unidade, limites, resolução e valores especiais quando conhecidos; PORTA-04A descreve validação futura de dados ausentes. Cada variante ainda precisa definir aplicabilidade, inclusão de extremos e conversões; a estrutura não estabelece limites para qualquer mesa.
+
+**Evidências de capacidade:** o campo documental `evidencia` passa de referência singular a lista proposta, para preservar fonte, método, afirmação, escopo e versões distintas ou conflitantes. PORTA-04B registra cenário futuro para divergência e escopo. A estrutura e a regra de suficiência ou precedência ainda não são executáveis; nenhuma evidência isolada libera escrita automaticamente.
+
+**Contexto de capacidade:** o contrato distingue identificação atual de modelo, firmware, adapter e configuração das versões alegadas nas fontes. Suporte da mesa e do adapter é obrigatório no resultado proposto; falta de identificação indispensável permanece desconhecida. Origem por campo, validade e formato executável seguem pendentes.
+
+**Identificação na biblioteca:** a 7.0.3 associa `capabilities$` a uma tabela estática por modelo, inclusive `aux: 10` para `ui24`. A especificação registra que essas categorias não equivalem automaticamente a portas físicas ou suporte por operação e que modelo ausente ou não reconhecido não pode ser substituído por modelo presumido. Firmware e topologia real continuam sujeitos a verificação específica.
+
+**Ganho e phantom:** inspeção estática da 7.0.3 identificou caminho inicial `hw` antes da identificação do modelo e conversão genérica de valores booleanos. O adapter proposto deve verificar modelo, alvo e capacidade e rejeitar tipos inválidos antes de chamar a biblioteca; os testes correspondentes ainda não foram implementados.
+
+**Rastreabilidade da matriz:** as 110 linhas detalhadas receberam identificadores documentais estáveis `UI-V001` a `UI-V110`, para vincular evidências e testes futuros. Há linhas que agrupam variantes, e a enumeração de variantes ausentes, seus contratos executáveis e a validação específica continuam pendentes; os identificadores não comprovam cobertura integral.
+
+**Complemento de variantes:** a comparação dos casos 01, 07, 09, 32, 38, 44 e 56 com a matriz acrescentou `UI-V111` a `UI-V118` para controles nativos de acesso, níveis de insert, nível configurável de DIM, sensibilidade/limpeza do AFS, consulta de saída/envio, mute e EQ de saída. São investigações pendentes, não demonstrações de suporte. A conferência dos 56 casos identificou essas lacunas, mas não comprova uma lista exaustiva das variantes; separar operações agrupadas quando necessário.
+
+**Nova conferência do catálogo:** `UI-V119` a `UI-V126` explicitam via/criação de envio, fader USB, controle VCA/subgrupo, criação de matriz, outras configurações, endereço e backup locais e ações por preset. Endereço e backup locais têm evidência do sistema atual e não são operações do fork ou da mesa. A revisão não libera variantes nem prova que o manual e todos os firmwares estejam esgotados.
+
+**Configuração e backup locais:** em 26/11, cinco arquivos de teste do sistema atual (`config`, `config-cli`, `service-ip-drift`, `backup` e `backup-cli`) passaram 24/24, com diretórios temporários e conexão simulada quando aplicável. A revisão distinguiu a orientação de encerrar o serviço para recuperação dos dados usados da ausência de verificação automática de serviço ativo no módulo de restauração. Não há evidência nesses testes de ACL multiusuário, rede física ou backup da mesa.
+
+**Comparação upstream:** a comparação entre as duas referências fixadas retornou 44 arquivos alterados; no código de produção do pacote, acrescentou-se a fachada de EQ e removeu-se o modelo interno de estado. Isso não comprova remoção das chaves do protocolo nem equivalência do pacote npm com o código-fonte. A escolha da base do fork e os testes de compatibilidade continuam pendentes.
+
+**Testes upstream:** inspeção estática da comparação fixada encontrou seis arquivos de teste novos para EQ/conversores e alteração nos testes de mensagens emitidas. Um teste da nova fachada espera bypass `false` na ausência da chave: esse default não é evidência de estado recebido. Os testes upstream não foram executados nesta rodada e não comprovam efeito físico; avaliar reaproveitamento e comportamento de ausência no futuro fork.
+
+**Reconexão simulada:** repetição local com conexão interna 7.0.3, servidor WebSocket em loopback e desconexão já concluída deixou `reconnect()` pendente após 2,5 segundos, sem segunda conexão. Cenário específico e procedimento estão na especificação do adapter; não generaliza para queda ou outras versões. Ainda falta teste automatizado do fork futuro e avaliação dos recursos residuais.
+
+**Declarações distribuídas:** comparação em memória de todos os `.d.ts` da instalação 7.0.3 com o tarball npm 7.1.0 encontrou seis arquivos de EQ adicionados, um modelo interno removido e três declarações alteradas; os demais caminhos comuns eram idênticos em bytes. O metadado do npm registra `gitHead` `064480e3a0220b80ae6d1675a621e108326960ad`; a comparação com o upstream consultado lista mudanças em manifests/lockfiles, não em arquivos de código do pacote. Não é comparação do bundle executável nem prova de build reproduzível, compatibilidade ou efeito físico.
+
+**Artefatos publicados:** comparação em memória dos tarballs 7.0.3 e 7.1.0 verificou integridade contra os metadados npm, 61 e 66 arquivos, respectivamente, e diferenças nos bundles JS. Os dois bundles, a declaração raiz e o manifesto instalados coincidiram em bytes com o tarball 7.0.3. Isso não compara execução nem comprova build reproduzível ou procedência do código-fonte.
+
+**Build upstream:** pesquisa dos manifests, configuração Vite e CI do `gitHead` 7.1.0 e da tag 7.0.3 identificou projeto Nx, saída ES/CommonJS e Node 24 nos respectivos CIs. A tentativa isolada de build 7.0.3 com `npm ci --ignore-scripts` não completou a instalação funcional do Nx; após repetição que encontrou `ENOTEMPTY` e nova cópia também sem Nx funcional, a parte afetada foi interrompida. Não há artefato gerado nem teste upstream executado, e a comparação com build continua inconclusiva. Próximo passo: investigar logs completos e condições do ambiente isolado; dependências e lockfile devem corresponder à versão. As demais pesquisas e verificações documentais permanecem independentes desse bloqueio.
+
+**Desempenho:** o adapter descreve protocolo futuro de medição, etapas temporais, cenários de carga simulada, filas e amostras, critérios de comparabilidade e limites da observação; não há meta numérica nem medições executadas. Testes físicos permanecem separados e dependem de autorização específica.
+
+**Roteiro de contrato:** a especificação do adapter registra cenários identificados para porta comum e protocolo Soundcraft simulado, com preparação e aceite por cenário. São requisitos de testes futuros, não resultados executados nem substitutos dos critérios por variante.
+
+**Dados da fronteira:** o contrato estruturado da porta detalha campos de observação, solicitação e resultado. A tabela do adapter explicita cancelamento, prazo, identificação local de tentativa e sincronização separada da conexão; retorno `void` da biblioteca não prova entrega. Representação executável de autorização de leitura e política de expiração de capacidades seguem pendentes.
+
+**Contrato de conexão:** a porta propõe referência opaca à configuração específica, estado de transporte e sincronização por escopo, sem exigir IP de todos os adapters. Estado aberto não prova identidade física ou completude; segredos não integram o retorno. A referência de configuração, a política de prazo e o contrato executável continuam pendentes.
+
+**Identificação das escritas:** solicitação e resultado propostos identificam a mesa e o alvo individual; para vários alvos, o agregado admite `parcial` e preserva situações e tentativas individuais. Isso não demonstra quais efeitos a mesa realmente aplicou; o envelope executável permanece pendente.
+
+**Alvos não tentados:** o resultado individual proposto distingue `nao_tentado` de falha ou efeito desconhecido quando uma sequência para antes do próximo envio. Isso não prova que o alvo não tenha sofrido efeito indireto; o cenário PORTA-09 registra a validação futura.
+
+**Continuidade local:** a porta propõe cursor opaco associado a processo, geração e seleção autorizada, com ordenação apenas das observações incorporadas localmente e notificação de lacuna em perda de continuidade. Tamanho da fila, histórico e formato executável seguem pendentes; o cursor não comprova sequência ou completude da mesa.
+
+**Envelopes de observação:** o contrato estruturado da porta descreve retrato e eventos de alteração, lacuna e encerramento, incluindo completude relativa ao escopo e restrições de divulgação após revogação. Os cenários propostos PORTA-03B a 03D detalham completude, perda de continuidade e proteção de eventos enfileirados. É uma proposta documental não executável; critérios de atualidade, serialização e recuperação ainda exigem definição e testes.
+
+**Fluxo de alteração:** a porta descreve sequência proposta entre interface, executor, caso de uso, adapter e fork, com confirmação quando exigida, revalidação e resultado separado da observação. A forma de vincular e expirar confirmação, identidade e garantias do protocolo permanecem pendentes; o fluxo não afirma ACL geral implementada.
+
+**Primeiras variantes:** o contrato estruturado explicita a união proposta de nível, observação, nível absoluto e mute para canal e envio; descreve também o cálculo relativo no caso de uso. Posição de 0 a 100 é escala da aplicação, não faixa física universal; as escritas de mute são propostas incompletas e não liberadas. Serialização executável, capacidades por modelo, testes e demais variantes permanecem pendentes.
+
+**Alvos e parâmetros iniciais:** a porta propõe alvo discriminado para canal ou contribuição e parâmetros distintos de nível e mute. Quando o mesmo par tiver mais de um caminho, ausência de identificação impede a escolha automática. O cenário UI-01A exige rejeição de campos extras, tipos e referências inválidos; tipos executáveis e representação dos caminhos seguem pendentes.
+
+**Erros:** a porta registra valores propostos para situação, categoria e fase da falha, distinguindo capacidade desconhecida e não suportada. Quando não é possível provar que a emissão não começou, o resultado permanece desconhecido; falhas de leitura/conexão não são confundidas com resultados de escrita ou negação de ACL. O adapter e a porta foram alinhados quanto à identificação de tentativa e à corrida entre cancelamento e emissão. Códigos detalhados e envelopes executáveis ainda não foram implementados.
+
+**Autorização de leitura:** enquanto a política de seleção parcialmente autorizada não for definida e testada, a porta de mesa proposta e o executor adotam recusa integral, com interrupção ou revalidação de assinaturas ao mudar a permissão. É proteção provisória documental, não ACL implementada. A matriz também explicita que nenhuma variante futura está liberada e que os 11 testes atuais não validam o novo adapter.
+
+**Revisão de consistência:** a tabela de dados da porta foi alinhada à mesma recusa provisória de seleções parcialmente autorizadas descrita no texto e no executor. Em 26/11, a repetição da suíte selecionada do fluxo atual passou novamente 11/11 com peer simulado; não é teste da porta futura.
+
+**Assinaturas autorizadas:** a proposta atribui ao executor o vínculo da assinatura com identidade e contexto confiáveis, a revalidação e a interrupção em caso de revogação; o adapter recebe seleção e cancelamento, sem conceder acesso. Revisão esperada e confirmação são revalidadas quando exigidas pela variante, não impostas a toda leitura. Mecanismo concreto e testes continuam pendentes.
+
+**Administração:** a especificação do adapter distingue cadastro local de rede física, backup local de reset/restauração da mesa, etapas de firmware e importação/exportação de show ou estado offline. As referências ao manual são restritas à edição Ui24R citada e não provam suporte remoto; autenticação, recuperação e protocolos administrativos permanecem pendentes.
+
+**Autenticação da biblioteca:** as opções declaradas na 7.0.3 incluem endereço e construtor WebSocket, sem campos dedicados de credenciais; a URL padrão usa `ws://`. Isso não comprova a política de autenticação da mesa nem de um transporte personalizado. A investigação administrativa e o contrato de segredos seguem pendentes.
+
+**Endereço no componente atual:** `src/mixer-connection.js` exige presença de `targetIP`, mas não valida formato ou política de destino nesse construtor. A especificação mantém separadas a alteração local de endereço e a configuração nativa da mesa e requer testes de autorização e validação da futura fronteira.
+
+**Shows e sobrescrita:** a inspeção da fachada 7.0.3 identificou interpolação direta de nomes nas mensagens e atalhos de atualização baseados no item atual do store. A especificação exige investigar a codificação por operação e impedir escrita tardia ou em alvo não revalidado. Não se presume que o protocolo aceite ou rejeite determinados caracteres sem evidência; os testes do futuro adapter/fork continuam pendentes.
+
+**Sobrescrita aguardando estado:** com envio interceptado e subjects internos simulados, `updateCurrentSnapshot` chamado antes da identificação tentou emitir `SAVESNAPSHOT` depois de um `CLOSE` e de mensagens injetadas com show e snapshot. Não houve socket ou gravação. A simulação reforça a necessidade de testar cancelamento e gerações com transporte simulado antes do uso do atalho ou de sua substituição.
+
+**Sobrescrita após reconexão:** em servidor WebSocket local, uma chamada de `updateCurrentSnapshot` iniciada sem identificação na primeira conexão emitiu `SAVESNAPSHOT` na segunda, após o peer fornecer show e snapshot. O servidor apenas registrou o comando; nenhuma mesa ou gravação física participou. Sobrescrita futura exige invalidar intenção antiga e revalidar autorização e confirmação aplicáveis após perda de conexão.
+
+**Listas de mídia e shows:** o auxiliar de requisição da biblioteca instalada seleciona a primeira resposta com prefixo esperado, sem correlação explícita nessa função; a inspeção não comprova completude nem isolamento entre pedidos simultâneos. Carregamento de mídia também interpola nomes. Testes propostos abrangem respostas tardias, concorrência e identificação inequívoca, sem declarar gramática de nomes não verificada.
+
+**Simulação de listas concorrentes:** duas chamadas `refreshShows()` da biblioteca 7.0.3, com respostas `SHOWLIST^A` e `SHOWLIST^B` injetadas no subject interno e envio interceptado, produziram duas solicitações de cada lista aninhada para `A` e nenhuma para `B`. O experimento não usa WebSocket nem mesa e não valida o comportamento de firmware; documenta a necessidade de tratar concorrência no futuro fork/adapter.
+
+**Simulação de fechamento de lista:** após `refreshShows`, um evento `CLOSE` e uma resposta injetada diretamente nos subjects internos produziram tentativas interceptadas de consultar snapshots e cues. Não houve socket ou transmissão; o resultado aponta a necessidade de testar e encerrar assinaturas pendentes em disputas com fechamento e mudança de geração.
+
+**Reconexão e listas:** com servidor WebSocket local, a primeira conexão foi interrompida após pedido `SHOWLIST` sem resposta. Na conexão seguinte, uma resposta simulada gerou duas consultas de snapshots e duas de cues para o mesmo show. O ensaio pontual da biblioteca 7.0.3 não valida firmware; mostra a necessidade de limpar esperas anteriores e testar ausência de duplicação no futuro fork/adapter.
+
+**Fader relativo após reconexão:** no peer WebSocket local, uma chamada direta `changeFaderLevelDB(-3)` sem estado na primeira conexão enviou ajuste na segunda após receber o fader. Não houve mesa física. O resultado é da biblioteca isolada, não comprova falha no fluxo atual; a porta futura deve invalidar pedidos de geração anterior e revalidar observação, autorização e confirmação aplicáveis antes de enviar valor absoluto.
+
+**Escrita antes de abertura:** em peer WebSocket local, `setFaderLevel(0.4)` chamado diretamente na biblioteca 7.0.3 enquanto o status era `CLOSE` chegou ao peer após `connect()`. O resultado é específico desse cenário e não comprova falha do fluxo atual. O cenário futuro UI-06 exige recusar antes da chamada à biblioteca e verificar ausência de comando antigo após abertura ou reconexão.
+
+**Escrita após desconexão:** no mesmo tipo de peer local, após `disconnect()` concluído, uma chamada direta de fader com status `CLOSE` chegou ao servidor na conexão aberta por `connect()` posterior. A evidência é restrita à sequência testada e à biblioteca 7.0.3; nenhum efeito físico foi testado.
+
+**Desconexão na 7.1.0:** o mesmo cenário pontual foi reproduzido com o bundle npm 7.1.0 em memória, sem atualizar dependências: o peer recebeu o ajuste na segunda conexão. O resultado não comprova equivalência geral ou comportamento da mesa.
+
+**Comparação pontual 7.1.0:** o bundle ES do tarball npm 7.1.0, verificado por integridade e carregado em memória sem alterar dependências, também enviou o ajuste relativo na segunda conexão no mesmo cenário com peer local. A comparação não cobre os demais comportamentos nem comprova equivalência ao commit ou efeito físico.
+
+**Shows na versão 7.1.0:** em ensaio combinado com peer WebSocket local e bundle em memória, a reconexão também produziu consultas duplicadas de snapshot/cue e envio tardio de `SAVESNAPSHOT`. O peer apenas registrou mensagens; o ensaio é pontual e não comprova efeito em equipamento nem equivalência geral entre versões.
+
+**EQ na versão 7.1.0:** com bundle npm em memória, envio interceptado e sem socket, a fachada gerou a mensagem de ganho da banda, limitou um valor de 100 dB em vez de rejeitá-lo, recusou a banda 5 e emitiu bypass falso após receber apenas outro campo. Isso é evidência pontual de conversão/default da biblioteca, não de efeito físico ou validação do adapter futuro; a dependência instalada não foi alterada.
+
+**EQ e vínculo:** no bundle 7.1.0 simulado, ganho na banda de um canal gerou uma mensagem sem vínculo informado e duas após injeção de vínculo estéreo no store. A ausência do dado não comprova desvínculo; autorização dos membros, atualização de vínculo e tratamento de falha parcial permanecem requisitos do futuro adapter.
+
+**EQ relativo e reconexão:** no bundle 7.1.0 com peer WebSocket local, `changeGainDB(-3)` iniciado sem estado na primeira conexão emitiu ajuste quando o peer forneceu ganho na segunda. Não houve mesa física; a futura variante deve invalidar intenções anteriores e revalidar o estado antes de novo envio.
+
+**Reprodução do ensaio:** a especificação do adapter inclui comando PowerShell com peer vinculado a `127.0.0.1` para repetir o cenário relativo na biblioteca instalada. O roteiro foi executado em 26/11 e reproduziu o envio na segunda conexão; a confirmação do comportamento do futuro adapter continua pendente.
+
+**Conferência da fachada:** as linhas iniciais da matriz foram confrontadas com os `.d.ts` instalados; foram acrescentados métodos relativos, transições e toggles declarados que estavam omitidos. A presença desses métodos não os libera: sua dependência de estado da biblioteca e a revalidação da aplicação continuam relevantes.
+
+**Fachadas restantes:** a conferência de shows, mídia e demais casos acrescentou à matriz os métodos declarados de phantom, shuffle e DIM e o escopo do nome da fonte de matriz. Sua presença não demonstra integração, capacidade por firmware ou efeito físico; controles de alternância exigem estado confiável.
+
+**Parada:** para a mesma causa de falha, tentar no máximo duas correções distintas, registrar impacto e próximo passo e continuar trabalho independente. Mesa física, chamadas pagas e alterações externas não serão realizadas automaticamente; dados não verificáveis permanecem explicitamente desconhecidos.
+
+## Especificação do adapter Soundcraft e fork — 25/11/2026
+
+- [x] Registrar na arquitetura fork independente como biblioteca importada pelo adapter próprio, sem criar repositório ou alterar dependências.
+- [x] Criar [especificação do adapter Soundcraft Ui](especificacoes/integracoes/adapters/soundcraft-ui.md) com entradas, saídas, estado, conexão, capacidades, lacunas, segurança e critérios de teste; distinguir versão 7.0.3, testes pontuais e comportamento futuro.
+- [x] Atualizar índice; `docs:map`, `docs:map:check`, `docs:check` e `git diff --check` passaram. Não houve implementação, fork, teste físico nem alteração externa; verificação estrutural não comprova aderência técnica.
+- [ ] Antes de implementar, definir porta comum e contratos por operação, revisar versão base/licenças e criar fork; implementar mapeamentos com testes simulados e verificar efeitos físicos mediante autorização específica.
+
+## Estado da mesa e credenciais — 25/11/2026
+
+- [x] Registrar na arquitetura estado observado em memória, persistência, sincronização e autenticação separada da mesa; manual Ui24R v1.0 §10.1 descreve usuário e senha para CONFIG, sem comprovar cookie ou autenticação WebSocket.
+- [x] Registrar orientação de ciclo de vida por campo no padrão e pendência específica no contrato da mesa; `docs:map`, `docs:map:check`, `docs:check` e `git diff --check` passaram. Conferências estruturais não comprovam implementação, segurança ou sincronização.
+- [ ] Antes de implementar, especificar persistência por campo e recuperação, sincronização por adapter, autenticação administrativa e armazenamento seguro conforme mecanismo comprovado e política; testar falhas e segredos sem equipamento real.
+
+## Detalhamento de implementação do adapter Jev — 27/11/2026
+
+Escopo documental: porta `harness.v1`, tradução Jev, parâmetros, estratégias de lote, proteções e testes futuros; sem alterar código ou realizar chamadas pagas ou operações físicas.
+
+- [x] Conferir fontes oficiais versionadas e inventariar comportamento real do adapter existente e contratos do harness.
+- [x] Registrar mapeamentos implementáveis para entradas, opções e respostas compatíveis, erros e exemplos; marcar tipos e operações sem solução segura como bloqueados, com impacto e próximo passo.
+- [x] Comparar estratégias para múltiplas ações sem reconhecimento local obrigatório; registrar cenários, privacidade e testes necessários sem alegar resultados reais.
+- [x] Revisar documentação afetada, verificar mapa quando aplicável, links, JSON e diff; registrar evidências e limitações.
+
+Critérios: documentação independente de provedor, referência única do contrato comum, validações e falhas inequívocas por mecanismo documentado, limites e suporte não presumidos, nenhum efeito autorizado pelo modelo; hipóteses e dependências identificadas. Se a mesma falha persistir após duas correções distintas, registrar evidência e continuar parte independente.
+
+Evidência documental de 27/11: [adapter Jev](especificacoes/integracoes/adapters/jev.md) detalhado com contrato estruturado proposto, mecanismo finito de escolha, parâmetros e erros, exemplos fictícios e comparação de quatro estratégias de lote; revisão independente de código, contratos e fontes oficiais, incluindo OpenAPI 0.2.0. O perfil fechado é especificação candidata sem liberação: `Choice` de até 255 opções não comprova compreensão, completude ou extração livre; limiares, tolerância numérica e política de privacidade/custo precisam de decisão e avaliação. Estratégia de lote livre, parâmetros abertos e integração com `harness.v1` permanecem bloqueados até contratos e testes adequados. `npm run docs:map`, `npm run docs:map:check`, `npm run docs:check` e `git diff --check` passaram; aviso de conversão LF/CRLF no mapa. Sem testes funcionais novos, chamada paga, áudio ou mesa física.
+
+
+## Adapter Jev e acesso por voz — 27/11/2026
+
+- [x] Detalhar na especificação do adapter a passagem de uma solicitação de voz pelo catálogo autorizado, a fronteira da ACL e as limitações de identidade; conferir consistência com o harness e executar verificações documentais. Sem implementar nem consultar provedor ou mesa. `npm run docs:check`, `npm run docs:map:check` e `git diff --check` passaram; o último indicou aviso de conversão LF/CRLF no mapa. Verificações estruturais não comprovam interpretação, autorização ou efeito físico.
+
+## Contratos do harness comum — 27/11/2026
+
+- [x] Revisar fontes de domínio, contratos e fluxos existentes; especificar pedido, contexto, catálogo, capacidades, resultado, fila e fronteiras independentes de provedor no padrão documental vigente.
+- [x] Comparar Jev com outro provedor em fontes oficiais e documentar traduções, limitações e quatro exemplos completos; não executar chamadas pagas nem operar equipamento.
+- [x] Revisar arquitetura e pendências, gerar e conferir mapa, verificar documentação e diff; registrar evidências e limitações. A especificação não implementa nem valida o harness.
+
+Evidência documental de 27/11: cinco contratos `soundcraft.entidade.v1` propostos para pedido, contexto, catálogo, capacidades e resultado em [harness](especificacoes/harness-interpretacao.md), quatro exemplos fictícios e comparação de [Jev e Anthropic](especificacoes/integracoes/adapters/jev.md); consulta a fontes oficiais em 27/11. Uma verificação pontual parseou cinco contratos e quatro exemplos e conferiu referências internas, correlação, parâmetros e ordem. `npm run docs:map`, `npm run docs:map:check`, `npm run docs:check` e `git diff --check` passaram; o último emitiu aviso de conversão LF/CRLF no mapa. As verificações são estruturais e não comprovam semântica, execução, interoperabilidade ou aderência ao código.
+
+Pendências antes de implementar e liberar: schema executável e validadores, catálogo efetivo, identidade/ACL e confirmação, garantias e avaliação de associação e completude de múltiplas ações, limites e orçamento, privacidade de dados e IP, retenção, cancelamento e comportamento por provedor. Há proposta documental para um caso Jev com escolha fechada; suporte geral e qualidade real permanecem não demonstrados. Não houve chamadas pagas, teste de provedor ou operação física nesta rodada.
+
+## Especificação do adapter Jev — 25/11/2026
+
+- [x] Confrontar guia oficial, Choice e state com harness e arquivos `jev-provider.js`, `jev-mixed-batch.js` e seletor; registrar limites e diferenças sem presumir implementação futura.
+- [x] Registrar [especificação do adapter Jev](especificacoes/integracoes/adapters/jev.md), com entradas, respostas, tradução, proteção, falhas e cenários propostos; contratos comuns e interpretação geral de múltiplas ações permanecem pendentes.
+- [x] Atualizar índice, regenerar mapa e executar `npm run docs:map:check`, `npm run docs:check` e `git diff --check`; verificações estruturais não validam semântica nem comportamento. Nenhuma chamada paga, teste físico ou implementação nova.
+- [ ] Antes de implementar a evolução, formalizar a porta comum e os contratos de contexto, privacidade e proposta; validar o mapeamento de ações e parâmetros e testar simulação e provedor real mediante acionamento explícito.
+
+## Organização das especificações de adapters — 25/11/2026
+
+- [x] Criar [pasta e índice de adapters](especificacoes/integracoes/adapters/README.md), distinguindo contratos comuns, domínio e sistema atual, sem mover código nem afirmar implementação.
+- [x] Atualizar arquitetura e guia; `npm run docs:map`, `npm run docs:map:check`, `npm run docs:check` e `git diff --check` passaram. Alteração documental, sem teste funcional, serviço externo ou mesa física.
+- [ ] Especificar cada adapter quando seu contrato, implementação e evidências forem revisados; a estrutura de pastas de código continua pendente.
 
 ## Casos de uso de pessoas, equipes, eventos e contextos relacionados — 25/11/2026
 
@@ -80,7 +417,7 @@ links_referencia: ["sistema-atual/especificacoes/observacao-parcial-mesa.md", ".
 - [x] Atualizar os contratos propostos de evento, uso de equipamento e origem de voz: equipamento pode ser usado no evento sem participante individual; habilitação de comandos é separada e exige, no recorte inicial por microfone, atribuição inequívoca e caminho verificável.
 - [x] Reconciliar arquitetura, acesso, entrada e canal de captura e pendências; preservar o fato de que atribuição não autentica o falante e que o cadastro não comprova a instalação física. A gestão de acesso existente já mantém a exigência de identidade e confirmação, sem nova alteração no documento.
 - [x] Regenerar mapa e verificar documentação, links e referências. Em 25/11/2026 passaram `npm run docs:check`, `npm run docs:map:check` e `git diff --check`; este último relatou avisos de finais de linha. O mapa não apresenta referências não resolvidas. A alteração é documental e não implementa captura, reconhecimento de pessoa ou ACL; verificações estruturais não provam comportamento.
-- [ ] Antes de implementação, definir identidade e confirmação para comandos, política de inicialização da habilitação, revisão dos vínculos, reconciliação entre `viaCaptura` e `canalCaptura` e tratamento de fontes remotas. Comandos por microfone compartilhado não integram o recorte inicial.
+- [ ] Antes de implementação, definir identidade e confirmação para comandos, política de inicialização da habilitação, revisão dos vínculos, validação da decisão documental que substituiu `viaCaptura` por `canalCaptura`, evidências do mapeamento e eventual tratamento de outras origens. Comandos por microfone compartilhado não integram o recorte inicial.
 
 ## Métodos de domínio independentes de CRUD
 
@@ -161,7 +498,7 @@ Plano proposto para integração integral, dependências, critérios de avanço 
 
 - [ ] Executar a rodada solicitada em 20/11 para disponibilizar ao Jev todos os comandos existentes, incluindo operação, cadastros, passagem e administração, com inventário exaustivo, contratos por família, proteções, matriz de cobertura e validação descritos na [rodada de integração](./historico/jev/plano.md#rodada-solicitada--todos-os-comandos-existentes). A integração é parcial e inclui ações de canal e outras famílias descritas na matriz; a rodada integral permanece pendente. Cada comando sem contrato seguro permanece bloqueado e identificado até implementação e validação.
 
-- [ ] Revisar a implementação parcial e planejar sua evolução para o [harness comum de interpretação](especificacoes/harness-interpretacao.md): inventariar reaproveitamento e divergências; definir catálogo, contexto, proposta tipada, capacidades, fila e testes antes da migração. O modelo documental prevê catálogo completo disponibilizado e retrato operacional da sessão; formalizar esquema, consentimento, limites, retenção e decisão sobre IP antes de enviá-los. Validar associação de ações e parâmetros com provedores simulados, incluindo Jev, e manter pendentes testes reais, custos e operação física até acionamento explícito. A decisão arquitetural é documental, não comprova implementação.
+- [ ] Revisar a implementação parcial e planejar sua evolução para o [harness comum de interpretação](especificacoes/harness-interpretacao.md): inventariar reaproveitamento e divergências; definir catálogo, contexto, proposta tipada, capacidades, fila e testes antes da migração. O modelo documental prevê catálogo completo disponibilizado e retrato operacional autorizado do evento; sessão existente não é equivalente a evento. Formalizar schema executável, consentimento, limites, retenção e decisão sobre IP antes de enviá-los. Validar associação de ações e parâmetros com provedores simulados, incluindo Jev, e manter pendentes testes reais, custos e operação física até acionamento explícito. A decisão arquitetural é documental, não comprova implementação.
 
 - [x] Implementar bateria isolada com frases fictícias rotuladas, voz sintética pt-BR e variações reprodutíveis; transcrever arquivos com Whisper real em processo reutilizado e avaliar o resultado com Jev. Permitir opcionalmente WAVs externos rotulados para comparar outras fontes, sem presumir que a API Cloud TTS usa a mesma voz do Google Tradutor. Separar acertos de transcrição, classificação, proposta e bloqueio; registrar tempos, falhas e limitações. Não usar microfone, mesa, cadastros reais ou áudio pessoal; chamadas reais exigem comando explícito e credencial TypeSafe na sessão. Em 20/11, bateria de 36 arquivos gerados e uma entrada WAV externa fictícia passaram pelo Whisper real; a avaliação Jev foi testada somente com transporte simulado. Suíte Node 412/412, pytest 25/25, ESLint, Ruff e verificação documental passaram.
 - [ ] Executar a bateria sintética completa com Jev real e registrar resultados e custo. Em 20/11, uma execução apenas de Whisper `base` gerou 36 amostras da voz Windows Maria Desktop, em duas velocidades e com/sem ruído sintético de 15 dB SNR. Sete de 36 transcrições coincidiram exatamente após normalização limitada; essa métrica textual estrita não é taxa de compreensão semântica. p50 1.054 ms e p95 1.226 ms medem processamento de arquivo, sem captura ou geração de voz. Algumas transcrições alteraram comandos negados; ausência de proposta segura não foi avaliada com Jev. Saída em [evidência sintética](evidencias/jev-audio-sintetico-2026-11-20.jsonl); sem chamada Jev, áudio de pessoas ou mesa.
@@ -777,6 +1114,19 @@ A limpeza de proposta não entregue confere a revisão original na mesma transa�
 - [x] Exigir revisão da proposta mostrada para confirmação guiada e verificar atomicamente no banco que os dados não mudaram; teste com outra instância entre consulta e confirmação recusou a operação. Comando e documentação atualizados; 25 testes de passagem, cadastro e concorrência passaram. A revisão não cobre alterações em objetos relacionados ou patch físico.
 
 - [x] Implementar e testar a revisão guiada, mantendo a distinção entre confirmação no cadastro e constatação física. `node --test test/soundcheck-cli.test.js test/registry-cli.test.js test/physical-registry-cli.test.js`: 9/9 testes com bancos temporários; ESLint direcionado aprovado. Sessão, correção e confirmação de propostas, isolamento, conflitos e persistência foram exercitados; nenhuma mesa ou passagem física foi testada. Vínculos simples ainda não têm rejeição; sua proposta pode ser corrigida. A confirmação no banco não comprova o patch ou o áudio.
+
+## Estudo e especificação inicial das interfaces — 27/11/2026
+
+- [x] Pesquisar Ink e referências de interface; definir fronteiras comuns, estrutura documental, padrões de tela e recorte administrativo inicial, sem implementar ou presumir identidade resolvida.
+- [x] Registrar em [interfaces](especificacoes/aplicacao/interfaces.md) catálogo inicial de telas, dependências de ACL e contratos, estados e validações; preservar a decisão de não pedir confirmação adicional e identificar diferença em relação à recomendação MCP consultada.
+- [x] Atualizar arquitetura e índice, gerar e verificar o mapa e executar verificações documentais. Em 27/11/2026 passaram `npm run docs:map`, `npm run docs:map:check`, `npm run docs:check` e `git diff --check` (avisos de final de linha). Não houve implementação ou teste de TUI.
+- [ ] Detalhar contratos individuais de telas e operações, identidade no terminal, recuperação administrativa, transporte e versões; definir API e MCP por especificações próprias antes da implementação. Validar acessibilidade, terminais e permissões com testes simulados e ambiente real apropriado.
+
+## Especificação de captura USB — 27/11/2026
+
+- [x] Detalhar descoberta, formatos, captura multicanal, interrupções, reconexão e verificação do mapeamento na [interface de captura](especificacoes/integracoes/capturador-audio.md); consultados manual local e fontes oficiais Harman e Microsoft. O contrato é proposto; biblioteca, identidade persistente e critérios concretos de revalidação permanecem pendentes.
+- [x] Preparar roteiro de validação com mesa e driver reais, sem executá-lo; teste físico permanece pendente em [suas pendências](suas-pendencias.md).
+- [x] Gerar e verificar o mapa e verificar os documentos alterados. Em 27/11/2026 passaram `npm run docs:map`, `npm run docs:map:check`, `npm run docs:check` e `git diff --check` (avisos de final de linha). Não houve teste físico nem implementação.
 
 ## Recuperação de serviço e áudio — validação simulada
 

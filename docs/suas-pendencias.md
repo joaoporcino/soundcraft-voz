@@ -2,7 +2,7 @@
 nome: "Suas pendências"
 resumo: "Lista do que depende de você, da sua decisão ou de acesso ao equipamento. O plano de execução mantém o detalhamento técnico. Os itens abaixo são pendentes até você confirmar o resultado; não é necessá"
 status: "nao_avaliado"
-ultima_alteracao: "2026-11-25"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["plano-de-execucao.md", "./historico/analises-anteriores.md#analise-tecnica-2026-11-17", "sistema-atual/especificacoes/poc-jev.md"]
 ---
 # Suas pendências
@@ -38,16 +38,25 @@ Um ambiente isolado `.venv/voice312` foi preparado com Python 3.12 e dependênci
 
 Essas atividades podem ser preparadas e parcialmente testadas por simulação antes; só a validação real fica pendente até termos o equipamento e sua participação.
 
+## Decisões posteriores de diagnóstico e instalação
+
+- [ ] Antes de implementar diagnóstico persistente, decidir se será necessário, quais dados de voz, transcrição e interpretação serão guardados, quem pode acessá-los e a retenção; não gravar áudio automaticamente por esta proposta.
+- [ ] Perto da reconstrução, definir entradas e tratamento seguro de credenciais do instalador futuro e dados iniciais comprovados por modelo; a decisão é iniciar com banco novo vazio, sem migração automática. Não apagar o banco atual nesta etapa.
+
 ## Decidir quando chegarmos à etapa
 
-- [ ] **Definir regras da etapa e do evento.** Decidir se etapa é também o contexto de acesso, quais transições serão permitidas e se ativar uma etapa poderá solicitar aplicação de configuração salva da mesa. Essas decisões são necessárias antes de fechar os métodos e casos de uso correspondentes; dirigente e operador não recebem permissão automaticamente.
-- [ ] **Definir identidade e políticas de acesso.** Definir como identificar a pessoa, o escopo e as regras para conflitos ou negações da ACL; microfone ou canal de voz isoladamente não comprovam identidade. A implementação deve recusar quando não puder demonstrar autorização.
-- [ ] **Definir identidade e confirmação para voz.** Foi acordado vincular o microfone habilitado ao uso de equipamento atribuído a uma pessoa no evento; comandos por microfone compartilhado ficam fora do escopo inicial. Ainda falta definir como comprovar identidade ou exigir confirmação conforme a operação, e o detalhe técnico de `viaCaptura` e `canalCaptura`; não presumir que a fonte identifica quem fala.
+- [ ] **Detalhar falhas na troca de etapa.** Foi decidido que o pedido explícito de mudança aciona as configurações de mesa vinculadas. Ainda falta definir ordem para múltiplos vínculos e o estado da etapa quando houver falha ou aplicação parcial, além de validar suporte da mesa e adapter.
+- [ ] **Detalhar acesso configurável.** A instalação deverá oferecer perfis iniciais; será possível criar perfis e alterar concessões. Próprio retorno para músico e retorno individual para dirigente são exemplos configuráveis. Hierarquia de perfis, escopos, composição e mecanismo de acesso administrativo pelas interfaces ainda precisam de contrato.
+- [ ] **Comprovar mapeamento para voz.** Usa-se a atribuição persistida do microfone sem autenticar quem fala; qualquer pessoa nesse microfone pode usar os acessos associados. Falta validar o caminho entre microfone, mesa, driver e canal. Comando entendido executa sem confirmação adicional após autorização e validações; ambiguidade não executa, e esclarecimento interativo é futuro.
+- [x] **Definir listas de papéis e equipamentos da pessoa.** O usuário decidiu que são opções que ela pode assumir ou usar; há múltiplas opções e o evento também pode atribuir vários papéis e equipamentos à mesma pessoa.
+- [x] **Definir exclusão de vínculos.** Ao excluir pessoa, equipamento ou evento, remover vínculos e deixar referências afetadas vazias; não excluir as demais entidades relacionadas. Forma de vazio, objetos subordinados e transação ainda precisam de contrato.
+- [x] **Definir recuperação por interface.** O usuário deseja acesso administrativo para corrigir os dados via CMD e futuramente interface gráfica; autenticação e procedimento quando o acesso administrativo falhar ainda exigem definição.
 - [x] **Informar como o Windows inicia.** O usuário confirmou que o desktop abre automaticamente. A instalação e o teste de reinício e acesso ao áudio ainda estão pendentes.
 - [ ] **Definir o microfone master e o dirigente.** Informar as entradas que serão usadas e quem pode mudar entre passagem e culto.
-- [ ] **Escolher o modo após reinício.** O aplicativo deve recuperar o último modo ou aguardar uma escolha?
-- [ ] **Definir limites e permissões.** Decidir quem pode ajustar retornos, master, roteamento e configurações, e quais ações precisam de confirmação.
+- [x] **Escolher o modo após reinício.** Em 27/11/2026, o usuário decidiu recuperar o último evento e vínculos. A implementação e os testes de recuperação ainda estão pendentes; não reaplicar controles da mesa automaticamente.
+- [ ] **Definir concessões iniciais.** Detalhar os perfis iniciais e seus acessos a retornos, master, roteamento e configurações; serão editáveis. Não haverá confirmação adicional de comandos no modelo futuro.
 - [ ] **Validar os cadastros da equipe.** Conferir integrantes, fontes, microfones, medusa e retornos quando a funcionalidade estiver disponível.
+- [ ] **Definir a política do contexto enviado à LLM.** Escolher se IP da mesa e dados pessoais poderão ser enviados, condições de consentimento, retenção e orçamento. Até haver decisão, essas informações não ficam liberadas para envio; o planejamento e os testes simulados podem prosseguir. Veja o [harness](especificacoes/harness-interpretacao.md).
 - [ ] **Concluir configuração da LLM real.** Gemini, OpenAI e Anthropic foram integrados com transporte simulado; seleção persistente e limite diário local de tentativas não estabelecem limite financeiro. Ainda é necessário definir modelos, autenticação, privacidade, limites de custo no provedor e credenciais para testes reais; o painel segue pendente. Não enviar chave pelo chat nem incluí-la no repositório.
 - [ ] **Avaliar Jev real.** Uma execução da [PoC](sistema-atual/especificacoes/poc-jev.md) foi feita com sua credencial: 14/15 resultados esperados, com uma reativação bloqueada; os tempos foram registrados no plano. Para decidir adoção, faltam repetições, avaliação dos erros e registro de condições e custos. Novas chamadas exigem execução explícita com aceite de custos; não enviar credencial pelo chat.
 - [ ] **Testar o Holyrics.** Disponibilizar uma programação e um gatilho de teste e confirmar se o evento acontece no momento esperado, inicialmente sem alterar a mesa.
@@ -72,6 +81,8 @@ Registre aqui decisões ou resultados curtos, com data, e coloque detalhes técn
 - [ ] Quando a Ui24R estiver disponível, registrar modelo e versão do firmware e, com o operador, selecionar canal e saídas sem uso para verificar pan de envio em AUX estéreo: comparar o ajuste do AUX com o pan da master, observar ambos os lados e restaurar os estados. Combinar previamente cada valor e interromper se o estado anterior não puder ser recuperado.
 - [ ] Em momento controlado e com recursos adequados, verificar quais parâmetros dos vínculos de entrada e saída são compartilhados e o que ocorre ao desvincular. Registrar configuração inicial e final, sem presumir restauração automática.
 - [ ] Antes de qualquer ensaio físico de presets, recall, phantom, AFS2, patch, rede ou reset, escolher operação, alvo e valores com o operador e preparar recuperação proporcional ao efeito. A documentação atual não autoriza executar esses testes nem confirma suporte do adapter.
+
+- [ ] **Validar presets na Ui24R.** Com o operador, escolher operação, canal e valores em ambiente controlado; registrar modelo e firmware, comparar estado antes e depois de carregar presets de canal, EQ, gate e dinâmica do compressor e verificar campos afetados, independência e identificação. Preservar estado anterior e preparar recuperação. As capturas da demonstração não substituem o teste físico.
 
 ## Modelo de mesa: confirmação com equipamento
 

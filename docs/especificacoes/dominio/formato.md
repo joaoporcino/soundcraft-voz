@@ -31,6 +31,12 @@ links_referencia: ["../arquitetura.md"]
 
 Cada entidade documentada tem um arquivo com situação atual, propósito, contrato estruturado, campos, relações, operações, regras e limitações. Um mesmo conceito pode possuir contrato de domínio e representação de persistência distintos: identificar explicitamente o nível descrito e não afirmar que uma tabela é uma classe. Documentos refletem comportamento observado ou proposta marcada como tal. O [mapa geral](../../sistema-atual/mapa-dados-sqlite.md) apresenta relações entre entidades; detalhes pertencem às especificações individuais.
 
+## Ciclo de vida e origem dos campos
+
+Antes de implementar uma entidade, documentar para cada campo relevante sua fonte, se é dado persistente do sistema, estado observado transitório, configuração salva explicitamente ou visão derivada, além de regras de recuperação, atualização e valor desconhecido. Um conceito pode ter mais de uma representação desde que a relação e a fonte de verdade sejam explícitas; não presumir que todo campo da entidade é uma coluna de banco. Segredos exigem contrato e armazenamento específicos. Quando ainda não definido, registrar a lacuna no próprio contrato e no plano; não inventar campos ou afirmar que os contratos existentes já foram classificados.
+
+O contrato `soundcraft.entidade.v1` ainda não define uma propriedade estruturada padronizada para essa classificação; até sua evolução, registrar a informação no texto ou em `restricoes`, sem introduzir um segundo padrão de contrato. O mapa gerado não verifica persistência nem aderência ao código. Veja a [arquitetura](../../arquitetura.md#persistência-e-estado-operacional-da-mesa).
+
 ## Metadados estruturados
 
 O padrão único é um contrato estruturado em bloco `json`, identificado por `formato: soundcraft.entidade.v1`, `id`, `estado`, `fonte` e `campos`. Cada campo tem `nome`, seu tipo (`tipo` para domínio ou `tipo_sqlite` para persistência) e `restricoes`; campos embutidos usam outra lista `campos`. Restrições devem informar obrigatoriedade, valores e regras conhecidos ou explicitar a pendência. Relacionamentos, operações, persistência e limitações são registrados quando pertinentes. Para persistência existente, preservam-se `referencias_tabelas` e `operacoes_registry`; para modelo futuro, usam-se `referencias_entidades`, `operacoes` e `limitacoes` quando pertinentes. `estado: proposto` não comprova implementação.

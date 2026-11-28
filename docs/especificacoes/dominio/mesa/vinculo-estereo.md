@@ -2,7 +2,7 @@
 nome: "Vínculo entre canais ou saídas"
 resumo: "Modelo de domínio proposto para vínculo entre canais ou saídas."
 status: "em_construcao"
-ultima_alteracao: "2026-11-25"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["equipamento-mesa.md"]
 ---
 ## Situação atual
@@ -33,32 +33,32 @@ No [manual Ui24R v1.0](https://www.harmanaudio.com/on/demandware.static/-/Sites-
     {
       "nome": "id",
       "tipo": "identificador",
-      "restricoes": "formato e escopo pendentes"
+      "restricoes": "formato e escopo pendentes; Classificação: identidade da entidade; fonte (gerada pelo sistema ou fornecida pela mesa) não definida. Decidir a autoridade e o mapeamento antes de sincronizar, para evitar colisões ou troca de identidade."
     },
     {
       "nome": "tipo",
       "tipo": "tipo de vinculo",
-      "restricoes": "canais ou saidas; representacao pendente"
+      "restricoes": "canais ou saidas; representacao pendente; Classificação: dado descritivo/metadado (tipo); fonte de verdade entre cadastro, adapter e mesa ainda não definida. Definir autoridade e atualização para evitar sobrescrita ou valor obsoleto."
     },
     {
       "nome": "membros",
       "tipo": "referencias",
-      "restricoes": "exatamente dois canais ou duas saidas da mesma mesa; referencias individuais distintas; elegibilidade depende da capacidade; ordem nao define lado"
+      "restricoes": "exatamente dois canais ou duas saidas da mesma mesa; referencias individuais distintas; elegibilidade depende da capacidade; ordem nao define lado; Classificação: relação/visão para membros, não um valor do processador. Se é cadastrada pelo sistema ou observada na mesa, e sua persistência, ainda depende da fonte; definir no contrato de origem para não duplicar estado."
     },
     {
       "nome": "lados",
       "tipo": "associacao opcional de referencia de membro a lado",
-      "restricoes": "quando conhecidos, dois membros distintos identificados como esquerdo e direito, um de cada; desconhecido nao se infere pela ordem; suporte e leitura dependem da mesa e adapter"
+      "restricoes": "quando conhecidos, dois membros distintos identificados como esquerdo e direito, um de cada; desconhecido nao se infere pela ordem; suporte e leitura dependem da mesa e adapter; Classificação: relação/visão para lados, não um valor do processador. Se é cadastrada pelo sistema ou observada na mesa, e sua persistência, ainda depende da fonte; definir no contrato de origem para não duplicar estado."
     },
     {
       "nome": "parametrosVinculados",
       "tipo": "conjunto de referencias a parametros",
-      "restricoes": "definido pelas capacidades e configuracao observadas; nao presumir que inclui todos os campos"
+      "restricoes": "definido pelas capacidades e configuracao observadas; nao presumir que inclui todos os campos; Classificação: relação/visão para parametrosVinculados, não um valor do processador. Se é cadastrada pelo sistema ou observada na mesa, e sua persistência, ainda depende da fonte; definir no contrato de origem para não duplicar estado."
     },
     {
       "nome": "ativo",
       "tipo": "booleano ou nulo",
-      "restricoes": "true: observado ativo; false: observado inativo; null: desconhecido; estado desejado e observacao sao distintos; nao inferir confirmacao"
+      "restricoes": "true: observado ativo; false: observado inativo; null: desconhecido; estado desejado e observacao sao distintos; nao inferir confirmacao; Classificação: configuração de ativação do processamento; valor corrente deve ser observado em memória. Pode integrar configuração nativa salva, mas inclusão e recuperação dependem da mesa/adapter e ainda não foram confirmadas."
     }
   ],
   "referencias_entidades": [
@@ -84,6 +84,11 @@ No [manual Ui24R v1.0](https://www.harmanaudio.com/on/demandware.static/-/Sites-
   "limitacoes": "Modelo de dominio proposto; nao implementado nem validado em equipamento. Formato de persistencia, metodos e limites dependem de especificacao. Metodos propostos incompletos: tipos executaveis, erros, capacidades e exposicao pendentes; nao implementados."
 }
 ```
+
+## Ciclo de vida, ressincronização e invalidação
+
+
+Estado observado da mesa é uma projeção em memória: após reinício/desconexão, ressincronizar pelo adapter antes de tratá-lo como atual; não restaurar cópia antiga nem reaplicar automaticamente. Configuração nativa da mesa, configuração salva pelo sistema e cadastro são ciclos distintos. Fonte, persistência e leitura de cada campo dependem do contrato e da capacidade comprovada do adapter; não se presume esquema SQLite.
 
 ## Métodos de domínio propostos
 

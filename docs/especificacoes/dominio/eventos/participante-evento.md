@@ -2,7 +2,7 @@
 nome: "Participante do evento"
 resumo: "Contrato proposto para participante do evento."
 status: "em_construcao"
-ultima_alteracao: "2026-11-24"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["evento.md", "../pessoas/pessoa.md", "../pessoas/papel.md", "../equipamentos/equipamento.md"]
 ---
 ## Situação atual
@@ -27,17 +27,17 @@ Representa uma pessoa e os papéis que ela desempenha em um evento específico, 
     {
       "nome": "evento",
       "tipo": "referencia a modelo.evento",
-      "restricoes": "evento ao qual participa; identificacao e obrigatoriedade pendentes"
+      "restricoes": "evento ao qual participa; identificacao e obrigatoriedade pendentes; Classificação: persistido (proposto), vínculo de escala ao evento; não implica propriedade do evento."
     },
     {
       "nome": "pessoa",
       "tipo": "referencia a modelo.pessoa",
-      "restricoes": "pessoa associada; identificacao e obrigatoriedade pendentes"
+      "restricoes": "pessoa associada; identificacao e obrigatoriedade pendentes; Classificação: persistido (proposto), associação à pessoa cadastrada; não autentica nem resolve identidade."
     },
     {
       "nome": "papeis",
       "tipo": "colecao de referencias a modelo.papel",
-      "restricoes": "papeis desempenhados no evento; quantidade, obrigatoriedade e formato pendentes"
+      "restricoes": "papeis escolhidos para a pessoa neste evento dentre suas opcoes; mais de um permitido; formato e obrigatoriedade pendentes; Classificação: persistido (proposto), vínculo na escala; ACL avalia as concessoes aplicaveis sem alterar cadastro da pessoa."
     }
   ],
   "referencias_entidades": [
@@ -58,6 +58,10 @@ Representa uma pessoa e os papéis que ela desempenha em um evento específico, 
 }
 ```
 
+## Persistência e ciclo de vida dos campos
+
+A persistência proposta cobre o vínculo de escala ao evento, a pessoa associada e os papéis efetivos dessa escala; referências não significam propriedade dos cadastros. Restaurar vínculos após reinício é requisito proposto, ainda sem política transacional ou reconciliação de referências ausentes. Mudanças na escala atualizam esses vínculos; não foi solicitado histórico de alterações aqui. A associação a pessoa não resolve identidade autenticada nem concede ACL. Nada disso está implementado.
+
 ## Campos e relações
 
 | Campo | Tipo conceitual | Regra |
@@ -68,7 +72,7 @@ Representa uma pessoa e os papéis que ela desempenha em um evento específico, 
 
 ## Regras e pendências
 
-A escala do evento pode substituir integrantes e ajustar papéis sem alterar a equipe cadastrada. Uma pessoa pode acumular papéis, cujos acessos permitidos serão combinados; regras de negação, conflitos e escopo permanecem em aberto. O uso atual de equipamentos está em [uso de equipamento](uso-equipamento-evento.md). Ainda não se decidiu como convidados são cadastrados, como tratar alteração posterior da equipe, nem se o mesmo participante pode ocorrer mais de uma vez no evento.
+A escala pode substituir integrantes e ajustar papéis sem alterar a equipe cadastrada. Uma pessoa pode ter vários papéis e equipamentos escolhidos no mesmo evento e mudar de instrumento durante a programação; concessões dos papéis são combinadas. O uso atual de equipamentos está em [uso de equipamento](uso-equipamento-evento.md). Como registrar a troca de instrumento, tratar convidados e evitar duplicidade de participante continua pendente; não presumir alteração automática de vínculos por etapa.
 
 Os tipos acima são conceituais; persistência, representação de nulidade, assinaturas de operações, autorização, confirmação e validação transacional permanecem pendentes. Ausência de informação não prova que uma relação inexiste.
 

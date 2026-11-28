@@ -8,7 +8,7 @@ links_referencia: ["../../historico/analises-anteriores.md#a7--p2-restauração-
 ## Situação atual
 
 - Estado: Backup e restauração implementados.
-- Integração: CLI e cadastro SQLite; restauração exige serviço encerrado.
+- Integração: CLI e cadastro SQLite; para recuperar dados usados pelo serviço, ele deve estar encerrado. O código de restauração não verifica automaticamente o estado do serviço.
 - Validação: Testes com diretórios temporários; recuperação no ambiente real pendente.
 
 # Backup e restauração local
@@ -21,7 +21,7 @@ Na restauração, abrir o arquivo e ler no máximo o limite permitido mais um by
 
 ## Estado e vínculo
 
-- **Estado:** implementada em módulo local; correção A7 testada com bancos temporários. Restauração exige serviço encerrado; teste com mesa física não aplicável.
+- **Estado:** implementada em módulo local; correção A7 testada com bancos temporários. O procedimento de recuperação dos dados usados pelo serviço requer encerrá-lo, mas a restauração não faz essa verificação; teste com mesa física não aplicável.
 - **Fase ou atividade no plano:** Fase 2 — Aplicação local e conexão; atividade “Dados, atualização e backup”.
 - **Data da última revisão:** 17/11/2026.
 
@@ -86,6 +86,6 @@ O terminal também foi testado em processos separados; recusa backup existente e
 - Em 19/11/2026, um ensaio com diretório temporário longo no sandbox falhou ao abrir o banco auxiliar durante a restauração; o roteiro equivalente passou no diretório temporário normal do Windows e uma tentativa mais curta passou no sandbox. A abertura SQLite isolada falhou em 255 caracteres sem caminho estendido e passou com ele. Após a correção, o ensaio longo passou; não se testou falha abrupta nem todos os demais caminhos SQLite longos.
 
 - `VACUUM INTO` foi validado localmente na versão Node.js instalada (24.21.0); a compatibilidade efetiva com o mínimo Node.js 22.13 ainda precisa ser confirmada no CI.
-- Restauração não tem opção de sobrescrita nesta fatia: o destino precisa ser novo ou vazio; para recuperar o diretório atualmente usado, o serviço deve ser interrompido e o operador precisa preparar um caminho vazio separado.
+- Restauração não tem opção de sobrescrita nesta fatia: o destino precisa ser novo ou vazio; para recuperar o diretório atualmente usado, o serviço deve ser interrompido e o operador precisa preparar um caminho vazio separado. O módulo e a CLI não verificam se o serviço está ativo; não tratar essa orientação como bloqueio automático.
 - Credenciais que venham a ser introduzidas futuramente exigem decisão específica de exportação/proteção; esta especificação não autoriza exportá-las.
 - Não foi simulada queda abrupta durante o rename de diretório. A restauração com mesa conectada não será exercitada: módulo não depende de nem acessa conexão com a mesa.

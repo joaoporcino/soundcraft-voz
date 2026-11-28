@@ -1,19 +1,19 @@
 ---
 nome: "Interface de captura de áudio"
-resumo: "Contrato proposto de capturador para fontes de áudio locais e remotas."
+resumo: "Contrato proposto de captura local multicanal e roteiro de validação USB."
 status: "em_construcao"
-ultima_alteracao: "2026-11-24"
-links_referencia: ["../dominio/voz/entrada-audio.md", "../dominio/voz/canal-captura.md", "../dominio/voz/origem-voz.md"]
+ultima_alteracao: "2026-11-27"
+links_referencia: ["../dominio/voz/entrada-audio.md", "../dominio/voz/canal-captura.md", "../dominio/voz/origem-voz.md", "../../referencias/Manual.pdf", "https://help.harmanpro.com/en_US/ui24r-multitrack-recording-with-a-daw", "https://learn.microsoft.com/en-us/windows/win32/coreaudio/recovering-from-an-invalid-device-error"]
 ---
 ## Situação atual
 
-- Estado: Interface proposta; não há comprovação de implementação por providers locais e remotos.
-- Integração: Contrato de integração separado das entidades [entrada](../dominio/voz/entrada-audio.md) e [canal](../dominio/voz/canal-captura.md).
-- Validação: Revisão documental; sem testes de driver, USB, navegador ou rede.
+- Estado: contrato proposto para captura local; não implementado como interface geral. A captura remota fica para etapa futura.
+- Integração: separada das entidades [entrada](../dominio/voz/entrada-audio.md), [canal](../dominio/voz/canal-captura.md), origem do evento e adapter de controle da mesa.
+- Validação: pesquisa documental; sem teste USB, driver, reconexão ou mesa física nesta rodada.
 
 # Interface de captura de áudio
 
-`CapturadorDeAudio` é uma interface proposta que permite ao sistema receber áudio de implementações locais ou remotas sem depender de uma biblioteca ou protocolo concreto. Não é a entrada cadastrada, não identifica a pessoa que fala e não é o adapter de controle de comandos da mesa.
+O capturador entrega áudio ao processamento de voz; não identifica o falante, não concede ACL e não envia comandos à mesa. Uma entrada pode expor múltiplos canais independentes. A origem do evento referencia a via e o uso do equipamento; a atribuição persistida determina o participante, sem autenticar quem fala. Se o caminho não for verificável, não processar comandos dessa origem.
 
 ## Contrato estruturado
 
@@ -24,37 +24,51 @@ links_referencia: ["../dominio/voz/entrada-audio.md", "../dominio/voz/canal-capt
   "estado": "proposto",
   "fonte": "docs/especificacoes/integracoes/capturador-audio.md",
   "campos": [
-    {
-      "nome": "capacidades",
-      "tipo": "contrato de capacidades",
-      "restricoes": "consulta de entradas, canais, formatos e disponibilidade quando suportada; estrutura e fonte pendentes"
-    }
+    {"nome": "capacidades", "tipo": "objeto", "restricoes": "observacao transitoria; inclui disponibilidade de descoberta, canais e formatos conhecidos; desconhecido nao significa indisponivel"},
+    {"nome": "entrada", "tipo": "referencia a modelo.entrada_audio_sistema", "restricoes": "obrigatoria para iniciar; resolvida na descoberta atual, sem pressupor identidade permanente"},
+    {"nome": "canais", "tipo": "lista de referencias a modelo.canal_captura", "restricoes": "nao vazia para iniciar; cada via deve pertencer a entrada e ser identificavel no fluxo; para comandos o vinculo ao microfone deve estar verificado"},
+    {"nome": "formato", "tipo": "objeto", "restricoes": "formato efetivamente negociado: taxa em Hz, numero de canais, representacao de amostra e organizacao dos quadros; obrigatorio antes de entregar dados; tamanhos e valores dependem do backend"},
+    {"nome": "estado", "tipo": "enum", "restricoes": "inativa, iniciando, capturando, interrompida, encerrada ou falhou; estado operacional em memoria, nao persistir como estado atual apos reinicio"}
   ],
-  "referencias_entidades": [
-    "modelo.entrada_audio_sistema",
-    "modelo.canal_captura"
-  ],
+  "referencias_entidades": ["modelo.entrada_audio_sistema", "modelo.canal_captura", "modelo.origem_captura_voz"],
   "operacoes": [
-    {
-      "nome": "listarEntradas",
-      "descricao": "descobrir entradas e capacidades quando a implementacao oferece descoberta; assinatura e resultado pendentes"
-    },
-    {
-      "nome": "iniciarCaptura",
-      "descricao": "iniciar captura de uma entrada e canais configurados; entrega, formato e comportamento pendentes"
-    },
-    {
-      "nome": "encerrarCaptura",
-      "descricao": "encerrar captura e liberar recursos; idempotencia e assinatura pendentes"
-    }
+    {"nome": "listarEntradas", "descricao": "retorna entradas observadas, capacidades conhecidas ou erro/descoberta nao suportada; nao seleciona automaticamente dispositivo substituto"},
+    {"nome": "iniciarCaptura", "descricao": "recebe entrada, canais e requisitos de formato; valida disponibilidade, abre fluxo e retorna formato negociado e identificador de execucao ou erro; nao inicia parcialmente sem resultado explicito"},
+    {"nome": "encerrarCaptura", "descricao": "cancela fluxo e libera recursos; encerramento repetido da mesma execucao e seguro; dados posteriores sao descartados"}
   ],
-  "limitacoes": "Interface proposta nao implementada; tipos executaveis, rede, autorizacao, multiplos canais, formatos, inicializacao, erros e cancelamento pendentes."
+  "limitacoes": "Contrato proposto nao implementado; API, biblioteca, assinatura executavel, identidade persistente, parametros de desempenho e capacidades reais nao definidos. Celular e transporte remoto fora desta rodada."
 }
 ```
 
-## Implementações previstas
+## Descoberta e formato
 
-- **Capturador local:** pode usar um backend do sistema operacional para microfones e interfaces USB; um mesmo backend pode suportar dispositivos de tipos diferentes. A disponibilidade efetiva de captura multicanal e os drivers precisam de validação.
-- **Capturador remoto:** pode receber um fluxo de celular ou tablet pela rede. Protocolo, autenticação, autorização, segurança e descoberta permanecem pendentes.
+1. Enumerar backends e entradas de captura disponíveis, quando suportado, e expor identificador fornecido, nome, disponibilidade e canais/formatos conhecidos. Identificadores e índices observados pertencem àquela descoberta; nome igual, índice igual ou dispositivo padrão não comprovam identidade física. Distinguir lista vazia, desconhecido, backend indisponível e erro. Não escolher outro dispositivo automaticamente.
+2. Para iniciar, resolver explicitamente entrada e vias configuradas contra a descoberta atual e conferir capacidades. Se não houver informação suficiente ou a via não existir, retornar erro e não executar comandos; não substituir por canal vizinho. A descoberta por si só não prova a associação com o microfone.
+3. Negociar formato suportado e informar taxa em Hz, quantidade e ordem de canais, representação das amostras e organização intercalada ou planar. Não assumir 16 bits, mono ou taxa fixa. Formatos para transcrição e eventual conversão são responsabilidades separadas; conversão deve preservar a associação da via. Capacidade não informada não é capacidade confirmada.
+4. Entregar blocos com identificador da execução, sequência crescente, canal de captura de origem e dados no formato negociado. Informar descontinuidade ou perda detectada; relógio, tamanho dos blocos, política de buffer, limites e métricas exatas permanecem a especificar conforme backend. Cada via deve chegar separada ao processamento de voz; nunca misturar canais ou reutilizar a identidade de um canal para outro.
 
-As duas implementações são propostas: a existência de um worker atual de voz não prova que implementem esta interface. Seus métodos, tipos de fluxo ou blocos, formatos, timestamps, múltiplos canais, entrega, encerramento, concorrência, reconexão, timeout, cancelamento e tratamento de falhas precisam ser especificados antes de implementar. Descoberta pode não existir em todas as fontes; não presumir nomes, IDs, estado ou autorização a partir dela. A captura pertence à origem configurada de um evento, conforme [origem de voz](../dominio/voz/origem-voz.md); não confundir pertencimento com exclusividade física do dispositivo.
+Uma entrada multicanal pode exigir abertura única com separação das vias, ou mecanismo diferente conforme driver. A interface não determina biblioteca, número de streams nem paralelismo. O resultado deve preservar a ordem e a origem, inclusive com duas fontes simultâneas. Não interpretar silêncio como falha nem ausência de dispositivo como silêncio.
+
+## Interrupção, cancelamento e recuperação
+
+Falha de abertura, formato não suportado, dispositivo ausente, permissão negada, sobrecarga detectada e desconexão produzem estado/erro observável, com causa quando conhecida. Interrupção invalida o fluxo e seu áudio parcial; resultados tardios da execução interrompida não podem originar comandos. Encerrar libera recursos e é idempotente; cancelamento não despacha áudio ou transcrição parciais. Não repetir comando de mesa ou transcrição anterior ao reconectar.
+
+Após interrupção ou reinício, redescobrir entrada, formato e vias; a configuração armazenada não prova que o dispositivo continua sendo o mesmo. Revalidar o caminho e a atribuição antes de aceitar comandos. Se identidade ou mapeamento não puderem ser comprovados, manter a origem indisponível e exigir correção no painel; não trocar para o dispositivo padrão. A retomada automática só é possível depois dessa revalidação; mecanismo e critérios concretos de identidade e atualidade permanecem pendentes. No Windows, WASAPI pode informar invalidação por remoção, reconfiguração ou indisponibilidade; isso não estabelece comportamento do driver ASIO. [Microsoft: recuperação de dispositivo](https://learn.microsoft.com/en-us/windows/win32/coreaudio/recovering-from-an-invalid-device-error).
+
+## Referências para Ui24R
+
+O [manual local](../../referencias/Manual.pdf), seção 2.2, descreve a porta USB B DAW e interface 32×32. A [orientação oficial da Harman para gravação multitrack](https://help.harmanpro.com/en_US/ui24r-multitrack-recording-with-a-daw) descreve no Windows o driver multicanal e ASIO, usando 48 kHz no exemplo. Nessa orientação, as primeiras dez vias correspondem a master L/R e AUX 1–8 e as entradas começam no ponto 11. Isso é uma referência para essa montagem e DAW, não prova de índices da biblioteca escolhida ou da configuração do usuário. A mesma página trata separadamente o retorno do computador à mesa: não confundir esse patch com captura da mesa para o computador. A Soundcraft [disponibiliza o driver e manuais](https://www.soundcraft.com/en-US/products/ui24r/specifications); compatibilidade e capacidades efetivas exigem conferência no computador utilizado.
+
+O formato de gravação em mídia USB citado pelo manual não determina, por si só, o formato do fluxo USB DAW. Ponto do sinal, influência de mute, fader e filtros, e existência de canais adicionais dependem de documentação específica e teste; não presumir que todos os sinais sejam secos ou pós-fader.
+
+## Roteiro de verificação física — não executado
+
+Realizar fora de apresentação, com a pessoa responsável e alterações de mesa combinadas previamente. Não transmitir comandos de voz nem controlar a mesa durante a verificação de captura.
+
+1. Registrar modelo e firmware, Windows, driver e versão, backend/biblioteca, dispositivo, taxa/formato negociados, porta USB usada, patch e estado relevante. Registrar a numeração de cada API e sua base, sem dados pessoais ou gravações desnecessárias.
+2. Ligar um microfone a uma entrada física identificada; conferir seu canal de mesa e o caminho físico. Produzir sinal identificável apenas nessa fonte e observar as vias USB, inclusive as inesperadas. Registrar a via correspondente, possíveis duplicações e evidência. Não deduzir a identidade pelo nome.
+3. Repetir com uma segunda fonte conhecida, primeiro isoladamente e depois simultaneamente. Conferir que as duas vias permanecem distinguíveis e não trocadas; registrar vazamento ou duplicação. Repetir com mute e com mudanças de fader/roteamento apenas quando cada alteração estiver combinada; restaurar o estado anterior.
+4. Conferir, quando disponível, o comportamento após desconexão/reconexão USB, reinício e alterações de configuração, sem repetir ações anteriores. Identificar se houve mudança de índice ou formato e se a associação segue comprovável. Registrar falhas, indisponibilidade e diferenças por backend.
+5. Para cada vínculo, registrar microfone/equipamento → porta física → canal/roteamento da mesa → via USB observada → entrada e canal do capturador → origem do evento. Só marcar utilizável para comandos depois de verificar a cadeia e o uso do equipamento no evento. Reter evidência, data e condições; falta de identidade estável ou alteração relevante invalida a confiança e exige nova verificação.
+
+Critérios de aceite futuro: duas fontes identificadas permanecem separadas; formatos e numeração são registrados; perda e reconexão não atribuem nem executam comandos indevidos; um vínculo não verificável impede comandos; comportamento de mute e demais controles é documentado como observado. Um resultado em um firmware/driver não comprova outro. Testes automatizados futuros devem simular múltiplas vias, erros, cancelamento, perda de blocos, reconexão, mudança de índice e resultados tardios, sem mesa física.

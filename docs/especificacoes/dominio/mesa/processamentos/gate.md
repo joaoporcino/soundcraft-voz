@@ -2,7 +2,7 @@
 nome: "Gate"
 resumo: "Contrato proposto de gate no modelo da mesa."
 status: "em_construcao"
-ultima_alteracao: "2026-11-25"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["../canal.md", "https://www.harmanaudio.in/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwce13b735/pdfs/Soundcraft_ui24r_Manual_V1.0_Web.pdf", "https://manual.yamaha.com/pa/mixers/dm3/rm/en-US/6346142603.html"]
 ---
 ## Situação atual
@@ -27,32 +27,32 @@ O gate reduz o sinal conforme limiar e dinâmica; não confundir o sinal process
     {
       "nome": "ativo",
       "tipo": "booleano",
-      "restricoes": "quando suportado e conhecido; obrigatoriedade, formato de valor nao observado e capacidade pendentes"
+      "restricoes": "quando suportado e conhecido; obrigatoriedade, formato de valor nao observado e capacidade pendentes; Classificação: configuração de ativação do processamento; valor corrente deve ser observado em memória. Pode integrar configuração nativa salva, mas inclusão e recuperação dependem da mesa/adapter e ainda não foram confirmadas."
     },
     {
       "nome": "thresholdDb",
       "tipo": "numero ou menos infinito",
-      "restricoes": "limiar em dB quando suportado; representacao de infinito e limites pendentes"
+      "restricoes": "limiar em dB quando suportado; representacao de infinito e limites pendentes; Classificação: parâmetro de configuração (limiar do processador); valor corrente observado em memória e possível inclusão em configuração nativa salva dependem da mesa. O adapter precisa definir leitura e recuperação deste campo antes de tratá-lo como atual."
     },
     {
       "nome": "attackMs",
       "tipo": "numero",
-      "restricoes": "tempo em milissegundos quando suportado; faixa e obrigatoriedade dependem da mesa"
+      "restricoes": "tempo em milissegundos quando suportado; faixa e obrigatoriedade dependem da mesa; Classificação: parâmetro de configuração (tempo de ataque); valor corrente observado em memória e possível inclusão em configuração nativa salva dependem da mesa. O adapter precisa definir leitura e recuperação deste campo antes de tratá-lo como atual."
     },
     {
       "nome": "holdMs",
       "tipo": "numero",
-      "restricoes": "tempo em milissegundos quando suportado; faixa e obrigatoriedade dependem da mesa"
+      "restricoes": "tempo em milissegundos quando suportado; faixa e obrigatoriedade dependem da mesa; Classificação: parâmetro de configuração (tempo de retenção); valor corrente observado em memória e possível inclusão em configuração nativa salva dependem da mesa. O adapter precisa definir leitura e recuperação deste campo antes de tratá-lo como atual."
     },
     {
       "nome": "releaseMs",
       "tipo": "numero",
-      "restricoes": "tempo em milissegundos quando suportado; faixa e obrigatoriedade dependem da mesa"
+      "restricoes": "tempo em milissegundos quando suportado; faixa e obrigatoriedade dependem da mesa; Classificação: parâmetro de configuração (tempo de liberação); valor corrente observado em memória e possível inclusão em configuração nativa salva dependem da mesa. O adapter precisa definir leitura e recuperação deste campo antes de tratá-lo como atual."
     },
     {
       "nome": "depthDb",
       "tipo": "numero ou menos infinito",
-      "restricoes": "atenuacao em dB quando suportada; convencao de sinal, representacao e faixa dependem da mesa"
+      "restricoes": "atenuacao em dB quando suportada; convencao de sinal, representacao e faixa dependem da mesa; Classificação: parâmetro de configuração (atenuação do gate); valor corrente observado em memória e possível inclusão em configuração nativa salva dependem da mesa. O adapter precisa definir leitura e recuperação deste campo antes de tratá-lo como atual."
     }
   ],
   "referencias_entidades": [
@@ -109,6 +109,11 @@ A tabela do manual apresenta threshold −∞ a +6 dB, attack 1–400 ms, hold 1
 ## Comparação e limitações
 
 A Yamaha DM3 inclui escolha de key-in e decay; esses recursos não devem ser inventados como controles universais do gate. A relação entre decay e release precisa ser verificada antes de qualquer tradução. [Documentação oficial de comparação](https://manual.yamaha.com/pa/mixers/dm3/rm/en-US/6346142603.html). Comandos, assinaturas, representação executável de valores desconhecidos, conversão do protocolo, precisão, persistência e sincronização continuam pendentes. Alteração enviada não significa alteração confirmada.
+
+## Ciclo de vida, ressincronização e invalidação
+
+
+Estado observado da mesa é uma projeção em memória: após reinício/desconexão, ressincronizar pelo adapter antes de tratá-lo como atual; não restaurar cópia antiga nem reaplicar automaticamente. Configuração nativa da mesa, configuração salva pelo sistema e cadastro são ciclos distintos. Fonte, persistência e leitura de cada campo dependem do contrato e da capacidade comprovada do adapter; não se presume esquema SQLite.
 
 ## Métodos de domínio propostos
 

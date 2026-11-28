@@ -2,7 +2,7 @@
 nome: "Saída digital"
 resumo: "Modelo de domínio proposto para saída digital."
 status: "em_construcao"
-ultima_alteracao: "2026-11-25"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["equipamento-mesa.md"]
 ---
 ## Situação atual
@@ -31,37 +31,37 @@ Uma saída lógica pode ser principal, auxiliar ou outra suportada pela mesa. Na
     {
       "nome": "id",
       "tipo": "identificador",
-      "restricoes": "unico no escopo da mesa; formato pendente"
+      "restricoes": "unico no escopo da mesa; formato pendente; Classificação: identidade da entidade; fonte (gerada pelo sistema ou fornecida pela mesa) não definida. Decidir a autoridade e o mapeamento antes de sincronizar, para evitar colisões ou troca de identidade."
     },
     {
       "nome": "codigo",
       "tipo": "texto",
-      "restricoes": "identificacao na mesa; formato pendente"
+      "restricoes": "identificacao na mesa; formato pendente; Classificação: identificador ou metadado fornecido/observado pela mesa conforme a restrição; escopo, estabilidade e atualização continuam sujeitos ao adapter."
     },
     {
       "nome": "nome",
       "tipo": "texto",
-      "restricoes": "presenca e limites pendentes"
+      "restricoes": "presenca e limites pendentes; Classificação: dado descritivo/metadado (nome); fonte de verdade entre cadastro, adapter e mesa ainda não definida. Definir autoridade e atualização para evitar sobrescrita ou valor obsoleto."
     },
     {
       "nome": "tipo",
       "tipo": "tipo de saida",
-      "restricoes": "por exemplo principal ou auxiliar; conjunto permitido depende da mesa"
+      "restricoes": "por exemplo principal ou auxiliar; conjunto permitido depende da mesa; Classificação: dado descritivo/metadado (tipo); fonte de verdade entre cadastro, adapter e mesa ainda não definida. Definir autoridade e atualização para evitar sobrescrita ou valor obsoleto."
     },
     {
       "nome": "faderGeral",
       "tipo": "controle de nivel",
-      "restricoes": "nivel final da mixagem quando disponivel; representacao e limites dependem da mesa"
+      "restricoes": "nivel final da mixagem quando disponivel; representacao e limites dependem da mesa; Classificação: parâmetro de configuração (nível geral de saída); valor corrente observado em memória e possível inclusão em configuração nativa salva dependem da mesa. O adapter precisa definir leitura e recuperação deste campo antes de tratá-lo como atual."
     },
     {
       "nome": "equilibrioGeral",
       "tipo": "controle opcional de equilibrio",
-      "restricoes": "balance geral da saida estereo quando suportado; unidade, faixa, valores, efeitos e representacao dependem da mesa e do adapter; desconhecido nao significa centralizado"
+      "restricoes": "balance geral da saida estereo quando suportado; unidade, faixa, valores, efeitos e representacao dependem da mesa e do adapter; desconhecido nao significa centralizado; Classificação: parâmetro de configuração (equilíbrio estéreo geral); valor corrente observado em memória e possível inclusão em configuração nativa salva dependem da mesa. O adapter precisa definir leitura e recuperação deste campo antes de tratá-lo como atual."
     },
     {
       "nome": "equalizadorGrafico",
       "tipo": "referencia ou objeto modelo.equalizador_grafico",
-      "restricoes": "quando a saida e a mesa suportam; composicao e persistencia pendentes"
+      "restricoes": "quando a saida e a mesa suportam; composicao e persistencia pendentes; Classificação: relação/visão para equalizadorGrafico, não um valor do processador. Se é cadastrada pelo sistema ou observada na mesa, e sua persistência, ainda depende da fonte; definir no contrato de origem para não duplicar estado."
     }
   ],
   "referencias_entidades": [
@@ -90,6 +90,11 @@ Uma saída lógica pode ser principal, auxiliar ou outra suportada pela mesa. Na
 
 
 Quando suportado, a saída pode ter um [equalizador gráfico](processamentos/equalizador-grafico.md); isso não implica que todas as saídas ou mesas tenham esse recurso.
+
+## Ciclo de vida, ressincronização e invalidação
+
+
+Estado observado da mesa é uma projeção em memória: após reinício/desconexão, ressincronizar pelo adapter antes de tratá-lo como atual; não restaurar cópia antiga nem reaplicar automaticamente. Configuração nativa da mesa, configuração salva pelo sistema e cadastro são ciclos distintos. Fonte, persistência e leitura de cada campo dependem do contrato e da capacidade comprovada do adapter; não se presume esquema SQLite.
 
 ## Métodos de domínio propostos
 

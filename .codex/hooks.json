@@ -1,0 +1,32 @@
+{
+  "description": "Orientar revisão de metas no projeto Soundcraft; verificações heurísticas e consultivas.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/goal-review-hook.mjs\"",
+            "commandWindows": "powershell -NoProfile -Command \"$p = Join-Path (git rev-parse --show-toplevel) 'scripts/goal-review-hook.mjs'; node $p\"",
+            "timeout": 10,
+            "statusMessage": "Revisando orientações para a meta"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "(^|[._])create_goal$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/goal-review-hook.mjs\"",
+            "commandWindows": "powershell -NoProfile -Command \"$p = Join-Path (git rev-parse --show-toplevel) 'scripts/goal-review-hook.mjs'; node $p\"",
+            "timeout": 10,
+            "statusMessage": "Conferindo critérios da meta"
+          }
+        ]
+      }
+    ]
+  }
+}

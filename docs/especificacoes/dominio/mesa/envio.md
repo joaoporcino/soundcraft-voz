@@ -2,7 +2,7 @@
 nome: "Envio de canal"
 resumo: "Modelo de domínio proposto para envio de canal."
 status: "em_construcao"
-ultima_alteracao: "2026-11-25"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["equipamento-mesa.md"]
 ---
 ## Situação atual
@@ -33,37 +33,37 @@ O `pan` de [Canal](canal.md) representa a contribuição para a mixagem principa
     {
       "nome": "canal",
       "tipo": "referencia",
-      "restricoes": "canal de origem da contribuicao"
+      "restricoes": "canal de origem da contribuicao; Classificação: relação/visão para canal, não um valor do processador. Se é cadastrada pelo sistema ou observada na mesa, e sua persistência, ainda depende da fonte; definir no contrato de origem para não duplicar estado."
     },
     {
       "nome": "saida",
       "tipo": "referencia",
-      "restricoes": "mixagem ou saida logica de destino"
+      "restricoes": "mixagem ou saida logica de destino; Classificação: relação/visão para saida, não um valor do processador. Se é cadastrada pelo sistema ou observada na mesa, e sua persistência, ainda depende da fonte; definir no contrato de origem para não duplicar estado."
     },
     {
       "nome": "fader",
       "tipo": "controle de nivel",
-      "restricoes": "nivel individual da contribuicao; formato, unidade e limites pendentes"
+      "restricoes": "nivel individual da contribuicao; formato, unidade e limites pendentes; Classificação: parâmetro de configuração (nível individual do envio); valor corrente observado em memória e possível inclusão em configuração nativa salva dependem da mesa. O adapter precisa definir leitura e recuperação deste campo antes de tratá-lo como atual."
     },
     {
       "nome": "pan",
       "tipo": "controle de posicionamento opcional",
-      "restricoes": "pan ou balance proprio desta contribuicao quando a mesa e a via oferecerem controle independente; valor, unidade, faixa e aplicabilidade dependem de capacidade; ausencia ou desconhecimento nao significa centralizado; suporte Ui24R ainda nao comprovado"
+      "restricoes": "pan ou balance proprio desta contribuicao quando a mesa e a via oferecerem controle independente; valor, unidade, faixa e aplicabilidade dependem de capacidade; ausencia ou desconhecimento nao significa centralizado; suporte Ui24R ainda nao comprovado; Classificação: parâmetro de configuração (posicionamento/pan); valor corrente observado em memória e possível inclusão em configuração nativa salva dependem da mesa. O adapter precisa definir leitura e recuperação deste campo antes de tratá-lo como atual."
     },
     {
       "nome": "mute",
       "tipo": "controle",
-      "restricoes": "disponivel quando suportado; representacao pendente"
+      "restricoes": "disponivel quando suportado; representacao pendente; Classificação: configuração de estado de mute; valor corrente deve ser observado em memória. Pode integrar configuração nativa salva, mas inclusão e recuperação dependem da mesa/adapter e ainda não foram confirmadas."
     },
     {
       "nome": "prePosFader",
       "tipo": "controle",
-      "restricoes": "quando suportado; ponto relativo ao fader do canal e distinto do ponto de processamento"
+      "restricoes": "quando suportado; ponto relativo ao fader do canal e distinto do ponto de processamento; Classificação: configuração de posição pré/pós-fader; valor corrente deve ser observado em memória. Pode integrar configuração nativa salva, mas inclusão e recuperação dependem da mesa/adapter e ainda não foram confirmadas."
     },
     {
       "nome": "pontoCaptacao",
       "tipo": "controle ou referencia",
-      "restricoes": "ponto no caminho de sinal quando configuravel; valores dependem da mesa"
+      "restricoes": "ponto no caminho de sinal quando configuravel; valores dependem da mesa; Classificação: relação/visão para pontoCaptacao, não um valor do processador. Se é cadastrada pelo sistema ou observada na mesa, e sua persistência, ainda depende da fonte; definir no contrato de origem para não duplicar estado."
     }
   ],
   "referencias_entidades": [
@@ -96,6 +96,11 @@ O `pan` de [Canal](canal.md) representa a contribuição para a mixagem principa
   "limitacoes": "Modelo de dominio proposto; nao implementado nem validado em equipamento. Formato de persistencia, metodos e limites dependem de especificacao. Metodos propostos incompletos: tipos executaveis, erros, capacidades e exposicao pendentes; nao implementados."
 }
 ```
+
+## Ciclo de vida, ressincronização e invalidação
+
+
+Estado observado da mesa é uma projeção em memória: após reinício/desconexão, ressincronizar pelo adapter antes de tratá-lo como atual; não restaurar cópia antiga nem reaplicar automaticamente. Configuração nativa da mesa, configuração salva pelo sistema e cadastro são ciclos distintos. Fonte, persistência e leitura de cada campo dependem do contrato e da capacidade comprovada do adapter; não se presume esquema SQLite.
 
 ## Métodos de domínio propostos
 

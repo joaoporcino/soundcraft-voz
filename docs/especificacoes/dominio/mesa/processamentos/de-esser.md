@@ -2,7 +2,7 @@
 nome: "De-esser"
 resumo: "Contrato proposto de de-esser no modelo da mesa."
 status: "em_construcao"
-ultima_alteracao: "2026-11-24"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["../canal.md", "https://www.harmanaudio.in/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwce13b735/pdfs/Soundcraft_ui24r_Manual_V1.0_Web.pdf", "https://manual.yamaha.com/pa/mixers/RIVAGE_PM_series/en-US/10776910603.html"]
 ---
 ## Situação atual
@@ -27,22 +27,22 @@ Processamento dinâmico associado a frequências de sibilância. Não é uma ban
     {
       "nome": "ativo",
       "tipo": "booleano",
-      "restricoes": "quando suportado e conhecido; obrigatoriedade, formato de valor nao observado e capacidade pendentes"
+      "restricoes": "quando suportado e conhecido; obrigatoriedade, formato de valor nao observado e capacidade pendentes; Classificação: configuração de ativação do processamento; valor corrente deve ser observado em memória. Pode integrar configuração nativa salva, mas inclusão e recuperação dependem da mesa/adapter e ainda não foram confirmadas."
     },
     {
       "nome": "frequenciaHz",
       "tipo": "numero",
-      "restricoes": "frequencia central em Hz quando suportada; faixa e obrigatoriedade dependem da mesa"
+      "restricoes": "frequencia central em Hz quando suportada; faixa e obrigatoriedade dependem da mesa; Classificação: parâmetro de configuração (frequência da banda); valor corrente observado em memória e possível inclusão em configuração nativa salva dependem da mesa. O adapter precisa definir leitura e recuperação deste campo antes de tratá-lo como atual."
     },
     {
       "nome": "thresholdDb",
       "tipo": "numero",
-      "restricoes": "limiar em dB quando suportado; faixa e obrigatoriedade dependem da mesa"
+      "restricoes": "limiar em dB quando suportado; faixa e obrigatoriedade dependem da mesa; Classificação: parâmetro de configuração (limiar do processador); valor corrente observado em memória e possível inclusão em configuração nativa salva dependem da mesa. O adapter precisa definir leitura e recuperação deste campo antes de tratá-lo como atual."
     },
     {
       "nome": "ratio",
       "tipo": "numero ou infinito",
-      "restricoes": "razao de atenuacao quando suportada; representacao de infinito e limites pendentes"
+      "restricoes": "razao de atenuacao quando suportada; representacao de infinito e limites pendentes; Classificação: parâmetro de configuração (relação de compressão); valor corrente observado em memória e possível inclusão em configuração nativa salva dependem da mesa. O adapter precisa definir leitura e recuperação deste campo antes de tratá-lo como atual."
     }
   ],
   "referencias_entidades": [
@@ -97,6 +97,11 @@ O manual apresenta frequência 2–15 kHz, threshold −90 a +6 dB e razão de 1
 ## Comparação e limitações
 
 Outros processadores podem oferecer parâmetros como tipo de filtro e Q; isso não os torna parâmetros confirmados da Ui24R. [Documentação oficial de comparação](https://manual.yamaha.com/pa/mixers/RIVAGE_PM_series/en-US/10776910603.html). Comandos, assinaturas, representação executável de valores desconhecidos, conversão do protocolo, precisão, persistência e sincronização continuam pendentes. Alteração enviada não significa alteração confirmada.
+
+## Ciclo de vida, ressincronização e invalidação
+
+
+Estado observado da mesa é uma projeção em memória: após reinício/desconexão, ressincronizar pelo adapter antes de tratá-lo como atual; não restaurar cópia antiga nem reaplicar automaticamente. Configuração nativa da mesa, configuração salva pelo sistema e cadastro são ciclos distintos. Fonte, persistência e leitura de cada campo dependem do contrato e da capacidade comprovada do adapter; não se presume esquema SQLite.
 
 ## Métodos de domínio propostos
 

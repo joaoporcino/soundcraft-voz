@@ -2,7 +2,7 @@
 nome: "Canal"
 resumo: "Contrato proposto do canal de áudio, controles, processamentos e relacionamentos com a mesa."
 status: "em_construcao"
-ultima_alteracao: "2026-11-25"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["equipamento-mesa.md", "entrada-digital.md", "envio.md", "vinculo-estereo.md", "roteamento-mesa.md", "https://www.harmanaudio.in/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwce13b735/pdfs/Soundcraft_ui24r_Manual_V1.0_Web.pdf"]
 ---
 ## Situação atual
@@ -27,92 +27,92 @@ O canal reúne controles e processamentos de áudio. A entrada digital associada
     {
       "nome": "id",
       "tipo": "identificador",
-      "restricoes": "identificador do canal no modelo; unico no escopo da mesa; formato e obrigatoriedade pendentes"
+      "restricoes": "identificador do canal no modelo; unico no escopo da mesa; formato e obrigatoriedade pendentes; Classificação: identidade da entidade; fonte (gerada pelo sistema ou fornecida pela mesa) não definida. Decidir a autoridade e o mapeamento antes de sincronizar, para evitar colisões ou troca de identidade."
     },
     {
       "nome": "codigo",
       "tipo": "texto",
-      "restricoes": "identificacao na mesa; formato e obrigatoriedade pendentes"
+      "restricoes": "identificacao na mesa; formato e obrigatoriedade pendentes; Classificação: identificador ou metadado fornecido/observado pela mesa conforme a restrição; escopo, estabilidade e atualização continuam sujeitos ao adapter."
     },
     {
       "nome": "nome",
       "tipo": "texto",
-      "restricoes": "presenca e limites pendentes"
+      "restricoes": "presenca e limites pendentes; Classificação: dado descritivo/metadado (nome); fonte de verdade entre cadastro, adapter e mesa ainda não definida. Definir autoridade e atualização para evitar sobrescrita ou valor obsoleto."
     },
     {
       "nome": "cor",
       "tipo": "representacao de cor",
-      "restricoes": "presenca e valores pendentes"
+      "restricoes": "presenca e valores pendentes; Classificação: parâmetro de configuração (cor de apresentação do canal); valor corrente observado em memória e possível inclusão em configuração nativa salva dependem da mesa. O adapter precisa definir leitura e recuperação deste campo antes de tratá-lo como atual."
     },
     {
       "nome": "entradaDigital",
       "tipo": "referencia",
-      "restricoes": "referencia a modelo.entrada_digital quando aplicavel; cardinalidade, obrigatoriedade e canais sem entrada pendentes"
+      "restricoes": "referencia a modelo.entrada_digital quando aplicavel; cardinalidade, obrigatoriedade e canais sem entrada pendentes; Classificação: relação/visão para entradaDigital, não um valor do processador. Se é cadastrada pelo sistema ou observada na mesa, e sua persistência, ainda depende da fonte; definir no contrato de origem para não duplicar estado."
     },
     {
       "nome": "ganho",
       "tipo": "controle de ganho",
-      "restricoes": "valor e unidade conforme adapter e mesa; existencia e localizacao do controle dependem da fonte e da mesa; formato e limites pendentes"
+      "restricoes": "valor e unidade conforme adapter e mesa; existencia e localizacao do controle dependem da fonte e da mesa; formato e limites pendentes; Classificação: parâmetro de configuração (ganho de entrada); valor corrente observado em memória e possível inclusão em configuração nativa salva dependem da mesa. O adapter precisa definir leitura e recuperação deste campo antes de tratá-lo como atual."
     },
     {
       "nome": "equalizador",
       "tipo": "modelo.equalizador_parametrico",
-      "restricoes": "quando suportado; contrato do equalizador parametrico; outros tipos de EQ pendentes"
+      "restricoes": "quando suportado; contrato do equalizador parametrico; outros tipos de EQ pendentes; Classificação: relação/visão para equalizador, não um valor do processador. Se é cadastrada pelo sistema ou observada na mesa, e sua persistência, ainda depende da fonte; definir no contrato de origem para não duplicar estado."
     },
     {
       "nome": "filtroPassaAltas",
       "tipo": "modelo.filtro_passa_altas",
-      "restricoes": "quando suportado; presenca e limites por mesa"
+      "restricoes": "quando suportado; presenca e limites por mesa; Classificação: relação/visão para filtroPassaAltas, não um valor do processador. Se é cadastrada pelo sistema ou observada na mesa, e sua persistência, ainda depende da fonte; definir no contrato de origem para não duplicar estado."
     },
     {
       "nome": "filtroPassaBaixas",
       "tipo": "modelo.filtro_passa_baixas",
-      "restricoes": "quando suportado; presenca e limites por mesa"
+      "restricoes": "quando suportado; presenca e limites por mesa; Classificação: relação/visão para filtroPassaBaixas, não um valor do processador. Se é cadastrada pelo sistema ou observada na mesa, e sua persistência, ainda depende da fonte; definir no contrato de origem para não duplicar estado."
     },
     {
       "nome": "deEsser",
       "tipo": "modelo.de_esser",
-      "restricoes": "quando suportado; presenca e limites por mesa"
+      "restricoes": "quando suportado; presenca e limites por mesa; Classificação: relação/visão para deEsser, não um valor do processador. Se é cadastrada pelo sistema ou observada na mesa, e sua persistência, ainda depende da fonte; definir no contrato de origem para não duplicar estado."
     },
     {
       "nome": "gate",
       "tipo": "modelo.gate",
-      "restricoes": "quando suportado; parametros e limites por mesa no contrato de gate"
+      "restricoes": "quando suportado; parametros e limites por mesa no contrato de gate; Classificação: relação/visão para gate, não um valor do processador. Se é cadastrada pelo sistema ou observada na mesa, e sua persistência, ainda depende da fonte; definir no contrato de origem para não duplicar estado."
     },
     {
       "nome": "compressor",
       "tipo": "modelo.compressor",
-      "restricoes": "quando suportado; parametros e limites por mesa no contrato do compressor"
+      "restricoes": "quando suportado; parametros e limites por mesa no contrato do compressor; Classificação: relação/visão para compressor, não um valor do processador. Se é cadastrada pelo sistema ou observada na mesa, e sua persistência, ainda depende da fonte; definir no contrato de origem para não duplicar estado."
     },
     {
       "nome": "efeitos",
       "tipo": "visao de envios a processadores de efeito",
-      "restricoes": "relacao de envio; configuracao global do processador nao e copiada no canal"
+      "restricoes": "relacao de envio; configuracao global do processador nao e copiada no canal; Classificação: relação/visão para efeitos, não um valor do processador. Se é cadastrada pelo sistema ou observada na mesa, e sua persistência, ainda depende da fonte; definir no contrato de origem para não duplicar estado."
     },
     {
       "nome": "sintetizador",
       "tipo": "processamento ou referencia",
-      "restricoes": "somente quando suportado; identificacao, parametros e representacao pendentes; modelagem de amplificador nao comprova sintetizador"
+      "restricoes": "somente quando suportado; identificacao, parametros e representacao pendentes; modelagem de amplificador nao comprova sintetizador; Classificação: relação/visão para sintetizador, não um valor do processador. Se é cadastrada pelo sistema ou observada na mesa, e sua persistência, ainda depende da fonte; definir no contrato de origem para não duplicar estado."
     },
     {
       "nome": "mute",
       "tipo": "controle de ativacao",
-      "restricoes": "quando suportado; estado, representacao e efeitos dependem do canal e da mesa; distinto do mute de envio"
+      "restricoes": "quando suportado; estado, representacao e efeitos dependem do canal e da mesa; distinto do mute de envio; Classificação: configuração de estado de mute; valor corrente deve ser observado em memória. Pode integrar configuração nativa salva, mas inclusão e recuperação dependem da mesa/adapter e ainda não foram confirmadas."
     },
     {
       "nome": "pan",
       "tipo": "controle de posicionamento",
-      "restricoes": "controle da contribuicao para a mixagem principal quando suportado; mono: pan, estereo: balance quando aplicavel; representacao, unidade, limites e mapeamento pendentes"
+      "restricoes": "controle da contribuicao para a mixagem principal quando suportado; mono: pan, estereo: balance quando aplicavel; representacao, unidade, limites e mapeamento pendentes; Classificação: parâmetro de configuração (posicionamento/pan); valor corrente observado em memória e possível inclusão em configuração nativa salva dependem da mesa. O adapter precisa definir leitura e recuperação deste campo antes de tratá-lo como atual."
     },
     {
       "nome": "envios",
       "tipo": "visao de referencias a modelo.envio",
-      "restricoes": "consulta dos envios cuja origem e este canal; nao duplicar estado; ausencia de registro nao significa nivel menos infinito"
+      "restricoes": "consulta dos envios cuja origem e este canal; nao duplicar estado; ausencia de registro nao significa nivel menos infinito; Classificação: relação/visão para envios, não um valor do processador. Se é cadastrada pelo sistema ou observada na mesa, e sua persistência, ainda depende da fonte; definir no contrato de origem para não duplicar estado."
     },
     {
       "nome": "vinculosEstereo",
       "tipo": "visao de referencias a modelo.vinculo_estereo",
-      "restricoes": "consulta dos vinculos dos quais o canal participa; parametros efetivamente vinculados dependem da mesa"
+      "restricoes": "consulta dos vinculos dos quais o canal participa; parametros efetivamente vinculados dependem da mesa; Classificação: relação/visão para vinculosEstereo, não um valor do processador. Se é cadastrada pelo sistema ou observada na mesa, e sua persistência, ainda depende da fonte; definir no contrato de origem para não duplicar estado."
     }
   ],
   "referencias_entidades": [
@@ -193,6 +193,11 @@ O canal reúne controles e processamentos de áudio. A entrada digital associada
 As assinaturas executáveis e responsabilidades completas de criação, consulta, alteração, sincronização, validação, autorização e confirmação ainda não foram definidas; os métodos propostos estão no contrato estruturado. O manual Ui24R (seção 4.2) descreve um fader de canal que ajusta o nível na mixagem estéreo master, enquanto as seções 4.3–4.3.1 distinguem envios AUX por canal e fader AUX Master. O candidato a método para alterar esse fader está bloqueado: o contrato de [Envio](envio.md) ainda não decide se a contribuição do canal para a saída master será modelada como envio ou como controle próprio, e duplicar o estado não é aceitável. Resolver essa relação antes de registrar método/campo; não generalizar a Ui24R para outras mesas. Nenhum método deste contrato deve ser tratado como implementado. Não houve teste de mesa ou áudio nesta revisão.
 
 A pesquisa anterior utilizou o [manual oficial Ui24R v1.0](https://www.harmanaudio.in/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwce13b735/pdfs/Soundcraft_ui24r_Manual_V1.0_Web.pdf), seções 2.3, 4.2.1 e 4.3, para o caminho de áudio e o vínculo estéreo. O manual descreve modelagem de amplificador em determinadas entradas; isso não demonstra um sintetizador. Parâmetros e capacidades devem ser conferidos para a versão e o equipamento efetivos.
+
+## Ciclo de vida, ressincronização e invalidação
+
+
+Estado observado da mesa é uma projeção em memória: após reinício/desconexão, ressincronizar pelo adapter antes de tratá-lo como atual; não restaurar cópia antiga nem reaplicar automaticamente. Configuração nativa da mesa, configuração salva pelo sistema e cadastro são ciclos distintos. Fonte, persistência e leitura de cada campo dependem do contrato e da capacidade comprovada do adapter; não se presume esquema SQLite.
 
 ## Métodos de domínio propostos
 

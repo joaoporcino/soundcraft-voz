@@ -2,7 +2,7 @@
 nome: "Regras do projeto"
 resumo: "Documento do projeto: Regras do projeto."
 status: "nao_avaliado"
-ultima_alteracao: "2026-11-24"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["docs/plano-de-execucao.md", "docs/arquitetura.md"]
 ---
 # Regras do projeto
@@ -15,6 +15,9 @@ links_referencia: ["docs/plano-de-execucao.md", "docs/arquitetura.md"]
 
 ## Planejamento e execução
 
+- Ao criar ou propor um loop de meta (`goal`), formular uma instrução concreta com objetivo e resultado esperado, escopo e exclusões, fontes e evidências, etapas e dependências, entregáveis, validações e critérios de aceite verificáveis, critérios de parada, tratamento de bloqueios e formato do relato final. Adequar o detalhe ao trabalho e explicitar limites de custo e ações externas quando aplicáveis; não concluir a meta com critérios pendentes nem confundir plano com implementação validada.
+- Ao formular ou revisar metas neste projeto, use a [skill modelar-metas](.agents/skills/modelar-metas/SKILL.md) para revisar semanticamente os critérios antes de criar a meta. O hook local de apoio é consultivo e não garante interceptação de todos os caminhos do Codex.
+- Para atividades simples, independentes e adequadas à delegação dentro de uma meta, preferir subagentes Luna quando disponíveis e autorizados pelas instruções vigentes; atribuir escopo e resultado verificáveis, coordenar alterações concorrentes e revisar suas conclusões. A indisponibilidade do modelo não impede o trabalho; não delegar dados sensíveis sem necessidade nem substituir a responsabilidade de integração e validação do agente principal.
 - Antes de qualquer implementação, consulte [docs/arquitetura.md](docs/arquitetura.md) e [docs/plano-de-execucao.md](docs/plano-de-execucao.md). Siga as decisões de arquitetura aplicáveis e identifique a fase, as tarefas, as dependências e os critérios de validação relacionados ao trabalho.
 - Antes de cada implementação, analise também as especificações e os demais documentos relacionados para identificar possíveis conflitos com o comportamento solicitado, decisões existentes ou evidências. Se encontrar conflito, avise o usuário, explique os impactos e registre a resolução nos documentos pertinentes; peça esclarecimento apenas quando a decisão necessária não puder ser tomada com as instruções e o contexto disponíveis.
 - Ao final de cada implementação, mesmo quando não houver conflito, revise e atualize sempre a documentação afetada, incluindo o plano e as especificações aplicáveis, para refletir o comportamento entregue, as evidências e as limitações. Quando algum documento revisado não precisar de alteração, não faça uma edição artificial apenas para cumprir a regra.
@@ -26,6 +29,7 @@ links_referencia: ["docs/plano-de-execucao.md", "docs/arquitetura.md"]
 
 ## Especificações e automações
 
+- Para pesquisas de integração e evolução da documentação, siga os princípios e o fluxo em [docs/arquitetura.md](docs/arquitetura.md#documentação-rastreabilidade-e-investigação-de-integrações): delimite escopo e critérios antes da pesquisa, mantenha uma fonte responsável por informação e registre evidências, pendências e limites sem repetir conteúdo. A matriz estruturada e a skill mencionadas ali são propostas futuras, não ferramentas já existentes.
 - Todo documento Markdown do projeto deve manter o cabeçalho YAML definido em `docs/especificacoes/dominio/formato.md`, incluindo data da alteração, status fundamentado, nome, resumo e links de referência. Não classifique como implementado ou validado sem evidência.
 - Documente estruturas de dados e contratos com campos, tipos, obrigatoriedade, valores permitidos, relações e regras suficientemente explícitos para implementação e validação, seguindo sempre o padrão único e versionado de contrato estruturado em `docs/especificacoes/dominio/formato.md`. Preserve identificadores e nomes de campos estáveis, registre fontes verificáveis e mantenha os dados estruturados coerentes com o texto, pensando na futura conferência automática com o código. Exemplos JSON ilustram o contrato, mas não o substituem. Identifique decisões provisórias como tais e registre questões ainda indefinidas com seu impacto, sem inventar comportamento nem apresentar propostas como código implementado. Ao encontrar lacunas relevantes durante a implementação, investigue as fontes e peça a decisão indispensável quando não houver base para resolvê-la.
 - Ao criar, alterar, mover ou remover contratos em `docs/especificacoes/` ou `docs/sistema-atual/dominio/`, execute `npm run docs:map` para atualizar `docs/especificacoes/dominio/mapa-gerado.md` e confira o resultado com `npm run docs:map:check`. Inclua o mapa atualizado na entrega. A geração apresenta referências declaradas, não comprova cardinalidade, implementação ou aderência ao código; revise as referências não resolvidas sem inventar entidades.

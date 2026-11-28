@@ -2,7 +2,7 @@
 nome: "Evento"
 resumo: "Modelo proposto de evento, equipe escalada, estados configuráveis e uso atual de equipamentos."
 status: "em_construcao"
-ultima_alteracao: "2026-11-25"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["../pessoas/equipe.md", "../pessoas/papel.md", "../mesa/equipamento-mesa.md", "https://www.harmanaudio.in/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwce13b735/pdfs/Soundcraft_ui24r_Manual_V1.0_Web.pdf"]
 ---
 ## Situação atual
@@ -25,42 +25,42 @@ links_referencia: ["../pessoas/equipe.md", "../pessoas/papel.md", "../mesa/equip
     {
       "nome": "codigo",
       "tipo": "texto",
-      "restricoes": "identificador apresentado para o evento; formato, unicidade e obrigatoriedade pendentes"
+      "restricoes": "identificador apresentado para o evento; formato, unicidade e obrigatoriedade pendentes; Classificação: persistido (proposto); origem: configuração do evento; atualizar com o cadastro."
     },
     {
       "nome": "nome",
       "tipo": "texto",
-      "restricoes": "nome do evento; limites e obrigatoriedade pendentes"
+      "restricoes": "nome do evento; limites e obrigatoriedade pendentes; Classificação: persistido (proposto); origem: configuração do evento; atualizar com o cadastro."
     },
     {
       "nome": "equipe",
       "tipo": "referencia a modelo.equipe",
-      "restricoes": "equipe cadastrada reutilizavel; quantidade de equipes e obrigatoriedade pendentes"
+      "restricoes": "equipe cadastrada reutilizavel; quantidade de equipes e obrigatoriedade pendentes; Classificação: persistido (proposto), apenas a associação; a equipe referenciada mantém seu próprio ciclo de vida."
     },
     {
       "nome": "participantes",
       "tipo": "colecao de referencias a modelo.participante_evento",
-      "restricoes": "pessoas e papeis ajustaveis para este evento sem alterar equipe cadastrada; quantidade e persistencia pendentes"
+      "restricoes": "pessoas e papeis ajustaveis para este evento sem alterar equipe cadastrada; quantidade pendente; Classificação: persistido (proposto), associações e papéis efetivos da escala; não persiste os cadastros referenciados."
     },
     {
       "nome": "status",
       "tipo": "referencia a estado configuravel",
-      "restricoes": "estado atual; conjunto nao fixo e regras de transicao pendentes"
+      "restricoes": "estado atual; conjunto nao fixo e regras de transicao pendentes; Classificação: persistido (proposto) como estado configurado atual; transições pendentes, sem definir etapa ativa."
     },
     {
       "nome": "usosEquipamento",
       "tipo": "colecao de referencias a modelo.uso_equipamento_evento",
-      "restricoes": "usos atuais do evento, inclusive equipamento coletivo sem participante individual; persistencia e cardinalidade pendentes"
+      "restricoes": "usos atuais do evento, inclusive equipamento coletivo sem participante individual; cardinalidade pendente; Classificação: persistido (proposto), referências aos usos atuais; substituir ao alterar atribuições, sem histórico de trocas."
     },
     {
       "nome": "equipamentosPorParticipante",
       "tipo": "visao de referencias a modelo.uso_equipamento_evento",
-      "restricoes": "visao derivada de usosEquipamento com participante atribuido; nao inclui uso coletivo sem participante nem duplica o registro"
+      "restricoes": "visao derivada de usosEquipamento com participante atribuido; nao inclui uso coletivo sem participante nem duplica o registro; Classificação: derivado de `usosEquipamento`; não persistir separadamente; recalcular quando a coleção mudar."
     },
     {
       "nome": "etapas",
       "tipo": "colecao de referencias a modelo.etapa_evento",
-      "restricoes": "etapas propostas do evento; ordenacao, quantidade e etapa ativa pendentes"
+      "restricoes": "etapas propostas do evento; ordenacao, quantidade e etapa ativa pendentes; Classificação: persistido (proposto), associação às etapas; não persiste nem possui os objetos referenciados."
     }
   ],
   "referencias_entidades": [
@@ -91,25 +91,29 @@ links_referencia: ["../pessoas/equipe.md", "../pessoas/papel.md", "../mesa/equip
 }
 ```
 
+## Persistência e ciclo de vida dos campos
+
+A persistência proposta cobre os valores próprios e associações deste contrato, não transfere propriedade dos objetos referenciados. A decisão do usuário exige recuperar o evento selecionado por último e seus vínculos após reinício; ainda faltam critério de seleção, transação/consistência da recuperação e comportamento para referências ausentes. O status aqui é estado configurado, mas não há decisão de que equivale ao status de operação ativa. `usosEquipamento` representa apenas atribuições atuais: alterações substituem o estado atual; não se cria histórico de trocas neste contrato. Persistência e recuperação não estão implementadas.
+
 ## Regras acordadas
 
 - Equipes são cadastradas e reutilizadas em eventos, inclusive em rodízios de domingo.
 - A escala de um evento pode substituir integrantes temporariamente e alterar os papéis desempenhados, sem mudar o cadastro original da equipe. Por exemplo, o dirigente pode ser uma pessoa em um evento e outra no seguinte.
 - Uma pessoa pode usar vários equipamentos de entrada e de saída, e estes podem mudar durante o evento. Para essas mudanças, guardar a configuração atual é suficiente; não foi solicitado histórico das trocas. Isso não elimina históricos de auditoria já exigidos para outros fluxos existentes.
 - Um equipamento pode ser usado no evento sem atribuição a pessoa específica, como microfone de coral. O uso fica em `usosEquipamento`; `equipamentosPorParticipante` é apenas uma visão dos usos com participante. Comandos de voz dependem de habilitação separada na origem e de atribuição individual verificável no escopo inicial.
-- Os estados do evento são configuráveis: passagem e evento ao vivo são exemplos, não uma lista fechada. Cada estado pode ter configurações próprias de acesso. Identificação de estado, escopo, transições e formato das políticas ainda precisam ser definidos.
+- Os estados do evento são configuráveis: passagem e evento ao vivo são exemplos, não uma lista fechada. Eles não mudam automaticamente os acessos atribuídos; identificação, escopo e transições ainda precisam ser definidos.
 - A troca de etapa será controlada por permissão atribuível a papéis/perfis; dirigente e operador da mesa são exemplos que o usuário deseja poder autorizar, não concessões universais automáticas.
-- Quando uma pessoa acumula papéis, seus acessos permitidos são combinados. Regras de negação explícita, conflitos, autenticação, escopo, confirmação e reavaliação em mudanças de estado ainda precisam ser definidas; a soma dos acessos não autoriza ignorar proteções de operações.
+- Quando uma pessoa acumula papéis, seus acessos permitidos são combinados; não há regras de negação explícita. Acessos permanecem até alteração explicitamente solicitada por perfil superior autorizado, sem troca automática por etapa. Hierarquia, escopo e reavaliação precisam de contrato; comandos não exigem confirmação adicional.
 
-A proposta de [gestão de acesso](../acesso/gestao-acesso.md) detalha permissões e regras por papel e contexto; ainda não define se esse contexto é a própria etapa.
+A proposta de [gestão de acesso](../acesso/gestao-acesso.md) detalha permissões por papel; a etapa não altera automaticamente os acessos.
 
-## Etapas e configurações da mesa — proposta em discussão
+## Etapas e configurações da mesa
 
-Um evento pode ter [etapas](etapa.md) operacionais como passagem de som, coral ou banda convidada. O nome **etapa** foi acordado pelo usuário. Uma possibilidade é associar à etapa uma configuração de participantes e equipamentos e, quando disponível, uma referência a uma configuração salva na mesa. Também está em discussão usar a própria etapa para definir acessos, incluindo a passagem de som; ainda não foi decidido se haverá um estado separado. A estrutura, armazenamento, transições, permissões e efeito de ativação ainda não foram decididos.
+Um evento pode ter [etapas](etapa.md) como passagem de som, coral ou banda convidada. A solicitação explícita de troca aciona as configurações da mesa vinculadas à etapa, como cue ou snapshot quando suportados; não altera automaticamente os acessos. Associação de participantes/equipamentos, armazenamento, transições e tratamento de falhas permanecem pendentes.
 
 Na Ui24R, o [manual v1.0, seção 8](https://www.harmanaudio.in/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwce13b735/pdfs/Soundcraft_ui24r_Manual_V1.0_Web.pdf) descreve show como coleção de snapshots e informa que channel safes impedem alterações nos canais protegidos durante a chamada; configurações AFS2 são tratadas separadamente. Portanto, carregar um snapshot não prova que toda a configuração da mesa foi substituída. O manual v1.0 não descreve o recurso Cue Recall introduzido na versão 3.0. O [complemento oficial v3](https://adn.harmanpro.com/product_documents/documents/7495_1548346954/Ui24R_addendum_V3_original.pdf) descreve cue como um estado parcial de mixagem salvo e recuperável rapidamente, incluindo níveis, pan, mute e opções pré/pós de envios; sua recuperação não aplica mudanças de roteamento ou tipos de processamento DSP. Isso difere da acepção de cue como entrada de uma sequência na [Allen & Heath SQ](https://support.allen-heath.com/hc/en-gb/articles/45946971277201-SQ-Saving-and-Recalling-Shows-Scenes-Libraries). Não presumir semântica equivalente entre fabricantes ou versões. A versão efetiva do equipamento e o suporte do adapter não foram verificados.
 
-Uma referência a um [recurso salvo da mesa](../mesa/configuracao-salva.md) é uma possibilidade, não garantia de suporte no adapter. Ainda não foi decidido se ativar um momento também aplicará snapshot, quem pode fazê-lo, quais confirmações serão exigidas ou como lidar com falha e aplicação parcial. Uma eventual operação deve verificar autorização, alvo e estado no momento da execução, distinguir envio de confirmação observada e não presumir atomicidade entre sistema e mesa.
+Uma referência a um [recurso salvo da mesa](../mesa/configuracao-salva.md) não garante suporte no adapter. A mudança explícita por ator autorizado solicita a aplicação do recurso vinculado, sem confirmação adicional; ordem, estado da etapa e recuperação diante de falha parcial ainda não foram definidos. Verificar autorização, alvo e capacidade; distinguir envio de efeito observado e não presumir atomicidade entre sistema e mesa.
 
 ## Pendências
 

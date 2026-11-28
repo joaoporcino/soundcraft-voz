@@ -2,7 +2,7 @@
 nome: "Filtro passa-altas"
 resumo: "Contrato proposto de filtro passa-altas no modelo da mesa."
 status: "em_construcao"
-ultima_alteracao: "2026-11-24"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["../canal.md", "https://www.harmanaudio.in/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwce13b735/pdfs/Soundcraft_ui24r_Manual_V1.0_Web.pdf", "https://support.allen-heath.com/hc/en-gb/articles/45946563062929-SQ-Processing"]
 ---
 ## Situação atual
@@ -27,17 +27,17 @@ Filtro de frequência com controle independente; sua posição no caminho de sin
     {
       "nome": "ativo",
       "tipo": "booleano",
-      "restricoes": "quando suportado e conhecido; obrigatoriedade, formato de valor nao observado e capacidade pendentes"
+      "restricoes": "quando suportado e conhecido; obrigatoriedade, formato de valor nao observado e capacidade pendentes; Classificação: configuração de ativação do processamento; valor corrente deve ser observado em memória. Pode integrar configuração nativa salva, mas inclusão e recuperação dependem da mesa/adapter e ainda não foram confirmadas."
     },
     {
       "nome": "frequenciaCorteHz",
       "tipo": "numero",
-      "restricoes": "frequencia em Hz quando suportada; limites dependem da mesa; obrigatoriedade pendente"
+      "restricoes": "frequencia em Hz quando suportada; limites dependem da mesa; obrigatoriedade pendente; Classificação: parâmetro de configuração (frequência de corte); valor corrente observado em memória e possível inclusão em configuração nativa salva dependem da mesa. O adapter precisa definir leitura e recuperação deste campo antes de tratá-lo como atual."
     },
     {
       "nome": "inclinacao",
       "tipo": "valor de inclinacao",
-      "restricoes": "quando selecionavel; unidade, valores e representacao dependem da mesa; obrigatoriedade pendente"
+      "restricoes": "quando selecionavel; unidade, valores e representacao dependem da mesa; obrigatoriedade pendente; Classificação: configuração de inclinação do filtro; valor corrente deve ser observado em memória. Pode integrar configuração nativa salva, mas inclusão e recuperação dependem da mesa/adapter e ainda não foram confirmadas."
     }
   ],
   "referencias_entidades": [
@@ -91,6 +91,11 @@ A tabela do manual apresenta frequência de corte de 20 Hz a 1 kHz e inclinaçã
 ## Comparação e limitações
 
 Na SQ, o HPF é um processo separado do EQ paramétrico; sua frequência e opções de inclinação divergem das de outros equipamentos. [Documentação oficial de comparação](https://support.allen-heath.com/hc/en-gb/articles/45946563062929-SQ-Processing). Comandos, assinaturas, representação executável de valores desconhecidos, conversão do protocolo, precisão, persistência e sincronização continuam pendentes. Alteração enviada não significa alteração confirmada.
+
+## Ciclo de vida, ressincronização e invalidação
+
+
+Estado observado da mesa é uma projeção em memória: após reinício/desconexão, ressincronizar pelo adapter antes de tratá-lo como atual; não restaurar cópia antiga nem reaplicar automaticamente. Configuração nativa da mesa, configuração salva pelo sistema e cadastro são ciclos distintos. Fonte, persistência e leitura de cada campo dependem do contrato e da capacidade comprovada do adapter; não se presume esquema SQLite.
 
 ## Métodos de domínio propostos
 

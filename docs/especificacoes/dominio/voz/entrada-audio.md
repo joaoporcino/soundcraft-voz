@@ -2,7 +2,7 @@
 nome: "Entrada de áudio do sistema"
 resumo: "Contrato proposto de entrada de áudio do sistema para captura de áudio."
 status: "em_construcao"
-ultima_alteracao: "2026-11-25"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["origem-voz.md", "../mesa/canal.md", "https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia"]
 ---
 ## Situação atual
@@ -29,32 +29,32 @@ Para captura em navegador, `getUserMedia` exige permissão do usuário e context
     {
       "nome": "identificador",
       "tipo": "identificador",
-      "restricoes": "identidade local ou informada pelo provider; formato, estabilidade e obrigatoriedade pendentes"
+      "restricoes": "identidade local ou informada pelo provider; formato, estabilidade e obrigatoriedade pendentes; Classificação: dado observado da origem/provider, não cadastro da mesa; fonte: descoberta/driver; transitório, redescobrir após reconexão; estabilidade e cache pendentes."
     },
     {
       "nome": "nome",
       "tipo": "texto",
-      "restricoes": "nome de exibicao quando conhecido; nao identifica unicamente dispositivo ou pessoa"
+      "restricoes": "nome de exibicao quando conhecido; nao identifica unicamente dispositivo ou pessoa; Classificação: dado observado da origem/provider, não cadastro da mesa; fonte: descoberta/driver; transitório, redescobrir após reconexão; estabilidade e cache pendentes."
     },
     {
       "nome": "tipo",
       "tipo": "texto",
-      "restricoes": "classificacao proposta local ou remoto; USB e rede sao propriedades da origem concreta, nao tipos de pessoa"
+      "restricoes": "classificacao proposta local ou remoto; USB e rede sao propriedades da origem concreta, nao tipos de pessoa; Classificação: atributo de classificação da origem, não identidade de hardware; fonte: declaração/configuração da origem e provider quando disponível; valor e regra de atualização pendentes."
     },
     {
       "nome": "canais",
       "tipo": "colecao de referencias a modelo.canal_captura",
-      "restricoes": "vias de audio disponibilizadas ou configuradas; quantidade e cardinalidade dependem da origem"
+      "restricoes": "vias de audio disponibilizadas ou configuradas; quantidade e cardinalidade dependem da origem; Classificação: dado observado da origem/provider, não cadastro da mesa; fonte: descoberta/driver; transitório, redescobrir após reconexão; estabilidade e cache pendentes."
     },
     {
       "nome": "equipamento",
       "tipo": "referencia a modelo.equipamento",
-      "restricoes": "quando houver equipamento cadastrado e vinculo conhecido; nao obrigatorio para todo fluxo"
+      "restricoes": "quando houver equipamento cadastrado e vinculo conhecido; nao obrigatorio para todo fluxo; Classificação: vínculo explícito opcional da origem ao equipamento cadastrado; fonte: configuração confirmada pelo operador, não descoberta do driver; decisão proposta: reter a associação entre sessões; mecanismo/esquema e identidade pendentes; revalidar quando a origem/hardware mudar."
     },
     {
       "nome": "provider",
       "tipo": "referencia a contrato de captura",
-      "restricoes": "identifica integracao que abre entrada ou recebe fluxo; identificacao, capacidade e configuracao pendentes"
+      "restricoes": "identifica integracao que abre entrada ou recebe fluxo; identificacao, capacidade e configuracao pendentes; Classificação: escolha/configuração da integração; fonte: configuração explícita do provider; decisão proposta: reter a escolha entre sessões, mecanismo/esquema não implementados; disponibilidade/capacidades atuais são observadas do provider e redescobertas após reconexão."
     }
   ],
   "referencias_entidades": [
@@ -87,13 +87,17 @@ Para captura em navegador, `getUserMedia` exige permissão do usuário e context
 
 ## Limites
 
-Operações, inicialização, cancelamento, formatos de áudio, sincronização, persistência, detecção de mudanças e tratamento de falhas ainda exigem especificação e testes. Um dispositivo indisponível ou vínculo desconhecido não deve ser interpretado como uma entrada silenciosa ou pessoa identificada.
+O [contrato de captura](../../integracoes/capturador-audio.md) define requisitos propostos para descoberta, formatos, inicialização, cancelamento e falhas; assinatura executável, sincronização, persistência e comportamento real ainda exigem definição ou testes. Um dispositivo indisponível ou vínculo desconhecido não deve ser interpretado como uma entrada silenciosa ou pessoa identificada.
 
 
 O dispositivo ou fluxo descrito aqui pode ser reutilizado; a [origem configurada de voz](origem-voz.md) se relaciona ao evento. No recorte inicial por microfone, o participante é resolvido pelo uso de equipamento atribuído no evento, sem fazer da pessoa proprietária da entrada. O cadastro não habilita automaticamente comandos e a atribuição não prova quem falou.
 
 
 A [interface de captura](../../integracoes/capturador-audio.md) define o componente que obtém áudio. A entrada descrita aqui é dado de domínio, não a interface executável do capturador.
+
+## Ciclo de vida comum
+
+Decisão proposta: reter associações explicitamente configuradas entre sessões; mecanismo e esquema de persistência não estão implementados. Identificadores, nomes, tipos e canais informados pelo provider/driver são observações transitórias, a redescobrir após reinício/reconexão; não recebem valor padrão. Ausência de observação permanece desconhecida e não habilita comandos. Na origem por microfone aplica-se a atribuição persistida sem autenticar o falante; autoria real e consentimento não são comprovados por esse vínculo.
 
 ## Métodos de domínio propostos
 

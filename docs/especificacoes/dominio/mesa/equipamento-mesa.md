@@ -2,7 +2,7 @@
 nome: "EquipamentoMesa"
 resumo: "Contrato proposto da mesa, canais, mixagens, roteamento, vínculos e pesquisa de fabricantes."
 status: "em_construcao"
-ultima_alteracao: "2026-11-24"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["../equipamentos/equipamento.md", "canal.md", "entrada-digital.md", "saida-digital.md", "envio.md", "vinculo-estereo.md", "roteamento-mesa.md", "../../../referencias/Manual.pdf"]
 ---
 ## Situação atual
@@ -14,6 +14,14 @@ links_referencia: ["../equipamentos/equipamento.md", "canal.md", "entrada-digita
 # EquipamentoMesa
 
 Representa a mesa na proposta e implementa a interface `Equipamento`. Também possui os dados comuns `nome`, `tipo` e `portas` definidos no contrato de Equipamento.
+
+## Ciclo de vida e origem dos dados
+
+Estado observado da mesa é uma projeção em memória: após reinício/desconexão, ressincronizar pelo adapter antes de tratá-lo como atual; não restaurar cópia antiga nem reaplicar automaticamente. Configuração nativa da mesa, configuração salva pelo sistema e cadastro são ciclos distintos. Fonte, persistência e leitura de cada campo dependem do contrato e da capacidade comprovada do adapter; não se presume esquema SQLite.
+
+O cadastro e as associações da mesa, quando necessários ao sistema, são candidatos a persistência; requisitos por campo, identidade, repositório e schema ainda não foram definidos. As leituras operacionais de canais, envios, faders e processamento devem ser tratadas como estado observado em memória, com origem e atualidade, conforme a [arquitetura](../../../arquitetura.md#persistência-e-estado-operacional-da-mesa). Salvar uma configuração é operação distinta. As coleções e campos deste contrato não implicam persistência automática dos valores observados; sua classificação individual permanece pendente.
+
+A autenticação administrativa é uma integração separada: não há evidência aqui de cookie persistente nem de que a credencial da área CONFIG seja usada pelo WebSocket. Segredos e eventual sessão seguem a política da arquitetura, pendente de contrato e validação por adapter; não armazenar valores de credencial neste documento ou nos campos do equipamento.
 
 ## Contrato estruturado do modelo futuro
 
@@ -27,107 +35,107 @@ Representa a mesa na proposta e implementa a interface `Equipamento`. Também po
     {
       "nome": "nome",
       "tipo": "texto",
-      "restricoes": "campo comum de equipamento; obrigatoriedade pendente"
+      "restricoes": "campo comum de equipamento; obrigatoriedade pendente; Classificação: Dado descritivo do cadastro de equipamento; fonte entre cadastro e identificação da mesa ainda não decidida. Persistência/recuperação: definir no contrato de equipamento antes de implementar, pois a fonte indefinida impede sincronização confiável."
     },
     {
       "nome": "tipo",
       "tipo": "texto ou tipo a definir",
-      "restricoes": "campo comum de equipamento; representacao e obrigatoriedade pendentes"
+      "restricoes": "campo comum de equipamento; representacao e obrigatoriedade pendentes; Classificação: Classificação do equipamento; catálogo e fonte de verdade ainda não definidos. Persistência/recuperação: definir no contrato de equipamento antes de implementar, pois a fonte indefinida impede sincronização confiável."
     },
     {
       "nome": "ip",
       "tipo": "endereco IP",
-      "restricoes": "representacao e obrigatoriedade pendentes"
+      "restricoes": "representacao e obrigatoriedade pendentes; Classificação: Configuração de conexão do sistema ou endereço observado; origem e persistência pendentes. Persistência/recuperação: definir no contrato de equipamento antes de implementar, pois a fonte indefinida impede sincronização confiável."
     },
     {
       "nome": "marca",
       "tipo": "texto",
-      "restricoes": "obrigatoriedade pendente"
+      "restricoes": "obrigatoriedade pendente; Classificação: Dado cadastral/descritivo; fonte e política de atualização pendentes. Persistência/recuperação: definir no contrato de equipamento antes de implementar, pois a fonte indefinida impede sincronização confiável."
     },
     {
       "nome": "adapter",
       "tipo": "referencia ou identificacao",
-      "restricoes": "representacao e localizacao pendentes"
+      "restricoes": "representacao e localizacao pendentes; Classificação: Referência de integração configurada no sistema; forma de seleção e persistência pendentes. Persistência/recuperação: definir no contrato de equipamento antes de implementar, pois a fonte indefinida impede sincronização confiável."
     },
     {
       "nome": "comandosAdapter",
       "tipo": "associacao",
-      "restricoes": "estrutura e localizacao pendentes"
+      "restricoes": "estrutura e localizacao pendentes; Classificação: Declaração de operações do adapter, não estado do equipamento; origem e formato pendentes. Persistência/recuperação: definir no contrato de equipamento antes de implementar, pois a fonte indefinida impede sincronização confiável."
     },
     {
       "nome": "portas",
       "tipo": "lista de porta embutida",
-      "restricoes": "entradas e saidas fisicas; consultas por sentido ainda a definir"
+      "restricoes": "entradas e saidas fisicas; consultas por sentido ainda a definir; Classificação: Relação/topologia de portas; definição pelo modelo ou leitura da mesa ainda pendente. Persistência/recuperação: definir no contrato de equipamento antes de implementar, pois a fonte indefinida impede sincronização confiável."
     },
     {
       "nome": "entradasDigitais",
       "tipo": "colecao de referencias",
-      "restricoes": "tipo e obrigatoriedade pendentes"
+      "restricoes": "tipo e obrigatoriedade pendentes; Classificação: Relação de entradas lógicas; origem cadastral ou observada depende do adapter. Persistência/recuperação: definir no contrato de equipamento antes de implementar, pois a fonte indefinida impede sincronização confiável."
     },
     {
       "nome": "saidasDigitais",
       "tipo": "colecao de referencias",
-      "restricoes": "tipo e obrigatoriedade pendentes"
+      "restricoes": "tipo e obrigatoriedade pendentes; Classificação: Relação de saídas lógicas; origem cadastral ou observada depende do adapter. Persistência/recuperação: definir no contrato de equipamento antes de implementar, pois a fonte indefinida impede sincronização confiável."
     },
     {
       "nome": "mapeamentosEntrada",
       "tipo": "colecao de relacoes",
-      "restricoes": "estrutura pendente"
+      "restricoes": "estrutura pendente; Classificação: Visão de roteamentos de entrada; não é cópia independente nem valor de processamento. Persistência/recuperação: definir no contrato de equipamento antes de implementar, pois a fonte indefinida impede sincronização confiável."
     },
     {
       "nome": "mapeamentosSaida",
       "tipo": "colecao de relacoes",
-      "restricoes": "estrutura pendente"
+      "restricoes": "estrutura pendente; Classificação: Visão de roteamentos de saída; não é cópia independente nem valor de processamento. Persistência/recuperação: definir no contrato de equipamento antes de implementar, pois a fonte indefinida impede sincronização confiável."
     },
     {
       "nome": "canais",
       "tipo": "colecao de referencias",
-      "restricoes": "canais pertencentes a mesa; identidade e persistencia pendentes"
+      "restricoes": "canais pertencentes a mesa; identidade e persistencia pendentes; Classificação: Relação de canais do equipamento; identidade, origem e persistência ainda pendentes. Persistência/recuperação: definir no contrato de equipamento antes de implementar, pois a fonte indefinida impede sincronização confiável."
     },
     {
       "nome": "envios",
       "tipo": "colecao de referencias",
-      "restricoes": "relacoes canal e saida; regras em modelo.envio"
+      "restricoes": "relacoes canal e saida; regras em modelo.envio; Classificação: Relações de contribuição conforme modelo.envio; não duplicar valores dos envios. Persistência/recuperação: definir no contrato de equipamento antes de implementar, pois a fonte indefinida impede sincronização confiável."
     },
     {
       "nome": "vinculosEstereo",
       "tipo": "colecao de referencias",
-      "restricoes": "pares de canais ou saidas; efeito depende do equipamento"
+      "restricoes": "pares de canais ou saidas; efeito depende do equipamento; Classificação: Relações de pares conforme vínculo estéreo; efeito e fonte dependem da mesa. Persistência/recuperação: definir no contrato de equipamento antes de implementar, pois a fonte indefinida impede sincronização confiável."
     },
     {
       "nome": "roteamentos",
       "tipo": "colecao de referencias",
-      "restricoes": "pontos de origem e destino e vias; capacidade e compatibilidade dependem da mesa"
+      "restricoes": "pontos de origem e destino e vias; capacidade e compatibilidade dependem da mesa; Classificação: Relações de patch/topologia; podem refletir configuração nativa, mas leitura e salvamento dependem da mesa. Persistência/recuperação: definir no contrato de equipamento antes de implementar, pois a fonte indefinida impede sincronização confiável."
     },
     {
       "nome": "gruposMute",
       "tipo": "colecao de referencias a modelo.grupo_mute",
-      "restricoes": "quando conhecido e aplicavel; disponibilidade, quantidade e persistencia pendentes"
+      "restricoes": "quando conhecido e aplicavel; disponibilidade, quantidade e persistencia pendentes; Classificação: Relação de grupos nativos, se exposta; disponibilidade e recuperação dependem do adapter. Persistência/recuperação: definir no contrato de equipamento antes de implementar, pois a fonte indefinida impede sincronização confiável."
     },
     {
       "nome": "gruposVisualizacao",
       "tipo": "colecao de referencias a modelo.grupo_visualizacao",
-      "restricoes": "quando conhecido e aplicavel; disponibilidade, quantidade e persistencia pendentes"
+      "restricoes": "quando conhecido e aplicavel; disponibilidade, quantidade e persistencia pendentes; Classificação: Relação de grupos nativos, se exposta; disponibilidade e recuperação dependem do adapter. Persistência/recuperação: definir no contrato de equipamento antes de implementar, pois a fonte indefinida impede sincronização confiável."
     },
     {
       "nome": "gruposVca",
       "tipo": "colecao de referencias a modelo.grupo_vca",
-      "restricoes": "quando conhecido e aplicavel; disponibilidade, quantidade e persistencia pendentes"
+      "restricoes": "quando conhecido e aplicavel; disponibilidade, quantidade e persistencia pendentes; Classificação: Relação de grupos nativos, se exposta; disponibilidade e recuperação dependem do adapter. Persistência/recuperação: definir no contrato de equipamento antes de implementar, pois a fonte indefinida impede sincronização confiável."
     },
     {
       "nome": "subgrupos",
       "tipo": "colecao de referencias a modelo.subgrupo_audio",
-      "restricoes": "quando conhecido e aplicavel; disponibilidade, quantidade e persistencia pendentes"
+      "restricoes": "quando conhecido e aplicavel; disponibilidade, quantidade e persistencia pendentes; Classificação: Relação de grupos nativos, se exposta; disponibilidade e recuperação dependem do adapter. Persistência/recuperação: definir no contrato de equipamento antes de implementar, pois a fonte indefinida impede sincronização confiável."
     },
     {
       "nome": "gruposAutomix",
       "tipo": "colecao de referencias a modelo.grupo_automix",
-      "restricoes": "quando conhecido e aplicavel; disponibilidade, quantidade e persistencia pendentes"
+      "restricoes": "quando conhecido e aplicavel; disponibilidade, quantidade e persistencia pendentes; Classificação: Relação de grupos nativos, se exposta; disponibilidade e recuperação dependem do adapter. Persistência/recuperação: definir no contrato de equipamento antes de implementar, pois a fonte indefinida impede sincronização confiável."
     },
     {
       "nome": "capacidades",
       "tipo": "colecao de referencias a modelo.capacidade_mesa",
-      "restricoes": "quando conhecido e aplicavel; disponibilidade, quantidade e persistencia pendentes"
+      "restricoes": "quando conhecido e aplicavel; disponibilidade, quantidade e persistencia pendentes; Classificação: Metadado de capacidade por mesa/adapter, não estado de controle; fonte e forma de atualização pendentes. Persistência/recuperação: definir no contrato de equipamento antes de implementar, pois a fonte indefinida impede sincronização confiável."
     }
   ],
   "referencias_entidades": [

@@ -2,7 +2,7 @@
 nome: "Inventário de métodos de domínio"
 resumo: "Relação dos contratos de domínio, métodos candidatos e objetos embutidos revisados."
 status: "em_construcao"
-ultima_alteracao: "2026-11-24"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["indice.md", "formato.md", "../../plano-de-execucao.md"]
 ---
 ## Situação atual
@@ -48,10 +48,14 @@ Fontes para a mesa: o [manual local Ui24R v1.0](../../referencias/Manual.pdf), p
 | [modelo.grupo_vca](mesa/grupos/grupo-vca.md) | `contemMembro`, `adicionarMembro`, `removerMembro`, `configurarNivel`, `configurarMute` |
 | [modelo.grupo_visualizacao](mesa/grupos/grupo-view.md) | `contemMembro`, `adicionarMembro`, `removerMembro` |
 | [modelo.origem_captura_voz](voz/origem-voz.md) | Nenhum definido; justificativa e pendências no contrato. |
+| [modelo.origem_voz_microfone_mesa](voz/origem-microfone-mesa.md) | Nenhum definido; vínculo de microfone da mesa proposto, sem captura ou autorização. |
 | [modelo.papel](pessoas/papel.md) | Nenhum definido; justificativa e pendências no contrato. |
 | [modelo.participante_evento](eventos/participante-evento.md) | `possuiPapel` |
 | [modelo.permissao](acesso/permissao.md) | `correspondeAOperacao` |
 | [modelo.pessoa](pessoas/pessoa.md) | `possuiPapelHabitual`, `usaHabitualmenteEquipamento` |
+| [modelo.preset](mesa/preset.md) | `avaliarCompatibilidade` |
+| [modelo.referencia_preset_externo](mesa/referencia-preset-externo.md) | `avaliarIdentificacao` |
+| [modelo.vinculo_pessoa_preset](pessoas/vinculo-pessoa-preset.md) | `correspondePessoaPreset` |
 | [modelo.processador_efeito](mesa/processamentos/processador-efeito.md) | `configurarParametros`, `alterarTipo` |
 | [modelo.regra_acesso](acesso/regra-acesso.md) | Nenhum definido; justificativa e pendências no contrato. |
 | [modelo.roteamento_mesa](mesa/roteamento-mesa.md) | `correspondeExtremos` |

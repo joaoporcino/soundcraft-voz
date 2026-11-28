@@ -2,7 +2,7 @@
 nome: "Especificações de domínio"
 resumo: "Índice das especificações propostas e referências separadas do banco existente."
 status: "em_construcao"
-ultima_alteracao: "2026-11-24"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["../../sistema-atual/mapa-dados-sqlite.md", "formato.md", "../../sistema-atual/dominio/pessoas/pessoa.md"]
 ---
 ## Situação atual
@@ -22,9 +22,11 @@ O [inventário de métodos](inventario-metodos.md) relaciona os contratos de ent
 - [Evento — modelo proposto](eventos/evento.md): equipe, estado configurável e uso de equipamentos; etapas ainda em discussão.
 - [Participante](eventos/participante-evento.md), [uso de equipamento](eventos/uso-equipamento-evento.md), [etapa](eventos/etapa.md) e [origem de captura de voz](voz/origem-voz.md) — propostas não implementadas.
 
+- [Vínculo de pessoa e preset](pessoas/vinculo-pessoa-preset.md): associação proposta, sem aplicação automática.
+
 ## Captura de áudio
 
-- [Entrada de áudio](voz/entrada-audio.md), [canal de captura](voz/canal-captura.md) e [origem de voz](voz/origem-voz.md): contratos propostos para fontes locais e remotas, sem afirmar implementação. A [interface de captura](../integracoes/capturador-audio.md) é um componente de integração separado.
+- [Entrada de áudio](voz/entrada-audio.md), [canal de captura](voz/canal-captura.md) e [origem de voz](voz/origem-voz.md): contratos propostos para fontes locais e remotas, sem afirmar implementação. A origem é interface de vínculo; a [origem por microfone da mesa](voz/origem-microfone-mesa.md) é a implementação inicial proposta. A [interface de captura](../integracoes/capturador-audio.md) é um componente de integração separado.
 
 ## Acesso
 
@@ -40,6 +42,8 @@ O [inventário de métodos](inventario-metodos.md) relaciona os contratos de ent
 - [Equipamento](equipamentos/equipamento.md) — contrato proposto e, em seção separada, tabela atual `equipment`.
 
 Modelo futuro em definição, ainda não implementado: [equipamento de entrada](equipamentos/equipamento-entrada.md), [equipamento de saída](equipamentos/equipamento-saida.md), [EquipamentoMesa](mesa/equipamento-mesa.md) e [equipamento conector](equipamentos/equipamento-conector.md). A porta embutida está descrita em [Equipamento](equipamentos/equipamento.md). Esses documentos não descrevem tabelas existentes nem estabelecem novos domínios. O modelo de mesa inclui [canal](mesa/canal.md), [entrada digital](mesa/entrada-digital.md), [saída digital](mesa/saida-digital.md), [envio](mesa/envio.md), [vínculo estéreo](mesa/vinculo-estereo.md) e [roteamento](mesa/roteamento-mesa.md); todos estão em construção.
+
+[Preset](mesa/preset.md) e [referência externa de preset](mesa/referencia-preset-externo.md) — contratos propostos para o cadastro e identificação em mesa ou mídia.
 
 [Configuração salva](mesa/configuracao-salva.md) e [coleção nativa](mesa/colecao-configuracoes.md) — propostas neutras e comparação documental de recursos nativos.
 

@@ -2,7 +2,7 @@
 nome: "Grupo de visualização"
 resumo: "Contrato proposto de grupo de visualização da mesa."
 status: "em_construcao"
-ultima_alteracao: "2026-11-24"
+ultima_alteracao: "2026-11-27"
 links_referencia: ["../equipamento-mesa.md", "../recursos-agrupamento.md", "../../../integracoes/capacidade-mesa.md"]
 ---
 ## Situação atual
@@ -27,17 +27,17 @@ Organiza elementos para uma visualização. Seu estado ativo e escopo por dispos
     {
       "nome": "codigo",
       "tipo": "identificador",
-      "restricoes": "identidade apresentada pela mesa; formato, unicidade e obrigatoriedade pendentes"
+      "restricoes": "identidade apresentada pela mesa; formato, unicidade e obrigatoriedade pendentes; Classificação: identificador ou metadado fornecido/observado pela mesa conforme a restrição; escopo, estabilidade e atualização continuam sujeitos ao adapter."
     },
     {
       "nome": "nome",
       "tipo": "texto",
-      "restricoes": "nome do grupo quando suportado; limites e obrigatoriedade pendentes"
+      "restricoes": "nome do grupo quando suportado; limites e obrigatoriedade pendentes; Classificação: dado descritivo/metadado (nome); fonte de verdade entre cadastro, adapter e mesa ainda não definida. Definir autoridade e atualização para evitar sobrescrita ou valor obsoleto."
     },
     {
       "nome": "membros",
       "tipo": "colecao de referencias a elementos de visualizacao",
-      "restricoes": "canais e outros elementos elegiveis dependem da mesa; ordem e cardinalidade pendentes"
+      "restricoes": "canais e outros elementos elegiveis dependem da mesa; ordem e cardinalidade pendentes; Classificação: relação/visão para membros, não um valor do processador. Se é cadastrada pelo sistema ou observada na mesa, e sua persistência, ainda depende da fonte; definir no contrato de origem para não duplicar estado."
     }
   ],
   "referencias_entidades": [
@@ -82,6 +82,11 @@ Organiza elementos para uma visualização. Seu estado ativo e escopo por dispos
 ## Operações e limites
 
 Operações abrangentes e assinaturas executáveis ainda não definidas; o contrato inclui método inicial proposto. A capacidade deve ser consultada por mesa e operação; autorização, confirmação, parâmetros e estado efetivo precisam ser verificados antes da execução. Comando enviado não comprova aplicação. Número de grupos, membros, faixas e limites não são universais. Persistência, concorrência, sobreposições e recuperação de falhas permanecem pendentes.
+
+## Ciclo de vida, ressincronização e invalidação
+
+
+Estado observado da mesa é uma projeção em memória: após reinício/desconexão, ressincronizar pelo adapter antes de tratá-lo como atual; não restaurar cópia antiga nem reaplicar automaticamente. Configuração nativa da mesa, configuração salva pelo sistema e cadastro são ciclos distintos. Fonte, persistência e leitura de cada campo dependem do contrato e da capacidade comprovada do adapter; não se presume esquema SQLite.
 
 ## Métodos de domínio propostos
 
