@@ -13,7 +13,7 @@ function criarSolicitacao(overrides = {}) {
   };
 }
 
-function criarDependencias({ pronto = true, prontoNaLeitura = () => pronto, numeroCanal = 17, numeroAux = 3, suportado = true, falharSet = false } = {}) {
+function criarDependencias({ pronto = true, prontoNaLeitura = () => pronto, numeroCanal = 17, numeroAux = 3, suportado = true, falharSet = false, escopo = true } = {}) {
   const chamadas = [];
   let leiturasConexao = 0;
   return {
@@ -47,6 +47,10 @@ function criarDependencias({ pronto = true, prontoNaLeitura = () => pronto, nume
         chamadas.push(["capacidade", alvo.canal, alvo.saida]);
         return suportado;
       },
+      escopoCompleto(contexto) {
+        chamadas.push(["escopo", contexto.alvo.canal, contexto.alvo.saida, contexto.numeroCanal, contexto.numeroAux, contexto.valor]);
+        return escopo;
+      },
       conexaoPronta() {
         leiturasConexao += 1;
         chamadas.push(["conexao", leiturasConexao]);
@@ -61,8 +65,11 @@ test("mapeia nível linear absoluto para aux(n).input(n).setFaderLevel e mantém
   const resposta = enviarNivelAbsolutoEnvioSoundcraft(criarSolicitacao(), dependencias);
   assert.deepEqual(chamadas, [
     ["conexao", 1], ["resolverCanal", "canal-17"], ["resolverAux", "aux-03"],
-    ["conexao", 2], ["capacidade", "canal-17", "aux-03"], ["conexao", 3],
-    ["aux", 3], ["input", 17], ["conexao", 4], ["setFaderLevel", 0.02],
+    ["escopo", "canal-17", "aux-03", 17, 3, 0.02], ["conexao", 2],
+    ["capacidade", "canal-17", "aux-03"], ["escopo", "canal-17", "aux-03", 17, 3, 0.02],
+    ["conexao", 3], ["aux", 3], ["input", 17], ["conexao", 4],
+    ["escopo", "canal-17", "aux-03", 17, 3, 0.02],
+    ["capacidade", "canal-17", "aux-03"], ["conexao", 5], ["setFaderLevel", 0.02],
   ]);
   assert.deepEqual(resposta, {
     estado: "resultado_desconhecido",
@@ -115,6 +122,28 @@ test("recusa capacidade desconhecida/falsa e não invoca a fachada", () => {
   assert.equal(chamadas.some(([nome]) => nome === "aux"), false);
   dependencias.nivelEnvioSuportado = () => Promise.resolve(true);
   assert.equal(enviarNivelAbsolutoEnvioSoundcraft(criarSolicitacao(), dependencias).estado, "recusado_antes_emissao");
+});
+
+test("recusa escopo desconhecido, assíncrono, com exceção ou revogado antes do setter", () => {
+  for (const escopo of [false, Promise.resolve(true)]) {
+    const c = criarDependencias({ escopo });
+    const resposta = enviarNivelAbsolutoEnvioSoundcraft(criarSolicitacao(), c.dependencias);
+    assert.equal(resposta.erro, "escopo_nao_confirmado");
+    assert.equal(c.chamadas.some(([nome]) => nome === "aux"), false);
+  }
+  const excecao = criarDependencias();
+  excecao.dependencias.escopoCompleto = () => { throw new Error("escopo indisponível"); };
+  assert.equal(enviarNivelAbsolutoEnvioSoundcraft(criarSolicitacao(), excecao.dependencias).erro, "escopo_nao_confirmado");
+
+  let consultas = 0;
+  const revogado = criarDependencias();
+  revogado.dependencias.escopoCompleto = contexto => {
+    consultas += 1;
+    return consultas < 3;
+  };
+  const resposta = enviarNivelAbsolutoEnvioSoundcraft(criarSolicitacao(), revogado.dependencias);
+  assert.equal(resposta.erro, "escopo_nao_confirmado");
+  assert.equal(revogado.chamadas.some(([nome]) => nome === "setFaderLevel"), false);
 });
 
 test("não invoca quando conexão não está pronta ou cai antes da tentativa", () => {
@@ -282,6 +311,7 @@ test("SoundcraftUI 7.0.3 mapeia envio com WebSocket fake sem rede", { timeout: 8
       resolverCanal: () => 17,
       resolverAux: () => 3,
       nivelEnvioSuportado: () => true,
+      escopoCompleto: () => true,
       conexaoPronta: () => true,
     });
     assert.equal(resposta.estado, "resultado_desconhecido");

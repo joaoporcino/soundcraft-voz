@@ -70,6 +70,7 @@ test("fork transmite mapeamentos de fader e pontos de envio pelo WebSocket falso
       }),
       enviarNivelAbsolutoEnvioSoundcraft({ solicitacaoId: "r2", tentativaId: "t2", alvo: alvoEnvio, valor: 0.02 }, {
         ...comum, resolverCanal: () => 17, resolverAux: () => 3, nivelEnvioSuportado: () => true,
+        escopoCompleto: () => true,
       }),
       configurarPrePosFaderEnvioSoundcraft({ solicitacaoId: "r3", tentativaId: "t3", alvo: alvoEnvio, modo: "POST" }, {
         ...comum, resolverCanal: () => 17, resolverAux: () => 3,

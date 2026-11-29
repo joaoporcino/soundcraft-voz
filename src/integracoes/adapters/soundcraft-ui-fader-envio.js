@@ -80,11 +80,12 @@ export function enviarNivelAbsolutoEnvioSoundcraft(solicitacao, dependencias) {
     saida: alvoCampos.saida,
   };
 
-  const camposDeps = capturarCampos(dependencias, ["mixer", "resolverCanal", "resolverAux", "nivelEnvioSuportado", "conexaoPronta"]);
+  const camposDeps = capturarCampos(dependencias, ["mixer", "resolverCanal", "resolverAux", "nivelEnvioSuportado", "escopoCompleto", "conexaoPronta"]);
   if (!camposDeps || !ehObjeto(camposDeps.mixer)
     || typeof camposDeps.resolverCanal !== "function"
     || typeof camposDeps.resolverAux !== "function"
     || typeof camposDeps.nivelEnvioSuportado !== "function"
+    || typeof camposDeps.escopoCompleto !== "function"
     || typeof camposDeps.conexaoPronta !== "function") {
     return resultado("recusado_antes_emissao", ids, "dependencias_invalidas");
   }
@@ -112,15 +113,33 @@ export function enviarNivelAbsolutoEnvioSoundcraft(solicitacao, dependencias) {
   if (!Number.isInteger(numeroAux) || numeroAux < 1) {
     return resultado("recusado_antes_emissao", ids, "aux_nao_resolvido");
   }
+  const contextoEscopo = () => ({
+    alvo: { ...alvoBase },
+    numeroCanal,
+    numeroAux,
+    valor,
+  });
+  const escopoValido = () => {
+    try {
+      return camposDeps.escopoCompleto(contextoEscopo()) === true;
+    } catch {
+      return false;
+    }
+  };
+  if (!escopoValido()) return resultado("recusado_antes_emissao", ids, "escopo_nao_confirmado");
   if (!conferirConexao()) return resultado("recusado_antes_emissao", ids, "conexao_nao_pronta");
 
-  let suportado;
-  try {
-    suportado = camposDeps.nivelEnvioSuportado({ ...alvoBase }) === true;
-  } catch {
-    return resultado("falha_antes_emissao", ids, "capacidade_nao_confirmada");
-  }
+  const capacidadeValida = () => {
+    try {
+      return camposDeps.nivelEnvioSuportado({ ...alvoBase }) === true;
+    } catch {
+      return null;
+    }
+  };
+  const suportado = capacidadeValida();
+  if (suportado === null) return resultado("falha_antes_emissao", ids, "capacidade_nao_confirmada");
   if (!suportado) return resultado("recusado_antes_emissao", ids, "capacidade_nao_confirmada");
+  if (!escopoValido()) return resultado("recusado_antes_emissao", ids, "escopo_nao_confirmado");
   if (!conferirConexao()) return resultado("recusado_antes_emissao", ids, "conexao_nao_pronta");
 
   let envio;
@@ -140,6 +159,12 @@ export function enviarNivelAbsolutoEnvioSoundcraft(solicitacao, dependencias) {
   if (!setterProp.valido || typeof setterProp.valor !== "function") {
     return resultado("recusado_antes_emissao", ids, "mapeamento_indisponivel");
   }
+  if (!conferirConexao()) return resultado("recusado_antes_emissao", ids, "conexao_nao_pronta");
+
+  if (!escopoValido()) return resultado("recusado_antes_emissao", ids, "escopo_nao_confirmado");
+  const capacidadeFinal = capacidadeValida();
+  if (capacidadeFinal === null) return resultado("falha_antes_emissao", ids, "capacidade_nao_confirmada");
+  if (!capacidadeFinal) return resultado("recusado_antes_emissao", ids, "capacidade_nao_confirmada");
   if (!conferirConexao()) return resultado("recusado_antes_emissao", ids, "conexao_nao_pronta");
 
   try {
