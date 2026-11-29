@@ -1,5 +1,6 @@
 import { criarPortaEmbutida, localizarPorta } from '../dominio/equipamentos/porta-embutida.js';
 import { verificarIndicesUnicos } from './sqlite-indices-unicos.js';
+import { conexaoAprovada } from './conexoes-sqlite-aprovadas.js';
 
 const TABELA_EQUIPAMENTO = 'equipamento_local_experimental';
 const TABELA_PORTA = 'porta_local_embutida_experimental';
@@ -41,7 +42,8 @@ function validarEquipamento(dados) {
 
 function garantirBancoEmMemoria(db) {
   const bancos = db.prepare('PRAGMA database_list').all();
-  if (!Array.isArray(bancos) || bancos.length === 0 || bancos.some(banco => banco.file !== '')) {
+  if (!Array.isArray(bancos) || bancos.length === 0 || bancos.some(banco => banco.name !== 'main' && banco.file !== '')
+      || (bancos.some(banco => banco.name === 'main' && banco.file !== '') && !conexaoAprovada(db))) {
     throw new TypeError('a conexão deve usar exclusivamente bancos SQLite em memória');
   }
 }

@@ -2,6 +2,7 @@ import { criarParticipanteEvento } from '../dominio/eventos/participante-evento.
 import { substituirUsosEquipamentoEvento } from '../dominio/eventos/uso-equipamento-evento.js';
 import { criarPersistenciaEquipesSQLite } from './persistencia-equipes-sqlite.js';
 import { verificarIndicesUnicos } from './sqlite-indices-unicos.js';
+import { conexaoAprovada } from './conexoes-sqlite-aprovadas.js';
 
 const T_EVENTO = 'evento_local_experimental';
 const T_PARTICIPANTE = 'evento_participante_experimental';
@@ -119,7 +120,8 @@ export function criarPersistenciaEventosSQLite(db) {
     throw new TypeError('conexão SQLite aberta deve ser fornecida');
   }
   const databases = db.prepare('PRAGMA database_list').all();
-  if (databases.length === 0 || databases.some(banco => banco.file !== '')) {
+  if (databases.length === 0 || databases.some(banco => banco.name !== 'main' && banco.file !== '')
+      || (databases.some(banco => banco.name === 'main' && banco.file !== '') && !conexaoAprovada(db))) {
     throw new TypeError('a conexão deve usar exclusivamente bancos SQLite em memória');
   }
   // A composição garante cadastros compartilhados na mesma conexão; não cria schemas paralelos.
