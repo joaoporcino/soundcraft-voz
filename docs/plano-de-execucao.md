@@ -20,6 +20,17 @@ Primeira correção: comparar mapa existente após normalizar apenas CRLF para L
 
 Objetivo: avançar a reconstrução em frentes paralelas, integrando por contratos explícitos e mantendo pendências por capacidade ou decisão. Esta rodada não presume que todas as especificações estejam completas. A EAP contém o escopo amplo; nenhuma entrega será marcada concluída apenas porque uma parte foi implementada.
 
+### Rodada: observações recebidas com geração de conexão
+
+Implementar projeção local das observações de mesa de uma fatia tipada, distinguindo dados recebidos de solicitações de escrita e impedindo reaproveitamento de atualidade após desconexão/reconexão. Definir e registrar o contrato e seus limites antes de implementar; não inferir valores ou completude e não estabelecer suporte físico a partir de dados simulados. Exercitar mensagens recebidas, inválidas e desconhecidas, desconexão, geração antiga, reconexão e isolamento de cópias usando fonte injetada e sem acesso à mesa. Executar testes e verificações e sincronizar. Em paralelo, analisar revisão durável do evento sem acessar bancos reais.
+
+- [x] Definir e implementar projeção e ciclo de atualidade restritos.
+- [x] Testar gerações, falhas e cópias; registrar limitações e acompanhar sincronização e CI.
+
+Resultado: projeção em memória aceita callbacks tipados de fader/mute apenas da geração ativa, recusa identificador reutilizado e marca valores anteriores desatualizados na troca ou desconexão. A revisão encontrou casos de geração nula e getters, agora recusados e testados. `npm test` passou com 411 testes. Origem de entrada, parsing Soundcraft, conexão, ACL, limites de dispositivo e completude ainda não são comprovados; nenhum valor é lido de equipamento físico. A ordem considerada é somente a ordem local dos callbacks.
+
+Análise de revisão do evento: o schema local é versionado como v1 e ainda não possui migração; acrescentar revisão exige evolução explícita. Exclusão de equipamento também remove usos e altera o evento, portanto qualquer token deve cobrir escritas indiretas na mesma transação. Excluir e recriar o mesmo ID pode causar ABA se a revisão reiniciar; requer geração imutável ou outra solução persistida. A revisão da ACL atual é transacional apenas para alterações pelo adapter. Não usar tokens fictícios como prova de consistência, nem presumir atomicidade com efeitos na mesa.
+
 ### Rodada: montagem local de retrato autorizado do evento
 
 Implementar montagem de contexto `harness.v1` para um evento explicitamente selecionado, a partir de leitor local injetado e política de acesso injetada; não consultar ou chamar provedor. Incluir somente referência e campos explicitamente autorizados, sem divulgar participantes ou equipamentos aninhados por concessão genérica. Identidade, revisão da ACL e da fonte devem ser fornecidas por dependências confiáveis e revalidadas; falhas e mudanças concorrentes não produzem retrato completo ou dados vazados. Catálogo e dados de mesa não fazem parte do escopo deste recorte; não declarar completude global. Definir contrato antes do código, testar sucesso, filtros, negação, falhas, revisão, corrupção e cancelamento quando aplicável, inclusive leitura de evento em SQLite temporário. Executar testes e verificações e sincronizar após sucesso.

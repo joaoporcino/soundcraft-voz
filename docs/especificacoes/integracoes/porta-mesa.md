@@ -3,7 +3,7 @@ nome: "Porta de controle e observação de mesa"
 resumo: "Responsabilidades, dados, estados e garantias propostos para comunicação independente de fabricante."
 status: "em_construcao"
 ultima_alteracao: "2026-11-28"
-links_referencia: ["../../arquitetura.md", "capacidade-mesa.md", "adapters/soundcraft-ui.md", "../aplicacao/casos-uso-mesa.md", "../aplicacao/executor-operacoes.md"]
+links_referencia: ["../../arquitetura.md", "capacidade-mesa.md", "adapters/soundcraft-ui.md", "../aplicacao/casos-uso-mesa.md", "../aplicacao/executor-operacoes.md", "../../../src/integracoes/projecao-observacoes-mesa.js", "../../../test/integracoes/projecao-observacoes-mesa.test.js"]
 ---
 ## Situação atual
 
@@ -12,6 +12,51 @@ links_referencia: ["../../arquitetura.md", "capacidade-mesa.md", "adapters/sound
 - Validação: revisão documental e de declarações da biblioteca 7.0.3; sem teste da porta futura, mesa física ou comprovação de completude.
 
 # Porta de controle e observação de mesa
+
+## Projeção local tipada de observações recebidas
+
+Esta fatia propõe uma projeção volátil em memória para callbacks já tipados pela fronteira confiável que os injeta. Ela não interpreta mensagens, protocolos, estado interno da biblioteca ou saída local de escrita. Os callbacks de teste são eventos simulados: sua aceitação pela projeção não prova origem física, entrega pela mesa ou efeito acústico.
+
+Cada instância da projeção aceita `abrirGeracao(geracao)` com identificador string não vazio nunca usado antes durante toda a vida da instância, inclusive depois de desconexão. Repetição ou formato inválido é erro. Abrir uma geração nova desativa a anterior e converte observações dela em `desatualizado`, preservando seus valores como último valor conhecido; campos ainda não recebidos são `desconhecido`, sem valor. `desconectar(geracao)` só encerra a geração atual correspondente e converte suas observações em desatualizadas. Abrir, reconectar ou desconectar não inventa observações.
+
+Somente as entradas explícitas `receberMute` e `receberFader` aceitam dados; são destinadas a callbacks confiáveis de entrada, sem parsing ou acesso à biblioteca pela projeção. Cada entrada exige geração ativa correspondente, alvo tipado com referências não vazias `mesa` e `canal`, e `recebidoEm` como instante Unix em milissegundos, número finito não negativo fornecido pelo chamador. Mute requer booleano. Fader requer número finito e unidade textual não vazia explícita; a projeção não converte nem presume dB, faixa ou escala. Entrada inválida ou de geração antiga/desconectada retorna `false` e não altera dados. Entrada aceita retorna `true` e atualiza somente o campo indicado.
+
+Os campos consumidos devem ser propriedades próprias de dados; getters não são executados. A ordem dos callbacks aceitos é a ordem local de atualização, sem comprovar ordem de mudanças físicas nem rejeitar eventos pela diferença de horário. A origem de entrada deve ser garantida pela camada que injeta os eventos; esta projeção não a autentica.
+
+`consultar(alvo, campo)` retorna cópia do registro para `mute` ou `fader`, ou `desconhecido` quando nunca houve valor para a chave mesa/canal/campo. Registros observados incluem valor, unidade somente para fader, geração e horário fornecido. Ao invalidar, a situação vira `desatualizado`; após iniciar nova geração, um valor anterior permanece desatualizado até que novo callback daquele campo seja aceito. Consultas e valores retornados são cópias e não permitem mutar o estado interno. A projeção não oferece escrita, revisão da mesa, sincronização, cursor, autorização nem declaração de completude.
+
+Contrato estruturado: `modelo.projecao_observacoes_mesa`, estado proposto; as operações e restrições acima são a definição desta fatia, não assinatura pública estabilizada da porta geral.
+
+```json
+{
+  "formato": "soundcraft.entidade.v1",
+  "id": "modelo.projecao_observacoes_mesa",
+  "estado": "proposto",
+  "fonte": "docs/especificacoes/integracoes/porta-mesa.md",
+  "campos": [
+    {"nome": "geracao", "tipo": "identificador opaco local", "restricoes": "string nao vazia unica e nunca reutilizada na vida da instancia; somente uma geracao ativa"},
+    {"nome": "alvo", "tipo": "referencia tipada mesa e canal", "restricoes": "mesa e canal sao strings nao vazias; compoem a chave com campo"},
+    {"nome": "campo", "tipo": "texto", "restricoes": "obrigatorio; mute ou fader"},
+    {"nome": "valor", "tipo": "booleano para mute ou numero finito para fader", "restricoes": "obrigatorio quando observado; fader exige unidade textual nao vazia explicita"},
+    {"nome": "recebidoEm", "tipo": "numero finito", "restricoes": "instante Unix em milissegundos nao negativo fornecido pelo chamador; nao e horario fisico da mudanca"},
+    {"nome": "situacao", "tipo": "texto", "restricoes": "desconhecido sem valor; observado para callback valido da geracao ativa; desatualizado depois de desconexao ou troca de geracao"}
+  ],
+  "operacoes": [
+    {"nome": "abrirGeracao", "estado": "proposto_incompleto", "entrada": "geracao string nao vazia", "saida": "geracao ativa", "regras": "rejeitar identificador reutilizado; desativar geracao anterior e marcar seus valores observados como desatualizados"},
+    {"nome": "receberMute", "estado": "proposto_incompleto", "entrada": "geracao, alvo mesa/canal, mute booleano, recebidoEm", "saida": "booleano de aceitacao", "regras": "somente evento confiavel ja tipado; aceitar apenas geracao ativa e dados validos; atualizar somente mute"},
+    {"nome": "receberFader", "estado": "proposto_incompleto", "entrada": "geracao, alvo mesa/canal, valor numerico finito, unidade explicita, recebidoEm", "saida": "booleano de aceitacao", "regras": "somente evento confiavel ja tipado; aceitar apenas geracao ativa e dados validos; nao converter nem inferir faixa ou unidade"},
+    {"nome": "desconectar", "estado": "proposto_incompleto", "entrada": "geracao", "saida": "booleano de encerramento", "regras": "somente geracao ativa correspondente e encerrada; valores observados tornam-se desatualizados"},
+    {"nome": "consultar", "estado": "proposto_incompleto", "entrada": "alvo mesa/canal e campo", "saida": "copia de observacao ou desconhecido", "regras": "nao expor referencias mutaveis ao estado interno; nenhuma declaracao de completude"}
+  ],
+  "limitacoes": ["callbacks simulados nao provam origem fisica", "sem parsing de protocolo", "sem escrita ou sincronizacao", "sem revisao da mesa", "sem prova de completude"]
+}
+```
+
+## Situação desta fatia
+
+- Estado: contrato e implementação local restritos à projeção em memória; sem adapter de protocolo ou fonte física comprovada.
+- Integração: eventos tipados são injetados pelo chamador; nenhuma chamada de escrita alimenta a projeção automaticamente.
+- Validação: testes automatizados usam callbacks sintéticos; não validam parsing, origem física, equipamento ou completude.
 
 ## Simulador restrito de mute para desenvolvimento
 
