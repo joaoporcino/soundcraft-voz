@@ -7,9 +7,17 @@ links_referencia: ["README.md", "../../harness-interpretacao.md", "../../../sist
 ---
 ## Situação atual
 
-- Estado: validação estrutural local de Choice implementada; adapter completo para o harness comum continua incompleto e não liberado.
-- Integração: teste fake conecta o validador à porta comum de provedores, sem HTTP ou tradução para ações; o código anterior permanece evidência histórica isolada.
-- Validação: testes locais de estrutura e integração fake; experimentos reais anteriores não validam o adapter futuro, lote geral, execução física, custo ou privacidade.
+- Estado: validação estrutural local e transporte Jev restrito implementados com dependências injetadas, sem liberação do adapter completo para o harness.
+- Integração: transporte recebe state, questions e expectativas já produzidas externamente, chama uma vez o endpoint configurado e valida Choice sem tradução para ações; não seleciona provedor, monta estratégia, concede ACL ou verifica consentimento.
+- Validação: testes automatizados com fetch fake; nenhuma chamada a serviço real, execução física ou validação semântica do modelo.
+
+### Transporte Jev injetado (28/11/2026)
+
+O módulo `src/integracoes/adapters/jev-transporte.js` expõe `criarTransporteJev({ fetchImpl, endpoint, obterCredencial, model, maxBytes })`, que retorna uma função assíncrona. Cada chamada recebe `{ state, questions, expectativas }` e, separadamente, `{ signal }`, compatível com a porta comum. `fetchImpl` é obrigatório e deve ser função; `endpoint` é obrigatório e deve ser URL HTTPS absoluta sem usuário, senha ou fragmento; `obterCredencial` é callback obrigatório chamado por requisição e deve retornar texto não vazio; `model` é texto não vazio explicitamente configurado; `maxBytes` é inteiro positivo que limita em UTF-8 tanto o JSON enviado quanto a resposta lida. `signal`, quando informado, é encaminhado ao fetch; se cancelado antes ou durante a obtenção da credencial, não chama fetch.
+
+`state` deve ser valor JSON seguro e `questions` objeto não vazio; ambos vêm do chamador e são enviados sem construção ou modificação semântica pelo transporte. `expectativas` usa a forma do validador local: lista não vazia de `{ id, opcoes }`, com IDs e opções distintos não vazios. Cada pergunta deve ser Choice e seus critérios textuais não vazios devem corresponder exatamente às opções esperadas, com até 255 opções; inconsistência é recusada antes de obter credencial ou chamar fetch. O transporte envia um único `POST` com `redirect: "error"`, `Content-Type: application/json`, `Authorization: Bearer <credencial>` e JSON `{ model, state, questions }`; credencial nunca é incluída no corpo. Não há retry.
+
+Somente HTTP 2xx com corpo JSON válido cuja propriedade `answers` passa `validarRespostaJevChoice({ perguntas: expectativas, resposta })` produz a resposta. Entrada inválida, credencial vazia, serialização ou tamanho inválidos, falha de rede, redirect, status não 2xx, JSON malformado ou Choice incompatível lançam `Error("jev_transport_error")` sem incorporar corpo, cabeçalhos, URL ou segredo. A função retorna o JSON recebido com `answers` estruturalmente verificado; outros campos não são validados. Não mapeia choices para propostas nem operações. O limite é conferido após `response.text()`, de modo que não impede alocação temporária excessiva; leitura limitada por streaming continua pendente antes de uso real. A injeção de fetch viabiliza testes simulados sem rede.
 
 ### Validação estrutural local de respostas Choice
 

@@ -20,6 +20,17 @@ Primeira correção: comparar mapa existente após normalizar apenas CRLF para L
 
 Objetivo: avançar a reconstrução em frentes paralelas, integrando por contratos explícitos e mantendo pendências por capacidade ou decisão. Esta rodada não presume que todas as especificações estejam completas. A EAP contém o escopo amplo; nenhuma entrega será marcada concluída apenas porque uma parte foi implementada.
 
+### Rodada: transporte Jev por dependência injetada
+
+Construir adapter de transporte Jev separado da porta comum: recebe envelope de perguntas já construído por estratégia externa e projeção autorizada, credencial e fetch injetados, endpoint HTTPS explicitamente configurado e limites locais. Uma tentativa, sem fallback ou redirecionamento; valida resposta Choice estrutural sem converter em ações. A porta comum conserva responsabilidade de seleção, consentimento e prazo/cancelamento. Documentar o contrato específico antes da implementação; usar fetch fake nos testes, verificar corpo/cabeçalhos, dados inválidos, limites, HTTP, JSON, redirecionamento, cancelamento e segredos, além da integração com a porta comum. Não chamar fornecedor nem declarar a estratégia de lote liberada; executar testes e checks, sincronizar e verificar CI.
+
+Uma auditoria reproduziu que a porta poderia retornar `interpretado` após revogação durante a validação assíncrona do resultado; adicionar revalidação posterior e regressão. Ainda há possível mudança após a última verificação, portanto a porta não substitui revalidação antes do efeito.
+
+- [x] Especificar e implementar transporte e validação restritos com dependências injetadas.
+- [x] Integrar testes de porta/transportes fake e validar localmente; acompanhar sincronização e CI.
+
+Resultado: transporte Jev injetado realiza uma tentativa POST, recusa redirecionamento, mantém credencial fora do JSON e verifica IDs, Choice e correspondência entre expectativas e critérios efetivamente enviados; não interpreta frases nem cria ações. A porta comum revalida vigência após validação assíncrona, com regressão para a revogação identificada. Testes com fetch fake cobrem limites, falhas, cancelamento e integração; `npm test` passou com 391 testes. Não houve chamada paga ou mesa física. O corpo de resposta é limitado somente depois de carregado; falta leitura limitada por streaming, política real de seleção/consentimento e estratégia de interpretação e avaliação antes de uso real.
+
 ### Rodada: fronteiras de provedores e respostas Choice
 
 Implementar uma fronteira comum de interpretação com provedores explicitamente registrados e selecionados, projeção já autorizada injetada e consentimento verificado antes da chamada e novamente no retorno. Capturar dados isolados, recusar seleção ou revisão alteradas, respeitar prazo e cancelamento locais, descartar respostas tardias e normalizar falhas sem fallback; não tratar saída como autorização nem executar ações. Implementar em separado validação estrutural das escolhas Jev para perguntas e opções fornecidas explicitamente, sem interpretar texto, traduzir ações ou chamar rede. Definir contratos restritos antes do código, testar negação, mudança concorrente, timeout, cancelamento e resposta malformada com provedores fakes; manter política de privacidade, seleção persistente, limites e estratégia de lote real pendentes. Executar verificações e sincronizar após sucesso.

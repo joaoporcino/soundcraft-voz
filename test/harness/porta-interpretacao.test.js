@@ -13,14 +13,14 @@ function cenario({ provedor, vigencia, validar, prazoMs = 1000, limiteBytes = 10
     pedido: { selecao: { id: 'primeiro', revisao: 'r1' }, consentimentoId: 'consentimento', projecao: { texto: 'pedido', catalogo: ['op'] } } };
 }
 
-test('seleção explícita, cópias isoladas, dupla verificação e validação do resultado', async () => {
+test('seleção explícita, cópias isoladas, verificações de vigência e validação do resultado', async () => {
   const c = cenario({ provedor: p => { p.catalogo.push('alterado'); return { tipo: 'proposta', acoes: ['x'] }; },
     validar: (p, r) => p.catalogo.length === 1 && r.acoes[0] === 'x' });
   const resultado = await c.porta.interpretar(c.pedido);
   assert.equal(resultado.estado, 'interpretado');
   assert.deepEqual(c.pedido.projecao.catalogo, ['op']);
   assert.equal(c.chamadas(), 1);
-  assert.equal(c.verificacoes(), 2);
+  assert.equal(c.verificacoes(), 3);
 });
 
 test('negação, seleção desconhecida e limite não chamam provider nem fallback', async () => {
@@ -37,6 +37,21 @@ test('revogação ou mudança de seleção durante espera descarta resposta', as
   const c = cenario({ vigencia: (_, vez) => vez === 1 });
   assert.deepEqual(await c.porta.interpretar(c.pedido), { estado: 'contexto_obsoleto' });
   assert.equal(c.chamadas(), 1);
+});
+
+test('revogação durante validação assíncrona descarta resultado', async () => {
+  let finalizarValidacao, iniciouValidacao;
+  const iniciada = new Promise(resolve => { iniciouValidacao = resolve; });
+  let vigente = true;
+  const c = cenario({ vigencia: () => vigente, validar: () => {
+    iniciouValidacao();
+    return new Promise(resolve => { finalizarValidacao = resolve; });
+  } });
+  const pendente = c.porta.interpretar(c.pedido);
+  await iniciada;
+  vigente = false;
+  finalizarValidacao(true);
+  assert.deepEqual(await pendente, { estado: 'contexto_obsoleto' });
 });
 
 test('timeout e cancelamento encerram espera mesmo com provider que não coopera', async () => {

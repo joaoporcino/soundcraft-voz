@@ -91,6 +91,8 @@ export function criarPortaInterpretacao({ provedores, verificarVigencia, validar
           if (controller.signal.aborted) return { estado: 'cancelado' };
           if (await validarResultado(copiarJson(projecao), copiarJson(resposta)) !== true) return { estado: 'resposta_invalida' };
           if (controller.signal.aborted) return { estado: 'cancelado' };
+          if (!await vigente()) return { estado: 'contexto_obsoleto' };
+          if (controller.signal.aborted) return { estado: 'cancelado' };
           return { estado: 'interpretado', resposta };
         } catch { return { estado: 'falha' }; }
       })();

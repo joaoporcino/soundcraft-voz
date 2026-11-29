@@ -1,0 +1,130 @@
+import { validarRespostaJevChoice } from "./jev-choice-validacao.js";
+
+const ERRO = "jev_transport_error";
+
+function objeto(valor) {
+  return valor !== null && typeof valor === "object" && !Array.isArray(valor);
+}
+
+function jsonValido(valor) {
+  const vistos = new Set();
+  function conferir(item) {
+    if (item === null || typeof item === "string" || typeof item === "boolean") return;
+    if (typeof item === "number") {
+      if (!Number.isFinite(item)) throw new Error(ERRO);
+      return;
+    }
+    if (typeof item !== "object" || vistos.has(item)) throw new Error(ERRO);
+    vistos.add(item);
+    if (Array.isArray(item)) {
+      for (let indice = 0; indice < item.length; indice += 1) {
+        const descriptor = Object.getOwnPropertyDescriptor(item, String(indice));
+        if (!descriptor || !("value" in descriptor)) throw new Error(ERRO);
+        conferir(descriptor.value);
+      }
+    } else {
+      if (Object.getPrototypeOf(item) !== Object.prototype && Object.getPrototypeOf(item) !== null) throw new Error(ERRO);
+      for (const chave of Reflect.ownKeys(item)) {
+        if (typeof chave !== "string") throw new Error(ERRO);
+        const descriptor = Object.getOwnPropertyDescriptor(item, chave);
+        if (!descriptor?.enumerable || !("value" in descriptor)) throw new Error(ERRO);
+        conferir(descriptor.value);
+      }
+    }
+    vistos.delete(item);
+  }
+  conferir(valor);
+  const serializado = JSON.stringify(valor);
+  if (serializado === undefined) throw new Error(ERRO);
+  return serializado;
+}
+
+function bytes(texto) {
+  return new TextEncoder().encode(texto).byteLength;
+}
+
+function validarEndpoint(endpoint) {
+  if (typeof endpoint !== "string" || endpoint.trim() === "") throw new Error(ERRO);
+  let url;
+  try {
+    url = new URL(endpoint);
+  } catch {
+    throw new Error(ERRO);
+  }
+  if (url.protocol !== "https:" || !url.hostname || url.username || url.password || url.hash) {
+    throw new Error(ERRO);
+  }
+  return url.href;
+}
+
+function validarExpectativas(expectativas) {
+  const resultado = validarRespostaJevChoice({
+    perguntas: expectativas,
+    resposta: { answers: Object.fromEntries((Array.isArray(expectativas) ? expectativas : []).map(({ id, opcoes }) => [
+      id,
+      { type: "choice", choice: Array.isArray(opcoes) ? opcoes[0] : undefined },
+    ])) },
+  });
+  if (!resultado.valido) throw new Error(ERRO);
+}
+
+function validarPerguntas(questions, expectativas) {
+  if (!objeto(questions) || Object.keys(questions).length !== expectativas.length) throw new Error(ERRO);
+  for (const { id, opcoes } of expectativas) {
+    const pergunta = questions[id];
+    if (!Object.hasOwn(questions, id) || !objeto(pergunta) || pergunta.type !== 'choice'
+        || !objeto(pergunta.criteria) || opcoes.length > 255) throw new Error(ERRO);
+    const criterios = Object.keys(pergunta.criteria);
+    if (criterios.length !== opcoes.length || criterios.some(chave => !opcoes.includes(chave)
+        || typeof pergunta.criteria[chave] !== 'string' || pergunta.criteria[chave].trim() === '')) throw new Error(ERRO);
+  }
+}
+
+export function criarTransporteJev({ fetchImpl, endpoint, obterCredencial, model, maxBytes } = {}) {
+  const url = validarEndpoint(endpoint);
+  if (typeof fetchImpl !== "function" || typeof obterCredencial !== "function"
+    || typeof model !== "string" || model.trim() === ""
+    || !Number.isSafeInteger(maxBytes) || maxBytes <= 0) throw new Error(ERRO);
+
+  return async function transportar({ state, questions, expectativas } = {}, { signal } = {}) {
+    try {
+      const copia = JSON.parse(jsonValido({ state, questions, expectativas }));
+      validarExpectativas(copia.expectativas);
+      validarPerguntas(copia.questions, copia.expectativas);
+      const corpo = jsonValido({ model, state: copia.state, questions: copia.questions });
+      if (bytes(corpo) > maxBytes) throw new Error(ERRO);
+      if (signal?.aborted) throw new Error(ERRO);
+      const credencial = await obterCredencial();
+      if (typeof credencial !== "string" || credencial.trim() === "") throw new Error(ERRO);
+      if (signal?.aborted) throw new Error(ERRO);
+
+      const respostaHttp = await fetchImpl(url, {
+        method: "POST",
+        redirect: "error",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${credencial}`,
+        },
+        body: corpo,
+        ...(signal === undefined ? {} : { signal }),
+      });
+      if (!respostaHttp || !respostaHttp.ok || respostaHttp.status < 200 || respostaHttp.status >= 300
+        || typeof respostaHttp.text !== "function") throw new Error(ERRO);
+
+      const texto = await respostaHttp.text();
+      if (signal?.aborted) throw new Error(ERRO);
+      if (typeof texto !== "string" || bytes(texto) > maxBytes) throw new Error(ERRO);
+      let resposta;
+      try {
+        resposta = JSON.parse(texto);
+      } catch {
+        throw new Error(ERRO);
+      }
+      const validacao = validarRespostaJevChoice({ perguntas: copia.expectativas, resposta });
+      if (!validacao.valido) throw new Error(ERRO);
+      return resposta;
+    } catch {
+      throw new Error(ERRO);
+    }
+  };
+}

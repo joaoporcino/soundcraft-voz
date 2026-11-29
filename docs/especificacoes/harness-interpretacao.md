@@ -17,6 +17,8 @@ Contrato local desta rodada: `criarPortaInterpretacao({ provedores, verificarVig
 
 `verificarVigencia` recebe seleção e consentimento fora da projeção e deve retornar literalmente `true` tanto antes da chamada quanto depois do retorno; precisa englobar validade da seleção, revisão, consentimento e política local. A função injetada é responsável por obter dados confiáveis: ID não é prova de consentimento. O adapter escolhido recebe somente cópia da projeção e sinal local de interrupção; `validarResultado` recebe cópias da projeção e resposta e precisa retornar literalmente `true`. A porta não despacha ações e não autoriza efeito. Falha, negação, limite, resposta inválida, timeout ou cancelamento não retornam proposta; timeout e cancelamento descartam resposta tardia e sinalizam o adapter em melhor esforço, sem prometer interromper processamento remoto ou cobrança. As verificações de política não são atômicas com serviços externos; revisão antes de cada efeito, privacidade da projeção, política de consentimento e schema completo continuam pendentes. Somente provedores fakes nos testes, sem rede ou credenciais.
 
+A verificação de vigência também é repetida após a validação assíncrona da resposta, antes de devolvê-la; revogação nesse intervalo descarta o resultado. Isso não elimina mudanças depois da última verificação nem autoriza efeitos futuros.
+
 ### Fatia local de validação do envelope
 
 - Estado: contrato restrito proposto para uma função pura que rejeita envelopes inconsistentes; não implementa interpretação, adapter ou execução.
