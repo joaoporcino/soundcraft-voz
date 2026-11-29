@@ -2,7 +2,7 @@
 nome: "Adapter Soundcraft Ui"
 resumo: "Especificação proposta de controle e observação da Soundcraft Ui com biblioteca mantida em fork independente."
 status: "em_construcao"
-ultima_alteracao: "2026-11-28"
+ultima_alteracao: "2026-11-29"
 links_referencia: ["README.md", "../../../arquitetura.md", "../../../plano-de-execucao.md", "../porta-mesa.md", "../capacidade-mesa.md", "../../dominio/mesa/equipamento-mesa.md", "../../aplicacao/casos-uso-mesa.md", "../../../sistema-atual/capacidades-biblioteca.md", "https://github.com/fmalcher/soundcraft-ui", "https://github.com/fmalcher/soundcraft-ui/blob/main/LICENSE"]
 ---
 ## Situação atual
@@ -10,6 +10,20 @@ links_referencia: ["README.md", "../../../arquitetura.md", "../../../plano-de-ex
 - Estado: adapter proposto, incompleto e não implementado como esta fronteira; fork independente ainda não foi criado nem importado.
 - Integração: o sistema atual usa `soundcraft-ui-connection` 7.0.3 original, inclusive em `src/mixer-connection.js`; isso não comprova a implementação da porta comum ou do adapter descrito aqui.
 - Validação: revisão de documentação e código local. Testes de fader master e AUX 5 do canal 17 foram observados pontualmente em 22/11/2026; não comprovam efeito acústico, confirmação geral, outros controles ou este adapter. Demais evidências e limites constam na [auditoria](../../../sistema-atual/capacidades-biblioteca.md).
+
+### Fonte experimental de observações de canal — contrato da rodada
+
+- Estado: ponte experimental implementada em `src/integracoes/adapters/soundcraft-ui-observacoes.js`.
+- Integração: projeção real local e streams fake; o projeto novo ainda não instancia a biblioteca nem conecta a mesa.
+- Validação: 15 testes focados exercitam mensagens, gerações, encerramentos, callbacks atrasados, reentrância e falhas de assinatura; não comprovam sincronização completa nem efeito físico.
+
+Uma ponte específica Soundcraft recebe a conexão e a projeção por dependência injetada, sem criar sockets nem importar a biblioteca. Ela assina somente `conn.inbound$` e `status$`, e usa `OPEN`, `CLOSING`, `CLOSE`, `ERROR`, `RECONNECTING` e `OPENING` como eventos de transporte: apenas `OPEN` abre uma geração nova; qualquer outro estado encerra a geração ativa e invalida seus valores. Descartar callbacks de assinaturas antigas após encerramento e permitir parada idempotente com remoção de assinaturas. Falha ou conclusão da fonte invalida a geração, sem reconectar automaticamente. Cada reabertura usa identificador injetado nunca reutilizado pela projeção; falha ao abrir mantém a fonte inativa. `OPEN` não comprova sincronização nem completude.
+
+As assinaturas precisam retornar um handle com `unsubscribe`; se a fonte fornecer um handle inválido, a ponte encerra e ignora callbacks posteriores, mas não consegue garantir a remoção física de um listener sem o handle. Estados reentrantes são serializados; erro ou conclusão atrasados de geração anterior não encerram a geração atual. Não há garantia de retenção de mensagens recebidas antes da assinatura ou de recuperação de lacunas.
+
+Para mensagens recebidas em geração ativa, aceitar somente `SETD^i.<índice>.mute^<valor>` ou `SETD^i.<índice>.mix^<valor>` com índice decimal canônico de 0 a 23, valor numérico finito e sintaxe completa. Mute aceita apenas 0 ou 1; mix aceita 0 a 1 e é registrado como `fader` com unidade textual `soundcraft_linear`, sem conversão em dB. O mapeamento de índice para referências de mesa e canal é fornecido explicitamente pelo chamador confiável; índice desconhecido é ignorado, sem criar identidade. O relógio injetado fornece instante Unix em milissegundos. Mensagens inválidas ou sem mapeamento não alteram a projeção. Não existe autorização de leitura, garantia de origem física, eco, causalidade ou revisão nesta ponte; mantê-la fora de controle real.
+
+Evidência prévia: com `soundcraft-ui-connection` 7.0.3 em diretório temporário e WebSocket falso, `inbound$` emitiu strings após remoção de `3:::` e separação por nova linha; escritas locais apareceram em `outbound$`, não em `inbound$`. `allMessages$` combina ambas. A biblioteca e o fork não são dependências instaladas no projeto novo; essa observação não comprova firmware ou integração de produção. A política de limites de memória da projeção permanece pendente.
 
 ### Mapeamento experimental isolado de mute de canal
 

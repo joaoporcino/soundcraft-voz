@@ -2,7 +2,7 @@
 nome: "Mapa gerado dos contratos"
 resumo: "Diagrama gerado dos contratos de domínio, componentes e persistência com referências declaradas."
 status: "em_construcao"
-ultima_alteracao: "2026-11-28"
+ultima_alteracao: "2026-11-29"
 links_referencia: ["formato.md", "../../sistema-atual/mapa-dados-sqlite.md"]
 ---
 ## Situação atual

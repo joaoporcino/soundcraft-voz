@@ -2,7 +2,7 @@
 nome: "Controle de execução"
 resumo: "Acompanhamento da reconstrução, suas entregas, dependências, validações e pendências."
 status: "em_construcao"
-ultima_alteracao: "2026-11-28"
+ultima_alteracao: "2026-11-29"
 links_referencia: ["arquitetura.md", "eap-reconstrucao.md", "suas-pendencias.md", "historico/plano-execucao-ate-2026-11-27.md"]
 ---
 # Controle de execução
@@ -19,6 +19,18 @@ Primeira correção: comparar mapa existente após normalizar apenas CRLF para L
 ## Reconstrução autônoma coordenada — 28/11/2026
 
 Objetivo: avançar a reconstrução em frentes paralelas, integrando por contratos explícitos e mantendo pendências por capacidade ou decisão. Esta rodada não presume que todas as especificações estejam completas. A EAP contém o escopo amplo; nenhuma entrega será marcada concluída apenas porque uma parte foi implementada.
+
+### Próxima rodada: fonte de observações Soundcraft
+
+Integrar a projeção de observações a uma fonte de entrada da biblioteca sem usar o estado que mistura mensagens enviadas e recebidas. Antes de implementar, conferir o formato efetivamente entregue por `inbound$`, o ciclo de conexão e a unidade dos controles na versão escolhida, usando somente biblioteca e transporte simulados. Definir o contrato no adapter; resolver referências por mapeamento local explícito e invalidar observações na desconexão. Testar entrada válida, mensagem desconhecida ou inválida, ausência de eco, interrupção, geração anterior, reconexão e limpeza. Não presumir sincronização completa, confirmação física, acesso autorizado ou suporte de produção. Executar verificações e sincronizar após a rodada validada.
+
+- [x] Confirmar comportamento e versão da dependência e definir contrato de tradução e ciclo de vida.
+- [x] Implementar e integrar a fonte à projeção com streams simulados e testes de falhas.
+- [ ] Revisar documentação, executar verificações locais e acompanhar CI em Windows e Linux.
+
+Resultado local: ponte separada traduz `mute` e `mix` de entrada para a projeção, com mapeamento explícito, geração e relógio injetados. A revisão corrigiu callbacks terminais atrasados e reentrância durante limpeza; 15 testes focados passaram. A suíte completa passou com 426 testes, assim como `docs:check`, `docs:map:check` e `git diff --check`. A biblioteca 7.0.3 foi examinada separadamente com WebSocket falso; os testes da ponte usam streams fake e não integram a biblioteca real. O fork, a conexão real, completude da sincronização, ACL de leitura e teste físico permanecem pendentes; esta entrega não libera controle de mesa.
+
+O CI da projeção anterior passou em Windows e Linux no commit `335fc05` ([execução](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46221148690)). A biblioteca não está instalada no projeto novo e o fork ainda não foi criado. Auditoria identificou crescimento sem limite de gerações e alvos na projeção; antes de uso prolongado, definir limites e descarte compatíveis com os consumidores, sem reciclar identificadores que permitam aceitar callbacks antigos.
 
 ### Rodada: observações recebidas com geração de conexão
 
