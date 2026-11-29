@@ -7,9 +7,9 @@ links_referencia: ["../pessoas/equipe.md", "../pessoas/papel.md", "../mesa/equip
 ---
 ## Situação atual
 
-- Estado: Modelo de Evento e persistência continuam propostos; há funções locais separadas para participante e uso de equipamento em memória.
-- Integração: As funções locais usam IDs opacos; não formam nem persistem agregado de evento e não consultam sessão/tabelas anteriores ou cadastros referenciados.
-- Validação: Testes unitários cobrem participante, múltiplos papéis, usos individuais/coletivos e imutabilidade; não validam integração, ACL, equipamento físico ou persistência.
+- Estado: Modelo completo de Evento e persistência durável continuam propostos; há recortes experimentais de participante, uso e evento com seleção referencial em SQLite em memória.
+- Integração: Os recortes usam IDs opacos e compõem cadastros experimentais na mesma conexão; não acessam tabelas anteriores, executor ou banco de produção.
+- Validação: Testes automatizados cobrem os recortes em memória, vínculos, exclusão e rollback; não validam recuperação após reinício, ACL ou equipamento físico.
 
 # Evento
 

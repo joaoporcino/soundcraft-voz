@@ -7,6 +7,7 @@ const T_EVENTO = 'evento_local_experimental';
 const T_PARTICIPANTE = 'evento_participante_experimental';
 const T_PAPEL = 'evento_participante_papel_experimental';
 const T_USO = 'evento_uso_equipamento_experimental';
+const T_ULTIMO_EVENTO = 'ultimo_evento_local_experimental';
 const T_PESSOA = 'pessoa_local_experimental';
 const T_FUNCAO = 'papel_local_experimental';
 const T_EQUIPAMENTO = 'equipamento_local_experimental';
@@ -164,6 +165,11 @@ export function criarPersistenciaEventosSQLite(db) {
     FOREIGN KEY (evento_id, participante_id)
       REFERENCES ${T_PARTICIPANTE}(evento_id, id)
   )`);
+  db.exec(`CREATE TABLE IF NOT EXISTS ${T_ULTIMO_EVENTO} (
+    chave TEXT NOT NULL PRIMARY KEY CHECK (chave = 'ultimo'),
+    evento_id TEXT NOT NULL,
+    FOREIGN KEY (evento_id) REFERENCES ${T_EVENTO}(id)
+  )`);
 
   colunas(db, T_EVENTO, [{ nome: 'id', tipo: 'TEXT', obrigatorio: true, chave: 1 }]);
   colunas(db, T_PARTICIPANTE, [
@@ -185,6 +191,10 @@ export function criarPersistenciaEventosSQLite(db) {
     { nome: 'participante_id', tipo: 'TEXT', obrigatorio: false, chave: 0 },
     { nome: 'ordem', tipo: 'INTEGER', obrigatorio: true, chave: 0 },
   ]);
+  colunas(db, T_ULTIMO_EVENTO, [
+    { nome: 'chave', tipo: 'TEXT', obrigatorio: true, chave: 1 },
+    { nome: 'evento_id', tipo: 'TEXT', obrigatorio: true, chave: 0 },
+  ]);
   fks(db, T_PARTICIPANTE, [
     { tabela: T_EVENTO, colunas: [['evento_id', 'id']] },
     { tabela: T_PESSOA, colunas: [['pessoa_id', 'id']] },
@@ -198,12 +208,16 @@ export function criarPersistenciaEventosSQLite(db) {
     { tabela: T_EQUIPAMENTO, colunas: [['equipamento_id', 'id']] },
     { tabela: T_PARTICIPANTE, colunas: [['evento_id', 'evento_id'], ['participante_id', 'id']] },
   ]);
+  fks(db, T_ULTIMO_EVENTO, [
+    { tabela: T_EVENTO, colunas: [['evento_id', 'id']] },
+  ]);
   verificarIndicesUnicos(db, T_EVENTO, [['id']]);
   verificarIndicesUnicos(db, T_PARTICIPANTE, [['evento_id', 'id'], ['evento_id', 'ordem']]);
   verificarIndicesUnicos(db, T_PAPEL, [
     ['evento_id', 'participante_id', 'papel_id'], ['evento_id', 'participante_id', 'ordem'],
   ]);
   verificarIndicesUnicos(db, T_USO, [['evento_id', 'id'], ['evento_id', 'ordem']]);
+  verificarIndicesUnicos(db, T_ULTIMO_EVENTO, [['chave']]);
   if (db.prepare('PRAGMA foreign_key_check').all().length) {
     throw new Error('foram encontradas referências órfãs no SQLite em memória');
   }
@@ -220,6 +234,21 @@ export function criarPersistenciaEventosSQLite(db) {
   const excluirPapeis = db.prepare(`DELETE FROM ${T_PAPEL} WHERE evento_id = ?`);
   const excluirParticipantes = db.prepare(`DELETE FROM ${T_PARTICIPANTE} WHERE evento_id = ?`);
   const excluirEventoStmt = db.prepare(`DELETE FROM ${T_EVENTO} WHERE id = ?`);
+  const acharUltimoEvento = db.prepare(`SELECT chave, evento_id FROM ${T_ULTIMO_EVENTO}`);
+  const gravarUltimoEvento = db.prepare(`INSERT INTO ${T_ULTIMO_EVENTO} (chave, evento_id)
+    VALUES ('ultimo', ?) ON CONFLICT(chave) DO UPDATE SET evento_id = excluded.evento_id`);
+  const limparUltimoEvento = db.prepare(`DELETE FROM ${T_ULTIMO_EVENTO} WHERE evento_id = ?`);
+
+  function consultarUltimoEvento() {
+    const selecoes = acharUltimoEvento.all();
+    if (selecoes.length === 0) return undefined;
+    if (selecoes.length !== 1 || selecoes[0].chave !== 'ultimo'
+        || typeof selecoes[0].evento_id !== 'string' || selecoes[0].evento_id.trim() === ''
+        || acharEvento.get(selecoes[0].evento_id) === undefined) {
+      throw new Error('referência persistida ao último evento inválida');
+    }
+    return selecoes[0].evento_id;
+  }
 
   function consultar(id) {
     if (acharEvento.get(id) === undefined) return undefined;
@@ -316,6 +345,7 @@ export function criarPersistenciaEventosSQLite(db) {
       const id = texto(eventoId, 'id do evento');
       return transacionar(db, () => {
         if (acharEvento.get(id) === undefined) return false;
+        limparUltimoEvento.run(id);
         excluirUsos.run(id);
         excluirPapeis.run(id);
         excluirParticipantes.run(id);
@@ -326,6 +356,28 @@ export function criarPersistenciaEventosSQLite(db) {
         }
         return true;
       });
+    },
+
+    registrarUltimoEvento(eventoId) {
+      const id = texto(eventoId, 'id do último evento');
+      return transacionar(db, () => {
+        if (db.prepare('PRAGMA foreign_key_check').all().length) {
+          throw new Error('foram encontradas referências órfãs no SQLite em memória');
+        }
+        consultarUltimoEvento();
+        if (acharEvento.get(id) === undefined) {
+          throw new ReferenceError(`evento não cadastrado: ${id}`);
+        }
+        gravarUltimoEvento.run(id);
+        return id;
+      });
+    },
+
+    consultarUltimoEvento() {
+      if (db.prepare('PRAGMA foreign_key_check').all().length) {
+        throw new Error('foram encontradas referências órfãs no SQLite em memória');
+      }
+      return consultarUltimoEvento();
     },
   });
 }

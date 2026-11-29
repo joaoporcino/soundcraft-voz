@@ -160,6 +160,43 @@ test('exclusão de evento ausente retorna false e ID inválido não altera dados
   assert.equal(db.prepare('SELECT COUNT(*) AS total FROM evento_local_experimental').get().total, 1);
 }));
 
+test('registra e consulta apenas evento existente; seleção sobrevive à reabertura lógica da conexão', () => comBanco(({ db, eventos }) => {
+  assert.equal(eventos.consultarUltimoEvento(), undefined);
+  assert.throws(() => eventos.registrarUltimoEvento('inexistente'), ReferenceError);
+  eventos.criarEvento({ id: 'evento-a' });
+  eventos.criarEvento({ id: 'evento-b' });
+  assert.equal(eventos.registrarUltimoEvento('evento-a'), 'evento-a');
+  assert.equal(eventos.registrarUltimoEvento('evento-b'), 'evento-b');
+  assert.equal(eventos.consultarUltimoEvento(), 'evento-b');
+  const reabertoLogicamente = criarPersistenciaEventosSQLite(db);
+  assert.equal(reabertoLogicamente.consultarUltimoEvento(), 'evento-b');
+}));
+
+test('exclusão limpa seleção atomicamente e rollback preserva evento, vínculos e seleção', () => comBanco(({ db, eventos }) => {
+  eventos.criarEvento({ id: 'evento-selecionado', participantes: [participante('part-r', 'pessoa-1', ['papel-1'], 'evento-selecionado')] });
+  eventos.criarEvento({ id: 'evento-outro' });
+  eventos.registrarUltimoEvento('evento-selecionado');
+  db.exec(`CREATE TRIGGER falhar_exclusao_selecionada BEFORE DELETE ON evento_local_experimental
+    BEGIN SELECT RAISE(ABORT, 'falha após limpar seleção'); END`);
+  assert.throws(() => eventos.excluirEvento('evento-selecionado'), /falha após limpar seleção/);
+  assert.equal(eventos.consultarUltimoEvento(), 'evento-selecionado');
+  assert.ok(eventos.consultarEvento('evento-selecionado'));
+  db.exec('DROP TRIGGER falhar_exclusao_selecionada');
+  assert.equal(eventos.excluirEvento('evento-selecionado'), true);
+  assert.equal(eventos.consultarUltimoEvento(), undefined);
+  assert.ok(eventos.consultarEvento('evento-outro'));
+}));
+
+test('consulta do último evento falha fechado diante de referência corrompida', () => comBanco(({ db, eventos }) => {
+  eventos.criarEvento({ id: 'evento-valido' });
+  eventos.registrarUltimoEvento('evento-valido');
+  db.exec('PRAGMA foreign_keys = OFF');
+  db.prepare('UPDATE ultimo_evento_local_experimental SET evento_id = ?').run('evento-fantasma');
+  assert.throws(() => eventos.consultarUltimoEvento(), /referências órfãs/);
+  assert.throws(() => eventos.registrarUltimoEvento('evento-valido'), /referências órfãs/);
+  assert.equal(db.prepare('SELECT evento_id FROM ultimo_evento_local_experimental').get().evento_id, 'evento-fantasma');
+}));
+
 test('FK bloqueia DELETE direto e exclusão explícita falha tarde com rollback completo', () => comBanco(({ db, eventos }) => {
   const original = eventos.criarEvento({ id: 'evento-rollback',
     participantes: [participante('part-rb', 'pessoa-1', ['papel-1', 'papel-2'], 'evento-rollback')],
