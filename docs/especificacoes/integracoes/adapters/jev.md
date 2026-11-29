@@ -2,14 +2,24 @@
 nome: "Adapter Jev"
 resumo: "Fronteira, entradas, respostas e evolução proposta do adapter Jev para o harness de interpretação."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-28"
 links_referencia: ["README.md", "../../harness-interpretacao.md", "../../../sistema-atual/especificacoes/integracao-jev.md", "../../../historico/jev/matriz.md", "../../aplicacao/executor-operacoes.md", "https://docs.typesafe.ai/introduction/quickstart.md", "https://docs.typesafe.ai/primitives/choice.md", "https://docs.typesafe.ai/concepts/state.md"]
 ---
 ## Situação atual
 
-- Estado: adapter parcial existente; evolução para o harness comum é proposta incompleta, não implementada nem liberada por esta especificação.
-- Integração: o seletor atual usa `createJevProvider`; outros provedores existentes continuam selecionáveis. Os contratos documentais comuns estão propostos; porta e tipos executáveis ainda precisam ser implementados e validados.
-- Validação: revisão documental das fontes oficiais e do código existente; testes simulados anteriores constam na [integração atual](../../../sistema-atual/especificacoes/integracao-jev.md) e na [matriz](../../../historico/jev/matriz.md). Experimentos reais anteriores foram limitados; não validam o adapter futuro, lote geral, execução física, custo ou privacidade.
+- Estado: validação estrutural local de Choice implementada; adapter completo para o harness comum continua incompleto e não liberado.
+- Integração: teste fake conecta o validador à porta comum de provedores, sem HTTP ou tradução para ações; o código anterior permanece evidência histórica isolada.
+- Validação: testes locais de estrutura e integração fake; experimentos reais anteriores não validam o adapter futuro, lote geral, execução física, custo ou privacidade.
+
+### Validação estrutural local de respostas Choice
+
+- Estado: contrato restrito para função pura; não traduz escolhas em ações e não realiza chamadas HTTP.
+- Integração: recebe expectativas locais explícitas de IDs de perguntas e opções, além da resposta; não seleciona Jev, verifica consentimento, autoriza ou executa.
+- Validação: testes automatizados locais para correspondência exata de IDs, tipo `choice`, opção permitida, números finitos e entradas com getters.
+
+A entrada é um objeto com `perguntas`, lista não vazia de objetos `{ id, opcoes }`, e `resposta`, objeto com `answers`. Cada ID esperado é texto não vazio e único; cada lista `opcoes` é não vazia, composta por textos não vazios e sem duplicatas. A função exige que as chaves próprias de `answers` correspondam exatamente aos IDs esperados. Para cada resposta, exige `type: "choice"` e `choice` membro da lista de opções correspondente. `confidence`, se presente, deve ser número finito entre 0 e 1, inclusive. `probabilities`, se presente, deve ser objeto não-array cujos valores sejam números finitos entre 0 e 1, inclusive. Não se exige confiança ou probabilidades, não se impõe soma, consistência entre escolha e maior probabilidade, limiar ou uso desses valores.
+
+Entradas malformadas, propriedades acessadas por getter, ou exceção durante a inspeção são recusadas sem propagar a exceção. O resultado é `{ valido, erros }`; nenhuma entrada é modificada. Validade estrutural não prova interpretação, completude semântica, confiança calibrada, consentimento, autorização ou elegibilidade para execução. Não cria proposta `harness.v1` e não remove o bloqueio da tradução `Choice` para lote.
 
 # Adapter Jev
 

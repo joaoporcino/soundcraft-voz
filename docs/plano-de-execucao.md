@@ -20,6 +20,15 @@ Primeira correção: comparar mapa existente após normalizar apenas CRLF para L
 
 Objetivo: avançar a reconstrução em frentes paralelas, integrando por contratos explícitos e mantendo pendências por capacidade ou decisão. Esta rodada não presume que todas as especificações estejam completas. A EAP contém o escopo amplo; nenhuma entrega será marcada concluída apenas porque uma parte foi implementada.
 
+### Rodada: fronteiras de provedores e respostas Choice
+
+Implementar uma fronteira comum de interpretação com provedores explicitamente registrados e selecionados, projeção já autorizada injetada e consentimento verificado antes da chamada e novamente no retorno. Capturar dados isolados, recusar seleção ou revisão alteradas, respeitar prazo e cancelamento locais, descartar respostas tardias e normalizar falhas sem fallback; não tratar saída como autorização nem executar ações. Implementar em separado validação estrutural das escolhas Jev para perguntas e opções fornecidas explicitamente, sem interpretar texto, traduzir ações ou chamar rede. Definir contratos restritos antes do código, testar negação, mudança concorrente, timeout, cancelamento e resposta malformada com provedores fakes; manter política de privacidade, seleção persistente, limites e estratégia de lote real pendentes. Executar verificações e sincronizar após sucesso.
+
+- [x] Contratos, implementação e testes da fronteira comum experimental.
+- [x] Validação estrutural Jev separada e testes de integração sem chamadas pagas; acompanhar sincronização e CI.
+
+Resultado: porta comum recebe registro explícito de providers, projeção e verificador de vigência injetados, limita bytes, isola cópias, trata prazo/cancelamento e valida retorno sem despachar; uma função separada confere estruturalmente respostas Choice contra opções declaradas. Testes usam somente provedores fakes e verificam seleção, revogação, limites, falhas e resposta tardia; `npm test` passou com 382 testes. A política concreta de consentimento, projeção segura, schema completo, integração real e tradução de Choice para ações permanecem pendentes; a porta não concede autorização nem garante interrupção ou ausência de custo remoto.
+
 ### Rodada: lote simulado de nível, mute e pré/pós-fader
 
 Integrar o controle pré/pós-fader simulado ao caminho de proposta e fila usado nas demais operações, com catálogo explícito, referências resolvidas, validação semântica, consentimento fictício e ACL SQLite em memória. Testar ordem de três ações, negação, enum inválido antes de efeitos, interrupção por falha e resultado desconhecido; não afirmar atomicidade externa, resolução geral de escopo ou funcionamento de LLM e mesa reais. Simultaneamente investigar, com evidência e sem dados reais, se a API SQLite disponível consegue reabrir sem criar arquivo; registrar o limite caso não seja demonstrado. Validar e sincronizar a rodada.

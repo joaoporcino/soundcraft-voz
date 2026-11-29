@@ -11,6 +11,12 @@ links_referencia: ["../arquitetura.md", "../plano-de-execucao.md", "dominio/even
 - Integração: testes locais compõem componentes experimentais com ACL e mesas simuladas; o [adapter Jev](integracoes/adapters/jev.md) ainda não implementa este contrato completo.
 - Validação: testes automatizados com fixtures; sem chamada paga, LLM real ou mesa física.
 
+### Fronteira experimental comum de provedor
+
+Contrato local desta rodada: `criarPortaInterpretacao({ provedores, verificarVigencia, validarResultado, limiteBytes, prazoMs })` recebe registro fechado de funções de adapter por ID, duas funções locais injetadas e limites explícitos positivos. `interpretar({ selecao, consentimentoId, projecao, signal? })` exige `selecao` com ID e revisão, consentimento identificado e projeção JSON já autorizada e sem segredos; não constrói o retrato nem determina quais dados podem sair. A projeção é copiada e limitada em bytes UTF-8 sem truncamento antes de qualquer callback. Dados não JSON, getters, ciclos e campos adicionais na entrada são recusados. Não existe provedor padrão ou fallback.
+
+`verificarVigencia` recebe seleção e consentimento fora da projeção e deve retornar literalmente `true` tanto antes da chamada quanto depois do retorno; precisa englobar validade da seleção, revisão, consentimento e política local. A função injetada é responsável por obter dados confiáveis: ID não é prova de consentimento. O adapter escolhido recebe somente cópia da projeção e sinal local de interrupção; `validarResultado` recebe cópias da projeção e resposta e precisa retornar literalmente `true`. A porta não despacha ações e não autoriza efeito. Falha, negação, limite, resposta inválida, timeout ou cancelamento não retornam proposta; timeout e cancelamento descartam resposta tardia e sinalizam o adapter em melhor esforço, sem prometer interromper processamento remoto ou cobrança. As verificações de política não são atômicas com serviços externos; revisão antes de cada efeito, privacidade da projeção, política de consentimento e schema completo continuam pendentes. Somente provedores fakes nos testes, sem rede ou credenciais.
+
 ### Fatia local de validação do envelope
 
 - Estado: contrato restrito proposto para uma função pura que rejeita envelopes inconsistentes; não implementa interpretação, adapter ou execução.
