@@ -7,9 +7,9 @@ links_referencia: ["../arquitetura.md", "../plano-de-execucao.md", "dominio/even
 ---
 ## Situação atual
 
-- Estado: contratos documentais propostos; harness comum, esquemas executáveis e catálogo geral não implementados.
-- Integração: a integração existente é parcial e preservada; não migrar automaticamente. O [adapter Jev](integracoes/adapters/jev.md) descreve o mapeamento futuro e o código atual.
-- Validação: revisão documental; exemplos hipotéticos, sem teste funcional do novo contrato, chamada paga ou mesa física.
+- Estado: contratos documentais propostos e componentes experimentais de preflight, semântica parcial e fila; harness completo, esquemas executáveis e catálogo geral não implementados.
+- Integração: testes locais compõem componentes experimentais com ACL e mesas simuladas; o [adapter Jev](integracoes/adapters/jev.md) ainda não implementa este contrato completo.
+- Validação: testes automatizados com fixtures; sem chamada paga, LLM real ou mesa física.
 
 ### Fatia local de validação do envelope
 
@@ -54,6 +54,8 @@ Antes de iniciar callbacks, validar integralmente o plano com a regra acima, con
 O protocolo de retorno do handler é fechado: somente `{ "estado": "concluido", "retorno": valor }` (com `retorno` presente e copiável por `structuredClone`) permite continuar. São terminais conhecidos `{ "estado": "negado" }`, `{ "estado": "indisponivel" }`, `{ "estado": "resultado_desconhecido" }`, `{ "estado": "falha" }` e `{ "estado": "cancelado" }`; todos param a fila. `negado` é recusa; `cancelado` é cancelamento; `indisponivel`, `resultado_desconhecido` e `falha` são falhas. Forma malformada, chave extra ou estado não reconhecido também para como falha. Toda resposta copiável, inclusive terminal ou inválida, é preservada como resposta opaca na posição correspondente. Essa resposta não declara efeito.
 
 Sinal já cancelado impede o início; cancelamento entre ações impede as seguintes. Se um handler retorna `concluido` enquanto o sinal é cancelado, seu retorno conhecido é registrado e a fila para antes da próxima ação. Se handler lança erro, seu resultado é desconhecido e a fila para; resultados retornados anteriormente permanecem registrados. Nenhum rollback ou compensação é presumido. O resultado é estado de coordenação e retornos opacos dos doubles de teste; não prova efeito físico, execução real ou autorização do sistema. Este módulo é somente para testes locais e não deve receber handlers de produção.
+
+Um teste integrado usa consentimento fictício e ACL SQLite em memória para executar em ordem nível, mute e pré/pós-fader, com preflight e verificação semântica escalar. Enum inválido ou referência ambígua impede o lote; negação, falha após efeito e cancelamento interrompem as ações posteriores sem rollback. O teste confere o escopo da fixture antes de reduzir referências a IDs e fixa a unidade de nível apenas na fixture. Não implementa política geral de consentimento, identidade canônica ou resolução de escopo, tampouco integra provedor ou mesa real.
 
 ### Preflight local do lote proposto
 
