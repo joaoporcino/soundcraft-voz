@@ -13,6 +13,7 @@
     "test": "node --test \"test/**/*.test.js\""
   },
   "devDependencies": {
-    "soundcraft-ui-connection": "7.0.3"
+    "soundcraft-ui-connection": "7.0.3",
+    "soundcraft-ui-fork": "file:vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz"
   }
 }
