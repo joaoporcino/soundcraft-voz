@@ -20,6 +20,15 @@ Primeira correção: comparar mapa existente após normalizar apenas CRLF para L
 
 Objetivo: avançar a reconstrução em frentes paralelas, integrando por contratos explícitos e mantendo pendências por capacidade ou decisão. Esta rodada não presume que todas as especificações estejam completas. A EAP contém o escopo amplo; nenhuma entrega será marcada concluída apenas porque uma parte foi implementada.
 
+### Rodada: nulidade nos parâmetros do harness experimental
+
+O contrato documental admite `nulo_permitido`, mas o preflight e o validador semântico recusam `null`. Investigar a interação entre obrigatoriedade, enums e tipos; definir previamente um recorte executável sem presumir que `null` represente uma referência válida ou autorize operações. Incluir testes de preflight e semântica, incluindo declaração ausente, inválida e negativa; manter tipos compostos ou referências bloqueados quando sua semântica não estiver estabelecida. Integrar e executar as verificações antes da sincronização. Nenhuma mesa ou provedor real será acionado.
+
+- [x] Delimitar o contrato, implementar o recorte verificável e cobrir regressões.
+- [x] Executar testes locais e registrar evidências e limitações; acompanhar sincronização e CI.
+
+Resultado: preflight e semântica experimentais aceitam `null` em escalares apenas com `nulo_permitido: true`; uma declaração malformada continua recusada pela semântica e a obrigatoriedade exige presença. Referências e compostos nulos seguem bloqueados. Testes direcionados passaram (21) e a suíte completa passou com 342 testes; mapa gerado. O recorte não concede autorização, não valida schemas compostos e não comprova suporte de qualquer operação real. A nota histórica abaixo sobre recusa de todos os nulos descreve o estado anterior a esta rodada.
+
 ### Rodada: exclusão experimental de equipamento e auditoria
 
 Escopo: experimentar exclusão transacional de equipamento somente em SQLite temporário, removendo opções, usos e portas conhecidos e preservando demais cadastros; não tocar banco real nem presumir vínculos de conexões que ainda não são persistidos. Auditar schemas e fila simulada para alterações inesperadas durante espera. Especificar antes de implementar, testar sucesso/ausência/rollback e permissões aplicáveis; integrar e sincronizar após verificações. A política para exclusão de pessoa com uso individual e a autorização administrativa real permanecem pendentes.

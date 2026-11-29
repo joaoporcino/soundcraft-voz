@@ -160,6 +160,8 @@ export function validarSemanticaLote({ preflight, catalogo } = {}) {
         if (!Object.hasOwn(acao.parametros, nome)) continue;
 
         const valor = acao.parametros[nome];
+        if (valor === null && TIPOS_ESCALARES.has(parametro.tipo)
+          && parametro.restricoes.nulo_permitido === true) continue;
         if (parametro.tipo === "objeto" || parametro.tipo === "lista") {
           incompletos.push({ posicao: acao.posicao, parametro: nome, motivo: "schema_nao_avaliado" });
           continue;

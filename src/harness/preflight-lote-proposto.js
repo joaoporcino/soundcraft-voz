@@ -4,6 +4,7 @@ import { resolverReferenciasAcoes } from "./resolver-referencias-acoes.js";
 import { validarEnvelopeResposta } from "./validar-envelope-resposta.js";
 
 const TIPOS_PARAMETRO = new Set(["texto", "numero", "inteiro", "booleano", "enum", "referencia", "objeto", "lista"]);
+const TIPOS_ESCALARES = new Set(["texto", "numero", "inteiro", "booleano", "enum"]);
 const EFEITOS = new Set(["leitura", "cadastro", "mesa", "administracao"]);
 const CONFIRMACOES = new Set(["exigida", "politica_local"]);
 
@@ -123,7 +124,11 @@ function validarParametrosAcao(acao, operacao) {
       if (parametro.obrigatorio) return "parametro_obrigatorio_ausente";
       continue;
     }
-    if (!tipoEstruturalValido(acao.parametros[parametro.nome], parametro.tipo)) return "tipo_parametro_invalido";
+    const valor = acao.parametros[parametro.nome];
+    if (valor === null && TIPOS_ESCALARES.has(parametro.tipo)
+      && Object.hasOwn(parametro.restricoes, "nulo_permitido")
+      && parametro.restricoes.nulo_permitido === true) continue;
+    if (!tipoEstruturalValido(valor, parametro.tipo)) return "tipo_parametro_invalido";
     if (parametro.tipo === "referencia"
       && !chavesExatas(acao.parametros[parametro.nome], ["tipo", "id", "escopo"])) {
       return "referencia_invalida";

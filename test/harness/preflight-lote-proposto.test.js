@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { preflightLoteProposto } from "../../src/harness/preflight-lote-proposto.js";
+import { validarSemanticaLote } from "../../src/harness/validar-semantica-lote.js";
 
 function fixtures() {
   const pedido = {
@@ -68,6 +69,38 @@ function fixtures() {
   };
   return { pedido, contexto, catalogo, resultado };
 }
+
+test("nulidade escalar exige declaração explícita e passa também na semântica", () => {
+  for (const tipo of ["texto", "numero", "inteiro", "booleano", "enum"]) {
+    const entrada = fixtures();
+    const definicao = entrada.catalogo.operacoes[0].parametros[1];
+    definicao.tipo = tipo;
+    definicao.restricoes = { nulo_permitido: true, ...(tipo === "enum" ? { enum: ["opcao"] } : {}) };
+    entrada.resultado.acoes[0].parametros.variacao = null;
+    const preflight = preflightLoteProposto(entrada);
+    assert.equal(preflight.valido, true, tipo);
+    assert.equal(validarSemanticaLote({ preflight, catalogo: entrada.catalogo }).estado, "valido_no_recorte", tipo);
+    for (const flag of [false, undefined, "true"]) {
+      if (flag === undefined) delete definicao.restricoes.nulo_permitido;
+      else definicao.restricoes.nulo_permitido = flag;
+      assert.equal(preflightLoteProposto(entrada).erro, "tipo_parametro_invalido", `${tipo}: ${flag}`);
+    }
+  }
+});
+
+test("nulidade declarada não dispensa parâmetro obrigatório nem habilita referência ou composto", () => {
+  const entrada = fixtures();
+  const definicao = entrada.catalogo.operacoes[0].parametros[1];
+  definicao.restricoes.nulo_permitido = true;
+  delete entrada.resultado.acoes[0].parametros.variacao;
+  assert.equal(preflightLoteProposto(entrada).erro, "parametro_obrigatorio_ausente");
+  for (const tipo of ["objeto", "lista", "referencia"]) {
+    definicao.tipo = tipo;
+    if (tipo === "referencia") definicao.restricoes.tipo = "modelo.canal";
+    entrada.resultado.acoes[0].parametros.variacao = null;
+    assert.equal(preflightLoteProposto(entrada).erro, "tipo_parametro_invalido", tipo);
+  }
+});
 
 test("preflight completo retorna plano e referências sem alterar entradas", () => {
   const entrada = fixtures();

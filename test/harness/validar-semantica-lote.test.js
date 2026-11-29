@@ -21,6 +21,13 @@ function operacao(id, parametros) {
   return { id, parametros };
 }
 
+test("nulidade escalar não dispensa validação das restrições declaradas", () => {
+  const op = operacao("fixture", [parametro("x", "enum", { nulo_permitido: true })]);
+  assert.equal(validarSemanticaLote(preparar([op], [criarAcao(1, op, { x: null })])).erro, "enum_obrigatorio");
+  op.parametros[0].restricoes = { nulo_permitido: "true", enum: ["a"] };
+  assert.equal(validarSemanticaLote(preparar([op], [criarAcao(1, op, { x: null })])).erro, "nulo_permitido_invalido");
+});
+
 test("enum e limites inclusivos são aplicados às declarações escalares", () => {
   const op = operacao("fixture", [
     parametro("modo", "enum", { enum: ["mono", "estereo"] }),
