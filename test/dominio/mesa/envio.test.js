@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { criarIntencaoMute, criarIntencaoNivel } from '../../../src/dominio/mesa/envio.js';
+import { criarIntencaoMute, criarIntencaoNivel, criarIntencaoPrePosFader } from '../../../src/dominio/mesa/envio.js';
 
 const alvo = Object.freeze({ mesa: 'mesa-a', canal: 'canal-a', saida: 'saida-a' });
 const capacidade = Object.freeze({ suportado: true, unidade: 'unidade-simulada', minimo: -20, maximo: 5 });
@@ -33,4 +33,14 @@ test('mute cria intenção para ambos estados e recusa dados inválidos', () => 
   assert.throws(() => criarIntencaoMute(alvo, 'true', { suportado: true }), TypeError);
   assert.throws(() => criarIntencaoMute(alvo, true, { suportado: false }), RangeError);
   assert.throws(() => criarIntencaoMute(null, true, { suportado: true }), TypeError);
+});
+
+test('pré/pós cria intenção somente para modo explicitamente suportado', () => {
+  const capacidadeModo = { suportado: true, modosPermitidos: ['PRE', 'POST'] };
+  assert.deepEqual(criarIntencaoPrePosFader(alvo, 'PRE', capacidadeModo), { tipo: 'pre_pos_fader', alvo, modo: 'PRE' });
+  assert.deepEqual(criarIntencaoPrePosFader(alvo, 'POST', capacidadeModo), { tipo: 'pre_pos_fader', alvo, modo: 'POST' });
+  assert.throws(() => criarIntencaoPrePosFader(alvo, 'POST', { suportado: true, modosPermitidos: ['PRE'] }), RangeError);
+  assert.throws(() => criarIntencaoPrePosFader(alvo, 'PROCESSAMENTO', capacidadeModo), TypeError);
+  assert.throws(() => criarIntencaoPrePosFader(alvo, 'PRE', { suportado: false, modosPermitidos: ['PRE'] }), RangeError);
+  assert.throws(() => criarIntencaoPrePosFader(alvo, 'PRE', { suportado: true }), TypeError);
 });

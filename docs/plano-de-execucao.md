@@ -20,6 +20,15 @@ Primeira correção: comparar mapa existente após normalizar apenas CRLF para L
 
 Objetivo: avançar a reconstrução em frentes paralelas, integrando por contratos explícitos e mantendo pendências por capacidade ou decisão. Esta rodada não presume que todas as especificações estejam completas. A EAP contém o escopo amplo; nenhuma entrega será marcada concluída apenas porque uma parte foi implementada.
 
+### Rodada: pré/pós-fader de envio simulado
+
+Implementar o recorte MESA-08 para um único par canal/saída, distinguindo posição em relação ao fader de posição em relação ao processamento. A capacidade de teste declara explicitamente quais modos `PRE`/`POST` admite; ausência ou incompatibilidade não permitem alteração. Definir contrato antes do código, criar intenção de domínio e fluxo com mesa e ACL simuladas, revisão, cancelamento e resultado desconhecido após tentativa incerta. Integrar ao menos um teste com autorização SQLite e verificar negação, falhas, parâmetros, revisão e ausência de alteração. Não presumir recursos de outras mesas, não ligar a mesa física ou provedor. Documentar limites e executar suíte e verificações antes de sincronizar.
+
+- [x] Especificar e implementar intenção e comportamento simulado do controle.
+- [x] Integrar teste de ACL SQLite e verificar falhas e documentação; acompanhar sincronização e CI.
+
+Resultado: PRE/POST por par canal/saída possui intenção de domínio, fixture de mesa e executor simulado com autorização antes de leitura e escrita, revisão e tratamento de falha. Testes com ACL SQLite em memória cobrem sucesso, revogação, conflito, cancelamento e efeito incerto; a suíte completa passou com 360 testes. A revisão detectou que a observação expunha a lista interna de capacidades: a cópia foi corrigida e coberta por teste. A ACL não é atômica com uma mesa externa; variantes, ponto de processamento, adapter, firmware e efeitos físicos não foram validados. Não há comando real liberado.
+
 ### Rodada: banco novo e recuperação após reabertura
 
 Criar fronteira explícita para banco novo em caminho escolhido pelo chamador, sem migração automática do banco anterior. Reservar arquivo exclusivamente, recusar arquivo existente na criação e reabrir apenas base reconhecida por identidade e versão; falhas e versões incompatíveis não apagam ou substituem dados. Compor os repositórios de cadastros e eventos existentes numa conexão explicitamente autorizada pela fábrica, mantendo a recusa de arquivos arbitrários e nenhum acesso automático a dados reais. Cobrir com arquivos exclusivamente temporários a criação, recusa de existente, reabertura, persistência do último evento, integridade e referências, além de versões/corrupção e rollback pertinentes. Não declarar instalação, migração, ACL de produção ou recuperação operacional completas. Atualizar arquitetura e especificações antes do código; integrar e executar testes e verificações e sincronizar.
@@ -28,6 +37,8 @@ Criar fronteira explícita para banco novo em caminho escolhido pelo chamador, s
 - [x] Implementar e testar criação exclusiva, validação e recuperação dos cadastros experimentais em arquivo temporário; acompanhar sincronização e CI.
 
 Resultado: `criarBancoLocalSQLite` reserva arquivo novo exclusivamente ou valida arquivo reconhecido inicialmente em leitura, verifica versão, identidade, tabelas, integridade e FKs, e compõe os repositórios de cadastros e eventos. A suíte passou com 351 testes, incluindo fechamento e reabertura de arquivo temporário com pessoa, papel, equipe, equipamento, evento e seleção; rollback, órfão e tabela ausente foram exercitados. A conferência detalhada de schema pelos adapters verifica colunas, índices e FKs, mas não cobre todas as expressões CHECK ou alterações maliciosas; identidade não é autenticação. A verificação e abertura não são atômicas contra troca do arquivo por outro processo; não há suporte multiprocesso, migração, recuperação de falha de energia ou instalador. Nenhum arquivo real foi aberto ou criado. A exclusão de equipamento permanece restrita ao simulador em memória.
+
+Auditoria da fábrica: como a reserva é fechada antes de abrir pelo nome, uma substituição concorrente pode fazer a inicialização atingir outro arquivo; se um arquivo validado for removido antes da abertura gravável, SQLite pode criar um arquivo vazio que será rejeitado, mas permanecerá no caminho. São possibilidades derivadas do fluxo de código, ainda sem reprodução controlada. Enquanto não houver abertura sem criação e proteção adequada contra troca concorrente, não liberar o fluxo como instalação segura nem executar sobre caminhos de dados reais.
 
 ### Rodada: referência persistida ao último evento
 

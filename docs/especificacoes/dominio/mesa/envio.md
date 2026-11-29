@@ -7,7 +7,7 @@ links_referencia: ["equipamento-mesa.md"]
 ---
 ## Situação atual
 
-- Estado: Modelo proposto; duas funções puras de intenção foram implementadas apenas no piloto descrito abaixo. A entidade completa e operações de mesa permanecem não implementadas.
+- Estado: Modelo proposto; intenções de nível, mute e pré/pós-fader foram implementadas nos recortes descritos abaixo. A entidade completa e operações reais de mesa permanecem não implementadas.
 - Integração: Relacionado ao [EquipamentoMesa](equipamento-mesa.md); não representa o SQLite atual.
 - Validação: Pesquisa documental e testes automatizados das funções puras com capacidade simulada; sem integração, validação de firmware ou mesa física.
 
@@ -26,6 +26,20 @@ Em caso válido, retornam um novo objeto com `tipo` igual a `nivel` ou `mute`, c
 - Estado: experimento local separado da porta geral e do simulador restrito de mute existente.
 - Integração: usa a intenção pura `criarIntencaoNivel`, uma mesa em memória própria e acesso injetado; não usa biblioteca, rede, persistência ou dispositivo físico.
 - Validação: testes `node:test` cobrem capacidade de fixture, limites inclusivos, unidade, ACL antes de leitura/escrita, revisão, cancelamento e falha com resultado desconhecido.
+
+## Intenção e simulador de posição pré/pós-fader (recorte MESA-08)
+
+- Estado: intenção, simulador e executor experimental implementados; operação real permanece pendente.
+- Integração: o domínio cria intenção PRE/POST apenas diante de capacidade declarada. `src/integracoes/pre-pos-fader-simulada.js` mantém estado local isolado por par mesa/canal/saída; o executor consulta ACL injetada antes da leitura e da escrita. Não reutiliza nem altera o simulador de nível.
+- Validação: testes `node:test` verificam intenção, revisão, ACL SQLite em memória, cancelamento, falha e resultado desconhecido. Não há rede, política de produção ou mesa física.
+
+`criarIntencaoPrePosFader(alvo, modo, capacidade)` recebe um alvo opaco com textos não vazios `mesa`, `canal` e `saida`; `modo` deve ser exatamente `PRE` ou `POST`; capacidade deve declarar `suportado: true` e `modosPermitidos`, lista contendo apenas modos reconhecidos. O modo precisa estar nessa lista. A função devolve `{ tipo: "pre_pos_fader", alvo, modo }`, copiando o alvo. Entradas ausentes/inválidas geram `TypeError`; suporte ausente/falso ou modo não permitido gera `RangeError`. Não observa nem altera estado.
+
+`criarPrePosFaderSimulado([{ alvo, modo, capacidade }])` exige fixtures explícitas, referência única, modo inicial permitido e capacidade `{ suportado: boolean, modosPermitidos: ["PRE" e/ou "POST"] }`; lista vazia é válida, modos duplicados/estranhos não são. `observar(alvo)` retorna `{ suportado, modosPermitidos, revisao }`. `aplicarModo({ alvo, modo, revisao })` valida o modo e capacidade, retorna `conflito` sem alteração se a revisão opaca não corresponder, ou aplica e incrementa revisão com resultado `aplicado_simulado`. `consultarParaTeste(alvo)` expõe o modo corrente, capacidade e revisão somente para testes. Comparação e alteração são atômicas apenas no processo síncrono em memória. O simulador não atribui semântica ao ponto de processamento; PRE/POST descreve exclusivamente relação com o fader de canal.
+
+`executarPrePosFaderEnvioSimulado` recebe ator, alvo, modo, sinal e dependências de acesso e mesa; nega por padrão, consulta capacidade e revisão após autorização e reautoriza antes de aplicar. Cancelamento antes da tentativa impede escrita; conflito não sobrescreve e erro depois da tentativa resulta em `resultado_desconhecido`. A ACL e revisão não são atômicas com efeitos externos e não autorizam ligação a equipamento real.
+
+## Comportamento da fixture de fader de envio
 
 O simulador recebe cada envio com nível inicial e capacidade explícitos: `{ suportado, unidade, minimo, maximo }`, em que limites são números finitos inclusivos e aplicáveis somente à fixture. A fixture deve declarar todos os valores; não há unidade, faixa ou valor padrão implícito. O simulador rejeita referência duplicada, nível inicial incompatível e escrita fora da faixa, sem clamp. Cada leitura devolve a capacidade e revisão local opaca; a escrita compara essa revisão e atualiza o valor/revisão atomicamente apenas dentro do processo síncrono em memória. Revisão não representa token nem garantia da mesa física.
 
@@ -76,7 +90,7 @@ O `pan` de [Canal](canal.md) representa a contribuição para a mixagem principa
     {
       "nome": "prePosFader",
       "tipo": "controle",
-      "restricoes": "quando suportado; ponto relativo ao fader do canal e distinto do ponto de processamento; Classificação: configuração de posição pré/pós-fader; valor corrente deve ser observado em memória. Pode integrar configuração nativa salva, mas inclusão e recuperação dependem da mesa/adapter e ainda não foram confirmadas."
+      "restricoes": "quando suportado, valor PRE ou POST; ponto relativo ao fader do canal e distinto do ponto de processamento. Classificação: configuração de posição pré/pós-fader; valor corrente deve ser observado em memória. Pode integrar configuração nativa salva, mas inclusão e recuperação dependem da mesa/adapter e ainda não foram confirmadas."
     },
     {
       "nome": "pontoCaptacao",
@@ -108,7 +122,7 @@ O `pan` de [Canal](canal.md) representa a contribuição para a mixagem principa
       "estado": "proposto_incompleto",
       "entrada": "modo PRE/POST desejado e capacidade conhecida",
       "saida": "intenção local de alteração ou recusa",
-      "regras": "Para AUX na Ui24R, PRE/POST determina a relação do envio com o fader de canal: PRE é o padrão e o fader MIX não afeta o envio; POST pode ser afetado por esse fader. Isso não define se o ponto está antes/depois de EQ ou dinâmica. Opções de outras saídas dependem da mesa. A intenção não comprova estado observado ou aplicado e não envia comando físico."
+      "regras": "Para AUX na Ui24R, PRE/POST determina a relação do envio com o fader de canal: PRE é o padrão e o fader MIX não afeta o envio; POST pode ser afetado por esse fader. Isso não define se o ponto está antes/depois de EQ ou dinâmica. Opções de outras saídas dependem da mesa. No piloto simulado, modo é enumeração literal PRE/POST; capacidade requer suportado=true e modosPermitidos explícitos incluindo o modo. A intenção não comprova estado observado ou aplicado e não envia comando físico."
     }
   ],
   "limitacoes": "Modelo de dominio proposto; nao implementado nem validado em equipamento. Formato de persistencia, metodos e limites dependem de especificacao. Metodos propostos incompletos: tipos executaveis, erros, capacidades e exposicao pendentes; nao implementados."

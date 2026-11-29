@@ -51,3 +51,14 @@ export function criarIntencaoMute(alvo, mute, capacidade) {
   capacidadeSuportada(capacidade);
   return { tipo: 'mute', alvo: destino, mute };
 }
+
+export function criarIntencaoPrePosFader(alvo, modo, capacidade) {
+  const destino = alvoValido(alvo);
+  capacidadeSuportada(capacidade);
+  if (!['PRE', 'POST'].includes(modo)) throw new TypeError('modo deve ser PRE ou POST');
+  if (!Array.isArray(capacidade.modosPermitidos) || !capacidade.modosPermitidos.every((item) => ['PRE', 'POST'].includes(item))) {
+    throw new TypeError('modos de capacidade inválidos');
+  }
+  if (!capacidade.modosPermitidos.includes(modo)) throw new RangeError('modo incompatível com a capacidade');
+  return { tipo: 'pre_pos_fader', alvo: destino, modo };
+}
