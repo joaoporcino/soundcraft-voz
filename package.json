@@ -3,11 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13.0" },
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "docs:check": "node scripts/check-docs.js",
     "docs:map": "node scripts/generate-domain-map.js",
     "docs:map:check": "node scripts/generate-domain-map.js --check",
     "test": "node --test \"test/**/*.test.js\""
+  },
+  "devDependencies": {
+    "soundcraft-ui-connection": "7.0.3"
   }
 }

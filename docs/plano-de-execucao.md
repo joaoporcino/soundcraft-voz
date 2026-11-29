@@ -26,9 +26,23 @@ Integrar a projeção de observações a uma fonte de entrada da biblioteca sem 
 
 - [x] Confirmar comportamento e versão da dependência e definir contrato de tradução e ciclo de vida.
 - [x] Implementar e integrar a fonte à projeção com streams simulados e testes de falhas.
-- [ ] Revisar documentação, executar verificações locais e acompanhar CI em Windows e Linux.
+- [x] Revisar documentação, executar verificações locais e acompanhar CI em Windows e Linux.
 
 Resultado local: ponte separada traduz `mute` e `mix` de entrada para a projeção, com mapeamento explícito, geração e relógio injetados. A revisão corrigiu callbacks terminais atrasados e reentrância durante limpeza; 15 testes focados passaram. A suíte completa passou com 426 testes, assim como `docs:check`, `docs:map:check` e `git diff --check`. A biblioteca 7.0.3 foi examinada separadamente com WebSocket falso; os testes da ponte usam streams fake e não integram a biblioteca real. O fork, a conexão real, completude da sincronização, ACL de leitura e teste físico permanecem pendentes; esta entrega não libera controle de mesa.
+
+O CI do commit `48d6d06` concluiu com sucesso ([execução](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46222509580)).
+
+### Próxima rodada: ponte e biblioteca Soundcraft em transporte simulado
+
+Verificar a ponte publicada com a biblioteca 7.0.3 efetivamente executada e transporte WebSocket falso, sem mesa. Fixar dependência somente para testes se sua licença e compatibilidade forem verificadas; não substituir a decisão de fork nem selecionar biblioteca automaticamente na aplicação. Testar abertura, mensagens com enquadramento real da biblioteca, distinção entre escrita local e entrada, encerramento e reconexão quando reproduzíveis; documentar quaisquer divergências de tipos, ciclo de vida ou dependência. Executar verificações locais e CI antes de declarar essa integração simulada demonstrada.
+
+- [x] Definir contrato de composição e dependência de teste e validar versões e licença.
+- [x] Implementar teste reproduzível com biblioteca e transporte falso, corrigindo divergências encontradas.
+- [ ] Registrar resultados e limites, executar verificações e acompanhar sincronização e CI.
+
+Resultado local: `soundcraft-ui-connection` 7.0.3 é dependência de desenvolvimento fixada; seu manifesto informa MIT e Node >=22. O teste com a biblioteca e WebSocket falso verificou entrada, ausência de eco da escrita local, queda e nova geração em reconexão simulada; `npm test` passou com 427 testes, `docs:check`, `docs:map:check` e `git diff --check` passaram. `npm install` relatou zero vulnerabilidades conhecidas na consulta de 29/11/2026. O teste não acessa rede nem mesa e não comprova sincronização, efeito físico, condições de firmware ou autorização; o fork e composição de produção seguem pendentes.
+
+A auditoria identificou falta de encerramento explícito da biblioteca no teste. O fake passou a implementar `close` e o teste invoca `disconnect`. Em cenário simulado de queda durante retry, o retry foi cancelado, mas a promessa de `disconnect` permaneceu pendente por 2,2 segundos. O teste limita a espera; a solução da promessa e da assinatura pendente permanece necessária antes de produção. Após esse acréscimo, `npm test` passou com 428 testes.
 
 O CI da projeção anterior passou em Windows e Linux no commit `335fc05` ([execução](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46221148690)). A biblioteca não está instalada no projeto novo e o fork ainda não foi criado. Auditoria identificou crescimento sem limite de gerações e alvos na projeção; antes de uso prolongado, definir limites e descarte compatíveis com os consumidores, sem reciclar identificadores que permitam aceitar callbacks antigos.
 

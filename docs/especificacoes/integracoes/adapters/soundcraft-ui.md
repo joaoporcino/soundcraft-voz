@@ -14,8 +14,8 @@ links_referencia: ["README.md", "../../../arquitetura.md", "../../../plano-de-ex
 ### Fonte experimental de observações de canal — contrato da rodada
 
 - Estado: ponte experimental implementada em `src/integracoes/adapters/soundcraft-ui-observacoes.js`.
-- Integração: projeção real local e streams fake; o projeto novo ainda não instancia a biblioteca nem conecta a mesa.
-- Validação: 15 testes focados exercitam mensagens, gerações, encerramentos, callbacks atrasados, reentrância e falhas de assinatura; não comprovam sincronização completa nem efeito físico.
+- Integração: projeção local com streams fake e teste com biblioteca 7.0.3 e WebSocket falso; a aplicação ainda não instancia a biblioteca nem conecta a mesa.
+- Validação: 15 testes focados exercitam mensagens, gerações, encerramentos, callbacks atrasados, reentrância e falhas de assinatura; teste adicional usa a biblioteca com transporte falso. Não comprovam sincronização completa nem efeito físico.
 
 Uma ponte específica Soundcraft recebe a conexão e a projeção por dependência injetada, sem criar sockets nem importar a biblioteca. Ela assina somente `conn.inbound$` e `status$`, e usa `OPEN`, `CLOSING`, `CLOSE`, `ERROR`, `RECONNECTING` e `OPENING` como eventos de transporte: apenas `OPEN` abre uma geração nova; qualquer outro estado encerra a geração ativa e invalida seus valores. Descartar callbacks de assinaturas antigas após encerramento e permitir parada idempotente com remoção de assinaturas. Falha ou conclusão da fonte invalida a geração, sem reconectar automaticamente. Cada reabertura usa identificador injetado nunca reutilizado pela projeção; falha ao abrir mantém a fonte inativa. `OPEN` não comprova sincronização nem completude.
 
@@ -23,7 +23,11 @@ As assinaturas precisam retornar um handle com `unsubscribe`; se a fonte fornece
 
 Para mensagens recebidas em geração ativa, aceitar somente `SETD^i.<índice>.mute^<valor>` ou `SETD^i.<índice>.mix^<valor>` com índice decimal canônico de 0 a 23, valor numérico finito e sintaxe completa. Mute aceita apenas 0 ou 1; mix aceita 0 a 1 e é registrado como `fader` com unidade textual `soundcraft_linear`, sem conversão em dB. O mapeamento de índice para referências de mesa e canal é fornecido explicitamente pelo chamador confiável; índice desconhecido é ignorado, sem criar identidade. O relógio injetado fornece instante Unix em milissegundos. Mensagens inválidas ou sem mapeamento não alteram a projeção. Não existe autorização de leitura, garantia de origem física, eco, causalidade ou revisão nesta ponte; mantê-la fora de controle real.
 
-Evidência prévia: com `soundcraft-ui-connection` 7.0.3 em diretório temporário e WebSocket falso, `inbound$` emitiu strings após remoção de `3:::` e separação por nova linha; escritas locais apareceram em `outbound$`, não em `inbound$`. `allMessages$` combina ambas. A biblioteca e o fork não são dependências instaladas no projeto novo; essa observação não comprova firmware ou integração de produção. A política de limites de memória da projeção permanece pendente.
+Evidência prévia: com `soundcraft-ui-connection` 7.0.3 em diretório temporário e WebSocket falso, `inbound$` emitiu strings após remoção de `3:::` e separação por nova linha; escritas locais apareceram em `outbound$`, não em `inbound$`. `allMessages$` combina ambas. O fork não é dependência instalada no projeto novo; essa observação não comprova firmware ou integração de produção. A política de limites de memória da projeção permanece pendente.
+
+Para o teste automatizado reproduzível desta ponte, a biblioteca original `soundcraft-ui-connection` 7.0.3 está fixada exclusivamente como dependência de desenvolvimento, mantendo o adapter sem importação ou seleção automática em produção. O manifesto do pacote inspecionado informa licença MIT e Node >=22. O teste injeta `webSocketCtor` falso na biblioteca e passa `ui.conn` à ponte; nessa versão `ui.status$` é alias de `ui.conn.status$`. O teste não estabelece conexão de rede nem substitui o fork planejado, validação física, capacidade ou política de atualização da dependência.
+
+Em teste com socket falso, chamar `disconnect()` durante a janela de retry após queda cancelou a nova tentativa observada por 2,2 segundos, mas a promessa permaneceu pendente porque não ocorreu novo evento `CLOSE`. Este resultado é restrito ao cenário simulado e à versão 7.0.3; o chamador não deve aguardar indefinidamente, e o comportamento e a limpeza da assinatura pendente precisam ser resolvidos no fork ou no gerenciamento de ciclo de vida antes de produção.
 
 ### Mapeamento experimental isolado de mute de canal
 
