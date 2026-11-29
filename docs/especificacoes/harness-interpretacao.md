@@ -7,9 +7,19 @@ links_referencia: ["../arquitetura.md", "../plano-de-execucao.md", "dominio/even
 ---
 ## Situação atual
 
-- Estado: contratos documentais propostos e componentes experimentais de preflight, semântica parcial e fila; harness completo, esquemas executáveis e catálogo geral não implementados.
+- Estado: contratos documentais propostos e componentes experimentais de retrato mínimo de evento, preflight, semântica parcial e fila; harness completo, esquemas executáveis e catálogo geral não implementados.
 - Integração: testes locais compõem componentes experimentais com ACL e mesas simuladas; o [adapter Jev](integracoes/adapters/jev.md) ainda não implementa este contrato completo.
-- Validação: testes automatizados com fixtures; sem chamada paga, LLM real ou mesa física.
+- Validação: testes automatizados com fixtures para montagem local do retrato e SQLite temporário; sem chamada paga, LLM real ou mesa física.
+
+### Montagem local mínima do retrato de evento
+
+- Estado: fatia experimental implementada para projetar somente o identificador de um evento selecionado; não monta o retrato geral nem o catálogo.
+- Integração: `montarRetratoEvento({ eventoId, retratoId, geradoEm, escopo, leitor, autorizarConsulta, autorizarCampo, lerRevisoes })` recebe seleção e dependências explicitamente injetadas. Não recebe nem transmite ator ou política ACL; callbacks fechados são responsáveis por usar contexto confiável fora desta função.
+- Validação: testes `node:test` cobrem autorização literal `true`, omissões, erros sem dados, revisão antes/depois, leitura SQLite temporária e ausência de participantes/usos no resultado. Sem teste físico ou integração de ACL de produção.
+
+Contrato da fatia: `leitor.consultarEvento(eventoId)` é a única leitura; a referência da função é capturada antes das esperas. Propriedades obrigatórias da entrada devem ser propriedades próprias de dados, sem getters. `autorizarConsulta({ eventoId, escopo })` deve retornar literalmente `true` para permitir consulta; `autorizarCampo({ eventoId, escopo, campo: "id", acao: "ler" })` deve retornar literalmente `true` para incluir a referência e seu campo identificador. Não inferir autorização do fato de o evento existir. `lerRevisoes({ eventoId, escopo })` retorna objeto com tokens textuais não vazios `fonte` e `acl`; snapshots são comparados integralmente antes e depois das leituras e qualquer diferença, ausência ou erro recusa a projeção. Os callbacks recebem objetos de solicitação novos em cada chamada.
+
+O sucesso retorna somente `{ valido: true, contexto }`, com `contexto` `harness.v1`, `retrato_id`, `gerado_em` RFC 3339 UTC, `completude: "parcial"`, escopo textual selecionado, uma entidade contendo `ref`, `fonte`, `atributos` e `relacoes`; `ref` tem tipo `modelo.evento`, ID selecionado e escopo selecionado, `fonte` usa origem `cadastro`, revisão textual da fonte e `observado_em: null`, e `atributos`/`relacoes` são vazios. A completude é sempre parcial porque participantes, usos, outras fontes e campos não foram avaliados. Resultado recusado retorna somente código genérico, sem evento, campos, dados da exceção ou detalhes de política. Esta fatia não consulta participantes/usos, não monta catálogo, não chama provedor e não autoriza operação. Callbacks são injetados e não autenticados pela função; a revisão detecta mudanças observáveis, mas não cria transação atômica nem elimina corrida após a última leitura.
 
 ### Fronteira experimental comum de provedor
 

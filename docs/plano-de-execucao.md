@@ -20,6 +20,15 @@ Primeira correção: comparar mapa existente após normalizar apenas CRLF para L
 
 Objetivo: avançar a reconstrução em frentes paralelas, integrando por contratos explícitos e mantendo pendências por capacidade ou decisão. Esta rodada não presume que todas as especificações estejam completas. A EAP contém o escopo amplo; nenhuma entrega será marcada concluída apenas porque uma parte foi implementada.
 
+### Rodada: montagem local de retrato autorizado do evento
+
+Implementar montagem de contexto `harness.v1` para um evento explicitamente selecionado, a partir de leitor local injetado e política de acesso injetada; não consultar ou chamar provedor. Incluir somente referência e campos explicitamente autorizados, sem divulgar participantes ou equipamentos aninhados por concessão genérica. Identidade, revisão da ACL e da fonte devem ser fornecidas por dependências confiáveis e revalidadas; falhas e mudanças concorrentes não produzem retrato completo ou dados vazados. Catálogo e dados de mesa não fazem parte do escopo deste recorte; não declarar completude global. Definir contrato antes do código, testar sucesso, filtros, negação, falhas, revisão, corrupção e cancelamento quando aplicável, inclusive leitura de evento em SQLite temporário. Executar testes e verificações e sincronizar após sucesso.
+
+- [x] Definir contrato do retrato parcial e implementar montagem local restrita.
+- [x] Testar fronteiras de acesso e integração local sem chamadas externas; acompanhar sincronização e CI.
+
+Resultado: montagem experimental retorna apenas referência autorizada ao evento, com proveniência e revisões injetadas; participantes e equipamentos não saem. Testes cobrem consulta e leitura do ID com concessões SQLite distintas, negação, mudança de revisão, getters e substituição do leitor; revisões da fonte e ACL são fixtures, não tokens reais integrados. `npm test` passou com 403 testes. O retrato é sempre parcial, sem catálogo ou campos aninhados; não possui cancelamento próprio e não é suficiente para executar preflight completo nem enviar dados a provider como contexto de produção. Acesso, identidade, revisões reais e demais fontes continuam pendentes.
+
 ### Rodada: resposta Jev limitada durante leitura
 
 Substituir o carregamento integral de resposta Jev por leitura incremental de bytes com limite configurado, incluindo recusa de UTF-8 inválido, interrupção de leitura ao exceder limite e cancelamento de melhor esforço. Testar chunks, fronteira do limite, caracteres multibyte, stream inválido, falha/cancelamento e integração da porta, apenas com `fetch` simulado. Não inferir custo, não realizar rede nem liberar tradução de escolhas para ações. Atualizar o contrato antes do código e registrar evidências, executar verificações e sincronizar.
