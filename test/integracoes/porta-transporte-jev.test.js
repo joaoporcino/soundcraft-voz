@@ -9,7 +9,10 @@ test('porta seleciona Jev explicitamente e encaminha sinal ao fetch fake', async
     endpoint: 'https://api.typesafe.ai/v1/systemone', model: 'modelo-fixture', maxBytes: 5000,
     obterCredencial: () => 'chave-fixture',
     fetchImpl: async (_url, init) => { chamadas++; sinal = init.signal; return {
-      ok: true, status: 200, text: async () => JSON.stringify({ answers: { p: { type: 'choice', choice: 'x' } } }),
+      ok: true, status: 200, body: new ReadableStream({ start(controller) {
+        controller.enqueue(new TextEncoder().encode(JSON.stringify({ answers: { p: { type: 'choice', choice: 'x' } } })));
+        controller.close();
+      } }),
     }; },
   });
   const porta = criarPortaInterpretacao({ provedores: { jev }, verificarVigencia: () => true,

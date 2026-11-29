@@ -43,6 +43,52 @@ function bytes(texto) {
   return new TextEncoder().encode(texto).byteLength;
 }
 
+async function lerCorpoLimitado(body, maxBytes, signal) {
+  if (!body || typeof body.getReader !== "function") throw new Error(ERRO);
+  const reader = body.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let total = 0;
+  let texto = "";
+  let encerrado = false;
+  let resolverAbort;
+  const marcadorAbort = Symbol('abortado');
+  const abortado = signal ? new Promise(resolve => { resolverAbort = resolve; }) : null;
+  const cancelar = () => {
+    try {
+      const cancelamento = reader.cancel();
+      if (cancelamento && typeof cancelamento.catch === "function") cancelamento.catch(() => {});
+    } catch { /* cancelamento é best effort */ }
+  };
+  const abortar = () => { cancelar(); resolverAbort(marcadorAbort); };
+  let listenerRegistrado = false;
+  try {
+    if (signal) {
+      signal.addEventListener("abort", abortar, { once: true });
+      listenerRegistrado = true;
+    }
+    while (true) {
+      if (signal?.aborted) throw new Error(ERRO);
+      const leitura = reader.read();
+      const resultado = abortado ? await Promise.race([leitura, abortado]) : await leitura;
+      if (resultado === marcadorAbort) throw new Error(ERRO);
+      const { done, value } = resultado;
+      if (signal?.aborted) throw new Error(ERRO);
+      if (done) break;
+      if (!(value instanceof Uint8Array)) throw new Error(ERRO);
+      total += value.byteLength;
+      if (total > maxBytes) throw new Error(ERRO);
+      texto += decoder.decode(value, { stream: true });
+    }
+    texto += decoder.decode();
+    encerrado = true;
+    return texto;
+  } finally {
+    if (!encerrado) cancelar();
+    if (listenerRegistrado) signal.removeEventListener("abort", abortar);
+    try { reader.releaseLock(); } catch { /* leitura pendente mantém o lock */ }
+  }
+}
+
 function validarEndpoint(endpoint) {
   if (typeof endpoint !== "string" || endpoint.trim() === "") throw new Error(ERRO);
   let url;
@@ -108,12 +154,12 @@ export function criarTransporteJev({ fetchImpl, endpoint, obterCredencial, model
         body: corpo,
         ...(signal === undefined ? {} : { signal }),
       });
-      if (!respostaHttp || !respostaHttp.ok || respostaHttp.status < 200 || respostaHttp.status >= 300
-        || typeof respostaHttp.text !== "function") throw new Error(ERRO);
+      if (!respostaHttp || !respostaHttp.ok || respostaHttp.status < 200 || respostaHttp.status >= 300) {
+        try { Promise.resolve(respostaHttp?.body?.cancel()).catch(() => {}); } catch { /* melhor esforço */ }
+        throw new Error(ERRO);
+      }
 
-      const texto = await respostaHttp.text();
-      if (signal?.aborted) throw new Error(ERRO);
-      if (typeof texto !== "string" || bytes(texto) > maxBytes) throw new Error(ERRO);
+      const texto = await lerCorpoLimitado(respostaHttp.body, maxBytes, signal);
       let resposta;
       try {
         resposta = JSON.parse(texto);

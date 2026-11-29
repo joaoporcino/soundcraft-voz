@@ -20,6 +20,15 @@ Primeira correção: comparar mapa existente após normalizar apenas CRLF para L
 
 Objetivo: avançar a reconstrução em frentes paralelas, integrando por contratos explícitos e mantendo pendências por capacidade ou decisão. Esta rodada não presume que todas as especificações estejam completas. A EAP contém o escopo amplo; nenhuma entrega será marcada concluída apenas porque uma parte foi implementada.
 
+### Rodada: resposta Jev limitada durante leitura
+
+Substituir o carregamento integral de resposta Jev por leitura incremental de bytes com limite configurado, incluindo recusa de UTF-8 inválido, interrupção de leitura ao exceder limite e cancelamento de melhor esforço. Testar chunks, fronteira do limite, caracteres multibyte, stream inválido, falha/cancelamento e integração da porta, apenas com `fetch` simulado. Não inferir custo, não realizar rede nem liberar tradução de escolhas para ações. Atualizar o contrato antes do código e registrar evidências, executar verificações e sincronizar.
+
+- [x] Definir e implementar leitura limitada e testes relevantes.
+- [x] Executar suíte e revisar limitações; acompanhar sincronização e CI.
+
+Resultado: resposta Jev é lida incrementalmente em bytes com limite, UTF-8 estrito e cancelamento de melhor esforço; HTTP mal-sucedido também tenta cancelar o corpo. Testes fake cobrem limite, multibyte dividido, corpo ausente, erro e cancelamento não cooperativo. `npm test` passou com 396 testes. O limite não controla o tamanho já alocado de um chunk ou o processamento remoto. Não foram feitas chamadas pagas, e interpretação/lote real continua pendente.
+
 ### Rodada: transporte Jev por dependência injetada
 
 Construir adapter de transporte Jev separado da porta comum: recebe envelope de perguntas já construído por estratégia externa e projeção autorizada, credencial e fetch injetados, endpoint HTTPS explicitamente configurado e limites locais. Uma tentativa, sem fallback ou redirecionamento; valida resposta Choice estrutural sem converter em ações. A porta comum conserva responsabilidade de seleção, consentimento e prazo/cancelamento. Documentar o contrato específico antes da implementação; usar fetch fake nos testes, verificar corpo/cabeçalhos, dados inválidos, limites, HTTP, JSON, redirecionamento, cancelamento e segredos, além da integração com a porta comum. Não chamar fornecedor nem declarar a estratégia de lote liberada; executar testes e checks, sincronizar e verificar CI.
