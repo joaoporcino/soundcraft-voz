@@ -7,7 +7,7 @@ links_referencia: ["README.md", "../../../arquitetura.md", "../../../plano-de-ex
 ---
 ## Situação atual
 
-- Estado: adapter proposto, incompleto e não implementado como esta fronteira; fork independente ainda não foi criado nem importado.
+- Estado: adapter proposto e incompleto; o fork independente foi criado, mas ainda não foi importado pelo projeto.
 - Integração: o sistema atual usa `soundcraft-ui-connection` 7.0.3 original, inclusive em `src/mixer-connection.js`; isso não comprova a implementação da porta comum ou do adapter descrito aqui.
 - Validação: revisão de documentação e código local. Testes de fader master e AUX 5 do canal 17 foram observados pontualmente em 22/11/2026; não comprovam efeito acústico, confirmação geral, outros controles ou este adapter. Demais evidências e limites constam na [auditoria](../../../sistema-atual/capacidades-biblioteca.md).
 
@@ -16,6 +16,10 @@ links_referencia: ["README.md", "../../../arquitetura.md", "../../../plano-de-ex
 - Estado: ponte experimental implementada em `src/integracoes/adapters/soundcraft-ui-observacoes.js`.
 - Integração: projeção local com streams fake e teste com biblioteca 7.0.3 e WebSocket falso; a aplicação ainda não instancia a biblioteca nem conecta a mesa.
 - Validação: 15 testes focados exercitam mensagens, gerações, encerramentos, callbacks atrasados, reentrância e falhas de assinatura; teste adicional usa a biblioteca com transporte falso. Não comprovam sincronização completa nem efeito físico.
+
+Diagnóstico manual de leitura: receber endereço e índice de canal explicitamente, impor prazo de observação e de encerramento, usar a biblioteca e a projeção injetáveis e reportar somente estado e valores de mute/fader observados com sua atualidade. Não disponibilizar setters, shell, envios arbitrários ou seleção automática de endereço; não executar no CI nem conectar equipamento sem solicitação explícita. A conexão pela biblioteca pode emitir consultas internas e keepalive. Saída não comprova completude, autorização, causalidade, efeito acústico ou identidade da mesa; erros e desconexão não devem ser relatados como sucesso. Proteger dados de conexão e não imprimir nomes ou configuração completa. Testes automatizados devem injetar fontes simuladas.
+
+Em 29/11/2026 o diagnóstico foi executado manualmente na mesa disponível com índice 16 e exibiu mute e nível observados; após o encerramento, manteve-os como última leitura desatualizada. É uma leitura pontual, sem comparação independente de rótulo ou sincronização integral.
 
 Uma ponte específica Soundcraft recebe a conexão e a projeção por dependência injetada, sem criar sockets nem importar a biblioteca. Ela assina somente `conn.inbound$` e `status$`, e usa `OPEN`, `CLOSING`, `CLOSE`, `ERROR`, `RECONNECTING` e `OPENING` como eventos de transporte: apenas `OPEN` abre uma geração nova; qualquer outro estado encerra a geração ativa e invalida seus valores. Descartar callbacks de assinaturas antigas após encerramento e permitir parada idempotente com remoção de assinaturas. Falha ou conclusão da fonte invalida a geração, sem reconectar automaticamente. Cada reabertura usa identificador injetado nunca reutilizado pela projeção; falha ao abrir mantém a fonte inativa. `OPEN` não comprova sincronização nem completude.
 
@@ -30,6 +34,8 @@ Para o teste automatizado reproduzível desta ponte, a biblioteca original `soun
 Em teste com socket falso, chamar `disconnect()` durante a janela de retry após queda cancelou a nova tentativa observada por 2,2 segundos, mas a promessa permaneceu pendente porque não ocorreu novo evento `CLOSE`. Este resultado é restrito ao cenário simulado e à versão 7.0.3; o chamador não deve aguardar indefinidamente, e o comportamento e a limpeza da assinatura pendente precisam ser resolvidos no fork ou no gerenciamento de ciclo de vida antes de produção.
 
 ### Mapeamento experimental isolado de mute de canal
+
+O envio de nível absoluto de canal para AUX pode ser traduzido experimentalmente para `aux(numeroAux).input(numeroCanal).setFaderLevel(valorLinear)`, após resolução explícita dos dois números e verificação injetada de capacidade e conexão. O nível deve ser finito entre 0 e 1; a invocação da fachada tem resultado desconhecido até evidência independente. Não converte dB, não decide autorização ou capacidades e não expõe escrita genérica. O teste físico de 29/11/2026 com canal 17/AUX 03 observou, em outra conexão, a alteração 0 → 0,02 e a restauração para 0; é evidência pontual, não valida outras faixas, recursos ou efeito acústico.
 
 - Estado: adaptador experimental de uma única chamada tipada para o caminho de mute de canal principal; não implementa a porta geral nem está integrado à aplicação.
 - Integração: recebe biblioteca/facade, resolução do canal e sinal de conexão por dependências injetadas; não importa a biblioteca nem cria transporte.
@@ -57,7 +63,9 @@ Interface / caso de uso → porta comum de mesa → adapter Soundcraft deste pro
 
 O fork pode oferecer API própria tipada e estado de protocolo; o adapter traduz para contratos da aplicação e preserva significado, capacidades e origem dos dados. Regras de negócio ficam no domínio, coordenação nos casos de uso, autorização e confirmação no executor. Outro adapter de mesa implementará a mesma porta sem depender do fork. Nem esta documentação nem a dependência futura autorizam qualquer comando arbitrário ou shell.
 
-A base de versão, local do repositório, mecanismo de distribuição, versão fixada, atualizações do upstream e política de publicação ainda serão decididos na criação do fork. Preservar o aviso de copyright e licença MIT nas cópias ou partes substanciais distribuídas e verificar licenças das dependências incluídas. A licença não torna o projeto oficial da Soundcraft. Nenhum fork foi criado nesta rodada.
+O [fork joaoporcino/soundcraft-ui](https://github.com/joaoporcino/soundcraft-ui) foi criado em 29/11/2026 a partir de `f86b214d91b6010c75fccc4ef27ee342efa421d1`, cujo manifesto informa versão 7.1.0; a cópia local é um repositório independente, não o adapter. Distribuição, versão fixada e atualizações do upstream ainda serão definidas antes da importação. Preservar o aviso de copyright e licença MIT nas cópias ou partes substanciais distribuídas e verificar licenças das dependências incluídas. A licença não torna o projeto oficial da Soundcraft. A cópia do arquivo de licença no pacote distribuído ainda precisa de verificação.
+
+Correção local não liberada no fork: após duas abordagens de desconexão, a revisão identificou cancelamento de `connect()` em abertura com promessa pendente ou sucesso indevido em reentrância. A execução Nx também ficou indisponível após duas falhas `ENOTEMPTY` na instalação; testes isolados não substituem a suíte do workspace. As alterações ainda não foram publicadas nem integradas como dependência.
 
 ## Contratos de entrada e saída
 

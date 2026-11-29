@@ -20,6 +20,28 @@ Primeira correção: comparar mapa existente após normalizar apenas CRLF para L
 
 Objetivo: avançar a reconstrução em frentes paralelas, integrando por contratos explícitos e mantendo pendências por capacidade ou decisão. Esta rodada não presume que todas as especificações estejam completas. A EAP contém o escopo amplo; nenhuma entrega será marcada concluída apenas porque uma parte foi implementada.
 
+### Rodada física autorizada: observação Soundcraft somente leitura — 29/11/2026
+
+Com a mesa disponível e endereço fornecido pelo usuário, investigar a conexão da biblioteca e observações de canal sem alterar controles. Criar meio explícito de diagnóstico de leitura usando a ponte existente, com endereço informado pelo operador, prazo, encerramento e saída restrita; manter sua execução fora da suíte automática e não disponibilizar envio arbitrário. A biblioteca pode emitir suas consultas e mensagens de manutenção. Testar automaticamente com transporte simulado e registrar separadamente evidência de equipamento real, limites de sincronização e ausência de autorização/controle operacional. As alterações locais anteriores relativas à revisão de evento pertencem a outra rodada e devem ser preservadas.
+
+- [x] Definir e implementar diagnóstico de leitura e testes sem equipamento.
+- [x] Executar o diagnóstico físico explicitamente autorizado, registrar observações e limitações.
+- [ ] Executar verificações aplicáveis e reconciliar documentação e estado de entrega.
+
+Primeira observação: a interface HTTP respondeu e a biblioteca 7.0.3 conectou e desconectou; durante quatro segundos foram recebidas mensagens de `mute` e `mix` no índice 16. Ainda não foi verificada sua correspondência independente com o canal 17 nem o efeito físico de qualquer operação; nenhuma alteração de controle foi enviada pelo diagnóstico.
+
+O [fork independente](https://github.com/joaoporcino/soundcraft-ui) foi criado a partir do upstream `f86b214d91b6010c75fccc4ef27ee342efa421d1` (manifesto 7.1.0). O pacote original 7.0.3 permanece como dependência de desenvolvimento para testes; o fork ainda não foi integrado. Investigar e corrigir nele a promessa de desconexão pendente, verificando a versão do fork com transporte simulado, e avaliar o aviso MIT no pacote distribuído antes de publicar.
+
+No fork, a segunda tentativa de correção da desconexão passou em 29 testes de um ambiente isolado e na verificação TypeScript dos arquivos afetados. Revisão independente apontou que cancelar durante `OPENING` deixa a promessa de `connect()` pendente no caminho normal e pode resolvê-la sem conexão no caminho reentrante. Pela regra de duas correções distintas para a mesma causa, interromper essa parte; o diff permanece local, sem commit ou liberação. Duas tentativas de `npm ci --ignore-scripts` no fork falharam com `ENOTEMPTY`; Nx não foi executado. Próximo passo requer revisar o contrato de cancelamento e resolver a instalação antes de retomar; nenhuma dessas verificações ocorreu na mesa.
+
+Inventário estático do fork 7.1.0: há fachada de EQ paramétrico de canal com bandas e filtros; não foram encontradas fachadas tipadas para gate ou compressor, Easy EQ ou GEQ. Caminhos existentes em fixtures não comprovam suporte físico, unidades nem conversões. A conferência do manual nesta rodada usou sínteses versionadas, não leitura visual das páginas; essas lacunas continuam pendentes de contrato e evidência.
+
+Teste autorizado adicional de envio do canal 17 para AUX 03: usando a fachada `aux(3).input(17).setFaderLevel`, o valor observado inicialmente foi 0 na escala interna, ajustado temporariamente para 0,02 e restaurado para 0; uma segunda conexão observou ambas as mudanças. A emissão de mute do canal e sua restauração foram feitas separadamente; o cliente emissor não recebeu eco e uma nova conexão leu mute desligado após a restauração, sem prova de que a alteração intermediária ocorreu. Não há evidência de efeito acústico nem validação geral de escalas. Implementar adapter tipado experimental para nível absoluto de envio, com referências explícitas, capacidade e conexão injetadas, faixa linear 0..1, resultado desconhecido após invocação, e testes com fachada simulada; não expor comando real pela aplicação sem ACL, resolução e capacidade verificadas.
+
+O mute do envio canal 17/AUX 03 foi alterado de desligado para ligado e restaurado para desligado; outra conexão observou ambas as mudanças. O diagnóstico de leitura separado também conectou, observou mute e nível do índice 16 e encerrou, marcando os valores como desatualizados após a desconexão. Esses testes não comprovam todos os casos de uso ou efeito acústico.
+
+O diagnóstico foi executado manualmente na mesa disponível e produziu observações de mute e nível do índice 16, com fechamento reportado. O adapter de nível absoluto foi testado com doubles e com `SoundcraftUI` 7.0.3 e WebSocket falso, não foi usado para o teste físico acima, que empregou diretamente a fachada da biblioteca. Na árvore atual, `npm test` passou com 458 testes e as verificações documentais e de diff passaram; há alterações anteriores não concluídas em revisão de evento na mesma árvore, que não devem ser consideradas liberadas por essa suíte. A integração do fork e a autorização de operação real seguem pendentes.
+
 ### Próxima rodada: fonte de observações Soundcraft
 
 Integrar a projeção de observações a uma fonte de entrada da biblioteca sem usar o estado que mistura mensagens enviadas e recebidas. Antes de implementar, conferir o formato efetivamente entregue por `inbound$`, o ciclo de conexão e a unidade dos controles na versão escolhida, usando somente biblioteca e transporte simulados. Definir o contrato no adapter; resolver referências por mapeamento local explícito e invalidar observações na desconexão. Testar entrada válida, mensagem desconhecida ou inválida, ausência de eco, interrupção, geração anterior, reconexão e limpeza. Não presumir sincronização completa, confirmação física, acesso autorizado ou suporte de produção. Executar verificações e sincronizar após a rodada validada.
@@ -38,13 +60,15 @@ Verificar a ponte publicada com a biblioteca 7.0.3 efetivamente executada e tran
 
 - [x] Definir contrato de composição e dependência de teste e validar versões e licença.
 - [x] Implementar teste reproduzível com biblioteca e transporte falso, corrigindo divergências encontradas.
-- [ ] Registrar resultados e limites, executar verificações e acompanhar sincronização e CI.
+- [x] Registrar resultados e limites, executar verificações e acompanhar sincronização e CI.
 
 Resultado local: `soundcraft-ui-connection` 7.0.3 é dependência de desenvolvimento fixada; seu manifesto informa MIT e Node >=22. O teste com a biblioteca e WebSocket falso verificou entrada, ausência de eco da escrita local, queda e nova geração em reconexão simulada; `npm test` passou com 427 testes, `docs:check`, `docs:map:check` e `git diff --check` passaram. `npm install` relatou zero vulnerabilidades conhecidas na consulta de 29/11/2026. O teste não acessa rede nem mesa e não comprova sincronização, efeito físico, condições de firmware ou autorização; o fork e composição de produção seguem pendentes.
 
 A auditoria identificou falta de encerramento explícito da biblioteca no teste. O fake passou a implementar `close` e o teste invoca `disconnect`. Em cenário simulado de queda durante retry, o retry foi cancelado, mas a promessa de `disconnect` permaneceu pendente por 2,2 segundos. O teste limita a espera; a solução da promessa e da assinatura pendente permanece necessária antes de produção. Após esse acréscimo, `npm test` passou com 428 testes.
 
-O CI da projeção anterior passou em Windows e Linux no commit `335fc05` ([execução](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46221148690)). A biblioteca não está instalada no projeto novo e o fork ainda não foi criado. Auditoria identificou crescimento sem limite de gerações e alvos na projeção; antes de uso prolongado, definir limites e descarte compatíveis com os consumidores, sem reciclar identificadores que permitam aceitar callbacks antigos.
+O CI do commit `722fc90` passou em Windows e Linux ([execução](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46223430252)).
+
+O CI da projeção anterior passou em Windows e Linux no commit `335fc05` ([execução](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46221148690)). Naquela rodada a biblioteca ainda não estava instalada no projeto novo nem existia fork; depois a biblioteca foi adicionada apenas para testes e o fork foi criado. Auditoria identificou crescimento sem limite de gerações e alvos na projeção; antes de uso prolongado, definir limites e descarte compatíveis com os consumidores, sem reciclar identificadores que permitam aceitar callbacks antigos.
 
 ### Rodada: observações recebidas com geração de conexão
 

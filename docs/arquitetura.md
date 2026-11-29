@@ -2,7 +2,7 @@
 nome: "Arquitetura e visão do projeto"
 resumo: "Fronteiras e decisões arquiteturais para o sistema atual e sua reconstrução orientada por especificações."
 status: "em_construcao"
-ultima_alteracao: "2026-11-28"
+ultima_alteracao: "2026-11-29"
 links_referencia: ["plano-de-execucao.md", "especificacoes/dominio/indice.md", "sistema-atual/dominio/README.md", "historico/arquitetura-anterior.md"]
 ---
 # Arquitetura e visão do projeto
@@ -134,7 +134,7 @@ Se necessário, credenciais ou tokens sensíveis podem ser fornecidos por intera
 
 ### Mesa
 
-Uma porta de controle e adapters específicos devem traduzir operações tipadas para o protocolo e as capacidades de cada mesa. Não presumir que um recurso existente no equipamento também esteja disponível no adapter ou no firmware. A [capacidade da mesa](especificacoes/integracoes/capacidade-mesa.md) distingue suporte conhecido, desconhecido e limitações; seu contrato ainda não está implementado. Para o futuro adapter Soundcraft, adota-se a direção de manter um fork independente da biblioteca comunitária `soundcraft-ui-connection` como dependência importada pelo adapter próprio do projeto. O fork e a porta comum ainda não foram criados; o código atual continua usando a versão original. Outros adapters de mesa não dependem desse fork. Detalhes e limitações estão na [especificação do adapter Soundcraft](especificacoes/integracoes/adapters/soundcraft-ui.md). Operações sobre equipamento real exigem testes próprios e autorização explícita.
+Uma porta de controle e adapters específicos devem traduzir operações tipadas para o protocolo e as capacidades de cada mesa. Não presumir que um recurso existente no equipamento também esteja disponível no adapter ou no firmware. A [capacidade da mesa](especificacoes/integracoes/capacidade-mesa.md) distingue suporte conhecido, desconhecido e limitações; seu contrato ainda não está implementado. O [fork independente](https://github.com/joaoporcino/soundcraft-ui) da biblioteca comunitária foi criado para evoluir o protocolo; o adapter próprio importará uma versão fixada quando o empacotamento e a integração forem validados. O código atual ainda usa a versão original nos testes e a porta comum segue incompleta. Outros adapters de mesa não dependem desse fork. Detalhes e limitações estão na [especificação do adapter Soundcraft](especificacoes/integracoes/adapters/soundcraft-ui.md). Operações sobre equipamento real exigem testes próprios e autorização explícita.
 
 **Faixas e escalas de controles:** não fixar como universal uma faixa de fader ou de processamento de um modelo específico. A validação deve considerar capacidades confiáveis da mesa, versão e adapter: limites, unidade, escala, resolução, suporte a silêncio representado por −∞ e disponibilidade de operação, quando aplicáveis. A representação e a origem dessas capacidades ainda precisam de contrato; valor ou suporte desconhecido não deve ser inventado nem tratado como ilimitado. O adapter faz a tradução para a escala específica; não se presume conversão universal. Dados do manual fundamentam apenas o modelo e versão documentados e não comprovam suporte executável ou efeito observado.
 
