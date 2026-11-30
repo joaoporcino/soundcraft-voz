@@ -2,14 +2,12 @@
 nome: "Etapa do evento"
 resumo: "Contrato proposto de etapa do evento."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["evento.md", "../mesa/configuracao-salva.md", "../acesso/gestao-acesso.md"]
 ---
 ## Situação atual
 
-- Estado: Modelo proposto; classe e persistência não implementadas.
-- Integração: Relacionado aos contratos indicados; não comprova mudança no sistema existente.
-- Validação: Conferência documental das decisões do usuário e fontes referenciadas; sem teste físico, driver ou verificação funcional.
+- Entregas: CADASTRO-EVENTOS
 
 # Etapa do evento
 

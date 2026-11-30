@@ -2,14 +2,12 @@
 nome: "Equipamento"
 resumo: "Contrato de Equipamento com portas físicas embutidas e referência ao cadastro SQLite existente."
 status: "em_construcao"
-ultima_alteracao: "2026-11-28"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["../../../../sistema-anterior/src/registry.js", "equipamento-entrada.md", "equipamento-saida.md"]
 ---
 ## Situação atual
 
-- Estado: Contrato de Equipamento permanece proposto; funções puras implementam somente uma representação local de porta embutida e sua localização em memória.
-- Integração: As implementações propostas compartilham a estrutura de portas; o SQLite atual possui cadastro separado, sem portas embutidas.
-- Validação: A fatia local de porta embutida e validação de `funcaoAudio` está coberta por testes unitários; interfaces, cadastro, persistência e equipamentos físicos não foram validados.
+- Entregas: PERSIST-EQUIPAMENTOS, DOMINIO-EQUIPAMENTOS
 
 # Equipamento
 

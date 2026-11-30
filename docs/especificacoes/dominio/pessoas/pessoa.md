@@ -2,14 +2,12 @@
 nome: "Pessoa"
 resumo: "Contrato do modelo desejado para pessoa."
 status: "em_construcao"
-ultima_alteracao: "2026-11-28"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["../../../sistema-atual/dominio/pessoas/pessoa.md", "../eventos/evento.md"]
 ---
 ## Situação atual
 
-- Estado: Modelo desejado continua proposto; uma representação local de cadastro e opções está implementada em funções puras.
-- Integração: Referências de papéis e equipamentos são IDs opacos locais; não consultam os cadastros referenciados nem o modelo futuro de evento.
-- Validação: Testes unitários cobrem criação, opções múltiplas, duplicidade, cópia e consulta; persistência, identidade global, escala e ACL não foram validadas.
+- Entregas: PERSIST-PESSOAS, DOMINIO-PESSOAS
 
 # Pessoa
 

@@ -2,14 +2,12 @@
 nome: "Canal de captura de áudio"
 resumo: "Contrato proposto de canal de captura de áudio para captura de áudio."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["origem-voz.md", "../mesa/canal.md", "https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia"]
 ---
 ## Situação atual
 
-- Estado: Modelo proposto; não implementado como contrato geral.
-- Integração: Relacionado à [origem de voz](origem-voz.md); não comprova captura USB multicanal ou recepção remota no código atual.
-- Validação: Decisões discutidas e fontes consultadas; sem teste de hardware, áudio, rede ou driver.
+- Entregas: CAPTURA-AUDIO
 
 # Canal de captura de áudio
 

@@ -2,14 +2,12 @@
 nome: "Preset de mesa"
 resumo: "Contrato proposto para configurações reutilizáveis de canal ou processamento."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["referencia-preset-externo.md", "configuracao-salva.md", "../pessoas/vinculo-pessoa-preset.md", "../../aplicacao/casos-uso-mesa-detalhados.md", "../../../referencias/presets-demo-ui24r/eq.png"]
 ---
 ## Situação atual
 
-- Estado: contrato de domínio proposto e incompleto; não implementado.
-- Integração: Relaciona referências externas, pessoa, capacidades e MESA-29; não equivale automaticamente a configuração salva de show ou snapshot.
-- Validação: revisão documental do manual e das imagens fornecidas pelo usuário; sem teste de aplicação, firmware ou mesa física e sem demonstração de suporte pelo adapter.
+- Entregas: SOUNDCRAFT-FX-PATCH-MATRIZ
 
 # Preset de mesa
 

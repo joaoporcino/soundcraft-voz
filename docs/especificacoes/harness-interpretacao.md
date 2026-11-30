@@ -2,14 +2,12 @@
 nome: "Harness comum de interpretação"
 resumo: "Contratos propostos de contexto, interpretação e propostas independentes de provedor."
 status: "em_construcao"
-ultima_alteracao: "2026-11-28"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["../arquitetura.md", "../plano-de-execucao.md", "dominio/eventos/evento.md", "dominio/mesa/envio.md", "aplicacao/executor-operacoes.md", "integracoes/adapters/jev.md", "https://json-schema.org/specification"]
 ---
 ## Situação atual
 
-- Estado: contratos documentais propostos e componentes experimentais de retrato mínimo de evento, preflight, semântica parcial e fila; harness completo, esquemas executáveis e catálogo geral não implementados.
-- Integração: testes locais compõem componentes experimentais com ACL e mesas simuladas; o [adapter Jev](integracoes/adapters/jev.md) ainda não implementa este contrato completo.
-- Validação: testes automatizados com fixtures para montagem local do retrato e SQLite temporário; sem chamada paga, LLM real ou mesa física.
+- Entregas: HARNESS-PREFLIGHT, HARNESS-SEMANTICA, HARNESS-FILA, HARNESS-RETRATO, LLM-PORTA, LLM-PROVEDOR-REAL, HARNESS-AVALIACAO, HARNESS-PROPOSTA-MUTE
 
 ### Montagem local mínima do retrato de evento
 

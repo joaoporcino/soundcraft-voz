@@ -2,14 +2,12 @@
 nome: "Papel"
 resumo: "Contrato do modelo desejado para papel."
 status: "em_construcao"
-ultima_alteracao: "2026-11-28"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["../../../sistema-atual/dominio/pessoas/papel.md", "../eventos/evento.md"]
 ---
 ## Situação atual
 
-- Estado: Modelo desejado continua proposto; há uma função pura local de validação/criação cadastral limitada a ID opaco, código e nome.
-- Integração: A representação não inclui concessões, não consulta regras ACL e não equivale à tabela histórica nem a cadastro persistente.
-- Validação: Testes unitários locais cobrem campos textuais, preservação dos valores e rejeição de campos fora do recorte; persistência, identidade global e autorização não foram validadas.
+- Entregas: PERSIST-PESSOAS, DOMINIO-PESSOAS
 
 # Papel
 

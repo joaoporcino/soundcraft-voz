@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { criarAcessoPorContexto } from '../../src/aplicacao/acesso-concessoes.js';
 import { executarMuteEnvio } from '../../src/aplicacao/executar-mute-envio.js';
-import { avaliarConcessao } from '../../src/dominio/acesso/avaliar-concessao.js';
 import { executarFilaSimulada } from '../../src/harness/executar-fila-simulada.js';
 import { validarSemanticaLote } from '../../src/harness/validar-semantica-lote.js';
 import { preflightLoteProposto } from '../../src/harness/preflight-lote-proposto.js';

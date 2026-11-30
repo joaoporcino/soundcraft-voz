@@ -2,14 +2,12 @@
 nome: "Casos de uso de equipamentos"
 resumo: "Casos de uso propostos para equipamentos, portas, instalação e uso no evento."
 status: "em_construcao"
-ultima_alteracao: "2026-11-28"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["../../arquitetura.md", "../../plano-de-execucao.md", "formato-caso-uso.md", "executor-operacoes.md", "../dominio/equipamentos/equipamento.md", "../dominio/equipamentos/equipamento-entrada.md", "../dominio/equipamentos/equipamento-saida.md", "../dominio/equipamentos/equipamento-conector.md", "../dominio/mesa/equipamento-mesa.md", "../dominio/instalacao/conexao-portas.md", "../dominio/instalacao/via-interna.md", "../dominio/eventos/uso-equipamento-evento.md", "../dominio/eventos/evento.md", "../dominio/voz/origem-voz.md", "https://nodejs.org/download/release/v22.23.0/docs/api/sqlite.html"]
 ---
 ## Situação atual
 
-- Estado: casos propostos e incompletos; protótipos locais cobrem cadastro em memória, referências de portas, persistência SQLite temporária e exclusão experimental de equipamento.
-- Integração: adapters e serviço recebem conexão SQLite em memória injetada; não usam executor/ACL, interface, arquivo de banco ou equipamento físico.
-- Validação: testes automatizados com `node:sqlite` em `:memory:` cobrem persistência, referências, exclusão de vínculos e rollback; sem validação de compatibilidade, topologia completa, instalação ou mesa física.
+- Entregas: CADASTRO-EQUIPAMENTOS
 
 # Casos de uso de equipamentos
 

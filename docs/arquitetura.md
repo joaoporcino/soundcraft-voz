@@ -2,8 +2,8 @@
 nome: "Arquitetura e visão do projeto"
 resumo: "Fronteiras e decisões arquiteturais para o sistema atual e sua reconstrução orientada por especificações."
 status: "em_construcao"
-ultima_alteracao: "2026-11-29"
-links_referencia: ["plano-de-execucao.md", "especificacoes/dominio/indice.md", "sistema-atual/dominio/README.md", "historico/arquitetura-anterior.md"]
+ultima_alteracao: "2026-11-30"
+links_referencia: ["estado/README.md", "plano-de-execucao.md", "especificacoes/dominio/indice.md", "sistema-atual/dominio/README.md", "historico/arquitetura-anterior.md"]
 ---
 # Arquitetura e visão do projeto
 
@@ -31,7 +31,7 @@ Os diagramas de arquitetura podem usar os níveis de contexto, aplicações e co
 
 ### Evolução proposta da matriz e da automação
 
-A matriz de rastreabilidade atual pode conter linhas agrupadas e referências indiretas; não presumir cobertura exaustiva. Propõe-se avaliar uma representação estruturada canônica por operação, legível por pessoas e ferramentas, com identificador, caso de uso, alvo, leitura, escrita, evidências versionadas, destino, contrato, testes, estado e pendência. Vistas e índices seriam derivados dessa fonte, sem manutenção paralela de cópias. Antes de escolhê-la, fazer um piloto com fader e mute e comparar opções com o padrão único [`soundcraft.entidade.v1`](especificacoes/dominio/formato.md), sem criar um padrão concorrente nem migrar automaticamente as matrizes existentes.
+**Decisão de 30/11/2026:** o estado da implementação passa a ter fonte estruturada única, [`docs/estado/estado.json`](estado/README.md) (`soundcraft.estado.v1`), com entregas, marcos, nível de evidência, evidências versionadas, dependências e pendências do usuário. O plano de execução e as pendências do usuário são vistas geradas, e `estado:check` no CI verifica referências, caminhos, exigências por nível e ausência de código sem entrega. Especificações descrevem contrato e apontam para IDs de entregas, sem repetir estado. O plano em prosa, a EAP e as pendências anteriores foram preservados em [`historico/`](historico/README.md). Esse formato registra estado de entregas; não substitui o padrão de contratos [`soundcraft.entidade.v1`](especificacoes/dominio/formato.md). Uma matriz por operação de mesa, se necessária, deve derivar dele ou estendê-lo, sem fonte paralela.
 
 O [JSON Schema](https://json-schema.org/learn/getting-started-step-by-step) é candidato para validar a estrutura dos dados; um verificador próprio pode conferir identificadores, referências, estados e outras regras cruzadas. A escolha da representação, versão, migração e implementação do schema e do verificador permanecem pendentes. Essas verificações não comprovam correção das fontes, equivalência com o código nem efeito físico; análise de código e testes apropriados são complementares.
 

@@ -2,14 +2,12 @@
 nome: "Verificação documental"
 resumo: "Os arquivos README, AGENTS e Markdown em docs devem iniciar com cabeçalho YAML no formato definido em docs/especificacoes/dominio/formato.md. A verificação deve validar os campos, estados, data e refe"
 status: "nao_avaliado"
-ultima_alteracao: "2026-11-23"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["../plano-de-execucao.md"]
 ---
 ## Situação atual
 
-- Estado: implementada para a base de qualidade do [plano](../plano-de-execucao.md), incluindo a ordem inicial das especificações.
-- Integração: comando local `npm run docs:check` e etapa configurada no GitHub Actions.
-- Validação: comando, testes positivos e negativos e ESLint passaram localmente; o CI do commit `588a2e5` foi confirmado posteriormente conforme o [plano](../plano-de-execucao.md).
+- Entregas: INFRA-CI, INFRA-DOCS-CHECK
 
 # Verificação documental
 

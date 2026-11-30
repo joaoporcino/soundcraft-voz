@@ -2,14 +2,12 @@
 nome: "Equipe"
 resumo: "Contrato do modelo desejado para equipe."
 status: "em_construcao"
-ultima_alteracao: "2026-11-28"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["../../../sistema-atual/dominio/pessoas/equipe.md", "../eventos/evento.md"]
 ---
 ## Situação atual
 
-- Estado: Modelo desejado continua proposto; funções locais de cadastro e composição habitual estão implementadas em memória.
-- Integração: Integrantes e papéis são representados por IDs opacos locais; não consultam cadastros de pessoa/papel nem a escala do evento.
-- Validação: Testes unitários cobrem cadastro, múltiplos papéis, duplicidade, consulta e atualizações sem mutação; persistência, escala e ACL não foram validadas.
+- Entregas: PERSIST-EQUIPES, DOMINIO-PESSOAS
 
 # Equipe
 

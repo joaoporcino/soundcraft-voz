@@ -58,6 +58,21 @@ function readMetadata(content, display, errors) {
   return { body: content.slice(match[0].length), links: Array.isArray(values.links_referencia) ? values.links_referencia.filter(link => typeof link === 'string' && link.trim()) : [] };
 }
 
+const estadoPorRaiz = new Map();
+
+/** IDs de entregas do estado estruturado; null quando o arquivo não existe (validado por estado:check). */
+async function entregasDoEstado(root) {
+  if (!estadoPorRaiz.has(root)) {
+    estadoPorRaiz.set(root, readFile(path.join(root, 'docs', 'estado', 'estado.json'), 'utf8')
+      .then(text => new Set((JSON.parse(text).entregas ?? []).map(entrega => entrega.id)))
+      .catch(error => {
+        if (error.code === 'ENOENT') return null;
+        throw new Error(`docs/estado/estado.json inválido: ${error.message}`, { cause: error });
+      }));
+  }
+  return estadoPorRaiz.get(root);
+}
+
 /** Checks a deliberate subset of Markdown: inline links and required spec fields. */
 export async function checkDocumentation(root) {
   const files = [path.join(root, 'README.md'), path.join(root, 'AGENTS.md'), ...await markdownFiles(path.join(root, 'docs'))];
@@ -77,8 +92,20 @@ export async function checkDocumentation(root) {
         errors.push(`${display}: ## Situação atual deve ser a primeira seção`);
       }
       const section = /^## Situação atual\s*\r?\n([\s\S]*?)(?=^##\s|$(?![\s\S]))/m.exec(body)?.[1] ?? '';
-      for (const field of ['Estado', 'Integração', 'Validação']) {
-        if (!new RegExp(`^- ${field}:[^\\S\\r\\n]*\\S`, 'm').test(section)) errors.push(`${display}: campo ${field} ausente ou vazio em Situação atual`);
+      // IDs podem vir em código inline, que `body` remove; por isso a lista é lida do texto original.
+      const secaoOriginal = /^## Situação atual\s*\r?\n([\s\S]*?)(?=^##\s|$(?![\s\S]))/m.exec(metadata.body)?.[1] ?? '';
+      const entregas = display.startsWith('docs/especificacoes/') ? /^- Entregas:[^\S\r\n]*(\S.*?)\s*$/m.exec(secaoOriginal) : null;
+      if (entregas) {
+        const ids = entregas[1].split(',').map(id => id.trim().replace(/^`|`$/g, ''));
+        const conhecidos = await entregasDoEstado(root);
+        for (const id of ids) {
+          if (!id) errors.push(`${display}: lista de Entregas com item vazio em Situação atual`);
+          else if (conhecidos && !conhecidos.has(id)) errors.push(`${display}: entrega ${id} não existe em docs/estado/estado.json`);
+        }
+      } else {
+        for (const field of ['Estado', 'Integração', 'Validação']) {
+          if (!new RegExp(`^- ${field}:[^\\S\\r\\n]*\\S`, 'm').test(section)) errors.push(`${display}: campo ${field} ausente ou vazio em Situação atual`);
+        }
       }
     }
     const links = /!?\[[^\]\n]*\]\((<[^>\n]+>|[^\s)]+)(?:\s+["'][^\n)]*["'])?\)/g;

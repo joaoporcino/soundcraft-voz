@@ -2,14 +2,12 @@
 nome: "Equalizador paramétrico"
 resumo: "Contrato proposto de equalizador paramétrico no modelo da mesa."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["../canal.md", "https://www.harmanaudio.in/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwce13b735/pdfs/Soundcraft_ui24r_Manual_V1.0_Web.pdf", "https://support.allen-heath.com/hc/en-gb/articles/45946563062929-SQ-Processing"]
 ---
 ## Situação atual
 
-- Estado: Contrato de domínio proposto e incompleto; não implementado.
-- Integração: Relacionado ao [canal](../canal.md) e ao adapter da mesa; não descreve esquema SQLite existente.
-- Validação: Análise de manual e documentação oficial; não testado na mesa física, no firmware ou no adapter.
+- Entregas: SOUNDCRAFT-PROCESSAMENTOS
 
 # Equalizador paramétrico
 

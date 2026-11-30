@@ -2,14 +2,12 @@
 nome: "Adapter de transcrição Whisper local"
 resumo: "Proposta de adapter independente de captura usando faster-whisper e evidências do worker atual."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["../transcritor-audio.md", "../capturador-audio.md", "../../../../sistema-anterior/src/transcribe.py", "../../../plano-de-execucao.md"]
 ---
 ## Situação atual
 
-- Estado: adapter para a porta comum proposto; o worker atual existe, mas combina captura e transcrição e não implementa a porta aqui descrita.
-- Integração: o adapter futuro receberá áudio já capturado e retornará texto à aplicação; não chama LLM, controla mesa ou autoriza operações.
-- Validação: inspeção de código e evidências históricas do plano; sem nova execução de áudio, modelo ou equipamento nesta rodada.
+- Entregas: TRANSCRICAO-PORTA, TRANSCRICAO-MOTOR-REAL
 
 # Adapter Whisper local
 

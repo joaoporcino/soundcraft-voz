@@ -2,14 +2,12 @@
 nome: "Regra de acesso"
 resumo: "Contrato proposto de regra de acesso na gestão de acesso."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["gestao-acesso.md", "../eventos/evento.md", "../pessoas/papel.md"]
 ---
 ## Situação atual
 
-- Estado: Modelo proposto e incompleto; não implementado.
-- Integração: Relacionado a [gestão de acesso](gestao-acesso.md), evento e papel; não declara mudanças no SQLite existente.
-- Validação: Revisão documental das decisões do usuário; sem teste de código ou política real.
+- Entregas: ACL-CONCESSOES
 
 # Regra de acesso
 

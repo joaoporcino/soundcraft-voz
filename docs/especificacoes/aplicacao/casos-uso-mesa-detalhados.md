@@ -2,14 +2,12 @@
 nome: "Casos de uso da mesa — especificações detalhadas"
 resumo: "Contratos propostos para os casos de uso da mesa, rastreados ao índice UI-V do adapter; sem implementação declarada."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["formato-caso-uso.md", "casos-uso-mesa.md", "matriz-funcoes-ui24r.md", "executor-operacoes.md", "../integracoes/capacidade-mesa.md", "../../referencias/Manual.pdf"]
 ---
 ## Situação atual
 
-- Estado: cinquenta e seis especificações propostas e incompletas; nesta revisão os 56 casos foram associados às entradas UI-V disponíveis no índice do adapter; contratos tipados, lacunas e suporte executável permanecem pendentes.
-- Integração: os casos coordenam entidades, executor e porta de mesa, sem dependência de protocolo específico nem autorização implícita.
-- Validação: revisão documental dos 56 IDs contra o índice UI-V do adapter e referências da matriz, porta e capacidade; não houve execução física, acesso à rede da mesa ou validação funcional.
+- Entregas: SOUNDCRAFT-PONTOS-ENVIO, MESA-FADER-ENVIO-SIMULADO, MESA-PREPOS-SIMULADO
 
 # Casos de uso detalhados
 

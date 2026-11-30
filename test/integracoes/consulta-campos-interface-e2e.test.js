@@ -62,7 +62,7 @@ function criarAmbiente(t, { concederConsulta = true, escopoConsulta = ALVO, revo
     id: 'cadastro.consultar',
     autorizar: ({ ator, operacao, parametros }) => operacao === 'cadastro.consultar'
       && avaliar(PERMISSAO_CONSULTA, { cadastro: parametros.cadastro }, ator),
-    async executar({ ator, parametros }) {
+    async executar({ parametros }) {
       execucoes += 1;
       return projecao.projetar({
         dados: { nome: 'Ana Fixture', email: 'ana@example.invalid' },

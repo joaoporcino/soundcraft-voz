@@ -1,5 +1,5 @@
 {
-  "name": "soundcraft-documentacao",
+  "name": "soundcraft-voz",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,9 +10,15 @@
     "docs:check": "node scripts/check-docs.js",
     "docs:map": "node scripts/generate-domain-map.js",
     "docs:map:check": "node scripts/generate-domain-map.js --check",
+    "estado": "node scripts/estado.js",
+    "estado:check": "node scripts/estado.js --check",
+    "lint": "eslint .",
     "test": "node --test \"test/**/*.test.js\""
   },
   "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "eslint": "9.39.5",
+    "globals": "17.14.0",
     "soundcraft-ui-connection": "7.0.3",
     "soundcraft-ui-fork": "file:vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz"
   }

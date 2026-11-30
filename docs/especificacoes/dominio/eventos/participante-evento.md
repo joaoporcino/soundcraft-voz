@@ -2,14 +2,12 @@
 nome: "Participante do evento"
 resumo: "Contrato proposto para participante do evento."
 status: "em_construcao"
-ultima_alteracao: "2026-11-28"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["evento.md", "../pessoas/pessoa.md", "../pessoas/papel.md", "../equipamentos/equipamento.md"]
 ---
 ## Situação atual
 
-- Estado: Modelo e persistência continuam propostos; funções locais implementam cadastro e papéis efetivos do participante em memória.
-- Integração: IDs de evento, pessoa e papel são referências opacas; somente o vínculo local de uso individual confere que participante e uso informam o mesmo evento.
-- Validação: Testes unitários cobrem papéis múltiplos, imutabilidade e validação do vínculo; persistência, resolução de referências, ACL e equipamentos físicos não foram validados.
+- Entregas: PERSIST-EVENTOS, DOMINIO-EVENTOS
 
 # Participante do evento
 

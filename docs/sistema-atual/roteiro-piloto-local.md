@@ -3,7 +3,7 @@ nome: "Roteiro de ensaio local isolado"
 resumo: "Este roteiro prepara um ensaio com dados fictícios, sem mesa, microfone ou provedor. O plano separa os testes automatizados da validação no computador da igreja. O README contém instalação e referênci"
 status: "nao_avaliado"
 ultima_alteracao: "2026-11-24"
-links_referencia: ["../plano-de-execucao.md", "../../README.md", "../suas-pendencias.md"]
+links_referencia: ["../plano-de-execucao.md", "../../README.md", "../historico/suas-pendencias-ate-2026-11-30.md"]
 ---
 # Roteiro de ensaio local isolado
 
@@ -65,4 +65,4 @@ O backup pode conter nomes; proteja-o e descarte a área de exercício conforme 
 
 ## Antes de uso real
 
-Não instalar tarefa de inicialização, gravar áudio, ligar à mesa ou chamar provedor pago como parte deste roteiro. A lista [suas pendências](../suas-pendencias.md) registra validação do CMD no computador da igreja, backup e recuperação, dispositivo, USB, mesa, técnico, reinício, segurança e decisões ainda necessárias. O ensaio com dados fictícios e testes automatizados não conclui o piloto físico.
+Não instalar tarefa de inicialização, gravar áudio, ligar à mesa ou chamar provedor pago como parte deste roteiro. A lista [pendências anteriores](../historico/suas-pendencias-ate-2026-11-30.md) registra validação do CMD no computador da igreja, backup e recuperação, dispositivo, USB, mesa, técnico, reinício, segurança e decisões ainda necessárias. O ensaio com dados fictícios e testes automatizados não conclui o piloto físico.

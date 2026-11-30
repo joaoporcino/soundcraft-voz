@@ -2,14 +2,12 @@
 nome: "Formato de especificação de entidade"
 resumo: "Todo Markdown do projeto em README.md, AGENTS.md e docs/ começa com um cabeçalho YAML entre linhas ---. Use as chaves nome e resumo (textos não vazios), status, ultima_alteracao (data AAAA-MM-DD) e li"
 status: "nao_avaliado"
-ultima_alteracao: "2026-11-24"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["indice.md", "../../sistema-atual/mapa-dados-sqlite.md", "../../plano-de-execucao.md"]
 ---
 ## Situação atual
 
-- Estado: Formato inicial de especificação de entidades definido; versão e ferramenta de validação de aderência sujeitas a evolução.
-- Integração: Especificações em subpastas conceituais, vinculadas ao [índice](indice.md); não alteram a estrutura do código.
-- Validação: Revisão documental inicial e verificação estrutural de links; nenhuma análise automática de aderência ao código foi implementada nesta entrega.
+- Entregas: INFRA-DOCS-CHECK
 
 # Formato de especificação de entidade
 

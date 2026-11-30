@@ -2,14 +2,12 @@
 nome: "Capacidade da mesa e suporte do adapter"
 resumo: "Proposta de capacidade por recurso, operação, equipamento e adapter com evidência e estados desconhecidos."
 status: "em_construcao"
-ultima_alteracao: "2026-11-28"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["../dominio/mesa/equipamento-mesa.md", "../dominio/mesa/recursos-agrupamento.md", "porta-mesa.md", "../../sistema-atual/capacidades-biblioteca.md"]
 ---
 ## Situação atual
 
-- Estado: contrato conceitual com consulta estrutural e avaliação pura experimental de declarações; a avaliação só classifica candidata sob verificador injetado.
-- Integração: associa chave exata a declarações fornecidas localmente; não consulta mesa nem adapter e não libera operação.
-- Validação: testes fake cobrem declaração única, ausência, ambiguidade, leituras/escritas distintas e verificação injetada. Não há fonte real de capacidades nem validação física.
+- Entregas: MESA-CAPACIDADE
 
 # Capacidade da mesa e suporte do adapter
 

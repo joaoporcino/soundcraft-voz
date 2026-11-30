@@ -1,0 +1,207 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gerarEntregas, gerarPendencias, gerarPlano, listarCodigoFonte, validarEstado } from '../../scripts/estado.js';
+import { checkDocumentation } from '../../scripts/check-docs.js';
+
+const projeto = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const script = path.join(projeto, 'scripts/estado.js');
+
+const CI_REF = 'https://github.com/org/repo/actions/runs/123';
+
+function fixture() {
+  return {
+    formato: 'soundcraft.estado.v1',
+    atualizado_em: '2026-11-30',
+    limite_em_andamento: 2,
+    marcos: [{ id: 'M1', titulo: 'Primeiro', objetivo: 'Entrega útil', criterio_saida: ['Tudo testado'], andamento: 'em_andamento', entregas: ['BASE', 'MESA-X'] }],
+    entregas: [
+      { id: 'BASE', titulo: 'Base | comum', area: 'infra', nivel: 'contrato', andamento: 'proximo', spec: ['docs/especificacoes/s.md'], proximo_passo: 'Implementar' },
+      {
+        id: 'MESA-X', titulo: 'Mesa X', area: 'mesa', nivel: 'simulado', andamento: 'em_andamento', depende_de: ['BASE'],
+        spec: ['docs/especificacoes/s.md'], codigo: ['src/a.js'], testes: ['test/a.test.js'],
+        evidencias: [{ tipo: 'teste_local', data: '2026-11-29', descricao: 'Passou', ref: CI_REF }],
+        limitacoes: ['Só simulado'], criterio_promocao: 'CI verde nos dois sistemas', proximo_passo: 'Rodar CI', pendencias_usuario: ['PU-01'],
+      },
+    ],
+    pendencias: [
+      { id: 'PU-01', tipo: 'teste_fisico', titulo: 'Testar mesa', descricao: 'Ligar a mesa.', estado: 'aberta' },
+      { id: 'PU-02', tipo: 'decisao', titulo: 'Decidir', descricao: 'Escolher.', estado: 'resolvida', resolucao: 'Escolhido em 2026-11-01' },
+    ],
+  };
+}
+
+const opcoes = { raiz: '/inexistente', existe: () => true, codigoFonte: ['src/a.js'] };
+const validar = (mutar, extra = {}) => {
+  const e = fixture();
+  mutar?.(e);
+  return validarEstado(e, { ...opcoes, ...extra });
+};
+const ent = (e, id) => e.entregas.find((x) => x.id === id);
+const contem = (erros, trecho) => assert.ok(erros.some((x) => x.includes(trecho)), `esperava erro com "${trecho}", obtido: ${JSON.stringify(erros)}`);
+
+test('fixture mínima válida passa', () => assert.deepEqual(validar(), []));
+
+test('formato diferente é erro', () => contem(validar((e) => { e.formato = 'x'; }), 'formato'));
+test('id duplicado', () => contem(validar((e) => { e.entregas[1].id = 'BASE'; }), 'id duplicado'));
+test('id fora do padrão', () => contem(validar((e) => { e.pendencias[0].id = 'PU-A'; }), 'id inválido'));
+test('enum inválido', () => contem(validar((e) => { ent(e, 'BASE').nivel = 'otimo'; }), 'entregas[BASE].nivel'));
+test('referência inexistente em depende_de', () => contem(validar((e) => { ent(e, 'MESA-X').depende_de = ['NADA']; }), 'entrega inexistente: NADA'));
+test('referência inexistente em pendencias_usuario e marcos', () => {
+  contem(validar((e) => { ent(e, 'MESA-X').pendencias_usuario = ['PU-99']; }), 'pendência inexistente');
+  contem(validar((e) => { e.pendencias[0].bloqueia = ['MESA-X']; }), 'pendencias[PU-01].bloqueia: campo desconhecido');
+  contem(validar((e) => { e.marcos[0].entregas.push('NADA'); }), 'marcos[M1].entregas');
+});
+test('ciclo em depende_de', () => contem(validar((e) => { ent(e, 'BASE').depende_de = ['MESA-X']; }), 'ciclo'));
+test('entrega em dois marcos', () => contem(validar((e) => { e.marcos.push({ ...e.marcos[0], id: 'M2' }); }), 'já pertence ao marco M1'));
+test('marco sem critério de saída', () => contem(validar((e) => { e.marcos[0].criterio_saida = []; }), 'marcos[M1].criterio_saida'));
+test('limite em andamento excedido', () => contem(validar((e) => {
+  e.limite_em_andamento = 1;
+  ent(e, 'BASE').andamento = 'em_andamento';
+}), 'excedem o limite'));
+test('limite inválido', () => contem(validar((e) => { e.limite_em_andamento = 0; }), 'limite_em_andamento'));
+test('caminho fora da raiz ou com barra invertida', () => {
+  for (const p of ['../x.js', '/x.js', 'C:/x.js', 'src\\a.js', 'src/./a.js']) contem(validar((e) => { ent(e, 'BASE').spec = [p]; }), 'caminho deve ser relativo');
+});
+test('marco concluido com entrega pendente', () => contem(validar((e) => { e.marcos[0].andamento = 'concluido'; }), 'marco concluido com entrega'));
+test('caminho inexistente', () => contem(validar(null, { existe: (p) => p !== 'test/a.test.js' }), 'caminho inexistente: test/a.test.js'));
+test('código órfão', () => contem(validar(null, { codigoFonte: ['src/a.js', 'src/b.js'] }), 'código órfão: src/b.js'));
+test('mesmo código em duas entregas', () => contem(validar((e) => { ent(e, 'BASE').codigo = ['src/a.js']; }), 'já pertence à entrega'));
+test('nível ci sem ref de actions', () => {
+  const erros = validar((e) => { Object.assign(ent(e, 'MESA-X'), { nivel: 'ci', evidencias: [{ tipo: 'ci', data: '2026-11-29', descricao: 'x', ref: 'https://exemplo.com/run' }] }); });
+  contem(erros, 'exige evidência ci');
+});
+test('nível ci com ref de actions passa', () => {
+  assert.deepEqual(validar((e) => { Object.assign(ent(e, 'MESA-X'), { nivel: 'ci', evidencias: [{ tipo: 'ci', data: '2026-11-29', descricao: 'x', ref: CI_REF }] }); }), []);
+});
+test('nível fisico sem evidência fisico', () => {
+  contem(validar((e) => { Object.assign(ent(e, 'MESA-X'), { nivel: 'fisico', evidencias: [{ tipo: 'ci', data: '2026-11-29', descricao: 'x', ref: CI_REF }] }); }), 'exige evidência fisico');
+});
+test('liberado exige concluido', () => {
+  const evid = [{ tipo: 'ci', data: '2026-11-29', descricao: 'x', ref: CI_REF }, { tipo: 'fisico', data: '2026-11-29', descricao: 'y' }];
+  contem(validar((e) => { Object.assign(ent(e, 'MESA-X'), { nivel: 'liberado', evidencias: evid }); }), 'liberado exige andamento concluido');
+  assert.deepEqual(validar((e) => { Object.assign(ent(e, 'MESA-X'), { nivel: 'liberado', andamento: 'concluido', evidencias: evid }); }), []);
+});
+test('níveis exigem spec, codigo e testes', () => {
+  contem(validar((e) => { delete ent(e, 'BASE').spec; }), 'exige spec');
+  contem(validar((e) => { delete ent(e, 'MESA-X').testes; }), 'exige testes');
+  contem(validar((e) => { ent(e, 'MESA-X').codigo = []; }, { codigoFonte: [] }), 'exige codigo');
+});
+test('bloqueado sem bloqueio', () => contem(validar((e) => { ent(e, 'MESA-X').andamento = 'bloqueado'; }), 'exige bloqueio'));
+test('criterio_promocao ausente', () => {
+  contem(validar((e) => { delete ent(e, 'MESA-X').criterio_promocao; }), 'criterio_promocao');
+  assert.deepEqual(validar((e) => { delete ent(e, 'MESA-X').criterio_promocao; ent(e, 'MESA-X').andamento = 'concluido'; }), []);
+});
+test('campo desconhecido', () => {
+  contem(validar((e) => { ent(e, 'BASE').limitacao = ['x']; }), 'entregas[BASE].limitacao: campo desconhecido');
+  contem(validar((e) => { e.extra = 1; }), 'estado.extra');
+});
+test('pendência resolvida sem resolucao', () => contem(validar((e) => { delete e.pendencias[1].resolucao; }), 'exige resolucao'));
+test('datas inválidas', () => {
+  contem(validar((e) => { e.atualizado_em = '2026-02-30'; }), 'atualizado_em');
+  contem(validar((e) => { ent(e, 'MESA-X').evidencias[0].data = '30/11/2026'; }), 'evidencias[0].data');
+});
+test('texto obrigatório vazio', () => contem(validar((e) => { ent(e, 'BASE').titulo = ' '; }), 'entregas[BASE].titulo'));
+test('estado não objeto', () => assert.deepEqual(validarEstado(null), ['estado: deve ser um objeto']));
+
+test('geração é determinística e escapa pipes', () => {
+  const e = fixture();
+  assert.equal(gerarPlano(e), gerarPlano(structuredClone(e)));
+  assert.equal(gerarPendencias(e), gerarPendencias(structuredClone(e)));
+  const plano = gerarPlano(e);
+  assert.ok(!plano.includes('\r'));
+  assert.ok(plano.includes('Base \\| comum'));
+  assert.ok(plano.includes('### M1 — Primeiro (em_andamento)'));
+  assert.ok(plano.includes('[BASE](estado/entregas.md#base)'));
+  const entregas = gerarEntregas(e);
+  assert.equal(entregas, gerarEntregas(structuredClone(e)));
+  assert.ok(entregas.includes('[src/a.js](../../src/a.js)'));
+  assert.ok(entregas.includes('[docs/especificacoes/s.md](../especificacoes/s.md)'));
+  assert.ok(entregas.includes('### BASE'));
+  assert.ok(entregas.includes(`[${CI_REF}](${CI_REF})`));
+  const pend = gerarPendencias(e);
+  assert.ok(pend.includes('- [ ] **PU-01 — Testar mesa.** Ligar a mesa. _Bloqueia:_ MESA-X'));
+  assert.ok(pend.includes('### Testes físicos'));
+  assert.ok(pend.includes('- [x] **PU-02 — Decidir.** Escolhido em 2026-11-01'));
+});
+
+async function criarRaiz(t) {
+  const raiz = await mkdtemp(path.join(os.tmpdir(), 'soundcraft-estado-'));
+  t.after(() => rm(raiz, { recursive: true, force: true }));
+  const md = (corpo = '# Doc\n') => `---\nnome: "Doc"\nresumo: "Fixture."\nstatus: "em_construcao"\nultima_alteracao: "2026-11-30"\nlinks_referencia: []\n---\n${corpo}`;
+  const arquivos = {
+    'src/a.js': 'export {};\n',
+    'test/a.test.js': '\n',
+    'README.md': md(),
+    'AGENTS.md': md(),
+    'docs/arquitetura.md': md(),
+    'docs/historico/README.md': md(),
+    'docs/estado/README.md': md(),
+    'docs/especificacoes/s.md': md('## Situação atual\n\n- Estado: x\n- Integração: x\n- Validação: x\n'),
+    'docs/estado/estado.json': `${JSON.stringify(fixture(), null, 2)}\n`,
+  };
+  for (const [rel, conteudo] of Object.entries(arquivos)) {
+    await mkdir(path.dirname(path.join(raiz, rel)), { recursive: true });
+    await writeFile(path.join(raiz, rel), conteudo, 'utf8');
+  }
+  return raiz;
+}
+const rodar = (raiz, ...args) => spawnSync(process.execPath, [script, '--raiz', raiz, ...args], { encoding: 'utf8' });
+
+test('listarCodigoFonte lista src/**/*.js com barras', async (t) => {
+  const raiz = await criarRaiz(t);
+  await mkdir(path.join(raiz, 'src/sub'), { recursive: true });
+  await writeFile(path.join(raiz, 'src/sub/b.js'), '', 'utf8');
+  await writeFile(path.join(raiz, 'src/sub/c.txt'), '', 'utf8');
+  assert.deepEqual(listarCodigoFonte(raiz), ['src/a.js', 'src/sub/b.js']);
+});
+
+test('CLI gera arquivos, --check os aceita, aceita CRLF e detecta divergência', async (t) => {
+  const raiz = await criarRaiz(t);
+  const checarAntes = rodar(raiz, '--check');
+  assert.equal(checarAntes.status, 1);
+  assert.match(checarAntes.stderr, /docs\/plano-de-execucao\.md desatualizado: execute npm run estado/);
+
+  const gerar = rodar(raiz);
+  assert.equal(gerar.status, 0, gerar.stderr);
+  assert.equal(rodar(raiz, '--check').status, 0);
+
+  const plano = path.join(raiz, 'docs/plano-de-execucao.md');
+  const gerado = await readFile(plano, 'utf8');
+  await writeFile(plano, gerado.replaceAll('\n', '\r\n'), 'utf8');
+  assert.equal(rodar(raiz, '--check').status, 0);
+
+  await writeFile(plano, `${gerado}divergente\n`, 'utf8');
+  const divergente = rodar(raiz, '--check');
+  assert.equal(divergente.status, 1);
+  assert.match(divergente.stderr, /plano-de-execucao\.md desatualizado/);
+});
+
+test('CLI com estado inválido imprime erros e não gera', async (t) => {
+  const raiz = await criarRaiz(t);
+  const estado = fixture();
+  estado.entregas[0].nivel = 'otimo';
+  await writeFile(path.join(raiz, 'docs/estado/estado.json'), JSON.stringify(estado), 'utf8');
+  const r = rodar(raiz);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /entregas\[BASE\]\.nivel: /);
+  await assert.rejects(readFile(path.join(raiz, 'docs/plano-de-execucao.md')));
+});
+
+test('CLI com estado.json ausente falha com mensagem', async (t) => {
+  const raiz = await criarRaiz(t);
+  await rm(path.join(raiz, 'docs/estado/estado.json'));
+  const r = rodar(raiz);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /estado\.json: arquivo ausente/);
+});
+
+test('os .md gerados passam em checkDocumentation', async (t) => {
+  const raiz = await criarRaiz(t);
+  assert.equal(rodar(raiz).status, 0);
+  assert.deepEqual(await checkDocumentation(raiz), []);
+});

@@ -75,5 +75,5 @@ export function criarBancoLocalSQLite(caminho, { criar = false } = {}) {
       equipes,
       fechar() { if (!fechado) { revogarConexao(db); db.close(); fechado = true; } },
     });
-  } catch (e) { revogarConexao(db); try { db.close(); } catch {} throw e; }
+  } catch (e) { revogarConexao(db); try { db.close(); } catch { /* fechamento best-effort; o erro original e relancado */ } throw e; }
 }

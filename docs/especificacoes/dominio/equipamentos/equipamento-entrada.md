@@ -2,14 +2,12 @@
 nome: "Equipamento de entrada"
 resumo: "Fornece sinal ao sistema. Os exemplos acordados são microfone, violão e piano. O nome considera a função do equipamento no sistema."
 status: "em_construcao"
-ultima_alteracao: "2026-11-28"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["equipamento.md"]
 ---
 ## Situação atual
 
-- Estado: Modelo futuro acordado em parte; criação pura local de equipamento de entrada e porta padrão implementada no recorte abaixo.
-- Integração: A função retorna representação simples compatível com os campos locais de Equipamento e valida portas pela função `criarPortaEmbutida` existente.
-- Validação: Testes unitários locais cobrem entrada, direção da porta padrão, portas adicionais e erros; sem persistência, integração, autorização ou validação física.
+- Entregas: DOMINIO-EQUIPAMENTOS
 
 # Equipamento de entrada
 

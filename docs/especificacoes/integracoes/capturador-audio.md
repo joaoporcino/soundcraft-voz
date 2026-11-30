@@ -2,14 +2,12 @@
 nome: "Interface de captura de áudio"
 resumo: "Contrato proposto de captura local multicanal e roteiro de validação USB."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["../dominio/voz/entrada-audio.md", "../dominio/voz/canal-captura.md", "../dominio/voz/origem-voz.md", "../../referencias/Manual.pdf", "https://help.harmanpro.com/en_US/ui24r-multitrack-recording-with-a-daw", "https://learn.microsoft.com/en-us/windows/win32/coreaudio/recovering-from-an-invalid-device-error"]
 ---
 ## Situação atual
 
-- Estado: contrato proposto para captura local; não implementado como interface geral. A captura remota fica para etapa futura.
-- Integração: separada das entidades [entrada](../dominio/voz/entrada-audio.md), [canal](../dominio/voz/canal-captura.md), origem do evento e adapter de controle da mesa.
-- Validação: pesquisa documental; sem teste USB, driver, reconexão ou mesa física nesta rodada.
+- Entregas: CAPTURA-AUDIO
 
 # Interface de captura de áudio
 

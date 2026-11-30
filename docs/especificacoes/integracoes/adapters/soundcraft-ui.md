@@ -2,14 +2,12 @@
 nome: "Adapter Soundcraft Ui"
 resumo: "Especificação proposta de controle e observação da Soundcraft Ui com biblioteca mantida em fork independente."
 status: "em_construcao"
-ultima_alteracao: "2026-11-29"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["README.md", "../../../arquitetura.md", "../../../plano-de-execucao.md", "../porta-mesa.md", "../capacidade-mesa.md", "../../dominio/mesa/equipamento-mesa.md", "../../aplicacao/casos-uso-mesa.md", "../../../sistema-atual/capacidades-biblioteca.md", "https://github.com/fmalcher/soundcraft-ui", "https://github.com/fmalcher/soundcraft-ui/blob/main/LICENSE"]
 ---
 ## Situação atual
 
-- Estado: adapter proposto e incompleto; o fork independente foi criado, mas ainda não foi importado pelo projeto.
-- Integração: o sistema atual usa `soundcraft-ui-connection` 7.0.3 original, inclusive em `src/mixer-connection.js`; isso não comprova a implementação da porta comum ou do adapter descrito aqui.
-- Validação: revisão de documentação e código local. Testes de fader master e AUX 5 do canal 17 foram observados pontualmente em 22/11/2026; não comprovam efeito acústico, confirmação geral, outros controles ou este adapter. Demais evidências e limites constam na [auditoria](../../../sistema-atual/capacidades-biblioteca.md).
+- Entregas: SOUNDCRAFT-FORK-EMPACOTAMENTO, SOUNDCRAFT-CONEXAO, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-DIAGNOSTICO-LEITURA, SOUNDCRAFT-MUTE-CANAL, SOUNDCRAFT-FADER-CANAL, SOUNDCRAFT-FADER-ENVIO, SOUNDCRAFT-PONTOS-ENVIO, SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA, SOUNDCRAFT-MUTE-ENVIO-ADAPTER, SOUNDCRAFT-PAN, SOUNDCRAFT-PROCESSAMENTOS, SOUNDCRAFT-FX-PATCH-MATRIZ
 
 ### Fonte experimental de observações de canal — contrato da rodada
 

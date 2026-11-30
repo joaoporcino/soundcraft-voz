@@ -137,7 +137,7 @@ test("recusa escopo desconhecido, assíncrono, com exceção ou revogado antes d
 
   let consultas = 0;
   const revogado = criarDependencias();
-  revogado.dependencias.escopoCompleto = contexto => {
+  revogado.dependencias.escopoCompleto = () => {
     consultas += 1;
     return consultas < 3;
   };
