@@ -1987,9 +1987,15 @@
           "data": "2026-11-28",
           "descricao": "CI do commit 1f83d88 passou em Windows e Linux após correção de CRLF na conferência do mapa",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/46153844268"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-11-30",
+          "descricao": "CI em Windows e Linux no commit 36efa13 da branch estrutura-controle, com lint, docs:check, docs:map:check, estado:check e npm test",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376"
         }
       ],
-      "proximo_passo": "Registrar a primeira execução com lint e estado:check após o merge da branch estrutura-controle"
+      "proximo_passo": "Confirmar CI verde no main após o merge da branch estrutura-controle"
     },
     {
       "id": "INFRA-DOCS-CHECK",
@@ -2058,12 +2064,12 @@
       "id": "INFRA-ESTADO",
       "titulo": "Verificador de estado e vistas geradas",
       "area": "infra",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "em_andamento",
       "spec": [
         "docs/estado/README.md"
       ],
-      "proximo_passo": "Integrar a branch estrutura-controle e registrar o link do CI",
+      "proximo_passo": "Fazer o merge no main depois que as frentes SOUNDCRAFT-TOPOLOGIA e EVENTO-REVISAO-DURAVEL forem commitadas, mantendo o plano gerado e listando soundcraft-ui-topologia.js na entrega",
       "codigo": [
         "scripts/estado.js"
       ],
@@ -2080,9 +2086,15 @@
           "tipo": "teste_local",
           "data": "2026-11-30",
           "descricao": "Sistema anterior retirado da árvore (tag sistema-anterior-final), documentação legada movida para docs/historico/sistema-anterior e auditoria da biblioteca extraída para docs/referencias; 525 testes, lint, docs, mapa e estado passam"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-11-30",
+          "descricao": "CI em Windows e Linux no commit 36efa13 da branch estrutura-controle, com lint, docs:check, docs:map:check, estado:check e npm test",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376"
         }
       ],
-      "criterio_promocao": "CI verde em Windows e Linux executando estado:check, após o merge da branch estrutura-controle",
+      "criterio_promocao": "Merge da branch estrutura-controle no main com CI verde no main",
       "limitacoes": [
         "Subseções de especificações e documentos alterados no checkout principal (evento.md, gestao-acesso.md) ainda usam os campos antigos de estado; migrar ao tocar cada um"
       ]
@@ -2096,7 +2108,7 @@
       "spec": [
         "AGENTS.md"
       ],
-      "proximo_passo": "Confirmar npm run lint no CI após o merge da branch estrutura-controle",
+      "proximo_passo": "Fazer o merge da branch estrutura-controle no main",
       "codigo": [
         "eslint.config.js"
       ],
@@ -2105,6 +2117,12 @@
           "tipo": "teste_local",
           "data": "2026-11-30",
           "descricao": "npm run lint sem violações após corrigir 8 achados (no-unused-vars, getter-return, no-empty)"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-11-30",
+          "descricao": "CI em Windows e Linux no commit 36efa13 da branch estrutura-controle, com lint, docs:check, docs:map:check, estado:check e npm test",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376"
         }
       ]
     }

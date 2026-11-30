@@ -111,7 +111,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | --- | --- | --- | --- |
 | [INFRA-CI](#infra-ci) | Integração contínua em Windows e Linux | contrato | concluido |
 | [INFRA-DOCS-CHECK](#infra-docs-check) | Verificação documental e mapa de domínio | ci | concluido |
-| [INFRA-ESTADO](#infra-estado) | Verificador de estado e vistas geradas | simulado | em_andamento |
+| [INFRA-ESTADO](#infra-estado) | Verificador de estado e vistas geradas | ci | em_andamento |
 | [INFRA-HOOK-METAS](#infra-hook-metas) | Hook consultivo de revisão de metas | ci | concluido |
 | [INFRA-LINT](#infra-lint) | Lint com ESLint | proposto | proximo |
 
@@ -887,7 +887,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — ci: CI do commit 1f83d88 passou em Windows e Linux após correção de CRLF na conferência do mapa ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46153844268](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46153844268))
-- **Próximo passo:** Registrar a primeira execução com lint e estado:check após o merge da branch estrutura-controle
+  - 2026-11-30 — ci: CI em Windows e Linux no commit 36efa13 da branch estrutura-controle, com lint, docs:check, docs:map:check, estado:check e npm test ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376))
+- **Próximo passo:** Confirmar CI verde no main após o merge da branch estrutura-controle
 
 ### INFRA-DOCS-CHECK
 
@@ -905,17 +906,18 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INFRA-ESTADO
 
 - **Título:** Verificador de estado e vistas geradas
-- **Nível/andamento:** simulado / em_andamento
+- **Nível/andamento:** ci / em_andamento
 - **Especificação:** [docs/estado/README.md](README.md)
 - **Código:** [scripts/estado.js](../../scripts/estado.js)
 - **Testes:** [test/scripts/estado.test.js](../../test/scripts/estado.test.js)
 - **Evidências:**
   - 2026-11-30 — teste_local: 33 testes do verificador e gerador; estado:check e docs:check passam com o estado.json real
   - 2026-11-30 — teste_local: Sistema anterior retirado da árvore (tag sistema-anterior-final), documentação legada movida para docs/historico/sistema-anterior e auditoria da biblioteca extraída para docs/referencias; 525 testes, lint, docs, mapa e estado passam
+  - 2026-11-30 — ci: CI em Windows e Linux no commit 36efa13 da branch estrutura-controle, com lint, docs:check, docs:map:check, estado:check e npm test ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376))
 - **Limitações:**
   - Subseções de especificações e documentos alterados no checkout principal (evento.md, gestao-acesso.md) ainda usam os campos antigos de estado; migrar ao tocar cada um
-- **Critério de promoção:** CI verde em Windows e Linux executando estado:check, após o merge da branch estrutura-controle
-- **Próximo passo:** Integrar a branch estrutura-controle e registrar o link do CI
+- **Critério de promoção:** Merge da branch estrutura-controle no main com CI verde no main
+- **Próximo passo:** Fazer o merge no main depois que as frentes SOUNDCRAFT-TOPOLOGIA e EVENTO-REVISAO-DURAVEL forem commitadas, mantendo o plano gerado e listando soundcraft-ui-topologia.js na entrega
 
 ### INFRA-HOOK-METAS
 
@@ -937,4 +939,5 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Código:** [eslint.config.js](../../eslint.config.js)
 - **Evidências:**
   - 2026-11-30 — teste_local: npm run lint sem violações após corrigir 8 achados (no-unused-vars, getter-return, no-empty)
-- **Próximo passo:** Confirmar npm run lint no CI após o merge da branch estrutura-controle
+  - 2026-11-30 — ci: CI em Windows e Linux no commit 36efa13 da branch estrutura-controle, com lint, docs:check, docs:map:check, estado:check e npm test ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376))
+- **Próximo passo:** Fazer o merge da branch estrutura-controle no main

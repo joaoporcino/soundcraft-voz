@@ -17,7 +17,7 @@ Limite: 3 simultâneas (3 em andamento).
 | ID | Título | Nível | Próximo passo |
 | --- | --- | --- | --- |
 | [EVENTO-REVISAO-DURAVEL](estado/entregas.md#evento-revisao-duravel) | Revisão durável do agregado de evento | proposto | Ao integrar o commit da frente, incluir codigo e testes nesta entrada |
-| [INFRA-ESTADO](estado/entregas.md#infra-estado) | Verificador de estado e vistas geradas | simulado | Integrar a branch estrutura-controle e registrar o link do CI |
+| [INFRA-ESTADO](estado/entregas.md#infra-estado) | Verificador de estado e vistas geradas | ci | Fazer o merge no main depois que as frentes SOUNDCRAFT-TOPOLOGIA e EVENTO-REVISAO-DURAVEL forem commitadas, mantendo o plano gerado e listando soundcraft-ui-topologia.js na entrega |
 | [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | proposto | Ao integrar o commit da frente, incluir codigo e testes nesta entrada |
 
 ## Bloqueados
