@@ -24,7 +24,7 @@ O sistema anterior foi retirado da árvore em 30/11/2026: o código está na tag
 
 ## Fluxo de cada mudança
 
-1. **Localize a entrega** em `estado.json` (ou crie-a como `proposto`). Toda mudança de código pertence a uma entrega; trabalho de um marco tem prioridade sobre trabalho fora de marcos.
+1. **Localize a entrega** em `estado.json` (ou crie-a como `proposto`). Toda mudança de código pertence a uma entrega. **Prioridade:** o primeiro marco não concluído (menor número); dentro dele, a ordem da lista `entregas` do marco e as fases da especificação indicada nos critérios de saída. Trabalho fora do marco atual só com pedido do usuário ou para destravar o marco.
 2. **Confira o contrato** na especificação da entrega e as decisões da arquitetura. Se faltar decisão indispensável, registre uma pendência (`PU-xx`) e pergunte ao usuário; não invente comportamento. Se houver conflito, avise o usuário e resolva na especificação antes de implementar.
 3. **Implemente e teste** na branch da frente (uma branch por entrega ou frente; não misture frentes no mesmo working tree).
 4. **Atualize `estado.json`**: `nivel`, `andamento`, `codigo`, `testes`, `evidencias`, `limitacoes`, `criterio_promocao`, `proximo_passo`. Rode `npm run estado`.

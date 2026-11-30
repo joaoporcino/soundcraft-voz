@@ -12,11 +12,10 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 ## Em andamento
 
-Limite: 3 simultâneas (3 em andamento).
+Limite: 3 simultâneas (2 em andamento).
 
 | ID | Título | Nível | Próximo passo |
 | --- | --- | --- | --- |
-| [EVENTO-REVISAO-DURAVEL](estado/entregas.md#evento-revisao-duravel) | Revisão durável do agregado de evento | proposto | Ao integrar o commit da frente, incluir codigo e testes nesta entrada |
 | [INFRA-ESTADO](estado/entregas.md#infra-estado) | Verificador de estado e vistas geradas | ci | Fazer o merge no main depois que as frentes SOUNDCRAFT-TOPOLOGIA e EVENTO-REVISAO-DURAVEL forem commitadas, mantendo o plano gerado e listando soundcraft-ui-topologia.js na entrega |
 | [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | proposto | Ao integrar o commit da frente, incluir codigo e testes nesta entrada |
 
@@ -30,25 +29,39 @@ Limite: 3 simultâneas (3 em andamento).
 
 ## Marcos
 
-### M1 — Leitura real da mesa pela CLI (proximo)
+### M1 — Piloto de voz no retorno (em_andamento)
 
-Uma CLI da reconstrução conecta à Ui24R pela composição da aplicação, lê mute e fader de canais via adapter do fork fixado e encerra sem escrita.
+Um músico ajusta o próprio retorno por voz no ensaio, com pedal de push-to-talk, interpretação determinística e travas, sem LLM, ACL completa ou banco; o resultado decide o desenho de M2 a M4.
 
 **Critérios de saída:**
 
-- Comando da CLI executável documentado
-- Composição real liga conexão, observações e encerramento
-- Testes automatizados com transporte simulado e CI verde
-- Leitura física autorizada registrada como evidência
+- Fases 1 a 3 da especificação piloto-voz-retorno concluídas na ordem
+- Testes T1 a T8 e T10 a T12 feitos na igreja e registrados como evidência
+- Acerto de 90% ou mais e fala → efeito em até 2 s no teste T8
+- Nenhum comando indevido no ensaio (T12)
+- Decisão registrada na arquitetura sobre seguir, ajustar ou abandonar a interação por voz
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
-| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | proposto | proximo |
-| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | proposto | proximo |
+| [PILOTO-DIAG-USB](estado/entregas.md#piloto-diag-usb) | Diagnóstico da captura USB multicanal | contrato | proximo |
+| [PILOTO-DIAG-PEDAL](estado/entregas.md#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | proximo |
+| [PILOTO-CONFIG](estado/entregas.md#piloto-config) | Configuração do piloto em arquivo | contrato | proximo |
 | [SOUNDCRAFT-FORK-EMPACOTAMENTO](estado/entregas.md#soundcraft-fork-empacotamento) | Fork fixado da biblioteca Soundcraft | ci | proximo |
-| [SOUNDCRAFT-CONEXAO](estado/entregas.md#soundcraft-conexao) | Cancelamento e encerramento da conexão no fork | contrato | bloqueado |
 | [SOUNDCRAFT-OBSERVACOES](estado/entregas.md#soundcraft-observacoes) | Observação de mute e fader recebidos com geração de conexão | ci | proximo |
 | [SOUNDCRAFT-DIAGNOSTICO-LEITURA](estado/entregas.md#soundcraft-diagnostico-leitura) | Diagnóstico de leitura da mesa por script | fisico | pausado |
+| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | proposto | proximo |
+| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | proposto | proximo |
+| [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | proposto | em_andamento |
+| [SOUNDCRAFT-ESCOPO-ENVIO](estado/entregas.md#soundcraft-escopo-envio) | Resolução do conjunto de envios afetados por vínculos | ci | proximo |
+| [SOUNDCRAFT-FADER-ENVIO](estado/entregas.md#soundcraft-fader-envio) | Fader absoluto de envio AUX pelo adapter | ci | proximo |
+| [SOUNDCRAFT-MUTE-ENVIO-ADAPTER](estado/entregas.md#soundcraft-mute-envio-adapter) | Adapter de mute de envio AUX | proposto | proximo |
+| [SOUNDCRAFT-MUTE-CANAL](estado/entregas.md#soundcraft-mute-canal) | Mute de canal pelo adapter | ci | proximo |
+| [PILOTO-TRAVAS](estado/entregas.md#piloto-travas) | Travas de passo, teto, frequência e desfazer | contrato | proximo |
+| [PILOTO-INTERPRETADOR](estado/entregas.md#piloto-interpretador) | Interpretação determinística das frases do piloto | contrato | proximo |
+| [TRANSCRICAO-MOTOR-REAL](estado/entregas.md#transcricao-motor-real) | Motor real de transcrição | proposto | proximo |
+| [PILOTO-CAPTURA-PEDAL](estado/entregas.md#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | proximo |
+| [PILOTO-MUTE-FALA](estado/entregas.md#piloto-mute-fala) | Mute enquanto fala, com watchdog | contrato | proximo |
+| [PILOTO-REGISTRO](estado/entregas.md#piloto-registro) | Registro local dos acionamentos do piloto | contrato | proximo |
 
 ### M2 — Mute e fader por comando estruturado com ACL persistida (proximo)
 
@@ -71,12 +84,7 @@ A CLI recebe comando tipado (sem LLM), autoriza com ACL em banco de arquivo, exe
 | [DOMINIO-ENVIO](estado/entregas.md#dominio-envio) | Intenções puras de nível e mute de envio | ci | proximo |
 | [EXECUTOR-MUTE-ENVIO](estado/entregas.md#executor-mute-envio) | Executor isolado de mute de envio | ci | proximo |
 | [INTERFACE-DISPATCH](estado/entregas.md#interface-dispatch) | Despachante de operações das interfaces | ci | proximo |
-| [SOUNDCRAFT-MUTE-CANAL](estado/entregas.md#soundcraft-mute-canal) | Mute de canal pelo adapter | ci | proximo |
 | [SOUNDCRAFT-FADER-CANAL](estado/entregas.md#soundcraft-fader-canal) | Fader principal de canal pelo adapter | ci | proximo |
-| [SOUNDCRAFT-FADER-ENVIO](estado/entregas.md#soundcraft-fader-envio) | Fader absoluto de envio AUX pelo adapter | ci | proximo |
-| [SOUNDCRAFT-MUTE-ENVIO-ADAPTER](estado/entregas.md#soundcraft-mute-envio-adapter) | Adapter de mute de envio AUX | proposto | proximo |
-| [SOUNDCRAFT-ESCOPO-ENVIO](estado/entregas.md#soundcraft-escopo-envio) | Resolução do conjunto de envios afetados por vínculos | ci | proximo |
-| [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | proposto | em_andamento |
 
 ### M3 — Comando por texto interpretado por LLM (proximo)
 
@@ -99,24 +107,23 @@ Texto livre é interpretado por um provedor LLM real configurado no harness e ex
 | [LLM-PROVEDOR-REAL](estado/entregas.md#llm-provedor-real) | Provedor LLM real configurado | proposto | proximo |
 | [HARNESS-AVALIACAO](estado/entregas.md#harness-avaliacao) | Avaliação repetível de interpretação | proposto | proximo |
 | [PERSIST-EVENTOS](estado/entregas.md#persist-eventos) | Persistência de eventos e último evento selecionado | ci | proximo |
-| [EVENTO-REVISAO-DURAVEL](estado/entregas.md#evento-revisao-duravel) | Revisão durável do agregado de evento | proposto | em_andamento |
+| [EVENTO-REVISAO-DURAVEL](estado/entregas.md#evento-revisao-duravel) | Revisão durável do agregado de evento | proposto | pausado |
 
-### M4 — Comando por voz (proximo)
+### M4 — Voz para toda a equipe (proximo)
 
-Captura, transcrição e origem de voz ligadas ao fluxo de M3, com consentimento explícito.
+Estender o piloto a todos os músicos do evento, com origem de voz modelada, palavra de comando na passagem de som e captura pela porta comum.
 
 **Critérios de saída:**
 
-- Captura de áudio e motor de transcrição reais configurados
-- Origem de voz resolvida por microfone da mesa
-- Silêncio, falha, cancelamento e falta de consentimento não geram ação
+- Origem de voz resolvida pelo uso do microfone no evento
+- Palavra de comando ativa apenas na passagem, sem disparos falsos em 15 min com música (T9)
+- Captura pela porta comum para vários canais com detector de voz
 - Medição de latência registrada
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [CAPTURA-AUDIO](estado/entregas.md#captura-audio) | Captura de áudio | proposto | proximo |
 | [TRANSCRICAO-PORTA](estado/entregas.md#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo |
-| [TRANSCRICAO-MOTOR-REAL](estado/entregas.md#transcricao-motor-real) | Motor real de transcrição | proposto | proximo |
 | [VOZ-ORIGEM](estado/entregas.md#voz-origem) | Origem de voz por microfone da mesa | proposto | proximo |
 
 ## Próximos fora de marcos

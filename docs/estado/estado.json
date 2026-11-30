@@ -5,22 +5,36 @@
   "marcos": [
     {
       "id": "M1",
-      "titulo": "Leitura real da mesa pela CLI",
-      "objetivo": "Uma CLI da reconstrução conecta à Ui24R pela composição da aplicação, lê mute e fader de canais via adapter do fork fixado e encerra sem escrita.",
+      "titulo": "Piloto de voz no retorno",
+      "objetivo": "Um músico ajusta o próprio retorno por voz no ensaio, com pedal de push-to-talk, interpretação determinística e travas, sem LLM, ACL completa ou banco; o resultado decide o desenho de M2 a M4.",
       "criterio_saida": [
-        "Comando da CLI executável documentado",
-        "Composição real liga conexão, observações e encerramento",
-        "Testes automatizados com transporte simulado e CI verde",
-        "Leitura física autorizada registrada como evidência"
+        "Fases 1 a 3 da especificação piloto-voz-retorno concluídas na ordem",
+        "Testes T1 a T8 e T10 a T12 feitos na igreja e registrados como evidência",
+        "Acerto de 90% ou mais e fala → efeito em até 2 s no teste T8",
+        "Nenhum comando indevido no ensaio (T12)",
+        "Decisão registrada na arquitetura sobre seguir, ajustar ou abandonar a interação por voz"
       ],
-      "andamento": "proximo",
+      "andamento": "em_andamento",
       "entregas": [
+        "PILOTO-DIAG-USB",
+        "PILOTO-DIAG-PEDAL",
+        "PILOTO-CONFIG",
+        "SOUNDCRAFT-FORK-EMPACOTAMENTO",
+        "SOUNDCRAFT-OBSERVACOES",
+        "SOUNDCRAFT-DIAGNOSTICO-LEITURA",
         "APP-COMPOSICAO",
         "INTERFACE-CLI",
-        "SOUNDCRAFT-FORK-EMPACOTAMENTO",
-        "SOUNDCRAFT-CONEXAO",
-        "SOUNDCRAFT-OBSERVACOES",
-        "SOUNDCRAFT-DIAGNOSTICO-LEITURA"
+        "SOUNDCRAFT-TOPOLOGIA",
+        "SOUNDCRAFT-ESCOPO-ENVIO",
+        "SOUNDCRAFT-FADER-ENVIO",
+        "SOUNDCRAFT-MUTE-ENVIO-ADAPTER",
+        "SOUNDCRAFT-MUTE-CANAL",
+        "PILOTO-TRAVAS",
+        "PILOTO-INTERPRETADOR",
+        "TRANSCRICAO-MOTOR-REAL",
+        "PILOTO-CAPTURA-PEDAL",
+        "PILOTO-MUTE-FALA",
+        "PILOTO-REGISTRO"
       ]
     },
     {
@@ -43,12 +57,7 @@
         "DOMINIO-ENVIO",
         "EXECUTOR-MUTE-ENVIO",
         "INTERFACE-DISPATCH",
-        "SOUNDCRAFT-MUTE-CANAL",
-        "SOUNDCRAFT-FADER-CANAL",
-        "SOUNDCRAFT-FADER-ENVIO",
-        "SOUNDCRAFT-MUTE-ENVIO-ADAPTER",
-        "SOUNDCRAFT-ESCOPO-ENVIO",
-        "SOUNDCRAFT-TOPOLOGIA"
+        "SOUNDCRAFT-FADER-CANAL"
       ]
     },
     {
@@ -76,19 +85,18 @@
     },
     {
       "id": "M4",
-      "titulo": "Comando por voz",
-      "objetivo": "Captura, transcrição e origem de voz ligadas ao fluxo de M3, com consentimento explícito.",
+      "titulo": "Voz para toda a equipe",
+      "objetivo": "Estender o piloto a todos os músicos do evento, com origem de voz modelada, palavra de comando na passagem de som e captura pela porta comum.",
       "criterio_saida": [
-        "Captura de áudio e motor de transcrição reais configurados",
-        "Origem de voz resolvida por microfone da mesa",
-        "Silêncio, falha, cancelamento e falta de consentimento não geram ação",
+        "Origem de voz resolvida pelo uso do microfone no evento",
+        "Palavra de comando ativa apenas na passagem, sem disparos falsos em 15 min com música (T9)",
+        "Captura pela porta comum para vários canais com detector de voz",
         "Medição de latência registrada"
       ],
       "andamento": "proximo",
       "entregas": [
         "CAPTURA-AUDIO",
         "TRANSCRICAO-PORTA",
-        "TRANSCRICAO-MOTOR-REAL",
         "VOZ-ORIGEM"
       ]
     }
@@ -1157,7 +1165,7 @@
       "titulo": "Revisão durável do agregado de evento",
       "area": "persistencia",
       "nivel": "proposto",
-      "andamento": "em_andamento",
+      "andamento": "pausado",
       "depende_de": [
         "PERSIST-EVENTOS"
       ],
@@ -1175,7 +1183,7 @@
       "limitacoes": [
         "Não cria transação com ACL ou mesa; restauração de backup e exclusão externa não cobertas"
       ],
-      "proximo_passo": "Ao integrar o commit da frente, incluir codigo e testes nesta entrada"
+      "proximo_passo": "Commitar a frente local já iniciada sem novos incrementos; retomar em M3"
     },
     {
       "id": "CADASTRO-PESSOAS-EQUIPES",
@@ -1475,16 +1483,16 @@
       "nivel": "proposto",
       "andamento": "proximo",
       "depende_de": [
-        "INTERFACE-DISPATCH",
         "APP-COMPOSICAO"
       ],
       "spec": [
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/aplicacao/interfaces.md"
       ],
       "limitacoes": [
         "Acesso administrativo por CMD desejado; autenticação sem contrato"
       ],
-      "proximo_passo": "Especificar comandos de leitura, mute e fader e o formato de saída"
+      "proximo_passo": "Comandos piloto conectar, observar e ajustar (--pessoa, --fonte, --delta), com saída que distingue enviado, observado e desconhecido"
     },
     {
       "id": "APP-COMPOSICAO",
@@ -1493,17 +1501,18 @@
       "nivel": "proposto",
       "andamento": "proximo",
       "depende_de": [
+        "PILOTO-CONFIG",
         "SOUNDCRAFT-OBSERVACOES",
-        "MESA-CAPACIDADE",
-        "BANCO-LOCAL-ARQUIVO"
+        "SOUNDCRAFT-FORK-EMPACOTAMENTO"
       ],
       "spec": [
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/arquitetura.md"
       ],
       "limitacoes": [
         "Nenhum ponto de entrada compõe adapter, banco, ACL e executor"
       ],
-      "proximo_passo": "Definir o contrato de composição em docs/arquitetura.md e a ordem de encerramento"
+      "proximo_passo": "Composição do piloto: conexão pelo fork fixado, observações, adapters de envio e encerramento, sem banco; sem cancelar conexões em OPENING"
     },
     {
       "id": "HARNESS-PREFLIGHT",
@@ -1903,7 +1912,7 @@
         "docs/especificacoes/integracoes/transcritor-audio.md",
         "docs/especificacoes/integracoes/adapters/whisper.md"
       ],
-      "proximo_passo": "Definir modelo, ambiente de execução e medição de latência"
+      "proximo_passo": "Whisper local em português para trechos curtos do piloto; medir latência por modelo no computador da igreja"
     },
     {
       "id": "CAPTURA-AUDIO",
@@ -2125,6 +2134,141 @@
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376"
         }
       ]
+    },
+    {
+      "id": "PILOTO-DIAG-USB",
+      "titulo": "Diagnóstico da captura USB multicanal",
+      "area": "voz",
+      "nivel": "contrato",
+      "andamento": "proximo",
+      "spec": [
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
+      ],
+      "proximo_passo": "Escolher driver (ASIO ou WDM) e biblioteca de captura no Windows; script só de leitura que lista dispositivos e mostra nível por canal USB",
+      "pendencias_usuario": [
+        "PU-17"
+      ]
+    },
+    {
+      "id": "PILOTO-DIAG-PEDAL",
+      "titulo": "Diagnóstico de identificação dos pedais",
+      "area": "voz",
+      "nivel": "contrato",
+      "andamento": "proximo",
+      "spec": [
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
+      ],
+      "proximo_passo": "Script só de leitura que mostra qual pedal (HID ou MIDI) foi acionado, distinguindo dois aparelhos iguais",
+      "pendencias_usuario": [
+        "PU-17",
+        "PU-18"
+      ]
+    },
+    {
+      "id": "PILOTO-CONFIG",
+      "titulo": "Configuração do piloto em arquivo",
+      "area": "interfaces",
+      "nivel": "contrato",
+      "andamento": "proximo",
+      "spec": [
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
+      ],
+      "proximo_passo": "Implementar leitura e validação de piloto.config.json conforme o contrato piloto.configuracao, com testes de configuração inválida",
+      "pendencias_usuario": [
+        "PU-21"
+      ]
+    },
+    {
+      "id": "PILOTO-TRAVAS",
+      "titulo": "Travas de passo, teto, frequência e desfazer",
+      "area": "mesa",
+      "nivel": "contrato",
+      "andamento": "proximo",
+      "depende_de": [
+        "PILOTO-CONFIG"
+      ],
+      "spec": [
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
+      ],
+      "proximo_passo": "Implementar travas e desfazer sobre o valor observado, com testes de limite e de concorrência entre pessoas",
+      "pendencias_usuario": [
+        "PU-12",
+        "PU-19"
+      ]
+    },
+    {
+      "id": "PILOTO-INTERPRETADOR",
+      "titulo": "Interpretação determinística das frases do piloto",
+      "area": "voz",
+      "nivel": "contrato",
+      "andamento": "proximo",
+      "depende_de": [
+        "PILOTO-CONFIG"
+      ],
+      "spec": [
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
+      ],
+      "proximo_passo": "Implementar normalização e as quatro intenções, com testes de frases reais, sinônimos, ambiguidade e frase vazia"
+    },
+    {
+      "id": "PILOTO-CAPTURA-PEDAL",
+      "titulo": "Captura por pedal e transcrição local",
+      "area": "voz",
+      "nivel": "contrato",
+      "andamento": "proximo",
+      "depende_de": [
+        "PILOTO-DIAG-USB",
+        "PILOTO-DIAG-PEDAL",
+        "TRANSCRICAO-MOTOR-REAL"
+      ],
+      "spec": [
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
+      ],
+      "proximo_passo": "Ligar pedal, captura do canal USB e transcrição, com duração máxima e testes com áudio gravado",
+      "pendencias_usuario": [
+        "PU-17",
+        "PU-20"
+      ]
+    },
+    {
+      "id": "PILOTO-MUTE-FALA",
+      "titulo": "Mute enquanto fala, com watchdog",
+      "area": "mesa",
+      "nivel": "contrato",
+      "andamento": "proximo",
+      "depende_de": [
+        "PILOTO-CAPTURA-PEDAL",
+        "SOUNDCRAFT-MUTE-CANAL",
+        "SOUNDCRAFT-MUTE-ENVIO-ADAPTER"
+      ],
+      "spec": [
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
+      ],
+      "limitacoes": [
+        "Viabilidade depende do teste T1 (USB continua com o canal mutado)"
+      ],
+      "proximo_passo": "Após T1 positivo: mutar canal na master e envios pré-fader ao pressionar, restaurar ao soltar e watchdog em processo separado",
+      "pendencias_usuario": [
+        "PU-17",
+        "PU-20"
+      ]
+    },
+    {
+      "id": "PILOTO-REGISTRO",
+      "titulo": "Registro local dos acionamentos do piloto",
+      "area": "voz",
+      "nivel": "contrato",
+      "andamento": "proximo",
+      "depende_de": [
+        "PILOTO-INTERPRETADOR"
+      ],
+      "spec": [
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
+      ],
+      "proximo_passo": "Gravar JSONL com durações, intenção, valores e resultado; texto só com guardar_texto",
+      "pendencias_usuario": [
+        "PU-07"
+      ]
     }
   ],
   "pendencias": [
@@ -2243,6 +2387,41 @@
       "descricao": "Acesso administrativo para corrigir dados via CMD e futuramente interface gráfica.",
       "estado": "resolvida",
       "resolucao": "Decidido pelo usuário até 2026-11-28 (marcada como concluída em suas-pendencias.md); autenticação e procedimento em falha seguem sem contrato."
+    },
+    {
+      "id": "PU-17",
+      "tipo": "teste_fisico",
+      "titulo": "Visita 1: viabilidade da captura",
+      "descricao": "Na igreja, sem código novo: T1 (USB com canal mutado), T2 (mapa entrada → canal USB), T3 (mute de canal e retorno pré-fader) e T7 (dois pedais). Usar Audacity ou Reaper e um testador de teclado; seguir as regras de teste da especificação do piloto.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-18",
+      "tipo": "acesso",
+      "titulo": "Providenciar dois pedais",
+      "descricao": "Comprar ou emprestar dois pedais de push-to-talk (Bluetooth de virar partitura, MIDI sem fio ou USB que funciona como teclado) para o teste T7.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-19",
+      "tipo": "teste_fisico",
+      "titulo": "Visita 2: controle pela CLI",
+      "descricao": "Com a fase 2 pronta: T5 (ajuste pelo adapter), T6 (queda de rede) e T10 (travas e desfazer).",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-20",
+      "tipo": "teste_fisico",
+      "titulo": "Visita 3: voz com a banda",
+      "descricao": "Com a fase 3 pronta: T4 (vazamento ao mutar), T11 (watchdog), T8 (acerto e latência com a banda) e T12 (ensaio com um músico).",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-21",
+      "tipo": "informacao",
+      "titulo": "Músicos, retornos e fontes do piloto",
+      "descricao": "Informar até dois músicos, o canal do microfone e o AUX de retorno de cada um, as fontes que poderão ajustar com seus nomes falados, e o teto de nível combinado com o técnico.",
+      "estado": "aberta"
     }
   ]
 }

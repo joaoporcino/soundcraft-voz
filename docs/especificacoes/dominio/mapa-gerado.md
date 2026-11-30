@@ -82,6 +82,7 @@ flowchart LR
     n28de7c2e53e442c3["modelo.via_interna"]
     n61220dc9413cf070["modelo.vinculo_estereo"]
     ne24c657293c56d5b["modelo.vinculo_pessoa_preset"]
+    n9bbf72e0c07478b8["piloto.configuracao"]
   end
   subgraph nf4413d5b8b37e17b["substituido"]
     nb76facc9392b6267["modelo.confirmacao_operacao"]
@@ -287,6 +288,7 @@ flowchart LR
 | [modelo.via_interna](instalacao/via-interna.md) | proposto | equipamento: referencia a modelo.equipamento_conector<br>portas: colecao de identificadores locais<br>sentidoSinal: valor de sentido a definir |
 | [modelo.vinculo_estereo](mesa/vinculo-estereo.md) | proposto | id: identificador<br>tipo: tipo de vinculo<br>membros: referencias<br>lados: associacao opcional de referencia de membro a lado<br>parametrosVinculados: conjunto de referencias a parametros<br>ativo: booleano ou nulo |
 | [modelo.vinculo_pessoa_preset](pessoas/vinculo-pessoa-preset.md) | proposto | pessoa: referencia a modelo.pessoa<br>preset: referencia a modelo.preset<br>observacao: texto |
+| [piloto.configuracao](../aplicacao/piloto-voz-retorno.md) | proposto | mesa: objeto<br>mesa.endereco: texto<br>mesa.biblioteca: texto<br>pessoas: lista<br>pessoas.id: identificador<br>pessoas.nome: texto<br>pessoas.canal_microfone: inteiro<br>pessoas.canal_usb: inteiro<br>pessoas.aux_retorno: inteiro<br>pessoas.pedal: objeto<br>pessoas.pedal.tipo: texto<br>pessoas.pedal.identificador: texto<br>fontes: lista<br>fontes.canal: inteiro<br>fontes.nomes: lista de texto<br>travas: objeto<br>travas.passo: inteiro<br>travas.passo_maximo: inteiro<br>travas.teto: inteiro<br>travas.comandos_por_minuto: inteiro<br>travas.duracao_maxima_fala_ms: inteiro<br>transcricao: objeto<br>transcricao.modelo: texto<br>registro: objeto<br>registro.guardar_texto: booleano |
 
 ## Referências não resolvidas
 

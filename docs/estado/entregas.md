@@ -21,6 +21,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [MESA-FADER-ENVIO-SIMULADO](#mesa-fader-envio-simulado) | Fader de envio simulado com limites por capacidade | ci | pausado |
 | [MESA-PREPOS-SIMULADO](#mesa-prepos-simulado) | Pré/pós-fader de envio simulado | ci | pausado |
 | [MESA-SIMULADA](#mesa-simulada) | Mesa simulada de mute | ci | pausado |
+| [PILOTO-MUTE-FALA](#piloto-mute-fala) | Mute enquanto fala, com watchdog | contrato | proximo |
+| [PILOTO-TRAVAS](#piloto-travas) | Travas de passo, teto, frequência e desfazer | contrato | proximo |
 | [SOUNDCRAFT-CONEXAO](#soundcraft-conexao) | Cancelamento e encerramento da conexão no fork | contrato | bloqueado |
 | [SOUNDCRAFT-DIAGNOSTICO-LEITURA](#soundcraft-diagnostico-leitura) | Diagnóstico de leitura da mesa por script | fisico | pausado |
 | [SOUNDCRAFT-ESCOPO-ENVIO](#soundcraft-escopo-envio) | Resolução do conjunto de envios afetados por vínculos | ci | proximo |
@@ -59,7 +61,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [BANCO-LOCAL-ARQUIVO](#banco-local-arquivo) | Banco local SQLite em arquivo | ci | bloqueado |
-| [EVENTO-REVISAO-DURAVEL](#evento-revisao-duravel) | Revisão durável do agregado de evento | proposto | em_andamento |
+| [EVENTO-REVISAO-DURAVEL](#evento-revisao-duravel) | Revisão durável do agregado de evento | proposto | pausado |
 | [PERSIST-ACESSO](#persist-acesso) | Persistência de concessões em SQLite | ci | proximo |
 | [PERSIST-EQUIPAMENTOS](#persist-equipamentos) | Persistência de equipamentos e portas | ci | pausado |
 | [PERSIST-EQUIPES](#persist-equipes) | Persistência de equipes | ci | pausado |
@@ -86,6 +88,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [CAPTURA-AUDIO](#captura-audio) | Captura de áudio | proposto | proximo |
+| [PILOTO-CAPTURA-PEDAL](#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | proximo |
+| [PILOTO-DIAG-PEDAL](#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | proximo |
+| [PILOTO-DIAG-USB](#piloto-diag-usb) | Diagnóstico da captura USB multicanal | contrato | proximo |
+| [PILOTO-INTERPRETADOR](#piloto-interpretador) | Interpretação determinística das frases do piloto | contrato | proximo |
+| [PILOTO-REGISTRO](#piloto-registro) | Registro local dos acionamentos do piloto | contrato | proximo |
 | [TRANSCRICAO-MOTOR-REAL](#transcricao-motor-real) | Motor real de transcrição | proposto | proximo |
 | [TRANSCRICAO-PORTA](#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo |
 | [VOZ-ORIGEM](#voz-origem) | Origem de voz por microfone da mesa | proposto | proximo |
@@ -98,6 +105,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [EXECUTOR-MUTE-ENVIO](#executor-mute-envio) | Executor isolado de mute de envio | ci | proximo |
 | [INTERFACE-CLI](#interface-cli) | CLI da reconstrução | proposto | proximo |
 | [INTERFACE-DISPATCH](#interface-dispatch) | Despachante de operações das interfaces | ci | proximo |
+| [PILOTO-CONFIG](#piloto-config) | Configuração do piloto em arquivo | contrato | proximo |
 
 ### Área instalacao
 
@@ -194,6 +202,24 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Revisão atômica é hipótese exclusiva do simulador
 - **Critério de promoção:** ser consumido pelos testes de M2 como mesa substituta; descartar se o transporte falso do fork o substituir
 - **Próximo passo:** Manter como dublê de testes
+
+### PILOTO-MUTE-FALA
+
+- **Título:** Mute enquanto fala, com watchdog
+- **Nível/andamento:** contrato / proximo
+- **Depende de:** PILOTO-CAPTURA-PEDAL, SOUNDCRAFT-MUTE-CANAL, SOUNDCRAFT-MUTE-ENVIO-ADAPTER
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
+- **Limitações:**
+  - Viabilidade depende do teste T1 (USB continua com o canal mutado)
+- **Próximo passo:** Após T1 positivo: mutar canal na master e envios pré-fader ao pressionar, restaurar ao soltar e watchdog em processo separado
+
+### PILOTO-TRAVAS
+
+- **Título:** Travas de passo, teto, frequência e desfazer
+- **Nível/andamento:** contrato / proximo
+- **Depende de:** PILOTO-CONFIG
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
+- **Próximo passo:** Implementar travas e desfazer sobre o valor observado, com testes de limite e de concorrência entre pessoas
 
 ### SOUNDCRAFT-CONEXAO
 
@@ -546,14 +572,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### EVENTO-REVISAO-DURAVEL
 
 - **Título:** Revisão durável do agregado de evento
-- **Nível/andamento:** proposto / em_andamento
+- **Nível/andamento:** proposto / pausado
 - **Depende de:** PERSIST-EVENTOS
 - **Especificação:** [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md)
 - **Evidências:**
   - 2026-11-29 — documental: Rodada planejada: token persistido resistente a exclusão e recriação, schema v1 sem migração implícita; implementação e teste na árvore compartilhada, ainda não commitados (`docs/plano-de-execucao.md`)
 - **Limitações:**
   - Não cria transação com ACL ou mesa; restauração de backup e exclusão externa não cobertas
-- **Próximo passo:** Ao integrar o commit da frente, incluir codigo e testes nesta entrada
+- **Próximo passo:** Commitar a frente local já iniciada sem novos incrementos; retomar em M3
 
 ### PERSIST-ACESSO
 
@@ -782,13 +808,51 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/integracoes/capturador-audio.md](../especificacoes/integracoes/capturador-audio.md), [docs/especificacoes/dominio/voz/entrada-audio.md](../especificacoes/dominio/voz/entrada-audio.md), [docs/especificacoes/dominio/voz/canal-captura.md](../especificacoes/dominio/voz/canal-captura.md)
 - **Próximo passo:** Detalhar o contrato de dispositivo, canais e encerramento
 
+### PILOTO-CAPTURA-PEDAL
+
+- **Título:** Captura por pedal e transcrição local
+- **Nível/andamento:** contrato / proximo
+- **Depende de:** PILOTO-DIAG-USB, PILOTO-DIAG-PEDAL, TRANSCRICAO-MOTOR-REAL
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
+- **Próximo passo:** Ligar pedal, captura do canal USB e transcrição, com duração máxima e testes com áudio gravado
+
+### PILOTO-DIAG-PEDAL
+
+- **Título:** Diagnóstico de identificação dos pedais
+- **Nível/andamento:** contrato / proximo
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
+- **Próximo passo:** Script só de leitura que mostra qual pedal (HID ou MIDI) foi acionado, distinguindo dois aparelhos iguais
+
+### PILOTO-DIAG-USB
+
+- **Título:** Diagnóstico da captura USB multicanal
+- **Nível/andamento:** contrato / proximo
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
+- **Próximo passo:** Escolher driver (ASIO ou WDM) e biblioteca de captura no Windows; script só de leitura que lista dispositivos e mostra nível por canal USB
+
+### PILOTO-INTERPRETADOR
+
+- **Título:** Interpretação determinística das frases do piloto
+- **Nível/andamento:** contrato / proximo
+- **Depende de:** PILOTO-CONFIG
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
+- **Próximo passo:** Implementar normalização e as quatro intenções, com testes de frases reais, sinônimos, ambiguidade e frase vazia
+
+### PILOTO-REGISTRO
+
+- **Título:** Registro local dos acionamentos do piloto
+- **Nível/andamento:** contrato / proximo
+- **Depende de:** PILOTO-INTERPRETADOR
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
+- **Próximo passo:** Gravar JSONL com durações, intenção, valores e resultado; texto só com guardar_texto
+
 ### TRANSCRICAO-MOTOR-REAL
 
 - **Título:** Motor real de transcrição
 - **Nível/andamento:** proposto / proximo
 - **Depende de:** TRANSCRICAO-PORTA
 - **Especificação:** [docs/especificacoes/integracoes/transcritor-audio.md](../especificacoes/integracoes/transcritor-audio.md), [docs/especificacoes/integracoes/adapters/whisper.md](../especificacoes/integracoes/adapters/whisper.md)
-- **Próximo passo:** Definir modelo, ambiente de execução e medição de latência
+- **Próximo passo:** Whisper local em português para trechos curtos do piloto; medir latência por modelo no computador da igreja
 
 ### TRANSCRICAO-PORTA
 
@@ -820,11 +884,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 - **Título:** Composição da aplicação
 - **Nível/andamento:** proposto / proximo
-- **Depende de:** SOUNDCRAFT-OBSERVACOES, MESA-CAPACIDADE, BANCO-LOCAL-ARQUIVO
-- **Especificação:** [docs/arquitetura.md](../arquitetura.md)
+- **Depende de:** PILOTO-CONFIG, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-FORK-EMPACOTAMENTO
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/arquitetura.md](../arquitetura.md)
 - **Limitações:**
   - Nenhum ponto de entrada compõe adapter, banco, ACL e executor
-- **Próximo passo:** Definir o contrato de composição em docs/arquitetura.md e a ordem de encerramento
+- **Próximo passo:** Composição do piloto: conexão pelo fork fixado, observações, adapters de envio e encerramento, sem banco; sem cancelar conexões em OPENING
 
 ### EXECUTOR-MUTE-ENVIO
 
@@ -846,11 +910,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 - **Título:** CLI da reconstrução
 - **Nível/andamento:** proposto / proximo
-- **Depende de:** INTERFACE-DISPATCH, APP-COMPOSICAO
-- **Especificação:** [docs/especificacoes/aplicacao/interfaces.md](../especificacoes/aplicacao/interfaces.md)
+- **Depende de:** APP-COMPOSICAO
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/aplicacao/interfaces.md](../especificacoes/aplicacao/interfaces.md)
 - **Limitações:**
   - Acesso administrativo por CMD desejado; autenticação sem contrato
-- **Próximo passo:** Especificar comandos de leitura, mute e fader e o formato de saída
+- **Próximo passo:** Comandos piloto conectar, observar e ajustar (--pessoa, --fonte, --delta), com saída que distingue enviado, observado e desconhecido
 
 ### INTERFACE-DISPATCH
 
@@ -867,6 +931,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Ator vem de fonte confiável externa; sem HTTP, MCP ou TUI
 - **Critério de promoção:** ser consumido pela CLI (INTERFACE-CLI) com identidade confiável e aprovado no CI
 - **Próximo passo:** Ligar à CLI
+
+### PILOTO-CONFIG
+
+- **Título:** Configuração do piloto em arquivo
+- **Nível/andamento:** contrato / proximo
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
+- **Próximo passo:** Implementar leitura e validação de piloto.config.json conforme o contrato piloto.configuracao, com testes de configuração inválida
 
 ### INSTALADOR
 

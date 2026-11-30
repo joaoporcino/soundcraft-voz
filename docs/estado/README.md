@@ -83,7 +83,7 @@ Cada entrega registra o nível mais alto **comprovado**. O nível já diz o que 
 }
 ```
 
-Campos de lista vazios podem ser omitidos. Caminhos são relativos à raiz do repositório.
+Campos de lista vazios podem ser omitidos. Caminhos são relativos à raiz do repositório. A ordem de `marcos[].entregas` é a ordem de execução; o marco atual é o primeiro não concluído.
 
 ## Regras verificadas por `estado:check`
 
