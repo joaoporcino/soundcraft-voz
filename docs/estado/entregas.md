@@ -911,6 +911,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Testes:** [test/scripts/estado.test.js](../../test/scripts/estado.test.js)
 - **Evidências:**
   - 2026-11-30 — teste_local: 33 testes do verificador e gerador; estado:check e docs:check passam com o estado.json real
+  - 2026-11-30 — teste_local: Sistema anterior retirado da árvore (tag sistema-anterior-final), documentação legada movida para docs/historico/sistema-anterior e auditoria da biblioteca extraída para docs/referencias; 525 testes, lint, docs, mapa e estado passam
 - **Limitações:**
   - Subseções de especificações e documentos alterados no checkout principal (evento.md, gestao-acesso.md) ainda usam os campos antigos de estado; migrar ao tocar cada um
 - **Critério de promoção:** CI verde em Windows e Linux executando estado:check, após o merge da branch estrutura-controle

@@ -3,7 +3,7 @@ nome: "Capacidade da mesa e suporte do adapter"
 resumo: "Proposta de capacidade por recurso, operação, equipamento e adapter com evidência e estados desconhecidos."
 status: "em_construcao"
 ultima_alteracao: "2026-11-30"
-links_referencia: ["../dominio/mesa/equipamento-mesa.md", "../dominio/mesa/recursos-agrupamento.md", "porta-mesa.md", "../../sistema-atual/capacidades-biblioteca.md"]
+links_referencia: ["../dominio/mesa/equipamento-mesa.md", "../dominio/mesa/recursos-agrupamento.md", "porta-mesa.md", "../../referencias/soundcraft-ui-biblioteca-7.0.3.md"]
 ---
 ## Situação atual
 
@@ -125,7 +125,7 @@ O contrato deste documento é a referência conceitual única para o campo `capa
 
 `contextoAvaliacao` descreve os dados identificados no momento da avaliação; `evidencia.versoes` descreve o alcance da fonte. A presença de uma versão apenas na fonte não preenche o contexto atual. A representação de origem e atualidade de cada dado identificado ainda deve ser formalizada, e um dado necessário sem origem ou validade suficiente continua desconhecido. Somente sinalizar `suportado` quando houver base aplicável ao contexto; se a identidade ou versão indispensável não puder ser avaliada, manter o suporte correspondente `desconhecido`.
 
-Uma evidência pode descrever um modelo ou uma versão de biblioteca sem provar o firmware da instância conectada ou uma operação física. A [pesquisa sobre a biblioteca instalada e testes anteriores](../../sistema-atual/capacidades-biblioteca.md) é fonte de evidências com esses limites, não um cadastro de capacidades liberadas. Registrar separadamente o que a fonte afirma e o contexto atual verificado; versão não observada permanece desconhecida. Quando uma condição indispensável de aplicabilidade estiver desconhecida ou houver evidências relevantes conflitantes sem regra de resolução, não usá-las para liberar a escrita. Não há precedência geral ou prazo de validade definido nesta proposta.
+Uma evidência pode descrever um modelo ou uma versão de biblioteca sem provar o firmware da instância conectada ou uma operação física. A [pesquisa sobre a biblioteca instalada e testes anteriores](../../referencias/soundcraft-ui-biblioteca-7.0.3.md) é fonte de evidências com esses limites, não um cadastro de capacidades liberadas. Registrar separadamente o que a fonte afirma e o contexto atual verificado; versão não observada permanece desconhecida. Quando uma condição indispensável de aplicabilidade estiver desconhecida ou houver evidências relevantes conflitantes sem regra de resolução, não usá-las para liberar a escrita. Não há precedência geral ou prazo de validade definido nesta proposta.
 
 O campo `evidencia`, anteriormente descrito como uma referência singular neste contrato proposto, passa a admitir uma lista para preservar fontes distintas e eventuais conflitos. Cada item identifica sua fonte e escopo próprios; a lista vazia não comprova ausência de suporte. Uma observação física pontual não equivale a teste de todos os valores, e um teste simulado não comprova o firmware instalado. O formato executável do item, o catálogo de métodos e a política que decide suficiência e precedência continuam pendentes. Evitar segredos e dados pessoais desnecessários nas referências e resultados.
 

@@ -87,7 +87,7 @@ export async function checkDocumentation(root) {
       try { await stat(path.resolve(path.dirname(file), decodeURIComponent(target.split(/[?#]/, 1)[0]))); }
       catch { errors.push(`${display}: referência YAML local não encontrada: ${target}`); }
     }
-    if ((display.startsWith('docs/especificacoes/') && display !== 'docs/especificacoes/modelo.md') || (display.startsWith('docs/sistema-atual/especificacoes/') || display.startsWith('docs/sistema-atual/dominio/'))) {
+    if (display.startsWith('docs/especificacoes/') && display !== 'docs/especificacoes/modelo.md') {
       if (!/^\s*## Situação atual[\t ]*(?:\r?\n|$)/.test(body)) {
         errors.push(`${display}: ## Situação atual deve ser a primeira seção`);
       }

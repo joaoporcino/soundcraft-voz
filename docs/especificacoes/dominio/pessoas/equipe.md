@@ -3,7 +3,7 @@ nome: "Equipe"
 resumo: "Contrato do modelo desejado para equipe."
 status: "em_construcao"
 ultima_alteracao: "2026-11-30"
-links_referencia: ["../../../sistema-atual/dominio/pessoas/equipe.md", "../eventos/evento.md"]
+links_referencia: ["../../../historico/sistema-anterior/dominio/pessoas/equipe.md", "../eventos/evento.md"]
 ---
 ## Situação atual
 
@@ -99,7 +99,7 @@ Código e nome são dados cadastrais com persistência proposta, ainda sem esque
 
 ## Limites e regras
 
-As referências não implicam tabelas ou classes já existentes. A representação e as regras técnicas documentadas acima valem somente para as funções em memória desta fatia. A identidade persistente, efeitos de alteração posterior da equipe sobre eventos, transações e exposição por interfaces seguem pendentes. O [cadastro atual](../../../sistema-atual/dominio/pessoas/equipe.md) descreve o banco antigo, não é o contrato do modelo novo.
+As referências não implicam tabelas ou classes já existentes. A representação e as regras técnicas documentadas acima valem somente para as funções em memória desta fatia. A identidade persistente, efeitos de alteração posterior da equipe sobre eventos, transações e exposição por interfaces seguem pendentes. O [cadastro atual](../../../historico/sistema-anterior/dominio/pessoas/equipe.md) descreve o banco antigo, não é o contrato do modelo novo.
 
 ## Métodos de domínio
 

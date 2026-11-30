@@ -2075,6 +2075,11 @@
           "tipo": "teste_local",
           "data": "2026-11-30",
           "descricao": "33 testes do verificador e gerador; estado:check e docs:check passam com o estado.json real"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-11-30",
+          "descricao": "Sistema anterior retirado da árvore (tag sistema-anterior-final), documentação legada movida para docs/historico/sistema-anterior e auditoria da biblioteca extraída para docs/referencias; 525 testes, lint, docs, mapa e estado passam"
         }
       ],
       "criterio_promocao": "CI verde em Windows e Linux executando estado:check, após o merge da branch estrutura-controle",

@@ -3,7 +3,7 @@ nome: "Papel"
 resumo: "Contrato do modelo desejado para papel."
 status: "em_construcao"
 ultima_alteracao: "2026-11-30"
-links_referencia: ["../../../sistema-atual/dominio/pessoas/papel.md", "../eventos/evento.md"]
+links_referencia: ["../../../historico/sistema-anterior/dominio/pessoas/papel.md", "../eventos/evento.md"]
 ---
 ## Situação atual
 
@@ -66,7 +66,7 @@ Código e nome são dados cadastrais com persistência proposta, ainda sem imple
 
 ## Limites e regras
 
-As referências não implicam tabelas ou classes já existentes. A função local recebe `id`, `codigo` e `nome` como textos não vazios, preservados exatamente; o `id` é opaco e serve apenas para representação local, sem definir identidade global ou persistente. Nenhum formato ou unicidade do `codigo` foi inferido. O [cadastro atual](../../../sistema-atual/dominio/pessoas/papel.md) descreve o banco antigo, não é o contrato do modelo novo.
+As referências não implicam tabelas ou classes já existentes. A função local recebe `id`, `codigo` e `nome` como textos não vazios, preservados exatamente; o `id` é opaco e serve apenas para representação local, sem definir identidade global ou persistente. Nenhum formato ou unicidade do `codigo` foi inferido. O [cadastro atual](../../../historico/sistema-anterior/dominio/pessoas/papel.md) descreve o banco antigo, não é o contrato do modelo novo.
 
 ## Métodos de domínio
 

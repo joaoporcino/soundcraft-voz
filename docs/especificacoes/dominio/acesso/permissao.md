@@ -3,7 +3,7 @@ nome: "Permissão"
 resumo: "Contrato proposto de permissão na gestão de acesso."
 status: "em_construcao"
 ultima_alteracao: "2026-11-30"
-links_referencia: ["gestao-acesso.md", "../eventos/evento.md", "../../../sistema-atual/dominio/pessoas/papel.md"]
+links_referencia: ["gestao-acesso.md", "../eventos/evento.md", "../../../historico/sistema-anterior/dominio/pessoas/papel.md"]
 ---
 ## Situação atual
 

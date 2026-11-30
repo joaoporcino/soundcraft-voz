@@ -3,7 +3,7 @@ nome: "Adapter Jev"
 resumo: "Fronteira, entradas, respostas e evolução proposta do adapter Jev para o harness de interpretação."
 status: "em_construcao"
 ultima_alteracao: "2026-11-30"
-links_referencia: ["README.md", "../../harness-interpretacao.md", "../../../sistema-atual/especificacoes/integracao-jev.md", "../../../historico/jev/matriz.md", "../../aplicacao/executor-operacoes.md", "https://docs.typesafe.ai/introduction/quickstart.md", "https://docs.typesafe.ai/primitives/choice.md", "https://docs.typesafe.ai/concepts/state.md"]
+links_referencia: ["README.md", "../../harness-interpretacao.md", "../../../historico/sistema-anterior/especificacoes/integracao-jev.md", "../../../historico/jev/matriz.md", "../../aplicacao/executor-operacoes.md", "https://docs.typesafe.ai/introduction/quickstart.md", "https://docs.typesafe.ai/primitives/choice.md", "https://docs.typesafe.ai/concepts/state.md"]
 ---
 ## Situação atual
 

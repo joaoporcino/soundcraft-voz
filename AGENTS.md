@@ -20,7 +20,7 @@ Instruções explícitas do usuário prevalecem sobre estas regras.
 | Comportamento existente | Código, configuração e resultados de testes | Prevalecem sobre texto. Divergência: corrigir o estado ou a especificação. |
 | Histórico | Mensagens de commit e `docs/historico/` | Não é lista de tarefas. |
 
-`sistema-anterior/` e `docs/sistema-atual/` são evidência histórica, não requisito. Consulte-os com pergunta delimitada.
+O sistema anterior foi retirado da árvore em 30/11/2026: o código está na tag `sistema-anterior-final` (`git show sistema-anterior-final:sistema-anterior/<caminho>`) e sua documentação em `docs/historico/sistema-anterior/`. Evidências ainda úteis foram extraídas para `docs/referencias/`. **Não busque em `docs/historico/` nem na tag** sem uma pergunta delimitada; resultados de lá descrevem outra época e não são requisito nem estado atual.
 
 ## Fluxo de cada mudança
 
@@ -53,7 +53,7 @@ Instruções explícitas do usuário prevalecem sobre estas regras.
 - Contratos de dados seguem o padrão versionado `soundcraft.entidade.v1` de `formato.md`: campos, tipos, obrigatoriedade, valores, relações e regras explícitos; identificadores estáveis; decisões provisórias marcadas como tais. Exemplos JSON ilustram, não substituem o contrato.
 - Especificação de funcionalidade relevante é criada ou atualizada **antes** do código, com o [modelo](docs/especificacoes/modelo.md). Mudança pequena dispensa documento próprio: basta a entrada no estado.
 - A seção `## Situação atual` de especificações da reconstrução contém apenas `- Entregas: ID, ID` (IDs existentes em `estado.json`). Ao tocar uma especificação que ainda usa os campos antigos (`Estado`, `Integração`, `Validação`), migre-a para esse formato.
-- Contratos criados, alterados, movidos ou removidos em `docs/especificacoes/` ou `docs/sistema-atual/dominio/`: rode `npm run docs:map` e confira com `npm run docs:map:check`.
+- Contratos criados, alterados, movidos ou removidos em `docs/especificacoes/`: rode `npm run docs:map` e confira com `npm run docs:map:check`.
 
 ## Qualidade e testes
 

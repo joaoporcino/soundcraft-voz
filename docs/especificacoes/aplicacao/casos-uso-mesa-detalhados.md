@@ -473,7 +473,7 @@ Essa conferência documental não substitui a revisão de cada operação desdob
 | --- | --- |
 | Identificador e estado | MESA-24; `proposto_incompleto`. |
 | Objetivo e atores | Administrador autorizado exporta/restaura dados ou redefine escopo claramente identificado, com contratos distintos por origem. |
-| Fonte e domínio | [Manual local](../../referencias/Manual.pdf) §§3.0.2 e 8 pp.20 e 69–70; [backup atual](../../sistema-atual/especificacoes/backup-local.md) descreve aplicação existente, não backup físico. |
+| Fonte e domínio | [Manual local](../../referencias/Manual.pdf) §§3.0.2 e 8 pp.20 e 69–70; [backup atual](../../historico/sistema-anterior/especificacoes/backup-local.md) descreve aplicação existente, não backup físico. |
 | Entrada | Operação tipada, origem/destino, escopo e revisão quando pertinente; confirmação específica conforme contrato a definir. |
 | Pré-condições | ACL administrativa, capacidade, identidade e compatibilidade de arquivo/alvo; impacto e procedimento de recuperação conhecido antes de restauração ou reset. |
 | Fluxo | Identificar armazenamento local versus mesa, validar integridade e escopo, mostrar impacto e revalidar; executar adaptador apropriado e relatar resultado. |

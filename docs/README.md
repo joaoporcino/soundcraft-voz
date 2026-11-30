@@ -1,6 +1,6 @@
 ---
 nome: "Guia da documentação"
-resumo: "Organização das especificações, do sistema atual, do histórico e das referências."
+resumo: "Organização das especificações, do estado, do histórico e das referências."
 status: "em_construcao"
 ultima_alteracao: "2026-11-30"
 links_referencia: ["arquitetura.md", "estado/README.md", "plano-de-execucao.md", "especificacoes/dominio/indice.md"]
@@ -13,8 +13,8 @@ links_referencia: ["arquitetura.md", "estado/README.md", "plano-de-execucao.md",
 - [Casos de uso da mesa](especificacoes/aplicacao/casos-uso-mesa.md): catálogo proposto de objetivos, dependências e validações pendentes.
 - [Interfaces e TUI administrativa](especificacoes/aplicacao/interfaces.md): arquitetura proposta, padrão de telas, catálogo inicial e limites de API e MCP.
 - [Adapters](especificacoes/integracoes/adapters/README.md): índice para especificações de integrações concretas e referências aos contratos compartilhados.
-- [Sistema atual](sistema-atual/): especificações, diagramas e procedimentos do código existente, com suas evidências e limitações. Não são automaticamente requisitos para reconstrução.
-- [Código do sistema anterior](../sistema-anterior/): fonte histórica isolada; o guia, scripts e testes preservados podem exigir adaptação após a movimentação. Não determinam os contratos do sistema novo.
+- [Documentação do sistema anterior](historico/sistema-anterior/): especificações, diagramas e procedimentos do protótipo substituído pela reconstrução. Evidência histórica, não requisito.
+- [Código do sistema anterior](https://github.com/joaoporcino/soundcraft-voz/tree/sistema-anterior-final/sistema-anterior): fonte histórica isolada; o guia, scripts e testes preservados podem exigir adaptação após a movimentação. Não determinam os contratos do sistema novo.
 - [Histórico](historico/): registros datados de rodadas e análises. Inclui a rodada Jev, o plano em prosa e a EAP anteriores a 30/11/2026; pendências abertas estão no estado.
 - [Referências](referencias/): manual disponibilizado pelo usuário e fontes de apoio.
 - [Arquitetura](arquitetura.md): decisões e comportamento pretendido, com estado e limitações.

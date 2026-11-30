@@ -3,7 +3,7 @@ nome: "Adapter de transcrição Whisper local"
 resumo: "Proposta de adapter independente de captura usando faster-whisper e evidências do worker atual."
 status: "em_construcao"
 ultima_alteracao: "2026-11-30"
-links_referencia: ["../transcritor-audio.md", "../capturador-audio.md", "../../../../sistema-anterior/src/transcribe.py", "../../../plano-de-execucao.md"]
+links_referencia: ["../transcritor-audio.md", "../capturador-audio.md", "https://github.com/joaoporcino/soundcraft-voz/blob/sistema-anterior-final/sistema-anterior/src/transcribe.py", "../../../plano-de-execucao.md"]
 ---
 ## Situação atual
 
@@ -43,6 +43,6 @@ Configuração persistente, escolha de modelo, caminhos, versão, limites, trata
 
 ## Evidências e validação
 
-O [worker atual](../../../../sistema-anterior/src/transcribe.py) usa `faster-whisper`, carrega modelo em CPU com `int8`, captura com `sounddevice` e transcreve em português com `beam_size=5` e `vad_filter=True`. Na captura fixa usa 16 kHz por cinco segundos e seleciona um canal; há opção experimental de fim por silêncio. O worker mantém o modelo carregado e usa NDJSON. Esses são detalhes atuais, não requisitos universais do adapter futuro. A dependência declarada é `faster-whisper>=1.2,<2`; versão efetiva depende do ambiente. O carregamento atual pode baixar modelo na primeira execução.
+O [worker atual](https://github.com/joaoporcino/soundcraft-voz/blob/sistema-anterior-final/sistema-anterior/src/transcribe.py) usa `faster-whisper`, carrega modelo em CPU com `int8`, captura com `sounddevice` e transcreve em português com `beam_size=5` e `vad_filter=True`. Na captura fixa usa 16 kHz por cinco segundos e seleciona um canal; há opção experimental de fim por silêncio. O worker mantém o modelo carregado e usa NDJSON. Esses são detalhes atuais, não requisitos universais do adapter futuro. A dependência declarada é `faster-whisper>=1.2,<2`; versão efetiva depende do ambiente. O carregamento atual pode baixar modelo na primeira execução.
 
 O plano registra ensaios reais e sintéticos limitados, incluindo reconhecimento incorreto e um resultado correto isolado; não demonstram qualidade geral nem mapeamento multicanal. Para o adapter futuro, testar com áudio e modelo simulados: sucesso, silêncio, entradas inválidas, erros de carga e inferência, cancelamento, resposta tardia e concorrência. Avaliar separadamente gravações autorizadas e rotuladas em português, incluindo música, negações, números, nomes e comandos múltiplos; medir latência, recursos e erros que alterem a intenção. Não atribuir autorização à transcrição e não executar mesa durante avaliação de reconhecimento. Testes reais e downloads exigem execução explícita.

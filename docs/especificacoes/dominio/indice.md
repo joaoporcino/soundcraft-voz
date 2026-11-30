@@ -3,7 +3,7 @@ nome: "Especificações de domínio"
 resumo: "Índice das especificações propostas e referências separadas do banco existente."
 status: "em_construcao"
 ultima_alteracao: "2026-11-27"
-links_referencia: ["../../sistema-atual/mapa-dados-sqlite.md", "formato.md", "../../sistema-atual/dominio/pessoas/pessoa.md"]
+links_referencia: ["../../historico/sistema-anterior/mapa-dados-sqlite.md", "formato.md", "../../historico/sistema-anterior/dominio/pessoas/pessoa.md"]
 ---
 ## Situação atual
 
@@ -13,7 +13,7 @@ links_referencia: ["../../sistema-atual/mapa-dados-sqlite.md", "formato.md", "..
 
 # Especificações de domínio
 
-O [mapa gerado](mapa-gerado.md) reúne contratos propostos e persistidos por estado, e o [formato](formato.md) orienta os documentos. O [inventário do banco existente](../../sistema-atual/dominio/README.md) é separado das propostas e não determina o novo modelo. Os grupos são provisórios; o modelo futuro de áudio, interfaces e casos de uso permanece incompleto. Para fluxos completos consulte as especificações existentes.
+O [mapa gerado](mapa-gerado.md) reúne contratos propostos e persistidos por estado, e o [formato](formato.md) orienta os documentos. O [inventário do banco existente](../../historico/sistema-anterior/dominio/README.md) é separado das propostas e não determina o novo modelo. Os grupos são provisórios; o modelo futuro de áudio, interfaces e casos de uso permanece incompleto. Para fluxos completos consulte as especificações existentes.
 
 O [inventário de métodos](inventario-metodos.md) relaciona os contratos de entidades, candidatos e estruturas embutidas revisadas. As operações são assinaturas conceituais incompletas, não operações implementadas ou habilitadas em interfaces. Tipos, erros, efeitos, capacidades e regras ainda exigem revisão. Os documentos de gestão de acesso e recursos de agrupamento descrevem conceitos gerais, e não são contratos de entidade adicionais.
 
@@ -35,7 +35,7 @@ O [inventário de métodos](inventario-metodos.md) relaciona os contratos de ent
 
 ## Pessoas e equipes
 
-- [Pessoa](pessoas/pessoa.md), [Equipe](pessoas/equipe.md) e [Papel](pessoas/papel.md) — contratos do modelo desejado, ainda em construção. Seus equivalentes no banco anterior estão documentados no [cadastro atual](../../sistema-atual/dominio/README.md).
+- [Pessoa](pessoas/pessoa.md), [Equipe](pessoas/equipe.md) e [Papel](pessoas/papel.md) — contratos do modelo desejado, ainda em construção. Seus equivalentes no banco anterior estão documentados no [cadastro atual](../../historico/sistema-anterior/dominio/README.md).
 
 ## Equipamentos e mesa
 
@@ -57,5 +57,5 @@ Contratos propostos: [equalizador paramétrico](mesa/processamentos/equalizador.
 
 Modelos propostos: [conexão externa de portas](instalacao/conexao-portas.md) e [via interna](instalacao/via-interna.md). Eles não substituem automaticamente as tabelas atuais.
 
-O [cadastro físico atual](../../sistema-atual/dominio/README.md) possui documentos separados e não estabelece automaticamente a estrutura futura.
+O [cadastro físico atual](../../historico/sistema-anterior/dominio/README.md) possui documentos separados e não estabelece automaticamente a estrutura futura.
 

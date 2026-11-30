@@ -3,7 +3,7 @@ nome: "Pessoa"
 resumo: "Contrato do modelo desejado para pessoa."
 status: "em_construcao"
 ultima_alteracao: "2026-11-30"
-links_referencia: ["../../../sistema-atual/dominio/pessoas/pessoa.md", "../eventos/evento.md"]
+links_referencia: ["../../../historico/sistema-anterior/dominio/pessoas/pessoa.md", "../eventos/evento.md"]
 ---
 ## Situação atual
 
@@ -97,7 +97,7 @@ A associação de pessoas a presets é modelada separadamente em [vínculo de pe
 
 ## Limites e regras
 
-As referências não implicam tabelas ou classes já existentes. Para as funções locais implementadas nesta fatia, `id` e IDs referenciados são strings não vazias, opacas, preservadas sem normalização e comparadas exatamente (sensível a maiúsculas/minúsculas); IDs repetidos na mesma lista são rejeitados. As listas podem estar vazias. `criarPessoa` exige `nome` não vazio nesta API local. Isso é uma representação em memória; identidade global, unicidade entre registros, cardinalidade persistida, revisão e persistência continuam pendentes. O [cadastro atual](../../../sistema-atual/dominio/pessoas/pessoa.md) descreve o banco antigo, não é o contrato do modelo novo.
+As referências não implicam tabelas ou classes já existentes. Para as funções locais implementadas nesta fatia, `id` e IDs referenciados são strings não vazias, opacas, preservadas sem normalização e comparadas exatamente (sensível a maiúsculas/minúsculas); IDs repetidos na mesma lista são rejeitados. As listas podem estar vazias. `criarPessoa` exige `nome` não vazio nesta API local. Isso é uma representação em memória; identidade global, unicidade entre registros, cardinalidade persistida, revisão e persistência continuam pendentes. O [cadastro atual](../../../historico/sistema-anterior/dominio/pessoas/pessoa.md) descreve o banco antigo, não é o contrato do modelo novo.
 
 ## Métodos de domínio propostos
 

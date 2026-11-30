@@ -3,7 +3,7 @@ nome: "Pendências do usuário até 30/11/2026"
 resumo: "Lista anterior de pendências do usuário, que misturava sistema anterior e reconstrução; substituída pelas pendências geradas de docs/estado/estado.json."
 status: "substituido"
 ultima_alteracao: "2026-11-28"
-links_referencia: ["plano-execucao-2026-11-28-a-30.md","./analises-anteriores.md#analise-tecnica-2026-11-17","../sistema-atual/especificacoes/poc-jev.md"]
+links_referencia: ["plano-execucao-2026-11-28-a-30.md", "./analises-anteriores.md#analise-tecnica-2026-11-17", "sistema-anterior/especificacoes/poc-jev.md"]
 ---
 # Suas pendências
 
@@ -62,7 +62,7 @@ Essas atividades podem ser preparadas e parcialmente testadas por simulação an
 - [ ] **Validar os cadastros da equipe.** Conferir integrantes, fontes, microfones, medusa e retornos quando a funcionalidade estiver disponível.
 - [ ] **Definir a política do contexto enviado à LLM.** Escolher se IP da mesa e dados pessoais poderão ser enviados, condições de consentimento, retenção e orçamento. Até haver decisão, essas informações não ficam liberadas para envio; o planejamento e os testes simulados podem prosseguir. Veja o [harness](../especificacoes/harness-interpretacao.md).
 - [ ] **Concluir configuração da LLM real.** Gemini, OpenAI e Anthropic foram integrados com transporte simulado; seleção persistente e limite diário local de tentativas não estabelecem limite financeiro. Ainda é necessário definir modelos, autenticação, privacidade, limites de custo no provedor e credenciais para testes reais; o painel segue pendente. Não enviar chave pelo chat nem incluí-la no repositório.
-- [ ] **Avaliar Jev real.** Uma execução da [PoC](../sistema-atual/especificacoes/poc-jev.md) foi feita com sua credencial: 14/15 resultados esperados, com uma reativação bloqueada; os tempos foram registrados no plano. Para decidir adoção, faltam repetições, avaliação dos erros e registro de condições e custos. Novas chamadas exigem execução explícita com aceite de custos; não enviar credencial pelo chat.
+- [ ] **Avaliar Jev real.** Uma execução da [PoC](sistema-anterior/especificacoes/poc-jev.md) foi feita com sua credencial: 14/15 resultados esperados, com uma reativação bloqueada; os tempos foram registrados no plano. Para decidir adoção, faltam repetições, avaliação dos erros e registro de condições e custos. Novas chamadas exigem execução explícita com aceite de custos; não enviar credencial pelo chat.
 - [ ] **Testar o Holyrics.** Disponibilizar uma programação e um gatilho de teste e confirmar se o evento acontece no momento esperado, inicialmente sem alterar a mesa.
 - [ ] **Decidir sobre acesso do painel pela rede.** O painel inicial é restrito ao computador local; informar quais pessoas e dispositivos precisariam acessá-lo antes de definir autenticação, permissões e proteção da conexão. A apresentação em navegador real ainda precisa ser conferida.
 

@@ -3,7 +3,7 @@ nome: "Uso de equipamento no evento"
 resumo: "Contrato proposto para uso de equipamento no evento."
 status: "em_construcao"
 ultima_alteracao: "2026-11-30"
-links_referencia: ["evento.md", "../../../sistema-atual/dominio/pessoas/pessoa.md", "../../../sistema-atual/dominio/pessoas/papel.md", "../equipamentos/equipamento.md"]
+links_referencia: ["evento.md", "../../../historico/sistema-anterior/dominio/pessoas/pessoa.md", "../../../historico/sistema-anterior/dominio/pessoas/papel.md", "../equipamentos/equipamento.md"]
 ---
 ## Situação atual
 
