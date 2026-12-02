@@ -993,6 +993,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - Subseções de especificações e documentos alterados no checkout principal (evento.md, gestao-acesso.md) ainda usam os campos antigos de estado; migrar ao tocar cada um
 - **Critério de promoção:** Merge da branch estrutura-controle no main com CI verde no main
+- **Próximo passo:** Enviar o main e registrar o CI verde do main como evidência; depois marcar como concluída
 
 ### INFRA-HOOK-METAS
 

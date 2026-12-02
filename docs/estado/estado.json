@@ -2116,7 +2116,8 @@
       "criterio_promocao": "Merge da branch estrutura-controle no main com CI verde no main",
       "limitacoes": [
         "Subseções de especificações e documentos alterados no checkout principal (evento.md, gestao-acesso.md) ainda usam os campos antigos de estado; migrar ao tocar cada um"
-      ]
+      ],
+      "proximo_passo": "Enviar o main e registrar o CI verde do main como evidência; depois marcar como concluída"
     },
     {
       "id": "INFRA-LINT",
