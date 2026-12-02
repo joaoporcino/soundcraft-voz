@@ -2,14 +2,12 @@
 nome: "Interfaces de operação e terminal administrativo"
 resumo: "Arquitetura proposta para interfaces, padrão de documentação e catálogo inicial de telas em Ink."
 status: "em_construcao"
-ultima_alteracao: "2026-11-28"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["../../arquitetura.md", "executor-operacoes.md", "casos-uso-pessoas-eventos.md", "casos-uso-equipamentos.md", "casos-uso-mesa.md", "../dominio/acesso/gestao-acesso.md", "https://github.com/vadimdemedes/ink", "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"]
 ---
 ## Situação atual
 
-- Estado: arquitetura e telas propostas; Ink escolhido para TUI futura. Existe protótipo experimental de dispatch fechado em processo, sem UI ou transporte.
-- Integração: o protótipo encaminha somente IDs de operação registrados e depende de funções de autorização/execução injetadas; não implementa ACL nem comunica com mesa.
-- Validação: testes com autorização simulada e handlers locais; sem execução de interface, terminal, mesa ou provedor real.
+- Entregas: INTERFACE-DISPATCH, INTERFACE-CLI
 
 # Interfaces de operação e terminal administrativo
 

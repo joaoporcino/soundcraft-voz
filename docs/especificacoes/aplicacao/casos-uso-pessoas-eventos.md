@@ -2,14 +2,12 @@
 nome: "Casos de uso de pessoas, equipes e eventos"
 resumo: "Casos propostos para cadastros de pessoas, papéis, equipes, eventos, acesso e origens de voz."
 status: "em_construcao"
-ultima_alteracao: "2026-11-28"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["../../arquitetura.md", "../../plano-de-execucao.md", "formato-caso-uso.md", "../dominio/pessoas/pessoa.md", "../dominio/pessoas/equipe.md", "../dominio/eventos/evento.md", "../dominio/acesso/gestao-acesso.md", "../dominio/voz/origem-voz.md"]
 ---
 ## Situação atual
 
-- Estado: casos propostos e incompletos para o modelo futuro; há recortes experimentais em memória e SQLite temporário para equipamento, pessoa/opções, equipe, evento e referência ao último evento.
-- Integração: adapters compõem esquemas experimentais na mesma conexão, em memória ou em arquivo criado/reaberto explicitamente pela fábrica local; não integram executor, ACL ou interfaces.
-- Validação: testes automatizados cobrem cadastro, referências, seleção, exclusão e rollback, inclusive fechamento e reabertura de arquivo temporário; sem validação de segurança, recuperação de energia ou serviço real.
+- Entregas: CADASTRO-PESSOAS-EQUIPES, CADASTRO-EVENTOS
 
 Fronteira durável experimental: `criarBancoLocalSQLite(caminho, {criar})` cria com reserva exclusiva quando `criar` é `true`; por padrão reabre arquivo existente reconhecido. A validação inicial usa leitura, exige identidade, versão, tabelas, integridade e FKs e os adapters conferem parcialmente seus schemas; arquivo incompleto ou incompatível é recusado sem correção automática. A conexão é compartilhada e a marca interna não é autenticação ou ACL. O último evento e vínculos sobreviveram a fechamento e reabertura em teste de arquivo temporário; seleção não aplica estado à mesa. CHECK, collation, adulteração, troca concorrente de arquivo, banco anterior, instalação, migrações e recuperação após falha de energia não foram cobertos. A exclusão de equipamento continua limitada ao banco em memória.
 

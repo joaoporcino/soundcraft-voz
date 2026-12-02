@@ -2,14 +2,12 @@
 nome: "Roteamento da mesa"
 resumo: "Modelo de domínio proposto para roteamento da mesa."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["equipamento-mesa.md"]
 ---
 ## Situação atual
 
-- Estado: Modelo proposto; entidade e contrato não implementados.
-- Integração: Relacionado ao [EquipamentoMesa](equipamento-mesa.md); não representa o SQLite atual.
-- Validação: Pesquisa documental; sem validação de implementação, firmware ou mesa física.
+- Entregas: SOUNDCRAFT-FX-PATCH-MATRIZ
 
 # Roteamento da mesa
 

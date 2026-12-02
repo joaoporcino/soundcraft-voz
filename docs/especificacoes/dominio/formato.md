@@ -2,14 +2,12 @@
 nome: "Formato de especificação de entidade"
 resumo: "Todo Markdown do projeto em README.md, AGENTS.md e docs/ começa com um cabeçalho YAML entre linhas ---. Use as chaves nome e resumo (textos não vazios), status, ultima_alteracao (data AAAA-MM-DD) e li"
 status: "nao_avaliado"
-ultima_alteracao: "2026-11-24"
-links_referencia: ["indice.md", "../../sistema-atual/mapa-dados-sqlite.md", "../../plano-de-execucao.md"]
+ultima_alteracao: "2026-11-30"
+links_referencia: ["indice.md", "../../historico/sistema-anterior/mapa-dados-sqlite.md", "../../plano-de-execucao.md"]
 ---
 ## Situação atual
 
-- Estado: Formato inicial de especificação de entidades definido; versão e ferramenta de validação de aderência sujeitas a evolução.
-- Integração: Especificações em subpastas conceituais, vinculadas ao [índice](indice.md); não alteram a estrutura do código.
-- Validação: Revisão documental inicial e verificação estrutural de links; nenhuma análise automática de aderência ao código foi implementada nesta entrega.
+- Entregas: INFRA-DOCS-CHECK
 
 # Formato de especificação de entidade
 
@@ -29,7 +27,7 @@ links_referencia: ["../arquitetura.md"]
 ---
 ```
 
-Cada entidade documentada tem um arquivo com situação atual, propósito, contrato estruturado, campos, relações, operações, regras e limitações. Um mesmo conceito pode possuir contrato de domínio e representação de persistência distintos: identificar explicitamente o nível descrito e não afirmar que uma tabela é uma classe. Documentos refletem comportamento observado ou proposta marcada como tal. O [mapa geral](../../sistema-atual/mapa-dados-sqlite.md) apresenta relações entre entidades; detalhes pertencem às especificações individuais.
+Cada entidade documentada tem um arquivo com situação atual, propósito, contrato estruturado, campos, relações, operações, regras e limitações. Um mesmo conceito pode possuir contrato de domínio e representação de persistência distintos: identificar explicitamente o nível descrito e não afirmar que uma tabela é uma classe. Documentos refletem comportamento observado ou proposta marcada como tal. O [mapa geral](../../historico/sistema-anterior/mapa-dados-sqlite.md) apresenta relações entre entidades; detalhes pertencem às especificações individuais.
 
 ## Ciclo de vida e origem dos campos
 

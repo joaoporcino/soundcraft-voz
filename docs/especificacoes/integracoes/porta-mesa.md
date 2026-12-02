@@ -2,14 +2,12 @@
 nome: "Porta de controle e observação de mesa"
 resumo: "Responsabilidades, dados, estados e garantias propostos para comunicação independente de fabricante."
 status: "em_construcao"
-ultima_alteracao: "2026-11-28"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["../../arquitetura.md", "capacidade-mesa.md", "adapters/soundcraft-ui.md", "../aplicacao/casos-uso-mesa.md", "../aplicacao/executor-operacoes.md", "../../../src/integracoes/projecao-observacoes-mesa.js", "../../../test/integracoes/projecao-observacoes-mesa.test.js"]
 ---
 ## Situação atual
 
-- Estado: proposta incompleta, sem interface executável ou implementação comum comprovada.
-- Integração: casos de uso chamam a porta por um adapter; autorização e confirmação permanecem no executor. A implementação atual e a biblioteca possuem interfaces diferentes.
-- Validação: revisão documental e de declarações da biblioteca 7.0.3; sem teste da porta futura, mesa física ou comprovação de completude.
+- Entregas: SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-MUTE-CANAL, MESA-SIMULADA
 
 # Porta de controle e observação de mesa
 

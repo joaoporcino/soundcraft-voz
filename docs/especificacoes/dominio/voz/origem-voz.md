@@ -2,14 +2,12 @@
 nome: "Origem de comando de voz"
 resumo: "Interface proposta para vínculos de origem de comandos de voz configurados por evento."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["origem-microfone-mesa.md", "../eventos/evento.md", "../acesso/gestao-acesso.md", "../../integracoes/capturador-audio.md"]
 ---
 ## Situação atual
 
-- Estado: interface de domínio proposta; não implementada como classe ou persistência.
-- Integração: a implementação inicial proposta é o [vínculo por microfone da mesa](origem-microfone-mesa.md); captura e autorização têm responsabilidades separadas.
-- Validação: decisão de modelagem registrada em 27/11/2026; sem validação de implementação, driver, captura ou mesa física.
+- Entregas: VOZ-ORIGEM
 
 # Origem de comando de voz
 

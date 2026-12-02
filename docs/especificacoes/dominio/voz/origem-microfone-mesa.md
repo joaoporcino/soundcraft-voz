@@ -2,14 +2,12 @@
 nome: "Origem de comando por microfone da mesa"
 resumo: "Implementação proposta de origem de comando para microfone conectado à mesa e via de captura verificável."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["origem-voz.md", "canal-captura.md", "../eventos/uso-equipamento-evento.md", "../mesa/roteamento-mesa.md"]
 ---
 ## Situação atual
 
-- Estado: implementação de domínio proposta; não implementada como classe ou persistência.
-- Integração: implementa a interface [origem de comando de voz](origem-voz.md); depende de uso do equipamento e de canal de captura.
-- Validação: decisão documental; sem teste de driver, mapeamento de áudio ou mesa física.
+- Entregas: VOZ-ORIGEM
 
 # Origem de comando por microfone da mesa
 

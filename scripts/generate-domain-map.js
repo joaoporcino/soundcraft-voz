@@ -18,7 +18,7 @@ for (let i = 0; i < args.length; i++) {
   if (!args[i + 1] || args[i + 1].startsWith('--')) throw new Error('Falta valor para --input');
   customInputs.push(path.resolve(args[++i]));
 }
-const inputs = customInputs.length ? customInputs : [path.join(project, 'docs/especificacoes'), path.join(project, 'docs/sistema-atual/dominio')];
+const inputs = customInputs.length ? customInputs : [path.join(project, 'docs/especificacoes')];
 const output = option('--output', path.join(input, 'mapa-gerado.md'));
 const check = args.includes('--check');
 const slash = (value) => value.split(path.sep).join('/');
@@ -79,7 +79,7 @@ async function generate() {
       else edges.add(`${c.id}\0${tables.get(ref)}\0tabela`);
     }
   }
-  const out = ['---', 'nome: "Mapa gerado dos contratos"', 'resumo: "Diagrama gerado dos contratos de domínio, componentes e persistência com referências declaradas."', 'status: "em_construcao"', `ultima_alteracao: "${latestDate}"`, 'links_referencia: ["formato.md", "../../sistema-atual/mapa-dados-sqlite.md"]', '---', '## Situação atual', '', '- Estado: Gerado automaticamente a partir dos contratos documentais; inclui propostas e persistência descritas em estados separados.', '- Integração: Execute `npm run docs:map` após alterar contratos; `npm run docs:map:check` detecta divergência no arquivo gerado.', '- Validação: Geração estrutural; não verifica código, banco, cardinalidade, autorização ou equipamento.', '', '# Mapa gerado dos contratos', '', 'Não edite este arquivo manualmente. As setas indicam apenas referências declaradas, não necessariamente campos, propriedade, cardinalidade ou fluxos. Os campos, inclusive embutidos, são listados abaixo com os tipos registrados. Consulte o contrato de origem para restrições e pendências.', '', '```mermaid', 'flowchart LR'];
+  const out = ['---', 'nome: "Mapa gerado dos contratos"', 'resumo: "Diagrama gerado dos contratos de domínio, componentes e persistência com referências declaradas."', 'status: "em_construcao"', `ultima_alteracao: "${latestDate}"`, 'links_referencia: ["formato.md"]', '---', '## Situação atual', '', '- Estado: Gerado automaticamente a partir dos contratos documentais; inclui propostas e persistência descritas em estados separados.', '- Integração: Execute `npm run docs:map` após alterar contratos; `npm run docs:map:check` detecta divergência no arquivo gerado.', '- Validação: Geração estrutural; não verifica código, banco, cardinalidade, autorização ou equipamento.', '', '# Mapa gerado dos contratos', '', 'Não edite este arquivo manualmente. As setas indicam apenas referências declaradas, não necessariamente campos, propriedade, cardinalidade ou fluxos. Os campos, inclusive embutidos, são listados abaixo com os tipos registrados. Consulte o contrato de origem para restrições e pendências.', '', '```mermaid', 'flowchart LR'];
   const states = [...new Set(list.map((c) => c.estado))].sort();
   for (const state of states) {
     out.push(`  subgraph ${nodeId(`estado:${state}`)}["${label(state)}"]`);

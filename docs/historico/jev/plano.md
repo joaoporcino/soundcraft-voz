@@ -3,11 +3,11 @@ nome: "Plano proposto para integração integral do Jev"
 resumo: "**Estado:** rodada de 20/11/2026 parcialmente implementada; as etapas não marcadas seguem pendentes e não há aprovação de operação física. A PoC existente, a matriz provisória e o plano de execução re"
 status: "nao_avaliado"
 ultima_alteracao: "2026-11-24"
-links_referencia: ["../../sistema-atual/especificacoes/poc-jev.md", "./matriz.md", "../../plano-de-execucao.md"]
+links_referencia: ["../sistema-anterior/especificacoes/poc-jev.md", "./matriz.md", "../../plano-de-execucao.md"]
 ---
 # Plano proposto para integração integral do Jev
 
-**Estado:** rodada de 20/11/2026 parcialmente implementada; as etapas não marcadas seguem pendentes e não há aprovação de operação física. A [PoC existente](../../sistema-atual/especificacoes/poc-jev.md), a [matriz provisória](./matriz.md) e o [plano de execução](../../plano-de-execucao.md) registram o estado e as evidências atuais. A adoção do Jev no produto ainda depende dos resultados e das decisões indicadas aqui.
+**Estado:** rodada de 20/11/2026 parcialmente implementada; as etapas não marcadas seguem pendentes e não há aprovação de operação física. A [PoC existente](../sistema-anterior/especificacoes/poc-jev.md), a [matriz provisória](./matriz.md) e o [plano de execução](../../plano-de-execucao.md) registram o estado e as evidências atuais. A adoção do Jev no produto ainda depende dos resultados e das decisões indicadas aqui.
 
 ## Objetivo e limites
 

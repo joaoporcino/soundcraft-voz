@@ -2,8 +2,8 @@
 nome: "Mapa gerado dos contratos"
 resumo: "Diagrama gerado dos contratos de domínio, componentes e persistência com referências declaradas."
 status: "em_construcao"
-ultima_alteracao: "2026-11-29"
-links_referencia: ["formato.md", "../../sistema-atual/mapa-dados-sqlite.md"]
+ultima_alteracao: "2026-11-30"
+links_referencia: ["formato.md"]
 ---
 ## Situação atual
 
@@ -18,25 +18,7 @@ Não edite este arquivo manualmente. As setas indicam apenas referências declar
 ```mermaid
 flowchart LR
   subgraph n6bc4bdbf7fc88968["persistido"]
-    n43fbd78d74588de3["cadastro.assignments"]
     n771bc753a9670bd0["cadastro.equipment"]
-    na8ec5e93902d251f["cadastro.input_sources"]
-    nfaff926dfffa1589["cadastro.monitor_assignments"]
-    nd3b42466735ff140["cadastro.monitor_config"]
-    na8e0082df269102e["cadastro.monitor_returns"]
-    n523060e72b940776["cadastro.people"]
-    n45dd57aa5d88de3d["cadastro.physical_devices"]
-    n2cbc8d506ec50b48["cadastro.roles"]
-    nd611780e5e51f35f["cadastro.session_members"]
-    n37c5c749281b0459["cadastro.session_roles"]
-    nc91fe1e56f2432df["cadastro.session_teams"]
-    na79ac3e2fa65a230["cadastro.sessions"]
-    n1064d12366fa9266["cadastro.signal_links"]
-    na81e3899ff6d18e2["cadastro.signal_points"]
-    n4470cf05a800f9ef["cadastro.team_member_roles"]
-    n85d6db72b4941d23["cadastro.team_members"]
-    n62390fc0f313e95c["cadastro.teams"]
-    nb63dcb9e4b106080["cadastro.voice_proposals"]
   end
   subgraph na5bd9745501a22f5["proposto"]
     nb2f51f74b9757b0f["integracao.adapter_whisper_local"]
@@ -100,39 +82,11 @@ flowchart LR
     n28de7c2e53e442c3["modelo.via_interna"]
     n61220dc9413cf070["modelo.vinculo_estereo"]
     ne24c657293c56d5b["modelo.vinculo_pessoa_preset"]
+    n9bbf72e0c07478b8["piloto.configuracao"]
   end
   subgraph nf4413d5b8b37e17b["substituido"]
     nb76facc9392b6267["modelo.confirmacao_operacao"]
   end
-  n43fbd78d74588de3 -. "tabela" .-> n771bc753a9670bd0
-  n43fbd78d74588de3 -. "tabela" .-> n523060e72b940776
-  n43fbd78d74588de3 -. "tabela" .-> na79ac3e2fa65a230
-  na8ec5e93902d251f -. "tabela" .-> n43fbd78d74588de3
-  na8ec5e93902d251f -. "tabela" .-> na79ac3e2fa65a230
-  nfaff926dfffa1589 -. "tabela" .-> na8e0082df269102e
-  nfaff926dfffa1589 -. "tabela" .-> n523060e72b940776
-  nfaff926dfffa1589 -. "tabela" .-> na79ac3e2fa65a230
-  na8e0082df269102e -. "tabela" .-> na79ac3e2fa65a230
-  nd611780e5e51f35f -. "tabela" .-> nc91fe1e56f2432df
-  nd611780e5e51f35f -. "tabela" .-> n85d6db72b4941d23
-  n37c5c749281b0459 -. "tabela" .-> n2cbc8d506ec50b48
-  n37c5c749281b0459 -. "tabela" .-> nd611780e5e51f35f
-  nc91fe1e56f2432df -. "tabela" .-> na79ac3e2fa65a230
-  nc91fe1e56f2432df -. "tabela" .-> n62390fc0f313e95c
-  n1064d12366fa9266 -. "tabela" .-> na79ac3e2fa65a230
-  n1064d12366fa9266 -. "tabela" .-> na81e3899ff6d18e2
-  na81e3899ff6d18e2 -. "tabela" .-> n771bc753a9670bd0
-  na81e3899ff6d18e2 -. "tabela" .-> na8e0082df269102e
-  na81e3899ff6d18e2 -. "tabela" .-> n523060e72b940776
-  na81e3899ff6d18e2 -. "tabela" .-> n45dd57aa5d88de3d
-  n4470cf05a800f9ef -. "tabela" .-> n2cbc8d506ec50b48
-  n4470cf05a800f9ef -. "tabela" .-> n85d6db72b4941d23
-  n85d6db72b4941d23 -. "tabela" .-> n523060e72b940776
-  n85d6db72b4941d23 -. "tabela" .-> n62390fc0f313e95c
-  nb63dcb9e4b106080 -. "tabela" .-> n43fbd78d74588de3
-  nb63dcb9e4b106080 -. "tabela" .-> n771bc753a9670bd0
-  nb63dcb9e4b106080 -. "tabela" .-> n523060e72b940776
-  nb63dcb9e4b106080 -. "tabela" .-> na79ac3e2fa65a230
   nb2f51f74b9757b0f -. "entidade" .-> ne06175cedb090893
   nd13a23e2432418cc -. "entidade" .-> n642a82bd6f622fd7
   nd13a23e2432418cc -. "entidade" .-> nf8706a479a42e027
@@ -271,25 +225,7 @@ flowchart LR
 
 | Contrato | Estado | Campos e tipos declarados |
 | --- | --- | --- |
-| [cadastro.assignments](../../sistema-atual/dominio/sessoes/vinculo-fonte.md) | persistido | id: INTEGER<br>session_id: INTEGER<br>person_id: INTEGER<br>equipment_id: INTEGER<br>channel: INTEGER<br>status: TEXT |
 | [cadastro.equipment](equipamentos/equipamento.md) | persistido | id: INTEGER<br>name: TEXT<br>kind: TEXT<br>color: TEXT<br>wireless: INTEGER<br>capsule: TEXT<br>model: TEXT |
-| [cadastro.input_sources](../../sistema-atual/dominio/sessoes/entrada-fonte.md) | persistido | session_id: INTEGER<br>input_id: TEXT<br>assignment_id: INTEGER<br>binding_id: TEXT |
-| [cadastro.monitor_assignments](../../sistema-atual/dominio/retornos/vinculo-retorno.md) | persistido | id: INTEGER<br>session_id: INTEGER<br>person_id: INTEGER<br>return_id: INTEGER<br>status: TEXT |
-| [cadastro.monitor_config](../../sistema-atual/dominio/retornos/configuracao-aux.md) | persistido | id: INTEGER<br>aux_count: INTEGER<br>source: TEXT |
-| [cadastro.monitor_returns](../../sistema-atual/dominio/retornos/retorno.md) | persistido | id: INTEGER<br>session_id: INTEGER<br>aux: INTEGER |
-| [cadastro.people](../../sistema-atual/dominio/pessoas/pessoa.md) | persistido | id: INTEGER<br>name: TEXT |
-| [cadastro.physical_devices](../../sistema-atual/dominio/instalacao/dispositivo-fisico.md) | persistido | id: INTEGER<br>name: TEXT<br>type: TEXT |
-| [cadastro.roles](../../sistema-atual/dominio/pessoas/papel.md) | persistido | id: INTEGER<br>name: TEXT |
-| [cadastro.session_members](../../sistema-atual/dominio/sessoes/participante-sessao.md) | persistido | session_id: INTEGER<br>team_id: INTEGER<br>person_id: INTEGER |
-| [cadastro.session_roles](../../sistema-atual/dominio/sessoes/papel-sessao.md) | persistido | session_id: INTEGER<br>team_id: INTEGER<br>person_id: INTEGER<br>role_id: INTEGER |
-| [cadastro.session_teams](../../sistema-atual/dominio/sessoes/equipe-sessao.md) | persistido | session_id: INTEGER<br>team_id: INTEGER |
-| [cadastro.sessions](../../sistema-atual/dominio/sessoes/sessao.md) | persistido | id: INTEGER<br>name: TEXT |
-| [cadastro.signal_links](../../sistema-atual/dominio/instalacao/ligacao-sinal.md) | persistido | id: INTEGER<br>session_id: INTEGER<br>from_point_id: INTEGER<br>to_point_id: INTEGER<br>kind: TEXT<br>status: TEXT<br>confirmation_origin: TEXT<br>confirmed_at: TEXT |
-| [cadastro.signal_points](../../sistema-atual/dominio/instalacao/ponto-sinal.md) | persistido | id: INTEGER<br>type: TEXT<br>label: TEXT<br>direction: TEXT<br>device_id: INTEGER<br>equipment_id: INTEGER<br>person_id: INTEGER<br>monitor_return_id: INTEGER<br>channel: INTEGER |
-| [cadastro.team_member_roles](../../sistema-atual/dominio/pessoas/papel-integrante.md) | persistido | team_id: INTEGER<br>person_id: INTEGER<br>role_id: INTEGER |
-| [cadastro.team_members](../../sistema-atual/dominio/pessoas/integrante-equipe.md) | persistido | team_id: INTEGER<br>person_id: INTEGER |
-| [cadastro.teams](../../sistema-atual/dominio/pessoas/equipe.md) | persistido | id: INTEGER<br>name: TEXT |
-| [cadastro.voice_proposals](../../sistema-atual/dominio/sessoes/proposta-voz.md) | persistido | id: INTEGER<br>session_id: INTEGER<br>phrase: TEXT<br>origin: TEXT<br>person_id: INTEGER<br>equipment_id: INTEGER<br>channel: INTEGER<br>status: TEXT<br>assignment_id: INTEGER |
 | [integracao.adapter_whisper_local](../integracoes/adapters/whisper.md) | proposto | modelo: identificador de modelo<br>dispositivoProcessamento: configuracao de processamento<br>precisao: configuracao de calculo<br>idioma: texto ou ausente<br>parametrosReconhecimento: configuracao |
 | [integracao.transcritor_audio](../integracoes/transcritor-audio.md) | proposto | solicitacao: texto<br>audio: payload opaco<br>origem: referencia opaca<br>consentimento: booleano<br>signal: AbortSignal ou ausente<br>idioma: texto ou ausente<br>contexto: lista de termos ou ausente<br>resultado: variante fechada |
 | [modelo.adapter_jev_interpretacao](../integracoes/adapters/jev.md) | proposto | configuracao: objeto<br>configuracao.modelo: texto<br>configuracao.endpoint: texto<br>configuracao.credencial: referencia secreta<br>configuracao.prazo_ms: inteiro<br>configuracao.estrategia: texto<br>configuracao.limites: objeto<br>solicitacao: objeto<br>solicitacao.pedido: modelo.harness_pedido<br>solicitacao.contexto: modelo.harness_contexto<br>solicitacao.catalogo: modelo.harness_catalogo<br>solicitacao.capacidades: modelo.harness_capacidades_adapter<br>solicitacao.cancelamento: sinal local<br>projecao: objeto<br>opcoes: tabela local<br>resposta: modelo.harness_resultado<br>metadados: objeto |
@@ -352,6 +288,7 @@ flowchart LR
 | [modelo.via_interna](instalacao/via-interna.md) | proposto | equipamento: referencia a modelo.equipamento_conector<br>portas: colecao de identificadores locais<br>sentidoSinal: valor de sentido a definir |
 | [modelo.vinculo_estereo](mesa/vinculo-estereo.md) | proposto | id: identificador<br>tipo: tipo de vinculo<br>membros: referencias<br>lados: associacao opcional de referencia de membro a lado<br>parametrosVinculados: conjunto de referencias a parametros<br>ativo: booleano ou nulo |
 | [modelo.vinculo_pessoa_preset](pessoas/vinculo-pessoa-preset.md) | proposto | pessoa: referencia a modelo.pessoa<br>preset: referencia a modelo.preset<br>observacao: texto |
+| [piloto.configuracao](../aplicacao/piloto-voz-retorno.md) | proposto | mesa: objeto<br>mesa.endereco: texto<br>mesa.biblioteca: texto<br>pessoas: lista<br>pessoas.id: identificador<br>pessoas.nome: texto<br>pessoas.canal_microfone: inteiro<br>pessoas.canal_usb: inteiro<br>pessoas.aux_retorno: inteiro<br>pessoas.pedal: objeto<br>pessoas.pedal.tipo: texto<br>pessoas.pedal.identificador: texto<br>fontes: lista<br>fontes.canal: inteiro<br>fontes.nomes: lista de texto<br>travas: objeto<br>travas.passo: inteiro<br>travas.passo_maximo: inteiro<br>travas.teto: inteiro<br>travas.comandos_por_minuto: inteiro<br>travas.duracao_maxima_fala_ms: inteiro<br>transcricao: objeto<br>transcricao.modelo: texto<br>registro: objeto<br>registro.guardar_texto: booleano |
 
 ## Referências não resolvidas
 

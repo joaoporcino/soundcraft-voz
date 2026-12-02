@@ -9,12 +9,12 @@ Formule ou revise um objetivo persistente com base no resultado solicitado e no 
 
 Antes de propor ou criar a meta, confira semanticamente, adaptando a profundidade à tarefa:
 
-1. Resultado concreto e escopo, inclusive exclusões relevantes.
+1. Resultado concreto e escopo, inclusive exclusões relevantes. Cite os IDs de entrega ou marco de `docs/estado/estado.json` que a meta avança e o `nivel` que pretende atingir em cada um; trabalho sem entrega começa criando-a como `proposto`. Respeite `limite_em_andamento`.
 2. Critérios de aceite verificáveis e evidências: testes, fontes, comandos ou artefatos específicos; distinga evidência simulada, real e documental quando aplicável.
 3. Restrições e limites de atuação, incluindo privacidade, custo e efeitos externos quando pertinentes.
 4. Regra para escolher o próximo passo, evitar repetições sem nova evidência e tratar falhas, bloqueios e decisões indispensáveis.
 5. Critérios de parada, separando sucesso comprovado de bloqueio ou interrupção; não declarar concluído com requisitos pendentes.
-6. Relato final de resultados, evidências e limitações.
+6. Relato final de resultados, evidências e limitações. O registro durável é a atualização de `estado.json` (nível, evidências, `criterio_promocao`, `proximo_passo`) seguida de `npm run estado`, não um texto novo no plano, que é gerado.
 
 Não conte palavras-chave como prova de qualidade: um objetivo curto pode ser suficiente e títulos vazios não são critérios. Repare lacunas com informações já disponíveis; não invente escopo nem peça autorização desnecessária. Se a decisão indispensável depender do usuário, faça antes o trabalho independente e pergunte o que falta. A instrução explícita do usuário prevalece sobre sugestões da skill.
 

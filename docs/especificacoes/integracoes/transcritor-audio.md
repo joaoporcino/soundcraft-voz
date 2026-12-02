@@ -2,14 +2,12 @@
 nome: "Porta de transcrição de áudio"
 resumo: "Contrato proposto para transcrição independente de tecnologia e fornecedor."
 status: "em_construcao"
-ultima_alteracao: "2026-11-28"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["capturador-audio.md", "adapters/whisper.md", "../dominio/voz/origem-voz.md", "../harness-interpretacao.md"]
 ---
 ## Situação atual
 
-- Estado: há uma porta experimental com motor injetado, consentimento literal e cancelamento por `AbortSignal`; não implementa captura nem adapter de fornecedor.
-- Integração: recebe um payload de áudio opaco e entrega somente texto reconhecido ou estados neutros; não interpreta comandos, concede acesso nem chama serviços externos.
-- Validação: testes fake cobrem consentimento, validação mínima, falhas, cancelamento anterior e resposta tardia. Não comprovam formato de áudio, reconhecimento, cancelamento físico do motor ou qualidade de transcrição.
+- Entregas: TRANSCRICAO-PORTA, TRANSCRICAO-MOTOR-REAL
 
 ### Verificação estrutural mínima local
 

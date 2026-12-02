@@ -2,14 +2,12 @@
 nome: "Casos de uso da mesa — especificações detalhadas"
 resumo: "Contratos propostos para os casos de uso da mesa, rastreados ao índice UI-V do adapter; sem implementação declarada."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["formato-caso-uso.md", "casos-uso-mesa.md", "matriz-funcoes-ui24r.md", "executor-operacoes.md", "../integracoes/capacidade-mesa.md", "../../referencias/Manual.pdf"]
 ---
 ## Situação atual
 
-- Estado: cinquenta e seis especificações propostas e incompletas; nesta revisão os 56 casos foram associados às entradas UI-V disponíveis no índice do adapter; contratos tipados, lacunas e suporte executável permanecem pendentes.
-- Integração: os casos coordenam entidades, executor e porta de mesa, sem dependência de protocolo específico nem autorização implícita.
-- Validação: revisão documental dos 56 IDs contra o índice UI-V do adapter e referências da matriz, porta e capacidade; não houve execução física, acesso à rede da mesa ou validação funcional.
+- Entregas: SOUNDCRAFT-PONTOS-ENVIO, MESA-FADER-ENVIO-SIMULADO, MESA-PREPOS-SIMULADO
 
 # Casos de uso detalhados
 
@@ -475,7 +473,7 @@ Essa conferência documental não substitui a revisão de cada operação desdob
 | --- | --- |
 | Identificador e estado | MESA-24; `proposto_incompleto`. |
 | Objetivo e atores | Administrador autorizado exporta/restaura dados ou redefine escopo claramente identificado, com contratos distintos por origem. |
-| Fonte e domínio | [Manual local](../../referencias/Manual.pdf) §§3.0.2 e 8 pp.20 e 69–70; [backup atual](../../sistema-atual/especificacoes/backup-local.md) descreve aplicação existente, não backup físico. |
+| Fonte e domínio | [Manual local](../../referencias/Manual.pdf) §§3.0.2 e 8 pp.20 e 69–70; [backup atual](../../historico/sistema-anterior/especificacoes/backup-local.md) descreve aplicação existente, não backup físico. |
 | Entrada | Operação tipada, origem/destino, escopo e revisão quando pertinente; confirmação específica conforme contrato a definir. |
 | Pré-condições | ACL administrativa, capacidade, identidade e compatibilidade de arquivo/alvo; impacto e procedimento de recuperação conhecido antes de restauração ou reset. |
 | Fluxo | Identificar armazenamento local versus mesa, validar integridade e escopo, mostrar impacto e revalidar; executar adaptador apropriado e relatar resultado. |

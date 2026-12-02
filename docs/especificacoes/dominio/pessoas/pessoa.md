@@ -2,14 +2,12 @@
 nome: "Pessoa"
 resumo: "Contrato do modelo desejado para pessoa."
 status: "em_construcao"
-ultima_alteracao: "2026-11-28"
-links_referencia: ["../../../sistema-atual/dominio/pessoas/pessoa.md", "../eventos/evento.md"]
+ultima_alteracao: "2026-11-30"
+links_referencia: ["../../../historico/sistema-anterior/dominio/pessoas/pessoa.md", "../eventos/evento.md"]
 ---
 ## Situação atual
 
-- Estado: Modelo desejado continua proposto; uma representação local de cadastro e opções está implementada em funções puras.
-- Integração: Referências de papéis e equipamentos são IDs opacos locais; não consultam os cadastros referenciados nem o modelo futuro de evento.
-- Validação: Testes unitários cobrem criação, opções múltiplas, duplicidade, cópia e consulta; persistência, identidade global, escala e ACL não foram validadas.
+- Entregas: PERSIST-PESSOAS, DOMINIO-PESSOAS
 
 # Pessoa
 
@@ -99,7 +97,7 @@ A associação de pessoas a presets é modelada separadamente em [vínculo de pe
 
 ## Limites e regras
 
-As referências não implicam tabelas ou classes já existentes. Para as funções locais implementadas nesta fatia, `id` e IDs referenciados são strings não vazias, opacas, preservadas sem normalização e comparadas exatamente (sensível a maiúsculas/minúsculas); IDs repetidos na mesma lista são rejeitados. As listas podem estar vazias. `criarPessoa` exige `nome` não vazio nesta API local. Isso é uma representação em memória; identidade global, unicidade entre registros, cardinalidade persistida, revisão e persistência continuam pendentes. O [cadastro atual](../../../sistema-atual/dominio/pessoas/pessoa.md) descreve o banco antigo, não é o contrato do modelo novo.
+As referências não implicam tabelas ou classes já existentes. Para as funções locais implementadas nesta fatia, `id` e IDs referenciados são strings não vazias, opacas, preservadas sem normalização e comparadas exatamente (sensível a maiúsculas/minúsculas); IDs repetidos na mesma lista são rejeitados. As listas podem estar vazias. `criarPessoa` exige `nome` não vazio nesta API local. Isso é uma representação em memória; identidade global, unicidade entre registros, cardinalidade persistida, revisão e persistência continuam pendentes. O [cadastro atual](../../../historico/sistema-anterior/dominio/pessoas/pessoa.md) descreve o banco antigo, não é o contrato do modelo novo.
 
 ## Métodos de domínio propostos
 

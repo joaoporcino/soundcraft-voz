@@ -2,14 +2,12 @@
 nome: "Envio de canal"
 resumo: "Modelo de domínio proposto para envio de canal."
 status: "em_construcao"
-ultima_alteracao: "2026-11-28"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["equipamento-mesa.md"]
 ---
 ## Situação atual
 
-- Estado: Modelo proposto; intenções de nível, mute e pré/pós-fader foram implementadas nos recortes descritos abaixo. A entidade completa e operações reais de mesa permanecem não implementadas.
-- Integração: Relacionado ao [EquipamentoMesa](equipamento-mesa.md); não representa o SQLite atual.
-- Validação: Pesquisa documental e testes automatizados das funções puras com capacidade simulada; sem integração, validação de firmware ou mesa física.
+- Entregas: SOUNDCRAFT-FADER-ENVIO, SOUNDCRAFT-MUTE-ENVIO-ADAPTER, MESA-FADER-ENVIO-SIMULADO, DOMINIO-ENVIO
 
 # Envio de canal
 

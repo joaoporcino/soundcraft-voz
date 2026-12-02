@@ -1,0 +1,1018 @@
+---
+nome: "Entregas"
+resumo: "Todas as entregas com nível, evidências, limitações e próximos passos, geradas a partir de docs/estado/estado.json."
+status: "em_construcao"
+ultima_alteracao: "2026-12-02"
+links_referencia: ["estado.json","README.md","../plano-de-execucao.md"]
+---
+
+# Entregas
+
+Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não editar à mão. Visão resumida no [plano de execução](../plano-de-execucao.md).
+
+## Resumo por área
+
+### Área mesa
+
+| ID | Título | Nível | Andamento |
+| --- | --- | --- | --- |
+| [DOMINIO-ENVIO](#dominio-envio) | Intenções puras de nível e mute de envio | ci | proximo |
+| [MESA-CAPACIDADE](#mesa-capacidade) | Avaliação de capacidade declarada da mesa | ci | proximo |
+| [MESA-FADER-ENVIO-SIMULADO](#mesa-fader-envio-simulado) | Fader de envio simulado com limites por capacidade | ci | pausado |
+| [MESA-PREPOS-SIMULADO](#mesa-prepos-simulado) | Pré/pós-fader de envio simulado | ci | pausado |
+| [MESA-SIMULADA](#mesa-simulada) | Mesa simulada de mute | ci | pausado |
+| [PILOTO-MUTE-FALA](#piloto-mute-fala) | Mute enquanto fala, com watchdog | contrato | proximo |
+| [PILOTO-TRAVAS](#piloto-travas) | Travas de passo, teto, frequência e desfazer | contrato | proximo |
+| [SOUNDCRAFT-CONEXAO](#soundcraft-conexao) | Cancelamento e encerramento da conexão no fork | contrato | bloqueado |
+| [SOUNDCRAFT-DIAGNOSTICO-LEITURA](#soundcraft-diagnostico-leitura) | Diagnóstico de leitura da mesa por script | fisico | pausado |
+| [SOUNDCRAFT-ESCOPO-ENVIO](#soundcraft-escopo-envio) | Resolução do conjunto de envios afetados por vínculos | ci | proximo |
+| [SOUNDCRAFT-FADER-CANAL](#soundcraft-fader-canal) | Fader principal de canal pelo adapter | ci | proximo |
+| [SOUNDCRAFT-FADER-ENVIO](#soundcraft-fader-envio) | Fader absoluto de envio AUX pelo adapter | ci | proximo |
+| [SOUNDCRAFT-FORK-EMPACOTAMENTO](#soundcraft-fork-empacotamento) | Fork fixado da biblioteca Soundcraft | ci | proximo |
+| [SOUNDCRAFT-FX-PATCH-MATRIZ](#soundcraft-fx-patch-matriz) | Efeitos, roteamento físico e AUX como matriz | proposto | pausado |
+| [SOUNDCRAFT-MUTE-CANAL](#soundcraft-mute-canal) | Mute de canal pelo adapter | ci | proximo |
+| [SOUNDCRAFT-MUTE-ENVIO-ADAPTER](#soundcraft-mute-envio-adapter) | Adapter de mute de envio AUX | proposto | proximo |
+| [SOUNDCRAFT-OBSERVACOES](#soundcraft-observacoes) | Observação de mute e fader recebidos com geração de conexão | ci | proximo |
+| [SOUNDCRAFT-PAN](#soundcraft-pan) | Pan de canal e de envio AUX | proposto | pausado |
+| [SOUNDCRAFT-PONTOS-ENVIO](#soundcraft-pontos-envio) | Pré/pós-fader e pré/pós-processamento de envio AUX | ci | pausado |
+| [SOUNDCRAFT-PROCESSAMENTOS](#soundcraft-processamentos) | EQ, filtros, gate e compressor | proposto | pausado |
+| [SOUNDCRAFT-TOPOLOGIA](#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | simulado | em_andamento |
+
+### Área acesso
+
+| ID | Título | Nível | Andamento |
+| --- | --- | --- | --- |
+| [ACL-CAMPOS](#acl-campos) | Projeção de campos autorizados | ci | pausado |
+| [ACL-CONCESSOES](#acl-concessoes) | Concessões de acesso e administração | ci | proximo |
+
+### Área cadastros
+
+| ID | Título | Nível | Andamento |
+| --- | --- | --- | --- |
+| [CADASTRO-EQUIPAMENTOS](#cadastro-equipamentos) | Cadastro local e exclusão de equipamentos | ci | pausado |
+| [CADASTRO-EVENTOS](#cadastro-eventos) | Cadastro local de eventos e participantes | ci | pausado |
+| [CADASTRO-PESSOAS-EQUIPES](#cadastro-pessoas-equipes) | Cadastro local de pessoas e equipes | ci | pausado |
+| [DOMINIO-EQUIPAMENTOS](#dominio-equipamentos) | Domínio de equipamentos, funções de áudio e portas | ci | pausado |
+| [DOMINIO-EVENTOS](#dominio-eventos) | Domínio de participante e uso de equipamento no evento | ci | pausado |
+| [DOMINIO-PESSOAS](#dominio-pessoas) | Domínio de pessoa, papel e equipe | ci | pausado |
+
+### Área persistencia
+
+| ID | Título | Nível | Andamento |
+| --- | --- | --- | --- |
+| [BANCO-LOCAL-ARQUIVO](#banco-local-arquivo) | Banco local SQLite em arquivo | ci | bloqueado |
+| [EVENTO-REVISAO-DURAVEL](#evento-revisao-duravel) | Revisão durável do agregado de evento | contrato | pausado |
+| [PERSIST-ACESSO](#persist-acesso) | Persistência de concessões em SQLite | ci | proximo |
+| [PERSIST-EQUIPAMENTOS](#persist-equipamentos) | Persistência de equipamentos e portas | ci | pausado |
+| [PERSIST-EQUIPES](#persist-equipes) | Persistência de equipes | ci | pausado |
+| [PERSIST-EVENTOS](#persist-eventos) | Persistência de eventos e último evento selecionado | ci | proximo |
+| [PERSIST-PESSOAS](#persist-pessoas) | Persistência de pessoas e papéis | ci | pausado |
+
+### Área harness
+
+| ID | Título | Nível | Andamento |
+| --- | --- | --- | --- |
+| [HARNESS-AVALIACAO](#harness-avaliacao) | Avaliação repetível de interpretação | proposto | proximo |
+| [HARNESS-FILA](#harness-fila) | Fila sequencial de ações | ci | proximo |
+| [HARNESS-PREFLIGHT](#harness-preflight) | Preflight e resolução de referências de lote | ci | proximo |
+| [HARNESS-PROPOSTA-MUTE](#harness-proposta-mute) | Fluxo experimental de proposta de mute | ci | pausado |
+| [HARNESS-RETRATO](#harness-retrato) | Retrato parcial autorizado do evento | ci | proximo |
+| [HARNESS-SEMANTICA](#harness-semantica) | Validação semântica de lote e envelope | ci | proximo |
+| [JEV-CHOICE-ACOES](#jev-choice-acoes) | Tradução de respostas Jev Choice em ações | proposto | bloqueado |
+| [JEV-TRANSPORTE](#jev-transporte) | Transporte Jev com validação estrutural de Choice | ci | pausado |
+| [LLM-PORTA](#llm-porta) | Porta comum de interpretação com provedores | ci | proximo |
+| [LLM-PROVEDOR-REAL](#llm-provedor-real) | Provedor LLM real configurado | proposto | proximo |
+
+### Área voz
+
+| ID | Título | Nível | Andamento |
+| --- | --- | --- | --- |
+| [CAPTURA-AUDIO](#captura-audio) | Captura de áudio | proposto | proximo |
+| [PILOTO-CAPTURA-PEDAL](#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | proximo |
+| [PILOTO-DIAG-PEDAL](#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | proximo |
+| [PILOTO-DIAG-USB](#piloto-diag-usb) | Diagnóstico da captura USB multicanal | contrato | proximo |
+| [PILOTO-INTERPRETADOR](#piloto-interpretador) | Interpretação determinística das frases do piloto | contrato | proximo |
+| [PILOTO-REGISTRO](#piloto-registro) | Registro local dos acionamentos do piloto | contrato | proximo |
+| [TRANSCRICAO-MOTOR-REAL](#transcricao-motor-real) | Motor real de transcrição | proposto | proximo |
+| [TRANSCRICAO-PORTA](#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo |
+| [VOZ-ORIGEM](#voz-origem) | Origem de voz por microfone da mesa | proposto | proximo |
+
+### Área interfaces
+
+| ID | Título | Nível | Andamento |
+| --- | --- | --- | --- |
+| [APP-COMPOSICAO](#app-composicao) | Composição da aplicação | proposto | proximo |
+| [EXECUTOR-MUTE-ENVIO](#executor-mute-envio) | Executor isolado de mute de envio | ci | proximo |
+| [INTERFACE-CLI](#interface-cli) | CLI da reconstrução | proposto | proximo |
+| [INTERFACE-DISPATCH](#interface-dispatch) | Despachante de operações das interfaces | ci | proximo |
+| [PILOTO-CONFIG](#piloto-config) | Configuração do piloto em arquivo | contrato | proximo |
+
+### Área instalacao
+
+| ID | Título | Nível | Andamento |
+| --- | --- | --- | --- |
+| [INSTALADOR](#instalador) | Instalador e banco inicial vazio | proposto | pausado |
+
+### Área infra
+
+| ID | Título | Nível | Andamento |
+| --- | --- | --- | --- |
+| [INFRA-CI](#infra-ci) | Integração contínua em Windows e Linux | contrato | concluido |
+| [INFRA-DOCS-CHECK](#infra-docs-check) | Verificação documental e mapa de domínio | ci | concluido |
+| [INFRA-ESTADO](#infra-estado) | Verificador de estado e vistas geradas | ci | em_andamento |
+| [INFRA-HOOK-METAS](#infra-hook-metas) | Hook consultivo de revisão de metas | ci | concluido |
+| [INFRA-LINT](#infra-lint) | Lint com ESLint | proposto | proximo |
+
+## Detalhes
+
+### DOMINIO-ENVIO
+
+- **Título:** Intenções puras de nível e mute de envio
+- **Nível/andamento:** ci / proximo
+- **Especificação:** [docs/especificacoes/dominio/mesa/envio.md](../especificacoes/dominio/mesa/envio.md)
+- **Código:** [src/dominio/mesa/envio.js](../../src/dominio/mesa/envio.js)
+- **Testes:** [test/dominio/mesa/envio.test.js](../../test/dominio/mesa/envio.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-28 — teste_local: Quatro testes de intenção com capacidades fictícias
+- **Limitações:**
+  - Limites e unidade vêm da capacidade fornecida; sem escala universal
+- **Critério de promoção:** ser consumido pelo comando de M2 com capacidade real e aprovado no CI
+- **Próximo passo:** Usar na CLI de M2
+
+### MESA-CAPACIDADE
+
+- **Título:** Avaliação de capacidade declarada da mesa
+- **Nível/andamento:** ci / proximo
+- **Especificação:** [docs/especificacoes/integracoes/capacidade-mesa.md](../especificacoes/integracoes/capacidade-mesa.md)
+- **Código:** [src/integracoes/capacidade-mesa.js](../../src/integracoes/capacidade-mesa.js), [src/integracoes/avaliar-capacidade-mesa.js](../../src/integracoes/avaliar-capacidade-mesa.js)
+- **Testes:** [test/integracoes/capacidade-mesa.test.js](../../test/integracoes/capacidade-mesa.test.js), [test/integracoes/avaliar-capacidade-mesa.test.js](../../test/integracoes/avaliar-capacidade-mesa.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-28 — teste_local: Registro único, ausência, ambiguidade e direção com declarações fictícias
+- **Limitações:**
+  - Só retorna candidata com verificador de evidências injetado; não comprova suporte real
+- **Critério de promoção:** receber declarações de capacidade reais de uma Ui24R e ser consumido por APP-COMPOSICAO
+- **Próximo passo:** Definir a fonte das declarações de capacidade para a Ui24R
+
+### MESA-FADER-ENVIO-SIMULADO
+
+- **Título:** Fader de envio simulado com limites por capacidade
+- **Nível/andamento:** ci / pausado
+- **Depende de:** MESA-CAPACIDADE, ACL-CONCESSOES
+- **Especificação:** [docs/especificacoes/dominio/mesa/envio.md](../especificacoes/dominio/mesa/envio.md), [docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md](../especificacoes/aplicacao/casos-uso-mesa-detalhados.md)
+- **Código:** [src/integracoes/fader-simulada.js](../../src/integracoes/fader-simulada.js), [src/aplicacao/fader-envio-simulado.js](../../src/aplicacao/fader-envio-simulado.js)
+- **Testes:** [test/integracoes/fader-simulada.test.js](../../test/integracoes/fader-simulada.test.js), [test/aplicacao/fader-envio-simulado.test.js](../../test/aplicacao/fader-envio-simulado.test.js), [test/integracoes/fader-acesso-e2e.test.js](../../test/integracoes/fader-acesso-e2e.test.js), [test/integracoes/capacidade-fader-e2e.test.js](../../test/integracoes/capacidade-fader-e2e.test.js), [test/integracoes/lote-fader-mute-e2e.test.js](../../test/integracoes/lote-fader-mute-e2e.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-28 — teste_local: Fluxo de nível absoluto com ACL SQLite em memória, limites por fixture e revogação
+- **Limitações:**
+  - Escala real, menos infinito e fader relativo não definidos
+- **Critério de promoção:** ser substituído pelo fluxo real de SOUNDCRAFT-FADER-ENVIO em M2 ou descartado
+- **Próximo passo:** Manter como referência de contrato
+
+### MESA-PREPOS-SIMULADO
+
+- **Título:** Pré/pós-fader de envio simulado
+- **Nível/andamento:** ci / pausado
+- **Depende de:** MESA-CAPACIDADE, ACL-CONCESSOES
+- **Especificação:** [docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md](../especificacoes/aplicacao/casos-uso-mesa-detalhados.md)
+- **Código:** [src/integracoes/pre-pos-fader-simulada.js](../../src/integracoes/pre-pos-fader-simulada.js), [src/aplicacao/pre-pos-fader-envio-simulado.js](../../src/aplicacao/pre-pos-fader-envio-simulado.js)
+- **Testes:** [test/integracoes/pre-pos-fader-simulada.test.js](../../test/integracoes/pre-pos-fader-simulada.test.js), [test/integracoes/pre-pos-fader-acesso-e2e.test.js](../../test/integracoes/pre-pos-fader-acesso-e2e.test.js), [test/integracoes/lote-nivel-mute-pre-pos-e2e.test.js](../../test/integracoes/lote-nivel-mute-pre-pos-e2e.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-29 — teste_local: PRE/POST por par canal/saída com ACL SQLite: sucesso, revogação, conflito, cancelamento e efeito incerto
+- **Limitações:**
+  - Ponto de processamento e variantes fora do recorte
+- **Critério de promoção:** ser exigido por um marco e ligado a SOUNDCRAFT-PONTOS-ENVIO, ou descartado
+- **Próximo passo:** Nenhuma ação imediata
+
+### MESA-SIMULADA
+
+- **Título:** Mesa simulada de mute
+- **Nível/andamento:** ci / pausado
+- **Depende de:** DOMINIO-ENVIO
+- **Especificação:** [docs/especificacoes/integracoes/porta-mesa.md](../especificacoes/integracoes/porta-mesa.md)
+- **Código:** [src/integracoes/mesa-simulada.js](../../src/integracoes/mesa-simulada.js)
+- **Testes:** [test/integracoes/mesa-simulada.test.js](../../test/integracoes/mesa-simulada.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-28 — teste_local: Simulador de mute com revisão, cancelamento e indisponibilidade
+- **Limitações:**
+  - Revisão atômica é hipótese exclusiva do simulador
+- **Critério de promoção:** ser consumido pelos testes de M2 como mesa substituta; descartar se o transporte falso do fork o substituir
+- **Próximo passo:** Manter como dublê de testes
+
+### PILOTO-MUTE-FALA
+
+- **Título:** Mute enquanto fala, com watchdog
+- **Nível/andamento:** contrato / proximo
+- **Depende de:** PILOTO-CAPTURA-PEDAL, SOUNDCRAFT-MUTE-CANAL, SOUNDCRAFT-MUTE-ENVIO-ADAPTER
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
+- **Limitações:**
+  - Viabilidade depende do teste T1 (USB continua com o canal mutado)
+- **Próximo passo:** Após T1 positivo: mutar canal na master e envios pré-fader ao pressionar, restaurar ao soltar e watchdog em processo separado
+
+### PILOTO-TRAVAS
+
+- **Título:** Travas de passo, teto, frequência e desfazer
+- **Nível/andamento:** contrato / proximo
+- **Depende de:** PILOTO-CONFIG
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
+- **Próximo passo:** Implementar travas e desfazer sobre o valor observado, com testes de limite e de concorrência entre pessoas
+
+### SOUNDCRAFT-CONEXAO
+
+- **Título:** Cancelamento e encerramento da conexão no fork
+- **Nível/andamento:** contrato / bloqueado
+- **Depende de:** SOUNDCRAFT-FORK-EMPACOTAMENTO
+- **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
+- **Evidências:**
+  - 2026-11-29 — documental: Duas abordagens de correção do cancelamento de connect() tentadas no fork; revisão independente apontou promessa pendente em OPENING (`docs/especificacoes/integracoes/adapters/soundcraft-ui.md`)
+  - 2026-11-29 — teste_local: Biblioteca 7.0.3: promessa de disconnect permaneceu pendente por 2,2 s em queda durante retry (simulado)
+- **Limitações:**
+  - Correção local do fork não commitada e fora do tarball fixado
+- **Próximo passo:** Revisar o contrato de cancelamento da conexão antes de nova correção no fork; resolver a instalação do fork (npm ci falhou com ENOTEMPTY)
+- **Bloqueio:** Cancelar connect() durante OPENING deixa a promessa pendente (caminho normal) ou a resolve sem conexão (reentrante); duas abordagens distintas já foram tentadas e a regra de duas correções para a mesma causa impede nova tentativa sem revisar o contrato de cancelamento.
+
+### SOUNDCRAFT-DIAGNOSTICO-LEITURA
+
+- **Título:** Diagnóstico de leitura da mesa por script
+- **Nível/andamento:** fisico / pausado
+- **Depende de:** SOUNDCRAFT-OBSERVACOES
+- **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
+- **Código:** [src/integracoes/adapters/soundcraft-ui-diagnostico-rede.js](../../src/integracoes/adapters/soundcraft-ui-diagnostico-rede.js), [scripts/observar-mesa-soundcraft.js](../../scripts/observar-mesa-soundcraft.js)
+- **Testes:** [test/integracoes/adapters/diagnostico-soundcraft.test.js](../../test/integracoes/adapters/diagnostico-soundcraft.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-29 — fisico: Biblioteca 7.0.3 conectou à Ui24R, recebeu mute e fader do índice 16, encerrou e marcou os valores como desatualizados; nenhuma escrita enviada
+- **Limitações:**
+  - Usa a biblioteca 7.0.3, não o fork
+  - Endereço e prazo informados pelo operador; execução manual fora da suíte automática
+- **Critério de promoção:** ser absorvido pela CLI de M1 (INTERFACE-CLI) ou descartado quando a CLI cobrir a leitura
+- **Próximo passo:** Substituir pela leitura da CLI quando APP-COMPOSICAO existir
+
+### SOUNDCRAFT-ESCOPO-ENVIO
+
+- **Título:** Resolução do conjunto de envios afetados por vínculos
+- **Nível/andamento:** ci / proximo
+- **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
+- **Código:** [src/integracoes/adapters/soundcraft-ui-escopo-envio.js](../../src/integracoes/adapters/soundcraft-ui-escopo-envio.js)
+- **Testes:** [test/integracoes/adapters/soundcraft-ui-escopo-envio.test.js](../../test/integracoes/adapters/soundcraft-ui-escopo-envio.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux no commit 6a5f8a7 (resolvedor de escopo) ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-29 — teste_local: Sete testes focados, com vínculos em ambos os eixos e comparação com o fan-out do fork em WebSocket falso
+- **Limitações:**
+  - Cálculo puro sobre observações fornecidas; não prova a origem das observações nem concede acesso
+- **Critério de promoção:** ser alimentado por SOUNDCRAFT-TOPOLOGIA na composição e ter a regra de propagação de vínculos confirmada fisicamente (PU-10)
+- **Próximo passo:** Integrar ao snapshot de SOUNDCRAFT-TOPOLOGIA
+
+### SOUNDCRAFT-FADER-CANAL
+
+- **Título:** Fader principal de canal pelo adapter
+- **Nível/andamento:** ci / proximo
+- **Depende de:** SOUNDCRAFT-OBSERVACOES, MESA-CAPACIDADE
+- **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
+- **Código:** [src/integracoes/adapters/soundcraft-ui-fader-canal.js](../../src/integracoes/adapters/soundcraft-ui-fader-canal.js)
+- **Testes:** [test/integracoes/adapters/soundcraft-ui-fader-canal.test.js](../../test/integracoes/adapters/soundcraft-ui-fader-canal.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux no commit 889bb42 (adapter de fader principal) ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46289908423](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46289908423))
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-29 — teste_local: 12 testes direcionados, inclusive biblioteca 7.0.3 com WebSocket falso
+  - 2026-11-29 — fisico: Fader do canal 17 alterado e restaurado por protocolo direto (não o adapter; sessão anterior registrada na matriz)
+- **Limitações:**
+  - Capacidade injetada; canais vinculados não resolvidos
+  - Escala do fader não validada fisicamente
+- **Critério de promoção:** fader de canal pelo adapter com o fork fixado e vínculos resolvidos; exige PU-01 e uma mudança por vez com restauração observada por outra conexão
+- **Próximo passo:** Resolver vínculos do canal e compor com capacidade e ACL reais
+
+### SOUNDCRAFT-FADER-ENVIO
+
+- **Título:** Fader absoluto de envio AUX pelo adapter
+- **Nível/andamento:** ci / proximo
+- **Depende de:** SOUNDCRAFT-ESCOPO-ENVIO, MESA-CAPACIDADE
+- **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/dominio/mesa/envio.md](../especificacoes/dominio/mesa/envio.md)
+- **Código:** [src/integracoes/adapters/soundcraft-ui-fader-envio.js](../../src/integracoes/adapters/soundcraft-ui-fader-envio.js)
+- **Testes:** [test/integracoes/adapters/soundcraft-ui-fader-envio.test.js](../../test/integracoes/adapters/soundcraft-ui-fader-envio.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux no commit 888f0c9 (escopo verificado obrigatório) ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296144393](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296144393))
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-29 — teste_local: 15 testes com fachadas simuladas e fork fixado em WebSocket falso; escopo ausente, falso, assíncrono ou com erro impede emissão
+  - 2026-11-29 — fisico: Canal 17/AUX 03: 0, 0,02 e restauração a 0, observado por segunda conexão (fachada da biblioteca, não o adapter)
+- **Limitações:**
+  - Escopo completo é callback injetado, sem topologia observada nem ACL de todos os afetados
+  - Sem atomicidade com alterações externas
+- **Critério de promoção:** fader de envio pelo adapter com escopo vindo de SOUNDCRAFT-TOPOLOGIA e ACL de todos os alvos; exige PU-01 e uma mudança por vez com restauração observada por outra conexão
+- **Próximo passo:** Ligar o callback de escopo ao resolvedor e à topologia observada
+
+### SOUNDCRAFT-FORK-EMPACOTAMENTO
+
+- **Título:** Fork fixado da biblioteca Soundcraft
+- **Nível/andamento:** ci / proximo
+- **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
+- **Código:** [vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz](../../vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz)
+- **Testes:** [test/integracoes/adapters/soundcraft-ui-fork-fixado.test.js](../../test/integracoes/adapters/soundcraft-ui-fork-fixado.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux no commit 95f528d, que fixou o tarball do fork ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46295079990](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46295079990))
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-29 — ci: CI do repositório do fork no commit 2943073 (empacotamento, licença MIT, rxjs como peer) ([https://github.com/joaoporcino/soundcraft-ui/actions/runs/46290631684](https://github.com/joaoporcino/soundcraft-ui/actions/runs/46290631684))
+  - 2026-11-29 — teste_local: Tarball do commit 2943073 (SHA-256 0520de19...) instalado offline em consumidor TypeScript estrito; testes de hash e mapeamentos contra WebSocket falso
+- **Limitações:**
+  - Distribuição reproduzível (publicação ou URL por commit) não decidida; licenças da cadeia de build não auditadas
+  - Tarball do commit sem a correção de conexão (SOUNDCRAFT-CONEXAO)
+- **Critério de promoção:** decidir a distribuição do fork (pacote publicado ou tarball versionado) e auditar as licenças das dependências restantes; descartar o alias se a 7.0.3 bastar
+- **Próximo passo:** Decidir a forma de distribuição do fork e registrar a auditoria de licenças
+
+### SOUNDCRAFT-FX-PATCH-MATRIZ
+
+- **Título:** Efeitos, roteamento físico e AUX como matriz
+- **Nível/andamento:** proposto / pausado
+- **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/dominio/mesa/roteamento-mesa.md](../especificacoes/dominio/mesa/roteamento-mesa.md), [docs/especificacoes/dominio/mesa/preset.md](../especificacoes/dominio/mesa/preset.md)
+- **Limitações:**
+  - Sem fachada geral de patch; mudança de modo matriz pode afetar outros sinais
+- **Próximo passo:** Especificar o contrato e o plano de recuperação por variante
+
+### SOUNDCRAFT-MUTE-CANAL
+
+- **Título:** Mute de canal pelo adapter
+- **Nível/andamento:** ci / proximo
+- **Depende de:** SOUNDCRAFT-OBSERVACOES, MESA-CAPACIDADE
+- **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/integracoes/porta-mesa.md](../especificacoes/integracoes/porta-mesa.md)
+- **Código:** [src/integracoes/adapters/soundcraft-ui-mute.js](../../src/integracoes/adapters/soundcraft-ui-mute.js)
+- **Testes:** [test/integracoes/adapters/soundcraft-ui-mute.test.js](../../test/integracoes/adapters/soundcraft-ui-mute.test.js), [test/integracoes/adapters/soundcraft-fila-e2e.test.js](../../test/integracoes/adapters/soundcraft-fila-e2e.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-28 — teste_local: Adapter com fachada injetada; resultado desconhecido interrompe a fila; conexão indisponível e ACL negada não invocam o setter
+  - 2026-11-29 — fisico: Mute do canal 17 alterado e restaurado, observado por outra conexão (fachada da biblioteca, não o adapter; sessão anterior registrada na matriz)
+- **Limitações:**
+  - Resultado do setter desconhecido; vínculos estéreo do canal não resolvidos
+- **Critério de promoção:** mute de canal pelo adapter com o fork fixado, com leitura inicial e restauração observadas; exige PU-01 e uma mudança por vez com restauração observada por outra conexão
+- **Próximo passo:** Compor o adapter com capacidade e ACL reais em APP-COMPOSICAO
+
+### SOUNDCRAFT-MUTE-ENVIO-ADAPTER
+
+- **Título:** Adapter de mute de envio AUX
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** SOUNDCRAFT-ESCOPO-ENVIO, MESA-CAPACIDADE
+- **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/dominio/mesa/envio.md](../especificacoes/dominio/mesa/envio.md)
+- **Evidências:**
+  - 2026-11-29 — fisico: Mute do envio canal 17/AUX 03 ligado e restaurado, observado por outra conexão (fachada da biblioteca; adapter inexistente)
+- **Limitações:**
+  - Mute de envio é separado do mute principal e vincula-se com o canal na visão AUX (manual v1.0)
+- **Próximo passo:** Implementar a tradução com SendChannel.setMute, escopo verificado e testes com fachada simulada
+
+### SOUNDCRAFT-OBSERVACOES
+
+- **Título:** Observação de mute e fader recebidos com geração de conexão
+- **Nível/andamento:** ci / proximo
+- **Depende de:** SOUNDCRAFT-FORK-EMPACOTAMENTO
+- **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/integracoes/porta-mesa.md](../especificacoes/integracoes/porta-mesa.md)
+- **Código:** [src/integracoes/projecao-observacoes-mesa.js](../../src/integracoes/projecao-observacoes-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacoes.js](../../src/integracoes/adapters/soundcraft-ui-observacoes.js)
+- **Testes:** [test/integracoes/projecao-observacoes-mesa.test.js](../../test/integracoes/projecao-observacoes-mesa.test.js), [test/integracoes/adapters/soundcraft-ui-observacoes.test.js](../../test/integracoes/adapters/soundcraft-ui-observacoes.test.js), [test/integracoes/adapters/soundcraft-ui-biblioteca.test.js](../../test/integracoes/adapters/soundcraft-ui-biblioteca.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux no commit 48d6d06 (fonte de observações) ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46222509580](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46222509580))
+  - 2026-11-29 — ci: CI em Windows e Linux no commit 722fc90 (biblioteca 7.0.3 com WebSocket falso) ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46223430252](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46223430252))
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-29 — teste_local: Entrada válida, mensagem inválida, ausência de eco, queda, reconexão e callbacks tardios com streams simulados e com a biblioteca 7.0.3 sobre WebSocket falso
+- **Limitações:**
+  - Sem sincronização completa nem ACL de leitura
+  - Gerações e alvos crescem sem limite durante a vida da projeção
+  - A leitura física registrada foi feita pelo diagnóstico (SOUNDCRAFT-DIAGNOSTICO-LEITURA) com a biblioteca 7.0.3
+- **Critério de promoção:** leitura física de mute e fader de canal pela composição da aplicação via fork fixado, registrada como evidência fisico; exige PU-01 e uma mudança por vez com restauração observada por outra conexão
+- **Próximo passo:** Ligar a fonte ao transporte do fork em APP-COMPOSICAO e definir limite de gerações
+
+### SOUNDCRAFT-PAN
+
+- **Título:** Pan de canal e de envio AUX
+- **Nível/andamento:** proposto / pausado
+- **Depende de:** SOUNDCRAFT-ESCOPO-ENVIO
+- **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
+- **Evidências:**
+  - 2026-11-29 — fisico: Pan do canal 17 alterado e restaurado por fachada, registrado na matriz (sem adapter)
+- **Limitações:**
+  - Pan de envio exige AUX estéreo; não criar vínculo automaticamente
+- **Próximo passo:** Especificar o contrato e validar em AUX estéreo quando houver mesa
+
+### SOUNDCRAFT-PONTOS-ENVIO
+
+- **Título:** Pré/pós-fader e pré/pós-processamento de envio AUX
+- **Nível/andamento:** ci / pausado
+- **Depende de:** SOUNDCRAFT-ESCOPO-ENVIO, MESA-CAPACIDADE
+- **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md](../especificacoes/aplicacao/casos-uso-mesa-detalhados.md)
+- **Código:** [src/integracoes/adapters/soundcraft-ui-pontos-envio.js](../../src/integracoes/adapters/soundcraft-ui-pontos-envio.js)
+- **Testes:** [test/integracoes/adapters/soundcraft-ui-pontos-envio.test.js](../../test/integracoes/adapters/soundcraft-ui-pontos-envio.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux no commit 95f528d (traduções de pontos de envio) ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46295079990](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46295079990))
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-29 — teste_local: 15 testes focados, inclusive biblioteca 7.0.3 com WebSocket falso
+  - 2026-11-29 — fisico: Canal 17/AUX 03: PRE a POST e PREPROC/POSTPROC, restaurados e observados por outra conexão, sem vínculo estéreo e AUX fora de matriz (fachada do bundle de f86b214, não o adapter)
+- **Limitações:**
+  - Escopo e ACL são callbacks injetados
+  - Efeito acústico não avaliado
+- **Critério de promoção:** ser exigido por um marco ou descartado; para promover, repetir a prova física pelo adapter com o fork fixado (PU-01)
+- **Próximo passo:** Aguardar demanda de marco; nenhuma ação imediata
+
+### SOUNDCRAFT-PROCESSAMENTOS
+
+- **Título:** EQ, filtros, gate e compressor
+- **Nível/andamento:** proposto / pausado
+- **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/dominio/mesa/processamentos/equalizador.md](../especificacoes/dominio/mesa/processamentos/equalizador.md), [docs/especificacoes/dominio/mesa/processamentos/gate.md](../especificacoes/dominio/mesa/processamentos/gate.md), [docs/especificacoes/dominio/mesa/processamentos/compressor.md](../especificacoes/dominio/mesa/processamentos/compressor.md)
+- **Limitações:**
+  - O fork tem fachada de EQ paramétrico; gate e compressor sem fachada tipada identificada
+- **Próximo passo:** Especificar parâmetros, faixas e unidades por variante antes de implementar
+
+### SOUNDCRAFT-TOPOLOGIA
+
+- **Título:** Fonte de topologia por vínculos e modo matriz
+- **Nível/andamento:** simulado / em_andamento
+- **Depende de:** SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-OBSERVACOES
+- **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
+- **Código:** [src/integracoes/adapters/soundcraft-ui-topologia.js](../../src/integracoes/adapters/soundcraft-ui-topologia.js)
+- **Testes:** [test/integracoes/adapters/soundcraft-ui-topologia.test.js](../../test/integracoes/adapters/soundcraft-ui-topologia.test.js)
+- **Evidências:**
+  - 2026-12-02 — teste_local: Fonte de topologia observa só inbound$ (vínculos de entrada/AUX e modo matriz) por geração de transporte; 8 testes com streams simulados cobrem alteração, desconexão, reconexão, dados incompletos, callbacks tardios, status reentrante e composição com o resolvedor. npm test: 503 passam. (`test/integracoes/adapters/soundcraft-ui-topologia.test.js`)
+- **Limitações:**
+  - Conjunto de gerações cresce sem limite
+  - Sem comparação do snapshot com o store do fork
+- **Critério de promoção:** Passar no CI em Windows e Linux (nível ci) e ter o snapshot comparado ao store do fork e à ACL de todos os alvos, com a regra de propagação de vínculos confirmada fisicamente (PU-10)
+- **Próximo passo:** Limitar o conjunto de gerações e integrar o snapshot ao escopo de envio e à ACL
+
+### ACL-CAMPOS
+
+- **Título:** Projeção de campos autorizados
+- **Nível/andamento:** ci / pausado
+- **Depende de:** ACL-CONCESSOES
+- **Especificação:** [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md), [docs/especificacoes/dominio/acesso/permissao.md](../especificacoes/dominio/acesso/permissao.md)
+- **Código:** [src/aplicacao/acesso-campos.js](../../src/aplicacao/acesso-campos.js), [src/aplicacao/acesso-consulta-campos.js](../../src/aplicacao/acesso-consulta-campos.js)
+- **Testes:** [test/aplicacao/acesso-campos.test.js](../../test/aplicacao/acesso-campos.test.js), [test/aplicacao/acesso-consulta-campos.test.js](../../test/aplicacao/acesso-consulta-campos.test.js), [test/integracoes/consulta-campos-interface-e2e.test.js](../../test/integracoes/consulta-campos-interface-e2e.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-29 — teste_local: Campos de primeiro nível com concessão SQLite, revisão e omissão explícita
+- **Limitações:**
+  - Não protege subcampos, filtros nem ordenação
+- **Critério de promoção:** ser consumido por uma interface de consulta em um marco, ou descartado
+- **Próximo passo:** Nenhuma ação imediata
+
+### ACL-CONCESSOES
+
+- **Título:** Concessões de acesso e administração
+- **Nível/andamento:** ci / proximo
+- **Depende de:** PERSIST-ACESSO
+- **Especificação:** [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md), [docs/especificacoes/dominio/acesso/permissao.md](../especificacoes/dominio/acesso/permissao.md), [docs/especificacoes/dominio/acesso/regra-acesso.md](../especificacoes/dominio/acesso/regra-acesso.md)
+- **Código:** [src/dominio/acesso/avaliar-concessao.js](../../src/dominio/acesso/avaliar-concessao.js), [src/aplicacao/acesso-concessoes.js](../../src/aplicacao/acesso-concessoes.js), [src/aplicacao/administrar-acesso-concessoes.js](../../src/aplicacao/administrar-acesso-concessoes.js)
+- **Testes:** [test/dominio/acesso/avaliar-concessao.test.js](../../test/dominio/acesso/avaliar-concessao.test.js), [test/aplicacao/acesso-concessoes.test.js](../../test/aplicacao/acesso-concessoes.test.js), [test/aplicacao/administrar-acesso-concessoes.test.js](../../test/aplicacao/administrar-acesso-concessoes.test.js), [test/integracoes/revisao-acl-e2e.test.js](../../test/integracoes/revisao-acl-e2e.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-29 — teste_local: Escopo exato, papéis do participante persistido, revogação e revisão local com ACL injetada
+- **Limitações:**
+  - Revogação após a última verificação ainda é aplicada (corrida aberta)
+  - Identidade vem de fixture; hierarquia e administração real sem contrato
+- **Critério de promoção:** fechar a corrida de revogação ou registrar o limite aceito, definir perfis iniciais (PU-05) e compor com APP-COMPOSICAO
+- **Próximo passo:** Definir como o executor revalida a ACL imediatamente antes do efeito
+
+### CADASTRO-EQUIPAMENTOS
+
+- **Título:** Cadastro local e exclusão de equipamentos
+- **Nível/andamento:** ci / pausado
+- **Depende de:** DOMINIO-EQUIPAMENTOS
+- **Especificação:** [docs/especificacoes/aplicacao/casos-uso-equipamentos.md](../especificacoes/aplicacao/casos-uso-equipamentos.md)
+- **Código:** [src/aplicacao/equipamentos-memoria.js](../../src/aplicacao/equipamentos-memoria.js), [src/aplicacao/excluir-equipamento-simulado.js](../../src/aplicacao/excluir-equipamento-simulado.js)
+- **Testes:** [test/aplicacao/equipamentos-memoria.test.js](../../test/aplicacao/equipamentos-memoria.test.js), [test/aplicacao/excluir-equipamento-simulado.test.js](../../test/aplicacao/excluir-equipamento-simulado.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-28 — teste_local: Exclusão transacional de equipamento com opções, usos e portas em SQLite em memória
+- **Limitações:**
+  - Exclusão restrita ao simulador em memória; autorização administrativa real ausente
+- **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir
+- **Próximo passo:** Nenhuma ação imediata
+
+### CADASTRO-EVENTOS
+
+- **Título:** Cadastro local de eventos e participantes
+- **Nível/andamento:** ci / pausado
+- **Depende de:** DOMINIO-EVENTOS
+- **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md), [docs/especificacoes/dominio/eventos/etapa.md](../especificacoes/dominio/eventos/etapa.md)
+- **Código:** [src/aplicacao/eventos-memoria.js](../../src/aplicacao/eventos-memoria.js)
+- **Testes:** [test/aplicacao/eventos-memoria.test.js](../../test/aplicacao/eventos-memoria.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+- **Limitações:**
+  - Etapas e aplicação de configurações da mesa na troca de etapa sem contrato completo
+- **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir
+- **Próximo passo:** Definir falhas na troca de etapa antes de implementar etapas
+
+### CADASTRO-PESSOAS-EQUIPES
+
+- **Título:** Cadastro local de pessoas e equipes
+- **Nível/andamento:** ci / pausado
+- **Depende de:** DOMINIO-PESSOAS
+- **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md)
+- **Código:** [src/aplicacao/pessoas-equipes-memoria.js](../../src/aplicacao/pessoas-equipes-memoria.js)
+- **Testes:** [test/aplicacao/pessoas-equipes-memoria.test.js](../../test/aplicacao/pessoas-equipes-memoria.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+- **Limitações:**
+  - Lacunas de identidade, duplicidade, cardinalidade e elegibilidade
+- **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir
+- **Próximo passo:** Nenhuma ação imediata
+
+### DOMINIO-EQUIPAMENTOS
+
+- **Título:** Domínio de equipamentos, funções de áudio e portas
+- **Nível/andamento:** ci / pausado
+- **Especificação:** [docs/especificacoes/dominio/equipamentos/equipamento.md](../especificacoes/dominio/equipamentos/equipamento.md), [docs/especificacoes/dominio/equipamentos/equipamento-entrada.md](../especificacoes/dominio/equipamentos/equipamento-entrada.md), [docs/especificacoes/dominio/equipamentos/equipamento-saida.md](../especificacoes/dominio/equipamentos/equipamento-saida.md), [docs/especificacoes/dominio/equipamentos/equipamento-conector.md](../especificacoes/dominio/equipamentos/equipamento-conector.md)
+- **Código:** [src/dominio/equipamentos/criar-especializacao-com-porta.js](../../src/dominio/equipamentos/criar-especializacao-com-porta.js), [src/dominio/equipamentos/equipamento-entrada.js](../../src/dominio/equipamentos/equipamento-entrada.js), [src/dominio/equipamentos/equipamento-saida.js](../../src/dominio/equipamentos/equipamento-saida.js), [src/dominio/equipamentos/funcao-audio.js](../../src/dominio/equipamentos/funcao-audio.js), [src/dominio/equipamentos/porta-embutida.js](../../src/dominio/equipamentos/porta-embutida.js)
+- **Testes:** [test/dominio/equipamentos/equipamento-entrada.test.js](../../test/dominio/equipamentos/equipamento-entrada.test.js), [test/dominio/equipamentos/equipamento-saida.test.js](../../test/dominio/equipamentos/equipamento-saida.test.js), [test/dominio/equipamentos/funcao-audio.test.js](../../test/dominio/equipamentos/funcao-audio.test.js), [test/dominio/equipamentos/porta-embutida.test.js](../../test/dominio/equipamentos/porta-embutida.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+- **Limitações:**
+  - Compatibilidade e topologia entre portas não validadas
+- **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir
+- **Próximo passo:** Nenhuma ação imediata
+
+### DOMINIO-EVENTOS
+
+- **Título:** Domínio de participante e uso de equipamento no evento
+- **Nível/andamento:** ci / pausado
+- **Depende de:** DOMINIO-PESSOAS, DOMINIO-EQUIPAMENTOS
+- **Especificação:** [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md), [docs/especificacoes/dominio/eventos/participante-evento.md](../especificacoes/dominio/eventos/participante-evento.md), [docs/especificacoes/dominio/eventos/uso-equipamento-evento.md](../especificacoes/dominio/eventos/uso-equipamento-evento.md)
+- **Código:** [src/dominio/eventos/participante-evento.js](../../src/dominio/eventos/participante-evento.js), [src/dominio/eventos/uso-equipamento-evento.js](../../src/dominio/eventos/uso-equipamento-evento.js), [src/dominio/eventos/validacao.js](../../src/dominio/eventos/validacao.js)
+- **Testes:** [test/dominio/eventos/participante-evento.test.js](../../test/dominio/eventos/participante-evento.test.js), [test/dominio/eventos/uso-equipamento-evento.test.js](../../test/dominio/eventos/uso-equipamento-evento.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+- **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir
+- **Próximo passo:** Nenhuma ação imediata
+
+### DOMINIO-PESSOAS
+
+- **Título:** Domínio de pessoa, papel e equipe
+- **Nível/andamento:** ci / pausado
+- **Especificação:** [docs/especificacoes/dominio/pessoas/pessoa.md](../especificacoes/dominio/pessoas/pessoa.md), [docs/especificacoes/dominio/pessoas/papel.md](../especificacoes/dominio/pessoas/papel.md), [docs/especificacoes/dominio/pessoas/equipe.md](../especificacoes/dominio/pessoas/equipe.md)
+- **Código:** [src/dominio/pessoas/pessoa.js](../../src/dominio/pessoas/pessoa.js), [src/dominio/pessoas/papel.js](../../src/dominio/pessoas/papel.js), [src/dominio/pessoas/equipe.js](../../src/dominio/pessoas/equipe.js), [src/dominio/pessoas/validacao.js](../../src/dominio/pessoas/validacao.js)
+- **Testes:** [test/dominio/pessoas/pessoa.test.js](../../test/dominio/pessoas/pessoa.test.js), [test/dominio/pessoas/papel.test.js](../../test/dominio/pessoas/papel.test.js), [test/dominio/pessoas/equipe.test.js](../../test/dominio/pessoas/equipe.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+- **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir
+- **Próximo passo:** Nenhuma ação imediata
+
+### BANCO-LOCAL-ARQUIVO
+
+- **Título:** Banco local SQLite em arquivo
+- **Nível/andamento:** ci / bloqueado
+- **Especificação:** [docs/arquitetura.md](../arquitetura.md)
+- **Código:** [src/integracoes/banco-local-sqlite.js](../../src/integracoes/banco-local-sqlite.js), [src/integracoes/conexoes-sqlite-aprovadas.js](../../src/integracoes/conexoes-sqlite-aprovadas.js), [src/integracoes/sqlite-indices-unicos.js](../../src/integracoes/sqlite-indices-unicos.js)
+- **Testes:** [test/integracoes/banco-local-sqlite.test.js](../../test/integracoes/banco-local-sqlite.test.js), [test/integracoes/sqlite-indices-unicos.test.js](../../test/integracoes/sqlite-indices-unicos.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-29 — teste_local: Criação exclusiva, recusa de arquivo existente, reabertura, integridade e rollback em arquivos temporários
+- **Limitações:**
+  - Sem migração, instalador, recuperação de falha de energia ou suporte multiprocesso
+  - CHECK e collation não verificados
+- **Critério de promoção:** comprovar abertura sem criação em Windows e Linux nas versões suportadas e proteger a troca de arquivo, com teste e CI verde
+- **Próximo passo:** Ensaiar abertura gravável sem criação no Node 22.13 e no Linux
+- **Bloqueio:** Não há abertura gravável sem criação demonstrada nas versões e plataformas suportadas (URI mode=rw só ensaiada em Windows com Node 24.21) nem proteção contra troca do arquivo entre a reserva e a abertura; o fluxo não pode ser usado sobre caminhos de dados reais.
+
+### EVENTO-REVISAO-DURAVEL
+
+- **Título:** Revisão durável do agregado de evento
+- **Nível/andamento:** contrato / pausado
+- **Depende de:** PERSIST-EVENTOS
+- **Especificação:** [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md)
+- **Testes:** [test/integracoes/revisao-evento-sqlite.test.js](../../test/integracoes/revisao-evento-sqlite.test.js)
+- **Evidências:**
+  - 2026-12-02 — teste_local: Schema v2 com tabela de revisão (encarnação e contador) mantida por triggers; testes em SQLite em memória e arquivos temporários. Código nos arquivos de PERSIST-EVENTOS e BANCO-LOCAL-ARQUIVO. (`test/integracoes/revisao-evento-sqlite.test.js`)
+- **Limitações:**
+  - Não cria transação com ACL ou mesa; restauração de backup e exclusão externa não cobertas
+  - O código reside em arquivos de PERSIST-EVENTOS e BANCO-LOCAL-ARQUIVO (um caminho de codigo só pertence a uma entrega); por isso o nível simulado não é registrado aqui apesar dos testes
+- **Próximo passo:** Retomar em M3: integrar a revisão ao retrato, recuperar o último evento no arranque e mover os caminhos de código para esta entrega para subir a simulado
+
+### PERSIST-ACESSO
+
+- **Título:** Persistência de concessões em SQLite
+- **Nível/andamento:** ci / proximo
+- **Depende de:** BANCO-LOCAL-ARQUIVO
+- **Especificação:** [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md)
+- **Código:** [src/integracoes/persistencia-acesso-sqlite.js](../../src/integracoes/persistencia-acesso-sqlite.js)
+- **Testes:** [test/integracoes/persistencia-acesso-sqlite.test.js](../../test/integracoes/persistencia-acesso-sqlite.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-29 — teste_local: Concessão, revogação e revisão transacional em SQLite em memória
+- **Limitações:**
+  - Escritas externas ao adapter e múltiplos bancos fora de cobertura
+- **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir
+- **Próximo passo:** Compor sobre o banco em arquivo em APP-COMPOSICAO
+
+### PERSIST-EQUIPAMENTOS
+
+- **Título:** Persistência de equipamentos e portas
+- **Nível/andamento:** ci / pausado
+- **Depende de:** BANCO-LOCAL-ARQUIVO, DOMINIO-EQUIPAMENTOS
+- **Especificação:** [docs/especificacoes/dominio/equipamentos/equipamento.md](../especificacoes/dominio/equipamentos/equipamento.md), [docs/especificacoes/dominio/equipamentos/equipamento-conector.md](../especificacoes/dominio/equipamentos/equipamento-conector.md)
+- **Código:** [src/integracoes/persistencia-equipamentos-sqlite.js](../../src/integracoes/persistencia-equipamentos-sqlite.js)
+- **Testes:** [test/integracoes/persistencia-equipamentos-sqlite.test.js](../../test/integracoes/persistencia-equipamentos-sqlite.test.js), [test/integracoes/equipamento-participante.test.js](../../test/integracoes/equipamento-participante.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-28 — teste_local: Cadastro e recuperação da porta padrão com FK e transação
+- **Limitações:**
+  - Conexões entre portas não persistidas
+- **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir
+- **Próximo passo:** Nenhuma ação imediata
+
+### PERSIST-EQUIPES
+
+- **Título:** Persistência de equipes
+- **Nível/andamento:** ci / pausado
+- **Depende de:** PERSIST-PESSOAS
+- **Especificação:** [docs/especificacoes/dominio/pessoas/equipe.md](../especificacoes/dominio/pessoas/equipe.md)
+- **Código:** [src/integracoes/persistencia-equipes-sqlite.js](../../src/integracoes/persistencia-equipes-sqlite.js)
+- **Testes:** [test/integracoes/persistencia-equipes-sqlite.test.js](../../test/integracoes/persistencia-equipes-sqlite.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-28 — teste_local: Equipe e vínculos de integrante e papel; papel habitual não vira papel ativo
+- **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir
+- **Próximo passo:** Nenhuma ação imediata
+
+### PERSIST-EVENTOS
+
+- **Título:** Persistência de eventos e último evento selecionado
+- **Nível/andamento:** ci / proximo
+- **Depende de:** BANCO-LOCAL-ARQUIVO, DOMINIO-EVENTOS
+- **Especificação:** [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md), [docs/especificacoes/dominio/eventos/participante-evento.md](../especificacoes/dominio/eventos/participante-evento.md), [docs/especificacoes/dominio/eventos/uso-equipamento-evento.md](../especificacoes/dominio/eventos/uso-equipamento-evento.md)
+- **Código:** [src/integracoes/persistencia-eventos-sqlite.js](../../src/integracoes/persistencia-eventos-sqlite.js)
+- **Testes:** [test/integracoes/persistencia-eventos-sqlite.test.js](../../test/integracoes/persistencia-eventos-sqlite.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-29 — teste_local: Evento, participantes e usos com FK composta; exclusão transacional; referência ao último evento removida com o evento; reabertura em arquivo temporário
+- **Limitações:**
+  - Schema v1 sem migração; recuperação do último evento no arranque depende de APP-COMPOSICAO
+- **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir
+- **Próximo passo:** Integrar a revisão durável (EVENTO-REVISAO-DURAVEL) e recuperar o último evento no arranque
+
+### PERSIST-PESSOAS
+
+- **Título:** Persistência de pessoas e papéis
+- **Nível/andamento:** ci / pausado
+- **Depende de:** BANCO-LOCAL-ARQUIVO, DOMINIO-PESSOAS
+- **Especificação:** [docs/especificacoes/dominio/pessoas/pessoa.md](../especificacoes/dominio/pessoas/pessoa.md), [docs/especificacoes/dominio/pessoas/papel.md](../especificacoes/dominio/pessoas/papel.md)
+- **Código:** [src/integracoes/persistencia-pessoas-sqlite.js](../../src/integracoes/persistencia-pessoas-sqlite.js)
+- **Testes:** [test/integracoes/persistencia-pessoas-sqlite.test.js](../../test/integracoes/persistencia-pessoas-sqlite.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-28 — teste_local: Papel, pessoa e opções com FK para equipamentos; consultas recusam órfãs
+- **Limitações:**
+  - Exclusão de pessoa com uso individual sem política
+- **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir
+- **Próximo passo:** Nenhuma ação imediata
+
+### HARNESS-AVALIACAO
+
+- **Título:** Avaliação repetível de interpretação
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** HARNESS-SEMANTICA
+- **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/arquitetura.md](../arquitetura.md)
+- **Limitações:**
+  - Ferramenta, alvo e parâmetros devem ser verificados de forma determinística, sem LLM como única validação
+- **Próximo passo:** Definir cenários com ambiguidade, permissões e falhas
+
+### HARNESS-FILA
+
+- **Título:** Fila sequencial de ações
+- **Nível/andamento:** ci / proximo
+- **Depende de:** HARNESS-PREFLIGHT, EXECUTOR-MUTE-ENVIO
+- **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/especificacoes/aplicacao/executor-operacoes.md](../especificacoes/aplicacao/executor-operacoes.md)
+- **Código:** [src/harness/executar-fila-simulada.js](../../src/harness/executar-fila-simulada.js)
+- **Testes:** [test/harness/executar-fila-simulada.test.js](../../test/harness/executar-fila-simulada.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-29 — teste_local: Ordem, negação parcial sem rollback, interrupção por resultado desconhecido e captura dos despachantes antes das esperas
+- **Limitações:**
+  - Sem rollback; revogação após a última verificação aplicada
+- **Critério de promoção:** executar com os despachantes reais de M2 e ser aprovado no CI
+- **Próximo passo:** Trocar os despachantes fictícios pelos de M2
+
+### HARNESS-PREFLIGHT
+
+- **Título:** Preflight e resolução de referências de lote
+- **Nível/andamento:** ci / proximo
+- **Depende de:** DOMINIO-ENVIO
+- **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
+- **Código:** [src/harness/preflight-lote-proposto.js](../../src/harness/preflight-lote-proposto.js), [src/harness/criar-plano-acoes.js](../../src/harness/criar-plano-acoes.js), [src/harness/resolver-referencias-acoes.js](../../src/harness/resolver-referencias-acoes.js), [src/harness/resolver-referencia-contexto.js](../../src/harness/resolver-referencia-contexto.js)
+- **Testes:** [test/harness/preflight-lote-proposto.test.js](../../test/harness/preflight-lote-proposto.test.js), [test/harness/criar-plano-acoes.test.js](../../test/harness/criar-plano-acoes.test.js), [test/harness/resolver-referencias-acoes.test.js](../../test/harness/resolver-referencias-acoes.test.js), [test/harness/resolver-referencia-contexto.test.js](../../test/harness/resolver-referencia-contexto.test.js), [test/integracoes/preflight-fila-e2e.test.js](../../test/integracoes/preflight-fila-e2e.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-29 — teste_local: Referência ambígua ou parâmetro inválido na segunda ação impede qualquer efeito; null aceito em escalares com nulo_permitido
+- **Limitações:**
+  - Preflight não autoriza; referências e compostos nulos bloqueados
+  - Identidade canônica e vínculo referência/escopo pendentes
+- **Critério de promoção:** ser avaliado com cenários repetíveis (HARNESS-AVALIACAO) e consumido pelo fluxo de M3
+- **Próximo passo:** Definir a fonte autorada dos schemas de parâmetros
+
+### HARNESS-PROPOSTA-MUTE
+
+- **Título:** Fluxo experimental de proposta de mute
+- **Nível/andamento:** ci / pausado
+- **Depende de:** HARNESS-SEMANTICA, EXECUTOR-MUTE-ENVIO
+- **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
+- **Código:** [src/aplicacao/processar-proposta-mute-experimental.js](../../src/aplicacao/processar-proposta-mute-experimental.js)
+- **Testes:** [test/aplicacao/processar-proposta-mute-experimental.test.js](../../test/aplicacao/processar-proposta-mute-experimental.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-28 — teste_local: Envelope simulado, ACL e mesa em memória para uma única ação catalogada
+- **Limitações:**
+  - Suporta uma ação; superado pelo preflight e pela fila
+- **Critério de promoção:** descartar quando o fluxo de M3 (HARNESS-FILA com HARNESS-PREFLIGHT) cobrir o caso
+- **Próximo passo:** Remover após M3
+
+### HARNESS-RETRATO
+
+- **Título:** Retrato parcial autorizado do evento
+- **Nível/andamento:** ci / proximo
+- **Depende de:** PERSIST-EVENTOS, ACL-CAMPOS
+- **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
+- **Código:** [src/harness/retrato-evento.js](../../src/harness/retrato-evento.js)
+- **Testes:** [test/harness/retrato-evento.test.js](../../test/harness/retrato-evento.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-29 — teste_local: Referência do evento com proveniência e revisões injetadas; participantes e equipamentos não saem
+- **Limitações:**
+  - Sempre parcial, sem catálogo nem dados de mesa; revisões da fonte e da ACL são fixtures
+- **Critério de promoção:** usar revisões reais de EVENTO-REVISAO-DURAVEL e da ACL e ter a política de contexto definida (PU-03)
+- **Próximo passo:** Integrar a revisão durável quando commitada
+
+### HARNESS-SEMANTICA
+
+- **Título:** Validação semântica de lote e envelope
+- **Nível/andamento:** ci / proximo
+- **Depende de:** HARNESS-PREFLIGHT
+- **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
+- **Código:** [src/harness/validar-semantica-lote.js](../../src/harness/validar-semantica-lote.js), [src/harness/validar-envelope-resposta.js](../../src/harness/validar-envelope-resposta.js)
+- **Testes:** [test/harness/validar-semantica-lote.test.js](../../test/harness/validar-semantica-lote.test.js), [test/harness/validar-envelope-resposta.test.js](../../test/harness/validar-envelope-resposta.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+- **Limitações:**
+  - Cobre enums e limites escalares; objetos e listas incompletos; aceita preflight forjado
+- **Critério de promoção:** cobrir objetos e listas com a fonte de schema decidida e ser avaliado em HARNESS-AVALIACAO
+- **Próximo passo:** Decidir como incorporar ou derivar o schema (JSON Schema ou contrato v1)
+
+### JEV-CHOICE-ACOES
+
+- **Título:** Tradução de respostas Jev Choice em ações
+- **Nível/andamento:** proposto / bloqueado
+- **Depende de:** JEV-TRANSPORTE
+- **Especificação:** [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md)
+- **Próximo passo:** Definir estratégia e avaliação antes de qualquer tradução
+- **Bloqueio:** A especificação não estabelece tradução segura e completa de Choice para lista ordenada de ações, nem critérios calibrados de confiança e desempate; faltam estratégia, versionamento e avaliação.
+
+### JEV-TRANSPORTE
+
+- **Título:** Transporte Jev com validação estrutural de Choice
+- **Nível/andamento:** ci / pausado
+- **Depende de:** LLM-PORTA
+- **Especificação:** [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md)
+- **Código:** [src/integracoes/adapters/jev-transporte.js](../../src/integracoes/adapters/jev-transporte.js), [src/integracoes/adapters/jev-choice-validacao.js](../../src/integracoes/adapters/jev-choice-validacao.js)
+- **Testes:** [test/integracoes/adapters/jev-transporte.test.js](../../test/integracoes/adapters/jev-transporte.test.js), [test/integracoes/adapters/jev-choice-validacao.test.js](../../test/integracoes/adapters/jev-choice-validacao.test.js), [test/integracoes/porta-transporte-jev.test.js](../../test/integracoes/porta-transporte-jev.test.js), [test/integracoes/porta-jev-choice.test.js](../../test/integracoes/porta-jev-choice.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-29 — teste_local: Fetch fake: uma tentativa POST, sem redirecionamento, leitura incremental com limite, UTF-8 estrito e cancelamento
+- **Limitações:**
+  - Sem chamada real nem custo medido; revogação após a última verificação ainda possível
+- **Critério de promoção:** decidir pelo Jev como provedor (PU-04) e ter estratégia de lote e avaliação; caso contrário, descartar
+- **Próximo passo:** Aguardar a decisão do provedor
+
+### LLM-PORTA
+
+- **Título:** Porta comum de interpretação com provedores
+- **Nível/andamento:** ci / proximo
+- **Depende de:** HARNESS-RETRATO
+- **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
+- **Código:** [src/harness/porta-interpretacao.js](../../src/harness/porta-interpretacao.js)
+- **Testes:** [test/harness/porta-interpretacao.test.js](../../test/harness/porta-interpretacao.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-29 — teste_local: Provedores fakes: seleção, consentimento antes e depois da chamada, prazo, cancelamento, resposta tardia e limite de bytes
+- **Limitações:**
+  - Não concede autorização; não garante interrupção nem ausência de custo remoto
+  - Política de consentimento e de projeção segura não definidas
+- **Critério de promoção:** receber um provedor real com política de contexto e custo definidas e ser avaliado em HARNESS-AVALIACAO
+- **Próximo passo:** Definir a política de contexto e o provedor
+
+### LLM-PROVEDOR-REAL
+
+- **Título:** Provedor LLM real configurado
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** LLM-PORTA
+- **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
+- **Limitações:**
+  - Modelo, autenticação, privacidade e limites de custo indefinidos
+- **Próximo passo:** Escolher provedor e política de credenciais; sem chamadas pagas até a decisão
+
+### CAPTURA-AUDIO
+
+- **Título:** Captura de áudio
+- **Nível/andamento:** proposto / proximo
+- **Especificação:** [docs/especificacoes/integracoes/capturador-audio.md](../especificacoes/integracoes/capturador-audio.md), [docs/especificacoes/dominio/voz/entrada-audio.md](../especificacoes/dominio/voz/entrada-audio.md), [docs/especificacoes/dominio/voz/canal-captura.md](../especificacoes/dominio/voz/canal-captura.md)
+- **Próximo passo:** Detalhar o contrato de dispositivo, canais e encerramento
+
+### PILOTO-CAPTURA-PEDAL
+
+- **Título:** Captura por pedal e transcrição local
+- **Nível/andamento:** contrato / proximo
+- **Depende de:** PILOTO-DIAG-USB, PILOTO-DIAG-PEDAL, TRANSCRICAO-MOTOR-REAL
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
+- **Próximo passo:** Ligar pedal, captura do canal USB e transcrição, com duração máxima e testes com áudio gravado
+
+### PILOTO-DIAG-PEDAL
+
+- **Título:** Diagnóstico de identificação dos pedais
+- **Nível/andamento:** contrato / proximo
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
+- **Próximo passo:** Script só de leitura que mostra qual pedal (HID ou MIDI) foi acionado, distinguindo dois aparelhos iguais
+
+### PILOTO-DIAG-USB
+
+- **Título:** Diagnóstico da captura USB multicanal
+- **Nível/andamento:** contrato / proximo
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
+- **Próximo passo:** Escolher driver (ASIO ou WDM) e biblioteca de captura no Windows; script só de leitura que lista dispositivos e mostra nível por canal USB
+
+### PILOTO-INTERPRETADOR
+
+- **Título:** Interpretação determinística das frases do piloto
+- **Nível/andamento:** contrato / proximo
+- **Depende de:** PILOTO-CONFIG
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
+- **Próximo passo:** Implementar normalização e as quatro intenções, com testes de frases reais, sinônimos, ambiguidade e frase vazia
+
+### PILOTO-REGISTRO
+
+- **Título:** Registro local dos acionamentos do piloto
+- **Nível/andamento:** contrato / proximo
+- **Depende de:** PILOTO-INTERPRETADOR
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
+- **Próximo passo:** Gravar JSONL com durações, intenção, valores e resultado; texto só com guardar_texto
+
+### TRANSCRICAO-MOTOR-REAL
+
+- **Título:** Motor real de transcrição
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** TRANSCRICAO-PORTA
+- **Especificação:** [docs/especificacoes/integracoes/transcritor-audio.md](../especificacoes/integracoes/transcritor-audio.md), [docs/especificacoes/integracoes/adapters/whisper.md](../especificacoes/integracoes/adapters/whisper.md)
+- **Próximo passo:** Whisper local em português para trechos curtos do piloto; medir latência por modelo no computador da igreja
+
+### TRANSCRICAO-PORTA
+
+- **Título:** Porta de transcrição com motor fictício
+- **Nível/andamento:** ci / proximo
+- **Depende de:** LLM-PORTA
+- **Especificação:** [docs/especificacoes/integracoes/transcritor-audio.md](../especificacoes/integracoes/transcritor-audio.md), [docs/especificacoes/integracoes/adapters/whisper.md](../especificacoes/integracoes/adapters/whisper.md)
+- **Código:** [src/integracoes/transcricao-porta.js](../../src/integracoes/transcricao-porta.js), [src/integracoes/transcricao-solicitacao.js](../../src/integracoes/transcricao-solicitacao.js)
+- **Testes:** [test/integracoes/transcricao-porta.test.js](../../test/integracoes/transcricao-porta.test.js), [test/integracoes/transcricao-solicitacao.test.js](../../test/integracoes/transcricao-solicitacao.test.js), [test/integracoes/transcricao-harness-e2e.test.js](../../test/integracoes/transcricao-harness-e2e.test.js), [test/integracoes/transcricao-preflight-fila-e2e.test.js](../../test/integracoes/transcricao-preflight-fila-e2e.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-29 — teste_local: Consentimento antes do motor, silêncio, falha, cancelamento e origem inválida sem ação
+- **Limitações:**
+  - Valida presença do áudio, não formato nem qualidade; cancelamento não garante interromper o motor
+- **Critério de promoção:** receber um motor real de transcrição com consentimento e origem de voz, aprovado no CI e medido em equipamento (PU-02)
+- **Próximo passo:** Escolher o motor real de transcrição
+
+### VOZ-ORIGEM
+
+- **Título:** Origem de voz por microfone da mesa
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** CAPTURA-AUDIO
+- **Especificação:** [docs/especificacoes/dominio/voz/origem-voz.md](../especificacoes/dominio/voz/origem-voz.md), [docs/especificacoes/dominio/voz/origem-microfone-mesa.md](../especificacoes/dominio/voz/origem-microfone-mesa.md)
+- **Limitações:**
+  - A atribuição do microfone não autentica quem fala
+- **Próximo passo:** Validar o caminho microfone, mesa, driver e canal
+
+### APP-COMPOSICAO
+
+- **Título:** Composição da aplicação
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** PILOTO-CONFIG, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-FORK-EMPACOTAMENTO
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/arquitetura.md](../arquitetura.md)
+- **Limitações:**
+  - Nenhum ponto de entrada compõe adapter, banco, ACL e executor
+- **Próximo passo:** Composição do piloto: conexão pelo fork fixado, observações, adapters de envio e encerramento, sem banco; sem cancelar conexões em OPENING
+
+### EXECUTOR-MUTE-ENVIO
+
+- **Título:** Executor isolado de mute de envio
+- **Nível/andamento:** ci / proximo
+- **Depende de:** DOMINIO-ENVIO, MESA-CAPACIDADE, ACL-CONCESSOES
+- **Especificação:** [docs/especificacoes/aplicacao/executor-operacoes.md](../especificacoes/aplicacao/executor-operacoes.md)
+- **Código:** [src/aplicacao/executar-mute-envio.js](../../src/aplicacao/executar-mute-envio.js)
+- **Testes:** [test/aplicacao/executar-mute-envio.test.js](../../test/aplicacao/executar-mute-envio.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-28 — teste_local: Oito testes: autorização antes de leitura e de envio, capacidade, revisão, cancelamento e resultado desconhecido
+- **Limitações:**
+  - Autorização e mesa são dublês; revogação após a última verificação não resolvida
+- **Critério de promoção:** ser generalizado para mute e fader de canal e envio e consumido pelo comando de M2, aprovado no CI
+- **Próximo passo:** Generalizar o executor para as operações de M2
+
+### INTERFACE-CLI
+
+- **Título:** CLI da reconstrução
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** APP-COMPOSICAO
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/aplicacao/interfaces.md](../especificacoes/aplicacao/interfaces.md)
+- **Limitações:**
+  - Acesso administrativo por CMD desejado; autenticação sem contrato
+- **Próximo passo:** Comandos piloto conectar, observar e ajustar (--pessoa, --fonte, --delta), com saída que distingue enviado, observado e desconhecido
+
+### INTERFACE-DISPATCH
+
+- **Título:** Despachante de operações das interfaces
+- **Nível/andamento:** ci / proximo
+- **Depende de:** ACL-CONCESSOES
+- **Especificação:** [docs/especificacoes/aplicacao/interfaces.md](../especificacoes/aplicacao/interfaces.md)
+- **Código:** [src/interfaces/dispatch-operacoes.js](../../src/interfaces/dispatch-operacoes.js)
+- **Testes:** [test/interfaces/dispatch-operacoes.test.js](../../test/interfaces/dispatch-operacoes.test.js), [test/integracoes/interface-harness-e2e.test.js](../../test/integracoes/interface-harness-e2e.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-28 — teste_local: Catálogo e autorizador injetados; cópias independentes de ator e parâmetros entre autorização e handler
+- **Limitações:**
+  - Ator vem de fonte confiável externa; sem HTTP, MCP ou TUI
+- **Critério de promoção:** ser consumido pela CLI (INTERFACE-CLI) com identidade confiável e aprovado no CI
+- **Próximo passo:** Ligar à CLI
+
+### PILOTO-CONFIG
+
+- **Título:** Configuração do piloto em arquivo
+- **Nível/andamento:** contrato / proximo
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
+- **Próximo passo:** Implementar leitura e validação de piloto.config.json conforme o contrato piloto.configuracao, com testes de configuração inválida
+
+### INSTALADOR
+
+- **Título:** Instalador e banco inicial vazio
+- **Nível/andamento:** proposto / pausado
+- **Depende de:** BANCO-LOCAL-ARQUIVO
+- **Especificação:** [docs/arquitetura.md](../arquitetura.md)
+- **Limitações:**
+  - Banco novo vazio; sem migração nem remoção do banco anterior
+- **Próximo passo:** Definir o contrato de entradas, segredos e recuperação
+
+### INFRA-CI
+
+- **Título:** Integração contínua em Windows e Linux
+- **Nível/andamento:** contrato / concluido
+- **Especificação:** [docs/especificacoes/verificacao-documental.md](../especificacoes/verificacao-documental.md)
+- **Código:** [.github/workflows/ci.yml](../../.github/workflows/ci.yml)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-28 — ci: CI do commit 1f83d88 passou em Windows e Linux após correção de CRLF na conferência do mapa ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46153844268](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46153844268))
+  - 2026-11-30 — ci: CI em Windows e Linux no commit 36efa13 da branch estrutura-controle, com lint, docs:check, docs:map:check, estado:check e npm test ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376))
+- **Próximo passo:** Confirmar CI verde no main após o merge da branch estrutura-controle
+
+### INFRA-DOCS-CHECK
+
+- **Título:** Verificação documental e mapa de domínio
+- **Nível/andamento:** ci / concluido
+- **Especificação:** [docs/especificacoes/verificacao-documental.md](../especificacoes/verificacao-documental.md), [docs/especificacoes/dominio/formato.md](../especificacoes/dominio/formato.md)
+- **Código:** [scripts/check-docs.js](../../scripts/check-docs.js), [scripts/generate-domain-map.js](../../scripts/generate-domain-map.js)
+- **Testes:** [test/scripts/generate-domain-map.test.js](../../test/scripts/generate-domain-map.test.js), [test/scripts/check-docs.test.js](../../test/scripts/check-docs.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-11-28 — ci: CI do commit 1f83d88 em Windows e Linux após normalizar CRLF no docs:map:check ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46153844268](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46153844268))
+- **Limitações:**
+  - Verificação estrutural; não comprova aderência ao código
+
+### INFRA-ESTADO
+
+- **Título:** Verificador de estado e vistas geradas
+- **Nível/andamento:** ci / em_andamento
+- **Especificação:** [docs/estado/README.md](README.md)
+- **Código:** [scripts/estado.js](../../scripts/estado.js)
+- **Testes:** [test/scripts/estado.test.js](../../test/scripts/estado.test.js)
+- **Evidências:**
+  - 2026-11-30 — teste_local: 33 testes do verificador e gerador; estado:check e docs:check passam com o estado.json real
+  - 2026-11-30 — teste_local: Sistema anterior retirado da árvore (tag sistema-anterior-final), documentação legada movida para docs/historico/sistema-anterior e auditoria da biblioteca extraída para docs/referencias; 525 testes, lint, docs, mapa e estado passam
+  - 2026-11-30 — ci: CI em Windows e Linux no commit 36efa13 da branch estrutura-controle, com lint, docs:check, docs:map:check, estado:check e npm test ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376))
+- **Limitações:**
+  - Subseções de especificações e documentos alterados no checkout principal (evento.md, gestao-acesso.md) ainda usam os campos antigos de estado; migrar ao tocar cada um
+- **Critério de promoção:** Merge da branch estrutura-controle no main com CI verde no main
+
+### INFRA-HOOK-METAS
+
+- **Título:** Hook consultivo de revisão de metas
+- **Nível/andamento:** ci / concluido
+- **Especificação:** [AGENTS.md](../../AGENTS.md)
+- **Código:** [scripts/goal-review-hook.mjs](../../scripts/goal-review-hook.mjs)
+- **Testes:** [test/goal-review-hook.test.js](../../test/goal-review-hook.test.js)
+- **Evidências:**
+  - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+- **Limitações:**
+  - Consultivo; não intercepta todos os caminhos
+
+### INFRA-LINT
+
+- **Título:** Lint com ESLint
+- **Nível/andamento:** proposto / proximo
+- **Especificação:** [AGENTS.md](../../AGENTS.md)
+- **Código:** [eslint.config.js](../../eslint.config.js)
+- **Evidências:**
+  - 2026-11-30 — teste_local: npm run lint sem violações após corrigir 8 achados (no-unused-vars, getter-return, no-empty)
+  - 2026-11-30 — ci: CI em Windows e Linux no commit 36efa13 da branch estrutura-controle, com lint, docs:check, docs:map:check, estado:check e npm test ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376))
+- **Próximo passo:** Fazer o merge da branch estrutura-controle no main

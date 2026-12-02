@@ -2,14 +2,12 @@
 nome: "Equipamento conector"
 resumo: "Na proposta, implementa Equipamento. A medusa foi discutida como exemplo de equipamento com múltiplas vias."
 status: "nao_avaliado"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["equipamento.md"]
 ---
 ## Situação atual
 
-- Estado: Modelo futuro proposto e incompleto; classe não implementada.
-- Integração: Implementação proposta da interface [Equipamento](equipamento.md); medusa discutida como exemplo.
-- Validação: Inventário da proposta do usuário; sem comprovação de implementação ou de ligações físicas.
+- Entregas: PERSIST-EQUIPAMENTOS, DOMINIO-EQUIPAMENTOS
 
 # Equipamento conector
 

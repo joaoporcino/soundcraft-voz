@@ -2,14 +2,12 @@
 nome: "Adapter Jev"
 resumo: "Fronteira, entradas, respostas e evolução proposta do adapter Jev para o harness de interpretação."
 status: "em_construcao"
-ultima_alteracao: "2026-11-28"
-links_referencia: ["README.md", "../../harness-interpretacao.md", "../../../sistema-atual/especificacoes/integracao-jev.md", "../../../historico/jev/matriz.md", "../../aplicacao/executor-operacoes.md", "https://docs.typesafe.ai/introduction/quickstart.md", "https://docs.typesafe.ai/primitives/choice.md", "https://docs.typesafe.ai/concepts/state.md"]
+ultima_alteracao: "2026-11-30"
+links_referencia: ["README.md", "../../harness-interpretacao.md", "../../../historico/sistema-anterior/especificacoes/integracao-jev.md", "../../../historico/jev/matriz.md", "../../aplicacao/executor-operacoes.md", "https://docs.typesafe.ai/introduction/quickstart.md", "https://docs.typesafe.ai/primitives/choice.md", "https://docs.typesafe.ai/concepts/state.md"]
 ---
 ## Situação atual
 
-- Estado: validação estrutural local e transporte Jev restrito implementados com dependências injetadas, sem liberação do adapter completo para o harness.
-- Integração: transporte recebe state, questions e expectativas já produzidas externamente, chama uma vez o endpoint configurado e valida Choice sem tradução para ações; não seleciona provedor, monta estratégia, concede ACL ou verifica consentimento.
-- Validação: testes automatizados com fetch fake; nenhuma chamada a serviço real, execução física ou validação semântica do modelo.
+- Entregas: JEV-TRANSPORTE, JEV-CHOICE-ACOES
 
 ### Transporte Jev injetado (28/11/2026)
 

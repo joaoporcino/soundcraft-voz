@@ -108,7 +108,7 @@ test('falha de revisão SQLite desfaz concessão na transação', async (t) => {
   assert.deepEqual(repositorio.listar({ papeis: ['papel-fixture'], contexto: 'contexto-fixture' }), []);
 });
 
-test('falha de conflito do repositório é sanitizada e não afirma sucesso', async (t) => {
+test('falha de conflito do repositório é sanitizada e não afirma sucesso', async () => {
   let chamadasAutorizacao = 0;
   const acesso = criarAdministracaoConcessoes({ identidade: 'admin-fixture' }, {
     async autorizarAdministracao() { chamadasAutorizacao += 1; return true; },

@@ -2,14 +2,12 @@
 nome: "Executor de operações autorizadas"
 resumo: "Contrato proposto para aplicar autorização e coordenar operações expostas em qualquer interface."
 status: "em_construcao"
-ultima_alteracao: "2026-11-28"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["../dominio/acesso/gestao-acesso.md", "../dominio/acesso/permissao.md", "../dominio/acesso/regra-acesso.md", "../../arquitetura.md"]
 ---
 ## Situação atual
 
-- Estado: Contrato de componente proposto; há experimento isolado de mute, sem implementação como proteção geral de todas as operações.
-- Integração: Relacionado à [gestão de acesso](../dominio/acesso/gestao-acesso.md), interfaces, casos de uso e adapters; não altera as proteções já existentes no serviço.
-- Validação: Revisão documental e testes do experimento com duplos locais; sem validação de segurança ou equipamento.
+- Entregas: EXECUTOR-MUTE-ENVIO, HARNESS-FILA
 
 # Executor de operações autorizadas
 

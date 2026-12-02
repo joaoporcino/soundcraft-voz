@@ -2,14 +2,12 @@
 nome: "Uso de equipamento no evento"
 resumo: "Contrato proposto para uso de equipamento no evento."
 status: "em_construcao"
-ultima_alteracao: "2026-11-28"
-links_referencia: ["evento.md", "../../../sistema-atual/dominio/pessoas/pessoa.md", "../../../sistema-atual/dominio/pessoas/papel.md", "../equipamentos/equipamento.md"]
+ultima_alteracao: "2026-11-30"
+links_referencia: ["evento.md", "../../../historico/sistema-anterior/dominio/pessoas/pessoa.md", "../../../historico/sistema-anterior/dominio/pessoas/papel.md", "../equipamentos/equipamento.md"]
 ---
 ## Situação atual
 
-- Estado: Modelo e persistência continuam propostos; funções locais representam em memória usos individuais e coletivos.
-- Integração: IDs de evento/equipamento/participante são referências opacas; uso individual confere somente a igualdade local do ID de evento com o participante fornecido.
-- Validação: Testes unitários cobrem uso individual/coletivo, múltiplos usos e imutabilidade; resolução de referências, ACL, persistência e conexão física não foram validadas.
+- Entregas: PERSIST-EVENTOS, DOMINIO-EVENTOS
 
 # Uso de equipamento no evento
 

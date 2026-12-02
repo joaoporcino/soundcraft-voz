@@ -2,14 +2,12 @@
 nome: "Compressor"
 resumo: "Contrato proposto de compressor no modelo da mesa."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["../canal.md", "https://www.harmanaudio.in/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwce13b735/pdfs/Soundcraft_ui24r_Manual_V1.0_Web.pdf", "https://manual.yamaha.com/pa/mixers/dm3/rm/en-US/7451694347.html"]
 ---
 ## Situação atual
 
-- Estado: Contrato de domínio proposto e incompleto; não implementado.
-- Integração: Relacionado ao [canal](../canal.md) e ao adapter da mesa; não descreve esquema SQLite existente.
-- Validação: Análise de manual e documentação oficial; não testado na mesa física, no firmware ou no adapter.
+- Entregas: SOUNDCRAFT-PROCESSAMENTOS
 
 # Compressor
 

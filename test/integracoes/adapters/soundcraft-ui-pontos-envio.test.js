@@ -173,18 +173,18 @@ test("cada callback recebe contexto independente e mutações não alteram alvo 
 
 test("recusa getters em solicitação, dependências e método da fachada sem acioná-los", () => {
   const solicitacaoGetter = criarSolicitacao();
-  Object.defineProperty(solicitacaoGetter, "modo", { enumerable: true, get() { assert.fail("getter da solicitação executado"); } });
+  Object.defineProperty(solicitacaoGetter, "modo", { enumerable: true, get() { return assert.fail("getter da solicitação executado"); } });
   let resposta = configurarPrePosFaderEnvioSoundcraft(solicitacaoGetter, criarDependencias().dependencias);
   assert.equal(resposta.estado, "recusado_antes_emissao");
 
   const deps = criarDependencias().dependencias;
-  Object.defineProperty(deps, "resolverCanal", { enumerable: true, get() { assert.fail("getter da dependência executado"); } });
+  Object.defineProperty(deps, "resolverCanal", { enumerable: true, get() { return assert.fail("getter da dependência executado"); } });
   resposta = configurarPrePosFaderEnvioSoundcraft(criarSolicitacao(), deps);
   assert.equal(resposta.erro, "dependencias_invalidas");
 
   const comGetterMetodo = criarDependencias().dependencias;
   comGetterMetodo.mixer.aux = () => ({ input: () => Object.defineProperty({}, "setPost", {
-    enumerable: true, get() { assert.fail("getter do método executado"); },
+    enumerable: true, get() { return assert.fail("getter do método executado"); },
   }) });
   resposta = configurarPrePosFaderEnvioSoundcraft(criarSolicitacao(), comGetterMetodo);
   assert.equal(resposta.estado, "recusado_antes_emissao");

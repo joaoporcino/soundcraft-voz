@@ -2,14 +2,12 @@
 nome: "Harness comum de interpretação"
 resumo: "Contratos propostos de contexto, interpretação e propostas independentes de provedor."
 status: "em_construcao"
-ultima_alteracao: "2026-11-28"
+ultima_alteracao: "2026-11-30"
 links_referencia: ["../arquitetura.md", "../plano-de-execucao.md", "dominio/eventos/evento.md", "dominio/mesa/envio.md", "aplicacao/executor-operacoes.md", "integracoes/adapters/jev.md", "https://json-schema.org/specification"]
 ---
 ## Situação atual
 
-- Estado: contratos documentais propostos e componentes experimentais de retrato mínimo de evento, preflight, semântica parcial e fila; harness completo, esquemas executáveis e catálogo geral não implementados.
-- Integração: testes locais compõem componentes experimentais com ACL e mesas simuladas; o [adapter Jev](integracoes/adapters/jev.md) ainda não implementa este contrato completo.
-- Validação: testes automatizados com fixtures para montagem local do retrato e SQLite temporário; sem chamada paga, LLM real ou mesa física.
+- Entregas: HARNESS-PREFLIGHT, HARNESS-SEMANTICA, HARNESS-FILA, HARNESS-RETRATO, LLM-PORTA, LLM-PROVEDOR-REAL, HARNESS-AVALIACAO, HARNESS-PROPOSTA-MUTE
 
 ### Montagem local mínima do retrato de evento
 
@@ -93,7 +91,7 @@ Limite deliberado: a função não interpreta restrições livres de `restricoes
 
 O harness recebe um único texto digitado ou transcrito, prepara projeção autorizada e catálogo, consulta o adapter selecionado e valida sintaticamente o resultado. `origem_voz` referencia a interface de origem configurada; o vínculo por microfone é uma implementação proposta dessa interface, não uma identidade de falante. A interface coleta entrada e apresenta proposta ou esclarecimento; a captura de voz e o Whisper produzem texto, sem autenticar falante. O catálogo descreve operações efetivamente disponíveis e seus parâmetros; o adapter traduz a porta comum para o fornecedor e não acessa banco ou mesa. O [executor](aplicacao/executor-operacoes.md) coordena identidade, ACL, confirmação e despacho explícito para os casos de uso; estes validam invariantes e usam portas de persistência ou mesa. O adapter da mesa traduz comandos para seu equipamento. Não executar shell ou código recebido de modelo; seleção explícita, sem fallback automático.
 
-O código atual em `src/jev-provider.js` usa parser local e escolha Jev concordante; `src/jev-mixed-batch.js` recebe projeções canônicas de 2–4 itens, sem interpretação independente do texto original. Há lotes limitados com confirmação e revalidação no serviço; [integração atual](../sistema-atual/especificacoes/integracao-jev.md) e [matriz](../historico/jev/matriz.md) registram limites e testes. Isso não implementa este contrato. Sessões e retornos da implementação antiga não são automaticamente equivalentes a evento e saída dos novos domínios.
+O código atual em `src/jev-provider.js` usa parser local e escolha Jev concordante; `src/jev-mixed-batch.js` recebe projeções canônicas de 2–4 itens, sem interpretação independente do texto original. Há lotes limitados com confirmação e revalidação no serviço; [integração atual](../historico/sistema-anterior/especificacoes/integracao-jev.md) e [matriz](../historico/jev/matriz.md) registram limites e testes. Isso não implementa este contrato. Sessões e retornos da implementação antiga não são automaticamente equivalentes a evento e saída dos novos domínios.
 
 ## Contratos estruturados propostos
 

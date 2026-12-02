@@ -1,0 +1,414 @@
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+export const FORMATO = 'soundcraft.estado.v1';
+export const AREAS = ['mesa', 'acesso', 'cadastros', 'persistencia', 'harness', 'voz', 'interfaces', 'instalacao', 'infra'];
+export const NIVEIS = ['proposto', 'contrato', 'simulado', 'ci', 'fisico', 'liberado'];
+export const ANDAMENTOS = ['proximo', 'em_andamento', 'bloqueado', 'pausado', 'concluido', 'descartado'];
+export const ANDAMENTOS_MARCO = ['proximo', 'em_andamento', 'concluido'];
+export const TIPOS_EVIDENCIA = ['ci', 'teste_local', 'fisico', 'documental'];
+export const TIPOS_PENDENCIA = ['decisao', 'teste_fisico', 'acesso', 'informacao'];
+export const ESTADOS_PENDENCIA = ['aberta', 'resolvida'];
+
+const ROTULO_TIPO = { decisao: 'Decisões', teste_fisico: 'Testes físicos', acesso: 'Acesso', informacao: 'Informações' };
+const ID_ENTREGA = /^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$/;
+const ID_MARCO = /^M\d+$/;
+const ID_PENDENCIA = /^PU-\d+$/;
+
+const CAMPOS_RAIZ = ['formato', 'atualizado_em', 'limite_em_andamento', 'marcos', 'entregas', 'pendencias'];
+const CAMPOS_MARCO = ['id', 'titulo', 'objetivo', 'criterio_saida', 'andamento', 'entregas'];
+const CAMPOS_ENTREGA = ['id', 'titulo', 'area', 'nivel', 'andamento', 'depende_de', 'spec', 'codigo', 'testes', 'evidencias', 'limitacoes', 'bloqueio', 'criterio_promocao', 'proximo_passo', 'pendencias_usuario'];
+const CAMPOS_EVIDENCIA = ['tipo', 'data', 'descricao', 'ref'];
+const CAMPOS_PENDENCIA = ['id', 'tipo', 'titulo', 'descricao', 'estado', 'resolucao'];
+
+const texto = (v) => typeof v === 'string' && v.trim() !== '';
+const objeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+/** Caminho relativo à raiz do repositório, com barras normais e sem sair dela. */
+const caminhoRelativo = (p) => !/^\/|^[a-z]:|\\/i.test(p) &&!p.split('/').some((parte) => parte === '..' || parte === '.' || parte === '');
+
+export function dataValida(valor) {
+  if (typeof valor !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;
+  const d = new Date(`${valor}T00:00:00Z`);
+  return !Number.isNaN(d.valueOf()) && d.toISOString().slice(0, 10) === valor;
+}
+
+/** Lista todo arquivo src/**.js, com barras "/", em ordem determinística. */
+export function listarCodigoFonte(raiz) {
+  const resultado = [];
+  const percorrer = (dir, prefixo) => {
+    if (!existsSync(dir)) return;
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const rel = `${prefixo}/${e.name}`;
+      if (e.isDirectory()) percorrer(path.join(dir, e.name), rel);
+      else if (e.isFile() && e.name.endsWith('.js')) resultado.push(rel);
+    }
+  };
+  percorrer(path.join(raiz, 'src'), 'src');
+  return resultado.sort();
+}
+
+/** Valida o estado e devolve a lista de erros (vazia se válido). */
+export function validarEstado(estado, { raiz = process.cwd(), existe, codigoFonte } = {}) {
+  const erros = [];
+  const checaExiste = existe ?? ((p) => existsSync(path.join(raiz, p)));
+  const erro = (caminho, msg) => erros.push(`${caminho}: ${msg}`);
+
+  if (!objeto(estado)) return ['estado: deve ser um objeto'];
+
+  const desconhecidos = (obj, permitidos, caminho) => {
+    for (const k of Object.keys(obj)) if (!permitidos.includes(k)) erro(`${caminho}.${k}`, 'campo desconhecido');
+  };
+  const textoObrig = (obj, campo, caminho) => {
+    if (!texto(obj[campo])) erro(`${caminho}.${campo}`, 'texto obrigatório não vazio');
+  };
+  const listaTextos = (obj, campo, caminho, { naoVazia = false } = {}) => {
+    const v = obj[campo];
+    if (v === undefined) {
+      if (naoVazia) erro(`${caminho}.${campo}`, 'lista obrigatória não vazia');
+      return [];
+    }
+    if (!Array.isArray(v) || v.some((x) => !texto(x))) { erro(`${caminho}.${campo}`, 'deve ser lista de textos não vazios'); return []; }
+    if (naoVazia && v.length === 0) erro(`${caminho}.${campo}`, 'lista obrigatória não vazia');
+    return v;
+  };
+  const enumeracao = (obj, campo, valores, caminho) => {
+    if (!valores.includes(obj[campo])) erro(`${caminho}.${campo}`, `valor inválido (${JSON.stringify(obj[campo])}); permitidos: ${valores.join(', ')}`);
+  };
+
+  desconhecidos(estado, CAMPOS_RAIZ, 'estado');
+  if (estado.formato !== FORMATO) erro('formato', `deve ser ${FORMATO}`);
+  if (!dataValida(estado.atualizado_em)) erro('atualizado_em', 'data inválida (esperado AAAA-MM-DD)');
+  const limite = estado.limite_em_andamento;
+  const limiteOk = Number.isInteger(limite) && limite >= 1;
+  if (!limiteOk) erro('limite_em_andamento', 'deve ser inteiro >= 1');
+  for (const campo of ['marcos', 'entregas']) {
+    if (!Array.isArray(estado[campo])) erro(campo, 'deve ser uma lista');
+  }
+  if (estado.pendencias !== undefined && !Array.isArray(estado.pendencias)) erro('pendencias', 'deve ser uma lista');
+
+  const marcos = Array.isArray(estado.marcos) ? estado.marcos : [];
+  const entregas = Array.isArray(estado.entregas) ? estado.entregas : [];
+  const pendencias = Array.isArray(estado.pendencias) ? estado.pendencias : [];
+
+  const idsEntrega = new Set();
+  const idsMarco = new Set();
+  const idsPend = new Set();
+  const nome = (item, i) => (objeto(item) && texto(item.id) ? item.id : `#${i}`);
+
+  const registra = (itens, padrao, conjunto, colecao) => itens.forEach((item, i) => {
+    if (!objeto(item)) { erro(`${colecao}[#${i}]`, 'deve ser um objeto'); return; }
+    if (!texto(item.id) || !padrao.test(item.id)) { erro(`${colecao}[${nome(item, i)}].id`, `id inválido (padrão ${padrao})`); return; }
+    if (conjunto.has(item.id)) erro(`${colecao}[${item.id}].id`, 'id duplicado');
+    conjunto.add(item.id);
+  });
+  registra(entregas, ID_ENTREGA, idsEntrega, 'entregas');
+  registra(marcos, ID_MARCO, idsMarco, 'marcos');
+  registra(pendencias, ID_PENDENCIA, idsPend, 'pendencias');
+
+  // Marcos.
+  const marcoDaEntrega = new Map();
+  marcos.forEach((m, i) => {
+    if (!objeto(m)) return;
+    const c = `marcos[${nome(m, i)}]`;
+    desconhecidos(m, CAMPOS_MARCO, c);
+    textoObrig(m, 'titulo', c);
+    textoObrig(m, 'objetivo', c);
+    listaTextos(m, 'criterio_saida', c, { naoVazia: true });
+    enumeracao(m, 'andamento', ANDAMENTOS_MARCO, c);
+    for (const id of listaTextos(m, 'entregas', c)) {
+      if (!idsEntrega.has(id)) erro(`${c}.entregas`, `entrega inexistente: ${id}`);
+      else if (marcoDaEntrega.has(id)) erro(`${c}.entregas`, `entrega ${id} já pertence ao marco ${marcoDaEntrega.get(id)}`);
+      else marcoDaEntrega.set(id, m.id);
+    }
+  });
+
+  // Entregas.
+  const donoCodigo = new Map();
+  const codigoListado = new Set();
+  let emAndamento = 0;
+  const grafo = new Map();
+  entregas.forEach((e, i) => {
+    if (!objeto(e)) return;
+    const c = `entregas[${nome(e, i)}]`;
+    desconhecidos(e, CAMPOS_ENTREGA, c);
+    textoObrig(e, 'titulo', c);
+    enumeracao(e, 'area', AREAS, c);
+    enumeracao(e, 'nivel', NIVEIS, c);
+    enumeracao(e, 'andamento', ANDAMENTOS, c);
+    if (e.andamento === 'em_andamento') emAndamento++;
+
+    const deps = listaTextos(e, 'depende_de', c);
+    if (texto(e.id)) grafo.set(e.id, deps);
+    for (const d of deps) {
+      if (!idsEntrega.has(d)) erro(`${c}.depende_de`, `entrega inexistente: ${d}`);
+      else if (d === e.id) erro(`${c}.depende_de`, 'entrega depende de si mesma');
+    }
+
+    const caminhos = {};
+    for (const campo of ['spec', 'codigo', 'testes']) {
+      caminhos[campo] = listaTextos(e, campo, c);
+      for (const p of caminhos[campo]) {
+        if (!caminhoRelativo(p)) erro(`${c}.${campo}`, `caminho deve ser relativo à raiz, com "/" e sem "..": ${p}`);
+        else if (!checaExiste(p)) erro(`${c}.${campo}`, `caminho inexistente: ${p}`);
+      }
+    }
+    for (const p of caminhos.codigo) {
+      codigoListado.add(p);
+      if (donoCodigo.has(p) && donoCodigo.get(p) !== e.id) erro(`${c}.codigo`, `${p} já pertence à entrega ${donoCodigo.get(p)}`);
+      else donoCodigo.set(p, e.id);
+    }
+
+    listaTextos(e, 'limitacoes', c);
+    for (const campo of ['bloqueio', 'criterio_promocao', 'proximo_passo']) {
+      if (e[campo] !== undefined && !texto(e[campo])) erro(`${c}.${campo}`, 'deve ser texto não vazio quando informado');
+    }
+
+    let evidencias = [];
+    if (e.evidencias !== undefined && !Array.isArray(e.evidencias)) erro(`${c}.evidencias`, 'deve ser uma lista');
+    else evidencias = e.evidencias ?? [];
+    evidencias.forEach((ev, j) => {
+      const ce = `${c}.evidencias[${j}]`;
+      if (!objeto(ev)) { erro(ce, 'deve ser um objeto'); return; }
+      desconhecidos(ev, CAMPOS_EVIDENCIA, ce);
+      enumeracao(ev, 'tipo', TIPOS_EVIDENCIA, ce);
+      if (!dataValida(ev.data)) erro(`${ce}.data`, 'data inválida (esperado AAAA-MM-DD)');
+      textoObrig(ev, 'descricao', ce);
+      if (ev.ref !== undefined && !texto(ev.ref)) erro(`${ce}.ref`, 'deve ser texto não vazio quando informado');
+    });
+    const evObjetos = evidencias.filter(objeto);
+
+    const nivel = NIVEIS.indexOf(e.nivel);
+    if (nivel >= NIVEIS.indexOf('contrato') && caminhos.spec.length === 0) erro(`${c}.spec`, `nível ${e.nivel} exige spec não vazio`);
+    if (nivel >= NIVEIS.indexOf('simulado')) {
+      if (caminhos.codigo.length === 0) erro(`${c}.codigo`, `nível ${e.nivel} exige codigo não vazio`);
+      if (caminhos.testes.length === 0) erro(`${c}.testes`, `nível ${e.nivel} exige testes não vazio`);
+    }
+    if (nivel >= NIVEIS.indexOf('ci')) {
+      const ok = evObjetos.some((ev) => ev.tipo === 'ci' && typeof ev.ref === 'string' && ev.ref.startsWith('https://github.com/') && ev.ref.includes('/actions/runs/'));
+      if (!ok) erro(`${c}.evidencias`, `nível ${e.nivel} exige evidência ci com ref de execução do GitHub Actions (https://github.com/.../actions/runs/...)`);
+    }
+    if (nivel >= NIVEIS.indexOf('fisico') && !evObjetos.some((ev) => ev.tipo === 'fisico')) erro(`${c}.evidencias`, `nível ${e.nivel} exige evidência fisico`);
+    if (e.nivel === 'liberado' && e.andamento !== 'concluido') erro(`${c}.andamento`, 'nível liberado exige andamento concluido');
+
+    if (e.andamento === 'bloqueado' && !texto(e.bloqueio)) erro(`${c}.bloqueio`, 'andamento bloqueado exige bloqueio não vazio');
+    if (['simulado', 'ci', 'fisico'].includes(e.nivel) && !['concluido', 'descartado'].includes(e.andamento) && !texto(e.criterio_promocao)) {
+      erro(`${c}.criterio_promocao`, `obrigatório em nível ${e.nivel} com andamento ${e.andamento}`);
+    }
+
+    for (const id of listaTextos(e, 'pendencias_usuario', c)) {
+      if (!idsPend.has(id)) erro(`${c}.pendencias_usuario`, `pendência inexistente: ${id}`);
+    }
+  });
+
+  marcos.forEach((m, i) => {
+    if (!objeto(m) || m.andamento !== 'concluido') return;
+    for (const id of Array.isArray(m.entregas) ? m.entregas : []) {
+      const e = entregas.find((x) => objeto(x) && x.id === id);
+      if (e && !['concluido', 'descartado'].includes(e.andamento)) erro(`marcos[${nome(m, i)}].andamento`, `marco concluido com entrega ${id} em ${e.andamento}`);
+    }
+  });
+
+  if (limiteOk && emAndamento > limite) erro('limite_em_andamento', `${emAndamento} entregas em_andamento excedem o limite de ${limite}`);
+
+  // Ciclos em depende_de.
+  const marca = new Map();
+  const pilha = [];
+  const visita = (id) => {
+    marca.set(id, 1);
+    pilha.push(id);
+    for (const d of grafo.get(id) ?? []) {
+      if (d === id || !grafo.has(d)) continue;
+      if (marca.get(d) === 1) erro(`entregas[${d}].depende_de`, `ciclo: ${[...pilha.slice(pilha.indexOf(d)), d].join(' -> ')}`);
+      else if (!marca.has(d)) visita(d);
+    }
+    pilha.pop();
+    marca.set(id, 2);
+  };
+  for (const id of [...grafo.keys()].sort()) if (!marca.has(id)) visita(id);
+
+  // Pendências.
+  pendencias.forEach((p, i) => {
+    if (!objeto(p)) return;
+    const c = `pendencias[${nome(p, i)}]`;
+    desconhecidos(p, CAMPOS_PENDENCIA, c);
+    enumeracao(p, 'tipo', TIPOS_PENDENCIA, c);
+    textoObrig(p, 'titulo', c);
+    textoObrig(p, 'descricao', c);
+    enumeracao(p, 'estado', ESTADOS_PENDENCIA, c);
+    if (p.resolucao !== undefined && !texto(p.resolucao)) erro(`${c}.resolucao`, 'deve ser texto não vazio quando informado');
+    if (p.estado === 'resolvida' && !texto(p.resolucao)) erro(`${c}.resolucao`, 'pendência resolvida exige resolucao');
+  });
+
+  // Código órfão.
+  const fonte = codigoFonte ?? (raiz ? listarCodigoFonte(raiz) : []);
+  for (const f of fonte) if (!codigoListado.has(f)) erro('codigo', `código órfão: ${f}`);
+
+  return erros;
+}
+
+// ---------- Geração ----------
+
+const celula = (v) => String(v ?? '').replaceAll('|', '\\|').replace(/\r?\n/g, ' ').trim();
+const tabela = (cab, linhas) => [`| ${cab.join(' | ')} |`, `| ${cab.map(() => '---').join(' | ')} |`, ...linhas.map((l) => `| ${l.map(celula).join(' | ')} |`)].join('\n');
+/** Célula com link markdown já montado (não escapa os colchetes). */
+const linkCelula = (id) => ({ toString: () => idNoPlano(id) });
+const porId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+/** Caminho relativo à raiz convertido em link relativo a docs/estado/, onde fica entregas.md. */
+const aoEstado = (p) => (p.startsWith('docs/estado/') ? p.slice(12) : p.startsWith('docs/') ? `../${p.slice(5)}` : `../../${p}`);
+const link = (p) => `[${p}](${encodeURI(aoEstado(p))})`;
+const links = (ps) => ps.map(link).join(', ');
+const ehUrl = (v) => /^https?:\/\//i.test(v);
+/** Âncora gerada pelo GitHub para um título contendo apenas o ID. */
+const ancora = (id) => id.toLowerCase();
+const idNoPlano = (id) => `[${id}](estado/entregas.md#${ancora(id)})`;
+
+function cabecalho(nome, resumo, data, refs) {
+  return ['---', `nome: ${JSON.stringify(nome)}`, `resumo: ${JSON.stringify(resumo)}`, 'status: "em_construcao"', `ultima_alteracao: ${JSON.stringify(data)}`, `links_referencia: ${JSON.stringify(refs)}`, '---'].join('\n');
+}
+
+export function gerarPlano(estado) {
+  const entregas = estado.entregas ?? [];
+  const mapa = new Map(entregas.map((e) => [e.id, e]));
+  const out = [];
+  out.push(cabecalho('Plano de execução', 'Marcos, frentes em andamento, bloqueios e próximos passos da reconstrução, gerados a partir de docs/estado/estado.json.', estado.atualizado_em,
+    ['estado/estado.json', 'estado/README.md', 'estado/entregas.md', 'suas-pendencias.md', 'arquitetura.md', 'historico/README.md']));
+  out.push('# Plano de execução');
+  out.push('Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json); não editar à mão. Formato em [estado/README.md](estado/README.md). Detalhes, evidências e limitações de cada entrega em [estado/entregas.md](estado/entregas.md); o que depende de você em [suas-pendencias.md](suas-pendencias.md).');
+
+  const andamento = entregas.filter((e) => e.andamento === 'em_andamento').sort(porId);
+  out.push(`## Em andamento\n\nLimite: ${estado.limite_em_andamento} simultâneas (${andamento.length} em andamento).`);
+  out.push(andamento.length ? tabela(['ID', 'Título', 'Nível', 'Próximo passo'], andamento.map((e) => [linkCelula(e.id), e.titulo, e.nivel, e.proximo_passo ?? ''])) : 'Nenhuma.');
+
+  const bloqueados = entregas.filter((e) => e.andamento === 'bloqueado').sort(porId);
+  out.push('## Bloqueados');
+  out.push(bloqueados.length ? tabela(['ID', 'Título', 'Bloqueio', 'Pendências do usuário'], bloqueados.map((e) => [linkCelula(e.id), e.titulo, e.bloqueio ?? '', (e.pendencias_usuario ?? []).join(', ')])) : 'Nenhuma.');
+
+  out.push('## Marcos');
+  for (const m of estado.marcos ?? []) {
+    const bloco = [`### ${m.id} — ${m.titulo} (${m.andamento})`, m.objetivo, '**Critérios de saída:**', (m.criterio_saida ?? []).map((c) => `- ${c}`).join('\n')];
+    const ids = m.entregas ?? [];
+    if (ids.length) bloco.push(tabela(['ID', 'Título', 'Nível', 'Andamento'], ids.map((id) => [linkCelula(id), mapa.get(id)?.titulo, mapa.get(id)?.nivel, mapa.get(id)?.andamento])));
+    out.push(bloco.join('\n\n'));
+  }
+
+  const emMarco = new Set((estado.marcos ?? []).flatMap((m) => m.entregas ?? []));
+  const proximos = entregas.filter((e) => e.andamento === 'proximo' && !emMarco.has(e.id)).sort(porId);
+  out.push('## Próximos fora de marcos');
+  out.push(proximos.length ? tabela(['ID', 'Título', 'Nível', 'Depende de'], proximos.map((e) => [linkCelula(e.id), e.titulo, e.nivel, (e.depende_de ?? []).join(', ')])) : 'Nenhuma.');
+  return `${out.join('\n\n')}\n`;
+}
+
+export function gerarEntregas(estado) {
+  const entregas = estado.entregas ?? [];
+  const out = [];
+  out.push(cabecalho('Entregas', 'Todas as entregas com nível, evidências, limitações e próximos passos, geradas a partir de docs/estado/estado.json.', estado.atualizado_em,
+    ['estado.json', 'README.md', '../plano-de-execucao.md']));
+  out.push('# Entregas');
+  out.push('Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não editar à mão. Visão resumida no [plano de execução](../plano-de-execucao.md).');
+
+  const ordenadas = [...entregas].sort((a, b) => AREAS.indexOf(a.area) - AREAS.indexOf(b.area) || porId(a, b));
+  out.push('## Resumo por área');
+  for (const area of AREAS) {
+    const doArea = ordenadas.filter((e) => e.area === area);
+    if (!doArea.length) continue;
+    out.push(`### Área ${area}\n\n${tabela(['ID', 'Título', 'Nível', 'Andamento'], doArea.map((e) => [{ toString: () => `[${e.id}](#${ancora(e.id)})` }, e.titulo, e.nivel, e.andamento]))}`);
+  }
+
+  out.push('## Detalhes');
+  for (const e of ordenadas) {
+    const l = [`### ${e.id}`, ''];
+    const item = (rotulo, valor) => { if (valor !== undefined && valor !== '') l.push(`- **${rotulo}:** ${valor}`); };
+    item('Título', e.titulo);
+    item('Nível/andamento', `${e.nivel} / ${e.andamento}`);
+    item('Depende de', (e.depende_de ?? []).join(', '));
+    item('Especificação', links(e.spec ?? []));
+    item('Código', links(e.codigo ?? []));
+    item('Testes', links(e.testes ?? []));
+    if ((e.evidencias ?? []).length) {
+      l.push('- **Evidências:**');
+      for (const ev of e.evidencias) {
+        const ref = ev.ref ? ` (${ehUrl(ev.ref) ? `[${ev.ref}](${ev.ref})` : `\`${ev.ref}\``})` : '';
+        l.push(`  - ${ev.data} — ${ev.tipo}: ${ev.descricao}${ref}`);
+      }
+    }
+    if ((e.limitacoes ?? []).length) {
+      l.push('- **Limitações:**');
+      for (const x of e.limitacoes) l.push(`  - ${x}`);
+    }
+    item('Critério de promoção', e.criterio_promocao);
+    item('Próximo passo', e.proximo_passo);
+    item('Bloqueio', e.bloqueio);
+    out.push(l.join('\n'));
+  }
+  return `${out.join('\n\n')}\n`;
+}
+
+export function gerarPendencias(estado) {
+  const pend = estado.pendencias ?? [];
+  // Derivado de entregas[].pendencias_usuario, a única fonte da relação.
+  const bloqueiaPor = (id) => (estado.entregas ?? []).filter((e) => (e.pendencias_usuario ?? []).includes(id)).map((e) => e.id).sort();
+  const out = [];
+  out.push(cabecalho('Suas pendências', 'Ações e decisões que dependem do usuário, geradas a partir de docs/estado/estado.json.', estado.atualizado_em, ['estado/estado.json', 'plano-de-execucao.md']));
+  out.push('# Suas pendências');
+  out.push('Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json); não editar à mão. Entregas em [plano-de-execucao.md](plano-de-execucao.md).');
+  out.push('## Abertas');
+  const abertas = pend.filter((p) => p.estado === 'aberta');
+  if (!abertas.length) out.push('Nenhuma.');
+  for (const tipo of TIPOS_PENDENCIA) {
+    const doTipo = abertas.filter((p) => p.tipo === tipo).sort(porId);
+    if (!doTipo.length) continue;
+    const linhas = doTipo.map((p) => {
+      const bloqueia = bloqueiaPor(p.id);
+      return `- [ ] **${p.id} — ${p.titulo}.** ${p.descricao}${bloqueia.length ? ` _Bloqueia:_ ${bloqueia.join(', ')}` : ''}`;
+    });
+    out.push(`### ${ROTULO_TIPO[tipo]}\n\n${linhas.join('\n')}`);
+  }
+  out.push('## Resolvidas');
+  const resolvidas = pend.filter((p) => p.estado === 'resolvida').sort(porId);
+  out.push(resolvidas.length ? resolvidas.map((p) => `- [x] **${p.id} — ${p.titulo}.** ${p.resolucao}`).join('\n') : 'Nenhuma.');
+  return `${out.join('\n\n')}\n`;
+}
+
+// ---------- CLI ----------
+
+export const ARQUIVOS_GERADOS = [
+  { arquivo: 'docs/plano-de-execucao.md', gerar: gerarPlano },
+  { arquivo: 'docs/estado/entregas.md', gerar: gerarEntregas },
+  { arquivo: 'docs/suas-pendencias.md', gerar: gerarPendencias },
+];
+
+export function executar(argv, raiz) {
+  const saida = [];
+  const erros = [];
+  let estado;
+  try { estado = JSON.parse(readFileSync(path.join(raiz, 'docs/estado/estado.json'), 'utf8')); } catch (e) {
+    return { codigo: 1, saida, erros: [`docs/estado/estado.json: ${e.code === 'ENOENT' ? 'arquivo ausente' : `JSON inválido: ${e.message}`}`] };
+  }
+  const invalidos = validarEstado(estado, { raiz });
+  if (invalidos.length) return { codigo: 1, saida, erros: invalidos };
+  const check = argv.includes('--check');
+  const lf = (s) => s.replace(/\r\n/g, '\n');
+  for (const { arquivo, gerar } of ARQUIVOS_GERADOS) {
+    const esperado = gerar(estado);
+    const destino = path.join(raiz, arquivo);
+    if (check) {
+      let atual = null;
+      try { atual = readFileSync(destino, 'utf8'); } catch { /* ausente */ }
+      if (atual === null || lf(atual) !== esperado) erros.push(`${arquivo} desatualizado: execute npm run estado`);
+    } else writeFileSync(destino, esperado, 'utf8');
+  }
+  if (!erros.length) saida.push(check ? 'Estado: válido e vistas geradas atualizadas.' : 'Estado: vistas geradas.');
+  return { codigo: erros.length ? 1 : 0, saida, erros };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  const argv = process.argv.slice(2);
+  const i = argv.indexOf('--raiz');
+  if (i >= 0 && (!argv[i + 1] || argv[i + 1].startsWith('--'))) { console.error('Falta valor para --raiz'); process.exit(1); }
+  const raiz = path.resolve(i >= 0 ? argv[i + 1] : path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
+  const r = executar(argv, raiz);
+  for (const l of r.saida) console.log(l);
+  for (const l of r.erros) console.error(l);
+  process.exitCode = r.codigo;
+}

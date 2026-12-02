@@ -3,7 +3,7 @@ nome: "Especificações de adapters"
 resumo: "Organização das especificações de integrações concretas e suas relações com portas compartilhadas."
 status: "em_construcao"
 ultima_alteracao: "2026-11-26"
-links_referencia: ["../../../arquitetura.md", "../../../plano-de-execucao.md", "../capacidade-mesa.md", "../capturador-audio.md", "../../harness-interpretacao.md", "../../../sistema-atual/especificacoes/integracao-jev.md"]
+links_referencia: ["../../../arquitetura.md", "../../../plano-de-execucao.md", "../capacidade-mesa.md", "../capturador-audio.md", "../../harness-interpretacao.md", "../../../historico/sistema-anterior/especificacoes/integracao-jev.md"]
 ---
 ## Situação atual
 
@@ -19,7 +19,7 @@ Para cada adapter documentado aqui, identificar a porta compartilhada, responsab
 
 ## Referências existentes
 
-- **LLM:** [adapter Jev](jev.md) e [harness comum](../../harness-interpretacao.md) descrevem a direção proposta. A [integração Jev atual](../../../sistema-atual/especificacoes/integracao-jev.md) descreve a implementação parcial existente; ela não é uma especificação concluída do adapter futuro.
+- **LLM:** [adapter Jev](jev.md) e [harness comum](../../harness-interpretacao.md) descrevem a direção proposta. A [integração Jev atual](../../../historico/sistema-anterior/especificacoes/integracao-jev.md) descreve a implementação parcial existente; ela não é uma especificação concluída do adapter futuro.
 - **Mesa:** [adapter Soundcraft Ui](soundcraft-ui.md) descreve a proposta com fork independente; a [porta de mesa](../porta-mesa.md) e a [capacidade e suporte do adapter](../capacidade-mesa.md) descrevem contratos comuns propostos.
 - **Áudio:** [interface de captura](../capturador-audio.md) e [porta de transcrição](../transcritor-audio.md) são propostas distintas. O [adapter Whisper local](whisper.md) descreve o adapter futuro e as evidências do worker atual; adapters locais e remotos de captura ainda precisam ser especificados e validados.
 

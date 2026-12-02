@@ -2,14 +2,12 @@
 nome: "Equipamento"
 resumo: "Contrato de Equipamento com portas físicas embutidas e referência ao cadastro SQLite existente."
 status: "em_construcao"
-ultima_alteracao: "2026-11-28"
-links_referencia: ["../../../../sistema-anterior/src/registry.js", "equipamento-entrada.md", "equipamento-saida.md"]
+ultima_alteracao: "2026-11-30"
+links_referencia: ["https://github.com/joaoporcino/soundcraft-voz/blob/sistema-anterior-final/sistema-anterior/src/registry.js", "equipamento-entrada.md", "equipamento-saida.md"]
 ---
 ## Situação atual
 
-- Estado: Contrato de Equipamento permanece proposto; funções puras implementam somente uma representação local de porta embutida e sua localização em memória.
-- Integração: As implementações propostas compartilham a estrutura de portas; o SQLite atual possui cadastro separado, sem portas embutidas.
-- Validação: A fatia local de porta embutida e validação de `funcaoAudio` está coberta por testes unitários; interfaces, cadastro, persistência e equipamentos físicos não foram validados.
+- Entregas: PERSIST-EQUIPAMENTOS, DOMINIO-EQUIPAMENTOS
 
 # Equipamento
 
@@ -212,7 +210,7 @@ Esta tabela descreve somente a tabela SQLite `equipment` existente. Ela não pos
 
 ## Operações e regras
 
-Operações expostas pelo objeto retornado por `openRegistry`: `addEquipment`, `listEquipment`, `correctEquipment`. São métodos do serviço de cadastro, não métodos de uma classe desta entidade. As variantes revisadas só existem onde listadas; assinaturas, regras completas e autorização de interfaces devem ser conferidas no [código](../../../../sistema-anterior/src/registry.js) e nas especificações de fluxo relacionadas. A validação de aplicação pode ser mais restritiva que o SQLite. Chaves estrangeiras usam `ON DELETE RESTRICT`; relações compostas preservam todos os componentes.
+Operações expostas pelo objeto retornado por `openRegistry`: `addEquipment`, `listEquipment`, `correctEquipment`. São métodos do serviço de cadastro, não métodos de uma classe desta entidade. As variantes revisadas só existem onde listadas; assinaturas, regras completas e autorização de interfaces devem ser conferidas no [código](https://github.com/joaoporcino/soundcraft-voz/blob/sistema-anterior-final/sistema-anterior/src/registry.js) e nas especificações de fluxo relacionadas. A validação de aplicação pode ser mais restritiva que o SQLite. Chaves estrangeiras usam `ON DELETE RESTRICT`; relações compostas preservam todos os componentes.
 
 ## Limites
 

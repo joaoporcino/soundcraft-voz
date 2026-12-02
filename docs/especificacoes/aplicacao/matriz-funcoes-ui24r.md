@@ -3,7 +3,7 @@ nome: "Matriz de funções do manual Ui24R"
 resumo: "Levantamento de funções documentadas e sua destinação para os casos de uso propostos."
 status: "em_construcao"
 ultima_alteracao: "2026-11-26"
-links_referencia: ["../../referencias/Manual.pdf", "casos-uso-mesa.md", "../../plano-de-execucao.md", "../dominio/inventario-metodos.md", "../../sistema-atual/capacidades-biblioteca.md"]
+links_referencia: ["../../referencias/Manual.pdf", "casos-uso-mesa.md", "../../plano-de-execucao.md", "../dominio/inventario-metodos.md", "../../referencias/soundcraft-ui-biblioteca-7.0.3.md"]
 ---
 ## Situação atual
 
@@ -169,7 +169,7 @@ Fonte para as linhas: [Ui24R User Guide v1.0 em inglês](https://www.harmanaudio
 
 ## Evidência inicial do código e da biblioteca
 
-A instalação local declara `soundcraft-ui-connection` versão 7.0.3. Seu arquivo `node_modules/soundcraft-ui-connection/lib/facade/aux-channel.d.ts` declara `pan$`, `setPan` e `changePan` no envio AUX, com faixa da API 0–1, e documenta os comandos de pan apenas para AUX estéreo vinculado. Isso é evidência da **declaração da biblioteca**, não prova de execução pelo serviço, do efeito físico, da independência do pan da master ou de escala universal de domínio. Há auditoria mais ampla em [capacidades da biblioteca](../../sistema-atual/capacidades-biblioteca.md), que também diferencia controles tipados e estado bruto. `src/mixer-connection.js` contém wrapper de conexão e `src/mixer-explicit.js` analisa somente formas explícitas de fader e mute por canal; esses arquivos, isoladamente, não comprovam execução ponta a ponta nem cobertura de outras funções. Continuar inspeção do serviço e demais adapters antes de atribuir suporte por caso.
+A instalação local declara `soundcraft-ui-connection` versão 7.0.3. Seu arquivo `node_modules/soundcraft-ui-connection/lib/facade/aux-channel.d.ts` declara `pan$`, `setPan` e `changePan` no envio AUX, com faixa da API 0–1, e documenta os comandos de pan apenas para AUX estéreo vinculado. Isso é evidência da **declaração da biblioteca**, não prova de execução pelo serviço, do efeito físico, da independência do pan da master ou de escala universal de domínio. Há auditoria mais ampla em [capacidades da biblioteca](../../referencias/soundcraft-ui-biblioteca-7.0.3.md), que também diferencia controles tipados e estado bruto. `src/mixer-connection.js` contém wrapper de conexão e `src/mixer-explicit.js` analisa somente formas explícitas de fader e mute por canal; esses arquivos, isoladamente, não comprovam execução ponta a ponta nem cobertura de outras funções. Continuar inspeção do serviço e demais adapters antes de atribuir suporte por caso.
 
 ## Fontes de versões posteriores — cobertura parcial
 
