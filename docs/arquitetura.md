@@ -106,6 +106,8 @@ O [executor de operações autorizadas](especificacoes/aplicacao/executor-operac
 
 Revisões transacionais protegem dados locais conforme os contratos aplicáveis. Uma transação no banco não desfaz automaticamente um comando enviado à mesa; resultados devem distinguir persistência, envio, confirmação observada e efeito desconhecido. Backup, restauração e configurações sensíveis exigem contratos e proteções próprios.
 
+Para a revisão experimental de evento, o schema novo v2 deve recusar sem modificar bases v1 até uma migração explícita ser projetada e testada. A revisão usa encarnação e contador no próprio SQLite; a proteção e suas limitações constam no [contrato de evento](especificacoes/dominio/eventos/evento.md). Não autoriza acesso ao banco anterior nem torna abertura de arquivo segura contra substituição concorrente.
+
 ## Integrações
 
 A documentação dos [adapters concretos](especificacoes/integracoes/adapters/README.md) fica agrupada separadamente dos contratos compartilhados de integração e das entidades de domínio. A [porta comum de mesa](especificacoes/integracoes/porta-mesa.md) detalha a proposta de observação, comando, concorrência e ciclo de conexão, ainda sem implementação. Essa organização documental não define diretórios do código nem confirma suporte ou implementação.

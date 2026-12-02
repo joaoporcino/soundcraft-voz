@@ -2,7 +2,7 @@
 nome: "Gestão de acesso"
 resumo: "Decisões e limites do modelo proposto de permissões por papéis e contexto de evento."
 status: "em_construcao"
-ultima_alteracao: "2026-11-28"
+ultima_alteracao: "2026-11-29"
 links_referencia: ["permissao.md", "regra-acesso.md", "../eventos/evento.md", "../eventos/participante-evento.md", "../pessoas/papel.md"]
 ---
 ## Situação atual
@@ -10,6 +10,8 @@ links_referencia: ["permissao.md", "regra-acesso.md", "../eventos/evento.md", ".
 - Estado: Modelo proposto; há avaliador de concessões, spike SQLite isolado, projeção pura de campos e experimento interno de manutenção administrativa, sem autenticação, política administrativa real, persistência de produção ou proteção geral.
 - Integração: Relaciona papel e participante do evento a permissões e regras propostas; não altera as proteções atualmente implementadas no serviço e interfaces.
 - Validação: Testes do avaliador, projeção, manutenção administrativa e repositório/revisões transacionais em SQLite `:memory:`; não validam hierarquia ou ACL administrativa real, identidade, arquivo de produção, migração, filtros, exportações ou segurança das interfaces.
+
+Uma integração experimental de teste poderá compor um vínculo explícito de principal a pessoa, papéis efetivos persistidos de um participante único no evento, concessões ACL SQLite e mesa simulada. O vínculo de identidade é fixture, não autenticação ou vínculo real de microfone; ausência, ambiguidade ou falha de resolução devem negar. Papéis habituais da equipe não são papéis ativos por inferência. Esta composição não comprova transação comum entre evento, ACL e mesa, nem autoriza operação real.
 
 # Gestão de acesso
 

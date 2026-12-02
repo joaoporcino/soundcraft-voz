@@ -9,6 +9,7 @@ const T_PARTICIPANTE = 'evento_participante_experimental';
 const T_PAPEL = 'evento_participante_papel_experimental';
 const T_USO = 'evento_uso_equipamento_experimental';
 const T_ULTIMO_EVENTO = 'ultimo_evento_local_experimental';
+const T_REVISAO = 'evento_revisao_experimental';
 const T_PESSOA = 'pessoa_local_experimental';
 const T_FUNCAO = 'papel_local_experimental';
 const T_EQUIPAMENTO = 'equipamento_local_experimental';
@@ -114,8 +115,82 @@ function copiar(valor) {
   return structuredClone(valor);
 }
 
+const MAX_REVISAO_SEGURA = Number.MAX_SAFE_INTEGER;
+
+function sqlTriggersRevisao() {
+  const incrementar = (eventoId) => `
+    UPDATE ${T_REVISAO} SET contador = contador + 1
+      WHERE evento_id = ${eventoId} AND contador < ${MAX_REVISAO_SEGURA};
+    SELECT CASE WHEN changes() <> 1 THEN RAISE(ABORT, 'revisao de evento ausente ou esgotada') END;`;
+  const triggers = [
+    [`${T_EVENTO}_revisao_ai`, `CREATE TRIGGER ${T_EVENTO}_revisao_ai AFTER INSERT ON ${T_EVENTO} BEGIN
+      INSERT INTO ${T_REVISAO} (evento_id, contador) VALUES (NEW.id, 0);
+      SELECT CASE WHEN last_insert_rowid() < 1 OR last_insert_rowid() > ${MAX_REVISAO_SEGURA}
+        THEN RAISE(ABORT, 'incarnacao de evento esgotada') END;
+    END`],
+    [`${T_EVENTO}_revisao_bd`, `CREATE TRIGGER ${T_EVENTO}_revisao_bd BEFORE DELETE ON ${T_EVENTO} BEGIN
+      DELETE FROM ${T_REVISAO} WHERE evento_id = OLD.id;
+      SELECT CASE WHEN changes() <> 1 THEN RAISE(ABORT, 'revisao de evento ausente') END;
+    END`],
+  ];
+
+  for (const tabela of [T_PARTICIPANTE, T_PAPEL, T_USO]) {
+    triggers.push([`${tabela}_revisao_ai`, `CREATE TRIGGER ${tabela}_revisao_ai AFTER INSERT ON ${tabela} BEGIN
+      ${incrementar('NEW.evento_id')}
+    END`]);
+    triggers.push([`${tabela}_revisao_ad`, `CREATE TRIGGER ${tabela}_revisao_ad AFTER DELETE ON ${tabela} BEGIN
+      ${incrementar('OLD.evento_id')}
+    END`]);
+    triggers.push([`${tabela}_revisao_au`, `CREATE TRIGGER ${tabela}_revisao_au AFTER UPDATE ON ${tabela} BEGIN
+      ${incrementar('OLD.evento_id')}
+      ${incrementar('NEW.evento_id')}
+    END`]);
+  }
+  return triggers;
+}
+
+function normalizarSql(sql) {
+  return sql.toLowerCase().replace(/\s+/g, ' ').trim().replace(/;?$/, '');
+}
+
+function garantirTriggersRevisao(db) {
+  for (const [nome, sql] of sqlTriggersRevisao()) {
+    const atual = db.prepare("SELECT sql FROM sqlite_schema WHERE type = 'trigger' AND name = ?").get(nome);
+    if (atual === undefined) db.exec(sql);
+    else if (normalizarSql(atual.sql) !== normalizarSql(sql)) {
+      throw new Error(`definição de trigger incompatível: ${nome}`);
+    }
+  }
+}
+
+function lerRevisao(db, id) {
+  const linha = db.prepare(`SELECT encarnacao, contador FROM ${T_REVISAO} WHERE evento_id = ?`).get(id);
+  if (linha === undefined || !Number.isSafeInteger(linha.encarnacao) || linha.encarnacao < 1
+      || !Number.isSafeInteger(linha.contador) || linha.contador < 0) {
+    throw new Error('revisao ou incarnacao persistida de evento invalida');
+  }
+  return { encarnacao: linha.encarnacao, contador: linha.contador };
+}
+
+function emSnapshot(db, executar) {
+  let iniciou = false;
+  try {
+    db.exec('BEGIN');
+    iniciou = true;
+    const resultado = executar();
+    db.exec('COMMIT');
+    iniciou = false;
+    return resultado;
+  } catch (erro) {
+    if (iniciou) {
+      try { db.exec('ROLLBACK'); } catch { /* preserva o erro original */ }
+    }
+    throw erro;
+  }
+}
+
 /** Persistência experimental de evento, escala e usos, somente em SQLite em memória. */
-export function criarPersistenciaEventosSQLite(db) {
+export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {}) {
   if (!db || typeof db.exec !== 'function' || typeof db.prepare !== 'function') {
     throw new TypeError('conexão SQLite aberta deve ser fornecida');
   }
@@ -123,6 +198,20 @@ export function criarPersistenciaEventosSQLite(db) {
   if (databases.length === 0 || databases.some(banco => banco.name !== 'main' && banco.file !== '')
       || (databases.some(banco => banco.name === 'main' && banco.file !== '') && !conexaoAprovada(db))) {
     throw new TypeError('a conexão deve usar exclusivamente bancos SQLite em memória');
+  }
+  if (typeof inicializando !== 'boolean') throw new TypeError('inicializando deve ser booleano');
+  const arquivo = databases.some(banco => banco.name === 'main' && banco.file !== '');
+  if (arquivo && !inicializando) {
+    const versao = db.prepare('PRAGMA user_version').get()?.user_version;
+    const identidade = db.prepare("SELECT identidade, versao FROM _soundcraft_identidade").all();
+    if (versao !== 2 || identidade.length !== 1 || identidade[0].identidade !== 'soundcraft-banco-local-v2'
+        || identidade[0].versao !== 2) {
+      throw new Error('banco em arquivo deve ser v2 reconhecido antes de inicializar o adapter');
+    }
+  }
+  db.exec('PRAGMA recursive_triggers=ON');
+  if (db.prepare('PRAGMA recursive_triggers').get()?.recursive_triggers !== 1) {
+    throw new Error('recursive_triggers precisa estar habilitado');
   }
   // A composição garante cadastros compartilhados na mesma conexão; não cria schemas paralelos.
   const equipes = criarPersistenciaEquipesSQLite(db);
@@ -132,6 +221,12 @@ export function criarPersistenciaEventosSQLite(db) {
 
   db.exec(`CREATE TABLE IF NOT EXISTS ${T_EVENTO} (
     id TEXT NOT NULL PRIMARY KEY
+  )`);
+  db.exec(`CREATE TABLE IF NOT EXISTS ${T_REVISAO} (
+    encarnacao INTEGER PRIMARY KEY AUTOINCREMENT CHECK (encarnacao BETWEEN 1 AND ${MAX_REVISAO_SEGURA}),
+    evento_id TEXT NOT NULL UNIQUE,
+    contador INTEGER NOT NULL CHECK (typeof(contador) = 'integer' AND contador BETWEEN 0 AND ${MAX_REVISAO_SEGURA}),
+    FOREIGN KEY (evento_id) REFERENCES ${T_EVENTO}(id)
   )`);
   db.exec(`CREATE TABLE IF NOT EXISTS ${T_PARTICIPANTE} (
     id TEXT NOT NULL,
@@ -173,7 +268,14 @@ export function criarPersistenciaEventosSQLite(db) {
     FOREIGN KEY (evento_id) REFERENCES ${T_EVENTO}(id)
   )`);
 
+  garantirTriggersRevisao(db);
+
   colunas(db, T_EVENTO, [{ nome: 'id', tipo: 'TEXT', obrigatorio: true, chave: 1 }]);
+  colunas(db, T_REVISAO, [
+    { nome: 'encarnacao', tipo: 'INTEGER', obrigatorio: false, chave: 1 },
+    { nome: 'evento_id', tipo: 'TEXT', obrigatorio: true, chave: 0 },
+    { nome: 'contador', tipo: 'INTEGER', obrigatorio: true, chave: 0 },
+  ]);
   colunas(db, T_PARTICIPANTE, [
     { nome: 'id', tipo: 'TEXT', obrigatorio: true, chave: 2 },
     { nome: 'evento_id', tipo: 'TEXT', obrigatorio: true, chave: 1 },
@@ -201,6 +303,7 @@ export function criarPersistenciaEventosSQLite(db) {
     { tabela: T_EVENTO, colunas: [['evento_id', 'id']] },
     { tabela: T_PESSOA, colunas: [['pessoa_id', 'id']] },
   ]);
+  fks(db, T_REVISAO, [{ tabela: T_EVENTO, colunas: [['evento_id', 'id']] }]);
   fks(db, T_PAPEL, [
     { tabela: T_PARTICIPANTE, colunas: [['evento_id', 'evento_id'], ['participante_id', 'id']] },
     { tabela: T_FUNCAO, colunas: [['papel_id', 'id']] },
@@ -214,6 +317,7 @@ export function criarPersistenciaEventosSQLite(db) {
     { tabela: T_EVENTO, colunas: [['evento_id', 'id']] },
   ]);
   verificarIndicesUnicos(db, T_EVENTO, [['id']]);
+  verificarIndicesUnicos(db, T_REVISAO, [['evento_id']]);
   verificarIndicesUnicos(db, T_PARTICIPANTE, [['evento_id', 'id'], ['evento_id', 'ordem']]);
   verificarIndicesUnicos(db, T_PAPEL, [
     ['evento_id', 'participante_id', 'papel_id'], ['evento_id', 'participante_id', 'ordem'],
@@ -330,17 +434,36 @@ export function criarPersistenciaEventosSQLite(db) {
         usosEquipamento.forEach((uso, ordem) => inserirUso.run(
           uso.id, id, uso.equipamento, uso.participante ?? null, ordem,
         ));
-        return copiar(consultar(id));
+        const evento = consultar(id);
+        lerRevisao(db, id);
+        return copiar(evento);
       });
     },
 
     consultarEvento(eventoId) {
       const id = texto(eventoId, 'id do evento');
-      if (db.prepare('PRAGMA foreign_key_check').all().length) {
-        throw new Error('foram encontradas referências órfãs no SQLite em memória');
-      }
-      const evento = consultar(id);
-      return evento === undefined ? undefined : copiar(evento);
+      const retrato = emSnapshot(db, () => {
+        if (db.prepare('PRAGMA foreign_key_check').all().length) {
+          throw new Error('foram encontradas referências órfãs no SQLite em memória');
+        }
+        const evento = consultar(id);
+        if (evento === undefined) return undefined;
+        return { evento, revisao: lerRevisao(db, id) };
+      });
+      return retrato === undefined ? undefined : copiar(retrato.evento);
+    },
+
+    consultarEventoComRevisao(eventoId) {
+      const id = texto(eventoId, 'id do evento');
+      const retrato = emSnapshot(db, () => {
+        if (db.prepare('PRAGMA foreign_key_check').all().length) {
+          throw new Error('foram encontradas referências órfãs no SQLite em memória');
+        }
+        const evento = consultar(id);
+        if (evento === undefined) return undefined;
+        return { evento, revisao: lerRevisao(db, id) };
+      });
+      return retrato === undefined ? undefined : copiar(retrato);
     },
 
     excluirEvento(eventoId) {

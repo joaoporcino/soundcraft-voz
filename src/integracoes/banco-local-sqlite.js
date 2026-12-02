@@ -6,8 +6,8 @@ import { criarPersistenciaPessoasSQLite } from './persistencia-pessoas-sqlite.js
 import { criarPersistenciaEquipesSQLite } from './persistencia-equipes-sqlite.js';
 import { aprovarConexao, revogarConexao } from './conexoes-sqlite-aprovadas.js';
 
-const IDENTIDADE = 'soundcraft-banco-local-v1';
-const VERSAO = 1;
+const IDENTIDADE = 'soundcraft-banco-local-v2';
+const VERSAO = 2;
 const META = '_soundcraft_identidade';
 
 function nomesTabelas(db) {
@@ -19,20 +19,36 @@ function verificarAttach(db) {
 }
 function schemaMemoria() {
   const db = new DatabaseSync(':memory:');
-  try { criarPersistenciaEventosSQLite(db); return nomesTabelas(db); } finally { db.close(); }
+  try {
+    criarPersistenciaEventosSQLite(db);
+    return {
+      tabelas: nomesTabelas(db),
+      triggers: db.prepare("SELECT name, sql FROM sqlite_schema WHERE type='trigger' ORDER BY name").all(),
+    };
+  } finally { db.close(); }
 }
-function inicializar(db, tabelas) {
+function normalizarSql(sql) { return sql.toLowerCase().replace(/\s+/g, ' ').trim().replace(/;?$/, ''); }
+function inicializar(db, esquema) {
   db.exec('PRAGMA foreign_keys=ON');
-  criarPersistenciaEventosSQLite(db);
+  db.exec('PRAGMA recursive_triggers=ON');
+  criarPersistenciaEventosSQLite(db, { inicializando: true });
   db.exec(`CREATE TABLE ${META} (identidade TEXT NOT NULL, versao INTEGER NOT NULL)`);
   db.prepare(`INSERT INTO ${META} VALUES (?, ?)`).run(IDENTIDADE, VERSAO);
   db.exec(`PRAGMA user_version=${VERSAO}`);
-  if (JSON.stringify(nomesTabelas(db)) !== JSON.stringify([...tabelas, META].sort())) throw new Error('schema inicial inesperado');
+  if (JSON.stringify(nomesTabelas(db)) !== JSON.stringify([...esquema.tabelas, META].sort())) {
+    throw new Error('schema inicial inesperado');
+  }
 }
-function validar(db, tabelas) {
+function validar(db, esquema) {
   verificarAttach(db);
   const nomes = nomesTabelas(db);
-  if (JSON.stringify(nomes) !== JSON.stringify([...tabelas, META].sort())) throw new Error('conjunto de tabelas incompatível');
+  if (JSON.stringify(nomes) !== JSON.stringify([...esquema.tabelas, META].sort())) throw new Error('conjunto de tabelas incompatível');
+  const triggers = db.prepare("SELECT name, sql FROM sqlite_schema WHERE type='trigger' ORDER BY name").all();
+  if (triggers.length !== esquema.triggers.length || triggers.some((trigger, index) =>
+    trigger.name !== esquema.triggers[index].name
+      || normalizarSql(trigger.sql) !== normalizarSql(esquema.triggers[index].sql))) {
+    throw new Error('triggers de revisão incompatíveis');
+  }
   const meta = db.prepare(`SELECT identidade, versao FROM ${META}`).all();
   if (meta.length !== 1 || meta[0].identidade !== IDENTIDADE || meta[0].versao !== VERSAO
       || db.prepare('PRAGMA user_version').get().user_version !== VERSAO) throw new Error('identidade ou versão do banco incompatível');
@@ -44,7 +60,7 @@ function validar(db, tabelas) {
 export function criarBancoLocalSQLite(caminho, { criar = false } = {}) {
   if (typeof caminho !== 'string' || !caminho.trim() || caminho === ':memory:') throw new TypeError('caminho de arquivo deve ser informado');
   if (typeof criar !== 'boolean') throw new TypeError('criar deve ser booleano');
-  const tabelas = schemaMemoria();
+  const esquema = schemaMemoria();
   let reservado = false;
   if (criar) {
     let fd;
@@ -54,14 +70,14 @@ export function criarBancoLocalSQLite(caminho, { criar = false } = {}) {
     if (!existsSync(caminho) || !statSync(caminho).isFile()) throw new Error('arquivo de banco reconhecido não existe');
     // Validação inicial em modo somente leitura evita inicializar um banco estranho.
     const leitura = new DatabaseSync(caminho, { readOnly: true });
-    try { validar(leitura, tabelas); } finally { leitura.close(); }
+    try { validar(leitura, esquema); } finally { leitura.close(); }
   }
   const db = new DatabaseSync(caminho);
   try {
     verificarAttach(db);
     aprovarConexao(db);
-    if (reservado) inicializar(db, tabelas);
-    else validar(db, tabelas);
+    if (reservado) inicializar(db, esquema);
+    else validar(db, esquema);
     const repositorioEventos = criarPersistenciaEventosSQLite(db);
     const equipamentos = criarPersistenciaEquipamentosSQLite(db);
     const pessoas = criarPersistenciaPessoasSQLite(db);

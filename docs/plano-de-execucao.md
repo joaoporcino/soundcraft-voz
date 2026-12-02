@@ -128,6 +128,16 @@ O mute do envio canal 17/AUX 03 foi alterado de desligado para ligado e restaura
 
 O diagnóstico foi executado manualmente na mesa disponível e produziu observações de mute e nível do índice 16, com fechamento reportado. O adapter de nível absoluto foi testado com doubles e com `SoundcraftUI` 7.0.3 e WebSocket falso, não foi usado para o teste físico acima, que empregou diretamente a fachada da biblioteca. Na árvore atual, `npm test` passou com 458 testes e as verificações documentais e de diff passaram; há alterações anteriores não concluídas em revisão de evento na mesma árvore, que não devem ser consideradas liberadas por essa suíte. A integração do fork e a autorização de operação real seguem pendentes.
 
+### Próxima rodada: revisão durável do agregado de evento
+
+Substituir revisões fictícias por token local verificável do evento experimental e de seus vínculos persistidos. Definir antes do código escopo, token resistente a exclusão/recriação, versão de schema e comportamento para banco v1; não migrar automaticamente banco anterior ou dados reais. Cobrir mutações de participante, papel e uso, incluindo remoção indireta por exclusão de equipamento e rollback na mesma transação. Leitura do agregado e token deve compartilhar snapshot; acesso sem token ou com token obsoleto não deve ser tratado como autorizado. Testar com SQLite em memória e arquivos exclusivamente temporários, inclusive reabertura, ABA, alterações indiretas, concorrência e corrupção. A revisão de evento não cria transação com ACL ou mesa, nem comprova identidade, exclusão externa de equipamento ou restauração de backup. Integrar ao retrato apenas se a origem e a revisão de ACL forem reais e os limites estiverem explícitos.
+
+- [ ] Definir contrato e evolução de schema sem migração implícita; identificar todas as escritas afetadas.
+- [ ] Implementar revisão e teste de consistência transacional e reabertura em bases temporárias.
+- [ ] Integrar consumidor aplicável, revisar falhas e documentação, executar verificações e CI.
+
+Integração planejada em paralelo: exercitar com SQLite em memória os papéis efetivos do participante persistido como origem das concessões ACL para mute de envio simulado. O vínculo entre principal e pessoa será fixture explícita, não identidade de produção nem prova de falante; participante ausente ou ambíguo deve negar. Papel habitual da equipe não concede por si, e acesso e alvo são verificados antes da mesa simulada. Testar papéis múltiplos, ausência, ambiguidade e revogação; não inferir resolução de microfone ou atomicidade com mesa.
+
 ### Próxima rodada: fonte de observações Soundcraft
 
 Integrar a projeção de observações a uma fonte de entrada da biblioteca sem usar o estado que mistura mensagens enviadas e recebidas. Antes de implementar, conferir o formato efetivamente entregue por `inbound$`, o ciclo de conexão e a unidade dos controles na versão escolhida, usando somente biblioteca e transporte simulados. Definir o contrato no adapter; resolver referências por mapeamento local explícito e invalidar observações na desconexão. Testar entrada válida, mensagem desconhecida ou inválida, ausência de eco, interrupção, geração anterior, reconexão e limpeza. Não presumir sincronização completa, confirmação física, acesso autorizado ou suporte de produção. Executar verificações e sincronizar após a rodada validada.
