@@ -2,18 +2,24 @@
 nome: "Harness comum de interpretação"
 resumo: "Contratos propostos de contexto, interpretação e propostas independentes de provedor."
 status: "em_construcao"
-ultima_alteracao: "2026-11-30"
+ultima_alteracao: "2026-12-03"
 links_referencia: ["../arquitetura.md", "../plano-de-execucao.md", "dominio/eventos/evento.md", "dominio/mesa/envio.md", "aplicacao/executor-operacoes.md", "integracoes/adapters/jev.md", "https://json-schema.org/specification"]
 ---
 ## Situação atual
 
 - Entregas: HARNESS-PREFLIGHT, HARNESS-SEMANTICA, HARNESS-FILA, HARNESS-RETRATO, LLM-PORTA, LLM-PROVEDOR-REAL, HARNESS-AVALIACAO, HARNESS-PROPOSTA-MUTE
 
+# Harness comum de interpretação
+
+## Decisão vigente de operação
+
+Comandos completos e entendidos passam pelas validações e pela ACL do executor, sem aguardar aprovação adicional. Pedidos ambíguos ou incompletos ficam sem efeito. Esclarecimento interativo é evolução futura. O consentimento para uso de provedor e a observação do efeito na mesa continuam sujeitos às suas próprias verificações.
+
+## Contratos dos recortes locais
+
 ### Montagem local mínima do retrato de evento
 
-- Estado: fatia experimental implementada para projetar somente o identificador de um evento selecionado; não monta o retrato geral nem o catálogo.
-- Integração: `montarRetratoEvento({ eventoId, retratoId, geradoEm, escopo, leitor, autorizarConsulta, autorizarCampo, lerRevisoes })` recebe seleção e dependências explicitamente injetadas. Não recebe nem transmite ator ou política ACL; callbacks fechados são responsáveis por usar contexto confiável fora desta função.
-- Validação: testes `node:test` cobrem autorização literal `true`, omissões, erros sem dados, revisão antes/depois, leitura SQLite temporária e ausência de participantes/usos no resultado. Sem teste físico ou integração de ACL de produção.
+`montarRetratoEvento({ eventoId, retratoId, geradoEm, escopo, leitor, autorizarConsulta, autorizarCampo, lerRevisoes })` recebe seleção e dependências explicitamente injetadas. Não recebe nem transmite ator ou política ACL; callbacks fechados são responsáveis por usar contexto confiável fora desta função.
 
 Contrato da fatia: `leitor.consultarEvento(eventoId)` é a única leitura; a referência da função é capturada antes das esperas. Propriedades obrigatórias da entrada devem ser propriedades próprias de dados, sem getters. `autorizarConsulta({ eventoId, escopo })` deve retornar literalmente `true` para permitir consulta; `autorizarCampo({ eventoId, escopo, campo: "id", acao: "ler" })` deve retornar literalmente `true` para incluir a referência e seu campo identificador. Não inferir autorização do fato de o evento existir. `lerRevisoes({ eventoId, escopo })` retorna objeto com tokens textuais não vazios `fonte` e `acl`; snapshots são comparados integralmente antes e depois das leituras e qualquer diferença, ausência ou erro recusa a projeção. Os callbacks recebem objetos de solicitação novos em cada chamada.
 
@@ -29,41 +35,31 @@ A verificação de vigência também é repetida após a validação assíncrona
 
 ### Fatia local de validação do envelope
 
-- Estado: contrato restrito proposto para uma função pura que rejeita envelopes inconsistentes; não implementa interpretação, adapter ou execução.
-- Integração: recebe pedido e catálogo já montados e a resposta de um adapter escolhido externamente; não seleciona provedor nem consulta serviços.
-- Validação: testes `node:test` determinísticos com objetos locais; não avaliam semântica de parâmetros, autorização, consentimento, validade do catálogo ou resposta real de provedor.
+O validador recebe o pedido, o catálogo e a resposta do adapter escolhido pelo chamador.
 
 O validador aceita apenas os tipos `proposta`, `esclarecimento` e `erro` definidos nos exemplos abaixo. Exige `pedido_id`, `retrato_id` e `catalogo_versao` como textos não vazios no pedido e na resposta, e exige correspondência entre eles; quando `catalogo.versao` é texto não vazio, também exige que corresponda a `pedido.catalogo_versao`. Para propostas, exige uma ou mais ações, posições inteiras começando em 1 sem lacunas, IDs presentes no catálogo e `parametros` como objeto. Para esclarecimento e erro, exige lista de ações vazia e os campos exclusivos do tipo. Objetos de entrada não são modificados. A função retorna `{ valido, erros }`; não transforma resultado inválido em executável nem declara válida a semântica da proposta. Chaves adicionais, referências, trechos e os campos internos do esclarecimento/erro além dos mínimos estruturais não são validados nesta fatia. Esta regra não substitui JSON Schema, validação por operação, executor, ACL ou revalidação de estado.
 
 ### Resolução estrutural de referência no retrato
 
-- Estado: validação pura de uma identidade tipada contra `contexto.entidades`; não implementa catálogo nem executor.
-- Integração: recebe referência e retrato já montado localmente; não carrega dados nem altera o retrato.
-- Validação: testes determinísticos para referência única, ausente, ambígua e malformada.
+O resolvedor consulta a referência no retrato já montado, sem alterar seus dados.
 
 A referência é `{ tipo, id, escopo }`, com `tipo` e `id` textos não vazios e `escopo` texto não vazio ou `null`, conforme os contratos documentais. A função exige exatamente uma entidade cujo `ref` tenha os mesmos três valores. Zero correspondências é referência não resolvida; mais de uma é ambígua. Esta checagem só comprova presença estrutural no retrato fornecido: não prova autorização, pertinência para operação, verdade atual, relação de domínio nem capacidade da mesa. Não se infere referência a partir de texto nem se valida semântica dos parâmetros.
 
 ### Resolução local de referências em ações propostas
 
-- Estado: fluxo puro proposto para resolver referências que o catálogo declara explicitamente como parâmetros do tipo `referencia`.
-- Integração: consome lista de ações, catálogo e contexto já disponíveis em memória; não chama adapter, provedor, executor, persistência ou mesa.
-- Validação: testes determinísticos para catálogo/operação/parâmetro/referência ausentes, duplicidade e resolução integral.
+O resolvedor usa somente ações, catálogo e contexto disponíveis em memória.
 
 Decisões locais desta fatia: processar ações na ordem recebida e exigir posições inteiras sequenciais a partir de 1; exigir operação única por `id` no catálogo; ler parâmetros declarados em `operacoes[].parametros`; tratar como referência somente parâmetro cujo `tipo` seja exatamente `referencia`; validar parâmetros obrigatórios declarados; quando `restricoes.tipo` existir como texto não vazio, exigir que corresponda a `referencia.tipo`; resolver cada identidade com a regra da seção anterior. Parâmetros não declarados como referência não são inspecionados nem incluídos na tabela de resoluções. Catálogo, operação, definição de parâmetro ou referência ambígua/ausente resulta em falha de toda a lista, sem resolução parcial. Em sucesso, o resultado lista por ação e nome de parâmetro a identidade e a entidade encontradas, sem reescrever ou executar a ação. Esta validação não substitui validação completa de parâmetros, ACL, invariantes de domínio, revisão ou executor; ausência de operação no catálogo também não constitui autorização.
 
 ### Plano local de ações tipadas
 
-- Estado: função pura para empacotar uma proposta não vazia cuja ordem e estrutura mínima correspondem ao contrato `harness.v1`.
-- Integração: recebe somente ações locais já tipadas; não acessa catálogo, contexto, adapter ou executor.
-- Validação: testes determinísticos para preservação da ordem e duplicatas, estrutura inválida, posições e isolamento das entradas.
+O planejador recebe somente ações locais já tipadas.
 
 Decisões locais: exigir para cada ação exatamente as chaves `posicao`, `operacao_id`, `parametros` e `trecho`; exigir posição inteira igual à posição no array (começando em 1), `operacao_id` texto não vazio, `parametros` objeto não-array e `trecho` texto. A lista vazia é inválida porque esta função recebe proposta, não esclarecimento ou erro. O plano contém uma cópia estruturada das ações na ordem recebida; não ordena, completa, normaliza, deduplica ou interpreta. Repetições de operação são preservadas, pois o contrato não proíbe a mesma operação mais de uma vez. A função não verifica valores internos dos parâmetros, identidade no catálogo, semântica, ACL, revisão, consentimento ou capacidades. Sucesso gera apenas dado local para revisão/validação posterior e jamais autoriza ou executa ação.
 
 ### Fila incremental simulada
 
-- Estado: coordenador assíncrono de teste, isolado dos adapters e do executor de produção.
-- Integração: recebe plano local, mapa de handlers injetados por ID de operação, função de autorização por ação e opcional sinal de cancelamento.
-- Validação: testes com callbacks em memória cobrem preflight integral, sequência, autorização individual, falha, cancelamento e retornos conhecidos.
+A fila simulada recebe plano local, handlers injetados por ID de operação, função de autorização por ação e sinal opcional de cancelamento.
 
 Antes de iniciar callbacks, validar integralmente o plano com a regra acima, confirmar que cada `operacao_id` tem exatamente uma propriedade própria de dados cujo valor é uma função no mapa injetado, e copiar essa referência para um snapshot local. Propriedade ausente resulta em `despachante_ausente`; accessor/getter, valor não-função ou falha ao obter descriptor resulta em `despachante_invalido`, sem executar getter nem chamar autorização ou handler. Operações repetidas são permitidas e reutilizam a função capturada uma vez no início. Alterações, remoção ou substituição posteriores no mapa original não mudam os handlers daquele lote. Durante a fila, chamar `autorizarAcao(acao, sinal)` para cada ação imediatamente antes do handler capturado; somente retorno literal `true` permite esse handler. Negação ou erro de autorização para a fila. Chamar um handler por vez, aguardando seu retorno antes da próxima autorização.
 
@@ -75,23 +71,17 @@ Um teste integrado usa consentimento fictício e ACL SQLite em memória para exe
 
 ### Preflight local do lote proposto
 
-- Estado: composição pura das verificações estruturais disponíveis antes de entregar uma proposta ao planejador/fila simulada.
-- Integração: recebe pedido, catálogo, retrato e resposta comum já montados; não chama autorização nem despacho.
-- Validação: testes `node:test` cobrem correlação, catálogo duplicado/malformado, nomes e tipos dos parâmetros, referências e recusa de propostas incompletas.
+O preflight recebe pedido, catálogo, retrato e resposta comum para validação anterior à autorização e ao despacho.
 
 O preflight aceita somente resposta `proposta`; exige os campos documentados do pedido, correlação dos IDs, versão `harness.v1`, retrato com `retrato_id` correspondente e lista de entidades. Para esta fila, uma origem `transcricao` exige `origem_voz` não nula e resolvida no retrato; texto digitado pode ter origem nula. Para esta fila, exige retrato e catálogo `completa_no_escopo`; versões parciais impedem provar cobertura e unicidade dentro do escopo. Valida o catálogo inteiro conforme seus campos estruturais documentados, IDs globais únicos e nomes de parâmetros únicos; exige operação e parâmetros conhecidos, todos os obrigatórios presentes, nenhum parâmetro adicional e tipo estrutural correspondente por ação. Tipos verificáveis são texto, número finito, inteiro, booleano, enum como escalar JSON, objeto, lista e referência local. No recorte experimental proposto para escalares, `null` só é aceito quando `nulo_permitido` for literalmente `true`: presença com `null` satisfaz obrigatoriedade e o valor nulo não é submetido a enum ou limites numéricos; a declaração das demais restrições ainda deve ser válida. Para referência, objeto e lista, `null` continua recusado até existirem contratos e validação próprios. Referência não nula exige objeto fechado `{tipo,id,escopo}`, tipo esperado e correspondência única no retrato. O resultado válido inclui o plano estrutural e a tabela de resoluções, sem modificar entradas. A aceitação estrutural e semântica não concede autorização nem prova que uma operação concreta suporte valor nulo.
 
 Limite deliberado: a função não interpreta restrições livres de `restricoes` para provar membro de enum, unidade, faixa numérica, nulidade, nem aplica JSON Schema aninhado de objeto/lista; esses formatos precisam de contrato executável antes de validação completa. O valor de catálogo `confirmacao: "exigida"` permanece apenas um dado estrutural histórico e não faz este preflight pedir aprovação; a decisão vigente é encaminhar pedidos completos ao executor sem confirmação adicional, mantendo ACL e revalidação nesse componente. Assim, aprovação estrutural não comprova validade semântica, autorização, consentimento vigente, capacidade, revisão ou segurança do despacho. A fila simulada continua exigindo sua autorização injetada por ação e não deve ser conectada a efeitos reais.
 
-# Harness comum de interpretação
-
-**Decisão posterior de operação:** comandos entendidos e completos não aguardam confirmação adicional do usuário; passam pelas validações e ACL do executor. Ambiguidade ou dados insuficientes não geram efeito. Perguntas interativas para esclarecer pedidos são uma evolução futura. Referências abaixo à confirmação de proposta ou ao fluxo interativo de esclarecimento são históricas e não definem requisito inicial; consentimento para uso de provedor e observação do efeito da mesa são conceitos distintos. A decisão não altera a integração existente.
-
 ## Fronteiras e evidências
 
-O harness recebe um único texto digitado ou transcrito, prepara projeção autorizada e catálogo, consulta o adapter selecionado e valida sintaticamente o resultado. `origem_voz` referencia a interface de origem configurada; o vínculo por microfone é uma implementação proposta dessa interface, não uma identidade de falante. A interface coleta entrada e apresenta proposta ou esclarecimento; a captura de voz e o Whisper produzem texto, sem autenticar falante. O catálogo descreve operações efetivamente disponíveis e seus parâmetros; o adapter traduz a porta comum para o fornecedor e não acessa banco ou mesa. O [executor](aplicacao/executor-operacoes.md) coordena identidade, ACL, confirmação e despacho explícito para os casos de uso; estes validam invariantes e usam portas de persistência ou mesa. O adapter da mesa traduz comandos para seu equipamento. Não executar shell ou código recebido de modelo; seleção explícita, sem fallback automático.
+O harness recebe um único texto digitado ou transcrito, prepara projeção autorizada e catálogo, consulta o adapter selecionado e valida sintaticamente o resultado. `origem_voz` referencia a interface de origem configurada; o vínculo por microfone é uma implementação proposta dessa interface, não uma identidade de falante. A interface coleta a entrada. Na voz, a captura fornece áudio à transcrição, que não autentica o falante. O catálogo descreve operações efetivamente disponíveis e seus parâmetros; o adapter traduz a porta comum para o fornecedor e não acessa banco ou mesa. O [executor](aplicacao/executor-operacoes.md) coordena identidade, ACL, revalidação e despacho explícito para os casos de uso; estes validam invariantes e usam portas de persistência ou mesa. O adapter da mesa traduz comandos para seu equipamento. Não executar shell ou código recebido de modelo; seleção explícita, sem fallback automático.
 
-O código atual em `src/jev-provider.js` usa parser local e escolha Jev concordante; `src/jev-mixed-batch.js` recebe projeções canônicas de 2–4 itens, sem interpretação independente do texto original. Há lotes limitados com confirmação e revalidação no serviço; [integração atual](../historico/sistema-anterior/especificacoes/integracao-jev.md) e [matriz](../historico/jev/matriz.md) registram limites e testes. Isso não implementa este contrato. Sessões e retornos da implementação antiga não são automaticamente equivalentes a evento e saída dos novos domínios.
+O [adaptador Jev da reconstrução](integracoes/adapters/jev.md) tem contrato próprio. A [integração Jev do sistema anterior](../historico/sistema-anterior/especificacoes/integracao-jev.md) e sua [matriz](../historico/jev/matriz.md) registram os fluxos do protótipo.
 
 ## Contratos estruturados propostos
 
@@ -461,7 +451,7 @@ Os blocos seguintes usam a convenção documental `soundcraft.entidade.v1`; `har
         {
           "nome": "confirmacao",
           "tipo": "enum",
-          "restricoes": "obrigatorio; exigida ou politica_local"
+          "restricoes": "Obrigatório no formato v1. Usar politica_local nos catálogos novos. O valor exigida é aceito por compatibilidade estrutural. O campo não solicita aprovação nem concede autorização"
         },
         {
           "nome": "revisao_exigida",
@@ -665,17 +655,17 @@ Há divergência documental ainda pendente: esta especificação existente nomei
 
 O resultado é uma união exclusiva: `proposta` exige pelo menos uma ação e os dois outros campos nulos; `esclarecimento` exige ações vazias, objeto de esclarecimento e erro nulo; `erro` exige ações vazias, esclarecimento nulo e objeto de erro; `cancelado` exige ações vazias e ambos nulos. `nao_autorizado` pode ser produzido pelo serviço local ao compor o resultado, nunca concedido ou decidido pela LLM. O harness gera `cancelado` ao receber cancelamento local e descarta qualquer resposta tardia; deve solicitar interrupção ao transporte quando possível. Abort não garante término do processamento remoto ou ausência de cobrança.
 
-O serviço guarda fora da projeção o contexto do ator resolvido pelo sistema, a revisão imutável da seleção do provedor, consentimento e associação da proposta ao pedido. Na voz por microfone, o ator é o participante da atribuição persistida, sem autenticação do falante; a identificação das demais interfaces permanece a definir. Confere vínculos e revogação antes da chamada, ao receber resultado e antes de cada execução. O identificador no JSON não é prova de identidade nem autorização. Se uma fonte não puder ser lida, o retrato é parcial; se a informação necessária estiver ausente, deve ser solicitada ou o pedido recusado. Fontes não atômicas não formam uma revisão transacional comum. A disponibilidade de versões confiáveis, o tempo máximo de validade e o mecanismo de concessão/revogação ainda dependem de contratos e testes locais.
+O serviço guarda fora da projeção o contexto do ator resolvido pelo sistema, a revisão imutável da seleção do provedor, consentimento e associação da proposta ao pedido. Na voz por microfone, o ator é o participante da atribuição persistida, sem autenticação do falante; a identificação das demais interfaces permanece a definir. Confere vínculos e revogação antes da chamada, ao receber resultado e antes de cada execução. O identificador no JSON não é prova de identidade nem autorização. Se uma fonte não puder ser lida, o retrato é parcial. Recusar quando faltar informação necessária. Fontes não atômicas não formam uma revisão transacional comum. A disponibilidade de versões confiáveis, o tempo máximo de validade e o mecanismo de concessão/revogação ainda dependem de contratos e testes locais.
 
 ## Gestão do contexto e execução
 
 O retrato é montado a partir das fontes locais autorizadas. Evento pode referenciar participantes, etapas e usos de equipamento; uso pode ser coletivo, sem pessoa. Mesa possui canais e saídas digitais; envio relaciona canal e saída, sem confundir seu fader com o fader geral. São modelos propostos; relações, capacidades e identificadores só são incluídos quando uma fonte local os comprova. Para voz, o participante e seus papéis são resolvidos pelo vínculo persistido e ACL, não pela LLM ou por autenticação de falante; o vínculo não prova quem fala. A etapa não altera automaticamente os acessos, conforme [gestão de acesso](dominio/acesso/gestao-acesso.md).
 
-O escopo pretendido é enviar catálogo completo **disponibilizado ao solicitante** e retrato operacional autorizado, mediante consentimento. O serviço decide quais campos podem sair; segredos, credenciais, tokens e backups são excluídos. IP, retenção do fornecedor, orçamento, limites exatos, cache e critério de expiração exigem decisão; até então não liberar envio dos dados correspondentes por presunção. Não interpretar omissão por privacidade como inexistência; se faltar dado necessário ou tamanho exceder o limite conhecido, solicitar esclarecimento ou retornar `limite`; não cortar nem executar parcialmente. Uma nova chamada ou fragmentação exige política e consentimento adequados, sem repetição automática. A seleção do provedor é explícita; alteração durante espera invalida resultado.
+O escopo pretendido é enviar catálogo completo **disponibilizado ao solicitante** e retrato operacional autorizado, mediante consentimento. O serviço decide quais campos podem sair; segredos, credenciais, tokens e backups são excluídos. IP, retenção do fornecedor, orçamento, limites exatos, cache e critério de expiração exigem decisão; até então não liberar envio dos dados correspondentes por presunção. Não interpretar omissão por privacidade como inexistência; recusar o pedido se faltar dado necessário. Se o tamanho exceder o limite conhecido, retornar `limite`. Não cortar nem executar parcialmente. Uma nova chamada ou fragmentação exige política e consentimento adequados, sem repetição automática. A seleção do provedor é explícita; alteração durante espera invalida resultado.
 
-O serviço recebe proposta somente se todos os IDs, versões, campos e parâmetros forem válidos, o pedido completo estiver representado e a associação ação/alvo/valor estiver demonstrada pela estratégia e testes. Validade estrutural não comprova intenção, correção semântica ou autorização. Ausência, homônimos, negação com escopo incerto, parâmetros ou unidades implícitos geram esclarecimento, sem executar subconjunto. Nenhuma pontuação concede acesso. Identidade e ACL são locais e verificadas também para leitura de dados e retorno de resultados.
+O serviço recebe proposta somente se todos os IDs, versões, campos e parâmetros forem válidos, o pedido completo estiver representado e a associação ação/alvo/valor estiver demonstrada pela estratégia e testes. Validade estrutural não comprova intenção, correção semântica ou autorização. Ausência, homônimos, negação com escopo incerto, parâmetros ou unidades implícitos impedem a execução do lote. Nenhuma pontuação concede acesso. Identidade e ACL são locais e verificadas também para leitura de dados e retorno de resultados.
 
-O executor apresenta efeitos e solicita confirmação quando exigida; vincula-a à proposta e revisões. Antes de cada ação revalida identidade, ACL, capacidade, referência, política, revisões e confirmação aplicáveis. Uma lista é sequencial e para no primeiro erro, recusa, cancelamento ou contexto obsoleto; os itens anteriores conservam seus efeitos e posteriores são não tentados. Para uma ação já enviada, cancelamento não prova que não ocorreu; retorno deve distinguir sucesso local confirmado, envio sem confirmação física, entrega desconhecida e não tentado. Não repetir comandos de entrega incerta nem presumir rollback ou transação entre SQLite e mesa. O formato exato dos resultados de execução e a atomicidade de cada operação pertencem ao executor e seguem pendentes.
+O executor revalida identidade, ACL, capacidade, referência, política e as revisões aplicáveis imediatamente antes de cada ação. Um pedido completo e autorizado segue para despacho sem aprovação adicional. Uma lista é sequencial e para no primeiro erro, recusa, cancelamento ou contexto obsoleto; os itens anteriores conservam seus efeitos e posteriores são não tentados. Para uma ação já enviada, cancelamento não prova que não ocorreu; retorno deve distinguir sucesso local confirmado, envio sem confirmação física, entrega desconhecida e não tentado. Não repetir comandos de entrega incerta nem presumir rollback ou transação entre SQLite e mesa. O formato exato dos resultados de execução e a atomicidade de cada operação pertencem ao executor e seguem pendentes.
 
 ## Exemplos de contrato
 
@@ -965,7 +955,7 @@ Todos os IDs, operações e valores seguintes são **fictícios**, exclusivament
         ],
         "efeito": "mesa",
         "capacidade": "exemplo.mute",
-        "confirmacao": "exigida",
+        "confirmacao": "politica_local",
         "revisao_exigida": true
       },
       {
@@ -999,7 +989,7 @@ Todos os IDs, operações e valores seguintes são **fictícios**, exclusivament
         ],
         "efeito": "mesa",
         "capacidade": "exemplo.envio_relativo",
-        "confirmacao": "exigida",
+        "confirmacao": "politica_local",
         "revisao_exigida": true
       }
     ]
@@ -1058,7 +1048,7 @@ Todos os IDs, operações e valores seguintes são **fictícios**, exclusivament
 }
 ```
 
-Verificar referência, capacidade de mute, ACL, revisão e confirmação. Envio à mesa não comprova efeito.
+Verificar referência, capacidade de mute, ACL e revisão antes do despacho. Registrar o estado observado separadamente do envio à mesa.
 
 ### Duas ações
 
@@ -1121,7 +1111,7 @@ Verificar referência, capacidade de mute, ACL, revisão e confirmação. Envio 
 
 A proposta inteira só é aceitável após verificar associação e ordem conforme estratégia testada; nenhuma verificação elimina a possibilidade de erro semântico; o ajuste relativo também exige observação atual e revisão do envio. Como não há essa observação no retrato ilustrado, a execução deve ser bloqueada até consulta autorizada e nova revisão; nunca inventar nível.
 
-### Ambiguidade
+### Ambiguidade — formato de esclarecimento para evolução futura
 
 ```json
 {
@@ -1185,7 +1175,7 @@ Sem canal, saída e quantidade verificáveis, nenhuma ação é proposta ou apli
 }
 ```
 
-Sem proposta, confirmação ou execução; o prazo não garante que o provedor não tenha processado ou cobrado a chamada.
+O timeout impede proposta e execução locais. O provedor pode ter processado ou cobrado a chamada.
 
 ## Protocolos, interoperabilidade e avaliação
 

@@ -204,10 +204,18 @@ export function validarEstado(estado, { raiz = process.cwd(), existe, codigoFont
   });
 
   marcos.forEach((m, i) => {
-    if (!objeto(m) || m.andamento !== 'concluido') return;
-    for (const id of Array.isArray(m.entregas) ? m.entregas : []) {
+    if (!objeto(m) || !Array.isArray(m.entregas)) return;
+    const c = `marcos[${nome(m, i)}]`;
+    const posteriores = new Set(m.entregas);
+    for (const id of m.entregas) {
+      posteriores.delete(id);
+      for (const dep of grafo.get(id) ?? []) {
+        if (posteriores.has(dep)) erro(`${c}.entregas`, `${id} deve vir depois de sua dependência ${dep}`);
+      }
+
+      if (m.andamento !== 'concluido') continue;
       const e = entregas.find((x) => objeto(x) && x.id === id);
-      if (e && !['concluido', 'descartado'].includes(e.andamento)) erro(`marcos[${nome(m, i)}].andamento`, `marco concluido com entrega ${id} em ${e.andamento}`);
+      if (e && !['concluido', 'descartado'].includes(e.andamento)) erro(`${c}.andamento`, `marco concluido com entrega ${id} em ${e.andamento}`);
     }
   });
 

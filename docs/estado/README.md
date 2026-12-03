@@ -96,6 +96,7 @@ Campos de lista vazios podem ser omitidos. Caminhos são relativos à raiz do re
 - `formato` igual a `soundcraft.estado.v1`; IDs únicos no padrão `MAIÚSCULAS-COM-HÍFEN` (`M` + número para marcos, `PU-` + número para pendências).
 - Valores de enumeração válidos; datas `AAAA-MM-DD` válidas.
 - Referências existentes: `depende_de`, `marcos[].entregas`, `pendencias_usuario`; sem ciclos em `depende_de`; cada entrega em no máximo um marco; marco `concluido` só com entregas `concluido` ou `descartado`.
+- Uma dependência no mesmo marco deve aparecer antes da entrega que depende dela.
 - A relação entre entrega e pendência do usuário vive só em `entregas[].pendencias_usuario`; o "Bloqueia" das pendências é derivado na geração.
 - Caminhos relativos à raiz, com `/`, sem `..`, `.` ou barra inicial.
 - Caminhos de `spec`, `codigo` e `testes` existem.

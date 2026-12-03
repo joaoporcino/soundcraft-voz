@@ -56,6 +56,9 @@ test('referência inexistente em pendencias_usuario e marcos', () => {
   contem(validar((e) => { e.pendencias[0].bloqueia = ['MESA-X']; }), 'pendencias[PU-01].bloqueia: campo desconhecido');
   contem(validar((e) => { e.marcos[0].entregas.push('NADA'); }), 'marcos[M1].entregas');
 });
+test('dependência do mesmo marco deve preceder a entrega', () => {
+  contem(validar((e) => e.marcos[0].entregas.reverse()), 'MESA-X deve vir depois de sua dependência BASE');
+});
 test('ciclo em depende_de', () => contem(validar((e) => { ent(e, 'BASE').depende_de = ['MESA-X']; }), 'ciclo'));
 test('entrega em dois marcos', () => contem(validar((e) => { e.marcos.push({ ...e.marcos[0], id: 'M2' }); }), 'já pertence ao marco M1'));
 test('marco sem critério de saída', () => contem(validar((e) => { e.marcos[0].criterio_saida = []; }), 'marcos[M1].criterio_saida'));

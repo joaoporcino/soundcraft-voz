@@ -571,7 +571,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Sem migração, instalador, recuperação de falha de energia ou suporte multiprocesso
   - CHECK e collation não verificados
 - **Critério de promoção:** comprovar abertura sem criação em Windows e Linux nas versões suportadas e proteger a troca de arquivo, com teste e CI verde
-- **Próximo passo:** Ensaiar abertura gravável sem criação no Node 22.13 e no Linux
+- **Próximo passo:** Ensaiar a abertura gravável sem criação nas versões e plataformas suportadas. Demonstrar que a troca do arquivo entre reserva ou validação e abertura é impedida ou recusada sem alterar o arquivo substituto
 - **Bloqueio:** Não há abertura gravável sem criação demonstrada nas versões e plataformas suportadas (URI mode=rw só ensaiada em Windows com Node 24.21) nem proteção contra troca do arquivo entre a reserva e a abertura; o fluxo não pode ser usado sobre caminhos de dados reais.
 
 ### EVENTO-REVISAO-DURAVEL
@@ -586,7 +586,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - Não cria transação com ACL ou mesa; restauração de backup e exclusão externa não cobertas
   - O código reside em arquivos de PERSIST-EVENTOS e BANCO-LOCAL-ARQUIVO (um caminho de codigo só pertence a uma entrega); por isso o nível simulado não é registrado aqui apesar dos testes
-- **Próximo passo:** Retomar em M3: integrar a revisão ao retrato, recuperar o último evento no arranque e mover os caminhos de código para esta entrega para subir a simulado
+- **Próximo passo:** Usar a leitura conjunta de evento e revisão já implementada no SQLite v2 para integrar o token ao HARNESS-RETRATO
 
 ### PERSIST-ACESSO
 
@@ -646,9 +646,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Evento, participantes e usos com FK composta; exclusão transacional; referência ao último evento removida com o evento; reabertura em arquivo temporário
 - **Limitações:**
-  - Schema v1 sem migração; recuperação do último evento no arranque depende de APP-COMPOSICAO
+  - Schema v2 recusa v1 sem migração. Falta compor a recuperação do último evento no arranque da aplicação
 - **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir
-- **Próximo passo:** Integrar a revisão durável (EVENTO-REVISAO-DURAVEL) e recuperar o último evento no arranque
+- **Próximo passo:** Compor o repositório de eventos com o banco em arquivo quando liberado e recuperar o último evento no arranque
 
 ### PERSIST-PESSOAS
 
@@ -729,7 +729,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 - **Título:** Retrato parcial autorizado do evento
 - **Nível/andamento:** ci / proximo
-- **Depende de:** PERSIST-EVENTOS, ACL-CAMPOS
+- **Depende de:** PERSIST-EVENTOS, EVENTO-REVISAO-DURAVEL, ACL-CAMPOS
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
 - **Código:** [src/harness/retrato-evento.js](../../src/harness/retrato-evento.js)
 - **Testes:** [test/harness/retrato-evento.test.js](../../test/harness/retrato-evento.test.js)
@@ -739,7 +739,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - Sempre parcial, sem catálogo nem dados de mesa; revisões da fonte e da ACL são fixtures
 - **Critério de promoção:** usar revisões reais de EVENTO-REVISAO-DURAVEL e da ACL e ter a política de contexto definida (PU-03)
-- **Próximo passo:** Integrar a revisão durável quando commitada
+- **Próximo passo:** Ligar os tokens persistidos de evento e de ACL aos callbacks de revisão. Verificar a recusa em caso de alteração e aplicar a política de contexto (PU-03)
 
 ### HARNESS-SEMANTICA
 
@@ -889,10 +889,10 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Origem de voz por microfone da mesa
 - **Nível/andamento:** proposto / proximo
 - **Depende de:** CAPTURA-AUDIO
-- **Especificação:** [docs/especificacoes/dominio/voz/origem-voz.md](../especificacoes/dominio/voz/origem-voz.md), [docs/especificacoes/dominio/voz/origem-microfone-mesa.md](../especificacoes/dominio/voz/origem-microfone-mesa.md)
+- **Especificação:** [docs/especificacoes/dominio/voz/origem-voz.md](../especificacoes/dominio/voz/origem-voz.md), [docs/especificacoes/dominio/voz/origem-microfone-mesa.md](../especificacoes/dominio/voz/origem-microfone-mesa.md), [docs/avaliacoes.md](../avaliacoes.md)
 - **Limitações:**
   - A atribuição do microfone não autentica quem fala
-- **Próximo passo:** Validar o caminho microfone, mesa, driver e canal
+- **Próximo passo:** Validar o caminho microfone, mesa, driver e canal e definir como a aplicação identifica a etapa de passagem para habilitar e avaliar a palavra de comando (T9)
 
 ### APP-COMPOSICAO
 
@@ -1030,6 +1030,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-30 — ci: CI em Windows e Linux no commit 36efa13 da branch estrutura-controle, com lint, docs:check, docs:map:check, estado:check e npm test ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376))
   - 2026-12-03 — teste_local: Verificador exige revisão de aderência para liberação e mantém validação real obrigatória por padrão; dispensa depende de justificativa explícita e revisão humana
   - 2026-12-03 — ci: CI Windows e Linux do commit 4bbc15c para revisão e dispensa de validação real ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47121004122](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47121004122))
+  - 2026-12-03 — teste_local: O verificador rejeita dependência que vem depois da entrega dentro do mesmo marco. A suíte de estado passou com o caso de regressão. (`test/scripts/estado.test.js`)
 - **Limitações:**
   - Subseções de especificações e documentos alterados no checkout principal (evento.md, gestao-acesso.md) ainda usam os campos antigos de estado; migrar ao tocar cada um
 - **Critério de promoção:** Integrar a branch ao main e verificar o CI do main; revisar os documentos que ainda usam o formato antigo ao tocá-los

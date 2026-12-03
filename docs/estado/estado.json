@@ -76,12 +76,12 @@
         "HARNESS-PREFLIGHT",
         "HARNESS-SEMANTICA",
         "HARNESS-FILA",
+        "PERSIST-EVENTOS",
+        "EVENTO-REVISAO-DURAVEL",
         "HARNESS-RETRATO",
         "LLM-PORTA",
         "LLM-PROVEDOR-REAL",
-        "HARNESS-AVALIACAO",
-        "PERSIST-EVENTOS",
-        "EVENTO-REVISAO-DURAVEL"
+        "HARNESS-AVALIACAO"
       ]
     },
     {
@@ -90,7 +90,7 @@
       "objetivo": "Estender o piloto a todos os músicos do evento, com origem de voz modelada, palavra de comando na passagem de som e captura pela porta comum.",
       "criterio_saida": [
         "Origem de voz resolvida pelo uso do microfone no evento",
-        "Palavra de comando ativa apenas na passagem, sem disparos falsos em 15 min com música (T9)",
+        "Palavra de comando ativa apenas na passagem, sem disparos falsos em 15 min com música (T9), conforme o roteiro de VOZ-ORIGEM",
         "Captura pela porta comum para vários canais com detector de voz",
         "Medição de latência registrada"
       ],
@@ -1016,7 +1016,7 @@
       ],
       "bloqueio": "Não há abertura gravável sem criação demonstrada nas versões e plataformas suportadas (URI mode=rw só ensaiada em Windows com Node 24.21) nem proteção contra troca do arquivo entre a reserva e a abertura; o fluxo não pode ser usado sobre caminhos de dados reais.",
       "criterio_promocao": "comprovar abertura sem criação em Windows e Linux nas versões suportadas e proteger a troca de arquivo, com teste e CI verde",
-      "proximo_passo": "Ensaiar abertura gravável sem criação no Node 22.13 e no Linux"
+      "proximo_passo": "Ensaiar a abertura gravável sem criação nas versões e plataformas suportadas. Demonstrar que a troca do arquivo entre reserva ou validação e abertura é impedida ou recusada sem alterar o arquivo substituto"
     },
     {
       "id": "PERSIST-PESSOAS",
@@ -1166,10 +1166,10 @@
         }
       ],
       "limitacoes": [
-        "Schema v1 sem migração; recuperação do último evento no arranque depende de APP-COMPOSICAO"
+        "Schema v2 recusa v1 sem migração. Falta compor a recuperação do último evento no arranque da aplicação"
       ],
       "criterio_promocao": "ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir",
-      "proximo_passo": "Integrar a revisão durável (EVENTO-REVISAO-DURAVEL) e recuperar o último evento no arranque",
+      "proximo_passo": "Compor o repositório de eventos com o banco em arquivo quando liberado e recuperar o último evento no arranque",
       "pendencias_usuario": [
         "PU-08"
       ]
@@ -1198,7 +1198,7 @@
         "Não cria transação com ACL ou mesa; restauração de backup e exclusão externa não cobertas",
         "O código reside em arquivos de PERSIST-EVENTOS e BANCO-LOCAL-ARQUIVO (um caminho de codigo só pertence a uma entrega); por isso o nível simulado não é registrado aqui apesar dos testes"
       ],
-      "proximo_passo": "Retomar em M3: integrar a revisão ao retrato, recuperar o último evento no arranque e mover os caminhos de código para esta entrega para subir a simulado",
+      "proximo_passo": "Usar a leitura conjunta de evento e revisão já implementada no SQLite v2 para integrar o token ao HARNESS-RETRATO",
       "testes": [
         "test/integracoes/revisao-evento-sqlite.test.js"
       ]
@@ -1790,6 +1790,7 @@
       "andamento": "proximo",
       "depende_de": [
         "PERSIST-EVENTOS",
+        "EVENTO-REVISAO-DURAVEL",
         "ACL-CAMPOS"
       ],
       "spec": [
@@ -1818,7 +1819,7 @@
         "Sempre parcial, sem catálogo nem dados de mesa; revisões da fonte e da ACL são fixtures"
       ],
       "criterio_promocao": "usar revisões reais de EVENTO-REVISAO-DURAVEL e da ACL e ter a política de contexto definida (PU-03)",
-      "proximo_passo": "Integrar a revisão durável quando commitada",
+      "proximo_passo": "Ligar os tokens persistidos de evento e de ACL aos callbacks de revisão. Verificar a recusa em caso de alteração e aplicar a política de contexto (PU-03)",
       "pendencias_usuario": [
         "PU-03"
       ]
@@ -2088,12 +2089,13 @@
       ],
       "spec": [
         "docs/especificacoes/dominio/voz/origem-voz.md",
-        "docs/especificacoes/dominio/voz/origem-microfone-mesa.md"
+        "docs/especificacoes/dominio/voz/origem-microfone-mesa.md",
+        "docs/avaliacoes.md"
       ],
       "limitacoes": [
         "A atribuição do microfone não autentica quem fala"
       ],
-      "proximo_passo": "Validar o caminho microfone, mesa, driver e canal",
+      "proximo_passo": "Validar o caminho microfone, mesa, driver e canal e definir como a aplicação identifica a etapa de passagem para habilitar e avaliar a palavra de comando (T9)",
       "pendencias_usuario": [
         "PU-02"
       ]
@@ -2258,6 +2260,12 @@
           "data": "2026-12-03",
           "descricao": "CI Windows e Linux do commit 4bbc15c para revisão e dispensa de validação real",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/47121004122"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-03",
+          "descricao": "O verificador rejeita dependência que vem depois da entrega dentro do mesmo marco. A suíte de estado passou com o caso de regressão.",
+          "ref": "test/scripts/estado.test.js"
         }
       ],
       "criterio_promocao": "Integrar a branch ao main e verificar o CI do main; revisar os documentos que ainda usam o formato antigo ao tocá-los",

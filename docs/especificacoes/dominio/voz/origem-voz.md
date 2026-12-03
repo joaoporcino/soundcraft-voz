@@ -2,7 +2,7 @@
 nome: "Origem de comando de voz"
 resumo: "Interface proposta para vínculos de origem de comandos de voz configurados por evento."
 status: "em_construcao"
-ultima_alteracao: "2026-11-30"
+ultima_alteracao: "2026-12-03"
 links_referencia: ["origem-microfone-mesa.md", "../eventos/evento.md", "../acesso/gestao-acesso.md", "../../integracoes/capturador-audio.md"]
 ---
 ## Situação atual
@@ -37,15 +37,19 @@ Uma origem configura, para um evento, um vínculo por meio do qual áudio pode s
     "modelo.evento"
   ],
   "operacoes": "nao definidas",
-  "limitacoes": "Interface proposta nao implementada; identidade, discriminacao das implementacoes, persistencia, metodo, autenticacao, confirmacao e revisoes pendentes."
+  "limitacoes": "Interface proposta nao implementada; identidade, discriminacao das implementacoes, persistencia, metodo, autenticacao e revisoes pendentes."
 }
 ```
 
 ## Relações e regras
 
-A implementação por microfone referencia o uso do equipamento no evento e o canal de captura; equipamento e participante são obtidos pelo uso. Por decisão do usuário, aplica-se o perfil do participante da última atribuição persistida, sem autenticar o falante; mudança explícita exige revalidação. Isso não comprova quem falou: qualquer pessoa no microfone pode usar os acessos associados. ACL e confirmação pertencem à [gestão de acesso](../acesso/gestao-acesso.md) e ao executor.
+A implementação por microfone referencia o uso do equipamento no evento e o canal de captura; equipamento e participante são obtidos pelo uso. Por decisão do usuário, aplica-se o perfil do participante da última atribuição persistida, sem autenticar o falante; mudança explícita exige revalidação. Isso não comprova quem falou: qualquer pessoa no microfone pode usar os acessos associados. A autorização e a revalidação pertencem à [gestão de acesso](../acesso/gestao-acesso.md) e ao executor.
 
 A [interface de captura](../../integracoes/capturador-audio.md) descreve como obter o áudio, não substitui esta interface de domínio nem identifica o falante. O harness interpreta texto e não concede autorização. Uma implementação futura de origem pode ter outro modo de vínculo, ainda não especificado. O tipo discriminador e a identidade permanecem pendentes. A decisão proposta é reter vínculos configurados entre sessões; mecanismo e esquema de persistência não estão implementados.
+
+## Palavra de comando no M4
+
+A aplicação habilita a palavra de comando apenas durante a passagem de som e para origens de voz habilitadas. Uma etapa desconhecida ou fora da passagem mantém o acionamento desabilitado. A etapa e a palavra ouvida não concedem permissões. A execução segue as verificações de origem, ator, alvo e ACL. A origem confiável da etapa e o mecanismo de detecção ainda precisam ser definidos. O [roteiro T9](../../../avaliacoes.md#t9--palavra-de-comando-na-passagem-de-som) avalia a ativação e a desativação.
 
 ## Histórico da decisão
 

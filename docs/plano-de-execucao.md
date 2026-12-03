@@ -104,12 +104,12 @@ Texto livre é interpretado por um provedor LLM real configurado no harness e ex
 | [HARNESS-PREFLIGHT](estado/entregas.md#harness-preflight) | Preflight e resolução de referências de lote | ci | proximo |
 | [HARNESS-SEMANTICA](estado/entregas.md#harness-semantica) | Validação semântica de lote e envelope | ci | proximo |
 | [HARNESS-FILA](estado/entregas.md#harness-fila) | Fila sequencial de ações | ci | proximo |
+| [PERSIST-EVENTOS](estado/entregas.md#persist-eventos) | Persistência de eventos e último evento selecionado | ci | proximo |
+| [EVENTO-REVISAO-DURAVEL](estado/entregas.md#evento-revisao-duravel) | Revisão durável do agregado de evento | contrato | pausado |
 | [HARNESS-RETRATO](estado/entregas.md#harness-retrato) | Retrato parcial autorizado do evento | ci | proximo |
 | [LLM-PORTA](estado/entregas.md#llm-porta) | Porta comum de interpretação com provedores | ci | proximo |
 | [LLM-PROVEDOR-REAL](estado/entregas.md#llm-provedor-real) | Provedor LLM real configurado | proposto | proximo |
 | [HARNESS-AVALIACAO](estado/entregas.md#harness-avaliacao) | Avaliação repetível de interpretação | proposto | proximo |
-| [PERSIST-EVENTOS](estado/entregas.md#persist-eventos) | Persistência de eventos e último evento selecionado | ci | proximo |
-| [EVENTO-REVISAO-DURAVEL](estado/entregas.md#evento-revisao-duravel) | Revisão durável do agregado de evento | contrato | pausado |
 
 ### M4 — Voz para toda a equipe (proximo)
 
@@ -118,7 +118,7 @@ Estender o piloto a todos os músicos do evento, com origem de voz modelada, pal
 **Critérios de saída:**
 
 - Origem de voz resolvida pelo uso do microfone no evento
-- Palavra de comando ativa apenas na passagem, sem disparos falsos em 15 min com música (T9)
+- Palavra de comando ativa apenas na passagem, sem disparos falsos em 15 min com música (T9), conforme o roteiro de VOZ-ORIGEM
 - Captura pela porta comum para vários canais com detector de voz
 - Medição de latência registrada
 

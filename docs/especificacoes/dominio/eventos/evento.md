@@ -2,14 +2,12 @@
 nome: "Evento"
 resumo: "Modelo proposto de evento, equipe escalada, estados configuráveis e uso atual de equipamentos."
 status: "em_construcao"
-ultima_alteracao: "2026-11-29"
+ultima_alteracao: "2026-12-03"
 links_referencia: ["../pessoas/equipe.md", "../pessoas/papel.md", "../mesa/equipamento-mesa.md", "https://www.harmanaudio.in/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwce13b735/pdfs/Soundcraft_ui24r_Manual_V1.0_Web.pdf"]
 ---
 ## Situação atual
 
-- Estado: Modelo completo de Evento e persistência durável continuam propostos; há recortes experimentais de participante, uso e evento com seleção referencial em SQLite em memória.
-- Integração: Os recortes usam IDs opacos e compõem cadastros experimentais na mesma conexão; não acessam tabelas anteriores, executor ou banco de produção.
-- Validação: Testes automatizados cobrem os recortes em memória, vínculos, exclusão e rollback; não validam recuperação após reinício, ACL ou equipamento físico.
+- Entregas: DOMINIO-EVENTOS, PERSIST-EVENTOS, EVENTO-REVISAO-DURAVEL
 
 # Evento
 
@@ -17,9 +15,9 @@ links_referencia: ["../pessoas/equipe.md", "../pessoas/papel.md", "../mesa/equip
 
 O retrato de evento precisa de uma revisão durável que cubra a existência do evento e seus participantes, papéis efetivos e usos de equipamento. O token deve distinguir instâncias distintas mesmo se um ID excluído for reutilizado, e mudar na mesma transação de qualquer alteração desses vínculos, inclusive exclusão indireta de uso. Uma leitura do agregado e do token deve ocorrer no mesmo snapshot SQLite; falha, corrupção, ausência ou token anterior não demonstram atualidade. A seleção do último evento é estado separado e não altera a revisão de conteúdo do evento. A revisão não autentica o ator, não cobre alterações da ACL nem torna o efeito numa mesa externa atômico.
 
-Para esta fatia experimental, o schema v2 novo terá tabela de revisão com encarnação inteira monotônica `AUTOINCREMENT`, evento único e contador inteiro não negativo; apagar e recriar o mesmo ID gera outra encarnação na mesma base. Triggers no SQLite atualizam o contador quando participantes, papéis ou usos mudam, inclusive por outra operação local; cada mutação de linha pode incrementá-lo, sem prometer um incremento por transação. A criação e exclusão do evento criam e removem sua revisão na mesma transação. O último evento selecionado não altera esse contador. O consumidor recebe o agregado e o par de revisão na mesma transação de leitura. Tokens obtidos antes de restaurar ou substituir a base não devem ser reutilizados; restauração e identidade global da base seguem pendentes. Não se presume proteção contra alteração deliberada do schema, SQL externo não controlado ou substituição concorrente do arquivo.
+Para esta fatia experimental, o schema v2 define uma tabela de revisão com encarnação inteira monotônica `AUTOINCREMENT`, evento único e contador inteiro não negativo; apagar e recriar o mesmo ID gera outra encarnação na mesma base. Triggers no SQLite atualizam o contador quando participantes, papéis ou usos mudam, inclusive por outra operação local; cada mutação de linha pode incrementá-lo, sem prometer um incremento por transação. A criação e exclusão do evento criam e removem sua revisão na mesma transação. O último evento selecionado não altera esse contador. O consumidor recebe o agregado e o par de revisão na mesma transação de leitura. Tokens obtidos antes de restaurar ou substituir a base não devem ser reutilizados; restauração e identidade global da base seguem pendentes. Não se presume proteção contra alteração deliberada do schema, SQL externo não controlado ou substituição concorrente do arquivo.
 
-O banco experimental existente é v1. A criação passa a gerar v2; reabertura v1 deve ser recusada sem alteração, até existir migração explícita validada. Não abrir ou migrar automaticamente banco anterior ou real. Verificar a presença e definição dos triggers e tratar revisão ausente, overflow ou corrupção como erro sem efeito. A revisão local não é autorização e não substitui a verificação da ACL.
+A criação usa o schema v2. Recusar a reabertura em v1 sem modificar o arquivo até existir migração explícita validada. Não abrir ou migrar automaticamente banco anterior ou real. Verificar a presença e definição dos triggers e tratar revisão ausente, overflow ou corrupção como erro sem efeito. A revisão local não é autorização e não substitui a verificação da ACL.
 
 Contadores e encarnações expostos a JavaScript devem ser inteiros seguros; exceder o limite deve falhar sem alteração parcial. Uma atualização que mova vínculo entre eventos invalida ambos os eventos, uma única vez por evento para a linha. Escritas SQL arbitrárias, incluindo `REPLACE`, não fazem parte do contrato de aplicação: caso sejam admitidas futuramente, seu comportamento e `recursive_triggers` devem ser especificados e testados; a revisão não deve ser divulgada como proteção contra SQL não controlado.
 
