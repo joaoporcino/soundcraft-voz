@@ -1509,7 +1509,7 @@
       "id": "APP-COMPOSICAO",
       "titulo": "Composição da aplicação",
       "area": "interfaces",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "em_andamento",
       "depende_de": [
         "SOUNDCRAFT-OBSERVACOES",
@@ -1524,7 +1524,7 @@
         "Fontes de canal e envio têm ciclos de assinatura separados; consolidar sem perder isolamento e testes",
         "Projeções e conjuntos de gerações não possuem limite de memória"
       ],
-      "proximo_passo": "Testar no CI e integrar consulta temporizada ao fork e à CLI de leitura",
+      "proximo_passo": "Integrar consulta temporizada ao fork e à CLI de leitura",
       "codigo": [
         "src/aplicacao/composicao-leitura-mesa.js",
         "src/integracoes/adapters/soundcraft-ui-observacoes-envio.js",
@@ -1567,6 +1567,12 @@
           "tipo": "teste_local",
           "data": "2026-12-03",
           "descricao": "Consulta temporizada de transporte injetado recusa disconnect sem OPEN e invalida dados em mudança de status durante coleta"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-03",
+          "descricao": "CI Windows e Linux do commit b2df5e4 para consulta temporizada",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/47129654791"
         }
       ],
       "criterio_promocao": "CI verde Windows e Linux, integração com fork e CLI e leitura física autorizada"

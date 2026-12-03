@@ -101,7 +101,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
-| [APP-COMPOSICAO](#app-composicao) | Composição da aplicação | simulado | em_andamento |
+| [APP-COMPOSICAO](#app-composicao) | Composição da aplicação | ci | em_andamento |
 | [EXECUTOR-MUTE-ENVIO](#executor-mute-envio) | Executor isolado de mute de envio | ci | proximo |
 | [INTERFACE-CLI](#interface-cli) | CLI da reconstrução | proposto | proximo |
 | [INTERFACE-DISPATCH](#interface-dispatch) | Despachante de operações das interfaces | ci | proximo |
@@ -888,7 +888,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### APP-COMPOSICAO
 
 - **Título:** Composição da aplicação
-- **Nível/andamento:** simulado / em_andamento
+- **Nível/andamento:** ci / em_andamento
 - **Depende de:** SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-FORK-EMPACOTAMENTO
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/arquitetura.md](../arquitetura.md)
 - **Código:** [src/aplicacao/composicao-leitura-mesa.js](../../src/aplicacao/composicao-leitura-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacoes-envio.js](../../src/integracoes/adapters/soundcraft-ui-observacoes-envio.js), [src/aplicacao/consulta-limitada-mesa.js](../../src/aplicacao/consulta-limitada-mesa.js)
@@ -900,12 +900,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-03 — teste_local: Leitura inbound de nível e mute de envio e canal, reconexão, callback tardio, entrada inválida e outbound sem eco, com fork e streams simulados
   - 2026-12-03 — ci: CI Windows e Linux do commit e7c4fcb para leitura de envio AUX ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47127541360](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47127541360))
   - 2026-12-03 — teste_local: Consulta temporizada de transporte injetado recusa disconnect sem OPEN e invalida dados em mudança de status durante coleta
+  - 2026-12-03 — ci: CI Windows e Linux do commit b2df5e4 para consulta temporizada ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47129654791](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47129654791))
 - **Limitações:**
   - CLI ainda não executa a consulta nem encerra o processo quando a abertura fica pendente
   - Fontes de canal e envio têm ciclos de assinatura separados; consolidar sem perder isolamento e testes
   - Projeções e conjuntos de gerações não possuem limite de memória
 - **Critério de promoção:** CI verde Windows e Linux, integração com fork e CLI e leitura física autorizada
-- **Próximo passo:** Testar no CI e integrar consulta temporizada ao fork e à CLI de leitura
+- **Próximo passo:** Integrar consulta temporizada ao fork e à CLI de leitura
 
 ### EXECUTOR-MUTE-ENVIO
 
