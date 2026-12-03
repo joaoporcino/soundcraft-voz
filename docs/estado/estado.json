@@ -1509,10 +1509,9 @@
       "id": "APP-COMPOSICAO",
       "titulo": "Composição da aplicação",
       "area": "interfaces",
-      "nivel": "proposto",
-      "andamento": "proximo",
+      "nivel": "simulado",
+      "andamento": "em_andamento",
       "depende_de": [
-        "PILOTO-CONFIG",
         "SOUNDCRAFT-OBSERVACOES",
         "SOUNDCRAFT-FORK-EMPACOTAMENTO"
       ],
@@ -1521,9 +1520,24 @@
         "docs/arquitetura.md"
       ],
       "limitacoes": [
-        "Nenhum ponto de entrada compõe adapter, banco, ACL e executor"
+        "Leitura de envio, abertura e encerramento de transporte e CLI ainda não compõem a aplicação",
+        "Projeção e conjuntos de geração não possuem limite de memória"
       ],
-      "proximo_passo": "Composição do piloto: conexão pelo fork fixado, observações, adapters de envio e encerramento, sem banco; sem cancelar conexões em OPENING"
+      "proximo_passo": "Validar composição somente de leitura no CI e implementar observação tipada de envio e CLI",
+      "codigo": [
+        "src/aplicacao/composicao-leitura-mesa.js"
+      ],
+      "testes": [
+        "test/aplicacao/composicao-leitura-mesa.test.js"
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-03",
+          "descricao": "Composição de leitura de mute e fader de canal testada com fork fixado e WebSocket falso, incluindo reconexão e parada"
+        }
+      ],
+      "criterio_promocao": "CI verde em Windows e Linux e composição subsequente da leitura de canal e envio à CLI"
     },
     {
       "id": "HARNESS-PREFLIGHT",

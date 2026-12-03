@@ -119,6 +119,10 @@ Entregas ligadas a pedal, mute e watchdog permanecem registradas para avaliaçã
 | 4. Voz para um envio | PILOTO-INTERPRETADOR, PILOTO-DIAG-PEDAL, PILOTO-CAPTURA-PEDAL, PILOTO-REGISTRO | Integrar uma intenção reconhecida ao controle da fatia 2; testar ambiguidades, ausência de comando e resultados antes do ensaio. O mecanismo de acionamento precisa ser definido antes da implementação; diagnóstico de pedal e T7 ficam para quando o pedal for escolhido. |
 | 5. Ensaio e avaliação de supressão | SOUNDCRAFT-MUTE-ENVIO-ADAPTER, SOUNDCRAFT-MUTE-CANAL, PILOTO-MUTE-FALA | Medir vazamento de fala e avaliar a necessidade de supressão antes de decidir seu mecanismo. Se a solução com mute e watchdog for adotada, revisar seu contrato, T4 e T11 antes de implementá-la. Registrar T8 e T12 e decidir a evolução do piloto. |
 
+### Composição inicial de leitura
+
+Na fatia 1, a composição recebe conexão do fork por dependência e índice explícito de canal, inicia a ponte observacional e consulta somente mute e fader desse canal. A abertura e o encerramento são responsabilidade do chamador; não invocar `disconnect()` durante `OPENING`. Eventos recebidos pelo `inbound$` alimentam a projeção existente; cada `OPEN` usa identificador de geração nunca reutilizado e outros estados invalidam a geração. A consulta retorna cópias com situação `observado`, `desconhecido` ou `desatualizado`. Parar remove assinaturas e invalida a geração, sem emitir comandos de controle. O índice e o identificador local de mesa são explícitos e não identificam o equipamento fisicamente. Essa composição inicial não recebe a configuração de controle, não decide permissões e não oferece setters; leitura de envio e CLI são entregas subsequentes da mesma fatia.
+
 A conexão usa o fork fixado. O cancelamento durante a abertura segue bloqueado (SOUNDCRAFT-CONEXAO): o piloto não cancela conexões em `OPENING`; usa prazo e reinício do processo.
 
 ## Testes na igreja
