@@ -1509,7 +1509,7 @@
       "id": "APP-COMPOSICAO",
       "titulo": "Composição da aplicação",
       "area": "interfaces",
-      "nivel": "ci",
+      "nivel": "simulado",
       "andamento": "em_andamento",
       "depende_de": [
         "SOUNDCRAFT-OBSERVACOES",
@@ -1520,18 +1520,20 @@
         "docs/arquitetura.md"
       ],
       "limitacoes": [
-        "Abertura e encerramento de transporte e CLI ainda não compõem a aplicação",
+        "CLI ainda não executa a consulta nem encerra o processo quando a abertura fica pendente",
         "Fontes de canal e envio têm ciclos de assinatura separados; consolidar sem perder isolamento e testes",
         "Projeções e conjuntos de gerações não possuem limite de memória"
       ],
-      "proximo_passo": "Compor abertura e encerramento e oferecer CLI de leitura para canal e envio",
+      "proximo_passo": "Testar no CI e integrar consulta temporizada ao fork e à CLI de leitura",
       "codigo": [
         "src/aplicacao/composicao-leitura-mesa.js",
-        "src/integracoes/adapters/soundcraft-ui-observacoes-envio.js"
+        "src/integracoes/adapters/soundcraft-ui-observacoes-envio.js",
+        "src/aplicacao/consulta-limitada-mesa.js"
       ],
       "testes": [
         "test/aplicacao/composicao-leitura-mesa.test.js",
-        "test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js"
+        "test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js",
+        "test/aplicacao/consulta-limitada-mesa.test.js"
       ],
       "evidencias": [
         {
@@ -1560,9 +1562,14 @@
           "data": "2026-12-03",
           "descricao": "CI Windows e Linux do commit e7c4fcb para leitura de envio AUX",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/47127541360"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-03",
+          "descricao": "Consulta temporizada de transporte injetado recusa disconnect sem OPEN e invalida dados em mudança de status durante coleta"
         }
       ],
-      "criterio_promocao": "CI verde em Windows e Linux; compor abertura, encerramento e CLI, e validar leitura física autorizada"
+      "criterio_promocao": "CI verde Windows e Linux, integração com fork e CLI e leitura física autorizada"
     },
     {
       "id": "HARNESS-PREFLIGHT",

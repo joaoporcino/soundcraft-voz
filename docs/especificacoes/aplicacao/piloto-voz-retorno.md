@@ -127,6 +127,8 @@ A leitura de envio é identificada pelo trio explícito mesa, índice de canal e
 
 Uma mensagem recebida que identifique o campo de envio mas contenha valor inválido ou ausente torna a observação anterior desse campo desatualizada. Uma transição de status pendente de processamento também impede apresentar a geração anterior como atual.
 
+Para uma consulta limitada, uma composição de transporte recebe conexão e composição de leitura por injeção e prazos explícitos. Inicia a leitura antes de chamar `connect()` uma única vez, acompanha `status$` e coleta os campos ao terminar o prazo de observação. `OPEN` não comprova que todos os campos chegaram; a saída conserva suas situações. Um prazo vencido durante `OPENING` retorna necessidade de encerramento do processo e não chama `disconnect()` nem inicia nova conexão. Se o último status observado for `OPEN`, pode solicitar desconexão com prazo limitado; recusa, erro, estado alterado ou prazo vencido resulta em encerramento incerto. Uma promessa resolvida de `connect()` não substitui `OPEN`. Parada invalida e remove as assinaturas locais; a composição não finaliza o processo nem executa comandos de controle. A futura CLI deve tratar encerramento incerto como falha e garantir encerramento do processo que possui a conexão.
+
 A conexão usa o fork fixado. O cancelamento durante a abertura segue bloqueado (SOUNDCRAFT-CONEXAO): o piloto não cancela conexões em `OPENING`; usa prazo e reinício do processo.
 
 ## Testes na igreja
