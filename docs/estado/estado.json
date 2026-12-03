@@ -1,40 +1,40 @@
 {
   "formato": "soundcraft.estado.v1",
-  "atualizado_em": "2026-12-02",
+  "atualizado_em": "2026-12-03",
   "limite_em_andamento": 3,
   "marcos": [
     {
       "id": "M1",
       "titulo": "Piloto de voz no retorno",
-      "objetivo": "Um músico ajusta o próprio retorno por voz no ensaio, com pedal de push-to-talk, interpretação determinística e travas, sem LLM, ACL completa ou banco; o resultado decide o desenho de M2 a M4.",
+      "objetivo": "Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transcrição, e depois o controle por voz de um músico no ensaio; avaliar o acionamento e a supressão da fala com evidências.",
       "criterio_saida": [
-        "Fases 1 a 3 da especificação piloto-voz-retorno concluídas na ordem",
-        "Testes T1 a T8 e T10 a T12 feitos na igreja e registrados como evidência",
-        "Acerto de 90% ou mais e fala → efeito em até 2 s no teste T8",
+        "Fatias 1 a 5 da especificação piloto-voz-retorno concluídas conforme seus critérios e decisões aplicáveis",
+        "T2, T5, T6, T8, T10 e T12 registrados com evidências; executar T1, T3, T4, T7 e T11 quando aplicáveis à solução escolhida",
+        "Acerto de 90% ou mais e fala → efeito em até 2 s no teste T8, após definir o protocolo de medição",
         "Nenhum comando indevido no ensaio (T12)",
         "Decisão registrada na arquitetura sobre seguir, ajustar ou abandonar a interação por voz"
       ],
       "andamento": "em_andamento",
       "entregas": [
-        "PILOTO-DIAG-USB",
-        "PILOTO-DIAG-PEDAL",
-        "PILOTO-CONFIG",
         "SOUNDCRAFT-FORK-EMPACOTAMENTO",
         "SOUNDCRAFT-OBSERVACOES",
         "SOUNDCRAFT-DIAGNOSTICO-LEITURA",
         "APP-COMPOSICAO",
         "INTERFACE-CLI",
-        "SOUNDCRAFT-TOPOLOGIA",
+        "PILOTO-CONFIG",
         "SOUNDCRAFT-ESCOPO-ENVIO",
+        "SOUNDCRAFT-TOPOLOGIA",
         "SOUNDCRAFT-FADER-ENVIO",
+        "PILOTO-TRAVAS",
+        "PILOTO-DIAG-USB",
+        "TRANSCRICAO-MOTOR-REAL",
+        "PILOTO-INTERPRETADOR",
+        "PILOTO-DIAG-PEDAL",
+        "PILOTO-CAPTURA-PEDAL",
+        "PILOTO-REGISTRO",
         "SOUNDCRAFT-MUTE-ENVIO-ADAPTER",
         "SOUNDCRAFT-MUTE-CANAL",
-        "PILOTO-TRAVAS",
-        "PILOTO-INTERPRETADOR",
-        "TRANSCRICAO-MOTOR-REAL",
-        "PILOTO-CAPTURA-PEDAL",
-        "PILOTO-MUTE-FALA",
-        "PILOTO-REGISTRO"
+        "PILOTO-MUTE-FALA"
       ]
     },
     {
@@ -2402,29 +2402,29 @@
     {
       "id": "PU-17",
       "tipo": "teste_fisico",
-      "titulo": "Visita 1: viabilidade da captura",
-      "descricao": "Na igreja, sem código novo: T1 (USB com canal mutado), T2 (mapa entrada → canal USB), T3 (mute de canal e retorno pré-fader) e T7 (dois pedais). Usar Audacity ou Reaper e um testador de teclado; seguir as regras de teste da especificação do piloto.",
+      "titulo": "Viabilidade da captura e da supressão de fala",
+      "descricao": "Na igreja, confirmar o mapeamento de entrada para canal USB (T2). Se a solução de supressão exigir, combinar também T1 e T3; seguir as regras de teste da especificação.",
       "estado": "aberta"
     },
     {
       "id": "PU-18",
       "tipo": "acesso",
-      "titulo": "Providenciar dois pedais",
-      "descricao": "Comprar ou emprestar dois pedais de push-to-talk (Bluetooth de virar partitura, MIDI sem fio ou USB que funciona como teclado) para o teste T7.",
+      "titulo": "Pedais para o piloto, se adotados",
+      "descricao": "Caso seja escolhido acionamento por pedal, providenciar os dispositivos necessários para avaliar identificação e confiabilidade no teste T7.",
       "estado": "aberta"
     },
     {
       "id": "PU-19",
       "tipo": "teste_fisico",
-      "titulo": "Visita 2: controle pela CLI",
-      "descricao": "Com a fase 2 pronta: T5 (ajuste pelo adapter), T6 (queda de rede) e T10 (travas e desfazer).",
+      "titulo": "Teste de controle pela CLI",
+      "descricao": "Com a fatia de controle pronta, combinar T5, T6 e T10, incluindo alvos e valores e restauração observada.",
       "estado": "aberta"
     },
     {
       "id": "PU-20",
       "tipo": "teste_fisico",
-      "titulo": "Visita 3: voz com a banda",
-      "descricao": "Com a fase 3 pronta: T4 (vazamento ao mutar), T11 (watchdog), T8 (acerto e latência com a banda) e T12 (ensaio com um músico).",
+      "titulo": "Avaliação de voz no ensaio",
+      "descricao": "Com o fluxo de voz pronto, combinar T8 e T12. Se a solução com mute e watchdog for adotada, revisar e combinar também T4 e T11.",
       "estado": "aberta"
     },
     {

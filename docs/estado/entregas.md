@@ -2,7 +2,7 @@
 nome: "Entregas"
 resumo: "Todas as entregas com nível, evidências, limitações e próximos passos, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-02"
+ultima_alteracao: "2026-12-03"
 links_referencia: ["estado.json","README.md","../plano-de-execucao.md"]
 ---
 

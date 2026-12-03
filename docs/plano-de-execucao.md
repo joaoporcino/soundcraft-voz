@@ -2,7 +2,7 @@
 nome: "Plano de execução"
 resumo: "Marcos, frentes em andamento, bloqueios e próximos passos da reconstrução, gerados a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-02"
+ultima_alteracao: "2026-12-03"
 links_referencia: ["estado/estado.json","estado/README.md","estado/entregas.md","suas-pendencias.md","arquitetura.md","historico/README.md"]
 ---
 
@@ -31,37 +31,37 @@ Limite: 3 simultâneas (2 em andamento).
 
 ### M1 — Piloto de voz no retorno (em_andamento)
 
-Um músico ajusta o próprio retorno por voz no ensaio, com pedal de push-to-talk, interpretação determinística e travas, sem LLM, ACL completa ou banco; o resultado decide o desenho de M2 a M4.
+Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transcrição, e depois o controle por voz de um músico no ensaio; avaliar o acionamento e a supressão da fala com evidências.
 
 **Critérios de saída:**
 
-- Fases 1 a 3 da especificação piloto-voz-retorno concluídas na ordem
-- Testes T1 a T8 e T10 a T12 feitos na igreja e registrados como evidência
-- Acerto de 90% ou mais e fala → efeito em até 2 s no teste T8
+- Fatias 1 a 5 da especificação piloto-voz-retorno concluídas conforme seus critérios e decisões aplicáveis
+- T2, T5, T6, T8, T10 e T12 registrados com evidências; executar T1, T3, T4, T7 e T11 quando aplicáveis à solução escolhida
+- Acerto de 90% ou mais e fala → efeito em até 2 s no teste T8, após definir o protocolo de medição
 - Nenhum comando indevido no ensaio (T12)
 - Decisão registrada na arquitetura sobre seguir, ajustar ou abandonar a interação por voz
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
-| [PILOTO-DIAG-USB](estado/entregas.md#piloto-diag-usb) | Diagnóstico da captura USB multicanal | contrato | proximo |
-| [PILOTO-DIAG-PEDAL](estado/entregas.md#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | proximo |
-| [PILOTO-CONFIG](estado/entregas.md#piloto-config) | Configuração do piloto em arquivo | contrato | proximo |
 | [SOUNDCRAFT-FORK-EMPACOTAMENTO](estado/entregas.md#soundcraft-fork-empacotamento) | Fork fixado da biblioteca Soundcraft | ci | proximo |
 | [SOUNDCRAFT-OBSERVACOES](estado/entregas.md#soundcraft-observacoes) | Observação de mute e fader recebidos com geração de conexão | ci | proximo |
 | [SOUNDCRAFT-DIAGNOSTICO-LEITURA](estado/entregas.md#soundcraft-diagnostico-leitura) | Diagnóstico de leitura da mesa por script | fisico | pausado |
 | [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | proposto | proximo |
 | [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | proposto | proximo |
-| [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | simulado | em_andamento |
+| [PILOTO-CONFIG](estado/entregas.md#piloto-config) | Configuração do piloto em arquivo | contrato | proximo |
 | [SOUNDCRAFT-ESCOPO-ENVIO](estado/entregas.md#soundcraft-escopo-envio) | Resolução do conjunto de envios afetados por vínculos | ci | proximo |
+| [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | simulado | em_andamento |
 | [SOUNDCRAFT-FADER-ENVIO](estado/entregas.md#soundcraft-fader-envio) | Fader absoluto de envio AUX pelo adapter | ci | proximo |
+| [PILOTO-TRAVAS](estado/entregas.md#piloto-travas) | Travas de passo, teto, frequência e desfazer | contrato | proximo |
+| [PILOTO-DIAG-USB](estado/entregas.md#piloto-diag-usb) | Diagnóstico da captura USB multicanal | contrato | proximo |
+| [TRANSCRICAO-MOTOR-REAL](estado/entregas.md#transcricao-motor-real) | Motor real de transcrição | proposto | proximo |
+| [PILOTO-INTERPRETADOR](estado/entregas.md#piloto-interpretador) | Interpretação determinística das frases do piloto | contrato | proximo |
+| [PILOTO-DIAG-PEDAL](estado/entregas.md#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | proximo |
+| [PILOTO-CAPTURA-PEDAL](estado/entregas.md#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | proximo |
+| [PILOTO-REGISTRO](estado/entregas.md#piloto-registro) | Registro local dos acionamentos do piloto | contrato | proximo |
 | [SOUNDCRAFT-MUTE-ENVIO-ADAPTER](estado/entregas.md#soundcraft-mute-envio-adapter) | Adapter de mute de envio AUX | proposto | proximo |
 | [SOUNDCRAFT-MUTE-CANAL](estado/entregas.md#soundcraft-mute-canal) | Mute de canal pelo adapter | ci | proximo |
-| [PILOTO-TRAVAS](estado/entregas.md#piloto-travas) | Travas de passo, teto, frequência e desfazer | contrato | proximo |
-| [PILOTO-INTERPRETADOR](estado/entregas.md#piloto-interpretador) | Interpretação determinística das frases do piloto | contrato | proximo |
-| [TRANSCRICAO-MOTOR-REAL](estado/entregas.md#transcricao-motor-real) | Motor real de transcrição | proposto | proximo |
-| [PILOTO-CAPTURA-PEDAL](estado/entregas.md#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | proximo |
 | [PILOTO-MUTE-FALA](estado/entregas.md#piloto-mute-fala) | Mute enquanto fala, com watchdog | contrato | proximo |
-| [PILOTO-REGISTRO](estado/entregas.md#piloto-registro) | Registro local dos acionamentos do piloto | contrato | proximo |
 
 ### M2 — Mute e fader por comando estruturado com ACL persistida (proximo)
 

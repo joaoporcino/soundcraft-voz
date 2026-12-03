@@ -1,8 +1,8 @@
 ---
 nome: "Piloto de voz no retorno"
-resumo: "Fatia vertical mínima: um músico ajusta o próprio retorno por voz com pedal de push-to-talk, interpretação determinística e travas; inclui a configuração, os comandos, a sequência de execução e o protocolo de testes na igreja."
+resumo: "Piloto incremental: leitura e controle de envio, captura, transcrição e ajuste de retorno por voz; acionamento e supressão de fala são avaliados durante o piloto."
 status: "em_construcao"
-ultima_alteracao: "2026-11-30"
+ultima_alteracao: "2026-12-03"
 links_referencia: ["../../estado/README.md", "../../arquitetura.md", "../integracoes/adapters/soundcraft-ui.md", "../../referencias/soundcraft-ui-biblioteca-7.0.3.md", "../../referencias/Manual.pdf"]
 ---
 ## Situação atual
@@ -13,18 +13,18 @@ links_referencia: ["../../estado/README.md", "../../arquitetura.md", "../integra
 
 ## Objetivo
 
-Comprovar, antes de construir ACL completa, eventos e LLM, que **um músico consegue ajustar o próprio retorno por voz durante o ensaio**, com acerto e tempo de resposta aceitáveis e sem efeitos indevidos. É o marco M1 do [estado](../../estado/README.md). O resultado decide se M2 a M4 seguem como planejados.
+Validar primeiro a leitura e o controle de um envio pela CLI, depois a captura e a transcrição, e por fim se **um músico consegue ajustar o próprio retorno por voz durante o ensaio**, com acerto e tempo de resposta aceitáveis e sem efeitos indevidos. É o marco M1 do [estado](../../estado/README.md). O resultado decide se M2 a M4 seguem como planejados.
 
 ## Escopo
 
 - Até dois músicos configurados; cada um ajusta **somente o próprio AUX de retorno**.
-- Captura pelo USB da Ui24R, acionada por **pedal de push-to-talk** ligado ao computador (Bluetooth HID, MIDI ou USB).
+- Captura pelo USB da Ui24R; pedal de push-to-talk é uma opção de acionamento a avaliar após a captura inicial.
 - Transcrição local (Whisper) e **interpretação determinística** de um conjunto fechado de frases em português.
 - Execução pelos adapters existentes: fader e mute de envio, com escopo verificado e observação da mesa.
 - Configuração em arquivo; sem banco.
 - CLI para operar e diagnosticar sem voz.
 
-Fora de escopo: LLM, ACL por perfis, eventos e etapas, banco SQLite em arquivo, resposta falada, palavra de comando (vai para M4), outros controles além de nível e mute de envio, mais de uma mesa, instalador.
+Fora de escopo: LLM, ACL por perfis, eventos e etapas, banco SQLite em arquivo, resposta falada, palavra de comando (vai para M4), outros controles além de nível e mute de envio, mais de uma mesa, instalador. Limitar e verificar o acesso aos alvos configurados continua obrigatório no piloto.
 
 ## Configuração
 
@@ -44,10 +44,10 @@ Arquivo local fora do Git (`piloto.config.json`, caminho informado à CLI). Valo
     { "nome": "pessoas", "tipo": "lista", "restricoes": "obrigatório; 1 a 2 itens; id único", "campos": [
       { "nome": "id", "tipo": "identificador", "restricoes": "obrigatório; minúsculas e hífen; único" },
       { "nome": "nome", "tipo": "texto", "restricoes": "obrigatório" },
-      { "nome": "canal_microfone", "tipo": "inteiro", "restricoes": "obrigatório; canal de entrada da mesa (1–24) do microfone da pessoa" },
-      { "nome": "canal_usb", "tipo": "inteiro", "restricoes": "obrigatório; canal de captura USB correspondente, confirmado no teste T2" },
+      { "nome": "canal_microfone", "tipo": "inteiro", "restricoes": "opcional para controle pela CLI; obrigatório antes da captura de voz; canal de entrada da mesa (1–24) do microfone da pessoa" },
+      { "nome": "canal_usb", "tipo": "inteiro", "restricoes": "opcional para controle pela CLI; obrigatório antes da captura de voz; canal de captura USB correspondente, confirmado no teste T2" },
       { "nome": "aux_retorno", "tipo": "inteiro", "restricoes": "obrigatório; AUX (1–10) do retorno da pessoa; único entre pessoas" },
-      { "nome": "pedal", "tipo": "objeto", "restricoes": "obrigatório", "campos": [
+      { "nome": "pedal", "tipo": "objeto", "restricoes": "opcional; obrigatório se o acionamento por pedal for adotado", "campos": [
         { "nome": "tipo", "tipo": "texto", "restricoes": "obrigatório; valores: hid, midi" },
         { "nome": "identificador", "tipo": "texto", "restricoes": "obrigatório; identificação do aparelho (caminho HID, nome do dispositivo MIDI) e, se necessário, tecla, canal ou CC; único entre pessoas" }
       ] }
@@ -63,7 +63,7 @@ Arquivo local fora do Git (`piloto.config.json`, caminho informado à CLI). Valo
       { "nome": "comandos_por_minuto", "tipo": "inteiro", "restricoes": "obrigatório; por pessoa; provisório: 6" },
       { "nome": "duracao_maxima_fala_ms", "tipo": "inteiro", "restricoes": "obrigatório; captura encerra mesmo com pedal pressionado; provisório: 8000" }
     ] },
-    { "nome": "transcricao", "tipo": "objeto", "restricoes": "obrigatório", "campos": [
+    { "nome": "transcricao", "tipo": "objeto", "restricoes": "opcional para controle pela CLI; obrigatório antes de transcrever", "campos": [
       { "nome": "modelo", "tipo": "texto", "restricoes": "obrigatório; modelo Whisper local; escolhido pela latência medida em T8" }
     ] },
     { "nome": "registro", "tipo": "objeto", "restricoes": "obrigatório", "campos": [
@@ -93,6 +93,8 @@ Regras:
 
 ## Push-to-talk e mute enquanto fala
 
+O fluxo abaixo é uma **proposta a avaliar**, não requisito das primeiras fatias. A decisão depende da medição de vazamento e de definir a recuperação em falhas e concorrência. Enquanto não for adotado, não se deve implementar mute automático com base neste trecho.
+
 1. Pedal pressionado: o sistema muta o canal da pessoa na master e nos envios **pré-fader** (o mute de canal não silencia AUX pré-fader, conforme o manual) e começa a capturar o `canal_usb`.
 2. Pedal solto ou `duracao_maxima_fala_ms`: encerra a captura e restaura **exatamente** os mutes que ele próprio alterou.
 3. Um **watchdog em processo separado** recebe pulsos do processo principal; sem pulso por mais de 1 s com mutes pendentes, restaura-os pela própria conexão.
@@ -105,13 +107,17 @@ Arquivo JSONL local, um item por acionamento: data/hora, pessoa, durações (fal
 
 ## Sequência de execução
 
-Executar na ordem; cada fase termina com seus critérios verificados e o estado atualizado.
+Executar as fatias na ordem; cada uma pode ser demonstrada separadamente e não libera automaticamente a seguinte. Componentes compartilhados podem ser ampliados progressivamente. As permissões e restrições de escopo devem ser verificadas antes de qualquer escrita.
+
+Entregas ligadas a pedal, mute e watchdog permanecem registradas para avaliação; se a solução for rejeitada, registrar a decisão e destiná-las conforme o estado, sem tratá-las como implementadas. A escolha do acionamento e os detalhes de supressão precisam ser resolvidos antes da fatia dependente.
 
 | Fase | Entregas | Critério de saída |
 | --- | --- | --- |
-| 1. Viabilidade | PILOTO-DIAG-USB, PILOTO-DIAG-PEDAL | Scripts só de leitura mostram nível por canal USB e qual pedal foi acionado; testes T1, T2, T3 e T7 feitos (PU-17) |
-| 2. Controle pela CLI | PILOTO-CONFIG, APP-COMPOSICAO, INTERFACE-CLI, PILOTO-TRAVAS | `piloto ajustar --pessoa X --fonte Y --delta N` executa pelo adapter com escopo verificado e travas; testes automatizados com transporte simulado e CI verde; T5, T6 e T10 feitos (PU-19) |
-| 3. Voz | PILOTO-INTERPRETADOR, PILOTO-CAPTURA-PEDAL, PILOTO-MUTE-FALA, PILOTO-REGISTRO | Pedal → captura → transcrição → interpretação → comando, com watchdog; interpretador testado com frases reais; T4, T8, T11 e T12 feitos (PU-20) |
+| 1. Leitura pela CLI | SOUNDCRAFT-FORK-EMPACOTAMENTO, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-DIAGNOSTICO-LEITURA, APP-COMPOSICAO, INTERFACE-CLI | Conectar e mostrar canal e envio identificados, distinguindo leitura atual de indisponível; testes com transporte simulado e CI. A leitura física requer PU-01. |
+| 2. Controle pela CLI | PILOTO-CONFIG, SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA, SOUNDCRAFT-FADER-ENVIO, PILOTO-TRAVAS | Ajustar um envio autorizado com limites, escopo e observação; testes simulados e CI. T5, T6 e T10 exigem PU-19 e autorização específica. |
+| 3. Captura e transcrição | PILOTO-DIAG-USB, TRANSCRICAO-MOTOR-REAL | Identificar o canal USB e transcrever sem emitir comandos; testar T2 e medir a captura e latência. T1 e T3 permanecem como investigações da supressão da fala, quando autorizadas. |
+| 4. Voz para um envio | PILOTO-INTERPRETADOR, PILOTO-DIAG-PEDAL, PILOTO-CAPTURA-PEDAL, PILOTO-REGISTRO | Integrar uma intenção reconhecida ao controle da fatia 2; testar ambiguidades, ausência de comando e resultados antes do ensaio. O mecanismo de acionamento precisa ser definido antes da implementação; diagnóstico de pedal e T7 ficam para quando o pedal for escolhido. |
+| 5. Ensaio e avaliação de supressão | SOUNDCRAFT-MUTE-ENVIO-ADAPTER, SOUNDCRAFT-MUTE-CANAL, PILOTO-MUTE-FALA | Medir vazamento de fala e avaliar a necessidade de supressão antes de decidir seu mecanismo. Se a solução com mute e watchdog for adotada, revisar seu contrato, T4 e T11 antes de implementá-la. Registrar T8 e T12 e decidir a evolução do piloto. |
 
 A conexão usa o fork fixado. O cancelamento durante a abertura segue bloqueado (SOUNDCRAFT-CONEXAO): o piloto não cancela conexões em `OPENING`; usa prazo e reinício do processo.
 
@@ -133,10 +139,11 @@ Regras para todos: canal e retorno livres, valores combinados com o técnico, le
 | T8 | 5 frases × 10 repetições por músico, em silêncio e com a banda | Reconhecimento e latência | Acerto ≥ 90%; fala → efeito ≤ 2 s | 3 |
 | T12 | Ensaio completo com um músico | A ideia funciona? | Nenhum comando indevido; músico prefere ao celular | 3 |
 
-A visita 1 não depende de código novo. O teste T9 (palavra de comando) pertence a M4.
+Os testes podem ser agrupados em visitas conforme os equipamentos disponíveis; não é necessário adquirir dois pedais para iniciar as fatias de leitura, controle ou captura. O teste T9 (palavra de comando) pertence a M4. T4 e T11 são aplicáveis à solução com mute e watchdog e dependem da decisão sobre sua adoção.
 
 ## Questões abertas
 
 - Captura multicanal no Windows: driver ASIO ou WDM e biblioteca de captura; resolvido em PILOTO-DIAG-USB.
 - Modelo de pedal (PU-18) e músicos, retornos e fontes do piloto (PU-21).
 - Guardar texto transcrito (PU-07) e escala do fader (PU-12).
+- Se mute com watchdog for adotado, reconciliar o prazo superior a 1 s sem pulso com o critério de restauração em até 1 s de T11; definir também concorrência e perda de conexão antes de implementar.

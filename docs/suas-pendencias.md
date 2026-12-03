@@ -2,7 +2,7 @@
 nome: "Suas pendências"
 resumo: "Ações e decisões que dependem do usuário, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-02"
+ultima_alteracao: "2026-12-03"
 links_referencia: ["estado/estado.json","plano-de-execucao.md"]
 ---
 
@@ -27,13 +27,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 - [ ] **PU-10 — Vínculos estéreo de entrada e saída.** Em momento controlado, verificar quais parâmetros dos vínculos são compartilhados e o que ocorre ao desvincular, registrando configuração inicial e final. _Bloqueia:_ SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA
 - [ ] **PU-11 — Presets, recall, patch e matriz.** Antes de qualquer ensaio, escolher operação, alvo e valores com o operador e preparar recuperação proporcional ao efeito. _Bloqueia:_ SOUNDCRAFT-FX-PATCH-MATRIZ
 - [ ] **PU-12 — Escala do fader.** Conferir com o técnico a conversão provisória de 0 a 100, o limite de -60 a 0 dB e os ajustes absolutos e relativos em canal apropriado. _Bloqueia:_ PILOTO-TRAVAS, SOUNDCRAFT-FADER-CANAL, SOUNDCRAFT-FADER-ENVIO
-- [ ] **PU-17 — Visita 1: viabilidade da captura.** Na igreja, sem código novo: T1 (USB com canal mutado), T2 (mapa entrada → canal USB), T3 (mute de canal e retorno pré-fader) e T7 (dois pedais). Usar Audacity ou Reaper e um testador de teclado; seguir as regras de teste da especificação do piloto. _Bloqueia:_ PILOTO-CAPTURA-PEDAL, PILOTO-DIAG-PEDAL, PILOTO-DIAG-USB, PILOTO-MUTE-FALA
-- [ ] **PU-19 — Visita 2: controle pela CLI.** Com a fase 2 pronta: T5 (ajuste pelo adapter), T6 (queda de rede) e T10 (travas e desfazer). _Bloqueia:_ PILOTO-TRAVAS
-- [ ] **PU-20 — Visita 3: voz com a banda.** Com a fase 3 pronta: T4 (vazamento ao mutar), T11 (watchdog), T8 (acerto e latência com a banda) e T12 (ensaio com um músico). _Bloqueia:_ PILOTO-CAPTURA-PEDAL, PILOTO-MUTE-FALA
+- [ ] **PU-17 — Viabilidade da captura e da supressão de fala.** Na igreja, confirmar o mapeamento de entrada para canal USB (T2). Se a solução de supressão exigir, combinar também T1 e T3; seguir as regras de teste da especificação. _Bloqueia:_ PILOTO-CAPTURA-PEDAL, PILOTO-DIAG-PEDAL, PILOTO-DIAG-USB, PILOTO-MUTE-FALA
+- [ ] **PU-19 — Teste de controle pela CLI.** Com a fatia de controle pronta, combinar T5, T6 e T10, incluindo alvos e valores e restauração observada. _Bloqueia:_ PILOTO-TRAVAS
+- [ ] **PU-20 — Avaliação de voz no ensaio.** Com o fluxo de voz pronto, combinar T8 e T12. Se a solução com mute e watchdog for adotada, revisar e combinar também T4 e T11. _Bloqueia:_ PILOTO-CAPTURA-PEDAL, PILOTO-MUTE-FALA
 
 ### Acesso
 
-- [ ] **PU-18 — Providenciar dois pedais.** Comprar ou emprestar dois pedais de push-to-talk (Bluetooth de virar partitura, MIDI sem fio ou USB que funciona como teclado) para o teste T7. _Bloqueia:_ PILOTO-DIAG-PEDAL
+- [ ] **PU-18 — Pedais para o piloto, se adotados.** Caso seja escolhido acionamento por pedal, providenciar os dispositivos necessários para avaliar identificação e confiabilidade no teste T7. _Bloqueia:_ PILOTO-DIAG-PEDAL
 
 ### Informações
 
