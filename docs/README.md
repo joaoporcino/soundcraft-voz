@@ -2,10 +2,12 @@
 nome: "Guia da documentação"
 resumo: "Organização das especificações, do estado, do histórico e das referências."
 status: "em_construcao"
-ultima_alteracao: "2026-11-30"
+ultima_alteracao: "2026-12-03"
 links_referencia: ["arquitetura.md", "estado/README.md", "plano-de-execucao.md", "especificacoes/dominio/indice.md"]
 ---
 # Guia da documentação
+
+Para iniciar uma tarefa, localize o marco e a entrega no plano gerado. Confira o contrato indicado pela entrega e a origem das decisões que orientam o trabalho conforme as [regras do projeto](../AGENTS.md).
 
 - [Especificações](especificacoes/): comportamento e modelo desejados, incluindo contratos de domínio propostos e o padrão do harness. Alguns documentos de domínio preservam lado a lado um contrato proposto e o SQLite atual; consulte o estado de cada contrato.
 - [Casos de uso de pessoas, equipes e eventos](especificacoes/aplicacao/casos-uso-pessoas-eventos.md): cadastros, escala, etapas, acesso e origens de voz propostos.

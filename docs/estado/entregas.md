@@ -21,7 +21,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [MESA-FADER-ENVIO-SIMULADO](#mesa-fader-envio-simulado) | Fader de envio simulado com limites por capacidade | ci | pausado |
 | [MESA-PREPOS-SIMULADO](#mesa-prepos-simulado) | Pré/pós-fader de envio simulado | ci | pausado |
 | [MESA-SIMULADA](#mesa-simulada) | Mesa simulada de mute | ci | pausado |
-| [PILOTO-MUTE-FALA](#piloto-mute-fala) | Mute enquanto fala, com watchdog | contrato | proximo |
+| [PILOTO-MUTE-FALA](#piloto-mute-fala) | Mute enquanto fala, com watchdog | proposto | pausado |
 | [PILOTO-TRAVAS](#piloto-travas) | Travas de passo, teto, frequência e desfazer | contrato | proximo |
 | [SOUNDCRAFT-CONEXAO](#soundcraft-conexao) | Cancelamento e encerramento da conexão no fork | contrato | bloqueado |
 | [SOUNDCRAFT-DIAGNOSTICO-LEITURA](#soundcraft-diagnostico-leitura) | Diagnóstico de leitura da mesa por script | fisico | pausado |
@@ -31,12 +31,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [SOUNDCRAFT-FORK-EMPACOTAMENTO](#soundcraft-fork-empacotamento) | Fork fixado da biblioteca Soundcraft | ci | proximo |
 | [SOUNDCRAFT-FX-PATCH-MATRIZ](#soundcraft-fx-patch-matriz) | Efeitos, roteamento físico e AUX como matriz | proposto | pausado |
 | [SOUNDCRAFT-MUTE-CANAL](#soundcraft-mute-canal) | Mute de canal pelo adapter | ci | proximo |
-| [SOUNDCRAFT-MUTE-ENVIO-ADAPTER](#soundcraft-mute-envio-adapter) | Adapter de mute de envio AUX | proposto | proximo |
+| [SOUNDCRAFT-MUTE-ENVIO-ADAPTER](#soundcraft-mute-envio-adapter) | Adapter de mute de envio AUX | proposto | pausado |
 | [SOUNDCRAFT-OBSERVACOES](#soundcraft-observacoes) | Observação de mute e fader recebidos com geração de conexão | ci | proximo |
 | [SOUNDCRAFT-PAN](#soundcraft-pan) | Pan de canal e de envio AUX | proposto | pausado |
 | [SOUNDCRAFT-PONTOS-ENVIO](#soundcraft-pontos-envio) | Pré/pós-fader e pré/pós-processamento de envio AUX | ci | pausado |
 | [SOUNDCRAFT-PROCESSAMENTOS](#soundcraft-processamentos) | EQ, filtros, gate e compressor | proposto | pausado |
-| [SOUNDCRAFT-TOPOLOGIA](#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | simulado | em_andamento |
+| [SOUNDCRAFT-TOPOLOGIA](#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | ci | em_andamento |
 
 ### Área acesso
 
@@ -88,8 +88,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [CAPTURA-AUDIO](#captura-audio) | Captura de áudio | proposto | proximo |
-| [PILOTO-CAPTURA-PEDAL](#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | proximo |
-| [PILOTO-DIAG-PEDAL](#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | proximo |
+| [PILOTO-AVALIACAO-ENSAIO](#piloto-avaliacao-ensaio) | Avaliação de voz no ensaio | proposto | proximo |
+| [PILOTO-CAPTURA-PEDAL](#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | pausado |
+| [PILOTO-DIAG-PEDAL](#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | pausado |
 | [PILOTO-DIAG-USB](#piloto-diag-usb) | Diagnóstico da captura USB multicanal | contrato | proximo |
 | [PILOTO-INTERPRETADOR](#piloto-interpretador) | Interpretação determinística das frases do piloto | contrato | proximo |
 | [PILOTO-REGISTRO](#piloto-registro) | Registro local dos acionamentos do piloto | contrato | proximo |
@@ -121,7 +122,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [INFRA-DOCS-CHECK](#infra-docs-check) | Verificação documental e mapa de domínio | ci | concluido |
 | [INFRA-ESTADO](#infra-estado) | Verificador de estado e vistas geradas | ci | pausado |
 | [INFRA-HOOK-METAS](#infra-hook-metas) | Hook consultivo de revisão de metas | ci | concluido |
-| [INFRA-LINT](#infra-lint) | Lint com ESLint | proposto | proximo |
+| [INFRA-LINT](#infra-lint) | Lint com ESLint | ci | concluido |
 
 ## Detalhes
 
@@ -206,12 +207,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### PILOTO-MUTE-FALA
 
 - **Título:** Mute enquanto fala, com watchdog
-- **Nível/andamento:** contrato / proximo
+- **Nível/andamento:** proposto / pausado
 - **Depende de:** PILOTO-CAPTURA-PEDAL, SOUNDCRAFT-MUTE-CANAL, SOUNDCRAFT-MUTE-ENVIO-ADAPTER
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
 - **Limitações:**
   - Viabilidade depende do teste T1 (USB continua com o canal mutado)
-- **Próximo passo:** Após T1 positivo: mutar canal na master e envios pré-fader ao pressionar, restaurar ao soltar e watchdog em processo separado
+- **Próximo passo:** Se o fluxo de pedal, mute e watchdog for escolhido, fechar recuperação em falhas e concorrência e reconciliar os prazos de T11 antes de implementar
 
 ### PILOTO-TRAVAS
 
@@ -250,7 +251,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Usa a biblioteca 7.0.3, não o fork
   - Endereço e prazo informados pelo operador; execução manual fora da suíte automática
 - **Critério de promoção:** ser absorvido pela CLI de M1 (INTERFACE-CLI) ou descartado quando a CLI cobrir a leitura
-- **Próximo passo:** Substituir pela leitura da CLI quando APP-COMPOSICAO existir
+- **Próximo passo:** Reavaliar a necessidade do script separado após a leitura física pela CLI com o fork fixado
 
 ### SOUNDCRAFT-ESCOPO-ENVIO
 
@@ -352,14 +353,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### SOUNDCRAFT-MUTE-ENVIO-ADAPTER
 
 - **Título:** Adapter de mute de envio AUX
-- **Nível/andamento:** proposto / proximo
+- **Nível/andamento:** proposto / pausado
 - **Depende de:** SOUNDCRAFT-ESCOPO-ENVIO, MESA-CAPACIDADE
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/dominio/mesa/envio.md](../especificacoes/dominio/mesa/envio.md)
 - **Evidências:**
   - 2026-11-29 — fisico: Mute do envio canal 17/AUX 03 ligado e restaurado, observado por outra conexão (fachada da biblioteca; adapter inexistente)
 - **Limitações:**
   - Mute de envio é separado do mute principal e vincula-se com o canal na visão AUX (manual v1.0)
-- **Próximo passo:** Implementar a tradução com SendChannel.setMute, escopo verificado e testes com fachada simulada
+- **Próximo passo:** Se a supressão escolhida exigir mute do envio, especificar e testar o adapter com escopo observado
 
 ### SOUNDCRAFT-OBSERVACOES
 
@@ -378,8 +379,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Sem sincronização completa nem ACL de leitura
   - Gerações e alvos crescem sem limite durante a vida da projeção
   - A leitura física registrada foi feita pelo diagnóstico (SOUNDCRAFT-DIAGNOSTICO-LEITURA) com a biblioteca 7.0.3
-- **Critério de promoção:** leitura física de mute e fader de canal pela composição da aplicação via fork fixado, registrada como evidência fisico; exige PU-01 e uma mudança por vez com restauração observada por outra conexão
-- **Próximo passo:** Ligar a fonte ao transporte do fork em APP-COMPOSICAO e definir limite de gerações
+- **Critério de promoção:** Observar mute e fader de canal pela composição com o fork fixado em leitura autorizada na Ui24R (PU-01)
+- **Próximo passo:** Revisar o limite de gerações da fonte integrada à composição
 
 ### SOUNDCRAFT-PAN
 
@@ -424,17 +425,18 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### SOUNDCRAFT-TOPOLOGIA
 
 - **Título:** Fonte de topologia por vínculos e modo matriz
-- **Nível/andamento:** simulado / em_andamento
+- **Nível/andamento:** ci / em_andamento
 - **Depende de:** SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-OBSERVACOES
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
 - **Código:** [src/integracoes/adapters/soundcraft-ui-topologia.js](../../src/integracoes/adapters/soundcraft-ui-topologia.js)
 - **Testes:** [test/integracoes/adapters/soundcraft-ui-topologia.test.js](../../test/integracoes/adapters/soundcraft-ui-topologia.test.js)
 - **Evidências:**
   - 2026-12-02 — teste_local: Fonte de topologia observa só inbound$ (vínculos de entrada/AUX e modo matriz) por geração de transporte; 8 testes com streams simulados cobrem alteração, desconexão, reconexão, dados incompletos, callbacks tardios, status reentrante e composição com o resolvedor. npm test: 503 passam. (`test/integracoes/adapters/soundcraft-ui-topologia.test.js`)
+  - 2026-12-02 — ci: Suíte com os testes de topologia do commit e23fc05 executada no CI de main em Windows e Linux (ba59fa9) ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46882900477](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46882900477))
 - **Limitações:**
   - Conjunto de gerações cresce sem limite
   - Sem comparação do snapshot com o store do fork
-- **Critério de promoção:** Passar no CI em Windows e Linux (nível ci) e ter o snapshot comparado ao store do fork e à ACL de todos os alvos, com a regra de propagação de vínculos confirmada fisicamente (PU-10)
+- **Critério de promoção:** Comparar o snapshot ao store do fork e verificar propagação de vínculos em teste autorizado (PU-10) antes de usar a topologia no escopo de envio
 - **Próximo passo:** Limitar o conjunto de gerações e integrar o snapshot ao escopo de envio e à ACL
 
 ### ACL-CAMPOS
@@ -813,20 +815,28 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/integracoes/capturador-audio.md](../especificacoes/integracoes/capturador-audio.md), [docs/especificacoes/dominio/voz/entrada-audio.md](../especificacoes/dominio/voz/entrada-audio.md), [docs/especificacoes/dominio/voz/canal-captura.md](../especificacoes/dominio/voz/canal-captura.md)
 - **Próximo passo:** Detalhar o contrato de dispositivo, canais e encerramento
 
+### PILOTO-AVALIACAO-ENSAIO
+
+- **Título:** Avaliação de voz no ensaio
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** PILOTO-INTERPRETADOR, PILOTO-REGISTRO, TRANSCRICAO-MOTOR-REAL
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/avaliacoes.md](../avaliacoes.md)
+- **Próximo passo:** Definir protocolo e critérios de T8. Com o fluxo de voz escolhido integrado, avaliar acerto, latência, comandos indevidos e experiência em relação ao celular
+
 ### PILOTO-CAPTURA-PEDAL
 
 - **Título:** Captura por pedal e transcrição local
-- **Nível/andamento:** contrato / proximo
+- **Nível/andamento:** contrato / pausado
 - **Depende de:** PILOTO-DIAG-USB, PILOTO-DIAG-PEDAL, TRANSCRICAO-MOTOR-REAL
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
-- **Próximo passo:** Ligar pedal, captura do canal USB e transcrição, com duração máxima e testes com áudio gravado
+- **Próximo passo:** Se pedal for escolhido, ligar o acionamento à captura USB e à transcrição local
 
 ### PILOTO-DIAG-PEDAL
 
 - **Título:** Diagnóstico de identificação dos pedais
-- **Nível/andamento:** contrato / proximo
+- **Nível/andamento:** contrato / pausado
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
-- **Próximo passo:** Script só de leitura que mostra qual pedal (HID ou MIDI) foi acionado, distinguindo dois aparelhos iguais
+- **Próximo passo:** Se pedal for escolhido, avaliar identificação e confiabilidade no teste T7
 
 ### PILOTO-DIAG-USB
 
@@ -857,13 +867,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** proposto / proximo
 - **Depende de:** TRANSCRICAO-PORTA
 - **Especificação:** [docs/especificacoes/integracoes/transcritor-audio.md](../especificacoes/integracoes/transcritor-audio.md), [docs/especificacoes/integracoes/adapters/whisper.md](../especificacoes/integracoes/adapters/whisper.md)
-- **Próximo passo:** Whisper local em português para trechos curtos do piloto; medir latência por modelo no computador da igreja
+- **Próximo passo:** Definir os candidatos de transcrição local em português e comparar qualidade e latência no equipamento do piloto
 
 ### TRANSCRICAO-PORTA
 
 - **Título:** Porta de transcrição com motor fictício
 - **Nível/andamento:** ci / proximo
-- **Depende de:** LLM-PORTA
 - **Especificação:** [docs/especificacoes/integracoes/transcritor-audio.md](../especificacoes/integracoes/transcritor-audio.md), [docs/especificacoes/integracoes/adapters/whisper.md](../especificacoes/integracoes/adapters/whisper.md)
 - **Código:** [src/integracoes/transcricao-porta.js](../../src/integracoes/transcricao-porta.js), [src/integracoes/transcricao-solicitacao.js](../../src/integracoes/transcricao-solicitacao.js)
 - **Testes:** [test/integracoes/transcricao-porta.test.js](../../test/integracoes/transcricao-porta.test.js), [test/integracoes/transcricao-solicitacao.test.js](../../test/integracoes/transcricao-solicitacao.test.js), [test/integracoes/transcricao-harness-e2e.test.js](../../test/integracoes/transcricao-harness-e2e.test.js), [test/integracoes/transcricao-preflight-fila-e2e.test.js](../../test/integracoes/transcricao-preflight-fila-e2e.test.js)
@@ -891,8 +900,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** ci / em_andamento
 - **Depende de:** SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-FORK-EMPACOTAMENTO
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/arquitetura.md](../arquitetura.md)
-- **Código:** [src/aplicacao/composicao-leitura-mesa.js](../../src/aplicacao/composicao-leitura-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacoes-envio.js](../../src/integracoes/adapters/soundcraft-ui-observacoes-envio.js), [src/aplicacao/consulta-limitada-mesa.js](../../src/aplicacao/consulta-limitada-mesa.js), [src/integracoes/adapters/soundcraft-ui-consulta.js](../../src/integracoes/adapters/soundcraft-ui-consulta.js), [src/integracoes/adapters/soundcraft-ui-consulta.js](../../src/integracoes/adapters/soundcraft-ui-consulta.js)
-- **Testes:** [test/aplicacao/composicao-leitura-mesa.test.js](../../test/aplicacao/composicao-leitura-mesa.test.js), [test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js](../../test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js), [test/aplicacao/consulta-limitada-mesa.test.js](../../test/aplicacao/consulta-limitada-mesa.test.js), [test/integracoes/adapters/soundcraft-ui-consulta.test.js](../../test/integracoes/adapters/soundcraft-ui-consulta.test.js), [test/integracoes/adapters/soundcraft-ui-consulta.test.js](../../test/integracoes/adapters/soundcraft-ui-consulta.test.js)
+- **Código:** [src/aplicacao/composicao-leitura-mesa.js](../../src/aplicacao/composicao-leitura-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacoes-envio.js](../../src/integracoes/adapters/soundcraft-ui-observacoes-envio.js), [src/aplicacao/consulta-limitada-mesa.js](../../src/aplicacao/consulta-limitada-mesa.js), [src/integracoes/adapters/soundcraft-ui-consulta.js](../../src/integracoes/adapters/soundcraft-ui-consulta.js)
+- **Testes:** [test/aplicacao/composicao-leitura-mesa.test.js](../../test/aplicacao/composicao-leitura-mesa.test.js), [test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js](../../test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js), [test/aplicacao/consulta-limitada-mesa.test.js](../../test/aplicacao/consulta-limitada-mesa.test.js), [test/integracoes/adapters/soundcraft-ui-consulta.test.js](../../test/integracoes/adapters/soundcraft-ui-consulta.test.js)
 - **Evidências:**
   - 2026-12-03 — teste_local: Composição de leitura de mute e fader de canal testada com fork fixado e WebSocket falso, incluindo reconexão e parada
   - 2026-12-03 — ci: CI Windows e Linux do commit 3d4ed90 com composição de leitura de canal e fork simulado ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47123952354](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47123952354))
@@ -908,11 +917,10 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-03 — teste_local: Espera de CLOSING para CLOSE corrigida e testada com peer WebSocket em loopback
   - 2026-12-03 — ci: CI Windows e Linux do commit 4710eb7 com CLI, fork e peer WebSocket local ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47161652690](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47161652690))
 - **Limitações:**
-  - CLI ainda não executa a consulta nem encerra o processo quando a abertura fica pendente
   - Fontes de canal e envio têm ciclos de assinatura separados; consolidar sem perder isolamento e testes
   - Projeções e conjuntos de gerações não possuem limite de memória
-- **Critério de promoção:** Leitura física autorizada com canal e AUX escolhidos e integração do controle de envio
-- **Próximo passo:** Preparar leitura física autorizada e avançar configuração e controle de envio
+- **Critério de promoção:** Observar mute e fader de canal e envio AUX pela composição na Ui24R, com canal e AUX escolhidos e sessão autorizada (PU-01)
+- **Próximo passo:** Preparar a observação de canal e envio AUX com o fork fixado na sessão autorizada
 
 ### EXECUTOR-MUTE-ENVIO
 
@@ -943,11 +951,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-03 — ci: CI Windows e Linux do commit 23d4ec9 para CLI de leitura supervisionada ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47134888336](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47134888336))
   - 2026-12-03 — teste_local: CLI e worker com fork fixado leram canal e envio de peer WebSocket em loopback sem SETD/SETS outbound
   - 2026-12-03 — ci: CI Windows e Linux do commit 4710eb7 com CLI, fork e peer WebSocket local ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47161652690](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47161652690))
+  - 2026-12-03 — teste_local: No commit e0d0dcd, variante do teste WebSocket local com o envio dos quatro campos suprimido: saída 0, encerramento confirmado e quatro observações desconhecidas (`test/interfaces/cli-leitura-e2e.test.js`)
 - **Limitações:**
-  - Leitura física pela CLI depende de PU-01; comandos de ajuste ainda não implementados
+  - Código zero confirma o encerramento da sessão; campos ausentes podem permanecer desconhecidos no JSON
+  - Interface de leitura; o controle de envio pertence à fatia 2 do piloto
   - Identidade e política de acesso para a interface administrativa permanecem sem contrato
-- **Critério de promoção:** Leitura física autorizada com canal e AUX escolhidos e integração do controle de envio
-- **Próximo passo:** Preparar leitura física autorizada e avançar configuração e controle de envio
+- **Critério de promoção:** Leitura autorizada de mute e fader do canal e envio AUX na Ui24R, com alvos escolhidos e quatro campos observados (PU-01)
+- **Próximo passo:** Usar o JSON para distinguir leitura válida de sessão sem observações e preparar o teste autorizado na Ui24R
 
 ### INTERFACE-DISPATCH
 
@@ -1040,10 +1050,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INFRA-LINT
 
 - **Título:** Lint com ESLint
-- **Nível/andamento:** proposto / proximo
+- **Nível/andamento:** ci / concluido
 - **Especificação:** [AGENTS.md](../../AGENTS.md)
 - **Código:** [eslint.config.js](../../eslint.config.js)
+- **Testes:** [.github/workflows/ci.yml](../../.github/workflows/ci.yml)
 - **Evidências:**
   - 2026-11-30 — teste_local: npm run lint sem violações após corrigir 8 achados (no-unused-vars, getter-return, no-empty)
   - 2026-11-30 — ci: CI em Windows e Linux no commit 36efa13 da branch estrutura-controle, com lint, docs:check, docs:map:check, estado:check e npm test ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376))
-- **Próximo passo:** Fazer o merge da branch estrutura-controle no main
+  - 2026-12-02 — ci: Etapa npm run lint aprovada em Windows e Linux no CI de main, commit ba59fa9, após o merge da estrutura de controle ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46882900477](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46882900477))

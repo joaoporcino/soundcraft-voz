@@ -1,8 +1,8 @@
 ---
 nome: "Adapter de transcrição Whisper local"
-resumo: "Proposta de adapter independente de captura usando faster-whisper e evidências do worker atual."
+resumo: "Proposta de adapter independente de captura usando faster-whisper e referência ao worker do sistema anterior."
 status: "em_construcao"
-ultima_alteracao: "2026-11-30"
+ultima_alteracao: "2026-12-03"
 links_referencia: ["../transcritor-audio.md", "../capturador-audio.md", "https://github.com/joaoporcino/soundcraft-voz/blob/sistema-anterior-final/sistema-anterior/src/transcribe.py", "../../../plano-de-execucao.md"]
 ---
 ## Situação atual
@@ -23,7 +23,7 @@ links_referencia: ["../transcritor-audio.md", "../capturador-audio.md", "https:/
     {"nome": "modelo", "tipo": "identificador de modelo", "restricoes": "obrigatorio na configuracao; versao, origem e integridade devem ser verificadas; escolha padrao pendente"},
     {"nome": "dispositivoProcessamento", "tipo": "configuracao de processamento", "restricoes": "CPU ou acelerador quando suportado e disponivel; deteccao e fallback pendentes"},
     {"nome": "precisao", "tipo": "configuracao de calculo", "restricoes": "deve ser compativel com dispositivo e modelo; valores e validacao dependem da biblioteca"},
-    {"nome": "idioma", "tipo": "texto ou ausente", "restricoes": "opcional; pt e configuracao atual do worker, nao regra universal"},
+    {"nome": "idioma", "tipo": "texto ou ausente", "restricoes": "opcional; pt era configuracao do worker anterior, nao regra universal"},
     {"nome": "parametrosReconhecimento", "tipo": "configuracao", "restricoes": "VAD, busca e contexto apenas quando suportados; limites, defaults e efeito pendentes"}
   ],
   "referencias_entidades": ["integracao.transcritor_audio"],
@@ -31,7 +31,7 @@ links_referencia: ["../transcritor-audio.md", "../capturador-audio.md", "https:/
     {"nome": "transcrever", "estado": "proposto_incompleto", "entrada": "pedido da porta e audio delimitado", "saida": "resultado da porta", "regras": "reutilizar modelo carregado quando seguro; validar formato; traduzir falhas sem inventar texto ou sucesso"},
     {"nome": "cancelar", "estado": "proposto_incompleto", "entrada": "identificador do pedido", "saida": "resultado de cancelamento", "regras": "descartar resposta tardia; interrupcao efetiva e ciclo do processo devem ser testados"}
   ],
-  "limitacoes": "Porta e adapter futuros nao implementados; tipos executaveis, gestao do modelo, formatos, privacidade, erros, concorrencia e testes proprios pendentes."
+  "limitacoes": "Porta local com motor ficticio implementada; adapter real nao implementado. Gestao do modelo, formatos, privacidade, erros, concorrencia e testes proprios pendentes."
 }
 ```
 
@@ -43,6 +43,6 @@ Configuração persistente, escolha de modelo, caminhos, versão, limites, trata
 
 ## Evidências e validação
 
-O [worker atual](https://github.com/joaoporcino/soundcraft-voz/blob/sistema-anterior-final/sistema-anterior/src/transcribe.py) usa `faster-whisper`, carrega modelo em CPU com `int8`, captura com `sounddevice` e transcreve em português com `beam_size=5` e `vad_filter=True`. Na captura fixa usa 16 kHz por cinco segundos e seleciona um canal; há opção experimental de fim por silêncio. O worker mantém o modelo carregado e usa NDJSON. Esses são detalhes atuais, não requisitos universais do adapter futuro. A dependência declarada é `faster-whisper>=1.2,<2`; versão efetiva depende do ambiente. O carregamento atual pode baixar modelo na primeira execução.
+O [worker do sistema anterior](https://github.com/joaoporcino/soundcraft-voz/blob/sistema-anterior-final/sistema-anterior/src/transcribe.py) usa `faster-whisper`, carrega modelo em CPU com `int8`, captura com `sounddevice` e transcreve em português com `beam_size=5` e `vad_filter=True`. Na captura fixa usa 16 kHz por cinco segundos e seleciona um canal; há opção experimental de fim por silêncio. O worker mantém o modelo carregado e usa NDJSON. Esses são detalhes históricos, não requisitos universais do adapter futuro. A dependência declarada é `faster-whisper>=1.2,<2`; versão efetiva depende do ambiente. O carregamento desse worker podia baixar modelo na primeira execução.
 
 O plano registra ensaios reais e sintéticos limitados, incluindo reconhecimento incorreto e um resultado correto isolado; não demonstram qualidade geral nem mapeamento multicanal. Para o adapter futuro, testar com áudio e modelo simulados: sucesso, silêncio, entradas inválidas, erros de carga e inferência, cancelamento, resposta tardia e concorrência. Avaliar separadamente gravações autorizadas e rotuladas em português, incluindo música, negações, números, nomes e comandos múltiplos; medir latência, recursos e erros que alterem a intenção. Não atribuir autorização à transcrição e não executar mesa durante avaliação de reconhecimento. Testes reais e downloads exigem execução explícita.

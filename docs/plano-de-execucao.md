@@ -16,9 +16,9 @@ Limite: 3 simultâneas (3 em andamento).
 
 | ID | Título | Nível | Próximo passo |
 | --- | --- | --- | --- |
-| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | ci | Preparar leitura física autorizada e avançar configuração e controle de envio |
-| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | ci | Preparar leitura física autorizada e avançar configuração e controle de envio |
-| [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | simulado | Limitar o conjunto de gerações e integrar o snapshot ao escopo de envio e à ACL |
+| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | ci | Preparar a observação de canal e envio AUX com o fork fixado na sessão autorizada |
+| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | ci | Usar o JSON para distinguir leitura válida de sessão sem observações e preparar o teste autorizado na Ui24R |
+| [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | ci | Limitar o conjunto de gerações e integrar o snapshot ao escopo de envio e à ACL |
 
 ## Bloqueados
 
@@ -38,8 +38,8 @@ Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transc
 
 - Fatias 1 a 5 da especificação piloto-voz-retorno concluídas conforme seus critérios e decisões aplicáveis
 - T2, T5, T6, T8, T10 e T12 registrados com evidências; executar T1, T3, T4, T7 e T11 quando aplicáveis à solução escolhida
-- Acerto de 90% ou mais e fala → efeito em até 2 s no teste T8, após definir o protocolo de medição
-- Nenhum comando indevido no ensaio (T12)
+- Protocolo e critérios de T8 definidos antes do ensaio; acerto, acionamentos indevidos e latência registrados segundo o protocolo
+- Nenhum comando indevido no ensaio (T12), com avaliação do músico sobre o uso comparada à operação pelo celular registrada à parte
 - Decisão registrada na arquitetura sobre seguir, ajustar ou abandonar a interação por voz
 
 | ID | Título | Nível | Andamento |
@@ -51,18 +51,19 @@ Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transc
 | [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | ci | em_andamento |
 | [PILOTO-CONFIG](estado/entregas.md#piloto-config) | Configuração do piloto em arquivo | contrato | proximo |
 | [SOUNDCRAFT-ESCOPO-ENVIO](estado/entregas.md#soundcraft-escopo-envio) | Resolução do conjunto de envios afetados por vínculos | ci | proximo |
-| [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | simulado | em_andamento |
+| [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | ci | em_andamento |
 | [SOUNDCRAFT-FADER-ENVIO](estado/entregas.md#soundcraft-fader-envio) | Fader absoluto de envio AUX pelo adapter | ci | proximo |
 | [PILOTO-TRAVAS](estado/entregas.md#piloto-travas) | Travas de passo, teto, frequência e desfazer | contrato | proximo |
 | [PILOTO-DIAG-USB](estado/entregas.md#piloto-diag-usb) | Diagnóstico da captura USB multicanal | contrato | proximo |
 | [TRANSCRICAO-MOTOR-REAL](estado/entregas.md#transcricao-motor-real) | Motor real de transcrição | proposto | proximo |
 | [PILOTO-INTERPRETADOR](estado/entregas.md#piloto-interpretador) | Interpretação determinística das frases do piloto | contrato | proximo |
-| [PILOTO-DIAG-PEDAL](estado/entregas.md#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | proximo |
-| [PILOTO-CAPTURA-PEDAL](estado/entregas.md#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | proximo |
+| [PILOTO-DIAG-PEDAL](estado/entregas.md#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | pausado |
+| [PILOTO-CAPTURA-PEDAL](estado/entregas.md#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | pausado |
 | [PILOTO-REGISTRO](estado/entregas.md#piloto-registro) | Registro local dos acionamentos do piloto | contrato | proximo |
-| [SOUNDCRAFT-MUTE-ENVIO-ADAPTER](estado/entregas.md#soundcraft-mute-envio-adapter) | Adapter de mute de envio AUX | proposto | proximo |
+| [SOUNDCRAFT-MUTE-ENVIO-ADAPTER](estado/entregas.md#soundcraft-mute-envio-adapter) | Adapter de mute de envio AUX | proposto | pausado |
 | [SOUNDCRAFT-MUTE-CANAL](estado/entregas.md#soundcraft-mute-canal) | Mute de canal pelo adapter | ci | proximo |
-| [PILOTO-MUTE-FALA](estado/entregas.md#piloto-mute-fala) | Mute enquanto fala, com watchdog | contrato | proximo |
+| [PILOTO-MUTE-FALA](estado/entregas.md#piloto-mute-fala) | Mute enquanto fala, com watchdog | proposto | pausado |
+| [PILOTO-AVALIACAO-ENSAIO](estado/entregas.md#piloto-avaliacao-ensaio) | Avaliação de voz no ensaio | proposto | proximo |
 
 ### M2 — Mute e fader por comando estruturado com ACL persistida (proximo)
 
@@ -129,6 +130,4 @@ Estender o piloto a todos os músicos do evento, com origem de voz modelada, pal
 
 ## Próximos fora de marcos
 
-| ID | Título | Nível | Depende de |
-| --- | --- | --- | --- |
-| [INFRA-LINT](estado/entregas.md#infra-lint) | Lint com ESLint | proposto |  |
+Nenhuma.

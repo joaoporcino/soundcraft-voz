@@ -2,22 +2,20 @@
 nome: "Porta de transcrição de áudio"
 resumo: "Contrato proposto para transcrição independente de tecnologia e fornecedor."
 status: "em_construcao"
-ultima_alteracao: "2026-11-30"
+ultima_alteracao: "2026-12-03"
 links_referencia: ["capturador-audio.md", "adapters/whisper.md", "../dominio/voz/origem-voz.md", "../harness-interpretacao.md"]
 ---
 ## Situação atual
 
 - Entregas: TRANSCRICAO-PORTA, TRANSCRICAO-MOTOR-REAL
 
-### Verificação estrutural mínima local
+# Transcritor de áudio
 
-- Estado: validação pura limitada aos campos mínimos verificáveis da solicitação, sem implementar a porta de transcrição.
-- Integração: recebe um objeto local e não captura, lê, converte ou transmite áudio.
-- Validação: `node:test` exercita presença de `solicitacao` não vazia e do campo obrigatório `audio`; o formato e limites do áudio permanecem sem validação porque não estão definidos.
+## Verificação estrutural mínima local
 
 Essa verificação rejeita solicitação que não seja objeto, identificador ausente, não textual ou vazio, e campo `audio` ausente ou nulo. Aceitar a estrutura mínima não significa que o áudio tenha formato, duração, canais, origem ou tamanho válido, nem que a solicitação possa ser enviada a um adapter. Não se valida `origem`, pois sua obrigatoriedade depende de se tratar de comando e o contrato executável dessa distinção está pendente.
 
-### Porta experimental com motor injetado
+## Porta experimental com motor injetado
 
 `criarTranscritorLocal({ motor })` aceita uma única função assíncrona injetada, sem resolver modelo, abrir arquivo, capturar áudio, acessar rede ou selecionar fornecedor. `transcrever({ solicitacao, audio, consentimento, signal })` exige objeto de entrada plano, propriedades próprias de dados para `solicitacao`, `audio` e `consentimento`, identificador textual não vazio, payload `audio` presente e não nulo, e `consentimento === true`. A porta captura esses valores uma vez antes de qualquer espera; accessors/getters nos campos necessários são inválidos e nunca são invocados. O booleano representa somente a autorização explícita fornecida pelo chamador para esta chamada; não é persistido nem prova consentimento de terceiros. Recusa ou entrada inválida não invoca o motor.
 
@@ -26,8 +24,6 @@ O payload de áudio é opaco para a porta: não há formato, duração, canal, t
 O sinal é opcional; quando presente deve seguir a interface `AbortSignal`. Sinal já cancelado impede invocar o motor. Se cancelar enquanto o motor trabalha, a porta passa o sinal ao motor e encerra imediatamente sua própria espera com `cancelado`, descarta qualquer resposta ou rejeição tardia e remove o listener de aborto; ela não garante que o motor interrompa o processamento. Sem cancelamento, a saída do motor é validada antes da publicação. Nenhuma concorrência, timeout ou resultado parcial é oferecido.
 
 Este contrato é restrito ao invólucro e ao motor injetado. A validação não prova que áudio seja válido, que texto seja correto, que origem/evento permaneça associado, nem que o chamador tenha obtido consentimento de forma válida. Um fluxo que use transcrição como comando ainda deve fornecer e verificar origem confiável e autorização no executor. Testes usam funções fake e não instalam modelo, capturam áudio ou fazem chamadas externas.
-
-# Transcritor de áudio
 
 ## Contrato estruturado
 
@@ -65,7 +61,7 @@ Antes de implementar: definir representação do áudio, relação com captura m
 
 A preferência é por uma solução **local, sem cobrança por uso**, que permita uso comercial conforme a licença aplicável. Processamento local evita dependência de rede durante a transcrição, mas não garante menor latência: modelo, computador, carregamento e captura devem ser medidos. Ausência de cobrança por API não elimina custo de hardware ou energia. Download e instalação podem requerer rede e execução explícita.
 
-Comparar inicialmente o `faster-whisper` já utilizado, com modelos `base` e outros tamanhos viáveis, e o **Parakeet TDT v3** como candidato independente. Identificar versão exata, pesos, biblioteca e backend; verificar separadamente licenças, condições de distribuição e uso comercial de cada componente. Português suportado não comprova qualidade em português brasileiro, compatibilidade com o computador ou adequação ao projeto. Nenhuma opção foi selecionada ou validada por esta comparação proposta.
+Comparar inicialmente o `faster-whisper` usado no protótipo anterior, com modelos `base` e outros tamanhos viáveis, e o **Parakeet TDT v3** como candidato independente. Identificar versão exata, pesos, biblioteca e backend; verificar separadamente licenças, condições de distribuição e uso comercial de cada componente. Português suportado não comprova qualidade em português brasileiro, compatibilidade com o computador ou adequação ao projeto. Nenhuma opção foi selecionada ou validada por esta comparação proposta.
 
 Procedimento proposto, antes de escolher um adapter:
 

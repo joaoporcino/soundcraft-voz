@@ -22,14 +22,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 ### Testes físicos
 
-- [ ] **PU-01 — Disponibilizar mesa e computador para testes físicos.** Disponibilizar a Ui24R e o computador em rede, fora de apresentação, em canal apropriado, e acompanhar cada teste: modelo e firmware, alvo e valor combinados previamente, leitura inicial e restauração observada por outra conexão. _Bloqueia:_ MESA-CAPACIDADE, SOUNDCRAFT-FADER-CANAL, SOUNDCRAFT-FADER-ENVIO, SOUNDCRAFT-MUTE-CANAL, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-PONTOS-ENVIO
+- [ ] **PU-01 — Disponibilizar mesa e computador para testes físicos.** Disponibilizar a Ui24R e o computador em rede, fora de apresentação, em canal apropriado, e acompanhar cada teste: modelo e firmware, alvo e valor combinados previamente, leitura inicial e restauração observada por outra conexão. _Bloqueia:_ APP-COMPOSICAO, INTERFACE-CLI, MESA-CAPACIDADE, SOUNDCRAFT-FADER-CANAL, SOUNDCRAFT-FADER-ENVIO, SOUNDCRAFT-MUTE-CANAL, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-PONTOS-ENVIO
 - [ ] **PU-09 — Pan de envio em AUX estéreo.** Com a mesa e o operador, escolher canal e saídas sem uso, comparar o pan do AUX com o da master, observar os dois lados e restaurar os estados. _Bloqueia:_ SOUNDCRAFT-PAN
 - [ ] **PU-10 — Vínculos estéreo de entrada e saída.** Em momento controlado, verificar quais parâmetros dos vínculos são compartilhados e o que ocorre ao desvincular, registrando configuração inicial e final. _Bloqueia:_ SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA
 - [ ] **PU-11 — Presets, recall, patch e matriz.** Antes de qualquer ensaio, escolher operação, alvo e valores com o operador e preparar recuperação proporcional ao efeito. _Bloqueia:_ SOUNDCRAFT-FX-PATCH-MATRIZ
 - [ ] **PU-12 — Escala do fader.** Conferir com o técnico a conversão provisória de 0 a 100, o limite de -60 a 0 dB e os ajustes absolutos e relativos em canal apropriado. _Bloqueia:_ PILOTO-TRAVAS, SOUNDCRAFT-FADER-CANAL, SOUNDCRAFT-FADER-ENVIO
-- [ ] **PU-17 — Viabilidade da captura e da supressão de fala.** Na igreja, confirmar o mapeamento de entrada para canal USB (T2). Se a solução de supressão exigir, combinar também T1 e T3; seguir as regras de teste da especificação. _Bloqueia:_ PILOTO-CAPTURA-PEDAL, PILOTO-DIAG-PEDAL, PILOTO-DIAG-USB, PILOTO-MUTE-FALA
+- [ ] **PU-17 — Viabilidade da captura e da supressão de fala.** Na igreja, confirmar o mapeamento de entrada para canal USB (T2). Se a solução de supressão exigir, combinar também T1 e T3; seguir as regras de teste da especificação. _Bloqueia:_ PILOTO-CAPTURA-PEDAL, PILOTO-DIAG-USB, PILOTO-MUTE-FALA
 - [ ] **PU-19 — Teste de controle pela CLI.** Com a fatia de controle pronta, combinar T5, T6 e T10, incluindo alvos e valores e restauração observada. _Bloqueia:_ PILOTO-TRAVAS
-- [ ] **PU-20 — Avaliação de voz no ensaio.** Com o fluxo de voz pronto, combinar T8 e T12. Se a solução com mute e watchdog for adotada, revisar e combinar também T4 e T11. _Bloqueia:_ PILOTO-CAPTURA-PEDAL, PILOTO-MUTE-FALA
+- [ ] **PU-20 — Avaliação de voz no ensaio.** Alinhar protocolo e critérios de T8 e combinar T8 e T12 com o fluxo de voz pronto. Se a solução com mute e watchdog for adotada, revisar e combinar também T4 e T11. _Bloqueia:_ PILOTO-AVALIACAO-ENSAIO, PILOTO-MUTE-FALA
 
 ### Acesso
 

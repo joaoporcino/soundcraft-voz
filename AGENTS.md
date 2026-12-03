@@ -2,12 +2,12 @@
 nome: "Regras do projeto"
 resumo: "Regras operacionais para agentes e pessoas: fontes de verdade, fluxo de cada mudança, estado estruturado, definição de pronto e limites de segurança."
 status: "em_construcao"
-ultima_alteracao: "2026-11-30"
+ultima_alteracao: "2026-12-03"
 links_referencia: ["docs/estado/README.md", "docs/plano-de-execucao.md", "docs/arquitetura.md", "docs/especificacoes/dominio/formato.md"]
 ---
 # Regras do projeto
 
-Instruções explícitas do usuário prevalecem sobre estas regras.
+Estas regras se aplicam às sessões de trabalho e aos subagentes do projeto. Instruções explícitas do usuário prevalecem.
 
 ## Fontes de verdade
 
@@ -17,7 +17,7 @@ Instruções explícitas do usuário prevalecem sobre estas regras.
 | Visão do estado para leitura | [`docs/plano-de-execucao.md`](docs/plano-de-execucao.md), [`docs/estado/entregas.md`](docs/estado/entregas.md) e [`docs/suas-pendencias.md`](docs/suas-pendencias.md) | **Gerados** por `npm run estado`. Nunca editar à mão. |
 | Decisões e fronteiras de arquitetura | [`docs/arquitetura.md`](docs/arquitetura.md) | Mudança de arquitetura é registrada aqui antes do código. |
 | Contratos e comportamento | `docs/especificacoes/` | Não repetem estado nem evidências; apontam para o ID da entrega. |
-| Comportamento existente | Código, configuração e resultados de testes | Prevalecem sobre texto. Divergência: corrigir o estado ou a especificação. |
+| Comportamento existente | Código, configuração e resultados de testes | Descrevem o comportamento observado. Se divergir do contrato aprovado, registre a diferença antes de decidir a correção. |
 | Histórico | Mensagens de commit e `docs/historico/` | Não é lista de tarefas. |
 
 O sistema anterior foi retirado da árvore em 30/11/2026: o código está na tag `sistema-anterior-final` (`git show sistema-anterior-final:sistema-anterior/<caminho>`) e sua documentação em `docs/historico/sistema-anterior/`. Evidências ainda úteis foram extraídas para `docs/referencias/`. **Não busque em `docs/historico/` nem na tag** sem uma pergunta delimitada; resultados de lá descrevem outra época e não são requisito nem estado atual.
@@ -25,7 +25,7 @@ O sistema anterior foi retirado da árvore em 30/11/2026: o código está na tag
 ## Fluxo de cada mudança
 
 1. **Localize a entrega** em `estado.json` (ou crie-a como `proposto`). Toda mudança de código pertence a uma entrega. **Prioridade:** o primeiro marco não concluído (menor número); dentro dele, a ordem da lista `entregas` do marco e as fases da especificação indicada nos critérios de saída. Trabalho fora do marco atual só com pedido do usuário ou para destravar o marco.
-2. **Confira o contrato** na especificação da entrega e as decisões da arquitetura. Se faltar decisão indispensável, registre uma pendência (`PU-xx`) e pergunte ao usuário; não invente comportamento. Se houver conflito, avise o usuário e resolva na especificação antes de implementar.
+2. **Confira o contrato** na especificação da entrega e as decisões da arquitetura. Se faltar decisão indispensável, registre uma pendência (`PU-xx`) e pergunte ao usuário; não invente comportamento. Se houver conflito, avise o usuário, resolva na fonte do contrato antes de implementar o comportamento afetado e siga com o trabalho independente.
 3. **Implemente e teste** na branch da frente (uma branch por entrega ou frente; não misture frentes no mesmo working tree).
 4. **Atualize `estado.json`**: `nivel`, `andamento`, `codigo`, `testes`, `evidencias`, `limitacoes`, `criterio_promocao`, `proximo_passo`. Rode `npm run estado`.
 5. **Atualize especificação ou arquitetura somente se o contrato ou uma decisão mudou.** Não edite documentos só para registrar progresso.
@@ -40,6 +40,8 @@ O sistema anterior foi retirado da árvore em 30/11/2026: o código está na tag
 
 ## Estado e evidência
 
+- Antes de usar uma afirmação para orientar trabalho, confira a fonte. Registre a origem das decisões que afetam o comportamento. Mantenha hipóteses, exemplos e sugestões de LLM como propostas até existir decisão que os torne requisitos.
+- Ao citar evidência, confira a versão, o cenário e o resultado verificado. Diferencie checagem estrutural, teste simulado e validação com equipamento ou serviço real.
 - A escala `proposto → contrato → simulado → ci → fisico → liberado` está em [`docs/estado/README.md`](docs/estado/README.md). Registre o nível mais alto comprovado; nunca o pretendido.
 - O nível já informa o que não foi validado. **Não repita avisos genéricos** ("não comprova efeito físico", "sem ACL real") em código, commits, especificações ou estado. Em `limitacoes`, registre só limitações específicas e acionáveis.
 - Componente experimental precisa de `criterio_promocao` verificável: o que o leva ao próximo nível ou ao descarte. Código sem consumidor nem critério não deve ser criado.
@@ -70,6 +72,7 @@ O sistema anterior foi retirado da árvore em 30/11/2026: o código está na tag
 
 ## Organização do trabalho
 
+- Skills devem respeitar os contratos, as decisões e as fontes deste repositório. Use-as dentro do escopo solicitado.
 - Metas (`goal`): use a skill [modelar-metas](.agents/skills/modelar-metas/SKILL.md). Toda meta cita os IDs de entrega ou marco que pretende avançar e o nível que pretende atingir.
 - Delegação: tarefas simples e independentes podem ir para subagentes (preferir Luna quando disponível), com escopo, arquivos e critério verificáveis; o agente principal integra e revisa. Não delegue dados sensíveis sem necessidade.
 - Pesquisa de integração: siga o fluxo de [arquitetura](docs/arquitetura.md#documentação-rastreabilidade-e-investigação-de-integrações); o resultado vai para a especificação do adapter e para `evidencias` da entrega.

@@ -10,8 +10,8 @@
       "criterio_saida": [
         "Fatias 1 a 5 da especificação piloto-voz-retorno concluídas conforme seus critérios e decisões aplicáveis",
         "T2, T5, T6, T8, T10 e T12 registrados com evidências; executar T1, T3, T4, T7 e T11 quando aplicáveis à solução escolhida",
-        "Acerto de 90% ou mais e fala → efeito em até 2 s no teste T8, após definir o protocolo de medição",
-        "Nenhum comando indevido no ensaio (T12)",
+        "Protocolo e critérios de T8 definidos antes do ensaio; acerto, acionamentos indevidos e latência registrados segundo o protocolo",
+        "Nenhum comando indevido no ensaio (T12), com avaliação do músico sobre o uso comparada à operação pelo celular registrada à parte",
         "Decisão registrada na arquitetura sobre seguir, ajustar ou abandonar a interação por voz"
       ],
       "andamento": "em_andamento",
@@ -34,7 +34,8 @@
         "PILOTO-REGISTRO",
         "SOUNDCRAFT-MUTE-ENVIO-ADAPTER",
         "SOUNDCRAFT-MUTE-CANAL",
-        "PILOTO-MUTE-FALA"
+        "PILOTO-MUTE-FALA",
+        "PILOTO-AVALIACAO-ENSAIO"
       ]
     },
     {
@@ -232,8 +233,8 @@
         "Gerações e alvos crescem sem limite durante a vida da projeção",
         "A leitura física registrada foi feita pelo diagnóstico (SOUNDCRAFT-DIAGNOSTICO-LEITURA) com a biblioteca 7.0.3"
       ],
-      "criterio_promocao": "leitura física de mute e fader de canal pela composição da aplicação via fork fixado, registrada como evidência fisico; exige PU-01 e uma mudança por vez com restauração observada por outra conexão",
-      "proximo_passo": "Ligar a fonte ao transporte do fork em APP-COMPOSICAO e definir limite de gerações",
+      "criterio_promocao": "Observar mute e fader de canal pela composição com o fork fixado em leitura autorizada na Ui24R (PU-01)",
+      "proximo_passo": "Revisar o limite de gerações da fonte integrada à composição",
       "pendencias_usuario": [
         "PU-01"
       ]
@@ -275,7 +276,7 @@
         "Endereço e prazo informados pelo operador; execução manual fora da suíte automática"
       ],
       "criterio_promocao": "ser absorvido pela CLI de M1 (INTERFACE-CLI) ou descartado quando a CLI cobrir a leitura",
-      "proximo_passo": "Substituir pela leitura da CLI quando APP-COMPOSICAO existir"
+      "proximo_passo": "Reavaliar a necessidade do script separado após a leitura física pela CLI com o fork fixado"
     },
     {
       "id": "SOUNDCRAFT-MUTE-CANAL",
@@ -529,7 +530,7 @@
       "id": "SOUNDCRAFT-TOPOLOGIA",
       "titulo": "Fonte de topologia por vínculos e modo matriz",
       "area": "mesa",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "em_andamento",
       "depende_de": [
         "SOUNDCRAFT-ESCOPO-ENVIO",
@@ -544,6 +545,12 @@
           "data": "2026-12-02",
           "descricao": "Fonte de topologia observa só inbound$ (vínculos de entrada/AUX e modo matriz) por geração de transporte; 8 testes com streams simulados cobrem alteração, desconexão, reconexão, dados incompletos, callbacks tardios, status reentrante e composição com o resolvedor. npm test: 503 passam.",
           "ref": "test/integracoes/adapters/soundcraft-ui-topologia.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-02",
+          "descricao": "Suíte com os testes de topologia do commit e23fc05 executada no CI de main em Windows e Linux (ba59fa9)",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/46882900477"
         }
       ],
       "limitacoes": [
@@ -560,14 +567,14 @@
       "testes": [
         "test/integracoes/adapters/soundcraft-ui-topologia.test.js"
       ],
-      "criterio_promocao": "Passar no CI em Windows e Linux (nível ci) e ter o snapshot comparado ao store do fork e à ACL de todos os alvos, com a regra de propagação de vínculos confirmada fisicamente (PU-10)"
+      "criterio_promocao": "Comparar o snapshot ao store do fork e verificar propagação de vínculos em teste autorizado (PU-10) antes de usar a topologia no escopo de envio"
     },
     {
       "id": "SOUNDCRAFT-MUTE-ENVIO-ADAPTER",
       "titulo": "Adapter de mute de envio AUX",
       "area": "mesa",
       "nivel": "proposto",
-      "andamento": "proximo",
+      "andamento": "pausado",
       "depende_de": [
         "SOUNDCRAFT-ESCOPO-ENVIO",
         "MESA-CAPACIDADE"
@@ -586,7 +593,7 @@
       "limitacoes": [
         "Mute de envio é separado do mute principal e vincula-se com o canal na visão AUX (manual v1.0)"
       ],
-      "proximo_passo": "Implementar a tradução com SendChannel.setMute, escopo verificado e testes com fachada simulada"
+      "proximo_passo": "Se a supressão escolhida exigir mute do envio, especificar e testar o adapter com escopo observado"
     },
     {
       "id": "SOUNDCRAFT-PAN",
@@ -1501,10 +1508,11 @@
         "docs/especificacoes/aplicacao/interfaces.md"
       ],
       "limitacoes": [
-        "Leitura física pela CLI depende de PU-01; comandos de ajuste ainda não implementados",
+        "Código zero confirma o encerramento da sessão; campos ausentes podem permanecer desconhecidos no JSON",
+        "Interface de leitura; o controle de envio pertence à fatia 2 do piloto",
         "Identidade e política de acesso para a interface administrativa permanecem sem contrato"
       ],
-      "proximo_passo": "Preparar leitura física autorizada e avançar configuração e controle de envio",
+      "proximo_passo": "Usar o JSON para distinguir leitura válida de sessão sem observações e preparar o teste autorizado na Ui24R",
       "codigo": [
         "src/interfaces/cli-leitura.js",
         "src/interfaces/cli-leitura-worker.js"
@@ -1535,9 +1543,18 @@
           "data": "2026-12-03",
           "descricao": "CI Windows e Linux do commit 4710eb7 com CLI, fork e peer WebSocket local",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/47161652690"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-03",
+          "descricao": "No commit e0d0dcd, variante do teste WebSocket local com o envio dos quatro campos suprimido: saída 0, encerramento confirmado e quatro observações desconhecidas",
+          "ref": "test/interfaces/cli-leitura-e2e.test.js"
         }
       ],
-      "criterio_promocao": "Leitura física autorizada com canal e AUX escolhidos e integração do controle de envio"
+      "criterio_promocao": "Leitura autorizada de mute e fader do canal e envio AUX na Ui24R, com alvos escolhidos e quatro campos observados (PU-01)",
+      "pendencias_usuario": [
+        "PU-01"
+      ]
     },
     {
       "id": "APP-COMPOSICAO",
@@ -1554,23 +1571,20 @@
         "docs/arquitetura.md"
       ],
       "limitacoes": [
-        "CLI ainda não executa a consulta nem encerra o processo quando a abertura fica pendente",
         "Fontes de canal e envio têm ciclos de assinatura separados; consolidar sem perder isolamento e testes",
         "Projeções e conjuntos de gerações não possuem limite de memória"
       ],
-      "proximo_passo": "Preparar leitura física autorizada e avançar configuração e controle de envio",
+      "proximo_passo": "Preparar a observação de canal e envio AUX com o fork fixado na sessão autorizada",
       "codigo": [
         "src/aplicacao/composicao-leitura-mesa.js",
         "src/integracoes/adapters/soundcraft-ui-observacoes-envio.js",
         "src/aplicacao/consulta-limitada-mesa.js",
-        "src/integracoes/adapters/soundcraft-ui-consulta.js",
         "src/integracoes/adapters/soundcraft-ui-consulta.js"
       ],
       "testes": [
         "test/aplicacao/composicao-leitura-mesa.test.js",
         "test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js",
         "test/aplicacao/consulta-limitada-mesa.test.js",
-        "test/integracoes/adapters/soundcraft-ui-consulta.test.js",
         "test/integracoes/adapters/soundcraft-ui-consulta.test.js"
       ],
       "evidencias": [
@@ -1645,7 +1659,10 @@
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/47161652690"
         }
       ],
-      "criterio_promocao": "Leitura física autorizada com canal e AUX escolhidos e integração do controle de envio"
+      "criterio_promocao": "Observar mute e fader de canal e envio AUX pela composição na Ui24R, com canal e AUX escolhidos e sessão autorizada (PU-01)",
+      "pendencias_usuario": [
+        "PU-01"
+      ]
     },
     {
       "id": "HARNESS-PREFLIGHT",
@@ -1993,9 +2010,6 @@
       "area": "voz",
       "nivel": "ci",
       "andamento": "proximo",
-      "depende_de": [
-        "LLM-PORTA"
-      ],
       "spec": [
         "docs/especificacoes/integracoes/transcritor-audio.md",
         "docs/especificacoes/integracoes/adapters/whisper.md"
@@ -2045,7 +2059,7 @@
         "docs/especificacoes/integracoes/transcritor-audio.md",
         "docs/especificacoes/integracoes/adapters/whisper.md"
       ],
-      "proximo_passo": "Whisper local em português para trechos curtos do piloto; medir latência por modelo no computador da igreja"
+      "proximo_passo": "Definir os candidatos de transcrição local em português e comparar qualidade e latência no equipamento do piloto"
     },
     {
       "id": "CAPTURA-AUDIO",
@@ -2256,12 +2270,11 @@
       "id": "INFRA-LINT",
       "titulo": "Lint com ESLint",
       "area": "infra",
-      "nivel": "proposto",
-      "andamento": "proximo",
+      "nivel": "ci",
+      "andamento": "concluido",
       "spec": [
         "AGENTS.md"
       ],
-      "proximo_passo": "Fazer o merge da branch estrutura-controle no main",
       "codigo": [
         "eslint.config.js"
       ],
@@ -2276,7 +2289,16 @@
           "data": "2026-11-30",
           "descricao": "CI em Windows e Linux no commit 36efa13 da branch estrutura-controle, com lint, docs:check, docs:map:check, estado:check e npm test",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-02",
+          "descricao": "Etapa npm run lint aprovada em Windows e Linux no CI de main, commit ba59fa9, após o merge da estrutura de controle",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/46882900477"
         }
+      ],
+      "testes": [
+        ".github/workflows/ci.yml"
       ]
     },
     {
@@ -2298,13 +2320,12 @@
       "titulo": "Diagnóstico de identificação dos pedais",
       "area": "voz",
       "nivel": "contrato",
-      "andamento": "proximo",
+      "andamento": "pausado",
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
-      "proximo_passo": "Script só de leitura que mostra qual pedal (HID ou MIDI) foi acionado, distinguindo dois aparelhos iguais",
+      "proximo_passo": "Se pedal for escolhido, avaliar identificação e confiabilidade no teste T7",
       "pendencias_usuario": [
-        "PU-17",
         "PU-18"
       ]
     },
@@ -2359,7 +2380,7 @@
       "titulo": "Captura por pedal e transcrição local",
       "area": "voz",
       "nivel": "contrato",
-      "andamento": "proximo",
+      "andamento": "pausado",
       "depende_de": [
         "PILOTO-DIAG-USB",
         "PILOTO-DIAG-PEDAL",
@@ -2368,18 +2389,17 @@
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
-      "proximo_passo": "Ligar pedal, captura do canal USB e transcrição, com duração máxima e testes com áudio gravado",
+      "proximo_passo": "Se pedal for escolhido, ligar o acionamento à captura USB e à transcrição local",
       "pendencias_usuario": [
-        "PU-17",
-        "PU-20"
+        "PU-17"
       ]
     },
     {
       "id": "PILOTO-MUTE-FALA",
       "titulo": "Mute enquanto fala, com watchdog",
       "area": "mesa",
-      "nivel": "contrato",
-      "andamento": "proximo",
+      "nivel": "proposto",
+      "andamento": "pausado",
       "depende_de": [
         "PILOTO-CAPTURA-PEDAL",
         "SOUNDCRAFT-MUTE-CANAL",
@@ -2391,7 +2411,7 @@
       "limitacoes": [
         "Viabilidade depende do teste T1 (USB continua com o canal mutado)"
       ],
-      "proximo_passo": "Após T1 positivo: mutar canal na master e envios pré-fader ao pressionar, restaurar ao soltar e watchdog em processo separado",
+      "proximo_passo": "Se o fluxo de pedal, mute e watchdog for escolhido, fechar recuperação em falhas e concorrência e reconciliar os prazos de T11 antes de implementar",
       "pendencias_usuario": [
         "PU-17",
         "PU-20"
@@ -2412,6 +2432,26 @@
       "proximo_passo": "Gravar JSONL com durações, intenção, valores e resultado; texto só com guardar_texto",
       "pendencias_usuario": [
         "PU-07"
+      ]
+    },
+    {
+      "id": "PILOTO-AVALIACAO-ENSAIO",
+      "titulo": "Avaliação de voz no ensaio",
+      "area": "voz",
+      "nivel": "proposto",
+      "andamento": "proximo",
+      "depende_de": [
+        "PILOTO-INTERPRETADOR",
+        "PILOTO-REGISTRO",
+        "TRANSCRICAO-MOTOR-REAL"
+      ],
+      "spec": [
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
+        "docs/avaliacoes.md"
+      ],
+      "proximo_passo": "Definir protocolo e critérios de T8. Com o fluxo de voz escolhido integrado, avaliar acerto, latência, comandos indevidos e experiência em relação ao celular",
+      "pendencias_usuario": [
+        "PU-20"
       ]
     }
   ],
@@ -2557,7 +2597,7 @@
       "id": "PU-20",
       "tipo": "teste_fisico",
       "titulo": "Avaliação de voz no ensaio",
-      "descricao": "Com o fluxo de voz pronto, combinar T8 e T12. Se a solução com mute e watchdog for adotada, revisar e combinar também T4 e T11.",
+      "descricao": "Alinhar protocolo e critérios de T8 e combinar T8 e T12 com o fluxo de voz pronto. Se a solução com mute e watchdog for adotada, revisar e combinar também T4 e T11.",
       "estado": "aberta"
     },
     {
