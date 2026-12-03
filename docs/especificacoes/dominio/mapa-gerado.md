@@ -47,6 +47,7 @@ flowchart LR
     nda444c1b76c24326["modelo.etapa_evento"]
     n7e0f9265a8f523f9["modelo.evento"]
     n632ae0898f9f308a["modelo.executor_operacoes_autorizadas"]
+    n4446358a131a0974["modelo.exposicao_operacao_cli"]
     n4b750cb1872607e4["modelo.filtro_passa_altas"]
     n6f3f82f5ab247c73["modelo.filtro_passa_baixas"]
     ned1aeb2ed796ee2e["modelo.gate"]
@@ -153,6 +154,7 @@ flowchart LR
   n7e0f9265a8f523f9 -. "entidade" .-> n11e0677d59a7bd0d
   n632ae0898f9f308a -. "entidade" .-> nd2816cd5b78e16bf
   n632ae0898f9f308a -. "entidade" .-> nee6f3401e0db7ad7
+  n4446358a131a0974 -. "entidade" .-> n632ae0898f9f308a
   n4b750cb1872607e4 -. "entidade" .-> n8f434f15e56a4898
   n6f3f82f5ab247c73 -. "entidade" .-> n8f434f15e56a4898
   ned1aeb2ed796ee2e -. "entidade" .-> n8f434f15e56a4898
@@ -253,6 +255,7 @@ flowchart LR
 | [modelo.etapa_evento](eventos/etapa.md) | proposto | evento: referencia a modelo.evento<br>nome: texto<br>participantes: colecao de referencias a modelo.participante_evento<br>configuracoesMesa: colecao de referencias a modelo.configuracao_salva_mesa |
 | [modelo.evento](eventos/evento.md) | proposto | codigo: texto<br>nome: texto<br>equipe: referencia a modelo.equipe<br>participantes: colecao de referencias a modelo.participante_evento<br>status: referencia a estado configuravel<br>usosEquipamento: colecao de referencias a modelo.uso_equipamento_evento<br>equipamentosPorParticipante: visao de referencias a modelo.uso_equipamento_evento<br>etapas: colecao de referencias a modelo.etapa_evento |
 | [modelo.executor_operacoes_autorizadas](../aplicacao/executor-operacoes.md) | proposto | catalogo: dependencia de catalogo de operacoes tipadas<br>avaliadorAcesso: dependencia de avaliacao de acesso<br>despachante: dependencia de despacho explicito<br>confirmacao: dependencia de verificacao de confirmacao |
+| [modelo.exposicao_operacao_cli](../interfaces/cli/README.md) | proposto | operacao_id: texto<br>caminho: lista de texto |
 | [modelo.filtro_passa_altas](mesa/processamentos/passa-altas.md) | proposto | ativo: booleano<br>frequenciaCorteHz: numero<br>inclinacao: valor de inclinacao |
 | [modelo.filtro_passa_baixas](mesa/processamentos/passa-baixas.md) | proposto | ativo: booleano<br>frequenciaCorteHz: numero<br>inclinacao: valor de inclinacao |
 | [modelo.gate](mesa/processamentos/gate.md) | proposto | ativo: booleano<br>thresholdDb: numero ou menos infinito<br>attackMs: numero<br>holdMs: numero<br>releaseMs: numero<br>depthDb: numero ou menos infinito |

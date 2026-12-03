@@ -944,7 +944,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** CLI da reconstrução
 - **Nível/andamento:** ci / em_andamento
 - **Depende de:** APP-COMPOSICAO
-- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/README.md](../especificacoes/interfaces/README.md)
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/README.md](../especificacoes/interfaces/README.md), [docs/especificacoes/interfaces/cli/README.md](../especificacoes/interfaces/cli/README.md)
 - **Código:** [src/interfaces/cli-leitura.js](../../src/interfaces/cli-leitura.js), [src/interfaces/cli-leitura-worker.js](../../src/interfaces/cli-leitura-worker.js)
 - **Testes:** [test/interfaces/cli-leitura.test.js](../../test/interfaces/cli-leitura.test.js), [test/interfaces/cli-leitura-e2e.test.js](../../test/interfaces/cli-leitura-e2e.test.js)
 - **Evidências:**
@@ -958,14 +958,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Interface de leitura; o controle de envio pertence à fatia 2 do piloto
   - Identidade e política de acesso para a interface administrativa permanecem sem contrato
 - **Critério de promoção:** Leitura autorizada de mute e fader do canal e envio AUX na Ui24R, com alvos escolhidos e quatro campos observados (PU-01)
-- **Próximo passo:** Usar o JSON para distinguir leitura válida de sessão sem observações e preparar o teste autorizado na Ui24R
+- **Próximo passo:** Preparar a leitura autorizada na Ui24R e usar a especificação da CLI para compor o primeiro ajuste tipado do piloto
 
 ### INTERFACE-DISPATCH
 
 - **Título:** Despachante de operações das interfaces
 - **Nível/andamento:** ci / proximo
 - **Depende de:** ACL-CONCESSOES
-- **Especificação:** [docs/especificacoes/interfaces/README.md](../especificacoes/interfaces/README.md)
+- **Especificação:** [docs/especificacoes/interfaces/README.md](../especificacoes/interfaces/README.md), [docs/especificacoes/interfaces/cli/README.md](../especificacoes/interfaces/cli/README.md)
 - **Código:** [src/interfaces/dispatch-operacoes.js](../../src/interfaces/dispatch-operacoes.js)
 - **Testes:** [test/interfaces/dispatch-operacoes.test.js](../../test/interfaces/dispatch-operacoes.test.js), [test/integracoes/interface-harness-e2e.test.js](../../test/integracoes/interface-harness-e2e.test.js)
 - **Evidências:**
@@ -974,7 +974,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - Ator vem de fonte confiável externa; sem HTTP, MCP ou TUI
 - **Critério de promoção:** ser consumido pela CLI (INTERFACE-CLI) com identidade confiável e aprovado no CI
-- **Próximo passo:** Compor a CLI de comandos tipados com a fronteira comum, origem confiável de ator e ACL persistida conforme o contrato de interfaces (M2)
+- **Próximo passo:** Compor a CLI com o catálogo comum, identidade confiável e ACL persistida. Validar a geração de comandos, opções e ajuda com uma segunda operação tipada
 
 ### INTERFACE-WEB
 

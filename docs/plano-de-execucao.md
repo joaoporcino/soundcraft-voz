@@ -17,7 +17,7 @@ Limite: 3 simultâneas (3 em andamento).
 | ID | Título | Nível | Próximo passo |
 | --- | --- | --- | --- |
 | [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | ci | Preparar a observação de canal e envio AUX com o fork fixado na sessão autorizada |
-| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | ci | Usar o JSON para distinguir leitura válida de sessão sem observações e preparar o teste autorizado na Ui24R |
+| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | ci | Preparar a leitura autorizada na Ui24R e usar a especificação da CLI para compor o primeiro ajuste tipado do piloto |
 | [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | ci | Limitar o conjunto de gerações e integrar o snapshot ao escopo de envio e à ACL |
 
 ## Bloqueados

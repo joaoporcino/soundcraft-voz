@@ -1466,7 +1466,8 @@
         "ACL-CONCESSOES"
       ],
       "spec": [
-        "docs/especificacoes/interfaces/README.md"
+        "docs/especificacoes/interfaces/README.md",
+        "docs/especificacoes/interfaces/cli/README.md"
       ],
       "codigo": [
         "src/interfaces/dispatch-operacoes.js"
@@ -1492,7 +1493,7 @@
         "Ator vem de fonte confiável externa; sem HTTP, MCP ou TUI"
       ],
       "criterio_promocao": "ser consumido pela CLI (INTERFACE-CLI) com identidade confiável e aprovado no CI",
-      "proximo_passo": "Compor a CLI de comandos tipados com a fronteira comum, origem confiável de ator e ACL persistida conforme o contrato de interfaces (M2)"
+      "proximo_passo": "Compor a CLI com o catálogo comum, identidade confiável e ACL persistida. Validar a geração de comandos, opções e ajuda com uma segunda operação tipada"
     },
     {
       "id": "INTERFACE-CLI",
@@ -1505,14 +1506,15 @@
       ],
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
-        "docs/especificacoes/interfaces/README.md"
+        "docs/especificacoes/interfaces/README.md",
+        "docs/especificacoes/interfaces/cli/README.md"
       ],
       "limitacoes": [
         "Código zero confirma o encerramento da sessão; campos ausentes podem permanecer desconhecidos no JSON",
         "Interface de leitura; o controle de envio pertence à fatia 2 do piloto",
         "Identidade e política de acesso para a interface administrativa permanecem sem contrato"
       ],
-      "proximo_passo": "Usar o JSON para distinguir leitura válida de sessão sem observações e preparar o teste autorizado na Ui24R",
+      "proximo_passo": "Preparar a leitura autorizada na Ui24R e usar a especificação da CLI para compor o primeiro ajuste tipado do piloto",
       "codigo": [
         "src/interfaces/cli-leitura.js",
         "src/interfaces/cli-leitura-worker.js"

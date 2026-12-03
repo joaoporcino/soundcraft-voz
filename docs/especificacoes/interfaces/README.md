@@ -3,7 +3,7 @@ nome: "Interfaces de operação e terminal administrativo"
 resumo: "Fronteiras comuns de operação, evolução da CLI, telas em Ink e interface web futura."
 status: "em_construcao"
 ultima_alteracao: "2026-12-03"
-links_referencia: ["../../arquitetura.md", "../aplicacao/executor-operacoes.md", "../aplicacao/piloto-voz-retorno.md", "../aplicacao/casos-uso-pessoas-eventos.md", "../aplicacao/casos-uso-equipamentos.md", "../aplicacao/casos-uso-mesa.md", "../dominio/acesso/gestao-acesso.md", "https://github.com/vadimdemedes/ink", "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"]
+links_referencia: ["cli/README.md", "../../arquitetura.md", "../aplicacao/executor-operacoes.md", "../aplicacao/piloto-voz-retorno.md", "../aplicacao/casos-uso-pessoas-eventos.md", "../aplicacao/casos-uso-equipamentos.md", "../aplicacao/casos-uso-mesa.md", "../dominio/acesso/gestao-acesso.md", "https://github.com/vadimdemedes/ink", "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"]
 ---
 ## Situação atual
 
@@ -29,27 +29,18 @@ flowchart LR
 
 As setas representam responsabilidades, não processos ou protocolo de implantação. A escolha entre chamada em processo e comunicação local entre processos permanece aberta; TUI não precisa depender de HTTP. O catálogo define quais operações cada interface expõe, com contrato tipado e verificação no executor. Não há chamada direta de tela a banco, websocket ou adapter de LLM; os casos de uso coordenam essas dependências. Catálogo de permissões, operações executáveis e identificação dos atores ainda estão incompletos.
 
-## Evolução da interface de linha de comando
+## Especificações por interface
 
-A CLI traduz argumentos em uma operação conhecida, com alvo e parâmetros tipados, e apresenta o resultado no terminal. A composição da aplicação fornece o contexto confiável do operador e as dependências. Consultas e escritas protegidas passam pela fronteira comum de operações. O executor aplica a autorização. Os casos de uso coordenam regras de negócio e observações, e o adapter comunica com a mesa. CLI e Ink usam essa fronteira com suas próprias formas de entrada e apresentação.
+- [Linha de comando (CLI)](cli/README.md) descreve a descoberta de comandos, a execução, a saída e a evolução por marco.
+- Os contratos de cada interface têm diretório próprio. Este índice concentra as decisões compartilhadas.
 
-### M1 — Leitura e ajuste supervisionados no piloto
+## Catálogo comum e exposição por interface
 
-O comando [observar](../aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada) tem argumentos e JSON próprios e chama a composição de leitura via processo filho. A supervisão e os prazos desse processo pertencem ao diagnóstico de leitura. Ao acrescentar o primeiro comando de ajuste, separar a seleção do comando da validação de seus argumentos e da apresentação. O ajuste chama a operação de aplicação que verifica a configuração do piloto, os alvos, a observação e as travas. O contrato do piloto define a saída atual de observar.
+A aplicação mantém um catálogo fechado de operações registradas com ID estável, contrato de entrada e resultado e implementação executável. Cada operação declara as interfaces nas quais pode aparecer. A composição carrega registros da aplicação e entrega a cada interface uma projeção do mesmo catálogo. Apenas operações explicitamente expostas entram na projeção. O contrato da operação é a fonte de tipos e restrições.
 
-### M2 — Comandos tipados e ACL persistida
+A CLI monta comandos e ajuda dessa projeção. O Ink pode montar listas de ações e formulários simples quando os parâmetros forem representáveis. API e MCP podem derivar descrições e ligações com operações a partir dos contratos próprios de rotas e ferramentas. Telas específicas e fluxos de navegação têm desenho próprio. A interface web fica fora da geração de telas por catálogo.
 
-Ligar os comandos de mute e fader à fronteira comum usando IDs de operações registrados e parâmetros definidos nos casos de uso. Resolver o ator via contexto confiável, fora dos argumentos do comando. O executor verifica ACL, operação, revisão e escopo de alvos afetados antes de cada efeito, conforme o [contrato de execução](../aplicacao/executor-operacoes.md). Acesso a SQLite e transporte da mesa entram pela composição. A forma de identidade e a escolha do transporte entre interface e aplicação continuam abertas nos respectivos contratos.
-
-### M3 e M4 — Texto e voz
-
-Se a CLI aceitar texto livre no M3, encaminhar a entrada ao harness para interpretação. As propostas passam pelas validações e pelo mesmo executor do comando tipado. No M4, a origem de voz e a etapa pertencem ao fluxo de voz. A CLI e o Ink podem reaproveitar os casos de uso que esse fluxo aciona. A exposição de cada operação em uma interface exige registro explícito.
-
-### Contrato de um novo comando
-
-Especificar somente o necessário para o comando em desenvolvimento. Registrar exemplos de invocação, operação e parâmetros aceitos, origem do contexto do ator, formato de saída, significado dos códigos de saída e comportamento em falha. Para operações da mesa, distinguir leitura atual, dado indisponível, envio, efeito observado e resultado desconhecido conforme aplicável. Testar pelo ponto de entrada, com dependências simuladas, o pedido construído, a saída e a recusa de entradas inválidas ou operações protegidas sem autorização. Para comandos de escrita, verificar que esses casos deixam o adapter sem chamada de efeito.
-
-Se o formato publicado mudar, registrar a alteração e verificar os consumidores conhecidos do comando. Definir empacotamento, formato geral de saída ou novos comandos na entrega que precisar deles.
+Novos registros são incorporados ao compor a aplicação. Argumentos, conteúdo de configuração não confiável e propostas de LLM não registram código ou operações. A exposição é checada no despacho e a ACL é reavaliada pelo executor conforme o ator, alvo, campo e efeito. A projeção divulga somente operações e dados autorizados segundo o contrato da interface.
 
 ## Interface web futura
 

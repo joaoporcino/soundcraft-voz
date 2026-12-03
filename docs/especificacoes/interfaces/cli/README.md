@@ -1,0 +1,86 @@
+---
+nome: "Interface de linha de comando"
+resumo: "Especificação proposta da CLI por catálogo de operações, com descoberta, execução e saída para automação."
+status: "em_construcao"
+ultima_alteracao: "2026-12-03"
+links_referencia: ["../README.md", "../../aplicacao/piloto-voz-retorno.md", "../../aplicacao/executor-operacoes.md", "../../../arquitetura.md", "https://clig.dev/", "https://azure.github.io/aaz-dev-tools/pages/usage/cli-generator/", "https://github.com/tj/commander.js/blob/master/docs/help-in-depth.md"]
+---
+
+## Situação atual
+
+- Entregas: INTERFACE-CLI, INTERFACE-DISPATCH
+
+# Interface de linha de comando
+
+## Objetivo
+
+Permitir operação no terminal e por scripts. A CLI monta o conjunto de comandos a partir das operações que a aplicação registrou para essa interface. Uma operação nova com parâmetros suportados passa a aparecer na ajuda e pode ser chamada sem alterar o código da CLI.
+
+## Composição dos comandos
+
+1. A composição obtém o [catálogo comum](../README.md#catálogo-comum-e-exposição-por-interface) e seleciona as operações com exposição explícita para a CLI. O nome do comando, as opções e a ajuda são derivados dessa projeção. Cada invocação usa uma versão coerente do catálogo para descoberta e execução.
+2. O registro associa caminhos e opções públicos ao ID e aos parâmetros da operação. A CLI rejeita colisões entre caminhos, opções e nomes reservados. Um registro inválido impede carregar o catálogo da invocação. Tipos de entrada que a CLI ainda não representa exigem um mapeamento explícito antes de publicar o comando.
+3. Ao executar, a CLI resolve o caminho exato, valida a forma dos argumentos e converte os valores conforme o contrato da operação. Envia o ID e os parâmetros tipados à fronteira comum. A identidade vem de contexto confiável resolvido pela aplicação, separado dos argumentos.
+4. O executor aplica autorização e revalida alvo, capacidade, revisões e escopo conforme a operação. A CLI apresenta somente o resultado que a aplicação autorizou. Aparecer na ajuda e concluir a validação de argumentos são etapas de descoberta e entrada, respectivamente. A autorização da operação ocorre no executor.
+
+## Projeção de uma operação na CLI
+
+O cadastro da aplicação guarda a referência da operação e seu caminho na CLI. Parâmetros, descrição, restrições e resultado vêm do contrato comum da operação. O bloco abaixo especifica a projeção proposta. A representação do catálogo executável fica na entrega de composição do despachante.
+
+```json
+{
+  "formato": "soundcraft.entidade.v1",
+  "id": "modelo.exposicao_operacao_cli",
+  "estado": "proposto",
+  "fonte": "docs/especificacoes/interfaces/cli/README.md",
+  "campos": [
+    {"nome": "operacao_id", "tipo": "texto", "restricoes": "Obrigatório. ID estável de uma operação registrada no catálogo comum."},
+    {"nome": "caminho", "tipo": "lista de texto", "restricoes": "Obrigatório e não vazio. Cada item é um segmento público formado por letras minúsculas ASCII ou dígitos, com hífens únicos entre grupos. O caminho completo é único e estável na CLI."}
+  ],
+  "referencias_entidades": ["modelo.executor_operacoes_autorizadas"],
+  "limitacoes": "Projeção proposta para operações registradas pela aplicação. A presença no catálogo de uma interface não concede autorização."
+}
+```
+
+### Exemplo de composição
+
+Se a operação `mute_envio` for publicada com caminho `mesa envio mute` e os parâmetros `mesa`, `canal`, `saida` e `mute`, ela gera invocações como as abaixo. O nome do executável e os valores ilustram o formato futuro.
+
+```text
+soundcraft mesa envio mute --help
+soundcraft mesa envio mute --mesa mesa-ensaio --canal canal-17 --saida aux-3 --mute true --json
+```
+
+A primeira invocação mostra a descrição, os parâmetros obrigatórios, os tipos e os valores previstos no contrato. A segunda transforma os mesmos argumentos em uma solicitação tipada ao executor. Uma operação adicional segue o mesmo caminho desde o registro até a ajuda, com o mesmo código de montagem dos comandos.
+
+## Convenções para os comandos gerados
+
+- Agrupar subcomandos por assunto. Manter caminhos e nomes de opções publicados enquanto o contrato for compatível. Gerar `-h` e `--help` para o programa e para os subcomandos usando os mesmos dados do parser. Exibir ajuda sem conectar à mesa ou executar operações.
+- Derivar opções longas dos nomes públicos dos parâmetros, com grafia consistente e hífens. Na primeira fatia, gerar opções de valor único para texto, inteiro, número finito, booleano e enum dos tipos suportados. Booleanos de operação recebem `true` ou `false` explicitamente. Aplicar valores padrão somente quando declarados no contrato. Recusar opções desconhecidas, repetidas ou sem valor, parâmetros obrigatórios ausentes e entradas adicionais. Aceitar números negativos quando o tipo e a faixa do parâmetro permitirem.
+- Oferecer saída legível e opção `--json` para scripts. Usar `stdout` para o resultado e `stderr` para diagnósticos. A saída JSON usa UTF-8, sem animação ou mensagens extras. O modo de automação conclui com resultado ou falha, sem aguardar perguntas. A composição fornece credenciais fora dos argumentos. A saída contém apenas resultados e diagnósticos previstos no contrato.
+- Para comandos gerados, adotar `0` quando o comando cumprir seu contrato, `2` para erro de uso e `1` para recusa, falha ou resultado indefinido. O resultado da operação distingue dados desconhecidos, envio, efeito observado e entrega incerta conforme aplicável. Um comando de envio só comprova o efeito quando o resultado diz que ele foi observado. Preservar o significado publicado da saída de `observar` conforme o contrato do piloto.
+
+## Evolução por marco
+
+| Marco | Aplicação da especificação |
+| --- | --- |
+| M1 | Reaproveitar [`observar`](../../aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada) como diagnóstico com seu processo supervisionado. No primeiro ajuste tipado, montar a projeção mínima do catálogo do piloto e chamar a operação que verifica configuração, alvos, observação e travas. |
+| M2 | Compor mute e fader com o catálogo compartilhado, identidade confiável e ACL persistida. Cada efeito segue o escopo observado e as verificações do executor. |
+| M3 | Se a CLI expuser texto livre, encaminhá-lo ao harness. A proposta validada chega ao mesmo fluxo de comandos tipados. |
+| M4 | A entrada de voz segue sua própria origem e regras de etapa. As operações autorizadas podem ser reutilizadas pela CLI e pelo fluxo de voz. |
+
+## Critérios de aceite e validação
+
+- Uma segunda operação de teste, registrada com exposição CLI e tipos suportados, aparece na ajuda e executa pelo despachante sem alterar o módulo da CLI. Uma operação registrada só para outra interface fica fora da ajuda e é recusada por invocação direta.
+- Exercitar pelo executável a ajuda por subcomando, as colisões de cadastro, os argumentos inválidos, a saída JSON separada de diagnósticos e os códigos de saída. Ajuda e erro de uso deixam o executor sem chamada.
+- Verificar com dependências simuladas o ID e os parâmetros exatos, a recusa sem efeito quando a ACL nega, o resultado observado e a entrega incerta sem reenvio automático. Conferir a compatibilidade de `observar` com os testes do piloto.
+
+## Decisões abertas
+
+A biblioteca de parsing, o empacotamento do executável, a complementação de comandos no shell e a identidade de operador ficam para as entregas que precisarem dessas decisões. O modelo do catálogo deve ser escolhido com o despachante e o harness para reaproveitar os contratos de operação.
+
+## Referências
+
+- Convenções de ajuda, subcomandos, códigos de saída e canais de saída. [Command Line Interface Guidelines](https://clig.dev/)
+- Uso de modelos declarativos como base para gerar comandos. [Azure CLI AAZ](https://azure.github.io/aaz-dev-tools/pages/usage/cli-generator/)
+- Geração de ajuda a partir das definições de comandos e opções em Node.js. [Commander](https://github.com/tj/commander.js/blob/master/docs/help-in-depth.md)
