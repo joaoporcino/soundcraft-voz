@@ -2084,7 +2084,7 @@
       "id": "INFRA-ESTADO",
       "titulo": "Verificador de estado e vistas geradas",
       "area": "infra",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "em_andamento",
       "spec": [
         "docs/estado/README.md"
@@ -2116,13 +2116,19 @@
           "tipo": "teste_local",
           "data": "2026-12-03",
           "descricao": "Verificador exige revisão de aderência para liberação e mantém validação real obrigatória por padrão; dispensa depende de justificativa explícita e revisão humana"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-03",
+          "descricao": "CI Windows e Linux do commit 4bbc15c para revisão e dispensa de validação real",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/47121004122"
         }
       ],
-      "criterio_promocao": "CI verde para o commit que valida revisão de aderência e dispensa explícita de validação real, sem dispensar evidência por padrão",
+      "criterio_promocao": "Integrar a branch ao main e verificar o CI do main; revisar os documentos que ainda usam o formato antigo ao tocá-los",
       "limitacoes": [
         "Subseções de especificações e documentos alterados no checkout principal (evento.md, gestao-acesso.md) ainda usam os campos antigos de estado; migrar ao tocar cada um"
       ],
-      "proximo_passo": "Executar verificação completa e CI; registrar a execução aprovada no estado"
+      "proximo_passo": "Revisar e integrar a branch; conferir CI do main antes de concluir a entrega"
     },
     {
       "id": "INFRA-LINT",
