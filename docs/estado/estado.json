@@ -1509,7 +1509,7 @@
       "id": "APP-COMPOSICAO",
       "titulo": "Composição da aplicação",
       "area": "interfaces",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "em_andamento",
       "depende_de": [
         "SOUNDCRAFT-OBSERVACOES",
@@ -1524,7 +1524,7 @@
         "Fontes de canal e envio têm ciclos de assinatura separados; consolidar sem perder isolamento e testes",
         "Projeções e conjuntos de gerações não possuem limite de memória"
       ],
-      "proximo_passo": "Validar leitura de envio no CI e compor transporte e CLI de leitura",
+      "proximo_passo": "Compor abertura e encerramento e oferecer CLI de leitura para canal e envio",
       "codigo": [
         "src/aplicacao/composicao-leitura-mesa.js",
         "src/integracoes/adapters/soundcraft-ui-observacoes-envio.js"
@@ -1554,6 +1554,12 @@
           "tipo": "teste_local",
           "data": "2026-12-03",
           "descricao": "Leitura inbound de nível e mute de envio e canal, reconexão, callback tardio, entrada inválida e outbound sem eco, com fork e streams simulados"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-03",
+          "descricao": "CI Windows e Linux do commit e7c4fcb para leitura de envio AUX",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/47127541360"
         }
       ],
       "criterio_promocao": "CI verde em Windows e Linux; compor abertura, encerramento e CLI, e validar leitura física autorizada"
