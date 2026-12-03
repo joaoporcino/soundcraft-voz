@@ -1509,7 +1509,7 @@
       "id": "APP-COMPOSICAO",
       "titulo": "Composição da aplicação",
       "area": "interfaces",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "em_andamento",
       "depende_de": [
         "SOUNDCRAFT-OBSERVACOES",
@@ -1523,7 +1523,7 @@
         "Leitura de envio, abertura e encerramento de transporte e CLI ainda não compõem a aplicação",
         "Projeção e conjuntos de geração não possuem limite de memória"
       ],
-      "proximo_passo": "Validar composição somente de leitura no CI e implementar observação tipada de envio e CLI",
+      "proximo_passo": "Implementar observação tipada de envio e CLI, com transporte simulado",
       "codigo": [
         "src/aplicacao/composicao-leitura-mesa.js"
       ],
@@ -1535,9 +1535,15 @@
           "tipo": "teste_local",
           "data": "2026-12-03",
           "descricao": "Composição de leitura de mute e fader de canal testada com fork fixado e WebSocket falso, incluindo reconexão e parada"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-03",
+          "descricao": "CI Windows e Linux do commit 3d4ed90 com composição de leitura de canal e fork simulado",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/47123952354"
         }
       ],
-      "criterio_promocao": "CI verde em Windows e Linux e composição subsequente da leitura de canal e envio à CLI"
+      "criterio_promocao": "Integrar observação de envio e CLI à composição e executar leitura física autorizada"
     },
     {
       "id": "HARNESS-PREFLIGHT",

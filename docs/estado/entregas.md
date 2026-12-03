@@ -101,7 +101,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
-| [APP-COMPOSICAO](#app-composicao) | Composição da aplicação | simulado | em_andamento |
+| [APP-COMPOSICAO](#app-composicao) | Composição da aplicação | ci | em_andamento |
 | [EXECUTOR-MUTE-ENVIO](#executor-mute-envio) | Executor isolado de mute de envio | ci | proximo |
 | [INTERFACE-CLI](#interface-cli) | CLI da reconstrução | proposto | proximo |
 | [INTERFACE-DISPATCH](#interface-dispatch) | Despachante de operações das interfaces | ci | proximo |
@@ -888,18 +888,19 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### APP-COMPOSICAO
 
 - **Título:** Composição da aplicação
-- **Nível/andamento:** simulado / em_andamento
+- **Nível/andamento:** ci / em_andamento
 - **Depende de:** SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-FORK-EMPACOTAMENTO
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/arquitetura.md](../arquitetura.md)
 - **Código:** [src/aplicacao/composicao-leitura-mesa.js](../../src/aplicacao/composicao-leitura-mesa.js)
 - **Testes:** [test/aplicacao/composicao-leitura-mesa.test.js](../../test/aplicacao/composicao-leitura-mesa.test.js)
 - **Evidências:**
   - 2026-12-03 — teste_local: Composição de leitura de mute e fader de canal testada com fork fixado e WebSocket falso, incluindo reconexão e parada
+  - 2026-12-03 — ci: CI Windows e Linux do commit 3d4ed90 com composição de leitura de canal e fork simulado ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47123952354](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47123952354))
 - **Limitações:**
   - Leitura de envio, abertura e encerramento de transporte e CLI ainda não compõem a aplicação
   - Projeção e conjuntos de geração não possuem limite de memória
-- **Critério de promoção:** CI verde em Windows e Linux e composição subsequente da leitura de canal e envio à CLI
-- **Próximo passo:** Validar composição somente de leitura no CI e implementar observação tipada de envio e CLI
+- **Critério de promoção:** Integrar observação de envio e CLI à composição e executar leitura física autorizada
+- **Próximo passo:** Implementar observação tipada de envio e CLI, com transporte simulado
 
 ### EXECUTOR-MUTE-ENVIO
 
