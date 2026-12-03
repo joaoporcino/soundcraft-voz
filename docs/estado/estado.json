@@ -1492,7 +1492,7 @@
         "Ator vem de fonte confiável externa; sem HTTP, MCP ou TUI"
       ],
       "criterio_promocao": "ser consumido pela CLI (INTERFACE-CLI) com identidade confiável e aprovado no CI",
-      "proximo_passo": "Ligar à CLI"
+      "proximo_passo": "Compor a CLI de comandos tipados com a fronteira comum, origem confiável de ator e ACL persistida conforme o contrato de interfaces (M2)"
     },
     {
       "id": "INTERFACE-CLI",

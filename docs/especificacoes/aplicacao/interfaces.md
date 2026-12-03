@@ -1,8 +1,8 @@
 ---
 nome: "Interfaces de operação e terminal administrativo"
-resumo: "Arquitetura proposta para interfaces, padrão de documentação e catálogo inicial de telas em Ink."
+resumo: "Fronteiras comuns de operação, evolução da CLI e catálogo inicial de telas em Ink."
 status: "em_construcao"
-ultima_alteracao: "2026-11-30"
+ultima_alteracao: "2026-12-03"
 links_referencia: ["../../arquitetura.md", "executor-operacoes.md", "casos-uso-pessoas-eventos.md", "casos-uso-equipamentos.md", "casos-uso-mesa.md", "../dominio/acesso/gestao-acesso.md", "https://github.com/vadimdemedes/ink", "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"]
 ---
 ## Situação atual
@@ -17,6 +17,7 @@ O terminal administrativo usa JavaScript/React com [Ink](https://github.com/vadi
 
 ```mermaid
 flowchart LR
+    CLI["Linha de comando"] --> Porta
     TUI["Terminal: telas Ink"] --> Porta["Fronteira comum de operações"]
     API["API HTTP futura"] --> Porta
     MCP["Servidor MCP futuro"] --> Porta
@@ -26,6 +27,28 @@ flowchart LR
 ```
 
 As setas representam responsabilidades, não processos ou protocolo de implantação. A escolha entre chamada em processo e comunicação local entre processos permanece aberta; TUI não precisa depender de HTTP. API, MCP e tela não expõem automaticamente todas as operações: o catálogo deve permitir exposição explícita por interface, com contrato tipado e verificação no executor. Não há chamada direta de tela a banco, websocket ou adapter de LLM; os casos de uso coordenam essas dependências. Catálogo de permissões, operações executáveis e identificação dos atores ainda estão incompletos.
+
+## Evolução da interface de linha de comando
+
+A CLI traduz argumentos em uma operação conhecida, com alvo e parâmetros tipados, e apresenta o resultado no terminal. A composição da aplicação fornece o contexto confiável do operador e as dependências. Consultas e escritas protegidas passam pela fronteira comum de operações. O executor aplica a autorização. Os casos de uso coordenam regras de negócio e observações, e o adapter comunica com a mesa. CLI e Ink usam essa fronteira com suas próprias formas de entrada e apresentação.
+
+### M1 — Leitura e ajuste supervisionados no piloto
+
+O comando [observar](piloto-voz-retorno.md#cli-de-leitura-supervisionada) tem argumentos e JSON próprios e chama a composição de leitura via processo filho. A supervisão e os prazos desse processo pertencem ao diagnóstico de leitura. Ao acrescentar o primeiro comando de ajuste, separar a seleção do comando da validação de seus argumentos e da apresentação. O ajuste chama a operação de aplicação que verifica a configuração do piloto, os alvos, a observação e as travas. O contrato do piloto define a saída atual de observar.
+
+### M2 — Comandos tipados e ACL persistida
+
+Ligar os comandos de mute e fader à fronteira comum usando IDs de operações registrados e parâmetros definidos nos casos de uso. Resolver o ator via contexto confiável, fora dos argumentos do comando. O executor verifica ACL, operação, revisão e escopo de alvos afetados antes de cada efeito, conforme o [contrato de execução](executor-operacoes.md). Acesso a SQLite e transporte da mesa entram pela composição. A forma de identidade e a escolha do transporte entre interface e aplicação continuam abertas nos respectivos contratos.
+
+### M3 e M4 — Texto e voz
+
+Se a CLI aceitar texto livre no M3, encaminhar a entrada ao harness para interpretação. As propostas passam pelas validações e pelo mesmo executor do comando tipado. No M4, a origem de voz e a etapa pertencem ao fluxo de voz. A CLI e o Ink podem reaproveitar os casos de uso que esse fluxo aciona. A exposição de cada operação em uma interface exige registro explícito.
+
+### Contrato de um novo comando
+
+Especificar somente o necessário para o comando em desenvolvimento. Registrar exemplos de invocação, operação e parâmetros aceitos, origem do contexto do ator, formato de saída, significado dos códigos de saída e comportamento em falha. Para operações da mesa, distinguir leitura atual, dado indisponível, envio, efeito observado e resultado desconhecido conforme aplicável. Testar pelo ponto de entrada, com dependências simuladas, o pedido construído, a saída e a recusa de entradas inválidas ou operações protegidas sem autorização. Para comandos de escrita, verificar que esses casos deixam o adapter sem chamada de efeito.
+
+Se o formato publicado mudar, registrar a alteração e verificar os consumidores conhecidos do comando. Definir empacotamento, formato geral de saída ou novos comandos na entrega que precisar deles.
 
 ## Protótipo local: dispatch fechado
 

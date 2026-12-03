@@ -973,7 +973,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - Ator vem de fonte confiável externa; sem HTTP, MCP ou TUI
 - **Critério de promoção:** ser consumido pela CLI (INTERFACE-CLI) com identidade confiável e aprovado no CI
-- **Próximo passo:** Ligar à CLI
+- **Próximo passo:** Compor a CLI de comandos tipados com a fronteira comum, origem confiável de ator e ACL persistida conforme o contrato de interfaces (M2)
 
 ### PILOTO-CONFIG
 

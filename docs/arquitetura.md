@@ -65,8 +65,8 @@ Prevê-se uma **fachada comum de operações**, chamada provisoriamente de `Data
 | Responsabilidade | Papel proposto |
 | --- | --- |
 | Interface | Receber pedidos por CMD, API, interface gráfica, MCP ou voz e apresentá-los em um contrato de operação conhecido. |
-| Fachada e executor | Identificar operação, encaminhar autorização de identidade, contexto, instância e campos, tratar confirmação e despachar somente operações registradas. A autorização também abrange consultas e resultados. |
-| Serviço de aplicação ou caso de uso | Coordenar processo, transação, entidades e integrações; manter confirmação e revisão quando exigidas. |
+| Fachada e executor | Identificar operação, avaliar identidade, contexto, instância e campos, revalidar antes do efeito e despachar somente operações registradas. A autorização também abrange consultas e resultados. |
+| Serviço de aplicação ou caso de uso | Coordenar processo, transação, entidades e integrações. Tratar revisões e observações do efeito conforme o contrato da operação. |
 | Entidade de domínio | Expor comportamentos próprios e proteger suas invariantes, independente de HTTP, banco ou protocolo da mesa. |
 | Repositório | Carregar e persistir dados conforme seu contrato, sem substituir autorização ou regras de negócio. |
 | Adapter | Traduzir a porta de integração para a implementação específica, preservando erros e limites conhecidos. |
