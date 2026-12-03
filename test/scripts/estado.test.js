@@ -83,8 +83,27 @@ test('nível fisico sem evidência fisico', () => {
 });
 test('liberado exige concluido', () => {
   const evid = [{ tipo: 'ci', data: '2026-11-29', descricao: 'x', ref: CI_REF }, { tipo: 'fisico', data: '2026-11-29', descricao: 'y' }];
-  contem(validar((e) => { Object.assign(ent(e, 'MESA-X'), { nivel: 'liberado', evidencias: evid }); }), 'liberado exige andamento concluido');
-  assert.deepEqual(validar((e) => { Object.assign(ent(e, 'MESA-X'), { nivel: 'liberado', andamento: 'concluido', evidencias: evid }); }), []);
+  contem(validar((e) => { Object.assign(ent(e, 'MESA-X'), { nivel: 'liberado', evidencias: evid, revisao_aderencia: 'Contrato e testes revisados' }); }), 'liberado exige andamento concluido');
+  assert.deepEqual(validar((e) => { Object.assign(ent(e, 'MESA-X'), { nivel: 'liberado', andamento: 'concluido', evidencias: evid, revisao_aderencia: 'Contrato e testes revisados' }); }), []);
+});
+test('liberação exige revisão e evidência real por padrão', () => {
+  const ci = [{ tipo: 'ci', data: '2026-11-29', descricao: 'x', ref: CI_REF }];
+  const erros = validar((e) => { Object.assign(ent(e, 'MESA-X'), { nivel: 'liberado', andamento: 'concluido', evidencias: ci }); });
+  contem(erros, 'exige evidência fisico');
+  contem(erros, 'exige revisão de aderência');
+});
+test('dispensa explícita justificada permite liberar componente sem validação real', () => {
+  const ci = [{ tipo: 'ci', data: '2026-11-29', descricao: 'x', ref: CI_REF }];
+  assert.deepEqual(validar((e) => { Object.assign(ent(e, 'MESA-X'), { nivel: 'liberado', andamento: 'concluido', evidencias: ci, dispensa_validacao_real: 'Componente local sem equipamento ou serviço externo', revisao_aderencia: 'Contrato e testes conferidos' }); }), []);
+  contem(validar((e) => { Object.assign(ent(e, 'MESA-X'), { nivel: 'liberado', andamento: 'concluido', evidencias: ci, dispensa_validacao_real: ' ', revisao_aderencia: 'Revisado' }); }), 'exige evidência fisico');
+  contem(validar((e) => { Object.assign(ent(e, 'MESA-X'), { nivel: 'fisico', evidencias: ci, dispensa_validacao_real: 'Sem equipamento' }); }), 'exige evidência fisico');
+});
+test('visão de entregas apresenta a dispensa e a revisão de aderência', () => {
+  const e = fixture();
+  Object.assign(ent(e, 'MESA-X'), { dispensa_validacao_real: 'Componente local', revisao_aderencia: 'Teste revisado' });
+  const visao = gerarEntregas(e);
+  assert.match(visao, /Dispensa de validação real.*Componente local/);
+  assert.match(visao, /Revisão de aderência.*Teste revisado/);
 });
 test('níveis exigem spec, codigo e testes', () => {
   contem(validar((e) => { delete ent(e, 'BASE').spec; }), 'exige spec');

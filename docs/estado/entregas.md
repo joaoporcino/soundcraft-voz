@@ -119,7 +119,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | --- | --- | --- | --- |
 | [INFRA-CI](#infra-ci) | Integração contínua em Windows e Linux | contrato | concluido |
 | [INFRA-DOCS-CHECK](#infra-docs-check) | Verificação documental e mapa de domínio | ci | concluido |
-| [INFRA-ESTADO](#infra-estado) | Verificador de estado e vistas geradas | ci | em_andamento |
+| [INFRA-ESTADO](#infra-estado) | Verificador de estado e vistas geradas | simulado | em_andamento |
 | [INFRA-HOOK-METAS](#infra-hook-metas) | Hook consultivo de revisão de metas | ci | concluido |
 | [INFRA-LINT](#infra-lint) | Lint com ESLint | proposto | proximo |
 
@@ -982,7 +982,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INFRA-ESTADO
 
 - **Título:** Verificador de estado e vistas geradas
-- **Nível/andamento:** ci / em_andamento
+- **Nível/andamento:** simulado / em_andamento
 - **Especificação:** [docs/estado/README.md](README.md)
 - **Código:** [scripts/estado.js](../../scripts/estado.js)
 - **Testes:** [test/scripts/estado.test.js](../../test/scripts/estado.test.js)
@@ -990,10 +990,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-30 — teste_local: 33 testes do verificador e gerador; estado:check e docs:check passam com o estado.json real
   - 2026-11-30 — teste_local: Sistema anterior retirado da árvore (tag sistema-anterior-final), documentação legada movida para docs/historico/sistema-anterior e auditoria da biblioteca extraída para docs/referencias; 525 testes, lint, docs, mapa e estado passam
   - 2026-11-30 — ci: CI em Windows e Linux no commit 36efa13 da branch estrutura-controle, com lint, docs:check, docs:map:check, estado:check e npm test ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376))
+  - 2026-12-03 — teste_local: Verificador exige revisão de aderência para liberação e mantém validação real obrigatória por padrão; dispensa depende de justificativa explícita e revisão humana
 - **Limitações:**
   - Subseções de especificações e documentos alterados no checkout principal (evento.md, gestao-acesso.md) ainda usam os campos antigos de estado; migrar ao tocar cada um
-- **Critério de promoção:** Merge da branch estrutura-controle no main com CI verde no main
-- **Próximo passo:** Enviar o main e registrar o CI verde do main como evidência; depois marcar como concluída
+- **Critério de promoção:** CI verde para o commit que valida revisão de aderência e dispensa explícita de validação real, sem dispensar evidência por padrão
+- **Próximo passo:** Executar verificação completa e CI; registrar a execução aprovada no estado
 
 ### INFRA-HOOK-METAS
 

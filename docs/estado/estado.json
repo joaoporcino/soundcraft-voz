@@ -2084,7 +2084,7 @@
       "id": "INFRA-ESTADO",
       "titulo": "Verificador de estado e vistas geradas",
       "area": "infra",
-      "nivel": "ci",
+      "nivel": "simulado",
       "andamento": "em_andamento",
       "spec": [
         "docs/estado/README.md"
@@ -2111,13 +2111,18 @@
           "data": "2026-11-30",
           "descricao": "CI em Windows e Linux no commit 36efa13 da branch estrutura-controle, com lint, docs:check, docs:map:check, estado:check e npm test",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-03",
+          "descricao": "Verificador exige revisão de aderência para liberação e mantém validação real obrigatória por padrão; dispensa depende de justificativa explícita e revisão humana"
         }
       ],
-      "criterio_promocao": "Merge da branch estrutura-controle no main com CI verde no main",
+      "criterio_promocao": "CI verde para o commit que valida revisão de aderência e dispensa explícita de validação real, sem dispensar evidência por padrão",
       "limitacoes": [
         "Subseções de especificações e documentos alterados no checkout principal (evento.md, gestao-acesso.md) ainda usam os campos antigos de estado; migrar ao tocar cada um"
       ],
-      "proximo_passo": "Enviar o main e registrar o CI verde do main como evidência; depois marcar como concluída"
+      "proximo_passo": "Executar verificação completa e CI; registrar a execução aprovada no estado"
     },
     {
       "id": "INFRA-LINT",

@@ -16,7 +16,7 @@ Limite: 3 simultâneas (2 em andamento).
 
 | ID | Título | Nível | Próximo passo |
 | --- | --- | --- | --- |
-| [INFRA-ESTADO](estado/entregas.md#infra-estado) | Verificador de estado e vistas geradas | ci | Enviar o main e registrar o CI verde do main como evidência; depois marcar como concluída |
+| [INFRA-ESTADO](estado/entregas.md#infra-estado) | Verificador de estado e vistas geradas | simulado | Executar verificação completa e CI; registrar a execução aprovada no estado |
 | [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | simulado | Limitar o conjunto de gerações e integrar o snapshot ao escopo de envio e à ACL |
 
 ## Bloqueados

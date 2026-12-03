@@ -18,7 +18,7 @@ const ID_PENDENCIA = /^PU-\d+$/;
 
 const CAMPOS_RAIZ = ['formato', 'atualizado_em', 'limite_em_andamento', 'marcos', 'entregas', 'pendencias'];
 const CAMPOS_MARCO = ['id', 'titulo', 'objetivo', 'criterio_saida', 'andamento', 'entregas'];
-const CAMPOS_ENTREGA = ['id', 'titulo', 'area', 'nivel', 'andamento', 'depende_de', 'spec', 'codigo', 'testes', 'evidencias', 'limitacoes', 'bloqueio', 'criterio_promocao', 'proximo_passo', 'pendencias_usuario'];
+const CAMPOS_ENTREGA = ['id', 'titulo', 'area', 'nivel', 'andamento', 'depende_de', 'spec', 'codigo', 'testes', 'evidencias', 'limitacoes', 'bloqueio', 'criterio_promocao', 'proximo_passo', 'pendencias_usuario', 'dispensa_validacao_real', 'revisao_aderencia'];
 const CAMPOS_EVIDENCIA = ['tipo', 'data', 'descricao', 'ref'];
 const CAMPOS_PENDENCIA = ['id', 'tipo', 'titulo', 'descricao', 'estado', 'resolucao'];
 
@@ -160,7 +160,7 @@ export function validarEstado(estado, { raiz = process.cwd(), existe, codigoFont
     }
 
     listaTextos(e, 'limitacoes', c);
-    for (const campo of ['bloqueio', 'criterio_promocao', 'proximo_passo']) {
+    for (const campo of ['bloqueio', 'criterio_promocao', 'proximo_passo', 'dispensa_validacao_real', 'revisao_aderencia']) {
       if (e[campo] !== undefined && !texto(e[campo])) erro(`${c}.${campo}`, 'deve ser texto não vazio quando informado');
     }
 
@@ -188,8 +188,10 @@ export function validarEstado(estado, { raiz = process.cwd(), existe, codigoFont
       const ok = evObjetos.some((ev) => ev.tipo === 'ci' && typeof ev.ref === 'string' && ev.ref.startsWith('https://github.com/') && ev.ref.includes('/actions/runs/'));
       if (!ok) erro(`${c}.evidencias`, `nível ${e.nivel} exige evidência ci com ref de execução do GitHub Actions (https://github.com/.../actions/runs/...)`);
     }
-    if (nivel >= NIVEIS.indexOf('fisico') && !evObjetos.some((ev) => ev.tipo === 'fisico')) erro(`${c}.evidencias`, `nível ${e.nivel} exige evidência fisico`);
+    if ((e.nivel === 'fisico' || (e.nivel === 'liberado' && !texto(e.dispensa_validacao_real)))
+      && !evObjetos.some((ev) => ev.tipo === 'fisico')) erro(`${c}.evidencias`, `nível ${e.nivel} exige evidência fisico ou dispensa aplicável`);
     if (e.nivel === 'liberado' && e.andamento !== 'concluido') erro(`${c}.andamento`, 'nível liberado exige andamento concluido');
+    if (e.nivel === 'liberado' && !texto(e.revisao_aderencia)) erro(`${c}.revisao_aderencia`, 'nível liberado exige revisão de aderência');
 
     if (e.andamento === 'bloqueado' && !texto(e.bloqueio)) erro(`${c}.bloqueio`, 'andamento bloqueado exige bloqueio não vazio');
     if (['simulado', 'ci', 'fisico'].includes(e.nivel) && !['concluido', 'descartado'].includes(e.andamento) && !texto(e.criterio_promocao)) {
@@ -337,6 +339,8 @@ export function gerarEntregas(estado) {
       for (const x of e.limitacoes) l.push(`  - ${x}`);
     }
     item('Critério de promoção', e.criterio_promocao);
+    item('Dispensa de validação real', e.dispensa_validacao_real);
+    item('Revisão de aderência', e.revisao_aderencia);
     item('Próximo passo', e.proximo_passo);
     item('Bloqueio', e.bloqueio);
     out.push(l.join('\n'));

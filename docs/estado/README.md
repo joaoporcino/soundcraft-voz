@@ -2,7 +2,7 @@
 nome: "Estado da implementação: formato"
 resumo: "Contrato do arquivo estado.json, fonte única do estado das entregas, marcos e pendências do usuário; o plano e as pendências são gerados a partir dele."
 status: "em_construcao"
-ultima_alteracao: "2026-11-30"
+ultima_alteracao: "2026-12-03"
 links_referencia: ["estado.json", "../plano-de-execucao.md", "../suas-pendencias.md", "../../AGENTS.md"]
 ---
 # Estado da implementação: formato
@@ -22,7 +22,11 @@ Cada entrega registra o nível mais alto **comprovado**. O nível já diz o que 
 | `simulado` | Código com testes automatizados usando dependências simuladas. | `codigo` e `testes` não vazios |
 | `ci` | Igual a `simulado`, aprovado no CI em Windows e Linux. | evidência `ci` com `ref` de execução do GitHub Actions |
 | `fisico` | Exercitado com equipamento ou provedor real, de forma autorizada. | evidência `ci` e evidência `fisico` |
-| `liberado` | Disponível para uso real pela aplicação, com ACL e capacidade reais. | `fisico` e `andamento: concluido` |
+| `liberado` | Entrega utilizável no escopo descrito, com as proteções aplicáveis. | CI, `andamento: concluido`, revisão de aderência registrada e evidência física ou dispensa justificada conforme abaixo |
+
+Para `liberado`, a evidência física é exigida por padrão. Ela pode ser dispensada somente quando a entrega não depende de equipamento nem de serviço externo real: `dispensa_validacao_real` registra a justificativa específica. A área, o nome da entrega ou a ausência de testes não autorizam dispensa automática. O nível `fisico` sempre exige evidência física, inclusive quando existir uma justificativa de dispensa. A dispensa não é apropriada para controles da mesa, captura real ou provedores externos.
+
+Antes de marcar uma entrega como `liberado`, registrar em `revisao_aderencia` como foram confrontados o contrato, o código, os testes e as evidências para o escopo liberado, incluindo limitações aplicáveis. O verificador exige uma justificativa textual; ele não consegue verificar se essa revisão ocorreu ou se testes e fontes comprovam a alegação. Uma pessoa responsável deve conferir o conteúdo e a correspondência com o commit e a execução de CI.
 
 ## Andamento (`andamento`)
 
@@ -65,6 +69,8 @@ Cada entrega registra o nível mais alto **comprovado**. O nível já diz o que 
       ],
       "limitacoes": ["limitação específica desta entrega"],
       "bloqueio": "obrigatório se bloqueado",
+      "dispensa_validacao_real": "justificativa específica, somente quando não se aplica equipamento ou serviço externo real",
+      "revisao_aderencia": "revisão de contrato, código, testes e evidências do escopo liberado",
       "criterio_promocao": "obrigatório em simulado/ci/fisico não concluídos",
       "proximo_passo": "ação concreta seguinte",
       "pendencias_usuario": ["PU-01"]
@@ -94,6 +100,7 @@ Campos de lista vazios podem ser omitidos. Caminhos são relativos à raiz do re
 - Caminhos relativos à raiz, com `/`, sem `..`, `.` ou barra inicial.
 - Caminhos de `spec`, `codigo` e `testes` existem.
 - Exigências de nível, andamento e `criterio_promocao` da tabela acima.
+- `liberado` exige `revisao_aderencia` e, por padrão, evidência física; uma justificativa específica de `dispensa_validacao_real` permite liberar sem essa evidência. O conteúdo da justificativa e da revisão exige avaliação humana.
 - Todo arquivo `src/**/*.js` consta em `codigo` de alguma entrega (sem código órfão).
 - Vistas geradas idênticas ao que `npm run estado` produziria.
 
