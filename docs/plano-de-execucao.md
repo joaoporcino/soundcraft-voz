@@ -16,8 +16,8 @@ Limite: 3 simultâneas (3 em andamento).
 
 | ID | Título | Nível | Próximo passo |
 | --- | --- | --- | --- |
-| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | simulado | Validar correção de fechamento e teste ponta a ponta no CI |
-| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | simulado | Validar correção de fechamento e teste ponta a ponta no CI |
+| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | ci | Preparar leitura física autorizada e avançar configuração e controle de envio |
+| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | ci | Preparar leitura física autorizada e avançar configuração e controle de envio |
 | [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | simulado | Limitar o conjunto de gerações e integrar o snapshot ao escopo de envio e à ACL |
 
 ## Bloqueados
@@ -47,8 +47,8 @@ Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transc
 | [SOUNDCRAFT-FORK-EMPACOTAMENTO](estado/entregas.md#soundcraft-fork-empacotamento) | Fork fixado da biblioteca Soundcraft | ci | proximo |
 | [SOUNDCRAFT-OBSERVACOES](estado/entregas.md#soundcraft-observacoes) | Observação de mute e fader recebidos com geração de conexão | ci | proximo |
 | [SOUNDCRAFT-DIAGNOSTICO-LEITURA](estado/entregas.md#soundcraft-diagnostico-leitura) | Diagnóstico de leitura da mesa por script | fisico | pausado |
-| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | simulado | em_andamento |
-| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | simulado | em_andamento |
+| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | ci | em_andamento |
+| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | ci | em_andamento |
 | [PILOTO-CONFIG](estado/entregas.md#piloto-config) | Configuração do piloto em arquivo | contrato | proximo |
 | [SOUNDCRAFT-ESCOPO-ENVIO](estado/entregas.md#soundcraft-escopo-envio) | Resolução do conjunto de envios afetados por vínculos | ci | proximo |
 | [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | simulado | em_andamento |
