@@ -123,6 +123,10 @@ Entregas ligadas a pedal, mute e watchdog permanecem registradas para avaliaçã
 
 Na fatia 1, a composição recebe conexão do fork por dependência e índice explícito de canal, inicia a ponte observacional e consulta somente mute e fader desse canal. A abertura e o encerramento são responsabilidade do chamador; não invocar `disconnect()` durante `OPENING`. Eventos recebidos pelo `inbound$` alimentam a projeção existente; cada `OPEN` usa identificador de geração nunca reutilizado e outros estados invalidam a geração. A consulta retorna cópias com situação `observado`, `desconhecido` ou `desatualizado`. Parar remove assinaturas e invalida a geração, sem emitir comandos de controle. O índice e o identificador local de mesa são explícitos e não identificam o equipamento fisicamente. Essa composição inicial não recebe a configuração de controle, não decide permissões e não oferece setters; leitura de envio e CLI são entregas subsequentes da mesma fatia.
 
+A leitura de envio é identificada pelo trio explícito mesa, índice de canal e índice AUX. Traduzir somente mensagens recebidas `SETD` dos campos `i.<canal>.aux.<aux>.value` e `mute`, com índices de protocolo iniciados em zero, faixa linear 0..1 e mute numérico 0 ou 1. Canal e envio têm projeções distintas. A leitura do envio deve usar o mesmo ciclo de conexão e geração, marcar valores antigos como desatualizados em qualquer status fora de `OPEN` e ignorar callbacks antigos. Dados ausentes permanecem desconhecidos. Expor cópias sem usar o store do fork nem mensagens outbound como observação; erros, término e parada invalidam os valores ativos.
+
+Uma mensagem recebida que identifique o campo de envio mas contenha valor inválido ou ausente torna a observação anterior desse campo desatualizada. Uma transição de status pendente de processamento também impede apresentar a geração anterior como atual.
+
 A conexão usa o fork fixado. O cancelamento durante a abertura segue bloqueado (SOUNDCRAFT-CONEXAO): o piloto não cancela conexões em `OPENING`; usa prazo e reinício do processo.
 
 ## Testes na igreja

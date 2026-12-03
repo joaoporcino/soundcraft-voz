@@ -101,7 +101,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
-| [APP-COMPOSICAO](#app-composicao) | Composição da aplicação | ci | em_andamento |
+| [APP-COMPOSICAO](#app-composicao) | Composição da aplicação | simulado | em_andamento |
 | [EXECUTOR-MUTE-ENVIO](#executor-mute-envio) | Executor isolado de mute de envio | ci | proximo |
 | [INTERFACE-CLI](#interface-cli) | CLI da reconstrução | proposto | proximo |
 | [INTERFACE-DISPATCH](#interface-dispatch) | Despachante de operações das interfaces | ci | proximo |
@@ -888,19 +888,22 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### APP-COMPOSICAO
 
 - **Título:** Composição da aplicação
-- **Nível/andamento:** ci / em_andamento
+- **Nível/andamento:** simulado / em_andamento
 - **Depende de:** SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-FORK-EMPACOTAMENTO
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/arquitetura.md](../arquitetura.md)
-- **Código:** [src/aplicacao/composicao-leitura-mesa.js](../../src/aplicacao/composicao-leitura-mesa.js)
-- **Testes:** [test/aplicacao/composicao-leitura-mesa.test.js](../../test/aplicacao/composicao-leitura-mesa.test.js)
+- **Código:** [src/aplicacao/composicao-leitura-mesa.js](../../src/aplicacao/composicao-leitura-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacoes-envio.js](../../src/integracoes/adapters/soundcraft-ui-observacoes-envio.js)
+- **Testes:** [test/aplicacao/composicao-leitura-mesa.test.js](../../test/aplicacao/composicao-leitura-mesa.test.js), [test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js](../../test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js)
 - **Evidências:**
   - 2026-12-03 — teste_local: Composição de leitura de mute e fader de canal testada com fork fixado e WebSocket falso, incluindo reconexão e parada
   - 2026-12-03 — ci: CI Windows e Linux do commit 3d4ed90 com composição de leitura de canal e fork simulado ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47123952354](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47123952354))
+  - 2026-12-03 — teste_local: Ensaio com fork fixado e WebSocket falso recebeu SETD de nível e mute AUX; store também refletiu setter local sem inbound
+  - 2026-12-03 — teste_local: Leitura inbound de nível e mute de envio e canal, reconexão, callback tardio, entrada inválida e outbound sem eco, com fork e streams simulados
 - **Limitações:**
-  - Leitura de envio, abertura e encerramento de transporte e CLI ainda não compõem a aplicação
-  - Projeção e conjuntos de geração não possuem limite de memória
-- **Critério de promoção:** Integrar observação de envio e CLI à composição e executar leitura física autorizada
-- **Próximo passo:** Implementar observação tipada de envio e CLI, com transporte simulado
+  - Abertura e encerramento de transporte e CLI ainda não compõem a aplicação
+  - Fontes de canal e envio têm ciclos de assinatura separados; consolidar sem perder isolamento e testes
+  - Projeções e conjuntos de gerações não possuem limite de memória
+- **Critério de promoção:** CI verde em Windows e Linux; compor abertura, encerramento e CLI, e validar leitura física autorizada
+- **Próximo passo:** Validar leitura de envio no CI e compor transporte e CLI de leitura
 
 ### EXECUTOR-MUTE-ENVIO
 
