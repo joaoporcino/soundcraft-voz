@@ -13,7 +13,7 @@ Para iniciar uma tarefa, localize o marco e a entrega no plano gerado. Confira o
 - [Casos de uso de pessoas, equipes e eventos](especificacoes/aplicacao/casos-uso-pessoas-eventos.md): cadastros, escala, etapas, acesso e origens de voz propostos.
 - [Casos de uso de equipamentos](especificacoes/aplicacao/casos-uso-equipamentos.md): cadastro, portas, instalação e uso no evento, como propostas incompletas.
 - [Casos de uso da mesa](especificacoes/aplicacao/casos-uso-mesa.md): catálogo proposto de objetivos, dependências e validações pendentes.
-- [Interfaces de operação](especificacoes/interfaces/README.md): evolução da CLI, terminal administrativo em Ink e fronteiras de API e MCP.
+- [Interfaces de operação](especificacoes/interfaces/README.md): evolução da CLI, terminal administrativo em Ink, interface web futura e fronteiras de API e MCP.
 - [Adapters](especificacoes/integracoes/adapters/README.md): índice para especificações de integrações concretas e referências aos contratos compartilhados.
 - [Documentação do sistema anterior](historico/sistema-anterior/): especificações, diagramas e procedimentos do protótipo substituído pela reconstrução. Evidência histórica, não requisito.
 - [Código do sistema anterior](https://github.com/joaoporcino/soundcraft-voz/tree/sistema-anterior-final/sistema-anterior): fonte histórica isolada; o guia, scripts e testes preservados podem exigir adaptação após a movimentação. Não determinam os contratos do sistema novo.

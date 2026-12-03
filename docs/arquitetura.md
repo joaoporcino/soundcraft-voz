@@ -41,7 +41,7 @@ Uma skill específica para investigar integrações é candidata após o piloto 
 
 ```mermaid
 flowchart LR
-    interfaces["CMD / API / interface gráfica / MCP / voz"] --> app["Aplicação: operações autorizadas e casos de uso"]
+    interfaces["CLI / Ink / Web / API / MCP / voz"] --> app["Aplicação: operações autorizadas e casos de uso"]
     app --> dominio["Entidades e regras de domínio"]
     app --> persistencia["Porta de persistência"]
     app --> mesa["Porta de controle da mesa"]
@@ -52,7 +52,7 @@ flowchart LR
     mesa --> adaptermesa["Adapter específico da mesa"]
 ```
 
-O diagrama representa responsabilidades pretendidas, não componentes completos existentes. As setas representam dependência ou fluxo conceitual, sem definir protocolos ou implantação. CMD, API, MCP e interface gráfica são formas possíveis de acessar operações comuns; a existência de uma operação numa interface não a torna automaticamente disponível em todas. O usuário escolheu Ink para a futura TUI administrativa; a [especificação inicial das interfaces](especificacoes/interfaces/README.md) define fronteiras e telas propostas, sem comprovar implementação. Áudio e transcrição são entradas para interpretação, não formas de autenticação. A [porta de transcrição](especificacoes/integracoes/transcritor-audio.md) separa a captura do motor. O [adapter Whisper local](especificacoes/integracoes/adapters/whisper.md) é candidato a motor real. No sistema anterior, um worker combinava captura e transcrição.
+O diagrama representa responsabilidades pretendidas, não componentes completos existentes. As setas representam dependência ou fluxo conceitual, sem definir protocolos ou implantação. CLI, Ink, interface web, API e MCP são formas de acessar operações comuns; a existência de uma operação numa interface não a torna automaticamente disponível em todas. O usuário escolheu Ink para a futura TUI administrativa; a [especificação inicial das interfaces](especificacoes/interfaces/README.md) define fronteiras e telas propostas, sem comprovar implementação. Áudio e transcrição são entradas para interpretação, não formas de autenticação. A [porta de transcrição](especificacoes/integracoes/transcritor-audio.md) separa a captura do motor. O [adapter Whisper local](especificacoes/integracoes/adapters/whisper.md) é candidato a motor real. No sistema anterior, um worker combinava captura e transcrição.
 
 Entidades expressam estado, invariantes e comportamentos próprios; casos de uso coordenam processos, persistência e integrações. Operações de consulta e alteração devem ser definidas conforme cada recurso: não é obrigatório oferecer CRUD completo onde uma ação não faz sentido ou depende de proteção especial. As pastas das especificações agrupam assuntos e não definem ainda módulos ou diretórios definitivos do código. O [índice de domínio](especificacoes/dominio/indice.md) e o [mapa gerado](especificacoes/dominio/mapa-gerado.md) reúnem os contratos existentes; seus campos e pendências prevalecem sobre este resumo.
 

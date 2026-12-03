@@ -106,6 +106,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [EXECUTOR-MUTE-ENVIO](#executor-mute-envio) | Executor isolado de mute de envio | ci | proximo |
 | [INTERFACE-CLI](#interface-cli) | CLI da reconstrução | ci | em_andamento |
 | [INTERFACE-DISPATCH](#interface-dispatch) | Despachante de operações das interfaces | ci | proximo |
+| [INTERFACE-WEB](#interface-web) | Interface web de operação | proposto | pausado |
 | [PILOTO-CONFIG](#piloto-config) | Configuração do piloto em arquivo | contrato | proximo |
 
 ### Área instalacao
@@ -974,6 +975,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Ator vem de fonte confiável externa; sem HTTP, MCP ou TUI
 - **Critério de promoção:** ser consumido pela CLI (INTERFACE-CLI) com identidade confiável e aprovado no CI
 - **Próximo passo:** Compor a CLI de comandos tipados com a fronteira comum, origem confiável de ator e ACL persistida conforme o contrato de interfaces (M2)
+
+### INTERFACE-WEB
+
+- **Título:** Interface web de operação
+- **Nível/andamento:** proposto / pausado
+- **Depende de:** INTERFACE-DISPATCH
+- **Especificação:** [docs/especificacoes/interfaces/README.md](../especificacoes/interfaces/README.md)
+- **Próximo passo:** Ao priorizar a interface web, definir operações, fluxos de tela e integração autenticada com a fronteira comum
 
 ### PILOTO-CONFIG
 

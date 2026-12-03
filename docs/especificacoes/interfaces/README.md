@@ -1,13 +1,13 @@
 ---
 nome: "Interfaces de operação e terminal administrativo"
-resumo: "Fronteiras comuns de operação, evolução da CLI e catálogo inicial de telas em Ink."
+resumo: "Fronteiras comuns de operação, evolução da CLI, telas em Ink e interface web futura."
 status: "em_construcao"
 ultima_alteracao: "2026-12-03"
 links_referencia: ["../../arquitetura.md", "../aplicacao/executor-operacoes.md", "../aplicacao/piloto-voz-retorno.md", "../aplicacao/casos-uso-pessoas-eventos.md", "../aplicacao/casos-uso-equipamentos.md", "../aplicacao/casos-uso-mesa.md", "../dominio/acesso/gestao-acesso.md", "https://github.com/vadimdemedes/ink", "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"]
 ---
 ## Situação atual
 
-- Entregas: INTERFACE-DISPATCH, INTERFACE-CLI
+- Entregas: INTERFACE-DISPATCH, INTERFACE-CLI, INTERFACE-WEB
 
 # Interfaces de operação e terminal administrativo
 
@@ -19,6 +19,7 @@ O terminal administrativo usa JavaScript/React com [Ink](https://github.com/vadi
 flowchart LR
     CLI["Linha de comando"] --> Porta
     TUI["Terminal: telas Ink"] --> Porta["Fronteira comum de operações"]
+    WEB["Interface web futura"] --> Porta
     API["API HTTP futura"] --> Porta
     MCP["Servidor MCP futuro"] --> Porta
     Porta --> Executor["Executor e ACL"]
@@ -26,7 +27,7 @@ flowchart LR
     UC --> Adaptadores["Persistência e adapters"]
 ```
 
-As setas representam responsabilidades, não processos ou protocolo de implantação. A escolha entre chamada em processo e comunicação local entre processos permanece aberta; TUI não precisa depender de HTTP. API, MCP e tela não expõem automaticamente todas as operações: o catálogo deve permitir exposição explícita por interface, com contrato tipado e verificação no executor. Não há chamada direta de tela a banco, websocket ou adapter de LLM; os casos de uso coordenam essas dependências. Catálogo de permissões, operações executáveis e identificação dos atores ainda estão incompletos.
+As setas representam responsabilidades, não processos ou protocolo de implantação. A escolha entre chamada em processo e comunicação local entre processos permanece aberta; TUI não precisa depender de HTTP. O catálogo define quais operações cada interface expõe, com contrato tipado e verificação no executor. Não há chamada direta de tela a banco, websocket ou adapter de LLM; os casos de uso coordenam essas dependências. Catálogo de permissões, operações executáveis e identificação dos atores ainda estão incompletos.
 
 ## Evolução da interface de linha de comando
 
@@ -49,6 +50,12 @@ Se a CLI aceitar texto livre no M3, encaminhar a entrada ao harness para interpr
 Especificar somente o necessário para o comando em desenvolvimento. Registrar exemplos de invocação, operação e parâmetros aceitos, origem do contexto do ator, formato de saída, significado dos códigos de saída e comportamento em falha. Para operações da mesa, distinguir leitura atual, dado indisponível, envio, efeito observado e resultado desconhecido conforme aplicável. Testar pelo ponto de entrada, com dependências simuladas, o pedido construído, a saída e a recusa de entradas inválidas ou operações protegidas sem autorização. Para comandos de escrita, verificar que esses casos deixam o adapter sem chamada de efeito.
 
 Se o formato publicado mudar, registrar a alteração e verificar os consumidores conhecidos do comando. Definir empacotamento, formato geral de saída ou novos comandos na entrega que precisar deles.
+
+## Interface web futura
+
+A interface web apresenta operações no navegador. Uma camada no servidor resolve o ator a partir de contexto confiável e encaminha consultas e alterações tipadas à mesma fronteira de operações que a CLI e o Ink. O executor aplica as permissões antes do acesso aos dados ou do efeito na mesa. A interface apresenta os dados e resultados autorizados pelo servidor.
+
+Escopo de telas, tecnologia, autenticação, integração com a API e implantação serão definidos na especificação da entrega quando ela for priorizada.
 
 ## Protótipo local: dispatch fechado
 

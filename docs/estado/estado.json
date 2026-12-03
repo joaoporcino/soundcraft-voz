@@ -1557,6 +1557,20 @@
       ]
     },
     {
+      "id": "INTERFACE-WEB",
+      "titulo": "Interface web de operação",
+      "area": "interfaces",
+      "nivel": "proposto",
+      "andamento": "pausado",
+      "depende_de": [
+        "INTERFACE-DISPATCH"
+      ],
+      "spec": [
+        "docs/especificacoes/interfaces/README.md"
+      ],
+      "proximo_passo": "Ao priorizar a interface web, definir operações, fluxos de tela e integração autenticada com a fronteira comum"
+    },
+    {
       "id": "APP-COMPOSICAO",
       "titulo": "Composição da aplicação",
       "area": "interfaces",
