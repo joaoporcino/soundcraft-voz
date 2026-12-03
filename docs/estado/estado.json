@@ -1509,7 +1509,7 @@
       "id": "APP-COMPOSICAO",
       "titulo": "Composição da aplicação",
       "area": "interfaces",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "em_andamento",
       "depende_de": [
         "SOUNDCRAFT-OBSERVACOES",
@@ -1524,7 +1524,7 @@
         "Fontes de canal e envio têm ciclos de assinatura separados; consolidar sem perder isolamento e testes",
         "Projeções e conjuntos de gerações não possuem limite de memória"
       ],
-      "proximo_passo": "Validar fábrica no CI e implementar CLI de leitura com processo supervisionado",
+      "proximo_passo": "Implementar CLI de leitura com supervisão do processo e testar encerramento pendente",
       "codigo": [
         "src/aplicacao/composicao-leitura-mesa.js",
         "src/integracoes/adapters/soundcraft-ui-observacoes-envio.js",
@@ -1587,6 +1587,12 @@
           "tipo": "teste_local",
           "data": "2026-12-03",
           "descricao": "Fábrica com fork fixado e WebSocket falso leu canal e envio; npm ci --omit=dev offline importou o fork e RxJS"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-03",
+          "descricao": "CI Windows e Linux do commit 6aae0a8 para fábrica de leitura com fork fixado",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/47131981622"
         }
       ],
       "criterio_promocao": "CI Windows e Linux, CLI com encerramento supervisionado e leitura física autorizada"
