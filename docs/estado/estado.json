@@ -1466,7 +1466,7 @@
         "ACL-CONCESSOES"
       ],
       "spec": [
-        "docs/especificacoes/aplicacao/interfaces.md"
+        "docs/especificacoes/interfaces/README.md"
       ],
       "codigo": [
         "src/interfaces/dispatch-operacoes.js"
@@ -1505,7 +1505,7 @@
       ],
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
-        "docs/especificacoes/aplicacao/interfaces.md"
+        "docs/especificacoes/interfaces/README.md"
       ],
       "limitacoes": [
         "Código zero confirma o encerramento da sessão; campos ausentes podem permanecer desconhecidos no JSON",

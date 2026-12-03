@@ -3,7 +3,7 @@ nome: "Interfaces de operação e terminal administrativo"
 resumo: "Fronteiras comuns de operação, evolução da CLI e catálogo inicial de telas em Ink."
 status: "em_construcao"
 ultima_alteracao: "2026-12-03"
-links_referencia: ["../../arquitetura.md", "executor-operacoes.md", "casos-uso-pessoas-eventos.md", "casos-uso-equipamentos.md", "casos-uso-mesa.md", "../dominio/acesso/gestao-acesso.md", "https://github.com/vadimdemedes/ink", "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"]
+links_referencia: ["../../arquitetura.md", "../aplicacao/executor-operacoes.md", "../aplicacao/piloto-voz-retorno.md", "../aplicacao/casos-uso-pessoas-eventos.md", "../aplicacao/casos-uso-equipamentos.md", "../aplicacao/casos-uso-mesa.md", "../dominio/acesso/gestao-acesso.md", "https://github.com/vadimdemedes/ink", "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"]
 ---
 ## Situação atual
 
@@ -34,11 +34,11 @@ A CLI traduz argumentos em uma operação conhecida, com alvo e parâmetros tipa
 
 ### M1 — Leitura e ajuste supervisionados no piloto
 
-O comando [observar](piloto-voz-retorno.md#cli-de-leitura-supervisionada) tem argumentos e JSON próprios e chama a composição de leitura via processo filho. A supervisão e os prazos desse processo pertencem ao diagnóstico de leitura. Ao acrescentar o primeiro comando de ajuste, separar a seleção do comando da validação de seus argumentos e da apresentação. O ajuste chama a operação de aplicação que verifica a configuração do piloto, os alvos, a observação e as travas. O contrato do piloto define a saída atual de observar.
+O comando [observar](../aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada) tem argumentos e JSON próprios e chama a composição de leitura via processo filho. A supervisão e os prazos desse processo pertencem ao diagnóstico de leitura. Ao acrescentar o primeiro comando de ajuste, separar a seleção do comando da validação de seus argumentos e da apresentação. O ajuste chama a operação de aplicação que verifica a configuração do piloto, os alvos, a observação e as travas. O contrato do piloto define a saída atual de observar.
 
 ### M2 — Comandos tipados e ACL persistida
 
-Ligar os comandos de mute e fader à fronteira comum usando IDs de operações registrados e parâmetros definidos nos casos de uso. Resolver o ator via contexto confiável, fora dos argumentos do comando. O executor verifica ACL, operação, revisão e escopo de alvos afetados antes de cada efeito, conforme o [contrato de execução](executor-operacoes.md). Acesso a SQLite e transporte da mesa entram pela composição. A forma de identidade e a escolha do transporte entre interface e aplicação continuam abertas nos respectivos contratos.
+Ligar os comandos de mute e fader à fronteira comum usando IDs de operações registrados e parâmetros definidos nos casos de uso. Resolver o ator via contexto confiável, fora dos argumentos do comando. O executor verifica ACL, operação, revisão e escopo de alvos afetados antes de cada efeito, conforme o [contrato de execução](../aplicacao/executor-operacoes.md). Acesso a SQLite e transporte da mesa entram pela composição. A forma de identidade e a escolha do transporte entre interface e aplicação continuam abertas nos respectivos contratos.
 
 ### M3 e M4 — Texto e voz
 
@@ -69,7 +69,7 @@ O formato de retorno local é `{estado: "negado"}` para recusa ou `{estado: "exe
   "formato": "soundcraft.entidade.v1",
   "id": "modelo.interface_operacao_terminal",
   "estado": "proposto",
-  "fonte": "docs/especificacoes/aplicacao/interfaces.md",
+  "fonte": "docs/especificacoes/interfaces/README.md",
   "campos": [
     {"nome": "tecnologia", "tipo": "texto", "restricoes": "obrigatoria; Ink escolhido para terminal; versao e empacotamento pendentes"},
     {"nome": "telaAtual", "tipo": "identificador de tela", "restricoes": "obrigatorio durante interacao; estado transitorio local; nao e autorizacao"},
@@ -110,11 +110,11 @@ Os nomes e a organização abaixo descrevem navegação proposta, não contratos
 | Tela | Finalidade e ações propostas | Fontes e limites |
 | --- | --- | --- |
 | TUI-01 Início e diagnóstico | Navegar entre áreas e observar disponibilidade conhecida dos serviços e da mesa. | Estado desconhecido não é conexão; fontes e atualização pendentes. |
-| TUI-02 Pessoas | Listar, consultar, cadastrar, alterar e remover pessoas; gerenciar opções permitidas de papéis e equipamentos. | [Pessoas e eventos](casos-uso-pessoas-eventos.md); campos, operações e ACL individuais pendentes. |
-| TUI-03 Equipamentos e conexões | Consultar e gerir equipamentos, portas pertencentes ao equipamento e conexões; visualizar caminho quando autorizado. | [Equipamentos EQ-01 a EQ-07](casos-uso-equipamentos.md); vínculo registrado não prova conexão física. |
-| TUI-04 Equipes e eventos | Gerir equipes, participantes, perfis e equipamentos atribuídos; consultar e trocar etapa explicitamente. | [Pessoas e eventos](casos-uso-pessoas-eventos.md) e [equipamentos EQ-08](casos-uso-equipamentos.md); efeitos de etapa e falhas dependem de contrato. |
+| TUI-02 Pessoas | Listar, consultar, cadastrar, alterar e remover pessoas; gerenciar opções permitidas de papéis e equipamentos. | [Pessoas e eventos](../aplicacao/casos-uso-pessoas-eventos.md); campos, operações e ACL individuais pendentes. |
+| TUI-03 Equipamentos e conexões | Consultar e gerir equipamentos, portas pertencentes ao equipamento e conexões; visualizar caminho quando autorizado. | [Equipamentos EQ-01 a EQ-07](../aplicacao/casos-uso-equipamentos.md); vínculo registrado não prova conexão física. |
+| TUI-04 Equipes e eventos | Gerir equipes, participantes, perfis e equipamentos atribuídos; consultar e trocar etapa explicitamente. | [Pessoas e eventos](../aplicacao/casos-uso-pessoas-eventos.md) e [equipamentos EQ-08](../aplicacao/casos-uso-equipamentos.md); efeitos de etapa e falhas dependem de contrato. |
 | TUI-05 Perfis e acessos | Consultar e ajustar perfis e concessões por operação, campo e escopo, quando autorizados. | [Gestão de acesso](../dominio/acesso/gestao-acesso.md); identidade, hierarquia e recuperação pendentes. |
-| TUI-06 Mesa | Consultar canais, saídas e controles e solicitar operações disponíveis para a mesa. | [Casos de uso da mesa](casos-uso-mesa.md); capacidade e efeitos dependem de adapter e estado observado. |
+| TUI-06 Mesa | Consultar canais, saídas e controles e solicitar operações disponíveis para a mesa. | [Casos de uso da mesa](../aplicacao/casos-uso-mesa.md); capacidade e efeitos dependem de adapter e estado observado. |
 | TUI-07 Áudio e voz | Consultar disponibilidade e configurar origem de voz e vínculos, sem inferir identidade do falante. | [Captura](../integracoes/capturador-audio.md) e [origem](../dominio/voz/origem-voz.md); mapeamento USB e identidade dependem de verificação. |
 | TUI-08 Configuração e recuperação | Consultar e corrigir configurações e acessos administrativos; outras funções administrativas somente com contrato. | Identidade, segurança, recuperação, backup e restauração ainda dependem de contratos próprios. |
 

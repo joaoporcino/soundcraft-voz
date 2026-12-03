@@ -943,7 +943,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** CLI da reconstrução
 - **Nível/andamento:** ci / em_andamento
 - **Depende de:** APP-COMPOSICAO
-- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/aplicacao/interfaces.md](../especificacoes/aplicacao/interfaces.md)
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/README.md](../especificacoes/interfaces/README.md)
 - **Código:** [src/interfaces/cli-leitura.js](../../src/interfaces/cli-leitura.js), [src/interfaces/cli-leitura-worker.js](../../src/interfaces/cli-leitura-worker.js)
 - **Testes:** [test/interfaces/cli-leitura.test.js](../../test/interfaces/cli-leitura.test.js), [test/interfaces/cli-leitura-e2e.test.js](../../test/interfaces/cli-leitura-e2e.test.js)
 - **Evidências:**
@@ -964,7 +964,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Despachante de operações das interfaces
 - **Nível/andamento:** ci / proximo
 - **Depende de:** ACL-CONCESSOES
-- **Especificação:** [docs/especificacoes/aplicacao/interfaces.md](../especificacoes/aplicacao/interfaces.md)
+- **Especificação:** [docs/especificacoes/interfaces/README.md](../especificacoes/interfaces/README.md)
 - **Código:** [src/interfaces/dispatch-operacoes.js](../../src/interfaces/dispatch-operacoes.js)
 - **Testes:** [test/interfaces/dispatch-operacoes.test.js](../../test/interfaces/dispatch-operacoes.test.js), [test/integracoes/interface-harness-e2e.test.js](../../test/integracoes/interface-harness-e2e.test.js)
 - **Evidências:**

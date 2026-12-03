@@ -1128,7 +1128,7 @@ Em 28/11/2026, após uma tentativa bloqueada pela revisão automática, a limpez
 ## Estudo e especificação inicial das interfaces — 27/11/2026
 
 - [x] Pesquisar Ink e referências de interface; definir fronteiras comuns, estrutura documental, padrões de tela e recorte administrativo inicial, sem implementar ou presumir identidade resolvida.
-- [x] Registrar em [interfaces](../especificacoes/aplicacao/interfaces.md) catálogo inicial de telas, dependências de ACL e contratos, estados e validações; preservar a decisão de não pedir confirmação adicional e identificar diferença em relação à recomendação MCP consultada.
+- [x] Registrar em [interfaces](../especificacoes/interfaces/README.md) catálogo inicial de telas, dependências de ACL e contratos, estados e validações; preservar a decisão de não pedir confirmação adicional e identificar diferença em relação à recomendação MCP consultada.
 - [x] Atualizar arquitetura e índice, gerar e verificar o mapa e executar verificações documentais. Em 27/11/2026 passaram `npm run docs:map`, `npm run docs:map:check`, `npm run docs:check` e `git diff --check` (avisos de final de linha). Não houve implementação ou teste de TUI.
 - [ ] Detalhar contratos individuais de telas e operações, identidade no terminal, recuperação administrativa, transporte e versões; definir API e MCP por especificações próprias antes da implementação. Validar acessibilidade, terminais e permissões com testes simulados e ambiente real apropriado.
 
