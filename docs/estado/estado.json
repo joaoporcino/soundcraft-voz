@@ -1491,8 +1491,8 @@
       "id": "INTERFACE-CLI",
       "titulo": "CLI da reconstrução",
       "area": "interfaces",
-      "nivel": "proposto",
-      "andamento": "proximo",
+      "nivel": "simulado",
+      "andamento": "em_andamento",
       "depende_de": [
         "APP-COMPOSICAO"
       ],
@@ -1501,9 +1501,25 @@
         "docs/especificacoes/aplicacao/interfaces.md"
       ],
       "limitacoes": [
-        "Acesso administrativo por CMD desejado; autenticação sem contrato"
+        "Leitura física pela CLI depende de PU-01; comandos de ajuste ainda não implementados",
+        "Identidade e política de acesso para a interface administrativa permanecem sem contrato"
       ],
-      "proximo_passo": "Comandos piloto conectar, observar e ajustar (--pessoa, --fonte, --delta), com saída que distingue enviado, observado e desconhecido"
+      "proximo_passo": "Executar CI e preparar leitura física autorizada sem alterar controles",
+      "codigo": [
+        "src/interfaces/cli-leitura.js",
+        "src/interfaces/cli-leitura-worker.js"
+      ],
+      "testes": [
+        "test/interfaces/cli-leitura.test.js"
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-03",
+          "descricao": "CLI de leitura testada com processos e transporte simulados, inclusive encerramento de filho Node pendente"
+        }
+      ],
+      "criterio_promocao": "CI verde Windows e Linux e leitura física autorizada com canal e AUX escolhidos"
     },
     {
       "id": "APP-COMPOSICAO",
@@ -2157,7 +2173,7 @@
       "titulo": "Verificador de estado e vistas geradas",
       "area": "infra",
       "nivel": "ci",
-      "andamento": "em_andamento",
+      "andamento": "pausado",
       "spec": [
         "docs/estado/README.md"
       ],
@@ -2200,7 +2216,7 @@
       "limitacoes": [
         "Subseções de especificações e documentos alterados no checkout principal (evento.md, gestao-acesso.md) ainda usam os campos antigos de estado; migrar ao tocar cada um"
       ],
-      "proximo_passo": "Revisar e integrar a branch; conferir CI do main antes de concluir a entrega"
+      "proximo_passo": "Aguardar revisão e integração da branch de evidências antes do CI no main"
     },
     {
       "id": "INFRA-LINT",

@@ -131,6 +131,14 @@ Para uma consulta limitada, uma composição de transporte recebe conexão e com
 
 Para integrar o fork, a fábrica de leitura recebe endereço e índices explícitos, valida-os antes de criar a biblioteca, instancia somente o fork fixado e passa sua conexão para a composição e a consulta limitada. O construtor da biblioteca e o transporte podem ser injetados em testes. Não configura credenciais, não executa setters nem identifica fisicamente a mesa. O tarball fixado e seu peer RxJS são dependências de execução para a composição, sem presumir publicação externa do pacote. O processo que chama a fábrica continua responsável por encerrar o transporte incerto.
 
+### CLI de leitura supervisionada
+
+O comando inicial `node src/interfaces/cli-leitura.js observar --endereco ENDERECO --canal N --aux N --prazo-ms N` aceita apenas esses argumentos, sem configuração implícita: canal 1..24, AUX 1..10 e janela 250..60000 ms. Os números exibidos ao operador iniciam em 1; a fronteira converte para índices iniciados em 0. Argumentos inválidos são recusados antes de criar processo ou conexão. A saída padrão é um único JSON com observações, status e encerramento; valores ausentes ou desatualizados não se tornam valores conhecidos. Sucesso exige término do filho e encerramento confirmado; falhas retornam código não zero.
+
+A CLI usa somente um processo filho Node com arquivo de worker fixo e sem shell, que chama a fábrica de leitura. O pai envia parâmetros validados por IPC, limita o tempo total e finaliza o filho se ele não encerrar; não tenta cancelar `connect()` durante `OPENING` nem repete conexão. Encerramento forçado ou não confirmado não é reportado como fechamento confirmado. O worker devolve somente resultado limitado por IPC, sem credenciais ou erros brutos. A CLI inicial não executa ajustes nem substitui a fronteira de acesso de uma interface administrativa. Testes devem usar workers e transporte simulados, incluindo filho que nunca termina, processo que sai sem resposta e ausência de comandos de escrita.
+
+O limite de supervisão é o prazo solicitado mais 3000 ms, incluindo encerramento; o prazo de desconexão do worker é 500 ms. O pai aceita uma única resposta IPC serializável de até 65536 bytes e só produz sucesso se o filho terminar com código zero e a resposta declarar encerramento confirmado. Excesso, resposta duplicada, saída sem resposta, erro do processo ou prazo esgotado geram falha; ao esgotar o prazo, solicitar término do filho e aguardar até 1000 ms pelo evento de encerramento. Se o sistema não confirmar o término, reportar encerramento incerto, sem afirmá-lo concluído. O processo não usa shell, caminho arbitrário de executável ou repetição automática. As garantias de sinais e término devem ser testadas em Windows e Linux.
+
 A conexão usa o fork fixado. O cancelamento durante a abertura segue bloqueado (SOUNDCRAFT-CONEXAO): o piloto não cancela conexões em `OPENING`; usa prazo e reinício do processo.
 
 ## Testes na igreja

@@ -103,7 +103,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | --- | --- | --- | --- |
 | [APP-COMPOSICAO](#app-composicao) | Composição da aplicação | ci | em_andamento |
 | [EXECUTOR-MUTE-ENVIO](#executor-mute-envio) | Executor isolado de mute de envio | ci | proximo |
-| [INTERFACE-CLI](#interface-cli) | CLI da reconstrução | proposto | proximo |
+| [INTERFACE-CLI](#interface-cli) | CLI da reconstrução | simulado | em_andamento |
 | [INTERFACE-DISPATCH](#interface-dispatch) | Despachante de operações das interfaces | ci | proximo |
 | [PILOTO-CONFIG](#piloto-config) | Configuração do piloto em arquivo | contrato | proximo |
 
@@ -119,7 +119,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | --- | --- | --- | --- |
 | [INFRA-CI](#infra-ci) | Integração contínua em Windows e Linux | contrato | concluido |
 | [INFRA-DOCS-CHECK](#infra-docs-check) | Verificação documental e mapa de domínio | ci | concluido |
-| [INFRA-ESTADO](#infra-estado) | Verificador de estado e vistas geradas | ci | em_andamento |
+| [INFRA-ESTADO](#infra-estado) | Verificador de estado e vistas geradas | ci | pausado |
 | [INFRA-HOOK-METAS](#infra-hook-metas) | Hook consultivo de revisão de metas | ci | concluido |
 | [INFRA-LINT](#infra-lint) | Lint com ESLint | proposto | proximo |
 
@@ -930,12 +930,18 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INTERFACE-CLI
 
 - **Título:** CLI da reconstrução
-- **Nível/andamento:** proposto / proximo
+- **Nível/andamento:** simulado / em_andamento
 - **Depende de:** APP-COMPOSICAO
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/aplicacao/interfaces.md](../especificacoes/aplicacao/interfaces.md)
+- **Código:** [src/interfaces/cli-leitura.js](../../src/interfaces/cli-leitura.js), [src/interfaces/cli-leitura-worker.js](../../src/interfaces/cli-leitura-worker.js)
+- **Testes:** [test/interfaces/cli-leitura.test.js](../../test/interfaces/cli-leitura.test.js)
+- **Evidências:**
+  - 2026-12-03 — teste_local: CLI de leitura testada com processos e transporte simulados, inclusive encerramento de filho Node pendente
 - **Limitações:**
-  - Acesso administrativo por CMD desejado; autenticação sem contrato
-- **Próximo passo:** Comandos piloto conectar, observar e ajustar (--pessoa, --fonte, --delta), com saída que distingue enviado, observado e desconhecido
+  - Leitura física pela CLI depende de PU-01; comandos de ajuste ainda não implementados
+  - Identidade e política de acesso para a interface administrativa permanecem sem contrato
+- **Critério de promoção:** CI verde Windows e Linux e leitura física autorizada com canal e AUX escolhidos
+- **Próximo passo:** Executar CI e preparar leitura física autorizada sem alterar controles
 
 ### INTERFACE-DISPATCH
 
@@ -998,7 +1004,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INFRA-ESTADO
 
 - **Título:** Verificador de estado e vistas geradas
-- **Nível/andamento:** ci / em_andamento
+- **Nível/andamento:** ci / pausado
 - **Especificação:** [docs/estado/README.md](README.md)
 - **Código:** [scripts/estado.js](../../scripts/estado.js)
 - **Testes:** [test/scripts/estado.test.js](../../test/scripts/estado.test.js)
@@ -1011,7 +1017,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - Subseções de especificações e documentos alterados no checkout principal (evento.md, gestao-acesso.md) ainda usam os campos antigos de estado; migrar ao tocar cada um
 - **Critério de promoção:** Integrar a branch ao main e verificar o CI do main; revisar os documentos que ainda usam o formato antigo ao tocá-los
-- **Próximo passo:** Revisar e integrar a branch; conferir CI do main antes de concluir a entrega
+- **Próximo passo:** Aguardar revisão e integração da branch de evidências antes do CI no main
 
 ### INFRA-HOOK-METAS
 
