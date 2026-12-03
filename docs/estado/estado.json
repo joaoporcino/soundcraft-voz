@@ -1491,7 +1491,7 @@
       "id": "INTERFACE-CLI",
       "titulo": "CLI da reconstrução",
       "area": "interfaces",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "em_andamento",
       "depende_de": [
         "APP-COMPOSICAO"
@@ -1504,7 +1504,7 @@
         "Leitura física pela CLI depende de PU-01; comandos de ajuste ainda não implementados",
         "Identidade e política de acesso para a interface administrativa permanecem sem contrato"
       ],
-      "proximo_passo": "Executar CI e preparar leitura física autorizada sem alterar controles",
+      "proximo_passo": "Preparar leitura física autorizada e implementar controle de envio na próxima fatia",
       "codigo": [
         "src/interfaces/cli-leitura.js",
         "src/interfaces/cli-leitura-worker.js"
@@ -1517,6 +1517,12 @@
           "tipo": "teste_local",
           "data": "2026-12-03",
           "descricao": "CLI de leitura testada com processos e transporte simulados, inclusive encerramento de filho Node pendente"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-03",
+          "descricao": "CI Windows e Linux do commit 23d4ec9 para CLI de leitura supervisionada",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/47134888336"
         }
       ],
       "criterio_promocao": "CI verde Windows e Linux e leitura física autorizada com canal e AUX escolhidos"
