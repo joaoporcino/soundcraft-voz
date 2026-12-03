@@ -125,7 +125,7 @@ export async function consultarMesaLimitada({ conn, composicao, prazoObservacaoM
       let desconexaoErro = null;
       desconexao.catch((erro) => { desconexaoErro = erro ?? new Error("disconnect_rejeitado"); notificar(); });
       const inicioDesconexao = Date.now();
-      while (ultimoStatus === "OPEN" && !erroStatus && !desconexaoErro
+      while ((ultimoStatus === "OPEN" || ultimoStatus === "CLOSING") && !erroStatus && !desconexaoErro
         && Date.now() - inicioDesconexao < prazoDesconexaoMs) {
         const restante = prazoDesconexaoMs - (Date.now() - inicioDesconexao);
         await esperarEventoOuPrazo(mudancaStatus, restante);

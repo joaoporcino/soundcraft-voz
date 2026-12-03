@@ -1491,7 +1491,7 @@
       "id": "INTERFACE-CLI",
       "titulo": "CLI da reconstrução",
       "area": "interfaces",
-      "nivel": "ci",
+      "nivel": "simulado",
       "andamento": "em_andamento",
       "depende_de": [
         "APP-COMPOSICAO"
@@ -1504,13 +1504,14 @@
         "Leitura física pela CLI depende de PU-01; comandos de ajuste ainda não implementados",
         "Identidade e política de acesso para a interface administrativa permanecem sem contrato"
       ],
-      "proximo_passo": "Preparar leitura física autorizada e implementar controle de envio na próxima fatia",
+      "proximo_passo": "Validar correção de fechamento e teste ponta a ponta no CI",
       "codigo": [
         "src/interfaces/cli-leitura.js",
         "src/interfaces/cli-leitura-worker.js"
       ],
       "testes": [
-        "test/interfaces/cli-leitura.test.js"
+        "test/interfaces/cli-leitura.test.js",
+        "test/interfaces/cli-leitura-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -1523,15 +1524,20 @@
           "data": "2026-12-03",
           "descricao": "CI Windows e Linux do commit 23d4ec9 para CLI de leitura supervisionada",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/47134888336"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-03",
+          "descricao": "CLI e worker com fork fixado leram canal e envio de peer WebSocket em loopback sem SETD/SETS outbound"
         }
       ],
-      "criterio_promocao": "CI verde Windows e Linux e leitura física autorizada com canal e AUX escolhidos"
+      "criterio_promocao": "CI Windows e Linux do teste de ponta a ponta e leitura física autorizada"
     },
     {
       "id": "APP-COMPOSICAO",
       "titulo": "Composição da aplicação",
       "area": "interfaces",
-      "nivel": "ci",
+      "nivel": "simulado",
       "andamento": "em_andamento",
       "depende_de": [
         "SOUNDCRAFT-OBSERVACOES",
@@ -1546,7 +1552,7 @@
         "Fontes de canal e envio têm ciclos de assinatura separados; consolidar sem perder isolamento e testes",
         "Projeções e conjuntos de gerações não possuem limite de memória"
       ],
-      "proximo_passo": "Implementar CLI de leitura com supervisão do processo e testar encerramento pendente",
+      "proximo_passo": "Validar correção de fechamento e teste ponta a ponta no CI",
       "codigo": [
         "src/aplicacao/composicao-leitura-mesa.js",
         "src/integracoes/adapters/soundcraft-ui-observacoes-envio.js",
@@ -1615,9 +1621,19 @@
           "data": "2026-12-03",
           "descricao": "CI Windows e Linux do commit 6aae0a8 para fábrica de leitura com fork fixado",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/47131981622"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-03",
+          "descricao": "CLI e worker receberam quatro valores do peer local, mas encerramento retornou incerto ao passar por CLOSING"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-03",
+          "descricao": "Espera de CLOSING para CLOSE corrigida e testada com peer WebSocket em loopback"
         }
       ],
-      "criterio_promocao": "CI Windows e Linux, CLI com encerramento supervisionado e leitura física autorizada"
+      "criterio_promocao": "CI Windows e Linux da espera de fechamento e leitura física autorizada"
     },
     {
       "id": "HARNESS-PREFLIGHT",

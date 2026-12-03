@@ -59,6 +59,30 @@ test("inicia projeção antes de connect, coleta cópias e confirma encerramento
   assert.equal(h.parado, true);
 });
 
+test("aguarda CLOSE após o estado intermediário CLOSING", async () => {
+  const h = harness({
+    connect(status$) { status$.next({ type: "OPEN" }); return Promise.resolve(); },
+    disconnect(status$) {
+      status$.next({ type: "CLOSING" });
+      queueMicrotask(() => status$.next({ type: "CLOSE" }));
+      return Promise.resolve();
+    },
+  });
+  const result = await chamada(h, { prazoDesconexaoMs: 100 });
+  assert.equal(result.encerramento, "confirmado");
+  assert.equal(result.motivo, null);
+});
+
+test("CLOSING sem CLOSE até o prazo não confirma encerramento", async () => {
+  const h = harness({
+    connect(status$) { status$.next({ type: "OPEN" }); return Promise.resolve(); },
+    disconnect(status$) { status$.next({ type: "CLOSING" }); return Promise.resolve(); },
+  });
+  const result = await chamada(h, { prazoDesconexaoMs: 20 });
+  assert.equal(result.encerramento, "incerto");
+  assert.notEqual(result.motivo, null);
+});
+
 test("connect resolvida sem status OPEN não equivale a OPEN nem chama disconnect", async () => {
   const h = harness({ connect: () => Promise.resolve() });
   const result = await chamada(h);

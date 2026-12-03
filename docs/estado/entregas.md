@@ -101,9 +101,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
-| [APP-COMPOSICAO](#app-composicao) | Composição da aplicação | ci | em_andamento |
+| [APP-COMPOSICAO](#app-composicao) | Composição da aplicação | simulado | em_andamento |
 | [EXECUTOR-MUTE-ENVIO](#executor-mute-envio) | Executor isolado de mute de envio | ci | proximo |
-| [INTERFACE-CLI](#interface-cli) | CLI da reconstrução | ci | em_andamento |
+| [INTERFACE-CLI](#interface-cli) | CLI da reconstrução | simulado | em_andamento |
 | [INTERFACE-DISPATCH](#interface-dispatch) | Despachante de operações das interfaces | ci | proximo |
 | [PILOTO-CONFIG](#piloto-config) | Configuração do piloto em arquivo | contrato | proximo |
 
@@ -888,7 +888,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### APP-COMPOSICAO
 
 - **Título:** Composição da aplicação
-- **Nível/andamento:** ci / em_andamento
+- **Nível/andamento:** simulado / em_andamento
 - **Depende de:** SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-FORK-EMPACOTAMENTO
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/arquitetura.md](../arquitetura.md)
 - **Código:** [src/aplicacao/composicao-leitura-mesa.js](../../src/aplicacao/composicao-leitura-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacoes-envio.js](../../src/integracoes/adapters/soundcraft-ui-observacoes-envio.js), [src/aplicacao/consulta-limitada-mesa.js](../../src/aplicacao/consulta-limitada-mesa.js), [src/integracoes/adapters/soundcraft-ui-consulta.js](../../src/integracoes/adapters/soundcraft-ui-consulta.js), [src/integracoes/adapters/soundcraft-ui-consulta.js](../../src/integracoes/adapters/soundcraft-ui-consulta.js)
@@ -904,12 +904,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-03 — teste_local: Instalação isolada offline com npm ci --omit=dev importou fork fixado e RxJS a partir das dependências de execução
   - 2026-12-03 — teste_local: Fábrica com fork fixado e WebSocket falso leu canal e envio; npm ci --omit=dev offline importou o fork e RxJS
   - 2026-12-03 — ci: CI Windows e Linux do commit 6aae0a8 para fábrica de leitura com fork fixado ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47131981622](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47131981622))
+  - 2026-12-03 — teste_local: CLI e worker receberam quatro valores do peer local, mas encerramento retornou incerto ao passar por CLOSING
+  - 2026-12-03 — teste_local: Espera de CLOSING para CLOSE corrigida e testada com peer WebSocket em loopback
 - **Limitações:**
   - CLI ainda não executa a consulta nem encerra o processo quando a abertura fica pendente
   - Fontes de canal e envio têm ciclos de assinatura separados; consolidar sem perder isolamento e testes
   - Projeções e conjuntos de gerações não possuem limite de memória
-- **Critério de promoção:** CI Windows e Linux, CLI com encerramento supervisionado e leitura física autorizada
-- **Próximo passo:** Implementar CLI de leitura com supervisão do processo e testar encerramento pendente
+- **Critério de promoção:** CI Windows e Linux da espera de fechamento e leitura física autorizada
+- **Próximo passo:** Validar correção de fechamento e teste ponta a ponta no CI
 
 ### EXECUTOR-MUTE-ENVIO
 
@@ -930,19 +932,20 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INTERFACE-CLI
 
 - **Título:** CLI da reconstrução
-- **Nível/andamento:** ci / em_andamento
+- **Nível/andamento:** simulado / em_andamento
 - **Depende de:** APP-COMPOSICAO
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/aplicacao/interfaces.md](../especificacoes/aplicacao/interfaces.md)
 - **Código:** [src/interfaces/cli-leitura.js](../../src/interfaces/cli-leitura.js), [src/interfaces/cli-leitura-worker.js](../../src/interfaces/cli-leitura-worker.js)
-- **Testes:** [test/interfaces/cli-leitura.test.js](../../test/interfaces/cli-leitura.test.js)
+- **Testes:** [test/interfaces/cli-leitura.test.js](../../test/interfaces/cli-leitura.test.js), [test/interfaces/cli-leitura-e2e.test.js](../../test/interfaces/cli-leitura-e2e.test.js)
 - **Evidências:**
   - 2026-12-03 — teste_local: CLI de leitura testada com processos e transporte simulados, inclusive encerramento de filho Node pendente
   - 2026-12-03 — ci: CI Windows e Linux do commit 23d4ec9 para CLI de leitura supervisionada ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47134888336](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47134888336))
+  - 2026-12-03 — teste_local: CLI e worker com fork fixado leram canal e envio de peer WebSocket em loopback sem SETD/SETS outbound
 - **Limitações:**
   - Leitura física pela CLI depende de PU-01; comandos de ajuste ainda não implementados
   - Identidade e política de acesso para a interface administrativa permanecem sem contrato
-- **Critério de promoção:** CI verde Windows e Linux e leitura física autorizada com canal e AUX escolhidos
-- **Próximo passo:** Preparar leitura física autorizada e implementar controle de envio na próxima fatia
+- **Critério de promoção:** CI Windows e Linux do teste de ponta a ponta e leitura física autorizada
+- **Próximo passo:** Validar correção de fechamento e teste ponta a ponta no CI
 
 ### INTERFACE-DISPATCH
 
