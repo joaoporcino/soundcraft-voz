@@ -3,7 +3,7 @@ nome: "Interface de linha de comando"
 resumo: "Especificação proposta da CLI por catálogo de operações, com descoberta, execução e saída para automação."
 status: "em_construcao"
 ultima_alteracao: "2026-12-03"
-links_referencia: ["../README.md", "../../aplicacao/piloto-voz-retorno.md", "../../aplicacao/executor-operacoes.md", "../../../arquitetura.md", "https://clig.dev/", "https://azure.github.io/aaz-dev-tools/pages/usage/cli-generator/", "https://github.com/tj/commander.js/blob/master/docs/help-in-depth.md"]
+links_referencia: ["../indice.md", "../../aplicacao/piloto-voz-retorno.md", "../../aplicacao/executor-operacoes.md", "../../../arquitetura.md", "https://clig.dev/", "https://azure.github.io/aaz-dev-tools/pages/usage/cli-generator/", "https://github.com/tj/commander.js/blob/master/docs/help-in-depth.md"]
 ---
 
 ## Situação atual
@@ -18,7 +18,7 @@ Permitir operação no terminal e por scripts. A CLI monta o conjunto de comando
 
 ## Composição dos comandos
 
-1. A composição obtém o [catálogo comum](../README.md#catálogo-comum-e-exposição-por-interface) e seleciona as operações com exposição explícita para a CLI. O nome do comando, as opções e a ajuda são derivados dessa projeção. Cada invocação usa uma versão coerente do catálogo para descoberta e execução.
+1. A composição obtém o [catálogo comum](../indice.md#catálogo-comum-e-exposição-por-interface) e seleciona as operações com exposição explícita para a CLI. O nome do comando, as opções e a ajuda são derivados dessa projeção. Cada invocação usa uma versão coerente do catálogo para descoberta e execução.
 2. O registro associa caminhos e opções públicos ao ID e aos parâmetros da operação. A CLI rejeita colisões entre caminhos, opções e nomes reservados. Um registro inválido impede carregar o catálogo da invocação. Tipos de entrada que a CLI ainda não representa exigem um mapeamento explícito antes de publicar o comando.
 3. Ao executar, a CLI resolve o caminho exato, valida a forma dos argumentos e converte os valores conforme o contrato da operação. Envia o ID e os parâmetros tipados à fronteira comum. A identidade vem de contexto confiável resolvido pela aplicação, separado dos argumentos.
 4. O executor aplica autorização e revalida alvo, capacidade, revisões e escopo conforme a operação. A CLI apresenta somente o resultado que a aplicação autorizou. Aparecer na ajuda e concluir a validação de argumentos são etapas de descoberta e entrada, respectivamente. A autorização da operação ocorre no executor.
@@ -32,7 +32,7 @@ O cadastro da aplicação guarda a referência da operação e seu caminho na CL
   "formato": "soundcraft.entidade.v1",
   "id": "modelo.exposicao_operacao_cli",
   "estado": "proposto",
-  "fonte": "docs/especificacoes/interfaces/cli/README.md",
+  "fonte": "docs/especificacoes/interfaces/cli/especificacao.md",
   "campos": [
     {"nome": "operacao_id", "tipo": "texto", "restricoes": "Obrigatório. ID estável de uma operação registrada no catálogo comum."},
     {"nome": "caminho", "tipo": "lista de texto", "restricoes": "Obrigatório e não vazio. Cada item é um segmento público formado por letras minúsculas ASCII ou dígitos, com hífens únicos entre grupos. O caminho completo é único e estável na CLI."}

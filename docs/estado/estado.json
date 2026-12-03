@@ -1466,8 +1466,8 @@
         "ACL-CONCESSOES"
       ],
       "spec": [
-        "docs/especificacoes/interfaces/README.md",
-        "docs/especificacoes/interfaces/cli/README.md"
+        "docs/especificacoes/interfaces/indice.md",
+        "docs/especificacoes/interfaces/cli/especificacao.md"
       ],
       "codigo": [
         "src/interfaces/dispatch-operacoes.js"
@@ -1506,8 +1506,8 @@
       ],
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
-        "docs/especificacoes/interfaces/README.md",
-        "docs/especificacoes/interfaces/cli/README.md"
+        "docs/especificacoes/interfaces/indice.md",
+        "docs/especificacoes/interfaces/cli/especificacao.md"
       ],
       "limitacoes": [
         "Código zero confirma o encerramento da sessão; campos ausentes podem permanecer desconhecidos no JSON",
@@ -1568,7 +1568,7 @@
         "INTERFACE-DISPATCH"
       ],
       "spec": [
-        "docs/especificacoes/interfaces/README.md"
+        "docs/especificacoes/interfaces/indice.md"
       ],
       "proximo_passo": "Ao priorizar a interface web, definir operações, fluxos de tela e integração autenticada com a fronteira comum"
     },

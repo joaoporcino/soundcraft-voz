@@ -3,7 +3,7 @@ nome: "Interfaces de operação e terminal administrativo"
 resumo: "Fronteiras comuns de operação, evolução da CLI, telas em Ink e interface web futura."
 status: "em_construcao"
 ultima_alteracao: "2026-12-03"
-links_referencia: ["cli/README.md", "../../arquitetura.md", "../aplicacao/executor-operacoes.md", "../aplicacao/piloto-voz-retorno.md", "../aplicacao/casos-uso-pessoas-eventos.md", "../aplicacao/casos-uso-equipamentos.md", "../aplicacao/casos-uso-mesa.md", "../dominio/acesso/gestao-acesso.md", "https://github.com/vadimdemedes/ink", "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"]
+links_referencia: ["cli/especificacao.md", "../../arquitetura.md", "../aplicacao/executor-operacoes.md", "../aplicacao/piloto-voz-retorno.md", "../aplicacao/casos-uso-pessoas-eventos.md", "../aplicacao/casos-uso-equipamentos.md", "../aplicacao/casos-uso-mesa.md", "../dominio/acesso/gestao-acesso.md", "https://github.com/vadimdemedes/ink", "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"]
 ---
 ## Situação atual
 
@@ -31,8 +31,8 @@ As setas representam responsabilidades, não processos ou protocolo de implanta�
 
 ## Especificações por interface
 
-- [Linha de comando (CLI)](cli/README.md) descreve a descoberta de comandos, a execução, a saída e a evolução por marco.
-- Os contratos de cada interface têm diretório próprio. Este índice concentra as decisões compartilhadas.
+- [Linha de comando (CLI)](cli/especificacao.md) descreve a descoberta de comandos, a execução, a saída e a evolução por marco.
+- Cada interface tem um diretório próprio com `especificacao.md` como ponto de entrada. Este índice concentra as decisões compartilhadas.
 
 ## Catálogo comum e exposição por interface
 
@@ -67,7 +67,7 @@ O formato de retorno local é `{estado: "negado"}` para recusa ou `{estado: "exe
   "formato": "soundcraft.entidade.v1",
   "id": "modelo.interface_operacao_terminal",
   "estado": "proposto",
-  "fonte": "docs/especificacoes/interfaces/README.md",
+  "fonte": "docs/especificacoes/interfaces/indice.md",
   "campos": [
     {"nome": "tecnologia", "tipo": "texto", "restricoes": "obrigatoria; Ink escolhido para terminal; versao e empacotamento pendentes"},
     {"nome": "telaAtual", "tipo": "identificador de tela", "restricoes": "obrigatorio durante interacao; estado transitorio local; nao e autorizacao"},
