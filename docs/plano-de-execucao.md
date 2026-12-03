@@ -17,7 +17,7 @@ Limite: 3 simultâneas (3 em andamento).
 | ID | Título | Nível | Próximo passo |
 | --- | --- | --- | --- |
 | [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | ci | Preparar a observação de canal e envio AUX com o fork fixado na sessão autorizada |
-| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | ci | Preparar a leitura autorizada na Ui24R e usar a especificação da CLI para compor o primeiro ajuste tipado do piloto |
+| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | ci | Validar observar na Ui24R em sessão autorizada e preparar a evolução do primeiro ajuste simulado conforme as travas do piloto |
 | [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | ci | Limitar o conjunto de gerações e integrar o snapshot ao escopo de envio e à ACL |
 
 ## Bloqueados
@@ -49,11 +49,11 @@ Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transc
 | [SOUNDCRAFT-DIAGNOSTICO-LEITURA](estado/entregas.md#soundcraft-diagnostico-leitura) | Diagnóstico de leitura da mesa por script | fisico | pausado |
 | [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | ci | em_andamento |
 | [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | ci | em_andamento |
-| [PILOTO-CONFIG](estado/entregas.md#piloto-config) | Configuração do piloto em arquivo | contrato | proximo |
+| [PILOTO-CONFIG](estado/entregas.md#piloto-config) | Configuração do piloto em arquivo | simulado | proximo |
 | [SOUNDCRAFT-ESCOPO-ENVIO](estado/entregas.md#soundcraft-escopo-envio) | Resolução do conjunto de envios afetados por vínculos | ci | proximo |
 | [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | ci | em_andamento |
 | [SOUNDCRAFT-FADER-ENVIO](estado/entregas.md#soundcraft-fader-envio) | Fader absoluto de envio AUX pelo adapter | ci | proximo |
-| [PILOTO-TRAVAS](estado/entregas.md#piloto-travas) | Travas de passo, teto, frequência e desfazer | contrato | proximo |
+| [PILOTO-TRAVAS](estado/entregas.md#piloto-travas) | Travas de passo, teto, frequência e desfazer | simulado | proximo |
 | [PILOTO-DIAG-USB](estado/entregas.md#piloto-diag-usb) | Diagnóstico da captura USB multicanal | contrato | proximo |
 | [TRANSCRICAO-MOTOR-REAL](estado/entregas.md#transcricao-motor-real) | Motor real de transcrição | proposto | proximo |
 | [PILOTO-INTERPRETADOR](estado/entregas.md#piloto-interpretador) | Interpretação determinística das frases do piloto | contrato | proximo |

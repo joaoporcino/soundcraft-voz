@@ -1,6 +1,7 @@
 import { fork } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { comandosPiloto } from "./cli-simulacao.js";
 
 const WORKER_PATH = fileURLToPath(new URL("./cli-leitura-worker.js", import.meta.url));
 const PRAZO_DESCONEXAO_MS = 500;
@@ -207,6 +208,8 @@ export async function executarCli(argv, {
   ambiente = process.env,
   sinalAbortar,
 } = {}) {
+  const comando = Array.isArray(argv) ? comandosPiloto.get(argv[0]) : undefined;
+  if (comando) return comando(argv, { stdout, sinalAbortar });
   let resultado;
   let codigo = 1;
   try {

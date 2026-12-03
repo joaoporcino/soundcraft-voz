@@ -22,7 +22,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [MESA-PREPOS-SIMULADO](#mesa-prepos-simulado) | Pré/pós-fader de envio simulado | ci | pausado |
 | [MESA-SIMULADA](#mesa-simulada) | Mesa simulada de mute | ci | pausado |
 | [PILOTO-MUTE-FALA](#piloto-mute-fala) | Mute enquanto fala, com watchdog | proposto | pausado |
-| [PILOTO-TRAVAS](#piloto-travas) | Travas de passo, teto, frequência e desfazer | contrato | proximo |
+| [PILOTO-TRAVAS](#piloto-travas) | Travas de passo, teto, frequência e desfazer | simulado | proximo |
 | [SOUNDCRAFT-CONEXAO](#soundcraft-conexao) | Cancelamento e encerramento da conexão no fork | contrato | bloqueado |
 | [SOUNDCRAFT-DIAGNOSTICO-LEITURA](#soundcraft-diagnostico-leitura) | Diagnóstico de leitura da mesa por script | fisico | pausado |
 | [SOUNDCRAFT-ESCOPO-ENVIO](#soundcraft-escopo-envio) | Resolução do conjunto de envios afetados por vínculos | ci | proximo |
@@ -107,7 +107,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [INTERFACE-CLI](#interface-cli) | CLI da reconstrução | ci | em_andamento |
 | [INTERFACE-DISPATCH](#interface-dispatch) | Despachante de operações das interfaces | ci | proximo |
 | [INTERFACE-WEB](#interface-web) | Interface web de operação | proposto | pausado |
-| [PILOTO-CONFIG](#piloto-config) | Configuração do piloto em arquivo | contrato | proximo |
+| [PILOTO-CONFIG](#piloto-config) | Configuração do piloto em arquivo | simulado | proximo |
 
 ### Área instalacao
 
@@ -218,10 +218,17 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### PILOTO-TRAVAS
 
 - **Título:** Travas de passo, teto, frequência e desfazer
-- **Nível/andamento:** contrato / proximo
+- **Nível/andamento:** simulado / proximo
 - **Depende de:** PILOTO-CONFIG
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
-- **Próximo passo:** Implementar travas e desfazer sobre o valor observado, com testes de limite e de concorrência entre pessoas
+- **Código:** [src/aplicacao/ajustar-retorno-simulado.js](../../src/aplicacao/ajustar-retorno-simulado.js)
+- **Testes:** [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js)
+- **Evidências:**
+  - 2026-12-03 — teste_local: Ajuste absoluto em memória da fonte para o AUX do participante e recusa de teto, passo, vínculo, ausência de observação e mudança de revisão (`test/aplicacao/ajustar-retorno-simulado.test.js`)
+- **Limitações:**
+  - Sessão de um ajuste. A limitação de frequência e o desfazer dependem de sessão com múltiplos comandos.
+- **Critério de promoção:** Passar no CI em Windows e Linux com as travas aplicáveis ao cenário. Demonstrar frequência e desfazer antes do teste físico T10.
+- **Próximo passo:** Compor a sessão de controle com verificação de frequência e desfazer sobre a observação atual
 
 ### SOUNDCRAFT-CONEXAO
 
@@ -945,20 +952,21 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** ci / em_andamento
 - **Depende de:** APP-COMPOSICAO
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/indice.md](../especificacoes/interfaces/indice.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
-- **Código:** [src/interfaces/cli-leitura.js](../../src/interfaces/cli-leitura.js), [src/interfaces/cli-leitura-worker.js](../../src/interfaces/cli-leitura-worker.js)
-- **Testes:** [test/interfaces/cli-leitura.test.js](../../test/interfaces/cli-leitura.test.js), [test/interfaces/cli-leitura-e2e.test.js](../../test/interfaces/cli-leitura-e2e.test.js)
+- **Código:** [src/interfaces/cli-leitura.js](../../src/interfaces/cli-leitura.js), [src/interfaces/cli-leitura-worker.js](../../src/interfaces/cli-leitura-worker.js), [src/interfaces/cli-simulacao.js](../../src/interfaces/cli-simulacao.js)
+- **Testes:** [test/interfaces/cli-leitura.test.js](../../test/interfaces/cli-leitura.test.js), [test/interfaces/cli-leitura-e2e.test.js](../../test/interfaces/cli-leitura-e2e.test.js), [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js)
 - **Evidências:**
   - 2026-12-03 — teste_local: CLI de leitura testada com processos e transporte simulados, inclusive encerramento de filho Node pendente
   - 2026-12-03 — ci: CI Windows e Linux do commit 23d4ec9 para CLI de leitura supervisionada ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47134888336](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47134888336))
   - 2026-12-03 — teste_local: CLI e worker com fork fixado leram canal e envio de peer WebSocket em loopback sem SETD/SETS outbound
   - 2026-12-03 — ci: CI Windows e Linux do commit 4710eb7 com CLI, fork e peer WebSocket local ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47161652690](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47161652690))
   - 2026-12-03 — teste_local: No commit e0d0dcd, variante do teste WebSocket local com o envio dos quatro campos suprimido: saída 0, encerramento confirmado e quatro observações desconhecidas (`test/interfaces/cli-leitura-e2e.test.js`)
+  - 2026-12-03 — teste_local: Processo Node da CLI executou simular-ajuste com arquivo do piloto, saída JSON e códigos distintos para configuração e argumentos inválidos (`test/aplicacao/ajustar-retorno-simulado.test.js`)
 - **Limitações:**
   - Código zero confirma o encerramento da sessão; campos ausentes podem permanecer desconhecidos no JSON
-  - Interface de leitura; o controle de envio pertence à fatia 2 do piloto
+  - O primeiro ajuste de envio executa em sessão isolada no simulador em memória
   - Identidade e política de acesso para a interface administrativa permanecem sem contrato
 - **Critério de promoção:** Leitura autorizada de mute e fader do canal e envio AUX na Ui24R, com alvos escolhidos e quatro campos observados (PU-01)
-- **Próximo passo:** Preparar a leitura autorizada na Ui24R e usar a especificação da CLI para compor o primeiro ajuste tipado do piloto
+- **Próximo passo:** Validar observar na Ui24R em sessão autorizada e preparar a evolução do primeiro ajuste simulado conforme as travas do piloto
 
 ### INTERFACE-DISPATCH
 
@@ -987,9 +995,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### PILOTO-CONFIG
 
 - **Título:** Configuração do piloto em arquivo
-- **Nível/andamento:** contrato / proximo
+- **Nível/andamento:** simulado / proximo
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
-- **Próximo passo:** Implementar leitura e validação de piloto.config.json conforme o contrato piloto.configuracao, com testes de configuração inválida
+- **Código:** [src/integracoes/configuracao-piloto.js](../../src/integracoes/configuracao-piloto.js)
+- **Testes:** [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js)
+- **Evidências:**
+  - 2026-12-03 — teste_local: Validação local de participantes, fontes, travas e campos opcionais e recusa de JSON inválido pela CLI (`test/aplicacao/ajustar-retorno-simulado.test.js`)
+- **Critério de promoção:** Passar no CI em Windows e Linux com o primeiro comando tipado usando a configuração do piloto
+- **Próximo passo:** Preparar o arquivo de configuração com os músicos, os retornos, as fontes e o teto definidos em PU-21
 
 ### INSTALADOR
 

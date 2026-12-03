@@ -1511,17 +1511,19 @@
       ],
       "limitacoes": [
         "Código zero confirma o encerramento da sessão; campos ausentes podem permanecer desconhecidos no JSON",
-        "Interface de leitura; o controle de envio pertence à fatia 2 do piloto",
+        "O primeiro ajuste de envio executa em sessão isolada no simulador em memória",
         "Identidade e política de acesso para a interface administrativa permanecem sem contrato"
       ],
-      "proximo_passo": "Preparar a leitura autorizada na Ui24R e usar a especificação da CLI para compor o primeiro ajuste tipado do piloto",
+      "proximo_passo": "Validar observar na Ui24R em sessão autorizada e preparar a evolução do primeiro ajuste simulado conforme as travas do piloto",
       "codigo": [
         "src/interfaces/cli-leitura.js",
-        "src/interfaces/cli-leitura-worker.js"
+        "src/interfaces/cli-leitura-worker.js",
+        "src/interfaces/cli-simulacao.js"
       ],
       "testes": [
         "test/interfaces/cli-leitura.test.js",
-        "test/interfaces/cli-leitura-e2e.test.js"
+        "test/interfaces/cli-leitura-e2e.test.js",
+        "test/aplicacao/ajustar-retorno-simulado.test.js"
       ],
       "evidencias": [
         {
@@ -1551,6 +1553,12 @@
           "data": "2026-12-03",
           "descricao": "No commit e0d0dcd, variante do teste WebSocket local com o envio dos quatro campos suprimido: saída 0, encerramento confirmado e quatro observações desconhecidas",
           "ref": "test/interfaces/cli-leitura-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-03",
+          "ref": "test/aplicacao/ajustar-retorno-simulado.test.js",
+          "descricao": "Processo Node da CLI executou simular-ajuste com arquivo do piloto, saída JSON e códigos distintos para configuração e argumentos inválidos"
         }
       ],
       "criterio_promocao": "Leitura autorizada de mute e fader do canal e envio AUX na Ui24R, com alvos escolhidos e quatro campos observados (PU-01)",
@@ -2357,21 +2365,36 @@
       "id": "PILOTO-CONFIG",
       "titulo": "Configuração do piloto em arquivo",
       "area": "interfaces",
-      "nivel": "contrato",
+      "nivel": "simulado",
       "andamento": "proximo",
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
-      "proximo_passo": "Implementar leitura e validação de piloto.config.json conforme o contrato piloto.configuracao, com testes de configuração inválida",
+      "proximo_passo": "Preparar o arquivo de configuração com os músicos, os retornos, as fontes e o teto definidos em PU-21",
       "pendencias_usuario": [
         "PU-21"
-      ]
+      ],
+      "codigo": [
+        "src/integracoes/configuracao-piloto.js"
+      ],
+      "testes": [
+        "test/aplicacao/ajustar-retorno-simulado.test.js"
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-03",
+          "ref": "test/aplicacao/ajustar-retorno-simulado.test.js",
+          "descricao": "Validação local de participantes, fontes, travas e campos opcionais e recusa de JSON inválido pela CLI"
+        }
+      ],
+      "criterio_promocao": "Passar no CI em Windows e Linux com o primeiro comando tipado usando a configuração do piloto"
     },
     {
       "id": "PILOTO-TRAVAS",
       "titulo": "Travas de passo, teto, frequência e desfazer",
       "area": "mesa",
-      "nivel": "contrato",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "PILOTO-CONFIG"
@@ -2379,11 +2402,29 @@
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
-      "proximo_passo": "Implementar travas e desfazer sobre o valor observado, com testes de limite e de concorrência entre pessoas",
+      "proximo_passo": "Compor a sessão de controle com verificação de frequência e desfazer sobre a observação atual",
       "pendencias_usuario": [
         "PU-12",
         "PU-19"
-      ]
+      ],
+      "codigo": [
+        "src/aplicacao/ajustar-retorno-simulado.js"
+      ],
+      "testes": [
+        "test/aplicacao/ajustar-retorno-simulado.test.js"
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-03",
+          "ref": "test/aplicacao/ajustar-retorno-simulado.test.js",
+          "descricao": "Ajuste absoluto em memória da fonte para o AUX do participante e recusa de teto, passo, vínculo, ausência de observação e mudança de revisão"
+        }
+      ],
+      "limitacoes": [
+        "Sessão de um ajuste. A limitação de frequência e o desfazer dependem de sessão com múltiplos comandos."
+      ],
+      "criterio_promocao": "Passar no CI em Windows e Linux com as travas aplicáveis ao cenário. Demonstrar frequência e desfazer antes do teste físico T10."
     },
     {
       "id": "PILOTO-INTERPRETADOR",

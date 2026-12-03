@@ -145,6 +145,20 @@ O teste de integração da CLI deve exercitar o executável pai, worker real, fo
 
 A conexão usa o fork fixado. O cancelamento durante a abertura segue bloqueado (SOUNDCRAFT-CONEXAO): o piloto não cancela conexões em `OPENING`; usa prazo e reinício do processo.
 
+### Primeiro ajuste simulado de envio
+
+O comando abaixo carrega um arquivo JSON do piloto e altera um único nível absoluto no simulador em memória.
+
+```text
+node src/interfaces/cli-leitura.js simular-ajuste --config ARQUIVO --pessoa ID --fonte CANAL --nivel N --nivel-simulado N
+```
+
+O arquivo segue `piloto.configuracao`. A leitura valida as faixas, a unicidade dos IDs e retornos, os canais e os nomes normalizados das fontes, assim como a forma dos campos opcionais fornecidos. A configuração de controle admite microfone, canal USB, pedal e modelo de transcrição ausentes. As travas de nível usam números inteiros. Passo e passo máximo são positivos, com passo menor ou igual ao passo máximo e ambos limitados a 100. O teto vai de 0 a 100. Frequência e duração são inteiros positivos. O recorte utiliza `guardar_texto: false` e recusa a ativação de registro de texto sem a decisão de PU-07.
+
+`--pessoa` identifica uma pessoa do cenário e `--fonte` seleciona um canal configurado (1–24). O destino é o AUX da pessoa no arquivo. `--nivel` indica o alvo e `--nivel-simulado` inicializa o nível do cenário, ambos inteiros de 0 a 100. A composição da CLI usa um canal mono e AUX sem vínculo e em modo normal como dados da simulação. A verificação de escopo recebe a topologia do cenário. Somente o par configurado é aceito. Escopo incompleto, ambíguo ou com mais de um par impede o ajuste. A observação do nível deve estar disponível e a escrita usa a revisão observada. Uma diferença de revisão, o nível acima do teto ou uma variação acima de `passo_maximo` impede o efeito.
+
+Cada invocação demonstra um ajuste em sessão isolada. O JSON de sucesso contém o estado `aplicado_simulado`, o destino e os níveis anterior e posterior. A saída usa código zero quando o ajuste simulado é aplicado, código 2 em erro de argumentos e código 1 em configuração inválida, recusa ou falha de execução. O comando usa apenas dados em memória para a mesa. Frequência e desfazer requerem uma sessão com mais de um ajuste e permanecem para a próxima ampliação de PILOTO-TRAVAS.
+
 ## Testes na igreja
 
 Regras para todos: canal e retorno livres, valores combinados com o técnico, leitura do estado inicial, restauração observada por outra conexão, firmware anotado, nada durante culto. Resultados viram evidências `fisico` nas entregas.

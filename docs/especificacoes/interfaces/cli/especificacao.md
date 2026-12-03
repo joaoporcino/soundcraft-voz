@@ -64,7 +64,7 @@ A primeira invocação mostra a descrição, os parâmetros obrigatórios, os ti
 
 | Marco | Aplicação da especificação |
 | --- | --- |
-| M1 | Reaproveitar [`observar`](../../aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada) como diagnóstico com seu processo supervisionado. No primeiro ajuste tipado, montar a projeção mínima do catálogo do piloto e chamar a operação que verifica configuração, alvos, observação e travas. |
+| M1 | Reaproveitar [`observar`](../../aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada) como diagnóstico com seu processo supervisionado. Registrar [`simular-ajuste`](../../aplicacao/piloto-voz-retorno.md#primeiro-ajuste-simulado-de-envio) no recorte mínimo da CLI do piloto. Ele chama a operação que verifica configuração, alvo, observação e travas aplicáveis à sessão de um ajuste. |
 | M2 | Compor mute e fader com o catálogo compartilhado, identidade confiável e ACL persistida. Cada efeito segue o escopo observado e as verificações do executor. |
 | M3 | Se a CLI expuser texto livre, encaminhá-lo ao harness. A proposta validada chega ao mesmo fluxo de comandos tipados. |
 | M4 | A entrada de voz segue sua própria origem e regras de etapa. As operações autorizadas podem ser reutilizadas pela CLI e pelo fluxo de voz. |
