@@ -101,7 +101,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
-| [APP-COMPOSICAO](#app-composicao) | Composição da aplicação | ci | em_andamento |
+| [APP-COMPOSICAO](#app-composicao) | Composição da aplicação | simulado | em_andamento |
 | [EXECUTOR-MUTE-ENVIO](#executor-mute-envio) | Executor isolado de mute de envio | ci | proximo |
 | [INTERFACE-CLI](#interface-cli) | CLI da reconstrução | proposto | proximo |
 | [INTERFACE-DISPATCH](#interface-dispatch) | Despachante de operações das interfaces | ci | proximo |
@@ -888,11 +888,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### APP-COMPOSICAO
 
 - **Título:** Composição da aplicação
-- **Nível/andamento:** ci / em_andamento
+- **Nível/andamento:** simulado / em_andamento
 - **Depende de:** SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-FORK-EMPACOTAMENTO
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/arquitetura.md](../arquitetura.md)
-- **Código:** [src/aplicacao/composicao-leitura-mesa.js](../../src/aplicacao/composicao-leitura-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacoes-envio.js](../../src/integracoes/adapters/soundcraft-ui-observacoes-envio.js), [src/aplicacao/consulta-limitada-mesa.js](../../src/aplicacao/consulta-limitada-mesa.js)
-- **Testes:** [test/aplicacao/composicao-leitura-mesa.test.js](../../test/aplicacao/composicao-leitura-mesa.test.js), [test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js](../../test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js), [test/aplicacao/consulta-limitada-mesa.test.js](../../test/aplicacao/consulta-limitada-mesa.test.js)
+- **Código:** [src/aplicacao/composicao-leitura-mesa.js](../../src/aplicacao/composicao-leitura-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacoes-envio.js](../../src/integracoes/adapters/soundcraft-ui-observacoes-envio.js), [src/aplicacao/consulta-limitada-mesa.js](../../src/aplicacao/consulta-limitada-mesa.js), [src/integracoes/adapters/soundcraft-ui-consulta.js](../../src/integracoes/adapters/soundcraft-ui-consulta.js), [src/integracoes/adapters/soundcraft-ui-consulta.js](../../src/integracoes/adapters/soundcraft-ui-consulta.js)
+- **Testes:** [test/aplicacao/composicao-leitura-mesa.test.js](../../test/aplicacao/composicao-leitura-mesa.test.js), [test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js](../../test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js), [test/aplicacao/consulta-limitada-mesa.test.js](../../test/aplicacao/consulta-limitada-mesa.test.js), [test/integracoes/adapters/soundcraft-ui-consulta.test.js](../../test/integracoes/adapters/soundcraft-ui-consulta.test.js), [test/integracoes/adapters/soundcraft-ui-consulta.test.js](../../test/integracoes/adapters/soundcraft-ui-consulta.test.js)
 - **Evidências:**
   - 2026-12-03 — teste_local: Composição de leitura de mute e fader de canal testada com fork fixado e WebSocket falso, incluindo reconexão e parada
   - 2026-12-03 — ci: CI Windows e Linux do commit 3d4ed90 com composição de leitura de canal e fork simulado ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47123952354](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47123952354))
@@ -901,12 +901,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-03 — ci: CI Windows e Linux do commit e7c4fcb para leitura de envio AUX ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47127541360](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47127541360))
   - 2026-12-03 — teste_local: Consulta temporizada de transporte injetado recusa disconnect sem OPEN e invalida dados em mudança de status durante coleta
   - 2026-12-03 — ci: CI Windows e Linux do commit b2df5e4 para consulta temporizada ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47129654791](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47129654791))
+  - 2026-12-03 — teste_local: Instalação isolada offline com npm ci --omit=dev importou fork fixado e RxJS a partir das dependências de execução
+  - 2026-12-03 — teste_local: Fábrica com fork fixado e WebSocket falso leu canal e envio; npm ci --omit=dev offline importou o fork e RxJS
 - **Limitações:**
   - CLI ainda não executa a consulta nem encerra o processo quando a abertura fica pendente
   - Fontes de canal e envio têm ciclos de assinatura separados; consolidar sem perder isolamento e testes
   - Projeções e conjuntos de gerações não possuem limite de memória
-- **Critério de promoção:** CI verde Windows e Linux, integração com fork e CLI e leitura física autorizada
-- **Próximo passo:** Integrar consulta temporizada ao fork e à CLI de leitura
+- **Critério de promoção:** CI Windows e Linux, CLI com encerramento supervisionado e leitura física autorizada
+- **Próximo passo:** Validar fábrica no CI e implementar CLI de leitura com processo supervisionado
 
 ### EXECUTOR-MUTE-ENVIO
 

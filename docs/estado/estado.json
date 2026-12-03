@@ -1509,7 +1509,7 @@
       "id": "APP-COMPOSICAO",
       "titulo": "Composição da aplicação",
       "area": "interfaces",
-      "nivel": "ci",
+      "nivel": "simulado",
       "andamento": "em_andamento",
       "depende_de": [
         "SOUNDCRAFT-OBSERVACOES",
@@ -1524,16 +1524,20 @@
         "Fontes de canal e envio têm ciclos de assinatura separados; consolidar sem perder isolamento e testes",
         "Projeções e conjuntos de gerações não possuem limite de memória"
       ],
-      "proximo_passo": "Integrar consulta temporizada ao fork e à CLI de leitura",
+      "proximo_passo": "Validar fábrica no CI e implementar CLI de leitura com processo supervisionado",
       "codigo": [
         "src/aplicacao/composicao-leitura-mesa.js",
         "src/integracoes/adapters/soundcraft-ui-observacoes-envio.js",
-        "src/aplicacao/consulta-limitada-mesa.js"
+        "src/aplicacao/consulta-limitada-mesa.js",
+        "src/integracoes/adapters/soundcraft-ui-consulta.js",
+        "src/integracoes/adapters/soundcraft-ui-consulta.js"
       ],
       "testes": [
         "test/aplicacao/composicao-leitura-mesa.test.js",
         "test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js",
-        "test/aplicacao/consulta-limitada-mesa.test.js"
+        "test/aplicacao/consulta-limitada-mesa.test.js",
+        "test/integracoes/adapters/soundcraft-ui-consulta.test.js",
+        "test/integracoes/adapters/soundcraft-ui-consulta.test.js"
       ],
       "evidencias": [
         {
@@ -1573,9 +1577,19 @@
           "data": "2026-12-03",
           "descricao": "CI Windows e Linux do commit b2df5e4 para consulta temporizada",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/47129654791"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-03",
+          "descricao": "Instalação isolada offline com npm ci --omit=dev importou fork fixado e RxJS a partir das dependências de execução"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-03",
+          "descricao": "Fábrica com fork fixado e WebSocket falso leu canal e envio; npm ci --omit=dev offline importou o fork e RxJS"
         }
       ],
-      "criterio_promocao": "CI verde Windows e Linux, integração com fork e CLI e leitura física autorizada"
+      "criterio_promocao": "CI Windows e Linux, CLI com encerramento supervisionado e leitura física autorizada"
     },
     {
       "id": "HARNESS-PREFLIGHT",
