@@ -121,7 +121,7 @@ Regras para todos: canal e retorno livres, valores combinados com o técnico, le
 
 | # | Teste | Pergunta | Critério | Visita |
 | --- | --- | --- | --- | --- |
-| T1 | Canal com microfone, mutado na master e fader no mínimo; observar nível no canal USB (Audacity ou Reaper) | O USB continua com o canal mutado? | Sim ou não; define o fluxo de push-to-talk | 1 |
+| T1 | Canal com microfone, mutado na master e fader no mínimo; observar nível na via USB correspondente com o diagnóstico USB ou uma DAW | O USB continua com o canal mutado? | Sim ou não; define o fluxo de push-to-talk | 1 |
 | T2 | Falar em cada entrada usada e identificar o canal USB | Mapeamento entrada → canal USB | Tabela preenchida | 1 |
 | T3 | Mutar o canal e ouvir o retorno pré-fader; depois mutar o envio AUX | O mute de canal silencia o retorno pré-fader? | Confirmar que não; envio mutado silencia | 1 |
 | T7 | Dois pedais no palco: alcance, distinção, retorno após hibernar | O pedal é confiável e identificável? | 100% dos acionamentos atribuídos ao pedal certo | 1 |

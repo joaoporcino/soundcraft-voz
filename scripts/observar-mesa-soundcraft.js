@@ -18,14 +18,26 @@ function validarEntrada({ endereco, indice, prazoMs }) {
   return { endereco, indice: Number(indice), prazoMs };
 }
 
+function validarIndices({ endereco, indice, indices, prazoMs }) {
+  if (indices === undefined) return [validarEntrada({ endereco, indice, prazoMs }).indice];
+  if (indice !== undefined || !Array.isArray(indices) || indices.length === 0 || indices.length > 24) {
+    throw new TypeError("indices_invalidos");
+  }
+  const validados = Array.from(indices, (item) => validarEntrada({ endereco, indice: item, prazoMs }).indice);
+  if (new Set(validados).size !== validados.length) throw new TypeError("indices_invalidos");
+  return validados;
+}
+
 /** Executa observação limitada. As funções de rede são sempre fornecidas pelo chamador. */
-export async function observarMesaSoundcraft({ endereco, indice, prazoMs, conn, abrir, fechar, agora = Date.now }) {
-  const entrada = validarEntrada({ endereco, indice, prazoMs });
+export async function observarMesaSoundcraft({ endereco, indice, indices, prazoMs, conn, abrir, fechar, agora = Date.now }) {
+  const selecionados = validarIndices({ endereco, indice, indices, prazoMs });
   if (!conn || typeof abrir !== "function" || typeof fechar !== "function" || typeof agora !== "function") {
     throw new TypeError("dependencias_invalidas");
   }
 
-  const alvo = { mesa: "soundcraft-ui", canal: `indice-${entrada.indice}` };
+  const alvosPorIndice = Object.fromEntries(selecionados.map((item) => [item, {
+    mesa: "soundcraft-ui", canal: `indice-${item}`,
+  }]));
   const projecaoBase = criarProjecaoObservacoesMesa();
   const ultimasPorCampo = new Map();
   const projecao = {
@@ -33,12 +45,14 @@ export async function observarMesaSoundcraft({ endereco, indice, prazoMs, conn, 
     desconectar: (geracao) => projecaoBase.desconectar(geracao),
     receberMute(entradaMute) {
       const aceito = projecaoBase.receberMute(entradaMute);
-      if (aceito) ultimasPorCampo.set("mute", { valor: entradaMute.valor, recebidoEm: entradaMute.recebidoEm });
+      if (aceito) ultimasPorCampo.set(`${entradaMute.alvo.canal}:mute`, {
+        valor: entradaMute.valor, recebidoEm: entradaMute.recebidoEm,
+      });
       return aceito;
     },
     receberFader(entradaFader) {
       const aceito = projecaoBase.receberFader(entradaFader);
-      if (aceito) ultimasPorCampo.set("fader", {
+      if (aceito) ultimasPorCampo.set(`${entradaFader.alvo.canal}:fader`, {
         valor: entradaFader.valor, unidade: entradaFader.unidade, recebidoEm: entradaFader.recebidoEm,
       });
       return aceito;
@@ -49,7 +63,7 @@ export async function observarMesaSoundcraft({ endereco, indice, prazoMs, conn, 
   const ponte = criarFonteObservacoesCanalSoundcraft({
     conn,
     projecao,
-    alvosPorIndice: { [entrada.indice]: alvo },
+    alvosPorIndice,
     gerarGeracao: () => `diagnostico-${++sequencia}`,
     agora,
   });
@@ -71,9 +85,9 @@ export async function observarMesaSoundcraft({ endereco, indice, prazoMs, conn, 
       complete() { if (estadoTransporte === "aberto") estadoTransporte = "desconectado"; },
     });
     if (!ponte.iniciar()) throw new Error("fonte_indisponivel");
-    const conexao = Promise.resolve().then(() => abrir(entrada.endereco));
+    const conexao = Promise.resolve().then(() => abrir(endereco));
     conexao.catch(() => { falhaAbertura = true; });
-    await new Promise((resolve) => { timer = setTimeout(resolve, entrada.prazoMs); });
+    await new Promise((resolve) => { timer = setTimeout(resolve, prazoMs); });
   } finally {
     clearTimeout(timer);
     ponte.parar();
@@ -87,11 +101,12 @@ export async function observarMesaSoundcraft({ endereco, indice, prazoMs, conn, 
     } catch { fechamento = "incerto"; }
     clearTimeout(timerFechamento);
   }
-  const observacoes = ["mute", "fader"].map((campo) => {
+  const observacoes = selecionados.flatMap((item) => ["mute", "fader"].map((campo) => {
+    const alvo = alvosPorIndice[item];
     const registro = projecao.consultar(alvo, campo);
-    const leitura = ultimasPorCampo.get(campo);
+    const leitura = ultimasPorCampo.get(`${alvo.canal}:${campo}`);
     return {
-      indice: entrada.indice,
+      indice: item,
       campo,
       situacao: registro.situacao,
       ...(leitura ? {
@@ -102,7 +117,7 @@ export async function observarMesaSoundcraft({ endereco, indice, prazoMs, conn, 
         },
       } : {}),
     };
-  });
+  }));
   const resultado = falhaAbertura ? "falha_conexao"
     : !abriu ? "conexao_nao_aberta"
       : estadoTransporte === "erro" ? "transporte_com_erro"
@@ -116,7 +131,7 @@ function argumentosCli(argv) {
   const valores = {};
   for (let i = 0; i < argv.length; i += 1) {
     const nome = argv[i];
-    if (!["--endereco", "--indice", "--prazo-ms"].includes(nome) || valores[nome]) {
+    if (!["--endereco", "--indice", "--indices", "--prazo-ms"].includes(nome) || valores[nome]) {
       throw new TypeError("argumentos_invalidos");
     }
     valores[nome] = argv[++i];
@@ -126,13 +141,14 @@ function argumentosCli(argv) {
   return {
     endereco: valores["--endereco"],
     indice: valores["--indice"],
+    indices: valores["--indices"]?.split(","),
     prazoMs: Number(valores["--prazo-ms"]),
   };
 }
 
 async function principal(argv) {
   const parametros = argumentosCli(argv);
-  validarEntrada(parametros);
+  validarIndices(parametros);
   const { conectarSomenteParaObservacao } = await import("../src/integracoes/adapters/soundcraft-ui-diagnostico-rede.js");
   const resultado = await conectarSomenteParaObservacao(parametros);
   process.stdout.write(`${JSON.stringify(resultado)}\n`);

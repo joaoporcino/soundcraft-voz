@@ -59,6 +59,13 @@ test("argumentosCli recusa flags desconhecidas, valores ausentes e faixas invál
     ["--dispositivo", "105", "--amostragem", "7999"],
     ["--dispositivo", "105", "--canal", "0"],
     ["--dispositivo", "105", "--canal", "65"],
+    ["--dispositivo", "105", "--canal", "1", "--canais", "1,2"],
+    ["--dispositivo", "105", "--canais", "1,1"],
+    ["--dispositivo", "105", "--canais", "1,65"],
+    ["--dispositivo", "105", "--mesa-ip", "192.0.2.50"],
+    ["--dispositivo", "105", "--mesa-canais", "19,20"],
+    ["--dispositivo", "105", "--mesa-ip", "192.0.2.50", "--mesa-canais", "19,25"],
+    ["--dispositivo", "105", "--mesa-ip", "example.test", "--mesa-canais", "19,20"],
     ["--dispositivo", "105", "--salvar", "../fora.json"],
     ["--dispositivo", "105", "--salvar", "/tmp/fora.json"],
     ["--dispositivo", "105", "--salvar", "C:\\fora.json"],
@@ -67,6 +74,39 @@ test("argumentosCli recusa flags desconhecidas, valores ausentes e faixas invál
   ]) {
     assert.throws(() => argumentosCli(argv), TypeError);
   }
+});
+
+test("diagnóstico ASIO mede só as vias selecionadas, com barras e estado da mesa antes e depois", async () => {
+  const parametros = argumentosCli([
+    "--dispositivo", "Soundcraft USB Audio ASIO", "--api", "ASIO", "--canais", "29,30",
+    "--ao-vivo", "--salvar", "logs/t1.json", "--mesa-ip", "192.0.2.50", "--mesa-canais", "19,20",
+  ]);
+  assert.deepEqual(parametros.canais, [29, 30]);
+  const etapas = [];
+  let salvo;
+  const relatorio = await executarDiagnosticoUsb(parametros, {
+    async executarPython(_executavel, args, opts) {
+      etapas.push("usb");
+      assert.deepEqual(args.slice(-3), ["--canais", "29,30", "--ao-vivo"]);
+      assert.equal(opts.habilitarAsio, true);
+      assert.equal(opts.herdarStderr, true);
+      return { codigo: 0, stdout: '{"resultado":"ok","canais":[{"canal":29},{"canal":30}]}' };
+    },
+    async observarMesa(mesa) {
+      assert.deepEqual(mesa, { endereco: "192.0.2.50", canais: [19, 20] });
+      etapas.push("mesa");
+      if (etapas.length > 1) throw new Error("detalhe privado");
+      return { resultado: "prazo_encerrado", observacoes: [{ canal: 19, campo: "mute",
+        situacao: "desatualizado", ultimaObservacao: { valor: true, recebidoEm: 1 } }] };
+    },
+    escreverArquivo(_destino, texto) { salvo = texto; },
+  });
+  assert.deepEqual(etapas, ["mesa", "usb", "mesa"]);
+  assert.equal(relatorio.resultado, "ok");
+  assert.equal(relatorio.estado_mesa.antes.observacoes[0].ultimaObservacao.valor, true);
+  assert.deepEqual(relatorio.estado_mesa.depois, { resultado: "falha_observacao", observacoes: [] });
+  assert.deepEqual(JSON.parse(salvo), relatorio);
+  assert.doesNotMatch(salvo, /192\.0\.2\.50|detalhe privado/);
 });
 
 test("calcularMetricasCanal mede silêncio e amplitude sem misturar canais", () => {

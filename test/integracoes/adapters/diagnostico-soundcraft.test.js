@@ -28,6 +28,25 @@ test("CLI reserva código zero somente para prazo encerrado", () => {
   }
 });
 
+test("uma observação lê vários canais sem misturar valores ou inventar campos ausentes", async () => {
+  const { conn } = cenario();
+  const resultado = await observarMesaSoundcraft({
+    endereco: "192.0.2.50", indices: [18, 19], prazoMs: 250, conn, agora: () => 42,
+    abrir() {
+      conn.status$.next({ type: "OPEN" });
+      conn.inbound$.next("SETD^i.18.mute^1");
+      conn.inbound$.next("SETD^i.19.mute^0");
+      conn.inbound$.next("SETD^i.19.mix^0.25");
+      conn.inbound$.next("SETD^i.17.mix^0.5");
+    },
+    fechar() {},
+  });
+  assert.deepEqual(resultado.observacoes.map(({ indice, campo, ultimaObservacao }) =>
+    [indice, campo, ultimaObservacao?.valor]), [
+    [18, "mute", true], [18, "fader", undefined], [19, "mute", false], [19, "fader", 0.25],
+  ]);
+});
+
 test("diagnóstico só observa índice escolhido e encerra no prazo", async () => {
   const { conn } = cenario();
   let fechou = 0;

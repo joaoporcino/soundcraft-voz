@@ -2160,7 +2160,8 @@
         "scripts/diagnostico-usb.py"
       ],
       "testes": [
-        "test/scripts/diagnostico-usb.test.js"
+        "test/scripts/diagnostico-usb.test.js",
+        "test/integracoes/adapters/diagnostico-soundcraft.test.js"
       ],
       "evidencias": [
         {
@@ -2184,14 +2185,25 @@
         {
           "tipo": "fisico",
           "data": "2026-12-06",
-          "descricao": "T2 parcial com estímulo solicitado na entrada física 19: ASIO direto a 48 kHz por 10 s mediu USB 29 em −57,39 dBFS RMS e USB 30 em −112,81 dBFS RMS, sem descontinuidades"
+          "descricao": "T2: entrada física 19 via ASIO mediu USB 29 em −57,39 dBFS RMS e USB 30 em −112,81 dBFS RMS; entrada 20 mediu USB 29 em −106,51 dBFS RMS e USB 30 em −57,41 dBFS RMS. Foram 10 s por rodada a 48 kHz sem descontinuidades"
+        },
+        {
+          "tipo": "fisico",
+          "data": "2026-12-06",
+          "descricao": "T1 positivo por confirmação do operador: o DAW continuou capturando com o canal mutado na master e o fader em −∞"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-06",
+          "descricao": "Testes simulados conferem seleção de vias ASIO, medidores ao vivo e leituras Soundcraft antes e depois da captura, inclusive em falha de observação",
+          "ref": "test/scripts/diagnostico-usb.test.js"
         }
       ],
       "limitacoes": [
         "O par 29/30 via WASAPI apresentou níveis iguais nas duas vias; a rodada com ASIO direto separou os níveis"
       ],
-      "criterio_promocao": "Passar no CI em Windows e Linux (nível ci) e executar T1 e T2 na igreja (PU-17) para atingir nível fisico",
-      "proximo_passo": "Medir a entrada física 20 no USB 30 via ASIO para completar o mapa 19/20 de T2; executar T1 na via do piloto e registrar em PU-17",
+      "criterio_promocao": "Passar no CI em Windows e Linux e conferir no equipamento as leituras de mute e fader anexadas ao relatório USB",
+      "proximo_passo": "Conferir um relatório combinado ASIO e estado da mesa na próxima captura autorizada; prosseguir com T3 e T7 para concluir a fase 1 (PU-17)",
       "pendencias_usuario": [
         "PU-17"
       ]
@@ -2439,7 +2451,7 @@
       "id": "PU-17",
       "tipo": "teste_fisico",
       "titulo": "Visita 1: viabilidade da captura",
-      "descricao": "Na igreja, sem código novo: T1 (USB com canal mutado), T2 (mapa entrada → canal USB), T3 (mute de canal e retorno pré-fader) e T7 (dois pedais). Usar Audacity ou Reaper e um testador de teclado; seguir as regras de teste da especificação do piloto.",
+      "descricao": "Concluir T3 (mute de canal e retorno pré-fader) e T7 (dois pedais) na igreja. Para T7, usar um testador de teclado; seguir as regras de teste da especificação do piloto.",
       "estado": "aberta"
     },
     {

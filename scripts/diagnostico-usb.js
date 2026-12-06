@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
+import { isIPv4 } from "node:net";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -11,6 +12,7 @@ export const AMOSTRAGEM_MIN_HZ = 8_000;
 export const AMOSTRAGEM_MAX_HZ = 192_000;
 export const CANAL_MAXIMO = 64;
 const PISO_DBFS = -120;
+const PRAZO_OBSERVACAO_MESA_MS = 3000;
 
 const OPCOES_COM_VALOR = new Set([
   "--dispositivo",
@@ -19,6 +21,9 @@ const OPCOES_COM_VALOR = new Set([
   "--bloco-ms",
   "--amostragem",
   "--canal",
+  "--canais",
+  "--mesa-ip",
+  "--mesa-canais",
   "--salvar",
   "--python",
 ]);
@@ -94,7 +99,8 @@ export function argumentosCli(argv) {
 
   if (flags.has("--listar")) {
     if (valores.has("--dispositivo") || valores.has("--duracao-ms") || valores.has("--bloco-ms") ||
-      valores.has("--amostragem") || valores.has("--canal") || flags.has("--ao-vivo")) {
+      valores.has("--amostragem") || valores.has("--canal") || valores.has("--canais") ||
+      valores.has("--mesa-ip") || valores.has("--mesa-canais") || flags.has("--ao-vivo")) {
       throw new TypeError("argumentos_invalidos");
     }
     return {
@@ -129,6 +135,17 @@ export function argumentosCli(argv) {
     ? inteiroPositivo(valores.get("--canal"), "canal_invalido")
     : undefined;
   if (canal !== undefined && (canal < 1 || canal > CANAL_MAXIMO)) throw new TypeError("canal_invalido");
+  const canais = valores.get("--canais")?.split(",").map((via) => inteiroPositivo(via, "canais_invalidos"));
+  if (canais && (canal !== undefined || canais.some((via) => via > CANAL_MAXIMO) ||
+    new Set(canais).size !== canais.length)) throw new TypeError("canais_invalidos");
+
+  const mesaIp = valores.get("--mesa-ip");
+  const mesaCanais = valores.get("--mesa-canais")?.split(",")
+    .map((via) => inteiroPositivo(via, "mesa_canais_invalidos"));
+  if ((mesaIp || mesaCanais) && (!isIPv4(mesaIp ?? "") || !mesaCanais ||
+    mesaCanais.some((via) => via > 24) || new Set(mesaCanais).size !== mesaCanais.length)) {
+    throw new TypeError("estado_mesa_invalido");
+  }
 
   const api = valores.get("--api");
   return {
@@ -139,6 +156,8 @@ export function argumentosCli(argv) {
     blocoMs,
     ...(amostragem !== undefined ? { amostragem } : {}),
     ...(canal !== undefined ? { canal } : {}),
+    ...(canais ? { canais } : {}),
+    ...(mesaIp ? { mesa: { endereco: mesaIp, canais: mesaCanais } } : {}),
     aoVivo: flags.has("--ao-vivo"),
     json: flags.has("--json"),
     ...(salvar ? { salvar } : {}),
@@ -248,14 +267,17 @@ function montarArgsPython(parametros, scriptPath) {
   if (parametros.api) args.push("--api", parametros.api);
   if (parametros.amostragem !== undefined) args.push("--amostragem", String(parametros.amostragem));
   if (parametros.canal !== undefined) args.push("--canal", String(parametros.canal));
+  if (parametros.canais) args.push("--canais", parametros.canais.join(","));
   if (parametros.aoVivo && !parametros.json) args.push("--ao-vivo");
   return args;
 }
 
-function executarSubprocessoPython(executavel, args, { herdarStderr }) {
+function executarSubprocesso(executavel, args, { herdarStderr, habilitarAsio, prazoMs = 0 }) {
   return new Promise((resolve) => {
     const filho = spawn(executavel, args, {
       stdio: ["ignore", "pipe", herdarStderr ? "inherit" : "pipe"],
+      ...(habilitarAsio ? { env: { ...process.env, SD_ENABLE_ASIO: "1" } } : {}),
+      timeout: prazoMs,
     });
     let stdout = "";
     filho.stdout.setEncoding("utf8");
@@ -265,13 +287,39 @@ function executarSubprocessoPython(executavel, args, { herdarStderr }) {
   });
 }
 
+async function observarEstadoMesa(mesa, raiz) {
+  const { codigo, stdout } = await executarSubprocesso(process.execPath, [
+    path.join(raiz, "scripts", "observar-mesa-soundcraft.js"),
+    "--endereco", mesa.endereco,
+    "--indices", mesa.canais.map((canal) => canal - 1).join(","),
+    "--prazo-ms", String(PRAZO_OBSERVACAO_MESA_MS),
+  ], { prazoMs: PRAZO_OBSERVACAO_MESA_MS + 2000 });
+  const leitura = JSON.parse(stdout);
+  const { resultado, transporte, fechamento, observacoes } = leitura;
+  return {
+    resultado: codigo !== 0 && resultado === "prazo_encerrado" ? "processo_interrompido" : resultado,
+    transporte,
+    fechamento,
+    observacoes: observacoes.map(({ indice, ...observacao }) => ({ canal: indice + 1, ...observacao })),
+  };
+}
+
+async function observarSemInterromper(observar, mesa, raiz) {
+  try {
+    return await observar(mesa, raiz);
+  } catch {
+    return { resultado: "falha_observacao", observacoes: [] };
+  }
+}
+
 /** Executa o diagnóstico USB somente de leitura via backend Python ou executor injetado. */
 export async function executarDiagnosticoUsb(
   parametros,
   {
     raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."),
-    executarPython = executarSubprocessoPython,
+    executarPython = executarSubprocesso,
     escreverArquivo = gravarArquivoJson,
+    observarMesa = observarEstadoMesa,
   } = {},
 ) {
   if (!parametros || (parametros.operacao !== "listar" && parametros.operacao !== "medir")) {
@@ -281,8 +329,10 @@ export async function executarDiagnosticoUsb(
   const scriptPath = path.join(raiz, "scripts", "diagnostico-usb.py");
   const executavel = parametros.python ?? caminhoPythonPadrao(raiz);
   const args = montarArgsPython(parametros, scriptPath);
+  const antes = parametros.mesa ? await observarSemInterromper(observarMesa, parametros.mesa, raiz) : null;
   const resposta = await executarPython(executavel, args, {
     herdarStderr: Boolean(parametros.aoVivo && !parametros.json),
+    habilitarAsio: parametros.api?.toUpperCase() === "ASIO",
   });
   let relatorio;
   try {
@@ -297,6 +347,10 @@ export async function executarDiagnosticoUsb(
   } catch {
     relatorio = { resultado: "erro", motivo: "saida_invalida_backend" };
   }
+  if (parametros.mesa) {
+    const depois = await observarSemInterromper(observarMesa, parametros.mesa, raiz);
+    relatorio.estado_mesa = { formato: "soundcraft.estado_canais_diagnostico.v1", antes, depois };
+  }
   if (destinoSalvar) {
     escreverArquivo(destinoSalvar, `${JSON.stringify(relatorio, null, 2)}\n`);
   }
@@ -307,7 +361,8 @@ function textoAjuda() {
   return [
     "Uso (somente leitura, sem alterar a mesa):",
     "  node scripts/diagnostico-usb.js --listar [--salvar logs/dispositivos.json] [--json]",
-    "  node scripts/diagnostico-usb.js --dispositivo <INDICE_OU_NOME> [--api WASAPI] [--duracao-ms 5000] [--bloco-ms 100] [--amostragem 48000] [--canal N] [--ao-vivo] [--salvar logs/medicao.json] [--json]",
+    "  node scripts/diagnostico-usb.js --dispositivo <INDICE_OU_NOME> [--api WASAPI|ASIO] [--duracao-ms 5000] [--bloco-ms 100] [--amostragem 48000] [--canal N | --canais N,M] [--ao-vivo] [--salvar logs/medicao.json] [--json]",
+    "  Para incluir o estado da mesa no relatório: --mesa-ip <IPV4> --mesa-canais N,M",
   ].join("\n");
 }
 

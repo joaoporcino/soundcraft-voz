@@ -150,12 +150,23 @@ def medir_niveis(args):
 
     entrada = resolver_entrada(args.dispositivo, args.api)
     total_canais = entrada["canais"]
-    if args.canal is not None:
-        if not (1 <= args.canal <= total_canais):
-            raise ValueError("canal_fora_da_faixa")
-        canais_indices = [args.canal]
+    if args.canais is not None:
+        try:
+            canais_indices = [int(via) for via in args.canais.split(",")]
+        except ValueError:
+            raise ValueError("canais_invalidos") from None
+        if len(canais_indices) != len(set(canais_indices)):
+            raise ValueError("canais_invalidos")
     else:
-        canais_indices = list(range(1, total_canais + 1))
+        canais_indices = [args.canal] if args.canal is not None else list(range(1, total_canais + 1))
+    if any(not 1 <= via <= total_canais for via in canais_indices):
+        raise ValueError("canal_fora_da_faixa")
+
+    sub_indices = [via - 1 for via in canais_indices]
+    selecionar_no_driver_asio = entrada["api"].casefold() == "asio" and (
+        args.canal is not None or args.canais is not None
+    )
+    configuracao_asio = sd.AsioSettings(channel_selectors=sub_indices) if selecionar_no_driver_asio else None
 
     taxa_hz = args.amostragem if args.amostragem is not None else entrada["taxa_padrao_hz"]
     tamanho_bloco = max(1, int(round(taxa_hz * (args.bloco_ms / 1000.0))))
@@ -166,16 +177,17 @@ def medir_niveis(args):
     overflows = 0
     interrompido = False
 
-    inicio = time.monotonic()
     prazo_s = args.duracao_ms / 1000.0
 
     with sd.InputStream(
         device=entrada["indice"],
         samplerate=taxa_hz,
         blocksize=tamanho_bloco,
-        channels=total_canais,
+        channels=len(canais_indices) if selecionar_no_driver_asio else total_canais,
         dtype="float32",
+        extra_settings=configuracao_asio,
     ) as stream:
+        inicio = time.monotonic()
         if args.ao_vivo:
             print(
                 f"Medindo [{entrada['indice']}] {entrada['nome']} ({entrada['api']}, {taxa_hz} Hz) "
@@ -190,8 +202,7 @@ def medir_niveis(args):
                     overflows += 1
                 if bloco.size == 0:
                     continue
-                sub_indices = [c - 1 for c in canais_indices]
-                selecionado = bloco[:, sub_indices]
+                selecionado = bloco if selecionar_no_driver_asio else bloco[:, sub_indices]
                 soma_quadrados += np.sum(np.square(selecionado, dtype=np.float64), axis=0)
                 picos = np.maximum(picos, np.max(np.abs(selecionado), axis=0))
                 total_quadros += selecionado.shape[0]
@@ -243,7 +254,9 @@ def main():
     parser.add_argument("--duracao-ms", type=int, default=5000, help="Duração da medição em ms (250..120000)")
     parser.add_argument("--bloco-ms", type=int, default=100, help="Tamanho do bloco em ms (20..1000)")
     parser.add_argument("--amostragem", type=int, default=None, help="Taxa de amostragem explícita em Hz")
-    parser.add_argument("--canal", type=int, default=None, help="Canal específico 1-based (padrão: todos)")
+    canais = parser.add_mutually_exclusive_group()
+    canais.add_argument("--canal", type=int, help="Canal específico 1-based (padrão: todos)")
+    canais.add_argument("--canais", help="Canais 1-based, separados por vírgula (ex.: 29,30)")
     parser.add_argument("--ao-vivo", action="store_true", help="Exibir medidores por canal no stderr")
     parser.add_argument("--json", action="store_true", help="Emitir saída em JSON")
     args = parser.parse_args()

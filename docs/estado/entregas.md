@@ -834,16 +834,18 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** simulado / em_andamento
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
 - **Código:** [scripts/diagnostico-usb.js](../../scripts/diagnostico-usb.js), [scripts/diagnostico-usb.py](../../scripts/diagnostico-usb.py)
-- **Testes:** [test/scripts/diagnostico-usb.test.js](../../test/scripts/diagnostico-usb.test.js)
+- **Testes:** [test/scripts/diagnostico-usb.test.js](../../test/scripts/diagnostico-usb.test.js), [test/integracoes/adapters/diagnostico-soundcraft.test.js](../../test/integracoes/adapters/diagnostico-soundcraft.test.js)
 - **Evidências:**
   - 2026-12-06 — teste_local: Listagem com sounddevice no Windows observou pares 01/02..31/32 da Soundcraft via WDM; 7 testes simulados em Node passaram (`test/scripts/diagnostico-usb.test.js`)
   - 2026-12-06 — documental: A Harman descreve o envio USB DAW fixo a partir da entrada física 1 na via 11; as entradas 19 e 20 correspondem às vias 29 e 30 ([https://help.harmanpro.com/ui-video-manual-series/how-to-set-up-the-ui24r-for-first-recording-with-a-daw-reaper-edition](https://help.harmanpro.com/ui-video-manual-series/how-to-set-up-the-ui24r-for-first-recording-with-a-daw-reaper-edition))
   - 2026-12-06 — teste_local: Com SD_ENABLE_ASIO=1, o diagnóstico listou Soundcraft USB Audio ASIO com 32 entradas a 48000 Hz (`scripts/diagnostico-usb.py`)
-  - 2026-12-06 — fisico: T2 parcial com estímulo solicitado na entrada física 19: ASIO direto a 48 kHz por 10 s mediu USB 29 em −57,39 dBFS RMS e USB 30 em −112,81 dBFS RMS, sem descontinuidades
+  - 2026-12-06 — fisico: T2: entrada física 19 via ASIO mediu USB 29 em −57,39 dBFS RMS e USB 30 em −112,81 dBFS RMS; entrada 20 mediu USB 29 em −106,51 dBFS RMS e USB 30 em −57,41 dBFS RMS. Foram 10 s por rodada a 48 kHz sem descontinuidades
+  - 2026-12-06 — fisico: T1 positivo por confirmação do operador: o DAW continuou capturando com o canal mutado na master e o fader em −∞
+  - 2026-12-06 — teste_local: Testes simulados conferem seleção de vias ASIO, medidores ao vivo e leituras Soundcraft antes e depois da captura, inclusive em falha de observação (`test/scripts/diagnostico-usb.test.js`)
 - **Limitações:**
   - O par 29/30 via WASAPI apresentou níveis iguais nas duas vias; a rodada com ASIO direto separou os níveis
-- **Critério de promoção:** Passar no CI em Windows e Linux (nível ci) e executar T1 e T2 na igreja (PU-17) para atingir nível fisico
-- **Próximo passo:** Medir a entrada física 20 no USB 30 via ASIO para completar o mapa 19/20 de T2; executar T1 na via do piloto e registrar em PU-17
+- **Critério de promoção:** Passar no CI em Windows e Linux e conferir no equipamento as leituras de mute e fader anexadas ao relatório USB
+- **Próximo passo:** Conferir um relatório combinado ASIO e estado da mesa na próxima captura autorizada; prosseguir com T3 e T7 para concluir a fase 1 (PU-17)
 
 ### PILOTO-INTERPRETADOR
 
