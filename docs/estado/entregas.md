@@ -210,7 +210,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** PILOTO-CAPTURA-PEDAL, SOUNDCRAFT-MUTE-CANAL, SOUNDCRAFT-MUTE-ENVIO-ADAPTER
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
 - **Evidências:**
-  - 2026-12-06 — fisico: T3 parcial por confirmação do operador: o microfone continuou audível no retorno pré-fader após mutar o canal na master
+  - 2026-12-06 — fisico: T3 concluído por confirmação do operador: mutar o canal na master manteve o microfone audível no retorno pré-fader; mutar o envio AUX silenciou o microfone no retorno
 - **Limitações:**
   - Viabilidade depende do teste T1 (USB continua com o canal mutado)
 - **Próximo passo:** Após T1 positivo: mutar canal na master e envios pré-fader ao pressionar, restaurar ao soltar e watchdog em processo separado
@@ -847,7 +847,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - O par 29/30 via WASAPI apresentou níveis iguais nas duas vias; a rodada com ASIO direto separou os níveis
 - **Critério de promoção:** Passar no CI em Windows e Linux e conferir no equipamento as leituras de mute e fader anexadas ao relatório USB
-- **Próximo passo:** Conferir um relatório combinado ASIO e estado da mesa na próxima captura autorizada; prosseguir com T3 e T7 para concluir a fase 1 (PU-17)
+- **Próximo passo:** Conferir um relatório combinado ASIO e estado da mesa na próxima captura autorizada
 
 ### PILOTO-INTERPRETADOR
 
