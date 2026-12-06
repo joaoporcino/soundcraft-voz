@@ -17,7 +17,7 @@ Limite: 3 simultâneas (3 em andamento).
 | ID | Título | Nível | Próximo passo |
 | --- | --- | --- | --- |
 | [INFRA-ESTADO](estado/entregas.md#infra-estado) | Verificador de estado e vistas geradas | ci | Enviar o main e registrar o CI verde do main como evidência; depois marcar como concluída |
-| [PILOTO-DIAG-USB](estado/entregas.md#piloto-diag-usb) | Diagnóstico da captura USB multicanal | simulado | Executar T1 e T2 na igreja com CH 18 e par 27/28 e registrar resultados em PU-17 |
+| [PILOTO-DIAG-USB](estado/entregas.md#piloto-diag-usb) | Diagnóstico da captura USB multicanal | simulado | Isolar as entradas físicas 19 e 20 no par USB 29/30 para concluir T2, depois executar T1 na via confirmada e registrar em PU-17 |
 | [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | simulado | Limitar o conjunto de gerações e integrar o snapshot ao escopo de envio e à ACL |
 
 ## Bloqueados

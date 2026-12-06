@@ -837,11 +837,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Testes:** [test/scripts/diagnostico-usb.test.js](../../test/scripts/diagnostico-usb.test.js)
 - **Evidências:**
   - 2026-12-06 — teste_local: Script só de leitura com sounddevice/WDM no Windows (MME, DirectSound, WASAPI e WDM-KS; ASIO indisponível no wheel): listagem observou pares 01/02..31/32 da Soundcraft MADI-USB Combo card e 7 testes simulados em Node passaram (`test/scripts/diagnostico-usb.test.js`)
+  - 2026-12-06 — documental: A Harman descreve o envio USB DAW fixo a partir da entrada física 1 na via 11; as entradas 19 e 20 correspondem às vias 29 e 30 ([https://help.harmanpro.com/ui-video-manual-series/how-to-set-up-the-ui24r-for-first-recording-with-a-daw-reaper-edition](https://help.harmanpro.com/ui-video-manual-series/how-to-set-up-the-ui24r-for-first-recording-with-a-daw-reaper-edition))
 - **Limitações:**
   - Build padrão de sounddevice no Windows não inclui ASIO; captura WDM/WASAPI expõe pares estéreo (ex.: 27/28) exigindo separação explícita de canal
-  - Mapeamento físico (T2) e captura com canal mutado (T1) ainda não executados na igreja
+  - A captura do par 29/30 registrou níveis iguais nas duas vias e ainda não confirmou o mapeamento físico (T2)
 - **Critério de promoção:** Passar no CI em Windows e Linux (nível ci) e executar T1 e T2 na igreja (PU-17) para atingir nível fisico
-- **Próximo passo:** Executar T1 e T2 na igreja com CH 18 e par 27/28 e registrar resultados em PU-17
+- **Próximo passo:** Isolar as entradas físicas 19 e 20 no par USB 29/30 para concluir T2, depois executar T1 na via confirmada e registrar em PU-17
 
 ### PILOTO-INTERPRETADOR
 

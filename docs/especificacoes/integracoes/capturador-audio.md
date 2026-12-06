@@ -2,12 +2,12 @@
 nome: "Interface de captura de áudio"
 resumo: "Contrato proposto de captura local multicanal e roteiro de validação USB."
 status: "em_construcao"
-ultima_alteracao: "2026-11-30"
-links_referencia: ["../dominio/voz/entrada-audio.md", "../dominio/voz/canal-captura.md", "../dominio/voz/origem-voz.md", "../../referencias/Manual.pdf", "https://help.harmanpro.com/en_US/ui24r-multitrack-recording-with-a-daw", "https://learn.microsoft.com/en-us/windows/win32/coreaudio/recovering-from-an-invalid-device-error"]
+ultima_alteracao: "2026-12-06"
+links_referencia: ["../dominio/voz/entrada-audio.md", "../dominio/voz/canal-captura.md", "../dominio/voz/origem-voz.md", "../../referencias/Manual.pdf", "https://help.harmanpro.com/en_US/ui24r-multitrack-recording-with-a-daw", "https://help.harmanpro.com/ui-video-manual-series/how-to-set-up-the-ui24r-for-first-recording-with-a-daw-reaper-edition", "https://learn.microsoft.com/en-us/windows/win32/coreaudio/recovering-from-an-invalid-device-error"]
 ---
 ## Situação atual
 
-- Entregas: CAPTURA-AUDIO
+- Entregas: CAPTURA-AUDIO, PILOTO-DIAG-USB
 
 # Interface de captura de áudio
 
@@ -55,7 +55,9 @@ Após interrupção ou reinício, redescobrir entrada, formato e vias; a configu
 
 ## Referências para Ui24R
 
-O [manual local](../../referencias/Manual.pdf), seção 2.2, descreve a porta USB B DAW e interface 32×32. A [orientação oficial da Harman para gravação multitrack](https://help.harmanpro.com/en_US/ui24r-multitrack-recording-with-a-daw) descreve no Windows o driver multicanal e ASIO, usando 48 kHz no exemplo. Nessa orientação, as primeiras dez vias correspondem a master L/R e AUX 1–8 e as entradas começam no ponto 11. Isso é uma referência para essa montagem e DAW, não prova de índices da biblioteca escolhida ou da configuração do usuário. A mesma página trata separadamente o retorno do computador à mesa: não confundir esse patch com captura da mesa para o computador. A Soundcraft [disponibiliza o driver e manuais](https://www.soundcraft.com/en-US/products/ui24r/specifications); compatibilidade e capacidades efetivas exigem conferência no computador utilizado.
+O [manual local](../../referencias/Manual.pdf), seções 2.2 e 9.0.2, descreve a porta USB B DAW e interface 32×32. No envio ao computador, as vias 1–2 levam master L/R, 3–10 levam AUX 1–8 e as entradas físicas começam na via 11. Assim, as entradas 19 e 20 têm as vias individuais 29 e 30, respectivamente. A [Harman descreve essa atribuição como fixa](https://help.harmanpro.com/ui-video-manual-series/how-to-set-up-the-ui24r-for-first-recording-with-a-daw-reaper-edition). A seleção USB DAW em Patching → Channels trata do retorno do computador para a mesa.
+
+A [Harman orienta usar o driver multicanal com ASIO no Windows](https://help.harmanpro.com/en_US/ui24r-multitrack-recording-with-a-daw), com seleção mono na DAW. Se o backend WASAPI expuser as duas vias em uma entrada de dois canais, o capturador precisa selecionar a posição dentro do par. O nome e o índice do dispositivo não comprovam o mapeamento observado. Com sinal isolado nas entradas físicas 19 e 20, confirmar a reação em cada via separadamente no T2.
 
 O formato de gravação em mídia USB citado pelo manual não determina, por si só, o formato do fluxo USB DAW. Ponto do sinal, influência de mute, fader e filtros, e existência de canais adicionais dependem de documentação específica e teste; não presumir que todos os sinais sejam secos ou pós-fader.
 
