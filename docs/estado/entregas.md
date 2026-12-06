@@ -2,7 +2,7 @@
 nome: "Entregas"
 resumo: "Todas as entregas com nível, evidências, limitações e próximos passos, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-03"
+ultima_alteracao: "2026-12-06"
 links_referencia: ["estado.json","README.md","../plano-de-execucao.md"]
 ---
 
@@ -32,7 +32,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [SOUNDCRAFT-FX-PATCH-MATRIZ](#soundcraft-fx-patch-matriz) | Efeitos, roteamento físico e AUX como matriz | proposto | pausado |
 | [SOUNDCRAFT-MUTE-CANAL](#soundcraft-mute-canal) | Mute de canal pelo adapter | ci | proximo |
 | [SOUNDCRAFT-MUTE-ENVIO-ADAPTER](#soundcraft-mute-envio-adapter) | Adapter de mute de envio AUX | proposto | pausado |
-| [SOUNDCRAFT-OBSERVACOES](#soundcraft-observacoes) | Observação de mute e fader recebidos com geração de conexão | ci | proximo |
+| [SOUNDCRAFT-OBSERVACOES](#soundcraft-observacoes) | Observação de mute e fader recebidos com geração de conexão | fisico | proximo |
 | [SOUNDCRAFT-PAN](#soundcraft-pan) | Pan de canal e de envio AUX | proposto | pausado |
 | [SOUNDCRAFT-PONTOS-ENVIO](#soundcraft-pontos-envio) | Pré/pós-fader e pré/pós-processamento de envio AUX | ci | pausado |
 | [SOUNDCRAFT-PROCESSAMENTOS](#soundcraft-processamentos) | EQ, filtros, gate e compressor | proposto | pausado |
@@ -102,9 +102,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
-| [APP-COMPOSICAO](#app-composicao) | Composição da aplicação | ci | em_andamento |
+| [APP-COMPOSICAO](#app-composicao) | Composição da aplicação | fisico | em_andamento |
 | [EXECUTOR-MUTE-ENVIO](#executor-mute-envio) | Executor isolado de mute de envio | ci | proximo |
-| [INTERFACE-CLI](#interface-cli) | CLI da reconstrução | ci | em_andamento |
+| [INTERFACE-CLI](#interface-cli) | CLI da reconstrução | fisico | em_andamento |
 | [INTERFACE-DISPATCH](#interface-dispatch) | Despachante de operações das interfaces | ci | proximo |
 | [INTERFACE-WEB](#interface-web) | Interface web de operação | proposto | pausado |
 | [PILOTO-CONFIG](#piloto-config) | Configuração do piloto em arquivo | simulado | proximo |
@@ -259,7 +259,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Usa a biblioteca 7.0.3, não o fork
   - Endereço e prazo informados pelo operador; execução manual fora da suíte automática
 - **Critério de promoção:** ser absorvido pela CLI de M1 (INTERFACE-CLI) ou descartado quando a CLI cobrir a leitura
-- **Próximo passo:** Reavaliar a necessidade do script separado após a leitura física pela CLI com o fork fixado
+- **Próximo passo:** Reavaliar a necessidade do script separado usando a evidência de leitura física registrada em INTERFACE-CLI
 
 ### SOUNDCRAFT-ESCOPO-ENVIO
 
@@ -373,7 +373,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### SOUNDCRAFT-OBSERVACOES
 
 - **Título:** Observação de mute e fader recebidos com geração de conexão
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** fisico / proximo
 - **Depende de:** SOUNDCRAFT-FORK-EMPACOTAMENTO
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/integracoes/porta-mesa.md](../especificacoes/integracoes/porta-mesa.md)
 - **Código:** [src/integracoes/projecao-observacoes-mesa.js](../../src/integracoes/projecao-observacoes-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacoes.js](../../src/integracoes/adapters/soundcraft-ui-observacoes.js)
@@ -383,11 +383,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-29 — ci: CI em Windows e Linux no commit 722fc90 (biblioteca 7.0.3 com WebSocket falso) ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46223430252](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46223430252))
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Entrada válida, mensagem inválida, ausência de eco, queda, reconexão e callbacks tardios com streams simulados e com a biblioteca 7.0.3 sobre WebSocket falso
+  - 2026-12-06 — fisico: A sessão de INTERFACE-CLI na Ui24R recebeu mute e fader observado do canal 17 pelo fork fixado. (`991d7ee`)
 - **Limitações:**
   - Sem sincronização completa nem ACL de leitura
   - Gerações e alvos crescem sem limite durante a vida da projeção
-  - A leitura física registrada foi feita pelo diagnóstico (SOUNDCRAFT-DIAGNOSTICO-LEITURA) com a biblioteca 7.0.3
-- **Critério de promoção:** Observar mute e fader de canal pela composição com o fork fixado em leitura autorizada na Ui24R (PU-01)
+- **Critério de promoção:** Revisar a aderência da fonte ao contrato e delimitar a retenção de gerações antes de uso em sessões de controle
 - **Próximo passo:** Revisar o limite de gerações da fonte integrada à composição
 
 ### SOUNDCRAFT-PAN
@@ -905,7 +905,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### APP-COMPOSICAO
 
 - **Título:** Composição da aplicação
-- **Nível/andamento:** ci / em_andamento
+- **Nível/andamento:** fisico / em_andamento
 - **Depende de:** SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-FORK-EMPACOTAMENTO
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/arquitetura.md](../arquitetura.md)
 - **Código:** [src/aplicacao/composicao-leitura-mesa.js](../../src/aplicacao/composicao-leitura-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacoes-envio.js](../../src/integracoes/adapters/soundcraft-ui-observacoes-envio.js), [src/aplicacao/consulta-limitada-mesa.js](../../src/aplicacao/consulta-limitada-mesa.js), [src/integracoes/adapters/soundcraft-ui-consulta.js](../../src/integracoes/adapters/soundcraft-ui-consulta.js)
@@ -924,11 +924,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-03 — teste_local: CLI e worker receberam quatro valores do peer local, mas encerramento retornou incerto ao passar por CLOSING
   - 2026-12-03 — teste_local: Espera de CLOSING para CLOSE corrigida e testada com peer WebSocket em loopback
   - 2026-12-03 — ci: CI Windows e Linux do commit 4710eb7 com CLI, fork e peer WebSocket local ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47161652690](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47161652690))
+  - 2026-12-06 — fisico: A sessão de INTERFACE-CLI na Ui24R recebeu mute e nível de canal e envio pelo fork fixado na mesma geração e encerrou com confirmação. (`991d7ee`)
 - **Limitações:**
   - Fontes de canal e envio têm ciclos de assinatura separados; consolidar sem perder isolamento e testes
   - Projeções e conjuntos de gerações não possuem limite de memória
-- **Critério de promoção:** Observar mute e fader de canal e envio AUX pela composição na Ui24R, com canal e AUX escolhidos e sessão autorizada (PU-01)
-- **Próximo passo:** Preparar a observação de canal e envio AUX com o fork fixado na sessão autorizada
+- **Critério de promoção:** Revisar aderência da composição ao contrato de observação e delimitar vida útil das projeções no escopo de leitura
+- **Próximo passo:** Revisar a composição de leitura com a evidência da CLI e preparar o reaproveitamento da observação para a fatia de controle
 
 ### EXECUTOR-MUTE-ENVIO
 
@@ -949,7 +950,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INTERFACE-CLI
 
 - **Título:** CLI da reconstrução
-- **Nível/andamento:** ci / em_andamento
+- **Nível/andamento:** fisico / em_andamento
 - **Depende de:** APP-COMPOSICAO
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/indice.md](../especificacoes/interfaces/indice.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/interfaces/cli-leitura.js](../../src/interfaces/cli-leitura.js), [src/interfaces/cli-leitura-worker.js](../../src/interfaces/cli-leitura-worker.js), [src/interfaces/cli-simulacao.js](../../src/interfaces/cli-simulacao.js)
@@ -961,12 +962,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-03 — ci: CI Windows e Linux do commit 4710eb7 com CLI, fork e peer WebSocket local ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47161652690](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47161652690))
   - 2026-12-03 — teste_local: No commit e0d0dcd, variante do teste WebSocket local com o envio dos quatro campos suprimido: saída 0, encerramento confirmado e quatro observações desconhecidas (`test/interfaces/cli-leitura-e2e.test.js`)
   - 2026-12-03 — teste_local: Processo Node da CLI executou simular-ajuste com arquivo do piloto, saída JSON e códigos distintos para configuração e argumentos inválidos (`test/aplicacao/ajustar-retorno-simulado.test.js`)
+  - 2026-12-06 — fisico: Leitura autorizada na Ui24R pelo comando observar com fork fixado e janela de 5000 ms. Canal 17 com mute false, fader linear 0.5523450453. Envio para AUX 3 com mute false e nível 0. Os quatro campos vieram observados na mesma geração, encerramento confirmado e saída 0. Consulta somente de leitura. (`991d7ee`)
 - **Limitações:**
   - Código zero confirma o encerramento da sessão; campos ausentes podem permanecer desconhecidos no JSON
   - O primeiro ajuste de envio executa em sessão isolada no simulador em memória
   - Identidade e política de acesso para a interface administrativa permanecem sem contrato
-- **Critério de promoção:** Leitura autorizada de mute e fader do canal e envio AUX na Ui24R, com alvos escolhidos e quatro campos observados (PU-01)
-- **Próximo passo:** Validar observar na Ui24R em sessão autorizada e preparar a evolução do primeiro ajuste simulado conforme as travas do piloto
+  - Firmware da Ui24R a registrar para a execução de leitura de 06/12.
+- **Critério de promoção:** Registrar o firmware e revisar aderência de argumentos, formato de saída, observações e encerramento para liberar o comando observar
+- **Próximo passo:** Revisar o escopo de leitura já demonstrado e avançar a sessão de ajuste simulado com as travas do piloto
 
 ### INTERFACE-DISPATCH
 

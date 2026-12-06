@@ -1,6 +1,6 @@
 {
   "formato": "soundcraft.estado.v1",
-  "atualizado_em": "2026-12-03",
+  "atualizado_em": "2026-12-06",
   "limite_em_andamento": 3,
   "marcos": [
     {
@@ -185,7 +185,7 @@
       "id": "SOUNDCRAFT-OBSERVACOES",
       "titulo": "Observação de mute e fader recebidos com geração de conexão",
       "area": "mesa",
-      "nivel": "ci",
+      "nivel": "fisico",
       "andamento": "proximo",
       "depende_de": [
         "SOUNDCRAFT-FORK-EMPACOTAMENTO"
@@ -226,18 +226,20 @@
           "tipo": "teste_local",
           "data": "2026-11-29",
           "descricao": "Entrada válida, mensagem inválida, ausência de eco, queda, reconexão e callbacks tardios com streams simulados e com a biblioteca 7.0.3 sobre WebSocket falso"
+        },
+        {
+          "tipo": "fisico",
+          "data": "2026-12-06",
+          "descricao": "A sessão de INTERFACE-CLI na Ui24R recebeu mute e fader observado do canal 17 pelo fork fixado.",
+          "ref": "991d7ee"
         }
       ],
       "limitacoes": [
         "Sem sincronização completa nem ACL de leitura",
-        "Gerações e alvos crescem sem limite durante a vida da projeção",
-        "A leitura física registrada foi feita pelo diagnóstico (SOUNDCRAFT-DIAGNOSTICO-LEITURA) com a biblioteca 7.0.3"
+        "Gerações e alvos crescem sem limite durante a vida da projeção"
       ],
-      "criterio_promocao": "Observar mute e fader de canal pela composição com o fork fixado em leitura autorizada na Ui24R (PU-01)",
-      "proximo_passo": "Revisar o limite de gerações da fonte integrada à composição",
-      "pendencias_usuario": [
-        "PU-01"
-      ]
+      "criterio_promocao": "Revisar a aderência da fonte ao contrato e delimitar a retenção de gerações antes de uso em sessões de controle",
+      "proximo_passo": "Revisar o limite de gerações da fonte integrada à composição"
     },
     {
       "id": "SOUNDCRAFT-DIAGNOSTICO-LEITURA",
@@ -276,7 +278,7 @@
         "Endereço e prazo informados pelo operador; execução manual fora da suíte automática"
       ],
       "criterio_promocao": "ser absorvido pela CLI de M1 (INTERFACE-CLI) ou descartado quando a CLI cobrir a leitura",
-      "proximo_passo": "Reavaliar a necessidade do script separado após a leitura física pela CLI com o fork fixado"
+      "proximo_passo": "Reavaliar a necessidade do script separado usando a evidência de leitura física registrada em INTERFACE-CLI"
     },
     {
       "id": "SOUNDCRAFT-MUTE-CANAL",
@@ -1499,7 +1501,7 @@
       "id": "INTERFACE-CLI",
       "titulo": "CLI da reconstrução",
       "area": "interfaces",
-      "nivel": "ci",
+      "nivel": "fisico",
       "andamento": "em_andamento",
       "depende_de": [
         "APP-COMPOSICAO"
@@ -1512,9 +1514,10 @@
       "limitacoes": [
         "Código zero confirma o encerramento da sessão; campos ausentes podem permanecer desconhecidos no JSON",
         "O primeiro ajuste de envio executa em sessão isolada no simulador em memória",
-        "Identidade e política de acesso para a interface administrativa permanecem sem contrato"
+        "Identidade e política de acesso para a interface administrativa permanecem sem contrato",
+        "Firmware da Ui24R a registrar para a execução de leitura de 06/12."
       ],
-      "proximo_passo": "Validar observar na Ui24R em sessão autorizada e preparar a evolução do primeiro ajuste simulado conforme as travas do piloto",
+      "proximo_passo": "Revisar o escopo de leitura já demonstrado e avançar a sessão de ajuste simulado com as travas do piloto",
       "codigo": [
         "src/interfaces/cli-leitura.js",
         "src/interfaces/cli-leitura-worker.js",
@@ -1559,12 +1562,15 @@
           "data": "2026-12-03",
           "ref": "test/aplicacao/ajustar-retorno-simulado.test.js",
           "descricao": "Processo Node da CLI executou simular-ajuste com arquivo do piloto, saída JSON e códigos distintos para configuração e argumentos inválidos"
+        },
+        {
+          "tipo": "fisico",
+          "data": "2026-12-06",
+          "descricao": "Leitura autorizada na Ui24R pelo comando observar com fork fixado e janela de 5000 ms. Canal 17 com mute false, fader linear 0.5523450453. Envio para AUX 3 com mute false e nível 0. Os quatro campos vieram observados na mesma geração, encerramento confirmado e saída 0. Consulta somente de leitura.",
+          "ref": "991d7ee"
         }
       ],
-      "criterio_promocao": "Leitura autorizada de mute e fader do canal e envio AUX na Ui24R, com alvos escolhidos e quatro campos observados (PU-01)",
-      "pendencias_usuario": [
-        "PU-01"
-      ]
+      "criterio_promocao": "Registrar o firmware e revisar aderência de argumentos, formato de saída, observações e encerramento para liberar o comando observar"
     },
     {
       "id": "INTERFACE-WEB",
@@ -1584,7 +1590,7 @@
       "id": "APP-COMPOSICAO",
       "titulo": "Composição da aplicação",
       "area": "interfaces",
-      "nivel": "ci",
+      "nivel": "fisico",
       "andamento": "em_andamento",
       "depende_de": [
         "SOUNDCRAFT-OBSERVACOES",
@@ -1598,7 +1604,7 @@
         "Fontes de canal e envio têm ciclos de assinatura separados; consolidar sem perder isolamento e testes",
         "Projeções e conjuntos de gerações não possuem limite de memória"
       ],
-      "proximo_passo": "Preparar a observação de canal e envio AUX com o fork fixado na sessão autorizada",
+      "proximo_passo": "Revisar a composição de leitura com a evidência da CLI e preparar o reaproveitamento da observação para a fatia de controle",
       "codigo": [
         "src/aplicacao/composicao-leitura-mesa.js",
         "src/integracoes/adapters/soundcraft-ui-observacoes-envio.js",
@@ -1681,12 +1687,15 @@
           "data": "2026-12-03",
           "descricao": "CI Windows e Linux do commit 4710eb7 com CLI, fork e peer WebSocket local",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/47161652690"
+        },
+        {
+          "tipo": "fisico",
+          "data": "2026-12-06",
+          "descricao": "A sessão de INTERFACE-CLI na Ui24R recebeu mute e nível de canal e envio pelo fork fixado na mesma geração e encerrou com confirmação.",
+          "ref": "991d7ee"
         }
       ],
-      "criterio_promocao": "Observar mute e fader de canal e envio AUX pela composição na Ui24R, com canal e AUX escolhidos e sessão autorizada (PU-01)",
-      "pendencias_usuario": [
-        "PU-01"
-      ]
+      "criterio_promocao": "Revisar aderência da composição ao contrato de observação e delimitar vida útil das projeções no escopo de leitura"
     },
     {
       "id": "HARNESS-PREFLIGHT",
