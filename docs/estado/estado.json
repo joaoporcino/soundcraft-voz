@@ -2307,6 +2307,13 @@
         "Viabilidade depende do teste T1 (USB continua com o canal mutado)"
       ],
       "proximo_passo": "Após T1 positivo: mutar canal na master e envios pré-fader ao pressionar, restaurar ao soltar e watchdog em processo separado",
+      "evidencias": [
+        {
+          "tipo": "fisico",
+          "data": "2026-12-06",
+          "descricao": "T3 parcial por confirmação do operador: o microfone continuou audível no retorno pré-fader após mutar o canal na master"
+        }
+      ],
       "pendencias_usuario": [
         "PU-17",
         "PU-20"
@@ -2451,7 +2458,7 @@
       "id": "PU-17",
       "tipo": "teste_fisico",
       "titulo": "Visita 1: viabilidade da captura",
-      "descricao": "Concluir T3 (mute de canal e retorno pré-fader) e T7 (dois pedais) na igreja. Para T7, usar um testador de teclado; seguir as regras de teste da especificação do piloto.",
+      "descricao": "Concluir T3 confirmando que mutar o envio AUX do microfone silencia o retorno e restaurando o mute original. Executar T7 com dois pedais e um testador de teclado, seguindo as regras do piloto.",
       "estado": "aberta"
     },
     {

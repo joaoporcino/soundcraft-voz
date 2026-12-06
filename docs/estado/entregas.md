@@ -209,6 +209,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** contrato / proximo
 - **Depende de:** PILOTO-CAPTURA-PEDAL, SOUNDCRAFT-MUTE-CANAL, SOUNDCRAFT-MUTE-ENVIO-ADAPTER
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
+- **Evidências:**
+  - 2026-12-06 — fisico: T3 parcial por confirmação do operador: o microfone continuou audível no retorno pré-fader após mutar o canal na master
 - **Limitações:**
   - Viabilidade depende do teste T1 (USB continua com o canal mutado)
 - **Próximo passo:** Após T1 positivo: mutar canal na master e envios pré-fader ao pressionar, restaurar ao soltar e watchdog em processo separado
