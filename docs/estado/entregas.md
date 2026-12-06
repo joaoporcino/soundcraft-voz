@@ -2,7 +2,7 @@
 nome: "Entregas"
 resumo: "Todas as entregas com nível, evidências, limitações e próximos passos, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-02"
+ultima_alteracao: "2026-12-06"
 links_referencia: ["estado.json","README.md","../plano-de-execucao.md"]
 ---
 
@@ -90,7 +90,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [CAPTURA-AUDIO](#captura-audio) | Captura de áudio | proposto | proximo |
 | [PILOTO-CAPTURA-PEDAL](#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | proximo |
 | [PILOTO-DIAG-PEDAL](#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | proximo |
-| [PILOTO-DIAG-USB](#piloto-diag-usb) | Diagnóstico da captura USB multicanal | contrato | proximo |
+| [PILOTO-DIAG-USB](#piloto-diag-usb) | Diagnóstico da captura USB multicanal | simulado | em_andamento |
 | [PILOTO-INTERPRETADOR](#piloto-interpretador) | Interpretação determinística das frases do piloto | contrato | proximo |
 | [PILOTO-REGISTRO](#piloto-registro) | Registro local dos acionamentos do piloto | contrato | proximo |
 | [TRANSCRICAO-MOTOR-REAL](#transcricao-motor-real) | Motor real de transcrição | proposto | proximo |
@@ -831,9 +831,17 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### PILOTO-DIAG-USB
 
 - **Título:** Diagnóstico da captura USB multicanal
-- **Nível/andamento:** contrato / proximo
+- **Nível/andamento:** simulado / em_andamento
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
-- **Próximo passo:** Escolher driver (ASIO ou WDM) e biblioteca de captura no Windows; script só de leitura que lista dispositivos e mostra nível por canal USB
+- **Código:** [scripts/diagnostico-usb.js](../../scripts/diagnostico-usb.js), [scripts/diagnostico-usb.py](../../scripts/diagnostico-usb.py)
+- **Testes:** [test/scripts/diagnostico-usb.test.js](../../test/scripts/diagnostico-usb.test.js)
+- **Evidências:**
+  - 2026-12-06 — teste_local: Script só de leitura com sounddevice/WDM no Windows (MME, DirectSound, WASAPI e WDM-KS; ASIO indisponível no wheel): listagem observou pares 01/02..31/32 da Soundcraft MADI-USB Combo card e 6 testes simulados em Node passaram (`test/scripts/diagnostico-usb.test.js`)
+- **Limitações:**
+  - Build padrão de sounddevice no Windows não inclui ASIO; captura WDM/WASAPI expõe pares estéreo (ex.: 27/28) exigindo separação explícita de canal
+  - Mapeamento físico (T2) e captura com canal mutado (T1) ainda não executados na igreja
+- **Critério de promoção:** Passar no CI em Windows e Linux (nível ci) e executar T1 e T2 na igreja (PU-17) para atingir nível fisico
+- **Próximo passo:** Executar T1 e T2 na igreja com CH 18 e par 27/28 e registrar resultados em PU-17
 
 ### PILOTO-INTERPRETADOR
 

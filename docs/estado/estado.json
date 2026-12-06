@@ -1,6 +1,6 @@
 {
   "formato": "soundcraft.estado.v1",
-  "atualizado_em": "2026-12-02",
+  "atualizado_em": "2026-12-06",
   "limite_em_andamento": 3,
   "marcos": [
     {
@@ -2150,12 +2150,32 @@
       "id": "PILOTO-DIAG-USB",
       "titulo": "Diagnóstico da captura USB multicanal",
       "area": "voz",
-      "nivel": "contrato",
-      "andamento": "proximo",
+      "nivel": "simulado",
+      "andamento": "em_andamento",
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
-      "proximo_passo": "Escolher driver (ASIO ou WDM) e biblioteca de captura no Windows; script só de leitura que lista dispositivos e mostra nível por canal USB",
+      "codigo": [
+        "scripts/diagnostico-usb.js",
+        "scripts/diagnostico-usb.py"
+      ],
+      "testes": [
+        "test/scripts/diagnostico-usb.test.js"
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-06",
+          "descricao": "Script só de leitura com sounddevice/WDM no Windows (MME, DirectSound, WASAPI e WDM-KS; ASIO indisponível no wheel): listagem observou pares 01/02..31/32 da Soundcraft MADI-USB Combo card e 6 testes simulados em Node passaram",
+          "ref": "test/scripts/diagnostico-usb.test.js"
+        }
+      ],
+      "limitacoes": [
+        "Build padrão de sounddevice no Windows não inclui ASIO; captura WDM/WASAPI expõe pares estéreo (ex.: 27/28) exigindo separação explícita de canal",
+        "Mapeamento físico (T2) e captura com canal mutado (T1) ainda não executados na igreja"
+      ],
+      "criterio_promocao": "Passar no CI em Windows e Linux (nível ci) e executar T1 e T2 na igreja (PU-17) para atingir nível fisico",
+      "proximo_passo": "Executar T1 e T2 na igreja com CH 18 e par 27/28 e registrar resultados em PU-17",
       "pendencias_usuario": [
         "PU-17"
       ]
