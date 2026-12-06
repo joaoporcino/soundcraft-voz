@@ -2180,13 +2180,18 @@
           "data": "2026-12-06",
           "descricao": "Com SD_ENABLE_ASIO=1, o diagnóstico listou Soundcraft USB Audio ASIO com 32 entradas a 48000 Hz",
           "ref": "scripts/diagnostico-usb.py"
+        },
+        {
+          "tipo": "fisico",
+          "data": "2026-12-06",
+          "descricao": "T2 parcial com estímulo solicitado na entrada física 19: ASIO direto a 48 kHz por 10 s mediu USB 29 em −57,39 dBFS RMS e USB 30 em −112,81 dBFS RMS, sem descontinuidades"
         }
       ],
       "limitacoes": [
-        "A captura do par 29/30 registrou níveis iguais nas duas vias e ainda não confirmou o mapeamento físico (T2)"
+        "O par 29/30 via WASAPI apresentou níveis iguais nas duas vias; a rodada com ASIO direto separou os níveis"
       ],
       "criterio_promocao": "Passar no CI em Windows e Linux (nível ci) e executar T1 e T2 na igreja (PU-17) para atingir nível fisico",
-      "proximo_passo": "Isolar as entradas físicas 19 e 20 no par USB 29/30 para concluir T2, depois executar T1 na via confirmada e registrar em PU-17",
+      "proximo_passo": "Medir a entrada física 20 no USB 30 via ASIO para completar o mapa 19/20 de T2; executar T1 na via do piloto e registrar em PU-17",
       "pendencias_usuario": [
         "PU-17"
       ]
