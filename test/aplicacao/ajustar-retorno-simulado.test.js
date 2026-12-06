@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { ajustarRetornoSimulado, criarSessaoRetornoSimulado } from "../../src/aplicacao/ajustar-retorno-simulado.js";
+import { criarSessaoRetorno } from "../../src/aplicacao/sessao-retorno.js";
 import { validarConfigPiloto } from "../../src/integracoes/configuracao-piloto.js";
 
 function config() {
@@ -102,6 +103,36 @@ test("sessão serializa ajustes, aplica frequência por pessoa e conta a restaur
   assert.equal((await ajustar(71)).estado, "teto_excedido");
   assert.equal((await ajustar(60)).estado, "aplicado_simulado");
   assert.equal((await ajustar(55)).estado, "frequencia_excedida");
+});
+
+test("pedido em fila conserva a geração de entrada mesmo após ressincronização", async () => {
+  const emCurso = Promise.withResolvers();
+  const iniciou = Promise.withResolvers();
+  const geracoesAplicadas = [];
+  let geracao = "1";
+  const sessao = criarSessaoRetorno({ config: config(), mesa: {
+    geracaoAtual: () => geracao,
+    observar: () => ({ estado: "observado", valor: 0.5, revisao: 1 }),
+    async aplicar(pedido) {
+      geracoesAplicadas.push(pedido.geracao);
+      iniciou.resolve();
+      return pedido.geracao === "1" ? emCurso.promise : { estado: "observado", revisao: 2 };
+    },
+  } });
+  const comando = { acao: "ajustar", pessoa: "ana", fonte: 4, nivel: 55 };
+  const primeiro = sessao.executar(comando);
+  await iniciou.promise;
+  const antigo = sessao.executar(comando);
+  geracao = null;
+  const desconectado = sessao.executar(comando);
+  geracao = "2";
+  const novo = sessao.executar(comando);
+  emCurso.resolve({ estado: "resultado_desconhecido" });
+  const resultados = await Promise.all([primeiro, antigo, desconectado, novo]);
+  assert.deepEqual(resultados.map(({ estado }) => estado), [
+    "resultado_desconhecido", "conexao_indisponivel", "conexao_indisponivel", "observado",
+  ]);
+  assert.deepEqual(geracoesAplicadas, ["1", "2"]);
 });
 
 test("CLI executa cenário e retorna códigos em erros", async () => {

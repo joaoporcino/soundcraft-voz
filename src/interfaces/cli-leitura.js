@@ -1,7 +1,7 @@
 import { fork } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { comandosPiloto } from "./cli-simulacao.js";
+import { comandosPiloto } from "./cli-piloto.js";
 
 const WORKER_PATH = fileURLToPath(new URL("./cli-leitura-worker.js", import.meta.url));
 const PRAZO_DESCONEXAO_MS = 500;
@@ -235,12 +235,18 @@ export async function executarCli(argv, {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+  const argv = process.argv.slice(2);
   const abortar = new AbortController();
   const abortarPorSinal = () => abortar.abort();
   process.once("SIGINT", abortarPorSinal);
   process.once("SIGTERM", abortarPorSinal);
-  executarCli(process.argv.slice(2), { sinalAbortar: abortar.signal })
-    .then((codigo) => { process.exitCode = codigo; })
+  executarCli(argv, { sinalAbortar: abortar.signal })
+    .then((codigo) => {
+      process.exitCode = codigo;
+      // O processo de controle possui o fork. Confirma a saída antes de eliminar
+      // temporizadores de reconexão que o fork pode conservar após prazo incerto.
+      if (argv[0] === "controlar-retorno") process.stdout.write("", () => process.exit(codigo));
+    })
     .finally(() => {
       process.removeListener("SIGINT", abortarPorSinal);
       process.removeListener("SIGTERM", abortarPorSinal);

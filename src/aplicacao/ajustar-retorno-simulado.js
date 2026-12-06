@@ -2,14 +2,10 @@ import { validarConfigPiloto } from "../integracoes/configuracao-piloto.js";
 import { criarFaderSimulado } from "../integracoes/fader-simulada.js";
 import { resolverEscopoEnvioSoundcraft } from "../integracoes/adapters/soundcraft-ui-escopo-envio.js";
 import { executarFaderEnvioSimulado } from "./fader-envio-simulado.js";
+import { criarSessaoRetorno, nivelPilotoValido as nivelValido } from "./sessao-retorno.js";
 
 const GERACAO = "simulada";
 const UNIDADE = "normalizada";
-const JANELA_FREQUENCIA_MS = 60_000;
-
-function nivelValido(valor) {
-  return Number.isSafeInteger(valor) && valor >= 0 && valor <= 100;
-}
 
 function alvoEnvio(fonte, aux) {
   return { mesa: GERACAO, canal: `canal-${fonte}`, saida: `aux-${aux}` };
@@ -96,54 +92,23 @@ export async function ajustarRetornoSimulado({
 export function criarSessaoRetornoSimulado({ config, nivelSimulado, agora = () => performance.now() } = {}) {
   if (!validarConfigPiloto(config) || !nivelValido(nivelSimulado)) return null;
   const configuracao = structuredClone(config);
-  const participantes = new Map(configuracao.pessoas.map(({ id }) => [id, { instantes: [], ultimo: null }]));
   const mesa = criarFaderSimulado(configuracao.pessoas.flatMap(({ aux_retorno }) =>
     configuracao.fontes.map(({ canal }) => envioInicial(canal, aux_retorno, nivelSimulado))));
-  let fila = Promise.resolve();
-
-  async function executar(pedido, sinal) {
-    if (sinal?.aborted) return { estado: "cancelado" };
-    const participante = participantes.get(pedido?.pessoa);
-    const desfazer = pedido?.acao === "desfazer";
-    const ajustar = pedido?.acao === "ajustar";
-    if (!participante || !(desfazer || ajustar)
-      || Object.keys(pedido).length !== (desfazer ? 2 : 4)
-      || (ajustar && (!Number.isSafeInteger(pedido.fonte) || !nivelValido(pedido.nivel)))) {
-      return { estado: "comando_invalido" };
-    }
-    const { ultimo } = participante;
-    if (desfazer && !ultimo) return { estado: "sem_ajuste_para_desfazer" };
-
-    const instante = agora();
-    participante.instantes = participante.instantes.filter((anterior) => instante - anterior < JANELA_FREQUENCIA_MS);
-    if (participante.instantes.length >= configuracao.travas.comandos_por_minuto) {
-      return { estado: "frequencia_excedida" };
-    }
-
-    const resultado = await ajustarRetornoSimulado({
-      config: configuracao, mesa, sinal, nivelSimulado, pessoa: pedido.pessoa,
-      fonte: desfazer ? ultimo.fonte : pedido.fonte,
-      nivel: desfazer ? ultimo.nivel : pedido.nivel,
-      revisaoEsperada: desfazer ? ultimo.revisao : undefined,
-    });
-    if (resultado.estado === "aplicado_simulado") {
-      const { canal, aux } = resultado.destino;
-      participante.instantes.push(agora());
-      participante.ultimo = desfazer ? null : {
-        fonte: canal,
-        nivel: resultado.anterior,
-        revisao: mesa.consultarParaTeste(alvoEnvio(canal, aux)).revisao,
-      };
-    }
-    return resultado;
-  }
-
-  return Object.freeze({
-    executar(comando, sinal) {
-      const pedido = comando && { ...comando };
-      const resultado = fila.then(() => executar(pedido, sinal));
-      fila = resultado.catch(() => {});
-      return resultado;
+  return criarSessaoRetorno({ config: configuracao, agora, mesa: {
+    geracaoAtual: () => GERACAO,
+    observar({ canal, aux }) {
+      const { nivel, revisao } = mesa.consultarParaTeste(alvoEnvio(canal, aux));
+      return { estado: "observado", valor: nivel.valor / 100, revisao };
     },
-  });
+    async aplicar({ destino, valor, observado, sinal }) {
+      const { pessoa, canal, aux } = destino;
+      const resultado = await ajustarRetornoSimulado({
+        config: configuracao, mesa, sinal, nivelSimulado, pessoa, fonte: canal,
+        nivel: Math.round(valor * 100), revisaoEsperada: observado.revisao,
+      });
+      return resultado.estado === "aplicado_simulado"
+        ? { estado: resultado.estado, revisao: mesa.consultarParaTeste(alvoEnvio(canal, aux)).revisao }
+        : resultado;
+    },
+  } });
 }

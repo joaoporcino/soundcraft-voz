@@ -221,15 +221,17 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** simulado / proximo
 - **Depende de:** PILOTO-CONFIG
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
-- **Código:** [src/aplicacao/ajustar-retorno-simulado.js](../../src/aplicacao/ajustar-retorno-simulado.js)
-- **Testes:** [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js)
+- **Código:** [src/aplicacao/ajustar-retorno-simulado.js](../../src/aplicacao/ajustar-retorno-simulado.js), [src/aplicacao/sessao-retorno.js](../../src/aplicacao/sessao-retorno.js)
+- **Testes:** [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js)
 - **Evidências:**
   - 2026-12-03 — teste_local: Ajuste absoluto em memória da fonte para o AUX do participante e recusa de teto, passo, vínculo, ausência de observação e mudança de revisão (`test/aplicacao/ajustar-retorno-simulado.test.js`)
   - 2026-12-06 — teste_local: Sessão aplica janela móvel por pessoa, ordena pedidos concorrentes, mantém histórico após recusa e desfaz uma vez com revisão exigida (`test/aplicacao/ajustar-retorno-simulado.test.js`)
+  - 2026-12-06 — teste_local: Sobre o fork fixado e peer local, a CLI recusou teto, passo, frequência, revisão alterada e nível indisponível; restaurou exatamente 0,5025 após observar a alteração para 0,55. (`test/interfaces/cli-controle-e2e.test.js`)
 - **Limitações:**
-  - A restauração cobre um ajuste de nível por pessoa e depende da revisão daquele ajuste; a simulação controla as revisões em memória
-- **Critério de promoção:** Passar no CI em Windows e Linux com frequência e desfazer pela CLI e verificar a sessão contra o adapter com transporte simulado antes de T10
-- **Próximo passo:** Ligar as travas à observação e à revisão da mesa pelo adapter e preparar T10 com alvo e valores de PU-19
+  - A restauração cobre o último ajuste de nível confirmado da pessoa na mesma geração e revisão.
+  - Resultado incerto consome cota e exige nova leitura do envio antes de outro ajuste.
+- **Critério de promoção:** Passar no CI em Windows e Linux com frequência e desfazer pela CLI e registrar T10 autorizado com restauração observada
+- **Próximo passo:** Confirmar escala, teto e passo com o técnico e combinar valores e alvo do T10 (PU-12 e PU-19)
 
 ### SOUNDCRAFT-CONEXAO
 
@@ -268,14 +270,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** ci / proximo
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
 - **Código:** [src/integracoes/adapters/soundcraft-ui-escopo-envio.js](../../src/integracoes/adapters/soundcraft-ui-escopo-envio.js)
-- **Testes:** [test/integracoes/adapters/soundcraft-ui-escopo-envio.test.js](../../test/integracoes/adapters/soundcraft-ui-escopo-envio.test.js)
+- **Testes:** [test/integracoes/adapters/soundcraft-ui-escopo-envio.test.js](../../test/integracoes/adapters/soundcraft-ui-escopo-envio.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux no commit 6a5f8a7 (resolvedor de escopo) ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Sete testes focados, com vínculos em ambos os eixos e comparação com o fan-out do fork em WebSocket falso
+  - 2026-12-06 — teste_local: O resolvedor recebeu snapshot da geração ativa na sessão de controle. O peer local só recebeu escrita no par canal 4 → AUX 3 e não recebeu escrita nas recusas por vínculo ou modo matriz. (`test/interfaces/cli-controle-e2e.test.js`)
 - **Limitações:**
-  - Cálculo puro sobre observações fornecidas; não prova a origem das observações nem concede acesso
-- **Critério de promoção:** ser alimentado por SOUNDCRAFT-TOPOLOGIA na composição e ter a regra de propagação de vínculos confirmada fisicamente (PU-10)
-- **Próximo passo:** Integrar ao snapshot de SOUNDCRAFT-TOPOLOGIA
+  - O resolvedor descreve pares a partir do snapshot; a sessão do piloto aceita somente um par autorizado pela configuração.
+- **Critério de promoção:** Confirmar fisicamente a regra de propagação de vínculos (PU-10) antes de avaliar escopos mais amplos
+- **Próximo passo:** Conferir vínculos e modo no alvo combinado para o piloto e manter a recusa de mais de um par
 
 ### SOUNDCRAFT-FADER-CANAL
 
@@ -302,18 +305,19 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** ci / proximo
 - **Depende de:** SOUNDCRAFT-ESCOPO-ENVIO, MESA-CAPACIDADE
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/dominio/mesa/envio.md](../especificacoes/dominio/mesa/envio.md)
-- **Código:** [src/integracoes/adapters/soundcraft-ui-fader-envio.js](../../src/integracoes/adapters/soundcraft-ui-fader-envio.js)
-- **Testes:** [test/integracoes/adapters/soundcraft-ui-fader-envio.test.js](../../test/integracoes/adapters/soundcraft-ui-fader-envio.test.js)
+- **Código:** [src/integracoes/adapters/soundcraft-ui-fader-envio.js](../../src/integracoes/adapters/soundcraft-ui-fader-envio.js), [src/integracoes/adapters/soundcraft-ui-controle-retorno.js](../../src/integracoes/adapters/soundcraft-ui-controle-retorno.js)
+- **Testes:** [test/integracoes/adapters/soundcraft-ui-fader-envio.test.js](../../test/integracoes/adapters/soundcraft-ui-fader-envio.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux no commit 888f0c9 (escopo verificado obrigatório) ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296144393](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296144393))
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: 15 testes com fachadas simuladas e fork fixado em WebSocket falso; escopo ausente, falso, assíncrono ou com erro impede emissão
   - 2026-11-29 — fisico: Canal 17/AUX 03: 0, 0,02 e restauração a 0, observado por segunda conexão (fachada da biblioteca, não o adapter)
+  - 2026-12-06 — teste_local: O setter do fork fixado enviou o nível linear no WebSocket local após validar escopo e revisão. Sem eco, a sessão retornou resultado desconhecido e não usou o store otimista como observação. (`test/interfaces/cli-controle-e2e.test.js`)
 - **Limitações:**
-  - Escopo completo é callback injetado, sem topologia observada nem ACL de todos os afetados
-  - Sem atomicidade com alterações externas
-- **Critério de promoção:** fader de envio pelo adapter com escopo vindo de SOUNDCRAFT-TOPOLOGIA e ACL de todos os alvos; exige PU-01 e uma mudança por vez com restauração observada por outra conexão
-- **Próximo passo:** Ligar o callback de escopo ao resolvedor e à topologia observada
+  - A composição do piloto requer nível linear absoluto e escopo de um par; a política de ACL geral pertence a outra fatia.
+  - A revisão e a observação posterior não são atômicas com alterações externas, nem atribuem causalidade ao setter.
+- **Critério de promoção:** Verificar fader de envio via CLI em T5 com escala e alvo combinados (PU-01 e PU-12) e restauração observada por outra conexão. Para controle geral, verificar ACL de todos os alvos afetados.
+- **Próximo passo:** Preparar T5 com alvo, valor inicial, incremento e restauração acordados (PU-19)
 
 ### SOUNDCRAFT-FORK-EMPACOTAMENTO
 
@@ -438,15 +442,16 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-OBSERVACOES
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
 - **Código:** [src/integracoes/adapters/soundcraft-ui-topologia.js](../../src/integracoes/adapters/soundcraft-ui-topologia.js)
-- **Testes:** [test/integracoes/adapters/soundcraft-ui-topologia.test.js](../../test/integracoes/adapters/soundcraft-ui-topologia.test.js)
+- **Testes:** [test/integracoes/adapters/soundcraft-ui-topologia.test.js](../../test/integracoes/adapters/soundcraft-ui-topologia.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js)
 - **Evidências:**
   - 2026-12-02 — teste_local: Fonte de topologia observa só inbound$ (vínculos de entrada/AUX e modo matriz) por geração de transporte; 8 testes com streams simulados cobrem alteração, desconexão, reconexão, dados incompletos, callbacks tardios, status reentrante e composição com o resolvedor. npm test: 503 passam. (`test/integracoes/adapters/soundcraft-ui-topologia.test.js`)
   - 2026-12-02 — ci: Suíte com os testes de topologia do commit e23fc05 executada no CI de main em Windows e Linux (ba59fa9) ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46882900477](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46882900477))
+  - 2026-12-06 — teste_local: A sessão local comparou o vínculo do canal, o vínculo do AUX e o modo matriz observados com o store da fachada do fork. Modo matriz, vínculo com mais de um par e divergência do store impediram escrita. (`test/interfaces/cli-controle-e2e.test.js`)
 - **Limitações:**
   - Conjunto de gerações cresce sem limite
-  - Sem comparação do snapshot com o store do fork
-- **Critério de promoção:** Comparar o snapshot ao store do fork e verificar propagação de vínculos em teste autorizado (PU-10) antes de usar a topologia no escopo de envio
-- **Próximo passo:** Limitar o conjunto de gerações e integrar o snapshot ao escopo de envio e à ACL
+  - A conferência com o store cobre apenas os campos do par solicitado no recorte do piloto.
+- **Critério de promoção:** Verificar propagação de vínculos em teste autorizado (PU-10) antes de considerar escopos com mais de um par
+- **Próximo passo:** Limitar a retenção de identificadores de geração e preparar a conferência de vínculos com o operador (PU-10)
 
 ### ACL-CAMPOS
 
@@ -909,8 +914,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** fisico / em_andamento
 - **Depende de:** SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-FORK-EMPACOTAMENTO
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/arquitetura.md](../arquitetura.md)
-- **Código:** [src/aplicacao/composicao-leitura-mesa.js](../../src/aplicacao/composicao-leitura-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacoes-envio.js](../../src/integracoes/adapters/soundcraft-ui-observacoes-envio.js), [src/aplicacao/consulta-limitada-mesa.js](../../src/aplicacao/consulta-limitada-mesa.js), [src/integracoes/adapters/soundcraft-ui-consulta.js](../../src/integracoes/adapters/soundcraft-ui-consulta.js)
-- **Testes:** [test/aplicacao/composicao-leitura-mesa.test.js](../../test/aplicacao/composicao-leitura-mesa.test.js), [test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js](../../test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js), [test/aplicacao/consulta-limitada-mesa.test.js](../../test/aplicacao/consulta-limitada-mesa.test.js), [test/integracoes/adapters/soundcraft-ui-consulta.test.js](../../test/integracoes/adapters/soundcraft-ui-consulta.test.js)
+- **Código:** [src/aplicacao/composicao-leitura-mesa.js](../../src/aplicacao/composicao-leitura-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacoes-envio.js](../../src/integracoes/adapters/soundcraft-ui-observacoes-envio.js), [src/aplicacao/consulta-limitada-mesa.js](../../src/aplicacao/consulta-limitada-mesa.js), [src/integracoes/adapters/soundcraft-ui-consulta.js](../../src/integracoes/adapters/soundcraft-ui-consulta.js), [src/aplicacao/composicao-controle-retorno.js](../../src/aplicacao/composicao-controle-retorno.js)
+- **Testes:** [test/aplicacao/composicao-leitura-mesa.test.js](../../test/aplicacao/composicao-leitura-mesa.test.js), [test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js](../../test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js), [test/aplicacao/consulta-limitada-mesa.test.js](../../test/aplicacao/consulta-limitada-mesa.test.js), [test/integracoes/adapters/soundcraft-ui-consulta.test.js](../../test/integracoes/adapters/soundcraft-ui-consulta.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js)
 - **Evidências:**
   - 2026-12-03 — teste_local: Composição de leitura de mute e fader de canal testada com fork fixado e WebSocket falso, incluindo reconexão e parada
   - 2026-12-03 — ci: CI Windows e Linux do commit 3d4ed90 com composição de leitura de canal e fork simulado ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47123952354](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47123952354))
@@ -926,11 +931,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-03 — teste_local: Espera de CLOSING para CLOSE corrigida e testada com peer WebSocket em loopback
   - 2026-12-03 — ci: CI Windows e Linux do commit 4710eb7 com CLI, fork e peer WebSocket local ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47161652690](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47161652690))
   - 2026-12-06 — fisico: A sessão de INTERFACE-CLI na Ui24R recebeu mute e nível de canal e envio pelo fork fixado na mesma geração e encerrou com confirmação. (`991d7ee`)
+  - 2026-12-06 — teste_local: A sessão de controle combinou configuração, revisão inbound, topologia e fader do fork sobre servidor WebSocket local. A geração anterior foi descartada e a próxima exigiu novas observações. (`test/interfaces/cli-controle-e2e.test.js`)
 - **Limitações:**
   - Fontes de canal e envio têm ciclos de assinatura separados; consolidar sem perder isolamento e testes
   - Projeções e conjuntos de gerações não possuem limite de memória
-- **Critério de promoção:** Revisar aderência da composição ao contrato de observação e delimitar vida útil das projeções no escopo de leitura
-- **Próximo passo:** Revisar a composição de leitura com a evidência da CLI e preparar o reaproveitamento da observação para a fatia de controle
+  - A revisão do envio só cobre o estado recebido na conexão local.
+- **Critério de promoção:** Revisar aderência da leitura e delimitar retenção das projeções. Para o controle, registrar T5 e T6 autorizados com firmware, restauração observada por outra conexão e nova leitura após a queda.
+- **Próximo passo:** Preparar com o operador o cenário de T5 e T6, preservando o teste da composição de leitura
 
 ### EXECUTOR-MUTE-ENVIO
 
@@ -954,8 +961,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** fisico / em_andamento
 - **Depende de:** APP-COMPOSICAO
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/indice.md](../especificacoes/interfaces/indice.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
-- **Código:** [src/interfaces/cli-leitura.js](../../src/interfaces/cli-leitura.js), [src/interfaces/cli-leitura-worker.js](../../src/interfaces/cli-leitura-worker.js), [src/interfaces/cli-simulacao.js](../../src/interfaces/cli-simulacao.js)
-- **Testes:** [test/interfaces/cli-leitura.test.js](../../test/interfaces/cli-leitura.test.js), [test/interfaces/cli-leitura-e2e.test.js](../../test/interfaces/cli-leitura-e2e.test.js), [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js)
+- **Código:** [src/interfaces/cli-leitura.js](../../src/interfaces/cli-leitura.js), [src/interfaces/cli-leitura-worker.js](../../src/interfaces/cli-leitura-worker.js), [src/interfaces/cli-piloto.js](../../src/interfaces/cli-piloto.js)
+- **Testes:** [test/interfaces/cli-leitura.test.js](../../test/interfaces/cli-leitura.test.js), [test/interfaces/cli-leitura-e2e.test.js](../../test/interfaces/cli-leitura-e2e.test.js), [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js)
 - **Evidências:**
   - 2026-12-03 — teste_local: CLI de leitura testada com processos e transporte simulados, inclusive encerramento de filho Node pendente
   - 2026-12-03 — ci: CI Windows e Linux do commit 23d4ec9 para CLI de leitura supervisionada ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47134888336](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47134888336))
@@ -965,13 +972,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-03 — teste_local: Processo Node da CLI executou simular-ajuste com arquivo do piloto, saída JSON e códigos distintos para configuração e argumentos inválidos (`test/aplicacao/ajustar-retorno-simulado.test.js`)
   - 2026-12-06 — teste_local: Processo Node da CLI executou ajuste, recusa de teto, entrada inválida, desfazer e recusa por frequência na mesma sessão JSONL (`test/aplicacao/ajustar-retorno-simulado.test.js`)
   - 2026-12-06 — fisico: Leitura autorizada na Ui24R pelo comando observar com fork fixado e janela de 5000 ms. Canal 17 com mute false, fader linear 0.5523450453. Envio para AUX 3 com mute false e nível 0. Os quatro campos vieram observados na mesma geração, encerramento confirmado e saída 0. Consulta somente de leitura. (`991d7ee`)
+  - 2026-12-06 — teste_local: O comando controlar-retorno abriu sessão com fork fixado, resolveu participante e envio pela configuração, processou comandos JSONL e distinguiu observação, recusa, resultado desconhecido e encerramento. (`test/interfaces/cli-controle-e2e.test.js`)
 - **Limitações:**
-  - Código zero confirma o encerramento da sessão; campos ausentes podem permanecer desconhecidos no JSON
-  - A sessão simulada inicia todos os envios configurados no mesmo nível e opera nível, sem mute
+  - Em observar, código zero confirma encerramento; o JSON informa se cada campo foi observado
+  - Em controlar-retorno, a operação usa o arquivo de configuração do piloto e atua em um envio de nível por comando
   - Identidade e política de acesso para a interface administrativa permanecem sem contrato
   - Firmware da Ui24R a registrar para a execução de leitura de 06/12.
-- **Critério de promoção:** Registrar o firmware e revisar aderência de argumentos, formato de saída, observações e encerramento para liberar o comando observar
-- **Próximo passo:** Compor a sessão de ajuste com o adapter e a topologia observada; testar perda de conexão e resultado incerto com peer local antes de T5 e T6
+- **Critério de promoção:** Registrar o firmware e revisar o contrato de observar para liberar a leitura; verificar T5, T6 e T10 com configuração física autorizada para promover controlar-retorno
+- **Próximo passo:** Combinar configuração, autorização e restauração com o operador para T5, T6 e T10
 
 ### INTERFACE-DISPATCH
 
@@ -1003,10 +1011,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** simulado / proximo
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
 - **Código:** [src/integracoes/configuracao-piloto.js](../../src/integracoes/configuracao-piloto.js)
-- **Testes:** [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js)
+- **Testes:** [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js)
 - **Evidências:**
   - 2026-12-03 — teste_local: Validação local de participantes, fontes, travas e campos opcionais e recusa de JSON inválido pela CLI (`test/aplicacao/ajustar-retorno-simulado.test.js`)
-- **Critério de promoção:** Passar no CI em Windows e Linux com o primeiro comando tipado usando a configuração do piloto
+  - 2026-12-06 — teste_local: O processo da CLI carregou arquivo fictício com canal 4 e AUX 3 e o peer recebeu somente escritas daquele envio. Teto e frequência vieram do arquivo validado. (`test/interfaces/cli-controle-e2e.test.js`)
+- **Critério de promoção:** Passar no CI em Windows e Linux com controlar-retorno usando o arquivo do piloto em cenário de loopback
 - **Próximo passo:** Preparar o arquivo de configuração com os músicos, os retornos, as fontes e o teto definidos em PU-21
 
 ### INSTALADOR

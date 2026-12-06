@@ -1,0 +1,185 @@
+import { randomUUID } from "node:crypto";
+import { merge } from "rxjs";
+import { SoundcraftUI } from "soundcraft-ui-fork";
+import { enviarNivelAbsolutoEnvioSoundcraft } from "./soundcraft-ui-fader-envio.js";
+import { resolverEscopoEnvioSoundcraft } from "./soundcraft-ui-escopo-envio.js";
+import { criarFonteObservacoesEnvioSoundcraft } from "./soundcraft-ui-observacoes-envio.js";
+import { criarFonteTopologiaSoundcraft } from "./soundcraft-ui-topologia.js";
+
+const MESA = "cli-piloto";
+const LIMITES = { maxCanal: 24, maxAux: 10 };
+const PRAZO_ENCERRAMENTO_MS = 500;
+const chaveEnvio = (canal, aux) => `${canal}:${aux}`;
+
+// A fachada é síncrona. Uma escrita enfileirada pelo fork após esta chamada
+// perde o contexto da tentativa e é descartada mesmo se o socket reabrir.
+function criarSocketDeControle() {
+  let ativo;
+  let tentativa;
+  class SocketDeControle extends WebSocket {
+    constructor(...args) {
+      super(...args);
+      ativo = this;
+    }
+
+    send(frame) {
+      if (!/^3:::(?:SETD|SETS)\^/.test(frame)) return super.send(frame);
+      if (this !== ativo || this.readyState !== WebSocket.OPEN || tentativa?.frame !== frame
+        || tentativa.invocou || !tentativa.permite()) return;
+      tentativa.invocou = true;
+      super.send(frame);
+    }
+  }
+
+  return {
+    construtor: SocketDeControle,
+    aberto: () => ativo?.readyState === WebSocket.OPEN,
+    tentar(frame, permite, emitir) {
+      tentativa = { frame, permite, invocou: false };
+      try { emitir(); return tentativa.invocou; }
+      finally { tentativa = null; }
+    },
+  };
+}
+
+function aguardar({ fluxo, buscar, prazoMs, sinal, aoIniciar }) {
+  return new Promise((resolve) => {
+    let assinatura;
+    let finalizado = false;
+    const abortar = () => finalizar(null);
+    const timer = setTimeout(abortar, prazoMs);
+
+    function finalizar(resultado) {
+      if (finalizado) return;
+      finalizado = true;
+      clearTimeout(timer);
+      assinatura?.unsubscribe();
+      sinal?.removeEventListener("abort", abortar);
+      resolve(resultado);
+    }
+
+    function verificar() {
+      const resultado = buscar();
+      if (resultado !== undefined) finalizar(resultado);
+    }
+
+    if (sinal?.aborted) return abortar();
+    sinal?.addEventListener("abort", abortar, { once: true });
+    assinatura = fluxo.subscribe({ next: verificar, error: abortar, complete: abortar });
+    if (finalizado) assinatura.unsubscribe();
+    else {
+      try { aoIniciar?.(); verificar(); }
+      catch { abortar(); }
+    }
+  });
+}
+
+export function criarControleRetornoSoundcraft({ endereco, pares, prazoMs }) {
+  const socket = criarSocketDeControle();
+  const ui = new SoundcraftUI({ targetIP: endereco, webSocketCtor: socket.construtor });
+  const { conn } = ui;
+  let geracao = null;
+  let sequencia = 0;
+  const status = conn.status$.subscribe({
+    next: ({ type }) => { geracao = type === "OPEN" ? String(++sequencia) : null; },
+    error: () => { geracao = null; },
+    complete: () => { geracao = null; },
+  });
+  const geracaoAtual = () => conn.status === "OPEN" && socket.aberto() ? geracao : null;
+  const topologia = criarFonteTopologiaSoundcraft({
+    status$: conn.status$, inbound$: conn.inbound$, gerarGeracao: () => geracao, limites: LIMITES,
+  });
+  const envios = new Map(pares.map(({ canal, aux }) => [chaveEnvio(canal, aux), criarFonteObservacoesEnvioSoundcraft({
+    conn, alvo: { mesa: MESA, canal: `canal-${canal}`, saida: `aux-${aux}` },
+    indiceCanal: canal - 1, indiceAux: aux - 1, gerarGeracao: () => geracao, agora: Date.now,
+  })]));
+  const leiturasIncertas = new Map();
+  let estadoFork;
+  const store = ui.store.state$.subscribe((estado) => { estadoFork = estado; });
+
+  function observar({ canal, aux, geracao: esperada }) {
+    if (esperada === null || esperada !== geracaoAtual()) return { estado: "conexao_indisponivel" };
+    const snapshot = topologia.snapshot();
+    if (snapshot?.geracaoAtiva !== esperada) return { estado: "escopo_negado" };
+    const { canais, auxs } = snapshot.observacoes;
+    const escopo = resolverEscopoEnvioSoundcraft({
+      geracaoAtiva: esperada, numeroCanal: canal, numeroAux: aux, limites: LIMITES,
+      observacoes: { canais, auxs: auxs.filter((item) => item.indice === aux || item.matrix === 0) },
+    });
+    if (escopo?.pares.length !== 1 || estadoFork?.[`i.${canal - 1}.stereoIndex`] !== -1
+      || estadoFork?.[`a.${aux - 1}.stereoIndex`] !== -1 || estadoFork?.[`a.${aux - 1}.matrix`] !== 0) {
+      return { estado: "escopo_negado" };
+    }
+    const chave = chaveEnvio(canal, aux);
+    const nivel = envios.get(chave)?.consultarNivelComRevisao();
+    const incerta = leiturasIncertas.get(chave);
+    if (nivel?.geracao !== esperada || (incerta?.geracao === esperada && incerta.sequencia === nivel.sequencia)) {
+      return { estado: "observacao_indisponivel" };
+    }
+    return { ...nivel, estado: "observado" };
+  }
+
+  async function aplicar({ destino, geracao: esperada, observado, valor, sinal }) {
+    const { canal, aux } = destino;
+    const alvo = { canal, aux, geracao: esperada };
+    const atual = observar(alvo);
+    if (sinal?.aborted) return { estado: "cancelado" };
+    if (atual.estado !== "observado") return { estado: atual.estado };
+    if (atual.revisao !== observado.revisao) return { estado: "conflito" };
+    if (atual.valor === valor) return { estado: "sem_alteracao" };
+
+    const permite = () => !sinal?.aborted && observar(alvo).revisao === observado.revisao;
+    const frame = `3:::SETD^i.${canal - 1}.aux.${aux - 1}.value^${valor}`;
+    const invocou = socket.tentar(frame, permite, () => enviarNivelAbsolutoEnvioSoundcraft({
+      solicitacaoId: randomUUID(), tentativaId: randomUUID(), valor,
+      alvo: { tipo: "modelo.envio", mesa: MESA, canal: `canal-${canal}`, saida: `aux-${aux}` },
+    }, {
+      mixer: ui, resolverCanal: () => canal, resolverAux: () => aux,
+      nivelEnvioSuportado: () => envios.has(chaveEnvio(canal, aux)),
+      escopoCompleto: permite, conexaoPronta: () => esperada === geracaoAtual(),
+    }));
+    if (!invocou) return { estado: "recusado_antes_emissao" };
+
+    const retorno = await aguardar({
+      fluxo: merge(conn.status$, conn.inbound$), prazoMs, sinal,
+      buscar() {
+        const leitura = observar(alvo);
+        if (leitura.estado !== "observado") return null;
+        if (leitura.revisao === observado.revisao) return undefined;
+        return leitura.valor === valor ? leitura : null;
+      },
+    });
+    if (retorno) return { estado: "observado", revisao: retorno.revisao };
+    const chave = chaveEnvio(canal, aux);
+    const ultima = envios.get(chave)?.consultarNivelComRevisao();
+    if (ultima?.geracao === esperada) leiturasIncertas.set(chave, ultima);
+    return { estado: "resultado_desconhecido" };
+  }
+
+  return {
+    geracaoAtual, observar, aplicar,
+    iniciar() {
+      if (!topologia.iniciar() || !Array.from(envios.values()).every((envio) => envio.iniciar())) return false;
+      conn.connect().catch(() => { geracao = null; });
+      return true;
+    },
+    async encerrar() {
+      const aberto = geracaoAtual() !== null;
+      geracao = null;
+      try {
+        if (!aberto) return "incerto";
+        const fechou = await aguardar({
+          fluxo: conn.status$, prazoMs: PRAZO_ENCERRAMENTO_MS,
+          buscar: () => conn.status === "CLOSE" ? true : undefined,
+          aoIniciar: () => { conn.disconnect().catch(() => {}); },
+        });
+        return fechou ? "confirmado" : "incerto";
+      } finally {
+        for (const envio of envios.values()) envio.parar();
+        topologia.parar();
+        store.unsubscribe();
+        status.unsubscribe();
+      }
+    },
+  };
+}

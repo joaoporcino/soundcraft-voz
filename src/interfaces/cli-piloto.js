@@ -1,4 +1,5 @@
 import { createInterface } from "node:readline";
+import { once } from "node:events";
 import { ajustarRetornoSimulado, criarSessaoRetornoSimulado } from "../aplicacao/ajustar-retorno-simulado.js";
 import { carregarConfigPiloto } from "../integracoes/configuracao-piloto.js";
 
@@ -81,7 +82,7 @@ async function executarCliSessao(argv, { stdin, stdout, sinalAbortar }) {
       try { comando = JSON.parse(linha); } catch { comando = null; }
       const resultado = await sessao.executar(comando, sinalAbortar);
       escrever(stdout, resultado);
-      if (resultado.estado !== "aplicado_simulado") codigo = 1;
+      if (!["aplicado_simulado", "observado"].includes(resultado.estado)) codigo = 1;
     }
   } catch {
     escrever(stdout, { estado: "falha_execucao" });
@@ -93,7 +94,61 @@ async function executarCliSessao(argv, { stdin, stdout, sinalAbortar }) {
   return sinalAbortar?.aborted ? 1 : codigo;
 }
 
+async function executarCliControle(argv, { stdin, stdout, sinalAbortar }) {
+  const valores = lerOpcoes(argv, ["--config", "--prazo-ms"]);
+  const prazoMs = inteiro(valores?.get("--prazo-ms"), 250, 60_000);
+  if (prazoMs === undefined) {
+    escrever(stdout, { estado: "argumentos_invalidos" });
+    return 2;
+  }
+  const config = await carregarConfigPiloto(valores.get("--config"));
+  if (sinalAbortar?.aborted) return 1;
+  const { criarSessaoRetornoSoundcraft } = await import("../aplicacao/composicao-controle-retorno.js");
+  const sessao = criarSessaoRetornoSoundcraft({ config, prazoMs });
+  if (!sessao) {
+    escrever(stdout, { estado: "configuracao_invalida" });
+    return 1;
+  }
+
+  let codigo = 0;
+  try {
+    if (sinalAbortar?.aborted || !sessao.iniciar()) return 1;
+    escrever(stdout, { estado: "sessao_iniciada" });
+    const linhas = createInterface({ input: stdin, crlfDelay: Infinity, terminal: false });
+    const interromper = () => linhas.close();
+    const fechado = once(linhas, "close");
+    let saida = Promise.resolve();
+    // Capture a geração ao receber cada linha, inclusive se outro pedido ainda aguarda eco.
+    linhas.on("line", (linha) => {
+      let comando;
+      try { comando = JSON.parse(linha); } catch { comando = null; }
+      const trabalho = sessao.executar(comando, sinalAbortar).catch(() => ({ estado: "falha_execucao" }));
+      saida = saida.then(async () => {
+        const resultado = await trabalho;
+        escrever(stdout, resultado);
+        if (!["observado", "sem_alteracao"].includes(resultado.estado)) codigo = 1;
+      });
+    });
+    sinalAbortar?.addEventListener("abort", interromper, { once: true });
+    try { await fechado; }
+    finally {
+      sinalAbortar?.removeEventListener("abort", interromper);
+      linhas.close();
+      await saida;
+    }
+  } catch {
+    escrever(stdout, { estado: "falha_execucao" });
+    codigo = 1;
+  } finally {
+    const encerramento = await sessao.encerrar();
+    escrever(stdout, { estado: "sessao_encerrada", encerramento });
+    if (encerramento !== "confirmado") codigo = 1;
+  }
+  return sinalAbortar?.aborted ? 1 : codigo;
+}
+
 export const comandosPiloto = new Map([
   ["simular-ajuste", executarCliSimulacao],
   ["simular-sessao", executarCliSessao],
+  ["controlar-retorno", executarCliControle],
 ]);

@@ -94,6 +94,24 @@ test("chave reconhecível truncada sem separador invalida observação anterior"
   fonte.parar();
 });
 
+test("revisão muda com valor ou invalidação e sequência distingue repetição inbound", () => {
+  const { fonte, status$, inbound$ } = criarFonte();
+  const receber = (valor) => {
+    inbound$.next(`SETD^i.16.aux.2.value^${valor}`);
+    return fonte.consultarNivelComRevisao();
+  };
+  status$.next({ type: "OPEN" });
+  const inicial = receber("0.5");
+  assert.deepEqual(receber("0.5"), { ...inicial, sequencia: inicial.sequencia + 1 });
+  const diferente = receber("0.6");
+  assert.equal(diferente.revisao, inicial.revisao + 1);
+  assert.equal(receber("NaN"), null);
+  assert.equal(receber("0.6").revisao, diferente.revisao + 1);
+  status$.next({ type: "CLOSE" });
+  assert.equal(fonte.consultarNivelComRevisao(), null);
+  fonte.parar();
+});
+
 test("mudança de geração reentrante no relógio descarta mensagem em curso", () => {
   let status$;
   let fonte;

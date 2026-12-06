@@ -165,12 +165,25 @@ Cada invocação demonstra um ajuste em sessão isolada. O JSON de sucesso cont�
 
 ```jsonl
 {"acao":"ajustar","pessoa":"ana","fonte":4,"nivel":55}
+{"acao":"consultar","pessoa":"ana","fonte":4}
 {"acao":"desfazer","pessoa":"ana"}
 ```
 
 A sessão aplica as verificações do ajuste isolado. A frequência é contada por pessoa numa janela móvel de 60 segundos. Ajustes e restaurações aplicados contam na janela. Recusas deixam a cota e o último ajuste intactos. Desfazer restaura o nível anterior do último ajuste aplicado da pessoa, no mesmo envio e sobre a revisão produzida por aquele ajuste. Teto, passo e escopo também valem na restauração. Após uma restauração aplicada, um novo desfazer exige outro ajuste. Estado, cota e histórico duram apenas na sessão.
 
 A CLI escreve um resultado JSON por linha, na ordem dos pedidos, e continua após uma recusa. Linha inválida produz `comando_invalido`. Cota esgotada produz `frequencia_excedida`. Desfazer sem ajuste disponível produz `sem_ajuste_para_desfazer`. Código 0 indica término sem recusas, 1 indica configuração inválida, recusa, erro de entrada ou interrupção e 2 indica argumentos inválidos. A CLI encaminha os comandos tipados à sessão da aplicação, que concentra as regras de controle para uso pelas interfaces.
+
+### Sessão de controle do retorno
+
+`node src/interfaces/cli-leitura.js controlar-retorno --config ARQUIVO --prazo-ms N` abre uma sessão de controle supervisionada pelo operador do piloto. A configuração deve selecionar `fork-fixado`. O prazo de 250 a 60000 ms se aplica à espera da observação após cada tentativa. O endereço e os pares pessoa, fonte e AUX vêm do arquivo local. Vale o protocolo de testes autorizados abaixo.
+
+A sessão recebe `ajustar` e `desfazer` nos mesmos formatos da simulação. `{"acao":"consultar","pessoa":"ana","fonte":4}` informa o nível observado e a disponibilidade do escopo sem alterar a mesa. Pedidos feitos fora de uma geração aberta ou que aguardaram e perderam sua geração produzem `conexao_indisponivel`. A sessão recusa nível indisponível, vínculo ou modo não confirmado e mudanças de revisão. O vínculo e modo observados devem apontar para um único par autorizado e coincidir com os campos que a fachada do fork usa. O nível de entrada da CLI é inteiro de 0 a 100. A comparação usa a escala linear e a restauração conserva o valor linear anterior recebido, inclusive quando ele representa uma fração de ponto.
+
+Cada tentativa habilita apenas uma escrita do setter de nível no socket ativo, com caminho e valor esperados. Pedidos nunca são reenviados pela sessão. Após a escrita, apenas uma leitura inbound do nível alvo, com nova revisão na mesma geração, permite retornar `observado`. A coincidência é observacional, sem atribuição causal. Perda de conexão, revisão concorrente incompatível, cancelamento ou falta de observação até o prazo produz `resultado_desconhecido`. A tentativa entra na cota e invalida o desfazer da pessoa. O envio fica indisponível até chegar uma nova leitura inbound. Pedido que já está no nível observado retorna `sem_alteracao`, sem escrita. Em queda, aguardar o fork reabrir e obter novas observações antes de solicitar outro ajuste. Se o fork encerrar a sessão sem tentar reabrir, iniciar outra invocação.
+
+A saída é JSON por linha. `sessao_iniciada` indica início da tentativa de conexão. A consulta indica quando o par está disponível. Código 0 indica término sem recusas e com encerramento confirmado, 1 indica falha, recusa ou interrupção e 2 indica argumentos inválidos. Encerramento com transporte pendente é informado como incerto e o processo que possui o fork termina.
+
+O ensaio automatizado `node --test test/interfaces/cli-controle-e2e.test.js` usa canal 4, AUX 3, teto 60 e endereço de loopback. Com nível inicial 50,25, ajusta para 55, recusa 70 e desfaz para 50,25. O cenário de queda suprime o retorno de uma tentativa e confirma que a conexão seguinte só recebe comandos novos depois de ressincronizar.
 
 ## Testes na igreja
 

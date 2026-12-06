@@ -16,9 +16,9 @@ Limite: 3 simultâneas (3 em andamento).
 
 | ID | Título | Nível | Próximo passo |
 | --- | --- | --- | --- |
-| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | Revisar a composição de leitura com a evidência da CLI e preparar o reaproveitamento da observação para a fatia de controle |
-| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | fisico | Compor a sessão de ajuste com o adapter e a topologia observada; testar perda de conexão e resultado incerto com peer local antes de T5 e T6 |
-| [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | ci | Limitar o conjunto de gerações e integrar o snapshot ao escopo de envio e à ACL |
+| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | Preparar com o operador o cenário de T5 e T6, preservando o teste da composição de leitura |
+| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | fisico | Combinar configuração, autorização e restauração com o operador para T5, T6 e T10 |
+| [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | ci | Limitar a retenção de identificadores de geração e preparar a conferência de vínculos com o operador (PU-10) |
 
 ## Bloqueados
 

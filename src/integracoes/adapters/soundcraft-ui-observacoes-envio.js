@@ -43,6 +43,8 @@ export function criarFonteObservacoesEnvioSoundcraft({ conn, alvo, indiceCanal, 
   let encerrada = false;
   let geracaoAtiva = null;
   let sequenciaStatus = 0;
+  let revisaoNivel = 0;
+  let sequenciaNivel = 0;
   let sequenciaGeracaoAtiva = null;
   let filaStatus = [];
   let processandoStatus = false;
@@ -92,6 +94,12 @@ export function criarFonteObservacoesEnvioSoundcraft({ conn, alvo, indiceCanal, 
     try { recebidoEm = agora(); } catch { return; }
     if (!Number.isFinite(recebidoEm) || recebidoEm < 0 || encerrada || geracaoAtiva !== geracao
       || sequenciaGeracaoAtiva !== sequencia || sequencia !== sequenciaStatus) return;
+    const anterior = registros.get(dado.campo);
+    if (dado.campo === "nivel") {
+      sequenciaNivel += 1;
+      if (anterior?.situacao !== "observado" || anterior.geracao !== geracao
+        || anterior.valor !== dado.valor) revisaoNivel += 1;
+    }
     registros.set(dado.campo, { ...dado, situacao: "observado", geracao, recebidoEm });
   }
 
@@ -168,6 +176,11 @@ export function criarFonteObservacoesEnvioSoundcraft({ conn, alvo, indiceCanal, 
       return copiarRegistro(duranteTransicao && registro?.situacao === "observado"
         ? { ...registro, situacao: "desatualizado" }
         : registro, destino, campo);
+    },
+    consultarNivelComRevisao() {
+      const registro = registros.get("nivel");
+      if (registro?.situacao !== "observado" || sequenciaGeracaoAtiva !== sequenciaStatus) return null;
+      return { valor: registro.valor, geracao: registro.geracao, revisao: revisaoNivel, sequencia: sequenciaNivel };
     },
     parar() {
       if (encerrada) return false;
