@@ -157,7 +157,20 @@ O arquivo segue `piloto.configuracao`. A leitura valida as faixas, a unicidade d
 
 `--pessoa` identifica uma pessoa do cenário e `--fonte` seleciona um canal configurado (1–24). O destino é o AUX da pessoa no arquivo. `--nivel` indica o alvo e `--nivel-simulado` inicializa o nível do cenário, ambos inteiros de 0 a 100. A composição da CLI usa um canal mono e AUX sem vínculo e em modo normal como dados da simulação. A verificação de escopo recebe a topologia do cenário. Somente o par configurado é aceito. Escopo incompleto, ambíguo ou com mais de um par impede o ajuste. A observação do nível deve estar disponível e a escrita usa a revisão observada. Uma diferença de revisão, o nível acima do teto ou uma variação acima de `passo_maximo` impede o efeito.
 
-Cada invocação demonstra um ajuste em sessão isolada. O JSON de sucesso contém o estado `aplicado_simulado`, o destino e os níveis anterior e posterior. A saída usa código zero quando o ajuste simulado é aplicado, código 2 em erro de argumentos e código 1 em configuração inválida, recusa ou falha de execução. O comando usa apenas dados em memória para a mesa. Frequência e desfazer requerem uma sessão com mais de um ajuste e permanecem para a próxima ampliação de PILOTO-TRAVAS.
+Cada invocação demonstra um ajuste em sessão isolada. O JSON de sucesso contém o estado `aplicado_simulado`, o destino e os níveis anterior e posterior. A saída usa código zero quando o ajuste simulado é aplicado, código 2 em erro de argumentos e código 1 em configuração inválida, recusa ou falha de execução. O comando usa apenas dados em memória para a mesa.
+
+### Sessão de ajuste simulado
+
+`node src/interfaces/cli-leitura.js simular-sessao --config ARQUIVO --nivel-simulado N` recebe um objeto JSON por linha na entrada padrão. Cada objeto segue um dos formatos abaixo. O nível inicial inteiro de 0 a 100 se aplica aos envios configurados. A sessão executa os comandos na ordem de chegada e termina no fim da entrada.
+
+```jsonl
+{"acao":"ajustar","pessoa":"ana","fonte":4,"nivel":55}
+{"acao":"desfazer","pessoa":"ana"}
+```
+
+A sessão aplica as verificações do ajuste isolado. A frequência é contada por pessoa numa janela móvel de 60 segundos. Ajustes e restaurações aplicados contam na janela. Recusas deixam a cota e o último ajuste intactos. Desfazer restaura o nível anterior do último ajuste aplicado da pessoa, no mesmo envio e sobre a revisão produzida por aquele ajuste. Teto, passo e escopo também valem na restauração. Após uma restauração aplicada, um novo desfazer exige outro ajuste. Estado, cota e histórico duram apenas na sessão.
+
+A CLI escreve um resultado JSON por linha, na ordem dos pedidos, e continua após uma recusa. Linha inválida produz `comando_invalido`. Cota esgotada produz `frequencia_excedida`. Desfazer sem ajuste disponível produz `sem_ajuste_para_desfazer`. Código 0 indica término sem recusas, 1 indica configuração inválida, recusa, erro de entrada ou interrupção e 2 indica argumentos inválidos. A CLI encaminha os comandos tipados à sessão da aplicação, que concentra as regras de controle para uso pelas interfaces.
 
 ## Testes na igreja
 

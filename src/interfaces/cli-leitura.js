@@ -202,6 +202,7 @@ function falhaResultado(motivo) {
 }
 
 export async function executarCli(argv, {
+  stdin = process.stdin,
   stdout = process.stdout,
   forkProcess = fork,
   workerPath = WORKER_PATH,
@@ -209,7 +210,7 @@ export async function executarCli(argv, {
   sinalAbortar,
 } = {}) {
   const comando = Array.isArray(argv) ? comandosPiloto.get(argv[0]) : undefined;
-  if (comando) return comando(argv, { stdout, sinalAbortar });
+  if (comando) return comando(argv, { stdin, stdout, sinalAbortar });
   let resultado;
   let codigo = 1;
   try {

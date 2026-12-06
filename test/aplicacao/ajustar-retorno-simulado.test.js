@@ -4,7 +4,7 @@ import { mkdtemp, writeFile, rm, rmdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { ajustarRetornoSimulado } from "../../src/aplicacao/ajustar-retorno-simulado.js";
+import { ajustarRetornoSimulado, criarSessaoRetornoSimulado } from "../../src/aplicacao/ajustar-retorno-simulado.js";
 import { validarConfigPiloto } from "../../src/integracoes/configuracao-piloto.js";
 
 function config() {
@@ -73,8 +73,35 @@ test("ajuste simulado exige alvo, teto, passo, escopo e observação válidos", 
     observar: () => ({ revisao: "2" }),
     aplicarNivel: () => { escrita = true; },
   };
+  assert.equal((await ajustarRetornoSimulado({ ...pedido(), mesa, revisaoEsperada: "2" })).estado, "conflito");
   assert.equal((await ajustarRetornoSimulado({ ...pedido(), mesa })).estado, "indisponivel");
   assert.equal(escrita, false);
+});
+
+test("sessão serializa ajustes, aplica frequência por pessoa e conta a restauração", async () => {
+  const configuracao = config();
+  configuracao.pessoas.push({ id: "bia", nome: "Bia", aux_retorno: 4 });
+  configuracao.travas.comandos_por_minuto = 2;
+  let instante = 0;
+  const sessao = criarSessaoRetornoSimulado({ config: configuracao, nivelSimulado: 50, agora: () => instante });
+  const ajustar = (nivel, pessoa = "ana") => sessao.executar({ acao: "ajustar", pessoa, fonte: 4, nivel });
+  const desfazer = () => sessao.executar({ acao: "desfazer", pessoa: "ana" });
+
+  const [primeiro, segundo] = await Promise.all([ajustar(55), ajustar(60)]);
+  assert.deepEqual([primeiro.anterior, primeiro.posterior, segundo.anterior, segundo.posterior], [50, 55, 55, 60]);
+  assert.equal((await desfazer()).estado, "frequencia_excedida");
+  assert.equal((await ajustar(55, "bia")).destino.aux, 4);
+
+  instante = 59_999;
+  assert.equal((await desfazer()).estado, "frequencia_excedida");
+  instante = 60_000;
+  assert.deepEqual(await desfazer(), {
+    estado: "aplicado_simulado", destino: { pessoa: "ana", canal: 4, aux: 3 }, anterior: 60, posterior: 55,
+  });
+  assert.equal((await desfazer()).estado, "sem_ajuste_para_desfazer");
+  assert.equal((await ajustar(71)).estado, "teto_excedido");
+  assert.equal((await ajustar(60)).estado, "aplicado_simulado");
+  assert.equal((await ajustar(55)).estado, "frequencia_excedida");
 });
 
 test("CLI executa cenário e retorna códigos em erros", async () => {
@@ -100,6 +127,36 @@ test("CLI executa cenário e retorna códigos em erros", async () => {
     assert.equal(invalido.status, 1);
     assert.equal(JSON.parse(invalido.stdout).estado, "configuracao_invalida");
     assert.equal(invalido.stdout.includes("segredo"), false);
+  } finally {
+    await rm(caminho, { force: true });
+    await rmdir(dir);
+  }
+});
+
+test("CLI mantém os níveis e o histórico após recusar um comando na mesma entrada", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "soundcraft-"));
+  const caminho = join(dir, "config.json");
+  try {
+    const configuracao = config();
+    configuracao.travas.comandos_por_minuto = 2;
+    await writeFile(caminho, JSON.stringify(configuracao));
+    const ajuste = (nivel) => JSON.stringify({ acao: "ajustar", pessoa: "ana", fonte: 4, nivel });
+    const desfazer = JSON.stringify({ acao: "desfazer", pessoa: "ana" });
+    const args = ["src/interfaces/cli-leitura.js", "simular-sessao", "--config", caminho, "--nivel-simulado", "50"];
+    const rodar = (linhas) => spawnSync(process.execPath, args, {
+      input: linhas.join("\r\n"), encoding: "utf8", timeout: 8000,
+    });
+    const execucao = rodar([ajuste(55), ajuste(71), "{invalido", desfazer, ajuste(54)]);
+    assert.equal(execucao.status, 1, execucao.stderr);
+    const [ajustado, recusado, invalido, restaurado, limite] = execucao.stdout.trim().split("\n").map(JSON.parse);
+    assert.deepEqual(ajustado, {
+      estado: "aplicado_simulado", destino: { pessoa: "ana", canal: 4, aux: 3 }, anterior: 50, posterior: 55,
+    });
+    assert.equal(recusado.estado, "teto_excedido");
+    assert.equal(invalido.estado, "comando_invalido");
+    assert.deepEqual(restaurado, { ...ajustado, anterior: 55, posterior: 50 });
+    assert.equal(limite.estado, "frequencia_excedida");
+    assert.equal(rodar([ajuste(55), desfazer]).status, 0);
   } finally {
     await rm(caminho, { force: true });
     await rmdir(dir);

@@ -225,10 +225,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Testes:** [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js)
 - **Evidências:**
   - 2026-12-03 — teste_local: Ajuste absoluto em memória da fonte para o AUX do participante e recusa de teto, passo, vínculo, ausência de observação e mudança de revisão (`test/aplicacao/ajustar-retorno-simulado.test.js`)
+  - 2026-12-06 — teste_local: Sessão aplica janela móvel por pessoa, ordena pedidos concorrentes, mantém histórico após recusa e desfaz uma vez com revisão exigida (`test/aplicacao/ajustar-retorno-simulado.test.js`)
 - **Limitações:**
-  - Sessão de um ajuste. A limitação de frequência e o desfazer dependem de sessão com múltiplos comandos.
-- **Critério de promoção:** Passar no CI em Windows e Linux com as travas aplicáveis ao cenário. Demonstrar frequência e desfazer antes do teste físico T10.
-- **Próximo passo:** Compor a sessão de controle com verificação de frequência e desfazer sobre a observação atual
+  - A restauração cobre um ajuste de nível por pessoa e depende da revisão daquele ajuste; a simulação controla as revisões em memória
+- **Critério de promoção:** Passar no CI em Windows e Linux com frequência e desfazer pela CLI e verificar a sessão contra o adapter com transporte simulado antes de T10
+- **Próximo passo:** Ligar as travas à observação e à revisão da mesa pelo adapter e preparar T10 com alvo e valores de PU-19
 
 ### SOUNDCRAFT-CONEXAO
 
@@ -962,14 +963,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-03 — ci: CI Windows e Linux do commit 4710eb7 com CLI, fork e peer WebSocket local ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47161652690](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47161652690))
   - 2026-12-03 — teste_local: No commit e0d0dcd, variante do teste WebSocket local com o envio dos quatro campos suprimido: saída 0, encerramento confirmado e quatro observações desconhecidas (`test/interfaces/cli-leitura-e2e.test.js`)
   - 2026-12-03 — teste_local: Processo Node da CLI executou simular-ajuste com arquivo do piloto, saída JSON e códigos distintos para configuração e argumentos inválidos (`test/aplicacao/ajustar-retorno-simulado.test.js`)
+  - 2026-12-06 — teste_local: Processo Node da CLI executou ajuste, recusa de teto, entrada inválida, desfazer e recusa por frequência na mesma sessão JSONL (`test/aplicacao/ajustar-retorno-simulado.test.js`)
   - 2026-12-06 — fisico: Leitura autorizada na Ui24R pelo comando observar com fork fixado e janela de 5000 ms. Canal 17 com mute false, fader linear 0.5523450453. Envio para AUX 3 com mute false e nível 0. Os quatro campos vieram observados na mesma geração, encerramento confirmado e saída 0. Consulta somente de leitura. (`991d7ee`)
 - **Limitações:**
   - Código zero confirma o encerramento da sessão; campos ausentes podem permanecer desconhecidos no JSON
-  - O primeiro ajuste de envio executa em sessão isolada no simulador em memória
+  - A sessão simulada inicia todos os envios configurados no mesmo nível e opera nível, sem mute
   - Identidade e política de acesso para a interface administrativa permanecem sem contrato
   - Firmware da Ui24R a registrar para a execução de leitura de 06/12.
 - **Critério de promoção:** Registrar o firmware e revisar aderência de argumentos, formato de saída, observações e encerramento para liberar o comando observar
-- **Próximo passo:** Revisar o escopo de leitura já demonstrado e avançar a sessão de ajuste simulado com as travas do piloto
+- **Próximo passo:** Compor a sessão de ajuste com o adapter e a topologia observada; testar perda de conexão e resultado incerto com peer local antes de T5 e T6
 
 ### INTERFACE-DISPATCH
 

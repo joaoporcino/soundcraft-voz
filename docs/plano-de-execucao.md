@@ -17,7 +17,7 @@ Limite: 3 simultâneas (3 em andamento).
 | ID | Título | Nível | Próximo passo |
 | --- | --- | --- | --- |
 | [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | Revisar a composição de leitura com a evidência da CLI e preparar o reaproveitamento da observação para a fatia de controle |
-| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | fisico | Revisar o escopo de leitura já demonstrado e avançar a sessão de ajuste simulado com as travas do piloto |
+| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | fisico | Compor a sessão de ajuste com o adapter e a topologia observada; testar perda de conexão e resultado incerto com peer local antes de T5 e T6 |
 | [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | ci | Limitar o conjunto de gerações e integrar o snapshot ao escopo de envio e à ACL |
 
 ## Bloqueados
