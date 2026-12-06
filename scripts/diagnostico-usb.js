@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -19,9 +19,35 @@ const OPCOES_COM_VALOR = new Set([
   "--bloco-ms",
   "--amostragem",
   "--canal",
+  "--salvar",
   "--python",
 ]);
 const OPCOES_FLAG = new Set(["--listar", "--json", "--ao-vivo", "--ajuda", "--help"]);
+
+function caminhoRelativoSeguro(caminho) {
+  if (typeof caminho !== "string" || caminho.trim() === "") return false;
+  if (path.isAbsolute(caminho) || /^[a-z]:/i.test(caminho) || caminho.startsWith("/") || caminho.startsWith("\\")) {
+    return false;
+  }
+  const partes = caminho.split(/[\\/]/);
+  if (partes.some((p) => p === "" || p === "." || p === "..")) return false;
+  return true;
+}
+
+export function resolverCaminhoSalvar(raiz, caminhoRelativo) {
+  if (!caminhoRelativoSeguro(caminhoRelativo)) throw new TypeError("caminho_salvar_invalido");
+  const destino = path.resolve(raiz, caminhoRelativo);
+  const rel = path.relative(raiz, destino);
+  if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) {
+    throw new TypeError("caminho_salvar_invalido");
+  }
+  return destino;
+}
+
+function gravarArquivoJson(destino, conteudo) {
+  mkdirSync(path.dirname(destino), { recursive: true });
+  writeFileSync(destino, conteudo, "utf8");
+}
 
 function inteiroPositivo(valor, nomeErro) {
   if (typeof valor !== "string" || !/^[1-9]\d*$/.test(valor)) throw new TypeError(nomeErro);
@@ -63,6 +89,9 @@ export function argumentosCli(argv) {
   const python = valores.get("--python");
   if (python !== undefined && python.trim() === "") throw new TypeError("python_invalido");
 
+  const salvar = valores.get("--salvar");
+  if (salvar !== undefined && !caminhoRelativoSeguro(salvar)) throw new TypeError("caminho_salvar_invalido");
+
   if (flags.has("--listar")) {
     if (valores.has("--dispositivo") || valores.has("--duracao-ms") || valores.has("--bloco-ms") ||
       valores.has("--amostragem") || valores.has("--canal") || flags.has("--ao-vivo")) {
@@ -71,6 +100,7 @@ export function argumentosCli(argv) {
     return {
       operacao: "listar",
       json: flags.has("--json"),
+      ...(salvar ? { salvar } : {}),
       ...(python ? { python } : {}),
     };
   }
@@ -111,6 +141,7 @@ export function argumentosCli(argv) {
     ...(canal !== undefined ? { canal } : {}),
     aoVivo: flags.has("--ao-vivo"),
     json: flags.has("--json"),
+    ...(salvar ? { salvar } : {}),
     ...(python ? { python } : {}),
   };
 }
@@ -240,37 +271,43 @@ export async function executarDiagnosticoUsb(
   {
     raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."),
     executarPython = executarSubprocessoPython,
+    escreverArquivo = gravarArquivoJson,
   } = {},
 ) {
   if (!parametros || (parametros.operacao !== "listar" && parametros.operacao !== "medir")) {
     throw new TypeError("parametros_invalidos");
   }
+  const destinoSalvar = parametros.salvar ? resolverCaminhoSalvar(raiz, parametros.salvar) : null;
   const scriptPath = path.join(raiz, "scripts", "diagnostico-usb.py");
   const executavel = parametros.python ?? caminhoPythonPadrao(raiz);
   const args = montarArgsPython(parametros, scriptPath);
   const resposta = await executarPython(executavel, args, {
     herdarStderr: Boolean(parametros.aoVivo && !parametros.json),
   });
-  let parsed;
+  let relatorio;
   try {
-    parsed = JSON.parse(String(resposta?.stdout ?? "").trim());
+    const parsed = JSON.parse(String(resposta?.stdout ?? "").trim());
+    if (!parsed || typeof parsed !== "object" || (parsed.resultado !== "ok" && parsed.resultado !== "erro")) {
+      relatorio = { resultado: "erro", motivo: "saida_invalida_backend" };
+    } else if (resposta.codigo !== 0 && parsed.resultado === "ok") {
+      relatorio = { resultado: "erro", motivo: "codigo_saida_inesperado" };
+    } else {
+      relatorio = parsed;
+    }
   } catch {
-    return { resultado: "erro", motivo: "saida_invalida_backend" };
+    relatorio = { resultado: "erro", motivo: "saida_invalida_backend" };
   }
-  if (!parsed || typeof parsed !== "object" || (parsed.resultado !== "ok" && parsed.resultado !== "erro")) {
-    return { resultado: "erro", motivo: "saida_invalida_backend" };
+  if (destinoSalvar) {
+    escreverArquivo(destinoSalvar, `${JSON.stringify(relatorio, null, 2)}\n`);
   }
-  if (resposta.codigo !== 0 && parsed.resultado === "ok") {
-    return { resultado: "erro", motivo: "codigo_saida_inesperado" };
-  }
-  return parsed;
+  return relatorio;
 }
 
 function textoAjuda() {
   return [
     "Uso (somente leitura, sem alterar a mesa):",
-    "  node scripts/diagnostico-usb.js --listar [--json]",
-    "  node scripts/diagnostico-usb.js --dispositivo <INDICE_OU_NOME> [--api WASAPI] [--duracao-ms 5000] [--bloco-ms 100] [--amostragem 48000] [--canal N] [--ao-vivo] [--json]",
+    "  node scripts/diagnostico-usb.js --listar [--salvar logs/dispositivos.json] [--json]",
+    "  node scripts/diagnostico-usb.js --dispositivo <INDICE_OU_NOME> [--api WASAPI] [--duracao-ms 5000] [--bloco-ms 100] [--amostragem 48000] [--canal N] [--ao-vivo] [--salvar logs/medicao.json] [--json]",
   ].join("\n");
 }
 
@@ -283,12 +320,17 @@ async function principal(argv) {
   const relatorio = await executarDiagnosticoUsb(parametros);
   if (parametros.json) {
     process.stdout.write(`${JSON.stringify(relatorio)}\n`);
-  } else if (relatorio.resultado !== "ok") {
-    process.stderr.write(`Erro: ${relatorio.motivo ?? "diagnostico_falhou"}\n`);
-  } else if (relatorio.operacao === "listar") {
-    process.stdout.write(`${formatarListagemDispositivos(relatorio)}\n`);
   } else {
-    process.stdout.write(`${formatarMedicaoCanais(relatorio)}\n`);
+    if (relatorio.resultado !== "ok") {
+      process.stderr.write(`Erro: ${relatorio.motivo ?? "diagnostico_falhou"}\n`);
+    } else if (relatorio.operacao === "listar") {
+      process.stdout.write(`${formatarListagemDispositivos(relatorio)}\n`);
+    } else {
+      process.stdout.write(`${formatarMedicaoCanais(relatorio)}\n`);
+    }
+    if (parametros.salvar) {
+      process.stdout.write(`Relatório salvo em: ${parametros.salvar}\n`);
+    }
   }
   process.exitCode = relatorio.resultado === "ok" ? 0 : 1;
 }

@@ -1,11 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import path from "node:path";
 import {
   argumentosCli,
   calcularMetricasCanal,
   executarDiagnosticoUsb,
   formatarListagemDispositivos,
   formatarMedicaoCanais,
+  resolverCaminhoSalvar,
 } from "../../scripts/diagnostico-usb.js";
 
 test("argumentosCli aceita listagem e medição com parâmetros explícitos", () => {
@@ -19,6 +21,7 @@ test("argumentosCli aceita listagem e medição com parâmetros explícitos", ()
       "--bloco-ms", "50",
       "--amostragem", "48000",
       "--canal", "2",
+      "--salvar", "logs/t2.json",
       "--ao-vivo",
     ]),
     {
@@ -29,10 +32,16 @@ test("argumentosCli aceita listagem e medição com parâmetros explícitos", ()
       blocoMs: 50,
       amostragem: 48000,
       canal: 2,
+      salvar: "logs/t2.json",
       aoVivo: true,
       json: false,
     },
   );
+  assert.deepEqual(argumentosCli(["--listar", "--salvar", "logs/disp.json"]), {
+    operacao: "listar",
+    salvar: "logs/disp.json",
+    json: false,
+  });
 });
 
 test("argumentosCli recusa flags desconhecidas, valores ausentes e faixas inválidas", () => {
@@ -50,6 +59,10 @@ test("argumentosCli recusa flags desconhecidas, valores ausentes e faixas invál
     ["--dispositivo", "105", "--amostragem", "7999"],
     ["--dispositivo", "105", "--canal", "0"],
     ["--dispositivo", "105", "--canal", "65"],
+    ["--dispositivo", "105", "--salvar", "../fora.json"],
+    ["--dispositivo", "105", "--salvar", "/tmp/fora.json"],
+    ["--dispositivo", "105", "--salvar", "C:\\fora.json"],
+    ["--dispositivo", "105", "--salvar", "logs/"],
     ["--listar", "--listar"],
   ]) {
     assert.throws(() => argumentosCli(argv), TypeError);
@@ -178,4 +191,52 @@ test("executarDiagnosticoUsb delega para backend simulado e trata erros sem vaza
     },
   );
   assert.deepEqual(saidaCorrompida, { resultado: "erro", motivo: "saida_invalida_backend" });
+});
+
+test("executarDiagnosticoUsb grava relatório JSON dentro da raiz quando --salvar é informado", async () => {
+  const raiz = path.resolve("raiz-simulada");
+  let gravado;
+  const relatorio = await executarDiagnosticoUsb(
+    {
+      operacao: "medir",
+      dispositivo: "110",
+      duracaoMs: 1000,
+      blocoMs: 100,
+      aoVivo: true,
+      json: false,
+      salvar: "logs/t2-ch19.json",
+      python: "python-falso",
+    },
+    {
+      raiz,
+      executarPython() {
+        return Promise.resolve({
+          codigo: 0,
+          stdout: JSON.stringify({
+            resultado: "ok",
+            operacao: "medir",
+            dispositivo: { indice: 110, nome: "Mic/Line In 29/30", api: "Windows WASAPI" },
+            formato: { taxa_hz: 48000, canais_dispositivo: 2, canais_medidos: [1, 2] },
+            duracao_observada_ms: 1000,
+            descontinuidades: 0,
+            canais: [
+              { canal: 1, rms: 0.08, pico: 0.2, rms_dbfs: -21.94, pico_dbfs: -13.98 },
+              { canal: 2, rms: 0, pico: 0, rms_dbfs: null, pico_dbfs: null },
+            ],
+          }),
+        });
+      },
+      escreverArquivo(destino, conteudo) {
+        gravado = { destino, conteudo };
+      },
+    },
+  );
+
+  assert.equal(relatorio.resultado, "ok");
+  assert.equal(gravado.destino, path.join(raiz, "logs", "t2-ch19.json"));
+  const salvo = JSON.parse(gravado.conteudo);
+  assert.equal(salvo.canais[0].canal, 1);
+  assert.equal(salvo.canais[1].rms_dbfs, null);
+
+  assert.throws(() => resolverCaminhoSalvar(raiz, "../escape.json"), TypeError);
 });

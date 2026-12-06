@@ -836,7 +836,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Código:** [scripts/diagnostico-usb.js](../../scripts/diagnostico-usb.js), [scripts/diagnostico-usb.py](../../scripts/diagnostico-usb.py)
 - **Testes:** [test/scripts/diagnostico-usb.test.js](../../test/scripts/diagnostico-usb.test.js)
 - **Evidências:**
-  - 2026-12-06 — teste_local: Script só de leitura com sounddevice/WDM no Windows (MME, DirectSound, WASAPI e WDM-KS; ASIO indisponível no wheel): listagem observou pares 01/02..31/32 da Soundcraft MADI-USB Combo card e 6 testes simulados em Node passaram (`test/scripts/diagnostico-usb.test.js`)
+  - 2026-12-06 — teste_local: Script só de leitura com sounddevice/WDM no Windows (MME, DirectSound, WASAPI e WDM-KS; ASIO indisponível no wheel): listagem observou pares 01/02..31/32 da Soundcraft MADI-USB Combo card e 7 testes simulados em Node passaram (`test/scripts/diagnostico-usb.test.js`)
 - **Limitações:**
   - Build padrão de sounddevice no Windows não inclui ASIO; captura WDM/WASAPI expõe pares estéreo (ex.: 27/28) exigindo separação explícita de canal
   - Mapeamento físico (T2) e captura com canal mutado (T1) ainda não executados na igreja
