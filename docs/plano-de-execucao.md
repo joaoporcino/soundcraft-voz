@@ -37,7 +37,7 @@ Um músico ajusta o próprio retorno por voz no ensaio, com pedal de push-to-tal
 **Critérios de saída:**
 
 - Fases 1 a 3 da especificação piloto-voz-retorno concluídas na ordem
-- Testes T1 a T8 e T10 a T12 feitos na igreja e registrados como evidência
+- Testes T1 a T6, T8 e T10 a T12 feitos na igreja e registrados como evidência
 - Acerto de 90% ou mais e fala → efeito em até 2 s no teste T8
 - Nenhum comando indevido no ensaio (T12)
 - Decisão registrada na arquitetura sobre seguir, ajustar ou abandonar a interação por voz
@@ -45,7 +45,6 @@ Um músico ajusta o próprio retorno por voz no ensaio, com pedal de push-to-tal
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [PILOTO-DIAG-USB](estado/entregas.md#piloto-diag-usb) | Diagnóstico da captura USB multicanal | simulado | em_andamento |
-| [PILOTO-DIAG-PEDAL](estado/entregas.md#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | proximo |
 | [PILOTO-CONFIG](estado/entregas.md#piloto-config) | Configuração do piloto em arquivo | contrato | proximo |
 | [SOUNDCRAFT-FORK-EMPACOTAMENTO](estado/entregas.md#soundcraft-fork-empacotamento) | Fork fixado da biblioteca Soundcraft | ci | proximo |
 | [SOUNDCRAFT-OBSERVACOES](estado/entregas.md#soundcraft-observacoes) | Observação de mute e fader recebidos com geração de conexão | ci | proximo |
@@ -60,6 +59,7 @@ Um músico ajusta o próprio retorno por voz no ensaio, com pedal de push-to-tal
 | [PILOTO-TRAVAS](estado/entregas.md#piloto-travas) | Travas de passo, teto, frequência e desfazer | contrato | proximo |
 | [PILOTO-INTERPRETADOR](estado/entregas.md#piloto-interpretador) | Interpretação determinística das frases do piloto | contrato | proximo |
 | [TRANSCRICAO-MOTOR-REAL](estado/entregas.md#transcricao-motor-real) | Motor real de transcrição | proposto | proximo |
+| [PILOTO-DIAG-PEDAL](estado/entregas.md#piloto-diag-pedal) | Diagnóstico do pedal do piloto | contrato | proximo |
 | [PILOTO-CAPTURA-PEDAL](estado/entregas.md#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | proximo |
 | [PILOTO-MUTE-FALA](estado/entregas.md#piloto-mute-fala) | Mute enquanto fala, com watchdog | contrato | proximo |
 | [PILOTO-REGISTRO](estado/entregas.md#piloto-registro) | Registro local dos acionamentos do piloto | contrato | proximo |

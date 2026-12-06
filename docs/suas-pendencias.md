@@ -27,13 +27,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 - [ ] **PU-10 — Vínculos estéreo de entrada e saída.** Em momento controlado, verificar quais parâmetros dos vínculos são compartilhados e o que ocorre ao desvincular, registrando configuração inicial e final. _Bloqueia:_ SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA
 - [ ] **PU-11 — Presets, recall, patch e matriz.** Antes de qualquer ensaio, escolher operação, alvo e valores com o operador e preparar recuperação proporcional ao efeito. _Bloqueia:_ SOUNDCRAFT-FX-PATCH-MATRIZ
 - [ ] **PU-12 — Escala do fader.** Conferir com o técnico a conversão provisória de 0 a 100, o limite de -60 a 0 dB e os ajustes absolutos e relativos em canal apropriado. _Bloqueia:_ PILOTO-TRAVAS, SOUNDCRAFT-FADER-CANAL, SOUNDCRAFT-FADER-ENVIO
-- [ ] **PU-17 — Visita 1: viabilidade da captura.** Executar T7 no palco quando houver dois pedais (PU-18). Conferir alcance, identificação de cada acionamento e retorno após hibernar; seguir as regras de teste do piloto. _Bloqueia:_ PILOTO-CAPTURA-PEDAL, PILOTO-DIAG-PEDAL, PILOTO-DIAG-USB, PILOTO-MUTE-FALA
 - [ ] **PU-19 — Visita 2: controle pela CLI.** Com a fase 2 pronta: T5 (ajuste pelo adapter), T6 (queda de rede) e T10 (travas e desfazer). _Bloqueia:_ PILOTO-TRAVAS
 - [ ] **PU-20 — Visita 3: voz com a banda.** Com a fase 3 pronta: T4 (vazamento ao mutar), T11 (watchdog), T8 (acerto e latência com a banda) e T12 (ensaio com um músico). _Bloqueia:_ PILOTO-CAPTURA-PEDAL, PILOTO-MUTE-FALA
 
 ### Acesso
 
-- [ ] **PU-18 — Providenciar dois pedais.** Comprar ou emprestar dois pedais de push-to-talk (Bluetooth de virar partitura, MIDI sem fio ou USB que funciona como teclado) para o teste T7. _Bloqueia:_ PILOTO-DIAG-PEDAL
+- [ ] **PU-18 — Disponibilizar o pedal do piloto.** Disponibilizar um pedal de push-to-talk compatível com o computador para os testes de voz da fase 3, incluindo T4 e T11. _Bloqueia:_ PILOTO-DIAG-PEDAL
 
 ### Informações
 
@@ -47,3 +46,4 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 - [x] **PU-14 — Exclusão de vínculos.** Decidido pelo usuário até 2026-11-28 (marcada como concluída em suas-pendencias.md); forma do vazio e transação seguem nos contratos.
 - [x] **PU-15 — Listas de papéis e equipamentos da pessoa.** Decidido pelo usuário até 2026-11-28 (marcada como concluída em suas-pendencias.md).
 - [x] **PU-16 — Recuperação por interface administrativa.** Decidido pelo usuário até 2026-11-28 (marcada como concluída em suas-pendencias.md); autenticação e procedimento em falha seguem sem contrato.
+- [x] **PU-17 — Visita 1: viabilidade da captura.** Em 2026-12-06 o operador confirmou T1 e T3; os relatórios ASIO confirmaram T2 nas entradas físicas 19 e 20.

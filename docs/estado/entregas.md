@@ -89,7 +89,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | --- | --- | --- | --- |
 | [CAPTURA-AUDIO](#captura-audio) | Captura de áudio | proposto | proximo |
 | [PILOTO-CAPTURA-PEDAL](#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | proximo |
-| [PILOTO-DIAG-PEDAL](#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | proximo |
+| [PILOTO-DIAG-PEDAL](#piloto-diag-pedal) | Diagnóstico do pedal do piloto | contrato | proximo |
 | [PILOTO-DIAG-USB](#piloto-diag-usb) | Diagnóstico da captura USB multicanal | simulado | em_andamento |
 | [PILOTO-INTERPRETADOR](#piloto-interpretador) | Interpretação determinística das frases do piloto | contrato | proximo |
 | [PILOTO-REGISTRO](#piloto-registro) | Registro local dos acionamentos do piloto | contrato | proximo |
@@ -825,10 +825,10 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 ### PILOTO-DIAG-PEDAL
 
-- **Título:** Diagnóstico de identificação dos pedais
+- **Título:** Diagnóstico do pedal do piloto
 - **Nível/andamento:** contrato / proximo
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
-- **Próximo passo:** Script só de leitura que mostra qual pedal (HID ou MIDI) foi acionado, distinguindo dois aparelhos iguais
+- **Próximo passo:** Na fase 3, diagnosticar acionamento e soltura do pedal configurado para o piloto
 
 ### PILOTO-DIAG-USB
 

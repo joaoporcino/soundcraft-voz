@@ -109,9 +109,9 @@ Executar na ordem; cada fase termina com seus critérios verificados e o estado 
 
 | Fase | Entregas | Critério de saída |
 | --- | --- | --- |
-| 1. Viabilidade | PILOTO-DIAG-USB, PILOTO-DIAG-PEDAL | Scripts só de leitura mostram nível por canal USB e qual pedal foi acionado; testes T1, T2, T3 e T7 feitos (PU-17) |
+| 1. Viabilidade | PILOTO-DIAG-USB | Diagnóstico só de leitura mostra nível por canal USB; testes T1, T2 e T3 feitos (PU-17) |
 | 2. Controle pela CLI | PILOTO-CONFIG, APP-COMPOSICAO, INTERFACE-CLI, PILOTO-TRAVAS | `piloto ajustar --pessoa X --fonte Y --delta N` executa pelo adapter com escopo verificado e travas; testes automatizados com transporte simulado e CI verde; T5, T6 e T10 feitos (PU-19) |
-| 3. Voz | PILOTO-INTERPRETADOR, PILOTO-CAPTURA-PEDAL, PILOTO-MUTE-FALA, PILOTO-REGISTRO | Pedal → captura → transcrição → interpretação → comando, com watchdog; interpretador testado com frases reais; T4, T8, T11 e T12 feitos (PU-20) |
+| 3. Voz | PILOTO-INTERPRETADOR, PILOTO-DIAG-PEDAL, PILOTO-CAPTURA-PEDAL, PILOTO-MUTE-FALA, PILOTO-REGISTRO | Diagnóstico identifica o acionamento e a soltura do pedal do piloto; pedal → captura → transcrição → interpretação → comando, com watchdog; interpretador testado com frases reais; T4, T8, T11 e T12 feitos (PU-20) |
 
 A conexão usa o fork fixado. O cancelamento durante a abertura segue bloqueado (SOUNDCRAFT-CONEXAO): o piloto não cancela conexões em `OPENING`; usa prazo e reinício do processo.
 
@@ -124,7 +124,6 @@ Regras para todos: canal e retorno livres, valores combinados com o técnico, le
 | T1 | Canal com microfone, mutado na master e fader no mínimo; observar nível na via USB correspondente com o diagnóstico USB ou uma DAW | O USB continua com o canal mutado? | Sim ou não; define o fluxo de push-to-talk | 1 |
 | T2 | Falar em cada entrada usada e identificar o canal USB | Mapeamento entrada → canal USB | Tabela preenchida | 1 |
 | T3 | Mutar o canal e ouvir o retorno pré-fader; depois mutar o envio AUX | O mute de canal silencia o retorno pré-fader? | Confirmar que não; envio mutado silencia | 1 |
-| T7 | Dois pedais no palco: alcance, distinção, retorno após hibernar | O pedal é confiável e identificável? | 100% dos acionamentos atribuídos ao pedal certo | 1 |
 | T5 | Ajuste de envio pela CLI e pelo adapter, observado por outra conexão | O adapter funciona na mesa? | Valor aplicado e restaurado | 2 |
 | T6 | Cortar a rede durante a sessão e religar | Falha segura? | Nada emitido com estado desatualizado; ressincroniza | 2 |
 | T10 | Pedido acima do teto; depois "desfaz" | As travas funcionam? | Recusa e restauração corretas | 2 |

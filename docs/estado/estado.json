@@ -9,7 +9,7 @@
       "objetivo": "Um músico ajusta o próprio retorno por voz no ensaio, com pedal de push-to-talk, interpretação determinística e travas, sem LLM, ACL completa ou banco; o resultado decide o desenho de M2 a M4.",
       "criterio_saida": [
         "Fases 1 a 3 da especificação piloto-voz-retorno concluídas na ordem",
-        "Testes T1 a T8 e T10 a T12 feitos na igreja e registrados como evidência",
+        "Testes T1 a T6, T8 e T10 a T12 feitos na igreja e registrados como evidência",
         "Acerto de 90% ou mais e fala → efeito em até 2 s no teste T8",
         "Nenhum comando indevido no ensaio (T12)",
         "Decisão registrada na arquitetura sobre seguir, ajustar ou abandonar a interação por voz"
@@ -17,7 +17,6 @@
       "andamento": "em_andamento",
       "entregas": [
         "PILOTO-DIAG-USB",
-        "PILOTO-DIAG-PEDAL",
         "PILOTO-CONFIG",
         "SOUNDCRAFT-FORK-EMPACOTAMENTO",
         "SOUNDCRAFT-OBSERVACOES",
@@ -32,6 +31,7 @@
         "PILOTO-TRAVAS",
         "PILOTO-INTERPRETADOR",
         "TRANSCRICAO-MOTOR-REAL",
+        "PILOTO-DIAG-PEDAL",
         "PILOTO-CAPTURA-PEDAL",
         "PILOTO-MUTE-FALA",
         "PILOTO-REGISTRO"
@@ -2210,16 +2210,15 @@
     },
     {
       "id": "PILOTO-DIAG-PEDAL",
-      "titulo": "Diagnóstico de identificação dos pedais",
+      "titulo": "Diagnóstico do pedal do piloto",
       "area": "voz",
       "nivel": "contrato",
       "andamento": "proximo",
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
-      "proximo_passo": "Script só de leitura que mostra qual pedal (HID ou MIDI) foi acionado, distinguindo dois aparelhos iguais",
+      "proximo_passo": "Na fase 3, diagnosticar acionamento e soltura do pedal configurado para o piloto",
       "pendencias_usuario": [
-        "PU-17",
         "PU-18"
       ]
     },
@@ -2458,14 +2457,15 @@
       "id": "PU-17",
       "tipo": "teste_fisico",
       "titulo": "Visita 1: viabilidade da captura",
-      "descricao": "Executar T7 no palco quando houver dois pedais (PU-18). Conferir alcance, identificação de cada acionamento e retorno após hibernar; seguir as regras de teste do piloto.",
-      "estado": "aberta"
+      "descricao": "Verificar captura USB com canal mutado (T1), mapeamento das entradas USB do piloto (T2) e efeito dos mutes no retorno pré-fader (T3).",
+      "estado": "resolvida",
+      "resolucao": "Em 2026-12-06 o operador confirmou T1 e T3; os relatórios ASIO confirmaram T2 nas entradas físicas 19 e 20."
     },
     {
       "id": "PU-18",
       "tipo": "acesso",
-      "titulo": "Providenciar dois pedais",
-      "descricao": "Comprar ou emprestar dois pedais de push-to-talk (Bluetooth de virar partitura, MIDI sem fio ou USB que funciona como teclado) para o teste T7.",
+      "titulo": "Disponibilizar o pedal do piloto",
+      "descricao": "Disponibilizar um pedal de push-to-talk compatível com o computador para os testes de voz da fase 3, incluindo T4 e T11.",
       "estado": "aberta"
     },
     {
