@@ -2166,7 +2166,7 @@
         {
           "tipo": "teste_local",
           "data": "2026-12-06",
-          "descricao": "Script só de leitura com sounddevice/WDM no Windows (MME, DirectSound, WASAPI e WDM-KS; ASIO indisponível no wheel): listagem observou pares 01/02..31/32 da Soundcraft MADI-USB Combo card e 7 testes simulados em Node passaram",
+          "descricao": "Listagem com sounddevice no Windows observou pares 01/02..31/32 da Soundcraft via WDM; 7 testes simulados em Node passaram",
           "ref": "test/scripts/diagnostico-usb.test.js"
         },
         {
@@ -2174,10 +2174,15 @@
           "data": "2026-12-06",
           "descricao": "A Harman descreve o envio USB DAW fixo a partir da entrada física 1 na via 11; as entradas 19 e 20 correspondem às vias 29 e 30",
           "ref": "https://help.harmanpro.com/ui-video-manual-series/how-to-set-up-the-ui24r-for-first-recording-with-a-daw-reaper-edition"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-06",
+          "descricao": "Com SD_ENABLE_ASIO=1, o diagnóstico listou Soundcraft USB Audio ASIO com 32 entradas a 48000 Hz",
+          "ref": "scripts/diagnostico-usb.py"
         }
       ],
       "limitacoes": [
-        "Build padrão de sounddevice no Windows não inclui ASIO; captura WDM/WASAPI expõe pares estéreo (ex.: 27/28) exigindo separação explícita de canal",
         "A captura do par 29/30 registrou níveis iguais nas duas vias e ainda não confirmou o mapeamento físico (T2)"
       ],
       "criterio_promocao": "Passar no CI em Windows e Linux (nível ci) e executar T1 e T2 na igreja (PU-17) para atingir nível fisico",

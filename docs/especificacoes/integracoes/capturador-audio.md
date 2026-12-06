@@ -59,6 +59,8 @@ O [manual local](../../referencias/Manual.pdf), seções 2.2 e 9.0.2, descreve a
 
 A [Harman orienta usar o driver multicanal com ASIO no Windows](https://help.harmanpro.com/en_US/ui24r-multitrack-recording-with-a-daw), com seleção mono na DAW. Se o backend WASAPI expuser as duas vias em uma entrada de dois canais, o capturador precisa selecionar a posição dentro do par. O nome e o índice do dispositivo não comprovam o mapeamento observado. Com sinal isolado nas entradas físicas 19 e 20, confirmar a reação em cada via separadamente no T2.
 
+No Windows, o pacote `sounddevice` instalado via `pip` pode carregar sua biblioteca PortAudio com ASIO por meio de `SD_ENABLE_ASIO=1`, definido antes da importação. `AsioSettings(channel_selectors=[28, 29])` seleciona as vias USB 29 e 30 num fluxo de duas entradas. [Instalação do sounddevice](https://python-sounddevice.readthedocs.io/en/latest/installation.html#asio-support) · [Seleção de canais ASIO](https://python-sounddevice.readthedocs.io/en/0.5.1/api/platform-specific-settings.html#sounddevice.AsioSettings).
+
 O formato de gravação em mídia USB citado pelo manual não determina, por si só, o formato do fluxo USB DAW. Ponto do sinal, influência de mute, fader e filtros, e existência de canais adicionais dependem de documentação específica e teste; não presumir que todos os sinais sejam secos ou pós-fader.
 
 ## Roteiro de verificação física — não executado
