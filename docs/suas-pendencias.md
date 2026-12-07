@@ -2,7 +2,7 @@
 nome: "Suas pendências"
 resumo: "Ações e decisões que dependem do usuário, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-06"
+ultima_alteracao: "2026-12-07"
 links_referencia: ["estado/estado.json","plano-de-execucao.md"]
 ---
 
@@ -27,7 +27,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 - [ ] **PU-10 — Vínculos estéreo de entrada e saída.** Em momento controlado, verificar quais parâmetros dos vínculos são compartilhados e o que ocorre ao desvincular, registrando configuração inicial e final. _Bloqueia:_ SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA
 - [ ] **PU-11 — Presets, recall, patch e matriz.** Antes de qualquer ensaio, escolher operação, alvo e valores com o operador e preparar recuperação proporcional ao efeito. _Bloqueia:_ SOUNDCRAFT-FX-PATCH-MATRIZ
 - [ ] **PU-12 — Escala do fader.** Conferir com o técnico a conversão provisória de 0 a 100, o limite de -60 a 0 dB e os ajustes absolutos e relativos em canal apropriado. _Bloqueia:_ PILOTO-TRAVAS, SOUNDCRAFT-FADER-CANAL, SOUNDCRAFT-FADER-ENVIO
-- [ ] **PU-17 — Viabilidade da captura e da supressão de fala.** Na igreja, confirmar o mapeamento de entrada para canal USB (T2). Se a solução de supressão exigir, combinar também T1 e T3; seguir as regras de teste da especificação. _Bloqueia:_ PILOTO-CAPTURA-PEDAL, PILOTO-DIAG-USB, PILOTO-MUTE-FALA
+- [ ] **PU-17 — Viabilidade da captura e da supressão de fala.** T1 e T3 foram confirmados pelo operador e T2 mediu entrada 19 → USB 29 e entrada 20 → USB 30. Confirmar se essas são as entradas de microfone do piloto (PU-21) e mapear por ASIO as demais vias que o piloto usar, se houver. _Bloqueia:_ PILOTO-CAPTURA-PEDAL, PILOTO-DIAG-USB, PILOTO-MUTE-FALA
 - [ ] **PU-19 — Teste de controle pela CLI.** Com a fatia de controle pronta, combinar T5, T6 e T10, incluindo alvos e valores e restauração observada. _Bloqueia:_ PILOTO-TRAVAS
 - [ ] **PU-20 — Avaliação de voz no ensaio.** Alinhar protocolo e critérios de T8 e combinar T8 e T12 com o fluxo de voz pronto. Se a solução com mute e watchdog for adotada, revisar e combinar também T4 e T11. _Bloqueia:_ PILOTO-AVALIACAO-ENSAIO, PILOTO-MUTE-FALA
 

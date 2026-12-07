@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { mkdtemp, rm, rmdir, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { criarCliCatalogo } from "../../src/interfaces/cli-catalogo.js";
 import { DespachanteOperacoes } from "../../src/interfaces/dispatch-operacoes.js";
 
@@ -121,7 +124,7 @@ test("o executável do piloto lista os comandos e mostra ajuda sem configuraçã
   });
   const raiz = executar("--help");
   assert.equal(raiz.status, 0, raiz.stderr);
-  for (const comando of ["observar", "simular-ajuste", "simular-sessao", "controlar-retorno"]) {
+  for (const comando of ["observar", "validar-config", "simular-ajuste", "simular-sessao", "controlar-retorno"]) {
     assert.ok(raiz.stdout.includes(comando));
   }
   const controle = executar("controlar-retorno", "-h");
@@ -132,4 +135,85 @@ test("o executável do piloto lista os comandos e mostra ajuda sem configuraçã
   assert.equal(errado.status, 2, errado.stderr);
   assert.equal(errado.stdout, "");
   assert.match(errado.stderr, /Valor inválido para --prazo-ms/);
+});
+
+test("validar-config roda sem acesso à rede e publica só os pares e travas de controle", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "soundcraft-config-"));
+  const arquivo = join(dir, "cenario.json");
+  t.after(async () => {
+    await rm(arquivo, { force: true });
+    await rmdir(dir);
+  });
+  const bloquearRede = encodeURIComponent(`
+    import { Socket } from "node:net";
+    Socket.prototype.connect = () => process.exit(97);
+    globalThis.WebSocket = class { constructor() { process.exit(97); } };
+  `);
+  const executar = (...args) => spawnSync(process.execPath, [
+    "--import", `data:text/javascript,${bloquearRede}`, "src/interfaces/cli-leitura.js", "validar-config", ...args,
+  ], { encoding: "utf8", timeout: 5000 });
+  const conteudoPrivado = "conteudo-sentinela-ficticio";
+  const config = {
+    mesa: { endereco: `${conteudoPrivado}.invalid`, biblioteca: "fork-fixado" },
+    pessoas: [{ id: "ana", nome: conteudoPrivado, aux_retorno: 3 }, { id: "bia", nome: "Bia", aux_retorno: 5 }],
+    fontes: [{ canal: 4, nomes: ["violão"] }, { canal: 8, nomes: ["teclado"] }],
+    travas: { passo: 5, passo_maximo: 10, teto: 60, comandos_por_minuto: 4, duracao_maxima_fala_ms: 8000 },
+    registro: { guardar_texto: false },
+  };
+
+  const args = ["--config", arquivo];
+  const ajuda = executar("--help");
+  assert.equal(ajuda.status, 0, ajuda.stderr);
+  assert.match(ajuda.stdout, /--config.+obrigatório/);
+  assert.match(ajuda.stdout, /--json/);
+  const semArquivo = executar("--json");
+  assert.equal(semArquivo.status, 2, semArquivo.stderr);
+  assert.equal(semArquivo.stdout, "");
+  assert.match(semArquivo.stderr, /--config/);
+  const ilegivel = executar(...args, "--json");
+  assert.equal(ilegivel.status, 1, ilegivel.stderr);
+  assert.equal(ilegivel.stderr, "");
+  assert.deepEqual(JSON.parse(ilegivel.stdout), { estado: "arquivo_ilegivel" });
+
+  await writeFile(arquivo, JSON.stringify(config));
+  const legivel = executar(...args);
+  assert.equal(legivel.status, 0, legivel.stderr);
+  assert.equal(legivel.stderr, "");
+  assert.match(legivel.stdout, /pessoa: 'ana'[\s\S]*canal: 4, aux: 3/);
+  assert.match(legivel.stdout, /pessoa: 'bia'[\s\S]*canal: 8, aux: 5/);
+  assert.match(legivel.stdout, /teto: 60, passo_maximo: 10, comandos_por_minuto: 4/);
+  assert.ok(!legivel.stdout.includes(conteudoPrivado));
+
+  const json = executar(...args, "--json");
+  assert.equal(json.status, 0, json.stderr);
+  assert.equal(json.stderr, "");
+  assert.deepEqual(JSON.parse(json.stdout), {
+    estado: "configuracao_valida",
+    pessoas: [
+      { pessoa: "ana", pares: [{ canal: 4, aux: 3 }, { canal: 8, aux: 3 }] },
+      { pessoa: "bia", pares: [{ canal: 4, aux: 5 }, { canal: 8, aux: 5 }] },
+    ],
+    travas: { teto: 60, passo_maximo: 10, comandos_por_minuto: 4 },
+  });
+
+  async function recusar(conteudo, esperado) {
+    await writeFile(arquivo, conteudo);
+    const resultado = executar(...args, "--json");
+    assert.equal(resultado.status, 1, resultado.stderr);
+    assert.equal(resultado.stderr, "");
+    assert.deepEqual(JSON.parse(resultado.stdout), esperado);
+  }
+  await recusar(`{"registro":"${conteudoPrivado}"`, { estado: "json_invalido" });
+  await recusar(JSON.stringify({ ...config, fontes: [...config.fontes, { canal: 9, nomes: ["VIOLAO"] }] }), {
+    estado: "campo_invalido", campo: "fontes[2].nomes[0]",
+  });
+  await recusar(JSON.stringify({ ...config, mesa: { ...config.mesa, biblioteca: conteudoPrivado } }), {
+    estado: "campo_invalido", campo: "mesa.biblioteca",
+  });
+  await recusar(JSON.stringify({ ...config, mesa: { ...config.mesa, biblioteca: "7.0.3" } }), {
+    estado: "biblioteca_incompativel", campo: "mesa.biblioteca",
+  });
+  const erroLegivel = executar(...args);
+  assert.equal(erroLegivel.status, 1, erroLegivel.stderr);
+  assert.match(erroLegivel.stdout, /biblioteca_incompativel.+mesa\.biblioteca/);
 });

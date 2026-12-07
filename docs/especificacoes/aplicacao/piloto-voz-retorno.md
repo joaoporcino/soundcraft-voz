@@ -2,7 +2,7 @@
 nome: "Piloto de voz no retorno"
 resumo: "Piloto incremental: leitura e controle de envio, captura, transcrição e ajuste de retorno por voz; acionamento e supressão de fala são avaliados durante o piloto."
 status: "em_construcao"
-ultima_alteracao: "2026-12-03"
+ultima_alteracao: "2026-12-07"
 links_referencia: ["../../estado/README.md", "../../arquitetura.md", "../integracoes/adapters/soundcraft-ui.md", "../../referencias/soundcraft-ui-biblioteca-7.0.3.md", "../../referencias/Manual.pdf"]
 ---
 ## Situação atual
@@ -145,6 +145,14 @@ O teste de integração da CLI deve exercitar o executável pai, worker real, fo
 
 A conexão usa o fork fixado. O cancelamento durante a abertura segue bloqueado (SOUNDCRAFT-CONEXAO): o piloto não cancela conexões em `OPENING`; usa prazo e reinício do processo.
 
+### Validação local da configuração
+
+`node src/interfaces/cli-leitura.js validar-config --config ARQUIVO` confere o arquivo para `controlar-retorno`. Usa o mesmo contrato de configuração e exige `fork-fixado`. A operação lê somente o arquivo local e funciona sem rede.
+
+A saída padrão é legível. Com `--json`, o comando emite um objeto por invocação. Código 0 retorna `estado: configuracao_valida`, `pessoas` (lista de `{pessoa, pares}` com o ID da pessoa e os pares `{canal, aux}` em índices iniciados em 1) e `travas` (`teto`, `passo_maximo` e `comandos_por_minuto`). Os pares representam a permissão do arquivo, sujeita à verificação de escopo e de observação na sessão.
+
+Código 1 retorna um resultado com `estado` igual a `arquivo_ilegivel`, `json_invalido`, `campo_invalido` ou `biblioteca_incompativel`. Os dois últimos incluem `campo`, com o caminho do primeiro campo recusado e índices de lista iniciados em 0. A raiz é indicada por `$`. O diagnóstico omite valores, o caminho do arquivo e erros brutos. Uma versão reconhecida pelo arquivo, mas incompatível com a sessão (`7.0.3`), é indicada em `mesa.biblioteca`. Erros de uso seguem as convenções da CLI.
+
 ### Primeiro ajuste simulado de envio
 
 O comando abaixo carrega um arquivo JSON do piloto e altera um único nível absoluto no simulador em memória.
@@ -179,11 +187,20 @@ A CLI escreve um resultado JSON por linha, na ordem dos pedidos, e continua apó
 
 A sessão recebe `ajustar` e `desfazer` nos mesmos formatos da simulação. `{"acao":"consultar","pessoa":"ana","fonte":4}` informa o nível observado e a disponibilidade do escopo sem alterar a mesa. Pedidos feitos fora de uma geração aberta ou que aguardaram e perderam sua geração produzem `conexao_indisponivel`. A sessão recusa nível indisponível, vínculo ou modo não confirmado e mudanças de revisão. O vínculo e modo observados devem apontar para um único par autorizado e coincidir com os campos que a fachada do fork usa. O nível de entrada da CLI é inteiro de 0 a 100. A comparação usa a escala linear e a restauração conserva o valor linear anterior recebido, inclusive quando ele representa uma fração de ponto.
 
+Na consulta, `escopo_negado` inclui o campo `motivo`. A sessão verifica, nesta ordem:
+
+- `topologia_indisponivel` quando faltam observações válidas da geração atual para vínculo do canal, vínculo do AUX ou modo do AUX.
+- `vinculo_estereo` quando o canal ou o AUX alvo está marcado como parte de um vínculo estéreo.
+- `aux_em_modo_matriz` quando o AUX alvo está em modo matriz.
+- `divergencia_estado_fork` quando o estado que a fachada usa difere da topologia observada.
+
+A escrita continua exigindo a resolução de um único par. `topologia_indisponivel` também cobre falha dessa resolução. As recusas de `ajustar` e `desfazer` conservam sua saída publicada.
+
 Cada tentativa habilita apenas uma escrita do setter de nível no socket ativo, com caminho e valor esperados. Pedidos nunca são reenviados pela sessão. Após a escrita, apenas uma leitura inbound do nível alvo, com nova revisão na mesma geração, permite retornar `observado`. A coincidência é observacional, sem atribuição causal. Perda de conexão, revisão concorrente incompatível, cancelamento ou falta de observação até o prazo produz `resultado_desconhecido`. A tentativa entra na cota e invalida o desfazer da pessoa. O envio fica indisponível até chegar uma nova leitura inbound. Pedido que já está no nível observado retorna `sem_alteracao`, sem escrita. Em queda, aguardar o fork reabrir e obter novas observações antes de solicitar outro ajuste. Se o fork encerrar a sessão sem tentar reabrir, iniciar outra invocação.
 
 A saída é JSON por linha. `sessao_iniciada` indica início da tentativa de conexão. A consulta indica quando o par está disponível. Código 0 indica término sem recusas e com encerramento confirmado, 1 indica falha, recusa ou interrupção e 2 indica argumentos inválidos. Encerramento com transporte pendente é informado como incerto e o processo que possui o fork termina.
 
-O ensaio automatizado `node --test test/interfaces/cli-controle-e2e.test.js` usa canal 4, AUX 3, teto 60 e endereço de loopback. Com nível inicial 50,25, ajusta para 55, recusa 70 e desfaz para 50,25. O cenário de queda suprime o retorno de uma tentativa e confirma que a conexão seguinte só recebe comandos novos depois de ressincronizar.
+O ensaio automatizado `node --test test/interfaces/cli-controle-e2e.test.js` usa canal 4, AUX 3, teto 60 e endereço de loopback. Com nível inicial 50,25, ajusta para 55, recusa 70 e desfaz para 50,25. Em T6, a conexão cai antes da resposta em dois cenários: a mesa aplica 55 ou conserva 50,25. Ambos retornam `resultado_desconhecido` sem reenvio e exigem nova observação na reconexão. O operador verifica o nível por segunda conexão, restaura exatamente 50,25 se houve mudança e confirma o nível inicial nos dois cenários.
 
 ## Testes na igreja
 

@@ -2,7 +2,7 @@
 nome: "Plano de execução"
 resumo: "Marcos, frentes em andamento, bloqueios e próximos passos da reconstrução, gerados a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-06"
+ultima_alteracao: "2026-12-07"
 links_referencia: ["estado/estado.json","estado/README.md","estado/entregas.md","suas-pendencias.md","arquitetura.md","historico/README.md"]
 ---
 
@@ -16,8 +16,8 @@ Limite: 3 simultâneas (3 em andamento).
 
 | ID | Título | Nível | Próximo passo |
 | --- | --- | --- | --- |
-| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | Preparar com o operador o cenário de T5 e T6, preservando o teste da composição de leitura |
-| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | fisico | Validar no CI o catálogo e a compatibilidade do executável. Combinar configuração, autorização e restauração para T5, T6 e T10. |
+| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | Combinar T5 e o ponto de interrupção da rede e verificação por segunda conexão em T6 com o operador |
+| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | fisico | Validar no CI a validação local, o diagnóstico e T6. Combinar configuração, autorização e restauração para T5, T6 e T10. |
 | [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | ci | Limitar a retenção de identificadores de geração e preparar a conferência de vínculos com o operador (PU-10) |
 
 ## Bloqueados

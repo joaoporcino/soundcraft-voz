@@ -1,7 +1,7 @@
 import { fork } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { executarCliControle, executarCliSessao, executarCliSimulacao } from "./cli-piloto.js";
+import { executarCliControle, executarCliSessao, executarCliSimulacao, executarCliValidacao } from "./cli-piloto.js";
 import { criarCliCatalogo } from "./cli-catalogo.js";
 import { DespachanteOperacoes } from "./dispatch-operacoes.js";
 import {
@@ -14,7 +14,7 @@ const GRACE_TERMINO_MS = 500;
 const TAMANHO_MAXIMO_RESPOSTA = 65_536;
 
 const catalogoPiloto = criarCatalogoOperacoesPiloto({
-  observar: observarMesa, simularAjuste: executarCliSimulacao,
+  observar: observarMesa, validarConfig: executarCliValidacao, simularAjuste: executarCliSimulacao,
   simularSessao: executarCliSessao, controlarRetorno: executarCliControle,
   erroUsoObservacao: { codigo: 1, resultado: envelopeFalha("argumentos_invalidos") },
 });

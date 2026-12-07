@@ -97,19 +97,33 @@ export function criarControleRetornoSoundcraft({ endereco, pares, prazoMs }) {
   let estadoFork;
   const store = ui.store.state$.subscribe((estado) => { estadoFork = estado; });
 
-  function observar({ canal, aux, geracao: esperada }) {
-    if (esperada === null || esperada !== geracaoAtual()) return { estado: "conexao_indisponivel" };
+  function diagnosticarEscopo(canal, aux, esperada) {
     const snapshot = topologia.snapshot();
-    if (snapshot?.geracaoAtiva !== esperada) return { estado: "escopo_negado" };
+    if (snapshot?.geracaoAtiva !== esperada) return "topologia_indisponivel";
     const { canais, auxs } = snapshot.observacoes;
+    const canalObservado = canais.find(({ indice }) => indice === canal);
+    const auxObservado = auxs.find(({ indice }) => indice === aux);
+    if (!canalObservado || !auxObservado) return "topologia_indisponivel";
+    if (canalObservado.stereoIndex !== -1 || auxObservado.stereoIndex !== -1) return "vinculo_estereo";
+    if (auxObservado.matrix !== 0) return "aux_em_modo_matriz";
+
     const escopo = resolverEscopoEnvioSoundcraft({
       geracaoAtiva: esperada, numeroCanal: canal, numeroAux: aux, limites: LIMITES,
-      observacoes: { canais, auxs: auxs.filter((item) => item.indice === aux || item.matrix === 0) },
+      observacoes: { canais, auxs: auxs.filter((item) => item.matrix === 0) },
     });
-    if (escopo?.pares.length !== 1 || estadoFork?.[`i.${canal - 1}.stereoIndex`] !== -1
-      || estadoFork?.[`a.${aux - 1}.stereoIndex`] !== -1 || estadoFork?.[`a.${aux - 1}.matrix`] !== 0) {
-      return { estado: "escopo_negado" };
+    if (escopo?.pares.length !== 1) return "topologia_indisponivel";
+    if (estadoFork?.[`i.${canal - 1}.stereoIndex`] !== canalObservado.stereoIndex
+      || estadoFork?.[`a.${aux - 1}.stereoIndex`] !== auxObservado.stereoIndex
+      || estadoFork?.[`a.${aux - 1}.matrix`] !== auxObservado.matrix) {
+      return "divergencia_estado_fork";
     }
+    return null;
+  }
+
+  function observar({ canal, aux, geracao: esperada }) {
+    if (esperada === null || esperada !== geracaoAtual()) return { estado: "conexao_indisponivel" };
+    const motivo = diagnosticarEscopo(canal, aux, esperada);
+    if (motivo) return { estado: "escopo_negado", motivo };
     const chave = chaveEnvio(canal, aux);
     const nivel = envios.get(chave)?.consultarNivelComRevisao();
     const incerta = leiturasIncertas.get(chave);

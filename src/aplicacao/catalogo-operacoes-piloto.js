@@ -24,7 +24,7 @@ function operacaoPiloto(id, caminho, descricao, parametros, executar, exposicaoC
 }
 
 export function criarCatalogoOperacoesPiloto({
-  observar, simularAjuste, simularSessao, controlarRetorno, erroUsoObservacao,
+  observar, validarConfig, simularAjuste, simularSessao, controlarRetorno, erroUsoObservacao,
 }) {
   const inteiroCanonico = /^(?:0|[1-9]\d*)(?![\s\S])/.source;
   const nivel = { minimo: 0, maximo: 100, formato: inteiroCanonico };
@@ -38,6 +38,8 @@ export function criarCatalogoOperacoesPiloto({
       parametro("aux", "inteiro", "Número do AUX.", { minimo: 1, maximo: 10, formato: inteiroCanonico }),
       parametro("prazo-ms", "inteiro", "Janela de observação em milissegundos.", prazo),
     ], observar, { ...SAIDA_LEGADA, erroUsoLegado: erroUsoObservacao }),
+    operacaoPiloto("validar_config_retorno_piloto", "validar-config",
+      "Confere o arquivo local para a sessão de controle, sem rede.", [config], validarConfig),
     operacaoPiloto("simular_ajuste_retorno_piloto", "simular-ajuste", "Simula um ajuste de nível do retorno.", [
       config,
       parametro("pessoa", "texto", "Identificador da pessoa na configuração."),

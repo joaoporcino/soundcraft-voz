@@ -4,7 +4,6 @@ const objeto = (valor) => valor !== null && typeof valor === "object" && !Array.
 const texto = (valor) => typeof valor === "string" && valor.trim().length > 0;
 const inteiro = (valor, minimo, maximo = Number.MAX_SAFE_INTEGER) =>
   Number.isSafeInteger(valor) && valor >= minimo && valor <= maximo;
-const unicos = (valores) => new Set(valores).size === valores.length;
 
 function enderecoValido(endereco) {
   return texto(endereco) && endereco.length <= 253
@@ -12,58 +11,114 @@ function enderecoValido(endereco) {
     && !/^[a-z][a-z\d+.-]*:\/\//i.test(endereco);
 }
 
-function pessoaValida(pessoa) {
-  if (!objeto(pessoa) || typeof pessoa.id !== "string" || !/^[a-z]+(?:-[a-z]+)*$/.test(pessoa.id)
-    || !texto(pessoa.nome) || !inteiro(pessoa.aux_retorno, 1, 10)
-    || (pessoa.canal_microfone !== undefined && !inteiro(pessoa.canal_microfone, 1, 24))
-    || (pessoa.canal_usb !== undefined && !inteiro(pessoa.canal_usb, 1))) return false;
-
-  return pessoa.pedal === undefined || (
-    objeto(pessoa.pedal) && ["hid", "midi"].includes(pessoa.pedal.tipo) && texto(pessoa.pedal.identificador)
-  );
-}
-
-function fonteValida(fonte) {
-  return objeto(fonte) && inteiro(fonte.canal, 1, 24)
-    && Array.isArray(fonte.nomes) && fonte.nomes.length > 0 && fonte.nomes.every(texto);
-}
-
-function travasValidas(travas) {
-  return objeto(travas)
-    && inteiro(travas.passo, 1, 100) && inteiro(travas.passo_maximo, 1, 100)
-    && travas.passo <= travas.passo_maximo
-    && inteiro(travas.teto, 0, 100) && inteiro(travas.comandos_por_minuto, 1)
-    && inteiro(travas.duracao_maxima_fala_ms, 1);
-}
-
 function normalizarNome(nome) {
   return nome.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 }
 
-export function validarConfigPiloto(config) {
-  if (!objeto(config) || !objeto(config.mesa) || !enderecoValido(config.mesa.endereco)
-    || !["fork-fixado", "7.0.3"].includes(config.mesa.biblioteca)
-    || !Array.isArray(config.pessoas) || !inteiro(config.pessoas.length, 1, 2)
-    || !config.pessoas.every(pessoaValida)
-    || !Array.isArray(config.fontes) || config.fontes.length === 0 || !config.fontes.every(fonteValida)
-    || !travasValidas(config.travas)
-    || !objeto(config.registro) || config.registro.guardar_texto !== false
-    || (config.transcricao !== undefined
-      && (!objeto(config.transcricao) || !texto(config.transcricao.modelo)))) return false;
+function registrarUnico(valores, valor) {
+  if (valores.has(valor)) return false;
+  valores.add(valor);
+  return true;
+}
 
-  const pedais = config.pessoas.filter((pessoa) => pessoa.pedal).map((pessoa) => pessoa.pedal.identificador);
-  const nomes = config.fontes.flatMap((fonte) => fonte.nomes.map(normalizarNome));
-  return unicos(config.pessoas.map((pessoa) => pessoa.id))
-    && unicos(config.pessoas.map((pessoa) => pessoa.aux_retorno))
-    && unicos(pedais) && unicos(config.fontes.map((fonte) => fonte.canal))
-    && nomes.every(texto) && unicos(nomes);
+function campoInvalidoPessoas(pessoas) {
+  if (!Array.isArray(pessoas) || !inteiro(pessoas.length, 1, 2)) return "pessoas";
+  const ids = new Set();
+  const retornos = new Set();
+  const pedais = new Set();
+  for (const [indice, pessoa] of pessoas.entries()) {
+    const campo = `pessoas[${indice}]`;
+    if (!objeto(pessoa)) return campo;
+    if (typeof pessoa.id !== "string" || !/^[a-z]+(?:-[a-z]+)*$/.test(pessoa.id)
+      || !registrarUnico(ids, pessoa.id)) return `${campo}.id`;
+    if (!texto(pessoa.nome)) return `${campo}.nome`;
+    if (!inteiro(pessoa.aux_retorno, 1, 10) || !registrarUnico(retornos, pessoa.aux_retorno)) {
+      return `${campo}.aux_retorno`;
+    }
+    if (pessoa.canal_microfone !== undefined && !inteiro(pessoa.canal_microfone, 1, 24)) {
+      return `${campo}.canal_microfone`;
+    }
+    if (pessoa.canal_usb !== undefined && !inteiro(pessoa.canal_usb, 1)) return `${campo}.canal_usb`;
+    const { pedal } = pessoa;
+    if (pedal === undefined) continue;
+    if (!objeto(pedal)) return `${campo}.pedal`;
+    if (!["hid", "midi"].includes(pedal.tipo)) return `${campo}.pedal.tipo`;
+    if (!texto(pedal.identificador) || !registrarUnico(pedais, pedal.identificador)) {
+      return `${campo}.pedal.identificador`;
+    }
+  }
+  return null;
+}
+
+function campoInvalidoFontes(fontes) {
+  if (!Array.isArray(fontes) || fontes.length === 0) return "fontes";
+  const canais = new Set();
+  const nomes = new Set();
+  for (const [indice, fonte] of fontes.entries()) {
+    const campo = `fontes[${indice}]`;
+    if (!objeto(fonte)) return campo;
+    if (!inteiro(fonte.canal, 1, 24) || !registrarUnico(canais, fonte.canal)) return `${campo}.canal`;
+    if (!Array.isArray(fonte.nomes) || fonte.nomes.length === 0) return `${campo}.nomes`;
+    for (const [indiceNome, nome] of fonte.nomes.entries()) {
+      const normalizado = texto(nome) && normalizarNome(nome);
+      if (!normalizado || !registrarUnico(nomes, normalizado)) return `${campo}.nomes[${indiceNome}]`;
+    }
+  }
+  return null;
+}
+
+function campoInvalidoConfigPiloto(config) {
+  if (!objeto(config)) return "$";
+  if (!objeto(config.mesa)) return "mesa";
+  if (!enderecoValido(config.mesa.endereco)) return "mesa.endereco";
+  if (!["fork-fixado", "7.0.3"].includes(config.mesa.biblioteca)) return "mesa.biblioteca";
+  const campo = campoInvalidoPessoas(config.pessoas) ?? campoInvalidoFontes(config.fontes);
+  if (campo) return campo;
+  const { travas, registro, transcricao } = config;
+  if (!objeto(travas)) return "travas";
+  if (!inteiro(travas.passo, 1, 100)) return "travas.passo";
+  if (!inteiro(travas.passo_maximo, travas.passo, 100)) return "travas.passo_maximo";
+  if (!inteiro(travas.teto, 0, 100)) return "travas.teto";
+  if (!inteiro(travas.comandos_por_minuto, 1)) return "travas.comandos_por_minuto";
+  if (!inteiro(travas.duracao_maxima_fala_ms, 1)) return "travas.duracao_maxima_fala_ms";
+  if (!objeto(registro)) return "registro";
+  if (registro.guardar_texto !== false) return "registro.guardar_texto";
+  if (transcricao !== undefined) {
+    if (!objeto(transcricao)) return "transcricao";
+    if (!texto(transcricao.modelo)) return "transcricao.modelo";
+  }
+  return null;
+}
+
+export function validarConfigPiloto(config) {
+  return campoInvalidoConfigPiloto(config) === null;
+}
+
+export function bibliotecaControleCompativel(config) {
+  return config.mesa.biblioteca === "fork-fixado";
+}
+
+export function paresConfiguradosPiloto({ pessoas, fontes }) {
+  return pessoas.map(({ id, aux_retorno: aux }) => ({
+    pessoa: id,
+    pares: fontes.map(({ canal }) => ({ canal, aux })),
+  }));
+}
+
+export async function lerConfigPiloto(caminho) {
+  let conteudo;
+  try { conteudo = await readFile(caminho, "utf8"); }
+  catch { return { estado: "arquivo_ilegivel" }; }
+
+  let config;
+  try { config = JSON.parse(conteudo); }
+  catch { return { estado: "json_invalido" }; }
+
+  const campo = campoInvalidoConfigPiloto(config);
+  return campo ? { estado: "campo_invalido", campo } : { config };
 }
 
 export async function carregarConfigPiloto(caminho) {
-  try {
-    const config = JSON.parse(await readFile(caminho, "utf8"));
-    return validarConfigPiloto(config) ? config : null;
-  } catch {
-    return null;
-  }
+  const { config } = await lerConfigPiloto(caminho);
+  return config ?? null;
 }

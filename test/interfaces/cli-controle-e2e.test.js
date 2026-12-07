@@ -19,6 +19,7 @@ const ajustar = (nivel) => ({ acao: "ajustar", pessoa: "ana", fonte: 4, nivel })
 const consultar = { acao: "consultar", pessoa: "ana", fonte: 4 };
 const desfazer = { acao: "desfazer", pessoa: "ana" };
 const alvo = { pessoa: "ana", canal: 4, aux: 3 };
+const mutacao = (frame) => /^3:::(SETD|SETS)\^/.test(frame);
 
 function enviarEstado(peer, nivel) {
   peer.enviar([CANAL_MONO, AUX_MONO, `${MODO_AUX}0`, `${NIVEL}${nivel}`]);
@@ -65,15 +66,16 @@ async function iniciar(t, ws) {
   assert.deepEqual(await ler(), { estado: "sessao_iniciada" });
   return {
     ler, enviar, pedir,
-    async aguardarConsulta(estado, nivel) {
+    async aguardarConsulta(estado, nivel, motivo) {
       const limite = performance.now() + 5_000;
       let ultima;
       do {
         ultima = await pedir(consultar);
-        if (ultima.estado === estado && (nivel === undefined || ultima.nivel === nivel)) return ultima;
+        if (ultima.estado === estado && (nivel === undefined || ultima.nivel === nivel)
+          && (motivo === undefined || ultima.motivo === motivo)) return ultima;
         await esperar(30);
       } while (performance.now() < limite);
-      assert.fail(`Esperava ${estado} ${nivel ?? ""}, recebi ${JSON.stringify(ultima)}`);
+      assert.fail(`Esperava ${estado} ${nivel ?? motivo ?? ""}, recebi ${JSON.stringify(ultima)}`);
     },
     async encerrar(codigo = 1) {
       filho.stdin.end();
@@ -105,29 +107,39 @@ test("T5 e T10 simulados usam o fork real, restauram valor fracionário e recusa
   const ws = criarServidorWebSocketLocal({
     aoConectar(peer) {
       conexao = peer;
-      setTimeout(() => enviarEstado(peer, 0.5025), 40).unref();
+      setTimeout(() => peer.enviar([CANAL_MONO, AUX_MONO, `${NIVEL}0.5025`]), 40).unref();
     },
     aoReceber(frame, peer) {
       if (frame.startsWith(`3:::${NIVEL}`)) peer.enviar([frame.slice(4)]);
     },
   });
   const cli = await iniciar(t, ws);
+  async function provarRecusa(motivo) {
+    const escritasAntes = ws.mensagensCliente.filter(mutacao);
+    assert.deepEqual(await cli.aguardarConsulta("escopo_negado", undefined, motivo), { estado: "escopo_negado", motivo });
+    assert.deepEqual(await cli.pedir(ajustar(55)), { estado: "escopo_negado" });
+    assert.deepEqual(ws.mensagensCliente.filter(mutacao), escritasAntes);
+  }
+
+  await provarRecusa("topologia_indisponivel");
+  conexao.enviar([`${MODO_AUX}0`]);
   await cli.aguardarConsulta("observado", 50.25);
 
   conexao.enviar([`${MODO_AUX}1`]);
-  await cli.aguardarConsulta("escopo_negado");
-  assert.equal((await cli.pedir(ajustar(55))).estado, "escopo_negado");
+  await provarRecusa("aux_em_modo_matriz");
   conexao.enviar([`${MODO_AUX}0`, "SETD^i.3.stereoIndex^0", "SETD^i.4.stereoIndex^1"]);
-  await cli.aguardarConsulta("escopo_negado");
-  assert.equal((await cli.pedir(ajustar(55))).estado, "escopo_negado");
-  conexao.enviar([CANAL_MONO, "SETD^i.4.stereoIndex^-1", `${NIVEL}NaN`]);
+  await provarRecusa("vinculo_estereo");
+  conexao.enviar([CANAL_MONO, "SETD^i.4.stereoIndex^-1"]);
+  await cli.aguardarConsulta("observado", 50.25);
+  conexao.enviar(["SETD^a.2.stereoIndex^0", "SETD^a.3.stereoIndex^1", "SETD^a.3.matrix^0"]);
+  await provarRecusa("vinculo_estereo");
+  conexao.enviar([AUX_MONO, "SETD^a.3.stereoIndex^-1", `${NIVEL}NaN`]);
   await cli.aguardarConsulta("observacao_indisponivel");
   assert.equal((await cli.pedir(ajustar(55))).estado, "observacao_indisponivel");
   conexao.enviar([`${NIVEL}0.5025`]);
   await cli.aguardarConsulta("observado", 50.25);
   conexao.enviar(["SETS^i.3.stereoIndex^-1"]);
-  await cli.aguardarConsulta("escopo_negado");
-  assert.equal((await cli.pedir(ajustar(55))).estado, "escopo_negado");
+  await provarRecusa("divergencia_estado_fork");
   conexao.enviar([CANAL_MONO]);
   await cli.aguardarConsulta("observado", 50.25);
 
@@ -144,11 +156,11 @@ test("T5 e T10 simulados usam o fork real, restauram valor fracionário e recusa
   assert.equal((await cli.pedir(ajustar(59))).estado, "frequencia_excedida");
   await cli.encerrar();
 
-  assert.deepEqual(ws.mensagensCliente.filter((frame) => /^3:::(SETD|SETS)\^/.test(frame)),
+  assert.deepEqual(ws.mensagensCliente.filter(mutacao),
     [0.55, 0.5025, 0.56, 0.58].map((valor) => `3:::${NIVEL}${valor}`));
 });
 
-test("T6 simulado invalida a geração, descarta pedidos antigos e exige estado novo ao reconectar", { timeout: 20_000 }, async (t) => {
+test("T6 simulado descarta pedidos da geração anterior e uma tentativa sem eco exige nova leitura", { timeout: 20_000 }, async (t) => {
   const novaConexao = Promise.withResolvers();
   const escritas = [];
   const ws = criarServidorWebSocketLocal({
@@ -157,7 +169,7 @@ test("T6 simulado invalida a geração, descarta pedidos antigos e exige estado 
       else novaConexao.resolve(peer);
     },
     aoReceber(frame, peer) {
-      if (!/^3:::(SETD|SETS)\^/.test(frame)) return;
+      if (!mutacao(frame)) return;
       escritas.push([peer.numero, frame]);
       if (peer.numero === 1) peer.derrubar();
       else if (frame !== `3:::${NIVEL}0.57`) peer.enviar([frame.slice(4)]);
@@ -170,7 +182,7 @@ test("T6 simulado invalida a geração, descarta pedidos antigos e exige estado 
   assert.equal((await cli.ler()).estado, "conexao_indisponivel");
 
   const peer = await novaConexao.promise;
-  await cli.aguardarConsulta("escopo_negado");
+  await cli.aguardarConsulta("escopo_negado", undefined, "topologia_indisponivel");
   assert.equal((await cli.pedir(ajustar(53))).estado, "escopo_negado");
   enviarEstado(peer, 0.51);
   await cli.aguardarConsulta("observado", 51);
@@ -186,3 +198,81 @@ test("T6 simulado invalida a geração, descarta pedidos antigos e exige estado 
     [1, `3:::${NIVEL}0.55`], [2, `3:::${NIVEL}0.56`], [2, `3:::${NIVEL}0.57`],
   ]);
 });
+
+for (const [cenario, aplicaAntesDaQueda] of [
+  ["mesa aplica o ajuste antes da queda", true],
+  ["mesa conserva o nível inicial após a queda", false],
+]) {
+  test(`T6 simulado: ${cenario}`, { timeout: 20_000 }, async (t) => {
+    const inicial = 0.5025;
+    const solicitado = 0.55;
+    const conexaoOperador = Promise.withResolvers();
+    const reconexaoCli = Promise.withResolvers();
+    const escritas = [];
+    let nivelMesa = inicial;
+    const ws = criarServidorWebSocketLocal({
+      aoConectar(peer) {
+        if (peer.numero === 1) setTimeout(() => enviarEstado(peer, nivelMesa), 40).unref();
+        else if (peer.numero === 2) conexaoOperador.resolve(peer);
+        else if (peer.numero === 3) reconexaoCli.resolve(peer);
+      },
+      aoReceber(frame, peer) {
+        if (!mutacao(frame)) return;
+        escritas.push([peer.numero, frame]);
+        if (peer.numero === 1) {
+          if (aplicaAntesDaQueda) nivelMesa = Number(frame.slice(`3:::${NIVEL}`.length));
+          peer.derrubar();
+        } else if (peer.numero === 2) {
+          nivelMesa = Number(frame.slice(`3:::${NIVEL}`.length));
+          peer.enviar([`${NIVEL}${nivelMesa}`]);
+          void reconexaoCli.promise.then((cliente) => cliente.enviar([`${NIVEL}${nivelMesa}`]));
+        }
+      },
+    });
+
+    const cli = await iniciar(t, ws);
+    await cli.aguardarConsulta("observado", 50.25);
+    const operador = new WebSocket(`ws://127.0.0.1:${ws.server.address().port}`);
+    t.after(() => operador.close());
+    await once(operador, "open", { signal: AbortSignal.timeout(5_000) });
+    const peerOperador = await conexaoOperador.promise;
+
+    async function lerComoOperador(acao) {
+      const leitura = once(operador, "message", { signal: AbortSignal.timeout(5_000) });
+      acao();
+      const [{ data }] = await leitura;
+      assert.ok(data.startsWith(`3:::${NIVEL}`));
+      return Number(data.slice(`3:::${NIVEL}`.length));
+    }
+    const lerNivelPelaMesa = () => lerComoOperador(() => peerOperador.enviar([`${NIVEL}${nivelMesa}`]));
+    assert.equal(await lerNivelPelaMesa(), inicial);
+
+    cli.enviar(ajustar(55), ajustar(54));
+    assert.deepEqual(await cli.ler(), { estado: "resultado_desconhecido" });
+    assert.deepEqual(await cli.ler(), { estado: "conexao_indisponivel" });
+    const cliente = await reconexaoCli.promise;
+    await cli.aguardarConsulta("escopo_negado", undefined, "topologia_indisponivel");
+    cliente.enviar([CANAL_MONO, AUX_MONO, `${MODO_AUX}0`]);
+    await cli.aguardarConsulta("observacao_indisponivel");
+    assert.deepEqual(await cli.pedir(ajustar(54)), { estado: "observacao_indisponivel" });
+
+    const depoisDaQueda = await lerNivelPelaMesa();
+    assert.equal(depoisDaQueda, aplicaAntesDaQueda ? solicitado : inicial);
+    cliente.enviar([`${NIVEL}${nivelMesa}`]);
+    await cli.aguardarConsulta("observado", aplicaAntesDaQueda ? 55 : 50.25);
+    assert.deepEqual(await cli.pedir(desfazer), { estado: "sem_ajuste_para_desfazer" });
+
+    const esperadas = [[1, `3:::${NIVEL}${solicitado}`]];
+    assert.deepEqual(escritas, esperadas);
+    if (depoisDaQueda !== inicial) {
+      const restaurar = `3:::${NIVEL}${inicial}`;
+      assert.equal(await lerComoOperador(() => operador.send(restaurar)), inicial);
+      esperadas.push([2, restaurar]);
+    }
+    assert.equal(await lerNivelPelaMesa(), inicial);
+    await cli.aguardarConsulta("observado", 50.25);
+    await cli.encerrar();
+    assert.equal(ws.upgradeCount, 3);
+    assert.deepEqual(escritas, esperadas);
+  });
+}

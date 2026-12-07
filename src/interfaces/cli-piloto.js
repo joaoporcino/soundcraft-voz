@@ -1,7 +1,28 @@
 import { createInterface } from "node:readline";
 import { once } from "node:events";
 import { ajustarRetornoSimulado, criarSessaoRetornoSimulado } from "../aplicacao/ajustar-retorno-simulado.js";
-import { carregarConfigPiloto } from "../integracoes/configuracao-piloto.js";
+import {
+  bibliotecaControleCompativel, carregarConfigPiloto, lerConfigPiloto, paresConfiguradosPiloto,
+} from "../integracoes/configuracao-piloto.js";
+
+export async function executarCliValidacao({ config: caminho }, { publicar }) {
+  const { config, ...falha } = await lerConfigPiloto(caminho);
+  if (!config) {
+    publicar(falha);
+    return 1;
+  }
+  if (!bibliotecaControleCompativel(config)) {
+    publicar({ estado: "biblioteca_incompativel", campo: "mesa.biblioteca" });
+    return 1;
+  }
+  const { teto, passo_maximo, comandos_por_minuto } = config.travas;
+  publicar({
+    estado: "configuracao_valida",
+    pessoas: paresConfiguradosPiloto(config),
+    travas: { teto, passo_maximo, comandos_por_minuto },
+  });
+  return 0;
+}
 
 export async function executarCliSimulacao({
   config: caminho, pessoa, fonte, nivel, "nivel-simulado": nivelSimulado,

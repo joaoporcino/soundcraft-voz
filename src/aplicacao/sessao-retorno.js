@@ -39,7 +39,10 @@ export function criarSessaoRetorno({ config, mesa, agora = () => performance.now
 
     const destino = { pessoa: pedido.pessoa, canal, aux };
     const observado = mesa.observar({ canal, aux, geracao });
-    if (observado.estado !== "observado") return { estado: observado.estado };
+    if (observado.estado !== "observado") {
+      const { estado, motivo } = observado;
+      return consultar && estado === "escopo_negado" && motivo ? { estado, motivo } : { estado };
+    }
     if (consultar) return { estado: "observado", destino, nivel: nivelEmPontos(observado.valor) };
 
     const instante = agora();

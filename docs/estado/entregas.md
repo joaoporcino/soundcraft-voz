@@ -2,7 +2,7 @@
 nome: "Entregas"
 resumo: "Todas as entregas com nível, evidências, limitações e próximos passos, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-06"
+ultima_alteracao: "2026-12-07"
 links_referencia: ["estado.json","README.md","../plano-de-execucao.md"]
 ---
 
@@ -227,6 +227,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-03 — teste_local: Ajuste absoluto em memória da fonte para o AUX do participante e recusa de teto, passo, vínculo, ausência de observação e mudança de revisão (`test/aplicacao/ajustar-retorno-simulado.test.js`)
   - 2026-12-06 — teste_local: Sessão aplica janela móvel por pessoa, ordena pedidos concorrentes, mantém histórico após recusa e desfaz uma vez com revisão exigida (`test/aplicacao/ajustar-retorno-simulado.test.js`)
   - 2026-12-06 — teste_local: Sobre o fork fixado e peer local, a CLI recusou teto, passo, frequência, revisão alterada e nível indisponível; restaurou exatamente 0,5025 após observar a alteração para 0,55. (`test/interfaces/cli-controle-e2e.test.js`)
+  - 2026-12-07 — teste_local: Nos dois desfechos de queda em T6, a sessão exigiu uma leitura de nível nova e manteve o desfazer indisponível após o resultado desconhecido. (`test/interfaces/cli-controle-e2e.test.js`)
 - **Limitações:**
   - A restauração cobre o último ajuste de nível confirmado da pessoa na mesma geração e revisão.
   - Resultado incerto consome cota e exige nova leitura do envio antes de outro ajuste.
@@ -275,10 +276,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-29 — ci: CI em Windows e Linux no commit 6a5f8a7 (resolvedor de escopo) ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Sete testes focados, com vínculos em ambos os eixos e comparação com o fan-out do fork em WebSocket falso
   - 2026-12-06 — teste_local: O resolvedor recebeu snapshot da geração ativa na sessão de controle. O peer local só recebeu escrita no par canal 4 → AUX 3 e não recebeu escrita nas recusas por vínculo ou modo matriz. (`test/interfaces/cli-controle-e2e.test.js`)
+  - 2026-12-07 — teste_local: O peer WebSocket local recebeu zero escritas nas consultas e tentativas recusadas por topologia incompleta, vínculo no canal ou AUX, modo matriz ou divergência com o fork. (`test/interfaces/cli-controle-e2e.test.js`)
 - **Limitações:**
   - O resolvedor descreve pares a partir do snapshot; a sessão do piloto aceita somente um par autorizado pela configuração.
 - **Critério de promoção:** Confirmar fisicamente a regra de propagação de vínculos (PU-10) antes de avaliar escopos mais amplos
-- **Próximo passo:** Conferir vínculos e modo no alvo combinado para o piloto e manter a recusa de mais de um par
+- **Próximo passo:** Conferir vínculos e modo no alvo autorizado de T5 antes do ajuste
 
 ### SOUNDCRAFT-FADER-CANAL
 
@@ -447,6 +449,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-02 — teste_local: Fonte de topologia observa só inbound$ (vínculos de entrada/AUX e modo matriz) por geração de transporte; 8 testes com streams simulados cobrem alteração, desconexão, reconexão, dados incompletos, callbacks tardios, status reentrante e composição com o resolvedor. npm test: 503 passam. (`test/integracoes/adapters/soundcraft-ui-topologia.test.js`)
   - 2026-12-02 — ci: Suíte com os testes de topologia do commit e23fc05 executada no CI de main em Windows e Linux (ba59fa9) ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46882900477](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46882900477))
   - 2026-12-06 — teste_local: A sessão local comparou o vínculo do canal, o vínculo do AUX e o modo matriz observados com o store da fachada do fork. Modo matriz, vínculo com mais de um par e divergência do store impediram escrita. (`test/interfaces/cli-controle-e2e.test.js`)
+  - 2026-12-07 — teste_local: A consulta distinguiu os quatro motivos do escopo negado. Após reconectar, exigiu vínculo e modo da nova geração antes de liberar a consulta do nível. (`test/interfaces/cli-controle-e2e.test.js`)
 - **Limitações:**
   - Conjunto de gerações cresce sem limite
   - A conferência com o store cobre apenas os campos do par solicitado no recorte do piloto.
@@ -857,7 +860,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Diagnóstico da captura USB multicanal
 - **Nível/andamento:** contrato / proximo
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
-- **Próximo passo:** Escolher driver (ASIO ou WDM) e biblioteca de captura no Windows; script só de leitura que lista dispositivos e mostra nível por canal USB
+- **Evidências:**
+  - 2026-12-06 — fisico: T1: o operador confirmou que a captura no DAW continuou com o canal mutado na master e o fader em −∞. (`7ba2139831a9e114cf40099137ab1a63dc30d33e`)
+  - 2026-12-06 — fisico: T2: ASIO direto separou entrada 19 → USB 29 e entrada 20 → USB 30 em rodadas de 10 s a 48 kHz sem descontinuidades. RMS nas vias USB 29/30 de −57,39/−112,81 dBFS para a entrada 19 e −106,51/−57,41 dBFS para a entrada 20. (`7ba2139831a9e114cf40099137ab1a63dc30d33e`)
+  - 2026-12-06 — fisico: T3: o operador confirmou que o mute do canal na master preservou o microfone no retorno pré-fader e que o mute do envio AUX silenciou esse retorno. (`7b886a7c3e2e24cf457e25f622f03981441cfd23`)
+  - 2026-12-06 — teste_local: Na frente USB, o diagnóstico listou 32 entradas a 48 kHz com Soundcraft USB Audio ASIO. Os testes com backend de captura simulado cobriram a seleção de vias ASIO, os medidores e as leituras da mesa antes e depois da captura. (`7ba2139831a9e114cf40099137ab1a63dc30d33e`)
+- **Limitações:**
+  - T2 mediu apenas as entradas 19 e 20.
+  - WASAPI apresentou níveis iguais no par USB 29/30 durante a rodada de identificação.
+- **Próximo passo:** Conferir os canais do piloto definidos em PU-21 com o mapa T2. Planejar a incorporação do diagnóstico ASIO e a conferência do relatório combinado de captura e estado na próxima captura autorizada.
 
 ### PILOTO-INTERPRETADOR
 
@@ -932,12 +943,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-03 — ci: CI Windows e Linux do commit 4710eb7 com CLI, fork e peer WebSocket local ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47161652690](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47161652690))
   - 2026-12-06 — fisico: A sessão de INTERFACE-CLI na Ui24R recebeu mute e nível de canal e envio pelo fork fixado na mesma geração e encerrou com confirmação. (`991d7ee`)
   - 2026-12-06 — teste_local: A sessão de controle combinou configuração, revisão inbound, topologia e fader do fork sobre servidor WebSocket local. A geração anterior foi descartada e a próxima exigiu novas observações. (`test/interfaces/cli-controle-e2e.test.js`)
+  - 2026-12-07 — teste_local: T6 perdeu a resposta após aplicar 55 e após descartar a escrita. Ambos produziram resultado desconhecido, sem reenvio e com nova observação após reconexão. Uma segunda conexão confirmou o nível e a restauração de 50,25. (`test/interfaces/cli-controle-e2e.test.js`)
 - **Limitações:**
   - Fontes de canal e envio têm ciclos de assinatura separados; consolidar sem perder isolamento e testes
   - Projeções e conjuntos de gerações não possuem limite de memória
   - A revisão do envio só cobre o estado recebido na conexão local.
 - **Critério de promoção:** Revisar aderência da leitura e delimitar retenção das projeções. Para o controle, registrar T5 e T6 autorizados com firmware, restauração observada por outra conexão e nova leitura após a queda.
-- **Próximo passo:** Preparar com o operador o cenário de T5 e T6, preservando o teste da composição de leitura
+- **Próximo passo:** Combinar T5 e o ponto de interrupção da rede e verificação por segunda conexão em T6 com o operador
 
 ### EXECUTOR-MUTE-ENVIO
 
@@ -974,13 +986,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-06 — fisico: Leitura autorizada na Ui24R pelo comando observar com fork fixado e janela de 5000 ms. Canal 17 com mute false, fader linear 0.5523450453. Envio para AUX 3 com mute false e nível 0. Os quatro campos vieram observados na mesma geração, encerramento confirmado e saída 0. Consulta somente de leitura. (`991d7ee`)
   - 2026-12-06 — teste_local: O comando controlar-retorno abriu sessão com fork fixado, resolveu participante e envio pela configuração, processou comandos JSONL e distinguiu observação, recusa, resultado desconhecido e encerramento. (`test/interfaces/cli-controle-e2e.test.js`)
   - 2026-12-07 — teste_local: Os quatro comandos do piloto passaram a receber parâmetros tipados pelo catálogo. O executável gerou ajuda sem sessão e manteve os contratos de saída. Novo registro apareceu na ajuda e executou sem mudança no parser. (`test/interfaces/cli-catalogo.test.js`)
+  - 2026-12-07 — teste_local: O executável publicou validar-config no catálogo, com ajuda e formatos texto e JSON. (`test/interfaces/cli-catalogo.test.js`)
+  - 2026-12-07 — teste_local: A consulta de controlar-retorno acrescentou motivo a escopo_negado e conservou a saída publicada dos pedidos de escrita. (`test/interfaces/cli-controle-e2e.test.js`)
 - **Limitações:**
   - Em observar, código zero confirma encerramento; o JSON informa se cada campo foi observado
   - Em controlar-retorno, a operação usa o arquivo de configuração do piloto e atua em um envio de nível por comando
   - Identidade e política de acesso para a interface administrativa permanecem sem contrato
   - Firmware da Ui24R a registrar para a execução de leitura de 06/12.
 - **Critério de promoção:** Registrar o firmware e revisar o contrato de observar para liberar a leitura; verificar T5, T6 e T10 com configuração física autorizada para promover controlar-retorno
-- **Próximo passo:** Validar no CI o catálogo e a compatibilidade do executável. Combinar configuração, autorização e restauração para T5, T6 e T10.
+- **Próximo passo:** Validar no CI a validação local, o diagnóstico e T6. Combinar configuração, autorização e restauração para T5, T6 e T10.
 
 ### INTERFACE-DISPATCH
 
@@ -1013,12 +1027,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** simulado / proximo
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
 - **Código:** [src/integracoes/configuracao-piloto.js](../../src/integracoes/configuracao-piloto.js)
-- **Testes:** [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js)
+- **Testes:** [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js)
 - **Evidências:**
   - 2026-12-03 — teste_local: Validação local de participantes, fontes, travas e campos opcionais e recusa de JSON inválido pela CLI (`test/aplicacao/ajustar-retorno-simulado.test.js`)
   - 2026-12-06 — teste_local: O processo da CLI carregou arquivo fictício com canal 4 e AUX 3 e o peer recebeu somente escritas daquele envio. Teto e frequência vieram do arquivo validado. (`test/interfaces/cli-controle-e2e.test.js`)
-- **Critério de promoção:** Passar no CI em Windows e Linux com controlar-retorno usando o arquivo do piloto em cenário de loopback
-- **Próximo passo:** Preparar o arquivo de configuração com os músicos, os retornos, as fontes e o teto definidos em PU-21
+  - 2026-12-07 — teste_local: Com conexão bloqueada no processo, validar-config exibiu pares e travas em texto e JSON, distinguindo falha de leitura, de JSON, de campo ou de biblioteca sem expor valores inválidos. (`test/interfaces/cli-catalogo.test.js`)
+- **Critério de promoção:** Passar no CI em Windows e Linux com validação offline e controle do retorno com arquivo fictício e WebSocket local
+- **Próximo passo:** Validar offline o arquivo de configuração preenchido com os dados de PU-21
 
 ### INSTALADOR
 
