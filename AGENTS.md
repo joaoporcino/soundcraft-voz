@@ -2,8 +2,8 @@
 nome: "Regras do projeto"
 resumo: "Regras operacionais para agentes e pessoas: fontes de verdade, fluxo de cada mudança, estado estruturado, definição de pronto e limites de segurança."
 status: "em_construcao"
-ultima_alteracao: "2026-12-03"
-links_referencia: ["docs/estado/README.md", "docs/plano-de-execucao.md", "docs/arquitetura.md", "docs/especificacoes/dominio/formato.md"]
+ultima_alteracao: "2026-12-07"
+links_referencia: ["docs/estado/README.md", "docs/plano-de-execucao.md", "docs/arquitetura.md", "docs/especificacoes/dominio/formato.md", "docs/especificacoes/interfaces/cli/especificacao.md"]
 ---
 # Regras do projeto
 
@@ -26,6 +26,9 @@ O sistema anterior foi retirado da árvore em 30/11/2026: o código está na tag
 
 1. **Localize a entrega** em `estado.json` (ou crie-a como `proposto`). Toda mudança de código pertence a uma entrega. **Prioridade:** o primeiro marco não concluído (menor número); dentro dele, a ordem da lista `entregas` do marco e as fases da especificação indicada nos critérios de saída. Trabalho fora do marco atual só com pedido do usuário ou para destravar o marco.
 2. **Confira o contrato** na especificação da entrega e as decisões da arquitetura. Se faltar decisão indispensável, registre uma pendência (`PU-xx`) e pergunte ao usuário; não invente comportamento. Se houver conflito, avise o usuário, resolva na fonte do contrato antes de implementar o comportamento afetado e siga com o trabalho independente.
+
+   **CLI.** Em toda rodada de trabalho que afete a CLI, é obrigatório abrir e ler a [especificação da CLI](docs/especificacoes/interfaces/cli/especificacao.md) antes de planejar a implementação ou alterar o código. Para comandos do M1, leia também a seção aplicável da [especificação do piloto](docs/especificacoes/aplicacao/piloto-voz-retorno.md).
+
 3. **Implemente e teste** na branch da frente (uma branch por entrega ou frente; não misture frentes no mesmo working tree).
 4. **Atualize `estado.json`**: `nivel`, `andamento`, `codigo`, `testes`, `evidencias`, `limitacoes`, `criterio_promocao`, `proximo_passo`. Rode `npm run estado`.
 5. **Atualize especificação ou arquitetura somente se o contrato ou uma decisão mudou.** Não edite documentos só para registrar progresso.
