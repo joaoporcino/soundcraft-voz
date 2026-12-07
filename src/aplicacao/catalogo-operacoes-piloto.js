@@ -25,13 +25,15 @@ function operacaoPiloto(id, caminho, descricao, parametros, executar, exposicaoC
 
 export function criarCatalogoOperacoesPiloto({
   observar, validarConfig, simularAjuste, simularSessao, controlarRetorno, testarJevRetorno, erroUsoObservacao,
-  registrarInstalacao, lerInstalacao,
+  registrarInstalacao, lerInstalacao, opcoesRetorno,
 }) {
   const inteiroCanonico = /^(?:0|[1-9]\d*)(?![\s\S])/.source;
   const nivel = { minimo: 0, maximo: 100, formato: inteiroCanonico };
   const prazo = { minimo: 250, maximo: 60_000 };
   const config = parametro("config", "texto", "Caminho do arquivo local do piloto.");
-  const repositorio = parametro("repositorio", "texto", "Caminho do repositório JSON da instalação.");
+  const repositorio = parametro("repositorio", "texto", "Caminho alternativo ao repositório local da instalação.", {
+    obrigatorio: false,
+  });
   const nivelSimulado = parametro("nivel-simulado", "inteiro", "Nível inicial da simulação.", nivel);
   return [
     operacaoPiloto(OBSERVAR_MESA_PILOTO, "observar", "Consulta mute e nível de um canal e do seu envio AUX.", [
@@ -77,5 +79,7 @@ export function criarCatalogoOperacoesPiloto({
       ], registrarInstalacao),
     operacaoPiloto("ler_instalacao", ["instalacao", "ler"],
       "Consulta o cadastro da instalação no repositório local.", [repositorio], lerInstalacao),
+    operacaoPiloto("opcoes_retorno_instalacao", ["instalacao", "opcoes-retorno"],
+      "Lista equipamentos, fontes e retornos cadastrados.", [repositorio], opcoesRetorno),
   ];
 }

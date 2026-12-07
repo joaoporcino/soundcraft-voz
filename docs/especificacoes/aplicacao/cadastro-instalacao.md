@@ -43,13 +43,16 @@ O documento guarda dados cadastrados. Campos de roteamento não informados podem
 
 ## Operações locais
 
-`instalacao registrar --arquivo ORIGEM --repositorio DESTINO` lê e valida o JSON de origem, depois chama `registrar(cadastro)` no repositório de destino. Cada destino guarda um documento. A pasta de destino deve existir. A publicação de um documento completo usa ligação exclusiva no mesmo sistema de arquivos. Destino existente, inclusive sob registro concorrente, é recusado com `cadastro_ja_existe`.
+A composição seleciona o repositório local da instalação. O caminho padrão é `dados/instalacao.local.json` relativo à raiz da aplicação. Os comandos aceitam `--repositorio CAMINHO` para selecionar outro arquivo na invocação. A pasta do destino deve existir.
 
-`instalacao ler --repositorio DESTINO` chama `ler()` e valida o documento retornado. A autorização dos dois comandos segue o contexto de execução local do despachante.
+`instalacao registrar --arquivo ORIGEM` lê e valida o JSON de origem, depois chama `registrar(cadastro)` no repositório selecionado. Cada destino guarda um documento. A publicação de um documento completo usa ligação exclusiva no mesmo sistema de arquivos. Destino existente, inclusive sob registro concorrente, é recusado com `cadastro_ja_existe`.
 
-Em caso de sucesso, o registro retorna `{estado: registrado, mesa}` com o ID da mesa, e a leitura retorna `{estado: lido, cadastro}`. Resultados de falha incluem `cadastro_ausente`, `arquivo_ilegivel`, `json_invalido`, `cadastro_invalido`, `cadastro_ja_existe` e `falha_gravacao`. `cadastro_invalido` inclui o caminho do campo ou item recusado. Os códigos de saída seguem a convenção da CLI.
+`instalacao ler` chama `ler()` e valida o documento retornado. `instalacao opcoes-retorno` usa a mesma leitura validada e publica `estado: lido`, `mesa` (ID), `equipamentos` (ID, nome e tipo), `fontes` (ID e nome do equipamento e canais de mesa informados) e `retornos` (medusa, via, saída lógica, porta física e situação). A situação é `mapeado` quando ambos os pontos da mesa estão resolvidos no cadastro. Nos demais casos, é `mapeamento_pendente` e mantém os valores desconhecidos como nulos. A consulta oferece dados para a escolha de retorno pelo operador local. O mapeamento cadastrado não concede permissão nem comprova sinal na mesa.
+
+Em caso de sucesso, o registro retorna `{estado: registrado, mesa}` com o ID da mesa, e a leitura completa retorna `{estado: lido, cadastro}`. A autorização dos comandos segue o contexto de execução local do despachante. Resultados de falha incluem `cadastro_ausente`, `arquivo_ilegivel`, `json_invalido`, `cadastro_invalido`, `cadastro_ja_existe` e `falha_gravacao`. `cadastro_invalido` inclui o caminho do campo ou item recusado. Os códigos de saída seguem a convenção da CLI.
 
 ## Critérios de aceite
 
 - Registrar e ler pelo executável com o mesmo repositório e obter o cadastro de volta, incluindo referências e pendências.
 - Recusar documento malformado, referência inexistente e cadastro duplicado. Dois registros concorrentes ao mesmo destino publicam um único documento completo.
+- Registrar e consultar opções sem informar repositório em cada comando. A consulta resolve as fontes a partir dos equipamentos e distingue um retorno mapeado de outro com patch pendente.

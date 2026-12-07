@@ -1,17 +1,17 @@
-import { consultarCadastroInstalacao, registrarCadastroInstalacao } from "../aplicacao/cadastro-instalacao.js";
-import { criarRepositorioInstalacaoJson } from "../integracoes/repositorio-instalacao-json.js";
-
-export async function executarCliRegistroInstalacao({ arquivo, repositorio }, { publicar }) {
-  const resultado = await registrarCadastroInstalacao({
-    origem: criarRepositorioInstalacaoJson(arquivo),
-    repositorio: criarRepositorioInstalacaoJson(repositorio),
-  });
+export async function executarCliRegistroInstalacao({ arquivo, repositorio }, { publicar, instalacao }) {
+  const resultado = await instalacao.registrar({ arquivo, destino: repositorio });
   publicar(resultado);
   return resultado.estado === "registrado" ? 0 : 1;
 }
 
-export async function executarCliConsultaInstalacao({ repositorio }, { publicar }) {
-  const resultado = await consultarCadastroInstalacao(criarRepositorioInstalacaoJson(repositorio));
+export async function executarCliConsultaInstalacao({ repositorio }, { publicar, instalacao }) {
+  const resultado = await instalacao.ler(repositorio);
+  publicar(resultado);
+  return resultado.estado === "lido" ? 0 : 1;
+}
+
+export async function executarCliOpcoesRetorno({ repositorio }, { publicar, instalacao }) {
+  const resultado = await instalacao.opcoesRetorno(repositorio);
   publicar(resultado);
   return resultado.estado === "lido" ? 0 : 1;
 }

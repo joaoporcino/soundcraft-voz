@@ -1058,14 +1058,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Cadastro e consulta da instalação em JSON
 - **Nível/andamento:** simulado / proximo
 - **Especificação:** [docs/especificacoes/aplicacao/cadastro-instalacao.md](../especificacoes/aplicacao/cadastro-instalacao.md)
-- **Código:** [src/dominio/instalacao/cadastro-instalacao.js](../../src/dominio/instalacao/cadastro-instalacao.js), [src/aplicacao/cadastro-instalacao.js](../../src/aplicacao/cadastro-instalacao.js), [src/integracoes/repositorio-instalacao-json.js](../../src/integracoes/repositorio-instalacao-json.js), [src/interfaces/cli-instalacao.js](../../src/interfaces/cli-instalacao.js)
+- **Código:** [src/dominio/instalacao/cadastro-instalacao.js](../../src/dominio/instalacao/cadastro-instalacao.js), [src/aplicacao/cadastro-instalacao.js](../../src/aplicacao/cadastro-instalacao.js), [src/aplicacao/composicao-instalacao.js](../../src/aplicacao/composicao-instalacao.js), [src/integracoes/repositorio-instalacao-json.js](../../src/integracoes/repositorio-instalacao-json.js), [src/interfaces/cli-instalacao.js](../../src/interfaces/cli-instalacao.js)
 - **Testes:** [test/interfaces/cli-instalacao-e2e.test.js](../../test/interfaces/cli-instalacao-e2e.test.js)
 - **Evidências:**
   - 2026-12-07 — teste_local: Processos distintos registraram e releram uma instalação fictícia. A CLI recusou JSON inválido, referência a porta inexistente e um dos dois registros concorrentes, preservando o documento vencedor. (`test/interfaces/cli-instalacao-e2e.test.js`)
+  - 2026-12-07 — teste_local: A composição registrou, leu e consultou opções usando o mesmo repositório padrão. O teste distinguiu retorno mapeado de retorno pendente e verificou a seleção explícita de outro arquivo. (`test/interfaces/cli-instalacao-e2e.test.js`)
 - **Limitações:**
   - A porta registra um documento por arquivo. A publicação exclusiva exige suporte a hard links no sistema de arquivos de destino.
 - **Critério de promoção:** Executar no CI em Windows e Linux o registro exclusivo concorrente e a leitura do mesmo documento pelo executável.
-- **Próximo passo:** Definir o vínculo de equipamento e retorno por músico e compor as escolhas sobre o cadastro de instalação.
+- **Próximo passo:** Usar a consulta de opções para definir e registrar o vínculo de equipamento e retorno de cada músico.
 
 ### INSTALADOR
 

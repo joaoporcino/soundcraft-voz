@@ -6,6 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { criarComposicaoInstalacao } from "../../src/aplicacao/composicao-instalacao.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 
 const executarProcesso = promisify(execFile);
@@ -57,11 +58,16 @@ async function preparar(t) {
 }
 
 async function rodar(...args) {
+  return rodarComInstalacao(undefined, ...args);
+}
+
+async function rodarComInstalacao(instalacao, ...args) {
   let stdout = "";
   let stderr = "";
   const codigo = await executarCli(["instalacao", ...args, "--json"], {
     stdout: { write: (saida) => { stdout += saida; } },
     stderr: { write: (saida) => { stderr += saida; } },
+    instalacao,
   });
   assert.equal(stderr, "");
   return { codigo, resultado: JSON.parse(stdout) };
@@ -78,11 +84,62 @@ test("executável registra e lê o cadastro em JSON por processos distintos", { 
   const ajuda = await exec("--help");
   assert.match(ajuda.stdout, /registrar/);
   assert.match(ajuda.stdout, /\bler\b/);
+  assert.match(ajuda.stdout, /opcoes-retorno/);
   const registro = await exec("registrar", "--arquivo", arquivo, "--repositorio", repositorio, "--json");
   assert.deepEqual(JSON.parse(registro.stdout), { estado: "registrado", mesa: "mesa-teste" });
   const consulta = await exec("ler", "--repositorio", repositorio, "--json");
   assert.deepEqual(JSON.parse(consulta.stdout), { estado: "lido", cadastro: exemplo() });
   assert.deepEqual(JSON.parse(await readFile(repositorio, "utf8")), exemplo());
+});
+
+test("a composição usa o mesmo repositório padrão para registrar, ler e resolver as opções do retorno", async (t) => {
+  const { caminho } = await preparar(t);
+  const arquivo = caminho("origem.json");
+  const repositorio = caminho("instalacao.local.json");
+  const cadastro = exemplo();
+  cadastro.mesa.portas.push({ id: "porta-aux-1", tipo: "saida_aux" });
+  cadastro.equipamentos[1].portas.push({ id: "palco-02" }, { id: "mesa-02" });
+  cadastro.equipamentos[1].vias.push({ numero: 2, pontoPalco: "palco-02", pontoLadoMesa: "mesa-02" });
+  cadastro.retornosDeOuvido.push({
+    medusa: "medusa-teste", via: 2, saidaLogicaMesa: "aux-1", portaFisicaMesa: "porta-aux-1",
+  });
+  await writeFile(arquivo, JSON.stringify(cadastro));
+  const instalacao = criarComposicaoInstalacao({ caminhoPadrao: repositorio });
+  const rodarPadrao = (...args) => rodarComInstalacao(instalacao, ...args);
+  assert.deepEqual(await rodarPadrao("opcoes-retorno"), {
+    codigo: 1, resultado: { estado: "cadastro_ausente" },
+  });
+  assert.deepEqual(await rodarPadrao("registrar", "--arquivo", arquivo), {
+    codigo: 0, resultado: { estado: "registrado", mesa: "mesa-teste" },
+  });
+  assert.deepEqual(await rodarPadrao("ler"), { codigo: 0, resultado: { estado: "lido", cadastro } });
+  assert.deepEqual(await rodarPadrao("opcoes-retorno"), {
+    codigo: 0,
+    resultado: {
+      estado: "lido",
+      mesa: "mesa-teste",
+      equipamentos: [
+        { id: "fonte-teste", nome: "Fonte fictícia", tipo: "instrumento" },
+        { id: "medusa-teste", nome: "Medusa fictícia", tipo: "multicabo" },
+      ],
+      fontes: [{ equipamento: "fonte-teste", nome: "Fonte fictícia", canaisMesaInformados: [1] }],
+      retornos: [
+        {
+          medusa: "medusa-teste", via: 1, saidaLogicaMesa: null, portaFisicaMesa: null,
+          situacao: "mapeamento_pendente",
+        },
+        {
+          medusa: "medusa-teste", via: 2, saidaLogicaMesa: "aux-1", portaFisicaMesa: "porta-aux-1",
+          situacao: "mapeado",
+        },
+      ],
+    },
+  });
+  const outro = caminho("outro.json");
+  await writeFile(outro, JSON.stringify(exemplo("Outra instalação")));
+  const consulta = await rodarPadrao("opcoes-retorno", "--repositorio", outro);
+  assert.equal(consulta.codigo, 0);
+  assert.equal(consulta.resultado.fontes[0].nome, "Outra instalação");
 });
 
 test("CLI distingue ausência, JSON inválido e referência incorreta antes de registrar", async (t) => {

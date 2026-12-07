@@ -5,8 +5,9 @@ import {
   executarCliControle, executarCliExperimentoJev, executarCliSessao, executarCliSimulacao, executarCliValidacao,
 } from "./cli-piloto.js";
 import { criarCliCatalogo } from "./cli-catalogo.js";
-import { executarCliConsultaInstalacao, executarCliRegistroInstalacao } from "./cli-instalacao.js";
+import { executarCliConsultaInstalacao, executarCliOpcoesRetorno, executarCliRegistroInstalacao } from "./cli-instalacao.js";
 import { DespachanteOperacoes } from "./dispatch-operacoes.js";
+import { criarComposicaoInstalacao } from "../aplicacao/composicao-instalacao.js";
 import {
   contextoOperadorPiloto, criarCatalogoOperacoesPiloto, OBSERVAR_MESA_PILOTO,
 } from "../aplicacao/catalogo-operacoes-piloto.js";
@@ -21,6 +22,7 @@ const catalogoPiloto = criarCatalogoOperacoesPiloto({
   simularSessao: executarCliSessao, controlarRetorno: executarCliControle,
   testarJevRetorno: executarCliExperimentoJev,
   registrarInstalacao: executarCliRegistroInstalacao, lerInstalacao: executarCliConsultaInstalacao,
+  opcoesRetorno: executarCliOpcoesRetorno,
   erroUsoObservacao: { codigo: 1, resultado: envelopeFalha("argumentos_invalidos") },
 });
 const cli = criarCliCatalogo(catalogoPiloto, { programa: "node src/interfaces/cli-leitura.js" });
@@ -219,6 +221,7 @@ export async function executarCli(argv, {
   workerPath = WORKER_PATH,
   ambiente = process.env,
   fetchJev = globalThis.fetch,
+  instalacao = criarComposicaoInstalacao(),
   sinalAbortar,
   solicitarSaidaAposPublicar,
 } = {}) {
@@ -227,7 +230,7 @@ export async function executarCli(argv, {
     stderr,
     despachar(pedido, publicar) {
       const contexto = {
-        stdin, publicar, forkProcess, workerPath, ambiente, fetchJev, sinalAbortar, solicitarSaidaAposPublicar,
+        stdin, publicar, forkProcess, workerPath, ambiente, fetchJev, instalacao, sinalAbortar, solicitarSaidaAposPublicar,
       };
       const despachante = new DespachanteOperacoes(catalogoPiloto.filter(({ exposicao }) => exposicao.cli)
         .map(({ id, autorizar, executar }) => ({

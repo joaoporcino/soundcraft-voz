@@ -1029,6 +1029,7 @@
       "codigo": [
         "src/dominio/instalacao/cadastro-instalacao.js",
         "src/aplicacao/cadastro-instalacao.js",
+        "src/aplicacao/composicao-instalacao.js",
         "src/integracoes/repositorio-instalacao-json.js",
         "src/interfaces/cli-instalacao.js"
       ],
@@ -1041,13 +1042,19 @@
           "data": "2026-12-07",
           "descricao": "Processos distintos registraram e releram uma instalação fictícia. A CLI recusou JSON inválido, referência a porta inexistente e um dos dois registros concorrentes, preservando o documento vencedor.",
           "ref": "test/interfaces/cli-instalacao-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-07",
+          "descricao": "A composição registrou, leu e consultou opções usando o mesmo repositório padrão. O teste distinguiu retorno mapeado de retorno pendente e verificou a seleção explícita de outro arquivo.",
+          "ref": "test/interfaces/cli-instalacao-e2e.test.js"
         }
       ],
       "limitacoes": [
         "A porta registra um documento por arquivo. A publicação exclusiva exige suporte a hard links no sistema de arquivos de destino."
       ],
       "criterio_promocao": "Executar no CI em Windows e Linux o registro exclusivo concorrente e a leitura do mesmo documento pelo executável.",
-      "proximo_passo": "Definir o vínculo de equipamento e retorno por músico e compor as escolhas sobre o cadastro de instalação."
+      "proximo_passo": "Usar a consulta de opções para definir e registrar o vínculo de equipamento e retorno de cada músico."
     },
     {
       "id": "BANCO-LOCAL-ARQUIVO",
