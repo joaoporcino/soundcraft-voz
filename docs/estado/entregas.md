@@ -104,6 +104,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [APP-COMPOSICAO](#app-composicao) | Composição da aplicação | fisico | em_andamento |
+| [ESCOLHA-RETORNO-LOCAL](#escolha-retorno-local) | Cadastro de músicos e escolha local de retorno | simulado | proximo |
 | [EXECUTOR-MUTE-ENVIO](#executor-mute-envio) | Executor isolado de mute de envio | ci | proximo |
 | [INTERFACE-CLI](#interface-cli) | CLI da reconstrução | fisico | em_andamento |
 | [INTERFACE-DISPATCH](#interface-dispatch) | Despachante de operações das interfaces | ci | proximo |
@@ -969,6 +970,22 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Critério de promoção:** Revisar aderência da leitura e delimitar retenção das projeções. Para o controle, registrar T5 e T6 autorizados com firmware, restauração observada por outra conexão e nova leitura após a queda.
 - **Próximo passo:** Combinar T5 e o ponto de interrupção da rede e verificação por segunda conexão em T6 com o operador
 
+### ESCOLHA-RETORNO-LOCAL
+
+- **Título:** Cadastro de músicos e escolha local de retorno
+- **Nível/andamento:** simulado / proximo
+- **Depende de:** CADASTRO-INSTALACAO-JSON, INTERFACE-CLI
+- **Especificação:** [docs/especificacoes/aplicacao/escolha-retorno-local.md](../especificacoes/aplicacao/escolha-retorno-local.md)
+- **Código:** [src/aplicacao/escolha-retorno-local.js](../../src/aplicacao/escolha-retorno-local.js)
+- **Testes:** [test/interfaces/cli-instalacao-e2e.test.js](../../test/interfaces/cli-instalacao-e2e.test.js)
+- **Evidências:**
+  - 2026-12-07 — teste_local: O comando soundcraft registrou e recuperou escolhas em arquivo temporário. Dois músicos fictícios conservaram retornos independentes, com recusa de via e AUX já atribuídos, fonte inexistente e trava de escrita ocupada. (`test/interfaces/cli-instalacao-e2e.test.js`)
+- **Limitações:**
+  - Cadastro em contexto de operador local. Via com mapeamento pendente é uma preferência gravada, sem resolução de AUX.
+  - Uma interrupção abrupta pode deixar a trava de escrita local para verificação do operador.
+- **Critério de promoção:** Passar no CI em Windows e Linux com registro e recuperação de escolhas pelo executável e recusa de conflitos.
+- **Próximo passo:** Registrar fontes e níveis desejados por músico e compor a operação de ajuste pelo mesmo caso de uso.
+
 ### EXECUTOR-MUTE-ENVIO
 
 - **Título:** Executor isolado de mute de envio
@@ -991,7 +1008,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** fisico / em_andamento
 - **Depende de:** APP-COMPOSICAO
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/indice.md](../especificacoes/interfaces/indice.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
-- **Código:** [src/interfaces/cli-leitura.js](../../src/interfaces/cli-leitura.js), [src/interfaces/cli-leitura-worker.js](../../src/interfaces/cli-leitura-worker.js), [src/interfaces/cli-piloto.js](../../src/interfaces/cli-piloto.js), [src/interfaces/cli-catalogo.js](../../src/interfaces/cli-catalogo.js), [src/aplicacao/catalogo-operacoes-piloto.js](../../src/aplicacao/catalogo-operacoes-piloto.js)
+- **Código:** [src/interfaces/cli-leitura.js](../../src/interfaces/cli-leitura.js), [src/interfaces/soundcraft.js](../../src/interfaces/soundcraft.js), [src/interfaces/cli-leitura-worker.js](../../src/interfaces/cli-leitura-worker.js), [src/interfaces/cli-piloto.js](../../src/interfaces/cli-piloto.js), [src/interfaces/cli-catalogo.js](../../src/interfaces/cli-catalogo.js), [src/aplicacao/catalogo-operacoes-piloto.js](../../src/aplicacao/catalogo-operacoes-piloto.js)
 - **Testes:** [test/interfaces/cli-leitura.test.js](../../test/interfaces/cli-leitura.test.js), [test/interfaces/cli-leitura-e2e.test.js](../../test/interfaces/cli-leitura-e2e.test.js), [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js)
 - **Evidências:**
   - 2026-12-03 — teste_local: CLI de leitura testada com processos e transporte simulados, inclusive encerramento de filho Node pendente

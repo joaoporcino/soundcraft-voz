@@ -6,7 +6,11 @@
   "engines": {
     "node": ">=22.13.0"
   },
+  "bin": {
+    "soundcraft": "./src/interfaces/soundcraft.js"
+  },
   "scripts": {
+    "soundcraft": "node src/interfaces/soundcraft.js",
     "docs:check": "node scripts/check-docs.js",
     "docs:map": "node scripts/generate-domain-map.js",
     "docs:map:check": "node scripts/generate-domain-map.js --check",

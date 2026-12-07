@@ -11,6 +11,7 @@ import { executarCli } from "../../src/interfaces/cli-leitura.js";
 
 const executarProcesso = promisify(execFile);
 const CLI = fileURLToPath(new URL("../../src/interfaces/cli-leitura.js", import.meta.url));
+const SOUNDCRAFT = fileURLToPath(new URL("../../src/interfaces/soundcraft.js", import.meta.url));
 
 function exemplo(nome = "Fonte fictícia") {
   return {
@@ -62,9 +63,13 @@ async function rodar(...args) {
 }
 
 async function rodarComInstalacao(instalacao, ...args) {
+  return rodarCli(["instalacao", ...args], instalacao);
+}
+
+async function rodarCli(args, instalacao) {
   let stdout = "";
   let stderr = "";
-  const codigo = await executarCli(["instalacao", ...args, "--json"], {
+  const codigo = await executarCli([...args, "--json"], {
     stdout: { write: (saida) => { stdout += saida; } },
     stderr: { write: (saida) => { stderr += saida; } },
     instalacao,
@@ -90,6 +95,80 @@ test("executável registra e lê o cadastro em JSON por processos distintos", { 
   const consulta = await exec("ler", "--repositorio", repositorio, "--json");
   assert.deepEqual(JSON.parse(consulta.stdout), { estado: "lido", cadastro: exemplo() });
   assert.deepEqual(JSON.parse(await readFile(repositorio, "utf8")), exemplo());
+});
+
+test("soundcraft registra músicos e recupera escolhas pelo mesmo cadastro local", { timeout: 20_000 }, async (t) => {
+  const { caminho } = await preparar(t);
+  const arquivo = caminho("origem.json");
+  const repositorio = caminho("instalacao.json");
+  const cadastro = exemplo();
+  cadastro.equipamentos.push({ id: "teclado", nome: "Teclado fictício", tipo: "instrumento" });
+  cadastro.fontesNoMixer.push({ equipamento: "teclado", canaisMesaInformados: [2] });
+  cadastro.equipamentos[1].portas.push({ id: "palco-02" }, { id: "mesa-02" }, { id: "palco-03" }, { id: "mesa-03" });
+  cadastro.equipamentos[1].vias.push(
+    { numero: 2, pontoPalco: "palco-02", pontoLadoMesa: "mesa-02" },
+    { numero: 3, pontoPalco: "palco-03", pontoLadoMesa: "mesa-03" },
+  );
+  cadastro.mesa.portas.push({ id: "porta-aux-1", tipo: "saida_aux" });
+  cadastro.retornosDeOuvido.push(
+    { medusa: "medusa-teste", via: 2, saidaLogicaMesa: "aux-1", portaFisicaMesa: "porta-aux-1" },
+    { medusa: "medusa-teste", via: 3, saidaLogicaMesa: "aux-1", portaFisicaMesa: "porta-aux-1" },
+  );
+  await writeFile(arquivo, JSON.stringify(cadastro));
+
+  const instalacao = criarComposicaoInstalacao({ caminhoPadrao: repositorio });
+  const cli = (...args) => rodarCli(args, instalacao);
+  const publico = (...args) => executarProcesso(process.execPath, [SOUNDCRAFT, ...args], {
+    encoding: "utf8", timeout: 8000, windowsHide: true,
+  });
+  const ajuda = await publico("--help");
+  assert.match(ajuda.stdout, /Uso: soundcraft/);
+  assert.match(ajuda.stdout, /\bensaio\b/);
+  assert.match(ajuda.stdout, /\bretorno\b/);
+
+  assert.equal((await cli("instalacao", "registrar", "--arquivo", arquivo)).codigo, 0);
+  for (const [id, nome] of [["ana", "Ana fictícia"], ["bruno", "Bruno fictício"]]) {
+    const registrado = await cli("ensaio", "registrar-musico", "--id", id, "--nome", nome);
+    assert.deepEqual(registrado, {
+      codigo: 0, resultado: { estado: "musico_registrado", musico: { id, nome, papeis: [], equipamentos: [] } },
+    });
+  }
+  const escolher = (musico, equipamento, via) => [
+    "retorno", "escolher", "--musico", musico, "--equipamento", equipamento, "--medusa", "medusa-teste", "--via", via,
+  ];
+  const registro = await publico(...escolher("ana", "fonte-teste", "1"), "--repositorio", repositorio, "--json");
+  assert.equal(JSON.parse(registro.stdout).situacao, "mapeamento_pendente");
+  const escolhaBruno = await cli(...escolher("bruno", "teclado", "2"));
+  assert.equal(escolhaBruno.resultado.situacao, "mapeado");
+  assert.deepEqual(await cli(...escolher("ana", "teclado", "3")), {
+    codigo: 1, resultado: { estado: "retorno_em_uso" },
+  });
+  assert.deepEqual(await cli(...escolher("bruno", "teclado", "1")), {
+    codigo: 1, resultado: { estado: "retorno_em_uso" },
+  });
+  assert.deepEqual(await cli(...escolher("ana", "sem-fonte", "1")), {
+    codigo: 1, resultado: { estado: "equipamento_indisponivel" },
+  });
+  assert.deepEqual(await cli(...escolher("desconhecido", "teclado", "1")), {
+    codigo: 1, resultado: { estado: "musico_nao_cadastrado" },
+  });
+
+  const consulta = await publico("retorno", "consultar", "--musico", "ana", "--repositorio", repositorio, "--json");
+  assert.deepEqual(JSON.parse(consulta.stdout), {
+    estado: "lido", escolha: { musico: "ana", equipamento: "fonte-teste", medusa: "medusa-teste", via: 1 },
+    saidaLogicaMesa: null, portaFisicaMesa: null, situacao: "mapeamento_pendente",
+  });
+  const depois = await cli("retorno", "consultar", "--musico", "bruno");
+  assert.deepEqual(depois.resultado, { ...escolhaBruno.resultado, estado: "lido" });
+
+  await writeFile(caminho("instalacao.json.lock"), "");
+  assert.deepEqual(await cli(...escolher("ana", "teclado", "1")), {
+    codigo: 1, resultado: { estado: "repositorio_ocupado" },
+  });
+  const salvo = JSON.parse(await readFile(repositorio, "utf8"));
+  assert.deepEqual(salvo.conexoesPortas, cadastro.conexoesPortas);
+  assert.equal(salvo.escolhasRetorno[0].equipamento, "fonte-teste");
+  assert.equal(salvo.escolhasRetorno.length, 2);
 });
 
 test("a composição usa o mesmo repositório padrão para registrar, ler e resolver as opções do retorno", async (t) => {

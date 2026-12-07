@@ -26,6 +26,7 @@ function operacaoPiloto(id, caminho, descricao, parametros, executar, exposicaoC
 export function criarCatalogoOperacoesPiloto({
   observar, validarConfig, simularAjuste, simularSessao, controlarRetorno, testarJevRetorno, erroUsoObservacao,
   registrarInstalacao, lerInstalacao, opcoesRetorno,
+  registrarMusico, escolherRetorno, consultarEscolha,
 }) {
   const inteiroCanonico = /^(?:0|[1-9]\d*)(?![\s\S])/.source;
   const nivel = { minimo: 0, maximo: 100, formato: inteiroCanonico };
@@ -34,6 +35,7 @@ export function criarCatalogoOperacoesPiloto({
   const repositorio = parametro("repositorio", "texto", "Caminho alternativo ao repositório local da instalação.", {
     obrigatorio: false,
   });
+  const musico = parametro("musico", "texto", "Identificador do músico cadastrado.");
   const nivelSimulado = parametro("nivel-simulado", "inteiro", "Nível inicial da simulação.", nivel);
   return [
     operacaoPiloto(OBSERVAR_MESA_PILOTO, "observar", "Consulta mute e nível de um canal e do seu envio AUX.", [
@@ -81,5 +83,21 @@ export function criarCatalogoOperacoesPiloto({
       "Consulta o cadastro da instalação no repositório local.", [repositorio], lerInstalacao),
     operacaoPiloto("opcoes_retorno_instalacao", ["instalacao", "opcoes-retorno"],
       "Lista equipamentos, fontes e retornos cadastrados.", [repositorio], opcoesRetorno),
+    operacaoPiloto("registrar_musico_local", ["ensaio", "registrar-musico"],
+      "Cadastra um músico na instalação local.", [
+        parametro("id", "texto", "Identificador do músico."),
+        parametro("nome", "texto", "Nome do músico."),
+        repositorio,
+      ], registrarMusico),
+    operacaoPiloto("escolher_retorno_local", ["retorno", "escolher"],
+      "Salva o equipamento e a via de retorno escolhidos para o músico.", [
+        musico,
+        parametro("equipamento", "texto", "ID do equipamento que consta como fonte no mixer."),
+        parametro("medusa", "texto", "ID da medusa que contém a via de retorno."),
+        parametro("via", "inteiro", "Número da via de retorno.", { minimo: 1 }),
+        repositorio,
+      ], escolherRetorno),
+    operacaoPiloto("consultar_escolha_retorno_local", ["retorno", "consultar"],
+      "Consulta a escolha do músico e a situação do retorno.", [musico, repositorio], consultarEscolha),
   ];
 }

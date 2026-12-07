@@ -62,7 +62,7 @@ A primeira invocação mostra a descrição, os parâmetros obrigatórios, os ti
 
 ### Compatibilidade do piloto
 
-O executável atual é `node src/interfaces/cli-leitura.js`. Os caminhos `observar`, `simular-ajuste`, `simular-sessao` e `controlar-retorno` são registrados no catálogo. Eles preservam as opções existentes e usam JSON ou JSONL por padrão. `--json` explicita esse formato e `--texto` seleciona saída legível. Comandos novos usam texto por padrão, salvo contrato de compatibilidade. As opções globais de ajuda e formato pertencem à CLI e não entram no pedido tipado.
+O pacote expõe `soundcraft` como executável. No repositório, `npm run soundcraft -- COMANDO` invoca a mesma CLI. A entrada `node src/interfaces/cli-leitura.js` permanece disponível. Os caminhos `observar`, `simular-ajuste`, `simular-sessao` e `controlar-retorno` são registrados no catálogo. Eles preservam as opções existentes e usam JSON ou JSONL por padrão. `--json` explicita esse formato e `--texto` seleciona saída legível. Comandos novos usam texto por padrão, salvo contrato de compatibilidade. As opções globais de ajuda e formato pertencem à CLI e não entram no pedido tipado.
 
 Em modo JSON, erros de argumentos mantêm o envelope dos quatro comandos do piloto. Para `observar` o erro de argumentos conserva o código 1. Em comandos novos, caminho ou argumentos inválidos retornam código 2 e diagnóstico em `stderr`. A ajuda termina com código zero, inclusive para grupos, sem abrir arquivo de configuração, resolver operador ou despachar.
 
@@ -75,7 +75,7 @@ Cadastre futuras operações na composição da aplicação, com ID, descrição
 | Marco | Aplicação da especificação |
 | --- | --- |
 | M1 | Derivar comandos, opções e ajuda do catálogo, e usar o despachante com o contexto local do piloto. Registrar [`observar`](../../aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada), [`validar-config`](../../aplicacao/piloto-voz-retorno.md#validação-local-da-configuração), [`simular-ajuste`](../../aplicacao/piloto-voz-retorno.md#primeiro-ajuste-simulado-de-envio), [`simular-sessao`](../../aplicacao/piloto-voz-retorno.md#sessão-de-ajuste-simulado) e [`controlar-retorno`](../../aplicacao/piloto-voz-retorno.md#sessão-de-controle-do-retorno) com seus contratos do piloto. |
-| M2 | Compor mute e fader com o catálogo compartilhado, identidade confiável e ACL persistida. Cada efeito segue o escopo observado e as verificações do executor. O [cadastro local da instalação](../../aplicacao/cadastro-instalacao.md) oferece registro e consulta pelo grupo `instalacao`. |
+| M2 | Compor mute e fader com o catálogo compartilhado, identidade confiável e ACL persistida. Cada efeito segue o escopo observado e as verificações do executor. O [cadastro local da instalação](../../aplicacao/cadastro-instalacao.md) usa o grupo `instalacao`. O [cadastro de músicos e suas escolhas](../../aplicacao/escolha-retorno-local.md) usa os grupos `ensaio` e `retorno`. |
 | M3 | Se a CLI expuser texto livre, encaminhá-lo ao harness. A proposta validada chega ao mesmo fluxo de comandos tipados. O [ensaio Jev de retorno](../../aplicacao/jev-retorno-experimental.md) usa uma intenção fixa e mesa simulada. |
 | M4 | A entrada de voz segue sua própria origem e regras de etapa. As operações autorizadas podem ser reutilizadas pela CLI e pelo fluxo de voz. |
 
@@ -87,7 +87,7 @@ Cadastre futuras operações na composição da aplicação, com ID, descrição
 
 ## Decisões abertas
 
-O empacotamento do executável, a complementação de comandos no shell e a identidade de operador ficam para as entregas que precisarem dessas decisões. A integração com o harness deve reaproveitar os contratos de operação registrados pela aplicação.
+A distribuição do pacote, a complementação de comandos no shell e a identidade de operador ficam para as entregas que precisarem dessas decisões. A integração com o harness deve reaproveitar os contratos de operação registrados pela aplicação.
 
 ## Referências
 

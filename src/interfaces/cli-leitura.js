@@ -5,7 +5,10 @@ import {
   executarCliControle, executarCliExperimentoJev, executarCliSessao, executarCliSimulacao, executarCliValidacao,
 } from "./cli-piloto.js";
 import { criarCliCatalogo } from "./cli-catalogo.js";
-import { executarCliConsultaInstalacao, executarCliOpcoesRetorno, executarCliRegistroInstalacao } from "./cli-instalacao.js";
+import {
+  executarCliConsultaInstalacao, executarCliConsultarEscolha, executarCliEscolherRetorno,
+  executarCliOpcoesRetorno, executarCliRegistrarMusico, executarCliRegistroInstalacao,
+} from "./cli-instalacao.js";
 import { DespachanteOperacoes } from "./dispatch-operacoes.js";
 import { criarComposicaoInstalacao } from "../aplicacao/composicao-instalacao.js";
 import {
@@ -23,9 +26,12 @@ const catalogoPiloto = criarCatalogoOperacoesPiloto({
   testarJevRetorno: executarCliExperimentoJev,
   registrarInstalacao: executarCliRegistroInstalacao, lerInstalacao: executarCliConsultaInstalacao,
   opcoesRetorno: executarCliOpcoesRetorno,
+  registrarMusico: executarCliRegistrarMusico, escolherRetorno: executarCliEscolherRetorno,
+  consultarEscolha: executarCliConsultarEscolha,
   erroUsoObservacao: { codigo: 1, resultado: envelopeFalha("argumentos_invalidos") },
 });
 const cli = criarCliCatalogo(catalogoPiloto, { programa: "node src/interfaces/cli-leitura.js" });
+const cliSoundcraft = criarCliCatalogo(catalogoPiloto, { programa: "soundcraft" });
 
 function parametrosLeitura({ endereco, canal, aux, "prazo-ms": prazoObservacaoMs }) {
   return {
@@ -222,10 +228,11 @@ export async function executarCli(argv, {
   ambiente = process.env,
   fetchJev = globalThis.fetch,
   instalacao = criarComposicaoInstalacao(),
+  entrada = cli,
   sinalAbortar,
   solicitarSaidaAposPublicar,
 } = {}) {
-  return cli.executar(argv, {
+  return entrada.executar(argv, {
     stdout,
     stderr,
     despachar(pedido, publicar) {
@@ -243,25 +250,27 @@ export async function executarCli(argv, {
   });
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
-  const argv = process.argv.slice(2);
+export async function iniciarCli(argv, { nomePublico = false } = {}) {
   const abortar = new AbortController();
   const abortarPorSinal = () => abortar.abort();
   process.once("SIGINT", abortarPorSinal);
   process.once("SIGTERM", abortarPorSinal);
   let saidaAposPublicar = false;
-  executarCli(argv, {
-    sinalAbortar: abortar.signal,
-    solicitarSaidaAposPublicar: () => { saidaAposPublicar = true; },
-  })
-    .then((codigo) => {
-      process.exitCode = codigo;
-      // O processo de controle possui o fork. Confirma a saída antes de eliminar
-      // temporizadores de reconexão que o fork pode conservar após prazo incerto.
-      if (saidaAposPublicar) process.stdout.write("", () => process.exit(codigo));
-    })
-    .finally(() => {
-      process.removeListener("SIGINT", abortarPorSinal);
-      process.removeListener("SIGTERM", abortarPorSinal);
+  try {
+    const codigo = await executarCli(argv, {
+      entrada: nomePublico ? cliSoundcraft : cli,
+      sinalAbortar: abortar.signal,
+      solicitarSaidaAposPublicar: () => { saidaAposPublicar = true; },
     });
+    process.exitCode = codigo;
+    // Confirma a saída antes de eliminar temporizadores de reconexão do fork.
+    if (saidaAposPublicar) process.stdout.write("", () => process.exit(codigo));
+  } finally {
+    process.removeListener("SIGINT", abortarPorSinal);
+    process.removeListener("SIGTERM", abortarPorSinal);
+  }
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+  await iniciarCli(process.argv.slice(2));
 }

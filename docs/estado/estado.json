@@ -52,6 +52,7 @@
       "andamento": "proximo",
       "entregas": [
         "CADASTRO-INSTALACAO-JSON",
+        "ESCOLHA-RETORNO-LOCAL",
         "BANCO-LOCAL-ARQUIVO",
         "PERSIST-ACESSO",
         "ACL-CONCESSOES",
@@ -1057,6 +1058,40 @@
       "proximo_passo": "Usar a consulta de opções para definir e registrar o vínculo de equipamento e retorno de cada músico."
     },
     {
+      "id": "ESCOLHA-RETORNO-LOCAL",
+      "titulo": "Cadastro de músicos e escolha local de retorno",
+      "area": "interfaces",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "depende_de": [
+        "CADASTRO-INSTALACAO-JSON",
+        "INTERFACE-CLI"
+      ],
+      "spec": [
+        "docs/especificacoes/aplicacao/escolha-retorno-local.md"
+      ],
+      "codigo": [
+        "src/aplicacao/escolha-retorno-local.js"
+      ],
+      "testes": [
+        "test/interfaces/cli-instalacao-e2e.test.js"
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-07",
+          "descricao": "O comando soundcraft registrou e recuperou escolhas em arquivo temporário. Dois músicos fictícios conservaram retornos independentes, com recusa de via e AUX já atribuídos, fonte inexistente e trava de escrita ocupada.",
+          "ref": "test/interfaces/cli-instalacao-e2e.test.js"
+        }
+      ],
+      "limitacoes": [
+        "Cadastro em contexto de operador local. Via com mapeamento pendente é uma preferência gravada, sem resolução de AUX.",
+        "Uma interrupção abrupta pode deixar a trava de escrita local para verificação do operador."
+      ],
+      "criterio_promocao": "Passar no CI em Windows e Linux com registro e recuperação de escolhas pelo executável e recusa de conflitos.",
+      "proximo_passo": "Registrar fontes e níveis desejados por músico e compor a operação de ajuste pelo mesmo caso de uso."
+    },
+    {
       "id": "BANCO-LOCAL-ARQUIVO",
       "titulo": "Banco local SQLite em arquivo",
       "area": "persistencia",
@@ -1602,6 +1637,7 @@
       "proximo_passo": "Validar no CI a validação local, o diagnóstico e T6. Combinar configuração, autorização e restauração para T5, T6 e T10.",
       "codigo": [
         "src/interfaces/cli-leitura.js",
+        "src/interfaces/soundcraft.js",
         "src/interfaces/cli-leitura-worker.js",
         "src/interfaces/cli-piloto.js",
         "src/interfaces/cli-catalogo.js",

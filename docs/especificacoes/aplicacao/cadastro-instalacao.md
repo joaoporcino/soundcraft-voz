@@ -32,6 +32,8 @@ Registrar e consultar um levantamento de instalação, incluindo mesa, equipamen
     {"nome": "conexoesPortas", "tipo": "lista", "restricoes": "Obrigatória. extremidadeA e extremidadeB referenciam portas existentes por equipamento e porta. Um par de extremidades distintas só pode aparecer uma vez, em qualquer ordem. sentidoSinal informado deve usar A_para_B, B_para_A, bidirecional ou desconhecido."},
     {"nome": "fontesNoMixer", "tipo": "lista", "restricoes": "Obrigatória. Cada item referencia equipamento cadastrado e contém canaisMesaInformados com um ou mais inteiros positivos distintos. origemDoPatch pode permanecer nula."},
     {"nome": "retornosDeOuvido", "tipo": "lista", "restricoes": "Obrigatória. Cada item referencia uma medusa e uma via existente. O par medusa e via é único. saidaLogicaMesa e portaFisicaMesa referenciam saídas da mesa ou são nulas quando desconhecidas."},
+    {"nome": "musicos", "tipo": "lista", "restricoes": "Opcional. Pessoas cadastradas localmente. Ausência equivale a lista vazia."},
+    {"nome": "escolhasRetorno", "tipo": "lista", "restricoes": "Opcional. Escolha atual de equipamento e via por músico. Ausência equivale a lista vazia."},
     {"nome": "referencias", "tipo": "objeto", "restricoes": "Opcional. Informações documentais fornecidas pelo operador."},
     {"nome": "pendencias", "tipo": "lista", "restricoes": "Opcional. Itens com assunto e confirmar em texto."}
   ],
@@ -40,6 +42,8 @@ Registrar e consultar um levantamento de instalação, incluindo mesa, equipamen
 ```
 
 O documento guarda dados cadastrados. Campos de roteamento não informados podem permanecer pendentes. A consulta preserva campos descritivos adicionais e continua disponível com a mesa desconectada.
+
+As coleções opcionais `musicos` e `escolhasRetorno` seguem o [contrato de escolha local](escolha-retorno-local.md).
 
 ## Operações locais
 

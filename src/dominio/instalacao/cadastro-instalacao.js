@@ -1,3 +1,5 @@
+import { criarPessoa } from "../pessoas/pessoa.js";
+
 const objeto = (valor) => valor !== null && typeof valor === "object" && !Array.isArray(valor);
 const texto = (valor) => typeof valor === "string" && valor.trim().length > 0;
 const positivo = (valor) => Number.isSafeInteger(valor) && valor > 0;
@@ -92,6 +94,43 @@ function retornoInvalido(retornos, equipamentos, portasMesa, saidasLogicas) {
   return null;
 }
 
+export function localizarRetornoCadastrado(cadastro, { medusa, via }) {
+  return cadastro.retornosDeOuvido.find((retorno) => retorno.medusa === medusa && retorno.via === via);
+}
+
+export function retornoEmUso(cadastro, escolha, outrasEscolhas) {
+  const retorno = localizarRetornoCadastrado(cadastro, escolha);
+  return outrasEscolhas.some((outra) => {
+    if (outra.musico === escolha.musico) return false;
+    if (outra.medusa === escolha.medusa && outra.via === escolha.via) return true;
+    return retorno.saidaLogicaMesa !== null
+      && localizarRetornoCadastrado(cadastro, outra)?.saidaLogicaMesa === retorno.saidaLogicaMesa;
+  });
+}
+
+function escolhaInvalida(cadastro) {
+  const musicos = indexarPorId(cadastro.musicos === undefined ? [] : cadastro.musicos);
+  if (!musicos) return "musicos";
+  try {
+    for (const musico of musicos.values()) criarPessoa(musico);
+  } catch {
+    return "musicos";
+  }
+  const escolhas = cadastro.escolhasRetorno === undefined ? [] : cadastro.escolhasRetorno;
+  if (!Array.isArray(escolhas)) return "escolhasRetorno";
+  const fontes = new Set(cadastro.fontesNoMixer.map(({ equipamento }) => equipamento));
+  const pessoas = new Set();
+  for (const [i, escolha] of escolhas.entries()) {
+    if (!objeto(escolha) || !musicos.has(escolha.musico) || pessoas.has(escolha.musico)
+      || !fontes.has(escolha.equipamento) || !localizarRetornoCadastrado(cadastro, escolha)) {
+      return `escolhasRetorno[${i}]`;
+    }
+    pessoas.add(escolha.musico);
+  }
+  const conflito = escolhas.findIndex((escolha) => retornoEmUso(cadastro, escolha, escolhas));
+  return conflito < 0 ? null : `escolhasRetorno[${conflito}]`;
+}
+
 export function campoInvalidoCadastroInstalacao(cadastro) {
   if (!objeto(cadastro)) return "$";
   if (cadastro.formato !== "soundcraft.cadastro_instalacao.v1") return "formato";
@@ -111,5 +150,6 @@ export function campoInvalidoCadastroInstalacao(cadastro) {
 
   return conexaoInvalida(cadastro.conexoesPortas, indice)
     ?? fonteInvalida(cadastro.fontesNoMixer, indice)
-    ?? retornoInvalido(cadastro.retornosDeOuvido, indice, portasMesa, saidasLogicas);
+    ?? retornoInvalido(cadastro.retornosDeOuvido, indice, portasMesa, saidasLogicas)
+    ?? escolhaInvalida(cadastro);
 }

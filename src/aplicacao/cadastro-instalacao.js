@@ -1,5 +1,9 @@
 import { campoInvalidoCadastroInstalacao } from "../dominio/instalacao/cadastro-instalacao.js";
 
+export function situacaoRetorno({ saidaLogicaMesa, portaFisicaMesa }) {
+  return saidaLogicaMesa !== null && portaFisicaMesa !== null ? "mapeado" : "mapeamento_pendente";
+}
+
 export async function consultarCadastroInstalacao(repositorio) {
   const leitura = await repositorio.ler();
   if (leitura.estado !== "lido") return leitura;
@@ -30,7 +34,7 @@ export async function consultarOpcoesRetorno(repositorio) {
     })),
     retornos: retornosDeOuvido.map(({ medusa, via, saidaLogicaMesa, portaFisicaMesa }) => ({
       medusa, via, saidaLogicaMesa, portaFisicaMesa,
-      situacao: saidaLogicaMesa !== null && portaFisicaMesa !== null ? "mapeado" : "mapeamento_pendente",
+      situacao: situacaoRetorno({ saidaLogicaMesa, portaFisicaMesa }),
     })),
   };
 }
