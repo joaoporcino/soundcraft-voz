@@ -101,6 +101,7 @@ Texto livre é interpretado por um provedor LLM real configurado no harness e ex
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
+| [JEV-RETORNO-EXPERIMENTAL](estado/entregas.md#jev-retorno-experimental) | Ensaio de texto com Jev e retorno simulado | simulado | proximo |
 | [HARNESS-PREFLIGHT](estado/entregas.md#harness-preflight) | Preflight e resolução de referências de lote | ci | proximo |
 | [HARNESS-SEMANTICA](estado/entregas.md#harness-semantica) | Validação semântica de lote e envelope | ci | proximo |
 | [HARNESS-FILA](estado/entregas.md#harness-fila) | Fila sequencial de ações | ci | proximo |

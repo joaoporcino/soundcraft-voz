@@ -1,7 +1,9 @@
 import { fork } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { executarCliControle, executarCliSessao, executarCliSimulacao, executarCliValidacao } from "./cli-piloto.js";
+import {
+  executarCliControle, executarCliExperimentoJev, executarCliSessao, executarCliSimulacao, executarCliValidacao,
+} from "./cli-piloto.js";
 import { criarCliCatalogo } from "./cli-catalogo.js";
 import { DespachanteOperacoes } from "./dispatch-operacoes.js";
 import {
@@ -16,6 +18,7 @@ const TAMANHO_MAXIMO_RESPOSTA = 65_536;
 const catalogoPiloto = criarCatalogoOperacoesPiloto({
   observar: observarMesa, validarConfig: executarCliValidacao, simularAjuste: executarCliSimulacao,
   simularSessao: executarCliSessao, controlarRetorno: executarCliControle,
+  testarJevRetorno: executarCliExperimentoJev,
   erroUsoObservacao: { codigo: 1, resultado: envelopeFalha("argumentos_invalidos") },
 });
 const cli = criarCliCatalogo(catalogoPiloto, { programa: "node src/interfaces/cli-leitura.js" });
@@ -213,6 +216,7 @@ export async function executarCli(argv, {
   forkProcess = fork,
   workerPath = WORKER_PATH,
   ambiente = process.env,
+  fetchJev = globalThis.fetch,
   sinalAbortar,
   solicitarSaidaAposPublicar,
 } = {}) {
@@ -220,7 +224,9 @@ export async function executarCli(argv, {
     stdout,
     stderr,
     despachar(pedido, publicar) {
-      const contexto = { stdin, publicar, forkProcess, workerPath, ambiente, sinalAbortar, solicitarSaidaAposPublicar };
+      const contexto = {
+        stdin, publicar, forkProcess, workerPath, ambiente, fetchJev, sinalAbortar, solicitarSaidaAposPublicar,
+      };
       const despachante = new DespachanteOperacoes(catalogoPiloto.filter(({ exposicao }) => exposicao.cli)
         .map(({ id, autorizar, executar }) => ({
           id,

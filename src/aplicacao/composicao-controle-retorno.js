@@ -10,5 +10,8 @@ export function criarSessaoRetornoSoundcraft({ config, prazoMs }) {
   const pares = paresConfiguradosPiloto(config).flatMap((pessoa) => pessoa.pares);
   const mesa = criarControleRetornoSoundcraft({ endereco: config.mesa.endereco, pares, prazoMs });
   const sessao = criarSessaoRetorno({ config, mesa });
-  return Object.freeze({ executar: sessao.executar, iniciar: mesa.iniciar, encerrar: mesa.encerrar });
+  return Object.freeze({
+    executar: sessao.executar, iniciar: mesa.iniciar,
+    aguardarObservacao: mesa.aguardarObservacao, encerrar: mesa.encerrar,
+  });
 }

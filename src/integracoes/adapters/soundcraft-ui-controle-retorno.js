@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { merge } from "rxjs";
+import { asapScheduler, merge, observeOn } from "rxjs";
 import { SoundcraftUI } from "soundcraft-ui-fork";
 import { enviarNivelAbsolutoEnvioSoundcraft } from "./soundcraft-ui-fader-envio.js";
 import { resolverEscopoEnvioSoundcraft } from "./soundcraft-ui-escopo-envio.js";
@@ -172,6 +172,16 @@ export function criarControleRetornoSoundcraft({ endereco, pares, prazoMs }) {
 
   return {
     geracaoAtual, observar, aplicar,
+    aguardarObservacao({ canal, aux, sinal }) {
+      return aguardar({
+        // A espera pode assinar antes das projeções da geração OPEN.
+        fluxo: merge(conn.status$, conn.inbound$).pipe(observeOn(asapScheduler)), prazoMs, sinal,
+        buscar() {
+          const leitura = observar({ canal, aux, geracao: geracaoAtual() });
+          return leitura.estado === "observado" ? leitura : undefined;
+        },
+      });
+    },
     iniciar() {
       if (!topologia.iniciar() || !Array.from(envios.values()).every((envio) => envio.iniciar())) return false;
       conn.connect().catch(() => { geracao = null; });

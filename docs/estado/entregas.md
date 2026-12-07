@@ -79,6 +79,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [HARNESS-RETRATO](#harness-retrato) | Retrato parcial autorizado do evento | ci | proximo |
 | [HARNESS-SEMANTICA](#harness-semantica) | Validação semântica de lote e envelope | ci | proximo |
 | [JEV-CHOICE-ACOES](#jev-choice-acoes) | Tradução de respostas Jev Choice em ações | proposto | bloqueado |
+| [JEV-RETORNO-EXPERIMENTAL](#jev-retorno-experimental) | Ensaio de texto com Jev e retorno simulado | simulado | proximo |
 | [JEV-TRANSPORTE](#jev-transporte) | Transporte Jev com validação estrutural de Choice | ci | pausado |
 | [LLM-PORTA](#llm-porta) | Porta comum de interpretação com provedores | ci | proximo |
 | [LLM-PROVEDOR-REAL](#llm-provedor-real) | Provedor LLM real configurado | proposto | proximo |
@@ -782,6 +783,21 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Próximo passo:** Definir estratégia e avaliação antes de qualquer tradução
 - **Bloqueio:** A especificação não estabelece tradução segura e completa de Choice para lista ordenada de ações, nem critérios calibrados de confiança e desempate; faltam estratégia, versionamento e avaliação.
 
+### JEV-RETORNO-EXPERIMENTAL
+
+- **Título:** Ensaio de texto com Jev e retorno simulado
+- **Nível/andamento:** simulado / proximo
+- **Depende de:** JEV-TRANSPORTE, APP-COMPOSICAO, INTERFACE-CLI
+- **Especificação:** [docs/especificacoes/aplicacao/jev-retorno-experimental.md](../especificacoes/aplicacao/jev-retorno-experimental.md)
+- **Código:** [src/aplicacao/jev-retorno-experimental.js](../../src/aplicacao/jev-retorno-experimental.js)
+- **Testes:** [test/interfaces/cli-jev-retorno-e2e.test.js](../../test/interfaces/cli-jev-retorno-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js)
+- **Evidências:**
+  - 2026-12-07 — teste_local: A entrada da CLI usou o adapter Jev com fetch simulado. O peer local recebeu uma escrita de 55 para cada pedido autorizado com nível inicial 50. Sem nova leitura, a escrita retornou resultado desconhecido. Comentário, frase incompatível, Choice inválida, falha do Jev e travas de nível deixaram o peer sem escritas. (`test/interfaces/cli-jev-retorno-e2e.test.js`)
+- **Limitações:**
+  - A verificação local reconhece somente a frase de ajuste para 55 documentada no experimento.
+- **Critério de promoção:** Passar no CI em Windows e Linux com o executável, fetch simulado e WebSocket local. Antes de ampliar as frases, verificar falsos positivos e cobertura de intenções em uma avaliação repetível.
+- **Próximo passo:** Rodar as verificações da fatia no CI e definir o protocolo do ensaio com transcrição local e uma fonte.
+
 ### JEV-TRANSPORTE
 
 - **Título:** Transporte Jev com validação estrutural de Choice
@@ -793,10 +809,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Fetch fake: uma tentativa POST, sem redirecionamento, leitura incremental com limite, UTF-8 estrito e cancelamento
+  - 2026-12-07 — fisico: Duas chamadas autorizadas no adapter a partir de 2883d35, alheias à sessão de mesa. jev-latest resolveu para jev-1.14.0 e retornou ajustar_violao_55 para o pedido explícito e sem_comando para o comentário fictício. HTTP 200 em 593 e 187 ms, 773 tokens de entrada no total. (`2883d35`)
 - **Limitações:**
-  - Sem chamada real nem custo medido; revogação após a última verificação ainda possível
+  - A amostra real cobre duas frases com uma pergunta Choice; faltam uma avaliação representativa e a política para uso recorrente.
 - **Critério de promoção:** decidir pelo Jev como provedor (PU-04) e ter estratégia de lote e avaliação; caso contrário, descartar
-- **Próximo passo:** Aguardar a decisão do provedor
+- **Próximo passo:** Aguardar a decisão de provedor para uso recorrente (PU-04)
 
 ### LLM-PORTA
 

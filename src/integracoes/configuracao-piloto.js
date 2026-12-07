@@ -11,7 +11,7 @@ function enderecoValido(endereco) {
     && !/^[a-z][a-z\d+.-]*:\/\//i.test(endereco);
 }
 
-function normalizarNome(nome) {
+export function normalizarNome(nome) {
   return nome.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 }
 

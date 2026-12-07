@@ -21,6 +21,7 @@ flowchart LR
     n771bc753a9670bd0["cadastro.equipment"]
   end
   subgraph na5bd9745501a22f5["proposto"]
+    neffda3875cd5c19b["experimento.jev_retorno_entrada"]
     nb2f51f74b9757b0f["integracao.adapter_whisper_local"]
     ne06175cedb090893["integracao.transcritor_audio"]
     nd13a23e2432418cc["modelo.adapter_jev_interpretacao"]
@@ -88,6 +89,7 @@ flowchart LR
   subgraph nf4413d5b8b37e17b["substituido"]
     nb76facc9392b6267["modelo.confirmacao_operacao"]
   end
+  neffda3875cd5c19b -. "entidade" .-> n9bbf72e0c07478b8
   nb2f51f74b9757b0f -. "entidade" .-> ne06175cedb090893
   nd13a23e2432418cc -. "entidade" .-> n642a82bd6f622fd7
   nd13a23e2432418cc -. "entidade" .-> nf8706a479a42e027
@@ -228,6 +230,7 @@ flowchart LR
 | Contrato | Estado | Campos e tipos declarados |
 | --- | --- | --- |
 | [cadastro.equipment](equipamentos/equipamento.md) | persistido | id: INTEGER<br>name: TEXT<br>kind: TEXT<br>color: TEXT<br>wireless: INTEGER<br>capsule: TEXT<br>model: TEXT |
+| [experimento.jev_retorno_entrada](../aplicacao/jev-retorno-experimental.md) | proposto | config: texto<br>texto-pedido: texto<br>prazo-ms: inteiro<br>autorizar-jev: booleano |
 | [integracao.adapter_whisper_local](../integracoes/adapters/whisper.md) | proposto | modelo: identificador de modelo<br>dispositivoProcessamento: configuracao de processamento<br>precisao: configuracao de calculo<br>idioma: texto ou ausente<br>parametrosReconhecimento: configuracao |
 | [integracao.transcritor_audio](../integracoes/transcritor-audio.md) | proposto | solicitacao: texto<br>audio: payload opaco<br>origem: referencia opaca<br>consentimento: booleano<br>signal: AbortSignal ou ausente<br>idioma: texto ou ausente<br>contexto: lista de termos ou ausente<br>resultado: variante fechada |
 | [modelo.adapter_jev_interpretacao](../integracoes/adapters/jev.md) | proposto | configuracao: objeto<br>configuracao.modelo: texto<br>configuracao.endpoint: texto<br>configuracao.credencial: referencia secreta<br>configuracao.prazo_ms: inteiro<br>configuracao.estrategia: texto<br>configuracao.limites: objeto<br>solicitacao: objeto<br>solicitacao.pedido: modelo.harness_pedido<br>solicitacao.contexto: modelo.harness_contexto<br>solicitacao.catalogo: modelo.harness_catalogo<br>solicitacao.capacidades: modelo.harness_capacidades_adapter<br>solicitacao.cancelamento: sinal local<br>projecao: objeto<br>opcoes: tabela local<br>resposta: modelo.harness_resultado<br>metadados: objeto |

@@ -24,6 +24,22 @@ export async function executarCliValidacao({ config: caminho }, { publicar }) {
   return 0;
 }
 
+export async function executarCliExperimentoJev({
+  config: caminho, "texto-pedido": texto, "prazo-ms": prazoMs, "autorizar-jev": autorizarJev,
+}, { publicar, ambiente, fetchJev, sinalAbortar, solicitarSaidaAposPublicar }) {
+  const config = await carregarConfigPiloto(caminho);
+  const { executarExperimentoJevRetorno } = await import("../aplicacao/jev-retorno-experimental.js");
+  const resultado = await executarExperimentoJevRetorno({ config, texto, prazoMs, autorizarJev, sinal: sinalAbortar }, {
+    fetchImpl: fetchJev,
+    obterCredencial: () => ambiente.TYPESAFE_API_KEY,
+    aoPossuirTransporte: solicitarSaidaAposPublicar,
+  });
+  publicar(resultado);
+  const sucesso = resultado.estado === "sem_comando"
+    || (resultado.estado === "observado" && resultado.encerramento === "confirmado");
+  return sucesso ? 0 : 1;
+}
+
 export async function executarCliSimulacao({
   config: caminho, pessoa, fonte, nivel, "nivel-simulado": nivelSimulado,
 }, { publicar, sinalAbortar }) {

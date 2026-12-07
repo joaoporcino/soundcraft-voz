@@ -73,6 +73,7 @@
       ],
       "andamento": "proximo",
       "entregas": [
+        "JEV-RETORNO-EXPERIMENTAL",
         "HARNESS-PREFLIGHT",
         "HARNESS-SEMANTICA",
         "HARNESS-FILA",
@@ -2099,16 +2100,57 @@
           "tipo": "teste_local",
           "data": "2026-11-29",
           "descricao": "Fetch fake: uma tentativa POST, sem redirecionamento, leitura incremental com limite, UTF-8 estrito e cancelamento"
+        },
+        {
+          "tipo": "fisico",
+          "data": "2026-12-07",
+          "descricao": "Duas chamadas autorizadas no adapter a partir de 2883d35, alheias à sessão de mesa. jev-latest resolveu para jev-1.14.0 e retornou ajustar_violao_55 para o pedido explícito e sem_comando para o comentário fictício. HTTP 200 em 593 e 187 ms, 773 tokens de entrada no total.",
+          "ref": "2883d35"
         }
       ],
       "limitacoes": [
-        "Sem chamada real nem custo medido; revogação após a última verificação ainda possível"
+        "A amostra real cobre duas frases com uma pergunta Choice; faltam uma avaliação representativa e a política para uso recorrente."
       ],
       "criterio_promocao": "decidir pelo Jev como provedor (PU-04) e ter estratégia de lote e avaliação; caso contrário, descartar",
-      "proximo_passo": "Aguardar a decisão do provedor",
+      "proximo_passo": "Aguardar a decisão de provedor para uso recorrente (PU-04)",
       "pendencias_usuario": [
         "PU-04"
       ]
+    },
+    {
+      "id": "JEV-RETORNO-EXPERIMENTAL",
+      "titulo": "Ensaio de texto com Jev e retorno simulado",
+      "area": "harness",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "depende_de": [
+        "JEV-TRANSPORTE",
+        "APP-COMPOSICAO",
+        "INTERFACE-CLI"
+      ],
+      "spec": [
+        "docs/especificacoes/aplicacao/jev-retorno-experimental.md"
+      ],
+      "codigo": [
+        "src/aplicacao/jev-retorno-experimental.js"
+      ],
+      "testes": [
+        "test/interfaces/cli-jev-retorno-e2e.test.js",
+        "test/interfaces/cli-catalogo.test.js"
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-07",
+          "descricao": "A entrada da CLI usou o adapter Jev com fetch simulado. O peer local recebeu uma escrita de 55 para cada pedido autorizado com nível inicial 50. Sem nova leitura, a escrita retornou resultado desconhecido. Comentário, frase incompatível, Choice inválida, falha do Jev e travas de nível deixaram o peer sem escritas.",
+          "ref": "test/interfaces/cli-jev-retorno-e2e.test.js"
+        }
+      ],
+      "limitacoes": [
+        "A verificação local reconhece somente a frase de ajuste para 55 documentada no experimento."
+      ],
+      "criterio_promocao": "Passar no CI em Windows e Linux com o executável, fetch simulado e WebSocket local. Antes de ampliar as frases, verificar falsos positivos e cobertura de intenções em uma avaliação repetível.",
+      "proximo_passo": "Rodar as verificações da fatia no CI e definir o protocolo do ensaio com transcrição local e uma fonte."
     },
     {
       "id": "JEV-CHOICE-ACOES",

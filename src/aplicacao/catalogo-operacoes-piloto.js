@@ -24,7 +24,7 @@ function operacaoPiloto(id, caminho, descricao, parametros, executar, exposicaoC
 }
 
 export function criarCatalogoOperacoesPiloto({
-  observar, validarConfig, simularAjuste, simularSessao, controlarRetorno, erroUsoObservacao,
+  observar, validarConfig, simularAjuste, simularSessao, controlarRetorno, testarJevRetorno, erroUsoObservacao,
 }) {
   const inteiroCanonico = /^(?:0|[1-9]\d*)(?![\s\S])/.source;
   const nivel = { minimo: 0, maximo: 100, formato: inteiroCanonico };
@@ -59,5 +59,14 @@ export function criarCatalogoOperacoesPiloto({
         ...prazo, formato: inteiroCanonico,
       }),
     ], controlarRetorno, SAIDA_LEGADA),
+    operacaoPiloto("testar_jev_retorno", "testar-jev-retorno",
+      "Ensaia um pedido fictício com Jev e mesa simulada em loopback.", [
+        config,
+        parametro("texto-pedido", "texto", "Frase fictícia em uma linha de até 200 caracteres.", {
+          formato: /^[^\r\n\u2028\u2029]{1,200}(?![\s\S])/.source,
+        }),
+        parametro("prazo-ms", "inteiro", "Prazo para cada etapa em milissegundos.", prazo),
+        parametro("autorizar-jev", "booleano", "Autoriza uma chamada Jev com a frase desta invocação."),
+      ], testarJevRetorno),
   ];
 }

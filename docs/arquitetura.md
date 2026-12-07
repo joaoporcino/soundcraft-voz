@@ -2,7 +2,7 @@
 nome: "Arquitetura e visão do projeto"
 resumo: "Fronteiras e decisões arquiteturais para o sistema atual e sua reconstrução orientada por especificações."
 status: "em_construcao"
-ultima_alteracao: "2026-12-03"
+ultima_alteracao: "2026-12-07"
 links_referencia: ["estado/README.md", "plano-de-execucao.md", "especificacoes/dominio/indice.md", "historico/sistema-anterior/dominio/README.md", "historico/arquitetura-anterior.md"]
 ---
 # Arquitetura e visão do projeto
@@ -151,6 +151,8 @@ A [interface proposta de captura](especificacoes/integracoes/capturador-audio.md
 ### Interpretação por LLM
 
 O [harness comum](especificacoes/harness-interpretacao.md) é a direção proposta: catálogo de operações, montagem de contexto, propostas tipadas e coordenação pertencem ao sistema; cada provedor adapta sua API. Jev e os demais provedores não devem ser selecionados automaticamente. Consentimento, limites, falhas, confirmação e autorização permanecem sob controle local; nenhuma resposta vira comando arbitrário de shell.
+
+O [ensaio Jev de retorno](especificacoes/aplicacao/jev-retorno-experimental.md) é um experimento do M3 com mesa simulada. A aplicação valida a correspondência entre frase e escolha e usa a sessão de retorno para aplicar as travas e observar o efeito. O M1 mantém a interpretação determinística.
 
 Os contratos documentais propostos `harness.v1` definem pedido, retrato, catálogo, capacidades e resultado; JSON Schema executável, implantação e validação permanecem pendentes. MCP é interface externa opcional, não requisito da porta interna. O executor continua responsável por autorização e confirmação, independentemente do provedor. Para uma mensagem transcrita, pretende-se permitir uma lista ordenada de ações em uma chamada quando o provedor e os testes sustentarem isso; ambiguidade pode exigir esclarecimento ou etapas adicionais. Contexto, privacidade, limites e tratamento de IP ainda precisam de definição. Os fluxos existentes têm contratos e coberturas parciais e não comprovam o harness futuro; a [integração Jev do sistema anterior](historico/sistema-anterior/especificacoes/integracao-jev.md) e sua [matriz](historico/jev/matriz.md) registram o escopo e as limitações.
 
