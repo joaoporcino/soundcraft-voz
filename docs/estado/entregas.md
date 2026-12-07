@@ -114,6 +114,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
+| [CADASTRO-INSTALACAO-JSON](#cadastro-instalacao-json) | Cadastro e consulta da instalação em JSON | simulado | proximo |
 | [INSTALADOR](#instalador) | Instalador e banco inicial vazio | proposto | pausado |
 
 ### Área infra
@@ -1051,6 +1052,20 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-07 — teste_local: Com conexão bloqueada no processo, validar-config exibiu pares e travas em texto e JSON, distinguindo falha de leitura, de JSON, de campo ou de biblioteca sem expor valores inválidos. (`test/interfaces/cli-catalogo.test.js`)
 - **Critério de promoção:** Passar no CI em Windows e Linux com validação offline e controle do retorno com arquivo fictício e WebSocket local
 - **Próximo passo:** Validar offline o arquivo de configuração preenchido com os dados de PU-21
+
+### CADASTRO-INSTALACAO-JSON
+
+- **Título:** Cadastro e consulta da instalação em JSON
+- **Nível/andamento:** simulado / proximo
+- **Especificação:** [docs/especificacoes/aplicacao/cadastro-instalacao.md](../especificacoes/aplicacao/cadastro-instalacao.md)
+- **Código:** [src/dominio/instalacao/cadastro-instalacao.js](../../src/dominio/instalacao/cadastro-instalacao.js), [src/aplicacao/cadastro-instalacao.js](../../src/aplicacao/cadastro-instalacao.js), [src/integracoes/repositorio-instalacao-json.js](../../src/integracoes/repositorio-instalacao-json.js), [src/interfaces/cli-instalacao.js](../../src/interfaces/cli-instalacao.js)
+- **Testes:** [test/interfaces/cli-instalacao-e2e.test.js](../../test/interfaces/cli-instalacao-e2e.test.js)
+- **Evidências:**
+  - 2026-12-07 — teste_local: Processos distintos registraram e releram uma instalação fictícia. A CLI recusou JSON inválido, referência a porta inexistente e um dos dois registros concorrentes, preservando o documento vencedor. (`test/interfaces/cli-instalacao-e2e.test.js`)
+- **Limitações:**
+  - A porta registra um documento por arquivo. A publicação exclusiva exige suporte a hard links no sistema de arquivos de destino.
+- **Critério de promoção:** Executar no CI em Windows e Linux o registro exclusivo concorrente e a leitura do mesmo documento pelo executável.
+- **Próximo passo:** Definir o vínculo de equipamento e retorno por músico e compor as escolhas sobre o cadastro de instalação.
 
 ### INSTALADOR
 

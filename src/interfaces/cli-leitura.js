@@ -5,6 +5,7 @@ import {
   executarCliControle, executarCliExperimentoJev, executarCliSessao, executarCliSimulacao, executarCliValidacao,
 } from "./cli-piloto.js";
 import { criarCliCatalogo } from "./cli-catalogo.js";
+import { executarCliConsultaInstalacao, executarCliRegistroInstalacao } from "./cli-instalacao.js";
 import { DespachanteOperacoes } from "./dispatch-operacoes.js";
 import {
   contextoOperadorPiloto, criarCatalogoOperacoesPiloto, OBSERVAR_MESA_PILOTO,
@@ -19,6 +20,7 @@ const catalogoPiloto = criarCatalogoOperacoesPiloto({
   observar: observarMesa, validarConfig: executarCliValidacao, simularAjuste: executarCliSimulacao,
   simularSessao: executarCliSessao, controlarRetorno: executarCliControle,
   testarJevRetorno: executarCliExperimentoJev,
+  registrarInstalacao: executarCliRegistroInstalacao, lerInstalacao: executarCliConsultaInstalacao,
   erroUsoObservacao: { codigo: 1, resultado: envelopeFalha("argumentos_invalidos") },
 });
 const cli = criarCliCatalogo(catalogoPiloto, { programa: "node src/interfaces/cli-leitura.js" });

@@ -1,0 +1,115 @@
+const objeto = (valor) => valor !== null && typeof valor === "object" && !Array.isArray(valor);
+const texto = (valor) => typeof valor === "string" && valor.trim().length > 0;
+const positivo = (valor) => Number.isSafeInteger(valor) && valor > 0;
+
+function indexarPorId(lista) {
+  if (!Array.isArray(lista)) return null;
+  const itens = new Map();
+  for (const item of lista) {
+    if (!objeto(item) || !texto(item.id) || itens.has(item.id)) return null;
+    itens.set(item.id, item);
+  }
+  return itens;
+}
+
+function indexarEquipamentos(mesa, equipamentos) {
+  const itens = indexarPorId([mesa, ...equipamentos]);
+  if (!itens) return null;
+  const indice = new Map();
+  for (const equipamento of itens.values()) {
+    if (!texto(equipamento.tipo) || (equipamento !== mesa && !texto(equipamento.nome))) return null;
+    const portas = indexarPorId(equipamento.portas === undefined ? [] : equipamento.portas);
+    if (!portas) return null;
+    const vias = new Set();
+    if (equipamento.vias !== undefined) {
+      if (!Array.isArray(equipamento.vias)) return null;
+      for (const via of equipamento.vias) {
+        if (!objeto(via) || !positivo(via.numero) || vias.has(via.numero)
+          || !portas.has(via.pontoPalco) || !portas.has(via.pontoLadoMesa)
+          || via.pontoPalco === via.pontoLadoMesa) return null;
+        vias.add(via.numero);
+      }
+    }
+    indice.set(equipamento.id, { portas, vias });
+  }
+  return indice;
+}
+
+function localizarPorta(extremidade, equipamentos) {
+  if (!objeto(extremidade) || !equipamentos.get(extremidade.equipamento)?.portas.has(extremidade.porta)) {
+    return null;
+  }
+  return JSON.stringify([extremidade.equipamento, extremidade.porta]);
+}
+
+function conexaoInvalida(conexoes, equipamentos) {
+  if (!Array.isArray(conexoes)) return "conexoesPortas";
+  const pares = new Set();
+  for (const [i, conexao] of conexoes.entries()) {
+    if (!objeto(conexao)) return `conexoesPortas[${i}]`;
+    const a = localizarPorta(conexao.extremidadeA, equipamentos);
+    if (a === null) return `conexoesPortas[${i}].extremidadeA`;
+    const b = localizarPorta(conexao.extremidadeB, equipamentos);
+    if (b === null || b === a) return `conexoesPortas[${i}].extremidadeB`;
+    const par = JSON.stringify([a, b].sort());
+    if (pares.has(par)) return `conexoesPortas[${i}]`;
+    pares.add(par);
+    if (conexao.sentidoSinal !== undefined
+      && !["A_para_B", "B_para_A", "bidirecional", "desconhecido"].includes(conexao.sentidoSinal)) {
+      return `conexoesPortas[${i}].sentidoSinal`;
+    }
+  }
+  return null;
+}
+
+function fonteInvalida(fontes, equipamentos) {
+  if (!Array.isArray(fontes)) return "fontesNoMixer";
+  for (const [i, fonte] of fontes.entries()) {
+    if (!objeto(fonte) || !equipamentos.has(fonte.equipamento)) return `fontesNoMixer[${i}]`;
+    const canais = fonte.canaisMesaInformados;
+    if (!Array.isArray(canais) || !canais.length || ![...canais].every(positivo)
+      || new Set(canais).size !== canais.length) return `fontesNoMixer[${i}].canaisMesaInformados`;
+  }
+  return null;
+}
+
+function retornoInvalido(retornos, equipamentos, portasMesa, saidasLogicas) {
+  if (!Array.isArray(retornos)) return "retornosDeOuvido";
+  const pares = new Set();
+  for (const [i, retorno] of retornos.entries()) {
+    const campo = `retornosDeOuvido[${i}]`;
+    if (!objeto(retorno) || !equipamentos.get(retorno.medusa)?.vias.has(retorno.via)) return campo;
+    const par = JSON.stringify([retorno.medusa, retorno.via]);
+    if (pares.has(par)) return campo;
+    pares.add(par);
+    if (retorno.saidaLogicaMesa !== null && !saidasLogicas.has(retorno.saidaLogicaMesa)) {
+      return `${campo}.saidaLogicaMesa`;
+    }
+    if (retorno.portaFisicaMesa !== null && !portasMesa.has(retorno.portaFisicaMesa)) {
+      return `${campo}.portaFisicaMesa`;
+    }
+  }
+  return null;
+}
+
+export function campoInvalidoCadastroInstalacao(cadastro) {
+  if (!objeto(cadastro)) return "$";
+  if (cadastro.formato !== "soundcraft.cadastro_instalacao.v1") return "formato";
+  if (cadastro.estado !== "levantamento") return "estado";
+  const { mesa, equipamentos } = cadastro;
+  if (!objeto(mesa) || ![mesa.id, mesa.tipo, mesa.marca, mesa.modelo].every(texto)) return "mesa";
+  const portasMesa = indexarPorId(mesa.portas);
+  if (!portasMesa || [...portasMesa.values()].some((porta) => !texto(porta.tipo))) return "mesa.portas";
+  const saidasLogicas = indexarPorId(mesa.saidasLogicas);
+  if (!saidasLogicas || [...saidasLogicas.values()].some((saida) => !texto(saida.tipo))) return "mesa.saidasLogicas";
+  if (!Array.isArray(equipamentos)) return "equipamentos";
+  const indice = indexarEquipamentos(mesa, equipamentos);
+  if (!indice) return "equipamentos";
+  if (cadastro.referencias !== undefined && !objeto(cadastro.referencias)) return "referencias";
+  if (cadastro.pendencias !== undefined && (!Array.isArray(cadastro.pendencias)
+    || ![...cadastro.pendencias].every((p) => objeto(p) && texto(p.assunto) && texto(p.confirmar)))) return "pendencias";
+
+  return conexaoInvalida(cadastro.conexoesPortas, indice)
+    ?? fonteInvalida(cadastro.fontesNoMixer, indice)
+    ?? retornoInvalido(cadastro.retornosDeOuvido, indice, portasMesa, saidasLogicas);
+}

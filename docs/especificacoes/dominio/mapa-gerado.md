@@ -26,6 +26,7 @@ flowchart LR
     ne06175cedb090893["integracao.transcritor_audio"]
     nd13a23e2432418cc["modelo.adapter_jev_interpretacao"]
     na5e8d3947f3dc341["modelo.banda_equalizacao"]
+    n1c042b779207106a["modelo.cadastro_instalacao"]
     n8f434f15e56a4898["modelo.canal"]
     n6a9166d572a9d52a["modelo.canal_captura"]
     ndeb22a3592593abf["modelo.capacidade_mesa"]
@@ -97,6 +98,8 @@ flowchart LR
   nd13a23e2432418cc -. "entidade" .-> n09dc3c6ecbb8c4a7
   nd13a23e2432418cc -. "entidade" .-> n804e4f9972f09937
   na5e8d3947f3dc341 -. "entidade" .-> n3d4e840e917b3290
+  n1c042b779207106a -. "entidade" .-> n587bfde8e4903ac3
+  n1c042b779207106a -. "entidade" .-> n62e78c85b41f60a9
   n8f434f15e56a4898 -. "entidade" .-> n307de46997c145e4
   n8f434f15e56a4898 -. "entidade" .-> n91b14b2df30c017b
   n8f434f15e56a4898 -. "entidade" .-> nad1e925c2cbcf597
@@ -235,6 +238,7 @@ flowchart LR
 | [integracao.transcritor_audio](../integracoes/transcritor-audio.md) | proposto | solicitacao: texto<br>audio: payload opaco<br>origem: referencia opaca<br>consentimento: booleano<br>signal: AbortSignal ou ausente<br>idioma: texto ou ausente<br>contexto: lista de termos ou ausente<br>resultado: variante fechada |
 | [modelo.adapter_jev_interpretacao](../integracoes/adapters/jev.md) | proposto | configuracao: objeto<br>configuracao.modelo: texto<br>configuracao.endpoint: texto<br>configuracao.credencial: referencia secreta<br>configuracao.prazo_ms: inteiro<br>configuracao.estrategia: texto<br>configuracao.limites: objeto<br>solicitacao: objeto<br>solicitacao.pedido: modelo.harness_pedido<br>solicitacao.contexto: modelo.harness_contexto<br>solicitacao.catalogo: modelo.harness_catalogo<br>solicitacao.capacidades: modelo.harness_capacidades_adapter<br>solicitacao.cancelamento: sinal local<br>projecao: objeto<br>opcoes: tabela local<br>resposta: modelo.harness_resultado<br>metadados: objeto |
 | [modelo.banda_equalizacao](mesa/processamentos/banda-equalizacao.md) | proposto | codigo: texto<br>frequenciaHz: numero<br>ganhoDb: numero<br>q: numero<br>tipo: texto |
+| [modelo.cadastro_instalacao](../aplicacao/cadastro-instalacao.md) | proposto | formato: texto<br>estado: texto<br>mesa: objeto<br>equipamentos: lista<br>conexoesPortas: lista<br>fontesNoMixer: lista<br>retornosDeOuvido: lista<br>referencias: objeto<br>pendencias: lista |
 | [modelo.canal](mesa/canal.md) | proposto | id: identificador<br>codigo: texto<br>nome: texto<br>cor: representacao de cor<br>entradaDigital: referencia<br>ganho: controle de ganho<br>equalizador: modelo.equalizador_parametrico<br>filtroPassaAltas: modelo.filtro_passa_altas<br>filtroPassaBaixas: modelo.filtro_passa_baixas<br>deEsser: modelo.de_esser<br>gate: modelo.gate<br>compressor: modelo.compressor<br>efeitos: visao de envios a processadores de efeito<br>sintetizador: processamento ou referencia<br>mute: controle de ativacao<br>pan: controle de posicionamento<br>envios: visao de referencias a modelo.envio<br>vinculosEstereo: visao de referencias a modelo.vinculo_estereo |
 | [modelo.canal_captura](voz/canal-captura.md) | proposto | entrada: referencia a modelo.entrada_audio_sistema<br>identificador: identificador<br>nome: texto<br>canalMesa: referencia a modelo.canal |
 | [modelo.capacidade_mesa](../integracoes/capacidade-mesa.md) | proposto | mesa: referencia a modelo.equipamento_mesa<br>recurso: identificador de recurso tipado<br>operacao: identificador de operacao tipada<br>contextoAvaliacao: estrutura proposta de identificacao atual<br>contextoAvaliacao.modelo: identificador tipado<br>contextoAvaliacao.firmware: versao identificada<br>contextoAvaliacao.adapter: identificador de implementacao<br>contextoAvaliacao.versaoAdapter: versao identificada<br>contextoAvaliacao.configuracaoRelevante: referencias tipadas ou estado observado<br>contextoAvaliacao.geracao: identificador opaco local<br>suporteMesa: texto<br>suporteAdapter: texto<br>restricoes: estrutura proposta de restricoes por variante<br>restricoes.condicoes: lista de condicoes tipadas<br>restricoes.parametros: lista de restricoes por parametro<br>restricoes.parametros.parametro: identificador tipado<br>restricoes.parametros.unidade: identificador tipado<br>restricoes.parametros.minimo: numero finito<br>restricoes.parametros.maximo: numero finito<br>restricoes.parametros.resolucao: numero finito positivo<br>restricoes.parametros.valoresEspeciais: lista de identificadores tipados<br>evidencia: lista proposta de evidencias ou referencias<br>evidencia.origem: referencia a fonte verificavel<br>evidencia.metodo: identificador tipado<br>evidencia.afirmacao: descricao tipada da alegacao<br>evidencia.escopo: estrutura tipada<br>evidencia.versoes: estrutura tipada<br>evidencia.data: data ou instante |

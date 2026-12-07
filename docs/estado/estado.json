@@ -51,6 +51,7 @@
       ],
       "andamento": "proximo",
       "entregas": [
+        "CADASTRO-INSTALACAO-JSON",
         "BANCO-LOCAL-ARQUIVO",
         "PERSIST-ACESSO",
         "ACL-CONCESSOES",
@@ -1015,6 +1016,38 @@
       ],
       "criterio_promocao": "ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir",
       "proximo_passo": "Compor sobre o banco em arquivo em APP-COMPOSICAO"
+    },
+    {
+      "id": "CADASTRO-INSTALACAO-JSON",
+      "titulo": "Cadastro e consulta da instalação em JSON",
+      "area": "instalacao",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "spec": [
+        "docs/especificacoes/aplicacao/cadastro-instalacao.md"
+      ],
+      "codigo": [
+        "src/dominio/instalacao/cadastro-instalacao.js",
+        "src/aplicacao/cadastro-instalacao.js",
+        "src/integracoes/repositorio-instalacao-json.js",
+        "src/interfaces/cli-instalacao.js"
+      ],
+      "testes": [
+        "test/interfaces/cli-instalacao-e2e.test.js"
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-07",
+          "descricao": "Processos distintos registraram e releram uma instalação fictícia. A CLI recusou JSON inválido, referência a porta inexistente e um dos dois registros concorrentes, preservando o documento vencedor.",
+          "ref": "test/interfaces/cli-instalacao-e2e.test.js"
+        }
+      ],
+      "limitacoes": [
+        "A porta registra um documento por arquivo. A publicação exclusiva exige suporte a hard links no sistema de arquivos de destino."
+      ],
+      "criterio_promocao": "Executar no CI em Windows e Linux o registro exclusivo concorrente e a leitura do mesmo documento pelo executável.",
+      "proximo_passo": "Definir o vínculo de equipamento e retorno por músico e compor as escolhas sobre o cadastro de instalação."
     },
     {
       "id": "BANCO-LOCAL-ARQUIVO",

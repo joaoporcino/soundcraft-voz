@@ -17,7 +17,7 @@ function operacaoPiloto(id, caminho, descricao, parametros, executar, exposicaoC
     id,
     descricao,
     parametros,
-    exposicao: { cli: { caminho: [caminho], ...exposicaoCli } },
+    exposicao: { cli: { caminho: typeof caminho === "string" ? [caminho] : caminho, ...exposicaoCli } },
     autorizar: ({ ator }) => ator.modo === CONTEXTO_PILOTO,
     executar,
   };
@@ -25,11 +25,13 @@ function operacaoPiloto(id, caminho, descricao, parametros, executar, exposicaoC
 
 export function criarCatalogoOperacoesPiloto({
   observar, validarConfig, simularAjuste, simularSessao, controlarRetorno, testarJevRetorno, erroUsoObservacao,
+  registrarInstalacao, lerInstalacao,
 }) {
   const inteiroCanonico = /^(?:0|[1-9]\d*)(?![\s\S])/.source;
   const nivel = { minimo: 0, maximo: 100, formato: inteiroCanonico };
   const prazo = { minimo: 250, maximo: 60_000 };
   const config = parametro("config", "texto", "Caminho do arquivo local do piloto.");
+  const repositorio = parametro("repositorio", "texto", "Caminho do repositório JSON da instalação.");
   const nivelSimulado = parametro("nivel-simulado", "inteiro", "Nível inicial da simulação.", nivel);
   return [
     operacaoPiloto(OBSERVAR_MESA_PILOTO, "observar", "Consulta mute e nível de um canal e do seu envio AUX.", [
@@ -68,5 +70,12 @@ export function criarCatalogoOperacoesPiloto({
         parametro("prazo-ms", "inteiro", "Prazo para cada etapa em milissegundos.", prazo),
         parametro("autorizar-jev", "booleano", "Autoriza uma chamada Jev com a frase desta invocação."),
       ], testarJevRetorno),
+    operacaoPiloto("registrar_instalacao", ["instalacao", "registrar"],
+      "Registra o cadastro da instalação em um arquivo novo.", [
+        parametro("arquivo", "texto", "Caminho do cadastro JSON de origem."),
+        repositorio,
+      ], registrarInstalacao),
+    operacaoPiloto("ler_instalacao", ["instalacao", "ler"],
+      "Consulta o cadastro da instalação no repositório local.", [repositorio], lerInstalacao),
   ];
 }
