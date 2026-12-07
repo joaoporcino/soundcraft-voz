@@ -1498,7 +1498,8 @@
       ],
       "testes": [
         "test/interfaces/dispatch-operacoes.test.js",
-        "test/integracoes/interface-harness-e2e.test.js"
+        "test/integracoes/interface-harness-e2e.test.js",
+        "test/interfaces/cli-catalogo.test.js"
       ],
       "evidencias": [
         {
@@ -1511,13 +1512,19 @@
           "tipo": "teste_local",
           "data": "2026-11-28",
           "descricao": "Catálogo e autorizador injetados; cópias independentes de ator e parâmetros entre autorização e handler"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-07",
+          "descricao": "A CLI do piloto chamou o despachante com contexto local. A fixture confirmou IDs e parâmetros exatos, excluiu operação sem exposição CLI e verificou que recusa de autorização não executa o handler.",
+          "ref": "test/interfaces/cli-catalogo.test.js"
         }
       ],
       "limitacoes": [
-        "Ator vem de fonte confiável externa; sem HTTP, MCP ou TUI"
+        "O contexto usado pela CLI do M1 identifica a execução local do piloto. Identidade confiável do operador e ACL persistida são da composição de M2."
       ],
       "criterio_promocao": "ser consumido pela CLI (INTERFACE-CLI) com identidade confiável e aprovado no CI",
-      "proximo_passo": "Compor a CLI com o catálogo comum, identidade confiável e ACL persistida. Validar a geração de comandos, opções e ajuda com uma segunda operação tipada"
+      "proximo_passo": "No M2, compor mute e fader com o catálogo, identidade confiável e ACL persistida. Verificar autorização e revalidação antes de cada efeito."
     },
     {
       "id": "INTERFACE-CLI",
@@ -1539,17 +1546,20 @@
         "Identidade e política de acesso para a interface administrativa permanecem sem contrato",
         "Firmware da Ui24R a registrar para a execução de leitura de 06/12."
       ],
-      "proximo_passo": "Combinar configuração, autorização e restauração com o operador para T5, T6 e T10",
+      "proximo_passo": "Validar no CI o catálogo e a compatibilidade do executável. Combinar configuração, autorização e restauração para T5, T6 e T10.",
       "codigo": [
         "src/interfaces/cli-leitura.js",
         "src/interfaces/cli-leitura-worker.js",
-        "src/interfaces/cli-piloto.js"
+        "src/interfaces/cli-piloto.js",
+        "src/interfaces/cli-catalogo.js",
+        "src/aplicacao/catalogo-operacoes-piloto.js"
       ],
       "testes": [
         "test/interfaces/cli-leitura.test.js",
         "test/interfaces/cli-leitura-e2e.test.js",
         "test/aplicacao/ajustar-retorno-simulado.test.js",
-        "test/interfaces/cli-controle-e2e.test.js"
+        "test/interfaces/cli-controle-e2e.test.js",
+        "test/interfaces/cli-catalogo.test.js"
       ],
       "evidencias": [
         {
@@ -1603,6 +1613,12 @@
           "data": "2026-12-06",
           "descricao": "O comando controlar-retorno abriu sessão com fork fixado, resolveu participante e envio pela configuração, processou comandos JSONL e distinguiu observação, recusa, resultado desconhecido e encerramento.",
           "ref": "test/interfaces/cli-controle-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-07",
+          "descricao": "Os quatro comandos do piloto passaram a receber parâmetros tipados pelo catálogo. O executável gerou ajuda sem sessão e manteve os contratos de saída. Novo registro apareceu na ajuda e executou sem mudança no parser.",
+          "ref": "test/interfaces/cli-catalogo.test.js"
         }
       ],
       "criterio_promocao": "Registrar o firmware e revisar o contrato de observar para liberar a leitura; verificar T5, T6 e T10 com configuração física autorizada para promover controlar-retorno"

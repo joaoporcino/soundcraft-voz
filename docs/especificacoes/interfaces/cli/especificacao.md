@@ -2,7 +2,7 @@
 nome: "Interface de linha de comando"
 resumo: "Especificação proposta da CLI por catálogo de operações, com descoberta, execução e saída para automação."
 status: "em_construcao"
-ultima_alteracao: "2026-12-03"
+ultima_alteracao: "2026-12-07"
 links_referencia: ["../indice.md", "../../aplicacao/piloto-voz-retorno.md", "../../aplicacao/executor-operacoes.md", "../../../arquitetura.md", "https://clig.dev/", "https://azure.github.io/aaz-dev-tools/pages/usage/cli-generator/", "https://github.com/tj/commander.js/blob/master/docs/help-in-depth.md"]
 ---
 
@@ -60,11 +60,21 @@ A primeira invocação mostra a descrição, os parâmetros obrigatórios, os ti
 - Oferecer saída legível e opção `--json` para scripts. Usar `stdout` para o resultado e `stderr` para diagnósticos. A saída JSON usa UTF-8, sem animação ou mensagens extras. O modo de automação conclui com resultado ou falha, sem aguardar perguntas. A composição fornece credenciais fora dos argumentos. A saída contém apenas resultados e diagnósticos previstos no contrato.
 - Para comandos gerados, adotar `0` quando o comando cumprir seu contrato, `2` para erro de uso e `1` para recusa, falha ou resultado indefinido. O resultado da operação distingue dados desconhecidos, envio, efeito observado e entrega incerta conforme aplicável. Um comando de envio só comprova o efeito quando o resultado diz que ele foi observado. Preservar o significado publicado da saída de `observar` conforme o contrato do piloto.
 
+### Compatibilidade do piloto
+
+O executável atual é `node src/interfaces/cli-leitura.js`. Os caminhos `observar`, `simular-ajuste`, `simular-sessao` e `controlar-retorno` são registrados no catálogo. Eles preservam as opções existentes e usam JSON ou JSONL por padrão. `--json` explicita esse formato e `--texto` seleciona saída legível. Comandos novos usam texto por padrão, salvo contrato de compatibilidade. As opções globais de ajuda e formato pertencem à CLI e não entram no pedido tipado.
+
+Em modo JSON, erros de argumentos mantêm o envelope dos quatro comandos do piloto. Para `observar` o erro de argumentos conserva o código 1. Em comandos novos, caminho ou argumentos inválidos retornam código 2 e diagnóstico em `stderr`. A ajuda termina com código zero, inclusive para grupos, sem abrir arquivo de configuração, resolver operador ou despachar.
+
+O contexto do despachante no piloto é o da execução local supervisionada. A pessoa indicada no comando é parte do alvo resolvido pela configuração, que delimita os envios do piloto. Identidade do operador e ACL persistida entram na composição de M2.
+
+Cadastre futuras operações na composição da aplicação, com ID, descrição, parâmetros, autorização, execução e exposição por interface. Acrescente teste da exposição, dos parâmetros e do despacho. O módulo de parsing e ajuda consome o catálogo sem regras por comando. Use `formatoPadrao` e `erroUsoLegado` somente para registrar compatibilidade já contratada. [Catálogo do piloto](../../../../src/aplicacao/catalogo-operacoes-piloto.js)
+
 ## Evolução por marco
 
 | Marco | Aplicação da especificação |
 | --- | --- |
-| M1 | Reaproveitar [`observar`](../../aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada) como diagnóstico com seu processo supervisionado. Registrar [`simular-ajuste`](../../aplicacao/piloto-voz-retorno.md#primeiro-ajuste-simulado-de-envio) no recorte mínimo da CLI do piloto. Ele chama a operação que verifica configuração, alvo, observação e travas aplicáveis à sessão de um ajuste. |
+| M1 | Derivar comandos, opções e ajuda do catálogo, e usar o despachante com o contexto local do piloto. Registrar [`observar`](../../aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada), [`simular-ajuste`](../../aplicacao/piloto-voz-retorno.md#primeiro-ajuste-simulado-de-envio), [`simular-sessao`](../../aplicacao/piloto-voz-retorno.md#sessão-de-ajuste-simulado) e [`controlar-retorno`](../../aplicacao/piloto-voz-retorno.md#sessão-de-controle-do-retorno) com seus contratos do piloto. |
 | M2 | Compor mute e fader com o catálogo compartilhado, identidade confiável e ACL persistida. Cada efeito segue o escopo observado e as verificações do executor. |
 | M3 | Se a CLI expuser texto livre, encaminhá-lo ao harness. A proposta validada chega ao mesmo fluxo de comandos tipados. |
 | M4 | A entrada de voz segue sua própria origem e regras de etapa. As operações autorizadas podem ser reutilizadas pela CLI e pelo fluxo de voz. |
@@ -77,7 +87,7 @@ A primeira invocação mostra a descrição, os parâmetros obrigatórios, os ti
 
 ## Decisões abertas
 
-A biblioteca de parsing, o empacotamento do executável, a complementação de comandos no shell e a identidade de operador ficam para as entregas que precisarem dessas decisões. O modelo do catálogo deve ser escolhido com o despachante e o harness para reaproveitar os contratos de operação.
+O empacotamento do executável, a complementação de comandos no shell e a identidade de operador ficam para as entregas que precisarem dessas decisões. A integração com o harness deve reaproveitar os contratos de operação registrados pela aplicação.
 
 ## Referências
 

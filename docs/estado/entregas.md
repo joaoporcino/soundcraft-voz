@@ -961,8 +961,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** fisico / em_andamento
 - **Depende de:** APP-COMPOSICAO
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/indice.md](../especificacoes/interfaces/indice.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
-- **Código:** [src/interfaces/cli-leitura.js](../../src/interfaces/cli-leitura.js), [src/interfaces/cli-leitura-worker.js](../../src/interfaces/cli-leitura-worker.js), [src/interfaces/cli-piloto.js](../../src/interfaces/cli-piloto.js)
-- **Testes:** [test/interfaces/cli-leitura.test.js](../../test/interfaces/cli-leitura.test.js), [test/interfaces/cli-leitura-e2e.test.js](../../test/interfaces/cli-leitura-e2e.test.js), [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js)
+- **Código:** [src/interfaces/cli-leitura.js](../../src/interfaces/cli-leitura.js), [src/interfaces/cli-leitura-worker.js](../../src/interfaces/cli-leitura-worker.js), [src/interfaces/cli-piloto.js](../../src/interfaces/cli-piloto.js), [src/interfaces/cli-catalogo.js](../../src/interfaces/cli-catalogo.js), [src/aplicacao/catalogo-operacoes-piloto.js](../../src/aplicacao/catalogo-operacoes-piloto.js)
+- **Testes:** [test/interfaces/cli-leitura.test.js](../../test/interfaces/cli-leitura.test.js), [test/interfaces/cli-leitura-e2e.test.js](../../test/interfaces/cli-leitura-e2e.test.js), [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js)
 - **Evidências:**
   - 2026-12-03 — teste_local: CLI de leitura testada com processos e transporte simulados, inclusive encerramento de filho Node pendente
   - 2026-12-03 — ci: CI Windows e Linux do commit 23d4ec9 para CLI de leitura supervisionada ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47134888336](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47134888336))
@@ -973,13 +973,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-06 — teste_local: Processo Node da CLI executou ajuste, recusa de teto, entrada inválida, desfazer e recusa por frequência na mesma sessão JSONL (`test/aplicacao/ajustar-retorno-simulado.test.js`)
   - 2026-12-06 — fisico: Leitura autorizada na Ui24R pelo comando observar com fork fixado e janela de 5000 ms. Canal 17 com mute false, fader linear 0.5523450453. Envio para AUX 3 com mute false e nível 0. Os quatro campos vieram observados na mesma geração, encerramento confirmado e saída 0. Consulta somente de leitura. (`991d7ee`)
   - 2026-12-06 — teste_local: O comando controlar-retorno abriu sessão com fork fixado, resolveu participante e envio pela configuração, processou comandos JSONL e distinguiu observação, recusa, resultado desconhecido e encerramento. (`test/interfaces/cli-controle-e2e.test.js`)
+  - 2026-12-07 — teste_local: Os quatro comandos do piloto passaram a receber parâmetros tipados pelo catálogo. O executável gerou ajuda sem sessão e manteve os contratos de saída. Novo registro apareceu na ajuda e executou sem mudança no parser. (`test/interfaces/cli-catalogo.test.js`)
 - **Limitações:**
   - Em observar, código zero confirma encerramento; o JSON informa se cada campo foi observado
   - Em controlar-retorno, a operação usa o arquivo de configuração do piloto e atua em um envio de nível por comando
   - Identidade e política de acesso para a interface administrativa permanecem sem contrato
   - Firmware da Ui24R a registrar para a execução de leitura de 06/12.
 - **Critério de promoção:** Registrar o firmware e revisar o contrato de observar para liberar a leitura; verificar T5, T6 e T10 com configuração física autorizada para promover controlar-retorno
-- **Próximo passo:** Combinar configuração, autorização e restauração com o operador para T5, T6 e T10
+- **Próximo passo:** Validar no CI o catálogo e a compatibilidade do executável. Combinar configuração, autorização e restauração para T5, T6 e T10.
 
 ### INTERFACE-DISPATCH
 
@@ -988,14 +989,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** ACL-CONCESSOES
 - **Especificação:** [docs/especificacoes/interfaces/indice.md](../especificacoes/interfaces/indice.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/interfaces/dispatch-operacoes.js](../../src/interfaces/dispatch-operacoes.js)
-- **Testes:** [test/interfaces/dispatch-operacoes.test.js](../../test/interfaces/dispatch-operacoes.test.js), [test/integracoes/interface-harness-e2e.test.js](../../test/integracoes/interface-harness-e2e.test.js)
+- **Testes:** [test/interfaces/dispatch-operacoes.test.js](../../test/interfaces/dispatch-operacoes.test.js), [test/integracoes/interface-harness-e2e.test.js](../../test/integracoes/interface-harness-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — teste_local: Catálogo e autorizador injetados; cópias independentes de ator e parâmetros entre autorização e handler
+  - 2026-12-07 — teste_local: A CLI do piloto chamou o despachante com contexto local. A fixture confirmou IDs e parâmetros exatos, excluiu operação sem exposição CLI e verificou que recusa de autorização não executa o handler. (`test/interfaces/cli-catalogo.test.js`)
 - **Limitações:**
-  - Ator vem de fonte confiável externa; sem HTTP, MCP ou TUI
+  - O contexto usado pela CLI do M1 identifica a execução local do piloto. Identidade confiável do operador e ACL persistida são da composição de M2.
 - **Critério de promoção:** ser consumido pela CLI (INTERFACE-CLI) com identidade confiável e aprovado no CI
-- **Próximo passo:** Compor a CLI com o catálogo comum, identidade confiável e ACL persistida. Validar a geração de comandos, opções e ajuda com uma segunda operação tipada
+- **Próximo passo:** No M2, compor mute e fader com o catálogo, identidade confiável e ACL persistida. Verificar autorização e revalidação antes de cada efeito.
 
 ### INTERFACE-WEB
 

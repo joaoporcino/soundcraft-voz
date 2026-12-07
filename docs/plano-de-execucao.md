@@ -17,7 +17,7 @@ Limite: 3 simultâneas (3 em andamento).
 | ID | Título | Nível | Próximo passo |
 | --- | --- | --- | --- |
 | [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | Preparar com o operador o cenário de T5 e T6, preservando o teste da composição de leitura |
-| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | fisico | Combinar configuração, autorização e restauração com o operador para T5, T6 e T10 |
+| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | fisico | Validar no CI o catálogo e a compatibilidade do executável. Combinar configuração, autorização e restauração para T5, T6 e T10. |
 | [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | ci | Limitar a retenção de identificadores de geração e preparar a conferência de vínculos com o operador (PU-10) |
 
 ## Bloqueados

@@ -1,42 +1,26 @@
 import { fork } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { comandosPiloto } from "./cli-piloto.js";
+import { executarCliControle, executarCliSessao, executarCliSimulacao } from "./cli-piloto.js";
+import { criarCliCatalogo } from "./cli-catalogo.js";
+import { DespachanteOperacoes } from "./dispatch-operacoes.js";
+import {
+  contextoOperadorPiloto, criarCatalogoOperacoesPiloto, OBSERVAR_MESA_PILOTO,
+} from "../aplicacao/catalogo-operacoes-piloto.js";
 
 const WORKER_PATH = fileURLToPath(new URL("./cli-leitura-worker.js", import.meta.url));
 const PRAZO_DESCONEXAO_MS = 500;
 const GRACE_TERMINO_MS = 500;
 const TAMANHO_MAXIMO_RESPOSTA = 65_536;
 
-function enderecoValido(endereco) {
-  return typeof endereco === "string" && endereco.length > 0 && endereco.length <= 253
-    && endereco.trim() === endereco && !/[\s/@\\?#]/.test(endereco)
-    && !/^[a-z][a-z\d+.-]*:\/\//i.test(endereco);
-}
+const catalogoPiloto = criarCatalogoOperacoesPiloto({
+  observar: observarMesa, simularAjuste: executarCliSimulacao,
+  simularSessao: executarCliSessao, controlarRetorno: executarCliControle,
+  erroUsoObservacao: { codigo: 1, resultado: envelopeFalha("argumentos_invalidos") },
+});
+const cli = criarCliCatalogo(catalogoPiloto, { programa: "node src/interfaces/cli-leitura.js" });
 
-export function analisarArgumentos(argv) {
-  if (!Array.isArray(argv) || argv[0] !== "observar") throw new TypeError("argumentos_invalidos");
-  const valores = new Map();
-  for (let i = 1; i < argv.length; i += 2) {
-    const chave = argv[i];
-    if (!["--endereco", "--canal", "--aux", "--prazo-ms"].includes(chave)
-      || valores.has(chave) || typeof argv[i + 1] !== "string" || argv[i + 1].startsWith("--")) {
-      throw new TypeError("argumentos_invalidos");
-    }
-    valores.set(chave, argv[i + 1]);
-  }
-  if (valores.size !== 4) throw new TypeError("argumentos_invalidos");
-  const endereco = valores.get("--endereco");
-  const canal = Number(valores.get("--canal"));
-  const aux = Number(valores.get("--aux"));
-  const prazoObservacaoMs = Number(valores.get("--prazo-ms"));
-  if (!enderecoValido(endereco)
-    || !/^(?:[1-9]|1\d|2[0-4])$/.test(valores.get("--canal"))
-    || !/^(?:[1-9]|10)$/.test(valores.get("--aux"))
-    || !/^(?:[0-9]+)$/.test(valores.get("--prazo-ms"))
-    || !Number.isSafeInteger(prazoObservacaoMs) || prazoObservacaoMs < 250 || prazoObservacaoMs > 60_000) {
-    throw new TypeError("argumentos_invalidos");
-  }
+function parametrosLeitura({ endereco, canal, aux, "prazo-ms": prazoObservacaoMs }) {
   return {
     endereco,
     indiceCanal: canal - 1,
@@ -45,6 +29,14 @@ export function analisarArgumentos(argv) {
     prazoDesconexaoMs: PRAZO_DESCONEXAO_MS,
     mesa: "cli-piloto",
   };
+}
+
+export function analisarArgumentos(argv) {
+  const analise = cli.analisar(argv);
+  if (analise.tipo !== "executar" || analise.pedido.operacao !== OBSERVAR_MESA_PILOTO) {
+    throw new TypeError("argumentos_invalidos");
+  }
+  return parametrosLeitura(analise.pedido.parametros);
 }
 
 function ambienteFilho(ambiente) {
@@ -197,41 +189,47 @@ export async function supervisionarLeitura(params, {
   });
 }
 
-function falhaResultado(motivo) {
-  return envelopeFalha(motivo);
+async function observarMesa(parametros, { publicar, forkProcess, workerPath, ambiente, sinalAbortar }) {
+  const params = parametrosLeitura(parametros);
+  const { resultado, codigo } = await supervisionarLeitura(params, {
+    forkProcess, workerPath, ambiente, sinalAbortar,
+  });
+  publicar({
+    ...resultado,
+    alvo: {
+      mesa: params.mesa,
+      endereco: params.endereco,
+      canal: params.indiceCanal + 1,
+      aux: params.indiceAux + 1,
+    },
+  });
+  return codigo;
 }
 
 export async function executarCli(argv, {
   stdin = process.stdin,
   stdout = process.stdout,
+  stderr = process.stderr,
   forkProcess = fork,
   workerPath = WORKER_PATH,
   ambiente = process.env,
   sinalAbortar,
+  solicitarSaidaAposPublicar,
 } = {}) {
-  const comando = Array.isArray(argv) ? comandosPiloto.get(argv[0]) : undefined;
-  if (comando) return comando(argv, { stdin, stdout, sinalAbortar });
-  let resultado;
-  let codigo = 1;
-  try {
-    const params = analisarArgumentos(argv);
-    ({ resultado, codigo } = await supervisionarLeitura(params, {
-      forkProcess, workerPath, ambiente, sinalAbortar,
-    }));
-    resultado = {
-      ...resultado,
-      alvo: {
-        mesa: params.mesa,
-        endereco: params.endereco,
-        canal: params.indiceCanal + 1,
-        aux: params.indiceAux + 1,
-      },
-    };
-  } catch {
-    resultado = falhaResultado("argumentos_invalidos");
-  }
-  stdout.write(`${JSON.stringify(resultado)}\n`);
-  return codigo;
+  return cli.executar(argv, {
+    stdout,
+    stderr,
+    despachar(pedido, publicar) {
+      const contexto = { stdin, publicar, forkProcess, workerPath, ambiente, sinalAbortar, solicitarSaidaAposPublicar };
+      const despachante = new DespachanteOperacoes(catalogoPiloto.filter(({ exposicao }) => exposicao.cli)
+        .map(({ id, autorizar, executar }) => ({
+          id,
+          autorizar,
+          executar: ({ parametros }) => executar(parametros, contexto),
+        })));
+      return despachante.despachar({ ...pedido, ator: contextoOperadorPiloto });
+    },
+  });
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
@@ -240,12 +238,16 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
   const abortarPorSinal = () => abortar.abort();
   process.once("SIGINT", abortarPorSinal);
   process.once("SIGTERM", abortarPorSinal);
-  executarCli(argv, { sinalAbortar: abortar.signal })
+  let saidaAposPublicar = false;
+  executarCli(argv, {
+    sinalAbortar: abortar.signal,
+    solicitarSaidaAposPublicar: () => { saidaAposPublicar = true; },
+  })
     .then((codigo) => {
       process.exitCode = codigo;
       // O processo de controle possui o fork. Confirma a saída antes de eliminar
       // temporizadores de reconexão que o fork pode conservar após prazo incerto.
-      if (argv[0] === "controlar-retorno") process.stdout.write("", () => process.exit(codigo));
+      if (saidaAposPublicar) process.stdout.write("", () => process.exit(codigo));
     })
     .finally(() => {
       process.removeListener("SIGINT", abortarPorSinal);
