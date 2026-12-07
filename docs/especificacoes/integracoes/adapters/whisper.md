@@ -1,8 +1,8 @@
 ---
 nome: "Adapter de transcrição Whisper local"
-resumo: "Proposta de adapter independente de captura usando faster-whisper e referência ao worker do sistema anterior."
-status: "em_construcao"
-ultima_alteracao: "2026-12-03"
+resumo: "Contrato do adapter local faster-whisper para transcrever trechos WAV pelo processo Python da aplicação."
+status: "implementado"
+ultima_alteracao: "2026-12-07"
 links_referencia: ["../transcritor-audio.md", "../capturador-audio.md", "https://github.com/joaoporcino/soundcraft-voz/blob/sistema-anterior-final/sistema-anterior/src/transcribe.py", "../../../plano-de-execucao.md"]
 ---
 ## Situação atual
@@ -11,35 +11,62 @@ links_referencia: ["../transcritor-audio.md", "../capturador-audio.md", "https:/
 
 # Adapter Whisper local
 
+## Recorte de execução
+
+O adapter implementa o motor da [porta de transcrição](../transcritor-audio.md). Em cada pedido, inicia o worker Python fixo da aplicação, envia áudio binário pela entrada padrão e recebe um objeto JSON pela saída padrão. O processo termina depois do resultado. O prazo inclui carregamento do modelo e inferência. Cancelamento ou prazo excedido termina o processo pertencente ao pedido.
+
+O áudio é um WAV PCM de 16 bits, mono, a 16 ou 48 kHz, de até 30 segundos e 3 MiB. O worker valida o formato e a extensão efetiva dos dados. O recorte usa português, CPU, `int8`, detecção de fala e busca com um candidato. O modelo vem de diretório local com pesos, configuração, vocabulário e tokenizer. O processo de transcrição funciona offline. A instalação usa Python 3.12 e `faster-whisper==1.2.1`.
+
+O primeiro modelo instalado é `Systran/faster-whisper-base` na revisão `ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66`. O SHA-256 de `model.bin` é `d01c3014881c9c6f3133c182f3d2887eb6ca1c789a7538c5c007196857a0a6a9`. Dependências e modelo ficam em `.venv`. A instalação e o download são etapas explícitas, fora da transcrição.
+
+### Instalação local no Windows
+
+```cmd
+py -3.12 -m venv .venv
+.venv\Scripts\python.exe -m pip install --only-binary=:all: -r requirements-whisper.txt
+.venv\Scripts\hf.exe download Systran/faster-whisper-base config.json model.bin tokenizer.json vocabulary.txt --revision ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66 --local-dir .venv/whisper-models/base
+certutil -hashfile .venv\whisper-models\base\model.bin SHA256
+```
+
+O arquivo de dependências fixa PyAV 16.1.0 para compatibilidade com o decoder desta versão do faster-whisper. Compare o hash dos pesos com o valor acima antes de usar.
+
+### Comando operacional
+
+`soundcraft audio transcrever --arquivo TRECHO.wav --autorizar-local true [--modelo CAMINHO] [--prazo-ms N] [--json]`
+
+O caso de uso lê um arquivo local com consentimento explícito para esta transcrição e chama a porta. Por padrão, usa o Python de `.venv` e o modelo em `.venv/whisper-models/base`, relativos à raiz da aplicação. O prazo padrão é 60000 ms, com faixa de 250 a 120000 ms. O comando devolve a transcrição em `stdout` ou `sem_fala`. O sucesso usa código 0. Recusa, prazo e demais falhas usam código 1. Erro de uso segue o catálogo. Áudio e transcrição permanecem em memória durante a execução, além do texto solicitado em `stdout`.
+
+O motor pode informar falha com motivos `audio_invalido`, `motor_indisponivel`, `modelo_ausente`, `modelo_invalido`, `prazo_excedido` e `falha_execucao`. Mensagens brutas do processo não compõem o resultado. O caso de uso retorna `falha` com motivo `arquivo_ilegivel` quando não consegue abrir ou ler o arquivo. O comando termina na transcrição.
+
 ## Contrato estruturado
 
 ```json
 {
   "formato": "soundcraft.entidade.v1",
   "id": "integracao.adapter_whisper_local",
-  "estado": "proposto",
+  "estado": "implementado",
   "fonte": "docs/especificacoes/integracoes/adapters/whisper.md",
   "campos": [
-    {"nome": "modelo", "tipo": "identificador de modelo", "restricoes": "obrigatorio na configuracao; versao, origem e integridade devem ser verificadas; escolha padrao pendente"},
-    {"nome": "dispositivoProcessamento", "tipo": "configuracao de processamento", "restricoes": "CPU ou acelerador quando suportado e disponivel; deteccao e fallback pendentes"},
-    {"nome": "precisao", "tipo": "configuracao de calculo", "restricoes": "deve ser compativel com dispositivo e modelo; valores e validacao dependem da biblioteca"},
-    {"nome": "idioma", "tipo": "texto ou ausente", "restricoes": "opcional; pt era configuracao do worker anterior, nao regra universal"},
-    {"nome": "parametrosReconhecimento", "tipo": "configuracao", "restricoes": "VAD, busca e contexto apenas quando suportados; limites, defaults e efeito pendentes"}
+    {"nome": "modelo", "tipo": "caminho local", "restricoes": "obrigatório no worker; padrão base resolvido pelo caso de uso; conferir revisão e hash ao instalar"},
+    {"nome": "dispositivoProcessamento", "tipo": "texto", "restricoes": "fixo em cpu para o recorte"},
+    {"nome": "precisao", "tipo": "texto", "restricoes": "fixo em int8 para o recorte"},
+    {"nome": "idioma", "tipo": "texto", "restricoes": "fixo em pt para o recorte"},
+    {"nome": "parametrosReconhecimento", "tipo": "configuração interna", "restricoes": "detecção de fala ativa, busca com um candidato e sem contexto entre segmentos"}
   ],
   "referencias_entidades": ["integracao.transcritor_audio"],
   "operacoes": [
-    {"nome": "transcrever", "estado": "proposto_incompleto", "entrada": "pedido da porta e audio delimitado", "saida": "resultado da porta", "regras": "reutilizar modelo carregado quando seguro; validar formato; traduzir falhas sem inventar texto ou sucesso"},
-    {"nome": "cancelar", "estado": "proposto_incompleto", "entrada": "identificador do pedido", "saida": "resultado de cancelamento", "regras": "descartar resposta tardia; interrupcao efetiva e ciclo do processo devem ser testados"}
+    {"nome": "transcrever", "estado": "implementado", "entrada": "pedido da porta com áudio WAV e sinal opcional", "saida": "resultado da porta", "regras": "carregar modelo local por chamada, validar formato e traduzir falhas"},
+    {"nome": "cancelar", "estado": "implementado", "entrada": "sinal opcional do pedido", "saida": "resultado cancelado pela porta", "regras": "encerrar o subprocesso do pedido e descartar resposta tardia"}
   ],
-  "limitacoes": "Porta local com motor ficticio implementada; adapter real nao implementado. Gestao do modelo, formatos, privacidade, erros, concorrencia e testes proprios pendentes."
+  "limitacoes": "O recorte executável usa apenas o formato e a configuração da seção de execução. O modelo é recarregado em cada chamada. Captura, aquecimento de processo e avaliação da qualidade em ensaio são etapas posteriores."
 }
 ```
 
-## Implementação futura
+## Evolução
 
 O capturador entrega áudio ao transcritor por contrato neutro; a aplicação mantém a associação segura com origem e evento. O adapter converte somente formatos aceitos, carrega o modelo explicitamente configurado e devolve texto ou erro pela porta. Modelos e dependências devem estar disponíveis antes do uso; eventual download precisa ser explícito e autorizado. Processamento local não exige envio do áudio a um serviço, mas instalação e obtenção do modelo podem exigir rede. Não transmitir áudio, transcrição ou contexto a outro provider sem política e consentimento aplicáveis.
 
-Configuração persistente, escolha de modelo, caminhos, versão, limites, tratamento de download e integridade devem ser definidos antes da implementação. Entrada incompatível, modelo ausente, inicialização, falta de recursos e falha no processamento devem produzir erros distintos conforme o contrato final; nenhuma falha deve virar transcrição vazia de sucesso. Cancelamento deve invalidar a resposta tardia mesmo que a biblioteca não interrompa a inferência. Não registrar áudio ou texto automaticamente; métricas de duração e recursos devem respeitar política de diagnóstico autorizada.
+O uso com captura deve fixar o contrato do trecho e a origem. Medir a latência e o custo de recarregar o modelo antes de introduzir reuso de processo. Métricas de duração e recursos devem respeitar política de diagnóstico autorizada.
 
 ## Evidências e validação
 

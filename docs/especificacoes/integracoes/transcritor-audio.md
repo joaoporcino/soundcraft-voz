@@ -2,7 +2,7 @@
 nome: "Porta de transcrição de áudio"
 resumo: "Contrato proposto para transcrição independente de tecnologia e fornecedor."
 status: "em_construcao"
-ultima_alteracao: "2026-12-03"
+ultima_alteracao: "2026-12-07"
 links_referencia: ["capturador-audio.md", "adapters/whisper.md", "../dominio/voz/origem-voz.md", "../harness-interpretacao.md"]
 ---
 ## Situação atual
@@ -19,7 +19,7 @@ Essa verificação rejeita solicitação que não seja objeto, identificador aus
 
 `criarTranscritorLocal({ motor })` aceita uma única função assíncrona injetada, sem resolver modelo, abrir arquivo, capturar áudio, acessar rede ou selecionar fornecedor. `transcrever({ solicitacao, audio, consentimento, signal })` exige objeto de entrada plano, propriedades próprias de dados para `solicitacao`, `audio` e `consentimento`, identificador textual não vazio, payload `audio` presente e não nulo, e `consentimento === true`. A porta captura esses valores uma vez antes de qualquer espera; accessors/getters nos campos necessários são inválidos e nunca são invocados. O booleano representa somente a autorização explícita fornecida pelo chamador para esta chamada; não é persistido nem prova consentimento de terceiros. Recusa ou entrada inválida não invoca o motor.
 
-O payload de áudio é opaco para a porta: não há formato, duração, canal, taxa, codificação ou limite definidos. O motor fake/injetado recebe `{ solicitacao, audio, signal }` e deve resolver para `{ estado: "transcrito", texto: string não vazia }` ou `{ estado: "sem_fala" }`. O resultado deve ser objeto plano com propriedades próprias de dados exatamente no formato da variante; accessors/getters e chaves extras são falha sem leitura dos getters. Outros retornos resultam em `falha`; exceções do motor também resultam em `falha`, sem propagar texto arbitrário como sucesso. A saída válida preserva o identificador capturado da solicitação. `sem_fala`, erro, recusa e cancelamento são estados diferentes.
+O payload de áudio é opaco para a porta. O motor injetado recebe `{ solicitacao, audio, signal }` e resolve para `{ estado: "transcrito", texto: string não vazia }`, `{ estado: "sem_fala" }` ou `{ estado: "falha", motivo }`. Motivos aceitos são `audio_invalido`, `motor_indisponivel`, `modelo_ausente`, `modelo_invalido`, `prazo_excedido` e `falha_execucao`. O resultado deve ser objeto plano com propriedades próprias de dados exatamente no formato da variante. Accessors/getters e chaves extras são falha sem leitura dos getters. Outros retornos e exceções produzem `falha` genérica. A saída válida preserva o identificador capturado. `sem_fala`, erro, recusa e cancelamento são estados diferentes.
 
 O sinal é opcional; quando presente deve seguir a interface `AbortSignal`. Sinal já cancelado impede invocar o motor. Se cancelar enquanto o motor trabalha, a porta passa o sinal ao motor e encerra imediatamente sua própria espera com `cancelado`, descarta qualquer resposta ou rejeição tardia e remove o listener de aborto; ela não garante que o motor interrompa o processamento. Sem cancelamento, a saída do motor é validada antes da publicação. Nenhuma concorrência, timeout ou resultado parcial é oferecido.
 

@@ -11,6 +11,7 @@ import {
 } from "./cli-instalacao.js";
 import { DespachanteOperacoes } from "./dispatch-operacoes.js";
 import { criarComposicaoInstalacao } from "../aplicacao/composicao-instalacao.js";
+import { transcreverAudioLocal } from "../aplicacao/transcrever-audio-local.js";
 import {
   contextoOperadorPiloto, criarCatalogoOperacoesPiloto, OBSERVAR_MESA_PILOTO,
 } from "../aplicacao/catalogo-operacoes-piloto.js";
@@ -28,10 +29,21 @@ const catalogoPiloto = criarCatalogoOperacoesPiloto({
   opcoesRetorno: executarCliOpcoesRetorno,
   registrarMusico: executarCliRegistrarMusico, escolherRetorno: executarCliEscolherRetorno,
   consultarEscolha: executarCliConsultarEscolha,
+  transcreverAudio: executarCliTranscricao,
   erroUsoObservacao: { codigo: 1, resultado: envelopeFalha("argumentos_invalidos") },
 });
 const cli = criarCliCatalogo(catalogoPiloto, { programa: "node src/interfaces/cli-leitura.js" });
 const cliSoundcraft = criarCliCatalogo(catalogoPiloto, { programa: "soundcraft" });
+
+async function executarCliTranscricao({
+  arquivo, modelo, "autorizar-local": consentimento, "prazo-ms": prazoMs,
+}, { publicar, sinalAbortar, whisper }) {
+  const resultado = await transcreverAudioLocal({
+    arquivo, modelo, consentimento, prazoMs, signal: sinalAbortar,
+  }, whisper);
+  publicar(resultado);
+  return ["transcrito", "sem_fala"].includes(resultado.estado) ? 0 : 1;
+}
 
 function parametrosLeitura({ endereco, canal, aux, "prazo-ms": prazoObservacaoMs }) {
   return {
@@ -228,6 +240,7 @@ export async function executarCli(argv, {
   ambiente = process.env,
   fetchJev = globalThis.fetch,
   instalacao = criarComposicaoInstalacao(),
+  whisper,
   entrada = cli,
   sinalAbortar,
   solicitarSaidaAposPublicar,
@@ -237,7 +250,8 @@ export async function executarCli(argv, {
     stderr,
     despachar(pedido, publicar) {
       const contexto = {
-        stdin, publicar, forkProcess, workerPath, ambiente, fetchJev, instalacao, sinalAbortar, solicitarSaidaAposPublicar,
+        stdin, publicar, forkProcess, workerPath, ambiente, fetchJev, instalacao, whisper,
+        sinalAbortar, solicitarSaidaAposPublicar,
       };
       const despachante = new DespachanteOperacoes(catalogoPiloto.filter(({ exposicao }) => exposicao.cli)
         .map(({ id, autorizar, executar }) => ({

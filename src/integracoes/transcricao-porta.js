@@ -54,6 +54,11 @@ function snapshotEntrada(entrada) {
   }
 }
 
+const MOTIVOS_FALHA_TRANSCRICAO = new Set([
+  'audio_invalido', 'motor_indisponivel', 'modelo_ausente',
+  'modelo_invalido', 'prazo_excedido', 'falha_execucao',
+]);
+
 function resultadoMotorValido(resultado) {
   try {
     if (!objetoPlano(resultado)) return null;
@@ -62,6 +67,13 @@ function resultadoMotorValido(resultado) {
     if (!estado.valido) return null;
     if (estado.valor === 'sem_fala' && chaves.length === 1 && chaves[0] === 'estado') {
       return { estado: 'sem_fala' };
+    }
+    if (estado.valor === 'falha' && chaves.length === 2 && chaves.includes('motivo')) {
+      const motivo = valorProprio(resultado, 'motivo');
+      if (motivo.valido && MOTIVOS_FALHA_TRANSCRICAO.has(motivo.valor)) {
+        return { estado: 'falha', motivo: motivo.valor };
+      }
+      return null;
     }
     if (estado.valor !== 'transcrito' || chaves.length !== 2
       || !chaves.includes('estado') || !chaves.includes('texto')) return null;

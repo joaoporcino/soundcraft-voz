@@ -95,7 +95,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [PILOTO-DIAG-USB](#piloto-diag-usb) | Diagnóstico da captura USB multicanal | contrato | proximo |
 | [PILOTO-INTERPRETADOR](#piloto-interpretador) | Interpretação determinística das frases do piloto | contrato | proximo |
 | [PILOTO-REGISTRO](#piloto-registro) | Registro local dos acionamentos do piloto | contrato | proximo |
-| [TRANSCRICAO-MOTOR-REAL](#transcricao-motor-real) | Motor real de transcrição | proposto | proximo |
+| [TRANSCRICAO-MOTOR-REAL](#transcricao-motor-real) | Motor real de transcrição | simulado | proximo |
 | [TRANSCRICAO-PORTA](#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo |
 | [VOZ-ORIGEM](#voz-origem) | Origem de voz por microfone da mesa | proposto | proximo |
 
@@ -908,10 +908,18 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### TRANSCRICAO-MOTOR-REAL
 
 - **Título:** Motor real de transcrição
-- **Nível/andamento:** proposto / proximo
+- **Nível/andamento:** simulado / proximo
 - **Depende de:** TRANSCRICAO-PORTA
 - **Especificação:** [docs/especificacoes/integracoes/transcritor-audio.md](../especificacoes/integracoes/transcritor-audio.md), [docs/especificacoes/integracoes/adapters/whisper.md](../especificacoes/integracoes/adapters/whisper.md)
-- **Próximo passo:** Definir os candidatos de transcrição local em português e comparar qualidade e latência no equipamento do piloto
+- **Código:** [requirements-whisper.txt](../../requirements-whisper.txt), [src/aplicacao/transcrever-audio-local.js](../../src/aplicacao/transcrever-audio-local.js), [src/integracoes/adapters/whisper-local.js](../../src/integracoes/adapters/whisper-local.js), [src/integracoes/adapters/whisper-worker.py](../../src/integracoes/adapters/whisper-worker.py)
+- **Testes:** [test/interfaces/cli-whisper.test.js](../../test/interfaces/cli-whisper.test.js)
+- **Evidências:**
+  - 2026-12-07 — teste_local: A CLI passa WAV ao adapter pelo caso de uso e cobre recusa sem autorização, silêncio, erros do motor e prazo com subprocesso simulado (`test/interfaces/cli-whisper.test.js`)
+  - 2026-12-07 — teste_local: CLI com Python 3.12, faster-whisper 1.2.1, PyAV 16.1.0 e modelo base em CPU no Windows: transcreveu a frase sintética em português e retornou sem_fala para WAV silencioso (`docs/especificacoes/integracoes/adapters/whisper.md`)
+- **Limitações:**
+  - O modelo é carregado a cada chamada. A CLI recebe WAV PCM16 mono de até 30 s a 16 ou 48 kHz
+- **Critério de promoção:** CI verde com teste da rota CLI e adapter no Windows e no Linux
+- **Próximo passo:** Conectar a captura de áudio pela porta de transcrição e medir qualidade e latência no equipamento do piloto com autorização (PU-02)
 
 ### TRANSCRICAO-PORTA
 

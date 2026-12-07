@@ -27,6 +27,7 @@ export function criarCatalogoOperacoesPiloto({
   observar, validarConfig, simularAjuste, simularSessao, controlarRetorno, testarJevRetorno, erroUsoObservacao,
   registrarInstalacao, lerInstalacao, opcoesRetorno,
   registrarMusico, escolherRetorno, consultarEscolha,
+  transcreverAudio,
 }) {
   const inteiroCanonico = /^(?:0|[1-9]\d*)(?![\s\S])/.source;
   const nivel = { minimo: 0, maximo: 100, formato: inteiroCanonico };
@@ -99,5 +100,14 @@ export function criarCatalogoOperacoesPiloto({
       ], escolherRetorno),
     operacaoPiloto("consultar_escolha_retorno_local", ["retorno", "consultar"],
       "Consulta a escolha do músico e a situação do retorno.", [musico, repositorio], consultarEscolha),
+    operacaoPiloto("transcrever_audio_local", ["audio", "transcrever"],
+      "Transcreve um trecho WAV com Whisper local.", [
+        parametro("arquivo", "texto", "Caminho do trecho WAV local."),
+        parametro("autorizar-local", "booleano", "Autoriza a transcrição local do arquivo."),
+        parametro("modelo", "texto", "Diretório do modelo local.", { obrigatorio: false }),
+        parametro("prazo-ms", "inteiro", "Prazo para carregar o motor e transcrever.", {
+          obrigatorio: false, valorPadrao: 60_000, minimo: 250, maximo: 120_000,
+        }),
+      ], transcreverAudio),
   ];
 }
