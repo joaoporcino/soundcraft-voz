@@ -789,10 +789,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-08 — documental: Decisão de usar Jev no loop de planejamento: escolha de operação, argumentos por posição, finalização explícita e avaliação de duas ações com o mesmo ID (`docs/especificacoes/harness-interpretacao.md`)
   - 2026-12-08 — documental: Referência de implementação para escolha de operação seguida dos argumentos da ferramenta selecionada no provider TypeSafe do Composio ([https://github.com/ComposioHQ/composio/blob/df9e2a079793dc5ecca202bbd139fa67342538c2/python/providers/typesafe/composio_typesafe/decide.py#L472-L597](https://github.com/ComposioHQ/composio/blob/df9e2a079793dc5ecca202bbd139fa67342538c2/python/providers/typesafe/composio_typesafe/decide.py#L472-L597))
   - 2026-12-08 — teste_local: O executável usou cinco requisições HTTP locais, aguardou fim e observou Ana em 55 e violão em 48 no AUX 3, em ordem, na mesma sessão WebSocket. Dúvida, falha, escolha inválida, limite e revisão obsoleta descartaram o plano antes da conexão. Recusa da mesa e revogação antes da segunda ação interromperam a fila. Queda após a segunda escrita preservou o primeiro resultado observado, sem reenvio. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
+  - 2026-12-08 — fisico: Uma execução autorizada pela CLI usou Jev real jev-1.14.0 e mesa WebSocket simulada. Cinco requisições HTTP 200 retornaram nivel_envio, Ana 55, nivel_envio, violão 48 e fim. A CLI observou os dois ajustes no AUX 3, em ordem, e encerrou com código 0. Uma conexão independente confirmou a restauração a 50 e 50,25. A API reportou 6.570 tokens de entrada. A confiança na fonte e no nível da primeira ação foi 0,61 e 0,63. (`b6535e3`)
 - **Limitações:**
   - O ensaio usa até dois ajustes absolutos. A seleção de conjunto exige suporte a Noul. O uso do texto integral com Jev externo depende de política de contexto, orçamento e corpus rotulado.
 - **Critério de promoção:** CI verde no Windows e no Linux com o ensaio do loop pelo executável, verificando as cinco requisições, a ordem e as recusas sem reenvio.
-- **Próximo passo:** Registrar o CI e avaliar a precisão e a cobertura do loop com corpus fictício rotulado em execução Jev autorizada (PU-03 e PU-04).
+- **Próximo passo:** Registrar o CI e ampliar o ensaio de uma frase para um corpus fictício rotulado, incluindo ambiguidades, omissões e calibração de confiança, em execução Jev autorizada (PU-03 e PU-04).
 
 ### JEV-RETORNO-EXPERIMENTAL
 
