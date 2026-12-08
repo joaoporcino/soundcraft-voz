@@ -2,7 +2,7 @@
 nome: "Interfaces de operação e terminal administrativo"
 resumo: "Fronteiras comuns de operação, evolução da CLI, telas em Ink e interface web futura."
 status: "em_construcao"
-ultima_alteracao: "2026-12-03"
+ultima_alteracao: "2026-12-08"
 links_referencia: ["cli/especificacao.md", "../../arquitetura.md", "../aplicacao/executor-operacoes.md", "../aplicacao/piloto-voz-retorno.md", "../aplicacao/casos-uso-pessoas-eventos.md", "../aplicacao/casos-uso-equipamentos.md", "../aplicacao/casos-uso-mesa.md", "../dominio/acesso/gestao-acesso.md", "https://github.com/vadimdemedes/ink", "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"]
 ---
 ## Situação atual
@@ -41,6 +41,14 @@ A aplicação mantém um catálogo fechado de operações registradas com ID est
 A CLI monta comandos e ajuda dessa projeção. O Ink pode montar listas de ações e formulários simples quando os parâmetros forem representáveis. API e MCP podem derivar descrições e ligações com operações a partir dos contratos próprios de rotas e ferramentas. Telas específicas e fluxos de navegação têm desenho próprio. A interface web fica fora da geração de telas por catálogo.
 
 Novos registros são incorporados ao compor a aplicação. Argumentos, conteúdo de configuração não confiável e propostas de LLM não registram código ou operações. A exposição é checada no despacho e a ACL é reavaliada pelo executor conforme o ator, alvo, campo e efeito. A projeção divulga somente operações e dados autorizados segundo o contrato da interface.
+
+### Critério de aceite da integração com o catálogo
+
+- A primeira operação de cada interface nova é definida uma vez na composição da aplicação. A interface deriva sua apresentação desse registro. Se a operação já existe em outra interface, publicar o mesmo ID e reaproveitar seu contrato e caso de uso.
+- Testar pela entrada normal de cada interface, simulando as integrações externas. Quando duas interfaces publicarem a mesma operação, verificar que ambas passam pela fronteira autorizada e despacham o mesmo ID e os mesmos parâmetros tipados ao mesmo caso de uso. Uma operação adicional com parâmetros já suportados deve aparecer e executar a partir do registro no catálogo, sem uma lista de operações mantida pela interface.
+- Verificar que uma operação sem exposição para a interface fica fora da projeção e é recusada por chamada direta do ID. Se a concessão mudar após a descoberta, o executor deve recusar o pedido antes do efeito.
+
+Um ensaio com catálogo próprio registra essa limitação e a demonstração exigida para integrar ao catálogo comum. O teste isolado comprova o comportamento ensaiado. A integração com uma interface é comprovada pelos critérios acima.
 
 ## Interface web futura
 

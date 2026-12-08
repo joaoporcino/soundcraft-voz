@@ -81,6 +81,8 @@ Cadastre futuras operações na composição da aplicação, com ID, descrição
 
 ## Critérios de aceite e validação
 
+A publicação de uma operação também pelo harness ou por outra interface segue o [critério de integração com o catálogo comum](../indice.md#critério-de-aceite-da-integração-com-o-catálogo).
+
 - Uma segunda operação de teste, registrada com exposição CLI e tipos suportados, aparece na ajuda e executa pelo despachante sem alterar o módulo da CLI. Uma operação registrada só para outra interface fica fora da ajuda e é recusada por invocação direta.
 - Exercitar pelo executável a ajuda por subcomando, as colisões de cadastro, os argumentos inválidos, a saída JSON separada de diagnósticos e os códigos de saída. Ajuda e erro de uso deixam o executor sem chamada.
 - Verificar com dependências simuladas o ID e os parâmetros exatos, a recusa sem efeito quando a ACL nega, o resultado observado e a entrega incerta sem reenvio automático. Conferir a compatibilidade de `observar` com os testes do piloto.

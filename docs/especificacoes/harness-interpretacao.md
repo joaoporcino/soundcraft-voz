@@ -19,6 +19,8 @@ Comandos completos e entendidos passam pelas validações e pela ACL do executor
 
 Jev é o provedor escolhido para este fluxo. O harness mantém o pedido original, a projeção autorizada do contexto e do catálogo, as ações planejadas e a posição atual. O Jev interpreta a linguagem do pedido, incluindo paráfrases, referências implícitas, negações, condições e a cobertura do plano. O harness coordena rodadas e verifica formato, referências e progresso. A interpretação de texto livre dispensa gramática local de frases e segmentação obrigatória. A política de envio segue a [gestão do contexto](#gestão-do-contexto-e-execução).
 
+O catálogo `harness.v1` é a projeção dos registros da aplicação expostos ao harness. Os candidatos a argumentos vêm de consultas autorizadas para a sessão. O adapter traduz os registros e candidatos para o provedor. A integração segue o [critério de aceite das interfaces](interfaces/indice.md#critério-de-aceite-da-integração-com-o-catálogo).
+
 1. **Escolher a próxima ação.** Para o pedido integral e o plano atual, o adapter apresenta os IDs disponíveis no catálogo mais `fim` e `duvida`. Cada ID representa uma operação da aplicação. `fim` indica que o plano já representa tudo o que foi pedido, com ordem, condições e negações respeitadas. `duvida` indica informação ausente, ambiguidade ou pedido que o catálogo e o contexto disponíveis não conseguem representar.
 2. **Resolver os argumentos.** Se Jev escolher uma operação, o adapter apresenta somente perguntas e candidatos aplicáveis àquela ação. A resposta é associada à posição atual e convertida em ação tipada. O harness acrescenta a ação ao plano após as verificações locais e volta à escolha. Uma operação pode ocupar várias posições. Um conjunto de fontes com os mesmos parâmetros pode ocupar uma única posição quando o contrato da operação aceitar múltiplos alvos.
 3. **Concluir ou descartar.** `fim` com plano preenchido encaminha a proposta inteira ao preflight. `fim` com plano vazio encerra sem ação. `duvida`, resposta inválida, perda de vigência, cancelamento, prazo vencido, limite esgotado ou repetição sem progresso encerram sem encaminhar as ações já reunidas. Os limites de rodadas, ações, prazo e custo vêm da configuração do fluxo. `fim` e `duvida` são resultados internos da interpretação, fora do catálogo de operações executáveis.
@@ -45,6 +47,8 @@ O sucesso retorna somente `{ valido: true, contexto }`, com `contexto` `harness.
 ### Retrato do escopo de um retorno
 
 O [ajuste por texto com concessões](aplicacao/retorno-texto-acl.md) usa a mesma estrutura de retrato `harness.v1`. O escopo é o conjunto de fontes elegíveis da única operação de nível no retorno associado ao músico. A composição avalia todo esse conjunto antes de marcar `completa_no_escopo`. O retrato local carrega referências opacas e a revisão do cadastro e da política. A projeção para o Jev usa apenas rótulos compartilháveis das fontes elegíveis e as opções necessárias para interpretar o texto. A sessão de controle obtém as observações da mesa antes do efeito.
+
+Esse recorte define `nivel_envio` em um catálogo local do fluxo de retorno. A integração com o catálogo comum exige obter a operação da composição da aplicação e comprovar o despacho compartilhado pelo critério das interfaces.
 
 ### Fronteira experimental comum de provedor
 
