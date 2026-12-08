@@ -40,6 +40,22 @@ export async function executarCliExperimentoJev({
   return sucesso ? 0 : 1;
 }
 
+export async function executarCliRetornoTexto({
+  "texto-pedido": texto, "prazo-ms": prazoMs, "autorizar-jev": autorizarJev,
+}, { publicar, ambiente, fetchJev, sinalAbortar, solicitarSaidaAposPublicar }) {
+  const { executarRetornoTextoAcl } = await import("../aplicacao/retorno-texto-acl.js");
+  const resultado = await executarRetornoTextoAcl({
+    arquivoSessao: ambiente.SOUNDCRAFT_SESSAO_RETORNO, texto, prazoMs, autorizarJev, sinal: sinalAbortar,
+  }, {
+    fetchImpl: fetchJev, obterCredencial: () => ambiente.TYPESAFE_API_KEY,
+    aoPossuirTransporte: solicitarSaidaAposPublicar,
+  });
+  publicar(resultado);
+  const sucesso = resultado.estado === "sem_comando"
+    || (["observado", "sem_alteracao"].includes(resultado.estado) && resultado.encerramento === "confirmado");
+  return sucesso ? 0 : 1;
+}
+
 export async function executarCliSimulacao({
   config: caminho, pessoa, fonte, nivel, "nivel-simulado": nivelSimulado,
 }, { publicar, sinalAbortar }) {

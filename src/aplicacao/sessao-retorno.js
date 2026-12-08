@@ -10,7 +10,7 @@ function nivelEmPontos(valor) {
   return Number((valor * 100).toPrecision(15));
 }
 
-export function criarSessaoRetorno({ config, mesa, agora = () => performance.now() }) {
+export function criarSessaoRetorno({ config, mesa, agora = () => performance.now(), autorizarAjuste }) {
   if (!validarConfigPiloto(config)) return null;
   const { teto, passo_maximo: passoMaximo, comandos_por_minuto: limite } = config.travas;
   const fontes = new Set(config.fontes.map(({ canal }) => canal));
@@ -53,6 +53,9 @@ export function criarSessaoRetorno({ config, mesa, agora = () => performance.now
     if (valor > teto / 100) return { estado: "teto_excedido" };
     if (Math.abs(valor - observado.valor) > passoMaximo / 100 + Number.EPSILON) return { estado: "passo_excedido" };
 
+    if (ajustar && autorizarAjuste && await autorizarAjuste({ ...destino }) !== true) {
+      return { estado: "acesso_negado" };
+    }
     const resultado = await mesa.aplicar({ destino, geracao, observado, valor, sinal });
     if (resultado.estado === "resultado_desconhecido") {
       participante.instantes.push(agora());

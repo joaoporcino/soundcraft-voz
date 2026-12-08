@@ -113,6 +113,7 @@ Texto livre é interpretado por um provedor LLM real configurado no harness e ex
 | [LLM-PORTA](estado/entregas.md#llm-porta) | Porta comum de interpretação com provedores | ci | proximo |
 | [LLM-PROVEDOR-REAL](estado/entregas.md#llm-provedor-real) | Provedor LLM real configurado | proposto | proximo |
 | [HARNESS-AVALIACAO](estado/entregas.md#harness-avaliacao) | Avaliação repetível de interpretação | proposto | proximo |
+| [RETORNO-TEXTO-ACL](estado/entregas.md#retorno-texto-acl) | Ajuste de retorno por texto com concessões | simulado | proximo |
 
 ### M4 — Voz para toda a equipe (proximo)
 

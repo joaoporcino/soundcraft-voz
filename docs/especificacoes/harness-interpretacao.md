@@ -2,12 +2,12 @@
 nome: "Harness comum de interpretação"
 resumo: "Contratos propostos de contexto, interpretação e propostas independentes de provedor."
 status: "em_construcao"
-ultima_alteracao: "2026-12-03"
+ultima_alteracao: "2026-12-08"
 links_referencia: ["../arquitetura.md", "../plano-de-execucao.md", "dominio/eventos/evento.md", "dominio/mesa/envio.md", "aplicacao/executor-operacoes.md", "integracoes/adapters/jev.md", "https://json-schema.org/specification"]
 ---
 ## Situação atual
 
-- Entregas: HARNESS-PREFLIGHT, HARNESS-SEMANTICA, HARNESS-FILA, HARNESS-RETRATO, LLM-PORTA, LLM-PROVEDOR-REAL, HARNESS-AVALIACAO, HARNESS-PROPOSTA-MUTE
+- Entregas: HARNESS-PREFLIGHT, HARNESS-SEMANTICA, HARNESS-FILA, HARNESS-RETRATO, LLM-PORTA, LLM-PROVEDOR-REAL, HARNESS-AVALIACAO, HARNESS-PROPOSTA-MUTE, RETORNO-TEXTO-ACL
 
 # Harness comum de interpretação
 
@@ -24,6 +24,10 @@ Comandos completos e entendidos passam pelas validações e pela ACL do executor
 Contrato da fatia: `leitor.consultarEvento(eventoId)` é a única leitura; a referência da função é capturada antes das esperas. Propriedades obrigatórias da entrada devem ser propriedades próprias de dados, sem getters. `autorizarConsulta({ eventoId, escopo })` deve retornar literalmente `true` para permitir consulta; `autorizarCampo({ eventoId, escopo, campo: "id", acao: "ler" })` deve retornar literalmente `true` para incluir a referência e seu campo identificador. Não inferir autorização do fato de o evento existir. `lerRevisoes({ eventoId, escopo })` retorna objeto com tokens textuais não vazios `fonte` e `acl`; snapshots são comparados integralmente antes e depois das leituras e qualquer diferença, ausência ou erro recusa a projeção. Os callbacks recebem objetos de solicitação novos em cada chamada.
 
 O sucesso retorna somente `{ valido: true, contexto }`, com `contexto` `harness.v1`, `retrato_id`, `gerado_em` RFC 3339 UTC, `completude: "parcial"`, escopo textual selecionado, uma entidade contendo `ref`, `fonte`, `atributos` e `relacoes`; `ref` tem tipo `modelo.evento`, ID selecionado e escopo selecionado, `fonte` usa origem `cadastro`, revisão textual da fonte e `observado_em: null`, e `atributos`/`relacoes` são vazios. A completude é sempre parcial porque participantes, usos, outras fontes e campos não foram avaliados. Resultado recusado retorna somente código genérico, sem evento, campos, dados da exceção ou detalhes de política. Esta fatia não consulta participantes/usos, não monta catálogo, não chama provedor e não autoriza operação. Callbacks são injetados e não autenticados pela função; a revisão detecta mudanças observáveis, mas não cria transação atômica nem elimina corrida após a última leitura.
+
+### Retrato do escopo de um retorno
+
+O [ajuste por texto com concessões](aplicacao/retorno-texto-acl.md) usa a mesma estrutura de retrato `harness.v1`. O escopo é o conjunto de fontes elegíveis da única operação de nível no retorno associado ao músico. A composição avalia todo esse conjunto antes de marcar `completa_no_escopo`. O retrato local carrega referências opacas e a revisão do cadastro e da política. A projeção para o Jev usa apenas rótulos compartilháveis das fontes elegíveis e as opções necessárias para interpretar o texto. A sessão de controle obtém as observações da mesa antes do efeito.
 
 ### Fronteira experimental comum de provedor
 

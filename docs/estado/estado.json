@@ -84,7 +84,8 @@
         "HARNESS-RETRATO",
         "LLM-PORTA",
         "LLM-PROVEDOR-REAL",
-        "HARNESS-AVALIACAO"
+        "HARNESS-AVALIACAO",
+        "RETORNO-TEXTO-ACL"
       ]
     },
     {
@@ -2227,6 +2228,57 @@
       ],
       "criterio_promocao": "Passar no CI em Windows e Linux com o executável, fetch simulado e WebSocket local. Antes de ampliar as frases, verificar falsos positivos e cobertura de intenções em uma avaliação repetível.",
       "proximo_passo": "Rodar as verificações da fatia no CI e definir o protocolo do ensaio com transcrição local e uma fonte."
+    },
+    {
+      "id": "RETORNO-TEXTO-ACL",
+      "titulo": "Ajuste de retorno por texto com concessões",
+      "area": "harness",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "depende_de": [
+        "ACL-CONCESSOES",
+        "ACL-CAMPOS",
+        "APP-COMPOSICAO",
+        "HARNESS-PREFLIGHT",
+        "HARNESS-RETRATO",
+        "INTERFACE-CLI",
+        "JEV-TRANSPORTE"
+      ],
+      "spec": [
+        "docs/especificacoes/aplicacao/retorno-texto-acl.md"
+      ],
+      "codigo": [
+        "src/aplicacao/acesso-retorno-texto.js",
+        "src/aplicacao/retorno-texto-acl.js",
+        "src/harness/retorno-texto.js",
+        "src/integracoes/adapters/jev-retorno-texto.js"
+      ],
+      "testes": [
+        "test/interfaces/cli-retorno-texto-acl-e2e.test.js"
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-08",
+          "descricao": "A CLI usou duas etapas Jev com HTTP injetado e opções diferentes por concessão. O fork observou no WebSocket local um único ajuste de 50,25 para 55 no canal 4 e AUX 3. Recusas e revogação antes da escrita deixaram a mesa intacta.",
+          "ref": "test/interfaces/cli-retorno-texto-acl-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-08",
+          "descricao": "O executável devolveu resultado_desconhecido após queda com escrita aplicada. Nova invocação só com topologia não emitiu controle. A seguinte leu 55 e observou 56 com uma nova tentativa explícita.",
+          "ref": "test/interfaces/cli-retorno-texto-acl-e2e.test.js"
+        }
+      ],
+      "limitacoes": [
+        "Sessão local supervisionada com arquivo de concessões e configuração do piloto. Uma frase de ajuste absoluto por invocação, com rótulos aprovados e mesa em loopback."
+      ],
+      "criterio_promocao": "CI verde no Windows e no Linux com a composição ponta a ponta e o teste de queda pelo executável",
+      "proximo_passo": "Registrar o CI e revisar a projeção para um ensaio autorizado, conforme PU-03 e PU-04",
+      "pendencias_usuario": [
+        "PU-03",
+        "PU-04"
+      ]
     },
     {
       "id": "JEV-CHOICE-ACOES",

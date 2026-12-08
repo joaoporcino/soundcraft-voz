@@ -27,7 +27,7 @@ export function criarCatalogoOperacoesPiloto({
   observar, validarConfig, simularAjuste, simularSessao, controlarRetorno, testarJevRetorno, erroUsoObservacao,
   registrarInstalacao, lerInstalacao, opcoesRetorno,
   registrarMusico, escolherRetorno, consultarEscolha,
-  transcreverAudio,
+  transcreverAudio, interpretarRetorno,
 }) {
   const inteiroCanonico = /^(?:0|[1-9]\d*)(?![\s\S])/.source;
   const nivel = { minimo: 0, maximo: 100, formato: inteiroCanonico };
@@ -100,6 +100,16 @@ export function criarCatalogoOperacoesPiloto({
       ], escolherRetorno),
     operacaoPiloto("consultar_escolha_retorno_local", ["retorno", "consultar"],
       "Consulta a escolha do músico e a situação do retorno.", [musico, repositorio], consultarEscolha),
+    operacaoPiloto("interpretar_retorno_texto_acl", ["retorno", "interpretar"],
+      "Interpreta um pedido de nível no retorno da sessão local supervisionada.", [
+        parametro("texto-pedido", "texto", "Pedido fictício para uma fonte no próprio retorno.", {
+          formato: /^[^\r\n]{1,200}(?![\s\S])/.source,
+        }),
+        parametro("autorizar-jev", "booleano", "Autoriza o processamento deste pedido pelo Jev."),
+        parametro("prazo-ms", "inteiro", "Prazo por etapa de interpretação ou leitura.", {
+          ...prazo, obrigatorio: false, valorPadrao: 3000,
+        }),
+      ], interpretarRetorno),
     operacaoPiloto("transcrever_audio_local", ["audio", "transcrever"],
       "Transcreve um trecho WAV com Whisper local.", [
         parametro("arquivo", "texto", "Caminho do trecho WAV local."),

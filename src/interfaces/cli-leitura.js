@@ -2,7 +2,8 @@ import { fork } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  executarCliControle, executarCliExperimentoJev, executarCliSessao, executarCliSimulacao, executarCliValidacao,
+  executarCliControle, executarCliExperimentoJev, executarCliRetornoTexto,
+  executarCliSessao, executarCliSimulacao, executarCliValidacao,
 } from "./cli-piloto.js";
 import { criarCliCatalogo } from "./cli-catalogo.js";
 import {
@@ -25,6 +26,7 @@ const catalogoPiloto = criarCatalogoOperacoesPiloto({
   observar: observarMesa, validarConfig: executarCliValidacao, simularAjuste: executarCliSimulacao,
   simularSessao: executarCliSessao, controlarRetorno: executarCliControle,
   testarJevRetorno: executarCliExperimentoJev,
+  interpretarRetorno: executarCliRetornoTexto,
   registrarInstalacao: executarCliRegistroInstalacao, lerInstalacao: executarCliConsultaInstalacao,
   opcoesRetorno: executarCliOpcoesRetorno,
   registrarMusico: executarCliRegistrarMusico, escolherRetorno: executarCliEscolherRetorno,

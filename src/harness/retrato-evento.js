@@ -69,6 +69,13 @@ function revisoesValidas(valor) {
   return objetoPlano(valor) && texto(valor.fonte) && texto(valor.acl);
 }
 
+export function criarRetratoContexto({ retratoId, geradoEm, escopo, completude, entidades }) {
+  return {
+    versao: 'harness.v1', retrato_id: retratoId, gerado_em: geradoEm,
+    escopo, completude, entidades, observacoes: [],
+  };
+}
+
 /** Monta apenas a referência do evento; dependências de acesso vêm do chamador confiável. */
 export async function montarRetratoEvento(entrada = {}) {
   let eventoId, retratoId, geradoEm, escopo, leitor, consultarEvento, autorizarConsulta, autorizarCampo, lerRevisoes;
@@ -110,20 +117,16 @@ export async function montarRetratoEvento(entrada = {}) {
 
     return {
       valido: true,
-      contexto: {
-        versao: 'harness.v1',
-        retrato_id: retratoId,
-        gerado_em: geradoEm,
+      contexto: criarRetratoContexto({
+        retratoId, geradoEm, escopo,
         completude: 'parcial',
-        escopo,
         entidades: [{
           ref: { tipo: 'modelo.evento', id: idEvento, escopo },
           fonte: { origem: 'cadastro', revisao: revisaoDepois.fonte, observado_em: null },
           atributos: {},
           relacoes: [],
         }],
-        observacoes: [],
-      },
+      }),
     };
   } catch {
     return recusado('indisponivel');

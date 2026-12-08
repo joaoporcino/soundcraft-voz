@@ -14,8 +14,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 ### Decisões
 
-- [ ] **PU-03 — Política do contexto enviado à LLM.** Decidir se IP da mesa e dados pessoais podem ser enviados, condições de consentimento, retenção e orçamento. Sem decisão, nada disso é enviado. _Bloqueia:_ HARNESS-RETRATO, LLM-PORTA, LLM-PROVEDOR-REAL
-- [ ] **PU-04 — Escolher o provedor LLM real.** Escolher provedor e modelo, autenticação, limite de custo no provedor e credenciais para testes reais; decidir se o Jev é candidato. Não enviar chave pelo chat nem ao repositório. _Bloqueia:_ JEV-CHOICE-ACOES, JEV-TRANSPORTE, LLM-PORTA, LLM-PROVEDOR-REAL
+- [ ] **PU-03 — Política do contexto enviado à LLM.** Decidir se IP da mesa e dados pessoais podem ser enviados, condições de consentimento, retenção e orçamento. Sem decisão, nada disso é enviado. _Bloqueia:_ HARNESS-RETRATO, LLM-PORTA, LLM-PROVEDOR-REAL, RETORNO-TEXTO-ACL
+- [ ] **PU-04 — Escolher o provedor LLM real.** Escolher provedor e modelo, autenticação, limite de custo no provedor e credenciais para testes reais; decidir se o Jev é candidato. Não enviar chave pelo chat nem ao repositório. _Bloqueia:_ JEV-CHOICE-ACOES, JEV-TRANSPORTE, LLM-PORTA, LLM-PROVEDOR-REAL, RETORNO-TEXTO-ACL
 - [ ] **PU-05 — Perfis e concessões iniciais.** Detalhar os perfis iniciais e seus acessos a retornos, master, roteamento e configurações (editáveis), a hierarquia de perfis e o acesso administrativo. _Bloqueia:_ ACL-CONCESSOES
 - [ ] **PU-07 — Diagnóstico persistente.** Decidir se é necessário, quais dados de voz, transcrição e interpretação seriam guardados, quem acessa e a retenção; não gravar áudio automaticamente. _Bloqueia:_ INSTALADOR, PILOTO-REGISTRO
 - [ ] **PU-08 — Falhas na troca de etapa.** Definir a ordem de múltiplos vínculos de mesa e o estado da etapa em falha ou aplicação parcial. _Bloqueia:_ CADASTRO-EVENTOS, PERSIST-EVENTOS

@@ -1,0 +1,47 @@
+import { randomUUID } from "node:crypto";
+import { preflightLoteProposto } from "./preflight-lote-proposto.js";
+import { criarRetratoContexto } from "./retrato-evento.js";
+import { validarSemanticaLote } from "./validar-semantica-lote.js";
+
+export function montarContextoRetornoTexto({ fontes, revisao, operacao, texto, consentimentoId }) {
+  const escopo = "proprio_retorno";
+  const entidades = fontes.map(({ rotulo }, indice) => ({
+    ref: { tipo: "modelo.canal", id: `fonte_${indice + 1}`, escopo },
+    fonte: { origem: "cadastro", revisao, observado_em: null },
+    atributos: { rotulo },
+    relacoes: [],
+  }));
+  const contexto = criarRetratoContexto({
+    retratoId: randomUUID(), geradoEm: new Date().toISOString(), escopo, entidades,
+    completude: "completa_no_escopo",
+  });
+  const catalogo = {
+    versao: "retorno-texto-acl.v1", completude: "completa_no_escopo", operacoes: [operacao],
+  };
+  const pedido = {
+    versao: contexto.versao, pedido_id: randomUUID(), texto, origem: "texto", origem_voz: null,
+    provedor: "jev", consentimento_id: consentimentoId,
+    retrato_id: contexto.retrato_id, catalogo_versao: catalogo.versao,
+  };
+  const opcoes = new Map(entidades.map(({ ref, atributos }, indice) => [
+    ref.id, { ref, rotulo: atributos.rotulo, canal: fontes[indice].canal },
+  ]));
+  return { pedido, catalogo, contexto, opcoes };
+}
+
+export function validarPropostaRetornoTexto({ pedido, catalogo, contexto, opcoes }, { fonte, nivel }) {
+  const opcao = opcoes.get(fonte);
+  if (!opcao) return null;
+  const resultado = {
+    versao: pedido.versao, pedido_id: pedido.pedido_id, retrato_id: pedido.retrato_id,
+    catalogo_versao: pedido.catalogo_versao, tipo: "proposta", esclarecimento: null, erro: null,
+    acoes: [{
+      posicao: 1, operacao_id: catalogo.operacoes[0].id, trecho: pedido.texto,
+      parametros: { fonte: opcao.ref, nivel },
+    }],
+  };
+  const preflight = preflightLoteProposto({ pedido, catalogo, contexto, resultado });
+  if (validarSemanticaLote({ preflight, catalogo }).estado !== "valido_no_recorte") return null;
+  const [acao] = preflight.plano.acoes;
+  return { canal: opcao.canal, nivel: acao.parametros.nivel };
+}

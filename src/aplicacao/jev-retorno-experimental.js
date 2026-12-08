@@ -1,4 +1,4 @@
-import { criarSessaoRetornoSoundcraft } from "./composicao-controle-retorno.js";
+import { criarSessaoRetornoSoundcraft, executarAjusteSupervisionado } from "./composicao-controle-retorno.js";
 import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
 import {
   bibliotecaControleCompativel, normalizarNome, validarConfigPiloto,
@@ -31,24 +31,6 @@ function alvoDoExperimento(config) {
   return { pessoa: pessoa.id, canal: fonte.canal, aux: pessoa.aux_retorno };
 }
 
-async function ajustarRetorno({ sessao, alvo, sinal, aoPossuirTransporte }) {
-  let resultado;
-  let encerramento;
-  aoPossuirTransporte?.();
-  try {
-    if (!sessao.iniciar()) resultado = { estado: "conexao_indisponivel" };
-    else {
-      const leitura = await sessao.aguardarObservacao({ canal: alvo.canal, aux: alvo.aux, sinal });
-      resultado = leitura
-        ? await sessao.executar({ acao: "ajustar", pessoa: alvo.pessoa, fonte: alvo.canal, nivel: NIVEL }, sinal)
-        : { estado: sinal?.aborted ? "cancelado" : "observacao_indisponivel" };
-    }
-  } finally {
-    encerramento = await sessao.encerrar();
-  }
-  return { ...resultado, encerramento };
-}
-
 export async function executarExperimentoJevRetorno({ config, texto, prazoMs, autorizarJev, sinal }, {
   fetchImpl, obterCredencial, aoPossuirTransporte,
 }) {
@@ -79,5 +61,5 @@ export async function executarExperimentoJevRetorno({ config, texto, prazoMs, au
   }
 
   const sessao = criarSessaoRetornoSoundcraft({ config, prazoMs });
-  return ajustarRetorno({ sessao, alvo, sinal, aoPossuirTransporte });
+  return executarAjusteSupervisionado({ sessao, alvo, nivel: NIVEL, sinal, aoPossuirTransporte });
 }

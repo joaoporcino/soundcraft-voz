@@ -83,6 +83,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [JEV-TRANSPORTE](#jev-transporte) | Transporte Jev com validação estrutural de Choice | ci | pausado |
 | [LLM-PORTA](#llm-porta) | Porta comum de interpretação com provedores | ci | proximo |
 | [LLM-PROVEDOR-REAL](#llm-provedor-real) | Provedor LLM real configurado | proposto | proximo |
+| [RETORNO-TEXTO-ACL](#retorno-texto-acl) | Ajuste de retorno por texto com concessões | simulado | proximo |
 
 ### Área voz
 
@@ -843,6 +844,22 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - Modelo, autenticação, privacidade e limites de custo indefinidos
 - **Próximo passo:** Escolher provedor e política de credenciais; sem chamadas pagas até a decisão
+
+### RETORNO-TEXTO-ACL
+
+- **Título:** Ajuste de retorno por texto com concessões
+- **Nível/andamento:** simulado / proximo
+- **Depende de:** ACL-CONCESSOES, ACL-CAMPOS, APP-COMPOSICAO, HARNESS-PREFLIGHT, HARNESS-RETRATO, INTERFACE-CLI, JEV-TRANSPORTE
+- **Especificação:** [docs/especificacoes/aplicacao/retorno-texto-acl.md](../especificacoes/aplicacao/retorno-texto-acl.md)
+- **Código:** [src/aplicacao/acesso-retorno-texto.js](../../src/aplicacao/acesso-retorno-texto.js), [src/aplicacao/retorno-texto-acl.js](../../src/aplicacao/retorno-texto-acl.js), [src/harness/retorno-texto.js](../../src/harness/retorno-texto.js), [src/integracoes/adapters/jev-retorno-texto.js](../../src/integracoes/adapters/jev-retorno-texto.js)
+- **Testes:** [test/interfaces/cli-retorno-texto-acl-e2e.test.js](../../test/interfaces/cli-retorno-texto-acl-e2e.test.js)
+- **Evidências:**
+  - 2026-12-08 — teste_local: A CLI usou duas etapas Jev com HTTP injetado e opções diferentes por concessão. O fork observou no WebSocket local um único ajuste de 50,25 para 55 no canal 4 e AUX 3. Recusas e revogação antes da escrita deixaram a mesa intacta. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
+  - 2026-12-08 — teste_local: O executável devolveu resultado_desconhecido após queda com escrita aplicada. Nova invocação só com topologia não emitiu controle. A seguinte leu 55 e observou 56 com uma nova tentativa explícita. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
+- **Limitações:**
+  - Sessão local supervisionada com arquivo de concessões e configuração do piloto. Uma frase de ajuste absoluto por invocação, com rótulos aprovados e mesa em loopback.
+- **Critério de promoção:** CI verde no Windows e no Linux com a composição ponta a ponta e o teste de queda pelo executável
+- **Próximo passo:** Registrar o CI e revisar a projeção para um ensaio autorizado, conforme PU-03 e PU-04
 
 ### CAPTURA-AUDIO
 

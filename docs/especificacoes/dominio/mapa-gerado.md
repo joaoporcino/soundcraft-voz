@@ -2,7 +2,7 @@
 nome: "Mapa gerado dos contratos"
 resumo: "Diagrama gerado dos contratos de domínio, componentes e persistência com referências declaradas."
 status: "em_construcao"
-ultima_alteracao: "2026-12-07"
+ultima_alteracao: "2026-12-08"
 links_referencia: ["formato.md"]
 ---
 ## Situação atual
@@ -89,6 +89,7 @@ flowchart LR
     n61220dc9413cf070["modelo.vinculo_estereo"]
     ne24c657293c56d5b["modelo.vinculo_pessoa_preset"]
     n9bbf72e0c07478b8["piloto.configuracao"]
+    ne548ccb4f489d9ac["piloto.sessao_retorno_texto"]
   end
   subgraph nf4413d5b8b37e17b["substituido"]
     nb76facc9392b6267["modelo.confirmacao_operacao"]
@@ -231,6 +232,9 @@ flowchart LR
   n61220dc9413cf070 -. "entidade" .-> n152e31c909ef8efc
   ne24c657293c56d5b -. "entidade" .-> ne77a00e4d83f5238
   ne24c657293c56d5b -. "entidade" .-> nd65345350f0a5cf2
+  ne548ccb4f489d9ac -. "entidade" .-> n633f233ed63384bd
+  ne548ccb4f489d9ac -. "entidade" .-> nee6f3401e0db7ad7
+  ne548ccb4f489d9ac -. "entidade" .-> n9bbf72e0c07478b8
 ```
 
 ## Campos por contrato
@@ -305,6 +309,7 @@ flowchart LR
 | [modelo.vinculo_estereo](mesa/vinculo-estereo.md) | proposto | id: identificador<br>tipo: tipo de vinculo<br>membros: referencias<br>lados: associacao opcional de referencia de membro a lado<br>parametrosVinculados: conjunto de referencias a parametros<br>ativo: booleano ou nulo |
 | [modelo.vinculo_pessoa_preset](pessoas/vinculo-pessoa-preset.md) | proposto | pessoa: referencia a modelo.pessoa<br>preset: referencia a modelo.preset<br>observacao: texto |
 | [piloto.configuracao](../aplicacao/piloto-voz-retorno.md) | proposto | mesa: objeto<br>mesa.endereco: texto<br>mesa.biblioteca: texto<br>pessoas: lista<br>pessoas.id: identificador<br>pessoas.nome: texto<br>pessoas.canal_microfone: inteiro<br>pessoas.canal_usb: inteiro<br>pessoas.aux_retorno: inteiro<br>pessoas.pedal: objeto<br>pessoas.pedal.tipo: texto<br>pessoas.pedal.identificador: texto<br>fontes: lista<br>fontes.canal: inteiro<br>fontes.nomes: lista de texto<br>travas: objeto<br>travas.passo: inteiro<br>travas.passo_maximo: inteiro<br>travas.teto: inteiro<br>travas.comandos_por_minuto: inteiro<br>travas.duracao_maxima_fala_ms: inteiro<br>transcricao: objeto<br>transcricao.modelo: texto<br>registro: objeto<br>registro.guardar_texto: booleano |
+| [piloto.sessao_retorno_texto](../aplicacao/retorno-texto-acl.md) | proposto | formato: texto<br>config_piloto: texto<br>pessoa: texto<br>contexto: texto<br>papeis: lista de texto<br>regras: lista<br>rotulos_compartilhaveis: objeto |
 
 ## Referências não resolvidas
 

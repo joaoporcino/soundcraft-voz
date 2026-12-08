@@ -17,7 +17,7 @@
     "estado": "node scripts/estado.js",
     "estado:check": "node scripts/estado.js --check",
     "lint": "eslint .",
-    "test": "node --test \"test/**/*.test.js\""
+    "test": "node --test --test-concurrency=4 \"test/**/*.test.js\""
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
