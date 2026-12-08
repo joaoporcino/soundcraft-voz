@@ -2,7 +2,7 @@
 nome: "Suas pendências"
 resumo: "Ações e decisões que dependem do usuário, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-07"
+ultima_alteracao: "2026-12-08"
 links_referencia: ["estado/estado.json","plano-de-execucao.md"]
 ---
 

@@ -1,6 +1,6 @@
 {
   "formato": "soundcraft.estado.v1",
-  "atualizado_em": "2026-12-07",
+  "atualizado_em": "2026-12-08",
   "limite_em_andamento": 3,
   "marcos": [
     {
@@ -399,7 +399,8 @@
       ],
       "spec": [
         "docs/especificacoes/integracoes/adapters/soundcraft-ui.md",
-        "docs/especificacoes/dominio/mesa/envio.md"
+        "docs/especificacoes/dominio/mesa/envio.md",
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
       "codigo": [
         "src/integracoes/adapters/soundcraft-ui-fader-envio.js",
@@ -408,6 +409,19 @@
       "testes": [
         "test/integracoes/adapters/soundcraft-ui-fader-envio.test.js",
         "test/interfaces/cli-controle-e2e.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "RECUSA-TOPOLOGIA-INCOMPATIVEL",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#sessão-de-controle-do-retorno",
+          "codigo": ["src/integracoes/adapters/soundcraft-ui-controle-retorno.js"],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-controle-e2e.test.js",
+              "cenario": "T5 e T10 simulados usam o fork real, restauram valor fracionário e recusam escopo, revisão e limites"
+            }
+          ]
+        }
       ],
       "evidencias": [
         {
@@ -2278,6 +2292,27 @@
       "testes": [
         "test/interfaces/cli-retorno-texto-acl-e2e.test.js"
       ],
+      "rastreabilidade": [
+        {
+          "id": "REVOGACAO-ANTES-DA-ESCRITA",
+          "secao": "docs/especificacoes/aplicacao/retorno-texto-acl.md#operação-compartilhada",
+          "codigo": [
+            "src/aplicacao/acesso-retorno-texto.js",
+            "src/aplicacao/nivel-envio-retorno.js",
+            "src/aplicacao/retorno-texto-acl.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
+              "cenario": "reavalia a concessão depois da última resposta Jev e novamente depois de conectar à mesa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
+              "cenario": "loop revalida a ACL antes da segunda escrita e conserva o primeiro efeito"
+            }
+          ]
+        }
+      ],
       "evidencias": [
         {
           "tipo": "teste_local",
@@ -2689,9 +2724,15 @@
           "data": "2026-12-08",
           "descricao": "O comando encontrou DESPACHO-COMUM na comparação desde fc87c66 e executou o cenário de integração do ajuste de retorno, com saída local 0.",
           "ref": "test/interfaces/cli-retorno-texto-acl-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-08",
+          "descricao": "A checagem desde deb3c46 retornou verificado para REVOGACAO-ANTES-DA-ESCRITA, RECUSA-TOPOLOGIA-INCOMPATIVEL e RECUPERACAO-T6. Em WebSocket local, as recusas não emitiram escrita e os dois desfechos de T6 exigiram nova leitura sem reenvio. O operador confirmou o nível inicial de 50,25 por outra conexão.",
+          "ref": "test/interfaces/cli-controle-e2e.test.js"
         }
       ],
-      "limitacoes": ["O opt-in piloto cobre DESPACHO-COMUM. O modo Jev aceita somente endpoint de simulação em loopback."],
+      "limitacoes": ["O modo Jev aceita somente endpoint de simulação em loopback."],
       "criterio_promocao": "Obter CI verde com os testes automatizados em Windows e Linux e verificar a seleção dos cenários com o commit avaliado.",
       "proximo_passo": "Avaliar falsos alertas e omissões em corpus rotulado após definir quais trechos poderão ser enviados ao Jev real."
     },
@@ -2855,6 +2896,23 @@
       "testes": [
         "test/aplicacao/ajustar-retorno-simulado.test.js",
         "test/interfaces/cli-controle-e2e.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "RECUPERACAO-T6",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#sessão-de-controle-do-retorno",
+          "codigo": ["src/aplicacao/sessao-retorno.js"],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-controle-e2e.test.js",
+              "cenario": "T6 simulado: mesa aplica o ajuste antes da queda"
+            },
+            {
+              "arquivo": "test/interfaces/cli-controle-e2e.test.js",
+              "cenario": "T6 simulado: mesa conserva o nível inicial após a queda"
+            }
+          ]
+        }
       ],
       "evidencias": [
         {
