@@ -46,6 +46,7 @@ export async function executarCliRetornoTexto({
   const { executarRetornoTextoAcl } = await import("../aplicacao/retorno-texto-acl.js");
   const resultado = await executarRetornoTextoAcl({
     arquivoSessao: ambiente.SOUNDCRAFT_SESSAO_RETORNO, texto, prazoMs, autorizarJev, sinal: sinalAbortar,
+    portaJevLocal: ambiente.SOUNDCRAFT_JEV_PORTA_LOCAL,
   }, {
     fetchImpl: fetchJev, obterCredencial: () => ambiente.TYPESAFE_API_KEY,
     aoPossuirTransporte: solicitarSaidaAposPublicar,

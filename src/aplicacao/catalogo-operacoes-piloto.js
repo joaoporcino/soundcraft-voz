@@ -101,8 +101,8 @@ export function criarCatalogoOperacoesPiloto({
     operacaoPiloto("consultar_escolha_retorno_local", ["retorno", "consultar"],
       "Consulta a escolha do músico e a situação do retorno.", [musico, repositorio], consultarEscolha),
     operacaoPiloto("interpretar_retorno_texto_acl", ["retorno", "interpretar"],
-      "Interpreta um pedido de nível no retorno da sessão local supervisionada.", [
-        parametro("texto-pedido", "texto", "Pedido fictício para uma fonte no próprio retorno.", {
+      "Interpreta um pedido de nível no retorno da sessão local supervisionada. Use SOUNDCRAFT_JEV_PORTA_LOCAL para o ensaio de dois ajustes.", [
+        parametro("texto-pedido", "texto", "Pedido fictício de ajuste no próprio retorno.", {
           formato: /^[^\r\n]{1,200}(?![\s\S])/.source,
         }),
         parametro("autorizar-jev", "booleano", "Autoriza o processamento deste pedido pelo Jev."),

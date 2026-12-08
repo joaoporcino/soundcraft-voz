@@ -17,19 +17,39 @@ export function criarSessaoRetornoSoundcraft({ config, prazoMs, autorizarAjuste 
 }
 
 export async function executarAjusteSupervisionado({ sessao, alvo, nivel, sinal, aoPossuirTransporte }) {
-  let resultado;
+  const { estado, resultados, encerramento } = await executarAjustesSupervisionados({
+    sessao, ajustes: [{ alvo, nivel }], sinal, aoPossuirTransporte,
+  });
+  return { ...(resultados[0] ?? { estado }), encerramento };
+}
+
+export async function executarAjustesSupervisionados({ sessao, ajustes, sinal, aoPossuirTransporte }) {
+  const resultados = [];
+  let estado = "sem_alteracao";
   let encerramento;
   aoPossuirTransporte?.();
   try {
-    if (!sessao.iniciar()) resultado = { estado: "conexao_indisponivel" };
+    if (!sessao.iniciar()) estado = "conexao_indisponivel";
     else {
-      const leitura = await sessao.aguardarObservacao({ canal: alvo.canal, aux: alvo.aux, sinal });
-      resultado = leitura
-        ? await sessao.executar({ acao: "ajustar", pessoa: alvo.pessoa, fonte: alvo.canal, nivel }, sinal)
-        : { estado: sinal?.aborted ? "cancelado" : "observacao_indisponivel" };
+      let geracao;
+      for (const { alvo, nivel } of ajustes) {
+        const leitura = await sessao.aguardarObservacao({ canal: alvo.canal, aux: alvo.aux, sinal });
+        let resultado;
+        if (sinal?.aborted) resultado = { estado: "cancelado" };
+        else if (!leitura) resultado = { estado: "observacao_indisponivel" };
+        else if (geracao !== undefined && leitura.geracao !== geracao) resultado = { estado: "conexao_indisponivel" };
+        else {
+          geracao = leitura.geracao;
+          resultado = await sessao.executar({ acao: "ajustar", pessoa: alvo.pessoa, fonte: alvo.canal, nivel }, sinal);
+        }
+        resultados.push(resultado);
+        if (resultado.estado === "sem_alteracao") continue;
+        estado = resultado.estado;
+        if (estado !== "observado") break;
+      }
     }
   } finally {
     encerramento = await sessao.encerrar();
   }
-  return { ...resultado, encerramento };
+  return { estado, resultados, encerramento };
 }

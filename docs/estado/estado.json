@@ -85,7 +85,8 @@
         "LLM-PORTA",
         "LLM-PROVEDOR-REAL",
         "HARNESS-AVALIACAO",
-        "RETORNO-TEXTO-ACL"
+        "RETORNO-TEXTO-ACL",
+        "JEV-CHOICE-ACOES"
       ]
     },
     {
@@ -2271,7 +2272,7 @@
         }
       ],
       "limitacoes": [
-        "Sessão local supervisionada com arquivo de concessões e configuração do piloto. Uma frase de ajuste absoluto por invocação, com rótulos aprovados e mesa em loopback."
+        "Sessão local supervisionada com arquivo de concessões e configuração do piloto. O modo singular aceita um ajuste absoluto com rótulos aprovados. O loop de duas ações usa exclusivamente HTTP e mesa em loopback."
       ],
       "criterio_promocao": "CI verde no Windows e no Linux com a composição ponta a ponta e o teste de queda pelo executável",
       "proximo_passo": "Registrar o CI e revisar a projeção para um ensaio autorizado, conforme PU-03 e PU-04",
@@ -2282,16 +2283,24 @@
     },
     {
       "id": "JEV-CHOICE-ACOES",
-      "titulo": "Tradução de respostas Jev Choice em ações",
+      "titulo": "Loop de interpretação com Jev Choice",
       "area": "harness",
-      "nivel": "contrato",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
-        "JEV-TRANSPORTE"
+        "JEV-TRANSPORTE",
+        "RETORNO-TEXTO-ACL"
       ],
       "spec": [
         "docs/especificacoes/integracoes/adapters/jev.md",
-        "docs/especificacoes/harness-interpretacao.md"
+        "docs/especificacoes/harness-interpretacao.md",
+        "docs/especificacoes/aplicacao/retorno-texto-acl.md"
+      ],
+      "codigo": [
+        "src/harness/planejar-retorno-texto.js"
+      ],
+      "testes": [
+        "test/interfaces/cli-retorno-texto-acl-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -2305,14 +2314,21 @@
           "data": "2026-12-08",
           "descricao": "Referência de implementação para escolha de operação seguida dos argumentos da ferramenta selecionada no provider TypeSafe do Composio",
           "ref": "https://github.com/ComposioHQ/composio/blob/df9e2a079793dc5ecca202bbd139fa67342538c2/python/providers/typesafe/composio_typesafe/decide.py#L472-L597"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-08",
+          "descricao": "O executável usou cinco requisições HTTP locais, aguardou fim e observou Ana em 55 e violão em 48 no AUX 3, em ordem, na mesma sessão WebSocket. Dúvida, falha, escolha inválida, limite e revisão obsoleta descartaram o plano antes da conexão. Recusa da mesa e revogação antes da segunda ação interromperam a fila. Queda após a segunda escrita preservou o primeiro resultado observado, sem reenvio.",
+          "ref": "test/interfaces/cli-retorno-texto-acl-e2e.test.js"
         }
       ],
       "limitacoes": [
-        "A seleção de conjunto exige suporte a Noul. O uso real exige avaliação da cobertura e dos limiares com frases rotuladas na versão escolhida do Jev."
+        "O ensaio usa até dois ajustes absolutos. A seleção de conjunto exige suporte a Noul. O uso do texto integral com Jev externo depende de política de contexto, orçamento e corpus rotulado."
       ],
-      "criterio_promocao": "Demonstrar com HTTP simulado uma proposta ordenada de dois ajustes, encerramento, recusa e propagação de falha sem escrita parcial.",
-      "proximo_passo": "Integrar o loop ao ajuste de retorno por texto e executar a bateria simulada do harness",
+      "criterio_promocao": "CI verde no Windows e no Linux com o ensaio do loop pelo executável, verificando as cinco requisições, a ordem e as recusas sem reenvio.",
+      "proximo_passo": "Registrar o CI e avaliar a precisão e a cobertura do loop com corpus fictício rotulado em execução Jev autorizada (PU-03 e PU-04).",
       "pendencias_usuario": [
+        "PU-03",
         "PU-04"
       ]
     },

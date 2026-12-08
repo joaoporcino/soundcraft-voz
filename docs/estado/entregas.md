@@ -78,7 +78,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [HARNESS-PROPOSTA-MUTE](#harness-proposta-mute) | Fluxo experimental de proposta de mute | ci | pausado |
 | [HARNESS-RETRATO](#harness-retrato) | Retrato parcial autorizado do evento | ci | proximo |
 | [HARNESS-SEMANTICA](#harness-semantica) | Validação semântica de lote e envelope | ci | proximo |
-| [JEV-CHOICE-ACOES](#jev-choice-acoes) | Tradução de respostas Jev Choice em ações | contrato | proximo |
+| [JEV-CHOICE-ACOES](#jev-choice-acoes) | Loop de interpretação com Jev Choice | simulado | proximo |
 | [JEV-RETORNO-EXPERIMENTAL](#jev-retorno-experimental) | Ensaio de texto com Jev e retorno simulado | simulado | proximo |
 | [JEV-TRANSPORTE](#jev-transporte) | Transporte Jev com validação estrutural de Choice | ci | pausado |
 | [LLM-PORTA](#llm-porta) | Porta comum de interpretação com provedores | ci | proximo |
@@ -779,17 +779,20 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 ### JEV-CHOICE-ACOES
 
-- **Título:** Tradução de respostas Jev Choice em ações
-- **Nível/andamento:** contrato / proximo
-- **Depende de:** JEV-TRANSPORTE
-- **Especificação:** [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md), [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
+- **Título:** Loop de interpretação com Jev Choice
+- **Nível/andamento:** simulado / proximo
+- **Depende de:** JEV-TRANSPORTE, RETORNO-TEXTO-ACL
+- **Especificação:** [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md), [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/especificacoes/aplicacao/retorno-texto-acl.md](../especificacoes/aplicacao/retorno-texto-acl.md)
+- **Código:** [src/harness/planejar-retorno-texto.js](../../src/harness/planejar-retorno-texto.js)
+- **Testes:** [test/interfaces/cli-retorno-texto-acl-e2e.test.js](../../test/interfaces/cli-retorno-texto-acl-e2e.test.js)
 - **Evidências:**
   - 2026-12-08 — documental: Decisão de usar Jev no loop de planejamento: escolha de operação, argumentos por posição, finalização explícita e avaliação de duas ações com o mesmo ID (`docs/especificacoes/harness-interpretacao.md`)
   - 2026-12-08 — documental: Referência de implementação para escolha de operação seguida dos argumentos da ferramenta selecionada no provider TypeSafe do Composio ([https://github.com/ComposioHQ/composio/blob/df9e2a079793dc5ecca202bbd139fa67342538c2/python/providers/typesafe/composio_typesafe/decide.py#L472-L597](https://github.com/ComposioHQ/composio/blob/df9e2a079793dc5ecca202bbd139fa67342538c2/python/providers/typesafe/composio_typesafe/decide.py#L472-L597))
+  - 2026-12-08 — teste_local: O executável usou cinco requisições HTTP locais, aguardou fim e observou Ana em 55 e violão em 48 no AUX 3, em ordem, na mesma sessão WebSocket. Dúvida, falha, escolha inválida, limite e revisão obsoleta descartaram o plano antes da conexão. Recusa da mesa e revogação antes da segunda ação interromperam a fila. Queda após a segunda escrita preservou o primeiro resultado observado, sem reenvio. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
 - **Limitações:**
-  - A seleção de conjunto exige suporte a Noul. O uso real exige avaliação da cobertura e dos limiares com frases rotuladas na versão escolhida do Jev.
-- **Critério de promoção:** Demonstrar com HTTP simulado uma proposta ordenada de dois ajustes, encerramento, recusa e propagação de falha sem escrita parcial.
-- **Próximo passo:** Integrar o loop ao ajuste de retorno por texto e executar a bateria simulada do harness
+  - O ensaio usa até dois ajustes absolutos. A seleção de conjunto exige suporte a Noul. O uso do texto integral com Jev externo depende de política de contexto, orçamento e corpus rotulado.
+- **Critério de promoção:** CI verde no Windows e no Linux com o ensaio do loop pelo executável, verificando as cinco requisições, a ordem e as recusas sem reenvio.
+- **Próximo passo:** Registrar o CI e avaliar a precisão e a cobertura do loop com corpus fictício rotulado em execução Jev autorizada (PU-03 e PU-04).
 
 ### JEV-RETORNO-EXPERIMENTAL
 
@@ -862,7 +865,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-08 — teste_local: A CLI usou duas etapas Jev com HTTP injetado e opções diferentes por concessão. O fork observou no WebSocket local um único ajuste de 50,25 para 55 no canal 4 e AUX 3. Recusas e revogação antes da escrita deixaram a mesa intacta. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
   - 2026-12-08 — teste_local: O executável devolveu resultado_desconhecido após queda com escrita aplicada. Nova invocação só com topologia não emitiu controle. A seguinte leu 55 e observou 56 com uma nova tentativa explícita. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
 - **Limitações:**
-  - Sessão local supervisionada com arquivo de concessões e configuração do piloto. Uma frase de ajuste absoluto por invocação, com rótulos aprovados e mesa em loopback.
+  - Sessão local supervisionada com arquivo de concessões e configuração do piloto. O modo singular aceita um ajuste absoluto com rótulos aprovados. O loop de duas ações usa exclusivamente HTTP e mesa em loopback.
 - **Critério de promoção:** CI verde no Windows e no Linux com a composição ponta a ponta e o teste de queda pelo executável
 - **Próximo passo:** Registrar o CI e revisar a projeção para um ensaio autorizado, conforme PU-03 e PU-04
 

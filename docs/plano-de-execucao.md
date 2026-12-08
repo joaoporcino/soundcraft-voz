@@ -113,6 +113,7 @@ Texto livre é interpretado por um provedor LLM real configurado no harness e ex
 | [LLM-PROVEDOR-REAL](estado/entregas.md#llm-provedor-real) | Provedor LLM real configurado | proposto | proximo |
 | [HARNESS-AVALIACAO](estado/entregas.md#harness-avaliacao) | Avaliação repetível de interpretação | proposto | proximo |
 | [RETORNO-TEXTO-ACL](estado/entregas.md#retorno-texto-acl) | Ajuste de retorno por texto com concessões | simulado | proximo |
+| [JEV-CHOICE-ACOES](estado/entregas.md#jev-choice-acoes) | Loop de interpretação com Jev Choice | simulado | proximo |
 
 ### M4 — Voz para toda a equipe (proximo)
 
@@ -133,6 +134,4 @@ Estender o piloto a todos os músicos do evento, com origem de voz modelada, pal
 
 ## Próximos fora de marcos
 
-| ID | Título | Nível | Depende de |
-| --- | --- | --- | --- |
-| [JEV-CHOICE-ACOES](estado/entregas.md#jev-choice-acoes) | Tradução de respostas Jev Choice em ações | contrato | JEV-TRANSPORTE |
+Nenhuma.

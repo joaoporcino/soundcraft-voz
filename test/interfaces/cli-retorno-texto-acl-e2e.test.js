@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdtemp, rm, rmdir, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -10,13 +11,14 @@ import { criarServidorWebSocketLocal } from "../fixtures/servidor-websocket-loca
 
 const TEXTO = "Coloque o violão em 55 no meu retorno";
 const NIVEL = "SETD^i.3.aux.2.value^";
+const NIVEL_ANA = "SETD^i.4.aux.2.value^";
 const ESCRITA = `3:::${NIVEL}0.55`;
 const PERMISSOES = ["ler_fonte", "nivel_envio"];
 const choice = (escolha) => ({ type: "choice", choice: escolha });
 const CLI = fileURLToPath(new URL("../../src/interfaces/soundcraft.js", import.meta.url));
 const SIMULAR_HTTP = new URL("../fixtures/jev-retorno-texto-http.js", import.meta.url).href;
 
-async function preparar(t, { queda = false, semLeituraNaSegundaConexao = false, antesDeLer } = {}) {
+async function preparar(t, { queda = false, semLeituraNaSegundaConexao = false, antesDeLer, quedaNaEscrita, aposEscrita } = {}) {
   const pasta = await mkdtemp(join(tmpdir(), "soundcraft-retorno-texto-"));
   const caminhoSessao = join(pasta, "sessao.json");
   const caminhoConfig = join(pasta, "cadastro.json");
@@ -24,23 +26,27 @@ async function preparar(t, { queda = false, semLeituraNaSegundaConexao = false, 
     await Promise.all([caminhoSessao, caminhoConfig].map((arquivo) => rm(arquivo, { force: true })));
     await rmdir(pasta);
   });
-  let nivel = 0.5025;
+  const niveis = new Map([[NIVEL, 0.5025], [NIVEL_ANA, 0.5]]);
   const escritas = [];
   const ws = criarServidorWebSocketLocal({
     aoConectar(peer) {
       setTimeout(async () => {
         await antesDeLer?.();
         peer.enviar([
-          "SETD^i.3.stereoIndex^-1", "SETD^a.2.stereoIndex^-1", "SETD^a.2.matrix^0",
+          "SETD^i.3.stereoIndex^-1", "SETD^i.4.stereoIndex^-1", "SETD^a.2.stereoIndex^-1", "SETD^a.2.matrix^0",
         ]);
-        if (!semLeituraNaSegundaConexao || peer.numero !== 2) peer.enviar([`${NIVEL}${nivel}`]);
+        if (!semLeituraNaSegundaConexao || peer.numero !== 2) {
+          peer.enviar(Array.from(niveis, ([prefixo, nivel]) => `${prefixo}${nivel}`));
+        }
       }, 40).unref();
     },
-    aoReceber(frame, peer) {
+    async aoReceber(frame, peer) {
       if (!/^3:::(SETD|SETS)\^/.test(frame)) return;
       escritas.push([peer.numero, frame]);
-      nivel = Number(frame.slice(`3:::${NIVEL}`.length));
-      if (queda && peer.numero === 1) peer.derrubar();
+      const prefixo = [...niveis.keys()].find((chave) => frame.startsWith(`3:::${chave}`));
+      if (prefixo) niveis.set(prefixo, Number(frame.slice(`3:::${prefixo}`.length)));
+      if (aposEscrita) await aposEscrita(escritas.length);
+      if ((queda && peer.numero === 1) || escritas.length === quedaNaEscrita) peer.derrubar();
       else peer.enviar([frame.slice(4)]);
     },
   });
@@ -54,7 +60,7 @@ async function preparar(t, { queda = false, semLeituraNaSegundaConexao = false, 
     ],
     fontes: [
       { canal: 4, nomes: ["violão", "Rótulo Privado A"] },
-      { canal: 5, nomes: ["piano"] },
+      { canal: 5, nomes: ["piano", "Ana"] },
       { canal: 6, nomes: ["bateria"] },
       { canal: 7, nomes: ["voz"] },
     ],
@@ -118,15 +124,19 @@ async function preparar(t, { queda = false, semLeituraNaSegundaConexao = false, 
     return { codigo, stdout, stderr, pedidos };
   }
 
-  async function rodarExecutavel(texto) {
-    await salvarSessao(gerarSessao());
-    const args = ["--import", SIMULAR_HTTP, CLI, "retorno", "interpretar", ...argumentosPadrao(texto, true, "1200", ["--json"])];
+  async function rodarExecutavel(texto, { portaLocal, prazo = "1200", sessao = gerarSessao() } = {}) {
+    await salvarSessao(sessao);
+    const simulacao = portaLocal === undefined ? ["--import", SIMULAR_HTTP] : [];
+    const args = [...simulacao, CLI, "retorno", "interpretar", ...argumentosPadrao(texto, true, prazo, ["--json"])];
     const doSistema = Object.fromEntries(Object.entries(process.env).filter(([nome]) =>
       ["SYSTEMROOT", "WINDIR", "PATH", "TEMP", "TMP"].includes(nome.toUpperCase())));
     return new Promise((concluir, rejeitar) => {
       execFile(process.execPath, args, {
         timeout: 12_000, windowsHide: true,
-        env: { ...doSistema, SOUNDCRAFT_SESSAO_RETORNO: caminhoSessao, TYPESAFE_API_KEY: "credencial-ficticia" },
+        env: {
+          ...doSistema, SOUNDCRAFT_SESSAO_RETORNO: caminhoSessao, TYPESAFE_API_KEY: "credencial-ficticia",
+          ...(portaLocal === undefined ? {} : { SOUNDCRAFT_JEV_PORTA_LOCAL: String(portaLocal) }),
+        },
       }, (erro, stdout, stderr) => {
         if (erro && typeof erro.code !== "number") rejeitar(erro);
         else concluir({ codigo: erro?.code ?? 0, stdout, stderr });
@@ -284,4 +294,153 @@ test("queda após escrita devolve resultado desconhecido e a próxima invocaçã
     anterior: 55, posterior: 56, encerramento: "confirmado",
   });
   assert.deepEqual(escritas, [[1, ESCRITA], [3, `3:::${NIVEL}0.56`]]);
+});
+
+const TEXTO_LOTE = "Coloca a Ana em 55 e o violão em 48 no meu retorno";
+const ESCOLHER_NIVEL = { operacao: choice("nivel_envio") };
+const AJUSTE_ANA = { fonte: choice("fonte_2"), nivel: choice("55") };
+const AJUSTE_VIOLAO = { fonte: choice("fonte_1"), nivel: choice("48") };
+const FIM = { operacao: choice("fim") };
+const PLANO_ABSOLUTO = [ESCOLHER_NIVEL, AJUSTE_ANA, ESCOLHER_NIVEL, AJUSTE_VIOLAO, FIM];
+
+async function prepararLoop(t, respostas, { quedaNaEscrita, naConsulta, prazo = "3000", aposEscrita } = {}) {
+  const ensaio = await preparar(t, { quedaNaEscrita, aposEscrita });
+  const pedidos = [];
+  const http = createServer(async (req, res) => {
+    const partes = [];
+    for await (const parte of req) partes.push(parte);
+    const corpo = JSON.parse(Buffer.concat(partes).toString("utf8"));
+    pedidos.push({ corpo, autorizacao: req.headers.authorization, rota: req.url, metodo: req.method,
+      escritas: ensaio.escritas.length });
+    await naConsulta?.(pedidos.length, ensaio);
+    const answers = respostas[pedidos.length - 1];
+    if (!answers) return res.writeHead(503).end();
+    res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ answers }));
+  });
+  await new Promise((resolve) => http.listen(0, "127.0.0.1", resolve));
+  t.after(() => {
+    http.closeAllConnections();
+    return new Promise((resolve) => http.close(resolve));
+  });
+  const portaLocal = http.address().port;
+  const sessao = ensaio.gerarSessao();
+  sessao.rotulos_compartilhaveis[5] = "Ana";
+  const rodarLoop = (opcoes = {}) => ensaio.rodarExecutavel(TEXTO_LOTE, { portaLocal, prazo, sessao, ...opcoes });
+  return { ...ensaio, pedidos, rodarLoop };
+}
+
+test("loop pelo executável usa Choice por etapa e aplica dois ajustes em ordem após fim", async (t) => {
+  const { rodarLoop, pedidos, escritas, ws } = await prepararLoop(t, PLANO_ABSOLUTO);
+  const resultado = await rodarLoop();
+  assert.equal(resultado.codigo, 0, resultado.stderr || resultado.stdout);
+  assert.deepEqual(JSON.parse(resultado.stdout), {
+    estado: "observado", encerramento: "confirmado",
+    resultados: [
+      { posicao: 1, estado: "observado", destino: { pessoa: "musico-teste", canal: 5, aux: 3 }, anterior: 50, posterior: 55 },
+      { posicao: 2, estado: "observado", destino: { pessoa: "musico-teste", canal: 4, aux: 3 }, anterior: 50.25, posterior: 48 },
+    ],
+  });
+  assert.equal(ws.upgradeCount, 1);
+  assert.deepEqual(escritas, [[1, `3:::${NIVEL_ANA}0.55`], [1, `3:::${NIVEL}0.48`]]);
+  assert.equal(pedidos.length, 5);
+  const corpos = pedidos.map(({ corpo }) => corpo);
+  assert.deepEqual(corpos.map(({ state }) => state.plano.length), [0, 0, 1, 1, 2]);
+  assert.deepEqual(corpos[4].state.plano, [
+    { posicao: 1, operacao_id: "nivel_envio", fonte: "fonte_2", nivel: 55 },
+    { posicao: 2, operacao_id: "nivel_envio", fonte: "fonte_1", nivel: 48 },
+  ]);
+  assert.deepEqual(corpos.map(({ questions }) => Object.keys(questions)), [
+    ["operacao"], ["fonte", "nivel"], ["operacao"], ["fonte", "nivel"], ["operacao"],
+  ]);
+  assert.deepEqual(Object.keys(corpos[0].questions.operacao.criteria), ["nivel_envio", "fim", "duvida"]);
+  assert.deepEqual(Object.keys(corpos[1].questions.nivel.criteria), [
+    ...Array.from({ length: 101 }, (_, nivel) => String(nivel)), "ausente", "incerto", "fora_do_dominio",
+  ]);
+  assert.equal(corpos[3].state.posicao, 2);
+  assert.equal(corpos[3].state.operacao, "nivel_envio");
+  for (const { corpo, autorizacao, rota, metodo, escritas: escritasNaConsulta } of pedidos) {
+    assert.equal(corpo.state.pedido, TEXTO_LOTE);
+    assert.deepEqual(corpo.state.fontes, { fonte_1: "violao", fonte_2: "ana" });
+    assert.doesNotMatch(JSON.stringify(corpo), /musico-teste|Rótulo Privado|bateria|127\.0\.0\.1|ensaio-fixture/i);
+    assert.equal(autorizacao, undefined);
+    assert.equal(rota, "/v1/systemone");
+    assert.equal(metodo, "POST");
+    assert.equal(escritasNaConsulta, 0);
+  }
+});
+
+test("loop descarta todo o plano diante de dúvida, falha, limite, resposta inválida ou revogação", async (t) => {
+  const cenarios = [
+    { respostas: [FIM], estado: "sem_comando" },
+    { respostas: [ESCOLHER_NIVEL, AJUSTE_ANA, { operacao: choice("duvida") }], estado: "duvida" },
+    { respostas: [ESCOLHER_NIVEL, AJUSTE_ANA, null], estado: "falha_provedor" },
+    { respostas: [ESCOLHER_NIVEL, AJUSTE_ANA, ESCOLHER_NIVEL, AJUSTE_ANA], estado: "duvida" },
+    { respostas: [...PLANO_ABSOLUTO.slice(0, -1), ESCOLHER_NIVEL], estado: "limite" },
+    { respostas: [ESCOLHER_NIVEL, { ...AJUSTE_ANA, fonte: choice("fonte_3") }], estado: "falha_provedor" },
+    { respostas: [ESCOLHER_NIVEL, { ...AJUSTE_ANA, nivel: choice("ausente") }], estado: "duvida" },
+    { respostas: PLANO_ABSOLUTO, estado: "contexto_obsoleto", async naConsulta(numero, ensaio) {
+      if (numero === 5) await ensaio.salvarSessao(ensaio.gerarSessao({ outroPerfil: true }));
+    } },
+  ];
+  for (const [indice, { respostas, estado, naConsulta }] of cenarios.entries()) {
+    await t.test(`${indice + 1}. ${estado}`, async (subteste) => {
+      const { rodarLoop, pedidos, escritas, ws } = await prepararLoop(subteste, respostas, { naConsulta });
+      const resultado = await rodarLoop();
+      assert.equal(resultado.codigo, estado === "sem_comando" ? 0 : 1, resultado.stderr || resultado.stdout);
+      assert.deepEqual(JSON.parse(resultado.stdout), { estado });
+      assert.equal(pedidos.length, respostas.length);
+      assert.deepEqual(escritas, []);
+      assert.equal(ws.upgradeCount, 0);
+    });
+  }
+});
+
+test("loop conserva o primeiro efeito observado quando a segunda ação fica sem confirmação", async (t) => {
+  const { rodarLoop, escritas, ws } = await prepararLoop(t, PLANO_ABSOLUTO, { quedaNaEscrita: 2 });
+  const resultado = await rodarLoop();
+  assert.equal(resultado.codigo, 1, resultado.stderr || resultado.stdout);
+  assert.deepEqual(JSON.parse(resultado.stdout), {
+    estado: "resultado_desconhecido", encerramento: "incerto",
+    resultados: [
+      { posicao: 1, estado: "observado", destino: { pessoa: "musico-teste", canal: 5, aux: 3 }, anterior: 50, posterior: 55 },
+      { posicao: 2, estado: "resultado_desconhecido" },
+    ],
+  });
+  assert.deepEqual(escritas, [[1, `3:::${NIVEL_ANA}0.55`], [1, `3:::${NIVEL}0.48`]]);
+  assert.equal(ws.upgradeCount, 1);
+});
+
+test("loop para na primeira recusa da mesa sem tentar o segundo ajuste", async (t) => {
+  const { rodarLoop, pedidos, escritas, ws } = await prepararLoop(t, [
+    ESCOLHER_NIVEL, { ...AJUSTE_ANA, nivel: choice("70") }, ...PLANO_ABSOLUTO.slice(2),
+  ]);
+  const resultado = await rodarLoop();
+  assert.equal(resultado.codigo, 1, resultado.stderr || resultado.stdout);
+  assert.deepEqual(JSON.parse(resultado.stdout), {
+    estado: "teto_excedido", encerramento: "confirmado",
+    resultados: [{ posicao: 1, estado: "teto_excedido" }],
+  });
+  assert.equal(pedidos.length, 5);
+  assert.equal(ws.upgradeCount, 1);
+  assert.deepEqual(escritas, []);
+});
+
+test("loop revalida a ACL antes da segunda escrita e conserva o primeiro efeito", async (t) => {
+  const ensaio = await prepararLoop(t, PLANO_ABSOLUTO, { async aposEscrita(posicao) {
+    if (posicao !== 1) return;
+    const sessao = ensaio.gerarSessao();
+    sessao.regras = sessao.regras.filter(({ escopo, permissao }) => escopo.canal !== "4" || permissao !== "nivel_envio");
+    await ensaio.salvarSessao(sessao);
+  } });
+  const resultado = await ensaio.rodarLoop();
+  assert.equal(resultado.codigo, 1, resultado.stderr || resultado.stdout);
+  assert.deepEqual(JSON.parse(resultado.stdout), {
+    estado: "acesso_negado", encerramento: "confirmado",
+    resultados: [
+      { posicao: 1, estado: "observado", destino: { pessoa: "musico-teste", canal: 5, aux: 3 }, anterior: 50, posterior: 55 },
+      { posicao: 2, estado: "acesso_negado" },
+    ],
+  });
+  assert.deepEqual(ensaio.escritas, [[1, `3:::${NIVEL_ANA}0.55`]]);
+  assert.equal(ensaio.ws.upgradeCount, 1);
 });

@@ -89,7 +89,7 @@ async function lerCorpoLimitado(body, maxBytes, signal) {
   }
 }
 
-function validarEndpoint(endpoint) {
+function validarEndpoint(endpoint, local) {
   if (typeof endpoint !== "string" || endpoint.trim() === "") throw new Error(ERRO);
   let url;
   try {
@@ -97,7 +97,10 @@ function validarEndpoint(endpoint) {
   } catch {
     throw new Error(ERRO);
   }
-  if (url.protocol !== "https:" || !url.hostname || url.username || url.password || url.hash) {
+  const destinoValido = local
+    ? url.protocol === "http:" && url.hostname === "127.0.0.1"
+    : url.protocol === "https:" && Boolean(url.hostname);
+  if (!destinoValido || url.username || url.password || url.hash) {
     throw new Error(ERRO);
   }
   return url.href;
@@ -126,9 +129,9 @@ function validarPerguntas(questions, expectativas) {
   }
 }
 
-export function criarTransporteJev({ fetchImpl, endpoint, obterCredencial, model, maxBytes } = {}) {
-  const url = validarEndpoint(endpoint);
-  if (typeof fetchImpl !== "function" || typeof obterCredencial !== "function"
+export function criarTransporteJev({ fetchImpl, endpoint, obterCredencial, model, maxBytes, local = false } = {}) {
+  const url = validarEndpoint(endpoint, local);
+  if (typeof fetchImpl !== "function" || (!local && typeof obterCredencial !== "function")
     || typeof model !== "string" || model.trim() === ""
     || !Number.isSafeInteger(maxBytes) || maxBytes <= 0) throw new Error(ERRO);
 
@@ -140,17 +143,18 @@ export function criarTransporteJev({ fetchImpl, endpoint, obterCredencial, model
       const corpo = jsonValido({ model, state: copia.state, questions: copia.questions });
       if (bytes(corpo) > maxBytes) throw new Error(ERRO);
       if (signal?.aborted) throw new Error(ERRO);
-      const credencial = await obterCredencial();
-      if (typeof credencial !== "string" || credencial.trim() === "") throw new Error(ERRO);
+      const headers = { "Content-Type": "application/json" };
+      if (!local) {
+        const credencial = await obterCredencial();
+        if (typeof credencial !== "string" || credencial.trim() === "") throw new Error(ERRO);
+        headers.Authorization = `Bearer ${credencial}`;
+      }
       if (signal?.aborted) throw new Error(ERRO);
 
       const respostaHttp = await fetchImpl(url, {
         method: "POST",
         redirect: "error",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${credencial}`,
-        },
+        headers,
         body: corpo,
         ...(signal === undefined ? {} : { signal }),
       });

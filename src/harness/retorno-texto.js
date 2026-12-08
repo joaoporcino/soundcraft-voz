@@ -29,19 +29,19 @@ export function montarContextoRetornoTexto({ fontes, revisao, operacao, texto, c
   return { pedido, catalogo, contexto, opcoes };
 }
 
-export function validarPropostaRetornoTexto({ pedido, catalogo, contexto, opcoes }, { fonte, nivel }) {
-  const opcao = opcoes.get(fonte);
-  if (!opcao) return null;
+export function validarPropostaRetornoTexto({ pedido, catalogo, contexto, opcoes }, acoes) {
+  if (acoes.some(({ fonte }) => !opcoes.has(fonte))) return null;
   const resultado = {
     versao: pedido.versao, pedido_id: pedido.pedido_id, retrato_id: pedido.retrato_id,
     catalogo_versao: pedido.catalogo_versao, tipo: "proposta", esclarecimento: null, erro: null,
-    acoes: [{
-      posicao: 1, operacao_id: catalogo.operacoes[0].id, trecho: pedido.texto,
-      parametros: { fonte: opcao.ref, nivel },
-    }],
+    acoes: acoes.map(({ operacao_id, fonte, nivel }, indice) => ({
+      posicao: indice + 1, operacao_id, trecho: pedido.texto,
+      parametros: { fonte: opcoes.get(fonte).ref, nivel },
+    })),
   };
   const preflight = preflightLoteProposto({ pedido, catalogo, contexto, resultado });
   if (validarSemanticaLote({ preflight, catalogo }).estado !== "valido_no_recorte") return null;
-  const [acao] = preflight.plano.acoes;
-  return { canal: opcao.canal, nivel: acao.parametros.nivel };
+  return preflight.plano.acoes.map(({ parametros: { fonte, nivel } }) => ({
+    canal: opcoes.get(fonte.id).canal, nivel,
+  }));
 }
