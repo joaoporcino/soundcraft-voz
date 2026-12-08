@@ -43,29 +43,31 @@ export async function interpretarJevRetornoTexto({ texto, operacao, opcoes, coma
   return { estado: "proposta", fonte: fonte.choice, nivel: Number(nivel.choice) };
 }
 
-export function criarEtapasJevRetorno({ texto, operacao, opcoes }, consultar) {
+export function criarEtapasJevRetorno({ texto, operacoes, opcoes }, consultar) {
   const fontes = Object.fromEntries(Array.from(opcoes, ([id, { rotulo }]) => [id, rotulo]));
-  const { minimo, maximo } = operacao.parametros.find(({ nome }) => nome === "nivel").restricoes;
-  const niveis = Object.fromEntries(Array.from({ length: maximo - minimo + 1 }, (_, indice) => {
-    const valor = minimo + indice;
-    return [String(valor), `Nível absoluto ${valor}`];
-  }));
+  const disponiveis = new Map(operacoes.map((operacao) => [operacao.id, operacao]));
+  const criteriosOperacoes = Object.fromEntries(operacoes.map(({ id, descricao }) => [id, descricao]));
   const contexto = (plano) => ({ pedido: texto, fontes, plano });
 
   return {
     async escolher(plano) {
       const etapa = await consultar(requisicao(contexto(plano), {
         operacao: choice("Considere o pedido integral e o plano na ordem. Escolha a próxima ação ainda não coberta. Use fim se o pedido estiver integralmente coberto ou se for apenas um comentário. Use duvida se uma ação, condição, alvo ou destino não puder ser representado ou se houver ambiguidade. Uma negação não autoriza ajuste.", {
-          [operacao.id]: operacao.descricao,
+          ...criteriosOperacoes,
           fim: "O pedido está completo com o plano atual ou é um comentário sem ação.",
           duvida: "Pedido ambíguo, incompleto, ou fora das operações, fontes e destino permitidos.",
         }),
       }));
       if (etapa.estado !== "interpretado") return etapa;
       const id = etapa.resposta.answers.operacao.choice;
-      return id === operacao.id ? { estado: "operacao", id } : { estado: id };
+      return disponiveis.has(id) ? { estado: "operacao", id } : { estado: id };
     },
     async resolver(plano, id) {
+      const { minimo, maximo } = disponiveis.get(id).parametros.find(({ nome }) => nome === "nivel").restricoes;
+      const niveis = Object.fromEntries(Array.from({ length: maximo - minimo + 1 }, (_, indice) => {
+        const valor = minimo + indice;
+        return [String(valor), `Nível absoluto ${valor}`];
+      }));
       const etapa = await consultar(requisicao({ ...contexto(plano), operacao: id, posicao: plano.length + 1 }, {
         fonte: choice("Qual fonte autorizada é o alvo do próximo ajuste absoluto ainda não coberto no próprio retorno?", {
           ...fontes, [INDEFINIDO]: "Fonte não identificada de forma inequívoca entre as fontes disponíveis.",

@@ -58,3 +58,32 @@ export class DespachanteOperacoes {
     return { estado: 'executado', resultado };
   }
 }
+
+export function criarFachadaOperacoes(registros) {
+  const catalogo = new Map();
+  for (const registro of registros) {
+    if (catalogo.has(registro.id)) throw new RangeError(`operação duplicada: ${registro.id}`);
+    catalogo.set(registro.id, registro);
+  }
+  const exposta = (registro, interfaceOperacao) => Object.hasOwn(registro.exposicao, interfaceOperacao);
+
+  return Object.freeze({
+    listar(interfaceOperacao) {
+      return [...catalogo.values()].filter((registro) => exposta(registro, interfaceOperacao))
+        .map(({ id, descricao, parametros, exposicao }) => ({
+          id, descricao, parametros: structuredClone(parametros),
+          exposicao: { [interfaceOperacao]: { ...exposicao[interfaceOperacao] } },
+        }));
+    },
+    async despachar(interfaceOperacao, pedido, contexto) {
+      const registro = catalogo.get(pedido.operacao);
+      if (!registro || !exposta(registro, interfaceOperacao)) return { estado: "negado" };
+      const despachante = new DespachanteOperacoes([{
+        id: registro.id,
+        autorizar: (solicitacao) => registro.autorizar(solicitacao, contexto),
+        executar: ({ parametros }) => registro.executar(parametros, contexto),
+      }]);
+      return despachante.despachar(pedido);
+    },
+  });
+}

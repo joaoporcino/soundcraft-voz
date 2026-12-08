@@ -16,32 +16,34 @@ export function criarSessaoRetornoSoundcraft({ config, prazoMs, autorizarAjuste 
   });
 }
 
-export async function executarAjusteSupervisionado({ sessao, alvo, nivel, sinal, aoPossuirTransporte }) {
+export async function executarAjusteSupervisionado({ sessao, alvo, nivel, sinal, aoPossuirTransporte, despacharAjuste }) {
   const { estado, resultados, encerramento } = await executarAjustesSupervisionados({
-    sessao, ajustes: [{ alvo, nivel }], sinal, aoPossuirTransporte,
+    sessao, ajustes: [{ alvo, nivel }], sinal, aoPossuirTransporte, despacharAjuste,
   });
   return { ...(resultados[0] ?? { estado }), encerramento };
 }
 
-export async function executarAjustesSupervisionados({ sessao, ajustes, sinal, aoPossuirTransporte }) {
+export async function executarAjustesSupervisionados({
+  sessao, ajustes, sinal, aoPossuirTransporte, despacharAjuste = (ajuste, aplicar) => aplicar(ajuste),
+}) {
   const resultados = [];
   let estado = "sem_alteracao";
   let encerramento;
+  let geracao;
+  async function aplicar({ alvo, nivel }) {
+    const leitura = await sessao.aguardarObservacao({ canal: alvo.canal, aux: alvo.aux, sinal });
+    if (sinal?.aborted) return { estado: "cancelado" };
+    if (!leitura) return { estado: "observacao_indisponivel" };
+    if (geracao !== undefined && leitura.geracao !== geracao) return { estado: "conexao_indisponivel" };
+    geracao = leitura.geracao;
+    return sessao.executar({ acao: "ajustar", pessoa: alvo.pessoa, fonte: alvo.canal, nivel }, sinal);
+  }
   aoPossuirTransporte?.();
   try {
     if (!sessao.iniciar()) estado = "conexao_indisponivel";
     else {
-      let geracao;
-      for (const { alvo, nivel } of ajustes) {
-        const leitura = await sessao.aguardarObservacao({ canal: alvo.canal, aux: alvo.aux, sinal });
-        let resultado;
-        if (sinal?.aborted) resultado = { estado: "cancelado" };
-        else if (!leitura) resultado = { estado: "observacao_indisponivel" };
-        else if (geracao !== undefined && leitura.geracao !== geracao) resultado = { estado: "conexao_indisponivel" };
-        else {
-          geracao = leitura.geracao;
-          resultado = await sessao.executar({ acao: "ajustar", pessoa: alvo.pessoa, fonte: alvo.canal, nivel }, sinal);
-        }
+      for (const ajuste of ajustes) {
+        const resultado = await despacharAjuste(ajuste, aplicar);
         resultados.push(resultado);
         if (resultado.estado === "sem_alteracao") continue;
         estado = resultado.estado;

@@ -790,6 +790,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-08 — documental: Referência de implementação para escolha de operação seguida dos argumentos da ferramenta selecionada no provider TypeSafe do Composio ([https://github.com/ComposioHQ/composio/blob/df9e2a079793dc5ecca202bbd139fa67342538c2/python/providers/typesafe/composio_typesafe/decide.py#L472-L597](https://github.com/ComposioHQ/composio/blob/df9e2a079793dc5ecca202bbd139fa67342538c2/python/providers/typesafe/composio_typesafe/decide.py#L472-L597))
   - 2026-12-08 — teste_local: O executável usou cinco requisições HTTP locais, aguardou fim e observou Ana em 55 e violão em 48 no AUX 3, em ordem, na mesma sessão WebSocket. Dúvida, falha, escolha inválida, limite e revisão obsoleta descartaram o plano antes da conexão. Recusa da mesa e revogação antes da segunda ação interromperam a fila. Queda após a segunda escrita preservou o primeiro resultado observado, sem reenvio. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
   - 2026-12-08 — fisico: Uma execução autorizada pela CLI usou Jev real jev-1.14.0 e mesa WebSocket simulada. Cinco requisições HTTP 200 retornaram nivel_envio, Ana 55, nivel_envio, violão 48 e fim. A CLI observou os dois ajustes no AUX 3, em ordem, e encerrou com código 0. Uma conexão independente confirmou a restauração a 50 e 50,25. A API reportou 6.570 tokens de entrada. A confiança na fonte e no nível da primeira ação foi 0,61 e 0,63. (`b6535e3`)
+  - 2026-12-08 — teste_local: Uma operação de teste com o contrato de fonte e nível foi publicada em um registro. Apareceu nas escolhas do Jev simulado e executou pelo mesmo ID publicado na CLI. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
 - **Limitações:**
   - O ensaio usa até dois ajustes absolutos. A seleção de conjunto exige suporte a Noul. O uso do texto integral com Jev externo depende de política de contexto, orçamento e corpus rotulado.
 - **Critério de promoção:** CI verde no Windows e no Linux com o ensaio do loop pelo executável, verificando as cinco requisições, a ordem e as recusas sem reenvio.
@@ -860,11 +861,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** simulado / proximo
 - **Depende de:** ACL-CONCESSOES, ACL-CAMPOS, APP-COMPOSICAO, HARNESS-PREFLIGHT, HARNESS-RETRATO, INTERFACE-CLI, JEV-TRANSPORTE
 - **Especificação:** [docs/especificacoes/aplicacao/retorno-texto-acl.md](../especificacoes/aplicacao/retorno-texto-acl.md)
-- **Código:** [src/aplicacao/acesso-retorno-texto.js](../../src/aplicacao/acesso-retorno-texto.js), [src/aplicacao/retorno-texto-acl.js](../../src/aplicacao/retorno-texto-acl.js), [src/harness/retorno-texto.js](../../src/harness/retorno-texto.js), [src/integracoes/adapters/jev-retorno-texto.js](../../src/integracoes/adapters/jev-retorno-texto.js)
+- **Código:** [src/aplicacao/acesso-retorno-texto.js](../../src/aplicacao/acesso-retorno-texto.js), [src/aplicacao/nivel-envio-retorno.js](../../src/aplicacao/nivel-envio-retorno.js), [src/aplicacao/retorno-texto-acl.js](../../src/aplicacao/retorno-texto-acl.js), [src/harness/retorno-texto.js](../../src/harness/retorno-texto.js), [src/integracoes/adapters/jev-retorno-texto.js](../../src/integracoes/adapters/jev-retorno-texto.js)
 - **Testes:** [test/interfaces/cli-retorno-texto-acl-e2e.test.js](../../test/interfaces/cli-retorno-texto-acl-e2e.test.js)
 - **Evidências:**
   - 2026-12-08 — teste_local: A CLI usou duas etapas Jev com HTTP injetado e opções diferentes por concessão. O fork observou no WebSocket local um único ajuste de 50,25 para 55 no canal 4 e AUX 3. Recusas e revogação antes da escrita deixaram a mesa intacta. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
   - 2026-12-08 — teste_local: O executável devolveu resultado_desconhecido após queda com escrita aplicada. Nova invocação só com topologia não emitiu controle. A seguinte leu 55 e observou 56 com uma nova tentativa explícita. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
+  - 2026-12-08 — teste_local: Retorno ajustar e retorno interpretar usaram o mesmo caso de uso no AUX da sessão. O segundo pedido para o nível já observado não emitiu nova escrita. Revogar a concessão bloqueou as duas entradas antes de conectar à mesa. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
 - **Limitações:**
   - Sessão local supervisionada com arquivo de concessões e configuração do piloto. O modo singular aceita um ajuste absoluto com rótulos aprovados. O loop de duas ações usa exclusivamente HTTP e mesa em loopback.
 - **Critério de promoção:** CI verde no Windows e no Linux com a composição ponta a ponta e o teste de queda pelo executável
@@ -1072,11 +1074,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** ACL-CONCESSOES
 - **Especificação:** [docs/especificacoes/interfaces/indice.md](../especificacoes/interfaces/indice.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/interfaces/dispatch-operacoes.js](../../src/interfaces/dispatch-operacoes.js)
-- **Testes:** [test/interfaces/dispatch-operacoes.test.js](../../test/interfaces/dispatch-operacoes.test.js), [test/integracoes/interface-harness-e2e.test.js](../../test/integracoes/interface-harness-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js)
+- **Testes:** [test/interfaces/dispatch-operacoes.test.js](../../test/interfaces/dispatch-operacoes.test.js), [test/integracoes/interface-harness-e2e.test.js](../../test/integracoes/interface-harness-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js), [test/interfaces/cli-retorno-texto-acl-e2e.test.js](../../test/interfaces/cli-retorno-texto-acl-e2e.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — teste_local: Catálogo e autorizador injetados; cópias independentes de ator e parâmetros entre autorização e handler
   - 2026-12-07 — teste_local: A CLI do piloto chamou o despachante com contexto local. A fixture confirmou IDs e parâmetros exatos, excluiu operação sem exposição CLI e verificou que recusa de autorização não executa o handler. (`test/interfaces/cli-catalogo.test.js`)
+  - 2026-12-08 — teste_local: A fachada recusou invocação direta sem exposição e reavaliou a autorização após a descoberta. CLI tipada e harness despacharam nivel_envio com fonte 4 e nível 55 pelo mesmo registro. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
 - **Limitações:**
   - O contexto usado pela CLI do M1 identifica a execução local do piloto. Identidade confiável do operador e ACL persistida são da composição de M2.
 - **Critério de promoção:** ser consumido pela CLI (INTERFACE-CLI) com identidade confiável e aprovado no CI

@@ -1,3 +1,6 @@
+import { NIVEL_ENVIO } from "./acesso-retorno-texto.js";
+import { executarNivelEnvio } from "./nivel-envio-retorno.js";
+
 export const OBSERVAR_MESA_PILOTO = "observar_mesa_piloto";
 
 const CONTEXTO_PILOTO = "execucao_local_piloto";
@@ -11,13 +14,16 @@ function parametro(nome, tipo, descricao, restricoes = {}) {
   return { nome, tipo, descricao, obrigatorio: true, ...restricoes };
 }
 
-function operacaoPiloto(id, caminho, descricao, parametros, executar, exposicaoCli = {}) {
+function operacaoPiloto(id, caminho, descricao, parametros, executar, exposicaoCli = {}, exposicaoHarness) {
   if (typeof executar !== "function") throw new TypeError("Operação do piloto sem executor");
   return {
     id,
     descricao,
     parametros,
-    exposicao: { cli: { caminho: typeof caminho === "string" ? [caminho] : caminho, ...exposicaoCli } },
+    exposicao: {
+      cli: { caminho: typeof caminho === "string" ? [caminho] : caminho, ...exposicaoCli },
+      ...(exposicaoHarness ? { harness: exposicaoHarness } : {}),
+    },
     autorizar: ({ ator }) => ator.modo === CONTEXTO_PILOTO,
     executar,
   };
@@ -100,6 +106,22 @@ export function criarCatalogoOperacoesPiloto({
       ], escolherRetorno),
     operacaoPiloto("consultar_escolha_retorno_local", ["retorno", "consultar"],
       "Consulta a escolha do músico e a situação do retorno.", [musico, repositorio], consultarEscolha),
+    operacaoPiloto(NIVEL_ENVIO, ["retorno", "ajustar"],
+      "Ajustar o nível absoluto de uma fonte no próprio retorno.", [
+        parametro("fonte", "inteiro", "Canal da fonte na sessão supervisionada.", {
+          minimo: 1, maximo: 24, formato: inteiroCanonico,
+        }),
+        parametro("nivel", "inteiro", "Nível absoluto desejado.", nivel),
+      ], executarNivelEnvio, {
+        apresentar(resultado, publicar) {
+          publicar(resultado);
+          return ["observado", "sem_alteracao"].includes(resultado.estado) && resultado.encerramento === "confirmado" ? 0 : 1;
+        },
+      }, {
+        escopo: "proprio_retorno",
+        referencias: { fonte: "modelo.canal" },
+        efeito: "mesa", capacidade: NIVEL_ENVIO, confirmacao: "politica_local", revisao_exigida: true,
+      }),
     operacaoPiloto("interpretar_retorno_texto_acl", ["retorno", "interpretar"],
       "Interpreta um pedido de nível no retorno da sessão local supervisionada. Use SOUNDCRAFT_JEV_PORTA_LOCAL para o ensaio de dois ajustes.", [
         parametro("texto-pedido", "texto", "Pedido fictício de ajuste no próprio retorno.", {

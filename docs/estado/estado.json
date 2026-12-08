@@ -1589,7 +1589,8 @@
       "testes": [
         "test/interfaces/dispatch-operacoes.test.js",
         "test/integracoes/interface-harness-e2e.test.js",
-        "test/interfaces/cli-catalogo.test.js"
+        "test/interfaces/cli-catalogo.test.js",
+        "test/interfaces/cli-retorno-texto-acl-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -1608,6 +1609,12 @@
           "data": "2026-12-07",
           "descricao": "A CLI do piloto chamou o despachante com contexto local. A fixture confirmou IDs e parâmetros exatos, excluiu operação sem exposição CLI e verificou que recusa de autorização não executa o handler.",
           "ref": "test/interfaces/cli-catalogo.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-08",
+          "descricao": "A fachada recusou invocação direta sem exposição e reavaliou a autorização após a descoberta. CLI tipada e harness despacharam nivel_envio com fonte 4 e nível 55 pelo mesmo registro.",
+          "ref": "test/interfaces/cli-retorno-texto-acl-e2e.test.js"
         }
       ],
       "limitacoes": [
@@ -2250,6 +2257,7 @@
       ],
       "codigo": [
         "src/aplicacao/acesso-retorno-texto.js",
+        "src/aplicacao/nivel-envio-retorno.js",
         "src/aplicacao/retorno-texto-acl.js",
         "src/harness/retorno-texto.js",
         "src/integracoes/adapters/jev-retorno-texto.js"
@@ -2268,6 +2276,12 @@
           "tipo": "teste_local",
           "data": "2026-12-08",
           "descricao": "O executável devolveu resultado_desconhecido após queda com escrita aplicada. Nova invocação só com topologia não emitiu controle. A seguinte leu 55 e observou 56 com uma nova tentativa explícita.",
+          "ref": "test/interfaces/cli-retorno-texto-acl-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-08",
+          "descricao": "Retorno ajustar e retorno interpretar usaram o mesmo caso de uso no AUX da sessão. O segundo pedido para o nível já observado não emitiu nova escrita. Revogar a concessão bloqueou as duas entradas antes de conectar à mesa.",
           "ref": "test/interfaces/cli-retorno-texto-acl-e2e.test.js"
         }
       ],
@@ -2326,6 +2340,12 @@
           "data": "2026-12-08",
           "descricao": "Uma execução autorizada pela CLI usou Jev real jev-1.14.0 e mesa WebSocket simulada. Cinco requisições HTTP 200 retornaram nivel_envio, Ana 55, nivel_envio, violão 48 e fim. A CLI observou os dois ajustes no AUX 3, em ordem, e encerrou com código 0. Uma conexão independente confirmou a restauração a 50 e 50,25. A API reportou 6.570 tokens de entrada. A confiança na fonte e no nível da primeira ação foi 0,61 e 0,63.",
           "ref": "b6535e3"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-08",
+          "descricao": "Uma operação de teste com o contrato de fonte e nível foi publicada em um registro. Apareceu nas escolhas do Jev simulado e executou pelo mesmo ID publicado na CLI.",
+          "ref": "test/interfaces/cli-retorno-texto-acl-e2e.test.js"
         }
       ],
       "limitacoes": [

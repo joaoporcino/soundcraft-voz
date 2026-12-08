@@ -10,7 +10,7 @@ import {
   executarCliConsultaInstalacao, executarCliConsultarEscolha, executarCliEscolherRetorno,
   executarCliOpcoesRetorno, executarCliRegistrarMusico, executarCliRegistroInstalacao,
 } from "./cli-instalacao.js";
-import { DespachanteOperacoes } from "./dispatch-operacoes.js";
+import { criarFachadaOperacoes } from "./dispatch-operacoes.js";
 import { criarComposicaoInstalacao } from "../aplicacao/composicao-instalacao.js";
 import { transcreverAudioLocal } from "../aplicacao/transcrever-audio-local.js";
 import {
@@ -34,8 +34,13 @@ const catalogoPiloto = criarCatalogoOperacoesPiloto({
   transcreverAudio: executarCliTranscricao,
   erroUsoObservacao: { codigo: 1, resultado: envelopeFalha("argumentos_invalidos") },
 });
-const cli = criarCliCatalogo(catalogoPiloto, { programa: "node src/interfaces/cli-leitura.js" });
-const cliSoundcraft = criarCliCatalogo(catalogoPiloto, { programa: "soundcraft" });
+export function criarFachadaPiloto(registrosAdicionais = []) {
+  return criarFachadaOperacoes([...catalogoPiloto, ...registrosAdicionais]);
+}
+
+export const fachadaPiloto = criarFachadaPiloto();
+const cli = criarCliCatalogo(fachadaPiloto.listar("cli"), { programa: "node src/interfaces/cli-leitura.js" });
+const cliSoundcraft = criarCliCatalogo(fachadaPiloto.listar("cli"), { programa: "soundcraft" });
 
 async function executarCliTranscricao({
   arquivo, modelo, "autorizar-local": consentimento, "prazo-ms": prazoMs,
@@ -243,7 +248,8 @@ export async function executarCli(argv, {
   fetchJev = globalThis.fetch,
   instalacao = criarComposicaoInstalacao(),
   whisper,
-  entrada = cli,
+  fachada = fachadaPiloto,
+  entrada = fachada === fachadaPiloto ? cli : criarCliCatalogo(fachada.listar("cli"), { programa: "soundcraft" }),
   sinalAbortar,
   solicitarSaidaAposPublicar,
 } = {}) {
@@ -253,15 +259,9 @@ export async function executarCli(argv, {
     despachar(pedido, publicar) {
       const contexto = {
         stdin, publicar, forkProcess, workerPath, ambiente, fetchJev, instalacao, whisper,
-        sinalAbortar, solicitarSaidaAposPublicar,
+        sinalAbortar, solicitarSaidaAposPublicar, fachada, ator: contextoOperadorPiloto,
       };
-      const despachante = new DespachanteOperacoes(catalogoPiloto.filter(({ exposicao }) => exposicao.cli)
-        .map(({ id, autorizar, executar }) => ({
-          id,
-          autorizar,
-          executar: ({ parametros }) => executar(parametros, contexto),
-        })));
-      return despachante.despachar({ ...pedido, ator: contextoOperadorPiloto });
+      return fachada.despachar("cli", { ...pedido, ator: contexto.ator }, contexto);
     },
   });
 }

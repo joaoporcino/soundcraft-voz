@@ -48,7 +48,7 @@ O sucesso retorna somente `{ valido: true, contexto }`, com `contexto` `harness.
 
 O [ajuste por texto com concessões](aplicacao/retorno-texto-acl.md) usa a mesma estrutura de retrato `harness.v1`. O escopo é o conjunto de fontes elegíveis da única operação de nível no retorno associado ao músico. A composição avalia todo esse conjunto antes de marcar `completa_no_escopo`. O retrato local carrega referências opacas e a revisão do cadastro e da política. A projeção para o Jev usa apenas rótulos compartilháveis das fontes elegíveis e as opções necessárias para interpretar o texto. A sessão de controle obtém as observações da mesa antes do efeito.
 
-Esse recorte define `nivel_envio` em um catálogo local do fluxo de retorno. A integração com o catálogo comum exige obter a operação da composição da aplicação e comprovar o despacho compartilhado pelo critério das interfaces.
+O recorte usa `nivel_envio` publicado na composição da aplicação. A [operação compartilhada](aplicacao/retorno-texto-acl.md#operação-compartilhada) define como a referência escolhida pelo Jev vira o mesmo parâmetro de canal usado pela CLI.
 
 ### Fronteira experimental comum de provedor
 

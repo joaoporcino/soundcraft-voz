@@ -1,6 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DespachanteOperacoes } from '../../src/interfaces/dispatch-operacoes.js';
+import { criarFachadaOperacoes, DespachanteOperacoes } from '../../src/interfaces/dispatch-operacoes.js';
+
+test('fachada recusa chamadas diretas de operações ausentes da projeção e reaplica autorização', async () => {
+  let autorizado = true;
+  let efeitos = 0;
+  const fachada = criarFachadaOperacoes([{
+    id: 'ajuste', exposicao: { cli: {} }, autorizar: () => autorizado, executar: () => { efeitos += 1; },
+  }]);
+  const pedido = { ator: 'operador', operacao: 'ajuste', parametros: {} };
+  assert.deepEqual(fachada.listar('harness'), []);
+  assert.deepEqual(await fachada.despachar('harness', pedido), { estado: 'negado' });
+  assert.equal(fachada.listar('cli')[0].id, 'ajuste');
+  autorizado = false;
+  assert.deepEqual(await fachada.despachar('cli', pedido), { estado: 'negado' });
+  assert.equal(efeitos, 0);
+});
 
 test('despacha somente operação registrada após ACL falsa aprovar o pedido', async () => {
   const chamadas = [];

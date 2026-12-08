@@ -13,7 +13,7 @@ links_referencia: ["piloto-voz-retorno.md", "executor-operacoes.md", "../harness
 
 ## Escopo
 
-Um pedido digitado altera o nível absoluto de envios no próprio AUX. A composição experimental usa configuração do piloto com fork fixado e endereço `127.0.0.1:PORTA`. O comando oferece o modo singular publicado e o ensaio local de um plano com até dois ajustes. Captura, mute, ajuste relativo e administração de perfis ficam para outras entregas.
+Um pedido digitado ou tipado em opções altera o nível absoluto de envios no próprio AUX. A composição usa configuração do piloto com fork fixado e endereço `127.0.0.1:PORTA`. O comando de interpretação oferece o modo singular publicado e o ensaio local de um plano com até dois ajustes. Captura, mute, ajuste relativo e administração de perfis ficam para outras entregas.
 
 ## Entrada e sessão supervisionada
 
@@ -40,6 +40,12 @@ Um pedido digitado altera o nível absoluto de envios no próprio AUX. A composi
 ```
 
 O arquivo de sessão é fechado. Ator, papéis e AUX são resolvidos antes da interpretação. O AUX vem da atribuição da pessoa no cadastro local e as duas concessões devem corresponder ao par canal/AUX. Um rótulo exige as duas concessões e permissão explícita de compartilhamento. Pode conter letras separadas por espaço ou hífen e ter até 48 caracteres. Identidade ausente, cadastro incorreto, configuração incompatível ou falta de concessão impedem a operação. A credencial Jev vem de `TYPESAFE_API_KEY` no ambiente do processo.
+
+### Operação compartilhada
+
+O catálogo comum registra `nivel_envio` com `fonte` (canal inteiro de 1 a 24) e `nivel` (inteiro de 0 a 100). A projeção da CLI publica `soundcraft retorno ajustar --fonte CANAL --nivel NIVEL [--json]`. O comando usa a mesma sessão supervisionada, prazo de leitura de 3000 ms e os códigos de saída do ajuste singular. A autorização exige leitura e ajuste do par canal/AUX. O rótulo compartilhável é necessário para apresentar a fonte ao Jev.
+
+O harness projeta do mesmo registro a referência de canal para a escolha do Jev. O preflight resolve essa referência para o canal da sessão. Os dois caminhos despacham o mesmo ID e os parâmetros tipados pela [fachada comum](../interfaces/indice.md#catálogo-comum-e-exposição-por-interface). A autorização é revalidada antes de escrever. Um plano usa uma única sessão da mesa e despacha cada posição pela fachada, em ordem e com as travas da sessão.
 
 ## Interpretação e efeito
 

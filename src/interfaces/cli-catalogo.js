@@ -121,6 +121,7 @@ function textoResultado(resultado) {
 export function criarCliCatalogo(registros, { programa }) {
   const comandos = new Map();
   const errosDeUso = new Map();
+  const apresentadores = new Map();
   const grupos = new Set([""]);
   const ids = new Set();
   for (const registro of registros) {
@@ -128,11 +129,15 @@ export function criarCliCatalogo(registros, { programa }) {
     ids.add(registro.id);
     const exposicao = registro.exposicao?.cli;
     if (exposicao === undefined) continue;
-    const { caminho, formatoPadrao = "texto", erroUsoLegado } = exposicao ?? {};
+    const { caminho, formatoPadrao = "texto", erroUsoLegado, apresentar } = exposicao ?? {};
     if (!Array.isArray(caminho) || !caminho.length || ![...caminho].every((item) =>
       texto(item) && NOME.test(item) && !RESERVADOS.has(item))
       || !["json", "texto"].includes(formatoPadrao) || !texto(registro.descricao)
       || !Array.isArray(registro.parametros)) throw new TypeError("Exposição de CLI inválida");
+    if (apresentar !== undefined) {
+      if (typeof apresentar !== "function") throw new TypeError("Apresentador de CLI inválido");
+      apresentadores.set(registro.id, apresentar);
+    }
     if (erroUsoLegado !== undefined) {
       if (![1, 2].includes(erroUsoLegado?.codigo) || !Object.hasOwn(erroUsoLegado, "resultado")
         || JSON.stringify(erroUsoLegado.resultado) === undefined) throw new TypeError("Erro de uso legado inválido");
@@ -219,7 +224,11 @@ export function criarCliCatalogo(registros, { programa }) {
       };
       try {
         const resposta = await despachar(analise.pedido, publicar);
-        if (resposta.estado === "executado" && [0, 1, 2].includes(resposta.resultado)) return resposta.resultado;
+        if (resposta.estado === "executado") {
+          const apresentar = apresentadores.get(analise.pedido.operacao);
+          const codigo = apresentar ? apresentar(resposta.resultado, publicar) : resposta.resultado;
+          if ([0, 1, 2].includes(codigo)) return codigo;
+        }
         stderr.write(resposta.estado === "negado" ? "Operação negada.\n" : "Falha na operação.\n");
       } catch {
         stderr.write("Falha na operação.\n");

@@ -50,6 +50,8 @@ Novos registros são incorporados ao compor a aplicação. Argumentos, conteúdo
 
 Um ensaio com catálogo próprio registra essa limitação e a demonstração exigida para integrar ao catálogo comum. O teste isolado comprova o comportamento ensaiado. A integração com uma interface é comprovada pelos critérios acima.
 
+A composição local do piloto usa a fachada em processo para projetar os registros por interface e encaminhar pedidos tipados ao despachante. Um ID ausente da projeção é recusado na fachada. Identidade e dependências da sessão são fornecidas pela composição, separadas dos parâmetros. A [operação de nível no retorno](../aplicacao/retorno-texto-acl.md#operação-compartilhada) usa essa fronteira nas entradas direta e interpretada.
+
 ## Interface web futura
 
 A interface web apresenta operações no navegador. Uma camada no servidor resolve o ator a partir de contexto confiável e encaminha consultas e alterações tipadas à mesma fronteira de operações que a CLI e o Ink. O executor aplica as permissões antes do acesso aos dados ou do efeito na mesa. A interface apresenta os dados e resultados autorizados pelo servidor.

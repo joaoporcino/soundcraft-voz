@@ -6,7 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { executarCli } from "../../src/interfaces/cli-leitura.js";
+import { executarNivelEnvio } from "../../src/aplicacao/nivel-envio-retorno.js";
+import { criarFachadaPiloto, executarCli, fachadaPiloto } from "../../src/interfaces/cli-leitura.js";
 import { criarServidorWebSocketLocal } from "../fixtures/servidor-websocket-local.js";
 
 const TEXTO = "Coloque o violão em 55 no meu retorno";
@@ -96,25 +97,27 @@ async function preparar(t, { queda = false, semLeituraNaSegundaConexao = false, 
   async function rodar({
     texto = TEXTO, argumentos, formato = ["--json"], sessao = gerarSessao(), opcoesSemSessao = false,
     operacao = "nivel_envio", fonte = "fonte_1", nivelPedido = "55", autorizado = true,
-    naResposta, prazo = "1200",
+    naResposta, prazo = "1200", fachada, comando = "interpretar", respostasLoop,
   } = {}) {
     await salvarSessao(sessao);
     const args = argumentos ?? argumentosPadrao(texto, autorizado, prazo, formato);
     const pedidos = [];
     let stdout = "";
     let stderr = "";
-    const codigo = await executarCli(["retorno", "interpretar", ...args], {
+    const codigo = await executarCli(["retorno", comando, ...args], {
       stdout: { write: (saida) => { stdout += saida; } },
       stderr: { write: (saida) => { stderr += saida; } },
-      ambiente: {
+      fachada, ambiente: {
         TYPESAFE_API_KEY: "credencial-ficticia",
         ...(opcoesSemSessao ? {} : { SOUNDCRAFT_SESSAO_RETORNO: caminhoSessao }),
+        ...(respostasLoop ? { SOUNDCRAFT_JEV_PORTA_LOCAL: "1" } : {}),
       },
       async fetchJev(url, opcoes) {
         pedidos.push({ url, metodo: opcoes.method, corpo: JSON.parse(opcoes.body) });
-        assert.equal(opcoes.headers.Authorization, "Bearer credencial-ficticia");
+        assert.equal(opcoes.headers.Authorization, respostasLoop ? undefined : "Bearer credencial-ficticia");
         assert.ok(opcoes.signal instanceof AbortSignal);
         await naResposta?.(pedidos.length);
+        if (respostasLoop) return Response.json({ answers: respostasLoop[pedidos.length - 1] });
         if (operacao === "falha_http") return new Response(null, { status: 503 });
         return Response.json({ answers: pedidos.length === 1
           ? { operacao: choice(operacao) }
@@ -265,6 +268,71 @@ test("reavalia a concessão depois da última resposta Jev e novamente depois de
   assert.deepEqual(JSON.parse(aposConectar.stdout), { estado: "acesso_negado", encerramento: "confirmado" });
   assert.equal(ensaio.ws.upgradeCount, 1);
   assert.deepEqual(ensaio.escritas, []);
+});
+
+test("retorno tipado e por texto despacham o mesmo ID e parâmetros pelo registro de produção", async (t) => {
+  const { rodar, gerarSessao, escritas, ws } = await preparar(t);
+  const despachos = [];
+  const fachada = {
+    listar: fachadaPiloto.listar,
+    despachar(origem, pedido, contexto) {
+      despachos.push([origem, pedido.operacao, pedido.parametros]);
+      return fachadaPiloto.despachar(origem, pedido, contexto);
+    },
+  };
+  const argumentos = ["--fonte", "4", "--nivel", "55", "--json"];
+  const direto = await rodar({ comando: "ajustar", argumentos, fachada });
+  assert.equal(direto.codigo, 0, direto.stderr || direto.stdout);
+  assert.deepEqual(direto.pedidos, []);
+  const interpretado = await rodar({ fachada });
+  assert.equal(interpretado.codigo, 0, interpretado.stderr || interpretado.stdout);
+  assert.deepEqual(despachos.filter(([, id]) => id === "nivel_envio"), [
+    ["cli", "nivel_envio", { fonte: 4, nivel: 55 }],
+    ["harness", "nivel_envio", { fonte: 4, nivel: 55 }],
+  ]);
+  assert.equal(JSON.parse(direto.stdout).estado, "observado");
+  assert.equal(JSON.parse(interpretado.stdout).estado, "sem_alteracao");
+  assert.deepEqual(JSON.parse(direto.stdout).destino, JSON.parse(interpretado.stdout).destino);
+  assert.deepEqual(escritas, [[1, ESCRITA]]);
+
+  const sessao = gerarSessao();
+  sessao.regras = sessao.regras.filter(({ permissao }) => permissao !== "nivel_envio");
+  const diretoNegado = await rodar({ comando: "ajustar", argumentos, sessao, fachada });
+  const textoNegado = await rodar({ sessao, fachada });
+  assert.deepEqual(JSON.parse(diretoNegado.stdout), { estado: "acesso_negado" });
+  assert.deepEqual(JSON.parse(textoNegado.stdout), { estado: "acesso_negado" });
+  assert.equal(diretoNegado.codigo, 1);
+  assert.equal(textoNegado.codigo, 1);
+  assert.equal(ws.upgradeCount, 2);
+  assert.deepEqual(escritas, [[1, ESCRITA]]);
+});
+
+test("um registro adicional do mesmo recorte aparece nas duas projeções e despacha pelo seu ID", async (t) => {
+  const { rodar } = await preparar(t);
+  const nivel = fachadaPiloto.listar("cli").find(({ id }) => id === "nivel_envio");
+  const { exposicao: { harness } } = fachadaPiloto.listar("harness").find(({ id }) => id === "nivel_envio");
+  const id = "nivel_envio_fixture";
+  const efeitos = [];
+  const fachada = criarFachadaPiloto([{
+    ...nivel, id,
+    exposicao: { harness, cli: { ...nivel.exposicao.cli, caminho: ["retorno", "ajuste-fixture"] } },
+    autorizar: () => true,
+    executar(parametros, contexto) {
+      efeitos.push(parametros);
+      return executarNivelEnvio(parametros, contexto);
+    },
+  }]);
+  const direto = await rodar({
+    fachada, comando: "ajuste-fixture", argumentos: ["--fonte", "4", "--nivel", "55", "--json"],
+  });
+  assert.equal(direto.codigo, 0, direto.stderr || direto.stdout);
+  const interpretado = await rodar({ fachada, respostasLoop: [
+    { operacao: choice(id) }, { fonte: choice("fonte_1"), nivel: choice("55") }, { operacao: choice("fim") },
+  ] });
+  assert.equal(interpretado.codigo, 0, interpretado.stderr || interpretado.stdout);
+  assert.deepEqual(Object.keys(interpretado.pedidos[0].corpo.questions.operacao.criteria), ["nivel_envio", id, "fim", "duvida"]);
+  assert.equal(interpretado.pedidos[1].corpo.state.operacao, id);
+  assert.deepEqual(efeitos, [{ fonte: 4, nivel: 55 }, { fonte: 4, nivel: 55 }]);
 });
 
 test("queda após escrita devolve resultado desconhecido e a próxima invocação exige nova leitura", { timeout: 30_000 }, async (t) => {
