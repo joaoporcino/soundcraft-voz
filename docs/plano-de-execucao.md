@@ -25,7 +25,6 @@ Limite: 3 simultâneas (3 em andamento).
 | ID | Título | Bloqueio | Pendências do usuário |
 | --- | --- | --- | --- |
 | [BANCO-LOCAL-ARQUIVO](estado/entregas.md#banco-local-arquivo) | Banco local SQLite em arquivo | Não há abertura gravável sem criação demonstrada nas versões e plataformas suportadas (URI mode=rw só ensaiada em Windows com Node 24.21) nem proteção contra troca do arquivo entre a reserva e a abertura; o fluxo não pode ser usado sobre caminhos de dados reais. |  |
-| [JEV-CHOICE-ACOES](estado/entregas.md#jev-choice-acoes) | Tradução de respostas Jev Choice em ações | A especificação não estabelece tradução segura e completa de Choice para lista ordenada de ações, nem critérios calibrados de confiança e desempate; faltam estratégia, versionamento e avaliação. | PU-04 |
 | [SOUNDCRAFT-CONEXAO](estado/entregas.md#soundcraft-conexao) | Cancelamento e encerramento da conexão no fork | Cancelar connect() durante OPENING deixa a promessa pendente (caminho normal) ou a resolve sem conexão (reentrante); duas abordagens distintas já foram tentadas e a regra de duas correções para a mesma causa impede nova tentativa sem revisar o contrato de cancelamento. |  |
 
 ## Marcos
@@ -134,4 +133,6 @@ Estender o piloto a todos os músicos do evento, com origem de voz modelada, pal
 
 ## Próximos fora de marcos
 
-Nenhuma.
+| ID | Título | Nível | Depende de |
+| --- | --- | --- | --- |
+| [JEV-CHOICE-ACOES](estado/entregas.md#jev-choice-acoes) | Tradução de respostas Jev Choice em ações | contrato | JEV-TRANSPORTE |

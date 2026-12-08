@@ -2,7 +2,7 @@
 nome: "Adapter Jev"
 resumo: "Fronteira, entradas, respostas e evolução proposta do adapter Jev para o harness de interpretação."
 status: "em_construcao"
-ultima_alteracao: "2026-11-30"
+ultima_alteracao: "2026-12-08"
 links_referencia: ["README.md", "../../harness-interpretacao.md", "../../../historico/sistema-anterior/especificacoes/integracao-jev.md", "../../../historico/jev/matriz.md", "../../aplicacao/executor-operacoes.md", "https://docs.typesafe.ai/introduction/quickstart.md", "https://docs.typesafe.ai/primitives/choice.md", "https://docs.typesafe.ai/concepts/state.md"]
 ---
 ## Situação atual
@@ -39,7 +39,9 @@ Na evolução proposta, o adapter traduzirá uma solicitação do harness para a
 
 A [API oficial](https://docs.typesafe.ai/introduction/quickstart.md) recebe `model`, `state` e `questions` e retorna respostas identificadas por pergunta. O [estado](https://docs.typesafe.ai/concepts/state.md) pode ser texto, objeto ou lista JSON; cada pergunta é avaliada independentemente sobre o mesmo estado. Uma [pergunta Choice](https://docs.typesafe.ai/primitives/choice.md) escolhe **uma** opção entre as fornecidas e devolve escolha, probabilidades e confiança. Várias perguntas em uma chamada não comprovam por si só ordem de ações ou associação entre parâmetros. Áudio não é entrada nativa nesse contrato: o sistema envia texto após transcrição e consentimento aplicável.
 
-## Implementação existente
+## Implementação do sistema anterior
+
+O código ativo do comando de uma ação segue o [contrato do ajuste de retorno por texto](../../aplicacao/retorno-texto-acl.md). A tabela abaixo descreve o sistema anterior.
 
 | Item | Comportamento observado no código |
 | --- | --- |
@@ -52,7 +54,7 @@ A [API oficial](https://docs.typesafe.ai/introduction/quickstart.md) recebe `mod
 | Transporte | `POST https://api.typesafe.ai/v1/systemone`, JSON e autenticação Bearer; `fetchImpl` permite transporte simulado. Falhas durante chamada são normalizadas para `jev_unavailable`; erro de entrada ou chave pode ocorrer antes dela. |
 | Resultado | O fluxo singular retorna proposta local ou esclarecimento; lote de mesa retorna candidatos locais; lote misto retorna itens projetados com confiança. O adapter atual não retorna uma lista livre gerada pelo Jev. |
 
-As famílias, limitações e evidências específicas são as da [matriz atual](../../../historico/jev/matriz.md). O limite 0,8 é um limiar do código atual, não regra universal nem valor calibrado para o harness futuro. Não presume autorização ou correção semântica. A implementação atual contém lógica de reconhecimento e critérios específicos no adapter; sua migração exige revisão, sem afirmar que já é uma implementação pura da porta futura.
+As famílias, limitações e evidências específicas são as da [matriz histórica](../../../historico/jev/matriz.md). O limiar 0,8 pertence ao código anterior. Limiares de confiança do loop exigem avaliação própria.
 
 ## Contrato estruturado do adapter — proposto
 
@@ -255,9 +257,15 @@ Nenhum resultado garante aplicação: o executor verifica autorização e confir
 
 ## Uma frase com várias ações
 
-O objetivo do usuário é fornecer uma transcrição e permitir ao Jev identificar ações e parâmetros a partir do catálogo e do contexto, preferencialmente em uma chamada. A API aceita várias perguntas, mas Choice é uma seleção entre opções predefinidas e as respostas são independentes. Perguntar ações, alvos e quantidades separadamente **não garante** que pertençam à mesma ação ou que a sequência tenha sido preservada; números livres e quantidade variável exigem representação apropriada.
+O [loop do harness](../../harness-interpretacao.md#loop-de-interpretação-com-jev) adota escolha da próxima operação e resolução de argumentos em etapas. Cada item mantém seus parâmetros e posição. A estratégia de perguntas por posição em uma chamada permanece como alternativa de avaliação.
 
-O lote existente tem formato limitado e depende de segmentação e candidatos locais; não satisfaz esse objetivo geral. Antes de liberar a evolução, projetar e comparar estratégias compatíveis com os tipos documentados, inclusive associação por posição e resposta para excesso ou dúvida; medir omissões, duplicações, ordem, negações, referências e parâmetros em cenários repetíveis. Não supor um limite de posições ou limiar de confiança sem decisão e testes. Se a estratégia não representar uma frase com segurança, pedir esclarecimento ou propor outra interação permitida pela política de consentimento; não executar subconjunto nem disparar nova chamada silenciosamente. Uma chamada geral sem segmentação prévia permanece hipótese a validar.
+### Tradução do loop para Jev
+
+- **Escolha da operação:** enviar um `Choice` para o pedido original e o plano já montado, com operações do catálogo projetado e as alternativas `fim` e `duvida`. A instrução de `fim` trata do plano que chegou ao Jev. Perguntas na mesma requisição veem o mesmo estado de forma independente. [Estado no Jev](https://docs.typesafe.ai/concepts/state)
+- **Argumentos:** a segunda chamada recebe a operação e a posição selecionadas e usa candidatos permitidos para seus parâmetros. Um alvo único usa `Choice`. Para o primeiro recorte, nível absoluto usa `Choice` com os inteiros do domínio daquela operação e alternativas explícitas para valor ausente, incerto ou fora do domínio. O Jev julga se o valor foi pedido explicitamente. O adapter mapeia a escolha para o inteiro correspondente e o executor revalida os limites. [Operação seguida de argumentos no Composio](https://github.com/ComposioHQ/composio/blob/df9e2a079793dc5ecca202bbd139fa67342538c2/python/providers/typesafe/composio_typesafe/decide.py#L472-L597)
+- **Vários alvos:** para uma operação que aceite um conjunto, agrupar na mesma requisição um `Noul` por fonte elegível. Cada pergunta verifica se aquela fonte pertence à ação da posição atual. A política avaliada converte as respostas em inclusão, exclusão ou dúvida. Fonte incerta impede fechar a ação. Se cada fonte tiver um valor diferente, representar as intenções como ações distintas. Validar tipo, ID e probabilidade finita entre 0 e 1. [Noul](https://docs.typesafe.ai/primitives/noul) · [Seleção de conjuntos no Pydantic AI](https://pydantic.dev/docs/ai/models/decision/)
+
+Cada requisição respeita a política de contexto e tem uma tentativa de transporte. Ao traduzir respostas, usar exclusivamente as tabelas de referências e valores enviadas naquele passo. Limiares e critérios de desempate precisam de avaliação com os casos do harness antes de uso real. O transporte atual aceita `Choice`. Operações de conjunto exigem ampliar a validação para `Noul`.
 
 ## Exemplo de voz e permissões — proposta
 
@@ -271,7 +279,7 @@ Esse fluxo é um objetivo de projeto, não um recurso liberado: o adapter atual 
 
 ## Perfil de tradução proposto e limites por parâmetro
 
-Este perfil é um **protocolo de implementação candidato**, ainda não liberado. A fonte de operações, parâmetros e regras é o catálogo `harness.v1`; a fonte de identidade e ACL é local. O adapter usa um mapa temporário imutável que associa cada chave de opção a uma combinação de operação e parâmetros, gerada somente com dados permitidos. Usar identificadores opacos locais como chaves, sem transportar ACL, tokens ou credenciais em `state`. A instrução e as descrições de opções podem conter dados autorizados e também são enviadas ao fornecedor. `consentimento_id`, revisões e correlações locais não são permissões para enviar dados indiscriminadamente.
+Esta seção descreve o perfil candidato de escolha de ação completa. Para o fluxo em etapas, aplicar a [tradução do loop](#tradução-do-loop-para-jev). A fonte de operações, parâmetros e regras é o catálogo `harness.v1`; a fonte de identidade e ACL é local. O adapter usa um mapa temporário imutável que associa cada chave de opção a uma combinação de operação e parâmetros, gerada somente com dados permitidos. Usar identificadores opacos locais como chaves, sem transportar ACL, tokens ou credenciais em `state`. A instrução e as descrições de opções podem conter dados autorizados e também são enviadas ao fornecedor. `consentimento_id`, revisões e correlações locais não são permissões para enviar dados indiscriminadamente.
 
 | Tipo do contrato comum | Mapeamento candidato | Condição e bloqueio |
 | --- | --- | --- |

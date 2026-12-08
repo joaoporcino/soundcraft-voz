@@ -7,13 +7,30 @@ links_referencia: ["../arquitetura.md", "../plano-de-execucao.md", "dominio/even
 ---
 ## Situação atual
 
-- Entregas: HARNESS-PREFLIGHT, HARNESS-SEMANTICA, HARNESS-FILA, HARNESS-RETRATO, LLM-PORTA, LLM-PROVEDOR-REAL, HARNESS-AVALIACAO, HARNESS-PROPOSTA-MUTE, RETORNO-TEXTO-ACL
+- Entregas: HARNESS-PREFLIGHT, HARNESS-SEMANTICA, HARNESS-FILA, HARNESS-RETRATO, LLM-PORTA, LLM-PROVEDOR-REAL, HARNESS-AVALIACAO, HARNESS-PROPOSTA-MUTE, RETORNO-TEXTO-ACL, JEV-CHOICE-ACOES
 
 # Harness comum de interpretação
 
 ## Decisão vigente de operação
 
 Comandos completos e entendidos passam pelas validações e pela ACL do executor, sem aguardar aprovação adicional. Pedidos ambíguos ou incompletos ficam sem efeito. Esclarecimento interativo é evolução futura. O consentimento para uso de provedor e a observação do efeito na mesa continuam sujeitos às suas próprias verificações.
+
+## Loop de interpretação com Jev
+
+Jev é o provedor escolhido para este fluxo. O harness mantém o pedido original, a projeção autorizada do contexto e do catálogo, as ações planejadas e a posição atual. O Jev interpreta a linguagem do pedido, incluindo paráfrases, referências implícitas, negações, condições e a cobertura do plano. O harness coordena rodadas e verifica formato, referências e progresso. A interpretação de texto livre dispensa gramática local de frases e segmentação obrigatória. A política de envio segue a [gestão do contexto](#gestão-do-contexto-e-execução).
+
+1. **Escolher a próxima ação.** Para o pedido integral e o plano atual, o adapter apresenta os IDs disponíveis no catálogo mais `fim` e `duvida`. Cada ID representa uma operação da aplicação. `fim` indica que o plano já representa tudo o que foi pedido, com ordem, condições e negações respeitadas. `duvida` indica informação ausente, ambiguidade ou pedido que o catálogo e o contexto disponíveis não conseguem representar.
+2. **Resolver os argumentos.** Se Jev escolher uma operação, o adapter apresenta somente perguntas e candidatos aplicáveis àquela ação. A resposta é associada à posição atual e convertida em ação tipada. O harness acrescenta a ação ao plano após as verificações locais e volta à escolha. Uma operação pode ocupar várias posições. Um conjunto de fontes com os mesmos parâmetros pode ocupar uma única posição quando o contrato da operação aceitar múltiplos alvos.
+3. **Concluir ou descartar.** `fim` com plano preenchido encaminha a proposta inteira ao preflight. `fim` com plano vazio encerra sem ação. `duvida`, resposta inválida, perda de vigência, cancelamento, prazo vencido, limite esgotado ou repetição sem progresso encerram sem encaminhar as ações já reunidas. Os limites de rodadas, ações, prazo e custo vêm da configuração do fluxo. `fim` e `duvida` são resultados internos da interpretação, fora do catálogo de operações executáveis.
+4. **Executar a proposta validada.** Depois do preflight, o executor revalida permissões, alvos e revisões aplicáveis antes de cada efeito. Executa na ordem do plano. Recusa, cancelamento, falha ou entrega desconhecida interrompem a fila. Na mesa, entrega desconhecida exige nova leitura e não é reenviada automaticamente. Efeitos já observados permanecem registrados.
+
+O encerramento do loop depende do julgamento semântico do Jev sobre o plano atual. A checagem local de progresso usa ações tipadas e as posições aceitas. Uma proposta idêntica a ação já planejada, sem evidência que permita distinguir nova ocorrência, encerra por dúvida. A verificação de argumentos e autorização pertence ao contrato da operação e continua obrigatória. No recorte de ajuste absoluto, obter a observação da mesa na sessão de controle antes do efeito.
+
+### Primeiro cenário de avaliação
+
+No pedido fictício “Coloca a Ana em 55 e o violão em 48 no meu retorno”, a proposta esperada tem dois itens em ordem, ambos com `nivel_envio`. O primeiro associa a fonte Ana a 55 e o segundo associa violão a 48. A aplicação resolve o AUX do músico pela sessão. O Jev precisa interpretar o verbo implícito no segundo item e indicar `fim` depois dos dois. Quando a interpretação não identifica um trecho literal distinto, o primeiro recorte pode guardar o pedido integral em `trecho` como referência da solicitação.
+
+Nos ensaios simulados, conferir IDs, referências, valores, ordem, número de rodadas e ausência de escritas em recusas. Na avaliação de interpretação, comparar a proposta com frases rotuladas, incluindo paráfrases, valores invertidos, fonte homônima ou fora do escopo, nível omitido, negação e condição sem suporte. Medir omissões, inclusive `fim` prematuro, duplicações, ações indevidas e latência. O [adapter Jev](integracoes/adapters/jev.md#tradução-do-loop-para-jev) descreve as perguntas e a associação das respostas.
 
 ## Contratos dos recortes locais
 

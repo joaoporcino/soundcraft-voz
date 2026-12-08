@@ -78,7 +78,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [HARNESS-PROPOSTA-MUTE](#harness-proposta-mute) | Fluxo experimental de proposta de mute | ci | pausado |
 | [HARNESS-RETRATO](#harness-retrato) | Retrato parcial autorizado do evento | ci | proximo |
 | [HARNESS-SEMANTICA](#harness-semantica) | Validação semântica de lote e envelope | ci | proximo |
-| [JEV-CHOICE-ACOES](#jev-choice-acoes) | Tradução de respostas Jev Choice em ações | proposto | bloqueado |
+| [JEV-CHOICE-ACOES](#jev-choice-acoes) | Tradução de respostas Jev Choice em ações | contrato | proximo |
 | [JEV-RETORNO-EXPERIMENTAL](#jev-retorno-experimental) | Ensaio de texto com Jev e retorno simulado | simulado | proximo |
 | [JEV-TRANSPORTE](#jev-transporte) | Transporte Jev com validação estrutural de Choice | ci | pausado |
 | [LLM-PORTA](#llm-porta) | Porta comum de interpretação com provedores | ci | proximo |
@@ -780,11 +780,16 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### JEV-CHOICE-ACOES
 
 - **Título:** Tradução de respostas Jev Choice em ações
-- **Nível/andamento:** proposto / bloqueado
+- **Nível/andamento:** contrato / proximo
 - **Depende de:** JEV-TRANSPORTE
-- **Especificação:** [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md)
-- **Próximo passo:** Definir estratégia e avaliação antes de qualquer tradução
-- **Bloqueio:** A especificação não estabelece tradução segura e completa de Choice para lista ordenada de ações, nem critérios calibrados de confiança e desempate; faltam estratégia, versionamento e avaliação.
+- **Especificação:** [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md), [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
+- **Evidências:**
+  - 2026-12-08 — documental: Decisão de usar Jev no loop de planejamento: escolha de operação, argumentos por posição, finalização explícita e avaliação de duas ações com o mesmo ID (`docs/especificacoes/harness-interpretacao.md`)
+  - 2026-12-08 — documental: Referência de implementação para escolha de operação seguida dos argumentos da ferramenta selecionada no provider TypeSafe do Composio ([https://github.com/ComposioHQ/composio/blob/df9e2a079793dc5ecca202bbd139fa67342538c2/python/providers/typesafe/composio_typesafe/decide.py#L472-L597](https://github.com/ComposioHQ/composio/blob/df9e2a079793dc5ecca202bbd139fa67342538c2/python/providers/typesafe/composio_typesafe/decide.py#L472-L597))
+- **Limitações:**
+  - A seleção de conjunto exige suporte a Noul. O uso real exige avaliação da cobertura e dos limiares com frases rotuladas na versão escolhida do Jev.
+- **Critério de promoção:** Demonstrar com HTTP simulado uma proposta ordenada de dois ajustes, encerramento, recusa e propagação de falha sem escrita parcial.
+- **Próximo passo:** Integrar o loop ao ajuste de retorno por texto e executar a bateria simulada do harness
 
 ### JEV-RETORNO-EXPERIMENTAL
 
