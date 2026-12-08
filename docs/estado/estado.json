@@ -1592,6 +1592,19 @@
         "test/interfaces/cli-catalogo.test.js",
         "test/interfaces/cli-retorno-texto-acl-e2e.test.js"
       ],
+      "rastreabilidade": [
+        {
+          "id": "DESPACHO-COMUM",
+          "secao": "docs/especificacoes/interfaces/indice.md#critério-de-aceite-da-integração-com-o-catálogo",
+          "codigo": ["src/interfaces/dispatch-operacoes.js"],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
+              "cenario": "retorno tipado e por texto despacham o mesmo ID e parâmetros pelo registro de produção"
+            }
+          ]
+        }
+      ],
       "evidencias": [
         {
           "tipo": "ci",
@@ -2653,6 +2666,34 @@
         "Subseções de especificações e documentos alterados no checkout principal (evento.md, gestao-acesso.md) ainda usam os campos antigos de estado; migrar ao tocar cada um"
       ],
       "proximo_passo": "Aguardar revisão e integração da branch de evidências antes do CI no main"
+    },
+    {
+      "id": "INFRA-ADERENCIA",
+      "titulo": "Verificação de aderência entre contrato, código e testes",
+      "area": "infra",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "depende_de": ["INFRA-ESTADO", "JEV-TRANSPORTE"],
+      "spec": ["docs/especificacoes/infra/aderencia.md"],
+      "codigo": ["scripts/verificar-aderencia.js"],
+      "testes": ["test/scripts/verificar-aderencia.test.js", "test/scripts/estado.test.js"],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-08",
+          "descricao": "Fixtures exercitam catálogo próprio, registro comum e ausência do cenário, com pareceres rotulados no Jev local. Detectam arquivo sem vínculo, cenário pulado ou com falha e retorno sem parecer por resposta inválida ou limite de contexto.",
+          "ref": "test/scripts/verificar-aderencia.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-08",
+          "descricao": "O comando encontrou DESPACHO-COMUM na comparação desde fc87c66 e executou o cenário de integração do ajuste de retorno, com saída local 0.",
+          "ref": "test/interfaces/cli-retorno-texto-acl-e2e.test.js"
+        }
+      ],
+      "limitacoes": ["O opt-in piloto cobre DESPACHO-COMUM. O modo Jev aceita somente endpoint de simulação em loopback."],
+      "criterio_promocao": "Obter CI verde com os testes automatizados em Windows e Linux e verificar a seleção dos cenários com o commit avaliado.",
+      "proximo_passo": "Avaliar falsos alertas e omissões em corpus rotulado após definir quais trechos poderão ser enviados ao Jev real."
     },
     {
       "id": "INFRA-LINT",

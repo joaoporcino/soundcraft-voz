@@ -134,4 +134,6 @@ Estender o piloto a todos os músicos do evento, com origem de voz modelada, pal
 
 ## Próximos fora de marcos
 
-Nenhuma.
+| ID | Título | Nível | Depende de |
+| --- | --- | --- | --- |
+| [INFRA-ADERENCIA](estado/entregas.md#infra-aderencia) | Verificação de aderência entre contrato, código e testes | simulado | INFRA-ESTADO, JEV-TRANSPORTE |

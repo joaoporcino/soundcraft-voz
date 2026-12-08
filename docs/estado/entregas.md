@@ -123,6 +123,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
+| [INFRA-ADERENCIA](#infra-aderencia) | Verificação de aderência entre contrato, código e testes | simulado | proximo |
 | [INFRA-CI](#infra-ci) | Integração contínua em Windows e Linux | contrato | concluido |
 | [INFRA-DOCS-CHECK](#infra-docs-check) | Verificação documental e mapa de domínio | ci | concluido |
 | [INFRA-ESTADO](#infra-estado) | Verificador de estado e vistas geradas | ci | pausado |
@@ -1075,6 +1076,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/interfaces/indice.md](../especificacoes/interfaces/indice.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/interfaces/dispatch-operacoes.js](../../src/interfaces/dispatch-operacoes.js)
 - **Testes:** [test/interfaces/dispatch-operacoes.test.js](../../test/interfaces/dispatch-operacoes.test.js), [test/integracoes/interface-harness-e2e.test.js](../../test/integracoes/interface-harness-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js), [test/interfaces/cli-retorno-texto-acl-e2e.test.js](../../test/interfaces/cli-retorno-texto-acl-e2e.test.js)
+- **Critérios rastreados:** [DESPACHO-COMUM](../especificacoes/interfaces/indice.md#crit%C3%A9rio-de-aceite-da-integra%C3%A7%C3%A3o-com-o-cat%C3%A1logo)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — teste_local: Catálogo e autorizador injetados; cópias independentes de ator e parâmetros entre autorização e handler
@@ -1131,6 +1133,22 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - Banco novo vazio; sem migração nem remoção do banco anterior
 - **Próximo passo:** Definir o contrato de entradas, segredos e recuperação
+
+### INFRA-ADERENCIA
+
+- **Título:** Verificação de aderência entre contrato, código e testes
+- **Nível/andamento:** simulado / proximo
+- **Depende de:** INFRA-ESTADO, JEV-TRANSPORTE
+- **Especificação:** [docs/especificacoes/infra/aderencia.md](../especificacoes/infra/aderencia.md)
+- **Código:** [scripts/verificar-aderencia.js](../../scripts/verificar-aderencia.js)
+- **Testes:** [test/scripts/verificar-aderencia.test.js](../../test/scripts/verificar-aderencia.test.js), [test/scripts/estado.test.js](../../test/scripts/estado.test.js)
+- **Evidências:**
+  - 2026-12-08 — teste_local: Fixtures exercitam catálogo próprio, registro comum e ausência do cenário, com pareceres rotulados no Jev local. Detectam arquivo sem vínculo, cenário pulado ou com falha e retorno sem parecer por resposta inválida ou limite de contexto. (`test/scripts/verificar-aderencia.test.js`)
+  - 2026-12-08 — teste_local: O comando encontrou DESPACHO-COMUM na comparação desde fc87c66 e executou o cenário de integração do ajuste de retorno, com saída local 0. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
+- **Limitações:**
+  - O opt-in piloto cobre DESPACHO-COMUM. O modo Jev aceita somente endpoint de simulação em loopback.
+- **Critério de promoção:** Obter CI verde com os testes automatizados em Windows e Linux e verificar a seleção dos cenários com o commit avaliado.
+- **Próximo passo:** Avaliar falsos alertas e omissões em corpus rotulado após definir quais trechos poderão ser enviados ao Jev real.
 
 ### INFRA-CI
 

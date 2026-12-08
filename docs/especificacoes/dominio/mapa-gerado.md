@@ -79,6 +79,7 @@ flowchart LR
     ncd551194d3871f14["modelo.projecao_observacoes_mesa"]
     n94dc80f860d04fdf["modelo.referencia_preset_externo"]
     nee6f3401e0db7ad7["modelo.regra_acesso"]
+    n11d953b28356f93a["modelo.relatorio_aderencia"]
     n94149501c6fbe04d["modelo.resultado_operacao"]
     nb945d687798385ad["modelo.roteamento_mesa"]
     n152e31c909ef8efc["modelo.saida_digital"]
@@ -299,6 +300,7 @@ flowchart LR
 | [modelo.projecao_observacoes_mesa](../integracoes/porta-mesa.md) | proposto | geracao: identificador opaco local<br>alvo: referencia tipada mesa e canal<br>campo: texto<br>valor: booleano para mute ou numero finito para fader<br>recebidoEm: numero finito<br>situacao: texto |
 | [modelo.referencia_preset_externo](mesa/referencia-preset-externo.md) | proposto | id: identificador interno<br>preset: referencia a modelo.preset<br>mesa: referencia a modelo.equipamento_mesa<br>localizacao: tipo de localizacao<br>banco: texto<br>tipoExterno: texto<br>nomeExterno: texto<br>identificadorExterno: texto opaco<br>estadoObservacao: estado de observacao<br>observadoEm: instante |
 | [modelo.regra_acesso](acesso/regra-acesso.md) | proposto | papel: referencia a modelo.papel<br>permissao: referencia a modelo.permissao<br>contexto: referencia a contexto configuravel<br>escopo: estrutura de alvos a definir |
+| [modelo.relatorio_aderencia](../infra/aderencia.md) | proposto | formato: texto<br>base: texto<br>estado: enum<br>criterios: lista de objetos<br>criterios.entrega: texto<br>criterios.id: texto<br>criterios.secao: texto<br>criterios.codigo: lista de textos<br>criterios.testes: lista de objetos<br>criterios.estado: enum<br>criterios.revisao_jev: enum<br>sem_rastro: lista de objetos |
 | [modelo.resultado_operacao](../aplicacao/executor-operacoes.md) | proposto | versao: texto<br>solicitacaoId: texto<br>estado: enum<br>dados: objeto ou lista ou nulo<br>motivo: texto ou nulo<br>confirmacaoId: texto ou nulo<br>itens: lista de objeto<br>itens.alvo: referencia tipada<br>itens.estado: enum<br>itens.motivo: texto ou nulo |
 | [modelo.roteamento_mesa](mesa/roteamento-mesa.md) | proposto | origem: referencia a ponto de sinal<br>destino: referencia a ponto de sinal<br>pontoCaptacao: referencia ou valor<br>via: identificacao de via |
 | [modelo.saida_digital](mesa/saida-digital.md) | proposto | id: identificador<br>codigo: texto<br>nome: texto<br>tipo: tipo de saida<br>faderGeral: controle de nivel<br>equilibrioGeral: controle opcional de equilibrio<br>equalizadorGrafico: referencia ou objeto modelo.equalizador_grafico |

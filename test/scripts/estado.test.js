@@ -74,6 +74,22 @@ test('marco concluido com entrega pendente', () => contem(validar((e) => { e.mar
 test('caminho inexistente', () => contem(validar(null, { existe: (p) => p !== 'test/a.test.js' }), 'caminho inexistente: test/a.test.js'));
 test('código órfão', () => contem(validar(null, { codigoFonte: ['src/a.js', 'src/b.js'] }), 'código órfão: src/b.js'));
 test('mesmo código em duas entregas', () => contem(validar((e) => { ent(e, 'BASE').codigo = ['src/a.js']; }), 'já pertence à entrega'));
+test('rastreabilidade valida referências da entrega e aparece na vista gerada', () => {
+  const e = fixture();
+  const criterio = {
+    id: 'DESPACHO-COMUM', secao: 'docs/especificacoes/s.md#critérios', codigo: ['src/a.js'],
+    testes: [{ arquivo: 'test/a.test.js', cenario: 'a fronteira é compartilhada' }],
+  };
+  ent(e, 'MESA-X').rastreabilidade = [criterio];
+  assert.deepEqual(validarEstado(e, opcoes), []);
+  assert.ok(gerarEntregas(e).includes('[DESPACHO-COMUM](../especificacoes/s.md#crit%C3%A9rios)'));
+
+  ent(e, 'MESA-X').rastreabilidade.push({
+    ...criterio, secao: '../outra.md#teste', codigo: ['src/b.js'], testes: [{ arquivo: 'test/a.test.js', cenario: '' }],
+  });
+  const erros = validarEstado(e, opcoes);
+  for (const campo of ['id', 'secao', 'codigo', 'testes']) contem(erros, `rastreabilidade[1].${campo}`);
+});
 test('nível ci sem ref de actions', () => {
   const erros = validar((e) => { Object.assign(ent(e, 'MESA-X'), { nivel: 'ci', evidencias: [{ tipo: 'ci', data: '2026-11-29', descricao: 'x', ref: 'https://exemplo.com/run' }] }); });
   contem(erros, 'exige evidência ci');

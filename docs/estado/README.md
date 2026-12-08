@@ -2,7 +2,7 @@
 nome: "Estado da implementação: formato"
 resumo: "Contrato do arquivo estado.json, fonte única do estado das entregas, marcos e pendências do usuário; o plano e as pendências são gerados a partir dele."
 status: "em_construcao"
-ultima_alteracao: "2026-12-03"
+ultima_alteracao: "2026-12-08"
 links_referencia: ["estado.json", "../plano-de-execucao.md", "../suas-pendencias.md", "../../AGENTS.md"]
 ---
 # Estado da implementação: formato
@@ -64,6 +64,9 @@ Antes de marcar uma entrega como `liberado`, registrar em `revisao_aderencia` co
       "spec": ["docs/especificacoes/..."],
       "codigo": ["src/..."],
       "testes": ["test/..."],
+      "rastreabilidade": [
+        { "id": "CRITERIO-X", "secao": "docs/especificacoes/...md#criterio", "codigo": ["src/..."], "testes": [{ "arquivo": "test/...", "cenario": "nome exato do teste" }] }
+      ],
       "evidencias": [
         { "tipo": "ci | teste_local | fisico | documental", "data": "AAAA-MM-DD", "descricao": "texto curto", "ref": "commit, URL ou caminho (opcional, obrigatório para ci)" }
       ],
@@ -91,6 +94,8 @@ Antes de marcar uma entrega como `liberado`, registrar em `revisao_aderencia` co
 
 Campos de lista vazios podem ser omitidos. Caminhos são relativos à raiz do repositório. A ordem de `marcos[].entregas` é a ordem de execução; o marco atual é o primeiro não concluído.
 
+`rastreabilidade` é opcional. Os IDs de critério são únicos na entrega e seguem o mesmo padrão dos IDs de entrega. A seção aponta para uma âncora Markdown de `spec`. Cada critério referencia ao menos um caminho de `codigo` e um cenário de um arquivo em `testes`. Os cenários são identificados pelo nome registrado no `node:test`. A [checagem de aderência](../especificacoes/infra/aderencia.md) resolve a âncora, executa cenários afetados e reporta código sem vínculo em entregas que ativaram a checagem.
+
 ## Regras verificadas por `estado:check`
 
 - `formato` igual a `soundcraft.estado.v1`; IDs únicos no padrão `MAIÚSCULAS-COM-HÍFEN` (`M` + número para marcos, `PU-` + número para pendências).
@@ -100,6 +105,7 @@ Campos de lista vazios podem ser omitidos. Caminhos são relativos à raiz do re
 - A relação entre entrega e pendência do usuário vive só em `entregas[].pendencias_usuario`; o "Bloqueia" das pendências é derivado na geração.
 - Caminhos relativos à raiz, com `/`, sem `..`, `.` ou barra inicial.
 - Caminhos de `spec`, `codigo` e `testes` existem.
+- As referências de `rastreabilidade` pertencem à mesma entrega e têm formato válido.
 - Exigências de nível, andamento e `criterio_promocao` da tabela acima.
 - `liberado` exige `revisao_aderencia` e, por padrão, evidência física; uma justificativa específica de `dispensa_validacao_real` permite liberar sem essa evidência. O conteúdo da justificativa e da revisão exige avaliação humana.
 - Todo arquivo `src/**/*.js` consta em `codigo` de alguma entrega (sem código órfão).

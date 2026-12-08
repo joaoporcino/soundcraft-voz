@@ -17,6 +17,7 @@
     "estado": "node scripts/estado.js",
     "estado:check": "node scripts/estado.js --check",
     "lint": "eslint .",
+    "aderencia:check": "node scripts/verificar-aderencia.js",
     "test": "node --test --test-concurrency=4 \"test/**/*.test.js\""
   },
   "devDependencies": {

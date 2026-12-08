@@ -18,7 +18,7 @@ const ID_PENDENCIA = /^PU-\d+$/;
 
 const CAMPOS_RAIZ = ['formato', 'atualizado_em', 'limite_em_andamento', 'marcos', 'entregas', 'pendencias'];
 const CAMPOS_MARCO = ['id', 'titulo', 'objetivo', 'criterio_saida', 'andamento', 'entregas'];
-const CAMPOS_ENTREGA = ['id', 'titulo', 'area', 'nivel', 'andamento', 'depende_de', 'spec', 'codigo', 'testes', 'evidencias', 'limitacoes', 'bloqueio', 'criterio_promocao', 'proximo_passo', 'pendencias_usuario', 'dispensa_validacao_real', 'revisao_aderencia'];
+const CAMPOS_ENTREGA = ['id', 'titulo', 'area', 'nivel', 'andamento', 'depende_de', 'spec', 'codigo', 'testes', 'rastreabilidade', 'evidencias', 'limitacoes', 'bloqueio', 'criterio_promocao', 'proximo_passo', 'pendencias_usuario', 'dispensa_validacao_real', 'revisao_aderencia'];
 const CAMPOS_EVIDENCIA = ['tipo', 'data', 'descricao', 'ref'];
 const CAMPOS_PENDENCIA = ['id', 'tipo', 'titulo', 'descricao', 'estado', 'resolucao'];
 
@@ -26,6 +26,41 @@ const texto = (v) => typeof v === 'string' && v.trim() !== '';
 const objeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 /** Caminho relativo à raiz do repositório, com barras normais e sem sair dela. */
 const caminhoRelativo = (p) => !/^\/|^[a-z]:|\\/i.test(p) &&!p.split('/').some((parte) => parte === '..' || parte === '.' || parte === '');
+
+export function validarRastreabilidade(entrega) {
+  if (entrega.rastreabilidade === undefined) return [];
+  if (!Array.isArray(entrega.rastreabilidade)) return ['rastreabilidade: deve ser uma lista'];
+
+  const erros = [];
+  const ids = new Set();
+  const spec = new Set(Array.isArray(entrega.spec) ? entrega.spec : []);
+  const codigo = new Set(Array.isArray(entrega.codigo) ? entrega.codigo : []);
+  const testes = new Set(Array.isArray(entrega.testes) ? entrega.testes : []);
+  for (const [indice, criterio] of entrega.rastreabilidade.entries()) {
+    const campo = `rastreabilidade[${indice}]`;
+    if (!objeto(criterio) || Object.keys(criterio).some((chave) => !['id', 'secao', 'codigo', 'testes'].includes(chave))) {
+      erros.push(`${campo}: deve conter id, secao, codigo e testes`);
+      continue;
+    }
+    if (!texto(criterio.id) || !ID_ENTREGA.test(criterio.id) || ids.has(criterio.id)) erros.push(`${campo}.id: inválido ou duplicado`);
+    ids.add(criterio.id);
+    const secao = texto(criterio.secao) && /^(?<arquivo>[^#\r\n]+\.md)#[\p{L}\p{N}_-]+$/u.exec(criterio.secao);
+    if (!secao || !caminhoRelativo(secao.groups.arquivo) || !spec.has(secao.groups.arquivo)) {
+      erros.push(`${campo}.secao: deve apontar para uma âncora de spec da entrega`);
+    }
+    if (!Array.isArray(criterio.codigo) || !criterio.codigo.length || new Set(criterio.codigo).size !== criterio.codigo.length
+      || criterio.codigo.some((arquivo) => !texto(arquivo) || !caminhoRelativo(arquivo) || !codigo.has(arquivo))) {
+      erros.push(`${campo}.codigo: deve listar caminhos distintos de codigo da entrega`);
+    }
+    if (!Array.isArray(criterio.testes) || !criterio.testes.length || criterio.testes.some((teste) =>
+      !objeto(teste) || Object.keys(teste).some((chave) => !['arquivo', 'cenario'].includes(chave))
+      || !texto(teste.arquivo) || !caminhoRelativo(teste.arquivo) || !testes.has(teste.arquivo)
+      || !texto(teste.cenario) || /[\r\n]/.test(teste.cenario))) {
+      erros.push(`${campo}.testes: deve listar arquivo da entrega e nome do cenário`);
+    }
+  }
+  return erros;
+}
 
 export function dataValida(valor) {
   if (typeof valor !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;
@@ -158,6 +193,7 @@ export function validarEstado(estado, { raiz = process.cwd(), existe, codigoFont
       if (donoCodigo.has(p) && donoCodigo.get(p) !== e.id) erro(`${c}.codigo`, `${p} já pertence à entrega ${donoCodigo.get(p)}`);
       else donoCodigo.set(p, e.id);
     }
+    for (const mensagem of validarRastreabilidade(e)) erros.push(`${c}.${mensagem}`);
 
     listaTextos(e, 'limitacoes', c);
     for (const campo of ['bloqueio', 'criterio_promocao', 'proximo_passo', 'dispensa_validacao_real', 'revisao_aderencia']) {
@@ -335,6 +371,9 @@ export function gerarEntregas(estado) {
     item('Especificação', links(e.spec ?? []));
     item('Código', links(e.codigo ?? []));
     item('Testes', links(e.testes ?? []));
+    if (e.rastreabilidade?.length) {
+      item('Critérios rastreados', e.rastreabilidade.map(({ id, secao }) => `[${id}](${encodeURI(aoEstado(secao))})`).join(', '));
+    }
     if ((e.evidencias ?? []).length) {
       l.push('- **Evidências:**');
       for (const ev of e.evidencias) {
