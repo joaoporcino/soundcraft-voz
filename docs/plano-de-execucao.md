@@ -85,7 +85,7 @@ A CLI recebe comando tipado (sem LLM), autoriza com ACL em banco de arquivo, exe
 | [CADASTRO-INSTALACAO-JSON](estado/entregas.md#cadastro-instalacao-json) | Cadastro e consulta da instalação em JSON | simulado | bloqueado |
 | [ESCOLHA-RETORNO-LOCAL](estado/entregas.md#escolha-retorno-local) | Cadastro de músicos e escolha local de retorno | simulado | bloqueado |
 | [BANCO-LOCAL-ARQUIVO](estado/entregas.md#banco-local-arquivo) | Banco local SQLite em arquivo | ci | pausado |
-| [PERSIST-ACESSO](estado/entregas.md#persist-acesso) | Persistência de concessões em SQLite | ci | pausado |
+| [PERSIST-ACESSO](estado/entregas.md#persist-acesso) | Persistência de concessões em SQLite | ci | concluido |
 | [ACL-CONCESSOES](estado/entregas.md#acl-concessoes) | Concessões de acesso e administração | ci | pausado |
 | [MESA-CAPACIDADE](estado/entregas.md#mesa-capacidade) | Avaliação de capacidade declarada da mesa | ci | bloqueado |
 | [DOMINIO-ENVIO](estado/entregas.md#dominio-envio) | Intenções puras de nível e mute de envio | ci | bloqueado |

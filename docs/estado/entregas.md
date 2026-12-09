@@ -63,7 +63,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | --- | --- | --- | --- |
 | [BANCO-LOCAL-ARQUIVO](#banco-local-arquivo) | Banco local SQLite em arquivo | ci | pausado |
 | [EVENTO-REVISAO-DURAVEL](#evento-revisao-duravel) | Revisão durável do agregado de evento | contrato | pausado |
-| [PERSIST-ACESSO](#persist-acesso) | Persistência de concessões em SQLite | ci | pausado |
+| [PERSIST-ACESSO](#persist-acesso) | Persistência de concessões em SQLite | ci | concluido |
 | [PERSIST-EQUIPAMENTOS](#persist-equipamentos) | Persistência de equipamentos e portas | ci | pausado |
 | [PERSIST-EQUIPES](#persist-equipes) | Persistência de equipes | ci | pausado |
 | [PERSIST-EVENTOS](#persist-eventos) | Persistência de eventos e último evento selecionado | ci | proximo |
@@ -646,7 +646,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### PERSIST-ACESSO
 
 - **Título:** Persistência de concessões em SQLite
-- **Nível/andamento:** ci / pausado
+- **Nível/andamento:** ci / concluido
 - **Depende de:** BANCO-LOCAL-ARQUIVO
 - **Especificação:** [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md)
 - **Código:** [src/integracoes/persistencia-acesso-sqlite.js](../../src/integracoes/persistencia-acesso-sqlite.js)
@@ -658,8 +658,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216))
 - **Limitações:**
   - Escritas externas ao adapter e múltiplos bancos fora de cobertura
-- **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir
-- **Próximo passo:** Consumido pela fábrica de acesso persistido e composto na CLI e no executável; aguarda a execução do CI da branch para registrar a evidência
+- **Critério de promoção:** Critério atendido: consumido pela composição da aplicação com banco em arquivo e aprovado no CI (execução 48198518216); a validação física é de EXECUTOR-MUTE-ENVIO
+- **Próximo passo:** Nenhum; entrega concluída no escopo do M2
 
 ### PERSIST-EQUIPAMENTOS
 

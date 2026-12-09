@@ -1073,7 +1073,7 @@
       "titulo": "Persistência de concessões em SQLite",
       "area": "persistencia",
       "nivel": "ci",
-      "andamento": "pausado",
+      "andamento": "concluido",
       "depende_de": [
         "BANCO-LOCAL-ARQUIVO"
       ],
@@ -1113,8 +1113,8 @@
       "limitacoes": [
         "Escritas externas ao adapter e múltiplos bancos fora de cobertura"
       ],
-      "criterio_promocao": "ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir",
-      "proximo_passo": "Consumido pela fábrica de acesso persistido e composto na CLI e no executável; aguarda a execução do CI da branch para registrar a evidência"
+      "criterio_promocao": "Critério atendido: consumido pela composição da aplicação com banco em arquivo e aprovado no CI (execução 48198518216); a validação física é de EXECUTOR-MUTE-ENVIO",
+      "proximo_passo": "Nenhum; entrega concluída no escopo do M2"
     },
     {
       "id": "CADASTRO-INSTALACAO-JSON",
