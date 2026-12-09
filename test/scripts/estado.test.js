@@ -176,6 +176,7 @@ async function criarRaiz(t) {
     'test/a.test.js': '\n',
     'README.md': md(),
     'AGENTS.md': md(),
+    'docs/README.md': md('# Guia\n\nTexto do guia.\n\n<!-- inicio:eap-documentacao -->\n<!-- fim:eap-documentacao -->\n\nOutra seção.\n'),
     'docs/arquitetura.md': md(),
     'docs/historico/README.md': md(),
     'docs/estado/README.md': md(),
@@ -217,6 +218,59 @@ test('CLI gera arquivos, --check os aceita, aceita CRLF e detecta divergência',
   const divergente = rodar(raiz, '--check');
   assert.equal(divergente.status, 1);
   assert.match(divergente.stderr, /plano-de-execucao\.md desatualizado/);
+});
+
+test('EAP gera nós por documento, agrega entregas únicas e confere somente o bloco gerado', async (t) => {
+  const raiz = await criarRaiz(t);
+  const readme = path.join(raiz, 'docs/README.md');
+  const original = (await readFile(readme, 'utf8')).replaceAll('\n', '\r\n');
+  const estado = fixture();
+  const outro = 'docs/especificacoes/sub/nivel.md';
+  const pendente = 'docs/especificacoes/sub/pendente.md';
+  ent(estado, 'MESA-X').spec.push(outro);
+  ent(estado, 'BASE').spec.push(pendente);
+  estado.entregas.push({ id: 'FORA', titulo: 'Descartada', area: 'infra', nivel: 'proposto', andamento: 'descartado', spec: [outro] });
+  await mkdir(path.dirname(path.join(raiz, outro)), { recursive: true });
+  await writeFile(path.join(raiz, outro), '# Nível\n', 'utf8');
+  await writeFile(path.join(raiz, pendente), '# Pendente\n', 'utf8');
+  await writeFile(path.join(raiz, 'docs/Manual (mesa).pdf'), '', 'utf8');
+  await writeFile(path.join(raiz, 'docs/imagem.png'), '', 'utf8');
+  await writeFile(path.join(raiz, 'docs/estado/estado.json'), JSON.stringify(estado), 'utf8');
+  await writeFile(readme, original, 'utf8');
+
+  const gerar = rodar(raiz);
+  assert.equal(gerar.status, 0, gerar.stderr);
+  assert.equal(rodar(raiz, '--check').status, 0);
+  const gerado = await readFile(readme, 'utf8');
+  assert.ok(gerado.startsWith(original.split('<!-- inicio:')[0]));
+  assert.ok(gerado.endsWith(`<!-- fim:${original.split('<!-- fim:')[1]}`));
+  assert.match(gerado, /\*\*Total em docs\/\*\* — 50% \(1\/2\)/);
+  assert.match(gerado, /<summary>especificacoes\/ — 50% \(1\/2\)<\/summary>/);
+  assert.match(gerado, / {2}- \[nivel\.md\]\(especificacoes\/sub\/nivel\.md\) — 100% \(1\/1\)/);
+  assert.match(gerado, / {2}- \[pendente\.md\]\(especificacoes\/sub\/pendente\.md\) — 0% \(0\/1\)/);
+  assert.match(gerado, /\[Manual \(mesa\)\.pdf\]\(Manual%20%28mesa%29\.pdf\) — Sem entrega vinculada/);
+  assert.match(gerado, /\[plano-de-execucao\.md\]\(plano-de-execucao\.md\)/);
+  assert.doesNotMatch(gerado, /imagem\.png/);
+
+  const editado = gerado.replace('Texto do guia.', 'Texto atualizado.');
+  await writeFile(readme, editado, 'utf8');
+  assert.equal(rodar(raiz, '--check').status, 0);
+  await writeFile(readme, editado.replace('100% (1/1)', '0% (0/1)'), 'utf8');
+  assert.match(rodar(raiz, '--check').stderr, /docs\/README\.md desatualizado/);
+  assert.equal(rodar(raiz).status, 0);
+  assert.equal(await readFile(readme, 'utf8'), editado);
+});
+
+test('EAP recusa marcadores ausentes sem sobrescrever o guia', async (t) => {
+  const raiz = await criarRaiz(t);
+  const readme = path.join(raiz, 'docs/README.md');
+  const original = (await readFile(readme, 'utf8')).replace('<!-- fim:eap-documentacao -->', '');
+  await writeFile(readme, original, 'utf8');
+  const resultado = rodar(raiz);
+  assert.equal(resultado.status, 1);
+  assert.match(resultado.stderr, /docs\/README\.md: marcadores da EAP ausentes ou inválidos/);
+  assert.equal(await readFile(readme, 'utf8'), original);
+  await assert.rejects(readFile(path.join(raiz, 'docs/plano-de-execucao.md')));
 });
 
 test('CLI com estado inválido imprime erros e não gera', async (t) => {

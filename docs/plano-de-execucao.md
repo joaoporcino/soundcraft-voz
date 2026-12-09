@@ -2,7 +2,7 @@
 nome: "Plano de execução"
 resumo: "Marcos, frentes em andamento, bloqueios e próximos passos da reconstrução, gerados a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-08"
+ultima_alteracao: "2026-12-09"
 links_referencia: ["estado/estado.json","estado/README.md","estado/entregas.md","suas-pendencias.md","arquitetura.md","historico/README.md"]
 ---
 
@@ -144,3 +144,4 @@ Estender o piloto a todos os músicos do evento, com origem de voz modelada, pal
 | ID | Título | Nível | Depende de |
 | --- | --- | --- | --- |
 | [INFRA-ADERENCIA](estado/entregas.md#infra-aderencia) | Verificação de aderência entre contrato, código e testes | simulado | INFRA-ESTADO, JEV-TRANSPORTE |
+| [INFRA-EAP-DOCS](estado/entregas.md#infra-eap-docs) | EAP de implementação por documento | simulado | INFRA-ESTADO |

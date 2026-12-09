@@ -2,7 +2,7 @@
 nome: "Guia da documentação"
 resumo: "Organização das especificações, do estado, do histórico e das referências."
 status: "em_construcao"
-ultima_alteracao: "2026-12-03"
+ultima_alteracao: "2026-12-09"
 links_referencia: ["arquitetura.md", "estado/README.md", "plano-de-execucao.md", "especificacoes/dominio/indice.md"]
 ---
 # Guia da documentação
@@ -25,3 +25,224 @@ Para iniciar uma tarefa, localize o marco e a entrega no plano gerado. Confira o
 - [Mapa gerado](especificacoes/dominio/mapa-gerado.md): campos e referências declaradas nos contratos; não prova implementação ou cardinalidade.
 
 A organização não confirma que todas as especificações já estejam completas nem que o projeto tenha sido reiniciado.
+
+## EAP de implementação por documento
+
+<!-- inicio:eap-documentacao -->
+
+**Total em docs/** — 74,3% (55/74)
+
+O percentual conta entregas vinculadas com código e testes automatizados (nível `simulado` ou superior). Cada pasta conta uma vez as entregas vinculadas aos seus documentos e subpastas.
+
+Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#eap-de-implementação-por-documento).
+
+- [README.md](README.md) — Sem entrega vinculada
+- [arquitetura.md](arquitetura.md) — 75% (3/4)
+- [avaliacoes.md](avaliacoes.md) — 0% (0/2)
+- [plano-de-execucao.md](plano-de-execucao.md) — Sem entrega vinculada
+- [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
+
+<details>
+<summary>especificacoes/ — 74,3% (52/70)</summary>
+
+- [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 90% (9/10)
+- [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
+- [verificacao-documental.md](especificacoes/verificacao-documental.md) — 50% (1/2)
+- **aplicacao/** — 73,1% (19/26)
+  - [cadastro-instalacao.md](especificacoes/aplicacao/cadastro-instalacao.md) — 100% (1/1)
+  - [casos-uso-equipamentos.md](especificacoes/aplicacao/casos-uso-equipamentos.md) — 100% (1/1)
+  - [casos-uso-mesa-detalhados.md](especificacoes/aplicacao/casos-uso-mesa-detalhados.md) — 100% (3/3)
+  - [casos-uso-mesa.md](especificacoes/aplicacao/casos-uso-mesa.md) — Sem entrega vinculada
+  - [casos-uso-pessoas-eventos.md](especificacoes/aplicacao/casos-uso-pessoas-eventos.md) — 100% (3/3)
+  - [confronto-codigo-mesa.md](especificacoes/aplicacao/confronto-codigo-mesa.md) — Sem entrega vinculada
+  - [escolha-retorno-local.md](especificacoes/aplicacao/escolha-retorno-local.md) — 100% (1/1)
+  - [executor-operacoes.md](especificacoes/aplicacao/executor-operacoes.md) — 100% (2/2)
+  - [formato-caso-uso.md](especificacoes/aplicacao/formato-caso-uso.md) — Sem entrega vinculada
+  - [jev-retorno-experimental.md](especificacoes/aplicacao/jev-retorno-experimental.md) — 100% (1/1)
+  - [matriz-funcoes-ui24r.md](especificacoes/aplicacao/matriz-funcoes-ui24r.md) — Sem entrega vinculada
+  - [piloto-voz-retorno.md](especificacoes/aplicacao/piloto-voz-retorno.md) — 41,7% (5/12)
+  - [retorno-texto-acl.md](especificacoes/aplicacao/retorno-texto-acl.md) — 100% (2/2)
+- **dominio/** — 71,4% (15/21)
+  - [formato.md](especificacoes/dominio/formato.md) — 100% (1/1)
+  - [indice.md](especificacoes/dominio/indice.md) — Sem entrega vinculada
+  - [inventario-metodos.md](especificacoes/dominio/inventario-metodos.md) — Sem entrega vinculada
+  - [mapa-gerado.md](especificacoes/dominio/mapa-gerado.md) — Sem entrega vinculada
+  - **acesso/** — 100% (3/3)
+    - [gestao-acesso.md](especificacoes/dominio/acesso/gestao-acesso.md) — 100% (3/3)
+    - [permissao.md](especificacoes/dominio/acesso/permissao.md) — 100% (2/2)
+    - [regra-acesso.md](especificacoes/dominio/acesso/regra-acesso.md) — 100% (1/1)
+  - **equipamentos/** — 100% (2/2)
+    - [equipamento-conector.md](especificacoes/dominio/equipamentos/equipamento-conector.md) — 100% (2/2)
+    - [equipamento-entrada.md](especificacoes/dominio/equipamentos/equipamento-entrada.md) — 100% (1/1)
+    - [equipamento-saida.md](especificacoes/dominio/equipamentos/equipamento-saida.md) — 100% (1/1)
+    - [equipamento.md](especificacoes/dominio/equipamentos/equipamento.md) — 100% (2/2)
+  - **eventos/** — 75% (3/4)
+    - [etapa.md](especificacoes/dominio/eventos/etapa.md) — 100% (1/1)
+    - [evento.md](especificacoes/dominio/eventos/evento.md) — 66,7% (2/3)
+    - [participante-evento.md](especificacoes/dominio/eventos/participante-evento.md) — 100% (2/2)
+    - [uso-equipamento-evento.md](especificacoes/dominio/eventos/uso-equipamento-evento.md) — 100% (2/2)
+  - **instalacao/** — Sem entrega vinculada
+    - [conexao-portas.md](especificacoes/dominio/instalacao/conexao-portas.md) — Sem entrega vinculada
+    - [via-interna.md](especificacoes/dominio/instalacao/via-interna.md) — Sem entrega vinculada
+  - **mesa/** — 50% (3/6)
+    - [canal.md](especificacoes/dominio/mesa/canal.md) — Sem entrega vinculada
+    - [colecao-configuracoes.md](especificacoes/dominio/mesa/colecao-configuracoes.md) — Sem entrega vinculada
+    - [configuracao-salva.md](especificacoes/dominio/mesa/configuracao-salva.md) — Sem entrega vinculada
+    - [entrada-digital.md](especificacoes/dominio/mesa/entrada-digital.md) — Sem entrega vinculada
+    - [envio.md](especificacoes/dominio/mesa/envio.md) — 75% (3/4)
+    - [equipamento-mesa.md](especificacoes/dominio/mesa/equipamento-mesa.md) — Sem entrega vinculada
+    - [preset.md](especificacoes/dominio/mesa/preset.md) — 0% (0/1)
+    - [recursos-agrupamento.md](especificacoes/dominio/mesa/recursos-agrupamento.md) — Sem entrega vinculada
+    - [referencia-preset-externo.md](especificacoes/dominio/mesa/referencia-preset-externo.md) — Sem entrega vinculada
+    - [roteamento-mesa.md](especificacoes/dominio/mesa/roteamento-mesa.md) — 0% (0/1)
+    - [saida-digital.md](especificacoes/dominio/mesa/saida-digital.md) — Sem entrega vinculada
+    - [vinculo-estereo.md](especificacoes/dominio/mesa/vinculo-estereo.md) — Sem entrega vinculada
+    - **grupos/** — Sem entrega vinculada
+      - [grupo-automix.md](especificacoes/dominio/mesa/grupos/grupo-automix.md) — Sem entrega vinculada
+      - [grupo-mute.md](especificacoes/dominio/mesa/grupos/grupo-mute.md) — Sem entrega vinculada
+      - [grupo-vca.md](especificacoes/dominio/mesa/grupos/grupo-vca.md) — Sem entrega vinculada
+      - [grupo-view.md](especificacoes/dominio/mesa/grupos/grupo-view.md) — Sem entrega vinculada
+      - [subgrupo.md](especificacoes/dominio/mesa/grupos/subgrupo.md) — Sem entrega vinculada
+    - **processamentos/** — 0% (0/1)
+      - [banda-equalizacao.md](especificacoes/dominio/mesa/processamentos/banda-equalizacao.md) — Sem entrega vinculada
+      - [compressor.md](especificacoes/dominio/mesa/processamentos/compressor.md) — 0% (0/1)
+      - [de-esser.md](especificacoes/dominio/mesa/processamentos/de-esser.md) — Sem entrega vinculada
+      - [equalizador-grafico.md](especificacoes/dominio/mesa/processamentos/equalizador-grafico.md) — Sem entrega vinculada
+      - [equalizador.md](especificacoes/dominio/mesa/processamentos/equalizador.md) — 0% (0/1)
+      - [gate.md](especificacoes/dominio/mesa/processamentos/gate.md) — 0% (0/1)
+      - [passa-altas.md](especificacoes/dominio/mesa/processamentos/passa-altas.md) — Sem entrega vinculada
+      - [passa-baixas.md](especificacoes/dominio/mesa/processamentos/passa-baixas.md) — Sem entrega vinculada
+      - [processador-efeito.md](especificacoes/dominio/mesa/processamentos/processador-efeito.md) — Sem entrega vinculada
+  - **pessoas/** — 100% (3/3)
+    - [equipe.md](especificacoes/dominio/pessoas/equipe.md) — 100% (2/2)
+    - [papel.md](especificacoes/dominio/pessoas/papel.md) — 100% (2/2)
+    - [pessoa.md](especificacoes/dominio/pessoas/pessoa.md) — 100% (2/2)
+    - [vinculo-pessoa-preset.md](especificacoes/dominio/pessoas/vinculo-pessoa-preset.md) — Sem entrega vinculada
+  - **voz/** — 0% (0/2)
+    - [canal-captura.md](especificacoes/dominio/voz/canal-captura.md) — 0% (0/1)
+    - [entrada-audio.md](especificacoes/dominio/voz/entrada-audio.md) — 0% (0/1)
+    - [origem-microfone-mesa.md](especificacoes/dominio/voz/origem-microfone-mesa.md) — 0% (0/1)
+    - [origem-voz.md](especificacoes/dominio/voz/origem-voz.md) — 0% (0/1)
+- **infra/** — 100% (1/1)
+  - [aderencia.md](especificacoes/infra/aderencia.md) — 100% (1/1)
+- **integracoes/** — 72,7% (16/22)
+  - [capacidade-mesa.md](especificacoes/integracoes/capacidade-mesa.md) — 100% (1/1)
+  - [capturador-audio.md](especificacoes/integracoes/capturador-audio.md) — 0% (0/1)
+  - [porta-mesa.md](especificacoes/integracoes/porta-mesa.md) — 100% (3/3)
+  - [transcritor-audio.md](especificacoes/integracoes/transcritor-audio.md) — 100% (2/2)
+  - **adapters/** — 73,7% (14/19)
+    - [README.md](especificacoes/integracoes/adapters/README.md) — Sem entrega vinculada
+    - [jev.md](especificacoes/integracoes/adapters/jev.md) — 100% (2/2)
+    - [soundcraft-ui.md](especificacoes/integracoes/adapters/soundcraft-ui.md) — 66,7% (10/15)
+    - [whisper.md](especificacoes/integracoes/adapters/whisper.md) — 100% (2/2)
+- **interfaces/** — 75% (3/4)
+  - [indice.md](especificacoes/interfaces/indice.md) — 66,7% (2/3)
+  - **cli/** — 100% (3/3)
+    - [especificacao.md](especificacoes/interfaces/cli/especificacao.md) — 100% (3/3)
+
+</details>
+
+<details>
+<summary>estado/ — 100% (2/2)</summary>
+
+- [README.md](estado/README.md) — 100% (2/2)
+- [entregas.md](estado/entregas.md) — Sem entrega vinculada
+
+</details>
+
+<details>
+<summary>historico/ — Sem entrega vinculada</summary>
+
+- [README.md](historico/README.md) — Sem entrega vinculada
+- [analises-anteriores.md](historico/analises-anteriores.md) — Sem entrega vinculada
+- [arquitetura-anterior.md](historico/arquitetura-anterior.md) — Sem entrega vinculada
+- [eap-reconstrucao-ate-2026-11-30.md](historico/eap-reconstrucao-ate-2026-11-30.md) — Sem entrega vinculada
+- [plano-execucao-2026-11-28-a-30.md](historico/plano-execucao-2026-11-28-a-30.md) — Sem entrega vinculada
+- [plano-execucao-ate-2026-11-27.md](historico/plano-execucao-ate-2026-11-27.md) — Sem entrega vinculada
+- [suas-pendencias-ate-2026-11-30.md](historico/suas-pendencias-ate-2026-11-30.md) — Sem entrega vinculada
+- **jev/** — Sem entrega vinculada
+  - [inventario.md](historico/jev/inventario.md) — Sem entrega vinculada
+  - [matriz.md](historico/jev/matriz.md) — Sem entrega vinculada
+  - [plano.md](historico/jev/plano.md) — Sem entrega vinculada
+- **sistema-anterior/** — Sem entrega vinculada
+  - [README.md](historico/sistema-anterior/README.md) — Sem entrega vinculada
+  - [diagramas.md](historico/sistema-anterior/diagramas.md) — Sem entrega vinculada
+  - [mapa-dados-sqlite.md](historico/sistema-anterior/mapa-dados-sqlite.md) — Sem entrega vinculada
+  - [medicao-de-voz.md](historico/sistema-anterior/medicao-de-voz.md) — Sem entrega vinculada
+  - [roteiro-piloto-local.md](historico/sistema-anterior/roteiro-piloto-local.md) — Sem entrega vinculada
+  - **dominio/** — Sem entrega vinculada
+    - [README.md](historico/sistema-anterior/dominio/README.md) — Sem entrega vinculada
+    - **instalacao/** — Sem entrega vinculada
+      - [dispositivo-fisico.md](historico/sistema-anterior/dominio/instalacao/dispositivo-fisico.md) — Sem entrega vinculada
+      - [ligacao-sinal.md](historico/sistema-anterior/dominio/instalacao/ligacao-sinal.md) — Sem entrega vinculada
+      - [ponto-sinal.md](historico/sistema-anterior/dominio/instalacao/ponto-sinal.md) — Sem entrega vinculada
+    - **pessoas/** — Sem entrega vinculada
+      - [equipe.md](historico/sistema-anterior/dominio/pessoas/equipe.md) — Sem entrega vinculada
+      - [integrante-equipe.md](historico/sistema-anterior/dominio/pessoas/integrante-equipe.md) — Sem entrega vinculada
+      - [papel-integrante.md](historico/sistema-anterior/dominio/pessoas/papel-integrante.md) — Sem entrega vinculada
+      - [papel.md](historico/sistema-anterior/dominio/pessoas/papel.md) — Sem entrega vinculada
+      - [pessoa.md](historico/sistema-anterior/dominio/pessoas/pessoa.md) — Sem entrega vinculada
+    - **retornos/** — Sem entrega vinculada
+      - [configuracao-aux.md](historico/sistema-anterior/dominio/retornos/configuracao-aux.md) — Sem entrega vinculada
+      - [retorno.md](historico/sistema-anterior/dominio/retornos/retorno.md) — Sem entrega vinculada
+      - [vinculo-retorno.md](historico/sistema-anterior/dominio/retornos/vinculo-retorno.md) — Sem entrega vinculada
+    - **sessoes/** — Sem entrega vinculada
+      - [entrada-fonte.md](historico/sistema-anterior/dominio/sessoes/entrada-fonte.md) — Sem entrega vinculada
+      - [equipe-sessao.md](historico/sistema-anterior/dominio/sessoes/equipe-sessao.md) — Sem entrega vinculada
+      - [papel-sessao.md](historico/sistema-anterior/dominio/sessoes/papel-sessao.md) — Sem entrega vinculada
+      - [participante-sessao.md](historico/sistema-anterior/dominio/sessoes/participante-sessao.md) — Sem entrega vinculada
+      - [proposta-voz.md](historico/sistema-anterior/dominio/sessoes/proposta-voz.md) — Sem entrega vinculada
+      - [sessao.md](historico/sistema-anterior/dominio/sessoes/sessao.md) — Sem entrega vinculada
+      - [vinculo-fonte.md](historico/sistema-anterior/dominio/sessoes/vinculo-fonte.md) — Sem entrega vinculada
+  - **especificacoes/** — Sem entrega vinculada
+    - [anthropic.md](historico/sistema-anterior/especificacoes/anthropic.md) — Sem entrega vinculada
+    - [ativacao-textual.md](historico/sistema-anterior/especificacoes/ativacao-textual.md) — Sem entrega vinculada
+    - [backup-local.md](historico/sistema-anterior/especificacoes/backup-local.md) — Sem entrega vinculada
+    - [cadastro-retornos.md](historico/sistema-anterior/especificacoes/cadastro-retornos.md) — Sem entrega vinculada
+    - [cadastro-sessao.md](historico/sistema-anterior/especificacoes/cadastro-sessao.md) — Sem entrega vinculada
+    - [caminhos-fisicos.md](historico/sistema-anterior/especificacoes/caminhos-fisicos.md) — Sem entrega vinculada
+    - [captura-cadastro.md](historico/sistema-anterior/especificacoes/captura-cadastro.md) — Sem entrega vinculada
+    - [comandos-servico-local.md](historico/sistema-anterior/especificacoes/comandos-servico-local.md) — Sem entrega vinculada
+    - [conexao-configuracao.md](historico/sistema-anterior/especificacoes/conexao-configuracao.md) — Sem entrega vinculada
+    - [configuracao-voz-servico.md](historico/sistema-anterior/especificacoes/configuracao-voz-servico.md) — Sem entrega vinculada
+    - [diagnostico-voz.md](historico/sistema-anterior/especificacoes/diagnostico-voz.md) — Sem entrega vinculada
+    - [equipes-sessoes.md](historico/sistema-anterior/especificacoes/equipes-sessoes.md) — Sem entrega vinculada
+    - [escala-fader.md](historico/sistema-anterior/especificacoes/escala-fader.md) — Sem entrega vinculada
+    - [evolucao-interface-cadastros.md](historico/sistema-anterior/especificacoes/evolucao-interface-cadastros.md) — Sem entrega vinculada
+    - [fim-de-fala.md](historico/sistema-anterior/especificacoes/fim-de-fala.md) — Sem entrega vinculada
+    - [fluxo-simulado.md](historico/sistema-anterior/especificacoes/fluxo-simulado.md) — Sem entrega vinculada
+    - [gemini.md](historico/sistema-anterior/especificacoes/gemini.md) — Sem entrega vinculada
+    - [inicializacao-windows.md](historico/sistema-anterior/especificacoes/inicializacao-windows.md) — Sem entrega vinculada
+    - [integracao-jev.md](historico/sistema-anterior/especificacoes/integracao-jev.md) — Sem entrega vinculada
+    - [llm-configuracao-limites.md](historico/sistema-anterior/especificacoes/llm-configuracao-limites.md) — Sem entrega vinculada
+    - [llm-servico.md](historico/sistema-anterior/especificacoes/llm-servico.md) — Sem entrega vinculada
+    - [menu-terminal.md](historico/sistema-anterior/especificacoes/menu-terminal.md) — Sem entrega vinculada
+    - [mesa-simulada.md](historico/sistema-anterior/especificacoes/mesa-simulada.md) — Sem entrega vinculada
+    - [multiplas-entradas.md](historico/sistema-anterior/especificacoes/multiplas-entradas.md) — Sem entrega vinculada
+    - [observacao-parcial-mesa.md](historico/sistema-anterior/especificacoes/observacao-parcial-mesa.md) — Sem entrega vinculada
+    - [openai.md](historico/sistema-anterior/especificacoes/openai.md) — Sem entrega vinculada
+    - [orquestracao-voz.md](historico/sistema-anterior/especificacoes/orquestracao-voz.md) — Sem entrega vinculada
+    - [painel-local.md](historico/sistema-anterior/especificacoes/painel-local.md) — Sem entrega vinculada
+    - [passagem-guiada.md](historico/sistema-anterior/especificacoes/passagem-guiada.md) — Sem entrega vinculada
+    - [poc-jev.md](historico/sistema-anterior/especificacoes/poc-jev.md) — Sem entrega vinculada
+    - [politica-modos.md](historico/sistema-anterior/especificacoes/politica-modos.md) — Sem entrega vinculada
+    - [provedores-llm.md](historico/sistema-anterior/especificacoes/provedores-llm.md) — Sem entrega vinculada
+    - [recuperacao-servico.md](historico/sistema-anterior/especificacoes/recuperacao-servico.md) — Sem entrega vinculada
+    - [respostas-individuais.md](historico/sistema-anterior/especificacoes/respostas-individuais.md) — Sem entrega vinculada
+    - [servico-local.md](historico/sistema-anterior/especificacoes/servico-local.md) — Sem entrega vinculada
+    - [validacao-ferramentas.md](historico/sistema-anterior/especificacoes/validacao-ferramentas.md) — Sem entrega vinculada
+    - [voz-no-servico.md](historico/sistema-anterior/especificacoes/voz-no-servico.md) — Sem entrega vinculada
+    - [voz-persistente.md](historico/sistema-anterior/especificacoes/voz-persistente.md) — Sem entrega vinculada
+
+</details>
+
+<details>
+<summary>referencias/ — Sem entrega vinculada</summary>
+
+- [Manual.pdf](referencias/Manual.pdf) — Sem entrega vinculada
+- [README.md](referencias/README.md) — Sem entrega vinculada
+- [soundcraft-ui-biblioteca-7.0.3.md](referencias/soundcraft-ui-biblioteca-7.0.3.md) — Sem entrega vinculada
+
+</details>
+
+<!-- fim:eap-documentacao -->

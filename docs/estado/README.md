@@ -2,7 +2,7 @@
 nome: "Estado da implementação: formato"
 resumo: "Contrato do arquivo estado.json, fonte única do estado das entregas, marcos e pendências do usuário; o plano e as pendências são gerados a partir dele."
 status: "em_construcao"
-ultima_alteracao: "2026-12-08"
+ultima_alteracao: "2026-12-09"
 links_referencia: ["estado.json", "../plano-de-execucao.md", "../suas-pendencias.md", "../../AGENTS.md"]
 ---
 # Estado da implementação: formato
@@ -10,6 +10,12 @@ links_referencia: ["estado.json", "../plano-de-execucao.md", "../suas-pendencias
 [`estado.json`](estado.json) é a **única fonte** do estado da reconstrução. [`plano-de-execucao.md`](../plano-de-execucao.md), [`entregas.md`](entregas.md) e [`suas-pendencias.md`](../suas-pendencias.md) são gerados por `npm run estado` e não devem ser editados à mão. `npm run estado:check` (também no CI) valida o arquivo contra o repositório e confere se as vistas geradas estão atualizadas.
 
 Especificações descrevem **contrato e comportamento**; não repetem estado nem evidências. Histórico de rodadas fica no Git (mensagens de commit) e em [`docs/historico/`](../historico/).
+
+## EAP de implementação por documento
+
+`npm run estado` atualiza a [EAP no guia da documentação](../README.md#eap-de-implementação-por-documento). `estado:check` confere o bloco gerado entre os marcadores e o restante do guia continua editável.
+
+A EAP organiza os arquivos Markdown e PDF de `docs/` por pasta. Cada documento usa os vínculos explícitos em `entregas[].spec`. O percentual divide o número de entregas em `simulado` ou acima pelo total de entregas vinculadas, excluindo as descartadas. Um documento sem vínculo ativo aparece como **Sem entrega vinculada**. As pastas usam a união dos IDs de seus descendentes para que cada entrega conte uma única vez no subtotal. O indicador mede o progresso das entregas vinculadas ao documento.
 
 ## Escala de evidência (`nivel`)
 

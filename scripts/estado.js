@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { atualizarEapDocumentacao } from './eap-documentacao.js';
 
 export const FORMATO = 'soundcraft.estado.v1';
 export const AREAS = ['mesa', 'acesso', 'cadastros', 'persistencia', 'harness', 'voz', 'interfaces', 'instalacao', 'infra'];
@@ -438,15 +439,26 @@ export function executar(argv, raiz) {
   }
   const invalidos = validarEstado(estado, { raiz });
   if (invalidos.length) return { codigo: 1, saida, erros: invalidos };
+
+  const arquivoReadme = 'docs/README.md';
+  let readme;
+  try { readme = readFileSync(path.join(raiz, arquivoReadme), 'utf8'); } catch (e) {
+    return { codigo: 1, saida, erros: [`${arquivoReadme}: ${e.code === 'ENOENT' ? 'arquivo ausente' : e.message}`] };
+  }
+  const readmeGerado = atualizarEapDocumentacao(readme, raiz, estado.entregas,
+    NIVEIS.slice(NIVEIS.indexOf('simulado')), ARQUIVOS_GERADOS.map(({ arquivo }) => arquivo));
+  if (readmeGerado === null) return { codigo: 1, saida, erros: [`${arquivoReadme}: marcadores da EAP ausentes ou inválidos`] };
+
   const check = argv.includes('--check');
   const lf = (s) => s.replace(/\r\n/g, '\n');
-  for (const { arquivo, gerar } of ARQUIVOS_GERADOS) {
+  const vistas = [...ARQUIVOS_GERADOS, { arquivo: arquivoReadme, gerar: () => readmeGerado }];
+  for (const { arquivo, gerar } of vistas) {
     const esperado = gerar(estado);
     const destino = path.join(raiz, arquivo);
     if (check) {
       let atual = null;
       try { atual = readFileSync(destino, 'utf8'); } catch { /* ausente */ }
-      if (atual === null || lf(atual) !== esperado) erros.push(`${arquivo} desatualizado: execute npm run estado`);
+      if (atual === null || lf(atual) !== lf(esperado)) erros.push(`${arquivo} desatualizado: execute npm run estado`);
     } else writeFileSync(destino, esperado, 'utf8');
   }
   if (!erros.length) saida.push(check ? 'Estado: válido e vistas geradas atualizadas.' : 'Estado: vistas geradas.');

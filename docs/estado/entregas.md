@@ -2,7 +2,7 @@
 nome: "Entregas"
 resumo: "Todas as entregas com nível, evidências, limitações e próximos passos, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-08"
+ultima_alteracao: "2026-12-09"
 links_referencia: ["estado.json","README.md","../plano-de-execucao.md"]
 ---
 
@@ -128,6 +128,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [INFRA-ADERENCIA](#infra-aderencia) | Verificação de aderência entre contrato, código e testes | simulado | proximo |
 | [INFRA-CI](#infra-ci) | Integração contínua em Windows e Linux | contrato | concluido |
 | [INFRA-DOCS-CHECK](#infra-docs-check) | Verificação documental e mapa de domínio | ci | concluido |
+| [INFRA-EAP-DOCS](#infra-eap-docs) | EAP de implementação por documento | simulado | proximo |
 | [INFRA-ESTADO](#infra-estado) | Verificador de estado e vistas geradas | ci | pausado |
 | [INFRA-HOOK-METAS](#infra-hook-metas) | Hook consultivo de revisão de metas | ci | concluido |
 | [INFRA-LINT](#infra-lint) | Lint com ESLint | ci | concluido |
@@ -916,7 +917,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Ajuste de retorno por texto com concessões
 - **Nível/andamento:** simulado / proximo
 - **Depende de:** ACL-CONCESSOES, ACL-CAMPOS, APP-COMPOSICAO, HARNESS-PREFLIGHT, HARNESS-RETRATO, INTERFACE-CLI, JEV-TRANSPORTE
-- **Especificação:** [docs/especificacoes/aplicacao/retorno-texto-acl.md](../especificacoes/aplicacao/retorno-texto-acl.md)
+- **Especificação:** [docs/especificacoes/aplicacao/retorno-texto-acl.md](../especificacoes/aplicacao/retorno-texto-acl.md), [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
 - **Código:** [src/aplicacao/acesso-retorno-texto.js](../../src/aplicacao/acesso-retorno-texto.js), [src/aplicacao/nivel-envio-retorno.js](../../src/aplicacao/nivel-envio-retorno.js), [src/aplicacao/retorno-texto-acl.js](../../src/aplicacao/retorno-texto-acl.js), [src/harness/retorno-texto.js](../../src/harness/retorno-texto.js), [src/integracoes/adapters/jev-retorno-texto.js](../../src/integracoes/adapters/jev-retorno-texto.js)
 - **Testes:** [test/interfaces/cli-retorno-texto-acl-e2e.test.js](../../test/interfaces/cli-retorno-texto-acl-e2e.test.js)
 - **Critérios rastreados:** [REVOGACAO-ANTES-DA-ESCRITA](../especificacoes/aplicacao/retorno-texto-acl.md#opera%C3%A7%C3%A3o-compartilhada)
@@ -1269,6 +1270,19 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-28 — ci: CI do commit 1f83d88 em Windows e Linux após normalizar CRLF no docs:map:check ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46153844268](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46153844268))
 - **Limitações:**
   - Verificação estrutural; não comprova aderência ao código
+
+### INFRA-EAP-DOCS
+
+- **Título:** EAP de implementação por documento
+- **Nível/andamento:** simulado / proximo
+- **Depende de:** INFRA-ESTADO
+- **Especificação:** [docs/estado/README.md](README.md)
+- **Código:** [scripts/eap-documentacao.js](../../scripts/eap-documentacao.js)
+- **Testes:** [test/scripts/estado.test.js](../../test/scripts/estado.test.js)
+- **Evidências:**
+  - 2026-12-09 — teste_local: Geração e conferência da EAP por pasta com entrega compartilhada, descartada, documentos sem vínculo, CRLF e preservação do texto manual (`test/scripts/estado.test.js`)
+- **Critério de promoção:** CI verde em Windows e Linux com os testes da EAP e estado:check
+- **Próximo passo:** Registrar a execução de CI da branch com a conferência da EAP
 
 ### INFRA-ESTADO
 

@@ -1,6 +1,6 @@
 {
   "formato": "soundcraft.estado.v1",
-  "atualizado_em": "2026-12-08",
+  "atualizado_em": "2026-12-09",
   "limite_em_andamento": 3,
   "marcos": [
     {
@@ -2547,7 +2547,8 @@
         "JEV-TRANSPORTE"
       ],
       "spec": [
-        "docs/especificacoes/aplicacao/retorno-texto-acl.md"
+        "docs/especificacoes/aplicacao/retorno-texto-acl.md",
+        "docs/especificacoes/harness-interpretacao.md"
       ],
       "codigo": [
         "src/aplicacao/acesso-retorno-texto.js",
@@ -2968,6 +2969,35 @@
         "Subseções de especificações e documentos alterados no checkout principal (evento.md, gestao-acesso.md) ainda usam os campos antigos de estado; migrar ao tocar cada um"
       ],
       "proximo_passo": "Aguardar revisão e integração da branch de evidências antes do CI no main"
+    },
+    {
+      "id": "INFRA-EAP-DOCS",
+      "titulo": "EAP de implementação por documento",
+      "area": "infra",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "depende_de": [
+        "INFRA-ESTADO"
+      ],
+      "spec": [
+        "docs/estado/README.md"
+      ],
+      "codigo": [
+        "scripts/eap-documentacao.js"
+      ],
+      "testes": [
+        "test/scripts/estado.test.js"
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-09",
+          "descricao": "Geração e conferência da EAP por pasta com entrega compartilhada, descartada, documentos sem vínculo, CRLF e preservação do texto manual",
+          "ref": "test/scripts/estado.test.js"
+        }
+      ],
+      "criterio_promocao": "CI verde em Windows e Linux com os testes da EAP e estado:check",
+      "proximo_passo": "Registrar a execução de CI da branch com a conferência da EAP"
     },
     {
       "id": "INFRA-ADERENCIA",
