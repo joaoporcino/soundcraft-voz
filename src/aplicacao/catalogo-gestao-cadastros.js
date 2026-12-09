@@ -11,9 +11,9 @@ function recusa(erro) {
 }
 
 /**
- * Operação administrativa local: autorizada pelo operador confiável da composição. Não há ACL por
- * entidade nem autenticação administrativa (PU-05, PU-16). O resultado `nao_encontrado` e as
- * recusas do domínio concluem com 1; sucesso conclui com 0.
+ * Operação administrativa local: a gestão pela CLI é o canal administrativo (PU-16) e não passa pela ACL de
+ * perfis; basta o operador confiável da composição. O resultado `nao_encontrado` e as recusas do domínio
+ * concluem com 1; sucesso conclui com 0.
  */
 function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
   return {
@@ -26,15 +26,6 @@ function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
       const banco = contexto.cadastros;
       if (!banco) {
         contexto.publicar({ estado: 'cadastros_indisponiveis' });
-        return 1;
-      }
-      // ACL persistida antes do efeito: toda operação exige a concessão `gestao_<operação>` com escopo
-      // `{cadastro: <grupo>}` para o operador, pelo papel dele no evento atual. Sem ACL composta ou sem
-      // concessão a operação é negada; as concessões iniciais dependem de PU-05.
-      const permitido = typeof contexto.fabricaAcesso === 'function'
-        && await contexto.fabricaAcesso().permite({ ator: contexto.operador, operacao: `gestao_${id}`, alvo: { cadastro: caminho[0] } });
-      if (!permitido) {
-        contexto.publicar({ estado: 'negado' });
         return 1;
       }
       let resultado;
@@ -82,8 +73,15 @@ export function criarCatalogoGestaoCadastros() {
     operacao('pessoa_atualizar', ['pessoa', 'atualizar'], 'Altera o nome de uma pessoa.',
       [ID('Identificador da pessoa.'), NOME('Novo nome.')],
       'pessoa_atualizada', (b, v) => ({ pessoa: b.pessoas.atualizarPessoa(v.id, { nome: v.nome }) })),
-    operacao('pessoa_listar', ['pessoa', 'listar'], 'Lista as pessoas cadastradas.', [],
-      'lido', (b) => ({ pessoas: b.pessoas.listarPessoas() })),
+    operacao('pessoa_listar', ['pessoa', 'listar'], 'Lista as pessoas ativas; com --inativas inclui as inativas.',
+      [opcional(parametro('inativas', 'booleano', 'true para incluir as pessoas inativas.'))],
+      'lido', (b, v) => ({ pessoas: b.pessoas.listarPessoas({ incluirInativas: v.inativas === true }) })),
+    operacao('pessoa_inativar', ['pessoa', 'inativar'], 'Inativa a pessoa: deixa de ser oferecida em novos eventos, equipes e cadastros; eventos existentes não mudam.',
+      [ID('Identificador da pessoa.')],
+      'pessoa_inativada', (b, v) => b.pessoas.inativarPessoa(v.id)),
+    operacao('pessoa_reativar', ['pessoa', 'reativar'], 'Reativa uma pessoa inativa.',
+      [ID('Identificador da pessoa.')],
+      'pessoa_reativada', (b, v) => b.pessoas.reativarPessoa(v.id)),
     operacao('pessoa_remover_papel', ['pessoa', 'remover-papel'], 'Remove um papel das opções da pessoa.',
       [ID('Identificador da pessoa.'), parametro('papel', 'texto', 'Identificador do papel associado.')],
       'papel_removido', (b, v) => ({ pessoa: b.pessoas.removerOpcaoPapel(v.id, v.papel) })),
@@ -107,12 +105,6 @@ export function criarCatalogoGestaoCadastros() {
       [ID('Identificador da equipe.'), parametro('pessoa', 'texto', 'Identificador da pessoa cadastrada.'),
         opcional(parametro('papel', 'texto', 'Papel habitual do integrante na equipe.'))],
       'integrante_adicionado', (b, v) => ({ equipe: b.equipes.adicionarIntegrante(v.id, v.pessoa, v.papel ? [v.papel] : []) })),
-    operacao('pessoa_excluir', ['pessoa', 'excluir'], 'Exclui a pessoa e esvazia seus vínculos (opções, equipes, escalas), sem excluir outras entidades.',
-      [ID('Identificador da pessoa.')],
-      'pessoa_excluida', (b, v) => (b.exclusoes.excluirPessoa(v.id) ? { id: v.id } : undefined)),
-    operacao('equipamento_excluir', ['equipamento', 'excluir'], 'Exclui o equipamento e seus vínculos (opções, usos em evento), sem excluir outras entidades.',
-      [ID('Identificador do equipamento.')],
-      'equipamento_excluido', (b, v) => (b.exclusoes.excluirEquipamento(v.id) ? { id: v.id } : undefined)),
     operacao('equipe_listar', ['equipe', 'listar'], 'Lista as equipes cadastradas.', [],
       'lido', (b) => ({ equipes: b.equipes.listarEquipes() })),
     operacao('equipe_atualizar', ['equipe', 'atualizar'], 'Altera o código e/ou o nome de uma equipe.',
@@ -157,8 +149,15 @@ export function criarCatalogoGestaoCadastros() {
           ...(v['funcao-audio'] === undefined ? {} : { funcaoAudio: v['funcao-audio'] }),
         }),
       })),
-    operacao('equipamento_listar', ['equipamento', 'listar'], 'Lista os equipamentos cadastrados.', [],
-      'lido', (b) => ({ equipamentos: b.equipamentos.listarEquipamentos() })),
+    operacao('equipamento_listar', ['equipamento', 'listar'], 'Lista os equipamentos ativos; com --inativos inclui os inativos.',
+      [opcional(parametro('inativos', 'booleano', 'true para incluir os equipamentos inativos.'))],
+      'lido', (b, v) => ({ equipamentos: b.equipamentos.listarEquipamentos({ incluirInativos: v.inativos === true }) })),
+    operacao('equipamento_inativar', ['equipamento', 'inativar'], 'Inativa o equipamento: deixa de ser oferecido em novos eventos e associações; eventos existentes não mudam.',
+      [ID('Identificador do equipamento.')],
+      'equipamento_inativado', (b, v) => b.equipamentos.inativarEquipamento(v.id)),
+    operacao('equipamento_reativar', ['equipamento', 'reativar'], 'Reativa um equipamento inativo.',
+      [ID('Identificador do equipamento.')],
+      'equipamento_reativado', (b, v) => b.equipamentos.reativarEquipamento(v.id)),
 
     operacao('evento_criar', ['evento', 'criar'], 'Cria um evento, com um participante opcional.',
       [ID('Identificador do evento.'), opcional(parametro('pessoa', 'texto', 'Pessoa participante cadastrada.')),

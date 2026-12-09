@@ -16,10 +16,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 - [ ] **PU-03 — Política do contexto enviado à LLM.** Decidir se IP da mesa e dados pessoais podem ser enviados, condições de consentimento, retenção e orçamento. Sem decisão, nada disso é enviado. _Bloqueia:_ HARNESS-RETRATO, JEV-CHOICE-ACOES, LLM-PORTA, LLM-PROVEDOR-REAL, RETORNO-TEXTO-ACL
 - [ ] **PU-04 — Configurar Jev para uso real.** Jev escolhido para o fluxo de interpretação. Confirmar versão do modelo, autenticação, limite de custo no provedor e autorização para a avaliação real. Credencial configurada no ambiente local. _Bloqueia:_ JEV-CHOICE-ACOES, JEV-TRANSPORTE, LLM-PORTA, LLM-PROVEDOR-REAL, RETORNO-TEXTO-ACL
-- [ ] **PU-05 — Perfis e concessões iniciais.** Detalhar os perfis iniciais e seus acessos a retornos, master, roteamento e configurações (editáveis), a hierarquia de perfis e o acesso administrativo. _Bloqueia:_ ACL-CONCESSOES, BANCO-LOCAL-ARQUIVO, GESTAO-CADASTROS-CLI, INTERFACE-CLI, INTERFACE-DISPATCH
 - [ ] **PU-07 — Diagnóstico persistente.** Decidir se é necessário, quais dados de voz, transcrição e interpretação seriam guardados, quem acessa e a retenção; não gravar áudio automaticamente. _Bloqueia:_ INSTALADOR, PILOTO-REGISTRO
 - [ ] **PU-08 — Falhas na troca de etapa.** Definir a ordem de múltiplos vínculos de mesa e o estado da etapa em falha ou aplicação parcial. _Bloqueia:_ CADASTRO-EVENTOS, PERSIST-EVENTOS
-- [ ] **PU-22 — Confirmar exclusão de pessoa e equipamento referenciados por evento.** Implementado conforme PU-14: excluir pessoa remove opções, integrações em equipes e participações em eventos (usos que a citavam ficam sem participante); excluir equipamento remove opções e usos em eventos. Confirmar, ou pedir recusa enquanto houver vínculo em evento. _Bloqueia:_ GESTAO-CADASTROS-CLI
 
 ### Testes físicos
 
@@ -40,11 +38,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 - [ ] **PU-02 — Microfone master, dirigente e caminho de voz.** Informar as entradas do microfone master e do dirigente, quem pode mudar entre passagem e culto, e acompanhar a conferência microfone, mesa, driver e canal. _Bloqueia:_ CAPTURA-AUDIO, TRANSCRICAO-PORTA, VOZ-ORIGEM
 - [ ] **PU-06 — Credenciais e dados iniciais do instalador.** Definir entradas e tratamento seguro de credenciais do instalador e dados iniciais comprovados por modelo; banco novo vazio, sem migração automática. _Bloqueia:_ INSTALADOR
-- [ ] **PU-21 — Músicos, retornos e fontes do piloto.** Informar até dois músicos, o canal do microfone e o AUX de retorno de cada um, as fontes que poderão ajustar com seus nomes falados, e o teto de nível combinado com o técnico. _Bloqueia:_ CADASTRO-INSTALACAO-JSON, ESCOLHA-RETORNO-LOCAL, PILOTO-CONFIG
+- [ ] **PU-21 — Músicos, retornos e fontes do piloto.** Informar até dois músicos, o canal do microfone e o AUX de retorno de cada um, as fontes que poderão ajustar com seus nomes falados, e o teto de nível combinado com o técnico. _Bloqueia:_ ACL-CONCESSOES, CADASTRO-INSTALACAO-JSON, ESCOLHA-RETORNO-LOCAL, PILOTO-CONFIG
 
 ## Resolvidas
 
+- [x] **PU-05 — Perfis e concessões iniciais.** Decidido pelo usuário em 2026-12-09: perfis administrador (o operador de som, faz tudo), dirigente (eventos, pessoas, equipamentos, volume e mute de todos os auxiliares) e músico (volume e mute só do seu auxiliar), com herança; a gestão pela CLI não passa pela ACL; o primeiro administrador nasce no script de instalação. Os alvos de cada músico dependem de PU-21.
 - [x] **PU-13 — Modo após reinício.** Decidido pelo usuário em 2026-11-27; a implementação depende de PERSIST-EVENTOS e APP-COMPOSICAO.
 - [x] **PU-14 — Exclusão de vínculos.** Decidido pelo usuário até 2026-11-28 (marcada como concluída em suas-pendencias.md); forma do vazio e transação seguem nos contratos.
 - [x] **PU-15 — Listas de papéis e equipamentos da pessoa.** Decidido pelo usuário até 2026-11-28 (marcada como concluída em suas-pendencias.md).
 - [x] **PU-16 — Recuperação por interface administrativa.** Decidido pelo usuário até 2026-11-28 (marcada como concluída em suas-pendencias.md); autenticação e procedimento em falha seguem sem contrato.
+- [x] **PU-22 — Confirmar exclusão de pessoa e equipamento referenciados por evento.** Decidido pelo usuário em 2026-12-09: pessoa e equipamento não são excluídos, são inativados (deixam de ser oferecidos em novos eventos e cadastros); remover alguém de um evento não a exclui.

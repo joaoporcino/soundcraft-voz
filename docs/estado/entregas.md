@@ -44,7 +44,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [ACL-CAMPOS](#acl-campos) | Projeção de campos autorizados | ci | pausado |
-| [ACL-CONCESSOES](#acl-concessoes) | Concessões de acesso e administração | ci | bloqueado |
+| [ACL-CONCESSOES](#acl-concessoes) | Concessões de acesso e administração | simulado | pausado |
 
 ### Área cadastros
 
@@ -108,9 +108,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [APP-COMPOSICAO](#app-composicao) | Composição da aplicação | fisico | em_andamento |
 | [ESCOLHA-RETORNO-LOCAL](#escolha-retorno-local) | Cadastro de músicos e escolha local de retorno | simulado | bloqueado |
 | [EXECUTOR-MUTE-ENVIO](#executor-mute-envio) | Executor isolado de mute de envio | ci | bloqueado |
-| [GESTAO-CADASTROS-CLI](#gestao-cadastros-cli) | Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI | ci | bloqueado |
+| [GESTAO-CADASTROS-CLI](#gestao-cadastros-cli) | Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI | simulado | pausado |
 | [INTERFACE-CLI](#interface-cli) | CLI da reconstrução | fisico | em_andamento |
-| [INTERFACE-DISPATCH](#interface-dispatch) | Despachante de operações das interfaces | ci | bloqueado |
+| [INTERFACE-DISPATCH](#interface-dispatch) | Despachante de operações das interfaces | simulado | pausado |
 | [INTERFACE-WEB](#interface-web) | Interface web de operação | proposto | pausado |
 | [PILOTO-CONFIG](#piloto-config) | Configuração do piloto em arquivo | simulado | proximo |
 
@@ -507,23 +507,23 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### ACL-CONCESSOES
 
 - **Título:** Concessões de acesso e administração
-- **Nível/andamento:** ci / bloqueado
+- **Nível/andamento:** simulado / pausado
 - **Depende de:** PERSIST-ACESSO
 - **Especificação:** [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md), [docs/especificacoes/dominio/acesso/permissao.md](../especificacoes/dominio/acesso/permissao.md), [docs/especificacoes/dominio/acesso/regra-acesso.md](../especificacoes/dominio/acesso/regra-acesso.md)
-- **Código:** [src/dominio/acesso/avaliar-concessao.js](../../src/dominio/acesso/avaliar-concessao.js), [src/aplicacao/acesso-concessoes.js](../../src/aplicacao/acesso-concessoes.js), [src/aplicacao/administrar-acesso-concessoes.js](../../src/aplicacao/administrar-acesso-concessoes.js), [src/aplicacao/acesso-local-persistido.js](../../src/aplicacao/acesso-local-persistido.js)
-- **Testes:** [test/dominio/acesso/avaliar-concessao.test.js](../../test/dominio/acesso/avaliar-concessao.test.js), [test/aplicacao/acesso-concessoes.test.js](../../test/aplicacao/acesso-concessoes.test.js), [test/aplicacao/administrar-acesso-concessoes.test.js](../../test/aplicacao/administrar-acesso-concessoes.test.js), [test/integracoes/revisao-acl-e2e.test.js](../../test/integracoes/revisao-acl-e2e.test.js), [test/aplicacao/acesso-local-persistido.test.js](../../test/aplicacao/acesso-local-persistido.test.js)
+- **Código:** [src/dominio/acesso/avaliar-concessao.js](../../src/dominio/acesso/avaliar-concessao.js), [src/aplicacao/acesso-concessoes.js](../../src/aplicacao/acesso-concessoes.js), [src/aplicacao/administrar-acesso-concessoes.js](../../src/aplicacao/administrar-acesso-concessoes.js), [src/aplicacao/acesso-local-persistido.js](../../src/aplicacao/acesso-local-persistido.js), [src/aplicacao/perfis-iniciais.js](../../src/aplicacao/perfis-iniciais.js)
+- **Testes:** [test/dominio/acesso/avaliar-concessao.test.js](../../test/dominio/acesso/avaliar-concessao.test.js), [test/aplicacao/acesso-concessoes.test.js](../../test/aplicacao/acesso-concessoes.test.js), [test/aplicacao/administrar-acesso-concessoes.test.js](../../test/aplicacao/administrar-acesso-concessoes.test.js), [test/integracoes/revisao-acl-e2e.test.js](../../test/integracoes/revisao-acl-e2e.test.js), [test/aplicacao/acesso-local-persistido.test.js](../../test/aplicacao/acesso-local-persistido.test.js), [test/aplicacao/perfis-iniciais.test.js](../../test/aplicacao/perfis-iniciais.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Escopo exato, papéis do participante persistido, revogação e revisão local com ACL injetada
   - 2026-12-08 — teste_local: Fábrica de acesso por operação sobre o banco local em arquivo: papéis do participante do evento, regras persistidas e reabertura; revogação no meio da operação nega antes de aplicar; nova operação lê a ACL atual; 5 testes
   - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216))
+  - 2026-12-09 — teste_local: Perfis iniciais do PU-05 (administrador, dirigente e músico com herança) materializados na ACL por semeadura idempotente; 6 testes cobrem o que cada perfil pode e não pode
 - **Limitações:**
-  - Revogação entre a última verificação de revisão e o efeito na mesa continua aplicada (limite aceito: a mesa não tem transação com a ACL)
-  - Papéis do participante são lidos uma vez por operação
-  - Identidade vem de fixture; perfis iniciais e administração real aguardam PU-05
-- **Critério de promoção:** CI verde em Windows e Linux com a fábrica de acesso; ser consumida pelo comando de M2 na CLI com identidade confiável; definir perfis iniciais (PU-05)
-- **Próximo passo:** Compor a fábrica no executor generalizado e no dispatch da CLI (INTERFACE-DISPATCH)
-- **Bloqueio:** Código e testes prontos e verdes no CI; os perfis e as concessões iniciais dependem da decisão do usuário (PU-05).
+  - Os alvos do auxiliar de cada músico vêm do cadastro da instalação (PU-21); sem eles só administrador e dirigente têm concessões
+  - A semeadura é por evento e materializa a herança; mudar um perfil exige semear de novo
+  - O script de instalação que cria o primeiro administrador ainda não existe
+- **Critério de promoção:** CI verde em Windows e Linux; concessões de músico derivadas do cadastro da instalação
+- **Próximo passo:** Receber os dados do piloto (PU-21) para derivar as concessões de cada músico; ligar a semeadura ao script de instalação
 
 ### CADASTRO-EQUIPAMENTOS
 
@@ -629,7 +629,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Ensaio só em Windows com Node 24.21; Linux e demais versões >=22.13 dependem do CI (a sonda recusa o banco se mode=rw criar arquivo)
 - **Critério de promoção:** uso em instalação real com autorização do usuário e restauração observada
 - **Próximo passo:** Compor o banco no executável com operador e mesa reais quando houver decisão (PU-05)
-- **Bloqueio:** O banco está pronto e verde no CI; compô-lo no executável com operador e mesa reais depende dos perfis e concessões iniciais (PU-05) e da mesa autorizada (PU-01).
+- **Bloqueio:** Compor o banco no executável com a mesa real depende da mesa autorizada para teste físico (PU-01); o operador local vem de ambiente e o primeiro administrador do script de instalação.
 
 ### EVENTO-REVISAO-DURAVEL
 
@@ -1092,11 +1092,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### GESTAO-CADASTROS-CLI
 
 - **Título:** Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI
-- **Nível/andamento:** ci / bloqueado
+- **Nível/andamento:** simulado / pausado
 - **Depende de:** INTERFACE-DISPATCH, BANCO-LOCAL-ARQUIVO
 - **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
-- **Código:** [src/aplicacao/catalogo-gestao-cadastros.js](../../src/aplicacao/catalogo-gestao-cadastros.js), [src/integracoes/exclusao-cadastros-sqlite.js](../../src/integracoes/exclusao-cadastros-sqlite.js)
-- **Testes:** [test/interfaces/cli-gestao-cadastros-e2e.test.js](../../test/interfaces/cli-gestao-cadastros-e2e.test.js), [test/interfaces/cli-gestao-executavel-e2e.test.js](../../test/interfaces/cli-gestao-executavel-e2e.test.js), [test/interfaces/cli-gestao-acl-e2e.test.js](../../test/interfaces/cli-gestao-acl-e2e.test.js)
+- **Código:** [src/aplicacao/catalogo-gestao-cadastros.js](../../src/aplicacao/catalogo-gestao-cadastros.js), [src/integracoes/exclusao-cadastros-sqlite.js](../../src/integracoes/exclusao-cadastros-sqlite.js), [src/integracoes/inativos-sqlite.js](../../src/integracoes/inativos-sqlite.js)
+- **Testes:** [test/interfaces/cli-gestao-cadastros-e2e.test.js](../../test/interfaces/cli-gestao-cadastros-e2e.test.js), [test/interfaces/cli-gestao-executavel-e2e.test.js](../../test/interfaces/cli-gestao-executavel-e2e.test.js), [test/interfaces/cli-gestao-acl-e2e.test.js](../../test/interfaces/cli-gestao-acl-e2e.test.js), [test/aplicacao/perfis-iniciais.test.js](../../test/aplicacao/perfis-iniciais.test.js)
 - **Evidências:**
   - 2026-12-08 — teste_local: 17 operações no catálogo comum com exposição na CLI sobre o banco local em arquivo: cadastrar e consultar dos cinco cadastros, atualizar nome, associar opções, adicionar integrante, selecionar e excluir equipe e evento, persistência após reabertura, recusas sem alterar dados, negação sem operador e código 2; 7 e2e
   - 2026-12-08 — teste_local: Executável soundcraft em subprocesso com SOUNDCRAFT_BANCO e SOUNDCRAFT_OPERADOR: criação explícita do banco, cadastro e consulta em invocações separadas, banco ausente não criado sem SOUNDCRAFT_BANCO_CRIAR, negação sem operador e indisponibilidade sem banco; 3 e2e
@@ -1104,13 +1104,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-08 — teste_local: Papel (consultar, listar, atualizar, excluir), atualizar porta, remover participante e uso de evento e ACL persistida antes do efeito (permissão gestao_<operação>, negação sem concessão e após revogação); 3 e2e
   - 2026-12-08 — teste_local: ACL sempre exigida na gestão, sem modo de bootstrap: negação sem concessão ou sem ACL composta e após revogação, também no executável em subprocesso com banco semeado por fixture
   - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216))
+  - 2026-12-09 — teste_local: PU-22: inativar e reativar pessoa e equipamento no lugar de excluir, listas só com ativos, recusa em novos eventos, equipes e associações e preservação dos eventos existentes; a gestão pela CLI deixa de usar a ACL (decisão do usuário); 18 testes de gestão
 - **Limitações:**
-  - Sem concessões iniciais definidas (PU-05), um banco novo nega toda gestão até alguém conceder por fixture ou ferramenta local; não há autenticação administrativa (PU-16)
-  - Exclusão de pessoa, papel e equipamento segue PU-14 (esvazia vínculos); PU-22 pede confirmação dessa leitura
+  - Sem autenticação administrativa: o operador local é confiável (PU-16)
   - Regras da ACL que citam um papel excluído permanecem, pois a ACL referencia o papel por identificador sem chave estrangeira
-- **Critério de promoção:** CI verde em Windows e Linux; confirmar PU-22; concessões reais e autenticação administrativa (PU-05, PU-16)
-- **Próximo passo:** Confirmar PU-22 e PU-05 (perfis e concessões iniciais); depois decidir o destino das concessões de papel excluído
-- **Bloqueio:** Gestão pronta e verde no CI; confirmar a exclusão que esvazia vínculos (PU-22) e as concessões iniciais (PU-05) é decisão do usuário.
+  - Inativação não bloqueia editar as opções de uma pessoa inativa
+- **Critério de promoção:** CI verde em Windows e Linux com a inativação e a gestão sem ACL
+- **Próximo passo:** Subir a branch para o CI; depois ligar a gestão ao script de instalação
 
 ### INTERFACE-CLI
 
@@ -1145,7 +1145,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INTERFACE-DISPATCH
 
 - **Título:** Despachante de operações das interfaces
-- **Nível/andamento:** ci / bloqueado
+- **Nível/andamento:** simulado / pausado
 - **Depende de:** ACL-CONCESSOES
 - **Especificação:** [docs/especificacoes/interfaces/indice.md](../especificacoes/interfaces/indice.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/interfaces/dispatch-operacoes.js](../../src/interfaces/dispatch-operacoes.js), [src/aplicacao/catalogo-operacoes-mesa.js](../../src/aplicacao/catalogo-operacoes-mesa.js), [src/aplicacao/composicao-operacoes-mesa.js](../../src/aplicacao/composicao-operacoes-mesa.js)
@@ -1163,8 +1163,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Operador vem da composição injetada (executarCli); resolução de identidade confiável no executável não decidida
   - Sem composição de mesa e operador a operação é recusada
 - **Critério de promoção:** CI verde em Windows e Linux; resolver operador e banco no executável com identidade confiável e abrir a mesa real autorizada
-- **Próximo passo:** Definir como o executável obtém operador, banco e mesa (PU-05)
-- **Bloqueio:** Despacho pronto e verde no CI; definir como o executável obtém operador, banco e mesa depende dos perfis (PU-05).
+- **Próximo passo:** Subir a branch para o CI; o executável obtém operador e banco por ambiente, e a mesa depende de PU-01
 
 ### INTERFACE-WEB
 

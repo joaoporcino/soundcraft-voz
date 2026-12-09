@@ -23,14 +23,11 @@ Limite: 3 simultâneas (2 em andamento).
 
 | ID | Título | Bloqueio | Pendências do usuário |
 | --- | --- | --- | --- |
-| [ACL-CONCESSOES](estado/entregas.md#acl-concessoes) | Concessões de acesso e administração | Código e testes prontos e verdes no CI; os perfis e as concessões iniciais dependem da decisão do usuário (PU-05). | PU-05 |
-| [BANCO-LOCAL-ARQUIVO](estado/entregas.md#banco-local-arquivo) | Banco local SQLite em arquivo | O banco está pronto e verde no CI; compô-lo no executável com operador e mesa reais depende dos perfis e concessões iniciais (PU-05) e da mesa autorizada (PU-01). | PU-05, PU-01 |
+| [BANCO-LOCAL-ARQUIVO](estado/entregas.md#banco-local-arquivo) | Banco local SQLite em arquivo | Compor o banco no executável com a mesa real depende da mesa autorizada para teste físico (PU-01); o operador local vem de ambiente e o primeiro administrador do script de instalação. | PU-01 |
 | [CADASTRO-INSTALACAO-JSON](estado/entregas.md#cadastro-instalacao-json) | Cadastro e consulta da instalação em JSON | O próximo passo exige os dados do piloto: músicos, canais, AUX de retorno, fontes e teto de nível (PU-21). | PU-21 |
 | [DOMINIO-ENVIO](estado/entregas.md#dominio-envio) | Intenções puras de nível e mute de envio | O domínio e a generalização para canal e envio estão prontos e testados; consumir a capacidade real da Ui24R depende da mesa para teste físico e da fonte das declarações de capacidade (PU-01). | PU-01 |
 | [ESCOLHA-RETORNO-LOCAL](estado/entregas.md#escolha-retorno-local) | Cadastro de músicos e escolha local de retorno | O próximo passo exige os dados do piloto: músicos, canais, AUX de retorno, fontes e teto de nível (PU-21). | PU-21 |
 | [EXECUTOR-MUTE-ENVIO](estado/entregas.md#executor-mute-envio) | Executor isolado de mute de envio | Executor pronto e verde no CI; compor a porta real do adapter exige mesa autorizada para teste físico (PU-01). | PU-01 |
-| [GESTAO-CADASTROS-CLI](estado/entregas.md#gestao-cadastros-cli) | Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI | Gestão pronta e verde no CI; confirmar a exclusão que esvazia vínculos (PU-22) e as concessões iniciais (PU-05) é decisão do usuário. | PU-22, PU-05 |
-| [INTERFACE-DISPATCH](estado/entregas.md#interface-dispatch) | Despachante de operações das interfaces | Despacho pronto e verde no CI; definir como o executável obtém operador, banco e mesa depende dos perfis (PU-05). | PU-05 |
 | [MESA-CAPACIDADE](estado/entregas.md#mesa-capacidade) | Avaliação de capacidade declarada da mesa | Definir a fonte das declarações de capacidade da Ui24R depende de decisão e de mesa disponível (PU-01). | PU-01 |
 | [SOUNDCRAFT-CONEXAO](estado/entregas.md#soundcraft-conexao) | Cancelamento e encerramento da conexão no fork | Cancelar connect() durante OPENING deixa a promessa pendente (caminho normal) ou a resolve sem conexão (reentrante); duas abordagens distintas já foram tentadas e a regra de duas correções para a mesma causa impede nova tentativa sem revisar o contrato de cancelamento. |  |
 | [SOUNDCRAFT-FADER-CANAL](estado/entregas.md#soundcraft-fader-canal) | Fader principal de canal pelo adapter | O que resta (vínculos do canal, capacidade e escala do fader com a mesa real) depende de mesa disponível para teste físico (PU-01) e da decisão sobre a escala do fader (PU-12); a parte independente foi composta com ACL na CLI sobre porta simulada (EXECUTOR-MUTE-ENVIO, INTERFACE-DISPATCH). | PU-01, PU-12 |
@@ -91,13 +88,13 @@ A CLI recebe comando tipado (sem LLM), autoriza com ACL em banco de arquivo, exe
 | [ESCOLHA-RETORNO-LOCAL](estado/entregas.md#escolha-retorno-local) | Cadastro de músicos e escolha local de retorno | simulado | bloqueado |
 | [BANCO-LOCAL-ARQUIVO](estado/entregas.md#banco-local-arquivo) | Banco local SQLite em arquivo | ci | bloqueado |
 | [PERSIST-ACESSO](estado/entregas.md#persist-acesso) | Persistência de concessões em SQLite | ci | concluido |
-| [ACL-CONCESSOES](estado/entregas.md#acl-concessoes) | Concessões de acesso e administração | ci | bloqueado |
+| [ACL-CONCESSOES](estado/entregas.md#acl-concessoes) | Concessões de acesso e administração | simulado | pausado |
 | [MESA-CAPACIDADE](estado/entregas.md#mesa-capacidade) | Avaliação de capacidade declarada da mesa | ci | bloqueado |
 | [DOMINIO-ENVIO](estado/entregas.md#dominio-envio) | Intenções puras de nível e mute de envio | ci | bloqueado |
 | [EXECUTOR-MUTE-ENVIO](estado/entregas.md#executor-mute-envio) | Executor isolado de mute de envio | ci | bloqueado |
-| [INTERFACE-DISPATCH](estado/entregas.md#interface-dispatch) | Despachante de operações das interfaces | ci | bloqueado |
+| [INTERFACE-DISPATCH](estado/entregas.md#interface-dispatch) | Despachante de operações das interfaces | simulado | pausado |
 | [SOUNDCRAFT-FADER-CANAL](estado/entregas.md#soundcraft-fader-canal) | Fader principal de canal pelo adapter | ci | bloqueado |
-| [GESTAO-CADASTROS-CLI](estado/entregas.md#gestao-cadastros-cli) | Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI | ci | bloqueado |
+| [GESTAO-CADASTROS-CLI](estado/entregas.md#gestao-cadastros-cli) | Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI | simulado | pausado |
 
 ### M3 — Comando por texto interpretado por LLM (proximo)
 

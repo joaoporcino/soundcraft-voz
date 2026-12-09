@@ -169,38 +169,45 @@ test('evento completo: vários participantes e usos de equipamento, com recusas'
   assert.deepEqual((await c.cli('evento', 'listar')).resultado.eventos, ['ev']);
 });
 
-test('excluir pessoa e equipamento esvazia vínculos sem excluir outras entidades (PU-14)', async (t) => {
+test('inativar pessoa e equipamento: saem das listas e de novos vínculos, mantêm os eventos existentes (PU-22)', async (t) => {
   const c = preparar(t);
   await c.cli('papel', 'cadastrar', '--id', 'baixo', '--codigo', 'bx', '--nome', 'Baixo');
-  for (const id of ['ana', 'bia', 'cris']) await c.cli('pessoa', 'cadastrar', '--id', id, '--nome', id);
+  for (const id of ['ana', 'bia']) await c.cli('pessoa', 'cadastrar', '--id', id, '--nome', id);
   for (const id of ['mic1', 'mic2']) await c.cli('equipamento', 'cadastrar', '--id', id, '--tipo', 'entrada', '--nome', id, '--porta', 'p', '--funcao-audio', 'entrada');
   await c.cli('equipe', 'criar', '--id', 'lv', '--codigo', 'LV', '--nome', 'Louvor');
-  for (const id of ['ana', 'bia', 'cris']) await c.cli('equipe', 'adicionar-integrante', '--id', 'lv', '--pessoa', id, '--papel', 'baixo');
-  await c.cli('pessoa', 'associar-equipamento', '--id', 'bia', '--equipamento', 'mic1');
+  await c.cli('equipe', 'adicionar-integrante', '--id', 'lv', '--pessoa', 'ana');
   await c.cli('evento', 'criar', '--id', 'ev');
-  for (const id of ['ana', 'bia', 'cris']) await c.cli('evento', 'adicionar-participante', '--id', 'ev', '--pessoa', id);
+  await c.cli('evento', 'adicionar-participante', '--id', 'ev', '--pessoa', 'ana');
   await c.cli('evento', 'adicionar-equipamento', '--id', 'ev', '--equipamento', 'mic1', '--pessoa', 'ana');
-  await c.cli('evento', 'adicionar-equipamento', '--id', 'ev', '--equipamento', 'mic2');
 
-  let r = await c.cli('pessoa', 'excluir', '--id', 'ana');
-  assert.deepEqual([r.codigo, r.resultado], [0, { estado: 'pessoa_excluida', id: 'ana' }]);
-  assert.equal((await c.cli('pessoa', 'consultar', '--id', 'ana')).resultado.estado, 'nao_encontrado');
-  assert.deepEqual((await c.cli('equipe', 'consultar', '--id', 'lv')).resultado.equipe.integrantes.map(i => i.pessoa), ['bia', 'cris']);
+  let r = await c.cli('pessoa', 'inativar', '--id', 'ana');
+  assert.deepEqual([r.codigo, r.resultado], [0, { estado: 'pessoa_inativada', id: 'ana', ativa: false }]);
+  r = await c.cli('equipamento', 'inativar', '--id', 'mic1');
+  assert.deepEqual([r.codigo, r.resultado.ativo], [0, false]);
+
+  assert.deepEqual((await c.cli('pessoa', 'listar')).resultado.pessoas.map(p => p.id), ['bia']);
+  assert.deepEqual((await c.cli('pessoa', 'listar', '--inativas', 'true')).resultado.pessoas.map(p => [p.id, p.ativa]), [['ana', false], ['bia', true]]);
+  assert.deepEqual((await c.cli('equipamento', 'listar')).resultado.equipamentos.map(e => e.id), ['mic2']);
+  assert.equal((await c.cli('equipamento', 'listar', '--inativos', 'true')).resultado.equipamentos.length, 2);
+
+  // o cadastro e o evento existente permanecem; o equipamento fica sem dono se a pessoa sair da escala
+  assert.equal((await c.cli('pessoa', 'consultar', '--id', 'ana')).resultado.pessoa.nome, 'ana');
   const evento = (await c.cli('evento', 'consultar', '--id', 'ev')).resultado.evento;
-  assert.deepEqual(evento.participantes.map(p => p.pessoa), ['bia', 'cris']);
-  assert.equal(evento.usosEquipamento[0].participante, undefined);
-  assert.equal((await c.cli('equipamento', 'consultar', '--id', 'mic1')).codigo, 0);
-  assert.equal((await c.cli('evento', 'adicionar-participante', '--id', 'ev', '--pessoa', 'ana')).resultado.estado, 'recusado');
-  assert.equal((await c.cli('equipe', 'adicionar-integrante', '--id', 'lv', '--pessoa', 'bia')).resultado.estado, 'recusado');
+  assert.deepEqual([evento.participantes.map(p => p.pessoa), evento.usosEquipamento[0].equipamento], [['ana'], 'mic1']);
+  r = await c.cli('evento', 'remover-participante', '--id', 'ev', '--pessoa', 'ana');
+  assert.equal(r.resultado.evento.usosEquipamento[0].participante, undefined);
 
-  r = await c.cli('equipamento', 'excluir', '--id', 'mic1');
-  assert.equal(r.resultado.estado, 'equipamento_excluido');
-  assert.deepEqual((await c.cli('pessoa', 'consultar', '--id', 'bia')).resultado.pessoa.equipamentos, []);
-  assert.deepEqual((await c.cli('evento', 'consultar', '--id', 'ev')).resultado.evento.usosEquipamento.map(u => u.equipamento), ['mic2']);
-  assert.equal((await c.cli('evento', 'adicionar-equipamento', '--id', 'ev', '--equipamento', 'mic1')).resultado.estado, 'recusado');
+  // não é oferecida em novos eventos, equipes e associações
   assert.equal((await c.cli('evento', 'adicionar-participante', '--id', 'ev', '--pessoa', 'ana')).resultado.estado, 'recusado');
-  assert.equal((await c.cli('evento', 'adicionar-equipamento', '--id', 'ev', '--equipamento', 'mic2', '--pessoa', 'bia')).resultado.estado, 'recusado');
-  assert.equal((await c.cli('pessoa', 'excluir', '--id', 'ninguem')).resultado.estado, 'nao_encontrado');
+  assert.equal((await c.cli('evento', 'criar', '--id', 'ev2', '--pessoa', 'ana')).resultado.estado, 'recusado');
+  assert.equal((await c.cli('equipe', 'adicionar-integrante', '--id', 'lv', '--pessoa', 'ana')).resultado.estado, 'recusado');
+  assert.equal((await c.cli('evento', 'adicionar-equipamento', '--id', 'ev', '--equipamento', 'mic1')).resultado.estado, 'recusado');
+  assert.equal((await c.cli('pessoa', 'associar-equipamento', '--id', 'bia', '--equipamento', 'mic1')).resultado.estado, 'recusado');
+
+  // reativar devolve a pessoa e o equipamento às opções
+  assert.equal((await c.cli('pessoa', 'reativar', '--id', 'ana')).resultado.estado, 'pessoa_reativada');
+  assert.equal((await c.cli('equipamento', 'reativar', '--id', 'mic1')).resultado.estado, 'equipamento_reativado');
+  assert.equal((await c.cli('evento', 'adicionar-participante', '--id', 'ev', '--pessoa', 'ana')).codigo, 0);
+  assert.equal((await c.cli('pessoa', 'inativar', '--id', 'ninguem')).resultado.estado, 'recusado');
   assert.equal(c.banco.db.prepare('PRAGMA foreign_key_check').all().length, 0);
-  assert.equal(c.banco.pessoas.consultarPapel('baixo').nome, 'Baixo');
 });

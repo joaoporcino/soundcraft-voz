@@ -5,6 +5,7 @@ import {
 } from '../dominio/pessoas/pessoa.js';
 import { criarPapel } from '../dominio/pessoas/papel.js';
 import { criarPersistenciaEquipamentosSQLite, verificarFksSQLite } from './persistencia-equipamentos-sqlite.js';
+import { garantirInativos, estaInativo, listarInativos, definirInativo } from './inativos-sqlite.js';
 import { verificarIndicesUnicos } from './sqlite-indices-unicos.js';
 
 const TABELA_PAPEL = 'papel_local_experimental';
@@ -79,6 +80,7 @@ function copiar(valor) {
 export function criarPersistenciaPessoasSQLite(db) {
   // Este adapter compõe o schema existente de equipamentos na mesma conexão; não o duplica.
   const equipamentos = criarPersistenciaEquipamentosSQLite(db);
+  garantirInativos(db);
   if (db.prepare('PRAGMA foreign_keys').get()?.foreign_keys !== 1) {
     throw new Error('chaves estrangeiras SQLite não estão ativas');
   }
@@ -183,6 +185,15 @@ export function criarPersistenciaPessoasSQLite(db) {
     }
   }
 
+  function alterarAtividade(pessoaId, inativar) {
+    const id = texto(pessoaId, 'id da pessoa');
+    return transacionar(db, () => {
+      if (lerPessoa(id) === undefined) throw new RangeError('pessoa não encontrada');
+      definirInativo(db, 'pessoa', id, inativar);
+      return { id, ativa: !inativar };
+    });
+  }
+
   return Object.freeze({
     cadastrarPapel(dados) {
       const papel = criarPapel(dados);
@@ -240,9 +251,25 @@ export function criarPersistenciaPessoasSQLite(db) {
       return pessoa === undefined ? undefined : copiar(pessoa);
     },
 
-    listarPessoas() {
+    listarPessoas({ incluirInativas = false } = {}) {
       verificarIntegridadeReferencial(db);
-      return db.prepare(`SELECT id, nome FROM ${TABELA_PESSOA} ORDER BY id`).all().map(({ id, nome }) => ({ id, nome }));
+      const inativas = listarInativos(db, 'pessoa');
+      return db.prepare(`SELECT id, nome FROM ${TABELA_PESSOA} ORDER BY id`).all()
+        .map(({ id, nome }) => ({ id, nome, ativa: !inativas.has(id) }))
+        .filter(({ ativa }) => incluirInativas || ativa);
+    },
+
+    estaAtiva(pessoaId) {
+      const id = texto(pessoaId, 'id da pessoa');
+      return lerPessoa(id) !== undefined && !estaInativo(db, 'pessoa', id);
+    },
+
+    inativarPessoa(pessoaId) {
+      return alterarAtividade(pessoaId, true);
+    },
+
+    reativarPessoa(pessoaId) {
+      return alterarAtividade(pessoaId, false);
     },
 
     removerOpcaoPapel(pessoaId, papelId) {
@@ -305,6 +332,7 @@ export function criarPersistenciaPessoasSQLite(db) {
         const pessoa = lerPessoa(idPessoa);
         if (pessoa === undefined) throw new RangeError('pessoa não encontrada');
         exigirEquipamento(idEquipamento);
+        if (estaInativo(db, 'equipamento', idEquipamento)) throw new RangeError('equipamento inativo');
         const alterada = adicionarOpcaoEquipamento(pessoa, idEquipamento);
         inserirOpcaoEquipamento.run(idPessoa, alterada.equipamentos.length - 1, idEquipamento);
         return lerPessoa(idPessoa);

@@ -1,0 +1,96 @@
+import { criarCatalogoGestaoCadastros } from './catalogo-gestao-cadastros.js';
+
+/**
+ * Perfis iniciais da ACL (PU-05), oferecidos pelo instalador. As concessões da ACL casam o escopo por
+ * igualdade, então cada perfil é materializado alvo a alvo. A hierarquia é por herança: cada perfil
+ * recebe o que os inferiores podem, mais o que é seu.
+ *
+ * - músico: volume e mute somente do seu auxiliar (alvos informados por músico);
+ * - dirigente: herda do músico e acrescenta volume e mute de todos os auxiliares e a gestão de
+ *   eventos, pessoas e equipamentos;
+ * - administrador (o operador de som): herda do dirigente e acrescenta volume e mute de canal e toda a gestão.
+ */
+export const PAPEL_ADMINISTRADOR = Object.freeze({ id: 'administrador', codigo: 'administrador', nome: 'Administrador' });
+export const PAPEL_DIRIGENTE = Object.freeze({ id: 'dirigente', codigo: 'dirigente', nome: 'Dirigente' });
+
+const OPERACOES_ENVIO = Object.freeze(['mute_envio_mesa', 'nivel_envio_mesa']);
+const OPERACOES_CANAL = Object.freeze(['mute_canal_mesa', 'nivel_canal_mesa']);
+const GRUPOS_DIRIGENTE = Object.freeze(['evento', 'pessoa', 'equipamento']);
+
+function texto(valor) {
+  return typeof valor === 'string' && valor.trim() !== '';
+}
+
+function lista(valor, nome) {
+  if (!Array.isArray(valor)) throw new TypeError(`${nome} deve ser uma lista`);
+  return valor;
+}
+
+function alvoEnvio(alvo) {
+  if (!alvo || !texto(alvo.mesa) || !texto(alvo.canal) || !texto(alvo.saida)) throw new TypeError('alvo de envio inválido');
+  return { mesa: alvo.mesa, canal: alvo.canal, saida: alvo.saida };
+}
+
+function alvoCanal(alvo) {
+  if (!alvo || !texto(alvo.mesa) || !texto(alvo.canal)) throw new TypeError('alvo de canal inválido');
+  return { mesa: alvo.mesa, canal: alvo.canal };
+}
+
+function permissoesGestao(grupos) {
+  const catalogo = criarCatalogoGestaoCadastros();
+  return catalogo
+    .filter((operacao) => grupos === null || grupos.includes(operacao.exposicao.cli.caminho[0]))
+    .map((operacao) => ({ permissao: `gestao_${operacao.id}`, escopo: { cadastro: operacao.exposicao.cli.caminho[0] } }));
+}
+
+/**
+ * Concessões iniciais de um evento (contexto).
+ * @param {{contexto: string, envios: object[], canais: object[], retornosDosMusicos?: {papel: string, alvos: object[]}[]}} dados
+ *   `envios`: todos os alvos de envio (mesa, canal, saída); `canais`: os canais (mesa, canal);
+ *   `retornosDosMusicos`: o papel de cada músico e os alvos de envio do seu auxiliar.
+ */
+export function concessoesIniciais({ contexto, envios, canais, retornosDosMusicos = [] }) {
+  if (!texto(contexto)) throw new TypeError('contexto deve ser informado');
+  const todosEnvios = lista(envios, 'envios').map(alvoEnvio);
+  const todosCanais = lista(canais, 'canais').map(alvoCanal);
+  const regras = [];
+  const conceder = (papel, permissao, escopo) => regras.push({ papel, permissao, contexto, escopo });
+
+  const doDirigente = [
+    ...todosEnvios.flatMap((alvo) => OPERACOES_ENVIO.map((permissao) => ({ permissao, escopo: alvo }))),
+    ...permissoesGestao(GRUPOS_DIRIGENTE),
+  ];
+  const doAdministrador = [
+    ...doDirigente,
+    ...todosCanais.flatMap((alvo) => OPERACOES_CANAL.map((permissao) => ({ permissao, escopo: alvo }))),
+    ...permissoesGestao(null),
+  ];
+  for (const { permissao, escopo } of doDirigente) conceder(PAPEL_DIRIGENTE.id, permissao, escopo);
+  for (const { permissao, escopo } of doAdministrador) conceder(PAPEL_ADMINISTRADOR.id, permissao, escopo);
+
+  for (const musico of lista(retornosDosMusicos, 'retornosDosMusicos')) {
+    if (!musico || !texto(musico.papel)) throw new TypeError('papel do músico deve ser informado');
+    for (const alvo of lista(musico.alvos, 'alvos do músico').map(alvoEnvio)) {
+      for (const permissao of OPERACOES_ENVIO) conceder(musico.papel, permissao, alvo);
+    }
+  }
+  return regras;
+}
+
+/**
+ * Semeia os papéis administrador e dirigente (se ausentes) e as concessões iniciais no banco local.
+ * Os papéis dos músicos precisam existir. Devolve quantas concessões novas foram gravadas.
+ */
+export function semearPerfisIniciais({ banco, ...dados }) {
+  if (!banco?.acesso || !banco?.pessoas) throw new TypeError('banco local deve ser fornecido');
+  const regras = concessoesIniciais(dados);
+  for (const papel of [PAPEL_ADMINISTRADOR, PAPEL_DIRIGENTE]) {
+    if (banco.pessoas.consultarPapel(papel.id) === undefined) banco.pessoas.cadastrarPapel({ ...papel });
+  }
+  for (const regra of regras) {
+    if (banco.pessoas.consultarPapel(regra.papel) === undefined) throw new ReferenceError(`papel não cadastrado: ${regra.papel}`);
+  }
+  let novas = 0;
+  for (const regra of regras) if (banco.acesso.conceder(regra)) novas += 1;
+  return novas;
+}

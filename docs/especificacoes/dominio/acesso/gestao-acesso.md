@@ -2,7 +2,7 @@
 nome: "Gestão de acesso"
 resumo: "Decisões e limites do modelo proposto de permissões por papéis e contexto de evento."
 status: "em_construcao"
-ultima_alteracao: "2026-11-29"
+ultima_alteracao: "2026-12-09"
 links_referencia: ["permissao.md", "regra-acesso.md", "../eventos/evento.md", "../eventos/participante-evento.md", "../pessoas/papel.md"]
 ---
 ## Situação atual
@@ -26,6 +26,18 @@ Uma integração experimental de teste poderá compor um vínculo explícito de 
 - Não se solicita confirmação adicional para executar comando compreendido e completo; aplicar ACL e demais validações. Pedido ambíguo ou incompleto não executa; mensagens interativas de esclarecimento ficam para evolução futura.
 - Consultas retornam apenas os campos cuja leitura é permitida. Campos não autorizados são omitidos, inclusive quando a consulta solicita um cadastro completo; política para indicação de omissões, filtros e ordenação ainda precisa de contrato.
 - O instalador futuro oferecerá a escolha de um canal administrador para o operador da mesa. Não há autenticação de quem fala no microfone; o sistema usa a última atribuição persistida, até alteração explícita autorizada. O canal administrador e seu vínculo de captura exigem definição e verificação; não são automaticamente configurados por este documento.
+
+## Perfis iniciais (PU-05)
+
+Decididos pelo usuário em 2026-12-09 e oferecidos pelo instalador. A hierarquia é por herança: cada perfil recebe o que os inferiores podem.
+
+| Perfil | Pode |
+| --- | --- |
+| Músico | Volume e mute somente do seu auxiliar. |
+| Dirigente | O do músico para todos os auxiliares; acessa eventos, pessoas e equipamentos. |
+| Administrador (o operador de som) | Tudo: o do dirigente, mais volume e mute de canal e toda a gestão. |
+
+A ACL casa o escopo por igualdade; por isso a herança é materializada no momento da semeadura, alvo a alvo (`src/aplicacao/perfis-iniciais.js`). O músico recebe concessões por papel próprio, com os alvos do seu auxiliar vindos do cadastro da instalação (PU-21). O primeiro administrador é criado pelo script de instalação, ainda inexistente; a escolha do canal associado ao administrador ocorre no instalador. A gestão pela CLI local não depende destes perfis.
 
 ## Estruturas propostas
 

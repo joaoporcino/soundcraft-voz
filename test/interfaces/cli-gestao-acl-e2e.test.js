@@ -5,9 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { criarBancoLocalSQLite } from '../../src/integracoes/banco-local-sqlite.js';
 import { executarCli } from '../../src/interfaces/cli-leitura.js';
-import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/composicao-operacoes-mesa.js';
 
-function preparar(t, operador = 'admin', comAcl = false) {
+function preparar(t, operador = 'admin') {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'soundcraft-gestao2-'));
   const banco = criarBancoLocalSQLite(path.join(dir, 'banco.sqlite'), { criar: true });
   t.after(() => {
@@ -19,9 +18,7 @@ function preparar(t, operador = 'admin', comAcl = false) {
     const codigo = await executarCli([...argv, '--json'], {
       cadastros: banco,
       operadorLocal: operador,
-      operacoesMesa: comAcl
-        ? criarComposicaoOperacoesMesa({ banco, mesa: undefined, operador })
-        : { operador, mesa: undefined, fabricaAcesso: () => ({ permite: async () => true }) }, // perfil de fixture: concede tudo
+      operacoesMesa: { operador, mesa: undefined, fabricaAcesso: () => ({ permite: async () => true }) }, // fixture: a gestão pela CLI não usa a ACL
       stdout: { write: (x) => { stdout += x; } },
       stderr: { write() {} },
     });
@@ -71,26 +68,4 @@ test('porta de equipamento e remoção isolada de participante e de uso em event
   r = await c.cli('evento', 'remover-equipamento', '--id', 'ev', '--equipamento', 'mic1');
   assert.deepEqual(r.resultado.evento.usosEquipamento, []);
   assert.equal((await c.cli('evento', 'adicionar-equipamento', '--id', 'ev', '--equipamento', 'mic1')).codigo, 0);
-});
-
-test('a gestão é negada sem concessão e exige a permissão gestao_<operação> do papel no evento atual', async (t) => {
-  const c = preparar(t, 'ana', true);
-  c.banco.pessoas.cadastrarPapel({ id: 'adm', codigo: 'adm', nome: 'Admin' });
-  c.banco.pessoas.cadastrarPessoa({ id: 'ana', nome: 'Ana' });
-  c.banco.eventos.criarEvento({ id: 'ev', participantes: [{ id: 'p-ana', evento: 'ev', pessoa: 'ana', papeis: ['adm'] }] });
-  c.banco.eventos.registrarUltimoEvento('ev');
-  let r = await c.cli('pessoa', 'cadastrar', '--id', 'bia', '--nome', 'Bia');
-  assert.deepEqual([r.codigo, r.resultado], [1, { estado: 'negado' }]);
-  assert.equal(c.banco.pessoas.consultarPessoa('bia'), undefined);
-  const regra = { papel: 'adm', permissao: 'gestao_pessoa_cadastrar', contexto: 'ev', escopo: { cadastro: 'pessoa' } };
-  c.banco.acesso.conceder(regra);
-  r = await c.cli('pessoa', 'cadastrar', '--id', 'bia', '--nome', 'Bia');
-  assert.deepEqual([r.codigo, r.resultado.estado], [0, 'pessoa_cadastrada']);
-  r = await c.cli('pessoa', 'excluir', '--id', 'bia');
-  assert.deepEqual([r.codigo, r.resultado], [1, { estado: 'negado' }]);
-  assert.equal(c.banco.pessoas.consultarPessoa('bia').nome, 'Bia');
-  c.banco.acesso.revogar(regra);
-  r = await c.cli('pessoa', 'cadastrar', '--id', 'cris', '--nome', 'Cris');
-  assert.deepEqual([r.codigo, r.resultado], [1, { estado: 'negado' }]);
-  assert.equal(c.banco.pessoas.consultarPessoa('cris'), undefined);
 });

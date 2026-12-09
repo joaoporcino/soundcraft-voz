@@ -172,6 +172,7 @@ export function criarPersistenciaEquipesSQLite(db) {
 
   function exigirPessoa(id) {
     if (pessoas.consultarPessoa(id) === undefined) throw new ReferenceError(`pessoa não cadastrada: ${id}`);
+    if (!pessoas.estaAtiva(id)) throw new RangeError(`pessoa inativa: ${id}`);
   }
 
   function exigirPapeis(papeis) {

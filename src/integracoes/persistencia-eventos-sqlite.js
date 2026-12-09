@@ -10,6 +10,7 @@ const T_PAPEL = 'evento_participante_papel_experimental';
 const T_USO = 'evento_uso_equipamento_experimental';
 const T_ULTIMO_EVENTO = 'ultimo_evento_local_experimental';
 const T_REVISAO = 'evento_revisao_experimental';
+import { garantirInativos, estaInativo } from './inativos-sqlite.js';
 const T_PESSOA = 'pessoa_local_experimental';
 const T_FUNCAO = 'papel_local_experimental';
 const T_EQUIPAMENTO = 'equipamento_local_experimental';
@@ -269,6 +270,7 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
   )`);
 
   garantirTriggersRevisao(db);
+  garantirInativos(db);
 
   colunas(db, T_EVENTO, [{ nome: 'id', tipo: 'TEXT', obrigatorio: true, chave: 1 }]);
   colunas(db, T_REVISAO, [
@@ -415,6 +417,7 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
           if (db.prepare(`SELECT id FROM ${T_PESSOA} WHERE id = ?`).get(p.pessoa) === undefined) {
             throw new ReferenceError(`pessoa não cadastrada: ${p.pessoa}`);
           }
+          if (estaInativo(db, 'pessoa', p.pessoa)) throw new RangeError(`pessoa inativa: ${p.pessoa}`);
           for (const papelId of p.papeis) {
             if (db.prepare(`SELECT id FROM ${T_FUNCAO} WHERE id = ?`).get(papelId) === undefined) {
               throw new ReferenceError(`papel não cadastrado: ${papelId}`);
@@ -425,6 +428,7 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
           if (db.prepare(`SELECT id FROM ${T_EQUIPAMENTO} WHERE id = ?`).get(uso.equipamento) === undefined) {
             throw new ReferenceError(`equipamento não cadastrado: ${uso.equipamento}`);
           }
+          if (estaInativo(db, 'equipamento', uso.equipamento)) throw new RangeError(`equipamento inativo: ${uso.equipamento}`);
         }
         inserirEvento.run(id);
         participantes.forEach((p, ordem) => {
@@ -485,6 +489,7 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
         if (db.prepare(`SELECT id FROM ${T_PESSOA} WHERE id = ?`).get(participante.pessoa) === undefined) {
           throw new ReferenceError(`pessoa não cadastrada: ${participante.pessoa}`);
         }
+        if (estaInativo(db, 'pessoa', participante.pessoa)) throw new RangeError(`pessoa inativa: ${participante.pessoa}`);
         for (const papelId of participante.papeis) {
           if (db.prepare(`SELECT id FROM ${T_FUNCAO} WHERE id = ?`).get(papelId) === undefined) {
             throw new ReferenceError(`papel não cadastrado: ${papelId}`);
@@ -544,6 +549,7 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
         if (db.prepare(`SELECT id FROM ${T_EQUIPAMENTO} WHERE id = ?`).get(uso.equipamento) === undefined) {
           throw new ReferenceError(`equipamento não cadastrado: ${uso.equipamento}`);
         }
+        if (estaInativo(db, 'equipamento', uso.equipamento)) throw new RangeError(`equipamento inativo: ${uso.equipamento}`);
         if (Object.hasOwn(uso, 'participante')
           && !atual.participantes.some(participante => participante.id === uso.participante)) {
           throw new ReferenceError(`participante não existe na escala do evento: ${uso.participante}`);

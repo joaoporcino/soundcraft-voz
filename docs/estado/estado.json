@@ -969,8 +969,8 @@
       "id": "ACL-CONCESSOES",
       "titulo": "Concessões de acesso e administração",
       "area": "acesso",
-      "nivel": "ci",
-      "andamento": "bloqueado",
+      "nivel": "simulado",
+      "andamento": "pausado",
       "depende_de": [
         "PERSIST-ACESSO"
       ],
@@ -983,14 +983,16 @@
         "src/dominio/acesso/avaliar-concessao.js",
         "src/aplicacao/acesso-concessoes.js",
         "src/aplicacao/administrar-acesso-concessoes.js",
-        "src/aplicacao/acesso-local-persistido.js"
+        "src/aplicacao/acesso-local-persistido.js",
+        "src/aplicacao/perfis-iniciais.js"
       ],
       "testes": [
         "test/dominio/acesso/avaliar-concessao.test.js",
         "test/aplicacao/acesso-concessoes.test.js",
         "test/aplicacao/administrar-acesso-concessoes.test.js",
         "test/integracoes/revisao-acl-e2e.test.js",
-        "test/aplicacao/acesso-local-persistido.test.js"
+        "test/aplicacao/acesso-local-persistido.test.js",
+        "test/aplicacao/perfis-iniciais.test.js"
       ],
       "evidencias": [
         {
@@ -1014,19 +1016,23 @@
           "data": "2026-12-09",
           "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-09",
+          "descricao": "Perfis iniciais do PU-05 (administrador, dirigente e músico com herança) materializados na ACL por semeadura idempotente; 6 testes cobrem o que cada perfil pode e não pode"
         }
       ],
       "limitacoes": [
-        "Revogação entre a última verificação de revisão e o efeito na mesa continua aplicada (limite aceito: a mesa não tem transação com a ACL)",
-        "Papéis do participante são lidos uma vez por operação",
-        "Identidade vem de fixture; perfis iniciais e administração real aguardam PU-05"
+        "Os alvos do auxiliar de cada músico vêm do cadastro da instalação (PU-21); sem eles só administrador e dirigente têm concessões",
+        "A semeadura é por evento e materializa a herança; mudar um perfil exige semear de novo",
+        "O script de instalação que cria o primeiro administrador ainda não existe"
       ],
-      "criterio_promocao": "CI verde em Windows e Linux com a fábrica de acesso; ser consumida pelo comando de M2 na CLI com identidade confiável; definir perfis iniciais (PU-05)",
-      "proximo_passo": "Compor a fábrica no executor generalizado e no dispatch da CLI (INTERFACE-DISPATCH)",
+      "criterio_promocao": "CI verde em Windows e Linux; concessões de músico derivadas do cadastro da instalação",
+      "proximo_passo": "Receber os dados do piloto (PU-21) para derivar as concessões de cada músico; ligar a semeadura ao script de instalação",
       "pendencias_usuario": [
-        "PU-05"
-      ],
-      "bloqueio": "Código e testes prontos e verdes no CI; os perfis e as concessões iniciais dependem da decisão do usuário (PU-05)."
+        "PU-21"
+      ]
     },
     {
       "id": "ACL-CAMPOS",
@@ -1249,10 +1255,9 @@
       "criterio_promocao": "uso em instalação real com autorização do usuário e restauração observada",
       "proximo_passo": "Compor o banco no executável com operador e mesa reais quando houver decisão (PU-05)",
       "pendencias_usuario": [
-        "PU-05",
         "PU-01"
       ],
-      "bloqueio": "O banco está pronto e verde no CI; compô-lo no executável com operador e mesa reais depende dos perfis e concessões iniciais (PU-05) e da mesa autorizada (PU-01)."
+      "bloqueio": "Compor o banco no executável com a mesa real depende da mesa autorizada para teste físico (PU-01); o operador local vem de ambiente e o primeiro administrador do script de instalação."
     },
     {
       "id": "PERSIST-PESSOAS",
@@ -1756,8 +1761,8 @@
       "id": "INTERFACE-DISPATCH",
       "titulo": "Despachante de operações das interfaces",
       "area": "interfaces",
-      "nivel": "ci",
-      "andamento": "bloqueado",
+      "nivel": "simulado",
+      "andamento": "pausado",
       "depende_de": [
         "ACL-CONCESSOES"
       ],
@@ -1838,11 +1843,8 @@
         "Sem composição de mesa e operador a operação é recusada"
       ],
       "criterio_promocao": "CI verde em Windows e Linux; resolver operador e banco no executável com identidade confiável e abrir a mesa real autorizada",
-      "proximo_passo": "Definir como o executável obtém operador, banco e mesa (PU-05)",
-      "pendencias_usuario": [
-        "PU-05"
-      ],
-      "bloqueio": "Despacho pronto e verde no CI; definir como o executável obtém operador, banco e mesa depende dos perfis (PU-05)."
+      "proximo_passo": "Subir a branch para o CI; o executável obtém operador e banco por ambiente, e a mesa depende de PU-01",
+      "pendencias_usuario": []
     },
     {
       "id": "INTERFACE-CLI",
@@ -3263,8 +3265,8 @@
       "id": "GESTAO-CADASTROS-CLI",
       "titulo": "Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI",
       "area": "interfaces",
-      "nivel": "ci",
-      "andamento": "bloqueado",
+      "nivel": "simulado",
+      "andamento": "pausado",
       "depende_de": [
         "INTERFACE-DISPATCH",
         "BANCO-LOCAL-ARQUIVO"
@@ -3275,12 +3277,14 @@
       ],
       "codigo": [
         "src/aplicacao/catalogo-gestao-cadastros.js",
-        "src/integracoes/exclusao-cadastros-sqlite.js"
+        "src/integracoes/exclusao-cadastros-sqlite.js",
+        "src/integracoes/inativos-sqlite.js"
       ],
       "testes": [
         "test/interfaces/cli-gestao-cadastros-e2e.test.js",
         "test/interfaces/cli-gestao-executavel-e2e.test.js",
-        "test/interfaces/cli-gestao-acl-e2e.test.js"
+        "test/interfaces/cli-gestao-acl-e2e.test.js",
+        "test/aplicacao/perfis-iniciais.test.js"
       ],
       "evidencias": [
         {
@@ -3313,20 +3317,21 @@
           "data": "2026-12-09",
           "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-09",
+          "descricao": "PU-22: inativar e reativar pessoa e equipamento no lugar de excluir, listas só com ativos, recusa em novos eventos, equipes e associações e preservação dos eventos existentes; a gestão pela CLI deixa de usar a ACL (decisão do usuário); 18 testes de gestão"
         }
       ],
       "limitacoes": [
-        "Sem concessões iniciais definidas (PU-05), um banco novo nega toda gestão até alguém conceder por fixture ou ferramenta local; não há autenticação administrativa (PU-16)",
-        "Exclusão de pessoa, papel e equipamento segue PU-14 (esvazia vínculos); PU-22 pede confirmação dessa leitura",
-        "Regras da ACL que citam um papel excluído permanecem, pois a ACL referencia o papel por identificador sem chave estrangeira"
+        "Sem autenticação administrativa: o operador local é confiável (PU-16)",
+        "Regras da ACL que citam um papel excluído permanecem, pois a ACL referencia o papel por identificador sem chave estrangeira",
+        "Inativação não bloqueia editar as opções de uma pessoa inativa"
       ],
-      "criterio_promocao": "CI verde em Windows e Linux; confirmar PU-22; concessões reais e autenticação administrativa (PU-05, PU-16)",
-      "proximo_passo": "Confirmar PU-22 e PU-05 (perfis e concessões iniciais); depois decidir o destino das concessões de papel excluído",
-      "pendencias_usuario": [
-        "PU-22",
-        "PU-05"
-      ],
-      "bloqueio": "Gestão pronta e verde no CI; confirmar a exclusão que esvazia vínculos (PU-22) e as concessões iniciais (PU-05) é decisão do usuário."
+      "criterio_promocao": "CI verde em Windows e Linux com a inativação e a gestão sem ACL",
+      "proximo_passo": "Subir a branch para o CI; depois ligar a gestão ao script de instalação",
+      "pendencias_usuario": []
     }
   ],
   "pendencias": [
@@ -3363,7 +3368,8 @@
       "tipo": "decisao",
       "titulo": "Perfis e concessões iniciais",
       "descricao": "Detalhar os perfis iniciais e seus acessos a retornos, master, roteamento e configurações (editáveis), a hierarquia de perfis e o acesso administrativo.",
-      "estado": "aberta"
+      "estado": "resolvida",
+      "resolucao": "Decidido pelo usuário em 2026-12-09: perfis administrador (o operador de som, faz tudo), dirigente (eventos, pessoas, equipamentos, volume e mute de todos os auxiliares) e músico (volume e mute só do seu auxiliar), com herança; a gestão pela CLI não passa pela ACL; o primeiro administrador nasce no script de instalação. Os alvos de cada músico dependem de PU-21."
     },
     {
       "id": "PU-06",
@@ -3486,7 +3492,8 @@
       "tipo": "decisao",
       "titulo": "Confirmar exclusão de pessoa e equipamento referenciados por evento",
       "descricao": "Implementado conforme PU-14: excluir pessoa remove opções, integrações em equipes e participações em eventos (usos que a citavam ficam sem participante); excluir equipamento remove opções e usos em eventos. Confirmar, ou pedir recusa enquanto houver vínculo em evento.",
-      "estado": "aberta"
+      "estado": "resolvida",
+      "resolucao": "Decidido pelo usuário em 2026-12-09: pessoa e equipamento não são excluídos, são inativados (deixam de ser oferecidos em novos eventos e cadastros); remover alguém de um evento não a exclui."
     }
   ]
 }

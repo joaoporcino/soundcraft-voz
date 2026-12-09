@@ -149,6 +149,8 @@ function transacionar(db, executar) {
 }
 
 /** Persistência experimental para uso exclusivo com conexão SQLite em memória injetada. */
+import { garantirInativos, estaInativo, listarInativos, definirInativo } from './inativos-sqlite.js';
+
 export function criarPersistenciaEquipamentosSQLite(db) {
   if (!db || typeof db.exec !== 'function' || typeof db.prepare !== 'function') {
     throw new TypeError('conexão SQLite aberta deve ser fornecida');
@@ -191,6 +193,7 @@ export function criarPersistenciaEquipamentosSQLite(db) {
   verificarIndicesUnicos(db, TABELA_PORTA, [['equipamento_id', 'codigo'], ['equipamento_id', 'ordem']]);
   verificarIntegridadeReferencial(db);
 
+  garantirInativos(db);
   const inserirEquipamento = db.prepare(`INSERT INTO ${TABELA_EQUIPAMENTO} (id, tipo, nome)
     VALUES (?, ?, ?)`);
   const inserirPorta = db.prepare(`INSERT INTO ${TABELA_PORTA}
@@ -213,6 +216,15 @@ export function criarPersistenciaEquipamentosSQLite(db) {
     return { ...equipamento, portas };
   }
 
+  function alterarAtividade(id, inativar) {
+    const equipamentoId = texto(id, 'id');
+    return transacionar(db, () => {
+      if (ler(equipamentoId) === undefined) throw new RangeError('equipamento não encontrado');
+      definirInativo(db, 'equipamento', equipamentoId, inativar);
+      return { id: equipamentoId, ativo: !inativar };
+    });
+  }
+
   return Object.freeze({
     cadastrarEquipamento(dados) {
       const equipamento = validarEquipamento(dados);
@@ -228,9 +240,24 @@ export function criarPersistenciaEquipamentosSQLite(db) {
       });
     },
 
-    listarEquipamentos() {
+    listarEquipamentos({ incluirInativos = false } = {}) {
+      const inativos = listarInativos(db, 'equipamento');
       return db.prepare(`SELECT id, tipo, nome FROM ${TABELA_EQUIPAMENTO} ORDER BY id`).all()
-        .map(({ id, tipo, nome }) => ({ id, tipo, nome }));
+        .map(({ id, tipo, nome }) => ({ id, tipo, nome, ativo: !inativos.has(id) }))
+        .filter(({ ativo }) => incluirInativos || ativo);
+    },
+
+    estaAtivo(id) {
+      const equipamentoId = texto(id, 'id');
+      return ler(equipamentoId) !== undefined && !estaInativo(db, 'equipamento', equipamentoId);
+    },
+
+    inativarEquipamento(id) {
+      return alterarAtividade(id, true);
+    },
+
+    reativarEquipamento(id) {
+      return alterarAtividade(id, false);
     },
 
     atualizarEquipamento(id, dados) {

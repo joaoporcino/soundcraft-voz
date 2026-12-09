@@ -110,15 +110,16 @@ Os critérios abaixo são requisitos para testes futuros, no [formato de caso de
 
 A CLI expõe, no catálogo comum, os grupos `papel`, `pessoa`, `equipe`, `equipamento` e `evento` sobre o banco local em arquivo.
 
-- **Cadastrar, consultar, listar** (consultar não existe para listagem de eventos, que devolve os identificadores).
+- **Cadastrar, consultar, listar** (a listagem de eventos devolve os identificadores). `pessoa listar` e `equipamento listar` mostram só os ativos; `--inativas` e `--inativos` incluem os demais.
 - **Atualizar:** papel (código e nome), pessoa (nome), equipe (código e nome), equipamento (nome e tipo) e porta de equipamento (`atualizar-porta`: nome e função de áudio).
 - **Opções (PU-15):** `pessoa associar-papel|remover-papel|associar-equipamento|remover-equipamento`.
-- **Equipe:** `adicionar-integrante` (papel habitual opcional), `remover-integrante`.
-- **Evento:** `criar` (participante opcional), `adicionar-participante`, `remover-participante`, `adicionar-equipamento` (pessoa da escala opcional), `remover-equipamento`, `selecionar` (último evento, contexto da ACL).
-- **Excluir (PU-14):** papel, pessoa, equipe, equipamento e evento. A exclusão esvazia os vínculos e não apaga outras entidades. Papel: sai de opções, integrantes de equipe e participantes de evento. Pessoa: remove opções, integrações em equipes e participações em eventos; os usos que a citavam ficam sem participante. Equipamento: remove opções e usos em evento. Equipe e evento removem apenas o que possuem.
-- Recusas do domínio (duplicidade, referência inexistente, valor inválido) concluem com 1 sem alterar dados; consulta ou exclusão ausente devolve `nao_encontrado`.
+- **Equipe:** `adicionar-integrante` (papel habitual opcional), `remover-integrante`, `excluir`.
+- **Evento:** `criar` (participante opcional), `adicionar-participante`, `remover-participante`, `adicionar-equipamento` (pessoa da escala opcional), `remover-equipamento`, `selecionar` (último evento, contexto da ACL) e `excluir`.
+- **Inativar (PU-22):** pessoa e equipamento não são excluídos. `pessoa inativar|reativar` e `equipamento inativar|reativar` mantêm o cadastro e os eventos existentes, e a pessoa ou o equipamento inativo deixa de ser oferecido em novos eventos, equipes e associações de equipamento (a operação é recusada). Remover alguém de um evento (`evento remover-participante`) não a exclui nem inativa: só deixa de participar daquele evento; os usos de equipamento que a citavam ficam sem participante, e o equipamento pode receber outro dono depois.
+- **Excluir (PU-14):** papel, equipe e evento. A exclusão esvazia os vínculos e não apaga outras entidades. Papel: sai das opções, dos integrantes de equipe e dos participantes de evento. Equipe e evento removem apenas o que possuem.
+- Recusas do domínio (duplicidade, referência inexistente, valor inválido, pessoa ou equipamento inativo) concluem com 1 sem alterar dados; consulta ou exclusão ausente devolve `nao_encontrado`.
 
-**ACL antes do efeito.** Toda operação de gestão exige a permissão `gestao_<id da operação>` com escopo `{cadastro: <grupo>}` para o operador, pelo papel que ele tem no evento atual. Sem ACL composta, sem evento atual ou sem concessão, a operação conclui com `negado` e código 1, sem efeito; a revogação vale na invocação seguinte. Não há modo sem ACL: as concessões iniciais (e portanto o primeiro cadastro em banco novo) dependem dos perfis de PU-05 e, nos testes, vêm de fixture. Não há autenticação administrativa (PU-16). Código: [catálogo de gestão](../../../src/aplicacao/catalogo-gestao-cadastros.js).
+**Sem ACL na gestão pela CLI.** A CLI local é o canal administrativo (administração por CMD, PU-16): basta o operador local confiável da composição, e as operações de gestão não passam pela ACL de perfis. O primeiro administrador nasce no script de instalação (ver [gestão de acesso](../dominio/acesso/gestao-acesso.md)). As operações de mesa seguem sempre pela ACL persistida. Não há autenticação administrativa. Código: [catálogo de gestão](../../../src/aplicacao/catalogo-gestao-cadastros.js).
 
 ## Inventário de variantes e contratos pendentes
 
