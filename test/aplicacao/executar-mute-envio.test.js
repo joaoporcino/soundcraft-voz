@@ -62,6 +62,42 @@ test('revogação entre leitura e escrita impede alteração', async () => {
   assert.equal(c.estado().escritas, 0);
 });
 
+test('porta de mesa não fornece decisões de acesso ou cancelamento', async () => {
+  for (const estado of ['negado', 'cancelado']) {
+    const leitura = cenario();
+    leitura.mesa.observar = async () => ({ estado, suportado: true, revisao: '1' });
+    assert.deepEqual(await executarMuteEnvio(leitura.pedido()), { estado: 'indisponivel' });
+    assert.equal(leitura.estado().escritas, 0);
+
+    const escrita = cenario();
+    escrita.mesa.aplicarMute = async () => estado;
+    assert.deepEqual(await executarMuteEnvio(escrita.pedido()), { estado: 'resultado_desconhecido' });
+  }
+});
+
+test('executor autoriza antes da leitura e revalida antes de enviar somente a intenção à mesa', async () => {
+  const c = cenario();
+  const sequencia = [];
+  const { permite } = c.acesso;
+  const { observar, aplicarMute } = c.mesa;
+  c.acesso.permite = async (pedido) => {
+    sequencia.push('autorizar');
+    return permite(pedido);
+  };
+  c.mesa.observar = async (destino) => {
+    sequencia.push('observar');
+    assert.deepEqual(destino, alvo);
+    return observar(destino);
+  };
+  c.mesa.aplicarMute = async (pedido) => {
+    sequencia.push('aplicar');
+    assert.deepEqual(pedido, { alvo, mute: true, revisao: '1' });
+    return aplicarMute(pedido);
+  };
+  assert.deepEqual(await executarMuteEnvio(c.pedido()), { estado: 'aplicado_simulado' });
+  assert.deepEqual(sequencia, ['autorizar', 'observar', 'autorizar', 'aplicar']);
+});
+
 test('recusa ausência de capacidade, revisão ou leitura e alvo desconhecido', async () => {
   for (const resposta of [null, { suportado: false, revisao: '1' }, { suportado: true, revisao: '' }]) {
     const c = cenario();

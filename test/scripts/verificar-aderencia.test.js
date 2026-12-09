@@ -49,14 +49,17 @@ test(${JSON.stringify(CENARIO)}, () => assert.equal(cli, harness));
   return { raiz, escrever, git, entrega };
 }
 
-async function servidor(t, parecer) {
+async function servidor(t, parecer, evidencia = "trecho_1") {
   const pedidos = [];
   const server = createServer(async (req, res) => {
     const partes = [];
     for await (const parte of req) partes.push(parte);
     pedidos.push({ headers: req.headers, corpo: JSON.parse(Buffer.concat(partes).toString("utf8")) });
     res.writeHead(200, { "content-type": "application/json" });
-    res.end(JSON.stringify({ answers: { parecer: { type: "choice", choice: parecer } } }));
+    res.end(JSON.stringify({ answers: {
+      parecer: { type: "choice", choice: parecer },
+      evidencia: { type: "choice", choice: evidencia },
+    } }));
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   t.after(() => new Promise((resolve) => server.close(resolve)));
@@ -95,7 +98,11 @@ test(${JSON.stringify(CENARIO)}, () => assert.equal(cli.id, harness.id));
       assert.equal(s.pedidos.length, 1);
       assert.equal(s.pedidos[0].headers.authorization, undefined);
       assert.match(s.pedidos[0].corpo.state.secao, /compartilham/);
+      assert.deepEqual(s.pedidos[0].corpo.state.referencia_criterio, {
+        entrega: "FACHADA", id: "CR-1", secao: "docs/contrato.md#critério-da-fachada",
+      });
       assert.match(s.pedidos[0].corpo.state.codigo[0].diff, /\+\/\/ Mudança em revisão/);
+      assert.deepEqual(criterio.evidencia_jev, { arquivo: "src/fachada.js", tipo: "diff" });
     }
   });
 });
@@ -117,6 +124,15 @@ test("falha do simulador é consultiva e não altera o resultado local", async (
   const rel = await verificar({ raiz: f.raiz, porta: s.porta });
   assert.equal(rel.estado, "ok");
   assert.equal(rel.criterios[0].revisao_jev, "indisponivel");
+});
+
+test("parecer conclusivo precisa apontar para um trecho fornecido ao simulador", async (t) => {
+  const f = fixture(t);
+  const s = await servidor(t, "divergente", "sem_evidencia");
+  const rel = await verificar({ raiz: f.raiz, porta: s.porta, todos: true });
+  assert.equal(rel.estado, "ok");
+  assert.equal(rel.criterios[0].revisao_jev, "indisponivel");
+  assert.equal(rel.criterios[0].evidencia_jev, undefined);
 });
 
 test("alteração de contrato usa o código atual e detecta falha no cenário nomeado", async (t) => {
@@ -161,4 +177,13 @@ test("CLI inclui arquivos novos e retorna JSON e código de saída utilizáveis"
     { entrega: "FACHADA", arquivo: "src/outro.js" }, { entrega: "FACHADA", arquivo: "src/novo.js" },
   ]);
   assert.equal(executar("--jev-local", "65536").status, 2);
+});
+
+test("CLI com todos verifica critérios mesmo sem alterações no checkout", (t) => {
+  const f = fixture(t);
+  const resultado = spawnSync(process.execPath, [script, "--todos", "--json"], { cwd: f.raiz, encoding: "utf8" });
+  assert.equal(resultado.status, 0, resultado.stderr);
+  const rel = JSON.parse(resultado.stdout);
+  assert.equal(rel.criterios.length, 1);
+  assert.equal(rel.criterios[0].testes[0].estado, "passou");
 });

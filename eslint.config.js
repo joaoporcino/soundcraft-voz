@@ -1,5 +1,6 @@
 import js from "@eslint/js";
 import globals from "globals";
+import { dependenciasEntreCamadas } from "./scripts/regras-fronteiras.js";
 
 export default [
   {
@@ -30,6 +31,17 @@ export default [
         "error",
         { argsIgnorePattern: "^_", caughtErrors: "none" },
       ],
+    },
+  },
+  {
+    files: ["src/dominio/**/*.js", "src/aplicacao/casos-de-uso/**/*.js"],
+    plugins: { arquitetura: { rules: { "dependencias-entre-camadas": dependenciasEntreCamadas } } },
+    rules: {
+      "arquitetura/dependencias-entre-camadas": "error",
+      "no-restricted-globals": ["error", {
+        globals: ["process", "fetch", "WebSocket", "require", "module"],
+        checkGlobalObject: true,
+      }],
     },
   },
 ];

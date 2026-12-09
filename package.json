@@ -19,6 +19,7 @@
     "estado": "node scripts/estado.js",
     "estado:check": "node scripts/estado.js --check",
     "lint": "eslint .",
+    "arquitetura:check": "eslint src/dominio src/aplicacao/casos-de-uso",
     "aderencia:check": "node scripts/verificar-aderencia.js",
     "test": "node --test --test-concurrency=4 \"test/**/*.test.js\""
   },

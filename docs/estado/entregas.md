@@ -131,6 +131,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [INFRA-DOCS-CHECK](#infra-docs-check) | Verificação documental e mapa de domínio | ci | concluido |
 | [INFRA-EAP-DOCS](#infra-eap-docs) | EAP de implementação por documento | simulado | proximo |
 | [INFRA-ESTADO](#infra-estado) | Verificador de estado e vistas geradas | ci | pausado |
+| [INFRA-FRONTEIRAS](#infra-fronteiras) | Verificação de dependências entre camadas | simulado | proximo |
 | [INFRA-HOOK-METAS](#infra-hook-metas) | Hook consultivo de revisão de metas | ci | concluido |
 | [INFRA-LINT](#infra-lint) | Lint com ESLint | ci | concluido |
 
@@ -193,8 +194,10 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/aplicacao/mesa/mute-contribuicoes.md](../especificacoes/aplicacao/mesa/mute-contribuicoes.md), [docs/especificacoes/aplicacao/casos-uso-mesa.md](../especificacoes/aplicacao/casos-uso-mesa.md), [docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md](../especificacoes/aplicacao/casos-uso-mesa-detalhados.md), [docs/especificacoes/aplicacao/executor-operacoes.md](../especificacoes/aplicacao/executor-operacoes.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/aplicacao/casos-de-uso/mesa/definir-mute-contribuicao.js](../../src/aplicacao/casos-de-uso/mesa/definir-mute-contribuicao.js)
 - **Testes:** [test/aplicacao/executar-mute-envio.test.js](../../test/aplicacao/executar-mute-envio.test.js), [test/interfaces/cli-mesa-acl-e2e.test.js](../../test/interfaces/cli-mesa-acl-e2e.test.js)
+- **Critérios rastreados:** [PORTA-MUTE-TECNICA](../especificacoes/aplicacao/mesa/mute-contribuicoes.md#fronteira-da-porta-de-mute)
 - **Evidências:**
   - 2026-12-09 — teste_local: CLI e fachada do harness despacham o mesmo mute tipado para principal e AUX. Os testes conferem destinos preservados, concessão para principal em todas as entradas, revogação no lote e parada em entrega incerta. (`test/interfaces/cli-mesa-acl-e2e.test.js`)
+  - 2026-12-09 — teste_local: Um retrato com status de acesso ou cancelamento é indisponível. Um retorno de escrita com esses status fica como resultado desconhecido. (`test/aplicacao/executar-mute-envio.test.js`)
 - **Limitações:**
   - O harness aceita o pedido tipado pela fachada. A interpretação de texto livre ainda está restrita ao nível no retorno.
   - Equipamento com herança de mute em envios pós-fader exige verificação de escopo antes de ser composto.
@@ -1107,6 +1110,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/aplicacao/executor-operacoes.md](../especificacoes/aplicacao/executor-operacoes.md)
 - **Código:** [src/aplicacao/executar-mute-envio.js](../../src/aplicacao/executar-mute-envio.js), [src/aplicacao/executor-operacoes-mesa.js](../../src/aplicacao/executor-operacoes-mesa.js), [src/integracoes/mesa-operacoes-simulada.js](../../src/integracoes/mesa-operacoes-simulada.js)
 - **Testes:** [test/aplicacao/executar-mute-envio.test.js](../../test/aplicacao/executar-mute-envio.test.js), [test/interfaces/cli-mesa-acl-e2e.test.js](../../test/interfaces/cli-mesa-acl-e2e.test.js)
+- **Critérios rastreados:** [ACL-MUTE-NO-EXECUTOR](../especificacoes/aplicacao/executor-operacoes.md#autoriza%C3%A7%C3%A3o-do-mute-por-destino)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — teste_local: Oito testes: autorização antes de leitura e de envio, capacidade, revisão, cancelamento e resultado desconhecido
@@ -1114,6 +1118,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-08 — teste_local: Escopo por topologia observada nos comandos de mesa: topologia indisponível, vínculo estéreo e AUX em modo matriz negam com escopo_negado sem efeito (e2e cli-mesa-acl)
   - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216))
   - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572))
+  - 2026-12-09 — teste_local: O executor autoriza antes da leitura, revalida a intenção preparada e entrega à porta apenas o alvo, o mute e a revisão. (`test/aplicacao/executar-mute-envio.test.js`)
 - **Limitações:**
   - Autorização por ACL persistida; a mesa é dublê em memória e a corrida entre a última verificação e o efeito continua aberta
   - O ajuste de nível de canal ainda usa a saída fixa 'principal' como decisão provisória
@@ -1255,10 +1260,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/infra/aderencia.md](../especificacoes/infra/aderencia.md)
 - **Código:** [scripts/verificar-aderencia.js](../../scripts/verificar-aderencia.js)
 - **Testes:** [test/scripts/verificar-aderencia.test.js](../../test/scripts/verificar-aderencia.test.js), [test/scripts/estado.test.js](../../test/scripts/estado.test.js)
+- **Critérios rastreados:** [ADERENCIA-CHECKOUT-LIMPO](../especificacoes/infra/aderencia.md#comportamento-e-integra%C3%A7%C3%B5es), [PARECER-REFERENCIADO](../especificacoes/infra/aderencia.md#revis%C3%A3o-consultiva)
 - **Evidências:**
   - 2026-12-08 — teste_local: Fixtures exercitam catálogo próprio, registro comum e ausência do cenário, com pareceres rotulados no Jev local. Detectam arquivo sem vínculo, cenário pulado ou com falha e retorno sem parecer por resposta inválida ou limite de contexto. (`test/scripts/verificar-aderencia.test.js`)
   - 2026-12-08 — teste_local: O comando encontrou DESPACHO-COMUM na comparação desde fc87c66 e executou o cenário de integração do ajuste de retorno, com saída local 0. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
   - 2026-12-08 — teste_local: A checagem desde deb3c46 retornou verificado para REVOGACAO-ANTES-DA-ESCRITA, RECUSA-TOPOLOGIA-INCOMPATIVEL e RECUPERACAO-T6. Em WebSocket local, as recusas não emitiram escrita e os dois desfechos de T6 exigiram nova leitura sem reenvio. O operador confirmou o nível inicial de 50,25 por outra conexão. (`test/interfaces/cli-controle-e2e.test.js`)
+  - 2026-12-09 — teste_local: A opção --todos verifica critérios em checkout limpo. O simulador precisa selecionar um trecho fornecido para sustentar parecer conclusivo. (`test/scripts/verificar-aderencia.test.js`)
 - **Limitações:**
   - O modo Jev aceita somente endpoint de simulação em loopback.
 - **Critério de promoção:** Obter CI verde com os testes automatizados em Windows e Linux e verificar a seleção dos cenários com o commit avaliado.
@@ -1320,6 +1327,22 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Subseções de especificações e documentos alterados no checkout principal (evento.md, gestao-acesso.md) ainda usam os campos antigos de estado; migrar ao tocar cada um
 - **Critério de promoção:** Integrar a branch ao main e verificar o CI do main; revisar os documentos que ainda usam o formato antigo ao tocá-los
 - **Próximo passo:** Aguardar revisão e integração da branch de evidências antes do CI no main
+
+### INFRA-FRONTEIRAS
+
+- **Título:** Verificação de dependências entre camadas
+- **Nível/andamento:** simulado / proximo
+- **Depende de:** INFRA-LINT
+- **Especificação:** [docs/especificacoes/infra/aderencia.md](../especificacoes/infra/aderencia.md), [docs/arquitetura.md](../arquitetura.md)
+- **Código:** [scripts/regras-fronteiras.js](../../scripts/regras-fronteiras.js)
+- **Testes:** [test/scripts/fronteiras-arquitetura.test.js](../../test/scripts/fronteiras-arquitetura.test.js)
+- **Critérios rastreados:** [LINT-FRONTEIRAS](../especificacoes/infra/aderencia.md#depend%C3%AAncias-entre-camadas)
+- **Evidências:**
+  - 2026-12-09 — teste_local: O ESLint aceita dependências próprias da camada e recusa imports de CLI, banco, módulos externos, dependências dinâmicas não literais e acessos globais diretos exercitados nas fixtures. (`test/scripts/fronteiras-arquitetura.test.js`)
+- **Limitações:**
+  - A checagem cobre src/dominio e src/aplicacao/casos-de-uso. Os demais módulos de aplicação precisam ser classificados antes de entrar no lint de fronteiras.
+- **Critério de promoção:** obter CI verde em Windows e Linux com o lint de fronteiras e o cenário de dependência proibida
+- **Próximo passo:** Registrar a execução de CI que cobrir as regras
 
 ### INFRA-HOOK-METAS
 

@@ -1,8 +1,13 @@
-import { definirMuteContribuicao } from './casos-de-uso/mesa/definir-mute-contribuicao.js';
+import {
+  aplicarMuteContribuicao, normalizarMuteContribuicao, prepararMuteContribuicao,
+} from './casos-de-uso/mesa/definir-mute-contribuicao.js';
 
-// Executor do mute de um destino. A porta entregue ao caso de uso protege leitura e escrita.
+// O executor autoriza a leitura e revalida a intenção preparada antes da escrita.
 export async function executarMuteEnvio({ ator, alvo, mute, sinal, acesso, mesa }) {
   if (typeof ator !== 'string' || !ator.trim()) return { estado: 'invalido' };
+  const pedido = normalizarMuteContribuicao(alvo, mute);
+  if (!pedido) return { estado: 'invalido' };
+
   const cancelado = () => {
     try { return sinal?.aborted === true; } catch { return true; }
   };
@@ -16,13 +21,11 @@ export async function executarMuteEnvio({ ator, alvo, mute, sinal, acesso, mesa 
     return cancelado() ? 'cancelado' : null;
   }
 
-  return definirMuteContribuicao({ alvo, mute, mesa: {
-    async observar(destino) {
-      const estado = await recusa(destino);
-      return estado ? { estado } : mesa.observar(destino);
-    },
-    async aplicarMute(pedido) {
-      return await recusa(pedido.alvo) ?? mesa.aplicarMute(pedido);
-    },
-  } });
+  const recusaLeitura = await recusa(pedido.alvo);
+  if (recusaLeitura) return { estado: recusaLeitura };
+  const preparo = await prepararMuteContribuicao(pedido, (destino) => mesa.observar(destino));
+  if (preparo.estado !== 'preparado') return preparo;
+  const recusaEscrita = await recusa(preparo.pedido.alvo);
+  if (recusaEscrita) return { estado: recusaEscrita };
+  return aplicarMuteContribuicao(preparo.pedido, (efeito) => mesa.aplicarMute(efeito));
 }

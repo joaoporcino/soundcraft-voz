@@ -4,32 +4,36 @@ function texto(valor) {
   return typeof valor === 'string' && valor.trim() !== '';
 }
 
-export async function definirMuteContribuicao({ alvo, mute, mesa }) {
-  let destino;
+export function normalizarMuteContribuicao(alvo, mute) {
   try {
-    if (!alvo || typeof alvo !== 'object' || Array.isArray(alvo) || typeof mute !== 'boolean') {
-      return { estado: 'invalido' };
-    }
-    destino = { mesa: alvo.mesa, canal: alvo.canal, saida: alvo.saida };
-    if (!Object.values(destino).every(texto)) return { estado: 'invalido' };
+    if (!alvo || typeof alvo !== 'object' || Array.isArray(alvo) || typeof mute !== 'boolean') return null;
+    const destino = { mesa: alvo.mesa, canal: alvo.canal, saida: alvo.saida };
+    return Object.values(destino).every(texto) ? { alvo: destino, mute } : null;
   } catch {
-    return { estado: 'invalido' };
+    return null;
   }
+}
 
-  let retrato;
+export async function prepararMuteContribuicao({ alvo, mute }, observar) {
   try {
-    const observacao = await mesa.observar({ ...destino });
-    if (['negado', 'cancelado'].includes(observacao?.estado)) return { estado: observacao.estado };
-    if (observacao?.suportado !== true || !texto(observacao.revisao)) return { estado: 'indisponivel' };
-    retrato = { suportado: true, revisao: observacao.revisao };
+    const { estado, suportado, revisao } = await observar({ ...alvo }) ?? {};
+    if (estado !== undefined || suportado !== true || !texto(revisao)) {
+      return { estado: 'indisponivel' };
+    }
+    const intencao = criarIntencaoMute(alvo, mute, { suportado });
+    return {
+      estado: 'preparado',
+      pedido: { alvo: intencao.alvo, mute: intencao.mute, revisao },
+    };
   } catch {
     return { estado: 'indisponivel' };
   }
+}
 
-  const intencao = criarIntencaoMute(destino, mute, retrato);
+export async function aplicarMuteContribuicao(pedido, aplicarMute) {
   try {
-    const estado = await mesa.aplicarMute({ alvo: intencao.alvo, mute: intencao.mute, revisao: retrato.revisao });
-    if (['aplicado_simulado', 'conflito', 'negado', 'cancelado'].includes(estado)) return { estado };
+    const estado = await aplicarMute(pedido);
+    if (estado === 'aplicado_simulado' || estado === 'conflito') return { estado };
     return { estado: 'resultado_desconhecido' };
   } catch {
     return { estado: 'resultado_desconhecido' };

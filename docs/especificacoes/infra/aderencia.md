@@ -2,13 +2,13 @@
 nome: "Verificação de aderência por mudança"
 resumo: "Relaciona critérios de aceite, código e cenários de teste e permite revisão consultiva com Jev em loopback."
 status: "em_construcao"
-ultima_alteracao: "2026-12-08"
+ultima_alteracao: "2026-12-09"
 links_referencia: ["../../estado/README.md", "../interfaces/indice.md", "../integracoes/adapters/jev.md"]
 ---
 
 ## Situação atual
 
-- Entregas: INFRA-ADERENCIA
+- Entregas: INFRA-ADERENCIA, INFRA-FRONTEIRAS
 
 # Verificação de aderência por mudança
 
@@ -16,9 +16,13 @@ links_referencia: ["../../estado/README.md", "../interfaces/indice.md", "../inte
 
 Relacionar os critérios alterados às implementações e aos testes e identificar código alterado cuja entrega ainda carece de vínculo com o contrato. O texto do critério permanece na especificação. O estado guarda as referências e as evidências já registradas.
 
+## Dependências entre camadas
+
+`npm run arquitetura:check` usa o ESLint para validar dependências de `src/dominio/` e `src/aplicacao/casos-de-uso/`. Verifica imports, reexportações e imports dinâmicos. O domínio importa apenas módulos de domínio. Casos de uso importam domínio e outros casos. O lint recusa imports externos ou com caminho não literal e acessos diretos a globais como `process` e `fetch`. As mesmas regras rodam em `npm run lint` no CI. [Arquitetura](../../arquitetura.md#verificação-executável-das-fronteiras)
+
 ## Comportamento e integrações
 
-`npm run aderencia:check -- [--base REV] [--jev-local PORTA] [--json]` compara uma revisão Git local com a árvore de trabalho, incluindo alterações preparadas e arquivos novos não ignorados. A base padrão é `HEAD`. A revisão é resolvida para um commit. Os testes sempre usam a árvore de trabalho. `--help` mostra as opções sem executar Git, testes ou rede.
+`npm run aderencia:check -- [--base REV] [--todos] [--jev-local PORTA] [--json]` compara uma revisão Git local com a árvore de trabalho, incluindo alterações preparadas e arquivos novos não ignorados. A base padrão é `HEAD`. A revisão é resolvida para um commit. Os testes sempre usam a árvore de trabalho. `--todos` verifica todos os critérios registrados, inclusive em um checkout limpo no CI. `--help` mostra as opções sem executar Git, testes ou rede.
 
 As entregas que optam pela checagem têm `rastreabilidade` em `docs/estado/estado.json`. Cada critério possui `id`, `secao` (`caminho.md#ancora`), `codigo` (lista de caminhos) e `testes` (lista de `{arquivo, cenario}`). O cenário é o nome exato de um teste `node:test`. O formato e as referências de arquivos são verificados por `estado:check`.
 
@@ -43,7 +47,8 @@ Código de saída 0 indica checagem local sem pendências, 1 indica lacuna de ev
       { "nome": "codigo", "tipo": "lista de textos", "restricoes": "Obrigatória. Caminhos de código vinculados ao critério." },
       { "nome": "testes", "tipo": "lista de objetos", "restricoes": "Obrigatória. Cada teste informa arquivo, cenario e estado: passou, falhou ou ausente." },
       { "nome": "estado", "tipo": "enum", "restricoes": "Obrigatório. verificado quando seção e código foram localizados e todos os cenários passaram; evidencia_insuficiente nos demais casos." },
-      { "nome": "revisao_jev", "tipo": "enum", "restricoes": "Presente quando solicitada. aderente, divergente, evidencia_insuficiente ou indisponivel." }
+      { "nome": "revisao_jev", "tipo": "enum", "restricoes": "Presente quando solicitada. aderente, divergente, evidencia_insuficiente ou indisponivel." },
+      { "nome": "evidencia_jev", "tipo": "objeto", "restricoes": "Presente em parecer aderente ou divergente. Contém arquivo vinculado e tipo do trecho apresentado, diff ou fonte." }
     ] },
     { "nome": "sem_rastro", "tipo": "lista de objetos", "restricoes": "Obrigatória. Entradas com entrega e arquivo para código alterado sem vínculo de critério." }
   ]
@@ -52,7 +57,7 @@ Código de saída 0 indica checagem local sem pendências, 1 indica lacuna de ev
 
 ## Revisão consultiva
 
-`--jev-local PORTA` usa o transporte Choice existente para um simulador em `http://127.0.0.1:PORTA/v1/systemone`, sem credencial, redirecionamento ou chamada externa. Para cada critério selecionado, envia sua seção, os diffs dos arquivos vinculados ou o fonte atual quando não houver diff, e os resultados dos cenários. A pergunta tem opções `aderente`, `divergente` e `evidencia_insuficiente`. Quando faltarem evidências locais, o parecer fica `evidencia_insuficiente` sem chamada. Falha de transporte, resposta incompatível ou contexto acima de 65.536 bytes retorna `indisponivel`. `revisao_jev` fica no relatório como parecer e não altera o código de saída das checagens locais.
+`--jev-local PORTA` usa o transporte Choice existente para um simulador em `http://127.0.0.1:PORTA/v1/systemone`, sem credencial, redirecionamento ou chamada externa. Para cada critério selecionado, envia sua referência e seção, os diffs dos arquivos vinculados ou o fonte atual quando não houver diff, e os resultados dos cenários. O parecer escolhe `aderente`, `divergente` ou `evidencia_insuficiente`. Um parecer aderente ou divergente exige a seleção de um dos trechos fornecidos. O relatório registra a referência do critério e o arquivo escolhido. Quando faltarem evidências locais, o parecer fica `evidencia_insuficiente` sem chamada. Falha de transporte, resposta incompatível ou contexto acima de 65.536 bytes retorna `indisponivel`. O parecer é consultivo e não altera o código de saída das checagens locais.
 
 ## Critérios de aceite
 
@@ -62,4 +67,4 @@ Código de saída 0 indica checagem local sem pendências, 1 indica lacuna de ev
 
 ## Questões abertas
 
-O uso em CI e o envio de trechos reais a um provedor externo dependem da avaliação com corpus rotulado e da definição de escopo de dados.
+O envio de trechos reais a um provedor externo depende da avaliação com corpus rotulado e da definição e autorização do escopo de dados.

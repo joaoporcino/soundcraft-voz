@@ -26,4 +26,5 @@ jobs:
       - run: npm run docs:check
       - run: npm run docs:map:check
       - run: npm run estado:check
+      - run: npm run aderencia:check -- --todos
       - run: npm test

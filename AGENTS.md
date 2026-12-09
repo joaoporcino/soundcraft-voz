@@ -2,7 +2,7 @@
 nome: "Regras do projeto"
 resumo: "Regras operacionais para agentes e pessoas: fontes de verdade, fluxo de cada mudança, estado estruturado, definição de pronto e limites de segurança."
 status: "em_construcao"
-ultima_alteracao: "2026-12-07"
+ultima_alteracao: "2026-12-09"
 links_referencia: ["docs/estado/README.md", "docs/plano-de-execucao.md", "docs/arquitetura.md", "docs/especificacoes/dominio/formato.md", "docs/especificacoes/interfaces/cli/especificacao.md"]
 ---
 # Regras do projeto
@@ -37,6 +37,7 @@ O sistema anterior foi retirado da árvore em 30/11/2026: o código está na tag
 ## Definição de pronto
 
 - [ ] `npm test`, `npm run lint`, `npm run docs:check`, `npm run docs:map:check` e `npm run estado:check` passam.
+- [ ] Mudanças que cruzam camadas ou módulos têm imports, contratos das portas e responsabilidades conferidos contra a [arquitetura](docs/arquitetura.md#verificação-executável-das-fronteiras). Rastreie um fluxo da entrada ao efeito e execute `npm run aderencia:check` para os critérios vinculados. O lint executa as regras de dependência incluídas em `npm run arquitetura:check`.
 - [ ] `estado.json` reflete o nível **comprovado**; vistas geradas atualizadas.
 - [ ] Contratos alterados: `npm run docs:map` executado e mapa incluído.
 - [ ] Nível `ci` só depois do CI verde no GitHub Actions, com o link da execução como evidência.

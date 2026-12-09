@@ -1748,6 +1748,27 @@
         "test/aplicacao/executar-mute-envio.test.js",
         "test/interfaces/cli-mesa-acl-e2e.test.js"
       ],
+      "rastreabilidade": [
+        {
+          "id": "ACL-MUTE-NO-EXECUTOR",
+          "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#autorização-do-mute-por-destino",
+          "codigo": [
+            "src/aplicacao/executar-mute-envio.js",
+            "src/aplicacao/executor-operacoes-mesa.js",
+            "src/integracoes/mesa-operacoes-simulada.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/executar-mute-envio.test.js",
+              "cenario": "executor autoriza antes da leitura e revalida antes de enviar somente a intenção à mesa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-acl-e2e.test.js",
+              "cenario": "revogação antes da escrita seguinte interrompe o lote e preserva o primeiro mute"
+            }
+          ]
+        }
+      ],
       "evidencias": [
         {
           "tipo": "ci",
@@ -1781,6 +1802,12 @@
           "data": "2026-12-09",
           "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-09",
+          "descricao": "O executor autoriza antes da leitura, revalida a intenção preparada e entrega à porta apenas o alvo, o mute e a revisão.",
+          "ref": "test/aplicacao/executar-mute-envio.test.js"
         }
       ],
       "limitacoes": [
@@ -1818,12 +1845,37 @@
         "test/aplicacao/executar-mute-envio.test.js",
         "test/interfaces/cli-mesa-acl-e2e.test.js"
       ],
+      "rastreabilidade": [
+        {
+          "id": "PORTA-MUTE-TECNICA",
+          "secao": "docs/especificacoes/aplicacao/mesa/mute-contribuicoes.md#fronteira-da-porta-de-mute",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/mesa/definir-mute-contribuicao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/executar-mute-envio.test.js",
+              "cenario": "porta de mesa não fornece decisões de acesso ou cancelamento"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-acl-e2e.test.js",
+              "cenario": "CLI e fachada do harness usam o mesmo mute por saídas e conservam os demais destinos"
+            }
+          ]
+        }
+      ],
       "evidencias": [
         {
           "tipo": "teste_local",
           "data": "2026-12-09",
           "descricao": "CLI e fachada do harness despacham o mesmo mute tipado para principal e AUX. Os testes conferem destinos preservados, concessão para principal em todas as entradas, revogação no lote e parada em entrega incerta.",
           "ref": "test/interfaces/cli-mesa-acl-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-09",
+          "descricao": "Um retrato com status de acesso ou cancelamento é indisponível. Um retorno de escrita com esses status fica como resultado desconhecido.",
+          "ref": "test/aplicacao/executar-mute-envio.test.js"
         }
       ],
       "limitacoes": [
@@ -3060,6 +3112,38 @@
         "test/scripts/verificar-aderencia.test.js",
         "test/scripts/estado.test.js"
       ],
+      "rastreabilidade": [
+        {
+          "id": "ADERENCIA-CHECKOUT-LIMPO",
+          "secao": "docs/especificacoes/infra/aderencia.md#comportamento-e-integrações",
+          "codigo": [
+            "scripts/verificar-aderencia.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "CLI com todos verifica critérios mesmo sem alterações no checkout"
+            }
+          ]
+        },
+        {
+          "id": "PARECER-REFERENCIADO",
+          "secao": "docs/especificacoes/infra/aderencia.md#revisão-consultiva",
+          "codigo": [
+            "scripts/verificar-aderencia.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "três cenários da fachada levam evidência e diff ao parecer local"
+            },
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "parecer conclusivo precisa apontar para um trecho fornecido ao simulador"
+            }
+          ]
+        }
+      ],
       "evidencias": [
         {
           "tipo": "teste_local",
@@ -3078,6 +3162,12 @@
           "data": "2026-12-08",
           "descricao": "A checagem desde deb3c46 retornou verificado para REVOGACAO-ANTES-DA-ESCRITA, RECUSA-TOPOLOGIA-INCOMPATIVEL e RECUPERACAO-T6. Em WebSocket local, as recusas não emitiram escrita e os dois desfechos de T6 exigiram nova leitura sem reenvio. O operador confirmou o nível inicial de 50,25 por outra conexão.",
           "ref": "test/interfaces/cli-controle-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-09",
+          "descricao": "A opção --todos verifica critérios em checkout limpo. O simulador precisa selecionar um trecho fornecido para sustentar parecer conclusivo.",
+          "ref": "test/scripts/verificar-aderencia.test.js"
         }
       ],
       "limitacoes": [
@@ -3085,6 +3175,58 @@
       ],
       "criterio_promocao": "Obter CI verde com os testes automatizados em Windows e Linux e verificar a seleção dos cenários com o commit avaliado.",
       "proximo_passo": "Avaliar falsos alertas e omissões em corpus rotulado após definir quais trechos poderão ser enviados ao Jev real."
+    },
+    {
+      "id": "INFRA-FRONTEIRAS",
+      "titulo": "Verificação de dependências entre camadas",
+      "area": "infra",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "depende_de": [
+        "INFRA-LINT"
+      ],
+      "spec": [
+        "docs/especificacoes/infra/aderencia.md",
+        "docs/arquitetura.md"
+      ],
+      "codigo": [
+        "scripts/regras-fronteiras.js"
+      ],
+      "testes": [
+        "test/scripts/fronteiras-arquitetura.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "LINT-FRONTEIRAS",
+          "secao": "docs/especificacoes/infra/aderencia.md#dependências-entre-camadas",
+          "codigo": [
+            "scripts/regras-fronteiras.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/fronteiras-arquitetura.test.js",
+              "cenario": "lint bloqueia dependências concretas do domínio e dos casos de uso"
+            },
+            {
+              "arquivo": "test/scripts/fronteiras-arquitetura.test.js",
+              "cenario": "lint aceita métodos de domínio, casos do mesmo nível e composição externa"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-09",
+          "descricao": "O ESLint aceita dependências próprias da camada e recusa imports de CLI, banco, módulos externos, dependências dinâmicas não literais e acessos globais diretos exercitados nas fixtures.",
+          "ref": "test/scripts/fronteiras-arquitetura.test.js"
+        }
+      ],
+      "limitacoes": [
+        "A checagem cobre src/dominio e src/aplicacao/casos-de-uso. Os demais módulos de aplicação precisam ser classificados antes de entrar no lint de fronteiras."
+      ],
+      "criterio_promocao": "obter CI verde em Windows e Linux com o lint de fronteiras e o cenário de dependência proibida",
+      "proximo_passo": "Registrar a execução de CI que cobrir as regras"
     },
     {
       "id": "INFRA-LINT",
