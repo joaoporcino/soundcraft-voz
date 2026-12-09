@@ -1864,7 +1864,7 @@
         "Identidade e política de acesso para a interface administrativa permanecem sem contrato",
         "Firmware da Ui24R a registrar para a execução de leitura de 06/12."
       ],
-      "proximo_passo": "Validar no CI a validação local, o diagnóstico e T6. Combinar configuração, autorização e restauração para T5, T6 e T10.",
+      "proximo_passo": "Validar no CI a validação local, o diagnóstico e T6. Combinar configuração, autorização e restauração para T5, T6 e T10. Os passos restantes exigem mesa autorizada (PU-01) e a identidade administrativa (PU-05); sem eles, só resta a execução física que o usuário autoriza.",
       "codigo": [
         "src/interfaces/cli-leitura.js",
         "src/interfaces/soundcraft.js",
@@ -1957,7 +1957,11 @@
           "descricao": "Composição local do executável (banco em arquivo e operador por ambiente) e grupos de gestão e de mesa no catálogo; ver GESTAO-CADASTROS-CLI e INTERFACE-DISPATCH"
         }
       ],
-      "criterio_promocao": "Registrar o firmware e revisar o contrato de observar para liberar a leitura; verificar T5, T6 e T10 com configuração física autorizada para promover controlar-retorno"
+      "criterio_promocao": "Registrar o firmware e revisar o contrato de observar para liberar a leitura; verificar T5, T6 e T10 com configuração física autorizada para promover controlar-retorno",
+      "pendencias_usuario": [
+        "PU-01",
+        "PU-05"
+      ]
     },
     {
       "id": "INTERFACE-WEB",
@@ -1992,7 +1996,7 @@
         "Projeções e conjuntos de gerações não possuem limite de memória",
         "A revisão do envio só cobre o estado recebido na conexão local."
       ],
-      "proximo_passo": "Combinar T5 e o ponto de interrupção da rede e verificação por segunda conexão em T6 com o operador",
+      "proximo_passo": "Combinar T5 e o ponto de interrupção da rede e verificação por segunda conexão em T6 com o operador. Os passos restantes exigem mesa autorizada (PU-01) e operador presente.",
       "codigo": [
         "src/aplicacao/composicao-leitura-mesa.js",
         "src/integracoes/adapters/soundcraft-ui-observacoes-envio.js",
@@ -2097,7 +2101,10 @@
           "ref": "test/interfaces/cli-controle-e2e.test.js"
         }
       ],
-      "criterio_promocao": "Revisar aderência da leitura e delimitar retenção das projeções. Para o controle, registrar T5 e T6 autorizados com firmware, restauração observada por outra conexão e nova leitura após a queda."
+      "criterio_promocao": "Revisar aderência da leitura e delimitar retenção das projeções. Para o controle, registrar T5 e T6 autorizados com firmware, restauração observada por outra conexão e nova leitura após a queda.",
+      "pendencias_usuario": [
+        "PU-01"
+      ]
     },
     {
       "id": "HARNESS-PREFLIGHT",

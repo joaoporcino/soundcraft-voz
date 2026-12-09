@@ -16,8 +16,8 @@ Limite: 3 simultâneas (2 em andamento).
 
 | ID | Título | Nível | Próximo passo |
 | --- | --- | --- | --- |
-| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | Combinar T5 e o ponto de interrupção da rede e verificação por segunda conexão em T6 com o operador |
-| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | fisico | Validar no CI a validação local, o diagnóstico e T6. Combinar configuração, autorização e restauração para T5, T6 e T10. |
+| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | Combinar T5 e o ponto de interrupção da rede e verificação por segunda conexão em T6 com o operador. Os passos restantes exigem mesa autorizada (PU-01) e operador presente. |
+| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | fisico | Validar no CI a validação local, o diagnóstico e T6. Combinar configuração, autorização e restauração para T5, T6 e T10. Os passos restantes exigem mesa autorizada (PU-01) e a identidade administrativa (PU-05); sem eles, só resta a execução física que o usuário autoriza. |
 
 ## Bloqueados
 

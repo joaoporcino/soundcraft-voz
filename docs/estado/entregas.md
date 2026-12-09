@@ -1049,7 +1049,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Projeções e conjuntos de gerações não possuem limite de memória
   - A revisão do envio só cobre o estado recebido na conexão local.
 - **Critério de promoção:** Revisar aderência da leitura e delimitar retenção das projeções. Para o controle, registrar T5 e T6 autorizados com firmware, restauração observada por outra conexão e nova leitura após a queda.
-- **Próximo passo:** Combinar T5 e o ponto de interrupção da rede e verificação por segunda conexão em T6 com o operador
+- **Próximo passo:** Combinar T5 e o ponto de interrupção da rede e verificação por segunda conexão em T6 com o operador. Os passos restantes exigem mesa autorizada (PU-01) e operador presente.
 
 ### ESCOLHA-RETORNO-LOCAL
 
@@ -1140,7 +1140,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Identidade e política de acesso para a interface administrativa permanecem sem contrato
   - Firmware da Ui24R a registrar para a execução de leitura de 06/12.
 - **Critério de promoção:** Registrar o firmware e revisar o contrato de observar para liberar a leitura; verificar T5, T6 e T10 com configuração física autorizada para promover controlar-retorno
-- **Próximo passo:** Validar no CI a validação local, o diagnóstico e T6. Combinar configuração, autorização e restauração para T5, T6 e T10.
+- **Próximo passo:** Validar no CI a validação local, o diagnóstico e T6. Combinar configuração, autorização e restauração para T5, T6 e T10. Os passos restantes exigem mesa autorizada (PU-01) e a identidade administrativa (PU-05); sem eles, só resta a execução física que o usuário autoriza.
 
 ### INTERFACE-DISPATCH
 
