@@ -68,6 +68,7 @@ O sistema anterior foi retirado da árvore em 30/11/2026: o código está na tag
 - Mesa Soundcraft em testes e2e (CLI, adapters): use `criarMesaUiSimulada` (`test/fixtures/mesa-ui-simulada.js`, estado base completo, `eco`, `sobrescritas`, queda e atraso injetáveis; `npm run mesa-simulada` para uso manual). Servidor WebSocket próprio só quando o cenário exige mensagens que o simulador não produz.
 - Voz e LLM: cenários repetíveis com ambiguidades, permissões, falhas e ações indevidas; verifique ferramenta, alvo e parâmetros deterministicamente. Uma LLM nunca é a única validação.
 - Reutilize utilitários existentes antes de criar outro helper de validação ou transação.
+- Não acrescente itens a `EXCECOES` ou `NAO_CLASSIFICADOS` (`scripts/regras-fronteiras.js`) para o lint passar: corrija a dependência com porta ou composição, ou pergunte ao usuário. Adapter de escrita na mesa novo entra em `ESCRITA_MESA` e é importado só pela composição. Ao alterar um módulo de `NAO_CLASSIFICADOS`, organize-o e retire-o da lista quando couber na entrega.
 
 ## Segurança e ações externas
 
