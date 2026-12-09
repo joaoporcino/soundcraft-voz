@@ -1,6 +1,6 @@
 import { isBuiltin } from "node:module";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const raizFonte = fileURLToPath(new URL("../src/", import.meta.url));
 const relativo = (caminho) => relative(raizFonte, caminho).split(sep).join("/");
@@ -15,7 +15,8 @@ export const CAMADAS = [
   { prefixo: "aplicacao/casos-de-uso/", nome: "de casos de uso", permite: ["dominio/", "aplicacao/casos-de-uso/"], nativos: false, pacotes: false },
   { prefixo: "harness/", nome: "do harness", permite: ["harness/", "dominio/"], nativos: true, pacotes: false },
   { prefixo: "integracoes/", nome: "de integrações", proibe: ["aplicacao/", "harness/", "interfaces/"], nativos: true, pacotes: true },
-  { prefixo: "aplicacao/", nome: "de aplicação", proibe: ["interfaces/"], nativos: true, pacotes: true },
+  { prefixo: "aplicacao/composicao-", nome: "de composição", proibe: ["interfaces/"], nativos: true, pacotes: true },
+  { prefixo: "aplicacao/", nome: "de aplicação", proibe: ["integracoes/", "interfaces/"], nativos: true, pacotes: false },
   { prefixo: "interfaces/", nome: "de interfaces", proibe: [], nativos: true, pacotes: true },
   { prefixo: "", nome: "de src", proibe: ["interfaces/"], nativos: true, pacotes: true },
 ];
@@ -26,7 +27,36 @@ export const CAMADAS = [
  */
 export const EXCECOES = [];
 
+/**
+ * Módulos de aplicação que ainda importam integrações e seguem a regra da composição até serem organizados.
+ * A lista só diminui: um teste falha quando um item não existe mais ou já não importa integrações.
+ */
+export const NAO_CLASSIFICADOS = [
+  "aplicacao/acesso-retorno-texto.js",
+  "aplicacao/ajustar-retorno-simulado.js",
+  "aplicacao/excluir-equipamento-simulado.js",
+  "aplicacao/jev-retorno-experimental.js",
+  "aplicacao/retorno-texto-acl.js",
+  "aplicacao/sessao-retorno.js",
+  "aplicacao/transcrever-audio-local.js",
+];
+
+/**
+ * Adapters que emitem escrita para a mesa. Só outro adapter da lista ou a composição podem importá-los;
+ * a composição os entrega ao executor, que autoriza o efeito. Um teste confere a lista contra as chamadas de escrita.
+ */
+export const ESCRITA_MESA = [
+  "integracoes/adapters/soundcraft-ui-controle-retorno.js",
+  "integracoes/adapters/soundcraft-ui-fader-canal.js",
+  "integracoes/adapters/soundcraft-ui-fader-envio.js",
+  "integracoes/adapters/soundcraft-ui-mute.js",
+];
+
+const COMPOSICAO = "aplicacao/composicao-";
+
 const camadaDe = (caminho) => CAMADAS.find(({ prefixo }) => caminho.startsWith(prefixo));
+/** Camada aplicada à origem: módulo não classificado segue a regra da composição. */
+const camadaDaOrigem = (origem) => (NAO_CLASSIFICADOS.includes(origem) ? camadaDe(COMPOSICAO) : camadaDe(origem));
 
 export const dependenciasEntreCamadas = {
   meta: {
@@ -41,7 +71,8 @@ export const dependenciasEntreCamadas = {
     const caminhoOrigem = context.physicalFilename;
     const origem = relativo(caminhoOrigem);
     if (origem.startsWith("..") || isAbsolute(origem)) return {};
-    const camada = camadaDe(origem);
+    const camada = camadaDaOrigem(origem);
+    const podeEscrever = ESCRITA_MESA.includes(origem) || origem.startsWith(COMPOSICAO);
     const excecoes = new Set(EXCECOES.filter(({ arquivo }) => arquivo === origem).map(({ importa }) => importa));
 
     /** Regra violada pelo import, ou null quando permitido. */
@@ -52,6 +83,7 @@ export const dependenciasEntreCamadas = {
       }
       const destino = relativo(resolve(dirname(caminhoOrigem), referencia));
       if (destino.startsWith("..") || isAbsolute(destino)) return "caminho fora de src";
+      if (ESCRITA_MESA.includes(destino) && !podeEscrever) return "adapter de escrita na mesa, só importável pela composição";
       const alvo = camadaDe(destino);
       const nomeAlvo = `camada ${alvo.nome}`;
       if (camada.permite) return camada.permite.some((prefixo) => destino.startsWith(prefixo)) ? null : nomeAlvo;
@@ -77,3 +109,7 @@ export const dependenciasEntreCamadas = {
     };
   },
 };
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  console.log(`Fronteiras: ${NAO_CLASSIFICADOS.length} módulos de aplicação não classificados; ${ESCRITA_MESA.length} adapters de escrita na mesa.`);
+}

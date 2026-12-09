@@ -132,7 +132,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [INFRA-DOCS-CHECK](#infra-docs-check) | Verificação documental e mapa de domínio | ci | concluido |
 | [INFRA-EAP-DOCS](#infra-eap-docs) | EAP de implementação por documento | simulado | proximo |
 | [INFRA-ESTADO](#infra-estado) | Verificador de estado e vistas geradas | ci | pausado |
-| [INFRA-FRONTEIRAS](#infra-fronteiras) | Verificação de dependências entre camadas | ci | concluido |
+| [INFRA-FRONTEIRAS](#infra-fronteiras) | Verificação de dependências entre camadas | ci | em_andamento |
 | [INFRA-HOOK-METAS](#infra-hook-metas) | Hook consultivo de revisão de metas | ci | concluido |
 | [INFRA-LINT](#infra-lint) | Lint com ESLint | ci | concluido |
 | [INFRA-SEGURANCA](#infra-seguranca) | Varredura de segredos e auditoria de dependências | ci | concluido |
@@ -1352,20 +1352,25 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INFRA-FRONTEIRAS
 
 - **Título:** Verificação de dependências entre camadas
-- **Nível/andamento:** ci / concluido
+- **Nível/andamento:** ci / em_andamento
 - **Depende de:** INFRA-LINT
 - **Especificação:** [docs/especificacoes/infra/aderencia.md](../especificacoes/infra/aderencia.md), [docs/arquitetura.md](../arquitetura.md)
 - **Código:** [scripts/regras-fronteiras.js](../../scripts/regras-fronteiras.js)
 - **Testes:** [test/scripts/fronteiras-arquitetura.test.js](../../test/scripts/fronteiras-arquitetura.test.js)
-- **Critérios rastreados:** [LINT-FRONTEIRAS](../especificacoes/infra/aderencia.md#depend%C3%AAncias-entre-camadas), [LINT-FRONTEIRAS-CAMADAS](../especificacoes/infra/aderencia.md#depend%C3%AAncias-entre-camadas)
+- **Critérios rastreados:** [LINT-FRONTEIRAS](../especificacoes/infra/aderencia.md#depend%C3%AAncias-entre-camadas), [LINT-FRONTEIRAS-CAMADAS](../especificacoes/infra/aderencia.md#depend%C3%AAncias-entre-camadas), [LINT-ESCRITA-E-CLASSIFICACAO](../especificacoes/infra/aderencia.md#depend%C3%AAncias-entre-camadas)
 - **Evidências:**
   - 2026-12-09 — teste_local: O ESLint aceita dependências próprias da camada e recusa imports de CLI, banco, módulos externos, dependências dinâmicas não literais e acessos globais diretos exercitados nas fixtures. (`test/scripts/fronteiras-arquitetura.test.js`)
   - 2026-12-09 — teste_local: O lint cobre todo src/: harness, integrações, aplicação e interfaces recusam as dependências proibidas nas fixtures, e src/ passa com três exceções nominais. Sem a lista de exceções, o lint aponta exatamente essas três violações. (`test/scripts/fronteiras-arquitetura.test.js`)
   - 2026-12-09 — ci: CI em Windows e Linux no commit e2f2bbf com o lint de fronteiras sobre todo src/ e os cenários das novas camadas ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48396398043](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48396398043))
   - 2026-12-09 — teste_local: A lista de exceções ficou vazia depois de mover o observador do diagnóstico e de introduzir a porta de sessão de leitura; o lint passa sobre todo src/. (`scripts/regras-fronteiras.js`)
   - 2026-12-09 — ci: CI em Windows e Linux no commit d113b9a com o lint de fronteiras sem exceções ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48407285811](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48407285811))
+  - 2026-12-09 — teste_local: Sem a lista de não classificados, o lint aponta 13 imports de integrações em exatamente 7 módulos de aplicação, agora listados. Os 4 adapters com chamadas de escrita da biblioteca formam ESCRITA_MESA, e só a composição de controle do retorno importa um deles. (`test/scripts/fronteiras-arquitetura.test.js`)
 - **Limitações:**
-  - Os módulos de src/aplicacao fora de casos-de-uso podem importar integrações e harness até a composição ser separada.
+  - Sete módulos de aplicação continuam em NAO_CLASSIFICADOS e podem importar integrações até serem organizados.
+  - A composição é identificada pelo nome composicao-*.js; a revisão confere que um módulo com esse nome só liga adapters a portas.
+  - A detecção de escrita reconhece os setters e quadros SETD/SETS da biblioteca Soundcraft; outra mesa exige ampliar o padrão.
+- **Critério de promoção:** obter CI verde em Windows e Linux com as regras de escrita na mesa e de módulos não classificados
+- **Próximo passo:** Registrar a execução de CI e retirar módulos de NAO_CLASSIFICADOS ao organizá-los nas entregas
 
 ### INFRA-HOOK-METAS
 

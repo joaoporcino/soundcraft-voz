@@ -26,8 +26,13 @@ Relacionar os critérios alterados às implementações e aos testes e identific
 | `src/aplicacao/casos-de-uso/` | domínio e casos de uso | módulos nativos e pacotes; globais como `process` e `fetch` |
 | `src/harness/` | harness, domínio e módulos `node:` | pacotes |
 | `src/integracoes/` | domínio, integrações, módulos nativos e pacotes | aplicação, harness e interfaces |
-| demais `src/aplicacao/` | qualquer camada exceto interfaces | |
+| composição (`src/aplicacao/composicao-*.js`) | qualquer camada exceto interfaces | |
+| demais `src/aplicacao/` | domínio, casos de uso, aplicação, harness e módulos nativos | integrações, interfaces e pacotes |
 | `src/interfaces/` | qualquer camada | |
+
+Os módulos de aplicação listados em `NAO_CLASSIFICADOS` seguem a regra da composição até serem organizados. Um teste falha quando um módulo da lista não existe mais ou já não importa integrações, para que seja retirado. A lista só cresce por edição explícita do arquivo de regras, visível na revisão. `npm run arquitetura:check` informa quantos módulos restam.
+
+Os adapters de escrita na mesa ficam em `ESCRITA_MESA`. Só um adapter dessa lista ou um módulo de composição pode importá-los; os demais recebem a recusa `adapter de escrita na mesa`. Um teste procura em `src/` as chamadas de escrita da biblioteca Soundcraft (`setFaderLevel`, `setMute`, `mute()`, `unmute()` e similares, e quadros `3:::SETD`/`3:::SETS`). O teste falha quando um arquivo com essas chamadas falta na lista ou quando um item da lista não tem mais nenhuma.
 
 Em todas as camadas, um caminho relativo que sai de `src/` é recusado. As exceções ficam em `scripts/regras-fronteiras.js`, cada uma com arquivo de origem, caminho importado exatamente como escrito e motivo. A exceção libera só esse import. Um teste falha quando o import de uma exceção não existe mais no arquivo. A mensagem do lint informa a camada, o destino e a regra violada. [Arquitetura](../../arquitetura.md#verificação-executável-das-fronteiras)
 
