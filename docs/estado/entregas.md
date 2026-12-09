@@ -127,15 +127,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [INFRA-ADERENCIA](#infra-aderencia) | Verificação de aderência entre contrato, código e testes | simulado | proximo |
-| [INFRA-ANCORAS](#infra-ancoras) | Validação de âncoras com leitura de Markdown comum | simulado | proximo |
+| [INFRA-ANCORAS](#infra-ancoras) | Validação de âncoras com leitura de Markdown comum | ci | concluido |
 | [INFRA-CI](#infra-ci) | Integração contínua em Windows e Linux | contrato | concluido |
 | [INFRA-DOCS-CHECK](#infra-docs-check) | Verificação documental e mapa de domínio | ci | concluido |
 | [INFRA-EAP-DOCS](#infra-eap-docs) | EAP de implementação por documento | simulado | proximo |
 | [INFRA-ESTADO](#infra-estado) | Verificador de estado e vistas geradas | ci | pausado |
-| [INFRA-FRONTEIRAS](#infra-fronteiras) | Verificação de dependências entre camadas | simulado | proximo |
+| [INFRA-FRONTEIRAS](#infra-fronteiras) | Verificação de dependências entre camadas | ci | concluido |
 | [INFRA-HOOK-METAS](#infra-hook-metas) | Hook consultivo de revisão de metas | ci | concluido |
 | [INFRA-LINT](#infra-lint) | Lint com ESLint | ci | concluido |
-| [INFRA-SEGURANCA](#infra-seguranca) | Varredura de segredos e auditoria de dependências | simulado | proximo |
+| [INFRA-SEGURANCA](#infra-seguranca) | Varredura de segredos e auditoria de dependências | ci | concluido |
 
 ## Detalhes
 
@@ -1276,7 +1276,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INFRA-ANCORAS
 
 - **Título:** Validação de âncoras com leitura de Markdown comum
-- **Nível/andamento:** simulado / proximo
+- **Nível/andamento:** ci / concluido
 - **Depende de:** INFRA-DOCS-CHECK
 - **Especificação:** [docs/especificacoes/verificacao-documental.md](../especificacoes/verificacao-documental.md)
 - **Código:** [scripts/markdown.js](../../scripts/markdown.js)
@@ -1284,10 +1284,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Critérios rastreados:** [ANCORAS-LINKS](../especificacoes/verificacao-documental.md#%C3%A2ncoras)
 - **Evidências:**
   - 2026-12-09 — teste_local: docs:check confere as âncoras de links inline e referências YAML em todo o repositório sem falhas; estado:check confere as âncoras da rastreabilidade; check-docs, estado e aderência usam o mesmo módulo de leitura de Markdown. (`scripts/markdown.js`)
+  - 2026-12-09 — ci: CI em Windows e Linux no commit e2f2bbf com docs:check, estado:check e os cenários de âncoras ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48396398043](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48396398043))
 - **Limitações:**
   - Ênfase com sublinhado em título gera âncora diferente da do GitHub; nenhum título do repositório usa essa forma hoje.
-- **Critério de promoção:** obter CI verde em Windows e Linux com docs:check, estado:check e os cenários de âncoras
-- **Próximo passo:** Registrar a execução de CI que cobrir as âncoras
 
 ### INFRA-CI
 
@@ -1349,7 +1348,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INFRA-FRONTEIRAS
 
 - **Título:** Verificação de dependências entre camadas
-- **Nível/andamento:** simulado / proximo
+- **Nível/andamento:** ci / concluido
 - **Depende de:** INFRA-LINT
 - **Especificação:** [docs/especificacoes/infra/aderencia.md](../especificacoes/infra/aderencia.md), [docs/arquitetura.md](../arquitetura.md)
 - **Código:** [scripts/regras-fronteiras.js](../../scripts/regras-fronteiras.js)
@@ -1358,11 +1357,10 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Evidências:**
   - 2026-12-09 — teste_local: O ESLint aceita dependências próprias da camada e recusa imports de CLI, banco, módulos externos, dependências dinâmicas não literais e acessos globais diretos exercitados nas fixtures. (`test/scripts/fronteiras-arquitetura.test.js`)
   - 2026-12-09 — teste_local: O lint cobre todo src/: harness, integrações, aplicação e interfaces recusam as dependências proibidas nas fixtures, e src/ passa com três exceções nominais. Sem a lista de exceções, o lint aponta exatamente essas três violações. (`test/scripts/fronteiras-arquitetura.test.js`)
+  - 2026-12-09 — ci: CI em Windows e Linux no commit e2f2bbf com o lint de fronteiras sobre todo src/ e os cenários das novas camadas ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48396398043](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48396398043))
 - **Limitações:**
   - Os módulos de src/aplicacao fora de casos-de-uso podem importar integrações e harness até a composição ser separada.
   - Exceções vigentes: soundcraft-ui-consulta.js importa dois módulos de aplicação e soundcraft-ui-diagnostico-rede.js importa scripts/observar-mesa-soundcraft.js.
-- **Critério de promoção:** obter CI verde em Windows e Linux com o lint de fronteiras sobre todo src/ e os cenários das novas camadas
-- **Próximo passo:** Registrar a execução de CI que cobrir as regras e retirar as três exceções movendo a composição e o observador
 
 ### INFRA-HOOK-METAS
 
@@ -1391,7 +1389,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INFRA-SEGURANCA
 
 - **Título:** Varredura de segredos e auditoria de dependências
-- **Nível/andamento:** simulado / proximo
+- **Nível/andamento:** ci / concluido
 - **Depende de:** INFRA-CI
 - **Especificação:** [docs/especificacoes/infra/seguranca-repositorio.md](../especificacoes/infra/seguranca-repositorio.md)
 - **Código:** [scripts/verificar-segredos.js](../../scripts/verificar-segredos.js)
@@ -1399,5 +1397,4 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Critérios rastreados:** [SEGREDOS-CONHECIDOS](../especificacoes/infra/seguranca-repositorio.md#comportamento-e-integra%C3%A7%C3%B5es)
 - **Evidências:**
   - 2026-12-09 — teste_local: segredos:check passou no repositório após marcar o texto fictício de test/goal-review-hook.test.js; npm audit --audit-level=high não encontrou vulnerabilidades. (`scripts/verificar-segredos.js`)
-- **Critério de promoção:** obter CI verde em Windows e Linux com npm audit e segredos:check
-- **Próximo passo:** Registrar a execução de CI que cobrir a varredura e a auditoria
+  - 2026-12-09 — ci: CI em Windows e Linux no commit e2f2bbf com npm audit --audit-level=high e segredos:check ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48396398043](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48396398043))

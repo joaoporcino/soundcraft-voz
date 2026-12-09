@@ -3180,8 +3180,8 @@
       "id": "INFRA-FRONTEIRAS",
       "titulo": "Verificação de dependências entre camadas",
       "area": "infra",
-      "nivel": "simulado",
-      "andamento": "proximo",
+      "nivel": "ci",
+      "andamento": "concluido",
       "depende_de": [
         "INFRA-LINT"
       ],
@@ -3247,21 +3247,25 @@
           "data": "2026-12-09",
           "descricao": "O lint cobre todo src/: harness, integrações, aplicação e interfaces recusam as dependências proibidas nas fixtures, e src/ passa com três exceções nominais. Sem a lista de exceções, o lint aponta exatamente essas três violações.",
           "ref": "test/scripts/fronteiras-arquitetura.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-09",
+          "descricao": "CI em Windows e Linux no commit e2f2bbf com o lint de fronteiras sobre todo src/ e os cenários das novas camadas",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48396398043"
         }
       ],
       "limitacoes": [
         "Os módulos de src/aplicacao fora de casos-de-uso podem importar integrações e harness até a composição ser separada.",
         "Exceções vigentes: soundcraft-ui-consulta.js importa dois módulos de aplicação e soundcraft-ui-diagnostico-rede.js importa scripts/observar-mesa-soundcraft.js."
-      ],
-      "criterio_promocao": "obter CI verde em Windows e Linux com o lint de fronteiras sobre todo src/ e os cenários das novas camadas",
-      "proximo_passo": "Registrar a execução de CI que cobrir as regras e retirar as três exceções movendo a composição e o observador"
+      ]
     },
     {
       "id": "INFRA-ANCORAS",
       "titulo": "Validação de âncoras com leitura de Markdown comum",
       "area": "infra",
-      "nivel": "simulado",
-      "andamento": "proximo",
+      "nivel": "ci",
+      "andamento": "concluido",
       "depende_de": [
         "INFRA-DOCS-CHECK"
       ],
@@ -3313,20 +3317,24 @@
           "data": "2026-12-09",
           "descricao": "docs:check confere as âncoras de links inline e referências YAML em todo o repositório sem falhas; estado:check confere as âncoras da rastreabilidade; check-docs, estado e aderência usam o mesmo módulo de leitura de Markdown.",
           "ref": "scripts/markdown.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-09",
+          "descricao": "CI em Windows e Linux no commit e2f2bbf com docs:check, estado:check e os cenários de âncoras",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48396398043"
         }
       ],
       "limitacoes": [
         "Ênfase com sublinhado em título gera âncora diferente da do GitHub; nenhum título do repositório usa essa forma hoje."
-      ],
-      "criterio_promocao": "obter CI verde em Windows e Linux com docs:check, estado:check e os cenários de âncoras",
-      "proximo_passo": "Registrar a execução de CI que cobrir as âncoras"
+      ]
     },
     {
       "id": "INFRA-SEGURANCA",
       "titulo": "Varredura de segredos e auditoria de dependências",
       "area": "infra",
-      "nivel": "simulado",
-      "andamento": "proximo",
+      "nivel": "ci",
+      "andamento": "concluido",
       "depende_de": [
         "INFRA-CI"
       ],
@@ -3364,10 +3372,14 @@
           "data": "2026-12-09",
           "descricao": "segredos:check passou no repositório após marcar o texto fictício de test/goal-review-hook.test.js; npm audit --audit-level=high não encontrou vulnerabilidades.",
           "ref": "scripts/verificar-segredos.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-09",
+          "descricao": "CI em Windows e Linux no commit e2f2bbf com npm audit --audit-level=high e segredos:check",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48396398043"
         }
-      ],
-      "criterio_promocao": "obter CI verde em Windows e Linux com npm audit e segredos:check",
-      "proximo_passo": "Registrar a execução de CI que cobrir a varredura e a auditoria"
+      ]
     },
     {
       "id": "INFRA-LINT",

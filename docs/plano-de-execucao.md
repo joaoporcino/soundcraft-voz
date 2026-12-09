@@ -145,7 +145,4 @@ Estender o piloto a todos os músicos do evento, com origem de voz modelada, pal
 | ID | Título | Nível | Depende de |
 | --- | --- | --- | --- |
 | [INFRA-ADERENCIA](estado/entregas.md#infra-aderencia) | Verificação de aderência entre contrato, código e testes | simulado | INFRA-ESTADO, JEV-TRANSPORTE |
-| [INFRA-ANCORAS](estado/entregas.md#infra-ancoras) | Validação de âncoras com leitura de Markdown comum | simulado | INFRA-DOCS-CHECK |
 | [INFRA-EAP-DOCS](estado/entregas.md#infra-eap-docs) | EAP de implementação por documento | simulado | INFRA-ESTADO |
-| [INFRA-FRONTEIRAS](estado/entregas.md#infra-fronteiras) | Verificação de dependências entre camadas | simulado | INFRA-LINT |
-| [INFRA-SEGURANCA](estado/entregas.md#infra-seguranca) | Varredura de segredos e auditoria de dependências | simulado | INFRA-CI |
