@@ -1202,7 +1202,7 @@
       "titulo": "Banco local SQLite em arquivo",
       "area": "persistencia",
       "nivel": "ci",
-      "andamento": "pausado",
+      "andamento": "bloqueado",
       "spec": [
         "docs/arquitetura.md"
       ],
@@ -1246,7 +1246,12 @@
         "Ensaio só em Windows com Node 24.21; Linux e demais versões >=22.13 dependem do CI (a sonda recusa o banco se mode=rw criar arquivo)"
       ],
       "criterio_promocao": "uso em instalação real com autorização do usuário e restauração observada",
-      "proximo_passo": "Compor o banco no executável com operador e mesa reais quando houver decisão (PU-05)"
+      "proximo_passo": "Compor o banco no executável com operador e mesa reais quando houver decisão (PU-05)",
+      "pendencias_usuario": [
+        "PU-05",
+        "PU-01"
+      ],
+      "bloqueio": "O banco está pronto e verde no CI; compô-lo no executável com operador e mesa reais depende dos perfis e concessões iniciais (PU-05) e da mesa autorizada (PU-01)."
     },
     {
       "id": "PERSIST-PESSOAS",

@@ -61,7 +61,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
-| [BANCO-LOCAL-ARQUIVO](#banco-local-arquivo) | Banco local SQLite em arquivo | ci | pausado |
+| [BANCO-LOCAL-ARQUIVO](#banco-local-arquivo) | Banco local SQLite em arquivo | ci | bloqueado |
 | [EVENTO-REVISAO-DURAVEL](#evento-revisao-duravel) | Revisão durável do agregado de evento | contrato | pausado |
 | [PERSIST-ACESSO](#persist-acesso) | Persistência de concessões em SQLite | ci | concluido |
 | [PERSIST-EQUIPAMENTOS](#persist-equipamentos) | Persistência de equipamentos e portas | ci | pausado |
@@ -612,7 +612,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### BANCO-LOCAL-ARQUIVO
 
 - **Título:** Banco local SQLite em arquivo
-- **Nível/andamento:** ci / pausado
+- **Nível/andamento:** ci / bloqueado
 - **Especificação:** [docs/arquitetura.md](../arquitetura.md)
 - **Código:** [src/integracoes/banco-local-sqlite.js](../../src/integracoes/banco-local-sqlite.js), [src/integracoes/conexoes-sqlite-aprovadas.js](../../src/integracoes/conexoes-sqlite-aprovadas.js), [src/integracoes/sqlite-indices-unicos.js](../../src/integracoes/sqlite-indices-unicos.js)
 - **Testes:** [test/integracoes/banco-local-sqlite.test.js](../../test/integracoes/banco-local-sqlite.test.js), [test/integracoes/sqlite-indices-unicos.test.js](../../test/integracoes/sqlite-indices-unicos.test.js)
@@ -628,6 +628,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Ensaio só em Windows com Node 24.21; Linux e demais versões >=22.13 dependem do CI (a sonda recusa o banco se mode=rw criar arquivo)
 - **Critério de promoção:** uso em instalação real com autorização do usuário e restauração observada
 - **Próximo passo:** Compor o banco no executável com operador e mesa reais quando houver decisão (PU-05)
+- **Bloqueio:** O banco está pronto e verde no CI; compô-lo no executável com operador e mesa reais depende dos perfis e concessões iniciais (PU-05) e da mesa autorizada (PU-01).
 
 ### EVENTO-REVISAO-DURAVEL
 
