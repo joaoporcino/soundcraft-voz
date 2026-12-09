@@ -969,7 +969,7 @@
       "id": "ACL-CONCESSOES",
       "titulo": "Concessões de acesso e administração",
       "area": "acesso",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "pausado",
       "depende_de": [
         "PERSIST-ACESSO"
@@ -1021,6 +1021,12 @@
           "tipo": "teste_local",
           "data": "2026-12-09",
           "descricao": "Perfis iniciais do PU-05 (administrador, dirigente e músico com herança) materializados na ACL por semeadura idempotente; 6 testes cobrem o que cada perfil pode e não pode"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-09",
+          "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572"
         }
       ],
       "limitacoes": [
@@ -1244,6 +1250,12 @@
           "data": "2026-12-09",
           "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-09",
+          "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572"
         }
       ],
       "limitacoes": [
@@ -1302,6 +1314,12 @@
           "data": "2026-12-09",
           "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-09",
+          "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572"
         }
       ],
       "limitacoes": [
@@ -1351,6 +1369,12 @@
           "data": "2026-12-09",
           "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-09",
+          "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572"
         }
       ],
       "criterio_promocao": "CI verde em Windows e Linux com as operações de atualização e exclusão",
@@ -1400,6 +1424,12 @@
           "data": "2026-12-09",
           "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-09",
+          "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572"
         }
       ],
       "limitacoes": [
@@ -1744,6 +1774,12 @@
           "data": "2026-12-09",
           "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-09",
+          "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572"
         }
       ],
       "limitacoes": [
@@ -1761,7 +1797,7 @@
       "id": "INTERFACE-DISPATCH",
       "titulo": "Despachante de operações das interfaces",
       "area": "interfaces",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "pausado",
       "depende_de": [
         "ACL-CONCESSOES"
@@ -1836,13 +1872,19 @@
           "data": "2026-12-09",
           "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-09",
+          "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572"
         }
       ],
       "limitacoes": [
         "Operador vem da composição injetada (executarCli); resolução de identidade confiável no executável não decidida",
         "Sem composição de mesa e operador a operação é recusada"
       ],
-      "criterio_promocao": "CI verde em Windows e Linux; resolver operador e banco no executável com identidade confiável e abrir a mesa real autorizada",
+      "criterio_promocao": "validação física autorizada (PU-01) com restauração observada",
       "proximo_passo": "Subir a branch para o CI; o executável obtém operador e banco por ambiente, e a mesa depende de PU-01",
       "pendencias_usuario": []
     },
@@ -2335,8 +2377,8 @@
       "id": "HARNESS-AVALIACAO",
       "titulo": "Avaliação repetível de interpretação",
       "area": "harness",
-      "nivel": "proposto",
-      "andamento": "proximo",
+      "nivel": "simulado",
+      "andamento": "pausado",
       "depende_de": [
         "HARNESS-SEMANTICA"
       ],
@@ -2345,9 +2387,26 @@
         "docs/arquitetura.md"
       ],
       "limitacoes": [
-        "Ferramenta, alvo e parâmetros devem ser verificados de forma determinística, sem LLM como única validação"
+        "Corpus fictício; sem frases reais do piloto",
+        "Sem limiares de aceite nem orçamento; avaliação por provedor e versão pendente",
+        "Mede estrutura da proposta, não a qualidade geral do modelo"
       ],
-      "proximo_passo": "Definir cenários com ambiguidade, permissões e falhas"
+      "proximo_passo": "Definir limiares e o corpus real do piloto; ligar ao adapter Jev com consentimento (PU-03, PU-04)",
+      "codigo": [
+        "src/aplicacao/avaliar-interpretacao.js"
+      ],
+      "testes": [
+        "test/aplicacao/avaliar-interpretacao.test.js",
+        "test/fixtures/interpretacao-rotulada.js"
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-09",
+          "descricao": "Avaliador de frases rotuladas com intérprete injetado: mede omissões, ações indevidas, duplicações, ordem, falsos positivos, respostas inválidas e latência; corpus de 14 frases em 11 categorias e 7 testes, inclusive um intérprete ingênuo que o avaliador reprova"
+        }
+      ],
+      "criterio_promocao": "CI verde em Windows e Linux; ligar o avaliador a um intérprete real (Jev) quando o PU-03 e o PU-04 forem decididos"
     },
     {
       "id": "HARNESS-PROPOSTA-MUTE",
@@ -3265,7 +3324,7 @@
       "id": "GESTAO-CADASTROS-CLI",
       "titulo": "Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI",
       "area": "interfaces",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "pausado",
       "depende_de": [
         "INTERFACE-DISPATCH",
@@ -3322,6 +3381,12 @@
           "tipo": "teste_local",
           "data": "2026-12-09",
           "descricao": "PU-22: inativar e reativar pessoa e equipamento no lugar de excluir, listas só com ativos, recusa em novos eventos, equipes e associações e preservação dos eventos existentes; a gestão pela CLI deixa de usar a ACL (decisão do usuário); 18 testes de gestão"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-09",
+          "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572"
         }
       ],
       "limitacoes": [
@@ -3330,7 +3395,7 @@
         "Inativação não bloqueia editar as opções de uma pessoa inativa"
       ],
       "criterio_promocao": "CI verde em Windows e Linux com a inativação e a gestão sem ACL",
-      "proximo_passo": "Subir a branch para o CI; depois ligar a gestão ao script de instalação",
+      "proximo_passo": "Ligar a gestão ao script de instalação; impedir editar as opções de uma pessoa inativa",
       "pendencias_usuario": []
     }
   ],

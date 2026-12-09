@@ -2,7 +2,7 @@
 nome: "Harness comum de interpretação"
 resumo: "Contratos propostos de contexto, interpretação e propostas independentes de provedor."
 status: "em_construcao"
-ultima_alteracao: "2026-12-08"
+ultima_alteracao: "2026-12-09"
 links_referencia: ["../arquitetura.md", "../plano-de-execucao.md", "dominio/eventos/evento.md", "dominio/mesa/envio.md", "aplicacao/executor-operacoes.md", "integracoes/adapters/jev.md", "https://json-schema.org/specification"]
 ---
 ## Situação atual
@@ -101,6 +101,14 @@ O preflight recebe pedido, catálogo, retrato e resposta comum para validação 
 O preflight aceita somente resposta `proposta`; exige os campos documentados do pedido, correlação dos IDs, versão `harness.v1`, retrato com `retrato_id` correspondente e lista de entidades. Para esta fila, uma origem `transcricao` exige `origem_voz` não nula e resolvida no retrato; texto digitado pode ter origem nula. Para esta fila, exige retrato e catálogo `completa_no_escopo`; versões parciais impedem provar cobertura e unicidade dentro do escopo. Valida o catálogo inteiro conforme seus campos estruturais documentados, IDs globais únicos e nomes de parâmetros únicos; exige operação e parâmetros conhecidos, todos os obrigatórios presentes, nenhum parâmetro adicional e tipo estrutural correspondente por ação. Tipos verificáveis são texto, número finito, inteiro, booleano, enum como escalar JSON, objeto, lista e referência local. No recorte experimental proposto para escalares, `null` só é aceito quando `nulo_permitido` for literalmente `true`: presença com `null` satisfaz obrigatoriedade e o valor nulo não é submetido a enum ou limites numéricos; a declaração das demais restrições ainda deve ser válida. Para referência, objeto e lista, `null` continua recusado até existirem contratos e validação próprios. Referência não nula exige objeto fechado `{tipo,id,escopo}`, tipo esperado e correspondência única no retrato. O resultado válido inclui o plano estrutural e a tabela de resoluções, sem modificar entradas. A aceitação estrutural e semântica não concede autorização nem prova que uma operação concreta suporte valor nulo.
 
 Limite deliberado: a função não interpreta restrições livres de `restricoes` para provar membro de enum, unidade, faixa numérica, nulidade, nem aplica JSON Schema aninhado de objeto/lista; esses formatos precisam de contrato executável antes de validação completa. O valor de catálogo `confirmacao: "exigida"` permanece apenas um dado estrutural histórico e não faz este preflight pedir aprovação; a decisão vigente é encaminhar pedidos completos ao executor sem confirmação adicional, mantendo ACL e revalidação nesse componente. Assim, aprovação estrutural não comprova validade semântica, autorização, consentimento vigente, capacidade, revisão ou segurança do despacho. A fila simulada continua exigindo sua autorização injetada por ação e não deve ser conectada a efeitos reais.
+
+### Avaliação local de interpretação com frases rotuladas
+
+`avaliarInterpretacao({ casos, interpretar, agora? })` mede um intérprete injetado contra casos rotulados; não chama provedor, não consulta ACL e não executa ações. Cada caso tem `id` único, `texto`, `categoria` e `esperado`: lista de ações `{ operacao_id, parametros }` ou `duvida` quando nada deve ser proposto. O intérprete recebe só `id` e `texto`, nunca o esperado, e devolve `{ estado: "proposta", acoes }` ou `{ estado: "duvida" }`; erro lançado ou qualquer outra forma conta como resposta inválida e não interrompe a avaliação.
+
+A comparação ignora a ordem das chaves dos parâmetros e distingue: ação omitida, ação indevida (inclusive valor diferente), duplicação, ordem trocada com o conjunto correto, omissão total (`duvida` ou proposta vazia quando havia ação), falso positivo (ação onde se esperava `duvida`) e resposta inválida. O relatório traz totais, contagem por categoria e a latência (p50, p95 e máximo) medida com relógio injetável.
+
+O corpus de fixture cobre frase simples, várias ações, verbo implícito, paráfrase, valores invertidos, referência implícita, fonte homônima, fora do escopo, nível omitido, negação, condição sem suporte e comentário. Mede a estrutura da proposta, não a qualidade geral do modelo. Limiares de aceite, orçamento e a avaliação separada por provedor e versão seguem pendentes, assim como o corpus real do piloto.
 
 ## Fronteiras e evidências
 

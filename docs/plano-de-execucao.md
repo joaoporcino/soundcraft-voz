@@ -88,13 +88,13 @@ A CLI recebe comando tipado (sem LLM), autoriza com ACL em banco de arquivo, exe
 | [ESCOLHA-RETORNO-LOCAL](estado/entregas.md#escolha-retorno-local) | Cadastro de músicos e escolha local de retorno | simulado | bloqueado |
 | [BANCO-LOCAL-ARQUIVO](estado/entregas.md#banco-local-arquivo) | Banco local SQLite em arquivo | ci | bloqueado |
 | [PERSIST-ACESSO](estado/entregas.md#persist-acesso) | Persistência de concessões em SQLite | ci | concluido |
-| [ACL-CONCESSOES](estado/entregas.md#acl-concessoes) | Concessões de acesso e administração | simulado | pausado |
+| [ACL-CONCESSOES](estado/entregas.md#acl-concessoes) | Concessões de acesso e administração | ci | pausado |
 | [MESA-CAPACIDADE](estado/entregas.md#mesa-capacidade) | Avaliação de capacidade declarada da mesa | ci | bloqueado |
 | [DOMINIO-ENVIO](estado/entregas.md#dominio-envio) | Intenções puras de nível e mute de envio | ci | bloqueado |
 | [EXECUTOR-MUTE-ENVIO](estado/entregas.md#executor-mute-envio) | Executor isolado de mute de envio | ci | bloqueado |
-| [INTERFACE-DISPATCH](estado/entregas.md#interface-dispatch) | Despachante de operações das interfaces | simulado | pausado |
+| [INTERFACE-DISPATCH](estado/entregas.md#interface-dispatch) | Despachante de operações das interfaces | ci | pausado |
 | [SOUNDCRAFT-FADER-CANAL](estado/entregas.md#soundcraft-fader-canal) | Fader principal de canal pelo adapter | ci | bloqueado |
-| [GESTAO-CADASTROS-CLI](estado/entregas.md#gestao-cadastros-cli) | Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI | simulado | pausado |
+| [GESTAO-CADASTROS-CLI](estado/entregas.md#gestao-cadastros-cli) | Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI | ci | pausado |
 
 ### M3 — Comando por texto interpretado por LLM (proximo)
 
@@ -118,7 +118,7 @@ Texto livre é interpretado por um provedor LLM real configurado no harness e ex
 | [HARNESS-RETRATO](estado/entregas.md#harness-retrato) | Retrato parcial autorizado do evento | ci | proximo |
 | [LLM-PORTA](estado/entregas.md#llm-porta) | Porta comum de interpretação com provedores | ci | proximo |
 | [LLM-PROVEDOR-REAL](estado/entregas.md#llm-provedor-real) | Provedor LLM real configurado | proposto | proximo |
-| [HARNESS-AVALIACAO](estado/entregas.md#harness-avaliacao) | Avaliação repetível de interpretação | proposto | proximo |
+| [HARNESS-AVALIACAO](estado/entregas.md#harness-avaliacao) | Avaliação repetível de interpretação | simulado | pausado |
 | [RETORNO-TEXTO-ACL](estado/entregas.md#retorno-texto-acl) | Ajuste de retorno por texto com concessões | simulado | proximo |
 | [JEV-CHOICE-ACOES](estado/entregas.md#jev-choice-acoes) | Loop de interpretação com Jev Choice | simulado | proximo |
 

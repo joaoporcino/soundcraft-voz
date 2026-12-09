@@ -44,7 +44,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [ACL-CAMPOS](#acl-campos) | Projeção de campos autorizados | ci | pausado |
-| [ACL-CONCESSOES](#acl-concessoes) | Concessões de acesso e administração | simulado | pausado |
+| [ACL-CONCESSOES](#acl-concessoes) | Concessões de acesso e administração | ci | pausado |
 
 ### Área cadastros
 
@@ -73,7 +73,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
-| [HARNESS-AVALIACAO](#harness-avaliacao) | Avaliação repetível de interpretação | proposto | proximo |
+| [HARNESS-AVALIACAO](#harness-avaliacao) | Avaliação repetível de interpretação | simulado | pausado |
 | [HARNESS-FILA](#harness-fila) | Fila sequencial de ações | ci | proximo |
 | [HARNESS-PREFLIGHT](#harness-preflight) | Preflight e resolução de referências de lote | ci | proximo |
 | [HARNESS-PROPOSTA-MUTE](#harness-proposta-mute) | Fluxo experimental de proposta de mute | ci | pausado |
@@ -108,9 +108,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [APP-COMPOSICAO](#app-composicao) | Composição da aplicação | fisico | em_andamento |
 | [ESCOLHA-RETORNO-LOCAL](#escolha-retorno-local) | Cadastro de músicos e escolha local de retorno | simulado | bloqueado |
 | [EXECUTOR-MUTE-ENVIO](#executor-mute-envio) | Executor isolado de mute de envio | ci | bloqueado |
-| [GESTAO-CADASTROS-CLI](#gestao-cadastros-cli) | Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI | simulado | pausado |
+| [GESTAO-CADASTROS-CLI](#gestao-cadastros-cli) | Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI | ci | pausado |
 | [INTERFACE-CLI](#interface-cli) | CLI da reconstrução | fisico | em_andamento |
-| [INTERFACE-DISPATCH](#interface-dispatch) | Despachante de operações das interfaces | simulado | pausado |
+| [INTERFACE-DISPATCH](#interface-dispatch) | Despachante de operações das interfaces | ci | pausado |
 | [INTERFACE-WEB](#interface-web) | Interface web de operação | proposto | pausado |
 | [PILOTO-CONFIG](#piloto-config) | Configuração do piloto em arquivo | simulado | proximo |
 
@@ -507,7 +507,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### ACL-CONCESSOES
 
 - **Título:** Concessões de acesso e administração
-- **Nível/andamento:** simulado / pausado
+- **Nível/andamento:** ci / pausado
 - **Depende de:** PERSIST-ACESSO
 - **Especificação:** [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md), [docs/especificacoes/dominio/acesso/permissao.md](../especificacoes/dominio/acesso/permissao.md), [docs/especificacoes/dominio/acesso/regra-acesso.md](../especificacoes/dominio/acesso/regra-acesso.md)
 - **Código:** [src/dominio/acesso/avaliar-concessao.js](../../src/dominio/acesso/avaliar-concessao.js), [src/aplicacao/acesso-concessoes.js](../../src/aplicacao/acesso-concessoes.js), [src/aplicacao/administrar-acesso-concessoes.js](../../src/aplicacao/administrar-acesso-concessoes.js), [src/aplicacao/acesso-local-persistido.js](../../src/aplicacao/acesso-local-persistido.js), [src/aplicacao/perfis-iniciais.js](../../src/aplicacao/perfis-iniciais.js)
@@ -518,6 +518,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-08 — teste_local: Fábrica de acesso por operação sobre o banco local em arquivo: papéis do participante do evento, regras persistidas e reabertura; revogação no meio da operação nega antes de aplicar; nova operação lê a ACL atual; 5 testes
   - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216))
   - 2026-12-09 — teste_local: Perfis iniciais do PU-05 (administrador, dirigente e músico com herança) materializados na ACL por semeadura idempotente; 6 testes cobrem o que cada perfil pode e não pode
+  - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572))
 - **Limitações:**
   - Os alvos do auxiliar de cada músico vêm do cadastro da instalação (PU-21); sem eles só administrador e dirigente têm concessões
   - A semeadura é por evento e materializa a herança; mudar um perfil exige semear de novo
@@ -622,6 +623,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-29 — teste_local: Criação exclusiva, recusa de arquivo existente, reabertura, integridade e rollback em arquivos temporários
   - 2026-12-08 — teste_local: Windows, Node 24.21: abertura por URI mode=rw sem criação (ausente não é criado), sonda de ambiente com falha fechada, troca de arquivo entre conferência e abertura e após a reserva recusadas sem alterar o substituto, ligação simbólica recusada (teste pulado sem permissão); 10 testes do banco, 181 de integrações
   - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216))
+  - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572))
 - **Limitações:**
   - Sem migração, instalador, recuperação de falha de energia ou suporte multiprocesso
   - CHECK e collation não verificados
@@ -676,6 +678,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-28 — teste_local: Cadastro e recuperação da porta padrão com FK e transação
   - 2026-12-08 — teste_local: atualizarEquipamento (nome) preservando portas; testes sobre o banco local em arquivo
   - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216))
+  - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572))
 - **Limitações:**
   - Conexões entre portas não persistidas
 - **Critério de promoção:** CI verde em Windows e Linux com as operações de atualização e exclusão
@@ -694,6 +697,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-28 — teste_local: Equipe e vínculos de integrante e papel; papel habitual não vira papel ativo
   - 2026-12-08 — teste_local: excluirEquipe removendo vínculos de integrantes sem excluir pessoas e papéis; testes sobre o banco local em arquivo
   - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216))
+  - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572))
 - **Critério de promoção:** CI verde em Windows e Linux com as operações de atualização e exclusão
 - **Próximo passo:** Nenhuma ação imediata
 
@@ -726,6 +730,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-28 — teste_local: Papel, pessoa e opções com FK para equipamentos; consultas recusam órfãs
   - 2026-12-08 — teste_local: atualizarPessoa (nome) com validação do domínio; testes sobre o banco local em arquivo
   - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216))
+  - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572))
 - **Limitações:**
   - Exclusão de pessoa com uso individual sem política
 - **Critério de promoção:** CI verde em Windows e Linux com as operações de atualização e exclusão
@@ -734,12 +739,19 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### HARNESS-AVALIACAO
 
 - **Título:** Avaliação repetível de interpretação
-- **Nível/andamento:** proposto / proximo
+- **Nível/andamento:** simulado / pausado
 - **Depende de:** HARNESS-SEMANTICA
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/arquitetura.md](../arquitetura.md)
+- **Código:** [src/aplicacao/avaliar-interpretacao.js](../../src/aplicacao/avaliar-interpretacao.js)
+- **Testes:** [test/aplicacao/avaliar-interpretacao.test.js](../../test/aplicacao/avaliar-interpretacao.test.js), [test/fixtures/interpretacao-rotulada.js](../../test/fixtures/interpretacao-rotulada.js)
+- **Evidências:**
+  - 2026-12-09 — teste_local: Avaliador de frases rotuladas com intérprete injetado: mede omissões, ações indevidas, duplicações, ordem, falsos positivos, respostas inválidas e latência; corpus de 14 frases em 11 categorias e 7 testes, inclusive um intérprete ingênuo que o avaliador reprova
 - **Limitações:**
-  - Ferramenta, alvo e parâmetros devem ser verificados de forma determinística, sem LLM como única validação
-- **Próximo passo:** Definir cenários com ambiguidade, permissões e falhas
+  - Corpus fictício; sem frases reais do piloto
+  - Sem limiares de aceite nem orçamento; avaliação por provedor e versão pendente
+  - Mede estrutura da proposta, não a qualidade geral do modelo
+- **Critério de promoção:** CI verde em Windows e Linux; ligar o avaliador a um intérprete real (Jev) quando o PU-03 e o PU-04 forem decididos
+- **Próximo passo:** Definir limiares e o corpus real do piloto; ligar ao adapter Jev com consentimento (PU-03, PU-04)
 
 ### HARNESS-FILA
 
@@ -1082,6 +1094,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-08 — teste_local: Executor generalizado para mute e nível de canal e envio (canal na saída fixa principal), com ACL por operação e revalidação por revisão; coberto pelos 8 e2e da CLI com banco em arquivo e mesa simulada
   - 2026-12-08 — teste_local: Escopo por topologia observada nos comandos de mesa: topologia indisponível, vínculo estéreo e AUX em modo matriz negam com escopo_negado sem efeito (e2e cli-mesa-acl)
   - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216))
+  - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572))
 - **Limitações:**
   - Autorização por ACL persistida; a mesa é dublê em memória e a corrida entre a última verificação e o efeito continua aberta
   - Canal modelado como saída fixa 'principal' (decisão provisória)
@@ -1092,7 +1105,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### GESTAO-CADASTROS-CLI
 
 - **Título:** Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI
-- **Nível/andamento:** simulado / pausado
+- **Nível/andamento:** ci / pausado
 - **Depende de:** INTERFACE-DISPATCH, BANCO-LOCAL-ARQUIVO
 - **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/aplicacao/catalogo-gestao-cadastros.js](../../src/aplicacao/catalogo-gestao-cadastros.js), [src/integracoes/exclusao-cadastros-sqlite.js](../../src/integracoes/exclusao-cadastros-sqlite.js), [src/integracoes/inativos-sqlite.js](../../src/integracoes/inativos-sqlite.js)
@@ -1105,12 +1118,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-08 — teste_local: ACL sempre exigida na gestão, sem modo de bootstrap: negação sem concessão ou sem ACL composta e após revogação, também no executável em subprocesso com banco semeado por fixture
   - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216))
   - 2026-12-09 — teste_local: PU-22: inativar e reativar pessoa e equipamento no lugar de excluir, listas só com ativos, recusa em novos eventos, equipes e associações e preservação dos eventos existentes; a gestão pela CLI deixa de usar a ACL (decisão do usuário); 18 testes de gestão
+  - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572))
 - **Limitações:**
   - Sem autenticação administrativa: o operador local é confiável (PU-16)
   - Regras da ACL que citam um papel excluído permanecem, pois a ACL referencia o papel por identificador sem chave estrangeira
   - Inativação não bloqueia editar as opções de uma pessoa inativa
 - **Critério de promoção:** CI verde em Windows e Linux com a inativação e a gestão sem ACL
-- **Próximo passo:** Subir a branch para o CI; depois ligar a gestão ao script de instalação
+- **Próximo passo:** Ligar a gestão ao script de instalação; impedir editar as opções de uma pessoa inativa
 
 ### INTERFACE-CLI
 
@@ -1145,7 +1159,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INTERFACE-DISPATCH
 
 - **Título:** Despachante de operações das interfaces
-- **Nível/andamento:** simulado / pausado
+- **Nível/andamento:** ci / pausado
 - **Depende de:** ACL-CONCESSOES
 - **Especificação:** [docs/especificacoes/interfaces/indice.md](../especificacoes/interfaces/indice.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/interfaces/dispatch-operacoes.js](../../src/interfaces/dispatch-operacoes.js), [src/aplicacao/catalogo-operacoes-mesa.js](../../src/aplicacao/catalogo-operacoes-mesa.js), [src/aplicacao/composicao-operacoes-mesa.js](../../src/aplicacao/composicao-operacoes-mesa.js)
@@ -1159,10 +1173,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-08 — teste_local: Quatro operações de mesa registradas no catálogo comum com exposição na CLI (mesa envio|canal mute|nivel), operador e ACL persistida compostos fora dos argumentos; ajuda sem execução, negação sem efeito, revogação entre invocações, argumentos inválidos com código 2
   - 2026-12-08 — teste_local: Escopo por topologia observada nos comandos de mesa: topologia indisponível, vínculo estéreo e AUX em modo matriz negam com escopo_negado sem efeito (e2e cli-mesa-acl)
   - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216))
+  - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572))
 - **Limitações:**
   - Operador vem da composição injetada (executarCli); resolução de identidade confiável no executável não decidida
   - Sem composição de mesa e operador a operação é recusada
-- **Critério de promoção:** CI verde em Windows e Linux; resolver operador e banco no executável com identidade confiável e abrir a mesa real autorizada
+- **Critério de promoção:** validação física autorizada (PU-01) com restauração observada
 - **Próximo passo:** Subir a branch para o CI; o executável obtém operador e banco por ambiente, e a mesa depende de PU-01
 
 ### INTERFACE-WEB
