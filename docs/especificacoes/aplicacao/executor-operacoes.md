@@ -2,12 +2,12 @@
 nome: "Executor de operações autorizadas"
 resumo: "Contrato proposto para aplicar autorização e coordenar operações expostas em qualquer interface."
 status: "em_construcao"
-ultima_alteracao: "2026-12-08"
+ultima_alteracao: "2026-12-09"
 links_referencia: ["../dominio/acesso/gestao-acesso.md", "../dominio/acesso/permissao.md", "../dominio/acesso/regra-acesso.md", "../../arquitetura.md"]
 ---
 ## Situação atual
 
-- Entregas: EXECUTOR-MUTE-ENVIO, HARNESS-FILA
+- Entregas: EXECUTOR-MUTE-ENVIO, HARNESS-FILA, MESA-MUTE-CONTRIBUICOES
 
 # Executor de operações autorizadas
 
@@ -33,7 +33,7 @@ O [código experimental](../../../src/aplicacao/processar-proposta-mute-experime
 
 ### Operações de mesa de M2 pela CLI (simulado)
 
-`executarOperacaoMesa` generaliza o experimento para quatro operações registradas no catálogo comum com exposição na CLI: `mute_envio_mesa`, `nivel_envio_mesa`, `mute_canal_mesa` e `nivel_canal_mesa`. Os parâmetros são `mesa`, `canal`, `saida` (somente envio) e `mute` ou `nivel` com `unidade`. Canal usa a saída fixa `principal` no modelo de envio, **decisão provisória**; a consulta de ACL de canal usa o alvo `{mesa, canal}`. O ID da operação é a permissão consultada.
+`executarOperacaoMesa` recebe os [pedidos de mute por contribuição](mesa/mute-contribuicoes.md) e os ajustes de nível publicados na CLI. No mute, a permissão é escolhida pelo destino. No ajuste de nível, o canal ainda usa a saída fixa `principal` no modelo de envio como decisão provisória, com permissão `nivel_canal_mesa` e alvo `{mesa, canal}`. Nível de envio consulta `nivel_envio_mesa` com a saída explícita.
 
 O operador vem do contexto confiável da composição, nunca dos argumentos. A composição resolve o contexto da ACL como o último evento registrado e os papéis do operador como os papéis dele nesse evento. Cada invocação cria um acesso próprio: a primeira consulta fixa a revisão da ACL persistida e as seguintes só valem se ela não mudou; mudança no meio da operação nega o efeito. Sem operador, mesa ou ACL compostos, a operação é recusada sem efeito. Resultados e códigos de saída seguem a [especificação da CLI](../interfaces/cli/especificacao.md): `aplicado_simulado` conclui com 0; qualquer outro resultado conclui com 1.
 

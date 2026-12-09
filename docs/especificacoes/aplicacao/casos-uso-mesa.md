@@ -2,14 +2,12 @@
 nome: "Casos de uso da mesa de som"
 resumo: "Catálogo proposto de casos de uso para consultar e operar mesas de som, com dependências, proteções e limitações."
 status: "em_construcao"
-ultima_alteracao: "2026-11-26"
+ultima_alteracao: "2026-12-09"
 links_referencia: ["../../arquitetura.md", "../../plano-de-execucao.md", "executor-operacoes.md", "../integracoes/capacidade-mesa.md", "../dominio/mesa/equipamento-mesa.md", "../dominio/inventario-metodos.md", "../../referencias/Manual.pdf"]
 ---
 ## Situação atual
 
-- Estado: catálogo de casos de uso propostos e incompletos para o modelo futuro; não é catálogo executável nem declaração de implementação ou disponibilidade.
-- Integração: interfaces usam o executor autorizado; casos de uso coordenam entidades, repositórios e porta de controle, com adapter por mesa. A proteção geral proposta ainda não está implementada como fronteira universal.
-- Validação: análise documental dos contratos propostos e do manual Ui24R v1.0, especialmente seções 4–8; nenhum caso foi testado nesta entrega, nem foi acessada mesa física. O código atual pode possuir operações com outros contratos: consultar `docs/sistema-atual/` antes de afirmar equivalência.
+- Entregas: MESA-MUTE-CONTRIBUICOES
 
 # Casos de uso da mesa de som
 
@@ -55,7 +53,7 @@ Cada linha depende do fluxo comum e dos contratos referenciados; `entrada` inclu
 | MESA-04 — Ajustar fader geral | Saída e nível absoluto ou variação, com unidade; coordenar [saída](../dominio/mesa/saida-digital.md). | Não confundir com contribuição individual; verificar vínculos e efeitos sobre alvos. Nem toda via USB possui fader geral. |
 | MESA-05 — Ajustar ganho de entrada | Canal e ganho absoluto ou variação, com unidade; coordenar [canal](../dominio/mesa/canal.md) e capacidade aplicável. | Ganho de entrada não é fader; origem, limites, resolução, efeitos e identificação dependem do equipamento. Vínculo pode afetar outros membros somente quando comprovado. |
 | MESA-06 — Ajustar pan ou balance | Canal, destino e posição pretendida; identificar controle principal de [canal](../dominio/mesa/canal.md) ou controle próprio de [envio](../dominio/mesa/envio.md), se suportado. | Não criar duas fontes para o mesmo controle. A independência do pan AUX na Ui24R permanece sem confirmação; não inferir suporte pelo simples vínculo estéreo. Escala e comportamento mono/estéreo pendentes. |
-| MESA-07 — Controlar mute e solo | Alvo, escopo (canal, envio, saída ou solo) e estado pretendido; política global de herança é variante distinta com alvos identificados. | Mute de envio não é mute de canal; interação pré/pós, grupos e solos depende da mesa. Operações globais pertencem a MESA-15; não presumir restauração. |
+| MESA-07 — Controlar mute e solo | [Mute da contribuição](mesa/mute-contribuicoes.md) recebe um canal, as mixagens selecionadas e o estado desejado. | Solo, mute geral de saída e política de herança têm efeitos próprios. A interação com pré/pós e grupos depende da mesa. |
 | MESA-08 — Configurar ponto de envio | Canal e saída para pré/pós-fader, ou escopo explícito para ponto de processamento; coordenar [envio](../dominio/mesa/envio.md). | Pré-fader e pré-processamento são distintos; opções e efeitos variam. Não assumir ausência de filtros por selecionar PRE. Falta método de domínio para propor alteração do ponto de processamento. |
 
 ### Processamento e roteamento

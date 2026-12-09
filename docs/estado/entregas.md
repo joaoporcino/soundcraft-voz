@@ -19,6 +19,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [DOMINIO-ENVIO](#dominio-envio) | Intenções puras de nível e mute de envio | ci | bloqueado |
 | [MESA-CAPACIDADE](#mesa-capacidade) | Avaliação de capacidade declarada da mesa | ci | bloqueado |
 | [MESA-FADER-ENVIO-SIMULADO](#mesa-fader-envio-simulado) | Fader de envio simulado com limites por capacidade | ci | pausado |
+| [MESA-MUTE-CONTRIBUICOES](#mesa-mute-contribuicoes) | Mute de um canal nas mixagens selecionadas | simulado | proximo |
 | [MESA-PREPOS-SIMULADO](#mesa-prepos-simulado) | Pré/pós-fader de envio simulado | ci | pausado |
 | [MESA-SIMULADA](#mesa-simulada) | Mesa simulada de mute | ci | pausado |
 | [MESA-UI-WS-SIMULADA](#mesa-ui-ws-simulada) | Mesa Ui simulada por WebSocket com estado e persistência | simulado | pausado |
@@ -183,6 +184,22 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Escala real, menos infinito e fader relativo não definidos
 - **Critério de promoção:** ser substituído pelo fluxo real de SOUNDCRAFT-FADER-ENVIO em M2 ou descartado
 - **Próximo passo:** Manter como referência de contrato
+
+### MESA-MUTE-CONTRIBUICOES
+
+- **Título:** Mute de um canal nas mixagens selecionadas
+- **Nível/andamento:** simulado / proximo
+- **Depende de:** EXECUTOR-MUTE-ENVIO, INTERFACE-DISPATCH
+- **Especificação:** [docs/especificacoes/aplicacao/mesa/mute-contribuicoes.md](../especificacoes/aplicacao/mesa/mute-contribuicoes.md), [docs/especificacoes/aplicacao/casos-uso-mesa.md](../especificacoes/aplicacao/casos-uso-mesa.md), [docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md](../especificacoes/aplicacao/casos-uso-mesa-detalhados.md), [docs/especificacoes/aplicacao/executor-operacoes.md](../especificacoes/aplicacao/executor-operacoes.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
+- **Código:** [src/aplicacao/casos-de-uso/mesa/definir-mute-contribuicao.js](../../src/aplicacao/casos-de-uso/mesa/definir-mute-contribuicao.js)
+- **Testes:** [test/aplicacao/executar-mute-envio.test.js](../../test/aplicacao/executar-mute-envio.test.js), [test/interfaces/cli-mesa-acl-e2e.test.js](../../test/interfaces/cli-mesa-acl-e2e.test.js)
+- **Evidências:**
+  - 2026-12-09 — teste_local: CLI e fachada do harness despacham o mesmo mute tipado para principal e AUX. Os testes conferem destinos preservados, concessão para principal em todas as entradas, revogação no lote e parada em entrega incerta. (`test/interfaces/cli-mesa-acl-e2e.test.js`)
+- **Limitações:**
+  - O harness aceita o pedido tipado pela fachada. A interpretação de texto livre ainda está restrita ao nível no retorno.
+  - Equipamento com herança de mute em envios pós-fader exige verificação de escopo antes de ser composto.
+- **Critério de promoção:** CI verde em Windows e Linux cobrindo o mute por destino e a revalidação de ACL dentro do lote
+- **Próximo passo:** Registrar CI e validar a independência do mute por destino ao compor o adapter físico
 
 ### MESA-PREPOS-SIMULADO
 
@@ -1099,7 +1116,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572))
 - **Limitações:**
   - Autorização por ACL persistida; a mesa é dublê em memória e a corrida entre a última verificação e o efeito continua aberta
-  - Canal modelado como saída fixa 'principal' (decisão provisória)
+  - O ajuste de nível de canal ainda usa a saída fixa 'principal' como decisão provisória
 - **Critério de promoção:** validação física autorizada (PU-01) com restauração observada
 - **Próximo passo:** Compor a porta real do adapter na composição da CLI quando houver mesa autorizada
 - **Bloqueio:** Executor pronto e verde no CI; compor a porta real do adapter exige mesa autorizada para teste físico (PU-01).

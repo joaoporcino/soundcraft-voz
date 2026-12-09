@@ -2,12 +2,12 @@
 nome: "Casos de uso da mesa — especificações detalhadas"
 resumo: "Contratos propostos para os casos de uso da mesa, rastreados ao índice UI-V do adapter; sem implementação declarada."
 status: "em_construcao"
-ultima_alteracao: "2026-11-30"
+ultima_alteracao: "2026-12-09"
 links_referencia: ["formato-caso-uso.md", "casos-uso-mesa.md", "matriz-funcoes-ui24r.md", "executor-operacoes.md", "../integracoes/capacidade-mesa.md", "../../referencias/Manual.pdf"]
 ---
 ## Situação atual
 
-- Entregas: SOUNDCRAFT-PONTOS-ENVIO, MESA-FADER-ENVIO-SIMULADO, MESA-PREPOS-SIMULADO
+- Entregas: SOUNDCRAFT-PONTOS-ENVIO, MESA-FADER-ENVIO-SIMULADO, MESA-PREPOS-SIMULADO, MESA-MUTE-CONTRIBUICOES
 
 # Casos de uso detalhados
 
@@ -180,19 +180,21 @@ Essa conferência documental não substitui a revisão de cada operação desdob
 
 ## MESA-07 — Controlar mute e solo
 
+O [mute da contribuição](mesa/mute-contribuicoes.md) cobre o canal na principal e nos AUX em um contrato por mixagem. As demais variantes estão abaixo.
+
 | Campo | Especificação |
 | --- | --- |
 | Identificador e estado | MESA-07; `proposto_incompleto`. |
-| Objetivo e atores | Pessoa autorizada silencia ou monitora um alvo, ou desfaz a ação, quando suportado. |
+| Objetivo e atores | Pessoa autorizada silencia uma mixagem inteira, seleciona um alvo de monitoração ou configura a herança do mute na mesa, quando suportado. |
 | Fonte e domínio | [Manual local](../../referencias/Manual.pdf) §4.2 p.39 e §5.5 p.62 e [manual inglês](https://www.harmanaudio.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwce13b735/pdfs/Soundcraft_ui24r_Manual_V1.0_Web.pdf) §10.0 p.102; [canal](../dominio/mesa/canal.md) `configurarMute` e [envio](../dominio/mesa/envio.md) `configurarMuteEnvio`; solo sem contrato próprio. |
-| Entrada | Mesa, tipo e referência do alvo, operação explícita de mute/unmute, solo ou configuração de herança de mute, com estado desejado e escopo identificável; tipo de solo e interação pendentes. |
-| Pré-condições | Capacidade específica, ACL e estado/roteamento necessários conhecidos; canal, envio e saída são alvos diferentes. |
+| Entrada | Mesa, tipo e referência do alvo, operação de mute geral de saída, solo ou configuração de herança de mute, com estado desejado e escopo identificável. |
+| Pré-condições | Capacidade específica, estado e roteamento conhecidos. O executor valida a autorização. |
 | Fluxo | Executor autoriza; caso valida alvo, grupo e efeitos conhecidos, revalida e despacha porta tipada; lê resultado quando possível. |
 | Autorização e confirmação | Verificar ação e alvo, inclusive efeitos de grupo, fone ou master; política global de herança requer autorização sobre os envios afetados. Sem confirmação adicional. |
 | Resultado e falhas | Devolver negação, erro, cancelamento, conflito, enviado, observado ou desconhecido; não atribuir mute a todos os destinos sem evidência. |
 | Concorrência e efeitos | Ações em grupos e PRE/POST podem alterar efeito; múltiplos clientes e solos concorrentes exigem revalidação. A opção de herança descrita na Ui24R aplica-se aos envios AUX pós-fader; não generalizar nem presumir mesmo alcance em outra versão. |
-| Critérios de validação | Simular mute de canal e envio separados, solo único/múltiplo se suportado, ACL negada, grupo sobreposto, cancelamento e falha. Recusar alvo ou modo de solo incompatível. Simular herança global ligada/desligada com envios pré e pós-fader e autorização parcial. |
-| Variantes UI-V, estado e próximo passo | Índice do adapter: UI-V008, UI-V087, UI-V117 ([detalhes](../integracoes/adapters/soundcraft-ui.md#índice-de-casos-e-variantes-investigadas)). Estado: todas permanecem pendentes de contrato tipado, confirmação de capacidade do equipamento/firmware e adapter, e teste simulado específico. Próximo passo de MESA-07: resolver e registrar: Contrato de solo, herança de mute, semântica de grupos, políticas de confirmação e fontes confiáveis de estado. |
+| Critérios de validação | Simular solo único/múltiplo se suportado, ACL negada, grupo sobreposto, cancelamento e falha. Recusar alvo ou modo de solo incompatível. Simular herança global ligada/desligada com envios pré e pós-fader e autorização parcial. |
+| Variantes UI-V, estado e próximo passo | Índice do adapter: UI-V008, UI-V087, UI-V117 ([detalhes](../integracoes/adapters/soundcraft-ui.md#índice-de-casos-e-variantes-investigadas)). Fechar contrato de solo, herança de mute, semântica de grupos e fontes confiáveis de estado. |
 | Pendências | Contrato de solo, herança de mute, semântica de grupos, políticas de confirmação e fontes confiáveis de estado. |
 
 ## MESA-08 — Configurar ponto de envio

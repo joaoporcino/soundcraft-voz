@@ -115,7 +115,7 @@ test("rejeita catálogo inválido antes de produzir ajuda ou aceitar execução"
   assert.throws(() => criar([alterarParametros(ajuste.parametros[0], ajuste.parametros[0])]), /Opção.+repetida/);
   assert.throws(() => criar([alterarParametros({ ...ajuste.parametros[0], nome: "json" })]), /Parâmetro/);
   assert.throws(() => criar([alterarParametros({ ...ajuste.parametros[1], valorPadrao: 11 })]), /padrão/);
-  assert.throws(() => criar([alterarParametros({ ...ajuste.parametros[0], tipo: "lista" })]), /Parâmetro/);
+  assert.throws(() => criar([alterarParametros({ ...ajuste.parametros[0], tipo: "objeto" })]), /Parâmetro/);
 });
 
 test("o executável do piloto lista os comandos e mostra ajuda sem configuração nem subprocesso", () => {

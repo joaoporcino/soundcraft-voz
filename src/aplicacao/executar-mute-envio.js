@@ -1,52 +1,28 @@
-import { criarIntencaoMute } from '../dominio/mesa/envio.js';
+import { definirMuteContribuicao } from './casos-de-uso/mesa/definir-mute-contribuicao.js';
 
-// Experimento isolado: dependências fornecidas por testes, não uma API pública.
+// Executor do mute de um destino. A porta entregue ao caso de uso protege leitura e escrita.
 export async function executarMuteEnvio({ ator, alvo, mute, sinal, acesso, mesa }) {
-  let destino;
-  try {
-    if (typeof ator !== 'string' || !ator.trim()) return { estado: 'invalido' };
-    if (!alvo || typeof alvo !== 'object' || Array.isArray(alvo)
-      || !['mesa', 'canal', 'saida'].every((campo) => typeof alvo[campo] === 'string' && alvo[campo].trim())
-      || typeof mute !== 'boolean') return { estado: 'invalido' };
-    destino = { mesa: alvo.mesa, canal: alvo.canal, saida: alvo.saida };
-  } catch {
-    return { estado: 'invalido' };
-  }
-
+  if (typeof ator !== 'string' || !ator.trim()) return { estado: 'invalido' };
   const cancelado = () => {
     try { return sinal?.aborted === true; } catch { return true; }
   };
-  const concedido = async () => {
+  async function recusa(destino) {
+    if (cancelado()) return 'cancelado';
     try {
-      return await acesso.permite({ ator, operacao: 'mute_envio', alvo: { ...destino } }) === true;
+      if (await acesso.permite({ ator, operacao: 'mute_envio', alvo: { ...destino } }) !== true) return 'negado';
     } catch {
-      return false;
+      return 'negado';
     }
-  };
-  if (cancelado()) return { estado: 'cancelado' };
-  if (!await concedido()) return { estado: 'negado' };
-  if (cancelado()) return { estado: 'cancelado' };
+    return cancelado() ? 'cancelado' : null;
+  }
 
-  let retrato;
-  try {
-    retrato = await mesa.observar({ ...destino });
-    if (!retrato || retrato.suportado !== true || typeof retrato.revisao !== 'string' || !retrato.revisao.trim()) {
-      return { estado: 'indisponivel' };
-    }
-    retrato = { suportado: true, revisao: retrato.revisao };
-  } catch {
-    return { estado: 'indisponivel' };
-  }
-  const intencao = criarIntencaoMute(destino, mute, retrato);
-  if (cancelado()) return { estado: 'cancelado' };
-  if (!await concedido()) return { estado: 'negado' };
-  if (cancelado()) return { estado: 'cancelado' };
-  try {
-    const resultado = await mesa.aplicarMute({ alvo: { ...intencao.alvo }, mute: intencao.mute, revisao: retrato.revisao });
-    if (resultado === 'aplicado_simulado') return { estado: 'aplicado_simulado' };
-    if (resultado === 'conflito') return { estado: 'conflito' };
-    return { estado: 'resultado_desconhecido' };
-  } catch {
-    return { estado: 'resultado_desconhecido' };
-  }
+  return definirMuteContribuicao({ alvo, mute, mesa: {
+    async observar(destino) {
+      const estado = await recusa(destino);
+      return estado ? { estado } : mesa.observar(destino);
+    },
+    async aplicarMute(pedido) {
+      return await recusa(pedido.alvo) ?? mesa.aplicarMute(pedido);
+    },
+  } });
 }

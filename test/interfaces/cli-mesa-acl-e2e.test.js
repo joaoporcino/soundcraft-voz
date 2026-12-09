@@ -6,10 +6,11 @@ import path from 'node:path';
 import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/composicao-operacoes-mesa.js';
 import { criarBancoLocalSQLite } from '../../src/integracoes/banco-local-sqlite.js';
 import { criarMesaOperacoesSimulada } from '../../src/integracoes/mesa-operacoes-simulada.js';
-import { executarCli } from '../../src/interfaces/cli-leitura.js';
+import { executarCli, fachadaPiloto } from '../../src/interfaces/cli-leitura.js';
 
 const envio = Object.freeze({ mesa: 'mesa-1', canal: 'canal-1', saida: 'aux-1' });
 const canal = Object.freeze({ mesa: 'mesa-1', canal: 'canal-1', saida: 'principal' });
+const outroEnvio = Object.freeze({ ...envio, saida: 'aux-2' });
 const capacidade = Object.freeze({ unidade: 'db', minimo: -60, maximo: 10 });
 const regras = [
   { papel: 'papel-op', permissao: 'mute_envio_mesa', contexto: 'ev-1', escopo: { mesa: 'mesa-1', canal: 'canal-1', saida: 'aux-1' } },
@@ -37,7 +38,7 @@ function preparar(t, { conceder = regras, operador = 'ana' } = {}) {
   });
   banco.eventos.registrarUltimoEvento('ev-1');
   for (const regra of conceder) banco.acesso.conceder(regra);
-  const mesa = criarMesaOperacoesSimulada([envio, canal].map((alvo) => ({
+  const mesa = criarMesaOperacoesSimulada([envio, canal, outroEnvio].map((alvo) => ({
     alvo, mute: false, nivel: { valor: 0, unidade: 'db' }, capacidade,
   })));
   const operacoesMesa = criarComposicaoOperacoesMesa({ banco, mesa, operador });
@@ -77,6 +78,80 @@ test('mute e nível de envio e de canal são aplicados com a ACL persistida', as
   assert.equal(r.codigo, 0);
   assert.deepEqual(c.mesa.consultarParaTeste(envio), { mute: true, nivel: { valor: -12.5, unidade: 'db' }, revisao: '3' });
   assert.deepEqual(c.mesa.consultarParaTeste(canal), { mute: true, nivel: { valor: -3, unidade: 'db' }, revisao: '3' });
+});
+
+test('CLI e fachada do harness usam o mesmo mute por saídas e conservam os demais destinos', async (t) => {
+  const c = preparar(t);
+  const esperado = {
+    estado: 'aplicado_simulado',
+    resultados: [
+      { saida: 'principal', estado: 'aplicado_simulado' },
+      { saida: 'aux-1', estado: 'aplicado_simulado' },
+    ],
+  };
+  const respostaCli = await c.cli('mesa', 'mute', ...opcoesCanal, '--saidas', 'principal,aux-1', '--mute', 'true', '--json');
+  assert.deepEqual([respostaCli.codigo, JSON.parse(respostaCli.stdout)], [0, esperado]);
+  assert.equal(c.mesa.consultarParaTeste(canal).mute, true);
+  assert.equal(c.mesa.consultarParaTeste(envio).mute, true);
+  assert.equal(c.mesa.consultarParaTeste(outroEnvio).revisao, '1');
+
+  const operacao = fachadaPiloto.listar('harness').find(({ id }) => id === 'mute_contribuicoes_mesa').id;
+  const respostaHarness = await fachadaPiloto.despachar('harness', {
+    ator: { modo: 'execucao_local_piloto' },
+    operacao,
+    parametros: { mesa: canal.mesa, canal: canal.canal, saidas: ['principal', 'aux-1'], mute: false },
+  }, {
+    operador: c.operacoesMesa.operador, mesaOperacoes: c.mesa, fabricaAcesso: c.operacoesMesa.fabricaAcesso,
+  });
+  assert.deepEqual(respostaHarness, { estado: 'executado', resultado: esperado });
+  assert.equal(c.mesa.consultarParaTeste(canal).mute, false);
+  assert.equal(c.mesa.consultarParaTeste(envio).mute, false);
+  assert.equal(c.mesa.consultarParaTeste(outroEnvio).revisao, '1');
+});
+
+test('principal exige a mesma concessão no lote e nos caminhos singulares', async (t) => {
+  const c = preparar(t, { conceder: [{
+    ...regras[0], escopo: canal,
+  }] });
+  const resposta = await c.cli('mesa', 'mute', ...opcoesCanal, '--saidas', 'principal', '--mute', 'true', '--json');
+  assert.deepEqual([resposta.codigo, JSON.parse(resposta.stdout)], [1, {
+    estado: 'negado', resultados: [{ saida: 'principal', estado: 'negado' }],
+  }]);
+  const legado = await c.cli('mesa', 'envio', 'mute', ...opcoesCanal, '--saida', 'principal', '--mute', 'true', '--json');
+  assert.deepEqual([legado.codigo, JSON.parse(legado.stdout)], [1, { estado: 'negado' }]);
+  assert.equal(c.mesa.consultarParaTeste(canal).revisao, '1');
+});
+
+test('revogação antes da escrita seguinte interrompe o lote e preserva o primeiro mute', async (t) => {
+  const c = preparar(t, { conceder: [...regras, { ...regras[0], escopo: outroEnvio }] });
+  const observar = c.mesa.observar;
+  c.mesa.observar = async (alvo) => {
+    const retrato = await observar(alvo);
+    if (alvo.saida === 'aux-1') c.banco.acesso.revogar(regras[0]);
+    return retrato;
+  };
+  const r = await c.cli('mesa', 'mute', ...opcoesCanal, '--saidas', 'principal,aux-1,aux-2', '--mute', 'true', '--json');
+  assert.deepEqual([r.codigo, JSON.parse(r.stdout)], [1, {
+    estado: 'negado',
+    resultados: [{ saida: 'principal', estado: 'aplicado_simulado' }, { saida: 'aux-1', estado: 'negado' }],
+  }]);
+  assert.equal(c.mesa.consultarParaTeste(canal).mute, true);
+  assert.equal(c.mesa.consultarParaTeste(envio).revisao, '1');
+  assert.equal(c.mesa.consultarParaTeste(outroEnvio).revisao, '1');
+});
+
+test('mute em várias saídas recusa opções vazias ou repetidas e interrompe em resultado incerto', async (t) => {
+  const c = preparar(t);
+  c.mesa.aplicarMute = async () => { throw new Error('resposta da mesa perdida'); };
+  for (const lista of ['', 'principal,', 'principal,principal']) {
+    const r = await c.cli('mesa', 'mute', ...opcoesCanal, '--saidas', lista, '--mute', 'true', '--json');
+    assert.equal(r.codigo, 2);
+  }
+  const r = await c.cli('mesa', 'mute', ...opcoesCanal, '--saidas', 'principal,aux-1', '--mute', 'true', '--json');
+  assert.deepEqual([r.codigo, JSON.parse(r.stdout)], [1, {
+    estado: 'resultado_desconhecido', resultados: [{ saida: 'principal', estado: 'resultado_desconhecido' }],
+  }]);
+  assert.equal(c.mesa.consultarParaTeste(envio).revisao, '1');
 });
 
 test('operação sem concessão persistida é negada sem tocar a mesa', async (t) => {

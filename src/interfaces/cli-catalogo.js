@@ -1,7 +1,7 @@
 import { inspect } from "node:util";
 
 const NOME = /^[a-z0-9]+(?:-[a-z0-9]+)*(?![\s\S])/;
-const TIPOS = new Set(["texto", "inteiro", "numero", "booleano", "enum"]);
+const TIPOS = new Set(["texto", "lista", "inteiro", "numero", "booleano", "enum"]);
 const RESERVADOS = new Set(["help", "h", "json", "texto"]);
 const FORMATO = new Map([["--json", "json"], ["--texto", "texto"]]);
 const AJUDA = new Set(["--help", "-h"]);
@@ -15,6 +15,8 @@ function texto(valor) {
 function valorValido(valor, parametro) {
   switch (parametro.tipo) {
     case "texto": return texto(valor) && (!parametro.formato || parametro.formato.test(valor));
+    case "lista": return Array.isArray(valor) && valor.length > 0 && [...valor].every(texto)
+      && new Set(valor).size === valor.length;
     case "enum": return parametro.valores.includes(valor);
     case "booleano": return typeof valor === "boolean";
     case "inteiro":
@@ -62,6 +64,7 @@ function converter(valor, parametro) {
     case "booleano":
       if (valor === "true") return true;
       return valor === "false" ? false : undefined;
+    case "lista": return valor.split(",").map((item) => item.trim());
     default: return valor;
   }
 }
@@ -104,7 +107,7 @@ function analisarOpcoes(opcoes, comando) {
 }
 
 function descricaoParametro(parametro) {
-  const detalhes = [parametro.tipo];
+  const detalhes = [parametro.tipo === "lista" ? "lista de texto" : parametro.tipo];
   if (parametro.obrigatorio && !Object.hasOwn(parametro, "valorPadrao")) detalhes.push("obrigatório");
   if (parametro.minimo !== undefined || parametro.maximo !== undefined) {
     detalhes.push("faixa " + (parametro.minimo ?? "sem mínimo") + " a " + (parametro.maximo ?? "sem máximo"));

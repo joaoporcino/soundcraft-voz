@@ -61,6 +61,7 @@
         "DOMINIO-ENVIO",
         "EXECUTOR-MUTE-ENVIO",
         "INTERFACE-DISPATCH",
+        "MESA-MUTE-CONTRIBUICOES",
         "SOUNDCRAFT-FADER-CANAL",
         "GESTAO-CADASTROS-CLI"
       ]
@@ -1784,7 +1785,7 @@
       ],
       "limitacoes": [
         "Autorização por ACL persistida; a mesa é dublê em memória e a corrida entre a última verificação e o efeito continua aberta",
-        "Canal modelado como saída fixa 'principal' (decisão provisória)"
+        "O ajuste de nível de canal ainda usa a saída fixa 'principal' como decisão provisória"
       ],
       "criterio_promocao": "validação física autorizada (PU-01) com restauração observada",
       "proximo_passo": "Compor a porta real do adapter na composição da CLI quando houver mesa autorizada",
@@ -1792,6 +1793,48 @@
         "PU-01"
       ],
       "bloqueio": "Executor pronto e verde no CI; compor a porta real do adapter exige mesa autorizada para teste físico (PU-01)."
+    },
+    {
+      "id": "MESA-MUTE-CONTRIBUICOES",
+      "titulo": "Mute de um canal nas mixagens selecionadas",
+      "area": "mesa",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "depende_de": [
+        "EXECUTOR-MUTE-ENVIO",
+        "INTERFACE-DISPATCH"
+      ],
+      "spec": [
+        "docs/especificacoes/aplicacao/mesa/mute-contribuicoes.md",
+        "docs/especificacoes/aplicacao/casos-uso-mesa.md",
+        "docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md",
+        "docs/especificacoes/aplicacao/executor-operacoes.md",
+        "docs/especificacoes/interfaces/cli/especificacao.md"
+      ],
+      "codigo": [
+        "src/aplicacao/casos-de-uso/mesa/definir-mute-contribuicao.js"
+      ],
+      "testes": [
+        "test/aplicacao/executar-mute-envio.test.js",
+        "test/interfaces/cli-mesa-acl-e2e.test.js"
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-09",
+          "descricao": "CLI e fachada do harness despacham o mesmo mute tipado para principal e AUX. Os testes conferem destinos preservados, concessão para principal em todas as entradas, revogação no lote e parada em entrega incerta.",
+          "ref": "test/interfaces/cli-mesa-acl-e2e.test.js"
+        }
+      ],
+      "limitacoes": [
+        "O harness aceita o pedido tipado pela fachada. A interpretação de texto livre ainda está restrita ao nível no retorno.",
+        "Equipamento com herança de mute em envios pós-fader exige verificação de escopo antes de ser composto."
+      ],
+      "criterio_promocao": "CI verde em Windows e Linux cobrindo o mute por destino e a revalidação de ACL dentro do lote",
+      "proximo_passo": "Registrar CI e validar a independência do mute por destino ao compor o adapter físico",
+      "pendencias_usuario": [
+        "PU-01"
+      ]
     },
     {
       "id": "INTERFACE-DISPATCH",
