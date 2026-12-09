@@ -311,6 +311,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — fisico: Biblioteca 7.0.3 conectou à Ui24R, recebeu mute e fader do índice 16, encerrou e marcou os valores como desatualizados; nenhuma escrita enviada
   - 2026-12-09 — teste_local: A observação do diagnóstico passou do script para src/integracoes; o script só trata argumentos e recusa entrada inválida antes de carregar a biblioteca. Os cenários do diagnóstico passaram. A evidência física de 29/11 é anterior a essa reorganização. (`test/integracoes/adapters/diagnostico-soundcraft.test.js`)
+  - 2026-12-09 — ci: CI em Windows e Linux no commit d113b9a com a observação do diagnóstico em src/integracoes ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48407285811](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48407285811))
 - **Limitações:**
   - Usa a biblioteca 7.0.3, não o fork
   - Endereço e prazo informados pelo operador; execução manual fora da suíte automática
@@ -1082,6 +1083,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-06 — teste_local: A sessão de controle combinou configuração, revisão inbound, topologia e fader do fork sobre servidor WebSocket local. A geração anterior foi descartada e a próxima exigiu novas observações. (`test/interfaces/cli-controle-e2e.test.js`)
   - 2026-12-07 — teste_local: T6 perdeu a resposta após aplicar 55 e após descartar a escrita. Ambos produziram resultado desconhecido, sem reenvio e com nova observação após reconexão. Uma segunda conexão confirmou o nível e a restauração de 50,25. (`test/interfaces/cli-controle-e2e.test.js`)
   - 2026-12-09 — teste_local: A consulta limitada passou a usar a porta de sessão de leitura, implementada pelo adapter sobre o fork; a composição da aplicação cria a sessão. Os cenários da consulta, do adapter com WebSocket falso e da CLI com worker passaram sem mudança de saída. A evidência física de 06/12 é anterior a essa reorganização. (`test/aplicacao/consulta-limitada-mesa.test.js`)
+  - 2026-12-09 — ci: CI em Windows e Linux no commit d113b9a com a consulta limitada sobre a porta de sessão de leitura e a CLI com worker real ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48407285811](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48407285811))
 - **Limitações:**
   - Fontes de canal e envio têm ciclos de assinatura separados; consolidar sem perder isolamento e testes
   - Projeções e conjuntos de gerações não possuem limite de memória
@@ -1361,6 +1363,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-09 — teste_local: O lint cobre todo src/: harness, integrações, aplicação e interfaces recusam as dependências proibidas nas fixtures, e src/ passa com três exceções nominais. Sem a lista de exceções, o lint aponta exatamente essas três violações. (`test/scripts/fronteiras-arquitetura.test.js`)
   - 2026-12-09 — ci: CI em Windows e Linux no commit e2f2bbf com o lint de fronteiras sobre todo src/ e os cenários das novas camadas ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48396398043](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48396398043))
   - 2026-12-09 — teste_local: A lista de exceções ficou vazia depois de mover o observador do diagnóstico e de introduzir a porta de sessão de leitura; o lint passa sobre todo src/. (`scripts/regras-fronteiras.js`)
+  - 2026-12-09 — ci: CI em Windows e Linux no commit d113b9a com o lint de fronteiras sem exceções ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48407285811](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48407285811))
 - **Limitações:**
   - Os módulos de src/aplicacao fora de casos-de-uso podem importar integrações e harness até a composição ser separada.
 

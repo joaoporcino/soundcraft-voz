@@ -286,6 +286,12 @@
           "data": "2026-12-09",
           "descricao": "A observação do diagnóstico passou do script para src/integracoes; o script só trata argumentos e recusa entrada inválida antes de carregar a biblioteca. Os cenários do diagnóstico passaram. A evidência física de 29/11 é anterior a essa reorganização.",
           "ref": "test/integracoes/adapters/diagnostico-soundcraft.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-09",
+          "descricao": "CI em Windows e Linux no commit d113b9a com a observação do diagnóstico em src/integracoes",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48407285811"
         }
       ],
       "limitacoes": [
@@ -2252,6 +2258,12 @@
           "data": "2026-12-09",
           "descricao": "A consulta limitada passou a usar a porta de sessão de leitura, implementada pelo adapter sobre o fork; a composição da aplicação cria a sessão. Os cenários da consulta, do adapter com WebSocket falso e da CLI com worker passaram sem mudança de saída. A evidência física de 06/12 é anterior a essa reorganização.",
           "ref": "test/aplicacao/consulta-limitada-mesa.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-09",
+          "descricao": "CI em Windows e Linux no commit d113b9a com a consulta limitada sobre a porta de sessão de leitura e a CLI com worker real",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48407285811"
         }
       ],
       "criterio_promocao": "Revisar aderência da leitura e delimitar retenção das projeções. Para o controle, registrar T5 e T6 autorizados com firmware, restauração observada por outra conexão e nova leitura após a queda.",
@@ -3273,6 +3285,12 @@
           "data": "2026-12-09",
           "descricao": "A lista de exceções ficou vazia depois de mover o observador do diagnóstico e de introduzir a porta de sessão de leitura; o lint passa sobre todo src/.",
           "ref": "scripts/regras-fronteiras.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-09",
+          "descricao": "CI em Windows e Linux no commit d113b9a com o lint de fronteiras sem exceções",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48407285811"
         }
       ],
       "limitacoes": [
