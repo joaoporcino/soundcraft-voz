@@ -1,0 +1,206 @@
+function parametro(nome, tipo, descricao, extras = {}) {
+  return { nome, tipo, descricao, obrigatorio: true, ...extras };
+}
+
+const opcional = (definicao) => ({ ...definicao, obrigatorio: false });
+const ID = (descricao) => parametro('id', 'texto', descricao);
+const NOME = (descricao) => parametro('nome', 'texto', descricao);
+
+function recusa(erro) {
+  return { estado: 'recusado', motivo: erro instanceof Error ? erro.message : 'falha' };
+}
+
+/**
+ * Operação administrativa local: autorizada pelo operador confiável da composição. Não há ACL por
+ * entidade nem autenticação administrativa (PU-05, PU-16). O resultado `nao_encontrado` e as
+ * recusas do domínio concluem com 1; sucesso conclui com 0.
+ */
+function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
+  return {
+    id,
+    descricao,
+    parametros,
+    exposicao: { cli: { caminho } },
+    autorizar: (_solicitacao, contexto) => typeof contexto?.operador === 'string' && contexto.operador.trim() !== '',
+    async executar(valores, contexto) {
+      const banco = contexto.cadastros;
+      if (!banco) {
+        contexto.publicar({ estado: 'cadastros_indisponiveis' });
+        return 1;
+      }
+      // ACL persistida antes do efeito: toda operação exige a concessão `gestao_<operação>` com escopo
+      // `{cadastro: <grupo>}` para o operador, pelo papel dele no evento atual. Sem ACL composta ou sem
+      // concessão a operação é negada; as concessões iniciais dependem de PU-05.
+      const permitido = typeof contexto.fabricaAcesso === 'function'
+        && await contexto.fabricaAcesso().permite({ ator: contexto.operador, operacao: `gestao_${id}`, alvo: { cadastro: caminho[0] } });
+      if (!permitido) {
+        contexto.publicar({ estado: 'negado' });
+        return 1;
+      }
+      let resultado;
+      try {
+        const dados = executar(banco, valores);
+        resultado = dados === undefined ? { estado: 'nao_encontrado' } : { estado: estadoSucesso, ...dados };
+      } catch (erro) {
+        resultado = recusa(erro);
+      }
+      contexto.publicar(resultado);
+      return resultado.estado === estadoSucesso ? 0 : 1;
+    },
+  };
+}
+
+/** Casos de uso de gestão de papéis, pessoas, equipes, equipamentos e eventos expostos na CLI. */
+export function criarCatalogoGestaoCadastros() {
+  return [
+    operacao('papel_cadastrar', ['papel', 'cadastrar'], 'Cadastra um papel.',
+      [ID('Identificador do papel.'), parametro('codigo', 'texto', 'Código curto do papel.'), NOME('Nome do papel.')],
+      'papel_cadastrado', (b, v) => ({ papel: b.pessoas.cadastrarPapel({ id: v.id, codigo: v.codigo, nome: v.nome }) })),
+
+    operacao('papel_consultar', ['papel', 'consultar'], 'Consulta um papel.',
+      [ID('Identificador do papel.')],
+      'lido', (b, v) => { const papel = b.pessoas.consultarPapel(v.id); return papel && { papel }; }),
+    operacao('papel_listar', ['papel', 'listar'], 'Lista os papéis cadastrados.', [],
+      'lido', (b) => ({ papeis: b.pessoas.listarPapeis() })),
+    operacao('papel_atualizar', ['papel', 'atualizar'], 'Altera o código e/ou o nome de um papel.',
+      [ID('Identificador do papel.'), opcional(parametro('codigo', 'texto', 'Novo código.')), opcional(NOME('Novo nome.'))],
+      'papel_atualizado', (b, v) => ({
+        papel: b.pessoas.atualizarPapel(v.id, {
+          ...(v.codigo === undefined ? {} : { codigo: v.codigo }), ...(v.nome === undefined ? {} : { nome: v.nome }),
+        }),
+      })),
+    operacao('papel_excluir', ['papel', 'excluir'], 'Exclui o papel e o remove de opções, equipes e eventos, sem excluir pessoas.',
+      [ID('Identificador do papel.')],
+      'papel_excluido', (b, v) => (b.exclusoes.excluirPapel(v.id) ? { id: v.id } : undefined)),
+
+    operacao('pessoa_cadastrar', ['pessoa', 'cadastrar'], 'Cadastra uma pessoa.',
+      [ID('Identificador da pessoa.'), NOME('Nome da pessoa.')],
+      'pessoa_cadastrada', (b, v) => ({ pessoa: b.pessoas.cadastrarPessoa({ id: v.id, nome: v.nome }) })),
+    operacao('pessoa_consultar', ['pessoa', 'consultar'], 'Consulta uma pessoa, seus papéis e equipamentos.',
+      [ID('Identificador da pessoa.')],
+      'lido', (b, v) => { const pessoa = b.pessoas.consultarPessoa(v.id); return pessoa && { pessoa }; }),
+    operacao('pessoa_atualizar', ['pessoa', 'atualizar'], 'Altera o nome de uma pessoa.',
+      [ID('Identificador da pessoa.'), NOME('Novo nome.')],
+      'pessoa_atualizada', (b, v) => ({ pessoa: b.pessoas.atualizarPessoa(v.id, { nome: v.nome }) })),
+    operacao('pessoa_listar', ['pessoa', 'listar'], 'Lista as pessoas cadastradas.', [],
+      'lido', (b) => ({ pessoas: b.pessoas.listarPessoas() })),
+    operacao('pessoa_remover_papel', ['pessoa', 'remover-papel'], 'Remove um papel das opções da pessoa.',
+      [ID('Identificador da pessoa.'), parametro('papel', 'texto', 'Identificador do papel associado.')],
+      'papel_removido', (b, v) => ({ pessoa: b.pessoas.removerOpcaoPapel(v.id, v.papel) })),
+    operacao('pessoa_remover_equipamento', ['pessoa', 'remover-equipamento'], 'Remove um equipamento das opções da pessoa.',
+      [ID('Identificador da pessoa.'), parametro('equipamento', 'texto', 'Identificador do equipamento associado.')],
+      'equipamento_removido', (b, v) => ({ pessoa: b.pessoas.removerOpcaoEquipamento(v.id, v.equipamento) })),
+    operacao('pessoa_associar_papel', ['pessoa', 'associar-papel'], 'Acrescenta um papel às opções da pessoa.',
+      [ID('Identificador da pessoa.'), parametro('papel', 'texto', 'Identificador do papel cadastrado.')],
+      'papel_associado', (b, v) => ({ pessoa: b.pessoas.associarOpcaoPapel(v.id, v.papel) })),
+    operacao('pessoa_associar_equipamento', ['pessoa', 'associar-equipamento'], 'Acrescenta um equipamento às opções da pessoa.',
+      [ID('Identificador da pessoa.'), parametro('equipamento', 'texto', 'Identificador do equipamento cadastrado.')],
+      'equipamento_associado', (b, v) => ({ pessoa: b.pessoas.associarOpcaoEquipamento(v.id, v.equipamento) })),
+
+    operacao('equipe_criar', ['equipe', 'criar'], 'Cria uma equipe sem integrantes.',
+      [ID('Identificador da equipe.'), parametro('codigo', 'texto', 'Código curto da equipe.'), NOME('Nome da equipe.')],
+      'equipe_criada', (b, v) => ({ equipe: b.equipes.criarEquipe({ id: v.id, codigo: v.codigo, nome: v.nome, integrantes: [] }) })),
+    operacao('equipe_consultar', ['equipe', 'consultar'], 'Consulta uma equipe e seus integrantes.',
+      [ID('Identificador da equipe.')],
+      'lido', (b, v) => { const equipe = b.equipes.consultarEquipe(v.id); return equipe && { equipe }; }),
+    operacao('equipe_adicionar_integrante', ['equipe', 'adicionar-integrante'], 'Adiciona uma pessoa à equipe, com um papel habitual opcional.',
+      [ID('Identificador da equipe.'), parametro('pessoa', 'texto', 'Identificador da pessoa cadastrada.'),
+        opcional(parametro('papel', 'texto', 'Papel habitual do integrante na equipe.'))],
+      'integrante_adicionado', (b, v) => ({ equipe: b.equipes.adicionarIntegrante(v.id, v.pessoa, v.papel ? [v.papel] : []) })),
+    operacao('pessoa_excluir', ['pessoa', 'excluir'], 'Exclui a pessoa e esvazia seus vínculos (opções, equipes, escalas), sem excluir outras entidades.',
+      [ID('Identificador da pessoa.')],
+      'pessoa_excluida', (b, v) => (b.exclusoes.excluirPessoa(v.id) ? { id: v.id } : undefined)),
+    operacao('equipamento_excluir', ['equipamento', 'excluir'], 'Exclui o equipamento e seus vínculos (opções, usos em evento), sem excluir outras entidades.',
+      [ID('Identificador do equipamento.')],
+      'equipamento_excluido', (b, v) => (b.exclusoes.excluirEquipamento(v.id) ? { id: v.id } : undefined)),
+    operacao('equipe_listar', ['equipe', 'listar'], 'Lista as equipes cadastradas.', [],
+      'lido', (b) => ({ equipes: b.equipes.listarEquipes() })),
+    operacao('equipe_atualizar', ['equipe', 'atualizar'], 'Altera o código e/ou o nome de uma equipe.',
+      [ID('Identificador da equipe.'), opcional(parametro('codigo', 'texto', 'Novo código.')), opcional(NOME('Novo nome.'))],
+      'equipe_atualizada', (b, v) => ({
+        equipe: b.equipes.atualizarEquipe(v.id, {
+          ...(v.codigo === undefined ? {} : { codigo: v.codigo }), ...(v.nome === undefined ? {} : { nome: v.nome }),
+        }),
+      })),
+    operacao('equipe_remover_integrante', ['equipe', 'remover-integrante'], 'Remove um integrante da equipe, sem excluir a pessoa.',
+      [ID('Identificador da equipe.'), parametro('pessoa', 'texto', 'Identificador do integrante.')],
+      'integrante_removido', (b, v) => ({ equipe: b.equipes.removerIntegrante(v.id, v.pessoa) })),
+    operacao('equipe_excluir', ['equipe', 'excluir'], 'Exclui a equipe e seus vínculos de integrantes, sem excluir pessoas.',
+      [ID('Identificador da equipe.')],
+      'equipe_excluida', (b, v) => (b.equipes.excluirEquipe(v.id) ? { id: v.id } : undefined)),
+
+    operacao('equipamento_cadastrar', ['equipamento', 'cadastrar'], 'Cadastra um equipamento com uma porta embutida.',
+      [ID('Identificador do equipamento.'), parametro('tipo', 'texto', 'Tipo do equipamento.'), NOME('Nome do equipamento.'),
+        parametro('porta', 'texto', 'Código da porta embutida.'),
+        parametro('funcao-audio', 'enum', 'Função de áudio da porta.', { valores: ['entrada', 'saida', 'ambas'] })],
+      'equipamento_cadastrado', (b, v) => ({
+        equipamento: b.equipamentos.cadastrarEquipamento({
+          id: v.id, tipo: v.tipo, nome: v.nome, portas: [{ codigo: v.porta, nome: v.porta, funcaoAudio: v['funcao-audio'] }],
+        }),
+      })),
+    operacao('equipamento_consultar', ['equipamento', 'consultar'], 'Consulta um equipamento e suas portas.',
+      [ID('Identificador do equipamento.')],
+      'lido', (b, v) => { const equipamento = b.equipamentos.consultarEquipamento(v.id); return equipamento && { equipamento }; }),
+    operacao('equipamento_atualizar', ['equipamento', 'atualizar'], 'Altera o nome e/ou o tipo de um equipamento.',
+      [ID('Identificador do equipamento.'), opcional(NOME('Novo nome.')), opcional(parametro('tipo', 'texto', 'Novo tipo.'))],
+      'equipamento_atualizado', (b, v) => ({
+        equipamento: b.equipamentos.atualizarEquipamento(v.id, {
+          ...(v.nome === undefined ? {} : { nome: v.nome }), ...(v.tipo === undefined ? {} : { tipo: v.tipo }),
+        }),
+      })),
+    operacao('equipamento_atualizar_porta', ['equipamento', 'atualizar-porta'], 'Altera o nome e/ou a função de áudio de uma porta.',
+      [ID('Identificador do equipamento.'), parametro('porta', 'texto', 'Código da porta.'), opcional(NOME('Novo nome da porta.')),
+        opcional(parametro('funcao-audio', 'enum', 'Nova função de áudio.', { valores: ['entrada', 'saida', 'ambas'] }))],
+      'porta_atualizada', (b, v) => ({
+        equipamento: b.equipamentos.atualizarPorta(v.id, v.porta, {
+          ...(v.nome === undefined ? {} : { nome: v.nome }),
+          ...(v['funcao-audio'] === undefined ? {} : { funcaoAudio: v['funcao-audio'] }),
+        }),
+      })),
+    operacao('equipamento_listar', ['equipamento', 'listar'], 'Lista os equipamentos cadastrados.', [],
+      'lido', (b) => ({ equipamentos: b.equipamentos.listarEquipamentos() })),
+
+    operacao('evento_criar', ['evento', 'criar'], 'Cria um evento, com um participante opcional.',
+      [ID('Identificador do evento.'), opcional(parametro('pessoa', 'texto', 'Pessoa participante cadastrada.')),
+        opcional(parametro('papel', 'texto', 'Papel do participante no evento.'))],
+      'evento_criado', (b, v) => ({
+        evento: b.eventos.criarEvento({
+          id: v.id,
+          participantes: v.pessoa
+            ? [{ id: `${v.id}-${v.pessoa}`, evento: v.id, pessoa: v.pessoa, papeis: v.papel ? [v.papel] : [] }]
+            : [],
+        }),
+      })),
+    operacao('evento_consultar', ['evento', 'consultar'], 'Consulta um evento, participantes e usos de equipamento.',
+      [ID('Identificador do evento.')],
+      'lido', (b, v) => { const evento = b.eventos.consultarEvento(v.id); return evento && { evento }; }),
+    operacao('evento_listar', ['evento', 'listar'], 'Lista os identificadores dos eventos.', [],
+      'lido', (b) => ({ eventos: b.eventos.listarEventos() })),
+    operacao('evento_adicionar_participante', ['evento', 'adicionar-participante'], 'Adiciona um participante à escala do evento.',
+      [ID('Identificador do evento.'), parametro('pessoa', 'texto', 'Pessoa cadastrada.'),
+        opcional(parametro('papel', 'texto', 'Papel do participante no evento.'))],
+      'participante_adicionado', (b, v) => ({
+        evento: b.eventos.adicionarParticipante(v.id, { id: `${v.id}-${v.pessoa}`, pessoa: v.pessoa, papeis: v.papel ? [v.papel] : [] }),
+      })),
+    operacao('evento_adicionar_equipamento', ['evento', 'adicionar-equipamento'], 'Registra o uso de um equipamento no evento.',
+      [ID('Identificador do evento.'), parametro('equipamento', 'texto', 'Equipamento cadastrado.'),
+        opcional(parametro('pessoa', 'texto', 'Pessoa da escala que usa o equipamento.'))],
+      'equipamento_adicionado', (b, v) => ({
+        evento: b.eventos.adicionarUsoEquipamento(v.id, {
+          id: `${v.id}-${v.equipamento}`, equipamento: v.equipamento, ...(v.pessoa ? { participante: `${v.id}-${v.pessoa}` } : {}),
+        }),
+      })),
+    operacao('evento_remover_participante', ['evento', 'remover-participante'], 'Remove um participante da escala; os usos que o citavam ficam sem participante.',
+      [ID('Identificador do evento.'), parametro('pessoa', 'texto', 'Pessoa participante.')],
+      'participante_removido', (b, v) => ({ evento: b.eventos.removerParticipante(v.id, `${v.id}-${v.pessoa}`) })),
+    operacao('evento_remover_equipamento', ['evento', 'remover-equipamento'], 'Remove o uso de um equipamento do evento.',
+      [ID('Identificador do evento.'), parametro('equipamento', 'texto', 'Equipamento em uso.')],
+      'equipamento_removido', (b, v) => ({ evento: b.eventos.removerUsoEquipamento(v.id, `${v.id}-${v.equipamento}`) })),
+    operacao('evento_selecionar', ['evento', 'selecionar'], 'Define o evento atual, usado como contexto da ACL.',
+      [ID('Identificador do evento.')],
+      'evento_selecionado', (b, v) => { b.eventos.registrarUltimoEvento(v.id); return { id: v.id }; }),
+    operacao('evento_excluir', ['evento', 'excluir'], 'Exclui o evento com seus participantes e usos.',
+      [ID('Identificador do evento.')],
+      'evento_excluido', (b, v) => (b.eventos.excluirEvento(v.id) ? { id: v.id } : undefined)),
+  ];
+}

@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { setTimeout as esperar } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";
 import { criarServidorWebSocketLocal } from "../fixtures/servidor-websocket-local.js";
 
 const CLI = fileURLToPath(new URL("../../src/interfaces/cli-leitura.js", import.meta.url));
@@ -86,19 +87,14 @@ async function iniciar(t, ws) {
 }
 
 test("CLI de controle encerra com código zero após ajuste e restauração observados", { timeout: 15_000 }, async (t) => {
-  const ativo = Promise.withResolvers();
-  const ws = criarServidorWebSocketLocal({
-    aoConectar(peer) { setTimeout(() => enviarEstado(peer, 0.5), 40).unref(); },
-    aoReceber(frame, peer) {
-      if (frame === "3:::ALIVE") ativo.resolve();
-      if (frame.startsWith(`3:::${NIVEL}`)) peer.enviar([frame.slice(4)]);
-    },
-  });
-  const cli = await iniciar(t, ws);
-  await ativo.promise;
+  const mesa = criarMesaUiSimulada({ sobrescritas: { "i.3.aux.2.value": 0.5 }, eco: true });
+  const cli = await iniciar(t, mesa);
+  await mesa.ativo;
   assert.deepEqual(await cli.pedir(consultar), { estado: "observado", destino: alvo, nivel: 50 });
   assert.deepEqual(await cli.pedir(ajustar(55)), { estado: "observado", destino: alvo, anterior: 50, posterior: 55 });
+  assert.equal(mesa.ler("i.3.aux.2.value"), 0.55);
   assert.deepEqual(await cli.pedir(desfazer), { estado: "observado", destino: alvo, anterior: 55, posterior: 50 });
+  assert.equal(mesa.ler("i.3.aux.2.value"), 0.5);
   await cli.encerrar(0);
 });
 

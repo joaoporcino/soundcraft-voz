@@ -2,7 +2,7 @@
 nome: "Arquitetura e visão do projeto"
 resumo: "Fronteiras e decisões arquiteturais para o sistema atual e sua reconstrução orientada por especificações."
 status: "em_construcao"
-ultima_alteracao: "2026-12-07"
+ultima_alteracao: "2026-12-08"
 links_referencia: ["estado/README.md", "plano-de-execucao.md", "especificacoes/dominio/indice.md", "historico/sistema-anterior/dominio/README.md", "historico/arquitetura-anterior.md"]
 ---
 # Arquitetura e visão do projeto
@@ -112,6 +112,16 @@ Para a revisão experimental de evento, o schema novo v2 deve recusar sem modifi
 
 A documentação dos [adapters concretos](especificacoes/integracoes/adapters/README.md) fica agrupada separadamente dos contratos compartilhados de integração e das entidades de domínio. A [porta comum de mesa](especificacoes/integracoes/porta-mesa.md) detalha a proposta de observação, comando, concorrência e ciclo de conexão, ainda sem implementação. Essa organização documental não define diretórios do código nem confirma suporte ou implementação.
 
+### Seleção de adapters por configuração
+
+A aplicação adota portas e adapters com seleção explícita na **raiz de composição**. Os casos de uso recebem as portas já configuradas. A composição mantém, para cada porta, um registro de fábricas das implementações disponíveis na distribuição, identificadas por IDs estáveis. Esse registro é parte da infraestrutura da aplicação. O domínio da instalação pode representar os vínculos e as regras de administração das conexões. [Arquitetura hexagonal](https://alistair.cockburn.us/hexagonal-architecture/) · [Composition Root](https://blog.ploeh.dk/2011/07/28/CompositionRoot/)
+
+O cadastro guarda a configuração de cada integração operacional. Um registro de conexão identifica a implementação escolhida e seus parâmetros, como endereço da mesa ou modelo do provedor. Várias conexões podem usar o mesmo tipo de adapter com parâmetros próprios. Credenciais seguem o contrato de cada integração e podem ser referenciadas conforme a política de segredos. [Configuração de componentes no OpenTelemetry Collector](https://opentelemetry.io/docs/collector/configuration/#configuration-structure)
+
+Ao abrir uma sessão, a composição resolve o ID no registro da porta, valida os parâmetros e a compatibilidade conhecida e instancia o adapter. ID indisponível ou configuração incompatível impedem a abertura da sessão. As capacidades dependentes do equipamento e do estado da conexão são verificadas conforme o contrato da porta. Uma configuração atualizada é aplicada às novas sessões. A sessão ativa conserva a implementação selecionada, com as revisões e revalidações aplicáveis. Incluir um novo tipo de adapter exige implementar a porta e registrar a fábrica na distribuição.
+
+A seleção do **adapter de persistência** vem da configuração de inicialização, junto com a localização da base. A composição resolve essa escolha antes de ler o cadastro operacional. JSON e SQLite podem implementar a mesma porta de repositório. A migração de dados entre implementações segue um procedimento próprio. [Seleção de cliente na inicialização do Knex](https://knexjs.org/guide/#configuration-options)
+
 ### Persistência e estado operacional da mesa
 
 O modelo futuro separa dados que precisam sobreviver ao reinício do estado operacional observado. Cadastros, vínculos, políticas e configurações próprias do sistema devem ter persistência definida conforme cada contrato; a arquitetura atual usa SQLite, sem definir automaticamente as tabelas da reconstrução. Faders, mute, parâmetros e medidores observados da mesa devem ser mantidos em memória durante a operação, sem gravação contínua no banco apenas por mudarem. O usuário pode solicitar salvamento de configurações, conforme contrato específico, na mesa ou no sistema; auditoria e retenção têm regras próprias.
@@ -152,7 +162,7 @@ A [interface proposta de captura](especificacoes/integracoes/capturador-audio.md
 
 ### Interpretação por LLM
 
-O [harness comum](especificacoes/harness-interpretacao.md) é a direção proposta: catálogo de operações, montagem de contexto, propostas tipadas e coordenação pertencem ao sistema; cada provedor adapta sua API. Jev e os demais provedores não devem ser selecionados automaticamente. Consentimento, limites, falhas, confirmação e autorização permanecem sob controle local; nenhuma resposta vira comando arbitrário de shell.
+O [harness comum](especificacoes/harness-interpretacao.md) reúne catálogo de operações, montagem de contexto, propostas tipadas e coordenação. Cada adapter traduz a API do seu provedor. A aplicação fornece ao harness a seleção explícita do provedor e a revisão correspondente. Consentimento, limites, falhas, confirmação e autorização permanecem sob controle local; nenhuma resposta vira comando arbitrário de shell.
 
 O [ensaio Jev de retorno](especificacoes/aplicacao/jev-retorno-experimental.md) é um experimento do M3 com mesa simulada. A aplicação valida a correspondência entre frase e escolha e usa a sessão de retorno para aplicar as travas e observar o efeito. O M1 mantém a interpretação determinística.
 

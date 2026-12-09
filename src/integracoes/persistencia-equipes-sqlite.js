@@ -216,6 +216,52 @@ export function criarPersistenciaEquipesSQLite(db) {
       return equipe === undefined ? undefined : copiar(equipe);
     },
 
+    listarEquipes() {
+      return db.prepare(`SELECT id, codigo, nome FROM ${TABELA_EQUIPE} ORDER BY id`).all()
+        .map(({ id, codigo, nome }) => ({ id, codigo, nome }));
+    },
+
+    atualizarEquipe(equipeId, dados) {
+      const id = texto(equipeId, 'id da equipe');
+      chavesPermitidas(dados, ['codigo', 'nome'], 'dados da equipe');
+      return transacionar(db, () => {
+        const atual = lerEquipe(id);
+        if (atual === undefined) throw new RangeError('equipe não encontrada');
+        const nova = criarEquipeDominio({
+          id, codigo: dados.codigo ?? atual.codigo, nome: dados.nome ?? atual.nome, integrantes: atual.integrantes,
+        });
+        db.prepare(`UPDATE ${TABELA_EQUIPE} SET codigo = ?, nome = ? WHERE id = ?`).run(nova.codigo, nova.nome, id);
+        return copiar(lerEquipe(id));
+      });
+    },
+
+    removerIntegrante(equipeId, pessoaId) {
+      const idEquipe = texto(equipeId, 'id da equipe');
+      const idPessoa = texto(pessoaId, 'id da pessoa');
+      return transacionar(db, () => {
+        const atual = lerEquipe(idEquipe);
+        if (atual === undefined) throw new RangeError('equipe não encontrada');
+        if (!atual.integrantes.some(integrante => integrante.pessoa === idPessoa)) {
+          throw new RangeError('pessoa não é integrante da equipe');
+        }
+        db.prepare(`DELETE FROM ${TABELA_PAPEL_INTEGRANTE} WHERE equipe_id = ?`).run(idEquipe);
+        db.prepare(`DELETE FROM ${TABELA_INTEGRANTE} WHERE equipe_id = ?`).run(idEquipe);
+        gravarIntegrantes({ id: idEquipe, integrantes: atual.integrantes.filter(integrante => integrante.pessoa !== idPessoa) });
+        return copiar(lerEquipe(idEquipe));
+      });
+    },
+
+    excluirEquipe(equipeId) {
+      const id = texto(equipeId, 'id da equipe');
+      return transacionar(db, () => {
+        if (lerEquipe(id) === undefined) return false;
+        db.prepare(`DELETE FROM ${TABELA_PAPEL_INTEGRANTE} WHERE equipe_id = ?`).run(id);
+        db.prepare(`DELETE FROM ${TABELA_INTEGRANTE} WHERE equipe_id = ?`).run(id);
+        db.prepare(`DELETE FROM ${TABELA_EQUIPE} WHERE id = ?`).run(id);
+        return true;
+      });
+    },
+
     adicionarIntegrante(equipeId, pessoaId, papeis = []) {
       const idEquipe = texto(equipeId, 'id da equipe');
       const idPessoa = texto(pessoaId, 'id da pessoa');

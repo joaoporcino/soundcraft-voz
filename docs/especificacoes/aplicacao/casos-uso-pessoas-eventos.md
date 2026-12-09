@@ -2,7 +2,7 @@
 nome: "Casos de uso de pessoas, equipes e eventos"
 resumo: "Casos propostos para cadastros de pessoas, papéis, equipes, eventos, acesso e origens de voz."
 status: "em_construcao"
-ultima_alteracao: "2026-11-30"
+ultima_alteracao: "2026-12-08"
 links_referencia: ["../../arquitetura.md", "../../plano-de-execucao.md", "formato-caso-uso.md", "../dominio/pessoas/pessoa.md", "../dominio/pessoas/equipe.md", "../dominio/eventos/evento.md", "../dominio/acesso/gestao-acesso.md", "../dominio/voz/origem-voz.md"]
 ---
 ## Situação atual
@@ -105,6 +105,20 @@ As tabelas experimentais próprias são `evento_local_experimental`, `evento_par
 Na inicialização, o adapter confere as tuplas UNIQUE exigidas das quatro tabelas via `PRAGMA index_list`/`index_info`, incluindo ordem exata de colunas e rejeitando índices parciais ou de expressão. A verificação de FKs preserva o agrupamento real (`id` e `seq` do `foreign_key_list`), tabela referenciada e pares de colunas; assim, as relações `(evento_id,participante_id)` não podem ser substituídas por FKs independentes. Não se interpreta o SQL de schema para inferir `CHECK`: `ordem` é verificada como inteiro seguro não negativo ao reidratar e valores inválidos fazem a consulta falhar fechado, mas SQL direto contra a conexão pode gravar valores proibidos antes da leitura. DDL com `CREATE TABLE IF NOT EXISTS` não é uma única transação; erro de schema preexistente pode deixar tabelas experimentais parciais. Descarte a conexão exclusivamente em memória após falha de inicialização.
 
 Os critérios abaixo são requisitos para testes futuros, no [formato de caso de uso](formato-caso-uso.md). Cada caso está `proposto_incompleto`; variantes ainda precisam de parâmetros, erros e políticas executáveis. As regras de exclusão com vínculos não permitem presumir cascata. Dados ausentes não comprovam estado, presença ou identidade.
+
+## Gestão pela CLI (M2, simulado)
+
+A CLI expõe, no catálogo comum, os grupos `papel`, `pessoa`, `equipe`, `equipamento` e `evento` sobre o banco local em arquivo.
+
+- **Cadastrar, consultar, listar** (consultar não existe para listagem de eventos, que devolve os identificadores).
+- **Atualizar:** papel (código e nome), pessoa (nome), equipe (código e nome), equipamento (nome e tipo) e porta de equipamento (`atualizar-porta`: nome e função de áudio).
+- **Opções (PU-15):** `pessoa associar-papel|remover-papel|associar-equipamento|remover-equipamento`.
+- **Equipe:** `adicionar-integrante` (papel habitual opcional), `remover-integrante`.
+- **Evento:** `criar` (participante opcional), `adicionar-participante`, `remover-participante`, `adicionar-equipamento` (pessoa da escala opcional), `remover-equipamento`, `selecionar` (último evento, contexto da ACL).
+- **Excluir (PU-14):** papel, pessoa, equipe, equipamento e evento. A exclusão esvazia os vínculos e não apaga outras entidades. Papel: sai de opções, integrantes de equipe e participantes de evento. Pessoa: remove opções, integrações em equipes e participações em eventos; os usos que a citavam ficam sem participante. Equipamento: remove opções e usos em evento. Equipe e evento removem apenas o que possuem.
+- Recusas do domínio (duplicidade, referência inexistente, valor inválido) concluem com 1 sem alterar dados; consulta ou exclusão ausente devolve `nao_encontrado`.
+
+**ACL antes do efeito.** Toda operação de gestão exige a permissão `gestao_<id da operação>` com escopo `{cadastro: <grupo>}` para o operador, pelo papel que ele tem no evento atual. Sem ACL composta, sem evento atual ou sem concessão, a operação conclui com `negado` e código 1, sem efeito; a revogação vale na invocação seguinte. Não há modo sem ACL: as concessões iniciais (e portanto o primeiro cadastro em banco novo) dependem dos perfis de PU-05 e, nos testes, vêm de fixture. Não há autenticação administrativa (PU-16). Código: [catálogo de gestão](../../../src/aplicacao/catalogo-gestao-cadastros.js).
 
 ## Inventário de variantes e contratos pendentes
 

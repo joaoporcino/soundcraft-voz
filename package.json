@@ -14,6 +14,8 @@
     "docs:check": "node scripts/check-docs.js",
     "docs:map": "node scripts/generate-domain-map.js",
     "docs:map:check": "node scripts/generate-domain-map.js --check",
+    "mesa-simulada": "node scripts/mesa-ui-simulada.js",
+    "capturar-mesa": "node scripts/capturar-mesa-ui.js",
     "estado": "node scripts/estado.js",
     "estado:check": "node scripts/estado.js --check",
     "lint": "eslint .",

@@ -466,6 +466,93 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
       return retrato === undefined ? undefined : copiar(retrato);
     },
 
+    listarEventos() {
+      return db.prepare(`SELECT id FROM ${T_EVENTO} ORDER BY id`).all().map(({ id }) => id);
+    },
+
+    adicionarParticipante(eventoId, dados) {
+      const id = texto(eventoId, 'id do evento');
+      chaves(dados, ['id', 'pessoa', 'papeis'], 'participante');
+      const participante = criarParticipanteEvento({
+        id: dados.id, evento: id, pessoa: dados.pessoa, papeis: dados.papeis === undefined ? [] : dados.papeis,
+      });
+      return transacionar(db, () => {
+        const atual = consultar(id);
+        if (atual === undefined) throw new RangeError('evento não encontrado');
+        if (atual.participantes.some(existente => existente.id === participante.id)) {
+          throw new RangeError('id de participante repetido no evento');
+        }
+        if (db.prepare(`SELECT id FROM ${T_PESSOA} WHERE id = ?`).get(participante.pessoa) === undefined) {
+          throw new ReferenceError(`pessoa não cadastrada: ${participante.pessoa}`);
+        }
+        for (const papelId of participante.papeis) {
+          if (db.prepare(`SELECT id FROM ${T_FUNCAO} WHERE id = ?`).get(papelId) === undefined) {
+            throw new ReferenceError(`papel não cadastrado: ${papelId}`);
+          }
+        }
+        inserirParticipante.run(participante.id, id, participante.pessoa, atual.participantes.length);
+        participante.papeis.forEach((papelId, ordem) => inserirPapel.run(id, participante.id, papelId, ordem));
+        return copiar(consultar(id));
+      });
+    },
+
+    removerParticipante(eventoId, participanteId) {
+      const id = texto(eventoId, 'id do evento');
+      const participante = texto(participanteId, 'id do participante');
+      return transacionar(db, () => {
+        const atual = consultar(id);
+        if (atual === undefined) throw new RangeError('evento não encontrado');
+        if (!atual.participantes.some(item => item.id === participante)) throw new RangeError('participante não encontrado');
+        db.prepare(`UPDATE ${T_USO} SET participante_id = NULL WHERE evento_id = ? AND participante_id = ?`).run(id, participante);
+        db.prepare(`DELETE FROM ${T_PAPEL} WHERE evento_id = ? AND participante_id = ?`).run(id, participante);
+        db.prepare(`DELETE FROM ${T_PARTICIPANTE} WHERE evento_id = ? AND id = ?`).run(id, participante);
+        atual.participantes.filter(item => item.id !== participante).forEach((item, ordem) => {
+          db.prepare(`UPDATE ${T_PARTICIPANTE} SET ordem = ? WHERE evento_id = ? AND id = ?`).run(ordem + 1000000, id, item.id);
+        });
+        atual.participantes.filter(item => item.id !== participante).forEach((item, ordem) => {
+          db.prepare(`UPDATE ${T_PARTICIPANTE} SET ordem = ? WHERE evento_id = ? AND id = ?`).run(ordem, id, item.id);
+        });
+        return copiar(consultar(id));
+      });
+    },
+
+    removerUsoEquipamento(eventoId, usoId) {
+      const id = texto(eventoId, 'id do evento');
+      const uso = texto(usoId, 'id do uso de equipamento');
+      return transacionar(db, () => {
+        const atual = consultar(id);
+        if (atual === undefined) throw new RangeError('evento não encontrado');
+        if (!atual.usosEquipamento.some(item => item.id === uso)) throw new RangeError('uso de equipamento não encontrado');
+        db.prepare(`DELETE FROM ${T_USO} WHERE evento_id = ? AND id = ?`).run(id, uso);
+        const restantes = atual.usosEquipamento.filter(item => item.id !== uso);
+        restantes.forEach((item, ordem) => db.prepare(`UPDATE ${T_USO} SET ordem = ? WHERE evento_id = ? AND id = ?`).run(ordem + 1000000, id, item.id));
+        restantes.forEach((item, ordem) => db.prepare(`UPDATE ${T_USO} SET ordem = ? WHERE evento_id = ? AND id = ?`).run(ordem, id, item.id));
+        return copiar(consultar(id));
+      });
+    },
+
+    adicionarUsoEquipamento(eventoId, dados) {
+      const id = texto(eventoId, 'id do evento');
+      chaves(dados, ['id', 'equipamento', 'participante'], 'uso de equipamento');
+      return transacionar(db, () => {
+        const atual = consultar(id);
+        if (atual === undefined) throw new RangeError('evento não encontrado');
+        const novo = { id: dados.id, evento: id, equipamento: dados.equipamento };
+        if (dados.participante !== undefined) novo.participante = dados.participante;
+        const usos = substituirUsosEquipamentoEvento(id, [...atual.usosEquipamento, novo]);
+        const uso = usos.at(-1);
+        if (db.prepare(`SELECT id FROM ${T_EQUIPAMENTO} WHERE id = ?`).get(uso.equipamento) === undefined) {
+          throw new ReferenceError(`equipamento não cadastrado: ${uso.equipamento}`);
+        }
+        if (Object.hasOwn(uso, 'participante')
+          && !atual.participantes.some(participante => participante.id === uso.participante)) {
+          throw new ReferenceError(`participante não existe na escala do evento: ${uso.participante}`);
+        }
+        inserirUso.run(uso.id, id, uso.equipamento, uso.participante ?? null, atual.usosEquipamento.length);
+        return copiar(consultar(id));
+      });
+    },
+
     excluirEvento(eventoId) {
       const id = texto(eventoId, 'id do evento');
       return transacionar(db, () => {

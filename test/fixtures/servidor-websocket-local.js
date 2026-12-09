@@ -14,7 +14,7 @@ function serverFrame(opcode, payload = Buffer.alloc(0)) {
   return Buffer.concat([header, data]);
 }
 
-export function criarServidorWebSocketLocal({ aoConectar, aoReceber } = {}) {
+export function criarServidorWebSocketLocal({ aoConectar, aoReceber, aoDesconectar } = {}) {
   const server = createServer();
   const sockets = new Set();
   const mensagensCliente = [];
@@ -97,6 +97,7 @@ export function criarServidorWebSocketLocal({ aoConectar, aoReceber } = {}) {
     });
     socket.on("error", () => {});
 
+    socket.once("close", () => aoDesconectar?.(peer));
     aoConectar?.(peer);
   });
 
@@ -105,8 +106,8 @@ export function criarServidorWebSocketLocal({ aoConectar, aoReceber } = {}) {
     sockets,
     mensagensCliente,
     get upgradeCount() { return upgradeCount; },
-    async listen() {
-      server.listen(0, "127.0.0.1");
+    async listen({ porta = 0, host = "127.0.0.1" } = {}) {
+      server.listen(porta, host);
       await once(server, "listening");
       return server.address().port;
     },

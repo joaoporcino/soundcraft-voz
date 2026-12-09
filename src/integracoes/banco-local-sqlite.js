@@ -1,9 +1,14 @@
-import { openSync, closeSync, existsSync, statSync } from 'node:fs';
+import { openSync, closeSync, existsSync, fstatSync, lstatSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { criarPersistenciaEventosSQLite } from './persistencia-eventos-sqlite.js';
 import { criarPersistenciaEquipamentosSQLite } from './persistencia-equipamentos-sqlite.js';
 import { criarPersistenciaPessoasSQLite } from './persistencia-pessoas-sqlite.js';
 import { criarPersistenciaEquipesSQLite } from './persistencia-equipes-sqlite.js';
+import { criarPersistenciaAcessoSQLite } from './persistencia-acesso-sqlite.js';
+import { criarExclusaoCadastrosSQLite } from './exclusao-cadastros-sqlite.js';
 import { aprovarConexao, revogarConexao } from './conexoes-sqlite-aprovadas.js';
 
 const IDENTIDADE = 'soundcraft-banco-local-v2';
@@ -21,6 +26,7 @@ function schemaMemoria() {
   const db = new DatabaseSync(':memory:');
   try {
     criarPersistenciaEventosSQLite(db);
+    criarPersistenciaAcessoSQLite(db);
     return {
       tabelas: nomesTabelas(db),
       triggers: db.prepare("SELECT name, sql FROM sqlite_schema WHERE type='trigger' ORDER BY name").all(),
@@ -32,6 +38,7 @@ function inicializar(db, esquema) {
   db.exec('PRAGMA foreign_keys=ON');
   db.exec('PRAGMA recursive_triggers=ON');
   criarPersistenciaEventosSQLite(db, { inicializando: true });
+  criarPersistenciaAcessoSQLite(db);
   db.exec(`CREATE TABLE ${META} (identidade TEXT NOT NULL, versao INTEGER NOT NULL)`);
   db.prepare(`INSERT INTO ${META} VALUES (?, ?)`).run(IDENTIDADE, VERSAO);
   db.exec(`PRAGMA user_version=${VERSAO}`);
@@ -56,32 +63,80 @@ function validar(db, esquema) {
       || db.prepare('PRAGMA foreign_key_check').all().length) throw new Error('integridade SQLite inválida');
 }
 
-/** Cria exclusivamente um banco local vazio ou reabre somente um banco Soundcraft reconhecido. */
-export function criarBancoLocalSQLite(caminho, { criar = false } = {}) {
+const OPCOES_STAT = { bigint: true };
+function identidade(stat) { return `${stat.dev}:${stat.ino}:${stat.birthtimeNs}`; }
+
+/** Abre somente arquivo existente (SQLITE_OPEN_READWRITE sem CREATE) por URI `mode=rw`. */
+function abrirSemCriar(caminho) { return new DatabaseSync(`${pathToFileURL(caminho).href}?mode=rw`); }
+
+/**
+ * Prova, na plataforma e versão em execução, que `mode=rw` recusa arquivo ausente sem criá-lo e
+ * abre arquivo existente. Qualquer desvio recusa o fluxo (falha fechada).
+ */
+export function sondarAberturaSemCriar(abrir = abrirSemCriar) {
+  const dir = mkdtempSync(join(tmpdir(), 'soundcraft-sonda-'));
+  try {
+    const ausente = join(dir, 'ausente.sqlite');
+    let abriu = false;
+    try { abrir(ausente).close(); abriu = true; } catch { /* esperado: recusa de arquivo ausente */ }
+    if (abriu || existsSync(ausente)) throw new Error('abertura sem criação não suportada neste ambiente');
+    const existente = join(dir, 'existente.sqlite');
+    writeFileSync(existente, '');
+    try { abrir(existente).close(); } catch (e) {
+      throw new Error('abertura gravável de arquivo existente não suportada neste ambiente', { cause: e });
+    }
+  } finally { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); }
+}
+let sondaFeita = false;
+function garantirSonda() { if (!sondaFeita) { sondarAberturaSemCriar(); sondaFeita = true; } }
+
+/**
+ * Cria exclusivamente um banco local vazio ou reabre somente um banco Soundcraft reconhecido.
+ * A abertura nunca cria arquivo e a identidade do arquivo (dispositivo, inode, criação) deve ser a
+ * mesma da reserva ou da conferência inicial; troca detectada recusa sem alterar o arquivo substituto.
+ * `antesDeAbrir` é costura de teste para provocar a troca na janela entre conferência e abertura.
+ */
+export function criarBancoLocalSQLite(caminho, { criar = false, antesDeAbrir } = {}) {
   if (typeof caminho !== 'string' || !caminho.trim() || caminho === ':memory:') throw new TypeError('caminho de arquivo deve ser informado');
   if (typeof criar !== 'boolean') throw new TypeError('criar deve ser booleano');
+  garantirSonda();
   const esquema = schemaMemoria();
   let reservado = false;
+  let esperada;
+  let fdReserva;
   if (criar) {
-    let fd;
-    try { fd = openSync(caminho, 'wx'); reservado = true; } catch (e) { if (e.code === 'EEXIST') throw new Error('arquivo existente recusado', { cause: e }); throw e; }
-    finally { if (fd !== undefined) closeSync(fd); }
+    try { fdReserva = openSync(caminho, 'wx'); reservado = true; } catch (e) { if (e.code === 'EEXIST') throw new Error('arquivo existente recusado', { cause: e }); throw e; }
+    esperada = identidade(fstatSync(fdReserva, OPCOES_STAT));
   } else {
-    if (!existsSync(caminho) || !statSync(caminho).isFile()) throw new Error('arquivo de banco reconhecido não existe');
-    // Validação inicial em modo somente leitura evita inicializar um banco estranho.
-    const leitura = new DatabaseSync(caminho, { readOnly: true });
-    try { validar(leitura, esquema); } finally { leitura.close(); }
+    if (!existsSync(caminho)) throw new Error('arquivo de banco reconhecido não existe');
+    const ligacao = lstatSync(caminho, OPCOES_STAT);
+    if (ligacao.isSymbolicLink() || !ligacao.isFile()) throw new Error('arquivo de banco reconhecido não existe');
+    esperada = identidade(ligacao);
   }
-  const db = new DatabaseSync(caminho);
+  const conferirIdentidade = () => {
+    if (identidade(statSync(caminho, OPCOES_STAT)) !== esperada) throw new Error('arquivo de banco trocado durante a abertura');
+  };
+  let db;
   try {
+    antesDeAbrir?.(caminho);
+    db = abrirSemCriar(caminho);
+  } catch (e) {
+    if (fdReserva !== undefined) closeSync(fdReserva);
+    throw e;
+  }
+  try {
+    conferirIdentidade();
+    if (fdReserva !== undefined) { closeSync(fdReserva); fdReserva = undefined; }
     verificarAttach(db);
+    if (!reservado) { validar(db, esquema); conferirIdentidade(); }
     aprovarConexao(db);
     if (reservado) inicializar(db, esquema);
-    else validar(db, esquema);
     const repositorioEventos = criarPersistenciaEventosSQLite(db);
     const equipamentos = criarPersistenciaEquipamentosSQLite(db);
     const pessoas = criarPersistenciaPessoasSQLite(db);
     const equipes = criarPersistenciaEquipesSQLite(db);
+    const acesso = criarPersistenciaAcessoSQLite(db);
+    const exclusoes = criarExclusaoCadastrosSQLite(db);
     let fechado = false;
     return Object.freeze({
       db,
@@ -89,7 +144,14 @@ export function criarBancoLocalSQLite(caminho, { criar = false } = {}) {
       equipamentos,
       pessoas,
       equipes,
+      acesso,
+      exclusoes,
       fechar() { if (!fechado) { revogarConexao(db); db.close(); fechado = true; } },
     });
-  } catch (e) { revogarConexao(db); try { db.close(); } catch { /* fechamento best-effort; o erro original e relancado */ } throw e; }
+  } catch (e) {
+    if (fdReserva !== undefined) closeSync(fdReserva);
+    revogarConexao(db);
+    try { db.close(); } catch { /* fechamento best-effort; o erro original e relancado */ }
+    throw e;
+  }
 }

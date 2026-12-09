@@ -228,6 +228,50 @@ export function criarPersistenciaEquipamentosSQLite(db) {
       });
     },
 
+    listarEquipamentos() {
+      return db.prepare(`SELECT id, tipo, nome FROM ${TABELA_EQUIPAMENTO} ORDER BY id`).all()
+        .map(({ id, tipo, nome }) => ({ id, tipo, nome }));
+    },
+
+    atualizarEquipamento(id, dados) {
+      const equipamentoId = texto(id, 'id');
+      if (dados === null || typeof dados !== 'object' || Array.isArray(dados)
+        || Reflect.ownKeys(dados).some(chave => !['nome', 'tipo'].includes(chave))) {
+        throw new TypeError('dados do equipamento contêm campo não permitido');
+      }
+      return transacionar(db, () => {
+        const atual = ler(equipamentoId);
+        if (atual === undefined) throw new RangeError('equipamento não encontrado');
+        const novo = validarEquipamento({ ...atual, nome: dados.nome ?? atual.nome, tipo: dados.tipo ?? atual.tipo });
+        db.prepare(`UPDATE ${TABELA_EQUIPAMENTO} SET nome = ?, tipo = ? WHERE id = ?`).run(novo.nome, novo.tipo, equipamentoId);
+        return ler(equipamentoId);
+      });
+    },
+
+    atualizarPorta(id, codigoPorta, dados) {
+      const equipamentoId = texto(id, 'id');
+      const codigo = texto(codigoPorta, 'código da porta');
+      if (dados === null || typeof dados !== 'object' || Array.isArray(dados)
+        || Reflect.ownKeys(dados).some(chave => !['nome', 'funcaoAudio'].includes(chave))) {
+        throw new TypeError('dados da porta contêm campo não permitido');
+      }
+      return transacionar(db, () => {
+        const atual = ler(equipamentoId);
+        if (atual === undefined) throw new RangeError('equipamento não encontrado');
+        if (!atual.portas.some(porta => porta.codigo === codigo)) throw new RangeError('porta não encontrada');
+        const novo = validarEquipamento({
+          ...atual,
+          portas: atual.portas.map(porta => (porta.codigo === codigo
+            ? { ...porta, nome: dados.nome ?? porta.nome, funcaoAudio: dados.funcaoAudio ?? porta.funcaoAudio }
+            : porta)),
+        });
+        const porta = novo.portas.find(item => item.codigo === codigo);
+        db.prepare(`UPDATE ${TABELA_PORTA} SET nome = ?, funcao_audio = ? WHERE equipamento_id = ? AND codigo = ?`)
+          .run(porta.nome, porta.funcaoAudio, equipamentoId, codigo);
+        return ler(equipamentoId);
+      });
+    },
+
     consultarEquipamento(id) {
       const equipamentoId = texto(id, 'id');
       verificarIntegridadeReferencial(db);

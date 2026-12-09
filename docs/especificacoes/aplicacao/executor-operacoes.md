@@ -2,7 +2,7 @@
 nome: "Executor de operações autorizadas"
 resumo: "Contrato proposto para aplicar autorização e coordenar operações expostas em qualquer interface."
 status: "em_construcao"
-ultima_alteracao: "2026-11-30"
+ultima_alteracao: "2026-12-08"
 links_referencia: ["../dominio/acesso/gestao-acesso.md", "../dominio/acesso/permissao.md", "../dominio/acesso/regra-acesso.md", "../../arquitetura.md"]
 ---
 ## Situação atual
@@ -31,9 +31,19 @@ Essa restrição é somente do experimento: não reduz o requisito futuro de mú
 
 O [código experimental](../../../src/aplicacao/processar-proposta-mute-experimental.js) e os [testes incrementais](../../../test/aplicacao/processar-proposta-mute-experimental.test.js) cobrem o caminho indicado com fontes fictícias; o resolutor de referências do harness não é usado nesse experimento.
 
+### Operações de mesa de M2 pela CLI (simulado)
+
+`executarOperacaoMesa` generaliza o experimento para quatro operações registradas no catálogo comum com exposição na CLI: `mute_envio_mesa`, `nivel_envio_mesa`, `mute_canal_mesa` e `nivel_canal_mesa`. Os parâmetros são `mesa`, `canal`, `saida` (somente envio) e `mute` ou `nivel` com `unidade`. Canal usa a saída fixa `principal` no modelo de envio, **decisão provisória**; a consulta de ACL de canal usa o alvo `{mesa, canal}`. O ID da operação é a permissão consultada.
+
+O operador vem do contexto confiável da composição, nunca dos argumentos. A composição resolve o contexto da ACL como o último evento registrado e os papéis do operador como os papéis dele nesse evento. Cada invocação cria um acesso próprio: a primeira consulta fixa a revisão da ACL persistida e as seguintes só valem se ela não mudou; mudança no meio da operação nega o efeito. Sem operador, mesa ou ACL compostos, a operação é recusada sem efeito. Resultados e códigos de saída seguem a [especificação da CLI](../interfaces/cli/especificacao.md): `aplicado_simulado` conclui com 0; qualquer outro resultado conclui com 1.
+
+A porta de mesa é um dublê em memória. O mute e o nível reais dependem de capacidade e escala da Ui24R (PU-01, PU-12). A corrida entre a última verificação de revisão e o efeito na mesa continua aberta. Código: [catálogo](../../../src/aplicacao/catalogo-operacoes-mesa.js), [executor](../../../src/aplicacao/executor-operacoes-mesa.js), [composição](../../../src/aplicacao/composicao-operacoes-mesa.js) e [fábrica de acesso](../../../src/aplicacao/acesso-local-persistido.js).
+
 Componente de aplicação que envolve operações expostas por CMD, API, MCP, interface gráfica, voz ou ferramentas de LLM. Ele coordena autorização e despacho; entidades e casos de uso preservam suas regras próprias. Os campos abaixo representam **dependências conceituais do componente**, não dados de uma entidade ou tabela SQLite.
 
 **Decisão atual:** não solicitar confirmação adicional para executar comandos. Solicitações completas e entendidas seguem diretamente para validação, autorização e despacho; dúvidas ou parâmetros ausentes não produzem efeito e a interação de esclarecimento fica para evolução futura. As estruturas de confirmação abaixo são preservadas como histórico documental e não integram o fluxo futuro. O serviço atualmente implementado tem proteções próprias, que não foram alteradas por esta decisão.
+
+**Escopo por topologia observada.** Além da ACL, o alvo só é aceito quando a observação da mesa traz `topologia.estado = resolvida`. Sem topologia resolvida (`topologia_indisponivel`), com vínculo estéreo (`vinculo_estereo`) ou, em envio, com o AUX em modo matriz (`aux_em_modo_matriz`), a operação conclui com `escopo_negado` e código 1, sem aplicar. Na mesa simulada a topologia é injetada; a observação da mesa real depende de PU-10.
 
 ## Contrato estruturado
 

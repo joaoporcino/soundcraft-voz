@@ -193,6 +193,26 @@ export function criarPersistenciaPessoasSQLite(db) {
       });
     },
 
+    listarPapeis() {
+      return db.prepare(`SELECT id, codigo, nome FROM ${TABELA_PAPEL} ORDER BY id`).all()
+        .map(({ id, codigo, nome }) => ({ id, codigo, nome }));
+    },
+
+    atualizarPapel(papelId, dados) {
+      const id = texto(papelId, 'id do papel');
+      if (dados === null || typeof dados !== 'object' || Array.isArray(dados)
+        || Reflect.ownKeys(dados).some(chave => !['codigo', 'nome'].includes(chave))) {
+        throw new TypeError('dados do papel contêm campo não permitido');
+      }
+      return transacionar(db, () => {
+        const atual = lerPapel(id);
+        if (atual === undefined) throw new RangeError('papel não encontrado');
+        const novo = criarPapel({ id, codigo: dados.codigo ?? atual.codigo, nome: dados.nome ?? atual.nome });
+        db.prepare(`UPDATE ${TABELA_PAPEL} SET codigo = ?, nome = ? WHERE id = ?`).run(novo.codigo, novo.nome, id);
+        return lerPapel(id);
+      });
+    },
+
     consultarPapel(papelId) {
       const id = texto(papelId, 'id do papel');
       verificarIntegridadeReferencial(db);
@@ -218,6 +238,51 @@ export function criarPersistenciaPessoasSQLite(db) {
       verificarIntegridadeReferencial(db);
       const pessoa = lerPessoa(id);
       return pessoa === undefined ? undefined : copiar(pessoa);
+    },
+
+    listarPessoas() {
+      verificarIntegridadeReferencial(db);
+      return db.prepare(`SELECT id, nome FROM ${TABELA_PESSOA} ORDER BY id`).all().map(({ id, nome }) => ({ id, nome }));
+    },
+
+    removerOpcaoPapel(pessoaId, papelId) {
+      const idPessoa = texto(pessoaId, 'id da pessoa');
+      const idPapel = texto(papelId, 'id do papel');
+      return transacionar(db, () => {
+        const pessoa = lerPessoa(idPessoa);
+        if (pessoa === undefined) throw new RangeError('pessoa não encontrada');
+        if (!pessoa.papeis.includes(idPapel)) throw new RangeError('papel não associado à pessoa');
+        db.prepare(`DELETE FROM ${TABELA_OPCAO_PAPEL} WHERE pessoa_id = ?`).run(idPessoa);
+        pessoa.papeis.filter(papel => papel !== idPapel)
+          .forEach((papel, ordem) => inserirOpcaoPapel.run(idPessoa, ordem, papel));
+        return lerPessoa(idPessoa);
+      });
+    },
+
+    removerOpcaoEquipamento(pessoaId, equipamentoId) {
+      const idPessoa = texto(pessoaId, 'id da pessoa');
+      const idEquipamento = texto(equipamentoId, 'id do equipamento');
+      return transacionar(db, () => {
+        const pessoa = lerPessoa(idPessoa);
+        if (pessoa === undefined) throw new RangeError('pessoa não encontrada');
+        if (!pessoa.equipamentos.includes(idEquipamento)) throw new RangeError('equipamento não associado à pessoa');
+        db.prepare(`DELETE FROM ${TABELA_OPCAO_EQUIPAMENTO} WHERE pessoa_id = ?`).run(idPessoa);
+        pessoa.equipamentos.filter(equipamento => equipamento !== idEquipamento)
+          .forEach((equipamento, ordem) => inserirOpcaoEquipamento.run(idPessoa, ordem, equipamento));
+        return lerPessoa(idPessoa);
+      });
+    },
+
+    atualizarPessoa(pessoaId, dados) {
+      const id = texto(pessoaId, 'id da pessoa');
+      validarChavesOpcionais(dados, ['nome'], 'dados da pessoa');
+      return transacionar(db, () => {
+        const atual = lerPessoa(id);
+        if (atual === undefined) throw new RangeError('pessoa não encontrada');
+        const nova = criarPessoa({ id, nome: dados.nome, papeis: atual.papeis, equipamentos: atual.equipamentos });
+        db.prepare(`UPDATE ${TABELA_PESSOA} SET nome = ? WHERE id = ?`).run(nova.nome, id);
+        return lerPessoa(id);
+      });
     },
 
     associarOpcaoPapel(pessoaId, papelId) {

@@ -1,4 +1,5 @@
 import { fork } from "node:child_process";
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -16,6 +17,10 @@ import { transcreverAudioLocal } from "../aplicacao/transcrever-audio-local.js";
 import {
   contextoOperadorPiloto, criarCatalogoOperacoesPiloto, OBSERVAR_MESA_PILOTO,
 } from "../aplicacao/catalogo-operacoes-piloto.js";
+import { criarCatalogoOperacoesMesa } from "../aplicacao/catalogo-operacoes-mesa.js";
+import { criarCatalogoGestaoCadastros } from "../aplicacao/catalogo-gestao-cadastros.js";
+import { criarComposicaoOperacoesMesa } from "../aplicacao/composicao-operacoes-mesa.js";
+import { criarBancoLocalSQLite } from "../integracoes/banco-local-sqlite.js";
 
 const WORKER_PATH = fileURLToPath(new URL("./cli-leitura-worker.js", import.meta.url));
 const PRAZO_DESCONEXAO_MS = 500;
@@ -35,7 +40,7 @@ const catalogoPiloto = criarCatalogoOperacoesPiloto({
   erroUsoObservacao: { codigo: 1, resultado: envelopeFalha("argumentos_invalidos") },
 });
 export function criarFachadaPiloto(registrosAdicionais = []) {
-  return criarFachadaOperacoes([...catalogoPiloto, ...registrosAdicionais]);
+  return criarFachadaOperacoes([...catalogoPiloto, ...criarCatalogoOperacoesMesa(), ...criarCatalogoGestaoCadastros(), ...registrosAdicionais]);
 }
 
 export const fachadaPiloto = criarFachadaPiloto();
@@ -247,6 +252,9 @@ export async function executarCli(argv, {
   ambiente = process.env,
   fetchJev = globalThis.fetch,
   instalacao = criarComposicaoInstalacao(),
+  operacoesMesa,
+  cadastros,
+  operadorLocal,
   whisper,
   fachada = fachadaPiloto,
   entrada = fachada === fachadaPiloto ? cli : criarCliCatalogo(fachada.listar("cli"), { programa: "soundcraft" }),
@@ -259,6 +267,7 @@ export async function executarCli(argv, {
     despachar(pedido, publicar) {
       const contexto = {
         stdin, publicar, forkProcess, workerPath, ambiente, fetchJev, instalacao, whisper,
+        cadastros, operador: operacoesMesa?.operador ?? operadorLocal, mesaOperacoes: operacoesMesa?.mesa, fabricaAcesso: operacoesMesa?.fabricaAcesso,
         sinalAbortar, solicitarSaidaAposPublicar, fachada, ator: contextoOperadorPiloto,
       };
       return fachada.despachar("cli", { ...pedido, ator: contexto.ator }, contexto);
@@ -272,8 +281,27 @@ export async function iniciarCli(argv, { nomePublico = false } = {}) {
   process.once("SIGINT", abortarPorSinal);
   process.once("SIGTERM", abortarPorSinal);
   let saidaAposPublicar = false;
+  let banco;
   try {
+    // Composição local: SOUNDCRAFT_BANCO abre o banco em arquivo (SOUNDCRAFT_BANCO_CRIAR=1 cria se ausente) e
+    // SOUNDCRAFT_OPERADOR identifica o operador local; nenhum dos dois vem dos argumentos.
+    const caminhoBanco = process.env.SOUNDCRAFT_BANCO;
+    if (caminhoBanco) {
+      const caminho = resolve(caminhoBanco);
+      try {
+        banco = criarBancoLocalSQLite(caminho, { criar: !existsSync(caminho) && process.env.SOUNDCRAFT_BANCO_CRIAR === "1" });
+      } catch {
+        process.stderr.write("Banco local indisponível.\n");
+        process.exitCode = 1;
+        return;
+      }
+    }
     const codigo = await executarCli(argv, {
+      cadastros: banco,
+      operacoesMesa: banco && process.env.SOUNDCRAFT_OPERADOR
+        ? criarComposicaoOperacoesMesa({ banco, mesa: undefined, operador: process.env.SOUNDCRAFT_OPERADOR })
+        : undefined,
+      operadorLocal: process.env.SOUNDCRAFT_OPERADOR,
       entrada: nomePublico ? cliSoundcraft : cli,
       sinalAbortar: abortar.signal,
       solicitarSaidaAposPublicar: () => { saidaAposPublicar = true; },
@@ -282,6 +310,7 @@ export async function iniciarCli(argv, { nomePublico = false } = {}) {
     // Confirma a saída antes de eliminar temporizadores de reconexão do fork.
     if (saidaAposPublicar) process.stdout.write("", () => process.exit(codigo));
   } finally {
+    banco?.fechar();
     process.removeListener("SIGINT", abortarPorSinal);
     process.removeListener("SIGTERM", abortarPorSinal);
   }

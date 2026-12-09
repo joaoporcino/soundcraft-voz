@@ -16,17 +16,18 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
-| [DOMINIO-ENVIO](#dominio-envio) | Intenções puras de nível e mute de envio | ci | proximo |
-| [MESA-CAPACIDADE](#mesa-capacidade) | Avaliação de capacidade declarada da mesa | ci | proximo |
+| [DOMINIO-ENVIO](#dominio-envio) | Intenções puras de nível e mute de envio | ci | bloqueado |
+| [MESA-CAPACIDADE](#mesa-capacidade) | Avaliação de capacidade declarada da mesa | ci | bloqueado |
 | [MESA-FADER-ENVIO-SIMULADO](#mesa-fader-envio-simulado) | Fader de envio simulado com limites por capacidade | ci | pausado |
 | [MESA-PREPOS-SIMULADO](#mesa-prepos-simulado) | Pré/pós-fader de envio simulado | ci | pausado |
 | [MESA-SIMULADA](#mesa-simulada) | Mesa simulada de mute | ci | pausado |
+| [MESA-UI-WS-SIMULADA](#mesa-ui-ws-simulada) | Mesa Ui simulada por WebSocket com estado e persistência | simulado | pausado |
 | [PILOTO-MUTE-FALA](#piloto-mute-fala) | Mute enquanto fala, com watchdog | proposto | pausado |
 | [PILOTO-TRAVAS](#piloto-travas) | Travas de passo, teto, frequência e desfazer | simulado | proximo |
 | [SOUNDCRAFT-CONEXAO](#soundcraft-conexao) | Cancelamento e encerramento da conexão no fork | contrato | bloqueado |
 | [SOUNDCRAFT-DIAGNOSTICO-LEITURA](#soundcraft-diagnostico-leitura) | Diagnóstico de leitura da mesa por script | fisico | pausado |
 | [SOUNDCRAFT-ESCOPO-ENVIO](#soundcraft-escopo-envio) | Resolução do conjunto de envios afetados por vínculos | ci | proximo |
-| [SOUNDCRAFT-FADER-CANAL](#soundcraft-fader-canal) | Fader principal de canal pelo adapter | ci | proximo |
+| [SOUNDCRAFT-FADER-CANAL](#soundcraft-fader-canal) | Fader principal de canal pelo adapter | ci | bloqueado |
 | [SOUNDCRAFT-FADER-ENVIO](#soundcraft-fader-envio) | Fader absoluto de envio AUX pelo adapter | ci | proximo |
 | [SOUNDCRAFT-FORK-EMPACOTAMENTO](#soundcraft-fork-empacotamento) | Fork fixado da biblioteca Soundcraft | ci | proximo |
 | [SOUNDCRAFT-FX-PATCH-MATRIZ](#soundcraft-fx-patch-matriz) | Efeitos, roteamento físico e AUX como matriz | proposto | pausado |
@@ -36,14 +37,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [SOUNDCRAFT-PAN](#soundcraft-pan) | Pan de canal e de envio AUX | proposto | pausado |
 | [SOUNDCRAFT-PONTOS-ENVIO](#soundcraft-pontos-envio) | Pré/pós-fader e pré/pós-processamento de envio AUX | ci | pausado |
 | [SOUNDCRAFT-PROCESSAMENTOS](#soundcraft-processamentos) | EQ, filtros, gate e compressor | proposto | pausado |
-| [SOUNDCRAFT-TOPOLOGIA](#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | ci | em_andamento |
+| [SOUNDCRAFT-TOPOLOGIA](#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | ci | pausado |
 
 ### Área acesso
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [ACL-CAMPOS](#acl-campos) | Projeção de campos autorizados | ci | pausado |
-| [ACL-CONCESSOES](#acl-concessoes) | Concessões de acesso e administração | ci | proximo |
+| [ACL-CONCESSOES](#acl-concessoes) | Concessões de acesso e administração | simulado | pausado |
 
 ### Área cadastros
 
@@ -60,13 +61,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
-| [BANCO-LOCAL-ARQUIVO](#banco-local-arquivo) | Banco local SQLite em arquivo | ci | bloqueado |
+| [BANCO-LOCAL-ARQUIVO](#banco-local-arquivo) | Banco local SQLite em arquivo | simulado | pausado |
 | [EVENTO-REVISAO-DURAVEL](#evento-revisao-duravel) | Revisão durável do agregado de evento | contrato | pausado |
-| [PERSIST-ACESSO](#persist-acesso) | Persistência de concessões em SQLite | ci | proximo |
-| [PERSIST-EQUIPAMENTOS](#persist-equipamentos) | Persistência de equipamentos e portas | ci | pausado |
-| [PERSIST-EQUIPES](#persist-equipes) | Persistência de equipes | ci | pausado |
+| [PERSIST-ACESSO](#persist-acesso) | Persistência de concessões em SQLite | ci | pausado |
+| [PERSIST-EQUIPAMENTOS](#persist-equipamentos) | Persistência de equipamentos e portas | simulado | pausado |
+| [PERSIST-EQUIPES](#persist-equipes) | Persistência de equipes | simulado | pausado |
 | [PERSIST-EVENTOS](#persist-eventos) | Persistência de eventos e último evento selecionado | ci | proximo |
-| [PERSIST-PESSOAS](#persist-pessoas) | Persistência de pessoas e papéis | ci | pausado |
+| [PERSIST-PESSOAS](#persist-pessoas) | Persistência de pessoas e papéis | simulado | pausado |
 
 ### Área harness
 
@@ -105,10 +106,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [APP-COMPOSICAO](#app-composicao) | Composição da aplicação | fisico | em_andamento |
-| [ESCOLHA-RETORNO-LOCAL](#escolha-retorno-local) | Cadastro de músicos e escolha local de retorno | simulado | proximo |
-| [EXECUTOR-MUTE-ENVIO](#executor-mute-envio) | Executor isolado de mute de envio | ci | proximo |
+| [ESCOLHA-RETORNO-LOCAL](#escolha-retorno-local) | Cadastro de músicos e escolha local de retorno | simulado | bloqueado |
+| [EXECUTOR-MUTE-ENVIO](#executor-mute-envio) | Executor isolado de mute de envio | simulado | pausado |
+| [GESTAO-CADASTROS-CLI](#gestao-cadastros-cli) | Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI | simulado | pausado |
 | [INTERFACE-CLI](#interface-cli) | CLI da reconstrução | fisico | em_andamento |
-| [INTERFACE-DISPATCH](#interface-dispatch) | Despachante de operações das interfaces | ci | proximo |
+| [INTERFACE-DISPATCH](#interface-dispatch) | Despachante de operações das interfaces | simulado | pausado |
 | [INTERFACE-WEB](#interface-web) | Interface web de operação | proposto | pausado |
 | [PILOTO-CONFIG](#piloto-config) | Configuração do piloto em arquivo | simulado | proximo |
 
@@ -116,7 +118,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
-| [CADASTRO-INSTALACAO-JSON](#cadastro-instalacao-json) | Cadastro e consulta da instalação em JSON | simulado | proximo |
+| [CADASTRO-INSTALACAO-JSON](#cadastro-instalacao-json) | Cadastro e consulta da instalação em JSON | simulado | bloqueado |
 | [INSTALADOR](#instalador) | Instalador e banco inicial vazio | proposto | pausado |
 
 ### Área infra
@@ -135,22 +137,24 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### DOMINIO-ENVIO
 
 - **Título:** Intenções puras de nível e mute de envio
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** ci / bloqueado
 - **Especificação:** [docs/especificacoes/dominio/mesa/envio.md](../especificacoes/dominio/mesa/envio.md)
 - **Código:** [src/dominio/mesa/envio.js](../../src/dominio/mesa/envio.js)
 - **Testes:** [test/dominio/mesa/envio.test.js](../../test/dominio/mesa/envio.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — teste_local: Quatro testes de intenção com capacidades fictícias
+  - 2026-12-08 — teste_local: Consumido pelo comando de M2 (nivel_envio_mesa) com capacidade da porta simulada; intenção de nível valida unidade e faixa
 - **Limitações:**
   - Limites e unidade vêm da capacidade fornecida; sem escala universal
 - **Critério de promoção:** ser consumido pelo comando de M2 com capacidade real e aprovado no CI
-- **Próximo passo:** Usar na CLI de M2
+- **Próximo passo:** Consumir capacidade real da Ui24R (PU-01)
+- **Bloqueio:** O domínio e a generalização para canal e envio estão prontos e testados; consumir a capacidade real da Ui24R depende da mesa para teste físico e da fonte das declarações de capacidade (PU-01).
 
 ### MESA-CAPACIDADE
 
 - **Título:** Avaliação de capacidade declarada da mesa
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** ci / bloqueado
 - **Especificação:** [docs/especificacoes/integracoes/capacidade-mesa.md](../especificacoes/integracoes/capacidade-mesa.md)
 - **Código:** [src/integracoes/capacidade-mesa.js](../../src/integracoes/capacidade-mesa.js), [src/integracoes/avaliar-capacidade-mesa.js](../../src/integracoes/avaliar-capacidade-mesa.js)
 - **Testes:** [test/integracoes/capacidade-mesa.test.js](../../test/integracoes/capacidade-mesa.test.js), [test/integracoes/avaliar-capacidade-mesa.test.js](../../test/integracoes/avaliar-capacidade-mesa.test.js)
@@ -161,6 +165,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Só retorna candidata com verificador de evidências injetado; não comprova suporte real
 - **Critério de promoção:** receber declarações de capacidade reais de uma Ui24R e ser consumido por APP-COMPOSICAO
 - **Próximo passo:** Definir a fonte das declarações de capacidade para a Ui24R
+- **Bloqueio:** Definir a fonte das declarações de capacidade da Ui24R depende de decisão e de mesa disponível (PU-01).
 
 ### MESA-FADER-ENVIO-SIMULADO
 
@@ -209,6 +214,23 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Revisão atômica é hipótese exclusiva do simulador
 - **Critério de promoção:** ser consumido pelos testes de M2 como mesa substituta; descartar se o transporte falso do fork o substituir
 - **Próximo passo:** Manter como dublê de testes
+
+### MESA-UI-WS-SIMULADA
+
+- **Título:** Mesa Ui simulada por WebSocket com estado e persistência
+- **Nível/andamento:** simulado / pausado
+- **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
+- **Código:** [test/fixtures/mesa-ui-simulada.js](../../test/fixtures/mesa-ui-simulada.js), [test/fixtures/mesa-ui-estado-base.json](../../test/fixtures/mesa-ui-estado-base.json), [scripts/mesa-ui-simulada.js](../../scripts/mesa-ui-simulada.js), [scripts/capturar-mesa-ui.js](../../scripts/capturar-mesa-ui.js)
+- **Testes:** [test/integracoes/mesa-ui-simulada.test.js](../../test/integracoes/mesa-ui-simulada.test.js), [test/scripts/capturar-mesa-ui.test.js](../../test/scripts/capturar-mesa-ui.test.js)
+- **Evidências:**
+  - 2026-12-08 — teste_local: 7 testes: dump inicial de 6.489 chaves, SETD/SETS com repasse sem eco ao emissor, eco opcional, comando inválido, alteração externa, queda após N comandos, persistência JSON e log JSONL; cli-controle-e2e (ajuste e restauração) migrado para a mesa simulada com eco; capturador de tráfego (somente leitura, escrita reversível opcional com eco e restauração conferidos) testado contra o simulador
+- **Limitações:**
+  - Estado base de mixer em software (model win32, firmware 3.0.7858), sem nomes de canais
+  - Ordem do dump inicial, heartbeat e semântica de erro são hipóteses; sem captura de tráfego real
+  - Ausência de eco ao emissor inferida da evidência de 22/11/2026, não validada em captura
+  - O e2e de controle precisa de eco ao emissor para observar o ajuste; a ausência de eco da mesa real não foi capturada
+- **Critério de promoção:** ser usada pelos e2e da CLI no lugar de cenários ad hoc, ou descartar; comparar o dump com uma captura real da Ui24R quando houver acesso
+- **Próximo passo:** Rodar o capturador na Ui24R com autorização (npm run capturar-mesa -- --endereco <ip>; --escrever e --autorizado só para a escrita combinada), sanitizar a captura e usá-la para substituir o dump e fechar a dúvida do eco; depois migrar os demais e2e
 
 ### PILOTO-MUTE-FALA
 
@@ -291,7 +313,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### SOUNDCRAFT-FADER-CANAL
 
 - **Título:** Fader principal de canal pelo adapter
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** ci / bloqueado
 - **Depende de:** SOUNDCRAFT-OBSERVACOES, MESA-CAPACIDADE
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
 - **Código:** [src/integracoes/adapters/soundcraft-ui-fader-canal.js](../../src/integracoes/adapters/soundcraft-ui-fader-canal.js)
@@ -301,11 +323,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: 12 testes direcionados, inclusive biblioteca 7.0.3 com WebSocket falso
   - 2026-11-29 — fisico: Fader do canal 17 alterado e restaurado por protocolo direto (não o adapter; sessão anterior registrada na matriz)
+  - 2026-12-08 — teste_local: Composição na CLI com capacidade observada, ACL persistida e escopo por topologia sobre porta simulada (nivel_canal_mesa); a parte com a mesa real segue bloqueada
 - **Limitações:**
   - Capacidade injetada; canais vinculados não resolvidos
   - Escala do fader não validada fisicamente
+  - Composição na CLI feita só com porta simulada; adapter real aguarda PU-01 e PU-12
 - **Critério de promoção:** fader de canal pelo adapter com o fork fixado e vínculos resolvidos; exige PU-01 e uma mudança por vez com restauração observada por outra conexão
 - **Próximo passo:** Resolver vínculos do canal e compor com capacidade e ACL reais
+- **Bloqueio:** O que resta (vínculos do canal, capacidade e escala do fader com a mesa real) depende de mesa disponível para teste físico (PU-01) e da decisão sobre a escala do fader (PU-12); a parte independente foi composta com ACL na CLI sobre porta simulada (EXECUTOR-MUTE-ENVIO, INTERFACE-DISPATCH).
 
 ### SOUNDCRAFT-FADER-ENVIO
 
@@ -447,7 +472,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### SOUNDCRAFT-TOPOLOGIA
 
 - **Título:** Fonte de topologia por vínculos e modo matriz
-- **Nível/andamento:** ci / em_andamento
+- **Nível/andamento:** ci / pausado
 - **Depende de:** SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-OBSERVACOES
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
 - **Código:** [src/integracoes/adapters/soundcraft-ui-topologia.js](../../src/integracoes/adapters/soundcraft-ui-topologia.js)
@@ -482,19 +507,21 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### ACL-CONCESSOES
 
 - **Título:** Concessões de acesso e administração
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** simulado / pausado
 - **Depende de:** PERSIST-ACESSO
 - **Especificação:** [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md), [docs/especificacoes/dominio/acesso/permissao.md](../especificacoes/dominio/acesso/permissao.md), [docs/especificacoes/dominio/acesso/regra-acesso.md](../especificacoes/dominio/acesso/regra-acesso.md)
-- **Código:** [src/dominio/acesso/avaliar-concessao.js](../../src/dominio/acesso/avaliar-concessao.js), [src/aplicacao/acesso-concessoes.js](../../src/aplicacao/acesso-concessoes.js), [src/aplicacao/administrar-acesso-concessoes.js](../../src/aplicacao/administrar-acesso-concessoes.js)
-- **Testes:** [test/dominio/acesso/avaliar-concessao.test.js](../../test/dominio/acesso/avaliar-concessao.test.js), [test/aplicacao/acesso-concessoes.test.js](../../test/aplicacao/acesso-concessoes.test.js), [test/aplicacao/administrar-acesso-concessoes.test.js](../../test/aplicacao/administrar-acesso-concessoes.test.js), [test/integracoes/revisao-acl-e2e.test.js](../../test/integracoes/revisao-acl-e2e.test.js)
+- **Código:** [src/dominio/acesso/avaliar-concessao.js](../../src/dominio/acesso/avaliar-concessao.js), [src/aplicacao/acesso-concessoes.js](../../src/aplicacao/acesso-concessoes.js), [src/aplicacao/administrar-acesso-concessoes.js](../../src/aplicacao/administrar-acesso-concessoes.js), [src/aplicacao/acesso-local-persistido.js](../../src/aplicacao/acesso-local-persistido.js)
+- **Testes:** [test/dominio/acesso/avaliar-concessao.test.js](../../test/dominio/acesso/avaliar-concessao.test.js), [test/aplicacao/acesso-concessoes.test.js](../../test/aplicacao/acesso-concessoes.test.js), [test/aplicacao/administrar-acesso-concessoes.test.js](../../test/aplicacao/administrar-acesso-concessoes.test.js), [test/integracoes/revisao-acl-e2e.test.js](../../test/integracoes/revisao-acl-e2e.test.js), [test/aplicacao/acesso-local-persistido.test.js](../../test/aplicacao/acesso-local-persistido.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Escopo exato, papéis do participante persistido, revogação e revisão local com ACL injetada
+  - 2026-12-08 — teste_local: Fábrica de acesso por operação sobre o banco local em arquivo: papéis do participante do evento, regras persistidas e reabertura; revogação no meio da operação nega antes de aplicar; nova operação lê a ACL atual; 5 testes
 - **Limitações:**
-  - Revogação após a última verificação ainda é aplicada (corrida aberta)
-  - Identidade vem de fixture; hierarquia e administração real sem contrato
-- **Critério de promoção:** fechar a corrida de revogação ou registrar o limite aceito, definir perfis iniciais (PU-05) e compor com APP-COMPOSICAO
-- **Próximo passo:** Definir como o executor revalida a ACL imediatamente antes do efeito
+  - Revogação entre a última verificação de revisão e o efeito na mesa continua aplicada (limite aceito: a mesa não tem transação com a ACL)
+  - Papéis do participante são lidos uma vez por operação
+  - Identidade vem de fixture; perfis iniciais e administração real aguardam PU-05
+- **Critério de promoção:** CI verde em Windows e Linux com a fábrica de acesso; ser consumida pelo comando de M2 na CLI com identidade confiável; definir perfis iniciais (PU-05)
+- **Próximo passo:** Compor a fábrica no executor generalizado e no dispatch da CLI (INTERFACE-DISPATCH)
 
 ### CADASTRO-EQUIPAMENTOS
 
@@ -584,19 +611,21 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### BANCO-LOCAL-ARQUIVO
 
 - **Título:** Banco local SQLite em arquivo
-- **Nível/andamento:** ci / bloqueado
+- **Nível/andamento:** simulado / pausado
 - **Especificação:** [docs/arquitetura.md](../arquitetura.md)
 - **Código:** [src/integracoes/banco-local-sqlite.js](../../src/integracoes/banco-local-sqlite.js), [src/integracoes/conexoes-sqlite-aprovadas.js](../../src/integracoes/conexoes-sqlite-aprovadas.js), [src/integracoes/sqlite-indices-unicos.js](../../src/integracoes/sqlite-indices-unicos.js)
 - **Testes:** [test/integracoes/banco-local-sqlite.test.js](../../test/integracoes/banco-local-sqlite.test.js), [test/integracoes/sqlite-indices-unicos.test.js](../../test/integracoes/sqlite-indices-unicos.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Criação exclusiva, recusa de arquivo existente, reabertura, integridade e rollback em arquivos temporários
+  - 2026-12-08 — teste_local: Windows, Node 24.21: abertura por URI mode=rw sem criação (ausente não é criado), sonda de ambiente com falha fechada, troca de arquivo entre conferência e abertura e após a reserva recusadas sem alterar o substituto, ligação simbólica recusada (teste pulado sem permissão); 10 testes do banco, 181 de integrações
 - **Limitações:**
   - Sem migração, instalador, recuperação de falha de energia ou suporte multiprocesso
   - CHECK e collation não verificados
-- **Critério de promoção:** comprovar abertura sem criação em Windows e Linux nas versões suportadas e proteger a troca de arquivo, com teste e CI verde
-- **Próximo passo:** Ensaiar a abertura gravável sem criação nas versões e plataformas suportadas. Demonstrar que a troca do arquivo entre reserva ou validação e abertura é impedida ou recusada sem alterar o arquivo substituto
-- **Bloqueio:** Não há abertura gravável sem criação demonstrada nas versões e plataformas suportadas (URI mode=rw só ensaiada em Windows com Node 24.21) nem proteção contra troca do arquivo entre a reserva e a abertura; o fluxo não pode ser usado sobre caminhos de dados reais.
+  - A identidade do arquivo é conferida por caminho; troca com devolução do original dentro da janela entre a conferência e a abertura não é detectável
+  - Ensaio só em Windows com Node 24.21; Linux e demais versões >=22.13 dependem do CI (a sonda recusa o banco se mode=rw criar arquivo)
+- **Critério de promoção:** CI verde em Windows e Linux com a abertura sem criação e a conferência de identidade (sonda aprovada no Linux); o teste de ligação simbólica deve rodar no Linux
+- **Próximo passo:** Subir a branch e registrar a execução do CI; depois compor o banco em APP-COMPOSICAO (PERSIST-ACESSO)
 
 ### EVENTO-REVISAO-DURAVEL
 
@@ -615,7 +644,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### PERSIST-ACESSO
 
 - **Título:** Persistência de concessões em SQLite
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** ci / pausado
 - **Depende de:** BANCO-LOCAL-ARQUIVO
 - **Especificação:** [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md)
 - **Código:** [src/integracoes/persistencia-acesso-sqlite.js](../../src/integracoes/persistencia-acesso-sqlite.js)
@@ -623,39 +652,42 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Concessão, revogação e revisão transacional em SQLite em memória
+  - 2026-12-08 — teste_local: Banco local em arquivo inclui a persistência de acesso no schema validado e a expõe como banco.acesso; concessão sobrevive à reabertura
 - **Limitações:**
   - Escritas externas ao adapter e múltiplos bancos fora de cobertura
 - **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir
-- **Próximo passo:** Compor sobre o banco em arquivo em APP-COMPOSICAO
+- **Próximo passo:** Consumido pela fábrica de acesso persistido e composto na CLI e no executável; aguarda a execução do CI da branch para registrar a evidência
 
 ### PERSIST-EQUIPAMENTOS
 
 - **Título:** Persistência de equipamentos e portas
-- **Nível/andamento:** ci / pausado
+- **Nível/andamento:** simulado / pausado
 - **Depende de:** BANCO-LOCAL-ARQUIVO, DOMINIO-EQUIPAMENTOS
 - **Especificação:** [docs/especificacoes/dominio/equipamentos/equipamento.md](../especificacoes/dominio/equipamentos/equipamento.md), [docs/especificacoes/dominio/equipamentos/equipamento-conector.md](../especificacoes/dominio/equipamentos/equipamento-conector.md)
 - **Código:** [src/integracoes/persistencia-equipamentos-sqlite.js](../../src/integracoes/persistencia-equipamentos-sqlite.js)
-- **Testes:** [test/integracoes/persistencia-equipamentos-sqlite.test.js](../../test/integracoes/persistencia-equipamentos-sqlite.test.js), [test/integracoes/equipamento-participante.test.js](../../test/integracoes/equipamento-participante.test.js)
+- **Testes:** [test/integracoes/persistencia-equipamentos-sqlite.test.js](../../test/integracoes/persistencia-equipamentos-sqlite.test.js), [test/integracoes/equipamento-participante.test.js](../../test/integracoes/equipamento-participante.test.js), [test/integracoes/persistencia-gestao-cadastros.test.js](../../test/integracoes/persistencia-gestao-cadastros.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — teste_local: Cadastro e recuperação da porta padrão com FK e transação
+  - 2026-12-08 — teste_local: atualizarEquipamento (nome) preservando portas; testes sobre o banco local em arquivo
 - **Limitações:**
   - Conexões entre portas não persistidas
-- **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir
+- **Critério de promoção:** CI verde em Windows e Linux com as operações de atualização e exclusão
 - **Próximo passo:** Nenhuma ação imediata
 
 ### PERSIST-EQUIPES
 
 - **Título:** Persistência de equipes
-- **Nível/andamento:** ci / pausado
+- **Nível/andamento:** simulado / pausado
 - **Depende de:** PERSIST-PESSOAS
 - **Especificação:** [docs/especificacoes/dominio/pessoas/equipe.md](../especificacoes/dominio/pessoas/equipe.md)
 - **Código:** [src/integracoes/persistencia-equipes-sqlite.js](../../src/integracoes/persistencia-equipes-sqlite.js)
-- **Testes:** [test/integracoes/persistencia-equipes-sqlite.test.js](../../test/integracoes/persistencia-equipes-sqlite.test.js)
+- **Testes:** [test/integracoes/persistencia-equipes-sqlite.test.js](../../test/integracoes/persistencia-equipes-sqlite.test.js), [test/integracoes/persistencia-gestao-cadastros.test.js](../../test/integracoes/persistencia-gestao-cadastros.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — teste_local: Equipe e vínculos de integrante e papel; papel habitual não vira papel ativo
-- **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir
+  - 2026-12-08 — teste_local: excluirEquipe removendo vínculos de integrantes sem excluir pessoas e papéis; testes sobre o banco local em arquivo
+- **Critério de promoção:** CI verde em Windows e Linux com as operações de atualização e exclusão
 - **Próximo passo:** Nenhuma ação imediata
 
 ### PERSIST-EVENTOS
@@ -677,17 +709,18 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### PERSIST-PESSOAS
 
 - **Título:** Persistência de pessoas e papéis
-- **Nível/andamento:** ci / pausado
+- **Nível/andamento:** simulado / pausado
 - **Depende de:** BANCO-LOCAL-ARQUIVO, DOMINIO-PESSOAS
 - **Especificação:** [docs/especificacoes/dominio/pessoas/pessoa.md](../especificacoes/dominio/pessoas/pessoa.md), [docs/especificacoes/dominio/pessoas/papel.md](../especificacoes/dominio/pessoas/papel.md)
 - **Código:** [src/integracoes/persistencia-pessoas-sqlite.js](../../src/integracoes/persistencia-pessoas-sqlite.js)
-- **Testes:** [test/integracoes/persistencia-pessoas-sqlite.test.js](../../test/integracoes/persistencia-pessoas-sqlite.test.js)
+- **Testes:** [test/integracoes/persistencia-pessoas-sqlite.test.js](../../test/integracoes/persistencia-pessoas-sqlite.test.js), [test/integracoes/persistencia-gestao-cadastros.test.js](../../test/integracoes/persistencia-gestao-cadastros.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — teste_local: Papel, pessoa e opções com FK para equipamentos; consultas recusam órfãs
+  - 2026-12-08 — teste_local: atualizarPessoa (nome) com validação do domínio; testes sobre o banco local em arquivo
 - **Limitações:**
   - Exclusão de pessoa com uso individual sem política
-- **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir
+- **Critério de promoção:** CI verde em Windows e Linux com as operações de atualização e exclusão
 - **Próximo passo:** Nenhuma ação imediata
 
 ### HARNESS-AVALIACAO
@@ -1013,7 +1046,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### ESCOLHA-RETORNO-LOCAL
 
 - **Título:** Cadastro de músicos e escolha local de retorno
-- **Nível/andamento:** simulado / proximo
+- **Nível/andamento:** simulado / bloqueado
 - **Depende de:** CADASTRO-INSTALACAO-JSON, INTERFACE-CLI
 - **Especificação:** [docs/especificacoes/aplicacao/escolha-retorno-local.md](../especificacoes/aplicacao/escolha-retorno-local.md)
 - **Código:** [src/aplicacao/escolha-retorno-local.js](../../src/aplicacao/escolha-retorno-local.js)
@@ -1025,22 +1058,47 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Uma interrupção abrupta pode deixar a trava de escrita local para verificação do operador.
 - **Critério de promoção:** Passar no CI em Windows e Linux com registro e recuperação de escolhas pelo executável e recusa de conflitos.
 - **Próximo passo:** Registrar fontes e níveis desejados por músico e compor a operação de ajuste pelo mesmo caso de uso.
+- **Bloqueio:** O próximo passo exige os dados do piloto: músicos, canais, AUX de retorno, fontes e teto de nível (PU-21).
 
 ### EXECUTOR-MUTE-ENVIO
 
 - **Título:** Executor isolado de mute de envio
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** simulado / pausado
 - **Depende de:** DOMINIO-ENVIO, MESA-CAPACIDADE, ACL-CONCESSOES
 - **Especificação:** [docs/especificacoes/aplicacao/executor-operacoes.md](../especificacoes/aplicacao/executor-operacoes.md)
-- **Código:** [src/aplicacao/executar-mute-envio.js](../../src/aplicacao/executar-mute-envio.js)
-- **Testes:** [test/aplicacao/executar-mute-envio.test.js](../../test/aplicacao/executar-mute-envio.test.js)
+- **Código:** [src/aplicacao/executar-mute-envio.js](../../src/aplicacao/executar-mute-envio.js), [src/aplicacao/executor-operacoes-mesa.js](../../src/aplicacao/executor-operacoes-mesa.js), [src/integracoes/mesa-operacoes-simulada.js](../../src/integracoes/mesa-operacoes-simulada.js)
+- **Testes:** [test/aplicacao/executar-mute-envio.test.js](../../test/aplicacao/executar-mute-envio.test.js), [test/interfaces/cli-mesa-acl-e2e.test.js](../../test/interfaces/cli-mesa-acl-e2e.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — teste_local: Oito testes: autorização antes de leitura e de envio, capacidade, revisão, cancelamento e resultado desconhecido
+  - 2026-12-08 — teste_local: Executor generalizado para mute e nível de canal e envio (canal na saída fixa principal), com ACL por operação e revalidação por revisão; coberto pelos 8 e2e da CLI com banco em arquivo e mesa simulada
+  - 2026-12-08 — teste_local: Escopo por topologia observada nos comandos de mesa: topologia indisponível, vínculo estéreo e AUX em modo matriz negam com escopo_negado sem efeito (e2e cli-mesa-acl)
 - **Limitações:**
-  - Autorização e mesa são dublês; revogação após a última verificação não resolvida
-- **Critério de promoção:** ser generalizado para mute e fader de canal e envio e consumido pelo comando de M2, aprovado no CI
-- **Próximo passo:** Generalizar o executor para as operações de M2
+  - Autorização por ACL persistida; a mesa é dublê em memória e a corrida entre a última verificação e o efeito continua aberta
+  - Canal modelado como saída fixa 'principal' (decisão provisória)
+- **Critério de promoção:** CI verde em Windows e Linux; trocar o dublê pela porta real da Ui24R com capacidade (PU-01) e escala do fader (PU-12)
+- **Próximo passo:** Compor a porta real do adapter na composição da CLI quando houver mesa autorizada
+
+### GESTAO-CADASTROS-CLI
+
+- **Título:** Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI
+- **Nível/andamento:** simulado / pausado
+- **Depende de:** INTERFACE-DISPATCH, BANCO-LOCAL-ARQUIVO
+- **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
+- **Código:** [src/aplicacao/catalogo-gestao-cadastros.js](../../src/aplicacao/catalogo-gestao-cadastros.js), [src/integracoes/exclusao-cadastros-sqlite.js](../../src/integracoes/exclusao-cadastros-sqlite.js)
+- **Testes:** [test/interfaces/cli-gestao-cadastros-e2e.test.js](../../test/interfaces/cli-gestao-cadastros-e2e.test.js), [test/interfaces/cli-gestao-executavel-e2e.test.js](../../test/interfaces/cli-gestao-executavel-e2e.test.js), [test/interfaces/cli-gestao-acl-e2e.test.js](../../test/interfaces/cli-gestao-acl-e2e.test.js)
+- **Evidências:**
+  - 2026-12-08 — teste_local: 17 operações no catálogo comum com exposição na CLI sobre o banco local em arquivo: cadastrar e consultar dos cinco cadastros, atualizar nome, associar opções, adicionar integrante, selecionar e excluir equipe e evento, persistência após reabertura, recusas sem alterar dados, negação sem operador e código 2; 7 e2e
+  - 2026-12-08 — teste_local: Executável soundcraft em subprocesso com SOUNDCRAFT_BANCO e SOUNDCRAFT_OPERADOR: criação explícita do banco, cadastro e consulta em invocações separadas, banco ausente não criado sem SOUNDCRAFT_BANCO_CRIAR, negação sem operador e indisponibilidade sem banco; 3 e2e
+  - 2026-12-08 — teste_local: Listar, atualizar (pessoa, equipe, equipamento), remover opções e integrantes, evento com vários participantes e usos, e excluir pessoa e equipamento esvaziando vínculos conforme PU-14 (renumeração de ordem, sem órfãos); 10 e2e e 3 de persistência
+  - 2026-12-08 — teste_local: Papel (consultar, listar, atualizar, excluir), atualizar porta, remover participante e uso de evento e ACL persistida antes do efeito (permissão gestao_<operação>, negação sem concessão e após revogação); 3 e2e
+  - 2026-12-08 — teste_local: ACL sempre exigida na gestão, sem modo de bootstrap: negação sem concessão ou sem ACL composta e após revogação, também no executável em subprocesso com banco semeado por fixture
+- **Limitações:**
+  - Sem concessões iniciais definidas (PU-05), um banco novo nega toda gestão até alguém conceder por fixture ou ferramenta local; não há autenticação administrativa (PU-16)
+  - Exclusão de pessoa, papel e equipamento segue PU-14 (esvazia vínculos); PU-22 pede confirmação dessa leitura
+  - Regras da ACL que citam um papel excluído permanecem, pois a ACL referencia o papel por identificador sem chave estrangeira
+- **Critério de promoção:** CI verde em Windows e Linux; confirmar PU-22; concessões reais e autenticação administrativa (PU-05, PU-16)
+- **Próximo passo:** Confirmar PU-22 e PU-05 (perfis e concessões iniciais); depois decidir o destino das concessões de papel excluído
 
 ### INTERFACE-CLI
 
@@ -1063,6 +1121,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-07 — teste_local: Os quatro comandos do piloto passaram a receber parâmetros tipados pelo catálogo. O executável gerou ajuda sem sessão e manteve os contratos de saída. Novo registro apareceu na ajuda e executou sem mudança no parser. (`test/interfaces/cli-catalogo.test.js`)
   - 2026-12-07 — teste_local: O executável publicou validar-config no catálogo, com ajuda e formatos texto e JSON. (`test/interfaces/cli-catalogo.test.js`)
   - 2026-12-07 — teste_local: A consulta de controlar-retorno acrescentou motivo a escopo_negado e conservou a saída publicada dos pedidos de escrita. (`test/interfaces/cli-controle-e2e.test.js`)
+  - 2026-12-08 — teste_local: Composição local do executável (banco em arquivo e operador por ambiente) e grupos de gestão e de mesa no catálogo; ver GESTAO-CADASTROS-CLI e INTERFACE-DISPATCH
 - **Limitações:**
   - Em observar, código zero confirma encerramento; o JSON informa se cada campo foi observado
   - Em controlar-retorno, a operação usa o arquivo de configuração do piloto e atua em um envio de nível por comando
@@ -1074,21 +1133,24 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INTERFACE-DISPATCH
 
 - **Título:** Despachante de operações das interfaces
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** simulado / pausado
 - **Depende de:** ACL-CONCESSOES
 - **Especificação:** [docs/especificacoes/interfaces/indice.md](../especificacoes/interfaces/indice.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
-- **Código:** [src/interfaces/dispatch-operacoes.js](../../src/interfaces/dispatch-operacoes.js)
-- **Testes:** [test/interfaces/dispatch-operacoes.test.js](../../test/interfaces/dispatch-operacoes.test.js), [test/integracoes/interface-harness-e2e.test.js](../../test/integracoes/interface-harness-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js), [test/interfaces/cli-retorno-texto-acl-e2e.test.js](../../test/interfaces/cli-retorno-texto-acl-e2e.test.js)
+- **Código:** [src/interfaces/dispatch-operacoes.js](../../src/interfaces/dispatch-operacoes.js), [src/aplicacao/catalogo-operacoes-mesa.js](../../src/aplicacao/catalogo-operacoes-mesa.js), [src/aplicacao/composicao-operacoes-mesa.js](../../src/aplicacao/composicao-operacoes-mesa.js)
+- **Testes:** [test/interfaces/dispatch-operacoes.test.js](../../test/interfaces/dispatch-operacoes.test.js), [test/integracoes/interface-harness-e2e.test.js](../../test/integracoes/interface-harness-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js), [test/interfaces/cli-retorno-texto-acl-e2e.test.js](../../test/interfaces/cli-retorno-texto-acl-e2e.test.js), [test/interfaces/cli-mesa-acl-e2e.test.js](../../test/interfaces/cli-mesa-acl-e2e.test.js)
 - **Critérios rastreados:** [DESPACHO-COMUM](../especificacoes/interfaces/indice.md#crit%C3%A9rio-de-aceite-da-integra%C3%A7%C3%A3o-com-o-cat%C3%A1logo)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — teste_local: Catálogo e autorizador injetados; cópias independentes de ator e parâmetros entre autorização e handler
   - 2026-12-07 — teste_local: A CLI do piloto chamou o despachante com contexto local. A fixture confirmou IDs e parâmetros exatos, excluiu operação sem exposição CLI e verificou que recusa de autorização não executa o handler. (`test/interfaces/cli-catalogo.test.js`)
   - 2026-12-08 — teste_local: A fachada recusou invocação direta sem exposição e reavaliou a autorização após a descoberta. CLI tipada e harness despacharam nivel_envio com fonte 4 e nível 55 pelo mesmo registro. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
+  - 2026-12-08 — teste_local: Quatro operações de mesa registradas no catálogo comum com exposição na CLI (mesa envio|canal mute|nivel), operador e ACL persistida compostos fora dos argumentos; ajuda sem execução, negação sem efeito, revogação entre invocações, argumentos inválidos com código 2
+  - 2026-12-08 — teste_local: Escopo por topologia observada nos comandos de mesa: topologia indisponível, vínculo estéreo e AUX em modo matriz negam com escopo_negado sem efeito (e2e cli-mesa-acl)
 - **Limitações:**
-  - O contexto usado pela CLI do M1 identifica a execução local do piloto. Identidade confiável do operador e ACL persistida são da composição de M2.
-- **Critério de promoção:** ser consumido pela CLI (INTERFACE-CLI) com identidade confiável e aprovado no CI
-- **Próximo passo:** No M2, compor mute e fader com o catálogo, identidade confiável e ACL persistida. Verificar autorização e revalidação antes de cada efeito.
+  - Operador vem da composição injetada (executarCli); resolução de identidade confiável no executável não decidida
+  - Sem composição de mesa e operador a operação é recusada
+- **Critério de promoção:** CI verde em Windows e Linux; resolver operador e banco no executável com identidade confiável e abrir a mesa real autorizada
+- **Próximo passo:** Definir como o executável obtém operador, banco e mesa (PU-05)
 
 ### INTERFACE-WEB
 
@@ -1115,7 +1177,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### CADASTRO-INSTALACAO-JSON
 
 - **Título:** Cadastro e consulta da instalação em JSON
-- **Nível/andamento:** simulado / proximo
+- **Nível/andamento:** simulado / bloqueado
 - **Especificação:** [docs/especificacoes/aplicacao/cadastro-instalacao.md](../especificacoes/aplicacao/cadastro-instalacao.md)
 - **Código:** [src/dominio/instalacao/cadastro-instalacao.js](../../src/dominio/instalacao/cadastro-instalacao.js), [src/aplicacao/cadastro-instalacao.js](../../src/aplicacao/cadastro-instalacao.js), [src/aplicacao/composicao-instalacao.js](../../src/aplicacao/composicao-instalacao.js), [src/integracoes/repositorio-instalacao-json.js](../../src/integracoes/repositorio-instalacao-json.js), [src/interfaces/cli-instalacao.js](../../src/interfaces/cli-instalacao.js)
 - **Testes:** [test/interfaces/cli-instalacao-e2e.test.js](../../test/interfaces/cli-instalacao-e2e.test.js)
@@ -1126,6 +1188,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - A porta registra um documento por arquivo. A publicação exclusiva exige suporte a hard links no sistema de arquivos de destino.
 - **Critério de promoção:** Executar no CI em Windows e Linux o registro exclusivo concorrente e a leitura do mesmo documento pelo executável.
 - **Próximo passo:** Usar a consulta de opções para definir e registrar o vínculo de equipamento e retorno de cada músico.
+- **Bloqueio:** O próximo passo exige os dados do piloto: músicos, canais, AUX de retorno, fontes e teto de nível (PU-21).
 
 ### INSTALADOR
 

@@ -64,6 +64,7 @@ O sistema anterior foi retirado da árvore em 30/11/2026: o código está na tag
 
 - Node.js: `node:test` e ESLint (`npm run lint`). Python: pytest e Ruff. Playwright fica para a futura interface web. CI no GitHub Actions é a referência; hooks locais são opcionais.
 - Teste regras e fluxos com integrações simuladas; priorize testes significativos sobre metas de cobertura.
+- Mesa Soundcraft em testes e2e (CLI, adapters): use `criarMesaUiSimulada` (`test/fixtures/mesa-ui-simulada.js`, estado base completo, `eco`, `sobrescritas`, queda e atraso injetáveis; `npm run mesa-simulada` para uso manual). Servidor WebSocket próprio só quando o cenário exige mensagens que o simulador não produz.
 - Voz e LLM: cenários repetíveis com ambiguidades, permissões, falhas e ações indevidas; verifique ferramenta, alvo e parâmetros deterministicamente. Uma LLM nunca é a única validação.
 - Reutilize utilitários existentes antes de criar outro helper de validação ou transação.
 

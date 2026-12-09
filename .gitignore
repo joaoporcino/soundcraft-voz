@@ -6,3 +6,4 @@ __pycache__/
 .ruff_cache/
 piloto.config.json
 /dados/instalacao.local.json
+/dados/capturas/
