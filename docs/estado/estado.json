@@ -969,7 +969,7 @@
       "id": "ACL-CONCESSOES",
       "titulo": "Concessões de acesso e administração",
       "area": "acesso",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "pausado",
       "depende_de": [
         "PERSIST-ACESSO"
@@ -1008,6 +1008,12 @@
           "tipo": "teste_local",
           "data": "2026-12-08",
           "descricao": "Fábrica de acesso por operação sobre o banco local em arquivo: papéis do participante do evento, regras persistidas e reabertura; revogação no meio da operação nega antes de aplicar; nova operação lê a ACL atual; 5 testes"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-09",
+          "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216"
         }
       ],
       "limitacoes": [
@@ -1096,6 +1102,12 @@
           "tipo": "teste_local",
           "data": "2026-12-08",
           "descricao": "Banco local em arquivo inclui a persistência de acesso no schema validado e a expõe como banco.acesso; concessão sobrevive à reabertura"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-09",
+          "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216"
         }
       ],
       "limitacoes": [
@@ -1189,7 +1201,7 @@
       "id": "BANCO-LOCAL-ARQUIVO",
       "titulo": "Banco local SQLite em arquivo",
       "area": "persistencia",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "pausado",
       "spec": [
         "docs/arquitetura.md"
@@ -1219,6 +1231,12 @@
           "tipo": "teste_local",
           "data": "2026-12-08",
           "descricao": "Windows, Node 24.21: abertura por URI mode=rw sem criação (ausente não é criado), sonda de ambiente com falha fechada, troca de arquivo entre conferência e abertura e após a reserva recusadas sem alterar o substituto, ligação simbólica recusada (teste pulado sem permissão); 10 testes do banco, 181 de integrações"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-09",
+          "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216"
         }
       ],
       "limitacoes": [
@@ -1227,14 +1245,14 @@
         "A identidade do arquivo é conferida por caminho; troca com devolução do original dentro da janela entre a conferência e a abertura não é detectável",
         "Ensaio só em Windows com Node 24.21; Linux e demais versões >=22.13 dependem do CI (a sonda recusa o banco se mode=rw criar arquivo)"
       ],
-      "criterio_promocao": "CI verde em Windows e Linux com a abertura sem criação e a conferência de identidade (sonda aprovada no Linux); o teste de ligação simbólica deve rodar no Linux",
-      "proximo_passo": "Subir a branch e registrar a execução do CI; depois compor o banco em APP-COMPOSICAO (PERSIST-ACESSO)"
+      "criterio_promocao": "uso em instalação real com autorização do usuário e restauração observada",
+      "proximo_passo": "Compor o banco no executável com operador e mesa reais quando houver decisão (PU-05)"
     },
     {
       "id": "PERSIST-PESSOAS",
       "titulo": "Persistência de pessoas e papéis",
       "area": "persistencia",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "pausado",
       "depende_de": [
         "BANCO-LOCAL-ARQUIVO",
@@ -1267,6 +1285,12 @@
           "tipo": "teste_local",
           "data": "2026-12-08",
           "descricao": "atualizarPessoa (nome) com validação do domínio; testes sobre o banco local em arquivo"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-09",
+          "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216"
         }
       ],
       "limitacoes": [
@@ -1279,7 +1303,7 @@
       "id": "PERSIST-EQUIPES",
       "titulo": "Persistência de equipes",
       "area": "persistencia",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "pausado",
       "depende_de": [
         "PERSIST-PESSOAS"
@@ -1310,6 +1334,12 @@
           "tipo": "teste_local",
           "data": "2026-12-08",
           "descricao": "excluirEquipe removendo vínculos de integrantes sem excluir pessoas e papéis; testes sobre o banco local em arquivo"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-09",
+          "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216"
         }
       ],
       "criterio_promocao": "CI verde em Windows e Linux com as operações de atualização e exclusão",
@@ -1319,7 +1349,7 @@
       "id": "PERSIST-EQUIPAMENTOS",
       "titulo": "Persistência de equipamentos e portas",
       "area": "persistencia",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "pausado",
       "depende_de": [
         "BANCO-LOCAL-ARQUIVO",
@@ -1353,6 +1383,12 @@
           "tipo": "teste_local",
           "data": "2026-12-08",
           "descricao": "atualizarEquipamento (nome) preservando portas; testes sobre o banco local em arquivo"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-09",
+          "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216"
         }
       ],
       "limitacoes": [
@@ -1651,7 +1687,7 @@
       "id": "EXECUTOR-MUTE-ENVIO",
       "titulo": "Executor isolado de mute de envio",
       "area": "interfaces",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "pausado",
       "depende_de": [
         "DOMINIO-ENVIO",
@@ -1691,20 +1727,26 @@
           "tipo": "teste_local",
           "data": "2026-12-08",
           "descricao": "Escopo por topologia observada nos comandos de mesa: topologia indisponível, vínculo estéreo e AUX em modo matriz negam com escopo_negado sem efeito (e2e cli-mesa-acl)"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-09",
+          "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216"
         }
       ],
       "limitacoes": [
         "Autorização por ACL persistida; a mesa é dublê em memória e a corrida entre a última verificação e o efeito continua aberta",
         "Canal modelado como saída fixa 'principal' (decisão provisória)"
       ],
-      "criterio_promocao": "CI verde em Windows e Linux; trocar o dublê pela porta real da Ui24R com capacidade (PU-01) e escala do fader (PU-12)",
+      "criterio_promocao": "validação física autorizada (PU-01) com restauração observada",
       "proximo_passo": "Compor a porta real do adapter na composição da CLI quando houver mesa autorizada"
     },
     {
       "id": "INTERFACE-DISPATCH",
       "titulo": "Despachante de operações das interfaces",
       "area": "interfaces",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "pausado",
       "depende_de": [
         "ACL-CONCESSOES"
@@ -1773,6 +1815,12 @@
           "tipo": "teste_local",
           "data": "2026-12-08",
           "descricao": "Escopo por topologia observada nos comandos de mesa: topologia indisponível, vínculo estéreo e AUX em modo matriz negam com escopo_negado sem efeito (e2e cli-mesa-acl)"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-09",
+          "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216"
         }
       ],
       "limitacoes": [
@@ -3194,7 +3242,7 @@
       "id": "GESTAO-CADASTROS-CLI",
       "titulo": "Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI",
       "area": "interfaces",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "pausado",
       "depende_de": [
         "INTERFACE-DISPATCH",
@@ -3238,6 +3286,12 @@
           "tipo": "teste_local",
           "data": "2026-12-08",
           "descricao": "ACL sempre exigida na gestão, sem modo de bootstrap: negação sem concessão ou sem ACL composta e após revogação, também no executável em subprocesso com banco semeado por fixture"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-09",
+          "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216"
         }
       ],
       "limitacoes": [
