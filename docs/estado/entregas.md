@@ -127,6 +127,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [INFRA-ADERENCIA](#infra-aderencia) | Verificação de aderência entre contrato, código e testes | simulado | proximo |
+| [INFRA-ANCORAS](#infra-ancoras) | Validação de âncoras com leitura de Markdown comum | simulado | proximo |
 | [INFRA-CI](#infra-ci) | Integração contínua em Windows e Linux | contrato | concluido |
 | [INFRA-DOCS-CHECK](#infra-docs-check) | Verificação documental e mapa de domínio | ci | concluido |
 | [INFRA-EAP-DOCS](#infra-eap-docs) | EAP de implementação por documento | simulado | proximo |
@@ -134,6 +135,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [INFRA-FRONTEIRAS](#infra-fronteiras) | Verificação de dependências entre camadas | simulado | proximo |
 | [INFRA-HOOK-METAS](#infra-hook-metas) | Hook consultivo de revisão de metas | ci | concluido |
 | [INFRA-LINT](#infra-lint) | Lint com ESLint | ci | concluido |
+| [INFRA-SEGURANCA](#infra-seguranca) | Varredura de segredos e auditoria de dependências | simulado | proximo |
 
 ## Detalhes
 
@@ -1271,6 +1273,22 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Critério de promoção:** Obter CI verde com os testes automatizados em Windows e Linux e verificar a seleção dos cenários com o commit avaliado.
 - **Próximo passo:** Avaliar falsos alertas e omissões em corpus rotulado após definir quais trechos poderão ser enviados ao Jev real.
 
+### INFRA-ANCORAS
+
+- **Título:** Validação de âncoras com leitura de Markdown comum
+- **Nível/andamento:** simulado / proximo
+- **Depende de:** INFRA-DOCS-CHECK
+- **Especificação:** [docs/especificacoes/verificacao-documental.md](../especificacoes/verificacao-documental.md)
+- **Código:** [scripts/markdown.js](../../scripts/markdown.js)
+- **Testes:** [test/scripts/markdown.test.js](../../test/scripts/markdown.test.js), [test/scripts/check-docs.test.js](../../test/scripts/check-docs.test.js), [test/scripts/estado.test.js](../../test/scripts/estado.test.js)
+- **Critérios rastreados:** [ANCORAS-LINKS](../especificacoes/verificacao-documental.md#%C3%A2ncoras)
+- **Evidências:**
+  - 2026-12-09 — teste_local: docs:check confere as âncoras de links inline e referências YAML em todo o repositório sem falhas; estado:check confere as âncoras da rastreabilidade; check-docs, estado e aderência usam o mesmo módulo de leitura de Markdown. (`scripts/markdown.js`)
+- **Limitações:**
+  - Ênfase com sublinhado em título gera âncora diferente da do GitHub; nenhum título do repositório usa essa forma hoje.
+- **Critério de promoção:** obter CI verde em Windows e Linux com docs:check, estado:check e os cenários de âncoras
+- **Próximo passo:** Registrar a execução de CI que cobrir as âncoras
+
 ### INFRA-CI
 
 - **Título:** Integração contínua em Windows e Linux
@@ -1336,13 +1354,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/infra/aderencia.md](../especificacoes/infra/aderencia.md), [docs/arquitetura.md](../arquitetura.md)
 - **Código:** [scripts/regras-fronteiras.js](../../scripts/regras-fronteiras.js)
 - **Testes:** [test/scripts/fronteiras-arquitetura.test.js](../../test/scripts/fronteiras-arquitetura.test.js)
-- **Critérios rastreados:** [LINT-FRONTEIRAS](../especificacoes/infra/aderencia.md#depend%C3%AAncias-entre-camadas)
+- **Critérios rastreados:** [LINT-FRONTEIRAS](../especificacoes/infra/aderencia.md#depend%C3%AAncias-entre-camadas), [LINT-FRONTEIRAS-CAMADAS](../especificacoes/infra/aderencia.md#depend%C3%AAncias-entre-camadas)
 - **Evidências:**
   - 2026-12-09 — teste_local: O ESLint aceita dependências próprias da camada e recusa imports de CLI, banco, módulos externos, dependências dinâmicas não literais e acessos globais diretos exercitados nas fixtures. (`test/scripts/fronteiras-arquitetura.test.js`)
+  - 2026-12-09 — teste_local: O lint cobre todo src/: harness, integrações, aplicação e interfaces recusam as dependências proibidas nas fixtures, e src/ passa com três exceções nominais. Sem a lista de exceções, o lint aponta exatamente essas três violações. (`test/scripts/fronteiras-arquitetura.test.js`)
 - **Limitações:**
-  - A checagem cobre src/dominio e src/aplicacao/casos-de-uso. Os demais módulos de aplicação precisam ser classificados antes de entrar no lint de fronteiras.
-- **Critério de promoção:** obter CI verde em Windows e Linux com o lint de fronteiras e o cenário de dependência proibida
-- **Próximo passo:** Registrar a execução de CI que cobrir as regras
+  - Os módulos de src/aplicacao fora de casos-de-uso podem importar integrações e harness até a composição ser separada.
+  - Exceções vigentes: soundcraft-ui-consulta.js importa dois módulos de aplicação e soundcraft-ui-diagnostico-rede.js importa scripts/observar-mesa-soundcraft.js.
+- **Critério de promoção:** obter CI verde em Windows e Linux com o lint de fronteiras sobre todo src/ e os cenários das novas camadas
+- **Próximo passo:** Registrar a execução de CI que cobrir as regras e retirar as três exceções movendo a composição e o observador
 
 ### INFRA-HOOK-METAS
 
@@ -1367,3 +1387,17 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-30 — teste_local: npm run lint sem violações após corrigir 8 achados (no-unused-vars, getter-return, no-empty)
   - 2026-11-30 — ci: CI em Windows e Linux no commit 36efa13 da branch estrutura-controle, com lint, docs:check, docs:map:check, estado:check e npm test ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376))
   - 2026-12-02 — ci: Etapa npm run lint aprovada em Windows e Linux no CI de main, commit ba59fa9, após o merge da estrutura de controle ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46882900477](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46882900477))
+
+### INFRA-SEGURANCA
+
+- **Título:** Varredura de segredos e auditoria de dependências
+- **Nível/andamento:** simulado / proximo
+- **Depende de:** INFRA-CI
+- **Especificação:** [docs/especificacoes/infra/seguranca-repositorio.md](../especificacoes/infra/seguranca-repositorio.md)
+- **Código:** [scripts/verificar-segredos.js](../../scripts/verificar-segredos.js)
+- **Testes:** [test/scripts/verificar-segredos.test.js](../../test/scripts/verificar-segredos.test.js)
+- **Critérios rastreados:** [SEGREDOS-CONHECIDOS](../especificacoes/infra/seguranca-repositorio.md#comportamento-e-integra%C3%A7%C3%B5es)
+- **Evidências:**
+  - 2026-12-09 — teste_local: segredos:check passou no repositório após marcar o texto fictício de test/goal-review-hook.test.js; npm audit --audit-level=high não encontrou vulnerabilidades. (`scripts/verificar-segredos.js`)
+- **Critério de promoção:** obter CI verde em Windows e Linux com npm audit e segredos:check
+- **Próximo passo:** Registrar a execução de CI que cobrir a varredura e a auditoria

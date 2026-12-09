@@ -18,7 +18,18 @@ Relacionar os critérios alterados às implementações e aos testes e identific
 
 ## Dependências entre camadas
 
-`npm run arquitetura:check` usa o ESLint para validar dependências de `src/dominio/` e `src/aplicacao/casos-de-uso/`. Verifica imports, reexportações e imports dinâmicos. O domínio importa apenas módulos de domínio. Casos de uso importam domínio e outros casos. O lint recusa imports externos ou com caminho não literal e acessos diretos a globais como `process` e `fetch`. As mesmas regras rodam em `npm run lint` no CI. [Arquitetura](../../arquitetura.md#verificação-executável-das-fronteiras)
+`npm run arquitetura:check` usa o ESLint para validar as dependências de `src/`. Verifica imports, reexportações e imports dinâmicos, e recusa caminho não literal em qualquer camada. As mesmas regras rodam em `npm run lint` no CI.
+
+| Origem | Pode importar | Recusa também |
+| --- | --- | --- |
+| `src/dominio/` | domínio | módulos nativos e pacotes; globais como `process` e `fetch` |
+| `src/aplicacao/casos-de-uso/` | domínio e casos de uso | módulos nativos e pacotes; globais como `process` e `fetch` |
+| `src/harness/` | harness, domínio e módulos `node:` | pacotes |
+| `src/integracoes/` | domínio, integrações, módulos nativos e pacotes | aplicação, harness e interfaces |
+| demais `src/aplicacao/` | qualquer camada exceto interfaces | |
+| `src/interfaces/` | qualquer camada | |
+
+Em todas as camadas, um caminho relativo que sai de `src/` é recusado. As exceções ficam em `scripts/regras-fronteiras.js`, cada uma com arquivo de origem, caminho importado exatamente como escrito e motivo. A exceção libera só esse import. Um teste falha quando o import de uma exceção não existe mais no arquivo. A mensagem do lint informa a camada, o destino e a regra violada. [Arquitetura](../../arquitetura.md#verificação-executável-das-fronteiras)
 
 ## Comportamento e integrações
 

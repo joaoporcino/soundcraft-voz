@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { reviewHook } from '../scripts/goal-review-hook.mjs';
 
 test('orienta uma proposta de meta sem reproduzir seu conteúdo privado', () => {
-  const secret = 'nome-privado-4791';
+  const secret = 'nome-privado-4791'; // segredo-ficticio: texto inventado para o teste
   const result = reviewHook({ hook_event_name: 'UserPromptSubmit', prompt: `/goal implementar ${secret}` });
   assert.equal(result.hookSpecificOutput.hookEventName, 'UserPromptSubmit');
   assert.match(result.hookSpecificOutput.additionalContext, /parada e bloqueios/u);

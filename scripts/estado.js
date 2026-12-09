@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { atualizarEapDocumentacao } from './eap-documentacao.js';
+import { ancoras } from './markdown.js';
 
 export const FORMATO = 'soundcraft.estado.v1';
 export const AREAS = ['mesa', 'acesso', 'cadastros', 'persistencia', 'harness', 'voz', 'interfaces', 'instalacao', 'infra'];
@@ -85,9 +86,20 @@ export function listarCodigoFonte(raiz) {
 }
 
 /** Valida o estado e devolve a lista de erros (vazia se válido). */
-export function validarEstado(estado, { raiz = process.cwd(), existe, codigoFonte } = {}) {
+export function validarEstado(estado, { raiz = process.cwd(), existe, codigoFonte, ler } = {}) {
   const erros = [];
   const checaExiste = existe ?? ((p) => existsSync(path.join(raiz, p)));
+  const lerTexto = ler ?? ((p) => readFileSync(path.join(raiz, p), 'utf8'));
+  const ancorasPorArquivo = new Map();
+  /** Âncoras de um Markdown do repositório; null quando ilegível (a existência é conferida à parte). */
+  const ancorasDe = (p) => {
+    if (!ancorasPorArquivo.has(p)) {
+      let lidas = null;
+      try { lidas = ancoras(lerTexto(p)); } catch { /* ilegível */ }
+      ancorasPorArquivo.set(p, lidas);
+    }
+    return ancorasPorArquivo.get(p);
+  };
   const erro = (caminho, msg) => erros.push(`${caminho}: ${msg}`);
 
   if (!objeto(estado)) return ['estado: deve ser um objeto'];
@@ -194,7 +206,13 @@ export function validarEstado(estado, { raiz = process.cwd(), existe, codigoFont
       if (donoCodigo.has(p) && donoCodigo.get(p) !== e.id) erro(`${c}.codigo`, `${p} já pertence à entrega ${donoCodigo.get(p)}`);
       else donoCodigo.set(p, e.id);
     }
-    for (const mensagem of validarRastreabilidade(e)) erros.push(`${c}.${mensagem}`);
+    const errosRastro = validarRastreabilidade(e);
+    for (const mensagem of errosRastro) erros.push(`${c}.${mensagem}`);
+    if (!errosRastro.length) (e.rastreabilidade ?? []).forEach((criterio, j) => {
+      const [arquivo, ancora] = criterio.secao.split('#');
+      const lidas = checaExiste(arquivo) ? ancorasDe(arquivo) : null;
+      if (lidas && !lidas.has(ancora)) erro(`${c}.rastreabilidade[${j}].secao`, `âncora inexistente em ${arquivo}: ${ancora}`);
+    });
 
     listaTextos(e, 'limitacoes', c);
     for (const campo of ['bloqueio', 'criterio_promocao', 'proximo_passo', 'dispensa_validacao_real', 'revisao_aderencia']) {

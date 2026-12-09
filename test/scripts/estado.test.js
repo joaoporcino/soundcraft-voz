@@ -90,6 +90,16 @@ test('rastreabilidade valida referências da entrega e aparece na vista gerada',
   const erros = validarEstado(e, opcoes);
   for (const campo of ['id', 'secao', 'codigo', 'testes']) contem(erros, `rastreabilidade[1].${campo}`);
 });
+test('rastreabilidade exige âncora existente na especificação', () => {
+  const e = fixture();
+  ent(e, 'MESA-X').rastreabilidade = [{
+    id: 'DESPACHO-COMUM', secao: 'docs/especificacoes/s.md#critérios', codigo: ['src/a.js'],
+    testes: [{ arquivo: 'test/a.test.js', cenario: 'a fronteira é compartilhada' }],
+  }];
+  assert.deepEqual(validarEstado(e, { ...opcoes, ler: () => '# Spec\n## Critérios\n' }), []);
+  assert.deepEqual(validarEstado(e, { ...opcoes, ler: () => '# Spec\n## Outra\n' }),
+    ['entregas[MESA-X].rastreabilidade[0].secao: âncora inexistente em docs/especificacoes/s.md: critérios']);
+});
 test('nível ci sem ref de actions', () => {
   const erros = validar((e) => { Object.assign(ent(e, 'MESA-X'), { nivel: 'ci', evidencias: [{ tipo: 'ci', data: '2026-11-29', descricao: 'x', ref: 'https://exemplo.com/run' }] }); });
   contem(erros, 'exige evidência ci');
@@ -179,7 +189,7 @@ async function criarRaiz(t) {
     'docs/README.md': md('# Guia\n\nTexto do guia.\n\n<!-- inicio:eap-documentacao -->\n<!-- fim:eap-documentacao -->\n\nOutra seção.\n'),
     'docs/arquitetura.md': md(),
     'docs/historico/README.md': md(),
-    'docs/estado/README.md': md(),
+    'docs/estado/README.md': md('# Estado\n\n## EAP de implementação por documento\n'),
     'docs/especificacoes/s.md': md('## Situação atual\n\n- Estado: x\n- Integração: x\n- Validação: x\n'),
     'docs/estado/estado.json': `${JSON.stringify(fixture(), null, 2)}\n`,
   };

@@ -36,7 +36,7 @@ O sistema anterior foi retirado da árvore em 30/11/2026: o código está na tag
 
 ## Definição de pronto
 
-- [ ] `npm test`, `npm run lint`, `npm run docs:check`, `npm run docs:map:check` e `npm run estado:check` passam.
+- [ ] `npm test`, `npm run lint`, `npm run docs:check`, `npm run docs:map:check`, `npm run estado:check` e `npm run segredos:check` passam.
 - [ ] Mudanças que cruzam camadas ou módulos têm imports, contratos das portas e responsabilidades conferidos contra a [arquitetura](docs/arquitetura.md#verificação-executável-das-fronteiras). Rastreie um fluxo da entrada ao efeito e execute `npm run aderencia:check` para os critérios vinculados. O lint executa as regras de dependência incluídas em `npm run arquitetura:check`.
 - [ ] `estado.json` reflete o nível **comprovado**; vistas geradas atualizadas.
 - [ ] Contratos alterados: `npm run docs:map` executado e mapa incluído.

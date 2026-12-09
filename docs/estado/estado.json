@@ -3212,6 +3212,27 @@
               "cenario": "lint aceita métodos de domínio, casos do mesmo nível e composição externa"
             }
           ]
+        },
+        {
+          "id": "LINT-FRONTEIRAS-CAMADAS",
+          "secao": "docs/especificacoes/infra/aderencia.md#dependências-entre-camadas",
+          "codigo": [
+            "scripts/regras-fronteiras.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/fronteiras-arquitetura.test.js",
+              "cenario": "lint aplica a direção das dependências ao harness, às integrações e à aplicação"
+            },
+            {
+              "arquivo": "test/scripts/fronteiras-arquitetura.test.js",
+              "cenario": "lint aceita as dependências previstas fora do domínio e dos casos de uso"
+            },
+            {
+              "arquivo": "test/scripts/fronteiras-arquitetura.test.js",
+              "cenario": "cada exceção de fronteira libera só o import nomeado e ainda ocorre no código"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -3220,13 +3241,133 @@
           "data": "2026-12-09",
           "descricao": "O ESLint aceita dependências próprias da camada e recusa imports de CLI, banco, módulos externos, dependências dinâmicas não literais e acessos globais diretos exercitados nas fixtures.",
           "ref": "test/scripts/fronteiras-arquitetura.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-09",
+          "descricao": "O lint cobre todo src/: harness, integrações, aplicação e interfaces recusam as dependências proibidas nas fixtures, e src/ passa com três exceções nominais. Sem a lista de exceções, o lint aponta exatamente essas três violações.",
+          "ref": "test/scripts/fronteiras-arquitetura.test.js"
         }
       ],
       "limitacoes": [
-        "A checagem cobre src/dominio e src/aplicacao/casos-de-uso. Os demais módulos de aplicação precisam ser classificados antes de entrar no lint de fronteiras."
+        "Os módulos de src/aplicacao fora de casos-de-uso podem importar integrações e harness até a composição ser separada.",
+        "Exceções vigentes: soundcraft-ui-consulta.js importa dois módulos de aplicação e soundcraft-ui-diagnostico-rede.js importa scripts/observar-mesa-soundcraft.js."
       ],
-      "criterio_promocao": "obter CI verde em Windows e Linux com o lint de fronteiras e o cenário de dependência proibida",
-      "proximo_passo": "Registrar a execução de CI que cobrir as regras"
+      "criterio_promocao": "obter CI verde em Windows e Linux com o lint de fronteiras sobre todo src/ e os cenários das novas camadas",
+      "proximo_passo": "Registrar a execução de CI que cobrir as regras e retirar as três exceções movendo a composição e o observador"
+    },
+    {
+      "id": "INFRA-ANCORAS",
+      "titulo": "Validação de âncoras com leitura de Markdown comum",
+      "area": "infra",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "depende_de": [
+        "INFRA-DOCS-CHECK"
+      ],
+      "spec": [
+        "docs/especificacoes/verificacao-documental.md"
+      ],
+      "codigo": [
+        "scripts/markdown.js"
+      ],
+      "testes": [
+        "test/scripts/markdown.test.js",
+        "test/scripts/check-docs.test.js",
+        "test/scripts/estado.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "ANCORAS-LINKS",
+          "secao": "docs/especificacoes/verificacao-documental.md#âncoras",
+          "codigo": [
+            "scripts/markdown.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/markdown.test.js",
+              "cenario": "slug segue a âncora do GitHub com acentos, código inline e link"
+            },
+            {
+              "arquivo": "test/scripts/markdown.test.js",
+              "cenario": "âncoras numeram títulos repetidos e incluem a id de elementos HTML"
+            },
+            {
+              "arquivo": "test/scripts/markdown.test.js",
+              "cenario": "títulos e âncoras em bloco de código são ignorados até a cerca de fechamento"
+            },
+            {
+              "arquivo": "test/scripts/check-docs.test.js",
+              "cenario": "links e referências YAML exigem âncora existente no Markdown de destino"
+            },
+            {
+              "arquivo": "test/scripts/estado.test.js",
+              "cenario": "rastreabilidade exige âncora existente na especificação"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-09",
+          "descricao": "docs:check confere as âncoras de links inline e referências YAML em todo o repositório sem falhas; estado:check confere as âncoras da rastreabilidade; check-docs, estado e aderência usam o mesmo módulo de leitura de Markdown.",
+          "ref": "scripts/markdown.js"
+        }
+      ],
+      "limitacoes": [
+        "Ênfase com sublinhado em título gera âncora diferente da do GitHub; nenhum título do repositório usa essa forma hoje."
+      ],
+      "criterio_promocao": "obter CI verde em Windows e Linux com docs:check, estado:check e os cenários de âncoras",
+      "proximo_passo": "Registrar a execução de CI que cobrir as âncoras"
+    },
+    {
+      "id": "INFRA-SEGURANCA",
+      "titulo": "Varredura de segredos e auditoria de dependências",
+      "area": "infra",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "depende_de": [
+        "INFRA-CI"
+      ],
+      "spec": [
+        "docs/especificacoes/infra/seguranca-repositorio.md"
+      ],
+      "codigo": [
+        "scripts/verificar-segredos.js"
+      ],
+      "testes": [
+        "test/scripts/verificar-segredos.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "SEGREDOS-CONHECIDOS",
+          "secao": "docs/especificacoes/infra/seguranca-repositorio.md#comportamento-e-integrações",
+          "codigo": [
+            "scripts/verificar-segredos.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-segredos.test.js",
+              "cenario": "detecta cada regra com arquivo, linha e regra, sem repetir o valor"
+            },
+            {
+              "arquivo": "test/scripts/verificar-segredos.test.js",
+              "cenario": "ignora binário, arquivo ignorado pelo Git, linha marcada e texto comum"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-09",
+          "descricao": "segredos:check passou no repositório após marcar o texto fictício de test/goal-review-hook.test.js; npm audit --audit-level=high não encontrou vulnerabilidades.",
+          "ref": "scripts/verificar-segredos.js"
+        }
+      ],
+      "criterio_promocao": "obter CI verde em Windows e Linux com npm audit e segredos:check",
+      "proximo_passo": "Registrar a execução de CI que cobrir a varredura e a auditoria"
     },
     {
       "id": "INFRA-LINT",

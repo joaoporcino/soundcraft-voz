@@ -47,3 +47,18 @@ test('estado.json inválido interrompe a verificação com mensagem clara', asyn
   t.after(() => rm(raiz, { recursive: true, force: true }));
   await assert.rejects(checkDocumentation(raiz), /docs\/estado\/estado\.json inválido/);
 });
+
+test('links e referências YAML exigem âncora existente no Markdown de destino', async t => {
+  const raiz = await raizCom('- Entregas: MESA-MUTE', estado);
+  t.after(() => rm(raiz, { recursive: true, force: true }));
+  const yaml = cabecalho.replace('links_referencia: []', 'links_referencia: ["especificacoes/x.md#contrato", "especificacoes/x.md#sumiu"]');
+  await writeFile(path.join(raiz, 'docs', 'guia.md'), `${yaml}# Guia\n\n## Seção própria\n\n`
+    + '[ok](especificacoes/x.md#situação-atual) [codificada](especificacoes/x.md#situa%C3%A7%C3%A3o-atual) [local](#seção-própria)\n'
+    + '[quebrada](especificacoes/x.md#estado) [local quebrada](#outra) [sem âncora](especificacoes/x.md)\n'
+    + '```md\n[exemplo](#ignorado)\n```\n');
+  assert.deepEqual(await checkDocumentation(raiz), [
+    'docs/guia.md: referência YAML âncora não encontrada: especificacoes/x.md#sumiu',
+    'docs/guia.md: âncora não encontrada: especificacoes/x.md#estado',
+    'docs/guia.md: âncora não encontrada: #outra',
+  ]);
+});

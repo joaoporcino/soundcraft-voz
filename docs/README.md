@@ -30,7 +30,7 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 75% (57/76)
+**Total em docs/** — 75,6% (59/78)
 
 O percentual conta entregas vinculadas com código e testes automatizados (nível `simulado` ou superior). Cada pasta conta uma vez as entregas vinculadas aos seus documentos e subpastas.
 
@@ -43,11 +43,11 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 75% (54/72)</summary>
+<summary>especificacoes/ — 75,7% (56/74)</summary>
 
 - [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 81,8% (9/11)
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
-- [verificacao-documental.md](especificacoes/verificacao-documental.md) — 50% (1/2)
+- [verificacao-documental.md](especificacoes/verificacao-documental.md) — 66,7% (2/3)
 - **aplicacao/** — 74,1% (20/27)
   - [cadastro-instalacao.md](especificacoes/aplicacao/cadastro-instalacao.md) — 100% (1/1)
   - [casos-uso-equipamentos.md](especificacoes/aplicacao/casos-uso-equipamentos.md) — 100% (1/1)
@@ -125,8 +125,9 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [entrada-audio.md](especificacoes/dominio/voz/entrada-audio.md) — 0% (0/1)
     - [origem-microfone-mesa.md](especificacoes/dominio/voz/origem-microfone-mesa.md) — 0% (0/1)
     - [origem-voz.md](especificacoes/dominio/voz/origem-voz.md) — 0% (0/1)
-- **infra/** — 100% (2/2)
+- **infra/** — 100% (3/3)
   - [aderencia.md](especificacoes/infra/aderencia.md) — 100% (2/2)
+  - [seguranca-repositorio.md](especificacoes/infra/seguranca-repositorio.md) — 100% (1/1)
 - **integracoes/** — 72,7% (16/22)
   - [capacidade-mesa.md](especificacoes/integracoes/capacidade-mesa.md) — 100% (1/1)
   - [capturador-audio.md](especificacoes/integracoes/capturador-audio.md) — 0% (0/1)

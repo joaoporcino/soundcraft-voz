@@ -2,12 +2,12 @@
 nome: "Verificação documental"
 resumo: "Os arquivos README, AGENTS e Markdown em docs devem iniciar com cabeçalho YAML no formato definido em docs/especificacoes/dominio/formato.md. A verificação deve validar os campos, estados, data e refe"
 status: "nao_avaliado"
-ultima_alteracao: "2026-11-30"
+ultima_alteracao: "2026-12-09"
 links_referencia: ["../plano-de-execucao.md"]
 ---
 ## Situação atual
 
-- Entregas: INFRA-CI, INFRA-DOCS-CHECK
+- Entregas: INFRA-CI, INFRA-DOCS-CHECK, INFRA-ANCORAS
 
 # Verificação documental
 
@@ -17,7 +17,13 @@ Os arquivos README, AGENTS e Markdown em docs iniciam com cabeçalho YAML no for
 
 ## Objetivo e escopo
 
-Detectar erros objetivos na documentação do repositório sem depender de rede: exigir cabeçalho YAML e, nas especificações atuais e do sistema anterior, `## Situação atual` como primeira seção após o cabeçalho, além de verificar destinos locais de referências YAML e links Markdown inline em README, AGENTS e arquivos Markdown de docs. Excluir exemplos em blocos de código; URLs e âncoras internas não verificam conteúdo remoto ou nomes de seção. Links por referência ou HTML não são analisados; o modelo está isento da ordem e dos campos de situação atual.
+Detectar erros objetivos na documentação do repositório sem depender de rede: exigir cabeçalho YAML e, nas especificações atuais e do sistema anterior, `## Situação atual` como primeira seção após o cabeçalho, além de verificar destinos locais de referências YAML e links Markdown inline em README, AGENTS e arquivos Markdown de docs. Excluir exemplos em blocos de código. URLs não verificam conteúdo remoto. Links por referência ou HTML não são analisados; o modelo está isento da ordem e dos campos de situação atual.
+
+## Âncoras
+
+Um link para `#ancora` ou para `arquivo.md#ancora` exige um título com essa âncora no Markdown de destino. A mesma regra vale para referências YAML locais. A âncora segue a geração do GitHub: o texto do título em minúsculas, sem caracteres que não sejam letra, número, espaço, `-` ou `_`, com cada espaço trocado por `-`. Títulos repetidos recebem `-1`, `-2` e assim por diante. Antes da conversão, link inline e tag HTML do título viram só o texto exibido. Um elemento HTML `<a id="...">` ou `<a name="...">` também define âncora. Títulos e elementos dentro de blocos de código são ignorados. A falha informa o arquivo de origem e o link. Destinos que não são Markdown e URLs externas não têm a âncora verificada.
+
+A leitura de títulos, âncoras e blocos de código fica num módulo comum, usado também pela [verificação de aderência](infra/aderencia.md#comportamento-e-integrações) e pelo verificador de estado para a âncora da `rastreabilidade`.
 
 ## Critérios de aceite
 
@@ -29,7 +35,7 @@ Detectar erros objetivos na documentação do repositório sem depender de rede:
 
 ## Limites
 
-O verificador reconhece links inline simples; caminhos com espaços devem usar `<...>`, e caminhos com parênteses devem ser codificados como `%28` e `%29`. Não compreende significado, validade de âncoras, integração, atualização de evidências ou fidelidade com equipamentos. Revisão de comportamento continua obrigatória na entrega.
+O verificador reconhece links inline simples; caminhos com espaços devem usar `<...>`, e caminhos com parênteses devem ser codificados como `%28` e `%29`. Não compreende significado, integração, atualização de evidências ou fidelidade com equipamentos. Revisão de comportamento continua obrigatória na entrega.
 
 
 Após a organização de 24/11/2026, o verificador aplica a mesma exigência a `docs/sistema-atual/especificacoes/`, preservando a exceção do modelo em `docs/especificacoes/modelo.md`. O teste direcionado verifica a nova localização.

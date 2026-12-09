@@ -5,6 +5,7 @@ import { run } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { criarTransporteJev } from "../src/integracoes/adapters/jev-transporte.js";
 import { validarRastreabilidade } from "./estado.js";
+import { secao as secaoMarkdown } from "./markdown.js";
 
 const ESTADO = "docs/estado/estado.json";
 const AJUDA = "Uso: node scripts/verificar-aderencia.js [--base REV] [--todos] [--jev-local PORTA] [--json] [--help]";
@@ -32,34 +33,7 @@ function secao(raiz, referencia) {
   const [arquivo, ancora] = referencia.split("#");
   const caminho = arquivoDoProjeto(raiz, arquivo);
   if (!caminho) return null;
-  let texto;
-  try { texto = readFileSync(caminho, "utf8"); } catch { return null; }
-  const linhas = texto.split(/\r?\n/);
-  const titulos = [];
-  let cerca;
-  for (const [indice, linha] of linhas.entries()) {
-    const delimitador = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(linha);
-    if (cerca) {
-      if (delimitador && delimitador[1][0] === cerca[0] && delimitador[1].length >= cerca.length && !delimitador[2].trim()) cerca = undefined;
-      continue;
-    }
-    if (delimitador) {
-      cerca = delimitador[1];
-      continue;
-    }
-    const titulo = /^ {0,3}(#{1,6})\s+(.+?)\s*#*\s*$/.exec(linha);
-    if (titulo) titulos.push({ indice, nivel: titulo[1].length, texto: titulo[2] });
-  }
-  const contagem = new Map();
-  for (const [posicao, titulo] of titulos.entries()) {
-    const slug = titulo.texto.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").trim().replace(/\s/g, "-");
-    const numero = contagem.get(slug) ?? 0;
-    contagem.set(slug, numero + 1);
-    if ((numero ? `${slug}-${numero}` : slug) !== ancora) continue;
-    const proximo = titulos.slice(posicao + 1).find(({ nivel }) => nivel <= titulo.nivel);
-    return linhas.slice(titulo.indice, proximo?.indice).join("\n");
-  }
-  return null;
+  try { return secaoMarkdown(readFileSync(caminho, "utf8"), ancora); } catch { return null; }
 }
 
 async function executarCenario(arquivo, nome) {

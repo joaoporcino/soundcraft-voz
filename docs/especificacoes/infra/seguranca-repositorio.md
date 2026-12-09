@@ -1,0 +1,53 @@
+---
+nome: "Segurança do repositório"
+resumo: "Varredura de segredos nos arquivos do repositório e auditoria das dependências npm como portões do CI."
+status: "em_construcao"
+ultima_alteracao: "2026-12-09"
+links_referencia: ["../../../AGENTS.md", "../../arquitetura.md", "../verificacao-documental.md"]
+---
+## Situação atual
+
+- Entregas: INFRA-SEGURANCA
+
+# Segurança do repositório
+
+## Problema e objetivo
+
+As regras do projeto proíbem credenciais no repositório, em fixtures e em logs. Nenhuma checagem automática confirmava isso. O objetivo é falhar o CI quando um arquivo versionado contém um segredo de formato conhecido ou quando uma dependência tem vulnerabilidade alta ou crítica conhecida.
+
+## Escopo e fora de escopo
+
+Entram os arquivos versionados e, na execução local, os arquivos novos não ignorados pelo Git. Ficam fora o histórico de commits, os arquivos ignorados, os binários e os arquivos acima de 1 MiB. Senhas sem formato reconhecível não são detectadas; a revisão continua obrigatória.
+
+## Comportamento e integrações
+
+`npm run segredos:check` lista os arquivos com `git ls-files` e procura, linha a linha:
+
+| Regra | Padrão reconhecido |
+| --- | --- |
+| `chave_privada` | bloco `-----BEGIN ... PRIVATE KEY-----` |
+| `aws` | chave de acesso `AKIA` seguida de 16 caracteres |
+| `github` | tokens `ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_` e `github_pat_` |
+| `llm` | chaves `sk-` e `sk-ant-` com pelo menos 20 caracteres após o prefixo |
+| `slack` | tokens `xoxb-`, `xoxa-`, `xoxp-`, `xoxr-` e `xoxs-` |
+| `google` | chave `AIza` seguida de 35 caracteres |
+| `atribuicao` | `api_key`, `apikey`, `secret`, `token`, `password` ou `senha` seguido de `=` ou `:` e de um texto literal entre aspas com pelo menos 16 caracteres, sem espaço, com letras e dígitos |
+| `arquivo_env` | arquivo `.env` ou `.env.*` versionado, exceto `.env.example` |
+
+Arquivos com byte nulo são tratados como binários e ignorados. Um valor fictício necessário em teste fica na mesma linha do comentário `segredo-ficticio`, que libera somente essa linha. Cada achado informa arquivo, linha e regra, sem repetir o valor encontrado. O código de saída é 0 sem achados, 1 com achados e 2 em erro de operação, como Git indisponível.
+
+O CI executa `npm audit --audit-level=high` depois de `npm ci`. Uma vulnerabilidade alta ou crítica em dependência de produção ou de desenvolvimento falha a execução.
+
+## Critérios de aceite
+
+- Detectar cada regra em repositório temporário e informar arquivo, linha e regra, sem o valor.
+- Ignorar binário, arquivo ignorado pelo Git e linha marcada com `segredo-ficticio`.
+- Rodar a varredura e a auditoria no CI em Windows e Linux.
+
+## Validação
+
+Testes `node:test` com repositórios Git temporários. O resultado no repositório real e a execução do CI vão para `evidencias` da entrega.
+
+## Questões abertas e decisões
+
+A varredura do histórico de commits e um scanner de terceiros, como o gitleaks, ficam para avaliação se surgir necessidade concreta.

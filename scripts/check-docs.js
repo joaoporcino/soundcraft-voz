@@ -1,6 +1,7 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { ancoras, linhasForaDeCodigo } from './markdown.js';
 
 async function markdownFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -12,16 +13,22 @@ async function markdownFiles(directory) {
 }
 
 function withoutCode(content) {
-  let fence = null;
-  return content.split(/\r?\n/).map(line => {
-    const match = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
-    if (match) {
-      if (!fence) fence = { char: match[1][0], length: match[1].length };
-      else if (match[1][0] === fence.char && match[1].length >= fence.length) fence = null;
-      return '';
-    }
-    return fence ? '' : line.replace(/`+[^`\n]*`+/g, '');
-  }).join('\n');
+  return linhasForaDeCodigo(content).map(({ linha, codigo }) => (codigo ? '' : linha.replace(/`+[^`\n]*`+/g, ''))).join('\n');
+}
+
+/** Confere o arquivo local e, em destino Markdown, a âncora; devolve a mensagem de erro ou null. */
+async function conferirDestino(file, target, ancorasDe) {
+  const [semAncora, ...resto] = target.split('#');
+  const pathname = semAncora.split('?', 1)[0];
+  let decoded;
+  try { decoded = decodeURIComponent(pathname); } catch { return `link local com codificação inválida: ${target}`; }
+  const destino = decoded ? path.resolve(path.dirname(file), decoded) : file;
+  let info;
+  try { info = await stat(destino); } catch { return `destino local não encontrado: ${target}`; }
+  if (!resto.length || !info.isFile() || !destino.endsWith('.md')) return null;
+  let ancora;
+  try { ancora = decodeURIComponent(resto.join('#')); } catch { return `âncora com codificação inválida: ${target}`; }
+  return (await ancorasDe(destino)).has(ancora) ? null : `âncora não encontrada: ${target}`;
 }
 
 const metadataKeys = ['nome', 'resumo', 'status', 'ultima_alteracao', 'links_referencia'];
@@ -73,19 +80,24 @@ async function entregasDoEstado(root) {
   return estadoPorRaiz.get(root);
 }
 
-/** Checks a deliberate subset of Markdown: inline links and required spec fields. */
+/** Checks a deliberate subset of Markdown: inline links, anchors and required spec fields. */
 export async function checkDocumentation(root) {
   const files = [path.join(root, 'README.md'), path.join(root, 'AGENTS.md'), ...await markdownFiles(path.join(root, 'docs'))];
   const errors = [];
+  const cacheAncoras = new Map();
+  const ancorasDe = (arquivo) => {
+    if (!cacheAncoras.has(arquivo)) cacheAncoras.set(arquivo, readFile(arquivo, 'utf8').then(ancoras));
+    return cacheAncoras.get(arquivo);
+  };
   for (const file of files) {
     const display = path.relative(root, file).split(path.sep).join('/');
     const content = await readFile(file, 'utf8');
     const metadata = readMetadata(content, display, errors);
     const body = withoutCode(metadata.body);
     for (const target of metadata.links) {
-      if (/^(?:https?:\/\/|#)/i.test(target)) continue;
-      try { await stat(path.resolve(path.dirname(file), decodeURIComponent(target.split(/[?#]/, 1)[0]))); }
-      catch { errors.push(`${display}: referência YAML local não encontrada: ${target}`); }
+      if (/^https?:\/\//i.test(target)) continue;
+      const erro = await conferirDestino(file, target, ancorasDe);
+      if (erro) errors.push(`${display}: referência YAML ${erro}`);
     }
     if (display.startsWith('docs/especificacoes/') && display !== 'docs/especificacoes/modelo.md') {
       if (!/^\s*## Situação atual[\t ]*(?:\r?\n|$)/.test(body)) {
@@ -111,12 +123,9 @@ export async function checkDocumentation(root) {
     const links = /!?\[[^\]\n]*\]\((<[^>\n]+>|[^\s)]+)(?:\s+["'][^\n)]*["'])?\)/g;
     for (const match of body.matchAll(links)) {
       const target = match[1].replace(/^<|>$/g, '');
-      if (/^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(target)) continue;
-      const pathname = target.split(/[?#]/, 1)[0];
-      if (!pathname) continue;
-      let decoded;
-      try { decoded = decodeURIComponent(pathname); } catch { errors.push(`${display}: link local com codificação inválida: ${target}`); continue; }
-      try { await stat(path.resolve(path.dirname(file), decoded)); } catch { errors.push(`${display}: destino local não encontrado: ${target}`); }
+      if (/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(target)) continue;
+      const erro = await conferirDestino(file, target, ancorasDe);
+      if (erro) errors.push(`${display}: ${erro}`);
     }
   }
   return errors;
