@@ -2361,7 +2361,7 @@
         "docs/especificacoes/harness-interpretacao.md"
       ],
       "limitacoes": [
-        "Versão do modelo, autenticação e controles de retenção e gasto na conta ainda por confirmar"
+        "Versão do modelo, autenticação e controle de gasto na conta ainda por confirmar"
       ],
       "proximo_passo": "Confirmar a configuração da conta Jev e a autorização da bateria real com corpus fictício",
       "pendencias_usuario": [
@@ -2488,7 +2488,7 @@
         }
       ],
       "limitacoes": [
-        "A amostra real cobre duas frases com uma pergunta Choice; faltam uma avaliação representativa e a política para uso recorrente."
+        "A amostra real cobre duas frases com uma pergunta Choice. Faltam uma avaliação representativa e a configuração da conta para uso recorrente."
       ],
       "criterio_promocao": "Executar bateria autorizada com a versão escolhida, estratégia de lote e medição de custo e latência",
       "proximo_passo": "Confirmar versão, autenticação e controle de gasto na conta Jev (PU-04)",
@@ -2664,7 +2664,7 @@
         }
       ],
       "limitacoes": [
-        "O ensaio usa até dois ajustes absolutos. A seleção de conjunto exige suporte a Noul. O envio externo depende da projeção autorizada e da configuração de retenção e orçamento."
+        "O ensaio usa até dois ajustes absolutos. A seleção de conjunto exige suporte a Noul. O envio externo depende da projeção autorizada e do controle de gasto na conta."
       ],
       "criterio_promocao": "CI verde no Windows e no Linux com o ensaio do loop pelo executável, verificando as cinco requisições, a ordem e as recusas sem reenvio.",
       "proximo_passo": "Registrar o CI e ampliar o ensaio de uma frase para um corpus fictício rotulado, incluindo ambiguidades, omissões e calibração de confiança, em execução Jev autorizada (PU-04).",
@@ -3449,13 +3449,13 @@
       "titulo": "Política do contexto enviado à LLM",
       "descricao": "Definir a autorização, os dados compartilháveis e a retenção externa no Jev.",
       "estado": "resolvida",
-      "resolucao": "Em 09/12/2026, você decidiu autorizar o envio por comando, permitir nomes pertinentes e o IP da mesa e usar retenção zero no Jev. A ativação na conta está na PU-04."
+      "resolucao": "Em 09/12/2026, você decidiu autorizar o envio por comando, permitir nomes pertinentes e o IP da mesa e usar retenção zero no Jev. A configuração da conta é acompanhada na PU-04."
     },
     {
       "id": "PU-04",
       "tipo": "decisao",
       "titulo": "Configurar Jev para uso real",
-      "descricao": "Solicitar a retenção zero ao suporte da TypeSafe com o ID da organização e confirmar a ativação no Console. Você já definiu R$ 25 por mês. Falta confirmar o modelo e a autenticação, configurar o controle de gasto na conta e autorizar a prova com frases fictícias e teto próprio. [Instruções de ativação](https://help.typesafe.ai/articles/9520184411).",
+      "descricao": "Você confirmou a ativação da retenção zero em 09/12/2026 e definiu R$ 25 por mês. Falta confirmar o modelo e a autenticação, configurar o controle de gasto na conta e autorizar a prova com frases fictícias e teto próprio.",
       "estado": "aberta"
     },
     {

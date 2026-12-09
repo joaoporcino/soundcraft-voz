@@ -849,7 +849,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-08 — fisico: Uma execução autorizada pela CLI usou Jev real jev-1.14.0 e mesa WebSocket simulada. Cinco requisições HTTP 200 retornaram nivel_envio, Ana 55, nivel_envio, violão 48 e fim. A CLI observou os dois ajustes no AUX 3, em ordem, e encerrou com código 0. Uma conexão independente confirmou a restauração a 50 e 50,25. A API reportou 6.570 tokens de entrada. A confiança na fonte e no nível da primeira ação foi 0,61 e 0,63. (`b6535e3`)
   - 2026-12-08 — teste_local: Uma operação de teste com o contrato de fonte e nível foi publicada em um registro. Apareceu nas escolhas do Jev simulado e executou pelo mesmo ID publicado na CLI. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
 - **Limitações:**
-  - O ensaio usa até dois ajustes absolutos. A seleção de conjunto exige suporte a Noul. O envio externo depende da projeção autorizada e da configuração de retenção e orçamento.
+  - O ensaio usa até dois ajustes absolutos. A seleção de conjunto exige suporte a Noul. O envio externo depende da projeção autorizada e do controle de gasto na conta.
 - **Critério de promoção:** CI verde no Windows e no Linux com o ensaio do loop pelo executável, verificando as cinco requisições, a ordem e as recusas sem reenvio.
 - **Próximo passo:** Registrar o CI e ampliar o ensaio de uma frase para um corpus fictício rotulado, incluindo ambiguidades, omissões e calibração de confiança, em execução Jev autorizada (PU-04).
 
@@ -882,7 +882,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-07 — fisico: Duas chamadas autorizadas no adapter a partir de 2883d35, alheias à sessão de mesa. jev-latest resolveu para jev-1.14.0 e retornou ajustar_violao_55 para o pedido explícito e sem_comando para o comentário fictício. HTTP 200 em 593 e 187 ms, 773 tokens de entrada no total. (`2883d35`)
   - 2026-12-09 — documental: Painel de uso mostrado pelo usuário para os últimos 30 dias exibe 9 requisições, 10.218 tokens e USD 0,00 no total exibido. O custo por pedido completo segue a medir.
 - **Limitações:**
-  - A amostra real cobre duas frases com uma pergunta Choice; faltam uma avaliação representativa e a política para uso recorrente.
+  - A amostra real cobre duas frases com uma pergunta Choice. Faltam uma avaliação representativa e a configuração da conta para uso recorrente.
 - **Critério de promoção:** Executar bateria autorizada com a versão escolhida, estratégia de lote e medição de custo e latência
 - **Próximo passo:** Confirmar versão, autenticação e controle de gasto na conta Jev (PU-04)
 
@@ -910,7 +910,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** LLM-PORTA
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
 - **Limitações:**
-  - Versão do modelo, autenticação e controles de retenção e gasto na conta ainda por confirmar
+  - Versão do modelo, autenticação e controle de gasto na conta ainda por confirmar
 - **Próximo passo:** Confirmar a configuração da conta Jev e a autorização da bateria real com corpus fictício
 
 ### RETORNO-TEXTO-ACL
