@@ -3207,7 +3207,7 @@
       "titulo": "Verificação de dependências entre camadas",
       "area": "infra",
       "nivel": "ci",
-      "andamento": "em_andamento",
+      "andamento": "concluido",
       "depende_de": [
         "INFRA-LINT"
       ],
@@ -3322,6 +3322,12 @@
           "data": "2026-12-09",
           "descricao": "Sem a lista de não classificados, o lint aponta 13 imports de integrações em exatamente 7 módulos de aplicação, agora listados. Os 4 adapters com chamadas de escrita da biblioteca formam ESCRITA_MESA, e só a composição de controle do retorno importa um deles.",
           "ref": "test/scripts/fronteiras-arquitetura.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-09",
+          "descricao": "CI em Windows e Linux no commit 79f5edd com as regras de escrita na mesa e de módulos não classificados",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48413346293"
         }
       ],
       "limitacoes": [
@@ -3329,8 +3335,7 @@
         "A composição é identificada pelo nome composicao-*.js; a revisão confere que um módulo com esse nome só liga adapters a portas.",
         "A detecção de escrita reconhece os setters e quadros SETD/SETS da biblioteca Soundcraft; outra mesa exige ampliar o padrão."
       ],
-      "criterio_promocao": "obter CI verde em Windows e Linux com as regras de escrita na mesa e de módulos não classificados",
-      "proximo_passo": "Registrar a execução de CI e retirar módulos de NAO_CLASSIFICADOS ao organizá-los nas entregas"
+      "proximo_passo": "Retirar módulos de NAO_CLASSIFICADOS ao organizá-los nas entregas"
     },
     {
       "id": "INFRA-ANCORAS",

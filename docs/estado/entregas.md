@@ -132,7 +132,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [INFRA-DOCS-CHECK](#infra-docs-check) | Verificação documental e mapa de domínio | ci | concluido |
 | [INFRA-EAP-DOCS](#infra-eap-docs) | EAP de implementação por documento | simulado | proximo |
 | [INFRA-ESTADO](#infra-estado) | Verificador de estado e vistas geradas | ci | pausado |
-| [INFRA-FRONTEIRAS](#infra-fronteiras) | Verificação de dependências entre camadas | ci | em_andamento |
+| [INFRA-FRONTEIRAS](#infra-fronteiras) | Verificação de dependências entre camadas | ci | concluido |
 | [INFRA-HOOK-METAS](#infra-hook-metas) | Hook consultivo de revisão de metas | ci | concluido |
 | [INFRA-LINT](#infra-lint) | Lint com ESLint | ci | concluido |
 | [INFRA-SEGURANCA](#infra-seguranca) | Varredura de segredos e auditoria de dependências | ci | concluido |
@@ -1352,7 +1352,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INFRA-FRONTEIRAS
 
 - **Título:** Verificação de dependências entre camadas
-- **Nível/andamento:** ci / em_andamento
+- **Nível/andamento:** ci / concluido
 - **Depende de:** INFRA-LINT
 - **Especificação:** [docs/especificacoes/infra/aderencia.md](../especificacoes/infra/aderencia.md), [docs/arquitetura.md](../arquitetura.md)
 - **Código:** [scripts/regras-fronteiras.js](../../scripts/regras-fronteiras.js)
@@ -1365,12 +1365,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-09 — teste_local: A lista de exceções ficou vazia depois de mover o observador do diagnóstico e de introduzir a porta de sessão de leitura; o lint passa sobre todo src/. (`scripts/regras-fronteiras.js`)
   - 2026-12-09 — ci: CI em Windows e Linux no commit d113b9a com o lint de fronteiras sem exceções ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48407285811](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48407285811))
   - 2026-12-09 — teste_local: Sem a lista de não classificados, o lint aponta 13 imports de integrações em exatamente 7 módulos de aplicação, agora listados. Os 4 adapters com chamadas de escrita da biblioteca formam ESCRITA_MESA, e só a composição de controle do retorno importa um deles. (`test/scripts/fronteiras-arquitetura.test.js`)
+  - 2026-12-09 — ci: CI em Windows e Linux no commit 79f5edd com as regras de escrita na mesa e de módulos não classificados ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48413346293](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48413346293))
 - **Limitações:**
   - Sete módulos de aplicação continuam em NAO_CLASSIFICADOS e podem importar integrações até serem organizados.
   - A composição é identificada pelo nome composicao-*.js; a revisão confere que um módulo com esse nome só liga adapters a portas.
   - A detecção de escrita reconhece os setters e quadros SETD/SETS da biblioteca Soundcraft; outra mesa exige ampliar o padrão.
-- **Critério de promoção:** obter CI verde em Windows e Linux com as regras de escrita na mesa e de módulos não classificados
-- **Próximo passo:** Registrar a execução de CI e retirar módulos de NAO_CLASSIFICADOS ao organizá-los nas entregas
+- **Próximo passo:** Retirar módulos de NAO_CLASSIFICADOS ao organizá-los nas entregas
 
 ### INFRA-HOOK-METAS
 
