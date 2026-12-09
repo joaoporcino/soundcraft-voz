@@ -2345,7 +2345,6 @@
       "criterio_promocao": "receber um provedor real com política de contexto e custo definidas e ser avaliado em HARNESS-AVALIACAO",
       "proximo_passo": "Testar autorização por pedido e projeção filtrada com provedor simulado",
       "pendencias_usuario": [
-        "PU-03",
         "PU-04"
       ]
     },
@@ -2366,7 +2365,6 @@
       ],
       "proximo_passo": "Confirmar a configuração da conta Jev e a autorização da bateria real com corpus fictício",
       "pendencias_usuario": [
-        "PU-03",
         "PU-04"
       ]
     },
@@ -2388,7 +2386,7 @@
         "Limiar de aceite, teto da bateria e avaliação por versão ainda por definir",
         "Mede estrutura da proposta, não a qualidade geral do modelo"
       ],
-      "proximo_passo": "Definir limiares e o corpus real do piloto; ligar ao adapter Jev com consentimento (PU-03, PU-04)",
+      "proximo_passo": "Definir limiares e o corpus real do piloto e ligar ao adapter Jev após a liberação da conta e da bateria (PU-04)",
       "codigo": [
         "src/aplicacao/avaliar-interpretacao.js"
       ],
@@ -2403,7 +2401,7 @@
           "descricao": "Avaliador de frases rotuladas com intérprete injetado: mede omissões, ações indevidas, duplicações, ordem, falsos positivos, respostas inválidas e latência; corpus de 14 frases em 11 categorias e 7 testes, inclusive um intérprete ingênuo que o avaliador reprova"
         }
       ],
-      "criterio_promocao": "CI verde em Windows e Linux; ligar o avaliador a um intérprete real (Jev) quando o PU-03 e o PU-04 forem decididos"
+      "criterio_promocao": "CI verde em Windows e Linux e avaliação com o Jev após a configuração da conta e a autorização da bateria (PU-04)"
     },
     {
       "id": "HARNESS-PROPOSTA-MUTE",
@@ -2607,9 +2605,8 @@
         "Sessão local supervisionada com arquivo de concessões e configuração do piloto. O modo singular aceita um ajuste absoluto com rótulos aprovados. O loop de duas ações usa exclusivamente HTTP e mesa em loopback."
       ],
       "criterio_promocao": "CI verde no Windows e no Linux com a composição ponta a ponta e o teste de queda pelo executável",
-      "proximo_passo": "Registrar o CI e revisar a projeção para um ensaio autorizado, conforme PU-03 e PU-04",
+      "proximo_passo": "Registrar o CI e revisar a projeção para um ensaio autorizado (PU-04)",
       "pendencias_usuario": [
-        "PU-03",
         "PU-04"
       ]
     },
@@ -2670,9 +2667,8 @@
         "O ensaio usa até dois ajustes absolutos. A seleção de conjunto exige suporte a Noul. O envio externo depende da projeção autorizada e da configuração de retenção e orçamento."
       ],
       "criterio_promocao": "CI verde no Windows e no Linux com o ensaio do loop pelo executável, verificando as cinco requisições, a ordem e as recusas sem reenvio.",
-      "proximo_passo": "Registrar o CI e ampliar o ensaio de uma frase para um corpus fictício rotulado, incluindo ambiguidades, omissões e calibração de confiança, em execução Jev autorizada (PU-03 e PU-04).",
+      "proximo_passo": "Registrar o CI e ampliar o ensaio de uma frase para um corpus fictício rotulado, incluindo ambiguidades, omissões e calibração de confiança, em execução Jev autorizada (PU-04).",
       "pendencias_usuario": [
-        "PU-03",
         "PU-04"
       ]
     },
@@ -3451,14 +3447,15 @@
       "id": "PU-03",
       "tipo": "decisao",
       "titulo": "Política do contexto enviado à LLM",
-      "descricao": "Você já decidiu autorizar o envio por comando e permitir nomes pertinentes e o IP da mesa. Falta escolher a retenção externa e conferir a configuração da conta. A TypeSafe oferece retenção zero por solicitação. [Política do harness](especificacoes/harness-interpretacao.md#gestão-do-contexto-e-execução).",
-      "estado": "aberta"
+      "descricao": "Definir a autorização, os dados compartilháveis e a retenção externa no Jev.",
+      "estado": "resolvida",
+      "resolucao": "Em 09/12/2026, você decidiu autorizar o envio por comando, permitir nomes pertinentes e o IP da mesa e usar retenção zero no Jev. A ativação na conta está na PU-04."
     },
     {
       "id": "PU-04",
       "tipo": "decisao",
       "titulo": "Configurar Jev para uso real",
-      "descricao": "Você já definiu R$ 25 por mês. Falta confirmar o modelo e a autenticação, configurar o controle de gasto na conta e autorizar a prova com frases fictícias e teto próprio.",
+      "descricao": "Solicitar a retenção zero ao suporte da TypeSafe com o ID da organização e confirmar a ativação no Console. Você já definiu R$ 25 por mês. Falta confirmar o modelo e a autenticação, configurar o controle de gasto na conta e autorizar a prova com frases fictícias e teto próprio. [Instruções de ativação](https://help.typesafe.ai/articles/9520184411).",
       "estado": "aberta"
     },
     {

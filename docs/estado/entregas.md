@@ -751,8 +751,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Corpus fictício; sem frases reais do piloto
   - Limiar de aceite, teto da bateria e avaliação por versão ainda por definir
   - Mede estrutura da proposta, não a qualidade geral do modelo
-- **Critério de promoção:** CI verde em Windows e Linux; ligar o avaliador a um intérprete real (Jev) quando o PU-03 e o PU-04 forem decididos
-- **Próximo passo:** Definir limiares e o corpus real do piloto; ligar ao adapter Jev com consentimento (PU-03, PU-04)
+- **Critério de promoção:** CI verde em Windows e Linux e avaliação com o Jev após a configuração da conta e a autorização da bateria (PU-04)
+- **Próximo passo:** Definir limiares e o corpus real do piloto e ligar ao adapter Jev após a liberação da conta e da bateria (PU-04)
 
 ### HARNESS-FILA
 
@@ -851,7 +851,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - O ensaio usa até dois ajustes absolutos. A seleção de conjunto exige suporte a Noul. O envio externo depende da projeção autorizada e da configuração de retenção e orçamento.
 - **Critério de promoção:** CI verde no Windows e no Linux com o ensaio do loop pelo executável, verificando as cinco requisições, a ordem e as recusas sem reenvio.
-- **Próximo passo:** Registrar o CI e ampliar o ensaio de uma frase para um corpus fictício rotulado, incluindo ambiguidades, omissões e calibração de confiança, em execução Jev autorizada (PU-03 e PU-04).
+- **Próximo passo:** Registrar o CI e ampliar o ensaio de uma frase para um corpus fictício rotulado, incluindo ambiguidades, omissões e calibração de confiança, em execução Jev autorizada (PU-04).
 
 ### JEV-RETORNO-EXPERIMENTAL
 
@@ -929,7 +929,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - Sessão local supervisionada com arquivo de concessões e configuração do piloto. O modo singular aceita um ajuste absoluto com rótulos aprovados. O loop de duas ações usa exclusivamente HTTP e mesa em loopback.
 - **Critério de promoção:** CI verde no Windows e no Linux com a composição ponta a ponta e o teste de queda pelo executável
-- **Próximo passo:** Registrar o CI e revisar a projeção para um ensaio autorizado, conforme PU-03 e PU-04
+- **Próximo passo:** Registrar o CI e revisar a projeção para um ensaio autorizado (PU-04)
 
 ### CAPTURA-AUDIO
 

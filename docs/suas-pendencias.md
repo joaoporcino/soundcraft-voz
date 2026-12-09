@@ -14,8 +14,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 ### Decisões
 
-- [ ] **PU-03 — Política do contexto enviado à LLM.** Você já decidiu autorizar o envio por comando e permitir nomes pertinentes e o IP da mesa. Falta escolher a retenção externa e conferir a configuração da conta. A TypeSafe oferece retenção zero por solicitação. [Política do harness](especificacoes/harness-interpretacao.md#gestão-do-contexto-e-execução). _Bloqueia:_ JEV-CHOICE-ACOES, LLM-PORTA, LLM-PROVEDOR-REAL, RETORNO-TEXTO-ACL
-- [ ] **PU-04 — Configurar Jev para uso real.** Você já definiu R$ 25 por mês. Falta confirmar o modelo e a autenticação, configurar o controle de gasto na conta e autorizar a prova com frases fictícias e teto próprio. _Bloqueia:_ JEV-CHOICE-ACOES, JEV-TRANSPORTE, LLM-PORTA, LLM-PROVEDOR-REAL, RETORNO-TEXTO-ACL
+- [ ] **PU-04 — Configurar Jev para uso real.** Solicitar a retenção zero ao suporte da TypeSafe com o ID da organização e confirmar a ativação no Console. Você já definiu R$ 25 por mês. Falta confirmar o modelo e a autenticação, configurar o controle de gasto na conta e autorizar a prova com frases fictícias e teto próprio. [Instruções de ativação](https://help.typesafe.ai/articles/9520184411). _Bloqueia:_ JEV-CHOICE-ACOES, JEV-TRANSPORTE, LLM-PORTA, LLM-PROVEDOR-REAL, RETORNO-TEXTO-ACL
 - [ ] **PU-07 — Diagnóstico persistente.** Você já decidiu guardar cada comando e cada ciclo no histórico local. Falta definir quem pode consultar o histórico e confirmar a limpeza de registros com mais de 30 dias na inicialização. O piloto prevê JSONL. A proposta para a operação com eventos é usar o adapter SQLite. [Registro local](especificacoes/aplicacao/piloto-voz-retorno.md#registro-local). _Bloqueia:_ INSTALADOR, PILOTO-REGISTRO
 - [ ] **PU-08 — Falhas na troca de etapa.** Definir a ordem de múltiplos vínculos de mesa e o estado da etapa em falha ou aplicação parcial. _Bloqueia:_ CADASTRO-EVENTOS, PERSIST-EVENTOS
 
@@ -42,6 +41,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 ## Resolvidas
 
+- [x] **PU-03 — Política do contexto enviado à LLM.** Em 09/12/2026, você decidiu autorizar o envio por comando, permitir nomes pertinentes e o IP da mesa e usar retenção zero no Jev. A ativação na conta está na PU-04.
 - [x] **PU-05 — Perfis e concessões iniciais.** Decidido pelo usuário em 2026-12-09: perfis administrador (o operador de som, faz tudo), dirigente (eventos, pessoas, equipamentos, volume e mute de todos os auxiliares) e músico (volume e mute só do seu auxiliar), com herança; a gestão pela CLI não passa pela ACL; o primeiro administrador nasce no script de instalação. Os alvos de cada músico dependem de PU-21.
 - [x] **PU-13 — Modo após reinício.** Decidido pelo usuário em 2026-11-27; a implementação depende de PERSIST-EVENTOS e APP-COMPOSICAO.
 - [x] **PU-14 — Exclusão de vínculos.** Decidido pelo usuário até 2026-11-28 (marcada como concluída em suas-pendencias.md); forma do vazio e transação seguem nos contratos.

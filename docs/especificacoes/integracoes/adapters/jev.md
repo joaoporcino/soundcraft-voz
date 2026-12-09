@@ -195,7 +195,9 @@ O adapter recebe a projeção autorizada de acordo com a [política de contexto,
 
 ### Retenção no provedor
 
-Em consulta de 09/12/2026, a TypeSafe informa que o uso padrão não tem prazo fixo publicado para a retenção e que a organização pode solicitar retenção zero do conteúdo das requisições. A opção aparece na configuração da organização após confirmação do suporte. A política aceitável e a configuração efetiva da conta usada pelo Soundcraft ainda precisam ser confirmadas (PU-03). [Retenção de dados](https://help.typesafe.ai/articles/5974925716) e [ativação da retenção zero](https://help.typesafe.ai/articles/9520184411).
+Em 09/12/2026, o usuário escolheu **retenção zero (ZDR)** para a organização TypeSafe usada pelo Soundcraft. A TypeSafe informa que, com ZDR, apaga o conteúdo das requisições ao devolver a resposta e pode manter métricas de uso. [Retenção de dados](https://help.typesafe.ai/articles/5974925716).
+
+A ativação é solicitada ao suporte da TypeSafe com o ID da organização. O suporte confirma por e-mail e o estado da opção aparece em **Settings → Organization** no Console. A confirmação da ativação faz parte da PU-04. [Instruções de ativação](https://help.typesafe.ai/articles/9520184411).
 
 ## Tradução para a API
 

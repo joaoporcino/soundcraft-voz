@@ -77,4 +77,4 @@ No loop, usar o executável com HTTP e WebSocket locais. Conferir os níveis e a
 
 ## Questões abertas
 
-A ampliação para uso real exige aplicar a [política de contexto do harness](../harness-interpretacao.md#gestão-do-contexto-e-execução), confirmar a retenção no Jev (PU-03) e configurar a conta para a avaliação autorizada (PU-04).
+A ampliação para uso real exige aplicar a [política de contexto do harness](../harness-interpretacao.md#gestão-do-contexto-e-execução) e confirmar a configuração da conta Jev, incluindo ZDR, para a avaliação autorizada (PU-04).
