@@ -44,7 +44,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [ACL-CAMPOS](#acl-campos) | Projeção de campos autorizados | ci | pausado |
-| [ACL-CONCESSOES](#acl-concessoes) | Concessões de acesso e administração | ci | pausado |
+| [ACL-CONCESSOES](#acl-concessoes) | Concessões de acesso e administração | ci | bloqueado |
 
 ### Área cadastros
 
@@ -107,10 +107,10 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | --- | --- | --- | --- |
 | [APP-COMPOSICAO](#app-composicao) | Composição da aplicação | fisico | em_andamento |
 | [ESCOLHA-RETORNO-LOCAL](#escolha-retorno-local) | Cadastro de músicos e escolha local de retorno | simulado | bloqueado |
-| [EXECUTOR-MUTE-ENVIO](#executor-mute-envio) | Executor isolado de mute de envio | ci | pausado |
-| [GESTAO-CADASTROS-CLI](#gestao-cadastros-cli) | Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI | ci | pausado |
+| [EXECUTOR-MUTE-ENVIO](#executor-mute-envio) | Executor isolado de mute de envio | ci | bloqueado |
+| [GESTAO-CADASTROS-CLI](#gestao-cadastros-cli) | Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI | ci | bloqueado |
 | [INTERFACE-CLI](#interface-cli) | CLI da reconstrução | fisico | em_andamento |
-| [INTERFACE-DISPATCH](#interface-dispatch) | Despachante de operações das interfaces | ci | pausado |
+| [INTERFACE-DISPATCH](#interface-dispatch) | Despachante de operações das interfaces | ci | bloqueado |
 | [INTERFACE-WEB](#interface-web) | Interface web de operação | proposto | pausado |
 | [PILOTO-CONFIG](#piloto-config) | Configuração do piloto em arquivo | simulado | proximo |
 
@@ -507,7 +507,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### ACL-CONCESSOES
 
 - **Título:** Concessões de acesso e administração
-- **Nível/andamento:** ci / pausado
+- **Nível/andamento:** ci / bloqueado
 - **Depende de:** PERSIST-ACESSO
 - **Especificação:** [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md), [docs/especificacoes/dominio/acesso/permissao.md](../especificacoes/dominio/acesso/permissao.md), [docs/especificacoes/dominio/acesso/regra-acesso.md](../especificacoes/dominio/acesso/regra-acesso.md)
 - **Código:** [src/dominio/acesso/avaliar-concessao.js](../../src/dominio/acesso/avaliar-concessao.js), [src/aplicacao/acesso-concessoes.js](../../src/aplicacao/acesso-concessoes.js), [src/aplicacao/administrar-acesso-concessoes.js](../../src/aplicacao/administrar-acesso-concessoes.js), [src/aplicacao/acesso-local-persistido.js](../../src/aplicacao/acesso-local-persistido.js)
@@ -523,6 +523,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Identidade vem de fixture; perfis iniciais e administração real aguardam PU-05
 - **Critério de promoção:** CI verde em Windows e Linux com a fábrica de acesso; ser consumida pelo comando de M2 na CLI com identidade confiável; definir perfis iniciais (PU-05)
 - **Próximo passo:** Compor a fábrica no executor generalizado e no dispatch da CLI (INTERFACE-DISPATCH)
+- **Bloqueio:** Código e testes prontos e verdes no CI; os perfis e as concessões iniciais dependem da decisão do usuário (PU-05).
 
 ### CADASTRO-EQUIPAMENTOS
 
@@ -1070,7 +1071,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### EXECUTOR-MUTE-ENVIO
 
 - **Título:** Executor isolado de mute de envio
-- **Nível/andamento:** ci / pausado
+- **Nível/andamento:** ci / bloqueado
 - **Depende de:** DOMINIO-ENVIO, MESA-CAPACIDADE, ACL-CONCESSOES
 - **Especificação:** [docs/especificacoes/aplicacao/executor-operacoes.md](../especificacoes/aplicacao/executor-operacoes.md)
 - **Código:** [src/aplicacao/executar-mute-envio.js](../../src/aplicacao/executar-mute-envio.js), [src/aplicacao/executor-operacoes-mesa.js](../../src/aplicacao/executor-operacoes-mesa.js), [src/integracoes/mesa-operacoes-simulada.js](../../src/integracoes/mesa-operacoes-simulada.js)
@@ -1086,11 +1087,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Canal modelado como saída fixa 'principal' (decisão provisória)
 - **Critério de promoção:** validação física autorizada (PU-01) com restauração observada
 - **Próximo passo:** Compor a porta real do adapter na composição da CLI quando houver mesa autorizada
+- **Bloqueio:** Executor pronto e verde no CI; compor a porta real do adapter exige mesa autorizada para teste físico (PU-01).
 
 ### GESTAO-CADASTROS-CLI
 
 - **Título:** Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI
-- **Nível/andamento:** ci / pausado
+- **Nível/andamento:** ci / bloqueado
 - **Depende de:** INTERFACE-DISPATCH, BANCO-LOCAL-ARQUIVO
 - **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/aplicacao/catalogo-gestao-cadastros.js](../../src/aplicacao/catalogo-gestao-cadastros.js), [src/integracoes/exclusao-cadastros-sqlite.js](../../src/integracoes/exclusao-cadastros-sqlite.js)
@@ -1108,6 +1110,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Regras da ACL que citam um papel excluído permanecem, pois a ACL referencia o papel por identificador sem chave estrangeira
 - **Critério de promoção:** CI verde em Windows e Linux; confirmar PU-22; concessões reais e autenticação administrativa (PU-05, PU-16)
 - **Próximo passo:** Confirmar PU-22 e PU-05 (perfis e concessões iniciais); depois decidir o destino das concessões de papel excluído
+- **Bloqueio:** Gestão pronta e verde no CI; confirmar a exclusão que esvazia vínculos (PU-22) e as concessões iniciais (PU-05) é decisão do usuário.
 
 ### INTERFACE-CLI
 
@@ -1142,7 +1145,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INTERFACE-DISPATCH
 
 - **Título:** Despachante de operações das interfaces
-- **Nível/andamento:** ci / pausado
+- **Nível/andamento:** ci / bloqueado
 - **Depende de:** ACL-CONCESSOES
 - **Especificação:** [docs/especificacoes/interfaces/indice.md](../especificacoes/interfaces/indice.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/interfaces/dispatch-operacoes.js](../../src/interfaces/dispatch-operacoes.js), [src/aplicacao/catalogo-operacoes-mesa.js](../../src/aplicacao/catalogo-operacoes-mesa.js), [src/aplicacao/composicao-operacoes-mesa.js](../../src/aplicacao/composicao-operacoes-mesa.js)
@@ -1161,6 +1164,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Sem composição de mesa e operador a operação é recusada
 - **Critério de promoção:** CI verde em Windows e Linux; resolver operador e banco no executável com identidade confiável e abrir a mesa real autorizada
 - **Próximo passo:** Definir como o executável obtém operador, banco e mesa (PU-05)
+- **Bloqueio:** Despacho pronto e verde no CI; definir como o executável obtém operador, banco e mesa depende dos perfis (PU-05).
 
 ### INTERFACE-WEB
 

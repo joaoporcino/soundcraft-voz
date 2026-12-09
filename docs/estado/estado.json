@@ -970,7 +970,7 @@
       "titulo": "Concessões de acesso e administração",
       "area": "acesso",
       "nivel": "ci",
-      "andamento": "pausado",
+      "andamento": "bloqueado",
       "depende_de": [
         "PERSIST-ACESSO"
       ],
@@ -1025,7 +1025,8 @@
       "proximo_passo": "Compor a fábrica no executor generalizado e no dispatch da CLI (INTERFACE-DISPATCH)",
       "pendencias_usuario": [
         "PU-05"
-      ]
+      ],
+      "bloqueio": "Código e testes prontos e verdes no CI; os perfis e as concessões iniciais dependem da decisão do usuário (PU-05)."
     },
     {
       "id": "ACL-CAMPOS",
@@ -1693,7 +1694,7 @@
       "titulo": "Executor isolado de mute de envio",
       "area": "interfaces",
       "nivel": "ci",
-      "andamento": "pausado",
+      "andamento": "bloqueado",
       "depende_de": [
         "DOMINIO-ENVIO",
         "MESA-CAPACIDADE",
@@ -1745,14 +1746,18 @@
         "Canal modelado como saída fixa 'principal' (decisão provisória)"
       ],
       "criterio_promocao": "validação física autorizada (PU-01) com restauração observada",
-      "proximo_passo": "Compor a porta real do adapter na composição da CLI quando houver mesa autorizada"
+      "proximo_passo": "Compor a porta real do adapter na composição da CLI quando houver mesa autorizada",
+      "pendencias_usuario": [
+        "PU-01"
+      ],
+      "bloqueio": "Executor pronto e verde no CI; compor a porta real do adapter exige mesa autorizada para teste físico (PU-01)."
     },
     {
       "id": "INTERFACE-DISPATCH",
       "titulo": "Despachante de operações das interfaces",
       "area": "interfaces",
       "nivel": "ci",
-      "andamento": "pausado",
+      "andamento": "bloqueado",
       "depende_de": [
         "ACL-CONCESSOES"
       ],
@@ -1833,7 +1838,11 @@
         "Sem composição de mesa e operador a operação é recusada"
       ],
       "criterio_promocao": "CI verde em Windows e Linux; resolver operador e banco no executável com identidade confiável e abrir a mesa real autorizada",
-      "proximo_passo": "Definir como o executável obtém operador, banco e mesa (PU-05)"
+      "proximo_passo": "Definir como o executável obtém operador, banco e mesa (PU-05)",
+      "pendencias_usuario": [
+        "PU-05"
+      ],
+      "bloqueio": "Despacho pronto e verde no CI; definir como o executável obtém operador, banco e mesa depende dos perfis (PU-05)."
     },
     {
       "id": "INTERFACE-CLI",
@@ -3248,7 +3257,7 @@
       "titulo": "Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI",
       "area": "interfaces",
       "nivel": "ci",
-      "andamento": "pausado",
+      "andamento": "bloqueado",
       "depende_de": [
         "INTERFACE-DISPATCH",
         "BANCO-LOCAL-ARQUIVO"
@@ -3307,8 +3316,10 @@
       "criterio_promocao": "CI verde em Windows e Linux; confirmar PU-22; concessões reais e autenticação administrativa (PU-05, PU-16)",
       "proximo_passo": "Confirmar PU-22 e PU-05 (perfis e concessões iniciais); depois decidir o destino das concessões de papel excluído",
       "pendencias_usuario": [
-        "PU-22"
-      ]
+        "PU-22",
+        "PU-05"
+      ],
+      "bloqueio": "Gestão pronta e verde no CI; confirmar a exclusão que esvazia vínculos (PU-22) e as concessões iniciais (PU-05) é decisão do usuário."
     }
   ],
   "pendencias": [
