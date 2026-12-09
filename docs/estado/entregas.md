@@ -990,7 +990,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** contrato / proximo
 - **Depende de:** PILOTO-INTERPRETADOR
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
-- **Próximo passo:** Definir o schema do JSONL por pedido e testar eventos de interpretação, execução, recusa e cancelamento com dados fictícios
+- **Próximo passo:** Definir o formato dos registros por pedido e testar a porta de registro com eventos de interpretação, execução, recusa e cancelamento fictícios
 
 ### TRANSCRICAO-MOTOR-REAL
 

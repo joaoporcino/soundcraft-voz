@@ -14,9 +14,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 ### Decisões
 
-- [ ] **PU-03 — Política do contexto enviado à LLM.** Confirmar a retenção aceitável no Jev e a configuração efetiva da conta. A TypeSafe oferece retenção zero por solicitação. A autorização por pedido e os campos permitidos constam na política do harness. _Bloqueia:_ JEV-CHOICE-ACOES, LLM-PORTA, LLM-PROVEDOR-REAL, RETORNO-TEXTO-ACL
-- [ ] **PU-04 — Configurar Jev para uso real.** Confirmar versão do modelo, autenticação e como controlar o teto mensal definido no harness. Autorizar a execução da bateria real com frases fictícias e definir seu teto de gasto. Credencial no ambiente local. _Bloqueia:_ JEV-CHOICE-ACOES, JEV-TRANSPORTE, LLM-PORTA, LLM-PROVEDOR-REAL, RETORNO-TEXTO-ACL
-- [ ] **PU-07 — Diagnóstico persistente.** Definir quem pode acessar o histórico local e confirmar a proposta de apagar registros de diagnóstico com mais de 30 dias na inicialização. O escopo de cada comando e ciclo consta no contrato do registro local. _Bloqueia:_ INSTALADOR, PILOTO-REGISTRO
+- [ ] **PU-03 — Política do contexto enviado à LLM.** Você já decidiu autorizar o envio por comando e permitir nomes pertinentes e o IP da mesa. Falta escolher a retenção externa e conferir a configuração da conta. A TypeSafe oferece retenção zero por solicitação. [Política do harness](especificacoes/harness-interpretacao.md#gestão-do-contexto-e-execução). _Bloqueia:_ JEV-CHOICE-ACOES, LLM-PORTA, LLM-PROVEDOR-REAL, RETORNO-TEXTO-ACL
+- [ ] **PU-04 — Configurar Jev para uso real.** Você já definiu R$ 25 por mês. Falta confirmar o modelo e a autenticação, configurar o controle de gasto na conta e autorizar a prova com frases fictícias e teto próprio. _Bloqueia:_ JEV-CHOICE-ACOES, JEV-TRANSPORTE, LLM-PORTA, LLM-PROVEDOR-REAL, RETORNO-TEXTO-ACL
+- [ ] **PU-07 — Diagnóstico persistente.** Você já decidiu guardar cada comando e cada ciclo no histórico local. Falta definir quem pode consultar o histórico e confirmar a limpeza de registros com mais de 30 dias na inicialização. O piloto prevê JSONL. A proposta para a operação com eventos é usar o adapter SQLite. [Registro local](especificacoes/aplicacao/piloto-voz-retorno.md#registro-local). _Bloqueia:_ INSTALADOR, PILOTO-REGISTRO
 - [ ] **PU-08 — Falhas na troca de etapa.** Definir a ordem de múltiplos vínculos de mesa e o estado da etapa em falha ou aplicação parcial. _Bloqueia:_ CADASTRO-EVENTOS, PERSIST-EVENTOS
 
 ### Testes físicos
