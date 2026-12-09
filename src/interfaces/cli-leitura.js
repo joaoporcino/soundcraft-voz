@@ -20,7 +20,6 @@ import {
 import { criarCatalogoOperacoesMesa } from "../aplicacao/catalogo-operacoes-mesa.js";
 import { criarCatalogoGestaoCadastros } from "../aplicacao/catalogo-gestao-cadastros.js";
 import { criarComposicaoOperacoesMesa } from "../aplicacao/composicao-operacoes-mesa.js";
-import { criarBancoLocalSQLite } from "../integracoes/banco-local-sqlite.js";
 
 const WORKER_PATH = fileURLToPath(new URL("./cli-leitura-worker.js", import.meta.url));
 const PRAZO_DESCONEXAO_MS = 500;
@@ -289,6 +288,8 @@ export async function iniciarCli(argv, { nomePublico = false } = {}) {
     if (caminhoBanco) {
       const caminho = resolve(caminhoBanco);
       try {
+        // Importação tardia: node:sqlite emite aviso experimental e só é carregado com banco configurado.
+        const { criarBancoLocalSQLite } = await import("../integracoes/banco-local-sqlite.js");
         banco = criarBancoLocalSQLite(caminho, { criar: !existsSync(caminho) && process.env.SOUNDCRAFT_BANCO_CRIAR === "1" });
       } catch {
         process.stderr.write("Banco local indisponível.\n");
