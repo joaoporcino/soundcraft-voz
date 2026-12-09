@@ -37,8 +37,26 @@ function harness({ statusInicial, connect, disconnect, observacoes } = {}) {
   return { conn, composicao, chamadas, status$, get parado() { return parado; }, observacoes };
 }
 
+const CONSULTAS = { mute: "consultarMute", fader: "consultarFader", muteEnvio: "consultarMuteEnvio", nivelEnvio: "consultarNivelEnvio" };
+
+/** Porta de sessão de leitura sobre o transporte e a leitura simulados do harness. */
+function sessaoDe(conn, composicao, campos = Object.keys(CONSULTAS)) {
+  return {
+    campos,
+    acompanharEstado({ aoEstado, aoFalhar, aoEncerrar }) {
+      const assinatura = conn.status$.subscribe({ next: (evento) => aoEstado(evento?.type), error: aoFalhar, complete: aoEncerrar });
+      return () => assinatura.unsubscribe();
+    },
+    iniciarLeitura: () => composicao.iniciar(),
+    conectar: () => conn.connect(),
+    desconectar: () => conn.disconnect(),
+    consultar: (campo) => composicao[CONSULTAS[campo]](),
+    pararLeitura: () => composicao.parar(),
+  };
+}
+
 const chamada = (h, extras = {}) => consultarMesaLimitada({
-  conn: h.conn, composicao: h.composicao, prazoObservacaoMs: 5, prazoDesconexaoMs: 5, ...extras,
+  sessao: sessaoDe(h.conn, h.composicao), prazoObservacaoMs: 5, prazoDesconexaoMs: 5, ...extras,
 });
 
 test("inicia projeção antes de connect, coleta cópias e confirma encerramento apenas com CLOSE", async () => {
@@ -176,4 +194,25 @@ test("CLOSE reentrante durante coleta invalida observações anteriores e não d
     assert.notEqual(observacao.situacao, "observado");
   }
   assert.equal(h.chamadas.includes("disconnect"), false);
+});
+
+test("campo fora da sessão fica desconhecido por AUX não configurado", async () => {
+  const h = harness({
+    connect(status$) { status$.next({ type: "OPEN" }); return Promise.resolve(); },
+    disconnect(status$) { status$.next({ type: "CLOSE" }); return Promise.resolve(); },
+  });
+  const result = await chamada(h, { sessao: sessaoDe(h.conn, h.composicao, ["mute", "fader"]) });
+  assert.equal(result.observacoes.mute.situacao, "observado");
+  assert.deepEqual(result.observacoes.nivelEnvio, { situacao: "desconhecido", motivo: "aux_nao_configurado" });
+});
+
+test("recusa sessão incompleta e acompanhamento indisponível sem conectar", async () => {
+  const h = harness();
+  const sessao = sessaoDe(h.conn, h.composicao);
+  for (const invalida of [null, { ...sessao, conectar: undefined }, { ...sessao, campos: ["mute"] }]) {
+    await assert.rejects(chamada(h, { sessao: invalida }), { name: "TypeError" });
+  }
+  const result = await chamada(h, { sessao: { ...sessao, acompanharEstado() { throw new Error("sem_status"); } } });
+  assert.equal(result.motivo, "status_indisponivel");
+  assert.deepEqual(h.chamadas, ["parar"]);
 });

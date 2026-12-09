@@ -1,4 +1,4 @@
-import { consultarSoundcraftLimitada } from "../integracoes/adapters/soundcraft-ui-consulta.js";
+import { consultarLeituraSoundcraft } from "../aplicacao/composicao-consulta-leitura.js";
 
 let executado = false;
 
@@ -33,7 +33,7 @@ process.on("message", async (params) => {
   }
   executado = true;
   try {
-    const resultado = await consultarSoundcraftLimitada(params);
+    const resultado = await consultarLeituraSoundcraft(params);
     process.send({
       observacoes: resultado.observacoes,
       status: resultado.conexao,

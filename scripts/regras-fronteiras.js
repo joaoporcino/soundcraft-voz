@@ -24,23 +24,7 @@ export const CAMADAS = [
  * Violações existentes aceitas uma a uma: arquivo relativo a src/ e caminho importado como escrito.
  * Um teste falha quando o import deixa de existir, para que a exceção seja retirada.
  */
-export const EXCECOES = [
-  {
-    arquivo: "integracoes/adapters/soundcraft-ui-consulta.js",
-    importa: "../../aplicacao/composicao-leitura-mesa.js",
-    motivo: "O adapter de consulta compõe a leitura limitada; a composição deve migrar para a aplicação.",
-  },
-  {
-    arquivo: "integracoes/adapters/soundcraft-ui-consulta.js",
-    importa: "../../aplicacao/consulta-limitada-mesa.js",
-    motivo: "O adapter de consulta compõe a leitura limitada; a composição deve migrar para a aplicação.",
-  },
-  {
-    arquivo: "integracoes/adapters/soundcraft-ui-diagnostico-rede.js",
-    importa: "../../../scripts/observar-mesa-soundcraft.js",
-    motivo: "O diagnóstico de rede reaproveita o observador do script de captura; o observador deve passar para src/integracoes.",
-  },
-];
+export const EXCECOES = [];
 
 const camadaDe = (caminho) => CAMADAS.find(({ prefixo }) => caminho.startsWith(prefixo));
 

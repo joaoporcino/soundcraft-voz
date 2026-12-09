@@ -263,7 +263,8 @@
       ],
       "codigo": [
         "src/integracoes/adapters/soundcraft-ui-diagnostico-rede.js",
-        "scripts/observar-mesa-soundcraft.js"
+        "scripts/observar-mesa-soundcraft.js",
+        "src/integracoes/adapters/soundcraft-ui-diagnostico-leitura.js"
       ],
       "testes": [
         "test/integracoes/adapters/diagnostico-soundcraft.test.js"
@@ -279,6 +280,12 @@
           "tipo": "fisico",
           "data": "2026-11-29",
           "descricao": "Biblioteca 7.0.3 conectou à Ui24R, recebeu mute e fader do índice 16, encerrou e marcou os valores como desatualizados; nenhuma escrita enviada"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-09",
+          "descricao": "A observação do diagnóstico passou do script para src/integracoes; o script só trata argumentos e recusa entrada inválida antes de carregar a biblioteca. Os cenários do diagnóstico passaram. A evidência física de 29/11 é anterior a essa reorganização.",
+          "ref": "test/integracoes/adapters/diagnostico-soundcraft.test.js"
         }
       ],
       "limitacoes": [
@@ -2137,17 +2144,18 @@
       ],
       "proximo_passo": "Combinar T5 e o ponto de interrupção da rede e verificação por segunda conexão em T6 com o operador. Os passos restantes exigem mesa autorizada (PU-01) e operador presente.",
       "codigo": [
-        "src/aplicacao/composicao-leitura-mesa.js",
+        "src/integracoes/adapters/soundcraft-ui-leitura-mesa.js",
         "src/integracoes/adapters/soundcraft-ui-observacoes-envio.js",
         "src/aplicacao/consulta-limitada-mesa.js",
-        "src/integracoes/adapters/soundcraft-ui-consulta.js",
-        "src/aplicacao/composicao-controle-retorno.js"
+        "src/integracoes/adapters/soundcraft-ui-sessao-leitura.js",
+        "src/aplicacao/composicao-controle-retorno.js",
+        "src/aplicacao/composicao-consulta-leitura.js"
       ],
       "testes": [
-        "test/aplicacao/composicao-leitura-mesa.test.js",
+        "test/integracoes/adapters/soundcraft-ui-leitura-mesa.test.js",
         "test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js",
         "test/aplicacao/consulta-limitada-mesa.test.js",
-        "test/integracoes/adapters/soundcraft-ui-consulta.test.js",
+        "test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js",
         "test/interfaces/cli-controle-e2e.test.js"
       ],
       "evidencias": [
@@ -2238,6 +2246,12 @@
           "data": "2026-12-07",
           "descricao": "T6 perdeu a resposta após aplicar 55 e após descartar a escrita. Ambos produziram resultado desconhecido, sem reenvio e com nova observação após reconexão. Uma segunda conexão confirmou o nível e a restauração de 50,25.",
           "ref": "test/interfaces/cli-controle-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-09",
+          "descricao": "A consulta limitada passou a usar a porta de sessão de leitura, implementada pelo adapter sobre o fork; a composição da aplicação cria a sessão. Os cenários da consulta, do adapter com WebSocket falso e da CLI com worker passaram sem mudança de saída. A evidência física de 06/12 é anterior a essa reorganização.",
+          "ref": "test/aplicacao/consulta-limitada-mesa.test.js"
         }
       ],
       "criterio_promocao": "Revisar aderência da leitura e delimitar retenção das projeções. Para o controle, registrar T5 e T6 autorizados com firmware, restauração observada por outra conexão e nova leitura após a queda.",
@@ -3253,11 +3267,16 @@
           "data": "2026-12-09",
           "descricao": "CI em Windows e Linux no commit e2f2bbf com o lint de fronteiras sobre todo src/ e os cenários das novas camadas",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48396398043"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-09",
+          "descricao": "A lista de exceções ficou vazia depois de mover o observador do diagnóstico e de introduzir a porta de sessão de leitura; o lint passa sobre todo src/.",
+          "ref": "scripts/regras-fronteiras.js"
         }
       ],
       "limitacoes": [
-        "Os módulos de src/aplicacao fora de casos-de-uso podem importar integrações e harness até a composição ser separada.",
-        "Exceções vigentes: soundcraft-ui-consulta.js importa dois módulos de aplicação e soundcraft-ui-diagnostico-rede.js importa scripts/observar-mesa-soundcraft.js."
+        "Os módulos de src/aplicacao fora de casos-de-uso podem importar integrações e harness até a composição ser separada."
       ]
     },
     {

@@ -1,11 +1,15 @@
-function dependenciasValidas({ conn, composicao, prazoObservacaoMs, prazoDesconexaoMs }) {
-  return conn && typeof conn.connect === "function" && typeof conn.disconnect === "function"
-    && conn.status$ && typeof conn.status$.subscribe === "function"
-    && composicao && typeof composicao.iniciar === "function" && typeof composicao.parar === "function"
-    && ["consultarMute", "consultarFader"]
-      .every((metodo) => typeof composicao[metodo] === "function")
-    && Number.isSafeInteger(prazoObservacaoMs) && prazoObservacaoMs >= 0 && prazoObservacaoMs <= 2_147_483_647
-    && Number.isSafeInteger(prazoDesconexaoMs) && prazoDesconexaoMs >= 0 && prazoDesconexaoMs <= 2_147_483_647;
+/** Prazos aceitos pela consulta, em milissegundos. */
+export function prazoValido(ms) {
+  return Number.isSafeInteger(ms) && ms >= 0 && ms <= 2_147_483_647;
+}
+
+const OPERACOES_SESSAO = ["acompanharEstado", "iniciarLeitura", "conectar", "desconectar", "consultar", "pararLeitura"];
+
+/** Porta da sessão de leitura da mesa; contrato em piloto-voz-retorno.md#composição-inicial-de-leitura. */
+function sessaoValida(sessao) {
+  return sessao !== null && typeof sessao === "object"
+    && OPERACOES_SESSAO.every((operacao) => typeof sessao[operacao] === "function")
+    && Array.isArray(sessao.campos) && ["mute", "fader"].every((campo) => sessao.campos.includes(campo));
 }
 
 function esperarEventoOuPrazo(evento, ms) {
@@ -16,11 +20,9 @@ function esperarEventoOuPrazo(evento, ms) {
   ]).finally(() => clearTimeout(timer));
 }
 
-function consultarCopiado(composicao, metodo) {
-  if (typeof composicao[metodo] !== "function") {
-    return { situacao: "desconhecido", motivo: "aux_nao_configurado" };
-  }
-  try { return structuredClone(composicao[metodo]()); }
+function consultarCopiado(sessao, campo) {
+  if (!sessao.campos.includes(campo)) return { situacao: "desconhecido", motivo: "aux_nao_configurado" };
+  try { return structuredClone(sessao.consultar(campo)); }
   catch { return { situacao: "desconhecido", motivo: "falha_leitura" }; }
 }
 
@@ -37,15 +39,15 @@ function invalidarConsulta(observacoes) {
 }
 
 /** Executa uma única consulta observacional; nunca cria transporte nem emite controles. */
-export async function consultarMesaLimitada({ conn, composicao, prazoObservacaoMs, prazoDesconexaoMs }) {
-  if (!dependenciasValidas({ conn, composicao, prazoObservacaoMs, prazoDesconexaoMs })) {
+export async function consultarMesaLimitada({ sessao, prazoObservacaoMs, prazoDesconexaoMs }) {
+  if (!sessaoValida(sessao) || !prazoValido(prazoObservacaoMs) || !prazoValido(prazoDesconexaoMs)) {
     throw new TypeError("dependencias_invalidas");
   }
 
   let ultimoStatus = null;
   let erroStatus = null;
   let statusSequencia = 0;
-  let assinatura;
+  let pararEstado;
   let connectResolvida = false;
   let connectErro = null;
   let resolverMudanca;
@@ -53,37 +55,37 @@ export async function consultarMesaLimitada({ conn, composicao, prazoObservacaoM
   const notificar = () => { resolverMudanca(); mudancaStatus = new Promise((resolve) => { resolverMudanca = resolve; }); };
   const resultadoBase = { observacoes: null, conexao: null, encerramento: "incerto", motivo: null };
 
-  function aoStatus(evento) {
-    ultimoStatus = evento?.type ?? "STATUS_INVALIDO";
+  function aoEstado(estado) {
+    ultimoStatus = typeof estado === "string" && estado ? estado : "STATUS_INVALIDO";
     statusSequencia += 1;
     notificar();
   }
 
   try {
     try {
-      assinatura = conn.status$.subscribe({
-        next: aoStatus,
-        error(erro) { erroStatus = erro ?? new Error("status_stream_erro"); notificar(); },
-        complete() { erroStatus = new Error("status_stream_encerrado"); notificar(); },
+      pararEstado = sessao.acompanharEstado({
+        aoEstado,
+        aoFalhar(erro) { erroStatus = erro ?? new Error("status_stream_erro"); notificar(); },
+        aoEncerrar() { erroStatus = new Error("status_stream_encerrado"); notificar(); },
       });
     } catch (erro) {
       erroStatus = erro;
     }
-    if (erroStatus || !assinatura || typeof assinatura.unsubscribe !== "function") {
+    if (erroStatus || typeof pararEstado !== "function") {
       resultadoBase.motivo = "status_indisponivel";
       return resultadoBase;
     }
     let leituraIniciada = false;
-    try { leituraIniciada = composicao.iniciar() === true; }
+    try { leituraIniciada = sessao.iniciarLeitura() === true; }
     catch { leituraIniciada = false; }
     if (!leituraIniciada) {
       resultadoBase.motivo = "leitura_nao_iniciada";
       return resultadoBase;
     }
 
-    // Chamada única, depois que status e projeções já estão assinados.
+    // Chamada única, depois que estado e leitura já estão acompanhados.
     let promessaConnect;
-    try { promessaConnect = Promise.resolve(conn.connect()); }
+    try { promessaConnect = Promise.resolve(sessao.conectar()); }
     catch (erro) { promessaConnect = Promise.reject(erro); }
     promessaConnect.then(() => { connectResolvida = true; notificar(); }, (erro) => {
       connectErro = erro ?? new Error("connect_rejeitado"); notificar();
@@ -100,10 +102,10 @@ export async function consultarMesaLimitada({ conn, composicao, prazoObservacaoM
     const sequenciaAntesDaLeitura = statusSequencia;
     const statusAntesDaLeitura = ultimoStatus;
     resultadoBase.observacoes = {
-      mute: consultarCopiado(composicao, "consultarMute"),
-      fader: consultarCopiado(composicao, "consultarFader"),
-      muteEnvio: consultarCopiado(composicao, "consultarMuteEnvio"),
-      nivelEnvio: consultarCopiado(composicao, "consultarNivelEnvio"),
+      mute: consultarCopiado(sessao, "mute"),
+      fader: consultarCopiado(sessao, "fader"),
+      muteEnvio: consultarCopiado(sessao, "muteEnvio"),
+      nivelEnvio: consultarCopiado(sessao, "nivelEnvio"),
     };
     if (statusAntesDaLeitura !== "OPEN" || statusSequencia !== sequenciaAntesDaLeitura
       || ultimoStatus !== statusAntesDaLeitura || erroStatus) {
@@ -120,7 +122,7 @@ export async function consultarMesaLimitada({ conn, composicao, prazoObservacaoM
     } else {
       const sequenciaOpen = statusSequencia;
       let desconexao;
-      try { desconexao = Promise.resolve(conn.disconnect()); }
+      try { desconexao = Promise.resolve(sessao.desconectar()); }
       catch (erro) { desconexao = Promise.reject(erro ?? new Error("disconnect_rejeitado")); }
       let desconexaoErro = null;
       desconexao.catch((erro) => { desconexaoErro = erro ?? new Error("disconnect_rejeitado"); notificar(); });
@@ -140,6 +142,6 @@ export async function consultarMesaLimitada({ conn, composicao, prazoObservacaoM
     }
     return resultadoBase;
   } finally {
-    try { composicao.parar(); } finally { assinatura?.unsubscribe(); }
+    try { sessao.pararLeitura(); } finally { pararEstado?.(); }
   }
 }

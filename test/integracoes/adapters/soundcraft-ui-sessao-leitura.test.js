@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { consultarSoundcraftLimitada } from "../../../src/integracoes/adapters/soundcraft-ui-consulta.js";
+import { consultarLeituraSoundcraft } from "../../../src/aplicacao/composicao-consulta-leitura.js";
+import { criarSessaoLeituraSoundcraft } from "../../../src/integracoes/adapters/soundcraft-ui-sessao-leitura.js";
 
 class WebSocketFalso {
   static sockets = [];
@@ -67,7 +68,7 @@ class SoundcraftFake {
 test("consulta inbound somente canal e envio com construtor injetado", { timeout: 5000 }, async () => {
   WebSocketFalso.sockets = [];
   SoundcraftFake.conexoes = [];
-  const resultado = await consultarSoundcraftLimitada({
+  const resultado = await consultarLeituraSoundcraft({
     endereco: "127.0.0.1:FAKE", mesa: "mesa-teste", indiceCanal: 16, indiceAux: 2,
     prazoObservacaoMs: 30, prazoDesconexaoMs: 100,
     webSocketCtor: WebSocketFalso,
@@ -117,7 +118,7 @@ test("fork fixado observa os quatro campos pelo WebSocket falso sem emitir SETD"
   }
 
   WebSocketFalso.sockets = [];
-  const resultado = await consultarSoundcraftLimitada({
+  const resultado = await consultarLeituraSoundcraft({
     endereco: "127.0.0.1:FAKE", mesa: "mesa-fork", indiceCanal: 16, indiceAux: 2,
     prazoObservacaoMs: 700, prazoDesconexaoMs: 500,
     webSocketCtor: WebSocketForkFalso,
@@ -149,7 +150,7 @@ test("valida endereço, índices e prazos antes de instanciar a biblioteca", asy
     { endereco: "ws://127.0.0.1" }, { endereco: "user:pass@host" }, { indiceCanal: 24 },
     { indiceAux: -1 }, { prazoObservacaoMs: -1 }, { prazoDesconexaoMs: 2_147_483_648 },
   ]) {
-    await assert.rejects(consultarSoundcraftLimitada({ ...base, ...invalido }), { name: "TypeError" });
+    await assert.rejects(consultarLeituraSoundcraft({ ...base, ...invalido }), { name: "TypeError" });
   }
   assert.equal(instancias, 0);
 });
@@ -175,7 +176,7 @@ test("timeout em OPENING não chama disconnect e retorna sem aguardar connect pe
   }
 
   const inicio = Date.now();
-  const resultado = await consultarSoundcraftLimitada({
+  const resultado = await consultarLeituraSoundcraft({
     endereco: "mesa.local", mesa: "mesa-teste", indiceCanal: 16, indiceAux: 2,
     prazoObservacaoMs: 20, prazoDesconexaoMs: 20,
     SoundcraftUIConstructor: SoundcraftFake,
@@ -186,4 +187,41 @@ test("timeout em OPENING não chama disconnect e retorna sem aguardar connect pe
   assert.equal(resultado.motivo, "prazo_sem_open");
   assert.equal(disconnects, 0);
   assert.equal(observers.size, 0);
+});
+
+test("sessão traduz os estados do transporte e só expõe as operações de leitura da porta", () => {
+  const status$ = criarSubject();
+  class SoundcraftPorta {
+    constructor() {
+      this.conn = { status$, inbound$: criarSubject(), connect: () => "aberta", disconnect: () => "fechada" };
+    }
+  }
+  const sessao = criarSessaoLeituraSoundcraft({
+    endereco: "mesa.local", mesa: "mesa-teste", indiceCanal: 16, SoundcraftUIConstructor: SoundcraftPorta,
+  });
+  assert.deepEqual(Object.keys(sessao).sort(), ["acompanharEstado", "campos", "conectar", "consultar", "desconectar", "iniciarLeitura", "pararLeitura"]);
+  assert.deepEqual(sessao.campos, ["mute", "fader"]);
+  assert.throws(() => sessao.consultar("nivelEnvio"), /campo_nao_configurado/);
+
+  const estados = [];
+  const parar = sessao.acompanharEstado({ aoEstado: (estado) => estados.push(estado), aoFalhar() {}, aoEncerrar() {} });
+  status$.next({ type: "OPEN" });
+  status$.next({});
+  parar();
+  status$.next({ type: "CLOSE" });
+  assert.deepEqual(estados, ["OPEN", "STATUS_INVALIDO"]);
+  assert.equal(status$.assinantes, 0);
+  assert.equal(sessao.conectar(), "aberta");
+  assert.equal(sessao.desconectar(), "fechada");
+  assert.equal(sessao.consultar("mute").situacao, "desconhecido");
+});
+
+test("sessão recusa acompanhamento sem assinatura cancelável", () => {
+  class SoundcraftSemAssinatura {
+    constructor() { this.conn = { status$: { subscribe: () => null }, inbound$: criarSubject() }; }
+  }
+  const sessao = criarSessaoLeituraSoundcraft({
+    endereco: "mesa.local", mesa: "mesa-teste", indiceCanal: 0, indiceAux: 0, SoundcraftUIConstructor: SoundcraftSemAssinatura,
+  });
+  assert.throws(() => sessao.acompanharEstado({ aoEstado() {}, aoFalhar() {}, aoEncerrar() {} }), /status_indisponivel/);
 });

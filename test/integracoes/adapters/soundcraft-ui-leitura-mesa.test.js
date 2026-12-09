@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { SoundcraftUI } from "soundcraft-ui-fork";
-import { criarComposicaoLeituraMesa } from "../../src/aplicacao/composicao-leitura-mesa.js";
+import { criarComposicaoLeituraMesa } from "../../../src/integracoes/adapters/soundcraft-ui-leitura-mesa.js";
 
 class WebSocketFalso {
   static sockets = [];

@@ -1,6 +1,6 @@
-import { criarProjecaoObservacoesMesa } from "../integracoes/projecao-observacoes-mesa.js";
-import { criarFonteObservacoesCanalSoundcraft } from "../integracoes/adapters/soundcraft-ui-observacoes.js";
-import { criarFonteObservacoesEnvioSoundcraft } from "../integracoes/adapters/soundcraft-ui-observacoes-envio.js";
+import { criarProjecaoObservacoesMesa } from "../projecao-observacoes-mesa.js";
+import { criarFonteObservacoesCanalSoundcraft } from "./soundcraft-ui-observacoes.js";
+import { criarFonteObservacoesEnvioSoundcraft } from "./soundcraft-ui-observacoes-envio.js";
 
 function dependenciasValidas(dependencias) {
   return dependencias !== null && typeof dependencias === "object" && !Array.isArray(dependencias)

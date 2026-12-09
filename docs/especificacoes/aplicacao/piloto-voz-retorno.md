@@ -129,11 +129,22 @@ A leitura de envio é identificada pelo trio explícito mesa, índice de canal e
 
 Uma mensagem recebida que identifique o campo de envio mas contenha valor inválido ou ausente torna a observação anterior desse campo desatualizada. Uma transição de status pendente de processamento também impede apresentar a geração anterior como atual.
 
-Para uma consulta limitada, uma composição de transporte recebe conexão e composição de leitura por injeção e prazos explícitos. Inicia a leitura antes de chamar `connect()` uma única vez, acompanha `status$` e coleta os campos ao terminar o prazo de observação. `OPEN` não comprova que todos os campos chegaram; a saída conserva suas situações. Um prazo vencido durante `OPENING` retorna necessidade de encerramento do processo e não chama `disconnect()` nem inicia nova conexão. Se o último status observado for `OPEN`, pode solicitar desconexão com prazo limitado; recusa, erro, estado alterado ou prazo vencido resulta em encerramento incerto. Uma promessa resolvida de `connect()` não substitui `OPEN`. Parada invalida e remove as assinaturas locais; a composição não finaliza o processo nem executa comandos de controle. A futura CLI deve tratar encerramento incerto como falha e garantir encerramento do processo que possui a conexão.
+A consulta limitada fica na aplicação e recebe por injeção uma sessão de leitura da mesa e prazos explícitos. Ela não conhece a biblioteca, a conexão nem as fontes de observação. A sessão é a porta abaixo, implementada pelo adapter da mesa.
+
+| Operação da porta | Contrato |
+| --- | --- |
+| `campos` | Lista dos campos consultáveis: `mute`, `fader` e, com AUX configurado, `muteEnvio` e `nivelEnvio`. |
+| `acompanharEstado({ aoEstado, aoFalhar, aoEncerrar })` | Entrega cada estado do transporte como texto (`OPENING`, `OPEN`, `CLOSING`, `CLOSE` ou outro valor do transporte; `STATUS_INVALIDO` quando ausente), a falha e o término do acompanhamento. Devolve a função que encerra o acompanhamento. Lança erro se não puder acompanhar. |
+| `iniciarLeitura()` | Inicia a leitura dos campos; devolve `true` quando todas as fontes iniciaram. |
+| `conectar()` e `desconectar()` | Pedem abertura e fechamento do transporte. A promessa resolvida não substitui o estado observado. |
+| `consultar(campo)` | Devolve a observação atual do campo, com situação `observado`, `desconhecido` ou `desatualizado`. |
+| `pararLeitura()` | Remove as assinaturas da leitura e invalida a geração, sem comandos de controle. |
+
+Um campo fora de `campos` resulta em `desconhecido` com motivo `aux_nao_configurado`. A consulta inicia a leitura antes de chamar `conectar()` uma única vez, acompanha os estados e coleta os campos ao terminar o prazo de observação. `OPEN` não comprova que todos os campos chegaram; a saída conserva suas situações. Um prazo vencido durante `OPENING` retorna necessidade de encerramento do processo e não chama `desconectar()` nem inicia nova conexão. Se o último estado observado for `OPEN`, pode solicitar desconexão com prazo limitado; recusa, erro, estado alterado ou prazo vencido resulta em encerramento incerto. Uma promessa resolvida de `conectar()` não substitui `OPEN`. Parada invalida e remove as assinaturas locais; a composição não finaliza o processo nem executa comandos de controle. A futura CLI deve tratar encerramento incerto como falha e garantir encerramento do processo que possui a conexão.
 
 Após solicitar a desconexão, `CLOSING` é estado intermediário: continuar aguardando `CLOSE` até o prazo. Qualquer outro estado de transporte não previsto ou o vencimento do prazo mantém o encerramento incerto.
 
-Para integrar o fork, a fábrica de leitura recebe endereço e índices explícitos, valida-os antes de criar a biblioteca, instancia somente o fork fixado e passa sua conexão para a composição e a consulta limitada. O construtor da biblioteca e o transporte podem ser injetados em testes. Não configura credenciais, não executa setters nem identifica fisicamente a mesa. O tarball fixado e seu peer RxJS são dependências de execução para a composição, sem presumir publicação externa do pacote. O processo que chama a fábrica continua responsável por encerrar o transporte incerto.
+Para integrar o fork, o adapter da sessão de leitura recebe endereço, mesa e índices explícitos, valida-os antes de criar a biblioteca, instancia somente o fork fixado e implementa a porta sobre sua conexão e a composição de leitura. A composição da aplicação valida os prazos, cria a sessão e a entrega à consulta limitada. O construtor da biblioteca e o transporte podem ser injetados em testes. Não configura credenciais, não executa setters nem identifica fisicamente a mesa. O tarball fixado e seu peer RxJS são dependências de execução para a composição, sem presumir publicação externa do pacote. O processo que chama a fábrica continua responsável por encerrar o transporte incerto.
 
 ### CLI de leitura supervisionada
 

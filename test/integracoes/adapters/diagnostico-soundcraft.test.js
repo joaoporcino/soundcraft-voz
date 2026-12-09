@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { SoundcraftUI } from "soundcraft-ui-connection";
-import { codigoSaidaDiagnostico, observarMesaSoundcraft } from "../../../scripts/observar-mesa-soundcraft.js";
+import { codigoSaidaDiagnostico } from "../../../scripts/observar-mesa-soundcraft.js";
+import { observarMesaSoundcraft } from "../../../src/integracoes/adapters/soundcraft-ui-diagnostico-leitura.js";
 
 function stream() {
   const observers = [];

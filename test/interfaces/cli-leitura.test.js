@@ -5,7 +5,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { analisarArgumentos, executarCli, supervisionarLeitura } from "../../src/interfaces/cli-leitura.js";
-import { consultarSoundcraftLimitada } from "../../src/integracoes/adapters/soundcraft-ui-consulta.js";
+import { consultarLeituraSoundcraft } from "../../src/aplicacao/composicao-consulta-leitura.js";
 
 const argumentos = [
   "observar", "--endereco", "mesa.local", "--canal", "17", "--aux", "3", "--prazo-ms", "250",
@@ -123,7 +123,7 @@ test("CLI preserva observações reais da composição simulada, inclusive alvo/
     stdout: { write(texto) { saida += texto; } },
     forkProcess() {
       return new FilhoFalso((child, params) => {
-        consultarSoundcraftLimitada({
+        consultarLeituraSoundcraft({
           ...params,
           SoundcraftUIConstructor: SoundcraftFake,
           gerarGeracao: () => "geracao-cli-teste",
