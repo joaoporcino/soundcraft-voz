@@ -14,9 +14,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 ### Decisões
 
-- [ ] **PU-03 — Política do contexto enviado à LLM.** Decidir se IP da mesa e dados pessoais podem ser enviados, condições de consentimento, retenção e orçamento. Sem decisão, nada disso é enviado. _Bloqueia:_ HARNESS-RETRATO, JEV-CHOICE-ACOES, LLM-PORTA, LLM-PROVEDOR-REAL, RETORNO-TEXTO-ACL
-- [ ] **PU-04 — Configurar Jev para uso real.** Jev escolhido para o fluxo de interpretação. Confirmar versão do modelo, autenticação, limite de custo no provedor e autorização para a avaliação real. Credencial configurada no ambiente local. _Bloqueia:_ JEV-CHOICE-ACOES, JEV-TRANSPORTE, LLM-PORTA, LLM-PROVEDOR-REAL, RETORNO-TEXTO-ACL
-- [ ] **PU-07 — Diagnóstico persistente.** Decidir se é necessário, quais dados de voz, transcrição e interpretação seriam guardados, quem acessa e a retenção; não gravar áudio automaticamente. _Bloqueia:_ INSTALADOR, PILOTO-REGISTRO
+- [ ] **PU-03 — Política do contexto enviado à LLM.** Confirmar a retenção aceitável no Jev e a configuração efetiva da conta. A TypeSafe oferece retenção zero por solicitação. A autorização por pedido e os campos permitidos constam na política do harness. _Bloqueia:_ JEV-CHOICE-ACOES, LLM-PORTA, LLM-PROVEDOR-REAL, RETORNO-TEXTO-ACL
+- [ ] **PU-04 — Configurar Jev para uso real.** Confirmar versão do modelo, autenticação e como controlar o teto mensal definido no harness. Autorizar a execução da bateria real com frases fictícias e definir seu teto de gasto. Credencial no ambiente local. _Bloqueia:_ JEV-CHOICE-ACOES, JEV-TRANSPORTE, LLM-PORTA, LLM-PROVEDOR-REAL, RETORNO-TEXTO-ACL
+- [ ] **PU-07 — Diagnóstico persistente.** Definir quem pode acessar o histórico local e confirmar a proposta de apagar registros de diagnóstico com mais de 30 dias na inicialização. O escopo de cada comando e ciclo consta no contrato do registro local. _Bloqueia:_ INSTALADOR, PILOTO-REGISTRO
 - [ ] **PU-08 — Falhas na troca de etapa.** Definir a ordem de múltiplos vínculos de mesa e o estado da etapa em falha ou aplicação parcial. _Bloqueia:_ CADASTRO-EVENTOS, PERSIST-EVENTOS
 
 ### Testes físicos

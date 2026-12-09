@@ -749,7 +749,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-09 — teste_local: Avaliador de frases rotuladas com intérprete injetado: mede omissões, ações indevidas, duplicações, ordem, falsos positivos, respostas inválidas e latência; corpus de 14 frases em 11 categorias e 7 testes, inclusive um intérprete ingênuo que o avaliador reprova
 - **Limitações:**
   - Corpus fictício; sem frases reais do piloto
-  - Sem limiares de aceite nem orçamento; avaliação por provedor e versão pendente
+  - Limiar de aceite, teto da bateria e avaliação por versão ainda por definir
   - Mede estrutura da proposta, não a qualidade geral do modelo
 - **Critério de promoção:** CI verde em Windows e Linux; ligar o avaliador a um intérprete real (Jev) quando o PU-03 e o PU-04 forem decididos
 - **Próximo passo:** Definir limiares e o corpus real do piloto; ligar ao adapter Jev com consentimento (PU-03, PU-04)
@@ -816,8 +816,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-29 — teste_local: Referência do evento com proveniência e revisões injetadas; participantes e equipamentos não saem
 - **Limitações:**
   - Sempre parcial, sem catálogo nem dados de mesa; revisões da fonte e da ACL são fixtures
-- **Critério de promoção:** usar revisões reais de EVENTO-REVISAO-DURAVEL e da ACL e ter a política de contexto definida (PU-03)
-- **Próximo passo:** Ligar os tokens persistidos de evento e de ACL aos callbacks de revisão. Verificar a recusa em caso de alteração e aplicar a política de contexto (PU-03)
+- **Critério de promoção:** Usar revisões reais de EVENTO-REVISAO-DURAVEL e da ACL e testar a projeção no escopo autorizado
+- **Próximo passo:** Ligar as revisões persistidas do evento e da ACL, verificar recusa após alteração e aplicar a política de contexto em simulação
 
 ### HARNESS-SEMANTICA
 
@@ -849,7 +849,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-08 — fisico: Uma execução autorizada pela CLI usou Jev real jev-1.14.0 e mesa WebSocket simulada. Cinco requisições HTTP 200 retornaram nivel_envio, Ana 55, nivel_envio, violão 48 e fim. A CLI observou os dois ajustes no AUX 3, em ordem, e encerrou com código 0. Uma conexão independente confirmou a restauração a 50 e 50,25. A API reportou 6.570 tokens de entrada. A confiança na fonte e no nível da primeira ação foi 0,61 e 0,63. (`b6535e3`)
   - 2026-12-08 — teste_local: Uma operação de teste com o contrato de fonte e nível foi publicada em um registro. Apareceu nas escolhas do Jev simulado e executou pelo mesmo ID publicado na CLI. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
 - **Limitações:**
-  - O ensaio usa até dois ajustes absolutos. A seleção de conjunto exige suporte a Noul. O uso do texto integral com Jev externo depende de política de contexto, orçamento e corpus rotulado.
+  - O ensaio usa até dois ajustes absolutos. A seleção de conjunto exige suporte a Noul. O envio externo depende da projeção autorizada e da configuração de retenção e orçamento.
 - **Critério de promoção:** CI verde no Windows e no Linux com o ensaio do loop pelo executável, verificando as cinco requisições, a ordem e as recusas sem reenvio.
 - **Próximo passo:** Registrar o CI e ampliar o ensaio de uma frase para um corpus fictício rotulado, incluindo ambiguidades, omissões e calibração de confiança, em execução Jev autorizada (PU-03 e PU-04).
 
@@ -880,10 +880,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Fetch fake: uma tentativa POST, sem redirecionamento, leitura incremental com limite, UTF-8 estrito e cancelamento
   - 2026-12-07 — fisico: Duas chamadas autorizadas no adapter a partir de 2883d35, alheias à sessão de mesa. jev-latest resolveu para jev-1.14.0 e retornou ajustar_violao_55 para o pedido explícito e sem_comando para o comentário fictício. HTTP 200 em 593 e 187 ms, 773 tokens de entrada no total. (`2883d35`)
+  - 2026-12-09 — documental: Painel de uso mostrado pelo usuário para os últimos 30 dias exibe 9 requisições, 10.218 tokens e USD 0,00 no total exibido. O custo por pedido completo segue a medir.
 - **Limitações:**
   - A amostra real cobre duas frases com uma pergunta Choice; faltam uma avaliação representativa e a política para uso recorrente.
-- **Critério de promoção:** decidir pelo Jev como provedor (PU-04) e ter estratégia de lote e avaliação; caso contrário, descartar
-- **Próximo passo:** Aguardar a decisão de provedor para uso recorrente (PU-04)
+- **Critério de promoção:** Executar bateria autorizada com a versão escolhida, estratégia de lote e medição de custo e latência
+- **Próximo passo:** Confirmar versão, autenticação e controle de gasto na conta Jev (PU-04)
 
 ### LLM-PORTA
 
@@ -898,9 +899,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-29 — teste_local: Provedores fakes: seleção, consentimento antes e depois da chamada, prazo, cancelamento, resposta tardia e limite de bytes
 - **Limitações:**
   - Não concede autorização; não garante interrupção nem ausência de custo remoto
-  - Política de consentimento e de projeção segura não definidas
+  - Autorização por pedido e filtro da projeção ainda precisam ser compostos com a aplicação
 - **Critério de promoção:** receber um provedor real com política de contexto e custo definidas e ser avaliado em HARNESS-AVALIACAO
-- **Próximo passo:** Definir a política de contexto e o provedor
+- **Próximo passo:** Testar autorização por pedido e projeção filtrada com provedor simulado
 
 ### LLM-PROVEDOR-REAL
 
@@ -909,8 +910,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** LLM-PORTA
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
 - **Limitações:**
-  - Modelo, autenticação, privacidade e limites de custo indefinidos
-- **Próximo passo:** Escolher provedor e política de credenciais; sem chamadas pagas até a decisão
+  - Versão do modelo, autenticação e controles de retenção e gasto na conta ainda por confirmar
+- **Próximo passo:** Confirmar a configuração da conta Jev e a autorização da bateria real com corpus fictício
 
 ### RETORNO-TEXTO-ACL
 
@@ -988,8 +989,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Registro local dos acionamentos do piloto
 - **Nível/andamento:** contrato / proximo
 - **Depende de:** PILOTO-INTERPRETADOR
-- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
-- **Próximo passo:** Gravar JSONL com durações, intenção, valores e resultado; texto só com guardar_texto
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
+- **Próximo passo:** Definir o schema do JSONL por pedido e testar eventos de interpretação, execução, recusa e cancelamento com dados fictícios
 
 ### TRANSCRICAO-MOTOR-REAL
 

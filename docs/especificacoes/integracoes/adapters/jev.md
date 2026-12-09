@@ -2,7 +2,7 @@
 nome: "Adapter Jev"
 resumo: "Fronteira, entradas, respostas e evolução proposta do adapter Jev para o harness de interpretação."
 status: "em_construcao"
-ultima_alteracao: "2026-12-08"
+ultima_alteracao: "2026-12-09"
 links_referencia: ["README.md", "../../harness-interpretacao.md", "../../../historico/sistema-anterior/especificacoes/integracao-jev.md", "../../../historico/jev/matriz.md", "../../aplicacao/executor-operacoes.md", "https://docs.typesafe.ai/introduction/quickstart.md", "https://docs.typesafe.ai/primitives/choice.md", "https://docs.typesafe.ai/concepts/state.md"]
 ---
 ## Situação atual
@@ -191,7 +191,11 @@ O [harness](../../harness-interpretacao.md) é fonte dos contratos documentais `
 | Configuração | Modelo, endpoint aprovado, timeout, transporte e credencial obtida por mecanismo seguro; a representação do endpoint, limites de contexto e ciclo da credencial precisam de contrato. | Composição da aplicação e infraestrutura. |
 | Cancelamento | Sinal de cancelamento e prazo quando expostos pela porta; cancelamento deve interromper transporte quando possível e descartar respostas tardias. | Chamador e adapter. |
 
-A intenção é enviar o catálogo completo disponibilizado e retrato operacional mediante consentimento e política, conforme o harness. O schema executável, a política de dados pessoais, IP, retenção, orçamento e limites de contexto ainda precisam ser decididos; não enviar automaticamente todo o banco ou segredos. Se contexto necessário exceder limite confiável, não truncar silenciosamente: retornar limite/necessidade de decisão. Política de chunking e cache permanece pendente. Antes de usar qualquer dado recebido, revalidar fontes e revisões localmente.
+O adapter recebe a projeção autorizada de acordo com a [política de contexto, autorização e orçamento do harness](../../harness-interpretacao.md#gestão-do-contexto-e-execução). Schema executável, limite de contexto e critérios de fragmentação e cache permanecem pendentes. Se o contexto necessário exceder o limite confiável, retornar o erro de limite. Antes de usar qualquer dado recebido, revalidar fontes e revisões localmente.
+
+### Retenção no provedor
+
+Em consulta de 09/12/2026, a TypeSafe informa que o uso padrão não tem prazo fixo publicado para a retenção e que a organização pode solicitar retenção zero do conteúdo das requisições. A opção aparece na configuração da organização após confirmação do suporte. A política aceitável e a configuração efetiva da conta usada pelo Soundcraft ainda precisam ser confirmadas (PU-03). [Retenção de dados](https://help.typesafe.ai/articles/5974925716) e [ativação da retenção zero](https://help.typesafe.ai/articles/9520184411).
 
 ## Tradução para a API
 
@@ -407,7 +411,7 @@ Esses códigos pertencem à proposta `harness.v1`; `erro.codigo` contém o valor
 | Fila e acesso | Com SQLite temporário e mesa simulada: ACL permitida/negada por alvo e campo, confirmação e cancelamento, revisão obsoleta, efeito anterior e erro posterior, entrega incerta e interrupção sem rollback ou repetição. |
 | Falhas e concorrência | HTTP por categoria, timeout, desconexão, resposta tardia, cancelamento, mudança de provedor/consentimento/catálogo, duas solicitações simultâneas e prevenção de reaplicação. |
 
-Cada caso deve verificar operação, alvo, parâmetros, ordem, decisão de não executar e ausência de efeitos indevidos; o transporte fake não mede a qualidade do modelo. Critérios quantitativos de qualidade, método de amostragem, orçamento financeiro e modelo/versionamento devem ser acordados antes da avaliação real. Uma bateria real deve registrar versão efetiva, custo, latência e condições com dados fictícios e acionamento explícito; ensaio físico é separado e exige autorização para cada alteração. Nenhum teste desse plano foi executado nesta rodada documental.
+Cada caso deve verificar operação, alvo, parâmetros, ordem, decisão de não executar e ausência de efeitos indevidos; o transporte fake não mede a qualidade do modelo. Critérios quantitativos de qualidade, método de amostragem, teto de gasto da bateria e versão do modelo devem ser acordados antes da avaliação real. Usar frases fictícias e medir requisições, tokens, custo e latência por pedido completo, com a versão efetiva registrada. A avaliação real exige autorização para sua execução. Ensaio físico exige autorização para cada alteração.
 
 ## Critérios para implementação e testes futuros
 
@@ -417,7 +421,7 @@ Os testes de integração devem usar banco temporário e mesa simulada para demo
 
 ## Pendências de implementação
 
-Implementar e validar a porta comum e o schema executável versionado de proposta/contexto; estratégia de múltiplas ações e parâmetros; catálogo e critérios de capacidade; limites e privacidade inclusive IP; política de confiança e erros; decisão HTTP direto versus SDK; compatibilidade e migração dos parsers atuais; autenticação, acesso e confirmação; observabilidade segura; avaliação de preço, retenção, precisão e latência reais. Até a resolução, este documento não libera a substituição da integração existente nem promete interpretação de qualquer comando.
+Implementar e validar o schema executável versionado de proposta e contexto, a estratégia de múltiplas ações e parâmetros, o catálogo e os limites. Definir política de confiança e erros, transporte, migração dos parsers, autenticação e observabilidade. Confirmar retenção e controle de gasto na conta e avaliar custo, precisão e latência com a versão escolhida.
 
 ## Mapeamento da proposta comum e comparação — 27/11/2026
 

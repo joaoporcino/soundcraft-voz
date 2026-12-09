@@ -2,7 +2,7 @@
 nome: "Ajuste de retorno por texto com concessões"
 resumo: "Contrato da composição supervisionada entre cadastro, política de acesso, harness, Jev e sessão de retorno."
 status: "em_construcao"
-ultima_alteracao: "2026-12-08"
+ultima_alteracao: "2026-12-09"
 links_referencia: ["piloto-voz-retorno.md", "executor-operacoes.md", "../harness-interpretacao.md", "../dominio/acesso/gestao-acesso.md", "../integracoes/adapters/jev.md", "../interfaces/cli/especificacao.md"]
 ---
 ## Situação atual
@@ -77,4 +77,4 @@ No loop, usar o executável com HTTP e WebSocket locais. Conferir os níveis e a
 
 ## Questões abertas
 
-Política de compartilhamento real e escolha de provedor continuam vinculadas a PU-03 e PU-04.
+A ampliação para uso real exige aplicar a [política de contexto do harness](../harness-interpretacao.md#gestão-do-contexto-e-execução), confirmar a retenção no Jev (PU-03) e configurar a conta para a avaliação autorizada (PU-04).

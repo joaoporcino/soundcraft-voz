@@ -2,7 +2,7 @@
 nome: "Piloto de voz no retorno"
 resumo: "Piloto incremental: leitura e controle de envio, captura, transcrição e ajuste de retorno por voz; acionamento e supressão de fala são avaliados durante o piloto."
 status: "em_construcao"
-ultima_alteracao: "2026-12-07"
+ultima_alteracao: "2026-12-09"
 links_referencia: ["../../estado/README.md", "../../arquitetura.md", "../integracoes/adapters/soundcraft-ui.md", "../../referencias/soundcraft-ui-biblioteca-7.0.3.md", "../../referencias/Manual.pdf"]
 ---
 ## Situação atual
@@ -67,7 +67,7 @@ Arquivo local fora do Git (`piloto.config.json`, caminho informado à CLI). Valo
       { "nome": "modelo", "tipo": "texto", "restricoes": "obrigatório; identificador do modelo local escolhido pela avaliação de transcritores antes do ensaio T8" }
     ] },
     { "nome": "registro", "tipo": "objeto", "restricoes": "obrigatório", "campos": [
-      { "nome": "guardar_texto", "tipo": "booleano", "restricoes": "obrigatório; padrão false; true só após decisão do usuário (PU-07)" }
+      { "nome": "guardar_texto", "tipo": "booleano", "restricoes": "obrigatório; false no recorte atual; true no registro persistente após definição de acesso e retenção (PU-07)" }
     ] }
   ],
   "limitacoes": ["Escala 0–100 linear e valores das travas são provisórios até PU-12 e o teste T10"]
@@ -103,7 +103,9 @@ A viabilidade depende do teste T1 (o USB continua com o canal mutado?). Se T1 fa
 
 ## Registro local
 
-Arquivo JSONL local, um item por acionamento: data/hora, pessoa, durações (fala, transcrição, interpretação, emissão), intenção, fonte, valores antes/depois, resultado e motivo de recusa. Texto transcrito só com `guardar_texto: true`. Sem áudio gravado.
+O histórico usa JSONL local e identifica o evento e o acionamento. Para cada comando, registrar data e hora, pessoa e papéis vigentes, durações, intenção, fonte, valores antes e depois quando disponíveis, resultado e motivo de recusa ou falha. Incluir os [eventos de interpretação](../harness-interpretacao.md#eventos-de-interpretação) na ordem dos ciclos. O texto digitado ou transcrito compõe o histórico quando `guardar_texto` for `true`. Excluir áudio bruto e credenciais.
+
+A decisão de 09/12/2026 prevê expurgo por idade dos registros de diagnóstico. A janela de 30 dias e a execução da limpeza na inicialização são a proposta inicial. Confirmar a janela, o momento da limpeza e quem pode acessar o histórico na PU-07.
 
 ## Sequência de execução
 
@@ -161,7 +163,7 @@ O comando abaixo carrega um arquivo JSON do piloto e altera um único nível abs
 node src/interfaces/cli-leitura.js simular-ajuste --config ARQUIVO --pessoa ID --fonte CANAL --nivel N --nivel-simulado N
 ```
 
-O arquivo segue `piloto.configuracao`. A leitura valida as faixas, a unicidade dos IDs e retornos, os canais e os nomes normalizados das fontes, assim como a forma dos campos opcionais fornecidos. A configuração de controle admite microfone, canal USB, pedal e modelo de transcrição ausentes. As travas de nível usam números inteiros. Passo e passo máximo são positivos, com passo menor ou igual ao passo máximo e ambos limitados a 100. O teto vai de 0 a 100. Frequência e duração são inteiros positivos. O recorte utiliza `guardar_texto: false` e recusa a ativação de registro de texto sem a decisão de PU-07.
+O arquivo segue `piloto.configuracao`. A leitura valida as faixas, a unicidade dos IDs e retornos, os canais e os nomes normalizados das fontes, assim como a forma dos campos opcionais fornecidos. A configuração de controle admite microfone, canal USB, pedal e modelo de transcrição ausentes. As travas de nível usam números inteiros. Passo e passo máximo são positivos, com passo menor ou igual ao passo máximo e ambos limitados a 100. O teto vai de 0 a 100. Frequência e duração são inteiros positivos. O recorte atual aceita apenas `guardar_texto: false`.
 
 `--pessoa` identifica uma pessoa do cenário e `--fonte` seleciona um canal configurado (1–24). O destino é o AUX da pessoa no arquivo. `--nivel` indica o alvo e `--nivel-simulado` inicializa o nível do cenário, ambos inteiros de 0 a 100. A composição da CLI usa um canal mono e AUX sem vínculo e em modo normal como dados da simulação. A verificação de escopo recebe a topologia do cenário. Somente o par configurado é aceito. Escopo incompleto, ambíguo ou com mais de um par impede o ajuste. A observação do nível deve estar disponível e a escrita usa a revisão observada. Uma diferença de revisão, o nível acima do teto ou uma variação acima de `passo_maximo` impede o efeito.
 
@@ -226,6 +228,6 @@ Os testes podem ser agrupados em visitas conforme os equipamentos disponíveis; 
 
 - Avaliar driver e biblioteca de captura multicanal no Windows em PILOTO-DIAG-USB.
 - Escolher o acionamento. Se envolver pedal, identificar o modelo e avaliar o dispositivo (PU-18). Identificar músicos, retornos e fontes do piloto (PU-21).
-- Guardar texto transcrito (PU-07), escala do fader e sua relação com dB (PU-12).
+- Confirmar acesso e expurgo do histórico (PU-07) e a escala do fader e sua relação com dB (PU-12).
 - Aprovação e protocolo de T8; semântica futura da saída da CLI e critérios de aceite da leitura.
 - Se mute com watchdog for adotado, reconciliar o prazo superior a 1 s sem pulso com o critério de restauração em até 1 s de T11; definir também concorrência e perda de conexão antes de implementar.

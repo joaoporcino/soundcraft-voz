@@ -45,7 +45,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 <details>
 <summary>especificacoes/ — 74,3% (52/70)</summary>
 
-- [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 90% (9/10)
+- [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 81,8% (9/11)
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
 - [verificacao-documental.md](especificacoes/verificacao-documental.md) — 50% (1/2)
 - **aplicacao/** — 73,1% (19/26)
