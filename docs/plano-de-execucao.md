@@ -18,7 +18,7 @@ Limite: 3 simultâneas (3 em andamento).
 | --- | --- | --- | --- |
 | [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | Combinar T5 e o ponto de interrupção da rede e verificação por segunda conexão em T6 com o operador. Os passos restantes exigem mesa autorizada (PU-01) e operador presente. |
 | [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | fisico | Validar no CI a validação local, o diagnóstico e T6. Combinar configuração, autorização e restauração para T5, T6 e T10. Os passos restantes exigem mesa autorizada (PU-01) e a identidade administrativa (PU-05); sem eles, só resta a execução física que o usuário autoriza. |
-| [PILOTO-INTERPRETADOR](estado/entregas.md#piloto-interpretador) | Interpretação das frases do piloto pelo Jev | simulado | Registrar o CI e integrar o comando interpretado à sessão de controle: aumentar e diminuir como ajuste de passo sobre o nível observado, desfazer pela sessão e recusa de mutar e desmutar enquanto o mute de envio não existir |
+| [PILOTO-INTERPRETADOR](estado/entregas.md#piloto-interpretador) | Interpretação das frases do piloto pelo Jev | ci | Integrar o comando interpretado à sessão de controle: aumentar e diminuir como ajuste de passo sobre o nível observado, desfazer pela sessão e recusa de mutar e desmutar enquanto o mute de envio não existir |
 
 ## Bloqueados
 
@@ -63,7 +63,7 @@ Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transc
 | [TRANSCRICAO-MOTOR-REAL](estado/entregas.md#transcricao-motor-real) | Motor real de transcrição | simulado | proximo |
 | [JEV-TRANSPORTE](estado/entregas.md#jev-transporte) | Transporte Jev com validação estrutural de Choice | ci | pausado |
 | [LLM-PROVEDOR-REAL](estado/entregas.md#llm-provedor-real) | Provedor LLM real configurado | proposto | proximo |
-| [PILOTO-INTERPRETADOR](estado/entregas.md#piloto-interpretador) | Interpretação das frases do piloto pelo Jev | simulado | em_andamento |
+| [PILOTO-INTERPRETADOR](estado/entregas.md#piloto-interpretador) | Interpretação das frases do piloto pelo Jev | ci | em_andamento |
 | [PILOTO-DIAG-PEDAL](estado/entregas.md#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | pausado |
 | [PILOTO-CAPTURA-PEDAL](estado/entregas.md#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | pausado |
 | [PILOTO-REGISTRO](estado/entregas.md#piloto-registro) | Registro local dos acionamentos do piloto | contrato | proximo |

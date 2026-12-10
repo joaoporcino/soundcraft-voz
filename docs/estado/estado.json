@@ -3675,7 +3675,7 @@
       "id": "PILOTO-INTERPRETADOR",
       "titulo": "Interpretação das frases do piloto pelo Jev",
       "area": "voz",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "em_andamento",
       "depende_de": [
         "PILOTO-CONFIG",
@@ -3685,7 +3685,7 @@
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/integracoes/adapters/jev.md"
       ],
-      "proximo_passo": "Registrar o CI e integrar o comando interpretado à sessão de controle: aumentar e diminuir como ajuste de passo sobre o nível observado, desfazer pela sessão e recusa de mutar e desmutar enquanto o mute de envio não existir",
+      "proximo_passo": "Integrar o comando interpretado à sessão de controle: aumentar e diminuir como ajuste de passo sobre o nível observado, desfazer pela sessão e recusa de mutar e desmutar enquanto o mute de envio não existir",
       "pendencias_usuario": [
         "PU-04"
       ],
@@ -3745,13 +3745,19 @@
           "data": "2026-12-10",
           "ref": "test/aplicacao/composicao-interpretacao-piloto.test.js",
           "descricao": "Pelo transporte Jev real com fetch simulado: uma chamada autenticada sem a credencial no corpo, HTTP 500, escolha fora das opções e prazo esgotado em falha_provedor, cancelamento do chamador em cancelado e catálogo de 24 fontes dentro de 16 KiB."
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-10",
+          "descricao": "CI em Windows e Linux no commit 70c8c75 com os testes da interpretação e o critério INTERPRETACAO-JEV-PILOTO",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48464533586"
         }
       ],
       "limitacoes": [
         "Endpoint e modelo (jev-latest) provisórios até a PU-04.",
         "Nenhuma frase real foi avaliada com o Jev; acerto e latência dependem da PU-04 e do protocolo de T8."
       ],
-      "criterio_promocao": "CI verde em Windows e Linux com os testes da interpretação; depois, integração com a sessão de controle e bateria autorizada com o Jev real (PU-04)"
+      "criterio_promocao": "integrar o comando à sessão de controle e executar bateria autorizada com o Jev real e frases do piloto (PU-04)"
     },
     {
       "id": "PILOTO-CAPTURA-PEDAL",
