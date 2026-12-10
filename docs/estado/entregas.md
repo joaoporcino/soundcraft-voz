@@ -178,7 +178,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** ci / pausado
 - **Depende de:** MESA-CAPACIDADE, ACL-CONCESSOES
 - **Especificação:** [docs/especificacoes/dominio/mesa/envio.md](../especificacoes/dominio/mesa/envio.md), [docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md](../especificacoes/aplicacao/casos-uso-mesa-detalhados.md)
-- **Código:** [src/integracoes/fader-simulada.js](../../src/integracoes/fader-simulada.js), [src/aplicacao/fader-envio-simulado.js](../../src/aplicacao/fader-envio-simulado.js)
+- **Código:** [src/integracoes/fader-simulada.js](../../src/integracoes/fader-simulada.js), [src/aplicacao/casos-de-uso/mesa/fader-envio-simulado.js](../../src/aplicacao/casos-de-uso/mesa/fader-envio-simulado.js)
 - **Testes:** [test/integracoes/fader-simulada.test.js](../../test/integracoes/fader-simulada.test.js), [test/aplicacao/fader-envio-simulado.test.js](../../test/aplicacao/fader-envio-simulado.test.js), [test/integracoes/fader-acesso-e2e.test.js](../../test/integracoes/fader-acesso-e2e.test.js), [test/integracoes/capacidade-fader-e2e.test.js](../../test/integracoes/capacidade-fader-e2e.test.js), [test/integracoes/lote-fader-mute-e2e.test.js](../../test/integracoes/lote-fader-mute-e2e.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
@@ -271,14 +271,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** simulado / proximo
 - **Depende de:** PILOTO-CONFIG
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
-- **Código:** [src/aplicacao/ajustar-retorno-simulado.js](../../src/aplicacao/ajustar-retorno-simulado.js), [src/aplicacao/sessao-retorno.js](../../src/aplicacao/sessao-retorno.js)
+- **Código:** [src/aplicacao/casos-de-uso/mesa/ajustar-retorno-simulado.js](../../src/aplicacao/casos-de-uso/mesa/ajustar-retorno-simulado.js), [src/aplicacao/composicao-retorno-simulado.js](../../src/aplicacao/composicao-retorno-simulado.js), [src/aplicacao/casos-de-uso/mesa/sessao-retorno.js](../../src/aplicacao/casos-de-uso/mesa/sessao-retorno.js)
 - **Testes:** [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js)
-- **Critérios rastreados:** [RECUPERACAO-T6](../especificacoes/aplicacao/piloto-voz-retorno.md#sess%C3%A3o-de-controle-do-retorno)
+- **Critérios rastreados:** [RECUPERACAO-T6](../especificacoes/aplicacao/piloto-voz-retorno.md#sess%C3%A3o-de-controle-do-retorno), [AJUSTE-SIMULADO-POR-PORTAS](../especificacoes/aplicacao/piloto-voz-retorno.md#primeiro-ajuste-simulado-de-envio)
 - **Evidências:**
   - 2026-12-03 — teste_local: Ajuste absoluto em memória da fonte para o AUX do participante e recusa de teto, passo, vínculo, ausência de observação e mudança de revisão (`test/aplicacao/ajustar-retorno-simulado.test.js`)
   - 2026-12-06 — teste_local: Sessão aplica janela móvel por pessoa, ordena pedidos concorrentes, mantém histórico após recusa e desfaz uma vez com revisão exigida (`test/aplicacao/ajustar-retorno-simulado.test.js`)
   - 2026-12-06 — teste_local: Sobre o fork fixado e peer local, a CLI recusou teto, passo, frequência, revisão alterada e nível indisponível; restaurou exatamente 0,5025 após observar a alteração para 0,55. (`test/interfaces/cli-controle-e2e.test.js`)
   - 2026-12-07 — teste_local: Nos dois desfechos de queda em T6, a sessão exigiu uma leitura de nível nova e manteve o desfazer indisponível após o resultado desconhecido. (`test/interfaces/cli-controle-e2e.test.js`)
+  - 2026-12-10 — teste_local: A sessão usa as regras de configuração do domínio. O ajuste recebe simulador e resolução de escopo pela composição. Passaram os cenários de ajuste e restauração com revisão, escopo incompatível e cota. (`test/aplicacao/ajustar-retorno-simulado.test.js`)
 - **Limitações:**
   - A restauração cobre o último ajuste de nível confirmado da pessoa na mesma geração e revisão.
   - Resultado incerto consome cota e exige nova leitura do envio antes de outro ajuste.
@@ -1006,13 +1007,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** ci / em_andamento
 - **Depende de:** PILOTO-CONFIG, JEV-TRANSPORTE
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md)
-- **Código:** [src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js](../../src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js), [src/aplicacao/composicao-escolha-comando-jev.js](../../src/aplicacao/composicao-escolha-comando-jev.js)
+- **Código:** [src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js](../../src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js), [src/aplicacao/composicao-escolha-comando-jev.js](../../src/aplicacao/composicao-escolha-comando-jev.js), [src/integracoes/adapters/jev-escolha-comando.js](../../src/integracoes/adapters/jev-escolha-comando.js)
 - **Testes:** [test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js](../../test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js), [test/aplicacao/composicao-escolha-comando-jev.test.js](../../test/aplicacao/composicao-escolha-comando-jev.test.js)
 - **Critérios rastreados:** [INTERPRETACAO-JEV-PILOTO](../especificacoes/aplicacao/piloto-voz-retorno.md#cat%C3%A1logo-da-pessoa-e-escolha-pelo-jev)
 - **Evidências:**
   - 2026-12-10 — teste_local: Com provedor Choice simulado, as cinco intenções viram comandos com pessoa e canal da configuração; sem_comando, duvida, frase vazia, pessoa desconhecida, falta de autorização, falha, escolha fora do catálogo e resposta após cancelamento não produzem comando. O pedido leva só a frase e o catálogo. (`test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js`)
   - 2026-12-10 — teste_local: Pelo transporte Jev real com fetch simulado: uma chamada autenticada sem a credencial no corpo, HTTP 500, escolha fora das opções e prazo esgotado em falha_provedor, cancelamento do chamador em cancelado e catálogo de 24 fontes dentro de 16 KiB. (`test/aplicacao/composicao-escolha-comando-jev.test.js`)
   - 2026-12-10 — ci: CI em Windows e Linux no commit 70c8c75 com os testes da interpretação e o critério INTERPRETACAO-JEV-PILOTO ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48464533586](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48464533586))
+  - 2026-12-10 — teste_local: A porta devolve o ID de uma opção. O adapter constrói a pergunta Choice com o catálogo, verificada pelos testes com transporte simulado. (`test/aplicacao/composicao-escolha-comando-jev.test.js`)
 - **Limitações:**
   - Endpoint e modelo (jev-latest) provisórios até a PU-04.
   - Nenhuma frase real foi avaliada com o Jev; acerto e latência dependem da PU-04 e do protocolo de T8.
@@ -1033,11 +1035,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** simulado / proximo
 - **Depende de:** TRANSCRICAO-PORTA
 - **Especificação:** [docs/especificacoes/integracoes/transcritor-audio.md](../especificacoes/integracoes/transcritor-audio.md), [docs/especificacoes/integracoes/adapters/whisper.md](../especificacoes/integracoes/adapters/whisper.md)
-- **Código:** [requirements-whisper.txt](../../requirements-whisper.txt), [src/aplicacao/transcrever-audio-local.js](../../src/aplicacao/transcrever-audio-local.js), [src/integracoes/adapters/whisper-local.js](../../src/integracoes/adapters/whisper-local.js), [src/integracoes/adapters/whisper-worker.py](../../src/integracoes/adapters/whisper-worker.py)
+- **Código:** [requirements-whisper.txt](../../requirements-whisper.txt), [src/aplicacao/casos-de-uso/voz/transcrever-arquivo-local.js](../../src/aplicacao/casos-de-uso/voz/transcrever-arquivo-local.js), [src/aplicacao/composicao-transcricao-local.js](../../src/aplicacao/composicao-transcricao-local.js), [src/integracoes/adapters/whisper-local.js](../../src/integracoes/adapters/whisper-local.js), [src/integracoes/adapters/whisper-worker.py](../../src/integracoes/adapters/whisper-worker.py)
 - **Testes:** [test/interfaces/cli-whisper.test.js](../../test/interfaces/cli-whisper.test.js)
 - **Evidências:**
   - 2026-12-07 — teste_local: A CLI passa WAV ao adapter pelo caso de uso e cobre recusa sem autorização, silêncio, erros do motor e prazo com subprocesso simulado (`test/interfaces/cli-whisper.test.js`)
   - 2026-12-07 — teste_local: CLI com Python 3.12, faster-whisper 1.2.1, PyAV 16.1.0 e modelo base em CPU no Windows: transcreveu a frase sintética em português e retornou sem_fala para WAV silencioso (`docs/especificacoes/integracoes/adapters/whisper.md`)
+  - 2026-12-10 — teste_local: O caso de uso recebe leitor e transcritor pela composição. Os testes da CLI exercitam consentimento, envio dos bytes e falhas com subprocesso simulado. (`test/interfaces/cli-whisper.test.js`)
 - **Limitações:**
   - O modelo é carregado a cada chamada. A CLI recebe WAV PCM16 mono de até 30 s a 16 ou 48 kHz
 - **Critério de promoção:** CI verde com teste da rota CLI e adapter no Windows e no Linux
@@ -1074,7 +1077,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** fisico / em_andamento
 - **Depende de:** SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-FORK-EMPACOTAMENTO
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/arquitetura.md](../arquitetura.md)
-- **Código:** [src/integracoes/adapters/soundcraft-ui-leitura-mesa.js](../../src/integracoes/adapters/soundcraft-ui-leitura-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacoes-envio.js](../../src/integracoes/adapters/soundcraft-ui-observacoes-envio.js), [src/aplicacao/consulta-limitada-mesa.js](../../src/aplicacao/consulta-limitada-mesa.js), [src/integracoes/adapters/soundcraft-ui-sessao-leitura.js](../../src/integracoes/adapters/soundcraft-ui-sessao-leitura.js), [src/aplicacao/composicao-controle-retorno.js](../../src/aplicacao/composicao-controle-retorno.js), [src/aplicacao/composicao-consulta-leitura.js](../../src/aplicacao/composicao-consulta-leitura.js)
+- **Código:** [src/integracoes/adapters/soundcraft-ui-leitura-mesa.js](../../src/integracoes/adapters/soundcraft-ui-leitura-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacoes-envio.js](../../src/integracoes/adapters/soundcraft-ui-observacoes-envio.js), [src/aplicacao/casos-de-uso/mesa/consulta-limitada-mesa.js](../../src/aplicacao/casos-de-uso/mesa/consulta-limitada-mesa.js), [src/aplicacao/casos-de-uso/mesa/executar-ajustes-supervisionados.js](../../src/aplicacao/casos-de-uso/mesa/executar-ajustes-supervisionados.js), [src/integracoes/adapters/soundcraft-ui-sessao-leitura.js](../../src/integracoes/adapters/soundcraft-ui-sessao-leitura.js), [src/aplicacao/composicao-controle-retorno.js](../../src/aplicacao/composicao-controle-retorno.js), [src/aplicacao/composicao-consulta-leitura.js](../../src/aplicacao/composicao-consulta-leitura.js)
 - **Testes:** [test/integracoes/adapters/soundcraft-ui-leitura-mesa.test.js](../../test/integracoes/adapters/soundcraft-ui-leitura-mesa.test.js), [test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js](../../test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js), [test/aplicacao/consulta-limitada-mesa.test.js](../../test/aplicacao/consulta-limitada-mesa.test.js), [test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js](../../test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js)
 - **Evidências:**
   - 2026-12-03 — teste_local: Composição de leitura de mute e fader de canal testada com fork fixado e WebSocket falso, incluindo reconexão e parada
@@ -1234,7 +1237,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Configuração do piloto em arquivo
 - **Nível/andamento:** simulado / proximo
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
-- **Código:** [src/integracoes/configuracao-piloto.js](../../src/integracoes/configuracao-piloto.js)
+- **Código:** [src/integracoes/configuracao-piloto.js](../../src/integracoes/configuracao-piloto.js), [src/dominio/instalacao/configuracao-piloto.js](../../src/dominio/instalacao/configuracao-piloto.js)
 - **Testes:** [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js)
 - **Evidências:**
   - 2026-12-03 — teste_local: Validação local de participantes, fontes, travas e campos opcionais e recusa de JSON inválido pela CLI (`test/aplicacao/ajustar-retorno-simulado.test.js`)

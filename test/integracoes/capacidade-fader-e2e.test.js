@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { resolverCapacidadeMesa } from '../../src/integracoes/capacidade-mesa.js';
 import { avaliarCapacidadeMesa } from '../../src/integracoes/avaliar-capacidade-mesa.js';
 import { criarFaderSimulado } from '../../src/integracoes/fader-simulada.js';
-import { executarFaderEnvioSimulado } from '../../src/aplicacao/fader-envio-simulado.js';
+import { executarFaderEnvioSimulado } from '../../src/aplicacao/casos-de-uso/mesa/fader-envio-simulado.js';
 
 test('declaração específica da fixture é consultada antes de fader simulado', async () => {
   const mesa = { tipo: 'modelo.equipamento_mesa', id: 'm1', escopo: 'fixture' };

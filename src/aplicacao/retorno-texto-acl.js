@@ -8,9 +8,9 @@ import { normalizarNome } from "../integracoes/configuracao-piloto.js";
 import {
   criarLeitorSessaoRetornoTexto, NIVEL_ENVIO, projetarFontesRetorno,
 } from "./acesso-retorno-texto.js";
-import { executarAjustesSupervisionados } from "./composicao-controle-retorno.js";
+import { executarAjustesSupervisionados } from "./casos-de-uso/mesa/executar-ajustes-supervisionados.js";
 import { criarSessaoAutorizadaNivelEnvio } from "./nivel-envio-retorno.js";
-import { nivelPilotoValido } from "./sessao-retorno.js";
+import { nivelPilotoValido } from "./casos-de-uso/mesa/sessao-retorno.js";
 
 const LIMITE_BYTES = 8192;
 const LIMITE_ACOES_LOOP = 2;

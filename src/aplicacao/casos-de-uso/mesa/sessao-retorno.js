@@ -1,4 +1,4 @@
-import { validarConfigPiloto } from "../integracoes/configuracao-piloto.js";
+import { validarConfigPiloto } from "../../../dominio/instalacao/configuracao-piloto.js";
 
 const JANELA_FREQUENCIA_MS = 60_000;
 

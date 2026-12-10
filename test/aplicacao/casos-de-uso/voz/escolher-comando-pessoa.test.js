@@ -14,12 +14,12 @@ function config() {
   };
 }
 
-/** Provedor Choice simulado que registra as requisições e responde com a escolha indicada. */
+/** Porta simulada que registra as requisições e responde com a opção indicada. */
 function provedor(escolha) {
   const chamadas = [];
   const consultar = async (requisicao, opcoes) => {
     chamadas.push({ requisicao, opcoes });
-    return { answers: { comando: { type: "choice", choice: escolha } } };
+    return escolha;
   };
   return { consultar, chamadas };
 }
@@ -27,15 +27,14 @@ function provedor(escolha) {
 const entrada = (texto = "aumenta o violão no meu retorno") => ({ config: config(), pessoa: "ana", texto, autorizado: true });
 
 test("o catálogo oferece cada intenção por fonte configurada, desfazer, sem_comando e duvida", () => {
-  const { questions, expectativas, comandos } = montarCatalogoComandos({ fontes: config().fontes, pessoa: "ana" });
-  assert.deepEqual(expectativas, [{ id: "comando", opcoes: [
+  const { criterios, comandos } = montarCatalogoComandos({ fontes: config().fontes, pessoa: "ana" });
+  assert.deepEqual(Object.keys(criterios), [
     "aumentar_4", "diminuir_4", "mutar_4", "desmutar_4",
     "aumentar_7", "diminuir_7", "mutar_7", "desmutar_7",
     "desfazer", "sem_comando", "duvida",
-  ] }]);
-  assert.equal(questions.comando.type, "choice");
-  assert.match(questions.comando.criteria.aumentar_4, /violão ou viola/);
-  assert.match(questions.comando.criteria.mutar_7, /baixo/);
+  ]);
+  assert.match(criterios.aumentar_4, /violão ou viola/);
+  assert.match(criterios.mutar_7, /baixo/);
   assert.deepEqual(comandos.get("mutar_7"), { intencao: "mutar", pessoa: "ana", fonte: 7 });
 });
 
@@ -44,7 +43,8 @@ test("envia só a frase e o catálogo, sem nome da pessoa, endereço da mesa, AU
   await escolherComandoPessoa(entrada(), { consultar });
   assert.equal(chamadas.length, 1);
   const { requisicao } = chamadas[0];
-  assert.deepEqual(requisicao.state, { pedido: "aumenta o violão no meu retorno" });
+  assert.deepEqual(Object.keys(requisicao), ["texto", "instrucoes", "criterios"]);
+  assert.equal(requisicao.texto, "aumenta o violão no meu retorno");
   const enviado = JSON.stringify(requisicao);
   for (const proibido of ["Ana", "mesa.invalid", "aux", "29", "19"]) assert.equal(enviado.includes(proibido), false, proibido);
 });
@@ -94,7 +94,7 @@ test("cancelamento antes da chamada não consulta e resposta após cancelamento 
   const tardia = async (requisicao, { signal }) => {
     assert.equal(signal, durante.signal);
     durante.abort();
-    return { answers: { comando: { type: "choice", choice: "aumentar_4" } } };
+    return "aumentar_4";
   };
   assert.deepEqual(await escolherComandoPessoa(entrada(), { consultar: tardia, sinal: durante.signal }), { estado: "cancelado" });
 });

@@ -1,4 +1,5 @@
-import { criarSessaoRetornoSoundcraft, executarAjusteSupervisionado } from "./composicao-controle-retorno.js";
+import { criarSessaoRetornoSoundcraft } from "./composicao-controle-retorno.js";
+import { executarAjusteSupervisionado } from "./casos-de-uso/mesa/executar-ajustes-supervisionados.js";
 import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
 import {
   bibliotecaControleCompativel, normalizarNome, validarConfigPiloto,

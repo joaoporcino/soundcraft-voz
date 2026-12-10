@@ -33,12 +33,9 @@ export const EXCECOES = [];
  */
 export const NAO_CLASSIFICADOS = [
   "aplicacao/acesso-retorno-texto.js",
-  "aplicacao/ajustar-retorno-simulado.js",
   "aplicacao/excluir-equipamento-simulado.js",
   "aplicacao/jev-retorno-experimental.js",
   "aplicacao/retorno-texto-acl.js",
-  "aplicacao/sessao-retorno.js",
-  "aplicacao/transcrever-audio-local.js",
 ];
 
 /**

@@ -38,7 +38,7 @@ function invalidarConsulta(observacoes) {
   }
 }
 
-/** Executa uma única consulta observacional; nunca cria transporte nem emite controles. */
+/** Executa uma consulta observacional com a sessão fornecida. */
 export async function consultarMesaLimitada({ sessao, prazoObservacaoMs, prazoDesconexaoMs }) {
   if (!sessaoValida(sessao) || !prazoValido(prazoObservacaoMs) || !prazoValido(prazoDesconexaoMs)) {
     throw new TypeError("dependencias_invalidas");

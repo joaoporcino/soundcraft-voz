@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { consultarMesaLimitada } from "../../src/aplicacao/consulta-limitada-mesa.js";
+import { consultarMesaLimitada } from "../../src/aplicacao/casos-de-uso/mesa/consulta-limitada-mesa.js";
 
 function criarSubject() {
   const observers = new Set();

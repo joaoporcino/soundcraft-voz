@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { criarPersistenciaAcessoSQLite } from '../../src/integracoes/persistencia-acesso-sqlite.js';
 import { criarAcessoPorContexto } from '../../src/aplicacao/acesso-concessoes.js';
 import { criarFaderSimulado } from '../../src/integracoes/fader-simulada.js';
-import { executarFaderEnvioSimulado } from '../../src/aplicacao/fader-envio-simulado.js';
+import { executarFaderEnvioSimulado } from '../../src/aplicacao/casos-de-uso/mesa/fader-envio-simulado.js';
 
 function criarCenario(t) {
   const db = new DatabaseSync(':memory:');

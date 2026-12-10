@@ -1,5 +1,5 @@
 import { criarSessaoLeituraSoundcraft } from "../integracoes/adapters/soundcraft-ui-sessao-leitura.js";
-import { consultarMesaLimitada, prazoValido } from "./consulta-limitada-mesa.js";
+import { consultarMesaLimitada, prazoValido } from "./casos-de-uso/mesa/consulta-limitada-mesa.js";
 
 /**
  * Compõe a consulta limitada de leitura com a sessão do fork fixado.

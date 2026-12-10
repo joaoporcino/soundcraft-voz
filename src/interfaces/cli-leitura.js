@@ -13,7 +13,7 @@ import {
 } from "./cli-instalacao.js";
 import { criarFachadaOperacoes } from "./dispatch-operacoes.js";
 import { criarComposicaoInstalacao } from "../aplicacao/composicao-instalacao.js";
-import { transcreverAudioLocal } from "../aplicacao/transcrever-audio-local.js";
+import { transcreverAudioLocal } from "../aplicacao/composicao-transcricao-local.js";
 import {
   contextoOperadorPiloto, criarCatalogoOperacoesPiloto, OBSERVAR_MESA_PILOTO,
 } from "../aplicacao/catalogo-operacoes-piloto.js";

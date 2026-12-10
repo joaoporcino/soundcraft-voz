@@ -1,4 +1,4 @@
-import { criarIntencaoNivel } from "../dominio/mesa/envio.js";
+import { criarIntencaoNivel } from "../../../dominio/mesa/envio.js";
 
 function texto(valor) {
   return typeof valor === "string" && valor.trim() !== "";

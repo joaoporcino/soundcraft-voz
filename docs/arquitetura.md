@@ -2,7 +2,7 @@
 nome: "Arquitetura e visão do projeto"
 resumo: "Fronteiras e decisões arquiteturais para o sistema atual e sua reconstrução orientada por especificações."
 status: "em_construcao"
-ultima_alteracao: "2026-12-09"
+ultima_alteracao: "2026-12-10"
 links_referencia: ["estado/README.md", "plano-de-execucao.md", "especificacoes/dominio/indice.md", "historico/sistema-anterior/dominio/README.md", "historico/arquitetura-anterior.md"]
 ---
 # Arquitetura e visão do projeto
@@ -68,7 +68,7 @@ O executor autoriza e revalida efeitos. Quando a revalidação depende do estado
 
 O lint verifica imports de todo `src/`. O domínio depende de módulos de domínio. Os casos na pasta `src/aplicacao/casos-de-uso/` dependem dos módulos de domínio e de casos de uso. A composição injeta portas para as integrações. Dependências concretas, como CLI, armazenamento e adapters, ficam fora desses diretórios. Outros módulos de aplicação existentes entram nessa regra estrita ao serem organizados na camada correspondente.
 
-**Decisão de 09/12/2026:** as demais camadas recebem regras de direção que registram a organização observada no código. Nenhum módulo de `src/` importa arquivos fora de `src/`, e somente `src/interfaces/` importa interfaces. O harness importa harness, domínio e módulos nativos do Node; o provedor de LLM chega por porta injetada. As integrações não importam aplicação, harness nem interfaces: o adapter traduz uma porta e não coordena casos de uso. Os módulos de aplicação fora de `casos-de-uso/` seguem livres para importar integrações enquanto a composição não for separada. Cada violação existente fica numa lista nominal de exceções, por arquivo e caminho importado. Um novo import proibido falha mesmo num arquivo com exceção, e uma exceção que deixou de ocorrer falha até ser retirada da lista. Os contratos das portas são exercitados por testes vinculados às entregas. [Verificação de aderência](especificacoes/infra/aderencia.md#dependências-entre-camadas)
+**Decisão de 09/12/2026.** Nenhum módulo de `src/` importa arquivos fora de `src/`, e somente `src/interfaces/` importa interfaces. O harness importa harness, domínio e módulos nativos do Node. O provedor de LLM chega por uma porta injetada. Os adapters traduzem os contratos das portas e as integrações ficam independentes da aplicação, do harness e das interfaces. Cada exceção de importação é registrada por arquivo e por caminho importado. O lint acusa novos imports proibidos e os testes detectam exceções obsoletas. Os contratos das portas são exercitados por testes vinculados às entregas. [Verificação de aderência](especificacoes/infra/aderencia.md#dependências-entre-camadas)
 
 **Decisão de 09/12/2026 (escrita e classificação):** um adapter que emite comando de escrita para a mesa só pode ser importado por outro adapter de escrita ou por um módulo de composição (`src/aplicacao/composicao-*.js`). A composição entrega o adapter ao executor, que autoriza e revalida o efeito. Os módulos de `src/aplicacao/` fora de `casos-de-uso/` e da composição seguem a direção pretendida: importam domínio, casos de uso, aplicação, harness e módulos nativos, mas não integrações. Os módulos que ainda importam integrações ficam numa lista nominal de não classificados. A lista só diminui: cada módulo sai ao ser organizado durante o trabalho de uma entrega, e um módulo novo já nasce sob a regra.
 

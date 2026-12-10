@@ -1,6 +1,6 @@
 import { createInterface } from "node:readline";
 import { once } from "node:events";
-import { ajustarRetornoSimulado, criarSessaoRetornoSimulado } from "../aplicacao/ajustar-retorno-simulado.js";
+import { ajustarRetornoSimulado, criarSessaoRetornoSimulado } from "../aplicacao/composicao-retorno-simulado.js";
 import {
   bibliotecaControleCompativel, carregarConfigPiloto, lerConfigPiloto, paresConfiguradosPiloto,
 } from "../integracoes/configuracao-piloto.js";

@@ -32,6 +32,12 @@ test("interpreta pelo transporte Jev com uma chamada autenticada e devolve o com
   const corpo = JSON.parse(init.body);
   assert.equal(corpo.model, "jev-latest");
   assert.deepEqual(corpo.state, { pedido: "mais violão" });
+  assert.deepEqual(Object.keys(corpo.questions), ["comando"]);
+  assert.equal(corpo.questions.comando.type, "choice");
+  assert.deepEqual(Object.keys(corpo.questions.comando.criteria), [
+    "aumentar_4", "diminuir_4", "mutar_4", "desmutar_4", "desfazer", "sem_comando", "duvida",
+  ]);
+  assert.match(corpo.questions.comando.criteria.aumentar_4, /violão/);
   assert.equal(init.body.includes("credencial-ficticia"), false);
 });
 

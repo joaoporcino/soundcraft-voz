@@ -1,9 +1,8 @@
 /**
- * Catálogo de comandos da pessoa, montado da configuração, e escolha de uma opção por um provedor Choice injetado.
+ * Catálogo de comandos da pessoa e escolha de uma opção por uma porta injetada.
  * Contrato: docs/especificacoes/aplicacao/piloto-voz-retorno.md#catálogo-da-pessoa-e-escolha-pelo-jev (PILOTO-INTERPRETADOR).
  */
 
-const PERGUNTA = "comando";
 const INTENCOES_FONTE = Object.freeze({
   aumentar: "Aumentar",
   diminuir: "Diminuir",
@@ -21,7 +20,7 @@ const INSTRUCOES = "Classifique o pedido em português de um músico sobre o pr�
 
 const nomesDaFonte = (nomes) => nomes.join(" ou ");
 
-/** Catálogo Choice da pessoa e a tradução de cada opção para o comando tipado. */
+/** Catálogo da pessoa e a tradução local de cada opção para o comando tipado. */
 export function montarCatalogoComandos({ fontes, pessoa }) {
   const criterios = {};
   const comandos = new Map();
@@ -34,13 +33,11 @@ export function montarCatalogoComandos({ fontes, pessoa }) {
   }
   Object.assign(criterios, FIXAS);
   comandos.set("desfazer", Object.freeze({ intencao: "desfazer", pessoa }));
-  const questions = { [PERGUNTA]: { type: "choice", instructions: INSTRUCOES, criteria: criterios } };
-  return { questions, expectativas: [{ id: PERGUNTA, opcoes: Object.keys(criterios) }], comandos };
+  return { criterios, comandos };
 }
 
 /**
- * Pede ao provedor a escolha de uma opção do catálogo para a frase. `consultar(requisicao, { signal })` devolve a resposta Choice já validada
- * contra as expectativas ou lança erro; qualquer erro vira falha_provedor.
+ * Consulta uma opção do catálogo. A porta devolve um ID ou lança erro.
  */
 export async function escolherComandoPessoa({ config, pessoa, texto, autorizado }, { consultar, sinal }) {
   if (typeof texto !== "string" || texto.trim() === "") return { estado: "frase_vazia" };
@@ -48,11 +45,10 @@ export async function escolherComandoPessoa({ config, pessoa, texto, autorizado 
   if (autorizado !== true) return { estado: "provedor_nao_autorizado" };
   if (sinal?.aborted) return { estado: "cancelado" };
 
-  const { questions, expectativas, comandos } = montarCatalogoComandos({ fontes: config.fontes, pessoa });
+  const { criterios, comandos } = montarCatalogoComandos({ fontes: config.fontes, pessoa });
   let escolha;
   try {
-    const resposta = await consultar({ state: { pedido: texto }, questions, expectativas }, { signal: sinal });
-    escolha = resposta?.answers?.[PERGUNTA]?.choice;
+    escolha = await consultar({ texto, instrucoes: INSTRUCOES, criterios }, { signal: sinal });
   } catch {
     return { estado: sinal?.aborted ? "cancelado" : "falha_provedor" };
   }

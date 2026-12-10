@@ -39,10 +39,10 @@ const composicao = "src/aplicacao/composicao-fixture.js";
 const interfaceCli = "src/interfaces/fixture.js";
 
 test("lint aplica a direção das dependências ao harness, às integrações e à aplicação", async () => {
-  assert.deepEqual(await erros(harness, 'export * from "../aplicacao/sessao-retorno.js"'), [regra]);
+  assert.deepEqual(await erros(harness, 'export * from "../aplicacao/casos-de-uso/mesa/sessao-retorno.js"'), [regra]);
   assert.deepEqual(await erros(harness, 'export * from "../integracoes/adapters/jev-transporte.js"'), [regra]);
   assert.deepEqual(await erros(harness, 'export * from "rxjs"'), [regra]);
-  assert.deepEqual(await erros(integracao, 'export * from "../aplicacao/sessao-retorno.js"'), [regra]);
+  assert.deepEqual(await erros(integracao, 'export * from "../aplicacao/casos-de-uso/mesa/sessao-retorno.js"'), [regra]);
   assert.deepEqual(await erros(integracao, 'export * from "../harness/retorno-texto.js"'), [regra]);
   assert.deepEqual(await erros(integracao, 'export * from "../interfaces/cli-leitura.js"'), [regra]);
   assert.deepEqual(await erros(aplicacao, 'export * from "../interfaces/cli-leitura.js"'), [regra]);
@@ -55,7 +55,7 @@ test("lint aceita as dependências previstas fora do domínio e dos casos de uso
   assert.deepEqual(await erros(integracao, 'export * from "rxjs"; export * from "../dominio/mesa/envio.js"; export * from "./adapters/jev-transporte.js"'), []);
   assert.deepEqual(await erros(aplicacao, 'import { randomUUID } from "node:crypto"; export * from "../harness/retorno-texto.js"; export * from "./casos-de-uso/mesa/definir-mute-contribuicao.js"; export { randomUUID }'), []);
   assert.deepEqual(await erros(composicao, 'export * from "../integracoes/configuracao-piloto.js"; export * from "rxjs"'), []);
-  assert.deepEqual(await erros(interfaceCli, 'export * from "../aplicacao/sessao-retorno.js"; export * from "../integracoes/banco-local-sqlite.js"'), []);
+  assert.deepEqual(await erros(interfaceCli, 'export * from "../aplicacao/casos-de-uso/mesa/sessao-retorno.js"; export * from "../integracoes/banco-local-sqlite.js"'), []);
 });
 
 test("cada exceção de fronteira libera só o import nomeado e ainda ocorre no código", async () => {

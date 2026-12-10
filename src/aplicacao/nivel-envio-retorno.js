@@ -1,6 +1,7 @@
 import { criarLeitorSessaoRetornoTexto, podeAjustarFonte } from "./acesso-retorno-texto.js";
-import { criarSessaoRetornoSoundcraft, executarAjusteSupervisionado } from "./composicao-controle-retorno.js";
-import { nivelPilotoValido } from "./sessao-retorno.js";
+import { criarSessaoRetornoSoundcraft } from "./composicao-controle-retorno.js";
+import { executarAjusteSupervisionado } from "./casos-de-uso/mesa/executar-ajustes-supervisionados.js";
+import { nivelPilotoValido } from "./casos-de-uso/mesa/sessao-retorno.js";
 
 export function criarSessaoAutorizadaNivelEnvio({ base, lerSessao, prazoMs }) {
   return criarSessaoRetornoSoundcraft({

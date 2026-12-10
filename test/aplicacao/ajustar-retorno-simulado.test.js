@@ -4,8 +4,8 @@ import { mkdtemp, writeFile, rm, rmdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { ajustarRetornoSimulado, criarSessaoRetornoSimulado } from "../../src/aplicacao/ajustar-retorno-simulado.js";
-import { criarSessaoRetorno } from "../../src/aplicacao/sessao-retorno.js";
+import { ajustarRetornoSimulado, criarSessaoRetornoSimulado } from "../../src/aplicacao/composicao-retorno-simulado.js";
+import { criarSessaoRetorno } from "../../src/aplicacao/casos-de-uso/mesa/sessao-retorno.js";
 import { validarConfigPiloto } from "../../src/integracoes/configuracao-piloto.js";
 
 function config() {

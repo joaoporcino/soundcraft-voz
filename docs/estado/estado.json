@@ -828,7 +828,7 @@
       ],
       "codigo": [
         "src/integracoes/fader-simulada.js",
-        "src/aplicacao/fader-envio-simulado.js"
+        "src/aplicacao/casos-de-uso/mesa/fader-envio-simulado.js"
       ],
       "testes": [
         "test/integracoes/fader-simulada.test.js",
@@ -2153,7 +2153,8 @@
       "codigo": [
         "src/integracoes/adapters/soundcraft-ui-leitura-mesa.js",
         "src/integracoes/adapters/soundcraft-ui-observacoes-envio.js",
-        "src/aplicacao/consulta-limitada-mesa.js",
+        "src/aplicacao/casos-de-uso/mesa/consulta-limitada-mesa.js",
+        "src/aplicacao/casos-de-uso/mesa/executar-ajustes-supervisionados.js",
         "src/integracoes/adapters/soundcraft-ui-sessao-leitura.js",
         "src/aplicacao/composicao-controle-retorno.js",
         "src/aplicacao/composicao-consulta-leitura.js"
@@ -2851,7 +2852,8 @@
       ],
       "codigo": [
         "requirements-whisper.txt",
-        "src/aplicacao/transcrever-audio-local.js",
+        "src/aplicacao/casos-de-uso/voz/transcrever-arquivo-local.js",
+        "src/aplicacao/composicao-transcricao-local.js",
         "src/integracoes/adapters/whisper-local.js",
         "src/integracoes/adapters/whisper-worker.py"
       ],
@@ -2870,6 +2872,12 @@
           "data": "2026-12-07",
           "descricao": "CLI com Python 3.12, faster-whisper 1.2.1, PyAV 16.1.0 e modelo base em CPU no Windows: transcreveu a frase sintética em português e retornou sem_fala para WAV silencioso",
           "ref": "docs/especificacoes/integracoes/adapters/whisper.md"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "descricao": "O caso de uso recebe leitor e transcritor pela composição. Os testes da CLI exercitam consentimento, envio dos bytes e falhas com subprocesso simulado.",
+          "ref": "test/interfaces/cli-whisper.test.js"
         }
       ],
       "limitacoes": [
@@ -3566,7 +3574,8 @@
         "PU-21"
       ],
       "codigo": [
-        "src/integracoes/configuracao-piloto.js"
+        "src/integracoes/configuracao-piloto.js",
+        "src/dominio/instalacao/configuracao-piloto.js"
       ],
       "testes": [
         "test/aplicacao/ajustar-retorno-simulado.test.js",
@@ -3613,8 +3622,9 @@
         "PU-19"
       ],
       "codigo": [
-        "src/aplicacao/ajustar-retorno-simulado.js",
-        "src/aplicacao/sessao-retorno.js"
+        "src/aplicacao/casos-de-uso/mesa/ajustar-retorno-simulado.js",
+        "src/aplicacao/composicao-retorno-simulado.js",
+        "src/aplicacao/casos-de-uso/mesa/sessao-retorno.js"
       ],
       "testes": [
         "test/aplicacao/ajustar-retorno-simulado.test.js",
@@ -3625,7 +3635,7 @@
           "id": "RECUPERACAO-T6",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#sessão-de-controle-do-retorno",
           "codigo": [
-            "src/aplicacao/sessao-retorno.js"
+            "src/aplicacao/casos-de-uso/mesa/sessao-retorno.js"
           ],
           "testes": [
             {
@@ -3635,6 +3645,24 @@
             {
               "arquivo": "test/interfaces/cli-controle-e2e.test.js",
               "cenario": "T6 simulado: mesa conserva o nível inicial após a queda"
+            }
+          ]
+        },
+        {
+          "id": "AJUSTE-SIMULADO-POR-PORTAS",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#primeiro-ajuste-simulado-de-envio",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/mesa/ajustar-retorno-simulado.js",
+            "src/aplicacao/composicao-retorno-simulado.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/ajustar-retorno-simulado.test.js",
+              "cenario": "ajuste simulado exige alvo, teto, passo, escopo e observação válidos"
+            },
+            {
+              "arquivo": "test/aplicacao/ajustar-retorno-simulado.test.js",
+              "cenario": "CLI executa cenário e retorna códigos em erros"
             }
           ]
         }
@@ -3663,6 +3691,12 @@
           "data": "2026-12-07",
           "descricao": "Nos dois desfechos de queda em T6, a sessão exigiu uma leitura de nível nova e manteve o desfazer indisponível após o resultado desconhecido.",
           "ref": "test/interfaces/cli-controle-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "descricao": "A sessão usa as regras de configuração do domínio. O ajuste recebe simulador e resolução de escopo pela composição. Passaram os cenários de ajuste e restauração com revisão, escopo incompatível e cota.",
+          "ref": "test/aplicacao/ajustar-retorno-simulado.test.js"
         }
       ],
       "limitacoes": [
@@ -3691,7 +3725,8 @@
       ],
       "codigo": [
         "src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js",
-        "src/aplicacao/composicao-escolha-comando-jev.js"
+        "src/aplicacao/composicao-escolha-comando-jev.js",
+        "src/integracoes/adapters/jev-escolha-comando.js"
       ],
       "testes": [
         "test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js",
@@ -3703,7 +3738,8 @@
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#catálogo-da-pessoa-e-escolha-pelo-jev",
           "codigo": [
             "src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js",
-            "src/aplicacao/composicao-escolha-comando-jev.js"
+            "src/aplicacao/composicao-escolha-comando-jev.js",
+            "src/integracoes/adapters/jev-escolha-comando.js"
           ],
           "testes": [
             {
@@ -3751,6 +3787,12 @@
           "data": "2026-12-10",
           "descricao": "CI em Windows e Linux no commit 70c8c75 com os testes da interpretação e o critério INTERPRETACAO-JEV-PILOTO",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48464533586"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "descricao": "A porta devolve o ID de uma opção. O adapter constrói a pergunta Choice com o catálogo, verificada pelos testes com transporte simulado.",
+          "ref": "test/aplicacao/composicao-escolha-comando-jev.test.js"
         }
       ],
       "limitacoes": [

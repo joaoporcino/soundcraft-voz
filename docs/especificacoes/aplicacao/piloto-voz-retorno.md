@@ -2,7 +2,7 @@
 nome: "Piloto de voz no retorno"
 resumo: "Piloto incremental: leitura e controle de envio, captura, transcrição e ajuste de retorno por voz; acionamento e supressão de fala são avaliados durante o piloto."
 status: "em_construcao"
-ultima_alteracao: "2026-12-09"
+ultima_alteracao: "2026-12-10"
 links_referencia: ["../../estado/README.md", "../../arquitetura.md", "../integracoes/adapters/soundcraft-ui.md", "../../referencias/soundcraft-ui-biblioteca-7.0.3.md", "../../referencias/Manual.pdf"]
 ---
 ## Situação atual
@@ -94,7 +94,7 @@ Regras:
 
 ### Catálogo da pessoa e escolha pelo Jev
 
-O catálogo é montado de forma determinística a partir da configuração e contém só o que a pessoa pode ajustar. O Jev apenas escolhe uma opção desse catálogo para a frase. O resultado é um comando tipado ou o motivo de não haver comando, sem conectar à mesa. A conversão do comando em ajuste e as travas pertencem à sessão de controle.
+O caso de uso monta o catálogo determinístico a partir da configuração e mantém a associação entre cada opção e o comando tipado. A porta de escolha recebe a frase, instruções e critérios das opções, e devolve o ID escolhido. A composição liga essa porta ao [adapter Jev](../integracoes/adapters/jev.md#escolha-de-comando-no-piloto) e configura transporte e prazo. O caso de uso resolve o ID no próprio catálogo. A conversão do comando em ajuste e as travas pertencem à sessão de controle.
 
 - **Pedido.** Uma pergunta Choice `comando`. `state` contém só `{ "pedido": <frase> }`. As opções são `<intenção>_<canal>` para `aumentar`, `diminuir`, `mutar` e `desmutar` em cada fonte configurada, mais `desfazer`, `sem_comando` e `duvida`. O critério de cada opção de fonte cita os `nomes` configurados. O nome da pessoa, o endereço da mesa e os canais de microfone e USB não são enviados.
 - **Antes de chamar.** Frase vazia, pessoa fora da configuração, configuração inválida ou falta de autorização do envio ao provedor encerram sem chamada.
@@ -157,7 +157,7 @@ A leitura de envio é identificada pelo trio explícito mesa, índice de canal e
 
 Uma mensagem recebida que identifique o campo de envio mas contenha valor inválido ou ausente torna a observação anterior desse campo desatualizada. Uma transição de status pendente de processamento também impede apresentar a geração anterior como atual.
 
-A consulta limitada fica na aplicação e recebe por injeção uma sessão de leitura da mesa e prazos explícitos. Ela não conhece a biblioteca, a conexão nem as fontes de observação. A sessão é a porta abaixo, implementada pelo adapter da mesa.
+O caso de uso de consulta limitada recebe por injeção uma sessão de leitura da mesa e prazos explícitos. A composição cria a sessão pela porta abaixo, implementada pelo adapter da mesa.
 
 | Operação da porta | Contrato |
 | --- | --- |
@@ -204,6 +204,8 @@ node src/interfaces/cli-leitura.js simular-ajuste --config ARQUIVO --pessoa ID -
 
 O arquivo segue `piloto.configuracao`. A leitura valida as faixas, a unicidade dos IDs e retornos, os canais e os nomes normalizados das fontes, assim como a forma dos campos opcionais fornecidos. A configuração de controle admite microfone, canal USB, pedal e modelo de transcrição ausentes. As travas de nível usam números inteiros. Passo e passo máximo são positivos, com passo menor ou igual ao passo máximo e ambos limitados a 100. O teto vai de 0 a 100. Frequência e duração são inteiros positivos. O recorte atual aceita apenas `guardar_texto: false`.
 
+O domínio valida o conteúdo da configuração. A composição fornece ao caso de uso de ajuste as portas de verificação de escopo e de mesa simulada. O caso de uso resolve o destino configurado, aplica as travas do ajuste e encaminha a intenção com a revisão da leitura.
+
 `--pessoa` identifica uma pessoa do cenário e `--fonte` seleciona um canal configurado (1–24). O destino é o AUX da pessoa no arquivo. `--nivel` indica o alvo e `--nivel-simulado` inicializa o nível do cenário, ambos inteiros de 0 a 100. A composição da CLI usa um canal mono e AUX sem vínculo e em modo normal como dados da simulação. A verificação de escopo recebe a topologia do cenário. Somente o par configurado é aceito. Escopo incompleto, ambíguo ou com mais de um par impede o ajuste. A observação do nível deve estar disponível e a escrita usa a revisão observada. Uma diferença de revisão, o nível acima do teto ou uma variação acima de `passo_maximo` impede o efeito.
 
 Cada invocação demonstra um ajuste em sessão isolada. O JSON de sucesso contém o estado `aplicado_simulado`, o destino e os níveis anterior e posterior. A saída usa código zero quando o ajuste simulado é aplicado, código 2 em erro de argumentos e código 1 em configuração inválida, recusa ou falha de execução. O comando usa apenas dados em memória para a mesa.
@@ -221,6 +223,10 @@ Cada invocação demonstra um ajuste em sessão isolada. O JSON de sucesso cont�
 A sessão aplica as verificações do ajuste isolado. A frequência é contada por pessoa numa janela móvel de 60 segundos. Ajustes e restaurações aplicados contam na janela. Recusas deixam a cota e o último ajuste intactos. Desfazer restaura o nível anterior do último ajuste aplicado da pessoa, no mesmo envio e sobre a revisão produzida por aquele ajuste. Teto, passo e escopo também valem na restauração. Após uma restauração aplicada, um novo desfazer exige outro ajuste. Estado, cota e histórico duram apenas na sessão.
 
 A CLI escreve um resultado JSON por linha, na ordem dos pedidos, e continua após uma recusa. Linha inválida produz `comando_invalido`. Cota esgotada produz `frequencia_excedida`. Desfazer sem ajuste disponível produz `sem_ajuste_para_desfazer`. Código 0 indica término sem recusas, 1 indica configuração inválida, recusa, erro de entrada ou interrupção e 2 indica argumentos inválidos. A CLI encaminha os comandos tipados à sessão da aplicação, que concentra as regras de controle para uso pelas interfaces.
+
+A sessão recebe a porta da mesa, com operações de geração, observação e aplicação. A composição fornece a implementação simulada ou Soundcraft conforme a entrada. A sessão controla fila, cotas e desfazer nos dois fluxos.
+
+O caso de uso de ajuste supervisionado recebe uma sessão pronta. Ele aguarda a observação antes de cada ajuste, exige a mesma geração ao longo do lote e encerra a sessão ao sair. A composição cria a sessão com o transporte Soundcraft.
 
 ### Sessão de controle do retorno
 

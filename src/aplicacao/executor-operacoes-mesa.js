@@ -1,5 +1,5 @@
 import { executarMuteEnvio } from './executar-mute-envio.js';
-import { executarFaderEnvioSimulado } from './fader-envio-simulado.js';
+import { executarFaderEnvioSimulado } from './casos-de-uso/mesa/fader-envio-simulado.js';
 import { definirMuteContribuicoes } from './casos-de-uso/mesa/definir-mute-contribuicao.js';
 
 /** Saída fixa que representa o fader e o mute principais de um canal no modelo de envio. Decisão provisória. */

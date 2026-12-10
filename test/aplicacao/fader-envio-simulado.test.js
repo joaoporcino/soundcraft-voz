@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { executarFaderEnvioSimulado } from "../../src/aplicacao/fader-envio-simulado.js";
+import { executarFaderEnvioSimulado } from "../../src/aplicacao/casos-de-uso/mesa/fader-envio-simulado.js";
 import { criarFaderSimulado } from "../../src/integracoes/fader-simulada.js";
 
 const alvo = Object.freeze({ mesa: "mesa-fixture", canal: "canal-fixture", saida: "saida-fixture" });

@@ -2,7 +2,7 @@
 nome: "Adapter de transcrição Whisper local"
 resumo: "Contrato do adapter local faster-whisper para transcrever trechos WAV pelo processo Python da aplicação."
 status: "implementado"
-ultima_alteracao: "2026-12-07"
+ultima_alteracao: "2026-12-10"
 links_referencia: ["../transcritor-audio.md", "../capturador-audio.md", "https://github.com/joaoporcino/soundcraft-voz/blob/sistema-anterior-final/sistema-anterior/src/transcribe.py", "../../../plano-de-execucao.md"]
 ---
 ## Situação atual
@@ -35,6 +35,8 @@ O arquivo de dependências fixa PyAV 16.1.0 para compatibilidade com o decoder d
 `soundcraft audio transcrever --arquivo TRECHO.wav --autorizar-local true [--modelo CAMINHO] [--prazo-ms N] [--json]`
 
 O caso de uso lê um arquivo local com consentimento explícito para esta transcrição e chama a porta. Por padrão, usa o Python de `.venv` e o modelo em `.venv/whisper-models/base`, relativos à raiz da aplicação. O prazo padrão é 60000 ms, com faixa de 250 a 120000 ms. O comando devolve a transcrição em `stdout` ou `sem_fala`. O sucesso usa código 0. Recusa, prazo e demais falhas usam código 1. Erro de uso segue o catálogo. Áudio e transcrição permanecem em memória durante a execução, além do texto solicitado em `stdout`.
+
+O caso de uso verifica consentimento e cancelamento antes de chamar a leitura de arquivo injetada. A composição fornece o leitor com limite de bytes, a geração do ID da solicitação e a porta ligada ao motor Whisper. A leitura válida segue para a porta de transcrição com o mesmo sinal de cancelamento.
 
 O motor pode informar falha com motivos `audio_invalido`, `motor_indisponivel`, `modelo_ausente`, `modelo_invalido`, `prazo_excedido` e `falha_execucao`. Mensagens brutas do processo não compõem o resultado. O caso de uso retorna `falha` com motivo `arquivo_ilegivel` quando não consegue abrir ou ler o arquivo. O comando termina na transcrição.
 

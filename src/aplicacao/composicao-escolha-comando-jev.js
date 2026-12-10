@@ -1,6 +1,7 @@
 import { escolherComandoPessoa } from "./casos-de-uso/voz/escolher-comando-pessoa.js";
 import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
-import { validarConfigPiloto } from "../integracoes/configuracao-piloto.js";
+import { consultarEscolhaJev } from "../integracoes/adapters/jev-escolha-comando.js";
+import { validarConfigPiloto } from "../dominio/instalacao/configuracao-piloto.js";
 
 /** Provisório até a PU-04: mesmos endpoint e modelo do ensaio Jev de retorno. */
 const ENDPOINT = "https://api.typesafe.ai/v1/systemone";
@@ -20,6 +21,6 @@ export async function escolherComandoPessoaJev({ config, pessoa, texto, autoriza
   const signal = sinal ? AbortSignal.any([sinal, prazo]) : prazo;
   return escolherComandoPessoa(
     { config, pessoa, texto, autorizado: autorizarJev },
-    { consultar: (requisicao) => transportar(requisicao, { signal }), sinal },
+    { consultar: (pedido) => consultarEscolhaJev(pedido, { transportar, signal }), sinal },
   );
 }

@@ -2,7 +2,7 @@
 nome: "Adapter Jev"
 resumo: "Fronteira, entradas, respostas e evolução proposta do adapter Jev para o harness de interpretação."
 status: "em_construcao"
-ultima_alteracao: "2026-12-09"
+ultima_alteracao: "2026-12-10"
 links_referencia: ["README.md", "../../harness-interpretacao.md", "../../../historico/sistema-anterior/especificacoes/integracao-jev.md", "../../../historico/jev/matriz.md", "../../aplicacao/executor-operacoes.md", "https://docs.typesafe.ai/introduction/quickstart.md", "https://docs.typesafe.ai/primitives/choice.md", "https://docs.typesafe.ai/concepts/state.md"]
 ---
 ## Situação atual
@@ -38,6 +38,10 @@ Entradas malformadas, propriedades acessadas por getter, ou exceção durante a 
 Na evolução proposta, o adapter traduzirá uma solicitação do harness para a API System One da TypeSafe e converterá respostas verificadas para o contrato comum de interpretação. Ele não é entidade de domínio, não acessa a mesa ou banco diretamente, não executa comandos, não concede autorização e não escolhe outro provedor. O harness seleciona explicitamente o provedor, prepara contexto e solicita interpretação; o executor autorizado e os casos de uso validam e decidem sobre efeitos. Transcrição não comprova identidade; a saída do modelo é uma proposta, nunca código ou comando de shell.
 
 A [API oficial](https://docs.typesafe.ai/introduction/quickstart.md) recebe `model`, `state` e `questions` e retorna respostas identificadas por pergunta. O [estado](https://docs.typesafe.ai/concepts/state.md) pode ser texto, objeto ou lista JSON; cada pergunta é avaliada independentemente sobre o mesmo estado. Uma [pergunta Choice](https://docs.typesafe.ai/primitives/choice.md) escolhe **uma** opção entre as fornecidas e devolve escolha, probabilidades e confiança. Várias perguntas em uma chamada não comprovam por si só ordem de ações ou associação entre parâmetros. Áudio não é entrada nativa nesse contrato: o sistema envia texto após transcrição e consentimento aplicável.
+
+### Escolha de comando no piloto
+
+O adapter recebe a frase, as instruções e os critérios das opções do [piloto](../../aplicacao/piloto-voz-retorno.md#catálogo-da-pessoa-e-escolha-pelo-jev). Monta o `state` com a frase em `pedido` e a pergunta Choice `comando` com os IDs do catálogo. Após o transporte validar a resposta contra as opções enviadas, devolve somente o ID escolhido à aplicação.
 
 ## Implementação do sistema anterior
 

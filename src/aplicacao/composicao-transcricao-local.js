@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { criarMotorWhisper, LIMITE_AUDIO_WHISPER } from "../integracoes/adapters/whisper-local.js";
 import { criarTranscritorLocal } from "../integracoes/transcricao-porta.js";
+import { transcreverArquivoLocal } from "./casos-de-uso/voz/transcrever-arquivo-local.js";
 
 const PYTHON = fileURLToPath(new URL(
   process.platform === "win32" ? "../../.venv/Scripts/python.exe" : "../../.venv/bin/python",
@@ -29,17 +30,12 @@ async function lerTrecho(caminho, signal) {
 export async function transcreverAudioLocal({
   arquivo, modelo = MODELO, consentimento, prazoMs, signal,
 }, { python = PYTHON, executar } = {}) {
-  const solicitacao = randomUUID();
-  if (consentimento !== true) return { estado: "recusado" };
-  if (signal?.aborted) return { estado: "cancelado", solicitacao };
-  let audio;
-  try {
-    audio = await lerTrecho(arquivo, signal);
-  } catch {
-    return signal?.aborted ? { estado: "cancelado", solicitacao }
-      : { estado: "falha", motivo: "arquivo_ilegivel", solicitacao };
-  }
-  if (!audio) return { estado: "falha", motivo: "audio_invalido", solicitacao };
-  const motor = criarMotorWhisper({ python, modelo, prazoMs, executar });
-  return criarTranscritorLocal({ motor }).transcrever({ solicitacao, audio, consentimento, signal });
+  return transcreverArquivoLocal({ arquivo, consentimento, signal }, {
+    gerarSolicitacao: randomUUID,
+    lerAudio: lerTrecho,
+    transcrever(pedido) {
+      const motor = criarMotorWhisper({ python, modelo, prazoMs, executar });
+      return criarTranscritorLocal({ motor }).transcrever(pedido);
+    },
+  });
 }
