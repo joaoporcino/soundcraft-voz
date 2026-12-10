@@ -2,7 +2,7 @@
 nome: "Segurança do repositório"
 resumo: "Varredura de segredos nos arquivos do repositório e auditoria das dependências npm como portões do CI."
 status: "em_construcao"
-ultima_alteracao: "2026-12-09"
+ultima_alteracao: "2026-12-10"
 links_referencia: ["../../../AGENTS.md", "../../arquitetura.md", "../verificacao-documental.md"]
 ---
 ## Situação atual
@@ -21,7 +21,7 @@ Entram os arquivos versionados e, na execução local, os arquivos novos não ig
 
 ## Comportamento e integrações
 
-`npm run segredos:check` lista os arquivos com `git ls-files` e procura, linha a linha:
+`npm run segredos:check` executa [verificar-segredos.js](../../../scripts/verificar-segredos.js). O script lista os arquivos com `git ls-files` e procura os padrões abaixo linha a linha.
 
 | Regra | Padrão reconhecido |
 | --- | --- |

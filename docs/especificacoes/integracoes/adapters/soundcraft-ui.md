@@ -2,22 +2,18 @@
 nome: "Adapter Soundcraft Ui"
 resumo: "Especificação proposta de controle e observação da Soundcraft Ui com biblioteca mantida em fork independente."
 status: "em_construcao"
-ultima_alteracao: "2026-11-30"
+ultima_alteracao: "2026-12-10"
 links_referencia: ["README.md", "../../../arquitetura.md", "../../../plano-de-execucao.md", "../porta-mesa.md", "../capacidade-mesa.md", "../../dominio/mesa/equipamento-mesa.md", "../../aplicacao/casos-uso-mesa.md", "../../../referencias/soundcraft-ui-biblioteca-7.0.3.md", "https://github.com/fmalcher/soundcraft-ui", "https://github.com/fmalcher/soundcraft-ui/blob/main/LICENSE"]
 ---
 ## Situação atual
 
 - Entregas: SOUNDCRAFT-FORK-EMPACOTAMENTO, SOUNDCRAFT-CONEXAO, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-DIAGNOSTICO-LEITURA, SOUNDCRAFT-MUTE-CANAL, SOUNDCRAFT-FADER-CANAL, SOUNDCRAFT-FADER-ENVIO, SOUNDCRAFT-PONTOS-ENVIO, SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA, SOUNDCRAFT-MUTE-ENVIO-ADAPTER, SOUNDCRAFT-PAN, SOUNDCRAFT-PROCESSAMENTOS, SOUNDCRAFT-FX-PATCH-MATRIZ
 
-### Fonte experimental de observações de canal — contrato da rodada
+## Fonte experimental de observações de canal — contrato da rodada
 
 - Estado: ponte experimental implementada em `src/integracoes/adapters/soundcraft-ui-observacoes.js`.
 - Integração: projeção local com streams fake e teste com biblioteca 7.0.3 e WebSocket falso; a aplicação ainda não instancia a biblioteca nem conecta a mesa.
 - Validação: 15 testes focados exercitam mensagens, gerações, encerramentos, callbacks atrasados, reentrância e falhas de assinatura; teste adicional usa a biblioteca com transporte falso. Não comprovam sincronização completa nem efeito físico.
-
-Diagnóstico manual de leitura: receber endereço e índice de canal explicitamente, impor prazo de observação e de encerramento, usar a biblioteca e a projeção injetáveis e reportar somente estado e valores de mute/fader observados com sua atualidade. Não disponibilizar setters, shell, envios arbitrários ou seleção automática de endereço; não executar no CI nem conectar equipamento sem solicitação explícita. A conexão pela biblioteca pode emitir consultas internas e keepalive. Saída não comprova completude, autorização, causalidade, efeito acústico ou identidade da mesa; erros e desconexão não devem ser relatados como sucesso. Proteger dados de conexão e não imprimir nomes ou configuração completa. Testes automatizados devem injetar fontes simuladas.
-
-Em 29/11/2026 o diagnóstico foi executado manualmente na mesa disponível com índice 16 e exibiu mute e nível observados; após o encerramento, manteve-os como última leitura desatualizada. É uma leitura pontual, sem comparação independente de rótulo ou sincronização integral.
 
 Uma ponte específica Soundcraft recebe a conexão e a projeção por dependência injetada, sem criar sockets nem importar a biblioteca. Ela assina somente `conn.inbound$` e `status$`, e usa `OPEN`, `CLOSING`, `CLOSE`, `ERROR`, `RECONNECTING` e `OPENING` como eventos de transporte: apenas `OPEN` abre uma geração nova; qualquer outro estado encerra a geração ativa e invalida seus valores. Descartar callbacks de assinaturas antigas após encerramento e permitir parada idempotente com remoção de assinaturas. Falha ou conclusão da fonte invalida a geração, sem reconectar automaticamente. Cada reabertura usa identificador injetado nunca reutilizado pela projeção; falha ao abrir mantém a fonte inativa. `OPEN` não comprova sincronização nem completude.
 
@@ -78,6 +74,14 @@ Faders não entram na fatia específica de mute: a tradução linear experimenta
 Em 26/11/2026 foram executados `node --test test/ui24r-websocket.test.js test/mixer-observation-websocket.test.js test/fader-scale.test.js`: 11 testes passaram. Os peers WebSocket usam `127.0.0.1` e simulam a mesa; os cenários cobrem fader/mute de entrada, quadro inválido, conexão silenciosa, queda/reconexão parcial e escala/revisão no fluxo atual. Não cobrem o adapter proposto, AUX completo, processamento, ACL geral, firmware real, áudio ou confirmação física. Esses resultados não alteram o estado proposto/incompleto desta especificação.
 
 # Adapter Soundcraft Ui
+
+## Diagnóstico manual de leitura
+
+O [observar-mesa-soundcraft.js](../../../../scripts/observar-mesa-soundcraft.js) exige `--endereco`, `--indice` (0 a 23) e `--prazo-ms` (inteiro de 250 a 60.000). Valida a entrada antes de carregar a integração de rede. O diagnóstico usa a biblioteca 7.0.3 para leitura de mute e fader de um canal, com janela de até 500 ms para aguardar o encerramento da conexão. A biblioteca pode emitir consultas internas e keepalive.
+
+A saída padrão contém um JSON com resultado, estado do transporte, situação do encerramento e as duas observações, com o último valor recebido quando disponível. Código 0 indica `prazo_encerrado`. A disponibilidade e a atualidade dos valores são informadas por observação. Outros resultados usam código 1. Argumentos inválidos e exceções do script também usam código 1 e escrevem o erro em stderr.
+
+O diagnóstico com equipamento requer autorização explícita. A suíte usa [transporte simulado](../../../../test/integracoes/adapters/diagnostico-soundcraft.test.js). As ferramentas de [simulação e captura](soundcraft-ui-ferramentas.md) têm comandos próprios.
 
 ## Decisão e limites
 

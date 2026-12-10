@@ -2,7 +2,7 @@
 nome: "Verificação de aderência por mudança"
 resumo: "Relaciona critérios de aceite, código e cenários de teste e permite revisão consultiva com Jev em loopback."
 status: "em_construcao"
-ultima_alteracao: "2026-12-09"
+ultima_alteracao: "2026-12-10"
 links_referencia: ["../../estado/README.md", "../interfaces/indice.md", "../integracoes/adapters/jev.md"]
 ---
 
@@ -18,7 +18,7 @@ Relacionar os critérios alterados às implementações e aos testes e identific
 
 ## Dependências entre camadas
 
-`npm run arquitetura:check` usa o ESLint para validar as dependências de `src/`. Verifica imports, reexportações e imports dinâmicos, e recusa caminho não literal em qualquer camada. As mesmas regras rodam em `npm run lint` no CI.
+`npm run arquitetura:check` usa o ESLint para validar as dependências de `src/` conforme [regras-fronteiras.js](../../../scripts/regras-fronteiras.js). Verifica imports, reexportações e imports dinâmicos, e recusa caminho não literal em qualquer camada. As mesmas regras rodam em `npm run lint` no CI.
 
 | Origem | Pode importar | Recusa também |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ Em todas as camadas, um caminho relativo que sai de `src/` é recusado. As exce�
 
 ## Comportamento e integrações
 
-`npm run aderencia:check -- [--base REV] [--todos] [--jev-local PORTA] [--json]` compara uma revisão Git local com a árvore de trabalho, incluindo alterações preparadas e arquivos novos não ignorados. A base padrão é `HEAD`. A revisão é resolvida para um commit. Os testes sempre usam a árvore de trabalho. `--todos` verifica todos os critérios registrados, inclusive em um checkout limpo no CI. `--help` mostra as opções sem executar Git, testes ou rede.
+`npm run aderencia:check -- [--base REV] [--todos] [--jev-local PORTA] [--json]` executa [verificar-aderencia.js](../../../scripts/verificar-aderencia.js). Ele compara uma revisão Git local com a árvore de trabalho, incluindo alterações preparadas e arquivos novos não ignorados. A base padrão é `HEAD`. A revisão é resolvida para um commit. Os testes sempre usam a árvore de trabalho. `--todos` verifica todos os critérios registrados, inclusive em um checkout limpo no CI. `--help` mostra as opções sem executar Git, testes ou rede.
 
 As entregas que optam pela checagem têm `rastreabilidade` em `docs/estado/estado.json`. Cada critério possui `id`, `secao` (`caminho.md#ancora`), `codigo` (lista de caminhos) e `testes` (lista de `{arquivo, cenario}`). O cenário é o nome exato de um teste `node:test`. O formato e as referências de arquivos são verificados por `estado:check`.
 

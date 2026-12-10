@@ -2,7 +2,7 @@
 nome: "Formato de especificação de entidade"
 resumo: "Todo Markdown do projeto em README.md, AGENTS.md e docs/ começa com um cabeçalho YAML entre linhas ---. Use as chaves nome e resumo (textos não vazios), status, ultima_alteracao (data AAAA-MM-DD) e li"
 status: "nao_avaliado"
-ultima_alteracao: "2026-11-30"
+ultima_alteracao: "2026-12-10"
 links_referencia: ["indice.md", "../../historico/sistema-anterior/mapa-dados-sqlite.md", "../../plano-de-execucao.md"]
 ---
 ## Situação atual
@@ -56,4 +56,6 @@ Revisar cada campo e operação na fonte indicada e complementar com regras e ex
 
 ## Mapa gerado
 
-Execute `npm run docs:map` ao criar ou modificar contratos; o arquivo [mapa gerado](mapa-gerado.md) reúne campos e referências declaradas por estado. O CI executa `npm run docs:map:check` e acusa mapa desatualizado; ele não reescreve arquivos automaticamente. O gerador lê contratos em `docs/especificacoes/` e `docs/sistema-atual/dominio/`, incluindo componentes e dados legados, e identifica JSON inválido, IDs duplicados e referências não resolvidas, sem inventar cardinalidades ou comprovar aderência ao código. Referências declaradas podem incluir relações e dependências e devem ser revisadas na fonte.
+`npm run docs:map` executa [generate-domain-map.js](../../../scripts/generate-domain-map.js). Ele percorre os Markdown de `docs/especificacoes/` e reúne os blocos JSON `soundcraft.entidade.v1` no [mapa gerado](mapa-gerado.md). JSON inválido ou ID duplicado interrompe a geração. Referências sem contrato ou tabela declarada aparecem no relatório para revisão. O mapa agrupa contratos por estado e apresenta relações e tipos de campo declarados.
+
+Execute o gerador ao criar ou modificar contratos. No CI, `npm run docs:map:check` compara o conteúdo gerado com o arquivo existente, aceita diferenças entre LF e CRLF e falha se o mapa estiver ausente ou desatualizado.

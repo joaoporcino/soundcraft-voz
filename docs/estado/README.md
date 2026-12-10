@@ -2,18 +2,18 @@
 nome: "Estado da implementação: formato"
 resumo: "Contrato do arquivo estado.json, fonte única do estado das entregas, marcos e pendências do usuário; o plano e as pendências são gerados a partir dele."
 status: "em_construcao"
-ultima_alteracao: "2026-12-09"
+ultima_alteracao: "2026-12-10"
 links_referencia: ["estado.json", "../plano-de-execucao.md", "../suas-pendencias.md", "../../AGENTS.md"]
 ---
 # Estado da implementação: formato
 
-[`estado.json`](estado.json) é a **única fonte** do estado da reconstrução. [`plano-de-execucao.md`](../plano-de-execucao.md), [`entregas.md`](entregas.md) e [`suas-pendencias.md`](../suas-pendencias.md) são gerados por `npm run estado` e não devem ser editados à mão. `npm run estado:check` (também no CI) valida o arquivo contra o repositório e confere se as vistas geradas estão atualizadas.
+[`estado.json`](estado.json) é a **única fonte** do estado da reconstrução. [`plano-de-execucao.md`](../plano-de-execucao.md), [`entregas.md`](entregas.md) e [`suas-pendencias.md`](../suas-pendencias.md) são gerados por `npm run estado` e não devem ser editados à mão. Os comandos `npm run estado` e `npm run estado:check` executam [estado.js](../../scripts/estado.js). O modo de checagem valida o arquivo contra o repositório, compara as vistas sem reescrevê-las e também roda no CI.
 
 Especificações descrevem **contrato e comportamento**; não repetem estado nem evidências. Histórico de rodadas fica no Git (mensagens de commit) e em [`docs/historico/`](../historico/).
 
 ## EAP de implementação por documento
 
-`npm run estado` atualiza a [EAP no guia da documentação](../README.md#eap-de-implementação-por-documento). `estado:check` confere o bloco gerado entre os marcadores e o restante do guia continua editável.
+`npm run estado` usa [eap-documentacao.js](../../scripts/eap-documentacao.js) para atualizar a [EAP no guia da documentação](../README.md#eap-de-implementação-por-documento). `estado:check` confere o bloco gerado entre os marcadores e o restante do guia continua editável.
 
 A EAP organiza os arquivos Markdown e PDF de `docs/` por pasta. Cada documento usa os vínculos explícitos em `entregas[].spec`. O percentual divide o número de entregas em `simulado` ou acima pelo total de entregas vinculadas, excluindo as descartadas. Um documento sem vínculo ativo aparece como **Sem entrega vinculada**. As pastas usam a união dos IDs de seus descendentes para que cada entrega conte uma única vez no subtotal. O indicador mede o progresso das entregas vinculadas ao documento.
 

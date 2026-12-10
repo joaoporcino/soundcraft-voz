@@ -2,7 +2,7 @@
 nome: "Entregas"
 resumo: "Todas as entregas com nível, evidências, limitações e próximos passos, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-09"
+ultima_alteracao: "2026-12-10"
 links_referencia: ["estado.json","README.md","../plano-de-execucao.md"]
 ---
 
@@ -242,7 +242,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 - **Título:** Mesa Ui simulada por WebSocket com estado e persistência
 - **Nível/andamento:** simulado / pausado
-- **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
+- **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md](../especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md)
 - **Código:** [test/fixtures/mesa-ui-simulada.js](../../test/fixtures/mesa-ui-simulada.js), [test/fixtures/mesa-ui-estado-base.json](../../test/fixtures/mesa-ui-estado-base.json), [scripts/mesa-ui-simulada.js](../../scripts/mesa-ui-simulada.js), [scripts/capturar-mesa-ui.js](../../scripts/capturar-mesa-ui.js)
 - **Testes:** [test/integracoes/mesa-ui-simulada.test.js](../../test/integracoes/mesa-ui-simulada.test.js), [test/scripts/capturar-mesa-ui.test.js](../../test/scripts/capturar-mesa-ui.test.js)
 - **Evidências:**
@@ -1387,7 +1387,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 - **Título:** Hook consultivo de revisão de metas
 - **Nível/andamento:** ci / concluido
-- **Especificação:** [AGENTS.md](../../AGENTS.md)
+- **Especificação:** [docs/especificacoes/infra/revisao-de-metas.md](../especificacoes/infra/revisao-de-metas.md)
 - **Código:** [scripts/goal-review-hook.mjs](../../scripts/goal-review-hook.mjs)
 - **Testes:** [test/goal-review-hook.test.js](../../test/goal-review-hook.test.js)
 - **Evidências:**

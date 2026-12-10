@@ -30,7 +30,7 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 76,9% (60/78)
+**Total em docs/** — 77,2% (61/79)
 
 O percentual conta entregas vinculadas com código e testes automatizados (nível `simulado` ou superior). Cada pasta conta uma vez as entregas vinculadas aos seus documentos e subpastas.
 
@@ -43,7 +43,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 77% (57/74)</summary>
+<summary>especificacoes/ — 77,3% (58/75)</summary>
 
 - [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 81,8% (9/11)
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
@@ -125,8 +125,9 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [entrada-audio.md](especificacoes/dominio/voz/entrada-audio.md) — 0% (0/1)
     - [origem-microfone-mesa.md](especificacoes/dominio/voz/origem-microfone-mesa.md) — 0% (0/1)
     - [origem-voz.md](especificacoes/dominio/voz/origem-voz.md) — 0% (0/1)
-- **infra/** — 100% (3/3)
+- **infra/** — 100% (4/4)
   - [aderencia.md](especificacoes/infra/aderencia.md) — 100% (2/2)
+  - [revisao-de-metas.md](especificacoes/infra/revisao-de-metas.md) — 100% (1/1)
   - [seguranca-repositorio.md](especificacoes/infra/seguranca-repositorio.md) — 100% (1/1)
 - **integracoes/** — 73,9% (17/23)
   - [capacidade-mesa.md](especificacoes/integracoes/capacidade-mesa.md) — 100% (1/1)
@@ -136,7 +137,8 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
   - **adapters/** — 75% (15/20)
     - [README.md](especificacoes/integracoes/adapters/README.md) — Sem entrega vinculada
     - [jev.md](especificacoes/integracoes/adapters/jev.md) — 100% (3/3)
-    - [soundcraft-ui.md](especificacoes/integracoes/adapters/soundcraft-ui.md) — 66,7% (10/15)
+    - [soundcraft-ui-ferramentas.md](especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md) — 100% (1/1)
+    - [soundcraft-ui.md](especificacoes/integracoes/adapters/soundcraft-ui.md) — 64,3% (9/14)
     - [whisper.md](especificacoes/integracoes/adapters/whisper.md) — 100% (2/2)
 - **interfaces/** — 80% (4/5)
   - [indice.md](especificacoes/interfaces/indice.md) — 66,7% (2/3)

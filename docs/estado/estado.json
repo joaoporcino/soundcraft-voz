@@ -1,6 +1,6 @@
 {
   "formato": "soundcraft.estado.v1",
-  "atualizado_em": "2026-12-09",
+  "atualizado_em": "2026-12-10",
   "limite_em_andamento": 3,
   "marcos": [
     {
@@ -784,7 +784,7 @@
       "andamento": "pausado",
       "depende_de": [],
       "spec": [
-        "docs/especificacoes/integracoes/adapters/soundcraft-ui.md"
+        "docs/especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md"
       ],
       "codigo": [
         "test/fixtures/mesa-ui-simulada.js",
@@ -3014,7 +3014,7 @@
       "nivel": "ci",
       "andamento": "concluido",
       "spec": [
-        "AGENTS.md"
+        "docs/especificacoes/infra/revisao-de-metas.md"
       ],
       "codigo": [
         "scripts/goal-review-hook.mjs"
