@@ -36,7 +36,7 @@ Limite: 3 simultâneas (2 em andamento).
 
 ### M1 — Piloto de voz no retorno (em_andamento)
 
-Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transcrição, e depois o controle por voz de um músico no ensaio; avaliar o acionamento e a supressão da fala com evidências.
+Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transcrição, e depois o controle por voz de um músico no ensaio, com cada frase interpretada pelo Jev; avaliar o acionamento e a supressão da fala com evidências.
 
 **Critérios de saída:**
 
@@ -60,7 +60,9 @@ Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transc
 | [PILOTO-TRAVAS](estado/entregas.md#piloto-travas) | Travas de passo, teto, frequência e desfazer | simulado | proximo |
 | [PILOTO-DIAG-USB](estado/entregas.md#piloto-diag-usb) | Diagnóstico da captura USB multicanal | contrato | proximo |
 | [TRANSCRICAO-MOTOR-REAL](estado/entregas.md#transcricao-motor-real) | Motor real de transcrição | simulado | proximo |
-| [PILOTO-INTERPRETADOR](estado/entregas.md#piloto-interpretador) | Interpretação determinística das frases do piloto | contrato | proximo |
+| [JEV-TRANSPORTE](estado/entregas.md#jev-transporte) | Transporte Jev com validação estrutural de Choice | ci | pausado |
+| [LLM-PROVEDOR-REAL](estado/entregas.md#llm-provedor-real) | Provedor LLM real configurado | proposto | proximo |
+| [PILOTO-INTERPRETADOR](estado/entregas.md#piloto-interpretador) | Interpretação das frases do piloto pelo Jev | contrato | proximo |
 | [PILOTO-DIAG-PEDAL](estado/entregas.md#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | pausado |
 | [PILOTO-CAPTURA-PEDAL](estado/entregas.md#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | pausado |
 | [PILOTO-REGISTRO](estado/entregas.md#piloto-registro) | Registro local dos acionamentos do piloto | contrato | proximo |
@@ -118,7 +120,6 @@ Texto livre é interpretado por um provedor LLM real configurado no harness e ex
 | [EVENTO-REVISAO-DURAVEL](estado/entregas.md#evento-revisao-duravel) | Revisão durável do agregado de evento | contrato | pausado |
 | [HARNESS-RETRATO](estado/entregas.md#harness-retrato) | Retrato parcial autorizado do evento | ci | proximo |
 | [LLM-PORTA](estado/entregas.md#llm-porta) | Porta comum de interpretação com provedores | ci | proximo |
-| [LLM-PROVEDOR-REAL](estado/entregas.md#llm-provedor-real) | Provedor LLM real configurado | proposto | proximo |
 | [HARNESS-AVALIACAO](estado/entregas.md#harness-avaliacao) | Avaliação repetível de interpretação | simulado | pausado |
 | [RETORNO-TEXTO-ACL](estado/entregas.md#retorno-texto-acl) | Ajuste de retorno por texto com concessões | simulado | proximo |
 | [JEV-CHOICE-ACOES](estado/entregas.md#jev-choice-acoes) | Loop de interpretação com Jev Choice | simulado | proximo |

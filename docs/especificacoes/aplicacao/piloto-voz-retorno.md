@@ -7,7 +7,7 @@ links_referencia: ["../../estado/README.md", "../../arquitetura.md", "../integra
 ---
 ## Situação atual
 
-- Entregas: PILOTO-DIAG-USB, PILOTO-DIAG-PEDAL, PILOTO-CONFIG, APP-COMPOSICAO, INTERFACE-CLI, PILOTO-TRAVAS, PILOTO-INTERPRETADOR, PILOTO-CAPTURA-PEDAL, PILOTO-MUTE-FALA, PILOTO-REGISTRO, PILOTO-AVALIACAO-ENSAIO
+- Entregas: PILOTO-DIAG-USB, PILOTO-DIAG-PEDAL, PILOTO-CONFIG, APP-COMPOSICAO, INTERFACE-CLI, PILOTO-TRAVAS, JEV-TRANSPORTE, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, PILOTO-CAPTURA-PEDAL, PILOTO-MUTE-FALA, PILOTO-REGISTRO, PILOTO-AVALIACAO-ENSAIO
 
 # Piloto de voz no retorno
 
@@ -19,12 +19,12 @@ Validar primeiro a leitura e o controle de um envio pela CLI, depois a captura e
 
 - Até dois músicos configurados; cada um ajusta **somente o próprio AUX de retorno**.
 - Captura pelo USB da Ui24R; pedal de push-to-talk é uma opção de acionamento a avaliar após a captura inicial.
-- Transcrição local com motor a escolher e **interpretação determinística** de um conjunto fechado de frases em português.
+- Transcrição local com motor a escolher e **interpretação de toda frase pelo Jev**, que escolhe uma opção do catálogo do piloto. A aplicação valida a escolha e aplica as travas antes de qualquer efeito.
 - Execução pelos adapters existentes: fader e mute de envio, com escopo verificado e observação da mesa.
 - Configuração em arquivo; sem banco.
 - CLI para operar e diagnosticar sem voz.
 
-Fora de escopo: LLM, ACL por perfis, eventos e etapas, banco SQLite em arquivo, resposta falada, palavra de comando (vai para M4), outros controles além de nível e mute de envio, mais de uma mesa, instalador. Limitar e verificar o acesso aos alvos configurados continua obrigatório no piloto.
+Fora de escopo: interpretação local sem LLM, outros provedores, ACL por perfis, eventos e etapas, banco SQLite em arquivo, resposta falada, palavra de comando (vai para M4), outros controles além de nível e mute de envio, mais de uma mesa, instalador. Limitar e verificar o acesso aos alvos configurados continua obrigatório no piloto.
 
 ## Configuração
 
@@ -76,7 +76,7 @@ Arquivo local fora do Git (`piloto.config.json`, caminho informado à CLI). Valo
 
 ## Comandos
 
-Frases normalizadas (minúsculas, sem acentos, sem pontuação). A fonte é resolvida pelos `nomes` configurados; o retorno é sempre o `aux_retorno` da pessoa associada à captura; o acionamento permanece em decisão.
+Toda frase vai ao Jev pelo [transporte Jev](../integracoes/adapters/jev.md), sem interpretação local alternativa (decisão do usuário de 09/12/2026). O pedido leva a frase e o catálogo da pessoa associada à captura: uma opção por intenção e fonte configurada, mais `desfazer`, `sem_comando` e `duvida`. A fonte é identificada pelos `nomes` configurados; o retorno é sempre o `aux_retorno` da pessoa. O contexto enviado segue a PU-03. O acionamento permanece em decisão.
 
 | Intenção | Exemplos | Efeito |
 | --- | --- | --- |
@@ -87,7 +87,8 @@ Frases normalizadas (minúsculas, sem acentos, sem pontuação). A fonte é reso
 
 Regras:
 
-- Uma frase, uma intenção. Frase sem intenção reconhecida, com fonte ausente, desconhecida ou ambígua: **não executa** e registra o motivo.
+- Uma frase, uma opção. `sem_comando`, `duvida`, opção fora do catálogo da pessoa, resposta inválida, falha ou indisponibilidade do provedor e falta de autorização: **não executa** e registra o motivo. Uma tentativa por frase, sem reenvio nem troca de provedor.
+- A escolha do Jev só seleciona intenção e fonte. Pessoa, canal, AUX, `passo` e teto vêm da configuração; a aplicação nunca usa alvo ou valor vindo da resposta.
 - Antes de emitir: conexão aberta, observação atual do envio, escopo verificado (vínculo estéreo e modo AUX), limite de comandos por minuto, `teto` e `passo_maximo`. Valor resultante acima do teto: não executa.
 - Sem confirmação adicional (decisão de arquitetura). Resultado reportado na CLI e no registro, distinguindo enviado, observado e desconhecido.
 
@@ -118,7 +119,7 @@ Entregas ligadas a pedal, mute e watchdog permanecem registradas para avaliaçã
 | 1. Leitura pela CLI | SOUNDCRAFT-FORK-EMPACOTAMENTO, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-DIAGNOSTICO-LEITURA, APP-COMPOSICAO, INTERFACE-CLI | Conectar e mostrar canal e envio identificados, distinguindo leitura atual de indisponível; testes com transporte simulado e CI. A leitura física requer PU-01. |
 | 2. Controle pela CLI | PILOTO-CONFIG, SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA, SOUNDCRAFT-FADER-ENVIO, PILOTO-TRAVAS | Ajustar um envio autorizado com limites, escopo e observação; testes simulados e CI. T5, T6 e T10 exigem PU-19 e autorização específica. |
 | 3. Captura e transcrição | PILOTO-DIAG-USB, TRANSCRICAO-MOTOR-REAL | Identificar o canal USB e transcrever sem emitir comandos; testar T2 e medir a captura e latência. T1 e T3 permanecem como investigações da supressão da fala, quando autorizadas. |
-| 4. Voz para um envio | PILOTO-INTERPRETADOR, PILOTO-DIAG-PEDAL, PILOTO-CAPTURA-PEDAL, PILOTO-REGISTRO | Integrar uma intenção reconhecida ao controle da fatia 2; testar ambiguidades, ausência de comando e resultados antes do ensaio. A captura inicial e a interpretação podem ser desenvolvidas independentemente do acionamento; a integração depende da escolha. Diagnóstico de pedal e T7 ficam condicionados à escolha do pedal. |
+| 4. Voz para um envio | JEV-TRANSPORTE, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, PILOTO-DIAG-PEDAL, PILOTO-CAPTURA-PEDAL, PILOTO-REGISTRO | Integrar a escolha do Jev ao controle da fatia 2; testar com provedor simulado ambiguidades, respostas inválidas, falhas do provedor, ausência de comando e resultados antes do ensaio. A captura inicial e a interpretação podem ser desenvolvidas independentemente do acionamento; a integração depende da escolha. Diagnóstico de pedal e T7 ficam condicionados à escolha do pedal. |
 | 5. Ensaio e avaliação de supressão | PILOTO-AVALIACAO-ENSAIO e, se exigidas pela solução escolhida, SOUNDCRAFT-MUTE-ENVIO-ADAPTER, SOUNDCRAFT-MUTE-CANAL e PILOTO-MUTE-FALA | Medir vazamento de fala e avaliar a necessidade de supressão antes de decidir seu mecanismo. Se a solução com mute e watchdog for adotada, revisar seu contrato, T4 e T11 antes de implementá-la. Registrar T8 e T12 e decidir a evolução do piloto. |
 
 ### Composição inicial de leitura
@@ -240,5 +241,6 @@ Os testes podem ser agrupados em visitas conforme os equipamentos disponíveis; 
 - Avaliar driver e biblioteca de captura multicanal no Windows em PILOTO-DIAG-USB.
 - Escolher o acionamento. Se envolver pedal, identificar o modelo e avaliar o dispositivo (PU-18). Identificar músicos, retornos e fontes do piloto (PU-21).
 - Confirmar acesso e expurgo do histórico (PU-07) e a escala do fader e sua relação com dB (PU-12).
-- Aprovação e protocolo de T8; semântica futura da saída da CLI e critérios de aceite da leitura.
+- Aprovação e protocolo de T8, incluindo latência e custo por comando do Jev; semântica futura da saída da CLI e critérios de aceite da leitura.
+- Decidir se a aplicação confere na frase a presença da fonte escolhida, como verificação adicional à escolha do Jev.
 - Se mute com watchdog for adotado, reconciliar o prazo superior a 1 s sem pulso com o critério de restauração em até 1 s de T11; definir também concorrência e perda de conexão antes de implementar.

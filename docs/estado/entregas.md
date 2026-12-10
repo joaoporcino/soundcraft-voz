@@ -96,7 +96,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [PILOTO-CAPTURA-PEDAL](#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | pausado |
 | [PILOTO-DIAG-PEDAL](#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | pausado |
 | [PILOTO-DIAG-USB](#piloto-diag-usb) | Diagnóstico da captura USB multicanal | contrato | proximo |
-| [PILOTO-INTERPRETADOR](#piloto-interpretador) | Interpretação determinística das frases do piloto | contrato | proximo |
+| [PILOTO-INTERPRETADOR](#piloto-interpretador) | Interpretação das frases do piloto pelo Jev | contrato | proximo |
 | [PILOTO-REGISTRO](#piloto-registro) | Registro local dos acionamentos do piloto | contrato | proximo |
 | [TRANSCRICAO-MOTOR-REAL](#transcricao-motor-real) | Motor real de transcrição | simulado | proximo |
 | [TRANSCRICAO-PORTA](#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo |
@@ -966,7 +966,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 - **Título:** Avaliação de voz no ensaio
 - **Nível/andamento:** proposto / proximo
-- **Depende de:** PILOTO-INTERPRETADOR, PILOTO-REGISTRO, TRANSCRICAO-MOTOR-REAL
+- **Depende de:** PILOTO-INTERPRETADOR, PILOTO-REGISTRO, TRANSCRICAO-MOTOR-REAL, LLM-PROVEDOR-REAL
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/avaliacoes.md](../avaliacoes.md)
 - **Próximo passo:** Definir protocolo e critérios de T8. Com o fluxo de voz escolhido integrado, avaliar acerto, latência, comandos indevidos e experiência em relação ao celular
 
@@ -1002,11 +1002,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 ### PILOTO-INTERPRETADOR
 
-- **Título:** Interpretação determinística das frases do piloto
+- **Título:** Interpretação das frases do piloto pelo Jev
 - **Nível/andamento:** contrato / proximo
-- **Depende de:** PILOTO-CONFIG
-- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
-- **Próximo passo:** Implementar normalização e as quatro intenções, com testes de frases reais, sinônimos, ambiguidade e frase vazia
+- **Depende de:** PILOTO-CONFIG, JEV-TRANSPORTE
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md)
+- **Próximo passo:** Montar o catálogo da pessoa a partir da configuração e validar a escolha do Jev com provedor simulado: intenções, sem_comando, duvida, opção fora do catálogo, resposta inválida e falha do provedor
 
 ### PILOTO-REGISTRO
 

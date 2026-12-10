@@ -2,7 +2,7 @@
 nome: "Ensaio experimental de retorno com Jev"
 resumo: "Comando de texto restrito a um envio de retorno em mesa simulada por WebSocket local."
 status: "em_construcao"
-ultima_alteracao: "2026-12-07"
+ultima_alteracao: "2026-12-09"
 links_referencia: ["piloto-voz-retorno.md", "../integracoes/adapters/jev.md", "../interfaces/cli/especificacao.md", "../../arquitetura.md"]
 ---
 
@@ -14,7 +14,7 @@ links_referencia: ["piloto-voz-retorno.md", "../integracoes/adapters/jev.md", ".
 
 ## Objetivo e escopo
 
-Ensaiar uma decisão de `Choice` até a leitura do ajuste em um único envio de retorno. Esta operação experimental do M3 reaproveita o controle supervisionado da CLI. O piloto determinístico do M1 mantém sua própria interpretação.
+Ensaiar uma decisão de `Choice` até a leitura do ajuste em um único envio de retorno. Esta operação experimental do M3 reaproveita o controle supervisionado da CLI. O M1 usa o mesmo transporte para interpretar as frases do piloto, com o catálogo descrito nos [comandos do piloto](piloto-voz-retorno.md#comandos).
 
 ## Entrada e execução
 

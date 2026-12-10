@@ -14,7 +14,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 ### Decisões
 
-- [ ] **PU-04 — Configurar Jev para uso real.** Você confirmou a ativação da retenção zero em 09/12/2026 e definiu R$ 25 por mês. Falta confirmar o modelo e a autenticação, configurar o controle de gasto na conta e autorizar a prova com frases fictícias e teto próprio. _Bloqueia:_ JEV-CHOICE-ACOES, JEV-TRANSPORTE, LLM-PORTA, LLM-PROVEDOR-REAL, RETORNO-TEXTO-ACL
+- [ ] **PU-04 — Configurar Jev para uso real.** Você confirmou a ativação da retenção zero em 09/12/2026 e definiu R$ 25 por mês. Falta confirmar o modelo e a autenticação, configurar o controle de gasto na conta e autorizar a prova com frases fictícias e teto próprio. _Bloqueia:_ JEV-CHOICE-ACOES, JEV-TRANSPORTE, LLM-PORTA, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, RETORNO-TEXTO-ACL
 - [ ] **PU-07 — Diagnóstico persistente.** Você já decidiu guardar cada comando e cada ciclo no histórico local. Falta definir quem pode consultar o histórico e confirmar a limpeza de registros com mais de 30 dias na inicialização. O piloto prevê JSONL. A proposta para a operação com eventos é usar o adapter SQLite. [Registro local](especificacoes/aplicacao/piloto-voz-retorno.md#registro-local). _Bloqueia:_ INSTALADOR, PILOTO-REGISTRO
 - [ ] **PU-08 — Falhas na troca de etapa.** Definir a ordem de múltiplos vínculos de mesa e o estado da etapa em falha ou aplicação parcial. _Bloqueia:_ CADASTRO-EVENTOS, PERSIST-EVENTOS
 

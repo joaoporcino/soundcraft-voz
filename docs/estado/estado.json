@@ -6,7 +6,7 @@
     {
       "id": "M1",
       "titulo": "Piloto de voz no retorno",
-      "objetivo": "Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transcrição, e depois o controle por voz de um músico no ensaio; avaliar o acionamento e a supressão da fala com evidências.",
+      "objetivo": "Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transcrição, e depois o controle por voz de um músico no ensaio, com cada frase interpretada pelo Jev; avaliar o acionamento e a supressão da fala com evidências.",
       "criterio_saida": [
         "Fatias 1 a 5 da especificação piloto-voz-retorno concluídas conforme seus critérios e decisões aplicáveis",
         "T2, T5, T6, T8, T10 e T12 registrados com evidências; executar T1, T3, T4, T7 e T11 quando aplicáveis à solução escolhida",
@@ -28,6 +28,8 @@
         "PILOTO-TRAVAS",
         "PILOTO-DIAG-USB",
         "TRANSCRICAO-MOTOR-REAL",
+        "JEV-TRANSPORTE",
+        "LLM-PROVEDOR-REAL",
         "PILOTO-INTERPRETADOR",
         "PILOTO-DIAG-PEDAL",
         "PILOTO-CAPTURA-PEDAL",
@@ -86,7 +88,6 @@
         "EVENTO-REVISAO-DURAVEL",
         "HARNESS-RETRATO",
         "LLM-PORTA",
-        "LLM-PROVEDOR-REAL",
         "HARNESS-AVALIACAO",
         "RETORNO-TEXTO-ACL",
         "JEV-CHOICE-ACOES"
@@ -3672,17 +3673,22 @@
     },
     {
       "id": "PILOTO-INTERPRETADOR",
-      "titulo": "Interpretação determinística das frases do piloto",
+      "titulo": "Interpretação das frases do piloto pelo Jev",
       "area": "voz",
       "nivel": "contrato",
       "andamento": "proximo",
       "depende_de": [
-        "PILOTO-CONFIG"
+        "PILOTO-CONFIG",
+        "JEV-TRANSPORTE"
       ],
       "spec": [
-        "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
+        "docs/especificacoes/integracoes/adapters/jev.md"
       ],
-      "proximo_passo": "Implementar normalização e as quatro intenções, com testes de frases reais, sinônimos, ambiguidade e frase vazia"
+      "proximo_passo": "Montar o catálogo da pessoa a partir da configuração e validar a escolha do Jev com provedor simulado: intenções, sem_comando, duvida, opção fora do catálogo, resposta inválida e falha do provedor",
+      "pendencias_usuario": [
+        "PU-04"
+      ]
     },
     {
       "id": "PILOTO-CAPTURA-PEDAL",
@@ -3753,7 +3759,8 @@
       "depende_de": [
         "PILOTO-INTERPRETADOR",
         "PILOTO-REGISTRO",
-        "TRANSCRICAO-MOTOR-REAL"
+        "TRANSCRICAO-MOTOR-REAL",
+        "LLM-PROVEDOR-REAL"
       ],
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
