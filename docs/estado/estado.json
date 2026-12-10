@@ -8,11 +8,51 @@
       "titulo": "Piloto de voz no retorno",
       "objetivo": "Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transcrição, e depois o controle por voz de um músico no ensaio, com cada frase interpretada pelo Jev; avaliar o acionamento e a supressão da fala com evidências.",
       "criterio_saida": [
-        "Fatias 1 a 5 da especificação piloto-voz-retorno concluídas conforme seus critérios e decisões aplicáveis",
-        "T2, T5, T6, T8, T10 e T12 registrados com evidências; executar T1, T3, T4, T7 e T11 quando aplicáveis à solução escolhida",
-        "Protocolo e critérios de T8 definidos antes do ensaio; acerto, acionamentos indevidos e latência registrados segundo o protocolo",
-        "Nenhum comando indevido no ensaio (T12), com avaliação do músico sobre o uso comparada à operação pelo celular registrada à parte",
-        "Decisão registrada na arquitetura sobre seguir, ajustar ou abandonar a interação por voz"
+        {
+          "id": "M1-LEITURA",
+          "descricao": "Fatia 1. Validar a leitura de canal e envio, distinguir estado indisponível e comprovar recuperação e encerramento conforme o contrato da CLI.",
+          "exige": [
+            "ci",
+            "fisico"
+          ]
+        },
+        {
+          "id": "M1-CONTROLE",
+          "descricao": "Fatia 2. Verificar capacidade, escala, escopo, revisão, travas e restauração. Registrar T5, T6 e T10 com autorização específica.",
+          "exige": [
+            "ci",
+            "fisico"
+          ]
+        },
+        {
+          "id": "M1-CAPTURA",
+          "descricao": "Fatia 3. Comprovar T2 nas entradas selecionadas para o piloto, integrar captura e transcrição pela mesma porta e medir a latência sem emitir comandos.",
+          "exige": [
+            "fisico"
+          ]
+        },
+        {
+          "id": "M1-VOZ",
+          "descricao": "Fatia 4. Demonstrar a escolha do Jev integrada ao controle tipado e ao registro. Cobrir falhas e recusas por simulação e validar o provedor com autorização. Executar T7 se houver pedal.",
+          "exige": [
+            "teste_local",
+            "fisico"
+          ]
+        },
+        {
+          "id": "M1-ENSAIO",
+          "descricao": "Fatia 5. Aprovar o protocolo de T8 antes do ensaio. Registrar acerto, acionamentos indevidos e latência. Em T12, obter zero comandos indevidos e registrar separadamente a comparação do músico com o celular. Executar T1, T3, T4 e T11 quando aplicáveis.",
+          "exige": [
+            "fisico"
+          ]
+        },
+        {
+          "id": "M1-DECISAO",
+          "descricao": "Registrar na arquitetura a decisão de seguir, ajustar ou abandonar a interação por voz com base na avaliação.",
+          "exige": [
+            "documental"
+          ]
+        }
       ],
       "andamento": "em_andamento",
       "entregas": [
@@ -48,11 +88,32 @@
       "titulo": "Mute e fader por comando estruturado com ACL persistida",
       "objetivo": "A aplicação registra operações tipadas de mute e fader de canal e envio. A CLI projeta o catálogo comum, o executor verifica a ACL persistida e o adapter traduz os comandos autorizados para a mesa. A aplicação acompanha o resultado observado.",
       "criterio_saida": [
-        "Operações tipadas de mute e fader de canal e envio executáveis pela CLI a partir do catálogo da aplicação",
-        "ACL persistida em banco de arquivo aplicada antes de cada efeito",
-        "Escopo de vínculos resolvido a partir de topologia observada",
-        "Testes automatizados com transporte simulado e CI verde",
-        "Escrita física autorizada registrada com restauração observada"
+        {
+          "id": "CATALOGO-MESA",
+          "descricao": "Operações tipadas de mute e fader de canal e envio executáveis pela CLI a partir do catálogo da aplicação"
+        },
+        {
+          "id": "ACL-PERSISTIDA",
+          "descricao": "ACL persistida em banco de arquivo aplicada antes de cada efeito"
+        },
+        {
+          "id": "TOPOLOGIA-OBSERVADA",
+          "descricao": "Escopo de vínculos resolvido a partir de topologia observada"
+        },
+        {
+          "id": "CI-MESA",
+          "descricao": "Testes automatizados com transporte simulado e CI verde",
+          "exige": [
+            "ci"
+          ]
+        },
+        {
+          "id": "ESCRITA-RESTAURADA",
+          "descricao": "Escrita física autorizada registrada com restauração observada",
+          "exige": [
+            "fisico"
+          ]
+        }
       ],
       "andamento": "proximo",
       "entregas": [
@@ -74,11 +135,29 @@
       "titulo": "Comando por texto interpretado por LLM",
       "objetivo": "Texto livre é interpretado por um provedor LLM real configurado no harness e executado pelo fluxo de M2, com avaliação repetível.",
       "criterio_saida": [
-        "Provedor real composto pela porta comum do harness com política de contexto e de custo decididas",
-        "Mesmo ID e contrato de operação usados pela CLI e pelo harness no despachante autorizado de M2",
-        "Cenários repetíveis de ambiguidade, permissão e falha aprovados",
-        "Ferramenta, alvo e parâmetros verificados de forma determinística",
-        "Nenhuma ação executada sem preflight, semântica e ACL"
+        {
+          "id": "PROVEDOR-COMPOSTO",
+          "descricao": "Provedor real composto pela porta comum do harness com política de contexto e de custo decididas",
+          "exige": [
+            "fisico"
+          ]
+        },
+        {
+          "id": "DESPACHO-COMUM",
+          "descricao": "Mesmo ID e contrato de operação usados pela CLI e pelo harness no despachante autorizado de M2"
+        },
+        {
+          "id": "AVALIACAO-REPETIVEL",
+          "descricao": "Cenários repetíveis de ambiguidade, permissão e falha aprovados"
+        },
+        {
+          "id": "PARAMETROS-VERIFICADOS",
+          "descricao": "Ferramenta, alvo e parâmetros verificados de forma determinística"
+        },
+        {
+          "id": "VALIDACOES-ANTES-DO-EFEITO",
+          "descricao": "Nenhuma ação executada sem preflight, semântica e ACL"
+        }
       ],
       "andamento": "proximo",
       "entregas": [
@@ -100,10 +179,31 @@
       "titulo": "Voz para toda a equipe",
       "objetivo": "Estender o piloto aos músicos do evento com captura pela porta comum, origem de voz modelada e palavra de comando na passagem de som. A solicitação transcrita usa o fluxo autorizado de M3.",
       "criterio_saida": [
-        "Origem de voz resolvida pelo uso do microfone no evento",
-        "Palavra de comando ativa apenas na passagem, sem disparos falsos em 15 min com música (T9), conforme o roteiro de VOZ-ORIGEM",
-        "Captura pela porta comum para vários canais com detector de voz",
-        "Medição de latência registrada"
+        {
+          "id": "ORIGEM-RESOLVIDA",
+          "descricao": "Origem de voz resolvida pelo uso do microfone no evento"
+        },
+        {
+          "id": "PALAVRA-DE-COMANDO",
+          "descricao": "Palavra de comando ativa apenas na passagem, sem disparos falsos em 15 min com música (T9), conforme o roteiro de VOZ-ORIGEM",
+          "exige": [
+            "fisico"
+          ]
+        },
+        {
+          "id": "CAPTURA-MULTICANAL",
+          "descricao": "Captura pela porta comum para vários canais com detector de voz",
+          "exige": [
+            "fisico"
+          ]
+        },
+        {
+          "id": "LATENCIA-MEDIDA",
+          "descricao": "Medição de latência registrada",
+          "exige": [
+            "fisico"
+          ]
+        }
       ],
       "andamento": "proximo",
       "entregas": [
@@ -189,7 +289,7 @@
         "Correção local do fork não commitada e fora do tarball fixado"
       ],
       "bloqueio": "Cancelar connect() durante OPENING deixa a promessa pendente (caminho normal) ou a resolve sem conexão (reentrante); duas abordagens distintas já foram tentadas e a regra de duas correções para a mesma causa impede nova tentativa sem revisar o contrato de cancelamento.",
-      "proximo_passo": "Revisar o contrato de cancelamento da conexão antes de nova correção no fork; resolver a instalação do fork (npm ci falhou com ENOTEMPTY)"
+      "proximo_passo": "Revisar o contrato de cancelamento e a evidência de OPENING antes de nova alteração no fork. Isolar o diagnóstico de instalação em ambiente limpo se ENOTEMPTY reaparecer."
     },
     {
       "id": "SOUNDCRAFT-OBSERVACOES",
@@ -308,7 +408,7 @@
       "titulo": "Mute de canal pelo adapter",
       "area": "mesa",
       "nivel": "ci",
-      "andamento": "proximo",
+      "andamento": "pausado",
       "depende_de": [
         "SOUNDCRAFT-OBSERVACOES",
         "MESA-CAPACIDADE"
@@ -346,7 +446,7 @@
         "Resultado do setter desconhecido; vínculos estéreo do canal não resolvidos"
       ],
       "criterio_promocao": "mute de canal pelo adapter com o fork fixado, com leitura inicial e restauração observadas; exige PU-01 e uma mudança por vez com restauração observada por outra conexão",
-      "proximo_passo": "Compor o adapter com capacidade e ACL reais em APP-COMPOSICAO",
+      "proximo_passo": "Retomar se a solução de supressão escolhida exigir mute de canal. Nesse caso, compor a capacidade e validar o alvo, o efeito e a restauração com autorização (PU-01).",
       "pendencias_usuario": [
         "PU-01"
       ]
@@ -485,10 +585,11 @@
         "A revisão e a observação posterior não são atômicas com alterações externas, nem atribuem causalidade ao setter."
       ],
       "criterio_promocao": "Verificar fader de envio via CLI em T5 com escala e alvo combinados (PU-01 e PU-12) e restauração observada por outra conexão. Para controle geral, verificar ACL de todos os alvos afetados.",
-      "proximo_passo": "Preparar T5 com alvo, valor inicial, incremento e restauração acordados (PU-19)",
+      "proximo_passo": "Preparar T5 com alvo, valor inicial, incremento e restauração acordados (PU-19). Antes disso, fechar a fonte de capacidade; para ação relativa/desfazer, confirmar escala, limites e preservação de fração no caminho de entrada e restauração conforme PU-12.",
       "pendencias_usuario": [
         "PU-01",
-        "PU-12"
+        "PU-12",
+        "PU-19"
       ]
     },
     {
@@ -930,14 +1031,34 @@
         }
       ],
       "limitacoes": [
-        "Só retorna candidata com verificador de evidências injetado; não comprova suporte real"
+        "O controle de retorno usa a presença do par configurado como indicação de suporte. Falta compor a declaração de capacidade do alvo e tratar o estado desconhecido antes da emissão."
       ],
-      "criterio_promocao": "receber declarações de capacidade reais de uma Ui24R e ser consumido por APP-COMPOSICAO",
-      "proximo_passo": "Definir a fonte das declarações de capacidade da Ui24R para o envio do piloto e validar seu consumo na composição antes dos testes de ajuste.",
+      "criterio_promocao": "Declaração de capacidade do modelo/firmware observada e validada; consumo pela APP-COMPOSICAO com recusas determinísticas para capacidade ausente ou incompatível.",
+      "proximo_passo": "Definir e documentar a fonte confiável das declarações de capacidade do envio Ui24R; validar limites e ausência de capacidade na porta/adaptador e garantir que APP-COMPOSICAO consuma essa declaração antes de qualquer ajuste (PU-01).",
       "pendencias_usuario": [
         "PU-01"
       ],
-      "bloqueio": "Definir a fonte das declarações de capacidade da Ui24R depende de decisão e de mesa disponível (PU-01)."
+      "bloqueio": "A validação das declarações de capacidade da Ui24R depende de acesso à mesa e firmware identificados (PU-01); enquanto isso, a composição deve recusar capacidade não declarada.",
+      "rastreabilidade": [
+        {
+          "id": "CAPACIDADE-DESCONHECIDA",
+          "secao": "docs/especificacoes/integracoes/capacidade-mesa.md#avaliação-restrita-da-declaração-resolvida",
+          "codigo": [
+            "src/integracoes/capacidade-mesa.js",
+            "src/integracoes/avaliar-capacidade-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/avaliar-capacidade-mesa.test.js",
+              "cenario": "falha fechada se suporte da mesa ou adapter estiver desconhecido"
+            },
+            {
+              "arquivo": "test/integracoes/avaliar-capacidade-mesa.test.js",
+              "cenario": "evidência ausente, malformada ou não verificada não gera candidata"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "DOMINIO-ENVIO",
@@ -1282,11 +1403,11 @@
         "Ensaio só em Windows com Node 24.21; Linux e demais versões >=22.13 dependem do CI (a sonda recusa o banco se mode=rw criar arquivo)"
       ],
       "criterio_promocao": "uso em instalação real com autorização do usuário e restauração observada",
-      "proximo_passo": "Compor o banco no executável com operador e mesa reais quando houver decisão (PU-05)",
+      "proximo_passo": "Compor o banco no executável com operador local quando a frente de instalação for retomada; validar com a mesa real somente em execução autorizada (PU-01).",
       "pendencias_usuario": [
         "PU-01"
       ],
-      "bloqueio": "Compor o banco no executável com a mesa real depende da mesa autorizada para teste físico (PU-01); o operador local vem de ambiente e o primeiro administrador do script de instalação."
+      "bloqueio": "A composição/validação integrada com mesa real depende de acesso autorizado para teste físico (PU-01); operador e administrador inicial seguem o contrato já decidido."
     },
     {
       "id": "PERSIST-PESSOAS",
@@ -1998,7 +2119,9 @@
       ],
       "criterio_promocao": "validação física autorizada (PU-01) com restauração observada",
       "proximo_passo": "Subir a branch para o CI; o executável obtém operador e banco por ambiente, e a mesa depende de PU-01",
-      "pendencias_usuario": []
+      "pendencias_usuario": [
+        "PU-01"
+      ]
     },
     {
       "id": "INTERFACE-CLI",
@@ -2020,7 +2143,7 @@
         "Identidade e política de acesso para a interface administrativa permanecem sem contrato",
         "Firmware da Ui24R a registrar para a execução de leitura de 06/12."
       ],
-      "proximo_passo": "Conferir no CI os caminhos de configuração, diagnóstico e recuperação. Para T5, T6 e T10, usar a composição e as travas da fatia 2 após verificação de capacidade e escopo, com autorização específica e restauração observada (PU-01 e PU-19).",
+      "proximo_passo": "Investigar a falha intermitente prazo_supervisao em cli-leitura-e2e. Medir separadamente início do worker e espera do protocolo, conferir diagnóstico e encerramento e comprovar estabilidade no CI. Preparar T5, T6 e T10 após fechar a capacidade e o escopo da fatia 2 (PU-01, PU-19).",
       "codigo": [
         "src/interfaces/cli-leitura.js",
         "src/interfaces/soundcraft.js",
@@ -2111,12 +2234,47 @@
           "tipo": "teste_local",
           "data": "2026-12-08",
           "descricao": "Composição local do executável (banco em arquivo e operador por ambiente) e grupos de gestão e de mesa no catálogo; ver GESTAO-CADASTROS-CLI e INTERFACE-DISPATCH"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "descricao": "Em Windows e Node 24.21.0, cli-leitura-e2e reportou prazo_supervisao sob execução simultânea de verificações. Passou isolado e na segunda suíte em sequência. A causa do estouro de prazo segue em investigação.",
+          "ref": "test/interfaces/cli-leitura-e2e.test.js"
         }
       ],
-      "criterio_promocao": "Registrar o firmware e revisar o contrato de observar para liberar a leitura; verificar T5, T6 e T10 com configuração física autorizada para promover controlar-retorno",
+      "criterio_promocao": "Revisar contrato e CI da leitura, incluindo prazo_supervisao em rodada concorrente; para controlar-retorno, fechar capacidade e escopo e registrar T5, T6 e T10 autorizados, com leitura inicial e restauração observada (PU-01, PU-19).",
       "pendencias_usuario": [
         "PU-01",
-        "PU-05"
+        "PU-19"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "LEITURA-SEM-ESCRITA",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada",
+          "codigo": [
+            "src/interfaces/cli-leitura.js",
+            "src/interfaces/cli-leitura-worker.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-leitura-e2e.test.js",
+              "cenario": "CLI lê canal e envio AUX via worker sobre WebSocket local e encerra sem emitir controles"
+            }
+          ]
+        },
+        {
+          "id": "PRAZO-SEM-SUCESSO",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada",
+          "codigo": [
+            "src/interfaces/cli-leitura.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-leitura.test.js",
+              "cenario": "timeout faz escalonamento de encerramento e nunca declara sucesso"
+            }
+          ]
+        }
       ]
     },
     {
@@ -2152,7 +2310,7 @@
         "Projeções e conjuntos de gerações não possuem limite de memória",
         "A revisão do envio só cobre o estado recebido na conexão local."
       ],
-      "proximo_passo": "Conferir a capacidade e o escopo do envio na composição do piloto. Combinar com o operador T5 e a recuperação de T6 com verificação por outra conexão, mediante autorização (PU-01 e PU-19).",
+      "proximo_passo": "Fechar a leitura com revisão de gerações e encerramento. Na fatia 2, testar com dados fictícios a composição da capacidade declarada e a recusa antes de escrever quando ausente, desconhecida ou incompatível. Registrar T5 e T6 com capacidade e escopo conferidos e verificação da restauração por outra conexão (PU-01, PU-19).",
       "codigo": [
         "src/integracoes/adapters/soundcraft-ui-leitura-mesa.js",
         "src/integracoes/adapters/soundcraft-ui-observacoes-envio.js",
@@ -2271,9 +2429,30 @@
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48407285811"
         }
       ],
-      "criterio_promocao": "Revisar aderência da leitura e delimitar retenção das projeções. Para o controle, registrar T5 e T6 autorizados com firmware, restauração observada por outra conexão e nova leitura após a queda.",
+      "criterio_promocao": "Revisar aderência da leitura e retenção das projeções; integrar capacidade declarada à composição. Para controle, registrar T5 e T6 autorizados com firmware, verificação por outra conexão, restauração e nova leitura após queda (PU-01, PU-19).",
       "pendencias_usuario": [
-        "PU-01"
+        "PU-01",
+        "PU-19"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "ENCERRAMENTO-SO-COM-CLOSE",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#composição-inicial-de-leitura",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/mesa/consulta-limitada-mesa.js",
+            "src/aplicacao/composicao-consulta-leitura.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/consulta-limitada-mesa.test.js",
+              "cenario": "inicia projeção antes de connect, coleta cópias e confirma encerramento apenas com CLOSE"
+            },
+            {
+              "arquivo": "test/aplicacao/consulta-limitada-mesa.test.js",
+              "cenario": "disconnect resolvida sem evento CLOSE não comprova fechamento"
+            }
+          ]
+        }
       ]
     },
     {
@@ -2530,7 +2709,10 @@
           "descricao": "Avaliador de frases rotuladas com intérprete injetado: mede omissões, ações indevidas, duplicações, ordem, falsos positivos, respostas inválidas e latência; corpus de 14 frases em 11 categorias e 7 testes, inclusive um intérprete ingênuo que o avaliador reprova"
         }
       ],
-      "criterio_promocao": "CI verde em Windows e Linux e avaliação com o Jev após a configuração da conta e a autorização da bateria (PU-04)"
+      "criterio_promocao": "CI verde em Windows e Linux e avaliação com o Jev após a configuração da conta e a autorização da bateria (PU-04)",
+      "pendencias_usuario": [
+        "PU-04"
+      ]
     },
     {
       "id": "HARNESS-PROPOSTA-MUTE",
@@ -2575,7 +2757,7 @@
       "titulo": "Transporte Jev com validação estrutural de Choice",
       "area": "harness",
       "nivel": "ci",
-      "andamento": "pausado",
+      "andamento": "proximo",
       "spec": [
         "docs/especificacoes/integracoes/adapters/jev.md"
       ],
@@ -2617,7 +2799,7 @@
         "A amostra real cobre duas frases com uma pergunta Choice. Faltam uma avaliação representativa e a configuração da conta para uso recorrente."
       ],
       "criterio_promocao": "Executar bateria autorizada com a versão escolhida, estratégia de lote e medição de custo e latência",
-      "proximo_passo": "Confirmar versão, autenticação e controle de gasto na conta Jev (PU-04)",
+      "proximo_passo": "Após encerrar a fatia 2, confirmar versão, autenticação e controle de gasto da conta Jev e preparar bateria com frases fictícias e teto aprovado (PU-04).",
       "pendencias_usuario": [
         "PU-04"
       ]
@@ -2836,7 +3018,7 @@
       "limitacoes": [
         "Valida presença do áudio, não formato nem qualidade; cancelamento não garante interromper o motor"
       ],
-      "criterio_promocao": "Validar a rota do piloto com Whisper e consentimento por pedido no CI e medir a captura e a transcrição no cenário T2 autorizado (PU-02).",
+      "criterio_promocao": "Validar a rota do piloto com Whisper e consentimento por pedido no CI; medir captura e transcrição no cenário T2 autorizado conforme PU-02.",
       "proximo_passo": "Testar a rota do piloto com o motor Whisper pela porta existente e registrar a medição autorizada de T2.",
       "pendencias_usuario": [
         "PU-02"
@@ -2863,7 +3045,8 @@
         "src/integracoes/adapters/whisper-worker.py"
       ],
       "testes": [
-        "test/interfaces/cli-whisper.test.js"
+        "test/interfaces/cli-whisper.test.js",
+        "test/integracoes/test_whisper_worker.py"
       ],
       "evidencias": [
         {
@@ -2883,13 +3066,22 @@
           "data": "2026-12-10",
           "descricao": "O caso de uso recebe leitor e transcritor pela composição. Os testes da CLI exercitam consentimento, envio dos bytes e falhas com subprocesso simulado.",
           "ref": "test/interfaces/cli-whisper.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "descricao": "Ruff e 19 testes pytest passaram no Windows com Python 3.12.10. O worker processou WAVs sintéticos e exercitou modelo ausente, falhas e segmentação com motor substituído em teste.",
+          "ref": "test/integracoes/test_whisper_worker.py"
         }
       ],
       "limitacoes": [
         "O modelo é carregado a cada chamada. A CLI recebe WAV PCM16 mono de até 30 s a 16 ou 48 kHz"
       ],
-      "criterio_promocao": "CI verde com teste da rota CLI e adapter no Windows e no Linux",
-      "proximo_passo": "Conectar a captura de áudio pela porta de transcrição e medir qualidade e latência no equipamento do piloto com autorização (PU-02)"
+      "criterio_promocao": "Confirmar checagens Node e Python no CI. Para validação real, medir captura e transcrição no cenário T2 autorizado (PU-02).",
+      "proximo_passo": "Após fechar canal USB e configuração de captura do piloto, conectar captura local pela porta existente; medir qualidade e latência no cenário T2 autorizado (PU-02).",
+      "pendencias_usuario": [
+        "PU-02"
+      ]
     },
     {
       "id": "CAPTURA-AUDIO",
@@ -2956,12 +3148,13 @@
       "titulo": "Integração contínua em Windows e Linux",
       "area": "infra",
       "nivel": "contrato",
-      "andamento": "concluido",
+      "andamento": "proximo",
       "spec": [
         "docs/especificacoes/verificacao-documental.md"
       ],
       "codigo": [
-        ".github/workflows/ci.yml"
+        ".github/workflows/ci.yml",
+        "requirements-dev.txt"
       ],
       "evidencias": [
         {
@@ -2983,7 +3176,11 @@
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376"
         }
       ],
-      "proximo_passo": "Confirmar CI verde no main após o merge da branch estrutura-controle"
+      "proximo_passo": "Confirmar a execução de qualidade Node e Python nos dois sistemas do GitHub Actions e registrar seus links e escopo.",
+      "testes": [
+        "test/integracoes/test_whisper_worker.py",
+        "test/scripts/hooks-qualidade.test.js"
+      ]
     },
     {
       "id": "INFRA-DOCS-CHECK",
@@ -3053,15 +3250,24 @@
       "titulo": "Verificador de estado e vistas geradas",
       "area": "infra",
       "nivel": "ci",
-      "andamento": "pausado",
+      "andamento": "proximo",
       "spec": [
-        "docs/estado/README.md"
+        "docs/estado/README.md",
+        "AGENTS.md",
+        "README.md"
       ],
       "codigo": [
-        "scripts/estado.js"
+        "scripts/estado.js",
+        "package.json",
+        ".githooks/pre-commit",
+        ".githooks/pre-push",
+        ".gitattributes",
+        ".agents/skills/revisar-planejamento/SKILL.md",
+        ".agents/skills/verificar-entrega/SKILL.md"
       ],
       "testes": [
-        "test/scripts/estado.test.js"
+        "test/scripts/estado.test.js",
+        "test/scripts/hooks-qualidade.test.js"
       ],
       "evidencias": [
         {
@@ -3102,13 +3308,104 @@
           "data": "2026-12-10",
           "descricao": "O verificador rejeita dependência em marco posterior pela ordem numérica e aceita a mesma dependência quando agendada em marco anterior.",
           "ref": "test/scripts/estado.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "descricao": "50 testes de estado passaram no Windows, incluindo pendências sem vínculo, exceção de prioridade, aceite por evidência e diagnóstico sem gravação.",
+          "ref": "test/scripts/estado.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "descricao": "Sete testes de hooks em repositórios temporários no Windows. O commit foi recusado com vista fora do índice e o push local propagou falha do comando de qualidade.",
+          "ref": "test/scripts/hooks-qualidade.test.js"
         }
       ],
-      "criterio_promocao": "Integrar a branch ao main e verificar o CI do main; revisar os documentos que ainda usam o formato antigo ao tocá-los",
+      "criterio_promocao": "Confirmar no CI Windows e Linux o aceite de marcos, os vínculos de pendências, as vistas geradas e os hooks com repositórios temporários.",
       "limitacoes": [
         "Subseções de especificações e documentos alterados no checkout principal (evento.md, gestao-acesso.md) ainda usam os campos antigos de estado; migrar ao tocar cada um"
       ],
-      "proximo_passo": "Aguardar revisão e integração da branch de evidências antes do CI no main"
+      "proximo_passo": "Registrar o CI desta revisão. Na próxima revisão de marco, associar evidências revisadas aos critérios de saída e ampliar a rastreabilidade dos fluxos em trabalho.",
+      "rastreabilidade": [
+        {
+          "id": "ACEITE-DE-MARCO",
+          "secao": "docs/estado/README.md#planejamento-e-aceite-de-marcos",
+          "codigo": [
+            "scripts/estado.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/estado.test.js",
+              "cenario": "marco com entregas encerradas ainda exige aceite de cada saída"
+            },
+            {
+              "arquivo": "test/scripts/estado.test.js",
+              "cenario": "aceite exige evidência do próprio marco e distingue simulação, CI e equipamento"
+            }
+          ]
+        },
+        {
+          "id": "PENDENCIAS-E-PRIORIDADE",
+          "secao": "docs/estado/README.md#planejamento-e-aceite-de-marcos",
+          "codigo": [
+            "scripts/estado.js",
+            "package.json"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/estado.test.js",
+              "cenario": "pendências operacionais exigem vínculo, menções históricas não mudam o plano"
+            },
+            {
+              "arquivo": "test/scripts/estado.test.js",
+              "cenario": "planejamento exige próxima ação e justificativa para frente fora do menor marco aberto"
+            }
+          ]
+        },
+        {
+          "id": "HOOKS-DE-QUALIDADE",
+          "secao": "README.md#hooks-opcionais",
+          "codigo": [
+            ".githooks/pre-commit",
+            ".githooks/pre-push",
+            ".gitattributes"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/hooks-qualidade.test.js",
+              "cenario": "pre-commit chama qualidade rápida e propaga falha real do comando"
+            },
+            {
+              "arquivo": "test/scripts/hooks-qualidade.test.js",
+              "cenario": "pre-push valida HEAD limpo e propaga falha do comando"
+            },
+            {
+              "arquivo": "test/scripts/hooks-qualidade.test.js",
+              "cenario": "pre-commit exige que uma vista nova faça parte do commit"
+            }
+          ]
+        },
+        {
+          "id": "DIAGNOSTICO-SEM-GRAVACAO",
+          "secao": "docs/estado/README.md#planejamento-e-aceite-de-marcos",
+          "codigo": [
+            "scripts/estado.js",
+            ".agents/skills/revisar-planejamento/SKILL.md",
+            ".agents/skills/verificar-entrega/SKILL.md"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/estado.test.js",
+              "cenario": "diagnóstico de planejamento não grava as vistas"
+            },
+            {
+              "arquivo": "test/scripts/estado.test.js",
+              "cenario": "indicadores separam implementação, conclusão, liberação e aceite sem contar descartes"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "INFRA-EAP-DOCS",
@@ -3553,9 +3850,10 @@
         "T2 mediu apenas as entradas 19 e 20.",
         "WASAPI apresentou níveis iguais no par USB 29/30 durante a rodada de identificação."
       ],
-      "proximo_passo": "Conferir os canais do piloto definidos em PU-21 com o mapa T2. Planejar a incorporação do diagnóstico ASIO e a conferência do relatório combinado de captura e estado na próxima captura autorizada.",
+      "proximo_passo": "Depois da escolha dos músicos/canais/fontes (PU-21), reconciliar o mapa T2 já registrado, confirmar se as entradas 19/20 são as do piloto e mapear por ASIO as demais vias necessárias (PU-17); definir o relatório combinado de captura e estado antes da próxima captura autorizada.",
       "pendencias_usuario": [
-        "PU-17"
+        "PU-17",
+        "PU-21"
       ]
     },
     {
@@ -3628,7 +3926,7 @@
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
-      "proximo_passo": "Confirmar escala, teto e passo com o técnico e combinar valores e alvo do T10 (PU-12 e PU-19)",
+      "proximo_passo": "Cobrir nível fracionário, teto, passo e restauração exata. Fechar a representação de ações relativas antes da integração do interpretador. Ajuste e restauração do T10 dependem de escala e escopo confirmados (PU-12, PU-19).",
       "pendencias_usuario": [
         "PU-12",
         "PU-19"
@@ -3713,7 +4011,8 @@
       ],
       "limitacoes": [
         "A restauração cobre o último ajuste de nível confirmado da pessoa na mesma geração e revisão.",
-        "Resultado incerto consome cota e exige nova leitura do envio antes de outro ajuste."
+        "Resultado incerto consome cota e exige nova leitura do envio antes de outro ajuste.",
+        "A política para desfazer quando a ACL é revogada ou muda entre o ajuste original e a restauração ainda precisa ser definida antes de expor desfazer no fluxo autorizado."
       ],
       "criterio_promocao": "Passar no CI em Windows e Linux com frequência e desfazer pela CLI e registrar T10 autorizado com restauração observada"
     },
@@ -3722,7 +4021,7 @@
       "titulo": "Catálogo de comandos da pessoa e escolha pelo Jev",
       "area": "voz",
       "nivel": "ci",
-      "andamento": "em_andamento",
+      "andamento": "pausado",
       "depende_de": [
         "PILOTO-CONFIG",
         "PILOTO-TRAVAS",
@@ -3732,7 +4031,7 @@
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/integracoes/adapters/jev.md"
       ],
-      "proximo_passo": "Integrar o comando interpretado ao controle tipado da fatia 2. Verificar aumento, redução e desfazer, autorização, revisão e recusa de mute indisponível com mesa e provedor simulados.",
+      "proximo_passo": "Retomar após fechar a fase 2 da CLI. Integrar então escolha do Jev à sessão tipada e verificar aumento, redução, desfazer, autorização, revisão e recusa de mute indisponível com mesa e provedor simulados; a bateria real depende da configuração/autorização do Jev (PU-04).",
       "pendencias_usuario": [
         "PU-04"
       ],
@@ -3812,7 +4111,7 @@
         "Endpoint e modelo (jev-latest) provisórios até a PU-04.",
         "Nenhuma frase real foi avaliada com o Jev; acerto e latência dependem da PU-04 e do protocolo de T8."
       ],
-      "criterio_promocao": "integrar o comando à sessão de controle e executar bateria autorizada com o Jev real e frases do piloto (PU-04)"
+      "criterio_promocao": "Após a fase 2, integrar à sessão de controle e aprovar cenários simulados de aumento, redução, desfazer, autorização, revisão e falhas; promover após bateria autorizada com Jev real e frases do piloto (PU-04)."
     },
     {
       "id": "PILOTO-CAPTURA-PEDAL",
@@ -3869,7 +4168,7 @@
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/harness-interpretacao.md"
       ],
-      "proximo_passo": "Definir o formato dos registros por pedido e testar a porta de registro com eventos de interpretação, execução, recusa e cancelamento fictícios",
+      "proximo_passo": "Após estabilizar integração do interpretador, definir formato dos registros por pedido e testar a porta com eventos fictícios de interpretação, execução, recusa e cancelamento; aplicar as decisões de acesso e expurgo pendentes (PU-07).",
       "pendencias_usuario": [
         "PU-07"
       ]
@@ -3890,7 +4189,7 @@
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/avaliacoes.md"
       ],
-      "proximo_passo": "Definir protocolo e critérios de T8. Com o fluxo de voz escolhido integrado, avaliar acerto, latência, comandos indevidos e experiência em relação ao celular",
+      "proximo_passo": "Definir o protocolo e os critérios de T8 antes do ensaio. Após integrar controle, captura, transcrição, registro e Jev, medir acerto, latência e comandos indevidos e registrar a comparação com o celular (PU-20).",
       "pendencias_usuario": [
         "PU-20"
       ]

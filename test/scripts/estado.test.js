@@ -46,6 +46,76 @@ const contem = (erros, trecho) => assert.ok(erros.some((x) => x.includes(trecho)
 
 test('fixture mínima válida passa', () => assert.deepEqual(validar(), []));
 
+test('planejamento exige próxima ação e justificativa para frente fora do menor marco aberto', () => {
+  const e = fixture();
+  const ativa = ent(e, 'MESA-X');
+  delete ativa.proximo_passo;
+  contem(validarEstado(e, opcoes), 'proximo_passo');
+  ativa.proximo_passo = 'Simular falha';
+  e.marcos.unshift({ ...e.marcos[0], id: 'M10', andamento: 'proximo', entregas: ['MESA-X'] });
+  e.marcos[1].entregas = ['BASE'];
+  contem(validarEstado(e, opcoes), 'fora de M1');
+  ativa.justificativa_fora_marco = 'Destravar a leitura de BASE em M1';
+  assert.deepEqual(validarEstado(e, opcoes), []);
+  e.marcos[0].entregas = [];
+  delete ativa.justificativa_fora_marco;
+  contem(validarEstado(e, opcoes), 'fora de M1');
+});
+
+test('pendências operacionais exigem vínculo, menções históricas não mudam o plano', () => {
+  for (const campo of ['proximo_passo', 'criterio_promocao', 'bloqueio']) {
+    contem(validar((e) => { ent(e, 'MESA-X')[campo] = 'Consultar PU-01 e PU-02.'; }), 'vincule PU-02');
+  }
+  assert.deepEqual(validar((e) => { ent(e, 'MESA-X').evidencias[0].descricao = 'Antiga PU-02'; }), []);
+});
+
+test('aceite exige evidência do próprio marco e distingue simulação, CI e equipamento', () => {
+  const e = fixture();
+  const m = e.marcos[0];
+  const ev = ent(e, 'MESA-X').evidencias[0];
+  ev.id = 'LEITURA';
+  const item = { id: 'LER', descricao: 'Observar canal', exige: ['fisico'], aceite: ['LEITURA'] };
+  m.criterio_saida = [item];
+  contem(validarEstado(e, opcoes), 'aceite exige evidência fisico');
+  ev.tipo = 'fisico';
+  assert.deepEqual(validarEstado(e, opcoes), []);
+  assert.match(gerarPlano(e), /\[x\] \*\*LER\*\*/);
+  m.entregas = ['BASE'];
+  contem(validarEstado(e, opcoes), 'evidência ausente no marco');
+  m.entregas.push('MESA-X');
+  ev.tipo = 'ci';
+  item.exige = ['ci'];
+  delete ev.ref;
+  contem(validarEstado(e, opcoes), 'aceite de CI sem link');
+  ev.ref = CI_REF;
+  ent(e, 'MESA-X').evidencias.push({ ...ev });
+  contem(validarEstado(e, opcoes), 'id de evidência inválido ou duplicado');
+  ent(e, 'MESA-X').evidencias.pop();
+  m.criterio_saida.push({ ...item });
+  contem(validarEstado(e, opcoes), 'id de critério inválido ou duplicado');
+});
+
+test('marco com entregas encerradas ainda exige aceite de cada saída', () => {
+  const e = fixture();
+  e.marcos[0].andamento = 'concluido';
+  for (const entrega of e.entregas) entrega.andamento = 'concluido';
+  contem(validarEstado(e, opcoes), 'marco concluido exige aceite');
+  e.marcos[0].criterio_saida = [{ id: 'LER', descricao: 'Leitura', aceite: ['PROVA'] }];
+  contem(validarEstado(e, opcoes), 'evidência ausente no marco');
+  ent(e, 'MESA-X').evidencias[0].id = 'PROVA';
+  assert.deepEqual(validarEstado(e, opcoes), []);
+  delete e.marcos[0].entregas;
+  contem(validarEstado(e, opcoes), 'evidência ausente no marco');
+});
+
+test('indicadores separam implementação, conclusão, liberação e aceite sem contar descartes', () => {
+  const e = fixture();
+  ent(e, 'BASE').andamento = 'descartado';
+  assert.ok(gerarPlano(e).includes('| M1 | 1 | 1 | 0 | 0 | 0 | 0 | 0/1 |'));
+  ent(e, 'MESA-X').andamento = 'concluido';
+  assert.ok(gerarPlano(e).includes('| M1 | 1 | 1 | 1 | 0 | 0 | 0 | 0/1 |'));
+});
+
 test('formato diferente é erro', () => contem(validar((e) => { e.formato = 'x'; }), 'formato'));
 test('id duplicado', () => contem(validar((e) => { e.entregas[1].id = 'BASE'; }), 'id duplicado'));
 test('id fora do padrão', () => contem(validar((e) => { e.pendencias[0].id = 'PU-A'; }), 'id inválido'));
@@ -63,6 +133,7 @@ test('dependência entre marcos respeita a ordem numérica', () => {
   const e = fixture();
   const marco = e.marcos[0];
   marco.id = 'M2';
+  ent(e, 'MESA-X').andamento = 'proximo';
   marco.entregas = ['MESA-X'];
   const base = { ...marco, id: 'M10', entregas: ['BASE'] };
   e.marcos.unshift(base);
@@ -211,6 +282,14 @@ async function criarRaiz(t) {
   return raiz;
 }
 const rodar = (raiz, ...args) => spawnSync(process.execPath, [script, '--raiz', raiz, ...args], { encoding: 'utf8' });
+
+test('diagnóstico de planejamento não grava as vistas', async (t) => {
+  const raiz = await criarRaiz(t);
+  const resultado = rodar(raiz, '--planejamento');
+  assert.equal(resultado.status, 0, resultado.stderr);
+  assert.match(resultado.stdout, /M1 em foco.*PU-01/);
+  await assert.rejects(readFile(path.join(raiz, 'docs/plano-de-execucao.md')), { code: 'ENOENT' });
+});
 
 test('listarCodigoFonte lista src/**/*.js com barras', async (t) => {
   const raiz = await criarRaiz(t);

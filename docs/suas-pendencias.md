@@ -14,19 +14,19 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 ### Decisões
 
-- [ ] **PU-04 — Configurar Jev para uso real.** Você confirmou a ativação da retenção zero em 09/12/2026 e definiu R$ 25 por mês. Falta confirmar o modelo e a autenticação, configurar o controle de gasto na conta e autorizar a prova com frases fictícias e teto próprio. _Bloqueia:_ JEV-CHOICE-ACOES, JEV-TRANSPORTE, LLM-PORTA, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, RETORNO-TEXTO-ACL
+- [ ] **PU-04 — Configurar Jev para uso real.** Você confirmou a ativação da retenção zero em 09/12/2026 e definiu R$ 25 por mês. Falta confirmar o modelo e a autenticação, configurar o controle de gasto na conta e autorizar a prova com frases fictícias e teto próprio. _Bloqueia:_ HARNESS-AVALIACAO, JEV-CHOICE-ACOES, JEV-TRANSPORTE, LLM-PORTA, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, RETORNO-TEXTO-ACL
 - [ ] **PU-07 — Diagnóstico persistente.** Você já decidiu guardar cada comando e cada ciclo no histórico local. Falta definir quem pode consultar o histórico e confirmar a limpeza de registros com mais de 30 dias na inicialização. O piloto prevê JSONL. A proposta para a operação com eventos é usar o adapter SQLite. [Registro local](especificacoes/aplicacao/piloto-voz-retorno.md#registro-local). _Bloqueia:_ INSTALADOR, PILOTO-REGISTRO
 - [ ] **PU-08 — Falhas na troca de etapa.** Definir a ordem de múltiplos vínculos de mesa e o estado da etapa em falha ou aplicação parcial. _Bloqueia:_ CADASTRO-EVENTOS, PERSIST-EVENTOS
 
 ### Testes físicos
 
-- [ ] **PU-01 — Disponibilizar mesa e computador para testes físicos.** Disponibilizar a Ui24R e o computador em rede, fora de apresentação, em canal apropriado, e acompanhar cada teste: modelo e firmware, alvo e valor combinados previamente, leitura inicial e restauração observada por outra conexão. _Bloqueia:_ APP-COMPOSICAO, BANCO-LOCAL-ARQUIVO, DOMINIO-ENVIO, EXECUTOR-MUTE-ENVIO, INTERFACE-CLI, MESA-CAPACIDADE, MESA-MUTE-CONTRIBUICOES, SOUNDCRAFT-FADER-CANAL, SOUNDCRAFT-FADER-ENVIO, SOUNDCRAFT-MUTE-CANAL, SOUNDCRAFT-PONTOS-ENVIO
+- [ ] **PU-01 — Disponibilizar mesa e computador para testes físicos.** Disponibilizar a Ui24R e o computador em rede, fora de apresentação, em canal apropriado, e acompanhar cada teste: modelo e firmware, alvo e valor combinados previamente, leitura inicial e restauração observada por outra conexão. _Bloqueia:_ APP-COMPOSICAO, BANCO-LOCAL-ARQUIVO, DOMINIO-ENVIO, EXECUTOR-MUTE-ENVIO, INTERFACE-CLI, INTERFACE-DISPATCH, MESA-CAPACIDADE, MESA-MUTE-CONTRIBUICOES, SOUNDCRAFT-FADER-CANAL, SOUNDCRAFT-FADER-ENVIO, SOUNDCRAFT-MUTE-CANAL, SOUNDCRAFT-PONTOS-ENVIO
 - [ ] **PU-09 — Pan de envio em AUX estéreo.** Com a mesa e o operador, escolher canal e saídas sem uso, comparar o pan do AUX com o da master, observar os dois lados e restaurar os estados. _Bloqueia:_ SOUNDCRAFT-PAN
 - [ ] **PU-10 — Vínculos estéreo de entrada e saída.** Em momento controlado, verificar quais parâmetros dos vínculos são compartilhados e o que ocorre ao desvincular, registrando configuração inicial e final. _Bloqueia:_ SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA
 - [ ] **PU-11 — Presets, recall, patch e matriz.** Antes de qualquer ensaio, escolher operação, alvo e valores com o operador e preparar recuperação proporcional ao efeito. _Bloqueia:_ SOUNDCRAFT-FX-PATCH-MATRIZ
 - [ ] **PU-12 — Escala do fader.** Conferir com o técnico a conversão provisória de 0 a 100, o limite de -60 a 0 dB e os ajustes absolutos e relativos em canal apropriado. _Bloqueia:_ PILOTO-TRAVAS, SOUNDCRAFT-FADER-CANAL, SOUNDCRAFT-FADER-ENVIO
 - [ ] **PU-17 — Viabilidade da captura e da supressão de fala.** T1 e T3 foram confirmados pelo operador e T2 mediu entrada 19 → USB 29 e entrada 20 → USB 30. Confirmar se essas são as entradas de microfone do piloto (PU-21) e mapear por ASIO as demais vias que o piloto usar, se houver. _Bloqueia:_ PILOTO-CAPTURA-PEDAL, PILOTO-DIAG-USB, PILOTO-MUTE-FALA
-- [ ] **PU-19 — Teste de controle pela CLI.** Com a fatia de controle pronta, combinar T5, T6 e T10, incluindo alvos e valores e restauração observada. _Bloqueia:_ PILOTO-TRAVAS
+- [ ] **PU-19 — Teste de controle pela CLI.** Com a fatia de controle pronta, combinar T5, T6 e T10, incluindo alvos e valores e restauração observada. _Bloqueia:_ APP-COMPOSICAO, INTERFACE-CLI, PILOTO-TRAVAS, SOUNDCRAFT-FADER-ENVIO
 - [ ] **PU-20 — Avaliação de voz no ensaio.** Alinhar protocolo e critérios de T8 e combinar T8 e T12 com o fluxo de voz pronto. Se a solução com mute e watchdog for adotada, revisar e combinar também T4 e T11. _Bloqueia:_ PILOTO-AVALIACAO-ENSAIO, PILOTO-MUTE-FALA
 
 ### Acesso
@@ -35,9 +35,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 ### Informações
 
-- [ ] **PU-02 — Microfone master, dirigente e caminho de voz.** Informar as entradas do microfone master e do dirigente, quem pode mudar entre passagem e culto, e acompanhar a conferência microfone, mesa, driver e canal. _Bloqueia:_ CAPTURA-AUDIO, TRANSCRICAO-PORTA, VOZ-ORIGEM
+- [ ] **PU-02 — Microfone master, dirigente e caminho de voz.** Informar as entradas do microfone master e do dirigente, quem pode mudar entre passagem e culto, e acompanhar a conferência microfone, mesa, driver e canal. _Bloqueia:_ CAPTURA-AUDIO, TRANSCRICAO-MOTOR-REAL, TRANSCRICAO-PORTA, VOZ-ORIGEM
 - [ ] **PU-06 — Credenciais e dados iniciais do instalador.** Definir entradas e tratamento seguro de credenciais do instalador e dados iniciais comprovados por modelo; banco novo vazio, sem migração automática. _Bloqueia:_ INSTALADOR
-- [ ] **PU-21 — Músicos, retornos e fontes do piloto.** Informar até dois músicos, o canal do microfone e o AUX de retorno de cada um, as fontes que poderão ajustar com seus nomes falados, e o teto de nível combinado com o técnico. _Bloqueia:_ ACL-CONCESSOES, CADASTRO-INSTALACAO-JSON, ESCOLHA-RETORNO-LOCAL, PILOTO-CONFIG
+- [ ] **PU-21 — Músicos, retornos e fontes do piloto.** Informar até dois músicos, o canal do microfone e o AUX de retorno de cada um, as fontes que poderão ajustar com seus nomes falados, e o teto de nível combinado com o técnico. _Bloqueia:_ ACL-CONCESSOES, CADASTRO-INSTALACAO-JSON, ESCOLHA-RETORNO-LOCAL, PILOTO-CONFIG, PILOTO-DIAG-USB
 
 ## Resolvidas
 

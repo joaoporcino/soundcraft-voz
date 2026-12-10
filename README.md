@@ -2,7 +2,7 @@
 nome: "Soundcraft por voz — reconstrução"
 resumo: "Entrada para especificações da reconstrução e referência ao sistema anterior."
 status: "em_construcao"
-ultima_alteracao: "2026-11-30"
+ultima_alteracao: "2026-12-10"
 links_referencia: ["AGENTS.md", "docs/arquitetura.md", "docs/plano-de-execucao.md", "docs/README.md", "https://github.com/joaoporcino/soundcraft-voz/blob/sistema-anterior-final/sistema-anterior/README.md"]
 ---
 # Soundcraft por voz
@@ -11,4 +11,21 @@ O sistema será reconstruído a partir das decisões vigentes e das [especifica�
 
 O [sistema anterior](https://github.com/joaoporcino/soundcraft-voz/tree/sistema-anterior-final/sistema-anterior) está preservado somente como referência e não define requisitos da reconstrução. Seu [guia original](https://github.com/joaoporcino/soundcraft-voz/blob/sistema-anterior-final/sistema-anterior/README.md), scripts e caminhos refletem a organização antiga e podem precisar de adaptação; não execute operações físicas ou pagas sem autorização específica. Dados locais e bancos não são apagados ou migrados por esta reorganização.
 
-Verificações (as mesmas do CI): `npm test`, `npm run lint`, `npm run docs:check`, `npm run docs:map:check` e `npm run estado:check`. Depois de alterar `docs/estado/estado.json`, execute `npm run estado`; depois de alterar contratos, `npm run docs:map`.
+## Começar localmente
+
+Use Node.js 22.13 ou superior e rode `npm ci`. Consulte a CLI com `npm run soundcraft -- --help`. Para exercitar o controle com a mesa simulada, rode `node --test test/interfaces/cli-controle-e2e.test.js`. Os cenários usam loopback e cobrem ajuste, restauração e queda da conexão.
+
+Consulte `npm run planejamento` para identificar o marco atual, os aceites e as lacunas de rastreabilidade. Depois de alterar o estado, execute `npm run estado`. Para mudanças de contrato em especificações, execute `npm run docs:map`.
+
+## Qualidade
+
+- `npm run qualidade:rapida` verifica segredos, estado, documentação e mapa sem reescrever arquivos.
+- `npm run qualidade` inclui a checagem rápida, lint, aderência de todos os critérios e testes Node em sequência. Evite executar outra suíte ao mesmo tempo, pois há testes com prazo de supervisão.
+- Em ambiente virtual Python 3.12 ativado, rode `python -m pip install -r requirements-dev.txt` e `npm run qualidade:python`. O Ruff e o pytest verificam o worker com entradas sintéticas, sem baixar modelos.
+- O [CI](.github/workflows/ci.yml) executa os dois fluxos em Linux e Windows, com instalação limpa e `npm audit --audit-level=high` no fluxo Node.
+
+### Hooks opcionais
+
+Consulte `git config --show-origin --get core.hooksPath` e preserve hooks existentes. Para ativar somente neste clone sem configuração anterior, rode `git config --local core.hooksPath .githooks`. Para reverter essa ativação, use `git config --local --unset core.hooksPath`.
+
+O pre-commit roda a verificação rápida e recusa insumos de qualidade que ficaram fora do índice. O pre-push exige que a revisão enviada corresponda ao HEAD e que os insumos de qualidade estejam limpos. A validação Python roda separadamente. O CI continua obrigatório mesmo sem hooks.

@@ -32,7 +32,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [SOUNDCRAFT-FADER-ENVIO](#soundcraft-fader-envio) | Fader absoluto de envio AUX pelo adapter | ci | proximo |
 | [SOUNDCRAFT-FORK-EMPACOTAMENTO](#soundcraft-fork-empacotamento) | Fork fixado da biblioteca Soundcraft | ci | proximo |
 | [SOUNDCRAFT-FX-PATCH-MATRIZ](#soundcraft-fx-patch-matriz) | Efeitos, roteamento físico e AUX como matriz | proposto | pausado |
-| [SOUNDCRAFT-MUTE-CANAL](#soundcraft-mute-canal) | Mute de canal pelo adapter | ci | proximo |
+| [SOUNDCRAFT-MUTE-CANAL](#soundcraft-mute-canal) | Mute de canal pelo adapter | ci | pausado |
 | [SOUNDCRAFT-MUTE-ENVIO-ADAPTER](#soundcraft-mute-envio-adapter) | Adapter de mute de envio AUX | proposto | pausado |
 | [SOUNDCRAFT-OBSERVACOES](#soundcraft-observacoes) | Observação de mute e fader recebidos com geração de conexão | fisico | proximo |
 | [SOUNDCRAFT-PAN](#soundcraft-pan) | Pan de canal e de envio AUX | proposto | pausado |
@@ -82,7 +82,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [HARNESS-SEMANTICA](#harness-semantica) | Validação semântica de lote e envelope | ci | proximo |
 | [JEV-CHOICE-ACOES](#jev-choice-acoes) | Loop de interpretação com Jev Choice | simulado | proximo |
 | [JEV-RETORNO-EXPERIMENTAL](#jev-retorno-experimental) | Ensaio de texto com Jev e retorno simulado | simulado | proximo |
-| [JEV-TRANSPORTE](#jev-transporte) | Transporte Jev com validação estrutural de Choice | ci | pausado |
+| [JEV-TRANSPORTE](#jev-transporte) | Transporte Jev com validação estrutural de Choice | ci | proximo |
 | [LLM-PORTA](#llm-porta) | Porta comum de interpretação com provedores | ci | proximo |
 | [LLM-PROVEDOR-REAL](#llm-provedor-real) | Configuração da conta Jev para uso real | proposto | proximo |
 | [RETORNO-TEXTO-ACL](#retorno-texto-acl) | Ajuste de retorno por texto com concessões | simulado | proximo |
@@ -96,7 +96,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [PILOTO-CAPTURA-PEDAL](#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | pausado |
 | [PILOTO-DIAG-PEDAL](#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | pausado |
 | [PILOTO-DIAG-USB](#piloto-diag-usb) | Diagnóstico da captura USB multicanal | contrato | proximo |
-| [PILOTO-INTERPRETADOR](#piloto-interpretador) | Catálogo de comandos da pessoa e escolha pelo Jev | ci | em_andamento |
+| [PILOTO-INTERPRETADOR](#piloto-interpretador) | Catálogo de comandos da pessoa e escolha pelo Jev | ci | pausado |
 | [PILOTO-REGISTRO](#piloto-registro) | Registro local dos acionamentos do piloto | contrato | proximo |
 | [TRANSCRICAO-MOTOR-REAL](#transcricao-motor-real) | Motor real de transcrição | simulado | proximo |
 | [TRANSCRICAO-PORTA](#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo |
@@ -128,10 +128,10 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | --- | --- | --- | --- |
 | [INFRA-ADERENCIA](#infra-aderencia) | Verificação de aderência entre contrato, código e testes | simulado | proximo |
 | [INFRA-ANCORAS](#infra-ancoras) | Validação de âncoras com leitura de Markdown comum | ci | concluido |
-| [INFRA-CI](#infra-ci) | Integração contínua em Windows e Linux | contrato | concluido |
+| [INFRA-CI](#infra-ci) | Integração contínua em Windows e Linux | contrato | proximo |
 | [INFRA-DOCS-CHECK](#infra-docs-check) | Verificação documental e mapa de domínio | ci | concluido |
 | [INFRA-EAP-DOCS](#infra-eap-docs) | EAP de implementação por documento | simulado | proximo |
-| [INFRA-ESTADO](#infra-estado) | Verificador de estado e vistas geradas | ci | pausado |
+| [INFRA-ESTADO](#infra-estado) | Verificador de estado e vistas geradas | ci | proximo |
 | [INFRA-FRONTEIRAS](#infra-fronteiras) | Verificação de dependências entre camadas | ci | concluido |
 | [INFRA-HOOK-METAS](#infra-hook-metas) | Hook consultivo de revisão de metas | ci | concluido |
 | [INFRA-LINT](#infra-lint) | Lint com ESLint | ci | concluido |
@@ -163,14 +163,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/integracoes/capacidade-mesa.md](../especificacoes/integracoes/capacidade-mesa.md), [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
 - **Código:** [src/integracoes/capacidade-mesa.js](../../src/integracoes/capacidade-mesa.js), [src/integracoes/avaliar-capacidade-mesa.js](../../src/integracoes/avaliar-capacidade-mesa.js)
 - **Testes:** [test/integracoes/capacidade-mesa.test.js](../../test/integracoes/capacidade-mesa.test.js), [test/integracoes/avaliar-capacidade-mesa.test.js](../../test/integracoes/avaliar-capacidade-mesa.test.js)
+- **Critérios rastreados:** [CAPACIDADE-DESCONHECIDA](../especificacoes/integracoes/capacidade-mesa.md#avalia%C3%A7%C3%A3o-restrita-da-declara%C3%A7%C3%A3o-resolvida)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — teste_local: Registro único, ausência, ambiguidade e direção com declarações fictícias
 - **Limitações:**
-  - Só retorna candidata com verificador de evidências injetado; não comprova suporte real
-- **Critério de promoção:** receber declarações de capacidade reais de uma Ui24R e ser consumido por APP-COMPOSICAO
-- **Próximo passo:** Definir a fonte das declarações de capacidade da Ui24R para o envio do piloto e validar seu consumo na composição antes dos testes de ajuste.
-- **Bloqueio:** Definir a fonte das declarações de capacidade da Ui24R depende de decisão e de mesa disponível (PU-01).
+  - O controle de retorno usa a presença do par configurado como indicação de suporte. Falta compor a declaração de capacidade do alvo e tratar o estado desconhecido antes da emissão.
+- **Critério de promoção:** Declaração de capacidade do modelo/firmware observada e validada; consumo pela APP-COMPOSICAO com recusas determinísticas para capacidade ausente ou incompatível.
+- **Próximo passo:** Definir e documentar a fonte confiável das declarações de capacidade do envio Ui24R; validar limites e ausência de capacidade na porta/adaptador e garantir que APP-COMPOSICAO consuma essa declaração antes de qualquer ajuste (PU-01).
+- **Bloqueio:** A validação das declarações de capacidade da Ui24R depende de acesso à mesa e firmware identificados (PU-01); enquanto isso, a composição deve recusar capacidade não declarada.
 
 ### MESA-FADER-ENVIO-SIMULADO
 
@@ -283,8 +284,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - A restauração cobre o último ajuste de nível confirmado da pessoa na mesma geração e revisão.
   - Resultado incerto consome cota e exige nova leitura do envio antes de outro ajuste.
+  - A política para desfazer quando a ACL é revogada ou muda entre o ajuste original e a restauração ainda precisa ser definida antes de expor desfazer no fluxo autorizado.
 - **Critério de promoção:** Passar no CI em Windows e Linux com frequência e desfazer pela CLI e registrar T10 autorizado com restauração observada
-- **Próximo passo:** Confirmar escala, teto e passo com o técnico e combinar valores e alvo do T10 (PU-12 e PU-19)
+- **Próximo passo:** Cobrir nível fracionário, teto, passo e restauração exata. Fechar a representação de ações relativas antes da integração do interpretador. Ajuste e restauração do T10 dependem de escala e escopo confirmados (PU-12, PU-19).
 
 ### SOUNDCRAFT-CONEXAO
 
@@ -297,7 +299,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-29 — teste_local: Biblioteca 7.0.3: promessa de disconnect permaneceu pendente por 2,2 s em queda durante retry (simulado)
 - **Limitações:**
   - Correção local do fork não commitada e fora do tarball fixado
-- **Próximo passo:** Revisar o contrato de cancelamento da conexão antes de nova correção no fork; resolver a instalação do fork (npm ci falhou com ENOTEMPTY)
+- **Próximo passo:** Revisar o contrato de cancelamento e a evidência de OPENING antes de nova alteração no fork. Isolar o diagnóstico de instalação em ambiente limpo se ENOTEMPTY reaparecer.
 - **Bloqueio:** Cancelar connect() durante OPENING deixa a promessa pendente (caminho normal) ou a resolve sem conexão (reentrante); duas abordagens distintas já foram tentadas e a regra de duas correções para a mesma causa impede nova tentativa sem revisar o contrato de cancelamento.
 
 ### SOUNDCRAFT-DIAGNOSTICO-LEITURA
@@ -377,7 +379,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - A composição do piloto requer nível linear absoluto e escopo de um par; a política de ACL geral pertence a outra fatia.
   - A revisão e a observação posterior não são atômicas com alterações externas, nem atribuem causalidade ao setter.
 - **Critério de promoção:** Verificar fader de envio via CLI em T5 com escala e alvo combinados (PU-01 e PU-12) e restauração observada por outra conexão. Para controle geral, verificar ACL de todos os alvos afetados.
-- **Próximo passo:** Preparar T5 com alvo, valor inicial, incremento e restauração acordados (PU-19)
+- **Próximo passo:** Preparar T5 com alvo, valor inicial, incremento e restauração acordados (PU-19). Antes disso, fechar a fonte de capacidade; para ação relativa/desfazer, confirmar escala, limites e preservação de fração no caminho de entrada e restauração conforme PU-12.
 
 ### SOUNDCRAFT-FORK-EMPACOTAMENTO
 
@@ -409,7 +411,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### SOUNDCRAFT-MUTE-CANAL
 
 - **Título:** Mute de canal pelo adapter
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** ci / pausado
 - **Depende de:** SOUNDCRAFT-OBSERVACOES, MESA-CAPACIDADE
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/integracoes/porta-mesa.md](../especificacoes/integracoes/porta-mesa.md)
 - **Código:** [src/integracoes/adapters/soundcraft-ui-mute.js](../../src/integracoes/adapters/soundcraft-ui-mute.js)
@@ -421,7 +423,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - Resultado do setter desconhecido; vínculos estéreo do canal não resolvidos
 - **Critério de promoção:** mute de canal pelo adapter com o fork fixado, com leitura inicial e restauração observadas; exige PU-01 e uma mudança por vez com restauração observada por outra conexão
-- **Próximo passo:** Compor o adapter com capacidade e ACL reais em APP-COMPOSICAO
+- **Próximo passo:** Retomar se a solução de supressão escolhida exigir mute de canal. Nesse caso, compor a capacidade e validar o alvo, o efeito e a restauração com autorização (PU-01).
 
 ### SOUNDCRAFT-MUTE-ENVIO-ADAPTER
 
@@ -656,8 +658,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - A identidade do arquivo é conferida por caminho; troca com devolução do original dentro da janela entre a conferência e a abertura não é detectável
   - Ensaio só em Windows com Node 24.21; Linux e demais versões >=22.13 dependem do CI (a sonda recusa o banco se mode=rw criar arquivo)
 - **Critério de promoção:** uso em instalação real com autorização do usuário e restauração observada
-- **Próximo passo:** Compor o banco no executável com operador e mesa reais quando houver decisão (PU-05)
-- **Bloqueio:** Compor o banco no executável com a mesa real depende da mesa autorizada para teste físico (PU-01); o operador local vem de ambiente e o primeiro administrador do script de instalação.
+- **Próximo passo:** Compor o banco no executável com operador local quando a frente de instalação for retomada; validar com a mesa real somente em execução autorizada (PU-01).
+- **Bloqueio:** A composição/validação integrada com mesa real depende de acesso autorizado para teste físico (PU-01); operador e administrador inicial seguem o contrato já decidido.
 
 ### EVENTO-REVISAO-DURAVEL
 
@@ -896,7 +898,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### JEV-TRANSPORTE
 
 - **Título:** Transporte Jev com validação estrutural de Choice
-- **Nível/andamento:** ci / pausado
+- **Nível/andamento:** ci / proximo
 - **Especificação:** [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md)
 - **Código:** [src/integracoes/adapters/jev-transporte.js](../../src/integracoes/adapters/jev-transporte.js), [src/integracoes/adapters/jev-choice-validacao.js](../../src/integracoes/adapters/jev-choice-validacao.js)
 - **Testes:** [test/integracoes/adapters/jev-transporte.test.js](../../test/integracoes/adapters/jev-transporte.test.js), [test/integracoes/adapters/jev-choice-validacao.test.js](../../test/integracoes/adapters/jev-choice-validacao.test.js), [test/integracoes/porta-transporte-jev.test.js](../../test/integracoes/porta-transporte-jev.test.js), [test/integracoes/porta-jev-choice.test.js](../../test/integracoes/porta-jev-choice.test.js)
@@ -908,7 +910,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - A amostra real cobre duas frases com uma pergunta Choice. Faltam uma avaliação representativa e a configuração da conta para uso recorrente.
 - **Critério de promoção:** Executar bateria autorizada com a versão escolhida, estratégia de lote e medição de custo e latência
-- **Próximo passo:** Confirmar versão, autenticação e controle de gasto na conta Jev (PU-04)
+- **Próximo passo:** Após encerrar a fatia 2, confirmar versão, autenticação e controle de gasto da conta Jev e preparar bateria com frases fictícias e teto aprovado (PU-04).
 
 ### LLM-PORTA
 
@@ -968,7 +970,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** proposto / proximo
 - **Depende de:** PILOTO-INTERPRETADOR, PILOTO-REGISTRO, TRANSCRICAO-MOTOR-REAL, LLM-PROVEDOR-REAL
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/avaliacoes.md](../avaliacoes.md)
-- **Próximo passo:** Definir protocolo e critérios de T8. Com o fluxo de voz escolhido integrado, avaliar acerto, latência, comandos indevidos e experiência em relação ao celular
+- **Próximo passo:** Definir o protocolo e os critérios de T8 antes do ensaio. Após integrar controle, captura, transcrição, registro e Jev, medir acerto, latência e comandos indevidos e registrar a comparação com o celular (PU-20).
 
 ### PILOTO-CAPTURA-PEDAL
 
@@ -998,12 +1000,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - T2 mediu apenas as entradas 19 e 20.
   - WASAPI apresentou níveis iguais no par USB 29/30 durante a rodada de identificação.
-- **Próximo passo:** Conferir os canais do piloto definidos em PU-21 com o mapa T2. Planejar a incorporação do diagnóstico ASIO e a conferência do relatório combinado de captura e estado na próxima captura autorizada.
+- **Próximo passo:** Depois da escolha dos músicos/canais/fontes (PU-21), reconciliar o mapa T2 já registrado, confirmar se as entradas 19/20 são as do piloto e mapear por ASIO as demais vias necessárias (PU-17); definir o relatório combinado de captura e estado antes da próxima captura autorizada.
 
 ### PILOTO-INTERPRETADOR
 
 - **Título:** Catálogo de comandos da pessoa e escolha pelo Jev
-- **Nível/andamento:** ci / em_andamento
+- **Nível/andamento:** ci / pausado
 - **Depende de:** PILOTO-CONFIG, PILOTO-TRAVAS, JEV-TRANSPORTE
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md)
 - **Código:** [src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js](../../src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js), [src/aplicacao/composicao-escolha-comando-jev.js](../../src/aplicacao/composicao-escolha-comando-jev.js), [src/integracoes/adapters/jev-escolha-comando.js](../../src/integracoes/adapters/jev-escolha-comando.js)
@@ -1017,8 +1019,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - Endpoint e modelo (jev-latest) provisórios até a PU-04.
   - Nenhuma frase real foi avaliada com o Jev; acerto e latência dependem da PU-04 e do protocolo de T8.
-- **Critério de promoção:** integrar o comando à sessão de controle e executar bateria autorizada com o Jev real e frases do piloto (PU-04)
-- **Próximo passo:** Integrar o comando interpretado ao controle tipado da fatia 2. Verificar aumento, redução e desfazer, autorização, revisão e recusa de mute indisponível com mesa e provedor simulados.
+- **Critério de promoção:** Após a fase 2, integrar à sessão de controle e aprovar cenários simulados de aumento, redução, desfazer, autorização, revisão e falhas; promover após bateria autorizada com Jev real e frases do piloto (PU-04).
+- **Próximo passo:** Retomar após fechar a fase 2 da CLI. Integrar então escolha do Jev à sessão tipada e verificar aumento, redução, desfazer, autorização, revisão e recusa de mute indisponível com mesa e provedor simulados; a bateria real depende da configuração/autorização do Jev (PU-04).
 
 ### PILOTO-REGISTRO
 
@@ -1026,7 +1028,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** contrato / proximo
 - **Depende de:** PILOTO-INTERPRETADOR
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
-- **Próximo passo:** Definir o formato dos registros por pedido e testar a porta de registro com eventos de interpretação, execução, recusa e cancelamento fictícios
+- **Próximo passo:** Após estabilizar integração do interpretador, definir formato dos registros por pedido e testar a porta com eventos fictícios de interpretação, execução, recusa e cancelamento; aplicar as decisões de acesso e expurgo pendentes (PU-07).
 
 ### TRANSCRICAO-MOTOR-REAL
 
@@ -1035,15 +1037,16 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** TRANSCRICAO-PORTA
 - **Especificação:** [docs/especificacoes/integracoes/transcritor-audio.md](../especificacoes/integracoes/transcritor-audio.md), [docs/especificacoes/integracoes/adapters/whisper.md](../especificacoes/integracoes/adapters/whisper.md)
 - **Código:** [requirements-whisper.txt](../../requirements-whisper.txt), [src/aplicacao/casos-de-uso/voz/transcrever-arquivo-local.js](../../src/aplicacao/casos-de-uso/voz/transcrever-arquivo-local.js), [src/aplicacao/composicao-transcricao-local.js](../../src/aplicacao/composicao-transcricao-local.js), [src/integracoes/adapters/whisper-local.js](../../src/integracoes/adapters/whisper-local.js), [src/integracoes/adapters/whisper-worker.py](../../src/integracoes/adapters/whisper-worker.py)
-- **Testes:** [test/interfaces/cli-whisper.test.js](../../test/interfaces/cli-whisper.test.js)
+- **Testes:** [test/interfaces/cli-whisper.test.js](../../test/interfaces/cli-whisper.test.js), [test/integracoes/test_whisper_worker.py](../../test/integracoes/test_whisper_worker.py)
 - **Evidências:**
   - 2026-12-07 — teste_local: A CLI passa WAV ao adapter pelo caso de uso e cobre recusa sem autorização, silêncio, erros do motor e prazo com subprocesso simulado (`test/interfaces/cli-whisper.test.js`)
   - 2026-12-07 — teste_local: CLI com Python 3.12, faster-whisper 1.2.1, PyAV 16.1.0 e modelo base em CPU no Windows: transcreveu a frase sintética em português e retornou sem_fala para WAV silencioso (`docs/especificacoes/integracoes/adapters/whisper.md`)
   - 2026-12-10 — teste_local: O caso de uso recebe leitor e transcritor pela composição. Os testes da CLI exercitam consentimento, envio dos bytes e falhas com subprocesso simulado. (`test/interfaces/cli-whisper.test.js`)
+  - 2026-12-10 — teste_local: Ruff e 19 testes pytest passaram no Windows com Python 3.12.10. O worker processou WAVs sintéticos e exercitou modelo ausente, falhas e segmentação com motor substituído em teste. (`test/integracoes/test_whisper_worker.py`)
 - **Limitações:**
   - O modelo é carregado a cada chamada. A CLI recebe WAV PCM16 mono de até 30 s a 16 ou 48 kHz
-- **Critério de promoção:** CI verde com teste da rota CLI e adapter no Windows e no Linux
-- **Próximo passo:** Conectar a captura de áudio pela porta de transcrição e medir qualidade e latência no equipamento do piloto com autorização (PU-02)
+- **Critério de promoção:** Confirmar checagens Node e Python no CI. Para validação real, medir captura e transcrição no cenário T2 autorizado (PU-02).
+- **Próximo passo:** Após fechar canal USB e configuração de captura do piloto, conectar captura local pela porta existente; medir qualidade e latência no cenário T2 autorizado (PU-02).
 
 ### TRANSCRICAO-PORTA
 
@@ -1057,7 +1060,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-29 — teste_local: Consentimento antes do motor, silêncio, falha, cancelamento e origem inválida sem ação
 - **Limitações:**
   - Valida presença do áudio, não formato nem qualidade; cancelamento não garante interromper o motor
-- **Critério de promoção:** Validar a rota do piloto com Whisper e consentimento por pedido no CI e medir a captura e a transcrição no cenário T2 autorizado (PU-02).
+- **Critério de promoção:** Validar a rota do piloto com Whisper e consentimento por pedido no CI; medir captura e transcrição no cenário T2 autorizado conforme PU-02.
 - **Próximo passo:** Testar a rota do piloto com o motor Whisper pela porta existente e registrar a medição autorizada de T2.
 
 ### VOZ-ORIGEM
@@ -1078,6 +1081,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/arquitetura.md](../arquitetura.md)
 - **Código:** [src/integracoes/adapters/soundcraft-ui-leitura-mesa.js](../../src/integracoes/adapters/soundcraft-ui-leitura-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacoes-envio.js](../../src/integracoes/adapters/soundcraft-ui-observacoes-envio.js), [src/aplicacao/casos-de-uso/mesa/consulta-limitada-mesa.js](../../src/aplicacao/casos-de-uso/mesa/consulta-limitada-mesa.js), [src/aplicacao/casos-de-uso/mesa/executar-ajustes-supervisionados.js](../../src/aplicacao/casos-de-uso/mesa/executar-ajustes-supervisionados.js), [src/integracoes/adapters/soundcraft-ui-sessao-leitura.js](../../src/integracoes/adapters/soundcraft-ui-sessao-leitura.js), [src/aplicacao/composicao-controle-retorno.js](../../src/aplicacao/composicao-controle-retorno.js), [src/aplicacao/composicao-consulta-leitura.js](../../src/aplicacao/composicao-consulta-leitura.js)
 - **Testes:** [test/integracoes/adapters/soundcraft-ui-leitura-mesa.test.js](../../test/integracoes/adapters/soundcraft-ui-leitura-mesa.test.js), [test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js](../../test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js), [test/aplicacao/consulta-limitada-mesa.test.js](../../test/aplicacao/consulta-limitada-mesa.test.js), [test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js](../../test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js)
+- **Critérios rastreados:** [ENCERRAMENTO-SO-COM-CLOSE](../especificacoes/aplicacao/piloto-voz-retorno.md#composi%C3%A7%C3%A3o-inicial-de-leitura)
 - **Evidências:**
   - 2026-12-03 — teste_local: Composição de leitura de mute e fader de canal testada com fork fixado e WebSocket falso, incluindo reconexão e parada
   - 2026-12-03 — ci: CI Windows e Linux do commit 3d4ed90 com composição de leitura de canal e fork simulado ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47123952354](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47123952354))
@@ -1101,8 +1105,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Fontes de canal e envio têm ciclos de assinatura separados; consolidar sem perder isolamento e testes
   - Projeções e conjuntos de gerações não possuem limite de memória
   - A revisão do envio só cobre o estado recebido na conexão local.
-- **Critério de promoção:** Revisar aderência da leitura e delimitar retenção das projeções. Para o controle, registrar T5 e T6 autorizados com firmware, restauração observada por outra conexão e nova leitura após a queda.
-- **Próximo passo:** Conferir a capacidade e o escopo do envio na composição do piloto. Combinar com o operador T5 e a recuperação de T6 com verificação por outra conexão, mediante autorização (PU-01 e PU-19).
+- **Critério de promoção:** Revisar aderência da leitura e retenção das projeções; integrar capacidade declarada à composição. Para controle, registrar T5 e T6 autorizados com firmware, verificação por outra conexão, restauração e nova leitura após queda (PU-01, PU-19).
+- **Próximo passo:** Fechar a leitura com revisão de gerações e encerramento. Na fatia 2, testar com dados fictícios a composição da capacidade declarada e a recusa antes de escrever quando ausente, desconhecida ou incompatível. Registrar T5 e T6 com capacidade e escopo conferidos e verificação da restauração por outra conexão (PU-01, PU-19).
 
 ### ESCOLHA-RETORNO-LOCAL
 
@@ -1177,6 +1181,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/indice.md](../especificacoes/interfaces/indice.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/interfaces/cli-leitura.js](../../src/interfaces/cli-leitura.js), [src/interfaces/soundcraft.js](../../src/interfaces/soundcraft.js), [src/interfaces/cli-leitura-worker.js](../../src/interfaces/cli-leitura-worker.js), [src/interfaces/cli-piloto.js](../../src/interfaces/cli-piloto.js), [src/interfaces/cli-catalogo.js](../../src/interfaces/cli-catalogo.js), [src/aplicacao/catalogo-operacoes-piloto.js](../../src/aplicacao/catalogo-operacoes-piloto.js)
 - **Testes:** [test/interfaces/cli-leitura.test.js](../../test/interfaces/cli-leitura.test.js), [test/interfaces/cli-leitura-e2e.test.js](../../test/interfaces/cli-leitura-e2e.test.js), [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js)
+- **Critérios rastreados:** [LEITURA-SEM-ESCRITA](../especificacoes/aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada), [PRAZO-SEM-SUCESSO](../especificacoes/aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada)
 - **Evidências:**
   - 2026-12-03 — teste_local: CLI de leitura testada com processos e transporte simulados, inclusive encerramento de filho Node pendente
   - 2026-12-03 — ci: CI Windows e Linux do commit 23d4ec9 para CLI de leitura supervisionada ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47134888336](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47134888336))
@@ -1191,13 +1196,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-07 — teste_local: O executável publicou validar-config no catálogo, com ajuda e formatos texto e JSON. (`test/interfaces/cli-catalogo.test.js`)
   - 2026-12-07 — teste_local: A consulta de controlar-retorno acrescentou motivo a escopo_negado e conservou a saída publicada dos pedidos de escrita. (`test/interfaces/cli-controle-e2e.test.js`)
   - 2026-12-08 — teste_local: Composição local do executável (banco em arquivo e operador por ambiente) e grupos de gestão e de mesa no catálogo; ver GESTAO-CADASTROS-CLI e INTERFACE-DISPATCH
+  - 2026-12-10 — teste_local: Em Windows e Node 24.21.0, cli-leitura-e2e reportou prazo_supervisao sob execução simultânea de verificações. Passou isolado e na segunda suíte em sequência. A causa do estouro de prazo segue em investigação. (`test/interfaces/cli-leitura-e2e.test.js`)
 - **Limitações:**
   - Em observar, código zero confirma encerramento; o JSON informa se cada campo foi observado
   - Em controlar-retorno, a operação usa o arquivo de configuração do piloto e atua em um envio de nível por comando
   - Identidade e política de acesso para a interface administrativa permanecem sem contrato
   - Firmware da Ui24R a registrar para a execução de leitura de 06/12.
-- **Critério de promoção:** Registrar o firmware e revisar o contrato de observar para liberar a leitura; verificar T5, T6 e T10 com configuração física autorizada para promover controlar-retorno
-- **Próximo passo:** Conferir no CI os caminhos de configuração, diagnóstico e recuperação. Para T5, T6 e T10, usar a composição e as travas da fatia 2 após verificação de capacidade e escopo, com autorização específica e restauração observada (PU-01 e PU-19).
+- **Critério de promoção:** Revisar contrato e CI da leitura, incluindo prazo_supervisao em rodada concorrente; para controlar-retorno, fechar capacidade e escopo e registrar T5, T6 e T10 autorizados, com leitura inicial e restauração observada (PU-01, PU-19).
+- **Próximo passo:** Investigar a falha intermitente prazo_supervisao em cli-leitura-e2e. Medir separadamente início do worker e espera do protocolo, conferir diagnóstico e encerramento e comprovar estabilidade no CI. Preparar T5, T6 e T10 após fechar a capacidade e o escopo da fatia 2 (PU-01, PU-19).
 
 ### INTERFACE-DISPATCH
 
@@ -1308,14 +1314,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INFRA-CI
 
 - **Título:** Integração contínua em Windows e Linux
-- **Nível/andamento:** contrato / concluido
+- **Nível/andamento:** contrato / proximo
 - **Especificação:** [docs/especificacoes/verificacao-documental.md](../especificacoes/verificacao-documental.md)
-- **Código:** [.github/workflows/ci.yml](../../.github/workflows/ci.yml)
+- **Código:** [.github/workflows/ci.yml](../../.github/workflows/ci.yml), [requirements-dev.txt](../../requirements-dev.txt)
+- **Testes:** [test/integracoes/test_whisper_worker.py](../../test/integracoes/test_whisper_worker.py), [test/scripts/hooks-qualidade.test.js](../../test/scripts/hooks-qualidade.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — ci: CI do commit 1f83d88 passou em Windows e Linux após correção de CRLF na conferência do mapa ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46153844268](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46153844268))
   - 2026-11-30 — ci: CI em Windows e Linux no commit 36efa13 da branch estrutura-controle, com lint, docs:check, docs:map:check, estado:check e npm test ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376))
-- **Próximo passo:** Confirmar CI verde no main após o merge da branch estrutura-controle
+- **Próximo passo:** Confirmar a execução de qualidade Node e Python nos dois sistemas do GitHub Actions e registrar seus links e escopo.
 
 ### INFRA-DOCS-CHECK
 
@@ -1346,10 +1353,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INFRA-ESTADO
 
 - **Título:** Verificador de estado e vistas geradas
-- **Nível/andamento:** ci / pausado
-- **Especificação:** [docs/estado/README.md](README.md)
-- **Código:** [scripts/estado.js](../../scripts/estado.js)
-- **Testes:** [test/scripts/estado.test.js](../../test/scripts/estado.test.js)
+- **Nível/andamento:** ci / proximo
+- **Especificação:** [docs/estado/README.md](README.md), [AGENTS.md](../../AGENTS.md), [README.md](../../README.md)
+- **Código:** [scripts/estado.js](../../scripts/estado.js), [package.json](../../package.json), [.githooks/pre-commit](../../.githooks/pre-commit), [.githooks/pre-push](../../.githooks/pre-push), [.gitattributes](../../.gitattributes), [.agents/skills/revisar-planejamento/SKILL.md](../../.agents/skills/revisar-planejamento/SKILL.md), [.agents/skills/verificar-entrega/SKILL.md](../../.agents/skills/verificar-entrega/SKILL.md)
+- **Testes:** [test/scripts/estado.test.js](../../test/scripts/estado.test.js), [test/scripts/hooks-qualidade.test.js](../../test/scripts/hooks-qualidade.test.js)
+- **Critérios rastreados:** [ACEITE-DE-MARCO](README.md#planejamento-e-aceite-de-marcos), [PENDENCIAS-E-PRIORIDADE](README.md#planejamento-e-aceite-de-marcos), [HOOKS-DE-QUALIDADE](../../README.md#hooks-opcionais), [DIAGNOSTICO-SEM-GRAVACAO](README.md#planejamento-e-aceite-de-marcos)
 - **Evidências:**
   - 2026-11-30 — teste_local: 33 testes do verificador e gerador; estado:check e docs:check passam com o estado.json real
   - 2026-11-30 — teste_local: Sistema anterior retirado da árvore (tag sistema-anterior-final), documentação legada movida para docs/historico/sistema-anterior e auditoria da biblioteca extraída para docs/referencias; 525 testes, lint, docs, mapa e estado passam
@@ -1358,10 +1366,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-03 — ci: CI Windows e Linux do commit 4bbc15c para revisão e dispensa de validação real ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47121004122](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47121004122))
   - 2026-12-03 — teste_local: O verificador rejeita dependência que vem depois da entrega dentro do mesmo marco. A suíte de estado passou com o caso de regressão. (`test/scripts/estado.test.js`)
   - 2026-12-10 — teste_local: O verificador rejeita dependência em marco posterior pela ordem numérica e aceita a mesma dependência quando agendada em marco anterior. (`test/scripts/estado.test.js`)
+  - 2026-12-10 — teste_local: 50 testes de estado passaram no Windows, incluindo pendências sem vínculo, exceção de prioridade, aceite por evidência e diagnóstico sem gravação. (`test/scripts/estado.test.js`)
+  - 2026-12-10 — teste_local: Sete testes de hooks em repositórios temporários no Windows. O commit foi recusado com vista fora do índice e o push local propagou falha do comando de qualidade. (`test/scripts/hooks-qualidade.test.js`)
 - **Limitações:**
   - Subseções de especificações e documentos alterados no checkout principal (evento.md, gestao-acesso.md) ainda usam os campos antigos de estado; migrar ao tocar cada um
-- **Critério de promoção:** Integrar a branch ao main e verificar o CI do main; revisar os documentos que ainda usam o formato antigo ao tocá-los
-- **Próximo passo:** Aguardar revisão e integração da branch de evidências antes do CI no main
+- **Critério de promoção:** Confirmar no CI Windows e Linux o aceite de marcos, os vínculos de pendências, as vistas geradas e os hooks com repositórios temporários.
+- **Próximo passo:** Registrar o CI desta revisão. Na próxima revisão de marco, associar evidências revisadas aos critérios de saída e ampliar a rastreabilidade dos fluxos em trabalho.
 
 ### INFRA-FRONTEIRAS
 

@@ -10,26 +10,40 @@ links_referencia: ["estado/estado.json","estado/README.md","estado/entregas.md",
 
 Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json); não editar à mão. Formato em [estado/README.md](estado/README.md). Detalhes, evidências e limitações de cada entrega em [estado/entregas.md](estado/entregas.md); o que depende de você em [suas-pendencias.md](suas-pendencias.md).
 
+## Indicadores por marco
+
+| Marco | Entregas | Implementadas | Concluídas | Liberadas | Com rastreabilidade | Bloqueadas | Critérios aceitos |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| M1 | 25 | 17 | 0 | 0 | 6 | 1 | 0/6 |
+| M2 | 11 | 11 | 1 | 0 | 3 | 6 | 0/5 |
+| M3 | 11 | 10 | 0 | 0 | 1 | 0 | 0/5 |
+| M4 | 2 | 0 | 0 | 0 | 0 | 0 | 0/4 |
+
+Implementada indica nível simulado ou superior. As colunas se sobrepõem. O aceite exige revisão das evidências de cada critério.
+
+**M1 em foco** · Pendências abertas vinculadas ao trabalho restante — PU-01, PU-02, PU-04, PU-07, PU-10, PU-12, PU-17, PU-18, PU-19, PU-20, PU-21.
+
+Entregas com código ainda sem critérios rastreados em M1 — MESA-UI-WS-SIMULADA, SOUNDCRAFT-FORK-EMPACOTAMENTO, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-DIAGNOSTICO-LEITURA, PILOTO-CONFIG, SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA, TRANSCRICAO-PORTA, TRANSCRICAO-MOTOR-REAL, JEV-TRANSPORTE, SOUNDCRAFT-MUTE-CANAL.
+
 ## Em andamento
 
-Limite: 3 simultâneas (3 em andamento).
+Limite: 3 simultâneas (2 em andamento).
 
 | ID | Título | Nível | Próximo passo |
 | --- | --- | --- | --- |
-| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | Conferir a capacidade e o escopo do envio na composição do piloto. Combinar com o operador T5 e a recuperação de T6 com verificação por outra conexão, mediante autorização (PU-01 e PU-19). |
-| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | fisico | Conferir no CI os caminhos de configuração, diagnóstico e recuperação. Para T5, T6 e T10, usar a composição e as travas da fatia 2 após verificação de capacidade e escopo, com autorização específica e restauração observada (PU-01 e PU-19). |
-| [PILOTO-INTERPRETADOR](estado/entregas.md#piloto-interpretador) | Catálogo de comandos da pessoa e escolha pelo Jev | ci | Integrar o comando interpretado ao controle tipado da fatia 2. Verificar aumento, redução e desfazer, autorização, revisão e recusa de mute indisponível com mesa e provedor simulados. |
+| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | Fechar a leitura com revisão de gerações e encerramento. Na fatia 2, testar com dados fictícios a composição da capacidade declarada e a recusa antes de escrever quando ausente, desconhecida ou incompatível. Registrar T5 e T6 com capacidade e escopo conferidos e verificação da restauração por outra conexão (PU-01, PU-19). |
+| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | fisico | Investigar a falha intermitente prazo_supervisao em cli-leitura-e2e. Medir separadamente início do worker e espera do protocolo, conferir diagnóstico e encerramento e comprovar estabilidade no CI. Preparar T5, T6 e T10 após fechar a capacidade e o escopo da fatia 2 (PU-01, PU-19). |
 
 ## Bloqueados
 
 | ID | Título | Bloqueio | Pendências do usuário |
 | --- | --- | --- | --- |
-| [BANCO-LOCAL-ARQUIVO](estado/entregas.md#banco-local-arquivo) | Banco local SQLite em arquivo | Compor o banco no executável com a mesa real depende da mesa autorizada para teste físico (PU-01); o operador local vem de ambiente e o primeiro administrador do script de instalação. | PU-01 |
+| [BANCO-LOCAL-ARQUIVO](estado/entregas.md#banco-local-arquivo) | Banco local SQLite em arquivo | A composição/validação integrada com mesa real depende de acesso autorizado para teste físico (PU-01); operador e administrador inicial seguem o contrato já decidido. | PU-01 |
 | [CADASTRO-INSTALACAO-JSON](estado/entregas.md#cadastro-instalacao-json) | Cadastro e consulta da instalação em JSON | O próximo passo exige os dados do piloto: músicos, canais, AUX de retorno, fontes e teto de nível (PU-21). | PU-21 |
 | [DOMINIO-ENVIO](estado/entregas.md#dominio-envio) | Intenções puras de nível e mute de envio | O domínio e a generalização para canal e envio estão prontos e testados; consumir a capacidade real da Ui24R depende da mesa para teste físico e da fonte das declarações de capacidade (PU-01). | PU-01 |
 | [ESCOLHA-RETORNO-LOCAL](estado/entregas.md#escolha-retorno-local) | Cadastro de músicos e escolha local de retorno | O próximo passo exige os dados do piloto: músicos, canais, AUX de retorno, fontes e teto de nível (PU-21). | PU-21 |
 | [EXECUTOR-MUTE-ENVIO](estado/entregas.md#executor-mute-envio) | Executor isolado de mute de envio | Executor pronto e verde no CI; compor a porta real do adapter exige mesa autorizada para teste físico (PU-01). | PU-01 |
-| [MESA-CAPACIDADE](estado/entregas.md#mesa-capacidade) | Avaliação de capacidade declarada da mesa | Definir a fonte das declarações de capacidade da Ui24R depende de decisão e de mesa disponível (PU-01). | PU-01 |
+| [MESA-CAPACIDADE](estado/entregas.md#mesa-capacidade) | Avaliação de capacidade declarada da mesa | A validação das declarações de capacidade da Ui24R depende de acesso à mesa e firmware identificados (PU-01); enquanto isso, a composição deve recusar capacidade não declarada. | PU-01 |
 | [SOUNDCRAFT-CONEXAO](estado/entregas.md#soundcraft-conexao) | Cancelamento e encerramento da conexão no fork | Cancelar connect() durante OPENING deixa a promessa pendente (caminho normal) ou a resolve sem conexão (reentrante); duas abordagens distintas já foram tentadas e a regra de duas correções para a mesma causa impede nova tentativa sem revisar o contrato de cancelamento. |  |
 | [SOUNDCRAFT-FADER-CANAL](estado/entregas.md#soundcraft-fader-canal) | Fader principal de canal pelo adapter | O que resta (vínculos do canal, capacidade e escala do fader com a mesa real) depende de mesa disponível para teste físico (PU-01) e da decisão sobre a escala do fader (PU-12); a parte independente foi composta com ACL na CLI sobre porta simulada (EXECUTOR-MUTE-ENVIO, INTERFACE-DISPATCH). | PU-01, PU-12 |
 
@@ -41,11 +55,12 @@ Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transc
 
 **Critérios de saída:**
 
-- Fatias 1 a 5 da especificação piloto-voz-retorno concluídas conforme seus critérios e decisões aplicáveis
-- T2, T5, T6, T8, T10 e T12 registrados com evidências; executar T1, T3, T4, T7 e T11 quando aplicáveis à solução escolhida
-- Protocolo e critérios de T8 definidos antes do ensaio; acerto, acionamentos indevidos e latência registrados segundo o protocolo
-- Nenhum comando indevido no ensaio (T12), com avaliação do músico sobre o uso comparada à operação pelo celular registrada à parte
-- Decisão registrada na arquitetura sobre seguir, ajustar ou abandonar a interação por voz
+- [ ] **M1-LEITURA** — Fatia 1. Validar a leitura de canal e envio, distinguir estado indisponível e comprovar recuperação e encerramento conforme o contrato da CLI. (Evidência exigida — ci, fisico)
+- [ ] **M1-CONTROLE** — Fatia 2. Verificar capacidade, escala, escopo, revisão, travas e restauração. Registrar T5, T6 e T10 com autorização específica. (Evidência exigida — ci, fisico)
+- [ ] **M1-CAPTURA** — Fatia 3. Comprovar T2 nas entradas selecionadas para o piloto, integrar captura e transcrição pela mesma porta e medir a latência sem emitir comandos. (Evidência exigida — fisico)
+- [ ] **M1-VOZ** — Fatia 4. Demonstrar a escolha do Jev integrada ao controle tipado e ao registro. Cobrir falhas e recusas por simulação e validar o provedor com autorização. Executar T7 se houver pedal. (Evidência exigida — teste_local, fisico)
+- [ ] **M1-ENSAIO** — Fatia 5. Aprovar o protocolo de T8 antes do ensaio. Registrar acerto, acionamentos indevidos e latência. Em T12, obter zero comandos indevidos e registrar separadamente a comparação do músico com o celular. Executar T1, T3, T4 e T11 quando aplicáveis. (Evidência exigida — fisico)
+- [ ] **M1-DECISAO** — Registrar na arquitetura a decisão de seguir, ajustar ou abandonar a interação por voz com base na avaliação. (Evidência exigida — documental)
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
@@ -64,14 +79,14 @@ Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transc
 | [PILOTO-DIAG-USB](estado/entregas.md#piloto-diag-usb) | Diagnóstico da captura USB multicanal | contrato | proximo |
 | [TRANSCRICAO-PORTA](estado/entregas.md#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo |
 | [TRANSCRICAO-MOTOR-REAL](estado/entregas.md#transcricao-motor-real) | Motor real de transcrição | simulado | proximo |
-| [JEV-TRANSPORTE](estado/entregas.md#jev-transporte) | Transporte Jev com validação estrutural de Choice | ci | pausado |
-| [PILOTO-INTERPRETADOR](estado/entregas.md#piloto-interpretador) | Catálogo de comandos da pessoa e escolha pelo Jev | ci | em_andamento |
+| [JEV-TRANSPORTE](estado/entregas.md#jev-transporte) | Transporte Jev com validação estrutural de Choice | ci | proximo |
+| [PILOTO-INTERPRETADOR](estado/entregas.md#piloto-interpretador) | Catálogo de comandos da pessoa e escolha pelo Jev | ci | pausado |
 | [PILOTO-DIAG-PEDAL](estado/entregas.md#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | pausado |
 | [PILOTO-CAPTURA-PEDAL](estado/entregas.md#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | pausado |
 | [PILOTO-REGISTRO](estado/entregas.md#piloto-registro) | Registro local dos acionamentos do piloto | contrato | proximo |
 | [LLM-PROVEDOR-REAL](estado/entregas.md#llm-provedor-real) | Configuração da conta Jev para uso real | proposto | proximo |
 | [SOUNDCRAFT-MUTE-ENVIO-ADAPTER](estado/entregas.md#soundcraft-mute-envio-adapter) | Adapter de mute de envio AUX | proposto | pausado |
-| [SOUNDCRAFT-MUTE-CANAL](estado/entregas.md#soundcraft-mute-canal) | Mute de canal pelo adapter | ci | proximo |
+| [SOUNDCRAFT-MUTE-CANAL](estado/entregas.md#soundcraft-mute-canal) | Mute de canal pelo adapter | ci | pausado |
 | [PILOTO-MUTE-FALA](estado/entregas.md#piloto-mute-fala) | Mute enquanto fala, com watchdog | proposto | pausado |
 | [PILOTO-AVALIACAO-ENSAIO](estado/entregas.md#piloto-avaliacao-ensaio) | Avaliação de voz no ensaio | proposto | proximo |
 
@@ -81,11 +96,11 @@ A aplicação registra operações tipadas de mute e fader de canal e envio. A C
 
 **Critérios de saída:**
 
-- Operações tipadas de mute e fader de canal e envio executáveis pela CLI a partir do catálogo da aplicação
-- ACL persistida em banco de arquivo aplicada antes de cada efeito
-- Escopo de vínculos resolvido a partir de topologia observada
-- Testes automatizados com transporte simulado e CI verde
-- Escrita física autorizada registrada com restauração observada
+- [ ] **CATALOGO-MESA** — Operações tipadas de mute e fader de canal e envio executáveis pela CLI a partir do catálogo da aplicação
+- [ ] **ACL-PERSISTIDA** — ACL persistida em banco de arquivo aplicada antes de cada efeito
+- [ ] **TOPOLOGIA-OBSERVADA** — Escopo de vínculos resolvido a partir de topologia observada
+- [ ] **CI-MESA** — Testes automatizados com transporte simulado e CI verde (Evidência exigida — ci)
+- [ ] **ESCRITA-RESTAURADA** — Escrita física autorizada registrada com restauração observada (Evidência exigida — fisico)
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
@@ -107,11 +122,11 @@ Texto livre é interpretado por um provedor LLM real configurado no harness e ex
 
 **Critérios de saída:**
 
-- Provedor real composto pela porta comum do harness com política de contexto e de custo decididas
-- Mesmo ID e contrato de operação usados pela CLI e pelo harness no despachante autorizado de M2
-- Cenários repetíveis de ambiguidade, permissão e falha aprovados
-- Ferramenta, alvo e parâmetros verificados de forma determinística
-- Nenhuma ação executada sem preflight, semântica e ACL
+- [ ] **PROVEDOR-COMPOSTO** — Provedor real composto pela porta comum do harness com política de contexto e de custo decididas (Evidência exigida — fisico)
+- [ ] **DESPACHO-COMUM** — Mesmo ID e contrato de operação usados pela CLI e pelo harness no despachante autorizado de M2
+- [ ] **AVALIACAO-REPETIVEL** — Cenários repetíveis de ambiguidade, permissão e falha aprovados
+- [ ] **PARAMETROS-VERIFICADOS** — Ferramenta, alvo e parâmetros verificados de forma determinística
+- [ ] **VALIDACOES-ANTES-DO-EFEITO** — Nenhuma ação executada sem preflight, semântica e ACL
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
@@ -133,10 +148,10 @@ Estender o piloto aos músicos do evento com captura pela porta comum, origem de
 
 **Critérios de saída:**
 
-- Origem de voz resolvida pelo uso do microfone no evento
-- Palavra de comando ativa apenas na passagem, sem disparos falsos em 15 min com música (T9), conforme o roteiro de VOZ-ORIGEM
-- Captura pela porta comum para vários canais com detector de voz
-- Medição de latência registrada
+- [ ] **ORIGEM-RESOLVIDA** — Origem de voz resolvida pelo uso do microfone no evento
+- [ ] **PALAVRA-DE-COMANDO** — Palavra de comando ativa apenas na passagem, sem disparos falsos em 15 min com música (T9), conforme o roteiro de VOZ-ORIGEM (Evidência exigida — fisico)
+- [ ] **CAPTURA-MULTICANAL** — Captura pela porta comum para vários canais com detector de voz (Evidência exigida — fisico)
+- [ ] **LATENCIA-MEDIDA** — Medição de latência registrada (Evidência exigida — fisico)
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
@@ -148,4 +163,6 @@ Estender o piloto aos músicos do evento com captura pela porta comum, origem de
 | ID | Título | Nível | Depende de |
 | --- | --- | --- | --- |
 | [INFRA-ADERENCIA](estado/entregas.md#infra-aderencia) | Verificação de aderência entre contrato, código e testes | simulado | INFRA-ESTADO, JEV-TRANSPORTE |
+| [INFRA-CI](estado/entregas.md#infra-ci) | Integração contínua em Windows e Linux | contrato |  |
 | [INFRA-EAP-DOCS](estado/entregas.md#infra-eap-docs) | EAP de implementação por documento | simulado | INFRA-ESTADO |
+| [INFRA-ESTADO](estado/entregas.md#infra-estado) | Verificador de estado e vistas geradas | ci |  |

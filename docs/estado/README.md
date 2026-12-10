@@ -54,7 +54,9 @@ Antes de marcar uma entrega como `liberado`, registrar em `revisao_aderencia` co
       "id": "M1",
       "titulo": "texto curto",
       "objetivo": "resultado utilizável que o marco entrega",
-      "criterio_saida": ["critério verificável"],
+      "criterio_saida": [
+        {"id": "LEITURA", "descricao": "critério verificável", "exige": ["ci"], "aceite": ["CI-LEITURA"]}
+      ],
       "andamento": "proximo | em_andamento | concluido",
       "entregas": ["ID-ENTREGA"]
     }
@@ -74,7 +76,7 @@ Antes de marcar uma entrega como `liberado`, registrar em `revisao_aderencia` co
         { "id": "CRITERIO-X", "secao": "docs/especificacoes/...md#criterio", "codigo": ["src/..."], "testes": [{ "arquivo": "test/...", "cenario": "nome exato do teste" }] }
       ],
       "evidencias": [
-        { "tipo": "ci | teste_local | fisico | documental", "data": "AAAA-MM-DD", "descricao": "texto curto", "ref": "commit, URL ou caminho (opcional, obrigatório para ci)" }
+        { "id": "CI-LEITURA", "tipo": "ci | teste_local | fisico | documental", "data": "AAAA-MM-DD", "descricao": "texto curto", "ref": "commit, URL ou caminho (opcional, obrigatório para ci)" }
       ],
       "limitacoes": ["limitação específica desta entrega"],
       "bloqueio": "obrigatório se bloqueado",
@@ -99,6 +101,15 @@ Antes de marcar uma entrega como `liberado`, registrar em `revisao_aderencia` co
 ```
 
 Campos de lista vazios podem ser omitidos. Caminhos são relativos à raiz do repositório. A ordem de `marcos[].entregas` é a ordem de execução; o marco atual é o primeiro não concluído.
+
+## Planejamento e aceite de marcos
+
+`npm run planejamento` valida o estado e mostra um diagnóstico sem gravar arquivos. O plano separa entregas implementadas (nível ≥ `simulado`), concluídas, liberadas, com rastreabilidade e bloqueadas. Cada coluna conta entregas do marco sem as descartadas. O aceite conta critérios de saída. Nenhum desses indicadores substitui os demais.
+
+- Registre cada critério com `id` único no marco e `descricao`. Texto simples continua válido como critério pendente. A lista opcional `exige` especifica os tipos mínimos de evidência do critério segundo o contrato.
+- Após revisar o resultado, dê um `id` globalmente único à evidência da entrega e informe os IDs em `aceite`. Ambos os IDs seguem o padrão de entrega. Omitir `aceite` mantém o critério pendente. Um aceite exige referências distintas, de entregas do próprio marco, com os tipos exigidos. Evidência de CI usada no aceite exige o link da execução. Um marco concluído exige aceite de todos os critérios e entregas encerradas. O verificador confere vínculos. Cabe à revisão confirmar cenário, versão, resultado e aplicabilidade.
+- Toda entrega ativa precisa de `proximo_passo`. Fora do marco atual, registre em `justificativa_fora_marco` o pedido explícito ou o impedimento que ela resolve. A exceção não aumenta o limite de trabalho.
+- Vincule em `pendencias_usuario` cada PU citada em `bloqueio`, `proximo_passo` ou `criterio_promocao`. Mantenha menções históricas nas evidências. Revise as pendências abertas antes de planejar uma validação.
 
 `depende_de` registra pré-requisitos da entrega. Uma integração posterior registra as dependências dela. Por exemplo, a composição do harness depende da porta comum de interpretação e do transporte que ela usa. O transporte também pode ser usado pelo piloto antes dessa composição.
 

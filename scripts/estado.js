@@ -20,12 +20,16 @@ const ID_PENDENCIA = /^PU-\d+$/;
 
 const CAMPOS_RAIZ = ['formato', 'atualizado_em', 'limite_em_andamento', 'marcos', 'entregas', 'pendencias'];
 const CAMPOS_MARCO = ['id', 'titulo', 'objetivo', 'criterio_saida', 'andamento', 'entregas'];
-const CAMPOS_ENTREGA = ['id', 'titulo', 'area', 'nivel', 'andamento', 'depende_de', 'spec', 'codigo', 'testes', 'rastreabilidade', 'evidencias', 'limitacoes', 'bloqueio', 'criterio_promocao', 'proximo_passo', 'pendencias_usuario', 'dispensa_validacao_real', 'revisao_aderencia'];
-const CAMPOS_EVIDENCIA = ['tipo', 'data', 'descricao', 'ref'];
+const CAMPOS_ENTREGA = ['id', 'titulo', 'area', 'nivel', 'andamento', 'depende_de', 'spec', 'codigo', 'testes', 'rastreabilidade', 'evidencias', 'limitacoes', 'bloqueio', 'criterio_promocao', 'proximo_passo', 'pendencias_usuario', 'dispensa_validacao_real', 'revisao_aderencia', 'justificativa_fora_marco'];
+const CAMPOS_EVIDENCIA = ['id', 'tipo', 'data', 'descricao', 'ref'];
 const CAMPOS_PENDENCIA = ['id', 'tipo', 'titulo', 'descricao', 'estado', 'resolucao'];
 
 const texto = (v) => typeof v === 'string' && v.trim() !== '';
 const objeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const linkCI = (ref) => typeof ref === 'string' && /^https:\/\/github\.com\/[^/]+\/[^/]+\/actions\/runs\/\d+(?:[/?#]|$)/.test(ref);
+const marcoAtual = (marcos) => marcos.filter((m) => objeto(m) && m.andamento !== 'concluido')
+  .sort((a, b) => Number(String(a.id).slice(1)) - Number(String(b.id).slice(1)))[0];
+const aceito = (criterio) => Boolean(criterio?.aceite?.length);
 /** Caminho relativo à raiz do repositório, com barras normais e sem sair dela. */
 const caminhoRelativo = (p) => !/^\/|^[a-z]:|\\/i.test(p) &&!p.split('/').some((parte) => parte === '..' || parte === '.' || parte === '');
 
@@ -162,7 +166,7 @@ export function validarEstado(estado, { raiz = process.cwd(), existe, codigoFont
     desconhecidos(m, CAMPOS_MARCO, c);
     textoObrig(m, 'titulo', c);
     textoObrig(m, 'objetivo', c);
-    listaTextos(m, 'criterio_saida', c, { naoVazia: true });
+    if (!Array.isArray(m.criterio_saida) || !m.criterio_saida.length) erro(`${c}.criterio_saida`, 'lista obrigatória não vazia');
     enumeracao(m, 'andamento', ANDAMENTOS_MARCO, c);
     for (const id of listaTextos(m, 'entregas', c)) {
       if (!idsEntrega.has(id)) erro(`${c}.entregas`, `entrega inexistente: ${id}`);
@@ -176,6 +180,8 @@ export function validarEstado(estado, { raiz = process.cwd(), existe, codigoFont
   const codigoListado = new Set();
   let emAndamento = 0;
   const grafo = new Map();
+  const evidenciasPorId = new Map();
+  const atual = marcoAtual(marcos);
   entregas.forEach((e, i) => {
     if (!objeto(e)) return;
     const c = `entregas[${nome(e, i)}]`;
@@ -184,7 +190,14 @@ export function validarEstado(estado, { raiz = process.cwd(), existe, codigoFont
     enumeracao(e, 'area', AREAS, c);
     enumeracao(e, 'nivel', NIVEIS, c);
     enumeracao(e, 'andamento', ANDAMENTOS, c);
-    if (e.andamento === 'em_andamento') emAndamento++;
+    if (e.andamento === 'em_andamento') {
+      emAndamento++;
+      textoObrig(e, 'proximo_passo', c);
+      if (atual && marcoDaEntrega.get(e.id) !== atual.id && !texto(e.justificativa_fora_marco)) {
+        erro(`${c}.justificativa_fora_marco`, `trabalho fora de ${atual.id} exige pedido ou impedimento documentado`);
+      }
+    }
+    if (e.justificativa_fora_marco !== undefined && !texto(e.justificativa_fora_marco)) erro(c, 'justificativa_fora_marco deve ser texto não vazio');
 
     const deps = listaTextos(e, 'depende_de', c);
     if (texto(e.id)) grafo.set(e.id, deps);
@@ -226,6 +239,10 @@ export function validarEstado(estado, { raiz = process.cwd(), existe, codigoFont
       const ce = `${c}.evidencias[${j}]`;
       if (!objeto(ev)) { erro(ce, 'deve ser um objeto'); return; }
       desconhecidos(ev, CAMPOS_EVIDENCIA, ce);
+      if (ev.id !== undefined) {
+        if (!texto(ev.id) || !ID_ENTREGA.test(ev.id) || evidenciasPorId.has(ev.id)) erro(ce, 'id de evidência inválido ou duplicado');
+        else evidenciasPorId.set(ev.id, { entrega: e.id, evidencia: ev });
+      }
       enumeracao(ev, 'tipo', TIPOS_EVIDENCIA, ce);
       if (!dataValida(ev.data)) erro(`${ce}.data`, 'data inválida (esperado AAAA-MM-DD)');
       textoObrig(ev, 'descricao', ce);
@@ -240,7 +257,7 @@ export function validarEstado(estado, { raiz = process.cwd(), existe, codigoFont
       if (caminhos.testes.length === 0) erro(`${c}.testes`, `nível ${e.nivel} exige testes não vazio`);
     }
     if (nivel >= NIVEIS.indexOf('ci')) {
-      const ok = evObjetos.some((ev) => ev.tipo === 'ci' && typeof ev.ref === 'string' && ev.ref.startsWith('https://github.com/') && ev.ref.includes('/actions/runs/'));
+      const ok = evObjetos.some((ev) => ev.tipo === 'ci' && linkCI(ev.ref));
       if (!ok) erro(`${c}.evidencias`, `nível ${e.nivel} exige evidência ci com ref de execução do GitHub Actions (https://github.com/.../actions/runs/...)`);
     }
     if ((e.nivel === 'fisico' || (e.nivel === 'liberado' && !texto(e.dispensa_validacao_real)))
@@ -253,16 +270,52 @@ export function validarEstado(estado, { raiz = process.cwd(), existe, codigoFont
       erro(`${c}.criterio_promocao`, `obrigatório em nível ${e.nivel} com andamento ${e.andamento}`);
     }
 
-    for (const id of listaTextos(e, 'pendencias_usuario', c)) {
+    const vinculadas = listaTextos(e, 'pendencias_usuario', c);
+    for (const id of vinculadas) {
       if (!idsPend.has(id)) erro(`${c}.pendencias_usuario`, `pendência inexistente: ${id}`);
+    }
+    for (const campo of ['bloqueio', 'criterio_promocao', 'proximo_passo']) {
+      if (!texto(e[campo])) continue;
+      for (const id of new Set(e[campo].match(/\bPU-\d+\b/g))) {
+        if (!vinculadas.includes(id)) erro(`${c}.${campo}`, `vincule ${id} em pendencias_usuario`);
+      }
     }
   });
 
   marcos.forEach((m, i) => {
-    if (!objeto(m) || !Array.isArray(m.entregas)) return;
+    if (!objeto(m)) return;
+    const ids = Array.isArray(m.entregas) ? m.entregas : [];
     const c = `marcos[${nome(m, i)}]`;
-    const posteriores = new Set(m.entregas);
-    for (const id of m.entregas) {
+    const criterios = new Set();
+    if (Array.isArray(m.criterio_saida)) m.criterio_saida.forEach((item, j) => {
+      const campo = `${c}.criterio_saida[${j}]`;
+      if (m.andamento === 'concluido' && !aceito(item)) erro(campo, 'marco concluido exige aceite');
+      if (texto(item)) return;
+      if (!objeto(item)) { erro(campo, 'critério de saída inválido'); return; }
+      desconhecidos(item, ['id', 'descricao', 'exige', 'aceite'], campo);
+      textoObrig(item, 'descricao', campo);
+      if (!texto(item.id) || !ID_ENTREGA.test(item.id) || criterios.has(item.id)) erro(campo, 'id de critério inválido ou duplicado');
+      criterios.add(item.id);
+      const exige = listaTextos(item, 'exige', campo);
+      if (exige.some((tipo) => !TIPOS_EVIDENCIA.includes(tipo))) erro(campo, 'tipo de evidência inválido em exige');
+      if (item.aceite === undefined) return;
+      const refs = listaTextos(item, 'aceite', campo, { naoVazia: true });
+      if (new Set(refs).size !== refs.length) erro(campo, 'aceite com evidência repetida');
+      const tipos = new Set();
+      for (const ref of refs) {
+        const registro = evidenciasPorId.get(ref);
+        if (!registro || !ids.includes(registro.entrega)) {
+          erro(campo, `evidência ausente no marco: ${ref}`);
+          continue;
+        }
+        const { tipo, ref: origem } = registro.evidencia;
+        if (tipo === 'ci' && !linkCI(origem)) erro(campo, `aceite de CI sem link de execução: ${ref}`);
+        tipos.add(tipo);
+      }
+      for (const tipo of exige) if (!tipos.has(tipo)) erro(campo, `aceite exige evidência ${tipo}`);
+    });
+    const posteriores = new Set(ids);
+    for (const id of ids) {
       posteriores.delete(id);
       for (const dep of grafo.get(id) ?? []) {
         if (posteriores.has(dep)) erro(`${c}.entregas`, `${id} deve vir depois de sua dependência ${dep}`);
@@ -337,6 +390,37 @@ function cabecalho(nome, resumo, data, refs) {
   return ['---', `nome: ${JSON.stringify(nome)}`, `resumo: ${JSON.stringify(resumo)}`, 'status: "em_construcao"', `ultima_alteracao: ${JSON.stringify(data)}`, `links_referencia: ${JSON.stringify(refs)}`, '---'].join('\n');
 }
 
+export function diagnosticarPlanejamento(estado) {
+  const mapa = new Map(estado.entregas.map((e) => [e.id, e]));
+  const atual = marcoAtual(estado.marcos);
+  const linhas = estado.marcos.map((m) => {
+    const escopo = (m.entregas ?? []).map((id) => mapa.get(id)).filter((e) => e.andamento !== 'descartado');
+    const contar = (predicado) => escopo.filter(predicado).length;
+    return [m.id, escopo.length, contar((e) => NIVEIS.indexOf(e.nivel) >= NIVEIS.indexOf('simulado')),
+      contar((e) => e.andamento === 'concluido'), contar((e) => e.nivel === 'liberado'),
+      contar((e) => e.rastreabilidade?.length), contar((e) => e.andamento === 'bloqueado'),
+      `${m.criterio_saida.filter(aceito).length}/${m.criterio_saida.length}`];
+  });
+  const resumo = tabela(['Marco', 'Entregas', 'Implementadas', 'Concluídas', 'Liberadas', 'Com rastreabilidade', 'Bloqueadas', 'Critérios aceitos'], linhas);
+  const itens = [resumo, 'Implementada indica nível simulado ou superior. As colunas se sobrepõem. O aceite exige revisão das evidências de cada critério.'];
+  if (atual) {
+    const abertas = new Set((estado.pendencias ?? []).filter((p) => p.estado === 'aberta').map((p) => p.id));
+    const escopo = (atual.entregas ?? []).map((id) => mapa.get(id)).filter((e) => !['descartado', 'concluido'].includes(e.andamento));
+    const pus = new Set(escopo.flatMap((e) => e.pendencias_usuario ?? []).filter((id) => abertas.has(id)));
+    const semRastro = escopo.filter((e) => e.codigo?.length && !e.rastreabilidade?.length);
+    itens.push(`**${atual.id} em foco** · Pendências abertas vinculadas ao trabalho restante — ${[...pus].sort().join(', ') || 'nenhuma'}.`);
+    if (semRastro.length) itens.push(`Entregas com código ainda sem critérios rastreados em ${atual.id} — ${semRastro.map((e) => e.id).join(', ')}.`);
+  }
+  return itens.join('\n\n');
+}
+
+function linhaCriterio(criterio) {
+  if (texto(criterio)) return `- [ ] ${criterio}`;
+  const detalhe = aceito(criterio) ? `Aceite em ${criterio.aceite.join(', ')}`
+    : criterio.exige?.length ? `Evidência exigida — ${criterio.exige.join(', ')}` : '';
+  return `- [${aceito(criterio) ? 'x' : ' '}] **${criterio.id}** — ${criterio.descricao}${detalhe ? ` (${detalhe})` : ''}`;
+}
+
 export function gerarPlano(estado) {
   const entregas = estado.entregas ?? [];
   const mapa = new Map(entregas.map((e) => [e.id, e]));
@@ -346,6 +430,7 @@ export function gerarPlano(estado) {
   out.push('# Plano de execução');
   out.push('Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json); não editar à mão. Formato em [estado/README.md](estado/README.md). Detalhes, evidências e limitações de cada entrega em [estado/entregas.md](estado/entregas.md); o que depende de você em [suas-pendencias.md](suas-pendencias.md).');
 
+  out.push('## Indicadores por marco', diagnosticarPlanejamento(estado));
   const andamento = entregas.filter((e) => e.andamento === 'em_andamento').sort(porId);
   out.push(`## Em andamento\n\nLimite: ${estado.limite_em_andamento} simultâneas (${andamento.length} em andamento).`);
   out.push(andamento.length ? tabela(['ID', 'Título', 'Nível', 'Próximo passo'], andamento.map((e) => [linkCelula(e.id), e.titulo, e.nivel, e.proximo_passo ?? ''])) : 'Nenhuma.');
@@ -356,7 +441,7 @@ export function gerarPlano(estado) {
 
   out.push('## Marcos');
   for (const m of estado.marcos ?? []) {
-    const bloco = [`### ${m.id} — ${m.titulo} (${m.andamento})`, m.objetivo, '**Critérios de saída:**', (m.criterio_saida ?? []).map((c) => `- ${c}`).join('\n')];
+    const bloco = [`### ${m.id} — ${m.titulo} (${m.andamento})`, m.objetivo, '**Critérios de saída:**', m.criterio_saida.map(linhaCriterio).join('\n')];
     const ids = m.entregas ?? [];
     if (ids.length) bloco.push(tabela(['ID', 'Título', 'Nível', 'Andamento'], ids.map((id) => [linkCelula(id), mapa.get(id)?.titulo, mapa.get(id)?.nivel, mapa.get(id)?.andamento])));
     out.push(bloco.join('\n\n'));
@@ -392,6 +477,7 @@ export function gerarEntregas(estado) {
     item('Título', e.titulo);
     item('Nível/andamento', `${e.nivel} / ${e.andamento}`);
     item('Depende de', (e.depende_de ?? []).join(', '));
+    item('Trabalho fora do marco', e.justificativa_fora_marco);
     item('Especificação', links(e.spec ?? []));
     item('Código', links(e.codigo ?? []));
     item('Testes', links(e.testes ?? []));
@@ -402,7 +488,7 @@ export function gerarEntregas(estado) {
       l.push('- **Evidências:**');
       for (const ev of e.evidencias) {
         const ref = ev.ref ? ` (${ehUrl(ev.ref) ? `[${ev.ref}](${ev.ref})` : `\`${ev.ref}\``})` : '';
-        l.push(`  - ${ev.data} — ${ev.tipo}: ${ev.descricao}${ref}`);
+        l.push(`  - ${ev.id ? `**${ev.id}** · ` : ''}${ev.data} — ${ev.tipo}: ${ev.descricao}${ref}`);
       }
     }
     if ((e.limitacoes ?? []).length) {
@@ -462,6 +548,7 @@ export function executar(argv, raiz) {
   }
   const invalidos = validarEstado(estado, { raiz });
   if (invalidos.length) return { codigo: 1, saida, erros: invalidos };
+  if (argv.includes('--planejamento')) return { codigo: 0, saida: [diagnosticarPlanejamento(estado)], erros };
 
   const arquivoReadme = 'docs/README.md';
   let readme;

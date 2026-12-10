@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+# O comando lê a árvore de trabalho. Evite aprovar insumos que diferem do índice.
+set -- src test scripts docs vendor .githooks .github package.json package-lock.json \
+  'requirements*.txt' eslint.config.js .gitignore .gitattributes AGENTS.md README.md
+if ! git diff --cached --quiet -- && {
+  ! git diff --quiet -- "$@" || [ -n "$(git ls-files --others --exclude-standard -- "$@")" ]
+}; then
+  printf '%s\n' 'pre-commit: há alterações staged e unstaged em arquivos de qualidade.' 'Finalize ou separe essas alterações para que o resultado testado corresponda ao commit.' >&2
+  exit 1
+fi
+
+npm run qualidade:rapida

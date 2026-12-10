@@ -2,7 +2,7 @@
 nome: "Regras do projeto"
 resumo: "Regras operacionais para agentes e pessoas: fontes de verdade, fluxo de cada mudança, estado estruturado, definição de pronto e limites de segurança."
 status: "em_construcao"
-ultima_alteracao: "2026-12-09"
+ultima_alteracao: "2026-12-10"
 links_referencia: ["docs/estado/README.md", "docs/plano-de-execucao.md", "docs/arquitetura.md", "docs/especificacoes/dominio/formato.md", "docs/especificacoes/interfaces/cli/especificacao.md"]
 ---
 # Regras do projeto
@@ -36,7 +36,7 @@ O sistema anterior foi retirado da árvore em 30/11/2026: o código está na tag
 
 ## Definição de pronto
 
-- [ ] `npm test`, `npm run lint`, `npm run docs:check`, `npm run docs:map:check`, `npm run estado:check` e `npm run segredos:check` passam.
+- [ ] Rode `npm run qualidade` sem outra suíte concorrente. O comando reúne segredos, estado, documentação, mapa, lint, aderência completa e testes Node. Para alterações no Python ou em sua validação, rode também `npm run qualidade:python`. [Ambiente e CI](README.md#qualidade).
 - [ ] Mudanças que cruzam camadas ou módulos têm imports, contratos das portas e responsabilidades conferidos contra a [arquitetura](docs/arquitetura.md#verificação-executável-das-fronteiras). Rastreie um fluxo da entrada ao efeito e execute `npm run aderencia:check` para os critérios vinculados. O lint executa as regras de dependência incluídas em `npm run arquitetura:check`.
 - [ ] `estado.json` reflete o nível **comprovado**; vistas geradas atualizadas.
 - [ ] Contratos alterados: `npm run docs:map` executado e mapa incluído.
@@ -50,12 +50,14 @@ O sistema anterior foi retirado da árvore em 30/11/2026: o código está na tag
 - O nível já informa o que não foi validado. **Não repita avisos genéricos** ("não comprova efeito físico", "sem ACL real") em código, commits, especificações ou estado. Em `limitacoes`, registre só limitações específicas e acionáveis.
 - Componente experimental precisa de `criterio_promocao` verificável: o que o leva ao próximo nível ou ao descarte. Código sem consumidor nem critério não deve ser criado.
 - No máximo `limite_em_andamento` entregas em `em_andamento`. Termine ou pause antes de abrir outra.
+- Ao replanejar, rode `npm run planejamento`. Vincule as PU citadas nos próximos passos, bloqueios e critérios de promoção. Justifique uma frente ativa fora do marco. Para encerrar um marco, confira o aceite de cada saída com evidências do cenário previsto.
+- Ao mudar fluxos críticos de escrita, acesso, interpretação ou recuperação, vincule o comportamento alterado a um critério em `rastreabilidade` e verifique o caso de recusa ou falha. Registre instabilidades mesmo quando uma repetição passar.
 - Mesma causa, duas abordagens sem sucesso: pare, marque `bloqueado` com a causa e o que foi tentado, e siga para outra entrega.
 - Pendência do usuário só é `resolvida` com confirmação ou evidência dele.
 
 ## Especificações
 
-- Todo Markdown do projeto tem o cabeçalho YAML de [`formato.md`](docs/especificacoes/dominio/formato.md).
+- Use o cabeçalho YAML de [`formato.md`](docs/especificacoes/dominio/formato.md) nos documentos do projeto. Arquivos `SKILL.md` seguem o formato próprio das skills.
 - Contratos de dados seguem o padrão versionado `soundcraft.entidade.v1` de `formato.md`: campos, tipos, obrigatoriedade, valores, relações e regras explícitos; identificadores estáveis; decisões provisórias marcadas como tais. Exemplos JSON ilustram, não substituem o contrato.
 - Especificação de funcionalidade relevante é criada ou atualizada **antes** do código, com o [modelo](docs/especificacoes/modelo.md). Mudança pequena dispensa documento próprio: basta a entrada no estado.
 - A seção `## Situação atual` de especificações da reconstrução contém apenas `- Entregas: ID, ID` (IDs existentes em `estado.json`). Ao tocar uma especificação que ainda usa os campos antigos (`Estado`, `Integração`, `Validação`), migre-a para esse formato.
@@ -79,6 +81,7 @@ O sistema anterior foi retirado da árvore em 30/11/2026: o código está na tag
 ## Organização do trabalho
 
 - Skills devem respeitar os contratos, as decisões e as fontes deste repositório. Use-as dentro do escopo solicitado.
+- Use [revisar-planejamento](.agents/skills/revisar-planejamento/SKILL.md) para priorizar ou fechar marcos e [verificar-entrega](.agents/skills/verificar-entrega/SKILL.md) para revisar promoção, aderência ou falhas intermitentes.
 - Metas (`goal`): use a skill [modelar-metas](.agents/skills/modelar-metas/SKILL.md). Toda meta cita os IDs de entrega ou marco que pretende avançar e o nível que pretende atingir.
 - Delegação: tarefas simples e independentes podem ir para subagentes (preferir Luna quando disponível), com escopo, arquivos e critério verificáveis; o agente principal integra e revisa. Não delegue dados sensíveis sem necessidade.
 - Pesquisa de integração: siga o fluxo de [arquitetura](docs/arquitetura.md#documentação-rastreabilidade-e-investigação-de-integrações); o resultado vai para a especificação do adapter e para `evidencias` da entrega.
