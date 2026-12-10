@@ -1,3 +1,5 @@
+import { criarRegistroGeracoes } from "./registro-geracoes.js";
+
 const CAMPOS = new Set(["mute", "fader"]);
 
 function textoNaoVazio(valor) {
@@ -38,9 +40,9 @@ function copiar(registro) {
 }
 
 /** Projeta somente eventos de observação já tipados pelo chamador confiável. */
-export function criarProjecaoObservacoesMesa() {
+export function criarProjecaoObservacoesMesa(prefixoGeracoes) {
   let geracaoAtiva = null;
-  const geracoesUsadas = new Set();
+  const registrarGeracao = criarRegistroGeracoes(prefixoGeracoes);
   const observacoes = new Map();
 
   function invalidarGeracao(geracao) {
@@ -80,9 +82,8 @@ export function criarProjecaoObservacoesMesa() {
   return Object.freeze({
     abrirGeracao(geracao) {
       if (!textoNaoVazio(geracao)) throw new TypeError("geracao_invalida");
-      if (geracoesUsadas.has(geracao)) throw new Error("geracao_reutilizada");
+      if (!registrarGeracao(geracao)) throw new Error("geracao_reutilizada");
       if (geracaoAtiva !== null) invalidarGeracao(geracaoAtiva);
-      geracoesUsadas.add(geracao);
       geracaoAtiva = geracao;
       return geracao;
     },

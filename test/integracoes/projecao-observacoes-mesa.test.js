@@ -121,3 +121,17 @@ test('getters não são executados nem alteram observações', () => {
   assert.equal(leituras, 0);
   assert.equal(projecao.consultar(ALVO, 'mute').situacao, 'desconhecido');
 });
+
+test("projeção com gerações sequenciais recusa identificadores antigos sem perder atualidade", () => {
+  const projecao = criarProjecaoObservacoesMesa("sessao:");
+  const alvo = { mesa: "fixture", canal: "canal-1" };
+  projecao.abrirGeracao("sessao:1");
+  projecao.desconectar("sessao:1");
+  projecao.abrirGeracao("sessao:3");
+  assert.equal(projecao.receberMute({ alvo, geracao: "sessao:3", valor: true, recebidoEm: 0 }), true);
+  for (const antiga of ["sessao:1", "sessao:2", "sessao:3", "sessao:03", "outra:4"]) {
+    assert.throws(() => projecao.abrirGeracao(antiga), /geracao_reutilizada/);
+  }
+  assert.equal(projecao.receberMute({ alvo, geracao: "sessao:1", valor: false, recebidoEm: 1 }), false);
+  assert.equal(projecao.consultar(alvo, "mute").valor, true);
+});

@@ -6,11 +6,11 @@ import { Writable } from "node:stream";
 import test from "node:test";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 
-async function rodar(args, whisper) {
+async function rodar(args, whisper, sinalAbortar) {
   let stdout = "";
   let stderr = "";
   const codigo = await executarCli(["audio", "transcrever", ...args], {
-    whisper,
+    whisper, sinalAbortar,
     stdout: { write: (texto) => { stdout += texto; } },
     stderr: { write: (texto) => { stderr += texto; } },
   });
@@ -18,7 +18,7 @@ async function rodar(args, whisper) {
   return { codigo, stdout };
 }
 
-function simularProcesso(resultado, erro = null) {
+function simularProcesso(resultado, erro = null, antesDeResponder) {
   const chamadas = [];
   return {
     chamadas,
@@ -33,6 +33,7 @@ function simularProcesso(resultado, erro = null) {
             done();
           },
           final(done) {
+            antesDeResponder?.();
             callback(erro, resultado, "diagnóstico do processo não deve aparecer");
             done();
           },
@@ -50,7 +51,20 @@ async function prepararAudio(t) {
     await rm(arquivo, { force: true });
     await rmdir(pasta);
   });
-  const audio = Buffer.from("bytes de áudio fictícios");
+  const amostras = 160;
+  const audio = Buffer.alloc(44 + 2 * amostras);
+  audio.write("RIFF", 0);
+  audio.writeUInt32LE(audio.length - 8, 4);
+  audio.write("WAVEfmt ", 8);
+  audio.writeUInt32LE(16, 16);
+  audio.writeUInt16LE(1, 20);
+  audio.writeUInt16LE(1, 22);
+  audio.writeUInt32LE(16_000, 24);
+  audio.writeUInt32LE(32_000, 28);
+  audio.writeUInt16LE(2, 32);
+  audio.writeUInt16LE(16, 34);
+  audio.write("data", 36);
+  audio.writeUInt32LE(2 * amostras, 40);
   await writeFile(arquivo, audio);
   return { arquivo, audio };
 }
@@ -106,4 +120,19 @@ test("consentimento, silêncio e falhas do processo têm resultados distintos", 
     assert.ok(solicitacao);
     assert.deepEqual(resultado, { estado: "falha", motivo });
   }
+});
+
+test("CLI descarta transcrição tardia após cancelar o WAV em processamento", async (t) => {
+  const { arquivo } = await prepararAudio(t);
+  const controle = new AbortController();
+  const fixture = simularProcesso('{"estado":"transcrito","texto":"resposta tardia"}', null, () => controle.abort());
+  const resultado = await rodar(
+    ["--arquivo", arquivo, "--autorizar-local", "true", "--json"], fixture.whisper, controle.signal,
+  );
+  assert.equal(resultado.codigo, 1);
+  const { solicitacao, ...resposta } = JSON.parse(resultado.stdout);
+  assert.ok(solicitacao);
+  assert.deepEqual(resposta, { estado: "cancelado" });
+  assert.equal(fixture.chamadas.length, 1);
+  assert.equal(fixture.chamadas[0].opcoes.signal, controle.signal);
 });

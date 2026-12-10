@@ -1,3 +1,5 @@
+import { criarRegistroGeracoes } from "../registro-geracoes.js";
+
 const NUMERO = /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 
 function copiarRegistro(registro, alvo, campo) {
@@ -24,7 +26,7 @@ function decodificar(mensagem, indiceCanal, indiceAux) {
 }
 
 /** Observa somente mensagens inbound SETD do nível e mute de um envio AUX explícito. */
-export function criarFonteObservacoesEnvioSoundcraft({ conn, alvo, indiceCanal, indiceAux, gerarGeracao, agora }) {
+export function criarFonteObservacoesEnvioSoundcraft({ conn, alvo, indiceCanal, indiceAux, gerarGeracao, agora, prefixoGeracoes }) {
   if (!conn?.status$ || typeof conn.status$.subscribe !== "function"
     || !conn?.inbound$ || typeof conn.inbound$.subscribe !== "function"
     || !alvo || typeof alvo.mesa !== "string" || alvo.mesa.trim() === ""
@@ -38,7 +40,7 @@ export function criarFonteObservacoesEnvioSoundcraft({ conn, alvo, indiceCanal, 
 
   const destino = Object.freeze({ mesa: alvo.mesa, canal: alvo.canal, saida: alvo.saida });
   const registros = new Map();
-  const geracoesUsadas = new Set();
+  const registrarGeracao = criarRegistroGeracoes(prefixoGeracoes);
   let iniciada = false;
   let encerrada = false;
   let geracaoAtiva = null;
@@ -109,8 +111,7 @@ export function criarFonteObservacoesEnvioSoundcraft({ conn, alvo, indiceCanal, 
     let geracao;
     try { geracao = gerarGeracao(); } catch { return; }
     if (encerrada || sequencia !== sequenciaStatus) return;
-    if (typeof geracao !== "string" || geracao.trim() === "" || geracoesUsadas.has(geracao)) return;
-    geracoesUsadas.add(geracao);
+    if (typeof geracao !== "string" || geracao.trim() === "" || !registrarGeracao(geracao)) return;
     geracaoAtiva = geracao;
     sequenciaGeracaoAtiva = sequencia;
     try {

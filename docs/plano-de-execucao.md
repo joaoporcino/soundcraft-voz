@@ -14,7 +14,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 | Marco | Entregas | Implementadas | Concluídas | Liberadas | Com rastreabilidade | Bloqueadas | Critérios aceitos |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| M1 | 25 | 18 | 0 | 0 | 8 | 1 | 0/6 |
+| M1 | 25 | 18 | 0 | 0 | 11 | 1 | 0/6 |
 | M2 | 11 | 11 | 1 | 0 | 3 | 6 | 0/5 |
 | M3 | 11 | 10 | 0 | 0 | 1 | 0 | 0/5 |
 | M4 | 2 | 0 | 0 | 0 | 0 | 0 | 0/4 |
@@ -23,7 +23,7 @@ Implementada indica nível simulado ou superior. As colunas se sobrepõem. O ace
 
 **M1 em foco** · Pendências abertas vinculadas ao trabalho restante — PU-01, PU-02, PU-04, PU-07, PU-10, PU-12, PU-17, PU-18, PU-19, PU-20, PU-21.
 
-Entregas com código ainda sem critérios rastreados em M1 — MESA-UI-WS-SIMULADA, SOUNDCRAFT-FORK-EMPACOTAMENTO, SOUNDCRAFT-OBSERVACOES, PILOTO-CONFIG, SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA, TRANSCRICAO-PORTA, TRANSCRICAO-MOTOR-REAL, JEV-TRANSPORTE, SOUNDCRAFT-MUTE-CANAL.
+Entregas com código ainda sem critérios rastreados em M1 — MESA-UI-WS-SIMULADA, SOUNDCRAFT-FORK-EMPACOTAMENTO, PILOTO-CONFIG, SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA, JEV-TRANSPORTE, SOUNDCRAFT-MUTE-CANAL.
 
 ## Em andamento
 
@@ -31,7 +31,7 @@ Limite: 3 simultâneas (2 em andamento).
 
 | ID | Título | Nível | Próximo passo |
 | --- | --- | --- | --- |
-| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | Fechar a leitura com revisão de gerações e encerramento. Para levar a verificação simulada à CLI supervisionada, definir fonte e escopo de declaração da Ui24R. Preparar T5 e T6 com firmware, capacidade e restauração observada por outra conexão (PU-01, PU-19). |
+| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | Revisar a evidência de leitura e a estabilidade da supervisão com o resultado do ensaio. Definir fonte e escopo de declaração da Ui24R para a CLI supervisionada e preparar T5 e T6 com restauração observada por outra conexão (PU-01, PU-19). |
 | [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | fisico | Investigar a falha intermitente prazo_supervisao em cli-leitura-e2e. Medir separadamente início do worker e espera do protocolo, conferir diagnóstico e encerramento e comprovar estabilidade no CI. Preparar T5, T6 e T10 após fechar a capacidade e o escopo da fatia 2 (PU-01, PU-19). |
 
 ## Bloqueados

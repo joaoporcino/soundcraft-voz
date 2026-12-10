@@ -302,11 +302,13 @@
       ],
       "spec": [
         "docs/especificacoes/integracoes/adapters/soundcraft-ui.md",
-        "docs/especificacoes/integracoes/porta-mesa.md"
+        "docs/especificacoes/integracoes/porta-mesa.md",
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
       "codigo": [
         "src/integracoes/projecao-observacoes-mesa.js",
-        "src/integracoes/adapters/soundcraft-ui-observacoes.js"
+        "src/integracoes/adapters/soundcraft-ui-observacoes.js",
+        "src/integracoes/registro-geracoes.js"
       ],
       "testes": [
         "test/integracoes/projecao-observacoes-mesa.test.js",
@@ -342,14 +344,36 @@
           "data": "2026-12-06",
           "descricao": "A sessão de INTERFACE-CLI na Ui24R recebeu mute e fader observado do canal 17 pelo fork fixado.",
           "ref": "991d7ee"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "descricao": "A projeção sequencial rejeitou repetições, sequência antiga e prefixo de outra sessão sem invalidar a leitura atual. O caminho arbitrário mantém os testes de unicidade.",
+          "ref": "test/integracoes/projecao-observacoes-mesa.test.js"
         }
       ],
       "limitacoes": [
         "Sem sincronização completa nem ACL de leitura",
-        "Gerações e alvos crescem sem limite durante a vida da projeção"
+        "Projeções genéricas guardam todos os identificadores quando o gerador é arbitrário. A sessão padrão do fork usa registro sequencial e seleciona um único canal."
       ],
       "criterio_promocao": "Revisar a aderência da fonte ao contrato e delimitar a retenção de gerações antes de uso em sessões de controle",
-      "proximo_passo": "Revisar o limite de gerações da fonte integrada à composição"
+      "proximo_passo": "Revisar a leitura de canal na CLI e a aplicabilidade da evidência física existente na composição atual.",
+      "rastreabilidade": [
+        {
+          "id": "GERACAO-SEQUENCIAL-SEM-REGRESSAO",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#composição-inicial-de-leitura",
+          "codigo": [
+            "src/integracoes/registro-geracoes.js",
+            "src/integracoes/projecao-observacoes-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/projecao-observacoes-mesa.test.js",
+              "cenario": "projeção com gerações sequenciais recusa identificadores antigos sem perder atualidade"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "SOUNDCRAFT-DIAGNOSTICO-LEITURA",
@@ -2344,10 +2368,10 @@
       ],
       "limitacoes": [
         "Fontes de canal e envio têm ciclos de assinatura separados; consolidar sem perder isolamento e testes",
-        "Projeções e conjuntos de gerações não possuem limite de memória",
+        "A leitura padrão do fork guarda só a maior sequência recebida. A injeção arbitrária mantém o histórico por instância e a sessão de controle ainda preserva os conjuntos próprios.",
         "A revisão do envio só cobre o estado recebido na conexão local."
       ],
-      "proximo_passo": "Fechar a leitura com revisão de gerações e encerramento. Para levar a verificação simulada à CLI supervisionada, definir fonte e escopo de declaração da Ui24R. Preparar T5 e T6 com firmware, capacidade e restauração observada por outra conexão (PU-01, PU-19).",
+      "proximo_passo": "Revisar a evidência de leitura e a estabilidade da supervisão com o resultado do ensaio. Definir fonte e escopo de declaração da Ui24R para a CLI supervisionada e preparar T5 e T6 com restauração observada por outra conexão (PU-01, PU-19).",
       "codigo": [
         "src/integracoes/adapters/soundcraft-ui-leitura-mesa.js",
         "src/integracoes/adapters/soundcraft-ui-observacoes-envio.js",
@@ -2471,6 +2495,12 @@
           "data": "2026-12-10",
           "descricao": "A composição restrita a loopback consultou declarações fictícias a cada tentativa. O simulador registrou zero quadros nos casos de recusa e um por ajuste e desfazer no caso aceito.",
           "ref": "test/aplicacao/composicao-controle-capacidade.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "descricao": "Em Windows com Node 24.21.0, o teste passou por 3.000 reconexões com descarte de callbacks antigos e remoção de assinaturas. A medição de heap, após coleta de lixo e 30 mil reconexões simuladas, variou 3.973.536 bytes na base e 262.912 bytes na versão sequencial.",
+          "ref": "test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js"
         }
       ],
       "criterio_promocao": "Revisar aderência da leitura e retenção das projeções; integrar capacidade declarada à composição. Para controle, registrar T5 e T6 autorizados com firmware, verificação por outra conexão, restauração e nova leitura após queda (PU-01, PU-19).",
@@ -2511,6 +2541,21 @@
             {
               "arquivo": "test/aplicacao/composicao-controle-capacidade.test.js",
               "cenario": "controle simulado emite um quadro por ajuste ou desfazer com capacidade e efeito observado"
+            }
+          ]
+        },
+        {
+          "id": "RECONEXOES-SEM-CALLBACK-ANTIGO",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#composição-inicial-de-leitura",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-leitura-mesa.js",
+            "src/integracoes/adapters/soundcraft-ui-observacoes-envio.js",
+            "src/integracoes/adapters/soundcraft-ui-sessao-leitura.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js",
+              "cenario": "sessão mantém observações coerentes após milhares de reconexões simuladas"
             }
           ]
         }
@@ -3074,6 +3119,12 @@
           "tipo": "teste_local",
           "data": "2026-11-29",
           "descricao": "Consentimento antes do motor, silêncio, falha, cancelamento e origem inválida sem ação"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "descricao": "Testes da porta verificaram cancelamento e descarte tardio. A rota CLI propagou o cancelamento durante o processamento de um WAV sintético e não publicou o texto tardio.",
+          "ref": "test/interfaces/cli-whisper.test.js"
         }
       ],
       "limitacoes": [
@@ -3083,6 +3134,21 @@
       "proximo_passo": "Testar a rota do piloto com o motor Whisper pela porta existente e registrar a medição autorizada de T2.",
       "pendencias_usuario": [
         "PU-02"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "DESCARTE-DE-TRANSCRICAO-TARDIA",
+          "secao": "docs/especificacoes/integracoes/transcritor-audio.md#porta-experimental-com-motor-injetado",
+          "codigo": [
+            "src/integracoes/transcricao-porta.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/transcricao-porta.test.js",
+              "cenario": "descarta resultado tardio se o motor não interromper após cancelamento"
+            }
+          ]
+        }
       ]
     },
     {
@@ -3133,6 +3199,18 @@
           "data": "2026-12-10",
           "descricao": "Ruff e 19 testes pytest passaram no Windows com Python 3.12.10. O worker processou WAVs sintéticos e exercitou modelo ausente, falhas e segmentação com motor substituído em teste.",
           "ref": "test/integracoes/test_whisper_worker.py"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "descricao": "Ruff e 21 casos Python passaram no Windows. A composição enviou WAV mono sintético ao worker real e recebeu modelo_ausente. O caso estéreo retornou audio_invalido antes do modelo.",
+          "ref": "test/integracoes/test_whisper_worker.py"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "descricao": "Um segundo ensaio local com o modelo já instalado retornou sem_fala para um WAV mono sintético de silêncio a 16 kHz. A chamada levou cerca de 16,5 s incluindo a abertura do processo e o carregamento do modelo.",
+          "ref": "src/aplicacao/composicao-transcricao-local.js"
         }
       ],
       "limitacoes": [
@@ -3142,6 +3220,31 @@
       "proximo_passo": "Após fechar canal USB e configuração de captura do piloto, conectar captura local pela porta existente; medir qualidade e latência no cenário T2 autorizado (PU-02).",
       "pendencias_usuario": [
         "PU-02"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "WAV-SINTETICO-NA-CLI",
+          "secao": "docs/especificacoes/integracoes/adapters/whisper.md#comando-operacional",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/transcrever-arquivo-local.js",
+            "src/aplicacao/composicao-transcricao-local.js",
+            "src/integracoes/adapters/whisper-local.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-whisper.test.js",
+              "cenario": "o comando de áudio passa pela CLI e pela porta antes de encaminhar bytes ao worker"
+            },
+            {
+              "arquivo": "test/interfaces/cli-whisper.test.js",
+              "cenario": "consentimento, silêncio e falhas do processo têm resultados distintos"
+            },
+            {
+              "arquivo": "test/interfaces/cli-whisper.test.js",
+              "cenario": "CLI descarta transcrição tardia após cancelar o WAV em processamento"
+            }
+          ]
+        }
       ]
     },
     {
@@ -4012,7 +4115,7 @@
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
-      "proximo_passo": "Cobrir nível fracionário, teto, passo e restauração exata. Fechar a representação de ações relativas antes da integração do interpretador. Ajuste e restauração do T10 dependem de escala e escopo confirmados (PU-12, PU-19).",
+      "proximo_passo": "Fechar a representação de ações relativas antes da integração do interpretador. No T10 autorizado, confirmar escala, escopo, teto e restauração observada (PU-12, PU-19).",
       "pendencias_usuario": [
         "PU-12",
         "PU-19"
@@ -4061,6 +4164,23 @@
               "cenario": "CLI executa cenário e retorna códigos em erros"
             }
           ]
+        },
+        {
+          "id": "RESTAURACAO-EXATA-E-COTA",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#sessão-de-controle-do-retorno",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/mesa/sessao-retorno.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/ajustar-retorno-simulado.test.js",
+              "cenario": "travas preservam a fração exata ao desfazer e recusam teto, passo e revisão divergente"
+            },
+            {
+              "arquivo": "test/aplicacao/ajustar-retorno-simulado.test.js",
+              "cenario": "uma escrita incerta consome cota e impede desfazer um ajuste anterior"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -4092,6 +4212,12 @@
           "tipo": "teste_local",
           "data": "2026-12-10",
           "descricao": "A sessão usa as regras de configuração do domínio. O ajuste recebe simulador e resolução de escopo pela composição. Passaram os cenários de ajuste e restauração com revisão, escopo incompatível e cota.",
+          "ref": "test/aplicacao/ajustar-retorno-simulado.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "descricao": "Com porta simulada, a sessão restaurou exatamente 50,25 após um ajuste autorizado, recusou teto, passo e revisão divergente e descartou o histórico de desfazer após resultado incerto.",
           "ref": "test/aplicacao/ajustar-retorno-simulado.test.js"
         }
       ],

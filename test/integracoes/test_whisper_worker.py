@@ -1,5 +1,7 @@
 import importlib.util
 import io
+import json
+import subprocess
 import sys
 import types
 import wave
@@ -170,3 +172,33 @@ def test_segmentos_em_branco_resultam_em_sem_fala(tmp_path, monkeypatch):
 
     instalar_motor(monkeypatch, modelo=Modelo)
     assert worker.transcrever(criar_wav(), criar_modelo(tmp_path)) == {"estado": "sem_fala"}
+
+@pytest.mark.parametrize(
+    ("dados", "motivo"),
+    [(criar_wav(), "modelo_ausente"), (criar_wav(canais=2), "audio_invalido")],
+    ids=["pcm-mono", "estereo"],
+)
+def test_wav_sintetico_passa_pela_composicao_ate_o_worker_real(tmp_path, dados, motivo):
+    raiz = WORKER_PATH.parents[3]
+    caminho = tmp_path / "trecho.wav"
+    caminho.write_bytes(dados)
+    codigo = """
+import { transcreverAudioLocal } from "./src/aplicacao/composicao-transcricao-local.js";
+const [python, arquivo, modelo] = process.argv.slice(1);
+const resultado = await transcreverAudioLocal(
+  { arquivo, modelo, consentimento: true, prazoMs: 15_000 }, { python },
+);
+console.log(JSON.stringify(resultado));
+"""
+    resultado = subprocess.run(
+        ["node", "--input-type=module", "-e", codigo, sys.executable, str(caminho), str(tmp_path)],
+        cwd=raiz,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+        timeout=30,
+    )
+    resposta = json.loads(resultado.stdout)
+    assert resposta.pop("solicitacao")
+    assert resposta == {"estado": "falha", "motivo": motivo}

@@ -157,6 +157,8 @@ A leitura de envio é identificada pelo trio explícito mesa, índice de canal e
 
 Uma mensagem recebida que identifique o campo de envio mas contenha valor inválido ou ausente torna a observação anterior desse campo desatualizada. Uma transição de status pendente de processamento também impede apresentar a geração anterior como atual.
 
+Na sessão de leitura do fork, o gerador padrão emite identificadores opacos com prefixo da sessão e sequência estritamente crescente. Nesse caminho, a composição, a projeção do canal e a fonte do envio guardam apenas a sequência mais alta aceita e rejeitam repetições e retornos na ordem. O identificador publicado continua sendo texto opaco. Geradores injetados que entregam identificadores arbitrários preservam a verificação de todo o histórico da instância.
+
 O caso de uso de consulta limitada recebe por injeção uma sessão de leitura da mesa e prazos explícitos. A composição cria a sessão pela porta abaixo, implementada pelo adapter da mesa.
 
 | Operação da porta | Contrato |

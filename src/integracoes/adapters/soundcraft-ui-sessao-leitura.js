@@ -39,12 +39,17 @@ export function criarSessaoLeituraSoundcraft(dependencias) {
   const {
     endereco, mesa, indiceCanal, indiceAux,
     SoundcraftUIConstructor = SoundcraftUI, webSocketCtor,
-    gerarGeracao = randomUUID, agora = Date.now,
+    gerarGeracao, agora = Date.now,
   } = dependencias;
   const opcoes = { targetIP: endereco };
   if (webSocketCtor !== undefined) opcoes.webSocketCtor = webSocketCtor;
   const { conn } = new SoundcraftUIConstructor(opcoes);
-  const leitura = criarComposicaoLeituraMesa({ conn, mesa, indiceCanal, indiceAux, gerarGeracao, agora });
+  const prefixoGeracoes = gerarGeracao === undefined ? randomUUID() + ":" : undefined;
+  let sequencia = 0n;
+  const leitura = criarComposicaoLeituraMesa({
+    conn, mesa, indiceCanal, indiceAux, agora, prefixoGeracoes,
+    gerarGeracao: gerarGeracao ?? (() => prefixoGeracoes + (++sequencia).toString()),
+  });
   const campos = Object.freeze(indiceAux === undefined ? ["mute", "fader"] : Object.keys(CONSULTAS));
 
   return Object.freeze({

@@ -1,3 +1,4 @@
+import { criarRegistroGeracoes } from "../registro-geracoes.js";
 import { criarProjecaoObservacoesMesa } from "../projecao-observacoes-mesa.js";
 import { criarFonteObservacoesCanalSoundcraft } from "./soundcraft-ui-observacoes.js";
 import { criarFonteObservacoesEnvioSoundcraft } from "./soundcraft-ui-observacoes-envio.js";
@@ -18,10 +19,10 @@ function dependenciasValidas(dependencias) {
 export function criarComposicaoLeituraMesa(dependencias) {
   if (!dependenciasValidas(dependencias)) throw new TypeError("dependencias_invalidas");
 
-  const { conn, mesa, indiceCanal, indiceAux, gerarGeracao, agora } = dependencias;
+  const { conn, mesa, indiceCanal, indiceAux, gerarGeracao, agora, prefixoGeracoes } = dependencias;
   const alvo = Object.freeze({ mesa, canal: `indice-${indiceCanal}` });
-  const projecao = criarProjecaoObservacoesMesa();
-  const geracoesUsadas = new Set();
+  const projecao = criarProjecaoObservacoesMesa(prefixoGeracoes);
+  const registrarGeracao = criarRegistroGeracoes(prefixoGeracoes);
   let geracaoCompartilhada = null;
   const fonte = criarFonteObservacoesCanalSoundcraft({
     conn,
@@ -29,10 +30,9 @@ export function criarComposicaoLeituraMesa(dependencias) {
     alvosPorIndice: { [indiceCanal]: alvo },
     gerarGeracao() {
       const geracao = gerarGeracao();
-      if (typeof geracao !== "string" || geracao.trim() === "" || geracoesUsadas.has(geracao)) {
+      if (typeof geracao !== "string" || geracao.trim() === "" || !registrarGeracao(geracao)) {
         throw new Error("geracao_invalida_ou_reutilizada");
       }
-      geracoesUsadas.add(geracao);
       geracaoCompartilhada = geracao;
       return geracao;
     },
@@ -48,6 +48,7 @@ export function criarComposicaoLeituraMesa(dependencias) {
     indiceCanal,
     indiceAux,
     gerarGeracao: () => geracaoCompartilhada,
+    prefixoGeracoes,
     agora,
   });
 

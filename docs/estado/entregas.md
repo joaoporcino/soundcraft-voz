@@ -274,19 +274,20 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
 - **Código:** [src/aplicacao/casos-de-uso/mesa/ajustar-retorno-simulado.js](../../src/aplicacao/casos-de-uso/mesa/ajustar-retorno-simulado.js), [src/aplicacao/composicao-retorno-simulado.js](../../src/aplicacao/composicao-retorno-simulado.js), [src/aplicacao/casos-de-uso/mesa/sessao-retorno.js](../../src/aplicacao/casos-de-uso/mesa/sessao-retorno.js)
 - **Testes:** [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js)
-- **Critérios rastreados:** [RECUPERACAO-T6](../especificacoes/aplicacao/piloto-voz-retorno.md#sess%C3%A3o-de-controle-do-retorno), [AJUSTE-SIMULADO-POR-PORTAS](../especificacoes/aplicacao/piloto-voz-retorno.md#primeiro-ajuste-simulado-de-envio)
+- **Critérios rastreados:** [RECUPERACAO-T6](../especificacoes/aplicacao/piloto-voz-retorno.md#sess%C3%A3o-de-controle-do-retorno), [AJUSTE-SIMULADO-POR-PORTAS](../especificacoes/aplicacao/piloto-voz-retorno.md#primeiro-ajuste-simulado-de-envio), [RESTAURACAO-EXATA-E-COTA](../especificacoes/aplicacao/piloto-voz-retorno.md#sess%C3%A3o-de-controle-do-retorno)
 - **Evidências:**
   - 2026-12-03 — teste_local: Ajuste absoluto em memória da fonte para o AUX do participante e recusa de teto, passo, vínculo, ausência de observação e mudança de revisão (`test/aplicacao/ajustar-retorno-simulado.test.js`)
   - 2026-12-06 — teste_local: Sessão aplica janela móvel por pessoa, ordena pedidos concorrentes, mantém histórico após recusa e desfaz uma vez com revisão exigida (`test/aplicacao/ajustar-retorno-simulado.test.js`)
   - 2026-12-06 — teste_local: Sobre o fork fixado e peer local, a CLI recusou teto, passo, frequência, revisão alterada e nível indisponível; restaurou exatamente 0,5025 após observar a alteração para 0,55. (`test/interfaces/cli-controle-e2e.test.js`)
   - 2026-12-07 — teste_local: Nos dois desfechos de queda em T6, a sessão exigiu uma leitura de nível nova e manteve o desfazer indisponível após o resultado desconhecido. (`test/interfaces/cli-controle-e2e.test.js`)
   - 2026-12-10 — teste_local: A sessão usa as regras de configuração do domínio. O ajuste recebe simulador e resolução de escopo pela composição. Passaram os cenários de ajuste e restauração com revisão, escopo incompatível e cota. (`test/aplicacao/ajustar-retorno-simulado.test.js`)
+  - 2026-12-10 — teste_local: Com porta simulada, a sessão restaurou exatamente 50,25 após um ajuste autorizado, recusou teto, passo e revisão divergente e descartou o histórico de desfazer após resultado incerto. (`test/aplicacao/ajustar-retorno-simulado.test.js`)
 - **Limitações:**
   - A restauração cobre o último ajuste de nível confirmado da pessoa na mesma geração e revisão.
   - Resultado incerto consome cota e exige nova leitura do envio antes de outro ajuste.
   - A política para desfazer quando a ACL é revogada ou muda entre o ajuste original e a restauração ainda precisa ser definida antes de expor desfazer no fluxo autorizado.
 - **Critério de promoção:** Passar no CI em Windows e Linux com frequência e desfazer pela CLI e registrar T10 autorizado com restauração observada
-- **Próximo passo:** Cobrir nível fracionário, teto, passo e restauração exata. Fechar a representação de ações relativas antes da integração do interpretador. Ajuste e restauração do T10 dependem de escala e escopo confirmados (PU-12, PU-19).
+- **Próximo passo:** Fechar a representação de ações relativas antes da integração do interpretador. No T10 autorizado, confirmar escala, escopo, teto e restauração observada (PU-12, PU-19).
 
 ### SOUNDCRAFT-CONEXAO
 
@@ -444,20 +445,22 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Observação de mute e fader recebidos com geração de conexão
 - **Nível/andamento:** fisico / proximo
 - **Depende de:** SOUNDCRAFT-FORK-EMPACOTAMENTO
-- **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/integracoes/porta-mesa.md](../especificacoes/integracoes/porta-mesa.md)
-- **Código:** [src/integracoes/projecao-observacoes-mesa.js](../../src/integracoes/projecao-observacoes-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacoes.js](../../src/integracoes/adapters/soundcraft-ui-observacoes.js)
+- **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/integracoes/porta-mesa.md](../especificacoes/integracoes/porta-mesa.md), [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
+- **Código:** [src/integracoes/projecao-observacoes-mesa.js](../../src/integracoes/projecao-observacoes-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacoes.js](../../src/integracoes/adapters/soundcraft-ui-observacoes.js), [src/integracoes/registro-geracoes.js](../../src/integracoes/registro-geracoes.js)
 - **Testes:** [test/integracoes/projecao-observacoes-mesa.test.js](../../test/integracoes/projecao-observacoes-mesa.test.js), [test/integracoes/adapters/soundcraft-ui-observacoes.test.js](../../test/integracoes/adapters/soundcraft-ui-observacoes.test.js), [test/integracoes/adapters/soundcraft-ui-biblioteca.test.js](../../test/integracoes/adapters/soundcraft-ui-biblioteca.test.js)
+- **Critérios rastreados:** [GERACAO-SEQUENCIAL-SEM-REGRESSAO](../especificacoes/aplicacao/piloto-voz-retorno.md#composi%C3%A7%C3%A3o-inicial-de-leitura)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux no commit 48d6d06 (fonte de observações) ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46222509580](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46222509580))
   - 2026-11-29 — ci: CI em Windows e Linux no commit 722fc90 (biblioteca 7.0.3 com WebSocket falso) ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46223430252](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46223430252))
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Entrada válida, mensagem inválida, ausência de eco, queda, reconexão e callbacks tardios com streams simulados e com a biblioteca 7.0.3 sobre WebSocket falso
   - 2026-12-06 — fisico: A sessão de INTERFACE-CLI na Ui24R recebeu mute e fader observado do canal 17 pelo fork fixado. (`991d7ee`)
+  - 2026-12-10 — teste_local: A projeção sequencial rejeitou repetições, sequência antiga e prefixo de outra sessão sem invalidar a leitura atual. O caminho arbitrário mantém os testes de unicidade. (`test/integracoes/projecao-observacoes-mesa.test.js`)
 - **Limitações:**
   - Sem sincronização completa nem ACL de leitura
-  - Gerações e alvos crescem sem limite durante a vida da projeção
+  - Projeções genéricas guardam todos os identificadores quando o gerador é arbitrário. A sessão padrão do fork usa registro sequencial e seleciona um único canal.
 - **Critério de promoção:** Revisar a aderência da fonte ao contrato e delimitar a retenção de gerações antes de uso em sessões de controle
-- **Próximo passo:** Revisar o limite de gerações da fonte integrada à composição
+- **Próximo passo:** Revisar a leitura de canal na CLI e a aplicabilidade da evidência física existente na composição atual.
 
 ### SOUNDCRAFT-PAN
 
@@ -1044,11 +1047,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/integracoes/transcritor-audio.md](../especificacoes/integracoes/transcritor-audio.md), [docs/especificacoes/integracoes/adapters/whisper.md](../especificacoes/integracoes/adapters/whisper.md)
 - **Código:** [requirements-whisper.txt](../../requirements-whisper.txt), [src/aplicacao/casos-de-uso/voz/transcrever-arquivo-local.js](../../src/aplicacao/casos-de-uso/voz/transcrever-arquivo-local.js), [src/aplicacao/composicao-transcricao-local.js](../../src/aplicacao/composicao-transcricao-local.js), [src/integracoes/adapters/whisper-local.js](../../src/integracoes/adapters/whisper-local.js), [src/integracoes/adapters/whisper-worker.py](../../src/integracoes/adapters/whisper-worker.py)
 - **Testes:** [test/interfaces/cli-whisper.test.js](../../test/interfaces/cli-whisper.test.js), [test/integracoes/test_whisper_worker.py](../../test/integracoes/test_whisper_worker.py)
+- **Critérios rastreados:** [WAV-SINTETICO-NA-CLI](../especificacoes/integracoes/adapters/whisper.md#comando-operacional)
 - **Evidências:**
   - 2026-12-07 — teste_local: A CLI passa WAV ao adapter pelo caso de uso e cobre recusa sem autorização, silêncio, erros do motor e prazo com subprocesso simulado (`test/interfaces/cli-whisper.test.js`)
   - 2026-12-07 — teste_local: CLI com Python 3.12, faster-whisper 1.2.1, PyAV 16.1.0 e modelo base em CPU no Windows: transcreveu a frase sintética em português e retornou sem_fala para WAV silencioso (`docs/especificacoes/integracoes/adapters/whisper.md`)
   - 2026-12-10 — teste_local: O caso de uso recebe leitor e transcritor pela composição. Os testes da CLI exercitam consentimento, envio dos bytes e falhas com subprocesso simulado. (`test/interfaces/cli-whisper.test.js`)
   - 2026-12-10 — teste_local: Ruff e 19 testes pytest passaram no Windows com Python 3.12.10. O worker processou WAVs sintéticos e exercitou modelo ausente, falhas e segmentação com motor substituído em teste. (`test/integracoes/test_whisper_worker.py`)
+  - 2026-12-10 — teste_local: Ruff e 21 casos Python passaram no Windows. A composição enviou WAV mono sintético ao worker real e recebeu modelo_ausente. O caso estéreo retornou audio_invalido antes do modelo. (`test/integracoes/test_whisper_worker.py`)
+  - 2026-12-10 — teste_local: Um segundo ensaio local com o modelo já instalado retornou sem_fala para um WAV mono sintético de silêncio a 16 kHz. A chamada levou cerca de 16,5 s incluindo a abertura do processo e o carregamento do modelo. (`src/aplicacao/composicao-transcricao-local.js`)
 - **Limitações:**
   - O modelo é carregado a cada chamada. A CLI recebe WAV PCM16 mono de até 30 s a 16 ou 48 kHz
 - **Critério de promoção:** Confirmar checagens Node e Python no CI. Para validação real, medir captura e transcrição no cenário T2 autorizado (PU-02).
@@ -1061,9 +1067,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/integracoes/transcritor-audio.md](../especificacoes/integracoes/transcritor-audio.md), [docs/especificacoes/integracoes/adapters/whisper.md](../especificacoes/integracoes/adapters/whisper.md), [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
 - **Código:** [src/integracoes/transcricao-porta.js](../../src/integracoes/transcricao-porta.js), [src/integracoes/transcricao-solicitacao.js](../../src/integracoes/transcricao-solicitacao.js)
 - **Testes:** [test/integracoes/transcricao-porta.test.js](../../test/integracoes/transcricao-porta.test.js), [test/integracoes/transcricao-solicitacao.test.js](../../test/integracoes/transcricao-solicitacao.test.js), [test/integracoes/transcricao-harness-e2e.test.js](../../test/integracoes/transcricao-harness-e2e.test.js), [test/integracoes/transcricao-preflight-fila-e2e.test.js](../../test/integracoes/transcricao-preflight-fila-e2e.test.js)
+- **Critérios rastreados:** [DESCARTE-DE-TRANSCRICAO-TARDIA](../especificacoes/integracoes/transcritor-audio.md#porta-experimental-com-motor-injetado)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Consentimento antes do motor, silêncio, falha, cancelamento e origem inválida sem ação
+  - 2026-12-10 — teste_local: Testes da porta verificaram cancelamento e descarte tardio. A rota CLI propagou o cancelamento durante o processamento de um WAV sintético e não publicou o texto tardio. (`test/interfaces/cli-whisper.test.js`)
 - **Limitações:**
   - Valida presença do áudio, não formato nem qualidade; cancelamento não garante interromper o motor
 - **Critério de promoção:** Validar a rota do piloto com Whisper e consentimento por pedido no CI; medir captura e transcrição no cenário T2 autorizado conforme PU-02.
@@ -1087,7 +1095,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/arquitetura.md](../arquitetura.md)
 - **Código:** [src/integracoes/adapters/soundcraft-ui-leitura-mesa.js](../../src/integracoes/adapters/soundcraft-ui-leitura-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacoes-envio.js](../../src/integracoes/adapters/soundcraft-ui-observacoes-envio.js), [src/aplicacao/casos-de-uso/mesa/consulta-limitada-mesa.js](../../src/aplicacao/casos-de-uso/mesa/consulta-limitada-mesa.js), [src/aplicacao/casos-de-uso/mesa/executar-ajustes-supervisionados.js](../../src/aplicacao/casos-de-uso/mesa/executar-ajustes-supervisionados.js), [src/integracoes/adapters/soundcraft-ui-sessao-leitura.js](../../src/integracoes/adapters/soundcraft-ui-sessao-leitura.js), [src/aplicacao/composicao-controle-retorno.js](../../src/aplicacao/composicao-controle-retorno.js), [src/aplicacao/composicao-consulta-leitura.js](../../src/aplicacao/composicao-consulta-leitura.js)
 - **Testes:** [test/integracoes/adapters/soundcraft-ui-leitura-mesa.test.js](../../test/integracoes/adapters/soundcraft-ui-leitura-mesa.test.js), [test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js](../../test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js), [test/aplicacao/consulta-limitada-mesa.test.js](../../test/aplicacao/consulta-limitada-mesa.test.js), [test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js](../../test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js), [test/aplicacao/composicao-controle-capacidade.test.js](../../test/aplicacao/composicao-controle-capacidade.test.js)
-- **Critérios rastreados:** [ENCERRAMENTO-SO-COM-CLOSE](../especificacoes/aplicacao/piloto-voz-retorno.md#composi%C3%A7%C3%A3o-inicial-de-leitura), [CAPACIDADE-NA-COMPOSICAO-SIMULADA](../especificacoes/aplicacao/piloto-voz-retorno.md#verifica%C3%A7%C3%A3o-de-capacidade-com-mesa-simulada)
+- **Critérios rastreados:** [ENCERRAMENTO-SO-COM-CLOSE](../especificacoes/aplicacao/piloto-voz-retorno.md#composi%C3%A7%C3%A3o-inicial-de-leitura), [CAPACIDADE-NA-COMPOSICAO-SIMULADA](../especificacoes/aplicacao/piloto-voz-retorno.md#verifica%C3%A7%C3%A3o-de-capacidade-com-mesa-simulada), [RECONEXOES-SEM-CALLBACK-ANTIGO](../especificacoes/aplicacao/piloto-voz-retorno.md#composi%C3%A7%C3%A3o-inicial-de-leitura)
 - **Evidências:**
   - 2026-12-03 — teste_local: Composição de leitura de mute e fader de canal testada com fork fixado e WebSocket falso, incluindo reconexão e parada
   - 2026-12-03 — ci: CI Windows e Linux do commit 3d4ed90 com composição de leitura de canal e fork simulado ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47123952354](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47123952354))
@@ -1108,12 +1116,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-09 — teste_local: A consulta limitada passou a usar a porta de sessão de leitura, implementada pelo adapter sobre o fork; a composição da aplicação cria a sessão. Os cenários da consulta, do adapter com WebSocket falso e da CLI com worker passaram sem mudança de saída. A evidência física de 06/12 é anterior a essa reorganização. (`test/aplicacao/consulta-limitada-mesa.test.js`)
   - 2026-12-09 — ci: CI em Windows e Linux no commit d113b9a com a consulta limitada sobre a porta de sessão de leitura e a CLI com worker real ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48407285811](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48407285811))
   - 2026-12-10 — teste_local: A composição restrita a loopback consultou declarações fictícias a cada tentativa. O simulador registrou zero quadros nos casos de recusa e um por ajuste e desfazer no caso aceito. (`test/aplicacao/composicao-controle-capacidade.test.js`)
+  - 2026-12-10 — teste_local: Em Windows com Node 24.21.0, o teste passou por 3.000 reconexões com descarte de callbacks antigos e remoção de assinaturas. A medição de heap, após coleta de lixo e 30 mil reconexões simuladas, variou 3.973.536 bytes na base e 262.912 bytes na versão sequencial. (`test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js`)
 - **Limitações:**
   - Fontes de canal e envio têm ciclos de assinatura separados; consolidar sem perder isolamento e testes
-  - Projeções e conjuntos de gerações não possuem limite de memória
+  - A leitura padrão do fork guarda só a maior sequência recebida. A injeção arbitrária mantém o histórico por instância e a sessão de controle ainda preserva os conjuntos próprios.
   - A revisão do envio só cobre o estado recebido na conexão local.
 - **Critério de promoção:** Revisar aderência da leitura e retenção das projeções; integrar capacidade declarada à composição. Para controle, registrar T5 e T6 autorizados com firmware, verificação por outra conexão, restauração e nova leitura após queda (PU-01, PU-19).
-- **Próximo passo:** Fechar a leitura com revisão de gerações e encerramento. Para levar a verificação simulada à CLI supervisionada, definir fonte e escopo de declaração da Ui24R. Preparar T5 e T6 com firmware, capacidade e restauração observada por outra conexão (PU-01, PU-19).
+- **Próximo passo:** Revisar a evidência de leitura e a estabilidade da supervisão com o resultado do ensaio. Definir fonte e escopo de declaração da Ui24R para a CLI supervisionada e preparar T5 e T6 com restauração observada por outra conexão (PU-01, PU-19).
 
 ### ESCOLHA-RETORNO-LOCAL
 

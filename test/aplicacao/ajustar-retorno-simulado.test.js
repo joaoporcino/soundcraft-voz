@@ -193,3 +193,60 @@ test("CLI mantém os níveis e o histórico após recusar um comando na mesma en
     await rmdir(dir);
   }
 });
+
+test("travas preservam a fração exata ao desfazer e recusam teto, passo e revisão divergente", async () => {
+  const configuracao = config();
+  configuracao.travas.teto = 60;
+  const escritas = [];
+  const inicial = 0.5025;
+  let valor = inicial;
+  let revisao = 1;
+  const sessao = criarSessaoRetorno({ config: configuracao, mesa: {
+    geracaoAtual: () => "1",
+    observar: () => ({ estado: "observado", valor, revisao }),
+    async aplicar(pedido) {
+      assert.equal(pedido.observado.revisao, revisao);
+      escritas.push(pedido.valor);
+      valor = pedido.valor;
+      return { estado: "observado", revisao: ++revisao };
+    },
+  } });
+  const ajustar = (nivel) => sessao.executar({ acao: "ajustar", pessoa: "ana", fonte: 4, nivel });
+  const desfazer = () => sessao.executar({ acao: "desfazer", pessoa: "ana" });
+  assert.equal((await ajustar(61)).estado, "teto_excedido");
+  assert.equal((await ajustar(40)).estado, "passo_excedido");
+  assert.deepEqual(escritas, []);
+  assert.equal((await ajustar(60)).estado, "observado");
+  assert.equal((await desfazer()).posterior, 50.25);
+  assert.equal(valor, inicial);
+  assert.deepEqual(escritas, [0.6, inicial]);
+  assert.equal((await ajustar(55)).estado, "observado");
+  revisao++;
+  assert.equal((await desfazer()).estado, "conflito");
+  assert.deepEqual(escritas, [0.6, inicial, 0.55]);
+});
+
+test("uma escrita incerta consome cota e impede desfazer um ajuste anterior", async () => {
+  const configuracao = config();
+  configuracao.travas.comandos_por_minuto = 2;
+  let instante = 0;
+  let valor = 0.5;
+  let tentativas = 0;
+  const sessao = criarSessaoRetorno({ config: configuracao, agora: () => instante, mesa: {
+    geracaoAtual: () => "1",
+    observar: () => ({ estado: "observado", valor, revisao: tentativas + 1 }),
+    async aplicar(pedido) {
+      tentativas++;
+      if (tentativas === 2) return { estado: "resultado_desconhecido" };
+      valor = pedido.valor;
+      return { estado: "observado", revisao: tentativas + 1 };
+    },
+  } });
+  const ajustar = (nivel) => sessao.executar({ acao: "ajustar", pessoa: "ana", fonte: 4, nivel });
+  assert.equal((await ajustar(55)).estado, "observado");
+  assert.equal((await ajustar(60)).estado, "resultado_desconhecido");
+  assert.equal((await ajustar(56)).estado, "frequencia_excedida");
+  instante = 60_000;
+  assert.equal((await sessao.executar({ acao: "desfazer", pessoa: "ana" })).estado, "sem_ajuste_para_desfazer");
+  assert.equal(tentativas, 2);
+});

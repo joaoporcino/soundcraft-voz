@@ -31,6 +31,7 @@ function criarSubject() {
     subscribe(observer) { observers.add(observer); return { unsubscribe() { observers.delete(observer); } }; },
     next(value) { for (const observer of observers) observer.next?.(value); },
     get assinantes() { return observers.size; },
+    capturar() { return [...observers]; },
   };
 }
 
@@ -224,4 +225,45 @@ test("sessão recusa acompanhamento sem assinatura cancelável", () => {
     endereco: "mesa.local", mesa: "mesa-teste", indiceCanal: 0, indiceAux: 0, SoundcraftUIConstructor: SoundcraftSemAssinatura,
   });
   assert.throws(() => sessao.acompanharEstado({ aoEstado() {}, aoFalhar() {}, aoEncerrar() {} }), /status_indisponivel/);
+});
+
+test("sessão mantém observações coerentes após milhares de reconexões simuladas", () => {
+  const status$ = criarSubject();
+  const inbound$ = criarSubject();
+  class TransporteSimulado { conn = { status$, inbound$ }; }
+  const sessao = criarSessaoLeituraSoundcraft({
+    endereco: "127.0.0.1:1", mesa: "fixture", indiceCanal: 16, indiceAux: 2,
+    SoundcraftUIConstructor: TransporteSimulado, agora: () => 42,
+  });
+  assert.equal(sessao.iniciarLeitura(), true);
+  try {
+    status$.next({ type: "OPEN" });
+    inbound$.next("SETD^i.16.mute^1");
+    inbound$.next("SETD^i.16.aux.2.value^0.25");
+    const primeira = sessao.consultar("mute").geracao;
+    const callbacksAntigos = inbound$.capturar();
+    for (let i = 0; i < 3_000; i++) {
+      status$.next({ type: "CLOSE" });
+      status$.next({ type: "OPEN" });
+    }
+    assert.equal(sessao.consultar("mute").situacao, "desatualizado");
+    assert.equal(sessao.consultar("nivelEnvio").situacao, "desatualizado");
+    inbound$.next("SETD^i.16.mute^0");
+    inbound$.next("SETD^i.16.aux.2.value^0.75");
+    for (const callback of callbacksAntigos) {
+      callback.next("SETD^i.16.mute^1");
+      callback.next("SETD^i.16.aux.2.value^0.25");
+    }
+    const mute = sessao.consultar("mute");
+    const envio = sessao.consultar("nivelEnvio");
+    assert.notEqual(mute.geracao, primeira);
+    assert.equal(mute.geracao, envio.geracao);
+    assert.equal(mute.valor, false);
+    assert.equal(envio.valor, 0.75);
+    assert.equal(inbound$.assinantes, 2);
+  } finally {
+    sessao.pararLeitura();
+  }
+  assert.equal(inbound$.assinantes, 0);
+  assert.equal(status$.assinantes, 0);
 });
