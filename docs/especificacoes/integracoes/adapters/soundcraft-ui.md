@@ -77,9 +77,9 @@ Em 26/11/2026 foram executados `node --test test/ui24r-websocket.test.js test/mi
 
 ## Diagnóstico manual de leitura
 
-O [observar-mesa-soundcraft.js](../../../../scripts/observar-mesa-soundcraft.js) exige `--endereco`, `--indice` (0 a 23) e `--prazo-ms` (inteiro de 250 a 60.000). Valida a entrada antes de carregar a integração de rede. O diagnóstico usa a biblioteca 7.0.3 para leitura de mute e fader de um canal, com janela de até 500 ms para aguardar o encerramento da conexão. A biblioteca pode emitir consultas internas e keepalive.
+O [observar-mesa-soundcraft.js](../../../../scripts/observar-mesa-soundcraft.js) exige `--endereco`, `--indice` (0 a 23) ou `--indices` (lista de índices distintos separada por vírgulas) e `--prazo-ms` (inteiro de 250 a 60.000). Valida a entrada antes de carregar a integração de rede. O diagnóstico usa a biblioteca 7.0.3 para leitura de mute e fader dos canais selecionados em uma conexão, com janela de até 500 ms para aguardar o encerramento da conexão. A biblioteca pode emitir consultas internas e keepalive.
 
-A saída padrão contém um JSON com resultado, estado do transporte, situação do encerramento e as duas observações, com o último valor recebido quando disponível. Código 0 indica `prazo_encerrado`. A disponibilidade e a atualidade dos valores são informadas por observação. Outros resultados usam código 1. Argumentos inválidos e exceções do script também usam código 1 e escrevem o erro em stderr.
+A saída padrão contém um JSON com resultado, estado do transporte, situação do encerramento e as observações por canal, com o último valor recebido quando disponível. Código 0 indica `prazo_encerrado`. A disponibilidade e a atualidade dos valores são informadas por observação. Outros resultados usam código 1. Argumentos inválidos e exceções do script também usam código 1 e escrevem o erro em stderr.
 
 O diagnóstico com equipamento requer autorização explícita. A suíte usa [transporte simulado](../../../../test/integracoes/adapters/diagnostico-soundcraft.test.js). As ferramentas de [simulação e captura](soundcraft-ui-ferramentas.md) têm comandos próprios.
 

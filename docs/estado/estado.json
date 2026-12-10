@@ -401,7 +401,24 @@
         "Endereço e prazo informados pelo operador; execução manual fora da suíte automática"
       ],
       "criterio_promocao": "ser absorvido pela CLI de M1 (INTERFACE-CLI) ou descartado quando a CLI cobrir a leitura",
-      "proximo_passo": "Reavaliar a necessidade do script separado usando a evidência de leitura física registrada em INTERFACE-CLI"
+      "proximo_passo": "Reavaliar a necessidade do script separado usando a evidência de leitura física registrada em INTERFACE-CLI",
+      "rastreabilidade": [
+        {
+          "id": "DIAGNOSTICO-MULTICANAL",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#diagnóstico-manual-de-leitura",
+          "codigo": [
+            "scripts/observar-mesa-soundcraft.js",
+            "src/integracoes/adapters/soundcraft-ui-diagnostico-leitura.js",
+            "src/integracoes/adapters/soundcraft-ui-diagnostico-rede.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/diagnostico-soundcraft.test.js",
+              "cenario": "uma observação lê vários canais sem misturar valores ou inventar campos ausentes"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "SOUNDCRAFT-MUTE-CANAL",
@@ -3859,10 +3876,11 @@
       "id": "PILOTO-DIAG-USB",
       "titulo": "Diagnóstico da captura USB multicanal",
       "area": "voz",
-      "nivel": "contrato",
+      "nivel": "simulado",
       "andamento": "proximo",
       "spec": [
-        "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
+        "docs/especificacoes/integracoes/capturador-audio.md"
       ],
       "evidencias": [
         {
@@ -3894,10 +3912,34 @@
         "T2 mediu apenas as entradas 19 e 20.",
         "WASAPI apresentou níveis iguais no par USB 29/30 durante a rodada de identificação."
       ],
-      "proximo_passo": "Depois da escolha dos músicos/canais/fontes (PU-21), reconciliar o mapa T2 já registrado, confirmar se as entradas 19/20 são as do piloto e mapear por ASIO as demais vias necessárias (PU-17); definir o relatório combinado de captura e estado antes da próxima captura autorizada.",
+      "proximo_passo": "Comparar as entradas do piloto com o mapa T2 existente (PU-21). Conferir mapeamento, latência e relatório combinado de ASIO e estado da mesa na próxima captura autorizada (PU-17).",
       "pendencias_usuario": [
         "PU-17",
         "PU-21"
+      ],
+      "codigo": [
+        "scripts/diagnostico-usb.js",
+        "scripts/diagnostico-usb.py"
+      ],
+      "testes": [
+        "test/scripts/diagnostico-usb.test.js"
+      ],
+      "criterio_promocao": "Confirmar a integração do diagnóstico USB no CI Windows e Linux e revisar a evidência de T2 nas entradas selecionadas para o piloto (PU-17, PU-21).",
+      "rastreabilidade": [
+        {
+          "id": "DIAGNOSTICO-USB-ASIO",
+          "secao": "docs/especificacoes/integracoes/capturador-audio.md#referências-para-ui24r",
+          "codigo": [
+            "scripts/diagnostico-usb.js",
+            "scripts/diagnostico-usb.py"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/diagnostico-usb.test.js",
+              "cenario": "diagnóstico ASIO mede só as vias selecionadas, com barras e estado da mesa antes e depois"
+            }
+          ]
+        }
       ]
     },
     {

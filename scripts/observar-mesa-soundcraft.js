@@ -1,11 +1,11 @@
 import { pathToFileURL } from "node:url";
-import { validarEntradaDiagnostico } from "../src/integracoes/adapters/soundcraft-ui-diagnostico-leitura.js";
+import { validarIndicesDiagnostico } from "../src/integracoes/adapters/soundcraft-ui-diagnostico-leitura.js";
 
 function argumentosCli(argv) {
   const valores = {};
   for (let i = 0; i < argv.length; i += 1) {
     const nome = argv[i];
-    if (!["--endereco", "--indice", "--prazo-ms"].includes(nome) || valores[nome]) {
+    if (!["--endereco", "--indice", "--indices", "--prazo-ms"].includes(nome) || valores[nome]) {
       throw new TypeError("argumentos_invalidos");
     }
     valores[nome] = argv[++i];
@@ -15,13 +15,14 @@ function argumentosCli(argv) {
   return {
     endereco: valores["--endereco"],
     indice: valores["--indice"],
+    indices: valores["--indices"]?.split(","),
     prazoMs: Number(valores["--prazo-ms"]),
   };
 }
 
 async function principal(argv) {
   const parametros = argumentosCli(argv);
-  validarEntradaDiagnostico(parametros);
+  validarIndicesDiagnostico(parametros);
   const { conectarSomenteParaObservacao } = await import("../src/integracoes/adapters/soundcraft-ui-diagnostico-rede.js");
   const resultado = await conectarSomenteParaObservacao(parametros);
   process.stdout.write(`${JSON.stringify(resultado)}\n`);

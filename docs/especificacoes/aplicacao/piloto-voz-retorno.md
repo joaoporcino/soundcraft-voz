@@ -263,7 +263,7 @@ Regras para todos: canal e retorno livres, valores combinados com o técnico, le
 
 | # | Teste | Pergunta | Critério | Visita |
 | --- | --- | --- | --- | --- |
-| T1 | Canal com microfone, mutado na master e fader no mínimo; observar nível no canal USB (Audacity ou Reaper) | O USB continua com o canal mutado? | Sim ou não; subsidia a avaliação da supressão | 1 |
+| T1 | Canal com microfone, mutado na master e fader no mínimo; observar nível na via USB com o [diagnóstico USB](../integracoes/capturador-audio.md#referências-para-ui24r) ou uma DAW | O USB continua com o canal mutado? | Sim ou não; subsidia a avaliação da supressão | 1 |
 | T2 | Falar em cada entrada usada e identificar o canal USB | Mapeamento entrada → canal USB | Tabela preenchida | 1 |
 | T3 | Mutar o canal e ouvir o retorno pré-fader; depois mutar o envio AUX | O mute de canal silencia o retorno pré-fader? | Registrar o efeito do mute de canal e do mute de envio sobre o retorno pré-fader | 1 |
 | T7 | Se pedal for escolhido, testar alcance, distinção entre dois aparelhos e retorno após hibernação | O pedal é confiável e identificável? | Proposta: 100% dos acionamentos atribuídos ao pedal certo | 1 |

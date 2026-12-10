@@ -95,7 +95,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [PILOTO-AVALIACAO-ENSAIO](#piloto-avaliacao-ensaio) | Avaliação de voz no ensaio | proposto | proximo |
 | [PILOTO-CAPTURA-PEDAL](#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | pausado |
 | [PILOTO-DIAG-PEDAL](#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | pausado |
-| [PILOTO-DIAG-USB](#piloto-diag-usb) | Diagnóstico da captura USB multicanal | contrato | proximo |
+| [PILOTO-DIAG-USB](#piloto-diag-usb) | Diagnóstico da captura USB multicanal | simulado | proximo |
 | [PILOTO-INTERPRETADOR](#piloto-interpretador) | Catálogo de comandos da pessoa e escolha pelo Jev | ci | pausado |
 | [PILOTO-REGISTRO](#piloto-registro) | Registro local dos acionamentos do piloto | contrato | proximo |
 | [TRANSCRICAO-MOTOR-REAL](#transcricao-motor-real) | Motor real de transcrição | simulado | proximo |
@@ -310,6 +310,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
 - **Código:** [src/integracoes/adapters/soundcraft-ui-diagnostico-rede.js](../../src/integracoes/adapters/soundcraft-ui-diagnostico-rede.js), [scripts/observar-mesa-soundcraft.js](../../scripts/observar-mesa-soundcraft.js), [src/integracoes/adapters/soundcraft-ui-diagnostico-leitura.js](../../src/integracoes/adapters/soundcraft-ui-diagnostico-leitura.js)
 - **Testes:** [test/integracoes/adapters/diagnostico-soundcraft.test.js](../../test/integracoes/adapters/diagnostico-soundcraft.test.js)
+- **Critérios rastreados:** [DIAGNOSTICO-MULTICANAL](../especificacoes/integracoes/adapters/soundcraft-ui.md#diagn%C3%B3stico-manual-de-leitura)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — fisico: Biblioteca 7.0.3 conectou à Ui24R, recebeu mute e fader do índice 16, encerrou e marcou os valores como desatualizados; nenhuma escrita enviada
@@ -991,8 +992,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### PILOTO-DIAG-USB
 
 - **Título:** Diagnóstico da captura USB multicanal
-- **Nível/andamento:** contrato / proximo
-- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
+- **Nível/andamento:** simulado / proximo
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/integracoes/capturador-audio.md](../especificacoes/integracoes/capturador-audio.md)
+- **Código:** [scripts/diagnostico-usb.js](../../scripts/diagnostico-usb.js), [scripts/diagnostico-usb.py](../../scripts/diagnostico-usb.py)
+- **Testes:** [test/scripts/diagnostico-usb.test.js](../../test/scripts/diagnostico-usb.test.js)
+- **Critérios rastreados:** [DIAGNOSTICO-USB-ASIO](../especificacoes/integracoes/capturador-audio.md#refer%C3%AAncias-para-ui24r)
 - **Evidências:**
   - 2026-12-06 — fisico: T1: o operador confirmou que a captura no DAW continuou com o canal mutado na master e o fader em −∞. (`7ba2139831a9e114cf40099137ab1a63dc30d33e`)
   - 2026-12-06 — fisico: T2: ASIO direto separou entrada 19 → USB 29 e entrada 20 → USB 30 em rodadas de 10 s a 48 kHz sem descontinuidades. RMS nas vias USB 29/30 de −57,39/−112,81 dBFS para a entrada 19 e −106,51/−57,41 dBFS para a entrada 20. (`7ba2139831a9e114cf40099137ab1a63dc30d33e`)
@@ -1001,7 +1005,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - T2 mediu apenas as entradas 19 e 20.
   - WASAPI apresentou níveis iguais no par USB 29/30 durante a rodada de identificação.
-- **Próximo passo:** Depois da escolha dos músicos/canais/fontes (PU-21), reconciliar o mapa T2 já registrado, confirmar se as entradas 19/20 são as do piloto e mapear por ASIO as demais vias necessárias (PU-17); definir o relatório combinado de captura e estado antes da próxima captura autorizada.
+- **Critério de promoção:** Confirmar a integração do diagnóstico USB no CI Windows e Linux e revisar a evidência de T2 nas entradas selecionadas para o piloto (PU-17, PU-21).
+- **Próximo passo:** Comparar as entradas do piloto com o mapa T2 existente (PU-21). Conferir mapeamento, latência e relatório combinado de ASIO e estado da mesa na próxima captura autorizada (PU-17).
 
 ### PILOTO-INTERPRETADOR
 

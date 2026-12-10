@@ -7,3 +7,4 @@ __pycache__/
 piloto.config.json
 /dados/instalacao.local.json
 /dados/capturas/
+logs/

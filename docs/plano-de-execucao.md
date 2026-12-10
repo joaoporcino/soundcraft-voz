@@ -14,7 +14,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 | Marco | Entregas | Implementadas | Concluídas | Liberadas | Com rastreabilidade | Bloqueadas | Critérios aceitos |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| M1 | 25 | 17 | 0 | 0 | 6 | 1 | 0/6 |
+| M1 | 25 | 18 | 0 | 0 | 8 | 1 | 0/6 |
 | M2 | 11 | 11 | 1 | 0 | 3 | 6 | 0/5 |
 | M3 | 11 | 10 | 0 | 0 | 1 | 0 | 0/5 |
 | M4 | 2 | 0 | 0 | 0 | 0 | 0 | 0/4 |
@@ -23,7 +23,7 @@ Implementada indica nível simulado ou superior. As colunas se sobrepõem. O ace
 
 **M1 em foco** · Pendências abertas vinculadas ao trabalho restante — PU-01, PU-02, PU-04, PU-07, PU-10, PU-12, PU-17, PU-18, PU-19, PU-20, PU-21.
 
-Entregas com código ainda sem critérios rastreados em M1 — MESA-UI-WS-SIMULADA, SOUNDCRAFT-FORK-EMPACOTAMENTO, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-DIAGNOSTICO-LEITURA, PILOTO-CONFIG, SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA, TRANSCRICAO-PORTA, TRANSCRICAO-MOTOR-REAL, JEV-TRANSPORTE, SOUNDCRAFT-MUTE-CANAL.
+Entregas com código ainda sem critérios rastreados em M1 — MESA-UI-WS-SIMULADA, SOUNDCRAFT-FORK-EMPACOTAMENTO, SOUNDCRAFT-OBSERVACOES, PILOTO-CONFIG, SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA, TRANSCRICAO-PORTA, TRANSCRICAO-MOTOR-REAL, JEV-TRANSPORTE, SOUNDCRAFT-MUTE-CANAL.
 
 ## Em andamento
 
@@ -76,7 +76,7 @@ Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transc
 | [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | ci | pausado |
 | [SOUNDCRAFT-FADER-ENVIO](estado/entregas.md#soundcraft-fader-envio) | Fader absoluto de envio AUX pelo adapter | ci | proximo |
 | [PILOTO-TRAVAS](estado/entregas.md#piloto-travas) | Travas de passo, teto, frequência e desfazer | simulado | proximo |
-| [PILOTO-DIAG-USB](estado/entregas.md#piloto-diag-usb) | Diagnóstico da captura USB multicanal | contrato | proximo |
+| [PILOTO-DIAG-USB](estado/entregas.md#piloto-diag-usb) | Diagnóstico da captura USB multicanal | simulado | proximo |
 | [TRANSCRICAO-PORTA](estado/entregas.md#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo |
 | [TRANSCRICAO-MOTOR-REAL](estado/entregas.md#transcricao-motor-real) | Motor real de transcrição | simulado | proximo |
 | [JEV-TRANSPORTE](estado/entregas.md#jev-transporte) | Transporte Jev com validação estrutural de Choice | ci | proximo |
