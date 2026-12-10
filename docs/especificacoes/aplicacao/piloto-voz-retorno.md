@@ -92,9 +92,9 @@ Regras:
 - Antes de emitir: conexão aberta, observação atual do envio, escopo verificado (vínculo estéreo e modo AUX), limite de comandos por minuto, `teto` e `passo_maximo`. Valor resultante acima do teto: não executa.
 - Sem confirmação adicional (decisão de arquitetura). Resultado reportado na CLI e no registro, distinguindo enviado, observado e desconhecido.
 
-### Interpretação pelo Jev
+### Catálogo da pessoa e escolha pelo Jev
 
-A interpretação produz um comando tipado ou o motivo de não haver comando, sem conectar à mesa. A conversão do comando em ajuste e as travas pertencem à sessão de controle.
+O catálogo é montado de forma determinística a partir da configuração e contém só o que a pessoa pode ajustar. O Jev apenas escolhe uma opção desse catálogo para a frase. O resultado é um comando tipado ou o motivo de não haver comando, sem conectar à mesa. A conversão do comando em ajuste e as travas pertencem à sessão de controle.
 
 - **Pedido.** Uma pergunta Choice `comando`. `state` contém só `{ "pedido": <frase> }`. As opções são `<intenção>_<canal>` para `aumentar`, `diminuir`, `mutar` e `desmutar` em cada fonte configurada, mais `desfazer`, `sem_comando` e `duvida`. O critério de cada opção de fonte cita os `nomes` configurados. O nome da pessoa, o endereço da mesa e os canais de microfone e USB não são enviados.
 - **Antes de chamar.** Frase vazia, pessoa fora da configuração, configuração inválida ou falta de autorização do envio ao provedor encerram sem chamada.
@@ -104,7 +104,7 @@ A interpretação produz um comando tipado ou o motivo de não haver comando, se
 ```json
 {
   "formato": "soundcraft.entidade.v1",
-  "id": "piloto.interpretacao_resultado",
+  "id": "piloto.escolha_comando_resultado",
   "estado": "proposto",
   "fonte": "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
   "campos": [

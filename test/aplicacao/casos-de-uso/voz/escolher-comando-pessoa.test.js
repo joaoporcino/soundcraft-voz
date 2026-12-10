@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  interpretarFrasePiloto, montarCatalogoPiloto,
-} from "../../../../src/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.js";
+  escolherComandoPessoa, montarCatalogoComandos,
+} from "../../../../src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js";
 
 function config() {
   return {
@@ -27,7 +27,7 @@ function provedor(escolha) {
 const entrada = (texto = "aumenta o violão no meu retorno") => ({ config: config(), pessoa: "ana", texto, autorizado: true });
 
 test("o catálogo oferece cada intenção por fonte configurada, desfazer, sem_comando e duvida", () => {
-  const { questions, expectativas, comandos } = montarCatalogoPiloto({ fontes: config().fontes, pessoa: "ana" });
+  const { questions, expectativas, comandos } = montarCatalogoComandos({ fontes: config().fontes, pessoa: "ana" });
   assert.deepEqual(expectativas, [{ id: "comando", opcoes: [
     "aumentar_4", "diminuir_4", "mutar_4", "desmutar_4",
     "aumentar_7", "diminuir_7", "mutar_7", "desmutar_7",
@@ -41,7 +41,7 @@ test("o catálogo oferece cada intenção por fonte configurada, desfazer, sem_c
 
 test("envia só a frase e o catálogo, sem nome da pessoa, endereço da mesa, AUX ou canais de captura", async () => {
   const { consultar, chamadas } = provedor("aumentar_4");
-  await interpretarFrasePiloto(entrada(), { consultar });
+  await escolherComandoPessoa(entrada(), { consultar });
   assert.equal(chamadas.length, 1);
   const { requisicao } = chamadas[0];
   assert.deepEqual(requisicao.state, { pedido: "aumenta o violão no meu retorno" });
@@ -58,36 +58,36 @@ test("cada escolha do catálogo vira o comando tipado com pessoa e canal da conf
     ["desfazer", { intencao: "desfazer", pessoa: "ana" }],
   ];
   for (const [escolha, comando] of casos) {
-    assert.deepEqual(await interpretarFrasePiloto(entrada(), provedor(escolha)), { estado: "comando", comando }, escolha);
+    assert.deepEqual(await escolherComandoPessoa(entrada(), provedor(escolha)), { estado: "comando", comando }, escolha);
   }
 });
 
 test("sem_comando e duvida não produzem comando", async () => {
-  assert.deepEqual(await interpretarFrasePiloto(entrada("que música linda"), provedor("sem_comando")), { estado: "sem_comando" });
-  assert.deepEqual(await interpretarFrasePiloto(entrada("aumenta aquilo"), provedor("duvida")), { estado: "duvida" });
+  assert.deepEqual(await escolherComandoPessoa(entrada("que música linda"), provedor("sem_comando")), { estado: "sem_comando" });
+  assert.deepEqual(await escolherComandoPessoa(entrada("aumenta aquilo"), provedor("duvida")), { estado: "duvida" });
 });
 
 test("frase vazia, pessoa desconhecida e falta de autorização encerram sem chamar o provedor", async () => {
   const { consultar, chamadas } = provedor("aumentar_4");
-  assert.deepEqual(await interpretarFrasePiloto(entrada("   "), { consultar }), { estado: "frase_vazia" });
-  assert.deepEqual(await interpretarFrasePiloto({ ...entrada(), texto: undefined }, { consultar }), { estado: "frase_vazia" });
-  assert.deepEqual(await interpretarFrasePiloto({ ...entrada(), pessoa: "bia" }, { consultar }), { estado: "pessoa_desconhecida" });
-  assert.deepEqual(await interpretarFrasePiloto({ ...entrada(), autorizado: "sim" }, { consultar }), { estado: "provedor_nao_autorizado" });
+  assert.deepEqual(await escolherComandoPessoa(entrada("   "), { consultar }), { estado: "frase_vazia" });
+  assert.deepEqual(await escolherComandoPessoa({ ...entrada(), texto: undefined }, { consultar }), { estado: "frase_vazia" });
+  assert.deepEqual(await escolherComandoPessoa({ ...entrada(), pessoa: "bia" }, { consultar }), { estado: "pessoa_desconhecida" });
+  assert.deepEqual(await escolherComandoPessoa({ ...entrada(), autorizado: "sim" }, { consultar }), { estado: "provedor_nao_autorizado" });
   assert.equal(chamadas.length, 0);
 });
 
 test("falha do provedor e escolha fora do catálogo da pessoa resultam em falha_provedor", async () => {
   const falha = { consultar: async () => { throw new Error("jev_transport_error"); } };
-  assert.deepEqual(await interpretarFrasePiloto(entrada(), falha), { estado: "falha_provedor" });
-  assert.deepEqual(await interpretarFrasePiloto(entrada(), provedor("aumentar_9")), { estado: "falha_provedor" });
-  assert.deepEqual(await interpretarFrasePiloto(entrada(), { consultar: async () => ({}) }), { estado: "falha_provedor" });
+  assert.deepEqual(await escolherComandoPessoa(entrada(), falha), { estado: "falha_provedor" });
+  assert.deepEqual(await escolherComandoPessoa(entrada(), provedor("aumentar_9")), { estado: "falha_provedor" });
+  assert.deepEqual(await escolherComandoPessoa(entrada(), { consultar: async () => ({}) }), { estado: "falha_provedor" });
 });
 
 test("cancelamento antes da chamada não consulta e resposta após cancelamento é descartada", async () => {
   const antes = new AbortController();
   antes.abort();
   const { consultar, chamadas } = provedor("aumentar_4");
-  assert.deepEqual(await interpretarFrasePiloto(entrada(), { consultar, sinal: antes.signal }), { estado: "cancelado" });
+  assert.deepEqual(await escolherComandoPessoa(entrada(), { consultar, sinal: antes.signal }), { estado: "cancelado" });
   assert.equal(chamadas.length, 0);
 
   const durante = new AbortController();
@@ -96,5 +96,5 @@ test("cancelamento antes da chamada não consulta e resposta após cancelamento 
     durante.abort();
     return { answers: { comando: { type: "choice", choice: "aumentar_4" } } };
   };
-  assert.deepEqual(await interpretarFrasePiloto(entrada(), { consultar: tardia, sinal: durante.signal }), { estado: "cancelado" });
+  assert.deepEqual(await escolherComandoPessoa(entrada(), { consultar: tardia, sinal: durante.signal }), { estado: "cancelado" });
 });

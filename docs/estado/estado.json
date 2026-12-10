@@ -3673,7 +3673,7 @@
     },
     {
       "id": "PILOTO-INTERPRETADOR",
-      "titulo": "Interpretação das frases do piloto pelo Jev",
+      "titulo": "Catálogo de comandos da pessoa e escolha pelo Jev",
       "area": "voz",
       "nivel": "ci",
       "andamento": "em_andamento",
@@ -3690,44 +3690,44 @@
         "PU-04"
       ],
       "codigo": [
-        "src/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.js",
-        "src/aplicacao/composicao-interpretacao-piloto.js"
+        "src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js",
+        "src/aplicacao/composicao-escolha-comando-jev.js"
       ],
       "testes": [
-        "test/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.test.js",
-        "test/aplicacao/composicao-interpretacao-piloto.test.js"
+        "test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js",
+        "test/aplicacao/composicao-escolha-comando-jev.test.js"
       ],
       "rastreabilidade": [
         {
           "id": "INTERPRETACAO-JEV-PILOTO",
-          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#interpretação-pelo-jev",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#catálogo-da-pessoa-e-escolha-pelo-jev",
           "codigo": [
-            "src/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.js",
-            "src/aplicacao/composicao-interpretacao-piloto.js"
+            "src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js",
+            "src/aplicacao/composicao-escolha-comando-jev.js"
           ],
           "testes": [
             {
-              "arquivo": "test/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.test.js",
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js",
               "cenario": "envia só a frase e o catálogo, sem nome da pessoa, endereço da mesa, AUX ou canais de captura"
             },
             {
-              "arquivo": "test/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.test.js",
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js",
               "cenario": "cada escolha do catálogo vira o comando tipado com pessoa e canal da configuração"
             },
             {
-              "arquivo": "test/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.test.js",
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js",
               "cenario": "falha do provedor e escolha fora do catálogo da pessoa resultam em falha_provedor"
             },
             {
-              "arquivo": "test/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.test.js",
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js",
               "cenario": "cancelamento antes da chamada não consulta e resposta após cancelamento é descartada"
             },
             {
-              "arquivo": "test/aplicacao/composicao-interpretacao-piloto.test.js",
+              "arquivo": "test/aplicacao/composicao-escolha-comando-jev.test.js",
               "cenario": "interpreta pelo transporte Jev com uma chamada autenticada e devolve o comando"
             },
             {
-              "arquivo": "test/aplicacao/composicao-interpretacao-piloto.test.js",
+              "arquivo": "test/aplicacao/composicao-escolha-comando-jev.test.js",
               "cenario": "prazo esgotado resulta em falha_provedor e cancelamento do chamador em cancelado"
             }
           ]
@@ -3737,13 +3737,13 @@
         {
           "tipo": "teste_local",
           "data": "2026-12-10",
-          "ref": "test/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.test.js",
+          "ref": "test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js",
           "descricao": "Com provedor Choice simulado, as cinco intenções viram comandos com pessoa e canal da configuração; sem_comando, duvida, frase vazia, pessoa desconhecida, falta de autorização, falha, escolha fora do catálogo e resposta após cancelamento não produzem comando. O pedido leva só a frase e o catálogo."
         },
         {
           "tipo": "teste_local",
           "data": "2026-12-10",
-          "ref": "test/aplicacao/composicao-interpretacao-piloto.test.js",
+          "ref": "test/aplicacao/composicao-escolha-comando-jev.test.js",
           "descricao": "Pelo transporte Jev real com fetch simulado: uma chamada autenticada sem a credencial no corpo, HTTP 500, escolha fora das opções e prazo esgotado em falha_provedor, cancelamento do chamador em cancelado e catálogo de 24 fontes dentro de 16 KiB."
         },
         {

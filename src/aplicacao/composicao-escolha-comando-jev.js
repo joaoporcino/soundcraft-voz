@@ -1,4 +1,4 @@
-import { interpretarFrasePiloto } from "./casos-de-uso/voz/interpretar-frase-piloto.js";
+import { escolherComandoPessoa } from "./casos-de-uso/voz/escolher-comando-pessoa.js";
 import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
 import { validarConfigPiloto } from "../integracoes/configuracao-piloto.js";
 
@@ -7,8 +7,8 @@ const ENDPOINT = "https://api.typesafe.ai/v1/systemone";
 const MODELO = "jev-latest";
 const MAX_BYTES = 16 * 1024;
 
-/** Liga o caso de uso de interpretação ao transporte Jev com prazo e cancelamento. */
-export async function interpretarFrasePilotoJev({ config, pessoa, texto, autorizarJev, prazoMs, sinal }, {
+/** Liga a escolha de comando da pessoa ao transporte Jev com prazo e cancelamento. */
+export async function escolherComandoPessoaJev({ config, pessoa, texto, autorizarJev, prazoMs, sinal }, {
   fetchImpl, obterCredencial,
 }) {
   if (!validarConfigPiloto(config)) return { estado: "configuracao_invalida" };
@@ -18,7 +18,7 @@ export async function interpretarFrasePilotoJev({ config, pessoa, texto, autoriz
   });
   const prazo = AbortSignal.timeout(prazoMs);
   const signal = sinal ? AbortSignal.any([sinal, prazo]) : prazo;
-  return interpretarFrasePiloto(
+  return escolherComandoPessoa(
     { config, pessoa, texto, autorizado: autorizarJev },
     { consultar: (requisicao) => transportar(requisicao, { signal }), sinal },
   );

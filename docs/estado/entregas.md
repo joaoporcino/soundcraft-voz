@@ -96,7 +96,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [PILOTO-CAPTURA-PEDAL](#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | pausado |
 | [PILOTO-DIAG-PEDAL](#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | pausado |
 | [PILOTO-DIAG-USB](#piloto-diag-usb) | Diagnóstico da captura USB multicanal | contrato | proximo |
-| [PILOTO-INTERPRETADOR](#piloto-interpretador) | Interpretação das frases do piloto pelo Jev | ci | em_andamento |
+| [PILOTO-INTERPRETADOR](#piloto-interpretador) | Catálogo de comandos da pessoa e escolha pelo Jev | ci | em_andamento |
 | [PILOTO-REGISTRO](#piloto-registro) | Registro local dos acionamentos do piloto | contrato | proximo |
 | [TRANSCRICAO-MOTOR-REAL](#transcricao-motor-real) | Motor real de transcrição | simulado | proximo |
 | [TRANSCRICAO-PORTA](#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo |
@@ -1002,16 +1002,16 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 ### PILOTO-INTERPRETADOR
 
-- **Título:** Interpretação das frases do piloto pelo Jev
+- **Título:** Catálogo de comandos da pessoa e escolha pelo Jev
 - **Nível/andamento:** ci / em_andamento
 - **Depende de:** PILOTO-CONFIG, JEV-TRANSPORTE
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md)
-- **Código:** [src/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.js](../../src/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.js), [src/aplicacao/composicao-interpretacao-piloto.js](../../src/aplicacao/composicao-interpretacao-piloto.js)
-- **Testes:** [test/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.test.js](../../test/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.test.js), [test/aplicacao/composicao-interpretacao-piloto.test.js](../../test/aplicacao/composicao-interpretacao-piloto.test.js)
-- **Critérios rastreados:** [INTERPRETACAO-JEV-PILOTO](../especificacoes/aplicacao/piloto-voz-retorno.md#interpreta%C3%A7%C3%A3o-pelo-jev)
+- **Código:** [src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js](../../src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js), [src/aplicacao/composicao-escolha-comando-jev.js](../../src/aplicacao/composicao-escolha-comando-jev.js)
+- **Testes:** [test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js](../../test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js), [test/aplicacao/composicao-escolha-comando-jev.test.js](../../test/aplicacao/composicao-escolha-comando-jev.test.js)
+- **Critérios rastreados:** [INTERPRETACAO-JEV-PILOTO](../especificacoes/aplicacao/piloto-voz-retorno.md#cat%C3%A1logo-da-pessoa-e-escolha-pelo-jev)
 - **Evidências:**
-  - 2026-12-10 — teste_local: Com provedor Choice simulado, as cinco intenções viram comandos com pessoa e canal da configuração; sem_comando, duvida, frase vazia, pessoa desconhecida, falta de autorização, falha, escolha fora do catálogo e resposta após cancelamento não produzem comando. O pedido leva só a frase e o catálogo. (`test/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.test.js`)
-  - 2026-12-10 — teste_local: Pelo transporte Jev real com fetch simulado: uma chamada autenticada sem a credencial no corpo, HTTP 500, escolha fora das opções e prazo esgotado em falha_provedor, cancelamento do chamador em cancelado e catálogo de 24 fontes dentro de 16 KiB. (`test/aplicacao/composicao-interpretacao-piloto.test.js`)
+  - 2026-12-10 — teste_local: Com provedor Choice simulado, as cinco intenções viram comandos com pessoa e canal da configuração; sem_comando, duvida, frase vazia, pessoa desconhecida, falta de autorização, falha, escolha fora do catálogo e resposta após cancelamento não produzem comando. O pedido leva só a frase e o catálogo. (`test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js`)
+  - 2026-12-10 — teste_local: Pelo transporte Jev real com fetch simulado: uma chamada autenticada sem a credencial no corpo, HTTP 500, escolha fora das opções e prazo esgotado em falha_provedor, cancelamento do chamador em cancelado e catálogo de 24 fontes dentro de 16 KiB. (`test/aplicacao/composicao-escolha-comando-jev.test.js`)
   - 2026-12-10 — ci: CI em Windows e Linux no commit 70c8c75 com os testes da interpretação e o critério INTERPRETACAO-JEV-PILOTO ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48464533586](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48464533586))
 - **Limitações:**
   - Endpoint e modelo (jev-latest) provisórios até a PU-04.

@@ -1,6 +1,6 @@
 /**
- * Interpretação de uma frase do piloto por um provedor Choice injetado.
- * Contrato: docs/especificacoes/aplicacao/piloto-voz-retorno.md#interpretação-pelo-jev (PILOTO-INTERPRETADOR).
+ * Catálogo de comandos da pessoa, montado da configuração, e escolha de uma opção por um provedor Choice injetado.
+ * Contrato: docs/especificacoes/aplicacao/piloto-voz-retorno.md#catálogo-da-pessoa-e-escolha-pelo-jev (PILOTO-INTERPRETADOR).
  */
 
 const PERGUNTA = "comando";
@@ -22,7 +22,7 @@ const INSTRUCOES = "Classifique o pedido em português de um músico sobre o pr�
 const nomesDaFonte = (nomes) => nomes.join(" ou ");
 
 /** Catálogo Choice da pessoa e a tradução de cada opção para o comando tipado. */
-export function montarCatalogoPiloto({ fontes, pessoa }) {
+export function montarCatalogoComandos({ fontes, pessoa }) {
   const criterios = {};
   const comandos = new Map();
   for (const { canal, nomes } of fontes) {
@@ -39,16 +39,16 @@ export function montarCatalogoPiloto({ fontes, pessoa }) {
 }
 
 /**
- * Interpreta uma frase. `consultar(requisicao, { signal })` devolve a resposta Choice já validada
+ * Pede ao provedor a escolha de uma opção do catálogo para a frase. `consultar(requisicao, { signal })` devolve a resposta Choice já validada
  * contra as expectativas ou lança erro; qualquer erro vira falha_provedor.
  */
-export async function interpretarFrasePiloto({ config, pessoa, texto, autorizado }, { consultar, sinal }) {
+export async function escolherComandoPessoa({ config, pessoa, texto, autorizado }, { consultar, sinal }) {
   if (typeof texto !== "string" || texto.trim() === "") return { estado: "frase_vazia" };
   if (!config?.pessoas?.some(({ id }) => id === pessoa)) return { estado: "pessoa_desconhecida" };
   if (autorizado !== true) return { estado: "provedor_nao_autorizado" };
   if (sinal?.aborted) return { estado: "cancelado" };
 
-  const { questions, expectativas, comandos } = montarCatalogoPiloto({ fontes: config.fontes, pessoa });
+  const { questions, expectativas, comandos } = montarCatalogoComandos({ fontes: config.fontes, pessoa });
   let escolha;
   try {
     const resposta = await consultar({ state: { pedido: texto }, questions, expectativas }, { signal: sinal });

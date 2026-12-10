@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { interpretarFrasePilotoJev } from "../../src/aplicacao/composicao-interpretacao-piloto.js";
+import { escolherComandoPessoaJev } from "../../src/aplicacao/composicao-escolha-comando-jev.js";
 
 function config(fontes = [{ canal: 4, nomes: ["violão"] }]) {
   return {
@@ -20,7 +20,7 @@ const dependencias = (fetchImpl) => ({ fetchImpl, obterCredencial: async () => "
 
 test("interpreta pelo transporte Jev com uma chamada autenticada e devolve o comando", async () => {
   const chamadas = [];
-  const resultado = await interpretarFrasePilotoJev(pedido(), dependencias(async (url, init) => {
+  const resultado = await escolherComandoPessoaJev(pedido(), dependencias(async (url, init) => {
     chamadas.push({ url, init });
     return escolha("aumentar_4");
   }));
@@ -37,16 +37,16 @@ test("interpreta pelo transporte Jev com uma chamada autenticada e devolve o com
 
 test("configuração inválida não chama o provedor", async () => {
   let chamadas = 0;
-  const resultado = await interpretarFrasePilotoJev(pedido({ config: { ...config(), fontes: [] } }),
+  const resultado = await escolherComandoPessoaJev(pedido({ config: { ...config(), fontes: [] } }),
     dependencias(async () => { chamadas += 1; return escolha("aumentar_4"); }));
   assert.deepEqual(resultado, { estado: "configuracao_invalida" });
   assert.equal(chamadas, 0);
 });
 
 test("HTTP de erro e escolha fora das opções enviadas resultam em falha_provedor", async () => {
-  const erro = await interpretarFrasePilotoJev(pedido(), dependencias(async () => new Response("{}", { status: 500 })));
+  const erro = await escolherComandoPessoaJev(pedido(), dependencias(async () => new Response("{}", { status: 500 })));
   assert.deepEqual(erro, { estado: "falha_provedor" });
-  const fora = await interpretarFrasePilotoJev(pedido(), dependencias(async () => escolha("aumentar_9")));
+  const fora = await escolherComandoPessoaJev(pedido(), dependencias(async () => escolha("aumentar_9")));
   assert.deepEqual(fora, { estado: "falha_provedor" });
 });
 
@@ -60,10 +60,10 @@ const pendente = async (url, { signal }) => new Promise((_, rejeitar) => {
 });
 
 test("prazo esgotado resulta em falha_provedor e cancelamento do chamador em cancelado", async () => {
-  assert.deepEqual(await interpretarFrasePilotoJev(pedido({ prazoMs: 20 }), dependencias(pendente)), { estado: "falha_provedor" });
+  assert.deepEqual(await escolherComandoPessoaJev(pedido({ prazoMs: 20 }), dependencias(pendente)), { estado: "falha_provedor" });
   const controle = new AbortController();
   setTimeout(() => controle.abort(), 10);
-  assert.deepEqual(await interpretarFrasePilotoJev(pedido({ sinal: controle.signal }), dependencias(pendente)), { estado: "cancelado" });
+  assert.deepEqual(await escolherComandoPessoaJev(pedido({ sinal: controle.signal }), dependencias(pendente)), { estado: "cancelado" });
 });
 
 test("o catálogo da configuração máxima cabe no limite do pedido", async () => {
@@ -71,7 +71,7 @@ test("o catálogo da configuração máxima cabe no limite do pedido", async () 
     canal: indice + 1, nomes: [`instrumento número ${indice + 1}`, `sinônimo longo ${indice + 1}`],
   }));
   let chamadas = 0;
-  const resultado = await interpretarFrasePilotoJev(pedido({ config: config(fontes) }),
+  const resultado = await escolherComandoPessoaJev(pedido({ config: config(fontes) }),
     dependencias(async () => { chamadas += 1; return escolha("desmutar_24"); }));
   assert.equal(chamadas, 1);
   assert.deepEqual(resultado, { estado: "comando", comando: { intencao: "desmutar", pessoa: "ana", fonte: 24 } });
