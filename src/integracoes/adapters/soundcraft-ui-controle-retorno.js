@@ -74,7 +74,7 @@ function aguardar({ fluxo, buscar, prazoMs, sinal, aoIniciar }) {
   });
 }
 
-export function criarControleRetornoSoundcraft({ endereco, pares, prazoMs }) {
+export function criarControleRetornoSoundcraft({ endereco, pares, prazoMs, nivelEnvioSuportado }) {
   const socket = criarSocketDeControle();
   const ui = new SoundcraftUI({ targetIP: endereco, webSocketCtor: socket.construtor });
   const { conn } = ui;
@@ -143,13 +143,22 @@ export function criarControleRetornoSoundcraft({ endereco, pares, prazoMs }) {
     if (atual.valor === valor) return { estado: "sem_alteracao" };
 
     const permite = () => !sinal?.aborted && observar(alvo).revisao === observado.revisao;
+    function capacidadeConfirmada() {
+      if (!envios.has(chaveEnvio(canal, aux))) return false;
+      if (nivelEnvioSuportado === undefined) return true;
+      try {
+        return nivelEnvioSuportado({ ...alvo, valor }) === true;
+      } catch {
+        return false;
+      }
+    }
     const frame = `3:::SETD^i.${canal - 1}.aux.${aux - 1}.value^${valor}`;
-    const invocou = socket.tentar(frame, permite, () => enviarNivelAbsolutoEnvioSoundcraft({
+    const invocou = socket.tentar(frame, () => capacidadeConfirmada() && permite(), () => enviarNivelAbsolutoEnvioSoundcraft({
       solicitacaoId: randomUUID(), tentativaId: randomUUID(), valor,
       alvo: { tipo: "modelo.envio", mesa: MESA, canal: `canal-${canal}`, saida: `aux-${aux}` },
     }, {
       mixer: ui, resolverCanal: () => canal, resolverAux: () => aux,
-      nivelEnvioSuportado: () => envios.has(chaveEnvio(canal, aux)),
+      nivelEnvioSuportado: capacidadeConfirmada,
       escopoCompleto: permite, conexaoPronta: () => esperada === geracaoAtual(),
     }));
     if (!invocou) return { estado: "recusado_antes_emissao" };

@@ -533,7 +533,8 @@
       ],
       "testes": [
         "test/integracoes/adapters/soundcraft-ui-fader-envio.test.js",
-        "test/interfaces/cli-controle-e2e.test.js"
+        "test/interfaces/cli-controle-e2e.test.js",
+        "test/aplicacao/composicao-controle-capacidade.test.js"
       ],
       "rastreabilidade": [
         {
@@ -546,6 +547,19 @@
             {
               "arquivo": "test/interfaces/cli-controle-e2e.test.js",
               "cenario": "T5 e T10 simulados usam o fork real, restauram valor fracionário e recusam escopo, revisão e limites"
+            }
+          ]
+        },
+        {
+          "id": "REVALIDA-CAPACIDADE-NA-EMISSAO",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#verificação-de-capacidade-com-mesa-simulada",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-controle-retorno.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/composicao-controle-capacidade.test.js",
+              "cenario": "controle simulado revalida a declaração no envio do frame"
             }
           ]
         }
@@ -578,6 +592,12 @@
           "data": "2026-12-06",
           "descricao": "O setter do fork fixado enviou o nível linear no WebSocket local após validar escopo e revisão. Sem eco, a sessão retornou resultado desconhecido e não usou o store otimista como observação.",
           "ref": "test/interfaces/cli-controle-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "descricao": "O adapter recusou o quadro quando a fonte retirou a declaração depois das verificações do setter. A sessão manteve o nível inicial no simulador.",
+          "ref": "test/aplicacao/composicao-controle-capacidade.test.js"
         }
       ],
       "limitacoes": [
@@ -1031,10 +1051,10 @@
         }
       ],
       "limitacoes": [
-        "O controle de retorno usa a presença do par configurado como indicação de suporte. Falta compor a declaração de capacidade do alvo e tratar o estado desconhecido antes da emissão."
+        "A CLI supervisionada ainda usa o par configurado como indicação de suporte. A composição declarativa só recebe evidências fictícias em loopback até a fonte real ser definida."
       ],
       "criterio_promocao": "Declaração de capacidade do modelo/firmware observada e validada; consumo pela APP-COMPOSICAO com recusas determinísticas para capacidade ausente ou incompatível.",
-      "proximo_passo": "Definir e documentar a fonte confiável das declarações de capacidade do envio Ui24R; validar limites e ausência de capacidade na porta/adaptador e garantir que APP-COMPOSICAO consuma essa declaração antes de qualquer ajuste (PU-01).",
+      "proximo_passo": "Definir a fonte de declarações para a instância real da Ui24R e seus firmware, adapter e escopo. Reaproveitar a verificação exercitada na composição simulada antes de preparar a escrita física (PU-01).",
       "pendencias_usuario": [
         "PU-01"
       ],
@@ -2310,7 +2330,7 @@
         "Projeções e conjuntos de gerações não possuem limite de memória",
         "A revisão do envio só cobre o estado recebido na conexão local."
       ],
-      "proximo_passo": "Fechar a leitura com revisão de gerações e encerramento. Na fatia 2, testar com dados fictícios a composição da capacidade declarada e a recusa antes de escrever quando ausente, desconhecida ou incompatível. Registrar T5 e T6 com capacidade e escopo conferidos e verificação da restauração por outra conexão (PU-01, PU-19).",
+      "proximo_passo": "Fechar a leitura com revisão de gerações e encerramento. Para levar a verificação simulada à CLI supervisionada, definir fonte e escopo de declaração da Ui24R. Preparar T5 e T6 com firmware, capacidade e restauração observada por outra conexão (PU-01, PU-19).",
       "codigo": [
         "src/integracoes/adapters/soundcraft-ui-leitura-mesa.js",
         "src/integracoes/adapters/soundcraft-ui-observacoes-envio.js",
@@ -2325,7 +2345,8 @@
         "test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js",
         "test/aplicacao/consulta-limitada-mesa.test.js",
         "test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js",
-        "test/interfaces/cli-controle-e2e.test.js"
+        "test/interfaces/cli-controle-e2e.test.js",
+        "test/aplicacao/composicao-controle-capacidade.test.js"
       ],
       "evidencias": [
         {
@@ -2427,6 +2448,12 @@
           "data": "2026-12-09",
           "descricao": "CI em Windows e Linux no commit d113b9a com a consulta limitada sobre a porta de sessão de leitura e a CLI com worker real",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48407285811"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "descricao": "A composição restrita a loopback consultou declarações fictícias a cada tentativa. O simulador registrou zero quadros nos casos de recusa e um por ajuste e desfazer no caso aceito.",
+          "ref": "test/aplicacao/composicao-controle-capacidade.test.js"
         }
       ],
       "criterio_promocao": "Revisar aderência da leitura e retenção das projeções; integrar capacidade declarada à composição. Para controle, registrar T5 e T6 autorizados com firmware, verificação por outra conexão, restauração e nova leitura após queda (PU-01, PU-19).",
@@ -2450,6 +2477,23 @@
             {
               "arquivo": "test/aplicacao/consulta-limitada-mesa.test.js",
               "cenario": "disconnect resolvida sem evento CLOSE não comprova fechamento"
+            }
+          ]
+        },
+        {
+          "id": "CAPACIDADE-NA-COMPOSICAO-SIMULADA",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#verificação-de-capacidade-com-mesa-simulada",
+          "codigo": [
+            "src/aplicacao/composicao-controle-retorno.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/composicao-controle-capacidade.test.js",
+              "cenario": "controle simulado recusa capacidade inválida sem emitir escrita"
+            },
+            {
+              "arquivo": "test/aplicacao/composicao-controle-capacidade.test.js",
+              "cenario": "controle simulado emite um quadro por ajuste ou desfazer com capacidade e efeito observado"
             }
           ]
         }

@@ -249,6 +249,14 @@ A saída é JSON por linha. `sessao_iniciada` indica início da tentativa de con
 
 O ensaio automatizado `node --test test/interfaces/cli-controle-e2e.test.js` usa canal 4, AUX 3, teto 60 e endereço de loopback. Com nível inicial 50,25, ajusta para 55, recusa 70 e desfaz para 50,25. Em T6, a conexão cai antes da resposta em dois cenários: a mesa aplica 55 ou conserva 50,25. Ambos retornam `resultado_desconhecido` sem reenvio e exigem nova observação na reconexão. O operador verifica o nível por segunda conexão, restaura exatamente 50,25 se houve mudança e confirma o nível inicial nos dois cenários.
 
+### Verificação de capacidade com mesa simulada
+
+A composição `criarSessaoRetornoSoundcraftSimulada` aceita um endereço IPv4 de loopback `127.0.0.1:PORTA`. Usa o mesmo adapter Soundcraft e a mesma sessão de controle. Recebe por injeção uma fonte síncrona de declarações e um verificador de evidências. A rota é usada pelos testes e não adiciona argumentos ou comportamento ao executável. O fluxo supervisionado existente ainda precisa de uma fonte de capacidade para a mesa identificada na PU-01.
+
+A [resolução de capacidade](../integracoes/capacidade-mesa.md#consulta-estrutural-experimental) procura uma declaração única por endereço do simulador no escopo `simulacao`, recurso `envio:CANAL:AUX` (índices iniciados em 1), operação `nivel_envio` de escrita e contexto `{adapter: "soundcraft-ui-fork", geracao}`. Na consulta da simulação, a referência da mesa usa `tipo: "modelo.equipamento_mesa"` e o endereço como ID. A geração é a da conexão ativa. A fonte é consultada de novo nas verificações antes do setter e imediatamente antes do envio do frame.
+
+A escrita simulada exige avaliação `candidata` e restrições fechadas `{unidade: "linear", minimo, maximo}`, com limites inclusivos finitos dentro de 0 a 1 e o valor desejado dentro da faixa. Capacidade ausente, ambígua, incompatível, desconhecida, sem evidência aceita ou com restrição ausente impede a emissão e mantém `recusado_antes_emissao`. A leitura continua sujeita à geração, à topologia e ao nível observado. As travas e o acompanhamento do efeito continuam aplicáveis ao ajuste e ao desfazer.
+
 ## Testes na igreja
 
 Regras para todos: canal e retorno livres, valores combinados com o técnico, leitura do estado inicial, restauração observada por outra conexão, firmware anotado, nada durante culto. Resultados viram evidências `fisico` nas entregas.
