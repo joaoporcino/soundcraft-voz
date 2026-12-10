@@ -100,6 +100,8 @@ Antes de marcar uma entrega como `liberado`, registrar em `revisao_aderencia` co
 
 Campos de lista vazios podem ser omitidos. Caminhos são relativos à raiz do repositório. A ordem de `marcos[].entregas` é a ordem de execução; o marco atual é o primeiro não concluído.
 
+`depende_de` registra pré-requisitos da entrega. Uma integração posterior registra as dependências dela. Por exemplo, a composição do harness depende da porta comum de interpretação e do transporte que ela usa. O transporte também pode ser usado pelo piloto antes dessa composição.
+
 `rastreabilidade` é opcional. Os IDs de critério são únicos na entrega e seguem o mesmo padrão dos IDs de entrega. A seção aponta para uma âncora Markdown de `spec`. Cada critério referencia ao menos um caminho de `codigo` e um cenário de um arquivo em `testes`. Os cenários são identificados pelo nome registrado no `node:test`. A [checagem de aderência](../especificacoes/infra/aderencia.md) resolve a âncora, executa cenários afetados e reporta código sem vínculo em entregas que ativaram a checagem.
 
 ## Regras verificadas por `estado:check`
@@ -107,7 +109,7 @@ Campos de lista vazios podem ser omitidos. Caminhos são relativos à raiz do re
 - `formato` igual a `soundcraft.estado.v1`; IDs únicos no padrão `MAIÚSCULAS-COM-HÍFEN` (`M` + número para marcos, `PU-` + número para pendências).
 - Valores de enumeração válidos; datas `AAAA-MM-DD` válidas.
 - Referências existentes: `depende_de`, `marcos[].entregas`, `pendencias_usuario`; sem ciclos em `depende_de`; cada entrega em no máximo um marco; marco `concluido` só com entregas `concluido` ou `descartado`.
-- Uma dependência no mesmo marco deve aparecer antes da entrega que depende dela.
+- Uma dependência no mesmo marco deve aparecer antes da entrega que depende dela. Entre marcos, o pré-requisito pertence ao marco de menor número.
 - A relação entre entrega e pendência do usuário vive só em `entregas[].pendencias_usuario`; o "Bloqueia" das pendências é derivado na geração.
 - Caminhos relativos à raiz, com `/`, sem `..`, `.` ou barra inicial.
 - Caminhos de `spec`, `codigo` e `testes` existem.

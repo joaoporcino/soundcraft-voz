@@ -59,6 +59,17 @@ test('referência inexistente em pendencias_usuario e marcos', () => {
 test('dependência do mesmo marco deve preceder a entrega', () => {
   contem(validar((e) => e.marcos[0].entregas.reverse()), 'MESA-X deve vir depois de sua dependência BASE');
 });
+test('dependência entre marcos respeita a ordem numérica', () => {
+  const e = fixture();
+  const marco = e.marcos[0];
+  marco.id = 'M2';
+  marco.entregas = ['MESA-X'];
+  const base = { ...marco, id: 'M10', entregas: ['BASE'] };
+  e.marcos.unshift(base);
+  contem(validarEstado(e, opcoes), 'MESA-X depende de BASE, planejada no marco posterior M10');
+  base.id = 'M1';
+  assert.deepEqual(validarEstado(e, opcoes), []);
+});
 test('ciclo em depende_de', () => contem(validar((e) => { ent(e, 'BASE').depende_de = ['MESA-X']; }), 'ciclo'));
 test('entrega em dois marcos', () => contem(validar((e) => { e.marcos.push({ ...e.marcos[0], id: 'M2' }); }), 'já pertence ao marco M1'));
 test('marco sem critério de saída', () => contem(validar((e) => { e.marcos[0].criterio_saida = []; }), 'marcos[M1].criterio_saida'));

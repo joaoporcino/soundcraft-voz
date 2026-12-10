@@ -48,7 +48,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 81,8% (9/11)
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
 - [verificacao-documental.md](especificacoes/verificacao-documental.md) — 66,7% (2/3)
-- **aplicacao/** — 77,8% (21/27)
+- **aplicacao/** — 76,7% (23/30)
   - [cadastro-instalacao.md](especificacoes/aplicacao/cadastro-instalacao.md) — 100% (1/1)
   - [casos-uso-equipamentos.md](especificacoes/aplicacao/casos-uso-equipamentos.md) — 100% (1/1)
   - [casos-uso-mesa-detalhados.md](especificacoes/aplicacao/casos-uso-mesa-detalhados.md) — 100% (4/4)
@@ -60,7 +60,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
   - [formato-caso-uso.md](especificacoes/aplicacao/formato-caso-uso.md) — Sem entrega vinculada
   - [jev-retorno-experimental.md](especificacoes/aplicacao/jev-retorno-experimental.md) — 100% (1/1)
   - [matriz-funcoes-ui24r.md](especificacoes/aplicacao/matriz-funcoes-ui24r.md) — Sem entrega vinculada
-  - [piloto-voz-retorno.md](especificacoes/aplicacao/piloto-voz-retorno.md) — 50% (6/12)
+  - [piloto-voz-retorno.md](especificacoes/aplicacao/piloto-voz-retorno.md) — 53,3% (8/15)
   - [retorno-texto-acl.md](especificacoes/aplicacao/retorno-texto-acl.md) — 100% (2/2)
   - **mesa/** — 100% (1/1)
     - [mute-contribuicoes.md](especificacoes/aplicacao/mesa/mute-contribuicoes.md) — 100% (1/1)
@@ -129,14 +129,14 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
   - [aderencia.md](especificacoes/infra/aderencia.md) — 100% (2/2)
   - [revisao-de-metas.md](especificacoes/infra/revisao-de-metas.md) — 100% (1/1)
   - [seguranca-repositorio.md](especificacoes/infra/seguranca-repositorio.md) — 100% (1/1)
-- **integracoes/** — 73,9% (17/23)
+- **integracoes/** — 70,8% (17/24)
   - [capacidade-mesa.md](especificacoes/integracoes/capacidade-mesa.md) — 100% (1/1)
   - [capturador-audio.md](especificacoes/integracoes/capturador-audio.md) — 0% (0/1)
   - [porta-mesa.md](especificacoes/integracoes/porta-mesa.md) — 100% (3/3)
   - [transcritor-audio.md](especificacoes/integracoes/transcritor-audio.md) — 100% (2/2)
-  - **adapters/** — 75% (15/20)
+  - **adapters/** — 71,4% (15/21)
     - [README.md](especificacoes/integracoes/adapters/README.md) — Sem entrega vinculada
-    - [jev.md](especificacoes/integracoes/adapters/jev.md) — 100% (3/3)
+    - [jev.md](especificacoes/integracoes/adapters/jev.md) — 75% (3/4)
     - [soundcraft-ui-ferramentas.md](especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md) — 100% (1/1)
     - [soundcraft-ui.md](especificacoes/integracoes/adapters/soundcraft-ui.md) — 64,3% (9/14)
     - [whisper.md](especificacoes/integracoes/adapters/whisper.md) — 100% (2/2)

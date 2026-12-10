@@ -84,7 +84,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [JEV-RETORNO-EXPERIMENTAL](#jev-retorno-experimental) | Ensaio de texto com Jev e retorno simulado | simulado | proximo |
 | [JEV-TRANSPORTE](#jev-transporte) | Transporte Jev com validação estrutural de Choice | ci | pausado |
 | [LLM-PORTA](#llm-porta) | Porta comum de interpretação com provedores | ci | proximo |
-| [LLM-PROVEDOR-REAL](#llm-provedor-real) | Provedor LLM real configurado | proposto | proximo |
+| [LLM-PROVEDOR-REAL](#llm-provedor-real) | Configuração da conta Jev para uso real | proposto | proximo |
 | [RETORNO-TEXTO-ACL](#retorno-texto-acl) | Ajuste de retorno por texto com concessões | simulado | proximo |
 
 ### Área voz
@@ -160,7 +160,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 - **Título:** Avaliação de capacidade declarada da mesa
 - **Nível/andamento:** ci / bloqueado
-- **Especificação:** [docs/especificacoes/integracoes/capacidade-mesa.md](../especificacoes/integracoes/capacidade-mesa.md)
+- **Especificação:** [docs/especificacoes/integracoes/capacidade-mesa.md](../especificacoes/integracoes/capacidade-mesa.md), [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
 - **Código:** [src/integracoes/capacidade-mesa.js](../../src/integracoes/capacidade-mesa.js), [src/integracoes/avaliar-capacidade-mesa.js](../../src/integracoes/avaliar-capacidade-mesa.js)
 - **Testes:** [test/integracoes/capacidade-mesa.test.js](../../test/integracoes/capacidade-mesa.test.js), [test/integracoes/avaliar-capacidade-mesa.test.js](../../test/integracoes/avaliar-capacidade-mesa.test.js)
 - **Evidências:**
@@ -169,7 +169,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - Só retorna candidata com verificador de evidências injetado; não comprova suporte real
 - **Critério de promoção:** receber declarações de capacidade reais de uma Ui24R e ser consumido por APP-COMPOSICAO
-- **Próximo passo:** Definir a fonte das declarações de capacidade para a Ui24R
+- **Próximo passo:** Definir a fonte das declarações de capacidade da Ui24R para o envio do piloto e validar seu consumo na composição antes dos testes de ajuste.
 - **Bloqueio:** Definir a fonte das declarações de capacidade da Ui24R depende de decisão e de mesa disponível (PU-01).
 
 ### MESA-FADER-ENVIO-SIMULADO
@@ -783,7 +783,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 - **Título:** Fila sequencial de ações
 - **Nível/andamento:** ci / proximo
-- **Depende de:** HARNESS-PREFLIGHT, EXECUTOR-MUTE-ENVIO
+- **Depende de:** HARNESS-PREFLIGHT, HARNESS-SEMANTICA, EXECUTOR-MUTE-ENVIO
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/especificacoes/aplicacao/executor-operacoes.md](../especificacoes/aplicacao/executor-operacoes.md)
 - **Código:** [src/harness/executar-fila-simulada.js](../../src/harness/executar-fila-simulada.js)
 - **Testes:** [test/harness/executar-fila-simulada.test.js](../../test/harness/executar-fila-simulada.test.js)
@@ -897,7 +897,6 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 - **Título:** Transporte Jev com validação estrutural de Choice
 - **Nível/andamento:** ci / pausado
-- **Depende de:** LLM-PORTA
 - **Especificação:** [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md)
 - **Código:** [src/integracoes/adapters/jev-transporte.js](../../src/integracoes/adapters/jev-transporte.js), [src/integracoes/adapters/jev-choice-validacao.js](../../src/integracoes/adapters/jev-choice-validacao.js)
 - **Testes:** [test/integracoes/adapters/jev-transporte.test.js](../../test/integracoes/adapters/jev-transporte.test.js), [test/integracoes/adapters/jev-choice-validacao.test.js](../../test/integracoes/adapters/jev-choice-validacao.test.js), [test/integracoes/porta-transporte-jev.test.js](../../test/integracoes/porta-transporte-jev.test.js), [test/integracoes/porta-jev-choice.test.js](../../test/integracoes/porta-jev-choice.test.js)
@@ -930,10 +929,10 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 ### LLM-PROVEDOR-REAL
 
-- **Título:** Provedor LLM real configurado
+- **Título:** Configuração da conta Jev para uso real
 - **Nível/andamento:** proposto / proximo
-- **Depende de:** LLM-PORTA
-- **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
+- **Depende de:** JEV-TRANSPORTE
+- **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md)
 - **Limitações:**
   - Versão do modelo, autenticação e controle de gasto na conta ainda por confirmar
 - **Próximo passo:** Confirmar a configuração da conta Jev e a autorização da bateria real com corpus fictício
@@ -942,7 +941,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 - **Título:** Ajuste de retorno por texto com concessões
 - **Nível/andamento:** simulado / proximo
-- **Depende de:** ACL-CONCESSOES, ACL-CAMPOS, APP-COMPOSICAO, HARNESS-PREFLIGHT, HARNESS-RETRATO, INTERFACE-CLI, JEV-TRANSPORTE
+- **Depende de:** ACL-CONCESSOES, ACL-CAMPOS, APP-COMPOSICAO, HARNESS-PREFLIGHT, HARNESS-RETRATO, LLM-PORTA, INTERFACE-CLI, JEV-TRANSPORTE
 - **Especificação:** [docs/especificacoes/aplicacao/retorno-texto-acl.md](../especificacoes/aplicacao/retorno-texto-acl.md), [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
 - **Código:** [src/aplicacao/acesso-retorno-texto.js](../../src/aplicacao/acesso-retorno-texto.js), [src/aplicacao/nivel-envio-retorno.js](../../src/aplicacao/nivel-envio-retorno.js), [src/aplicacao/retorno-texto-acl.js](../../src/aplicacao/retorno-texto-acl.js), [src/harness/retorno-texto.js](../../src/harness/retorno-texto.js), [src/integracoes/adapters/jev-retorno-texto.js](../../src/integracoes/adapters/jev-retorno-texto.js)
 - **Testes:** [test/interfaces/cli-retorno-texto-acl-e2e.test.js](../../test/interfaces/cli-retorno-texto-acl-e2e.test.js)
@@ -1005,7 +1004,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 - **Título:** Catálogo de comandos da pessoa e escolha pelo Jev
 - **Nível/andamento:** ci / em_andamento
-- **Depende de:** PILOTO-CONFIG, JEV-TRANSPORTE
+- **Depende de:** PILOTO-CONFIG, PILOTO-TRAVAS, JEV-TRANSPORTE
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md)
 - **Código:** [src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js](../../src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js), [src/aplicacao/composicao-escolha-comando-jev.js](../../src/aplicacao/composicao-escolha-comando-jev.js), [src/integracoes/adapters/jev-escolha-comando.js](../../src/integracoes/adapters/jev-escolha-comando.js)
 - **Testes:** [test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js](../../test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js), [test/aplicacao/composicao-escolha-comando-jev.test.js](../../test/aplicacao/composicao-escolha-comando-jev.test.js)
@@ -1019,7 +1018,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Endpoint e modelo (jev-latest) provisórios até a PU-04.
   - Nenhuma frase real foi avaliada com o Jev; acerto e latência dependem da PU-04 e do protocolo de T8.
 - **Critério de promoção:** integrar o comando à sessão de controle e executar bateria autorizada com o Jev real e frases do piloto (PU-04)
-- **Próximo passo:** Integrar o comando interpretado à sessão de controle: aumentar e diminuir como ajuste de passo sobre o nível observado, desfazer pela sessão e recusa de mutar e desmutar enquanto o mute de envio não existir
+- **Próximo passo:** Integrar o comando interpretado ao controle tipado da fatia 2. Verificar aumento, redução e desfazer, autorização, revisão e recusa de mute indisponível com mesa e provedor simulados.
 
 ### PILOTO-REGISTRO
 
@@ -1050,7 +1049,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 - **Título:** Porta de transcrição com motor fictício
 - **Nível/andamento:** ci / proximo
-- **Especificação:** [docs/especificacoes/integracoes/transcritor-audio.md](../especificacoes/integracoes/transcritor-audio.md), [docs/especificacoes/integracoes/adapters/whisper.md](../especificacoes/integracoes/adapters/whisper.md)
+- **Especificação:** [docs/especificacoes/integracoes/transcritor-audio.md](../especificacoes/integracoes/transcritor-audio.md), [docs/especificacoes/integracoes/adapters/whisper.md](../especificacoes/integracoes/adapters/whisper.md), [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
 - **Código:** [src/integracoes/transcricao-porta.js](../../src/integracoes/transcricao-porta.js), [src/integracoes/transcricao-solicitacao.js](../../src/integracoes/transcricao-solicitacao.js)
 - **Testes:** [test/integracoes/transcricao-porta.test.js](../../test/integracoes/transcricao-porta.test.js), [test/integracoes/transcricao-solicitacao.test.js](../../test/integracoes/transcricao-solicitacao.test.js), [test/integracoes/transcricao-harness-e2e.test.js](../../test/integracoes/transcricao-harness-e2e.test.js), [test/integracoes/transcricao-preflight-fila-e2e.test.js](../../test/integracoes/transcricao-preflight-fila-e2e.test.js)
 - **Evidências:**
@@ -1058,14 +1057,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-29 — teste_local: Consentimento antes do motor, silêncio, falha, cancelamento e origem inválida sem ação
 - **Limitações:**
   - Valida presença do áudio, não formato nem qualidade; cancelamento não garante interromper o motor
-- **Critério de promoção:** receber um motor real de transcrição com consentimento e origem de voz, aprovado no CI e medido em equipamento (PU-02)
-- **Próximo passo:** Escolher o motor real de transcrição
+- **Critério de promoção:** Validar a rota do piloto com Whisper e consentimento por pedido no CI e medir a captura e a transcrição no cenário T2 autorizado (PU-02).
+- **Próximo passo:** Testar a rota do piloto com o motor Whisper pela porta existente e registrar a medição autorizada de T2.
 
 ### VOZ-ORIGEM
 
 - **Título:** Origem de voz por microfone da mesa
 - **Nível/andamento:** proposto / proximo
-- **Depende de:** CAPTURA-AUDIO
+- **Depende de:** CAPTURA-AUDIO, PERSIST-EVENTOS
 - **Especificação:** [docs/especificacoes/dominio/voz/origem-voz.md](../especificacoes/dominio/voz/origem-voz.md), [docs/especificacoes/dominio/voz/origem-microfone-mesa.md](../especificacoes/dominio/voz/origem-microfone-mesa.md), [docs/avaliacoes.md](../avaliacoes.md)
 - **Limitações:**
   - A atribuição do microfone não autentica quem fala
@@ -1103,7 +1102,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Projeções e conjuntos de gerações não possuem limite de memória
   - A revisão do envio só cobre o estado recebido na conexão local.
 - **Critério de promoção:** Revisar aderência da leitura e delimitar retenção das projeções. Para o controle, registrar T5 e T6 autorizados com firmware, restauração observada por outra conexão e nova leitura após a queda.
-- **Próximo passo:** Combinar T5 e o ponto de interrupção da rede e verificação por segunda conexão em T6 com o operador. Os passos restantes exigem mesa autorizada (PU-01) e operador presente.
+- **Próximo passo:** Conferir a capacidade e o escopo do envio na composição do piloto. Combinar com o operador T5 e a recuperação de T6 com verificação por outra conexão, mediante autorização (PU-01 e PU-19).
 
 ### ESCOLHA-RETORNO-LOCAL
 
@@ -1198,13 +1197,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Identidade e política de acesso para a interface administrativa permanecem sem contrato
   - Firmware da Ui24R a registrar para a execução de leitura de 06/12.
 - **Critério de promoção:** Registrar o firmware e revisar o contrato de observar para liberar a leitura; verificar T5, T6 e T10 com configuração física autorizada para promover controlar-retorno
-- **Próximo passo:** Validar no CI a validação local, o diagnóstico e T6. Combinar configuração, autorização e restauração para T5, T6 e T10. Os passos restantes exigem mesa autorizada (PU-01) e a identidade administrativa (PU-05); sem eles, só resta a execução física que o usuário autoriza.
+- **Próximo passo:** Conferir no CI os caminhos de configuração, diagnóstico e recuperação. Para T5, T6 e T10, usar a composição e as travas da fatia 2 após verificação de capacidade e escopo, com autorização específica e restauração observada (PU-01 e PU-19).
 
 ### INTERFACE-DISPATCH
 
 - **Título:** Despachante de operações das interfaces
 - **Nível/andamento:** ci / pausado
-- **Depende de:** ACL-CONCESSOES
+- **Depende de:** ACL-CONCESSOES, EXECUTOR-MUTE-ENVIO
 - **Especificação:** [docs/especificacoes/interfaces/indice.md](../especificacoes/interfaces/indice.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/interfaces/dispatch-operacoes.js](../../src/interfaces/dispatch-operacoes.js), [src/aplicacao/catalogo-operacoes-mesa.js](../../src/aplicacao/catalogo-operacoes-mesa.js), [src/aplicacao/composicao-operacoes-mesa.js](../../src/aplicacao/composicao-operacoes-mesa.js)
 - **Testes:** [test/interfaces/dispatch-operacoes.test.js](../../test/interfaces/dispatch-operacoes.test.js), [test/integracoes/interface-harness-e2e.test.js](../../test/integracoes/interface-harness-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js), [test/interfaces/cli-retorno-texto-acl-e2e.test.js](../../test/interfaces/cli-retorno-texto-acl-e2e.test.js), [test/interfaces/cli-mesa-acl-e2e.test.js](../../test/interfaces/cli-mesa-acl-e2e.test.js)
@@ -1358,6 +1357,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-03 — teste_local: Verificador exige revisão de aderência para liberação e mantém validação real obrigatória por padrão; dispensa depende de justificativa explícita e revisão humana
   - 2026-12-03 — ci: CI Windows e Linux do commit 4bbc15c para revisão e dispensa de validação real ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47121004122](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47121004122))
   - 2026-12-03 — teste_local: O verificador rejeita dependência que vem depois da entrega dentro do mesmo marco. A suíte de estado passou com o caso de regressão. (`test/scripts/estado.test.js`)
+  - 2026-12-10 — teste_local: O verificador rejeita dependência em marco posterior pela ordem numérica e aceita a mesma dependência quando agendada em marco anterior. (`test/scripts/estado.test.js`)
 - **Limitações:**
   - Subseções de especificações e documentos alterados no checkout principal (evento.md, gestao-acesso.md) ainda usam os campos antigos de estado; migrar ao tocar cada um
 - **Critério de promoção:** Integrar a branch ao main e verificar o CI do main; revisar os documentos que ainda usam o formato antigo ao tocá-los

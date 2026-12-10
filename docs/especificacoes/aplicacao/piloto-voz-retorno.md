@@ -7,7 +7,7 @@ links_referencia: ["../../estado/README.md", "../../arquitetura.md", "../integra
 ---
 ## Situação atual
 
-- Entregas: PILOTO-DIAG-USB, PILOTO-DIAG-PEDAL, PILOTO-CONFIG, APP-COMPOSICAO, INTERFACE-CLI, PILOTO-TRAVAS, JEV-TRANSPORTE, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, PILOTO-CAPTURA-PEDAL, PILOTO-MUTE-FALA, PILOTO-REGISTRO, PILOTO-AVALIACAO-ENSAIO
+- Entregas: PILOTO-DIAG-USB, PILOTO-DIAG-PEDAL, PILOTO-CONFIG, APP-COMPOSICAO, INTERFACE-CLI, MESA-CAPACIDADE, PILOTO-TRAVAS, TRANSCRICAO-PORTA, JEV-TRANSPORTE, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, PILOTO-CAPTURA-PEDAL, PILOTO-MUTE-FALA, PILOTO-REGISTRO, PILOTO-AVALIACAO-ENSAIO
 
 # Piloto de voz no retorno
 
@@ -143,10 +143,10 @@ Entregas ligadas a pedal, mute e watchdog permanecem registradas para avaliaçã
 
 | Fase | Entregas | Critério de saída |
 | --- | --- | --- |
-| 1. Leitura pela CLI | SOUNDCRAFT-FORK-EMPACOTAMENTO, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-DIAGNOSTICO-LEITURA, APP-COMPOSICAO, INTERFACE-CLI | Conectar e mostrar canal e envio identificados, distinguindo leitura atual de indisponível; testes com transporte simulado e CI. A leitura física requer PU-01. |
-| 2. Controle pela CLI | PILOTO-CONFIG, SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA, SOUNDCRAFT-FADER-ENVIO, PILOTO-TRAVAS | Ajustar um envio autorizado com limites, escopo e observação; testes simulados e CI. T5, T6 e T10 exigem PU-19 e autorização específica. |
-| 3. Captura e transcrição | PILOTO-DIAG-USB, TRANSCRICAO-MOTOR-REAL | Identificar o canal USB e transcrever sem emitir comandos; testar T2 e medir a captura e latência. T1 e T3 permanecem como investigações da supressão da fala, quando autorizadas. |
-| 4. Voz para um envio | JEV-TRANSPORTE, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, PILOTO-DIAG-PEDAL, PILOTO-CAPTURA-PEDAL, PILOTO-REGISTRO | Integrar a escolha do Jev ao controle da fatia 2; testar com provedor simulado ambiguidades, respostas inválidas, falhas do provedor, ausência de comando e resultados antes do ensaio. A captura inicial e a interpretação podem ser desenvolvidas independentemente do acionamento; a integração depende da escolha. Diagnóstico de pedal e T7 ficam condicionados à escolha do pedal. |
+| 1. Leitura pela CLI | MESA-UI-WS-SIMULADA, SOUNDCRAFT-FORK-EMPACOTAMENTO, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-DIAGNOSTICO-LEITURA, APP-COMPOSICAO, INTERFACE-CLI | Verificar em CI a leitura pela composição e pela CLI com transporte simulado. Conectar e mostrar canal e envio identificados, distinguindo leitura atual de indisponível. A leitura física requer PU-01. |
+| 2. Controle pela CLI | PILOTO-CONFIG, MESA-CAPACIDADE, SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA, SOUNDCRAFT-FADER-ENVIO, PILOTO-TRAVAS | Verificar capacidade, escala, escopo e leitura atual do envio antes de aplicar o ajuste autorizado. Exercitar o comando tipado e as travas com mesa simulada e CI. T5, T6 e T10 exigem PU-19 e autorização específica. |
+| 3. Captura e transcrição | PILOTO-DIAG-USB, TRANSCRICAO-PORTA, TRANSCRICAO-MOTOR-REAL | Validar a porta com motor simulado e ligar o Whisper à mesma porta. Identificar o canal USB e transcrever sem emitir comandos. Testar T2 e medir a captura e a latência. T1 e T3 permanecem como investigações da supressão da fala, quando autorizadas. |
+| 4. Voz para um envio | JEV-TRANSPORTE, PILOTO-INTERPRETADOR, PILOTO-DIAG-PEDAL, PILOTO-CAPTURA-PEDAL, PILOTO-REGISTRO, LLM-PROVEDOR-REAL | Integrar a escolha do Jev ao comando tipado e às travas da fatia 2. Simular ambiguidades, respostas inválidas, falhas e ausência de comando antes do ensaio com o provedor. A captura inicial e a interpretação podem avançar antes da escolha do acionamento. Diagnóstico de pedal e T7 ficam condicionados à escolha do pedal. |
 | 5. Ensaio e avaliação de supressão | PILOTO-AVALIACAO-ENSAIO e, se exigidas pela solução escolhida, SOUNDCRAFT-MUTE-ENVIO-ADAPTER, SOUNDCRAFT-MUTE-CANAL e PILOTO-MUTE-FALA | Medir vazamento de fala e avaliar a necessidade de supressão antes de decidir seu mecanismo. Se a solução com mute e watchdog for adotada, revisar seu contrato, T4 e T11 antes de implementá-la. Registrar T8 e T12 e decidir a evolução do piloto. |
 
 ### Composição inicial de leitura

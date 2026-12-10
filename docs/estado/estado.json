@@ -16,37 +16,39 @@
       ],
       "andamento": "em_andamento",
       "entregas": [
+        "MESA-UI-WS-SIMULADA",
         "SOUNDCRAFT-FORK-EMPACOTAMENTO",
         "SOUNDCRAFT-OBSERVACOES",
         "SOUNDCRAFT-DIAGNOSTICO-LEITURA",
         "APP-COMPOSICAO",
         "INTERFACE-CLI",
         "PILOTO-CONFIG",
+        "MESA-CAPACIDADE",
         "SOUNDCRAFT-ESCOPO-ENVIO",
         "SOUNDCRAFT-TOPOLOGIA",
         "SOUNDCRAFT-FADER-ENVIO",
         "PILOTO-TRAVAS",
         "PILOTO-DIAG-USB",
+        "TRANSCRICAO-PORTA",
         "TRANSCRICAO-MOTOR-REAL",
         "JEV-TRANSPORTE",
-        "LLM-PROVEDOR-REAL",
         "PILOTO-INTERPRETADOR",
         "PILOTO-DIAG-PEDAL",
         "PILOTO-CAPTURA-PEDAL",
         "PILOTO-REGISTRO",
+        "LLM-PROVEDOR-REAL",
         "SOUNDCRAFT-MUTE-ENVIO-ADAPTER",
         "SOUNDCRAFT-MUTE-CANAL",
         "PILOTO-MUTE-FALA",
-        "PILOTO-AVALIACAO-ENSAIO",
-        "MESA-UI-WS-SIMULADA"
+        "PILOTO-AVALIACAO-ENSAIO"
       ]
     },
     {
       "id": "M2",
       "titulo": "Mute e fader por comando estruturado com ACL persistida",
-      "objetivo": "A CLI recebe comando tipado (sem LLM), autoriza com ACL em banco de arquivo, executa mute e fader de canal e envio via adapter.",
+      "objetivo": "A aplicação registra operações tipadas de mute e fader de canal e envio. A CLI projeta o catálogo comum, o executor verifica a ACL persistida e o adapter traduz os comandos autorizados para a mesa. A aplicação acompanha o resultado observado.",
       "criterio_saida": [
-        "Comando tipado de mute e fader de canal e envio executável pela CLI",
+        "Operações tipadas de mute e fader de canal e envio executáveis pela CLI a partir do catálogo da aplicação",
         "ACL persistida em banco de arquivo aplicada antes de cada efeito",
         "Escopo de vínculos resolvido a partir de topologia observada",
         "Testes automatizados com transporte simulado e CI verde",
@@ -59,12 +61,11 @@
         "BANCO-LOCAL-ARQUIVO",
         "PERSIST-ACESSO",
         "ACL-CONCESSOES",
-        "MESA-CAPACIDADE",
         "DOMINIO-ENVIO",
+        "SOUNDCRAFT-FADER-CANAL",
         "EXECUTOR-MUTE-ENVIO",
         "INTERFACE-DISPATCH",
         "MESA-MUTE-CONTRIBUICOES",
-        "SOUNDCRAFT-FADER-CANAL",
         "GESTAO-CADASTROS-CLI"
       ]
     },
@@ -73,30 +74,31 @@
       "titulo": "Comando por texto interpretado por LLM",
       "objetivo": "Texto livre é interpretado por um provedor LLM real configurado no harness e executado pelo fluxo de M2, com avaliação repetível.",
       "criterio_saida": [
-        "Provedor real configurado com política de contexto e de custo decididas",
+        "Provedor real composto pela porta comum do harness com política de contexto e de custo decididas",
+        "Mesmo ID e contrato de operação usados pela CLI e pelo harness no despachante autorizado de M2",
         "Cenários repetíveis de ambiguidade, permissão e falha aprovados",
         "Ferramenta, alvo e parâmetros verificados de forma determinística",
         "Nenhuma ação executada sem preflight, semântica e ACL"
       ],
       "andamento": "proximo",
       "entregas": [
-        "JEV-RETORNO-EXPERIMENTAL",
-        "HARNESS-PREFLIGHT",
-        "HARNESS-SEMANTICA",
-        "HARNESS-FILA",
         "PERSIST-EVENTOS",
         "EVENTO-REVISAO-DURAVEL",
         "HARNESS-RETRATO",
         "LLM-PORTA",
+        "HARNESS-PREFLIGHT",
+        "HARNESS-SEMANTICA",
+        "HARNESS-FILA",
         "HARNESS-AVALIACAO",
         "RETORNO-TEXTO-ACL",
-        "JEV-CHOICE-ACOES"
+        "JEV-CHOICE-ACOES",
+        "JEV-RETORNO-EXPERIMENTAL"
       ]
     },
     {
       "id": "M4",
       "titulo": "Voz para toda a equipe",
-      "objetivo": "Estender o piloto a todos os músicos do evento, com origem de voz modelada, palavra de comando na passagem de som e captura pela porta comum.",
+      "objetivo": "Estender o piloto aos músicos do evento com captura pela porta comum, origem de voz modelada e palavra de comando na passagem de som. A solicitação transcrita usa o fluxo autorizado de M3.",
       "criterio_saida": [
         "Origem de voz resolvida pelo uso do microfone no evento",
         "Palavra de comando ativa apenas na passagem, sem disparos falsos em 15 min com música (T9), conforme o roteiro de VOZ-ORIGEM",
@@ -106,7 +108,6 @@
       "andamento": "proximo",
       "entregas": [
         "CAPTURA-AUDIO",
-        "TRANSCRICAO-PORTA",
         "VOZ-ORIGEM"
       ]
     }
@@ -904,7 +905,8 @@
       "nivel": "ci",
       "andamento": "bloqueado",
       "spec": [
-        "docs/especificacoes/integracoes/capacidade-mesa.md"
+        "docs/especificacoes/integracoes/capacidade-mesa.md",
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
       "codigo": [
         "src/integracoes/capacidade-mesa.js",
@@ -931,7 +933,7 @@
         "Só retorna candidata com verificador de evidências injetado; não comprova suporte real"
       ],
       "criterio_promocao": "receber declarações de capacidade reais de uma Ui24R e ser consumido por APP-COMPOSICAO",
-      "proximo_passo": "Definir a fonte das declarações de capacidade para a Ui24R",
+      "proximo_passo": "Definir a fonte das declarações de capacidade da Ui24R para o envio do piloto e validar seu consumo na composição antes dos testes de ajuste.",
       "pendencias_usuario": [
         "PU-01"
       ],
@@ -1909,7 +1911,8 @@
       "nivel": "ci",
       "andamento": "pausado",
       "depende_de": [
-        "ACL-CONCESSOES"
+        "ACL-CONCESSOES",
+        "EXECUTOR-MUTE-ENVIO"
       ],
       "spec": [
         "docs/especificacoes/interfaces/indice.md",
@@ -2017,7 +2020,7 @@
         "Identidade e política de acesso para a interface administrativa permanecem sem contrato",
         "Firmware da Ui24R a registrar para a execução de leitura de 06/12."
       ],
-      "proximo_passo": "Validar no CI a validação local, o diagnóstico e T6. Combinar configuração, autorização e restauração para T5, T6 e T10. Os passos restantes exigem mesa autorizada (PU-01) e a identidade administrativa (PU-05); sem eles, só resta a execução física que o usuário autoriza.",
+      "proximo_passo": "Conferir no CI os caminhos de configuração, diagnóstico e recuperação. Para T5, T6 e T10, usar a composição e as travas da fatia 2 após verificação de capacidade e escopo, com autorização específica e restauração observada (PU-01 e PU-19).",
       "codigo": [
         "src/interfaces/cli-leitura.js",
         "src/interfaces/soundcraft.js",
@@ -2149,7 +2152,7 @@
         "Projeções e conjuntos de gerações não possuem limite de memória",
         "A revisão do envio só cobre o estado recebido na conexão local."
       ],
-      "proximo_passo": "Combinar T5 e o ponto de interrupção da rede e verificação por segunda conexão em T6 com o operador. Os passos restantes exigem mesa autorizada (PU-01) e operador presente.",
+      "proximo_passo": "Conferir a capacidade e o escopo do envio na composição do piloto. Combinar com o operador T5 e a recuperação de T6 com verificação por outra conexão, mediante autorização (PU-01 e PU-19).",
       "codigo": [
         "src/integracoes/adapters/soundcraft-ui-leitura-mesa.js",
         "src/integracoes/adapters/soundcraft-ui-observacoes-envio.js",
@@ -2360,6 +2363,7 @@
       "andamento": "proximo",
       "depende_de": [
         "HARNESS-PREFLIGHT",
+        "HARNESS-SEMANTICA",
         "EXECUTOR-MUTE-ENVIO"
       ],
       "spec": [
@@ -2473,15 +2477,17 @@
     },
     {
       "id": "LLM-PROVEDOR-REAL",
-      "titulo": "Provedor LLM real configurado",
+      "titulo": "Configuração da conta Jev para uso real",
       "area": "harness",
       "nivel": "proposto",
       "andamento": "proximo",
       "depende_de": [
-        "LLM-PORTA"
+        "JEV-TRANSPORTE"
       ],
       "spec": [
-        "docs/especificacoes/harness-interpretacao.md"
+        "docs/especificacoes/harness-interpretacao.md",
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
+        "docs/especificacoes/integracoes/adapters/jev.md"
       ],
       "limitacoes": [
         "Versão do modelo, autenticação e controle de gasto na conta ainda por confirmar"
@@ -2570,9 +2576,6 @@
       "area": "harness",
       "nivel": "ci",
       "andamento": "pausado",
-      "depende_de": [
-        "LLM-PORTA"
-      ],
       "spec": [
         "docs/especificacoes/integracoes/adapters/jev.md"
       ],
@@ -2666,6 +2669,7 @@
         "APP-COMPOSICAO",
         "HARNESS-PREFLIGHT",
         "HARNESS-RETRATO",
+        "LLM-PORTA",
         "INTERFACE-CLI",
         "JEV-TRANSPORTE"
       ],
@@ -2803,7 +2807,8 @@
       "andamento": "proximo",
       "spec": [
         "docs/especificacoes/integracoes/transcritor-audio.md",
-        "docs/especificacoes/integracoes/adapters/whisper.md"
+        "docs/especificacoes/integracoes/adapters/whisper.md",
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
       "codigo": [
         "src/integracoes/transcricao-porta.js",
@@ -2831,8 +2836,8 @@
       "limitacoes": [
         "Valida presença do áudio, não formato nem qualidade; cancelamento não garante interromper o motor"
       ],
-      "criterio_promocao": "receber um motor real de transcrição com consentimento e origem de voz, aprovado no CI e medido em equipamento (PU-02)",
-      "proximo_passo": "Escolher o motor real de transcrição",
+      "criterio_promocao": "Validar a rota do piloto com Whisper e consentimento por pedido no CI e medir a captura e a transcrição no cenário T2 autorizado (PU-02).",
+      "proximo_passo": "Testar a rota do piloto com o motor Whisper pela porta existente e registrar a medição autorizada de T2.",
       "pendencias_usuario": [
         "PU-02"
       ]
@@ -2909,7 +2914,8 @@
       "nivel": "proposto",
       "andamento": "proximo",
       "depende_de": [
-        "CAPTURA-AUDIO"
+        "CAPTURA-AUDIO",
+        "PERSIST-EVENTOS"
       ],
       "spec": [
         "docs/especificacoes/dominio/voz/origem-voz.md",
@@ -3089,6 +3095,12 @@
           "tipo": "teste_local",
           "data": "2026-12-03",
           "descricao": "O verificador rejeita dependência que vem depois da entrega dentro do mesmo marco. A suíte de estado passou com o caso de regressão.",
+          "ref": "test/scripts/estado.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "descricao": "O verificador rejeita dependência em marco posterior pela ordem numérica e aceita a mesma dependência quando agendada em marco anterior.",
           "ref": "test/scripts/estado.test.js"
         }
       ],
@@ -3713,13 +3725,14 @@
       "andamento": "em_andamento",
       "depende_de": [
         "PILOTO-CONFIG",
+        "PILOTO-TRAVAS",
         "JEV-TRANSPORTE"
       ],
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/integracoes/adapters/jev.md"
       ],
-      "proximo_passo": "Integrar o comando interpretado à sessão de controle: aumentar e diminuir como ajuste de passo sobre o nível observado, desfazer pela sessão e recusa de mutar e desmutar enquanto o mute de envio não existir",
+      "proximo_passo": "Integrar o comando interpretado ao controle tipado da fatia 2. Verificar aumento, redução e desfazer, autorização, revisão e recusa de mute indisponível com mesa e provedor simulados.",
       "pendencias_usuario": [
         "PU-04"
       ],

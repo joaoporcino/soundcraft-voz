@@ -7,7 +7,7 @@ links_referencia: ["README.md", "../../harness-interpretacao.md", "../../../hist
 ---
 ## Situação atual
 
-- Entregas: JEV-TRANSPORTE, JEV-CHOICE-ACOES
+- Entregas: JEV-TRANSPORTE, JEV-CHOICE-ACOES, LLM-PROVEDOR-REAL
 
 ### Transporte Jev injetado (28/11/2026)
 

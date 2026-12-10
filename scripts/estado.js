@@ -266,6 +266,11 @@ export function validarEstado(estado, { raiz = process.cwd(), existe, codigoFont
       posteriores.delete(id);
       for (const dep of grafo.get(id) ?? []) {
         if (posteriores.has(dep)) erro(`${c}.entregas`, `${id} deve vir depois de sua dependência ${dep}`);
+        const marcoDependencia = marcoDaEntrega.get(dep);
+        if (idsMarco.has(m.id) && idsMarco.has(marcoDependencia)
+          && Number(marcoDependencia.slice(1)) > Number(m.id.slice(1))) {
+          erro(`${c}.entregas`, `${id} depende de ${dep}, planejada no marco posterior ${marcoDependencia}`);
+        }
       }
 
       if (m.andamento !== 'concluido') continue;
