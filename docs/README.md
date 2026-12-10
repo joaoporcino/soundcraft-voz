@@ -43,6 +43,14 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
+<summary>ensaios/ — 100% (1/1)</summary>
+
+- [mythos-m1.md](ensaios/mythos-m1.md) — 100% (1/1)
+- [prompt-mythos-m1.md](ensaios/prompt-mythos-m1.md) — 100% (1/1)
+
+</details>
+
+<details>
 <summary>especificacoes/ — 77,3% (58/75)</summary>
 
 - [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 81,8% (9/11)

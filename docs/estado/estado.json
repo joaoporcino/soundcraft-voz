@@ -3447,14 +3447,18 @@
         "JEV-TRANSPORTE"
       ],
       "spec": [
-        "docs/especificacoes/infra/aderencia.md"
+        "docs/especificacoes/infra/aderencia.md",
+        "docs/ensaios/mythos-m1.md",
+        "docs/ensaios/prompt-mythos-m1.md"
       ],
       "codigo": [
-        "scripts/verificar-aderencia.js"
+        "scripts/verificar-aderencia.js",
+        "scripts/avaliar-ensaio-m1.js"
       ],
       "testes": [
         "test/scripts/verificar-aderencia.test.js",
-        "test/scripts/estado.test.js"
+        "test/scripts/estado.test.js",
+        "test/scripts/avaliar-ensaio-m1.test.js"
       ],
       "rastreabilidade": [
         {
@@ -3486,6 +3490,23 @@
               "cenario": "parecer conclusivo precisa apontar para um trecho fornecido ao simulador"
             }
           ]
+        },
+        {
+          "id": "ENSAIO-M1-ESCOPO-E-PROVA",
+          "secao": "docs/ensaios/mythos-m1.md#verificação-automática",
+          "codigo": [
+            "scripts/avaliar-ensaio-m1.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/avaliar-ensaio-m1.test.js",
+              "cenario": "ensaio do M1 recusa alterações nos testes de referência e na configuração"
+            },
+            {
+              "arquivo": "test/scripts/avaliar-ensaio-m1.test.js",
+              "cenario": "ensaio do M1 exige execução sem falhas nem testes ignorados"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -3512,6 +3533,12 @@
           "data": "2026-12-09",
           "descricao": "A opção --todos verifica critérios em checkout limpo. O simulador precisa selecionar um trecho fornecido para sustentar parecer conclusivo.",
           "ref": "test/scripts/verificar-aderencia.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "descricao": "O avaliador do ensaio M1 distingue arquivos permitidos e protegidos e recusa processos falhos, sem resultado de teste ou com testes ignorados.",
+          "ref": "test/scripts/avaliar-ensaio-m1.test.js"
         }
       ],
       "limitacoes": [

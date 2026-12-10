@@ -1282,15 +1282,16 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Verificação de aderência entre contrato, código e testes
 - **Nível/andamento:** simulado / proximo
 - **Depende de:** INFRA-ESTADO, JEV-TRANSPORTE
-- **Especificação:** [docs/especificacoes/infra/aderencia.md](../especificacoes/infra/aderencia.md)
-- **Código:** [scripts/verificar-aderencia.js](../../scripts/verificar-aderencia.js)
-- **Testes:** [test/scripts/verificar-aderencia.test.js](../../test/scripts/verificar-aderencia.test.js), [test/scripts/estado.test.js](../../test/scripts/estado.test.js)
-- **Critérios rastreados:** [ADERENCIA-CHECKOUT-LIMPO](../especificacoes/infra/aderencia.md#comportamento-e-integra%C3%A7%C3%B5es), [PARECER-REFERENCIADO](../especificacoes/infra/aderencia.md#revis%C3%A3o-consultiva)
+- **Especificação:** [docs/especificacoes/infra/aderencia.md](../especificacoes/infra/aderencia.md), [docs/ensaios/mythos-m1.md](../ensaios/mythos-m1.md), [docs/ensaios/prompt-mythos-m1.md](../ensaios/prompt-mythos-m1.md)
+- **Código:** [scripts/verificar-aderencia.js](../../scripts/verificar-aderencia.js), [scripts/avaliar-ensaio-m1.js](../../scripts/avaliar-ensaio-m1.js)
+- **Testes:** [test/scripts/verificar-aderencia.test.js](../../test/scripts/verificar-aderencia.test.js), [test/scripts/estado.test.js](../../test/scripts/estado.test.js), [test/scripts/avaliar-ensaio-m1.test.js](../../test/scripts/avaliar-ensaio-m1.test.js)
+- **Critérios rastreados:** [ADERENCIA-CHECKOUT-LIMPO](../especificacoes/infra/aderencia.md#comportamento-e-integra%C3%A7%C3%B5es), [PARECER-REFERENCIADO](../especificacoes/infra/aderencia.md#revis%C3%A3o-consultiva), [ENSAIO-M1-ESCOPO-E-PROVA](../ensaios/mythos-m1.md#verifica%C3%A7%C3%A3o-autom%C3%A1tica)
 - **Evidências:**
   - 2026-12-08 — teste_local: Fixtures exercitam catálogo próprio, registro comum e ausência do cenário, com pareceres rotulados no Jev local. Detectam arquivo sem vínculo, cenário pulado ou com falha e retorno sem parecer por resposta inválida ou limite de contexto. (`test/scripts/verificar-aderencia.test.js`)
   - 2026-12-08 — teste_local: O comando encontrou DESPACHO-COMUM na comparação desde fc87c66 e executou o cenário de integração do ajuste de retorno, com saída local 0. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
   - 2026-12-08 — teste_local: A checagem desde deb3c46 retornou verificado para REVOGACAO-ANTES-DA-ESCRITA, RECUSA-TOPOLOGIA-INCOMPATIVEL e RECUPERACAO-T6. Em WebSocket local, as recusas não emitiram escrita e os dois desfechos de T6 exigiram nova leitura sem reenvio. O operador confirmou o nível inicial de 50,25 por outra conexão. (`test/interfaces/cli-controle-e2e.test.js`)
   - 2026-12-09 — teste_local: A opção --todos verifica critérios em checkout limpo. O simulador precisa selecionar um trecho fornecido para sustentar parecer conclusivo. (`test/scripts/verificar-aderencia.test.js`)
+  - 2026-12-10 — teste_local: O avaliador do ensaio M1 distingue arquivos permitidos e protegidos e recusa processos falhos, sem resultado de teste ou com testes ignorados. (`test/scripts/avaliar-ensaio-m1.test.js`)
 - **Limitações:**
   - O modo Jev aceita somente endpoint de simulação em loopback.
 - **Critério de promoção:** Obter CI verde com os testes automatizados em Windows e Linux e verificar a seleção dos cenários com o commit avaliado.
