@@ -92,6 +92,33 @@ Regras:
 - Antes de emitir: conexão aberta, observação atual do envio, escopo verificado (vínculo estéreo e modo AUX), limite de comandos por minuto, `teto` e `passo_maximo`. Valor resultante acima do teto: não executa.
 - Sem confirmação adicional (decisão de arquitetura). Resultado reportado na CLI e no registro, distinguindo enviado, observado e desconhecido.
 
+### Interpretação pelo Jev
+
+A interpretação produz um comando tipado ou o motivo de não haver comando, sem conectar à mesa. A conversão do comando em ajuste e as travas pertencem à sessão de controle.
+
+- **Pedido.** Uma pergunta Choice `comando`. `state` contém só `{ "pedido": <frase> }`. As opções são `<intenção>_<canal>` para `aumentar`, `diminuir`, `mutar` e `desmutar` em cada fonte configurada, mais `desfazer`, `sem_comando` e `duvida`. O critério de cada opção de fonte cita os `nomes` configurados. O nome da pessoa, o endereço da mesa e os canais de microfone e USB não são enviados.
+- **Antes de chamar.** Frase vazia, pessoa fora da configuração, configuração inválida ou falta de autorização do envio ao provedor encerram sem chamada.
+- **Transporte.** Uma tentativa com o prazo informado pelo chamador e cancelamento. O modelo e o endpoint são os do ensaio Jev de retorno até a conclusão da PU-04. O limite de 16 KiB vale para o pedido e para a resposta.
+- **Resposta.** Só a escolha de uma opção do catálogo enviado é aceita; a pessoa e o canal do comando vêm da configuração. Resposta recebida depois do cancelamento é descartada.
+
+```json
+{
+  "formato": "soundcraft.entidade.v1",
+  "id": "piloto.interpretacao_resultado",
+  "estado": "proposto",
+  "fonte": "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
+  "campos": [
+    { "nome": "estado", "tipo": "texto", "restricoes": "obrigatório; valores: comando, sem_comando, duvida, frase_vazia, pessoa_desconhecida, configuracao_invalida, provedor_nao_autorizado, falha_provedor, cancelado" },
+    { "nome": "comando", "tipo": "objeto", "restricoes": "presente somente quando estado = comando", "campos": [
+      { "nome": "intencao", "tipo": "texto", "restricoes": "obrigatório; valores: aumentar, diminuir, mutar, desmutar, desfazer" },
+      { "nome": "pessoa", "tipo": "identificador", "restricoes": "obrigatório; id da pessoa na configuração" },
+      { "nome": "fonte", "tipo": "inteiro", "restricoes": "obrigatório, exceto em desfazer; canal configurado (1–24)" }
+    ] }
+  ],
+  "limitacoes": ["falha_provedor agrupa resposta inválida, opção fora do catálogo, prazo, HTTP e rede, como o transporte atual"]
+}
+```
+
 ## Push-to-talk e mute enquanto fala
 
 O fluxo abaixo é uma **proposta a avaliar**, não uma decisão de adotar pedal, mute ou watchdog. A decisão depende da medição de vazamento e de definir a recuperação em falhas e concorrência. Enquanto não for adotado, não se deve implementar mute automático com base neste trecho.

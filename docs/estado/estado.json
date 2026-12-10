@@ -3675,8 +3675,8 @@
       "id": "PILOTO-INTERPRETADOR",
       "titulo": "Interpretação das frases do piloto pelo Jev",
       "area": "voz",
-      "nivel": "contrato",
-      "andamento": "proximo",
+      "nivel": "simulado",
+      "andamento": "em_andamento",
       "depende_de": [
         "PILOTO-CONFIG",
         "JEV-TRANSPORTE"
@@ -3685,10 +3685,73 @@
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/integracoes/adapters/jev.md"
       ],
-      "proximo_passo": "Montar o catálogo da pessoa a partir da configuração e validar a escolha do Jev com provedor simulado: intenções, sem_comando, duvida, opção fora do catálogo, resposta inválida e falha do provedor",
+      "proximo_passo": "Registrar o CI e integrar o comando interpretado à sessão de controle: aumentar e diminuir como ajuste de passo sobre o nível observado, desfazer pela sessão e recusa de mutar e desmutar enquanto o mute de envio não existir",
       "pendencias_usuario": [
         "PU-04"
-      ]
+      ],
+      "codigo": [
+        "src/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.js",
+        "src/aplicacao/composicao-interpretacao-piloto.js"
+      ],
+      "testes": [
+        "test/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.test.js",
+        "test/aplicacao/composicao-interpretacao-piloto.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "INTERPRETACAO-JEV-PILOTO",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#interpretação-pelo-jev",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.js",
+            "src/aplicacao/composicao-interpretacao-piloto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.test.js",
+              "cenario": "envia só a frase e o catálogo, sem nome da pessoa, endereço da mesa, AUX ou canais de captura"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.test.js",
+              "cenario": "cada escolha do catálogo vira o comando tipado com pessoa e canal da configuração"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.test.js",
+              "cenario": "falha do provedor e escolha fora do catálogo da pessoa resultam em falha_provedor"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.test.js",
+              "cenario": "cancelamento antes da chamada não consulta e resposta após cancelamento é descartada"
+            },
+            {
+              "arquivo": "test/aplicacao/composicao-interpretacao-piloto.test.js",
+              "cenario": "interpreta pelo transporte Jev com uma chamada autenticada e devolve o comando"
+            },
+            {
+              "arquivo": "test/aplicacao/composicao-interpretacao-piloto.test.js",
+              "cenario": "prazo esgotado resulta em falha_provedor e cancelamento do chamador em cancelado"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "ref": "test/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.test.js",
+          "descricao": "Com provedor Choice simulado, as cinco intenções viram comandos com pessoa e canal da configuração; sem_comando, duvida, frase vazia, pessoa desconhecida, falta de autorização, falha, escolha fora do catálogo e resposta após cancelamento não produzem comando. O pedido leva só a frase e o catálogo."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "ref": "test/aplicacao/composicao-interpretacao-piloto.test.js",
+          "descricao": "Pelo transporte Jev real com fetch simulado: uma chamada autenticada sem a credencial no corpo, HTTP 500, escolha fora das opções e prazo esgotado em falha_provedor, cancelamento do chamador em cancelado e catálogo de 24 fontes dentro de 16 KiB."
+        }
+      ],
+      "limitacoes": [
+        "Endpoint e modelo (jev-latest) provisórios até a PU-04.",
+        "Nenhuma frase real foi avaliada com o Jev; acerto e latência dependem da PU-04 e do protocolo de T8."
+      ],
+      "criterio_promocao": "CI verde em Windows e Linux com os testes da interpretação; depois, integração com a sessão de controle e bateria autorizada com o Jev real (PU-04)"
     },
     {
       "id": "PILOTO-CAPTURA-PEDAL",

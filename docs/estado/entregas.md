@@ -96,7 +96,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [PILOTO-CAPTURA-PEDAL](#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | pausado |
 | [PILOTO-DIAG-PEDAL](#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | pausado |
 | [PILOTO-DIAG-USB](#piloto-diag-usb) | Diagnóstico da captura USB multicanal | contrato | proximo |
-| [PILOTO-INTERPRETADOR](#piloto-interpretador) | Interpretação das frases do piloto pelo Jev | contrato | proximo |
+| [PILOTO-INTERPRETADOR](#piloto-interpretador) | Interpretação das frases do piloto pelo Jev | simulado | em_andamento |
 | [PILOTO-REGISTRO](#piloto-registro) | Registro local dos acionamentos do piloto | contrato | proximo |
 | [TRANSCRICAO-MOTOR-REAL](#transcricao-motor-real) | Motor real de transcrição | simulado | proximo |
 | [TRANSCRICAO-PORTA](#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo |
@@ -1003,10 +1003,20 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### PILOTO-INTERPRETADOR
 
 - **Título:** Interpretação das frases do piloto pelo Jev
-- **Nível/andamento:** contrato / proximo
+- **Nível/andamento:** simulado / em_andamento
 - **Depende de:** PILOTO-CONFIG, JEV-TRANSPORTE
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md)
-- **Próximo passo:** Montar o catálogo da pessoa a partir da configuração e validar a escolha do Jev com provedor simulado: intenções, sem_comando, duvida, opção fora do catálogo, resposta inválida e falha do provedor
+- **Código:** [src/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.js](../../src/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.js), [src/aplicacao/composicao-interpretacao-piloto.js](../../src/aplicacao/composicao-interpretacao-piloto.js)
+- **Testes:** [test/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.test.js](../../test/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.test.js), [test/aplicacao/composicao-interpretacao-piloto.test.js](../../test/aplicacao/composicao-interpretacao-piloto.test.js)
+- **Critérios rastreados:** [INTERPRETACAO-JEV-PILOTO](../especificacoes/aplicacao/piloto-voz-retorno.md#interpreta%C3%A7%C3%A3o-pelo-jev)
+- **Evidências:**
+  - 2026-12-10 — teste_local: Com provedor Choice simulado, as cinco intenções viram comandos com pessoa e canal da configuração; sem_comando, duvida, frase vazia, pessoa desconhecida, falta de autorização, falha, escolha fora do catálogo e resposta após cancelamento não produzem comando. O pedido leva só a frase e o catálogo. (`test/aplicacao/casos-de-uso/voz/interpretar-frase-piloto.test.js`)
+  - 2026-12-10 — teste_local: Pelo transporte Jev real com fetch simulado: uma chamada autenticada sem a credencial no corpo, HTTP 500, escolha fora das opções e prazo esgotado em falha_provedor, cancelamento do chamador em cancelado e catálogo de 24 fontes dentro de 16 KiB. (`test/aplicacao/composicao-interpretacao-piloto.test.js`)
+- **Limitações:**
+  - Endpoint e modelo (jev-latest) provisórios até a PU-04.
+  - Nenhuma frase real foi avaliada com o Jev; acerto e latência dependem da PU-04 e do protocolo de T8.
+- **Critério de promoção:** CI verde em Windows e Linux com os testes da interpretação; depois, integração com a sessão de controle e bateria autorizada com o Jev real (PU-04)
+- **Próximo passo:** Registrar o CI e integrar o comando interpretado à sessão de controle: aumentar e diminuir como ajuste de passo sobre o nível observado, desfazer pela sessão e recusa de mutar e desmutar enquanto o mute de envio não existir
 
 ### PILOTO-REGISTRO
 
