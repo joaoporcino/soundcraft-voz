@@ -50,9 +50,13 @@ test("HTTP de erro e escolha fora das opções enviadas resultam em falha_proved
   assert.deepEqual(fora, { estado: "falha_provedor" });
 });
 
-/** fetch que só termina quando o sinal da requisição é abortado. */
+/**
+ * fetch que só termina quando o sinal da requisição é abortado. O intervalo mantém o processo ativo
+ * como faria uma conexão real, porque o timer de AbortSignal.timeout não o mantém.
+ */
 const pendente = async (url, { signal }) => new Promise((_, rejeitar) => {
-  signal.addEventListener("abort", () => rejeitar(signal.reason), { once: true });
+  const conexao = setInterval(() => {}, 1000);
+  signal.addEventListener("abort", () => { clearInterval(conexao); rejeitar(signal.reason); }, { once: true });
 });
 
 test("prazo esgotado resulta em falha_provedor e cancelamento do chamador em cancelado", async () => {
