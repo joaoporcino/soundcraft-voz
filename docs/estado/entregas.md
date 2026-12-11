@@ -402,11 +402,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-29 — teste_local: Tarball do commit 2943073 (SHA-256 0520de19...) instalado offline em consumidor TypeScript estrito; testes de hash e mapeamentos contra WebSocket falso
   - 2026-12-10 — documental: SHA-256 conferido. O tarball contém LICENSE MIT e declara RxJS como peer. A instalação resolvida usa RxJS 7.8.2 Apache-2.0 e tslib 2.9.1 0BSD no lock da aplicação. (`vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz`)
   - 2026-12-11 — documental: O lockfile do fork no commit 2943073 declara RxJS 7.8.2 Apache-2.0, tslib 2.8.1 0BSD e licenças de Nx, Vite e plugins do pacote. A entrada union no lockfile não tem licença declarada. A configuração de build externaliza RxJS. (`vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz`)
+  - 2026-12-11 — teste_local: Exportação limpa do commit 2943073, com Node 24.21.0 e npm 12.1.0, instalou do cache com npm ci --offline --ignore-scripts, compilou mixer-connection com Nx sem cache e empacotou com npm pack --offline --ignore-scripts. O SHA-256 0520de191b0d88a8e0caf12c906a9c5dc28b91f1366b90325aaabbac082932d2 e os arquivos coincidiram com o tarball versionado. (`vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz`)
+  - 2026-12-11 — documental: O tarball reproduzido entrega os bundles, declarações, manifesto, README e licença MIT. RxJS é declarado como peer externo. O arquivo LICENSE da instalação offline de union 0.5.0 contém a licença MIT, ausente nos metadados do lockfile. (`vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz`)
 - **Limitações:**
-  - Forma de distribuição e inventário dos componentes embutidos no próximo artefato dependem de reprodução do build do fork corrigido.
+  - A versão com a correção de conexão ainda precisa do inventário de dependências incluídas e da decisão de distribuição.
   - Tarball fixado é anterior à correção de conexão (SOUNDCRAFT-CONEXAO).
-- **Critério de promoção:** decidir a distribuição do fork (pacote publicado ou tarball versionado) e auditar as licenças das dependências restantes; descartar o alias se a 7.0.3 bastar
-- **Próximo passo:** Reproduzir offline o artefato versionado a partir do lockfile e inventariar as licenças incluídas. Fechar a forma de distribuição a partir do resultado e da versão corrigida do fork.
+- **Critério de promoção:** Reproduzir e auditar o pacote com a correção de conexão. Decidir distribuição ou descartar o alias se a biblioteca atualmente usada satisfizer o piloto.
+- **Próximo passo:** Após a correção de conexão (SOUNDCRAFT-CONEXAO), gerar e auditar o novo artefato com o mesmo processo. Escolher a distribuição após a comparação com o pacote atual.
 
 ### SOUNDCRAFT-FX-PATCH-MATRIZ
 
@@ -924,7 +926,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - As duas chamadas reais cobrem uma escolha explícita e um comentário. A avaliação rotulada e o controle de gasto recorrente seguem na PU-04.
 - **Critério de promoção:** Executar bateria autorizada com a versão escolhida, estratégia de lote e medição de custo e latência
-- **Próximo passo:** Preparar offline o corpus rotulado, incluindo ambiguidades, comentários e alvos inválidos. Com autorização e teto por execução, rodar a bateria fictícia, medir tokens, custo e latência e conciliar com o painel (PU-04).
+- **Próximo passo:** Com autorização e teto por execução, usar o corpus rotulado já validado com transporte simulado. Fixar a versão e medir acertos, tokens, custo e latência, conciliando o uso com o painel (PU-04).
 
 ### LLM-PORTA
 
@@ -1041,10 +1043,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-10 — teste_local: A porta devolve o ID de uma opção. O adapter constrói a pergunta Choice com o catálogo, verificada pelos testes com transporte simulado. (`test/aplicacao/composicao-escolha-comando-jev.test.js`)
   - 2026-12-10 — teste_local: A resposta do transporte Jev simulado acionou o envio configurado. Dúvida, ausência de comando, escolha inválida, mute indisponível e cancelamento não alteraram o nível. (`test/aplicacao/composicao-escolha-comando-jev.test.js`)
   - 2026-12-11 — ci: No commit c5e0ed8 da main, a voz simulada passou pelos testes de escolha, recusas e integração com ajuste, restauração administrativa e registro. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249))
+  - 2026-12-11 — teste_local: Os 16 casos fictícios exercitaram geração do catálogo, projeção para a decisão tipada e recusas com fetch simulado. As entradas e os rótulos estão em test/fixtures/piloto-jev-corpus.json. (`test/aplicacao/composicao-escolha-comando-jev.test.js`)
 - **Limitações:**
   - A composição usa jev-latest. A bateria da rota integrada com provedor real precisa de autorização e versão registrada (PU-04).
 - **Critério de promoção:** Validar a bateria rotulada no Jev real com autorização (PU-04). Confirmar capacidade e escala no fluxo supervisionado de controle e registro (PU-01, PU-12).
-- **Próximo passo:** Autorizar a bateria rotulada no Jev (PU-04). Para a sessão supervisionada, confirmar capacidade e escala da mesa (PU-01, PU-12). A restauração administrativa foi exercitada no fluxo simulado.
+- **Próximo passo:** Executar a bateria rotulada já validada com transporte simulado quando houver autorização para o Jev real (PU-04). Para a sessão supervisionada, confirmar capacidade e escala da mesa (PU-01, PU-12).
 
 ### PILOTO-REGISTRO
 
@@ -1083,11 +1086,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-11 — teste_local: Whisper base local retornou transcrito em 11,291 s incluindo abertura e carregamento para uma frase sintética mono de 16 kHz. A saída distorceu a palavra violão. A amostra usa voz sintética inglesa lendo uma frase em português. (`src/aplicacao/composicao-transcricao-local.js`)
   - 2026-12-11 — teste_local: 21 testes Python passaram. A execução inicial por terminal sem stdin válido falhou nos dois processos filhos. Os testes de integração deram ao filho stdin DEVNULL. (`test/integracoes/test_whisper_worker.py`)
   - 2026-12-11 — ci: No commit c5e0ed8 da main, Ruff e os 21 testes do worker Python passaram em Windows e Linux. A CLI exercitou a porta com WAV sintético e o descarte de resposta tardia. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249))
+  - 2026-12-11 — teste_local: Em Windows, Python 3.12.10, faster-whisper 1.2.1, Whisper base local CPU int8, a rota do worker transcreveu cinco frases sintetizadas em pt-BR e classificou silêncio como sem_fala. Em seis processos novos, medianas de 485 ms para abertura, 1950 ms para importação, 868 ms para carga e 1994 ms para inferência, com total mediana/p95 de 5230/15395 ms. Com modelo pré-carregado no ensaio, a inferência mediana/p95 foi de 1272/1503 ms. Três de cinco falas coincidiram após normalização nas duas condições. (`docs/avaliacoes.md#linha-de-base-sintética-da-transcrição-local`)
 - **Limitações:**
   - O modelo é carregado a cada chamada. A CLI recebe WAV PCM16 mono de até 30 s a 16 ou 48 kHz
-  - O ensaio sintético com o modelo base excedeu a proposta de T8 antes de incluir interpretação e efeito. Avaliar tempo por etapa e qualidade com a entrada e o modelo selecionados (PU-02, PU-17, PU-21).
+  - A mediana de 5,23 s com processo novo excedeu a proposta T8 de 2 s para o fluxo todo. Mesmo com modelo pré-carregado, houve dois desvios de texto em cinco frases sintéticas.
 - **Critério de promoção:** Medir captura e transcrição com o modelo escolhido no cenário T2 autorizado. Registrar latência e qualidade por etapa (PU-02, PU-17, PU-21).
-- **Próximo passo:** Medir offline o tempo de abertura do processo, carga do modelo e inferência com um conjunto repetível de WAVs sintéticos em português. Em seguida, medir a qualidade e a latência de T2 com captura autorizada (PU-02, PU-17, PU-21).
+- **Próximo passo:** Avaliar a viabilidade de reutilizar o modelo e reservar tempo para interpretação e efeito antes de escolher a configuração do piloto. Confirmar qualidade e latência de T2 com captura autorizada (PU-02, PU-17, PU-21).
 
 ### TRANSCRICAO-PORTA
 
@@ -1248,13 +1252,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-10 — teste_local: O executável supervisionado leu um envio no peer local, recusou ajuste antes da emissão e preservou o nível observado. A fixture com declaração exercitou escrita, restauração e T6 com queda. (`test/interfaces/cli-controle-e2e.test.js`)
   - 2026-12-11 — teste_local: Em dez repetições sequenciais no Windows, a leitura via worker e WebSocket de loopback passou com tempos totais entre 2,87 e 3,06 s. A falha histórica prazo_supervisao sob concorrência permanece aberta. (`test/interfaces/cli-leitura-e2e.test.js`)
   - 2026-12-11 — ci: No commit c5e0ed8 da main, leitura e encerramento via worker em loopback, despacho de restauração e recusa de escrita sem capacidade passaram em Windows e Linux. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249))
+  - 2026-12-11 — teste_local: Falha reproduzida no Windows com Node 24.21.0: 8 de 8 workers em paralelo atingiram prazo_supervisao aos 3,35 s com janela de 350 ms. Em sete conexões WebSocket, a abertura só ocorreu entre 3217 e 3293 ms. Um atraso injetado de 3300 ms antes da prontidão reproduziu a falha isoladamente. (`test/interfaces/cli-leitura-e2e.test.js`)
+  - 2026-12-11 — teste_local: Com prazos separados, duas rodadas de oito workers em paralelo observaram os quatro campos em todos os casos. A prontidão levou 2118–2439 ms, a consulta 401–446 ms e a saída 11–19 ms. Com atraso de 3300 ms injetado, as etapas levaram 4273, 406 e 22 ms e os quatro campos foram observados. (`test/interfaces/cli-leitura-e2e.test.js`)
 - **Limitações:**
   - Em observar, código zero confirma encerramento; o JSON informa se cada campo foi observado
   - Em controlar-retorno, a operação usa o arquivo de configuração do piloto e atua em um envio de nível por comando
   - Identidade e política de acesso para a interface administrativa permanecem sem contrato
   - Firmware da Ui24R a registrar para a execução de leitura de 06/12.
-- **Critério de promoção:** Identificar a causa de prazo_supervisao com caso reproduzível. Confirmar leitura, recuperação e encerramento da composição atual na mesa, além de T5/T6/T10 autorizados (PU-01, PU-19).
-- **Próximo passo:** Reproduzir em loopback a falha intermitente prazo_supervisao sob concorrência e medir separadamente início do worker, observação e encerramento. Preparar leitura física e T5/T6/T10 depois de fechar firmware, capacidade e restauração (PU-01, PU-19).
+- **Critério de promoção:** Confirmar no CI os testes dos prazos separados. Confirmar leitura, recuperação e encerramento da composição atual na mesa, além de T5/T6/T10 autorizados (PU-01, PU-19).
+- **Próximo passo:** Confirmar no CI os prazos separados de inicialização, consulta e saída do worker. Repetir leitura e executar T5/T6/T10 conforme a sessão física autorizada (PU-01, PU-19).
 
 ### INTERFACE-DISPATCH
 

@@ -25,6 +25,8 @@ import { criarComposicaoOperacoesMesa } from "../aplicacao/composicao-operacoes-
 const WORKER_PATH = fileURLToPath(new URL("./cli-leitura-worker.js", import.meta.url));
 const PRAZO_DESCONEXAO_MS = 500;
 const GRACE_TERMINO_MS = 500;
+const PRAZO_INICIALIZACAO_MS = 6000;
+const PRAZO_SAIDA_MS = 1000;
 const TAMANHO_MAXIMO_RESPOSTA = 65_536;
 
 const catalogoPiloto = criarCatalogoOperacoesPiloto({
@@ -147,6 +149,8 @@ export async function supervisionarLeitura(params, {
   workerPath = WORKER_PATH,
   ambiente = process.env,
   prazoMs = params.prazoObservacaoMs + 3000,
+  prazoInicializacaoMs = PRAZO_INICIALIZACAO_MS,
+  prazoSaidaMs = PRAZO_SAIDA_MS,
   sinalAbortar,
 } = {}) {
   let child;
@@ -164,7 +168,7 @@ export async function supervisionarLeitura(params, {
 
   return new Promise((resolve) => {
     let resposta;
-    let bytesResposta = 0;
+    let pronto = false;
     let erroProcesso = false;
     let duplicada = false;
     let resolvido = false;
@@ -193,14 +197,32 @@ export async function supervisionarLeitura(params, {
       concluir(envelopeFalha(motivo), 1);
     };
     const iniciarPrazo = (motivo) => { void terminarAposPrazo(motivo); };
+    const armarPrazo = (ms, motivo) => {
+      clearTimeout(temporizador);
+      temporizador = setTimeout(() => iniciarPrazo(motivo), ms);
+    };
 
     child.on("message", (mensagem, handle) => {
-      if (handle !== undefined) { duplicada = true; return; }
+      if (resolvido || terminando) return;
+      if (handle !== undefined || resposta !== undefined) { duplicada = true; return; }
+      if (!pronto) {
+        if (mensagem?.tipo !== "pronto" || Object.keys(mensagem).length !== 1) {
+          iniciarPrazo("resposta_ipc_invalida");
+          return;
+        }
+        pronto = true;
+        armarPrazo(prazoMs, "prazo_supervisao");
+        try { child.send(params, (erro) => { if (erro) iniciarPrazo("falha_ipc"); }); }
+        catch { iniciarPrazo("falha_ipc"); }
+        return;
+      }
       let serializado;
       try { serializado = JSON.stringify(mensagem); } catch { duplicada = true; return; }
-      bytesResposta += Buffer.byteLength(serializado ?? "");
-      if (bytesResposta > TAMANHO_MAXIMO_RESPOSTA || resposta !== undefined) duplicada = true;
-      else resposta = mensagem;
+      if (Buffer.byteLength(serializado ?? "") > TAMANHO_MAXIMO_RESPOSTA) duplicada = true;
+      else {
+        resposta = mensagem;
+        armarPrazo(prazoSaidaMs, "prazo_encerramento");
+      }
     });
     child.once("error", () => { erroProcesso = true; });
     child.once("close", (codigoSaida) => {
@@ -216,14 +238,12 @@ export async function supervisionarLeitura(params, {
       if (respostaSegura.encerramento !== "confirmado") return concluir(respostaSegura, 1);
       concluir(respostaSegura, 0);
     });
+    armarPrazo(prazoInicializacaoMs, "prazo_inicializacao");
     if (sinalAbortar) {
       abortListener = () => iniciarPrazo("interrompido");
       if (sinalAbortar.aborted) abortListener();
       else sinalAbortar.addEventListener("abort", abortListener, { once: true });
     }
-    temporizador = setTimeout(() => iniciarPrazo("prazo_supervisao"), prazoMs);
-    if (resolvido) { limpar(); return; }
-    try { child.send(params); } catch { void terminarAposPrazo("falha_ipc"); }
   });
 }
 

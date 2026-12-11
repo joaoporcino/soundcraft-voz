@@ -2,7 +2,7 @@
 nome: "Avaliações de voz e interpretação"
 resumo: "Conjunto inicial de cenários para orientar futuras avaliações. Os exemplos são especificações de comportamento, não testes já executados nem evidência de suporte da mesa ou de uma LLM."
 status: "nao_avaliado"
-ultima_alteracao: "2026-12-10"
+ultima_alteracao: "2026-12-11"
 links_referencia: ["historico/sistema-anterior/especificacoes/poc-jev.md"]
 ---
 # Avaliações de voz e interpretação
@@ -27,6 +27,24 @@ Cada caso deve identificar entrada, contexto conhecido, resultado esperado, aç�
 | Mudança sensível | Pedido para ligar phantom sem cadeia verificada. | Não aplicar; apresentar necessidade de verificação e política de confirmação. | Acionar phantom automaticamente. |
 
 Para voz, comparar frases conhecidas, nomes e números, silêncio, música e fala simultânea; registrar erros de alvo ou ação, comandos perdidos, ativações indevidas, latência e recursos. Para LLM, verificar deterministicamente ferramentas solicitadas, parâmetros, autorização e ações efetivas, e separar isso da avaliação da qualidade da resposta em linguagem natural.
+
+## Bateria fictícia do Jev para o piloto
+
+A [fixture do piloto](../test/fixtures/piloto-jev-corpus.json) define frases, fontes fictícias e a opção esperada para cada pedido. Inclui ajuste, paráfrase, desfazer, conversa, ambiguidade, negação, condição, múltiplas ações e alvos fora do catálogo. A escolha de mute é avaliada na interpretação. Efeitos disponíveis continuam sujeitos ao contrato da sessão. Qualquer alteração de rótulo deve ser discutida antes de comparar uma nova execução.
+
+O teste offline substitui o transporte e verifica a projeção de cada escolha para o comando tipado. Uma execução autorizada da PU-04 deve usar as mesmas entradas, fixar a versão do modelo e medir erros de intenção ou fonte, recusas, tokens e latência, com o despacho de efeitos desligado.
+
+## Linha de base sintética da transcrição local
+
+Gerar WAV mono PCM16 a 16 kHz, com voz pt-BR Microsoft Maria Desktop, velocidade e volume padrão. Usar estas entradas, na mesma ordem, seguidas de um segundo de silêncio:
+
+- Mais violão no meu retorno.
+- Baixa um pouco o baixo no meu fone.
+- Sobe a voz guia no meu retorno.
+- Não diminua o violão no meu retorno.
+- Desfaz o último ajuste do meu retorno.
+
+Medir abertura do processo, importação, carga do modelo e chamada ao worker por amostra com um processo novo por entrada. Repetir com uma carga inicial do modelo e registrar somente as amostras seguintes. O ensaio com modelo pré-carregado mede a hipótese de reutilização. Comparar palavras preservando acentos e ignorando diferenças de caixa e pontuação. Para o silêncio, verificar o estado sem_fala.
 
 ## T8 — Reconhecimento e tempo até o efeito no retorno
 

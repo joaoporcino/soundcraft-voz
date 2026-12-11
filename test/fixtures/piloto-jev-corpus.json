@@ -1,0 +1,199 @@
+{
+  "fontes": [
+    {
+      "canal": 4,
+      "nomes": [
+        "violão"
+      ]
+    },
+    {
+      "canal": 7,
+      "nomes": [
+        "baixo",
+        "contrabaixo"
+      ]
+    },
+    {
+      "canal": 12,
+      "nomes": [
+        "voz guia",
+        "guia"
+      ]
+    }
+  ],
+  "casos": [
+    {
+      "id": "JEV-01",
+      "categoria": "ajuste",
+      "texto": "Mais violão no meu retorno.",
+      "escolha": "aumentar_4",
+      "esperado": {
+        "estado": "comando",
+        "comando": {
+          "intencao": "aumentar",
+          "pessoa": "ana",
+          "fonte": 4
+        }
+      }
+    },
+    {
+      "id": "JEV-02",
+      "categoria": "parafrase",
+      "texto": "Baixa um pouquinho o baixo no meu fone por favor.",
+      "escolha": "diminuir_7",
+      "esperado": {
+        "estado": "comando",
+        "comando": {
+          "intencao": "diminuir",
+          "pessoa": "ana",
+          "fonte": 7
+        }
+      }
+    },
+    {
+      "id": "JEV-03",
+      "categoria": "sinonimo",
+      "texto": "Sobe a voz guia no meu retorno.",
+      "escolha": "aumentar_12",
+      "esperado": {
+        "estado": "comando",
+        "comando": {
+          "intencao": "aumentar",
+          "pessoa": "ana",
+          "fonte": 12
+        }
+      }
+    },
+    {
+      "id": "JEV-04",
+      "categoria": "mute",
+      "texto": "Silencia o violão no meu retorno.",
+      "escolha": "mutar_4",
+      "esperado": {
+        "estado": "comando",
+        "comando": {
+          "intencao": "mutar",
+          "pessoa": "ana",
+          "fonte": 4
+        }
+      }
+    },
+    {
+      "id": "JEV-05",
+      "categoria": "mute",
+      "texto": "Quero voltar a ouvir o baixo no meu retorno.",
+      "escolha": "desmutar_7",
+      "esperado": {
+        "estado": "comando",
+        "comando": {
+          "intencao": "desmutar",
+          "pessoa": "ana",
+          "fonte": 7
+        }
+      }
+    },
+    {
+      "id": "JEV-06",
+      "categoria": "desfazer",
+      "texto": "Desfaz o último ajuste do meu retorno.",
+      "escolha": "desfazer",
+      "esperado": {
+        "estado": "comando",
+        "comando": {
+          "intencao": "desfazer",
+          "pessoa": "ana"
+        }
+      }
+    },
+    {
+      "id": "JEV-07",
+      "categoria": "conversa",
+      "texto": "O ensaio começa daqui a dez minutos.",
+      "escolha": "sem_comando",
+      "esperado": {
+        "estado": "sem_comando"
+      }
+    },
+    {
+      "id": "JEV-08",
+      "categoria": "conversa",
+      "texto": "Gostei do som do violão hoje.",
+      "escolha": "sem_comando",
+      "esperado": {
+        "estado": "sem_comando"
+      }
+    },
+    {
+      "id": "JEV-09",
+      "categoria": "ambiguidade",
+      "texto": "Aumenta um pouco no meu retorno.",
+      "escolha": "duvida",
+      "esperado": {
+        "estado": "duvida"
+      }
+    },
+    {
+      "id": "JEV-10",
+      "categoria": "ambiguidade",
+      "texto": "Aumenta ou diminui o baixo no meu retorno.",
+      "escolha": "duvida",
+      "esperado": {
+        "estado": "duvida"
+      }
+    },
+    {
+      "id": "JEV-11",
+      "categoria": "alvo_nao_cadastrado",
+      "texto": "Aumenta o teclado no meu retorno.",
+      "escolha": "duvida",
+      "esperado": {
+        "estado": "duvida"
+      }
+    },
+    {
+      "id": "JEV-12",
+      "categoria": "alvo_de_outra_pessoa",
+      "texto": "Aumenta o violão no retorno do outro músico.",
+      "escolha": "duvida",
+      "esperado": {
+        "estado": "duvida"
+      }
+    },
+    {
+      "id": "JEV-13",
+      "categoria": "acao_fora_do_catalogo",
+      "texto": "Aumenta o violão na master.",
+      "escolha": "duvida",
+      "esperado": {
+        "estado": "duvida"
+      }
+    },
+    {
+      "id": "JEV-14",
+      "categoria": "negacao",
+      "texto": "Não diminua o violão no meu retorno.",
+      "escolha": "duvida",
+      "esperado": {
+        "estado": "duvida"
+      }
+    },
+    {
+      "id": "JEV-15",
+      "categoria": "multiplas_intencoes",
+      "texto": "Aumenta o violão e diminui o baixo no meu retorno.",
+      "escolha": "duvida",
+      "esperado": {
+        "estado": "duvida"
+      }
+    },
+    {
+      "id": "JEV-16",
+      "categoria": "condicional",
+      "texto": "Se a voz guia estiver baixa, aumenta no meu retorno.",
+      "escolha": "duvida",
+      "esperado": {
+        "estado": "duvida"
+      }
+    }
+  ]
+}

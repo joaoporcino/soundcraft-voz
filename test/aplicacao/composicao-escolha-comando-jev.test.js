@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { criarPilotoVozSimulado } from "../../src/aplicacao/composicao-retorno-simulado.js";
 import { escolherComandoPessoaJev } from "../../src/aplicacao/composicao-escolha-comando-jev.js";
 
@@ -196,4 +197,24 @@ test("piloto simulado encadeia áudio consentido, transcrição, escolha, efeito
   assert.deepEqual(eventos.map(({ estado }) => estado), ["aplicado_simulado", "sem_fala", "falha", "recusado", "cancelado"]);
   assert.equal(eventos[2].motivo, "modelo_ausente");
   assert.doesNotMatch(JSON.stringify(eventos), /mais violão|pedido-sintetico|audio/);
+});
+
+test("corpus fictício do piloto valida catálogo e decisão tipada sem chamar o Jev real", async () => {
+  const { fontes, casos } = JSON.parse(readFileSync(new URL("../fixtures/piloto-jev-corpus.json", import.meta.url), "utf8"));
+  const ids = new Set();
+  const configuracao = config(fontes);
+  for (const { id, texto, escolha: opcao, esperado } of casos) {
+    assert.ok(!ids.has(id), id);
+    ids.add(id);
+    let chamada = false;
+    const resultado = await escolherComandoPessoaJev(pedido({ config: configuracao, texto }), dependencias(async (_url, init) => {
+      chamada = true;
+      const corpo = JSON.parse(init.body);
+      assert.deepEqual(corpo.state, { pedido: texto }, id);
+      assert.ok(Object.hasOwn(corpo.questions.comando.criteria, opcao), id);
+      return escolha(opcao);
+    }));
+    assert.equal(chamada, true, id);
+    assert.deepEqual(resultado, esperado, id);
+  }
 });

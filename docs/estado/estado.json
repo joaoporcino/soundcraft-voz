@@ -263,14 +263,26 @@
           "data": "2026-12-11",
           "ref": "vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz",
           "descricao": "O lockfile do fork no commit 2943073 declara RxJS 7.8.2 Apache-2.0, tslib 2.8.1 0BSD e licenças de Nx, Vite e plugins do pacote. A entrada union no lockfile não tem licença declarada. A configuração de build externaliza RxJS."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-11",
+          "ref": "vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz",
+          "descricao": "Exportação limpa do commit 2943073, com Node 24.21.0 e npm 12.1.0, instalou do cache com npm ci --offline --ignore-scripts, compilou mixer-connection com Nx sem cache e empacotou com npm pack --offline --ignore-scripts. O SHA-256 0520de191b0d88a8e0caf12c906a9c5dc28b91f1366b90325aaabbac082932d2 e os arquivos coincidiram com o tarball versionado."
+        },
+        {
+          "tipo": "documental",
+          "data": "2026-12-11",
+          "ref": "vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz",
+          "descricao": "O tarball reproduzido entrega os bundles, declarações, manifesto, README e licença MIT. RxJS é declarado como peer externo. O arquivo LICENSE da instalação offline de union 0.5.0 contém a licença MIT, ausente nos metadados do lockfile."
         }
       ],
       "limitacoes": [
-        "Forma de distribuição e inventário dos componentes embutidos no próximo artefato dependem de reprodução do build do fork corrigido.",
+        "A versão com a correção de conexão ainda precisa do inventário de dependências incluídas e da decisão de distribuição.",
         "Tarball fixado é anterior à correção de conexão (SOUNDCRAFT-CONEXAO)."
       ],
-      "criterio_promocao": "decidir a distribuição do fork (pacote publicado ou tarball versionado) e auditar as licenças das dependências restantes; descartar o alias se a 7.0.3 bastar",
-      "proximo_passo": "Reproduzir offline o artefato versionado a partir do lockfile e inventariar as licenças incluídas. Fechar a forma de distribuição a partir do resultado e da versão corrigida do fork."
+      "criterio_promocao": "Reproduzir e auditar o pacote com a correção de conexão. Decidir distribuição ou descartar o alias se a biblioteca atualmente usada satisfizer o piloto.",
+      "proximo_passo": "Após a correção de conexão (SOUNDCRAFT-CONEXAO), gerar e auditar o novo artefato com o mesmo processo. Escolher a distribuição após a comparação com o pacote atual."
     },
     {
       "id": "SOUNDCRAFT-CONEXAO",
@@ -2289,7 +2301,7 @@
         "Identidade e política de acesso para a interface administrativa permanecem sem contrato",
         "Firmware da Ui24R a registrar para a execução de leitura de 06/12."
       ],
-      "proximo_passo": "Reproduzir em loopback a falha intermitente prazo_supervisao sob concorrência e medir separadamente início do worker, observação e encerramento. Preparar leitura física e T5/T6/T10 depois de fechar firmware, capacidade e restauração (PU-01, PU-19).",
+      "proximo_passo": "Confirmar no CI os prazos separados de inicialização, consulta e saída do worker. Repetir leitura e executar T5/T6/T10 conforme a sessão física autorizada (PU-01, PU-19).",
       "codigo": [
         "src/interfaces/cli-leitura.js",
         "src/interfaces/soundcraft.js",
@@ -2406,9 +2418,21 @@
           "data": "2026-12-11",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249",
           "descricao": "No commit c5e0ed8 da main, leitura e encerramento via worker em loopback, despacho de restauração e recusa de escrita sem capacidade passaram em Windows e Linux."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-11",
+          "ref": "test/interfaces/cli-leitura-e2e.test.js",
+          "descricao": "Falha reproduzida no Windows com Node 24.21.0: 8 de 8 workers em paralelo atingiram prazo_supervisao aos 3,35 s com janela de 350 ms. Em sete conexões WebSocket, a abertura só ocorreu entre 3217 e 3293 ms. Um atraso injetado de 3300 ms antes da prontidão reproduziu a falha isoladamente."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-11",
+          "ref": "test/interfaces/cli-leitura-e2e.test.js",
+          "descricao": "Com prazos separados, duas rodadas de oito workers em paralelo observaram os quatro campos em todos os casos. A prontidão levou 2118–2439 ms, a consulta 401–446 ms e a saída 11–19 ms. Com atraso de 3300 ms injetado, as etapas levaram 4273, 406 e 22 ms e os quatro campos foram observados."
         }
       ],
-      "criterio_promocao": "Identificar a causa de prazo_supervisao com caso reproduzível. Confirmar leitura, recuperação e encerramento da composição atual na mesa, além de T5/T6/T10 autorizados (PU-01, PU-19).",
+      "criterio_promocao": "Confirmar no CI os testes dos prazos separados. Confirmar leitura, recuperação e encerramento da composição atual na mesa, além de T5/T6/T10 autorizados (PU-01, PU-19).",
       "pendencias_usuario": [
         "PU-01",
         "PU-19"
@@ -2432,12 +2456,21 @@
           "id": "PRAZO-SEM-SUCESSO",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada",
           "codigo": [
-            "src/interfaces/cli-leitura.js"
+            "src/interfaces/cli-leitura.js",
+            "src/interfaces/cli-leitura-worker.js"
           ],
           "testes": [
             {
               "arquivo": "test/interfaces/cli-leitura.test.js",
               "cenario": "timeout faz escalonamento de encerramento e nunca declara sucesso"
+            },
+            {
+              "arquivo": "test/interfaces/cli-leitura.test.js",
+              "cenario": "inicialização lenta não consome a janela de consulta"
+            },
+            {
+              "arquivo": "test/interfaces/cli-leitura.test.js",
+              "cenario": "supervisão distingue falta de prontidão e falta de saída do processo"
             }
           ]
         },
@@ -3098,7 +3131,7 @@
         "As duas chamadas reais cobrem uma escolha explícita e um comentário. A avaliação rotulada e o controle de gasto recorrente seguem na PU-04."
       ],
       "criterio_promocao": "Executar bateria autorizada com a versão escolhida, estratégia de lote e medição de custo e latência",
-      "proximo_passo": "Preparar offline o corpus rotulado, incluindo ambiguidades, comentários e alvos inválidos. Com autorização e teto por execução, rodar a bateria fictícia, medir tokens, custo e latência e conciliar com o painel (PU-04).",
+      "proximo_passo": "Com autorização e teto por execução, usar o corpus rotulado já validado com transporte simulado. Fixar a versão e medir acertos, tokens, custo e latência, conciliando o uso com o painel (PU-04).",
       "pendencias_usuario": [
         "PU-04"
       ]
@@ -3444,14 +3477,20 @@
           "data": "2026-12-11",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249",
           "descricao": "No commit c5e0ed8 da main, Ruff e os 21 testes do worker Python passaram em Windows e Linux. A CLI exercitou a porta com WAV sintético e o descarte de resposta tardia."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-11",
+          "ref": "docs/avaliacoes.md#linha-de-base-sintética-da-transcrição-local",
+          "descricao": "Em Windows, Python 3.12.10, faster-whisper 1.2.1, Whisper base local CPU int8, a rota do worker transcreveu cinco frases sintetizadas em pt-BR e classificou silêncio como sem_fala. Em seis processos novos, medianas de 485 ms para abertura, 1950 ms para importação, 868 ms para carga e 1994 ms para inferência, com total mediana/p95 de 5230/15395 ms. Com modelo pré-carregado no ensaio, a inferência mediana/p95 foi de 1272/1503 ms. Três de cinco falas coincidiram após normalização nas duas condições."
         }
       ],
       "limitacoes": [
         "O modelo é carregado a cada chamada. A CLI recebe WAV PCM16 mono de até 30 s a 16 ou 48 kHz",
-        "O ensaio sintético com o modelo base excedeu a proposta de T8 antes de incluir interpretação e efeito. Avaliar tempo por etapa e qualidade com a entrada e o modelo selecionados (PU-02, PU-17, PU-21)."
+        "A mediana de 5,23 s com processo novo excedeu a proposta T8 de 2 s para o fluxo todo. Mesmo com modelo pré-carregado, houve dois desvios de texto em cinco frases sintéticas."
       ],
       "criterio_promocao": "Medir captura e transcrição com o modelo escolhido no cenário T2 autorizado. Registrar latência e qualidade por etapa (PU-02, PU-17, PU-21).",
-      "proximo_passo": "Medir offline o tempo de abertura do processo, carga do modelo e inferência com um conjunto repetível de WAVs sintéticos em português. Em seguida, medir a qualidade e a latência de T2 com captura autorizada (PU-02, PU-17, PU-21).",
+      "proximo_passo": "Avaliar a viabilidade de reutilizar o modelo e reservar tempo para interpretação e efeito antes de escolher a configuração do piloto. Confirmar qualidade e latência de T2 com captura autorizada (PU-02, PU-17, PU-21).",
       "pendencias_usuario": [
         "PU-02",
         "PU-17",
@@ -4597,7 +4636,7 @@
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/integracoes/adapters/jev.md"
       ],
-      "proximo_passo": "Autorizar a bateria rotulada no Jev (PU-04). Para a sessão supervisionada, confirmar capacidade e escala da mesa (PU-01, PU-12). A restauração administrativa foi exercitada no fluxo simulado.",
+      "proximo_passo": "Executar a bateria rotulada já validada com transporte simulado quando houver autorização para o Jev real (PU-04). Para a sessão supervisionada, confirmar capacidade e escala da mesa (PU-01, PU-12).",
       "pendencias_usuario": [
         "PU-04",
         "PU-01",
@@ -4685,6 +4724,12 @@
           "data": "2026-12-11",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249",
           "descricao": "No commit c5e0ed8 da main, a voz simulada passou pelos testes de escolha, recusas e integração com ajuste, restauração administrativa e registro."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-11",
+          "ref": "test/aplicacao/composicao-escolha-comando-jev.test.js",
+          "descricao": "Os 16 casos fictícios exercitaram geração do catálogo, projeção para a decisão tipada e recusas com fetch simulado. As entradas e os rótulos estão em test/fixtures/piloto-jev-corpus.json."
         }
       ],
       "limitacoes": [

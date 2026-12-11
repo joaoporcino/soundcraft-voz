@@ -16,9 +16,10 @@ class FilhoFalso extends EventEmitter {
   signalCode = null;
   kills = [];
 
-  constructor(aoEnviar) {
+  constructor(aoEnviar, { confirmar = true } = {}) {
     super();
     this.aoEnviar = aoEnviar;
+    if (confirmar) queueMicrotask(() => this.emit("message", { tipo: "pronto" }));
   }
 
   send(mensagem) { this.mensagem = mensagem; this.aoEnviar(this, mensagem); }
@@ -198,6 +199,7 @@ test("timeout faz escalonamento de encerramento e nunca declara sucesso", { time
   child.sinais = [];
   child.send = () => {};
   child.kill = (sinal) => { child.sinais.push(sinal); return true; };
+  queueMicrotask(() => child.emit("message", { tipo: "pronto" }));
   const resultado = await supervisionarLeitura(analisarArgumentos(argumentos), {
     forkProcess: () => child,
     prazoMs: 10,
@@ -210,7 +212,7 @@ test("timeout faz escalonamento de encerramento e nunca declara sucesso", { time
 test("timeout mata filho Node real pendente sem rede e retorna falha", { timeout: 6000 }, async () => {
   const diretorio = await mkdtemp(join(tmpdir(), "soundcraft-cli-"));
   const fixture = join(diretorio, "worker.cjs");
-  await writeFile(fixture, "setInterval(() => {}, 1000); process.on('message', () => {});\n");
+  await writeFile(fixture, "setInterval(() => {}, 1000); process.on('message', () => {}); process.send({ tipo: 'pronto' });\n");
   try {
     const resultado = await supervisionarLeitura(analisarArgumentos(argumentos), {
       workerPath: fixture,
@@ -222,4 +224,46 @@ test("timeout mata filho Node real pendente sem rede e retorna falha", { timeout
   } finally {
     await rm(diretorio, { recursive: true, force: true });
   }
+});
+
+test("inicialização lenta não consome a janela de consulta", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const filho = new FilhoFalso((child) => child.responder({
+    observacoes: Object.fromEntries(["mute", "fader", "muteEnvio", "nivelEnvio"].map((campo) => [campo, {
+      campo, alvo: { mesa: "cli-piloto" }, situacao: "desconhecido",
+    }])),
+    status: "OPEN", encerramento: "confirmado",
+  }), { confirmar: false });
+  const pendente = supervisionarLeitura(analisarArgumentos(argumentos), {
+    forkProcess: () => filho, prazoInicializacaoMs: 100, prazoMs: 10,
+  });
+  t.mock.timers.tick(60);
+  assert.equal(filho.mensagem, undefined);
+  assert.deepEqual(filho.kills, []);
+  filho.emit("message", { tipo: "pronto" });
+  assert.equal((await pendente).codigo, 0);
+});
+
+test("supervisão distingue falta de prontidão e falta de saída do processo", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const semProntidao = new FilhoFalso(() => assert.fail("enviou parâmetros antes da prontidão"), { confirmar: false });
+  const primeiro = supervisionarLeitura(analisarArgumentos(argumentos), {
+    forkProcess: () => semProntidao, prazoInicializacaoMs: 10,
+  });
+  t.mock.timers.tick(11);
+  assert.equal((await primeiro).resultado.motivo, "prazo_inicializacao");
+  assert.deepEqual(semProntidao.kills, ["SIGTERM"]);
+
+  const semSaida = new FilhoFalso((child) => child.emit("message", {
+    observacoes: {}, status: "OPEN", encerramento: "confirmado",
+  }));
+  const segundo = supervisionarLeitura(analisarArgumentos(argumentos), {
+    forkProcess: () => semSaida, prazoSaidaMs: 10,
+  });
+  await Promise.resolve();
+  t.mock.timers.tick(11);
+  const resultado = await segundo;
+  assert.equal(resultado.resultado.motivo, "prazo_encerramento");
+  assert.equal(resultado.resultado.encerramento, "incerto");
+  assert.equal(resultado.codigo, 1);
 });

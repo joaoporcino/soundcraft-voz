@@ -51,3 +51,4 @@ process.on("message", async (params) => {
 });
 
 process.on("disconnect", () => process.exit(1));
+process.send?.({ tipo: "pronto" }, (erro) => { if (erro) process.exit(1); });
