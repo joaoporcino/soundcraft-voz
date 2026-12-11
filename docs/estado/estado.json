@@ -270,7 +270,7 @@
         "Tarball fixado é anterior à correção de conexão (SOUNDCRAFT-CONEXAO)."
       ],
       "criterio_promocao": "decidir a distribuição do fork (pacote publicado ou tarball versionado) e auditar as licenças das dependências restantes; descartar o alias se a 7.0.3 bastar",
-      "proximo_passo": "Escolher formato de distribuição e reproduzir o build do fork corrigido com lockfile e inventário dos componentes incluídos. O tarball atual segue fixado para desenvolvimento."
+      "proximo_passo": "Reproduzir offline o artefato versionado a partir do lockfile e inventariar as licenças incluídas. Fechar a forma de distribuição a partir do resultado e da versão corrigida do fork."
     },
     {
       "id": "SOUNDCRAFT-CONEXAO",
@@ -368,7 +368,7 @@
         "Sem sincronização completa nem ACL de leitura",
         "Projeções genéricas guardam todos os identificadores quando o gerador é arbitrário. A sessão padrão do fork usa registro sequencial e seleciona um único canal."
       ],
-      "criterio_promocao": "Revisar a aderência da fonte ao contrato e delimitar a retenção de gerações antes de uso em sessões de controle",
+      "criterio_promocao": "Conferir a leitura da composição atual na Ui24R e registrar firmware, canal, envio e recuperação observada (PU-01).",
       "proximo_passo": "Conferir a leitura existente pela composição atual em sessão autorizada e registrar firmware, versão, canal e envio (PU-01).",
       "rastreabilidade": [
         {
@@ -987,7 +987,7 @@
       "id": "MESA-UI-WS-SIMULADA",
       "titulo": "Mesa Ui simulada por WebSocket com estado e persistência",
       "area": "mesa",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "pausado",
       "depende_de": [],
       "spec": [
@@ -1008,6 +1008,12 @@
           "tipo": "teste_local",
           "data": "2026-12-08",
           "descricao": "7 testes: dump inicial de 6.489 chaves, SETD/SETS com repasse sem eco ao emissor, eco opcional, comando inválido, alteração externa, queda após N comandos, persistência JSON e log JSONL; cli-controle-e2e (ajuste e restauração) migrado para a mesa simulada com eco; capturador de tráfego (somente leitura, escrita reversível opcional com eco e restauração conferidos) testado contra o simulador"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-11",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249",
+          "descricao": "No commit c5e0ed8 da main, os testes do simulador e os fluxos da CLI sobre WebSocket local passaram em Windows e Linux."
         }
       ],
       "limitacoes": [
@@ -1016,7 +1022,7 @@
         "Ausência de eco ao emissor inferida da evidência de 22/11/2026, não validada em captura",
         "O e2e de controle precisa de eco ao emissor para observar o ajuste; a ausência de eco da mesa real não foi capturada"
       ],
-      "criterio_promocao": "ser usada pelos e2e da CLI no lugar de cenários ad hoc, ou descartar; comparar o dump com uma captura real da Ui24R quando houver acesso",
+      "criterio_promocao": "Comparar o dump com a captura sanitizada da Ui24R e confirmar o comportamento do eco ao emissor na sessão autorizada.",
       "proximo_passo": "Capturar tráfego na Ui24R em sessão autorizada, sanitizar o dump e confirmar se a mesa devolve eco ao emissor. Usar a captura para revisar a fixture."
     },
     {
@@ -2283,7 +2289,7 @@
         "Identidade e política de acesso para a interface administrativa permanecem sem contrato",
         "Firmware da Ui24R a registrar para a execução de leitura de 06/12."
       ],
-      "proximo_passo": "Reproduzir e medir prazo_supervisao no trabalho de ensaio. Preparar a rodada física de leitura, T5, T6 e T10 com firmware, capacidade e restauração definidos (PU-01, PU-19).",
+      "proximo_passo": "Reproduzir em loopback a falha intermitente prazo_supervisao sob concorrência e medir separadamente início do worker, observação e encerramento. Preparar leitura física e T5/T6/T10 depois de fechar firmware, capacidade e restauração (PU-01, PU-19).",
       "codigo": [
         "src/interfaces/cli-leitura.js",
         "src/interfaces/soundcraft.js",
@@ -2394,9 +2400,15 @@
           "data": "2026-12-11",
           "ref": "test/interfaces/cli-leitura-e2e.test.js",
           "descricao": "Em dez repetições sequenciais no Windows, a leitura via worker e WebSocket de loopback passou com tempos totais entre 2,87 e 3,06 s. A falha histórica prazo_supervisao sob concorrência permanece aberta."
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-11",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249",
+          "descricao": "No commit c5e0ed8 da main, leitura e encerramento via worker em loopback, despacho de restauração e recusa de escrita sem capacidade passaram em Windows e Linux."
         }
       ],
-      "criterio_promocao": "Revisar contrato e CI da leitura, incluindo prazo_supervisao em rodada concorrente; para controlar-retorno, fechar capacidade e escopo e registrar T5, T6 e T10 autorizados, com leitura inicial e restauração observada (PU-01, PU-19).",
+      "criterio_promocao": "Identificar a causa de prazo_supervisao com caso reproduzível. Confirmar leitura, recuperação e encerramento da composição atual na mesa, além de T5/T6/T10 autorizados (PU-01, PU-19).",
       "pendencias_usuario": [
         "PU-01",
         "PU-19"
@@ -2650,9 +2662,15 @@
           "data": "2026-12-10",
           "ref": "test/interfaces/cli-controle-e2e.test.js",
           "descricao": "A composição padrão do controle recusou escrita sem capacidade. A composição de testes exigiu evidência e declaração para o recurso e geração ativos."
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-11",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249",
+          "descricao": "No commit c5e0ed8 da main, as sessões em loopback passaram nos testes de capacidade, descarte de observações antigas e restauração com um quadro."
         }
       ],
-      "criterio_promocao": "Revisar aderência da leitura e retenção das projeções; integrar capacidade declarada à composição. Para controle, registrar T5 e T6 autorizados com firmware, verificação por outra conexão, restauração e nova leitura após queda (PU-01, PU-19).",
+      "criterio_promocao": "Identificar firmware e fonte verificável de capacidade (PU-01). Registrar T5 e T6 autorizados com restauração observada por outra conexão e nova observação após queda (PU-19).",
       "pendencias_usuario": [
         "PU-01",
         "PU-19"
@@ -3080,7 +3098,7 @@
         "As duas chamadas reais cobrem uma escolha explícita e um comentário. A avaliação rotulada e o controle de gasto recorrente seguem na PU-04."
       ],
       "criterio_promocao": "Executar bateria autorizada com a versão escolhida, estratégia de lote e medição de custo e latência",
-      "proximo_passo": "Autorizar a bateria rotulada com teto próprio. Registrar versão efetiva, latência, tokens e custo estimado. Conciliar o uso com o painel da organização e confirmar o controle de gasto recorrente (PU-04).",
+      "proximo_passo": "Preparar offline o corpus rotulado, incluindo ambiguidades, comentários e alvos inválidos. Com autorização e teto por execução, rodar a bateria fictícia, medir tokens, custo e latência e conciliar com o painel (PU-04).",
       "pendencias_usuario": [
         "PU-04"
       ]
@@ -3352,7 +3370,7 @@
       "id": "TRANSCRICAO-MOTOR-REAL",
       "titulo": "Motor real de transcrição",
       "area": "voz",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "TRANSCRICAO-PORTA"
@@ -3420,14 +3438,20 @@
           "data": "2026-12-11",
           "ref": "test/integracoes/test_whisper_worker.py",
           "descricao": "21 testes Python passaram. A execução inicial por terminal sem stdin válido falhou nos dois processos filhos. Os testes de integração deram ao filho stdin DEVNULL."
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-11",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249",
+          "descricao": "No commit c5e0ed8 da main, Ruff e os 21 testes do worker Python passaram em Windows e Linux. A CLI exercitou a porta com WAV sintético e o descarte de resposta tardia."
         }
       ],
       "limitacoes": [
         "O modelo é carregado a cada chamada. A CLI recebe WAV PCM16 mono de até 30 s a 16 ou 48 kHz",
         "O ensaio sintético com o modelo base excedeu a proposta de T8 antes de incluir interpretação e efeito. Avaliar tempo por etapa e qualidade com a entrada e o modelo selecionados (PU-02, PU-17, PU-21)."
       ],
-      "criterio_promocao": "Confirmar checagens Node e Python no CI. Para validação real, medir captura e transcrição no cenário T2 autorizado (PU-02).",
-      "proximo_passo": "Executar T2 com a entrada USB do piloto e o modelo local identificado. Medir latência de abertura e transcrição e avaliar qualidade com áudio autorizado (PU-02, PU-17, PU-21).",
+      "criterio_promocao": "Medir captura e transcrição com o modelo escolhido no cenário T2 autorizado. Registrar latência e qualidade por etapa (PU-02, PU-17, PU-21).",
+      "proximo_passo": "Medir offline o tempo de abertura do processo, carga do modelo e inferência com um conjunto repetível de WAVs sintéticos em português. Em seguida, medir a qualidade e a latência de T2 com captura autorizada (PU-02, PU-17, PU-21).",
       "pendencias_usuario": [
         "PU-02",
         "PU-17",
@@ -4210,7 +4234,7 @@
       "id": "PILOTO-DIAG-USB",
       "titulo": "Diagnóstico da captura USB multicanal",
       "area": "voz",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
@@ -4240,6 +4264,12 @@
           "data": "2026-12-06",
           "descricao": "Na frente USB, o diagnóstico listou 32 entradas a 48 kHz com Soundcraft USB Audio ASIO. Os testes com backend de captura simulado cobriram a seleção de vias ASIO, os medidores e as leituras da mesa antes e depois da captura.",
           "ref": "7ba2139831a9e114cf40099137ab1a63dc30d33e"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-11",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249",
+          "descricao": "No commit c5e0ed8 da main, o diagnóstico de captura com backend simulado verificou as vias ASIO selecionadas, os medidores e o estado da mesa antes e depois em Windows e Linux."
         }
       ],
       "limitacoes": [
@@ -4258,7 +4288,7 @@
       "testes": [
         "test/scripts/diagnostico-usb.test.js"
       ],
-      "criterio_promocao": "Confirmar a integração do diagnóstico USB no CI Windows e Linux e revisar a evidência de T2 nas entradas selecionadas para o piloto (PU-17, PU-21).",
+      "criterio_promocao": "Confirmar em T2 a correspondência da entrada de cada músico ao canal USB e registrar as medidas de captura das vias usadas no piloto (PU-17, PU-21).",
       "rastreabilidade": [
         {
           "id": "DIAGNOSTICO-USB-ASIO",
@@ -4294,12 +4324,12 @@
       "id": "PILOTO-CONFIG",
       "titulo": "Configuração do piloto em arquivo",
       "area": "interfaces",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
-      "proximo_passo": "Localizar a configuração de piloto com os dois músicos informados. Se vier do cadastro local, projetar os campos e conferir canal, AUX, fontes autorizadas e teto no validador offline (PU-21).",
+      "proximo_passo": "Obter o caminho do JSON com os dois músicos cadastrados, projetar os campos do piloto e validar offline canal, AUX, fontes autorizadas e teto (PU-21).",
       "pendencias_usuario": [
         "PU-21"
       ],
@@ -4330,15 +4360,21 @@
           "data": "2026-12-07",
           "descricao": "Com conexão bloqueada no processo, validar-config exibiu pares e travas em texto e JSON, distinguindo falha de leitura, de JSON, de campo ou de biblioteca sem expor valores inválidos.",
           "ref": "test/interfaces/cli-catalogo.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-11",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249",
+          "descricao": "No commit c5e0ed8 da main, validar-config com arquivo fictício e as sessões de controle sobre WebSocket local passaram em Windows e Linux."
         }
       ],
-      "criterio_promocao": "Passar no CI em Windows e Linux com validação offline e controle do retorno com arquivo fictício e WebSocket local"
+      "criterio_promocao": "Confirmar a configuração efetiva, validar o arquivo com os dados do piloto e conferir os vínculos nos testes autorizados (PU-21)."
     },
     {
       "id": "PILOTO-TRAVAS",
       "titulo": "Travas de passo, teto, frequência e desfazer",
       "area": "mesa",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "PILOTO-CONFIG"
@@ -4346,7 +4382,7 @@
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
-      "proximo_passo": "Rodar o CI da restauração administrativa. Validar frequência, alvo, escala, escopo e restauração observada no T10 autorizado (PU-12, PU-19).",
+      "proximo_passo": "No T10 autorizado, confirmar frequência, alvo, escala, escopo e restauração pelo operador observada por outra conexão (PU-12, PU-19).",
       "pendencias_usuario": [
         "PU-12",
         "PU-19"
@@ -4532,13 +4568,19 @@
           "data": "2026-12-11",
           "ref": "test/aplicacao/composicao-controle-capacidade.test.js",
           "descricao": "Em loopback, a restauração recusou capacidade ausente e, com declaração vigente, emitiu um quadro para restabelecer exatamente 50,25 pontos."
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-11",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249",
+          "descricao": "No commit c5e0ed8 da main, o administrador restaurou após revogação do músico, com ACL SQLite, vínculo JSONL e travas de revisão e capacidade testadas em Windows e Linux."
         }
       ],
       "limitacoes": [
         "A restauração cobre o último ajuste de nível confirmado da pessoa na mesma geração e revisão.",
         "Resultado incerto consome cota e exige nova leitura do envio antes de outro ajuste."
       ],
-      "criterio_promocao": "Passar no CI em Windows e Linux com frequência, desfazer e restauração administrativa, e registrar T10 autorizado com restauração observada (PU-12, PU-19)."
+      "criterio_promocao": "Registrar T10 autorizado com nível inicial observado, ajuste, revogação do músico e restauração pelo operador no mesmo alvo com confirmação por segunda conexão (PU-12, PU-19)."
     },
     {
       "id": "PILOTO-INTERPRETADOR",
@@ -4637,12 +4679,18 @@
           "data": "2026-12-10",
           "ref": "test/aplicacao/composicao-escolha-comando-jev.test.js",
           "descricao": "A resposta do transporte Jev simulado acionou o envio configurado. Dúvida, ausência de comando, escolha inválida, mute indisponível e cancelamento não alteraram o nível."
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-11",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249",
+          "descricao": "No commit c5e0ed8 da main, a voz simulada passou pelos testes de escolha, recusas e integração com ajuste, restauração administrativa e registro."
         }
       ],
       "limitacoes": [
         "A composição usa jev-latest. A bateria da rota integrada com provedor real precisa de autorização e versão registrada (PU-04)."
       ],
-      "criterio_promocao": "Após a fase 2, integrar à sessão de controle e aprovar cenários simulados de aumento, redução, desfazer, autorização, revisão e falhas; promover após bateria autorizada com Jev real e frases do piloto (PU-04)."
+      "criterio_promocao": "Validar a bateria rotulada no Jev real com autorização (PU-04). Confirmar capacidade e escala no fluxo supervisionado de controle e registro (PU-01, PU-12)."
     },
     {
       "id": "PILOTO-CAPTURA-PEDAL",
@@ -4692,7 +4740,7 @@
       "id": "PILOTO-REGISTRO",
       "titulo": "Registro local dos acionamentos do piloto",
       "area": "voz",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "PILOTO-INTERPRETADOR"
@@ -4702,11 +4750,11 @@
         "docs/especificacoes/harness-interpretacao.md",
         "docs/especificacoes/dominio/analise/registro-operacional.md"
       ],
-      "proximo_passo": "Rodar o CI Windows e Linux para promover a evidência do histórico. Integrar a gravação ao acionamento real quando a captura supervisionada for habilitada.",
+      "proximo_passo": "Ligar o histórico ao acionamento real quando a captura supervisionada estiver habilitada. Conferir a correlação do pedido e do efeito na execução autorizada.",
       "pendencias_usuario": [
         "PU-07"
       ],
-      "criterio_promocao": "Passar o CI Windows e Linux para JSONL, consulta pela ACL, recusa, falha de escrita e expurgo na inicialização.",
+      "criterio_promocao": "Validar o registro e a consulta autorizada na rota supervisionada, do acionamento ao efeito ou recusa.",
       "codigo": [
         "src/aplicacao/casos-de-uso/voz/registrar-pedido-simulado.js",
         "src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js",
@@ -4833,6 +4881,12 @@
           "data": "2026-12-11",
           "ref": "test/integracoes/registro-piloto-jsonl.test.js",
           "descricao": "Expurgo na inicialização removeu registros com mais de 30 dias, preservou o limite, recuperou escrita interrompida e manteve registros em operações concorrentes."
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-11",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249",
+          "descricao": "No commit c5e0ed8 da main, o histórico JSONL foi testado em Windows e Linux com expurgo na inicialização, leitura com ACL, recuperação de escrita interrompida e falhas sem repetir efeitos."
         }
       ]
     },
@@ -4852,7 +4906,7 @@
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/avaliacoes.md"
       ],
-      "proximo_passo": "Aprovar amostra, métricas, limite de latência e gasto do protocolo T8/T12 (PU-20). Após integrar a rota real, executar o ensaio, comparar com o celular e registrar a decisão sobre voz.",
+      "proximo_passo": "Aprovar sem mesa a amostra, as métricas e os limites propostos para T8/T12 (PU-20). Com a rota real integrada, executar o ensaio, comparar com o celular e registrar a decisão sobre voz.",
       "pendencias_usuario": [
         "PU-20"
       ],
