@@ -15,7 +15,6 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 ### Decisões
 
 - [ ] **PU-04 — Configurar Jev para uso real.** Autenticação Bearer e jev-1.14.0 já foram observados em duas chamadas reais via jev-latest. O usuário confirmou a retenção zero em 09/12/2026 e definiu R$ 25 por mês. Falta estabelecer controle do gasto recorrente da organização e autorizar a bateria rotulada de frases fictícias com teto por execução. _Bloqueia:_ HARNESS-AVALIACAO, JEV-CHOICE-ACOES, JEV-TRANSPORTE, LLM-PORTA, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, RETORNO-TEXTO-ACL
-- [ ] **PU-07 — Diagnóstico persistente.** Guardar cada pedido e ciclo no domínio de registro e análise. O usuário definiu que a CLI do piloto é do operador administrador, com concessão de consulta pela ACL comum. Falta confirmar a janela de 30 dias e a limpeza na inicialização. O piloto prevê JSONL e a futura implementação com eventos prevê SQLite. [Contrato do domínio](especificacoes/dominio/analise/registro-operacional.md). _Bloqueia:_ INSTALADOR, PILOTO-REGISTRO
 - [ ] **PU-08 — Falhas na troca de etapa.** Definir a ordem de múltiplos vínculos de mesa e o estado da etapa em falha ou aplicação parcial. _Bloqueia:_ CADASTRO-EVENTOS, PERSIST-EVENTOS
 
 ### Testes físicos
@@ -43,6 +42,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 - [x] **PU-03 — Política do contexto enviado à LLM.** Em 09/12/2026, você decidiu autorizar o envio por comando, permitir nomes pertinentes e o IP da mesa e usar retenção zero no Jev. A configuração da conta é acompanhada na PU-04.
 - [x] **PU-05 — Perfis e concessões iniciais.** Em 09/12/2026, o usuário definiu administrador (operador de som), dirigente (eventos, pessoas, equipamentos, volume e mute dos auxiliares) e músico (volume e mute do próprio auxiliar), com herança. O primeiro administrador é criado pelo instalador e os alvos dos músicos dependem da PU-21. Em 11/12/2026, o usuário confirmou a CLI inicial reservada ao operador administrador.
+- [x] **PU-07 — Diagnóstico persistente.** O usuário confirmou em 11/12/2026 o expurgo automático na inicialização dos registros com mais de 30 dias. A CLI do piloto consulta o histórico pelo operador administrador com concessão da ACL comum. Gravação JSONL, recusa, revalidação da ACL, retenção e reinício foram validados offline.
 - [x] **PU-13 — Modo após reinício.** Decidido pelo usuário em 2026-11-27; a implementação depende de PERSIST-EVENTOS e APP-COMPOSICAO.
 - [x] **PU-14 — Exclusão de vínculos.** Decidido pelo usuário até 2026-11-28 (marcada como concluída em suas-pendencias.md); forma do vazio e transação seguem nos contratos.
 - [x] **PU-15 — Listas de papéis e equipamentos da pessoa.** Decidido pelo usuário até 2026-11-28 (marcada como concluída em suas-pendencias.md).

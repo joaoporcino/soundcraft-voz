@@ -16,7 +16,7 @@ links_referencia: ["../../../arquitetura.md", "../../aplicacao/piloto-voz-retorn
 
 O histórico associa cada pedido aos eventos da transcrição, interpretação, autorização e execução. O domínio define a identidade, a ordem e o significado desses dados. Os [eventos do harness](../../harness-interpretacao.md#eventos-de-interpretação) são uma das entradas do histórico.
 
-Este é o formato proposto para persistência e consulta. O [evento simulado](../../aplicacao/piloto-voz-retorno.md#registro-por-pedido-simulado) continua sendo a projeção usada no teste do piloto.
+O recorte do piloto persiste um objeto por pedido concluído. Cada linha traz a versão de armazenamento `soundcraft.registro_operacional.v1`. O [evento simulado](../../aplicacao/piloto-voz-retorno.md#registro-por-pedido-simulado) continua disponível como projeção para os testes existentes.
 
 ```json
 {
@@ -38,7 +38,7 @@ Este é o formato proposto para persistência e consulta. O [evento simulado](..
     {
       "nome": "origem",
       "tipo": "texto",
-      "restricoes": "obrigatório; identifica o tipo de acionamento ou simulação"
+      "restricoes": "obrigatório no piloto; cli ou simulacao"
     },
     {
       "nome": "evento_id",
@@ -55,7 +55,7 @@ Este é o formato proposto para persistência e consulta. O [evento simulado](..
     {
       "nome": "papeis",
       "tipo": "lista",
-      "restricoes": "opcional; IDs dos papéis vigentes na decisão do pedido, quando conhecidos"
+      "restricoes": "opcional; IDs dos papéis do ator no evento consultados na gravação, quando conhecidos"
     },
     {
       "nome": "pedido_original_id",
@@ -104,18 +104,18 @@ Este é o formato proposto para persistência e consulta. O [evento simulado](..
     }
   ],
   "limitacoes": [
-    "Na CLI do piloto, a concessão de consulta cabe ao administrador. A política de expurgo é fechada na PU-07. O registro simulado atual tem uma projeção própria."
+    "Na CLI do piloto, a concessão de consulta cabe ao administrador. O arquivo aplica a política de retenção do piloto. O registro simulado atual tem uma projeção própria."
   ]
 }
 ```
 
-Cada ciclo tem ordem no pedido, instante UTC, etapa (`entrada`, `transcricao`, `interpretacao`, `autorizacao` ou `execucao`) e resultado estruturado. Pode incluir posição no plano, motivo, duração em milissegundos, provedor, modelo efetivo e contagens de tokens inteiras não negativas quando conhecidas. Custo estimado e cobrança observada têm significados distintos. Áudio bruto, credenciais e conteúdo bruto do provedor ficam fora do histórico. O recorte atual do piloto usa `guardar_texto: false`.
+A simulação de voz registra a entrada e as etapas efetivamente alcançadas. Cada ciclo tem ordem no pedido, instante UTC, etapa (`entrada`, `transcricao`, `interpretacao`, `autorizacao` ou `execucao`) e resultado estruturado. Pode incluir posição no plano, motivo, duração em milissegundos, provedor, modelo efetivo e contagens de tokens inteiras não negativas quando conhecidas. Custo estimado e cobrança observada têm significados distintos. Áudio bruto, credenciais e conteúdo bruto do provedor ficam fora do histórico. O recorte atual do piloto usa `guardar_texto: false`.
 
 ## Consulta e análise
 
-Parâmetros de consulta propostos incluem intervalo de tempo, evento, pedido e resultado. O caso de uso recebe o ator de um contexto confiável, usa a [ACL comum](../acesso/gestao-acesso.md) para autorizar escopo e campos e consulta a porta de persistência. A autorização dos campos também vale para filtros e agrupamentos. Contagens, latências e custos agregados usam apenas os registros e campos autorizados. Revalidar a revisão da ACL antes da publicação do resultado.
+A consulta do piloto restringe a saída a um evento por vez. O evento informado ou o último evento registrado define o contexto. Filtros opcionais incluem pedido, resultado e limites inclusivos de data e hora UTC. Intervalo invertido ou data inválida gera recusa. O caso de uso recebe o ator de um contexto confiável, usa a [ACL comum](../acesso/gestao-acesso.md) para autorizar escopo e campos e consulta a porta de persistência. A autorização dos campos também vale para filtros e agrupamentos. A concessão `historico_consultar_piloto`, com escopo `{recurso: "historico"}` no evento e papel `administrador`, permite todos os campos do formato do piloto, que exclui texto e áudio. A semeadura inicial concede esse acesso ao administrador do evento. A consulta revalida papel e revisão da ACL antes da publicação. Agregações futuras usarão a mesma política.
 
-No piloto, a CLI é operada pelo operador de som com perfil administrador. A consulta ao histórico requer concessão explícita desse perfil pela ACL comum. Concessões para perfis de outras interfaces ficam para a definição de cada interface. A PU-07 acompanha a política de expurgo. A execução ou a restauração de uma operação usa sua própria concessão.
+No piloto, a CLI é operada pelo operador de som com perfil administrador. A consulta ao histórico requer concessão explícita desse perfil pela ACL comum. Concessões para perfis de outras interfaces ficam para a definição de cada interface. O expurgo automático ocorre na inicialização do repositório, segundo a política do piloto. A execução ou a restauração de uma operação usa sua própria concessão.
 
 ## Camadas e validação
 

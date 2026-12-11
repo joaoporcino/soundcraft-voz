@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  executarCliControle, executarCliExperimentoJev, executarCliRetornoTexto,
+  executarCliConsultarRegistro, executarCliControle, executarCliExperimentoJev, executarCliRetornoTexto,
   executarCliSessao, executarCliSimulacao, executarCliValidacao,
 } from "./cli-piloto.js";
 import { criarCliCatalogo } from "./cli-catalogo.js";
@@ -19,6 +19,7 @@ import {
 } from "../aplicacao/catalogo-operacoes-piloto.js";
 import { criarCatalogoOperacoesMesa } from "../aplicacao/catalogo-operacoes-mesa.js";
 import { criarCatalogoGestaoCadastros } from "../aplicacao/catalogo-gestao-cadastros.js";
+import { criarComposicaoRegistroPiloto } from "../aplicacao/composicao-registro-piloto.js";
 import { criarComposicaoOperacoesMesa } from "../aplicacao/composicao-operacoes-mesa.js";
 
 const WORKER_PATH = fileURLToPath(new URL("./cli-leitura-worker.js", import.meta.url));
@@ -36,6 +37,7 @@ const catalogoPiloto = criarCatalogoOperacoesPiloto({
   registrarMusico: executarCliRegistrarMusico, escolherRetorno: executarCliEscolherRetorno,
   consultarEscolha: executarCliConsultarEscolha,
   transcreverAudio: executarCliTranscricao,
+  consultarRegistro: executarCliConsultarRegistro,
   erroUsoObservacao: { codigo: 1, resultado: envelopeFalha("argumentos_invalidos") },
 });
 export function criarFachadaPiloto(registrosAdicionais = []) {
@@ -256,6 +258,9 @@ export async function executarCli(argv, {
   operadorLocal,
   whisper,
   criarSessaoControle,
+  registro = ambiente.SOUNDCRAFT_REGISTRO ? criarComposicaoRegistroPiloto({
+    caminho: ambiente.SOUNDCRAFT_REGISTRO, banco: cadastros, operador: operacoesMesa?.operador ?? operadorLocal,
+  }) : undefined,
   fachada = fachadaPiloto,
   entrada = fachada === fachadaPiloto ? cli : criarCliCatalogo(fachada.listar("cli"), { programa: "soundcraft" }),
   sinalAbortar,
@@ -266,7 +271,7 @@ export async function executarCli(argv, {
     stderr,
     despachar(pedido, publicar) {
       const contexto = {
-        stdin, publicar, forkProcess, workerPath, ambiente, fetchJev, instalacao, whisper, criarSessaoControle,
+        stdin, publicar, forkProcess, workerPath, ambiente, fetchJev, instalacao, whisper, criarSessaoControle, registro,
         cadastros, operador: operacoesMesa?.operador ?? operadorLocal, mesaOperacoes: operacoesMesa?.mesa, fabricaAcesso: operacoesMesa?.fabricaAcesso,
         sinalAbortar, solicitarSaidaAposPublicar, fachada, ator: contextoOperadorPiloto,
       };

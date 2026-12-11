@@ -6,6 +6,7 @@ import {
   ajustarRetornoSimulado as ajustar, alvoEnvio, envioInicial, GERACAO,
 } from "./casos-de-uso/mesa/ajustar-retorno-simulado.js";
 import { criarSessaoRetorno, nivelPilotoValido } from "./casos-de-uso/mesa/sessao-retorno.js";
+import { registrarDesfechoPiloto } from "./casos-de-uso/voz/registrar-desfecho-piloto.js";
 import { registrarPedidoSimulado } from "./casos-de-uso/voz/registrar-pedido-simulado.js";
 import { escolherComandoPessoaJev } from "./composicao-escolha-comando-jev.js";
 
@@ -56,8 +57,8 @@ export function criarSessaoRetornoSimulado({ config, nivelSimulado, agora = () =
   } });
 }
 
-export function criarPilotoVozSimulado({ config, nivelSimulado, autorizarAjuste, fetchImpl, registrar, motorTranscricao }) {
-  if (typeof fetchImpl !== "function" || typeof autorizarAjuste !== "function" || typeof registrar !== "function") {
+export function criarPilotoVozSimulado({ config, nivelSimulado, autorizarAjuste, fetchImpl, registrar, motorTranscricao, gravarHistorico }) {
+  if (typeof fetchImpl !== "function" || typeof autorizarAjuste !== "function" || (typeof registrar !== "function" && typeof gravarHistorico !== "function")) {
     throw new TypeError("simulacao_exige_provedor_autorizador_e_registro");
   }
   const configuracao = structuredClone(config);
@@ -65,34 +66,53 @@ export function criarPilotoVozSimulado({ config, nivelSimulado, autorizarAjuste,
   if (!sessao) return null;
   const transcritor = motorTranscricao === undefined ? null : criarTranscritorLocal({ motor: motorTranscricao });
 
-  async function executarFrase({ pessoa, texto, autorizarJev, prazoMs, sinal }) {
+  async function executarFrase({ pessoa, texto, autorizarJev, prazoMs, sinal }, anotar) {
     const escolha = await escolherComandoPessoaJev({
       config: configuracao, pessoa, texto, autorizarJev, prazoMs, sinal,
     }, { fetchImpl, obterCredencial: async () => "simulacao" });
+    anotar("interpretacao", escolha);
     const comando = escolha.comando;
-    const resultado = comando ? await sessao.executarVozSimulada(comando, sinal) : escolha;
+    if (!comando) return { resultado: escolha };
+    const resultado = await sessao.executarVozSimulada(comando, sinal);
+    anotar("execucao", resultado);
     return { comando, resultado };
   }
 
   async function executarComRegistro(pessoa, executar) {
     const data = new Date().toISOString();
     const inicio = performance.now();
-    const { comando, resultado } = await executar();
+    const ciclos = [{ etapa: "entrada", instante: data, resultado: "recebido" }];
+    let ultimo = inicio;
+    const anotar = (etapa, { estado, motivo }) => {
+      const agora = performance.now();
+      ciclos.push({ etapa, instante: new Date().toISOString(), resultado: estado, motivo, duracao_ms: agora - ultimo });
+      ultimo = agora;
+    };
+    const { comando, resultado } = await executar(anotar);
+    const pessoaRegistrada = configuracao.pessoas.some(({ id }) => id === pessoa) ? pessoa : undefined;
+    const persistido = await registrarDesfechoPiloto({
+      data, comando, resultado, ciclos, origem: "simulacao", pessoa: pessoaRegistrada,
+    }, gravarHistorico);
+    if (!registrar) return persistido;
     return registrarPedidoSimulado({
-      data, duracaoMs: performance.now() - inicio, comando, resultado,
-      pessoa: configuracao.pessoas.some(({ id }) => id === pessoa) ? pessoa : undefined,
+      data, duracaoMs: performance.now() - inicio, comando, resultado: persistido, pessoa: pessoaRegistrada,
     }, registrar);
   }
 
   return Object.freeze({
-    processarFrase: (pedido) => executarComRegistro(pedido.pessoa, () => executarFrase(pedido)),
+    processarFrase: (pedido) => executarComRegistro(pedido.pessoa, (anotar) => executarFrase(pedido, anotar)),
     processarAudio({ audio, solicitacao, consentimento, ...pedido }) {
-      return executarComRegistro(pedido.pessoa, async () => {
-        if (!transcritor) return { resultado: { estado: "motor_indisponivel" } };
+      return executarComRegistro(pedido.pessoa, async (anotar) => {
+        if (!transcritor) {
+          const resultado = { estado: "motor_indisponivel" };
+          anotar("transcricao", resultado);
+          return { resultado };
+        }
         const resposta = await transcritor.transcrever({ audio, solicitacao, consentimento, signal: pedido.sinal });
         const { estado, motivo, texto } = resposta;
+        anotar("transcricao", resposta);
         if (estado !== "transcrito") return { resultado: motivo ? { estado, motivo } : { estado } };
-        return executarFrase({ ...pedido, texto });
+        return executarFrase({ ...pedido, texto }, anotar);
       });
     },
     consultar: (pedido, sinal) => sessao.executar({ ...pedido, acao: "consultar" }, sinal),

@@ -1,0 +1,116 @@
+import { randomUUID } from "node:crypto";
+import { lstat, open, readFile, rename, unlink } from "node:fs/promises";
+import { extname, resolve } from "node:path";
+import { setTimeout as aguardar } from "node:timers/promises";
+import { criarRegistroOperacional, instanteUtc, lerRegistroOperacional } from "../dominio/analise/registro-operacional.js";
+
+const RETENCAO_MS = 30 * 24 * 60 * 60 * 1000;
+
+async function abrirTrava(caminho) {
+  for (let tentativa = 1; ; tentativa += 1) {
+    try {
+      return await open(caminho, "wx", 0o600);
+    } catch (erro) {
+      if (erro.code !== "EEXIST" || tentativa === 16) throw erro;
+      await aguardar(25);
+    }
+  }
+}
+
+export function criarRepositorioRegistroJsonl({ caminho, agora = Date.now }) {
+  if (typeof caminho !== "string" || extname(caminho).toLowerCase() !== ".jsonl") {
+    throw new TypeError("caminho_registro_invalido");
+  }
+  const arquivo = resolve(caminho);
+  const trava = arquivo + ".lock";
+  let inicializacao;
+
+  async function comTrava(trabalho) {
+    const posse = await abrirTrava(trava);
+    try {
+      const info = await lstat(arquivo).catch((erro) => {
+        if (erro.code !== "ENOENT") throw erro;
+      });
+      if (info && !info.isFile()) throw new Error("arquivo_registro_invalido");
+      return await trabalho();
+    } finally {
+      try { await posse.close(); } finally { await unlink(trava); }
+    }
+  }
+
+  async function ler() {
+    const texto = await readFile(arquivo, "utf8").catch((erro) => {
+      if (erro.code !== "ENOENT") throw erro;
+      return "";
+    });
+    const partes = texto.split("\n");
+    const final = partes.pop();
+    const registros = partes.map((linha) => lerRegistroOperacional(JSON.parse(linha)));
+    return { registros, final };
+  }
+
+  async function substituir(registros) {
+    const temporario = arquivo + "." + randomUUID() + ".tmp";
+    const gravacao = await open(temporario, "wx", 0o600);
+    try {
+      try {
+        await gravacao.writeFile(registros.map((registro) => JSON.stringify(registro) + "\n").join(""), "utf8");
+        await gravacao.sync();
+      } finally { await gravacao.close(); }
+      await rename(temporario, arquivo);
+    } finally {
+      await unlink(temporario).catch((erro) => { if (erro.code !== "ENOENT") throw erro; });
+    }
+  }
+
+  function iniciar() {
+    inicializacao ??= comTrava(async () => {
+      const limite = agora() - RETENCAO_MS;
+      if (!Number.isFinite(limite)) throw new Error("relogio_registro_invalido");
+      const { registros, final } = await ler();
+      const vigentes = registros.filter((registro) => instanteUtc(registro.iniciado_em) >= limite);
+      if (final || vigentes.length !== registros.length) await substituir(vigentes);
+    }).catch((erro) => { inicializacao = undefined; throw erro; });
+    return inicializacao;
+  }
+
+  return Object.freeze({
+    iniciar,
+    async registrar(dados) {
+      const linha = JSON.stringify(criarRegistroOperacional(dados)) + "\n";
+      await iniciar();
+      await comTrava(async () => {
+        const destino = await open(arquivo, "a+", 0o600);
+        try {
+          const { size } = await destino.stat();
+          if (size > 0) {
+            const ultimo = Buffer.alloc(1);
+            await destino.read(ultimo, 0, 1, size - 1);
+            if (ultimo[0] !== 10) throw new Error("escrita_anterior_incompleta");
+          }
+          try {
+            await destino.appendFile(linha, "utf8");
+            await destino.sync();
+          } catch (erro) {
+            await destino.truncate(size);
+            throw erro;
+          }
+        } finally { await destino.close(); }
+      });
+    },
+    async consultar({ evento, pedido, resultado, de, ate }) {
+      await iniciar();
+      return comTrava(async () => {
+        const { registros, final } = await ler();
+        if (final) throw new Error("escrita_anterior_incompleta");
+        return registros.filter((registro) => {
+          const inicio = instanteUtc(registro.iniciado_em);
+          return registro.evento_id === evento
+            && (pedido === undefined || registro.pedido_id === pedido)
+            && (resultado === undefined || registro.resultado === resultado)
+            && inicio >= de && inicio <= ate;
+        });
+      });
+    },
+  });
+}

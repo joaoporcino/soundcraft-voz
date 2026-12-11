@@ -65,6 +65,8 @@ A primeira invocação mostra a descrição, os parâmetros obrigatórios, os ti
 
 No recorte inicial, o uso operacional da CLI é reservado ao operador de som com perfil administrador. A composição fornece a identidade do operador. Na gestão de cadastros, a implementação atual confia no operador local configurado. A [consulta ao histórico](../../dominio/analise/registro-operacional.md#consulta-e-análise) usa a ACL comum, com concessão ao perfil administrador.
 
+O comando `registro consultar [--evento ID] [--pedido ID] [--resultado ESTADO] [--de UTC] [--ate UTC] [--json]` usa o arquivo indicado por `SOUNDCRAFT_REGISTRO` e as configurações locais do banco e operador. Sem `--evento`, usa o último evento registrado. `--de` e `--ate` usam ISO 8601 em UTC com `Z`. A consulta retorna `{estado: "consultado", registros: [...]}` com código 0, inclusive sem registros. Recusa retorna `acesso_negado`. Falha de arquivo retorna `falha_registro`. Um intervalo inválido retorna `filtros_invalidos`. Recusa e falhas concluem com código 1. O [contrato do piloto](../../aplicacao/piloto-voz-retorno.md#registro-local) descreve a gravação e o expurgo.
+
 ### Compatibilidade do piloto
 
 O pacote expõe `soundcraft` como executável. No repositório, `npm run soundcraft -- COMANDO` invoca a mesma CLI. A entrada `node src/interfaces/cli-leitura.js` permanece disponível. Os caminhos `observar`, `simular-ajuste`, `simular-sessao` e `controlar-retorno` são registrados no catálogo. Eles preservam as opções existentes e usam JSON ou JSONL por padrão. `--json` explicita esse formato e `--texto` seleciona saída legível. Comandos novos usam texto por padrão, salvo contrato de compatibilidade. As opções globais de ajuda e formato pertencem à CLI e não entram no pedido tipado.

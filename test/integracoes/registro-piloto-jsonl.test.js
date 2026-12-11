@@ -1,0 +1,69 @@
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { criarRegistroOperacional } from "../../src/dominio/analise/registro-operacional.js";
+import { criarRepositorioRegistroJsonl } from "../../src/integracoes/registro-piloto-jsonl.js";
+
+const inicio = "2026-12-11T10:20:01.005Z";
+const agora = () => Date.parse(inicio);
+const dados = (pedido_id, iniciado_em = inicio) => ({
+  pedido_id, iniciado_em, evento_id: "ev-1", origem: "simulacao", resultado: "observado",
+  ciclos: [{ etapa: "entrada", instante: iniciado_em, resultado: "recebido" }],
+});
+const linha = (pedido) => JSON.stringify(criarRegistroOperacional(pedido)) + "\n";
+const criterios = { evento: "ev-1", de: -Infinity, ate: Infinity };
+
+async function preparar(t) {
+  const dir = await mkdtemp(join(tmpdir(), "soundcraft-jsonl-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const caminho = join(dir, "historico.jsonl");
+  return { caminho, repo: criarRepositorioRegistroJsonl({ caminho, agora }) };
+}
+
+test("expurga só pedidos com mais de 30 dias e preserva os anteriores à nova gravação", async (t) => {
+  const { caminho, repo } = await preparar(t);
+  const limite = "2026-11-11T10:20:01.005Z";
+  await writeFile(caminho, linha(dados("antigo", "2026-11-11T10:20:01.004Z")) + linha(dados("limite", limite)));
+  await repo.iniciar();
+  await repo.registrar(dados("novo"));
+  const outroProcesso = criarRepositorioRegistroJsonl({ caminho, agora });
+  const registros = await outroProcesso.consultar(criterios);
+  assert.deepEqual(registros.map((r) => r.pedido_id), ["limite", "novo"]);
+  assert.equal((await readFile(caminho, "utf8")).split("\n").length, 3);
+  const naData = await repo.consultar({ ...criterios, de: Date.parse(limite), ate: Date.parse(limite) });
+  assert.deepEqual(naData.map((r) => r.pedido_id), ["limite"]);
+});
+
+test("recupera final interrompido e protege um arquivo com linha completa inválida", async (t) => {
+  const { caminho, repo } = await preparar(t);
+  const primeira = linha(dados("valido"));
+  await writeFile(caminho, primeira + '{"pedido_id":');
+  assert.equal((await repo.consultar(criterios)).length, 1);
+  assert.equal(await readFile(caminho, "utf8"), primeira);
+  const corrompido = primeira + "invalido\n";
+  await writeFile(caminho, corrompido);
+  const reaberto = criarRepositorioRegistroJsonl({ caminho, agora });
+  await assert.rejects(reaberto.iniciar());
+  assert.equal(await readFile(caminho, "utf8"), corrompido);
+});
+
+test("gravações concorrentes e expurgo de outra instância preservam todos os pedidos vigentes", async (t) => {
+  const { caminho, repo } = await preparar(t);
+  await writeFile(caminho, linha(dados("antigo", "2026-11-01T00:00:00.000Z")));
+  const segunda = criarRepositorioRegistroJsonl({ caminho, agora });
+  await Promise.all([repo.registrar(dados("um")), segunda.registrar(dados("dois")), repo.registrar(dados("tres"))]);
+  assert.deepEqual((await segunda.consultar(criterios)).map((r) => r.pedido_id).sort(), ["dois", "tres", "um"]);
+});
+
+test("trava existente preserva dados e permite tentar nova inicialização após a liberação", async (t) => {
+  const { caminho, repo } = await preparar(t);
+  const original = linha(dados("valido"));
+  await writeFile(caminho, original);
+  await writeFile(caminho + ".lock", "");
+  await assert.rejects(repo.iniciar(), { code: "EEXIST" });
+  assert.equal(await readFile(caminho, "utf8"), original);
+  await rm(caminho + ".lock");
+  assert.equal((await repo.consultar(criterios)).length, 1);
+});

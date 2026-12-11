@@ -1235,7 +1235,8 @@
         "test/aplicacao/administrar-acesso-concessoes.test.js",
         "test/integracoes/revisao-acl-e2e.test.js",
         "test/aplicacao/acesso-local-persistido.test.js",
-        "test/aplicacao/perfis-iniciais.test.js"
+        "test/aplicacao/perfis-iniciais.test.js",
+        "test/interfaces/cli-registro-piloto-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -1281,6 +1282,26 @@
       "proximo_passo": "Receber os dados do piloto (PU-21) para derivar as concessões de cada músico; ligar a semeadura ao script de instalação",
       "pendencias_usuario": [
         "PU-21"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "PERFIS-ACL-DO-HISTORICO",
+          "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#perfis-iniciais-pu-05",
+          "codigo": [
+            "src/aplicacao/acesso-local-persistido.js",
+            "src/aplicacao/perfis-iniciais.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-registro-piloto-e2e.test.js",
+              "cenario": "CLI grava ajuste e recusa em JSONL e restringe a consulta ao administrador do evento"
+            },
+            {
+              "arquivo": "test/interfaces/cli-registro-piloto-e2e.test.js",
+              "cenario": "consulta revalida a ACL após ler e nega antes de iniciar uma nova leitura"
+            }
+          ]
+        }
       ]
     },
     {
@@ -2262,7 +2283,8 @@
         "test/interfaces/cli-leitura-e2e.test.js",
         "test/aplicacao/ajustar-retorno-simulado.test.js",
         "test/interfaces/cli-controle-e2e.test.js",
-        "test/interfaces/cli-catalogo.test.js"
+        "test/interfaces/cli-catalogo.test.js",
+        "test/interfaces/cli-registro-piloto-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -2403,6 +2425,29 @@
             {
               "arquivo": "test/interfaces/cli-controle-e2e.test.js",
               "cenario": "a CLI supervisionada lê o nível e impede escrita sem capacidade declarada"
+            }
+          ]
+        },
+        {
+          "id": "HISTORICO-NA-CLI-DO-PILOTO",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#registro-local",
+          "codigo": [
+            "src/interfaces/cli-leitura.js",
+            "src/interfaces/cli-piloto.js",
+            "src/aplicacao/catalogo-operacoes-piloto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-registro-piloto-e2e.test.js",
+              "cenario": "CLI grava ajuste e recusa em JSONL e restringe a consulta ao administrador do evento"
+            },
+            {
+              "arquivo": "test/interfaces/cli-registro-piloto-e2e.test.js",
+              "cenario": "controle supervisionado registra a recusa da sessão sem conteúdo bruto"
+            },
+            {
+              "arquivo": "test/interfaces/cli-registro-piloto-e2e.test.js",
+              "cenario": "falha de escrita é publicada sem perder resultado nem repetir o ajuste"
             }
           ]
         }
@@ -4273,7 +4318,8 @@
       "testes": [
         "test/aplicacao/ajustar-retorno-simulado.test.js",
         "test/interfaces/cli-controle-e2e.test.js",
-        "test/aplicacao/composicao-escolha-comando-jev.test.js"
+        "test/aplicacao/composicao-escolha-comando-jev.test.js",
+        "test/interfaces/cli-registro-piloto-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -4351,6 +4397,19 @@
             {
               "arquivo": "test/aplicacao/composicao-escolha-comando-jev.test.js",
               "cenario": "piloto simulado encadeia áudio consentido, transcrição, escolha, efeito e registro"
+            }
+          ]
+        },
+        {
+          "id": "CICLOS-DA-VOZ-SIMULADA",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#registro-por-pedido-simulado",
+          "codigo": [
+            "src/aplicacao/composicao-retorno-simulado.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-registro-piloto-e2e.test.js",
+              "cenario": "voz simulada persiste os ciclos de áudio em ordem sem guardar conteúdo"
             }
           ]
         }
@@ -4568,16 +4627,22 @@
         "docs/especificacoes/harness-interpretacao.md",
         "docs/especificacoes/dominio/analise/registro-operacional.md"
       ],
-      "proximo_passo": "Implementar a porta JSONL e a consulta pela ACL comum para o operador administrador, com dados fictícios. Aplicar expurgo após confirmar a retenção e o momento da limpeza (PU-07).",
+      "proximo_passo": "Rodar o CI Windows e Linux para promover a evidência do histórico. Integrar a gravação ao acionamento real quando a captura supervisionada for habilitada.",
       "pendencias_usuario": [
         "PU-07"
       ],
-      "criterio_promocao": "Validar gravação, consulta e análise pela ACL comum com dados fictícios, inclusive recusa, falha de escrita e reinício. Aplicar expurgo conforme PU-07.",
+      "criterio_promocao": "Passar o CI Windows e Linux para JSONL, consulta pela ACL, recusa, falha de escrita e expurgo na inicialização.",
       "codigo": [
-        "src/aplicacao/casos-de-uso/voz/registrar-pedido-simulado.js"
+        "src/aplicacao/casos-de-uso/voz/registrar-pedido-simulado.js",
+        "src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js",
+        "src/aplicacao/composicao-registro-piloto.js",
+        "src/dominio/analise/registro-operacional.js",
+        "src/integracoes/registro-piloto-jsonl.js"
       ],
       "testes": [
-        "test/aplicacao/composicao-escolha-comando-jev.test.js"
+        "test/aplicacao/composicao-escolha-comando-jev.test.js",
+        "test/interfaces/cli-registro-piloto-e2e.test.js",
+        "test/integracoes/registro-piloto-jsonl.test.js"
       ],
       "rastreabilidade": [
         {
@@ -4604,6 +4669,54 @@
               "cenario": "piloto simulado encadeia áudio consentido, transcrição, escolha, efeito e registro"
             }
           ]
+        },
+        {
+          "id": "HISTORICO-JSONL-E-EXPURGO",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#registro-local",
+          "codigo": [
+            "src/dominio/analise/registro-operacional.js",
+            "src/integracoes/registro-piloto-jsonl.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/registro-piloto-jsonl.test.js",
+              "cenario": "expurga só pedidos com mais de 30 dias e preserva os anteriores à nova gravação"
+            },
+            {
+              "arquivo": "test/integracoes/registro-piloto-jsonl.test.js",
+              "cenario": "recupera final interrompido e protege um arquivo com linha completa inválida"
+            },
+            {
+              "arquivo": "test/integracoes/registro-piloto-jsonl.test.js",
+              "cenario": "gravações concorrentes e expurgo de outra instância preservam todos os pedidos vigentes"
+            }
+          ]
+        },
+        {
+          "id": "HISTORICO-DO-OPERADOR",
+          "secao": "docs/especificacoes/dominio/analise/registro-operacional.md#consulta-e-análise",
+          "codigo": [
+            "src/aplicacao/composicao-registro-piloto.js",
+            "src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-registro-piloto-e2e.test.js",
+              "cenario": "CLI grava ajuste e recusa em JSONL e restringe a consulta ao administrador do evento"
+            },
+            {
+              "arquivo": "test/interfaces/cli-registro-piloto-e2e.test.js",
+              "cenario": "consulta revalida a ACL após ler e nega antes de iniciar uma nova leitura"
+            },
+            {
+              "arquivo": "test/interfaces/cli-registro-piloto-e2e.test.js",
+              "cenario": "voz simulada persiste os ciclos de áudio em ordem sem guardar conteúdo"
+            },
+            {
+              "arquivo": "test/interfaces/cli-registro-piloto-e2e.test.js",
+              "cenario": "falha de escrita é publicada sem perder resultado nem repetir o ajuste"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -4618,6 +4731,18 @@
           "data": "2026-12-11",
           "ref": "docs/especificacoes/dominio/analise/registro-operacional.md",
           "descricao": "O usuário definiu histórico e análise como domínio com acesso pela ACL comum. O contrato versionado dos registros e parâmetros de consulta está proposto."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-11",
+          "ref": "test/interfaces/cli-registro-piloto-e2e.test.js",
+          "descricao": "CLI e piloto de voz em simulação gravaram pedidos e ciclos JSONL sem conteúdo bruto; consulta autorizada por evento e recusa de papel ou concessão ausentes, revalidação após leitura e falha de gravação sem repetição do ajuste."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-11",
+          "ref": "test/integracoes/registro-piloto-jsonl.test.js",
+          "descricao": "Expurgo na inicialização removeu registros com mais de 30 dias, preservou o limite, recuperou escrita interrompida e manteve registros em operações concorrentes."
         }
       ]
     },
@@ -4782,7 +4907,8 @@
       "tipo": "decisao",
       "titulo": "Diagnóstico persistente",
       "descricao": "Guardar cada pedido e ciclo no domínio de registro e análise. O usuário definiu que a CLI do piloto é do operador administrador, com concessão de consulta pela ACL comum. Falta confirmar a janela de 30 dias e a limpeza na inicialização. O piloto prevê JSONL e a futura implementação com eventos prevê SQLite. [Contrato do domínio](especificacoes/dominio/analise/registro-operacional.md).",
-      "estado": "aberta"
+      "estado": "resolvida",
+      "resolucao": "O usuário confirmou em 11/12/2026 o expurgo automático na inicialização dos registros com mais de 30 dias. A CLI do piloto consulta o histórico pelo operador administrador com concessão da ACL comum. Gravação JSONL, recusa, revalidação da ACL, retenção e reinício foram validados offline."
     },
     {
       "id": "PU-08",

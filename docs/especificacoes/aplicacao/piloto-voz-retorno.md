@@ -67,7 +67,7 @@ Arquivo local fora do Git (`piloto.config.json`, caminho informado à CLI). Valo
       { "nome": "modelo", "tipo": "texto", "restricoes": "obrigatório; identificador do modelo local escolhido pela avaliação de transcritores antes do ensaio T8" }
     ] },
     { "nome": "registro", "tipo": "objeto", "restricoes": "obrigatório", "campos": [
-      { "nome": "guardar_texto", "tipo": "booleano", "restricoes": "obrigatório; false no recorte atual; true no registro persistente após definição de acesso e retenção (PU-07)" }
+      { "nome": "guardar_texto", "tipo": "booleano", "restricoes": "obrigatório; false no recorte do piloto" }
     ] }
   ],
   "limitacoes": ["Escala 0–100 linear e valores das travas são provisórios até PU-12 e o teste T10"]
@@ -137,9 +137,11 @@ A viabilidade depende do teste T1 (o USB continua com o canal mutado?). Se T1 fa
 
 ## Registro local
 
-O piloto prevê JSONL local. Cada comando registra o acionamento, o evento quando disponível, data e hora, pessoa e papéis vigentes, durações, intenção, fonte, valores antes e depois quando disponíveis, resultado e motivo de recusa ou falha. Incluir os [eventos de interpretação](../harness-interpretacao.md#eventos-de-interpretação) na ordem dos ciclos. O texto digitado ou transcrito compõe o histórico quando `guardar_texto` for `true`. Excluir áudio bruto e credenciais. A proposta de armazenamento após o piloto consta na [arquitetura de persistência](../../arquitetura.md#persistência-e-estado-operacional-da-mesa).
+O piloto prevê JSONL local. Cada comando registra o acionamento, o evento quando disponível, data e hora, pessoa e papéis vigentes, durações, intenção, fonte, valores antes e depois quando disponíveis, resultado e motivo de recusa ou falha. Incluir os [eventos de interpretação](../harness-interpretacao.md#eventos-de-interpretação) na ordem dos ciclos. O registro do piloto exclui texto digitado ou transcrito, áudio bruto, resposta bruta de provedor e credenciais. A proposta de armazenamento após o piloto consta na [arquitetura de persistência](../../arquitetura.md#persistência-e-estado-operacional-da-mesa).
 
-A decisão de 09/12/2026 prevê expurgo por idade dos registros de diagnóstico. A janela de 30 dias e a execução da limpeza na inicialização são a proposta inicial. O [domínio de registro operacional](../dominio/analise/registro-operacional.md) define os dados de histórico e análise, com consulta pela ACL comum. A consulta pela CLI do piloto é do operador administrador, com concessão pela ACL comum. Confirmar a janela de retenção e o momento da limpeza na PU-07.
+O [domínio de registro operacional](../dominio/analise/registro-operacional.md) define os dados de histórico e análise. Ao inicializar o repositório, expurgar pedidos iniciados há **mais de 30 dias**, em UTC, e conservar os iniciados exatamente no limite. Cada linha JSONL representa um pedido concluído com os ciclos observados em ordem. Na CLI, a gravação é habilitada pelo caminho local em `SOUNDCRAFT_REGISTRO` nas sessões `simular-sessao` e `controlar-retorno`. A configuração usa o operador local e o último evento registrado no banco. Uma falha de inicialização impede abrir a sessão. Falha de gravação depois de executar informa `registro: falha_registro`, mantém o resultado e nunca repete o efeito.
+
+Para `registro consultar`, o operador precisa do papel administrador e da concessão de histórico no evento consultado. A consulta autoriza antes de inicializar ou ler o arquivo e verifica a mesma ACL antes de responder. Uma linha completa inválida gera falha e preserva o arquivo. Um final sem quebra de linha representa escrita interrompida e é removido na inicialização. A limpeza usa troca de arquivo sob a mesma trava das gravações. Se uma interrupção deixar a trava `.lock` do JSONL, remover a trava somente depois de conferir que nenhuma instância está usando o arquivo.
 
 ### Registro por pedido simulado
 
@@ -297,7 +299,7 @@ Os testes podem ser agrupados em visitas conforme os equipamentos disponíveis; 
 
 - Avaliar driver e biblioteca de captura multicanal no Windows em PILOTO-DIAG-USB.
 - Escolher o acionamento. Se envolver pedal, identificar o modelo e avaliar o dispositivo (PU-18). Identificar músicos, retornos e fontes do piloto (PU-21).
-- Confirmar acesso e expurgo do histórico (PU-07) e a escala do fader e sua relação com dB (PU-12).
+- Confirmar a escala do fader e sua relação com dB (PU-12).
 - Aprovação e protocolo de T8, incluindo latência e custo por comando do Jev; semântica futura da saída da CLI e critérios de aceite da leitura.
 - Decidir se a aplicação confere na frase a presença da fonte escolhida, como verificação adicional à escolha do Jev.
 - Se mute com watchdog for adotado, reconciliar o prazo superior a 1 s sem pulso com o critério de restauração em até 1 s de T11; definir também concorrência e perda de conexão antes de implementar.

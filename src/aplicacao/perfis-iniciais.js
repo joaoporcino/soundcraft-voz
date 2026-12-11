@@ -1,3 +1,4 @@
+import { ALVO_HISTORICO, CONSULTAR_HISTORICO } from "../dominio/analise/registro-operacional.js";
 import { criarCatalogoGestaoCadastros } from './catalogo-gestao-cadastros.js';
 
 /**
@@ -64,6 +65,7 @@ export function concessoesIniciais({ contexto, envios, canais, retornosDosMusico
     ...doDirigente,
     ...todosCanais.flatMap((alvo) => OPERACOES_CANAL.map((permissao) => ({ permissao, escopo: alvo }))),
     ...permissoesGestao(null),
+    { permissao: CONSULTAR_HISTORICO, escopo: ALVO_HISTORICO },
   ];
   for (const { permissao, escopo } of doDirigente) conceder(PAPEL_DIRIGENTE.id, permissao, escopo);
   for (const { permissao, escopo } of doAdministrador) conceder(PAPEL_ADMINISTRADOR.id, permissao, escopo);

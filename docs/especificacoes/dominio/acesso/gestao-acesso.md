@@ -35,7 +35,7 @@ Decididos pelo usuário em 2026-12-09 e oferecidos pelo instalador. A hierarquia
 | --- | --- |
 | Músico | Volume e mute somente do seu auxiliar. |
 | Dirigente | O do músico para todos os auxiliares; acessa eventos, pessoas e equipamentos. |
-| Administrador (o operador de som) | Tudo: o do dirigente, mais volume e mute de canal e toda a gestão. |
+| Administrador (o operador de som) | O do dirigente, volume e mute de canal, toda a gestão e consulta ao histórico do evento. |
 
 A ACL casa o escopo por igualdade; por isso a herança é materializada no momento da semeadura, alvo a alvo (`src/aplicacao/perfis-iniciais.js`). O músico recebe concessões por papel próprio, com os alvos do seu auxiliar vindos do cadastro da instalação (PU-21). O primeiro administrador é criado pelo script de instalação, ainda inexistente; a escolha do canal associado ao administrador ocorre no instalador. No recorte inicial, o operador de som com perfil administrador é o usuário da CLI. A implementação atual da gestão de cadastros se apoia no operador local fornecido pela composição.
 

@@ -15,13 +15,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 | Marco | Entregas | Implementadas | Concluídas | Liberadas | Com rastreabilidade | Bloqueadas | Critérios aceitos |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | M1 | 25 | 19 | 0 | 0 | 13 | 1 | 0/6 |
-| M2 | 11 | 11 | 1 | 0 | 3 | 6 | 0/5 |
+| M2 | 11 | 11 | 1 | 0 | 4 | 6 | 0/5 |
 | M3 | 11 | 10 | 0 | 0 | 1 | 0 | 0/5 |
 | M4 | 2 | 0 | 0 | 0 | 0 | 0 | 0/4 |
 
 Implementada indica nível simulado ou superior. As colunas se sobrepõem. O aceite exige revisão das evidências de cada critério.
 
-**M1 em foco** · Pendências abertas vinculadas ao trabalho restante — PU-01, PU-02, PU-04, PU-07, PU-10, PU-12, PU-17, PU-18, PU-19, PU-20, PU-21.
+**M1 em foco** · Pendências abertas vinculadas ao trabalho restante — PU-01, PU-02, PU-04, PU-10, PU-12, PU-17, PU-18, PU-19, PU-20, PU-21.
 
 Entregas com código ainda sem critérios rastreados em M1 — MESA-UI-WS-SIMULADA, SOUNDCRAFT-FORK-EMPACOTAMENTO, PILOTO-CONFIG, SOUNDCRAFT-ESCOPO-ENVIO, JEV-TRANSPORTE, SOUNDCRAFT-MUTE-CANAL.
 
@@ -83,7 +83,7 @@ Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transc
 | [PILOTO-INTERPRETADOR](estado/entregas.md#piloto-interpretador) | Catálogo de comandos da pessoa e escolha pelo Jev | ci | pausado | Autorizar a bateria rotulada no Jev (PU-04). Antes da sessão supervisionada, integrar a restauração explícita pelo operador e confirmar capacidade e escala da mesa (PU-01, PU-12). | PU-04, PU-01, PU-12 |
 | [PILOTO-DIAG-PEDAL](estado/entregas.md#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | pausado | Se pedal for escolhido (PU-18), autorizar e executar identificação e confiabilidade em T7. | PU-18 |
 | [PILOTO-CAPTURA-PEDAL](estado/entregas.md#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | pausado | Se pedal for escolhido (PU-18), validar acionamento junto à captura USB antes de integrá-lo à transcrição (PU-17). | PU-17, PU-18 |
-| [PILOTO-REGISTRO](estado/entregas.md#piloto-registro) | Registro local dos acionamentos do piloto | simulado | proximo | Implementar a porta JSONL e a consulta pela ACL comum para o operador administrador, com dados fictícios. Aplicar expurgo após confirmar a retenção e o momento da limpeza (PU-07). | PU-07 |
+| [PILOTO-REGISTRO](estado/entregas.md#piloto-registro) | Registro local dos acionamentos do piloto | simulado | proximo | Rodar o CI Windows e Linux para promover a evidência do histórico. Integrar a gravação ao acionamento real quando a captura supervisionada for habilitada. |  |
 | [LLM-PROVEDOR-REAL](estado/entregas.md#llm-provedor-real) | Configuração da conta Jev para uso real | proposto | proximo | Fechar o controle de gasto recorrente e autorizar a bateria Jev com corpus fictício, versão identificada e teto da execução (PU-04). | PU-04 |
 | [SOUNDCRAFT-MUTE-ENVIO-ADAPTER](estado/entregas.md#soundcraft-mute-envio-adapter) | Adapter de mute de envio AUX | proposto | pausado | Se a solução de supressão exigir mute de envio, confirmar o escopo observado e fechar o contrato do adapter antes de implementá-lo (PU-20). | PU-20 |
 | [SOUNDCRAFT-MUTE-CANAL](estado/entregas.md#soundcraft-mute-canal) | Mute de canal pelo adapter | ci | pausado | Se a solução exigir mute de canal, validar capacidade e observar alvo, efeito e restauração em sessão autorizada (PU-01, PU-20). | PU-01, PU-20 |
