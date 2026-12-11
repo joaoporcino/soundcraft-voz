@@ -107,11 +107,11 @@ export async function executarCliSessao({
 
 export async function executarCliControle({
   config: caminho, "prazo-ms": prazoMs,
-}, { stdin, publicar, sinalAbortar, solicitarSaidaAposPublicar }) {
+}, { stdin, publicar, sinalAbortar, solicitarSaidaAposPublicar, criarSessaoControle }) {
   const config = await carregarConfigPiloto(caminho);
   if (sinalAbortar?.aborted) return 1;
-  const { criarSessaoRetornoSoundcraft } = await import("../aplicacao/composicao-controle-retorno.js");
-  const sessao = criarSessaoRetornoSoundcraft({ config, prazoMs });
+  const { criarSessaoRetornoSupervisionada } = await import("../aplicacao/composicao-controle-retorno.js");
+  const sessao = (criarSessaoControle ?? criarSessaoRetornoSupervisionada)({ config, prazoMs });
   if (!sessao) {
     publicar({ estado: "configuracao_invalida" });
     return 1;

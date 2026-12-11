@@ -2,7 +2,7 @@
 nome: "Plano de execução"
 resumo: "Marcos, frentes em andamento, bloqueios e próximos passos da reconstrução, gerados a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-10"
+ultima_alteracao: "2026-12-11"
 links_referencia: ["estado/estado.json","estado/README.md","estado/entregas.md","suas-pendencias.md","arquitetura.md","historico/README.md"]
 ---
 
@@ -14,7 +14,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 | Marco | Entregas | Implementadas | Concluídas | Liberadas | Com rastreabilidade | Bloqueadas | Critérios aceitos |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| M1 | 25 | 18 | 0 | 0 | 11 | 1 | 0/6 |
+| M1 | 25 | 19 | 0 | 0 | 13 | 1 | 0/6 |
 | M2 | 11 | 11 | 1 | 0 | 3 | 6 | 0/5 |
 | M3 | 11 | 10 | 0 | 0 | 1 | 0 | 0/5 |
 | M4 | 2 | 0 | 0 | 0 | 0 | 0 | 0/4 |
@@ -23,7 +23,7 @@ Implementada indica nível simulado ou superior. As colunas se sobrepõem. O ace
 
 **M1 em foco** · Pendências abertas vinculadas ao trabalho restante — PU-01, PU-02, PU-04, PU-07, PU-10, PU-12, PU-17, PU-18, PU-19, PU-20, PU-21.
 
-Entregas com código ainda sem critérios rastreados em M1 — MESA-UI-WS-SIMULADA, SOUNDCRAFT-FORK-EMPACOTAMENTO, PILOTO-CONFIG, SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA, JEV-TRANSPORTE, SOUNDCRAFT-MUTE-CANAL.
+Entregas com código ainda sem critérios rastreados em M1 — MESA-UI-WS-SIMULADA, SOUNDCRAFT-FORK-EMPACOTAMENTO, PILOTO-CONFIG, SOUNDCRAFT-ESCOPO-ENVIO, JEV-TRANSPORTE, SOUNDCRAFT-MUTE-CANAL.
 
 ## Em andamento
 
@@ -31,8 +31,8 @@ Limite: 3 simultâneas (2 em andamento).
 
 | ID | Título | Nível | Próximo passo |
 | --- | --- | --- | --- |
-| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | Revisar a evidência de leitura e a estabilidade da supervisão com o resultado do ensaio. Definir fonte e escopo de declaração da Ui24R para a CLI supervisionada e preparar T5 e T6 com restauração observada por outra conexão (PU-01, PU-19). |
-| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | fisico | Investigar a falha intermitente prazo_supervisao em cli-leitura-e2e. Medir separadamente início do worker e espera do protocolo, conferir diagnóstico e encerramento e comprovar estabilidade no CI. Preparar T5, T6 e T10 após fechar a capacidade e o escopo da fatia 2 (PU-01, PU-19). |
+| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | Identificar firmware e fonte verificável de capacidade da Ui24R (PU-01). Com capacidade declarada, preparar T5 e T6 com restauração observada (PU-19). |
+| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | fisico | Reproduzir e medir prazo_supervisao no trabalho de ensaio. Preparar a rodada física de leitura, T5, T6 e T10 com firmware, capacidade e restauração definidos (PU-01, PU-19). |
 
 ## Bloqueados
 
@@ -62,33 +62,33 @@ Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transc
 - [ ] **M1-ENSAIO** — Fatia 5. Aprovar o protocolo de T8 antes do ensaio. Registrar acerto, acionamentos indevidos e latência. Em T12, obter zero comandos indevidos e registrar separadamente a comparação do músico com o celular. Executar T1, T3, T4 e T11 quando aplicáveis. (Evidência exigida — fisico)
 - [ ] **M1-DECISAO** — Registrar na arquitetura a decisão de seguir, ajustar ou abandonar a interação por voz com base na avaliação. (Evidência exigida — documental)
 
-| ID | Título | Nível | Andamento |
-| --- | --- | --- | --- |
-| [MESA-UI-WS-SIMULADA](estado/entregas.md#mesa-ui-ws-simulada) | Mesa Ui simulada por WebSocket com estado e persistência | simulado | pausado |
-| [SOUNDCRAFT-FORK-EMPACOTAMENTO](estado/entregas.md#soundcraft-fork-empacotamento) | Fork fixado da biblioteca Soundcraft | ci | proximo |
-| [SOUNDCRAFT-OBSERVACOES](estado/entregas.md#soundcraft-observacoes) | Observação de mute e fader recebidos com geração de conexão | fisico | proximo |
-| [SOUNDCRAFT-DIAGNOSTICO-LEITURA](estado/entregas.md#soundcraft-diagnostico-leitura) | Diagnóstico de leitura da mesa por script | fisico | pausado |
-| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | em_andamento |
-| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | fisico | em_andamento |
-| [PILOTO-CONFIG](estado/entregas.md#piloto-config) | Configuração do piloto em arquivo | simulado | proximo |
-| [MESA-CAPACIDADE](estado/entregas.md#mesa-capacidade) | Avaliação de capacidade declarada da mesa | ci | bloqueado |
-| [SOUNDCRAFT-ESCOPO-ENVIO](estado/entregas.md#soundcraft-escopo-envio) | Resolução do conjunto de envios afetados por vínculos | ci | proximo |
-| [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | ci | pausado |
-| [SOUNDCRAFT-FADER-ENVIO](estado/entregas.md#soundcraft-fader-envio) | Fader absoluto de envio AUX pelo adapter | ci | proximo |
-| [PILOTO-TRAVAS](estado/entregas.md#piloto-travas) | Travas de passo, teto, frequência e desfazer | simulado | proximo |
-| [PILOTO-DIAG-USB](estado/entregas.md#piloto-diag-usb) | Diagnóstico da captura USB multicanal | simulado | proximo |
-| [TRANSCRICAO-PORTA](estado/entregas.md#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo |
-| [TRANSCRICAO-MOTOR-REAL](estado/entregas.md#transcricao-motor-real) | Motor real de transcrição | simulado | proximo |
-| [JEV-TRANSPORTE](estado/entregas.md#jev-transporte) | Transporte Jev com validação estrutural de Choice | ci | proximo |
-| [PILOTO-INTERPRETADOR](estado/entregas.md#piloto-interpretador) | Catálogo de comandos da pessoa e escolha pelo Jev | ci | pausado |
-| [PILOTO-DIAG-PEDAL](estado/entregas.md#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | pausado |
-| [PILOTO-CAPTURA-PEDAL](estado/entregas.md#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | pausado |
-| [PILOTO-REGISTRO](estado/entregas.md#piloto-registro) | Registro local dos acionamentos do piloto | contrato | proximo |
-| [LLM-PROVEDOR-REAL](estado/entregas.md#llm-provedor-real) | Configuração da conta Jev para uso real | proposto | proximo |
-| [SOUNDCRAFT-MUTE-ENVIO-ADAPTER](estado/entregas.md#soundcraft-mute-envio-adapter) | Adapter de mute de envio AUX | proposto | pausado |
-| [SOUNDCRAFT-MUTE-CANAL](estado/entregas.md#soundcraft-mute-canal) | Mute de canal pelo adapter | ci | pausado |
-| [PILOTO-MUTE-FALA](estado/entregas.md#piloto-mute-fala) | Mute enquanto fala, com watchdog | proposto | pausado |
-| [PILOTO-AVALIACAO-ENSAIO](estado/entregas.md#piloto-avaliacao-ensaio) | Avaliação de voz no ensaio | proposto | proximo |
+| ID | Título | Nível | Andamento | Próximo passo | Pendências abertas |
+| --- | --- | --- | --- | --- | --- |
+| [MESA-UI-WS-SIMULADA](estado/entregas.md#mesa-ui-ws-simulada) | Mesa Ui simulada por WebSocket com estado e persistência | simulado | pausado | Capturar tráfego na Ui24R em sessão autorizada, sanitizar o dump e confirmar se a mesa devolve eco ao emissor. Usar a captura para revisar a fixture. |  |
+| [SOUNDCRAFT-FORK-EMPACOTAMENTO](estado/entregas.md#soundcraft-fork-empacotamento) | Fork fixado da biblioteca Soundcraft | ci | proximo | Escolher formato de distribuição e reproduzir o build do fork corrigido com lockfile e inventário dos componentes incluídos. O tarball atual segue fixado para desenvolvimento. |  |
+| [SOUNDCRAFT-OBSERVACOES](estado/entregas.md#soundcraft-observacoes) | Observação de mute e fader recebidos com geração de conexão | fisico | proximo | Conferir a leitura existente pela composição atual em sessão autorizada e registrar firmware, versão, canal e envio (PU-01). | PU-01 |
+| [SOUNDCRAFT-DIAGNOSTICO-LEITURA](estado/entregas.md#soundcraft-diagnostico-leitura) | Diagnóstico de leitura da mesa por script | fisico | pausado | Decidir sobre manter o diagnóstico separado após comparar, na próxima sessão autorizada, sua leitura com a CLI (PU-01). | PU-01 |
+| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | em_andamento | Identificar firmware e fonte verificável de capacidade da Ui24R (PU-01). Com capacidade declarada, preparar T5 e T6 com restauração observada (PU-19). | PU-01, PU-19 |
+| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | fisico | em_andamento | Reproduzir e medir prazo_supervisao no trabalho de ensaio. Preparar a rodada física de leitura, T5, T6 e T10 com firmware, capacidade e restauração definidos (PU-01, PU-19). | PU-01, PU-19 |
+| [PILOTO-CONFIG](estado/entregas.md#piloto-config) | Configuração do piloto em arquivo | simulado | proximo | Validar o arquivo preenchido assim que os dados do piloto chegarem (PU-21). | PU-21 |
+| [MESA-CAPACIDADE](estado/entregas.md#mesa-capacidade) | Avaliação de capacidade declarada da mesa | ci | bloqueado | Definir a fonte autorizada de capacidade por firmware, adapter e envio da Ui24R (PU-01). | PU-01 |
+| [SOUNDCRAFT-ESCOPO-ENVIO](estado/entregas.md#soundcraft-escopo-envio) | Resolução do conjunto de envios afetados por vínculos | ci | proximo | Conferir vínculo de canal, vínculo de AUX e modo do AUX no alvo autorizado de T5 (PU-10). | PU-10 |
+| [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | ci | pausado | Conferir a propagação dos vínculos e modo do AUX na mesa real (PU-10). | PU-10 |
+| [SOUNDCRAFT-FADER-ENVIO](estado/entregas.md#soundcraft-fader-envio) | Fader absoluto de envio AUX pelo adapter | ci | proximo | Aprovar declaração de capacidade (PU-01), confirmar escala e precisão (PU-12) e executar T5/T6 autorizados com outra conexão para observar a restauração (PU-19). | PU-01, PU-12, PU-19 |
+| [PILOTO-TRAVAS](estado/entregas.md#piloto-travas) | Travas de passo, teto, frequência e desfazer | simulado | proximo | Validar escala, valores fracionários, escopo, teto e restauração no T10 autorizado (PU-12, PU-19). Definir a política de desfazer após revogação antes de habilitar o fluxo de voz supervisionado. | PU-12, PU-19 |
+| [PILOTO-DIAG-USB](estado/entregas.md#piloto-diag-usb) | Diagnóstico da captura USB multicanal | simulado | proximo | Cruzar a fonte e entrada reais do piloto com o mapa T2 (PU-21). Confirmar mapeamento e latência em captura autorizada (PU-17). | PU-17, PU-21 |
+| [TRANSCRICAO-PORTA](estado/entregas.md#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo | Medir a rota pela porta existente com captura autorizada do piloto e registrar consentimento e latência de T2 (PU-02, PU-17, PU-21). | PU-02, PU-17, PU-21 |
+| [TRANSCRICAO-MOTOR-REAL](estado/entregas.md#transcricao-motor-real) | Motor real de transcrição | simulado | proximo | Executar T2 com a entrada USB do piloto e o modelo local identificado. Medir latência de abertura e transcrição e avaliar qualidade com áudio autorizado (PU-02, PU-17, PU-21). | PU-02, PU-17, PU-21 |
+| [JEV-TRANSPORTE](estado/entregas.md#jev-transporte) | Transporte Jev com validação estrutural de Choice | ci | proximo | Confirmar modelo, conta e limite de gasto, e autorizar a bateria com corpus fictício (PU-04). | PU-04 |
+| [PILOTO-INTERPRETADOR](estado/entregas.md#piloto-interpretador) | Catálogo de comandos da pessoa e escolha pelo Jev | ci | pausado | Confirmar o Jev e autorizar a bateria fictícia (PU-04). Antes de habilitar voz na sessão supervisionada, confirmar capacidade e escala na mesa (PU-01, PU-12) e a política de desfazer após revogação. | PU-04, PU-01, PU-12 |
+| [PILOTO-DIAG-PEDAL](estado/entregas.md#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | pausado | Se pedal for escolhido (PU-18), autorizar e executar identificação e confiabilidade em T7. | PU-18 |
+| [PILOTO-CAPTURA-PEDAL](estado/entregas.md#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | pausado | Se pedal for escolhido (PU-18), validar acionamento junto à captura USB antes de integrá-lo à transcrição (PU-17). | PU-17, PU-18 |
+| [PILOTO-REGISTRO](estado/entregas.md#piloto-registro) | Registro local dos acionamentos do piloto | simulado | proximo | Confirmar acesso, retenção e expurgo (PU-07) antes de ligar a persistência JSONL ao acionamento real. | PU-07 |
+| [LLM-PROVEDOR-REAL](estado/entregas.md#llm-provedor-real) | Configuração da conta Jev para uso real | proposto | proximo | Autorizar a bateria Jev com conta, modelo, corpus fictício e reserva de gasto (PU-04). | PU-04 |
+| [SOUNDCRAFT-MUTE-ENVIO-ADAPTER](estado/entregas.md#soundcraft-mute-envio-adapter) | Adapter de mute de envio AUX | proposto | pausado | Se a solução de supressão exigir mute de envio, confirmar o escopo observado e fechar o contrato do adapter antes de implementá-lo (PU-20). | PU-20 |
+| [SOUNDCRAFT-MUTE-CANAL](estado/entregas.md#soundcraft-mute-canal) | Mute de canal pelo adapter | ci | pausado | Se a solução exigir mute de canal, validar capacidade e observar alvo, efeito e restauração em sessão autorizada (PU-01, PU-20). | PU-01, PU-20 |
+| [PILOTO-MUTE-FALA](estado/entregas.md#piloto-mute-fala) | Mute enquanto fala, com watchdog | proposto | pausado | Decidir acionamento e supressão após medir o vazamento. Se houver mute e watchdog, fechar recuperação e limites de T4/T11 antes de implementar (PU-17, PU-18, PU-20). | PU-17, PU-20, PU-18 |
+| [PILOTO-AVALIACAO-ENSAIO](estado/entregas.md#piloto-avaliacao-ensaio) | Avaliação de voz no ensaio | proposto | proximo | Aprovar amostra, métricas, limite de latência e gasto do protocolo T8/T12 (PU-20). Após integrar a rota real, executar o ensaio, comparar com o celular e registrar a decisão sobre voz. | PU-20 |
 
 ### M2 — Mute e fader por comando estruturado com ACL persistida (proximo)
 

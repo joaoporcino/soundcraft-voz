@@ -397,3 +397,18 @@ test('os .md gerados passam em checkDocumentation', async (t) => {
   assert.equal(rodar(raiz).status, 0);
   assert.deepEqual(await checkDocumentation(raiz), []);
 });
+
+test('plano detalha o marco atual em ordem com próximas ações e pendências abertas', () => {
+  const e = fixture();
+  const item = ent(e, 'MESA-X');
+  item.proximo_passo = 'Conferir vínculo em simulação';
+  item.pendencias_usuario = ['PU-01', 'PU-02'];
+  const plano = gerarPlano(e);
+  assert.match(plano, /\| Próximo passo \| Pendências abertas \|/);
+  const linhas = plano.split('\n');
+  const inicio = linhas.findIndex((l) => l.startsWith('### M1'));
+  const m1 = linhas.slice(inicio, linhas.findIndex((l, i) => i > inicio && l.startsWith('### M2')));
+  const mesa = m1.find((l) => l.startsWith('| [MESA-X]'));
+  assert.match(mesa, /Conferir vínculo em simulação \| PU-01 \|$/);
+  assert.ok(m1.findIndex((l) => l.startsWith('| [BASE]')) < m1.indexOf(mesa));
+});

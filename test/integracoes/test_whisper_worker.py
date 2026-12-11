@@ -10,7 +10,6 @@ from types import SimpleNamespace
 
 import pytest
 
-
 WORKER_PATH = (
     Path(__file__).parents[2]
     / "src"
@@ -137,7 +136,8 @@ def test_inferencia_usa_configuracao_local_e_junta_segmentos(tmp_path, monkeypat
     assert config == {"device": "cpu", "compute_type": "int8", "local_files_only": True}
     audio, config = chamadas["inferir"]
     assert isinstance(audio, io.BytesIO)
-    assert wave.open(audio, "rb").getframerate() == 48000
+    with wave.open(audio, "rb") as wav:
+        assert wav.getframerate() == 48000
     assert config == {
         "language": "pt",
         "beam_size": 1,
@@ -193,6 +193,7 @@ console.log(JSON.stringify(resultado));
     resultado = subprocess.run(
         ["node", "--input-type=module", "-e", codigo, sys.executable, str(caminho), str(tmp_path)],
         cwd=raiz,
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
         encoding="utf-8",

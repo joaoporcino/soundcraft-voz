@@ -439,11 +439,22 @@ export function gerarPlano(estado) {
   out.push('## Bloqueados');
   out.push(bloqueados.length ? tabela(['ID', 'Título', 'Bloqueio', 'Pendências do usuário'], bloqueados.map((e) => [linkCelula(e.id), e.titulo, e.bloqueio ?? '', (e.pendencias_usuario ?? []).join(', ')])) : 'Nenhuma.');
 
+  const atual = marcoAtual(estado.marcos ?? []);
+  const abertas = new Set((estado.pendencias ?? []).filter((p) => p.estado === 'aberta').map((p) => p.id));
   out.push('## Marcos');
   for (const m of estado.marcos ?? []) {
     const bloco = [`### ${m.id} — ${m.titulo} (${m.andamento})`, m.objetivo, '**Critérios de saída:**', m.criterio_saida.map(linhaCriterio).join('\n')];
     const ids = m.entregas ?? [];
-    if (ids.length) bloco.push(tabela(['ID', 'Título', 'Nível', 'Andamento'], ids.map((id) => [linkCelula(id), mapa.get(id)?.titulo, mapa.get(id)?.nivel, mapa.get(id)?.andamento])));
+    const colunas = ['ID', 'Título', 'Nível', 'Andamento'];
+    const detalhar = m === atual;
+    if (detalhar) colunas.push('Próximo passo', 'Pendências abertas');
+    if (ids.length) bloco.push(tabela(colunas, ids.map((id) => {
+      const entrega = mapa.get(id);
+      const linha = [linkCelula(id), entrega?.titulo, entrega?.nivel, entrega?.andamento];
+      if (detalhar) linha.push(entrega?.proximo_passo ?? entrega?.bloqueio ?? '',
+        (entrega?.pendencias_usuario ?? []).filter((pu) => abertas.has(pu)).join(', '));
+      return linha;
+    })));
     out.push(bloco.join('\n\n'));
   }
 

@@ -2,7 +2,7 @@
 nome: "Suas pendências"
 resumo: "Ações e decisões que dependem do usuário, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-10"
+ultima_alteracao: "2026-12-11"
 links_referencia: ["estado/estado.json","plano-de-execucao.md"]
 ---
 
@@ -20,24 +20,24 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 ### Testes físicos
 
-- [ ] **PU-01 — Disponibilizar mesa e computador para testes físicos.** Disponibilizar a Ui24R e o computador em rede, fora de apresentação, em canal apropriado, e acompanhar cada teste: modelo e firmware, alvo e valor combinados previamente, leitura inicial e restauração observada por outra conexão. _Bloqueia:_ APP-COMPOSICAO, BANCO-LOCAL-ARQUIVO, DOMINIO-ENVIO, EXECUTOR-MUTE-ENVIO, INTERFACE-CLI, INTERFACE-DISPATCH, MESA-CAPACIDADE, MESA-MUTE-CONTRIBUICOES, SOUNDCRAFT-FADER-CANAL, SOUNDCRAFT-FADER-ENVIO, SOUNDCRAFT-MUTE-CANAL, SOUNDCRAFT-PONTOS-ENVIO
+- [ ] **PU-01 — Disponibilizar mesa e computador para testes físicos.** Disponibilizar a Ui24R e o computador em rede, fora de apresentação, em canal apropriado, e acompanhar cada teste: modelo e firmware, alvo e valor combinados previamente, leitura inicial e restauração observada por outra conexão. _Bloqueia:_ APP-COMPOSICAO, BANCO-LOCAL-ARQUIVO, DOMINIO-ENVIO, EXECUTOR-MUTE-ENVIO, INTERFACE-CLI, INTERFACE-DISPATCH, MESA-CAPACIDADE, MESA-MUTE-CONTRIBUICOES, PILOTO-INTERPRETADOR, SOUNDCRAFT-DIAGNOSTICO-LEITURA, SOUNDCRAFT-FADER-CANAL, SOUNDCRAFT-FADER-ENVIO, SOUNDCRAFT-MUTE-CANAL, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-PONTOS-ENVIO
 - [ ] **PU-09 — Pan de envio em AUX estéreo.** Com a mesa e o operador, escolher canal e saídas sem uso, comparar o pan do AUX com o da master, observar os dois lados e restaurar os estados. _Bloqueia:_ SOUNDCRAFT-PAN
 - [ ] **PU-10 — Vínculos estéreo de entrada e saída.** Em momento controlado, verificar quais parâmetros dos vínculos são compartilhados e o que ocorre ao desvincular, registrando configuração inicial e final. _Bloqueia:_ SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA
 - [ ] **PU-11 — Presets, recall, patch e matriz.** Antes de qualquer ensaio, escolher operação, alvo e valores com o operador e preparar recuperação proporcional ao efeito. _Bloqueia:_ SOUNDCRAFT-FX-PATCH-MATRIZ
-- [ ] **PU-12 — Escala do fader.** Conferir com o técnico a conversão provisória de 0 a 100, o limite de -60 a 0 dB e os ajustes absolutos e relativos em canal apropriado. _Bloqueia:_ PILOTO-TRAVAS, SOUNDCRAFT-FADER-CANAL, SOUNDCRAFT-FADER-ENVIO
-- [ ] **PU-17 — Viabilidade da captura e da supressão de fala.** T1 e T3 foram confirmados pelo operador e T2 mediu entrada 19 → USB 29 e entrada 20 → USB 30. Confirmar se essas são as entradas de microfone do piloto (PU-21) e mapear por ASIO as demais vias que o piloto usar, se houver. _Bloqueia:_ PILOTO-CAPTURA-PEDAL, PILOTO-DIAG-USB, PILOTO-MUTE-FALA
+- [ ] **PU-12 — Escala do fader.** Conferir com o técnico a conversão provisória de 0 a 100, o limite de -60 a 0 dB e os ajustes absolutos e relativos em canal apropriado. _Bloqueia:_ PILOTO-INTERPRETADOR, PILOTO-TRAVAS, SOUNDCRAFT-FADER-CANAL, SOUNDCRAFT-FADER-ENVIO
+- [ ] **PU-17 — Viabilidade da captura e da supressão de fala.** T1 e T3 foram confirmados pelo operador e T2 mediu entrada 19 → USB 29 e entrada 20 → USB 30. Confirmar se essas são as entradas de microfone do piloto (PU-21) e mapear por ASIO as demais vias que o piloto usar, se houver. _Bloqueia:_ PILOTO-CAPTURA-PEDAL, PILOTO-DIAG-USB, PILOTO-MUTE-FALA, TRANSCRICAO-MOTOR-REAL, TRANSCRICAO-PORTA
 - [ ] **PU-19 — Teste de controle pela CLI.** Com a fatia de controle pronta, combinar T5, T6 e T10, incluindo alvos e valores e restauração observada. _Bloqueia:_ APP-COMPOSICAO, INTERFACE-CLI, PILOTO-TRAVAS, SOUNDCRAFT-FADER-ENVIO
-- [ ] **PU-20 — Avaliação de voz no ensaio.** Alinhar protocolo e critérios de T8 e combinar T8 e T12 com o fluxo de voz pronto. Se a solução com mute e watchdog for adotada, revisar e combinar também T4 e T11. _Bloqueia:_ PILOTO-AVALIACAO-ENSAIO, PILOTO-MUTE-FALA
+- [ ] **PU-20 — Avaliação de voz no ensaio.** Alinhar protocolo e critérios de T8 e combinar T8 e T12 com o fluxo de voz pronto. Se a solução com mute e watchdog for adotada, revisar e combinar também T4 e T11. _Bloqueia:_ PILOTO-AVALIACAO-ENSAIO, PILOTO-MUTE-FALA, SOUNDCRAFT-MUTE-CANAL, SOUNDCRAFT-MUTE-ENVIO-ADAPTER
 
 ### Acesso
 
-- [ ] **PU-18 — Pedais para o piloto, se adotados.** Caso seja escolhido acionamento por pedal, providenciar os dispositivos necessários para avaliar identificação e confiabilidade no teste T7. _Bloqueia:_ PILOTO-DIAG-PEDAL
+- [ ] **PU-18 — Pedais para o piloto, se adotados.** Caso seja escolhido acionamento por pedal, providenciar os dispositivos necessários para avaliar identificação e confiabilidade no teste T7. _Bloqueia:_ PILOTO-CAPTURA-PEDAL, PILOTO-DIAG-PEDAL, PILOTO-MUTE-FALA
 
 ### Informações
 
 - [ ] **PU-02 — Microfone master, dirigente e caminho de voz.** Informar as entradas do microfone master e do dirigente, quem pode mudar entre passagem e culto, e acompanhar a conferência microfone, mesa, driver e canal. _Bloqueia:_ CAPTURA-AUDIO, TRANSCRICAO-MOTOR-REAL, TRANSCRICAO-PORTA, VOZ-ORIGEM
 - [ ] **PU-06 — Credenciais e dados iniciais do instalador.** Definir entradas e tratamento seguro de credenciais do instalador e dados iniciais comprovados por modelo; banco novo vazio, sem migração automática. _Bloqueia:_ INSTALADOR
-- [ ] **PU-21 — Músicos, retornos e fontes do piloto.** Informar até dois músicos, o canal do microfone e o AUX de retorno de cada um, as fontes que poderão ajustar com seus nomes falados, e o teto de nível combinado com o técnico. _Bloqueia:_ ACL-CONCESSOES, CADASTRO-INSTALACAO-JSON, ESCOLHA-RETORNO-LOCAL, PILOTO-CONFIG, PILOTO-DIAG-USB
+- [ ] **PU-21 — Músicos, retornos e fontes do piloto.** Informar até dois músicos, o canal do microfone e o AUX de retorno de cada um, as fontes que poderão ajustar com seus nomes falados, e o teto de nível combinado com o técnico. _Bloqueia:_ ACL-CONCESSOES, CADASTRO-INSTALACAO-JSON, ESCOLHA-RETORNO-LOCAL, PILOTO-CONFIG, PILOTO-DIAG-USB, TRANSCRICAO-MOTOR-REAL, TRANSCRICAO-PORTA
 
 ## Resolvidas
 

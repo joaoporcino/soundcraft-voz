@@ -79,7 +79,7 @@ export function criarControleRetornoSoundcraft({ endereco, pares, prazoMs, nivel
   const ui = new SoundcraftUI({ targetIP: endereco, webSocketCtor: socket.construtor });
   const { conn } = ui;
   let geracao = null;
-  let sequencia = 0;
+  let sequencia = 0n;
   const status = conn.status$.subscribe({
     next: ({ type }) => { geracao = type === "OPEN" ? String(++sequencia) : null; },
     error: () => { geracao = null; },
@@ -87,11 +87,11 @@ export function criarControleRetornoSoundcraft({ endereco, pares, prazoMs, nivel
   });
   const geracaoAtual = () => conn.status === "OPEN" && socket.aberto() ? geracao : null;
   const topologia = criarFonteTopologiaSoundcraft({
-    status$: conn.status$, inbound$: conn.inbound$, gerarGeracao: () => geracao, limites: LIMITES,
+    status$: conn.status$, inbound$: conn.inbound$, gerarGeracao: () => geracao, limites: LIMITES, prefixoGeracoes: "",
   });
   const envios = new Map(pares.map(({ canal, aux }) => [chaveEnvio(canal, aux), criarFonteObservacoesEnvioSoundcraft({
     conn, alvo: { mesa: MESA, canal: `canal-${canal}`, saida: `aux-${aux}` },
-    indiceCanal: canal - 1, indiceAux: aux - 1, gerarGeracao: () => geracao, agora: Date.now,
+    indiceCanal: canal - 1, indiceAux: aux - 1, gerarGeracao: () => geracao, agora: Date.now, prefixoGeracoes: "",
   })]));
   const leiturasIncertas = new Map();
   let estadoFork;

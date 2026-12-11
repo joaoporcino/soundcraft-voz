@@ -22,6 +22,11 @@ export function criarSessaoRetornoSoundcraft({ config, prazoMs, autorizarAjuste 
   return comporSessao({ config, prazoMs, autorizarAjuste });
 }
 
+export function criarSessaoRetornoSupervisionada({ config, prazoMs }) {
+  // A fonte de capacidade da mesa identificada ainda depende da PU-01.
+  return comporSessao({ config, prazoMs, nivelEnvioSuportado: () => false });
+}
+
 function aceitaNivelLinear(restricoes, valor) {
   const { unidade, minimo, maximo } = restricoes;
   return Object.keys(restricoes).length === 3 && unidade === "linear"
@@ -37,7 +42,7 @@ export function criarSessaoRetornoSoundcraftSimulada({ config, prazoMs, autoriza
 
   function nivelEnvioSuportado({ canal, aux, geracao, valor }) {
     const consulta = resolverCapacidadeMesa({
-      capacidades: consultarCapacidades?.() ?? [],
+      capacidades: consultarCapacidades?.({ canal, aux, geracao }) ?? [],
       mesa: { tipo: "modelo.equipamento_mesa", id: endereco, escopo: "simulacao" },
       recurso: `envio:${canal}:${aux}`,
       operacao: { id: "nivel_envio", direcao: "escrita" },

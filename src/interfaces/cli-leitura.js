@@ -255,6 +255,7 @@ export async function executarCli(argv, {
   cadastros,
   operadorLocal,
   whisper,
+  criarSessaoControle,
   fachada = fachadaPiloto,
   entrada = fachada === fachadaPiloto ? cli : criarCliCatalogo(fachada.listar("cli"), { programa: "soundcraft" }),
   sinalAbortar,
@@ -265,7 +266,7 @@ export async function executarCli(argv, {
     stderr,
     despachar(pedido, publicar) {
       const contexto = {
-        stdin, publicar, forkProcess, workerPath, ambiente, fetchJev, instalacao, whisper,
+        stdin, publicar, forkProcess, workerPath, ambiente, fetchJev, instalacao, whisper, criarSessaoControle,
         cadastros, operador: operacoesMesa?.operador ?? operadorLocal, mesaOperacoes: operacoesMesa?.mesa, fabricaAcesso: operacoesMesa?.fabricaAcesso,
         sinalAbortar, solicitarSaidaAposPublicar, fachada, ator: contextoOperadorPiloto,
       };
@@ -274,7 +275,7 @@ export async function executarCli(argv, {
   });
 }
 
-export async function iniciarCli(argv, { nomePublico = false } = {}) {
+export async function iniciarCli(argv, { nomePublico = false, criarSessaoControle } = {}) {
   const abortar = new AbortController();
   const abortarPorSinal = () => abortar.abort();
   process.once("SIGINT", abortarPorSinal);
@@ -304,6 +305,7 @@ export async function iniciarCli(argv, { nomePublico = false } = {}) {
         : undefined,
       operadorLocal: process.env.SOUNDCRAFT_OPERADOR,
       entrada: nomePublico ? cliSoundcraft : cli,
+      criarSessaoControle,
       sinalAbortar: abortar.signal,
       solicitarSaidaAposPublicar: () => { saidaAposPublicar = true; },
     });

@@ -1,3 +1,5 @@
+import { criarRegistroGeracoes } from "../registro-geracoes.js";
+
 const NUMERO = /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 
 function limitesValidos(limites) {
@@ -63,7 +65,7 @@ export function criarFonteTopologiaSoundcraft(dependencias) {
   if (dependencias === null || typeof dependencias !== "object" || Array.isArray(dependencias)) {
     throw new TypeError("dependencias_invalidas");
   }
-  const { status$, inbound$, gerarGeracao, limites } = dependencias;
+  const { status$, inbound$, gerarGeracao, limites, prefixoGeracoes } = dependencias;
   if (!status$ || typeof status$.subscribe !== "function"
     || !inbound$ || typeof inbound$.subscribe !== "function"
     || typeof gerarGeracao !== "function" || !limitesValidos(limites)) {
@@ -81,7 +83,7 @@ export function criarFonteTopologiaSoundcraft(dependencias) {
   let sequenciaStatus = 0;
   let filaStatus = [];
   let processando = false;
-  const geracoesUsadas = new Set();
+  const registrarGeracao = criarRegistroGeracoes(prefixoGeracoes);
 
   function invalidarGeracao() {
     const assinatura = assinaturaInbound;
@@ -128,10 +130,9 @@ export function criarFonteTopologiaSoundcraft(dependencias) {
     if (parada || sequencia !== sequenciaStatus) return;
     let geracao;
     try { geracao = gerarGeracao(); } catch { return; }
-    if (typeof geracao !== "string" || geracao.trim() === "" || geracoesUsadas.has(geracao)) return;
-    // O gerador pode reentrar no stream de status; não instale geração obsoleta.
+    // O gerador pode reentrar no stream de status; não registre geração obsoleta.
     if (parada || sequencia !== sequenciaStatus) return;
-    geracoesUsadas.add(geracao);
+    if (typeof geracao !== "string" || geracao.trim() === "" || !registrarGeracao(geracao)) return;
     const novoEstado = { geracao, canais: new Map(), auxs: new Map() };
     geracaoAtiva = geracao;
     sequenciaGeracaoAtiva = sequencia;

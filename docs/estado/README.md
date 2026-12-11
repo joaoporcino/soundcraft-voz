@@ -104,7 +104,7 @@ Campos de lista vazios podem ser omitidos. Caminhos são relativos à raiz do re
 
 ## Planejamento e aceite de marcos
 
-`npm run planejamento` valida o estado e mostra um diagnóstico sem gravar arquivos. O plano separa entregas implementadas (nível ≥ `simulado`), concluídas, liberadas, com rastreabilidade e bloqueadas. Cada coluna conta entregas do marco sem as descartadas. O aceite conta critérios de saída. Nenhum desses indicadores substitui os demais.
+`npm run planejamento` valida o estado e mostra um diagnóstico sem gravar arquivos. O plano separa entregas implementadas (nível ≥ `simulado`), concluídas, liberadas, com rastreabilidade e bloqueadas. Cada coluna conta entregas do marco sem as descartadas. O aceite conta critérios de saída. Nenhum desses indicadores substitui os demais. A tabela do marco atual mostra o próximo passo e as pendências abertas de cada entrega, na ordem planejada.
 
 - Registre cada critério com `id` único no marco e `descricao`. Texto simples continua válido como critério pendente. A lista opcional `exige` especifica os tipos mínimos de evidência do critério segundo o contrato.
 - Após revisar o resultado, dê um `id` globalmente único à evidência da entrega e informe os IDs em `aceite`. Ambos os IDs seguem o padrão de entrega. Omitir `aceite` mantém o critério pendente. Um aceite exige referências distintas, de entregas do próprio marco, com os tipos exigidos. Evidência de CI usada no aceite exige o link da execução. Um marco concluído exige aceite de todos os critérios e entregas encerradas. O verificador confere vínculos. Cabe à revisão confirmar cenário, versão, resultado e aplicabilidade.

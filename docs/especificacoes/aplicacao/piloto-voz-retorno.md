@@ -119,6 +119,12 @@ O caso de uso monta o catálogo determinístico a partir da configuração e man
 }
 ```
 
+### Integração simulada da frase à sessão
+
+A composição simulada recebe uma frase fictícia e usa a validação do transporte Jev antes de executar o comando na sessão de retorno em memória. Aumentar e diminuir calculam o alvo dentro da própria fila, em pontos inteiros, a partir da observação atual e do passo configurado. Alvos fora de 0 a 100 são recusados. Teto, cota, autorização e revisão continuam valendo. Desfazer passa pelo autorizador da simulação e restaura a última alteração da pessoa. Mute e desmute retornam operação indisponível. A entrada pública de controle da CLI conserva seu formato.
+
+A simulação também aceita áudio sintético pela porta de transcrição com motor injetado. A interpretação só recebe o resultado transcrito de um pedido autorizado. Silêncio, falha, recusa de consentimento e cancelamento encerram a tentativa e são registrados antes de qualquer solicitação ao Jev.
+
 ## Push-to-talk e mute enquanto fala
 
 O fluxo abaixo é uma **proposta a avaliar**, não uma decisão de adotar pedal, mute ou watchdog. A decisão depende da medição de vazamento e de definir a recuperação em falhas e concorrência. Enquanto não for adotado, não se deve implementar mute automático com base neste trecho.
@@ -134,6 +140,10 @@ A viabilidade depende do teste T1 (o USB continua com o canal mutado?). Se T1 fa
 O piloto prevê JSONL local. Cada comando registra o acionamento, o evento quando disponível, data e hora, pessoa e papéis vigentes, durações, intenção, fonte, valores antes e depois quando disponíveis, resultado e motivo de recusa ou falha. Incluir os [eventos de interpretação](../harness-interpretacao.md#eventos-de-interpretação) na ordem dos ciclos. O texto digitado ou transcrito compõe o histórico quando `guardar_texto` for `true`. Excluir áudio bruto e credenciais. A proposta de armazenamento após o piloto consta na [arquitetura de persistência](../../arquitetura.md#persistência-e-estado-operacional-da-mesa).
 
 A decisão de 09/12/2026 prevê expurgo por idade dos registros de diagnóstico. A janela de 30 dias e a execução da limpeza na inicialização são a proposta inicial. Confirmar a janela, o momento da limpeza e quem pode acessar o histórico na PU-07.
+
+### Registro por pedido simulado
+
+A composição entrega à porta de registro um evento por frase na ordem de conclusão. Informa origem simulada, data e hora, duração, resultado e, quando disponíveis, motivo da falha, pessoa configurada, intenção, fonte local, AUX e níveis anterior e posterior. Frase, áudio, resposta bruta do provedor e credenciais ficam fora do evento. Se a porta falhar, a composição informa a falha junto ao resultado do comando sem repeti-lo.
 
 ## Sequência de execução
 
@@ -253,9 +263,11 @@ O ensaio automatizado `node --test test/interfaces/cli-controle-e2e.test.js` usa
 
 ### Verificação de capacidade com mesa simulada
 
-A composição `criarSessaoRetornoSoundcraftSimulada` aceita um endereço IPv4 de loopback `127.0.0.1:PORTA`. Usa o mesmo adapter Soundcraft e a mesma sessão de controle. Recebe por injeção uma fonte síncrona de declarações e um verificador de evidências. A rota é usada pelos testes e não adiciona argumentos ou comportamento ao executável. O fluxo supervisionado existente ainda precisa de uma fonte de capacidade para a mesa identificada na PU-01.
+A composição `criarSessaoRetornoSoundcraftSimulada` aceita um endereço IPv4 de loopback `127.0.0.1:PORTA`. Usa o mesmo adapter Soundcraft e a mesma sessão de controle. Recebe por injeção uma fonte síncrona de declarações e um verificador de evidências. A rota com declarações fictícias é usada pelos testes por injeção, sem argumentos nem variáveis de ambiente para habilitá-la no executável. No executável, `controlar-retorno` continua oferecendo consulta e recusa a emissão com `recusado_antes_emissao` enquanto não houver fonte de capacidade para a mesa identificada na PU-01.
 
 A [resolução de capacidade](../integracoes/capacidade-mesa.md#consulta-estrutural-experimental) procura uma declaração única por endereço do simulador no escopo `simulacao`, recurso `envio:CANAL:AUX` (índices iniciados em 1), operação `nivel_envio` de escrita e contexto `{adapter: "soundcraft-ui-fork", geracao}`. Na consulta da simulação, a referência da mesa usa `tipo: "modelo.equipamento_mesa"` e o endereço como ID. A geração é a da conexão ativa. A fonte é consultada de novo nas verificações antes do setter e imediatamente antes do envio do frame.
+
+Na sessão de controle, as fontes de topologia e envio usam a mesma sequência crescente de gerações e guardam somente a maior aceita. Ids antigos não voltam a ser atuais após uma reconexão. Fontes com geradores arbitrários preservam a detecção por histórico.
 
 A escrita simulada exige avaliação `candidata` e restrições fechadas `{unidade: "linear", minimo, maximo}`, com limites inclusivos finitos dentro de 0 a 1 e o valor desejado dentro da faixa. Capacidade ausente, ambígua, incompatível, desconhecida, sem evidência aceita ou com restrição ausente impede a emissão e mantém `recusado_antes_emissao`. A leitura continua sujeita à geração, à topologia e ao nível observado. As travas e o acompanhamento do efeito continuam aplicáveis ao ajuste e ao desfazer.
 

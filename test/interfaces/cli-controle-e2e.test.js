@@ -12,6 +12,7 @@ import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";
 import { criarServidorWebSocketLocal } from "../fixtures/servidor-websocket-local.js";
 
 const CLI = fileURLToPath(new URL("../../src/interfaces/cli-leitura.js", import.meta.url));
+const CLI_SIMULADA = fileURLToPath(new URL("../fixtures/cli-controle-simulado.js", import.meta.url));
 const NIVEL = "SETD^i.3.aux.2.value^";
 const CANAL_MONO = "SETD^i.3.stereoIndex^-1";
 const AUX_MONO = "SETD^a.2.stereoIndex^-1";
@@ -26,7 +27,7 @@ function enviarEstado(peer, nivel) {
   peer.enviar([CANAL_MONO, AUX_MONO, `${MODO_AUX}0`, `${NIVEL}${nivel}`]);
 }
 
-async function iniciar(t, ws) {
+async function iniciar(t, ws, executavel = CLI_SIMULADA) {
   const dir = await mkdtemp(join(tmpdir(), "soundcraft-controle-"));
   const caminho = join(dir, "cenario.json");
   t.after(async () => {
@@ -42,7 +43,7 @@ async function iniciar(t, ws) {
     travas: { passo: 5, passo_maximo: 10, teto: 60, comandos_por_minuto: 4, duracao_maxima_fala_ms: 8000 },
     registro: { guardar_texto: false },
   }));
-  const filho = spawn(process.execPath, [CLI, "controlar-retorno", "--config", caminho, "--prazo-ms", "600"], {
+  const filho = spawn(process.execPath, [executavel, "controlar-retorno", "--config", caminho, "--prazo-ms", "600"], {
     windowsHide: true, stdio: ["pipe", "pipe", "pipe"],
   });
   const encerrado = once(filho, "close");
@@ -272,3 +273,13 @@ for (const [cenario, aplicaAntesDaQueda] of [
     assert.deepEqual(escritas, esperadas);
   });
 }
+
+test("a CLI supervisionada lê o nível e impede escrita sem capacidade declarada", { timeout: 15_000 }, async (t) => {
+  const mesa = criarMesaUiSimulada({ sobrescritas: { "i.3.aux.2.value": 0.5 }, eco: true });
+  const cli = await iniciar(t, mesa, CLI);
+  await cli.aguardarConsulta("observado", 50);
+  assert.deepEqual(await cli.pedir(ajustar(55)), { estado: "recusado_antes_emissao" });
+  assert.deepEqual(mesa.comandos, []);
+  assert.equal(mesa.ler("i.3.aux.2.value"), 0.5);
+  await cli.encerrar();
+});

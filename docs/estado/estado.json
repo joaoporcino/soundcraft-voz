@@ -1,6 +1,6 @@
 {
   "formato": "soundcraft.estado.v1",
-  "atualizado_em": "2026-12-10",
+  "atualizado_em": "2026-12-11",
   "limite_em_andamento": 3,
   "marcos": [
     {
@@ -251,14 +251,26 @@
           "tipo": "teste_local",
           "data": "2026-11-29",
           "descricao": "Tarball do commit 2943073 (SHA-256 0520de19...) instalado offline em consumidor TypeScript estrito; testes de hash e mapeamentos contra WebSocket falso"
+        },
+        {
+          "tipo": "documental",
+          "data": "2026-12-10",
+          "ref": "vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz",
+          "descricao": "SHA-256 conferido. O tarball contém LICENSE MIT e declara RxJS como peer. A instalação resolvida usa RxJS 7.8.2 Apache-2.0 e tslib 2.9.1 0BSD no lock da aplicação."
+        },
+        {
+          "tipo": "documental",
+          "data": "2026-12-11",
+          "ref": "vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz",
+          "descricao": "O lockfile do fork no commit 2943073 declara RxJS 7.8.2 Apache-2.0, tslib 2.8.1 0BSD e licenças de Nx, Vite e plugins do pacote. A entrada union no lockfile não tem licença declarada. A configuração de build externaliza RxJS."
         }
       ],
       "limitacoes": [
-        "Distribuição reproduzível (publicação ou URL por commit) não decidida; licenças da cadeia de build não auditadas",
-        "Tarball do commit sem a correção de conexão (SOUNDCRAFT-CONEXAO)"
+        "Forma de distribuição e inventário dos componentes embutidos no próximo artefato dependem de reprodução do build do fork corrigido.",
+        "Tarball fixado é anterior à correção de conexão (SOUNDCRAFT-CONEXAO)."
       ],
       "criterio_promocao": "decidir a distribuição do fork (pacote publicado ou tarball versionado) e auditar as licenças das dependências restantes; descartar o alias se a 7.0.3 bastar",
-      "proximo_passo": "Decidir a forma de distribuição do fork e registrar a auditoria de licenças"
+      "proximo_passo": "Escolher formato de distribuição e reproduzir o build do fork corrigido com lockfile e inventário dos componentes incluídos. O tarball atual segue fixado para desenvolvimento."
     },
     {
       "id": "SOUNDCRAFT-CONEXAO",
@@ -357,7 +369,7 @@
         "Projeções genéricas guardam todos os identificadores quando o gerador é arbitrário. A sessão padrão do fork usa registro sequencial e seleciona um único canal."
       ],
       "criterio_promocao": "Revisar a aderência da fonte ao contrato e delimitar a retenção de gerações antes de uso em sessões de controle",
-      "proximo_passo": "Revisar a leitura de canal na CLI e a aplicabilidade da evidência física existente na composição atual.",
+      "proximo_passo": "Conferir a leitura existente pela composição atual em sessão autorizada e registrar firmware, versão, canal e envio (PU-01).",
       "rastreabilidade": [
         {
           "id": "GERACAO-SEQUENCIAL-SEM-REGRESSAO",
@@ -373,6 +385,9 @@
             }
           ]
         }
+      ],
+      "pendencias_usuario": [
+        "PU-01"
       ]
     },
     {
@@ -425,7 +440,7 @@
         "Endereço e prazo informados pelo operador; execução manual fora da suíte automática"
       ],
       "criterio_promocao": "ser absorvido pela CLI de M1 (INTERFACE-CLI) ou descartado quando a CLI cobrir a leitura",
-      "proximo_passo": "Reavaliar a necessidade do script separado usando a evidência de leitura física registrada em INTERFACE-CLI",
+      "proximo_passo": "Decidir sobre manter o diagnóstico separado após comparar, na próxima sessão autorizada, sua leitura com a CLI (PU-01).",
       "rastreabilidade": [
         {
           "id": "DIAGNOSTICO-MULTICANAL",
@@ -442,6 +457,9 @@
             }
           ]
         }
+      ],
+      "pendencias_usuario": [
+        "PU-01"
       ]
     },
     {
@@ -487,9 +505,10 @@
         "Resultado do setter desconhecido; vínculos estéreo do canal não resolvidos"
       ],
       "criterio_promocao": "mute de canal pelo adapter com o fork fixado, com leitura inicial e restauração observadas; exige PU-01 e uma mudança por vez com restauração observada por outra conexão",
-      "proximo_passo": "Retomar se a solução de supressão escolhida exigir mute de canal. Nesse caso, compor a capacidade e validar o alvo, o efeito e a restauração com autorização (PU-01).",
+      "proximo_passo": "Se a solução exigir mute de canal, validar capacidade e observar alvo, efeito e restauração em sessão autorizada (PU-01, PU-20).",
       "pendencias_usuario": [
-        "PU-01"
+        "PU-01",
+        "PU-20"
       ]
     },
     {
@@ -646,7 +665,7 @@
         "A revisão e a observação posterior não são atômicas com alterações externas, nem atribuem causalidade ao setter."
       ],
       "criterio_promocao": "Verificar fader de envio via CLI em T5 com escala e alvo combinados (PU-01 e PU-12) e restauração observada por outra conexão. Para controle geral, verificar ACL de todos os alvos afetados.",
-      "proximo_passo": "Preparar T5 com alvo, valor inicial, incremento e restauração acordados (PU-19). Antes disso, fechar a fonte de capacidade; para ação relativa/desfazer, confirmar escala, limites e preservação de fração no caminho de entrada e restauração conforme PU-12.",
+      "proximo_passo": "Aprovar declaração de capacidade (PU-01), confirmar escala e precisão (PU-12) e executar T5/T6 autorizados com outra conexão para observar a restauração (PU-19).",
       "pendencias_usuario": [
         "PU-01",
         "PU-12",
@@ -752,7 +771,7 @@
         "O resolvedor descreve pares a partir do snapshot; a sessão do piloto aceita somente um par autorizado pela configuração."
       ],
       "criterio_promocao": "Confirmar fisicamente a regra de propagação de vínculos (PU-10) antes de avaliar escopos mais amplos",
-      "proximo_passo": "Conferir vínculos e modo no alvo autorizado de T5 antes do ajuste",
+      "proximo_passo": "Conferir vínculo de canal, vínculo de AUX e modo do AUX no alvo autorizado de T5 (PU-10).",
       "pendencias_usuario": [
         "PU-10"
       ]
@@ -768,7 +787,8 @@
         "SOUNDCRAFT-OBSERVACOES"
       ],
       "spec": [
-        "docs/especificacoes/integracoes/adapters/soundcraft-ui.md"
+        "docs/especificacoes/integracoes/adapters/soundcraft-ui.md",
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
       "evidencias": [
         {
@@ -794,13 +814,19 @@
           "data": "2026-12-07",
           "descricao": "A consulta distinguiu os quatro motivos do escopo negado. Após reconectar, exigiu vínculo e modo da nova geração antes de liberar a consulta do nível.",
           "ref": "test/interfaces/cli-controle-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "ref": "test/integracoes/adapters/soundcraft-ui-topologia.test.js",
+          "descricao": "O registro sequencial manteve só a maior geração e rejeitou regressão e reuso além do limite do inteiro seguro."
         }
       ],
       "limitacoes": [
-        "Conjunto de gerações cresce sem limite",
-        "A conferência com o store cobre apenas os campos do par solicitado no recorte do piloto."
+        "A conferência com o store cobre apenas os campos do par solicitado no recorte do piloto.",
+        "Fontes que recebem IDs opacos ainda retêm o histórico da sessão para impedir reuso."
       ],
-      "proximo_passo": "Limitar a retenção de identificadores de geração e preparar a conferência de vínculos com o operador (PU-10)",
+      "proximo_passo": "Conferir a propagação dos vínculos e modo do AUX na mesa real (PU-10).",
       "pendencias_usuario": [
         "PU-10"
       ],
@@ -811,7 +837,22 @@
         "test/integracoes/adapters/soundcraft-ui-topologia.test.js",
         "test/interfaces/cli-controle-e2e.test.js"
       ],
-      "criterio_promocao": "Verificar propagação de vínculos em teste autorizado (PU-10) antes de considerar escopos com mais de um par"
+      "criterio_promocao": "Verificar propagação de vínculos em teste autorizado (PU-10) antes de considerar escopos com mais de um par",
+      "rastreabilidade": [
+        {
+          "id": "GERACAO-SEQUENCIAL-SEM-HISTORICO",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#verificação-de-capacidade-com-mesa-simulada",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-topologia.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-topologia.test.js",
+              "cenario": "topologia sequencial rejeita regressão e aceita geração além do inteiro seguro"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "SOUNDCRAFT-MUTE-ENVIO-ADAPTER",
@@ -837,7 +878,10 @@
       "limitacoes": [
         "Mute de envio é separado do mute principal e vincula-se com o canal na visão AUX (manual v1.0)"
       ],
-      "proximo_passo": "Se a supressão escolhida exigir mute do envio, especificar e testar o adapter com escopo observado"
+      "proximo_passo": "Se a solução de supressão exigir mute de envio, confirmar o escopo observado e fechar o contrato do adapter antes de implementá-lo (PU-20).",
+      "pendencias_usuario": [
+        "PU-20"
+      ]
     },
     {
       "id": "SOUNDCRAFT-PAN",
@@ -973,7 +1017,7 @@
         "O e2e de controle precisa de eco ao emissor para observar o ajuste; a ausência de eco da mesa real não foi capturada"
       ],
       "criterio_promocao": "ser usada pelos e2e da CLI no lugar de cenários ad hoc, ou descartar; comparar o dump com uma captura real da Ui24R quando houver acesso",
-      "proximo_passo": "Rodar o capturador na Ui24R com autorização (npm run capturar-mesa -- --endereco <ip>; --escrever e --autorizado só para a escrita combinada), sanitizar a captura e usá-la para substituir o dump e fechar a dúvida do eco; depois migrar os demais e2e"
+      "proximo_passo": "Capturar tráfego na Ui24R em sessão autorizada, sanitizar o dump e confirmar se a mesa devolve eco ao emissor. Usar a captura para revisar a fixture."
     },
     {
       "id": "MESA-FADER-ENVIO-SIMULADO",
@@ -1092,10 +1136,10 @@
         }
       ],
       "limitacoes": [
-        "A CLI supervisionada ainda usa o par configurado como indicação de suporte. A composição declarativa só recebe evidências fictícias em loopback até a fonte real ser definida."
+        "A CLI supervisionada recusa ajuste sem capacidade. Falta fonte verificável para declarações da Ui24R por firmware e alvo."
       ],
       "criterio_promocao": "Declaração de capacidade do modelo/firmware observada e validada; consumo pela APP-COMPOSICAO com recusas determinísticas para capacidade ausente ou incompatível.",
-      "proximo_passo": "Definir a fonte de declarações para a instância real da Ui24R e seus firmware, adapter e escopo. Reaproveitar a verificação exercitada na composição simulada antes de preparar a escrita física (PU-01).",
+      "proximo_passo": "Definir a fonte autorizada de capacidade por firmware, adapter e envio da Ui24R (PU-01).",
       "pendencias_usuario": [
         "PU-01"
       ],
@@ -2204,7 +2248,7 @@
         "Identidade e política de acesso para a interface administrativa permanecem sem contrato",
         "Firmware da Ui24R a registrar para a execução de leitura de 06/12."
       ],
-      "proximo_passo": "Investigar a falha intermitente prazo_supervisao em cli-leitura-e2e. Medir separadamente início do worker e espera do protocolo, conferir diagnóstico e encerramento e comprovar estabilidade no CI. Preparar T5, T6 e T10 após fechar a capacidade e o escopo da fatia 2 (PU-01, PU-19).",
+      "proximo_passo": "Reproduzir e medir prazo_supervisao no trabalho de ensaio. Preparar a rodada física de leitura, T5, T6 e T10 com firmware, capacidade e restauração definidos (PU-01, PU-19).",
       "codigo": [
         "src/interfaces/cli-leitura.js",
         "src/interfaces/soundcraft.js",
@@ -2301,6 +2345,18 @@
           "data": "2026-12-10",
           "descricao": "Em Windows e Node 24.21.0, cli-leitura-e2e reportou prazo_supervisao sob execução simultânea de verificações. Passou isolado e na segunda suíte em sequência. A causa do estouro de prazo segue em investigação.",
           "ref": "test/interfaces/cli-leitura-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "ref": "test/interfaces/cli-controle-e2e.test.js",
+          "descricao": "O executável supervisionado leu um envio no peer local, recusou ajuste antes da emissão e preservou o nível observado. A fixture com declaração exercitou escrita, restauração e T6 com queda."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-11",
+          "ref": "test/interfaces/cli-leitura-e2e.test.js",
+          "descricao": "Em dez repetições sequenciais no Windows, a leitura via worker e WebSocket de loopback passou com tempos totais entre 2,87 e 3,06 s. A falha histórica prazo_supervisao sob concorrência permanece aberta."
         }
       ],
       "criterio_promocao": "Revisar contrato e CI da leitura, incluindo prazo_supervisao em rodada concorrente; para controlar-retorno, fechar capacidade e escopo e registrar T5, T6 e T10 autorizados, com leitura inicial e restauração observada (PU-01, PU-19).",
@@ -2333,6 +2389,20 @@
             {
               "arquivo": "test/interfaces/cli-leitura.test.js",
               "cenario": "timeout faz escalonamento de encerramento e nunca declara sucesso"
+            }
+          ]
+        },
+        {
+          "id": "CONTROLE-SUPERVISIONADO-SEM-DECLARACAO",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#verificação-de-capacidade-com-mesa-simulada",
+          "codigo": [
+            "src/interfaces/cli-leitura.js",
+            "src/interfaces/cli-piloto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-controle-e2e.test.js",
+              "cenario": "a CLI supervisionada lê o nível e impede escrita sem capacidade declarada"
             }
           ]
         }
@@ -2371,7 +2441,7 @@
         "A leitura padrão do fork guarda só a maior sequência recebida. A injeção arbitrária mantém o histórico por instância e a sessão de controle ainda preserva os conjuntos próprios.",
         "A revisão do envio só cobre o estado recebido na conexão local."
       ],
-      "proximo_passo": "Revisar a evidência de leitura e a estabilidade da supervisão com o resultado do ensaio. Definir fonte e escopo de declaração da Ui24R para a CLI supervisionada e preparar T5 e T6 com restauração observada por outra conexão (PU-01, PU-19).",
+      "proximo_passo": "Identificar firmware e fonte verificável de capacidade da Ui24R (PU-01). Com capacidade declarada, preparar T5 e T6 com restauração observada (PU-19).",
       "codigo": [
         "src/integracoes/adapters/soundcraft-ui-leitura-mesa.js",
         "src/integracoes/adapters/soundcraft-ui-observacoes-envio.js",
@@ -2501,6 +2571,12 @@
           "data": "2026-12-10",
           "descricao": "Em Windows com Node 24.21.0, o teste passou por 3.000 reconexões com descarte de callbacks antigos e remoção de assinaturas. A medição de heap, após coleta de lixo e 30 mil reconexões simuladas, variou 3.973.536 bytes na base e 262.912 bytes na versão sequencial.",
           "ref": "test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "ref": "test/interfaces/cli-controle-e2e.test.js",
+          "descricao": "A composição padrão do controle recusou escrita sem capacidade. A composição de testes exigiu evidência e declaração para o recurso e geração ativos."
         }
       ],
       "criterio_promocao": "Revisar aderência da leitura e retenção das projeções; integrar capacidade declarada à composição. Para controle, registrar T5 e T6 autorizados com firmware, verificação por outra conexão, restauração e nova leitura após queda (PU-01, PU-19).",
@@ -2556,6 +2632,19 @@
             {
               "arquivo": "test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js",
               "cenario": "sessão mantém observações coerentes após milhares de reconexões simuladas"
+            }
+          ]
+        },
+        {
+          "id": "COMPOSICAO-RECUSA-CAPACIDADE-AUSENTE",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#verificação-de-capacidade-com-mesa-simulada",
+          "codigo": [
+            "src/aplicacao/composicao-controle-retorno.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-controle-e2e.test.js",
+              "cenario": "a CLI supervisionada lê o nível e impede escrita sem capacidade declarada"
             }
           ]
         }
@@ -2777,7 +2866,7 @@
       "limitacoes": [
         "Versão do modelo, autenticação e controle de gasto na conta ainda por confirmar"
       ],
-      "proximo_passo": "Confirmar a configuração da conta Jev e a autorização da bateria real com corpus fictício",
+      "proximo_passo": "Autorizar a bateria Jev com conta, modelo, corpus fictício e reserva de gasto (PU-04).",
       "pendencias_usuario": [
         "PU-04"
       ]
@@ -2905,7 +2994,7 @@
         "A amostra real cobre duas frases com uma pergunta Choice. Faltam uma avaliação representativa e a configuração da conta para uso recorrente."
       ],
       "criterio_promocao": "Executar bateria autorizada com a versão escolhida, estratégia de lote e medição de custo e latência",
-      "proximo_passo": "Após encerrar a fatia 2, confirmar versão, autenticação e controle de gasto da conta Jev e preparar bateria com frases fictícias e teto aprovado (PU-04).",
+      "proximo_passo": "Confirmar modelo, conta e limite de gasto, e autorizar a bateria com corpus fictício (PU-04).",
       "pendencias_usuario": [
         "PU-04"
       ]
@@ -3106,7 +3195,8 @@
         "test/integracoes/transcricao-porta.test.js",
         "test/integracoes/transcricao-solicitacao.test.js",
         "test/integracoes/transcricao-harness-e2e.test.js",
-        "test/integracoes/transcricao-preflight-fila-e2e.test.js"
+        "test/integracoes/transcricao-preflight-fila-e2e.test.js",
+        "test/aplicacao/composicao-escolha-comando-jev.test.js"
       ],
       "evidencias": [
         {
@@ -3125,15 +3215,23 @@
           "data": "2026-12-10",
           "descricao": "Testes da porta verificaram cancelamento e descarte tardio. A rota CLI propagou o cancelamento durante o processamento de um WAV sintético e não publicou o texto tardio.",
           "ref": "test/interfaces/cli-whisper.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-11",
+          "ref": "test/aplicacao/composicao-escolha-comando-jev.test.js",
+          "descricao": "Áudio sintético consentido passou pela porta, pela escolha Jev simulada e pelo ajuste do AUX configurado. Silêncio, falha, falta de consentimento e cancelamento geraram registro sem chamada ao provedor ou efeito adicional."
         }
       ],
       "limitacoes": [
         "Valida presença do áudio, não formato nem qualidade; cancelamento não garante interromper o motor"
       ],
       "criterio_promocao": "Validar a rota do piloto com Whisper e consentimento por pedido no CI; medir captura e transcrição no cenário T2 autorizado conforme PU-02.",
-      "proximo_passo": "Testar a rota do piloto com o motor Whisper pela porta existente e registrar a medição autorizada de T2.",
+      "proximo_passo": "Medir a rota pela porta existente com captura autorizada do piloto e registrar consentimento e latência de T2 (PU-02, PU-17, PU-21).",
       "pendencias_usuario": [
-        "PU-02"
+        "PU-02",
+        "PU-17",
+        "PU-21"
       ],
       "rastreabilidade": [
         {
@@ -3146,6 +3244,19 @@
             {
               "arquivo": "test/integracoes/transcricao-porta.test.js",
               "cenario": "descarta resultado tardio se o motor não interromper após cancelamento"
+            }
+          ]
+        },
+        {
+          "id": "AUDIO-SIMULADO-ATE-REGISTRO",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#integração-simulada-da-frase-à-sessão",
+          "codigo": [
+            "src/integracoes/transcricao-porta.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/composicao-escolha-comando-jev.test.js",
+              "cenario": "piloto simulado encadeia áudio consentido, transcrição, escolha, efeito e registro"
             }
           ]
         }
@@ -3211,15 +3322,30 @@
           "data": "2026-12-10",
           "descricao": "Um segundo ensaio local com o modelo já instalado retornou sem_fala para um WAV mono sintético de silêncio a 16 kHz. A chamada levou cerca de 16,5 s incluindo a abertura do processo e o carregamento do modelo.",
           "ref": "src/aplicacao/composicao-transcricao-local.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-11",
+          "ref": "src/aplicacao/composicao-transcricao-local.js",
+          "descricao": "Whisper base local retornou transcrito em 11,291 s incluindo abertura e carregamento para uma frase sintética mono de 16 kHz. A saída distorceu a palavra violão. A amostra usa voz sintética inglesa lendo uma frase em português."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-11",
+          "ref": "test/integracoes/test_whisper_worker.py",
+          "descricao": "21 testes Python passaram. A execução inicial por terminal sem stdin válido falhou nos dois processos filhos. Os testes de integração deram ao filho stdin DEVNULL."
         }
       ],
       "limitacoes": [
-        "O modelo é carregado a cada chamada. A CLI recebe WAV PCM16 mono de até 30 s a 16 ou 48 kHz"
+        "O modelo é carregado a cada chamada. A CLI recebe WAV PCM16 mono de até 30 s a 16 ou 48 kHz",
+        "O ensaio sintético com o modelo base excedeu a proposta de T8 antes de incluir interpretação e efeito. Avaliar tempo por etapa e qualidade com a entrada e o modelo selecionados (PU-02, PU-17, PU-21)."
       ],
       "criterio_promocao": "Confirmar checagens Node e Python no CI. Para validação real, medir captura e transcrição no cenário T2 autorizado (PU-02).",
-      "proximo_passo": "Após fechar canal USB e configuração de captura do piloto, conectar captura local pela porta existente; medir qualidade e latência no cenário T2 autorizado (PU-02).",
+      "proximo_passo": "Executar T2 com a entrada USB do piloto e o modelo local identificado. Medir latência de abertura e transcrição e avaliar qualidade com áudio autorizado (PU-02, PU-17, PU-21).",
       "pendencias_usuario": [
-        "PU-02"
+        "PU-02",
+        "PU-17",
+        "PU-21"
       ],
       "rastreabilidade": [
         {
@@ -3484,6 +3610,12 @@
           "data": "2026-12-10",
           "descricao": "Sete testes de hooks em repositórios temporários no Windows. O commit foi recusado com vista fora do índice e o push local propagou falha do comando de qualidade.",
           "ref": "test/scripts/hooks-qualidade.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "ref": "test/scripts/estado.test.js",
+          "descricao": "A tabela do marco em foco mostra próximos passos na ordem do estado e lista só as pendências abertas."
         }
       ],
       "criterio_promocao": "Confirmar no CI Windows e Linux o aceite de marcos, os vínculos de pendências, as vistas geradas e os hooks com repositórios temporários.",
@@ -3566,6 +3698,19 @@
             {
               "arquivo": "test/scripts/estado.test.js",
               "cenario": "indicadores separam implementação, conclusão, liberação e aceite sem contar descartes"
+            }
+          ]
+        },
+        {
+          "id": "PROXIMOS-PASSOS-DO-MARCO-ATUAL",
+          "secao": "docs/estado/README.md#planejamento-e-aceite-de-marcos",
+          "codigo": [
+            "scripts/estado.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/estado.test.js",
+              "cenario": "plano detalha o marco atual em ordem com próximas ações e pendências abertas"
             }
           ]
         }
@@ -4015,7 +4160,7 @@
         "T2 mediu apenas as entradas 19 e 20.",
         "WASAPI apresentou níveis iguais no par USB 29/30 durante a rodada de identificação."
       ],
-      "proximo_passo": "Comparar as entradas do piloto com o mapa T2 existente (PU-21). Conferir mapeamento, latência e relatório combinado de ASIO e estado da mesa na próxima captura autorizada (PU-17).",
+      "proximo_passo": "Cruzar a fonte e entrada reais do piloto com o mapa T2 (PU-21). Confirmar mapeamento e latência em captura autorizada (PU-17).",
       "pendencias_usuario": [
         "PU-17",
         "PU-21"
@@ -4054,7 +4199,7 @@
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
-      "proximo_passo": "Se pedal for escolhido, avaliar identificação e confiabilidade no teste T7",
+      "proximo_passo": "Se pedal for escolhido (PU-18), autorizar e executar identificação e confiabilidade em T7.",
       "pendencias_usuario": [
         "PU-18"
       ]
@@ -4068,7 +4213,7 @@
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
-      "proximo_passo": "Validar offline o arquivo de configuração preenchido com os dados de PU-21",
+      "proximo_passo": "Validar o arquivo preenchido assim que os dados do piloto chegarem (PU-21).",
       "pendencias_usuario": [
         "PU-21"
       ],
@@ -4115,7 +4260,7 @@
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
-      "proximo_passo": "Fechar a representação de ações relativas antes da integração do interpretador. No T10 autorizado, confirmar escala, escopo, teto e restauração observada (PU-12, PU-19).",
+      "proximo_passo": "Validar escala, valores fracionários, escopo, teto e restauração no T10 autorizado (PU-12, PU-19). Definir a política de desfazer após revogação antes de habilitar o fluxo de voz supervisionado.",
       "pendencias_usuario": [
         "PU-12",
         "PU-19"
@@ -4127,7 +4272,8 @@
       ],
       "testes": [
         "test/aplicacao/ajustar-retorno-simulado.test.js",
-        "test/interfaces/cli-controle-e2e.test.js"
+        "test/interfaces/cli-controle-e2e.test.js",
+        "test/aplicacao/composicao-escolha-comando-jev.test.js"
       ],
       "rastreabilidade": [
         {
@@ -4181,6 +4327,32 @@
               "cenario": "uma escrita incerta consome cota e impede desfazer um ajuste anterior"
             }
           ]
+        },
+        {
+          "id": "VOZ-SIMULADA-COM-TRAVAS",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#integração-simulada-da-frase-à-sessão",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/mesa/sessao-retorno.js",
+            "src/aplicacao/composicao-retorno-simulado.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/composicao-escolha-comando-jev.test.js",
+              "cenario": "voz simulada ajusta pela observação atual e desfaz somente o último ajuste"
+            },
+            {
+              "arquivo": "test/aplicacao/composicao-escolha-comando-jev.test.js",
+              "cenario": "voz simulada registra recusas, falha e cancelamento sem alterar o envio"
+            },
+            {
+              "arquivo": "test/aplicacao/composicao-escolha-comando-jev.test.js",
+              "cenario": "desfazer por voz simulada revalida autorização e falha de registro não repete efeito"
+            },
+            {
+              "arquivo": "test/aplicacao/composicao-escolha-comando-jev.test.js",
+              "cenario": "piloto simulado encadeia áudio consentido, transcrição, escolha, efeito e registro"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -4219,6 +4391,12 @@
           "data": "2026-12-10",
           "descricao": "Com porta simulada, a sessão restaurou exatamente 50,25 após um ajuste autorizado, recusou teto, passo e revisão divergente e descartou o histórico de desfazer após resultado incerto.",
           "ref": "test/aplicacao/ajustar-retorno-simulado.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "ref": "test/aplicacao/composicao-escolha-comando-jev.test.js",
+          "descricao": "A sessão simulada aplicou aumento e redução pela observação corrente, restaurou o último ajuste e recusou alvo abaixo da faixa e desfazer sem autorização."
         }
       ],
       "limitacoes": [
@@ -4243,9 +4421,11 @@
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/integracoes/adapters/jev.md"
       ],
-      "proximo_passo": "Retomar após fechar a fase 2 da CLI. Integrar então escolha do Jev à sessão tipada e verificar aumento, redução, desfazer, autorização, revisão e recusa de mute indisponível com mesa e provedor simulados; a bateria real depende da configuração/autorização do Jev (PU-04).",
+      "proximo_passo": "Confirmar o Jev e autorizar a bateria fictícia (PU-04). Antes de habilitar voz na sessão supervisionada, confirmar capacidade e escala na mesa (PU-01, PU-12) e a política de desfazer após revogação.",
       "pendencias_usuario": [
-        "PU-04"
+        "PU-04",
+        "PU-01",
+        "PU-12"
       ],
       "codigo": [
         "src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js",
@@ -4317,6 +4497,12 @@
           "data": "2026-12-10",
           "descricao": "A porta devolve o ID de uma opção. O adapter constrói a pergunta Choice com o catálogo, verificada pelos testes com transporte simulado.",
           "ref": "test/aplicacao/composicao-escolha-comando-jev.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "ref": "test/aplicacao/composicao-escolha-comando-jev.test.js",
+          "descricao": "A resposta do transporte Jev simulado acionou o envio configurado. Dúvida, ausência de comando, escolha inválida, mute indisponível e cancelamento não alteraram o nível."
         }
       ],
       "limitacoes": [
@@ -4339,9 +4525,10 @@
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
-      "proximo_passo": "Se pedal for escolhido, ligar o acionamento à captura USB e à transcrição local",
+      "proximo_passo": "Se pedal for escolhido (PU-18), validar acionamento junto à captura USB antes de integrá-lo à transcrição (PU-17).",
       "pendencias_usuario": [
-        "PU-17"
+        "PU-17",
+        "PU-18"
       ]
     },
     {
@@ -4361,17 +4548,18 @@
       "limitacoes": [
         "Viabilidade depende do teste T1 (USB continua com o canal mutado)"
       ],
-      "proximo_passo": "Se o fluxo de pedal, mute e watchdog for escolhido, fechar recuperação em falhas e concorrência e reconciliar os prazos de T11 antes de implementar",
+      "proximo_passo": "Decidir acionamento e supressão após medir o vazamento. Se houver mute e watchdog, fechar recuperação e limites de T4/T11 antes de implementar (PU-17, PU-18, PU-20).",
       "pendencias_usuario": [
         "PU-17",
-        "PU-20"
+        "PU-20",
+        "PU-18"
       ]
     },
     {
       "id": "PILOTO-REGISTRO",
       "titulo": "Registro local dos acionamentos do piloto",
       "area": "voz",
-      "nivel": "contrato",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "PILOTO-INTERPRETADOR"
@@ -4380,9 +4568,51 @@
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/harness-interpretacao.md"
       ],
-      "proximo_passo": "Após estabilizar integração do interpretador, definir formato dos registros por pedido e testar a porta com eventos fictícios de interpretação, execução, recusa e cancelamento; aplicar as decisões de acesso e expurgo pendentes (PU-07).",
+      "proximo_passo": "Confirmar acesso, retenção e expurgo (PU-07) antes de ligar a persistência JSONL ao acionamento real.",
       "pendencias_usuario": [
         "PU-07"
+      ],
+      "criterio_promocao": "Validar a porta em CI. Após decisão PU-07, verificar gravação local e expurgo com dados fictícios, incluindo falhas de escrita e reinício.",
+      "codigo": [
+        "src/aplicacao/casos-de-uso/voz/registrar-pedido-simulado.js"
+      ],
+      "testes": [
+        "test/aplicacao/composicao-escolha-comando-jev.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "REGISTRO-SIMULADO-POR-FRASE",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#registro-por-pedido-simulado",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/registrar-pedido-simulado.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/composicao-escolha-comando-jev.test.js",
+              "cenario": "voz simulada ajusta pela observação atual e desfaz somente o último ajuste"
+            },
+            {
+              "arquivo": "test/aplicacao/composicao-escolha-comando-jev.test.js",
+              "cenario": "voz simulada registra recusas, falha e cancelamento sem alterar o envio"
+            },
+            {
+              "arquivo": "test/aplicacao/composicao-escolha-comando-jev.test.js",
+              "cenario": "desfazer por voz simulada revalida autorização e falha de registro não repete efeito"
+            },
+            {
+              "arquivo": "test/aplicacao/composicao-escolha-comando-jev.test.js",
+              "cenario": "piloto simulado encadeia áudio consentido, transcrição, escolha, efeito e registro"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-10",
+          "ref": "test/aplicacao/composicao-escolha-comando-jev.test.js",
+          "descricao": "A porta recebeu um evento por frase concluída, inclusive recusas e cancelamento, sem corpo do provedor ou texto. Falha de registro preservou o resultado e não repetiu o efeito."
+        }
       ]
     },
     {
@@ -4401,9 +4631,20 @@
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/avaliacoes.md"
       ],
-      "proximo_passo": "Definir o protocolo e os critérios de T8 antes do ensaio. Após integrar controle, captura, transcrição, registro e Jev, medir acerto, latência e comandos indevidos e registrar a comparação com o celular (PU-20).",
+      "proximo_passo": "Aprovar amostra, métricas, limite de latência e gasto do protocolo T8/T12 (PU-20). Após integrar a rota real, executar o ensaio, comparar com o celular e registrar a decisão sobre voz.",
       "pendencias_usuario": [
         "PU-20"
+      ],
+      "limitacoes": [
+        "A amostra, o limiar e o orçamento do protocolo aguardam aprovação em PU-20."
+      ],
+      "evidencias": [
+        {
+          "tipo": "documental",
+          "data": "2026-12-10",
+          "ref": "docs/avaliacoes.md",
+          "descricao": "Proposta de protocolo T8/T12 com matriz, denominadores, latência até observação, ações indevidas e comparação com celular."
+        }
       ]
     },
     {

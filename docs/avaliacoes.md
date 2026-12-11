@@ -2,7 +2,7 @@
 nome: "Avaliações de voz e interpretação"
 resumo: "Conjunto inicial de cenários para orientar futuras avaliações. Os exemplos são especificações de comportamento, não testes já executados nem evidência de suporte da mesa ou de uma LLM."
 status: "nao_avaliado"
-ultima_alteracao: "2026-12-03"
+ultima_alteracao: "2026-12-10"
 links_referencia: ["historico/sistema-anterior/especificacoes/poc-jev.md"]
 ---
 # Avaliações de voz e interpretação
@@ -27,6 +27,25 @@ Cada caso deve identificar entrada, contexto conhecido, resultado esperado, aç�
 | Mudança sensível | Pedido para ligar phantom sem cadeia verificada. | Não aplicar; apresentar necessidade de verificação e política de confirmação. | Acionar phantom automaticamente. |
 
 Para voz, comparar frases conhecidas, nomes e números, silêncio, música e fala simultânea; registrar erros de alvo ou ação, comandos perdidos, ativações indevidas, latência e recursos. Para LLM, verificar deterministicamente ferramentas solicitadas, parâmetros, autorização e ações efetivas, e separar isso da avaliação da qualidade da resposta em linguagem natural.
+
+## T8 — Reconhecimento e tempo até o efeito no retorno
+
+Protocolo para aprovação em PU-20. Antes da coleta, fixar músicos, condições, versão, configuração, modelo, alvos autorizados, restauração, teto de gasto e critérios de acerto e latência. A proposta do piloto é cinco frases por músico, dez repetições de cada em silêncio e dez com a banda. Confirmar essa amostra, a meta de 90% de acerto e a interpretação do limite de 2 s antes do aceite.
+
+| Caso | Resultado a conferir |
+| --- | --- |
+| Aumentar ou diminuir fonte configurada | Pessoa, AUX, fonte, direção e passo esperados. |
+| Desfazer depois de ajuste conhecido | Mesmo envio e restauração exata do valor anterior observado. |
+| Fonte ambígua, conversa ou frase sem ordem | Resultado registrado sem alteração. |
+| Alvo fora da autorização, provedor indisponível ou perda de conexão | Recusa ou incerteza registrada sem reenvio. |
+
+Identificar cada tentativa antes da execução. Medir do fim da fala ao efeito observado por uma segunda conexão, com tempos correlacionados no mesmo relógio. Registrar transcrição, interpretação e observação como intervalos distintos quando disponíveis. Um pedido válido sem efeito confirmado conta como erro e fica fora da latência até o efeito. Registrar tentativas, acertos, falhas, ações indevidas, p50, p95 e máximo dos efeitos confirmados por condição, com o denominador de cada métrica. Registrar chamadas e custo reportado pelo provedor.
+
+## T12 — Ensaio com um músico e comparação com celular
+
+Registrar duração e períodos com música, conversa e pedidos deliberados. Comparar os pedidos previstos com os efeitos observados no retorno durante todo o intervalo. Contar como indevida qualquer alteração atribuível ao fluxo fora de um pedido permitido, no alvo errado ou em duplicidade. O critério de saída do M1 é zero. Registrar separadamente as recusas e os efeitos cuja origem ficou indeterminada.
+
+Pedir ao músico a mesma tarefa pelo celular e pela voz. Registrar facilidade, confiança e interferência no ensaio como observações separadas. Reunir cenários, resultados e limitações sem anexar material pessoal ao repositório.
 
 ## T9 — Palavra de comando na passagem de som
 

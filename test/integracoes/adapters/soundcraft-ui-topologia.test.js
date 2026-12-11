@@ -182,3 +182,20 @@ test("não reutiliza geração fornecida e não cria conexão", () => {
   assert.equal(chamadas, 2);
   assert.equal(fonte.snapshot(), null);
 });
+
+test("topologia sequencial rejeita regressão e aceita geração além do inteiro seguro", () => {
+  const status$ = stream();
+  const inbound$ = stream();
+  const geracoes = ["9007199254740992", "9007199254740991", "9007199254740992", "9007199254740993"];
+  const fonte = criarFonteTopologiaSoundcraft({
+    status$, inbound$, limites: { maxCanal: 2, maxAux: 2 },
+    gerarGeracao: () => geracoes.shift(),
+    prefixoGeracoes: "",
+  });
+  fonte.iniciar();
+  for (const esperada of ["9007199254740992", null, null, "9007199254740993"]) {
+    status$.next({ type: "OPEN" });
+    assert.equal(fonte.snapshot()?.geracaoAtiva ?? null, esperada);
+    status$.next({ type: "CLOSE" });
+  }
+});
