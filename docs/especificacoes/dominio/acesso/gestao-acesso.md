@@ -2,7 +2,7 @@
 nome: "Gestão de acesso"
 resumo: "Decisões e limites do modelo proposto de permissões por papéis e contexto de evento."
 status: "em_construcao"
-ultima_alteracao: "2026-12-09"
+ultima_alteracao: "2026-12-11"
 links_referencia: ["permissao.md", "regra-acesso.md", "../eventos/evento.md", "../eventos/participante-evento.md", "../pessoas/papel.md"]
 ---
 ## Situação atual
@@ -37,7 +37,7 @@ Decididos pelo usuário em 2026-12-09 e oferecidos pelo instalador. A hierarquia
 | Dirigente | O do músico para todos os auxiliares; acessa eventos, pessoas e equipamentos. |
 | Administrador (o operador de som) | Tudo: o do dirigente, mais volume e mute de canal e toda a gestão. |
 
-A ACL casa o escopo por igualdade; por isso a herança é materializada no momento da semeadura, alvo a alvo (`src/aplicacao/perfis-iniciais.js`). O músico recebe concessões por papel próprio, com os alvos do seu auxiliar vindos do cadastro da instalação (PU-21). O primeiro administrador é criado pelo script de instalação, ainda inexistente; a escolha do canal associado ao administrador ocorre no instalador. A gestão pela CLI local não depende destes perfis.
+A ACL casa o escopo por igualdade; por isso a herança é materializada no momento da semeadura, alvo a alvo (`src/aplicacao/perfis-iniciais.js`). O músico recebe concessões por papel próprio, com os alvos do seu auxiliar vindos do cadastro da instalação (PU-21). O primeiro administrador é criado pelo script de instalação, ainda inexistente; a escolha do canal associado ao administrador ocorre no instalador. No recorte inicial, o operador de som com perfil administrador é o usuário da CLI. A implementação atual da gestão de cadastros se apoia no operador local fornecido pela composição.
 
 ## Estruturas propostas
 

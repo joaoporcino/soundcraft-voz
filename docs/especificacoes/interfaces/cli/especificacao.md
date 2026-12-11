@@ -2,7 +2,7 @@
 nome: "Interface de linha de comando"
 resumo: "Especificação proposta da CLI por catálogo de operações, com descoberta, execução e saída para automação."
 status: "em_construcao"
-ultima_alteracao: "2026-12-09"
+ultima_alteracao: "2026-12-11"
 links_referencia: ["../indice.md", "../../aplicacao/piloto-voz-retorno.md", "../../aplicacao/executor-operacoes.md", "../../../arquitetura.md", "https://clig.dev/", "https://azure.github.io/aaz-dev-tools/pages/usage/cli-generator/", "https://github.com/tj/commander.js/blob/master/docs/help-in-depth.md"]
 ---
 
@@ -60,6 +60,10 @@ A primeira invocação mostra a descrição, os parâmetros obrigatórios, os ti
 - Para parâmetros declarados como lista de texto, a opção recebe um único argumento com itens separados por vírgula, conserva a ordem e remove espaços externos de cada item. Itens vazios e repetições produzem erro de uso. O parser entrega um array à fachada. O [mute por contribuição](../../aplicacao/mesa/mute-contribuicoes.md#operação-de-fachada) usa esse formato.
 - Oferecer saída legível e opção `--json` para scripts. Usar `stdout` para o resultado e `stderr` para diagnósticos. A saída JSON usa UTF-8, sem animação ou mensagens extras. O modo de automação conclui com resultado ou falha, sem aguardar perguntas. A composição fornece credenciais fora dos argumentos. A saída contém apenas resultados e diagnósticos previstos no contrato.
 - Para comandos gerados, adotar `0` quando o comando cumprir seu contrato, `2` para erro de uso e `1` para recusa, falha ou resultado indefinido. O resultado da operação distingue dados desconhecidos, envio, efeito observado e entrega incerta conforme aplicável. Um comando de envio só comprova o efeito quando o resultado diz que ele foi observado. Preservar o significado publicado da saída de `observar` conforme o contrato do piloto.
+
+### Acesso administrativo inicial
+
+No recorte inicial, o uso operacional da CLI é reservado ao operador de som com perfil administrador. A composição fornece a identidade do operador. Na gestão de cadastros, a implementação atual confia no operador local configurado. A [consulta ao histórico](../../dominio/analise/registro-operacional.md#consulta-e-análise) usa a ACL comum, com concessão ao perfil administrador.
 
 ### Compatibilidade do piloto
 

@@ -139,7 +139,7 @@ A viabilidade depende do teste T1 (o USB continua com o canal mutado?). Se T1 fa
 
 O piloto prevê JSONL local. Cada comando registra o acionamento, o evento quando disponível, data e hora, pessoa e papéis vigentes, durações, intenção, fonte, valores antes e depois quando disponíveis, resultado e motivo de recusa ou falha. Incluir os [eventos de interpretação](../harness-interpretacao.md#eventos-de-interpretação) na ordem dos ciclos. O texto digitado ou transcrito compõe o histórico quando `guardar_texto` for `true`. Excluir áudio bruto e credenciais. A proposta de armazenamento após o piloto consta na [arquitetura de persistência](../../arquitetura.md#persistência-e-estado-operacional-da-mesa).
 
-A decisão de 09/12/2026 prevê expurgo por idade dos registros de diagnóstico. A janela de 30 dias e a execução da limpeza na inicialização são a proposta inicial. O [domínio de registro operacional](../dominio/analise/registro-operacional.md) define os dados de histórico e análise, com consulta pela ACL comum. Confirmar os papéis adicionais com acesso, a janela de retenção e o momento da limpeza na PU-07.
+A decisão de 09/12/2026 prevê expurgo por idade dos registros de diagnóstico. A janela de 30 dias e a execução da limpeza na inicialização são a proposta inicial. O [domínio de registro operacional](../dominio/analise/registro-operacional.md) define os dados de histórico e análise, com consulta pela ACL comum. A consulta pela CLI do piloto é do operador administrador, com concessão pela ACL comum. Confirmar a janela de retenção e o momento da limpeza na PU-07.
 
 ### Registro por pedido simulado
 

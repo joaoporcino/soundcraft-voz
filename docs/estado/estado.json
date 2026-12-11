@@ -4568,7 +4568,7 @@
         "docs/especificacoes/harness-interpretacao.md",
         "docs/especificacoes/dominio/analise/registro-operacional.md"
       ],
-      "proximo_passo": "Consolidar o contrato do domínio, mapa de concessões da ACL comum e formatos de consulta e análise. Confirmar papéis adicionais, retenção e expurgo antes de ativar persistência JSONL (PU-07).",
+      "proximo_passo": "Implementar a porta JSONL e a consulta pela ACL comum para o operador administrador, com dados fictícios. Aplicar expurgo após confirmar a retenção e o momento da limpeza (PU-07).",
       "pendencias_usuario": [
         "PU-07"
       ],
@@ -4768,7 +4768,7 @@
       "titulo": "Perfis e concessões iniciais",
       "descricao": "Detalhar os perfis iniciais e seus acessos a retornos, master, roteamento e configurações (editáveis), a hierarquia de perfis e o acesso administrativo.",
       "estado": "resolvida",
-      "resolucao": "Decidido pelo usuário em 2026-12-09: perfis administrador (o operador de som, faz tudo), dirigente (eventos, pessoas, equipamentos, volume e mute de todos os auxiliares) e músico (volume e mute só do seu auxiliar), com herança; a gestão pela CLI não passa pela ACL; o primeiro administrador nasce no script de instalação. Os alvos de cada músico dependem de PU-21."
+      "resolucao": "Em 09/12/2026, o usuário definiu administrador (operador de som), dirigente (eventos, pessoas, equipamentos, volume e mute dos auxiliares) e músico (volume e mute do próprio auxiliar), com herança. O primeiro administrador é criado pelo instalador e os alvos dos músicos dependem da PU-21. Em 11/12/2026, o usuário confirmou a CLI inicial reservada ao operador administrador."
     },
     {
       "id": "PU-06",
@@ -4781,7 +4781,7 @@
       "id": "PU-07",
       "tipo": "decisao",
       "titulo": "Diagnóstico persistente",
-      "descricao": "Guardar cada pedido e ciclo no domínio de registro e análise, com acesso pela ACL comum. Confirmar os papéis adicionais autorizados, seus escopos e a proposta de expurgar registros com mais de 30 dias na inicialização. O piloto prevê JSONL e a futura implementação com eventos prevê SQLite. [Contrato do domínio](especificacoes/dominio/analise/registro-operacional.md).",
+      "descricao": "Guardar cada pedido e ciclo no domínio de registro e análise. O usuário definiu que a CLI do piloto é do operador administrador, com concessão de consulta pela ACL comum. Falta confirmar a janela de 30 dias e a limpeza na inicialização. O piloto prevê JSONL e a futura implementação com eventos prevê SQLite. [Contrato do domínio](especificacoes/dominio/analise/registro-operacional.md).",
       "estado": "aberta"
     },
     {
@@ -4849,7 +4849,7 @@
       "titulo": "Recuperação por interface administrativa",
       "descricao": "Acesso administrativo para corrigir dados via CMD e futuramente interface gráfica.",
       "estado": "resolvida",
-      "resolucao": "Decidido pelo usuário até 2026-11-28 (marcada como concluída em suas-pendencias.md); autenticação e procedimento em falha seguem sem contrato."
+      "resolucao": "O usuário definiu o CMD como interface inicial de recuperação e correção administrativa, com interface gráfica futura. Em 11/12/2026, confirmou o operador de som com perfil administrador como usuário da CLI inicial. Autenticação e procedimento de recuperação em falha seguem sem contrato."
     },
     {
       "id": "PU-17",

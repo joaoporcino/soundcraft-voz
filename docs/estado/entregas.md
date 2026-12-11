@@ -1053,7 +1053,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-10 — teste_local: A porta recebeu um evento por frase concluída, inclusive recusas e cancelamento, sem corpo do provedor ou texto. Falha de registro preservou o resultado e não repetiu o efeito. (`test/aplicacao/composicao-escolha-comando-jev.test.js`)
   - 2026-12-11 — documental: O usuário definiu histórico e análise como domínio com acesso pela ACL comum. O contrato versionado dos registros e parâmetros de consulta está proposto. (`docs/especificacoes/dominio/analise/registro-operacional.md`)
 - **Critério de promoção:** Validar gravação, consulta e análise pela ACL comum com dados fictícios, inclusive recusa, falha de escrita e reinício. Aplicar expurgo conforme PU-07.
-- **Próximo passo:** Consolidar o contrato do domínio, mapa de concessões da ACL comum e formatos de consulta e análise. Confirmar papéis adicionais, retenção e expurgo antes de ativar persistência JSONL (PU-07).
+- **Próximo passo:** Implementar a porta JSONL e a consulta pela ACL comum para o operador administrador, com dados fictícios. Aplicar expurgo após confirmar a retenção e o momento da limpeza (PU-07).
 
 ### TRANSCRICAO-MOTOR-REAL
 

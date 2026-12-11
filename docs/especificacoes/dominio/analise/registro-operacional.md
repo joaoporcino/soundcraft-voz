@@ -104,7 +104,7 @@ Este é o formato proposto para persistência e consulta. O [evento simulado](..
     }
   ],
   "limitacoes": [
-    "As concessões por escopo e a política de expurgo são fechadas na PU-07. O registro simulado atual tem uma projeção própria."
+    "Na CLI do piloto, a concessão de consulta cabe ao administrador. A política de expurgo é fechada na PU-07. O registro simulado atual tem uma projeção própria."
   ]
 }
 ```
@@ -115,7 +115,7 @@ Cada ciclo tem ordem no pedido, instante UTC, etapa (`entrada`, `transcricao`, `
 
 Parâmetros de consulta propostos incluem intervalo de tempo, evento, pedido e resultado. O caso de uso recebe o ator de um contexto confiável, usa a [ACL comum](../acesso/gestao-acesso.md) para autorizar escopo e campos e consulta a porta de persistência. A autorização dos campos também vale para filtros e agrupamentos. Contagens, latências e custos agregados usam apenas os registros e campos autorizados. Revalidar a revisão da ACL antes da publicação do resultado.
 
-O perfil administrador é o perfil do operador de som. As permissões de consulta usam concessões explícitas. A PU-07 acompanha os demais papéis com acesso e a política de expurgo. O histórico não concede permissão para repetir uma operação.
+No piloto, a CLI é operada pelo operador de som com perfil administrador. A consulta ao histórico requer concessão explícita desse perfil pela ACL comum. Concessões para perfis de outras interfaces ficam para a definição de cada interface. A PU-07 acompanha a política de expurgo. A execução ou a restauração de uma operação usa sua própria concessão.
 
 ## Camadas e validação
 
