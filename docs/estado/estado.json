@@ -1236,7 +1236,8 @@
         "test/integracoes/revisao-acl-e2e.test.js",
         "test/aplicacao/acesso-local-persistido.test.js",
         "test/aplicacao/perfis-iniciais.test.js",
-        "test/interfaces/cli-registro-piloto-e2e.test.js"
+        "test/interfaces/cli-registro-piloto-e2e.test.js",
+        "test/interfaces/cli-restauracao-piloto-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -1299,6 +1300,19 @@
             {
               "arquivo": "test/interfaces/cli-registro-piloto-e2e.test.js",
               "cenario": "consulta revalida a ACL após ler e nega antes de iniciar uma nova leitura"
+            }
+          ]
+        },
+        {
+          "id": "CONCESSAO-DO-ADMIN-NA-RESTAURACAO",
+          "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#perfis-iniciais-pu-05",
+          "codigo": [
+            "src/aplicacao/perfis-iniciais.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-restauracao-piloto-e2e.test.js",
+              "cenario": "CLI obtém operador da composição e exige administrador com concessão no envio"
             }
           ]
         }
@@ -2284,7 +2298,8 @@
         "test/aplicacao/ajustar-retorno-simulado.test.js",
         "test/interfaces/cli-controle-e2e.test.js",
         "test/interfaces/cli-catalogo.test.js",
-        "test/interfaces/cli-registro-piloto-e2e.test.js"
+        "test/interfaces/cli-registro-piloto-e2e.test.js",
+        "test/interfaces/cli-restauracao-piloto-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -2448,6 +2463,19 @@
             {
               "arquivo": "test/interfaces/cli-registro-piloto-e2e.test.js",
               "cenario": "falha de escrita é publicada sem perder resultado nem repetir o ajuste"
+            }
+          ]
+        },
+        {
+          "id": "RESTAURACAO-JSONL-PELO-OPERADOR",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#restauração-administrativa",
+          "codigo": [
+            "src/interfaces/cli-piloto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-restauracao-piloto-e2e.test.js",
+              "cenario": "CLI obtém operador da composição e exige administrador com concessão no envio"
             }
           ]
         }
@@ -2690,6 +2718,19 @@
             {
               "arquivo": "test/interfaces/cli-controle-e2e.test.js",
               "cenario": "a CLI supervisionada lê o nível e impede escrita sem capacidade declarada"
+            }
+          ]
+        },
+        {
+          "id": "CAPACIDADE-VIGENTE-NA-RESTAURACAO",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#restauração-administrativa",
+          "codigo": [
+            "src/aplicacao/composicao-controle-retorno.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/composicao-controle-capacidade.test.js",
+              "cenario": "restauração no WebSocket simulado exige capacidade atual e emite um único quadro"
             }
           ]
         }
@@ -4305,7 +4346,7 @@
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
-      "proximo_passo": "Detalhar e simular a restauração explícita por operador administrador quando o músico perde a concessão. Validar escala, valores fracionários, escopo, teto e restauração no T10 autorizado (PU-12, PU-19).",
+      "proximo_passo": "Rodar o CI da restauração administrativa. Validar frequência, alvo, escala, escopo e restauração observada no T10 autorizado (PU-12, PU-19).",
       "pendencias_usuario": [
         "PU-12",
         "PU-19"
@@ -4313,13 +4354,16 @@
       "codigo": [
         "src/aplicacao/casos-de-uso/mesa/ajustar-retorno-simulado.js",
         "src/aplicacao/composicao-retorno-simulado.js",
-        "src/aplicacao/casos-de-uso/mesa/sessao-retorno.js"
+        "src/aplicacao/casos-de-uso/mesa/sessao-retorno.js",
+        "src/dominio/mesa/restauracao-retorno.js",
+        "src/aplicacao/composicao-acesso-restauracao-piloto.js"
       ],
       "testes": [
         "test/aplicacao/ajustar-retorno-simulado.test.js",
         "test/interfaces/cli-controle-e2e.test.js",
         "test/aplicacao/composicao-escolha-comando-jev.test.js",
-        "test/interfaces/cli-registro-piloto-e2e.test.js"
+        "test/interfaces/cli-registro-piloto-e2e.test.js",
+        "test/interfaces/cli-restauracao-piloto-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -4412,6 +4456,26 @@
               "cenario": "voz simulada persiste os ciclos de áudio em ordem sem guardar conteúdo"
             }
           ]
+        },
+        {
+          "id": "RESTAURACAO-ADMINISTRATIVA",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#restauração-administrativa",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/mesa/sessao-retorno.js",
+            "src/aplicacao/composicao-retorno-simulado.js",
+            "src/dominio/mesa/restauracao-retorno.js",
+            "src/aplicacao/composicao-acesso-restauracao-piloto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-restauracao-piloto-e2e.test.js",
+              "cenario": "operador restaura após revogação do músico e o JSONL vincula os dois atores"
+            },
+            {
+              "arquivo": "test/interfaces/cli-restauracao-piloto-e2e.test.js",
+              "cenario": "restauração recusa revisão, geração, escopo e revogação antes de aplicar"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -4456,14 +4520,25 @@
           "data": "2026-12-10",
           "ref": "test/aplicacao/composicao-escolha-comando-jev.test.js",
           "descricao": "A sessão simulada aplicou aumento e redução pela observação corrente, restaurou o último ajuste e recusou alvo abaixo da faixa e desfazer sem autorização."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-11",
+          "ref": "test/interfaces/cli-restauracao-piloto-e2e.test.js",
+          "descricao": "A revogação no SQLite negou o desfazer do músico. O administrador restaurou com concessão própria e o JSONL vinculou os atores e pedidos. Revisão, geração, escopo e revogação durante a tentativa impediram a escrita."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-11",
+          "ref": "test/aplicacao/composicao-controle-capacidade.test.js",
+          "descricao": "Em loopback, a restauração recusou capacidade ausente e, com declaração vigente, emitiu um quadro para restabelecer exatamente 50,25 pontos."
         }
       ],
       "limitacoes": [
         "A restauração cobre o último ajuste de nível confirmado da pessoa na mesma geração e revisão.",
-        "Resultado incerto consome cota e exige nova leitura do envio antes de outro ajuste.",
-        "A restauração explícita pelo operador administrador após revogação do músico ainda precisa ser integrada à sessão."
+        "Resultado incerto consome cota e exige nova leitura do envio antes de outro ajuste."
       ],
-      "criterio_promocao": "Passar no CI em Windows e Linux com frequência e desfazer pela CLI e registrar T10 autorizado com restauração observada"
+      "criterio_promocao": "Passar no CI em Windows e Linux com frequência, desfazer e restauração administrativa, e registrar T10 autorizado com restauração observada (PU-12, PU-19)."
     },
     {
       "id": "PILOTO-INTERPRETADOR",
@@ -4480,7 +4555,7 @@
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/integracoes/adapters/jev.md"
       ],
-      "proximo_passo": "Autorizar a bateria rotulada no Jev (PU-04). Antes da sessão supervisionada, integrar a restauração explícita pelo operador e confirmar capacidade e escala da mesa (PU-01, PU-12).",
+      "proximo_passo": "Autorizar a bateria rotulada no Jev (PU-04). Para a sessão supervisionada, confirmar capacidade e escala da mesa (PU-01, PU-12). A restauração administrativa foi exercitada no fluxo simulado.",
       "pendencias_usuario": [
         "PU-04",
         "PU-01",
@@ -4642,7 +4717,8 @@
       "testes": [
         "test/aplicacao/composicao-escolha-comando-jev.test.js",
         "test/interfaces/cli-registro-piloto-e2e.test.js",
-        "test/integracoes/registro-piloto-jsonl.test.js"
+        "test/integracoes/registro-piloto-jsonl.test.js",
+        "test/interfaces/cli-restauracao-piloto-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -4715,6 +4791,20 @@
             {
               "arquivo": "test/interfaces/cli-registro-piloto-e2e.test.js",
               "cenario": "falha de escrita é publicada sem perder resultado nem repetir o ajuste"
+            }
+          ]
+        },
+        {
+          "id": "VINCULO-DE-PEDIDOS-NA-RESTAURACAO",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#restauração-administrativa",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js",
+            "src/aplicacao/composicao-registro-piloto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-restauracao-piloto-e2e.test.js",
+              "cenario": "operador restaura após revogação do músico e o JSONL vincula os dois atores"
             }
           ]
         }

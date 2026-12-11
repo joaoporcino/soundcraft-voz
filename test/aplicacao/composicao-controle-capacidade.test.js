@@ -28,21 +28,21 @@ function declaracao(endereco, geracao) {
   };
 }
 
-async function abrir(t, { registros = (d) => [d], verificarEvidencias = () => true, autorizarAjuste } = {}) {
-  const mesa = criarMesaUiSimulada({ sobrescritas: { [campo]: 0.5 }, eco: true });
+async function abrir(t, { registros = (d) => [d], verificarEvidencias = () => true, autorizarAjuste, criarAcessoRestauracao, nivelInicial = 0.5 } = {}) {
+  const mesa = criarMesaUiSimulada({ sobrescritas: { [campo]: nivelInicial }, eco: true });
   const endereco = `127.0.0.1:${await mesa.listen()}`;
   let capacidade;
   const sessao = criarSessaoRetornoSoundcraftSimulada({
     config: config(endereco), prazoMs: 2_000,
     consultarCapacidades: () => registros(capacidade),
-    verificarEvidencias, autorizarAjuste,
+    verificarEvidencias, autorizarAjuste, criarAcessoRestauracao,
   });
   t.after(async () => {
     try { await sessao.encerrar(); } finally { await mesa.close(); }
   });
   assert.equal(sessao.iniciar(), true);
   const leitura = await sessao.aguardarObservacao({ canal: 4, aux: 3, sinal: AbortSignal.timeout(2_500) });
-  assert.equal(leitura?.valor, 0.5);
+  assert.equal(leitura?.valor, nivelInicial);
   capacidade = declaracao(endereco, leitura.geracao);
   return { mesa, sessao };
 }
@@ -95,4 +95,24 @@ test("controle simulado emite um quadro por ajuste ou desfazer com capacidade e 
   assert.equal((await sessao.executar({ acao: "desfazer", pessoa: "ana" })).estado, "observado");
   assert.equal(mesa.ler(campo), 0.5);
   assert.deepEqual(mesa.comandos, [`3:::SETD^${campo}^0.55`, `3:::SETD^${campo}^0.5`]);
+});
+
+test("restauração no WebSocket simulado exige capacidade atual e emite um único quadro", { timeout: 10_000 }, async (t) => {
+  let declarada = true;
+  const { mesa, sessao } = await abrir(t, {
+    registros: (d) => declarada ? [d] : [],
+    nivelInicial: 0.5025,
+    criarAcessoRestauracao: () => async () => true,
+  });
+  assert.equal((await sessao.executar(pedido, undefined, "ajuste-original")).estado, "observado");
+  declarada = false;
+  const restaura = { acao: "restaurar", pessoa: "ana" };
+  assert.equal((await sessao.executar(restaura)).estado, "recusado_antes_emissao");
+  assert.equal(mesa.comandos.length, 1);
+  declarada = true;
+  const resultado = await sessao.executar(restaura);
+  assert.equal(resultado.posterior, 50.25);
+  assert.equal(resultado.pedido_original_id, "ajuste-original");
+  assert.equal((await sessao.executar(restaura)).estado, "sem_ajuste_para_desfazer");
+  assert.deepEqual(mesa.comandos, ["3:::SETD^" + campo + "^0.55", "3:::SETD^" + campo + "^0.5025"]);
 });

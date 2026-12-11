@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { validarConfigPiloto } from "../dominio/instalacao/configuracao-piloto.js";
 import { criarTranscritorLocal } from "../integracoes/transcricao-porta.js";
 import { criarFaderSimulado } from "../integracoes/fader-simulada.js";
@@ -33,12 +34,12 @@ export async function ajustarRetornoSimulado({ topologia, mesa, ...pedido } = {}
   });
 }
 
-export function criarSessaoRetornoSimulado({ config, nivelSimulado, agora = () => performance.now(), autorizarAjuste } = {}) {
+export function criarSessaoRetornoSimulado({ config, nivelSimulado, agora = () => performance.now(), autorizarAjuste, criarAcessoRestauracao } = {}) {
   if (!validarConfigPiloto(config) || !nivelPilotoValido(nivelSimulado)) return null;
   const configuracao = structuredClone(config);
   const mesa = criarFaderSimulado(configuracao.pessoas.flatMap(({ aux_retorno }) =>
     configuracao.fontes.map(({ canal }) => envioInicial(canal, aux_retorno, nivelSimulado))));
-  return criarSessaoRetorno({ config: configuracao, agora, autorizarAjuste, mesa: {
+  return criarSessaoRetorno({ config: configuracao, agora, autorizarAjuste, criarAcessoRestauracao, mesa: {
     geracaoAtual: () => GERACAO,
     observar({ canal, aux }) {
       const { nivel, revisao } = mesa.consultarParaTeste(alvoEnvio(canal, aux));
@@ -57,23 +58,23 @@ export function criarSessaoRetornoSimulado({ config, nivelSimulado, agora = () =
   } });
 }
 
-export function criarPilotoVozSimulado({ config, nivelSimulado, autorizarAjuste, fetchImpl, registrar, motorTranscricao, gravarHistorico }) {
+export function criarPilotoVozSimulado({ config, nivelSimulado, autorizarAjuste, fetchImpl, registrar, motorTranscricao, gravarHistorico, criarAcessoRestauracao }) {
   if (typeof fetchImpl !== "function" || typeof autorizarAjuste !== "function" || (typeof registrar !== "function" && typeof gravarHistorico !== "function")) {
     throw new TypeError("simulacao_exige_provedor_autorizador_e_registro");
   }
   const configuracao = structuredClone(config);
-  const sessao = criarSessaoRetornoSimulado({ config: configuracao, nivelSimulado, autorizarAjuste });
+  const sessao = criarSessaoRetornoSimulado({ config: configuracao, nivelSimulado, autorizarAjuste, criarAcessoRestauracao });
   if (!sessao) return null;
   const transcritor = motorTranscricao === undefined ? null : criarTranscritorLocal({ motor: motorTranscricao });
 
-  async function executarFrase({ pessoa, texto, autorizarJev, prazoMs, sinal }, anotar) {
+  async function executarFrase({ pessoa, texto, autorizarJev, prazoMs, sinal }, anotar, pedidoId) {
     const escolha = await escolherComandoPessoaJev({
       config: configuracao, pessoa, texto, autorizarJev, prazoMs, sinal,
     }, { fetchImpl, obterCredencial: async () => "simulacao" });
     anotar("interpretacao", escolha);
     const comando = escolha.comando;
     if (!comando) return { resultado: escolha };
-    const resultado = await sessao.executarVozSimulada(comando, sinal);
+    const resultado = await sessao.executarVozSimulada(comando, sinal, pedidoId);
     anotar("execucao", resultado);
     return { comando, resultado };
   }
@@ -88,10 +89,11 @@ export function criarPilotoVozSimulado({ config, nivelSimulado, autorizarAjuste,
       ciclos.push({ etapa, instante: new Date().toISOString(), resultado: estado, motivo, duracao_ms: agora - ultimo });
       ultimo = agora;
     };
-    const { comando, resultado } = await executar(anotar);
+    const pedidoId = randomUUID();
+    const { comando, resultado } = await executar(anotar, pedidoId);
     const pessoaRegistrada = configuracao.pessoas.some(({ id }) => id === pessoa) ? pessoa : undefined;
     const persistido = await registrarDesfechoPiloto({
-      data, comando, resultado, ciclos, origem: "simulacao", pessoa: pessoaRegistrada,
+      data, comando, resultado, ciclos, pedidoId, origem: "simulacao", pessoa: pessoaRegistrada,
     }, gravarHistorico);
     if (!registrar) return persistido;
     return registrarPedidoSimulado({
@@ -100,9 +102,9 @@ export function criarPilotoVozSimulado({ config, nivelSimulado, autorizarAjuste,
   }
 
   return Object.freeze({
-    processarFrase: (pedido) => executarComRegistro(pedido.pessoa, (anotar) => executarFrase(pedido, anotar)),
+    processarFrase: (pedido) => executarComRegistro(pedido.pessoa, (anotar, pedidoId) => executarFrase(pedido, anotar, pedidoId)),
     processarAudio({ audio, solicitacao, consentimento, ...pedido }) {
-      return executarComRegistro(pedido.pessoa, async (anotar) => {
+      return executarComRegistro(pedido.pessoa, async (anotar, pedidoId) => {
         if (!transcritor) {
           const resultado = { estado: "motor_indisponivel" };
           anotar("transcricao", resultado);
@@ -112,7 +114,15 @@ export function criarPilotoVozSimulado({ config, nivelSimulado, autorizarAjuste,
         const { estado, motivo, texto } = resposta;
         anotar("transcricao", resposta);
         if (estado !== "transcrito") return { resultado: motivo ? { estado, motivo } : { estado } };
-        return executarFrase({ ...pedido, texto }, anotar);
+        return executarFrase({ ...pedido, texto }, anotar, pedidoId);
+      });
+    },
+    restaurar(pessoa, sinal) {
+      return executarComRegistro(undefined, async (anotar, pedidoId) => {
+        const comando = { acao: "restaurar", pessoa };
+        const resultado = await sessao.executar(comando, sinal, pedidoId);
+        anotar("execucao", resultado);
+        return { comando, resultado };
       });
     },
     consultar: (pedido, sinal) => sessao.executar({ ...pedido, acao: "consultar" }, sinal),

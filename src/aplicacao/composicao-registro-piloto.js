@@ -20,7 +20,7 @@ export function criarComposicaoRegistroPiloto({ caminho, banco, operador, reposi
       await destino.iniciar();
       return (dados) => {
         const pessoa = dados.pessoa_id ?? (atribuirOperador ? operador : undefined);
-        return destino.registrar({ ...dados, pedido_id: randomUUID(), evento_id: evento, pessoa_id: pessoa,
+        return destino.registrar({ ...dados, pedido_id: dados.pedido_id ?? randomUUID(), evento_id: evento, pessoa_id: pessoa,
           papeis: pessoa === undefined ? undefined : papeisDoAtor(banco, pessoa, evento),
         });
       };

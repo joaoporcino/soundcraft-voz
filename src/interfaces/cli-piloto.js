@@ -1,5 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
 import { once } from "node:events";
+import { criarAcessoRestauracaoPiloto } from "../aplicacao/composicao-acesso-restauracao-piloto.js";
 import { registrarDesfechoPiloto } from "../aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js";
 import { ajustarRetornoSimulado, criarSessaoRetornoSimulado } from "../aplicacao/composicao-retorno-simulado.js";
 import {
@@ -86,9 +88,9 @@ async function abrirRegistro(registro, publicar) {
   }
 }
 
-function registrarLinha({ comando, resultado, data, origem }, gravar) {
+function registrarLinha({ comando, resultado, data, origem, pedidoId }, gravar) {
   return registrarDesfechoPiloto({
-    comando, resultado, data, origem, ciclos: [
+    comando, resultado, data, origem, pedidoId, ciclos: [
       { etapa: "entrada", instante: data, resultado: "recebido" },
       { etapa: "execucao", instante: new Date().toISOString(), resultado: resultado.estado, motivo: resultado.motivo },
     ],
@@ -97,9 +99,10 @@ function registrarLinha({ comando, resultado, data, origem }, gravar) {
 
 export async function executarCliSessao({
   config: caminho, "nivel-simulado": nivelSimulado,
-}, { stdin, publicar, sinalAbortar, registro }) {
+}, { stdin, publicar, sinalAbortar, registro, cadastros, operador }) {
   const config = await carregarConfigPiloto(caminho);
-  const sessao = criarSessaoRetornoSimulado({ config, nivelSimulado });
+  const criarAcessoRestauracao = criarAcessoRestauracaoPiloto({ banco: cadastros, operador, endereco: config?.mesa.endereco });
+  const sessao = criarSessaoRetornoSimulado({ config, nivelSimulado, criarAcessoRestauracao });
   if (!sessao) {
     publicar({ estado: "configuracao_invalida" });
     return 1;
@@ -118,8 +121,9 @@ export async function executarCliSessao({
       let comando;
       try { comando = JSON.parse(linha); } catch { comando = null; }
       const data = new Date().toISOString();
-      const resultado = await sessao.executar(comando, sinalAbortar).catch(() => ({ estado: "falha_execucao" }));
-      const resposta = await registrarLinha({ comando, resultado, data, origem: "simulacao" }, abertura.gravar);
+      const pedidoId = randomUUID();
+      const resultado = await sessao.executar(comando, sinalAbortar, pedidoId).catch(() => ({ estado: "falha_execucao" }));
+      const resposta = await registrarLinha({ comando, resultado, data, pedidoId, origem: "simulacao" }, abertura.gravar);
       publicar(resposta);
       if (resposta.registro || !["aplicado_simulado", "observado"].includes(resultado.estado)) codigo = 1;
     }
@@ -135,11 +139,12 @@ export async function executarCliSessao({
 
 export async function executarCliControle({
   config: caminho, "prazo-ms": prazoMs,
-}, { stdin, publicar, sinalAbortar, solicitarSaidaAposPublicar, criarSessaoControle, registro }) {
+}, { stdin, publicar, sinalAbortar, solicitarSaidaAposPublicar, criarSessaoControle, registro, cadastros, operador }) {
   const config = await carregarConfigPiloto(caminho);
   if (sinalAbortar?.aborted) return 1;
   const { criarSessaoRetornoSupervisionada } = await import("../aplicacao/composicao-controle-retorno.js");
-  const sessao = (criarSessaoControle ?? criarSessaoRetornoSupervisionada)({ config, prazoMs });
+  const criarAcessoRestauracao = criarAcessoRestauracaoPiloto({ banco: cadastros, operador, endereco: config?.mesa.endereco });
+  const sessao = (criarSessaoControle ?? criarSessaoRetornoSupervisionada)({ config, prazoMs, criarAcessoRestauracao });
   if (!sessao) {
     publicar({ estado: "configuracao_invalida" });
     return 1;
@@ -161,10 +166,11 @@ export async function executarCliControle({
       let comando;
       try { comando = JSON.parse(linha); } catch { comando = null; }
       const data = new Date().toISOString();
-      const trabalho = sessao.executar(comando, sinalAbortar).catch(() => ({ estado: "falha_execucao" }));
+      const pedidoId = randomUUID();
+      const trabalho = sessao.executar(comando, sinalAbortar, pedidoId).catch(() => ({ estado: "falha_execucao" }));
       saida = saida.then(async () => {
         const resultado = await trabalho;
-        const resposta = await registrarLinha({ comando, resultado, data, origem: "cli" }, abertura.gravar);
+        const resposta = await registrarLinha({ comando, resultado, data, pedidoId, origem: "cli" }, abertura.gravar);
         publicar(resposta);
         if (resposta.registro || !["observado", "sem_alteracao"].includes(resultado.estado)) codigo = 1;
       });

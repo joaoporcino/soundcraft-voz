@@ -6,12 +6,12 @@ import { avaliarCapacidadeMesa } from "../integracoes/avaliar-capacidade-mesa.js
 import { resolverCapacidadeMesa } from "../integracoes/capacidade-mesa.js";
 import { criarSessaoRetorno } from "./casos-de-uso/mesa/sessao-retorno.js";
 
-function comporSessao({ config, prazoMs, autorizarAjuste, nivelEnvioSuportado }) {
+function comporSessao({ config, prazoMs, autorizarAjuste, criarAcessoRestauracao, nivelEnvioSuportado }) {
   if (!validarConfigPiloto(config) || !bibliotecaControleCompativel(config)
     || !Number.isSafeInteger(prazoMs) || prazoMs < 250 || prazoMs > 60_000) return null;
   const pares = paresConfiguradosPiloto(config).flatMap((pessoa) => pessoa.pares);
   const mesa = criarControleRetornoSoundcraft({ endereco: config.mesa.endereco, pares, prazoMs, nivelEnvioSuportado });
-  const sessao = criarSessaoRetorno({ config, mesa, autorizarAjuste });
+  const sessao = criarSessaoRetorno({ config, mesa, autorizarAjuste, criarAcessoRestauracao });
   return Object.freeze({
     executar: sessao.executar, iniciar: mesa.iniciar,
     aguardarObservacao: mesa.aguardarObservacao, encerrar: mesa.encerrar,
@@ -22,9 +22,9 @@ export function criarSessaoRetornoSoundcraft({ config, prazoMs, autorizarAjuste 
   return comporSessao({ config, prazoMs, autorizarAjuste });
 }
 
-export function criarSessaoRetornoSupervisionada({ config, prazoMs }) {
+export function criarSessaoRetornoSupervisionada({ config, prazoMs, criarAcessoRestauracao }) {
   // A fonte de capacidade da mesa identificada ainda depende da PU-01.
-  return comporSessao({ config, prazoMs, nivelEnvioSuportado: () => false });
+  return comporSessao({ config, prazoMs, criarAcessoRestauracao, nivelEnvioSuportado: () => false });
 }
 
 function aceitaNivelLinear(restricoes, valor) {
@@ -34,7 +34,7 @@ function aceitaNivelLinear(restricoes, valor) {
     && 0 <= minimo && minimo <= valor && valor <= maximo && maximo <= 1;
 }
 
-export function criarSessaoRetornoSoundcraftSimulada({ config, prazoMs, autorizarAjuste, consultarCapacidades, verificarEvidencias }) {
+export function criarSessaoRetornoSoundcraftSimulada({ config, prazoMs, autorizarAjuste, criarAcessoRestauracao, consultarCapacidades, verificarEvidencias }) {
   if (!validarConfigPiloto(config)) return null;
   const endereco = config.mesa.endereco;
   const porta = /^127\.0\.0\.1:([1-9]\d{0,4})$/.exec(endereco)?.[1];
@@ -52,5 +52,5 @@ export function criarSessaoRetornoSoundcraftSimulada({ config, prazoMs, autoriza
     return avaliacao.estado === "candidata" && aceitaNivelLinear(consulta.capacidade.restricoes, valor);
   }
 
-  return comporSessao({ config, prazoMs, autorizarAjuste, nivelEnvioSuportado });
+  return comporSessao({ config, prazoMs, autorizarAjuste, criarAcessoRestauracao, nivelEnvioSuportado });
 }

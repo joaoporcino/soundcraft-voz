@@ -1,11 +1,12 @@
-export async function registrarDesfechoPiloto({ origem, data, pessoa, comando, resultado, ciclos }, gravar) {
+export async function registrarDesfechoPiloto({ origem, data, pessoa, comando, resultado, ciclos, pedidoId }, gravar) {
   if (!gravar) return resultado;
   const { estado, motivo, destino, anterior, posterior } = resultado;
   const intencao = comando?.intencao ?? comando?.acao;
   try {
     await gravar({
-      iniciado_em: data, origem, pessoa_id: pessoa,
-      intencao: ["aumentar", "diminuir", "mutar", "desmutar", "ajustar", "consultar", "desfazer"].includes(intencao)
+      iniciado_em: data, origem, pessoa_id: pessoa, pedido_id: pedidoId,
+      pedido_original_id: resultado.pedido_original_id,
+      intencao: ["aumentar", "diminuir", "mutar", "desmutar", "ajustar", "consultar", "desfazer", "restaurar"].includes(intencao)
         ? intencao : undefined,
       resultado: estado, motivo, ciclos, anterior, posterior,
       alvo: destino && { canal: destino.canal, aux: destino.aux },

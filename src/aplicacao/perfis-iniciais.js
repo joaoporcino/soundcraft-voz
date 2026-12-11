@@ -1,4 +1,5 @@
 import { ALVO_HISTORICO, CONSULTAR_HISTORICO } from "../dominio/analise/registro-operacional.js";
+import { RESTAURAR_ENVIO_PILOTO } from "../dominio/mesa/restauracao-retorno.js";
 import { criarCatalogoGestaoCadastros } from './catalogo-gestao-cadastros.js';
 
 /**
@@ -66,6 +67,7 @@ export function concessoesIniciais({ contexto, envios, canais, retornosDosMusico
     ...todosCanais.flatMap((alvo) => OPERACOES_CANAL.map((permissao) => ({ permissao, escopo: alvo }))),
     ...permissoesGestao(null),
     { permissao: CONSULTAR_HISTORICO, escopo: ALVO_HISTORICO },
+    ...todosEnvios.map((alvo) => ({ permissao: RESTAURAR_ENVIO_PILOTO, escopo: alvo })),
   ];
   for (const { permissao, escopo } of doDirigente) conceder(PAPEL_DIRIGENTE.id, permissao, escopo);
   for (const { permissao, escopo } of doAdministrador) conceder(PAPEL_ADMINISTRADOR.id, permissao, escopo);
