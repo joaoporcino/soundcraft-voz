@@ -1409,11 +1409,11 @@
         "A porta registra um documento por arquivo. A publicação exclusiva exige suporte a hard links no sistema de arquivos de destino."
       ],
       "criterio_promocao": "Executar no CI em Windows e Linux o registro exclusivo concorrente e a leitura do mesmo documento pelo executável.",
-      "proximo_passo": "Usar a consulta de opções para definir e registrar o vínculo de equipamento e retorno de cada músico.",
+      "proximo_passo": "Identificar a correspondência entre o cadastro JSON e a configuração dos dois músicos do piloto (PU-21).",
       "pendencias_usuario": [
         "PU-21"
       ],
-      "bloqueio": "O próximo passo exige os dados do piloto: músicos, canais, AUX de retorno, fontes e teto de nível (PU-21)."
+      "bloqueio": "Os dois músicos foram informados como cadastrados em JSON. Falta identificar ou completar os vínculos de canal, AUX, fontes e teto no arquivo que alimentará o piloto (PU-21)."
     },
     {
       "id": "ESCOLHA-RETORNO-LOCAL",
@@ -1447,11 +1447,11 @@
         "Uma interrupção abrupta pode deixar a trava de escrita local para verificação do operador."
       ],
       "criterio_promocao": "Passar no CI em Windows e Linux com registro e recuperação de escolhas pelo executável e recusa de conflitos.",
-      "proximo_passo": "Registrar fontes e níveis desejados por músico e compor a operação de ajuste pelo mesmo caso de uso.",
+      "proximo_passo": "Derivar os retornos da configuração validada do piloto e ligar à escolha local (PU-21).",
       "pendencias_usuario": [
         "PU-21"
       ],
-      "bloqueio": "O próximo passo exige os dados do piloto: músicos, canais, AUX de retorno, fontes e teto de nível (PU-21)."
+      "bloqueio": "Os dois músicos foram informados como cadastrados em JSON. Falta identificar ou completar os vínculos de canal, AUX, fontes e teto no arquivo que alimentará o piloto (PU-21)."
     },
     {
       "id": "BANCO-LOCAL-ARQUIVO",
@@ -2866,7 +2866,7 @@
       "limitacoes": [
         "Versão do modelo, autenticação e controle de gasto na conta ainda por confirmar"
       ],
-      "proximo_passo": "Autorizar a bateria Jev com conta, modelo, corpus fictício e reserva de gasto (PU-04).",
+      "proximo_passo": "Fechar o controle de gasto recorrente e autorizar a bateria Jev com corpus fictício, versão identificada e teto da execução (PU-04).",
       "pendencias_usuario": [
         "PU-04"
       ]
@@ -2991,10 +2991,10 @@
         }
       ],
       "limitacoes": [
-        "A amostra real cobre duas frases com uma pergunta Choice. Faltam uma avaliação representativa e a configuração da conta para uso recorrente."
+        "As duas chamadas reais cobrem uma escolha explícita e um comentário. A avaliação rotulada e o controle de gasto recorrente seguem na PU-04."
       ],
       "criterio_promocao": "Executar bateria autorizada com a versão escolhida, estratégia de lote e medição de custo e latência",
-      "proximo_passo": "Confirmar modelo, conta e limite de gasto, e autorizar a bateria com corpus fictício (PU-04).",
+      "proximo_passo": "Autorizar a bateria rotulada com teto próprio. Registrar versão efetiva, latência, tokens e custo estimado. Conciliar o uso com o painel da organização e confirmar o controle de gasto recorrente (PU-04).",
       "pendencias_usuario": [
         "PU-04"
       ]
@@ -4213,7 +4213,7 @@
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
-      "proximo_passo": "Validar o arquivo preenchido assim que os dados do piloto chegarem (PU-21).",
+      "proximo_passo": "Localizar a configuração de piloto com os dois músicos informados. Se vier do cadastro local, projetar os campos e conferir canal, AUX, fontes autorizadas e teto no validador offline (PU-21).",
       "pendencias_usuario": [
         "PU-21"
       ],
@@ -4260,7 +4260,7 @@
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
-      "proximo_passo": "Validar escala, valores fracionários, escopo, teto e restauração no T10 autorizado (PU-12, PU-19). Definir a política de desfazer após revogação antes de habilitar o fluxo de voz supervisionado.",
+      "proximo_passo": "Detalhar e simular a restauração explícita por operador administrador quando o músico perde a concessão. Validar escala, valores fracionários, escopo, teto e restauração no T10 autorizado (PU-12, PU-19).",
       "pendencias_usuario": [
         "PU-12",
         "PU-19"
@@ -4402,7 +4402,7 @@
       "limitacoes": [
         "A restauração cobre o último ajuste de nível confirmado da pessoa na mesma geração e revisão.",
         "Resultado incerto consome cota e exige nova leitura do envio antes de outro ajuste.",
-        "A política para desfazer quando a ACL é revogada ou muda entre o ajuste original e a restauração ainda precisa ser definida antes de expor desfazer no fluxo autorizado."
+        "A restauração explícita pelo operador administrador após revogação do músico ainda precisa ser integrada à sessão."
       ],
       "criterio_promocao": "Passar no CI em Windows e Linux com frequência e desfazer pela CLI e registrar T10 autorizado com restauração observada"
     },
@@ -4421,7 +4421,7 @@
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/integracoes/adapters/jev.md"
       ],
-      "proximo_passo": "Confirmar o Jev e autorizar a bateria fictícia (PU-04). Antes de habilitar voz na sessão supervisionada, confirmar capacidade e escala na mesa (PU-01, PU-12) e a política de desfazer após revogação.",
+      "proximo_passo": "Autorizar a bateria rotulada no Jev (PU-04). Antes da sessão supervisionada, integrar a restauração explícita pelo operador e confirmar capacidade e escala da mesa (PU-01, PU-12).",
       "pendencias_usuario": [
         "PU-04",
         "PU-01",
@@ -4506,8 +4506,7 @@
         }
       ],
       "limitacoes": [
-        "Endpoint e modelo (jev-latest) provisórios até a PU-04.",
-        "Nenhuma frase real foi avaliada com o Jev; acerto e latência dependem da PU-04 e do protocolo de T8."
+        "A composição usa jev-latest. A bateria da rota integrada com provedor real precisa de autorização e versão registrada (PU-04)."
       ],
       "criterio_promocao": "Após a fase 2, integrar à sessão de controle e aprovar cenários simulados de aumento, redução, desfazer, autorização, revisão e falhas; promover após bateria autorizada com Jev real e frases do piloto (PU-04)."
     },
@@ -4566,13 +4565,14 @@
       ],
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
-        "docs/especificacoes/harness-interpretacao.md"
+        "docs/especificacoes/harness-interpretacao.md",
+        "docs/especificacoes/dominio/analise/registro-operacional.md"
       ],
-      "proximo_passo": "Confirmar acesso, retenção e expurgo (PU-07) antes de ligar a persistência JSONL ao acionamento real.",
+      "proximo_passo": "Consolidar o contrato do domínio, mapa de concessões da ACL comum e formatos de consulta e análise. Confirmar papéis adicionais, retenção e expurgo antes de ativar persistência JSONL (PU-07).",
       "pendencias_usuario": [
         "PU-07"
       ],
-      "criterio_promocao": "Validar a porta em CI. Após decisão PU-07, verificar gravação local e expurgo com dados fictícios, incluindo falhas de escrita e reinício.",
+      "criterio_promocao": "Validar gravação, consulta e análise pela ACL comum com dados fictícios, inclusive recusa, falha de escrita e reinício. Aplicar expurgo conforme PU-07.",
       "codigo": [
         "src/aplicacao/casos-de-uso/voz/registrar-pedido-simulado.js"
       ],
@@ -4612,6 +4612,12 @@
           "data": "2026-12-10",
           "ref": "test/aplicacao/composicao-escolha-comando-jev.test.js",
           "descricao": "A porta recebeu um evento por frase concluída, inclusive recusas e cancelamento, sem corpo do provedor ou texto. Falha de registro preservou o resultado e não repetiu o efeito."
+        },
+        {
+          "tipo": "documental",
+          "data": "2026-12-11",
+          "ref": "docs/especificacoes/dominio/analise/registro-operacional.md",
+          "descricao": "O usuário definiu histórico e análise como domínio com acesso pela ACL comum. O contrato versionado dos registros e parâmetros de consulta está proposto."
         }
       ]
     },
@@ -4753,7 +4759,7 @@
       "id": "PU-04",
       "tipo": "decisao",
       "titulo": "Configurar Jev para uso real",
-      "descricao": "Você confirmou a ativação da retenção zero em 09/12/2026 e definiu R$ 25 por mês. Falta confirmar o modelo e a autenticação, configurar o controle de gasto na conta e autorizar a prova com frases fictícias e teto próprio.",
+      "descricao": "Autenticação Bearer e jev-1.14.0 já foram observados em duas chamadas reais via jev-latest. O usuário confirmou a retenção zero em 09/12/2026 e definiu R$ 25 por mês. Falta estabelecer controle do gasto recorrente da organização e autorizar a bateria rotulada de frases fictícias com teto por execução.",
       "estado": "aberta"
     },
     {
@@ -4775,7 +4781,7 @@
       "id": "PU-07",
       "tipo": "decisao",
       "titulo": "Diagnóstico persistente",
-      "descricao": "Você já decidiu guardar cada comando e cada ciclo no histórico local. Falta definir quem pode consultar o histórico e confirmar a limpeza de registros com mais de 30 dias na inicialização. O piloto prevê JSONL. A proposta para a operação com eventos é usar o adapter SQLite. [Registro local](especificacoes/aplicacao/piloto-voz-retorno.md#registro-local).",
+      "descricao": "Guardar cada pedido e ciclo no domínio de registro e análise, com acesso pela ACL comum. Confirmar os papéis adicionais autorizados, seus escopos e a proposta de expurgar registros com mais de 30 dias na inicialização. O piloto prevê JSONL e a futura implementação com eventos prevê SQLite. [Contrato do domínio](especificacoes/dominio/analise/registro-operacional.md).",
       "estado": "aberta"
     },
     {
@@ -4877,7 +4883,7 @@
       "id": "PU-21",
       "tipo": "informacao",
       "titulo": "Músicos, retornos e fontes do piloto",
-      "descricao": "Informar até dois músicos, o canal do microfone e o AUX de retorno de cada um, as fontes que poderão ajustar com seus nomes falados, e o teto de nível combinado com o técnico.",
+      "descricao": "O usuário informou que dois músicos já estão cadastrados em JSON. Identificar a fonte exata da configuração do piloto e conferir os vínculos pessoa–microfone–AUX, fontes permitidas e teto de nível. O cadastro local de instalação encontrado ainda não tem a estrutura validada da configuração do piloto.",
       "estado": "aberta"
     },
     {

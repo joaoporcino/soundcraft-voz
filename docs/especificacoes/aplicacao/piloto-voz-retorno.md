@@ -2,7 +2,7 @@
 nome: "Piloto de voz no retorno"
 resumo: "Piloto incremental: leitura e controle de envio, captura, transcrição e ajuste de retorno por voz; acionamento e supressão de fala são avaliados durante o piloto."
 status: "em_construcao"
-ultima_alteracao: "2026-12-10"
+ultima_alteracao: "2026-12-11"
 links_referencia: ["../../estado/README.md", "../../arquitetura.md", "../integracoes/adapters/soundcraft-ui.md", "../../referencias/soundcraft-ui-biblioteca-7.0.3.md", "../../referencias/Manual.pdf"]
 ---
 ## Situação atual
@@ -139,7 +139,7 @@ A viabilidade depende do teste T1 (o USB continua com o canal mutado?). Se T1 fa
 
 O piloto prevê JSONL local. Cada comando registra o acionamento, o evento quando disponível, data e hora, pessoa e papéis vigentes, durações, intenção, fonte, valores antes e depois quando disponíveis, resultado e motivo de recusa ou falha. Incluir os [eventos de interpretação](../harness-interpretacao.md#eventos-de-interpretação) na ordem dos ciclos. O texto digitado ou transcrito compõe o histórico quando `guardar_texto` for `true`. Excluir áudio bruto e credenciais. A proposta de armazenamento após o piloto consta na [arquitetura de persistência](../../arquitetura.md#persistência-e-estado-operacional-da-mesa).
 
-A decisão de 09/12/2026 prevê expurgo por idade dos registros de diagnóstico. A janela de 30 dias e a execução da limpeza na inicialização são a proposta inicial. Confirmar a janela, o momento da limpeza e quem pode acessar o histórico na PU-07.
+A decisão de 09/12/2026 prevê expurgo por idade dos registros de diagnóstico. A janela de 30 dias e a execução da limpeza na inicialização são a proposta inicial. O [domínio de registro operacional](../dominio/analise/registro-operacional.md) define os dados de histórico e análise, com consulta pela ACL comum. Confirmar os papéis adicionais com acesso, a janela de retenção e o momento da limpeza na PU-07.
 
 ### Registro por pedido simulado
 
@@ -233,6 +233,8 @@ Cada invocação demonstra um ajuste em sessão isolada. O JSON de sucesso cont�
 ```
 
 A sessão aplica as verificações do ajuste isolado. A frequência é contada por pessoa numa janela móvel de 60 segundos. Ajustes e restaurações aplicados contam na janela. Recusas deixam a cota e o último ajuste intactos. Desfazer restaura o nível anterior do último ajuste aplicado da pessoa, no mesmo envio e sobre a revisão produzida por aquele ajuste. Teto, passo e escopo também valem na restauração. Após uma restauração aplicada, um novo desfazer exige outro ajuste. Estado, cota e histórico duram apenas na sessão.
+
+Após revogação do músico, o operador de som com perfil administrador pode solicitar explicitamente a restauração como ator próprio, com a concessão vigente no alvo. A operação mantém as verificações de capacidade, escopo, geração e revisão do ajuste original. O registro distingue o pedido original do pedido de restauração, com os respectivos atores. O contrato da ação administrativa será detalhado antes de expor essa operação.
 
 A CLI escreve um resultado JSON por linha, na ordem dos pedidos, e continua após uma recusa. Linha inválida produz `comando_invalido`. Cota esgotada produz `frequencia_excedida`. Desfazer sem ajuste disponível produz `sem_ajuste_para_desfazer`. Código 0 indica término sem recusas, 1 indica configuração inválida, recusa, erro de entrada ou interrupção e 2 indica argumentos inválidos. A CLI encaminha os comandos tipados à sessão da aplicação, que concentra as regras de controle para uso pelas interfaces.
 

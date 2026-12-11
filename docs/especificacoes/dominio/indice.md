@@ -2,14 +2,12 @@
 nome: "Especificações de domínio"
 resumo: "Índice das especificações propostas e referências separadas do banco existente."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-12-11"
 links_referencia: ["../../historico/sistema-anterior/mapa-dados-sqlite.md", "formato.md", "../../historico/sistema-anterior/dominio/pessoas/pessoa.md"]
 ---
 ## Situação atual
 
-- Estado: Índice de propostas de domínio e links para componentes e cadastro anterior; modelo POO ainda incompleto.
-- Integração: Documentos agrupados por área conceitual; não representam a estrutura atual de pastas do código.
-- Validação: Reorganização documental e verificação de links; sem comprovação de aderência automática ou teste físico.
+- Entregas: INFRA-DOCS-CHECK, PILOTO-REGISTRO
 
 # Especificações de domínio
 
@@ -32,6 +30,10 @@ O [inventário de métodos](inventario-metodos.md) relaciona os contratos de ent
 
 - [Gestão de acesso](acesso/gestao-acesso.md), [permissão](acesso/permissao.md) e [regra de acesso](acesso/regra-acesso.md) — propostas em construção.
 - [Executor de operações autorizadas](../aplicacao/executor-operacoes.md) — componente de aplicação proposto, não uma entidade de domínio.
+
+## Registro e análise de dados
+
+- [Registro operacional](analise/registro-operacional.md) define o histórico de pedidos e ciclos e a consulta pela ACL comum.
 
 ## Pessoas e equipes
 

@@ -2,7 +2,7 @@
 nome: "Adapter Jev"
 resumo: "Fronteira, entradas, respostas e evolução proposta do adapter Jev para o harness de interpretação."
 status: "em_construcao"
-ultima_alteracao: "2026-12-10"
+ultima_alteracao: "2026-12-11"
 links_referencia: ["README.md", "../../harness-interpretacao.md", "../../../historico/sistema-anterior/especificacoes/integracao-jev.md", "../../../historico/jev/matriz.md", "../../aplicacao/executor-operacoes.md", "https://docs.typesafe.ai/introduction/quickstart.md", "https://docs.typesafe.ai/primitives/choice.md", "https://docs.typesafe.ai/concepts/state.md"]
 ---
 ## Situação atual
@@ -201,7 +201,7 @@ O adapter recebe a projeção autorizada de acordo com a [política de contexto,
 
 Em 09/12/2026, o usuário escolheu **retenção zero (ZDR)** para a organização TypeSafe usada pelo Soundcraft. A TypeSafe informa que, com ZDR, apaga o conteúdo das requisições ao devolver a resposta e pode manter métricas de uso. [Retenção de dados](https://help.typesafe.ai/articles/5974925716).
 
-A ativação é solicitada ao suporte da TypeSafe com o ID da organização. O suporte confirma por e-mail e o estado da opção aparece em **Settings → Organization** no Console. A confirmação da ativação faz parte da PU-04. [Instruções de ativação](https://help.typesafe.ai/articles/9520184411).
+A ativação é solicitada ao suporte da TypeSafe com o ID da organização. O suporte confirma por e-mail e o estado da opção aparece em **Settings → Organization** no Console. O usuário confirmou a ativação em 09/12/2026. [Instruções de ativação](https://help.typesafe.ai/articles/9520184411).
 
 ## Tradução para a API
 
@@ -378,6 +378,8 @@ O [fan-out oficial](https://docs.typesafe.ai/patterns/fan-out) descreve pergunta
 ### Transporte, erros e observabilidade
 
 Em 27/11/2026, [System One](https://docs.typesafe.ai/api/system-one) documenta `POST /v1/systemone`, Bearer e `model`, `state` e `questions`; respostas são correlacionadas por chave e, no [OpenAPI 0.2.0](https://api.typesafe.ai/openapi.json) consultado, exigem `model` e `usage`. As [regras](https://docs.typesafe.ai/api/errors) indicam UTF-8 sem BOM, corpo de até 32 MiB, profundidade de até 64 nos campos indicados e números finitos. [Modelos](https://docs.typesafe.ai/models) listam para Jev 1.14 e 1.13, na data da consulta, contexto padrão de 64k por requisição e 32k por pergunta; versão, custo e limites podem mudar e dependem da conta. O limite de 32 MiB se aplica tanto ao corpo comprimido como ao descomprimido. Não habilitar contexto longo, imagens, compressão, SDK ou custos adicionais automaticamente; a seleção e a política específicas devem ser decididas e testadas.
+
+Em 11/12/2026, a [lista pública](https://docs.typesafe.ai/models) identifica Jev 1.14.0 e 1.13.0. Os aliases jev-latest e jev-preview apontam para 1.14.0 na data da consulta. Em avaliação reproduzível, informar o ID versionado ou registrar o modelo efetivo da resposta. A [API System One](https://docs.typesafe.ai/api/system-one) retorna usage.input_tokens e usage.output_tokens. Estimar o custo da chamada com os tokens de entrada e a [tarifa publicada](https://help.typesafe.ai/articles/5187202169-how-much-does-jev-cost), separando estimativa de cobrança observada. O [OpenAPI público](https://api.typesafe.ai/openapi.json) documenta modelos e inferência. A consulta de uso e custo da organização é feita no Console (Settings → Usage), e a TypeSafe informa que não há limite de gasto por chave. [Chaves e consulta de uso](https://help.typesafe.ai/articles/8310295754-who-can-create-and-manage-api-keys).
 
 | Condição detectada localmente | Resultado comum proposto | Efeito |
 | --- | --- | --- |

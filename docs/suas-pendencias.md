@@ -14,8 +14,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 ### Decisões
 
-- [ ] **PU-04 — Configurar Jev para uso real.** Você confirmou a ativação da retenção zero em 09/12/2026 e definiu R$ 25 por mês. Falta confirmar o modelo e a autenticação, configurar o controle de gasto na conta e autorizar a prova com frases fictícias e teto próprio. _Bloqueia:_ HARNESS-AVALIACAO, JEV-CHOICE-ACOES, JEV-TRANSPORTE, LLM-PORTA, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, RETORNO-TEXTO-ACL
-- [ ] **PU-07 — Diagnóstico persistente.** Você já decidiu guardar cada comando e cada ciclo no histórico local. Falta definir quem pode consultar o histórico e confirmar a limpeza de registros com mais de 30 dias na inicialização. O piloto prevê JSONL. A proposta para a operação com eventos é usar o adapter SQLite. [Registro local](especificacoes/aplicacao/piloto-voz-retorno.md#registro-local). _Bloqueia:_ INSTALADOR, PILOTO-REGISTRO
+- [ ] **PU-04 — Configurar Jev para uso real.** Autenticação Bearer e jev-1.14.0 já foram observados em duas chamadas reais via jev-latest. O usuário confirmou a retenção zero em 09/12/2026 e definiu R$ 25 por mês. Falta estabelecer controle do gasto recorrente da organização e autorizar a bateria rotulada de frases fictícias com teto por execução. _Bloqueia:_ HARNESS-AVALIACAO, JEV-CHOICE-ACOES, JEV-TRANSPORTE, LLM-PORTA, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, RETORNO-TEXTO-ACL
+- [ ] **PU-07 — Diagnóstico persistente.** Guardar cada pedido e ciclo no domínio de registro e análise, com acesso pela ACL comum. Confirmar os papéis adicionais autorizados, seus escopos e a proposta de expurgar registros com mais de 30 dias na inicialização. O piloto prevê JSONL e a futura implementação com eventos prevê SQLite. [Contrato do domínio](especificacoes/dominio/analise/registro-operacional.md). _Bloqueia:_ INSTALADOR, PILOTO-REGISTRO
 - [ ] **PU-08 — Falhas na troca de etapa.** Definir a ordem de múltiplos vínculos de mesa e o estado da etapa em falha ou aplicação parcial. _Bloqueia:_ CADASTRO-EVENTOS, PERSIST-EVENTOS
 
 ### Testes físicos
@@ -37,7 +37,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 - [ ] **PU-02 — Microfone master, dirigente e caminho de voz.** Informar as entradas do microfone master e do dirigente, quem pode mudar entre passagem e culto, e acompanhar a conferência microfone, mesa, driver e canal. _Bloqueia:_ CAPTURA-AUDIO, TRANSCRICAO-MOTOR-REAL, TRANSCRICAO-PORTA, VOZ-ORIGEM
 - [ ] **PU-06 — Credenciais e dados iniciais do instalador.** Definir entradas e tratamento seguro de credenciais do instalador e dados iniciais comprovados por modelo; banco novo vazio, sem migração automática. _Bloqueia:_ INSTALADOR
-- [ ] **PU-21 — Músicos, retornos e fontes do piloto.** Informar até dois músicos, o canal do microfone e o AUX de retorno de cada um, as fontes que poderão ajustar com seus nomes falados, e o teto de nível combinado com o técnico. _Bloqueia:_ ACL-CONCESSOES, CADASTRO-INSTALACAO-JSON, ESCOLHA-RETORNO-LOCAL, PILOTO-CONFIG, PILOTO-DIAG-USB, TRANSCRICAO-MOTOR-REAL, TRANSCRICAO-PORTA
+- [ ] **PU-21 — Músicos, retornos e fontes do piloto.** O usuário informou que dois músicos já estão cadastrados em JSON. Identificar a fonte exata da configuração do piloto e conferir os vínculos pessoa–microfone–AUX, fontes permitidas e teto de nível. O cadastro local de instalação encontrado ainda não tem a estrutura validada da configuração do piloto. _Bloqueia:_ ACL-CONCESSOES, CADASTRO-INSTALACAO-JSON, ESCOLHA-RETORNO-LOCAL, PILOTO-CONFIG, PILOTO-DIAG-USB, TRANSCRICAO-MOTOR-REAL, TRANSCRICAO-PORTA
 
 ## Resolvidas
 

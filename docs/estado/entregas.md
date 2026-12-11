@@ -286,9 +286,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - A restauração cobre o último ajuste de nível confirmado da pessoa na mesma geração e revisão.
   - Resultado incerto consome cota e exige nova leitura do envio antes de outro ajuste.
-  - A política para desfazer quando a ACL é revogada ou muda entre o ajuste original e a restauração ainda precisa ser definida antes de expor desfazer no fluxo autorizado.
+  - A restauração explícita pelo operador administrador após revogação do músico ainda precisa ser integrada à sessão.
 - **Critério de promoção:** Passar no CI em Windows e Linux com frequência e desfazer pela CLI e registrar T10 autorizado com restauração observada
-- **Próximo passo:** Validar escala, valores fracionários, escopo, teto e restauração no T10 autorizado (PU-12, PU-19). Definir a política de desfazer após revogação antes de habilitar o fluxo de voz supervisionado.
+- **Próximo passo:** Detalhar e simular a restauração explícita por operador administrador quando o músico perde a concessão. Validar escala, valores fracionários, escopo, teto e restauração no T10 autorizado (PU-12, PU-19).
 
 ### SOUNDCRAFT-CONEXAO
 
@@ -918,9 +918,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-07 — fisico: Duas chamadas autorizadas no adapter a partir de 2883d35, alheias à sessão de mesa. jev-latest resolveu para jev-1.14.0 e retornou ajustar_violao_55 para o pedido explícito e sem_comando para o comentário fictício. HTTP 200 em 593 e 187 ms, 773 tokens de entrada no total. (`2883d35`)
   - 2026-12-09 — documental: Painel de uso mostrado pelo usuário para os últimos 30 dias exibe 9 requisições, 10.218 tokens e USD 0,00 no total exibido. O custo por pedido completo segue a medir.
 - **Limitações:**
-  - A amostra real cobre duas frases com uma pergunta Choice. Faltam uma avaliação representativa e a configuração da conta para uso recorrente.
+  - As duas chamadas reais cobrem uma escolha explícita e um comentário. A avaliação rotulada e o controle de gasto recorrente seguem na PU-04.
 - **Critério de promoção:** Executar bateria autorizada com a versão escolhida, estratégia de lote e medição de custo e latência
-- **Próximo passo:** Confirmar modelo, conta e limite de gasto, e autorizar a bateria com corpus fictício (PU-04).
+- **Próximo passo:** Autorizar a bateria rotulada com teto próprio. Registrar versão efetiva, latência, tokens e custo estimado. Conciliar o uso com o painel da organização e confirmar o controle de gasto recorrente (PU-04).
 
 ### LLM-PORTA
 
@@ -947,7 +947,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md)
 - **Limitações:**
   - Versão do modelo, autenticação e controle de gasto na conta ainda por confirmar
-- **Próximo passo:** Autorizar a bateria Jev com conta, modelo, corpus fictício e reserva de gasto (PU-04).
+- **Próximo passo:** Fechar o controle de gasto recorrente e autorizar a bateria Jev com corpus fictício, versão identificada e teto da execução (PU-04).
 
 ### RETORNO-TEXTO-ACL
 
@@ -1036,24 +1036,24 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-10 — teste_local: A porta devolve o ID de uma opção. O adapter constrói a pergunta Choice com o catálogo, verificada pelos testes com transporte simulado. (`test/aplicacao/composicao-escolha-comando-jev.test.js`)
   - 2026-12-10 — teste_local: A resposta do transporte Jev simulado acionou o envio configurado. Dúvida, ausência de comando, escolha inválida, mute indisponível e cancelamento não alteraram o nível. (`test/aplicacao/composicao-escolha-comando-jev.test.js`)
 - **Limitações:**
-  - Endpoint e modelo (jev-latest) provisórios até a PU-04.
-  - Nenhuma frase real foi avaliada com o Jev; acerto e latência dependem da PU-04 e do protocolo de T8.
+  - A composição usa jev-latest. A bateria da rota integrada com provedor real precisa de autorização e versão registrada (PU-04).
 - **Critério de promoção:** Após a fase 2, integrar à sessão de controle e aprovar cenários simulados de aumento, redução, desfazer, autorização, revisão e falhas; promover após bateria autorizada com Jev real e frases do piloto (PU-04).
-- **Próximo passo:** Confirmar o Jev e autorizar a bateria fictícia (PU-04). Antes de habilitar voz na sessão supervisionada, confirmar capacidade e escala na mesa (PU-01, PU-12) e a política de desfazer após revogação.
+- **Próximo passo:** Autorizar a bateria rotulada no Jev (PU-04). Antes da sessão supervisionada, integrar a restauração explícita pelo operador e confirmar capacidade e escala da mesa (PU-01, PU-12).
 
 ### PILOTO-REGISTRO
 
 - **Título:** Registro local dos acionamentos do piloto
 - **Nível/andamento:** simulado / proximo
 - **Depende de:** PILOTO-INTERPRETADOR
-- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/especificacoes/dominio/analise/registro-operacional.md](../especificacoes/dominio/analise/registro-operacional.md)
 - **Código:** [src/aplicacao/casos-de-uso/voz/registrar-pedido-simulado.js](../../src/aplicacao/casos-de-uso/voz/registrar-pedido-simulado.js)
 - **Testes:** [test/aplicacao/composicao-escolha-comando-jev.test.js](../../test/aplicacao/composicao-escolha-comando-jev.test.js)
 - **Critérios rastreados:** [REGISTRO-SIMULADO-POR-FRASE](../especificacoes/aplicacao/piloto-voz-retorno.md#registro-por-pedido-simulado)
 - **Evidências:**
   - 2026-12-10 — teste_local: A porta recebeu um evento por frase concluída, inclusive recusas e cancelamento, sem corpo do provedor ou texto. Falha de registro preservou o resultado e não repetiu o efeito. (`test/aplicacao/composicao-escolha-comando-jev.test.js`)
-- **Critério de promoção:** Validar a porta em CI. Após decisão PU-07, verificar gravação local e expurgo com dados fictícios, incluindo falhas de escrita e reinício.
-- **Próximo passo:** Confirmar acesso, retenção e expurgo (PU-07) antes de ligar a persistência JSONL ao acionamento real.
+  - 2026-12-11 — documental: O usuário definiu histórico e análise como domínio com acesso pela ACL comum. O contrato versionado dos registros e parâmetros de consulta está proposto. (`docs/especificacoes/dominio/analise/registro-operacional.md`)
+- **Critério de promoção:** Validar gravação, consulta e análise pela ACL comum com dados fictícios, inclusive recusa, falha de escrita e reinício. Aplicar expurgo conforme PU-07.
+- **Próximo passo:** Consolidar o contrato do domínio, mapa de concessões da ACL comum e formatos de consulta e análise. Confirmar papéis adicionais, retenção e expurgo antes de ativar persistência JSONL (PU-07).
 
 ### TRANSCRICAO-MOTOR-REAL
 
@@ -1159,8 +1159,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Cadastro em contexto de operador local. Via com mapeamento pendente é uma preferência gravada, sem resolução de AUX.
   - Uma interrupção abrupta pode deixar a trava de escrita local para verificação do operador.
 - **Critério de promoção:** Passar no CI em Windows e Linux com registro e recuperação de escolhas pelo executável e recusa de conflitos.
-- **Próximo passo:** Registrar fontes e níveis desejados por músico e compor a operação de ajuste pelo mesmo caso de uso.
-- **Bloqueio:** O próximo passo exige os dados do piloto: músicos, canais, AUX de retorno, fontes e teto de nível (PU-21).
+- **Próximo passo:** Derivar os retornos da configuração validada do piloto e ligar à escolha local (PU-21).
+- **Bloqueio:** Os dois músicos foram informados como cadastrados em JSON. Falta identificar ou completar os vínculos de canal, AUX, fontes e teto no arquivo que alimentará o piloto (PU-21).
 
 ### EXECUTOR-MUTE-ENVIO
 
@@ -1288,7 +1288,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-06 — teste_local: O processo da CLI carregou arquivo fictício com canal 4 e AUX 3 e o peer recebeu somente escritas daquele envio. Teto e frequência vieram do arquivo validado. (`test/interfaces/cli-controle-e2e.test.js`)
   - 2026-12-07 — teste_local: Com conexão bloqueada no processo, validar-config exibiu pares e travas em texto e JSON, distinguindo falha de leitura, de JSON, de campo ou de biblioteca sem expor valores inválidos. (`test/interfaces/cli-catalogo.test.js`)
 - **Critério de promoção:** Passar no CI em Windows e Linux com validação offline e controle do retorno com arquivo fictício e WebSocket local
-- **Próximo passo:** Validar o arquivo preenchido assim que os dados do piloto chegarem (PU-21).
+- **Próximo passo:** Localizar a configuração de piloto com os dois músicos informados. Se vier do cadastro local, projetar os campos e conferir canal, AUX, fontes autorizadas e teto no validador offline (PU-21).
 
 ### CADASTRO-INSTALACAO-JSON
 
@@ -1303,8 +1303,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - A porta registra um documento por arquivo. A publicação exclusiva exige suporte a hard links no sistema de arquivos de destino.
 - **Critério de promoção:** Executar no CI em Windows e Linux o registro exclusivo concorrente e a leitura do mesmo documento pelo executável.
-- **Próximo passo:** Usar a consulta de opções para definir e registrar o vínculo de equipamento e retorno de cada músico.
-- **Bloqueio:** O próximo passo exige os dados do piloto: músicos, canais, AUX de retorno, fontes e teto de nível (PU-21).
+- **Próximo passo:** Identificar a correspondência entre o cadastro JSON e a configuração dos dois músicos do piloto (PU-21).
+- **Bloqueio:** Os dois músicos foram informados como cadastrados em JSON. Falta identificar ou completar os vínculos de canal, AUX, fontes e teto no arquivo que alimentará o piloto (PU-21).
 
 ### INSTALADOR
 

@@ -64,7 +64,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
   - [retorno-texto-acl.md](especificacoes/aplicacao/retorno-texto-acl.md) — 100% (2/2)
   - **mesa/** — 100% (1/1)
     - [mute-contribuicoes.md](especificacoes/aplicacao/mesa/mute-contribuicoes.md) — 100% (1/1)
-- **dominio/** — 71,4% (15/21)
+- **dominio/** — 72,7% (16/22)
   - [formato.md](especificacoes/dominio/formato.md) — 100% (1/1)
   - [indice.md](especificacoes/dominio/indice.md) — Sem entrega vinculada
   - [inventario-metodos.md](especificacoes/dominio/inventario-metodos.md) — Sem entrega vinculada
@@ -73,6 +73,8 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [gestao-acesso.md](especificacoes/dominio/acesso/gestao-acesso.md) — 100% (3/3)
     - [permissao.md](especificacoes/dominio/acesso/permissao.md) — 100% (2/2)
     - [regra-acesso.md](especificacoes/dominio/acesso/regra-acesso.md) — 100% (1/1)
+  - **analise/** — 100% (1/1)
+    - [registro-operacional.md](especificacoes/dominio/analise/registro-operacional.md) — 100% (1/1)
   - **equipamentos/** — 100% (2/2)
     - [equipamento-conector.md](especificacoes/dominio/equipamentos/equipamento-conector.md) — 100% (2/2)
     - [equipamento-entrada.md](especificacoes/dominio/equipamentos/equipamento-entrada.md) — 100% (1/1)
