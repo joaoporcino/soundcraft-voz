@@ -205,7 +205,7 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
   if (arquivo && !inicializando) {
     const versao = db.prepare('PRAGMA user_version').get()?.user_version;
     const identidade = db.prepare("SELECT identidade, versao FROM _soundcraft_identidade").all();
-    if (![2, 3].includes(versao) || identidade.length !== 1 || identidade[0].identidade !== 'soundcraft-banco-local-v' + versao
+    if (![2, 3, 4].includes(versao) || identidade.length !== 1 || identidade[0].identidade !== 'soundcraft-banco-local-v' + versao
         || identidade[0].versao !== versao) {
       throw new Error('banco em arquivo deve ter versão reconhecida antes de inicializar o adapter');
     }
@@ -470,6 +470,48 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
       return retrato === undefined ? undefined : copiar(retrato);
     },
 
+    papeisDaPessoaNoEvento(evento, pessoa) {
+      const papeis = db.prepare(`SELECT DISTINCT papel_id FROM ${T_PAPEL} AS atribuicao
+        JOIN ${T_PARTICIPANTE} AS participante
+        ON participante.evento_id = atribuicao.evento_id AND participante.id = atribuicao.participante_id
+        WHERE participante.evento_id = ? AND participante.pessoa_id = ? ORDER BY papel_id`);
+      return papeis.all(evento, pessoa).map(({ papel_id }) => papel_id);
+    },
+
+    usaEquipamento(evento, equipamento) {
+      return db.prepare(`SELECT 1 FROM ${T_USO} WHERE evento_id = ? AND equipamento_id = ?`)
+        .get(evento, equipamento) !== undefined;
+    },
+
+    pessoaEhUltimaComPapel(pessoa, papel) {
+      const atribuicoes = db.prepare(`SELECT DISTINCT participante.evento_id FROM ${T_PAPEL} AS atribuicao
+        JOIN ${T_PARTICIPANTE} AS participante
+        ON participante.evento_id = atribuicao.evento_id AND participante.id = atribuicao.participante_id
+        WHERE participante.pessoa_id = ? AND atribuicao.papel_id = ?`).all(pessoa, papel);
+      return atribuicoes.some(({ evento_id }) => !consultar(evento_id).participantes.some((item) =>
+        item.pessoa !== pessoa && item.papeis.includes(papel) && !estaInativo(db, "pessoa", item.pessoa)));
+    },
+
+    restaurarPapelOperador(evento, pessoa, papel) {
+      return transacionar(db, () => {
+        const atual = consultar(evento);
+        if (!atual) throw new RangeError("evento não encontrado");
+        if (estaInativo(db, "pessoa", pessoa) || !db.prepare(`SELECT 1 FROM ${T_PESSOA} WHERE id = ?`).get(pessoa)) {
+          throw new RangeError("pessoa ausente ou inativa");
+        }
+        if (atual.participantes.some((item) => item.papeis.includes(papel) && !estaInativo(db, "pessoa", item.pessoa))) {
+          return false;
+        }
+        const encontrados = atual.participantes.filter((item) => item.pessoa === pessoa);
+        if (encontrados.length > 1) throw new RangeError("participação ambígua");
+        const participante = encontrados[0];
+        const id = participante?.id ?? evento + "-" + pessoa;
+        if (!participante) inserirParticipante.run(id, evento, pessoa, atual.participantes.length);
+        inserirPapel.run(evento, id, papel, participante?.papeis.length ?? 0);
+        return true;
+      });
+    },
+
     listarEventos() {
       return db.prepare(`SELECT id FROM ${T_EVENTO} ORDER BY id`).all().map(({ id }) => id);
     },
@@ -501,13 +543,18 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
       });
     },
 
-    removerParticipante(eventoId, participanteId) {
+    removerParticipante(eventoId, participanteId, { protegerPapel } = {}) {
       const id = texto(eventoId, 'id do evento');
       const participante = texto(participanteId, 'id do participante');
       return transacionar(db, () => {
         const atual = consultar(id);
         if (atual === undefined) throw new RangeError('evento não encontrado');
-        if (!atual.participantes.some(item => item.id === participante)) throw new RangeError('participante não encontrado');
+        const alvo = atual.participantes.find((item) => item.id === participante);
+        if (!alvo) throw new RangeError("participante não encontrado");
+        if (protegerPapel && alvo.papeis.includes(protegerPapel) && !atual.participantes.some((item) =>
+          item.id !== participante && item.papeis.includes(protegerPapel) && !estaInativo(db, "pessoa", item.pessoa))) {
+          throw new RangeError("ultimo_administrador");
+        }
         db.prepare(`UPDATE ${T_USO} SET participante_id = NULL WHERE evento_id = ? AND participante_id = ?`).run(id, participante);
         db.prepare(`DELETE FROM ${T_PAPEL} WHERE evento_id = ? AND participante_id = ?`).run(id, participante);
         db.prepare(`DELETE FROM ${T_PARTICIPANTE} WHERE evento_id = ? AND id = ?`).run(id, participante);
@@ -599,3 +646,5 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
     },
   });
 }
+
+export { T_EVENTO, T_REVISAO, emSnapshot, lerRevisao, transacionar };

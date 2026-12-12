@@ -1,3 +1,4 @@
+import { ID_PAPEL_ADMINISTRADOR } from '../dominio/acesso/perfis.js';
 import { ALVO_HISTORICO, CONSULTAR_HISTORICO } from "../dominio/analise/registro-operacional.js";
 import { RESTAURAR_ENVIO_PILOTO } from "../dominio/mesa/restauracao-retorno.js";
 import { criarCatalogoGestaoCadastros } from './catalogo-gestao-cadastros.js';
@@ -12,7 +13,7 @@ import { criarCatalogoGestaoCadastros } from './catalogo-gestao-cadastros.js';
  *   eventos, pessoas e equipamentos;
  * - administrador (o operador de som): herda do dirigente e acrescenta volume e mute de canal e toda a gestão.
  */
-export const PAPEL_ADMINISTRADOR = Object.freeze({ id: 'administrador', codigo: 'administrador', nome: 'Administrador' });
+export const PAPEL_ADMINISTRADOR = Object.freeze({ id: ID_PAPEL_ADMINISTRADOR, codigo: ID_PAPEL_ADMINISTRADOR, nome: 'Administrador' });
 export const PAPEL_DIRIGENTE = Object.freeze({ id: 'dirigente', codigo: 'dirigente', nome: 'Dirigente' });
 
 const OPERACOES_ENVIO = Object.freeze(['mute_envio_mesa', 'nivel_envio_mesa']);
@@ -41,7 +42,10 @@ function alvoCanal(alvo) {
 function permissoesGestao(grupos) {
   const catalogo = criarCatalogoGestaoCadastros();
   return catalogo
-    .filter((operacao) => grupos === null || grupos.includes(operacao.exposicao.cli.caminho[0]))
+    .filter((operacao) => {
+      const [grupo] = operacao.exposicao.cli.caminho;
+      return grupo !== "acl" && (grupos === null || grupos.includes(grupo));
+    })
     .map((operacao) => ({ permissao: `gestao_${operacao.id}`, escopo: { cadastro: operacao.exposicao.cli.caminho[0] } }));
 }
 
@@ -97,4 +101,13 @@ export function semearPerfisIniciais({ banco, ...dados }) {
   let novas = 0;
   for (const regra of regras) if (banco.acesso.conceder(regra)) novas += 1;
   return novas;
+}
+
+/** Chamado apenas pela composição local do instalador após validar a identidade de recuperação. */
+export function recuperarAdministradorDoEvento({ banco, evento, pessoa }) {
+  if (!texto(evento) || !texto(pessoa)) throw new TypeError("evento e pessoa devem ser informados");
+  if (!banco.pessoas.consultarPapel(ID_PAPEL_ADMINISTRADOR)) {
+    banco.pessoas.cadastrarPapel({ ...PAPEL_ADMINISTRADOR });
+  }
+  return banco.eventos.restaurarPapelOperador(evento, pessoa, ID_PAPEL_ADMINISTRADOR);
 }

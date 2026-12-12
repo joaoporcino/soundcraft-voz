@@ -15,8 +15,13 @@ import {
   criarRepositorioConexaoMesa, criarTabelaConexaoMesa, TABELA_CONEXAO_MESA, verificarTabelaConexaoMesa,
 } from './repositorio-conexao-mesa-sqlite.js';
 
-const VERSAO_ANTERIOR = 2;
-const VERSAO = 3;
+import {
+  criarRepositorioEtapasEvento, criarTabelaEtapasEvento, TABELA_ETAPAS_EVENTO, verificarTabelaEtapasEvento,
+} from './repositorio-etapas-evento-sqlite.js';
+
+const VERSAO_BASE = 2;
+const VERSAO_CONEXAO = 3;
+const VERSAO = 4;
 const identidadeEsquema = (versao) => 'soundcraft-banco-local-v' + versao;
 const versaoBanco = (db) => db.prepare('PRAGMA user_version').get().user_version;
 const META = '_soundcraft_identidade';
@@ -46,21 +51,24 @@ function inicializar(db, esquema) {
   criarPersistenciaEventosSQLite(db, { inicializando: true });
   criarPersistenciaAcessoSQLite(db);
   criarTabelaConexaoMesa(db);
+  criarTabelaEtapasEvento(db);
   db.exec(`CREATE TABLE ${META} (identidade TEXT NOT NULL, versao INTEGER NOT NULL)`);
   db.prepare(`INSERT INTO ${META} VALUES (?, ?)`).run(identidadeEsquema(VERSAO), VERSAO);
   db.exec(`PRAGMA user_version=${VERSAO}`);
-  if (JSON.stringify(nomesTabelas(db)) !== JSON.stringify([...esquema.tabelas, META, TABELA_CONEXAO_MESA].sort())) {
+  if (JSON.stringify(nomesTabelas(db)) !== JSON.stringify([...esquema.tabelas, META, TABELA_CONEXAO_MESA, TABELA_ETAPAS_EVENTO].sort())) {
     throw new Error('schema inicial inesperado');
   }
 }
 function validar(db, esquema) {
   verificarAttach(db);
   const versao = versaoBanco(db);
-  if (![VERSAO_ANTERIOR, VERSAO].includes(versao)) throw new Error('identidade ou versão do banco incompatível');
+  if (![VERSAO_BASE, VERSAO_CONEXAO, VERSAO].includes(versao)) throw new Error('identidade ou versão do banco incompatível');
   const esperado = [...esquema.tabelas, META];
-  if (versao === VERSAO) esperado.push(TABELA_CONEXAO_MESA);
+  if (versao >= VERSAO_CONEXAO) esperado.push(TABELA_CONEXAO_MESA);
+  if (versao === VERSAO) esperado.push(TABELA_ETAPAS_EVENTO);
   if (JSON.stringify(nomesTabelas(db)) !== JSON.stringify(esperado.sort())) throw new Error('conjunto de tabelas incompatível');
-  if (versao === VERSAO) verificarTabelaConexaoMesa(db);
+  if (versao >= VERSAO_CONEXAO) verificarTabelaConexaoMesa(db);
+  if (versao === VERSAO) verificarTabelaEtapasEvento(db);
   const triggers = db.prepare("SELECT name, sql FROM sqlite_schema WHERE type='trigger' ORDER BY name").all();
   if (triggers.length !== esquema.triggers.length || triggers.some((trigger, index) =>
     trigger.name !== esquema.triggers[index].name
@@ -71,6 +79,14 @@ function validar(db, esquema) {
   if (meta.length !== 1 || meta[0].identidade !== identidadeEsquema(versao) || meta[0].versao !== versao) throw new Error('identidade ou versão do banco incompatível');
   if (db.prepare('PRAGMA integrity_check').all().some(r => r.integrity_check !== 'ok')
       || db.prepare('PRAGMA foreign_key_check').all().length) throw new Error('integridade SQLite inválida');
+}
+
+function migrarAte(db, destino) {
+  const origem = versaoBanco(db);
+  if (origem < VERSAO_CONEXAO && destino >= VERSAO_CONEXAO) criarTabelaConexaoMesa(db);
+  if (origem < VERSAO && destino === VERSAO) criarTabelaEtapasEvento(db);
+  db.prepare(`UPDATE ${META} SET identidade = ?, versao = ?`).run(identidadeEsquema(destino), destino);
+  db.exec(`PRAGMA user_version=${destino}`);
 }
 
 const OPCOES_STAT = { bigint: true };
@@ -154,12 +170,11 @@ export function criarBancoLocalSQLite(caminho, { criar = false, antesDeAbrir } =
     const repositorioEventos = criarPersistenciaEventosSQLite(db);
     const equipamentos = criarPersistenciaEquipamentosSQLite(db);
     const conexaoMesa = criarRepositorioConexaoMesa({
-      db, equipamentos, esquemaDisponivel: () => versaoBanco(db) === VERSAO,
-      migrar() {
-        criarTabelaConexaoMesa(db);
-        db.prepare(`UPDATE ${META} SET identidade = ?, versao = ?`).run(identidadeEsquema(VERSAO), VERSAO);
-        db.exec(`PRAGMA user_version=${VERSAO}`);
-      },
+      db, equipamentos, esquemaDisponivel: () => versaoBanco(db) >= VERSAO_CONEXAO,
+      migrar: () => migrarAte(db, VERSAO_CONEXAO),
+    });
+    const etapas = criarRepositorioEtapasEvento({
+      db, esquemaDisponivel: () => versaoBanco(db) === VERSAO, migrar: () => migrarAte(db, VERSAO),
     });
     const pessoas = criarPersistenciaPessoasSQLite(db);
     const equipes = criarPersistenciaEquipesSQLite(db);
@@ -169,6 +184,7 @@ export function criarBancoLocalSQLite(caminho, { criar = false, antesDeAbrir } =
     return Object.freeze({
       db,
       eventos: repositorioEventos,
+      etapas,
       equipamentos,
       conexaoMesa,
       pessoas,

@@ -161,25 +161,33 @@ export function criarPersistenciaAcessoSQLite(db) {
     });
   }
 
+  function alterar(acao, regra) {
+    const { papel, permissao, contexto, escopo } = validarRegra(regra);
+    const comando = acao === "conceder" ? inserir : remover;
+    const mudou = comando.run(papel, permissao, contexto, JSON.stringify(escopo)).changes === 1;
+    if (mudou) avancarRevisao();
+    return mudou;
+  }
+
   return Object.freeze({
-    conceder(regra) {
-      const valores = validarRegra(regra);
-      const serializado = JSON.stringify(valores.escopo);
-      return transacao(db, 'BEGIN IMMEDIATE', () => {
-        const mudou = inserir.run(valores.papel, valores.permissao, valores.contexto, serializado).changes === 1;
-        if (mudou) avancarRevisao();
-        return mudou;
+    administrar(acao, resolverPedido) {
+      if (!["consultar", "conceder", "revogar"].includes(acao)) throw new TypeError("ação inválida");
+      return transacao(db, acao === "consultar" ? "BEGIN" : "BEGIN IMMEDIATE", () => {
+        const pedido = resolverPedido();
+        if (pedido.estado) return pedido;
+        const revisao = lerRevisao();
+        if (acao === "consultar") return { estado: "consultado", evento: pedido.filtro.contexto, revisao, regras: listarLinhas(pedido.filtro) };
+        if (pedido.revisao !== revisao) return { estado: "recusado", motivo: "conflito_revisao" };
+        const mudou = alterar(acao, pedido.regra);
+        return { estado: mudou ? "alterada" : "inalterada", revisao: lerRevisao() };
       });
+    },
+    conceder(regra) {
+      return transacao(db, 'BEGIN IMMEDIATE', () => alterar('conceder', regra));
     },
 
     revogar(regra) {
-      const valores = validarRegra(regra);
-      const serializado = JSON.stringify(valores.escopo);
-      return transacao(db, 'BEGIN IMMEDIATE', () => {
-        const mudou = remover.run(valores.papel, valores.permissao, valores.contexto, serializado).changes === 1;
-        if (mudou) avancarRevisao();
-        return mudou;
-      });
+      return transacao(db, 'BEGIN IMMEDIATE', () => alterar('revogar', regra));
     },
 
     listar(filtro) {

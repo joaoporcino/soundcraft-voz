@@ -43,7 +43,7 @@ function operacaoEdicaoInstalacao(id, caminho, descricao, parametros, editar) {
 
 export function criarCatalogoOperacoesPiloto({
   observar, validarConfig, simularAjuste, simularSessao, controlarRetorno, testarJevRetorno, erroUsoObservacao,
-  registrarInstalacao, lerInstalacao, opcoesRetorno,
+  registrarInstalacao, lerInstalacao, opcoesRetorno, simularTrocaEtapa,
   registrarMusico, escolherRetorno, consultarEscolha,
   transcreverAudio, interpretarRetorno, consultarRegistro,
 }) {
@@ -96,6 +96,13 @@ export function criarCatalogoOperacoesPiloto({
         parametro("prazo-ms", "inteiro", "Prazo para cada etapa em milissegundos.", prazo),
         parametro("autorizar-jev", "booleano", "Autoriza uma chamada Jev com a frase desta invocação."),
       ], testarJevRetorno),
+    operacaoPiloto("simular_troca_etapa", ["evento", "etapa", "simular-troca"],
+      "Exercita a troca de etapa com configurações fictícias.", [
+        parametro("evento", "texto", "Identificador do evento das etapas."),
+        parametro("id", "texto", "Identificador da etapa de destino."),
+        parametro("anterior", "texto", "Última etapa confirmada, quando houver.", opcional),
+        parametro("arquivo", "texto", "Cenário JSON da simulação."),
+      ], simularTrocaEtapa),
     operacaoPiloto("registrar_instalacao", ["instalacao", "registrar"],
       "Registra o cadastro da instalação em um arquivo novo.", [
         parametro("arquivo", "texto", "Caminho do cadastro JSON de origem."),

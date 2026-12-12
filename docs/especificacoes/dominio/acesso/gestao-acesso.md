@@ -2,14 +2,12 @@
 nome: "Gestão de acesso"
 resumo: "Decisões e limites do modelo proposto de permissões por papéis e contexto de evento."
 status: "em_construcao"
-ultima_alteracao: "2026-12-11"
+ultima_alteracao: "2026-12-12"
 links_referencia: ["permissao.md", "regra-acesso.md", "../eventos/evento.md", "../eventos/participante-evento.md", "../pessoas/papel.md"]
 ---
 ## Situação atual
 
-- Estado: Modelo proposto; há avaliador de concessões, spike SQLite isolado, projeção pura de campos e experimento interno de manutenção administrativa, sem autenticação, política administrativa real, persistência de produção ou proteção geral.
-- Integração: Relaciona papel e participante do evento a permissões e regras propostas; não altera as proteções atualmente implementadas no serviço e interfaces.
-- Validação: Testes do avaliador, projeção, manutenção administrativa e repositório/revisões transacionais em SQLite `:memory:`; não validam hierarquia ou ACL administrativa real, identidade, arquivo de produção, migração, filtros, exportações ou segurança das interfaces.
+- Entregas: ACL-CONCESSOES, PERSIST-ACESSO, ACL-CAMPOS
 
 Uma integração experimental de teste poderá compor um vínculo explícito de principal a pessoa, papéis efetivos persistidos de um participante único no evento, concessões ACL SQLite e mesa simulada. O vínculo de identidade é fixture, não autenticação ou vínculo real de microfone; ausência, ambiguidade ou falha de resolução devem negar. Papéis habituais da equipe não são papéis ativos por inferência. Esta composição não comprova transação comum entre evento, ACL e mesa, nem autoriza operação real.
 
@@ -38,6 +36,16 @@ Decididos pelo usuário em 2026-12-09 e oferecidos pelo instalador. A hierarquia
 | Administrador (o operador de som) | O do dirigente, volume e mute de canal, toda a gestão, consulta ao histórico do evento e restauração administrativa nos envios concedidos. |
 
 A ACL casa o escopo por igualdade; por isso a herança é materializada no momento da semeadura, alvo a alvo (`src/aplicacao/perfis-iniciais.js`). O músico recebe concessões por papel próprio, com os alvos do seu auxiliar vindos do cadastro da instalação (PU-21). O primeiro administrador é criado pelo script de instalação, ainda inexistente; a escolha do canal associado ao administrador ocorre no instalador. No recorte inicial, o operador de som com perfil administrador é o usuário da CLI. A implementação atual da gestão de cadastros se apoia no operador local fornecido pela composição.
+
+## Administração local de concessões
+
+A gestão pela CLI é reservada à pessoa ativa com papel `administrador` na escala do evento selecionado, conforme PU-23. A identidade vem do operador local configurado. O evento vem da seleção persistida. A alteração recebe o evento esperado, o papel alvo e a permissão operacional com seu escopo. Se a seleção mudar, a revisão da consulta não vale para o novo evento. Sem operador ou evento escolhido, ou se o operador tiver papel em outro evento, recusar.
+
+- `acl consultar --papel ID` devolve o evento atual, as regras do papel e a revisão da ACL. Cada alteração exige o ID desse evento e a revisão em `--revisao N`. Repetir uma alteração com a revisão atual retorna `inalterada` e conserva a revisão.
+- `acl conceder` e `acl revogar` aceitam `--evento ID --papel ID --permissao OPERACAO --mesa ID --canal ID --revisao N`. Para `mute_envio_mesa` e `nivel_envio_mesa`, exigir também `--saida ID`. Para `mute_canal_mesa` e `nivel_canal_mesa`, recusar `--saida`. A concessão exige uma mesa ativa vinculada ao evento. A revogação remove a variante exata, inclusive quando o alvo deixou de participar do evento.
+- A administração é inerente ao papel `administrador` no evento, que é reservado ao instalador. A CLI de ACL não altera concessões desse papel nem delega permissões administrativas, de histórico ou de restauração. Os comandos gerais de cadastro protegem a definição do papel reservado e sua atribuição. Também recusam inativar ou retirar da escala o último administrador ativo.
+- A seleção do evento, o papel do operador, a revisão e as referências são conferidos no mesmo snapshot SQLite da consulta ou alteração. A alteração da regra e de sua revisão ocorre em uma transação de escrita. Recusa, conflito ou erro não publicam uma alteração parcial.
+- A recuperação é uma operação do instalador sobre pessoa ativa e evento existente sem administrador ativo. Ela recompõe o papel na escala do evento. A recuperação é chamada pela porta de instalação local; a integração com o script e as credenciais de instalação depende da PU-06.
 
 ## Estruturas propostas
 

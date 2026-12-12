@@ -52,7 +52,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [CADASTRO-EQUIPAMENTOS](#cadastro-equipamentos) | Cadastro local e exclusão de equipamentos | ci | pausado |
-| [CADASTRO-EVENTOS](#cadastro-eventos) | Cadastro local de eventos e participantes | ci | pausado |
+| [CADASTRO-EVENTOS](#cadastro-eventos) | Cadastro local de eventos e participantes | ci | proximo |
 | [CADASTRO-PESSOAS-EQUIPES](#cadastro-pessoas-equipes) | Cadastro local de pessoas e equipes | ci | pausado |
 | [DOMINIO-EQUIPAMENTOS](#dominio-equipamentos) | Domínio de equipamentos, funções de áudio e portas | ci | pausado |
 | [DOMINIO-EVENTOS](#dominio-eventos) | Domínio de participante e uso de equipamento no evento | ci | pausado |
@@ -556,9 +556,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** ci / pausado
 - **Depende de:** PERSIST-ACESSO
 - **Especificação:** [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md), [docs/especificacoes/dominio/acesso/permissao.md](../especificacoes/dominio/acesso/permissao.md), [docs/especificacoes/dominio/acesso/regra-acesso.md](../especificacoes/dominio/acesso/regra-acesso.md)
-- **Código:** [src/dominio/acesso/avaliar-concessao.js](../../src/dominio/acesso/avaliar-concessao.js), [src/aplicacao/acesso-concessoes.js](../../src/aplicacao/acesso-concessoes.js), [src/aplicacao/administrar-acesso-concessoes.js](../../src/aplicacao/administrar-acesso-concessoes.js), [src/aplicacao/acesso-local-persistido.js](../../src/aplicacao/acesso-local-persistido.js), [src/aplicacao/perfis-iniciais.js](../../src/aplicacao/perfis-iniciais.js)
-- **Testes:** [test/dominio/acesso/avaliar-concessao.test.js](../../test/dominio/acesso/avaliar-concessao.test.js), [test/aplicacao/acesso-concessoes.test.js](../../test/aplicacao/acesso-concessoes.test.js), [test/aplicacao/administrar-acesso-concessoes.test.js](../../test/aplicacao/administrar-acesso-concessoes.test.js), [test/integracoes/revisao-acl-e2e.test.js](../../test/integracoes/revisao-acl-e2e.test.js), [test/aplicacao/acesso-local-persistido.test.js](../../test/aplicacao/acesso-local-persistido.test.js), [test/aplicacao/perfis-iniciais.test.js](../../test/aplicacao/perfis-iniciais.test.js), [test/interfaces/cli-registro-piloto-e2e.test.js](../../test/interfaces/cli-registro-piloto-e2e.test.js), [test/interfaces/cli-restauracao-piloto-e2e.test.js](../../test/interfaces/cli-restauracao-piloto-e2e.test.js)
-- **Critérios rastreados:** [PERFIS-ACL-DO-HISTORICO](../especificacoes/dominio/acesso/gestao-acesso.md#perfis-iniciais-pu-05), [CONCESSAO-DO-ADMIN-NA-RESTAURACAO](../especificacoes/dominio/acesso/gestao-acesso.md#perfis-iniciais-pu-05)
+- **Código:** [src/dominio/acesso/avaliar-concessao.js](../../src/dominio/acesso/avaliar-concessao.js), [src/aplicacao/acesso-concessoes.js](../../src/aplicacao/acesso-concessoes.js), [src/aplicacao/administrar-acesso-concessoes.js](../../src/aplicacao/administrar-acesso-concessoes.js), [src/aplicacao/acesso-local-persistido.js](../../src/aplicacao/acesso-local-persistido.js), [src/aplicacao/perfis-iniciais.js](../../src/aplicacao/perfis-iniciais.js), [src/aplicacao/administracao-acl-local.js](../../src/aplicacao/administracao-acl-local.js), [src/dominio/acesso/perfis.js](../../src/dominio/acesso/perfis.js)
+- **Testes:** [test/dominio/acesso/avaliar-concessao.test.js](../../test/dominio/acesso/avaliar-concessao.test.js), [test/aplicacao/acesso-concessoes.test.js](../../test/aplicacao/acesso-concessoes.test.js), [test/aplicacao/administrar-acesso-concessoes.test.js](../../test/aplicacao/administrar-acesso-concessoes.test.js), [test/integracoes/revisao-acl-e2e.test.js](../../test/integracoes/revisao-acl-e2e.test.js), [test/aplicacao/acesso-local-persistido.test.js](../../test/aplicacao/acesso-local-persistido.test.js), [test/aplicacao/perfis-iniciais.test.js](../../test/aplicacao/perfis-iniciais.test.js), [test/interfaces/cli-registro-piloto-e2e.test.js](../../test/interfaces/cli-registro-piloto-e2e.test.js), [test/interfaces/cli-restauracao-piloto-e2e.test.js](../../test/interfaces/cli-restauracao-piloto-e2e.test.js), [test/interfaces/cli-administracao-acl-e2e.test.js](../../test/interfaces/cli-administracao-acl-e2e.test.js)
+- **Critérios rastreados:** [PERFIS-ACL-DO-HISTORICO](../especificacoes/dominio/acesso/gestao-acesso.md#perfis-iniciais-pu-05), [CONCESSAO-DO-ADMIN-NA-RESTAURACAO](../especificacoes/dominio/acesso/gestao-acesso.md#perfis-iniciais-pu-05), [AUTORIDADE-ADMINISTRATIVA-DO-EVENTO](../especificacoes/dominio/acesso/gestao-acesso.md#administra%C3%A7%C3%A3o-local-de-concess%C3%B5es)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Escopo exato, papéis do participante persistido, revogação e revisão local com ACL injetada
@@ -566,12 +566,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216))
   - 2026-12-09 — teste_local: Perfis iniciais do PU-05 (administrador, dirigente e músico com herança) materializados na ACL por semeadura idempotente; 6 testes cobrem o que cada perfil pode e não pode
   - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572))
+  - 2026-12-12 — teste_local: Consulta, concessão, repetição idempotente e revogação pela CLI em evento temporário. Recusa por papel, revisão, contexto, escopo e tentativa de retirar o último administrador. Recuperação exercitada pela porta do instalador. (`test/interfaces/cli-administracao-acl-e2e.test.js`)
 - **Limitações:**
   - Os alvos do auxiliar de cada músico vêm do cadastro da instalação (PU-21); sem eles só administrador e dirigente têm concessões
   - A semeadura é por evento e materializa a herança; mudar um perfil exige semear de novo
   - O script de instalação que cria o primeiro administrador ainda não existe
-- **Critério de promoção:** CI verde em Windows e Linux; concessões de músico derivadas do cadastro da instalação
-- **Próximo passo:** Receber os dados do piloto (PU-21) para derivar as concessões de cada músico; ligar a semeadura ao script de instalação
+- **Critério de promoção:** Rodar no CI os cenários da administração local de concessões. Derivar os alvos dos músicos da instalação após PU-21.
+- **Próximo passo:** Ligar a chamada de recuperação ao instalador e à identidade prevista na PU-06. Receber os dados do piloto (PU-21) para derivar as concessões dos músicos.
 
 ### CADASTRO-EQUIPAMENTOS
 
@@ -592,17 +593,21 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### CADASTRO-EVENTOS
 
 - **Título:** Cadastro local de eventos e participantes
-- **Nível/andamento:** ci / pausado
+- **Nível/andamento:** ci / proximo
 - **Depende de:** DOMINIO-EVENTOS
 - **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md), [docs/especificacoes/dominio/eventos/etapa.md](../especificacoes/dominio/eventos/etapa.md)
-- **Código:** [src/aplicacao/eventos-memoria.js](../../src/aplicacao/eventos-memoria.js)
-- **Testes:** [test/aplicacao/eventos-memoria.test.js](../../test/aplicacao/eventos-memoria.test.js)
+- **Código:** [src/aplicacao/eventos-memoria.js](../../src/aplicacao/eventos-memoria.js), [src/aplicacao/simular-troca-etapa.js](../../src/aplicacao/simular-troca-etapa.js)
+- **Testes:** [test/aplicacao/eventos-memoria.test.js](../../test/aplicacao/eventos-memoria.test.js), [test/interfaces/cli-etapas-evento-e2e.test.js](../../test/interfaces/cli-etapas-evento-e2e.test.js)
+- **Critérios rastreados:** [TROCA-SIMULADA-APOS-FALHA](../especificacoes/dominio/eventos/etapa.md#troca-de-etapa-em-simula%C3%A7%C3%A3o)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-12-12 — teste_local: CLI exercitou listar, consultar, criar, renomear e excluir etapa sem vínculos, com recusa por evento, papel e revisão. (`test/interfaces/cli-etapas-evento-e2e.test.js`)
+  - 2026-12-12 — teste_local: A troca simulada ordenou as posições, continuou após falha ou efeito indeterminado e preservou a etapa anterior e os efeitos observados. Confirmou a nova etapa com sucesso integral e recusou posição duplicada. (`test/interfaces/cli-etapas-evento-e2e.test.js`)
 - **Limitações:**
-  - Etapas e aplicação de configurações da mesa na troca de etapa sem contrato completo
-- **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir
-- **Próximo passo:** Definir falhas na troca de etapa antes de implementar etapas
+  - O cadastro persistido de etapa guarda ID, evento e nome. As associações com participantes e configurações reais dependem dos contratos dessas referências.
+  - A simulação usa vínculos fictícios e publica a etapa confirmada sem registrar uma etapa operacional no SQLite.
+- **Critério de promoção:** Aprovar no CI o cadastro local, a ordenação explícita e os cenários de falha parcial e efeito incerto da troca simulada.
+- **Próximo passo:** Validar cadastro e troca simulada no CI. Para integrar configurações reais, resolver capacidade, identificação de alvos e recuperação com os ensaios da PU-11.
 
 ### CADASTRO-PESSOAS-EQUIPES
 
@@ -662,10 +667,10 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 - **Título:** Banco local SQLite em arquivo
 - **Nível/andamento:** ci / bloqueado
-- **Especificação:** [docs/arquitetura.md](../arquitetura.md)
+- **Especificação:** [docs/arquitetura.md](../arquitetura.md), [docs/especificacoes/dominio/eventos/etapa.md](../especificacoes/dominio/eventos/etapa.md)
 - **Código:** [src/integracoes/banco-local-sqlite.js](../../src/integracoes/banco-local-sqlite.js), [src/integracoes/conexoes-sqlite-aprovadas.js](../../src/integracoes/conexoes-sqlite-aprovadas.js), [src/integracoes/sqlite-indices-unicos.js](../../src/integracoes/sqlite-indices-unicos.js)
-- **Testes:** [test/integracoes/banco-local-sqlite.test.js](../../test/integracoes/banco-local-sqlite.test.js), [test/integracoes/sqlite-indices-unicos.test.js](../../test/integracoes/sqlite-indices-unicos.test.js), [test/interfaces/cli-conexao-mesa-e2e.test.js](../../test/interfaces/cli-conexao-mesa-e2e.test.js)
-- **Critérios rastreados:** [CONEXAO-MESA-MIGRACAO-TRANSACIONAL](../arquitetura.md#sele%C3%A7%C3%A3o-de-adapters-por-configura%C3%A7%C3%A3o)
+- **Testes:** [test/integracoes/banco-local-sqlite.test.js](../../test/integracoes/banco-local-sqlite.test.js), [test/integracoes/sqlite-indices-unicos.test.js](../../test/integracoes/sqlite-indices-unicos.test.js), [test/interfaces/cli-conexao-mesa-e2e.test.js](../../test/interfaces/cli-conexao-mesa-e2e.test.js), [test/interfaces/cli-etapas-evento-e2e.test.js](../../test/interfaces/cli-etapas-evento-e2e.test.js)
+- **Critérios rastreados:** [CONEXAO-MESA-MIGRACAO-TRANSACIONAL](../arquitetura.md#sele%C3%A7%C3%A3o-de-adapters-por-configura%C3%A7%C3%A3o), [MIGRACAO-ATOMICA-PARA-ETAPAS](../especificacoes/dominio/eventos/etapa.md#cadastro-local-da-etapa)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Criação exclusiva, recusa de arquivo existente, reabertura, integridade e rollback em arquivos temporários
@@ -702,7 +707,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** BANCO-LOCAL-ARQUIVO
 - **Especificação:** [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md)
 - **Código:** [src/integracoes/persistencia-acesso-sqlite.js](../../src/integracoes/persistencia-acesso-sqlite.js)
-- **Testes:** [test/integracoes/persistencia-acesso-sqlite.test.js](../../test/integracoes/persistencia-acesso-sqlite.test.js)
+- **Testes:** [test/integracoes/persistencia-acesso-sqlite.test.js](../../test/integracoes/persistencia-acesso-sqlite.test.js), [test/interfaces/cli-administracao-acl-e2e.test.js](../../test/interfaces/cli-administracao-acl-e2e.test.js)
+- **Critérios rastreados:** [ADMINISTRACAO-ACL-NA-TRANSACAO](../especificacoes/dominio/acesso/gestao-acesso.md#administra%C3%A7%C3%A3o-local-de-concess%C3%B5es)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Concessão, revogação e revisão transacional em SQLite em memória
@@ -754,25 +760,28 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Persistência de eventos e último evento selecionado
 - **Nível/andamento:** ci / proximo
 - **Depende de:** BANCO-LOCAL-ARQUIVO, DOMINIO-EVENTOS
-- **Especificação:** [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md), [docs/especificacoes/dominio/eventos/participante-evento.md](../especificacoes/dominio/eventos/participante-evento.md), [docs/especificacoes/dominio/eventos/uso-equipamento-evento.md](../especificacoes/dominio/eventos/uso-equipamento-evento.md)
-- **Código:** [src/integracoes/persistencia-eventos-sqlite.js](../../src/integracoes/persistencia-eventos-sqlite.js)
-- **Testes:** [test/integracoes/persistencia-eventos-sqlite.test.js](../../test/integracoes/persistencia-eventos-sqlite.test.js)
+- **Especificação:** [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md), [docs/especificacoes/dominio/eventos/participante-evento.md](../especificacoes/dominio/eventos/participante-evento.md), [docs/especificacoes/dominio/eventos/uso-equipamento-evento.md](../especificacoes/dominio/eventos/uso-equipamento-evento.md), [docs/especificacoes/dominio/eventos/etapa.md](../especificacoes/dominio/eventos/etapa.md), [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md)
+- **Código:** [src/integracoes/persistencia-eventos-sqlite.js](../../src/integracoes/persistencia-eventos-sqlite.js), [src/integracoes/repositorio-etapas-evento-sqlite.js](../../src/integracoes/repositorio-etapas-evento-sqlite.js)
+- **Testes:** [test/integracoes/persistencia-eventos-sqlite.test.js](../../test/integracoes/persistencia-eventos-sqlite.test.js), [test/interfaces/cli-etapas-evento-e2e.test.js](../../test/interfaces/cli-etapas-evento-e2e.test.js), [test/interfaces/cli-administracao-acl-e2e.test.js](../../test/interfaces/cli-administracao-acl-e2e.test.js)
+- **Critérios rastreados:** [PERSISTENCIA-REVISIONADA-DE-ETAPAS](../especificacoes/dominio/eventos/etapa.md#cadastro-local-da-etapa), [PAPEL-ADMINISTRADOR-NA-ESCALA](../especificacoes/dominio/acesso/gestao-acesso.md#administra%C3%A7%C3%A3o-local-de-concess%C3%B5es)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Evento, participantes e usos com FK composta; exclusão transacional; referência ao último evento removida com o evento; reabertura em arquivo temporário
+  - 2026-12-12 — teste_local: Reabertura do SQLite preservou etapas e revisão. Uma falha ao avançar a revisão desfez cadastro e migração v3 para v4 na mesma transação. (`test/interfaces/cli-etapas-evento-e2e.test.js`)
 - **Limitações:**
-  - Schema v2 recusa v1 sem migração. Falta compor a recuperação do último evento no arranque da aplicação
+  - Versões de esquema v2 e v3 compatíveis são atualizadas no primeiro cadastro de etapa; v1 é recusado. Falta compor a recuperação do último evento no arranque da aplicação.
 - **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir
-- **Próximo passo:** Compor o repositório de eventos com o banco em arquivo quando liberado e recuperar o último evento no arranque
+- **Próximo passo:** Validar o cadastro de etapas no CI e compor a recuperação do último evento no arranque. Persistência de associações e integração do estado de ativação dependem do contrato de configurações reais.
 
 ### PERSIST-PESSOAS
 
 - **Título:** Persistência de pessoas e papéis
 - **Nível/andamento:** ci / pausado
 - **Depende de:** BANCO-LOCAL-ARQUIVO, DOMINIO-PESSOAS
-- **Especificação:** [docs/especificacoes/dominio/pessoas/pessoa.md](../especificacoes/dominio/pessoas/pessoa.md), [docs/especificacoes/dominio/pessoas/papel.md](../especificacoes/dominio/pessoas/papel.md)
+- **Especificação:** [docs/especificacoes/dominio/pessoas/pessoa.md](../especificacoes/dominio/pessoas/pessoa.md), [docs/especificacoes/dominio/pessoas/papel.md](../especificacoes/dominio/pessoas/papel.md), [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md)
 - **Código:** [src/integracoes/persistencia-pessoas-sqlite.js](../../src/integracoes/persistencia-pessoas-sqlite.js)
-- **Testes:** [test/integracoes/persistencia-pessoas-sqlite.test.js](../../test/integracoes/persistencia-pessoas-sqlite.test.js), [test/integracoes/persistencia-gestao-cadastros.test.js](../../test/integracoes/persistencia-gestao-cadastros.test.js)
+- **Testes:** [test/integracoes/persistencia-pessoas-sqlite.test.js](../../test/integracoes/persistencia-pessoas-sqlite.test.js), [test/integracoes/persistencia-gestao-cadastros.test.js](../../test/integracoes/persistencia-gestao-cadastros.test.js), [test/interfaces/cli-administracao-acl-e2e.test.js](../../test/interfaces/cli-administracao-acl-e2e.test.js)
+- **Critérios rastreados:** [PROTECAO-DO-ULTIMO-ADMINISTRADOR](../especificacoes/dominio/acesso/gestao-acesso.md#administra%C3%A7%C3%A3o-local-de-concess%C3%B5es)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — teste_local: Papel, pessoa e opções com FK para equipamentos; consultas recusam órfãs
@@ -1256,8 +1265,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** INTERFACE-DISPATCH, BANCO-LOCAL-ARQUIVO
 - **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/aplicacao/catalogo-gestao-cadastros.js](../../src/aplicacao/catalogo-gestao-cadastros.js), [src/integracoes/exclusao-cadastros-sqlite.js](../../src/integracoes/exclusao-cadastros-sqlite.js), [src/integracoes/inativos-sqlite.js](../../src/integracoes/inativos-sqlite.js)
-- **Testes:** [test/interfaces/cli-gestao-cadastros-e2e.test.js](../../test/interfaces/cli-gestao-cadastros-e2e.test.js), [test/interfaces/cli-gestao-executavel-e2e.test.js](../../test/interfaces/cli-gestao-executavel-e2e.test.js), [test/interfaces/cli-gestao-acl-e2e.test.js](../../test/interfaces/cli-gestao-acl-e2e.test.js), [test/aplicacao/perfis-iniciais.test.js](../../test/aplicacao/perfis-iniciais.test.js), [test/interfaces/cli-conexao-mesa-e2e.test.js](../../test/interfaces/cli-conexao-mesa-e2e.test.js)
-- **Critérios rastreados:** [ADMINISTRACAO-DA-CONEXAO-DA-MESA](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial)
+- **Testes:** [test/interfaces/cli-gestao-cadastros-e2e.test.js](../../test/interfaces/cli-gestao-cadastros-e2e.test.js), [test/interfaces/cli-gestao-executavel-e2e.test.js](../../test/interfaces/cli-gestao-executavel-e2e.test.js), [test/interfaces/cli-gestao-acl-e2e.test.js](../../test/interfaces/cli-gestao-acl-e2e.test.js), [test/aplicacao/perfis-iniciais.test.js](../../test/aplicacao/perfis-iniciais.test.js), [test/interfaces/cli-conexao-mesa-e2e.test.js](../../test/interfaces/cli-conexao-mesa-e2e.test.js), [test/interfaces/cli-administracao-acl-e2e.test.js](../../test/interfaces/cli-administracao-acl-e2e.test.js), [test/interfaces/cli-etapas-evento-e2e.test.js](../../test/interfaces/cli-etapas-evento-e2e.test.js)
+- **Critérios rastreados:** [ADMINISTRACAO-DA-CONEXAO-DA-MESA](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [ADMINISTRACAO-DE-CONCESSOES-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [CADASTRO-DE-ETAPAS-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial)
 - **Evidências:**
   - 2026-12-08 — teste_local: 17 operações no catálogo comum com exposição na CLI sobre o banco local em arquivo: cadastrar e consultar dos cinco cadastros, atualizar nome, associar opções, adicionar integrante, selecionar e excluir equipe e evento, persistência após reabertura, recusas sem alterar dados, negação sem operador e código 2; 7 e2e
   - 2026-12-08 — teste_local: Executável soundcraft em subprocesso com SOUNDCRAFT_BANCO e SOUNDCRAFT_OPERADOR: criação explícita do banco, cadastro e consulta em invocações separadas, banco ausente não criado sem SOUNDCRAFT_BANCO_CRIAR, negação sem operador e indisponibilidade sem banco; 3 e2e
@@ -1267,6 +1276,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216))
   - 2026-12-09 — teste_local: PU-22: inativar e reativar pessoa e equipamento no lugar de excluir, listas só com ativos, recusa em novos eventos, equipes e associações e preservação dos eventos existentes; a gestão pela CLI deixa de usar a ACL (decisão do usuário); 18 testes de gestão
   - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572))
+  - 2026-12-12 — teste_local: ACL e cadastro de etapas passaram pela fachada da CLI em ambiente temporário, com recusas no evento incorreto ou quando sem autorização. (`test/interfaces/cli-etapas-evento-e2e.test.js`)
 - **Limitações:**
   - Sem autenticação administrativa: o operador local é confiável (PU-16)
   - Regras da ACL que citam um papel excluído permanecem, pois a ACL referencia o papel por identificador sem chave estrangeira
@@ -1280,9 +1290,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** fisico / em_andamento
 - **Depende de:** APP-COMPOSICAO
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/indice.md](../especificacoes/interfaces/indice.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
-- **Código:** [src/interfaces/cli-leitura.js](../../src/interfaces/cli-leitura.js), [src/interfaces/soundcraft.js](../../src/interfaces/soundcraft.js), [src/interfaces/cli-leitura-worker.js](../../src/interfaces/cli-leitura-worker.js), [src/interfaces/cli-piloto.js](../../src/interfaces/cli-piloto.js), [src/interfaces/cli-catalogo.js](../../src/interfaces/cli-catalogo.js), [src/aplicacao/catalogo-operacoes-piloto.js](../../src/aplicacao/catalogo-operacoes-piloto.js), [scripts/coletar-leitura-m1.js](../../scripts/coletar-leitura-m1.js)
-- **Testes:** [test/interfaces/cli-leitura.test.js](../../test/interfaces/cli-leitura.test.js), [test/interfaces/cli-leitura-e2e.test.js](../../test/interfaces/cli-leitura-e2e.test.js), [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js), [test/interfaces/cli-registro-piloto-e2e.test.js](../../test/interfaces/cli-registro-piloto-e2e.test.js), [test/interfaces/cli-restauracao-piloto-e2e.test.js](../../test/interfaces/cli-restauracao-piloto-e2e.test.js), [test/scripts/coletar-leitura-m1.test.js](../../test/scripts/coletar-leitura-m1.test.js), [test/interfaces/cli-conexao-mesa-e2e.test.js](../../test/interfaces/cli-conexao-mesa-e2e.test.js), [test/interfaces/cli-instalacao-e2e.test.js](../../test/interfaces/cli-instalacao-e2e.test.js)
-- **Critérios rastreados:** [LEITURA-SEM-ESCRITA](../especificacoes/aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada), [PRAZO-SEM-SUCESSO](../especificacoes/aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada), [CONTROLE-SUPERVISIONADO-SEM-DECLARACAO](../especificacoes/aplicacao/piloto-voz-retorno.md#verifica%C3%A7%C3%A3o-de-capacidade-com-mesa-simulada), [HISTORICO-NA-CLI-DO-PILOTO](../especificacoes/aplicacao/piloto-voz-retorno.md#registro-local), [RESTAURACAO-JSONL-PELO-OPERADOR](../especificacoes/aplicacao/piloto-voz-retorno.md#restaura%C3%A7%C3%A3o-administrativa), [COLETA-M1-LEITURA-E-RECUPERACAO](../especificacoes/aplicacao/piloto-voz-retorno.md#coleta-da-leitura-para-o-aceite-do-m1), [LEITURA-PELO-CADASTRO-DA-MESA](../especificacoes/aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada), [EDICAO-INSTALACAO-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial)
+- **Código:** [src/interfaces/cli-leitura.js](../../src/interfaces/cli-leitura.js), [src/interfaces/soundcraft.js](../../src/interfaces/soundcraft.js), [src/interfaces/cli-leitura-worker.js](../../src/interfaces/cli-leitura-worker.js), [src/interfaces/cli-piloto.js](../../src/interfaces/cli-piloto.js), [src/interfaces/cli-catalogo.js](../../src/interfaces/cli-catalogo.js), [src/aplicacao/catalogo-operacoes-piloto.js](../../src/aplicacao/catalogo-operacoes-piloto.js), [scripts/coletar-leitura-m1.js](../../scripts/coletar-leitura-m1.js), [src/interfaces/cli-simulacao-etapa.js](../../src/interfaces/cli-simulacao-etapa.js)
+- **Testes:** [test/interfaces/cli-leitura.test.js](../../test/interfaces/cli-leitura.test.js), [test/interfaces/cli-leitura-e2e.test.js](../../test/interfaces/cli-leitura-e2e.test.js), [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js), [test/interfaces/cli-registro-piloto-e2e.test.js](../../test/interfaces/cli-registro-piloto-e2e.test.js), [test/interfaces/cli-restauracao-piloto-e2e.test.js](../../test/interfaces/cli-restauracao-piloto-e2e.test.js), [test/scripts/coletar-leitura-m1.test.js](../../test/scripts/coletar-leitura-m1.test.js), [test/interfaces/cli-conexao-mesa-e2e.test.js](../../test/interfaces/cli-conexao-mesa-e2e.test.js), [test/interfaces/cli-instalacao-e2e.test.js](../../test/interfaces/cli-instalacao-e2e.test.js), [test/interfaces/cli-etapas-evento-e2e.test.js](../../test/interfaces/cli-etapas-evento-e2e.test.js)
+- **Critérios rastreados:** [LEITURA-SEM-ESCRITA](../especificacoes/aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada), [PRAZO-SEM-SUCESSO](../especificacoes/aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada), [CONTROLE-SUPERVISIONADO-SEM-DECLARACAO](../especificacoes/aplicacao/piloto-voz-retorno.md#verifica%C3%A7%C3%A3o-de-capacidade-com-mesa-simulada), [HISTORICO-NA-CLI-DO-PILOTO](../especificacoes/aplicacao/piloto-voz-retorno.md#registro-local), [RESTAURACAO-JSONL-PELO-OPERADOR](../especificacoes/aplicacao/piloto-voz-retorno.md#restaura%C3%A7%C3%A3o-administrativa), [COLETA-M1-LEITURA-E-RECUPERACAO](../especificacoes/aplicacao/piloto-voz-retorno.md#coleta-da-leitura-para-o-aceite-do-m1), [LEITURA-PELO-CADASTRO-DA-MESA](../especificacoes/aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada), [EDICAO-INSTALACAO-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [SIMULACAO-TROCA-ETAPA-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial)
 - **Evidências:**
   - 2026-12-03 — teste_local: CLI de leitura testada com processos e transporte simulados, inclusive encerramento de filho Node pendente
   - 2026-12-03 — ci: CI Windows e Linux do commit 23d4ec9 para CLI de leitura supervisionada ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47134888336](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47134888336))
@@ -1304,6 +1314,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-11 — teste_local: Falha reproduzida no Windows com Node 24.21.0: 8 de 8 workers em paralelo atingiram prazo_supervisao aos 3,35 s com janela de 350 ms. Em sete conexões WebSocket, a abertura só ocorreu entre 3217 e 3293 ms. Um atraso injetado de 3300 ms antes da prontidão reproduziu a falha isoladamente. (`test/interfaces/cli-leitura-e2e.test.js`)
   - 2026-12-11 — teste_local: Com prazos separados, duas rodadas de oito workers em paralelo observaram os quatro campos em todos os casos. A prontidão levou 2118–2439 ms, a consulta 401–446 ms e a saída 11–19 ms. Com atraso de 3300 ms injetado, as etapas levaram 4273, 406 e 22 ms e os quatro campos foram observados. (`test/interfaces/cli-leitura-e2e.test.js`)
   - **LEITURA-RECUPERACAO-EVIDENCIA-SIMULADA** · 2026-12-12 — teste_local: O roteiro chamou observar em três processos distintos na fixture WebSocket. O envio foi observado inicialmente, ficou indisponível durante a perda de conexão e exibiu o valor novo após restabelecer. Nenhum quadro de escrita foi emitido. (`test/scripts/coletar-leitura-m1.test.js`)
+  - 2026-12-12 — teste_local: Em uma execução da aderência completa, o cenário de histórico JSONL falhou no vínculo INTERFACE-CLI e passou nas duas outras referências da mesma rodada e na reexecução direta. O verificador não mostrou a causa da falha isolada. (`test/interfaces/cli-registro-piloto-e2e.test.js`)
 - **Limitações:**
   - Em observar, código zero confirma encerramento; o JSON informa se cada campo foi observado
   - Em controlar-retorno, a operação usa o arquivo de configuração do piloto e atua em um envio de nível por comando
@@ -1392,7 +1403,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Cadastro local da conexão de rede da mesa
 - **Nível/andamento:** simulado / proximo
 - **Depende de:** PILOTO-CONFIG, INTERFACE-CLI
-- **Especificação:** [docs/especificacoes/dominio/instalacao/conexao-mesa.md](../especificacoes/dominio/instalacao/conexao-mesa.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
+- **Especificação:** [docs/especificacoes/dominio/instalacao/conexao-mesa.md](../especificacoes/dominio/instalacao/conexao-mesa.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md), [docs/especificacoes/dominio/mesa/equipamento-mesa.md](../especificacoes/dominio/mesa/equipamento-mesa.md)
 - **Código:** [src/dominio/instalacao/conexao-mesa.js](../../src/dominio/instalacao/conexao-mesa.js), [src/integracoes/repositorio-conexao-mesa-sqlite.js](../../src/integracoes/repositorio-conexao-mesa-sqlite.js)
 - **Testes:** [test/interfaces/cli-conexao-mesa-e2e.test.js](../../test/interfaces/cli-conexao-mesa-e2e.test.js)
 - **Critérios rastreados:** [CONEXAO-MESA-ESTAVEL](../especificacoes/dominio/instalacao/conexao-mesa.md#administra%C3%A7%C3%A3o-e-leitura-pela-cli)

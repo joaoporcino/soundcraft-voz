@@ -1,3 +1,6 @@
+import { administrarConcessoesLocais, operadorAdministraEvento, PERMISSOES_OPERACIONAIS_ACL } from './administracao-acl-local.js';
+import { ID_PAPEL_ADMINISTRADOR } from '../dominio/acesso/perfis.js';
+
 function parametro(nome, tipo, descricao, extras = {}) {
   return { nome, tipo, descricao, obrigatorio: true, ...extras };
 }
@@ -5,6 +8,11 @@ function parametro(nome, tipo, descricao, extras = {}) {
 const opcional = (definicao) => ({ ...definicao, obrigatorio: false });
 const ID = (descricao) => parametro('id', 'texto', descricao);
 const NOME = (descricao) => parametro('nome', 'texto', descricao);
+
+function exigirPapelEditavel(papel) {
+  if (papel === ID_PAPEL_ADMINISTRADOR) throw new RangeError('privilegio_protegido');
+}
+
 
 const recusasConexao = new Set([
   'mesa_invalida', 'endereco_invalido', 'adapter_invalido', 'revisao_invalida',
@@ -29,6 +37,7 @@ function recusa(erro) {
  * concluem com 1; sucesso conclui com 0.
  */
 function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
+  const estados = [].concat(estadoSucesso);
   return {
     id,
     descricao,
@@ -43,13 +52,13 @@ function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
       }
       let resultado;
       try {
-        const dados = executar(banco, valores);
-        resultado = dados === undefined ? { estado: 'nao_encontrado' } : { estado: estadoSucesso, ...dados };
+        const dados = executar(banco, valores, contexto);
+        resultado = dados === undefined ? { estado: 'nao_encontrado' } : { estado: estados[0], ...dados };
       } catch (erro) {
         resultado = recusa(erro);
       }
       contexto.publicar(resultado);
-      return resultado.estado === estadoSucesso ? 0 : 1;
+      return estados.includes(resultado.estado) ? 0 : 1;
     },
   };
 }
@@ -57,7 +66,21 @@ function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
 /** Casos de uso de gestão de papéis, pessoas, equipes, equipamentos e eventos expostos na CLI. */
 export function criarCatalogoGestaoCadastros() {
   const mesa = parametro('mesa', 'texto', 'Identificador da mesa cadastrada.');
+  const papel = parametro('papel', 'texto', 'Identificador do papel alvo.');
+  const alvoAcl = [
+    parametro('evento', 'texto', 'Evento devolvido pela consulta da ACL.'),
+    papel, parametro('permissao', 'enum', 'Permissão operacional.', { valores: PERMISSOES_OPERACIONAIS_ACL }), mesa,
+    parametro('canal', 'texto', 'Identificador do canal.'),
+    opcional(parametro('saida', 'texto', 'Identificador da saída, para operações de envio.')),
+    parametro('revisao', 'inteiro', 'Revisão retornada pela consulta da ACL.', { minimo: 0 }),
+  ];
   return [
+    operacao('acl_consultar', ['acl', 'consultar'], 'Consulta as concessões do papel no evento atual.',
+      [papel], 'consultado', (b, v, { operador }) => administrarConcessoesLocais(b, operador, 'consultar', v)),
+    operacao('acl_conceder', ['acl', 'conceder'], 'Concede uma permissão operacional no evento atual.',
+      alvoAcl, ['alterada', 'inalterada'], (b, v, { operador }) => administrarConcessoesLocais(b, operador, 'conceder', v)),
+    operacao('acl_revogar', ['acl', 'revogar'], 'Revoga uma concessão exata no evento atual.',
+      alvoAcl, ['alterada', 'inalterada'], (b, v, { operador }) => administrarConcessoesLocais(b, operador, 'revogar', v)),
     operacao('conexao_mesa_consultar', ['instalacao', 'conexao', 'consultar'], 'Consulta a conexão de rede cadastrada para a mesa.',
       [mesa], 'lido', (b, v) => {
         let conexao;
@@ -73,7 +96,11 @@ export function criarCatalogoGestaoCadastros() {
 
     operacao('papel_cadastrar', ['papel', 'cadastrar'], 'Cadastra um papel.',
       [ID('Identificador do papel.'), parametro('codigo', 'texto', 'Código curto do papel.'), NOME('Nome do papel.')],
-      'papel_cadastrado', (b, v) => ({ papel: b.pessoas.cadastrarPapel({ id: v.id, codigo: v.codigo, nome: v.nome }) })),
+      'papel_cadastrado', (b, v) => {
+        exigirPapelEditavel(v.id);
+        exigirPapelEditavel(v.codigo);
+        return { papel: b.pessoas.cadastrarPapel({ id: v.id, codigo: v.codigo, nome: v.nome }) };
+      }),
 
     operacao('papel_consultar', ['papel', 'consultar'], 'Consulta um papel.',
       [ID('Identificador do papel.')],
@@ -82,14 +109,19 @@ export function criarCatalogoGestaoCadastros() {
       'lido', (b) => ({ papeis: b.pessoas.listarPapeis() })),
     operacao('papel_atualizar', ['papel', 'atualizar'], 'Altera o código e/ou o nome de um papel.',
       [ID('Identificador do papel.'), opcional(parametro('codigo', 'texto', 'Novo código.')), opcional(NOME('Novo nome.'))],
-      'papel_atualizado', (b, v) => ({
-        papel: b.pessoas.atualizarPapel(v.id, {
+      'papel_atualizado', (b, v) => {
+        exigirPapelEditavel(v.id);
+        exigirPapelEditavel(v.codigo);
+        return { papel: b.pessoas.atualizarPapel(v.id, {
           ...(v.codigo === undefined ? {} : { codigo: v.codigo }), ...(v.nome === undefined ? {} : { nome: v.nome }),
-        }),
-      })),
+        }) };
+      }),
     operacao('papel_excluir', ['papel', 'excluir'], 'Exclui o papel e o remove de opções, equipes e eventos, sem excluir pessoas.',
       [ID('Identificador do papel.')],
-      'papel_excluido', (b, v) => (b.exclusoes.excluirPapel(v.id) ? { id: v.id } : undefined)),
+      'papel_excluido', (b, v) => {
+        exigirPapelEditavel(v.id);
+        return b.exclusoes.excluirPapel(v.id) ? { id: v.id } : undefined;
+      }),
 
     operacao('pessoa_cadastrar', ['pessoa', 'cadastrar'], 'Cadastra uma pessoa.',
       [ID('Identificador da pessoa.'), NOME('Nome da pessoa.')],
@@ -105,7 +137,9 @@ export function criarCatalogoGestaoCadastros() {
       'lido', (b, v) => ({ pessoas: b.pessoas.listarPessoas({ incluirInativas: v.inativas === true }) })),
     operacao('pessoa_inativar', ['pessoa', 'inativar'], 'Inativa a pessoa: deixa de ser oferecida em novos eventos, equipes e cadastros; eventos existentes não mudam.',
       [ID('Identificador da pessoa.')],
-      'pessoa_inativada', (b, v) => b.pessoas.inativarPessoa(v.id)),
+      'pessoa_inativada', (b, v) => b.pessoas.inativarPessoa(v.id, {
+        autorizar: (id) => !b.eventos.pessoaEhUltimaComPapel(id, ID_PAPEL_ADMINISTRADOR),
+      })),
     operacao('pessoa_reativar', ['pessoa', 'reativar'], 'Reativa uma pessoa inativa.',
       [ID('Identificador da pessoa.')],
       'pessoa_reativada', (b, v) => b.pessoas.reativarPessoa(v.id)),
@@ -186,17 +220,19 @@ export function criarCatalogoGestaoCadastros() {
       [ID('Identificador do equipamento.')],
       'equipamento_reativado', (b, v) => b.equipamentos.reativarEquipamento(v.id)),
 
+    ...catalogoEtapasEvento(),
     operacao('evento_criar', ['evento', 'criar'], 'Cria um evento, com um participante opcional.',
       [ID('Identificador do evento.'), opcional(parametro('pessoa', 'texto', 'Pessoa participante cadastrada.')),
         opcional(parametro('papel', 'texto', 'Papel do participante no evento.'))],
-      'evento_criado', (b, v) => ({
-        evento: b.eventos.criarEvento({
+      'evento_criado', (b, v) => {
+        exigirPapelEditavel(v.papel);
+        return { evento: b.eventos.criarEvento({
           id: v.id,
           participantes: v.pessoa
             ? [{ id: `${v.id}-${v.pessoa}`, evento: v.id, pessoa: v.pessoa, papeis: v.papel ? [v.papel] : [] }]
             : [],
-        }),
-      })),
+        }) };
+      }),
     operacao('evento_consultar', ['evento', 'consultar'], 'Consulta um evento, participantes e usos de equipamento.',
       [ID('Identificador do evento.')],
       'lido', (b, v) => { const evento = b.eventos.consultarEvento(v.id); return evento && { evento }; }),
@@ -205,9 +241,12 @@ export function criarCatalogoGestaoCadastros() {
     operacao('evento_adicionar_participante', ['evento', 'adicionar-participante'], 'Adiciona um participante à escala do evento.',
       [ID('Identificador do evento.'), parametro('pessoa', 'texto', 'Pessoa cadastrada.'),
         opcional(parametro('papel', 'texto', 'Papel do participante no evento.'))],
-      'participante_adicionado', (b, v) => ({
-        evento: b.eventos.adicionarParticipante(v.id, { id: `${v.id}-${v.pessoa}`, pessoa: v.pessoa, papeis: v.papel ? [v.papel] : [] }),
-      })),
+      'participante_adicionado', (b, v) => {
+        exigirPapelEditavel(v.papel);
+        return { evento: b.eventos.adicionarParticipante(v.id, {
+          id: v.id + '-' + v.pessoa, pessoa: v.pessoa, papeis: v.papel ? [v.papel] : [],
+        }) };
+      }),
     operacao('evento_adicionar_equipamento', ['evento', 'adicionar-equipamento'], 'Registra o uso de um equipamento no evento.',
       [ID('Identificador do evento.'), parametro('equipamento', 'texto', 'Equipamento cadastrado.'),
         opcional(parametro('pessoa', 'texto', 'Pessoa da escala que usa o equipamento.'))],
@@ -218,7 +257,9 @@ export function criarCatalogoGestaoCadastros() {
       })),
     operacao('evento_remover_participante', ['evento', 'remover-participante'], 'Remove um participante da escala; os usos que o citavam ficam sem participante.',
       [ID('Identificador do evento.'), parametro('pessoa', 'texto', 'Pessoa participante.')],
-      'participante_removido', (b, v) => ({ evento: b.eventos.removerParticipante(v.id, `${v.id}-${v.pessoa}`) })),
+      'participante_removido', (b, v) => ({ evento: b.eventos.removerParticipante(v.id, v.id + '-' + v.pessoa, {
+        protegerPapel: ID_PAPEL_ADMINISTRADOR,
+      }) })),
     operacao('evento_remover_equipamento', ['evento', 'remover-equipamento'], 'Remove o uso de um equipamento do evento.',
       [ID('Identificador do evento.'), parametro('equipamento', 'texto', 'Equipamento em uso.')],
       'equipamento_removido', (b, v) => ({ evento: b.eventos.removerUsoEquipamento(v.id, `${v.id}-${v.equipamento}`) })),
@@ -229,4 +270,28 @@ export function criarCatalogoGestaoCadastros() {
       [ID('Identificador do evento.')],
       'evento_excluido', (b, v) => (b.eventos.excluirEvento(v.id) ? { id: v.id } : undefined)),
   ];
+}
+
+function catalogoEtapasEvento() {
+  const evento = parametro('evento', 'texto', 'Identificador do evento da etapa.');
+  const id = ID('Identificador estável da etapa no evento.');
+  const nome = NOME('Nome da etapa.');
+  const revisao = [
+    parametro('encarnacao', 'inteiro', 'Encarnação do evento retornada pela consulta.', { minimo: 1 }),
+    parametro('revisao', 'inteiro', 'Contador da revisão retornada pela consulta.', { minimo: 0 }),
+  ];
+  return [
+    ['listar', 'Lista as etapas do evento.', [evento], 'lido'],
+    ['consultar', 'Consulta uma etapa do evento.', [evento, id], 'lido'],
+    ['criar', 'Cadastra uma etapa no evento.', [evento, id, nome, ...revisao], 'alterada'],
+    ['renomear', 'Altera o nome da etapa.', [evento, id, nome, ...revisao], ['alterada', 'inalterada']],
+    ['excluir', 'Exclui uma etapa sem vínculos ou uso.', [evento, id, ...revisao], 'alterada'],
+  ].map(([acao, descricao, parametros, sucesso]) => operacao('evento_etapa_' + acao, ['evento', 'etapa', acao],
+    descricao, parametros, sucesso, (banco, valores, { operador }) => {
+      try {
+        return banco.etapas.executar(acao, valores, () => operadorAdministraEvento(banco, operador, valores.evento));
+      } catch {
+        return { estado: 'recusado', motivo: 'falha_persistencia' };
+      }
+    }));
 }

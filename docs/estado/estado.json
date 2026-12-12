@@ -1248,7 +1248,9 @@
         "src/aplicacao/acesso-concessoes.js",
         "src/aplicacao/administrar-acesso-concessoes.js",
         "src/aplicacao/acesso-local-persistido.js",
-        "src/aplicacao/perfis-iniciais.js"
+        "src/aplicacao/perfis-iniciais.js",
+        "src/aplicacao/administracao-acl-local.js",
+        "src/dominio/acesso/perfis.js"
       ],
       "testes": [
         "test/dominio/acesso/avaliar-concessao.test.js",
@@ -1258,7 +1260,8 @@
         "test/aplicacao/acesso-local-persistido.test.js",
         "test/aplicacao/perfis-iniciais.test.js",
         "test/interfaces/cli-registro-piloto-e2e.test.js",
-        "test/interfaces/cli-restauracao-piloto-e2e.test.js"
+        "test/interfaces/cli-restauracao-piloto-e2e.test.js",
+        "test/interfaces/cli-administracao-acl-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -1293,6 +1296,12 @@
           "data": "2026-12-09",
           "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-12",
+          "descricao": "Consulta, concessão, repetição idempotente e revogação pela CLI em evento temporário. Recusa por papel, revisão, contexto, escopo e tentativa de retirar o último administrador. Recuperação exercitada pela porta do instalador.",
+          "ref": "test/interfaces/cli-administracao-acl-e2e.test.js"
         }
       ],
       "limitacoes": [
@@ -1300,10 +1309,12 @@
         "A semeadura é por evento e materializa a herança; mudar um perfil exige semear de novo",
         "O script de instalação que cria o primeiro administrador ainda não existe"
       ],
-      "criterio_promocao": "CI verde em Windows e Linux; concessões de músico derivadas do cadastro da instalação",
-      "proximo_passo": "Receber os dados do piloto (PU-21) para derivar as concessões de cada músico; ligar a semeadura ao script de instalação",
+      "criterio_promocao": "Rodar no CI os cenários da administração local de concessões. Derivar os alvos dos músicos da instalação após PU-21.",
+      "proximo_passo": "Ligar a chamada de recuperação ao instalador e à identidade prevista na PU-06. Receber os dados do piloto (PU-21) para derivar as concessões dos músicos.",
       "pendencias_usuario": [
-        "PU-21"
+        "PU-21",
+        "PU-06",
+        "PU-23"
       ],
       "rastreabilidade": [
         {
@@ -1334,6 +1345,25 @@
             {
               "arquivo": "test/interfaces/cli-restauracao-piloto-e2e.test.js",
               "cenario": "CLI obtém operador da composição e exige administrador com concessão no envio"
+            }
+          ]
+        },
+        {
+          "id": "AUTORIDADE-ADMINISTRATIVA-DO-EVENTO",
+          "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#administração-local-de-concessões",
+          "codigo": [
+            "src/aplicacao/administracao-acl-local.js",
+            "src/dominio/acesso/perfis.js",
+            "src/aplicacao/perfis-iniciais.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-administracao-acl-e2e.test.js",
+              "cenario": "CLI administra concessão no evento atual e preserva revisão, escopo e revogação após reabrir"
+            },
+            {
+              "arquivo": "test/interfaces/cli-administracao-acl-e2e.test.js",
+              "cenario": "CLI protege a autoridade administrativa e o instalador recupera o evento sem administrador ativo"
             }
           ]
         }
@@ -1396,7 +1426,8 @@
         "src/integracoes/persistencia-acesso-sqlite.js"
       ],
       "testes": [
-        "test/integracoes/persistencia-acesso-sqlite.test.js"
+        "test/integracoes/persistencia-acesso-sqlite.test.js",
+        "test/interfaces/cli-administracao-acl-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -1426,7 +1457,26 @@
         "Escritas externas ao adapter e múltiplos bancos fora de cobertura"
       ],
       "criterio_promocao": "Critério atendido: consumido pela composição da aplicação com banco em arquivo e aprovado no CI (execução 48198518216); a validação física é de EXECUTOR-MUTE-ENVIO",
-      "proximo_passo": "Nenhum; entrega concluída no escopo do M2"
+      "proximo_passo": "Nenhum; entrega concluída no escopo do M2",
+      "rastreabilidade": [
+        {
+          "id": "ADMINISTRACAO-ACL-NA-TRANSACAO",
+          "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#administração-local-de-concessões",
+          "codigo": [
+            "src/integracoes/persistencia-acesso-sqlite.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-administracao-acl-e2e.test.js",
+              "cenario": "CLI administra concessão no evento atual e preserva revisão, escopo e revogação após reabrir"
+            },
+            {
+              "arquivo": "test/interfaces/cli-administracao-acl-e2e.test.js",
+              "cenario": "CLI protege a autoridade administrativa e o instalador recupera o evento sem administrador ativo"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "CADASTRO-INSTALACAO-JSON",
@@ -1561,7 +1611,8 @@
       "nivel": "ci",
       "andamento": "bloqueado",
       "spec": [
-        "docs/arquitetura.md"
+        "docs/arquitetura.md",
+        "docs/especificacoes/dominio/eventos/etapa.md"
       ],
       "codigo": [
         "src/integracoes/banco-local-sqlite.js",
@@ -1571,7 +1622,8 @@
       "testes": [
         "test/integracoes/banco-local-sqlite.test.js",
         "test/integracoes/sqlite-indices-unicos.test.js",
-        "test/interfaces/cli-conexao-mesa-e2e.test.js"
+        "test/interfaces/cli-conexao-mesa-e2e.test.js",
+        "test/interfaces/cli-etapas-evento-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -1632,6 +1684,23 @@
               "cenario": "falha durante migração da conexão desfaz versão e tabela sem alterar o equipamento"
             }
           ]
+        },
+        {
+          "id": "MIGRACAO-ATOMICA-PARA-ETAPAS",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#cadastro-local-da-etapa",
+          "codigo": [
+            "src/integracoes/banco-local-sqlite.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapas-evento-e2e.test.js",
+              "cenario": "CLI cadastra, renomeia e exclui etapa pelo ID do evento com revisão e persistência"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapas-evento-e2e.test.js",
+              "cenario": "falha na revisão da etapa desfaz migração e escrita do cadastro"
+            }
+          ]
         }
       ]
     },
@@ -1647,14 +1716,16 @@
       ],
       "spec": [
         "docs/especificacoes/dominio/pessoas/pessoa.md",
-        "docs/especificacoes/dominio/pessoas/papel.md"
+        "docs/especificacoes/dominio/pessoas/papel.md",
+        "docs/especificacoes/dominio/acesso/gestao-acesso.md"
       ],
       "codigo": [
         "src/integracoes/persistencia-pessoas-sqlite.js"
       ],
       "testes": [
         "test/integracoes/persistencia-pessoas-sqlite.test.js",
-        "test/integracoes/persistencia-gestao-cadastros.test.js"
+        "test/integracoes/persistencia-gestao-cadastros.test.js",
+        "test/interfaces/cli-administracao-acl-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -1690,7 +1761,22 @@
         "Exclusão de pessoa com uso individual sem política"
       ],
       "criterio_promocao": "CI verde em Windows e Linux com as operações de atualização e exclusão",
-      "proximo_passo": "Nenhuma ação imediata"
+      "proximo_passo": "Nenhuma ação imediata",
+      "rastreabilidade": [
+        {
+          "id": "PROTECAO-DO-ULTIMO-ADMINISTRADOR",
+          "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#administração-local-de-concessões",
+          "codigo": [
+            "src/integracoes/persistencia-pessoas-sqlite.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-administracao-acl-e2e.test.js",
+              "cenario": "CLI protege a autoridade administrativa e o instalador recupera o evento sem administrador ativo"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "PERSIST-EQUIPES",
@@ -1815,13 +1901,18 @@
       "spec": [
         "docs/especificacoes/dominio/eventos/evento.md",
         "docs/especificacoes/dominio/eventos/participante-evento.md",
-        "docs/especificacoes/dominio/eventos/uso-equipamento-evento.md"
+        "docs/especificacoes/dominio/eventos/uso-equipamento-evento.md",
+        "docs/especificacoes/dominio/eventos/etapa.md",
+        "docs/especificacoes/dominio/acesso/gestao-acesso.md"
       ],
       "codigo": [
-        "src/integracoes/persistencia-eventos-sqlite.js"
+        "src/integracoes/persistencia-eventos-sqlite.js",
+        "src/integracoes/repositorio-etapas-evento-sqlite.js"
       ],
       "testes": [
-        "test/integracoes/persistencia-eventos-sqlite.test.js"
+        "test/integracoes/persistencia-eventos-sqlite.test.js",
+        "test/interfaces/cli-etapas-evento-e2e.test.js",
+        "test/interfaces/cli-administracao-acl-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -1834,15 +1925,55 @@
           "tipo": "teste_local",
           "data": "2026-11-29",
           "descricao": "Evento, participantes e usos com FK composta; exclusão transacional; referência ao último evento removida com o evento; reabertura em arquivo temporário"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-12",
+          "descricao": "Reabertura do SQLite preservou etapas e revisão. Uma falha ao avançar a revisão desfez cadastro e migração v3 para v4 na mesma transação.",
+          "ref": "test/interfaces/cli-etapas-evento-e2e.test.js"
         }
       ],
       "limitacoes": [
-        "Schema v2 recusa v1 sem migração. Falta compor a recuperação do último evento no arranque da aplicação"
+        "Versões de esquema v2 e v3 compatíveis são atualizadas no primeiro cadastro de etapa; v1 é recusado. Falta compor a recuperação do último evento no arranque da aplicação."
       ],
       "criterio_promocao": "ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir",
-      "proximo_passo": "Compor o repositório de eventos com o banco em arquivo quando liberado e recuperar o último evento no arranque",
+      "proximo_passo": "Validar o cadastro de etapas no CI e compor a recuperação do último evento no arranque. Persistência de associações e integração do estado de ativação dependem do contrato de configurações reais.",
       "pendencias_usuario": [
-        "PU-08"
+        "PU-08",
+        "PU-24"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "PERSISTENCIA-REVISIONADA-DE-ETAPAS",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#cadastro-local-da-etapa",
+          "codigo": [
+            "src/integracoes/persistencia-eventos-sqlite.js",
+            "src/integracoes/repositorio-etapas-evento-sqlite.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapas-evento-e2e.test.js",
+              "cenario": "CLI cadastra, renomeia e exclui etapa pelo ID do evento com revisão e persistência"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapas-evento-e2e.test.js",
+              "cenario": "falha na revisão da etapa desfaz migração e escrita do cadastro"
+            }
+          ]
+        },
+        {
+          "id": "PAPEL-ADMINISTRADOR-NA-ESCALA",
+          "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#administração-local-de-concessões",
+          "codigo": [
+            "src/integracoes/persistencia-eventos-sqlite.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-administracao-acl-e2e.test.js",
+              "cenario": "CLI protege a autoridade administrativa e o instalador recupera o evento sem administrador ativo"
+            }
+          ]
+        }
       ]
     },
     {
@@ -1950,7 +2081,7 @@
       "titulo": "Cadastro local de eventos e participantes",
       "area": "cadastros",
       "nivel": "ci",
-      "andamento": "pausado",
+      "andamento": "proximo",
       "depende_de": [
         "DOMINIO-EVENTOS"
       ],
@@ -1959,10 +2090,12 @@
         "docs/especificacoes/dominio/eventos/etapa.md"
       ],
       "codigo": [
-        "src/aplicacao/eventos-memoria.js"
+        "src/aplicacao/eventos-memoria.js",
+        "src/aplicacao/simular-troca-etapa.js"
       ],
       "testes": [
-        "test/aplicacao/eventos-memoria.test.js"
+        "test/aplicacao/eventos-memoria.test.js",
+        "test/interfaces/cli-etapas-evento-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -1970,15 +2103,45 @@
           "data": "2026-11-29",
           "descricao": "CI em Windows e Linux (suíte completa) no commit 6a5f8a7",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-12",
+          "descricao": "CLI exercitou listar, consultar, criar, renomear e excluir etapa sem vínculos, com recusa por evento, papel e revisão.",
+          "ref": "test/interfaces/cli-etapas-evento-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-12",
+          "descricao": "A troca simulada ordenou as posições, continuou após falha ou efeito indeterminado e preservou a etapa anterior e os efeitos observados. Confirmou a nova etapa com sucesso integral e recusou posição duplicada.",
+          "ref": "test/interfaces/cli-etapas-evento-e2e.test.js"
         }
       ],
       "limitacoes": [
-        "Etapas e aplicação de configurações da mesa na troca de etapa sem contrato completo"
+        "O cadastro persistido de etapa guarda ID, evento e nome. As associações com participantes e configurações reais dependem dos contratos dessas referências.",
+        "A simulação usa vínculos fictícios e publica a etapa confirmada sem registrar uma etapa operacional no SQLite."
       ],
-      "criterio_promocao": "ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir",
-      "proximo_passo": "Definir falhas na troca de etapa antes de implementar etapas",
+      "criterio_promocao": "Aprovar no CI o cadastro local, a ordenação explícita e os cenários de falha parcial e efeito incerto da troca simulada.",
+      "proximo_passo": "Validar cadastro e troca simulada no CI. Para integrar configurações reais, resolver capacidade, identificação de alvos e recuperação com os ensaios da PU-11.",
       "pendencias_usuario": [
-        "PU-08"
+        "PU-08",
+        "PU-24",
+        "PU-11"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "TROCA-SIMULADA-APOS-FALHA",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#troca-de-etapa-em-simulação",
+          "codigo": [
+            "src/aplicacao/simular-troca-etapa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapas-evento-e2e.test.js",
+              "cenario": "troca simulada usa posições explícitas, tenta após falha e mantém a última etapa confirmada"
+            }
+          ]
+        }
       ]
     },
     {
@@ -2377,7 +2540,8 @@
         "src/interfaces/cli-piloto.js",
         "src/interfaces/cli-catalogo.js",
         "src/aplicacao/catalogo-operacoes-piloto.js",
-        "scripts/coletar-leitura-m1.js"
+        "scripts/coletar-leitura-m1.js",
+        "src/interfaces/cli-simulacao-etapa.js"
       ],
       "testes": [
         "test/interfaces/cli-leitura.test.js",
@@ -2389,7 +2553,8 @@
         "test/interfaces/cli-restauracao-piloto-e2e.test.js",
         "test/scripts/coletar-leitura-m1.test.js",
         "test/interfaces/cli-conexao-mesa-e2e.test.js",
-        "test/interfaces/cli-instalacao-e2e.test.js"
+        "test/interfaces/cli-instalacao-e2e.test.js",
+        "test/interfaces/cli-etapas-evento-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -2509,6 +2674,12 @@
           "data": "2026-12-12",
           "descricao": "O roteiro chamou observar em três processos distintos na fixture WebSocket. O envio foi observado inicialmente, ficou indisponível durante a perda de conexão e exibiu o valor novo após restabelecer. Nenhum quadro de escrita foi emitido.",
           "ref": "test/scripts/coletar-leitura-m1.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-12",
+          "descricao": "Em uma execução da aderência completa, o cenário de histórico JSONL falhou no vínculo INTERFACE-CLI e passou nas duas outras referências da mesma rodada e na reexecução direta. O verificador não mostrou a causa da falha isolada.",
+          "ref": "test/interfaces/cli-registro-piloto-e2e.test.js"
         }
       ],
       "criterio_promocao": "Confirmar no CI os testes dos prazos separados. Confirmar leitura, recuperação e encerramento da composição atual na mesa, além de T5/T6/T10 autorizados (PU-01, PU-19).",
@@ -2653,6 +2824,21 @@
             {
               "arquivo": "test/interfaces/cli-instalacao-e2e.test.js",
               "cenario": "CLI recusa edição sem operador, referência inválida e JSON ocupado sem publicar alterações"
+            }
+          ]
+        },
+        {
+          "id": "SIMULACAO-TROCA-ETAPA-PELA-CLI",
+          "secao": "docs/especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial",
+          "codigo": [
+            "src/interfaces/cli-simulacao-etapa.js",
+            "src/interfaces/cli-leitura.js",
+            "src/aplicacao/catalogo-operacoes-piloto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapas-evento-e2e.test.js",
+              "cenario": "troca simulada usa posições explícitas, tenta após falha e mantém a última etapa confirmada"
             }
           ]
         }
@@ -5510,7 +5696,9 @@
         "test/interfaces/cli-gestao-executavel-e2e.test.js",
         "test/interfaces/cli-gestao-acl-e2e.test.js",
         "test/aplicacao/perfis-iniciais.test.js",
-        "test/interfaces/cli-conexao-mesa-e2e.test.js"
+        "test/interfaces/cli-conexao-mesa-e2e.test.js",
+        "test/interfaces/cli-administracao-acl-e2e.test.js",
+        "test/interfaces/cli-etapas-evento-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -5554,6 +5742,12 @@
           "data": "2026-12-09",
           "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-12",
+          "descricao": "ACL e cadastro de etapas passaram pela fachada da CLI em ambiente temporário, com recusas no evento incorreto ou quando sem autorização.",
+          "ref": "test/interfaces/cli-etapas-evento-e2e.test.js"
         }
       ],
       "limitacoes": [
@@ -5581,6 +5775,40 @@
               "cenario": "CLI recusa operador ausente, endereço inválido, mesa ausente e revisão vencida"
             }
           ]
+        },
+        {
+          "id": "ADMINISTRACAO-DE-CONCESSOES-PELA-CLI",
+          "secao": "docs/especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial",
+          "codigo": [
+            "src/aplicacao/catalogo-gestao-cadastros.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-administracao-acl-e2e.test.js",
+              "cenario": "CLI administra concessão no evento atual e preserva revisão, escopo e revogação após reabrir"
+            },
+            {
+              "arquivo": "test/interfaces/cli-administracao-acl-e2e.test.js",
+              "cenario": "CLI protege a autoridade administrativa e o instalador recupera o evento sem administrador ativo"
+            }
+          ]
+        },
+        {
+          "id": "CADASTRO-DE-ETAPAS-PELA-CLI",
+          "secao": "docs/especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial",
+          "codigo": [
+            "src/aplicacao/catalogo-gestao-cadastros.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapas-evento-e2e.test.js",
+              "cenario": "CLI cadastra, renomeia e exclui etapa pelo ID do evento com revisão e persistência"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapas-evento-e2e.test.js",
+              "cenario": "falha na revisão da etapa desfaz migração e escrita do cadastro"
+            }
+          ]
         }
       ]
     },
@@ -5596,7 +5824,8 @@
       ],
       "spec": [
         "docs/especificacoes/dominio/instalacao/conexao-mesa.md",
-        "docs/especificacoes/interfaces/cli/especificacao.md"
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/dominio/mesa/equipamento-mesa.md"
       ],
       "proximo_passo": "Usar o cadastro pelo ID em sessão autorizada e associar as evidências ao M1-LEITURA (PU-01).",
       "codigo": [
@@ -5709,8 +5938,9 @@
       "id": "PU-08",
       "tipo": "decisao",
       "titulo": "Falhas na troca de etapa",
-      "descricao": "Definir a ordem de múltiplos vínculos de mesa e o estado da etapa em falha ou aplicação parcial.",
-      "estado": "aberta"
+      "descricao": "Definir a ordem de múltiplos vínculos e o estado da etapa diante de falha ou aplicação parcial.",
+      "estado": "resolvida",
+      "resolucao": "Em 12/12/2026, o usuário aprovou posição explícita por configuração, tentativa das restantes após falha, preservação das configurações já aplicadas e manutenção da última etapa confirmada."
     },
     {
       "id": "PU-09",
@@ -5814,6 +6044,22 @@
       "descricao": "Implementado conforme PU-14: excluir pessoa remove opções, integrações em equipes e participações em eventos (usos que a citavam ficam sem participante); excluir equipamento remove opções e usos em eventos. Confirmar, ou pedir recusa enquanto houver vínculo em evento.",
       "estado": "resolvida",
       "resolucao": "Decidido pelo usuário em 2026-12-09: pessoa e equipamento não são excluídos, são inativados (deixam de ser oferecidos em novos eventos e cadastros); remover alguém de um evento não a exclui."
+    },
+    {
+      "id": "PU-23",
+      "tipo": "decisao",
+      "titulo": "Quem administra as concessões e como recuperar o acesso",
+      "descricao": "Definir autoridade no evento atual, o limite da administração e quem pode recuperar a ACL.",
+      "estado": "resolvida",
+      "resolucao": "Em 12/12/2026, o usuário confirmou operador administrador do evento atual, proteção das permissões administrativas e recuperação reservada ao instalador."
+    },
+    {
+      "id": "PU-24",
+      "tipo": "decisao",
+      "titulo": "Identidade e remoção no cadastro inicial de etapas",
+      "descricao": "Confirmar ID por evento, nome obrigatório, revisão para editar e exclusão apenas sem vínculos ou uso.",
+      "estado": "resolvida",
+      "resolucao": "O usuário aprovou o cadastro inicial em 12/12/2026. A ativação e suas falhas continuam vinculadas à PU-08."
     }
   ]
 }

@@ -2,14 +2,12 @@
 nome: "EquipamentoMesa"
 resumo: "Contrato proposto da mesa, canais, mixagens, roteamento, vínculos e pesquisa de fabricantes."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-12-12"
 links_referencia: ["../equipamentos/equipamento.md", "canal.md", "entrada-digital.md", "saida-digital.md", "envio.md", "vinculo-estereo.md", "roteamento-mesa.md", "../../../referencias/Manual.pdf"]
 ---
 ## Situação atual
 
-- Estado: Modelo futuro proposto e incompleto; classe não implementada.
-- Integração: Implementação proposta da interface [Equipamento](../equipamentos/equipamento.md), para representar a mesa.
-- Validação: Manual e documentação pública dos fabricantes consultados; modelo não implementado nem validado na mesa física ou no firmware em uso.
+- Entregas: MESA-CONEXAO-CADASTRO
 
 # EquipamentoMesa
 
@@ -19,7 +17,7 @@ Representa a mesa na proposta e implementa a interface `Equipamento`. Também po
 
 Estado observado da mesa é uma projeção em memória: após reinício/desconexão, ressincronizar pelo adapter antes de tratá-lo como atual; não restaurar cópia antiga nem reaplicar automaticamente. Configuração nativa da mesa, configuração salva pelo sistema e cadastro são ciclos distintos. Fonte, persistência e leitura de cada campo dependem do contrato e da capacidade comprovada do adapter; não se presume esquema SQLite.
 
-O cadastro e as associações da mesa, quando necessários ao sistema, são candidatos a persistência; requisitos por campo, identidade, repositório e schema ainda não foram definidos. As leituras operacionais de canais, envios, faders e processamento devem ser tratadas como estado observado em memória, com origem e atualidade, conforme a [arquitetura](../../../arquitetura.md#persistência-e-estado-operacional-da-mesa). Salvar uma configuração é operação distinta. As coleções e campos deste contrato não implicam persistência automática dos valores observados; sua classificação individual permanece pendente.
+O endereço e o adapter usados pela leitura do M1 vêm do [cadastro de conexão da instalação](../instalacao/conexao-mesa.md), ligado ao ID estável do equipamento. Um endereço observado, se disponível, é dado de observação. Os outros campos e associações dependem do contrato de cada recurso. As leituras operacionais de canais, envios, faders e processamento devem ser tratadas como estado observado em memória, com origem e atualidade, conforme a [arquitetura](../../../arquitetura.md#persistência-e-estado-operacional-da-mesa). Salvar uma configuração é operação distinta. As coleções e campos deste contrato não implicam persistência automática dos valores observados; sua classificação individual permanece pendente.
 
 A autenticação administrativa é uma integração separada: não há evidência aqui de cookie persistente nem de que a credencial da área CONFIG seja usada pelo WebSocket. Segredos e eventual sessão seguem a política da arquitetura, pendente de contrato e validação por adapter; não armazenar valores de credencial neste documento ou nos campos do equipamento.
 
@@ -45,7 +43,7 @@ A autenticação administrativa é uma integração separada: não há evidênci
     {
       "nome": "ip",
       "tipo": "endereco IP",
-      "restricoes": "representacao e obrigatoriedade pendentes; Classificação: Configuração de conexão do sistema ou endereço observado; origem e persistência pendentes. Persistência/recuperação: definir no contrato de equipamento antes de implementar, pois a fonte indefinida impede sincronização confiável."
+      "restricoes": "Endereço observado opcional. O endereço configurado usado para conexão é um atributo do vínculo modelo.conexao_mesa."
     },
     {
       "nome": "marca",

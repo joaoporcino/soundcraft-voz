@@ -15,8 +15,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 | Marco | Entregas | Implementadas | Concluídas | Liberadas | Com rastreabilidade | Bloqueadas | Critérios aceitos |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | M1 | 28 | 22 | 0 | 0 | 16 | 1 | 0/6 |
-| M2 | 11 | 11 | 1 | 0 | 7 | 6 | 0/5 |
-| M3 | 11 | 10 | 0 | 0 | 1 | 0 | 0/5 |
+| M2 | 11 | 11 | 1 | 0 | 8 | 6 | 0/5 |
+| M3 | 11 | 10 | 0 | 0 | 2 | 0 | 0/5 |
 | M4 | 2 | 0 | 0 | 0 | 0 | 0 | 0/4 |
 
 Implementada indica nível simulado ou superior. As colunas se sobrepõem. O aceite exige revisão das evidências de cada critério.
@@ -165,6 +165,7 @@ Estender o piloto aos músicos do evento com captura pela porta comum, origem de
 
 | ID | Título | Nível | Depende de |
 | --- | --- | --- | --- |
+| [CADASTRO-EVENTOS](estado/entregas.md#cadastro-eventos) | Cadastro local de eventos e participantes | ci | DOMINIO-EVENTOS |
 | [INFRA-ADERENCIA](estado/entregas.md#infra-aderencia) | Verificação de aderência entre contrato, código e testes | simulado | INFRA-ESTADO, JEV-TRANSPORTE |
 | [INFRA-CI](estado/entregas.md#infra-ci) | Integração contínua em Windows e Linux | contrato |  |
 | [INFRA-EAP-DOCS](estado/entregas.md#infra-eap-docs) | EAP de implementação por documento | simulado | INFRA-ESTADO |

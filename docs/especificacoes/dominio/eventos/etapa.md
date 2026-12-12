@@ -2,16 +2,34 @@
 nome: "Etapa do evento"
 resumo: "Contrato proposto de etapa do evento."
 status: "em_construcao"
-ultima_alteracao: "2026-11-30"
+ultima_alteracao: "2026-12-12"
 links_referencia: ["evento.md", "../mesa/configuracao-salva.md", "../acesso/gestao-acesso.md"]
 ---
 ## Situação atual
 
-- Entregas: CADASTRO-EVENTOS
+- Entregas: CADASTRO-EVENTOS, PERSIST-EVENTOS
 
 # Etapa do evento
 
 Etapa identificável de um evento, como passagem de som, coral ou banda convidada. O nome foi aprovado pelo usuário.
+
+## Cadastro local da etapa
+
+O cadastro inicial aprovado na PU-24 registra `id`, `evento` e `nome`. O ID é estável e único dentro do evento. O evento deve existir. ID e nome são textos não vazios. O nome pode ser alterado. As associações e os campos de ativação do modelo futuro abaixo seguem seus próprios contratos.
+
+Na fachada da CLI, `evento etapa listar --evento ID` e `evento etapa consultar --evento ID --id ETAPA` informam a revisão do evento e os dados da etapa. `criar` e `renomear` exigem `--id`, `--nome`, `--encarnacao` e `--revisao`. `excluir` recebe os mesmos parâmetros sem `--nome`. Todas as operações exigem `--evento` e um operador local ativo com papel administrador na escala desse evento. A lista sai por ID, para consulta. A ordenação de aplicação tem contrato próprio.
+
+Criação, renomeação e exclusão comparam a encarnação e o contador do evento em uma transação. Uma alteração efetiva incrementa o contador. Revisão vencida, etapa de outro evento ou erro de persistência impedem a alteração. Excluir exige etapa sem vínculo ou uso. No cadastro inicial, toda etapa persistida contém apenas metadados e não tem referências nem marca de uso. A exclusão de um evento com etapas é recusada até que as etapas sejam removidas de forma explícita.
+
+O schema v4 guarda metadados com chave composta de evento e ID da etapa. A leitura de v2 e v3 preserva o arquivo e retorna lista vazia. A primeira escrita válida de etapa cria as tabelas faltantes e migra a versão na mesma transação. Após reabrir, o cadastro da etapa e a revisão refletirão a última gravação confirmada.
+
+## Troca de etapa em simulação
+
+Conforme PU-08, cada vínculo tem uma posição positiva e única dentro da etapa. A sequência usa a menor posição primeiro. A troca tenta as configurações seguintes quando uma aplicação falha ou fica sem confirmação. Efeitos observados são preservados. Se qualquer resultado ficar sem confirmação, a etapa confirmada permanece a anterior. Uma etapa sem vínculos ou com todos os vínculos observados é confirmada em simulação.
+
+Use `evento etapa simular-troca --evento ID --id DESTINO --arquivo CENARIO`. Use `--anterior ID` para representar a última etapa confirmada quando existir. As duas etapas devem pertencer ao mesmo evento. O comando valida o operador administrador e usa a revisão observada no cadastro. O cenário JSON tem formato `soundcraft.simulacao_troca_etapa.v1` e campo `configuracoes`, que pode ser uma lista vazia. Cada item exige `posicao` (inteiro positivo), `mesa` (ID textual fictício), `tipo` (`cue` ou `snapshot`), `referencia` (ID textual fictício) e `resultado` (`observado`, `falhou` ou `indeterminado`). Posição repetida ou item inválido recusa o cenário antes de tentar qualquer aplicação.
+
+A saída contém `tentativas` na ordem executada, `etapaConfirmada` e `efeitosObservados`. A alteração confirmada sai com `estado: simulada`. Qualquer falha ou resultado indeterminado publica `estado: nao_confirmada` com a etapa anterior e código de saída 1. O simulador mantém o resultado apenas durante a invocação. Os vínculos do cenário e a etapa simulada ficam fora do banco e nenhum comando é enviado à mesa.
 
 ## Contrato estruturado
 
@@ -23,14 +41,19 @@ Etapa identificável de um evento, como passagem de som, coral ou banda convidad
   "fonte": "docs/especificacoes/dominio/eventos/etapa.md",
   "campos": [
     {
+      "nome": "id",
+      "tipo": "texto",
+      "restricoes": "Obrigatório no cadastro inicial. Estável e único por evento."
+    },
+    {
       "nome": "evento",
       "tipo": "referencia a modelo.evento",
-      "restricoes": "evento ao qual pertence; formato e obrigatoriedade pendentes; Classificação: persistido (proposto), associação ao evento; o evento mantém seu próprio ciclo de vida."
+      "restricoes": "Obrigatório no cadastro inicial. Identificador de evento existente. O evento mantém seu próprio ciclo de vida."
     },
     {
       "nome": "nome",
       "tipo": "texto",
-      "restricoes": "nome da etapa configuravel; limites e obrigatoriedade pendentes; Classificação: persistido (proposto); origem: configuração da etapa."
+      "restricoes": "Obrigatório no cadastro inicial. Texto não vazio; pode ser alterado com revisão."
     },
     {
       "nome": "participantes",
@@ -40,7 +63,7 @@ Etapa identificável de um evento, como passagem de som, coral ou banda convidad
     {
       "nome": "configuracoesMesa",
       "tipo": "colecao de referencias a modelo.configuracao_salva_mesa",
-      "restricoes": "referencias configuradas para aplicacao ao ativar explicitamente a etapa; cue ou snapshot conforme suporte da mesa; colecao pode estar vazia; ordem, cardinalidade e falha parcial pendentes; Classificação: vínculo persistido proposto; nao inclui conteudo da configuracao."
+      "restricoes": "referencias configuradas para aplicacao ao ativar explicitamente a etapa; cue ou snapshot conforme suporte da mesa; colecao pode estar vazia; a posição explícita e a política de falha foram definidas na PU-08; cardinalidade da integração real em aberto; Classificação: vínculo persistido proposto; nao inclui conteudo da configuracao."
     }
   ],
   "referencias_entidades": [
@@ -57,28 +80,29 @@ Etapa identificável de um evento, como passagem de som, coral ou banda convidad
       "regras": "Predicado sobre a associação registrada na etapa; não adiciona participante, não infere presença, acesso ou aplicação de configuração da mesa. A identidade do participante e a relação de participantes por etapa ainda precisam ser definidas."
     }
   ],
-  "limitacoes": "Modelo proposto; transicoes, autorizacao para troca, configuracao e persistencia nao definidas. A etapa nao altera acessos automaticamente. Metodos propostos incompletos; nao implementados."
+  "limitacoes": "O cadastro inicial persiste ID, evento e nome. Transições, autorização para troca e associações continuam pendentes. As alterações de ACL passam por suas próprias operações autorizadas."
 }
 ```
 
 ## Persistência e ciclo de vida dos campos
 
-A persistência proposta abrange os dados da etapa e suas associações, não os objetos referenciados nem efeitos sobre a mesa. A recuperação de vínculos após reinício é requisito proposto; transação, tratamento de referências ausentes e relação entre etapa ativa e “último evento” ainda precisam de decisão. Nenhuma associação implica ativação ou aplicação de configuração. Persistência e recuperação não estão implementadas.
+A persistência proposta abrange os dados da etapa e suas associações, não os objetos referenciados nem efeitos sobre a mesa. A recuperação de vínculos após reinício é requisito proposto; transação, tratamento de referências ausentes e relação entre etapa ativa e “último evento” ainda precisam de decisão. Nenhuma associação implica ativação ou aplicação de configuração. No cadastro inicial, somente ID, evento e nome são persistidos.
 
 ## Campos
 
 | Campo | Tipo | Regra |
 | --- | --- | --- |
-| `evento` | referencia a modelo.evento | evento ao qual pertence; formato e obrigatoriedade pendentes |
-| `nome` | texto | nome da etapa configuravel; limites e obrigatoriedade pendentes |
+| `evento` | referencia a modelo.evento | ID obrigatório de evento existente |
+| `id` | texto | ID estável e único dentro do evento |
+| `nome` | texto | Nome obrigatório, alterável com revisão |
 | `participantes` | colecao de referencias a modelo.participante_evento | proposta de participantes por etapa; cardinalidade, efeito e presenca pendentes |
-| `configuracoesMesa` | colecao de referencias a modelo.configuracao_salva_mesa | configurações vinculadas para aplicação na troca explícita; ordem e falhas pendentes |
+| `configuracoesMesa` | colecao de referencias a modelo.configuracao_salva_mesa | configurações vinculadas para aplicação na troca explícita, com a posição e o comportamento de falha aprovados na PU-08 |
 
 ## Regras e pendências
 
-A troca de etapa é solicitada explicitamente por pessoa autorizada e aciona a aplicação das configurações vinculadas, como cue ou snapshot quando a mesa e o adapter oferecerem suporte. A etapa pode não ter configuração vinculada; não escolher configuração por suposição. Não há confirmação posterior. A troca não altera automaticamente acessos: eles permanecem até alteração explícita autorizada. Ordem de aplicação de múltiplas configurações, tratamento de falha parcial e quando considerar a etapa ativa permanecem pendentes; não afirmar sucesso sem evidência. Ordenação de etapas e equipamentos por etapa também seguem pendentes.
+A troca de etapa é solicitada explicitamente por pessoa autorizada e aciona a aplicação das configurações vinculadas, como cue ou snapshot quando a mesa e o adapter oferecerem suporte. A etapa pode não ter configuração vinculada; não escolher configuração por suposição. Não há confirmação posterior. A troca não altera automaticamente acessos: eles permanecem até alteração explícita autorizada. A política de ordenação, falha e confirmação está definida na seção de simulação. A integração com configurações reais depende de capacidade e efeito observado no adapter. Ordenação de etapas e equipamentos por etapa também seguem pendentes.
 
-Tipos são conceituais: identidade, obrigatoriedade, nulidade, operações, persistência e transações não estão prontos para implementação. Ausência de informação não comprova estado, permissão ou ligação.
+A modelagem de participantes, configurações e transições continua em proposta. Ausência de informação não comprova estado, permissão ou ligação.
 
 ## Métodos de domínio propostos
 

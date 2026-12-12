@@ -2,7 +2,7 @@
 nome: "Casos de uso de pessoas, equipes e eventos"
 resumo: "Casos propostos para cadastros de pessoas, papéis, equipes, eventos, acesso e origens de voz."
 status: "em_construcao"
-ultima_alteracao: "2026-12-08"
+ultima_alteracao: "2026-12-12"
 links_referencia: ["../../arquitetura.md", "../../plano-de-execucao.md", "formato-caso-uso.md", "../dominio/pessoas/pessoa.md", "../dominio/pessoas/equipe.md", "../dominio/eventos/evento.md", "../dominio/acesso/gestao-acesso.md", "../dominio/voz/origem-voz.md"]
 ---
 ## Situação atual
@@ -376,6 +376,8 @@ Esta classificação não declara as variantes implementadas, não define automa
 
 ## EVT-04 — Gerir etapas do evento
 
+O [cadastro local da etapa](../dominio/eventos/etapa.md#cadastro-local-da-etapa) define a parte aprovada para ID, nome, revisão e remoção sem vínculo ou uso. A tabela abaixo trata a extensão do caso para associações.
+
 | Campo | Especificação |
 | --- | --- |
 | Identificador e estado | EVT-04 — proposto_incompleto |
@@ -392,6 +394,8 @@ Esta classificação não declara as variantes implementadas, não define automa
 
 ## EVT-05 — Ativar ou trocar etapa
 
+A [troca de etapa em simulação](../dominio/eventos/etapa.md#troca-de-etapa-em-simulação) aplica a política de posições e resultados aprovada na PU-08. A tabela abaixo trata a integração com configurações reais.
+
 | Campo | Especificação |
 | --- | --- |
 | Identificador e estado | EVT-05 — proposto_incompleto |
@@ -402,11 +406,13 @@ Esta classificação não declara as variantes implementadas, não define automa
 | Fluxo | Pedido explícito valida transição e solicita aplicação das configurações vinculadas suportadas; sem vínculo não inventar cue/snapshot. Sem confirmação adicional. |
 | Autorização e confirmação | Verificar permissão configurável para mudança e efeitos da aplicação; dirigente e operador são exemplos configuráveis. Não solicitar confirmação. |
 | Resultado e falhas | Distinguir estado da etapa, aplicação solicitada, efeito observado, indisponibilidade e falha; não mudar ACL automaticamente nem afirmar sucesso físico apenas por envio. |
-| Concorrência e efeitos | Revalidar revisão, permissões e capacidade; não há transação distribuída com a mesa. Sequência e resultado diante de falha parcial ainda não definidos. |
+| Concorrência e efeitos | Revalidar revisão, permissões e capacidade; não há transação distribuída com a mesa. A sequência e o resultado diante de falha parcial seguem a política de simulação. |
 | Critérios de validação | Testar solicitação explícita, etapa sem vínculo, configuração suportada ou ausente, acesso negado, concorrência e falha parcial sem repetir automaticamente. |
-| Pendências | Definir etapa ativa, transições, ordenação dos vínculos, capacidades e tratamento de falha/recuperação. |
+| Pendências | Integrar a etapa ativa ao estado persistido e identificar capacidades e escopos do adapter antes do uso real. |
 
 ## AC-01 — Administrar permissões e regras
+
+O [contrato de administração local](../dominio/acesso/gestao-acesso.md#administração-local-de-concessões) define o recorte da CLI para leitura e concessões operacionais. A tabela abaixo trata a extensão para campos e outros contextos.
 
 | Campo | Especificação |
 | --- | --- |

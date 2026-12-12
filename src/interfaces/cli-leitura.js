@@ -7,6 +7,7 @@ import {
   executarCliSessao, executarCliSimulacao, executarCliValidacao,
 } from "./cli-piloto.js";
 import { criarCliCatalogo } from "./cli-catalogo.js";
+import { executarCliSimulacaoEtapa } from "./cli-simulacao-etapa.js";
 import {
   executarCliConsultaInstalacao, executarCliConsultarEscolha, executarCliEscolherRetorno,
   executarCliOpcoesRetorno, executarCliRegistrarMusico, executarCliRegistroInstalacao,
@@ -35,7 +36,7 @@ const catalogoPiloto = criarCatalogoOperacoesPiloto({
   testarJevRetorno: executarCliExperimentoJev,
   interpretarRetorno: executarCliRetornoTexto,
   registrarInstalacao: executarCliRegistroInstalacao, lerInstalacao: executarCliConsultaInstalacao,
-  opcoesRetorno: executarCliOpcoesRetorno,
+  opcoesRetorno: executarCliOpcoesRetorno, simularTrocaEtapa: executarCliSimulacaoEtapa,
   registrarMusico: executarCliRegistrarMusico, escolherRetorno: executarCliEscolherRetorno,
   consultarEscolha: executarCliConsultarEscolha,
   transcreverAudio: executarCliTranscricao,

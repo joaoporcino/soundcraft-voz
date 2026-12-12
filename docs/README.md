@@ -43,7 +43,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 80,8% (63/78)</summary>
+<summary>especificacoes/ — 81% (64/79)</summary>
 
 - [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 90,9% (10/11)
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
@@ -64,13 +64,13 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
   - [retorno-texto-acl.md](especificacoes/aplicacao/retorno-texto-acl.md) — 100% (2/2)
   - **mesa/** — 100% (1/1)
     - [mute-contribuicoes.md](especificacoes/aplicacao/mesa/mute-contribuicoes.md) — 100% (1/1)
-- **dominio/** — 73,9% (17/23)
+- **dominio/** — 75% (18/24)
   - [formato.md](especificacoes/dominio/formato.md) — 100% (1/1)
   - [indice.md](especificacoes/dominio/indice.md) — Sem entrega vinculada
   - [inventario-metodos.md](especificacoes/dominio/inventario-metodos.md) — Sem entrega vinculada
   - [mapa-gerado.md](especificacoes/dominio/mapa-gerado.md) — Sem entrega vinculada
-  - **acesso/** — 100% (3/3)
-    - [gestao-acesso.md](especificacoes/dominio/acesso/gestao-acesso.md) — 100% (3/3)
+  - **acesso/** — 100% (5/5)
+    - [gestao-acesso.md](especificacoes/dominio/acesso/gestao-acesso.md) — 100% (5/5)
     - [permissao.md](especificacoes/dominio/acesso/permissao.md) — 100% (2/2)
     - [regra-acesso.md](especificacoes/dominio/acesso/regra-acesso.md) — 100% (1/1)
   - **analise/** — 100% (1/1)
@@ -80,8 +80,8 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [equipamento-entrada.md](especificacoes/dominio/equipamentos/equipamento-entrada.md) — 100% (1/1)
     - [equipamento-saida.md](especificacoes/dominio/equipamentos/equipamento-saida.md) — 100% (1/1)
     - [equipamento.md](especificacoes/dominio/equipamentos/equipamento.md) — 100% (2/2)
-  - **eventos/** — 75% (3/4)
-    - [etapa.md](especificacoes/dominio/eventos/etapa.md) — 100% (1/1)
+  - **eventos/** — 80% (4/5)
+    - [etapa.md](especificacoes/dominio/eventos/etapa.md) — 100% (3/3)
     - [evento.md](especificacoes/dominio/eventos/evento.md) — 66,7% (2/3)
     - [participante-evento.md](especificacoes/dominio/eventos/participante-evento.md) — 100% (2/2)
     - [uso-equipamento-evento.md](especificacoes/dominio/eventos/uso-equipamento-evento.md) — 100% (2/2)
@@ -89,13 +89,13 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [conexao-mesa.md](especificacoes/dominio/instalacao/conexao-mesa.md) — 100% (1/1)
     - [conexao-portas.md](especificacoes/dominio/instalacao/conexao-portas.md) — Sem entrega vinculada
     - [via-interna.md](especificacoes/dominio/instalacao/via-interna.md) — Sem entrega vinculada
-  - **mesa/** — 50% (3/6)
+  - **mesa/** — 57,1% (4/7)
     - [canal.md](especificacoes/dominio/mesa/canal.md) — Sem entrega vinculada
     - [colecao-configuracoes.md](especificacoes/dominio/mesa/colecao-configuracoes.md) — Sem entrega vinculada
     - [configuracao-salva.md](especificacoes/dominio/mesa/configuracao-salva.md) — Sem entrega vinculada
     - [entrada-digital.md](especificacoes/dominio/mesa/entrada-digital.md) — Sem entrega vinculada
     - [envio.md](especificacoes/dominio/mesa/envio.md) — 75% (3/4)
-    - [equipamento-mesa.md](especificacoes/dominio/mesa/equipamento-mesa.md) — Sem entrega vinculada
+    - [equipamento-mesa.md](especificacoes/dominio/mesa/equipamento-mesa.md) — 100% (1/1)
     - [preset.md](especificacoes/dominio/mesa/preset.md) — 0% (0/1)
     - [recursos-agrupamento.md](especificacoes/dominio/mesa/recursos-agrupamento.md) — Sem entrega vinculada
     - [referencia-preset-externo.md](especificacoes/dominio/mesa/referencia-preset-externo.md) — Sem entrega vinculada

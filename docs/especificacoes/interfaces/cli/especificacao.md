@@ -69,6 +69,10 @@ O comando `registro consultar [--evento ID] [--pedido ID] [--resultado ESTADO] [
 
 Os comandos `instalacao conexao consultar` e `instalacao conexao salvar` usam o [cadastro de conexão](../../dominio/instalacao/conexao-mesa.md#administração-e-leitura-pela-cli). A leitura `observar --mesa ID` resolve o endereço pelo cadastro.
 
+A [administração de concessões](../../dominio/acesso/gestao-acesso.md#administração-local-de-concessões) usa `acl consultar`, `acl conceder` e `acl revogar`. A operação exige que o operador seja administrador do evento atual.
+
+Para o [cadastro de etapas](../../dominio/eventos/etapa.md#cadastro-local-da-etapa), use `evento etapa listar`, `consultar`, `criar`, `renomear` ou `excluir`. A composição verifica o papel administrador no evento informado. O comando `evento etapa simular-troca` exercita a regra de ativação e falhas com um cenário fictício.
+
 O operador local também pode editar a [topologia JSON da instalação](../../aplicacao/cadastro-instalacao.md#edições-pontuais-pelo-operador) com `instalacao porta atualizar`, `instalacao fonte atualizar-canais` e `instalacao retorno atualizar`.
 
 Nas sessões `simular-sessao` e `controlar-retorno`, a entrada JSONL `restaurar` usa a identidade do operador e a ACL do banco local. O [contrato de restauração do piloto](../../aplicacao/piloto-voz-retorno.md#restauração-administrativa) define o pedido, a concessão e as recusas.

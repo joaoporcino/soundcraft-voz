@@ -185,10 +185,11 @@ export function criarPersistenciaPessoasSQLite(db) {
     }
   }
 
-  function alterarAtividade(pessoaId, inativar) {
+  function alterarAtividade(pessoaId, inativar, autorizar) {
     const id = texto(pessoaId, 'id da pessoa');
     return transacionar(db, () => {
       if (lerPessoa(id) === undefined) throw new RangeError('pessoa não encontrada');
+      if (autorizar && !autorizar(id)) throw new RangeError('ultimo_administrador');
       definirInativo(db, 'pessoa', id, inativar);
       return { id, ativa: !inativar };
     });
@@ -264,8 +265,8 @@ export function criarPersistenciaPessoasSQLite(db) {
       return lerPessoa(id) !== undefined && !estaInativo(db, 'pessoa', id);
     },
 
-    inativarPessoa(pessoaId) {
-      return alterarAtividade(pessoaId, true);
+    inativarPessoa(pessoaId, { autorizar } = {}) {
+      return alterarAtividade(pessoaId, true, autorizar);
     },
 
     reativarPessoa(pessoaId) {
