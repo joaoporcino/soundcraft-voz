@@ -7,7 +7,7 @@ links_referencia: ["../../estado/README.md", "../../arquitetura.md", "../integra
 ---
 ## Situação atual
 
-- Entregas: PILOTO-DIAG-USB, PILOTO-DIAG-PEDAL, PILOTO-CONFIG, APP-COMPOSICAO, INTERFACE-CLI, MESA-CAPACIDADE, PILOTO-TRAVAS, TRANSCRICAO-PORTA, JEV-TRANSPORTE, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, PILOTO-CAPTURA-PEDAL, PILOTO-MUTE-FALA, PILOTO-REGISTRO, PILOTO-AVALIACAO-ENSAIO, PILOTO-PARAKEET-SIMULADO
+- Entregas: PILOTO-CAPTURA-MULTICANAL-SIMULADA, PILOTO-DIAG-USB, PILOTO-DIAG-PEDAL, PILOTO-CONFIG, APP-COMPOSICAO, INTERFACE-CLI, MESA-CAPACIDADE, PILOTO-TRAVAS, TRANSCRICAO-PORTA, JEV-TRANSPORTE, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, PILOTO-CAPTURA-PEDAL, PILOTO-MUTE-FALA, PILOTO-REGISTRO, PILOTO-AVALIACAO-ENSAIO, PILOTO-PARAKEET-SIMULADO
 
 # Piloto de voz no retorno
 
@@ -130,6 +130,8 @@ A simulação também aceita áudio sintético pela porta de transcrição com m
 A composição pode selecionar o [adapter Parakeet](../integracoes/adapters/parakeet.md) com modelo e Python locais. A pré-carga e a primeira observação da mesa simulada antecedem os pedidos de áudio. Essa composição requer transporte Jev injetado com destino em loopback e sem credenciais, porta de histórico, autorizador e mesa Soundcraft simulada em loopback. A capacidade do par de canal e AUX é reavaliada pelo controle tipado. O ajuste e a restauração são confirmados pela observação do efeito e correlacionados no JSONL. Silêncio, negação, ambiguidade, resposta inválida e permissão ausente ou revogada não emitem quadros de escrita. O encerramento fecha a sessão de transcrição e a conexão de controle.
 
 A avaliação local mede pré-carga em separado e mede, para cada WAV sintético, do fim sintético do trecho até a conclusão da transcrição, da interpretação e da observação do efeito. Registra número de tentativas, falhas, mediana e p95, com os pontos de início e fim explícitos. A comparação com 2 s é uma referência para o protocolo proposto de T8 (PU-20).
+
+A [captura multicanal simulada](../integracoes/capturador-audio.md#captura-multicanal-simulada-no-m1) liga as vias fictícias a pessoas de um evento. A troca de geração cancela o pedido nas etapas assíncronas e é verificada até o despacho. A sessão conserva a ACL por alvo e a identificação do evento vem da fonte de captura.
 
 ## Push-to-talk e mute enquanto fala
 

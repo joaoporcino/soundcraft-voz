@@ -7,6 +7,8 @@ import { criarPilotoVozParakeetSimulado } from "../../src/aplicacao/composicao-r
 import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";
 import { criarRepositorioRegistroJsonl } from "../../src/integracoes/registro-piloto-jsonl.js";
 
+import { criarFonteCapturaMulticanalSimulada } from "../../src/integracoes/captura-multicanal-simulada.js";
+
 const CAMPO = "SETD^i.3.aux.2.value^";
 const CHAVE = "i.3.aux.2.value";
 const wav = Buffer.concat([
@@ -25,7 +27,7 @@ const configBase = (endereco) => ({
 async function abrir(t, {
   fala = { estado: "transcrito", texto: "aumenta violão" }, escolha = "aumentar_4",
   autorizarAjuste = () => true,
-  falhaMotorNaSegunda = false,
+  falhaMotorNaSegunda = false, fonteCaptura,
 } = {}) {
   const linhas = [];
   let chamadasMotor = 0;
@@ -38,11 +40,12 @@ async function abrir(t, {
   const mesa = criarMesaUiSimulada({ eco: true, sobrescritas: {
     "i.3.stereoIndex": -1, "a.2.stereoIndex": -1, "a.2.matrix": 0,
     [CHAVE]: 0.5, "i.4.aux.2.value": 0.41,
+    "a.3.stereoIndex": -1, "a.3.matrix": 0, "i.3.aux.3.value": 0.4,
   } });
   const porta = await mesa.listen();
-  t.after(() => mesa.close());
   let acl = true;
   const config = configBase(`127.0.0.1:${porta}`);
+  if (fonteCaptura) config.pessoas.push({ id: "bia", nome: "Outra pessoa fictícia", aux_retorno: 4 });
   const piloto = criarPilotoVozParakeetSimulado({
     config, python: "python", modelo: "modelo-falso", prazoCargaMs: 1000,
     prazoTranscricaoMs: 1000, prazoMesaMs: 1000,
@@ -70,20 +73,23 @@ async function abrir(t, {
     },
     gravarHistorico: async (linha) => {
       linhas.push(linha);
-      await repositorio.registrar({ ...linha, evento_id: "e2e-parakeet", iniciado_em: linha.iniciado_em });
+      await repositorio.registrar({ ...linha, evento_id: linha.evento_id ?? "e2e-parakeet", iniciado_em: linha.iniciado_em });
     },
   }, {
+    fonteCaptura,
     criarSessaoParakeet: () => ({
       async iniciar() { return { estado: "pronto" }; },
-      async motor() {
+      async motor(pedido) {
         chamadasMotor += 1;
         if (falhaMotorNaSegunda && chamadasMotor === 2) return { estado: "falha", motivo: "prazo_excedido" };
-        return typeof fala === "function" ? fala() : fala;
+        return typeof fala === "function" ? fala(pedido) : fala;
       },
       async encerrar() { return "encerrada"; },
     }),
   });
-  t.after(() => piloto.encerrar());
+  t.after(async () => {
+    try { await piloto.encerrar(); } finally { await mesa.close(); }
+  });
   assert.deepEqual(await piloto.iniciar(), { estado: "pronto" });
   assert.equal((await piloto.aguardarObservacao({ canal: 4, aux: 3 })).valor, 0.5);
   return { piloto, mesa, linhas, caminhoHistorico, quantidadeAutorizacoes: () => quantidadeAutorizacoes };
@@ -193,4 +199,109 @@ test("encerramento concorrente durante pré-carga não inicia mesa nem aceita no
   assert.equal((await piloto.consultar({ pessoa: "ana", fonte: 4 })).estado, "sessao_encerrada");
   assert.equal((await piloto.aguardarObservacao({ canal: 4, aux: 3 })).estado, "sessao_encerrada");
   assert.equal(ws.ws.upgradeCount, 0);
+});
+
+const enviarCaptura = (piloto, trecho) => piloto.processarCaptura({
+  trecho, consentimento: true, autorizarJev: true, prazoMs: 1000,
+  pessoa: "outro", evento: "injetado",
+});
+
+test("captura separa duas vias, usa a pessoa vinculada e restaura os dois envios", { timeout: 15000 }, async (t) => {
+  const fonteCaptura = criarFonteCapturaMulticanalSimulada({ evento: "evento-sintetico" });
+  const captura = fonteCaptura.iniciar([{ via: 29, pessoa: "ana" }, { via: 30, pessoa: "bia" }]);
+  const vistos = [];
+  const { piloto, mesa, caminhoHistorico } = await abrir(t, { fonteCaptura, fala({ audio }) {
+    vistos.push(audio.at(-2));
+    return { estado: "transcrito", texto: "aumenta violão" };
+  } });
+  const wavBia = Buffer.from(wav);
+  wavBia[wavBia.length - 2] = 0x20;
+  const ana = captura.publicar({ via: 29, sequencia: 1, audio: wav });
+  const bia = captura.publicar({ via: 30, sequencia: 1, audio: wavBia });
+  wavBia.fill(0);
+  assert.equal((await enviarCaptura(piloto, ana)).estado, "observado");
+  assert.equal((await enviarCaptura(piloto, bia)).estado, "observado");
+  assert.deepEqual(vistos, [0x10, 0x20]);
+  assert.deepEqual(mesa.comandos, ["3:::SETD^i.3.aux.2.value^0.55", "3:::SETD^i.3.aux.3.value^0.45"]);
+  assert.equal((await piloto.restaurar("ana")).estado, "observado");
+  assert.equal((await piloto.restaurar("bia")).estado, "observado");
+  assert.deepEqual(mesa.comandos.slice(2), ["3:::SETD^i.3.aux.2.value^0.5", "3:::SETD^i.3.aux.3.value^0.4"]);
+  assert.equal(mesa.ler("i.4.aux.2.value"), 0.41);
+  const [primeiro, segundo, restauracaoAna, restauracaoBia] = (await readFile(caminhoHistorico, "utf8")).trim().split("\n").map(JSON.parse);
+  assert.equal(primeiro.evento_id, "evento-sintetico");
+  assert.equal(segundo.evento_id, primeiro.evento_id);
+  assert.deepEqual([primeiro.pessoa_id, segundo.pessoa_id], ["ana", "bia"]);
+  assert.deepEqual([restauracaoAna.pedido_original_id, restauracaoBia.pedido_original_id], [primeiro.pedido_id, segundo.pedido_id]);
+});
+
+test("via incerta, perda e trecho reapresentado são recusados antes de transcrever", { timeout: 15000 }, async (t) => {
+  const fonteCaptura = criarFonteCapturaMulticanalSimulada({ evento: "evento-sintetico" });
+  const captura = fonteCaptura.iniciar([{ via: 29, pessoa: "ana" }, { via: 30, pessoa: "bia" }, { via: 30, pessoa: "ana" }]);
+  const { piloto, mesa, linhas } = await abrir(t, { fonteCaptura, fala() { assert.fail("origem recusada não transcreve"); } });
+  const publicar = (via, sequencia) => captura.publicar({ via, sequencia, audio: wav });
+  const atrasado = publicar(29, 1);
+  for (const [trecho, motivo] of [
+    [publicar(31, 1), "origem_de_audio_incerta"],
+    [publicar(30, 1), "origem_de_audio_incerta"],
+    [publicar(29, 3), "descontinuidade_de_captura"],
+    [atrasado, "geracao_de_captura_invalida"],
+    [atrasado, "trecho_desconhecido_ou_consumido"],
+  ]) {
+    assert.deepEqual(await enviarCaptura(piloto, trecho), { estado: "recusado", motivo });
+  }
+  assert.deepEqual(mesa.comandos, []);
+  assert.equal(linhas.length, 5);
+  assert.ok(linhas.every(({ ciclos }) => ciclos.every(({ etapa }) => etapa !== "transcricao")));
+});
+
+test("reconectar ou remapear descarta resultados pendentes e exige novo trecho para escrever", { timeout: 15000 }, async (t) => {
+  const fonteCaptura = criarFonteCapturaMulticanalSimulada({ evento: "evento-sintetico" });
+  const captura = fonteCaptura.iniciar([{ via: 29, pessoa: "ana" }]);
+  const entrouMotor = Promise.withResolvers();
+  const resultadoTardio = Promise.withResolvers();
+  let primeiroAudio = true;
+  const aprovando = Promise.withResolvers();
+  const autorizar = Promise.withResolvers();
+  const { piloto, mesa } = await abrir(t, {
+    fonteCaptura,
+    fala() {
+      if (!primeiroAudio) return { estado: "transcrito", texto: "aumenta violão" };
+      primeiroAudio = false;
+      entrouMotor.resolve();
+      return resultadoTardio.promise;
+    },
+    autorizarAjuste() {
+      aprovando.resolve();
+      return autorizar.promise;
+    },
+  });
+  const antigo = enviarCaptura(piloto, captura.publicar({ via: 29, sequencia: 1, audio: wav }));
+  await entrouMotor.promise;
+  captura.interromper();
+  const reconectada = fonteCaptura.iniciar([{ via: 29, pessoa: "bia" }]);
+  assert.equal((await antigo).estado, "cancelado");
+  resultadoTardio.resolve({ estado: "transcrito", texto: "aumenta violão" });
+  const aguardandoAcl = enviarCaptura(piloto, reconectada.publicar({ via: 29, sequencia: 1, audio: wav }));
+  await aprovando.promise;
+  const nova = fonteCaptura.iniciar([{ via: 29, pessoa: "ana" }]);
+  autorizar.resolve(true);
+  assert.equal((await aguardandoAcl).estado, "cancelado");
+  assert.deepEqual(mesa.comandos, []);
+  const resultado = await enviarCaptura(piloto, nova.publicar({ via: 29, sequencia: 1, audio: wav }));
+  assert.deepEqual(resultado.destino, { pessoa: "ana", canal: 4, aux: 3 });
+  assert.deepEqual(mesa.comandos, ["3:::SETD^i.3.aux.2.value^0.55"]);
+  assert.equal((await piloto.restaurar("ana")).estado, "observado");
+});
+
+test("captura com origem válida ainda recusa ACL revogada durante a escolha", { timeout: 15000 }, async (t) => {
+  const fonteCaptura = criarFonteCapturaMulticanalSimulada({ evento: "evento-sintetico" });
+  const captura = fonteCaptura.iniciar([{ via: 29, pessoa: "ana" }]);
+  const { piloto, mesa, linhas, quantidadeAutorizacoes } = await abrir(t, { fonteCaptura, escolha: "revogar" });
+  const resultado = await enviarCaptura(piloto, captura.publicar({ via: 29, sequencia: 1, audio: wav }));
+  assert.equal(resultado.estado, "acesso_negado");
+  assert.equal(quantidadeAutorizacoes(), 1);
+  assert.deepEqual(mesa.comandos, []);
+  assert.equal(linhas[0].evento_id, "evento-sintetico");
+  assert.equal(linhas[0].pessoa_id, "ana");
+  assert.equal(linhas[0].resultado, "acesso_negado");
 });

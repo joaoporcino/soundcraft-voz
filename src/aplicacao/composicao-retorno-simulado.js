@@ -61,7 +61,7 @@ export function criarSessaoRetornoSimulado({ config, nivelSimulado, agora = () =
 }
 
 function comporPilotoVoz({ config, autorizarAjuste, fetchImpl, registrar, motorTranscricao, gravarHistorico, criarAcessoRestauracao, nivelSimulado }, {
-  sessao: sessaoInjetada, jevLocal = false,
+  sessao: sessaoInjetada, jevLocal = false, fonteCaptura,
 } = {}) {
   if (typeof fetchImpl !== "function" || typeof autorizarAjuste !== "function" || (typeof registrar !== "function" && typeof gravarHistorico !== "function")) {
     throw new TypeError("simulacao_exige_provedor_autorizador_e_registro");
@@ -83,7 +83,7 @@ function comporPilotoVoz({ config, autorizarAjuste, fetchImpl, registrar, motorT
     return { comando, resultado };
   }
 
-  async function executarComRegistro(pessoa, executar) {
+  async function executarComRegistro(pessoa, executar, evento) {
     const data = new Date().toISOString();
     const inicio = performance.now();
     const ciclos = [{ etapa: "entrada", instante: data, resultado: "recebido" }];
@@ -97,7 +97,7 @@ function comporPilotoVoz({ config, autorizarAjuste, fetchImpl, registrar, motorT
     const { comando, resultado } = await executar(anotar, pedidoId);
     const pessoaRegistrada = configuracao.pessoas.some(({ id }) => id === pessoa) ? pessoa : undefined;
     const persistido = await registrarDesfechoPiloto({
-      data, comando, resultado, ciclos, pedidoId, origem: "simulacao", pessoa: pessoaRegistrada,
+      data, comando, resultado, ciclos, pedidoId, origem: "simulacao", pessoa: pessoaRegistrada, evento,
     }, gravarHistorico);
     if (!registrar) return persistido;
     return registrarPedidoSimulado({
@@ -105,22 +105,33 @@ function comporPilotoVoz({ config, autorizarAjuste, fetchImpl, registrar, motorT
     }, registrar);
   }
 
+  function processarAudio({ audio, solicitacao, consentimento, ...pedido }, evento) {
+    return executarComRegistro(pedido.pessoa, async (anotar, pedidoId) => {
+      if (!transcritor) {
+        const resultado = { estado: "motor_indisponivel" };
+        anotar("transcricao", resultado);
+        return { resultado };
+      }
+      const resposta = await transcritor.transcrever({ audio, solicitacao, consentimento, signal: pedido.sinal });
+      const { estado, motivo, texto } = resposta;
+      anotar("transcricao", resposta);
+      if (estado !== "transcrito") return { resultado: motivo ? { estado, motivo } : { estado } };
+      return executarFrase({ ...pedido, texto }, anotar, pedidoId);
+    }, evento);
+  }
+
   return Object.freeze({
     processarFrase: (pedido) => executarComRegistro(pedido.pessoa, (anotar, pedidoId) => executarFrase(pedido, anotar, pedidoId)),
-    processarAudio({ audio, solicitacao, consentimento, ...pedido }) {
-      return executarComRegistro(pedido.pessoa, async (anotar, pedidoId) => {
-        if (!transcritor) {
-          const resultado = { estado: "motor_indisponivel" };
-          anotar("transcricao", resultado);
-          return { resultado };
-        }
-        const resposta = await transcritor.transcrever({ audio, solicitacao, consentimento, signal: pedido.sinal });
-        const { estado, motivo, texto } = resposta;
-        anotar("transcricao", resposta);
-        if (estado !== "transcrito") return { resultado: motivo ? { estado, motivo } : { estado } };
-        return executarFrase({ ...pedido, texto }, anotar, pedidoId);
-      });
-    },
+    processarAudio: (pedido) => processarAudio(pedido),
+    ...(fonteCaptura && { processarCaptura({ trecho, consentimento, autorizarJev, prazoMs, sinal } = {}) {
+      const origem = fonteCaptura.consumir(trecho);
+      if (origem.estado !== "capturado") return executarComRegistro(undefined, async () => ({ resultado: origem }));
+      const sinalVigente = sinal ? AbortSignal.any([origem.sinal, sinal]) : origem.sinal;
+      return processarAudio({
+        pessoa: origem.pessoa, audio: origem.audio, solicitacao: origem.solicitacao,
+        consentimento, autorizarJev, prazoMs, sinal: sinalVigente,
+      }, origem.evento);
+    } }),
     restaurar(pessoa, sinal) {
       return executarComRegistro(undefined, async (anotar, pedidoId) => {
         const comando = { acao: "restaurar", pessoa };
@@ -142,7 +153,7 @@ export function criarPilotoVozParakeetSimulado({
   config, python, modelo, prazoCargaMs, prazoTranscricaoMs, prazoMesaMs,
   autorizarAjuste, criarAcessoRestauracao, consultarCapacidades,
   verificarEvidencias, fetchImpl, gravarHistorico,
-}, { criarSessaoParakeet } = {}) {
+}, { criarSessaoParakeet, fonteCaptura } = {}) {
   const criarSessao = criarSessaoParakeet ?? criarSessaoParakeetLocal;
   const sessaoMesa = criarSessaoRetornoSoundcraftSimulada({
     config, prazoMs: prazoMesaMs, autorizarAjuste, criarAcessoRestauracao,
@@ -157,7 +168,7 @@ export function criarPilotoVozParakeetSimulado({
   const piloto = comporPilotoVoz({
     config, autorizarAjuste, fetchImpl, gravarHistorico, criarAcessoRestauracao,
     motorTranscricao: transcricao.motor,
-  }, { sessao: sessaoMesa, jevLocal: true });
+  }, { sessao: sessaoMesa, jevLocal: true, fonteCaptura });
   if (!piloto) return null;
   let iniciarPromise;
   let encerrarPromise;
@@ -183,6 +194,11 @@ export function criarPilotoVozParakeetSimulado({
     },
     processarAudio(pedido) {
       return iniciado && !encerrado ? piloto.processarAudio(pedido) : Promise.resolve(estadoNaoDisponivel());
+    },
+    processarCaptura(pedido) {
+      if (!iniciado || encerrado) return Promise.resolve(estadoNaoDisponivel());
+      return piloto.processarCaptura?.(pedido)
+        ?? Promise.resolve({ estado: "recusado", motivo: "captura_indisponivel" });
     },
     restaurar(pessoa, sinal) {
       return iniciado && !encerrado ? piloto.restaurar(pessoa, sinal) : Promise.resolve(estadoNaoDisponivel());

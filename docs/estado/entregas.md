@@ -93,6 +93,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | --- | --- | --- | --- |
 | [CAPTURA-AUDIO](#captura-audio) | Captura de áudio | proposto | proximo |
 | [PILOTO-AVALIACAO-ENSAIO](#piloto-avaliacao-ensaio) | Avaliação de voz no ensaio | proposto | proximo |
+| [PILOTO-CAPTURA-MULTICANAL-SIMULADA](#piloto-captura-multicanal-simulada) | Captura multicanal simulada e origem do pedido de voz | simulado | proximo |
 | [PILOTO-CAPTURA-PEDAL](#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | pausado |
 | [PILOTO-DIAG-PEDAL](#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | pausado |
 | [PILOTO-DIAG-USB](#piloto-diag-usb) | Diagnóstico da captura USB multicanal | ci | proximo |
@@ -276,7 +277,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
 - **Código:** [src/aplicacao/casos-de-uso/mesa/ajustar-retorno-simulado.js](../../src/aplicacao/casos-de-uso/mesa/ajustar-retorno-simulado.js), [src/aplicacao/composicao-retorno-simulado.js](../../src/aplicacao/composicao-retorno-simulado.js), [src/aplicacao/casos-de-uso/mesa/sessao-retorno.js](../../src/aplicacao/casos-de-uso/mesa/sessao-retorno.js), [src/dominio/mesa/restauracao-retorno.js](../../src/dominio/mesa/restauracao-retorno.js), [src/aplicacao/composicao-acesso-restauracao-piloto.js](../../src/aplicacao/composicao-acesso-restauracao-piloto.js)
 - **Testes:** [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js), [test/aplicacao/composicao-escolha-comando-jev.test.js](../../test/aplicacao/composicao-escolha-comando-jev.test.js), [test/interfaces/cli-registro-piloto-e2e.test.js](../../test/interfaces/cli-registro-piloto-e2e.test.js), [test/interfaces/cli-restauracao-piloto-e2e.test.js](../../test/interfaces/cli-restauracao-piloto-e2e.test.js), [test/interfaces/piloto-parakeet-simulado-e2e.test.js](../../test/interfaces/piloto-parakeet-simulado-e2e.test.js)
-- **Critérios rastreados:** [RECUPERACAO-T6](../especificacoes/aplicacao/piloto-voz-retorno.md#sess%C3%A3o-de-controle-do-retorno), [AJUSTE-SIMULADO-POR-PORTAS](../especificacoes/aplicacao/piloto-voz-retorno.md#primeiro-ajuste-simulado-de-envio), [RESTAURACAO-EXATA-E-COTA](../especificacoes/aplicacao/piloto-voz-retorno.md#sess%C3%A3o-de-controle-do-retorno), [VOZ-SIMULADA-COM-TRAVAS](../especificacoes/aplicacao/piloto-voz-retorno.md#integra%C3%A7%C3%A3o-simulada-da-frase-%C3%A0-sess%C3%A3o), [CICLOS-DA-VOZ-SIMULADA](../especificacoes/aplicacao/piloto-voz-retorno.md#registro-por-pedido-simulado), [RESTAURACAO-ADMINISTRATIVA](../especificacoes/aplicacao/piloto-voz-retorno.md#restaura%C3%A7%C3%A3o-administrativa), [VOZ-PARAKEET-SOBRE-WEBSOCKET](../especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local)
+- **Critérios rastreados:** [RECUPERACAO-T6](../especificacoes/aplicacao/piloto-voz-retorno.md#sess%C3%A3o-de-controle-do-retorno), [AJUSTE-SIMULADO-POR-PORTAS](../especificacoes/aplicacao/piloto-voz-retorno.md#primeiro-ajuste-simulado-de-envio), [RESTAURACAO-EXATA-E-COTA](../especificacoes/aplicacao/piloto-voz-retorno.md#sess%C3%A3o-de-controle-do-retorno), [VOZ-SIMULADA-COM-TRAVAS](../especificacoes/aplicacao/piloto-voz-retorno.md#integra%C3%A7%C3%A3o-simulada-da-frase-%C3%A0-sess%C3%A3o), [CICLOS-DA-VOZ-SIMULADA](../especificacoes/aplicacao/piloto-voz-retorno.md#registro-por-pedido-simulado), [RESTAURACAO-ADMINISTRATIVA](../especificacoes/aplicacao/piloto-voz-retorno.md#restaura%C3%A7%C3%A3o-administrativa), [VOZ-PARAKEET-SOBRE-WEBSOCKET](../especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local), [CAPTURA-REVALIDADA-ANTES-DA-ESCRITA](../especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local)
 - **Evidências:**
   - 2026-12-03 — teste_local: Ajuste absoluto em memória da fonte para o AUX do participante e recusa de teto, passo, vínculo, ausência de observação e mudança de revisão (`test/aplicacao/ajustar-retorno-simulado.test.js`)
   - 2026-12-06 — teste_local: Sessão aplica janela móvel por pessoa, ordena pedidos concorrentes, mantém histórico após recusa e desfaz uma vez com revisão exigida (`test/aplicacao/ajustar-retorno-simulado.test.js`)
@@ -985,13 +986,30 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 - **Título:** Avaliação de voz no ensaio
 - **Nível/andamento:** proposto / proximo
-- **Depende de:** PILOTO-INTERPRETADOR, PILOTO-REGISTRO, TRANSCRICAO-MOTOR-REAL, LLM-PROVEDOR-REAL, PILOTO-PARAKEET-SIMULADO
+- **Depende de:** PILOTO-INTERPRETADOR, PILOTO-REGISTRO, TRANSCRICAO-MOTOR-REAL, LLM-PROVEDOR-REAL, PILOTO-PARAKEET-SIMULADO, PILOTO-CAPTURA-MULTICANAL-SIMULADA
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/avaliacoes.md](../avaliacoes.md)
 - **Evidências:**
   - 2026-12-10 — documental: Proposta de protocolo T8/T12 com matriz, denominadores, latência até observação, ações indevidas e comparação com celular. (`docs/avaliacoes.md`)
 - **Limitações:**
   - A amostra, o limiar e o orçamento do protocolo aguardam aprovação em PU-20.
 - **Próximo passo:** Usar a medição local como referência para aprovar a amostra, os limites e a medição por segunda conexão de T8/T12 (PU-20). Com a rota real integrada, executar o ensaio e recolher a comparação do músico com o celular.
+
+### PILOTO-CAPTURA-MULTICANAL-SIMULADA
+
+- **Título:** Captura multicanal simulada e origem do pedido de voz
+- **Nível/andamento:** simulado / proximo
+- **Depende de:** PILOTO-PARAKEET-SIMULADO, TRANSCRICAO-PORTA, PILOTO-DIAG-USB
+- **Especificação:** [docs/especificacoes/integracoes/capturador-audio.md](../especificacoes/integracoes/capturador-audio.md), [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
+- **Código:** [src/integracoes/captura-multicanal-simulada.js](../../src/integracoes/captura-multicanal-simulada.js)
+- **Testes:** [test/interfaces/piloto-parakeet-simulado-e2e.test.js](../../test/interfaces/piloto-parakeet-simulado-e2e.test.js)
+- **Critérios rastreados:** [CAPTURA-ORIGEM-E-GERACAO](../especificacoes/integracoes/capturador-audio.md#captura-multicanal-simulada-no-m1)
+- **Evidências:**
+  - **CAPTURA-DUAS-VIAS-LOOPBACK** · 2026-12-12 — teste_local: Vias fictícias 29 e 30 permaneceram isoladas. O WebSocket observou ajustes e restauração somente nos AUX associados. Via incerta, perda de sequência, ACL revogada, áudio tardio e troca de vínculo enquanto a autorização estava pendente geraram zero quadros de escrita. (`test/interfaces/piloto-parakeet-simulado-e2e.test.js`)
+  - **ENCERRAMENTO-DO-SIMULADOR-DE-CAPTURA** · 2026-12-12 — teste_local: A primeira execução dos casos novos passou nas asserções mas não encerrou. O teste fechava o servidor antes do cliente. O encerramento do piloto foi movido para antes do fechamento da fixture e a execução seguinte terminou normalmente. (`test/interfaces/piloto-parakeet-simulado-e2e.test.js`)
+- **Limitações:**
+  - Trechos simulados são WAVs completos. O driver real ainda deve comprovar via, sequência e latência no T2.
+- **Critério de promoção:** Confirmar o fluxo em Windows e Linux no CI. Conferir vínculos reais de microfone, via e pessoa antes de T2 (PU-17, PU-21).
+- **Próximo passo:** Validar o CI da branch e preparar T2 com o JSON dos músicos e o mapeamento de captura confirmado (PU-17, PU-21).
 
 ### PILOTO-CAPTURA-PEDAL
 
@@ -1064,6 +1082,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - **PARAKEET-FLUXO-TESTE-LOCAL** · 2026-12-12 — teste_local: Em testes determinísticos com WAVs sintéticos, Jev injetado e mesa WebSocket simulada, somente o par configurado recebeu ajuste e restauração. Recusas e falhas de interpretação e ACL geraram zero quadros de escrita. (`test/interfaces/piloto-parakeet-simulado-e2e.test.js`)
   - **PARAKEET-MEDICAO-SINTETICA** · 2026-12-12 — teste_local: Dez de dez ajustes e restaurações confirmados por segunda conexão WebSocket e correlacionados no JSONL; zero falhas. Do último quadro PCM16 não nulo ao efeito, a mediana foi 1235,5 ms e o p95 1417,6 ms, 582,4 ms abaixo da proposta de 2 s. A repetição confirmou mais dez ajustes e restaurações sem falhas, com mediana de 1172,4 ms e p95 de 1387,9 ms. (`docs/avaliacoes.md#medição-local-do-parakeet-no-piloto-simulado`)
   - **PARAKEET-OSCILACAO-LOCAL** · 2026-12-12 — teste_local: Uma execução preliminar no sandbox falhou em três casos de pre-push com retorno 1 onde se esperava 0. Em execução externa ao sandbox, os sete testes de hooks passaram isoladamente. (`test/scripts/hooks-qualidade.test.js`)
+  - **REGRESSAO-PARAKEET-RECUSAS** · 2026-12-12 — teste_local: Parakeet local em 5 falas sintéticas com duas repetições: 10 transcrições coincidiram após normalização, houve 8 recusas sem escrita e 2 ajustes autorizados com restauração observada. Mediana de 1492,0 ms, p95 de 1531,8 ms no conjunto de 2 efeitos. A repetição confirmou as mesmas dez transcrições, oito recusas e duas restaurações, com p95 de 1310,1 ms nos dois efeitos. (`docs/avaliacoes.md#regressão-de-voz-com-recusas`)
 - **Limitações:**
   - A composição mede WAVs sintéticos delimitados. O custo e a latência do Jev real, a captura USB e o ruído do ensaio ainda precisam de medição.
 - **Critério de promoção:** Confirmar a verificação Node e Python em Windows e Linux no CI. Para levar a opção ao ensaio, aprovar o protocolo e medir voz→efeito no cenário de T8 (PU-20).
@@ -1077,7 +1096,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/especificacoes/dominio/analise/registro-operacional.md](../especificacoes/dominio/analise/registro-operacional.md)
 - **Código:** [src/aplicacao/casos-de-uso/voz/registrar-pedido-simulado.js](../../src/aplicacao/casos-de-uso/voz/registrar-pedido-simulado.js), [src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js](../../src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js), [src/aplicacao/composicao-registro-piloto.js](../../src/aplicacao/composicao-registro-piloto.js), [src/dominio/analise/registro-operacional.js](../../src/dominio/analise/registro-operacional.js), [src/integracoes/registro-piloto-jsonl.js](../../src/integracoes/registro-piloto-jsonl.js)
 - **Testes:** [test/aplicacao/composicao-escolha-comando-jev.test.js](../../test/aplicacao/composicao-escolha-comando-jev.test.js), [test/interfaces/cli-registro-piloto-e2e.test.js](../../test/interfaces/cli-registro-piloto-e2e.test.js), [test/integracoes/registro-piloto-jsonl.test.js](../../test/integracoes/registro-piloto-jsonl.test.js), [test/interfaces/cli-restauracao-piloto-e2e.test.js](../../test/interfaces/cli-restauracao-piloto-e2e.test.js), [test/interfaces/piloto-parakeet-simulado-e2e.test.js](../../test/interfaces/piloto-parakeet-simulado-e2e.test.js)
-- **Critérios rastreados:** [REGISTRO-SIMULADO-POR-FRASE](../especificacoes/aplicacao/piloto-voz-retorno.md#registro-por-pedido-simulado), [HISTORICO-JSONL-E-EXPURGO](../especificacoes/aplicacao/piloto-voz-retorno.md#registro-local), [HISTORICO-DO-OPERADOR](../especificacoes/dominio/analise/registro-operacional.md#consulta-e-an%C3%A1lise), [VINCULO-DE-PEDIDOS-NA-RESTAURACAO](../especificacoes/aplicacao/piloto-voz-retorno.md#restaura%C3%A7%C3%A3o-administrativa), [JSONL-DO-PARAKEET](../especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local)
+- **Critérios rastreados:** [REGISTRO-SIMULADO-POR-FRASE](../especificacoes/aplicacao/piloto-voz-retorno.md#registro-por-pedido-simulado), [HISTORICO-JSONL-E-EXPURGO](../especificacoes/aplicacao/piloto-voz-retorno.md#registro-local), [HISTORICO-DO-OPERADOR](../especificacoes/dominio/analise/registro-operacional.md#consulta-e-an%C3%A1lise), [VINCULO-DE-PEDIDOS-NA-RESTAURACAO](../especificacoes/aplicacao/piloto-voz-retorno.md#restaura%C3%A7%C3%A3o-administrativa), [JSONL-DO-PARAKEET](../especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local), [EVENTO-DA-CAPTURA-NO-HISTORICO](../especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local)
 - **Evidências:**
   - 2026-12-10 — teste_local: A porta recebeu um evento por frase concluída, inclusive recusas e cancelamento, sem corpo do provedor ou texto. Falha de registro preservou o resultado e não repetiu o efeito. (`test/aplicacao/composicao-escolha-comando-jev.test.js`)
   - 2026-12-11 — documental: O usuário definiu histórico e análise como domínio com acesso pela ACL comum. O contrato versionado dos registros e parâmetros de consulta está proposto. (`docs/especificacoes/dominio/analise/registro-operacional.md`)
@@ -1129,10 +1148,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-10 — teste_local: Testes da porta verificaram cancelamento e descarte tardio. A rota CLI propagou o cancelamento durante o processamento de um WAV sintético e não publicou o texto tardio. (`test/interfaces/cli-whisper.test.js`)
   - 2026-12-11 — teste_local: Áudio sintético consentido passou pela porta, pela escolha Jev simulada e pelo ajuste do AUX configurado. Silêncio, falha, falta de consentimento e cancelamento geraram registro sem chamada ao provedor ou efeito adicional. (`test/aplicacao/composicao-escolha-comando-jev.test.js`)
   - **PORTA-COM-PARAKEET** · 2026-12-12 — teste_local: O novo adapter passou pela porta de transcrição com WAV sintético. O modelo reconheceu fala em português e classificou silêncio digital sem encaminhar ao Jev. (`docs/avaliacoes.md#medição-local-do-parakeet-no-piloto-simulado`)
+  - **TRANSCRICAO-COM-ORIGEM-E-GERACAO** · 2026-12-12 — teste_local: A captura associou o WAV a via, pessoa e evento. Uma resposta de transcrição liberada após interrupção da geração foi descartada sem despacho. (`test/interfaces/piloto-parakeet-simulado-e2e.test.js`)
 - **Limitações:**
   - Valida presença do áudio, não formato nem qualidade; cancelamento não garante interromper o motor
 - **Critério de promoção:** Validar a rota do piloto com Whisper e consentimento por pedido no CI; medir captura e transcrição no cenário T2 autorizado conforme PU-02.
-- **Próximo passo:** Medir a rota pela porta existente com captura autorizada do piloto e registrar consentimento e latência de T2 (PU-02, PU-17, PU-21).
+- **Próximo passo:** Validar em T2 a origem da captura e a latência do trecho na rota exercitada com duas vias simuladas, com consentimento registrado (PU-02, PU-17, PU-21).
 
 ### VOZ-ORIGEM
 

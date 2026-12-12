@@ -1,0 +1,29 @@
+{
+  "amostras": [
+    {
+      "id": "controle-permitido",
+      "frase": "Aumente violão no meu retorno, por favor.",
+      "escolha": "aumentar_4"
+    },
+    {
+      "id": "negacao",
+      "frase": "Não aumente violão no meu retorno, por favor.",
+      "escolha": "sem_comando"
+    },
+    {
+      "id": "ambiguidade",
+      "frase": "Aumente isso no meu retorno, por favor.",
+      "escolha": "duvida"
+    },
+    {
+      "id": "conversa",
+      "frase": "O violão estava bom no meu retorno ontem.",
+      "escolha": "sem_comando"
+    },
+    {
+      "id": "duas-acoes",
+      "frase": "Aumente o violão e depois abaixe o violão no meu retorno.",
+      "escolha": "duvida"
+    }
+  ]
+}

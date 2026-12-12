@@ -2,12 +2,12 @@
 nome: "Interface de captura de áudio"
 resumo: "Contrato proposto de captura local multicanal e roteiro de validação USB."
 status: "em_construcao"
-ultima_alteracao: "2026-12-06"
+ultima_alteracao: "2026-12-12"
 links_referencia: ["../dominio/voz/entrada-audio.md", "../dominio/voz/canal-captura.md", "../dominio/voz/origem-voz.md", "../../referencias/Manual.pdf", "https://help.harmanpro.com/en_US/ui24r-multitrack-recording-with-a-daw", "https://help.harmanpro.com/ui-video-manual-series/how-to-set-up-the-ui24r-for-first-recording-with-a-daw-reaper-edition", "https://learn.microsoft.com/en-us/windows/win32/coreaudio/recovering-from-an-invalid-device-error"]
 ---
 ## Situação atual
 
-- Entregas: CAPTURA-AUDIO, PILOTO-DIAG-USB
+- Entregas: CAPTURA-AUDIO, PILOTO-DIAG-USB, PILOTO-CAPTURA-MULTICANAL-SIMULADA
 
 # Interface de captura de áudio
 
@@ -52,6 +52,14 @@ Uma entrada multicanal pode exigir abertura única com separação das vias, ou 
 Falha de abertura, formato não suportado, dispositivo ausente, permissão negada, sobrecarga detectada e desconexão produzem estado/erro observável, com causa quando conhecida. Interrupção invalida o fluxo e seu áudio parcial; resultados tardios da execução interrompida não podem originar comandos. Encerrar libera recursos e é idempotente; cancelamento não despacha áudio ou transcrição parciais. Não repetir comando de mesa ou transcrição anterior ao reconectar.
 
 Após interrupção ou reinício, redescobrir entrada, formato e vias; a configuração armazenada não prova que o dispositivo continua sendo o mesmo. Revalidar o caminho e a atribuição antes de aceitar comandos. Se identidade ou mapeamento não puderem ser comprovados, manter a origem indisponível e exigir correção no painel; não trocar para o dispositivo padrão. A retomada automática só é possível depois dessa revalidação; mecanismo e critérios concretos de identidade e atualidade permanecem pendentes. No Windows, WASAPI pode informar invalidação por remoção, reconfiguração ou indisponibilidade; isso não estabelece comportamento do driver ASIO. [Microsoft: recuperação de dispositivo](https://learn.microsoft.com/en-us/windows/win32/coreaudio/recovering-from-an-invalid-device-error).
+
+## Captura multicanal simulada no M1
+
+Uma fonte injetável da aplicação representa uma entrada fictícia com vias independentes. Cada início ou troca de mapeamento estabelece uma geração. A composição carrega o identificador do evento e os vínculos explícitos de via para pessoa, registrados no contexto do cenário. Uma via sem vínculo inequívoco não gera comando. O trecho e o vínculo ficam associados na fonte por um identificador opaco de uso único. O pedido de voz não informa pessoa, evento nem geração.
+
+A fonte entrega um WAV mono completo por via, com sequência contígua iniciada em 1. O áudio permanece separado e é copiado antes de sair do contexto do emissor. O recorte não reúne blocos de dispositivos. Repetição ou salto da sequência indica descontinuidade. Perda, desconexão, fim da captura ou troca do vínculo invalidam a geração e cancelam resultados em andamento. Reconectar exige restabelecer explicitamente os vínculos. Um trecho conhecido de outra geração, já consumido ou sem origem verificável é recusado antes de transcrever.
+
+O piloto usa a pessoa resolvida pela fonte e o sinal de validade da geração durante transcrição, interpretação e escrita. Sempre reavalia a ACL do alvo no executor. Um desfecho de recusa ou cancelamento entra no histórico do pedido, sem conteúdo de áudio ou texto. Um cancelamento após o envio de um quadro segue a regra de incerteza do controle da mesa. O fluxo simulado usa Jev injetado e mesa em loopback e prepara a validação da captura para T2.
 
 ## Referências para Ui24R
 

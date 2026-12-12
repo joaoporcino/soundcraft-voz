@@ -72,6 +72,16 @@ Cinco frases sintéticas com duas repetições cada em Windows, AMD Ryzen 7 5700
 
 A cauda sintética acrescentou de 755 a 768 ms antes da entrega do WAV. Foram dez efeitos confirmados, zero falhas e dez pedidos dentro dos 2 s propostos. O p95 ficou 582,4 ms abaixo dessa referência. A primeira rodada, cronometrada só a partir da entrega do WAV, registrou 593,8 ms de mediana e 722,7 ms de p95. Esse relógio excluía a cauda. Uma repetição de dez pedidos com o marco PCM confirmou todos os efeitos e restaurações, sem falhas, com mediana de 1172,4 ms, p95 de 1387,9 ms e carga fria de 5255,4 ms. A decisão e o protocolo de T8 e T12 seguem na PU-20.
 
+### Regressão de voz com recusas
+
+O [corpus sintético do Parakeet](../test/fixtures/parakeet-regressao-piloto.json) acrescenta negação, alvo ambíguo, conversa e dois pedidos no mesmo trecho, junto de um comando permitido. O avaliador distingue coincidência da transcrição após normalização e efeito observado. Para frase desconhecida, o Jev simulado escolhe dúvida. As recusas passam somente se o controlador retornar dúvida ou ausência de comando e a fixture observar zero escritas.
+
+```powershell
+node scripts/medir-parakeet-piloto.js --python CAMINHO_DO_PYTHON --modelo DIRETORIO_DO_MODELO --amostras test/fixtures/parakeet-regressao-piloto.json --repeticoes 2
+```
+
+Em 12/12/2026, com o Parakeet local e voz sintética Microsoft Maria, as dez transcrições coincidiram após normalização. Foram oito recusas sem escrita e dois ajustes permitidos, ambos restaurados. A mediana até efeito foi 1492,0 ms e o p95 1531,8 ms, com duas amostras de efeito. O silêncio digital foi medido separadamente e gerou zero chamadas ao Jev simulado e zero escritas. A repetição confirmou os mesmos resultados, com mediana de 1262,8 ms e p95 de 1310,1 ms para os dois efeitos.
+
 ## T8 — Reconhecimento e tempo até o efeito no retorno
 
 Protocolo para aprovação em PU-20. Antes da coleta, fixar músicos, condições, versão, configuração, modelo, alvos autorizados, restauração, teto de gasto e critérios de acerto e latência. A proposta do piloto é cinco frases por músico, dez repetições de cada em silêncio e dez com a banda. Confirmar essa amostra, a meta de 90% de acerto e a interpretação do limite de 2 s antes do aceite.

@@ -26,7 +26,7 @@
         },
         {
           "id": "M1-CAPTURA",
-          "descricao": "Fatia 3. Comprovar T2 nas entradas selecionadas para o piloto, integrar captura e transcrição pela mesma porta e medir a latência sem emitir comandos.",
+          "descricao": "Fatia 3. Verificar isolamento e origem por via em simulação. Comprovar T2 nas entradas selecionadas, ligar a captura validada à transcrição e medir a latência sem emitir comandos na mesa física.",
           "exige": [
             "fisico"
           ]
@@ -77,6 +77,7 @@
         "PILOTO-CAPTURA-PEDAL",
         "PILOTO-REGISTRO",
         "PILOTO-PARAKEET-SIMULADO",
+        "PILOTO-CAPTURA-MULTICANAL-SIMULADA",
         "LLM-PROVEDOR-REAL",
         "SOUNDCRAFT-MUTE-ENVIO-ADAPTER",
         "SOUNDCRAFT-MUTE-CANAL",
@@ -3384,13 +3385,20 @@
           "data": "2026-12-12",
           "descricao": "O novo adapter passou pela porta de transcrição com WAV sintético. O modelo reconheceu fala em português e classificou silêncio digital sem encaminhar ao Jev.",
           "ref": "docs/avaliacoes.md#medição-local-do-parakeet-no-piloto-simulado"
+        },
+        {
+          "id": "TRANSCRICAO-COM-ORIGEM-E-GERACAO",
+          "tipo": "teste_local",
+          "data": "2026-12-12",
+          "descricao": "A captura associou o WAV a via, pessoa e evento. Uma resposta de transcrição liberada após interrupção da geração foi descartada sem despacho.",
+          "ref": "test/interfaces/piloto-parakeet-simulado-e2e.test.js"
         }
       ],
       "limitacoes": [
         "Valida presença do áudio, não formato nem qualidade; cancelamento não garante interromper o motor"
       ],
       "criterio_promocao": "Validar a rota do piloto com Whisper e consentimento por pedido no CI; medir captura e transcrição no cenário T2 autorizado conforme PU-02.",
-      "proximo_passo": "Medir a rota pela porta existente com captura autorizada do piloto e registrar consentimento e latência de T2 (PU-02, PU-17, PU-21).",
+      "proximo_passo": "Validar em T2 a origem da captura e a latência do trecho na rota exercitada com duas vias simuladas, com consentimento registrado (PU-02, PU-17, PU-21).",
       "pendencias_usuario": [
         "PU-02",
         "PU-17",
@@ -4607,6 +4615,31 @@
               "cenario": "encerramento concorrente durante pré-carga não inicia mesa nem aceita novos pedidos"
             }
           ]
+        },
+        {
+          "id": "CAPTURA-REVALIDADA-ANTES-DA-ESCRITA",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local",
+          "codigo": [
+            "src/aplicacao/composicao-retorno-simulado.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+              "cenario": "captura separa duas vias, usa a pessoa vinculada e restaura os dois envios"
+            },
+            {
+              "arquivo": "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+              "cenario": "via incerta, perda e trecho reapresentado são recusados antes de transcrever"
+            },
+            {
+              "arquivo": "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+              "cenario": "reconectar ou remapear descarta resultados pendentes e exige novo trecho para escrever"
+            },
+            {
+              "arquivo": "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+              "cenario": "captura com origem válida ainda recusa ACL revogada durante a escolha"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -4999,6 +5032,23 @@
               "cenario": "silêncio, negação Jev, escolha ambígua, resposta inválida e ACL revogada não emitem escrita"
             }
           ]
+        },
+        {
+          "id": "EVENTO-DA-CAPTURA-NO-HISTORICO",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+              "cenario": "captura separa duas vias, usa a pessoa vinculada e restaura os dois envios"
+            },
+            {
+              "arquivo": "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+              "cenario": "captura com origem válida ainda recusa ACL revogada durante a escolha"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -5142,11 +5192,92 @@
           "data": "2026-12-12",
           "descricao": "Uma execução preliminar no sandbox falhou em três casos de pre-push com retorno 1 onde se esperava 0. Em execução externa ao sandbox, os sete testes de hooks passaram isoladamente.",
           "ref": "test/scripts/hooks-qualidade.test.js"
+        },
+        {
+          "id": "REGRESSAO-PARAKEET-RECUSAS",
+          "tipo": "teste_local",
+          "data": "2026-12-12",
+          "descricao": "Parakeet local em 5 falas sintéticas com duas repetições: 10 transcrições coincidiram após normalização, houve 8 recusas sem escrita e 2 ajustes autorizados com restauração observada. Mediana de 1492,0 ms, p95 de 1531,8 ms no conjunto de 2 efeitos. A repetição confirmou as mesmas dez transcrições, oito recusas e duas restaurações, com p95 de 1310,1 ms nos dois efeitos.",
+          "ref": "docs/avaliacoes.md#regressão-de-voz-com-recusas"
         }
       ],
       "criterio_promocao": "Confirmar a verificação Node e Python em Windows e Linux no CI. Para levar a opção ao ensaio, aprovar o protocolo e medir voz→efeito no cenário de T8 (PU-20).",
       "limitacoes": [
         "A composição mede WAVs sintéticos delimitados. O custo e a latência do Jev real, a captura USB e o ruído do ensaio ainda precisam de medição."
+      ]
+    },
+    {
+      "id": "PILOTO-CAPTURA-MULTICANAL-SIMULADA",
+      "titulo": "Captura multicanal simulada e origem do pedido de voz",
+      "area": "voz",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "depende_de": [
+        "PILOTO-PARAKEET-SIMULADO",
+        "TRANSCRICAO-PORTA",
+        "PILOTO-DIAG-USB"
+      ],
+      "spec": [
+        "docs/especificacoes/integracoes/capturador-audio.md",
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
+      ],
+      "proximo_passo": "Validar o CI da branch e preparar T2 com o JSON dos músicos e o mapeamento de captura confirmado (PU-17, PU-21).",
+      "pendencias_usuario": [
+        "PU-17",
+        "PU-21"
+      ],
+      "codigo": [
+        "src/integracoes/captura-multicanal-simulada.js"
+      ],
+      "criterio_promocao": "Confirmar o fluxo em Windows e Linux no CI. Conferir vínculos reais de microfone, via e pessoa antes de T2 (PU-17, PU-21).",
+      "limitacoes": [
+        "Trechos simulados são WAVs completos. O driver real ainda deve comprovar via, sequência e latência no T2."
+      ],
+      "testes": [
+        "test/interfaces/piloto-parakeet-simulado-e2e.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "CAPTURA-ORIGEM-E-GERACAO",
+          "secao": "docs/especificacoes/integracoes/capturador-audio.md#captura-multicanal-simulada-no-m1",
+          "codigo": [
+            "src/integracoes/captura-multicanal-simulada.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+              "cenario": "captura separa duas vias, usa a pessoa vinculada e restaura os dois envios"
+            },
+            {
+              "arquivo": "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+              "cenario": "via incerta, perda e trecho reapresentado são recusados antes de transcrever"
+            },
+            {
+              "arquivo": "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+              "cenario": "reconectar ou remapear descarta resultados pendentes e exige novo trecho para escrever"
+            },
+            {
+              "arquivo": "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+              "cenario": "captura com origem válida ainda recusa ACL revogada durante a escolha"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "id": "CAPTURA-DUAS-VIAS-LOOPBACK",
+          "tipo": "teste_local",
+          "data": "2026-12-12",
+          "descricao": "Vias fictícias 29 e 30 permaneceram isoladas. O WebSocket observou ajustes e restauração somente nos AUX associados. Via incerta, perda de sequência, ACL revogada, áudio tardio e troca de vínculo enquanto a autorização estava pendente geraram zero quadros de escrita.",
+          "ref": "test/interfaces/piloto-parakeet-simulado-e2e.test.js"
+        },
+        {
+          "id": "ENCERRAMENTO-DO-SIMULADOR-DE-CAPTURA",
+          "tipo": "teste_local",
+          "data": "2026-12-12",
+          "descricao": "A primeira execução dos casos novos passou nas asserções mas não encerrou. O teste fechava o servidor antes do cliente. O encerramento do piloto foi movido para antes do fechamento da fixture e a execução seguinte terminou normalmente.",
+          "ref": "test/interfaces/piloto-parakeet-simulado-e2e.test.js"
+        }
       ]
     },
     {
@@ -5160,7 +5291,8 @@
         "PILOTO-REGISTRO",
         "TRANSCRICAO-MOTOR-REAL",
         "LLM-PROVEDOR-REAL",
-        "PILOTO-PARAKEET-SIMULADO"
+        "PILOTO-PARAKEET-SIMULADO",
+        "PILOTO-CAPTURA-MULTICANAL-SIMULADA"
       ],
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",

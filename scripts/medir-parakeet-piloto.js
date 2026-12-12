@@ -58,6 +58,8 @@ function argumentos(argv) {
   return resultado;
 }
 
+const ESCOLHAS_SEM_EFEITO = new Set(["sem_comando", "duvida"]);
+
 function normalizar(texto) {
   return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .toLocaleLowerCase("pt-BR").replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/\s+/g, " ");
@@ -167,14 +169,16 @@ async function carregarAmostras(caminho, config, pastaTemporaria) {
     const amostra = amostras[indice];
     if (!amostra || typeof amostra.id !== "string" || !/^[A-Za-z0-9_-]{1,50}$/.test(amostra.id)
       || ids.has(amostra.id) || typeof amostra.frase !== "string" || amostra.frase.trim() === ""
-      || typeof amostra.escolha !== "string" || !/^(?:aumentar|diminuir)_\d+$/.test(amostra.escolha)) {
+      || typeof amostra.escolha !== "string"
+      || !(/^(?:aumentar|diminuir)_\d+$/.test(amostra.escolha) || ESCOLHAS_SEM_EFEITO.has(amostra.escolha))) {
       throw new Error(`amostra_invalida:${indice}`);
     }
     ids.add(amostra.id);
     const fraseNormalizada = normalizar(amostra.frase);
     if (frases.has(fraseNormalizada)) throw new Error("frases_sinteticas_duplicadas");
     frases.set(fraseNormalizada, amostra.escolha);
-    const canal = Number(amostra.escolha.split("_")[1]);
+    const canal = ESCOLHAS_SEM_EFEITO.has(amostra.escolha)
+      ? config.fontes[0].canal : Number(amostra.escolha.split("_")[1]);
     const pessoa = amostra.pessoa ?? config.pessoas[0]?.id;
     if (pessoa !== config.pessoas[0].id || canal !== config.fontes[0].canal
       || (amostra.canal !== undefined && amostra.canal !== canal)) throw new Error(`alvo_amostra_invalido:${amostra.id}`);
@@ -348,10 +352,12 @@ async function executar(opcoes) {
 
     // O fake Jev fica dentro do processo e nunca abre uma conexão externa.
     let chamadasJev = 0;
+    let ultimaTranscricao;
     const fetchImpl = async (_url, pedido) => {
       chamadasJev += 1;
       const corpo = JSON.parse(pedido.body);
       const frase = normalizar(corpo.state?.pedido ?? "");
+      ultimaTranscricao = frase;
       const escolha = escolhaPorFrase.get(frase) ?? "duvida";
       return Response.json({ answers: { comando: { type: "choice", choice: escolha } } });
     };
@@ -404,9 +410,15 @@ async function executar(opcoes) {
     const latenciasEtapa = { transcricao: [], interpretacao: [], execucao: [] };
     let efeitosAteDoisSegundos = 0;
     let tentativas = 0;
+    let recusasEsperadas = 0;
+    let recusasSemEscrita = 0;
+    let transcricoesFieis = 0;
     for (const amostra of pacoteAmostras.amostras) {
       for (let repeticao = 1; repeticao <= opcoes.repeticoes; repeticao += 1) {
         tentativas += 1;
+        ultimaTranscricao = undefined;
+        const esperaEfeito = !ESCOLHAS_SEM_EFEITO.has(amostra.escolha);
+        if (!esperaEfeito) recusasEsperadas += 1;
         const ciclosInicio = mesa.comandos.length;
         registroCorrente = undefined;
         const inicio = performance.now();
@@ -421,6 +433,8 @@ async function executar(opcoes) {
         const duracaoAteRespostaMs = performance.now() - inicio;
         const registroPedido = registroCorrente;
         const estado = resultado?.estado ?? "falha";
+        const transcricaoFiel = ultimaTranscricao === normalizar(amostra.frase);
+        if (transcricaoFiel) transcricoesFieis += 1;
         const aplicado = ["observado", "aplicado_simulado"].includes(estado)
           && Number.isFinite(resultado?.posterior) && Number.isFinite(resultado?.anterior);
         let eventoAck;
@@ -431,7 +445,9 @@ async function executar(opcoes) {
         let ackControladorMs;
         let restaurado = false;
         const framesPedido = mesa.comandos.slice(ciclosInicio);
-        if (aplicado) {
+        const recusaConfere = !esperaEfeito && ESCOLHAS_SEM_EFEITO.has(estado) && framesPedido.length === 0;
+        if (recusaConfere) recusasSemEscrita += 1;
+        if (aplicado && esperaEfeito) {
           const intencao = amostra.escolha.split("_")[0];
           const passo = config.travas.passo;
           const nivelEsperadoPontos = nivelInicial * 100 + (intencao === "aumentar" ? passo : -passo);
@@ -488,6 +504,7 @@ async function executar(opcoes) {
           duracao_audio_ms: amostra.duracao_ms, fim_fala_ms: amostra.fim_fala_ms,
           metodo_fim_fala: amostra.metodo_fim_fala ?? "offset_declarado_pelo_responsavel_da_amostra_sintetica",
           comando_esperado: amostra.escolha, canal, aux, pessoa_id: amostra.pessoa,
+          transcricao_fiel: transcricaoFiel, recusa_sem_escrita: recusaConfere,
           chamadas_jev: chamadasJev - chamadasAntesPedido,
           iniciado_em: instanteInicio, espera_ate_entrega_buffer_ms: esperaAteEntregaMs,
           latencia_fim_fala_ate_resposta_ms: duracaoAteRespostaMs,
@@ -503,28 +520,32 @@ async function executar(opcoes) {
           dentro_de_2_s: Number.isFinite(latenciaFimFalaAteEfeitoMs) && latenciaFimFalaAteEfeitoMs <= 2000,
         };
         await appendFile(arquivoResultados, `${JSON.stringify(linha)}\n`, "utf8");
+        if (!esperaEfeito && framesPedido.length) throw new Error(`escrita_indevida:${amostra.id}:${repeticao}`);
       }
     }
 
     const resumoLatencias = resumo(latencias);
-    const falhasTranscricaoOuAcao = tentativas - latencias.length;
+    const efeitosEsperados = tentativas - recusasEsperadas;
+    const falhas = tentativas - latencias.length - recusasSemEscrita;
     const resumoFinal = {
       tipo: "resumo", amostras: pacoteAmostras.amostras.length, repeticoes_por_amostra: opcoes.repeticoes,
-      tentativas: tentativas, n_efeitos_observados: latencias.length, falhas: falhasTranscricaoOuAcao,
+      tentativas, n_efeitos_observados: latencias.length, falhas,
+      recusas_esperadas: recusasEsperadas, recusas_sem_escrita: recusasSemEscrita,
+      transcricoes_fieis: transcricoesFieis,
       acertos_de_efeito_ate_2_s: efeitosAteDoisSegundos,
-      taxa_efeito_ate_2_s: tentativas ? efeitosAteDoisSegundos / tentativas : null,
+      taxa_efeito_ate_2_s: efeitosEsperados ? efeitosAteDoisSegundos / efeitosEsperados : null,
       latencia_fim_fala_ate_efeito: resumoLatencias,
       latencia_por_etapa: Object.fromEntries(Object.entries(latenciasEtapa).map(([etapa, valores]) => [etapa, resumo(valores)])),
       carga_fria_ms: cargaFriaMs, carga_fria: resumo([cargaFriaMs]), n_falhas_carga: 0,
       metodo_fim_fala: "marco monotônico antes da espera restante até entregar o WAV (duração menos fim_fala_ms); SAPI: último quadro PCM16 não nulo, proxy sintética, não VAD",
       percentil: "nearest-rank; p95 = elemento de índice ceil(0,95*n)-1; mediana = média dos dois elementos centrais quando n par",
-      comparacao_proposta_2_s: { abaixo_ou_igual: efeitosAteDoisSegundos, base: tentativas, limite_ms: 2000 },
+      comparacao_proposta_2_s: { abaixo_ou_igual: efeitosAteDoisSegundos, base: efeitosEsperados, limite_ms: 2000 },
       silencio: { estado: silencio.estado, duracao_ms: duracaoSilencioMs, sem_escritas: semEfeitoSilencio },
       modo: "Parakeet local + Jev determinístico em memória + mesa loopback + WebSocket observador passivo",
     };
     await appendFile(arquivoResultados, `${JSON.stringify(resumoFinal)}\n`, "utf8");
     console.log(JSON.stringify({ arquivo_resultados: arquivoResultados, historico_piloto: arquivoHistorico, resumo: resumoFinal }, null, 2));
-    if (falhasTranscricaoOuAcao > 0) codigoSaida = 1;
+    if (falhas > 0) codigoSaida = 1;
   } catch (erro) {
     codigoSaida = 1;
     console.error(`falha_medicao:${erro?.message ?? "desconhecida"}`);
