@@ -2,7 +2,7 @@
 nome: "Suas pendências"
 resumo: "Ações e decisões que dependem do usuário, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-11"
+ultima_alteracao: "2026-12-12"
 links_referencia: ["estado/estado.json","plano-de-execucao.md"]
 ---
 
@@ -26,7 +26,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 - [ ] **PU-12 — Escala do fader.** Conferir com o técnico a conversão provisória de 0 a 100, o limite de -60 a 0 dB e os ajustes absolutos e relativos em canal apropriado. _Bloqueia:_ PILOTO-INTERPRETADOR, PILOTO-TRAVAS, SOUNDCRAFT-FADER-CANAL, SOUNDCRAFT-FADER-ENVIO
 - [ ] **PU-17 — Viabilidade da captura e da supressão de fala.** T1 e T3 foram confirmados pelo operador e T2 mediu entrada 19 → USB 29 e entrada 20 → USB 30. Confirmar se essas são as entradas de microfone do piloto (PU-21) e mapear por ASIO as demais vias que o piloto usar, se houver. _Bloqueia:_ PILOTO-CAPTURA-PEDAL, PILOTO-DIAG-USB, PILOTO-MUTE-FALA, TRANSCRICAO-MOTOR-REAL, TRANSCRICAO-PORTA
 - [ ] **PU-19 — Teste de controle pela CLI.** Com a fatia de controle pronta, combinar T5, T6 e T10, incluindo alvos e valores e restauração observada. _Bloqueia:_ APP-COMPOSICAO, INTERFACE-CLI, PILOTO-TRAVAS, SOUNDCRAFT-FADER-ENVIO
-- [ ] **PU-20 — Avaliação de voz no ensaio.** Alinhar protocolo e critérios de T8 e combinar T8 e T12 com o fluxo de voz pronto. Se a solução com mute e watchdog for adotada, revisar e combinar também T4 e T11. _Bloqueia:_ PILOTO-AVALIACAO-ENSAIO, PILOTO-MUTE-FALA, SOUNDCRAFT-MUTE-CANAL, SOUNDCRAFT-MUTE-ENVIO-ADAPTER
+- [ ] **PU-20 — Avaliação de voz no ensaio.** Alinhar protocolo e critérios de T8 e combinar T8 e T12 com o fluxo de voz pronto. Se a solução com mute e watchdog for adotada, revisar e combinar também T4 e T11. _Bloqueia:_ PILOTO-AVALIACAO-ENSAIO, PILOTO-MUTE-FALA, PILOTO-PARAKEET-SIMULADO, SOUNDCRAFT-MUTE-CANAL, SOUNDCRAFT-MUTE-ENVIO-ADAPTER
 
 ### Acesso
 

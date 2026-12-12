@@ -2,7 +2,7 @@
 nome: "Plano de execução"
 resumo: "Marcos, frentes em andamento, bloqueios e próximos passos da reconstrução, gerados a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-11"
+ultima_alteracao: "2026-12-12"
 links_referencia: ["estado/estado.json","estado/README.md","estado/entregas.md","suas-pendencias.md","arquitetura.md","historico/README.md"]
 ---
 
@@ -14,7 +14,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 | Marco | Entregas | Implementadas | Concluídas | Liberadas | Com rastreabilidade | Bloqueadas | Critérios aceitos |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| M1 | 25 | 19 | 0 | 0 | 13 | 1 | 0/6 |
+| M1 | 26 | 20 | 0 | 0 | 14 | 1 | 0/6 |
 | M2 | 11 | 11 | 1 | 0 | 4 | 6 | 0/5 |
 | M3 | 11 | 10 | 0 | 0 | 1 | 0 | 0/5 |
 | M4 | 2 | 0 | 0 | 0 | 0 | 0 | 0/4 |
@@ -58,7 +58,7 @@ Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transc
 - [ ] **M1-LEITURA** — Fatia 1. Validar a leitura de canal e envio, distinguir estado indisponível e comprovar recuperação e encerramento conforme o contrato da CLI. (Evidência exigida — ci, fisico)
 - [ ] **M1-CONTROLE** — Fatia 2. Verificar capacidade, escala, escopo, revisão, travas e restauração. Registrar T5, T6 e T10 com autorização específica. (Evidência exigida — ci, fisico)
 - [ ] **M1-CAPTURA** — Fatia 3. Comprovar T2 nas entradas selecionadas para o piloto, integrar captura e transcrição pela mesma porta e medir a latência sem emitir comandos. (Evidência exigida — fisico)
-- [ ] **M1-VOZ** — Fatia 4. Demonstrar a escolha do Jev integrada ao controle tipado e ao registro. Cobrir falhas e recusas por simulação e validar o provedor com autorização. Executar T7 se houver pedal. (Evidência exigida — teste_local, fisico)
+- [ ] **M1-VOZ** — Fatia 4. Demonstrar áudio, escolha Jev, ajuste tipado observado e registro do efeito e da restauração. Cobrir no simulador as recusas sem escrita e validar o provedor com autorização. Executar T7 se houver pedal. (Evidência exigida — teste_local, fisico)
 - [ ] **M1-ENSAIO** — Fatia 5. Aprovar o protocolo de T8 antes do ensaio. Registrar acerto, acionamentos indevidos e latência. Em T12, obter zero comandos indevidos e registrar separadamente a comparação do músico com o celular. Executar T1, T3, T4 e T11 quando aplicáveis. (Evidência exigida — fisico)
 - [ ] **M1-DECISAO** — Registrar na arquitetura a decisão de seguir, ajustar ou abandonar a interação por voz com base na avaliação. (Evidência exigida — documental)
 
@@ -78,17 +78,18 @@ Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transc
 | [PILOTO-TRAVAS](estado/entregas.md#piloto-travas) | Travas de passo, teto, frequência e desfazer | ci | proximo | No T10 autorizado, confirmar frequência, alvo, escala, escopo e restauração pelo operador observada por outra conexão (PU-12, PU-19). | PU-12, PU-19 |
 | [PILOTO-DIAG-USB](estado/entregas.md#piloto-diag-usb) | Diagnóstico da captura USB multicanal | ci | proximo | Cruzar a fonte e entrada reais do piloto com o mapa T2 (PU-21). Confirmar mapeamento e latência em captura autorizada (PU-17). | PU-17, PU-21 |
 | [TRANSCRICAO-PORTA](estado/entregas.md#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo | Medir a rota pela porta existente com captura autorizada do piloto e registrar consentimento e latência de T2 (PU-02, PU-17, PU-21). | PU-02, PU-17, PU-21 |
-| [TRANSCRICAO-MOTOR-REAL](estado/entregas.md#transcricao-motor-real) | Motor real de transcrição | ci | proximo | Avaliar a viabilidade de reutilizar o modelo e reservar tempo para interpretação e efeito antes de escolher a configuração do piloto. Confirmar qualidade e latência de T2 com captura autorizada (PU-02, PU-17, PU-21). | PU-02, PU-17, PU-21 |
+| [TRANSCRICAO-MOTOR-REAL](estado/entregas.md#transcricao-motor-real) | Motor real de transcrição | ci | proximo | Usar a base de latência do Parakeet pré-carregado para preparar a rodada T2 autorizada. Confirmar canal USB, trechos e latência da captura à transcrição (PU-02, PU-17, PU-21). | PU-02, PU-17, PU-21 |
 | [JEV-TRANSPORTE](estado/entregas.md#jev-transporte) | Transporte Jev com validação estrutural de Choice | ci | proximo | Com autorização e teto por execução, usar o corpus rotulado já validado com transporte simulado. Fixar a versão e medir acertos, tokens, custo e latência, conciliando o uso com o painel (PU-04). | PU-04 |
 | [PILOTO-INTERPRETADOR](estado/entregas.md#piloto-interpretador) | Catálogo de comandos da pessoa e escolha pelo Jev | ci | pausado | Executar a bateria rotulada já validada com transporte simulado quando houver autorização para o Jev real (PU-04). Para a sessão supervisionada, confirmar capacidade e escala da mesa (PU-01, PU-12). | PU-04, PU-01, PU-12 |
 | [PILOTO-DIAG-PEDAL](estado/entregas.md#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | pausado | Se pedal for escolhido (PU-18), autorizar e executar identificação e confiabilidade em T7. | PU-18 |
 | [PILOTO-CAPTURA-PEDAL](estado/entregas.md#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | pausado | Se pedal for escolhido (PU-18), validar acionamento junto à captura USB antes de integrá-lo à transcrição (PU-17). | PU-17, PU-18 |
 | [PILOTO-REGISTRO](estado/entregas.md#piloto-registro) | Registro local dos acionamentos do piloto | ci | proximo | Ligar o histórico ao acionamento real quando a captura supervisionada estiver habilitada. Conferir a correlação do pedido e do efeito na execução autorizada. |  |
+| [PILOTO-PARAKEET-SIMULADO](estado/entregas.md#piloto-parakeet-simulado) | Fluxo de voz com Parakeet em mesa WebSocket simulada | simulado | proximo | Executar o CI da branch e usar as medições locais para preparar T8, incluindo prazo de pré-carga e orçamento para o Jev (PU-20). | PU-20 |
 | [LLM-PROVEDOR-REAL](estado/entregas.md#llm-provedor-real) | Configuração da conta Jev para uso real | proposto | proximo | Fechar o controle de gasto recorrente e autorizar a bateria Jev com corpus fictício, versão identificada e teto da execução (PU-04). | PU-04 |
 | [SOUNDCRAFT-MUTE-ENVIO-ADAPTER](estado/entregas.md#soundcraft-mute-envio-adapter) | Adapter de mute de envio AUX | proposto | pausado | Se a solução de supressão exigir mute de envio, confirmar o escopo observado e fechar o contrato do adapter antes de implementá-lo (PU-20). | PU-20 |
 | [SOUNDCRAFT-MUTE-CANAL](estado/entregas.md#soundcraft-mute-canal) | Mute de canal pelo adapter | ci | pausado | Se a solução exigir mute de canal, validar capacidade e observar alvo, efeito e restauração em sessão autorizada (PU-01, PU-20). | PU-01, PU-20 |
 | [PILOTO-MUTE-FALA](estado/entregas.md#piloto-mute-fala) | Mute enquanto fala, com watchdog | proposto | pausado | Decidir acionamento e supressão após medir o vazamento. Se houver mute e watchdog, fechar recuperação e limites de T4/T11 antes de implementar (PU-17, PU-18, PU-20). | PU-17, PU-20, PU-18 |
-| [PILOTO-AVALIACAO-ENSAIO](estado/entregas.md#piloto-avaliacao-ensaio) | Avaliação de voz no ensaio | proposto | proximo | Aprovar sem mesa a amostra, as métricas e os limites propostos para T8/T12 (PU-20). Com a rota real integrada, executar o ensaio, comparar com o celular e registrar a decisão sobre voz. | PU-20 |
+| [PILOTO-AVALIACAO-ENSAIO](estado/entregas.md#piloto-avaliacao-ensaio) | Avaliação de voz no ensaio | proposto | proximo | Usar a medição local como referência para aprovar a amostra, os limites e a medição por segunda conexão de T8/T12 (PU-20). Com a rota real integrada, executar o ensaio e recolher a comparação do músico com o celular. | PU-20 |
 
 ### M2 — Mute e fader por comando estruturado com ACL persistida (proximo)
 

@@ -6,14 +6,14 @@ import { avaliarCapacidadeMesa } from "../integracoes/avaliar-capacidade-mesa.js
 import { resolverCapacidadeMesa } from "../integracoes/capacidade-mesa.js";
 import { criarSessaoRetorno } from "./casos-de-uso/mesa/sessao-retorno.js";
 
-function comporSessao({ config, prazoMs, autorizarAjuste, criarAcessoRestauracao, nivelEnvioSuportado }) {
+function comporSessao({ config, prazoMs, autorizarAjuste, criarAcessoRestauracao, nivelEnvioSuportado, vozSimulada = false }) {
   if (!validarConfigPiloto(config) || !bibliotecaControleCompativel(config)
     || !Number.isSafeInteger(prazoMs) || prazoMs < 250 || prazoMs > 60_000) return null;
   const pares = paresConfiguradosPiloto(config).flatMap((pessoa) => pessoa.pares);
   const mesa = criarControleRetornoSoundcraft({ endereco: config.mesa.endereco, pares, prazoMs, nivelEnvioSuportado });
   const sessao = criarSessaoRetorno({ config, mesa, autorizarAjuste, criarAcessoRestauracao });
   return Object.freeze({
-    executar: sessao.executar, iniciar: mesa.iniciar,
+    executar: sessao.executar, ...(vozSimulada ? { executarVozSimulada: sessao.executarVozSimulada } : {}), iniciar: mesa.iniciar,
     aguardarObservacao: mesa.aguardarObservacao, encerrar: mesa.encerrar,
   });
 }
@@ -52,5 +52,5 @@ export function criarSessaoRetornoSoundcraftSimulada({ config, prazoMs, autoriza
     return avaliacao.estado === "candidata" && aceitaNivelLinear(consulta.capacidade.restricoes, valor);
   }
 
-  return comporSessao({ config, prazoMs, autorizarAjuste, criarAcessoRestauracao, nivelEnvioSuportado });
+  return comporSessao({ config, prazoMs, autorizarAjuste, criarAcessoRestauracao, nivelEnvioSuportado, vozSimulada: true });
 }

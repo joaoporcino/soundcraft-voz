@@ -2,8 +2,8 @@
 nome: "Porta de transcrição de áudio"
 resumo: "Contrato proposto para transcrição independente de tecnologia e fornecedor."
 status: "em_construcao"
-ultima_alteracao: "2026-12-07"
-links_referencia: ["capturador-audio.md", "adapters/whisper.md", "../dominio/voz/origem-voz.md", "../harness-interpretacao.md"]
+ultima_alteracao: "2026-12-12"
+links_referencia: ["capturador-audio.md", "adapters/whisper.md", "adapters/parakeet.md", "../dominio/voz/origem-voz.md", "../harness-interpretacao.md"]
 ---
 ## Situação atual
 
@@ -55,7 +55,7 @@ Uma solicitação representa um trecho delimitado; transcrição ao vivo e resul
 
 Os adapters devem declarar processamento local ou remoto, envio de dados, formatos e limites conhecidos. O áudio e o texto são sensíveis: não registrar ou reter automaticamente por diagnóstico; qualquer retenção futura exige política própria. Texto, idioma detectado e métricas são observações sujeitas a erro; confiança do modelo não constitui autorização nem garantia de correção.
 
-Antes de implementar: definir representação do áudio, relação com captura multicanal, formatos de resultado e erro, ciclo de vida, limites, concorrência, cancelamento, contexto permitido e critérios de aceitação com exemplos reais e simulados. O [adapter Whisper](adapters/whisper.md) é uma implementação candidata dessa porta, não uma dependência obrigatória.
+Antes de implementar: definir representação do áudio, relação com captura multicanal, formatos de resultado e erro, ciclo de vida, limites, concorrência, cancelamento, contexto permitido e critérios de aceitação com exemplos reais e simulados. Os adapters [Whisper](adapters/whisper.md) e [Parakeet](adapters/parakeet.md) implementam a mesma porta. A composição escolhe qual motor executa cada fluxo.
 
 ## Avaliação futura de transcritores locais
 

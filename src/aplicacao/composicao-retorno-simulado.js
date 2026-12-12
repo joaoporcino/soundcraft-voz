@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { validarConfigPiloto } from "../dominio/instalacao/configuracao-piloto.js";
 import { criarTranscritorLocal } from "../integracoes/transcricao-porta.js";
+import { criarSessaoParakeet as criarSessaoParakeetLocal } from "../integracoes/adapters/parakeet-local.js";
 import { criarFaderSimulado } from "../integracoes/fader-simulada.js";
 import { resolverEscopoEnvioSoundcraft } from "../integracoes/adapters/soundcraft-ui-escopo-envio.js";
 import {
@@ -10,6 +11,7 @@ import { criarSessaoRetorno, nivelPilotoValido } from "./casos-de-uso/mesa/sessa
 import { registrarDesfechoPiloto } from "./casos-de-uso/voz/registrar-desfecho-piloto.js";
 import { registrarPedidoSimulado } from "./casos-de-uso/voz/registrar-pedido-simulado.js";
 import { escolherComandoPessoaJev } from "./composicao-escolha-comando-jev.js";
+import { criarSessaoRetornoSoundcraftSimulada } from "./composicao-controle-retorno.js";
 
 function escopoUnico(fonte, aux, topologia = {
   canais: [{ indice: fonte, geracao: GERACAO, stereoIndex: -1 }],
@@ -58,19 +60,21 @@ export function criarSessaoRetornoSimulado({ config, nivelSimulado, agora = () =
   } });
 }
 
-export function criarPilotoVozSimulado({ config, nivelSimulado, autorizarAjuste, fetchImpl, registrar, motorTranscricao, gravarHistorico, criarAcessoRestauracao }) {
+function comporPilotoVoz({ config, autorizarAjuste, fetchImpl, registrar, motorTranscricao, gravarHistorico, criarAcessoRestauracao, nivelSimulado }, {
+  sessao: sessaoInjetada, jevLocal = false,
+} = {}) {
   if (typeof fetchImpl !== "function" || typeof autorizarAjuste !== "function" || (typeof registrar !== "function" && typeof gravarHistorico !== "function")) {
     throw new TypeError("simulacao_exige_provedor_autorizador_e_registro");
   }
   const configuracao = structuredClone(config);
-  const sessao = criarSessaoRetornoSimulado({ config: configuracao, nivelSimulado, autorizarAjuste, criarAcessoRestauracao });
+  const sessao = sessaoInjetada ?? criarSessaoRetornoSimulado({ config: configuracao, nivelSimulado, autorizarAjuste, criarAcessoRestauracao });
   if (!sessao) return null;
   const transcritor = motorTranscricao === undefined ? null : criarTranscritorLocal({ motor: motorTranscricao });
 
   async function executarFrase({ pessoa, texto, autorizarJev, prazoMs, sinal }, anotar, pedidoId) {
     const escolha = await escolherComandoPessoaJev({
       config: configuracao, pessoa, texto, autorizarJev, prazoMs, sinal,
-    }, { fetchImpl, obterCredencial: async () => "simulacao" });
+    }, { fetchImpl, obterCredencial: async () => "simulacao", local: jevLocal });
     anotar("interpretacao", escolha);
     const comando = escolha.comando;
     if (!comando) return { resultado: escolha };
@@ -126,5 +130,79 @@ export function criarPilotoVozSimulado({ config, nivelSimulado, autorizarAjuste,
       });
     },
     consultar: (pedido, sinal) => sessao.executar({ ...pedido, acao: "consultar" }, sinal),
+  });
+}
+
+export function criarPilotoVozSimulado({ sessao: _sessao, ...dependencias }) {
+  return comporPilotoVoz(dependencias);
+}
+
+/** Compõe Parakeet local, controle Soundcraft em loopback e o pipeline Jev/registro já usado pelo piloto. */
+export function criarPilotoVozParakeetSimulado({
+  config, python, modelo, prazoCargaMs, prazoTranscricaoMs, prazoMesaMs,
+  autorizarAjuste, criarAcessoRestauracao, consultarCapacidades,
+  verificarEvidencias, fetchImpl, gravarHistorico,
+}, { criarSessaoParakeet } = {}) {
+  const criarSessao = criarSessaoParakeet ?? criarSessaoParakeetLocal;
+  const sessaoMesa = criarSessaoRetornoSoundcraftSimulada({
+    config, prazoMs: prazoMesaMs, autorizarAjuste, criarAcessoRestauracao,
+    consultarCapacidades, verificarEvidencias,
+  });
+  if (!sessaoMesa) return null;
+  const transcricao = criarSessao({ python, modelo, prazoCargaMs, prazoMs: prazoTranscricaoMs });
+  if (!transcricao || typeof transcricao.iniciar !== "function"
+    || typeof transcricao.motor !== "function" || typeof transcricao.encerrar !== "function") {
+    throw new TypeError("sessao_parakeet_invalida");
+  }
+  const piloto = comporPilotoVoz({
+    config, autorizarAjuste, fetchImpl, gravarHistorico, criarAcessoRestauracao,
+    motorTranscricao: transcricao.motor,
+  }, { sessao: sessaoMesa, jevLocal: true });
+  if (!piloto) return null;
+  let iniciarPromise;
+  let encerrarPromise;
+  let iniciado = false;
+  let encerrado = false;
+  const estadoNaoDisponivel = () => ({ estado: encerrado ? "sessao_encerrada" : "sessao_nao_iniciada" });
+  return Object.freeze({
+    iniciar() {
+      if (encerrado) return Promise.resolve({ estado: "falha", motivo: "sessao_encerrada" });
+      iniciarPromise ??= (async () => {
+        const carga = await transcricao.iniciar();
+        if (carga?.estado !== "pronto") return carga;
+        if (encerrado) return { estado: "falha", motivo: "sessao_encerrada" };
+        if (!sessaoMesa.iniciar()) return { estado: "falha", motivo: "conexao_indisponivel" };
+        iniciado = true;
+        return carga;
+      })();
+      return iniciarPromise;
+    },
+    aguardarObservacao(pedido) {
+      return !iniciado || encerrado
+        ? Promise.resolve(estadoNaoDisponivel()) : sessaoMesa.aguardarObservacao(pedido);
+    },
+    processarAudio(pedido) {
+      return iniciado && !encerrado ? piloto.processarAudio(pedido) : Promise.resolve(estadoNaoDisponivel());
+    },
+    restaurar(pessoa, sinal) {
+      return iniciado && !encerrado ? piloto.restaurar(pessoa, sinal) : Promise.resolve(estadoNaoDisponivel());
+    },
+    consultar(pedido, sinal) {
+      return iniciado && !encerrado ? piloto.consultar(pedido, sinal) : Promise.resolve(estadoNaoDisponivel());
+    },
+    encerrar() {
+      if (encerrarPromise) return encerrarPromise;
+      encerrado = true;
+      encerrarPromise = (async () => {
+        const [resultadoTranscricao, resultadoMesa] = await Promise.allSettled([
+          transcricao.encerrar(), sessaoMesa.encerrar(),
+        ]);
+        return {
+          transcricao: resultadoTranscricao.status === "fulfilled" ? resultadoTranscricao.value : "incerto",
+          mesa: !iniciado ? "nao_iniciada" : resultadoMesa.status === "fulfilled" ? resultadoMesa.value : "incerto",
+        };
+      })();
+      return encerrarPromise;
+    },
   });
 }

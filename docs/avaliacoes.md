@@ -2,7 +2,7 @@
 nome: "Avaliações de voz e interpretação"
 resumo: "Conjunto inicial de cenários para orientar futuras avaliações. Os exemplos são especificações de comportamento, não testes já executados nem evidência de suporte da mesa ou de uma LLM."
 status: "nao_avaliado"
-ultima_alteracao: "2026-12-11"
+ultima_alteracao: "2026-12-12"
 links_referencia: ["historico/sistema-anterior/especificacoes/poc-jev.md"]
 ---
 # Avaliações de voz e interpretação
@@ -45,6 +45,32 @@ Gerar WAV mono PCM16 a 16 kHz, com voz pt-BR Microsoft Maria Desktop, velocidade
 - Desfaz o último ajuste do meu retorno.
 
 Medir abertura do processo, importação, carga do modelo e chamada ao worker por amostra com um processo novo por entrada. Repetir com uma carga inicial do modelo e registrar somente as amostras seguintes. O ensaio com modelo pré-carregado mede a hipótese de reutilização. Comparar palavras preservando acentos e ignorando diferenças de caixa e pontuação. Para o silêncio, verificar o estado sem_fala.
+
+## Medição local do Parakeet no piloto simulado
+
+Use o [adapter Parakeet](especificacoes/integracoes/adapters/parakeet.md) com os pesos INT8 já instalados. O conjunto de dependências está em [requirements-parakeet.txt](../requirements-parakeet.txt). O script exige o caminho do Python e do modelo. Sem manifesto, as cinco frases são sintetizadas localmente pela voz Microsoft Maria Desktop no Windows.
+
+```powershell
+node scripts/medir-parakeet-piloto.js --python CAMINHO_DO_PYTHON --modelo DIRETORIO_DO_MODELO --repeticoes 2 --resultados medicao.jsonl
+```
+
+A medição usa Jev determinístico no processo, a fixture Soundcraft sobre WebSocket e uma segunda conexão para observar ajuste e restauração. O relatório contém métricas e estados por tentativa. O histórico operacional segue o contrato JSONL do piloto. Ambos excluem áudio e texto transcrito. Quando usar `--amostras`, forneça somente WAVs sintéticos e declare o fim da fala de cada entrada.
+
+Compare o tempo monotônico entre o fim sintético da fala e o recebimento da observação na segunda conexão. Na voz sintética do Windows, o último quadro PCM16 não nulo serve de referência. Para WAVs externos, declare o ponto equivalente em `fim_fala_ms` e confirme `sintetico: true`. O relógio inclui a cauda até o WAV inteiro ficar disponível. O ensaio mede a carga fria em separado. O p95 é o valor de posição `ceil(0,95 × n)` na série ordenada. A comparação com 2 s auxilia a decisão da PU-20.
+
+### Resultado local de 12/12/2026
+
+Cinco frases sintéticas com duas repetições cada em Windows, AMD Ryzen 7 5700U, Node 24.21.0, Python 3.12.10, `onnx-asr` 0.13.0 e ONNX Runtime 1.32.0 em CPU com quatro threads. Pesos INT8 da revisão `467eab0884532adfb9d532c074efa1230962ce34`. Os dez pedidos aumentaram de 50 para 55 pontos no canal 4, AUX 3. Cada restauração voltou a 50 pontos e foi vinculada ao pedido original no JSONL. A amostra adicional de silêncio retornou `sem_fala`, com zero chamadas Jev e zero quadros de escrita.
+
+| Etapa | Amostras | Mediana (ms) | p95 (ms) |
+| --- | ---: | ---: | ---: |
+| Carga fria e abertura da sessão | 1 | 6250,7 | 6250,7 |
+| Transcrição após entrega do WAV | 10 | 453,9 | 622,2 |
+| Interpretação Jev simulada | 10 | 0,8 | 10,3 |
+| Execução até confirmação pelo controlador | 10 | 3,7 | 17,3 |
+| Fim sintético da fala até efeito na segunda conexão | 10 | 1235,5 | 1417,6 |
+
+A cauda sintética acrescentou de 755 a 768 ms antes da entrega do WAV. Foram dez efeitos confirmados, zero falhas e dez pedidos dentro dos 2 s propostos. O p95 ficou 582,4 ms abaixo dessa referência. A primeira rodada, cronometrada só a partir da entrega do WAV, registrou 593,8 ms de mediana e 722,7 ms de p95. Esse relógio excluía a cauda. Uma repetição de dez pedidos com o marco PCM confirmou todos os efeitos e restaurações, sem falhas, com mediana de 1172,4 ms, p95 de 1387,9 ms e carga fria de 5255,4 ms. A decisão e o protocolo de T8 e T12 seguem na PU-20.
 
 ## T8 — Reconhecimento e tempo até o efeito no retorno
 

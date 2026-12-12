@@ -2,12 +2,12 @@
 nome: "Piloto de voz no retorno"
 resumo: "Piloto incremental: leitura e controle de envio, captura, transcrição e ajuste de retorno por voz; acionamento e supressão de fala são avaliados durante o piloto."
 status: "em_construcao"
-ultima_alteracao: "2026-12-11"
-links_referencia: ["../../estado/README.md", "../../arquitetura.md", "../integracoes/adapters/soundcraft-ui.md", "../../referencias/soundcraft-ui-biblioteca-7.0.3.md", "../../referencias/Manual.pdf"]
+ultima_alteracao: "2026-12-12"
+links_referencia: ["../../estado/README.md", "../../arquitetura.md", "../integracoes/adapters/soundcraft-ui.md", "../integracoes/adapters/parakeet.md", "../../referencias/soundcraft-ui-biblioteca-7.0.3.md", "../../referencias/Manual.pdf"]
 ---
 ## Situação atual
 
-- Entregas: PILOTO-DIAG-USB, PILOTO-DIAG-PEDAL, PILOTO-CONFIG, APP-COMPOSICAO, INTERFACE-CLI, MESA-CAPACIDADE, PILOTO-TRAVAS, TRANSCRICAO-PORTA, JEV-TRANSPORTE, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, PILOTO-CAPTURA-PEDAL, PILOTO-MUTE-FALA, PILOTO-REGISTRO, PILOTO-AVALIACAO-ENSAIO
+- Entregas: PILOTO-DIAG-USB, PILOTO-DIAG-PEDAL, PILOTO-CONFIG, APP-COMPOSICAO, INTERFACE-CLI, MESA-CAPACIDADE, PILOTO-TRAVAS, TRANSCRICAO-PORTA, JEV-TRANSPORTE, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, PILOTO-CAPTURA-PEDAL, PILOTO-MUTE-FALA, PILOTO-REGISTRO, PILOTO-AVALIACAO-ENSAIO, PILOTO-PARAKEET-SIMULADO
 
 # Piloto de voz no retorno
 
@@ -125,6 +125,12 @@ A composição simulada recebe uma frase fictícia e usa a validação do transp
 
 A simulação também aceita áudio sintético pela porta de transcrição com motor injetado. A interpretação só recebe o resultado transcrito de um pedido autorizado. Silêncio, falha, recusa de consentimento e cancelamento encerram a tentativa e são registrados antes de qualquer solicitação ao Jev.
 
+### Piloto de voz com Parakeet sobre WebSocket local
+
+A composição pode selecionar o [adapter Parakeet](../integracoes/adapters/parakeet.md) com modelo e Python locais. A pré-carga e a primeira observação da mesa simulada antecedem os pedidos de áudio. Essa composição requer transporte Jev injetado com destino em loopback e sem credenciais, porta de histórico, autorizador e mesa Soundcraft simulada em loopback. A capacidade do par de canal e AUX é reavaliada pelo controle tipado. O ajuste e a restauração são confirmados pela observação do efeito e correlacionados no JSONL. Silêncio, negação, ambiguidade, resposta inválida e permissão ausente ou revogada não emitem quadros de escrita. O encerramento fecha a sessão de transcrição e a conexão de controle.
+
+A avaliação local mede pré-carga em separado e mede, para cada WAV sintético, do fim sintético do trecho até a conclusão da transcrição, da interpretação e da observação do efeito. Registra número de tentativas, falhas, mediana e p95, com os pontos de início e fim explícitos. A comparação com 2 s é uma referência para o protocolo proposto de T8 (PU-20).
+
 ## Push-to-talk e mute enquanto fala
 
 O fluxo abaixo é uma **proposta a avaliar**, não uma decisão de adotar pedal, mute ou watchdog. A decisão depende da medição de vazamento e de definir a recuperação em falhas e concorrência. Enquanto não for adotado, não se deve implementar mute automático com base neste trecho.
@@ -157,7 +163,7 @@ Entregas ligadas a pedal, mute e watchdog permanecem registradas para avaliaçã
 | --- | --- | --- |
 | 1. Leitura pela CLI | MESA-UI-WS-SIMULADA, SOUNDCRAFT-FORK-EMPACOTAMENTO, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-DIAGNOSTICO-LEITURA, APP-COMPOSICAO, INTERFACE-CLI | Verificar em CI a leitura pela composição e pela CLI com transporte simulado. Conectar e mostrar canal e envio identificados, distinguindo leitura atual de indisponível. A leitura física requer PU-01. |
 | 2. Controle pela CLI | PILOTO-CONFIG, MESA-CAPACIDADE, SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA, SOUNDCRAFT-FADER-ENVIO, PILOTO-TRAVAS | Verificar capacidade, escala, escopo e leitura atual do envio antes de aplicar o ajuste autorizado. Exercitar o comando tipado e as travas com mesa simulada e CI. T5, T6 e T10 exigem PU-19 e autorização específica. |
-| 3. Captura e transcrição | PILOTO-DIAG-USB, TRANSCRICAO-PORTA, TRANSCRICAO-MOTOR-REAL | Validar a porta com motor simulado e ligar o Whisper à mesma porta. Identificar o canal USB e transcrever sem emitir comandos. Testar T2 e medir a captura e a latência. T1 e T3 permanecem como investigações da supressão da fala, quando autorizadas. |
+| 3. Captura e transcrição | PILOTO-DIAG-USB, TRANSCRICAO-PORTA, TRANSCRICAO-MOTOR-REAL | Validar a porta com motor simulado e ligar os adapters locais à mesma porta. Identificar o canal USB e transcrever sem emitir comandos. Testar T2 e medir a captura e a latência. T1 e T3 permanecem como investigações da supressão da fala, quando autorizadas. |
 | 4. Voz para um envio | JEV-TRANSPORTE, PILOTO-INTERPRETADOR, PILOTO-DIAG-PEDAL, PILOTO-CAPTURA-PEDAL, PILOTO-REGISTRO, LLM-PROVEDOR-REAL | Integrar a escolha do Jev ao comando tipado e às travas da fatia 2. Simular ambiguidades, respostas inválidas, falhas e ausência de comando antes do ensaio com o provedor. A captura inicial e a interpretação podem avançar antes da escolha do acionamento. Diagnóstico de pedal e T7 ficam condicionados à escolha do pedal. |
 | 5. Ensaio e avaliação de supressão | PILOTO-AVALIACAO-ENSAIO e, se exigidas pela solução escolhida, SOUNDCRAFT-MUTE-ENVIO-ADAPTER, SOUNDCRAFT-MUTE-CANAL e PILOTO-MUTE-FALA | Medir vazamento de fala e avaliar a necessidade de supressão antes de decidir seu mecanismo. Se a solução com mute e watchdog for adotada, revisar seu contrato, T4 e T11 antes de implementá-la. Registrar T8 e T12 e decidir a evolução do piloto. |
 

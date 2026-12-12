@@ -1,0 +1,139 @@
+"""Worker persistente Parakeet. Protocolo: u32 LE do WAV, bytes; JSON newline na saída."""
+
+import io
+import json
+import struct
+import sys
+import wave
+from pathlib import Path
+
+LIMITE_BYTES = 3 * 1024 * 1024
+ARQUIVOS_MODELO = (
+    "encoder-model.int8.onnx",
+    "decoder_joint-model.int8.onnx",
+    "nemo128.onnx",
+    "vocab.txt",
+    "config.json",
+)
+
+
+def falha(motivo):
+    return {"estado": "falha", "motivo": motivo}
+
+
+def abrir_audio(dados):
+    if not dados or len(dados) > LIMITE_BYTES:
+        raise ValueError("audio_invalido")
+    with wave.open(io.BytesIO(dados), "rb") as wav:
+        quadros = wav.getnframes()
+        taxa = wav.getframerate()
+        if (
+            wav.getnchannels() != 1
+            or wav.getsampwidth() != 2
+            or taxa not in (16_000, 48_000)
+            or not 0 < quadros <= 30 * taxa
+        ):
+            raise ValueError("audio_invalido")
+        frames = wav.readframes(quadros)
+        if len(frames) != 2 * quadros:
+            raise ValueError("audio_invalido")
+    if all(byte == 0 for byte in frames):
+        return taxa, None
+    return taxa, frames
+
+
+def criar_modelo(modelo, pasta):
+    opcoes = importar_opcoes_runtime()
+    modelo_obj = modelo.load_model(
+        "nemo-conformer-tdt",
+        path=str(pasta),
+        quantization="int8",
+        sess_options=opcoes,
+        providers=["CPUExecutionProvider"],
+    )
+    return modelo_obj
+
+
+def importar_opcoes_runtime():
+    import onnxruntime
+
+    opcoes = onnxruntime.SessionOptions()
+    opcoes.intra_op_num_threads = 4
+    opcoes.inter_op_num_threads = 1
+    return opcoes
+
+
+def carregar(pasta):
+    caminho = Path(pasta)
+    if not caminho.is_dir() or any(not (caminho / nome).is_file() for nome in ARQUIVOS_MODELO):
+        return None, falha("modelo_ausente")
+    try:
+        import onnx_asr
+    except (ImportError, OSError):
+        return None, falha("motor_indisponivel")
+    try:
+        return criar_modelo(onnx_asr, caminho), None
+    except Exception:  # noqa: BLE001
+        # O ONNX Runtime também emite exceções nativas sem base RuntimeError.
+        return None, falha("modelo_invalido")
+
+
+def transcrever(modelo, dados):
+    try:
+        taxa, frames = abrir_audio(dados)
+    except (ValueError, wave.Error, EOFError, struct.error):
+        return falha("audio_invalido")
+    if frames is None:
+        return {"estado": "sem_fala"}
+    try:
+        import numpy as np
+
+        amostras = np.frombuffer(frames, dtype="<i2").astype(np.float32) / 32768.0
+        reconhecido = modelo.recognize(amostras, sample_rate=taxa)
+        if not isinstance(reconhecido, str):
+            return falha("falha_execucao")
+        texto = reconhecido.strip()
+    except Exception:  # noqa: BLE001
+        # O protocolo do worker expõe apenas o motivo neutro da falha.
+        return falha("falha_execucao")
+    return {"estado": "transcrito", "texto": texto} if texto else {"estado": "sem_fala"}
+
+
+def publicar(resultado):
+    linha = json.dumps(resultado, ensure_ascii=False, separators=(",", ":")) + "\n"
+    sys.stdout.buffer.write(linha.encode("utf-8"))
+    sys.stdout.buffer.flush()
+
+
+def ler_exato(quantidade):
+    partes = bytearray()
+    while len(partes) < quantidade:
+        trecho = sys.stdin.buffer.read(quantidade - len(partes))
+        if not trecho:
+            return None
+        partes.extend(trecho)
+    return bytes(partes)
+
+
+def executar(pasta):
+    modelo, erro = carregar(pasta)
+    if erro:
+        publicar(erro)
+        return 1
+    publicar({"estado": "pronto"})
+    while True:
+        cabecalho = ler_exato(4)
+        if cabecalho is None:
+            return 0
+        tamanho = struct.unpack("<I", cabecalho)[0]
+        if tamanho == 0 or tamanho > LIMITE_BYTES:
+            publicar(falha("audio_invalido"))
+            return 1
+        dados = ler_exato(tamanho)
+        if dados is None:
+            return 1
+        publicar(transcrever(modelo, dados))
+
+
+if __name__ == "__main__":
+    raise SystemExit(executar(sys.argv[1]))

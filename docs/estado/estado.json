@@ -1,6 +1,6 @@
 {
   "formato": "soundcraft.estado.v1",
-  "atualizado_em": "2026-12-11",
+  "atualizado_em": "2026-12-12",
   "limite_em_andamento": 3,
   "marcos": [
     {
@@ -33,7 +33,7 @@
         },
         {
           "id": "M1-VOZ",
-          "descricao": "Fatia 4. Demonstrar a escolha do Jev integrada ao controle tipado e ao registro. Cobrir falhas e recusas por simulação e validar o provedor com autorização. Executar T7 se houver pedal.",
+          "descricao": "Fatia 4. Demonstrar áudio, escolha Jev, ajuste tipado observado e registro do efeito e da restauração. Cobrir no simulador as recusas sem escrita e validar o provedor com autorização. Executar T7 se houver pedal.",
           "exige": [
             "teste_local",
             "fisico"
@@ -76,6 +76,7 @@
         "PILOTO-DIAG-PEDAL",
         "PILOTO-CAPTURA-PEDAL",
         "PILOTO-REGISTRO",
+        "PILOTO-PARAKEET-SIMULADO",
         "LLM-PROVEDOR-REAL",
         "SOUNDCRAFT-MUTE-ENVIO-ADAPTER",
         "SOUNDCRAFT-MUTE-CANAL",
@@ -2575,7 +2576,8 @@
         "test/aplicacao/consulta-limitada-mesa.test.js",
         "test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js",
         "test/interfaces/cli-controle-e2e.test.js",
-        "test/aplicacao/composicao-controle-capacidade.test.js"
+        "test/aplicacao/composicao-controle-capacidade.test.js",
+        "test/interfaces/piloto-parakeet-simulado-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -2782,6 +2784,23 @@
             {
               "arquivo": "test/aplicacao/composicao-controle-capacidade.test.js",
               "cenario": "restauração no WebSocket simulado exige capacidade atual e emite um único quadro"
+            }
+          ]
+        },
+        {
+          "id": "CONTROLE-DE-VOZ-SO-LOOPBACK",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local",
+          "codigo": [
+            "src/aplicacao/composicao-controle-retorno.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+              "cenario": "Parakeet simulado pré-carrega, ajusta o par configurado, registra correlação e restaura"
+            },
+            {
+              "arquivo": "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+              "cenario": "silêncio, negação Jev, escolha ambígua, resposta inválida e ACL revogada não emitem escrita"
             }
           ]
         }
@@ -3358,6 +3377,13 @@
           "data": "2026-12-11",
           "ref": "test/aplicacao/composicao-escolha-comando-jev.test.js",
           "descricao": "Áudio sintético consentido passou pela porta, pela escolha Jev simulada e pelo ajuste do AUX configurado. Silêncio, falha, falta de consentimento e cancelamento geraram registro sem chamada ao provedor ou efeito adicional."
+        },
+        {
+          "id": "PORTA-COM-PARAKEET",
+          "tipo": "teste_local",
+          "data": "2026-12-12",
+          "descricao": "O novo adapter passou pela porta de transcrição com WAV sintético. O modelo reconheceu fala em português e classificou silêncio digital sem encaminhar ao Jev.",
+          "ref": "docs/avaliacoes.md#medição-local-do-parakeet-no-piloto-simulado"
         }
       ],
       "limitacoes": [
@@ -3410,7 +3436,8 @@
       ],
       "spec": [
         "docs/especificacoes/integracoes/transcritor-audio.md",
-        "docs/especificacoes/integracoes/adapters/whisper.md"
+        "docs/especificacoes/integracoes/adapters/whisper.md",
+        "docs/especificacoes/integracoes/adapters/parakeet.md"
       ],
       "codigo": [
         "requirements-whisper.txt",
@@ -3483,14 +3510,21 @@
           "data": "2026-12-11",
           "ref": "docs/avaliacoes.md#linha-de-base-sintética-da-transcrição-local",
           "descricao": "Em Windows, Python 3.12.10, faster-whisper 1.2.1, Whisper base local CPU int8, a rota do worker transcreveu cinco frases sintetizadas em pt-BR e classificou silêncio como sem_fala. Em seis processos novos, medianas de 485 ms para abertura, 1950 ms para importação, 868 ms para carga e 1994 ms para inferência, com total mediana/p95 de 5230/15395 ms. Com modelo pré-carregado no ensaio, a inferência mediana/p95 foi de 1272/1503 ms. Três de cinco falas coincidiram após normalização nas duas condições."
+        },
+        {
+          "id": "PARAKEET-ONNX-LOCAL",
+          "tipo": "teste_local",
+          "data": "2026-12-12",
+          "descricao": "Localmente, o Parakeet pt-BR ONNX INT8 executou com Python 3.12.10 e ONNX Runtime 1.32.0 em CPU, com uma carga por sessão e o modelo configurável. A composição simulada está em PILOTO-PARAKEET-SIMULADO.",
+          "ref": "docs/avaliacoes.md#medição-local-do-parakeet-no-piloto-simulado"
         }
       ],
       "limitacoes": [
-        "O modelo é carregado a cada chamada. A CLI recebe WAV PCM16 mono de até 30 s a 16 ou 48 kHz",
+        "Na CLI, o Whisper carrega o modelo a cada chamada. A CLI recebe WAV PCM16 mono de até 30 s a 16 ou 48 kHz.",
         "A mediana de 5,23 s com processo novo excedeu a proposta T8 de 2 s para o fluxo todo. Mesmo com modelo pré-carregado, houve dois desvios de texto em cinco frases sintéticas."
       ],
       "criterio_promocao": "Medir captura e transcrição com o modelo escolhido no cenário T2 autorizado. Registrar latência e qualidade por etapa (PU-02, PU-17, PU-21).",
-      "proximo_passo": "Avaliar a viabilidade de reutilizar o modelo e reservar tempo para interpretação e efeito antes de escolher a configuração do piloto. Confirmar qualidade e latência de T2 com captura autorizada (PU-02, PU-17, PU-21).",
+      "proximo_passo": "Usar a base de latência do Parakeet pré-carregado para preparar a rodada T2 autorizada. Confirmar canal USB, trechos e latência da captura à transcrição (PU-02, PU-17, PU-21).",
       "pendencias_usuario": [
         "PU-02",
         "PU-17",
@@ -4438,7 +4472,8 @@
         "test/interfaces/cli-controle-e2e.test.js",
         "test/aplicacao/composicao-escolha-comando-jev.test.js",
         "test/interfaces/cli-registro-piloto-e2e.test.js",
-        "test/interfaces/cli-restauracao-piloto-e2e.test.js"
+        "test/interfaces/cli-restauracao-piloto-e2e.test.js",
+        "test/interfaces/piloto-parakeet-simulado-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -4551,6 +4586,27 @@
               "cenario": "restauração recusa revisão, geração, escopo e revogação antes de aplicar"
             }
           ]
+        },
+        {
+          "id": "VOZ-PARAKEET-SOBRE-WEBSOCKET",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local",
+          "codigo": [
+            "src/aplicacao/composicao-retorno-simulado.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+              "cenario": "Parakeet simulado pré-carrega, ajusta o par configurado, registra correlação e restaura"
+            },
+            {
+              "arquivo": "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+              "cenario": "silêncio, negação Jev, escolha ambígua, resposta inválida e ACL revogada não emitem escrita"
+            },
+            {
+              "arquivo": "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+              "cenario": "encerramento concorrente durante pré-carga não inicia mesa nem aceita novos pedidos"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -4649,7 +4705,8 @@
       ],
       "testes": [
         "test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js",
-        "test/aplicacao/composicao-escolha-comando-jev.test.js"
+        "test/aplicacao/composicao-escolha-comando-jev.test.js",
+        "test/interfaces/piloto-parakeet-simulado-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -4684,6 +4741,23 @@
             {
               "arquivo": "test/aplicacao/composicao-escolha-comando-jev.test.js",
               "cenario": "prazo esgotado resulta em falha_provedor e cancelamento do chamador em cancelado"
+            }
+          ]
+        },
+        {
+          "id": "ESCOLHA-DO-PARAKEET-EM-LOOPBACK",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local",
+          "codigo": [
+            "src/aplicacao/composicao-escolha-comando-jev.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+              "cenario": "Parakeet simulado pré-carrega, ajusta o par configurado, registra correlação e restaura"
+            },
+            {
+              "arquivo": "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+              "cenario": "silêncio, negação Jev, escolha ambígua, resposta inválida e ACL revogada não emitem escrita"
             }
           ]
         }
@@ -4730,6 +4804,13 @@
           "data": "2026-12-11",
           "ref": "test/aplicacao/composicao-escolha-comando-jev.test.js",
           "descricao": "Os 16 casos fictícios exercitaram geração do catálogo, projeção para a decisão tipada e recusas com fetch simulado. As entradas e os rótulos estão em test/fixtures/piloto-jev-corpus.json."
+        },
+        {
+          "id": "PARAKEET-COM-ESCOLHA-SIMULADA",
+          "tipo": "teste_local",
+          "data": "2026-12-12",
+          "descricao": "O fluxo WebSocket loopback respeitou a escolha válida e recusou negação, dúvida, resposta inválida e permissão ausente ou revogada durante a interpretação sem emitir escrita.",
+          "ref": "test/interfaces/piloto-parakeet-simulado-e2e.test.js"
         }
       ],
       "limitacoes": [
@@ -4811,7 +4892,8 @@
         "test/aplicacao/composicao-escolha-comando-jev.test.js",
         "test/interfaces/cli-registro-piloto-e2e.test.js",
         "test/integracoes/registro-piloto-jsonl.test.js",
-        "test/interfaces/cli-restauracao-piloto-e2e.test.js"
+        "test/interfaces/cli-restauracao-piloto-e2e.test.js",
+        "test/interfaces/piloto-parakeet-simulado-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -4900,6 +4982,23 @@
               "cenario": "operador restaura após revogação do músico e o JSONL vincula os dois atores"
             }
           ]
+        },
+        {
+          "id": "JSONL-DO-PARAKEET",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+              "cenario": "Parakeet simulado pré-carrega, ajusta o par configurado, registra correlação e restaura"
+            },
+            {
+              "arquivo": "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+              "cenario": "silêncio, negação Jev, escolha ambígua, resposta inválida e ACL revogada não emitem escrita"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -4932,7 +5031,122 @@
           "data": "2026-12-11",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249",
           "descricao": "No commit c5e0ed8 da main, o histórico JSONL foi testado em Windows e Linux com expurgo na inicialização, leitura com ACL, recuperação de escrita interrompida e falhas sem repetir efeitos."
+        },
+        {
+          "id": "PARAKEET-REGISTRO-DE-EFEITO",
+          "tipo": "teste_local",
+          "data": "2026-12-12",
+          "descricao": "O repositório JSONL registrou o efeito observado no AUX configurado e correlacionou a restauração ao pedido original. A recuperação continuou disponível após timeout do transcritor no cenário simulado.",
+          "ref": "test/interfaces/piloto-parakeet-simulado-e2e.test.js"
         }
+      ]
+    },
+    {
+      "id": "PILOTO-PARAKEET-SIMULADO",
+      "titulo": "Fluxo de voz com Parakeet em mesa WebSocket simulada",
+      "area": "voz",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "depende_de": [
+        "TRANSCRICAO-MOTOR-REAL",
+        "PILOTO-INTERPRETADOR",
+        "PILOTO-REGISTRO"
+      ],
+      "spec": [
+        "docs/especificacoes/integracoes/adapters/parakeet.md",
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
+      ],
+      "proximo_passo": "Executar o CI da branch e usar as medições locais para preparar T8, incluindo prazo de pré-carga e orçamento para o Jev (PU-20).",
+      "pendencias_usuario": [
+        "PU-20"
+      ],
+      "codigo": [
+        "src/integracoes/adapters/parakeet-local.js",
+        "src/integracoes/adapters/parakeet-worker.py",
+        "requirements-parakeet.txt",
+        "scripts/medir-parakeet-piloto.js"
+      ],
+      "testes": [
+        "test/integracoes/test_parakeet_worker.py",
+        "test/integracoes/adapters/parakeet-local.test.js",
+        "test/evaluations/medir-parakeet-piloto.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "SESSAO-PARAKEET-OFFLINE",
+          "secao": "docs/especificacoes/integracoes/adapters/parakeet.md#operações-e-falhas",
+          "codigo": [
+            "src/integracoes/adapters/parakeet-local.js",
+            "src/integracoes/adapters/parakeet-worker.py",
+            "requirements-parakeet.txt"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/parakeet-local.test.js",
+              "cenario": "iniciar compartilha uma carga e motor reutiliza o processo"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/parakeet-local.test.js",
+              "cenario": "timeout invalida sessão e descarta resposta tardia"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/parakeet-local.test.js",
+              "cenario": "aborto invalida worker e permite porta publicar cancelado"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/parakeet-local.test.js",
+              "cenario": "spawn ENOENT e falha EPIPE são neutros e não deixam operações pendentes"
+            }
+          ]
+        },
+        {
+          "id": "LATENCIA-DO-FIM-DA-FALA-AO-EFEITO",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local",
+          "codigo": [
+            "scripts/medir-parakeet-piloto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/evaluations/medir-parakeet-piloto.test.js",
+              "cenario": "resumo usa mediana e nearest-rank p95 com denominador explícito"
+            },
+            {
+              "arquivo": "test/evaluations/medir-parakeet-piloto.test.js",
+              "cenario": "marco sintético espera até o fim do WAV antes de entregar o buffer"
+            },
+            {
+              "arquivo": "test/evaluations/medir-parakeet-piloto.test.js",
+              "cenario": "proxy SAPI marca o último quadro PCM16 não nulo"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "id": "PARAKEET-FLUXO-TESTE-LOCAL",
+          "tipo": "teste_local",
+          "data": "2026-12-12",
+          "descricao": "Em testes determinísticos com WAVs sintéticos, Jev injetado e mesa WebSocket simulada, somente o par configurado recebeu ajuste e restauração. Recusas e falhas de interpretação e ACL geraram zero quadros de escrita.",
+          "ref": "test/interfaces/piloto-parakeet-simulado-e2e.test.js"
+        },
+        {
+          "id": "PARAKEET-MEDICAO-SINTETICA",
+          "tipo": "teste_local",
+          "data": "2026-12-12",
+          "descricao": "Dez de dez ajustes e restaurações confirmados por segunda conexão WebSocket e correlacionados no JSONL; zero falhas. Do último quadro PCM16 não nulo ao efeito, a mediana foi 1235,5 ms e o p95 1417,6 ms, 582,4 ms abaixo da proposta de 2 s. A repetição confirmou mais dez ajustes e restaurações sem falhas, com mediana de 1172,4 ms e p95 de 1387,9 ms.",
+          "ref": "docs/avaliacoes.md#medição-local-do-parakeet-no-piloto-simulado"
+        },
+        {
+          "id": "PARAKEET-OSCILACAO-LOCAL",
+          "tipo": "teste_local",
+          "data": "2026-12-12",
+          "descricao": "Uma execução preliminar no sandbox falhou em três casos de pre-push com retorno 1 onde se esperava 0. Em execução externa ao sandbox, os sete testes de hooks passaram isoladamente.",
+          "ref": "test/scripts/hooks-qualidade.test.js"
+        }
+      ],
+      "criterio_promocao": "Confirmar a verificação Node e Python em Windows e Linux no CI. Para levar a opção ao ensaio, aprovar o protocolo e medir voz→efeito no cenário de T8 (PU-20).",
+      "limitacoes": [
+        "A composição mede WAVs sintéticos delimitados. O custo e a latência do Jev real, a captura USB e o ruído do ensaio ainda precisam de medição."
       ]
     },
     {
@@ -4945,13 +5159,14 @@
         "PILOTO-INTERPRETADOR",
         "PILOTO-REGISTRO",
         "TRANSCRICAO-MOTOR-REAL",
-        "LLM-PROVEDOR-REAL"
+        "LLM-PROVEDOR-REAL",
+        "PILOTO-PARAKEET-SIMULADO"
       ],
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/avaliacoes.md"
       ],
-      "proximo_passo": "Aprovar sem mesa a amostra, as métricas e os limites propostos para T8/T12 (PU-20). Com a rota real integrada, executar o ensaio, comparar com o celular e registrar a decisão sobre voz.",
+      "proximo_passo": "Usar a medição local como referência para aprovar a amostra, os limites e a medição por segunda conexão de T8/T12 (PU-20). Com a rota real integrada, executar o ensaio e recolher a comparação do músico com o celular.",
       "pendencias_usuario": [
         "PU-20"
       ],

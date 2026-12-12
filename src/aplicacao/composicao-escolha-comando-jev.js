@@ -10,12 +10,12 @@ const MAX_BYTES = 16 * 1024;
 
 /** Liga a escolha de comando da pessoa ao transporte Jev com prazo e cancelamento. */
 export async function escolherComandoPessoaJev({ config, pessoa, texto, autorizarJev, prazoMs, sinal }, {
-  fetchImpl, obterCredencial,
+  fetchImpl, obterCredencial, local = false,
 }) {
   if (!validarConfigPiloto(config)) return { estado: "configuracao_invalida" };
   if (!Number.isSafeInteger(prazoMs) || prazoMs <= 0) throw new TypeError("prazo_invalido");
   const transportar = criarTransporteJev({
-    fetchImpl, obterCredencial, endpoint: ENDPOINT, model: MODELO, maxBytes: MAX_BYTES,
+    fetchImpl, obterCredencial, local, endpoint: local ? "http://127.0.0.1:1/v1/systemone" : ENDPOINT, model: MODELO, maxBytes: MAX_BYTES,
   });
   const prazo = AbortSignal.timeout(prazoMs);
   const signal = sinal ? AbortSignal.any([sinal, prazo]) : prazo;
