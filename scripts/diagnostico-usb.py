@@ -1,8 +1,12 @@
 import argparse
+import base64
+import io
 import json
 import math
 import sys
 import time
+import wave
+from array import array
 
 import numpy as np
 import sounddevice as sd
@@ -21,7 +25,7 @@ def configurar_saida_utf8():
         if hasattr(stream, "reconfigure"):
             try:
                 stream.reconfigure(encoding="utf-8")
-            except Exception:
+            except (OSError, ValueError):
                 pass
 
 
@@ -59,7 +63,7 @@ def listar_entradas():
             "api": api_info["name"],
             "api_indice": api_idx,
             "canais": canais,
-            "taxa_padrao_hz": int(round(float(dev.get("default_samplerate", 0)))),
+            "taxa_padrao_hz": round(float(dev.get("default_samplerate", 0))),
             "padrao_api": idx == api_info.get("default_input_device"),
         })
 
@@ -85,7 +89,7 @@ def resolver_entrada(dispositivo_arg, api_filtro):
             "nome": dev["name"],
             "api": api_nome,
             "canais": int(dev["max_input_channels"]),
-            "taxa_padrao_hz": int(round(float(dev["default_samplerate"]))),
+            "taxa_padrao_hz": round(float(dev["default_samplerate"])),
         }
 
     if dispositivo_arg.isdigit():
@@ -125,7 +129,7 @@ def formatar_barra(rms, largura=16):
     if rms <= 0.0:
         return "-" * largura
     db = max(-60.0, min(0.0, 20.0 * math.log10(rms)))
-    preenchido = int(round(((db + 60.0) / 60.0) * largura))
+    preenchido = round(((db + 60.0) / 60.0) * largura)
     return "#" * preenchido + "-" * (largura - preenchido)
 
 
@@ -169,7 +173,7 @@ def medir_niveis(args):
     configuracao_asio = sd.AsioSettings(channel_selectors=sub_indices) if selecionar_no_driver_asio else None
 
     taxa_hz = args.amostragem if args.amostragem is not None else entrada["taxa_padrao_hz"]
-    tamanho_bloco = max(1, int(round(taxa_hz * (args.bloco_ms / 1000.0))))
+    tamanho_bloco = max(1, round(taxa_hz * (args.bloco_ms / 1000.0)))
 
     soma_quadrados = np.zeros(len(canais_indices), dtype=np.float64)
     picos = np.zeros(len(canais_indices), dtype=np.float64)
@@ -211,7 +215,7 @@ def medir_niveis(args):
         except KeyboardInterrupt:
             interrompido = True
 
-    duracao_real_ms = int(round((time.monotonic() - inicio) * 1000.0))
+    duracao_real_ms = round((time.monotonic() - inicio) * 1000.0)
     canais_resultado = []
     for pos, canal_num in enumerate(canais_indices):
         rms = math.sqrt(soma_quadrados[pos] / total_quadros) if total_quadros > 0 else 0.0
@@ -245,9 +249,76 @@ def medir_niveis(args):
     }
 
 
+def capturar_trecho(args):
+    """Captura uma via PCM16 delimitada. O envelope só deve trafegar pelo pipe do diagnóstico T2."""
+    if args.listar or not args.dispositivo or not args.api or args.canal is None or args.ao_vivo:
+        raise ValueError("origem_t2_incompleta")
+    if args.amostragem not in (16000, 48000):
+        raise ValueError("taxa_t2_invalida")
+    if not (DURACAO_MIN_MS <= args.duracao_ms <= 30_000):
+        raise ValueError("duracao_t2_invalida")
+    if not (BLOCO_MIN_MS <= args.bloco_ms <= BLOCO_MAX_MS):
+        raise ValueError("bloco_fora_da_faixa")
+    entrada = resolver_entrada(args.dispositivo, args.api)
+    total_canais = entrada["canais"]
+    if not 1 <= args.canal <= total_canais:
+        raise ValueError("canal_fora_da_faixa")
+
+    selecionar_asio = entrada["api"].casefold() == "asio"
+    configuracao = sd.AsioSettings(channel_selectors=[args.canal - 1]) if selecionar_asio else None
+    canais_abertos = 1 if selecionar_asio else total_canais
+    indice = 0 if selecionar_asio else args.canal - 1
+    quadros = args.amostragem * args.duracao_ms // 1000
+    por_bloco = args.amostragem * args.bloco_ms // 1000
+    pcm = array("h")
+    inicio = time.monotonic()
+    try:
+        with sd.RawInputStream(
+            device=entrada["indice"],
+            samplerate=args.amostragem,
+            blocksize=por_bloco,
+            channels=canais_abertos,
+            dtype="int16",
+            extra_settings=configuracao,
+        ) as stream:
+            if float(stream.samplerate) != args.amostragem:
+                raise ValueError("formato_de_captura_invalido")
+            print("captura_t2_aberta", file=sys.stderr, flush=True)
+            while len(pcm) < quadros:
+                quantidade = min(por_bloco, quadros - len(pcm))
+                dados, perda = stream.read(quantidade)
+                if perda:
+                    raise ValueError("descontinuidade_de_captura")
+                if len(dados) != quantidade * canais_abertos * 2:
+                    raise ValueError("bloco_de_captura_incompleto")
+                bloco = array("h")
+                bloco.frombytes(bytes(dados))
+                pcm.extend(bloco[indice::canais_abertos])
+    except KeyboardInterrupt:
+        raise ValueError("captura_interrompida") from None
+    captura_ms = round((time.monotonic() - inicio) * 1000, 3)
+
+    if sys.byteorder != "little":
+        pcm.byteswap()
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as wav:
+        wav.setparams((1, 2, args.amostragem, quadros, "NONE", "not compressed"))
+        wav.writeframes(pcm.tobytes())
+    return {
+        "resultado": "ok",
+        "dispositivo": entrada,
+        "canal": args.canal,
+        "taxa_hz": args.amostragem,
+        "quadros": quadros,
+        "captura_ms": captura_ms,
+        "wav_base64": base64.b64encode(buffer.getvalue()).decode("ascii"),
+    }
+
+
 def main():
     configurar_saida_utf8()
     parser = argparse.ArgumentParser(description="Diagnóstico só de leitura para captura USB multicanal.")
+    parser.add_argument("--wav-para-transcricao", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--listar", action="store_true", help="Listar backends e dispositivos de entrada")
     parser.add_argument("--dispositivo", help="Índice numérico ou nome exato/único do dispositivo")
     parser.add_argument("--api", help="Filtro opcional de API de áudio (ex: WASAPI, MME, WDM-KS)")
@@ -262,7 +333,9 @@ def main():
     args = parser.parse_args()
 
     try:
-        if args.listar:
+        if args.wav_para_transcricao:
+            resultado = capturar_trecho(args)
+        elif args.listar:
             if args.dispositivo is not None:
                 raise ValueError("listar_nao_aceita_dispositivo")
             resultado = listar_entradas()
@@ -277,7 +350,7 @@ def main():
     except sd.PortAudioError:
         print(json.dumps({"resultado": "erro", "motivo": "falha_dispositivo_audio"}, ensure_ascii=False))
         sys.exit(1)
-    except Exception:
+    except Exception:  # noqa: BLE001
         print(json.dumps({"resultado": "erro", "motivo": "erro_interno_diagnostico"}, ensure_ascii=False))
         sys.exit(1)
 

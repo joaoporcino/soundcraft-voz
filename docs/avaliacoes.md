@@ -82,6 +82,43 @@ node scripts/medir-parakeet-piloto.js --python CAMINHO_DO_PYTHON --modelo DIRETO
 
 Em 12/12/2026, com o Parakeet local e voz sintética Microsoft Maria, as dez transcrições coincidiram após normalização. Foram oito recusas sem escrita e dois ajustes permitidos, ambos restaurados. A mediana até efeito foi 1492,0 ms e o p95 1531,8 ms, com duas amostras de efeito. O silêncio digital foi medido separadamente e gerou zero chamadas ao Jev simulado e zero escritas. A repetição confirmou os mesmos resultados, com mediana de 1262,8 ms e p95 de 1310,1 ms para os dois efeitos.
 
+## Sessão de leitura e T2 na Ui24R
+
+Na mesma revisão e no mesmo canal/AUX, anote modelo e firmware observados e guarde os três JSONs da leitura. Use a primeira fase com a conexão disponível, a segunda enquanto a conexão estiver indisponível e a terceira depois de restabelecê-la. Cada comando é uma consulta separada.
+
+```powershell
+$mesaAlvo = 'IP_DA_MESA'
+$firmwareAlvo = 'VERSAO_OBSERVADA'
+$rodada = 'logs/m1-visita-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
+$alvo = @('--mesa', 'Ui24R', '--firmware', $firmwareAlvo, '--endereco', $mesaAlvo, '--canal', '17', '--aux', '3')
+node scripts/coletar-leitura-m1.js @alvo --fase inicial --salvar "$rodada/leitura-inicial.json"
+# Execute durante a indisponibilidade combinada.
+node scripts/coletar-leitura-m1.js @alvo --fase indisponivel --salvar "$rodada/leitura-indisponivel.json"
+# Execute após restabelecer a conexão.
+node scripts/coletar-leitura-m1.js @alvo --fase restabelecida --salvar "$rodada/leitura-restabelecida.json"
+```
+
+Use 17/AUX 3 apenas se esse for o alvo escolhido para a sessão. Os JSONs devem indicar `leitura_confirmada`, `indisponibilidade_observada` e `leitura_confirmada`, respectivamente. Verifique os quatro campos observados nas fases disponíveis, a ausência de valor atual na fase indisponível e o estado real do encerramento. Associe os três arquivos, o cenário de indisponibilidade e a execução de CI ao mesmo critério de leitura. Um erro do processo de coleta sem diagnóstico de conexão não atende à fase de indisponibilidade.
+
+### Captura T2
+
+Com o ambiente Python local e o diretório Parakeet já instalados, liste as entradas ASIO. Execute um diagnóstico para cada associação física confirmada pelo operador. Os exemplos 19 → 29 e 20 → 30 correspondem às vias ASIO já observadas. Use a mesma pasta `$rodada` para guardar as evidências.
+
+```powershell
+$pythonAudio = 'CAMINHO_DO_PYTHON'
+$modeloAudio = 'DIRETORIO_DO_PARAKEET_INT8'
+$env:SD_ENABLE_ASIO = '1'
+node scripts/diagnostico-usb.js --listar --python $pythonAudio --json
+$entradaUsb = 'INDICE_ASIO_DA_UI24R'
+$captura = @('--python', $pythonAudio, '--modelo', $modeloAudio, '--dispositivo', $entradaUsb, '--api', 'ASIO', '--autorizar-local', 'true')
+node scripts/diagnostico-t2.js @captura --entrada-mesa 19 --canal 29 --salvar "$rodada/t2-entrada-19-usb-29.json"
+node scripts/diagnostico-t2.js @captura --entrada-mesa 20 --canal 30 --salvar "$rodada/t2-entrada-20-usb-30.json"
+```
+
+Fale apenas no microfone da entrada selecionada, ao aparecer `Captura aberta`. O padrão é 5 s a 48 kHz. Confira `origem_observada`, número de quadros, `estado` e `etapas_ms`. A relação para T2 combina a entrada física conferida pelo operador e a via observada no relatório. Carga do modelo, captura até entrega e transcrição são medições distintas. Para usar runtimes separados, forneça `--python-captura` ao T2 e use esse interpretador também em `--listar`.
+
+No Windows, o ambiente de captura usa o pacote `sounddevice` instalado por wheel com suporte a ASIO e NumPy para o diagnóstico anterior. Consulte a [instalação do sounddevice](https://python-sounddevice.readthedocs.io/en/0.5.6/installation.html#asio-support) e o [contrato de captura](especificacoes/integracoes/capturador-audio.md#diagnóstico-t2-até-a-transcrição).
+
 ## T8 — Reconhecimento e tempo até o efeito no retorno
 
 Protocolo para aprovação em PU-20. Antes da coleta, fixar músicos, condições, versão, configuração, modelo, alvos autorizados, restauração, teto de gasto e critérios de acerto e latência. A proposta do piloto é cinco frases por músico, dez repetições de cada em silêncio e dez com a banda. Confirmar essa amostra, a meta de 90% de acerto e a interpretação do limite de 2 s antes do aceite.

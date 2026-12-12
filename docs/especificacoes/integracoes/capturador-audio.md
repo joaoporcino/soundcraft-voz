@@ -73,6 +73,12 @@ A medição aceita `--mesa-ip` com IPv4 e `--mesa-canais` com a lista explícita
 
 O formato de gravação em mídia USB citado pelo manual não determina, por si só, o formato do fluxo USB DAW. Ponto do sinal, influência de mute, fader e filtros, e existência de canais adicionais dependem de documentação específica e teste; não presumir que todos os sinais sejam secos ou pós-fader.
 
+## Diagnóstico T2 até a transcrição
+
+Use `scripts/diagnostico-t2.js` com autorização local explícita, dispositivo, backend, uma via USB iniciada em 1, duração de até 30 s e caminho do modelo Parakeet. O diagnóstico abre apenas a entrada de áudio, solicita uma via ao ASIO ou seleciona a posição no fluxo não ASIO e gera em memória um WAV mono PCM16 a 16 ou 48 kHz. Exige comprimento completo e descarta o trecho se houver perda, via indisponível, formato incorreto ou timeout.
+
+Um processo filho executa o capturador. O WAV trafega somente por pipe limitado para a composição, que valida o vínculo dos metadados com o pedido e o entrega pela porta de transcrição ao modelo local. O JSON de diagnóstico identifica dispositivo, backend, via, formato e quadros e registra carga, captura e transcrição em intervalos distintos. O relatório conserva o estado do reconhecimento sem publicar áudio, texto ou diagnóstico bruto do processo. Silêncio é distinto de falha. A via USB informada permanece distinta da entrada física da mesa a que a sessão T2 a associar. A execução não usa Jev nem abre uma conexão de mesa.
+
 ## Roteiro de verificação física — não executado
 
 Realizar fora de apresentação, com a pessoa responsável e alterações de mesa combinadas previamente. Não transmitir comandos de voz nem controlar a mesa durante a verificação de captura.

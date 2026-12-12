@@ -2303,14 +2303,15 @@
         "Identidade e política de acesso para a interface administrativa permanecem sem contrato",
         "Firmware da Ui24R a registrar para a execução de leitura de 06/12."
       ],
-      "proximo_passo": "Confirmar no CI os prazos separados de inicialização, consulta e saída do worker. Repetir leitura e executar T5/T6/T10 conforme a sessão física autorizada (PU-01, PU-19).",
+      "proximo_passo": "Executar as três fases de coleta com firmware e alvo combinados (PU-01). Registrar observações, recuperação e encerramento para revisar M1-LEITURA. Executar T5/T6/T10 conforme sessão autorizada (PU-19).",
       "codigo": [
         "src/interfaces/cli-leitura.js",
         "src/interfaces/soundcraft.js",
         "src/interfaces/cli-leitura-worker.js",
         "src/interfaces/cli-piloto.js",
         "src/interfaces/cli-catalogo.js",
-        "src/aplicacao/catalogo-operacoes-piloto.js"
+        "src/aplicacao/catalogo-operacoes-piloto.js",
+        "scripts/coletar-leitura-m1.js"
       ],
       "testes": [
         "test/interfaces/cli-leitura.test.js",
@@ -2319,7 +2320,8 @@
         "test/interfaces/cli-controle-e2e.test.js",
         "test/interfaces/cli-catalogo.test.js",
         "test/interfaces/cli-registro-piloto-e2e.test.js",
-        "test/interfaces/cli-restauracao-piloto-e2e.test.js"
+        "test/interfaces/cli-restauracao-piloto-e2e.test.js",
+        "test/scripts/coletar-leitura-m1.test.js"
       ],
       "evidencias": [
         {
@@ -2432,6 +2434,13 @@
           "data": "2026-12-11",
           "ref": "test/interfaces/cli-leitura-e2e.test.js",
           "descricao": "Com prazos separados, duas rodadas de oito workers em paralelo observaram os quatro campos em todos os casos. A prontidão levou 2118–2439 ms, a consulta 401–446 ms e a saída 11–19 ms. Com atraso de 3300 ms injetado, as etapas levaram 4273, 406 e 22 ms e os quatro campos foram observados."
+        },
+        {
+          "id": "LEITURA-RECUPERACAO-EVIDENCIA-SIMULADA",
+          "tipo": "teste_local",
+          "data": "2026-12-12",
+          "descricao": "O roteiro chamou observar em três processos distintos na fixture WebSocket. O envio foi observado inicialmente, ficou indisponível durante a perda de conexão e exibiu o valor novo após restabelecer. Nenhum quadro de escrita foi emitido.",
+          "ref": "test/scripts/coletar-leitura-m1.test.js"
         }
       ],
       "criterio_promocao": "Confirmar no CI os testes dos prazos separados. Confirmar leitura, recuperação e encerramento da composição atual na mesa, além de T5/T6/T10 autorizados (PU-01, PU-19).",
@@ -2523,6 +2532,23 @@
             {
               "arquivo": "test/interfaces/cli-restauracao-piloto-e2e.test.js",
               "cenario": "CLI obtém operador da composição e exige administrador com concessão no envio"
+            }
+          ]
+        },
+        {
+          "id": "COLETA-M1-LEITURA-E-RECUPERACAO",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#coleta-da-leitura-para-o-aceite-do-m1",
+          "codigo": [
+            "scripts/coletar-leitura-m1.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/coletar-leitura-m1.test.js",
+              "cenario": "coleta as três fases da leitura em loopback e confirma a nova observação sem emitir escrita"
+            },
+            {
+              "arquivo": "test/scripts/coletar-leitura-m1.test.js",
+              "cenario": "erro de supervisão sem resposta não comprova que a leitura da mesa ficou indisponível"
             }
           ]
         }
@@ -3392,6 +3418,13 @@
           "data": "2026-12-12",
           "descricao": "A captura associou o WAV a via, pessoa e evento. Uma resposta de transcrição liberada após interrupção da geração foi descartada sem despacho.",
           "ref": "test/interfaces/piloto-parakeet-simulado-e2e.test.js"
+        },
+        {
+          "id": "PORTA-T2-USB-SIMULADO",
+          "tipo": "teste_local",
+          "data": "2026-12-12",
+          "descricao": "O WAV mono da fonte USB simulada passou pela porta com consentimento explícito. Perda, via divergente e WAV inválido foram barrados antes do motor.",
+          "ref": "test/scripts/diagnostico-t2.test.js"
         }
       ],
       "limitacoes": [
@@ -3525,6 +3558,13 @@
           "data": "2026-12-12",
           "descricao": "Localmente, o Parakeet pt-BR ONNX INT8 executou com Python 3.12.10 e ONNX Runtime 1.32.0 em CPU, com uma carga por sessão e o modelo configurável. A composição simulada está em PILOTO-PARAKEET-SIMULADO.",
           "ref": "docs/avaliacoes.md#medição-local-do-parakeet-no-piloto-simulado"
+        },
+        {
+          "id": "PARAKEET-T2-PIPE-SINTETICO",
+          "tipo": "teste_local",
+          "data": "2026-12-12",
+          "descricao": "O Parakeet local transcreveu o trecho sintético encaminhado pelo diagnóstico T2. Carga fria de aproximadamente 4102 ms e transcrição de 382 ms; a origem era uma fonte ASIO injetada.",
+          "ref": "docs/avaliacoes.md#captura-t2"
         }
       ],
       "limitacoes": [
@@ -4351,23 +4391,33 @@
           "data": "2026-12-11",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249",
           "descricao": "No commit c5e0ed8 da main, o diagnóstico de captura com backend simulado verificou as vias ASIO selecionadas, os medidores e o estado da mesa antes e depois em Windows e Linux."
+        },
+        {
+          "id": "DIAGNOSTICO-T2-COM-PARAKEET",
+          "tipo": "teste_local",
+          "data": "2026-12-12",
+          "descricao": "Diagnóstico integral executado em processos separados no Windows com a fonte ASIO injetada. Selecionou via 29, recebeu 48000 quadros a 16 kHz e retornou transcrito pelo Parakeet local. O relatório trouxe origem e tempos sem áudio ou texto.",
+          "ref": "docs/avaliacoes.md#captura-t2"
         }
       ],
       "limitacoes": [
         "T2 mediu apenas as entradas 19 e 20.",
         "WASAPI apresentou níveis iguais no par USB 29/30 durante a rodada de identificação."
       ],
-      "proximo_passo": "Cruzar a fonte e entrada reais do piloto com o mapa T2 (PU-21). Confirmar mapeamento e latência em captura autorizada (PU-17).",
+      "proximo_passo": "Listar entradas ASIO e executar o diagnóstico T2 para os pares de entrada e via dos músicos. Validar origem e latência na captura autorizada (PU-17, PU-21).",
       "pendencias_usuario": [
         "PU-17",
         "PU-21"
       ],
       "codigo": [
         "scripts/diagnostico-usb.js",
-        "scripts/diagnostico-usb.py"
+        "scripts/diagnostico-usb.py",
+        "scripts/diagnostico-t2.js"
       ],
       "testes": [
-        "test/scripts/diagnostico-usb.test.js"
+        "test/scripts/diagnostico-usb.test.js",
+        "test/integracoes/test_diagnostico_t2.py",
+        "test/scripts/diagnostico-t2.test.js"
       ],
       "criterio_promocao": "Confirmar em T2 a correspondência da entrada de cada músico ao canal USB e registrar as medidas de captura das vias usadas no piloto (PU-17, PU-21).",
       "rastreabilidade": [
@@ -4382,6 +4432,24 @@
             {
               "arquivo": "test/scripts/diagnostico-usb.test.js",
               "cenario": "diagnóstico ASIO mede só as vias selecionadas, com barras e estado da mesa antes e depois"
+            }
+          ]
+        },
+        {
+          "id": "T2-VIA-E-TRANSCRICAO-LOCAL",
+          "secao": "docs/especificacoes/integracoes/capturador-audio.md#diagnóstico-t2-até-a-transcrição",
+          "codigo": [
+            "scripts/diagnostico-t2.js",
+            "scripts/diagnostico-usb.py"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/diagnostico-t2.test.js",
+              "cenario": "T2 encaminha a via selecionada pela porta e publica origem e tempos sem conteúdo"
+            },
+            {
+              "arquivo": "test/scripts/diagnostico-t2.test.js",
+              "cenario": "T2 bloqueia captura sem consentimento e bloqueia transcrição após perda, via trocada ou formato inválido"
             }
           ]
         }

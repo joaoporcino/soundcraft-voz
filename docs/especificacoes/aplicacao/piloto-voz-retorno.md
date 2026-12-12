@@ -208,6 +208,10 @@ O teste de integração da CLI deve exercitar o executável pai, worker real, fo
 
 A conexão usa o fork fixado. O cancelamento durante a abertura segue bloqueado (SOUNDCRAFT-CONEXAO): o piloto não cancela conexões em `OPENING`; usa prazo e reinício do processo.
 
+### Coleta da leitura para o aceite do M1
+
+O roteiro `scripts/coletar-leitura-m1.js` chama `observar` uma vez por fase explícita: `inicial`, `indisponivel` e `restabelecida`. Cada fase inicia um novo processo e recebe mesa, firmware, endereço, canal e AUX do operador. O JSON registra versão Git, instante, código de saída, status da conexão, observações, motivo e encerramento informados. Use um arquivo por fase. A fase de indisponibilidade separa ausência de observação atual e encerramento confirmado ou incerto. Inicial e restabelecida exigem os quatro campos observados e encerramento confirmado. O roteiro não prova uma reconexão dentro do mesmo processo e não altera o aceite do marco.
+
 ### Validação local da configuração
 
 `node src/interfaces/cli-leitura.js validar-config --config ARQUIVO` confere o arquivo para `controlar-retorno`. Usa o mesmo contrato de configuração e exige `fork-fixado`. A operação lê somente o arquivo local e funciona sem rede.
