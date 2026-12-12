@@ -14,8 +14,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 | Marco | Entregas | Implementadas | Concluídas | Liberadas | Com rastreabilidade | Bloqueadas | Critérios aceitos |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| M1 | 27 | 21 | 0 | 0 | 15 | 1 | 0/6 |
-| M2 | 11 | 11 | 1 | 0 | 4 | 6 | 0/5 |
+| M1 | 28 | 22 | 0 | 0 | 16 | 1 | 0/6 |
+| M2 | 11 | 11 | 1 | 0 | 6 | 6 | 0/5 |
 | M3 | 11 | 10 | 0 | 0 | 1 | 0 | 0/5 |
 | M4 | 2 | 0 | 0 | 0 | 0 | 0 | 0/4 |
 
@@ -71,6 +71,7 @@ Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transc
 | [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | em_andamento | Identificar firmware e fonte verificável de capacidade da Ui24R (PU-01). Com capacidade declarada, preparar T5 e T6 com restauração observada (PU-19). | PU-01, PU-19 |
 | [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | fisico | em_andamento | Executar as três fases de coleta com firmware e alvo combinados (PU-01). Registrar observações, recuperação e encerramento para revisar M1-LEITURA. Executar T5/T6/T10 conforme sessão autorizada (PU-19). | PU-01, PU-19 |
 | [PILOTO-CONFIG](estado/entregas.md#piloto-config) | Configuração do piloto em arquivo | ci | proximo | Obter o caminho do JSON com os dois músicos cadastrados, projetar os campos do piloto e validar offline canal, AUX, fontes autorizadas e teto (PU-21). | PU-21 |
+| [MESA-CONEXAO-CADASTRO](estado/entregas.md#mesa-conexao-cadastro) | Cadastro local da conexão de rede da mesa | simulado | proximo | Usar o cadastro pelo ID em sessão autorizada e associar as evidências ao M1-LEITURA (PU-01). | PU-01 |
 | [MESA-CAPACIDADE](estado/entregas.md#mesa-capacidade) | Avaliação de capacidade declarada da mesa | ci | bloqueado | Definir a fonte autorizada de capacidade por firmware, adapter e envio da Ui24R (PU-01). | PU-01 |
 | [SOUNDCRAFT-ESCOPO-ENVIO](estado/entregas.md#soundcraft-escopo-envio) | Resolução do conjunto de envios afetados por vínculos | ci | proximo | Conferir vínculo de canal, vínculo de AUX e modo do AUX no alvo autorizado de T5 (PU-10). | PU-10 |
 | [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | ci | pausado | Conferir a propagação dos vínculos e modo do AUX na mesa real (PU-10). | PU-10 |

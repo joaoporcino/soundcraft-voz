@@ -143,7 +143,7 @@ test('encarnação fora do intervalo seguro aborta criação integralmente', () 
   assert.equal(db.prepare("SELECT count(*) AS n FROM evento_revisao_experimental WHERE evento_id='evento'").get().n, 0);
 }));
 
-test('revisão e agregado sobrevivem a fechamento e reabertura v2', () => temporario((dir) => {
+test('revisão e agregado sobrevivem a fechamento e reabertura', () => temporario((dir) => {
   const arquivo = path.join(dir, 'v2.sqlite');
   const banco = criarBancoLocalSQLite(arquivo, { criar: true });
   banco.eventos.criarEvento({ id: 'evento' });
@@ -173,12 +173,12 @@ test('banco v1 é recusado antes de DDL e preservado byte a byte', () => tempora
   const db = new DatabaseSync(arquivo);
   db.prepare("SELECT name FROM sqlite_schema WHERE type='trigger'").all()
     .forEach(({ name }) => db.exec(`DROP TRIGGER "${name}"`));
-  db.exec('DROP TABLE evento_revisao_experimental');
+  db.exec('DROP TABLE evento_revisao_experimental; DROP TABLE conexao_mesa_local');
   db.prepare('UPDATE _soundcraft_identidade SET identidade=?, versao=1').run('soundcraft-banco-local-v1');
   db.exec('PRAGMA user_version=1');
   db.close();
   const antes = readFileSync(arquivo);
-  assert.throws(() => criarBancoLocalSQLite(arquivo), /conjunto de tabelas incompatível/);
+  assert.throws(() => criarBancoLocalSQLite(arquivo), /identidade ou versão do banco incompatível/);
   assert.equal(existsSync(arquivo), true);
   assert.deepEqual(readFileSync(arquivo), antes);
 }));

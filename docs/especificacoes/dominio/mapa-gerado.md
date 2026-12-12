@@ -35,6 +35,7 @@ flowchart LR
     ndeb22a3592593abf["modelo.capacidade_mesa"]
     nb1dc550a011e24d2["modelo.colecao_configuracoes_mesa"]
     n307de46997c145e4["modelo.compressor"]
+    n2382a9e107c54d23["modelo.conexao_mesa"]
     n587bfde8e4903ac3["modelo.conexao_portas"]
     n61d1ca640319ebf9["modelo.configuracao_salva_mesa"]
     n91b14b2df30c017b["modelo.de_esser"]
@@ -127,6 +128,7 @@ flowchart LR
   nb1dc550a011e24d2 -. "entidade" .-> n61d1ca640319ebf9
   nb1dc550a011e24d2 -. "entidade" .-> n62e78c85b41f60a9
   n307de46997c145e4 -. "entidade" .-> n8f434f15e56a4898
+  n2382a9e107c54d23 -. "entidade" .-> n62e78c85b41f60a9
   n587bfde8e4903ac3 -. "entidade" .-> n3f4a94c555a401e6
   n61d1ca640319ebf9 -. "entidade" .-> n62e78c85b41f60a9
   n61d1ca640319ebf9 -. "entidade" .-> n7e0f9265a8f523f9
@@ -264,6 +266,7 @@ flowchart LR
 | [modelo.capacidade_mesa](../integracoes/capacidade-mesa.md) | proposto | mesa: referencia a modelo.equipamento_mesa<br>recurso: identificador de recurso tipado<br>operacao: identificador de operacao tipada<br>contextoAvaliacao: estrutura proposta de identificacao atual<br>contextoAvaliacao.modelo: identificador tipado<br>contextoAvaliacao.firmware: versao identificada<br>contextoAvaliacao.adapter: identificador de implementacao<br>contextoAvaliacao.versaoAdapter: versao identificada<br>contextoAvaliacao.configuracaoRelevante: referencias tipadas ou estado observado<br>contextoAvaliacao.geracao: identificador opaco local<br>suporteMesa: texto<br>suporteAdapter: texto<br>restricoes: estrutura proposta de restricoes por variante<br>restricoes.condicoes: lista de condicoes tipadas<br>restricoes.parametros: lista de restricoes por parametro<br>restricoes.parametros.parametro: identificador tipado<br>restricoes.parametros.unidade: identificador tipado<br>restricoes.parametros.minimo: numero finito<br>restricoes.parametros.maximo: numero finito<br>restricoes.parametros.resolucao: numero finito positivo<br>restricoes.parametros.valoresEspeciais: lista de identificadores tipados<br>evidencia: lista proposta de evidencias ou referencias<br>evidencia.origem: referencia a fonte verificavel<br>evidencia.metodo: identificador tipado<br>evidencia.afirmacao: descricao tipada da alegacao<br>evidencia.escopo: estrutura tipada<br>evidencia.versoes: estrutura tipada<br>evidencia.data: data ou instante |
 | [modelo.colecao_configuracoes_mesa](mesa/colecao-configuracoes.md) | proposto | mesa: referencia a modelo.equipamento_mesa<br>identificacaoNativa: identificador<br>nome: texto<br>configuracoes: colecao de referencias a modelo.configuracao_salva_mesa |
 | [modelo.compressor](mesa/processamentos/compressor.md) | proposto | ativo: booleano<br>thresholdDb: numero<br>ratio: numero ou infinito<br>attackMs: numero<br>releaseMs: numero<br>makeupGainDb: numero<br>knee: valor de knee<br>holdMs: numero |
+| [modelo.conexao_mesa](instalacao/conexao-mesa.md) | proposto | mesa: identificador<br>endereco: texto<br>adapter: texto<br>revisao: inteiro |
 | [modelo.conexao_portas](instalacao/conexao-portas.md) | proposto | extremidadeA: objeto de referencia a porta embutida<br>extremidadeA.equipamento: referencia a modelo.equipamento<br>extremidadeA.porta: identificador local<br>extremidadeB: objeto de referencia a porta embutida<br>extremidadeB.equipamento: referencia a modelo.equipamento<br>extremidadeB.porta: identificador local<br>sentidoSinal: valor de sentido a definir |
 | [modelo.configuracao_salva_mesa](mesa/configuracao-salva.md) | proposto | mesa: referencia a modelo.equipamento_mesa<br>identificacaoNativa: identificador<br>nome: texto<br>tipoNativo: texto<br>escopo: descricao estruturada a definir<br>colecaoNativa: referencia a definir |
 | [modelo.confirmacao_operacao](../aplicacao/executor-operacoes.md) | substituido | confirmacaoId: texto<br>solicitacaoId: texto<br>ator: referencia confiavel<br>operacao: texto<br>alvo: referencia tipada ou nulo<br>parametros: objeto<br>revisoes: lista de objeto<br>estado: enum<br>expiraEm: data-hora ou nulo |

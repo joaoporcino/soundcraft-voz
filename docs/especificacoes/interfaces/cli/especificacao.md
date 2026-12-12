@@ -67,6 +67,8 @@ No recorte inicial, o uso operacional da CLI é reservado ao operador de som com
 
 O comando `registro consultar [--evento ID] [--pedido ID] [--resultado ESTADO] [--de UTC] [--ate UTC] [--json]` usa o arquivo indicado por `SOUNDCRAFT_REGISTRO` e as configurações locais do banco e operador. Sem `--evento`, usa o último evento registrado. `--de` e `--ate` usam ISO 8601 em UTC com `Z`. A consulta retorna `{estado: "consultado", registros: [...]}` com código 0, inclusive sem registros. Recusa retorna `acesso_negado`. Falha de arquivo retorna `falha_registro`. Um intervalo inválido retorna `filtros_invalidos`. Recusa e falhas concluem com código 1. O [contrato do piloto](../../aplicacao/piloto-voz-retorno.md#registro-local) descreve a gravação e o expurgo.
 
+Os comandos `instalacao conexao consultar` e `instalacao conexao salvar` usam o [cadastro de conexão](../../dominio/instalacao/conexao-mesa.md#administração-e-leitura-pela-cli). A leitura `observar --mesa ID` resolve o endereço pelo cadastro.
+
 Nas sessões `simular-sessao` e `controlar-retorno`, a entrada JSONL `restaurar` usa a identidade do operador e a ACL do banco local. O [contrato de restauração do piloto](../../aplicacao/piloto-voz-retorno.md#restauração-administrativa) define o pedido, a concessão e as recusas.
 
 ### Compatibilidade do piloto

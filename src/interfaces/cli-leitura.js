@@ -60,20 +60,23 @@ async function executarCliTranscricao({
   return ["transcrito", "sem_fala"].includes(resultado.estado) ? 0 : 1;
 }
 
-function parametrosLeitura({ endereco, canal, aux, "prazo-ms": prazoObservacaoMs }) {
+function parametrosLeitura({ endereco, canal, aux, "prazo-ms": prazoObservacaoMs, mesa = "cli-piloto" }) {
   return {
     endereco,
     indiceCanal: canal - 1,
     indiceAux: aux - 1,
     prazoObservacaoMs,
     prazoDesconexaoMs: PRAZO_DESCONEXAO_MS,
-    mesa: "cli-piloto",
+    mesa,
   };
 }
 
 export function analisarArgumentos(argv) {
   const analise = cli.analisar(argv);
   if (analise.tipo !== "executar" || analise.pedido.operacao !== OBSERVAR_MESA_PILOTO) {
+    throw new TypeError("argumentos_invalidos");
+  }
+  if (!analise.pedido.parametros.endereco || analise.pedido.parametros.mesa !== undefined) {
     throw new TypeError("argumentos_invalidos");
   }
   return parametrosLeitura(analise.pedido.parametros);
@@ -247,8 +250,21 @@ export async function supervisionarLeitura(params, {
   });
 }
 
-async function observarMesa(parametros, { publicar, forkProcess, workerPath, ambiente, sinalAbortar }) {
-  const params = parametrosLeitura(parametros);
+async function observarMesa(parametros, { publicar, forkProcess, workerPath, ambiente, sinalAbortar, cadastros, operador }) {
+  const { endereco, mesa } = parametros;
+  const recusar = (motivo) => {
+    publicar(envelopeFalha(motivo));
+    return 1;
+  };
+  if ((endereco === undefined) === (mesa === undefined)) return recusar("argumentos_invalidos");
+  let conexao;
+  if (mesa !== undefined) {
+    if (typeof operador !== "string" || !operador.trim()) return recusar("acesso_negado");
+    try { conexao = cadastros?.conexaoMesa?.consultar(mesa); }
+    catch { return recusar("falha_consulta_conexao"); }
+    if (!conexao) return recusar("conexao_mesa_indisponivel");
+  }
+  const params = parametrosLeitura({ ...parametros, endereco: conexao?.endereco ?? endereco });
   const { resultado, codigo } = await supervisionarLeitura(params, {
     forkProcess, workerPath, ambiente, sinalAbortar,
   });

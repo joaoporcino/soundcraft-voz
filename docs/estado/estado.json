@@ -63,6 +63,7 @@
         "APP-COMPOSICAO",
         "INTERFACE-CLI",
         "PILOTO-CONFIG",
+        "MESA-CONEXAO-CADASTRO",
         "MESA-CAPACIDADE",
         "SOUNDCRAFT-ESCOPO-ENVIO",
         "SOUNDCRAFT-TOPOLOGIA",
@@ -1524,7 +1525,8 @@
       ],
       "testes": [
         "test/integracoes/banco-local-sqlite.test.js",
-        "test/integracoes/sqlite-indices-unicos.test.js"
+        "test/integracoes/sqlite-indices-unicos.test.js",
+        "test/interfaces/cli-conexao-mesa-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -1567,7 +1569,26 @@
       "pendencias_usuario": [
         "PU-01"
       ],
-      "bloqueio": "A composição/validação integrada com mesa real depende de acesso autorizado para teste físico (PU-01); operador e administrador inicial seguem o contrato já decidido."
+      "bloqueio": "A composição/validação integrada com mesa real depende de acesso autorizado para teste físico (PU-01); operador e administrador inicial seguem o contrato já decidido.",
+      "rastreabilidade": [
+        {
+          "id": "CONEXAO-MESA-MIGRACAO-TRANSACIONAL",
+          "secao": "docs/arquitetura.md#seleção-de-adapters-por-configuração",
+          "codigo": [
+            "src/integracoes/banco-local-sqlite.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-conexao-mesa-e2e.test.js",
+              "cenario": "CLI persiste a conexão da mesa, lê pelo ID e preserva vínculos e ACL depois da troca do endereço"
+            },
+            {
+              "arquivo": "test/interfaces/cli-conexao-mesa-e2e.test.js",
+              "cenario": "falha durante migração da conexão desfaz versão e tabela sem alterar o equipamento"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "PERSIST-PESSOAS",
@@ -2321,7 +2342,8 @@
         "test/interfaces/cli-catalogo.test.js",
         "test/interfaces/cli-registro-piloto-e2e.test.js",
         "test/interfaces/cli-restauracao-piloto-e2e.test.js",
-        "test/scripts/coletar-leitura-m1.test.js"
+        "test/scripts/coletar-leitura-m1.test.js",
+        "test/interfaces/cli-conexao-mesa-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -2549,6 +2571,25 @@
             {
               "arquivo": "test/scripts/coletar-leitura-m1.test.js",
               "cenario": "erro de supervisão sem resposta não comprova que a leitura da mesa ficou indisponível"
+            }
+          ]
+        },
+        {
+          "id": "LEITURA-PELO-CADASTRO-DA-MESA",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada",
+          "codigo": [
+            "src/interfaces/cli-leitura.js",
+            "src/interfaces/cli-leitura-worker.js",
+            "src/aplicacao/catalogo-operacoes-piloto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-conexao-mesa-e2e.test.js",
+              "cenario": "CLI persiste a conexão da mesa, lê pelo ID e preserva vínculos e ACL depois da troca do endereço"
+            },
+            {
+              "arquivo": "test/interfaces/cli-conexao-mesa-e2e.test.js",
+              "cenario": "CLI recusa operador ausente, endereço inválido, mesa ausente e revisão vencida"
             }
           ]
         }
@@ -5405,7 +5446,8 @@
         "test/interfaces/cli-gestao-cadastros-e2e.test.js",
         "test/interfaces/cli-gestao-executavel-e2e.test.js",
         "test/interfaces/cli-gestao-acl-e2e.test.js",
-        "test/aplicacao/perfis-iniciais.test.js"
+        "test/aplicacao/perfis-iniciais.test.js",
+        "test/interfaces/cli-conexao-mesa-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -5458,7 +5500,93 @@
       ],
       "criterio_promocao": "CI verde em Windows e Linux com a inativação e a gestão sem ACL",
       "proximo_passo": "Ligar a gestão ao script de instalação; impedir editar as opções de uma pessoa inativa",
-      "pendencias_usuario": []
+      "pendencias_usuario": [],
+      "rastreabilidade": [
+        {
+          "id": "ADMINISTRACAO-DA-CONEXAO-DA-MESA",
+          "secao": "docs/especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial",
+          "codigo": [
+            "src/aplicacao/catalogo-gestao-cadastros.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-conexao-mesa-e2e.test.js",
+              "cenario": "CLI persiste a conexão da mesa, lê pelo ID e preserva vínculos e ACL depois da troca do endereço"
+            },
+            {
+              "arquivo": "test/interfaces/cli-conexao-mesa-e2e.test.js",
+              "cenario": "CLI recusa operador ausente, endereço inválido, mesa ausente e revisão vencida"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "MESA-CONEXAO-CADASTRO",
+      "titulo": "Cadastro local da conexão de rede da mesa",
+      "area": "instalacao",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "depende_de": [
+        "PILOTO-CONFIG",
+        "INTERFACE-CLI"
+      ],
+      "spec": [
+        "docs/especificacoes/dominio/instalacao/conexao-mesa.md",
+        "docs/especificacoes/interfaces/cli/especificacao.md"
+      ],
+      "proximo_passo": "Usar o cadastro pelo ID em sessão autorizada e associar as evidências ao M1-LEITURA (PU-01).",
+      "codigo": [
+        "src/dominio/instalacao/conexao-mesa.js",
+        "src/integracoes/repositorio-conexao-mesa-sqlite.js"
+      ],
+      "testes": [
+        "test/interfaces/cli-conexao-mesa-e2e.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "CONEXAO-MESA-ESTAVEL",
+          "secao": "docs/especificacoes/dominio/instalacao/conexao-mesa.md#administração-e-leitura-pela-cli",
+          "codigo": [
+            "src/dominio/instalacao/conexao-mesa.js",
+            "src/integracoes/repositorio-conexao-mesa-sqlite.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-conexao-mesa-e2e.test.js",
+              "cenario": "CLI persiste a conexão da mesa, lê pelo ID e preserva vínculos e ACL depois da troca do endereço"
+            },
+            {
+              "arquivo": "test/interfaces/cli-conexao-mesa-e2e.test.js",
+              "cenario": "CLI recusa operador ausente, endereço inválido, mesa ausente e revisão vencida"
+            },
+            {
+              "arquivo": "test/interfaces/cli-conexao-mesa-e2e.test.js",
+              "cenario": "falha durante migração da conexão desfaz versão e tabela sem alterar o equipamento"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "id": "CONEXAO-CLI-SQLITE-LOCAL",
+          "data": "2026-12-12",
+          "tipo": "teste_local",
+          "descricao": "A CLI criou e atualizou a conexão num SQLite v2 temporário, reabriu o banco, leu a mesa por ID em dois endereços loopback e preservou vínculos e concessões. A revisão vencida, o operador ausente e o endereço inválido foram recusados. A falha injetada reverteu tabela e versão da migração.",
+          "ref": "test/interfaces/cli-conexao-mesa-e2e.test.js"
+        },
+        {
+          "id": "CONEXAO-GUARDA-VERSAO-AJUSTADA",
+          "data": "2026-12-12",
+          "tipo": "teste_local",
+          "descricao": "A primeira rodada detectou seis recusas do novo esquema v3 pela guarda antiga do adapter de eventos. A guarda passou a aceitar somente as versões reconhecidas v2 e v3 e os testes de banco passaram, exceto a criação de link simbólico, que exigia permissão do Windows. A suíte completa também detectou que a fixture de v1 ainda tinha uma tabela v3 e esperava o erro de tabelas; a fixture passou a reproduzir v1 e verificar a recusa por versão e a preservação byte a byte.",
+          "ref": "test/integracoes/banco-local-sqlite.test.js"
+        }
+      ],
+      "criterio_promocao": "Executar o CI em Windows e Linux e conferir cadastro e leitura pelo ID na Ui24R autorizada (PU-01).",
+      "pendencias_usuario": [
+        "PU-01"
+      ]
     }
   ],
   "pendencias": [

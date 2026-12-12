@@ -46,7 +46,8 @@ export function criarCatalogoOperacoesPiloto({
   const nivelSimulado = parametro("nivel-simulado", "inteiro", "Nível inicial da simulação.", nivel);
   return [
     operacaoPiloto(OBSERVAR_MESA_PILOTO, "observar", "Consulta mute e nível de um canal e do seu envio AUX.", [
-      parametro("endereco", "texto", "Endereço da mesa.", { formato: /^[^\s/@\\?#]{1,253}(?![\s\S])/.source }),
+      parametro("endereco", "texto", "Endereço da mesa para esta leitura.", { obrigatorio: false, formato: /^[^\s/@\\?#]{1,253}(?![\s\S])/.source }),
+      parametro("mesa", "texto", "ID da mesa com conexão cadastrada.", { obrigatorio: false }),
       parametro("canal", "inteiro", "Número do canal.", { minimo: 1, maximo: 24, formato: inteiroCanonico }),
       parametro("aux", "inteiro", "Número do AUX.", { minimo: 1, maximo: 10, formato: inteiroCanonico }),
       parametro("prazo-ms", "inteiro", "Janela de observação em milissegundos.", prazo),

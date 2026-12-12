@@ -2,7 +2,7 @@ import { criarPortaEmbutida, localizarPorta } from '../dominio/equipamentos/port
 import { verificarIndicesUnicos } from './sqlite-indices-unicos.js';
 import { conexaoAprovada } from './conexoes-sqlite-aprovadas.js';
 
-const TABELA_EQUIPAMENTO = 'equipamento_local_experimental';
+export const TABELA_EQUIPAMENTO = 'equipamento_local_experimental';
 const TABELA_PORTA = 'porta_local_embutida_experimental';
 
 function texto(valor, nome) {

@@ -123,6 +123,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | --- | --- | --- | --- |
 | [CADASTRO-INSTALACAO-JSON](#cadastro-instalacao-json) | Cadastro e consulta da instalação em JSON | simulado | bloqueado |
 | [INSTALADOR](#instalador) | Instalador e banco inicial vazio | proposto | pausado |
+| [MESA-CONEXAO-CADASTRO](#mesa-conexao-cadastro) | Cadastro local da conexão de rede da mesa | simulado | proximo |
 
 ### Área infra
 
@@ -663,7 +664,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** ci / bloqueado
 - **Especificação:** [docs/arquitetura.md](../arquitetura.md)
 - **Código:** [src/integracoes/banco-local-sqlite.js](../../src/integracoes/banco-local-sqlite.js), [src/integracoes/conexoes-sqlite-aprovadas.js](../../src/integracoes/conexoes-sqlite-aprovadas.js), [src/integracoes/sqlite-indices-unicos.js](../../src/integracoes/sqlite-indices-unicos.js)
-- **Testes:** [test/integracoes/banco-local-sqlite.test.js](../../test/integracoes/banco-local-sqlite.test.js), [test/integracoes/sqlite-indices-unicos.test.js](../../test/integracoes/sqlite-indices-unicos.test.js)
+- **Testes:** [test/integracoes/banco-local-sqlite.test.js](../../test/integracoes/banco-local-sqlite.test.js), [test/integracoes/sqlite-indices-unicos.test.js](../../test/integracoes/sqlite-indices-unicos.test.js), [test/interfaces/cli-conexao-mesa-e2e.test.js](../../test/interfaces/cli-conexao-mesa-e2e.test.js)
+- **Critérios rastreados:** [CONEXAO-MESA-MIGRACAO-TRANSACIONAL](../arquitetura.md#sele%C3%A7%C3%A3o-de-adapters-por-configura%C3%A7%C3%A3o)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Criação exclusiva, recusa de arquivo existente, reabertura, integridade e rollback em arquivos temporários
@@ -1254,7 +1256,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** INTERFACE-DISPATCH, BANCO-LOCAL-ARQUIVO
 - **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/aplicacao/catalogo-gestao-cadastros.js](../../src/aplicacao/catalogo-gestao-cadastros.js), [src/integracoes/exclusao-cadastros-sqlite.js](../../src/integracoes/exclusao-cadastros-sqlite.js), [src/integracoes/inativos-sqlite.js](../../src/integracoes/inativos-sqlite.js)
-- **Testes:** [test/interfaces/cli-gestao-cadastros-e2e.test.js](../../test/interfaces/cli-gestao-cadastros-e2e.test.js), [test/interfaces/cli-gestao-executavel-e2e.test.js](../../test/interfaces/cli-gestao-executavel-e2e.test.js), [test/interfaces/cli-gestao-acl-e2e.test.js](../../test/interfaces/cli-gestao-acl-e2e.test.js), [test/aplicacao/perfis-iniciais.test.js](../../test/aplicacao/perfis-iniciais.test.js)
+- **Testes:** [test/interfaces/cli-gestao-cadastros-e2e.test.js](../../test/interfaces/cli-gestao-cadastros-e2e.test.js), [test/interfaces/cli-gestao-executavel-e2e.test.js](../../test/interfaces/cli-gestao-executavel-e2e.test.js), [test/interfaces/cli-gestao-acl-e2e.test.js](../../test/interfaces/cli-gestao-acl-e2e.test.js), [test/aplicacao/perfis-iniciais.test.js](../../test/aplicacao/perfis-iniciais.test.js), [test/interfaces/cli-conexao-mesa-e2e.test.js](../../test/interfaces/cli-conexao-mesa-e2e.test.js)
+- **Critérios rastreados:** [ADMINISTRACAO-DA-CONEXAO-DA-MESA](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial)
 - **Evidências:**
   - 2026-12-08 — teste_local: 17 operações no catálogo comum com exposição na CLI sobre o banco local em arquivo: cadastrar e consultar dos cinco cadastros, atualizar nome, associar opções, adicionar integrante, selecionar e excluir equipe e evento, persistência após reabertura, recusas sem alterar dados, negação sem operador e código 2; 7 e2e
   - 2026-12-08 — teste_local: Executável soundcraft em subprocesso com SOUNDCRAFT_BANCO e SOUNDCRAFT_OPERADOR: criação explícita do banco, cadastro e consulta em invocações separadas, banco ausente não criado sem SOUNDCRAFT_BANCO_CRIAR, negação sem operador e indisponibilidade sem banco; 3 e2e
@@ -1278,8 +1281,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** APP-COMPOSICAO
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/indice.md](../especificacoes/interfaces/indice.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/interfaces/cli-leitura.js](../../src/interfaces/cli-leitura.js), [src/interfaces/soundcraft.js](../../src/interfaces/soundcraft.js), [src/interfaces/cli-leitura-worker.js](../../src/interfaces/cli-leitura-worker.js), [src/interfaces/cli-piloto.js](../../src/interfaces/cli-piloto.js), [src/interfaces/cli-catalogo.js](../../src/interfaces/cli-catalogo.js), [src/aplicacao/catalogo-operacoes-piloto.js](../../src/aplicacao/catalogo-operacoes-piloto.js), [scripts/coletar-leitura-m1.js](../../scripts/coletar-leitura-m1.js)
-- **Testes:** [test/interfaces/cli-leitura.test.js](../../test/interfaces/cli-leitura.test.js), [test/interfaces/cli-leitura-e2e.test.js](../../test/interfaces/cli-leitura-e2e.test.js), [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js), [test/interfaces/cli-registro-piloto-e2e.test.js](../../test/interfaces/cli-registro-piloto-e2e.test.js), [test/interfaces/cli-restauracao-piloto-e2e.test.js](../../test/interfaces/cli-restauracao-piloto-e2e.test.js), [test/scripts/coletar-leitura-m1.test.js](../../test/scripts/coletar-leitura-m1.test.js)
-- **Critérios rastreados:** [LEITURA-SEM-ESCRITA](../especificacoes/aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada), [PRAZO-SEM-SUCESSO](../especificacoes/aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada), [CONTROLE-SUPERVISIONADO-SEM-DECLARACAO](../especificacoes/aplicacao/piloto-voz-retorno.md#verifica%C3%A7%C3%A3o-de-capacidade-com-mesa-simulada), [HISTORICO-NA-CLI-DO-PILOTO](../especificacoes/aplicacao/piloto-voz-retorno.md#registro-local), [RESTAURACAO-JSONL-PELO-OPERADOR](../especificacoes/aplicacao/piloto-voz-retorno.md#restaura%C3%A7%C3%A3o-administrativa), [COLETA-M1-LEITURA-E-RECUPERACAO](../especificacoes/aplicacao/piloto-voz-retorno.md#coleta-da-leitura-para-o-aceite-do-m1)
+- **Testes:** [test/interfaces/cli-leitura.test.js](../../test/interfaces/cli-leitura.test.js), [test/interfaces/cli-leitura-e2e.test.js](../../test/interfaces/cli-leitura-e2e.test.js), [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js), [test/interfaces/cli-registro-piloto-e2e.test.js](../../test/interfaces/cli-registro-piloto-e2e.test.js), [test/interfaces/cli-restauracao-piloto-e2e.test.js](../../test/interfaces/cli-restauracao-piloto-e2e.test.js), [test/scripts/coletar-leitura-m1.test.js](../../test/scripts/coletar-leitura-m1.test.js), [test/interfaces/cli-conexao-mesa-e2e.test.js](../../test/interfaces/cli-conexao-mesa-e2e.test.js)
+- **Critérios rastreados:** [LEITURA-SEM-ESCRITA](../especificacoes/aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada), [PRAZO-SEM-SUCESSO](../especificacoes/aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada), [CONTROLE-SUPERVISIONADO-SEM-DECLARACAO](../especificacoes/aplicacao/piloto-voz-retorno.md#verifica%C3%A7%C3%A3o-de-capacidade-com-mesa-simulada), [HISTORICO-NA-CLI-DO-PILOTO](../especificacoes/aplicacao/piloto-voz-retorno.md#registro-local), [RESTAURACAO-JSONL-PELO-OPERADOR](../especificacoes/aplicacao/piloto-voz-retorno.md#restaura%C3%A7%C3%A3o-administrativa), [COLETA-M1-LEITURA-E-RECUPERACAO](../especificacoes/aplicacao/piloto-voz-retorno.md#coleta-da-leitura-para-o-aceite-do-m1), [LEITURA-PELO-CADASTRO-DA-MESA](../especificacoes/aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada)
 - **Evidências:**
   - 2026-12-03 — teste_local: CLI de leitura testada com processos e transporte simulados, inclusive encerramento de filho Node pendente
   - 2026-12-03 — ci: CI Windows e Linux do commit 23d4ec9 para CLI de leitura supervisionada ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47134888336](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47134888336))
@@ -1381,6 +1384,21 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - Banco novo vazio; sem migração nem remoção do banco anterior
 - **Próximo passo:** Definir o contrato de entradas, segredos e recuperação
+
+### MESA-CONEXAO-CADASTRO
+
+- **Título:** Cadastro local da conexão de rede da mesa
+- **Nível/andamento:** simulado / proximo
+- **Depende de:** PILOTO-CONFIG, INTERFACE-CLI
+- **Especificação:** [docs/especificacoes/dominio/instalacao/conexao-mesa.md](../especificacoes/dominio/instalacao/conexao-mesa.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
+- **Código:** [src/dominio/instalacao/conexao-mesa.js](../../src/dominio/instalacao/conexao-mesa.js), [src/integracoes/repositorio-conexao-mesa-sqlite.js](../../src/integracoes/repositorio-conexao-mesa-sqlite.js)
+- **Testes:** [test/interfaces/cli-conexao-mesa-e2e.test.js](../../test/interfaces/cli-conexao-mesa-e2e.test.js)
+- **Critérios rastreados:** [CONEXAO-MESA-ESTAVEL](../especificacoes/dominio/instalacao/conexao-mesa.md#administra%C3%A7%C3%A3o-e-leitura-pela-cli)
+- **Evidências:**
+  - **CONEXAO-CLI-SQLITE-LOCAL** · 2026-12-12 — teste_local: A CLI criou e atualizou a conexão num SQLite v2 temporário, reabriu o banco, leu a mesa por ID em dois endereços loopback e preservou vínculos e concessões. A revisão vencida, o operador ausente e o endereço inválido foram recusados. A falha injetada reverteu tabela e versão da migração. (`test/interfaces/cli-conexao-mesa-e2e.test.js`)
+  - **CONEXAO-GUARDA-VERSAO-AJUSTADA** · 2026-12-12 — teste_local: A primeira rodada detectou seis recusas do novo esquema v3 pela guarda antiga do adapter de eventos. A guarda passou a aceitar somente as versões reconhecidas v2 e v3 e os testes de banco passaram, exceto a criação de link simbólico, que exigia permissão do Windows. A suíte completa também detectou que a fixture de v1 ainda tinha uma tabela v3 e esperava o erro de tabelas; a fixture passou a reproduzir v1 e verificar a recusa por versão e a preservação byte a byte. (`test/integracoes/banco-local-sqlite.test.js`)
+- **Critério de promoção:** Executar o CI em Windows e Linux e conferir cadastro e leitura pelo ID na Ui24R autorizada (PU-01).
+- **Próximo passo:** Usar o cadastro pelo ID em sessão autorizada e associar as evidências ao M1-LEITURA (PU-01).
 
 ### INFRA-ADERENCIA
 

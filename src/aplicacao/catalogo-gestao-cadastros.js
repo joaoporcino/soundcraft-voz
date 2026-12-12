@@ -6,6 +6,19 @@ const opcional = (definicao) => ({ ...definicao, obrigatorio: false });
 const ID = (descricao) => parametro('id', 'texto', descricao);
 const NOME = (descricao) => parametro('nome', 'texto', descricao);
 
+const recusasConexao = new Set([
+  'mesa_invalida', 'endereco_invalido', 'adapter_invalido', 'revisao_invalida',
+  'mesa_nao_encontrada_ou_inativa', 'conflito_revisao',
+]);
+
+function salvarConexao(banco, valores) {
+  try {
+    return { conexao: banco.conexaoMesa.salvar(valores) };
+  } catch (erro) {
+    return { estado: 'recusado', motivo: recusasConexao.has(erro.message) ? erro.message : 'falha_gravacao' };
+  }
+}
+
 function recusa(erro) {
   return { estado: 'recusado', motivo: erro instanceof Error ? erro.message : 'falha' };
 }
@@ -43,7 +56,21 @@ function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
 
 /** Casos de uso de gestão de papéis, pessoas, equipes, equipamentos e eventos expostos na CLI. */
 export function criarCatalogoGestaoCadastros() {
+  const mesa = parametro('mesa', 'texto', 'Identificador da mesa cadastrada.');
   return [
+    operacao('conexao_mesa_consultar', ['instalacao', 'conexao', 'consultar'], 'Consulta a conexão de rede cadastrada para a mesa.',
+      [mesa], 'lido', (b, v) => {
+        let conexao;
+        try { conexao = b.conexaoMesa.consultar(v.mesa); }
+        catch { return { estado: 'recusado', motivo: 'falha_consulta' }; }
+        return conexao && { conexao };
+      }),
+    operacao('conexao_mesa_salvar', ['instalacao', 'conexao', 'salvar'], 'Salva a configuração de rede da mesa.',
+      [mesa, parametro('endereco', 'texto', 'IP ou nome de rede da mesa.'),
+        parametro('adapter', 'enum', 'Adapter de leitura da mesa.', { valores: ['fork-fixado'] }),
+        parametro('revisao', 'inteiro', 'Revisão atual ou zero para criar.', { minimo: 0 })],
+      'conexao_salva', salvarConexao),
+
     operacao('papel_cadastrar', ['papel', 'cadastrar'], 'Cadastra um papel.',
       [ID('Identificador do papel.'), parametro('codigo', 'texto', 'Código curto do papel.'), NOME('Nome do papel.')],
       'papel_cadastrado', (b, v) => ({ papel: b.pessoas.cadastrarPapel({ id: v.id, codigo: v.codigo, nome: v.nome }) })),

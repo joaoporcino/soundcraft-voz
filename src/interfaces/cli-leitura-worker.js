@@ -8,7 +8,7 @@ function parametrosValidos(valor) {
   return Object.keys(valor).length === chaves.length
     && chaves.every((chave) => Object.hasOwn(valor, chave))
     && typeof valor.endereco === "string"
-    && valor.mesa === "cli-piloto"
+    && typeof valor.mesa === "string" && valor.mesa.trim() !== "" && valor.mesa.length <= 64
     && Number.isSafeInteger(valor.indiceCanal) && valor.indiceCanal >= 0 && valor.indiceCanal <= 23
     && Number.isSafeInteger(valor.indiceAux) && valor.indiceAux >= 0 && valor.indiceAux <= 9
     && Number.isSafeInteger(valor.prazoObservacaoMs) && valor.prazoObservacaoMs >= 250

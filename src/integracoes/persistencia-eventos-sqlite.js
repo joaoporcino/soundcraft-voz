@@ -205,9 +205,9 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
   if (arquivo && !inicializando) {
     const versao = db.prepare('PRAGMA user_version').get()?.user_version;
     const identidade = db.prepare("SELECT identidade, versao FROM _soundcraft_identidade").all();
-    if (versao !== 2 || identidade.length !== 1 || identidade[0].identidade !== 'soundcraft-banco-local-v2'
-        || identidade[0].versao !== 2) {
-      throw new Error('banco em arquivo deve ser v2 reconhecido antes de inicializar o adapter');
+    if (![2, 3].includes(versao) || identidade.length !== 1 || identidade[0].identidade !== 'soundcraft-banco-local-v' + versao
+        || identidade[0].versao !== versao) {
+      throw new Error('banco em arquivo deve ter versão reconhecida antes de inicializar o adapter');
     }
   }
   db.exec('PRAGMA recursive_triggers=ON');
