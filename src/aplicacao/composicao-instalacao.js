@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import {
+  atualizarCanaisFonteInstalacao, atualizarMapeamentoRetornoInstalacao, atualizarPortaInstalacao,
   consultarCadastroInstalacao, consultarOpcoesRetorno, registrarCadastroInstalacao,
 } from "./cadastro-instalacao.js";
 import {
@@ -26,6 +27,15 @@ export function criarComposicaoInstalacao({
     },
     opcoesRetorno(caminho) {
       return consultarOpcoesRetorno(repositorio(caminho));
+    },
+    atualizarPorta(caminho, dados) {
+      return atualizarPortaInstalacao(repositorio(caminho), dados);
+    },
+    atualizarCanaisFonte(caminho, dados) {
+      return atualizarCanaisFonteInstalacao(repositorio(caminho), dados);
+    },
+    atualizarMapeamentoRetorno(caminho, dados) {
+      return atualizarMapeamentoRetornoInstalacao(repositorio(caminho), dados);
     },
     registrarMusico(caminho, dados) {
       return registrarMusicoLocal(repositorio(caminho), dados);

@@ -1,4 +1,4 @@
-import { campoInvalidoCadastroInstalacao } from "../dominio/instalacao/cadastro-instalacao.js";
+import { campoInvalidoCadastroInstalacao, localizarRetornoCadastrado } from "../dominio/instalacao/cadastro-instalacao.js";
 
 export function situacaoRetorno({ saidaLogicaMesa, portaFisicaMesa }) {
   return saidaLogicaMesa !== null && portaFisicaMesa !== null ? "mapeado" : "mapeamento_pendente";
@@ -37,4 +37,66 @@ export async function consultarOpcoesRetorno(repositorio) {
       situacao: situacaoRetorno({ saidaLogicaMesa, portaFisicaMesa }),
     })),
   };
+}
+
+function editarCadastro(repositorio, editar) {
+  return repositorio.atualizar((cadastro) => {
+    const campoInicial = campoInvalidoCadastroInstalacao(cadastro);
+    if (campoInicial !== null) return { resultado: { estado: "cadastro_invalido", campo: campoInicial } };
+    const resultado = editar(cadastro);
+    if (resultado.estado !== "atualizado") return { resultado };
+    const campo = campoInvalidoCadastroInstalacao(cadastro);
+    if (campo !== null) return { resultado: { estado: "cadastro_invalido", campo } };
+    return { cadastro, resultado };
+  });
+}
+
+export function atualizarPortaInstalacao(repositorio, { equipamento, porta, nome, tipo }) {
+  const campos = Object.fromEntries(Object.entries({ nome, tipo }).filter(([, valor]) => valor !== undefined));
+  const valores = Object.values(campos);
+  if (!valores.length || valores.some((valor) => typeof valor !== "string" || !valor.trim())) {
+    return { estado: "alteracao_invalida" };
+  }
+  return editarCadastro(repositorio, (cadastro) => {
+    const dono = equipamento === cadastro.mesa.id ? cadastro.mesa
+      : cadastro.equipamentos.find(({ id }) => id === equipamento);
+    const item = dono?.portas?.find(({ id }) => id === porta);
+    if (!item) return { estado: "nao_encontrado" };
+    Object.assign(item, campos);
+    return { estado: "atualizado", porta: item };
+  });
+}
+
+export function atualizarCanaisFonteInstalacao(repositorio, { equipamento, canais }) {
+  if (!Array.isArray(canais)) return { estado: "alteracao_invalida" };
+  const canaisMesaInformados = Array.from(canais, (canal) =>
+    typeof canal === "string" && /^[1-9]\d*(?![\s\S])/u.test(canal) ? Number(canal) : NaN);
+  return editarCadastro(repositorio, (cadastro) => {
+    const fontes = cadastro.fontesNoMixer.filter((fonte) => fonte.equipamento === equipamento);
+    if (!fontes.length) return { estado: "nao_encontrado" };
+    if (fontes.length > 1) return { estado: "fonte_ambigua" };
+    const [fonte] = fontes;
+    fonte.canaisMesaInformados = canaisMesaInformados;
+    return { estado: "atualizado", fonte };
+  });
+}
+
+export function atualizarMapeamentoRetornoInstalacao(repositorio, {
+  medusa, via, "saida-logica": saida, "porta-fisica": porta,
+  "limpar-saida-logica": limparSaida, "limpar-porta-fisica": limparPorta,
+}) {
+  const ids = [saida, porta].filter((id) => id !== undefined);
+  const flags = [limparSaida, limparPorta].filter((flag) => flag !== undefined);
+  if (ids.some((id) => typeof id !== "string" || !id.trim()) || flags.some((flag) => typeof flag !== "boolean")
+    || (limparSaida && saida !== undefined) || (limparPorta && porta !== undefined)
+    || (!limparSaida && !limparPorta && saida === undefined && porta === undefined)) {
+    return { estado: "alteracao_invalida" };
+  }
+  return editarCadastro(repositorio, (cadastro) => {
+    const retorno = localizarRetornoCadastrado(cadastro, { medusa, via });
+    if (!retorno) return { estado: "nao_encontrado" };
+    if (limparSaida || saida !== undefined) retorno.saidaLogicaMesa = limparSaida ? null : saida;
+    if (limparPorta || porta !== undefined) retorno.portaFisicaMesa = limparPorta ? null : porta;
+    return { estado: "atualizado", retorno };
+  });
 }

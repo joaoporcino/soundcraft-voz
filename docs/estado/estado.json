@@ -1430,7 +1430,7 @@
     },
     {
       "id": "CADASTRO-INSTALACAO-JSON",
-      "titulo": "Cadastro e consulta da instalação em JSON",
+      "titulo": "Cadastro, consulta e edição da instalação em JSON",
       "area": "instalacao",
       "nivel": "simulado",
       "andamento": "bloqueado",
@@ -1459,17 +1459,62 @@
           "data": "2026-12-07",
           "descricao": "A composição registrou, leu e consultou opções usando o mesmo repositório padrão. O teste distinguiu retorno mapeado de retorno pendente e verificou a seleção explícita de outro arquivo.",
           "ref": "test/interfaces/cli-instalacao-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-12",
+          "descricao": "A CLI editou porta, canais de fonte e mapeamento de retorno em arquivo temporário e preservou conexões e escolha do músico após reabrir. Recusou operador ausente, referência inválida e disputa pela trava sem alterar o arquivo.",
+          "ref": "test/interfaces/cli-instalacao-e2e.test.js"
         }
       ],
       "limitacoes": [
         "A porta registra um documento por arquivo. A publicação exclusiva exige suporte a hard links no sistema de arquivos de destino."
       ],
-      "criterio_promocao": "Executar no CI em Windows e Linux o registro exclusivo concorrente e a leitura do mesmo documento pelo executável.",
+      "criterio_promocao": "Executar no CI em Windows e Linux o registro exclusivo concorrente, a leitura e as edições pontuais, verificando referências e recusa pela CLI.",
       "proximo_passo": "Identificar a correspondência entre o cadastro JSON e a configuração dos dois músicos do piloto (PU-21).",
       "pendencias_usuario": [
         "PU-21"
       ],
-      "bloqueio": "Os dois músicos foram informados como cadastrados em JSON. Falta identificar ou completar os vínculos de canal, AUX, fontes e teto no arquivo que alimentará o piloto (PU-21)."
+      "bloqueio": "Os dois músicos foram informados como cadastrados em JSON. Falta identificar ou completar os vínculos de canal, AUX, fontes e teto no arquivo que alimentará o piloto (PU-21).",
+      "rastreabilidade": [
+        {
+          "id": "TOPOLOGIA-JSON-PELO-OPERADOR",
+          "secao": "docs/especificacoes/aplicacao/cadastro-instalacao.md#edições-pontuais-pelo-operador",
+          "codigo": [
+            "src/dominio/instalacao/cadastro-instalacao.js",
+            "src/aplicacao/cadastro-instalacao.js",
+            "src/aplicacao/composicao-instalacao.js",
+            "src/integracoes/repositorio-instalacao-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-instalacao-e2e.test.js",
+              "cenario": "CLI edita porta, canais da fonte e mapeamento do retorno preservando o restante do JSON"
+            },
+            {
+              "arquivo": "test/interfaces/cli-instalacao-e2e.test.js",
+              "cenario": "CLI recusa edição sem operador, referência inválida e JSON ocupado sem publicar alterações"
+            }
+          ]
+        },
+        {
+          "id": "REGISTRO-E-LEITURA-DA-INSTALACAO",
+          "secao": "docs/especificacoes/aplicacao/cadastro-instalacao.md#operações-locais",
+          "codigo": [
+            "src/dominio/instalacao/cadastro-instalacao.js",
+            "src/aplicacao/cadastro-instalacao.js",
+            "src/aplicacao/composicao-instalacao.js",
+            "src/integracoes/repositorio-instalacao-json.js",
+            "src/interfaces/cli-instalacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-instalacao-e2e.test.js",
+              "cenario": "executável registra e lê o cadastro em JSON por processos distintos"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "ESCOLHA-RETORNO-LOCAL",
@@ -2343,7 +2388,8 @@
         "test/interfaces/cli-registro-piloto-e2e.test.js",
         "test/interfaces/cli-restauracao-piloto-e2e.test.js",
         "test/scripts/coletar-leitura-m1.test.js",
-        "test/interfaces/cli-conexao-mesa-e2e.test.js"
+        "test/interfaces/cli-conexao-mesa-e2e.test.js",
+        "test/interfaces/cli-instalacao-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -2590,6 +2636,23 @@
             {
               "arquivo": "test/interfaces/cli-conexao-mesa-e2e.test.js",
               "cenario": "CLI recusa operador ausente, endereço inválido, mesa ausente e revisão vencida"
+            }
+          ]
+        },
+        {
+          "id": "EDICAO-INSTALACAO-PELA-CLI",
+          "secao": "docs/especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial",
+          "codigo": [
+            "src/aplicacao/catalogo-operacoes-piloto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-instalacao-e2e.test.js",
+              "cenario": "CLI edita porta, canais da fonte e mapeamento do retorno preservando o restante do JSON"
+            },
+            {
+              "arquivo": "test/interfaces/cli-instalacao-e2e.test.js",
+              "cenario": "CLI recusa edição sem operador, referência inválida e JSON ocupado sem publicar alterações"
             }
           ]
         }

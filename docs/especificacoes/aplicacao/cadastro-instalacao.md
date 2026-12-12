@@ -2,7 +2,7 @@
 nome: "Cadastro local da instalação"
 resumo: "Contrato de registro e consulta da topologia cadastrada da instalação em repositório JSON."
 status: "em_construcao"
-ultima_alteracao: "2026-12-07"
+ultima_alteracao: "2026-12-12"
 links_referencia: ["../dominio/instalacao/conexao-portas.md", "../dominio/mesa/roteamento-mesa.md", "../interfaces/cli/especificacao.md"]
 ---
 
@@ -54,6 +54,20 @@ A composição seleciona o repositório local da instalação. O caminho padrão
 `instalacao ler` chama `ler()` e valida o documento retornado. `instalacao opcoes-retorno` usa a mesma leitura validada e publica `estado: lido`, `mesa` (ID), `equipamentos` (ID, nome e tipo), `fontes` (ID e nome do equipamento e canais de mesa informados) e `retornos` (medusa, via, saída lógica, porta física e situação). A situação é `mapeado` quando ambos os pontos da mesa estão resolvidos no cadastro. Nos demais casos, é `mapeamento_pendente` e mantém os valores desconhecidos como nulos. A consulta oferece dados para a escolha de retorno pelo operador local. O mapeamento cadastrado não concede permissão nem comprova sinal na mesa.
 
 Em caso de sucesso, o registro retorna `{estado: registrado, mesa}` com o ID da mesa, e a leitura completa retorna `{estado: lido, cadastro}`. A autorização dos comandos segue o contexto de execução local do despachante. Resultados de falha incluem `cadastro_ausente`, `arquivo_ilegivel`, `json_invalido`, `cadastro_invalido`, `cadastro_ja_existe` e `falha_gravacao`. `cadastro_invalido` inclui o caminho do campo ou item recusado. Os códigos de saída seguem a convenção da CLI.
+
+## Edições pontuais pelo operador
+
+A gestão inicial pela CLI exige o operador local de confiança (PU-16). As edições usam a mesma porta JSON de registro e consulta e aceitam o mesmo repositório alternativo.
+
+| Comando | Campos editáveis |
+| --- | --- |
+| `instalacao porta atualizar --equipamento ID --porta ID` | `--nome NOME` e `--tipo TIPO` descritivos. As referências pelo ID da porta permanecem. Ao menos um campo é obrigatório. |
+| `instalacao fonte atualizar-canais --equipamento ID --canais 1,2` | Lista completa de canais informados da fonte existente. Os canais são inteiros positivos distintos. Se houver várias entradas de fonte com o mesmo ID de equipamento, a edição é recusada com `fonte_ambigua`. |
+| `instalacao retorno atualizar --medusa ID --via N` | Mapeamentos `--saida-logica ID` e `--porta-fisica ID`. Use `--limpar-saida-logica true` ou `--limpar-porta-fisica true` para registrar o campo como desconhecido (nulo). Informe ao menos uma alteração e mantenha cada opção de limpar distinta da opção de definir o mesmo campo. |
+
+A edição lê a versão mais recente do documento sob a trava de escrita, valida o cadastro inteiro e publica o resultado por substituição atômica. Vínculos de retorno de músicos continuam sujeitos à validação comum do cadastro, inclusive a exclusividade da saída lógica. A edição grava somente o levantamento JSON e não envia comandos à mesa.
+
+O sucesso retorna `estado: atualizado` e o item atualizado. Alvo inexistente retorna `nao_encontrado`. Campos incompatíveis ou sem alteração solicitada retornam `alteracao_invalida`. Referência ou cadastro inválido retorna `cadastro_invalido` com o campo recusado. A disputa pela trava retorna `repositorio_ocupado`. Nenhuma recusa publica a alteração.
 
 ## Critérios de aceite
 

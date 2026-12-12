@@ -261,3 +261,70 @@ test("dois registros concorrentes publicam um documento completo e preservam o p
   });
   assert.deepEqual((await readdir(pasta)).sort(), ["a.json", "b.json", "repositorio.json"]);
 });
+
+test("CLI edita porta, canais da fonte e mapeamento do retorno preservando o restante do JSON", async (t) => {
+  const { caminho } = await preparar(t);
+  const arquivo = caminho("origem.json");
+  const repositorio = caminho("instalacao.json");
+  const cadastro = exemplo();
+  cadastro.mesa.portas.push({ id: "porta-aux", tipo: "saida_aux" });
+  cadastro.musicos = [{ id: "ana", nome: "Ana fictícia", papeis: [], equipamentos: [] }];
+  cadastro.escolhasRetorno = [{ musico: "ana", equipamento: "fonte-teste", medusa: "medusa-teste", via: 1 }];
+  await writeFile(arquivo, JSON.stringify(cadastro));
+  const cli = async (...args) => JSON.parse((await executarProcesso(process.execPath, [
+    SOUNDCRAFT, "instalacao", ...args, "--repositorio", repositorio, "--json",
+  ], {
+    env: { ...process.env, SOUNDCRAFT_OPERADOR: "operador-teste", SOUNDCRAFT_BANCO: "" },
+    encoding: "utf8", timeout: 8000, windowsHide: true,
+  })).stdout);
+  await cli("registrar", "--arquivo", arquivo);
+  assert.equal((await cli("porta", "atualizar", "--equipamento", "fonte-teste", "--porta", "saida",
+    "--nome", "Saída principal", "--tipo", "saida")).estado, "atualizado");
+  assert.equal((await cli("fonte", "atualizar-canais", "--equipamento", "fonte-teste",
+    "--canais", "3, 4")).estado, "atualizado");
+  const via = ["retorno", "atualizar", "--medusa", "medusa-teste", "--via", "1"];
+  assert.equal((await cli(...via, "--saida-logica", "aux-1", "--porta-fisica", "porta-aux")).estado, "atualizado");
+  assert.equal((await cli("opcoes-retorno")).retornos[0].situacao, "mapeado");
+  assert.equal((await cli(...via, "--limpar-porta-fisica", "true")).estado, "atualizado");
+  assert.equal((await cli("opcoes-retorno")).retornos[0].situacao, "mapeamento_pendente");
+  cadastro.equipamentos[0].portas[0] = { id: "saida", nome: "Saída principal", tipo: "saida" };
+  cadastro.fontesNoMixer[0].canaisMesaInformados = [3, 4];
+  cadastro.retornosDeOuvido[0].saidaLogicaMesa = "aux-1";
+  assert.deepEqual((await cli("ler")).cadastro, cadastro);
+  assert.deepEqual(JSON.parse(await readFile(repositorio, "utf8")), cadastro);
+});
+
+test("CLI recusa edição sem operador, referência inválida e JSON ocupado sem publicar alterações", async (t) => {
+  const { caminho } = await preparar(t);
+  const repositorio = caminho("instalacao.json");
+  const trava = caminho("instalacao.json.lock");
+  const cadastrado = JSON.stringify(exemplo());
+  await writeFile(repositorio, cadastrado);
+  const cli = async (operadorLocal, ...args) => {
+    let stdout = "";
+    let stderr = "";
+    const codigo = await executarCli(["instalacao", ...args, "--repositorio", repositorio, "--json"], {
+      stdout: { write: (saida) => { stdout += saida; } },
+      stderr: { write: (saida) => { stderr += saida; } },
+      operadorLocal,
+    });
+    return { codigo, stderr, resultado: stdout ? JSON.parse(stdout) : undefined };
+  };
+  const fonte = ["fonte", "atualizar-canais", "--equipamento", "fonte-teste"];
+  const retorno = ["retorno", "atualizar", "--medusa", "medusa-teste", "--via", "1"];
+  const negado = await cli(undefined, ...fonte, "--canais", "3");
+  assert.equal(negado.codigo, 1);
+  assert.match(negado.stderr, /Operação negada/);
+  const invalido = await cli("operador-teste", ...retorno, "--saida-logica", "aux-ausente");
+  assert.equal(invalido.codigo, 1);
+  assert.deepEqual(invalido.resultado, { estado: "cadastro_invalido", campo: "retornosDeOuvido[0].saidaLogicaMesa" });
+  const canal = await cli("operador-teste", ...fonte, "--canais", "3,03");
+  assert.equal(canal.resultado.estado, "cadastro_invalido");
+  const conflitante = await cli("operador-teste", ...retorno, "--saida-logica", "aux-1", "--limpar-saida-logica", "true");
+  assert.equal(conflitante.resultado.estado, "alteracao_invalida");
+  await writeFile(trava, "escrita em curso");
+  const ocupado = await cli("operador-teste", ...fonte, "--canais", "3");
+  assert.equal(ocupado.codigo, 1);
+  assert.equal(ocupado.resultado.estado, "repositorio_ocupado");
+  assert.equal(await readFile(repositorio, "utf8"), cadastrado);
+});

@@ -29,6 +29,18 @@ function operacaoPiloto(id, caminho, descricao, parametros, executar, exposicaoC
   };
 }
 
+function operacaoEdicaoInstalacao(id, caminho, descricao, parametros, editar) {
+  return {
+    ...operacaoPiloto(id, caminho, descricao, parametros, async ({ repositorio, ...dados }, { instalacao, publicar }) => {
+      const resultado = await editar(instalacao, repositorio, dados);
+      publicar(resultado);
+      return resultado.estado === "atualizado" ? 0 : 1;
+    }),
+    autorizar: ({ ator }, contexto) => ator.modo === CONTEXTO_PILOTO
+      && typeof contexto?.operador === "string" && contexto.operador.trim() !== "",
+  };
+}
+
 export function criarCatalogoOperacoesPiloto({
   observar, validarConfig, simularAjuste, simularSessao, controlarRetorno, testarJevRetorno, erroUsoObservacao,
   registrarInstalacao, lerInstalacao, opcoesRetorno,
@@ -42,6 +54,8 @@ export function criarCatalogoOperacoesPiloto({
   const repositorio = parametro("repositorio", "texto", "Caminho alternativo ao repositório local da instalação.", {
     obrigatorio: false,
   });
+  const equipamento = parametro("equipamento", "texto", "Identificador do equipamento cadastrado.");
+  const opcional = { obrigatorio: false };
   const musico = parametro("musico", "texto", "Identificador do músico cadastrado.");
   const nivelSimulado = parametro("nivel-simulado", "inteiro", "Nível inicial da simulação.", nivel);
   return [
@@ -91,6 +105,25 @@ export function criarCatalogoOperacoesPiloto({
       "Consulta o cadastro da instalação no repositório local.", [repositorio], lerInstalacao),
     operacaoPiloto("opcoes_retorno_instalacao", ["instalacao", "opcoes-retorno"],
       "Lista equipamentos, fontes e retornos cadastrados.", [repositorio], opcoesRetorno),
+    operacaoEdicaoInstalacao("atualizar_porta_instalacao", ["instalacao", "porta", "atualizar"],
+      "Altera os dados descritivos de uma porta cadastrada.", [
+        repositorio, equipamento, parametro("porta", "texto", "ID local da porta."),
+        parametro("nome", "texto", "Novo nome da porta.", opcional),
+        parametro("tipo", "texto", "Novo tipo descritivo da porta.", opcional),
+      ], (instalacao, caminho, dados) => instalacao.atualizarPorta(caminho, dados)),
+    operacaoEdicaoInstalacao("atualizar_canais_fonte_instalacao", ["instalacao", "fonte", "atualizar-canais"],
+      "Substitui os canais informados de uma fonte existente.", [
+        repositorio, equipamento, parametro("canais", "lista", "Canais positivos separados por vírgula."),
+      ], (instalacao, caminho, dados) => instalacao.atualizarCanaisFonte(caminho, dados)),
+    operacaoEdicaoInstalacao("atualizar_retorno_instalacao", ["instalacao", "retorno", "atualizar"],
+      "Atualiza o mapeamento de um retorno cadastrado.", [
+        repositorio, parametro("medusa", "texto", "Identificador da medusa."),
+        parametro("via", "inteiro", "Número da via.", { minimo: 1 }),
+        parametro("saida-logica", "texto", "Identificador da saída lógica da mesa.", opcional),
+        parametro("porta-fisica", "texto", "Identificador da porta física da mesa.", opcional),
+        parametro("limpar-saida-logica", "booleano", "Registra a saída lógica como desconhecida.", opcional),
+        parametro("limpar-porta-fisica", "booleano", "Registra a porta física como desconhecida.", opcional),
+      ], (instalacao, caminho, dados) => instalacao.atualizarMapeamentoRetorno(caminho, dados)),
     operacaoPiloto("registrar_musico_local", ["ensaio", "registrar-musico"],
       "Cadastra um músico na instalação local.", [
         parametro("id", "texto", "Identificador do músico."),
