@@ -1,4 +1,4 @@
-import { administrarConcessoesLocais, operadorAdministraEvento, PERMISSOES_OPERACIONAIS_ACL } from './administracao-acl-local.js';
+import { administrarConcessoesLocais, PERMISSOES_OPERACIONAIS_ACL } from './administracao-acl-local.js';
 import { ID_PAPEL_ADMINISTRADOR } from '../dominio/acesso/perfis.js';
 
 function parametro(nome, tipo, descricao, extras = {}) {
@@ -8,6 +8,11 @@ function parametro(nome, tipo, descricao, extras = {}) {
 const opcional = (definicao) => ({ ...definicao, obrigatorio: false });
 const ID = (descricao) => parametro('id', 'texto', descricao);
 const NOME = (descricao) => parametro('nome', 'texto', descricao);
+const canalUso = opcional(parametro('canal', 'inteiro', 'Canal informado para este uso.', { minimo: 1 }));
+
+function idUso({ id, equipamento, canal }) {
+  return canal === undefined ? `${id}-${equipamento}` : `${id}-${equipamento}-${canal}`;
+}
 
 function exigirPapelEditavel(papel) {
   if (papel === ID_PAPEL_ADMINISTRADOR) throw new RangeError('privilegio_protegido');
@@ -31,6 +36,10 @@ function recusa(erro) {
   return { estado: 'recusado', motivo: erro instanceof Error ? erro.message : 'falha' };
 }
 
+function temOperadorLocal(contexto) {
+  return typeof contexto?.operador === 'string' && contexto.operador.trim() !== '';
+}
+
 /**
  * Operação administrativa local: a gestão pela CLI é o canal administrativo (PU-16) e não passa pela ACL de
  * perfis; basta o operador confiável da composição. O resultado `nao_encontrado` e as recusas do domínio
@@ -43,7 +52,7 @@ function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
     descricao,
     parametros,
     exposicao: { cli: { caminho } },
-    autorizar: (_solicitacao, contexto) => typeof contexto?.operador === 'string' && contexto.operador.trim() !== '',
+    autorizar: (_solicitacao, contexto) => temOperadorLocal(contexto),
     async executar(valores, contexto) {
       const banco = contexto.cadastros;
       if (!banco) {
@@ -247,19 +256,22 @@ export function criarCatalogoGestaoCadastros() {
       'lido', (b) => ({ eventos: b.eventos.listarEventos() })),
     operacao('evento_adicionar_participante', ['evento', 'adicionar-participante'], 'Adiciona um participante à escala do evento.',
       [ID('Identificador do evento.'), parametro('pessoa', 'texto', 'Pessoa cadastrada.'),
-        opcional(parametro('papel', 'texto', 'Papel do participante no evento.'))],
+        opcional(parametro('papel', 'texto', 'Papel do participante no evento.')),
+        opcional(parametro('retorno-digital', 'inteiro', 'Número informado do retorno digital.', { minimo: 1 }))],
       'participante_adicionado', (b, v) => {
         exigirPapelEditavel(v.papel);
         return { evento: b.eventos.adicionarParticipante(v.id, {
           id: v.id + '-' + v.pessoa, pessoa: v.pessoa, papeis: v.papel ? [v.papel] : [],
+          ...(v['retorno-digital'] === undefined ? {} : { retornoDigital: v['retorno-digital'] }),
         }) };
       }),
     operacao('evento_adicionar_equipamento', ['evento', 'adicionar-equipamento'], 'Registra o uso de um equipamento no evento.',
       [ID('Identificador do evento.'), parametro('equipamento', 'texto', 'Equipamento cadastrado.'),
-        opcional(parametro('pessoa', 'texto', 'Pessoa da escala que usa o equipamento.'))],
+        opcional(parametro('pessoa', 'texto', 'Pessoa da escala que usa o equipamento.')), canalUso],
       'equipamento_adicionado', (b, v) => ({
         evento: b.eventos.adicionarUsoEquipamento(v.id, {
-          id: `${v.id}-${v.equipamento}`, equipamento: v.equipamento, ...(v.pessoa ? { participante: `${v.id}-${v.pessoa}` } : {}),
+          id: idUso(v), equipamento: v.equipamento, ...(v.pessoa ? { participante: `${v.id}-${v.pessoa}` } : {}),
+          ...(v.canal === undefined ? {} : { canal: v.canal }),
         }),
       })),
     operacao('evento_remover_participante', ['evento', 'remover-participante'], 'Remove um participante da escala; os usos que o citavam ficam sem participante.',
@@ -268,8 +280,8 @@ export function criarCatalogoGestaoCadastros() {
         protegerPapel: ID_PAPEL_ADMINISTRADOR,
       }) })),
     operacao('evento_remover_equipamento', ['evento', 'remover-equipamento'], 'Remove o uso de um equipamento do evento.',
-      [ID('Identificador do evento.'), parametro('equipamento', 'texto', 'Equipamento em uso.')],
-      'equipamento_removido', (b, v) => ({ evento: b.eventos.removerUsoEquipamento(v.id, `${v.id}-${v.equipamento}`) })),
+      [ID('Identificador do evento.'), parametro('equipamento', 'texto', 'Equipamento em uso.'), canalUso],
+      'equipamento_removido', (b, v) => ({ evento: b.eventos.removerUsoEquipamento(v.id, idUso(v)) })),
     operacao('evento_selecionar', ['evento', 'selecionar'], 'Define o evento atual, usado como contexto da ACL.',
       [ID('Identificador do evento.')],
       'evento_selecionado', (b, v) => { b.eventos.registrarUltimoEvento(v.id); return { id: v.id }; }),
@@ -294,9 +306,9 @@ function catalogoEtapasEvento() {
     ['renomear', 'Altera o nome da etapa.', [evento, id, nome, ...revisao], ['alterada', 'inalterada']],
     ['excluir', 'Exclui uma etapa sem vínculos ou uso.', [evento, id, ...revisao], 'alterada'],
   ].map(([acao, descricao, parametros, sucesso]) => operacao('evento_etapa_' + acao, ['evento', 'etapa', acao],
-    descricao, parametros, sucesso, (banco, valores, { operador }) => {
+    descricao, parametros, sucesso, (banco, valores, contexto) => {
       try {
-        return banco.etapas.executar(acao, valores, () => operadorAdministraEvento(banco, operador, valores.evento));
+        return banco.etapas.executar(acao, valores, () => temOperadorLocal(contexto));
       } catch {
         return { estado: 'recusado', motivo: 'falha_persistencia' };
       }

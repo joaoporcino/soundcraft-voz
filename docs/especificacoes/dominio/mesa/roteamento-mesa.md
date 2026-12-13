@@ -83,9 +83,11 @@ O recorte Ui24R usa números de 1 para cima na fronteira da aplicação. Uma rot
 
 O adapter identifica as chaves de fonte `i.N.src` e `hwoutaux.N.src` no protocolo da Ui24R. `hw.N` e `a.N` indicam as origens admitidas, respectivamente. `none` e valor vazio representam desligamento explícito no recorte. Os demais formatos não integram este cadastro. Número igual entre origem e destino não é pressuposto.
 
-`instalacao patch consultar --mesa ID` lê a revisão e as rotas persistidas. Em `mesa acompanhar`, `{"acao":"revisar_patch"}` mostra a diferença entre rotas cadastradas e as disponíveis na geração atual. Para gravar, envie `{"acao":"confirmar_patch","proposta":"ID"}` com a proposta emitida pela mesma sessão. A ação exige operador local e uma proposta ainda atual. O patch observado deve continuar na mesma geração e revisão de observação. O SQLite confere revisões do patch e da conexão no início da escrita. Uma mudança, desconexão ou confirmação vencida exige nova revisão. Campos operacionais como fader e mute não modificam a revisão de patch.
+`instalacao patch consultar --mesa ID` lê a revisão e as rotas persistidas. Em `mesa acompanhar`, `{"acao":"revisar_patch"}` mostra a diferença entre rotas cadastradas e as disponíveis na geração atual. Para gravar, envie `{"acao":"confirmar_patch","proposta":"ID"}` com a proposta emitida pela mesma sessão. A ação exige operador local e uma proposta ainda atual. O patch observado deve continuar na mesma geração e revisão de observação. O adapter confere as revisões do patch e da conexão sob a trava de escrita. Uma mudança, desconexão ou confirmação vencida exige nova revisão. Campos operacionais como fader e mute não modificam a revisão de patch.
 
-O schema guarda por ID de mesa e revisão o conjunto validado de rotas confirmadas. Alterações preservam destinos desconhecidos. A migração para v5 ocorre na primeira gravação válida do patch, dentro da transação. A leitura de um banco v2 a v4 retorna revisão zero quando não há cadastro. Falha ou recusa preservam o último cadastro.
+O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json) guarda o conjunto de rotas confirmadas por ID de mesa e revisão. Alterações preservam destinos desconhecidos, e a consulta de um patch ainda ausente retorna revisão zero. Falha ou recusa preservam o último cadastro.
+
+No adapter SQLite experimental, a primeira gravação válida do patch migra o schema v4 para v5 na mesma transação.
 
 ## Ciclo de vida, ressincronização e invalidação
 

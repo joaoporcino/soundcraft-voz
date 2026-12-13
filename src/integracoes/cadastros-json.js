@@ -1,0 +1,199 @@
+import { criarPapel } from "../dominio/pessoas/papel.js";
+import { criarPessoa, adicionarOpcaoEquipamento, adicionarOpcaoPapel } from "../dominio/pessoas/pessoa.js";
+import { adicionarIntegrante, criarEquipe, substituirPapeisHabituais } from "../dominio/pessoas/equipe.js";
+import { criarPortaEmbutida, localizarPorta } from "../dominio/equipamentos/porta-embutida.js";
+import { validarFuncaoAudio } from "../dominio/equipamentos/funcao-audio.js";
+import { validarTextoNaoVazio } from "../dominio/pessoas/validacao.js";
+
+export function buscar(lista, id) { return lista.find((item) => item.id === id); }
+export function exigir(lista, id, tipo) {
+  const item = buscar(lista, id);
+  if (!item) throw new ReferenceError(`${tipo} não encontrado: ${id}`);
+  return item;
+}
+export function acrescentar(lista, item) {
+  if (buscar(lista, item.id)) throw new RangeError(`ID já cadastrado: ${item.id}`);
+  lista.push(item);
+  return item;
+}
+export function incrementar(valor) {
+  if (!Number.isSafeInteger(valor) || valor < 0 || valor >= Number.MAX_SAFE_INTEGER) throw new RangeError("limite_revisao");
+  return valor + 1;
+}
+export function exigirAtivo(lista, inativos, id, tipo) {
+  const item = exigir(lista, id, tipo);
+  if (inativos.includes(id)) throw new RangeError(`${tipo} inativo: ${id}`);
+  return item;
+}
+export function catalogoEquipamentos({ mesa, equipamentos }) { return [mesa, ...equipamentos]; }
+
+function retirar(lista, id) { return lista.filter((valor) => valor !== id); }
+function ordenar(lista) { return [...lista].sort((a, b) => a.id < b.id ? -1 : Number(a.id > b.id)); }
+
+function portaPublica({ codigo, id, nome, funcaoAudio }) {
+  const porta = { codigo: codigo ?? id, nome: nome ?? id };
+  if (funcaoAudio !== undefined) porta.funcaoAudio = validarFuncaoAudio(funcaoAudio);
+  return porta;
+}
+
+export function equipamentoPublico(equipamento) {
+  if (!equipamento) return undefined;
+  const { id, tipo, nome, modelo, portas = [] } = equipamento;
+  return { id, tipo, nome: nome ?? modelo, portas: portas.map(portaPublica) };
+}
+
+export function criarCadastrosJson(ler, alterar) {
+  function atividade(colecao, inativos, id, ativa, autorizar) {
+    return alterar((banco, documento) => {
+      const pessoa = colecao === "pessoas";
+      exigir(pessoa ? banco.pessoas : catalogoEquipamentos(documento), id, pessoa ? "pessoa" : "equipamento");
+      if (autorizar && !autorizar(id)) throw new RangeError("ultimo_administrador");
+      if (ativa) banco[inativos] = retirar(banco[inativos], id);
+      else if (!banco[inativos].includes(id)) banco[inativos].push(id);
+      return pessoa ? { id, ativa } : { id, ativo: ativa };
+    });
+  }
+
+  function removerOpcao(pessoa, campo, id) {
+    return alterar((banco) => {
+      const item = exigir(banco.pessoas, pessoa, "pessoa");
+      if (!item[campo].includes(id)) {
+        throw new RangeError(campo === "papeis" ? "papel não associado à pessoa" : "equipamento não associado à pessoa");
+      }
+      item[campo] = retirar(item[campo], id);
+      return item;
+    });
+  }
+
+  function editarEquipe(id, editar) {
+    return alterar((banco) => {
+      const equipe = exigir(banco.equipes, id, "equipe");
+      return Object.assign(equipe, editar(equipe, banco));
+    });
+  }
+
+  function conferirPapeis(banco, papeis) {
+    for (const id of papeis) exigir(banco.papeis, id, "papel");
+  }
+
+  const pessoas = {
+    cadastrarPapel: (dados) => alterar((banco) => acrescentar(banco.papeis, criarPapel(dados))),
+    consultarPapel: (id) => ler((banco) => buscar(banco.papeis, id)),
+    listarPapeis: () => ler((banco) => ordenar(banco.papeis)),
+    atualizarPapel: (id, dados) => alterar((banco) => {
+      const item = exigir(banco.papeis, id, "papel");
+      return Object.assign(item, criarPapel({ ...item, ...dados }));
+    }),
+    cadastrarPessoa: (dados) => alterar((banco, documento) => {
+      const pessoa = criarPessoa(dados);
+      conferirPapeis(banco, pessoa.papeis);
+      for (const id of pessoa.equipamentos) exigirAtivo(catalogoEquipamentos(documento), banco.equipamentosInativos, id, "equipamento");
+      return acrescentar(banco.pessoas, pessoa);
+    }),
+    consultarPessoa: (id) => ler((banco) => buscar(banco.pessoas, id)),
+    listarPessoas: ({ incluirInativas = false } = {}) => ler((banco) =>
+      ordenar(banco.pessoas).map(({ id, nome }) => ({ id, nome, ativa: !banco.pessoasInativas.includes(id) }))
+        .filter(({ ativa }) => incluirInativas || ativa)),
+    estaAtiva: (id) => ler((banco) => Boolean(buscar(banco.pessoas, id)) && !banco.pessoasInativas.includes(id)),
+    atualizarPessoa: (id, dados) => alterar((banco) => {
+      const pessoa = exigir(banco.pessoas, id, "pessoa");
+      return Object.assign(pessoa, criarPessoa({ ...pessoa, ...dados }));
+    }),
+    inativarPessoa: (id, { autorizar } = {}) => atividade("pessoas", "pessoasInativas", id, false, autorizar),
+    reativarPessoa: (id) => atividade("pessoas", "pessoasInativas", id, true),
+    removerOpcaoPapel: (id, papel) => removerOpcao(id, "papeis", papel),
+    removerOpcaoEquipamento: (id, equipamento) => removerOpcao(id, "equipamentos", equipamento),
+    associarOpcaoPapel: (id, papel) => alterar((banco) => {
+      exigir(banco.papeis, papel, "papel");
+      const pessoa = exigir(banco.pessoas, id, "pessoa");
+      return Object.assign(pessoa, adicionarOpcaoPapel(pessoa, papel));
+    }),
+    associarOpcaoEquipamento: (id, equipamento) => alterar((banco, documento) => {
+      exigirAtivo(catalogoEquipamentos(documento), banco.equipamentosInativos, equipamento, "equipamento");
+      const pessoa = exigir(banco.pessoas, id, "pessoa");
+      return Object.assign(pessoa, adicionarOpcaoEquipamento(pessoa, equipamento));
+    }),
+  };
+
+  const equipes = {
+    criarEquipe: (dados) => alterar((banco) => {
+      const equipe = criarEquipe(dados);
+      for (const integrante of equipe.integrantes) {
+        exigirAtivo(banco.pessoas, banco.pessoasInativas, integrante.pessoa, "pessoa");
+        conferirPapeis(banco, integrante.papeis);
+      }
+      return acrescentar(banco.equipes, equipe);
+    }),
+    consultarEquipe: (id) => ler((banco) => buscar(banco.equipes, id)),
+    listarEquipes: () => ler((banco) => ordenar(banco.equipes)),
+    atualizarEquipe: (id, dados) => editarEquipe(id, (equipe) => criarEquipe({ ...equipe, ...dados })),
+    excluirEquipe: (id) => alterar((banco) => {
+      if (!buscar(banco.equipes, id)) return false;
+      banco.equipes = banco.equipes.filter((equipe) => equipe.id !== id);
+      return true;
+    }),
+    adicionarIntegrante: (id, pessoa, papeis) => editarEquipe(id, (equipe, banco) => {
+      exigirAtivo(banco.pessoas, banco.pessoasInativas, pessoa, "pessoa");
+      conferirPapeis(banco, papeis);
+      return adicionarIntegrante(equipe, pessoa, papeis);
+    }),
+    removerIntegrante: (id, pessoa) => editarEquipe(id, (equipe) => {
+      if (!equipe.integrantes.some((item) => item.pessoa === pessoa)) throw new ReferenceError("integrante não encontrado");
+      return { integrantes: equipe.integrantes.filter((item) => item.pessoa !== pessoa) };
+    }),
+    substituirPapeisHabituais: (id, pessoa, papeis) => editarEquipe(id, (equipe, banco) => {
+      conferirPapeis(banco, papeis);
+      return substituirPapeisHabituais(equipe, pessoa, papeis);
+    }),
+  };
+
+  const equipamentos = {
+    cadastrarEquipamento: ({ id, tipo, nome, portas }) => alterar((_banco, documento) => {
+      const item = { id: validarTextoNaoVazio(id, "id"), tipo: validarTextoNaoVazio(tipo, "tipo"),
+        nome: validarTextoNaoVazio(nome, "nome"), portas: portas.map(criarPortaEmbutida) };
+      localizarPorta(item, item.portas[0]?.codigo);
+      if (buscar(catalogoEquipamentos(documento), item.id)) throw new RangeError(`ID já cadastrado: ${item.id}`);
+      documento.equipamentos.push({ ...item, portas: item.portas.map((porta) => ({ id: porta.codigo, ...porta })) });
+      return item;
+    }),
+    consultarEquipamento: (id) => ler((_banco, documento) => equipamentoPublico(buscar(catalogoEquipamentos(documento), id))),
+    listarEquipamentos: ({ incluirInativos = false } = {}) => ler((banco, documento) =>
+      ordenar(catalogoEquipamentos(documento)).map(({ id, nome, modelo, tipo }) => ({
+        id, tipo, nome: nome ?? modelo, ativo: !banco.equipamentosInativos.includes(id),
+      })).filter(({ ativo }) => incluirInativos || ativo)),
+    estaAtivo: (id) => ler((banco, documento) => Boolean(buscar(catalogoEquipamentos(documento), id)) && !banco.equipamentosInativos.includes(id)),
+    inativarEquipamento: (id) => atividade("equipamentos", "equipamentosInativos", id, false),
+    reativarEquipamento: (id) => atividade("equipamentos", "equipamentosInativos", id, true),
+    atualizarEquipamento: (id, dados) => alterar((_banco, documento) => {
+      const item = exigir(catalogoEquipamentos(documento), id, "equipamento");
+      for (const [campo, valor] of Object.entries(dados)) item[campo] = validarTextoNaoVazio(valor, campo);
+      return equipamentoPublico(item);
+    }),
+    atualizarPorta: (id, codigo, { nome, funcaoAudio }) => alterar((_banco, documento) => {
+      const item = exigir(catalogoEquipamentos(documento), id, "equipamento");
+      const porta = item.portas?.find((porta) => (porta.codigo ?? porta.id) === codigo);
+      if (!porta) throw new ReferenceError("porta não encontrada");
+      if (nome !== undefined) porta.nome = validarTextoNaoVazio(nome, "nome");
+      if (funcaoAudio !== undefined) porta.funcaoAudio = validarFuncaoAudio(funcaoAudio);
+      return equipamentoPublico(item);
+    }),
+  };
+
+  const exclusoes = {
+    excluirPapel: (id) => alterar((banco) => {
+      if (!buscar(banco.papeis, id)) return false;
+      banco.papeis = banco.papeis.filter((papel) => papel.id !== id);
+      for (const pessoa of banco.pessoas) pessoa.papeis = retirar(pessoa.papeis, id);
+      for (const equipe of banco.equipes) {
+        for (const pessoa of equipe.integrantes) pessoa.papeis = retirar(pessoa.papeis, id);
+      }
+      for (const evento of banco.eventos) {
+        if (!evento.participantes.some((pessoa) => pessoa.papeis.includes(id))) continue;
+        for (const pessoa of evento.participantes) pessoa.papeis = retirar(pessoa.papeis, id);
+        evento.revisao.contador = incrementar(evento.revisao.contador);
+      }
+      return true;
+    }),
+  };
+  return { pessoas, equipes, equipamentos, exclusoes };
+}

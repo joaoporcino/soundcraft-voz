@@ -2,7 +2,7 @@
 nome: "Conexão de rede da mesa"
 resumo: "Configuração operacional da conexão de uma mesa cadastrada, com endereço atualizável e identidade estável."
 status: "em_construcao"
-ultima_alteracao: "2026-12-12"
+ultima_alteracao: "2026-12-13"
 links_referencia: ["../mesa/equipamento-mesa.md", "../../integracoes/porta-mesa.md", "../../interfaces/cli/especificacao.md", "../../../arquitetura.md"]
 ---
 ## Situação atual
@@ -39,4 +39,4 @@ A instalação mantém uma conexão operacional por mesa ativa neste recorte. O 
 
 ## Persistência e atualização do banco
 
-A tabela versionada vincula uma revisão ao ID do equipamento por chave estrangeira. Banco novo recebe o esquema atual. A abertura normal aceita o esquema Soundcraft v2 compatível e uma leitura nele informa ausência de configuração. A primeira gravação administrativa válida migra v2 para v3 na mesma transação da inclusão, com rollback em falha. Versões e bancos alheios continuam recusados. Não há importação automática do IP do JSON, descoberta de rede nem alteração de ACL. O suporte SQLite da rota antiga de controle continua sob seu contrato próprio.
+O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json) guarda a conexão e sua revisão por ID de mesa. Ausência de registro equivale à revisão zero para criação. A adoção de um endereço operacional exige gravação explícita. O adapter SQLite experimental conserva a migração v2 para v3 na primeira gravação válida de uma conexão.

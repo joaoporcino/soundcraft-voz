@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import test from "node:test";
 import { criarBancoLocalSQLite } from "../../src/integracoes/banco-local-sqlite.js";
+import { abrirBancoJsonTeste, criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";
 
 const executar = promisify(execFile);
@@ -15,11 +16,11 @@ const alvo = "ui24r-teste";
 const evento = "ensaio";
 const regra = { papel: "op", permissao: "restaurar", contexto: evento, escopo: { mesa: alvo } };
 
-async function preparar(t) {
+async function preparar(t, legado = false) {
   const pasta = await mkdtemp(join(tmpdir(), "soundcraft-conexao-"));
   t.after(() => rm(pasta, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
-  const arquivo = join(pasta, "banco.sqlite");
-  const banco = criarBancoLocalSQLite(arquivo, { criar: true });
+  const arquivo = join(pasta, legado ? "banco.sqlite" : "banco.json");
+  const banco = legado ? criarBancoLocalSQLite(arquivo, { criar: true }) : criarBancoJsonTeste(arquivo);
   try {
     banco.equipamentos.cadastrarEquipamento({
       id: alvo, tipo: "mesa_digital", nome: "Ui24R",
@@ -30,9 +31,9 @@ async function preparar(t) {
     });
     banco.acesso.conceder(regra);
     // Equivale ao esquema anterior da reconstrução, com o cadastro e a ACL já preenchidos.
-    banco.db.exec("DROP TABLE conexao_mesa_local; DROP TABLE evento_etapa_local; DROP TABLE patch_mesa_local; UPDATE _soundcraft_identidade SET identidade = 'soundcraft-banco-local-v2', versao = 2; PRAGMA user_version = 2;");
+    if (legado) banco.db.exec("DROP TABLE conexao_mesa_local; DROP TABLE evento_etapa_local; DROP TABLE patch_mesa_local; UPDATE _soundcraft_identidade SET identidade = 'soundcraft-banco-local-v2', versao = 2; PRAGMA user_version = 2;");
   } finally {
-    banco.fechar();
+    banco.fechar?.();
   }
 
   async function chamar(args, operador = "administrador-local") {
@@ -81,16 +82,11 @@ test("CLI persiste a conexão da mesa, lê pelo ID e preserva vínculos e ACL de
   assert.equal(depois.dados.alvo.mesa, alvo);
   assert.equal(depois.dados.observacoes.nivelEnvio.valor, 0.75);
   assert.deepEqual([...inicial.comandos, ...seguinte.comandos], []);
-  const banco = criarBancoLocalSQLite(arquivo);
-  try {
-    assert.equal(banco.db.prepare("PRAGMA user_version").get().user_version, 3);
-    assert.equal(banco.eventos.consultarEvento(evento).usosEquipamento[0].equipamento, alvo);
-    assert.equal(banco.equipamentos.consultarEquipamento(alvo).portas[0].codigo, "AUX3");
-    assert.deepEqual(banco.acesso.listar({ papeis: ["op"], contexto: evento }), [regra]);
-    assert.equal(banco.acesso.revisaoAtual(), 1);
-  } finally {
-    banco.fechar();
-  }
+  const banco = abrirBancoJsonTeste(arquivo);
+  assert.equal(banco.eventos.consultarEvento(evento).usosEquipamento[0].equipamento, alvo);
+  assert.equal(banco.equipamentos.consultarEquipamento(alvo).portas[0].codigo, "AUX3");
+  assert.deepEqual(banco.acesso.listar({ papeis: ["op"], contexto: evento }), [regra]);
+  assert.equal(banco.acesso.revisaoAtual(), 1);
 });
 
 test("CLI recusa operador ausente, endereço inválido, mesa ausente e revisão vencida", { timeout: 40_000 }, async (t) => {
@@ -107,7 +103,7 @@ test("CLI recusa operador ausente, endereço inválido, mesa ausente e revisão 
 });
 
 test("falha durante migração da conexão desfaz versão e tabela sem alterar o equipamento", async (t) => {
-  const { arquivo } = await preparar(t);
+  const { arquivo } = await preparar(t, true);
   const banco = criarBancoLocalSQLite(arquivo);
   try {
     banco.db.exec("CREATE TRIGGER falhar_meta BEFORE UPDATE ON _soundcraft_identidade BEGIN SELECT RAISE(ABORT, 'falha de teste'); END;");

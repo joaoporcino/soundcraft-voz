@@ -11,7 +11,7 @@ import { criarPilotoVozSimulado } from "../../src/aplicacao/composicao-retorno-s
 import { criarComposicaoRegistroPiloto } from "../../src/aplicacao/composicao-registro-piloto.js";
 import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
 import { ALVO_HISTORICO, CONSULTAR_HISTORICO } from "../../src/dominio/analise/registro-operacional.js";
-import { criarBancoLocalSQLite } from "../../src/integracoes/banco-local-sqlite.js";
+import { abrirBancoJsonTeste, criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 
 const entrada = fileURLToPath(new URL("../../src/interfaces/soundcraft.js", import.meta.url));
 const regra = { papel: "administrador", permissao: CONSULTAR_HISTORICO, contexto: "ev-1", escopo: ALVO_HISTORICO };
@@ -19,7 +19,7 @@ const regra = { papel: "administrador", permissao: CONSULTAR_HISTORICO, contexto
 function preparar(t) {
   const pasta = mkdtempSync(join(tmpdir(), "soundcraft-cli-registro-"));
   t.after(() => rmSync(pasta, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
-  const banco = join(pasta, "cadastro.sqlite");
+  const banco = join(pasta, "cadastro.json");
   const arquivo = join(pasta, "historico.jsonl");
   const config = join(pasta, "config.json");
   const dados = {
@@ -30,7 +30,7 @@ function preparar(t) {
     registro: { guardar_texto: false },
   };
   writeFileSync(config, JSON.stringify(dados));
-  const base = criarBancoLocalSQLite(banco, { criar: true });
+  const base = criarBancoJsonTeste(banco);
   for (const id of ["ana", "bia"]) base.pessoas.cadastrarPessoa({ id, nome: id });
   semearPerfisIniciais({ banco: base, contexto: "ev-1", envios: [], canais: [] });
   base.eventos.criarEvento({ id: "ev-1", participantes: [
@@ -41,7 +41,6 @@ function preparar(t) {
   base.eventos.registrarUltimoEvento("ev-1");
   // Mesmo com uma concessão cadastrada por engano para outro papel, a CLI exige administrador.
   base.acesso.conceder({ ...regra, papel: "dirigente" });
-  base.fechar();
 
   return { banco, arquivo, config, dados, executar(operador, argumentos, input, caminho = arquivo) {
     const processo = spawnSync(process.execPath, [entrada, ...argumentos, "--json"], {
@@ -83,53 +82,48 @@ test("CLI grava ajuste e recusa em JSONL e restringe a consulta ao administrador
   });
   assert.deepEqual(executar("bia", consulta), { codigo: 1, linhas: [{ estado: "acesso_negado" }] });
   assert.deepEqual(executar("ana", [...consulta, "--evento", "ev-2"]).linhas, [{ estado: "acesso_negado" }]);
-  const base = criarBancoLocalSQLite(banco);
+  const base = abrirBancoJsonTeste(banco);
   base.acesso.revogar(regra);
-  base.fechar();
   assert.deepEqual(executar("ana", consulta).linhas, [{ estado: "acesso_negado" }]);
 });
 
 test("consulta revalida a ACL após ler e nega antes de iniciar uma nova leitura", async (t) => {
   const { banco } = preparar(t);
-  const base = criarBancoLocalSQLite(banco);
-  try {
-    let leituras = 0;
-    const registro = criarComposicaoRegistroPiloto({ banco: base, operador: "ana", repositorio: {
-      consultar() {
-        leituras += 1;
-        base.acesso.revogar(regra);
-        return [{ dado: "privado" }];
-      },
-    } });
-    assert.deepEqual(await registro.consultar({}), { estado: "acesso_negado" });
-    assert.deepEqual(await registro.consultar({}), { estado: "acesso_negado" });
-    assert.deepEqual(await registro.consultar({ de: "2026-02-31T00:00:00Z" }), { estado: "filtros_invalidos" });
-    assert.equal(leituras, 1);
-  } finally { base.fechar(); }
+  const base = abrirBancoJsonTeste(banco);
+  let leituras = 0;
+  const registro = criarComposicaoRegistroPiloto({ banco: base, operador: "ana", repositorio: {
+    consultar() {
+      leituras += 1;
+      base.acesso.revogar(regra);
+      return [{ dado: "privado" }];
+    },
+  } });
+  assert.deepEqual(await registro.consultar({}), { estado: "acesso_negado" });
+  assert.deepEqual(await registro.consultar({}), { estado: "acesso_negado" });
+  assert.deepEqual(await registro.consultar({ de: "2026-02-31T00:00:00Z" }), { estado: "filtros_invalidos" });
+  assert.equal(leituras, 1);
 });
 
 test("voz simulada persiste os ciclos de áudio em ordem sem guardar conteúdo", async (t) => {
   const { banco, arquivo, dados } = preparar(t);
-  const base = criarBancoLocalSQLite(banco);
-  try {
-    const registro = criarComposicaoRegistroPiloto({ banco: base, caminho: arquivo, operador: "ana" });
-    const piloto = criarPilotoVozSimulado({
-      config: dados, nivelSimulado: 50, autorizarAjuste: () => true,
-      gravarHistorico: await registro.iniciarGravacao(),
-      motorTranscricao: () => ({ estado: "transcrito", texto: "mais violão fictício" }),
-      fetchImpl: () => Response.json({ answers: { comando: { type: "choice", choice: "aumentar_4" } }, model: "jev-latest", usage: {} }),
-    });
-    const resposta = await piloto.processarAudio({
-      audio: Buffer.from([1]), solicitacao: "pedido-de-audio", consentimento: true, pessoa: "ana", prazoMs: 1000, autorizarJev: true,
-    });
-    assert.equal(resposta.estado, "aplicado_simulado");
-    const [pedido] = (await registro.consultar({})).registros;
-    assert.equal(pedido.intencao, "aumentar");
-    assert.equal(pedido.posterior, 55);
-    assert.deepEqual(pedido.ciclos.map(({ ordem, etapa }) => [ordem, etapa]),
-      [[1, "entrada"], [2, "transcricao"], [3, "interpretacao"], [4, "execucao"]]);
-    assert.doesNotMatch(readFileSync(arquivo, "utf8"), /mais violão fictício|pedido-de-audio|answers|credencial/);
-  } finally { base.fechar(); }
+  const base = abrirBancoJsonTeste(banco);
+  const registro = criarComposicaoRegistroPiloto({ banco: base, caminho: arquivo, operador: "ana" });
+  const piloto = criarPilotoVozSimulado({
+    config: dados, nivelSimulado: 50, autorizarAjuste: () => true,
+    gravarHistorico: await registro.iniciarGravacao(),
+    motorTranscricao: () => ({ estado: "transcrito", texto: "mais violão fictício" }),
+    fetchImpl: () => Response.json({ answers: { comando: { type: "choice", choice: "aumentar_4" } }, model: "jev-latest", usage: {} }),
+  });
+  const resposta = await piloto.processarAudio({
+    audio: Buffer.from([1]), solicitacao: "pedido-de-audio", consentimento: true, pessoa: "ana", prazoMs: 1000, autorizarJev: true,
+  });
+  assert.equal(resposta.estado, "aplicado_simulado");
+  const [pedido] = (await registro.consultar({})).registros;
+  assert.equal(pedido.intencao, "aumentar");
+  assert.equal(pedido.posterior, 55);
+  assert.deepEqual(pedido.ciclos.map(({ ordem, etapa }) => [ordem, etapa]),
+    [[1, "entrada"], [2, "transcricao"], [3, "interpretacao"], [4, "execucao"]]);
+  assert.doesNotMatch(readFileSync(arquivo, "utf8"), /mais violão fictício|pedido-de-audio|answers|credencial/);
 });
 
 test("falha de escrita é publicada sem perder resultado nem repetir o ajuste", async (t) => {

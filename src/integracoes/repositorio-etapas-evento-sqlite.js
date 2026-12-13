@@ -28,6 +28,7 @@ export function criarRepositorioEtapasEvento({ db, esquemaDisponivel, migrar }) 
       const executar = leitura ? emSnapshot : transacionar;
       return executar(db, () => {
         if (!autorizar()) return recusar("acesso_negado");
+        if (!db.prepare(`SELECT 1 FROM ${T_EVENTO} WHERE id = ?`).get(evento)) return recusar("evento_nao_encontrado");
         const revisao = lerRevisao(db, evento);
         if (leitura) {
           const etapas = esquemaDisponivel() ? db.prepare(

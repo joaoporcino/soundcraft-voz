@@ -1,0 +1,160 @@
+import { criarParticipanteEvento } from "../dominio/eventos/participante-evento.js";
+import { substituirUsosEquipamentoEvento } from "../dominio/eventos/uso-equipamento-evento.js";
+import { validarId } from "../dominio/eventos/validacao.js";
+import { acrescentar, buscar, catalogoEquipamentos, exigir, exigirAtivo, incrementar } from "./cadastros-json.js";
+
+const recusar = (motivo) => ({ estado: "recusado", motivo });
+const texto = (valor) => typeof valor === "string" && valor.trim() !== "" && valor.trim() === valor;
+
+function publico({ id, participantes, usosEquipamento }) { return { id, participantes, usosEquipamento }; }
+
+function participanteNovo(banco, evento, { id, pessoa, papeis = [], retornoDigital }) {
+  const participante = criarParticipanteEvento({ id, evento, pessoa, papeis });
+  exigirAtivo(banco.pessoas, banco.pessoasInativas, pessoa, "pessoa");
+  for (const papel of participante.papeis) exigir(banco.papeis, papel, "papel");
+  if (retornoDigital !== undefined) {
+    if (!Number.isSafeInteger(retornoDigital) || retornoDigital < 1) throw new RangeError("retorno_digital_invalido");
+    participante.retornoDigital = retornoDigital;
+  }
+  return participante;
+}
+
+function usoNovo(banco, documento, evento, dados) {
+  const { id, equipamento, participante, canal } = dados;
+  const uso = substituirUsosEquipamentoEvento(evento.id, [{ id, evento: evento.id, equipamento,
+    ...(participante === undefined ? {} : { participante }) }])[0];
+  exigirAtivo(catalogoEquipamentos(documento), banco.equipamentosInativos, equipamento, "equipamento");
+  if (participante !== undefined) exigir(evento.participantes, participante, "participante");
+  if (canal !== undefined) {
+    if (!Number.isSafeInteger(canal) || canal < 1) throw new RangeError("canal_invalido");
+    uso.canal = canal;
+  }
+  return uso;
+}
+
+function comPapelAtivo(banco, evento, papel) {
+  return evento.participantes.filter((item) => item.papeis.includes(papel) && !banco.pessoasInativas.includes(item.pessoa));
+}
+
+export function criarEventosJson(ler, alterar) {
+  function editar(id, editarEvento) {
+    return alterar((banco, documento) => {
+      const evento = exigir(banco.eventos, id, "evento");
+      editarEvento(evento, banco, documento);
+      evento.revisao.contador = incrementar(evento.revisao.contador);
+      return publico(evento);
+    });
+  }
+
+  const eventos = {
+    criarEvento: ({ id, participantes = [], usosEquipamento = [] }) => alterar((banco, documento) => {
+      validarId(id, "id do evento");
+      const encarnacao = incrementar(banco.ultimaEncarnacao);
+      const evento = { id, participantes: [], usosEquipamento: [], etapas: [], revisao: { encarnacao, contador: 0 } };
+      for (const dados of participantes) acrescentar(evento.participantes, participanteNovo(banco, id, dados));
+      for (const dados of usosEquipamento) acrescentar(evento.usosEquipamento, usoNovo(banco, documento, evento, dados));
+      acrescentar(banco.eventos, evento);
+      banco.ultimaEncarnacao = encarnacao;
+      return publico(evento);
+    }),
+    consultarEvento: (id) => ler((banco) => {
+      const evento = buscar(banco.eventos, id);
+      return evento && publico(evento);
+    }),
+    consultarEventoComRevisao: (id) => ler((banco) => {
+      const evento = buscar(banco.eventos, id);
+      return evento && { evento: publico(evento), revisao: evento.revisao };
+    }),
+    listarEventos: () => ler((banco) => banco.eventos.map(({ id }) => id).sort()),
+    adicionarParticipante: (id, dados) => editar(id, (evento, banco) => {
+      acrescentar(evento.participantes, participanteNovo(banco, id, dados));
+    }),
+    removerParticipante: (id, participante, { protegerPapel } = {}) => editar(id, (evento, banco) => {
+      const alvo = exigir(evento.participantes, participante, "participante");
+      if (protegerPapel && alvo.papeis.includes(protegerPapel)
+        && !comPapelAtivo(banco, evento, protegerPapel).some((item) => item.id !== participante)) {
+        throw new RangeError("ultimo_administrador");
+      }
+      evento.participantes = evento.participantes.filter((item) => item.id !== participante);
+      for (const uso of evento.usosEquipamento) {
+        if (uso.participante === participante) delete uso.participante;
+      }
+    }),
+    adicionarUsoEquipamento: (id, dados) => editar(id, (evento, banco, documento) => {
+      acrescentar(evento.usosEquipamento, usoNovo(banco, documento, evento, dados));
+    }),
+    removerUsoEquipamento: (id, uso) => editar(id, (evento) => {
+      exigir(evento.usosEquipamento, uso, "uso de equipamento");
+      evento.usosEquipamento = evento.usosEquipamento.filter((item) => item.id !== uso);
+    }),
+    registrarUltimoEvento: (id) => alterar((banco) => {
+      exigir(banco.eventos, id, "evento");
+      banco.ultimoEvento = id;
+      return id;
+    }),
+    consultarUltimoEvento: () => ler((banco) => banco.ultimoEvento ?? undefined),
+    excluirEvento: (id) => alterar((banco) => {
+      const evento = buscar(banco.eventos, id);
+      if (!evento) return false;
+      if (evento.etapas.length) throw new RangeError("evento tem etapas cadastradas");
+      banco.eventos = banco.eventos.filter((item) => item.id !== id);
+      if (banco.ultimoEvento === id) banco.ultimoEvento = null;
+      const regras = banco.acl.regras.filter((regra) => regra.contexto !== id);
+      if (regras.length !== banco.acl.regras.length) {
+        banco.acl = { regras, revisao: incrementar(banco.acl.revisao) };
+      }
+      return true;
+    }),
+    usaEquipamento: (id, equipamento) => ler((banco) =>
+      buscar(banco.eventos, id)?.usosEquipamento.some((uso) => uso.equipamento === equipamento) ?? false),
+    papeisDaPessoaNoEvento: (id, pessoa) => ler((banco) => {
+      const participantes = buscar(banco.eventos, id)?.participantes ?? [];
+      return [...new Set(participantes.filter((item) => item.pessoa === pessoa).flatMap((item) => item.papeis))].sort();
+    }),
+    pessoaEhUltimaComPapel: (pessoa, papel) => ler((banco) => banco.eventos.some((evento) =>
+      evento.participantes.some((item) => item.pessoa === pessoa && item.papeis.includes(papel))
+      && !comPapelAtivo(banco, evento, papel).some((item) => item.pessoa !== pessoa))),
+    restaurarPapelOperador: (id, pessoa, papel) => alterar((banco) => {
+      const evento = exigir(banco.eventos, id, "evento");
+      exigirAtivo(banco.pessoas, banco.pessoasInativas, pessoa, "pessoa");
+      exigir(banco.papeis, papel, "papel");
+      if (comPapelAtivo(banco, evento, papel).length) return false;
+      const candidatos = evento.participantes.filter((item) => item.pessoa === pessoa);
+      if (candidatos.length > 1) throw new RangeError("participação ambígua");
+      if (candidatos.length) candidatos[0].papeis.push(papel);
+      else acrescentar(evento.participantes, participanteNovo(banco, id, { id: `${id}-${pessoa}`, pessoa, papeis: [papel] }));
+      evento.revisao.contador = incrementar(evento.revisao.contador);
+      return true;
+    }),
+  };
+
+  const etapas = {
+    executar(acao, { evento, id, nome, encarnacao, revisao: contador }, autorizar) {
+      const leitura = acao === "listar" || acao === "consultar";
+      if (!texto(evento) || (acao !== "listar" && !texto(id))
+        || (["criar", "renomear"].includes(acao) && !texto(nome))) return recusar("dados_invalidos");
+      return (leitura ? ler : alterar)((banco) => {
+        if (!autorizar()) return recusar("acesso_negado");
+        const alvo = buscar(banco.eventos, evento);
+        if (!alvo) return recusar("evento_nao_encontrado");
+        const { revisao } = alvo;
+        if (acao === "listar") return { estado: "lido", revisao, etapas: [...alvo.etapas].sort((a, b) => a.id < b.id ? -1 : Number(a.id > b.id)) };
+        const etapa = buscar(alvo.etapas, id);
+        if (acao === "consultar") return etapa ? { estado: "lido", etapa, revisao } : recusar("etapa_nao_encontrada");
+        if (encarnacao !== revisao.encarnacao || contador !== revisao.contador) return recusar("conflito_revisao");
+        if (acao === "criar" && etapa) return recusar("etapa_ja_existe");
+        if (acao !== "criar" && !etapa) return recusar("etapa_nao_encontrada");
+        if (acao === "renomear" && etapa.nome === nome) return { estado: "inalterada", etapa, revisao };
+        let alterada = etapa;
+        if (acao === "criar") alterada = acrescentar(alvo.etapas, { id, evento, nome });
+        else if (acao === "renomear") etapa.nome = nome;
+        else if (acao === "excluir") alvo.etapas = alvo.etapas.filter((item) => item.id !== id);
+        else throw new TypeError("operação de etapa inválida");
+        revisao.contador = incrementar(revisao.contador);
+        return { estado: "alterada", etapa: alterada, revisao };
+      });
+    },
+  };
+
+  return { eventos, etapas };
+}

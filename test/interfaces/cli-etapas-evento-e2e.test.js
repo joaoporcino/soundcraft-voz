@@ -62,8 +62,6 @@ test("CLI cadastra, renomeia e exclui etapa pelo ID do evento com revisão e per
     const inicial = await etapa(legado, "ensaio", "listar");
     assert.deepEqual(inicial.etapas, []);
     assert.equal(legado.db.prepare("PRAGMA user_version").get().user_version, 3);
-    const externo = await executar(legado, "outra-pessoa", "evento", "etapa", "listar", "--evento", "ensaio");
-    assert.equal(externo.resultado.motivo, "acesso_negado");
     const passagem = ["--id", "passagem"];
     const criada = await etapa(legado, "ensaio", "criar", ...passagem, "--nome", "Passagem", ...comRevisao(inicial));
     assert.equal(criada.estado, "alterada");

@@ -2,7 +2,7 @@
 nome: "Arquitetura e visão do projeto"
 resumo: "Fronteiras e decisões arquiteturais para o sistema atual e sua reconstrução orientada por especificações."
 status: "em_construcao"
-ultima_alteracao: "2026-12-11"
+ultima_alteracao: "2026-12-13"
 links_referencia: ["estado/README.md", "plano-de-execucao.md", "especificacoes/dominio/indice.md", "historico/sistema-anterior/dominio/README.md", "historico/arquitetura-anterior.md"]
 ---
 # Arquitetura e visão do projeto
@@ -138,19 +138,19 @@ A seleção do **adapter de persistência** vem da configuração de inicializa�
 
 ### Persistência e estado operacional da mesa
 
-O modelo futuro separa dados que precisam sobreviver ao reinício do estado operacional observado. Cadastros, vínculos, políticas e configurações próprias do sistema devem ter persistência definida conforme cada contrato; a arquitetura atual usa SQLite, sem definir automaticamente as tabelas da reconstrução. Faders, mute, parâmetros e medidores observados da mesa devem ser mantidos em memória durante a operação, sem gravação contínua no banco apenas por mudarem. O usuário pode solicitar salvamento de configurações, conforme contrato específico, na mesa ou no sistema; auditoria e retenção têm regras próprias.
+O modelo separa dados persistidos do estado operacional observado. Cadastros, vínculos, políticas e configurações persistem conforme cada contrato. Faders, mute, parâmetros e medidores observados da mesa ficam em memória durante a operação. O usuário pode solicitar salvamento de configurações na mesa ou no sistema conforme o contrato aplicável. Auditoria e retenção têm regras próprias.
 
 A [administração local de concessões](especificacoes/dominio/acesso/gestao-acesso.md#administração-local-de-concessões) consulta o evento selecionado e a função do operador no mesmo snapshot que protege a regra e sua revisão. O catálogo aplica a política antes de alterar a ACL. O instalador é a fronteira de recuperação do papel administrador.
 
 O [cadastro local de etapas](especificacoes/dominio/eventos/etapa.md#cadastro-local-da-etapa) usa a revisão durável do evento. A composição do banco é responsável pelas migrações de schema. A persistência da etapa usa a mesma transação para alterar o cadastro e avançar a revisão do evento.
 
-O [cadastro da instalação](especificacoes/aplicacao/cadastro-instalacao.md) usa um repositório JSON local por decisão do usuário. Os casos de uso recebem a porta de repositório da composição. Uma futura implementação SQLite pode implementar a mesma porta.
+Em 13/12/2026, o usuário definiu um único adapter de banco para os cadastros e a ACL da CLI. A composição entrega à aplicação as portas de cadastro sobre o mesmo [repositório JSON da instalação](especificacoes/aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json). Cada escrita valida e substitui o documento sob a trava do adapter. A seleção de um arquivo existente é configuração da composição. A migração de bases SQLite existentes exige procedimento próprio.
 
 O estado em memória é uma projeção da observação fornecida pelo adapter, não uma segunda fonte de verdade permanente. Distinguir valor desconhecido, leitura em andamento, observado e desatualizado; o formato e a granularidade ainda precisam ser definidos. Após desconexão marcar informações afetadas como potencialmente desatualizadas; ao reconectar sincronizar e informar o grau de completude, sem atribuir valores padrão a campos ausentes. Regras de sincronização, ordenação, atualização concorrente, expiração e evidência de leitura dependem do adapter. Um comando enviado ou estado local otimista não comprova aplicação na mesa. Ao reiniciar o processo, não restaurar automaticamente uma cópia antiga como estado atual nem aplicá-la à mesa.
 
 O acompanhamento contínuo da Ui24R usa o cadastro de conexão e a porta de observação. Cada geração do transporte alimenta uma projeção limitada aos campos reconhecidos. Um processo separado contém o fork e sua reconexão. A CLI encerra esse processo ao fechar a sessão.
 
-O caso de uso de [cadastro do patch observado](especificacoes/dominio/mesa/roteamento-mesa.md#cadastro-do-patch-observado) combina as rotas da geração atual com o patch persistido. A confirmação identifica uma proposta revisada nessa sessão. A aplicação revalida a observação e o SQLite verifica as revisões do cadastro e da conexão na transação. A persistência guarda o patch declarado para a instalação. A mesa continua sendo a fonte do estado observado.
+O caso de uso de [cadastro do patch observado](especificacoes/dominio/mesa/roteamento-mesa.md#cadastro-do-patch-observado) combina as rotas da geração atual com o patch persistido. A confirmação identifica uma proposta revisada nessa sessão. A aplicação revalida a observação, e o adapter confere as revisões do cadastro e da conexão na escrita. A persistência guarda o patch declarado para a instalação. A mesa continua sendo a fonte do estado observado.
 
 **Recuperação do evento:** conforme decisão do usuário em 27/11/2026, após reinício o sistema futuro recuperará o último evento e seus vínculos atuais persistidos. Propõe-se guardar uma referência local ao último evento ativado e atualizá-la quando a ativação for concluída; o mecanismo transacional e a recuperação de referência inválida ainda exigem contrato. Isso não demonstra presença física, identidade do falante, conectividade ou que a mesa mantém configuração anterior. Ao reconectar, o adapter deve sincronizar o estado observável antes de depender dele; valores ausentes ou ainda não atualizados permanecem desconhecidos. A recuperação não aplica nem restaura faders, mutes ou outras configurações na mesa. Ator, autorização, confirmação e revisões devem ser reavaliados; para voz, usa-se a atribuição persistida sem autenticar quem fala. Se a referência de evento estiver ausente ou inválida, solicitar seleção, sem escolher outra por suposição. O tratamento de dados parcialmente recuperados ainda precisa de contrato e testes. A escolha baseada em data é possibilidade futura.
 

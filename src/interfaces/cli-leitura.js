@@ -1,5 +1,4 @@
 import { fork } from "node:child_process";
-import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -324,29 +323,17 @@ export async function iniciarCli(argv, { nomePublico = false, criarSessaoControl
   process.once("SIGINT", abortarPorSinal);
   process.once("SIGTERM", abortarPorSinal);
   let saidaAposPublicar = false;
-  let banco;
   try {
-    // Composição local: SOUNDCRAFT_BANCO abre o banco em arquivo (SOUNDCRAFT_BANCO_CRIAR=1 cria se ausente) e
-    // SOUNDCRAFT_OPERADOR identifica o operador local; nenhum dos dois vem dos argumentos.
-    const caminhoBanco = process.env.SOUNDCRAFT_BANCO;
-    if (caminhoBanco) {
-      const caminho = resolve(caminhoBanco);
-      try {
-        // Importação tardia: node:sqlite emite aviso experimental e só é carregado com banco configurado.
-        const { criarBancoLocalSQLite } = await import("../integracoes/banco-local-sqlite.js");
-        banco = criarBancoLocalSQLite(caminho, { criar: !existsSync(caminho) && process.env.SOUNDCRAFT_BANCO_CRIAR === "1" });
-      } catch {
-        process.stderr.write("Banco local indisponível.\n");
-        process.exitCode = 1;
-        return;
-      }
-    }
+    const instalacao = criarComposicaoInstalacao({ caminhoPadrao: process.env.SOUNDCRAFT_BANCO || undefined });
+    const banco = instalacao.banco;
+    const operador = process.env.SOUNDCRAFT_OPERADOR;
     const codigo = await executarCli(argv, {
+      instalacao,
       cadastros: banco,
-      operacoesMesa: banco && process.env.SOUNDCRAFT_OPERADOR
-        ? criarComposicaoOperacoesMesa({ banco, mesa: undefined, operador: process.env.SOUNDCRAFT_OPERADOR })
+      operacoesMesa: operador?.trim()
+        ? criarComposicaoOperacoesMesa({ banco, mesa: undefined, operador })
         : undefined,
-      operadorLocal: process.env.SOUNDCRAFT_OPERADOR,
+      operadorLocal: operador,
       entrada: nomePublico ? cliSoundcraft : cli,
       criarSessaoControle,
       sinalAbortar: abortar.signal,
@@ -356,7 +343,6 @@ export async function iniciarCli(argv, { nomePublico = false, criarSessaoControl
     // Confirma a saída antes de eliminar temporizadores de reconexão do fork.
     if (saidaAposPublicar) process.stdout.write("", () => process.exit(codigo));
   } finally {
-    banco?.fechar();
     process.removeListener("SIGINT", abortarPorSinal);
     process.removeListener("SIGTERM", abortarPorSinal);
   }

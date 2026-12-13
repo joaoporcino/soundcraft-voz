@@ -2,7 +2,7 @@
 nome: "Interface de linha de comando"
 resumo: "Especificação proposta da CLI por catálogo de operações, com descoberta, execução e saída para automação."
 status: "em_construcao"
-ultima_alteracao: "2026-12-11"
+ultima_alteracao: "2026-12-13"
 links_referencia: ["../indice.md", "../../aplicacao/piloto-voz-retorno.md", "../../aplicacao/executor-operacoes.md", "../../../arquitetura.md", "https://clig.dev/", "https://azure.github.io/aaz-dev-tools/pages/usage/cli-generator/", "https://github.com/tj/commander.js/blob/master/docs/help-in-depth.md"]
 ---
 
@@ -71,7 +71,9 @@ Os comandos `instalacao conexao consultar` e `instalacao conexao salvar` usam o 
 
 A [administração de concessões](../../dominio/acesso/gestao-acesso.md#administração-local-de-concessões) usa `acl consultar`, `acl conceder` e `acl revogar`. A operação exige que o operador seja administrador do evento atual.
 
-Para o [cadastro de etapas](../../dominio/eventos/etapa.md#cadastro-local-da-etapa), use `evento etapa listar`, `consultar`, `criar`, `renomear` ou `excluir`. A composição verifica o papel administrador no evento informado. O comando `evento etapa simular-troca` exercita a regra de ativação e falhas com um cenário fictício.
+O operador local configurado pode usar `evento etapa listar`, `consultar`, `criar`, `renomear` e `excluir` para o [cadastro de etapas](../../dominio/eventos/etapa.md#cadastro-local-da-etapa). O comando `evento etapa simular-troca` exige o papel administrador no evento informado e exercita a ativação com um cenário fictício.
+
+Os grupos de gestão e de ACL usam o [adapter JSON da instalação](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json), incluindo eventos, participantes, usos de equipamento e etapas.
 
 O operador local também pode editar a [topologia JSON da instalação](../../aplicacao/cadastro-instalacao.md#edições-pontuais-pelo-operador) com `instalacao porta atualizar`, `instalacao fonte atualizar-canais` e `instalacao retorno atualizar`.
 
@@ -85,7 +87,7 @@ O pacote expõe `soundcraft` como executável. No repositório, `npm run soundcr
 
 Em modo JSON, erros de argumentos mantêm o envelope dos quatro comandos do piloto. Para `observar` o erro de argumentos conserva o código 1. Em comandos novos, caminho ou argumentos inválidos retornam código 2 e diagnóstico em `stderr`. A ajuda termina com código zero, inclusive para grupos, sem abrir arquivo de configuração, resolver operador ou despachar.
 
-O contexto do despachante no piloto é o da execução local supervisionada. A pessoa indicada no comando é parte do alvo resolvido pela configuração, que delimita os envios do piloto. Identidade do operador e ACL persistida entram na composição de M2. No executável, a composição local lê `SOUNDCRAFT_BANCO` (caminho do banco em arquivo; `SOUNDCRAFT_BANCO_CRIAR=1` cria somente se ausente) e `SOUNDCRAFT_OPERADOR` (operador local), nunca dos argumentos. Os grupos `papel`, `pessoa`, `equipe`, `equipamento` e `evento` usam o banco e exigem operador; sem eles a operação é recusada. As operações de mesa seguem sem mesa real composta no executável.
+O contexto do despachante no piloto é o da execução local supervisionada. A pessoa indicada no comando é parte do alvo resolvido pela configuração, que delimita os envios do piloto. A composição lê `SOUNDCRAFT_BANCO` para selecionar o JSON da instalação e `SOUNDCRAFT_OPERADOR` para identificar o operador local. Os grupos `papel`, `pessoa`, `equipe`, `equipamento` e `evento` exigem banco disponível e operador. As operações de mesa seguem sem mesa real composta no executável.
 
 Cadastre futuras operações na composição da aplicação, com ID, descrição, parâmetros, autorização, execução e exposição por interface. Acrescente teste da exposição, dos parâmetros e do despacho. O módulo de parsing e ajuda consome o catálogo sem regras por comando. Use `formatoPadrao` e `erroUsoLegado` somente para registrar compatibilidade já contratada. [Catálogo do piloto](../../../../src/aplicacao/catalogo-operacoes-piloto.js)
 

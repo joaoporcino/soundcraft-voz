@@ -1,4 +1,5 @@
 import { criarPessoa } from "../pessoas/pessoa.js";
+import { cadastrosLocaisInvalidos } from "./cadastros-locais.js";
 
 const objeto = (valor) => valor !== null && typeof valor === "object" && !Array.isArray(valor);
 const texto = (valor) => typeof valor === "string" && valor.trim().length > 0;
@@ -151,5 +152,6 @@ export function campoInvalidoCadastroInstalacao(cadastro) {
   return conexaoInvalida(cadastro.conexoesPortas, indice)
     ?? fonteInvalida(cadastro.fontesNoMixer, indice)
     ?? retornoInvalido(cadastro.retornosDeOuvido, indice, portasMesa, saidasLogicas)
-    ?? escolhaInvalida(cadastro);
+    ?? escolhaInvalida(cadastro)
+    ?? (cadastrosLocaisInvalidos(cadastro.cadastros, indice) ? "cadastros" : null);
 }
