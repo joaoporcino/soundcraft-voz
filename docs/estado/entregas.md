@@ -101,6 +101,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [PILOTO-INTERPRETADOR](#piloto-interpretador) | Catálogo de comandos da pessoa e escolha pelo Jev | ci | pausado |
 | [PILOTO-PARAKEET-SIMULADO](#piloto-parakeet-simulado) | Fluxo de voz com Parakeet em mesa WebSocket simulada | simulado | proximo |
 | [PILOTO-REGISTRO](#piloto-registro) | Registro local dos acionamentos do piloto | ci | proximo |
+| [PILOTO-VOZ-CLI](#piloto-voz-cli) | Teste supervisionado de voz pela CLI com retorno simulado | simulado | proximo |
 | [TRANSCRICAO-MOTOR-REAL](#transcricao-motor-real) | Motor real de transcrição | ci | proximo |
 | [TRANSCRICAO-PORTA](#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo |
 | [VOZ-ORIGEM](#voz-origem) | Origem de voz por microfone da mesa | proposto | proximo |
@@ -1136,6 +1137,22 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - **PARAKEET-REGISTRO-DE-EFEITO** · 2026-12-12 — teste_local: O repositório JSONL registrou o efeito observado no AUX configurado e correlacionou a restauração ao pedido original. A recuperação continuou disponível após timeout do transcritor no cenário simulado. (`test/interfaces/piloto-parakeet-simulado-e2e.test.js`)
 - **Critério de promoção:** Validar o registro e a consulta autorizada na rota supervisionada, do acionamento ao efeito ou recusa.
 - **Próximo passo:** Ligar o histórico ao acionamento real quando a captura supervisionada estiver habilitada. Conferir a correlação do pedido e do efeito na execução autorizada.
+
+### PILOTO-VOZ-CLI
+
+- **Título:** Teste supervisionado de voz pela CLI com retorno simulado
+- **Nível/andamento:** simulado / proximo
+- **Depende de:** PILOTO-DIAG-USB, PILOTO-PARAKEET-SIMULADO
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
+- **Código:** [src/aplicacao/composicao-teste-voz-piloto.js](../../src/aplicacao/composicao-teste-voz-piloto.js), [src/integracoes/adapters/captura-usb-trecho.js](../../src/integracoes/adapters/captura-usb-trecho.js)
+- **Testes:** [test/interfaces/cli-voz-piloto-e2e.test.js](../../test/interfaces/cli-voz-piloto-e2e.test.js), [test/scripts/diagnostico-t2.test.js](../../test/scripts/diagnostico-t2.test.js)
+- **Critérios rastreados:** [VOZ-CLI-CAPTURA-AJUSTE](../especificacoes/aplicacao/piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli)
+- **Evidências:**
+  - **VOZ-CLI-20-USB30-AUX10** · 2026-12-13 — teste_local: Pelo catálogo da CLI, a captura injetada na via 30 vinculada à entrada 20 passou pela transcrição e pela escolha Jev injetadas e ajustou o envio de teste ao AUX 10 de 50 a 55 pontos em memória. Os cenários de recusa não aplicaram ajuste. (`test/interfaces/cli-voz-piloto-e2e.test.js`)
+- **Limitações:**
+  - A CLI captura um trecho por invocação e lê os vínculos do arquivo local do piloto.
+- **Critério de promoção:** Confirmar a suíte com o novo comando no CI em Windows e Linux.
+- **Próximo passo:** Conferir os vínculos do piloto e combinar uma captura na via USB e uma chamada Jev para ajuste simulado (PU-17, PU-21, PU-04).
 
 ### TRANSCRICAO-MOTOR-REAL
 

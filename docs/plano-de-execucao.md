@@ -14,7 +14,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 | Marco | Entregas | Implementadas | Concluídas | Liberadas | Com rastreabilidade | Bloqueadas | Critérios aceitos |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| M1 | 29 | 23 | 0 | 0 | 17 | 1 | 0/6 |
+| M1 | 30 | 24 | 0 | 0 | 18 | 1 | 0/6 |
 | M2 | 12 | 12 | 1 | 0 | 9 | 6 | 0/5 |
 | M3 | 11 | 10 | 0 | 0 | 2 | 0 | 0/5 |
 | M4 | 2 | 0 | 0 | 0 | 0 | 0 | 0/4 |
@@ -87,6 +87,7 @@ Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transc
 | [PILOTO-CAPTURA-PEDAL](estado/entregas.md#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | pausado | Se pedal for escolhido (PU-18), validar acionamento junto à captura USB antes de integrá-lo à transcrição (PU-17). | PU-17, PU-18 |
 | [PILOTO-REGISTRO](estado/entregas.md#piloto-registro) | Registro local dos acionamentos do piloto | ci | proximo | Ligar o histórico ao acionamento real quando a captura supervisionada estiver habilitada. Conferir a correlação do pedido e do efeito na execução autorizada. |  |
 | [PILOTO-PARAKEET-SIMULADO](estado/entregas.md#piloto-parakeet-simulado) | Fluxo de voz com Parakeet em mesa WebSocket simulada | simulado | proximo | Executar o CI da branch e usar as medições locais para preparar T8, incluindo prazo de pré-carga e orçamento para o Jev (PU-20). | PU-20 |
+| [PILOTO-VOZ-CLI](estado/entregas.md#piloto-voz-cli) | Teste supervisionado de voz pela CLI com retorno simulado | simulado | proximo | Conferir os vínculos do piloto e combinar uma captura na via USB e uma chamada Jev para ajuste simulado (PU-17, PU-21, PU-04). | PU-17, PU-21, PU-04 |
 | [PILOTO-CAPTURA-MULTICANAL-SIMULADA](estado/entregas.md#piloto-captura-multicanal-simulada) | Captura multicanal simulada e origem do pedido de voz | simulado | proximo | Validar o CI da branch e preparar T2 com o JSON dos músicos e o mapeamento de captura confirmado (PU-17, PU-21). | PU-17, PU-21 |
 | [LLM-PROVEDOR-REAL](estado/entregas.md#llm-provedor-real) | Configuração da conta Jev para uso real | proposto | proximo | Fechar o controle de gasto recorrente e autorizar a bateria Jev com corpus fictício, versão identificada e teto da execução (PU-04). | PU-04 |
 | [SOUNDCRAFT-MUTE-ENVIO-ADAPTER](estado/entregas.md#soundcraft-mute-envio-adapter) | Adapter de mute de envio AUX | proposto | pausado | Se a solução de supressão exigir mute de envio, confirmar o escopo observado e fechar o contrato do adapter antes de implementá-lo (PU-20). | PU-20 |

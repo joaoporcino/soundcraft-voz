@@ -30,7 +30,7 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 81% (68/84)
+**Total em docs/** — 81,2% (69/85)
 
 O percentual conta entregas vinculadas com código e testes automatizados (nível `simulado` ou superior). Cada pasta conta uma vez as entregas vinculadas aos seus documentos e subpastas.
 
@@ -43,12 +43,12 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 81,5% (66/81)</summary>
+<summary>especificacoes/ — 81,7% (67/82)</summary>
 
 - [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 90,9% (10/11)
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
 - [verificacao-documental.md](especificacoes/verificacao-documental.md) — 66,7% (2/3)
-- **aplicacao/** — 85,7% (30/35)
+- **aplicacao/** — 86,1% (31/36)
   - [cadastro-instalacao.md](especificacoes/aplicacao/cadastro-instalacao.md) — 100% (1/1)
   - [casos-uso-equipamentos.md](especificacoes/aplicacao/casos-uso-equipamentos.md) — 100% (1/1)
   - [casos-uso-mesa-detalhados.md](especificacoes/aplicacao/casos-uso-mesa-detalhados.md) — 100% (4/4)
@@ -60,7 +60,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
   - [formato-caso-uso.md](especificacoes/aplicacao/formato-caso-uso.md) — Sem entrega vinculada
   - [jev-retorno-experimental.md](especificacoes/aplicacao/jev-retorno-experimental.md) — 100% (1/1)
   - [matriz-funcoes-ui24r.md](especificacoes/aplicacao/matriz-funcoes-ui24r.md) — Sem entrega vinculada
-  - [piloto-voz-retorno.md](especificacoes/aplicacao/piloto-voz-retorno.md) — 75% (15/20)
+  - [piloto-voz-retorno.md](especificacoes/aplicacao/piloto-voz-retorno.md) — 76,2% (16/21)
   - [retorno-texto-acl.md](especificacoes/aplicacao/retorno-texto-acl.md) — 100% (2/2)
   - **mesa/** — 100% (1/1)
     - [mute-contribuicoes.md](especificacoes/aplicacao/mesa/mute-contribuicoes.md) — 100% (1/1)
@@ -144,10 +144,10 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [soundcraft-ui-ferramentas.md](especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md) — 100% (1/1)
     - [soundcraft-ui.md](especificacoes/integracoes/adapters/soundcraft-ui.md) — 64,3% (9/14)
     - [whisper.md](especificacoes/integracoes/adapters/whisper.md) — 100% (2/2)
-- **interfaces/** — 87,5% (7/8)
+- **interfaces/** — 88,9% (8/9)
   - [indice.md](especificacoes/interfaces/indice.md) — 66,7% (2/3)
-  - **cli/** — 100% (7/7)
-    - [especificacao.md](especificacoes/interfaces/cli/especificacao.md) — 100% (7/7)
+  - **cli/** — 100% (8/8)
+    - [especificacao.md](especificacoes/interfaces/cli/especificacao.md) — 100% (8/8)
 
 </details>
 

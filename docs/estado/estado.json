@@ -79,6 +79,7 @@
         "PILOTO-CAPTURA-PEDAL",
         "PILOTO-REGISTRO",
         "PILOTO-PARAKEET-SIMULADO",
+        "PILOTO-VOZ-CLI",
         "PILOTO-CAPTURA-MULTICANAL-SIMULADA",
         "LLM-PROVEDOR-REAL",
         "SOUNDCRAFT-MUTE-ENVIO-ADAPTER",
@@ -5612,6 +5613,76 @@
       "criterio_promocao": "Confirmar a verificação Node e Python em Windows e Linux no CI. Para levar a opção ao ensaio, aprovar o protocolo e medir voz→efeito no cenário de T8 (PU-20).",
       "limitacoes": [
         "A composição mede WAVs sintéticos delimitados. O custo e a latência do Jev real, a captura USB e o ruído do ensaio ainda precisam de medição."
+      ]
+    },
+    {
+      "id": "PILOTO-VOZ-CLI",
+      "titulo": "Teste supervisionado de voz pela CLI com retorno simulado",
+      "area": "voz",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "depende_de": [
+        "PILOTO-DIAG-USB",
+        "PILOTO-PARAKEET-SIMULADO"
+      ],
+      "spec": [
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
+        "docs/especificacoes/interfaces/cli/especificacao.md"
+      ],
+      "codigo": [
+        "src/aplicacao/composicao-teste-voz-piloto.js",
+        "src/integracoes/adapters/captura-usb-trecho.js"
+      ],
+      "testes": [
+        "test/interfaces/cli-voz-piloto-e2e.test.js",
+        "test/scripts/diagnostico-t2.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "VOZ-CLI-CAPTURA-AJUSTE",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli",
+          "codigo": [
+            "src/aplicacao/composicao-teste-voz-piloto.js",
+            "src/integracoes/adapters/captura-usb-trecho.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
+              "cenario": "CLI liga o microfone da pessoa ao ajuste observado no envio simulado"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
+              "cenario": "CLI recusa antes da captura sem vínculo, consentimento ou credencial"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
+              "cenario": "CLI interrompe via divergente, cancelamento ou silêncio antes de chamar Jev"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
+              "cenario": "CLI impede ajuste por escolha ambígua, fonte desconhecida ou teto excedido"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "id": "VOZ-CLI-20-USB30-AUX10",
+          "tipo": "teste_local",
+          "data": "2026-12-13",
+          "descricao": "Pelo catálogo da CLI, a captura injetada na via 30 vinculada à entrada 20 passou pela transcrição e pela escolha Jev injetadas e ajustou o envio de teste ao AUX 10 de 50 a 55 pontos em memória. Os cenários de recusa não aplicaram ajuste.",
+          "ref": "test/interfaces/cli-voz-piloto-e2e.test.js"
+        }
+      ],
+      "limitacoes": [
+        "A CLI captura um trecho por invocação e lê os vínculos do arquivo local do piloto."
+      ],
+      "criterio_promocao": "Confirmar a suíte com o novo comando no CI em Windows e Linux.",
+      "proximo_passo": "Conferir os vínculos do piloto e combinar uma captura na via USB e uma chamada Jev para ajuste simulado (PU-17, PU-21, PU-04).",
+      "pendencias_usuario": [
+        "PU-17",
+        "PU-21",
+        "PU-04"
       ]
     },
     {

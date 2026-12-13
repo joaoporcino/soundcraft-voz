@@ -43,6 +43,24 @@ export async function executarCliExperimentoJev({
   return sucesso ? 0 : 1;
 }
 
+export async function executarCliTesteVoz({
+  config: arquivo, pessoa, dispositivo, api, taxa, "duracao-ms": duracao,
+  "nivel-simulado": nivelSimulado, "prazo-ms": prazoMs,
+  "autorizar-local": autorizarLocal, "autorizar-jev": autorizarJev,
+}, { publicar, stderr, ambiente, fetchJev, sinalAbortar, vozPiloto }) {
+  const { testarVozPiloto } = await import("../aplicacao/composicao-teste-voz-piloto.js");
+  const resultado = await testarVozPiloto({
+    arquivo, pessoa, dispositivo, api, taxa, duracao, nivelSimulado, prazoMs, autorizarLocal, autorizarJev,
+    python: ambiente.SOUNDCRAFT_PYTHON, modelo: ambiente.SOUNDCRAFT_PARAKEET_MODELO,
+    pythonCaptura: ambiente.SOUNDCRAFT_PYTHON_CAPTURA, sinal: sinalAbortar,
+  }, {
+    ...vozPiloto, fetchImpl: fetchJev, obterCredencial: () => ambiente.TYPESAFE_API_KEY,
+    avisarInicio: () => stderr.write("Captura aberta. Fale durante a janela configurada.\n"),
+  });
+  publicar(resultado);
+  return ["aplicado_simulado", "sem_fala", "sem_comando"].includes(resultado.estado) ? 0 : 1;
+}
+
 export async function executarCliRetornoTexto({
   "texto-pedido": texto, "prazo-ms": prazoMs, "autorizar-jev": autorizarJev,
 }, { publicar, ambiente, fetchJev, sinalAbortar, solicitarSaidaAposPublicar, fachada, ator }) {

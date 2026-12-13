@@ -8,7 +8,7 @@ links_referencia: ["../indice.md", "../../aplicacao/piloto-voz-retorno.md", "../
 
 ## Situação atual
 
-- Entregas: INTERFACE-CLI, INTERFACE-DISPATCH
+- Entregas: INTERFACE-CLI, INTERFACE-DISPATCH, PILOTO-VOZ-CLI
 
 # Interface de linha de comando
 
@@ -88,6 +88,10 @@ Em modo JSON, erros de argumentos mantêm o envelope dos quatro comandos do pilo
 O contexto do despachante no piloto é o da execução local supervisionada. A pessoa indicada no comando é parte do alvo resolvido pela configuração, que delimita os envios do piloto. Identidade do operador e ACL persistida entram na composição de M2. No executável, a composição local lê `SOUNDCRAFT_BANCO` (caminho do banco em arquivo; `SOUNDCRAFT_BANCO_CRIAR=1` cria somente se ausente) e `SOUNDCRAFT_OPERADOR` (operador local), nunca dos argumentos. Os grupos `papel`, `pessoa`, `equipe`, `equipamento` e `evento` usam o banco e exigem operador; sem eles a operação é recusada. As operações de mesa seguem sem mesa real composta no executável.
 
 Cadastre futuras operações na composição da aplicação, com ID, descrição, parâmetros, autorização, execução e exposição por interface. Acrescente teste da exposição, dos parâmetros e do despacho. O módulo de parsing e ajuda consome o catálogo sem regras por comando. Use `formatoPadrao` e `erroUsoLegado` somente para registrar compatibilidade já contratada. [Catálogo do piloto](../../../../src/aplicacao/catalogo-operacoes-piloto.js)
+
+### Teste de voz do piloto
+
+`retorno testar-voz --config ARQUIVO --pessoa ID --dispositivo NOME_OU_INDICE --api API --duracao-ms N --nivel-simulado N --autorizar-local true --autorizar-jev true [--taxa N] [--prazo-ms N] [--json]` executa o [teste supervisionado](../../aplicacao/piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli). A taxa padrão é 48000 Hz e a alternativa é 16000 Hz. O prazo padrão da chamada Jev é 5000 ms. O Parakeet usa `SOUNDCRAFT_PYTHON` e `SOUNDCRAFT_PARAKEET_MODELO`. A captura usa o mesmo Python ou o executável indicado em `SOUNDCRAFT_PYTHON_CAPTURA`. A credencial do Jev vem de `TYPESAFE_API_KEY`. Os resultados `aplicado_simulado`, `sem_fala` e `sem_comando` retornam código 0. Recusas, ambiguidades e falhas retornam código 1.
 
 ## Evolução por marco
 

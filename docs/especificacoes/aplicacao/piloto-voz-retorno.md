@@ -2,12 +2,12 @@
 nome: "Piloto de voz no retorno"
 resumo: "Piloto incremental: leitura e controle de envio, captura, transcrição e ajuste de retorno por voz; acionamento e supressão de fala são avaliados durante o piloto."
 status: "em_construcao"
-ultima_alteracao: "2026-12-12"
+ultima_alteracao: "2026-12-13"
 links_referencia: ["../../estado/README.md", "../../arquitetura.md", "../integracoes/adapters/soundcraft-ui.md", "../integracoes/adapters/parakeet.md", "../../referencias/soundcraft-ui-biblioteca-7.0.3.md", "../../referencias/Manual.pdf"]
 ---
 ## Situação atual
 
-- Entregas: PILOTO-CAPTURA-MULTICANAL-SIMULADA, PILOTO-DIAG-USB, PILOTO-DIAG-PEDAL, PILOTO-CONFIG, APP-COMPOSICAO, INTERFACE-CLI, MESA-CAPACIDADE, PILOTO-TRAVAS, TRANSCRICAO-PORTA, JEV-TRANSPORTE, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, PILOTO-CAPTURA-PEDAL, PILOTO-MUTE-FALA, PILOTO-REGISTRO, PILOTO-AVALIACAO-ENSAIO, PILOTO-PARAKEET-SIMULADO
+- Entregas: PILOTO-VOZ-CLI, PILOTO-CAPTURA-MULTICANAL-SIMULADA, PILOTO-DIAG-USB, PILOTO-DIAG-PEDAL, PILOTO-CONFIG, APP-COMPOSICAO, INTERFACE-CLI, MESA-CAPACIDADE, PILOTO-TRAVAS, TRANSCRICAO-PORTA, JEV-TRANSPORTE, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, PILOTO-CAPTURA-PEDAL, PILOTO-MUTE-FALA, PILOTO-REGISTRO, PILOTO-AVALIACAO-ENSAIO, PILOTO-PARAKEET-SIMULADO
 
 # Piloto de voz no retorno
 
@@ -132,6 +132,26 @@ A composição pode selecionar o [adapter Parakeet](../integracoes/adapters/para
 A avaliação local mede pré-carga em separado e mede, para cada WAV sintético, do fim sintético do trecho até a conclusão da transcrição, da interpretação e da observação do efeito. Registra número de tentativas, falhas, mediana e p95, com os pontos de início e fim explícitos. A comparação com 2 s é uma referência para o protocolo proposto de T8 (PU-20).
 
 A [captura multicanal simulada](../integracoes/capturador-audio.md#captura-multicanal-simulada-no-m1) liga as vias fictícias a pessoas de um evento. A troca de geração cancela o pedido nas etapas assíncronas e é verificada até o despacho. A sessão conserva a ACL por alvo e a identificação do evento vem da fonte de captura.
+
+### Teste supervisionado do microfone na CLI
+
+`soundcraft retorno testar-voz` captura um trecho pela entrada USB da mesa e encaminha a transcrição local do Parakeet ao catálogo de escolhas Jev. A invocação seleciona uma pessoa da configuração do piloto. A entrada física do microfone, a via de captura USB e o AUX vêm dessa pessoa. As fontes ajustáveis e as travas vêm do mesmo arquivo. O operador confere os vínculos antes de autorizar a captura. A entrada selecionada por dispositivo e API deve corresponder ao mapeamento verificado no T2. O canal do microfone identifica a origem do pedido. O canal a ajustar é o da fonte escolhida no catálogo.
+
+A simulação usa um nível inicial explícito e uma sessão de retorno em memória. Usa o cadastro mínimo do piloto, sem carregar evento, participantes ou etapa. A janela dura de 250 ms até o menor valor entre 30000 ms e o limite da configuração. A CLI avisa em stderr quando a captura abre. Cada execução aceita um trecho. O encerramento fecha o processo de transcrição e descarta a sessão.
+
+A invocação exige consentimento para captura local e envio de uma frase ao Jev. Perda, formato inválido, via divergente e silêncio impedem a chamada ao Jev. O cancelamento interrompe a tentativa antes da próxima etapa. Só uma escolha válida no catálogo pode chegar ao controle tipado do retorno. A sessão aplica as travas de passo e teto ao nível simulado. O resultado de um ajuste contém a origem configurada, o par de envio e os níveis antes e depois. Áudio e transcrição não são gravados nem publicados na saída.
+
+Exemplo para ensaiar “mais meu microfone no meu retorno” com o canal 20. O AUX 10 é o destino da simulação. O endereço é o marcador exigido pelo formato e a simulação mantém o estado em memória. Se a fonte a ajustar for outra, use o canal e os nomes dela em `fontes`.
+
+```json
+{
+  "mesa": { "endereco": "mesa.invalid", "biblioteca": "fork-fixado" },
+  "pessoas": [{ "id": "operador", "nome": "Operador", "canal_microfone": 20, "canal_usb": 30, "aux_retorno": 10 }],
+  "fontes": [{ "canal": 20, "nomes": ["meu microfone", "voz do operador"] }],
+  "travas": { "passo": 5, "passo_maximo": 5, "teto": 70, "comandos_por_minuto": 6, "duracao_maxima_fala_ms": 8000 },
+  "registro": { "guardar_texto": false }
+}
+```
 
 ## Push-to-talk e mute enquanto fala
 

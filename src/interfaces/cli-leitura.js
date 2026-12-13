@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   executarCliConsultarRegistro, executarCliControle, executarCliExperimentoJev, executarCliRetornoTexto,
-  executarCliSessao, executarCliSimulacao, executarCliValidacao,
+  executarCliSessao, executarCliSimulacao, executarCliTesteVoz, executarCliValidacao,
 } from "./cli-piloto.js";
 import { criarCliCatalogo } from "./cli-catalogo.js";
 import { executarCliObservacaoContinua } from "./cli-observacao-continua.js";
@@ -35,6 +35,7 @@ const catalogoPiloto = criarCatalogoOperacoesPiloto({
   observar: observarMesa, acompanharMesa: executarCliObservacaoContinua, validarConfig: executarCliValidacao, simularAjuste: executarCliSimulacao,
   simularSessao: executarCliSessao, controlarRetorno: executarCliControle,
   testarJevRetorno: executarCliExperimentoJev,
+  testarVoz: executarCliTesteVoz,
   interpretarRetorno: executarCliRetornoTexto,
   registrarInstalacao: executarCliRegistroInstalacao, lerInstalacao: executarCliConsultaInstalacao,
   opcoesRetorno: executarCliOpcoesRetorno, simularTrocaEtapa: executarCliSimulacaoEtapa,
@@ -295,6 +296,7 @@ export async function executarCli(argv, {
   cadastros,
   operadorLocal,
   whisper,
+  vozPiloto,
   criarSessaoControle,
   registro = ambiente.SOUNDCRAFT_REGISTRO ? criarComposicaoRegistroPiloto({
     caminho: ambiente.SOUNDCRAFT_REGISTRO, banco: cadastros, operador: operacoesMesa?.operador ?? operadorLocal,
@@ -309,7 +311,7 @@ export async function executarCli(argv, {
     stderr,
     despachar(pedido, publicar) {
       const contexto = {
-        stdin, publicar, forkProcess, workerPath, ambiente, fetchJev, instalacao, whisper, criarSessaoControle, registro,
+        stdin, stderr, publicar, forkProcess, workerPath, ambiente, fetchJev, instalacao, whisper, vozPiloto, criarSessaoControle, registro,
         cadastros, operador: operacoesMesa?.operador ?? operadorLocal, mesaOperacoes: operacoesMesa?.mesa, fabricaAcesso: operacoesMesa?.fabricaAcesso,
         sinalAbortar, solicitarSaidaAposPublicar, fachada, ator: contextoOperadorPiloto,
       };
