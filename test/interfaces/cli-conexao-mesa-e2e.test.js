@@ -30,7 +30,7 @@ async function preparar(t) {
     });
     banco.acesso.conceder(regra);
     // Equivale ao esquema anterior da reconstrução, com o cadastro e a ACL já preenchidos.
-    banco.db.exec("DROP TABLE conexao_mesa_local; DROP TABLE evento_etapa_local; UPDATE _soundcraft_identidade SET identidade = 'soundcraft-banco-local-v2', versao = 2; PRAGMA user_version = 2;");
+    banco.db.exec("DROP TABLE conexao_mesa_local; DROP TABLE evento_etapa_local; DROP TABLE patch_mesa_local; UPDATE _soundcraft_identidade SET identidade = 'soundcraft-banco-local-v2', versao = 2; PRAGMA user_version = 2;");
   } finally {
     banco.fechar();
   }
@@ -65,6 +65,8 @@ test("CLI persiste a conexão da mesa, lê pelo ID e preserva vínculos e ACL de
   const enderecoInicial = "127.0.0.1:" + await inicial.listen();
   const enderecoNovo = "127.0.0.1:" + await seguinte.listen();
   assert.equal((await chamar(consultar)).dados.estado, "nao_encontrado");
+  const patchVazio = await chamar(["instalacao", "patch", "consultar", "--mesa", alvo]);
+  assert.deepEqual(patchVazio.dados.patch, { mesa: alvo, revisao: 0, rotas: [] });
   assert.equal((await chamar(salvar(enderecoInicial, 0))).dados.conexao.revisao, 1);
   const antes = await chamar(ler);
   assert.equal(antes.codigo, 0);

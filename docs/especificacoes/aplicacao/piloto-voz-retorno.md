@@ -210,6 +210,14 @@ O teste de integração da CLI deve exercitar o executável pai, worker real, fo
 
 A conexão usa o fork fixado. O cancelamento durante a abertura segue bloqueado (SOUNDCRAFT-CONEXAO): o piloto não cancela conexões em `OPENING`; usa prazo e reinício do processo.
 
+### Sessão contínua de observação
+
+`mesa acompanhar --mesa ID --json` abre a conexão cadastrada e publica JSONL até `{"acao":"encerrar"}`, fim da entrada ou interrupção. A janela limitada de `observar` tem contrato próprio. A identidade inicial do operador segue o canal administrativo local da CLI.
+
+A sessão informa `conectada` com geração, `desatualizado` na perda da geração e registros `observado` para fader e mute dos 24 canais digitais de entrada e rotas reconhecidas. `{"acao":"consultar_estado"}` retorna um snapshot com os últimos valores e seu estado. Campos sem amostra na geração atual são desconhecidos ou desatualizados. O adapter aceita atualizações inbound de qualquer cliente observável pelo WebSocket e descarta callbacks de gerações anteriores. A nova conexão exige novas amostras. Ao encerrar, a CLI remove assinaturas e aguarda o término do worker com prazo limitado.
+
+A mesma sessão permite revisar e confirmar o [cadastro do patch observado](../dominio/mesa/roteamento-mesa.md#cadastro-do-patch-observado). Os valores operacionais de fader e mute são voláteis.
+
 ### Coleta da leitura para o aceite do M1
 
 O roteiro `scripts/coletar-leitura-m1.js` chama `observar` uma vez por fase explícita: `inicial`, `indisponivel` e `restabelecida`. Cada fase inicia um novo processo e recebe mesa, firmware, endereço, canal e AUX do operador. O JSON registra versão Git, instante, código de saída, status da conexão, observações, motivo e encerramento informados. Use um arquivo por fase. A fase de indisponibilidade separa ausência de observação atual e encerramento confirmado ou incerto. Inicial e restabelecida exigem os quatro campos observados e encerramento confirmado. O roteiro não prova uma reconexão dentro do mesmo processo e não altera o aceite do marco.

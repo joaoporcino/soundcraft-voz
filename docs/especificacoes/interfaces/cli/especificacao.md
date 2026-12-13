@@ -77,6 +77,8 @@ O operador local também pode editar a [topologia JSON da instalação](../../ap
 
 Nas sessões `simular-sessao` e `controlar-retorno`, a entrada JSONL `restaurar` usa a identidade do operador e a ACL do banco local. O [contrato de restauração do piloto](../../aplicacao/piloto-voz-retorno.md#restauração-administrativa) define o pedido, a concessão e as recusas.
 
+`mesa acompanhar --mesa ID --json` abre uma [sessão contínua](../../aplicacao/piloto-voz-retorno.md#sessão-contínua-de-observação) que recebe comandos JSONL em stdin para consultar estado, revisar e confirmar patch ou encerrar. `instalacao patch consultar --mesa ID` consulta o [cadastro do patch](../../dominio/mesa/roteamento-mesa.md#cadastro-do-patch-observado) por uma invocação separada.
+
 ### Compatibilidade do piloto
 
 O pacote expõe `soundcraft` como executável. No repositório, `npm run soundcraft -- COMANDO` invoca a mesma CLI. A entrada `node src/interfaces/cli-leitura.js` permanece disponível. Os caminhos `observar`, `simular-ajuste`, `simular-sessao` e `controlar-retorno` são registrados no catálogo. Eles preservam as opções existentes e usam JSON ou JSONL por padrão. `--json` explicita esse formato e `--texto` seleciona saída legível. Comandos novos usam texto por padrão, salvo contrato de compatibilidade. As opções globais de ajuda e formato pertencem à CLI e não entram no pedido tipado.

@@ -30,7 +30,7 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 80,5% (66/82)
+**Total em docs/** — 81% (68/84)
 
 O percentual conta entregas vinculadas com código e testes automatizados (nível `simulado` ou superior). Cada pasta conta uma vez as entregas vinculadas aos seus documentos e subpastas.
 
@@ -43,12 +43,12 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 81% (64/79)</summary>
+<summary>especificacoes/ — 81,5% (66/81)</summary>
 
 - [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 90,9% (10/11)
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
 - [verificacao-documental.md](especificacoes/verificacao-documental.md) — 66,7% (2/3)
-- **aplicacao/** — 85,3% (29/34)
+- **aplicacao/** — 85,7% (30/35)
   - [cadastro-instalacao.md](especificacoes/aplicacao/cadastro-instalacao.md) — 100% (1/1)
   - [casos-uso-equipamentos.md](especificacoes/aplicacao/casos-uso-equipamentos.md) — 100% (1/1)
   - [casos-uso-mesa-detalhados.md](especificacoes/aplicacao/casos-uso-mesa-detalhados.md) — 100% (4/4)
@@ -60,11 +60,11 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
   - [formato-caso-uso.md](especificacoes/aplicacao/formato-caso-uso.md) — Sem entrega vinculada
   - [jev-retorno-experimental.md](especificacoes/aplicacao/jev-retorno-experimental.md) — 100% (1/1)
   - [matriz-funcoes-ui24r.md](especificacoes/aplicacao/matriz-funcoes-ui24r.md) — Sem entrega vinculada
-  - [piloto-voz-retorno.md](especificacoes/aplicacao/piloto-voz-retorno.md) — 73,7% (14/19)
+  - [piloto-voz-retorno.md](especificacoes/aplicacao/piloto-voz-retorno.md) — 75% (15/20)
   - [retorno-texto-acl.md](especificacoes/aplicacao/retorno-texto-acl.md) — 100% (2/2)
   - **mesa/** — 100% (1/1)
     - [mute-contribuicoes.md](especificacoes/aplicacao/mesa/mute-contribuicoes.md) — 100% (1/1)
-- **dominio/** — 75% (18/24)
+- **dominio/** — 76% (19/25)
   - [formato.md](especificacoes/dominio/formato.md) — 100% (1/1)
   - [indice.md](especificacoes/dominio/indice.md) — Sem entrega vinculada
   - [inventario-metodos.md](especificacoes/dominio/inventario-metodos.md) — Sem entrega vinculada
@@ -89,7 +89,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [conexao-mesa.md](especificacoes/dominio/instalacao/conexao-mesa.md) — 100% (1/1)
     - [conexao-portas.md](especificacoes/dominio/instalacao/conexao-portas.md) — Sem entrega vinculada
     - [via-interna.md](especificacoes/dominio/instalacao/via-interna.md) — Sem entrega vinculada
-  - **mesa/** — 57,1% (4/7)
+  - **mesa/** — 66,7% (6/9)
     - [canal.md](especificacoes/dominio/mesa/canal.md) — Sem entrega vinculada
     - [colecao-configuracoes.md](especificacoes/dominio/mesa/colecao-configuracoes.md) — Sem entrega vinculada
     - [configuracao-salva.md](especificacoes/dominio/mesa/configuracao-salva.md) — Sem entrega vinculada
@@ -99,7 +99,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [preset.md](especificacoes/dominio/mesa/preset.md) — 0% (0/1)
     - [recursos-agrupamento.md](especificacoes/dominio/mesa/recursos-agrupamento.md) — Sem entrega vinculada
     - [referencia-preset-externo.md](especificacoes/dominio/mesa/referencia-preset-externo.md) — Sem entrega vinculada
-    - [roteamento-mesa.md](especificacoes/dominio/mesa/roteamento-mesa.md) — 0% (0/1)
+    - [roteamento-mesa.md](especificacoes/dominio/mesa/roteamento-mesa.md) — 66,7% (2/3)
     - [saida-digital.md](especificacoes/dominio/mesa/saida-digital.md) — Sem entrega vinculada
     - [vinculo-estereo.md](especificacoes/dominio/mesa/vinculo-estereo.md) — Sem entrega vinculada
     - **grupos/** — Sem entrega vinculada
@@ -144,10 +144,10 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [soundcraft-ui-ferramentas.md](especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md) — 100% (1/1)
     - [soundcraft-ui.md](especificacoes/integracoes/adapters/soundcraft-ui.md) — 64,3% (9/14)
     - [whisper.md](especificacoes/integracoes/adapters/whisper.md) — 100% (2/2)
-- **interfaces/** — 83,3% (5/6)
+- **interfaces/** — 87,5% (7/8)
   - [indice.md](especificacoes/interfaces/indice.md) — 66,7% (2/3)
-  - **cli/** — 100% (5/5)
-    - [especificacao.md](especificacoes/interfaces/cli/especificacao.md) — 100% (5/5)
+  - **cli/** — 100% (7/7)
+    - [especificacao.md](especificacoes/interfaces/cli/especificacao.md) — 100% (7/7)
 
 </details>
 

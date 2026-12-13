@@ -2,7 +2,7 @@
 nome: "Plano de execução"
 resumo: "Marcos, frentes em andamento, bloqueios e próximos passos da reconstrução, gerados a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-12"
+ultima_alteracao: "2026-12-13"
 links_referencia: ["estado/estado.json","estado/README.md","estado/entregas.md","suas-pendencias.md","arquitetura.md","historico/README.md"]
 ---
 
@@ -14,8 +14,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 | Marco | Entregas | Implementadas | Concluídas | Liberadas | Com rastreabilidade | Bloqueadas | Critérios aceitos |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| M1 | 28 | 22 | 0 | 0 | 16 | 1 | 0/6 |
-| M2 | 11 | 11 | 1 | 0 | 8 | 6 | 0/5 |
+| M1 | 29 | 23 | 0 | 0 | 17 | 1 | 0/6 |
+| M2 | 12 | 12 | 1 | 0 | 9 | 6 | 0/5 |
 | M3 | 11 | 10 | 0 | 0 | 2 | 0 | 0/5 |
 | M4 | 2 | 0 | 0 | 0 | 0 | 0 | 0/4 |
 
@@ -75,6 +75,7 @@ Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transc
 | [MESA-CAPACIDADE](estado/entregas.md#mesa-capacidade) | Avaliação de capacidade declarada da mesa | ci | bloqueado | Definir a fonte autorizada de capacidade por firmware, adapter e envio da Ui24R (PU-01). | PU-01 |
 | [SOUNDCRAFT-ESCOPO-ENVIO](estado/entregas.md#soundcraft-escopo-envio) | Resolução do conjunto de envios afetados por vínculos | ci | proximo | Conferir vínculo de canal, vínculo de AUX e modo do AUX no alvo autorizado de T5 (PU-10). | PU-10 |
 | [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | ci | pausado | Conferir a propagação dos vínculos e modo do AUX na mesa real (PU-10). | PU-10 |
+| [MESA-SESSAO-CONTINUA](estado/entregas.md#mesa-sessao-continua) | Sessão contínua de observação Soundcraft | simulado | proximo | Validar a sessão e o encerramento em CI antes de incluir o acompanhamento em um ensaio autorizado. |  |
 | [SOUNDCRAFT-FADER-ENVIO](estado/entregas.md#soundcraft-fader-envio) | Fader absoluto de envio AUX pelo adapter | ci | proximo | Aprovar declaração de capacidade (PU-01), confirmar escala e precisão (PU-12) e executar T5/T6 autorizados com outra conexão para observar a restauração (PU-19). | PU-01, PU-12, PU-19 |
 | [PILOTO-TRAVAS](estado/entregas.md#piloto-travas) | Travas de passo, teto, frequência e desfazer | ci | proximo | No T10 autorizado, confirmar frequência, alvo, escala, escopo e restauração pelo operador observada por outra conexão (PU-12, PU-19). | PU-12, PU-19 |
 | [PILOTO-DIAG-USB](estado/entregas.md#piloto-diag-usb) | Diagnóstico da captura USB multicanal | ci | proximo | Listar entradas ASIO e executar o diagnóstico T2 para os pares de entrada e via dos músicos. Validar origem e latência na captura autorizada (PU-17, PU-21). | PU-17, PU-21 |
@@ -118,6 +119,7 @@ A aplicação registra operações tipadas de mute e fader de canal e envio. A C
 | [INTERFACE-DISPATCH](estado/entregas.md#interface-dispatch) | Despachante de operações das interfaces | ci | pausado |
 | [MESA-MUTE-CONTRIBUICOES](estado/entregas.md#mesa-mute-contribuicoes) | Mute de um canal nas mixagens selecionadas | simulado | proximo |
 | [GESTAO-CADASTROS-CLI](estado/entregas.md#gestao-cadastros-cli) | Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI | ci | pausado |
+| [MESA-PATCH-CADASTRO](estado/entregas.md#mesa-patch-cadastro) | Cadastro confirmado do patch observado | simulado | proximo |
 
 ### M3 — Comando por texto interpretado por LLM (proximo)
 

@@ -2,12 +2,12 @@
 nome: "Roteamento da mesa"
 resumo: "Modelo de domínio proposto para roteamento da mesa."
 status: "em_construcao"
-ultima_alteracao: "2026-11-30"
+ultima_alteracao: "2026-12-13"
 links_referencia: ["equipamento-mesa.md"]
 ---
 ## Situação atual
 
-- Entregas: SOUNDCRAFT-FX-PATCH-MATRIZ
+- Entregas: SOUNDCRAFT-FX-PATCH-MATRIZ, MESA-PATCH-CADASTRO
 
 # Roteamento da mesa
 
@@ -62,6 +62,31 @@ Um roteamento relaciona pontos de sinal compatíveis. Exemplos: porta física de
 }
 ```
 
+## Cadastro do patch observado
+
+O recorte Ui24R usa números de 1 para cima na fronteira da aplicação. Uma rota de `entrada` liga um destino digital de 1 a 24 a uma origem física de 1 a 20. Uma rota de `aux` liga um destino físico de 1 a 10 a uma origem AUX digital de 1 a 10. `origem: null` representa ausência de rota indicada pelo equipamento. Origem de outro tipo, chave ausente ou valor malformado deixa o destino indisponível para cadastro e preserva eventual rota cadastrada. Uma origem pode alimentar mais de um destino.
+
+```json
+{
+  "formato": "soundcraft.entidade.v1",
+  "id": "modelo.patch_mesa_cadastrado",
+  "estado": "proposto",
+  "fonte": "docs/especificacoes/dominio/mesa/roteamento-mesa.md",
+  "campos": [
+    {"nome": "mesa", "tipo": "identificador", "restricoes": "Obrigatório. ID estável de equipamento de mesa ativo. Chave de um patch por mesa."},
+    {"nome": "revisao", "tipo": "inteiro", "restricoes": "Obrigatório. Avança após gravação. Revisão 0 representa ausência de cadastro na consulta."},
+    {"nome": "rotas", "tipo": "lista de objetos", "restricoes": "Obrigatória. Campos tipo (entrada ou aux), destino (inteiro) e origem (inteiro ou nulo). O par tipo e destino é único. Uma origem nula registra desligamento explícito. Os limites são definidos pelo recorte Ui24R acima."}
+  ],
+  "referencias_entidades": ["modelo.equipamento_mesa", "modelo.roteamento_mesa", "modelo.conexao_mesa"]
+}
+```
+
+O adapter identifica as chaves de fonte `i.N.src` e `hwoutaux.N.src` no protocolo da Ui24R. `hw.N` e `a.N` indicam as origens admitidas, respectivamente. `none` e valor vazio representam desligamento explícito no recorte. Os demais formatos não integram este cadastro. Número igual entre origem e destino não é pressuposto.
+
+`instalacao patch consultar --mesa ID` lê a revisão e as rotas persistidas. Em `mesa acompanhar`, `{"acao":"revisar_patch"}` mostra a diferença entre rotas cadastradas e as disponíveis na geração atual. Para gravar, envie `{"acao":"confirmar_patch","proposta":"ID"}` com a proposta emitida pela mesma sessão. A ação exige operador local e uma proposta ainda atual. O patch observado deve continuar na mesma geração e revisão de observação. O SQLite confere revisões do patch e da conexão no início da escrita. Uma mudança, desconexão ou confirmação vencida exige nova revisão. Campos operacionais como fader e mute não modificam a revisão de patch.
+
+O schema guarda por ID de mesa e revisão o conjunto validado de rotas confirmadas. Alterações preservam destinos desconhecidos. A migração para v5 ocorre na primeira gravação válida do patch, dentro da transação. A leitura de um banco v2 a v4 retorna revisão zero quando não há cadastro. Falha ou recusa preservam o último cadastro.
+
 ## Ciclo de vida, ressincronização e invalidação
 
 
@@ -69,4 +94,4 @@ Estado observado da mesa é uma projeção em memória: após reinício/desconex
 
 ## Métodos de domínio propostos
 
-O método no contrato compara apenas extremos declarados da relação; não valida compatibilidade de tipos, direção, capacidade nem patch instalado. Não há base suficiente para propor um validador de compatibilidade até que o contrato de pontos de sinal e a matriz de capacidade definam esses aspectos. Nenhuma operação foi implementada ou liberada por este registro. O método não persiste nem envia comandos.
+O método no contrato compara apenas extremos declarados da relação; não valida compatibilidade de tipos, direção, capacidade nem patch instalado. Não há base suficiente para propor um validador de compatibilidade até que o contrato de pontos de sinal e a matriz de capacidade definam esses aspectos. Esse método proposto é independente do cadastro de patch acima. O método não persiste nem envia comandos.

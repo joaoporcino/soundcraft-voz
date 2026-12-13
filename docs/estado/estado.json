@@ -1,6 +1,6 @@
 {
   "formato": "soundcraft.estado.v1",
-  "atualizado_em": "2026-12-12",
+  "atualizado_em": "2026-12-13",
   "limite_em_andamento": 3,
   "marcos": [
     {
@@ -67,6 +67,7 @@
         "MESA-CAPACIDADE",
         "SOUNDCRAFT-ESCOPO-ENVIO",
         "SOUNDCRAFT-TOPOLOGIA",
+        "MESA-SESSAO-CONTINUA",
         "SOUNDCRAFT-FADER-ENVIO",
         "PILOTO-TRAVAS",
         "PILOTO-DIAG-USB",
@@ -130,7 +131,8 @@
         "EXECUTOR-MUTE-ENVIO",
         "INTERFACE-DISPATCH",
         "MESA-MUTE-CONTRIBUICOES",
-        "GESTAO-CADASTROS-CLI"
+        "GESTAO-CADASTROS-CLI",
+        "MESA-PATCH-CADASTRO"
       ]
     },
     {
@@ -340,7 +342,8 @@
       "testes": [
         "test/integracoes/projecao-observacoes-mesa.test.js",
         "test/integracoes/adapters/soundcraft-ui-observacoes.test.js",
-        "test/integracoes/adapters/soundcraft-ui-biblioteca.test.js"
+        "test/integracoes/adapters/soundcraft-ui-biblioteca.test.js",
+        "test/interfaces/cli-observacao-patch-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -397,6 +400,19 @@
             {
               "arquivo": "test/integracoes/projecao-observacoes-mesa.test.js",
               "cenario": "projeção com gerações sequenciais recusa identificadores antigos sem perder atualidade"
+            }
+          ]
+        },
+        {
+          "id": "FONTE-COM-ROTAS-DA-GERACAO-ATUAL",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#sessão-contínua-de-observação",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-observacoes.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-observacao-patch-e2e.test.js",
+              "cenario": "sessão contínua recebe mudanças do segundo cliente, reconecta e encerra sem ajustes próprios"
             }
           ]
         }
@@ -1612,7 +1628,8 @@
       "andamento": "bloqueado",
       "spec": [
         "docs/arquitetura.md",
-        "docs/especificacoes/dominio/eventos/etapa.md"
+        "docs/especificacoes/dominio/eventos/etapa.md",
+        "docs/especificacoes/dominio/mesa/roteamento-mesa.md"
       ],
       "codigo": [
         "src/integracoes/banco-local-sqlite.js",
@@ -1623,7 +1640,8 @@
         "test/integracoes/banco-local-sqlite.test.js",
         "test/integracoes/sqlite-indices-unicos.test.js",
         "test/interfaces/cli-conexao-mesa-e2e.test.js",
-        "test/interfaces/cli-etapas-evento-e2e.test.js"
+        "test/interfaces/cli-etapas-evento-e2e.test.js",
+        "test/interfaces/cli-observacao-patch-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -1699,6 +1717,19 @@
             {
               "arquivo": "test/interfaces/cli-etapas-evento-e2e.test.js",
               "cenario": "falha na revisão da etapa desfaz migração e escrita do cadastro"
+            }
+          ]
+        },
+        {
+          "id": "MIGRACAO-ATOMICA-PARA-PATCH",
+          "secao": "docs/especificacoes/dominio/mesa/roteamento-mesa.md#cadastro-do-patch-observado",
+          "codigo": [
+            "src/integracoes/banco-local-sqlite.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-observacao-patch-e2e.test.js",
+              "cenario": "falha na gravação do patch reverte a migração e mantém a configuração anterior"
             }
           ]
         }
@@ -2554,7 +2585,8 @@
         "test/scripts/coletar-leitura-m1.test.js",
         "test/interfaces/cli-conexao-mesa-e2e.test.js",
         "test/interfaces/cli-instalacao-e2e.test.js",
-        "test/interfaces/cli-etapas-evento-e2e.test.js"
+        "test/interfaces/cli-etapas-evento-e2e.test.js",
+        "test/interfaces/cli-observacao-patch-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -2839,6 +2871,24 @@
             {
               "arquivo": "test/interfaces/cli-etapas-evento-e2e.test.js",
               "cenario": "troca simulada usa posições explícitas, tenta após falha e mantém a última etapa confirmada"
+            }
+          ]
+        },
+        {
+          "id": "CLI-ACOMPANHA-MESA-E-PATCH",
+          "secao": "docs/especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial",
+          "codigo": [
+            "src/interfaces/cli-leitura.js",
+            "src/aplicacao/catalogo-operacoes-piloto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-observacao-patch-e2e.test.js",
+              "cenario": "sessão contínua recebe mudanças do segundo cliente, reconecta e encerra sem ajustes próprios"
+            },
+            {
+              "arquivo": "test/interfaces/cli-observacao-patch-e2e.test.js",
+              "cenario": "patch revisado só é salvo após confirmação atual e preserva rotas desconhecidas no SQLite"
             }
           ]
         }
@@ -5698,7 +5748,8 @@
         "test/aplicacao/perfis-iniciais.test.js",
         "test/interfaces/cli-conexao-mesa-e2e.test.js",
         "test/interfaces/cli-administracao-acl-e2e.test.js",
-        "test/interfaces/cli-etapas-evento-e2e.test.js"
+        "test/interfaces/cli-etapas-evento-e2e.test.js",
+        "test/interfaces/cli-observacao-patch-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -5809,6 +5860,19 @@
               "cenario": "falha na revisão da etapa desfaz migração e escrita do cadastro"
             }
           ]
+        },
+        {
+          "id": "CONSULTA-DE-PATCH-PELA-CLI",
+          "secao": "docs/especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial",
+          "codigo": [
+            "src/aplicacao/catalogo-gestao-cadastros.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-observacao-patch-e2e.test.js",
+              "cenario": "patch revisado só é salvo após confirmação atual e preserva rotas desconhecidas no SQLite"
+            }
+          ]
         }
       ]
     },
@@ -5878,6 +5942,129 @@
       "criterio_promocao": "Executar o CI em Windows e Linux e conferir cadastro e leitura pelo ID na Ui24R autorizada (PU-01).",
       "pendencias_usuario": [
         "PU-01"
+      ]
+    },
+    {
+      "id": "MESA-SESSAO-CONTINUA",
+      "titulo": "Sessão contínua de observação Soundcraft",
+      "area": "mesa",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "depende_de": [
+        "MESA-CONEXAO-CADASTRO",
+        "SOUNDCRAFT-OBSERVACOES",
+        "SOUNDCRAFT-TOPOLOGIA"
+      ],
+      "spec": [
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
+        "docs/especificacoes/interfaces/cli/especificacao.md"
+      ],
+      "proximo_passo": "Validar a sessão e o encerramento em CI antes de incluir o acompanhamento em um ensaio autorizado.",
+      "codigo": [
+        "src/aplicacao/sessao-estado-mesa.js",
+        "src/integracoes/adapters/soundcraft-ui-observacao-continua.js",
+        "src/interfaces/cli-observacao-continua-worker.js",
+        "src/interfaces/cli-observacao-continua.js"
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-13",
+          "descricao": "A CLI recebeu fader e mute de um segundo cliente do simulador após a leitura inicial. Queda invalidou a geração, a reconexão recebeu novos valores e o encerramento liberou a sessão. A projeção também recusou mensagens atrasadas.",
+          "ref": "test/interfaces/cli-observacao-patch-e2e.test.js"
+        }
+      ],
+      "limitacoes": [
+        "Acompanha fader, mute e os destinos de patch de entrada e AUX definidos no recorte Ui24R."
+      ],
+      "criterio_promocao": "CI em Windows e Linux com atualização externa, queda, reconexão e encerramento.",
+      "testes": [
+        "test/interfaces/cli-observacao-patch-e2e.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "SESSAO-CONTINUA-COM-RECONEXAO",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#sessão-contínua-de-observação",
+          "codigo": [
+            "src/aplicacao/sessao-estado-mesa.js",
+            "src/integracoes/adapters/soundcraft-ui-observacao-continua.js",
+            "src/interfaces/cli-observacao-continua-worker.js",
+            "src/interfaces/cli-observacao-continua.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-observacao-patch-e2e.test.js",
+              "cenario": "sessão contínua recebe mudanças do segundo cliente, reconecta e encerra sem ajustes próprios"
+            },
+            {
+              "arquivo": "test/interfaces/cli-observacao-patch-e2e.test.js",
+              "cenario": "eventos atrasados da geração anterior não revalidam fader nem patch"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "MESA-PATCH-CADASTRO",
+      "titulo": "Cadastro confirmado do patch observado",
+      "area": "instalacao",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "depende_de": [
+        "MESA-SESSAO-CONTINUA",
+        "BANCO-LOCAL-ARQUIVO"
+      ],
+      "spec": [
+        "docs/especificacoes/dominio/mesa/roteamento-mesa.md",
+        "docs/especificacoes/interfaces/cli/especificacao.md"
+      ],
+      "proximo_passo": "Validar a confirmação e o schema v5 em CI; conferir a interoperabilidade de leitura do patch em sessão autorizada antes de atualizar o cadastro da igreja.",
+      "codigo": [
+        "src/dominio/mesa/patch-mesa.js",
+        "src/integracoes/repositorio-patch-mesa-sqlite.js",
+        "src/aplicacao/cadastrar-patch-observado.js"
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-13",
+          "descricao": "Pela CLI, revisão sem escrita, recusa por proposta vencida e conflito de revisão do patch ou da conexão, gravação em SQLite, consulta em novo processo e preservação de destinos desconhecidos. Falha injetada desfez a primeira migração.",
+          "ref": "test/interfaces/cli-observacao-patch-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-13",
+          "descricao": "Na suíte concorrente, o teste de rollback não recebeu a recusa esperada. Ele revisava após o primeiro AUX e podia confirmar enquanto novas rotas do dump ainda chegavam. O cenário passou a aguardar as chaves iniciais conhecidas da fixture e a relatar os últimos estados em caso de timeout.",
+          "ref": "test/interfaces/cli-observacao-patch-e2e.test.js"
+        }
+      ],
+      "limitacoes": [
+        "Origens USB, line, FX e matriz ficam fora do cadastro. A ligação de portas externas da medusa e de pessoas permanece um cadastro próprio."
+      ],
+      "criterio_promocao": "CI em Windows e Linux com a confirmação, a recusa de propostas vencidas e o rollback da migração.",
+      "testes": [
+        "test/interfaces/cli-observacao-patch-e2e.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "CONFIRMACAO-DO-PATCH-OBSERVADO",
+          "secao": "docs/especificacoes/dominio/mesa/roteamento-mesa.md#cadastro-do-patch-observado",
+          "codigo": [
+            "src/dominio/mesa/patch-mesa.js",
+            "src/integracoes/repositorio-patch-mesa-sqlite.js",
+            "src/aplicacao/cadastrar-patch-observado.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-observacao-patch-e2e.test.js",
+              "cenario": "patch revisado só é salvo após confirmação atual e preserva rotas desconhecidas no SQLite"
+            },
+            {
+              "arquivo": "test/interfaces/cli-observacao-patch-e2e.test.js",
+              "cenario": "falha na gravação do patch reverte a migração e mantém a configuração anterior"
+            }
+          ]
+        }
       ]
     }
   ],

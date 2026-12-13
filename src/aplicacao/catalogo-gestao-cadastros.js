@@ -81,6 +81,13 @@ export function criarCatalogoGestaoCadastros() {
       alvoAcl, ['alterada', 'inalterada'], (b, v, { operador }) => administrarConcessoesLocais(b, operador, 'conceder', v)),
     operacao('acl_revogar', ['acl', 'revogar'], 'Revoga uma concessão exata no evento atual.',
       alvoAcl, ['alterada', 'inalterada'], (b, v, { operador }) => administrarConcessoesLocais(b, operador, 'revogar', v)),
+    operacao('patch_mesa_consultar', ['instalacao', 'patch', 'consultar'], 'Consulta o patch persistido da mesa.',
+      [mesa], 'lido', (b, v) => {
+        try {
+          const patch = b.patchMesa.consultar(v.mesa);
+          return patch && { patch };
+        } catch { return { estado: 'recusado', motivo: 'falha_consulta' }; }
+      }),
     operacao('conexao_mesa_consultar', ['instalacao', 'conexao', 'consultar'], 'Consulta a conexão de rede cadastrada para a mesa.',
       [mesa], 'lido', (b, v) => {
         let conexao;

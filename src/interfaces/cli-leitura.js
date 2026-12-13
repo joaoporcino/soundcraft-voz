@@ -7,6 +7,7 @@ import {
   executarCliSessao, executarCliSimulacao, executarCliValidacao,
 } from "./cli-piloto.js";
 import { criarCliCatalogo } from "./cli-catalogo.js";
+import { executarCliObservacaoContinua } from "./cli-observacao-continua.js";
 import { executarCliSimulacaoEtapa } from "./cli-simulacao-etapa.js";
 import {
   executarCliConsultaInstalacao, executarCliConsultarEscolha, executarCliEscolherRetorno,
@@ -31,7 +32,7 @@ const PRAZO_SAIDA_MS = 1000;
 const TAMANHO_MAXIMO_RESPOSTA = 65_536;
 
 const catalogoPiloto = criarCatalogoOperacoesPiloto({
-  observar: observarMesa, validarConfig: executarCliValidacao, simularAjuste: executarCliSimulacao,
+  observar: observarMesa, acompanharMesa: executarCliObservacaoContinua, validarConfig: executarCliValidacao, simularAjuste: executarCliSimulacao,
   simularSessao: executarCliSessao, controlarRetorno: executarCliControle,
   testarJevRetorno: executarCliExperimentoJev,
   interpretarRetorno: executarCliRetornoTexto,

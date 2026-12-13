@@ -62,7 +62,7 @@ export function criarFonteObservacoesCanalSoundcraft(dependencias) {
   if (dependencias === null || typeof dependencias !== "object" || Array.isArray(dependencias)) {
     throw new TypeError("dependencias_invalidas");
   }
-  const { conn, projecao, gerarGeracao, agora } = dependencias;
+  const { conn, projecao, gerarGeracao, agora, receberOutraMensagem } = dependencias;
   const alvosPorIndice = copiarMapeamento(dependencias.alvosPorIndice);
   if (!conn || !conn.inbound$ || typeof conn.inbound$.subscribe !== "function"
     || !conn.status$ || typeof conn.status$.subscribe !== "function"
@@ -114,7 +114,10 @@ export function criarFonteObservacoesCanalSoundcraft(dependencias) {
     const sequenciaGeracao = sequenciaGeracaoAtiva;
     if (encerrada || geracaoAtiva !== geracao || sequenciaGeracao !== sequenciaStatus) return;
     const decodificada = decodificar(mensagem);
-    if (!decodificada) return;
+    if (!decodificada) {
+      receberOutraMensagem?.(geracao, mensagem);
+      return;
+    }
     const alvo = alvosPorIndice.get(decodificada.indice);
     if (!alvo) return;
 

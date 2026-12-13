@@ -42,7 +42,7 @@ function operacaoEdicaoInstalacao(id, caminho, descricao, parametros, editar) {
 }
 
 export function criarCatalogoOperacoesPiloto({
-  observar, validarConfig, simularAjuste, simularSessao, controlarRetorno, testarJevRetorno, erroUsoObservacao,
+  observar, acompanharMesa, validarConfig, simularAjuste, simularSessao, controlarRetorno, testarJevRetorno, erroUsoObservacao,
   registrarInstalacao, lerInstalacao, opcoesRetorno, simularTrocaEtapa,
   registrarMusico, escolherRetorno, consultarEscolha,
   transcreverAudio, interpretarRetorno, consultarRegistro,
@@ -66,6 +66,10 @@ export function criarCatalogoOperacoesPiloto({
       parametro("aux", "inteiro", "Número do AUX.", { minimo: 1, maximo: 10, formato: inteiroCanonico }),
       parametro("prazo-ms", "inteiro", "Janela de observação em milissegundos.", prazo),
     ], observar, { ...SAIDA_LEGADA, erroUsoLegado: erroUsoObservacao }),
+    operacaoPiloto("acompanhar_mesa", ["mesa", "acompanhar"],
+      "Observa a mesa e recebe comandos JSONL de consulta e cadastro do patch.", [
+        parametro("mesa", "texto", "ID da mesa com conexão cadastrada."),
+      ], acompanharMesa, { formatoPadrao: "json" }),
     operacaoPiloto("validar_config_retorno_piloto", "validar-config",
       "Confere o arquivo local para a sessão de controle, sem rede.", [config], validarConfig),
     operacaoPiloto("simular_ajuste_retorno_piloto", "simular-ajuste", "Simula um ajuste de nível do retorno.", [

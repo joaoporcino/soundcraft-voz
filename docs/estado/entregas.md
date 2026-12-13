@@ -2,7 +2,7 @@
 nome: "Entregas"
 resumo: "Todas as entregas com nível, evidências, limitações e próximos passos, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-12"
+ultima_alteracao: "2026-12-13"
 links_referencia: ["estado.json","README.md","../plano-de-execucao.md"]
 ---
 
@@ -21,6 +21,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [MESA-FADER-ENVIO-SIMULADO](#mesa-fader-envio-simulado) | Fader de envio simulado com limites por capacidade | ci | pausado |
 | [MESA-MUTE-CONTRIBUICOES](#mesa-mute-contribuicoes) | Mute de um canal nas mixagens selecionadas | simulado | proximo |
 | [MESA-PREPOS-SIMULADO](#mesa-prepos-simulado) | Pré/pós-fader de envio simulado | ci | pausado |
+| [MESA-SESSAO-CONTINUA](#mesa-sessao-continua) | Sessão contínua de observação Soundcraft | simulado | proximo |
 | [MESA-SIMULADA](#mesa-simulada) | Mesa simulada de mute | ci | pausado |
 | [MESA-UI-WS-SIMULADA](#mesa-ui-ws-simulada) | Mesa Ui simulada por WebSocket com estado e persistência | ci | pausado |
 | [PILOTO-MUTE-FALA](#piloto-mute-fala) | Mute enquanto fala, com watchdog | proposto | pausado |
@@ -124,6 +125,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [CADASTRO-INSTALACAO-JSON](#cadastro-instalacao-json) | Cadastro, consulta e edição da instalação em JSON | simulado | bloqueado |
 | [INSTALADOR](#instalador) | Instalador e banco inicial vazio | proposto | pausado |
 | [MESA-CONEXAO-CADASTRO](#mesa-conexao-cadastro) | Cadastro local da conexão de rede da mesa | simulado | proximo |
+| [MESA-PATCH-CADASTRO](#mesa-patch-cadastro) | Cadastro confirmado do patch observado | simulado | proximo |
 
 ### Área infra
 
@@ -225,6 +227,22 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Ponto de processamento e variantes fora do recorte
 - **Critério de promoção:** ser exigido por um marco e ligado a SOUNDCRAFT-PONTOS-ENVIO, ou descartado
 - **Próximo passo:** Nenhuma ação imediata
+
+### MESA-SESSAO-CONTINUA
+
+- **Título:** Sessão contínua de observação Soundcraft
+- **Nível/andamento:** simulado / proximo
+- **Depende de:** MESA-CONEXAO-CADASTRO, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-TOPOLOGIA
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
+- **Código:** [src/aplicacao/sessao-estado-mesa.js](../../src/aplicacao/sessao-estado-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacao-continua.js](../../src/integracoes/adapters/soundcraft-ui-observacao-continua.js), [src/interfaces/cli-observacao-continua-worker.js](../../src/interfaces/cli-observacao-continua-worker.js), [src/interfaces/cli-observacao-continua.js](../../src/interfaces/cli-observacao-continua.js)
+- **Testes:** [test/interfaces/cli-observacao-patch-e2e.test.js](../../test/interfaces/cli-observacao-patch-e2e.test.js)
+- **Critérios rastreados:** [SESSAO-CONTINUA-COM-RECONEXAO](../especificacoes/aplicacao/piloto-voz-retorno.md#sess%C3%A3o-cont%C3%ADnua-de-observa%C3%A7%C3%A3o)
+- **Evidências:**
+  - 2026-12-13 — teste_local: A CLI recebeu fader e mute de um segundo cliente do simulador após a leitura inicial. Queda invalidou a geração, a reconexão recebeu novos valores e o encerramento liberou a sessão. A projeção também recusou mensagens atrasadas. (`test/interfaces/cli-observacao-patch-e2e.test.js`)
+- **Limitações:**
+  - Acompanha fader, mute e os destinos de patch de entrada e AUX definidos no recorte Ui24R.
+- **Critério de promoção:** CI em Windows e Linux com atualização externa, queda, reconexão e encerramento.
+- **Próximo passo:** Validar a sessão e o encerramento em CI antes de incluir o acompanhamento em um ensaio autorizado.
 
 ### MESA-SIMULADA
 
@@ -458,8 +476,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** SOUNDCRAFT-FORK-EMPACOTAMENTO
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/integracoes/porta-mesa.md](../especificacoes/integracoes/porta-mesa.md), [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
 - **Código:** [src/integracoes/projecao-observacoes-mesa.js](../../src/integracoes/projecao-observacoes-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacoes.js](../../src/integracoes/adapters/soundcraft-ui-observacoes.js), [src/integracoes/registro-geracoes.js](../../src/integracoes/registro-geracoes.js)
-- **Testes:** [test/integracoes/projecao-observacoes-mesa.test.js](../../test/integracoes/projecao-observacoes-mesa.test.js), [test/integracoes/adapters/soundcraft-ui-observacoes.test.js](../../test/integracoes/adapters/soundcraft-ui-observacoes.test.js), [test/integracoes/adapters/soundcraft-ui-biblioteca.test.js](../../test/integracoes/adapters/soundcraft-ui-biblioteca.test.js)
-- **Critérios rastreados:** [GERACAO-SEQUENCIAL-SEM-REGRESSAO](../especificacoes/aplicacao/piloto-voz-retorno.md#composi%C3%A7%C3%A3o-inicial-de-leitura)
+- **Testes:** [test/integracoes/projecao-observacoes-mesa.test.js](../../test/integracoes/projecao-observacoes-mesa.test.js), [test/integracoes/adapters/soundcraft-ui-observacoes.test.js](../../test/integracoes/adapters/soundcraft-ui-observacoes.test.js), [test/integracoes/adapters/soundcraft-ui-biblioteca.test.js](../../test/integracoes/adapters/soundcraft-ui-biblioteca.test.js), [test/interfaces/cli-observacao-patch-e2e.test.js](../../test/interfaces/cli-observacao-patch-e2e.test.js)
+- **Critérios rastreados:** [GERACAO-SEQUENCIAL-SEM-REGRESSAO](../especificacoes/aplicacao/piloto-voz-retorno.md#composi%C3%A7%C3%A3o-inicial-de-leitura), [FONTE-COM-ROTAS-DA-GERACAO-ATUAL](../especificacoes/aplicacao/piloto-voz-retorno.md#sess%C3%A3o-cont%C3%ADnua-de-observa%C3%A7%C3%A3o)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux no commit 48d6d06 (fonte de observações) ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46222509580](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46222509580))
   - 2026-11-29 — ci: CI em Windows e Linux no commit 722fc90 (biblioteca 7.0.3 com WebSocket falso) ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46223430252](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46223430252))
@@ -667,10 +685,10 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 - **Título:** Banco local SQLite em arquivo
 - **Nível/andamento:** ci / bloqueado
-- **Especificação:** [docs/arquitetura.md](../arquitetura.md), [docs/especificacoes/dominio/eventos/etapa.md](../especificacoes/dominio/eventos/etapa.md)
+- **Especificação:** [docs/arquitetura.md](../arquitetura.md), [docs/especificacoes/dominio/eventos/etapa.md](../especificacoes/dominio/eventos/etapa.md), [docs/especificacoes/dominio/mesa/roteamento-mesa.md](../especificacoes/dominio/mesa/roteamento-mesa.md)
 - **Código:** [src/integracoes/banco-local-sqlite.js](../../src/integracoes/banco-local-sqlite.js), [src/integracoes/conexoes-sqlite-aprovadas.js](../../src/integracoes/conexoes-sqlite-aprovadas.js), [src/integracoes/sqlite-indices-unicos.js](../../src/integracoes/sqlite-indices-unicos.js)
-- **Testes:** [test/integracoes/banco-local-sqlite.test.js](../../test/integracoes/banco-local-sqlite.test.js), [test/integracoes/sqlite-indices-unicos.test.js](../../test/integracoes/sqlite-indices-unicos.test.js), [test/interfaces/cli-conexao-mesa-e2e.test.js](../../test/interfaces/cli-conexao-mesa-e2e.test.js), [test/interfaces/cli-etapas-evento-e2e.test.js](../../test/interfaces/cli-etapas-evento-e2e.test.js)
-- **Critérios rastreados:** [CONEXAO-MESA-MIGRACAO-TRANSACIONAL](../arquitetura.md#sele%C3%A7%C3%A3o-de-adapters-por-configura%C3%A7%C3%A3o), [MIGRACAO-ATOMICA-PARA-ETAPAS](../especificacoes/dominio/eventos/etapa.md#cadastro-local-da-etapa)
+- **Testes:** [test/integracoes/banco-local-sqlite.test.js](../../test/integracoes/banco-local-sqlite.test.js), [test/integracoes/sqlite-indices-unicos.test.js](../../test/integracoes/sqlite-indices-unicos.test.js), [test/interfaces/cli-conexao-mesa-e2e.test.js](../../test/interfaces/cli-conexao-mesa-e2e.test.js), [test/interfaces/cli-etapas-evento-e2e.test.js](../../test/interfaces/cli-etapas-evento-e2e.test.js), [test/interfaces/cli-observacao-patch-e2e.test.js](../../test/interfaces/cli-observacao-patch-e2e.test.js)
+- **Critérios rastreados:** [CONEXAO-MESA-MIGRACAO-TRANSACIONAL](../arquitetura.md#sele%C3%A7%C3%A3o-de-adapters-por-configura%C3%A7%C3%A3o), [MIGRACAO-ATOMICA-PARA-ETAPAS](../especificacoes/dominio/eventos/etapa.md#cadastro-local-da-etapa), [MIGRACAO-ATOMICA-PARA-PATCH](../especificacoes/dominio/mesa/roteamento-mesa.md#cadastro-do-patch-observado)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Criação exclusiva, recusa de arquivo existente, reabertura, integridade e rollback em arquivos temporários
@@ -1265,8 +1283,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** INTERFACE-DISPATCH, BANCO-LOCAL-ARQUIVO
 - **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/aplicacao/catalogo-gestao-cadastros.js](../../src/aplicacao/catalogo-gestao-cadastros.js), [src/integracoes/exclusao-cadastros-sqlite.js](../../src/integracoes/exclusao-cadastros-sqlite.js), [src/integracoes/inativos-sqlite.js](../../src/integracoes/inativos-sqlite.js)
-- **Testes:** [test/interfaces/cli-gestao-cadastros-e2e.test.js](../../test/interfaces/cli-gestao-cadastros-e2e.test.js), [test/interfaces/cli-gestao-executavel-e2e.test.js](../../test/interfaces/cli-gestao-executavel-e2e.test.js), [test/interfaces/cli-gestao-acl-e2e.test.js](../../test/interfaces/cli-gestao-acl-e2e.test.js), [test/aplicacao/perfis-iniciais.test.js](../../test/aplicacao/perfis-iniciais.test.js), [test/interfaces/cli-conexao-mesa-e2e.test.js](../../test/interfaces/cli-conexao-mesa-e2e.test.js), [test/interfaces/cli-administracao-acl-e2e.test.js](../../test/interfaces/cli-administracao-acl-e2e.test.js), [test/interfaces/cli-etapas-evento-e2e.test.js](../../test/interfaces/cli-etapas-evento-e2e.test.js)
-- **Critérios rastreados:** [ADMINISTRACAO-DA-CONEXAO-DA-MESA](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [ADMINISTRACAO-DE-CONCESSOES-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [CADASTRO-DE-ETAPAS-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial)
+- **Testes:** [test/interfaces/cli-gestao-cadastros-e2e.test.js](../../test/interfaces/cli-gestao-cadastros-e2e.test.js), [test/interfaces/cli-gestao-executavel-e2e.test.js](../../test/interfaces/cli-gestao-executavel-e2e.test.js), [test/interfaces/cli-gestao-acl-e2e.test.js](../../test/interfaces/cli-gestao-acl-e2e.test.js), [test/aplicacao/perfis-iniciais.test.js](../../test/aplicacao/perfis-iniciais.test.js), [test/interfaces/cli-conexao-mesa-e2e.test.js](../../test/interfaces/cli-conexao-mesa-e2e.test.js), [test/interfaces/cli-administracao-acl-e2e.test.js](../../test/interfaces/cli-administracao-acl-e2e.test.js), [test/interfaces/cli-etapas-evento-e2e.test.js](../../test/interfaces/cli-etapas-evento-e2e.test.js), [test/interfaces/cli-observacao-patch-e2e.test.js](../../test/interfaces/cli-observacao-patch-e2e.test.js)
+- **Critérios rastreados:** [ADMINISTRACAO-DA-CONEXAO-DA-MESA](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [ADMINISTRACAO-DE-CONCESSOES-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [CADASTRO-DE-ETAPAS-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [CONSULTA-DE-PATCH-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial)
 - **Evidências:**
   - 2026-12-08 — teste_local: 17 operações no catálogo comum com exposição na CLI sobre o banco local em arquivo: cadastrar e consultar dos cinco cadastros, atualizar nome, associar opções, adicionar integrante, selecionar e excluir equipe e evento, persistência após reabertura, recusas sem alterar dados, negação sem operador e código 2; 7 e2e
   - 2026-12-08 — teste_local: Executável soundcraft em subprocesso com SOUNDCRAFT_BANCO e SOUNDCRAFT_OPERADOR: criação explícita do banco, cadastro e consulta em invocações separadas, banco ausente não criado sem SOUNDCRAFT_BANCO_CRIAR, negação sem operador e indisponibilidade sem banco; 3 e2e
@@ -1291,8 +1309,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** APP-COMPOSICAO
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/indice.md](../especificacoes/interfaces/indice.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/interfaces/cli-leitura.js](../../src/interfaces/cli-leitura.js), [src/interfaces/soundcraft.js](../../src/interfaces/soundcraft.js), [src/interfaces/cli-leitura-worker.js](../../src/interfaces/cli-leitura-worker.js), [src/interfaces/cli-piloto.js](../../src/interfaces/cli-piloto.js), [src/interfaces/cli-catalogo.js](../../src/interfaces/cli-catalogo.js), [src/aplicacao/catalogo-operacoes-piloto.js](../../src/aplicacao/catalogo-operacoes-piloto.js), [scripts/coletar-leitura-m1.js](../../scripts/coletar-leitura-m1.js), [src/interfaces/cli-simulacao-etapa.js](../../src/interfaces/cli-simulacao-etapa.js)
-- **Testes:** [test/interfaces/cli-leitura.test.js](../../test/interfaces/cli-leitura.test.js), [test/interfaces/cli-leitura-e2e.test.js](../../test/interfaces/cli-leitura-e2e.test.js), [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js), [test/interfaces/cli-registro-piloto-e2e.test.js](../../test/interfaces/cli-registro-piloto-e2e.test.js), [test/interfaces/cli-restauracao-piloto-e2e.test.js](../../test/interfaces/cli-restauracao-piloto-e2e.test.js), [test/scripts/coletar-leitura-m1.test.js](../../test/scripts/coletar-leitura-m1.test.js), [test/interfaces/cli-conexao-mesa-e2e.test.js](../../test/interfaces/cli-conexao-mesa-e2e.test.js), [test/interfaces/cli-instalacao-e2e.test.js](../../test/interfaces/cli-instalacao-e2e.test.js), [test/interfaces/cli-etapas-evento-e2e.test.js](../../test/interfaces/cli-etapas-evento-e2e.test.js)
-- **Critérios rastreados:** [LEITURA-SEM-ESCRITA](../especificacoes/aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada), [PRAZO-SEM-SUCESSO](../especificacoes/aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada), [CONTROLE-SUPERVISIONADO-SEM-DECLARACAO](../especificacoes/aplicacao/piloto-voz-retorno.md#verifica%C3%A7%C3%A3o-de-capacidade-com-mesa-simulada), [HISTORICO-NA-CLI-DO-PILOTO](../especificacoes/aplicacao/piloto-voz-retorno.md#registro-local), [RESTAURACAO-JSONL-PELO-OPERADOR](../especificacoes/aplicacao/piloto-voz-retorno.md#restaura%C3%A7%C3%A3o-administrativa), [COLETA-M1-LEITURA-E-RECUPERACAO](../especificacoes/aplicacao/piloto-voz-retorno.md#coleta-da-leitura-para-o-aceite-do-m1), [LEITURA-PELO-CADASTRO-DA-MESA](../especificacoes/aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada), [EDICAO-INSTALACAO-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [SIMULACAO-TROCA-ETAPA-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial)
+- **Testes:** [test/interfaces/cli-leitura.test.js](../../test/interfaces/cli-leitura.test.js), [test/interfaces/cli-leitura-e2e.test.js](../../test/interfaces/cli-leitura-e2e.test.js), [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js), [test/interfaces/cli-registro-piloto-e2e.test.js](../../test/interfaces/cli-registro-piloto-e2e.test.js), [test/interfaces/cli-restauracao-piloto-e2e.test.js](../../test/interfaces/cli-restauracao-piloto-e2e.test.js), [test/scripts/coletar-leitura-m1.test.js](../../test/scripts/coletar-leitura-m1.test.js), [test/interfaces/cli-conexao-mesa-e2e.test.js](../../test/interfaces/cli-conexao-mesa-e2e.test.js), [test/interfaces/cli-instalacao-e2e.test.js](../../test/interfaces/cli-instalacao-e2e.test.js), [test/interfaces/cli-etapas-evento-e2e.test.js](../../test/interfaces/cli-etapas-evento-e2e.test.js), [test/interfaces/cli-observacao-patch-e2e.test.js](../../test/interfaces/cli-observacao-patch-e2e.test.js)
+- **Critérios rastreados:** [LEITURA-SEM-ESCRITA](../especificacoes/aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada), [PRAZO-SEM-SUCESSO](../especificacoes/aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada), [CONTROLE-SUPERVISIONADO-SEM-DECLARACAO](../especificacoes/aplicacao/piloto-voz-retorno.md#verifica%C3%A7%C3%A3o-de-capacidade-com-mesa-simulada), [HISTORICO-NA-CLI-DO-PILOTO](../especificacoes/aplicacao/piloto-voz-retorno.md#registro-local), [RESTAURACAO-JSONL-PELO-OPERADOR](../especificacoes/aplicacao/piloto-voz-retorno.md#restaura%C3%A7%C3%A3o-administrativa), [COLETA-M1-LEITURA-E-RECUPERACAO](../especificacoes/aplicacao/piloto-voz-retorno.md#coleta-da-leitura-para-o-aceite-do-m1), [LEITURA-PELO-CADASTRO-DA-MESA](../especificacoes/aplicacao/piloto-voz-retorno.md#cli-de-leitura-supervisionada), [EDICAO-INSTALACAO-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [SIMULACAO-TROCA-ETAPA-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [CLI-ACOMPANHA-MESA-E-PATCH](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial)
 - **Evidências:**
   - 2026-12-03 — teste_local: CLI de leitura testada com processos e transporte simulados, inclusive encerramento de filho Node pendente
   - 2026-12-03 — ci: CI Windows e Linux do commit 23d4ec9 para CLI de leitura supervisionada ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/47134888336](https://github.com/joaoporcino/soundcraft-voz/actions/runs/47134888336))
@@ -1412,6 +1430,23 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - **CONEXAO-GUARDA-VERSAO-AJUSTADA** · 2026-12-12 — teste_local: A primeira rodada detectou seis recusas do novo esquema v3 pela guarda antiga do adapter de eventos. A guarda passou a aceitar somente as versões reconhecidas v2 e v3 e os testes de banco passaram, exceto a criação de link simbólico, que exigia permissão do Windows. A suíte completa também detectou que a fixture de v1 ainda tinha uma tabela v3 e esperava o erro de tabelas; a fixture passou a reproduzir v1 e verificar a recusa por versão e a preservação byte a byte. (`test/integracoes/banco-local-sqlite.test.js`)
 - **Critério de promoção:** Executar o CI em Windows e Linux e conferir cadastro e leitura pelo ID na Ui24R autorizada (PU-01).
 - **Próximo passo:** Usar o cadastro pelo ID em sessão autorizada e associar as evidências ao M1-LEITURA (PU-01).
+
+### MESA-PATCH-CADASTRO
+
+- **Título:** Cadastro confirmado do patch observado
+- **Nível/andamento:** simulado / proximo
+- **Depende de:** MESA-SESSAO-CONTINUA, BANCO-LOCAL-ARQUIVO
+- **Especificação:** [docs/especificacoes/dominio/mesa/roteamento-mesa.md](../especificacoes/dominio/mesa/roteamento-mesa.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
+- **Código:** [src/dominio/mesa/patch-mesa.js](../../src/dominio/mesa/patch-mesa.js), [src/integracoes/repositorio-patch-mesa-sqlite.js](../../src/integracoes/repositorio-patch-mesa-sqlite.js), [src/aplicacao/cadastrar-patch-observado.js](../../src/aplicacao/cadastrar-patch-observado.js)
+- **Testes:** [test/interfaces/cli-observacao-patch-e2e.test.js](../../test/interfaces/cli-observacao-patch-e2e.test.js)
+- **Critérios rastreados:** [CONFIRMACAO-DO-PATCH-OBSERVADO](../especificacoes/dominio/mesa/roteamento-mesa.md#cadastro-do-patch-observado)
+- **Evidências:**
+  - 2026-12-13 — teste_local: Pela CLI, revisão sem escrita, recusa por proposta vencida e conflito de revisão do patch ou da conexão, gravação em SQLite, consulta em novo processo e preservação de destinos desconhecidos. Falha injetada desfez a primeira migração. (`test/interfaces/cli-observacao-patch-e2e.test.js`)
+  - 2026-12-13 — teste_local: Na suíte concorrente, o teste de rollback não recebeu a recusa esperada. Ele revisava após o primeiro AUX e podia confirmar enquanto novas rotas do dump ainda chegavam. O cenário passou a aguardar as chaves iniciais conhecidas da fixture e a relatar os últimos estados em caso de timeout. (`test/interfaces/cli-observacao-patch-e2e.test.js`)
+- **Limitações:**
+  - Origens USB, line, FX e matriz ficam fora do cadastro. A ligação de portas externas da medusa e de pessoas permanece um cadastro próprio.
+- **Critério de promoção:** CI em Windows e Linux com a confirmação, a recusa de propostas vencidas e o rollback da migração.
+- **Próximo passo:** Validar a confirmação e o schema v5 em CI; conferir a interoperabilidade de leitura do patch em sessão autorizada antes de atualizar o cadastro da igreja.
 
 ### INFRA-ADERENCIA
 

@@ -2,7 +2,7 @@
 nome: "Mapa gerado dos contratos"
 resumo: "Diagrama gerado dos contratos de domínio, componentes e persistência com referências declaradas."
 status: "em_construcao"
-ultima_alteracao: "2026-12-12"
+ultima_alteracao: "2026-12-13"
 links_referencia: ["formato.md"]
 ---
 ## Situação atual
@@ -73,6 +73,7 @@ flowchart LR
     ndb8b7298954bb80b["modelo.origem_voz_microfone_mesa"]
     nef5d1b11a0f568aa["modelo.papel"]
     n1e6b8677603f03e3["modelo.participante_evento"]
+    n681cfc9f8365b59c["modelo.patch_mesa_cadastrado"]
     n3a5d2e2757f753dd["modelo.pedido_mute_contribuicoes"]
     nd2816cd5b78e16bf["modelo.permissao"]
     ne77a00e4d83f5238["modelo.pessoa"]
@@ -207,6 +208,9 @@ flowchart LR
   n1e6b8677603f03e3 -. "entidade" .-> n7e0f9265a8f523f9
   n1e6b8677603f03e3 -. "entidade" .-> nef5d1b11a0f568aa
   n1e6b8677603f03e3 -. "entidade" .-> ne77a00e4d83f5238
+  n681cfc9f8365b59c -. "entidade" .-> n2382a9e107c54d23
+  n681cfc9f8365b59c -. "entidade" .-> n62e78c85b41f60a9
+  n681cfc9f8365b59c -. "entidade" .-> nb945d687798385ad
   n3a5d2e2757f753dd -. "entidade" .-> n8f434f15e56a4898
   n3a5d2e2757f753dd -. "entidade" .-> n23694e1709c76154
   n3a5d2e2757f753dd -. "entidade" .-> n62e78c85b41f60a9
@@ -305,6 +309,7 @@ flowchart LR
 | [modelo.origem_voz_microfone_mesa](voz/origem-microfone-mesa.md) | proposto | usoEquipamento: referencia a modelo.uso_equipamento_evento<br>canalCaptura: referencia a modelo.canal_captura |
 | [modelo.papel](pessoas/papel.md) | proposto | id: texto<br>codigo: texto<br>nome: texto<br>acessos: visao de referencias a modelo.regra_acesso |
 | [modelo.participante_evento](eventos/participante-evento.md) | proposto | id: texto<br>evento: referencia a modelo.evento<br>pessoa: referencia a modelo.pessoa<br>papeis: colecao de IDs opacos de modelo.papel |
+| [modelo.patch_mesa_cadastrado](mesa/roteamento-mesa.md) | proposto | mesa: identificador<br>revisao: inteiro<br>rotas: lista de objetos |
 | [modelo.pedido_mute_contribuicoes](../aplicacao/mesa/mute-contribuicoes.md) | proposto | mesa: identificador<br>canal: identificador<br>saidas: lista de identificadores<br>mute: booleano |
 | [modelo.permissao](acesso/permissao.md) | proposto | codigo: texto<br>nome: texto<br>operacao: referencia a operacao tipada<br>categoria: texto<br>acao: texto<br>campo: objeto embutido<br>campo.entidade: identificador de entidade<br>campo.nome: identificador de campo |
 | [modelo.pessoa](pessoas/pessoa.md) | proposto | id: texto<br>nome: texto<br>papeis: colecao de IDs opacos de modelo.papel<br>equipamentos: colecao de IDs opacos de modelo.equipamento |

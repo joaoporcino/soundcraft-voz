@@ -44,7 +44,7 @@ async function etapa(banco, evento, acao, ...args) {
 function versaoAnterior(arquivo) {
   const db = new DatabaseSync(arquivo);
   try {
-    db.exec("DROP TABLE evento_etapa_local; PRAGMA user_version=3");
+    db.exec("DROP TABLE evento_etapa_local; DROP TABLE patch_mesa_local; PRAGMA user_version=3");
     db.prepare("UPDATE _soundcraft_identidade SET identidade = ?, versao = 3").run("soundcraft-banco-local-v3");
   } finally { db.close(); }
 }
