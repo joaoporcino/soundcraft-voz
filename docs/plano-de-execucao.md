@@ -173,4 +173,9 @@ Estender o piloto aos músicos do evento com captura pela porta comum, origem de
 | [INFRA-CI](estado/entregas.md#infra-ci) | Integração contínua em Windows e Linux | contrato |  |
 | [INFRA-EAP-DOCS](estado/entregas.md#infra-eap-docs) | EAP de implementação por documento | simulado | INFRA-ESTADO |
 | [INFRA-ESTADO](estado/entregas.md#infra-estado) | Verificador de estado e vistas geradas | ci |  |
-| [INFRA-GOVERNANCA](estado/entregas.md#infra-governanca) | Verificação dos quatro pilares da arquitetura no CI | proposto | INFRA-CI, INFRA-ADERENCIA, INFRA-FRONTEIRAS |
+| [INFRA-GOVERNANCA](estado/entregas.md#infra-governanca) | Governança dos quatro pilares no CI e no desenvolvimento com agentes | proposto | INFRA-CI, INFRA-ADERENCIA, INFRA-FRONTEIRAS |
+| [INFRA-GOVERNANCA-P0](estado/entregas.md#infra-governanca-p0) | Instruções, regras de revisão e rastreabilidade | proposto |  |
+| [INFRA-GOVERNANCA-P1-SKILLS](estado/entregas.md#infra-governanca-p1-skills) | Evolução das três skills e criação de três procedimentos | proposto | INFRA-GOVERNANCA-P0 |
+| [INFRA-GOVERNANCA-P1-VALIDACAO](estado/entregas.md#infra-governanca-p1-validacao) | Verificação estrutural de regras, agentes e skills | proposto | INFRA-GOVERNANCA-P1-SKILLS |
+| [INFRA-GOVERNANCA-P2](estado/entregas.md#infra-governanca-p2) | Revisores, instruções por área e pesquisa de integrações | proposto | INFRA-GOVERNANCA-P1-VALIDACAO |
+| [INFRA-GOVERNANCA-P3](estado/entregas.md#infra-governanca-p3) | Avaliação de comportamento dos agentes e estudo do Jev | proposto | INFRA-GOVERNANCA-P2 |

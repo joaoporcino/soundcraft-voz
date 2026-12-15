@@ -20,6 +20,7 @@ Para iniciar uma tarefa, localize o marco e a entrega no plano gerado. Confira o
 - [Histórico](historico/): registros datados de rodadas e análises. Inclui a rodada Jev, o plano em prosa e a EAP anteriores a 30/11/2026; pendências abertas estão no estado.
 - [Referências](referencias/): manual disponibilizado pelo usuário e fontes de apoio.
 - [Quatro pilares da arquitetura](arquitetura.md#quatro-pilares-do-desenvolvimento), [plano de regras no CI](estado/regras-arquitetura-ci.md) e [melhorias dos scripts](estado/melhorias-scripts.md).
+- [Governança de regras, agentes e skills](especificacoes/infra/governanca-agentes.md) e [plano de implementação por prioridade](estado/governanca-agentes.md).
 - [Estado da implementação](estado/README.md): `estado.json` é a fonte única de entregas, marcos, evidências e pendências do usuário.
 - [Plano de execução](plano-de-execucao.md) e [suas pendências](suas-pendencias.md): vistas geradas a partir do estado; não editar à mão.
 - [Mapa gerado](especificacoes/dominio/mapa-gerado.md): campos e referências declaradas nos contratos; não prova implementação ou cardinalidade.
@@ -30,7 +31,7 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 80,2% (69/86)
+**Total em docs/** — 75,8% (69/91)
 
 O percentual conta entregas vinculadas com código e testes automatizados (nível `simulado` ou superior). Cada pasta conta uma vez as entregas vinculadas aos seus documentos e subpastas.
 
@@ -43,7 +44,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 81,7% (67/82)</summary>
+<summary>especificacoes/ — 76,1% (67/88)</summary>
 
 - [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 90,9% (10/11)
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
@@ -128,8 +129,9 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [entrada-audio.md](especificacoes/dominio/voz/entrada-audio.md) — 0% (0/1)
     - [origem-microfone-mesa.md](especificacoes/dominio/voz/origem-microfone-mesa.md) — 0% (0/1)
     - [origem-voz.md](especificacoes/dominio/voz/origem-voz.md) — 0% (0/1)
-- **infra/** — 100% (4/4)
+- **infra/** — 40% (4/10)
   - [aderencia.md](especificacoes/infra/aderencia.md) — 100% (2/2)
+  - [governanca-agentes.md](especificacoes/infra/governanca-agentes.md) — 0% (0/6)
   - [revisao-de-metas.md](especificacoes/infra/revisao-de-metas.md) — 100% (1/1)
   - [seguranca-repositorio.md](especificacoes/infra/seguranca-repositorio.md) — 100% (1/1)
 - **integracoes/** — 74,1% (20/27)
@@ -152,10 +154,11 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 </details>
 
 <details>
-<summary>estado/ — 66,7% (2/3)</summary>
+<summary>estado/ — 25% (2/8)</summary>
 
 - [README.md](estado/README.md) — 100% (2/2)
 - [entregas.md](estado/entregas.md) — Sem entrega vinculada
+- [governanca-agentes.md](estado/governanca-agentes.md) — 0% (0/6)
 - [melhorias-scripts.md](estado/melhorias-scripts.md) — 0% (0/1)
 - [regras-arquitetura-ci.md](estado/regras-arquitetura-ci.md) — 0% (0/1)
 

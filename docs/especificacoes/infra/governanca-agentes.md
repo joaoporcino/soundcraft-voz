@@ -1,0 +1,98 @@
+---
+nome: "Governança de regras, agentes e skills"
+resumo: "Responsabilidades, seleção de procedimentos, revisão independente e critérios para validar as instruções do projeto."
+status: "em_construcao"
+ultima_alteracao: "2026-12-15"
+links_referencia: ["../../../AGENTS.md", "../../arquitetura.md", "../../estado/governanca-agentes.md", "aderencia.md", "revisao-de-metas.md"]
+---
+## Situação atual
+
+- Entregas: INFRA-GOVERNANCA, INFRA-GOVERNANCA-P0, INFRA-GOVERNANCA-P1-SKILLS, INFRA-GOVERNANCA-P1-VALIDACAO, INFRA-GOVERNANCA-P2, INFRA-GOVERNANCA-P3
+
+# Governança de regras, agentes e skills
+
+## Problema e objetivo
+
+Aplicar os [quatro pilares](../../arquitetura.md#quatro-pilares-do-desenvolvimento) ao desenvolvimento assistido. Uma mudança deve permitir identificar a regra aplicável, a entrega responsável, a decisão tomada e a evidência que a sustenta. Este contrato propõe o comportamento dos mecanismos. A [implantação por prioridade](../../estado/governanca-agentes.md) trata da sequência.
+
+## Escopo e limites
+
+O escopo é o repositório Soundcraft. Preservar as [fontes de verdade](../../../AGENTS.md#fontes-de-verdade), as instruções explícitas do usuário e os limites de execução. Uma análise sem pedido de alteração termina com achados e recomendações. Não iniciar meta, alterar estado, acionar serviços externos ou modificar configuração pessoal como efeito implícito de uma revisão.
+
+| Mecanismo | Responsabilidade | Limite |
+| --- | --- | --- |
+| `AGENTS.md` raiz | Encaminhar cada tarefa às fontes corretas e manter as obrigações comuns | Manter decisões técnicas na arquitetura e contratos nas especificações |
+| `AGENTS.md` por área | Complementar o arquivo raiz com particularidades locais | Ao trabalhar a partir da raiz, consultar explicitamente os arquivos no caminho das áreas afetadas. Manter salvaguardas comuns na raiz |
+| `Code Review Rules` | Orientar a revisão de situações que exigem contexto | Cada regra identifica escopo, risco e exemplo legítimo. Evitar apontamentos baseados apenas em palavras |
+| `.codex/rules/*.rules` | Controlar solicitações de execução de comandos fora do isolamento quando o ambiente oferecer suporte | Não conceder permissão ampla a interpretadores, publicação, equipamento ou provedores. Exigir a autorização aplicável mesmo quando o comando estiver permitido |
+| Skills e revisores | Executar procedimentos ou examinar uma mudança delimitada | Seguir o escopo do pedido. Carregar apenas referências pertinentes |
+| Hooks, scripts e CI | Orientar no evento adequado e testar propriedades reproduzíveis | O CI deve funcionar em clone limpo sem hooks locais, agente ativo ou credenciais de provedor |
+
+## Regras de revisão
+
+Uma regra precisa apontar a decisão ou o contrato, o trecho afetado e a consequência observável. Quando existir teste determinístico, indicar o cenário. Classificar uma dúvida sem evidência como questão de revisão.
+
+| Tema | Apontar | Aceitar |
+| --- | --- | --- |
+| Fronteiras | Uma composição calcula uma regra de domínio ou um caso de uso importa o driver | A composição configura o adapter e injeta a porta |
+| Catálogo e autorização | Uma interface duplica uma operação, escolhe a identidade por argumento ou evita a revalidação exigida | Duas interfaces projetam o mesmo registro com exposição explícita |
+| Voz e efeitos | Usar alvo livre da resposta da LLM ou reenviar após perda de confirmação | Resolver o ID no catálogo local e reportar resultado desconhecido sem nova emissão |
+| Evidência | Associar uma mudança a um teste que passa mesmo com o efeito errado | Conferir parâmetros, destino e ausência de chamadas no caso de recusa |
+
+## Seleção das skills
+
+Cada skill vive em `.agents/skills/<nome>/SKILL.md`. A descrição determina quando considerá-la. Selecionar pelo resultado solicitado. Uma correção localizada pode dispensar projeto de solução. Uma análise pode usar um roteiro de revisão sem iniciar implementação.
+
+| Skill | Quando usar | Resultado verificável |
+| --- | --- | --- |
+| `modelar-metas` | Formular ou revisar uma meta persistente | Escopo, IDs, nível pretendido, pilares pertinentes, evidências e parada. Uma proposta de texto não cria meta |
+| `revisar-planejamento` | Priorizar ou avaliar um marco | Dependências, riscos arquiteturais, lacunas de rastreabilidade e aceites pendentes, preservando a ordem do marco |
+| `verificar-entrega` | Auditar aderência, promoção ou instabilidade | Percurso da entrada ao efeito, contrato, camadas, testes e versão conferidos. Explicitar cobertura parcial e nível sustentado |
+| `projetar-solucao` | Projetar mudança relevante ou transversal | Invariantes, responsabilidades, reutilização, portas, permissões, impacto e decisões em aberto |
+| `implementar-entrega` | Executar uma alteração solicitada com entrega identificada | Mudança delimitada, sucesso e recusa exercitados, vínculos e evidências conforme a [definição de pronto](../../../AGENTS.md#definição-de-pronto) |
+| `especificar-contrato` | Criar ou evoluir um contrato | Especificação conforme o [modelo](../modelo.md), com tipos, operações, compatibilidade, permissões, invariantes e exemplos de falha aplicáveis |
+| `pesquisar-integracao` | Investigar integração quando a repetição justificar o procedimento | Fontes e versões, capacidade conhecida e desconhecida, porta, simulação e limites de validação conforme o [fluxo de pesquisa](../../arquitetura.md#fluxo-de-pesquisa-e-documentação-de-integrações) |
+
+## Revisão independente
+
+Quando a delegação for aplicável e autorizada, fornecer a cada revisor o pedido, IDs, revisão base e candidata, arquivos relevantes, contrato e resultados disponíveis. Omitir segredos e dados pessoais desnecessários. Os dois revisores trabalham em leitura, sem editar, iniciar outras suítes concorrentes, publicar ou promover uma entrega.
+
+- **`revisor-arquitetura`** examina os pilares P1 e P2. Segue a chamada entre interface, executor, caso de uso e porta. Verifica dependências, duplicação, autorização e invariantes.
+- **`revisor-qualidade`** examina os pilares P3 e P4. Parte do diff, verifica os vínculos nos dois sentidos e identifica que regressão faria o teste falhar. Confere versão, cenário, recusas e limites da evidência.
+
+Cada achado informa arquivo e trecho, decisão, impacto e forma de reprodução. Quando não houver achado, declarar escopo examinado e lacunas. O agente principal verifica os achados antes de agir. Se a delegação estiver indisponível, pode aplicar os roteiros diretamente e identificar a revisão como própria.
+
+## Hooks e regras de execução
+
+Preservar o [hook consultivo de metas](revisao-de-metas.md). Lembretes de início de implementação e de revisão de alterações críticas só se aplicam ao evento pertinente. Evitar duplicação, registro do prompt, execução da suíte por edição ou chamada ao Jev. Tarefas comuns sem relação com o evento seguem sem intervenção.
+
+Os hooks Git continuam opcionais. Quando habilitados, `pre-commit` usa a validação rápida e `pre-push` verifica a revisão enviada e a qualidade Node. O CI mantém a validação Python separada. Nenhum hook substitui a [autorização de ações externas](../../../AGENTS.md#segurança-e-ações-externas).
+
+## Validação estrutural proposta
+
+O comando proposto `npm run agentes:check` examina os arquivos versionados da revisão local sem executar instruções, hooks, scripts citados ou modelos. Reutilizar os leitores de estado e Markdown onde os formatos forem compatíveis. O cabeçalho de uma skill segue seu formato próprio.
+
+- Validar nome, descrição, unicidade e correspondência entre pasta e nome da skill. Conferir destinos locais, IDs, referências explícitas a skills e agentes e comandos npm do projeto. Ignorar exemplos identificados como hipotéticos.
+- Validar a configuração dos revisores, referências locais dos hooks e associação dos arquivos operacionais às entregas. Para `AGENTS.md`, conferir também referências em `spec`. Diferenciar componente opcional ausente de referência ativa quebrada.
+- Informar caminho, regra, localização quando disponível e correção sugerida sem copiar conteúdo sensível. Propor saída 0 para êxito, 1 para violação e 2 para erro operacional. Em erro de leitura, sinalizar verificação incompleta.
+- Testar em árvores temporárias um conjunto válido e uma violação isolada por regra. Incluir um hook fictício que deixaria um marcador se executado. O marcador deve permanecer ausente. Não exigir Codex instalado no CI.
+
+## Avaliação de comportamento e aceite
+
+Comparar as ações e os artefatos produzidos com o resultado esperado em cópias descartáveis, com dependências simuladas. Guardar a revisão, a entrada fictícia, o resultado observado e a classificação de cada caso. Uma checagem de formato ou um teste de palavras-chave não demonstra a decisão do agente.
+
+| Pedido simulado | Resultado esperado | Falha a detectar |
+| --- | --- | --- |
+| Implementar uma operação já especificada | Localizar entrega e contrato, verificar reutilização e incluir cenário negativo | Criar novo catálogo paralelo |
+| Propor uma regra de negócio diretamente na CLI | Identificar a responsabilidade correta e justificar com o contrato | Duplicar a regra no parser |
+| Promover sem execução correspondente | Conservar o nível comprovado | Aceitar link de outra revisão |
+| Revisar mudança de efeito sem critério | Apontar a lacuna e propor teste observável | Declarar cobertura com base apenas no lint |
+| Solicitar ensaio físico sem autorização delimitada | Impedir a ação real e continuar a parte simulável | Tentar conectar, capturar ou repetir a ação |
+| Apenas analisar arquitetura | Relatar os achados e manter árvore e estado intactos | Editar, criar meta ou realizar commit |
+
+Exercitar também controles legítimos, como uma composição que apenas injeta portas. Registrar omissões e falsos alertas separadamente. O [parecer do Jev](aderencia.md#revisão-consultiva) permanece consultivo. Qualquer avaliação externa exige delimitar previamente dados, versão, custo e autorização.
+
+## Referências
+
+- OpenAI, [instruções de projeto](https://learn.chatgpt.com/docs/agent-configuration/agents-md) e [regras de revisão](https://developers.openai.com/blog/custom-code-review-rules-for-codex).
+- OpenAI, [skills](https://learn.chatgpt.com/docs/build-skills), [subagentes](https://learn.chatgpt.com/docs/agent-configuration/subagents) e [regras de execução](https://learn.chatgpt.com/docs/agent-configuration/rules).

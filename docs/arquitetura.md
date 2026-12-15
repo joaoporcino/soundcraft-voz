@@ -28,6 +28,12 @@ O usuário pretende reconstruir o projeto a partir das especificações. O códi
 
 O [plano de regras no CI](estado/regras-arquitetura-ci.md) relaciona decisões, verificações e contraexemplos. O [plano dos scripts](estado/melhorias-scripts.md) ordena as mudanças propostas. A revisão pelo Jev permanece [consultiva](especificacoes/infra/aderencia.md#revisão-consultiva), separada da interpretação dos comandos do piloto.
 
+### Governança do desenvolvimento assistido por agentes
+
+**Decisão de 15/12/2026, por solicitação do usuário.** Aplicar os quatro pilares também às instruções e aos fluxos de desenvolvimento. O `AGENTS.md` central orienta o trabalho. As skills descrevem procedimentos reutilizáveis. Revisores especializados examinam a divisão de responsabilidades (P1 e P2) e a qualidade das provas (P3 e P4). O agente principal confere os achados, resolve divergências com base nos contratos e responde pela integração.
+
+Regras de revisão orientam o julgamento. Regras de execução limitam comandos. Verificações reproduzíveis pertencem aos scripts e ao CI. Nenhuma instrução local, delegação ou resposta de modelo concede autorização para efeitos externos. A [especificação de governança](especificacoes/infra/governanca-agentes.md) delimita cada mecanismo. O [plano de implantação](estado/governanca-agentes.md) organiza a evolução de regras, agentes e skills sob `INFRA-GOVERNANCA`.
+
 ### Referências bibliográficas por pilar
 
 - **P1.** Alistair Cockburn, [Hexagonal Architecture](https://alistair.cockburn.us/hexagonal-architecture), 2005, portas e substituição de adapters. Robert C. Martin, [The Clean Architecture](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html), 2012, direção das dependências. Mark Seemann, [Composition Root](https://blog.ploeh.dk/2011/07/28/CompositionRoot/), 2011, montagem das dependências na entrada da aplicação.

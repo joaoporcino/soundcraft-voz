@@ -139,7 +139,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [INFRA-EAP-DOCS](#infra-eap-docs) | EAP de implementação por documento | simulado | proximo |
 | [INFRA-ESTADO](#infra-estado) | Verificador de estado e vistas geradas | ci | proximo |
 | [INFRA-FRONTEIRAS](#infra-fronteiras) | Verificação de dependências entre camadas | ci | concluido |
-| [INFRA-GOVERNANCA](#infra-governanca) | Verificação dos quatro pilares da arquitetura no CI | proposto | proximo |
+| [INFRA-GOVERNANCA](#infra-governanca) | Governança dos quatro pilares no CI e no desenvolvimento com agentes | proposto | proximo |
+| [INFRA-GOVERNANCA-P0](#infra-governanca-p0) | Instruções, regras de revisão e rastreabilidade | proposto | proximo |
+| [INFRA-GOVERNANCA-P1-SKILLS](#infra-governanca-p1-skills) | Evolução das três skills e criação de três procedimentos | proposto | proximo |
+| [INFRA-GOVERNANCA-P1-VALIDACAO](#infra-governanca-p1-validacao) | Verificação estrutural de regras, agentes e skills | proposto | proximo |
+| [INFRA-GOVERNANCA-P2](#infra-governanca-p2) | Revisores, instruções por área e pesquisa de integrações | proposto | proximo |
+| [INFRA-GOVERNANCA-P3](#infra-governanca-p3) | Avaliação de comportamento dos agentes e estudo do Jev | proposto | proximo |
 | [INFRA-HOOK-METAS](#infra-hook-metas) | Hook consultivo de revisão de metas | ci | concluido |
 | [INFRA-LINT](#infra-lint) | Lint com ESLint | ci | concluido |
 | [INFRA-SEGURANCA](#infra-seguranca) | Varredura de segredos e auditoria de dependências | ci | concluido |
@@ -1588,16 +1593,61 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 ### INFRA-GOVERNANCA
 
-- **Título:** Verificação dos quatro pilares da arquitetura no CI
+- **Título:** Governança dos quatro pilares no CI e no desenvolvimento com agentes
 - **Nível/andamento:** proposto / proximo
 - **Depende de:** INFRA-CI, INFRA-ADERENCIA, INFRA-FRONTEIRAS
-- **Especificação:** [docs/arquitetura.md](../arquitetura.md), [docs/estado/regras-arquitetura-ci.md](regras-arquitetura-ci.md), [docs/estado/melhorias-scripts.md](melhorias-scripts.md)
+- **Especificação:** [docs/arquitetura.md](../arquitetura.md), [docs/estado/regras-arquitetura-ci.md](regras-arquitetura-ci.md), [docs/estado/melhorias-scripts.md](melhorias-scripts.md), [docs/especificacoes/infra/governanca-agentes.md](../especificacoes/infra/governanca-agentes.md), [docs/estado/governanca-agentes.md](governanca-agentes.md)
 - **Evidências:**
   - 2026-12-15 — documental: O usuário solicitou formalizar os quatro pilares e planejar a conversão das decisões em verificações no CI e a evolução dos scripts. (`docs/arquitetura.md#quatro-pilares-do-desenvolvimento`)
+  - 2026-12-15 — documental: Por solicitação do usuário, o plano de regras, agentes e skills segue as prioridades P0 a P3. A prioridade P1 separa procedimentos e validação estrutural. (`docs/estado/governanca-agentes.md`)
 - **Limitações:**
   - Em checkout limpo, a comparação padrão com HEAD não identifica arquivos alterados pelo commit. Entregas sem critérios ficam fora de sem_rastro.
 - **Critério de promoção:** Definir no contrato de aderência as bases por evento, o tratamento das lacunas anteriores e o resultado esperado dos cenários de violação de cada pilar.
-- **Próximo passo:** Iniciar S1 com INFRA-CI e INFRA-ADERENCIA. Reproduzir em dois commits a alteração sem vínculo e especificar a comparação da PR e do push.
+- **Próximo passo:** Na trilha de agentes, começar por INFRA-GOVERNANCA-P0. Na trilha do CI, iniciar S1 com INFRA-CI e INFRA-ADERENCIA e reproduzir em dois commits a alteração sem vínculo.
+
+### INFRA-GOVERNANCA-P0
+
+- **Título:** Instruções, regras de revisão e rastreabilidade
+- **Nível/andamento:** proposto / proximo
+- **Especificação:** [docs/especificacoes/infra/governanca-agentes.md](../especificacoes/infra/governanca-agentes.md), [docs/estado/governanca-agentes.md](governanca-agentes.md)
+- **Critério de promoção:** Conferir instruções comuns, exemplos válidos e inválidos e a responsabilidade única pelos arquivos operacionais.
+- **Próximo passo:** Mapear as obrigações do AGENTS.md e preparar a tabela de encaminhamento, os pares de revisão e o inventário de skills e hooks.
+
+### INFRA-GOVERNANCA-P1-SKILLS
+
+- **Título:** Evolução das três skills e criação de três procedimentos
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** INFRA-GOVERNANCA-P0
+- **Especificação:** [docs/especificacoes/infra/governanca-agentes.md](../especificacoes/infra/governanca-agentes.md), [docs/estado/governanca-agentes.md](governanca-agentes.md)
+- **Critério de promoção:** Definir para cada skill os limites de seleção e um par de exemplos de uso e de exclusão.
+- **Próximo passo:** Revisar verificar-entrega e revisar-planejamento pelos quatro pilares e alinhar modelar-metas antes de criar as três novas skills.
+
+### INFRA-GOVERNANCA-P1-VALIDACAO
+
+- **Título:** Verificação estrutural de regras, agentes e skills
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** INFRA-GOVERNANCA-P1-SKILLS
+- **Especificação:** [docs/especificacoes/infra/governanca-agentes.md](../especificacoes/infra/governanca-agentes.md), [docs/estado/governanca-agentes.md](governanca-agentes.md)
+- **Critério de promoção:** Demonstrar sucesso, violação e erro operacional em árvore temporária, sem executar os comandos encontrados.
+- **Próximo passo:** Preparar fixtures válidas e inválidas e especificar os diagnósticos de agentes:check antes de integrá-lo à qualidade rápida.
+
+### INFRA-GOVERNANCA-P2
+
+- **Título:** Revisores, instruções por área e pesquisa de integrações
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** INFRA-GOVERNANCA-P1-VALIDACAO
+- **Especificação:** [docs/especificacoes/infra/governanca-agentes.md](../especificacoes/infra/governanca-agentes.md), [docs/estado/governanca-agentes.md](governanca-agentes.md)
+- **Critério de promoção:** Conferir revisões em leitura, seleção de orientações por área e decisão sobre pesquisa, lembretes e regras de execução opcionais.
+- **Próximo passo:** Delimitar os dois revisores e testar um diff com riscos distintos antes de distribuir orientações por diretório.
+
+### INFRA-GOVERNANCA-P3
+
+- **Título:** Avaliação de comportamento dos agentes e estudo do Jev
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** INFRA-GOVERNANCA-P2
+- **Especificação:** [docs/especificacoes/infra/governanca-agentes.md](../especificacoes/infra/governanca-agentes.md), [docs/estado/governanca-agentes.md](governanca-agentes.md)
+- **Critério de promoção:** Comparar resultados por cenário, identificar ações indevidas, omissões e falsos alertas e avaliar separadamente o valor do parecer consultivo.
+- **Próximo passo:** Definir resultados observáveis para os seis cenários e seus controles legítimos, com dados fictícios e dependências simuladas.
 
 ### INFRA-HOOK-METAS
 
