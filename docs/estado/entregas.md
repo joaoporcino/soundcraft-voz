@@ -140,8 +140,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [INFRA-ESTADO](#infra-estado) | Verificador de estado e vistas geradas | ci | proximo |
 | [INFRA-FRONTEIRAS](#infra-fronteiras) | Verificação de dependências entre camadas | ci | concluido |
 | [INFRA-GOVERNANCA](#infra-governanca) | Governança dos quatro pilares no CI e no desenvolvimento com agentes | proposto | proximo |
-| [INFRA-GOVERNANCA-P0](#infra-governanca-p0) | Instruções, regras de revisão e rastreabilidade | proposto | proximo |
-| [INFRA-GOVERNANCA-P1-SKILLS](#infra-governanca-p1-skills) | Evolução das três skills e criação de três procedimentos | proposto | proximo |
+| [INFRA-GOVERNANCA-P0](#infra-governanca-p0) | Instruções, regras de revisão e rastreabilidade | contrato | concluido |
+| [INFRA-GOVERNANCA-P1-SKILLS](#infra-governanca-p1-skills) | Evolução das três skills e criação de três procedimentos | contrato | proximo |
 | [INFRA-GOVERNANCA-P1-VALIDACAO](#infra-governanca-p1-validacao) | Verificação estrutural de regras, agentes e skills | proposto | proximo |
 | [INFRA-GOVERNANCA-P2](#infra-governanca-p2) | Revisores, instruções por área e pesquisa de integrações | proposto | proximo |
 | [INFRA-GOVERNANCA-P3](#infra-governanca-p3) | Avaliação de comportamento dos agentes e estudo do Jev | proposto | proximo |
@@ -1548,7 +1548,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 - **Título:** Verificador de estado e vistas geradas
 - **Nível/andamento:** ci / proximo
-- **Especificação:** [docs/estado/README.md](README.md), [AGENTS.md](../../AGENTS.md), [README.md](../../README.md)
+- **Especificação:** [docs/estado/README.md](README.md), [README.md](../../README.md)
 - **Código:** [scripts/estado.js](../../scripts/estado.js), [package.json](../../package.json), [.githooks/pre-commit](../../.githooks/pre-commit), [.githooks/pre-push](../../.githooks/pre-push), [.gitattributes](../../.gitattributes), [.agents/skills/revisar-planejamento/SKILL.md](../../.agents/skills/revisar-planejamento/SKILL.md), [.agents/skills/verificar-entrega/SKILL.md](../../.agents/skills/verificar-entrega/SKILL.md)
 - **Testes:** [test/scripts/estado.test.js](../../test/scripts/estado.test.js), [test/scripts/hooks-qualidade.test.js](../../test/scripts/hooks-qualidade.test.js)
 - **Critérios rastreados:** [ACEITE-DE-MARCO](README.md#planejamento-e-aceite-de-marcos), [PENDENCIAS-E-PRIORIDADE](README.md#planejamento-e-aceite-de-marcos), [HOOKS-DE-QUALIDADE](../../README.md#hooks-opcionais), [DIAGNOSTICO-SEM-GRAVACAO](README.md#planejamento-e-aceite-de-marcos), [PROXIMOS-PASSOS-DO-MARCO-ATUAL](README.md#planejamento-e-aceite-de-marcos)
@@ -1608,17 +1608,20 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INFRA-GOVERNANCA-P0
 
 - **Título:** Instruções, regras de revisão e rastreabilidade
-- **Nível/andamento:** proposto / proximo
-- **Especificação:** [docs/especificacoes/infra/governanca-agentes.md](../especificacoes/infra/governanca-agentes.md), [docs/estado/governanca-agentes.md](governanca-agentes.md)
-- **Critério de promoção:** Conferir instruções comuns, exemplos válidos e inválidos e a responsabilidade única pelos arquivos operacionais.
-- **Próximo passo:** Mapear as obrigações do AGENTS.md e preparar a tabela de encaminhamento, os pares de revisão e o inventário de skills e hooks.
+- **Nível/andamento:** contrato / concluido
+- **Especificação:** [docs/especificacoes/infra/governanca-agentes.md](../especificacoes/infra/governanca-agentes.md), [docs/estado/governanca-agentes.md](governanca-agentes.md), [AGENTS.md](../../AGENTS.md)
+- **Código:** [AGENTS.md](../../AGENTS.md)
+- **Evidências:**
+  - 2026-12-15 — documental: Revisão da raiz e inventário dos responsáveis. Na composição, injetar a porta foi aceito e calcular a regra de domínio foi apontado. Na evidência, a recusa sem chamada foi aceita e o retorno sem conferir a chamada foi apontado. (`AGENTS.md#code-review-rules`)
+  - 2026-12-15 — teste_local: Os cenários do hook verificam eventos, entradas ignoradas e privacidade. O diagnóstico de planejamento é exercitado apenas pelo teste de estado. (`test/goal-review-hook.test.js`)
 
 ### INFRA-GOVERNANCA-P1-SKILLS
 
 - **Título:** Evolução das três skills e criação de três procedimentos
-- **Nível/andamento:** proposto / proximo
+- **Nível/andamento:** contrato / proximo
 - **Depende de:** INFRA-GOVERNANCA-P0
 - **Especificação:** [docs/especificacoes/infra/governanca-agentes.md](../especificacoes/infra/governanca-agentes.md), [docs/estado/governanca-agentes.md](governanca-agentes.md)
+- **Código:** [.agents/skills/modelar-metas/SKILL.md](../../.agents/skills/modelar-metas/SKILL.md)
 - **Critério de promoção:** Definir para cada skill os limites de seleção e um par de exemplos de uso e de exclusão.
 - **Próximo passo:** Revisar verificar-entrega e revisar-planejamento pelos quatro pilares e alinhar modelar-metas antes de criar as três novas skills.
 
@@ -1654,7 +1657,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Hook consultivo de revisão de metas
 - **Nível/andamento:** ci / concluido
 - **Especificação:** [docs/especificacoes/infra/revisao-de-metas.md](../especificacoes/infra/revisao-de-metas.md)
-- **Código:** [scripts/goal-review-hook.mjs](../../scripts/goal-review-hook.mjs)
+- **Código:** [scripts/goal-review-hook.mjs](../../scripts/goal-review-hook.mjs), [.codex/hooks.json](../../.codex/hooks.json)
 - **Testes:** [test/goal-review-hook.test.js](../../test/goal-review-hook.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))

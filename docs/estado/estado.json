@@ -4047,20 +4047,36 @@
       "id": "INFRA-GOVERNANCA-P0",
       "titulo": "Instruções, regras de revisão e rastreabilidade",
       "area": "infra",
-      "nivel": "proposto",
-      "andamento": "proximo",
+      "nivel": "contrato",
+      "andamento": "concluido",
       "spec": [
         "docs/especificacoes/infra/governanca-agentes.md",
-        "docs/estado/governanca-agentes.md"
+        "docs/estado/governanca-agentes.md",
+        "AGENTS.md"
       ],
-      "criterio_promocao": "Conferir instruções comuns, exemplos válidos e inválidos e a responsabilidade única pelos arquivos operacionais.",
-      "proximo_passo": "Mapear as obrigações do AGENTS.md e preparar a tabela de encaminhamento, os pares de revisão e o inventário de skills e hooks."
+      "codigo": [
+        "AGENTS.md"
+      ],
+      "evidencias": [
+        {
+          "tipo": "documental",
+          "data": "2026-12-15",
+          "descricao": "Revisão da raiz e inventário dos responsáveis. Na composição, injetar a porta foi aceito e calcular a regra de domínio foi apontado. Na evidência, a recusa sem chamada foi aceita e o retorno sem conferir a chamada foi apontado.",
+          "ref": "AGENTS.md#code-review-rules"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-15",
+          "descricao": "Os cenários do hook verificam eventos, entradas ignoradas e privacidade. O diagnóstico de planejamento é exercitado apenas pelo teste de estado.",
+          "ref": "test/goal-review-hook.test.js"
+        }
+      ]
     },
     {
       "id": "INFRA-GOVERNANCA-P1-SKILLS",
       "titulo": "Evolução das três skills e criação de três procedimentos",
       "area": "infra",
-      "nivel": "proposto",
+      "nivel": "contrato",
       "andamento": "proximo",
       "depende_de": [
         "INFRA-GOVERNANCA-P0"
@@ -4070,7 +4086,10 @@
         "docs/estado/governanca-agentes.md"
       ],
       "criterio_promocao": "Definir para cada skill os limites de seleção e um par de exemplos de uso e de exclusão.",
-      "proximo_passo": "Revisar verificar-entrega e revisar-planejamento pelos quatro pilares e alinhar modelar-metas antes de criar as três novas skills."
+      "proximo_passo": "Revisar verificar-entrega e revisar-planejamento pelos quatro pilares e alinhar modelar-metas antes de criar as três novas skills.",
+      "codigo": [
+        ".agents/skills/modelar-metas/SKILL.md"
+      ]
     },
     {
       "id": "INFRA-GOVERNANCA-P1-VALIDACAO",
@@ -4205,7 +4224,8 @@
         "docs/especificacoes/infra/revisao-de-metas.md"
       ],
       "codigo": [
-        "scripts/goal-review-hook.mjs"
+        "scripts/goal-review-hook.mjs",
+        ".codex/hooks.json"
       ],
       "testes": [
         "test/goal-review-hook.test.js"
@@ -4230,7 +4250,6 @@
       "andamento": "proximo",
       "spec": [
         "docs/estado/README.md",
-        "AGENTS.md",
         "README.md"
       ],
       "codigo": [
@@ -4373,9 +4392,7 @@
           "id": "DIAGNOSTICO-SEM-GRAVACAO",
           "secao": "docs/estado/README.md#planejamento-e-aceite-de-marcos",
           "codigo": [
-            "scripts/estado.js",
-            ".agents/skills/revisar-planejamento/SKILL.md",
-            ".agents/skills/verificar-entrega/SKILL.md"
+            "scripts/estado.js"
           ],
           "testes": [
             {

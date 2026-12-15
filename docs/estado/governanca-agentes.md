@@ -19,6 +19,17 @@ Frente transversal de [INFRA-GOVERNANCA](entregas.md#infra-governanca). A [espec
 
 Executar as entregas em sequência. O vínculo com a frente vem da especificação e do plano compartilhados. `depende_de` indica os pré-requisitos entre etapas. A trilha [S1 a S7 dos scripts](melhorias-scripts.md) mantém sua ordem própria. Compartilhar verificadores e evidências com ela. O [estado](README.md) controla andamento, limite de frentes, evidências e nível atingido.
 
+## Diagnóstico inicial
+
+A revisão `b81f26e` já continha a arquitetura e os planos P0–P3. O inventário inicial encontrou a raiz, três skills e um manifesto Codex. Duas das três skills estavam vinculadas ao teste do diagnóstico de planejamento, que só exercita o script. O manifesto de metas e `modelar-metas` careciam de responsável explícito. A raiz concentrava instruções comuns e procedimentos especializados.
+
+- O CI já roda qualidade Node e Python em Windows e Linux. A etapa Node pode receber o verificador pela cadeia existente. O diff padrão de aderência contra `HEAD` perde alterações já commitadas em checkout limpo. Essa lacuna pertence a S1.
+- Reutilizar o estado como inventário de responsáveis, as funções de Markdown para metadados e âncoras e as fixtures de aderência para o parecer consultivo. Manter testes de protocolo, resultados estruturais e avaliação do agente distintos.
+- O cliente local documenta descoberta de instruções por caminho e de skills sob demanda. Agentes de projeto usam TOML, com a política de execução herdada da sessão principal. Hooks de projeto exigem confiança na definição. Regras de execução afetam pedidos fora do sandbox. A presença dos respectivos arquivos é apenas uma condição de funcionamento. [Instruções](https://learn.chatgpt.com/docs/agent-configuration/agents-md), [skills](https://learn.chatgpt.com/docs/build-skills), [subagentes](https://learn.chatgpt.com/docs/agent-configuration/subagents), [hooks](https://learn.chatgpt.com/docs/hooks) e [regras](https://learn.chatgpt.com/docs/agent-configuration/rules).
+- O diagnóstico de planejamento manteve M1 em foco, com duas entregas ativas e limite de três. A autorização da frente transversal permite uma etapa por vez. O diretório local `dados/` já estava fora do Git e fora do escopo.
+
+A linha de base local verificou os 172 cenários vinculados. A suíte Node registrou 862 aprovações e um teste pulado por falta de permissão para criar symlink. A primeira execução isolada foi interrompida durante a criação dos processos de aderência e repetida em sequência.
+
 ## P0 — Instruções e rastreabilidade
 
 1. **Reorganizar o [AGENTS.md](../../AGENTS.md).** Preservar as fontes de verdade, a consulta obrigatória dos contratos da CLI, a segurança, os limites de execução e a definição de pronto. Acrescentar uma tabela curta de encaminhamento por tarefa e referência aos quatro pilares. Separar análise de alteração. Conferir a leitura por quem inicia na raiz.
