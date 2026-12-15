@@ -2,7 +2,7 @@
 nome: "Entregas"
 resumo: "Todas as entregas com nível, evidências, limitações e próximos passos, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-13"
+ultima_alteracao: "2026-12-15"
 links_referencia: ["estado.json","README.md","../plano-de-execucao.md"]
 ---
 
@@ -139,6 +139,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [INFRA-EAP-DOCS](#infra-eap-docs) | EAP de implementação por documento | simulado | proximo |
 | [INFRA-ESTADO](#infra-estado) | Verificador de estado e vistas geradas | ci | proximo |
 | [INFRA-FRONTEIRAS](#infra-fronteiras) | Verificação de dependências entre camadas | ci | concluido |
+| [INFRA-GOVERNANCA](#infra-governanca) | Verificação dos quatro pilares da arquitetura no CI | proposto | proximo |
 | [INFRA-HOOK-METAS](#infra-hook-metas) | Hook consultivo de revisão de metas | ci | concluido |
 | [INFRA-LINT](#infra-lint) | Lint com ESLint | ci | concluido |
 | [INFRA-SEGURANCA](#infra-seguranca) | Varredura de segredos e auditoria de dependências | ci | concluido |
@@ -1580,10 +1581,23 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-09 — teste_local: Sem a lista de não classificados, o lint aponta 13 imports de integrações em exatamente 7 módulos de aplicação, agora listados. Os 4 adapters com chamadas de escrita da biblioteca formam ESCRITA_MESA, e só a composição de controle do retorno importa um deles. (`test/scripts/fronteiras-arquitetura.test.js`)
   - 2026-12-09 — ci: CI em Windows e Linux no commit 79f5edd com as regras de escrita na mesa e de módulos não classificados ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48413346293](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48413346293))
 - **Limitações:**
-  - Sete módulos de aplicação continuam em NAO_CLASSIFICADOS e podem importar integrações até serem organizados.
+  - Os módulos de aplicação em NAO_CLASSIFICADOS podem importar integrações até serem organizados. A checagem ainda não compara a lista com a revisão base.
   - A composição é identificada pelo nome composicao-*.js; a revisão confere que um módulo com esse nome só liga adapters a portas.
   - A detecção de escrita reconhece os setters e quadros SETD/SETS da biblioteca Soundcraft; outra mesa exige ampliar o padrão.
 - **Próximo passo:** Retirar módulos de NAO_CLASSIFICADOS ao organizá-los nas entregas
+
+### INFRA-GOVERNANCA
+
+- **Título:** Verificação dos quatro pilares da arquitetura no CI
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** INFRA-CI, INFRA-ADERENCIA, INFRA-FRONTEIRAS
+- **Especificação:** [docs/arquitetura.md](../arquitetura.md), [docs/estado/regras-arquitetura-ci.md](regras-arquitetura-ci.md), [docs/estado/melhorias-scripts.md](melhorias-scripts.md)
+- **Evidências:**
+  - 2026-12-15 — documental: O usuário solicitou formalizar os quatro pilares e planejar a conversão das decisões em verificações no CI e a evolução dos scripts. (`docs/arquitetura.md#quatro-pilares-do-desenvolvimento`)
+- **Limitações:**
+  - Em checkout limpo, a comparação padrão com HEAD não identifica arquivos alterados pelo commit. Entregas sem critérios ficam fora de sem_rastro.
+- **Critério de promoção:** Definir no contrato de aderência as bases por evento, o tratamento das lacunas anteriores e o resultado esperado dos cenários de violação de cada pilar.
+- **Próximo passo:** Iniciar S1 com INFRA-CI e INFRA-ADERENCIA. Reproduzir em dois commits a alteração sem vínculo e especificar a comparação da PR e do push.
 
 ### INFRA-HOOK-METAS
 

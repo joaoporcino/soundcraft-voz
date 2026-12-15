@@ -2,7 +2,7 @@
 nome: "Plano de execução"
 resumo: "Marcos, frentes em andamento, bloqueios e próximos passos da reconstrução, gerados a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-13"
+ultima_alteracao: "2026-12-15"
 links_referencia: ["estado/estado.json","estado/README.md","estado/entregas.md","suas-pendencias.md","arquitetura.md","historico/README.md"]
 ---
 
@@ -173,3 +173,4 @@ Estender o piloto aos músicos do evento com captura pela porta comum, origem de
 | [INFRA-CI](estado/entregas.md#infra-ci) | Integração contínua em Windows e Linux | contrato |  |
 | [INFRA-EAP-DOCS](estado/entregas.md#infra-eap-docs) | EAP de implementação por documento | simulado | INFRA-ESTADO |
 | [INFRA-ESTADO](estado/entregas.md#infra-estado) | Verificador de estado e vistas geradas | ci |  |
+| [INFRA-GOVERNANCA](estado/entregas.md#infra-governanca) | Verificação dos quatro pilares da arquitetura no CI | proposto | INFRA-CI, INFRA-ADERENCIA, INFRA-FRONTEIRAS |

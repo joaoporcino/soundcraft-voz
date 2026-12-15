@@ -2,7 +2,7 @@
 nome: "Guia da documentação"
 resumo: "Organização das especificações, do estado, do histórico e das referências."
 status: "em_construcao"
-ultima_alteracao: "2026-12-09"
+ultima_alteracao: "2026-12-15"
 links_referencia: ["arquitetura.md", "estado/README.md", "plano-de-execucao.md", "especificacoes/dominio/indice.md"]
 ---
 # Guia da documentação
@@ -19,7 +19,7 @@ Para iniciar uma tarefa, localize o marco e a entrega no plano gerado. Confira o
 - [Código do sistema anterior](https://github.com/joaoporcino/soundcraft-voz/tree/sistema-anterior-final/sistema-anterior): fonte histórica isolada; o guia, scripts e testes preservados podem exigir adaptação após a movimentação. Não determinam os contratos do sistema novo.
 - [Histórico](historico/): registros datados de rodadas e análises. Inclui a rodada Jev, o plano em prosa e a EAP anteriores a 30/11/2026; pendências abertas estão no estado.
 - [Referências](referencias/): manual disponibilizado pelo usuário e fontes de apoio.
-- [Arquitetura](arquitetura.md): decisões e comportamento pretendido, com estado e limitações.
+- [Quatro pilares da arquitetura](arquitetura.md#quatro-pilares-do-desenvolvimento), [plano de regras no CI](estado/regras-arquitetura-ci.md) e [melhorias dos scripts](estado/melhorias-scripts.md).
 - [Estado da implementação](estado/README.md): `estado.json` é a fonte única de entregas, marcos, evidências e pendências do usuário.
 - [Plano de execução](plano-de-execucao.md) e [suas pendências](suas-pendencias.md): vistas geradas a partir do estado; não editar à mão.
 - [Mapa gerado](especificacoes/dominio/mapa-gerado.md): campos e referências declaradas nos contratos; não prova implementação ou cardinalidade.
@@ -30,14 +30,14 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 81,2% (69/85)
+**Total em docs/** — 80,2% (69/86)
 
 O percentual conta entregas vinculadas com código e testes automatizados (nível `simulado` ou superior). Cada pasta conta uma vez as entregas vinculadas aos seus documentos e subpastas.
 
 Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#eap-de-implementação-por-documento).
 
 - [README.md](README.md) — Sem entrega vinculada
-- [arquitetura.md](arquitetura.md) — 80% (4/5)
+- [arquitetura.md](arquitetura.md) — 66,7% (4/6)
 - [avaliacoes.md](avaliacoes.md) — 0% (0/2)
 - [plano-de-execucao.md](plano-de-execucao.md) — Sem entrega vinculada
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
@@ -152,10 +152,12 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 </details>
 
 <details>
-<summary>estado/ — 100% (2/2)</summary>
+<summary>estado/ — 66,7% (2/3)</summary>
 
 - [README.md](estado/README.md) — 100% (2/2)
 - [entregas.md](estado/entregas.md) — Sem entrega vinculada
+- [melhorias-scripts.md](estado/melhorias-scripts.md) — 0% (0/1)
+- [regras-arquitetura-ci.md](estado/regras-arquitetura-ci.md) — 0% (0/1)
 
 </details>
 

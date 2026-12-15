@@ -2,8 +2,8 @@
 nome: "Arquitetura e visão do projeto"
 resumo: "Fronteiras e decisões arquiteturais para o sistema atual e sua reconstrução orientada por especificações."
 status: "em_construcao"
-ultima_alteracao: "2026-12-11"
-links_referencia: ["estado/README.md", "plano-de-execucao.md", "especificacoes/dominio/indice.md", "historico/sistema-anterior/dominio/README.md", "historico/arquitetura-anterior.md"]
+ultima_alteracao: "2026-12-15"
+links_referencia: ["estado/README.md", "estado/regras-arquitetura-ci.md", "estado/melhorias-scripts.md", "plano-de-execucao.md", "especificacoes/dominio/indice.md", "historico/sistema-anterior/dominio/README.md", "historico/arquitetura-anterior.md"]
 ---
 # Arquitetura e visão do projeto
 
@@ -12,6 +12,28 @@ links_referencia: ["estado/README.md", "plano-de-execucao.md", "especificacoes/d
 O sistema auxilia a equipe e o operador na organização e operação de áudio, por texto e voz, com interfaces e integrações independentes da mesa e do provedor de linguagem. A Ui24R é a mesa de referência disponível para estudo; o modelo proposto deve admitir outras mesas sem presumir que ofereçam os mesmos recursos.
 
 O usuário pretende reconstruir o projeto a partir das especificações. O código anterior fica isolado em [sistema-anterior](https://github.com/joaoporcino/soundcraft-voz/tree/sistema-anterior-final/sistema-anterior) e serve como evidência consultada para questões específicas, sem impor suas entidades, testes ou decisões ao sistema novo. O banco existente não foi apagado nem migrado. O primeiro código da reconstrução está em `src/`, organizado por assunto de forma alinhada às especificações; há funções puras de intenção e um fluxo experimental de mute com dependências simuladas, sem determinar toda a estrutura futura nem liberar controle real. As propostas a seguir não comprovam implementação. O [plano](plano-de-execucao.md) registra tarefas e evidências; o [guia](README.md) separa especificações desejadas, sistema anterior, histórico e referências. A [arquitetura anterior](historico/arquitetura-anterior.md) preserva decisões e detalhes históricos, que devem ser lidos conforme sua data.
+
+## Quatro pilares do desenvolvimento
+
+**Decisão de 15/12/2026, por solicitação do usuário.** Os quatro pilares orientam o desenho e a revisão de cada mudança. A distribuição de responsabilidades, os limites de acesso à mesa e a escala de evidência são decisões do Soundcraft. As referências fundamentam essas escolhas sem impor uma implementação completa de cada método.
+
+| Pilar | Decisão para o projeto | Pergunta de revisão |
+| --- | --- | --- |
+| P1 · Arquitetura hexagonal e Clean Architecture | Os casos de uso recebem portas. A [composição](#seleção-de-adapters-por-configuração) escolhe os adapters. A direção dos imports segue as [fronteiras](#verificação-executável-das-fronteiras), mesmo quando uma chamada em execução segue o sentido oposto. | É possível trocar a mesa por um simulador sem alterar a regra de negócio? |
+| P2 · Modelagem orientada ao domínio (DDD) | O [domínio](#modelo-de-domínio-em-construção) protege invariantes e dá significado aos valores. A aplicação coordena o fluxo. O executor autoriza e revalida. O adapter traduz o protocolo. | Uma intenção inválida é recusada também quando o pedido chega por outra interface? |
+| P3 · Governança por arquitetura evolutiva | Para cada decisão verificável, definir uma propriedade observável, o teste que detecta sua violação e o limite da prova. Combinar análise estática, testes de contrato e revisão das responsabilidades. | Qual mudança indevida faria a verificação falhar? O que ainda exige julgamento humano? |
+| P4 · Qualidade por rastreabilidade e integração contínua | Ligar seção do contrato, entrega, critério, código e cenário à execução da revisão avaliada. Conferir também o caminho inverso, partindo do arquivo alterado. O [aceite](estado/README.md#planejamento-e-aceite-de-marcos) considera o cenário e a evidência exigidos. | Que requisito justifica a alteração e qual resultado demonstra o efeito ou a recusa? |
+
+**Exemplo de aplicação.** Em um ajuste de envio, a sessão recebe a porta de mesa (P1). A intenção respeita a unidade e os limites da capacidade conhecida (P2). Retirar a capacidade entre a observação e o envio deve impedir a emissão no ensaio simulado (P3). O critério `REVALIDA-CAPACIDADE-NA-EMISSAO` de [SOUNDCRAFT-FADER-ENVIO](estado/entregas.md#soundcraft-fader-envio) liga o cenário ao [contrato do piloto](especificacoes/aplicacao/piloto-voz-retorno.md#verificação-de-capacidade-com-mesa-simulada) (P4).
+
+O [plano de regras no CI](estado/regras-arquitetura-ci.md) relaciona decisões, verificações e contraexemplos. O [plano dos scripts](estado/melhorias-scripts.md) ordena as mudanças propostas. A revisão pelo Jev permanece [consultiva](especificacoes/infra/aderencia.md#revisão-consultiva), separada da interpretação dos comandos do piloto.
+
+### Referências bibliográficas por pilar
+
+- **P1.** Alistair Cockburn, [Hexagonal Architecture](https://alistair.cockburn.us/hexagonal-architecture), 2005, portas e substituição de adapters. Robert C. Martin, [The Clean Architecture](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html), 2012, direção das dependências. Mark Seemann, [Composition Root](https://blog.ploeh.dk/2011/07/28/CompositionRoot/), 2011, montagem das dependências na entrada da aplicação.
+- **P2.** Eric Evans, [Domain-Driven Design Reference](https://www.domainlanguage.com/wp-content/uploads/2016/05/DDD_Reference_2015-03.pdf#page=17), 2015, seção *Layered Architecture*, isolamento do modelo de domínio.
+- **P3.** Neal Ford, Rebecca Parsons e Patrick Kua, [Building Evolutionary Architectures](https://www.oreilly.com/library/view/building-evolutionary-architectures/9781491986356/ch02.html), O’Reilly, 2017, cap. 2, *Fitness Functions*, avaliação contínua de propriedades arquiteturais.
+- **P4.** Martin Fowler, [Continuous Integration](https://martinfowler.com/articles/continuousIntegration.html), revisão de 2024, validação automatizada de cada integração. NASA, [Software Engineering Handbook, SWE-052](https://swehb.nasa.gov/spaces/SWEHBVD/pages/102695427/SWE-052%2B-%2BBidirectional%2BTraceability), rastreabilidade nos dois sentidos. A seção seguinte delimita o uso da ISO/IEC/IEEE 29148.
 
 ## Documentação, rastreabilidade e investigação de integrações
 
@@ -58,7 +80,7 @@ Entidades expressam estado, invariantes e comportamentos próprios; casos de uso
 
 ### Organização das operações e métodos de domínio
 
-A direção proposta combina arquitetura em camadas, princípios de Domain-Driven Design (DDD) e portas e adapters, também chamada arquitetura hexagonal. Essas referências orientam a divisão de responsabilidades; não exigem framework, organização física específica nem implementação integral de DDD. Separar consultas e alterações segundo CQRS é uma possibilidade futura, não uma decisão de adoção.
+Os [pilares P1 e P2](#quatro-pilares-do-desenvolvimento) orientam a divisão de responsabilidades independentemente do framework. A separação de consultas e alterações segundo CQRS continua em avaliação.
 
 Em 09/12/2026 foi definida a contribuição de um canal para uma mixagem como alvo comum do mute de Mesa. Principal e AUX são destinos explícitos. Um pedido com várias mixagens coordena a operação de um destino em ordem. O contrato fica junto à documentação dos casos de uso de Mesa e o código correspondente em `src/aplicacao/casos-de-uso/mesa/`. [Mute da contribuição](especificacoes/aplicacao/mesa/mute-contribuicoes.md)
 

@@ -1,6 +1,6 @@
 {
   "formato": "soundcraft.estado.v1",
-  "atualizado_em": "2026-12-13",
+  "atualizado_em": "2026-12-15",
   "limite_em_andamento": 3,
   "marcos": [
     {
@@ -4006,6 +4006,36 @@
       ]
     },
     {
+      "id": "INFRA-GOVERNANCA",
+      "titulo": "Verificação dos quatro pilares da arquitetura no CI",
+      "area": "infra",
+      "nivel": "proposto",
+      "andamento": "proximo",
+      "depende_de": [
+        "INFRA-CI",
+        "INFRA-ADERENCIA",
+        "INFRA-FRONTEIRAS"
+      ],
+      "spec": [
+        "docs/arquitetura.md",
+        "docs/estado/regras-arquitetura-ci.md",
+        "docs/estado/melhorias-scripts.md"
+      ],
+      "evidencias": [
+        {
+          "tipo": "documental",
+          "data": "2026-12-15",
+          "descricao": "O usuário solicitou formalizar os quatro pilares e planejar a conversão das decisões em verificações no CI e a evolução dos scripts.",
+          "ref": "docs/arquitetura.md#quatro-pilares-do-desenvolvimento"
+        }
+      ],
+      "limitacoes": [
+        "Em checkout limpo, a comparação padrão com HEAD não identifica arquivos alterados pelo commit. Entregas sem critérios ficam fora de sem_rastro."
+      ],
+      "criterio_promocao": "Definir no contrato de aderência as bases por evento, o tratamento das lacunas anteriores e o resultado esperado dos cenários de violação de cada pilar.",
+      "proximo_passo": "Iniciar S1 com INFRA-CI e INFRA-ADERENCIA. Reproduzir em dois commits a alteração sem vínculo e especificar a comparação da PR e do push."
+    },
+    {
       "id": "INFRA-CI",
       "titulo": "Integração contínua em Windows e Linux",
       "area": "infra",
@@ -4530,7 +4560,7 @@
         }
       ],
       "limitacoes": [
-        "Sete módulos de aplicação continuam em NAO_CLASSIFICADOS e podem importar integrações até serem organizados.",
+        "Os módulos de aplicação em NAO_CLASSIFICADOS podem importar integrações até serem organizados. A checagem ainda não compara a lista com a revisão base.",
         "A composição é identificada pelo nome composicao-*.js; a revisão confere que um módulo com esse nome só liga adapters a portas.",
         "A detecção de escrita reconhece os setters e quadros SETD/SETS da biblioteca Soundcraft; outra mesa exige ampliar o padrão."
       ],
