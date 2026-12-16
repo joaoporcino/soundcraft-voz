@@ -2,7 +2,7 @@
 nome: "Regras do projeto"
 resumo: "Fontes, encaminhamento e salvaguardas do desenvolvimento no Soundcraft."
 status: "em_construcao"
-ultima_alteracao: "2026-12-15"
+ultima_alteracao: "2026-12-16"
 links_referencia: ["docs/arquitetura.md", "docs/estado/README.md", "docs/especificacoes/infra/governanca-agentes.md"]
 ---
 # Regras do projeto
@@ -26,6 +26,7 @@ Instruções explícitas do usuário prevalecem. Análise, parecer ou proposta s
 | Criar ou mudar contrato | [especificar-contrato](.agents/skills/especificar-contrato/SKILL.md). |
 | Implementar uma alteração solicitada | [implementar-entrega](.agents/skills/implementar-entrega/SKILL.md). |
 | Trabalhar na CLI | Leia a [especificação da CLI](docs/especificacoes/interfaces/cli/especificacao.md) antes de planejar ou editar. Para M1, leia também a seção pertinente do [piloto](docs/especificacoes/aplicacao/piloto-voz-retorno.md). |
+| Revisão independente autorizada | Use [revisor-arquitetura](.codex/agents/revisor-arquitetura.toml) para responsabilidades e [revisor-qualidade](.codex/agents/revisor-qualidade.toml) para provas quando o cliente oferecer os perfis. Aplique os roteiros diretamente se a delegação estiver indisponível. [Contrato de revisão](docs/especificacoes/infra/governanca-agentes.md#revisão-independente). |
 | Investigar integração | Siga o [fluxo de pesquisa](docs/arquitetura.md#fluxo-de-pesquisa-e-documentação-de-integrações). Registre o contrato no adapter e a evidência na entrega. |
 
 ## Fluxo de alteração

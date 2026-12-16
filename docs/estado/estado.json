@@ -4196,17 +4196,68 @@
       "id": "INFRA-GOVERNANCA-P2",
       "titulo": "Revisores, instruções por área e pesquisa de integrações",
       "area": "infra",
-      "nivel": "proposto",
-      "andamento": "proximo",
+      "nivel": "simulado",
+      "andamento": "concluido",
       "depende_de": [
         "INFRA-GOVERNANCA-P1-VALIDACAO"
       ],
       "spec": [
         "docs/especificacoes/infra/governanca-agentes.md",
-        "docs/estado/governanca-agentes.md"
+        "docs/estado/governanca-agentes.md",
+        "docs/AGENTS.md",
+        "scripts/AGENTS.md",
+        "src/aplicacao/AGENTS.md",
+        "src/dominio/AGENTS.md",
+        "src/harness/AGENTS.md",
+        "src/integracoes/AGENTS.md",
+        "src/interfaces/AGENTS.md",
+        "test/AGENTS.md"
       ],
-      "criterio_promocao": "Conferir revisões em leitura, seleção de orientações por área e decisão sobre pesquisa, lembretes e regras de execução opcionais.",
-      "proximo_passo": "Delimitar os dois revisores e testar um diff com riscos distintos antes de distribuir orientações por diretório."
+      "codigo": [
+        ".codex/agents/revisor-arquitetura.toml",
+        ".codex/agents/revisor-qualidade.toml",
+        "docs/AGENTS.md",
+        "scripts/AGENTS.md",
+        "src/aplicacao/AGENTS.md",
+        "src/dominio/AGENTS.md",
+        "src/harness/AGENTS.md",
+        "src/integracoes/AGENTS.md",
+        "src/interfaces/AGENTS.md",
+        "test/AGENTS.md"
+      ],
+      "testes": [
+        "test/scripts/verificar-agentes.test.js",
+        "test/goal-review-hook.test.js"
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "TOML validado e perfis revisor-arquitetura e revisor-qualidade expostos em spawn_agent no Codex CLI 0.178.0-alpha.5 com resposta fixa em loopback e a confiança já existente. A sondagem confirmou a raiz e instruções de domínio e aplicação nos diretórios correspondentes.",
+          "ref": ".codex/agents"
+        },
+        {
+          "tipo": "documental",
+          "data": "2026-12-16",
+          "descricao": "No mesmo diff fictício, o roteiro de arquitetura apontou o cálculo de negócio na composição. O de qualidade apontou o teste que só confere o retorno. O controle com porta injetada foi aceito ao aplicar os roteiros em leitura.",
+          "ref": "docs/especificacoes/infra/governanca-agentes.md#revisão-independente"
+        },
+        {
+          "tipo": "documental",
+          "data": "2026-12-16",
+          "descricao": "As pesquisas de Soundcraft, Parakeet e Jev já são cobertas pelo fluxo da arquitetura. O protótipo de regras externas e os novos lembretes ficaram de fora pela diferença entre autorização semântica e correspondência de comando ou evento.",
+          "ref": "docs/arquitetura.md#fluxo-de-pesquisa-e-documentação-de-integrações"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "codex execpolicy check, com regra descartável, marcou prompt no prefixo fictício de efeito e deixou a leitura sem correspondência. A sondagem não executou os comandos de exemplo.",
+          "ref": "docs/especificacoes/infra/governanca-agentes.md#hooks-e-regras-de-execução"
+        }
+      ],
+      "limitacoes": [
+        "Os revisores herdam o sandbox e permissões da sessão principal. O texto do perfil delimita a revisão em leitura."
+      ]
     },
     {
       "id": "INFRA-GOVERNANCA-P3",

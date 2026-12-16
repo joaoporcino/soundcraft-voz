@@ -60,7 +60,7 @@ Quando a delegação for aplicável e autorizada, fornecer a cada revisor o pedi
 - **`revisor-arquitetura`** examina os pilares P1 e P2. Segue a chamada entre interface, executor, caso de uso e porta. Verifica dependências, duplicação, autorização e invariantes.
 - **`revisor-qualidade`** examina os pilares P3 e P4. Parte do diff, verifica os vínculos nos dois sentidos e identifica que regressão faria o teste falhar. Confere versão, cenário, recusas e limites da evidência.
 
-Cada achado informa arquivo e trecho, decisão, impacto e forma de reprodução. Quando não houver achado, declarar escopo examinado e lacunas. O agente principal verifica os achados antes de agir. Se a delegação estiver indisponível, pode aplicar os roteiros diretamente e identificar a revisão como própria.
+Cada revisão informa `escopo`, `achados` e `lacunas`. Em cada achado, registre `gravidade`, `arquivo:linha`, `decisão ou critério`, `trecho`, `impacto` e `reprodução`. Coloque dúvidas sem prova em `lacunas`. Uma lista vazia de achados requer escopo examinado. O agente principal verifica os achados antes de agir. Se a delegação estiver indisponível, o agente principal pode aplicar os roteiros e registrar a revisão como própria. Os perfis herdam a política de execução da sessão. O escopo em leitura orienta cada revisor.
 
 ## Hooks e regras de execução
 

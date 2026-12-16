@@ -143,7 +143,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [INFRA-GOVERNANCA-P0](#infra-governanca-p0) | Instruções, regras de revisão e rastreabilidade | contrato | concluido |
 | [INFRA-GOVERNANCA-P1-SKILLS](#infra-governanca-p1-skills) | Evolução das três skills e criação de três procedimentos | contrato | concluido |
 | [INFRA-GOVERNANCA-P1-VALIDACAO](#infra-governanca-p1-validacao) | Verificação estrutural de regras, agentes e skills | simulado | pausado |
-| [INFRA-GOVERNANCA-P2](#infra-governanca-p2) | Revisores, instruções por área e pesquisa de integrações | proposto | proximo |
+| [INFRA-GOVERNANCA-P2](#infra-governanca-p2) | Revisores, instruções por área e pesquisa de integrações | simulado | concluido |
 | [INFRA-GOVERNANCA-P3](#infra-governanca-p3) | Avaliação de comportamento dos agentes e estudo do Jev | proposto | proximo |
 | [INFRA-HOOK-METAS](#infra-hook-metas) | Hook consultivo de revisão de metas | ci | concluido |
 | [INFRA-LINT](#infra-lint) | Lint com ESLint | ci | concluido |
@@ -1647,11 +1647,18 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INFRA-GOVERNANCA-P2
 
 - **Título:** Revisores, instruções por área e pesquisa de integrações
-- **Nível/andamento:** proposto / proximo
+- **Nível/andamento:** simulado / concluido
 - **Depende de:** INFRA-GOVERNANCA-P1-VALIDACAO
-- **Especificação:** [docs/especificacoes/infra/governanca-agentes.md](../especificacoes/infra/governanca-agentes.md), [docs/estado/governanca-agentes.md](governanca-agentes.md)
-- **Critério de promoção:** Conferir revisões em leitura, seleção de orientações por área e decisão sobre pesquisa, lembretes e regras de execução opcionais.
-- **Próximo passo:** Delimitar os dois revisores e testar um diff com riscos distintos antes de distribuir orientações por diretório.
+- **Especificação:** [docs/especificacoes/infra/governanca-agentes.md](../especificacoes/infra/governanca-agentes.md), [docs/estado/governanca-agentes.md](governanca-agentes.md), [docs/AGENTS.md](../AGENTS.md), [scripts/AGENTS.md](../../scripts/AGENTS.md), [src/aplicacao/AGENTS.md](../../src/aplicacao/AGENTS.md), [src/dominio/AGENTS.md](../../src/dominio/AGENTS.md), [src/harness/AGENTS.md](../../src/harness/AGENTS.md), [src/integracoes/AGENTS.md](../../src/integracoes/AGENTS.md), [src/interfaces/AGENTS.md](../../src/interfaces/AGENTS.md), [test/AGENTS.md](../../test/AGENTS.md)
+- **Código:** [.codex/agents/revisor-arquitetura.toml](../../.codex/agents/revisor-arquitetura.toml), [.codex/agents/revisor-qualidade.toml](../../.codex/agents/revisor-qualidade.toml), [docs/AGENTS.md](../AGENTS.md), [scripts/AGENTS.md](../../scripts/AGENTS.md), [src/aplicacao/AGENTS.md](../../src/aplicacao/AGENTS.md), [src/dominio/AGENTS.md](../../src/dominio/AGENTS.md), [src/harness/AGENTS.md](../../src/harness/AGENTS.md), [src/integracoes/AGENTS.md](../../src/integracoes/AGENTS.md), [src/interfaces/AGENTS.md](../../src/interfaces/AGENTS.md), [test/AGENTS.md](../../test/AGENTS.md)
+- **Testes:** [test/scripts/verificar-agentes.test.js](../../test/scripts/verificar-agentes.test.js), [test/goal-review-hook.test.js](../../test/goal-review-hook.test.js)
+- **Evidências:**
+  - 2026-12-16 — teste_local: TOML validado e perfis revisor-arquitetura e revisor-qualidade expostos em spawn_agent no Codex CLI 0.178.0-alpha.5 com resposta fixa em loopback e a confiança já existente. A sondagem confirmou a raiz e instruções de domínio e aplicação nos diretórios correspondentes. (`.codex/agents`)
+  - 2026-12-16 — documental: No mesmo diff fictício, o roteiro de arquitetura apontou o cálculo de negócio na composição. O de qualidade apontou o teste que só confere o retorno. O controle com porta injetada foi aceito ao aplicar os roteiros em leitura. (`docs/especificacoes/infra/governanca-agentes.md#revisão-independente`)
+  - 2026-12-16 — documental: As pesquisas de Soundcraft, Parakeet e Jev já são cobertas pelo fluxo da arquitetura. O protótipo de regras externas e os novos lembretes ficaram de fora pela diferença entre autorização semântica e correspondência de comando ou evento. (`docs/arquitetura.md#fluxo-de-pesquisa-e-documentação-de-integrações`)
+  - 2026-12-16 — teste_local: codex execpolicy check, com regra descartável, marcou prompt no prefixo fictício de efeito e deixou a leitura sem correspondência. A sondagem não executou os comandos de exemplo. (`docs/especificacoes/infra/governanca-agentes.md#hooks-e-regras-de-execução`)
+- **Limitações:**
+  - Os revisores herdam o sandbox e permissões da sessão principal. O texto do perfil delimita a revisão em leitura.
 
 ### INFRA-GOVERNANCA-P3
 
