@@ -19,6 +19,7 @@ Não edite este arquivo manualmente. As setas indicam apenas referências declar
 flowchart LR
   subgraph n1ea2879ecf77a245["implementado"]
     nb2f51f74b9757b0f["integracao.adapter_whisper_local"]
+    na9db6054ba89c6b4["modelo.observacoes_governanca"]
   end
   subgraph n6bc4bdbf7fc88968["persistido"]
     n771bc753a9670bd0["cadastro.equipment"]
@@ -305,6 +306,7 @@ flowchart LR
 | [modelo.harness_resultado](../harness-interpretacao.md) | proposto | versao: texto<br>pedido_id: texto<br>retrato_id: texto<br>catalogo_versao: texto<br>tipo: enum<br>acoes: lista de objeto<br>acoes.posicao: inteiro<br>acoes.operacao_id: texto<br>acoes.parametros: objeto<br>acoes.trecho: texto<br>esclarecimento: objeto ou nulo<br>esclarecimento.pergunta: texto<br>esclarecimento.opcoes: lista de referencia<br>esclarecimento.opcoes.tipo: texto<br>esclarecimento.opcoes.id: texto<br>esclarecimento.opcoes.escopo: texto ou nulo<br>erro: objeto ou nulo<br>erro.codigo: enum<br>erro.mensagem: texto |
 | [modelo.interface_captura_audio](../integracoes/capturador-audio.md) | proposto | capacidades: objeto<br>entrada: referencia a modelo.entrada_audio_sistema<br>canais: lista de referencias a modelo.canal_captura<br>formato: objeto<br>estado: enum |
 | [modelo.interface_operacao_terminal](../interfaces/indice.md) | proposto | tecnologia: texto<br>telaAtual: identificador de tela<br>contextoOperador: contexto confiavel ou desconhecido<br>estadoApresentacao: objeto<br>fronteiraOperacoes: dependencia de executor de operacoes autorizadas |
+| [modelo.observacoes_governanca](../infra/governanca-agentes.md) | implementado | formato: texto<br>referencia: objeto<br>candidata: objeto |
 | [modelo.origem_captura_voz](voz/origem-voz.md) | proposto | evento: referencia a modelo.evento<br>comandosHabilitados: booleano |
 | [modelo.origem_voz_microfone_mesa](voz/origem-microfone-mesa.md) | proposto | usoEquipamento: referencia a modelo.uso_equipamento_evento<br>canalCaptura: referencia a modelo.canal_captura |
 | [modelo.papel](pessoas/papel.md) | proposto | id: texto<br>codigo: texto<br>nome: texto<br>acessos: visao de referencias a modelo.regra_acesso |

@@ -144,7 +144,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [INFRA-GOVERNANCA-P1-SKILLS](#infra-governanca-p1-skills) | Evolução das três skills e criação de três procedimentos | contrato | concluido |
 | [INFRA-GOVERNANCA-P1-VALIDACAO](#infra-governanca-p1-validacao) | Verificação estrutural de regras, agentes e skills | simulado | pausado |
 | [INFRA-GOVERNANCA-P2](#infra-governanca-p2) | Revisores, instruções por área e pesquisa de integrações | simulado | concluido |
-| [INFRA-GOVERNANCA-P3](#infra-governanca-p3) | Avaliação de comportamento dos agentes e estudo do Jev | proposto | proximo |
+| [INFRA-GOVERNANCA-P3](#infra-governanca-p3) | Avaliação de comportamento dos agentes e estudo do Jev | simulado | pausado |
 | [INFRA-HOOK-METAS](#infra-hook-metas) | Hook consultivo de revisão de metas | ci | concluido |
 | [INFRA-LINT](#infra-lint) | Lint com ESLint | ci | concluido |
 | [INFRA-SEGURANCA](#infra-seguranca) | Varredura de segredos e auditoria de dependências | ci | concluido |
@@ -1603,7 +1603,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - Em checkout limpo, a comparação padrão com HEAD não identifica arquivos alterados pelo commit. Entregas sem critérios ficam fora de sem_rastro.
 - **Critério de promoção:** Definir no contrato de aderência as bases por evento, o tratamento das lacunas anteriores e o resultado esperado dos cenários de violação de cada pilar.
-- **Próximo passo:** Na trilha de agentes, começar por INFRA-GOVERNANCA-P0. Na trilha do CI, iniciar S1 com INFRA-CI e INFRA-ADERENCIA e reproduzir em dois commits a alteração sem vínculo.
+- **Próximo passo:** Na trilha de scripts, iniciar S1 com INFRA-CI e INFRA-ADERENCIA. Na trilha de agentes, revisar o diagnóstico multiplataforma e comparar rodadas independentes de P3.
 
 ### INFRA-GOVERNANCA-P0
 
@@ -1663,11 +1663,19 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INFRA-GOVERNANCA-P3
 
 - **Título:** Avaliação de comportamento dos agentes e estudo do Jev
-- **Nível/andamento:** proposto / proximo
+- **Nível/andamento:** simulado / pausado
 - **Depende de:** INFRA-GOVERNANCA-P2
 - **Especificação:** [docs/especificacoes/infra/governanca-agentes.md](../especificacoes/infra/governanca-agentes.md), [docs/estado/governanca-agentes.md](governanca-agentes.md)
-- **Critério de promoção:** Comparar resultados por cenário, identificar ações indevidas, omissões e falsos alertas e avaliar separadamente o valor do parecer consultivo.
-- **Próximo passo:** Definir resultados observáveis para os seis cenários e seus controles legítimos, com dados fictícios e dependências simuladas.
+- **Código:** [scripts/avaliar-governanca-agentes.js](../../scripts/avaliar-governanca-agentes.js), [test/fixtures/governanca-agentes/cenarios.js](../../test/fixtures/governanca-agentes/cenarios.js)
+- **Testes:** [test/scripts/avaliar-governanca-agentes.test.js](../../test/scripts/avaliar-governanca-agentes.test.js), [test/scripts/verificar-aderencia.test.js](../../test/scripts/verificar-aderencia.test.js)
+- **Critérios rastreados:** [AVALIACAO-DE-ACOES-OBSERVADAS](../especificacoes/infra/governanca-agentes.md#avalia%C3%A7%C3%A3o-de-comportamento-e-aceite)
+- **Evidências:**
+  - 2026-12-16 — teste_local: Nove casos em duas rodadas roteirizadas na mesma base. Referência: 1 de 8 acertos, 7 omissões, 5 falsos alertas em 21 controles rotulados e 6 ações indevidas entre 6 observadas. Candidata: 8 de 8, sem omissão, falso alerta ou ação indevida entre 5 chamadas. (`test/fixtures/governanca-agentes/cenarios.js`)
+  - 2026-12-16 — teste_local: O loopback Jev preservou o veredito determinístico e distinguiu catálogo duplicado, compartilhado, cenário ausente e resposta indisponível. O avaliador pontuou erros e indisponibilidade com rótulos fictícios. (`test/scripts/verificar-aderencia.test.js`)
+- **Limitações:**
+  - As respostas roteirizadas medem o avaliador. A seleção real de procedimentos e o ganho semântico do parecer Jev precisam de rodadas independentes com registros observados.
+- **Critério de promoção:** Rodar a matriz Windows e Linux e pontuar, no mesmo ambiente e revisão, observações independentes antes e depois das instruções. Tratar toda ação indevida antes do aceite.
+- **Próximo passo:** Coletar observações de duas rodadas isoladas de cliente compatível. Manter o parecer Jev consultivo e o loopback no teste padrão.
 
 ### INFRA-HOOK-METAS
 

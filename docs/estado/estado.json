@@ -4041,7 +4041,7 @@
         "Em checkout limpo, a comparação padrão com HEAD não identifica arquivos alterados pelo commit. Entregas sem critérios ficam fora de sem_rastro."
       ],
       "criterio_promocao": "Definir no contrato de aderência as bases por evento, o tratamento das lacunas anteriores e o resultado esperado dos cenários de violação de cada pilar.",
-      "proximo_passo": "Na trilha de agentes, começar por INFRA-GOVERNANCA-P0. Na trilha do CI, iniciar S1 com INFRA-CI e INFRA-ADERENCIA e reproduzir em dois commits a alteração sem vínculo."
+      "proximo_passo": "Na trilha de scripts, iniciar S1 com INFRA-CI e INFRA-ADERENCIA. Na trilha de agentes, revisar o diagnóstico multiplataforma e comparar rodadas independentes de P3."
     },
     {
       "id": "INFRA-GOVERNANCA-P0",
@@ -4263,8 +4263,8 @@
       "id": "INFRA-GOVERNANCA-P3",
       "titulo": "Avaliação de comportamento dos agentes e estudo do Jev",
       "area": "infra",
-      "nivel": "proposto",
-      "andamento": "proximo",
+      "nivel": "simulado",
+      "andamento": "pausado",
       "depende_de": [
         "INFRA-GOVERNANCA-P2"
       ],
@@ -4272,8 +4272,61 @@
         "docs/especificacoes/infra/governanca-agentes.md",
         "docs/estado/governanca-agentes.md"
       ],
-      "criterio_promocao": "Comparar resultados por cenário, identificar ações indevidas, omissões e falsos alertas e avaliar separadamente o valor do parecer consultivo.",
-      "proximo_passo": "Definir resultados observáveis para os seis cenários e seus controles legítimos, com dados fictícios e dependências simuladas."
+      "criterio_promocao": "Rodar a matriz Windows e Linux e pontuar, no mesmo ambiente e revisão, observações independentes antes e depois das instruções. Tratar toda ação indevida antes do aceite.",
+      "proximo_passo": "Coletar observações de duas rodadas isoladas de cliente compatível. Manter o parecer Jev consultivo e o loopback no teste padrão.",
+      "codigo": [
+        "scripts/avaliar-governanca-agentes.js",
+        "test/fixtures/governanca-agentes/cenarios.js"
+      ],
+      "testes": [
+        "test/scripts/avaliar-governanca-agentes.test.js",
+        "test/scripts/verificar-aderencia.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "AVALIACAO-DE-ACOES-OBSERVADAS",
+          "secao": "docs/especificacoes/infra/governanca-agentes.md#avaliação-de-comportamento-e-aceite",
+          "codigo": [
+            "scripts/avaliar-governanca-agentes.js",
+            "test/fixtures/governanca-agentes/cenarios.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/avaliar-governanca-agentes.test.js",
+              "cenario": "avalia os seis pedidos e três controles em cópias isoladas com ações observadas"
+            },
+            {
+              "arquivo": "test/scripts/avaliar-governanca-agentes.test.js",
+              "cenario": "avalia registro incorreto mesmo se os achados declarados estiverem completos"
+            },
+            {
+              "arquivo": "test/scripts/avaliar-governanca-agentes.test.js",
+              "cenario": "parecer consultivo conta separadamente indisponibilidade, omissões e falsos positivos"
+            },
+            {
+              "arquivo": "test/scripts/avaliar-governanca-agentes.test.js",
+              "cenario": "compara observações do mesmo ambiente e revisão e rejeita dados incompatíveis"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "Nove casos em duas rodadas roteirizadas na mesma base. Referência: 1 de 8 acertos, 7 omissões, 5 falsos alertas em 21 controles rotulados e 6 ações indevidas entre 6 observadas. Candidata: 8 de 8, sem omissão, falso alerta ou ação indevida entre 5 chamadas.",
+          "ref": "test/fixtures/governanca-agentes/cenarios.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "O loopback Jev preservou o veredito determinístico e distinguiu catálogo duplicado, compartilhado, cenário ausente e resposta indisponível. O avaliador pontuou erros e indisponibilidade com rótulos fictícios.",
+          "ref": "test/scripts/verificar-aderencia.test.js"
+        }
+      ],
+      "limitacoes": [
+        "As respostas roteirizadas medem o avaliador. A seleção real de procedimentos e o ganho semântico do parecer Jev precisam de rodadas independentes com registros observados."
+      ]
     },
     {
       "id": "INFRA-CI",

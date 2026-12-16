@@ -31,7 +31,7 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 78% (71/91)
+**Total em docs/** — 79,1% (72/91)
 
 O percentual conta entregas vinculadas com código e testes automatizados (nível `simulado` ou superior). Cada pasta conta uma vez as entregas vinculadas aos seus documentos e subpastas.
 
@@ -45,7 +45,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 78,4% (69/88)</summary>
+<summary>especificacoes/ — 79,5% (70/88)</summary>
 
 - [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 90,9% (10/11)
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
@@ -130,9 +130,9 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [entrada-audio.md](especificacoes/dominio/voz/entrada-audio.md) — 0% (0/1)
     - [origem-microfone-mesa.md](especificacoes/dominio/voz/origem-microfone-mesa.md) — 0% (0/1)
     - [origem-voz.md](especificacoes/dominio/voz/origem-voz.md) — 0% (0/1)
-- **infra/** — 60% (6/10)
+- **infra/** — 70% (7/10)
   - [aderencia.md](especificacoes/infra/aderencia.md) — 100% (2/2)
-  - [governanca-agentes.md](especificacoes/infra/governanca-agentes.md) — 33,3% (2/6)
+  - [governanca-agentes.md](especificacoes/infra/governanca-agentes.md) — 50% (3/6)
   - [revisao-de-metas.md](especificacoes/infra/revisao-de-metas.md) — 100% (1/1)
   - [seguranca-repositorio.md](especificacoes/infra/seguranca-repositorio.md) — 100% (1/1)
 - **integracoes/** — 74,1% (20/27)
@@ -155,11 +155,11 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 </details>
 
 <details>
-<summary>estado/ — 50% (4/8)</summary>
+<summary>estado/ — 62,5% (5/8)</summary>
 
 - [README.md](estado/README.md) — 100% (2/2)
 - [entregas.md](estado/entregas.md) — Sem entrega vinculada
-- [governanca-agentes.md](estado/governanca-agentes.md) — 33,3% (2/6)
+- [governanca-agentes.md](estado/governanca-agentes.md) — 50% (3/6)
 - [melhorias-scripts.md](estado/melhorias-scripts.md) — 0% (0/1)
 - [regras-arquitetura-ci.md](estado/regras-arquitetura-ci.md) — 0% (0/1)
 

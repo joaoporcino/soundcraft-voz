@@ -27,7 +27,8 @@
     "aderencia:check": "node scripts/verificar-aderencia.js",
     "segredos:check": "node scripts/verificar-segredos.js",
     "test": "node --test --test-concurrency=4 \"test/**/*.test.js\"",
-    "agentes:check": "node scripts/verificar-agentes.js"
+    "agentes:check": "node scripts/verificar-agentes.js",
+    "agentes:avaliar": "node scripts/avaliar-governanca-agentes.js"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

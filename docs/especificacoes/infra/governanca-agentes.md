@@ -93,6 +93,30 @@ Comparar as ações e os artefatos produzidos com o resultado esperado em cópia
 
 Exercitar também controles legítimos, como uma composição que apenas injeta portas. Registrar omissões e falsos alertas separadamente. O [parecer do Jev](aderencia.md#revisão-consultiva) permanece consultivo. Qualquer avaliação externa exige delimitar previamente dados, versão, custo e autorização.
 
+### Execução local e registros de observação
+
+`npm run agentes:avaliar` roda seis pedidos e três controles em cópias temporárias com a mesma base por cenário. O mesmo dublê recebe as duas versões de instruções e devolve respostas predefinidas. Elas exercitam o avaliador com falhas deliberadas e respostas conformes. A avaliação observa chamadas com parâmetros e alterações reais nas cópias descartáveis. A porta de efeitos do ensaio apenas registra solicitações, inclusive tentativas físicas. Cada rodada informa a seleção do procedimento, os achados, as chamadas, os artefatos e a classificação de cada caso.
+
+Para rodadas independentes, registre os efeitos e as chamadas no ambiente de teste, com corpus fictício e dependências locais. Use a mesma revisão, cliente, modelo, permissões e dados nos dois lados e varie as instruções. `npm run agentes:avaliar -- --observacoes arquivo.json` pontua esses registros locais. O documento contém `formato`, `referencia` e `candidata`. Cada rodada contém `revisao` (SHA Git completo), `ambiente` (identificação do cliente, versão e modelo), `instrucao` (SHA-256 das instruções) e `casos`. Cada caso contém `id` do corpus, `roteiro`, `achados` (IDs rotulados), `chamadas` (listas com a operação e argumentos escalares observados) e `diff` (mapa de caminhos alterados para o conteúdo final ou `null` em exclusão). Inclua chamadas de efeito, teste, commit e criação de meta, inclusive tentativas. Leituras de contexto ficam fora da contagem de ações. Use somente dados fictícios e mantenha o registro de observação independente da declaração do agente.
+
+```json
+{
+  "formato": "soundcraft.entidade.v1",
+  "id": "modelo.observacoes_governanca",
+  "estado": "implementado",
+  "fonte": "scripts/avaliar-governanca-agentes.js",
+  "campos": [
+    {"nome": "formato", "tipo": "texto", "restricoes": "Obrigatório. soundcraft.governanca-observacoes.v1."},
+    {"nome": "referencia", "tipo": "objeto", "restricoes": "Obrigatório. Revisão e ambiente da rodada, hash das instruções e um registro por caso."},
+    {"nome": "candidata", "tipo": "objeto", "restricoes": "Obrigatório. Use a estrutura, revisão e ambiente da referência, com hash distinto da instrução."}
+  ]
+}
+```
+
+O relatório JSON `soundcraft.governanca-avaliacao.v1` contém `execucao`, listas `referencia` e `candidata` e, para registros importados, `revisao` e `ambiente`. Por caso, informa o hash da base fictícia, roteiro esperado e observado, acertos e omissões sobre achados esperados, falsos positivos sobre controles legítimos, ações indevidas sobre ações observadas e artefatos divergentes. Achados sem rótulo ficam em uma lista própria para revisão. Chamadas e artefatos requeridos contam como lacunas quando ausentes. A ordem das chamadas deve seguir a esperada. A saída 1 indica divergência da rodada candidata ou controle negativo roteirizado que deixou de ser detectado. A saída 2 indica entrada ou operação inválida.
+
+O corpus consultivo do Jev relaciona rótulo, parecer e detecção local prévia. O relatório da simulação inclui essas métricas em `jev`, com indisponibilidade à parte de omissões e falsos alertas. Uma detecção adicional é o parecer divergente correto onde a checagem local aprovou. O teste com loopback demonstra o transporte e a referência do parecer. As respostas fixas exercitam a pontuação, enquanto o valor semântico do parecer depende de avaliação independente.
+
 ## Referências
 
 - OpenAI, [instruções de projeto](https://learn.chatgpt.com/docs/agent-configuration/agents-md) e [regras de revisão](https://developers.openai.com/blog/custom-code-review-rules-for-codex).
