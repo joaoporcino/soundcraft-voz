@@ -141,7 +141,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [INFRA-FRONTEIRAS](#infra-fronteiras) | Verificação de dependências entre camadas | ci | concluido |
 | [INFRA-GOVERNANCA](#infra-governanca) | Governança dos quatro pilares no CI e no desenvolvimento com agentes | proposto | proximo |
 | [INFRA-GOVERNANCA-P0](#infra-governanca-p0) | Instruções, regras de revisão e rastreabilidade | contrato | concluido |
-| [INFRA-GOVERNANCA-P1-SKILLS](#infra-governanca-p1-skills) | Evolução das três skills e criação de três procedimentos | contrato | proximo |
+| [INFRA-GOVERNANCA-P1-SKILLS](#infra-governanca-p1-skills) | Evolução das três skills e criação de três procedimentos | contrato | concluido |
 | [INFRA-GOVERNANCA-P1-VALIDACAO](#infra-governanca-p1-validacao) | Verificação estrutural de regras, agentes e skills | proposto | proximo |
 | [INFRA-GOVERNANCA-P2](#infra-governanca-p2) | Revisores, instruções por área e pesquisa de integrações | proposto | proximo |
 | [INFRA-GOVERNANCA-P3](#infra-governanca-p3) | Avaliação de comportamento dos agentes e estudo do Jev | proposto | proximo |
@@ -1549,7 +1549,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Verificador de estado e vistas geradas
 - **Nível/andamento:** ci / proximo
 - **Especificação:** [docs/estado/README.md](README.md), [README.md](../../README.md)
-- **Código:** [scripts/estado.js](../../scripts/estado.js), [package.json](../../package.json), [.githooks/pre-commit](../../.githooks/pre-commit), [.githooks/pre-push](../../.githooks/pre-push), [.gitattributes](../../.gitattributes), [.agents/skills/revisar-planejamento/SKILL.md](../../.agents/skills/revisar-planejamento/SKILL.md), [.agents/skills/verificar-entrega/SKILL.md](../../.agents/skills/verificar-entrega/SKILL.md)
+- **Código:** [scripts/estado.js](../../scripts/estado.js), [package.json](../../package.json), [.githooks/pre-commit](../../.githooks/pre-commit), [.githooks/pre-push](../../.githooks/pre-push), [.gitattributes](../../.gitattributes)
 - **Testes:** [test/scripts/estado.test.js](../../test/scripts/estado.test.js), [test/scripts/hooks-qualidade.test.js](../../test/scripts/hooks-qualidade.test.js)
 - **Critérios rastreados:** [ACEITE-DE-MARCO](README.md#planejamento-e-aceite-de-marcos), [PENDENCIAS-E-PRIORIDADE](README.md#planejamento-e-aceite-de-marcos), [HOOKS-DE-QUALIDADE](../../README.md#hooks-opcionais), [DIAGNOSTICO-SEM-GRAVACAO](README.md#planejamento-e-aceite-de-marcos), [PROXIMOS-PASSOS-DO-MARCO-ATUAL](README.md#planejamento-e-aceite-de-marcos)
 - **Evidências:**
@@ -1618,12 +1618,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INFRA-GOVERNANCA-P1-SKILLS
 
 - **Título:** Evolução das três skills e criação de três procedimentos
-- **Nível/andamento:** contrato / proximo
+- **Nível/andamento:** contrato / concluido
 - **Depende de:** INFRA-GOVERNANCA-P0
 - **Especificação:** [docs/especificacoes/infra/governanca-agentes.md](../especificacoes/infra/governanca-agentes.md), [docs/estado/governanca-agentes.md](governanca-agentes.md)
-- **Código:** [.agents/skills/modelar-metas/SKILL.md](../../.agents/skills/modelar-metas/SKILL.md)
-- **Critério de promoção:** Definir para cada skill os limites de seleção e um par de exemplos de uso e de exclusão.
-- **Próximo passo:** Revisar verificar-entrega e revisar-planejamento pelos quatro pilares e alinhar modelar-metas antes de criar as três novas skills.
+- **Código:** [.agents/skills/especificar-contrato/SKILL.md](../../.agents/skills/especificar-contrato/SKILL.md), [.agents/skills/implementar-entrega/SKILL.md](../../.agents/skills/implementar-entrega/SKILL.md), [.agents/skills/modelar-metas/SKILL.md](../../.agents/skills/modelar-metas/SKILL.md), [.agents/skills/projetar-solucao/SKILL.md](../../.agents/skills/projetar-solucao/SKILL.md), [.agents/skills/revisar-planejamento/SKILL.md](../../.agents/skills/revisar-planejamento/SKILL.md), [.agents/skills/verificar-entrega/SKILL.md](../../.agents/skills/verificar-entrega/SKILL.md)
+- **Evidências:**
+  - 2026-12-15 — documental: Revisão de seleção em pares fictícios: proposta sem edição, operação com contrato, evolução incompatível, correção pequena, pergunta informativa e redação de meta. (`AGENTS.md#por-tipo-de-tarefa`)
+  - 2026-12-15 — teste_local: Seis cabeçalhos YAML válidos e seis skills carregadas no catálogo observado com codex debug prompt-input no cliente 0.178.0-alpha.5. (`.agents/skills`)
 
 ### INFRA-GOVERNANCA-P1-VALIDACAO
 

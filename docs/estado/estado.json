@@ -4077,7 +4077,7 @@
       "titulo": "Evolução das três skills e criação de três procedimentos",
       "area": "infra",
       "nivel": "contrato",
-      "andamento": "proximo",
+      "andamento": "concluido",
       "depende_de": [
         "INFRA-GOVERNANCA-P0"
       ],
@@ -4085,10 +4085,27 @@
         "docs/especificacoes/infra/governanca-agentes.md",
         "docs/estado/governanca-agentes.md"
       ],
-      "criterio_promocao": "Definir para cada skill os limites de seleção e um par de exemplos de uso e de exclusão.",
-      "proximo_passo": "Revisar verificar-entrega e revisar-planejamento pelos quatro pilares e alinhar modelar-metas antes de criar as três novas skills.",
       "codigo": [
-        ".agents/skills/modelar-metas/SKILL.md"
+        ".agents/skills/especificar-contrato/SKILL.md",
+        ".agents/skills/implementar-entrega/SKILL.md",
+        ".agents/skills/modelar-metas/SKILL.md",
+        ".agents/skills/projetar-solucao/SKILL.md",
+        ".agents/skills/revisar-planejamento/SKILL.md",
+        ".agents/skills/verificar-entrega/SKILL.md"
+      ],
+      "evidencias": [
+        {
+          "tipo": "documental",
+          "data": "2026-12-15",
+          "descricao": "Revisão de seleção em pares fictícios: proposta sem edição, operação com contrato, evolução incompatível, correção pequena, pergunta informativa e redação de meta.",
+          "ref": "AGENTS.md#por-tipo-de-tarefa"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-15",
+          "descricao": "Seis cabeçalhos YAML válidos e seis skills carregadas no catálogo observado com codex debug prompt-input no cliente 0.178.0-alpha.5.",
+          "ref": ".agents/skills"
+        }
       ]
     },
     {
@@ -4257,9 +4274,7 @@
         "package.json",
         ".githooks/pre-commit",
         ".githooks/pre-push",
-        ".gitattributes",
-        ".agents/skills/revisar-planejamento/SKILL.md",
-        ".agents/skills/verificar-entrega/SKILL.md"
+        ".gitattributes"
       ],
       "testes": [
         "test/scripts/estado.test.js",

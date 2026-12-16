@@ -1,23 +1,15 @@
 ---
 name: modelar-metas
-description: Formule ou revise objetivos persistentes do Codex quando o usuário pedir uma meta, /goal ou avaliação da qualidade de uma meta; não use para tarefas simples sem pedido de meta.
+description: "Formule, revise ou execute uma meta persistente do Soundcraft quando solicitada. Dispense em tarefas comuns. Um pedido de redação ou avaliação gera somente parecer ou texto."
 ---
 
-# Modelar metas do Codex
+# Modelar metas
 
-Formule ou revise um objetivo persistente com base no resultado solicitado e no contexto verificável. Consulte `AGENTS.md` e as regras aplicáveis do repositório; respeite instruções explícitas e autorizações existentes. Não inicie meta quando o pedido for apenas redigir ou revisar um prompt. Não acrescente orçamento em tokens, chamadas pagas ou ações externas sem solicitação apropriada.
+Consulte [regras](../../../AGENTS.md), [estado](../../../docs/estado/estado.json) e [pilares](../../../docs/arquitetura.md#quatro-pilares-do-desenvolvimento) e a [escala de evidência](../../../docs/estado/README.md#escala-de-evidência-nivel).
 
-Antes de propor ou criar a meta, confira semanticamente, adaptando a profundidade à tarefa:
+1. Delimite o resultado, os IDs de entrega ou marco, o nível pretendido e os pilares pertinentes. Converta a contribuição de cada pilar aplicável em efeito ou evidência observável.
+2. Identifique critérios de aceite, fontes ou cenários, restrições de execução e custo quando pertinentes. Indique a ordem do trabalho, o tratamento de falhas e a parada por sucesso, bloqueio ou decisão indispensável.
+3. Confira a autorização e o mecanismo de metas antes de criar ou executar. Preserve metas existentes. Se o contrato ou o alvo não estiver definido, avance no que for independente e registre a lacuna. Em pedido de redação, encerre com o texto proposto.
+4. Na execução, conclua com o nível comprovado e os resultados ligados ao estado. Considere o [hook consultivo](../../../docs/especificacoes/infra/revisao-de-metas.md) um lembrete para revisar o conteúdo.
 
-1. Resultado concreto e escopo, inclusive exclusões relevantes. Cite os IDs de entrega ou marco de `docs/estado/estado.json` que a meta avança e o `nivel` que pretende atingir em cada um; trabalho sem entrega começa criando-a como `proposto`. Respeite `limite_em_andamento`.
-2. Critérios de aceite verificáveis e evidências: testes, fontes, comandos ou artefatos específicos; distinga evidência simulada, real e documental quando aplicável.
-3. Restrições e limites de atuação, incluindo privacidade, custo e efeitos externos quando pertinentes.
-4. Regra para escolher o próximo passo, evitar repetições sem nova evidência e tratar falhas, bloqueios e decisões indispensáveis.
-5. Critérios de parada, separando sucesso comprovado de bloqueio ou interrupção; não declarar concluído com requisitos pendentes.
-6. Relato final de resultados, evidências e limitações. O registro durável é a atualização de `estado.json` (nível, evidências, `criterio_promocao`, `proximo_passo`) seguida de `npm run estado`, não um texto novo no plano, que é gerado.
-
-Não conte palavras-chave como prova de qualidade: um objetivo curto pode ser suficiente e títulos vazios não são critérios. Repare lacunas com informações já disponíveis; não invente escopo nem peça autorização desnecessária. Se a decisão indispensável depender do usuário, faça antes o trabalho independente e pergunte o que falta. A instrução explícita do usuário prevalece sobre sugestões da skill.
-
-Se a solicitação for criar e executar uma meta, revise o texto antes da criação e só então use o mecanismo de goal disponível, sem duplicar metas existentes. Se for apenas uma proposta, apresente o texto para revisão e não a inicie. As preferências específicas de delegação e parada de falhas vêm de `AGENTS.md` ou do pedido concreto, não são regras universais da skill.
-
-O hook local do projeto pode identificar sinais textuais e lembrar esta revisão. Seus alertas são heurísticos: não medem qualidade semântica, não garantem cobertura de todos os caminhos de criação de meta e dependem do suporte e da confiança no hook. Consulte o [guia oficial de Goals](https://developers.openai.com/cookbook/examples/codex/using_goals_in_codex).
+**Use** ao formular uma meta para levar uma entrega identificada a `simulado`. **Dispense** ao corrigir uma asserção pontual sem pedido de meta.

@@ -22,7 +22,9 @@ Instruções explícitas do usuário prevalecem. Análise, parecer ou proposta s
 | Criar ou redigir meta | [modelar-metas](.agents/skills/modelar-metas/SKILL.md). Informe IDs e nível pretendido. |
 | Priorizar ou fechar marco | [revisar-planejamento](.agents/skills/revisar-planejamento/SKILL.md). |
 | Auditar entrega, promoção ou teste intermitente | [verificar-entrega](.agents/skills/verificar-entrega/SKILL.md). |
-| Projetar ou mudar comportamento | Leia a arquitetura, o [modelo de especificação](docs/especificacoes/modelo.md) e o contrato da entrega. Para dados, siga o [formato versionado](docs/especificacoes/dominio/formato.md). |
+| Projetar mudança relevante | [projetar-solucao](.agents/skills/projetar-solucao/SKILL.md). |
+| Criar ou mudar contrato | [especificar-contrato](.agents/skills/especificar-contrato/SKILL.md). |
+| Implementar uma alteração solicitada | [implementar-entrega](.agents/skills/implementar-entrega/SKILL.md). |
 | Trabalhar na CLI | Leia a [especificação da CLI](docs/especificacoes/interfaces/cli/especificacao.md) antes de planejar ou editar. Para M1, leia também a seção pertinente do [piloto](docs/especificacoes/aplicacao/piloto-voz-retorno.md). |
 | Investigar integração | Siga o [fluxo de pesquisa](docs/arquitetura.md#fluxo-de-pesquisa-e-documentação-de-integrações). Registre o contrato no adapter e a evidência na entrega. |
 
