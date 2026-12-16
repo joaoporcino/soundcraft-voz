@@ -1,13 +1,13 @@
-import { link, mkdtemp, open, readFile, rename, rm, rmdir, writeFile } from "node:fs/promises";
+import { closeSync, linkSync, mkdtempSync, openSync, readFileSync, renameSync, rmSync, rmdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 export function criarRepositorioInstalacaoJson(caminho) {
   const destino = resolve(caminho);
 
-  async function ler() {
+  function lerSincrono() {
     let conteudo;
     try {
-      conteudo = await readFile(destino, "utf8");
+      conteudo = readFileSync(destino, "utf8");
     } catch (erro) {
       return { estado: erro.code === "ENOENT" ? "cadastro_ausente" : "arquivo_ilegivel" };
     }
@@ -18,50 +18,57 @@ export function criarRepositorioInstalacaoJson(caminho) {
     }
   }
 
-  async function publicar(cadastro, mover) {
+  function limpar(acao) {
+    try { acao(); } catch { /* A publicação já pode ter concluído. */ }
+  }
+
+  function publicar(cadastro, mover) {
     const conteudo = JSON.stringify(cadastro, null, 2);
     if (conteudo === undefined) throw new TypeError("cadastro_ilegivel");
-    const pasta = await mkdtemp(join(dirname(destino), ".cadastro-"));
+    const pasta = mkdtempSync(join(dirname(destino), ".cadastro-"));
     const temporario = join(pasta, "instalacao.json");
     try {
-      await writeFile(temporario, conteudo + "\n", { flag: "wx" });
-      await mover(temporario, destino);
+      writeFileSync(temporario, conteudo + "\n", { flag: "wx", mode: 0o600 });
+      mover(temporario, destino);
     } finally {
-      await rm(temporario, { force: true }).catch(() => {});
-      await rmdir(pasta).catch(() => {});
+      limpar(() => rmSync(temporario, { force: true }));
+      limpar(() => rmdirSync(pasta));
+    }
+  }
+
+  function atualizarSincrono(transformar) {
+    const caminhoTrava = destino + ".lock";
+    let trava;
+    try {
+      trava = openSync(caminhoTrava, "wx");
+    } catch (erro) {
+      return { estado: erro.code === "EEXIST" ? "repositorio_ocupado" : "falha_gravacao" };
+    }
+    try {
+      const leitura = lerSincrono();
+      if (leitura.estado !== "lido") return leitura;
+      const mudanca = transformar(leitura.cadastro);
+      if (mudanca.cadastro !== undefined) publicar(mudanca.cadastro, renameSync);
+      return mudanca.resultado;
+    } catch {
+      return { estado: "falha_gravacao" };
+    } finally {
+      limpar(() => closeSync(trava));
+      limpar(() => rmSync(caminhoTrava, { force: true }));
     }
   }
 
   return Object.freeze({
-    ler,
+    lerSincrono,
+    atualizarSincrono,
+    async ler() { return lerSincrono(); },
+    async atualizar(transformar) { return atualizarSincrono(transformar); },
     async registrar(cadastro) {
       try {
-        // Publica o documento completo de forma exclusiva, inclusive sob corrida.
-        await publicar(cadastro, link);
+        publicar(cadastro, linkSync);
         return { estado: "registrado" };
       } catch (erro) {
         return { estado: erro.code === "EEXIST" ? "cadastro_ja_existe" : "falha_gravacao" };
-      }
-    },
-    async atualizar(transformar) {
-      const caminhoTrava = destino + ".lock";
-      let trava;
-      try {
-        trava = await open(caminhoTrava, "wx");
-      } catch (erro) {
-        return { estado: erro.code === "EEXIST" ? "repositorio_ocupado" : "falha_gravacao" };
-      }
-      try {
-        const leitura = await ler();
-        if (leitura.estado !== "lido") return leitura;
-        const mudanca = transformar(leitura.cadastro);
-        if (mudanca.cadastro !== undefined) await publicar(mudanca.cadastro, rename);
-        return mudanca.resultado;
-      } catch {
-        return { estado: "falha_gravacao" };
-      } finally {
-        await trava.close().catch(() => {});
-        await rm(caminhoTrava, { force: true }).catch(() => {});
       }
     },
   });

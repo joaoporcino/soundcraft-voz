@@ -7,6 +7,7 @@ import {
   consultarEscolhaRetornoLocal, escolherRetornoLocal, registrarMusicoLocal,
 } from "./escolha-retorno-local.js";
 import { criarRepositorioInstalacaoJson } from "../integracoes/repositorio-instalacao-json.js";
+import { criarBancoLocalJson } from "../integracoes/banco-local-json.js";
 
 const CADASTRO_LOCAL = fileURLToPath(new URL("../../dados/instalacao.local.json", import.meta.url));
 
@@ -14,8 +15,10 @@ export function criarComposicaoInstalacao({
   caminhoPadrao = CADASTRO_LOCAL,
   criarRepositorio = criarRepositorioInstalacaoJson,
 } = {}) {
-  const repositorio = (caminho) => criarRepositorio(caminho ?? caminhoPadrao);
+  const padrao = criarRepositorio(caminhoPadrao);
+  const repositorio = (caminho) => caminho === undefined ? padrao : criarRepositorio(caminho);
   return Object.freeze({
+    banco: criarBancoLocalJson(padrao),
     registrar({ arquivo, destino }) {
       return registrarCadastroInstalacao({
         origem: criarRepositorioInstalacaoJson(arquivo),

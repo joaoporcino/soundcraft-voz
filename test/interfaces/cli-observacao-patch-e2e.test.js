@@ -1,16 +1,15 @@
 import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
-import { DatabaseSync } from "node:sqlite";
 import { setTimeout as esperar } from "node:timers/promises";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { criarSessaoEstadoMesa } from "../../src/aplicacao/sessao-estado-mesa.js";
-import { criarBancoLocalSQLite } from "../../src/integracoes/banco-local-sqlite.js";
+import { abrirBancoJsonTeste, criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 import { criarMesaUiSimulada, ESTADO_BASE } from "../fixtures/mesa-ui-simulada.js";
 
 const CLI = fileURLToPath(new URL("../../src/interfaces/soundcraft.js", import.meta.url));
@@ -27,26 +26,22 @@ async function aguardar(verificar, mensagem) {
   assert.fail(typeof mensagem === "function" ? mensagem() : mensagem);
 }
 
-function prepararBanco(arquivo, endereco, legado) {
-  const banco = criarBancoLocalSQLite(arquivo, { criar: true });
-  try {
-    banco.equipamentos.cadastrarEquipamento({ id: MESA, nome: "Mesa fictícia", tipo: "mesa",
-      portas: [{ codigo: "entrada-1", nome: "Entrada 1", funcaoAudio: "entrada" }] });
-    banco.conexaoMesa.salvar({ mesa: MESA, endereco, adapter: "fork-fixado", revisao: 0 });
-    banco.pessoas.cadastrarPessoa({ id: "operador-ficticio", nome: "Operador fictício" });
-    if (legado) banco.db.exec("DROP TABLE patch_mesa_local; PRAGMA user_version = 4; UPDATE _soundcraft_identidade"
-      + " SET versao=4, identidade='soundcraft-banco-local-v4'");
-  } finally { banco.fechar(); }
+function prepararBanco(arquivo, endereco) {
+  const banco = criarBancoJsonTeste(arquivo);
+  banco.equipamentos.cadastrarEquipamento({ id: MESA, nome: "Mesa fictícia", tipo: "mesa",
+    portas: [{ codigo: "entrada-1", nome: "Entrada 1", funcaoAudio: "entrada" }] });
+  banco.conexaoMesa.salvar({ mesa: MESA, endereco, adapter: "fork-fixado", revisao: 0 });
+  banco.pessoas.cadastrarPessoa({ id: "operador-ficticio", nome: "Operador fictício" });
 }
 
-async function preparar(t, { legado = false } = {}) {
+async function preparar(t) {
   const estado = JSON.parse(readFileSync(ESTADO_BASE, "utf8"));
   delete estado["i.1.src"];
   const quantidadeRotas = Object.keys(estado).filter((chave) => /^(?:i|hwoutaux)\.\d+\.src$/u.test(chave)).length;
   const simulador = criarMesaUiSimulada({ estado, sobrescritas: { "i.0.src": "hw.3", "hwoutaux.0.src": "a.2" } });
   const endereco = "127.0.0.1:" + await simulador.listen();
   const pasta = mkdtempSync(join(tmpdir(), "soundcraft-patch-e2e-"));
-  const arquivo = join(pasta, "local.sqlite");
+  const arquivo = join(pasta, "local.json");
   const clientes = [];
   const observadores = [];
   t.after(async () => {
@@ -58,9 +53,8 @@ async function preparar(t, { legado = false } = {}) {
     await simulador.close();
     rmSync(pasta, { recursive: true, force: true });
   });
-  prepararBanco(arquivo, endereco, legado);
-  const env = { ...process.env, SOUNDCRAFT_BANCO: arquivo, SOUNDCRAFT_OPERADOR: "operador-ficticio",
-    SOUNDCRAFT_BANCO_CRIAR: "0", SOUNDCRAFT_REGISTRO: "" };
+  prepararBanco(arquivo, endereco);
+  const env = { ...process.env, SOUNDCRAFT_BANCO: arquivo, SOUNDCRAFT_OPERADOR: "operador-ficticio", SOUNDCRAFT_REGISTRO: "" };
 
   return {
     simulador, arquivo,
@@ -137,8 +131,8 @@ test("sessão contínua recebe mudanças do segundo cliente, reconecta e encerra
   assert.deepEqual(simulador.comandos, ["3:::SETD^i.0.mix^0.37", "3:::SETD^i.2.mute^1"]);
 });
 
-test("patch revisado só é salvo após confirmação atual e preserva rotas desconhecidas no SQLite", { timeout: 50_000 }, async (t) => {
-  const { simulador, arquivo, consultar, iniciar, cliente, aguardarPatchInicial } = await preparar(t, { legado: true });
+test("patch revisado só é salvo após confirmação atual e preserva rotas desconhecidas no JSON", { timeout: 50_000 }, async (t) => {
+  const { simulador, arquivo, consultar, iniciar, cliente, aguardarPatchInicial } = await preparar(t);
   const sessao = iniciar();
   await aguardarPatchInicial(sessao);
   const app = await cliente();
@@ -166,12 +160,9 @@ test("patch revisado só é salvo após confirmação atual e preserva rotas des
   app("hwoutaux.0.src", "a.8");
   await sessao.receber((e) => e.rota?.tipo === "aux" && e.rota.destino === 1 && e.rota.origem === 9, desde);
   const r3 = await revisao(sessao);
-  const outro = criarBancoLocalSQLite(arquivo);
-  try {
-    assert.equal(outro.db.prepare("PRAGMA user_version").get().user_version, 5);
-    assert.equal(outro.pessoas.consultarPessoa("operador-ficticio").nome, "Operador fictício");
-    outro.patchMesa.salvar({ mesa: MESA, revisao: 1, revisaoConexao: 1, rotas: salvo.rotas });
-  } finally { outro.fechar(); }
+  const outro = abrirBancoJsonTeste(arquivo);
+  assert.equal(outro.pessoas.consultarPessoa("operador-ficticio").nome, "Operador fictício");
+  outro.patchMesa.salvar({ mesa: MESA, revisao: 1, revisaoConexao: 1, rotas: salvo.rotas });
   await confirmar(sessao, r3.proposta, motivo("conflito_revisao"));
   const r4 = await revisao(sessao);
   await confirmar(sessao, r4.proposta, estado("patch_salvo"));
@@ -184,11 +175,9 @@ test("patch revisado só é salvo após confirmação atual e preserva rotas des
   app("hwoutaux.0.src", "a.9");
   await sessao.receber((e) => e.rota?.tipo === "aux" && e.rota.destino === 1 && e.rota.origem === 10, desde);
   const r5 = await revisao(sessao);
-  const alteracao = criarBancoLocalSQLite(arquivo);
-  try {
-    const conexao = alteracao.conexaoMesa.consultar(MESA);
-    alteracao.conexaoMesa.salvar({ ...conexao, endereco: "127.0.0.1:12345" });
-  } finally { alteracao.fechar(); }
+  const alteracao = abrirBancoJsonTeste(arquivo);
+  const conexao = alteracao.conexaoMesa.consultar(MESA);
+  alteracao.conexaoMesa.salvar({ ...conexao, endereco: "127.0.0.1:12345" });
   await confirmar(sessao, r5.proposta, motivo("conflito_conexao"));
   assert.deepEqual(consultar(), segundo);
   sessao.enviar({ acao: "encerrar" });
@@ -196,19 +185,18 @@ test("patch revisado só é salvo após confirmação atual e preserva rotas des
   assert.deepEqual(simulador.comandos, ["3:::SETS^i.0.src^hw.12", "3:::SETS^i.0.src^li.0", "3:::SETS^hwoutaux.0.src^a.8", "3:::SETS^hwoutaux.0.src^a.9"]);
 });
 
-test("falha na gravação do patch reverte a migração e mantém a configuração anterior", { timeout: 30_000 }, async (t) => {
-  const { arquivo, iniciar, consultar, aguardarPatchInicial } = await preparar(t, { legado: true });
+test("disputa pela gravação do patch preserva a configuração anterior", { timeout: 30_000 }, async (t) => {
+  const { arquivo, iniciar, consultar, aguardarPatchInicial } = await preparar(t);
   const sessao = iniciar();
   await aguardarPatchInicial(sessao);
   const { proposta } = await revisao(sessao);
-  const banco = new DatabaseSync(arquivo);
+  const anterior = readFileSync(arquivo, "utf8");
+  const trava = arquivo + ".lock";
+  writeFileSync(trava, "gravação concorrente", { flag: "wx" });
   try {
-    banco.exec("CREATE TRIGGER falha_patch BEFORE UPDATE ON _soundcraft_identidade BEGIN SELECT RAISE(ABORT, 'falha simulada'); END");
     await confirmar(sessao, proposta, motivo("falha_gravacao"));
-    assert.equal(banco.prepare("PRAGMA user_version").get().user_version, 4);
-    assert.equal(banco.prepare("SELECT name FROM sqlite_schema WHERE name = 'patch_mesa_local'").get(), undefined);
-    banco.exec("DROP TRIGGER falha_patch");
-  } finally { banco.close(); }
+    assert.equal(readFileSync(arquivo, "utf8"), anterior);
+  } finally { rmSync(trava); }
   assert.deepEqual(consultar(), { mesa: MESA, revisao: 0, rotas: [] });
   sessao.enviar({ acao: "encerrar" });
   assert.deepEqual(await sessao.fim, [0, null]);

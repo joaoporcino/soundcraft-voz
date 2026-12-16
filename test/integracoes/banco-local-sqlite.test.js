@@ -53,6 +53,27 @@ test('recusa arquivo existente na criação sem alterar seus bytes', () => tempo
   assert.equal(readFileSync(arquivo, 'utf8'), 'preservar');
 }));
 
+test('falha ao gravar patch desfaz a migração SQLite e preserva a conexão', () => temporario(dir => {
+  const arquivo = path.join(dir, 'patch-v4.sqlite');
+  const banco = criarBancoLocalSQLite(arquivo, { criar: true });
+  const conexao = { mesa: 'mesa', endereco: 'mesa.local', adapter: 'fork-fixado', revisao: 0 };
+  try {
+    banco.equipamentos.cadastrarEquipamento({ id: 'mesa', tipo: 'mesa', nome: 'Mesa de teste',
+      portas: [{ codigo: 'p1', nome: 'Porta 1', funcaoAudio: 'entrada' }] });
+    banco.conexaoMesa.salvar(conexao);
+    banco.db.exec("DROP TABLE patch_mesa_local; PRAGMA user_version = 4; "
+      + "UPDATE _soundcraft_identidade SET versao = 4, identidade = 'soundcraft-banco-local-v4'");
+  } finally { banco.fechar(); }
+  const legado = criarBancoLocalSQLite(arquivo);
+  try {
+    legado.db.exec("CREATE TRIGGER falha_patch BEFORE UPDATE ON _soundcraft_identidade BEGIN SELECT RAISE(ABORT, 'falha simulada'); END");
+    assert.throws(() => legado.patchMesa.salvar({ mesa: 'mesa', revisao: 0, revisaoConexao: 1, rotas: [] }), /falha simulada/);
+    assert.equal(legado.db.prepare('PRAGMA user_version').get().user_version, 4);
+    assert.equal(legado.db.prepare("SELECT name FROM sqlite_schema WHERE name = 'patch_mesa_local'").get(), undefined);
+    assert.deepEqual(legado.conexaoMesa.consultar('mesa'), { ...conexao, revisao: 1 });
+  } finally { legado.fechar(); }
+}));
+
 test('recusa reabertura de arquivo ausente, incompleto, versão/identidade alterada e arquivo SQLite inválido', () => temporario(dir => {
   const ausente = path.join(dir, 'ausente.sqlite');
   assert.throws(() => criarBancoLocalSQLite(ausente), /não existe/);

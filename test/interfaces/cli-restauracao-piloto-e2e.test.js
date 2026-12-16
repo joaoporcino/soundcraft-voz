@@ -12,7 +12,7 @@ import { criarSessaoRetorno } from "../../src/aplicacao/casos-de-uso/mesa/sessao
 import { criarFabricaAcessoPersistido } from "../../src/aplicacao/acesso-local-persistido.js";
 import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
 import { RESTAURAR_ENVIO_PILOTO, alvoRestauracaoPiloto } from "../../src/dominio/mesa/restauracao-retorno.js";
-import { criarBancoLocalSQLite } from "../../src/integracoes/banco-local-sqlite.js";
+import { criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 
 const cli = fileURLToPath(new URL("../../src/interfaces/soundcraft.js", import.meta.url));
 const config = {
@@ -31,13 +31,12 @@ const ajustar = { acao: "ajustar", pessoa: "ana", fonte: 4, nivel: 55 };
 
 function preparar(t) {
   const pasta = mkdtempSync(join(tmpdir(), "soundcraft-restaurar-"));
-  const caminhoBanco = join(pasta, "acl.sqlite");
+  const caminhoBanco = join(pasta, "acl.json");
   const arquivo = join(pasta, "historico.jsonl");
   const caminhoConfig = join(pasta, "config.json");
   writeFileSync(caminhoConfig, JSON.stringify(config));
-  const banco = criarBancoLocalSQLite(caminhoBanco, { criar: true });
+  const banco = criarBancoJsonTeste(caminhoBanco);
   t.after(() => {
-    banco.fechar();
     rmSync(pasta, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   });
   banco.pessoas.cadastrarPapel({ id: "musico", codigo: "mus", nome: "Músico" });

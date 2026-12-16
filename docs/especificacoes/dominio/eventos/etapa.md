@@ -2,7 +2,7 @@
 nome: "Etapa do evento"
 resumo: "Contrato proposto de etapa do evento."
 status: "em_construcao"
-ultima_alteracao: "2026-12-12"
+ultima_alteracao: "2026-12-13"
 links_referencia: ["evento.md", "../mesa/configuracao-salva.md", "../acesso/gestao-acesso.md"]
 ---
 ## Situação atual
@@ -17,11 +17,11 @@ Etapa identificável de um evento, como passagem de som, coral ou banda convidad
 
 O cadastro inicial aprovado na PU-24 registra `id`, `evento` e `nome`. O ID é estável e único dentro do evento. O evento deve existir. ID e nome são textos não vazios. O nome pode ser alterado. As associações e os campos de ativação do modelo futuro abaixo seguem seus próprios contratos.
 
-Na fachada da CLI, `evento etapa listar --evento ID` e `evento etapa consultar --evento ID --id ETAPA` informam a revisão do evento e os dados da etapa. `criar` e `renomear` exigem `--id`, `--nome`, `--encarnacao` e `--revisao`. `excluir` recebe os mesmos parâmetros sem `--nome`. Todas as operações exigem `--evento` e um operador local ativo com papel administrador na escala desse evento. A lista sai por ID, para consulta. A ordenação de aplicação tem contrato próprio.
+Na fachada da CLI, `evento etapa listar --evento ID` e `evento etapa consultar --evento ID --id ETAPA` informam a revisão do evento e os dados da etapa. `criar` e `renomear` exigem `--id`, `--nome`, `--encarnacao` e `--revisao`. `excluir` recebe os mesmos parâmetros sem `--nome`. Essas operações exigem o operador local configurado, que pode administrar etapas desde a criação do evento, inclusive com a escala vazia. Se `--evento` indicar um ID ausente, a CLI retorna `evento_nao_encontrado`. A lista sai por ID, para consulta. A ordenação de aplicação tem contrato próprio.
 
 Criação, renomeação e exclusão comparam a encarnação e o contador do evento em uma transação. Uma alteração efetiva incrementa o contador. Revisão vencida, etapa de outro evento ou erro de persistência impedem a alteração. Excluir exige etapa sem vínculo ou uso. No cadastro inicial, toda etapa persistida contém apenas metadados e não tem referências nem marca de uso. A exclusão de um evento com etapas é recusada até que as etapas sejam removidas de forma explícita.
 
-O schema v4 guarda metadados com chave composta de evento e ID da etapa. A leitura de v2 e v3 preserva o arquivo e retorna lista vazia. A primeira escrita válida de etapa cria as tabelas faltantes e migra a versão na mesma transação. Após reabrir, o cadastro da etapa e a revisão refletirão a última gravação confirmada.
+O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json) guarda as etapas no evento e avança sua revisão na mesma escrita. Após reabrir, o cadastro da etapa e a revisão refletem a última gravação confirmada. A persistência experimental SQLite usa o schema v4 e migra v2 ou v3 na primeira escrita válida de etapa.
 
 ## Troca de etapa em simulação
 
