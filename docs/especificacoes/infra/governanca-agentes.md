@@ -2,7 +2,7 @@
 nome: "Governança de regras, agentes e skills"
 resumo: "Responsabilidades, seleção de procedimentos, revisão independente e critérios para validar as instruções do projeto."
 status: "em_construcao"
-ultima_alteracao: "2026-12-15"
+ultima_alteracao: "2026-12-16"
 links_referencia: ["../../../AGENTS.md", "../../arquitetura.md", "../../estado/governanca-agentes.md", "aderencia.md", "revisao-de-metas.md"]
 ---
 ## Situação atual
@@ -68,14 +68,15 @@ Preservar o [hook consultivo de metas](revisao-de-metas.md). Lembretes de iníci
 
 Os hooks Git continuam opcionais. Quando habilitados, `pre-commit` usa a validação rápida e `pre-push` verifica a revisão enviada e a qualidade Node. O CI mantém a validação Python separada. Nenhum hook substitui a [autorização de ações externas](../../../AGENTS.md#segurança-e-ações-externas).
 
-## Validação estrutural proposta
+## Validação estrutural
 
-O comando proposto `npm run agentes:check` examina os arquivos versionados da revisão local sem executar instruções, hooks, scripts citados ou modelos. Reutilizar os leitores de estado e Markdown onde os formatos forem compatíveis. O cabeçalho de uma skill segue seu formato próprio.
+`npm run agentes:check` lê arquivos versionados e candidatos não ignorados da árvore local. Examina instruções raiz e locais, skills, revisores TOML, o manifesto Codex e os hooks Git do projeto. As fontes de comandos e vínculos são `package.json` e `docs/estado/estado.json`. A verificação consulta o inventário Git e lê texto local. Instruções, comandos e hooks são dados. O processo independe do Codex e do Jev.
 
-- Validar nome, descrição, unicidade e correspondência entre pasta e nome da skill. Conferir destinos locais, IDs, referências explícitas a skills e agentes e comandos npm do projeto. Ignorar exemplos identificados como hipotéticos.
-- Validar a configuração dos revisores, referências locais dos hooks e associação dos arquivos operacionais às entregas. Para `AGENTS.md`, conferir também referências em `spec`. Diferenciar componente opcional ausente de referência ativa quebrada.
-- Informar caminho, regra, localização quando disponível e correção sugerida sem copiar conteúdo sensível. Propor saída 0 para êxito, 1 para violação e 2 para erro operacional. Em erro de leitura, sinalizar verificação incompleta.
-- Testar em árvores temporárias um conjunto válido e uma violação isolada por regra. Incluir um hook fictício que deixaria um marcador se executado. O marcador deve permanecer ausente. Não exigir Codex instalado no CI.
+- Cada arquivo operacional tem um responsável em `codigo`. Para `AGENTS.md`, a própria entrega também o registra em `spec`. Outras entregas podem citar a instrução em `spec`. A raiz contém fontes, encaminhamento, definição de pronto, regras de revisão e segurança. Instruções locais usam `AGENTS.md`.
+- Skills usam `name` e `description` como textos YAML em linhas próprias e corpo Markdown. O nome coincide com a pasta. Revisores usam somente `name`, `description` e `developer_instructions` em TOML, com instruções em literal multilinha. O nome coincide com o arquivo. Os nomes são únicos por tipo. Este perfil local cobre os formatos adotados no projeto.
+- Links Markdown inline e referências do cabeçalho resolvem no inventário, incluindo âncoras Markdown. Referências explícitas em crases usam `skill:NOME`, `agente:NOME` ou `entrega:ID`. Comandos `npm run` em texto ou código inline apontam para scripts existentes. Blocos cercados e comentários HTML podem conter exemplos hipotéticos. Uma menção em prosa a um recurso opcional não exige sua adoção.
+- O manifesto `.codex/hooks.json` usa eventos Codex, matchers válidos e handlers Node com comandos Windows e POSIX equivalentes, resolvidos pela raiz Git. O script existe e tem o mesmo responsável do manifesto. O projeto mantém `pre-commit` e `pre-push` em shell POSIX. Novos tipos de configuração sob `.codex/` exigem contrato e verificação antes da adoção.
+- Diagnósticos registram caminho, regra, linha quando disponível e correção sugerida. A saída é 0 para êxito, 1 para violação e 2 para falha operacional. O modo `--diagnostico` mantém os achados visíveis e retorna 0 para violações estruturais. Erros operacionais preservam a saída 2. A qualidade rápida e o CI usam esse modo durante a implantação prevista na [política de bloqueio](../../estado/regras-arquitetura-ci.md#ordem-de-implantação-e-bloqueio).
 
 ## Avaliação de comportamento e aceite
 

@@ -143,3 +143,26 @@ test('pre-push ignora operação que contém apenas exclusões', async (t) => {
   assert.equal(result.status, 0, result.stderr);
   await assert.rejects(readFile(repo.env.HOOK_LOG, 'utf8'), { code: 'ENOENT' });
 });
+
+test('hooks consideram configurações de agentes fora do índice', async (t) => {
+  const repo = await repoTemporario(t);
+  assert.equal(repo.git(['commit', '-m', 'base'], { env: repo.env }).status, 0);
+  await mkdir(path.join(repo.dir, '.agents'));
+  await writeFile(path.join(repo.dir, '.agents', 'referencia.md'), '# local\n');
+  await writeFile(path.join(repo.dir, 'file.txt'), 'staged\n');
+  assert.equal(repo.git(['add', 'file.txt']).status, 0);
+  const commit = repo.git(['commit', '-m', 'índice inconsistente'], { env: repo.env });
+  assert.notEqual(commit.status, 0);
+  assert.match(commit.stderr, /staged e unstaged/);
+  assert.equal(repo.git(['restore', '--staged', 'file.txt']).status, 0);
+  await rm(path.join(repo.dir, '.agents'), { recursive: true });
+  await mkdir(path.join(repo.dir, '.codex'));
+  await writeFile(path.join(repo.dir, '.codex', 'hooks.json'), '{}\n');
+  const bare = path.join(repo.dir, 'remote.git');
+  assert.equal(executar('git', ['init', '--bare', '-q', bare]).status, 0);
+  assert.equal(repo.git(['remote', 'add', 'origin', bare]).status, 0);
+  const push = repo.git(['push', 'origin', 'HEAD'], { env: repo.env });
+  assert.notEqual(push.status, 0);
+  assert.match(push.stderr, /alterações locais/);
+  assert.doesNotMatch(await readFile(repo.env.HOOK_LOG, 'utf8'), /run qualidade(?:\r?\n|$)/);
+});

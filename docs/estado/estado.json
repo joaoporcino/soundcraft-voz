@@ -1,6 +1,6 @@
 {
   "formato": "soundcraft.estado.v1",
-  "atualizado_em": "2026-12-15",
+  "atualizado_em": "2026-12-16",
   "limite_em_andamento": 3,
   "marcos": [
     {
@@ -4112,8 +4112,8 @@
       "id": "INFRA-GOVERNANCA-P1-VALIDACAO",
       "titulo": "Verificação estrutural de regras, agentes e skills",
       "area": "infra",
-      "nivel": "proposto",
-      "andamento": "proximo",
+      "nivel": "simulado",
+      "andamento": "pausado",
       "depende_de": [
         "INFRA-GOVERNANCA-P1-SKILLS"
       ],
@@ -4121,8 +4121,76 @@
         "docs/especificacoes/infra/governanca-agentes.md",
         "docs/estado/governanca-agentes.md"
       ],
-      "criterio_promocao": "Demonstrar sucesso, violação e erro operacional em árvore temporária, sem executar os comandos encontrados.",
-      "proximo_passo": "Preparar fixtures válidas e inválidas e especificar os diagnósticos de agentes:check antes de integrá-lo à qualidade rápida."
+      "criterio_promocao": "Conferir o resultado no CI em Windows e Linux na mesma revisão, com os diagnósticos da árvore válida e da alteração inválida controlada.",
+      "proximo_passo": "Após validar a matriz e revisar falsos alertas, exigir a saída estrita na qualidade rápida e verificar uma PR de teste.",
+      "codigo": [
+        "scripts/verificar-agentes.js"
+      ],
+      "testes": [
+        "test/scripts/verificar-agentes.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "GOVERNANCA-ESTRUTURAL",
+          "secao": "docs/especificacoes/infra/governanca-agentes.md#validação-estrutural",
+          "codigo": [
+            "scripts/verificar-agentes.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-agentes.test.js",
+              "cenario": "inventário válido aceita referências opcionais ausentes, CRLF e exemplos e jamais executa hooks"
+            },
+            {
+              "arquivo": "test/scripts/verificar-agentes.test.js",
+              "cenario": "revisor opcional pode estar ausente quando não existe referência ativa"
+            },
+            {
+              "arquivo": "test/scripts/verificar-agentes.test.js",
+              "cenario": "referência em spec pode coexistir com dono único em codigo"
+            },
+            {
+              "arquivo": "test/scripts/verificar-agentes.test.js",
+              "cenario": "cada regra estrutural identifica a violação no arquivo e sugere correção"
+            },
+            {
+              "arquivo": "test/scripts/verificar-agentes.test.js",
+              "cenario": "CLI retorna 1 para violação sem reproduzir o alvo inválido"
+            },
+            {
+              "arquivo": "test/scripts/verificar-agentes.test.js",
+              "cenario": "CLI retorna 2 quando a leitura dos insumos fica incompleta"
+            },
+            {
+              "arquivo": "test/scripts/verificar-agentes.test.js",
+              "cenario": "modo diagnóstico mantém achados visíveis e preserva erro operacional"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "O falso alerta inicial confundia uma citação a AGENTS.md em spec com a responsabilidade em codigo. Um controle legítimo passou a proteger a distinção.",
+          "ref": "test/scripts/verificar-agentes.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "No Windows, árvore do projeto e fixtures válidas passam. As violações isoladas produzem os diagnósticos previstos; as saídas 0, 1 e 2 e a ausência de execução de hooks foram exercitadas.",
+          "ref": "test/scripts/verificar-agentes.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "A primeira suíte Node em Windows/Node 24.21.0 falhou no cenário preexistente validar-config após 20,8 s. Reteste isolado passou; a etapa Node repetida em sequência teve 909 aprovações, zero falhas e um pulo. A causa da instabilidade não foi isolada.",
+          "ref": "test/interfaces/cli-catalogo.test.js"
+        }
+      ],
+      "limitacoes": [
+        "A qualidade rápida propaga erros operacionais e registra violações em modo diagnóstico. Falta confirmar os diagnósticos no job Node Linux e testar o bloqueio de uma PR com referência quebrada."
+      ]
     },
     {
       "id": "INFRA-GOVERNANCA-P2",
@@ -4400,6 +4468,10 @@
             {
               "arquivo": "test/scripts/hooks-qualidade.test.js",
               "cenario": "pre-commit exige que uma vista nova faça parte do commit"
+            },
+            {
+              "arquivo": "test/scripts/hooks-qualidade.test.js",
+              "cenario": "hooks consideram configurações de agentes fora do índice"
             }
           ]
         },

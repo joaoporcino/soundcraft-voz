@@ -2,7 +2,7 @@
 nome: "Entregas"
 resumo: "Todas as entregas com nível, evidências, limitações e próximos passos, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-15"
+ultima_alteracao: "2026-12-16"
 links_referencia: ["estado.json","README.md","../plano-de-execucao.md"]
 ---
 
@@ -142,7 +142,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [INFRA-GOVERNANCA](#infra-governanca) | Governança dos quatro pilares no CI e no desenvolvimento com agentes | proposto | proximo |
 | [INFRA-GOVERNANCA-P0](#infra-governanca-p0) | Instruções, regras de revisão e rastreabilidade | contrato | concluido |
 | [INFRA-GOVERNANCA-P1-SKILLS](#infra-governanca-p1-skills) | Evolução das três skills e criação de três procedimentos | contrato | concluido |
-| [INFRA-GOVERNANCA-P1-VALIDACAO](#infra-governanca-p1-validacao) | Verificação estrutural de regras, agentes e skills | proposto | proximo |
+| [INFRA-GOVERNANCA-P1-VALIDACAO](#infra-governanca-p1-validacao) | Verificação estrutural de regras, agentes e skills | simulado | pausado |
 | [INFRA-GOVERNANCA-P2](#infra-governanca-p2) | Revisores, instruções por área e pesquisa de integrações | proposto | proximo |
 | [INFRA-GOVERNANCA-P3](#infra-governanca-p3) | Avaliação de comportamento dos agentes e estudo do Jev | proposto | proximo |
 | [INFRA-HOOK-METAS](#infra-hook-metas) | Hook consultivo de revisão de metas | ci | concluido |
@@ -1629,11 +1629,20 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INFRA-GOVERNANCA-P1-VALIDACAO
 
 - **Título:** Verificação estrutural de regras, agentes e skills
-- **Nível/andamento:** proposto / proximo
+- **Nível/andamento:** simulado / pausado
 - **Depende de:** INFRA-GOVERNANCA-P1-SKILLS
 - **Especificação:** [docs/especificacoes/infra/governanca-agentes.md](../especificacoes/infra/governanca-agentes.md), [docs/estado/governanca-agentes.md](governanca-agentes.md)
-- **Critério de promoção:** Demonstrar sucesso, violação e erro operacional em árvore temporária, sem executar os comandos encontrados.
-- **Próximo passo:** Preparar fixtures válidas e inválidas e especificar os diagnósticos de agentes:check antes de integrá-lo à qualidade rápida.
+- **Código:** [scripts/verificar-agentes.js](../../scripts/verificar-agentes.js)
+- **Testes:** [test/scripts/verificar-agentes.test.js](../../test/scripts/verificar-agentes.test.js)
+- **Critérios rastreados:** [GOVERNANCA-ESTRUTURAL](../especificacoes/infra/governanca-agentes.md#valida%C3%A7%C3%A3o-estrutural)
+- **Evidências:**
+  - 2026-12-16 — teste_local: O falso alerta inicial confundia uma citação a AGENTS.md em spec com a responsabilidade em codigo. Um controle legítimo passou a proteger a distinção. (`test/scripts/verificar-agentes.test.js`)
+  - 2026-12-16 — teste_local: No Windows, árvore do projeto e fixtures válidas passam. As violações isoladas produzem os diagnósticos previstos; as saídas 0, 1 e 2 e a ausência de execução de hooks foram exercitadas. (`test/scripts/verificar-agentes.test.js`)
+  - 2026-12-16 — teste_local: A primeira suíte Node em Windows/Node 24.21.0 falhou no cenário preexistente validar-config após 20,8 s. Reteste isolado passou; a etapa Node repetida em sequência teve 909 aprovações, zero falhas e um pulo. A causa da instabilidade não foi isolada. (`test/interfaces/cli-catalogo.test.js`)
+- **Limitações:**
+  - A qualidade rápida propaga erros operacionais e registra violações em modo diagnóstico. Falta confirmar os diagnósticos no job Node Linux e testar o bloqueio de uma PR com referência quebrada.
+- **Critério de promoção:** Conferir o resultado no CI em Windows e Linux na mesma revisão, com os diagnósticos da árvore válida e da alteração inválida controlada.
+- **Próximo passo:** Após validar a matriz e revisar falsos alertas, exigir a saída estrita na qualidade rápida e verificar uma PR de teste.
 
 ### INFRA-GOVERNANCA-P2
 

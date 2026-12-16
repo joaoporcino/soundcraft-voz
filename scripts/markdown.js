@@ -67,3 +67,8 @@ export function secao(texto, ancora) {
   const proximo = lista.slice(posicao + 1).find((titulo) => titulo.nivel <= nivel);
   return texto.split(/\r?\n/).slice(indice, proximo?.indice).join("\n");
 }
+
+/** Padrão de links inline usado pelos verificadores de documentação. */
+export function linksMarkdown() {
+  return /!?\[[^\]\n]*\]\((<[^>\n]+>|[^\s)]+)(?:\s+["'][^\n)]*["'])?\)/g;
+}

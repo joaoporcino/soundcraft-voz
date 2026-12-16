@@ -1,7 +1,7 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { ancoras, linhasForaDeCodigo } from './markdown.js';
+import { ancoras, linhasForaDeCodigo, linksMarkdown } from './markdown.js';
 
 async function markdownFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -34,7 +34,7 @@ async function conferirDestino(file, target, ancorasDe) {
 const metadataKeys = ['nome', 'resumo', 'status', 'ultima_alteracao', 'links_referencia'];
 const documentStatuses = new Set(['nao_avaliado', 'em_construcao', 'implementado', 'validado', 'bloqueado', 'substituido']);
 
-function readMetadata(content, display, errors) {
+export function readMetadata(content, display, errors) {
   const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(content);
   if (!match) {
     errors.push(`${display}: cabeçalho YAML ausente ou incompleto`);
@@ -120,7 +120,7 @@ export async function checkDocumentation(root) {
         }
       }
     }
-    const links = /!?\[[^\]\n]*\]\((<[^>\n]+>|[^\s)]+)(?:\s+["'][^\n)]*["'])?\)/g;
+    const links = linksMarkdown();
     for (const match of body.matchAll(links)) {
       const target = match[1].replace(/^<|>$/g, '');
       if (/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(target)) continue;

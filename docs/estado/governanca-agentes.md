@@ -2,7 +2,7 @@
 nome: "Plano de implementação de regras, agentes e skills"
 resumo: "Entregas de INFRA-GOVERNANCA em ordem de prioridade, com arquivos, dependências, cenários, critérios de saída e recuperação."
 status: "em_construcao"
-ultima_alteracao: "2026-12-15"
+ultima_alteracao: "2026-12-16"
 links_referencia: ["entregas.md", "README.md", "regras-arquitetura-ci.md", "melhorias-scripts.md", "../especificacoes/infra/governanca-agentes.md", "../arquitetura.md"]
 ---
 # Plano de implementação de regras, agentes e skills
@@ -51,7 +51,7 @@ A linha de base local verificou os 172 cenários vinculados. A suíte Node regis
 
 ## P1 — Validação estrutural
 
-**Após P1-SKILLS.** Entregar o comando proposto [agentes:check](../especificacoes/infra/governanca-agentes.md#validação-estrutural-proposta).
+**Após P1-SKILLS.** Entregar o comando proposto [agentes:check](../especificacoes/infra/governanca-agentes.md#validação-estrutural).
 
 1. Criar `scripts/verificar-agentes.js` e `test/scripts/verificar-agentes.test.js`. Reaproveitar [estado.js](../../scripts/estado.js), [markdown.js](../../scripts/markdown.js) e [check-docs.js](../../scripts/check-docs.js) para os formatos comuns. Usar leitura de dados para configurações. Não carregar módulos de uma revisão anterior nem executar comandos encontrados nos documentos.
 2. Cobrir em fixtures nome duplicado, descrição ausente, pasta divergente, link e comando inexistentes, arquivo sem entrega, hook inválido, referência opcional ausente e falha de leitura. Preparar exemplos de agentes TOML e regras locais antes de ativar a checagem desses arquivos em P2.

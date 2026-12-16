@@ -25,7 +25,7 @@ done
 [ "$has_push" -eq 1 ] || exit 0
 
 if ! git diff --quiet || ! git diff --cached --quiet ||
-  [ -n "$(git ls-files --others --exclude-standard -- src test scripts docs vendor .githooks .github)" ]; then
+  [ -n "$(git ls-files --others --exclude-standard -- src test scripts docs vendor .githooks .github .agents .codex AGENTS.md package.json)" ]; then
   printf '%s\n' 'pre-push: há alterações locais que podem afetar a validação.' 'Separe essas alterações da revisão que será enviada.' >&2
   exit 1
 fi
