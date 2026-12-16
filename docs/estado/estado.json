@@ -1516,7 +1516,8 @@
       ],
       "testes": [
         "test/interfaces/cli-instalacao-e2e.test.js",
-        "test/interfaces/cli-gestao-executavel-e2e.test.js"
+        "test/interfaces/cli-gestao-executavel-e2e.test.js",
+        "test/integracoes/repositorio-instalacao-json.test.js"
       ],
       "evidencias": [
         {
@@ -1542,6 +1543,12 @@
           "data": "2026-12-13",
           "descricao": "O adapter leu uma instalação anterior à extensão de cadastros e persistiu pessoas e eventos no mesmo documento. Arquivo ausente e operador ausente foram recusados.",
           "ref": "test/interfaces/cli-gestao-executavel-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "Após integrar 3751d74, a aderência e a execução isolada expuseram falha_gravacao na semeadura. Uma sonda confirmou EPERM em rename em 13 de 20 cadastros fictícios no Windows com Node 24.21.0. A regressão verificou retomada limitada, trava, transformação única e conservação da versão anterior. Depois da correção, os 18 testes focados passaram.",
+          "ref": "test/integracoes/repositorio-instalacao-json.test.js"
         }
       ],
       "limitacoes": [
@@ -1608,6 +1615,23 @@
             {
               "arquivo": "test/interfaces/cli-gestao-executavel-e2e.test.js",
               "cenario": "uma escrita recusa o JSON ausente sem criar um arquivo"
+            }
+          ]
+        },
+        {
+          "id": "SUBSTITUICAO-JSON-EPERM-NO-WINDOWS",
+          "secao": "docs/especificacoes/aplicacao/cadastro-instalacao.md#edições-pontuais-pelo-operador",
+          "codigo": [
+            "src/integracoes/repositorio-instalacao-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/repositorio-instalacao-json.test.js",
+              "cenario": "substituição JSON repete EPERM sob a mesma trava sem refazer a transformação"
+            },
+            {
+              "arquivo": "test/integracoes/repositorio-instalacao-json.test.js",
+              "cenario": "falha persistente ou não elegível preserva o JSON e libera a trava"
             }
           ]
         }
@@ -4061,13 +4085,19 @@
           "data": "2026-12-15",
           "descricao": "Por solicitação do usuário, o plano de regras, agentes e skills segue as prioridades P0 a P3. A prioridade P1 separa procedimentos e validação estrutural.",
           "ref": "docs/estado/governanca-agentes.md"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "S1 demonstrou a comparação de alterações commitadas em checkout limpo, com a base escolhida pelo evento nas fixtures de Git.",
+          "ref": "docs/especificacoes/infra/aderencia.md#revisões-por-evento-no-ci"
         }
       ],
       "limitacoes": [
-        "Em checkout limpo, a comparação padrão com HEAD não identifica arquivos alterados pelo commit. Entregas sem critérios ficam fora de sem_rastro."
+        "Entregas sem critérios ficam fora de sem_rastro. O inventário comparativo de S2 ainda precisa detectar vínculos perdidos."
       ],
-      "criterio_promocao": "Definir no contrato de aderência as bases por evento, o tratamento das lacunas anteriores e o resultado esperado dos cenários de violação de cada pilar.",
-      "proximo_passo": "Na trilha de scripts, iniciar S1 com INFRA-CI e INFRA-ADERENCIA. Na trilha de agentes, revisar o diagnóstico multiplataforma e comparar rodadas independentes de P3."
+      "criterio_promocao": "Definir o tratamento das lacunas anteriores e os cenários de violação de cada pilar. Confirmar as revisões de S1 no GitHub Actions.",
+      "proximo_passo": "Na trilha de scripts, iniciar S2 com INFRA-ESTADO e INFRA-ADERENCIA. Na trilha de agentes, revisar o diagnóstico multiplataforma e comparar rodadas independentes de P3."
     },
     {
       "id": "INFRA-GOVERNANCA-P0",
@@ -4358,14 +4388,16 @@
       "id": "INFRA-CI",
       "titulo": "Integração contínua em Windows e Linux",
       "area": "infra",
-      "nivel": "contrato",
+      "nivel": "simulado",
       "andamento": "proximo",
       "spec": [
-        "docs/especificacoes/verificacao-documental.md"
+        "docs/especificacoes/verificacao-documental.md",
+        "docs/especificacoes/infra/aderencia.md"
       ],
       "codigo": [
         ".github/workflows/ci.yml",
-        "requirements-dev.txt"
+        "requirements-dev.txt",
+        "scripts/qualidade.js"
       ],
       "evidencias": [
         {
@@ -4385,12 +4417,40 @@
           "data": "2026-11-30",
           "descricao": "CI em Windows e Linux no commit 36efa13 da branch estrutura-controle, com lint, docs:check, docs:map:check, estado:check e npm test",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "Workflow conferido com histórico completo no job Node. O teste do orquestrador comprovou uma única chamada à aderência com o modo CI e interrupção da sequência em falha.",
+          "ref": "test/scripts/qualidade.test.js"
         }
       ],
-      "proximo_passo": "Confirmar a execução de qualidade Node e Python nos dois sistemas do GitHub Actions e registrar seus links e escopo.",
+      "proximo_passo": "Confirmar as execuções por evento no GitHub Actions e registrar links e SHAs da revisão testada.",
       "testes": [
         "test/integracoes/test_whisper_worker.py",
-        "test/scripts/hooks-qualidade.test.js"
+        "test/scripts/hooks-qualidade.test.js",
+        "test/scripts/qualidade.test.js"
+      ],
+      "criterio_promocao": "Observar no GitHub Actions os SHAs selecionados e a execução Node e Python em Windows e Linux na revisão candidata.",
+      "rastreabilidade": [
+        {
+          "id": "QUALIDADE-CI-POR-EVENTO",
+          "secao": "docs/especificacoes/infra/aderencia.md#revisões-por-evento-no-ci",
+          "codigo": [
+            ".github/workflows/ci.yml",
+            "scripts/qualidade.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/qualidade.test.js",
+              "cenario": "qualidade encaminha o modo CI somente à execução única e completa da aderência"
+            },
+            {
+              "arquivo": "test/scripts/qualidade.test.js",
+              "cenario": "qualidade interrompe a sequência e propaga o código de falha de aderência"
+            }
+          ]
+        }
       ]
     },
     {
@@ -4465,7 +4525,8 @@
       "andamento": "proximo",
       "spec": [
         "docs/estado/README.md",
-        "README.md"
+        "README.md",
+        "docs/especificacoes/infra/aderencia.md"
       ],
       "codigo": [
         "scripts/estado.js",
@@ -4476,7 +4537,8 @@
       ],
       "testes": [
         "test/scripts/estado.test.js",
-        "test/scripts/hooks-qualidade.test.js"
+        "test/scripts/hooks-qualidade.test.js",
+        "test/scripts/qualidade.test.js"
       ],
       "evidencias": [
         {
@@ -4634,6 +4696,19 @@
               "cenario": "plano detalha o marco atual em ordem com próximas ações e pendências abertas"
             }
           ]
+        },
+        {
+          "id": "COMANDO-QUALIDADE-CI",
+          "secao": "docs/especificacoes/infra/aderencia.md#revisões-por-evento-no-ci",
+          "codigo": [
+            "package.json"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/qualidade.test.js",
+              "cenario": "qualidade encaminha o modo CI somente à execução única e completa da aderência"
+            }
+          ]
         }
       ]
     },
@@ -4680,7 +4755,8 @@
         "docs/especificacoes/infra/aderencia.md"
       ],
       "codigo": [
-        "scripts/verificar-aderencia.js"
+        "scripts/verificar-aderencia.js",
+        "scripts/comparar-revisoes-aderencia.js"
       ],
       "testes": [
         "test/scripts/verificar-aderencia.test.js",
@@ -4716,6 +4792,48 @@
               "cenario": "parecer conclusivo precisa apontar para um trecho fornecido ao simulador"
             }
           ]
+        },
+        {
+          "id": "REVISOES-POR-EVENTO",
+          "secao": "docs/especificacoes/infra/aderencia.md#revisões-por-evento-no-ci",
+          "codigo": [
+            "scripts/verificar-aderencia.js",
+            "scripts/comparar-revisoes-aderencia.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "diff local reúne índice, árvore e arquivos novos mesmo se o conteúdo preparado foi revertido na árvore"
+            },
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "base explícita detecta renomeação, exclusão e troca de dono em checkout limpo"
+            },
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "push com vários commits usa before em checkout limpo e acusa a primeira alteração"
+            },
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "pull request compara o merge testado com a base e exclui mudanças exclusivas da base"
+            },
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "nova branch usa o ancestral comum com a branch padrão mesmo quando esta já avançou"
+            },
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "primeiro push da branch padrão inventaria a árvore e uma tag anotada resolve o mesmo commit"
+            },
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "CI recusa exclusão, checkout divergente ou sujo, base inválida e objeto ausente"
+            },
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "CI recupera o histórico raso a partir de um origin local antes de comparar"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -4742,13 +4860,19 @@
           "data": "2026-12-09",
           "descricao": "A opção --todos verifica critérios em checkout limpo. O simulador precisa selecionar um trecho fornecido para sustentar parecer conclusivo.",
           "ref": "test/scripts/verificar-aderencia.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "Fixtures Git verificaram push de vários commits, merge de PR, criação de branch, commit raiz, tag anotada, ausência de base e recuperação de clone raso. A regressão em checkout limpo detectou código já commitado, renomeação, exclusão, caminho com espaço e troca de dono.",
+          "ref": "test/scripts/verificar-aderencia.test.js"
         }
       ],
       "limitacoes": [
         "O modo Jev aceita somente endpoint de simulação em loopback."
       ],
       "criterio_promocao": "Obter CI verde com os testes automatizados em Windows e Linux e verificar a seleção dos cenários com o commit avaliado.",
-      "proximo_passo": "Avaliar falsos alertas e omissões em corpus rotulado após definir quais trechos poderão ser enviados ao Jev real."
+      "proximo_passo": "Conferir a comparação no GitHub Actions e iniciar o inventário de rastreabilidade de S2."
     },
     {
       "id": "INFRA-FRONTEIRAS",

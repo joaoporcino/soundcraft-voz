@@ -1,24 +1,21 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { run } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { criarTransporteJev } from "../src/integracoes/adapters/jev-transporte.js";
+import { compararCI, git, listarAlterados } from "./comparar-revisoes-aderencia.js";
 import { validarRastreabilidade } from "./estado.js";
 import { secao as secaoMarkdown } from "./markdown.js";
 
 const ESTADO = "docs/estado/estado.json";
-const AJUDA = "Uso: node scripts/verificar-aderencia.js [--base REV] [--todos] [--jev-local PORTA] [--json] [--help]";
+const AJUDA = "Uso: node scripts/verificar-aderencia.js [--base REV | --ci] [--todos] [--jev-local PORTA] [--json] [--help]";
 const LIMITE_JEV = 65_536;
 const CRITERIOS_JEV = {
   aderente: "O código atende ao critério e os cenários fornecem evidência pertinente.",
   divergente: "O código contraria o critério, mesmo se os cenários executados passaram.",
   evidencia_insuficiente: "A seção, o código e os cenários disponíveis não sustentam um parecer.",
 };
-
-function git(args, raiz) {
-  return execFileSync("git", args, { cwd: raiz, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-}
 
 function arquivoDoProjeto(raiz, arquivo) {
   try {
@@ -116,13 +113,16 @@ async function revisar({ criterio, trecho, raiz, sha, porta }) {
   } catch { return { revisao_jev: "indisponivel" }; }
 }
 
-export async function verificar({ raiz = process.cwd(), base = "HEAD", porta, todos = false } = {}) {
+export async function verificar({ raiz = process.cwd(), base, porta, todos = false, ambienteCI } = {}) {
   raiz = realpathSync(raiz);
-  const sha = git(["rev-parse", "--verify", "--end-of-options", `${base}^{commit}`], raiz).trim();
-  const alterados = new Set([
-    ...git(["diff", "--name-only", "--no-renames", "-z", sha, "--"], raiz).split("\0"),
-    ...git(["ls-files", "--others", "--exclude-standard", "-z"], raiz).split("\0"),
-  ].filter(Boolean));
+  if (ambienteCI && (base !== undefined || porta !== undefined)) {
+    throw new Error("--ci não pode ser combinado com --base nem --jev-local");
+  }
+  const comparacao = ambienteCI ? compararCI(raiz, ambienteCI) : {
+    base: git(["rev-parse", "--verify", "--end-of-options", `${base ?? "HEAD"}^{commit}`], raiz).trim(),
+  };
+  const { base: sha, ...ci } = comparacao;
+  const alterados = listarAlterados(raiz, comparacao);
   const caminhoEstado = arquivoDoProjeto(raiz, ESTADO);
   if (!caminhoEstado) throw new Error("Arquivo de estado indisponível");
   const estado = JSON.parse(readFileSync(caminhoEstado, "utf8"));
@@ -152,16 +152,20 @@ export async function verificar({ raiz = process.cwd(), base = "HEAD", porta, to
     }
   }
   const pendencias = semRastro.length > 0 || criterios.some((c) => c.estado !== "verificado");
-  return { formato: "soundcraft.aderencia.v1", base: sha, estado: pendencias ? "pendencias" : "ok", criterios, sem_rastro: semRastro };
+  return {
+    formato: "soundcraft.aderencia.v1", base: sha, arquivos_alterados: [...alterados],
+    ...(ambienteCI ? { ci } : {}), estado: pendencias ? "pendencias" : "ok", criterios, sem_rastro: semRastro,
+  };
 }
 
 export async function principal(args = process.argv.slice(2)) {
-  let base = "HEAD"; let porta; let json = false; let todos = false;
+  let base; let porta; let json = false; let todos = false; let ambienteCI;
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
     if (arg === "--help") { console.log(AJUDA); return 0; }
     if (arg === "--json") { json = true; continue; }
     if (arg === "--todos") { todos = true; continue; }
+    if (arg === "--ci") { ambienteCI = process.env; continue; }
     if (arg === "--base" || arg === "--jev-local") {
       const valor = args[++i];
       if (!valor || valor.startsWith("--")) throw new Error(`Valor ausente: ${arg}`);
@@ -174,10 +178,15 @@ export async function principal(args = process.argv.slice(2)) {
     }
     throw new Error(`Opção desconhecida: ${arg}`);
   }
-  const relatorio = await verificar({ base, porta, todos });
+  const relatorio = await verificar({ base, porta, todos, ambienteCI });
   if (json) console.log(JSON.stringify(relatorio));
   else {
-    console.log(`Aderência: ${relatorio.estado} (base ${relatorio.base})`);
+    console.log(`Aderência: ${relatorio.estado} (base ${relatorio.base ?? "árvore vazia"})`);
+    if (relatorio.ci) {
+      const { evento, testada, ponta_pr, padrao } = relatorio.ci;
+      const revisoes = [`testada ${testada}`, ponta_pr && `ponta do PR ${ponta_pr}`, padrao && `padrão ${padrao}`];
+      console.log(`Evento ${evento} (${revisoes.filter(Boolean).join(", ")})`);
+    }
     for (const c of relatorio.criterios) {
       console.log(`${c.entrega}/${c.id}: ${c.estado}${c.revisao_jev ? `; Jev: ${c.revisao_jev}` : ""}`);
       if (c.evidencia_jev) console.log(`  Evidência Jev: ${c.evidencia_jev.arquivo} (${c.evidencia_jev.tipo})`);

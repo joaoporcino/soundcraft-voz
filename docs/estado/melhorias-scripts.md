@@ -2,7 +2,7 @@
 nome: "Plano de melhorias dos scripts de qualidade"
 resumo: "Sequência técnica para conferir mudanças, vínculos, fronteiras, diagnósticos e evidências no CI."
 status: "em_construcao"
-ultima_alteracao: "2026-12-15"
+ultima_alteracao: "2026-12-16"
 links_referencia: ["regras-arquitetura-ci.md", "README.md", "../especificacoes/infra/aderencia.md", "../especificacoes/verificacao-documental.md", "../../package.json", "../../.github/workflows/ci.yml"]
 ---
 # Melhorias dos scripts de qualidade
@@ -11,7 +11,7 @@ Proposta de [INFRA-GOVERNANCA](entregas.md#infra-governanca). Cada etapa indica 
 
 ## S1 — Revisões e arquivos alterados
 
-**INFRA-CI, INFRA-ADERENCIA e INFRA-ESTADO.** Começar por [ci.yml](../../.github/workflows/ci.yml), [package.json](../../package.json) e [verificar-aderencia.js](../../scripts/verificar-aderencia.js). Hoje `--todos` seleciona os critérios. O cálculo de `sem_rastro` continua dependendo do diff contra a base, por padrão `HEAD`. Em checkout limpo isso oculta a mudança já commitada.
+**INFRA-CI, INFRA-ADERENCIA e INFRA-ESTADO.** O [contrato de revisões por evento](../especificacoes/infra/aderencia.md#revisões-por-evento-no-ci) define a base e a revisão testada. A escolha de `--todos` amplia a seleção dos critérios. A base do diff continua sendo a do evento ou a informada no modo local.
 
 | Execução | Comparação proposta | Teste de aceitação |
 | --- | --- | --- |

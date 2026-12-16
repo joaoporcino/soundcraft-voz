@@ -2,13 +2,13 @@
 nome: "Verificação de aderência por mudança"
 resumo: "Relaciona critérios de aceite, código e cenários de teste e permite revisão consultiva com Jev em loopback."
 status: "em_construcao"
-ultima_alteracao: "2026-12-10"
+ultima_alteracao: "2026-12-16"
 links_referencia: ["../../estado/README.md", "../interfaces/indice.md", "../integracoes/adapters/jev.md"]
 ---
 
 ## Situação atual
 
-- Entregas: INFRA-ADERENCIA, INFRA-FRONTEIRAS
+- Entregas: INFRA-ADERENCIA, INFRA-CI, INFRA-ESTADO, INFRA-FRONTEIRAS
 
 # Verificação de aderência por mudança
 
@@ -38,7 +38,20 @@ Em todas as camadas, um caminho relativo que sai de `src/` é recusado. As exce�
 
 ## Comportamento e integrações
 
-`npm run aderencia:check -- [--base REV] [--todos] [--jev-local PORTA] [--json]` executa [verificar-aderencia.js](../../../scripts/verificar-aderencia.js). Ele compara uma revisão Git local com a árvore de trabalho, incluindo alterações preparadas e arquivos novos não ignorados. A base padrão é `HEAD`. A revisão é resolvida para um commit. Os testes sempre usam a árvore de trabalho. `--todos` verifica todos os critérios registrados, inclusive em um checkout limpo no CI. `--help` mostra as opções sem executar Git, testes ou rede.
+`npm run aderencia:check -- [--base REV | --ci] [--todos] [--jev-local PORTA] [--json]` executa [verificar-aderencia.js](../../../scripts/verificar-aderencia.js). No modo local, usa o commit de `--base` ou `HEAD` e reúne alterações no índice, na árvore de trabalho e arquivos novos não ignorados. Cada caminho entra uma vez. A lista inclui ambos os caminhos de renomeações e o caminho anterior de exclusões. Os testes usam a árvore de trabalho. `--todos` seleciona todos os critérios registrados e preserva a base escolhida para detectar arquivos alterados. `--help` mostra as opções sem executar Git, testes ou rede.
+
+### Revisões por evento no CI
+
+O [workflow](../../../.github/workflows/ci.yml) usa checkout com histórico completo no job Node e chama `npm run qualidade -- --ci`. A qualidade executa seu fluxo habitual e encaminha `--ci` apenas à execução única de aderência com `--todos`. A aderência lê `GITHUB_EVENT_NAME`, `GITHUB_EVENT_PATH`, `GITHUB_REF` e `GITHUB_SHA`, confirma a revisão do checkout e exige uma árvore limpa. Use o modo CI separadamente de `--base` e `--jev-local`.
+
+| Evento | Base | Revisão testada |
+| --- | --- | --- |
+| Pull request | `pull_request.base.sha` | Commit de merge do GitHub. Seus pais são a base e a ponta do PR, nessa ordem |
+| Push em referência existente | Commit de `before` | Commit de `after`, confirmado contra o checkout |
+| Criação de branch ou tag | Ancestral comum único com a branch padrão do repositório | Commit de `after`. Na criação da branch padrão com um commit raiz, inclui toda a árvore |
+| Exclusão de referência | Fora do escopo de validação | Jobs ignorados |
+
+O relatório identifica as revisões usadas, a ponta do PR e, quando consultado, o commit da branch padrão. Commits referenciados por tags anotadas são resolvidos antes do diff. Um objeto ausente ou checkout raso pode acionar busca em `origin`. Históricos ainda incompletos, revisões inconsistentes e ancestrais comuns ausentes ou ambíguos resultam em erro operacional.
 
 As entregas que optam pela checagem têm `rastreabilidade` em `docs/estado/estado.json`. Cada critério possui `id`, `secao` (`caminho.md#ancora`), `codigo` (lista de caminhos) e `testes` (lista de `{arquivo, cenario}`). O cenário é o nome exato de um teste `node:test`. O formato e as referências de arquivos são verificados por `estado:check`.
 
@@ -54,7 +67,14 @@ Código de saída 0 indica checagem local sem pendências, 1 indica lacuna de ev
   "fonte": "scripts/verificar-aderencia.js",
   "campos": [
     { "nome": "formato", "tipo": "texto", "restricoes": "Obrigatório. Valor soundcraft.aderencia.v1." },
-    { "nome": "base", "tipo": "texto", "restricoes": "Obrigatório. SHA do commit Git usado para a comparação." },
+    { "nome": "base", "tipo": "texto ou nulo", "restricoes": "Obrigatório. SHA do commit Git usado para a comparação. Nulo apenas para a comparação inicial do CI com a árvore vazia." },
+    { "nome": "arquivos_alterados", "tipo": "lista de textos", "restricoes": "Obrigatória. Caminhos distintos da comparação, relativos à raiz." },
+    { "nome": "ci", "tipo": "objeto", "restricoes": "Presente no modo CI.", "campos": [
+      { "nome": "evento", "tipo": "enum", "restricoes": "Obrigatório. pull_request ou push." },
+      { "nome": "testada", "tipo": "texto", "restricoes": "Obrigatório. SHA do commit testado." },
+      { "nome": "ponta_pr", "tipo": "texto", "restricoes": "SHA da ponta da pull request, presente nesse evento." },
+      { "nome": "padrao", "tipo": "texto", "restricoes": "SHA da branch padrão consultada na criação de referência, quando aplicável." }
+    ] },
     { "nome": "estado", "tipo": "enum", "restricoes": "Obrigatório. ok ou pendencias, segundo as checagens locais." },
     { "nome": "criterios", "tipo": "lista de objetos", "restricoes": "Obrigatória. Critérios afetados, na ordem do estado do projeto.", "campos": [
       { "nome": "entrega", "tipo": "texto", "restricoes": "Obrigatório. ID da entrega no estado." },
@@ -79,6 +99,7 @@ Código de saída 0 indica checagem local sem pendências, 1 indica lacuna de ev
 
 - Demonstrar em repositórios de teste as três situações da fachada. Um catálogo próprio contradiz o critério, um registro compartilhado tem teste comprobatório e um registro sem cenário executado fica sem evidência. O simulador oferece respostas rotuladas para conferir o transporte e o tratamento do parecer.
 - Detectar código alterado sem vínculo e cenário inexistente. Uma checagem bem-sucedida registra quais testes rodaram. Falha de chamada local não altera o resultado das checagens locais.
+- Em checkout limpo, detectar arquivos já commitados num push de vários commits e no merge de uma pull request. Exercitar criação de referência, commit raiz, renomeação, exclusão, histórico indisponível e checkout divergente com repositórios temporários.
 - Associar ao primeiro critério do projeto o despacho de `nivel_envio` pelo mesmo registro a partir da CLI e do harness.
 
 ## Questões abertas

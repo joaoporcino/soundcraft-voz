@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createServer } from "node:http";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { verificar } from "../../scripts/verificar-aderencia.js";
 
 const CENARIO = "despacha pela fachada [CLI + Jev]";
@@ -23,7 +23,7 @@ function fixture(t) {
     writeFileSync(caminho, conteudo);
   };
   const git = (...args) => execFileSync("git", args, { cwd: raiz, stdio: "pipe" });
-  git("init", "-q");
+  git("init", "-q", "-b", "main");
   git("config", "user.email", "fixture@example.invalid");
   git("config", "user.name", "Fixture");
   escrever("package.json", '{"type":"module"}');
@@ -186,4 +186,189 @@ test("CLI com todos verifica critérios mesmo sem alterações no checkout", (t)
   const rel = JSON.parse(resultado.stdout);
   assert.equal(rel.criterios.length, 1);
   assert.equal(rel.criterios[0].testes[0].estado, "passou");
+});
+
+function registrarCommit(f, mensagem) {
+  f.git("add", "-A");
+  f.git("commit", "-qm", mensagem);
+  return f.git("rev-parse", "HEAD").toString().trim();
+}
+
+function executarCLI(f, args, env = process.env) {
+  return spawnSync(process.execPath, [script, ...args], { cwd: f.raiz, env, encoding: "utf8" });
+}
+
+function ambienteEvento(f, tipo, ref, payload, sha) {
+  const caminho = join(f.raiz, ".git", "evento GitHub.json");
+  writeFileSync(caminho, JSON.stringify(payload));
+  return {
+    ...process.env, GITHUB_EVENT_NAME: tipo, GITHUB_EVENT_PATH: caminho, GITHUB_REF: ref,
+    GITHUB_SHA: sha ?? f.git("rev-parse", "HEAD").toString().trim(),
+  };
+}
+
+function push(f, antes, depois, extras = {}, ref = "refs/heads/main") {
+  return ambienteEvento(f, "push", ref, { ref, before: antes, after: depois, deleted: false, ...extras });
+}
+
+test("diff local reúne índice, árvore e arquivos novos mesmo se o conteúdo preparado foi revertido na árvore", async (t) => {
+  const f = fixture(t);
+  f.escrever("src/outro.js", "export const outro = 2;\n");
+  f.git("add", "src/outro.js");
+  f.escrever("src/outro.js", "export const outro = 1;\n");
+  f.escrever("src/fachada.js", COMPARTILHADO + "// edição local\n");
+  f.escrever("src/novo.js", "export const novo = 3;\n");
+  const rel = await verificar({ raiz: f.raiz });
+  assert.deepEqual(rel.arquivos_alterados, ["src/fachada.js", "src/novo.js", "src/outro.js"]);
+  assert.deepEqual(rel.sem_rastro, [{ entrega: "FACHADA", arquivo: "src/outro.js" }]);
+});
+
+test("base explícita detecta renomeação, exclusão e troca de dono em checkout limpo", (t) => {
+  const f = fixture(t);
+  f.escrever("docs/descartado.md", "# Arquivo a excluir\n");
+  const base = registrarCommit(f, "inclui arquivo a excluir");
+  f.git("mv", "src/outro.js", "src/nova rota.js");
+  f.git("rm", "docs/descartado.md");
+  f.entrega.codigo = ["src/fachada.js"];
+  const nova = { id: "NOVA", codigo: ["src/nova rota.js"], rastreabilidade: [] };
+  f.escrever("docs/estado/estado.json", JSON.stringify({ entregas: [f.entrega, nova] }));
+  registrarCommit(f, "move código para outra entrega e exclui documento");
+  assert.equal(f.git("status", "--porcelain").length, 0);
+
+  const resultado = executarCLI(f, ["--todos", "--base", base, "--json"]);
+  assert.equal(resultado.status, 1, resultado.stderr);
+  const rel = JSON.parse(resultado.stdout);
+  assert.equal(rel.base, base);
+  assert.deepEqual(rel.arquivos_alterados, ["docs/descartado.md", "docs/estado/estado.json", "src/nova rota.js", "src/outro.js"]);
+  assert.deepEqual(rel.sem_rastro, [{ entrega: "NOVA", arquivo: "src/nova rota.js" }]);
+});
+
+test("push com vários commits usa before em checkout limpo e acusa a primeira alteração", (t) => {
+  const f = fixture(t);
+  const base = f.git("rev-parse", "HEAD").toString().trim();
+  f.escrever("src/outro.js", "export const outro = 2;\n");
+  registrarCommit(f, "muda código sem vínculo");
+  f.escrever("docs/nota.md", "# Último commit documental\n");
+  const testada = registrarCommit(f, "registra nota");
+  f.git("switch", "--detach", testada);
+  const ambiente = push(f, base, testada);
+  assert.equal(f.git("status", "--porcelain").length, 0);
+
+  const resultado = executarCLI(f, ["--ci", "--todos", "--json"], ambiente);
+  assert.equal(resultado.status, 1, resultado.stderr);
+  const rel = JSON.parse(resultado.stdout);
+  assert.equal(rel.base, base);
+  assert.deepEqual(rel.ci, { evento: "push", testada });
+  assert.deepEqual(rel.arquivos_alterados, ["docs/nota.md", "src/outro.js"]);
+  assert.deepEqual(rel.sem_rastro, [{ entrega: "FACHADA", arquivo: "src/outro.js" }]);
+});
+
+test("pull request compara o merge testado com a base e exclui mudanças exclusivas da base", (t) => {
+  const f = fixture(t);
+  f.git("switch", "-c", "proposta");
+  f.escrever("src/outro.js", "export const outro = 2;\n");
+  const ponta = registrarCommit(f, "altera código no PR");
+  f.git("switch", "main");
+  f.escrever("docs/so na base.md", "# Alteração exclusiva da base\n");
+  const base = registrarCommit(f, "muda a base após abrir a proposta");
+  f.git("merge", "--no-ff", "-m", "merge simulado da pull request", "proposta");
+  const testada = f.git("rev-parse", "HEAD").toString().trim();
+  const ambiente = ambienteEvento(f, "pull_request", "refs/pull/12/merge", {
+    number: 12, pull_request: { base: { sha: base }, head: { sha: ponta } },
+  });
+  const resultado = executarCLI(f, ["--ci", "--todos", "--json"], ambiente);
+  assert.equal(resultado.status, 1, resultado.stderr);
+  const rel = JSON.parse(resultado.stdout);
+  assert.equal(rel.base, base);
+  assert.deepEqual(rel.ci, { evento: "pull_request", testada, ponta_pr: ponta });
+  assert.deepEqual(rel.arquivos_alterados, ["src/outro.js"]);
+  assert.deepEqual(rel.sem_rastro, [{ entrega: "FACHADA", arquivo: "src/outro.js" }]);
+
+  const inconsistente = ambienteEvento(f, "pull_request", "refs/pull/12/merge", {
+    number: 12, pull_request: { base: { sha: ponta }, head: { sha: base } },
+  });
+  const recusa = executarCLI(f, ["--ci"], inconsistente);
+  assert.equal(recusa.status, 2, recusa.stderr);
+  assert.match(recusa.stderr, /merge testado não corresponde/);
+});
+
+test("nova branch usa o ancestral comum com a branch padrão mesmo quando esta já avançou", (t) => {
+  const f = fixture(t);
+  const base = f.git("rev-parse", "HEAD").toString().trim();
+  f.git("branch", "proposta");
+  f.escrever("docs/so na base.md", "# Alteração exclusiva da base\n");
+  const padrao = registrarCommit(f, "avança a branch padrão");
+  f.git("update-ref", "refs/remotes/origin/main", padrao);
+  f.git("switch", "proposta");
+  f.escrever("src/fachada.js", COMPARTILHADO + "// alteração da nova branch\n");
+  const testada = registrarCommit(f, "avança a nova branch");
+
+  const ambiente = push(f, "0".repeat(40), testada, { created: true, repository: { default_branch: "main" } }, "refs/heads/proposta");
+  const resultado = executarCLI(f, ["--ci", "--json"], ambiente);
+  assert.equal(resultado.status, 0, resultado.stderr);
+  const rel = JSON.parse(resultado.stdout);
+  assert.equal(rel.base, base);
+  assert.deepEqual(rel.ci, { evento: "push", testada, padrao });
+  assert.deepEqual(rel.arquivos_alterados, ["src/fachada.js"]);
+});
+
+test("primeiro push da branch padrão inventaria a árvore e uma tag anotada resolve o mesmo commit", (t) => {
+  const f = fixture(t);
+  const testada = f.git("rev-parse", "HEAD").toString().trim();
+  f.git("update-ref", "refs/remotes/origin/main", testada);
+  const extras = { created: true, repository: { default_branch: "main" } };
+  const primeiro = executarCLI(f, ["--ci", "--json"], push(f, "0".repeat(40), testada, extras));
+  assert.equal(primeiro.status, 1, primeiro.stderr);
+  const rel = JSON.parse(primeiro.stdout);
+  assert.equal(rel.base, null);
+  assert.deepEqual(rel.arquivos_alterados, ["docs/contrato.md", "docs/estado/estado.json", "package.json",
+    "src/fachada.js", "src/outro.js", "test/fachada.test.js"]);
+
+  f.git("tag", "-am", "tag anotada", "v1");
+  const objetoTag = f.git("rev-parse", "v1").toString().trim();
+  const ambiente = push(f, "0".repeat(40), objetoTag, extras, "refs/tags/v1");
+  const etiqueta = executarCLI(f, ["--ci", "--json"], { ...ambiente, GITHUB_SHA: objetoTag });
+  assert.equal(etiqueta.status, 0, etiqueta.stderr);
+  const relTag = JSON.parse(etiqueta.stdout);
+  assert.deepEqual(relTag.ci, { evento: "push", testada, padrao: testada });
+  assert.equal(relTag.base, testada);
+  assert.deepEqual(relTag.arquivos_alterados, []);
+});
+
+test("CI recusa exclusão, checkout divergente ou sujo, base inválida e objeto ausente", (t) => {
+  const f = fixture(t);
+  const sha = f.git("rev-parse", "HEAD").toString().trim();
+  const ausente = "a".repeat(40);
+  const verificarRecusa = (ambiente, esperado) => {
+    const resultado = executarCLI(f, ["--ci", "--json"], ambiente);
+    assert.equal(resultado.status, 2, resultado.stderr);
+    assert.equal(resultado.stdout, "");
+    assert.match(resultado.stderr, esperado);
+  };
+  verificarRecusa(push(f, sha, "0".repeat(40), { deleted: true }), /exclusão/);
+  verificarRecusa({ ...push(f, sha, sha), GITHUB_SHA: ausente }, /HEAD do checkout diverge/);
+  verificarRecusa(push(f, sha, ausente), /destino do push diverge/);
+  verificarRecusa(push(f, "inválido", sha), /push.before deve conter um SHA Git completo/);
+  verificarRecusa(push(f, ausente, sha), /Base do push indisponível.*tentativa de busca em origin/);
+  f.escrever("src/outro.js", "export const outro = 2;\n");
+  verificarRecusa(push(f, sha, sha), /checkout limpo/);
+});
+
+test("CI recupera o histórico raso a partir de um origin local antes de comparar", (t) => {
+  const f = fixture(t);
+  const antes = f.git("rev-parse", "HEAD").toString().trim();
+  f.escrever("src/outro.js", "export const outro = 2;\n");
+  const testada = registrarCommit(f, "cria um commit após a base");
+  const rasa = mkdtempSync(join(tmpdir(), "aderencia-clone-raso-"));
+  t.after(() => rmSync(rasa, { recursive: true, force: true }));
+  execFileSync("git", ["clone", "-q", "--depth", "1", pathToFileURL(f.raiz).href, rasa], { stdio: "pipe" });
+  const clone = { raiz: rasa };
+  const ambiente = ambienteEvento(clone, "push", "refs/heads/main", {
+    ref: "refs/heads/main", before: antes, after: testada, deleted: false,
+  }, testada);
+  const resultado = executarCLI(clone, ["--ci", "--json"], ambiente);
+  assert.equal(resultado.status, 1, resultado.stderr);
+  const rel = JSON.parse(resultado.stdout);
+  assert.equal(rel.base, antes);
+  assert.deepEqual(rel.arquivos_alterados, ["src/outro.js"]);
 });

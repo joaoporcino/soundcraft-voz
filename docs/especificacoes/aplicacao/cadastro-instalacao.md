@@ -2,7 +2,7 @@
 nome: "Cadastro local da instalação"
 resumo: "Contrato de registro e consulta da topologia cadastrada da instalação em repositório JSON."
 status: "em_construcao"
-ultima_alteracao: "2026-12-13"
+ultima_alteracao: "2026-12-16"
 links_referencia: ["../dominio/instalacao/conexao-portas.md", "../dominio/mesa/roteamento-mesa.md", "../interfaces/cli/especificacao.md"]
 ---
 
@@ -67,6 +67,8 @@ A gestão inicial pela CLI exige o operador local de confiança (PU-16). As edi�
 | `instalacao retorno atualizar --medusa ID --via N` | Mapeamentos `--saida-logica ID` e `--porta-fisica ID`. Use `--limpar-saida-logica true` ou `--limpar-porta-fisica true` para registrar o campo como desconhecido (nulo). Informe ao menos uma alteração e mantenha cada opção de limpar distinta da opção de definir o mesmo campo. |
 
 A edição lê a versão mais recente do documento sob a trava de escrita, valida o cadastro inteiro e publica o resultado por substituição atômica. Vínculos de retorno de músicos continuam sujeitos à validação comum do cadastro, inclusive a exclusividade da saída lógica. A edição grava somente o levantamento JSON e não envia comandos à mesa.
+
+No Windows, a substituição que falhar com `EPERM` pode ser repetida até quatro vezes sob a mesma trava, usando o documento temporário já validado. A transformação executa uma vez. Se o erro persistir, o repositório retorna `falha_gravacao` e preserva a versão anterior.
 
 O sucesso retorna `estado: atualizado` e o item atualizado. Alvo inexistente retorna `nao_encontrado`. Campos incompatíveis ou sem alteração solicitada retornam `alteracao_invalida`. Referência ou cadastro inválido retorna `cadastro_invalido` com o campo recusado. A disputa pela trava retorna `repositorio_ocupado`. Nenhuma recusa publica a alteração.
 

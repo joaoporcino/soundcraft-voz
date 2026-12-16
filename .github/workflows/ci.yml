@@ -10,6 +10,7 @@ permissions:
 jobs:
   qualidade-python:
     name: Qualidade Python
+    if: github.event_name != 'push' || !github.event.deleted
     strategy:
       fail-fast: false
       matrix:
@@ -28,6 +29,7 @@ jobs:
 
   verificacoes:
     name: Testes, lint, documentação e estado
+    if: github.event_name != 'push' || !github.event.deleted
     strategy:
       fail-fast: false
       matrix:
@@ -35,10 +37,12 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npm audit --audit-level=high
-      - run: npm run qualidade
+      - run: npm run qualidade -- --ci
