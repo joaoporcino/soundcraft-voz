@@ -31,7 +31,7 @@ const marcoAtual = (marcos) => marcos.filter((m) => objeto(m) && m.andamento !==
   .sort((a, b) => Number(String(a.id).slice(1)) - Number(String(b.id).slice(1)))[0];
 const aceito = (criterio) => Boolean(criterio?.aceite?.length);
 /** Caminho relativo à raiz do repositório, com barras normais e sem sair dela. */
-const caminhoRelativo = (p) => !/^\/|^[a-z]:|\\/i.test(p) &&!p.split('/').some((parte) => parte === '..' || parte === '.' || parte === '');
+export const caminhoRelativo = (p) => !/^\/|^[a-z]:|\\/i.test(p) && !p.split('/').some((parte) => parte === '..' || parte === '.' || parte === '');
 
 export function validarRastreabilidade(entrega) {
   if (entrega.rastreabilidade === undefined) return [];

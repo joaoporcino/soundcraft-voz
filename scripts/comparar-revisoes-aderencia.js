@@ -140,3 +140,13 @@ export function listarAlterados(raiz, { base, testada }) {
     ];
   return new Set(listas.flatMap(lista => lista.split("\0")).filter(Boolean).sort());
 }
+
+export function listarArquivos(raiz, revisao) {
+  const caminhos = (args) => git(args, raiz).split("\0").filter(Boolean);
+  if (revisao === null) return new Set();
+  if (revisao !== undefined) return new Set(caminhos(["ls-tree", "-r", "--name-only", "-z", revisao, "--"]));
+
+  const removidos = new Set(caminhos(["ls-files", "--deleted", "-z"]));
+  const atuais = caminhos(["ls-files", "--cached", "--others", "--exclude-standard", "-z"]);
+  return new Set(atuais.filter((arquivo) => !removidos.has(arquivo)));
+}

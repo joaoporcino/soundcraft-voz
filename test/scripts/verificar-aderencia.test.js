@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createServer } from "node:http";
@@ -12,6 +12,7 @@ const CENARIO = "despacha pela fachada [CLI + Jev]";
 const CONTRATO = "# Contrato\n\n## Critério da fachada\nA CLI e o harness compartilham o registro.\n";
 const COMPARTILHADO = `export const cli = { id: "nivel_envio" };\nexport const harness = cli;\n`;
 const DUPLICADO = `export const cli = { id: "nivel_envio" };\nexport const harness = { id: "nivel_envio" };\n`;
+const ESTADO = "docs/estado/estado.json";
 const script = fileURLToPath(new URL("../../scripts/verificar-aderencia.js", import.meta.url));
 
 function fixture(t) {
@@ -43,7 +44,7 @@ test(${JSON.stringify(CENARIO)}, () => assert.equal(cli, harness));
       testes: [{ arquivo: "test/fachada.test.js", cenario: CENARIO }],
     }],
   };
-  escrever("docs/estado/estado.json", JSON.stringify({ entregas: [entrega] }));
+  escrever(ESTADO, JSON.stringify({ entregas: [entrega] }));
   git("add", ".");
   git("commit", "-qm", "base");
   return { raiz, escrever, git, entrega };
@@ -115,6 +116,10 @@ test("cenário pulado e código sem vínculo geram pendências", async (t) => {
   assert.equal(rel.criterios[0].testes[0].estado, "ausente");
   assert.deepEqual(rel.sem_rastro, [{ entrega: "FACHADA", arquivo: "src/outro.js" }]);
   assert.equal(rel.estado, "pendencias");
+  assert.deepEqual(rel.inventario.lacunas.filter(({ tipo }) => tipo === "cenario_sem_execucao_valida"), [{
+    tipo: "cenario_sem_execucao_valida", arquivo: "test/fachada.test.js", entrega: "FACHADA",
+    criterio: "CR-1", cenario: CENARIO, estado: "ausente",
+  }]);
 });
 
 test("falha do simulador é consultiva e não altera o resultado local", async (t) => {
@@ -140,6 +145,9 @@ test("alteração de contrato usa o código atual e detecta falha no cenário no
   f.escrever("docs/contrato.md", `\`\`\`md\n## Critério da fachada\nTítulo de exemplo.\n\`\`\`\n${CONTRATO}A operação passa pelo mesmo executor.\n`);
   const s = await servidor(t, "aderente");
   const rel = await verificar({ raiz: f.raiz, porta: s.porta });
+  assert.deepEqual(rel.arquivos_alterados, ["docs/contrato.md"]);
+  assert.deepEqual(rel.criterios.map(({ id, estado }) => ({ id, estado })), [{ id: "CR-1", estado: "verificado" }]);
+  assert.deepEqual(rel.inventario.mudancas.criterios, []);
   assert.equal(rel.criterios[0].revisao_jev, "aderente");
   assert.equal(s.pedidos[0].corpo.state.codigo[0].fonte, COMPARTILHADO);
   assert.match(s.pedidos[0].corpo.state.secao, /mesmo executor/);
@@ -371,4 +379,179 @@ test("CI recupera o histórico raso a partir de um origin local antes de compara
   const rel = JSON.parse(resultado.stdout);
   assert.equal(rel.base, antes);
   assert.deepEqual(rel.arquivos_alterados, ["src/outro.js"]);
+});
+
+test("inventário detecta remoção do último critério em checkout limpo", (t) => {
+  const f = fixture(t);
+  const base = f.git("rev-parse", "HEAD").toString().trim();
+  delete f.entrega.rastreabilidade;
+  f.escrever(ESTADO, JSON.stringify({ entregas: [f.entrega] }));
+  const testada = registrarCommit(f, "remove o último critério sem tocar nas fontes");
+  assert.equal(f.git("status", "--porcelain").length, 0);
+
+  const resultado = executarCLI(f, ["--ci", "--json"], push(f, base, testada));
+  assert.equal(resultado.status, 0, resultado.stderr);
+  const rel = JSON.parse(resultado.stdout);
+  assert.deepEqual(rel.arquivos_alterados, [ESTADO]);
+  assert.deepEqual(rel.sem_rastro, []);
+  assert.deepEqual(rel.criterios, []);
+  const { lacunas, mudancas } = rel.inventario;
+  assert.deepEqual(lacunas.filter(({ entrega }) => entrega === "FACHADA"), [
+    { tipo: "entrega_sem_criterios", arquivo: "src/fachada.js", entrega: "FACHADA" },
+    { tipo: "entrega_sem_criterios", arquivo: "src/outro.js", entrega: "FACHADA" },
+  ]);
+  const fachada = mudancas.arquivos.find(({ arquivo }) => arquivo === "src/fachada.js");
+  assert.equal(fachada.tipo, "alterado");
+  assert.deepEqual(fachada.antes.vinculos, [{ entrega: "FACHADA", criterios: ["CR-1"] }]);
+  assert.deepEqual(fachada.depois.vinculos, [{ entrega: "FACHADA", criterios: [] }]);
+  const [criterioRemovido] = mudancas.criterios;
+  assert.deepEqual(criterioRemovido, {
+    entrega: "FACHADA", id: "CR-1", tipo: "removido",
+    antes: {
+      secao: "docs/contrato.md#critério-da-fachada", codigo: ["src/fachada.js"],
+      testes: [{ arquivo: "test/fachada.test.js", cenario: CENARIO }],
+    },
+    depois: null,
+  });
+});
+
+test("inventário detecta troca de vínculos com totais iguais", (t) => {
+  const f = fixture(t);
+  const [primeiro] = f.entrega.rastreabilidade;
+  const segundo = { ...primeiro, id: "CR-2", codigo: ["src/outro.js"] };
+  f.entrega.rastreabilidade.push(segundo);
+  f.escrever(ESTADO, JSON.stringify({ entregas: [f.entrega] }));
+  const base = registrarCommit(f, "vincula os dois caminhos");
+  [primeiro.codigo, segundo.codigo] = [segundo.codigo, primeiro.codigo];
+  f.escrever(ESTADO, JSON.stringify({ entregas: [f.entrega] }));
+  registrarCommit(f, "troca os caminhos entre critérios");
+
+  const resultado = executarCLI(f, ["--base", base, "--json"]);
+  assert.equal(resultado.status, 0, resultado.stderr);
+  const rel = JSON.parse(resultado.stdout);
+  assert.deepEqual(rel.arquivos_alterados, [ESTADO]);
+  const { arquivos, criterios } = rel.inventario.mudancas;
+  assert.deepEqual(arquivos.filter(({ arquivo }) => arquivo.startsWith("src/")).map(({ arquivo, tipo, antes, depois }) =>
+    [arquivo, tipo, antes.vinculos[0].criterios, depois.vinculos[0].criterios]), [
+    ["src/fachada.js", "alterado", ["CR-1"], ["CR-2"]],
+    ["src/outro.js", "alterado", ["CR-2"], ["CR-1"]],
+  ]);
+  assert.deepEqual(criterios.map(({ id, tipo, antes, depois }) => [id, tipo, antes.codigo, depois.codigo]), [
+    ["CR-1", "alterado", ["src/fachada.js"], ["src/outro.js"]],
+    ["CR-2", "alterado", ["src/outro.js"], ["src/fachada.js"]],
+  ]);
+});
+
+test("inventário aceita renomeação e exclusão com referências corrigidas", (t) => {
+  const f = fixture(t);
+  f.git("mv", "src/fachada.js", "src/nova fachada.js");
+  rmSync(join(f.raiz, "src/outro.js"));
+  const teste = "test/fachada.test.js";
+  f.escrever(teste, readFileSync(join(f.raiz, teste), "utf8").replace("src/fachada.js", "src/nova fachada.js"));
+  f.entrega.codigo = ["src/nova fachada.js"];
+  f.entrega.rastreabilidade[0].codigo = ["src/nova fachada.js"];
+  f.escrever(ESTADO, JSON.stringify({ entregas: [f.entrega] }));
+
+  const resultado = executarCLI(f, ["--json"]);
+  assert.equal(resultado.status, 0, resultado.stderr);
+  const { inventario, criterios } = JSON.parse(resultado.stdout);
+  assert.equal(criterios[0].testes[0].estado, "passou");
+  assert.ok(!inventario.lacunas.some(({ entrega }) => entrega === "FACHADA"));
+  assert.deepEqual(inventario.mudancas.arquivos.filter(({ arquivo }) => arquivo.startsWith("src/"))
+    .map(({ arquivo, tipo }) => [arquivo, tipo]), [
+    ["src/fachada.js", "removido"], ["src/nova fachada.js", "introduzido"], ["src/outro.js", "removido"],
+  ]);
+  assert.deepEqual(inventario.arquivos.find(({ arquivo }) => arquivo === "src/nova fachada.js"), {
+    arquivo: "src/nova fachada.js", classe: "fonte", vinculos: [{ entrega: "FACHADA", criterios: ["CR-1"] }],
+  });
+  assert.ok(!inventario.arquivos.some(({ arquivo }) => ["src/fachada.js", "src/outro.js"].includes(arquivo)));
+});
+
+test("inventário distingue referência órfã de arquivo excluído", (t) => {
+  const f = fixture(t);
+  delete f.entrega.rastreabilidade;
+  f.escrever(ESTADO, JSON.stringify({ entregas: [f.entrega] }));
+  const base = registrarCommit(f, "registra entrega sem critérios");
+  f.git("rm", "src/outro.js");
+  const diretorio = "src/submodulo.js";
+  mkdirSync(join(f.raiz, diretorio));
+  f.git("update-index", "--add", "--cacheinfo", `160000,${base},${diretorio}`);
+  f.entrega.codigo.push(diretorio);
+  f.escrever(ESTADO, JSON.stringify({ entregas: [f.entrega] }));
+
+  const resultado = executarCLI(f, ["--json"]);
+  assert.equal(resultado.status, 1, resultado.stderr);
+  const { inventario, sem_rastro, criterios } = JSON.parse(resultado.stdout);
+  assert.deepEqual(sem_rastro, []);
+  assert.deepEqual(criterios, []);
+  assert.deepEqual(inventario.lacunas.filter(({ tipo }) => tipo === "referencia_orfa"), [
+    { tipo: "referencia_orfa", arquivo: "src/outro.js", entrega: "FACHADA", campo: "codigo" },
+    { tipo: "referencia_orfa", arquivo: diretorio, entrega: "FACHADA", campo: "codigo" },
+  ]);
+  assert.equal(inventario.mudancas.arquivos.find(({ arquivo }) => arquivo === "src/outro.js").depois, null);
+});
+
+test("inventário separa classes e lacunas de cobertura", (t) => {
+  const f = fixture(t);
+  const classes = [
+    ["src/sem-dono.py", "fonte"], ["src/sem-lista.py", "fonte"], ["src/lista-vazia.py", "fonte"],
+    ["scripts/validar.mjs", "script"], [".github/workflows/ci.yml", "operacional"],
+    ["test/novo.test.js", "teste"], ["test/fixtures/entrada.json", "fixture"],
+    ["vendor/fork.tgz", "artefato"], ["docs/plano-de-execucao.md", "vista"],
+  ];
+  for (const [arquivo] of classes) f.escrever(arquivo, "\n");
+  f.escrever(".gitignore", "src/ignorado.py\n");
+  f.escrever("src/ignorado.py", "\n");
+  f.git("add", "src/lista-vazia.py");
+  f.escrever(ESTADO, JSON.stringify({
+    entregas: [f.entrega, { id: "SEM-LISTA", codigo: ["src/sem-lista.py"] },
+      { id: "LISTA-VAZIA", codigo: ["src/lista-vazia.py"], rastreabilidade: [] }],
+  }));
+
+  // A lista vazia optou pela regra existente de código alterado sem vínculo.
+  const resultado = executarCLI(f, ["--json"]);
+  assert.equal(resultado.status, 1, resultado.stderr);
+  const { inventario, sem_rastro } = JSON.parse(resultado.stdout);
+  assert.deepEqual(sem_rastro, [{ entrega: "LISTA-VAZIA", arquivo: "src/lista-vazia.py" }]);
+  const porArquivo = new Map(inventario.arquivos.map(({ arquivo, classe }) => [arquivo, classe]));
+  for (const [arquivo, classe] of classes) assert.equal(porArquivo.get(arquivo), classe, arquivo);
+  assert.ok(!porArquivo.has("src/ignorado.py"));
+  assert.deepEqual(inventario.lacunas.filter(({ arquivo }) => arquivo.startsWith("src/")), [
+    { tipo: "entrega_sem_criterios", arquivo: "src/lista-vazia.py", entrega: "LISTA-VAZIA" },
+    { tipo: "sem_criterio", arquivo: "src/outro.js", entrega: "FACHADA" },
+    { tipo: "sem_entrega", arquivo: "src/sem-dono.py" },
+    { tipo: "entrega_sem_criterios", arquivo: "src/sem-lista.py", entrega: "SEM-LISTA" },
+  ]);
+  for (const classe of ["teste", "fixture", "artefato", "vista"]) {
+    assert.ok(!inventario.lacunas.some(({ arquivo }) => porArquivo.get(arquivo) === classe));
+  }
+});
+
+test("inventário aceita base anterior ao estado e recusa base inválida", (t) => {
+  const f = fixture(t);
+  const teste = "test/fachada.test.js";
+  const fonteAtual = readFileSync(join(f.raiz, teste), "utf8");
+  f.git("rm", ESTADO);
+  f.escrever(teste, 'import { writeFileSync } from "node:fs"; writeFileSync("base-executada", "sim");\n');
+  const semEstado = registrarCommit(f, "simula revisão anterior ao estado");
+  f.escrever(ESTADO, '{"entregas":[');
+  const invalida = registrarCommit(f, "simula estado malformado na base");
+  f.escrever(ESTADO, JSON.stringify({ entregas: [f.entrega] }));
+  f.escrever(teste, fonteAtual);
+  registrarCommit(f, "restaura estado e cenário válidos");
+
+  const resultado = executarCLI(f, ["--base", semEstado, "--json"]);
+  assert.equal(resultado.status, 0, resultado.stderr);
+  const rel = JSON.parse(resultado.stdout);
+  const fachada = rel.inventario.mudancas.arquivos.find(({ arquivo }) => arquivo === "src/fachada.js");
+  assert.deepEqual(fachada.antes.vinculos, []);
+  assert.deepEqual(fachada.depois.vinculos, [{ entrega: "FACHADA", criterios: ["CR-1"] }]);
+  assert.equal(rel.inventario.mudancas.criterios[0].tipo, "introduzido");
+  assert.equal(rel.criterios[0].testes[0].estado, "passou");
+  assert.equal(existsSync(join(f.raiz, "base-executada")), false);
+
+  const recusa = executarCLI(f, ["--base", invalida, "--json"]);
+  assert.equal(recusa.status, 2, recusa.stderr);
+  assert.equal(recusa.stdout, "");
+  assert.match(recusa.stderr, /base/i);
 });

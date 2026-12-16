@@ -4091,13 +4091,19 @@
           "data": "2026-12-16",
           "descricao": "S1 demonstrou a comparação de alterações commitadas em checkout limpo, com a base escolhida pelo evento nas fixtures de Git.",
           "ref": "docs/especificacoes/infra/aderencia.md#revisões-por-evento-no-ci"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "S2 inventariou classes e lacunas de rastreabilidade. Em fixtures Git, detectou perda do último critério sem alteração no código e troca de vínculos com totais iguais.",
+          "ref": "test/scripts/verificar-aderencia.test.js"
         }
       ],
       "limitacoes": [
-        "Entregas sem critérios ficam fora de sem_rastro. O inventário comparativo de S2 ainda precisa detectar vínculos perdidos."
+        "As novas lacunas de cobertura ficam em diagnóstico até a revisão dos resultados em Windows e Linux. A criticidade e a suficiência da recusa exigem revisão das asserções."
       ],
       "criterio_promocao": "Definir o tratamento das lacunas anteriores e os cenários de violação de cada pilar. Confirmar as revisões de S1 no GitHub Actions.",
-      "proximo_passo": "Na trilha de scripts, iniciar S2 com INFRA-ESTADO e INFRA-ADERENCIA. Na trilha de agentes, revisar o diagnóstico multiplataforma e comparar rodadas independentes de P3."
+      "proximo_passo": "Na trilha de scripts, confirmar o inventário no CI e usar S2 como insumo de S3. Na trilha de agentes, revisar o diagnóstico multiplataforma e comparar rodadas independentes de P3."
     },
     {
       "id": "INFRA-GOVERNANCA-P0",
@@ -4597,6 +4603,12 @@
           "data": "2026-12-10",
           "ref": "test/scripts/estado.test.js",
           "descricao": "A tabela do marco em foco mostra próximos passos na ordem do estado e lista só as pendências abertas."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "A validação aceita rastreabilidade ausente ou vazia e preserva o erro de caminho referenciado inexistente nos dois casos.",
+          "ref": "test/scripts/estado.test.js"
         }
       ],
       "criterio_promocao": "Confirmar no CI Windows e Linux o aceite de marcos, os vínculos de pendências, as vistas geradas e os hooks com repositórios temporários.",
@@ -4605,6 +4617,19 @@
       ],
       "proximo_passo": "Registrar o CI desta revisão. Na próxima revisão de marco, associar evidências revisadas aos critérios de saída e ampliar a rastreabilidade dos fluxos em trabalho.",
       "rastreabilidade": [
+        {
+          "id": "REFERENCIA-DE-CODIGO-EXISTENTE",
+          "secao": "docs/especificacoes/infra/aderencia.md#inventário-comparativo-de-rastreabilidade",
+          "codigo": [
+            "scripts/estado.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/estado.test.js",
+              "cenario": "rastreabilidade ausente ou vazia mantém a exigência de arquivos existentes"
+            }
+          ]
+        },
         {
           "id": "ACEITE-DE-MARCO",
           "secao": "docs/estado/README.md#planejamento-e-aceite-de-marcos",
@@ -4756,13 +4781,53 @@
       ],
       "codigo": [
         "scripts/verificar-aderencia.js",
-        "scripts/comparar-revisoes-aderencia.js"
+        "scripts/comparar-revisoes-aderencia.js",
+        "scripts/inventario-rastreabilidade.js"
       ],
       "testes": [
         "test/scripts/verificar-aderencia.test.js",
         "test/scripts/estado.test.js"
       ],
       "rastreabilidade": [
+        {
+          "id": "INVENTARIO-COMPARATIVO",
+          "secao": "docs/especificacoes/infra/aderencia.md#inventário-comparativo-de-rastreabilidade",
+          "codigo": [
+            "scripts/inventario-rastreabilidade.js",
+            "scripts/verificar-aderencia.js",
+            "scripts/comparar-revisoes-aderencia.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "inventário detecta remoção do último critério em checkout limpo"
+            },
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "inventário detecta troca de vínculos com totais iguais"
+            },
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "inventário aceita renomeação e exclusão com referências corrigidas"
+            },
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "inventário distingue referência órfã de arquivo excluído"
+            },
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "inventário separa classes e lacunas de cobertura"
+            },
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "inventário aceita base anterior ao estado e recusa base inválida"
+            },
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "alteração de contrato usa o código atual e detecta falha no cenário nomeado"
+            }
+          ]
+        },
         {
           "id": "ADERENCIA-CHECKOUT-LIMPO",
           "secao": "docs/especificacoes/infra/aderencia.md#comportamento-e-integrações",
@@ -4866,13 +4931,20 @@
           "data": "2026-12-16",
           "descricao": "Fixtures Git verificaram push de vários commits, merge de PR, criação de branch, commit raiz, tag anotada, ausência de base e recuperação de clone raso. A regressão em checkout limpo detectou código já commitado, renomeação, exclusão, caminho com espaço e troca de dono.",
           "ref": "test/scripts/verificar-aderencia.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "S2 comparou caminhos e vínculos por entrega e critério. As fixtures cobriram checkout limpo, perda de vínculo, troca balanceada, renomeação, exclusão com e sem referência órfã, mudança de seção e base inválida.",
+          "ref": "test/scripts/verificar-aderencia.test.js"
         }
       ],
       "limitacoes": [
-        "O modo Jev aceita somente endpoint de simulação em loopback."
+        "O modo Jev aceita somente endpoint de simulação em loopback.",
+        "O modo comparativo registra cobertura atual e mudanças de vínculos. A validade de execução só é conhecida para cenários selecionados na revisão candidata."
       ],
       "criterio_promocao": "Obter CI verde com os testes automatizados em Windows e Linux e verificar a seleção dos cenários com o commit avaliado.",
-      "proximo_passo": "Conferir a comparação no GitHub Actions e iniciar o inventário de rastreabilidade de S2."
+      "proximo_passo": "Confirmar S1 e o inventário de S2 no GitHub Actions e revisar o diagnóstico antes de tornar novos bloqueios obrigatórios."
     },
     {
       "id": "INFRA-FRONTEIRAS",

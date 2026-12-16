@@ -5,10 +5,9 @@ import { run } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { criarTransporteJev } from "../src/integracoes/adapters/jev-transporte.js";
 import { compararCI, git, listarAlterados } from "./comparar-revisoes-aderencia.js";
-import { validarRastreabilidade } from "./estado.js";
+import { ARQUIVO_ESTADO as ESTADO, inventariarRastreabilidade, lerEntregas } from "./inventario-rastreabilidade.js";
 import { secao as secaoMarkdown } from "./markdown.js";
 
-const ESTADO = "docs/estado/estado.json";
 const AJUDA = "Uso: node scripts/verificar-aderencia.js [--base REV | --ci] [--todos] [--jev-local PORTA] [--json] [--help]";
 const LIMITE_JEV = 65_536;
 const CRITERIOS_JEV = {
@@ -125,22 +124,30 @@ export async function verificar({ raiz = process.cwd(), base, porta, todos = fal
   const alterados = listarAlterados(raiz, comparacao);
   const caminhoEstado = arquivoDoProjeto(raiz, ESTADO);
   if (!caminhoEstado) throw new Error("Arquivo de estado indisponível");
-  const estado = JSON.parse(readFileSync(caminhoEstado, "utf8"));
+  const entregas = lerEntregas(readFileSync(caminhoEstado, "utf8"), "atual");
+  const inventario = inventariarRastreabilidade({
+    raiz, comparacao, entregas, alterados, existe: (arquivo) => arquivoDoProjeto(raiz, arquivo) !== null,
+  });
+  const orfa = inventario.lacunas.some(({ tipo }) => tipo === "referencia_orfa");
   const criterios = [];
   const semRastro = [];
-  for (const entrega of estado.entregas) {
-    const erros = validarRastreabilidade(entrega);
-    if (erros.length) throw new Error(`Vínculos inválidos na entrega ${entrega.id}. ${erros.join(". ")}`);
-  }
-  for (const entrega of estado.entregas) {
+  for (const entrega of entregas) {
     if (entrega.rastreabilidade === undefined) continue;
     const vinculado = new Set(entrega.rastreabilidade.flatMap((c) => c.codigo));
-    for (const arquivo of entrega.codigo) if (alterados.has(arquivo) && !vinculado.has(arquivo)) semRastro.push({ entrega: entrega.id, arquivo });
+    for (const arquivo of entrega.codigo ?? []) {
+      if (alterados.has(arquivo) && !vinculado.has(arquivo)) semRastro.push({ entrega: entrega.id, arquivo });
+    }
     for (const item of entrega.rastreabilidade) {
       const arquivoSecao = item.secao.split("#")[0];
       if (!todos && ![ESTADO, arquivoSecao, ...item.codigo, ...item.testes.map((t) => t.arquivo)].some((p) => alterados.has(p))) continue;
       const trecho = secao(raiz, item.secao);
       const testes = item.testes.map((t) => ({ ...t, estado: executarTeste(raiz, t) }));
+      for (const teste of testes) {
+        if (teste.estado === "passou") continue;
+        inventario.lacunas.push({
+          tipo: "cenario_sem_execucao_valida", ...teste, entrega: entrega.id, criterio: item.id,
+        });
+      }
       const verificado = trecho !== null && item.codigo.every((arquivo) => arquivoDoProjeto(raiz, arquivo))
         && testes.every((t) => t.estado === "passou");
       const criterio = {
@@ -151,10 +158,11 @@ export async function verificar({ raiz = process.cwd(), base, porta, todos = fal
       criterios.push(criterio);
     }
   }
-  const pendencias = semRastro.length > 0 || criterios.some((c) => c.estado !== "verificado");
+  const pendencias = orfa || semRastro.length > 0 || criterios.some((c) => c.estado !== "verificado");
   return {
     formato: "soundcraft.aderencia.v1", base: sha, arquivos_alterados: [...alterados],
-    ...(ambienteCI ? { ci } : {}), estado: pendencias ? "pendencias" : "ok", criterios, sem_rastro: semRastro,
+    ...(ambienteCI ? { ci } : {}), estado: pendencias ? "pendencias" : "ok",
+    criterios, sem_rastro: semRastro, inventario,
   };
 }
 
@@ -193,6 +201,21 @@ export async function principal(args = process.argv.slice(2)) {
       for (const t of c.testes) console.log(`  ${t.arquivo}: ${t.cenario}: ${t.estado}`);
     }
     for (const item of relatorio.sem_rastro) console.log(`${item.entrega}: sem rastro: ${item.arquivo}`);
+    const { arquivos, lacunas, mudancas } = relatorio.inventario;
+    console.log(`Inventário: ${arquivos.length} arquivos, ${lacunas.length} lacunas, ${mudancas.arquivos.length} arquivos e ${mudancas.criterios.length} critérios com mudanças`);
+    for (const item of lacunas) {
+      const origem = [item.entrega, item.criterio, item.campo].filter(Boolean).join("/");
+      console.log([`  ${item.tipo}`, origem, item.arquivo, item.cenario, item.estado].filter(Boolean).join(" | "));
+    }
+    const vinculos = (arquivo) => arquivo?.vinculos.map(({ entrega, criterios }) =>
+      criterios.length ? `${entrega} [${criterios.join(", ")}]` : entrega).join(", ") || "sem vínculo";
+    for (const item of mudancas.arquivos) {
+      const antes = vinculos(item.antes);
+      const depois = vinculos(item.depois);
+      const troca = antes === depois ? "" : ` (${antes} → ${depois})`;
+      console.log(`  Arquivo ${item.tipo}: ${item.arquivo}${troca}`);
+    }
+    for (const item of mudancas.criterios) console.log(`  Critério ${item.tipo}: ${item.entrega}/${item.id}`);
   }
   return relatorio.estado === "ok" ? 0 : 1;
 }

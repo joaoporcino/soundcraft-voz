@@ -182,6 +182,17 @@ test('rastreabilidade exige âncora existente na especificação', () => {
   assert.deepEqual(validarEstado(e, { ...opcoes, ler: () => '# Spec\n## Outra\n' }),
     ['entregas[MESA-X].rastreabilidade[0].secao: âncora inexistente em docs/especificacoes/s.md: critérios']);
 });
+test('rastreabilidade ausente ou vazia mantém a exigência de arquivos existentes', () => {
+  for (const rastreabilidade of [undefined, []]) {
+    const e = fixture();
+    const entrega = ent(e, 'MESA-X');
+    if (rastreabilidade === undefined) delete entrega.rastreabilidade;
+    else entrega.rastreabilidade = rastreabilidade;
+    assert.deepEqual(validarEstado(e, opcoes), []);
+    const erros = validarEstado(e, { ...opcoes, existe: (arquivo) => arquivo !== 'src/a.js' });
+    contem(erros, 'entregas[MESA-X].codigo: caminho inexistente: src/a.js');
+  }
+});
 test('nível ci sem ref de actions', () => {
   const erros = validar((e) => { Object.assign(ent(e, 'MESA-X'), { nivel: 'ci', evidencias: [{ tipo: 'ci', data: '2026-11-29', descricao: 'x', ref: 'https://exemplo.com/run' }] }); });
   contem(erros, 'exige evidência ci');

@@ -55,7 +55,19 @@ O relatório identifica as revisões usadas, a ponta do PR e, quando consultado,
 
 As entregas que optam pela checagem têm `rastreabilidade` em `docs/estado/estado.json`. Cada critério possui `id`, `secao` (`caminho.md#ancora`), `codigo` (lista de caminhos) e `testes` (lista de `{arquivo, cenario}`). O cenário é o nome exato de um teste `node:test`. O formato e as referências de arquivos são verificados por `estado:check`.
 
-O script seleciona critérios cuja seção, código ou arquivo de teste foi afetado, ou todos os critérios registrados quando o arquivo de estado muda. Verifica a existência da seção e do código vinculado e executa os cenários nomeados. Cenário ausente, pulado, marcado como pendente ou que falha deixa evidência insuficiente. No sentido inverso, código alterado de uma entrega com rastreabilidade que não aparece em nenhum critério dessa entrega é reportado como `sem_rastro`. Código de outras entregas permanece fora da checagem desta fatia.
+O script seleciona critérios cujo arquivo de seção, código ou teste foi afetado, ou todos os critérios registrados quando o arquivo de estado muda. Verifica a existência da seção e do código vinculado e executa os cenários nomeados. Cenário ausente, pulado, marcado como pendente ou que falha deixa evidência insuficiente. No sentido inverso, código alterado de uma entrega com a lista `rastreabilidade` declarada que não aparece em nenhum critério dessa entrega é reportado como `sem_rastro`.
+
+### Inventário comparativo de rastreabilidade
+
+O inventário lê os caminhos e o JSON do estado do commit base como dados do Git. Uma base vazia, ou anterior ao arquivo de estado, tem zero vínculos declarados. JSON ou vínculos inválidos são erro operacional. No CI, os caminhos candidatos vêm da revisão testada. Localmente, vêm dos arquivos presentes na árvore de trabalho que estão no índice ou são novos e não ignorados. Uma remoção permanece no diff, mas sai do inventário candidato.
+
+As classes distinguem fontes JS e Python em `src/` (`fonte`) e `scripts/` (`script`), configurações operacionais (`operacional`), `test/` (`teste`), `test/fixtures/` (`fixture`), `vendor/` (`artefato`) e vistas geradas (`vista`). Configurações operacionais abrangem workflows, hooks, configuração de agentes e Codex, manifestos npm, requisitos Python, ESLint e atributos do Git. Outros caminhos declarados em `codigo` ou apontados como seção de critério entram como `referenciado`. As vistas incluem o README com a EAP gerada. Testes, fixtures, artefatos e vistas ficam fora da exigência diagnóstica de cobertura de código.
+
+O estoque candidato lista cada caminho classificado, a classe e os respectivos vínculos por entrega e ID de critério. Para fontes, scripts, configurações operacionais e demais caminhos declarados em `codigo`, distingue `sem_entrega`, `entrega_sem_criterios` (lista ausente ou vazia) e `sem_criterio` na própria entrega. Uma referência candidata em `spec`, `codigo` ou `testes` cujo caminho está fora dos arquivos inventariáveis ou não resolve para um arquivo dentro do projeto aparece como `referencia_orfa`. O relatório identifica `cenario_sem_execucao_valida` somente para cenários selecionados nesta rodada cujo resultado não passou. Não há execução de cenários na base.
+
+A comparação identifica caminhos e critérios introduzidos, removidos ou alterados. Cada mudança compara os valores anterior e atual. Uma troca de dono ou de ID de critério é visível mesmo com o total de vínculos preservado. Mudanças de critérios incluem seção, caminhos associados e referências a cenários. A mudança isolada no conteúdo de uma seção entra no diff do documento e seleciona seus critérios para execução. Uma renomeação aparece como remoção do caminho antigo e introdução do novo.
+
+As novas lacunas de cobertura entram primeiro em diagnóstico. Candidatos a bloqueio após revisão são código novo sem vínculo, perda de vínculo sem substituição equivalente e mudança crítica sem cenário de recusa ou falha. A criticidade e a pertinência de um cenário dependem da revisão do contrato e das asserções. Uma exclusão com referências corrigidas dispensa cenário novo. Referências órfãs e os bloqueios de aderência existentes continuam impedindo aprovação.
 
 Código de saída 0 indica checagem local sem pendências, 1 indica lacuna de evidência ou código sem vínculo e 2 indica erro de uso ou operação. Por padrão, apresentar texto legível. Para receber somente o relatório JSON em `stdout`, use `npm run --silent aderencia:check -- --json`.
 
@@ -86,7 +98,12 @@ Código de saída 0 indica checagem local sem pendências, 1 indica lacuna de ev
       { "nome": "revisao_jev", "tipo": "enum", "restricoes": "Presente quando solicitada. aderente, divergente, evidencia_insuficiente ou indisponivel." },
       { "nome": "evidencia_jev", "tipo": "objeto", "restricoes": "Presente em parecer aderente ou divergente. Contém arquivo vinculado e tipo do trecho apresentado, diff ou fonte." }
     ] },
-    { "nome": "sem_rastro", "tipo": "lista de objetos", "restricoes": "Obrigatória. Entradas com entrega e arquivo para código alterado sem vínculo de critério." }
+    { "nome": "sem_rastro", "tipo": "lista de objetos", "restricoes": "Obrigatória. Entradas com entrega e arquivo para código alterado sem vínculo de critério em entregas com lista de rastreabilidade declarada." },
+    { "nome": "inventario", "tipo": "objeto", "restricoes": "Obrigatório. Estoque candidato e mudanças diagnósticas.", "campos": [
+      { "nome": "arquivos", "tipo": "lista de objetos", "restricoes": "Caminhos classificados, com arquivo, classe e vinculos, uma lista de entrega e IDs em criterios." },
+      { "nome": "lacunas", "tipo": "lista de objetos", "restricoes": "Cada entrada tem tipo e arquivo. Conforme o tipo, informa entrega, campo da referência órfã ou criterio, cenario e estado da execução." },
+      { "nome": "mudancas", "tipo": "objeto", "restricoes": "Listas arquivos e criterios. Cada entrada identifica arquivo ou entrega e id, informa tipo introduzido, removido ou alterado, e os valores antes e depois, nulos quando ausentes." }
+    ] }
   ]
 }
 ```
@@ -100,6 +117,7 @@ Código de saída 0 indica checagem local sem pendências, 1 indica lacuna de ev
 - Demonstrar em repositórios de teste as três situações da fachada. Um catálogo próprio contradiz o critério, um registro compartilhado tem teste comprobatório e um registro sem cenário executado fica sem evidência. O simulador oferece respostas rotuladas para conferir o transporte e o tratamento do parecer.
 - Detectar código alterado sem vínculo e cenário inexistente. Uma checagem bem-sucedida registra quais testes rodaram. Falha de chamada local não altera o resultado das checagens locais.
 - Em checkout limpo, detectar arquivos já commitados num push de vários commits e no merge de uma pull request. Exercitar criação de referência, commit raiz, renomeação, exclusão, histórico indisponível e checkout divergente com repositórios temporários.
+- Inventariar fontes JS e Python, scripts, testes, fixtures, artefatos e vistas separadamente. Demonstrar remoção do último critério, troca de vínculos com total constante, renomeação com referências corrigidas, referência órfã e alteração isolada de seção. Verificar quais lacunas ficam em diagnóstico e quais causam falha.
 - Associar ao primeiro critério do projeto o despacho de `nivel_envio` pelo mesmo registro a partir da CLI e do harness.
 
 ## Questões abertas
