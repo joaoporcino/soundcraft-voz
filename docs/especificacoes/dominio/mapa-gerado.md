@@ -5,15 +5,9 @@ status: "em_construcao"
 ultima_alteracao: "2026-12-16"
 links_referencia: ["formato.md"]
 ---
-## Situação atual
-
-- Estado: Gerado automaticamente a partir dos contratos documentais; inclui propostas e persistência descritas em estados separados.
-- Integração: Execute `npm run docs:map` após alterar contratos; `npm run docs:map:check` detecta divergência no arquivo gerado.
-- Validação: Geração estrutural; não verifica código, banco, cardinalidade, autorização ou equipamento.
-
 # Mapa gerado dos contratos
 
-Não edite este arquivo manualmente. As setas indicam apenas referências declaradas, não necessariamente campos, propriedade, cardinalidade ou fluxos. Os campos, inclusive embutidos, são listados abaixo com os tipos registrados. Consulte o contrato de origem para restrições e pendências.
+Gere esta vista com `npm run docs:map`. As setas indicam referências declaradas. Os campos, inclusive embutidos, são listados abaixo com os tipos registrados. Consulte os contratos de origem para cardinalidade, restrições e pendências.
 
 ```mermaid
 flowchart LR

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { atualizarEapDocumentacao } from './eap-documentacao.js';
 import { ancoras } from './markdown.js';
+import { referenciaExecucaoCI, revisaoCompletaCI } from './verificar-evidencia-ci.js';
 
 export const FORMATO = 'soundcraft.estado.v1';
 export const AREAS = ['mesa', 'acesso', 'cadastros', 'persistencia', 'harness', 'voz', 'interfaces', 'instalacao', 'infra'];
@@ -21,12 +22,11 @@ const ID_PENDENCIA = /^PU-\d+$/;
 const CAMPOS_RAIZ = ['formato', 'atualizado_em', 'limite_em_andamento', 'marcos', 'entregas', 'pendencias'];
 const CAMPOS_MARCO = ['id', 'titulo', 'objetivo', 'criterio_saida', 'andamento', 'entregas'];
 const CAMPOS_ENTREGA = ['id', 'titulo', 'area', 'nivel', 'andamento', 'depende_de', 'spec', 'codigo', 'testes', 'rastreabilidade', 'evidencias', 'limitacoes', 'bloqueio', 'criterio_promocao', 'proximo_passo', 'pendencias_usuario', 'dispensa_validacao_real', 'revisao_aderencia', 'justificativa_fora_marco'];
-const CAMPOS_EVIDENCIA = ['id', 'tipo', 'data', 'descricao', 'ref'];
+const CAMPOS_EVIDENCIA = ['id', 'tipo', 'data', 'descricao', 'ref', 'revisao'];
 const CAMPOS_PENDENCIA = ['id', 'tipo', 'titulo', 'descricao', 'estado', 'resolucao'];
 
 const texto = (v) => typeof v === 'string' && v.trim() !== '';
 const objeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-const linkCI = (ref) => typeof ref === 'string' && /^https:\/\/github\.com\/[^/]+\/[^/]+\/actions\/runs\/\d+(?:[/?#]|$)/.test(ref);
 const marcoAtual = (marcos) => marcos.filter((m) => objeto(m) && m.andamento !== 'concluido')
   .sort((a, b) => Number(String(a.id).slice(1)) - Number(String(b.id).slice(1)))[0];
 const aceito = (criterio) => Boolean(criterio?.aceite?.length);
@@ -247,6 +247,12 @@ export function validarEstado(estado, { raiz = process.cwd(), existe, codigoFont
       if (!dataValida(ev.data)) erro(`${ce}.data`, 'data inválida (esperado AAAA-MM-DD)');
       textoObrig(ev, 'descricao', ce);
       if (ev.ref !== undefined && !texto(ev.ref)) erro(`${ce}.ref`, 'deve ser texto não vazio quando informado');
+      if (ev.tipo === 'ci' && (ev.ref !== undefined || ev.revisao !== undefined) && !referenciaExecucaoCI(ev.ref)) {
+        erro(`${ce}.ref`, 'deve apontar para uma execução do GitHub Actions');
+      }
+      if (ev.revisao !== undefined && (ev.tipo !== 'ci' || !revisaoCompletaCI(ev.revisao))) {
+        erro(`${ce}.revisao`, 'deve ser um SHA Git completo e só se aplica à evidência de CI');
+      }
     });
     const evObjetos = evidencias.filter(objeto);
 
@@ -257,7 +263,7 @@ export function validarEstado(estado, { raiz = process.cwd(), existe, codigoFont
       if (caminhos.testes.length === 0) erro(`${c}.testes`, `nível ${e.nivel} exige testes não vazio`);
     }
     if (nivel >= NIVEIS.indexOf('ci')) {
-      const ok = evObjetos.some((ev) => ev.tipo === 'ci' && linkCI(ev.ref));
+      const ok = evObjetos.some((ev) => ev.tipo === 'ci' && referenciaExecucaoCI(ev.ref));
       if (!ok) erro(`${c}.evidencias`, `nível ${e.nivel} exige evidência ci com ref de execução do GitHub Actions (https://github.com/.../actions/runs/...)`);
     }
     if ((e.nivel === 'fisico' || (e.nivel === 'liberado' && !texto(e.dispensa_validacao_real)))
@@ -309,7 +315,7 @@ export function validarEstado(estado, { raiz = process.cwd(), existe, codigoFont
           continue;
         }
         const { tipo, ref: origem } = registro.evidencia;
-        if (tipo === 'ci' && !linkCI(origem)) erro(campo, `aceite de CI sem link de execução: ${ref}`);
+        if (tipo === 'ci' && !referenciaExecucaoCI(origem)) erro(campo, `aceite de CI sem link de execução: ${ref}`);
         tipos.add(tipo);
       }
       for (const tipo of exige) if (!tipos.has(tipo)) erro(campo, `aceite exige evidência ${tipo}`);
@@ -499,7 +505,8 @@ export function gerarEntregas(estado) {
       l.push('- **Evidências:**');
       for (const ev of e.evidencias) {
         const ref = ev.ref ? ` (${ehUrl(ev.ref) ? `[${ev.ref}](${ev.ref})` : `\`${ev.ref}\``})` : '';
-        l.push(`  - ${ev.id ? `**${ev.id}** · ` : ''}${ev.data} — ${ev.tipo}: ${ev.descricao}${ref}`);
+        const revisao = ev.revisao ? ` · revisão \`${ev.revisao}\`` : '';
+        l.push(`  - ${ev.id ? `**${ev.id}** · ` : ''}${ev.data} — ${ev.tipo}: ${ev.descricao}${ref}${revisao}`);
       }
     }
     if ((e.limitacoes ?? []).length) {

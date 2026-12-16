@@ -4097,13 +4097,19 @@
           "data": "2026-12-16",
           "descricao": "S2 inventariou classes e lacunas de rastreabilidade. Em fixtures Git, detectou perda do último critério sem alteração no código e troca de vínculos com totais iguais.",
           "ref": "test/scripts/verificar-aderencia.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "S3 verificou vínculos documentais nos dois sentidos, separou critérios declarados do progresso na EAP e recusou provas simuladas de CI com execução, revisão ou jobs incompatíveis.",
+          "ref": "docs/estado/melhorias-scripts.md#s3--documentação-mapa-e-evidências"
         }
       ],
       "limitacoes": [
         "As novas lacunas de cobertura ficam em diagnóstico até a revisão dos resultados em Windows e Linux. A criticidade e a suficiência da recusa exigem revisão das asserções."
       ],
       "criterio_promocao": "Definir o tratamento das lacunas anteriores e os cenários de violação de cada pilar. Confirmar as revisões de S1 no GitHub Actions.",
-      "proximo_passo": "Na trilha de scripts, confirmar o inventário no CI e usar S2 como insumo de S3. Na trilha de agentes, revisar o diagnóstico multiplataforma e comparar rodadas independentes de P3."
+      "proximo_passo": "Na trilha de scripts, conferir S2 e S3 no CI e iniciar S4 em INFRA-FRONTEIRAS e INFRA-LINT. Na trilha de agentes, revisar o diagnóstico multiplataforma e comparar rodadas independentes de P3."
     },
     {
       "id": "INFRA-GOVERNANCA-P0",
@@ -4471,11 +4477,54 @@
       ],
       "codigo": [
         "scripts/check-docs.js",
-        "scripts/generate-domain-map.js"
+        "scripts/generate-domain-map.js",
+        "scripts/documentacao.js"
       ],
       "testes": [
         "test/scripts/generate-domain-map.test.js",
         "test/scripts/check-docs.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "VINCULOS-DOCUMENTAIS",
+          "secao": "docs/especificacoes/verificacao-documental.md#vínculos-contratuais",
+          "codigo": [
+            "scripts/check-docs.js",
+            "scripts/documentacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/check-docs.test.js",
+              "cenario": "vínculos documentais diagnosticam pares ausentes nos dois sentidos"
+            },
+            {
+              "arquivo": "test/scripts/check-docs.test.js",
+              "cenario": "checagem relê os vínculos do estado e diagnostica migração legada"
+            },
+            {
+              "arquivo": "test/scripts/check-docs.test.js",
+              "cenario": "lista de Entregas inválida falha mesmo quando o estado está ausente"
+            }
+          ]
+        },
+        {
+          "id": "MAPA-DETERMINISTICO",
+          "secao": "docs/especificacoes/verificacao-documental.md#vistas-documentais",
+          "codigo": [
+            "scripts/generate-domain-map.js",
+            "scripts/documentacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/generate-domain-map.test.js",
+              "cenario": "mapa é idêntico com LF e CRLF e inventaria apenas contratos de blocos JSON reais"
+            },
+            {
+              "arquivo": "test/scripts/generate-domain-map.test.js",
+              "cenario": "docs:map:check aceita apenas diferença de fim de linha CRLF"
+            }
+          ]
+        }
       ],
       "evidencias": [
         {
@@ -4489,10 +4538,16 @@
           "data": "2026-11-28",
           "descricao": "CI do commit 1f83d88 em Windows e Linux após normalizar CRLF no docs:map:check",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/46153844268"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "Fixtures cobriram vínculos faltantes, lista inválida, releitura do estado e migração legada. A regeneração repetida do mapa produziu texto idêntico com entradas LF e CRLF.",
+          "ref": "docs/especificacoes/verificacao-documental.md#vistas-documentais"
         }
       ],
       "limitacoes": [
-        "Verificação estrutural; não comprova aderência ao código"
+        "A verificação de pares contratuais aponta divergências sem bloquear enquanto os diagnósticos e as migrações legadas são revisados."
       ]
     },
     {
@@ -4536,6 +4591,7 @@
       ],
       "codigo": [
         "scripts/estado.js",
+        "scripts/verificar-evidencia-ci.js",
         "package.json",
         ".githooks/pre-commit",
         ".githooks/pre-push",
@@ -4543,6 +4599,7 @@
       ],
       "testes": [
         "test/scripts/estado.test.js",
+        "test/scripts/verificar-evidencia-ci.test.js",
         "test/scripts/hooks-qualidade.test.js",
         "test/scripts/qualidade.test.js"
       ],
@@ -4609,6 +4666,12 @@
           "data": "2026-12-16",
           "descricao": "A validação aceita rastreabilidade ausente ou vazia e preserva o erro de caminho referenciado inexistente nos dois casos.",
           "ref": "test/scripts/estado.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "Consultas simuladas verificaram push, PR e fork. Execução vermelha, checkout divergente, job ausente e consulta indisponível não comprovaram a revisão candidata. O estado preservou as evidências históricas.",
+          "ref": "test/scripts/verificar-evidencia-ci.test.js"
         }
       ],
       "criterio_promocao": "Confirmar no CI Windows e Linux o aceite de marcos, os vínculos de pendências, as vistas geradas e os hooks com repositórios temporários.",
@@ -4617,6 +4680,40 @@
       ],
       "proximo_passo": "Registrar o CI desta revisão. Na próxima revisão de marco, associar evidências revisadas aos critérios de saída e ampliar a rastreabilidade dos fluxos em trabalho.",
       "rastreabilidade": [
+        {
+          "id": "EVIDENCIA-CI-POR-REVISAO",
+          "secao": "docs/estado/README.md#conferência-de-nova-evidência-de-ci",
+          "codigo": [
+            "scripts/estado.js",
+            "scripts/verificar-evidencia-ci.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-evidencia-ci.test.js",
+              "cenario": "evidência de push aceita apenas a revisão e os jobs obrigatórios da execução"
+            },
+            {
+              "arquivo": "test/scripts/verificar-evidencia-ci.test.js",
+              "cenario": "evidência de PR comprova o checkout de merge com dados da mesma tentativa"
+            },
+            {
+              "arquivo": "test/scripts/verificar-evidencia-ci.test.js",
+              "cenario": "evidência do Soundcraft exige as quatro combinações mesmo com lista candidata parcial"
+            },
+            {
+              "arquivo": "test/scripts/verificar-evidencia-ci.test.js",
+              "cenario": "execução vermelha, revisão divergente e jobs ausentes recusam a evidência"
+            },
+            {
+              "arquivo": "test/scripts/verificar-evidencia-ci.test.js",
+              "cenario": "consulta indisponível não promove a entrega nem altera arquivos"
+            },
+            {
+              "arquivo": "test/scripts/verificar-evidencia-ci.test.js",
+              "cenario": "estado valida a revisão de CI preservando evidências históricas"
+            }
+          ]
+        },
         {
           "id": "REFERENCIA-DE-CODIGO-EXISTENTE",
           "secao": "docs/especificacoes/infra/aderencia.md#inventário-comparativo-de-rastreabilidade",
@@ -4747,7 +4844,8 @@
         "INFRA-ESTADO"
       ],
       "spec": [
-        "docs/estado/README.md"
+        "docs/estado/README.md",
+        "docs/especificacoes/verificacao-documental.md"
       ],
       "codigo": [
         "scripts/eap-documentacao.js"
@@ -4755,11 +4853,32 @@
       "testes": [
         "test/scripts/estado.test.js"
       ],
+      "rastreabilidade": [
+        {
+          "id": "EAP-CRITERIOS-DECLARADOS",
+          "secao": "docs/estado/README.md#eap-de-implementação-por-documento",
+          "codigo": [
+            "scripts/eap-documentacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/estado.test.js",
+              "cenario": "EAP gera nós por documento, agrega entregas únicas e confere somente o bloco gerado"
+            }
+          ]
+        }
+      ],
       "evidencias": [
         {
           "tipo": "teste_local",
           "data": "2026-12-09",
           "descricao": "Geração e conferência da EAP por pasta com entrega compartilhada, descartada, documentos sem vínculo, CRLF e preservação do texto manual",
+          "ref": "test/scripts/estado.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "S3 conferiu percentuais por entrega, critérios com ID igual em entregas diferentes, documento sem entrega e regeneração idêntica.",
           "ref": "test/scripts/estado.test.js"
         }
       ],
@@ -5102,6 +5221,23 @@
         "test/scripts/estado.test.js"
       ],
       "rastreabilidade": [
+        {
+          "id": "CERCAS-E-VINCULOS-DOCUMENTAIS",
+          "secao": "docs/especificacoes/verificacao-documental.md#vínculos-contratuais",
+          "codigo": [
+            "scripts/markdown.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/markdown.test.js",
+              "cenario": "blocos de código preservam cercas aninhadas e ignoram bloco sem fechamento"
+            },
+            {
+              "arquivo": "test/scripts/check-docs.test.js",
+              "cenario": "Situação atual ignora listas e títulos de exemplo dentro de cercas"
+            }
+          ]
+        },
         {
           "id": "ANCORAS-LINKS",
           "secao": "docs/especificacoes/verificacao-documental.md#âncoras",

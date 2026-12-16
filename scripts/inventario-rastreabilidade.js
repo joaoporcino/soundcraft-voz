@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { git, listarArquivos } from "./comparar-revisoes-aderencia.js";
+import { MAPA_GERADO } from "./documentacao.js";
 import { ARQUIVOS_GERADOS, caminhoRelativo, validarRastreabilidade } from "./estado.js";
 
 export const ARQUIVO_ESTADO = "docs/estado/estado.json";
@@ -9,7 +10,7 @@ const OPERACIONAIS = /^(?:package(?:-lock)?\.json|requirements-[^/]+\.txt|eslint
 const VISTAS = new Set([
   ...ARQUIVOS_GERADOS.map(({ arquivo }) => arquivo),
   "docs/README.md",
-  "docs/especificacoes/dominio/mapa-gerado.md",
+  MAPA_GERADO,
 ]);
 const COBERTURA = new Set(["fonte", "script", "operacional", "referenciado"]);
 const ordenarTexto = (a, b) => a < b ? -1 : a > b ? 1 : 0;

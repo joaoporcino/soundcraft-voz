@@ -2,7 +2,7 @@
 nome: "Estado da implementação: formato"
 resumo: "Contrato do arquivo estado.json, fonte única do estado das entregas, marcos e pendências do usuário; o plano e as pendências são gerados a partir dele."
 status: "em_construcao"
-ultima_alteracao: "2026-12-10"
+ultima_alteracao: "2026-12-16"
 links_referencia: ["estado.json", "../plano-de-execucao.md", "../suas-pendencias.md", "../../AGENTS.md"]
 ---
 # Estado da implementação: formato
@@ -16,6 +16,8 @@ Especificações descrevem **contrato e comportamento**; não repetem estado nem
 `npm run estado` usa [eap-documentacao.js](../../scripts/eap-documentacao.js) para atualizar a [EAP no guia da documentação](../README.md#eap-de-implementação-por-documento). `estado:check` confere o bloco gerado entre os marcadores e o restante do guia continua editável.
 
 A EAP organiza os arquivos Markdown e PDF de `docs/` por pasta. Cada documento usa os vínculos explícitos em `entregas[].spec`. O percentual divide o número de entregas em `simulado` ou acima pelo total de entregas vinculadas, excluindo as descartadas. Um documento sem vínculo ativo aparece como **Sem entrega vinculada**. As pastas usam a união dos IDs de seus descendentes para que cada entrega conte uma única vez no subtotal. O indicador mede o progresso das entregas vinculadas ao documento.
+
+A contagem de critérios declarados usa a seção em `rastreabilidade[].secao`, na entrega ativa à qual o critério pertence. A chave é o par de ID da entrega e ID do critério. Cada pasta conta os critérios distintos de seus documentos e subpastas. A contagem oferece visibilidade sobre a cobertura declarada e não mede execução ou aceite.
 
 ## Escala de evidência (`nivel`)
 
@@ -33,6 +35,16 @@ Cada entrega registra o nível mais alto **comprovado**. O nível já diz o que 
 Para `liberado`, a evidência física é exigida por padrão. Ela pode ser dispensada somente quando a entrega não depende de equipamento nem de serviço externo real: `dispensa_validacao_real` registra a justificativa específica. A área, o nome da entrega ou a ausência de testes não autorizam dispensa automática. O nível `fisico` sempre exige evidência física, inclusive quando existir uma justificativa de dispensa. A dispensa não é apropriada para controles da mesa, captura real ou provedores externos.
 
 Antes de marcar uma entrega como `liberado`, registrar em `revisao_aderencia` como foram confrontados o contrato, o código, os testes e as evidências para o escopo liberado, incluindo limitações aplicáveis. O verificador exige uma justificativa textual; ele não consegue verificar se essa revisão ocorreu ou se testes e fontes comprovam a alegação. Uma pessoa responsável deve conferir o conteúdo e a correspondência com o commit e a execução de CI.
+
+### Conferência de nova evidência de CI
+
+Registre a evidência após a conclusão da execução. Em nova evidência de tipo `ci`, informe o permalink da execução em `ref` e o SHA completo do checkout testado em `revisao`. Evidências anteriores sem `revisao` ficam no histórico e não comprovam alterações posteriores. `estado:check` confere a forma dos campos e segue sem consulta à rede.
+
+`node scripts/verificar-evidencia-ci.js CANDIDATO.json CONSULTA.json` confere uma evidência candidata separadamente. O candidato declara `ref`, `repositorio` esperado em formato dono/repositório, `revisao` e `jobs`, lista não vazia de nomes obrigatórios distintos. Use o repositório que executa o workflow, inclusive quando a evidência vem de um fork. Para `joaoporcino/soundcraft-voz`, o comando exige também os quatro jobs da [matriz do projeto](../../.github/workflows/ci.yml), de Node e Python em Windows e Ubuntu. Os nomes são os exibidos na tentativa do workflow.
+
+A consulta normalizada vem da execução e dos jobs da mesma tentativa no GitHub Actions. Ela contém `execucao` com `id`, `repositorio`, `evento` (`push` ou `pull_request`), `tentativa`, `head_sha`, `status` e `conclusion`. Cada item de `jobs` inclui `nome`, `execucao` (ID), `tentativa`, `status` e `conclusion`. Em push, o verificador usa `head_sha`. Em PR, exige também `checkout` com `execucao`, `tentativa`, `revisao` do merge efetivamente testado e `ponta_pr` igual ao `head_sha`. O SHA do merge precisa ser distinto da ponta. Extraia a revisão testada do log de aderência da tentativa, conforme [S1](../especificacoes/infra/aderencia.md#revisões-por-evento-no-ci).
+
+A saída JSON indica `verificada` (0) somente quando o repositório, a execução, a revisão e os jobs obrigatórios conferem, com execução e jobs concluídos com sucesso. Divergência ou evidência insuficiente retorna `recusada` (1). Consulta indisponível, dados ilegíveis ou formato inválido retornam `indisponivel` (2). O comando é local, usa a consulta fornecida como dado e não escreve no estado. A revisão humana confere a procedência da consulta e a pertinência do cenário antes do registro.
 
 ## Andamento (`andamento`)
 
@@ -76,7 +88,7 @@ Antes de marcar uma entrega como `liberado`, registrar em `revisao_aderencia` co
         { "id": "CRITERIO-X", "secao": "docs/especificacoes/...md#criterio", "codigo": ["src/..."], "testes": [{ "arquivo": "test/...", "cenario": "nome exato do teste" }] }
       ],
       "evidencias": [
-        { "id": "CI-LEITURA", "tipo": "ci | teste_local | fisico | documental", "data": "AAAA-MM-DD", "descricao": "texto curto", "ref": "commit, URL ou caminho (opcional, obrigatório para ci)" }
+        { "id": "CI-LEITURA", "tipo": "ci", "data": "AAAA-MM-DD", "descricao": "cenário aprovado", "ref": "URL da execução", "revisao": "SHA completo testado" }
       ],
       "limitacoes": ["limitação específica desta entrega"],
       "bloqueio": "obrigatório se bloqueado",

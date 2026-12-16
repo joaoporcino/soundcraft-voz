@@ -339,11 +339,24 @@ test('EAP gera nós por documento, agrega entregas únicas e confere somente o b
   const outro = 'docs/especificacoes/sub/nivel.md';
   const pendente = 'docs/especificacoes/sub/pendente.md';
   ent(estado, 'MESA-X').spec.push(outro);
+  ent(estado, 'MESA-X').rastreabilidade = [{
+    id: 'REPETIDO', secao: `${outro}#nível`, codigo: ['src/a.js'],
+    testes: [{ arquivo: 'test/a.test.js', cenario: 'identifica o nível' }],
+  }];
   ent(estado, 'BASE').spec.push(pendente);
+  Object.assign(ent(estado, 'BASE'), {
+    codigo: ['scripts/base.js'], testes: ['test/a.test.js'],
+    rastreabilidade: [{
+      id: 'REPETIDO', secao: `${pendente}#pendente`, codigo: ['scripts/base.js'],
+      testes: [{ arquivo: 'test/a.test.js', cenario: 'encontra o pendente' }],
+    }],
+  });
   estado.entregas.push({ id: 'FORA', titulo: 'Descartada', area: 'infra', nivel: 'proposto', andamento: 'descartado', spec: [outro] });
   await mkdir(path.dirname(path.join(raiz, outro)), { recursive: true });
   await writeFile(path.join(raiz, outro), '# Nível\n', 'utf8');
-  await writeFile(path.join(raiz, pendente), '# Pendente\n', 'utf8');
+  await writeFile(path.join(raiz, pendente), '# Pendente\r\n', 'utf8');
+  await mkdir(path.join(raiz, 'scripts'), { recursive: true });
+  await writeFile(path.join(raiz, 'scripts/base.js'), 'export {};\n', 'utf8');
   await writeFile(path.join(raiz, 'docs/Manual (mesa).pdf'), '', 'utf8');
   await writeFile(path.join(raiz, 'docs/imagem.png'), '', 'utf8');
   await writeFile(path.join(raiz, 'docs/estado/estado.json'), JSON.stringify(estado), 'utf8');
@@ -355,13 +368,15 @@ test('EAP gera nós por documento, agrega entregas únicas e confere somente o b
   const gerado = await readFile(readme, 'utf8');
   assert.ok(gerado.startsWith(original.split('<!-- inicio:')[0]));
   assert.ok(gerado.endsWith(`<!-- fim:${original.split('<!-- fim:')[1]}`));
-  assert.match(gerado, /\*\*Total em docs\/\*\* — 50% \(1\/2\)/);
-  assert.match(gerado, /<summary>especificacoes\/ — 50% \(1\/2\)<\/summary>/);
-  assert.match(gerado, / {2}- \[nivel\.md\]\(especificacoes\/sub\/nivel\.md\) — 100% \(1\/1\)/);
-  assert.match(gerado, / {2}- \[pendente\.md\]\(especificacoes\/sub\/pendente\.md\) — 0% \(0\/1\)/);
+  assert.match(gerado, /\*\*Total em docs\/\*\* — 50% \(1\/2\) · 2 critérios declarados/);
+  assert.match(gerado, /<summary>especificacoes\/ — 50% \(1\/2\) · 2 critérios declarados<\/summary>/);
+  assert.match(gerado, / {2}- \[nivel\.md\]\(especificacoes\/sub\/nivel\.md\) — 100% \(1\/1\) · 1 critério declarado/);
+  assert.match(gerado, / {2}- \[pendente\.md\]\(especificacoes\/sub\/pendente\.md\) — 0% \(0\/1\) · 1 critério declarado/);
   assert.match(gerado, /\[Manual \(mesa\)\.pdf\]\(Manual%20%28mesa%29\.pdf\) — Sem entrega vinculada/);
   assert.match(gerado, /\[plano-de-execucao\.md\]\(plano-de-execucao\.md\)/);
   assert.doesNotMatch(gerado, /imagem\.png/);
+  assert.equal(rodar(raiz).status, 0);
+  assert.equal(await readFile(readme, 'utf8'), gerado);
 
   const editado = gerado.replace('Texto do guia.', 'Texto atualizado.');
   await writeFile(readme, editado, 'utf8');

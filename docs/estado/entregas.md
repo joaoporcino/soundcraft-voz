@@ -1507,7 +1507,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/verificacao-documental.md](../especificacoes/verificacao-documental.md)
 - **Código:** [scripts/markdown.js](../../scripts/markdown.js)
 - **Testes:** [test/scripts/markdown.test.js](../../test/scripts/markdown.test.js), [test/scripts/check-docs.test.js](../../test/scripts/check-docs.test.js), [test/scripts/estado.test.js](../../test/scripts/estado.test.js)
-- **Critérios rastreados:** [ANCORAS-LINKS](../especificacoes/verificacao-documental.md#%C3%A2ncoras)
+- **Critérios rastreados:** [CERCAS-E-VINCULOS-DOCUMENTAIS](../especificacoes/verificacao-documental.md#v%C3%ADnculos-contratuais), [ANCORAS-LINKS](../especificacoes/verificacao-documental.md#%C3%A2ncoras)
 - **Evidências:**
   - 2026-12-09 — teste_local: docs:check confere as âncoras de links inline e referências YAML em todo o repositório sem falhas; estado:check confere as âncoras da rastreabilidade; check-docs, estado e aderência usam o mesmo módulo de leitura de Markdown. (`scripts/markdown.js`)
   - 2026-12-09 — ci: CI em Windows e Linux no commit e2f2bbf com docs:check, estado:check e os cenários de âncoras ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48396398043](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48396398043))
@@ -1535,24 +1535,28 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Verificação documental e mapa de domínio
 - **Nível/andamento:** ci / concluido
 - **Especificação:** [docs/especificacoes/verificacao-documental.md](../especificacoes/verificacao-documental.md), [docs/especificacoes/dominio/formato.md](../especificacoes/dominio/formato.md)
-- **Código:** [scripts/check-docs.js](../../scripts/check-docs.js), [scripts/generate-domain-map.js](../../scripts/generate-domain-map.js)
+- **Código:** [scripts/check-docs.js](../../scripts/check-docs.js), [scripts/generate-domain-map.js](../../scripts/generate-domain-map.js), [scripts/documentacao.js](../../scripts/documentacao.js)
 - **Testes:** [test/scripts/generate-domain-map.test.js](../../test/scripts/generate-domain-map.test.js), [test/scripts/check-docs.test.js](../../test/scripts/check-docs.test.js)
+- **Critérios rastreados:** [VINCULOS-DOCUMENTAIS](../especificacoes/verificacao-documental.md#v%C3%ADnculos-contratuais), [MAPA-DETERMINISTICO](../especificacoes/verificacao-documental.md#vistas-documentais)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — ci: CI do commit 1f83d88 em Windows e Linux após normalizar CRLF no docs:map:check ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46153844268](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46153844268))
+  - 2026-12-16 — teste_local: Fixtures cobriram vínculos faltantes, lista inválida, releitura do estado e migração legada. A regeneração repetida do mapa produziu texto idêntico com entradas LF e CRLF. (`docs/especificacoes/verificacao-documental.md#vistas-documentais`)
 - **Limitações:**
-  - Verificação estrutural; não comprova aderência ao código
+  - A verificação de pares contratuais aponta divergências sem bloquear enquanto os diagnósticos e as migrações legadas são revisados.
 
 ### INFRA-EAP-DOCS
 
 - **Título:** EAP de implementação por documento
 - **Nível/andamento:** simulado / proximo
 - **Depende de:** INFRA-ESTADO
-- **Especificação:** [docs/estado/README.md](README.md)
+- **Especificação:** [docs/estado/README.md](README.md), [docs/especificacoes/verificacao-documental.md](../especificacoes/verificacao-documental.md)
 - **Código:** [scripts/eap-documentacao.js](../../scripts/eap-documentacao.js)
 - **Testes:** [test/scripts/estado.test.js](../../test/scripts/estado.test.js)
+- **Critérios rastreados:** [EAP-CRITERIOS-DECLARADOS](README.md#eap-de-implementa%C3%A7%C3%A3o-por-documento)
 - **Evidências:**
   - 2026-12-09 — teste_local: Geração e conferência da EAP por pasta com entrega compartilhada, descartada, documentos sem vínculo, CRLF e preservação do texto manual (`test/scripts/estado.test.js`)
+  - 2026-12-16 — teste_local: S3 conferiu percentuais por entrega, critérios com ID igual em entregas diferentes, documento sem entrega e regeneração idêntica. (`test/scripts/estado.test.js`)
 - **Critério de promoção:** CI verde em Windows e Linux com os testes da EAP e estado:check
 - **Próximo passo:** Registrar a execução de CI da branch com a conferência da EAP
 
@@ -1561,9 +1565,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Verificador de estado e vistas geradas
 - **Nível/andamento:** ci / proximo
 - **Especificação:** [docs/estado/README.md](README.md), [README.md](../../README.md), [docs/especificacoes/infra/aderencia.md](../especificacoes/infra/aderencia.md)
-- **Código:** [scripts/estado.js](../../scripts/estado.js), [package.json](../../package.json), [.githooks/pre-commit](../../.githooks/pre-commit), [.githooks/pre-push](../../.githooks/pre-push), [.gitattributes](../../.gitattributes)
-- **Testes:** [test/scripts/estado.test.js](../../test/scripts/estado.test.js), [test/scripts/hooks-qualidade.test.js](../../test/scripts/hooks-qualidade.test.js), [test/scripts/qualidade.test.js](../../test/scripts/qualidade.test.js)
-- **Critérios rastreados:** [REFERENCIA-DE-CODIGO-EXISTENTE](../especificacoes/infra/aderencia.md#invent%C3%A1rio-comparativo-de-rastreabilidade), [ACEITE-DE-MARCO](README.md#planejamento-e-aceite-de-marcos), [PENDENCIAS-E-PRIORIDADE](README.md#planejamento-e-aceite-de-marcos), [HOOKS-DE-QUALIDADE](../../README.md#hooks-opcionais), [DIAGNOSTICO-SEM-GRAVACAO](README.md#planejamento-e-aceite-de-marcos), [PROXIMOS-PASSOS-DO-MARCO-ATUAL](README.md#planejamento-e-aceite-de-marcos), [COMANDO-QUALIDADE-CI](../especificacoes/infra/aderencia.md#revis%C3%B5es-por-evento-no-ci)
+- **Código:** [scripts/estado.js](../../scripts/estado.js), [scripts/verificar-evidencia-ci.js](../../scripts/verificar-evidencia-ci.js), [package.json](../../package.json), [.githooks/pre-commit](../../.githooks/pre-commit), [.githooks/pre-push](../../.githooks/pre-push), [.gitattributes](../../.gitattributes)
+- **Testes:** [test/scripts/estado.test.js](../../test/scripts/estado.test.js), [test/scripts/verificar-evidencia-ci.test.js](../../test/scripts/verificar-evidencia-ci.test.js), [test/scripts/hooks-qualidade.test.js](../../test/scripts/hooks-qualidade.test.js), [test/scripts/qualidade.test.js](../../test/scripts/qualidade.test.js)
+- **Critérios rastreados:** [EVIDENCIA-CI-POR-REVISAO](README.md#confer%C3%AAncia-de-nova-evid%C3%AAncia-de-ci), [REFERENCIA-DE-CODIGO-EXISTENTE](../especificacoes/infra/aderencia.md#invent%C3%A1rio-comparativo-de-rastreabilidade), [ACEITE-DE-MARCO](README.md#planejamento-e-aceite-de-marcos), [PENDENCIAS-E-PRIORIDADE](README.md#planejamento-e-aceite-de-marcos), [HOOKS-DE-QUALIDADE](../../README.md#hooks-opcionais), [DIAGNOSTICO-SEM-GRAVACAO](README.md#planejamento-e-aceite-de-marcos), [PROXIMOS-PASSOS-DO-MARCO-ATUAL](README.md#planejamento-e-aceite-de-marcos), [COMANDO-QUALIDADE-CI](../especificacoes/infra/aderencia.md#revis%C3%B5es-por-evento-no-ci)
 - **Evidências:**
   - 2026-11-30 — teste_local: 33 testes do verificador e gerador; estado:check e docs:check passam com o estado.json real
   - 2026-11-30 — teste_local: Sistema anterior retirado da árvore (tag sistema-anterior-final), documentação legada movida para docs/historico/sistema-anterior e auditoria da biblioteca extraída para docs/referencias; 525 testes, lint, docs, mapa e estado passam
@@ -1576,6 +1580,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-10 — teste_local: Sete testes de hooks em repositórios temporários no Windows. O commit foi recusado com vista fora do índice e o push local propagou falha do comando de qualidade. (`test/scripts/hooks-qualidade.test.js`)
   - 2026-12-10 — teste_local: A tabela do marco em foco mostra próximos passos na ordem do estado e lista só as pendências abertas. (`test/scripts/estado.test.js`)
   - 2026-12-16 — teste_local: A validação aceita rastreabilidade ausente ou vazia e preserva o erro de caminho referenciado inexistente nos dois casos. (`test/scripts/estado.test.js`)
+  - 2026-12-16 — teste_local: Consultas simuladas verificaram push, PR e fork. Execução vermelha, checkout divergente, job ausente e consulta indisponível não comprovaram a revisão candidata. O estado preservou as evidências históricas. (`test/scripts/verificar-evidencia-ci.test.js`)
 - **Limitações:**
   - Subseções de especificações e documentos alterados no checkout principal (evento.md, gestao-acesso.md) ainda usam os campos antigos de estado; migrar ao tocar cada um
 - **Critério de promoção:** Confirmar no CI Windows e Linux o aceite de marcos, os vínculos de pendências, as vistas geradas e os hooks com repositórios temporários.
@@ -1615,10 +1620,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-15 — documental: Por solicitação do usuário, o plano de regras, agentes e skills segue as prioridades P0 a P3. A prioridade P1 separa procedimentos e validação estrutural. (`docs/estado/governanca-agentes.md`)
   - 2026-12-16 — teste_local: S1 demonstrou a comparação de alterações commitadas em checkout limpo, com a base escolhida pelo evento nas fixtures de Git. (`docs/especificacoes/infra/aderencia.md#revisões-por-evento-no-ci`)
   - 2026-12-16 — teste_local: S2 inventariou classes e lacunas de rastreabilidade. Em fixtures Git, detectou perda do último critério sem alteração no código e troca de vínculos com totais iguais. (`test/scripts/verificar-aderencia.test.js`)
+  - 2026-12-16 — teste_local: S3 verificou vínculos documentais nos dois sentidos, separou critérios declarados do progresso na EAP e recusou provas simuladas de CI com execução, revisão ou jobs incompatíveis. (`docs/estado/melhorias-scripts.md#s3--documentação-mapa-e-evidências`)
 - **Limitações:**
   - As novas lacunas de cobertura ficam em diagnóstico até a revisão dos resultados em Windows e Linux. A criticidade e a suficiência da recusa exigem revisão das asserções.
 - **Critério de promoção:** Definir o tratamento das lacunas anteriores e os cenários de violação de cada pilar. Confirmar as revisões de S1 no GitHub Actions.
-- **Próximo passo:** Na trilha de scripts, confirmar o inventário no CI e usar S2 como insumo de S3. Na trilha de agentes, revisar o diagnóstico multiplataforma e comparar rodadas independentes de P3.
+- **Próximo passo:** Na trilha de scripts, conferir S2 e S3 no CI e iniciar S4 em INFRA-FRONTEIRAS e INFRA-LINT. Na trilha de agentes, revisar o diagnóstico multiplataforma e comparar rodadas independentes de P3.
 
 ### INFRA-GOVERNANCA-P0
 
