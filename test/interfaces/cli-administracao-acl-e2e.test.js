@@ -4,14 +4,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { recuperarAdministradorDoEvento } from "../../src/aplicacao/perfis-iniciais.js";
-import { criarBancoLocalSQLite } from "../../src/integracoes/banco-local-sqlite.js";
+import { abrirBancoJsonTeste, criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 
 function preparar(t) {
   const pasta = mkdtempSync(join(tmpdir(), "soundcraft-admin-acl-"));
-  const arquivo = join(pasta, "local.sqlite");
-  const banco = criarBancoLocalSQLite(arquivo, { criar: true });
-  t.after(() => { banco.fechar(); rmSync(pasta, { force: true, recursive: true }); });
+  const arquivo = join(pasta, "local.json");
+  const banco = criarBancoJsonTeste(arquivo);
+  t.after(() => rmSync(pasta, { force: true, recursive: true }));
   banco.pessoas.cadastrarPessoa({ id: "tecnico", nome: "Operador fictício" });
   banco.pessoas.cadastrarPessoa({ id: "dirigente", nome: "Dirigente fictício" });
   banco.pessoas.cadastrarPapel({ id: "musico", codigo: "m", nome: "Músico" });
@@ -64,12 +64,9 @@ test("CLI administra concessão no evento atual e preserva revisão, escopo e re
   assert.equal((await alterar("revogar", "1")).resultado.motivo, "evento_divergente");
   banco.eventos.registrarUltimoEvento("ensaio");
   assert.deepEqual((await alterar("revogar", "1")).resultado, { estado: "alterada", revisao: 2 });
-  banco.fechar();
-  const reaberto = criarBancoLocalSQLite(arquivo);
-  t.after(() => reaberto.fechar());
+  const reaberto = abrirBancoJsonTeste(arquivo);
   assert.deepEqual((await cli(reaberto, "tecnico", "acl", "consultar", "--papel", "musico")).resultado,
     { estado: "consultado", evento: "ensaio", regras: [], revisao: 2 });
-  reaberto.fechar();
 });
 
 test("CLI protege a autoridade administrativa e o instalador recupera o evento sem administrador ativo", async (t) => {

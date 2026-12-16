@@ -3,15 +3,14 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { criarBancoLocalSQLite } from '../../src/integracoes/banco-local-sqlite.js';
+import { abrirBancoJsonTeste, criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
 import { executarCli } from '../../src/interfaces/cli-leitura.js';
 
 function preparar(t, { operadorLocal = 'admin' } = {}) {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'soundcraft-gestao-'));
-  const arquivo = path.join(dir, 'banco.sqlite');
-  const aberto = { banco: criarBancoLocalSQLite(arquivo, { criar: true }) };
+  const arquivo = path.join(dir, 'banco.json');
+  const aberto = { banco: criarBancoJsonTeste(arquivo) };
   t.after(() => {
-    aberto.banco.fechar();
     try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* handles do Windows */ }
   });
   async function cli(...argv) {
@@ -29,7 +28,7 @@ function preparar(t, { operadorLocal = 'admin' } = {}) {
   }
   return {
     cli,
-    reabrir() { aberto.banco.fechar(); aberto.banco = criarBancoLocalSQLite(arquivo); },
+    reabrir() { aberto.banco = abrirBancoJsonTeste(arquivo); },
     get banco() { return aberto.banco; },
   };
 }
@@ -134,7 +133,7 @@ test('listar, atualizar completo e remover vínculos', async (t) => {
   await c.cli('equipamento', 'cadastrar', '--id', 'mic1', '--tipo', 'entrada', '--nome', 'Mic', '--porta', 'p1', '--funcao-audio', 'entrada');
   await c.cli('equipe', 'criar', '--id', 'lv', '--codigo', 'LV', '--nome', 'Louvor');
   assert.deepEqual((await c.cli('pessoa', 'listar')).resultado.pessoas.map(p => p.id), ['ana', 'bia']);
-  assert.equal((await c.cli('equipamento', 'listar')).resultado.equipamentos.length, 1);
+  assert.deepEqual((await c.cli('equipamento', 'listar')).resultado.equipamentos.map(({ id }) => id), ['mesa-topologia', 'mic1']);
   assert.equal((await c.cli('equipe', 'listar')).resultado.equipes[0].id, 'lv');
   assert.equal((await c.cli('equipamento', 'atualizar', '--id', 'mic1', '--tipo', 'saida')).resultado.equipamento.tipo, 'saida');
   assert.equal((await c.cli('equipe', 'atualizar', '--id', 'lv', '--nome', 'Louvor 2')).resultado.equipe.nome, 'Louvor 2');
@@ -155,7 +154,8 @@ test('evento completo: vários participantes e usos de equipamento, com recusas'
   await c.cli('pessoa', 'cadastrar', '--id', 'bia', '--nome', 'Bia');
   await c.cli('equipamento', 'cadastrar', '--id', 'mic1', '--tipo', 'entrada', '--nome', 'Mic', '--porta', 'p1', '--funcao-audio', 'entrada');
   await c.cli('evento', 'criar', '--id', 'ev');
-  assert.equal((await c.cli('evento', 'adicionar-participante', '--id', 'ev', '--pessoa', 'ana', '--papel', 'baixo')).codigo, 0);
+  assert.equal((await c.cli('evento', 'adicionar-participante', '--id', 'ev', '--pessoa', 'ana', '--papel', 'baixo',
+    '--retorno-digital', '8')).codigo, 0);
   assert.equal((await c.cli('evento', 'adicionar-participante', '--id', 'ev', '--pessoa', 'bia')).codigo, 0);
   assert.equal((await c.cli('evento', 'adicionar-participante', '--id', 'ev', '--pessoa', 'ana')).resultado.estado, 'recusado');
   assert.equal((await c.cli('evento', 'adicionar-participante', '--id', 'ev', '--pessoa', 'fantasma')).resultado.estado, 'recusado');
@@ -163,9 +163,18 @@ test('evento completo: vários participantes e usos de equipamento, com recusas'
   assert.equal(r.resultado.evento.usosEquipamento[0].participante, 'ev-ana');
   assert.equal((await c.cli('evento', 'adicionar-equipamento', '--id', 'ev', '--equipamento', 'mic1')).resultado.estado, 'recusado');
   assert.equal((await c.cli('evento', 'adicionar-equipamento', '--id', 'ev', '--equipamento', 'zzz')).resultado.estado, 'recusado');
+  for (const [pessoa, canal] of [['ana', '10'], ['bia', '20']]) {
+    assert.equal((await c.cli('evento', 'adicionar-equipamento', '--id', 'ev', '--equipamento', 'mic1', '--pessoa', pessoa,
+      '--canal', canal)).codigo, 0);
+  }
+  c.reabrir();
   r = await c.cli('evento', 'consultar', '--id', 'ev');
   assert.equal(r.resultado.evento.participantes.length, 2);
-  assert.equal(r.resultado.evento.usosEquipamento.length, 1);
+  assert.equal(r.resultado.evento.participantes[0].retornoDigital, 8);
+  assert.deepEqual(r.resultado.evento.usosEquipamento.map(({ canal, participante }) => [canal, participante]),
+    [[undefined, 'ev-ana'], [10, 'ev-ana'], [20, 'ev-bia']]);
+  r = await c.cli('evento', 'remover-equipamento', '--id', 'ev', '--equipamento', 'mic1', '--canal', '10');
+  assert.deepEqual(r.resultado.evento.usosEquipamento.map(({ canal }) => canal), [undefined, 20]);
   assert.deepEqual((await c.cli('evento', 'listar')).resultado.eventos, ['ev']);
 });
 
@@ -187,8 +196,9 @@ test('inativar pessoa e equipamento: saem das listas e de novos vínculos, mant�
 
   assert.deepEqual((await c.cli('pessoa', 'listar')).resultado.pessoas.map(p => p.id), ['bia']);
   assert.deepEqual((await c.cli('pessoa', 'listar', '--inativas', 'true')).resultado.pessoas.map(p => [p.id, p.ativa]), [['ana', false], ['bia', true]]);
-  assert.deepEqual((await c.cli('equipamento', 'listar')).resultado.equipamentos.map(e => e.id), ['mic2']);
-  assert.equal((await c.cli('equipamento', 'listar', '--inativos', 'true')).resultado.equipamentos.length, 2);
+  assert.deepEqual((await c.cli('equipamento', 'listar')).resultado.equipamentos.map(e => e.id), ['mesa-topologia', 'mic2']);
+  assert.deepEqual((await c.cli('equipamento', 'listar', '--inativos', 'true')).resultado.equipamentos.map(({ id, ativo }) => [id, ativo]),
+    [['mesa-topologia', true], ['mic1', false], ['mic2', true]]);
 
   // o cadastro e o evento existente permanecem; o equipamento fica sem dono se a pessoa sair da escala
   assert.equal((await c.cli('pessoa', 'consultar', '--id', 'ana')).resultado.pessoa.nome, 'ana');
@@ -209,5 +219,5 @@ test('inativar pessoa e equipamento: saem das listas e de novos vínculos, mant�
   assert.equal((await c.cli('equipamento', 'reativar', '--id', 'mic1')).resultado.estado, 'equipamento_reativado');
   assert.equal((await c.cli('evento', 'adicionar-participante', '--id', 'ev', '--pessoa', 'ana')).codigo, 0);
   assert.equal((await c.cli('pessoa', 'inativar', '--id', 'ninguem')).resultado.estado, 'recusado');
-  assert.equal(c.banco.db.prepare('PRAGMA foreign_key_check').all().length, 0);
+  assert.deepEqual(c.banco.eventos.papeisDaPessoaNoEvento('ev', 'ana'), []);
 });

@@ -1,0 +1,92 @@
+import { validarRegra } from "../acesso/regras-acl.js";
+import { criarPapel } from "../pessoas/papel.js";
+import { criarPessoa } from "../pessoas/pessoa.js";
+import { criarEquipe } from "../pessoas/equipe.js";
+import { criarParticipanteEvento } from "../eventos/participante-evento.js";
+import { substituirUsosEquipamentoEvento } from "../eventos/uso-equipamento-evento.js";
+import { normalizarRotasPatch } from "../mesa/patch-mesa.js";
+import { validarParametrosConexaoMesa } from "./conexao-mesa.js";
+
+const FORMATO = "soundcraft.cadastros_locais.v1";
+const natural = (numero) => Number.isSafeInteger(numero) && numero >= 0;
+const positivo = (numero) => natural(numero) && numero > 0;
+const texto = (valor) => typeof valor === "string" && valor.trim() !== "";
+
+export function criarCadastrosLocais() {
+  return {
+    formato: FORMATO, pessoas: [], papeis: [], equipes: [], eventos: [],
+    pessoasInativas: [], equipamentosInativos: [], ultimoEvento: null, ultimaEncarnacao: 0,
+    acl: { revisao: 0, regras: [] }, conexoesMesa: [], patchesMesa: [],
+  };
+}
+
+function ids(lista, chave = "id") {
+  if (!Array.isArray(lista)) throw new TypeError("coleção inválida");
+  const valores = lista.map((item) => item?.[chave]);
+  const conjunto = new Set(valores);
+  if (!valores.every(texto) || conjunto.size !== valores.length) throw new TypeError("identificador inválido");
+  return conjunto;
+}
+
+function referencias(valores, indice) {
+  if (!Array.isArray(valores) || !valores.every((id) => indice.has(id))) throw new ReferenceError("referência inválida");
+}
+
+function eventoValido(evento, banco, pessoas, papeis, equipamentos) {
+  const { id, revisao, participantes, etapas, usosEquipamento } = evento;
+  if (!positivo(revisao?.encarnacao) || revisao.encarnacao > banco.ultimaEncarnacao || !natural(revisao.contador)) return false;
+  const idsParticipantes = ids(participantes);
+  for (const dados of participantes) {
+    const participante = criarParticipanteEvento(dados);
+    referencias([participante.pessoa], pessoas);
+    referencias(participante.papeis, papeis);
+    if (participante.evento !== id || (dados.retornoDigital !== undefined && !positivo(dados.retornoDigital))) return false;
+  }
+  ids(etapas);
+  if (!etapas.every((etapa) => etapa.evento === id && texto(etapa.nome))) return false;
+  for (const uso of substituirUsosEquipamentoEvento(id, usosEquipamento)) {
+    referencias([uso.equipamento], equipamentos);
+    if (uso.participante !== undefined) referencias([uso.participante], idsParticipantes);
+  }
+  return usosEquipamento.every(({ canal }) => canal === undefined || positivo(canal));
+}
+
+export function cadastrosLocaisInvalidos(banco, equipamentos) {
+  if (banco === undefined) return false;
+  try {
+    if (banco?.formato !== FORMATO || !natural(banco.ultimaEncarnacao) || !natural(banco.acl?.revisao)) return true;
+    const pessoas = ids(banco.pessoas);
+    const papeis = ids(banco.papeis);
+    const eventos = ids(banco.eventos);
+    if (banco.ultimoEvento !== null && !eventos.has(banco.ultimoEvento)) return true;
+    referencias(banco.pessoasInativas, pessoas);
+    referencias(banco.equipamentosInativos, equipamentos);
+    banco.papeis.forEach(criarPapel);
+    for (const dados of banco.pessoas) {
+      const pessoa = criarPessoa(dados);
+      referencias(pessoa.papeis, papeis);
+      referencias(pessoa.equipamentos, equipamentos);
+    }
+    ids(banco.equipes);
+    for (const dados of banco.equipes) {
+      for (const integrante of criarEquipe(dados).integrantes) {
+        referencias([integrante.pessoa], pessoas);
+        referencias(integrante.papeis, papeis);
+      }
+    }
+    if (!banco.eventos.every((evento) => eventoValido(evento, banco, pessoas, papeis, equipamentos))
+      || new Set(banco.eventos.map(({ revisao }) => revisao.encarnacao)).size !== eventos.size) return true;
+
+    const regras = banco.acl.regras.map((regra) => JSON.stringify(validarRegra(regra)));
+    if (new Set(regras).size !== regras.length) return true;
+    referencias([...ids(banco.conexoesMesa, "mesa"), ...ids(banco.patchesMesa, "mesa")], equipamentos);
+    if (banco.conexoesMesa.some((conexao) => validarParametrosConexaoMesa(conexao).revisao === 0)) return true;
+    for (const patch of banco.patchesMesa) {
+      if (!positivo(patch.revisao)) return true;
+      normalizarRotasPatch(patch.rotas);
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}

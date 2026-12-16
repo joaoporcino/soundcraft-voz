@@ -68,7 +68,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [PERSIST-ACESSO](#persist-acesso) | Persistência de concessões em SQLite | ci | concluido |
 | [PERSIST-EQUIPAMENTOS](#persist-equipamentos) | Persistência de equipamentos e portas | ci | pausado |
 | [PERSIST-EQUIPES](#persist-equipes) | Persistência de equipes | ci | pausado |
-| [PERSIST-EVENTOS](#persist-eventos) | Persistência de eventos e último evento selecionado | ci | proximo |
+| [PERSIST-EVENTOS](#persist-eventos) | Persistência de eventos e último evento selecionado | simulado | proximo |
 | [PERSIST-PESSOAS](#persist-pessoas) | Persistência de pessoas e papéis | ci | pausado |
 
 ### Área harness
@@ -113,7 +113,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [APP-COMPOSICAO](#app-composicao) | Composição da aplicação | fisico | em_andamento |
 | [ESCOLHA-RETORNO-LOCAL](#escolha-retorno-local) | Cadastro de músicos e escolha local de retorno | simulado | bloqueado |
 | [EXECUTOR-MUTE-ENVIO](#executor-mute-envio) | Executor isolado de mute de envio | ci | bloqueado |
-| [GESTAO-CADASTROS-CLI](#gestao-cadastros-cli) | Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI | ci | pausado |
+| [GESTAO-CADASTROS-CLI](#gestao-cadastros-cli) | Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI | simulado | pausado |
 | [INTERFACE-CLI](#interface-cli) | CLI da reconstrução | fisico | em_andamento |
 | [INTERFACE-DISPATCH](#interface-dispatch) | Despachante de operações das interfaces | ci | pausado |
 | [INTERFACE-WEB](#interface-web) | Interface web de operação | proposto | pausado |
@@ -725,7 +725,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** ci / concluido
 - **Depende de:** BANCO-LOCAL-ARQUIVO
 - **Especificação:** [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md)
-- **Código:** [src/integracoes/persistencia-acesso-sqlite.js](../../src/integracoes/persistencia-acesso-sqlite.js)
+- **Código:** [src/integracoes/persistencia-acesso-sqlite.js](../../src/integracoes/persistencia-acesso-sqlite.js), [src/dominio/acesso/regras-acl.js](../../src/dominio/acesso/regras-acl.js)
 - **Testes:** [test/integracoes/persistencia-acesso-sqlite.test.js](../../test/integracoes/persistencia-acesso-sqlite.test.js), [test/interfaces/cli-administracao-acl-e2e.test.js](../../test/interfaces/cli-administracao-acl-e2e.test.js)
 - **Critérios rastreados:** [ADMINISTRACAO-ACL-NA-TRANSACAO](../especificacoes/dominio/acesso/gestao-acesso.md#administra%C3%A7%C3%A3o-local-de-concess%C3%B5es)
 - **Evidências:**
@@ -777,7 +777,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### PERSIST-EVENTOS
 
 - **Título:** Persistência de eventos e último evento selecionado
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** simulado / proximo
 - **Depende de:** BANCO-LOCAL-ARQUIVO, DOMINIO-EVENTOS
 - **Especificação:** [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md), [docs/especificacoes/dominio/eventos/participante-evento.md](../especificacoes/dominio/eventos/participante-evento.md), [docs/especificacoes/dominio/eventos/uso-equipamento-evento.md](../especificacoes/dominio/eventos/uso-equipamento-evento.md), [docs/especificacoes/dominio/eventos/etapa.md](../especificacoes/dominio/eventos/etapa.md), [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md)
 - **Código:** [src/integracoes/persistencia-eventos-sqlite.js](../../src/integracoes/persistencia-eventos-sqlite.js), [src/integracoes/repositorio-etapas-evento-sqlite.js](../../src/integracoes/repositorio-etapas-evento-sqlite.js)
@@ -1296,12 +1296,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### GESTAO-CADASTROS-CLI
 
 - **Título:** Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI
-- **Nível/andamento:** ci / pausado
+- **Nível/andamento:** simulado / pausado
 - **Depende de:** INTERFACE-DISPATCH, BANCO-LOCAL-ARQUIVO
-- **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
-- **Código:** [src/aplicacao/catalogo-gestao-cadastros.js](../../src/aplicacao/catalogo-gestao-cadastros.js), [src/integracoes/exclusao-cadastros-sqlite.js](../../src/integracoes/exclusao-cadastros-sqlite.js), [src/integracoes/inativos-sqlite.js](../../src/integracoes/inativos-sqlite.js)
+- **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md), [docs/especificacoes/aplicacao/cadastro-instalacao.md](../especificacoes/aplicacao/cadastro-instalacao.md)
+- **Código:** [src/aplicacao/catalogo-gestao-cadastros.js](../../src/aplicacao/catalogo-gestao-cadastros.js), [src/integracoes/exclusao-cadastros-sqlite.js](../../src/integracoes/exclusao-cadastros-sqlite.js), [src/integracoes/inativos-sqlite.js](../../src/integracoes/inativos-sqlite.js), [src/integracoes/banco-local-json.js](../../src/integracoes/banco-local-json.js), [src/integracoes/cadastros-json.js](../../src/integracoes/cadastros-json.js), [src/integracoes/eventos-json.js](../../src/integracoes/eventos-json.js), [src/integracoes/acesso-mesa-json.js](../../src/integracoes/acesso-mesa-json.js)
 - **Testes:** [test/interfaces/cli-gestao-cadastros-e2e.test.js](../../test/interfaces/cli-gestao-cadastros-e2e.test.js), [test/interfaces/cli-gestao-executavel-e2e.test.js](../../test/interfaces/cli-gestao-executavel-e2e.test.js), [test/interfaces/cli-gestao-acl-e2e.test.js](../../test/interfaces/cli-gestao-acl-e2e.test.js), [test/aplicacao/perfis-iniciais.test.js](../../test/aplicacao/perfis-iniciais.test.js), [test/interfaces/cli-conexao-mesa-e2e.test.js](../../test/interfaces/cli-conexao-mesa-e2e.test.js), [test/interfaces/cli-administracao-acl-e2e.test.js](../../test/interfaces/cli-administracao-acl-e2e.test.js), [test/interfaces/cli-etapas-evento-e2e.test.js](../../test/interfaces/cli-etapas-evento-e2e.test.js), [test/interfaces/cli-observacao-patch-e2e.test.js](../../test/interfaces/cli-observacao-patch-e2e.test.js)
-- **Critérios rastreados:** [ADMINISTRACAO-DA-CONEXAO-DA-MESA](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [ADMINISTRACAO-DE-CONCESSOES-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [CADASTRO-DE-ETAPAS-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [CONSULTA-DE-PATCH-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial)
+- **Critérios rastreados:** [ADMINISTRACAO-DA-CONEXAO-DA-MESA](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [ADMINISTRACAO-DE-CONCESSOES-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [CADASTRO-DE-ETAPAS-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [CONSULTA-DE-PATCH-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [CADASTROS-E-ACL-NO-JSON](../especificacoes/aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json)
 - **Evidências:**
   - 2026-12-08 — teste_local: 17 operações no catálogo comum com exposição na CLI sobre o banco local em arquivo: cadastrar e consultar dos cinco cadastros, atualizar nome, associar opções, adicionar integrante, selecionar e excluir equipe e evento, persistência após reabertura, recusas sem alterar dados, negação sem operador e código 2; 7 e2e
   - 2026-12-08 — teste_local: Executável soundcraft em subprocesso com SOUNDCRAFT_BANCO e SOUNDCRAFT_OPERADOR: criação explícita do banco, cadastro e consulta em invocações separadas, banco ausente não criado sem SOUNDCRAFT_BANCO_CRIAR, negação sem operador e indisponibilidade sem banco; 3 e2e
@@ -1312,12 +1312,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-09 — teste_local: PU-22: inativar e reativar pessoa e equipamento no lugar de excluir, listas só com ativos, recusa em novos eventos, equipes e associações e preservação dos eventos existentes; a gestão pela CLI deixa de usar a ACL (decisão do usuário); 18 testes de gestão
   - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572))
   - 2026-12-12 — teste_local: ACL e cadastro de etapas passaram pela fachada da CLI em ambiente temporário, com recusas no evento incorreto ou quando sem autorização. (`test/interfaces/cli-etapas-evento-e2e.test.js`)
+  - 2026-12-13 — teste_local: CLI em invocações separadas sobre JSON temporário: cadastro de etapa com escala vazia, recusa sem operador, reabertura, vínculo de canais e retorno por evento. A revisão da ACL, as recusas e a revogação foram conferidas pelo cadastro local. (`test/interfaces/cli-gestao-executavel-e2e.test.js`)
 - **Limitações:**
   - Sem autenticação administrativa: o operador local é confiável (PU-16)
   - Regras da ACL que citam um papel excluído permanecem, pois a ACL referencia o papel por identificador sem chave estrangeira
   - Inativação não bloqueia editar as opções de uma pessoa inativa
-- **Critério de promoção:** CI verde em Windows e Linux com a inativação e a gestão sem ACL
-- **Próximo passo:** Ligar a gestão ao script de instalação; impedir editar as opções de uma pessoa inativa
+  - A CLI lê o JSON de instalação existente. A importação de bases SQLite exige procedimento próprio.
+- **Critério de promoção:** CI em Windows e Linux para os cadastros, a ACL e as revisões no adapter JSON.
+- **Próximo passo:** Validar no CI os fluxos da CLI sobre JSON. Se houver base SQLite a incorporar, definir importação explícita.
 
 ### INTERFACE-CLI
 
@@ -1410,13 +1412,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Cadastro, consulta e edição da instalação em JSON
 - **Nível/andamento:** simulado / bloqueado
 - **Especificação:** [docs/especificacoes/aplicacao/cadastro-instalacao.md](../especificacoes/aplicacao/cadastro-instalacao.md)
-- **Código:** [src/dominio/instalacao/cadastro-instalacao.js](../../src/dominio/instalacao/cadastro-instalacao.js), [src/aplicacao/cadastro-instalacao.js](../../src/aplicacao/cadastro-instalacao.js), [src/aplicacao/composicao-instalacao.js](../../src/aplicacao/composicao-instalacao.js), [src/integracoes/repositorio-instalacao-json.js](../../src/integracoes/repositorio-instalacao-json.js), [src/interfaces/cli-instalacao.js](../../src/interfaces/cli-instalacao.js)
-- **Testes:** [test/interfaces/cli-instalacao-e2e.test.js](../../test/interfaces/cli-instalacao-e2e.test.js)
-- **Critérios rastreados:** [TOPOLOGIA-JSON-PELO-OPERADOR](../especificacoes/aplicacao/cadastro-instalacao.md#edi%C3%A7%C3%B5es-pontuais-pelo-operador), [REGISTRO-E-LEITURA-DA-INSTALACAO](../especificacoes/aplicacao/cadastro-instalacao.md#opera%C3%A7%C3%B5es-locais)
+- **Código:** [src/dominio/instalacao/cadastro-instalacao.js](../../src/dominio/instalacao/cadastro-instalacao.js), [src/aplicacao/cadastro-instalacao.js](../../src/aplicacao/cadastro-instalacao.js), [src/aplicacao/composicao-instalacao.js](../../src/aplicacao/composicao-instalacao.js), [src/integracoes/repositorio-instalacao-json.js](../../src/integracoes/repositorio-instalacao-json.js), [src/interfaces/cli-instalacao.js](../../src/interfaces/cli-instalacao.js), [src/dominio/instalacao/cadastros-locais.js](../../src/dominio/instalacao/cadastros-locais.js)
+- **Testes:** [test/interfaces/cli-instalacao-e2e.test.js](../../test/interfaces/cli-instalacao-e2e.test.js), [test/interfaces/cli-gestao-executavel-e2e.test.js](../../test/interfaces/cli-gestao-executavel-e2e.test.js)
+- **Critérios rastreados:** [TOPOLOGIA-JSON-PELO-OPERADOR](../especificacoes/aplicacao/cadastro-instalacao.md#edi%C3%A7%C3%B5es-pontuais-pelo-operador), [REGISTRO-E-LEITURA-DA-INSTALACAO](../especificacoes/aplicacao/cadastro-instalacao.md#opera%C3%A7%C3%B5es-locais), [DOCUMENTO-COM-CADASTROS-LOCAIS](../especificacoes/aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json)
 - **Evidências:**
   - 2026-12-07 — teste_local: Processos distintos registraram e releram uma instalação fictícia. A CLI recusou JSON inválido, referência a porta inexistente e um dos dois registros concorrentes, preservando o documento vencedor. (`test/interfaces/cli-instalacao-e2e.test.js`)
   - 2026-12-07 — teste_local: A composição registrou, leu e consultou opções usando o mesmo repositório padrão. O teste distinguiu retorno mapeado de retorno pendente e verificou a seleção explícita de outro arquivo. (`test/interfaces/cli-instalacao-e2e.test.js`)
   - 2026-12-12 — teste_local: A CLI editou porta, canais de fonte e mapeamento de retorno em arquivo temporário e preservou conexões e escolha do músico após reabrir. Recusou operador ausente, referência inválida e disputa pela trava sem alterar o arquivo. (`test/interfaces/cli-instalacao-e2e.test.js`)
+  - 2026-12-13 — teste_local: O adapter leu uma instalação anterior à extensão de cadastros e persistiu pessoas e eventos no mesmo documento. Arquivo ausente e operador ausente foram recusados. (`test/interfaces/cli-gestao-executavel-e2e.test.js`)
 - **Limitações:**
   - A porta registra um documento por arquivo. A publicação exclusiva exige suporte a hard links no sistema de arquivos de destino.
 - **Critério de promoção:** Executar no CI em Windows e Linux o registro exclusivo concorrente, a leitura e as edições pontuais, verificando referências e recusa pela CLI.
@@ -1445,6 +1448,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Evidências:**
   - **CONEXAO-CLI-SQLITE-LOCAL** · 2026-12-12 — teste_local: A CLI criou e atualizou a conexão num SQLite v2 temporário, reabriu o banco, leu a mesa por ID em dois endereços loopback e preservou vínculos e concessões. A revisão vencida, o operador ausente e o endereço inválido foram recusados. A falha injetada reverteu tabela e versão da migração. (`test/interfaces/cli-conexao-mesa-e2e.test.js`)
   - **CONEXAO-GUARDA-VERSAO-AJUSTADA** · 2026-12-12 — teste_local: A primeira rodada detectou seis recusas do novo esquema v3 pela guarda antiga do adapter de eventos. A guarda passou a aceitar somente as versões reconhecidas v2 e v3 e os testes de banco passaram, exceto a criação de link simbólico, que exigia permissão do Windows. A suíte completa também detectou que a fixture de v1 ainda tinha uma tabela v3 e esperava o erro de tabelas; a fixture passou a reproduzir v1 e verificar a recusa por versão e a preservação byte a byte. (`test/integracoes/banco-local-sqlite.test.js`)
+  - 2026-12-13 — teste_local: A CLI salvou e releu o endereço em JSON, preservou vínculos e regras da ACL e recusou revisão vencida. (`test/interfaces/cli-conexao-mesa-e2e.test.js`)
 - **Critério de promoção:** Executar o CI em Windows e Linux e conferir cadastro e leitura pelo ID na Ui24R autorizada (PU-01).
 - **Próximo passo:** Usar o cadastro pelo ID em sessão autorizada e associar as evidências ao M1-LEITURA (PU-01).
 
@@ -1460,10 +1464,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Evidências:**
   - 2026-12-13 — teste_local: Pela CLI, revisão sem escrita, recusa por proposta vencida e conflito de revisão do patch ou da conexão, gravação em SQLite, consulta em novo processo e preservação de destinos desconhecidos. Falha injetada desfez a primeira migração. (`test/interfaces/cli-observacao-patch-e2e.test.js`)
   - 2026-12-13 — teste_local: Na suíte concorrente, o teste de rollback não recebeu a recusa esperada. Ele revisava após o primeiro AUX e podia confirmar enquanto novas rotas do dump ainda chegavam. O cenário passou a aguardar as chaves iniciais conhecidas da fixture e a relatar os últimos estados em caso de timeout. (`test/interfaces/cli-observacao-patch-e2e.test.js`)
+  - 2026-12-13 — teste_local: O patch foi relido em novo processo no JSON após confirmação. Conflitos de revisão e trava concorrente preservaram a configuração anterior. (`test/interfaces/cli-observacao-patch-e2e.test.js`)
 - **Limitações:**
   - Origens USB, line, FX e matriz ficam fora do cadastro. A ligação de portas externas da medusa e de pessoas permanece um cadastro próprio.
-- **Critério de promoção:** CI em Windows e Linux com a confirmação, a recusa de propostas vencidas e o rollback da migração.
-- **Próximo passo:** Validar a confirmação e o schema v5 em CI; conferir a interoperabilidade de leitura do patch em sessão autorizada antes de atualizar o cadastro da igreja.
+- **Critério de promoção:** CI Windows e Linux com confirmação, recusa por proposta vencida e preservação do JSON sob disputa de escrita.
+- **Próximo passo:** Validar em CI a confirmação e a recusa no JSON. Conferir a leitura do patch em sessão autorizada.
 
 ### INFRA-ADERENCIA
 

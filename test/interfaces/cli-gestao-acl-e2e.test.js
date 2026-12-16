@@ -3,14 +3,13 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { criarBancoLocalSQLite } from '../../src/integracoes/banco-local-sqlite.js';
+import { criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
 import { executarCli } from '../../src/interfaces/cli-leitura.js';
 
 function preparar(t, operador = 'admin') {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'soundcraft-gestao2-'));
-  const banco = criarBancoLocalSQLite(path.join(dir, 'banco.sqlite'), { criar: true });
+  const banco = criarBancoJsonTeste(path.join(dir, 'banco.json'));
   t.after(() => {
-    banco.fechar();
     try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* handles do Windows */ }
   });
   async function cli(...argv) {
@@ -45,11 +44,13 @@ test('papel: consultar, listar, atualizar e excluir removendo-o de opções, equ
   assert.deepEqual((await c.cli('equipe', 'consultar', '--id', 'lv')).resultado.equipe.integrantes[0].papeis, []);
   assert.deepEqual((await c.cli('evento', 'consultar', '--id', 'ev')).resultado.evento.participantes[0].papeis, []);
   assert.equal((await c.cli('papel', 'excluir', '--id', 'baixo')).resultado.estado, 'nao_encontrado');
-  assert.equal(c.banco.db.prepare('PRAGMA foreign_key_check').all().length, 0);
+  assert.equal(c.banco.pessoas.consultarPapel('baixo'), undefined);
 });
 
 test('porta de equipamento e remoção isolada de participante e de uso em evento', async (t) => {
   const c = preparar(t);
+  const mesa = await c.cli('equipamento', 'atualizar-porta', '--id', 'mesa-topologia', '--porta', 'entrada-1', '--nome', 'Entrada');
+  assert.deepEqual(mesa.resultado.equipamento.portas, [{ codigo: 'entrada-1', nome: 'Entrada' }]);
   await c.cli('pessoa', 'cadastrar', '--id', 'ana', '--nome', 'Ana');
   await c.cli('pessoa', 'cadastrar', '--id', 'bia', '--nome', 'Bia');
   await c.cli('equipamento', 'cadastrar', '--id', 'mic1', '--tipo', 'entrada', '--nome', 'Mic', '--porta', 'p1', '--funcao-audio', 'entrada');

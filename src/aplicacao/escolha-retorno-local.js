@@ -40,10 +40,11 @@ export function escolherRetornoLocal(repositorio, { musico, equipamento, medusa,
   return atualizarCadastro(repositorio, (cadastro) => {
     const recusar = (estado) => ({ resultado: { estado } });
     if (!(cadastro.musicos ?? []).some(({ id }) => id === musico)) return recusar("musico_nao_cadastrado");
-    if (!cadastro.fontesNoMixer.some((fonte) => fonte.equipamento === equipamento)) {
+    const inativos = cadastro.cadastros?.equipamentosInativos ?? [];
+    if (inativos.includes(equipamento) || !cadastro.fontesNoMixer.some((fonte) => fonte.equipamento === equipamento)) {
       return recusar("equipamento_indisponivel");
     }
-    if (!localizarRetornoCadastrado(cadastro, escolha)) return recusar("retorno_indisponivel");
+    if (inativos.includes(medusa) || !localizarRetornoCadastrado(cadastro, escolha)) return recusar("retorno_indisponivel");
     const escolhas = cadastro.escolhasRetorno ?? [];
     if (retornoEmUso(cadastro, escolha, escolhas)) return recusar("retorno_em_uso");
 

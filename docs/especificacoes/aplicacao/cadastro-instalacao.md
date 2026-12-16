@@ -2,13 +2,13 @@
 nome: "Cadastro local da instalação"
 resumo: "Contrato de registro e consulta da topologia cadastrada da instalação em repositório JSON."
 status: "em_construcao"
-ultima_alteracao: "2026-12-12"
+ultima_alteracao: "2026-12-13"
 links_referencia: ["../dominio/instalacao/conexao-portas.md", "../dominio/mesa/roteamento-mesa.md", "../interfaces/cli/especificacao.md"]
 ---
 
 ## Situação atual
 
-- Entregas: CADASTRO-INSTALACAO-JSON
+- Entregas: CADASTRO-INSTALACAO-JSON, GESTAO-CADASTROS-CLI
 
 # Cadastro local da instalação
 
@@ -34,6 +34,7 @@ Registrar e consultar um levantamento de instalação, incluindo mesa, equipamen
     {"nome": "retornosDeOuvido", "tipo": "lista", "restricoes": "Obrigatória. Cada item referencia uma medusa e uma via existente. O par medusa e via é único. saidaLogicaMesa e portaFisicaMesa referenciam saídas da mesa ou são nulas quando desconhecidas."},
     {"nome": "musicos", "tipo": "lista", "restricoes": "Opcional. Pessoas cadastradas localmente. Ausência equivale a lista vazia."},
     {"nome": "escolhasRetorno", "tipo": "lista", "restricoes": "Opcional. Escolha atual de equipamento e via por músico. Ausência equivale a lista vazia."},
+    {"nome": "cadastros", "tipo": "objeto", "restricoes": "Opcional. Extensão soundcraft.cadastros_locais.v1. Ausência equivale a cadastros vazios."},
     {"nome": "referencias", "tipo": "objeto", "restricoes": "Opcional. Informações documentais fornecidas pelo operador."},
     {"nome": "pendencias", "tipo": "lista", "restricoes": "Opcional. Itens com assunto e confirmar em texto."}
   ],
@@ -69,8 +70,43 @@ A edição lê a versão mais recente do documento sob a trava de escrita, valid
 
 O sucesso retorna `estado: atualizado` e o item atualizado. Alvo inexistente retorna `nao_encontrado`. Campos incompatíveis ou sem alteração solicitada retornam `alteracao_invalida`. Referência ou cadastro inválido retorna `cadastro_invalido` com o campo recusado. A disputa pela trava retorna `repositorio_ocupado`. Nenhuma recusa publica a alteração.
 
+## Cadastros e ACL no JSON
+
+O executável usa o adapter JSON para instalações, pessoas, papéis, equipes, equipamentos, eventos, etapas, conexões, patch e ACL. `SOUNDCRAFT_BANCO` seleciona um JSON de instalação existente. Sem a variável, a composição usa `dados/instalacao.local.json`. A abertura e a consulta não criam arquivos. O operador local continua vindo de `SOUNDCRAFT_OPERADOR`.
+
+```json
+{
+  "formato": "soundcraft.entidade.v1",
+  "id": "modelo.cadastros_locais_json",
+  "estado": "proposto",
+  "fonte": "docs/especificacoes/aplicacao/cadastro-instalacao.md",
+  "campos": [
+    {"nome": "formato", "tipo": "texto", "restricoes": "Obrigatório. Valor soundcraft.cadastros_locais.v1."},
+    {"nome": "pessoas", "tipo": "lista", "restricoes": "Obrigatória. Pessoas por ID único, com opções que referenciam papéis e equipamentos da instalação."},
+    {"nome": "papeis", "tipo": "lista", "restricoes": "Obrigatória. Papéis por ID único."},
+    {"nome": "equipes", "tipo": "lista", "restricoes": "Obrigatória. Equipes por ID único. Integrantes e opções de papel referenciam os catálogos da instalação."},
+    {"nome": "pessoasInativas", "tipo": "lista", "restricoes": "Obrigatória. IDs de pessoas inativas."},
+    {"nome": "equipamentosInativos", "tipo": "lista", "restricoes": "Obrigatória. IDs de equipamentos inativos no catálogo da topologia."},
+    {"nome": "eventos", "tipo": "lista", "restricoes": "Obrigatória. Cada evento tem ID único, participantes, usosEquipamento, etapas e revisao com encarnacao positiva e contador não negativo."},
+    {"nome": "ultimaEncarnacao", "tipo": "inteiro", "restricoes": "Contador não negativo da última encarnação atribuída a um evento."},
+    {"nome": "ultimoEvento", "tipo": "texto ou nulo", "restricoes": "ID do último evento selecionado ou nulo."},
+    {"nome": "acl", "tipo": "objeto", "restricoes": "Revisão não negativa e regras com papel, contexto, permissão e escopo."},
+    {"nome": "conexoesMesa", "tipo": "lista", "restricoes": "Obrigatória. Conexões revisionadas por ID de mesa único."},
+    {"nome": "patchesMesa", "tipo": "lista", "restricoes": "Obrigatória. Patches revisionados por ID de mesa único."}
+  ],
+  "referencias_entidades": ["modelo.cadastro_instalacao", "modelo.evento"]
+}
+```
+
+`evento adicionar-participante --retorno-digital N` registra o número de retorno informado na escala. `evento adicionar-equipamento --canal N` registra o canal informado no uso. Os valores são inteiros positivos. Use o mesmo `--canal` ao remover o uso. Essas atribuições pertencem ao evento e não alteram o roteamento da instalação.
+
+`equipamento consultar` usa o catálogo existente da instalação. Portas do levantamento podem ter apenas a descrição `tipo`. A função de áudio é exibida quando cadastrada. O operador pode cadastrá-la com `equipamento atualizar-porta --funcao-audio`.
+
+As revisões de evento, ACL, conexão e patch são comparadas sob a trava antes da gravação. A administração da ACL exige o papel administrador no evento selecionado. A recuperação desse papel é reservada ao instalador. Ao excluir um evento sem etapas, o adapter retira suas concessões e avança a revisão da ACL se havia regras para o evento. Inativar um equipamento retira suas fontes e vias das opções para novas escolhas de retorno.
+
 ## Critérios de aceite
 
 - Registrar e ler pelo executável com o mesmo repositório e obter o cadastro de volta, incluindo referências e pendências.
 - Recusar documento malformado, referência inexistente e cadastro duplicado. Dois registros concorrentes ao mesmo destino publicam um único documento completo.
 - Registrar e consultar opções sem informar repositório em cada comando. A consulta resolve as fontes a partir dos equipamentos e distingue um retorno mapeado de outro com patch pendente.
+- Criar cadastros pela CLI, reabrir o JSON e recuperar os registros. Verificar recusa de acesso, revisão vencida e preservação da topologia.

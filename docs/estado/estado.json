@@ -1440,7 +1440,8 @@
         "docs/especificacoes/dominio/acesso/gestao-acesso.md"
       ],
       "codigo": [
-        "src/integracoes/persistencia-acesso-sqlite.js"
+        "src/integracoes/persistencia-acesso-sqlite.js",
+        "src/dominio/acesso/regras-acl.js"
       ],
       "testes": [
         "test/integracoes/persistencia-acesso-sqlite.test.js",
@@ -1480,16 +1481,17 @@
           "id": "ADMINISTRACAO-ACL-NA-TRANSACAO",
           "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#administração-local-de-concessões",
           "codigo": [
-            "src/integracoes/persistencia-acesso-sqlite.js"
+            "src/integracoes/persistencia-acesso-sqlite.js",
+            "src/dominio/acesso/regras-acl.js"
           ],
           "testes": [
             {
-              "arquivo": "test/interfaces/cli-administracao-acl-e2e.test.js",
-              "cenario": "CLI administra concessão no evento atual e preserva revisão, escopo e revogação após reabrir"
+              "arquivo": "test/integracoes/persistencia-acesso-sqlite.test.js",
+              "cenario": "concessão e revogação avançam revisão somente quando mudam a política"
             },
             {
-              "arquivo": "test/interfaces/cli-administracao-acl-e2e.test.js",
-              "cenario": "CLI protege a autoridade administrativa e o instalador recupera o evento sem administrador ativo"
+              "arquivo": "test/integracoes/persistencia-acesso-sqlite.test.js",
+              "cenario": "falha ao avançar revisão desfaz concessão na mesma transação"
             }
           ]
         }
@@ -1509,10 +1511,12 @@
         "src/aplicacao/cadastro-instalacao.js",
         "src/aplicacao/composicao-instalacao.js",
         "src/integracoes/repositorio-instalacao-json.js",
-        "src/interfaces/cli-instalacao.js"
+        "src/interfaces/cli-instalacao.js",
+        "src/dominio/instalacao/cadastros-locais.js"
       ],
       "testes": [
-        "test/interfaces/cli-instalacao-e2e.test.js"
+        "test/interfaces/cli-instalacao-e2e.test.js",
+        "test/interfaces/cli-gestao-executavel-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -1532,6 +1536,12 @@
           "data": "2026-12-12",
           "descricao": "A CLI editou porta, canais de fonte e mapeamento de retorno em arquivo temporário e preservou conexões e escolha do músico após reabrir. Recusou operador ausente, referência inválida e disputa pela trava sem alterar o arquivo.",
           "ref": "test/interfaces/cli-instalacao-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-13",
+          "descricao": "O adapter leu uma instalação anterior à extensão de cadastros e persistiu pessoas e eventos no mesmo documento. Arquivo ausente e operador ausente foram recusados.",
+          "ref": "test/interfaces/cli-gestao-executavel-e2e.test.js"
         }
       ],
       "limitacoes": [
@@ -1578,6 +1588,26 @@
             {
               "arquivo": "test/interfaces/cli-instalacao-e2e.test.js",
               "cenario": "executável registra e lê o cadastro em JSON por processos distintos"
+            }
+          ]
+        },
+        {
+          "id": "DOCUMENTO-COM-CADASTROS-LOCAIS",
+          "secao": "docs/especificacoes/aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json",
+          "codigo": [
+            "src/dominio/instalacao/cadastro-instalacao.js",
+            "src/dominio/instalacao/cadastros-locais.js",
+            "src/aplicacao/composicao-instalacao.js",
+            "src/integracoes/repositorio-instalacao-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-gestao-executavel-e2e.test.js",
+              "cenario": "o executável cadastra e consulta pessoas no JSON em invocações separadas"
+            },
+            {
+              "arquivo": "test/interfaces/cli-gestao-executavel-e2e.test.js",
+              "cenario": "uma escrita recusa o JSON ausente sem criar um arquivo"
             }
           ]
         }
@@ -1696,10 +1726,6 @@
           "testes": [
             {
               "arquivo": "test/interfaces/cli-conexao-mesa-e2e.test.js",
-              "cenario": "CLI persiste a conexão da mesa, lê pelo ID e preserva vínculos e ACL depois da troca do endereço"
-            },
-            {
-              "arquivo": "test/interfaces/cli-conexao-mesa-e2e.test.js",
               "cenario": "falha durante migração da conexão desfaz versão e tabela sem alterar o equipamento"
             }
           ]
@@ -1729,8 +1755,8 @@
           ],
           "testes": [
             {
-              "arquivo": "test/interfaces/cli-observacao-patch-e2e.test.js",
-              "cenario": "falha na gravação do patch reverte a migração e mantém a configuração anterior"
+              "arquivo": "test/integracoes/banco-local-sqlite.test.js",
+              "cenario": "falha ao gravar patch desfaz a migração SQLite e preserva a conexão"
             }
           ]
         }
@@ -1924,7 +1950,7 @@
       "id": "PERSIST-EVENTOS",
       "titulo": "Persistência de eventos e último evento selecionado",
       "area": "persistencia",
-      "nivel": "ci",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "BANCO-LOCAL-ARQUIVO",
@@ -2889,7 +2915,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-observacao-patch-e2e.test.js",
-              "cenario": "patch revisado só é salvo após confirmação atual e preserva rotas desconhecidas no SQLite"
+              "cenario": "patch revisado só é salvo após confirmação atual e preserva rotas desconhecidas no JSON"
             }
           ]
         }
@@ -5797,7 +5823,7 @@
       "id": "GESTAO-CADASTROS-CLI",
       "titulo": "Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI",
       "area": "interfaces",
-      "nivel": "ci",
+      "nivel": "simulado",
       "andamento": "pausado",
       "depende_de": [
         "INTERFACE-DISPATCH",
@@ -5805,12 +5831,17 @@
       ],
       "spec": [
         "docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md",
-        "docs/especificacoes/interfaces/cli/especificacao.md"
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/aplicacao/cadastro-instalacao.md"
       ],
       "codigo": [
         "src/aplicacao/catalogo-gestao-cadastros.js",
         "src/integracoes/exclusao-cadastros-sqlite.js",
-        "src/integracoes/inativos-sqlite.js"
+        "src/integracoes/inativos-sqlite.js",
+        "src/integracoes/banco-local-json.js",
+        "src/integracoes/cadastros-json.js",
+        "src/integracoes/eventos-json.js",
+        "src/integracoes/acesso-mesa-json.js"
       ],
       "testes": [
         "test/interfaces/cli-gestao-cadastros-e2e.test.js",
@@ -5870,16 +5901,25 @@
           "data": "2026-12-12",
           "descricao": "ACL e cadastro de etapas passaram pela fachada da CLI em ambiente temporário, com recusas no evento incorreto ou quando sem autorização.",
           "ref": "test/interfaces/cli-etapas-evento-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-13",
+          "descricao": "CLI em invocações separadas sobre JSON temporário: cadastro de etapa com escala vazia, recusa sem operador, reabertura, vínculo de canais e retorno por evento. A revisão da ACL, as recusas e a revogação foram conferidas pelo cadastro local.",
+          "ref": "test/interfaces/cli-gestao-executavel-e2e.test.js"
         }
       ],
       "limitacoes": [
         "Sem autenticação administrativa: o operador local é confiável (PU-16)",
         "Regras da ACL que citam um papel excluído permanecem, pois a ACL referencia o papel por identificador sem chave estrangeira",
-        "Inativação não bloqueia editar as opções de uma pessoa inativa"
+        "Inativação não bloqueia editar as opções de uma pessoa inativa",
+        "A CLI lê o JSON de instalação existente. A importação de bases SQLite exige procedimento próprio."
       ],
-      "criterio_promocao": "CI verde em Windows e Linux com a inativação e a gestão sem ACL",
-      "proximo_passo": "Ligar a gestão ao script de instalação; impedir editar as opções de uma pessoa inativa",
-      "pendencias_usuario": [],
+      "criterio_promocao": "CI em Windows e Linux para os cadastros, a ACL e as revisões no adapter JSON.",
+      "proximo_passo": "Validar no CI os fluxos da CLI sobre JSON. Se houver base SQLite a incorporar, definir importação explícita.",
+      "pendencias_usuario": [
+        "PU-25"
+      ],
       "rastreabilidade": [
         {
           "id": "ADMINISTRACAO-DA-CONEXAO-DA-MESA",
@@ -5929,6 +5969,10 @@
             {
               "arquivo": "test/interfaces/cli-etapas-evento-e2e.test.js",
               "cenario": "falha na revisão da etapa desfaz migração e escrita do cadastro"
+            },
+            {
+              "arquivo": "test/interfaces/cli-gestao-executavel-e2e.test.js",
+              "cenario": "operador local cadastra etapa em evento com escala vazia e escrita sem operador é negada"
             }
           ]
         },
@@ -5941,7 +5985,44 @@
           "testes": [
             {
               "arquivo": "test/interfaces/cli-observacao-patch-e2e.test.js",
-              "cenario": "patch revisado só é salvo após confirmação atual e preserva rotas desconhecidas no SQLite"
+              "cenario": "patch revisado só é salvo após confirmação atual e preserva rotas desconhecidas no JSON"
+            }
+          ]
+        },
+        {
+          "id": "CADASTROS-E-ACL-NO-JSON",
+          "secao": "docs/especificacoes/aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json",
+          "codigo": [
+            "src/aplicacao/catalogo-gestao-cadastros.js",
+            "src/integracoes/banco-local-json.js",
+            "src/integracoes/cadastros-json.js",
+            "src/integracoes/eventos-json.js",
+            "src/integracoes/acesso-mesa-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-gestao-executavel-e2e.test.js",
+              "cenario": "o executável cadastra e consulta pessoas no JSON em invocações separadas"
+            },
+            {
+              "arquivo": "test/interfaces/cli-gestao-executavel-e2e.test.js",
+              "cenario": "sem operador a gestão é negada e o JSON permanece intacto"
+            },
+            {
+              "arquivo": "test/interfaces/cli-gestao-cadastros-e2e.test.js",
+              "cenario": "evento completo: vários participantes e usos de equipamento, com recusas"
+            },
+            {
+              "arquivo": "test/interfaces/cli-administracao-acl-e2e.test.js",
+              "cenario": "CLI administra concessão no evento atual e preserva revisão, escopo e revogação após reabrir"
+            },
+            {
+              "arquivo": "test/interfaces/cli-gestao-cadastros-e2e.test.js",
+              "cenario": "listar, atualizar completo e remover vínculos"
+            },
+            {
+              "arquivo": "test/interfaces/cli-gestao-acl-e2e.test.js",
+              "cenario": "porta de equipamento e remoção isolada de participante e de uso em evento"
             }
           ]
         }
@@ -6008,6 +6089,12 @@
           "tipo": "teste_local",
           "descricao": "A primeira rodada detectou seis recusas do novo esquema v3 pela guarda antiga do adapter de eventos. A guarda passou a aceitar somente as versões reconhecidas v2 e v3 e os testes de banco passaram, exceto a criação de link simbólico, que exigia permissão do Windows. A suíte completa também detectou que a fixture de v1 ainda tinha uma tabela v3 e esperava o erro de tabelas; a fixture passou a reproduzir v1 e verificar a recusa por versão e a preservação byte a byte.",
           "ref": "test/integracoes/banco-local-sqlite.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-13",
+          "descricao": "A CLI salvou e releu o endereço em JSON, preservou vínculos e regras da ACL e recusou revisão vencida.",
+          "ref": "test/interfaces/cli-conexao-mesa-e2e.test.js"
         }
       ],
       "criterio_promocao": "Executar o CI em Windows e Linux e conferir cadastro e leitura pelo ID na Ui24R autorizada (PU-01).",
@@ -6089,7 +6176,7 @@
         "docs/especificacoes/dominio/mesa/roteamento-mesa.md",
         "docs/especificacoes/interfaces/cli/especificacao.md"
       ],
-      "proximo_passo": "Validar a confirmação e o schema v5 em CI; conferir a interoperabilidade de leitura do patch em sessão autorizada antes de atualizar o cadastro da igreja.",
+      "proximo_passo": "Validar em CI a confirmação e a recusa no JSON. Conferir a leitura do patch em sessão autorizada.",
       "codigo": [
         "src/dominio/mesa/patch-mesa.js",
         "src/integracoes/repositorio-patch-mesa-sqlite.js",
@@ -6107,12 +6194,18 @@
           "data": "2026-12-13",
           "descricao": "Na suíte concorrente, o teste de rollback não recebeu a recusa esperada. Ele revisava após o primeiro AUX e podia confirmar enquanto novas rotas do dump ainda chegavam. O cenário passou a aguardar as chaves iniciais conhecidas da fixture e a relatar os últimos estados em caso de timeout.",
           "ref": "test/interfaces/cli-observacao-patch-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-13",
+          "descricao": "O patch foi relido em novo processo no JSON após confirmação. Conflitos de revisão e trava concorrente preservaram a configuração anterior.",
+          "ref": "test/interfaces/cli-observacao-patch-e2e.test.js"
         }
       ],
       "limitacoes": [
         "Origens USB, line, FX e matriz ficam fora do cadastro. A ligação de portas externas da medusa e de pessoas permanece um cadastro próprio."
       ],
-      "criterio_promocao": "CI em Windows e Linux com a confirmação, a recusa de propostas vencidas e o rollback da migração.",
+      "criterio_promocao": "CI Windows e Linux com confirmação, recusa por proposta vencida e preservação do JSON sob disputa de escrita.",
       "testes": [
         "test/interfaces/cli-observacao-patch-e2e.test.js"
       ],
@@ -6128,11 +6221,11 @@
           "testes": [
             {
               "arquivo": "test/interfaces/cli-observacao-patch-e2e.test.js",
-              "cenario": "patch revisado só é salvo após confirmação atual e preserva rotas desconhecidas no SQLite"
+              "cenario": "patch revisado só é salvo após confirmação atual e preserva rotas desconhecidas no JSON"
             },
             {
               "arquivo": "test/interfaces/cli-observacao-patch-e2e.test.js",
-              "cenario": "falha na gravação do patch reverte a migração e mantém a configuração anterior"
+              "cenario": "disputa pela gravação do patch preserva a configuração anterior"
             }
           ]
         }
@@ -6317,7 +6410,15 @@
       "titulo": "Identidade e remoção no cadastro inicial de etapas",
       "descricao": "Confirmar ID por evento, nome obrigatório, revisão para editar e exclusão apenas sem vínculos ou uso.",
       "estado": "resolvida",
-      "resolucao": "O usuário aprovou o cadastro inicial em 12/12/2026. A ativação e suas falhas continuam vinculadas à PU-08."
+      "resolucao": "O usuário aprovou o cadastro inicial em 12/12/2026. Em 13/12/2026, confirmou que o cadastro de etapas usa a autoridade administrativa local da CLI, inclusive com a escala do evento vazia. A ativação segue a PU-08."
+    },
+    {
+      "id": "PU-25",
+      "tipo": "decisao",
+      "titulo": "Adapter único de cadastro da CLI",
+      "descricao": "Definir o repositório operacional dos cadastros e da ACL da CLI.",
+      "estado": "resolvida",
+      "resolucao": "Em 13/12/2026, o usuário escolheu um único adapter sobre o JSON atual da instalação para todos os cadastros da CLI e a ACL."
     }
   ]
 }
