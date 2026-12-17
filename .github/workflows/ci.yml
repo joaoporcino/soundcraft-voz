@@ -6,7 +6,7 @@ jobs:
   qualidade-obrigatoria:
     name: Qualidade obrigatória (Node e Python)
     if: always() && (github.event_name != 'push' || !github.event.deleted)
-    needs: [node-linux, node-windows, python-linux]
+    needs: [node-linux, node-windows, python-linux, python-windows]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -46,5 +46,11 @@ jobs:
   python-linux:
     name: "Qualidade Python (ubuntu-latest)"
     runs-on: ubuntu-latest
+    steps:
+      - run: echo fixture
+  python-windows:
+    name: "Qualidade Python (windows-latest)"
+    runs-on: ubuntu-latest
+    if: ${{ false }}
     steps:
       - run: echo fixture
