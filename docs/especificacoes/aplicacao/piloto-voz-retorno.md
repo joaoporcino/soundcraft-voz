@@ -173,6 +173,8 @@ Para `registro consultar`, o operador precisa do papel administrador e da conces
 
 No mesmo processo, instâncias do repositório enfileiram a inicialização, a gravação e a consulta por caminho resolvido do JSONL, sem distinção de caixa no Windows. Cada operação espera a anterior liberar a trava antes de tentar obtê-la. Uma falha chega ao chamador e libera a fila para a próxima operação. A trava de arquivo continua coordenando processos distintos.
 
+Se uma escrita deixar um final incompleto depois da inicialização, a próxima gravação valida as linhas completas sob a trava e substitui atomicamente o arquivo pelos pedidos preservados e pelo novo pedido. Uma linha completa inválida impede a recuperação e preserva todos os bytes. Enquanto o final estiver incompleto, uma consulta já inicializada recusa a leitura.
+
 ### Registro por pedido simulado
 
 A composição entrega à porta de registro um evento por frase na ordem de conclusão. Informa origem simulada, data e hora, duração, resultado e, quando disponíveis, motivo da falha, pessoa configurada, intenção, fonte local, AUX e níveis anterior e posterior. Frase, áudio, resposta bruta do provedor e credenciais ficam fora do evento. Se a porta falhar, a composição informa a falha junto ao resultado do comando sem repeti-lo.

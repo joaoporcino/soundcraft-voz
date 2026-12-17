@@ -76,6 +76,26 @@ export function criarRepositorioRegistroJsonl({ caminho, agora = Date.now }) {
     }
   }
 
+  async function anexarLinha(linha) {
+    const destino = await open(arquivo, "a+", 0o600);
+    try {
+      const { size } = await destino.stat();
+      if (size > 0) {
+        const ultimo = Buffer.alloc(1);
+        await destino.read(ultimo, 0, 1, size - 1);
+        if (ultimo[0] !== 10) return false;
+      }
+      try {
+        await destino.appendFile(linha, "utf8");
+        await destino.sync();
+      } catch (erro) {
+        await destino.truncate(size);
+        throw erro;
+      }
+      return true;
+    } finally { await destino.close(); }
+  }
+
   function iniciar() {
     inicializacao ??= comTrava(async () => {
       const limite = agora() - RETENCAO_MS;
@@ -90,25 +110,13 @@ export function criarRepositorioRegistroJsonl({ caminho, agora = Date.now }) {
   return Object.freeze({
     iniciar,
     async registrar(dados) {
-      const linha = JSON.stringify(criarRegistroOperacional(dados)) + "\n";
+      const registro = criarRegistroOperacional(dados);
+      const linha = JSON.stringify(registro) + "\n";
       await iniciar();
       await comTrava(async () => {
-        const destino = await open(arquivo, "a+", 0o600);
-        try {
-          const { size } = await destino.stat();
-          if (size > 0) {
-            const ultimo = Buffer.alloc(1);
-            await destino.read(ultimo, 0, 1, size - 1);
-            if (ultimo[0] !== 10) throw new Error("escrita_anterior_incompleta");
-          }
-          try {
-            await destino.appendFile(linha, "utf8");
-            await destino.sync();
-          } catch (erro) {
-            await destino.truncate(size);
-            throw erro;
-          }
-        } finally { await destino.close(); }
+        if (await anexarLinha(linha)) return;
+        const { registros } = await ler();
+        await substituir([...registros, registro]);
       });
     },
     async consultar({ evento, pedido, resultado, de, ate }) {

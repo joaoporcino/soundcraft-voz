@@ -6683,6 +6683,14 @@
             {
               "arquivo": "test/integracoes/registro-piloto-jsonl.test.js",
               "cenario": "trava existente preserva dados e permite tentar nova inicialização após a liberação"
+            },
+            {
+              "arquivo": "test/integracoes/registro-piloto-jsonl.test.js",
+              "cenario": "gravação após inicialização recupera só o fim interrompido e preserva os pedidos completos"
+            },
+            {
+              "arquivo": "test/integracoes/registro-piloto-jsonl.test.js",
+              "cenario": "gravação após inicialização recusa linha completa inválida e preserva o arquivo"
             }
           ]
         },
@@ -6791,6 +6799,12 @@
           "data": "2026-12-17",
           "ref": "test/integracoes/registro-piloto-jsonl.test.js",
           "descricao": "No Windows, o novo teste observou uma tentativa de abrir a trava já ocupada na revisão anterior. Com fila por arquivo, a segunda instância aguardou, preservou os registros e avançou após falha de outra operação. Os seis testes do adapter e 12 repetições dos três cenários de concorrência e recuperação passaram."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-17",
+          "ref": "test/integracoes/registro-piloto-jsonl.test.js",
+          "descricao": "Sobre a main 1910f55, um final parcial após inicialização fez duas gravações sucessivas falharem com escrita_anterior_incompleta. A regressão confirmou recuperação sob a trava, preservação dos pedidos completos, gravação dos pedidos seguintes e recusa sem alterar bytes quando uma linha completa é inválida. Os 13 cenários do adapter e da CLI passaram localmente."
         },
         {
           "tipo": "ci",

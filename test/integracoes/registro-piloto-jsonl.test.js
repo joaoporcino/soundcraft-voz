@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import fs, { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import fs, { appendFile, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -110,6 +110,29 @@ test("uma falha local libera a fila para a próxima instância", async (t) => {
     repo.registrar(dados("valido")),
   ]);
   assert.deepEqual((await repo.consultar(criterios)).map((r) => r.pedido_id), ["valido"]);
+});
+
+test("gravação após inicialização recupera só o fim interrompido e preserva os pedidos completos", async (t) => {
+  const { caminho, repo } = await preparar(t);
+  await repo.registrar(dados("anterior"));
+  await appendFile(caminho, '{"interrompido":');
+  await assert.rejects(repo.consultar(criterios), { message: "escrita_anterior_incompleta" });
+
+  await repo.registrar(dados("posterior"));
+  await repo.registrar(dados("seguinte"));
+
+  assert.deepEqual((await repo.consultar(criterios)).map((r) => r.pedido_id), ["anterior", "posterior", "seguinte"]);
+  assert.equal(await readFile(caminho, "utf8"), ["anterior", "posterior", "seguinte"].map((id) => linha(dados(id))).join(""));
+});
+
+test("gravação após inicialização recusa linha completa inválida e preserva o arquivo", async (t) => {
+  const { caminho, repo } = await preparar(t);
+  await repo.registrar(dados("anterior"));
+  const corrompido = linha(dados("anterior")) + 'invalida\n{"interrompido":';
+  await appendFile(caminho, 'invalida\n{"interrompido":');
+
+  await assert.rejects(repo.registrar(dados("recusado")), SyntaxError);
+  assert.equal(await readFile(caminho, "utf8"), corrompido);
 });
 
 test("trava existente preserva dados e permite tentar nova inicialização após a liberação", async (t) => {
