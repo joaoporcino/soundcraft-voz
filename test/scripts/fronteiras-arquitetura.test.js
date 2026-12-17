@@ -1,9 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readdir, readFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, rmdir, writeFile } from "node:fs/promises";
 import { ESLint } from "eslint";
-import { ESCRITA_MESA, EXCECOES, NAO_CLASSIFICADOS } from "../../scripts/regras-fronteiras.js";
+import { ESCRITA_MESA, EXCECOES, listarDependenciasProcessoAusentes, NAO_CLASSIFICADOS } from "../../scripts/regras-fronteiras.js";
+import { analisarFonteJS, lerArvoreJS } from "../../scripts/analisar-fronteiras.js";
 
 const eslint = new ESLint({ cwd: fileURLToPath(new URL("../../", import.meta.url)) });
 const dominio = "src/dominio/mesa/fixture.js";
@@ -62,7 +65,8 @@ test("cada exceção de fronteira libera só o import nomeado e ainda ocorre no 
   for (const { arquivo, importa, motivo } of EXCECOES) {
     assert.ok(motivo.trim(), `exceção sem motivo: ${arquivo}`);
     const fonte = await readFile(new URL(`../../src/${arquivo}`, import.meta.url), "utf8");
-    assert.ok(fonte.includes(`"${importa}"`) || fonte.includes(`'${importa}'`), `exceção obsoleta: ${arquivo} já não importa ${importa}; retire-a de EXCECOES`);
+    assert.ok(analisarFonteJS(fonte, { arquivo }).referencias.includes(importa),
+      `exceção obsoleta: ${arquivo} já não importa ${importa}; retire-a de EXCECOES`);
     assert.deepEqual(await erros(`src/${arquivo}`, `export * from "${importa}"`), []);
     assert.deepEqual(await erros(`src/${arquivo}`, 'export * from "../../interfaces/cli-leitura.js"'), [regra]);
   }
@@ -79,7 +83,8 @@ test("cada módulo não classificado ainda existe e ainda importa integrações"
   for (const arquivo of NAO_CLASSIFICADOS) {
     assert.ok(arquivo.startsWith("aplicacao/") && !arquivo.startsWith("aplicacao/composicao-"), `fora da aplicação ou já composição: ${arquivo}`);
     const fonte = await readFile(new URL(`../../src/${arquivo}`, import.meta.url), "utf8");
-    assert.match(fonte, /from\s+["'](?:\.\.\/)+integracoes\//,`${arquivo} já não importa integrações; retire-o de NAO_CLASSIFICADOS`);
+    assert.ok(analisarFonteJS(fonte, { arquivo }).referencias.some((ref) => /^(?:\.\.\/)+integracoes\//.test(ref)),
+      `${arquivo} já não importa integrações; retire-o de NAO_CLASSIFICADOS`);
     assert.deepEqual(await erros(`src/${arquivo}`, 'export * from "../integracoes/configuracao-piloto.js"'), []);
     assert.deepEqual(await erros(`src/${arquivo}`, 'export * from "../interfaces/cli-leitura.js"'), [regra]);
   }
@@ -90,12 +95,75 @@ test("adapter de escrita na mesa só é importado por outro adapter de escrita o
   assert.deepEqual(await erros(composicao, `export * from "${mute}"`), []);
   assert.deepEqual(await erros("src/integracoes/adapters/soundcraft-ui-controle-retorno.js", 'export * from "./soundcraft-ui-fader-envio.js"'), []);
   assert.deepEqual(await erros(interfaceCli, `export * from "${mute}"`), [regra]);
+  assert.deepEqual(await erros(interfaceCli, `export { enviarMuteCanalSoundcraft as outroNome } from "${mute}"`), [regra]);
   assert.deepEqual(await erros(`src/${NAO_CLASSIFICADOS[0]}`, `export * from "${mute}"`), [regra]);
   assert.deepEqual(await erros("src/aplicacao/casos-de-uso/mesa/fixture.js", 'export * from "../../../integracoes/adapters/soundcraft-ui-mute.js"'), [regra]);
   assert.deepEqual(await erros("src/integracoes/adapters/soundcraft-ui-topologia.js", 'export * from "./soundcraft-ui-mute.js"'), [regra]);
 });
 
-const CHAMADA_ESCRITA = /\.(?:setFaderLevel|setFaderLevelDB|setMute|setSolo|setPan|setGain|mute|unmute|toggleMute|changeFaderLevel|fadeTo|fadeToDB)\(|["']set(?:FaderLevel|FaderLevelDB|Mute|Solo|Pan|Gain)["']|3:::\(\?:SET|3:::SET/;
+test("análise reconhece setters diretos, chaves literais e aliases locais de escrita", () => {
+  const fonte = [
+    "mesa.setMute(true);",
+    'mesa["setFaderLevel"](0.2);',
+    'const chave = "setSolo";',
+    "mesa[chave](true);",
+    "const setter = mesa.setGain.bind(mesa);",
+    "function outro(setter) { setter(); }",
+    "setter(0.1);",
+    "const { setPan: ajustar } = mesa;",
+    "ajustar.call(mesa, 0.3);",
+  ].join("\n");
+  const efeitos = analisarFonteJS(fonte);
+  assert.deepEqual(efeitos.escritas, [
+    { linha: 1, motivo: "setMute" }, { linha: 2, motivo: "setFaderLevel" }, { linha: 4, motivo: "setSolo" },
+    { linha: 7, motivo: "setGain" }, { linha: 9, motivo: "setPan" },
+  ]);
+  assert.deepEqual(efeitos.dinamicos, []);
+});
+
+test("análise distingue localizador de escrita, quadro de protocolo e comentários", () => {
+  const fonte = [
+    "function localizarMetodo(mesa, chave) { return { valor: mesa[chave] }; }",
+    'const obterSetter = (envio) => localizarMetodo(envio, "setPost");',
+    "const quadro = `3:::SETD^i.${canal}^${valor}`;",
+    'const quadroLiteral = "3:::SETS^i.0.src^S00";',
+    "// mesa.setMute(true); socket.send(\"3:::SETS^i.0.src^S00\");",
+    "const regex = /^3:::(?:SETD|SETS)\\^/;",
+    "typeof mesa.setMute;",
+    'function outro(localizarMetodo) { localizarMetodo(mesa, "setPostProc"); }',
+  ].join("\n");
+  assert.deepEqual(analisarFonteJS(fonte, { contextoSoundcraft: true }).escritas, [
+    { linha: 2, motivo: "setPost" }, { linha: 3, motivo: "3:::SETD" }, { linha: 4, motivo: "3:::SETS" },
+  ]);
+});
+
+test("análise diagnostica acesso dinâmico em contexto Soundcraft e preserva reexportações", () => {
+  const chamadas = [
+    "function localizarMetodo(mesa, chave) { return { valor: mesa[chave] }; }",
+    "const setter = mesa[chave];",
+    "setter.call(mesa, true);",
+    "localizarMetodo(mesa, parametro);",
+  ];
+  assert.deepEqual(analisarFonteJS(chamadas.join("\n")).dinamicos, []);
+
+  const fonte = [
+    'export * from "./soundcraft-ui-mute.js";',
+    'export { criar as outroNome } from "./porta.js";',
+    '// import { x } from "./comentario.js";',
+    ...chamadas,
+  ].join("\n");
+  const efeitos = analisarFonteJS(fonte);
+  assert.deepEqual(efeitos.referencias, ["./soundcraft-ui-mute.js", "./porta.js"]);
+  assert.deepEqual(efeitos.escritas, []);
+  assert.deepEqual(efeitos.dinamicos, [
+    { linha: 6, motivo: "chave_dinamica" }, { linha: 7, motivo: "localizador_dinamico" },
+  ]);
+});
+
+test("análise de JavaScript recusa sintaxe inválida sem executar fonte", () => {
+  assert.equal(lerArvoreJS('throw new Error("não executar")', "base.js").type, "Program");
+  assert.throws(() => lerArvoreJS("export const lista = [", "base.js"), /base\.js: JavaScript inválido/);
+});
 
 test("a lista de adapters de escrita corresponde às chamadas de escrita em src", async () => {
   const raiz = new URL("../../src/", import.meta.url);
@@ -104,7 +172,26 @@ test("a lista de adapters de escrita corresponde às chamadas de escrita em src"
     if (!entrada.isFile() || !entrada.name.endsWith(".js")) continue;
     const caminho = `${entrada.parentPath ?? entrada.path}/${entrada.name}`.replaceAll("\\", "/");
     const relativo = caminho.slice(caminho.lastIndexOf("/src/") + 5);
-    if (CHAMADA_ESCRITA.test(await readFile(caminho, "utf8"))) comEscrita.push(relativo);
+    if (analisarFonteJS(await readFile(caminho, "utf8"), { arquivo: relativo }).escritas.length) comEscrita.push(relativo);
   }
   assert.deepEqual(comEscrita.sort(), [...ESCRITA_MESA].sort());
+});
+
+test("inventário do processo USB exige o adapter e o script Python como arquivos", async (t) => {
+  assert.deepEqual(listarDependenciasProcessoAusentes(fileURLToPath(new URL("../../", import.meta.url))), []);
+
+  const raiz = await mkdtemp(join(tmpdir(), "soundcraft-fronteiras-"));
+  t.after(() => rm(raiz, { recursive: true, force: true }));
+  const adapter = "src/integracoes/adapters/captura-usb-trecho.js";
+  const script = "scripts/diagnostico-usb.py";
+  await mkdir(dirname(join(raiz, adapter)), { recursive: true });
+  await writeFile(join(raiz, adapter), "");
+  assert.deepEqual(listarDependenciasProcessoAusentes(raiz), [script]);
+
+  await mkdir(join(raiz, script), { recursive: true });
+  assert.deepEqual(listarDependenciasProcessoAusentes(raiz), [script]);
+
+  await rmdir(join(raiz, script));
+  await writeFile(join(raiz, script), "");
+  assert.deepEqual(listarDependenciasProcessoAusentes(raiz), []);
 });

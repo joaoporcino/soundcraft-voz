@@ -1,88 +1,57 @@
 ---
 nome: "Regras do projeto"
-resumo: "Regras operacionais para agentes e pessoas: fontes de verdade, fluxo de cada mudança, estado estruturado, definição de pronto e limites de segurança."
+resumo: "Fontes, encaminhamento e salvaguardas do desenvolvimento no Soundcraft."
 status: "em_construcao"
-ultima_alteracao: "2026-12-10"
-links_referencia: ["docs/estado/README.md", "docs/plano-de-execucao.md", "docs/arquitetura.md", "docs/especificacoes/dominio/formato.md", "docs/especificacoes/interfaces/cli/especificacao.md"]
+ultima_alteracao: "2026-12-16"
+links_referencia: ["docs/arquitetura.md", "docs/estado/README.md", "docs/especificacoes/infra/governanca-agentes.md"]
 ---
 # Regras do projeto
 
-Estas regras se aplicam às sessões de trabalho e aos subagentes do projeto. Instruções explícitas do usuário prevalecem.
+Instruções explícitas do usuário prevalecem. Análise, parecer ou proposta sem pedido de alteração termina com achados ou recomendação, sem editar arquivos, criar metas ou fazer commits. Ao partir da raiz, consulte os `AGENTS.md` das áreas afetadas quando existirem.
 
 ## Fontes de verdade
 
-| Assunto | Fonte única | Observação |
-| --- | --- | --- |
-| Estado de entregas, marcos, evidências e pendências do usuário | [`docs/estado/estado.json`](docs/estado/estado.json) | Formato em [`docs/estado/README.md`](docs/estado/README.md). |
-| Visão do estado para leitura | [`docs/plano-de-execucao.md`](docs/plano-de-execucao.md), [`docs/estado/entregas.md`](docs/estado/entregas.md) e [`docs/suas-pendencias.md`](docs/suas-pendencias.md) | **Gerados** por `npm run estado`. Nunca editar à mão. |
-| Decisões e fronteiras de arquitetura | [`docs/arquitetura.md`](docs/arquitetura.md) | Mudança de arquitetura é registrada aqui antes do código. |
-| Contratos e comportamento | `docs/especificacoes/` | Não repetem estado nem evidências; apontam para o ID da entrega. |
-| Comportamento existente | Código, configuração e resultados de testes | Descrevem o comportamento observado. Se divergir do contrato aprovado, registre a diferença antes de decidir a correção. |
-| Histórico | Mensagens de commit e `docs/historico/` | Não é lista de tarefas. |
+- [Arquitetura](docs/arquitetura.md#quatro-pilares-do-desenvolvimento) para decisões e fronteiras. [Especificações](docs/especificacoes/) para contratos. Código e testes registram o comportamento observado. Resolva divergências no contrato antes de alterar o comportamento afetado.
+- [Estado estruturado](docs/estado/estado.json) para entregas, evidências e pendências. [Formato e níveis](docs/estado/README.md) para uso do estado. `npm run estado` gera o plano, as entregas, as pendências e a EAP.
+- Histórico em Git e em `docs/historico/`. Consulte o histórico ou a tag `sistema-anterior-final` apenas para perguntas delimitadas. Use [referências extraídas](docs/referencias/) quando pertinentes.
 
-O sistema anterior foi retirado da árvore em 30/11/2026: o código está na tag `sistema-anterior-final` (`git show sistema-anterior-final:sistema-anterior/<caminho>`) e sua documentação em `docs/historico/sistema-anterior/`. Evidências ainda úteis foram extraídas para `docs/referencias/`. **Não busque em `docs/historico/` nem na tag** sem uma pergunta delimitada; resultados de lá descrevem outra época e não são requisito nem estado atual.
+## Por tipo de tarefa
 
-## Fluxo de cada mudança
+| Pedido | Roteiro |
+| --- | --- |
+| Criar ou redigir meta | [modelar-metas](.agents/skills/modelar-metas/SKILL.md). Informe IDs e nível pretendido. |
+| Priorizar ou fechar marco | [revisar-planejamento](.agents/skills/revisar-planejamento/SKILL.md). |
+| Auditar entrega, promoção ou teste intermitente | [verificar-entrega](.agents/skills/verificar-entrega/SKILL.md). |
+| Projetar mudança relevante | [projetar-solucao](.agents/skills/projetar-solucao/SKILL.md). |
+| Criar ou mudar contrato | [especificar-contrato](.agents/skills/especificar-contrato/SKILL.md). |
+| Implementar uma alteração solicitada | [implementar-entrega](.agents/skills/implementar-entrega/SKILL.md). |
+| Trabalhar na CLI | Leia a [especificação da CLI](docs/especificacoes/interfaces/cli/especificacao.md) antes de planejar ou editar. Para M1, leia também a seção pertinente do [piloto](docs/especificacoes/aplicacao/piloto-voz-retorno.md). |
+| Revisão independente autorizada | Use [revisor-arquitetura](.codex/agents/revisor-arquitetura.toml) para responsabilidades e [revisor-qualidade](.codex/agents/revisor-qualidade.toml) para provas quando o cliente oferecer os perfis. Aplique os roteiros diretamente se a delegação estiver indisponível. [Contrato de revisão](docs/especificacoes/infra/governanca-agentes.md#revisão-independente). |
+| Investigar integração | Siga o [fluxo de pesquisa](docs/arquitetura.md#fluxo-de-pesquisa-e-documentação-de-integrações). Registre o contrato no adapter e a evidência na entrega. |
 
-1. **Localize a entrega** em `estado.json` (ou crie-a como `proposto`). Toda mudança de código pertence a uma entrega. **Prioridade:** o primeiro marco não concluído (menor número); dentro dele, a ordem da lista `entregas` do marco e as fases da especificação indicada nos critérios de saída. Trabalho fora do marco atual só com pedido do usuário ou para destravar o marco.
-2. **Confira o contrato** na especificação da entrega e as decisões da arquitetura. Se faltar decisão indispensável, registre uma pendência (`PU-xx`) e pergunte ao usuário; não invente comportamento. Se houver conflito, avise o usuário, resolva na fonte do contrato antes de implementar o comportamento afetado e siga com o trabalho independente.
+## Fluxo de alteração
 
-   **CLI.** Em toda rodada de trabalho que afete a CLI, é obrigatório abrir e ler a [especificação da CLI](docs/especificacoes/interfaces/cli/especificacao.md) antes de planejar a implementação ou alterar o código. Para comandos do M1, leia também a seção aplicável da [especificação do piloto](docs/especificacoes/aplicacao/piloto-voz-retorno.md).
-
-3. **Implemente e teste** na branch da frente (uma branch por entrega ou frente; não misture frentes no mesmo working tree).
-4. **Atualize `estado.json`**: `nivel`, `andamento`, `codigo`, `testes`, `evidencias`, `limitacoes`, `criterio_promocao`, `proximo_passo`. Rode `npm run estado`.
-5. **Atualize especificação ou arquitetura somente se o contrato ou uma decisão mudou.** Não edite documentos só para registrar progresso.
-6. **Rode a definição de pronto** e faça commit com mensagem que descreva o que mudou e a evidência (o commit é o registro da rodada).
+1. Identifique a entrega ou registre uma proposta. Priorize o primeiro marco aberto na ordem de suas entregas e fases. Trabalhe fora dele por pedido explícito ou para destravá-lo. Respeite `limite_em_andamento` e use uma branch por entrega ou frente.
+2. Confira fontes, contratos e decisões. Registre arquitetura e contratos antes do código quando mudarem. Se faltar decisão indispensável, registre PU, consulte o usuário e prossiga no escopo independente. Uma PU só se resolve com confirmação ou evidência do usuário.
+3. Reuse os mecanismos existentes. Ao mudar escrita, acesso, interpretação ou recuperação, vincule o critério em `rastreabilidade` e verifique a recusa ou falha. Use `criarMesaUiSimulada` nos testes e2e da mesa, salvo para mensagens que ela não reproduz. Em voz, verifique deterministicamente ferramenta, destino e parâmetros.
+4. Preserve a primeira falha intermitente. Após duas abordagens sem sucesso para a mesma causa, registre o bloqueio e siga no trabalho independente. Experimentos precisam de consumidor e critério verificável de promoção ou descarte.
+5. Delegue tarefas simples e independentes quando aplicável, com escopo e evidência verificáveis. Prefira Luna quando disponível e permitido. Minimize dados compartilhados. O agente principal confere os resultados.
 
 ## Definição de pronto
 
-- [ ] Rode `npm run qualidade` sem outra suíte concorrente. O comando reúne segredos, estado, documentação, mapa, lint, aderência completa e testes Node. Para alterações no Python ou em sua validação, rode também `npm run qualidade:python`. [Ambiente e CI](README.md#qualidade).
-- [ ] Mudanças que cruzam camadas ou módulos têm imports, contratos das portas e responsabilidades conferidos contra a [arquitetura](docs/arquitetura.md#verificação-executável-das-fronteiras). Rastreie um fluxo da entrada ao efeito e execute `npm run aderencia:check` para os critérios vinculados. O lint executa as regras de dependência incluídas em `npm run arquitetura:check`.
-- [ ] `estado.json` reflete o nível **comprovado**; vistas geradas atualizadas.
-- [ ] Contratos alterados: `npm run docs:map` executado e mapa incluído.
-- [ ] Nível `ci` só depois do CI verde no GitHub Actions, com o link da execução como evidência.
+- Atualize o estado com código, testes, nível comprovado, evidências e próximo passo. Registre limites específicos. Rode `npm run estado` e, se replanejou, `npm run planejamento`. Confira os tipos, a versão e o cenário das provas; `ci` exige a execução verde correspondente.
+- Rode `npm run docs:map` se um contrato mudou. Para mudanças entre camadas, siga a entrada até o efeito, confira as [fronteiras](docs/arquitetura.md#verificação-executável-das-fronteiras) e rode `npm run aderencia:check`. Corrija a dependência sem ampliar `EXCECOES` ou `NAO_CLASSIFICADOS`. Classifique adapters de escrita em `ESCRITA_MESA` conforme a arquitetura.
+- Rode `npm run qualidade` sem outra suíte concorrente. Rode também `npm run qualidade:python` se afetar Python ou sua validação. Faça um commit da entrega, com a mudança e o resultado verificado. [Ambiente e CI](README.md#qualidade).
 
-## Estado e evidência
+## Code Review Rules
 
-- Antes de usar uma afirmação para orientar trabalho, confira a fonte. Registre a origem das decisões que afetam o comportamento. Mantenha hipóteses, exemplos e sugestões de LLM como propostas até existir decisão que os torne requisitos.
-- Ao citar evidência, confira a versão, o cenário e o resultado verificado. Diferencie checagem estrutural, teste simulado e validação com equipamento ou serviço real.
-- A escala `proposto → contrato → simulado → ci → fisico → liberado` está em [`docs/estado/README.md`](docs/estado/README.md). Registre o nível mais alto comprovado; nunca o pretendido.
-- O nível já informa o que não foi validado. **Não repita avisos genéricos** ("não comprova efeito físico", "sem ACL real") em código, commits, especificações ou estado. Em `limitacoes`, registre só limitações específicas e acionáveis.
-- Componente experimental precisa de `criterio_promocao` verificável: o que o leva ao próximo nível ou ao descarte. Código sem consumidor nem critério não deve ser criado.
-- No máximo `limite_em_andamento` entregas em `em_andamento`. Termine ou pause antes de abrir outra.
-- Ao replanejar, rode `npm run planejamento`. Vincule as PU citadas nos próximos passos, bloqueios e critérios de promoção. Justifique uma frente ativa fora do marco. Para encerrar um marco, confira o aceite de cada saída com evidências do cenário previsto.
-- Ao mudar fluxos críticos de escrita, acesso, interpretação ou recuperação, vincule o comportamento alterado a um critério em `rastreabilidade` e verifique o caso de recusa ou falha. Registre instabilidades mesmo quando uma repetição passar.
-- Mesma causa, duas abordagens sem sucesso: pare, marque `bloqueado` com a causa e o que foi tentado, e siga para outra entrega.
-- Pendência do usuário só é `resolvida` com confirmação ou evidência dele.
+Relate o trecho, a regra, a consequência e a reprodução. Trate dúvida sem evidência como questão de revisão. Consulte o [contrato de revisão](docs/especificacoes/infra/governanca-agentes.md#regras-de-revisão).
 
-## Especificações
-
-- Use o cabeçalho YAML de [`formato.md`](docs/especificacoes/dominio/formato.md) nos documentos do projeto. Arquivos `SKILL.md` seguem o formato próprio das skills.
-- Contratos de dados seguem o padrão versionado `soundcraft.entidade.v1` de `formato.md`: campos, tipos, obrigatoriedade, valores, relações e regras explícitos; identificadores estáveis; decisões provisórias marcadas como tais. Exemplos JSON ilustram, não substituem o contrato.
-- Especificação de funcionalidade relevante é criada ou atualizada **antes** do código, com o [modelo](docs/especificacoes/modelo.md). Mudança pequena dispensa documento próprio: basta a entrada no estado.
-- A seção `## Situação atual` de especificações da reconstrução contém apenas `- Entregas: ID, ID` (IDs existentes em `estado.json`). Ao tocar uma especificação que ainda usa os campos antigos (`Estado`, `Integração`, `Validação`), migre-a para esse formato.
-- Contratos criados, alterados, movidos ou removidos em `docs/especificacoes/`: rode `npm run docs:map` e confira com `npm run docs:map:check`.
-
-## Qualidade e testes
-
-- Node.js: `node:test` e ESLint (`npm run lint`). Python: pytest e Ruff. Playwright fica para a futura interface web. CI no GitHub Actions é a referência; hooks locais são opcionais.
-- Teste regras e fluxos com integrações simuladas; priorize testes significativos sobre metas de cobertura.
-- Mesa Soundcraft em testes e2e (CLI, adapters): use `criarMesaUiSimulada` (`test/fixtures/mesa-ui-simulada.js`, estado base completo, `eco`, `sobrescritas`, queda e atraso injetáveis; `npm run mesa-simulada` para uso manual). Servidor WebSocket próprio só quando o cenário exige mensagens que o simulador não produz.
-- Voz e LLM: cenários repetíveis com ambiguidades, permissões, falhas e ações indevidas; verifique ferramenta, alvo e parâmetros deterministicamente. Uma LLM nunca é a única validação.
-- Reutilize utilitários existentes antes de criar outro helper de validação ou transação.
-- Não acrescente itens a `EXCECOES` ou `NAO_CLASSIFICADOS` (`scripts/regras-fronteiras.js`) para o lint passar: corrija a dependência com porta ou composição, ou pergunte ao usuário. Adapter de escrita na mesa novo entra em `ESCRITA_MESA` e é importado só pela composição. Ao alterar um módulo de `NAO_CLASSIFICADOS`, organize-o e retire-o da lista quando couber na entrega.
+- [Fronteiras](docs/arquitetura.md#verificação-executável-das-fronteiras). Aponte regra de negócio na composição ou driver concreto em caso de uso. Aceite montagem do adapter e injeção da porta.
+- [Catálogo e autorização](docs/especificacoes/aplicacao/executor-operacoes.md). Aponte registro paralelo, identidade controlada por argumento ou efeito sem revalidação exigida. Aceite exposição explícita do mesmo registro por duas interfaces.
+- [Voz e efeitos](docs/arquitetura.md#interpretação-por-llm). Aponte alvo livre do modelo ou reenvio após perda de confirmação. Aceite resolução local do ID e resultado desconhecido sem nova emissão.
+- [Evidência](docs/estado/README.md#planejamento-e-aceite-de-marcos). Aponte teste que passa com efeito errado ou evidência de outra revisão. Confira destino, parâmetros e ausência de chamadas na recusa.
 
 ## Segurança e ações externas
 
-- Testes com mesa física, áudio real, Holyrics ou provedor pago exigem autorização explícita do usuário para aquela execução, alvo e valores combinados, leitura do estado inicial e restauração observada. Nunca no pipeline padrão.
-- Não repita automaticamente um teste físico malsucedido.
-- Credenciais nunca em repositório, logs, fixtures, contexto de LLM ou chat.
-
-## Organização do trabalho
-
-- Skills devem respeitar os contratos, as decisões e as fontes deste repositório. Use-as dentro do escopo solicitado.
-- Use [revisar-planejamento](.agents/skills/revisar-planejamento/SKILL.md) para priorizar ou fechar marcos e [verificar-entrega](.agents/skills/verificar-entrega/SKILL.md) para revisar promoção, aderência ou falhas intermitentes.
-- Metas (`goal`): use a skill [modelar-metas](.agents/skills/modelar-metas/SKILL.md). Toda meta cita os IDs de entrega ou marco que pretende avançar e o nível que pretende atingir.
-- Delegação: tarefas simples e independentes podem ir para subagentes (preferir Luna quando disponível), com escopo, arquivos e critério verificáveis; o agente principal integra e revisa. Não delegue dados sensíveis sem necessidade.
-- Pesquisa de integração: siga o fluxo de [arquitetura](docs/arquitetura.md#documentação-rastreabilidade-e-investigação-de-integrações); o resultado vai para a especificação do adapter e para `evidencias` da entrega.
-- Escreva pouco: frases curtas, sem repetir o que outra fonte já registra. Um fato vive em um lugar.
+Mesa física, áudio real, Holyrics e provedores pagos exigem autorização explícita para a execução, alvo e valores combinados, leitura do estado inicial e restauração observada conforme o cenário. Ficam fora da suíte padrão. Nunca repita automaticamente um teste físico malsucedido. Credenciais ficam fora do repositório, dos logs, das fixtures, do contexto de LLM e do chat.

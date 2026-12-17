@@ -8,37 +8,199 @@ permissions:
   contents: read
 
 jobs:
-  qualidade-python:
-    name: Qualidade Python
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+  validar-quatro-resultados:
+    name: Prova S6 dos quatro resultados explícitos
+    if: always() && github.event_name == 'pull_request' && github.head_ref == 'codex/validacao-s6-s7'
+    needs: [qualidade-python, verificacoes]
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: python -m pip install -r requirements-dev.txt
-      - run: npm run qualidade:python
+      - name: Conferir o estado dos jobs e testar a recusa
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          relatorio="$RUNNER_TEMP/jobs-s6.json"
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" > "$relatorio"
+          node --input-type=module - "$relatorio" <<'JS' | tee -a "$GITHUB_STEP_SUMMARY"
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
 
-  verificacoes:
-    name: Testes, lint, documentação e estado
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+          const nomes = ['Qualidade Python', 'Testes, lint, documentação e estado']
+            .flatMap(nome => ['ubuntu-latest', 'windows-latest'].map(os => `${nome} (${os})`));
+          const jobs = JSON.parse(readFileSync(process.argv[2], 'utf8')).flatMap(pagina => pagina.jobs);
+          const aprova = lista => nomes.every(nome => {
+            const encontrados = lista.filter(job => job.name === nome);
+            return encontrados.length === 1 && encontrados[0].status === 'completed'
+              && encontrados[0].conclusion === 'success';
+          });
+
+          const corrigidos = nomes.map(name => ({ name, status: 'completed', conclusion: 'success' }));
+          assert.equal(aprova(corrigidos.slice(1)), false, 'ausente');
+          assert.equal(aprova([...corrigidos, corrigidos[0]]), false, 'duplicado');
+          for (const conclusion of ['skipped', 'failure', 'neutral']) {
+            assert.equal(aprova([{ ...corrigidos[0], conclusion }, ...corrigidos.slice(1)]), false, conclusion);
+          }
+          assert.equal(aprova(corrigidos), true, 'quatro sucessos explícitos');
+
+          console.log('## Prova S6 no SHA ' + process.env.GITHUB_SHA);
+          console.log('Casos de ausência, duplicação, salto, falha, neutralidade e correção aprovados.');
+          for (const nome of nomes) {
+            const estados = jobs.filter(job => job.name === nome).map(job => job.conclusion ?? job.status);
+            console.log(`- ${nome} — ${estados.join(', ') || 'ausente'}`);
+          }
+          if (!aprova(jobs)) process.exitCode = 1;
+          JS
+
+  comparar-aderencia-linux:
+    name: Prova S7 de aderência no Linux
+    if: github.event_name == 'pull_request' && github.head_ref == 'codex/validacao-s6-s7'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+        with:
+          ref: 4b1e8d03d2f12bc221034a43050693c0b1e58bfe
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm audit --audit-level=high
-      - run: npm run qualidade
+      - name: Comparar rodadas na mesma revisão
+        shell: bash
+        run: |
+          pasta="$RUNNER_TEMP/prova-s7"
+          mkdir -p "$pasta"
+          test -z "$(git status --porcelain)"
+          isolada=0
+          SOUNDCRAFT_RELATORIO_ADERENCIA="$pasta/isolada.json" \
+            node scripts/verificar-aderencia.js --todos --json > /dev/null || isolada=$?
+          reutilizada=0
+          SOUNDCRAFT_RELATORIO_ADERENCIA="$pasta/reutilizada.json" \
+            node scripts/verificar-aderencia.js --todos --json --reutilizar-cenarios > /dev/null || reutilizada=$?
+          comparacao=0
+          node scripts/comparar-rodadas-aderencia.js "$pasta/isolada.json" "$pasta/reutilizada.json" \
+            > "$pasta/comparacao.json" || comparacao=$?
+          {
+            echo '## Prova S7 de aderência no Linux'
+            printf 'Revisão %s. Saídas isolada %s, reúso %s e comparação %s.\n' "$(git rev-parse HEAD)" "$isolada" "$reutilizada" "$comparacao"
+            printf '\n'
+            jq -c . "$pasta/comparacao.json" | sed 's/^/    /' || true
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$isolada" = 0 && test "$reutilizada" = 0 && test "$comparacao" = 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: aderencia-linux-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/prova-s7/*.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  qualidade-python:
+    name: Qualidade Python
+    if: github.event_name != 'push' || !github.event.deleted
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - id: checkout
+        uses: actions/checkout@v6
+      - id: setup-python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - id: setup-node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - id: install
+        run: python -m pip install -r requirements-dev.txt
+      - id: quality
+        run: npm run qualidade:python -- --ci
+      - name: Resumo do job Python
+        if: always()
+        shell: pwsh
+        env:
+          MATRIX_OS: ${{ matrix.os }}
+          JOB_RESULT: ${{ job.status }}
+          CHECKOUT_RESULT: ${{ steps.checkout.outcome || 'não executado' }}
+          SETUP_PYTHON_RESULT: ${{ steps.setup-python.outcome || 'não executado' }}
+          SETUP_NODE_RESULT: ${{ steps.setup-node.outcome || 'não executado' }}
+          INSTALL_RESULT: ${{ steps.install.outcome || 'não executado' }}
+          QUALITY_RESULT: ${{ steps.quality.outcome || 'não executado' }}
+        run: |
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Value @(
+            ''
+            "## CI Python em $env:MATRIX_OS"
+            ''
+            "SHA do evento $env:GITHUB_SHA"
+            ''
+            '| Etapa | Resultado |'
+            '| --- | --- |'
+            "| Job | $env:JOB_RESULT |"
+            "| Checkout | $env:CHECKOUT_RESULT |"
+            "| Configuração Python | $env:SETUP_PYTHON_RESULT |"
+            "| Configuração Node | $env:SETUP_NODE_RESULT |"
+            "| Instalação | $env:INSTALL_RESULT |"
+            "| Qualidade Python | $env:QUALITY_RESULT |"
+          )
+
+  verificacoes:
+    name: Testes, lint, documentação e estado
+    if: github.event_name != 'push' || !github.event.deleted
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - id: checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - id: setup-node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - id: install
+        run: npm ci
+      - id: audit
+        run: npm audit --audit-level=high
+      - id: quality
+        run: npm run qualidade -- --ci
+      - name: Resumo do job Node
+        if: always()
+        shell: pwsh
+        env:
+          MATRIX_OS: ${{ matrix.os }}
+          JOB_RESULT: ${{ job.status }}
+          CHECKOUT_RESULT: ${{ steps.checkout.outcome || 'não executado' }}
+          SETUP_NODE_RESULT: ${{ steps.setup-node.outcome || 'não executado' }}
+          INSTALL_RESULT: ${{ steps.install.outcome || 'não executado' }}
+          AUDIT_RESULT: ${{ steps.audit.outcome || 'não executado' }}
+          QUALITY_RESULT: ${{ steps.quality.outcome || 'não executado' }}
+          EVENT_BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'indisponível' }}
+        run: |
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Value @(
+            ''
+            "## CI Node em $env:MATRIX_OS"
+            ''
+            "SHA do evento $env:GITHUB_SHA"
+            "Base informada pelo evento $env:EVENT_BASE"
+            ''
+            '| Etapa | Resultado |'
+            '| --- | --- |'
+            "| Job | $env:JOB_RESULT |"
+            "| Checkout | $env:CHECKOUT_RESULT |"
+            "| Configuração Node | $env:SETUP_NODE_RESULT |"
+            "| Instalação limpa | $env:INSTALL_RESULT |"
+            "| Auditoria | $env:AUDIT_RESULT |"
+            "| Qualidade Node | $env:QUALITY_RESULT |"
+          )

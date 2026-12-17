@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { verificarSegredos } from "../../scripts/verificar-segredos.js";
+import { principal, verificarSegredos } from "../../scripts/verificar-segredos.js";
 
 // Os valores são montados em tempo de execução para que este arquivo não contenha os padrões procurados.
 const repetir = (caractere, n) => caractere.repeat(n);
@@ -45,4 +45,46 @@ test("ignora binário, arquivo ignorado pelo Git, linha marcada e texto comum", 
     "teste.js": `${AMOSTRAS.atribuicao} // ${"segredo"}-ficticio\nconst token = "curto";\nconst senha = "texto sem digitos nem formato";\n`,
   });
   assert.deepEqual(verificarSegredos(raiz), []);
+});
+
+test("varre conteúdo até 1 MiB e restringe o marcador fictício à própria linha", async (t) => {
+  const linha = AMOSTRAS.github + "\n";
+  const exato = " ".repeat(1024 * 1024 - Buffer.byteLength(linha)) + linha;
+  const raiz = await repositorio(t, {
+    "exato.txt": exato,
+    "acima.txt": exato + " ",
+    "marcador.txt": `${AMOSTRAS.aws} ${"segredo"}-ficticio\n${AMOSTRAS.github}\n`,
+  });
+  assert.deepEqual(verificarSegredos(raiz), [
+    { arquivo: "exato.txt", linha: 1, regra: "github" },
+    { arquivo: "marcador.txt", linha: 2, regra: "github" },
+  ]);
+});
+
+test("omite desaparecimento na árvore e trata acesso negado como erro operacional", async (t) => {
+  const raiz = await repositorio(t, { ".env": "X=1\n", "outro.txt": "texto" });
+  execFileSync("git", ["add", "--", ".env"], { cwd: raiz });
+  await rm(path.join(raiz, ".env"));
+  assert.deepEqual(verificarSegredos(raiz), []);
+
+  const erro = Object.assign(new Error(AMOSTRAS.github), { code: "ENOENT" });
+  const ler = () => { throw erro; };
+  assert.deepEqual(verificarSegredos(raiz, { ler }), []);
+
+  erro.code = "EACCES";
+  const stderr = t.mock.method(console, "error", () => {});
+  assert.equal(principal(raiz, { ler }), 2);
+  assert.deepEqual(stderr.mock.calls.map(({ arguments: args }) => args), [
+    ["Erro na varredura de segredos: Não foi possível ler outro.txt."],
+  ]);
+});
+
+test("oculta valores sensíveis no caminho e nos achados da CLI", async (t) => {
+  const raiz = await repositorio(t, { [`.env.${AMOSTRAS.github}`]: AMOSTRAS.github });
+  const stderr = t.mock.method(console, "error", () => {});
+  assert.equal(principal(raiz), 1);
+  assert.deepEqual(stderr.mock.calls.map(({ arguments: args }) => args), [
+    ["Possível segredo (arquivo_env) em [caminho com padrão de segredo ocultado]"],
+    ["Possível segredo (github) em [caminho com padrão de segredo ocultado]:1"],
+  ]);
 });

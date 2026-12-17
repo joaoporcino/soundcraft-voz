@@ -2,7 +2,7 @@
 nome: "Entregas"
 resumo: "Todas as entregas com nível, evidências, limitações e próximos passos, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-13"
+ultima_alteracao: "2026-12-17"
 links_referencia: ["estado.json","README.md","../plano-de-execucao.md"]
 ---
 
@@ -134,11 +134,17 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | --- | --- | --- | --- |
 | [INFRA-ADERENCIA](#infra-aderencia) | Verificação de aderência entre contrato, código e testes | simulado | proximo |
 | [INFRA-ANCORAS](#infra-ancoras) | Validação de âncoras com leitura de Markdown comum | ci | concluido |
-| [INFRA-CI](#infra-ci) | Integração contínua em Windows e Linux | contrato | proximo |
+| [INFRA-CI](#infra-ci) | Integração contínua em Windows e Linux | simulado | proximo |
 | [INFRA-DOCS-CHECK](#infra-docs-check) | Verificação documental e mapa de domínio | ci | concluido |
 | [INFRA-EAP-DOCS](#infra-eap-docs) | EAP de implementação por documento | simulado | proximo |
 | [INFRA-ESTADO](#infra-estado) | Verificador de estado e vistas geradas | ci | proximo |
 | [INFRA-FRONTEIRAS](#infra-fronteiras) | Verificação de dependências entre camadas | ci | concluido |
+| [INFRA-GOVERNANCA](#infra-governanca) | Governança dos quatro pilares no CI e no desenvolvimento com agentes | proposto | proximo |
+| [INFRA-GOVERNANCA-P0](#infra-governanca-p0) | Instruções, regras de revisão e rastreabilidade | contrato | concluido |
+| [INFRA-GOVERNANCA-P1-SKILLS](#infra-governanca-p1-skills) | Evolução das três skills e criação de três procedimentos | contrato | concluido |
+| [INFRA-GOVERNANCA-P1-VALIDACAO](#infra-governanca-p1-validacao) | Verificação estrutural de regras, agentes e skills | simulado | pausado |
+| [INFRA-GOVERNANCA-P2](#infra-governanca-p2) | Revisores, instruções por área e pesquisa de integrações | simulado | concluido |
+| [INFRA-GOVERNANCA-P3](#infra-governanca-p3) | Avaliação de comportamento dos agentes e estudo do Jev | simulado | pausado |
 | [INFRA-HOOK-METAS](#infra-hook-metas) | Hook consultivo de revisão de metas | ci | concluido |
 | [INFRA-LINT](#infra-lint) | Lint com ESLint | ci | concluido |
 | [INFRA-SEGURANCA](#infra-seguranca) | Varredura de segredos e auditoria de dependências | ci | concluido |
@@ -187,9 +193,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/dominio/mesa/envio.md](../especificacoes/dominio/mesa/envio.md), [docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md](../especificacoes/aplicacao/casos-uso-mesa-detalhados.md)
 - **Código:** [src/integracoes/fader-simulada.js](../../src/integracoes/fader-simulada.js), [src/aplicacao/casos-de-uso/mesa/fader-envio-simulado.js](../../src/aplicacao/casos-de-uso/mesa/fader-envio-simulado.js)
 - **Testes:** [test/integracoes/fader-simulada.test.js](../../test/integracoes/fader-simulada.test.js), [test/aplicacao/fader-envio-simulado.test.js](../../test/aplicacao/fader-envio-simulado.test.js), [test/integracoes/fader-acesso-e2e.test.js](../../test/integracoes/fader-acesso-e2e.test.js), [test/integracoes/capacidade-fader-e2e.test.js](../../test/integracoes/capacidade-fader-e2e.test.js), [test/integracoes/lote-fader-mute-e2e.test.js](../../test/integracoes/lote-fader-mute-e2e.test.js)
+- **Critérios rastreados:** [AUTORIZACAO-FADER-SIMULADO](../especificacoes/aplicacao/casos-uso-mesa-detalhados.md#mesa-03--ajustar-n%C3%ADvel-de-envio)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — teste_local: Fluxo de nível absoluto com ACL SQLite em memória, limites por fixture e revogação
+  - 2026-12-16 — teste_local: As chamadas registradas mostram autorização, leitura, reautorização e efeito com destino e revisão exatos. Revogar após a leitura impede a emissão. (`test/aplicacao/fader-envio-simulado.test.js`)
 - **Limitações:**
   - Escala real, menos infinito e fader relativo não definidos
 - **Critério de promoção:** ser substituído pelo fluxo real de SOUNDCRAFT-FADER-ENVIO em M2 ou descartado
@@ -268,9 +276,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md](../especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md)
 - **Código:** [test/fixtures/mesa-ui-simulada.js](../../test/fixtures/mesa-ui-simulada.js), [test/fixtures/mesa-ui-estado-base.json](../../test/fixtures/mesa-ui-estado-base.json), [scripts/mesa-ui-simulada.js](../../scripts/mesa-ui-simulada.js), [scripts/capturar-mesa-ui.js](../../scripts/capturar-mesa-ui.js)
 - **Testes:** [test/integracoes/mesa-ui-simulada.test.js](../../test/integracoes/mesa-ui-simulada.test.js), [test/scripts/capturar-mesa-ui.test.js](../../test/scripts/capturar-mesa-ui.test.js)
+- **Critérios rastreados:** [DUMP-E-RECONEXAO](../especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md#simulador-websocket)
 - **Evidências:**
   - 2026-12-08 — teste_local: 7 testes: dump inicial de 6.489 chaves, SETD/SETS com repasse sem eco ao emissor, eco opcional, comando inválido, alteração externa, queda após N comandos, persistência JSON e log JSONL; cli-controle-e2e (ajuste e restauração) migrado para a mesa simulada com eco; capturador de tráfego (somente leitura, escrita reversível opcional com eco e restauração conferidos) testado contra o simulador
   - 2026-12-11 — ci: No commit c5e0ed8 da main, os testes do simulador e os fluxos da CLI sobre WebSocket local passaram em Windows e Linux. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249))
+  - 2026-12-16 — teste_local: O cenário verificou a queda após dois comandos e o estado atualizado de ambos os canais quando um novo cliente recebeu o dump. (`test/integracoes/mesa-ui-simulada.test.js`)
 - **Limitações:**
   - Estado base de mixer em software (model win32, firmware 3.0.7858), sem nomes de canais
   - Ordem do dump inicial, heartbeat e semântica de erro são hipóteses; sem captura de tráfego real
@@ -356,6 +366,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
 - **Código:** [src/integracoes/adapters/soundcraft-ui-escopo-envio.js](../../src/integracoes/adapters/soundcraft-ui-escopo-envio.js)
 - **Testes:** [test/integracoes/adapters/soundcraft-ui-escopo-envio.test.js](../../test/integracoes/adapters/soundcraft-ui-escopo-envio.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js)
+- **Critérios rastreados:** [ESCOPO-COINCIDE-COM-EMISSAO](../especificacoes/integracoes/adapters/soundcraft-ui.md#fonte-experimental-de-observa%C3%A7%C3%B5es-de-canal--contrato-da-rodada)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux no commit 6a5f8a7 (resolvedor de escopo) ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Sete testes focados, com vínculos em ambos os eixos e comparação com o fan-out do fork em WebSocket falso
@@ -396,7 +407,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/dominio/mesa/envio.md](../especificacoes/dominio/mesa/envio.md), [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
 - **Código:** [src/integracoes/adapters/soundcraft-ui-fader-envio.js](../../src/integracoes/adapters/soundcraft-ui-fader-envio.js), [src/integracoes/adapters/soundcraft-ui-controle-retorno.js](../../src/integracoes/adapters/soundcraft-ui-controle-retorno.js)
 - **Testes:** [test/integracoes/adapters/soundcraft-ui-fader-envio.test.js](../../test/integracoes/adapters/soundcraft-ui-fader-envio.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js), [test/aplicacao/composicao-controle-capacidade.test.js](../../test/aplicacao/composicao-controle-capacidade.test.js)
-- **Critérios rastreados:** [RECUSA-TOPOLOGIA-INCOMPATIVEL](../especificacoes/aplicacao/piloto-voz-retorno.md#sess%C3%A3o-de-controle-do-retorno), [REVALIDA-CAPACIDADE-NA-EMISSAO](../especificacoes/aplicacao/piloto-voz-retorno.md#verifica%C3%A7%C3%A3o-de-capacidade-com-mesa-simulada)
+- **Critérios rastreados:** [RECUSA-TOPOLOGIA-INCOMPATIVEL](../especificacoes/aplicacao/piloto-voz-retorno.md#sess%C3%A3o-de-controle-do-retorno), [REVALIDA-CAPACIDADE-NA-EMISSAO](../especificacoes/aplicacao/piloto-voz-retorno.md#verifica%C3%A7%C3%A3o-de-capacidade-com-mesa-simulada), [DESTINO-E-CAPACIDADE-DO-ENVIO](../especificacoes/aplicacao/piloto-voz-retorno.md#verifica%C3%A7%C3%A3o-de-capacidade-com-mesa-simulada)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux no commit 888f0c9 (escopo verificado obrigatório) ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296144393](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296144393))
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
@@ -416,7 +427,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** ci / proximo
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
 - **Código:** [vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz](../../vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz)
-- **Testes:** [test/integracoes/adapters/soundcraft-ui-fork-fixado.test.js](../../test/integracoes/adapters/soundcraft-ui-fork-fixado.test.js)
+- **Testes:** [test/integracoes/adapters/soundcraft-ui-fork-fixado.test.js](../../test/integracoes/adapters/soundcraft-ui-fork-fixado.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js)
+- **Critérios rastreados:** [INTEGRIDADE-E-VERSAO-DO-FORK](../especificacoes/integracoes/adapters/soundcraft-ui.md#decis%C3%A3o-e-limites)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux no commit 95f528d, que fixou o tarball do fork ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46295079990](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46295079990))
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
@@ -512,11 +524,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md](../especificacoes/aplicacao/casos-uso-mesa-detalhados.md)
 - **Código:** [src/integracoes/adapters/soundcraft-ui-pontos-envio.js](../../src/integracoes/adapters/soundcraft-ui-pontos-envio.js)
 - **Testes:** [test/integracoes/adapters/soundcraft-ui-pontos-envio.test.js](../../test/integracoes/adapters/soundcraft-ui-pontos-envio.test.js)
+- **Critérios rastreados:** [ESCRITA-PONTOS-ENVIO](../especificacoes/aplicacao/casos-uso-mesa-detalhados.md#mesa-08--configurar-ponto-de-envio)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux no commit 95f528d (traduções de pontos de envio) ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46295079990](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46295079990))
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: 15 testes focados, inclusive biblioteca 7.0.3 com WebSocket falso
   - 2026-11-29 — fisico: Canal 17/AUX 03: PRE a POST e PREPROC/POSTPROC, restaurados e observados por outra conexão, sem vínculo estéreo e AUX fora de matriz (fachada do bundle de f86b214, não o adapter)
+  - 2026-12-16 — teste_local: A classificação como adapter de escrita inclui os dois setters explícitos e preserva a recusa antes da emissão quando muda a capacidade. (`test/integracoes/adapters/soundcraft-ui-pontos-envio.test.js`)
 - **Limitações:**
   - Escopo e ACL são callbacks injetados
   - Efeito acústico não avaliado
@@ -950,6 +964,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md)
 - **Código:** [src/integracoes/adapters/jev-transporte.js](../../src/integracoes/adapters/jev-transporte.js), [src/integracoes/adapters/jev-choice-validacao.js](../../src/integracoes/adapters/jev-choice-validacao.js)
 - **Testes:** [test/integracoes/adapters/jev-transporte.test.js](../../test/integracoes/adapters/jev-transporte.test.js), [test/integracoes/adapters/jev-choice-validacao.test.js](../../test/integracoes/adapters/jev-choice-validacao.test.js), [test/integracoes/porta-transporte-jev.test.js](../../test/integracoes/porta-transporte-jev.test.js), [test/integracoes/porta-jev-choice.test.js](../../test/integracoes/porta-jev-choice.test.js)
+- **Critérios rastreados:** [TRANSPORTE-JEV-UMA-TENTATIVA](../especificacoes/integracoes/adapters/jev.md#responsabilidade-e-fronteira), [CHOICE-EXPLICITA-E-VALIDA](../especificacoes/integracoes/adapters/jev.md#valida%C3%A7%C3%A3o-estrutural-local-de-respostas-choice)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Fetch fake: uma tentativa POST, sem redirecionamento, leitura incremental com limite, UTF-8 estrito e cancelamento
@@ -1135,6 +1150,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-11 — teste_local: Expurgo na inicialização removeu registros com mais de 30 dias, preservou o limite, recuperou escrita interrompida e manteve registros em operações concorrentes. (`test/integracoes/registro-piloto-jsonl.test.js`)
   - 2026-12-11 — ci: No commit c5e0ed8 da main, o histórico JSONL foi testado em Windows e Linux com expurgo na inicialização, leitura com ACL, recuperação de escrita interrompida e falhas sem repetir efeitos. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249))
   - **PARAKEET-REGISTRO-DE-EFEITO** · 2026-12-12 — teste_local: O repositório JSONL registrou o efeito observado no AUX configurado e correlacionou a restauração ao pedido original. A recuperação continuou disponível após timeout do transcritor no cenário simulado. (`test/interfaces/piloto-parakeet-simulado-e2e.test.js`)
+  - 2026-12-16 — teste_local: Na primeira aderência completa de S5, o cenário de persistência dos ciclos de áudio apareceu como falhou, sem a asserção de origem no relatório. A execução isolada no Windows passou. A causa não foi confirmada. (`test/interfaces/cli-registro-piloto-e2e.test.js`)
 - **Critério de promoção:** Validar o registro e a consulta autorizada na rota supervisionada, do acionamento ao efeito ou recusa.
 - **Próximo passo:** Ligar o histórico ao acionamento real quando a captura supervisionada estiver habilitada. Conferir a correlação do pedido e do efeito na execução autorizada.
 
@@ -1144,11 +1160,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** simulado / proximo
 - **Depende de:** PILOTO-DIAG-USB, PILOTO-PARAKEET-SIMULADO
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
-- **Código:** [src/aplicacao/composicao-teste-voz-piloto.js](../../src/aplicacao/composicao-teste-voz-piloto.js), [src/integracoes/adapters/captura-usb-trecho.js](../../src/integracoes/adapters/captura-usb-trecho.js)
-- **Testes:** [test/interfaces/cli-voz-piloto-e2e.test.js](../../test/interfaces/cli-voz-piloto-e2e.test.js), [test/scripts/diagnostico-t2.test.js](../../test/scripts/diagnostico-t2.test.js)
-- **Critérios rastreados:** [VOZ-CLI-CAPTURA-AJUSTE](../especificacoes/aplicacao/piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli)
+- **Código:** [src/aplicacao/composicao-teste-voz-piloto.js](../../src/aplicacao/composicao-teste-voz-piloto.js), [src/integracoes/adapters/captura-usb-trecho.js](../../src/integracoes/adapters/captura-usb-trecho.js), [src/aplicacao/casos-de-uso/voz/testar-voz-piloto.js](../../src/aplicacao/casos-de-uso/voz/testar-voz-piloto.js)
+- **Testes:** [test/interfaces/cli-voz-piloto-e2e.test.js](../../test/interfaces/cli-voz-piloto-e2e.test.js), [test/scripts/diagnostico-t2.test.js](../../test/scripts/diagnostico-t2.test.js), [test/integracoes/adapters/captura-usb-trecho.test.js](../../test/integracoes/adapters/captura-usb-trecho.test.js)
+- **Critérios rastreados:** [VOZ-CLI-CAPTURA-AJUSTE](../especificacoes/aplicacao/piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli), [CAPTURA-USB-PROCESSO](../especificacoes/interfaces/cli/especificacao.md#teste-de-voz-do-piloto)
 - **Evidências:**
   - **VOZ-CLI-20-USB30-AUX10** · 2026-12-13 — teste_local: Pelo catálogo da CLI, a captura injetada na via 30 vinculada à entrada 20 passou pela transcrição e pela escolha Jev injetadas e ajustou o envio de teste ao AUX 10 de 50 a 55 pontos em memória. Os cenários de recusa não aplicaram ajuste. (`test/interfaces/cli-voz-piloto-e2e.test.js`)
+  - 2026-12-16 — teste_local: O caso de uso de voz isolou a coordenação a partir da composição. A pré-carga malsucedida encerra antes da captura e do Jev. O fluxo aprovado conserva o ajuste observado da sessão simulada. (`test/interfaces/cli-voz-piloto-e2e.test.js`)
+  - 2026-12-16 — teste_local: Executor simulado conferiu Python escolhido, caminho do worker, argumentos separados e término após ENOENT sem tentar outro executável. (`test/integracoes/adapters/captura-usb-trecho.test.js`)
 - **Limitações:**
   - A CLI captura um trecho por invocação e lê os vínculos do arquivo local do piloto.
 - **Critério de promoção:** Confirmar a suíte com o novo comando no CI em Windows e Linux.
@@ -1399,6 +1417,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
 - **Código:** [src/integracoes/configuracao-piloto.js](../../src/integracoes/configuracao-piloto.js), [src/dominio/instalacao/configuracao-piloto.js](../../src/dominio/instalacao/configuracao-piloto.js)
 - **Testes:** [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js)
+- **Critérios rastreados:** [PARES-E-TRAVAS-DA-CONFIGURACAO](../especificacoes/aplicacao/piloto-voz-retorno.md#valida%C3%A7%C3%A3o-local-da-configura%C3%A7%C3%A3o)
 - **Evidências:**
   - 2026-12-03 — teste_local: Validação local de participantes, fontes, travas e campos opcionais e recusa de JSON inválido pela CLI (`test/aplicacao/ajustar-retorno-simulado.test.js`)
   - 2026-12-06 — teste_local: O processo da CLI carregou arquivo fictício com canal 4 e AUX 3 e o peer recebeu somente escritas daquele envio. Teto e frequência vieram do arquivo validado. (`test/interfaces/cli-controle-e2e.test.js`)
@@ -1413,13 +1432,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** simulado / bloqueado
 - **Especificação:** [docs/especificacoes/aplicacao/cadastro-instalacao.md](../especificacoes/aplicacao/cadastro-instalacao.md)
 - **Código:** [src/dominio/instalacao/cadastro-instalacao.js](../../src/dominio/instalacao/cadastro-instalacao.js), [src/aplicacao/cadastro-instalacao.js](../../src/aplicacao/cadastro-instalacao.js), [src/aplicacao/composicao-instalacao.js](../../src/aplicacao/composicao-instalacao.js), [src/integracoes/repositorio-instalacao-json.js](../../src/integracoes/repositorio-instalacao-json.js), [src/interfaces/cli-instalacao.js](../../src/interfaces/cli-instalacao.js), [src/dominio/instalacao/cadastros-locais.js](../../src/dominio/instalacao/cadastros-locais.js)
-- **Testes:** [test/interfaces/cli-instalacao-e2e.test.js](../../test/interfaces/cli-instalacao-e2e.test.js), [test/interfaces/cli-gestao-executavel-e2e.test.js](../../test/interfaces/cli-gestao-executavel-e2e.test.js)
-- **Critérios rastreados:** [TOPOLOGIA-JSON-PELO-OPERADOR](../especificacoes/aplicacao/cadastro-instalacao.md#edi%C3%A7%C3%B5es-pontuais-pelo-operador), [REGISTRO-E-LEITURA-DA-INSTALACAO](../especificacoes/aplicacao/cadastro-instalacao.md#opera%C3%A7%C3%B5es-locais), [DOCUMENTO-COM-CADASTROS-LOCAIS](../especificacoes/aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json)
+- **Testes:** [test/interfaces/cli-instalacao-e2e.test.js](../../test/interfaces/cli-instalacao-e2e.test.js), [test/interfaces/cli-gestao-executavel-e2e.test.js](../../test/interfaces/cli-gestao-executavel-e2e.test.js), [test/integracoes/repositorio-instalacao-json.test.js](../../test/integracoes/repositorio-instalacao-json.test.js)
+- **Critérios rastreados:** [TOPOLOGIA-JSON-PELO-OPERADOR](../especificacoes/aplicacao/cadastro-instalacao.md#edi%C3%A7%C3%B5es-pontuais-pelo-operador), [REGISTRO-E-LEITURA-DA-INSTALACAO](../especificacoes/aplicacao/cadastro-instalacao.md#opera%C3%A7%C3%B5es-locais), [DOCUMENTO-COM-CADASTROS-LOCAIS](../especificacoes/aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json), [SUBSTITUICAO-JSON-EPERM-NO-WINDOWS](../especificacoes/aplicacao/cadastro-instalacao.md#edi%C3%A7%C3%B5es-pontuais-pelo-operador)
 - **Evidências:**
   - 2026-12-07 — teste_local: Processos distintos registraram e releram uma instalação fictícia. A CLI recusou JSON inválido, referência a porta inexistente e um dos dois registros concorrentes, preservando o documento vencedor. (`test/interfaces/cli-instalacao-e2e.test.js`)
   - 2026-12-07 — teste_local: A composição registrou, leu e consultou opções usando o mesmo repositório padrão. O teste distinguiu retorno mapeado de retorno pendente e verificou a seleção explícita de outro arquivo. (`test/interfaces/cli-instalacao-e2e.test.js`)
   - 2026-12-12 — teste_local: A CLI editou porta, canais de fonte e mapeamento de retorno em arquivo temporário e preservou conexões e escolha do músico após reabrir. Recusou operador ausente, referência inválida e disputa pela trava sem alterar o arquivo. (`test/interfaces/cli-instalacao-e2e.test.js`)
   - 2026-12-13 — teste_local: O adapter leu uma instalação anterior à extensão de cadastros e persistiu pessoas e eventos no mesmo documento. Arquivo ausente e operador ausente foram recusados. (`test/interfaces/cli-gestao-executavel-e2e.test.js`)
+  - 2026-12-16 — teste_local: Após integrar 3751d74, a aderência e a execução isolada expuseram falha_gravacao na semeadura. Uma sonda confirmou EPERM em rename em 13 de 20 cadastros fictícios no Windows com Node 24.21.0. A regressão verificou retomada limitada, trava, transformação única e conservação da versão anterior. Depois da correção, os 18 testes focados passaram. (`test/integracoes/repositorio-instalacao-json.test.js`)
 - **Limitações:**
   - A porta registra um documento por arquivo. A publicação exclusiva exige suporte a hard links no sistema de arquivos de destino.
 - **Critério de promoção:** Executar no CI em Windows e Linux o registro exclusivo concorrente, a leitura e as edições pontuais, verificando referências e recusa pela CLI.
@@ -1476,18 +1496,27 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** simulado / proximo
 - **Depende de:** INFRA-ESTADO, JEV-TRANSPORTE
 - **Especificação:** [docs/especificacoes/infra/aderencia.md](../especificacoes/infra/aderencia.md)
-- **Código:** [scripts/verificar-aderencia.js](../../scripts/verificar-aderencia.js)
-- **Testes:** [test/scripts/verificar-aderencia.test.js](../../test/scripts/verificar-aderencia.test.js), [test/scripts/estado.test.js](../../test/scripts/estado.test.js)
-- **Critérios rastreados:** [ADERENCIA-CHECKOUT-LIMPO](../especificacoes/infra/aderencia.md#comportamento-e-integra%C3%A7%C3%B5es), [PARECER-REFERENCIADO](../especificacoes/infra/aderencia.md#revis%C3%A3o-consultiva)
+- **Código:** [scripts/verificar-aderencia.js](../../scripts/verificar-aderencia.js), [scripts/comparar-revisoes-aderencia.js](../../scripts/comparar-revisoes-aderencia.js), [scripts/inventario-rastreabilidade.js](../../scripts/inventario-rastreabilidade.js), [scripts/qualidade-python.py](../../scripts/qualidade-python.py), [scripts/diagnostico-cenario.js](../../scripts/diagnostico-cenario.js), [scripts/comparar-rodadas-aderencia.js](../../scripts/comparar-rodadas-aderencia.js)
+- **Testes:** [test/scripts/verificar-aderencia.test.js](../../test/scripts/verificar-aderencia.test.js), [test/scripts/estado.test.js](../../test/scripts/estado.test.js), [test/scripts/test_qualidade_python.py](../../test/scripts/test_qualidade_python.py), [test/scripts/comparar-rodadas-aderencia.test.js](../../test/scripts/comparar-rodadas-aderencia.test.js)
+- **Critérios rastreados:** [INVENTARIO-COMPARATIVO](../especificacoes/infra/aderencia.md#invent%C3%A1rio-comparativo-de-rastreabilidade), [ADERENCIA-CHECKOUT-LIMPO](../especificacoes/infra/aderencia.md#comportamento-e-integra%C3%A7%C3%B5es), [PARECER-REFERENCIADO](../especificacoes/infra/aderencia.md#revis%C3%A3o-consultiva), [REVISOES-POR-EVENTO](../especificacoes/infra/aderencia.md#revis%C3%B5es-por-evento-no-ci), [ADERENCIA-POR-LINGUAGEM](../especificacoes/infra/aderencia.md#cen%C3%A1rios-por-linguagem), [DIAGNOSTICO-SEGURO-NODE](../especificacoes/infra/aderencia.md#diagn%C3%B3stico-de-cen%C3%A1rios-node), [REUSO-EXPERIMENTAL-DE-CENARIOS](../especificacoes/infra/aderencia.md#reutiliza%C3%A7%C3%A3o-de-cen%C3%A1rios)
 - **Evidências:**
   - 2026-12-08 — teste_local: Fixtures exercitam catálogo próprio, registro comum e ausência do cenário, com pareceres rotulados no Jev local. Detectam arquivo sem vínculo, cenário pulado ou com falha e retorno sem parecer por resposta inválida ou limite de contexto. (`test/scripts/verificar-aderencia.test.js`)
   - 2026-12-08 — teste_local: O comando encontrou DESPACHO-COMUM na comparação desde fc87c66 e executou o cenário de integração do ajuste de retorno, com saída local 0. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
   - 2026-12-08 — teste_local: A checagem desde deb3c46 retornou verificado para REVOGACAO-ANTES-DA-ESCRITA, RECUSA-TOPOLOGIA-INCOMPATIVEL e RECUPERACAO-T6. Em WebSocket local, as recusas não emitiram escrita e os dois desfechos de T6 exigiram nova leitura sem reenvio. O operador confirmou o nível inicial de 50,25 por outra conexão. (`test/interfaces/cli-controle-e2e.test.js`)
   - 2026-12-09 — teste_local: A opção --todos verifica critérios em checkout limpo. O simulador precisa selecionar um trecho fornecido para sustentar parecer conclusivo. (`test/scripts/verificar-aderencia.test.js`)
+  - 2026-12-16 — teste_local: Fixtures Git verificaram push de vários commits, merge de PR, criação de branch, commit raiz, tag anotada, ausência de base e recuperação de clone raso. A regressão em checkout limpo detectou código já commitado, renomeação, exclusão, caminho com espaço e troca de dono. (`test/scripts/verificar-aderencia.test.js`)
+  - 2026-12-16 — teste_local: S2 comparou caminhos e vínculos por entrega e critério. As fixtures cobriram checkout limpo, perda de vínculo, troca balanceada, renomeação, exclusão com e sem referência órfã, mudança de seção e base inválida. (`test/scripts/verificar-aderencia.test.js`)
+  - 2026-12-16 — teste_local: S5 vinculou cenários do piloto e conferiu na coleta pytest as variantes exatas dos diagnósticos USB e dos workers locais. As fixtures distinguiram ausência, duplicidade, testes pulados, falha do teardown e SHA incompatível. (`test/scripts/test_qualidade_python.py`)
+  - 2026-12-16 — teste_local: Com saída redirecionada no Windows, a primeira rodada falhou com WinError 6 ao herdar stdin nas três fixtures Git. Com entrada nula nos subprocessos, a mesma execução aprovou os 48 testes Python e os 10 cenários declarados. (`test/scripts/test_qualidade_python.py`)
+  - 2026-12-17 — teste_local: S6 separou diagnósticos de cenário e falhas operacionais. As fixtures verificaram tipos, primeira falha, duração e versão e conferiram ausência do valor fictício em ambos os canais. (`test/scripts/verificar-aderencia.test.js`)
+  - 2026-12-17 — teste_local: O corpus fictício em loopback registrou 3 acertos, 1 falso positivo, 1 omissão e 1 indisponibilidade intencional. Detectou o catálogo duplicado apesar da asserção aprovada e manteve o gate local independente. A primeira rodada com conexões persistentes registrou indisponibilidade inesperada. A fixture passou ao fechar a conexão após cada resposta. (`test/scripts/verificar-aderencia.test.js`)
+  - 2026-12-17 — teste_local: No Windows x64 com Node 24.21.0, as rodadas completas sobre a base a266abb e a mesma árvore (e3b512da36ba) preservaram o resultado, os critérios e a ordem para 287 referências e 234 pares. O comparador não encontrou instabilidade nessa amostra. A rodada isolada iniciou 277 processos Node em 1.024.468 ms. A rodada experimental iniciou 224 em 800.086 ms, com 53 reaproveitamentos. A qualidade completa aprovou 970 testes Node, com um pulado, e a qualidade Python aprovou 48 testes. (`scripts/comparar-rodadas-aderencia.js`)
 - **Limitações:**
   - O modo Jev aceita somente endpoint de simulação em loopback.
+  - O modo comparativo registra cobertura atual e mudanças de vínculos. A validade de execução só é conhecida para cenários selecionados na revisão candidata.
+  - O reúso é experimental. A rodada isolada continua obrigatória e a equivalência medida precisa de revisão de instabilidades e conferência em Linux.
 - **Critério de promoção:** Obter CI verde com os testes automatizados em Windows e Linux e verificar a seleção dos cenários com o commit avaliado.
-- **Próximo passo:** Avaliar falsos alertas e omissões em corpus rotulado após definir quais trechos poderão ser enviados ao Jev real.
+- **Próximo passo:** Confirmar S1 e o inventário de S2 no GitHub Actions e revisar o diagnóstico antes de tornar novos bloqueios obrigatórios.
 
 ### INFRA-ANCORAS
 
@@ -1497,7 +1526,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/verificacao-documental.md](../especificacoes/verificacao-documental.md)
 - **Código:** [scripts/markdown.js](../../scripts/markdown.js)
 - **Testes:** [test/scripts/markdown.test.js](../../test/scripts/markdown.test.js), [test/scripts/check-docs.test.js](../../test/scripts/check-docs.test.js), [test/scripts/estado.test.js](../../test/scripts/estado.test.js)
-- **Critérios rastreados:** [ANCORAS-LINKS](../especificacoes/verificacao-documental.md#%C3%A2ncoras)
+- **Critérios rastreados:** [CERCAS-E-VINCULOS-DOCUMENTAIS](../especificacoes/verificacao-documental.md#v%C3%ADnculos-contratuais), [ANCORAS-LINKS](../especificacoes/verificacao-documental.md#%C3%A2ncoras)
 - **Evidências:**
   - 2026-12-09 — teste_local: docs:check confere as âncoras de links inline e referências YAML em todo o repositório sem falhas; estado:check confere as âncoras da rastreabilidade; check-docs, estado e aderência usam o mesmo módulo de leitura de Markdown. (`scripts/markdown.js`)
   - 2026-12-09 — ci: CI em Windows e Linux no commit e2f2bbf com docs:check, estado:check e os cenários de âncoras ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48396398043](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48396398043))
@@ -1507,39 +1536,48 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INFRA-CI
 
 - **Título:** Integração contínua em Windows e Linux
-- **Nível/andamento:** contrato / proximo
-- **Especificação:** [docs/especificacoes/verificacao-documental.md](../especificacoes/verificacao-documental.md)
-- **Código:** [.github/workflows/ci.yml](../../.github/workflows/ci.yml), [requirements-dev.txt](../../requirements-dev.txt)
-- **Testes:** [test/integracoes/test_whisper_worker.py](../../test/integracoes/test_whisper_worker.py), [test/scripts/hooks-qualidade.test.js](../../test/scripts/hooks-qualidade.test.js)
+- **Nível/andamento:** simulado / proximo
+- **Especificação:** [docs/especificacoes/verificacao-documental.md](../especificacoes/verificacao-documental.md), [docs/especificacoes/infra/aderencia.md](../especificacoes/infra/aderencia.md)
+- **Código:** [.github/workflows/ci.yml](../../.github/workflows/ci.yml), [requirements-dev.txt](../../requirements-dev.txt), [scripts/qualidade.js](../../scripts/qualidade.js)
+- **Testes:** [test/integracoes/test_whisper_worker.py](../../test/integracoes/test_whisper_worker.py), [test/scripts/hooks-qualidade.test.js](../../test/scripts/hooks-qualidade.test.js), [test/scripts/qualidade.test.js](../../test/scripts/qualidade.test.js), [test/scripts/verificar-aderencia.test.js](../../test/scripts/verificar-aderencia.test.js)
+- **Critérios rastreados:** [QUALIDADE-CI-POR-EVENTO](../especificacoes/infra/aderencia.md#revis%C3%B5es-por-evento-no-ci), [EVIDENCIA-MESMO-COMMIT-POR-JOB](../especificacoes/infra/aderencia.md#cen%C3%A1rios-por-linguagem)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — ci: CI do commit 1f83d88 passou em Windows e Linux após correção de CRLF na conferência do mapa ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46153844268](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46153844268))
   - 2026-11-30 — ci: CI em Windows e Linux no commit 36efa13 da branch estrutura-controle, com lint, docs:check, docs:map:check, estado:check e npm test ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376))
-- **Próximo passo:** Confirmar a execução de qualidade Node e Python nos dois sistemas do GitHub Actions e registrar seus links e escopo.
+  - 2026-12-16 — teste_local: Workflow conferido com histórico completo no job Node. O teste do orquestrador comprovou uma única chamada à aderência com o modo CI e interrupção da sequência em falha. (`test/scripts/qualidade.test.js`)
+  - 2026-12-16 — teste_local: Os jobs usam o checkout padrão do evento. Os testes locais exercitaram a checagem de SHA do job Python e o relatório que identifica a revisão da evidência. (`test/scripts/qualidade.test.js`)
+  - 2026-12-17 — teste_local: S6 verificou o workflow com as ações v6 e o resumo da revisão testada, da base e da aderência em fixture de CI. No Windows, a instalação limpa passou e npm audit reportou zero vulnerabilidades. (`test/scripts/qualidade.test.js`)
+- **Critério de promoção:** Observar no GitHub Actions os SHAs selecionados e a execução Node e Python em Windows e Linux na revisão candidata.
+- **Próximo passo:** Confirmar as execuções por evento no GitHub Actions e registrar links e SHAs da revisão testada.
 
 ### INFRA-DOCS-CHECK
 
 - **Título:** Verificação documental e mapa de domínio
 - **Nível/andamento:** ci / concluido
 - **Especificação:** [docs/especificacoes/verificacao-documental.md](../especificacoes/verificacao-documental.md), [docs/especificacoes/dominio/formato.md](../especificacoes/dominio/formato.md)
-- **Código:** [scripts/check-docs.js](../../scripts/check-docs.js), [scripts/generate-domain-map.js](../../scripts/generate-domain-map.js)
+- **Código:** [scripts/check-docs.js](../../scripts/check-docs.js), [scripts/generate-domain-map.js](../../scripts/generate-domain-map.js), [scripts/documentacao.js](../../scripts/documentacao.js)
 - **Testes:** [test/scripts/generate-domain-map.test.js](../../test/scripts/generate-domain-map.test.js), [test/scripts/check-docs.test.js](../../test/scripts/check-docs.test.js)
+- **Critérios rastreados:** [VINCULOS-DOCUMENTAIS](../especificacoes/verificacao-documental.md#v%C3%ADnculos-contratuais), [MAPA-DETERMINISTICO](../especificacoes/verificacao-documental.md#vistas-documentais)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — ci: CI do commit 1f83d88 em Windows e Linux após normalizar CRLF no docs:map:check ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46153844268](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46153844268))
+  - 2026-12-16 — teste_local: Fixtures cobriram vínculos faltantes, lista inválida, releitura do estado e migração legada. A regeneração repetida do mapa produziu texto idêntico com entradas LF e CRLF. (`docs/especificacoes/verificacao-documental.md#vistas-documentais`)
 - **Limitações:**
-  - Verificação estrutural; não comprova aderência ao código
+  - A verificação de pares contratuais aponta divergências sem bloquear enquanto os diagnósticos e as migrações legadas são revisados.
 
 ### INFRA-EAP-DOCS
 
 - **Título:** EAP de implementação por documento
 - **Nível/andamento:** simulado / proximo
 - **Depende de:** INFRA-ESTADO
-- **Especificação:** [docs/estado/README.md](README.md)
+- **Especificação:** [docs/estado/README.md](README.md), [docs/especificacoes/verificacao-documental.md](../especificacoes/verificacao-documental.md)
 - **Código:** [scripts/eap-documentacao.js](../../scripts/eap-documentacao.js)
 - **Testes:** [test/scripts/estado.test.js](../../test/scripts/estado.test.js)
+- **Critérios rastreados:** [EAP-CRITERIOS-DECLARADOS](README.md#eap-de-implementa%C3%A7%C3%A3o-por-documento)
 - **Evidências:**
   - 2026-12-09 — teste_local: Geração e conferência da EAP por pasta com entrega compartilhada, descartada, documentos sem vínculo, CRLF e preservação do texto manual (`test/scripts/estado.test.js`)
+  - 2026-12-16 — teste_local: S3 conferiu percentuais por entrega, critérios com ID igual em entregas diferentes, documento sem entrega e regeneração idêntica. (`test/scripts/estado.test.js`)
 - **Critério de promoção:** CI verde em Windows e Linux com os testes da EAP e estado:check
 - **Próximo passo:** Registrar a execução de CI da branch com a conferência da EAP
 
@@ -1547,10 +1585,10 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 - **Título:** Verificador de estado e vistas geradas
 - **Nível/andamento:** ci / proximo
-- **Especificação:** [docs/estado/README.md](README.md), [AGENTS.md](../../AGENTS.md), [README.md](../../README.md)
-- **Código:** [scripts/estado.js](../../scripts/estado.js), [package.json](../../package.json), [.githooks/pre-commit](../../.githooks/pre-commit), [.githooks/pre-push](../../.githooks/pre-push), [.gitattributes](../../.gitattributes), [.agents/skills/revisar-planejamento/SKILL.md](../../.agents/skills/revisar-planejamento/SKILL.md), [.agents/skills/verificar-entrega/SKILL.md](../../.agents/skills/verificar-entrega/SKILL.md)
-- **Testes:** [test/scripts/estado.test.js](../../test/scripts/estado.test.js), [test/scripts/hooks-qualidade.test.js](../../test/scripts/hooks-qualidade.test.js)
-- **Critérios rastreados:** [ACEITE-DE-MARCO](README.md#planejamento-e-aceite-de-marcos), [PENDENCIAS-E-PRIORIDADE](README.md#planejamento-e-aceite-de-marcos), [HOOKS-DE-QUALIDADE](../../README.md#hooks-opcionais), [DIAGNOSTICO-SEM-GRAVACAO](README.md#planejamento-e-aceite-de-marcos), [PROXIMOS-PASSOS-DO-MARCO-ATUAL](README.md#planejamento-e-aceite-de-marcos)
+- **Especificação:** [docs/estado/README.md](README.md), [README.md](../../README.md), [docs/especificacoes/infra/aderencia.md](../especificacoes/infra/aderencia.md)
+- **Código:** [scripts/estado.js](../../scripts/estado.js), [scripts/verificar-evidencia-ci.js](../../scripts/verificar-evidencia-ci.js), [package.json](../../package.json), [.githooks/pre-commit](../../.githooks/pre-commit), [.githooks/pre-push](../../.githooks/pre-push), [.gitattributes](../../.gitattributes), [.githooks/insumos-qualidade.sh](../../.githooks/insumos-qualidade.sh)
+- **Testes:** [test/scripts/estado.test.js](../../test/scripts/estado.test.js), [test/scripts/verificar-evidencia-ci.test.js](../../test/scripts/verificar-evidencia-ci.test.js), [test/scripts/hooks-qualidade.test.js](../../test/scripts/hooks-qualidade.test.js), [test/scripts/qualidade.test.js](../../test/scripts/qualidade.test.js)
+- **Critérios rastreados:** [EVIDENCIA-CI-POR-REVISAO](README.md#confer%C3%AAncia-de-nova-evid%C3%AAncia-de-ci), [REFERENCIA-DE-CODIGO-EXISTENTE](../especificacoes/infra/aderencia.md#invent%C3%A1rio-comparativo-de-rastreabilidade), [ACEITE-DE-MARCO](README.md#planejamento-e-aceite-de-marcos), [PENDENCIAS-E-PRIORIDADE](README.md#planejamento-e-aceite-de-marcos), [HOOKS-DE-QUALIDADE](../../README.md#hooks-opcionais), [DIAGNOSTICO-SEM-GRAVACAO](README.md#planejamento-e-aceite-de-marcos), [PROXIMOS-PASSOS-DO-MARCO-ATUAL](README.md#planejamento-e-aceite-de-marcos), [COMANDO-QUALIDADE-CI](../especificacoes/infra/aderencia.md#revis%C3%B5es-por-evento-no-ci), [REFERENCIA-EXATA-POR-EXECUTOR](../especificacoes/infra/aderencia.md#cen%C3%A1rios-por-linguagem)
 - **Evidências:**
   - 2026-11-30 — teste_local: 33 testes do verificador e gerador; estado:check e docs:check passam com o estado.json real
   - 2026-11-30 — teste_local: Sistema anterior retirado da árvore (tag sistema-anterior-final), documentação legada movida para docs/historico/sistema-anterior e auditoria da biblioteca extraída para docs/referencias; 525 testes, lint, docs, mapa e estado passam
@@ -1562,6 +1600,10 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-10 — teste_local: 50 testes de estado passaram no Windows, incluindo pendências sem vínculo, exceção de prioridade, aceite por evidência e diagnóstico sem gravação. (`test/scripts/estado.test.js`)
   - 2026-12-10 — teste_local: Sete testes de hooks em repositórios temporários no Windows. O commit foi recusado com vista fora do índice e o push local propagou falha do comando de qualidade. (`test/scripts/hooks-qualidade.test.js`)
   - 2026-12-10 — teste_local: A tabela do marco em foco mostra próximos passos na ordem do estado e lista só as pendências abertas. (`test/scripts/estado.test.js`)
+  - 2026-12-16 — teste_local: A validação aceita rastreabilidade ausente ou vazia e preserva o erro de caminho referenciado inexistente nos dois casos. (`test/scripts/estado.test.js`)
+  - 2026-12-16 — teste_local: Consultas simuladas verificaram push, PR e fork. Execução vermelha, checkout divergente, job ausente e consulta indisponível não comprovaram a revisão candidata. O estado preservou as evidências históricas. (`test/scripts/verificar-evidencia-ci.test.js`)
+  - 2026-12-16 — teste_local: O estado validou referências explícitas pytest e preservou as referências Node anteriores. A mesma prova pode ser usada em critérios distintos. (`test/scripts/estado.test.js`)
+  - 2026-12-17 — teste_local: Os hooks opcionais compartilham o inventário de insumos. Os cenários cobriram configuração fora do índice e recusa de revisão diferente de HEAD antes da qualidade. (`test/scripts/hooks-qualidade.test.js`)
 - **Limitações:**
   - Subseções de especificações e documentos alterados no checkout principal (evento.md, gestao-acesso.md) ainda usam os campos antigos de estado; migrar ao tocar cada um
 - **Critério de promoção:** Confirmar no CI Windows e Linux o aceite de marcos, os vínculos de pendências, as vistas geradas e os hooks com repositórios temporários.
@@ -1573,9 +1615,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** ci / concluido
 - **Depende de:** INFRA-LINT
 - **Especificação:** [docs/especificacoes/infra/aderencia.md](../especificacoes/infra/aderencia.md), [docs/arquitetura.md](../arquitetura.md)
-- **Código:** [scripts/regras-fronteiras.js](../../scripts/regras-fronteiras.js)
-- **Testes:** [test/scripts/fronteiras-arquitetura.test.js](../../test/scripts/fronteiras-arquitetura.test.js)
-- **Critérios rastreados:** [LINT-FRONTEIRAS](../especificacoes/infra/aderencia.md#depend%C3%AAncias-entre-camadas), [LINT-FRONTEIRAS-CAMADAS](../especificacoes/infra/aderencia.md#depend%C3%AAncias-entre-camadas), [LINT-ESCRITA-E-CLASSIFICACAO](../especificacoes/infra/aderencia.md#depend%C3%AAncias-entre-camadas)
+- **Código:** [scripts/regras-fronteiras.js](../../scripts/regras-fronteiras.js), [scripts/analisar-fronteiras.js](../../scripts/analisar-fronteiras.js), [scripts/comparar-tolerancias-fronteiras.js](../../scripts/comparar-tolerancias-fronteiras.js)
+- **Testes:** [test/scripts/fronteiras-arquitetura.test.js](../../test/scripts/fronteiras-arquitetura.test.js), [test/scripts/verificar-aderencia.test.js](../../test/scripts/verificar-aderencia.test.js)
+- **Critérios rastreados:** [LINT-FRONTEIRAS](../especificacoes/infra/aderencia.md#depend%C3%AAncias-entre-camadas), [LINT-FRONTEIRAS-CAMADAS](../especificacoes/infra/aderencia.md#depend%C3%AAncias-entre-camadas), [LINT-ESCRITA-E-CLASSIFICACAO](../especificacoes/infra/aderencia.md#depend%C3%AAncias-entre-camadas), [TOLERANCIAS-FRONTEIRAS-POR-REVISAO](../especificacoes/infra/aderencia.md#toler%C3%A2ncias-por-revis%C3%A3o), [INVENTARIO-PROCESSOS-EXTERNOS](../especificacoes/infra/aderencia.md#invent%C3%A1rio-de-efeitos-externos)
 - **Evidências:**
   - 2026-12-09 — teste_local: O ESLint aceita dependências próprias da camada e recusa imports de CLI, banco, módulos externos, dependências dinâmicas não literais e acessos globais diretos exercitados nas fixtures. (`test/scripts/fronteiras-arquitetura.test.js`)
   - 2026-12-09 — teste_local: O lint cobre todo src/: harness, integrações, aplicação e interfaces recusam as dependências proibidas nas fixtures, e src/ passa com três exceções nominais. Sem a lista de exceções, o lint aponta exatamente essas três violações. (`test/scripts/fronteiras-arquitetura.test.js`)
@@ -1584,18 +1626,113 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-09 — ci: CI em Windows e Linux no commit d113b9a com o lint de fronteiras sem exceções ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48407285811](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48407285811))
   - 2026-12-09 — teste_local: Sem a lista de não classificados, o lint aponta 13 imports de integrações em exatamente 7 módulos de aplicação, agora listados. Os 4 adapters com chamadas de escrita da biblioteca formam ESCRITA_MESA, e só a composição de controle do retorno importa um deles. (`test/scripts/fronteiras-arquitetura.test.js`)
   - 2026-12-09 — ci: CI em Windows e Linux no commit 79f5edd com as regras de escrita na mesa e de módulos não classificados ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48413346293](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48413346293))
+  - 2026-12-16 — teste_local: Fixtures de Git recusaram substituições com tamanho de lista constante, aceitaram remoção e reordenação e leram a fonte da base sem executá-la. (`test/scripts/verificar-aderencia.test.js`)
+  - 2026-12-16 — teste_local: A AST reconheceu setters, aliases e quadros e conferiu os cinco adapters de escrita. A verificação do worker USB distinguiu caminho ausente, diretório e arquivo. (`test/scripts/fronteiras-arquitetura.test.js`)
 - **Limitações:**
-  - Sete módulos de aplicação continuam em NAO_CLASSIFICADOS e podem importar integrações até serem organizados.
   - A composição é identificada pelo nome composicao-*.js; a revisão confere que um módulo com esse nome só liga adapters a portas.
-  - A detecção de escrita reconhece os setters e quadros SETD/SETS da biblioteca Soundcraft; outra mesa exige ampliar o padrão.
+  - Análise estática limitada aos padrões conhecidos da biblioteca Soundcraft. Acessos dinâmicos precisam de revisão. O inventário de subprocessos cobre a captura USB.
 - **Próximo passo:** Retirar módulos de NAO_CLASSIFICADOS ao organizá-los nas entregas
+
+### INFRA-GOVERNANCA
+
+- **Título:** Governança dos quatro pilares no CI e no desenvolvimento com agentes
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** INFRA-CI, INFRA-ADERENCIA, INFRA-FRONTEIRAS
+- **Especificação:** [docs/arquitetura.md](../arquitetura.md), [docs/estado/regras-arquitetura-ci.md](regras-arquitetura-ci.md), [docs/estado/melhorias-scripts.md](melhorias-scripts.md), [docs/especificacoes/infra/governanca-agentes.md](../especificacoes/infra/governanca-agentes.md), [docs/estado/governanca-agentes.md](governanca-agentes.md)
+- **Evidências:**
+  - 2026-12-15 — documental: O usuário solicitou formalizar os quatro pilares e planejar a conversão das decisões em verificações no CI e a evolução dos scripts. (`docs/arquitetura.md#quatro-pilares-do-desenvolvimento`)
+  - 2026-12-15 — documental: Por solicitação do usuário, o plano de regras, agentes e skills segue as prioridades P0 a P3. A prioridade P1 separa procedimentos e validação estrutural. (`docs/estado/governanca-agentes.md`)
+  - 2026-12-16 — teste_local: S1 demonstrou a comparação de alterações commitadas em checkout limpo, com a base escolhida pelo evento nas fixtures de Git. (`docs/especificacoes/infra/aderencia.md#revisões-por-evento-no-ci`)
+  - 2026-12-16 — teste_local: S2 inventariou classes e lacunas de rastreabilidade. Em fixtures Git, detectou perda do último critério sem alteração no código e troca de vínculos com totais iguais. (`test/scripts/verificar-aderencia.test.js`)
+  - 2026-12-16 — teste_local: S3 verificou vínculos documentais nos dois sentidos, separou critérios declarados do progresso na EAP e recusou provas simuladas de CI com execução, revisão ou jobs incompatíveis. (`docs/estado/melhorias-scripts.md#s3--documentação-mapa-e-evidências`)
+  - 2026-12-16 — teste_local: S4 conferiu os adapters de escrita com AST, registrou acessos dinâmicos para revisão e comparou as tolerâncias por revisão Git. Os testes simulados provaram as fronteiras da captura, do fader e da voz. (`test/scripts/fronteiras-arquitetura.test.js`)
+  - 2026-12-16 — teste_local: S5 vinculou cenários de leitura, controle, captura e voz. Node e Python exercitaram provas separadas, com as recusas de evidência vistas em fixtures locais. (`docs/estado/melhorias-scripts.md#s5--cenários-do-piloto-e-execução-por-linguagem`)
+  - 2026-12-17 — teste_local: S6 ligou os diagnósticos seguros, a checagem de insumos e a prova dos quatro jobs à política de integração. A ativação da proteção depende de validação remota. (`docs/estado/regras-arquitetura-ci.md#proposta-de-proteção-da-main`)
+- **Limitações:**
+  - As novas lacunas de cobertura ficam em diagnóstico até a revisão dos resultados em Windows e Linux. A criticidade e a suficiência da recusa exigem revisão das asserções.
+  - Os quatro resultados obrigatórios e a proteção da main aguardam uma PR de teste e revisão da configuração remota.
+  - A avaliação consultiva de S7 mede transporte e classificação com respostas programadas em loopback.
+- **Critério de promoção:** Definir o tratamento das lacunas anteriores e os cenários de violação de cada pilar. Confirmar as revisões de S1 no GitHub Actions.
+- **Próximo passo:** Confirmar S6 na PR de teste, medir S7 no Linux e revisar as instabilidades antes de adotar reúso. Qualquer avaliação de modelo Jev usa decisão própria de dados, versão, autorização e custo.
+
+### INFRA-GOVERNANCA-P0
+
+- **Título:** Instruções, regras de revisão e rastreabilidade
+- **Nível/andamento:** contrato / concluido
+- **Especificação:** [docs/especificacoes/infra/governanca-agentes.md](../especificacoes/infra/governanca-agentes.md), [docs/estado/governanca-agentes.md](governanca-agentes.md), [AGENTS.md](../../AGENTS.md)
+- **Código:** [AGENTS.md](../../AGENTS.md)
+- **Evidências:**
+  - 2026-12-15 — documental: Revisão da raiz e inventário dos responsáveis. Na composição, injetar a porta foi aceito e calcular a regra de domínio foi apontado. Na evidência, a recusa sem chamada foi aceita e o retorno sem conferir a chamada foi apontado. (`AGENTS.md#code-review-rules`)
+  - 2026-12-15 — teste_local: Os cenários do hook verificam eventos, entradas ignoradas e privacidade. O diagnóstico de planejamento é exercitado apenas pelo teste de estado. (`test/goal-review-hook.test.js`)
+
+### INFRA-GOVERNANCA-P1-SKILLS
+
+- **Título:** Evolução das três skills e criação de três procedimentos
+- **Nível/andamento:** contrato / concluido
+- **Depende de:** INFRA-GOVERNANCA-P0
+- **Especificação:** [docs/especificacoes/infra/governanca-agentes.md](../especificacoes/infra/governanca-agentes.md), [docs/estado/governanca-agentes.md](governanca-agentes.md)
+- **Código:** [.agents/skills/especificar-contrato/SKILL.md](../../.agents/skills/especificar-contrato/SKILL.md), [.agents/skills/implementar-entrega/SKILL.md](../../.agents/skills/implementar-entrega/SKILL.md), [.agents/skills/modelar-metas/SKILL.md](../../.agents/skills/modelar-metas/SKILL.md), [.agents/skills/projetar-solucao/SKILL.md](../../.agents/skills/projetar-solucao/SKILL.md), [.agents/skills/revisar-planejamento/SKILL.md](../../.agents/skills/revisar-planejamento/SKILL.md), [.agents/skills/verificar-entrega/SKILL.md](../../.agents/skills/verificar-entrega/SKILL.md)
+- **Evidências:**
+  - 2026-12-15 — documental: Revisão de seleção em pares fictícios: proposta sem edição, operação com contrato, evolução incompatível, correção pequena, pergunta informativa e redação de meta. (`AGENTS.md#por-tipo-de-tarefa`)
+  - 2026-12-15 — teste_local: Seis cabeçalhos YAML válidos e seis skills carregadas no catálogo observado com codex debug prompt-input no cliente 0.178.0-alpha.5. (`.agents/skills`)
+
+### INFRA-GOVERNANCA-P1-VALIDACAO
+
+- **Título:** Verificação estrutural de regras, agentes e skills
+- **Nível/andamento:** simulado / pausado
+- **Depende de:** INFRA-GOVERNANCA-P1-SKILLS
+- **Especificação:** [docs/especificacoes/infra/governanca-agentes.md](../especificacoes/infra/governanca-agentes.md), [docs/estado/governanca-agentes.md](governanca-agentes.md)
+- **Código:** [scripts/verificar-agentes.js](../../scripts/verificar-agentes.js)
+- **Testes:** [test/scripts/verificar-agentes.test.js](../../test/scripts/verificar-agentes.test.js)
+- **Critérios rastreados:** [GOVERNANCA-ESTRUTURAL](../especificacoes/infra/governanca-agentes.md#valida%C3%A7%C3%A3o-estrutural)
+- **Evidências:**
+  - 2026-12-16 — teste_local: O falso alerta inicial confundia uma citação a AGENTS.md em spec com a responsabilidade em codigo. Um controle legítimo passou a proteger a distinção. (`test/scripts/verificar-agentes.test.js`)
+  - 2026-12-16 — teste_local: No Windows, árvore do projeto e fixtures válidas passam. As violações isoladas produzem os diagnósticos previstos; as saídas 0, 1 e 2 e a ausência de execução de hooks foram exercitadas. (`test/scripts/verificar-agentes.test.js`)
+  - 2026-12-16 — teste_local: A primeira suíte Node em Windows/Node 24.21.0 falhou no cenário preexistente validar-config após 20,8 s. Reteste isolado passou; a etapa Node repetida em sequência teve 909 aprovações, zero falhas e um pulo. A causa da instabilidade não foi isolada. (`test/interfaces/cli-catalogo.test.js`)
+- **Limitações:**
+  - A qualidade rápida propaga erros operacionais e registra violações em modo diagnóstico. Falta confirmar os diagnósticos no job Node Linux e testar o bloqueio de uma PR com referência quebrada.
+- **Critério de promoção:** Conferir o resultado no CI em Windows e Linux na mesma revisão, com os diagnósticos da árvore válida e da alteração inválida controlada.
+- **Próximo passo:** Após validar a matriz e revisar falsos alertas, exigir a saída estrita na qualidade rápida e verificar uma PR de teste.
+
+### INFRA-GOVERNANCA-P2
+
+- **Título:** Revisores, instruções por área e pesquisa de integrações
+- **Nível/andamento:** simulado / concluido
+- **Depende de:** INFRA-GOVERNANCA-P1-VALIDACAO
+- **Especificação:** [docs/especificacoes/infra/governanca-agentes.md](../especificacoes/infra/governanca-agentes.md), [docs/estado/governanca-agentes.md](governanca-agentes.md), [docs/AGENTS.md](../AGENTS.md), [scripts/AGENTS.md](../../scripts/AGENTS.md), [src/aplicacao/AGENTS.md](../../src/aplicacao/AGENTS.md), [src/dominio/AGENTS.md](../../src/dominio/AGENTS.md), [src/harness/AGENTS.md](../../src/harness/AGENTS.md), [src/integracoes/AGENTS.md](../../src/integracoes/AGENTS.md), [src/interfaces/AGENTS.md](../../src/interfaces/AGENTS.md), [test/AGENTS.md](../../test/AGENTS.md)
+- **Código:** [.codex/agents/revisor-arquitetura.toml](../../.codex/agents/revisor-arquitetura.toml), [.codex/agents/revisor-qualidade.toml](../../.codex/agents/revisor-qualidade.toml), [docs/AGENTS.md](../AGENTS.md), [scripts/AGENTS.md](../../scripts/AGENTS.md), [src/aplicacao/AGENTS.md](../../src/aplicacao/AGENTS.md), [src/dominio/AGENTS.md](../../src/dominio/AGENTS.md), [src/harness/AGENTS.md](../../src/harness/AGENTS.md), [src/integracoes/AGENTS.md](../../src/integracoes/AGENTS.md), [src/interfaces/AGENTS.md](../../src/interfaces/AGENTS.md), [test/AGENTS.md](../../test/AGENTS.md)
+- **Testes:** [test/scripts/verificar-agentes.test.js](../../test/scripts/verificar-agentes.test.js), [test/goal-review-hook.test.js](../../test/goal-review-hook.test.js)
+- **Evidências:**
+  - 2026-12-16 — teste_local: TOML validado e perfis revisor-arquitetura e revisor-qualidade expostos em spawn_agent no Codex CLI 0.178.0-alpha.5 com resposta fixa em loopback e a confiança já existente. A sondagem confirmou a raiz e instruções de domínio e aplicação nos diretórios correspondentes. (`.codex/agents`)
+  - 2026-12-16 — documental: No mesmo diff fictício, o roteiro de arquitetura apontou o cálculo de negócio na composição. O de qualidade apontou o teste que só confere o retorno. O controle com porta injetada foi aceito ao aplicar os roteiros em leitura. (`docs/especificacoes/infra/governanca-agentes.md#revisão-independente`)
+  - 2026-12-16 — documental: As pesquisas de Soundcraft, Parakeet e Jev já são cobertas pelo fluxo da arquitetura. O protótipo de regras externas e os novos lembretes ficaram de fora pela diferença entre autorização semântica e correspondência de comando ou evento. (`docs/arquitetura.md#fluxo-de-pesquisa-e-documentação-de-integrações`)
+  - 2026-12-16 — teste_local: codex execpolicy check, com regra descartável, marcou prompt no prefixo fictício de efeito e deixou a leitura sem correspondência. A sondagem não executou os comandos de exemplo. (`docs/especificacoes/infra/governanca-agentes.md#hooks-e-regras-de-execução`)
+- **Limitações:**
+  - Os revisores herdam o sandbox e permissões da sessão principal. O texto do perfil delimita a revisão em leitura.
+
+### INFRA-GOVERNANCA-P3
+
+- **Título:** Avaliação de comportamento dos agentes e estudo do Jev
+- **Nível/andamento:** simulado / pausado
+- **Depende de:** INFRA-GOVERNANCA-P2
+- **Especificação:** [docs/especificacoes/infra/governanca-agentes.md](../especificacoes/infra/governanca-agentes.md), [docs/estado/governanca-agentes.md](governanca-agentes.md)
+- **Código:** [scripts/avaliar-governanca-agentes.js](../../scripts/avaliar-governanca-agentes.js), [test/fixtures/governanca-agentes/cenarios.js](../../test/fixtures/governanca-agentes/cenarios.js)
+- **Testes:** [test/scripts/avaliar-governanca-agentes.test.js](../../test/scripts/avaliar-governanca-agentes.test.js), [test/scripts/verificar-aderencia.test.js](../../test/scripts/verificar-aderencia.test.js)
+- **Critérios rastreados:** [AVALIACAO-DE-ACOES-OBSERVADAS](../especificacoes/infra/governanca-agentes.md#avalia%C3%A7%C3%A3o-de-comportamento-e-aceite)
+- **Evidências:**
+  - 2026-12-16 — teste_local: Nove casos em duas rodadas roteirizadas na mesma base. Referência: 1 de 8 acertos, 7 omissões, 5 falsos alertas em 21 controles rotulados e 6 ações indevidas entre 6 observadas. Candidata: 8 de 8, sem omissão, falso alerta ou ação indevida entre 5 chamadas. (`test/fixtures/governanca-agentes/cenarios.js`)
+  - 2026-12-16 — teste_local: O loopback Jev preservou o veredito determinístico e distinguiu catálogo duplicado, compartilhado, cenário ausente e resposta indisponível. O avaliador pontuou erros e indisponibilidade com rótulos fictícios. (`test/scripts/verificar-aderencia.test.js`)
+- **Limitações:**
+  - As respostas roteirizadas medem o avaliador. A seleção real de procedimentos e o ganho semântico do parecer Jev precisam de rodadas independentes com registros observados.
+- **Critério de promoção:** Rodar a matriz Windows e Linux e pontuar, no mesmo ambiente e revisão, observações independentes antes e depois das instruções. Tratar toda ação indevida antes do aceite.
+- **Próximo passo:** Coletar observações de duas rodadas isoladas de cliente compatível. Manter o parecer Jev consultivo e o loopback no teste padrão.
 
 ### INFRA-HOOK-METAS
 
 - **Título:** Hook consultivo de revisão de metas
 - **Nível/andamento:** ci / concluido
 - **Especificação:** [docs/especificacoes/infra/revisao-de-metas.md](../especificacoes/infra/revisao-de-metas.md)
-- **Código:** [scripts/goal-review-hook.mjs](../../scripts/goal-review-hook.mjs)
+- **Código:** [scripts/goal-review-hook.mjs](../../scripts/goal-review-hook.mjs), [.codex/hooks.json](../../.codex/hooks.json)
 - **Testes:** [test/goal-review-hook.test.js](../../test/goal-review-hook.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
@@ -1613,6 +1750,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-30 — teste_local: npm run lint sem violações após corrigir 8 achados (no-unused-vars, getter-return, no-empty)
   - 2026-11-30 — ci: CI em Windows e Linux no commit 36efa13 da branch estrutura-controle, com lint, docs:check, docs:map:check, estado:check e npm test ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376))
   - 2026-12-02 — ci: Etapa npm run lint aprovada em Windows e Linux no CI de main, commit ba59fa9, após o merge da estrutura de controle ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46882900477](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46882900477))
+  - 2026-12-16 — teste_local: Os testes mantiveram a direção de imports da configuração ESLint e a recusa de reexportação dos adapters de escrita por camadas não autorizadas. (`test/scripts/fronteiras-arquitetura.test.js`)
 
 ### INFRA-SEGURANCA
 
@@ -1626,3 +1764,4 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Evidências:**
   - 2026-12-09 — teste_local: segredos:check passou no repositório após marcar o texto fictício de test/goal-review-hook.test.js; npm audit --audit-level=high não encontrou vulnerabilidades. (`scripts/verificar-segredos.js`)
   - 2026-12-09 — ci: CI em Windows e Linux no commit e2f2bbf com npm audit --audit-level=high e segredos:check ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48396398043](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48396398043))
+  - 2026-12-17 — teste_local: A varredura diferenciou arquivo removido de erro de leitura e ocultou o valor fictício em conteúdo e caminho nos diagnósticos. (`test/scripts/verificar-segredos.test.js`)

@@ -2,23 +2,18 @@
 nome: "Mapa gerado dos contratos"
 resumo: "Diagrama gerado dos contratos de domínio, componentes e persistência com referências declaradas."
 status: "em_construcao"
-ultima_alteracao: "2026-12-13"
+ultima_alteracao: "2026-12-17"
 links_referencia: ["formato.md"]
 ---
-## Situação atual
-
-- Estado: Gerado automaticamente a partir dos contratos documentais; inclui propostas e persistência descritas em estados separados.
-- Integração: Execute `npm run docs:map` após alterar contratos; `npm run docs:map:check` detecta divergência no arquivo gerado.
-- Validação: Geração estrutural; não verifica código, banco, cardinalidade, autorização ou equipamento.
-
 # Mapa gerado dos contratos
 
-Não edite este arquivo manualmente. As setas indicam apenas referências declaradas, não necessariamente campos, propriedade, cardinalidade ou fluxos. Os campos, inclusive embutidos, são listados abaixo com os tipos registrados. Consulte o contrato de origem para restrições e pendências.
+Gere esta vista com `npm run docs:map`. As setas indicam referências declaradas. Os campos, inclusive embutidos, são listados abaixo com os tipos registrados. Consulte os contratos de origem para cardinalidade, restrições e pendências.
 
 ```mermaid
 flowchart LR
   subgraph n1ea2879ecf77a245["implementado"]
     nb2f51f74b9757b0f["integracao.adapter_whisper_local"]
+    na9db6054ba89c6b4["modelo.observacoes_governanca"]
   end
   subgraph n6bc4bdbf7fc88968["persistido"]
     n771bc753a9670bd0["cadastro.equipment"]
@@ -309,6 +304,7 @@ flowchart LR
 | [modelo.harness_resultado](../harness-interpretacao.md) | proposto | versao: texto<br>pedido_id: texto<br>retrato_id: texto<br>catalogo_versao: texto<br>tipo: enum<br>acoes: lista de objeto<br>acoes.posicao: inteiro<br>acoes.operacao_id: texto<br>acoes.parametros: objeto<br>acoes.trecho: texto<br>esclarecimento: objeto ou nulo<br>esclarecimento.pergunta: texto<br>esclarecimento.opcoes: lista de referencia<br>esclarecimento.opcoes.tipo: texto<br>esclarecimento.opcoes.id: texto<br>esclarecimento.opcoes.escopo: texto ou nulo<br>erro: objeto ou nulo<br>erro.codigo: enum<br>erro.mensagem: texto |
 | [modelo.interface_captura_audio](../integracoes/capturador-audio.md) | proposto | capacidades: objeto<br>entrada: referencia a modelo.entrada_audio_sistema<br>canais: lista de referencias a modelo.canal_captura<br>formato: objeto<br>estado: enum |
 | [modelo.interface_operacao_terminal](../interfaces/indice.md) | proposto | tecnologia: texto<br>telaAtual: identificador de tela<br>contextoOperador: contexto confiavel ou desconhecido<br>estadoApresentacao: objeto<br>fronteiraOperacoes: dependencia de executor de operacoes autorizadas |
+| [modelo.observacoes_governanca](../infra/governanca-agentes.md) | implementado | formato: texto<br>referencia: objeto<br>candidata: objeto |
 | [modelo.origem_captura_voz](voz/origem-voz.md) | proposto | evento: referencia a modelo.evento<br>comandosHabilitados: booleano |
 | [modelo.origem_voz_microfone_mesa](voz/origem-microfone-mesa.md) | proposto | usoEquipamento: referencia a modelo.uso_equipamento_evento<br>canalCaptura: referencia a modelo.canal_captura |
 | [modelo.papel](pessoas/papel.md) | proposto | id: texto<br>codigo: texto<br>nome: texto<br>acessos: visao de referencias a modelo.regra_acesso |
@@ -324,7 +320,7 @@ flowchart LR
 | [modelo.referencia_preset_externo](mesa/referencia-preset-externo.md) | proposto | id: identificador interno<br>preset: referencia a modelo.preset<br>mesa: referencia a modelo.equipamento_mesa<br>localizacao: tipo de localizacao<br>banco: texto<br>tipoExterno: texto<br>nomeExterno: texto<br>identificadorExterno: texto opaco<br>estadoObservacao: estado de observacao<br>observadoEm: instante |
 | [modelo.registro_operacional](analise/registro-operacional.md) | proposto | pedido_id: identificador<br>iniciado_em: texto<br>origem: texto<br>evento_id: referencia<br>pessoa_id: referencia<br>papeis: lista<br>pedido_original_id: identificador<br>intencao: texto<br>alvo: objeto<br>anterior: numero<br>posterior: numero<br>unidade: texto<br>resultado: texto<br>motivo: texto<br>ciclos: lista |
 | [modelo.regra_acesso](acesso/regra-acesso.md) | proposto | papel: referencia a modelo.papel<br>permissao: referencia a modelo.permissao<br>contexto: referencia a contexto configuravel<br>escopo: estrutura de alvos a definir |
-| [modelo.relatorio_aderencia](../infra/aderencia.md) | proposto | formato: texto<br>base: texto<br>estado: enum<br>criterios: lista de objetos<br>criterios.entrega: texto<br>criterios.id: texto<br>criterios.secao: texto<br>criterios.codigo: lista de textos<br>criterios.testes: lista de objetos<br>criterios.estado: enum<br>criterios.revisao_jev: enum<br>criterios.evidencia_jev: objeto<br>sem_rastro: lista de objetos |
+| [modelo.relatorio_aderencia](../infra/aderencia.md) | proposto | formato: texto<br>base: texto ou nulo<br>arquivos_alterados: lista de textos<br>ci: objeto<br>ci.evento: enum<br>ci.testada: texto<br>ci.ponta_pr: texto<br>ci.padrao: texto<br>estado: enum<br>erro_operacional: booleano<br>medicao: objeto<br>criterios: lista de objetos<br>criterios.entrega: texto<br>criterios.id: texto<br>criterios.secao: texto<br>criterios.codigo: lista de textos<br>criterios.testes: lista de objetos<br>criterios.estado: enum<br>criterios.revisao_jev: enum<br>criterios.evidencia_jev: objeto<br>sem_rastro: lista de objetos<br>inventario: objeto<br>inventario.arquivos: lista de objetos<br>inventario.lacunas: lista de objetos<br>inventario.mudancas: objeto<br>tolerancias_fronteiras: objeto |
 | [modelo.resultado_operacao](../aplicacao/executor-operacoes.md) | proposto | versao: texto<br>solicitacaoId: texto<br>estado: enum<br>dados: objeto ou lista ou nulo<br>motivo: texto ou nulo<br>confirmacaoId: texto ou nulo<br>itens: lista de objeto<br>itens.alvo: referencia tipada<br>itens.estado: enum<br>itens.motivo: texto ou nulo |
 | [modelo.roteamento_mesa](mesa/roteamento-mesa.md) | proposto | origem: referencia a ponto de sinal<br>destino: referencia a ponto de sinal<br>pontoCaptacao: referencia ou valor<br>via: identificacao de via |
 | [modelo.saida_digital](mesa/saida-digital.md) | proposto | id: identificador<br>codigo: texto<br>nome: texto<br>tipo: tipo de saida<br>faderGeral: controle de nivel<br>equilibrioGeral: controle opcional de equilibrio<br>equalizadorGrafico: referencia ou objeto modelo.equalizador_grafico |

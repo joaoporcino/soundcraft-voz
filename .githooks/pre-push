@@ -24,8 +24,9 @@ done
 
 [ "$has_push" -eq 1 ] || exit 0
 
-if ! git diff --quiet || ! git diff --cached --quiet ||
-  [ -n "$(git ls-files --others --exclude-standard -- src test scripts docs vendor .githooks .github)" ]; then
+. "$(dirname "$0")/insumos-qualidade.sh"
+novos_insumos=$(git_insumos_qualidade ls-files --others --exclude-standard)
+if ! git diff --quiet || ! git diff --cached --quiet || [ -n "$novos_insumos" ]; then
   printf '%s\n' 'pre-push: há alterações locais que podem afetar a validação.' 'Separe essas alterações da revisão que será enviada.' >&2
   exit 1
 fi

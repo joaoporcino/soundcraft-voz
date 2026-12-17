@@ -80,13 +80,28 @@ test("alteração externa chega a todos os clientes", async (t) => {
   await aguardar(() => a.recebidas.includes("SETD^i.1.mix^0.8"));
 });
 
-test("derruba a conexão após N comandos", async (t) => {
-  const { porta } = await iniciar(t, { derrubarAposComandos: 2 });
+test("derruba a conexão após N comandos e entrega o estado corrente na reconexão", { timeout: 10_000 }, async (t) => {
+  const { mesa, porta } = await iniciar(t, {
+    derrubarAposComandos: 2, sobrescritas: { "i.0.mute": 0, "i.1.mute": 0 },
+  });
+  const total = Object.keys(mesa.snapshot()).length;
   const a = await conectar(t, porta);
+  await aguardar(() => a.recebidas.length >= total);
+  assert.ok(a.recebidas.includes("SETD^i.0.mute^0"));
+  assert.ok(a.recebidas.includes("SETD^i.1.mute^0"));
   const fechou = once(a.ws, "close");
   a.ws.send("3:::SETD^i.0.mute^1");
   a.ws.send("3:::SETD^i.1.mute^1");
   await fechou;
+  await aguardar(() => mesa.clientes === 0);
+  assert.deepEqual([mesa.ler("i.0.mute"), mesa.ler("i.1.mute")], [1, 1]);
+
+  mesa.alterar("i.0.mute", 0);
+  const b = await conectar(t, porta);
+  await aguardar(() => b.recebidas.length >= total);
+  const mutes = b.recebidas.filter((linha) => /^SETD\^i\.[01]\.mute\^/.test(linha)).sort();
+  assert.deepEqual(mutes, ["SETD^i.0.mute^0", "SETD^i.1.mute^1"]);
+  assert.deepEqual(mesa.comandos, ["3:::SETD^i.0.mute^1", "3:::SETD^i.1.mute^1"]);
 });
 
 test("persiste o estado e registra o tráfego em JSONL", async (t) => {

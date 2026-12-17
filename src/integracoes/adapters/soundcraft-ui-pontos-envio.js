@@ -144,7 +144,7 @@ function criarOperacaoPontoEnvio(config) {
     } catch {
       return resultado("falha_antes_emissao", ids, "mapeamento_falhou");
     }
-    const setter = localizarMetodo(envio, config.metodo);
+    const setter = config.localizarSetter(envio);
     if (!setter.valido) return resultado("recusado_antes_emissao", ids, "mapeamento_indisponivel");
     if (!conexaoPronta()) return resultado("recusado_antes_emissao", ids, "conexao_nao_pronta");
     try { escopoSeguro = deps.escopoCompleto(contexto()) === true; }
@@ -167,7 +167,7 @@ export const configurarPrePosFaderEnvioSoundcraft = criarOperacaoPontoEnvio({
   campoEscopo: "pre_pos_fader",
   callbackCapacidade: "prePosFaderSuportado",
   enumPermitido: ["PRE", "POST"],
-  metodo: "setPost",
+  localizarSetter: (envio) => localizarMetodo(envio, "setPost"),
   booleanoPorModo: { PRE: false, POST: true },
 });
 
@@ -177,6 +177,6 @@ export const configurarPrePosProcessamentoEnvioSoundcraft = criarOperacaoPontoEn
   campoEscopo: "pre_pos_processamento",
   callbackCapacidade: "prePosProcessamentoSuportado",
   enumPermitido: ["PREPROC", "POSTPROC"],
-  metodo: "setPostProc",
+  localizarSetter: (envio) => localizarMetodo(envio, "setPostProc"),
   booleanoPorModo: { PREPROC: false, POSTPROC: true },
 });
