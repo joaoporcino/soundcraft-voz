@@ -6671,6 +6671,18 @@
             {
               "arquivo": "test/integracoes/registro-piloto-jsonl.test.js",
               "cenario": "gravações concorrentes e expurgo de outra instância preservam todos os pedidos vigentes"
+            },
+            {
+              "arquivo": "test/integracoes/registro-piloto-jsonl.test.js",
+              "cenario": "uma operação local espera a posse anterior sem disputar a trava do arquivo"
+            },
+            {
+              "arquivo": "test/integracoes/registro-piloto-jsonl.test.js",
+              "cenario": "uma falha local libera a fila para a próxima instância"
+            },
+            {
+              "arquivo": "test/integracoes/registro-piloto-jsonl.test.js",
+              "cenario": "trava existente preserva dados e permite tentar nova inicialização após a liberação"
             }
           ]
         },
@@ -6773,6 +6785,12 @@
           "data": "2026-12-11",
           "ref": "test/integracoes/registro-piloto-jsonl.test.js",
           "descricao": "Expurgo na inicialização removeu registros com mais de 30 dias, preservou o limite, recuperou escrita interrompida e manteve registros em operações concorrentes."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-17",
+          "ref": "test/integracoes/registro-piloto-jsonl.test.js",
+          "descricao": "No Windows, o novo teste observou uma tentativa de abrir a trava já ocupada na revisão anterior. Com fila por arquivo, a segunda instância aguardou, preservou os registros e avançou após falha de outra operação. Os seis testes do adapter e 12 repetições dos três cenários de concorrência e recuperação passaram."
         },
         {
           "tipo": "ci",
