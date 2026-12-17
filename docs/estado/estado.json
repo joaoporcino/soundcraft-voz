@@ -4323,11 +4323,11 @@
       ],
       "limitacoes": [
         "As novas lacunas de cobertura ficam em diagnóstico até a revisão dos resultados em Windows e Linux. A criticidade e a suficiência da recusa exigem revisão das asserções.",
-        "A PR de teste confirmou os quatro resultados e o agregado experimental. A main remota segue sem a regra de proteção proposta.",
+        "A main exige PR e o check agregado vinculado ao GitHub Actions. A obrigatoriedade depende da definição do job no workflow, que executa mesmo quando as matrizes falham.",
         "A avaliação consultiva de S7 mede transporte e classificação com respostas programadas em loopback."
       ],
       "criterio_promocao": "Definir o tratamento das lacunas anteriores e os cenários de violação de cada pilar. Confirmar as revisões de S1 no GitHub Actions.",
-      "proximo_passo": "Revisar a proposta de PR obrigatória e do agregado em main. Manter o reúso experimental e a execução isolada obrigatória. Uma avaliação do modelo Jev exige decisão própria de dados, versão, autorização e custo."
+      "proximo_passo": "Manter o reúso experimental e a execução isolada obrigatória. Uma avaliação do modelo Jev exige decisão própria de dados, versão, autorização e custo."
     },
     {
       "id": "INFRA-GOVERNANCA-P0",
@@ -4679,9 +4679,29 @@
           "descricao": "O push de correção selecionou a revisão 124e634 com base 8c69a98. Os quatro jobs em Windows e Ubuntu passaram e o verificador de evidência aceitou a execução, os SHAs e seus vínculos com a mesma tentativa.",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50109993194",
           "revisao": "124e634a6e660c5a1373e5892e6e838f8b77478f"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-17",
+          "descricao": "A PR 2 executou os quatro jobs e o check agregado na mesma tentativa. O verificador aprovou a evidência do merge sintético 8277ca7. Com o ruleset 29832024 ativo, a PR verde foi integrada à main no merge 55d4be2.",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50115379220",
+          "revisao": "8277ca7d4c57f0df73b654540618583fb832ec4d"
+        },
+        {
+          "tipo": "documental",
+          "data": "2026-12-17",
+          "descricao": "O GitHub indicou BLOCKED para a PR de ensaio nos casos de job ausente, pulado e com falha. Em cada caso, os demais três jobs passaram e o agregado de produção recusou a tentativa com o diagnóstico esperado.",
+          "ref": "docs/estado/melhorias-scripts.md#s6--diagnóstico-e-integração-obrigatória"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-17",
+          "descricao": "Na primeira tentativa do push de main, o agregado recusou a falha EEXIST do teste de gravações concorrentes JSONL no Node Windows. Na reexecução completa, os quatro jobs e o agregado passaram no mesmo SHA. O verificador aceitou os cinco resultados da tentativa 2.",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50117186451/attempts/2",
+          "revisao": "55d4be27d8634ebb1ab22cdd834e0191c4e1fbcc"
         }
       ],
-      "proximo_passo": "Revisar a adoção do agregado obrigatório e da regra de proteção da main. A PR de prova exercitou falha, correção e os estados que o agregado recusa.",
+      "proximo_passo": "Manter o check agregado como resultado obrigatório da main e conferir as quatro provas da mesma tentativa ao alterar a matriz.",
       "testes": [
         "test/integracoes/test_whisper_worker.py",
         "test/scripts/hooks-qualidade.test.js",

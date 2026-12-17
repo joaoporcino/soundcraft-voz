@@ -83,7 +83,19 @@ Na [PR de validação](https://github.com/joaoporcino/soundcraft-voz/pull/1), o 
 
 Na rodada corrigida, a PR avaliou o merge `81af94e` contra `3751d74`, e o push avaliou `124e634` contra `8c69a98`. Os quatro jobs passaram em cada evento. O agregado da PR aprovou os quatro resultados da mesma tentativa. O verificador de evidências aceitou ambas as execuções. [CI da PR](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50110007631) e [CI do push](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50109993194).
 
-A proposta para `main` é exigir PR e um check agregado emitido pelo GitHub Actions, executado mesmo quando uma dependência falhar ou pular. O check deve contar exatamente um `success` para cada combinação Node/Python e Windows/Ubuntu na mesma tentativa. A proteção precisa do agregado porque o GitHub aceita `skipped` e `neutral` em checks obrigatórios individuais. A regra permanece como proposta. [Semântica dos checks obrigatórios](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
+O [ruleset da main](https://github.com/joaoporcino/soundcraft-voz/rules/29832024) exige PR, base atual e o check `Qualidade obrigatória (Node e Python)` emitido pelo GitHub Actions. A regra está ativa sem exceções para usuários ou aplicativos. O agregado exige os quatro sucessos explícitos na mesma tentativa porque o GitHub aceita `skipped` e `neutral` em checks obrigatórios individuais. [Semântica dos checks obrigatórios](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
+
+A [PR de produção](https://github.com/joaoporcino/soundcraft-voz/pull/2) passou pelo check obrigatório e integrou `55d4be2` em `main`. A [PR de ensaio](https://github.com/joaoporcino/soundcraft-voz/pull/3), aberta contra a regra ativa, recebeu `BLOCKED` nos três cenários controlados. O agregado recusou cada caso com os outros três jobs verdes. A PR de ensaio foi fechada.
+
+| Job da matriz | Diagnóstico do agregado | Execução |
+| --- | --- | --- |
+| Ausente | `job_ausente` | [Ausência](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50117340229) |
+| Pulado | `job_sem_sucesso` | [Salto](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50117471553) |
+| Com falha | `job_sem_sucesso` | [Falha](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50117601238) |
+
+No primeiro push após o merge, o teste de gravações concorrentes do registro JSONL falhou no Windows com `EEXIST` ao abrir a trava. A aderência havia passado. O check agregado recusou a matriz, e a primeira falha ficou registrada na tentativa original. [Primeira tentativa em main](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50117186451/attempts/1)
+
+A reexecução completa no mesmo SHA aprovou os quatro jobs e o agregado. O verificador de evidência aceitou os cinco resultados da tentativa 2. A causa da falha intermitente do teste de registro permanece em aberto. [Segunda tentativa em main](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50117186451/attempts/2)
 
 ## S7 — Custo e revisão consultiva
 
