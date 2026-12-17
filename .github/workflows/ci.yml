@@ -51,6 +51,5 @@ jobs:
   python-windows:
     name: "Qualidade Python (windows-latest)"
     runs-on: ubuntu-latest
-    if: ${{ false }}
     steps:
-      - run: echo fixture
+      - run: exit 1
