@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { appendFileSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { appendFileSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { criarTransporteJev } from "../src/integracoes/adapters/jev-transporte.js";
@@ -8,7 +9,7 @@ import { ARQUIVO_ESTADO as ESTADO, inventariarRastreabilidade, lerEntregas } fro
 import { secao as secaoMarkdown } from "./markdown.js";
 import { diagnosticarCenario, TIPOS_FALHA } from "./diagnostico-cenario.js";
 
-const AJUDA = "Uso: node scripts/verificar-aderencia.js [--base REV | --ci] [--todos] [--jev-local PORTA] [--json] [--help]";
+const AJUDA = "Uso: node scripts/verificar-aderencia.js [--base REV | --ci] [--todos] [--reutilizar-cenarios] [--jev-local PORTA] [--json] [--help]";
 const LIMITE_JEV = 65_536;
 const DELEGADO_PYTHON = "delegado_python";
 const CRITERIOS_JEV = {
@@ -33,19 +34,20 @@ function secao(raiz, referencia) {
   try { return secaoMarkdown(readFileSync(caminho, "utf8"), ancora); } catch { return null; }
 }
 
-function executarTeste(raiz, teste) {
+function executarTeste(raiz, teste, medicao) {
   const arquivo = arquivoDoProjeto(raiz, teste.arquivo);
   if (!arquivo) return { estado: "ausente", primeira_falha: { tipo: "ausente" } };
   if (teste.executor === "pytest") return { estado: DELEGADO_PYTHON };
   const ambiente = { ...process.env };
   for (const nome of Object.keys(ambiente)) {
     if (["NODE_TEST_CONTEXT", "TYPESAFE_API_KEY", "JEV_API_KEY", "GITHUB_STEP_SUMMARY",
-      "SOUNDCRAFT_RESUMO_ADERENCIA"].includes(nome.toUpperCase())) delete ambiente[nome];
+      "SOUNDCRAFT_RESUMO_ADERENCIA", "SOUNDCRAFT_RELATORIO_ADERENCIA"].includes(nome.toUpperCase())) delete ambiente[nome];
   }
   const inicio = performance.now();
   const resultado = spawnSync(process.execPath, [fileURLToPath(import.meta.url), "--executar-cenario", arquivo, teste.cenario], {
     cwd: raiz, env: ambiente, encoding: "utf8", timeout: 120_000, maxBuffer: 4 * 1024 * 1024,
   });
+  if (resultado.pid > 0) medicao.processos_iniciados += 1;
   const metadados = { duracao_ms: Math.round(performance.now() - inicio), versao_node: process.version };
   const falhaOperacional = { ...metadados, estado: "falhou", primeira_falha: { tipo: "falha_processo" }, erro_operacional: true };
   if (resultado.error?.code === "ETIMEDOUT") return { ...metadados, estado: "falhou", primeira_falha: { tipo: "prazo_excedido" } };
@@ -117,15 +119,52 @@ async function revisar({ criterio, trecho, raiz, sha, porta }) {
   } catch { return { revisao_jev: "indisponivel" }; }
 }
 
-export async function verificar({ raiz = process.cwd(), base, porta, todos = false, ambienteCI } = {}) {
+export async function verificar({ raiz = process.cwd(), base, porta, todos = false, ambienteCI, reutilizar = false, medirArvore = false } = {}) {
+  const inicio = performance.now();
   raiz = realpathSync(raiz);
   if (ambienteCI && (base !== undefined || porta !== undefined)) {
     throw new Error("--ci não pode ser combinado com --base nem --jev-local");
+  }
+  if (reutilizar && (ambienteCI || porta !== undefined)) {
+    throw new Error("--reutilizar-cenarios é experimental e separado do CI e do parecer Jev");
   }
   const comparacao = ambienteCI ? compararCI(raiz, ambienteCI) : {
     base: git(["rev-parse", "--verify", "--end-of-options", `${base ?? "HEAD"}^{commit}`], raiz).trim(),
   };
   const { base: sha, ...ci } = comparacao;
+  const medicao = {
+    modo: reutilizar ? "reutilizado" : "isolado",
+    sistema: process.platform,
+    arquitetura: process.arch,
+    versao_node: process.version,
+    revisao: comparacao.testada ?? git(["rev-parse", "--verify", "HEAD^{commit}"], raiz).trim(),
+    todos,
+    referencias: 0,
+    pares_unicos: 0,
+    processos_iniciados: 0,
+    reutilizados: 0,
+  };
+  const pares = new Set();
+  const aprovados = new Map();
+  const recusados = new Set();
+  function executarReferencia(teste) {
+    const chave = JSON.stringify([teste.arquivo, teste.cenario]);
+    pares.add(chave);
+    medicao.referencias += 1;
+    if (aprovados.has(chave) && arquivoDoProjeto(raiz, teste.arquivo)) {
+      medicao.reutilizados += 1;
+      return { ...teste, ...aprovados.get(chave), reutilizado: true };
+    }
+    const resultado = executarTeste(raiz, teste, medicao);
+    if (reutilizar && teste.executor !== "pytest") {
+      if (resultado.estado === "passou" && !recusados.has(chave)) aprovados.set(chave, resultado);
+      if (resultado.estado !== "passou") {
+        aprovados.delete(chave);
+        recusados.add(chave);
+      }
+    }
+    return { ...teste, ...resultado };
+  }
   const alterados = listarAlterados(raiz, comparacao);
   const { compararToleranciasFronteiras } = await import("./comparar-tolerancias-fronteiras.js");
   const tolerancias = compararToleranciasFronteiras(raiz, comparacao);
@@ -136,6 +175,7 @@ export async function verificar({ raiz = process.cwd(), base, porta, todos = fal
   const inventario = inventariarRastreabilidade({
     raiz, comparacao, entregas, alterados, existe: (arquivo) => arquivoDoProjeto(raiz, arquivo) !== null,
   });
+  if (medirArvore) medicao.arvore = identidadeDaArvore(raiz, medicao.revisao, inventario);
   const orfa = inventario.lacunas.some(({ tipo }) => tipo === "referencia_orfa");
   const criterios = [];
   const semRastro = [];
@@ -149,7 +189,7 @@ export async function verificar({ raiz = process.cwd(), base, porta, todos = fal
       const arquivoSecao = item.secao.split("#")[0];
       if (!todos && ![ESTADO, arquivoSecao, ...item.codigo, ...item.testes.map((t) => t.arquivo)].some((p) => alterados.has(p))) continue;
       const trecho = secao(raiz, item.secao);
-      const testes = item.testes.map((t) => ({ ...t, ...executarTeste(raiz, t) }));
+      const testes = item.testes.map(executarReferencia);
       for (const { arquivo, cenario, executor, estado } of testes) {
         if (estado === "passou" || estado === DELEGADO_PYTHON) continue;
         inventario.lacunas.push({
@@ -167,21 +207,38 @@ export async function verificar({ raiz = process.cwd(), base, porta, todos = fal
   }
   const operacional = criterios.some(({ testes }) => testes.some((teste) => teste.erro_operacional));
   const pendencias = novasTolerancias || orfa || semRastro.length > 0 || criterios.some((c) => c.estado === "evidencia_insuficiente");
+  if (medirArvore && medicao.arvore !== identidadeDaArvore(raiz, medicao.revisao, inventario)) medicao.arvore_alterada = true;
+  medicao.pares_unicos = pares.size;
+  medicao.duracao_ms = Math.round(performance.now() - inicio);
   return {
     formato: "soundcraft.aderencia.v1", base: sha, arquivos_alterados: [...alterados],
     ...(ambienteCI ? { ci } : {}), ...(operacional ? { erro_operacional: true } : {}),
     estado: pendencias ? "pendencias" : "ok",
-    criterios, sem_rastro: semRastro, inventario, tolerancias_fronteiras: tolerancias,
+    criterios, sem_rastro: semRastro, inventario, tolerancias_fronteiras: tolerancias, medicao,
   };
 }
 
+function identidadeDaArvore(raiz, revisao, inventario) {
+  const hash = createHash("sha256").update(revisao).update("\0");
+  hash.update(git(["diff", "--binary", "--no-ext-diff", "--no-textconv", revisao, "--"], raiz, { maxBuffer: 32 * 1024 * 1024 }));
+  const inventariados = new Set(inventario.arquivos.map(({ arquivo }) => arquivo));
+  const novos = new Set(git(["ls-files", "--others", "--exclude-standard", "-z"], raiz).split("\0"));
+  for (const arquivo of [...novos].sort()) {
+    if (!inventariados.has(arquivo)) continue;
+    const caminho = arquivoDoProjeto(raiz, arquivo);
+    if (caminho) hash.update("\0").update(arquivo).update("\0").update(createHash("sha256").update(readFileSync(caminho)).digest());
+  }
+  return hash.digest("hex");
+}
+
 export async function principal(args = process.argv.slice(2)) {
-  let base; let porta; let json = false; let todos = false; let ambienteCI;
+  let base; let porta; let json = false; let todos = false; let ambienteCI; let reutilizar = false;
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
     if (arg === "--help") { console.log(AJUDA); return 0; }
     if (arg === "--json") { json = true; continue; }
     if (arg === "--todos") { todos = true; continue; }
+    if (arg === "--reutilizar-cenarios") { reutilizar = true; continue; }
     if (arg === "--ci") { ambienteCI = process.env; continue; }
     if (arg === "--base" || arg === "--jev-local") {
       const valor = args[++i];
@@ -195,7 +252,11 @@ export async function principal(args = process.argv.slice(2)) {
     }
     throw new Error(`Opção desconhecida: ${arg}`);
   }
-  const relatorio = await verificar({ base, porta, todos, ambienteCI });
+  const medirArvore = reutilizar || Boolean(process.env.SOUNDCRAFT_RELATORIO_ADERENCIA);
+  const relatorio = await verificar({ base, porta, todos, ambienteCI, reutilizar, medirArvore });
+  if (process.env.SOUNDCRAFT_RELATORIO_ADERENCIA) {
+    writeFileSync(process.env.SOUNDCRAFT_RELATORIO_ADERENCIA, JSON.stringify(relatorio) + "\n", "utf8");
+  }
   if (ambienteCI?.SOUNDCRAFT_RESUMO_ADERENCIA) {
     const estados = Object.groupBy(relatorio.criterios, ({ estado }) => estado);
     const tipos = relatorio.criterios.flatMap(({ testes }) =>
@@ -204,6 +265,8 @@ export async function principal(args = process.argv.slice(2)) {
       "", "### Aderência Node", "", "Sistema " + process.platform,
       "Revisão testada " + relatorio.ci.testada, "Base " + (relatorio.base ?? "árvore vazia"),
       "Resultado **" + relatorio.estado + "**", "",
+      "Referências " + relatorio.medicao.referencias + ", pares únicos " + relatorio.medicao.pares_unicos
+        + ", processos Node " + relatorio.medicao.processos_iniciados + ", duração " + relatorio.medicao.duracao_ms + " ms", "",
       ...Object.entries(estados).map(([estado, itens]) => "- " + estado + ": " + itens.length),
       ...Object.entries(Object.groupBy(tipos, (tipo) => tipo)).map(([tipo, itens]) => "- " + tipo + ": " + itens.length),
       "",
@@ -219,6 +282,8 @@ export async function principal(args = process.argv.slice(2)) {
   if (json) console.log(JSON.stringify(relatorio));
   else {
     console.log(`Aderência: ${relatorio.estado} (base ${relatorio.base ?? "árvore vazia"})`);
+    const m = relatorio.medicao;
+    console.log(`Medição (${m.modo}, ${m.sistema}): ${m.referencias} referências, ${m.pares_unicos} pares únicos, ${m.processos_iniciados} processos Node, ${m.reutilizados} reúso(s), ${m.duracao_ms} ms`);
     if (relatorio.ci) {
       const { evento, testada, ponta_pr, padrao } = relatorio.ci;
       const revisoes = [`testada ${testada}`, ponta_pr && `ponta do PR ${ponta_pr}`, padrao && `padrão ${padrao}`];

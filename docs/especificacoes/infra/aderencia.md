@@ -85,6 +85,14 @@ A prova exige exatamente uma ocorrência do cenário. Cenários ausentes, duplic
 
 O JSON ocupa sozinho o stdout no modo `--json`. O diagnóstico usa arquivo e cenário registrados e metadados permitidos. Mensagens de exceções, valores de asserções, stack e saídas dos processos de teste ficam fora do relatório. A execução verificadora do pytest também oculta tracebacks e a saída capturada em falhas, mantendo o resultado por ID. No CI, a aderência acrescenta ao resumo a revisão testada, a base efetiva, a contagem dos critérios por estado e os tipos de falha observados. O workflow resume também as etapas anteriores à aderência.
 
+### Reutilização de cenários
+
+A rodada informa sistema, versão do Node, revisão, duração total, referências selecionadas, pares distintos de arquivo e cenário, processos iniciados e resultados reutilizados. O padrão executa cada referência Node isoladamente. As provas delegadas ao pytest aparecem nas referências e nos pares, com zero processos Node para essas provas.
+
+`--reutilizar-cenarios` é um modo experimental local. Dentro de uma rodada, ele reaproveita somente aprovações do mesmo par de arquivo e nome. Uma referência reutilizada continua no critério e traz `reutilizado: true`. Uma falha impede o reúso do par durante a rodada. A ordem, o diagnóstico e a seleção de critérios continuam visíveis. `--base` permite selecionar a alteração e repetir o cenário de interesse no modo isolado.
+
+Para medir, capture o relatório da execução padrão e o de `npm run --silent aderencia:check -- --todos --reutilizar-cenarios --json` na mesma árvore, revisão e ambiente. `SOUNDCRAFT_RELATORIO_ADERENCIA` grava o relatório em arquivo quando definido. A medição identifica o conteúdo rastreado e os arquivos novos do inventário. Compare os relatórios com `node scripts/comparar-rodadas-aderencia.js ISOLADA.json REUTILIZADA.json`. A comparação recusa árvore alterada, revisão ou escopo incompatível, resultado alterado, pendência ou resultado alternante do mesmo par na rodada isolada. Duração e marca de reúso são desconsideradas na comparação semântica. O CI usa a execução isolada até a comparação no Windows e no Linux e a revisão das instabilidades.
+
 ### Inventário comparativo de rastreabilidade
 
 O inventário lê os caminhos e o JSON do estado do commit base como dados do Git. Uma base vazia, ou anterior ao arquivo de estado, tem zero vínculos declarados. JSON ou vínculos inválidos são erro operacional. No CI, os caminhos candidatos vêm da revisão testada. Localmente, vêm dos arquivos presentes na árvore de trabalho que estão no índice ou são novos e não ignorados. Uma remoção permanece no diff, mas sai do inventário candidato.
@@ -117,6 +125,7 @@ Código de saída 0 indica checagem local sem pendências, 1 indica lacuna de ev
     ] },
     { "nome": "estado", "tipo": "enum", "restricoes": "Obrigatório. ok ou pendencias, segundo as checagens locais." },
     { "nome": "erro_operacional", "tipo": "booleano", "restricoes": "Presente e verdadeiro quando há erro operacional do executor em um cenário. O comando retorna 2." },
+    { "nome": "medicao", "tipo": "objeto", "restricoes": "Inclui modo, sistema, versão do Node, SHA do checkout, duração em milissegundos, referências, pares únicos, processos Node iniciados e resultados reutilizados." },
     { "nome": "criterios", "tipo": "lista de objetos", "restricoes": "Obrigatória. Critérios afetados, na ordem do estado do projeto.", "campos": [
       { "nome": "entrega", "tipo": "texto", "restricoes": "Obrigatório. ID da entrega no estado." },
       { "nome": "id", "tipo": "texto", "restricoes": "Obrigatório. ID do critério na entrega." },
@@ -139,6 +148,8 @@ Código de saída 0 indica checagem local sem pendências, 1 indica lacuna de ev
 ```
 
 ## Revisão consultiva
+
+A avaliação local confronta os pareceres de loopback com rótulos fictícios e registra acertos, omissões, falsos alertas e indisponibilidade. Uma asserção pode passar mesmo com catálogo duplicado. O simulador mede o transporte e o contabilizador. Uma avaliação do modelo exige decisões próprias sobre dados, versão, autorização e custo.
 
 `--jev-local PORTA` usa o transporte Choice existente para um simulador em `http://127.0.0.1:PORTA/v1/systemone`, sem credencial, redirecionamento ou chamada externa. Para cada critério selecionado, envia sua referência e seção, os diffs dos arquivos vinculados ou o fonte atual quando não houver diff, e os resultados dos cenários. O parecer escolhe `aderente`, `divergente` ou `evidencia_insuficiente`. Um parecer aderente ou divergente exige a seleção de um dos trechos fornecidos. O relatório registra a referência do critério e o arquivo escolhido. Quando faltarem evidências locais, o parecer fica `evidencia_insuficiente` sem chamada. Falha de transporte, resposta incompatível ou contexto acima de 65.536 bytes retorna `indisponivel`. O parecer é consultivo e não altera o código de saída das checagens locais.
 

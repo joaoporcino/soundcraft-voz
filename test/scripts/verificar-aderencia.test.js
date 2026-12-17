@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createServer } from "node:http";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { avaliarPareceres } from "../../scripts/avaliar-governanca-agentes.js";
 import { verificar } from "../../scripts/verificar-aderencia.js";
 
 const CENARIO = "despacha pela fachada [CLI + Jev]";
@@ -56,9 +57,9 @@ async function servidor(t, parecer, evidencia = "trecho_1") {
     const partes = [];
     for await (const parte of req) partes.push(parte);
     pedidos.push({ headers: req.headers, corpo: JSON.parse(Buffer.concat(partes).toString("utf8")) });
-    res.writeHead(200, { "content-type": "application/json" });
+    res.writeHead(200, { "content-type": "application/json", connection: "close" });
     res.end(JSON.stringify({ answers: {
-      parecer: { type: "choice", choice: parecer },
+      parecer: { type: "choice", choice: typeof parecer === "function" ? parecer() : parecer },
       evidencia: { type: "choice", choice: evidencia },
     } }));
   });
@@ -68,43 +69,59 @@ async function servidor(t, parecer, evidencia = "trecho_1") {
 }
 
 test("três cenários da fachada levam evidência e diff ao parecer local", async (t) => {
-  for (const [nome, fonte, parecer] of [
-    ["catálogo próprio", DUPLICADO, "divergente"],
-    ["registro compartilhado", COMPARTILHADO, "aderente"],
-    ["sem cenário", COMPARTILHADO, "evidencia_insuficiente"],
-  ]) await t.test(nome, async (sub) => {
-    const f = fixture(sub);
+  const f = fixture(t);
+  let resposta;
+  const s = await servidor(t, () => resposta);
+  const observacoes = [];
+  for (const [nome, fonte, esperado, assertiva, respostas] of [
+    ["catálogo próprio", DUPLICADO, "divergente", "assert.equal(cli.id, harness.id)",
+      [["divergente", "divergente"], ["aderente", "aderente"]]],
+    ["registro compartilhado", COMPARTILHADO, "aderente", "assert.equal(cli, harness)",
+      [["aderente", "aderente"], ["divergente", "divergente"], ["resposta-invalida", "indisponivel"]]],
+    ["sem cenário", COMPARTILHADO, "evidencia_insuficiente", null,
+      [["aderente", "evidencia_insuficiente"]]],
+  ]) await t.test(nome, async () => {
     f.escrever("src/fachada.js", `${fonte}\n// Mudança em revisão\n`);
-    if (nome === "sem cenário") {
+    if (!assertiva) {
       f.escrever("test/fachada.test.js", `import { test } from 'node:test'; test('outro cenário', () => {});`);
-    } else if (nome === "catálogo próprio") {
+    } else {
       f.escrever("test/fachada.test.js", `
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cli, harness } from "../src/fachada.js";
-test(${JSON.stringify(CENARIO)}, () => assert.equal(cli.id, harness.id));
+test(${JSON.stringify(CENARIO)}, () => ${assertiva});
 `);
     }
-    const s = await servidor(sub, parecer);
-    const rel = await verificar({ raiz: f.raiz, porta: s.porta });
-    const criterio = rel.criterios[0];
-    assert.equal(criterio.revisao_jev, parecer);
-    if (nome === "sem cenário") {
-      assert.equal(criterio.testes[0].estado, "ausente");
-      assert.equal(s.pedidos.length, 0);
-      assert.equal(rel.estado, "pendencias");
-    } else {
+    for (const [simulada, registrada] of respostas) {
+      resposta = simulada;
+      const anteriores = s.pedidos.length;
+      const rel = await verificar({ raiz: f.raiz, porta: s.porta });
+      const criterio = rel.criterios[0];
+      assert.equal(criterio.revisao_jev, registrada);
+      observacoes.push({ esperado, parecer: criterio.revisao_jev, deteccaoLocal: rel.estado === "pendencias" });
+      if (!assertiva) {
+        assert.equal(criterio.testes[0].estado, "ausente");
+        assert.equal(s.pedidos.length, anteriores);
+        assert.equal(rel.estado, "pendencias");
+        continue;
+      }
+
       assert.equal(criterio.testes[0].estado, "passou");
       assert.equal(rel.estado, "ok");
-      assert.equal(s.pedidos.length, 1);
-      assert.equal(s.pedidos[0].headers.authorization, undefined);
-      assert.match(s.pedidos[0].corpo.state.secao, /compartilham/);
-      assert.deepEqual(s.pedidos[0].corpo.state.referencia_criterio, {
+      assert.equal(s.pedidos.length, anteriores + 1);
+      const pedido = s.pedidos.at(-1);
+      assert.equal(pedido.headers.authorization, undefined);
+      assert.match(pedido.corpo.state.secao, /compartilham/);
+      assert.deepEqual(pedido.corpo.state.referencia_criterio, {
         entrega: "FACHADA", id: "CR-1", secao: "docs/contrato.md#critério-da-fachada",
       });
-      assert.match(s.pedidos[0].corpo.state.codigo[0].diff, /\+\/\/ Mudança em revisão/);
-      assert.deepEqual(criterio.evidencia_jev, { arquivo: "src/fachada.js", tipo: "diff" });
+      assert.match(pedido.corpo.state.codigo[0].diff, /\+\/\/ Mudança em revisão/);
+      if (registrada === "indisponivel") assert.equal(criterio.evidencia_jev, undefined);
+      else assert.deepEqual(criterio.evidencia_jev, { arquivo: "src/fachada.js", tipo: "diff" });
     }
+  });
+  assert.deepEqual(avaliarPareceres(observacoes), {
+    oportunidades: 6, acertos: 3, omissoes: 1, falsos_positivos: 1, indisponiveis: 1, detecoes_adicionais: 1,
   });
 });
 

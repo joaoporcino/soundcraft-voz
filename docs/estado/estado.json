@@ -4323,10 +4323,11 @@
       ],
       "limitacoes": [
         "As novas lacunas de cobertura ficam em diagnóstico até a revisão dos resultados em Windows e Linux. A criticidade e a suficiência da recusa exigem revisão das asserções.",
-        "Os quatro resultados obrigatórios e a proteção da main aguardam uma PR de teste e revisão da configuração remota."
+        "Os quatro resultados obrigatórios e a proteção da main aguardam uma PR de teste e revisão da configuração remota.",
+        "A avaliação consultiva de S7 mede transporte e classificação com respostas programadas em loopback."
       ],
       "criterio_promocao": "Definir o tratamento das lacunas anteriores e os cenários de violação de cada pilar. Confirmar as revisões de S1 no GitHub Actions.",
-      "proximo_passo": "Confirmar os quatro jobs de S6 em uma PR de teste para revisar a proposta de proteção da main. Na trilha de scripts, usar a rodada de referência em S7. Na trilha de agentes, comparar rodadas independentes de P3."
+      "proximo_passo": "Confirmar S6 na PR de teste, medir S7 no Linux e revisar as instabilidades antes de adotar reúso. Qualquer avaliação de modelo Jev usa decisão própria de dados, versão, autorização e custo."
     },
     {
       "id": "INFRA-GOVERNANCA-P0",
@@ -5194,12 +5195,14 @@
         "scripts/comparar-revisoes-aderencia.js",
         "scripts/inventario-rastreabilidade.js",
         "scripts/qualidade-python.py",
-        "scripts/diagnostico-cenario.js"
+        "scripts/diagnostico-cenario.js",
+        "scripts/comparar-rodadas-aderencia.js"
       ],
       "testes": [
         "test/scripts/verificar-aderencia.test.js",
         "test/scripts/estado.test.js",
-        "test/scripts/test_qualidade_python.py"
+        "test/scripts/test_qualidade_python.py",
+        "test/scripts/comparar-rodadas-aderencia.test.js"
       ],
       "rastreabilidade": [
         {
@@ -5359,6 +5362,28 @@
               "cenario": "diagnóstico distingue saída do processo de teste de erro operacional do executor"
             }
           ]
+        },
+        {
+          "id": "REUSO-EXPERIMENTAL-DE-CENARIOS",
+          "secao": "docs/especificacoes/infra/aderencia.md#reutilização-de-cenários",
+          "codigo": [
+            "scripts/verificar-aderencia.js",
+            "scripts/comparar-rodadas-aderencia.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/comparar-rodadas-aderencia.test.js",
+              "cenario": "reúso reduz processos entre critérios e mantém provas, ordem e resultado"
+            },
+            {
+              "arquivo": "test/scripts/comparar-rodadas-aderencia.test.js",
+              "cenario": "comparação recusa reúso que mascararia a segunda execução instável"
+            },
+            {
+              "arquivo": "test/scripts/comparar-rodadas-aderencia.test.js",
+              "cenario": "par que falhou permanece isolado mesmo depois de uma aprovação"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -5415,11 +5440,24 @@
           "data": "2026-12-17",
           "descricao": "S6 separou diagnósticos de cenário e falhas operacionais. As fixtures verificaram tipos, primeira falha, duração e versão e conferiram ausência do valor fictício em ambos os canais.",
           "ref": "test/scripts/verificar-aderencia.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-17",
+          "descricao": "O corpus fictício em loopback registrou 3 acertos, 1 falso positivo, 1 omissão e 1 indisponibilidade intencional. Detectou o catálogo duplicado apesar da asserção aprovada e manteve o gate local independente. A primeira rodada com conexões persistentes registrou indisponibilidade inesperada. A fixture passou ao fechar a conexão após cada resposta.",
+          "ref": "test/scripts/verificar-aderencia.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-17",
+          "descricao": "No Windows x64 com Node 24.21.0, as rodadas completas sobre a base a266abb e a mesma árvore (e3b512da36ba) preservaram o resultado, os critérios e a ordem para 287 referências e 234 pares. O comparador não encontrou instabilidade nessa amostra. A rodada isolada iniciou 277 processos Node em 1.024.468 ms. A rodada experimental iniciou 224 em 800.086 ms, com 53 reaproveitamentos. A qualidade completa aprovou 970 testes Node, com um pulado, e a qualidade Python aprovou 48 testes.",
+          "ref": "scripts/comparar-rodadas-aderencia.js"
         }
       ],
       "limitacoes": [
         "O modo Jev aceita somente endpoint de simulação em loopback.",
-        "O modo comparativo registra cobertura atual e mudanças de vínculos. A validade de execução só é conhecida para cenários selecionados na revisão candidata."
+        "O modo comparativo registra cobertura atual e mudanças de vínculos. A validade de execução só é conhecida para cenários selecionados na revisão candidata.",
+        "O reúso é experimental. A rodada isolada continua obrigatória e a equivalência medida precisa de revisão de instabilidades e conferência em Linux."
       ],
       "criterio_promocao": "Obter CI verde com os testes automatizados em Windows e Linux e verificar a seleção dos cenários com o commit avaliado.",
       "proximo_passo": "Confirmar S1 e o inventário de S2 no GitHub Actions e revisar o diagnóstico antes de tornar novos bloqueios obrigatórios."
