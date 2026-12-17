@@ -132,9 +132,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
-| [INFRA-ADERENCIA](#infra-aderencia) | Verificação de aderência entre contrato, código e testes | simulado | proximo |
+| [INFRA-ADERENCIA](#infra-aderencia) | Verificação de aderência entre contrato, código e testes | ci | proximo |
 | [INFRA-ANCORAS](#infra-ancoras) | Validação de âncoras com leitura de Markdown comum | ci | concluido |
-| [INFRA-CI](#infra-ci) | Integração contínua em Windows e Linux | simulado | proximo |
+| [INFRA-CI](#infra-ci) | Integração contínua em Windows e Linux | ci | proximo |
 | [INFRA-DOCS-CHECK](#infra-docs-check) | Verificação documental e mapa de domínio | ci | concluido |
 | [INFRA-EAP-DOCS](#infra-eap-docs) | EAP de implementação por documento | simulado | proximo |
 | [INFRA-ESTADO](#infra-estado) | Verificador de estado e vistas geradas | ci | proximo |
@@ -1493,7 +1493,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INFRA-ADERENCIA
 
 - **Título:** Verificação de aderência entre contrato, código e testes
-- **Nível/andamento:** simulado / proximo
+- **Nível/andamento:** ci / proximo
 - **Depende de:** INFRA-ESTADO, JEV-TRANSPORTE
 - **Especificação:** [docs/especificacoes/infra/aderencia.md](../especificacoes/infra/aderencia.md)
 - **Código:** [scripts/verificar-aderencia.js](../../scripts/verificar-aderencia.js), [scripts/comparar-revisoes-aderencia.js](../../scripts/comparar-revisoes-aderencia.js), [scripts/inventario-rastreabilidade.js](../../scripts/inventario-rastreabilidade.js), [scripts/qualidade-python.py](../../scripts/qualidade-python.py), [scripts/diagnostico-cenario.js](../../scripts/diagnostico-cenario.js), [scripts/comparar-rodadas-aderencia.js](../../scripts/comparar-rodadas-aderencia.js)
@@ -1511,12 +1511,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-17 — teste_local: S6 separou diagnósticos de cenário e falhas operacionais. As fixtures verificaram tipos, primeira falha, duração e versão e conferiram ausência do valor fictício em ambos os canais. (`test/scripts/verificar-aderencia.test.js`)
   - 2026-12-17 — teste_local: O corpus fictício em loopback registrou 3 acertos, 1 falso positivo, 1 omissão e 1 indisponibilidade intencional. Detectou o catálogo duplicado apesar da asserção aprovada e manteve o gate local independente. A primeira rodada com conexões persistentes registrou indisponibilidade inesperada. A fixture passou ao fechar a conexão após cada resposta. (`test/scripts/verificar-aderencia.test.js`)
   - 2026-12-17 — teste_local: No Windows x64 com Node 24.21.0, as rodadas completas sobre a base a266abb e a mesma árvore (e3b512da36ba) preservaram o resultado, os critérios e a ordem para 287 referências e 234 pares. O comparador não encontrou instabilidade nessa amostra. A rodada isolada iniciou 277 processos Node em 1.024.468 ms. A rodada experimental iniciou 224 em 800.086 ms, com 53 reaproveitamentos. A qualidade completa aprovou 970 testes Node, com um pulado, e a qualidade Python aprovou 48 testes. (`scripts/comparar-rodadas-aderencia.js`)
+  - 2026-12-17 — documental: Os dois jobs experimentais Ubuntu compararam rodadas isoladas e com reúso na revisão exata 4b1e8d03d2f12bc221034a43050693c0b1e58bfe. Os relatórios baixados produziram equivalência ao repetir o comparador localmente. Em cada comparação, 287 referências e 234 pares mantiveram o desfecho e o reúso eliminou 53 processos Node. (`docs/estado/melhorias-scripts.md#s7--custo-e-revisão-consultiva`)
+  - 2026-12-17 — ci: O CI da PR conferiu base, ponta e merge sintético nos dois jobs Node. Os cenários registrados passaram e os jobs Python do mesmo SHA passaram. O job adicional do Ubuntu repetiu a comparação experimental em checkout separado do commit exato de S7, 4b1e8d0. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50110007631](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50110007631)) · revisão `81af94ef1a801eba2bf2fe4de72bcda225a42a61`
 - **Limitações:**
   - O modo Jev aceita somente endpoint de simulação em loopback.
   - O modo comparativo registra cobertura atual e mudanças de vínculos. A validade de execução só é conhecida para cenários selecionados na revisão candidata.
-  - O reúso é experimental. A rodada isolada continua obrigatória e a equivalência medida precisa de revisão de instabilidades e conferência em Linux.
+  - O reúso é experimental. A rodada isolada continua obrigatória. As comparações em Windows e Ubuntu cobrem as revisões e cenários exercitados e não excluem instabilidades futuras.
 - **Critério de promoção:** Obter CI verde com os testes automatizados em Windows e Linux e verificar a seleção dos cenários com o commit avaliado.
-- **Próximo passo:** Confirmar S1 e o inventário de S2 no GitHub Actions e revisar o diagnóstico antes de tornar novos bloqueios obrigatórios.
+- **Próximo passo:** Revisar criticidade e suficiência dos diagnósticos antes de tornar novos bloqueios obrigatórios. Manter a execução isolada do CI e o reúso experimental.
 
 ### INFRA-ANCORAS
 
@@ -1536,7 +1538,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INFRA-CI
 
 - **Título:** Integração contínua em Windows e Linux
-- **Nível/andamento:** simulado / proximo
+- **Nível/andamento:** ci / proximo
 - **Especificação:** [docs/especificacoes/verificacao-documental.md](../especificacoes/verificacao-documental.md), [docs/especificacoes/infra/aderencia.md](../especificacoes/infra/aderencia.md)
 - **Código:** [.github/workflows/ci.yml](../../.github/workflows/ci.yml), [requirements-dev.txt](../../requirements-dev.txt), [scripts/qualidade.js](../../scripts/qualidade.js)
 - **Testes:** [test/integracoes/test_whisper_worker.py](../../test/integracoes/test_whisper_worker.py), [test/scripts/hooks-qualidade.test.js](../../test/scripts/hooks-qualidade.test.js), [test/scripts/qualidade.test.js](../../test/scripts/qualidade.test.js), [test/scripts/verificar-aderencia.test.js](../../test/scripts/verificar-aderencia.test.js)
@@ -1548,8 +1550,10 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-16 — teste_local: Workflow conferido com histórico completo no job Node. O teste do orquestrador comprovou uma única chamada à aderência com o modo CI e interrupção da sequência em falha. (`test/scripts/qualidade.test.js`)
   - 2026-12-16 — teste_local: Os jobs usam o checkout padrão do evento. Os testes locais exercitaram a checagem de SHA do job Python e o relatório que identifica a revisão da evidência. (`test/scripts/qualidade.test.js`)
   - 2026-12-17 — teste_local: S6 verificou o workflow com as ações v6 e o resumo da revisão testada, da base e da aderência em fixture de CI. No Windows, a instalação limpa passou e npm audit reportou zero vulnerabilidades. (`test/scripts/qualidade.test.js`)
+  - 2026-12-17 — ci: A PR 1 aprovou os quatro jobs Node e Python em Windows e Ubuntu no merge sintético 81af94e, com base 3751d74 e ponta 124e634. Os jobs Node aprovaram 971 testes e os jobs Python aprovaram 48 testes em cada sistema. O protótipo do agregado aprovou os quatro sucessos explícitos na tentativa 1. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50110007631](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50110007631)) · revisão `81af94ef1a801eba2bf2fe4de72bcda225a42a61`
+  - 2026-12-17 — ci: O push de correção selecionou a revisão 124e634 com base 8c69a98. Os quatro jobs em Windows e Ubuntu passaram e o verificador de evidência aceitou a execução, os SHAs e seus vínculos com a mesma tentativa. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50109993194](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50109993194)) · revisão `124e634a6e660c5a1373e5892e6e838f8b77478f`
 - **Critério de promoção:** Observar no GitHub Actions os SHAs selecionados e a execução Node e Python em Windows e Linux na revisão candidata.
-- **Próximo passo:** Confirmar as execuções por evento no GitHub Actions e registrar links e SHAs da revisão testada.
+- **Próximo passo:** Revisar a adoção do agregado obrigatório e da regra de proteção da main. A PR de prova exercitou falha, correção e os estados que o agregado recusa.
 
 ### INFRA-DOCS-CHECK
 
@@ -1604,10 +1608,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-16 — teste_local: Consultas simuladas verificaram push, PR e fork. Execução vermelha, checkout divergente, job ausente e consulta indisponível não comprovaram a revisão candidata. O estado preservou as evidências históricas. (`test/scripts/verificar-evidencia-ci.test.js`)
   - 2026-12-16 — teste_local: O estado validou referências explícitas pytest e preservou as referências Node anteriores. A mesma prova pode ser usada em critérios distintos. (`test/scripts/estado.test.js`)
   - 2026-12-17 — teste_local: Os hooks opcionais compartilham o inventário de insumos. Os cenários cobriram configuração fora do índice e recusa de revisão diferente de HEAD antes da qualidade. (`test/scripts/hooks-qualidade.test.js`)
+  - 2026-12-17 — ci: A checagem de estado e os testes de vistas, proveniência das evidências e hooks passaram na qualidade Node em Windows e Ubuntu. O verificador local aceitou os dados normalizados da execução e do checkout da PR. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50110007631](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50110007631)) · revisão `81af94ef1a801eba2bf2fe4de72bcda225a42a61`
 - **Limitações:**
   - Subseções de especificações e documentos alterados no checkout principal (evento.md, gestao-acesso.md) ainda usam os campos antigos de estado; migrar ao tocar cada um
 - **Critério de promoção:** Confirmar no CI Windows e Linux o aceite de marcos, os vínculos de pendências, as vistas geradas e os hooks com repositórios temporários.
-- **Próximo passo:** Registrar o CI desta revisão. Na próxima revisão de marco, associar evidências revisadas aos critérios de saída e ampliar a rastreabilidade dos fluxos em trabalho.
+- **Próximo passo:** Na próxima revisão de marco, associar evidências revisadas aos critérios de saída e ampliar a rastreabilidade dos fluxos em trabalho.
 
 ### INFRA-FRONTEIRAS
 
@@ -1650,10 +1655,10 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-17 — teste_local: S6 ligou os diagnósticos seguros, a checagem de insumos e a prova dos quatro jobs à política de integração. A ativação da proteção depende de validação remota. (`docs/estado/regras-arquitetura-ci.md#proposta-de-proteção-da-main`)
 - **Limitações:**
   - As novas lacunas de cobertura ficam em diagnóstico até a revisão dos resultados em Windows e Linux. A criticidade e a suficiência da recusa exigem revisão das asserções.
-  - Os quatro resultados obrigatórios e a proteção da main aguardam uma PR de teste e revisão da configuração remota.
+  - A PR de teste confirmou os quatro resultados e o agregado experimental. A main remota segue sem a regra de proteção proposta.
   - A avaliação consultiva de S7 mede transporte e classificação com respostas programadas em loopback.
 - **Critério de promoção:** Definir o tratamento das lacunas anteriores e os cenários de violação de cada pilar. Confirmar as revisões de S1 no GitHub Actions.
-- **Próximo passo:** Confirmar S6 na PR de teste, medir S7 no Linux e revisar as instabilidades antes de adotar reúso. Qualquer avaliação de modelo Jev usa decisão própria de dados, versão, autorização e custo.
+- **Próximo passo:** Revisar a proposta de PR obrigatória e do agregado em main. Manter o reúso experimental e a execução isolada obrigatória. Uma avaliação do modelo Jev exige decisão própria de dados, versão, autorização e custo.
 
 ### INFRA-GOVERNANCA-P0
 
@@ -1765,3 +1770,4 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-09 — teste_local: segredos:check passou no repositório após marcar o texto fictício de test/goal-review-hook.test.js; npm audit --audit-level=high não encontrou vulnerabilidades. (`scripts/verificar-segredos.js`)
   - 2026-12-09 — ci: CI em Windows e Linux no commit e2f2bbf com npm audit --audit-level=high e segredos:check ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48396398043](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48396398043))
   - 2026-12-17 — teste_local: A varredura diferenciou arquivo removido de erro de leitura e ocultou o valor fictício em conteúdo e caminho nos diagnósticos. (`test/scripts/verificar-segredos.test.js`)
+  - 2026-12-17 — ci: A instalação limpa e npm audit --audit-level=high passaram em Windows e Ubuntu, com zero vulnerabilidades reportadas. A execução Node aprovou a verificação de segredos e os testes de diagnóstico e hooks. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50110007631](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50110007631)) · revisão `81af94ef1a801eba2bf2fe4de72bcda225a42a61`

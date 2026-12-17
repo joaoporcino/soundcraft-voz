@@ -2,7 +2,7 @@
 nome: "Plano de melhorias dos scripts de qualidade"
 resumo: "Sequência técnica para conferir mudanças, vínculos, fronteiras, diagnósticos e evidências no CI."
 status: "em_construcao"
-ultima_alteracao: "2026-12-16"
+ultima_alteracao: "2026-12-17"
 links_referencia: ["regras-arquitetura-ci.md", "README.md", "../especificacoes/infra/aderencia.md", "../especificacoes/verificacao-documental.md", "../../package.json", "../../.github/workflows/ci.yml"]
 ---
 # Melhorias dos scripts de qualidade
@@ -79,8 +79,16 @@ Para Python, comparar os arquivos descobertos com o escopo de Ruff e pytest em `
 - Em [ci.yml](../../.github/workflows/ci.yml), revisar versões das ações, preservar permissões mínimas e executar as suítes Node em sequência. Publicar resumo por sistema, SHA, base, critérios e falhas mesmo quando a cadeia interromper. Confirmar a instalação limpa e a auditoria de dependências.
 - Depois de validar os nomes dos quatro resultados na PR, propor [proteção da main](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) com PR obrigatória e verificações de Node e Python em Windows e Linux. Testar resultado ausente ou pulado, falha e correção. Se necessário, exigir uma verificação agregada que aceite apenas quatro sucessos explícitos.
 
+Na [PR de validação](https://github.com/joaoporcino/soundcraft-voz/pull/1), o agregado experimental recusou a primeira execução com duas falhas reais de Node. A etapa exercitou também a recusa de job ausente, duplicado, pulado e neutro, além do aceite com quatro sucessos explícitos. O erro da primeira execução veio da montagem do ensaio. O teste estático leu os jobs temporários depois do último job da matriz. Mover esses jobs para antes da matriz preservou a asserção existente. [Primeira execução](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50108906941)
+
+Na rodada corrigida, a PR avaliou o merge `81af94e` contra `3751d74`, e o push avaliou `124e634` contra `8c69a98`. Os quatro jobs passaram em cada evento. O agregado da PR aprovou os quatro resultados da mesma tentativa. O verificador de evidências aceitou ambas as execuções. [CI da PR](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50110007631) e [CI do push](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50109993194).
+
+A proposta para `main` é exigir PR e um check agregado emitido pelo GitHub Actions, executado mesmo quando uma dependência falhar ou pular. O check deve contar exatamente um `success` para cada combinação Node/Python e Windows/Ubuntu na mesma tentativa. A proteção precisa do agregado porque o GitHub aceita `skipped` e `neutral` em checks obrigatórios individuais. A regra permanece como proposta. [Semântica dos checks obrigatórios](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
+
 ## S7 — Custo e revisão consultiva
 
 **INFRA-ADERENCIA**, após S6. Medir por sistema o número de referências, pares únicos de arquivo e cenário, processos iniciados e duração. Comparar na mesma revisão a execução isolada com a reutilização de resultados idênticos dentro de uma rodada. Invalidar a otimização se mudar um desfecho ou mascarar instabilidade. Preservar ordem, identificação de cada critério e possibilidade de reproduzir a falha isolada.
 
 Avaliar separadamente a [revisão consultiva](../especificacoes/infra/aderencia.md#revisão-consultiva) com exemplos fictícios rotulados de aderência, divergência e evidência insuficiente. Incluir teste que passa apesar de catálogo duplicado. Contabilizar falsos alertas, omissões e indisponibilidade em separado. Respostas fixas validam o transporte. A avaliação do modelo exige decisões independentes sobre dados permitidos, versão, autorização e custo. Manter o CI padrão sem chamadas externas ao Jev.
+
+No Ubuntu x64 com Node 22.23.5, as duas comparações sobre `4b1e8d03d2f12bc221034a43050693c0b1e58bfe` resultaram em equivalência para 287 referências e 234 pares por rodada. O reúso evitou 53 subprocessos Node, de 277 para 224, e reduziu a duração de 129.273 para 89.582 ms na primeira comparação e de 112.086 para 76.243 ms na segunda. O comparador conferiu a mesma árvore em cada execução e não detectou alternância de resultados. A rotina de CI segue com a rodada isolada. [Primeiro job](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50108906941/job/154500266937) e [segundo job](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50110007631/job/154504144680).
