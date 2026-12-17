@@ -1,7 +1,10 @@
 import { createHash } from 'node:crypto';
-import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readMetadata } from './check-docs.js';
+import { listarDocumentos, MAPA_GERADO } from './documentacao.js';
+import { blocosDeCodigo } from './markdown.js';
 
 const project = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -25,15 +28,6 @@ const slash = (value) => value.split(path.sep).join('/');
 const nodeId = (value) => `n${createHash('sha256').update(value).digest('hex').slice(0, 16)}`;
 const label = (value) => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('\n', ' ');
 const cell = (value) => String(value).replaceAll('|', '&#124;').replaceAll('`', '&#96;').replaceAll('\n', ' ');
-async function files(dir) {
-  const result = [];
-  for (const entry of (await readdir(dir, { withFileTypes: true })).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
-    const item = path.join(dir, entry.name);
-    if (entry.isDirectory()) result.push(...await files(item));
-    else if (entry.isFile() && entry.name.endsWith('.md') && path.resolve(item) !== output) result.push(item);
-  }
-  return result;
-}
 function fields(list, prefix = '') {
   if (!Array.isArray(list)) throw new Error('campos deve ser uma lista');
   return list.flatMap((f) => {
@@ -45,14 +39,18 @@ function fields(list, prefix = '') {
 async function generate() {
   const contracts = new Map();
   let latestDate = '1970-01-01';
-  for (const file of (await Promise.all(inputs.map(files))).flat()) {
+  const arquivos = new Set(inputs.flatMap((dir) => listarDocumentos(dir, '')
+    .filter((arquivo) => arquivo.endsWith('.md')).map((arquivo) => path.join(dir, arquivo))));
+  arquivos.delete(output);
+  arquivos.delete(path.join(project, MAPA_GERADO));
+  for (const file of [...arquivos].sort()) {
     const source = await readFile(file, 'utf8');
-    const date = source.match(/^ultima_alteracao:\s*["']?(\d{4}-\d{2}-\d{2})/m)?.[1];
-    if (date && date > latestDate) latestDate = date;
-    for (const block of source.matchAll(/```json\s*\r?\n([\s\S]*?)\r?\n```/g)) {
+    const { body, data: date } = readMetadata(source, file, []);
+    for (const bloco of blocosDeCodigo(body).filter(({ linguagem }) => linguagem === 'json')) {
       let data;
-      try { data = JSON.parse(block[1]); } catch (error) { throw new Error(`${slash(path.relative(input, file))}: JSON inválido: ${error.message}`); }
-      if (data.formato !== 'soundcraft.entidade.v1') continue;
+      try { data = JSON.parse(bloco.texto); } catch (error) { throw new Error(`${slash(path.relative(input, file))}: JSON inválido: ${error.message}`); }
+      if (data?.formato !== 'soundcraft.entidade.v1') continue;
+      if (date && date > latestDate) latestDate = date;
       if (typeof data.id !== 'string' || !data.id || typeof data.estado !== 'string') throw new Error(`${file}: contrato sem id ou estado`);
       if (contracts.has(data.id)) throw new Error(`Identificador duplicado: ${data.id}`);
       for (const key of ['referencias_entidades', 'referencias_tabelas']) {
@@ -79,7 +77,7 @@ async function generate() {
       else edges.add(`${c.id}\0${tables.get(ref)}\0tabela`);
     }
   }
-  const out = ['---', 'nome: "Mapa gerado dos contratos"', 'resumo: "Diagrama gerado dos contratos de domínio, componentes e persistência com referências declaradas."', 'status: "em_construcao"', `ultima_alteracao: "${latestDate}"`, 'links_referencia: ["formato.md"]', '---', '## Situação atual', '', '- Estado: Gerado automaticamente a partir dos contratos documentais; inclui propostas e persistência descritas em estados separados.', '- Integração: Execute `npm run docs:map` após alterar contratos; `npm run docs:map:check` detecta divergência no arquivo gerado.', '- Validação: Geração estrutural; não verifica código, banco, cardinalidade, autorização ou equipamento.', '', '# Mapa gerado dos contratos', '', 'Não edite este arquivo manualmente. As setas indicam apenas referências declaradas, não necessariamente campos, propriedade, cardinalidade ou fluxos. Os campos, inclusive embutidos, são listados abaixo com os tipos registrados. Consulte o contrato de origem para restrições e pendências.', '', '```mermaid', 'flowchart LR'];
+  const out = ['---', 'nome: "Mapa gerado dos contratos"', 'resumo: "Diagrama gerado dos contratos de domínio, componentes e persistência com referências declaradas."', 'status: "em_construcao"', `ultima_alteracao: "${latestDate}"`, 'links_referencia: ["formato.md"]', '---', '# Mapa gerado dos contratos', '', 'Gere esta vista com `npm run docs:map`. As setas indicam referências declaradas. Os campos, inclusive embutidos, são listados abaixo com os tipos registrados. Consulte os contratos de origem para cardinalidade, restrições e pendências.', '', '```mermaid', 'flowchart LR'];
   const states = [...new Set(list.map((c) => c.estado))].sort();
   for (const state of states) {
     out.push(`  subgraph ${nodeId(`estado:${state}`)}["${label(state)}"]`);

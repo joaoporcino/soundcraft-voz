@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ancoras, linhasForaDeCodigo, secao, slug } from '../../scripts/markdown.js';
+import { ancoras, blocosDeCodigo, linhasForaDeCodigo, secao, slug } from '../../scripts/markdown.js';
 
 test('slug segue a âncora do GitHub com acentos, código inline e link', () => {
   assert.equal(slug('Verificação executável das fronteiras'), 'verificação-executável-das-fronteiras');
@@ -23,4 +23,16 @@ test('secao devolve o trecho até o próximo título de mesmo nível ou superior
   const texto = '# A\n## B\ntexto\n### C\nmais\n## D\n';
   assert.equal(secao(texto, 'b'), '## B\ntexto\n### C\nmais');
   assert.equal(secao(texto, 'inexistente'), null);
+});
+
+test('blocos de código preservam cercas aninhadas e ignoram bloco sem fechamento', () => {
+  const texto = [
+    '````md', '```json', '{"exemplo":true}', '```', '````',
+    '  ~~~json dados', '  {"real":true}', '   ~~~',
+    '```json', '{"incompleto":true}',
+  ].join('\r\n');
+  assert.deepEqual(blocosDeCodigo(texto), [
+    { linguagem: 'md', texto: '```json\n{"exemplo":true}\n```' },
+    { linguagem: 'json', texto: '{"real":true}' },
+  ]);
 });

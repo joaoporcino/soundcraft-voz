@@ -13,14 +13,14 @@ const motivosCaptura = new Set([
 ]);
 const falha = (motivo) => ({ estado: "falha", motivo });
 
-async function capturar({ pythonCaptura, dispositivo, api, canal, taxa, duracao }, avisarInicio, sinal) {
+async function capturar({ pythonCaptura, dispositivo, api, canal, taxa, duracao }, avisarInicio, sinal, executarProcesso) {
   const args = [
     capturador, "--wav-para-transcricao", "--dispositivo", dispositivo, "--api", api,
     "--canal", String(canal), "--amostragem", String(taxa), "--duracao-ms", String(duracao),
   ];
   try {
-    const execucao = executar(pythonCaptura, args, {
-      encoding: "utf8", windowsHide: true, signal: sinal, timeout: duracao + 15_000,
+    const execucao = executarProcesso(pythonCaptura, args, {
+      encoding: "utf8", shell: false, windowsHide: true, signal: sinal, timeout: duracao + 15_000,
       maxBuffer: Math.ceil(LIMITE_AUDIO_PARAKEET / 3) * 4 + 16_384,
       env: { ...process.env, ...(api.toUpperCase() === "ASIO" ? { SD_ENABLE_ASIO: "1" } : {}) },
     });
@@ -77,7 +77,9 @@ export function parametrosCapturaUsbValidos({ pythonCaptura, dispositivo, api, c
 }
 
 export async function capturarTrechoUsb(opcoes, {
-  capturarAudio = capturar, avisarInicio = () => {}, sinal,
+  executarProcesso = executar,
+  capturarAudio = (pedido, inicio, cancelamento) => capturar(pedido, inicio, cancelamento, executarProcesso),
+  avisarInicio = () => {}, sinal,
 } = {}) {
   if (!parametrosCapturaUsbValidos(opcoes)) return falha("parametros_captura_invalidos");
   if (sinal?.aborted) return { estado: "cancelado" };

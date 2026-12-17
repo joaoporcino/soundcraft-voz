@@ -2,7 +2,7 @@
 nome: "Soundcraft por voz — reconstrução"
 resumo: "Entrada para especificações da reconstrução e referência ao sistema anterior."
 status: "em_construcao"
-ultima_alteracao: "2026-12-10"
+ultima_alteracao: "2026-12-17"
 links_referencia: ["AGENTS.md", "docs/arquitetura.md", "docs/plano-de-execucao.md", "docs/README.md", "https://github.com/joaoporcino/soundcraft-voz/blob/sistema-anterior-final/sistema-anterior/README.md"]
 ---
 # Soundcraft por voz
@@ -21,11 +21,11 @@ Consulte `npm run planejamento` para identificar o marco atual, os aceites e as 
 
 - `npm run qualidade:rapida` verifica segredos, estado, documentação e mapa sem reescrever arquivos.
 - `npm run qualidade` inclui a checagem rápida, lint, aderência de todos os critérios e testes Node em sequência. Evite executar outra suíte ao mesmo tempo, pois há testes com prazo de supervisão.
-- Em ambiente virtual Python 3.12 ativado, rode `python -m pip install -r requirements-dev.txt` e `npm run qualidade:python`. O Ruff e o pytest verificam o worker com entradas sintéticas, sem baixar modelos.
+- Em ambiente virtual Python 3.12 ativado, rode `python -m pip install -r requirements-dev.txt` e `npm run qualidade:python`. O comando verifica o código com Ruff e executa os testes Python com entradas sintéticas. O relatório informa quais [cenários declarados](docs/especificacoes/infra/aderencia.md#cenários-por-linguagem) foram comprovados.
 - O [CI](.github/workflows/ci.yml) executa os dois fluxos em Linux e Windows, com instalação limpa e `npm audit --audit-level=high` no fluxo Node.
 
 ### Hooks opcionais
 
 Consulte `git config --show-origin --get core.hooksPath` e preserve hooks existentes. Para ativar somente neste clone sem configuração anterior, rode `git config --local core.hooksPath .githooks`. Para reverter essa ativação, use `git config --local --unset core.hooksPath`.
 
-O pre-commit roda a verificação rápida e recusa insumos de qualidade que ficaram fora do índice. O pre-push exige que a revisão enviada corresponda ao HEAD e que os insumos de qualidade estejam limpos. A validação Python roda separadamente. O CI continua obrigatório mesmo sem hooks.
+Os dois hooks usam o mesmo inventário de insumos Node e Python. Ele abrange fontes, testes, scripts, documentação, dependências versionadas e configurações operacionais. O pre-commit roda a verificação rápida e recusa insumos fora do índice. O pre-push exige a revisão de HEAD e insumos limpos antes da qualidade Node. `npm run qualidade:python` roda separadamente. O CI valida as mudanças independentemente da ativação dos hooks.

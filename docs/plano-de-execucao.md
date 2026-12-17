@@ -2,7 +2,7 @@
 nome: "Plano de execução"
 resumo: "Marcos, frentes em andamento, bloqueios e próximos passos da reconstrução, gerados a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-13"
+ultima_alteracao: "2026-12-17"
 links_referencia: ["estado/estado.json","estado/README.md","estado/entregas.md","suas-pendencias.md","arquitetura.md","historico/README.md"]
 ---
 
@@ -14,7 +14,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 | Marco | Entregas | Implementadas | Concluídas | Liberadas | Com rastreabilidade | Bloqueadas | Critérios aceitos |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| M1 | 30 | 24 | 0 | 0 | 18 | 1 | 0/6 |
+| M1 | 30 | 24 | 0 | 0 | 23 | 1 | 0/6 |
 | M2 | 12 | 12 | 1 | 0 | 9 | 6 | 0/5 |
 | M3 | 11 | 10 | 0 | 0 | 2 | 0 | 0/5 |
 | M4 | 2 | 0 | 0 | 0 | 0 | 0 | 0/4 |
@@ -23,7 +23,7 @@ Implementada indica nível simulado ou superior. As colunas se sobrepõem. O ace
 
 **M1 em foco** · Pendências abertas vinculadas ao trabalho restante — PU-01, PU-02, PU-04, PU-10, PU-12, PU-17, PU-18, PU-19, PU-20, PU-21.
 
-Entregas com código ainda sem critérios rastreados em M1 — MESA-UI-WS-SIMULADA, SOUNDCRAFT-FORK-EMPACOTAMENTO, PILOTO-CONFIG, SOUNDCRAFT-ESCOPO-ENVIO, JEV-TRANSPORTE, SOUNDCRAFT-MUTE-CANAL.
+Entregas com código ainda sem critérios rastreados em M1 — SOUNDCRAFT-MUTE-CANAL.
 
 ## Em andamento
 
@@ -169,7 +169,8 @@ Estender o piloto aos músicos do evento com captura pela porta comum, origem de
 | ID | Título | Nível | Depende de |
 | --- | --- | --- | --- |
 | [CADASTRO-EVENTOS](estado/entregas.md#cadastro-eventos) | Cadastro local de eventos e participantes | ci | DOMINIO-EVENTOS |
-| [INFRA-ADERENCIA](estado/entregas.md#infra-aderencia) | Verificação de aderência entre contrato, código e testes | simulado | INFRA-ESTADO, JEV-TRANSPORTE |
-| [INFRA-CI](estado/entregas.md#infra-ci) | Integração contínua em Windows e Linux | contrato |  |
+| [INFRA-ADERENCIA](estado/entregas.md#infra-aderencia) | Verificação de aderência entre contrato, código e testes | ci | INFRA-ESTADO, JEV-TRANSPORTE |
+| [INFRA-CI](estado/entregas.md#infra-ci) | Integração contínua em Windows e Linux | ci |  |
 | [INFRA-EAP-DOCS](estado/entregas.md#infra-eap-docs) | EAP de implementação por documento | simulado | INFRA-ESTADO |
 | [INFRA-ESTADO](estado/entregas.md#infra-estado) | Verificador de estado e vistas geradas | ci |  |
+| [INFRA-GOVERNANCA](estado/entregas.md#infra-governanca) | Governança dos quatro pilares no CI e no desenvolvimento com agentes | proposto | INFRA-CI, INFRA-ADERENCIA, INFRA-FRONTEIRAS |

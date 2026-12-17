@@ -1,7 +1,9 @@
 import { closeSync, linkSync, mkdtempSync, openSync, readFileSync, renameSync, rmSync, rmdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
-export function criarRepositorioInstalacaoJson(caminho) {
+const esperaPublicacao = new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT));
+
+export function criarRepositorioInstalacaoJson(caminho, { plataforma = process.platform, renomear = renameSync } = {}) {
   const destino = resolve(caminho);
 
   function lerSincrono() {
@@ -36,6 +38,21 @@ export function criarRepositorioInstalacaoJson(caminho) {
     }
   }
 
+  function substituir(temporario, caminhoDestino) {
+    let atraso = 10;
+    for (;;) {
+      try {
+        renomear(temporario, caminhoDestino);
+        return;
+      } catch (erro) {
+        if (plataforma !== "win32" || erro.code !== "EPERM" || atraso > 80) throw erro;
+        // Mantém a trava e o temporário validado durante a espera por liberação do arquivo.
+        Atomics.wait(esperaPublicacao, 0, 0, atraso);
+        atraso *= 2;
+      }
+    }
+  }
+
   function atualizarSincrono(transformar) {
     const caminhoTrava = destino + ".lock";
     let trava;
@@ -48,7 +65,7 @@ export function criarRepositorioInstalacaoJson(caminho) {
       const leitura = lerSincrono();
       if (leitura.estado !== "lido") return leitura;
       const mudanca = transformar(leitura.cadastro);
-      if (mudanca.cadastro !== undefined) publicar(mudanca.cadastro, renameSync);
+      if (mudanca.cadastro !== undefined) publicar(mudanca.cadastro, substituir);
       return mudanca.resultado;
     } catch {
       return { estado: "falha_gravacao" };

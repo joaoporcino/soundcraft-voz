@@ -1,25 +1,50 @@
 /** Leitura mínima de Markdown compartilhada pelos verificadores: blocos de código, títulos e âncoras. */
 
-const CERCA = /^ {0,3}(`{3,}|~{3,})(.*)$/;
+const CERCA = /^( {0,3})(`{3,}|~{3,})(.*)$/;
 const TITULO = /^ {0,3}(#{1,6})[\t ]+(.+?)(?:[\t ]+#+)?[\t ]*$/;
+
+function* linhasComCerca(texto) {
+  let cerca = null;
+  for (const linha of texto.split(/\r?\n/)) {
+    const [, recuo, marca, resto] = CERCA.exec(linha) ?? [];
+    if (cerca) {
+      if (marca && marca[0] === cerca[0] && marca.length >= cerca.length && !resto.trim()) {
+        cerca = null;
+        yield { linha, codigo: true, fechamento: true };
+      } else {
+        yield { linha, codigo: true };
+      }
+    } else if (marca && !(marca[0] === "`" && resto.includes("`"))) {
+      cerca = marca;
+      yield { linha, codigo: true, abertura: { recuo: recuo.length, linguagem: resto.trim().split(/\s+/, 1)[0] } };
+    } else {
+      yield { linha, codigo: false };
+    }
+  }
+}
 
 /** Marca cada linha como código cercado ou não, seguindo a regra de fechamento do CommonMark. */
 export function linhasForaDeCodigo(texto) {
-  const linhas = texto.split(/\r?\n/);
-  let cerca = null;
-  return linhas.map((linha) => {
-    const delimitador = CERCA.exec(linha);
-    if (cerca) {
-      const [, marca, resto] = delimitador ?? [];
-      if (marca && marca[0] === cerca[0] && marca.length >= cerca.length && !resto.trim()) cerca = null;
-      return { linha, codigo: true };
+  return Array.from(linhasComCerca(texto), ({ linha, codigo }) => ({ linha, codigo }));
+}
+
+/** Blocos cercados e fechados, com a linguagem da abertura e o texto de cada bloco. */
+export function blocosDeCodigo(texto) {
+  const blocos = [];
+  let bloco;
+  for (const { linha, abertura, fechamento } of linhasComCerca(texto)) {
+    if (abertura) {
+      bloco = { ...abertura, linhas: [] };
+    } else if (fechamento) {
+      blocos.push({ linguagem: bloco.linguagem, texto: bloco.linhas.join("\n") });
+      bloco = undefined;
+    } else if (bloco) {
+      const espacos = /^ {0,3}/.exec(linha)[0].length;
+      const inicio = Math.min(bloco.recuo, espacos);
+      bloco.linhas.push(linha.slice(inicio));
     }
-    if (delimitador && !(delimitador[1][0] === "`" && delimitador[2].includes("`"))) {
-      cerca = delimitador[1];
-      return { linha, codigo: true };
-    }
-    return { linha, codigo: false };
-  });
+  }
+  return blocos;
 }
 
 /** Texto exibido de um título: links inline e tags HTML viram o texto visível. */
@@ -66,4 +91,9 @@ export function secao(texto, ancora) {
   const { indice, nivel } = lista[posicao];
   const proximo = lista.slice(posicao + 1).find((titulo) => titulo.nivel <= nivel);
   return texto.split(/\r?\n/).slice(indice, proximo?.indice).join("\n");
+}
+
+/** Padrão de links inline usado pelos verificadores de documentação. */
+export function linksMarkdown() {
+  return /!?\[[^\]\n]*\]\((<[^>\n]+>|[^\s)]+)(?:\s+["'][^\n)]*["'])?\)/g;
 }

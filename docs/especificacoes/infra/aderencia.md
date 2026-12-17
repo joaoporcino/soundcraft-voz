@@ -2,13 +2,13 @@
 nome: "Verificação de aderência por mudança"
 resumo: "Relaciona critérios de aceite, código e cenários de teste e permite revisão consultiva com Jev em loopback."
 status: "em_construcao"
-ultima_alteracao: "2026-12-10"
+ultima_alteracao: "2026-12-17"
 links_referencia: ["../../estado/README.md", "../interfaces/indice.md", "../integracoes/adapters/jev.md"]
 ---
 
 ## Situação atual
 
-- Entregas: INFRA-ADERENCIA, INFRA-FRONTEIRAS
+- Entregas: INFRA-ADERENCIA, INFRA-CI, INFRA-ESTADO, INFRA-FRONTEIRAS
 
 # Verificação de aderência por mudança
 
@@ -30,19 +30,86 @@ Relacionar os critérios alterados às implementações e aos testes e identific
 | demais `src/aplicacao/` | domínio, casos de uso, aplicação, harness e módulos nativos | integrações, interfaces e pacotes |
 | `src/interfaces/` | qualquer camada | |
 
-Os módulos de aplicação listados em `NAO_CLASSIFICADOS` seguem a regra da composição até serem organizados. Um teste falha quando um módulo da lista não existe mais ou já não importa integrações, para que seja retirado. A lista só cresce por edição explícita do arquivo de regras, visível na revisão. `npm run arquitetura:check` informa quantos módulos restam.
+Os módulos de aplicação listados em `NAO_CLASSIFICADOS` seguem a regra da composição até serem organizados. Um teste falha quando um módulo da lista não existe mais ou já não importa integrações, para que seja retirado. As listas de tolerância só diminuem.
 
-Os adapters de escrita na mesa ficam em `ESCRITA_MESA`. Só um adapter dessa lista ou um módulo de composição pode importá-los; os demais recebem a recusa `adapter de escrita na mesa`. Um teste procura em `src/` as chamadas de escrita da biblioteca Soundcraft (`setFaderLevel`, `setMute`, `mute()`, `unmute()` e similares, e quadros `3:::SETD`/`3:::SETS`). O teste falha quando um arquivo com essas chamadas falta na lista ou quando um item da lista não tem mais nenhuma.
+Os adapters de escrita na mesa ficam em `ESCRITA_MESA`. Só um adapter dessa lista ou um módulo de composição pode importá-los. Uma importação fora desse escopo recebe a recusa `adapter de escrita na mesa`. A mesma restrição vale para reexportações.
 
 Em todas as camadas, um caminho relativo que sai de `src/` é recusado. As exceções ficam em `scripts/regras-fronteiras.js`, cada uma com arquivo de origem, caminho importado exatamente como escrito e motivo. A exceção libera só esse import. Um teste falha quando o import de uma exceção não existe mais no arquivo. A mensagem do lint informa a camada, o destino e a regra violada. [Arquitetura](../../arquitetura.md#verificação-executável-das-fronteiras)
 
+### Tolerâncias por revisão
+
+O relatório de aderência compara os caminhos de `NAO_CLASSIFICADOS` e os pares (arquivo, import) de `EXCECOES` usando a mesma base Git do diff. A base é lida como texto e analisada como JavaScript literal. A comparação nunca importa o arquivo de outra revisão. Reordenar ou remover entradas é permitido. Uma inclusão bloqueia a checagem mesmo quando outra entrada sai na mesma revisão. Se a base ainda não tem o arquivo de regras, o relatório indica que falta o ponto de comparação. Sintaxe ou listas inválidas e desaparecimento do arquivo quando presente na base são erros operacionais.
+
+### Inventário de efeitos externos
+
+`npm run arquitetura:check` executa o lint e verifica a correspondência entre `ESCRITA_MESA` e os módulos JavaScript de `src/` com escrita conhecida. A análise usa a árvore sintática. Ela reconhece chamadas de setters Soundcraft por membro ou chave literal, aliases locais resolvíveis, o uso do resolvedor `localizarMetodo` para setters conhecidos e quadros de escrita `3:::SETD`/`3:::SETS` em strings ou templates. Comentários e regex não constituem evidência de escrita. A lista rejeita escrita conhecida fora da classificação e classificação sem escrita conhecida. Acesso dinâmico sem resolução em contexto Soundcraft é diagnóstico para revisão, sem presumir que o acesso escreve na mesa.
+
+O inventário começa pela captura USB. O adapter inicia o interpretador Python selecionado por `pythonCaptura`, executa `scripts/diagnostico-usb.py` como primeiro argumento e transmite os demais parâmetros como argumentos separados, sem shell. A verificação estrutural confere os caminhos do adapter e do script no repositório. Um processo simulado verifica o interpretador e os argumentos efetivamente usados pelo adapter. Caminho indisponível gera falha de captura e encerra a tentativa.
+
+No ajuste de fader simulado, o caso de uso autoriza antes de observar a mesa e reautoriza antes de aplicar a intenção. Isso protege também chamadores diretos. No teste supervisionado de voz, a composição liga as portas concretas. O caso de uso coordena os consentimentos, o vínculo, a carga do transcritor, a captura, a escolha e o ajuste simulado. A pré-carga indisponível encerra a sessão antes de capturar ou consultar o provedor.
+
 ## Comportamento e integrações
 
-`npm run aderencia:check -- [--base REV] [--todos] [--jev-local PORTA] [--json]` executa [verificar-aderencia.js](../../../scripts/verificar-aderencia.js). Ele compara uma revisão Git local com a árvore de trabalho, incluindo alterações preparadas e arquivos novos não ignorados. A base padrão é `HEAD`. A revisão é resolvida para um commit. Os testes sempre usam a árvore de trabalho. `--todos` verifica todos os critérios registrados, inclusive em um checkout limpo no CI. `--help` mostra as opções sem executar Git, testes ou rede.
+`npm run aderencia:check -- [--base REV | --ci] [--todos] [--jev-local PORTA] [--json]` executa [verificar-aderencia.js](../../../scripts/verificar-aderencia.js). No modo local, usa o commit de `--base` ou `HEAD` e reúne alterações no índice, na árvore de trabalho e arquivos novos não ignorados. Cada caminho entra uma vez. A lista inclui ambos os caminhos de renomeações e o caminho anterior de exclusões. Os testes usam a árvore de trabalho. `--todos` seleciona todos os critérios registrados e preserva a base escolhida para detectar arquivos alterados. `--help` mostra as opções sem executar Git, testes ou rede.
 
-As entregas que optam pela checagem têm `rastreabilidade` em `docs/estado/estado.json`. Cada critério possui `id`, `secao` (`caminho.md#ancora`), `codigo` (lista de caminhos) e `testes` (lista de `{arquivo, cenario}`). O cenário é o nome exato de um teste `node:test`. O formato e as referências de arquivos são verificados por `estado:check`.
+### Revisões por evento no CI
 
-O script seleciona critérios cuja seção, código ou arquivo de teste foi afetado, ou todos os critérios registrados quando o arquivo de estado muda. Verifica a existência da seção e do código vinculado e executa os cenários nomeados. Cenário ausente, pulado, marcado como pendente ou que falha deixa evidência insuficiente. No sentido inverso, código alterado de uma entrega com rastreabilidade que não aparece em nenhum critério dessa entrega é reportado como `sem_rastro`. Código de outras entregas permanece fora da checagem desta fatia.
+O [workflow](../../../.github/workflows/ci.yml) usa checkout com histórico completo no job Node e chama `npm run qualidade -- --ci`. A qualidade executa seu fluxo habitual e encaminha `--ci` apenas à execução única de aderência com `--todos`. A aderência lê `GITHUB_EVENT_NAME`, `GITHUB_EVENT_PATH`, `GITHUB_REF` e `GITHUB_SHA`, confirma a revisão do checkout e exige uma árvore limpa. Use o modo CI separadamente de `--base` e `--jev-local`.
+
+| Evento | Base | Revisão testada |
+| --- | --- | --- |
+| Pull request | `pull_request.base.sha` | Commit de merge do GitHub. Seus pais são a base e a ponta do PR, nessa ordem |
+| Push em referência existente | Commit de `before` | Commit de `after`, confirmado contra o checkout |
+| Criação de branch ou tag | Ancestral comum único com a branch padrão do repositório | Commit de `after`. Na criação da branch padrão com um commit raiz, inclui toda a árvore |
+| Exclusão de referência | Fora do escopo de validação | Jobs ignorados |
+
+O relatório identifica as revisões usadas, a ponta do PR e, quando consultado, o commit da branch padrão. Commits referenciados por tags anotadas são resolvidos antes do diff. Um objeto ausente ou checkout raso pode acionar busca em `origin`. Históricos ainda incompletos, revisões inconsistentes e ancestrais comuns ausentes ou ambíguos resultam em erro operacional.
+
+### Check agregado para merge
+
+`Qualidade obrigatória (Node e Python)` é o resultado do GitHub Actions exigido para merge por PR em `main`. O job aguarda as duas matrizes mesmo quando uma dependência falha. Ele consulta todas as páginas de jobs da tentativa atual, com permissão de leitura de Actions. Exige exatamente um job concluído como `success` para cada combinação de Node e Python com Ubuntu e Windows. Job ausente, duplicado, pulado, neutro, cancelado ou com falha impede o sucesso do agregado, assim como consulta indisponível ou inconsistente.
+
+O agregador reutiliza o critério de sucesso do [verificador de evidências](../../../scripts/verificar-evidencia-ci.js). Ao recuperar uma tentativa parcial, use **Re-run all jobs** para produzir os quatro resultados na mesma tentativa. O ruleset de `main` exige PR e vincula o nome do check à integração GitHub Actions.
+
+As entregas que optam pela checagem têm `rastreabilidade` em `docs/estado/estado.json`. Cada critério possui `id`, `secao` (`caminho.md#ancora`), `codigo` (lista de caminhos) e `testes`. A referência padrão `{arquivo, cenario}` usa o nome exato de um teste `node:test`. Uma referência Python acrescenta `executor: "pytest"`. O formato e as referências são verificados por `estado:check`.
+
+O script seleciona critérios cujo arquivo de seção, código ou teste foi afetado, ou todos os critérios registrados quando o arquivo de estado muda. Verifica a existência da seção e do código vinculado e executa os cenários nomeados. Cenário ausente, pulado, marcado como pendente ou que falha deixa evidência insuficiente. No sentido inverso, código alterado de uma entrega com a lista `rastreabilidade` declarada que não aparece em nenhum critério dessa entrega é reportado como `sem_rastro`.
+
+### Cenários por linguagem
+
+Para `pytest`, `arquivo` é um arquivo `.py` de `test/` e `cenario` é a parte exata do identificador coletado após `arquivo::`. Inclua a classe e o ID parametrizado quando aplicáveis. A referência sem o sufixo parametrizado é ausente quando a coleta contém apenas variantes.
+
+O job Node verifica a seção, os arquivos e os cenários Node. Uma referência Python existente recebe `delegado_python`. O critério também recebe `delegado_python` quando suas checagens locais passaram e há prova Python a verificar. Falha estrutural ou Node continua deixando o critério em `evidencia_insuficiente`. A revisão consultiva só recebe critérios verificados pelo comando.
+
+`npm run qualidade:python` descobre arquivos Python versionados ou novos e não ignorados em `scripts/`, `src/` e `test/`. Ruff verifica esses arquivos. Pytest executa, uma vez, os arquivos de teste em `test/` que seguem `test_*.py` ou `*_test.py`. O comando fixa as opções de execução e usa os plugins embutidos e a configuração dos testes no repositório. Isso preserva a coleta e as marcas de falha esperada quando o ambiente ou `addopts` sugere filtros. Uma referência fora da coleta, duplicada na coleta, pulada, marcada como falha esperada ou que não passou nas fases do pytest impede a prova Python. O relatório `soundcraft.aderencia-python.v1` identifica modo, revisão, arquivos de Ruff e pytest e resultado por identificador referenciado.
+
+No CI, `npm run qualidade:python -- --ci` confirma o checkout limpo e resolve `GITHUB_SHA` para o commit testado. Node e Python executam seus próprios cenários Windows e Linux e identificam a mesma revisão do evento. Cada job Python publica um resumo com o SHA e o resultado. As verificações funcionam de forma independente e sem baixar resultados de outros jobs. No modo local, o relatório identifica o HEAD como base da árvore de trabalho. A confirmação de CI depende do resultado dos jobs da revisão correspondente.
+
+### Diagnóstico de cenários Node
+
+A prova exige exatamente uma ocorrência do cenário. Cenários ausentes, duplicados, pulados ou marcados como pendentes não constituem evidência. O relatório v1 mantém os estados de execução e acrescenta aos cenários Node executados `duracao_ms`, `versao_node` e, em falhas, `primeira_falha` com tipo e, quando disponível, linha reportada pelo runner. A classificação distingue asserção, prazo excedido, cancelamento, ausência, duplicidade, pulo, pendência, erro no cenário e falha do processo. Asserção, interrupção do cenário ou prazo vencido resultam em pendência. Falha no lançamento do executor ou resposta inválida resultam em erro operacional.
+
+O JSON ocupa sozinho o stdout no modo `--json`. O diagnóstico usa arquivo e cenário registrados e metadados permitidos. Mensagens de exceções, valores de asserções, stack e saídas dos processos de teste ficam fora do relatório. A execução verificadora do pytest também oculta tracebacks e a saída capturada em falhas, mantendo o resultado por ID. No CI, a aderência acrescenta ao resumo a revisão testada, a base efetiva, a contagem dos critérios por estado e os tipos de falha observados. O workflow resume também as etapas anteriores à aderência.
+
+### Reutilização de cenários
+
+A rodada informa sistema, versão do Node, revisão, duração total, referências selecionadas, pares distintos de arquivo e cenário, processos iniciados e resultados reutilizados. O padrão executa cada referência Node isoladamente. As provas delegadas ao pytest aparecem nas referências e nos pares, com zero processos Node para essas provas.
+
+`--reutilizar-cenarios` é um modo experimental local. Dentro de uma rodada, ele reaproveita somente aprovações do mesmo par de arquivo e nome. Uma referência reutilizada continua no critério e traz `reutilizado: true`. Uma falha impede o reúso do par durante a rodada. A ordem, o diagnóstico e a seleção de critérios continuam visíveis. `--base` permite selecionar a alteração e repetir o cenário de interesse no modo isolado.
+
+Para medir, capture o relatório da execução padrão e o de `npm run --silent aderencia:check -- --todos --reutilizar-cenarios --json` na mesma árvore, revisão e ambiente. `SOUNDCRAFT_RELATORIO_ADERENCIA` grava o relatório em arquivo quando definido. A medição identifica o conteúdo rastreado e os arquivos novos do inventário. Compare os relatórios com `node scripts/comparar-rodadas-aderencia.js ISOLADA.json REUTILIZADA.json`. A comparação recusa árvore alterada, revisão ou escopo incompatível, resultado alterado, pendência ou resultado alternante do mesmo par na rodada isolada. Duração e marca de reúso são desconsideradas na comparação semântica. O CI usa a execução isolada até a comparação no Windows e no Linux e a revisão das instabilidades.
+
+### Inventário comparativo de rastreabilidade
+
+O inventário lê os caminhos e o JSON do estado do commit base como dados do Git. Uma base vazia, ou anterior ao arquivo de estado, tem zero vínculos declarados. JSON ou vínculos inválidos são erro operacional. No CI, os caminhos candidatos vêm da revisão testada. Localmente, vêm dos arquivos presentes na árvore de trabalho que estão no índice ou são novos e não ignorados. Uma remoção permanece no diff, mas sai do inventário candidato.
+
+As classes distinguem fontes JS e Python em `src/` (`fonte`) e `scripts/` (`script`), configurações operacionais (`operacional`), `test/` (`teste`), `test/fixtures/` (`fixture`), `vendor/` (`artefato`) e vistas geradas (`vista`). Configurações operacionais abrangem workflows, hooks, configuração de agentes e Codex, manifestos npm, requisitos Python, ESLint e atributos do Git. Outros caminhos declarados em `codigo` ou apontados como seção de critério entram como `referenciado`. As vistas incluem o README com a EAP gerada. Testes, fixtures, artefatos e vistas ficam fora da exigência diagnóstica de cobertura de código.
+
+O estoque candidato lista cada caminho classificado, a classe e os respectivos vínculos por entrega e ID de critério. Para fontes, scripts, configurações operacionais e demais caminhos declarados em `codigo`, distingue `sem_entrega`, `entrega_sem_criterios` (lista ausente ou vazia) e `sem_criterio` na própria entrega. Uma referência candidata em `spec`, `codigo` ou `testes` cujo caminho está fora dos arquivos inventariáveis ou não resolve para um arquivo dentro do projeto aparece como `referencia_orfa`. O relatório identifica `cenario_sem_execucao_valida` somente para cenários selecionados nesta rodada cujo resultado não passou. Não há execução de cenários na base.
+
+A comparação identifica caminhos e critérios introduzidos, removidos ou alterados. Cada mudança compara os valores anterior e atual. Uma troca de dono ou de ID de critério é visível mesmo com o total de vínculos preservado. Mudanças de critérios incluem seção, caminhos associados e referências a cenários. A mudança isolada no conteúdo de uma seção entra no diff do documento e seleciona seus critérios para execução. Uma renomeação aparece como remoção do caminho antigo e introdução do novo.
+
+As novas lacunas de cobertura entram primeiro em diagnóstico. Candidatos a bloqueio após revisão são código novo sem vínculo, perda de vínculo sem substituição equivalente e mudança crítica sem cenário de recusa ou falha. A criticidade e a pertinência de um cenário dependem da revisão do contrato e das asserções. Uma exclusão com referências corrigidas dispensa cenário novo. Referências órfãs e os bloqueios de aderência existentes continuam impedindo aprovação.
 
 Código de saída 0 indica checagem local sem pendências, 1 indica lacuna de evidência ou código sem vínculo e 2 indica erro de uso ou operação. Por padrão, apresentar texto legível. Para receber somente o relatório JSON em `stdout`, use `npm run --silent aderencia:check -- --json`.
 
@@ -54,24 +121,41 @@ Código de saída 0 indica checagem local sem pendências, 1 indica lacuna de ev
   "fonte": "scripts/verificar-aderencia.js",
   "campos": [
     { "nome": "formato", "tipo": "texto", "restricoes": "Obrigatório. Valor soundcraft.aderencia.v1." },
-    { "nome": "base", "tipo": "texto", "restricoes": "Obrigatório. SHA do commit Git usado para a comparação." },
+    { "nome": "base", "tipo": "texto ou nulo", "restricoes": "Obrigatório. SHA do commit Git usado para a comparação. Nulo apenas para a comparação inicial do CI com a árvore vazia." },
+    { "nome": "arquivos_alterados", "tipo": "lista de textos", "restricoes": "Obrigatória. Caminhos distintos da comparação, relativos à raiz." },
+    { "nome": "ci", "tipo": "objeto", "restricoes": "Presente no modo CI.", "campos": [
+      { "nome": "evento", "tipo": "enum", "restricoes": "Obrigatório. pull_request ou push." },
+      { "nome": "testada", "tipo": "texto", "restricoes": "Obrigatório. SHA do commit testado." },
+      { "nome": "ponta_pr", "tipo": "texto", "restricoes": "SHA da ponta da pull request, presente nesse evento." },
+      { "nome": "padrao", "tipo": "texto", "restricoes": "SHA da branch padrão consultada na criação de referência, quando aplicável." }
+    ] },
     { "nome": "estado", "tipo": "enum", "restricoes": "Obrigatório. ok ou pendencias, segundo as checagens locais." },
+    { "nome": "erro_operacional", "tipo": "booleano", "restricoes": "Presente e verdadeiro quando há erro operacional do executor em um cenário. O comando retorna 2." },
+    { "nome": "medicao", "tipo": "objeto", "restricoes": "Inclui modo, sistema, versão do Node, SHA do checkout, duração em milissegundos, referências, pares únicos, processos Node iniciados e resultados reutilizados." },
     { "nome": "criterios", "tipo": "lista de objetos", "restricoes": "Obrigatória. Critérios afetados, na ordem do estado do projeto.", "campos": [
       { "nome": "entrega", "tipo": "texto", "restricoes": "Obrigatório. ID da entrega no estado." },
       { "nome": "id", "tipo": "texto", "restricoes": "Obrigatório. ID do critério na entrega." },
       { "nome": "secao", "tipo": "texto", "restricoes": "Obrigatório. Caminho relativo e âncora da seção Markdown." },
       { "nome": "codigo", "tipo": "lista de textos", "restricoes": "Obrigatória. Caminhos de código vinculados ao critério." },
-      { "nome": "testes", "tipo": "lista de objetos", "restricoes": "Obrigatória. Cada teste informa arquivo, cenario e estado: passou, falhou ou ausente." },
-      { "nome": "estado", "tipo": "enum", "restricoes": "Obrigatório. verificado quando seção e código foram localizados e todos os cenários passaram; evidencia_insuficiente nos demais casos." },
+      { "nome": "testes", "tipo": "lista de objetos", "restricoes": "Obrigatória. Cada teste informa arquivo, cenario, executor quando explicitado e estado: passou, falhou, ausente ou delegado_python. A execução Node acrescenta duracao_ms e versao_node, e falhas informam primeira_falha com tipo e linha quando disponível. Duplicidade também informa ocorrencias. Erro de execução do próprio verificador marca erro_operacional." },
+      { "nome": "estado", "tipo": "enum", "restricoes": "Obrigatório. verificado com provas locais completas, delegado_python com checagens Node aprovadas e pytest delegado ou evidencia_insuficiente em caso de falha." },
       { "nome": "revisao_jev", "tipo": "enum", "restricoes": "Presente quando solicitada. aderente, divergente, evidencia_insuficiente ou indisponivel." },
       { "nome": "evidencia_jev", "tipo": "objeto", "restricoes": "Presente em parecer aderente ou divergente. Contém arquivo vinculado e tipo do trecho apresentado, diff ou fonte." }
     ] },
-    { "nome": "sem_rastro", "tipo": "lista de objetos", "restricoes": "Obrigatória. Entradas com entrega e arquivo para código alterado sem vínculo de critério." }
+    { "nome": "sem_rastro", "tipo": "lista de objetos", "restricoes": "Obrigatória. Entradas com entrega e arquivo para código alterado sem vínculo de critério em entregas com lista de rastreabilidade declarada." },
+    { "nome": "inventario", "tipo": "objeto", "restricoes": "Obrigatório. Estoque candidato e mudanças diagnósticas.", "campos": [
+      { "nome": "arquivos", "tipo": "lista de objetos", "restricoes": "Caminhos classificados, com arquivo, classe e vinculos, uma lista de entrega e IDs em criterios." },
+      { "nome": "lacunas", "tipo": "lista de objetos", "restricoes": "Cada entrada tem tipo e arquivo. Conforme o tipo, informa entrega, campo da referência órfã ou criterio, cenario e estado da execução." },
+      { "nome": "mudancas", "tipo": "objeto", "restricoes": "Listas arquivos e criterios. Cada entrada identifica arquivo ou entrega e id, informa tipo introduzido, removido ou alterado, e os valores antes e depois, nulos quando ausentes." }
+    ] },
+    { "nome": "tolerancias_fronteiras", "tipo": "objeto", "restricoes": "Informa estado (comparado ou sem_base) e listas introduzidas e removidas com entradas de NAO_CLASSIFICADOS e pares de EXCECOES. Inclusões causam pendência." }
   ]
 }
 ```
 
 ## Revisão consultiva
+
+A avaliação local confronta os pareceres de loopback com rótulos fictícios e registra acertos, omissões, falsos alertas e indisponibilidade. Uma asserção pode passar mesmo com catálogo duplicado. O simulador mede o transporte e o contabilizador. Uma avaliação do modelo exige decisões próprias sobre dados, versão, autorização e custo.
 
 `--jev-local PORTA` usa o transporte Choice existente para um simulador em `http://127.0.0.1:PORTA/v1/systemone`, sem credencial, redirecionamento ou chamada externa. Para cada critério selecionado, envia sua referência e seção, os diffs dos arquivos vinculados ou o fonte atual quando não houver diff, e os resultados dos cenários. O parecer escolhe `aderente`, `divergente` ou `evidencia_insuficiente`. Um parecer aderente ou divergente exige a seleção de um dos trechos fornecidos. O relatório registra a referência do critério e o arquivo escolhido. Quando faltarem evidências locais, o parecer fica `evidencia_insuficiente` sem chamada. Falha de transporte, resposta incompatível ou contexto acima de 65.536 bytes retorna `indisponivel`. O parecer é consultivo e não altera o código de saída das checagens locais.
 
@@ -79,6 +163,13 @@ Código de saída 0 indica checagem local sem pendências, 1 indica lacuna de ev
 
 - Demonstrar em repositórios de teste as três situações da fachada. Um catálogo próprio contradiz o critério, um registro compartilhado tem teste comprobatório e um registro sem cenário executado fica sem evidência. O simulador oferece respostas rotuladas para conferir o transporte e o tratamento do parecer.
 - Detectar código alterado sem vínculo e cenário inexistente. Uma checagem bem-sucedida registra quais testes rodaram. Falha de chamada local não altera o resultado das checagens locais.
+- Em checkout limpo, detectar arquivos já commitados num push de vários commits e no merge de uma pull request. Exercitar criação de referência, commit raiz, renomeação, exclusão, histórico indisponível e checkout divergente com repositórios temporários.
+- Inventariar fontes JS e Python, scripts, testes, fixtures, artefatos e vistas separadamente. Demonstrar remoção do último critério, troca de vínculos com total constante, renomeação com referências corrigidas, referência órfã e alteração isolada de seção. Verificar quais lacunas ficam em diagnóstico e quais causam falha.
+- Recusar reposição de tolerância com tamanho constante e aceitar remoção e reordenação. Conferir parse sem execução da base.
+- Exercitar setter direto, chave literal, alias, quadro de protocolo, reexportação e comentário. Verificar `ESCRITA_MESA` nos dois sentidos e distinguir acesso dinâmico.
+- Verificar, com portas simuladas, comando de captura USB, falha de caminho, ordem de autorização do fader e recusa de voz antes de capturar.
+- Vincular as provas simuladas de leitura, controle, captura e voz na ordem do piloto. Conferir via e alvo, os parâmetros, o resultado e a ausência de efeito nas recusas.
+- Conferir identificador Python ausente, duplicado, pulado e parametrizado, além da recusa de checkout divergente no CI. Preservar a execução Node existente.
 - Associar ao primeiro critério do projeto o despacho de `nivel_envio` pelo mesmo registro a partir da CLI e do harness.
 
 ## Questões abertas

@@ -2,7 +2,7 @@
 nome: "Guia da documentação"
 resumo: "Organização das especificações, do estado, do histórico e das referências."
 status: "em_construcao"
-ultima_alteracao: "2026-12-09"
+ultima_alteracao: "2026-12-15"
 links_referencia: ["arquitetura.md", "estado/README.md", "plano-de-execucao.md", "especificacoes/dominio/indice.md"]
 ---
 # Guia da documentação
@@ -19,7 +19,8 @@ Para iniciar uma tarefa, localize o marco e a entrega no plano gerado. Confira o
 - [Código do sistema anterior](https://github.com/joaoporcino/soundcraft-voz/tree/sistema-anterior-final/sistema-anterior): fonte histórica isolada; o guia, scripts e testes preservados podem exigir adaptação após a movimentação. Não determinam os contratos do sistema novo.
 - [Histórico](historico/): registros datados de rodadas e análises. Inclui a rodada Jev, o plano em prosa e a EAP anteriores a 30/11/2026; pendências abertas estão no estado.
 - [Referências](referencias/): manual disponibilizado pelo usuário e fontes de apoio.
-- [Arquitetura](arquitetura.md): decisões e comportamento pretendido, com estado e limitações.
+- [Quatro pilares da arquitetura](arquitetura.md#quatro-pilares-do-desenvolvimento), [plano de regras no CI](estado/regras-arquitetura-ci.md) e [melhorias dos scripts](estado/melhorias-scripts.md).
+- [Governança de regras, agentes e skills](especificacoes/infra/governanca-agentes.md) e [plano de implementação por prioridade](estado/governanca-agentes.md).
 - [Estado da implementação](estado/README.md): `estado.json` é a fonte única de entregas, marcos, evidências e pendências do usuário.
 - [Plano de execução](plano-de-execucao.md) e [suas pendências](suas-pendencias.md): vistas geradas a partir do estado; não editar à mão.
 - [Mapa gerado](especificacoes/dominio/mapa-gerado.md): campos e referências declaradas nos contratos; não prova implementação ou cardinalidade.
@@ -30,76 +31,77 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 81,2% (69/85)
+**Total em docs/** — 80,2% (73/91) · 117 critérios declarados
 
-O percentual conta entregas vinculadas com código e testes automatizados (nível `simulado` ou superior). Cada pasta conta uma vez as entregas vinculadas aos seus documentos e subpastas.
+O percentual conta entregas vinculadas no nível `simulado` ou superior. A contagem de critérios indica onde há rastreabilidade declarada.
 
 Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#eap-de-implementação-por-documento).
 
+- [AGENTS.md](AGENTS.md) — 100% (1/1) · 0 critérios declarados
 - [README.md](README.md) — Sem entrega vinculada
-- [arquitetura.md](arquitetura.md) — 80% (4/5)
-- [avaliacoes.md](avaliacoes.md) — 0% (0/2)
+- [arquitetura.md](arquitetura.md) — 66,7% (4/6) · 1 critério declarado
+- [avaliacoes.md](avaliacoes.md) — 0% (0/2) · 0 critérios declarados
 - [plano-de-execucao.md](plano-de-execucao.md) — Sem entrega vinculada
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 81,7% (67/82)</summary>
+<summary>especificacoes/ — 81,1% (73/90) · 110 critérios declarados</summary>
 
-- [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 90,9% (10/11)
+- [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 90,9% (10/11) · 0 critérios declarados
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
-- [verificacao-documental.md](especificacoes/verificacao-documental.md) — 66,7% (2/3)
-- **aplicacao/** — 86,1% (31/36)
-  - [cadastro-instalacao.md](especificacoes/aplicacao/cadastro-instalacao.md) — 100% (2/2)
-  - [casos-uso-equipamentos.md](especificacoes/aplicacao/casos-uso-equipamentos.md) — 100% (1/1)
-  - [casos-uso-mesa-detalhados.md](especificacoes/aplicacao/casos-uso-mesa-detalhados.md) — 100% (4/4)
-  - [casos-uso-mesa.md](especificacoes/aplicacao/casos-uso-mesa.md) — 100% (1/1)
-  - [casos-uso-pessoas-eventos.md](especificacoes/aplicacao/casos-uso-pessoas-eventos.md) — 100% (3/3)
+- [verificacao-documental.md](especificacoes/verificacao-documental.md) — 100% (4/4) · 4 critérios declarados
+- **aplicacao/** — 86,1% (31/36) · 49 critérios declarados
+  - [cadastro-instalacao.md](especificacoes/aplicacao/cadastro-instalacao.md) — 100% (2/2) · 5 critérios declarados
+  - [casos-uso-equipamentos.md](especificacoes/aplicacao/casos-uso-equipamentos.md) — 100% (1/1) · 0 critérios declarados
+  - [casos-uso-mesa-detalhados.md](especificacoes/aplicacao/casos-uso-mesa-detalhados.md) — 100% (4/4) · 2 critérios declarados
+  - [casos-uso-mesa.md](especificacoes/aplicacao/casos-uso-mesa.md) — 100% (1/1) · 0 critérios declarados
+  - [casos-uso-pessoas-eventos.md](especificacoes/aplicacao/casos-uso-pessoas-eventos.md) — 100% (3/3) · 0 critérios declarados
   - [confronto-codigo-mesa.md](especificacoes/aplicacao/confronto-codigo-mesa.md) — Sem entrega vinculada
-  - [escolha-retorno-local.md](especificacoes/aplicacao/escolha-retorno-local.md) — 100% (1/1)
-  - [executor-operacoes.md](especificacoes/aplicacao/executor-operacoes.md) — 100% (3/3)
+  - [escolha-retorno-local.md](especificacoes/aplicacao/escolha-retorno-local.md) — 100% (1/1) · 0 critérios declarados
+  - [executor-operacoes.md](especificacoes/aplicacao/executor-operacoes.md) — 100% (3/3) · 1 critério declarado
   - [formato-caso-uso.md](especificacoes/aplicacao/formato-caso-uso.md) — Sem entrega vinculada
-  - [jev-retorno-experimental.md](especificacoes/aplicacao/jev-retorno-experimental.md) — 100% (1/1)
+  - [jev-retorno-experimental.md](especificacoes/aplicacao/jev-retorno-experimental.md) — 100% (1/1) · 0 critérios declarados
   - [matriz-funcoes-ui24r.md](especificacoes/aplicacao/matriz-funcoes-ui24r.md) — Sem entrega vinculada
-  - [piloto-voz-retorno.md](especificacoes/aplicacao/piloto-voz-retorno.md) — 76,2% (16/21)
-  - [retorno-texto-acl.md](especificacoes/aplicacao/retorno-texto-acl.md) — 100% (2/2)
-  - **mesa/** — 100% (1/1)
-    - [mute-contribuicoes.md](especificacoes/aplicacao/mesa/mute-contribuicoes.md) — 100% (1/1)
-- **dominio/** — 76% (19/25)
-  - [formato.md](especificacoes/dominio/formato.md) — 100% (1/1)
+  - [piloto-voz-retorno.md](especificacoes/aplicacao/piloto-voz-retorno.md) — 76,2% (16/21) · 39 critérios declarados
+  - [retorno-texto-acl.md](especificacoes/aplicacao/retorno-texto-acl.md) — 100% (2/2) · 1 critério declarado
+  - **mesa/** — 100% (1/1) · 1 critério declarado
+    - [mute-contribuicoes.md](especificacoes/aplicacao/mesa/mute-contribuicoes.md) — 100% (1/1) · 1 critério declarado
+- **dominio/** — 76% (19/25) · 13 critérios declarados
+  - [formato.md](especificacoes/dominio/formato.md) — 100% (1/1) · 0 critérios declarados
   - [indice.md](especificacoes/dominio/indice.md) — Sem entrega vinculada
   - [inventario-metodos.md](especificacoes/dominio/inventario-metodos.md) — Sem entrega vinculada
   - [mapa-gerado.md](especificacoes/dominio/mapa-gerado.md) — Sem entrega vinculada
-  - **acesso/** — 100% (5/5)
-    - [gestao-acesso.md](especificacoes/dominio/acesso/gestao-acesso.md) — 100% (5/5)
-    - [permissao.md](especificacoes/dominio/acesso/permissao.md) — 100% (2/2)
-    - [regra-acesso.md](especificacoes/dominio/acesso/regra-acesso.md) — 100% (1/1)
-  - **analise/** — 100% (1/1)
-    - [registro-operacional.md](especificacoes/dominio/analise/registro-operacional.md) — 100% (1/1)
-  - **equipamentos/** — 100% (2/2)
-    - [equipamento-conector.md](especificacoes/dominio/equipamentos/equipamento-conector.md) — 100% (2/2)
-    - [equipamento-entrada.md](especificacoes/dominio/equipamentos/equipamento-entrada.md) — 100% (1/1)
-    - [equipamento-saida.md](especificacoes/dominio/equipamentos/equipamento-saida.md) — 100% (1/1)
-    - [equipamento.md](especificacoes/dominio/equipamentos/equipamento.md) — 100% (2/2)
-  - **eventos/** — 80% (4/5)
-    - [etapa.md](especificacoes/dominio/eventos/etapa.md) — 100% (3/3)
-    - [evento.md](especificacoes/dominio/eventos/evento.md) — 66,7% (2/3)
-    - [participante-evento.md](especificacoes/dominio/eventos/participante-evento.md) — 100% (2/2)
-    - [uso-equipamento-evento.md](especificacoes/dominio/eventos/uso-equipamento-evento.md) — 100% (2/2)
-  - **instalacao/** — 100% (1/1)
-    - [conexao-mesa.md](especificacoes/dominio/instalacao/conexao-mesa.md) — 100% (1/1)
+  - **acesso/** — 100% (5/5) · 6 critérios declarados
+    - [gestao-acesso.md](especificacoes/dominio/acesso/gestao-acesso.md) — 100% (5/5) · 6 critérios declarados
+    - [permissao.md](especificacoes/dominio/acesso/permissao.md) — 100% (2/2) · 0 critérios declarados
+    - [regra-acesso.md](especificacoes/dominio/acesso/regra-acesso.md) — 100% (1/1) · 0 critérios declarados
+  - **analise/** — 100% (1/1) · 1 critério declarado
+    - [registro-operacional.md](especificacoes/dominio/analise/registro-operacional.md) — 100% (1/1) · 1 critério declarado
+  - **equipamentos/** — 100% (2/2) · 0 critérios declarados
+    - [equipamento-conector.md](especificacoes/dominio/equipamentos/equipamento-conector.md) — 100% (2/2) · 0 critérios declarados
+    - [equipamento-entrada.md](especificacoes/dominio/equipamentos/equipamento-entrada.md) — 100% (1/1) · 0 critérios declarados
+    - [equipamento-saida.md](especificacoes/dominio/equipamentos/equipamento-saida.md) — 100% (1/1) · 0 critérios declarados
+    - [equipamento.md](especificacoes/dominio/equipamentos/equipamento.md) — 100% (2/2) · 0 critérios declarados
+  - **eventos/** — 80% (4/5) · 3 critérios declarados
+    - [etapa.md](especificacoes/dominio/eventos/etapa.md) — 100% (3/3) · 3 critérios declarados
+    - [evento.md](especificacoes/dominio/eventos/evento.md) — 66,7% (2/3) · 0 critérios declarados
+    - [participante-evento.md](especificacoes/dominio/eventos/participante-evento.md) — 100% (2/2) · 0 critérios declarados
+    - [uso-equipamento-evento.md](especificacoes/dominio/eventos/uso-equipamento-evento.md) — 100% (2/2) · 0 critérios declarados
+  - **instalacao/** — 100% (1/1) · 1 critério declarado
+    - [conexao-mesa.md](especificacoes/dominio/instalacao/conexao-mesa.md) — 100% (1/1) · 1 critério declarado
     - [conexao-portas.md](especificacoes/dominio/instalacao/conexao-portas.md) — Sem entrega vinculada
     - [via-interna.md](especificacoes/dominio/instalacao/via-interna.md) — Sem entrega vinculada
-  - **mesa/** — 66,7% (6/9)
+  - **mesa/** — 66,7% (6/9) · 2 critérios declarados
     - [canal.md](especificacoes/dominio/mesa/canal.md) — Sem entrega vinculada
     - [colecao-configuracoes.md](especificacoes/dominio/mesa/colecao-configuracoes.md) — Sem entrega vinculada
     - [configuracao-salva.md](especificacoes/dominio/mesa/configuracao-salva.md) — Sem entrega vinculada
     - [entrada-digital.md](especificacoes/dominio/mesa/entrada-digital.md) — Sem entrega vinculada
-    - [envio.md](especificacoes/dominio/mesa/envio.md) — 75% (3/4)
-    - [equipamento-mesa.md](especificacoes/dominio/mesa/equipamento-mesa.md) — 100% (1/1)
-    - [preset.md](especificacoes/dominio/mesa/preset.md) — 0% (0/1)
+    - [envio.md](especificacoes/dominio/mesa/envio.md) — 75% (3/4) · 0 critérios declarados
+    - [equipamento-mesa.md](especificacoes/dominio/mesa/equipamento-mesa.md) — 100% (1/1) · 0 critérios declarados
+    - [preset.md](especificacoes/dominio/mesa/preset.md) — 0% (0/1) · 0 critérios declarados
     - [recursos-agrupamento.md](especificacoes/dominio/mesa/recursos-agrupamento.md) — Sem entrega vinculada
     - [referencia-preset-externo.md](especificacoes/dominio/mesa/referencia-preset-externo.md) — Sem entrega vinculada
-    - [roteamento-mesa.md](especificacoes/dominio/mesa/roteamento-mesa.md) — 66,7% (2/3)
+    - [roteamento-mesa.md](especificacoes/dominio/mesa/roteamento-mesa.md) — 66,7% (2/3) · 2 critérios declarados
     - [saida-digital.md](especificacoes/dominio/mesa/saida-digital.md) — Sem entrega vinculada
     - [vinculo-estereo.md](especificacoes/dominio/mesa/vinculo-estereo.md) — Sem entrega vinculada
     - **grupos/** — Sem entrega vinculada
@@ -108,54 +110,58 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
       - [grupo-vca.md](especificacoes/dominio/mesa/grupos/grupo-vca.md) — Sem entrega vinculada
       - [grupo-view.md](especificacoes/dominio/mesa/grupos/grupo-view.md) — Sem entrega vinculada
       - [subgrupo.md](especificacoes/dominio/mesa/grupos/subgrupo.md) — Sem entrega vinculada
-    - **processamentos/** — 0% (0/1)
+    - **processamentos/** — 0% (0/1) · 0 critérios declarados
       - [banda-equalizacao.md](especificacoes/dominio/mesa/processamentos/banda-equalizacao.md) — Sem entrega vinculada
-      - [compressor.md](especificacoes/dominio/mesa/processamentos/compressor.md) — 0% (0/1)
+      - [compressor.md](especificacoes/dominio/mesa/processamentos/compressor.md) — 0% (0/1) · 0 critérios declarados
       - [de-esser.md](especificacoes/dominio/mesa/processamentos/de-esser.md) — Sem entrega vinculada
       - [equalizador-grafico.md](especificacoes/dominio/mesa/processamentos/equalizador-grafico.md) — Sem entrega vinculada
-      - [equalizador.md](especificacoes/dominio/mesa/processamentos/equalizador.md) — 0% (0/1)
-      - [gate.md](especificacoes/dominio/mesa/processamentos/gate.md) — 0% (0/1)
+      - [equalizador.md](especificacoes/dominio/mesa/processamentos/equalizador.md) — 0% (0/1) · 0 critérios declarados
+      - [gate.md](especificacoes/dominio/mesa/processamentos/gate.md) — 0% (0/1) · 0 critérios declarados
       - [passa-altas.md](especificacoes/dominio/mesa/processamentos/passa-altas.md) — Sem entrega vinculada
       - [passa-baixas.md](especificacoes/dominio/mesa/processamentos/passa-baixas.md) — Sem entrega vinculada
       - [processador-efeito.md](especificacoes/dominio/mesa/processamentos/processador-efeito.md) — Sem entrega vinculada
-  - **pessoas/** — 100% (3/3)
-    - [equipe.md](especificacoes/dominio/pessoas/equipe.md) — 100% (2/2)
-    - [papel.md](especificacoes/dominio/pessoas/papel.md) — 100% (2/2)
-    - [pessoa.md](especificacoes/dominio/pessoas/pessoa.md) — 100% (2/2)
+  - **pessoas/** — 100% (3/3) · 0 critérios declarados
+    - [equipe.md](especificacoes/dominio/pessoas/equipe.md) — 100% (2/2) · 0 critérios declarados
+    - [papel.md](especificacoes/dominio/pessoas/papel.md) — 100% (2/2) · 0 critérios declarados
+    - [pessoa.md](especificacoes/dominio/pessoas/pessoa.md) — 100% (2/2) · 0 critérios declarados
     - [vinculo-pessoa-preset.md](especificacoes/dominio/pessoas/vinculo-pessoa-preset.md) — Sem entrega vinculada
-  - **voz/** — 0% (0/2)
-    - [canal-captura.md](especificacoes/dominio/voz/canal-captura.md) — 0% (0/1)
-    - [entrada-audio.md](especificacoes/dominio/voz/entrada-audio.md) — 0% (0/1)
-    - [origem-microfone-mesa.md](especificacoes/dominio/voz/origem-microfone-mesa.md) — 0% (0/1)
-    - [origem-voz.md](especificacoes/dominio/voz/origem-voz.md) — 0% (0/1)
-- **infra/** — 100% (4/4)
-  - [aderencia.md](especificacoes/infra/aderencia.md) — 100% (2/2)
-  - [revisao-de-metas.md](especificacoes/infra/revisao-de-metas.md) — 100% (1/1)
-  - [seguranca-repositorio.md](especificacoes/infra/seguranca-repositorio.md) — 100% (1/1)
-- **integracoes/** — 74,1% (20/27)
-  - [capacidade-mesa.md](especificacoes/integracoes/capacidade-mesa.md) — 100% (1/1)
-  - [capturador-audio.md](especificacoes/integracoes/capturador-audio.md) — 66,7% (2/3)
-  - [porta-mesa.md](especificacoes/integracoes/porta-mesa.md) — 100% (3/3)
-  - [transcritor-audio.md](especificacoes/integracoes/transcritor-audio.md) — 100% (2/2)
-  - **adapters/** — 72,7% (16/22)
+  - **voz/** — 0% (0/2) · 0 critérios declarados
+    - [canal-captura.md](especificacoes/dominio/voz/canal-captura.md) — 0% (0/1) · 0 critérios declarados
+    - [entrada-audio.md](especificacoes/dominio/voz/entrada-audio.md) — 0% (0/1) · 0 critérios declarados
+    - [origem-microfone-mesa.md](especificacoes/dominio/voz/origem-microfone-mesa.md) — 0% (0/1) · 0 critérios declarados
+    - [origem-voz.md](especificacoes/dominio/voz/origem-voz.md) — 0% (0/1) · 0 critérios declarados
+- **infra/** — 75% (9/12) · 22 critérios declarados
+  - [aderencia.md](especificacoes/infra/aderencia.md) — 100% (4/4) · 19 critérios declarados
+  - [governanca-agentes.md](especificacoes/infra/governanca-agentes.md) — 50% (3/6) · 2 critérios declarados
+  - [revisao-de-metas.md](especificacoes/infra/revisao-de-metas.md) — 100% (1/1) · 0 critérios declarados
+  - [seguranca-repositorio.md](especificacoes/infra/seguranca-repositorio.md) — 100% (1/1) · 1 critério declarado
+- **integracoes/** — 74,1% (20/27) · 13 critérios declarados
+  - [capacidade-mesa.md](especificacoes/integracoes/capacidade-mesa.md) — 100% (1/1) · 1 critério declarado
+  - [capturador-audio.md](especificacoes/integracoes/capturador-audio.md) — 66,7% (2/3) · 3 critérios declarados
+  - [porta-mesa.md](especificacoes/integracoes/porta-mesa.md) — 100% (3/3) · 0 critérios declarados
+  - [transcritor-audio.md](especificacoes/integracoes/transcritor-audio.md) — 100% (2/2) · 1 critério declarado
+  - **adapters/** — 72,7% (16/22) · 8 critérios declarados
     - [README.md](especificacoes/integracoes/adapters/README.md) — Sem entrega vinculada
-    - [jev.md](especificacoes/integracoes/adapters/jev.md) — 75% (3/4)
-    - [parakeet.md](especificacoes/integracoes/adapters/parakeet.md) — 100% (2/2)
-    - [soundcraft-ui-ferramentas.md](especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md) — 100% (1/1)
-    - [soundcraft-ui.md](especificacoes/integracoes/adapters/soundcraft-ui.md) — 64,3% (9/14)
-    - [whisper.md](especificacoes/integracoes/adapters/whisper.md) — 100% (2/2)
-- **interfaces/** — 88,9% (8/9)
-  - [indice.md](especificacoes/interfaces/indice.md) — 66,7% (2/3)
-  - **cli/** — 100% (8/8)
-    - [especificacao.md](especificacoes/interfaces/cli/especificacao.md) — 100% (8/8)
+    - [jev.md](especificacoes/integracoes/adapters/jev.md) — 75% (3/4) · 2 critérios declarados
+    - [parakeet.md](especificacoes/integracoes/adapters/parakeet.md) — 100% (2/2) · 1 critério declarado
+    - [soundcraft-ui-ferramentas.md](especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md) — 100% (1/1) · 1 critério declarado
+    - [soundcraft-ui.md](especificacoes/integracoes/adapters/soundcraft-ui.md) — 64,3% (9/14) · 3 critérios declarados
+    - [whisper.md](especificacoes/integracoes/adapters/whisper.md) — 100% (2/2) · 1 critério declarado
+- **interfaces/** — 88,9% (8/9) · 9 critérios declarados
+  - [indice.md](especificacoes/interfaces/indice.md) — 66,7% (2/3) · 1 critério declarado
+  - **cli/** — 100% (8/8) · 8 critérios declarados
+    - [especificacao.md](especificacoes/interfaces/cli/especificacao.md) — 100% (8/8) · 8 critérios declarados
 
 </details>
 
 <details>
-<summary>estado/ — 100% (2/2)</summary>
+<summary>estado/ — 62,5% (5/8) · 6 critérios declarados</summary>
 
-- [README.md](estado/README.md) — 100% (2/2)
+- [README.md](estado/README.md) — 100% (2/2) · 6 critérios declarados
 - [entregas.md](estado/entregas.md) — Sem entrega vinculada
+- [governanca-agentes.md](estado/governanca-agentes.md) — 50% (3/6) · 0 critérios declarados
+- [melhorias-scripts.md](estado/melhorias-scripts.md) — 0% (0/1) · 0 critérios declarados
+- [regras-arquitetura-ci.md](estado/regras-arquitetura-ci.md) — 0% (0/1) · 0 critérios declarados
 
 </details>
 

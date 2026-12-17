@@ -1,4 +1,5 @@
 import { isBuiltin } from "node:module";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -47,7 +48,15 @@ export const ESCRITA_MESA = [
   "integracoes/adapters/soundcraft-ui-fader-canal.js",
   "integracoes/adapters/soundcraft-ui-fader-envio.js",
   "integracoes/adapters/soundcraft-ui-mute.js",
+  "integracoes/adapters/soundcraft-ui-pontos-envio.js",
 ];
+
+/** Dependências que não passam por imports JavaScript. */
+export const PROCESSOS_EXTERNOS = [{
+  origem: "src/integracoes/adapters/captura-usb-trecho.js",
+  script: "scripts/diagnostico-usb.py",
+  executavel: "pythonCaptura",
+}];
 
 const COMPOSICAO = "aplicacao/composicao-";
 
@@ -107,6 +116,44 @@ export const dependenciasEntreCamadas = {
   },
 };
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+export function listarDependenciasProcessoAusentes(raiz, processos = PROCESSOS_EXTERNOS) {
+  return processos.flatMap(({ origem, script }) => [origem, script].filter((arquivo) => {
+    try { return !statSync(resolve(raiz, arquivo)).isFile(); } catch (erro) {
+      if (erro.code === "ENOENT" || erro.code === "ENOTDIR") return true;
+      throw erro;
+    }
+  }));
+}
+
+async function verificarEfeitos() {
+  const { analisarFonteJS } = await import("./analisar-fronteiras.js");
+  const classificadas = new Set(ESCRITA_MESA);
+  const observadas = new Set();
+  const fontes = readdirSync(raizFonte, { recursive: true, withFileTypes: true }).filter((entrada) =>
+    entrada.isFile() && entrada.name.endsWith(".js"))
+    .map((entrada) => resolve(entrada.parentPath, entrada.name)).sort();
+  for (const fonte of fontes) {
+    const arquivo = relativo(fonte);
+    const contextoSoundcraft = classificadas.has(arquivo) || arquivo.startsWith("integracoes/adapters/soundcraft-ui-");
+    const { escritas, dinamicos } = analisarFonteJS(readFileSync(fonte, "utf8"), { arquivo, contextoSoundcraft });
+    if (escritas.length) observadas.add(arquivo);
+    for (const { linha, motivo } of dinamicos) console.log(`Revisão de escrita dinâmica src/${arquivo}:${linha}: ${motivo}`);
+  }
+  const ausentes = listarDependenciasProcessoAusentes(fileURLToPath(new URL("../", import.meta.url)));
+  for (const { origem, executavel, script } of PROCESSOS_EXTERNOS) console.log(`Processo externo: ${origem} → ${executavel} ${script}`);
+  const erros = [
+    ...[...observadas].filter((arquivo) => !classificadas.has(arquivo)).map((arquivo) => `Escrita conhecida fora de ESCRITA_MESA: src/${arquivo}`),
+    ...ESCRITA_MESA.filter((arquivo) => !observadas.has(arquivo)).map((arquivo) => `Adapter sem escrita conhecida em ESCRITA_MESA: src/${arquivo}`),
+    ...ausentes.map((arquivo) => `Dependência de execução ausente: ${arquivo}`),
+  ];
+  for (const erro of erros) console.error(erro);
   console.log(`Fronteiras: ${NAO_CLASSIFICADOS.length} módulos de aplicação não classificados; ${ESCRITA_MESA.length} adapters de escrita na mesa.`);
+  return erros.length ? 1 : 0;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  try { process.exitCode = await verificarEfeitos(); } catch (erro) {
+    console.error(`Erro ao verificar fronteiras: ${erro.message}`);
+    process.exitCode = 2;
+  }
 }

@@ -1,0 +1,97 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const script = fileURLToPath(new URL("../../scripts/qualidade.js", import.meta.url));
+
+function executar(t, args, falha = "") {
+  const raiz = mkdtempSync(join(tmpdir(), "soundcraft qualidade "));
+  t.after(() => rmSync(raiz, { recursive: true, force: true }));
+  const npm = join(raiz, "npm simulado.cjs");
+  const trilha = join(raiz, "comandos.jsonl");
+  writeFileSync(npm, [
+    'const args = process.argv.slice(2);',
+    'require("node:fs").appendFileSync(process.env.FIXTURE_TRILHA, JSON.stringify(args) + "\\n");',
+    'if (args[1] === process.env.FIXTURE_COMANDO_COM_FALHA) process.exitCode = 19;',
+  ].join("\n"));
+  const resultado = spawnSync(process.execPath, [script, ...args], {
+    cwd: raiz, encoding: "utf8",
+    env: { ...process.env, npm_execpath: npm, FIXTURE_TRILHA: trilha, FIXTURE_COMANDO_COM_FALHA: falha },
+  });
+  return {
+    ...resultado, comandos: readFileSync(trilha, "utf8").trim().split("\n").map(linha => JSON.parse(linha)),
+  };
+}
+
+test("qualidade encaminha o modo CI somente à execução única e completa da aderência", (t) => {
+  const manifesto = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
+  assert.equal(manifesto.scripts.qualidade, "node scripts/qualidade.js");
+  for (const args of [[], ["--ci"]]) {
+    const r = executar(t, args);
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(r.comandos, [
+      ["run", "qualidade:rapida"], ["run", "lint"], ["run", "aderencia:check", "--", "--todos", ...args], ["test"],
+    ]);
+  }
+});
+
+test("qualidade interrompe a sequência e propaga o código de falha de aderência", (t) => {
+  const r = executar(t, ["--ci"], "aderencia:check");
+  assert.equal(r.status, 19, r.stderr);
+  assert.deepEqual(r.comandos, [
+    ["run", "qualidade:rapida"], ["run", "lint"], ["run", "aderencia:check", "--", "--todos", "--ci"],
+  ]);
+});
+
+test("workflow executa aderência Node e Pytest em jobs da mesma revisão do evento", () => {
+  const manifesto = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
+  assert.equal(manifesto.scripts["qualidade:python"], "python scripts/qualidade-python.py");
+  const workflow = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+  const python = /^ {2}qualidade-python:\n([\s\S]*?)(?=^ {2}verificacoes:)/m.exec(workflow)?.[1];
+  const node = /^ {2}verificacoes:\n([\s\S]*)/m.exec(workflow)?.[1];
+  assert.match(workflow, /^permissions:\n {2}contents: read\n\njobs:/m);
+  for (const job of [python, node]) {
+    assert.match(job, /os: \[ubuntu-latest, windows-latest\]/);
+    assert.match(job, /uses: actions\/checkout@v6\n/);
+    assert.match(job, /uses: actions\/setup-node@v6\n/);
+    assert.match(job, /node-version: 22\n/);
+    assert.doesNotMatch(job, /^\s*ref:/m);
+  }
+  assert.match(python, /name: Qualidade Python\n/);
+  assert.match(node, /name: Testes, lint, documentação e estado\n/);
+  assert.match(python, /uses: actions\/setup-python@v6\n/);
+  assert.match(python, /python-version: "3\.12"\n/);
+  assert.match(python, /npm run qualidade:python -- --ci/);
+  assert.match(node, /run: npm ci\n[\s\S]*run: npm audit --audit-level=high\n[\s\S]*run: npm run qualidade -- --ci/);
+
+  for (const [job, etapas] of [
+    [python, ["checkout", "setup-python", "setup-node", "install", "quality"]],
+    [node, ["checkout", "setup-node", "install", "audit", "quality"]],
+  ]) {
+    const resumo = job.split(/- name: Resumo do job (?:Python|Node)\n/)[1];
+    assert.match(resumo, /if: always\(\)\n\s*shell: pwsh/);
+    assert.match(resumo, /matrix\.os/);
+    assert.match(resumo, /job\.status/);
+    assert.match(resumo, /\$env:GITHUB_SHA/);
+    assert.match(resumo, /Add-Content -LiteralPath \$env:GITHUB_STEP_SUMMARY/);
+    for (const etapa of etapas) {
+      assert.ok(job.includes(`- id: ${etapa}\n`));
+      assert.ok(resumo.includes(`steps.${etapa}.outcome || 'não executado'`));
+    }
+  }
+});
+
+test("workflow agrega as duas matrizes mesmo quando uma dependência é recusada", () => {
+  const workflow = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+  const agregado = /^ {2}qualidade-obrigatoria:\n([\s\S]*?)(?=^ {2}[\w-]+:\n)/m.exec(workflow)?.[1];
+  assert.match(agregado, /^ {4}name: Qualidade obrigatória \(Node e Python\)$/m);
+  assert.match(agregado, /^ {4}if: always\(\) && \(github\.event_name != 'push' \|\| !github\.event\.deleted\)$/m);
+  assert.match(agregado, /^ {4}needs: \[qualidade-python, verificacoes\]$/m);
+  assert.match(agregado, /^ {4}permissions:\n {6}actions: read\n {6}contents: read$/m);
+  assert.match(agregado, /gh api --paginate --slurp[\s\S]*\/\$GITHUB_RUN_ID\/attempts\/\$GITHUB_RUN_ATTEMPT\/jobs/);
+  assert.match(agregado, /shell: bash\n[\s\S]*node scripts\/verificar-evidencia-ci\.js --matriz/);
+});
