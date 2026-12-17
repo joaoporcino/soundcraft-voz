@@ -746,6 +746,12 @@
           "tipo": "fisico",
           "data": "2026-11-29",
           "descricao": "Canal 17/AUX 03: PRE a POST e PREPROC/POSTPROC, restaurados e observados por outra conexão, sem vínculo estéreo e AUX fora de matriz (fachada do bundle de f86b214, não o adapter)"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "A classificação como adapter de escrita inclui os dois setters explícitos e preserva a recusa antes da emissão quando muda a capacidade.",
+          "ref": "test/integracoes/adapters/soundcraft-ui-pontos-envio.test.js"
         }
       ],
       "limitacoes": [
@@ -756,6 +762,29 @@
       "proximo_passo": "Aguardar demanda de marco; nenhuma ação imediata",
       "pendencias_usuario": [
         "PU-01"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "ESCRITA-PONTOS-ENVIO",
+          "secao": "docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md#mesa-08--configurar-ponto-de-envio",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-pontos-envio.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-pontos-envio.test.js",
+              "cenario": "traduz PRE de envio para setPost(false) com canal e AUX resolvidos"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-pontos-envio.test.js",
+              "cenario": "traduz PREPROC para setPostProc(false)"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-pontos-envio.test.js",
+              "cenario": "nega emissão se capacidade mudar de suportada para não suportada"
+            }
+          ]
+        }
       ]
     },
     {
@@ -1093,13 +1122,38 @@
           "tipo": "teste_local",
           "data": "2026-11-28",
           "descricao": "Fluxo de nível absoluto com ACL SQLite em memória, limites por fixture e revogação"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "As chamadas registradas mostram autorização, leitura, reautorização e efeito com destino e revisão exatos. Revogar após a leitura impede a emissão.",
+          "ref": "test/aplicacao/fader-envio-simulado.test.js"
         }
       ],
       "limitacoes": [
         "Escala real, menos infinito e fader relativo não definidos"
       ],
       "criterio_promocao": "ser substituído pelo fluxo real de SOUNDCRAFT-FADER-ENVIO em M2 ou descartado",
-      "proximo_passo": "Manter como referência de contrato"
+      "proximo_passo": "Manter como referência de contrato",
+      "rastreabilidade": [
+        {
+          "id": "AUTORIZACAO-FADER-SIMULADO",
+          "secao": "docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md#mesa-03--ajustar-nível-de-envio",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/mesa/fader-envio-simulado.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/fader-envio-simulado.test.js",
+              "cenario": "aplica nível absoluto apenas ao envio autorizado"
+            },
+            {
+              "arquivo": "test/aplicacao/fader-envio-simulado.test.js",
+              "cenario": "revogação entre leitura e escrita impede alteração"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "MESA-PREPOS-SIMULADO",
@@ -4103,13 +4157,19 @@
           "data": "2026-12-16",
           "descricao": "S3 verificou vínculos documentais nos dois sentidos, separou critérios declarados do progresso na EAP e recusou provas simuladas de CI com execução, revisão ou jobs incompatíveis.",
           "ref": "docs/estado/melhorias-scripts.md#s3--documentação-mapa-e-evidências"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "S4 conferiu os adapters de escrita com AST, registrou acessos dinâmicos para revisão e comparou as tolerâncias por revisão Git. Os testes simulados provaram as fronteiras da captura, do fader e da voz.",
+          "ref": "test/scripts/fronteiras-arquitetura.test.js"
         }
       ],
       "limitacoes": [
         "As novas lacunas de cobertura ficam em diagnóstico até a revisão dos resultados em Windows e Linux. A criticidade e a suficiência da recusa exigem revisão das asserções."
       ],
       "criterio_promocao": "Definir o tratamento das lacunas anteriores e os cenários de violação de cada pilar. Confirmar as revisões de S1 no GitHub Actions.",
-      "proximo_passo": "Na trilha de scripts, conferir S2 e S3 no CI e iniciar S4 em INFRA-FRONTEIRAS e INFRA-LINT. Na trilha de agentes, revisar o diagnóstico multiplataforma e comparar rodadas independentes de P3."
+      "proximo_passo": "Na trilha de scripts, confirmar S4 no CI e iniciar S5 com os cenários do piloto. Na trilha de agentes, revisar o diagnóstico multiplataforma e comparar rodadas independentes de P3."
     },
     {
       "id": "INFRA-GOVERNANCA-P0",
@@ -5079,10 +5139,13 @@
         "docs/arquitetura.md"
       ],
       "codigo": [
-        "scripts/regras-fronteiras.js"
+        "scripts/regras-fronteiras.js",
+        "scripts/analisar-fronteiras.js",
+        "scripts/comparar-tolerancias-fronteiras.js"
       ],
       "testes": [
-        "test/scripts/fronteiras-arquitetura.test.js"
+        "test/scripts/fronteiras-arquitetura.test.js",
+        "test/scripts/verificar-aderencia.test.js"
       ],
       "rastreabilidade": [
         {
@@ -5127,7 +5190,8 @@
           "id": "LINT-ESCRITA-E-CLASSIFICACAO",
           "secao": "docs/especificacoes/infra/aderencia.md#dependências-entre-camadas",
           "codigo": [
-            "scripts/regras-fronteiras.js"
+            "scripts/regras-fronteiras.js",
+            "scripts/analisar-fronteiras.js"
           ],
           "testes": [
             {
@@ -5145,6 +5209,56 @@
             {
               "arquivo": "test/scripts/fronteiras-arquitetura.test.js",
               "cenario": "a lista de adapters de escrita corresponde às chamadas de escrita em src"
+            },
+            {
+              "arquivo": "test/scripts/fronteiras-arquitetura.test.js",
+              "cenario": "análise reconhece setters diretos, chaves literais e aliases locais de escrita"
+            },
+            {
+              "arquivo": "test/scripts/fronteiras-arquitetura.test.js",
+              "cenario": "análise distingue localizador de escrita, quadro de protocolo e comentários"
+            },
+            {
+              "arquivo": "test/scripts/fronteiras-arquitetura.test.js",
+              "cenario": "análise diagnostica acesso dinâmico em contexto Soundcraft e preserva reexportações"
+            },
+            {
+              "arquivo": "test/scripts/fronteiras-arquitetura.test.js",
+              "cenario": "análise de JavaScript recusa sintaxe inválida sem executar fonte"
+            }
+          ]
+        },
+        {
+          "id": "TOLERANCIAS-FRONTEIRAS-POR-REVISAO",
+          "secao": "docs/especificacoes/infra/aderencia.md#tolerâncias-por-revisão",
+          "codigo": [
+            "scripts/comparar-tolerancias-fronteiras.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "CI recusa trocas de tolerância com total constante em checkout limpo"
+            },
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "aderência aceita remover e reordenar tolerâncias sem executar a fonte"
+            },
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "aderência distingue base anterior às regras de listas inválidas e arquivo removido"
+            }
+          ]
+        },
+        {
+          "id": "INVENTARIO-PROCESSOS-EXTERNOS",
+          "secao": "docs/especificacoes/infra/aderencia.md#inventário-de-efeitos-externos",
+          "codigo": [
+            "scripts/regras-fronteiras.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/fronteiras-arquitetura.test.js",
+              "cenario": "inventário do processo USB exige o adapter e o script Python como arquivos"
             }
           ]
         }
@@ -5191,12 +5305,23 @@
           "data": "2026-12-09",
           "descricao": "CI em Windows e Linux no commit 79f5edd com as regras de escrita na mesa e de módulos não classificados",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48413346293"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "Fixtures de Git recusaram substituições com tamanho de lista constante, aceitaram remoção e reordenação e leram a fonte da base sem executá-la.",
+          "ref": "test/scripts/verificar-aderencia.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "A AST reconheceu setters, aliases e quadros e conferiu os cinco adapters de escrita. A verificação do worker USB distinguiu caminho ausente, diretório e arquivo.",
+          "ref": "test/scripts/fronteiras-arquitetura.test.js"
         }
       ],
       "limitacoes": [
-        "Os módulos de aplicação em NAO_CLASSIFICADOS podem importar integrações até serem organizados. A checagem ainda não compara a lista com a revisão base.",
         "A composição é identificada pelo nome composicao-*.js; a revisão confere que um módulo com esse nome só liga adapters a portas.",
-        "A detecção de escrita reconhece os setters e quadros SETD/SETS da biblioteca Soundcraft; outra mesa exige ampliar o padrão."
+        "Análise estática limitada aos padrões conhecidos da biblioteca Soundcraft. Acessos dinâmicos precisam de revisão. O inventário de subprocessos cobre a captura USB."
       ],
       "proximo_passo": "Retirar módulos de NAO_CLASSIFICADOS ao organizá-los nas entregas"
     },
@@ -5367,6 +5492,12 @@
           "data": "2026-12-02",
           "descricao": "Etapa npm run lint aprovada em Windows e Linux no CI de main, commit ba59fa9, após o merge da estrutura de controle",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/46882900477"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "Os testes mantiveram a direção de imports da configuração ESLint e a recusa de reexportação dos adapters de escrita por camadas não autorizadas.",
+          "ref": "test/scripts/fronteiras-arquitetura.test.js"
         }
       ],
       "testes": [
@@ -6312,11 +6443,13 @@
       ],
       "codigo": [
         "src/aplicacao/composicao-teste-voz-piloto.js",
-        "src/integracoes/adapters/captura-usb-trecho.js"
+        "src/integracoes/adapters/captura-usb-trecho.js",
+        "src/aplicacao/casos-de-uso/voz/testar-voz-piloto.js"
       ],
       "testes": [
         "test/interfaces/cli-voz-piloto-e2e.test.js",
-        "test/scripts/diagnostico-t2.test.js"
+        "test/scripts/diagnostico-t2.test.js",
+        "test/integracoes/adapters/captura-usb-trecho.test.js"
       ],
       "rastreabilidade": [
         {
@@ -6324,7 +6457,8 @@
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli",
           "codigo": [
             "src/aplicacao/composicao-teste-voz-piloto.js",
-            "src/integracoes/adapters/captura-usb-trecho.js"
+            "src/integracoes/adapters/captura-usb-trecho.js",
+            "src/aplicacao/casos-de-uso/voz/testar-voz-piloto.js"
           ],
           "testes": [
             {
@@ -6342,6 +6476,27 @@
             {
               "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
               "cenario": "CLI impede ajuste por escolha ambígua, fonte desconhecida ou teto excedido"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
+              "cenario": "CLI encerra a sessão quando a pré-carga falha, antes da captura e do Jev"
+            }
+          ]
+        },
+        {
+          "id": "CAPTURA-USB-PROCESSO",
+          "secao": "docs/especificacoes/interfaces/cli/especificacao.md#teste-de-voz-do-piloto",
+          "codigo": [
+            "src/integracoes/adapters/captura-usb-trecho.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/captura-usb-trecho.test.js",
+              "cenario": "captura USB usa o Python configurado com worker fixo e argumentos separados"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/captura-usb-trecho.test.js",
+              "cenario": "captura USB encerra após ENOENT do Python de captura sem tentar outro executável"
             }
           ]
         }
@@ -6353,6 +6508,18 @@
           "data": "2026-12-13",
           "descricao": "Pelo catálogo da CLI, a captura injetada na via 30 vinculada à entrada 20 passou pela transcrição e pela escolha Jev injetadas e ajustou o envio de teste ao AUX 10 de 50 a 55 pontos em memória. Os cenários de recusa não aplicaram ajuste.",
           "ref": "test/interfaces/cli-voz-piloto-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "O caso de uso de voz isolou a coordenação a partir da composição. A pré-carga malsucedida encerra antes da captura e do Jev. O fluxo aprovado conserva o ajuste observado da sessão simulada.",
+          "ref": "test/interfaces/cli-voz-piloto-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "Executor simulado conferiu Python escolhido, caminho do worker, argumentos separados e término após ENOENT sem tentar outro executável.",
+          "ref": "test/integracoes/adapters/captura-usb-trecho.test.js"
         }
       ],
       "limitacoes": [

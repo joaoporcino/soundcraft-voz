@@ -10,8 +10,10 @@ function cenario() {
   let permissoes = true;
   let leituras = 0;
   let escritas = 0;
+  const etapas = [];
   const acesso = {
     permite: async ({ ator, operacao, alvo: destino }) => {
+      etapas.push(["autorizar", { ator, operacao, alvo: destino }]);
       return permissoes && ator === "ana" && operacao === "nivel_envio"
         && JSON.stringify(destino) === JSON.stringify(alvo);
     },
@@ -23,11 +25,20 @@ function cenario() {
   }]);
   const observar = mesa.observar;
   const aplicarNivel = mesa.aplicarNivel;
-  mesa.observar = async (...args) => { leituras += 1; return observar(...args); };
-  mesa.aplicarNivel = async (...args) => { escritas += 1; return aplicarNivel(...args); };
+  mesa.observar = async (destino) => {
+    etapas.push(["observar", destino]);
+    leituras += 1;
+    return observar(destino);
+  };
+  mesa.aplicarNivel = async (pedido) => {
+    etapas.push(["aplicar", pedido]);
+    escritas += 1;
+    return aplicarNivel(pedido);
+  };
   return {
     acesso,
     mesa,
+    etapas,
     pedido: () => ({ ator: "ana", alvo, nivel: { valor: -10, unidade: capacidade.unidade }, acesso, mesa }),
     estado: () => ({ ...mesa.consultarParaTeste(alvo), leituras, escritas }),
     revogar: () => { permissoes = false; },
@@ -37,6 +48,11 @@ function cenario() {
 test("aplica nível absoluto apenas ao envio autorizado", async () => {
   const c = cenario();
   assert.deepEqual(await executarFaderEnvioSimulado(c.pedido()), { estado: "aplicado_simulado" });
+  const permissao = { ator: "ana", operacao: "nivel_envio", alvo };
+  assert.deepEqual(c.etapas, [
+    ["autorizar", permissao], ["observar", alvo], ["autorizar", permissao],
+    ["aplicar", { alvo, nivel: { valor: -10, unidade: capacidade.unidade }, revisao: "1" }],
+  ]);
   assert.equal(c.estado().nivel.valor, -10);
   assert.equal(c.estado().revisao, "2");
   assert.equal(c.estado().leituras, 1);
@@ -99,6 +115,8 @@ test("revogação entre leitura e escrita impede alteração", async () => {
   const observar = c.mesa.observar;
   c.mesa.observar = async (destino) => { const valor = await observar(destino); c.revogar(); return valor; };
   assert.equal((await executarFaderEnvioSimulado(c.pedido())).estado, "negado");
+  const permissao = { ator: "ana", operacao: "nivel_envio", alvo };
+  assert.deepEqual(c.etapas, [["autorizar", permissao], ["observar", alvo], ["autorizar", permissao]]);
   assert.equal(c.estado().escritas, 0);
   assert.equal(c.estado().nivel.valor, 0);
 });

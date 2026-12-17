@@ -219,6 +219,74 @@ function push(f, antes, depois, extras = {}, ref = "refs/heads/main") {
   return ambienteEvento(f, "push", ref, { ref, before: antes, after: depois, deleted: false, ...extras });
 }
 
+const ARQUIVO_FRONTEIRAS = "scripts/regras-fronteiras.js";
+const regraFronteira = (naoClassificados, excecoes = []) => [
+  'throw new Error("O verificador executou o arquivo de regras");',
+  `export const NAO_CLASSIFICADOS = ${JSON.stringify(naoClassificados)};`,
+  `export const EXCECOES = ${JSON.stringify(excecoes)};`,
+].join("\n");
+
+test("CI recusa trocas de tolerância com total constante em checkout limpo", (t) => {
+  const f = fixture(t);
+  const arquivo = "aplicacao/modulo.js";
+  const anterior = { arquivo, importa: "../integracoes/antiga.js", motivo: "Legado" };
+  const nova = { ...anterior, importa: "../integracoes/nova.js" };
+  f.escrever(ARQUIVO_FRONTEIRAS, regraFronteira(["aplicacao/velho.js"], [anterior]));
+  const base = registrarCommit(f, "listas da base");
+  f.escrever(ARQUIVO_FRONTEIRAS, regraFronteira(["aplicacao/novo.js"], [nova]));
+  const testada = registrarCommit(f, "substitui tolerâncias sem aumentar o total");
+
+  assert.equal(f.git("status", "--porcelain").length, 0);
+  const resultado = executarCLI(f, ["--ci", "--json"], push(f, base, testada));
+  assert.equal(resultado.status, 1, resultado.stderr);
+  const { tolerancias_fronteiras: tolerancias, estado } = JSON.parse(resultado.stdout);
+  assert.equal(estado, "pendencias");
+  assert.deepEqual(tolerancias, {
+    estado: "comparado",
+    introduzidas: { nao_classificados: ["aplicacao/novo.js"], excecoes: [{ arquivo, importa: nova.importa }] },
+    removidas: { nao_classificados: ["aplicacao/velho.js"], excecoes: [{ arquivo, importa: anterior.importa }] },
+  });
+});
+
+test("aderência aceita remover e reordenar tolerâncias sem executar a fonte", (t) => {
+  const f = fixture(t);
+  const caminhos = ["aplicacao/a.js", "aplicacao/b.js", "aplicacao/c.js"];
+  const excecao = { arquivo: caminhos[0], importa: "../integracoes/a.js", motivo: "Legado" };
+  f.escrever(ARQUIVO_FRONTEIRAS, regraFronteira(caminhos, [excecao]));
+  const base = registrarCommit(f, "listas da base");
+  f.escrever(ARQUIVO_FRONTEIRAS, regraFronteira([caminhos[2], caminhos[0]]));
+  const resultado = executarCLI(f, ["--base", base, "--json"]);
+
+  assert.equal(resultado.status, 0, resultado.stderr);
+  const { tolerancias_fronteiras: tolerancias } = JSON.parse(resultado.stdout);
+  assert.deepEqual(tolerancias.introduzidas, { nao_classificados: [], excecoes: [] });
+  assert.deepEqual(tolerancias.removidas, {
+    nao_classificados: [caminhos[1]], excecoes: [{ arquivo: excecao.arquivo, importa: excecao.importa }],
+  });
+});
+
+test("aderência distingue base anterior às regras de listas inválidas e arquivo removido", (t) => {
+  const f = fixture(t);
+  f.escrever(ARQUIVO_FRONTEIRAS, regraFronteira(["aplicacao/a.js"]));
+  const semBase = executarCLI(f, ["--json"]);
+  assert.equal(semBase.status, 0, semBase.stderr);
+  assert.equal(JSON.parse(semBase.stdout).tolerancias_fronteiras.estado, "sem_base");
+
+  const normal = registrarCommit(f, "introduz regras");
+  rmSync(join(f.raiz, ARQUIVO_FRONTEIRAS));
+  const removido = executarCLI(f, ["--base", normal, "--json"]);
+  assert.equal(removido.status, 2, removido.stderr);
+  assert.match(removido.stderr, /ausente na revisão candidata/);
+
+  f.escrever(ARQUIVO_FRONTEIRAS, 'export const EXCECOES = []; export const NAO_CLASSIFICADOS = [..."ilegível"];');
+  const invalida = registrarCommit(f, "base com lista fora do contrato");
+  f.escrever(ARQUIVO_FRONTEIRAS, regraFronteira([]));
+  const resultado = executarCLI(f, ["--base", invalida, "--json"]);
+  assert.equal(resultado.status, 2, resultado.stderr);
+  assert.equal(resultado.stdout, "");
+  assert.match(resultado.stderr, /\(base\): lista literal inválida/);
+});
+
 test("diff local reúne índice, árvore e arquivos novos mesmo se o conteúdo preparado foi revertido na árvore", async (t) => {
   const f = fixture(t);
   f.escrever("src/outro.js", "export const outro = 2;\n");

@@ -30,11 +30,23 @@ Relacionar os critérios alterados às implementações e aos testes e identific
 | demais `src/aplicacao/` | domínio, casos de uso, aplicação, harness e módulos nativos | integrações, interfaces e pacotes |
 | `src/interfaces/` | qualquer camada | |
 
-Os módulos de aplicação listados em `NAO_CLASSIFICADOS` seguem a regra da composição até serem organizados. Um teste falha quando um módulo da lista não existe mais ou já não importa integrações, para que seja retirado. A lista só cresce por edição explícita do arquivo de regras, visível na revisão. `npm run arquitetura:check` informa quantos módulos restam.
+Os módulos de aplicação listados em `NAO_CLASSIFICADOS` seguem a regra da composição até serem organizados. Um teste falha quando um módulo da lista não existe mais ou já não importa integrações, para que seja retirado. As listas de tolerância só diminuem.
 
-Os adapters de escrita na mesa ficam em `ESCRITA_MESA`. Só um adapter dessa lista ou um módulo de composição pode importá-los; os demais recebem a recusa `adapter de escrita na mesa`. Um teste procura em `src/` as chamadas de escrita da biblioteca Soundcraft (`setFaderLevel`, `setMute`, `mute()`, `unmute()` e similares, e quadros `3:::SETD`/`3:::SETS`). O teste falha quando um arquivo com essas chamadas falta na lista ou quando um item da lista não tem mais nenhuma.
+Os adapters de escrita na mesa ficam em `ESCRITA_MESA`. Só um adapter dessa lista ou um módulo de composição pode importá-los. Uma importação fora desse escopo recebe a recusa `adapter de escrita na mesa`. A mesma restrição vale para reexportações.
 
 Em todas as camadas, um caminho relativo que sai de `src/` é recusado. As exceções ficam em `scripts/regras-fronteiras.js`, cada uma com arquivo de origem, caminho importado exatamente como escrito e motivo. A exceção libera só esse import. Um teste falha quando o import de uma exceção não existe mais no arquivo. A mensagem do lint informa a camada, o destino e a regra violada. [Arquitetura](../../arquitetura.md#verificação-executável-das-fronteiras)
+
+### Tolerâncias por revisão
+
+O relatório de aderência compara os caminhos de `NAO_CLASSIFICADOS` e os pares (arquivo, import) de `EXCECOES` usando a mesma base Git do diff. A base é lida como texto e analisada como JavaScript literal. A comparação nunca importa o arquivo de outra revisão. Reordenar ou remover entradas é permitido. Uma inclusão bloqueia a checagem mesmo quando outra entrada sai na mesma revisão. Se a base ainda não tem o arquivo de regras, o relatório indica que falta o ponto de comparação. Sintaxe ou listas inválidas e desaparecimento do arquivo quando presente na base são erros operacionais.
+
+### Inventário de efeitos externos
+
+`npm run arquitetura:check` executa o lint e verifica a correspondência entre `ESCRITA_MESA` e os módulos JavaScript de `src/` com escrita conhecida. A análise usa a árvore sintática. Ela reconhece chamadas de setters Soundcraft por membro ou chave literal, aliases locais resolvíveis, o uso do resolvedor `localizarMetodo` para setters conhecidos e quadros de escrita `3:::SETD`/`3:::SETS` em strings ou templates. Comentários e regex não constituem evidência de escrita. A lista rejeita escrita conhecida fora da classificação e classificação sem escrita conhecida. Acesso dinâmico sem resolução em contexto Soundcraft é diagnóstico para revisão, sem presumir que o acesso escreve na mesa.
+
+O inventário começa pela captura USB. O adapter inicia o interpretador Python selecionado por `pythonCaptura`, executa `scripts/diagnostico-usb.py` como primeiro argumento e transmite os demais parâmetros como argumentos separados, sem shell. A verificação estrutural confere os caminhos do adapter e do script no repositório. Um processo simulado verifica o interpretador e os argumentos efetivamente usados pelo adapter. Caminho indisponível gera falha de captura e encerra a tentativa.
+
+No ajuste de fader simulado, o caso de uso autoriza antes de observar a mesa e reautoriza antes de aplicar a intenção. Isso protege também chamadores diretos. No teste supervisionado de voz, a composição liga as portas concretas. O caso de uso coordena os consentimentos, o vínculo, a carga do transcritor, a captura, a escolha e o ajuste simulado. A pré-carga indisponível encerra a sessão antes de capturar ou consultar o provedor.
 
 ## Comportamento e integrações
 
@@ -103,7 +115,8 @@ Código de saída 0 indica checagem local sem pendências, 1 indica lacuna de ev
       { "nome": "arquivos", "tipo": "lista de objetos", "restricoes": "Caminhos classificados, com arquivo, classe e vinculos, uma lista de entrega e IDs em criterios." },
       { "nome": "lacunas", "tipo": "lista de objetos", "restricoes": "Cada entrada tem tipo e arquivo. Conforme o tipo, informa entrega, campo da referência órfã ou criterio, cenario e estado da execução." },
       { "nome": "mudancas", "tipo": "objeto", "restricoes": "Listas arquivos e criterios. Cada entrada identifica arquivo ou entrega e id, informa tipo introduzido, removido ou alterado, e os valores antes e depois, nulos quando ausentes." }
-    ] }
+    ] },
+    { "nome": "tolerancias_fronteiras", "tipo": "objeto", "restricoes": "Informa estado (comparado ou sem_base) e listas introduzidas e removidas com entradas de NAO_CLASSIFICADOS e pares de EXCECOES. Inclusões causam pendência." }
   ]
 }
 ```
@@ -118,6 +131,9 @@ Código de saída 0 indica checagem local sem pendências, 1 indica lacuna de ev
 - Detectar código alterado sem vínculo e cenário inexistente. Uma checagem bem-sucedida registra quais testes rodaram. Falha de chamada local não altera o resultado das checagens locais.
 - Em checkout limpo, detectar arquivos já commitados num push de vários commits e no merge de uma pull request. Exercitar criação de referência, commit raiz, renomeação, exclusão, histórico indisponível e checkout divergente com repositórios temporários.
 - Inventariar fontes JS e Python, scripts, testes, fixtures, artefatos e vistas separadamente. Demonstrar remoção do último critério, troca de vínculos com total constante, renomeação com referências corrigidas, referência órfã e alteração isolada de seção. Verificar quais lacunas ficam em diagnóstico e quais causam falha.
+- Recusar reposição de tolerância com tamanho constante e aceitar remoção e reordenação. Conferir parse sem execução da base.
+- Exercitar setter direto, chave literal, alias, quadro de protocolo, reexportação e comentário. Verificar `ESCRITA_MESA` nos dois sentidos e distinguir acesso dinâmico.
+- Verificar, com portas simuladas, comando de captura USB, falha de caminho, ordem de autorização do fader e recusa de voz antes de capturar.
 - Associar ao primeiro critério do projeto o despacho de `nivel_envio` pelo mesmo registro a partir da CLI e do harness.
 
 ## Questões abertas

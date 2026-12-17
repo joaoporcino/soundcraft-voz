@@ -122,6 +122,9 @@ export async function verificar({ raiz = process.cwd(), base, porta, todos = fal
   };
   const { base: sha, ...ci } = comparacao;
   const alterados = listarAlterados(raiz, comparacao);
+  const { compararToleranciasFronteiras } = await import("./comparar-tolerancias-fronteiras.js");
+  const tolerancias = compararToleranciasFronteiras(raiz, comparacao);
+  const novasTolerancias = tolerancias.introduzidas.nao_classificados.length || tolerancias.introduzidas.excecoes.length;
   const caminhoEstado = arquivoDoProjeto(raiz, ESTADO);
   if (!caminhoEstado) throw new Error("Arquivo de estado indisponível");
   const entregas = lerEntregas(readFileSync(caminhoEstado, "utf8"), "atual");
@@ -158,11 +161,11 @@ export async function verificar({ raiz = process.cwd(), base, porta, todos = fal
       criterios.push(criterio);
     }
   }
-  const pendencias = orfa || semRastro.length > 0 || criterios.some((c) => c.estado !== "verificado");
+  const pendencias = novasTolerancias || orfa || semRastro.length > 0 || criterios.some((c) => c.estado !== "verificado");
   return {
     formato: "soundcraft.aderencia.v1", base: sha, arquivos_alterados: [...alterados],
     ...(ambienteCI ? { ci } : {}), estado: pendencias ? "pendencias" : "ok",
-    criterios, sem_rastro: semRastro, inventario,
+    criterios, sem_rastro: semRastro, inventario, tolerancias_fronteiras: tolerancias,
   };
 }
 
@@ -194,6 +197,12 @@ export async function principal(args = process.argv.slice(2)) {
       const { evento, testada, ponta_pr, padrao } = relatorio.ci;
       const revisoes = [`testada ${testada}`, ponta_pr && `ponta do PR ${ponta_pr}`, padrao && `padrão ${padrao}`];
       console.log(`Evento ${evento} (${revisoes.filter(Boolean).join(", ")})`);
+    }
+    const { estado: comparacaoTolerancias, introduzidas, removidas } = relatorio.tolerancias_fronteiras;
+    if (comparacaoTolerancias === "sem_base") console.log("Tolerâncias de fronteira: regras ausentes na revisão base.");
+    for (const [rotulo, itens] of [["introduzida", introduzidas], ["removida", removidas]]) {
+      for (const arquivo of itens.nao_classificados) console.log(`  NAO_CLASSIFICADOS ${rotulo}: ${arquivo}`);
+      for (const { arquivo, importa } of itens.excecoes) console.log(`  EXCECOES ${rotulo}: ${arquivo} importa ${importa}`);
     }
     for (const c of relatorio.criterios) {
       console.log(`${c.entrega}/${c.id}: ${c.estado}${c.revisao_jev ? `; Jev: ${c.revisao_jev}` : ""}`);

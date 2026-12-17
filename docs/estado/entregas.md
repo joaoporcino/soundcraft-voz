@@ -193,9 +193,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/dominio/mesa/envio.md](../especificacoes/dominio/mesa/envio.md), [docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md](../especificacoes/aplicacao/casos-uso-mesa-detalhados.md)
 - **Código:** [src/integracoes/fader-simulada.js](../../src/integracoes/fader-simulada.js), [src/aplicacao/casos-de-uso/mesa/fader-envio-simulado.js](../../src/aplicacao/casos-de-uso/mesa/fader-envio-simulado.js)
 - **Testes:** [test/integracoes/fader-simulada.test.js](../../test/integracoes/fader-simulada.test.js), [test/aplicacao/fader-envio-simulado.test.js](../../test/aplicacao/fader-envio-simulado.test.js), [test/integracoes/fader-acesso-e2e.test.js](../../test/integracoes/fader-acesso-e2e.test.js), [test/integracoes/capacidade-fader-e2e.test.js](../../test/integracoes/capacidade-fader-e2e.test.js), [test/integracoes/lote-fader-mute-e2e.test.js](../../test/integracoes/lote-fader-mute-e2e.test.js)
+- **Critérios rastreados:** [AUTORIZACAO-FADER-SIMULADO](../especificacoes/aplicacao/casos-uso-mesa-detalhados.md#mesa-03--ajustar-n%C3%ADvel-de-envio)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — teste_local: Fluxo de nível absoluto com ACL SQLite em memória, limites por fixture e revogação
+  - 2026-12-16 — teste_local: As chamadas registradas mostram autorização, leitura, reautorização e efeito com destino e revisão exatos. Revogar após a leitura impede a emissão. (`test/aplicacao/fader-envio-simulado.test.js`)
 - **Limitações:**
   - Escala real, menos infinito e fader relativo não definidos
 - **Critério de promoção:** ser substituído pelo fluxo real de SOUNDCRAFT-FADER-ENVIO em M2 ou descartado
@@ -518,11 +520,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md](../especificacoes/aplicacao/casos-uso-mesa-detalhados.md)
 - **Código:** [src/integracoes/adapters/soundcraft-ui-pontos-envio.js](../../src/integracoes/adapters/soundcraft-ui-pontos-envio.js)
 - **Testes:** [test/integracoes/adapters/soundcraft-ui-pontos-envio.test.js](../../test/integracoes/adapters/soundcraft-ui-pontos-envio.test.js)
+- **Critérios rastreados:** [ESCRITA-PONTOS-ENVIO](../especificacoes/aplicacao/casos-uso-mesa-detalhados.md#mesa-08--configurar-ponto-de-envio)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux no commit 95f528d (traduções de pontos de envio) ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46295079990](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46295079990))
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: 15 testes focados, inclusive biblioteca 7.0.3 com WebSocket falso
   - 2026-11-29 — fisico: Canal 17/AUX 03: PRE a POST e PREPROC/POSTPROC, restaurados e observados por outra conexão, sem vínculo estéreo e AUX fora de matriz (fachada do bundle de f86b214, não o adapter)
+  - 2026-12-16 — teste_local: A classificação como adapter de escrita inclui os dois setters explícitos e preserva a recusa antes da emissão quando muda a capacidade. (`test/integracoes/adapters/soundcraft-ui-pontos-envio.test.js`)
 - **Limitações:**
   - Escopo e ACL são callbacks injetados
   - Efeito acústico não avaliado
@@ -1150,11 +1154,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** simulado / proximo
 - **Depende de:** PILOTO-DIAG-USB, PILOTO-PARAKEET-SIMULADO
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
-- **Código:** [src/aplicacao/composicao-teste-voz-piloto.js](../../src/aplicacao/composicao-teste-voz-piloto.js), [src/integracoes/adapters/captura-usb-trecho.js](../../src/integracoes/adapters/captura-usb-trecho.js)
-- **Testes:** [test/interfaces/cli-voz-piloto-e2e.test.js](../../test/interfaces/cli-voz-piloto-e2e.test.js), [test/scripts/diagnostico-t2.test.js](../../test/scripts/diagnostico-t2.test.js)
-- **Critérios rastreados:** [VOZ-CLI-CAPTURA-AJUSTE](../especificacoes/aplicacao/piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli)
+- **Código:** [src/aplicacao/composicao-teste-voz-piloto.js](../../src/aplicacao/composicao-teste-voz-piloto.js), [src/integracoes/adapters/captura-usb-trecho.js](../../src/integracoes/adapters/captura-usb-trecho.js), [src/aplicacao/casos-de-uso/voz/testar-voz-piloto.js](../../src/aplicacao/casos-de-uso/voz/testar-voz-piloto.js)
+- **Testes:** [test/interfaces/cli-voz-piloto-e2e.test.js](../../test/interfaces/cli-voz-piloto-e2e.test.js), [test/scripts/diagnostico-t2.test.js](../../test/scripts/diagnostico-t2.test.js), [test/integracoes/adapters/captura-usb-trecho.test.js](../../test/integracoes/adapters/captura-usb-trecho.test.js)
+- **Critérios rastreados:** [VOZ-CLI-CAPTURA-AJUSTE](../especificacoes/aplicacao/piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli), [CAPTURA-USB-PROCESSO](../especificacoes/interfaces/cli/especificacao.md#teste-de-voz-do-piloto)
 - **Evidências:**
   - **VOZ-CLI-20-USB30-AUX10** · 2026-12-13 — teste_local: Pelo catálogo da CLI, a captura injetada na via 30 vinculada à entrada 20 passou pela transcrição e pela escolha Jev injetadas e ajustou o envio de teste ao AUX 10 de 50 a 55 pontos em memória. Os cenários de recusa não aplicaram ajuste. (`test/interfaces/cli-voz-piloto-e2e.test.js`)
+  - 2026-12-16 — teste_local: O caso de uso de voz isolou a coordenação a partir da composição. A pré-carga malsucedida encerra antes da captura e do Jev. O fluxo aprovado conserva o ajuste observado da sessão simulada. (`test/interfaces/cli-voz-piloto-e2e.test.js`)
+  - 2026-12-16 — teste_local: Executor simulado conferiu Python escolhido, caminho do worker, argumentos separados e término após ENOENT sem tentar outro executável. (`test/integracoes/adapters/captura-usb-trecho.test.js`)
 - **Limitações:**
   - A CLI captura um trecho por invocação e lê os vínculos do arquivo local do piloto.
 - **Critério de promoção:** Confirmar a suíte com o novo comando no CI em Windows e Linux.
@@ -1592,9 +1598,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** ci / concluido
 - **Depende de:** INFRA-LINT
 - **Especificação:** [docs/especificacoes/infra/aderencia.md](../especificacoes/infra/aderencia.md), [docs/arquitetura.md](../arquitetura.md)
-- **Código:** [scripts/regras-fronteiras.js](../../scripts/regras-fronteiras.js)
-- **Testes:** [test/scripts/fronteiras-arquitetura.test.js](../../test/scripts/fronteiras-arquitetura.test.js)
-- **Critérios rastreados:** [LINT-FRONTEIRAS](../especificacoes/infra/aderencia.md#depend%C3%AAncias-entre-camadas), [LINT-FRONTEIRAS-CAMADAS](../especificacoes/infra/aderencia.md#depend%C3%AAncias-entre-camadas), [LINT-ESCRITA-E-CLASSIFICACAO](../especificacoes/infra/aderencia.md#depend%C3%AAncias-entre-camadas)
+- **Código:** [scripts/regras-fronteiras.js](../../scripts/regras-fronteiras.js), [scripts/analisar-fronteiras.js](../../scripts/analisar-fronteiras.js), [scripts/comparar-tolerancias-fronteiras.js](../../scripts/comparar-tolerancias-fronteiras.js)
+- **Testes:** [test/scripts/fronteiras-arquitetura.test.js](../../test/scripts/fronteiras-arquitetura.test.js), [test/scripts/verificar-aderencia.test.js](../../test/scripts/verificar-aderencia.test.js)
+- **Critérios rastreados:** [LINT-FRONTEIRAS](../especificacoes/infra/aderencia.md#depend%C3%AAncias-entre-camadas), [LINT-FRONTEIRAS-CAMADAS](../especificacoes/infra/aderencia.md#depend%C3%AAncias-entre-camadas), [LINT-ESCRITA-E-CLASSIFICACAO](../especificacoes/infra/aderencia.md#depend%C3%AAncias-entre-camadas), [TOLERANCIAS-FRONTEIRAS-POR-REVISAO](../especificacoes/infra/aderencia.md#toler%C3%A2ncias-por-revis%C3%A3o), [INVENTARIO-PROCESSOS-EXTERNOS](../especificacoes/infra/aderencia.md#invent%C3%A1rio-de-efeitos-externos)
 - **Evidências:**
   - 2026-12-09 — teste_local: O ESLint aceita dependências próprias da camada e recusa imports de CLI, banco, módulos externos, dependências dinâmicas não literais e acessos globais diretos exercitados nas fixtures. (`test/scripts/fronteiras-arquitetura.test.js`)
   - 2026-12-09 — teste_local: O lint cobre todo src/: harness, integrações, aplicação e interfaces recusam as dependências proibidas nas fixtures, e src/ passa com três exceções nominais. Sem a lista de exceções, o lint aponta exatamente essas três violações. (`test/scripts/fronteiras-arquitetura.test.js`)
@@ -1603,10 +1609,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-09 — ci: CI em Windows e Linux no commit d113b9a com o lint de fronteiras sem exceções ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48407285811](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48407285811))
   - 2026-12-09 — teste_local: Sem a lista de não classificados, o lint aponta 13 imports de integrações em exatamente 7 módulos de aplicação, agora listados. Os 4 adapters com chamadas de escrita da biblioteca formam ESCRITA_MESA, e só a composição de controle do retorno importa um deles. (`test/scripts/fronteiras-arquitetura.test.js`)
   - 2026-12-09 — ci: CI em Windows e Linux no commit 79f5edd com as regras de escrita na mesa e de módulos não classificados ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48413346293](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48413346293))
+  - 2026-12-16 — teste_local: Fixtures de Git recusaram substituições com tamanho de lista constante, aceitaram remoção e reordenação e leram a fonte da base sem executá-la. (`test/scripts/verificar-aderencia.test.js`)
+  - 2026-12-16 — teste_local: A AST reconheceu setters, aliases e quadros e conferiu os cinco adapters de escrita. A verificação do worker USB distinguiu caminho ausente, diretório e arquivo. (`test/scripts/fronteiras-arquitetura.test.js`)
 - **Limitações:**
-  - Os módulos de aplicação em NAO_CLASSIFICADOS podem importar integrações até serem organizados. A checagem ainda não compara a lista com a revisão base.
   - A composição é identificada pelo nome composicao-*.js; a revisão confere que um módulo com esse nome só liga adapters a portas.
-  - A detecção de escrita reconhece os setters e quadros SETD/SETS da biblioteca Soundcraft; outra mesa exige ampliar o padrão.
+  - Análise estática limitada aos padrões conhecidos da biblioteca Soundcraft. Acessos dinâmicos precisam de revisão. O inventário de subprocessos cobre a captura USB.
 - **Próximo passo:** Retirar módulos de NAO_CLASSIFICADOS ao organizá-los nas entregas
 
 ### INFRA-GOVERNANCA
@@ -1621,10 +1628,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-16 — teste_local: S1 demonstrou a comparação de alterações commitadas em checkout limpo, com a base escolhida pelo evento nas fixtures de Git. (`docs/especificacoes/infra/aderencia.md#revisões-por-evento-no-ci`)
   - 2026-12-16 — teste_local: S2 inventariou classes e lacunas de rastreabilidade. Em fixtures Git, detectou perda do último critério sem alteração no código e troca de vínculos com totais iguais. (`test/scripts/verificar-aderencia.test.js`)
   - 2026-12-16 — teste_local: S3 verificou vínculos documentais nos dois sentidos, separou critérios declarados do progresso na EAP e recusou provas simuladas de CI com execução, revisão ou jobs incompatíveis. (`docs/estado/melhorias-scripts.md#s3--documentação-mapa-e-evidências`)
+  - 2026-12-16 — teste_local: S4 conferiu os adapters de escrita com AST, registrou acessos dinâmicos para revisão e comparou as tolerâncias por revisão Git. Os testes simulados provaram as fronteiras da captura, do fader e da voz. (`test/scripts/fronteiras-arquitetura.test.js`)
 - **Limitações:**
   - As novas lacunas de cobertura ficam em diagnóstico até a revisão dos resultados em Windows e Linux. A criticidade e a suficiência da recusa exigem revisão das asserções.
 - **Critério de promoção:** Definir o tratamento das lacunas anteriores e os cenários de violação de cada pilar. Confirmar as revisões de S1 no GitHub Actions.
-- **Próximo passo:** Na trilha de scripts, conferir S2 e S3 no CI e iniciar S4 em INFRA-FRONTEIRAS e INFRA-LINT. Na trilha de agentes, revisar o diagnóstico multiplataforma e comparar rodadas independentes de P3.
+- **Próximo passo:** Na trilha de scripts, confirmar S4 no CI e iniciar S5 com os cenários do piloto. Na trilha de agentes, revisar o diagnóstico multiplataforma e comparar rodadas independentes de P3.
 
 ### INFRA-GOVERNANCA-P0
 
@@ -1721,6 +1729,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-30 — teste_local: npm run lint sem violações após corrigir 8 achados (no-unused-vars, getter-return, no-empty)
   - 2026-11-30 — ci: CI em Windows e Linux no commit 36efa13 da branch estrutura-controle, com lint, docs:check, docs:map:check, estado:check e npm test ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376))
   - 2026-12-02 — ci: Etapa npm run lint aprovada em Windows e Linux no CI de main, commit ba59fa9, após o merge da estrutura de controle ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46882900477](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46882900477))
+  - 2026-12-16 — teste_local: Os testes mantiveram a direção de imports da configuração ESLint e a recusa de reexportação dos adapters de escrita por camadas não autorizadas. (`test/scripts/fronteiras-arquitetura.test.js`)
 
 ### INFRA-SEGURANCA
 

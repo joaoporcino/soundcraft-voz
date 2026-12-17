@@ -42,7 +42,7 @@ async function prepararCli(t) {
 
   return async ({
     escolha = "aumentar_4", viaCapturada = 30, silencio = false, sinalAbortar, interromperCaptura,
-    opcoes = {}, ambiente = {}, configuracao = config,
+    opcoes = {}, ambiente = {}, configuracao = config, carga = { estado: "pronto" },
   } = {}) => {
     await writeFile(arquivo, JSON.stringify(configuracao));
     const etapas = [];
@@ -64,7 +64,7 @@ async function prepararCli(t) {
         criarSessao({ python, modelo }) {
           assert.deepEqual([python, modelo], ["python-modelo", "modelo-local"]);
           return {
-            async iniciar() { etapas.push("carga"); return { estado: "pronto" }; },
+            async iniciar() { etapas.push("carga"); return carga; },
             async motor({ audio }) {
               etapas.push("transcricao");
               assert.deepEqual(audio, wav(48000, 48000));
@@ -133,6 +133,16 @@ test("CLI recusa antes da captura sem vínculo, consentimento ou credencial", as
     assert.deepEqual(r.resultado, { estado: "recusado", motivo });
     assert.deepEqual(r.etapas, []);
   }
+});
+
+test("CLI encerra a sessão quando a pré-carga falha, antes da captura e do Jev", async (t) => {
+  const executar = await prepararCli(t);
+  const carga = { estado: "falha", motivo: "motor_indisponivel" };
+  const r = await executar({ carga });
+  assert.equal(r.codigo, 1);
+  assert.deepEqual(r.resultado, carga);
+  assert.deepEqual(r.etapas, ["carga", "encerramento"]);
+  assert.doesNotMatch(r.diagnostico, /Captura aberta/);
 });
 
 test("CLI interrompe via divergente, cancelamento ou silêncio antes de chamar Jev", async (t) => {
