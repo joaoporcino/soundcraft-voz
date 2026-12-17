@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import fs, { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -55,6 +56,60 @@ test("gravações concorrentes e expurgo de outra instância preservam todos os 
   const segunda = criarRepositorioRegistroJsonl({ caminho, agora });
   await Promise.all([repo.registrar(dados("um")), segunda.registrar(dados("dois")), repo.registrar(dados("tres"))]);
   assert.deepEqual((await segunda.consultar(criterios)).map((r) => r.pedido_id).sort(), ["dois", "tres", "um"]);
+});
+
+test("uma operação local espera a posse anterior sem disputar a trava do arquivo", async (t) => {
+  const { caminho, repo } = await preparar(t);
+  const segunda = criarRepositorioRegistroJsonl({ caminho, agora });
+  const { lstat, open } = fs;
+  const ocupada = Promise.withResolvers();
+  const liberar = Promise.withResolvers();
+  let primeiraLeitura = true;
+  let aguardandoLiberacao = false;
+  let acessosConcorrentes = 0;
+
+  t.mock.method(fs, "lstat", async (arquivo, ...opcoes) => {
+    if (arquivo === caminho && primeiraLeitura) {
+      primeiraLeitura = false;
+      aguardandoLiberacao = true;
+      ocupada.resolve();
+      await liberar.promise;
+    }
+    return lstat(arquivo, ...opcoes);
+  });
+  t.mock.method(fs, "open", (arquivo, ...opcoes) => {
+    if (aguardandoLiberacao && arquivo === `${caminho}.lock`) acessosConcorrentes += 1;
+    return open(arquivo, ...opcoes);
+  });
+  syncBuiltinESMExports();
+  t.after(() => {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  });
+
+  const primeira = repo.registrar(dados("um"));
+  await Promise.race([ocupada.promise, primeira]);
+  const proxima = segunda.registrar(dados("dois"));
+  try {
+    await new Promise(setImmediate);
+    assert.equal(acessosConcorrentes, 0, "a segunda instância tentou abrir a trava já ocupada");
+  } finally {
+    aguardandoLiberacao = false;
+    liberar.resolve();
+    await Promise.allSettled([primeira, proxima]);
+  }
+  await Promise.all([primeira, proxima]);
+  assert.deepEqual((await segunda.consultar(criterios)).map((r) => r.pedido_id).sort(), ["dois", "um"]);
+});
+
+test("uma falha local libera a fila para a próxima instância", async (t) => {
+  const { caminho, repo } = await preparar(t);
+  const invalido = criarRepositorioRegistroJsonl({ caminho, agora: () => NaN });
+  await Promise.all([
+    assert.rejects(invalido.iniciar(), { message: "relogio_registro_invalido" }),
+    repo.registrar(dados("valido")),
+  ]);
+  assert.deepEqual((await repo.consultar(criterios)).map((r) => r.pedido_id), ["valido"]);
 });
 
 test("trava existente preserva dados e permite tentar nova inicialização após a liberação", async (t) => {

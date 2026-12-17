@@ -5,6 +5,7 @@ import { setTimeout as aguardar } from "node:timers/promises";
 import { criarRegistroOperacional, instanteUtc, lerRegistroOperacional } from "../dominio/analise/registro-operacional.js";
 
 const RETENCAO_MS = 30 * 24 * 60 * 60 * 1000;
+const filasPorArquivo = new Map();
 
 async function abrirTrava(caminho) {
   for (let tentativa = 1; ; tentativa += 1) {
@@ -22,19 +23,31 @@ export function criarRepositorioRegistroJsonl({ caminho, agora = Date.now }) {
     throw new TypeError("caminho_registro_invalido");
   }
   const arquivo = resolve(caminho);
+  const chaveFila = process.platform === "win32" ? arquivo.toLowerCase() : arquivo;
   const trava = arquivo + ".lock";
   let inicializacao;
 
   async function comTrava(trabalho) {
-    const posse = await abrirTrava(trava);
+    const anterior = filasPorArquivo.get(chaveFila) ?? Promise.resolve();
+    const operacao = anterior.then(async () => {
+      const posse = await abrirTrava(trava);
+      try {
+        const info = await lstat(arquivo).catch((erro) => {
+          if (erro.code !== "ENOENT") throw erro;
+        });
+        if (info && !info.isFile()) throw new Error("arquivo_registro_invalido");
+        return await trabalho();
+      } finally {
+        try { await posse.close(); } finally { await unlink(trava); }
+      }
+    });
+    // O chamador recebe a falha, e a próxima operação pode adquirir a trava.
+    const fimDaFila = operacao.catch(() => {});
+    filasPorArquivo.set(chaveFila, fimDaFila);
     try {
-      const info = await lstat(arquivo).catch((erro) => {
-        if (erro.code !== "ENOENT") throw erro;
-      });
-      if (info && !info.isFile()) throw new Error("arquivo_registro_invalido");
-      return await trabalho();
+      return await operacao;
     } finally {
-      try { await posse.close(); } finally { await unlink(trava); }
+      if (filasPorArquivo.get(chaveFila) === fimDaFila) filasPorArquivo.delete(chaveFila);
     }
   }
 

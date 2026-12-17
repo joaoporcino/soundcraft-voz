@@ -2,7 +2,7 @@
 nome: "Piloto de voz no retorno"
 resumo: "Piloto incremental: leitura e controle de envio, captura, transcrição e ajuste de retorno por voz; acionamento e supressão de fala são avaliados durante o piloto."
 status: "em_construcao"
-ultima_alteracao: "2026-12-13"
+ultima_alteracao: "2026-12-17"
 links_referencia: ["../../estado/README.md", "../../arquitetura.md", "../integracoes/adapters/soundcraft-ui.md", "../integracoes/adapters/parakeet.md", "../../referencias/soundcraft-ui-biblioteca-7.0.3.md", "../../referencias/Manual.pdf"]
 ---
 ## Situação atual
@@ -170,6 +170,8 @@ O piloto prevê JSONL local. Cada comando registra o acionamento, o evento quand
 O [domínio de registro operacional](../dominio/analise/registro-operacional.md) define os dados de histórico e análise. Ao inicializar o repositório, expurgar pedidos iniciados há **mais de 30 dias**, em UTC, e conservar os iniciados exatamente no limite. Cada linha JSONL representa um pedido concluído com os ciclos observados em ordem. Na CLI, a gravação é habilitada pelo caminho local em `SOUNDCRAFT_REGISTRO` nas sessões `simular-sessao` e `controlar-retorno`. A configuração usa o operador local e o último evento registrado no banco. Uma falha de inicialização impede abrir a sessão. Falha de gravação depois de executar informa `registro: falha_registro`, mantém o resultado e nunca repete o efeito.
 
 Para `registro consultar`, o operador precisa do papel administrador e da concessão de histórico no evento consultado. A consulta autoriza antes de inicializar ou ler o arquivo e verifica a mesma ACL antes de responder. Uma linha completa inválida gera falha e preserva o arquivo. Um final sem quebra de linha representa escrita interrompida e é removido na inicialização. A limpeza usa troca de arquivo sob a mesma trava das gravações. Se uma interrupção deixar a trava `.lock` do JSONL, remover a trava somente depois de conferir que nenhuma instância está usando o arquivo.
+
+No mesmo processo, instâncias do repositório enfileiram a inicialização, a gravação e a consulta por caminho resolvido do JSONL, sem distinção de caixa no Windows. Cada operação espera a anterior liberar a trava antes de tentar obtê-la. Uma falha chega ao chamador e libera a fila para a próxima operação. A trava de arquivo continua coordenando processos distintos.
 
 ### Registro por pedido simulado
 
