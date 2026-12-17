@@ -1552,8 +1552,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-17 — teste_local: S6 verificou o workflow com as ações v6 e o resumo da revisão testada, da base e da aderência em fixture de CI. No Windows, a instalação limpa passou e npm audit reportou zero vulnerabilidades. (`test/scripts/qualidade.test.js`)
   - 2026-12-17 — ci: A PR 1 aprovou os quatro jobs Node e Python em Windows e Ubuntu no merge sintético 81af94e, com base 3751d74 e ponta 124e634. Os jobs Node aprovaram 971 testes e os jobs Python aprovaram 48 testes em cada sistema. O protótipo do agregado aprovou os quatro sucessos explícitos na tentativa 1. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50110007631](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50110007631)) · revisão `81af94ef1a801eba2bf2fe4de72bcda225a42a61`
   - 2026-12-17 — ci: O push de correção selecionou a revisão 124e634 com base 8c69a98. Os quatro jobs em Windows e Ubuntu passaram e o verificador de evidência aceitou a execução, os SHAs e seus vínculos com a mesma tentativa. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50109993194](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50109993194)) · revisão `124e634a6e660c5a1373e5892e6e838f8b77478f`
+  - 2026-12-17 — ci: A PR 2 executou os quatro jobs e o check agregado na mesma tentativa. O verificador aprovou a evidência do merge sintético 8277ca7. Com o ruleset 29832024 ativo, a PR verde foi integrada à main no merge 55d4be2. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50115379220](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50115379220)) · revisão `8277ca7d4c57f0df73b654540618583fb832ec4d`
+  - 2026-12-17 — documental: O GitHub indicou BLOCKED para a PR de ensaio nos casos de job ausente, pulado e com falha. Em cada caso, os demais três jobs passaram e o agregado de produção recusou a tentativa com o diagnóstico esperado. (`docs/estado/melhorias-scripts.md#s6--diagnóstico-e-integração-obrigatória`)
+  - 2026-12-17 — ci: Na primeira tentativa do push de main, o agregado recusou a falha EEXIST do teste de gravações concorrentes JSONL no Node Windows. Na reexecução completa, os quatro jobs e o agregado passaram no mesmo SHA. O verificador aceitou os cinco resultados da tentativa 2. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50117186451/attempts/2](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50117186451/attempts/2)) · revisão `55d4be27d8634ebb1ab22cdd834e0191c4e1fbcc`
 - **Critério de promoção:** Observar no GitHub Actions os SHAs selecionados e a execução Node e Python em Windows e Linux na revisão candidata.
-- **Próximo passo:** Revisar a adoção do agregado obrigatório e da regra de proteção da main. A PR de prova exercitou falha, correção e os estados que o agregado recusa.
+- **Próximo passo:** Manter o check agregado como resultado obrigatório da main e conferir as quatro provas da mesma tentativa ao alterar a matriz.
 
 ### INFRA-DOCS-CHECK
 
@@ -1655,10 +1658,10 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-17 — teste_local: S6 ligou os diagnósticos seguros, a checagem de insumos e a prova dos quatro jobs à política de integração. A ativação da proteção depende de validação remota. (`docs/estado/regras-arquitetura-ci.md#proposta-de-proteção-da-main`)
 - **Limitações:**
   - As novas lacunas de cobertura ficam em diagnóstico até a revisão dos resultados em Windows e Linux. A criticidade e a suficiência da recusa exigem revisão das asserções.
-  - A PR de teste confirmou os quatro resultados e o agregado experimental. A main remota segue sem a regra de proteção proposta.
+  - A main exige PR e o check agregado vinculado ao GitHub Actions. A obrigatoriedade depende da definição do job no workflow, que executa mesmo quando as matrizes falham.
   - A avaliação consultiva de S7 mede transporte e classificação com respostas programadas em loopback.
 - **Critério de promoção:** Definir o tratamento das lacunas anteriores e os cenários de violação de cada pilar. Confirmar as revisões de S1 no GitHub Actions.
-- **Próximo passo:** Revisar a proposta de PR obrigatória e do agregado em main. Manter o reúso experimental e a execução isolada obrigatória. Uma avaliação do modelo Jev exige decisão própria de dados, versão, autorização e custo.
+- **Próximo passo:** Manter o reúso experimental e a execução isolada obrigatória. Uma avaliação do modelo Jev exige decisão própria de dados, versão, autorização e custo.
 
 ### INFRA-GOVERNANCA-P0
 
