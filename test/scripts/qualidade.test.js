@@ -46,3 +46,18 @@ test("qualidade interrompe a sequência e propaga o código de falha de aderênc
     ["run", "qualidade:rapida"], ["run", "lint"], ["run", "aderencia:check", "--", "--todos", "--ci"],
   ]);
 });
+
+test("workflow executa aderência Node e Pytest em jobs da mesma revisão do evento", () => {
+  const manifesto = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
+  assert.equal(manifesto.scripts["qualidade:python"], "python scripts/qualidade-python.py");
+  const workflow = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+  const python = /^ {2}qualidade-python:\n([\s\S]*?)(?=^ {2}verificacoes:)/m.exec(workflow)?.[1];
+  const node = /^ {2}verificacoes:\n([\s\S]*)/m.exec(workflow)?.[1];
+  for (const job of [python, node]) {
+    assert.match(job, /os: \[ubuntu-latest, windows-latest\]/);
+    assert.match(job, /uses: actions\/checkout@/);
+    assert.doesNotMatch(job, /^\s*ref:/m);
+  }
+  assert.match(python, /npm run qualidade:python -- --ci/);
+  assert.match(node, /npm run qualidade -- --ci/);
+});

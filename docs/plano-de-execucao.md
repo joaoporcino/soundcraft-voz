@@ -14,7 +14,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 | Marco | Entregas | Implementadas | Concluídas | Liberadas | Com rastreabilidade | Bloqueadas | Critérios aceitos |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| M1 | 30 | 24 | 0 | 0 | 18 | 1 | 0/6 |
+| M1 | 30 | 24 | 0 | 0 | 23 | 1 | 0/6 |
 | M2 | 12 | 12 | 1 | 0 | 9 | 6 | 0/5 |
 | M3 | 11 | 10 | 0 | 0 | 2 | 0 | 0/5 |
 | M4 | 2 | 0 | 0 | 0 | 0 | 0 | 0/4 |
@@ -23,7 +23,7 @@ Implementada indica nível simulado ou superior. As colunas se sobrepõem. O ace
 
 **M1 em foco** · Pendências abertas vinculadas ao trabalho restante — PU-01, PU-02, PU-04, PU-10, PU-12, PU-17, PU-18, PU-19, PU-20, PU-21.
 
-Entregas com código ainda sem critérios rastreados em M1 — MESA-UI-WS-SIMULADA, SOUNDCRAFT-FORK-EMPACOTAMENTO, PILOTO-CONFIG, SOUNDCRAFT-ESCOPO-ENVIO, JEV-TRANSPORTE, SOUNDCRAFT-MUTE-CANAL.
+Entregas com código ainda sem critérios rastreados em M1 — SOUNDCRAFT-MUTE-CANAL.
 
 ## Em andamento
 

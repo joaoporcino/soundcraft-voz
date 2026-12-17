@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: 22
       - run: python -m pip install -r requirements-dev.txt
-      - run: npm run qualidade:python
+      - run: npm run qualidade:python -- --ci
 
   verificacoes:
     name: Testes, lint, documentação e estado

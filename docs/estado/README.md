@@ -125,7 +125,7 @@ Campos de lista vazios podem ser omitidos. Caminhos são relativos à raiz do re
 
 `depende_de` registra pré-requisitos da entrega. Uma integração posterior registra as dependências dela. Por exemplo, a composição do harness depende da porta comum de interpretação e do transporte que ela usa. O transporte também pode ser usado pelo piloto antes dessa composição.
 
-`rastreabilidade` é opcional. Os IDs de critério são únicos na entrega e seguem o mesmo padrão dos IDs de entrega. A seção aponta para uma âncora Markdown de `spec`. Cada critério referencia ao menos um caminho de `codigo` e um cenário de um arquivo em `testes`. Os cenários são identificados pelo nome registrado no `node:test`. A [checagem de aderência](../especificacoes/infra/aderencia.md) resolve a âncora, executa cenários afetados e reporta código sem vínculo em entregas que ativaram a checagem.
+`rastreabilidade` é opcional. Os IDs de critério são únicos na entrega e seguem o mesmo padrão dos IDs de entrega. A seção aponta para uma âncora Markdown de `spec`. Cada critério referencia ao menos um caminho de `codigo` e um cenário de um arquivo em `testes`. Sem `executor`, o cenário usa o nome registrado no `node:test`. Para `executor: "pytest"`, use um arquivo Python em `test/` e o identificador exato coletado após `arquivo::`, com o sufixo da variante parametrizada quando houver. O mesmo par de arquivo e cenário só aparece uma vez por critério e pode sustentar mais de um critério. A [checagem de aderência](../especificacoes/infra/aderencia.md#cenários-por-linguagem) descreve a divisão entre Node e Python.
 
 ## Regras verificadas por `estado:check`
 

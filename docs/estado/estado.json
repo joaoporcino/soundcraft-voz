@@ -232,7 +232,8 @@
         "vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz"
       ],
       "testes": [
-        "test/integracoes/adapters/soundcraft-ui-fork-fixado.test.js"
+        "test/integracoes/adapters/soundcraft-ui-fork-fixado.test.js",
+        "test/interfaces/cli-catalogo.test.js"
       ],
       "evidencias": [
         {
@@ -288,7 +289,30 @@
         "Tarball fixado é anterior à correção de conexão (SOUNDCRAFT-CONEXAO)."
       ],
       "criterio_promocao": "Reproduzir e auditar o pacote com a correção de conexão. Decidir distribuição ou descartar o alias se a biblioteca atualmente usada satisfizer o piloto.",
-      "proximo_passo": "Após a correção de conexão (SOUNDCRAFT-CONEXAO), gerar e auditar o novo artefato com o mesmo processo. Escolher a distribuição após a comparação com o pacote atual."
+      "proximo_passo": "Após a correção de conexão (SOUNDCRAFT-CONEXAO), gerar e auditar o novo artefato com o mesmo processo. Escolher a distribuição após a comparação com o pacote atual.",
+      "rastreabilidade": [
+        {
+          "id": "INTEGRIDADE-E-VERSAO-DO-FORK",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#decisão-e-limites",
+          "codigo": [
+            "vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-fork-fixado.test.js",
+              "cenario": "tarball local do fork tem SHA-256 fixado e a biblioteca declara 7.1.0"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-fork-fixado.test.js",
+              "cenario": "fork transmite mapeamentos de fader e pontos de envio pelo WebSocket falso"
+            },
+            {
+              "arquivo": "test/interfaces/cli-catalogo.test.js",
+              "cenario": "validar-config roda sem acesso à rede e publica só os pares e travas de controle"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "SOUNDCRAFT-CONEXAO",
@@ -654,6 +678,23 @@
               "cenario": "controle simulado revalida a declaração no envio do frame"
             }
           ]
+        },
+        {
+          "id": "DESTINO-E-CAPACIDADE-DO-ENVIO",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#verificação-de-capacidade-com-mesa-simulada",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-fader-envio.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-fader-envio.test.js",
+              "cenario": "mapeia nível linear absoluto para aux(n).input(n).setFaderLevel e mantém resultado desconhecido"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-fader-envio.test.js",
+              "cenario": "recusa capacidade desconhecida/falsa e não invoca a fachada"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -835,6 +876,25 @@
       "proximo_passo": "Conferir vínculo de canal, vínculo de AUX e modo do AUX no alvo autorizado de T5 (PU-10).",
       "pendencias_usuario": [
         "PU-10"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "ESCOPO-COINCIDE-COM-EMISSAO",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#fonte-experimental-de-observações-de-canal--contrato-da-rodada",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-escopo-envio.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-escopo-envio.test.js",
+              "cenario": "pares resolvidos coincidem com o fan-out efetivo do fork fixado"
+            },
+            {
+              "arquivo": "test/interfaces/cli-controle-e2e.test.js",
+              "cenario": "T5 e T10 simulados usam o fork real, restauram valor fracionário e recusam escopo, revisão e limites"
+            }
+          ]
+        }
       ]
     },
     {
@@ -1075,6 +1135,12 @@
           "data": "2026-12-11",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249",
           "descricao": "No commit c5e0ed8 da main, os testes do simulador e os fluxos da CLI sobre WebSocket local passaram em Windows e Linux."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "O cenário verificou a queda após dois comandos e o estado atualizado de ambos os canais quando um novo cliente recebeu o dump.",
+          "ref": "test/integracoes/mesa-ui-simulada.test.js"
         }
       ],
       "limitacoes": [
@@ -1084,7 +1150,27 @@
         "O e2e de controle precisa de eco ao emissor para observar o ajuste; a ausência de eco da mesa real não foi capturada"
       ],
       "criterio_promocao": "Comparar o dump com a captura sanitizada da Ui24R e confirmar o comportamento do eco ao emissor na sessão autorizada.",
-      "proximo_passo": "Capturar tráfego na Ui24R em sessão autorizada, sanitizar o dump e confirmar se a mesa devolve eco ao emissor. Usar a captura para revisar a fixture."
+      "proximo_passo": "Capturar tráfego na Ui24R em sessão autorizada, sanitizar o dump e confirmar se a mesa devolve eco ao emissor. Usar a captura para revisar a fixture.",
+      "rastreabilidade": [
+        {
+          "id": "DUMP-E-RECONEXAO",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md#simulador-websocket",
+          "codigo": [
+            "test/fixtures/mesa-ui-simulada.js",
+            "test/fixtures/mesa-ui-estado-base.json"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/mesa-ui-simulada.test.js",
+              "cenario": "despeja o estado base completo na conexão, em frames menores que o limite"
+            },
+            {
+              "arquivo": "test/integracoes/mesa-ui-simulada.test.js",
+              "cenario": "derruba a conexão após N comandos e entrega o estado corrente na reconexão"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "MESA-FADER-ENVIO-SIMULADO",
@@ -3625,6 +3711,46 @@
       "proximo_passo": "Com autorização e teto por execução, usar o corpus rotulado já validado com transporte simulado. Fixar a versão e medir acertos, tokens, custo e latência, conciliando o uso com o painel (PU-04).",
       "pendencias_usuario": [
         "PU-04"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "TRANSPORTE-JEV-UMA-TENTATIVA",
+          "secao": "docs/especificacoes/integracoes/adapters/jev.md#responsabilidade-e-fronteira",
+          "codigo": [
+            "src/integracoes/adapters/jev-transporte.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/jev-transporte.test.js",
+              "cenario": "envia envelope JSON uma vez, injeta Bearer e retorna Choice validado"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/jev-transporte.test.js",
+              "cenario": "sanitiza falhas HTTP, redirect, JSON, Choice e transporte sem repetir"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/jev-transporte.test.js",
+              "cenario": "encaminha AbortSignal ao fetch"
+            }
+          ]
+        },
+        {
+          "id": "CHOICE-EXPLICITA-E-VALIDA",
+          "secao": "docs/especificacoes/integracoes/adapters/jev.md#validação-estrutural-local-de-respostas-choice",
+          "codigo": [
+            "src/integracoes/adapters/jev-choice-validacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/jev-choice-validacao.test.js",
+              "cenario": "aceita IDs exatos, choices esperados e scores opcionais estruturais"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/jev-choice-validacao.test.js",
+              "cenario": "recusa tipo incorreto e choice fora das opções explícitas"
+            }
+          ]
+        }
       ]
     },
     {
@@ -3893,6 +4019,14 @@
             {
               "arquivo": "test/integracoes/transcricao-porta.test.js",
               "cenario": "descarta resultado tardio se o motor não interromper após cancelamento"
+            },
+            {
+              "arquivo": "test/integracoes/transcricao-porta.test.js",
+              "cenario": "encaminha payload de áudio opaco somente com consentimento literal"
+            },
+            {
+              "arquivo": "test/integracoes/transcricao-porta.test.js",
+              "cenario": "sinal já cancelado não chama o motor"
             }
           ]
         },
@@ -4044,6 +4178,16 @@
             {
               "arquivo": "test/interfaces/cli-whisper.test.js",
               "cenario": "CLI descarta transcrição tardia após cancelar o WAV em processamento"
+            },
+            {
+              "arquivo": "test/integracoes/test_whisper_worker.py",
+              "cenario": "test_inferencia_usa_configuracao_local_e_junta_segmentos",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_whisper_worker.py",
+              "cenario": "test_wav_sintetico_passa_pela_composicao_ate_o_worker_real[pcm-mono]",
+              "executor": "pytest"
             }
           ]
         }
@@ -4163,13 +4307,19 @@
           "data": "2026-12-16",
           "descricao": "S4 conferiu os adapters de escrita com AST, registrou acessos dinâmicos para revisão e comparou as tolerâncias por revisão Git. Os testes simulados provaram as fronteiras da captura, do fader e da voz.",
           "ref": "test/scripts/fronteiras-arquitetura.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "S5 vinculou cenários de leitura, controle, captura e voz. Node e Python exercitaram provas separadas, com as recusas de evidência vistas em fixtures locais.",
+          "ref": "docs/estado/melhorias-scripts.md#s5--cenários-do-piloto-e-execução-por-linguagem"
         }
       ],
       "limitacoes": [
         "As novas lacunas de cobertura ficam em diagnóstico até a revisão dos resultados em Windows e Linux. A criticidade e a suficiência da recusa exigem revisão das asserções."
       ],
       "criterio_promocao": "Definir o tratamento das lacunas anteriores e os cenários de violação de cada pilar. Confirmar as revisões de S1 no GitHub Actions.",
-      "proximo_passo": "Na trilha de scripts, confirmar S4 no CI e iniciar S5 com os cenários do piloto. Na trilha de agentes, revisar o diagnóstico multiplataforma e comparar rodadas independentes de P3."
+      "proximo_passo": "Na trilha de scripts, confirmar S5 no CI e iniciar S6 no escopo de diagnóstico e integração obrigatória. Na trilha de agentes, revisar o diagnóstico multiplataforma e comparar rodadas independentes de P3."
     },
     {
       "id": "INFRA-GOVERNANCA-P0",
@@ -4495,6 +4645,12 @@
           "data": "2026-12-16",
           "descricao": "Workflow conferido com histórico completo no job Node. O teste do orquestrador comprovou uma única chamada à aderência com o modo CI e interrupção da sequência em falha.",
           "ref": "test/scripts/qualidade.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "Os jobs usam o checkout padrão do evento. Os testes locais exercitaram a checagem de SHA do job Python e o relatório que identifica a revisão da evidência.",
+          "ref": "test/scripts/qualidade.test.js"
         }
       ],
       "proximo_passo": "Confirmar as execuções por evento no GitHub Actions e registrar links e SHAs da revisão testada.",
@@ -4520,6 +4676,19 @@
             {
               "arquivo": "test/scripts/qualidade.test.js",
               "cenario": "qualidade interrompe a sequência e propaga o código de falha de aderência"
+            }
+          ]
+        },
+        {
+          "id": "EVIDENCIA-MESMO-COMMIT-POR-JOB",
+          "secao": "docs/especificacoes/infra/aderencia.md#cenários-por-linguagem",
+          "codigo": [
+            ".github/workflows/ci.yml"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/qualidade.test.js",
+              "cenario": "workflow executa aderência Node e Pytest em jobs da mesma revisão do evento"
             }
           ]
         }
@@ -4732,6 +4901,12 @@
           "data": "2026-12-16",
           "descricao": "Consultas simuladas verificaram push, PR e fork. Execução vermelha, checkout divergente, job ausente e consulta indisponível não comprovaram a revisão candidata. O estado preservou as evidências históricas.",
           "ref": "test/scripts/verificar-evidencia-ci.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "O estado validou referências explícitas pytest e preservou as referências Node anteriores. A mesma prova pode ser usada em critérios distintos.",
+          "ref": "test/scripts/estado.test.js"
         }
       ],
       "criterio_promocao": "Confirmar no CI Windows e Linux o aceite de marcos, os vínculos de pendências, as vistas geradas e os hooks com repositórios temporários.",
@@ -4891,6 +5066,24 @@
               "cenario": "qualidade encaminha o modo CI somente à execução única e completa da aderência"
             }
           ]
+        },
+        {
+          "id": "REFERENCIA-EXATA-POR-EXECUTOR",
+          "secao": "docs/especificacoes/infra/aderencia.md#cenários-por-linguagem",
+          "codigo": [
+            "scripts/estado.js",
+            "package.json"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/estado.test.js",
+              "cenario": "rastreabilidade valida executor pytest e o identificador exato sem duplicar a mesma referência"
+            },
+            {
+              "arquivo": "test/scripts/qualidade.test.js",
+              "cenario": "workflow executa aderência Node e Pytest em jobs da mesma revisão do evento"
+            }
+          ]
         }
       ]
     },
@@ -4961,11 +5154,13 @@
       "codigo": [
         "scripts/verificar-aderencia.js",
         "scripts/comparar-revisoes-aderencia.js",
-        "scripts/inventario-rastreabilidade.js"
+        "scripts/inventario-rastreabilidade.js",
+        "scripts/qualidade-python.py"
       ],
       "testes": [
         "test/scripts/verificar-aderencia.test.js",
-        "test/scripts/estado.test.js"
+        "test/scripts/estado.test.js",
+        "test/scripts/test_qualidade_python.py"
       ],
       "rastreabilidade": [
         {
@@ -5078,6 +5273,35 @@
               "cenario": "CI recupera o histórico raso a partir de um origin local antes de comparar"
             }
           ]
+        },
+        {
+          "id": "ADERENCIA-POR-LINGUAGEM",
+          "secao": "docs/especificacoes/infra/aderencia.md#cenários-por-linguagem",
+          "codigo": [
+            "scripts/verificar-aderencia.js",
+            "scripts/qualidade-python.py"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "aderência Node delega pytest sem executar Python e preserva falhas Node e referências órfãs"
+            },
+            {
+              "arquivo": "test/scripts/test_qualidade_python.py",
+              "cenario": "test_aderencia_python_compara_ids_exatos_e_classifica_resultados",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/scripts/test_qualidade_python.py",
+              "cenario": "test_aderencia_python_recusa_referencia_pulada_com_suite_verde",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/scripts/test_qualidade_python.py",
+              "cenario": "test_aderencia_python_ci_confere_checkout_sha_e_publica_resumo",
+              "executor": "pytest"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -5116,6 +5340,18 @@
           "data": "2026-12-16",
           "descricao": "S2 comparou caminhos e vínculos por entrega e critério. As fixtures cobriram checkout limpo, perda de vínculo, troca balanceada, renomeação, exclusão com e sem referência órfã, mudança de seção e base inválida.",
           "ref": "test/scripts/verificar-aderencia.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "S5 vinculou cenários do piloto e conferiu na coleta pytest as variantes exatas dos diagnósticos USB e dos workers locais. As fixtures distinguiram ausência, duplicidade, testes pulados, falha do teardown e SHA incompatível.",
+          "ref": "test/scripts/test_qualidade_python.py"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "Com saída redirecionada no Windows, a primeira rodada falhou com WinError 6 ao herdar stdin nas três fixtures Git. Com entrada nula nos subprocessos, a mesma execução aprovou os 48 testes Python e os 10 cenários declarados.",
+          "ref": "test/scripts/test_qualidade_python.py"
         }
       ],
       "limitacoes": [
@@ -5603,6 +5839,21 @@
             {
               "arquivo": "test/scripts/diagnostico-t2.test.js",
               "cenario": "T2 bloqueia captura sem consentimento e bloqueia transcrição após perda, via trocada ou formato inválido"
+            },
+            {
+              "arquivo": "test/integracoes/test_diagnostico_t2.py",
+              "cenario": "test_seleciona_via_explicita_e_gera_pcm16_mono[ASIO]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_diagnostico_t2.py",
+              "cenario": "test_seleciona_via_explicita_e_gera_pcm16_mono[Windows WASAPI]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_diagnostico_t2.py",
+              "cenario": "test_perda_ou_formato_invalido_impedem_publicar_wav[opcoes0-descontinuidade_de_captura]",
+              "executor": "pytest"
             }
           ]
         }
@@ -5670,7 +5921,27 @@
           "descricao": "No commit c5e0ed8 da main, validar-config com arquivo fictício e as sessões de controle sobre WebSocket local passaram em Windows e Linux."
         }
       ],
-      "criterio_promocao": "Confirmar a configuração efetiva, validar o arquivo com os dados do piloto e conferir os vínculos nos testes autorizados (PU-21)."
+      "criterio_promocao": "Confirmar a configuração efetiva, validar o arquivo com os dados do piloto e conferir os vínculos nos testes autorizados (PU-21).",
+      "rastreabilidade": [
+        {
+          "id": "PARES-E-TRAVAS-DA-CONFIGURACAO",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#validação-local-da-configuração",
+          "codigo": [
+            "src/integracoes/configuracao-piloto.js",
+            "src/dominio/instalacao/configuracao-piloto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-catalogo.test.js",
+              "cenario": "validar-config roda sem acesso à rede e publica só os pares e travas de controle"
+            },
+            {
+              "arquivo": "test/aplicacao/ajustar-retorno-simulado.test.js",
+              "cenario": "valida a configuração de controle sem campos de captura e transcrição"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "PILOTO-TRAVAS",
@@ -6309,6 +6580,12 @@
           "data": "2026-12-12",
           "descricao": "O repositório JSONL registrou o efeito observado no AUX configurado e correlacionou a restauração ao pedido original. A recuperação continuou disponível após timeout do transcritor no cenário simulado.",
           "ref": "test/interfaces/piloto-parakeet-simulado-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-16",
+          "descricao": "Na primeira aderência completa de S5, o cenário de persistência dos ciclos de áudio apareceu como falhou, sem a asserção de origem no relatório. A execução isolada no Windows passou. A causa não foi confirmada.",
+          "ref": "test/interfaces/cli-registro-piloto-e2e.test.js"
         }
       ]
     },
@@ -6367,6 +6644,16 @@
             {
               "arquivo": "test/integracoes/adapters/parakeet-local.test.js",
               "cenario": "spawn ENOENT e falha EPIPE são neutros e não deixam operações pendentes"
+            },
+            {
+              "arquivo": "test/integracoes/test_parakeet_worker.py",
+              "cenario": "test_silencio_digital_nao_chama_modelo",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_parakeet_worker.py",
+              "cenario": "test_inferencia_converte_pcm16_e_retorna_texto[16000]",
+              "executor": "pytest"
             }
           ]
         },

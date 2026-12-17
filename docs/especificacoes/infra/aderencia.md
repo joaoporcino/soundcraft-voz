@@ -65,9 +65,19 @@ O [workflow](../../../.github/workflows/ci.yml) usa checkout com histórico comp
 
 O relatório identifica as revisões usadas, a ponta do PR e, quando consultado, o commit da branch padrão. Commits referenciados por tags anotadas são resolvidos antes do diff. Um objeto ausente ou checkout raso pode acionar busca em `origin`. Históricos ainda incompletos, revisões inconsistentes e ancestrais comuns ausentes ou ambíguos resultam em erro operacional.
 
-As entregas que optam pela checagem têm `rastreabilidade` em `docs/estado/estado.json`. Cada critério possui `id`, `secao` (`caminho.md#ancora`), `codigo` (lista de caminhos) e `testes` (lista de `{arquivo, cenario}`). O cenário é o nome exato de um teste `node:test`. O formato e as referências de arquivos são verificados por `estado:check`.
+As entregas que optam pela checagem têm `rastreabilidade` em `docs/estado/estado.json`. Cada critério possui `id`, `secao` (`caminho.md#ancora`), `codigo` (lista de caminhos) e `testes`. A referência padrão `{arquivo, cenario}` usa o nome exato de um teste `node:test`. Uma referência Python acrescenta `executor: "pytest"`. O formato e as referências são verificados por `estado:check`.
 
 O script seleciona critérios cujo arquivo de seção, código ou teste foi afetado, ou todos os critérios registrados quando o arquivo de estado muda. Verifica a existência da seção e do código vinculado e executa os cenários nomeados. Cenário ausente, pulado, marcado como pendente ou que falha deixa evidência insuficiente. No sentido inverso, código alterado de uma entrega com a lista `rastreabilidade` declarada que não aparece em nenhum critério dessa entrega é reportado como `sem_rastro`.
+
+### Cenários por linguagem
+
+Para `pytest`, `arquivo` é um arquivo `.py` de `test/` e `cenario` é a parte exata do identificador coletado após `arquivo::`. Inclua a classe e o ID parametrizado quando aplicáveis. A referência sem o sufixo parametrizado é ausente quando a coleta contém apenas variantes.
+
+O job Node verifica a seção, os arquivos e os cenários Node. Uma referência Python existente recebe `delegado_python`. O critério também recebe `delegado_python` quando suas checagens locais passaram e há prova Python a verificar. Falha estrutural ou Node continua deixando o critério em `evidencia_insuficiente`. A revisão consultiva só recebe critérios verificados pelo comando.
+
+`npm run qualidade:python` descobre arquivos Python versionados ou novos e não ignorados em `scripts/`, `src/` e `test/`. Ruff verifica esses arquivos. Pytest executa, uma vez, os arquivos de teste em `test/` que seguem `test_*.py` ou `*_test.py`. O comando fixa as opções de execução e usa os plugins embutidos e a configuração dos testes no repositório. Isso preserva a coleta e as marcas de falha esperada quando o ambiente ou `addopts` sugere filtros. Uma referência fora da coleta, duplicada na coleta, pulada, marcada como falha esperada ou que não passou nas fases do pytest impede a prova Python. O relatório `soundcraft.aderencia-python.v1` identifica modo, revisão, arquivos de Ruff e pytest e resultado por identificador referenciado.
+
+No CI, `npm run qualidade:python -- --ci` confirma o checkout limpo e resolve `GITHUB_SHA` para o commit testado. Node e Python executam seus próprios cenários Windows e Linux e identificam a mesma revisão do evento. Cada job Python publica um resumo com o SHA e o resultado. As verificações funcionam de forma independente e sem baixar resultados de outros jobs. No modo local, o relatório identifica o HEAD como base da árvore de trabalho. A confirmação de CI depende do resultado dos jobs da revisão correspondente.
 
 ### Inventário comparativo de rastreabilidade
 
@@ -105,8 +115,8 @@ Código de saída 0 indica checagem local sem pendências, 1 indica lacuna de ev
       { "nome": "id", "tipo": "texto", "restricoes": "Obrigatório. ID do critério na entrega." },
       { "nome": "secao", "tipo": "texto", "restricoes": "Obrigatório. Caminho relativo e âncora da seção Markdown." },
       { "nome": "codigo", "tipo": "lista de textos", "restricoes": "Obrigatória. Caminhos de código vinculados ao critério." },
-      { "nome": "testes", "tipo": "lista de objetos", "restricoes": "Obrigatória. Cada teste informa arquivo, cenario e estado: passou, falhou ou ausente." },
-      { "nome": "estado", "tipo": "enum", "restricoes": "Obrigatório. verificado quando seção e código foram localizados e todos os cenários passaram; evidencia_insuficiente nos demais casos." },
+      { "nome": "testes", "tipo": "lista de objetos", "restricoes": "Obrigatória. Cada teste informa arquivo, cenario, executor quando explicitado e estado: passou, falhou, ausente ou delegado_python." },
+      { "nome": "estado", "tipo": "enum", "restricoes": "Obrigatório. verificado com provas locais completas, delegado_python com checagens Node aprovadas e pytest delegado ou evidencia_insuficiente em caso de falha." },
       { "nome": "revisao_jev", "tipo": "enum", "restricoes": "Presente quando solicitada. aderente, divergente, evidencia_insuficiente ou indisponivel." },
       { "nome": "evidencia_jev", "tipo": "objeto", "restricoes": "Presente em parecer aderente ou divergente. Contém arquivo vinculado e tipo do trecho apresentado, diff ou fonte." }
     ] },
@@ -134,6 +144,8 @@ Código de saída 0 indica checagem local sem pendências, 1 indica lacuna de ev
 - Recusar reposição de tolerância com tamanho constante e aceitar remoção e reordenação. Conferir parse sem execução da base.
 - Exercitar setter direto, chave literal, alias, quadro de protocolo, reexportação e comentário. Verificar `ESCRITA_MESA` nos dois sentidos e distinguir acesso dinâmico.
 - Verificar, com portas simuladas, comando de captura USB, falha de caminho, ordem de autorização do fader e recusa de voz antes de capturar.
+- Vincular as provas simuladas de leitura, controle, captura e voz na ordem do piloto. Conferir via e alvo, os parâmetros, o resultado e a ausência de efeito nas recusas.
+- Conferir identificador Python ausente, duplicado, pulado e parametrizado, além da recusa de checkout divergente no CI. Preservar a execução Node existente.
 - Associar ao primeiro critério do projeto o despacho de `nivel_envio` pelo mesmo registro a partir da CLI e do harness.
 
 ## Questões abertas

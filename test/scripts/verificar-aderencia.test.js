@@ -196,6 +196,34 @@ test("CLI com todos verifica critérios mesmo sem alterações no checkout", (t)
   assert.equal(rel.criterios[0].testes[0].estado, "passou");
 });
 
+test("aderência Node delega pytest sem executar Python e preserva falhas Node e referências órfãs", async (t) => {
+  const f = fixture(t);
+  const arquivo = "test/test_fachada.py";
+  const teste = { arquivo, cenario: "test_captura[ASIO]", executor: "pytest" };
+  f.escrever(arquivo, 'raise AssertionError("Somente o job Python pode executar este arquivo")\n');
+  f.entrega.testes.push(arquivo);
+  f.entrega.rastreabilidade[0].testes.push(teste);
+  f.escrever(ESTADO, JSON.stringify({ entregas: [f.entrega] }));
+  const aprovada = await verificar({ raiz: f.raiz });
+  assert.equal(aprovada.estado, "ok");
+  assert.equal(aprovada.criterios[0].estado, "delegado_python");
+  assert.deepEqual(aprovada.criterios[0].testes[1], { ...teste, estado: "delegado_python" });
+  assert.ok(!aprovada.inventario.lacunas.some(({ arquivo: caminho }) => caminho === arquivo));
+
+  f.escrever("src/fachada.js", DUPLICADO);
+  const recusada = await verificar({ raiz: f.raiz });
+  assert.equal(recusada.estado, "pendencias");
+  assert.equal(recusada.criterios[0].estado, "evidencia_insuficiente");
+  assert.deepEqual(recusada.criterios[0].testes.map(({ estado }) => estado), ["falhou", "delegado_python"]);
+
+  f.escrever("src/fachada.js", COMPARTILHADO);
+  rmSync(join(f.raiz, arquivo));
+  const orfa = await verificar({ raiz: f.raiz });
+  assert.equal(orfa.estado, "pendencias");
+  assert.equal(orfa.criterios[0].estado, "evidencia_insuficiente");
+  assert.equal(orfa.criterios[0].testes[1].estado, "ausente");
+});
+
 function registrarCommit(f, mensagem) {
   f.git("add", "-A");
   f.git("commit", "-qm", mensagem);

@@ -193,6 +193,30 @@ test('rastreabilidade ausente ou vazia mantém a exigência de arquivos existent
     contem(erros, 'entregas[MESA-X].codigo: caminho inexistente: src/a.js');
   }
 });
+test('rastreabilidade valida executor pytest e o identificador exato sem duplicar a mesma referência', () => {
+  const estado = fixture();
+  const entrega = ent(estado, 'MESA-X');
+  const python = { arquivo: 'test/integracoes/test_worker.py', cenario: 'Classe::test_captura[ASIO]', executor: 'pytest' };
+  const node = { arquivo: 'test/a.test.js', cenario: 'autorização e efeito' };
+  const criterio = {
+    id: 'PROVA-POR-LINGUAGEM', secao: 'docs/especificacoes/s.md#critérios', codigo: ['src/a.js'],
+    testes: [node, python],
+  };
+  entrega.testes.push(python.arquivo);
+  entrega.rastreabilidade = [criterio, { ...criterio, id: 'OUTRA-PROVA' }];
+  assert.deepEqual(validarEstado(estado, opcoes), []);
+
+  for (const alterado of [
+    { ...python, executor: undefined }, { ...python, executor: 'shell' },
+    { ...python, cenario: '::test_captura' }, { ...python, cenario: 'test_a\ntest_b' },
+    { ...node, executor: 'pytest' },
+  ]) {
+    criterio.testes = [alterado];
+    contem(validarEstado(estado, opcoes), 'executor compatível');
+  }
+  criterio.testes = [node, python, { ...python }];
+  contem(validarEstado(estado, opcoes), 'referência de cenário duplicada');
+});
 test('nível ci sem ref de actions', () => {
   const erros = validar((e) => { Object.assign(ent(e, 'MESA-X'), { nivel: 'ci', evidencias: [{ tipo: 'ci', data: '2026-11-29', descricao: 'x', ref: 'https://exemplo.com/run' }] }); });
   contem(erros, 'exige evidência ci');

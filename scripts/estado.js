@@ -33,6 +33,15 @@ const aceito = (criterio) => Boolean(criterio?.aceite?.length);
 /** Caminho relativo à raiz do repositório, com barras normais e sem sair dela. */
 export const caminhoRelativo = (p) => !/^\/|^[a-z]:|\\/i.test(p) && !p.split('/').some((parte) => parte === '..' || parte === '.' || parte === '');
 
+function referenciaDeTesteValida(teste, testes) {
+  if (!objeto(teste) || Object.keys(teste).some((chave) => !['arquivo', 'cenario', 'executor'].includes(chave))
+    || !texto(teste.arquivo) || !caminhoRelativo(teste.arquivo) || !testes.has(teste.arquivo)
+    || !texto(teste.cenario) || /[\r\n]/.test(teste.cenario)) return false;
+  if (teste.executor === undefined) return !teste.arquivo.endsWith('.py');
+  return teste.executor === 'pytest' && teste.arquivo.startsWith('test/') && teste.arquivo.endsWith('.py')
+    && !teste.arquivo.includes(':') && teste.cenario === teste.cenario.trim() && !teste.cenario.startsWith('::');
+}
+
 export function validarRastreabilidade(entrega) {
   if (entrega.rastreabilidade === undefined) return [];
   if (!Array.isArray(entrega.rastreabilidade)) return ['rastreabilidade: deve ser uma lista'];
@@ -58,11 +67,11 @@ export function validarRastreabilidade(entrega) {
       || criterio.codigo.some((arquivo) => !texto(arquivo) || !caminhoRelativo(arquivo) || !codigo.has(arquivo))) {
       erros.push(`${campo}.codigo: deve listar caminhos distintos de codigo da entrega`);
     }
-    if (!Array.isArray(criterio.testes) || !criterio.testes.length || criterio.testes.some((teste) =>
-      !objeto(teste) || Object.keys(teste).some((chave) => !['arquivo', 'cenario'].includes(chave))
-      || !texto(teste.arquivo) || !caminhoRelativo(teste.arquivo) || !testes.has(teste.arquivo)
-      || !texto(teste.cenario) || /[\r\n]/.test(teste.cenario))) {
-      erros.push(`${campo}.testes: deve listar arquivo da entrega e nome do cenário`);
+    if (!Array.isArray(criterio.testes) || !criterio.testes.length
+      || criterio.testes.some((teste) => !referenciaDeTesteValida(teste, testes))) {
+      erros.push(`${campo}.testes: deve listar arquivo da entrega e nome do cenário com executor compatível`);
+    } else if (new Set(criterio.testes.map(({ arquivo, cenario }) => JSON.stringify([arquivo, cenario]))).size !== criterio.testes.length) {
+      erros.push(`${campo}.testes: referência de cenário duplicada`);
     }
   }
   return erros;

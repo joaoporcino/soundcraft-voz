@@ -10,6 +10,7 @@ import { secao as secaoMarkdown } from "./markdown.js";
 
 const AJUDA = "Uso: node scripts/verificar-aderencia.js [--base REV | --ci] [--todos] [--jev-local PORTA] [--json] [--help]";
 const LIMITE_JEV = 65_536;
+const DELEGADO_PYTHON = "delegado_python";
 const CRITERIOS_JEV = {
   aderente: "O código atende ao critério e os cenários fornecem evidência pertinente.",
   divergente: "O código contraria o critério, mesmo se os cenários executados passaram.",
@@ -50,6 +51,7 @@ async function executarCenario(arquivo, nome) {
 function executarTeste(raiz, teste) {
   const arquivo = arquivoDoProjeto(raiz, teste.arquivo);
   if (!arquivo) return "ausente";
+  if (teste.executor === "pytest") return DELEGADO_PYTHON;
   const ambiente = { ...process.env };
   for (const nome of Object.keys(ambiente)) {
     if (["NODE_TEST_CONTEXT", "TYPESAFE_API_KEY", "JEV_API_KEY"].includes(nome.toUpperCase())) delete ambiente[nome];
@@ -62,6 +64,12 @@ function executarTeste(raiz, teste) {
     const estado = JSON.parse(resultado.stdout);
     return ["passou", "ausente"].includes(estado) ? estado : "falhou";
   } catch { return "falhou"; }
+}
+
+function estadoDoCriterio(raiz, trecho, codigo, testes) {
+  if (trecho === null || codigo.some((arquivo) => !arquivoDoProjeto(raiz, arquivo))
+    || testes.some(({ estado }) => estado !== "passou" && estado !== DELEGADO_PYTHON)) return "evidencia_insuficiente";
+  return testes.some(({ estado }) => estado === DELEGADO_PYTHON) ? DELEGADO_PYTHON : "verificado";
 }
 
 async function revisar({ criterio, trecho, raiz, sha, porta }) {
@@ -146,22 +154,20 @@ export async function verificar({ raiz = process.cwd(), base, porta, todos = fal
       const trecho = secao(raiz, item.secao);
       const testes = item.testes.map((t) => ({ ...t, estado: executarTeste(raiz, t) }));
       for (const teste of testes) {
-        if (teste.estado === "passou") continue;
+        if (teste.estado === "passou" || teste.estado === DELEGADO_PYTHON) continue;
         inventario.lacunas.push({
           tipo: "cenario_sem_execucao_valida", ...teste, entrega: entrega.id, criterio: item.id,
         });
       }
-      const verificado = trecho !== null && item.codigo.every((arquivo) => arquivoDoProjeto(raiz, arquivo))
-        && testes.every((t) => t.estado === "passou");
       const criterio = {
         entrega: entrega.id, id: item.id, secao: item.secao, codigo: item.codigo, testes,
-        estado: verificado ? "verificado" : "evidencia_insuficiente",
+        estado: estadoDoCriterio(raiz, trecho, item.codigo, testes),
       };
       if (porta !== undefined) Object.assign(criterio, await revisar({ criterio, trecho, raiz, sha, porta }));
       criterios.push(criterio);
     }
   }
-  const pendencias = novasTolerancias || orfa || semRastro.length > 0 || criterios.some((c) => c.estado !== "verificado");
+  const pendencias = novasTolerancias || orfa || semRastro.length > 0 || criterios.some((c) => c.estado === "evidencia_insuficiente");
   return {
     formato: "soundcraft.aderencia.v1", base: sha, arquivos_alterados: [...alterados],
     ...(ambienteCI ? { ci } : {}), estado: pendencias ? "pendencias" : "ok",
