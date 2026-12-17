@@ -4728,6 +4728,19 @@
               "cenario": "workflow executa aderência Node e Pytest em jobs da mesma revisão do evento"
             }
           ]
+        },
+        {
+          "id": "AGREGADO-OBRIGATORIO",
+          "secao": "docs/especificacoes/infra/aderencia.md#check-agregado-para-merge",
+          "codigo": [
+            ".github/workflows/ci.yml"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/qualidade.test.js",
+              "cenario": "workflow agrega as duas matrizes mesmo quando uma dependência é recusada"
+            }
+          ]
         }
       ]
     },
@@ -5142,6 +5155,19 @@
             {
               "arquivo": "test/scripts/qualidade.test.js",
               "cenario": "workflow executa aderência Node e Pytest em jobs da mesma revisão do evento"
+            }
+          ]
+        },
+        {
+          "id": "RESULTADO-EXPLICITO-POR-JOB",
+          "secao": "docs/especificacoes/infra/aderencia.md#check-agregado-para-merge",
+          "codigo": [
+            "scripts/verificar-evidencia-ci.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-evidencia-ci.test.js",
+              "cenario": "agregado exige quatro jobs com sucesso explícito na tentativa atual"
             }
           ]
         }

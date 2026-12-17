@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gerarEntregas, validarEstado } from '../../scripts/estado.js';
-import { verificarEvidenciaCI } from '../../scripts/verificar-evidencia-ci.js';
+import { verificarEvidenciaCI, verificarMatrizCI } from '../../scripts/verificar-evidencia-ci.js';
 
 const REPO = 'joaoporcino/soundcraft-voz';
 const FORK = 'org/soundcraft-ui';
@@ -32,6 +32,36 @@ function fixture(evento = 'push') {
   };
   return { candidato, consulta };
 }
+
+test('agregado exige quatro jobs com sucesso explícito na tentativa atual', (t) => {
+  const jobs = JOBS.map((name) => ({ name, run_id: 123, run_attempt: 2, status: 'completed', conclusion: 'success' }));
+  const verificar = (lista) => verificarMatrizCI([{ jobs: lista.slice(0, 2) }, { jobs: lista.slice(2) }], '123', 2);
+  assert.deepEqual(verificar(jobs), { estado: 'verificada' });
+  for (const [lista, motivo] of [
+    [jobs.slice(1), 'job_ausente'],
+    [[...jobs, jobs[0]], 'job_ambiguo'],
+    [[{ ...jobs[0], run_attempt: 1 }, ...jobs.slice(1)], 'job_de_outra_tentativa'],
+    [[{ ...jobs[0], run_id: 456 }, ...jobs.slice(1)], 'job_de_outra_tentativa'],
+  ]) {
+    assert.deepEqual(verificar(lista), { estado: 'recusada', motivo, job: JOBS[0] });
+  }
+  for (const conclusion of ['skipped', 'failure', 'cancelled', 'neutral', null]) {
+    assert.deepEqual(verificar([{ ...jobs[0], conclusion }, ...jobs.slice(1)]), {
+      estado: 'recusada', motivo: 'job_sem_sucesso', job: JOBS[0],
+    });
+  }
+  assert.equal(verificarMatrizCI(undefined, 123, 2).estado, 'indisponivel');
+  assert.equal(verificarMatrizCI([{ jobs: [null] }], 123, 2).estado, 'indisponivel');
+
+  const dir = mkdtempSync(join(tmpdir(), 'soundcraft-matriz-ci-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const arquivo = join(dir, 'jobs.json');
+  for (const [paginas, status] of [[[{ jobs }], 0], [[{ jobs: jobs.slice(1) }], 1], [{ erro: 'consulta' }, 2]]) {
+    writeFileSync(arquivo, JSON.stringify(paginas));
+    const execucao = spawnSync(process.execPath, [script, '--matriz', arquivo, '123', '2'], { encoding: 'utf8' });
+    assert.equal(execucao.status, status, execucao.stderr || execucao.stdout);
+  }
+});
 
 test('evidência de push aceita apenas a revisão e os jobs obrigatórios da execução', () => {
   const { candidato, consulta } = fixture();

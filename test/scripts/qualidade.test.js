@@ -84,3 +84,14 @@ test("workflow executa aderência Node e Pytest em jobs da mesma revisão do eve
     }
   }
 });
+
+test("workflow agrega as duas matrizes mesmo quando uma dependência é recusada", () => {
+  const workflow = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+  const agregado = /^ {2}qualidade-obrigatoria:\n([\s\S]*?)(?=^ {2}[\w-]+:\n)/m.exec(workflow)?.[1];
+  assert.match(agregado, /^ {4}name: Qualidade obrigatória \(Node e Python\)$/m);
+  assert.match(agregado, /^ {4}if: always\(\) && \(github\.event_name != 'push' \|\| !github\.event\.deleted\)$/m);
+  assert.match(agregado, /^ {4}needs: \[qualidade-python, verificacoes\]$/m);
+  assert.match(agregado, /^ {4}permissions:\n {6}actions: read\n {6}contents: read$/m);
+  assert.match(agregado, /gh api --paginate --slurp[\s\S]*\/\$GITHUB_RUN_ID\/attempts\/\$GITHUB_RUN_ATTEMPT\/jobs/);
+  assert.match(agregado, /shell: bash\n[\s\S]*node scripts\/verificar-evidencia-ci\.js --matriz/);
+});

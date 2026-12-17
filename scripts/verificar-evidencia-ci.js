@@ -85,6 +85,22 @@ function verificarJobs(jobs, nomes, execucao) {
   return resultado('verificada');
 }
 
+export function verificarMatrizCI(paginas, id, tentativa) {
+  const execucao = { id, tentativa };
+  if (!identidade(execucao, 'id') || !Array.isArray(paginas) || !paginas.length
+    || paginas.some((pagina) => !Array.isArray(pagina?.jobs))) {
+    return resultado('indisponivel', 'consulta_de_jobs_invalida');
+  }
+  const jobs = paginas.flatMap((pagina) => pagina.jobs).map((job) => ({
+    nome: job?.name,
+    execucao: job?.run_id,
+    tentativa: job?.run_attempt,
+    status: job?.status,
+    conclusion: job?.conclusion,
+  }));
+  return verificarJobs(jobs, JOBS_PRINCIPAIS, execucao);
+}
+
 export function verificarEvidenciaCI(candidato, consulta) {
   const ref = referenciaExecucaoCI(candidato?.ref);
   const nomes = candidato?.jobs;
@@ -117,6 +133,10 @@ function lerJson(arquivo) {
 }
 
 function principal(argumentos) {
+  if (argumentos[0] === '--matriz' && argumentos.length === 4) {
+    const [, arquivo, execucao, tentativa] = argumentos;
+    return verificarMatrizCI(lerJson(arquivo), execucao, Number(tentativa));
+  }
   if (argumentos.length !== 2) return resultado('indisponivel', 'esperados_candidato_e_consulta');
   const candidato = lerJson(argumentos[0]);
   if (candidato === undefined) return resultado('indisponivel', 'candidato_ilegivel');

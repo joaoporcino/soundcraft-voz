@@ -65,6 +65,12 @@ O [workflow](../../../.github/workflows/ci.yml) usa checkout com histórico comp
 
 O relatório identifica as revisões usadas, a ponta do PR e, quando consultado, o commit da branch padrão. Commits referenciados por tags anotadas são resolvidos antes do diff. Um objeto ausente ou checkout raso pode acionar busca em `origin`. Históricos ainda incompletos, revisões inconsistentes e ancestrais comuns ausentes ou ambíguos resultam em erro operacional.
 
+### Check agregado para merge
+
+`Qualidade obrigatória (Node e Python)` é o resultado do GitHub Actions exigido para merge por PR em `main`. O job aguarda as duas matrizes mesmo quando uma dependência falha. Ele consulta todas as páginas de jobs da tentativa atual, com permissão de leitura de Actions. Exige exatamente um job concluído como `success` para cada combinação de Node e Python com Ubuntu e Windows. Job ausente, duplicado, pulado, neutro, cancelado ou com falha impede o sucesso do agregado, assim como consulta indisponível ou inconsistente.
+
+O agregador reutiliza o critério de sucesso do [verificador de evidências](../../../scripts/verificar-evidencia-ci.js). Ao recuperar uma tentativa parcial, use **Re-run all jobs** para produzir os quatro resultados na mesma tentativa. O ruleset de `main` exige PR e vincula o nome do check à integração GitHub Actions.
+
 As entregas que optam pela checagem têm `rastreabilidade` em `docs/estado/estado.json`. Cada critério possui `id`, `secao` (`caminho.md#ancora`), `codigo` (lista de caminhos) e `testes`. A referência padrão `{arquivo, cenario}` usa o nome exato de um teste `node:test`. Uma referência Python acrescenta `executor: "pytest"`. O formato e as referências são verificados por `estado:check`.
 
 O script seleciona critérios cujo arquivo de seção, código ou teste foi afetado, ou todos os critérios registrados quando o arquivo de estado muda. Verifica a existência da seção e do código vinculado e executa os cenários nomeados. Cenário ausente, pulado, marcado como pendente ou que falha deixa evidência insuficiente. No sentido inverso, código alterado de uma entrega com a lista `rastreabilidade` declarada que não aparece em nenhum critério dessa entrega é reportado como `sem_rastro`.
