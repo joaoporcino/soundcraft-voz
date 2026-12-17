@@ -13,7 +13,12 @@ if (!npm || (args.length > 0 && (args.length !== 1 || args[0] !== "--ci"))) {
     ["run", "aderencia:check", "--", "--todos", ...args],
     ["test"],
   ]) {
-    const resultado = spawnSync(process.execPath, [npm, ...comando], { stdio: "inherit" });
+    const env = { ...process.env };
+    delete env.SOUNDCRAFT_RESUMO_ADERENCIA;
+    if (comando[1] === "aderencia:check" && args.includes("--ci") && env.GITHUB_STEP_SUMMARY) {
+      env.SOUNDCRAFT_RESUMO_ADERENCIA = env.GITHUB_STEP_SUMMARY;
+    }
+    const resultado = spawnSync(process.execPath, [npm, ...comando], { stdio: "inherit", env });
     if (resultado.error || resultado.status !== 0) {
       if (resultado.status === null) console.error("Não foi possível concluir npm " + comando.join(" "));
       process.exitCode = resultado.status ?? 2;

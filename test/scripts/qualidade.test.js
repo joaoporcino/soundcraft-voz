@@ -53,11 +53,34 @@ test("workflow executa aderência Node e Pytest em jobs da mesma revisão do eve
   const workflow = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8").replaceAll("\r\n", "\n");
   const python = /^ {2}qualidade-python:\n([\s\S]*?)(?=^ {2}verificacoes:)/m.exec(workflow)?.[1];
   const node = /^ {2}verificacoes:\n([\s\S]*)/m.exec(workflow)?.[1];
+  assert.match(workflow, /^permissions:\n {2}contents: read\n\njobs:/m);
   for (const job of [python, node]) {
     assert.match(job, /os: \[ubuntu-latest, windows-latest\]/);
-    assert.match(job, /uses: actions\/checkout@/);
+    assert.match(job, /uses: actions\/checkout@v6\n/);
+    assert.match(job, /uses: actions\/setup-node@v6\n/);
+    assert.match(job, /node-version: 22\n/);
     assert.doesNotMatch(job, /^\s*ref:/m);
   }
+  assert.match(python, /name: Qualidade Python\n/);
+  assert.match(node, /name: Testes, lint, documentação e estado\n/);
+  assert.match(python, /uses: actions\/setup-python@v6\n/);
+  assert.match(python, /python-version: "3\.12"\n/);
   assert.match(python, /npm run qualidade:python -- --ci/);
-  assert.match(node, /npm run qualidade -- --ci/);
+  assert.match(node, /run: npm ci\n[\s\S]*run: npm audit --audit-level=high\n[\s\S]*run: npm run qualidade -- --ci/);
+
+  for (const [job, etapas] of [
+    [python, ["checkout", "setup-python", "setup-node", "install", "quality"]],
+    [node, ["checkout", "setup-node", "install", "audit", "quality"]],
+  ]) {
+    const resumo = job.split(/- name: Resumo do job (?:Python|Node)\n/)[1];
+    assert.match(resumo, /if: always\(\)\n\s*shell: pwsh/);
+    assert.match(resumo, /matrix\.os/);
+    assert.match(resumo, /job\.status/);
+    assert.match(resumo, /\$env:GITHUB_SHA/);
+    assert.match(resumo, /Add-Content -LiteralPath \$env:GITHUB_STEP_SUMMARY/);
+    for (const etapa of etapas) {
+      assert.ok(job.includes(`- id: ${etapa}\n`));
+      assert.ok(resumo.includes(`steps.${etapa}.outcome || 'não executado'`));
+    }
+  }
 });

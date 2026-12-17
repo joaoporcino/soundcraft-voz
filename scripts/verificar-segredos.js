@@ -21,46 +21,65 @@ export const REGRAS = [
 ];
 
 const arquivoEnv = (nome) => /^\.env(?:\..+)?$/.test(nome) && nome !== ".env.example";
+class ErroNaVarredura extends Error {}
+
+function caminhoSeguro(arquivo) {
+  if (REGRAS.some(({ padrao }) => padrao.test(arquivo))) return "[caminho com padrão de segredo ocultado]";
+  return arquivo.replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, (caractere) =>
+    "\\u" + caractere.codePointAt(0).toString(16).padStart(4, "0"));
+}
 
 function arquivosDoRepositorio(raiz) {
-  const saida = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"], {
-    cwd: raiz, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024,
-  });
+  let saida;
+  try {
+    saida = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"], {
+      cwd: raiz, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024,
+    });
+  } catch {
+    throw new ErroNaVarredura("Não foi possível listar os arquivos com Git.");
+  }
   return [...new Set(saida.split("\0").filter(Boolean))].sort();
 }
 
 /** Achados `{ arquivo, linha, regra }`, sem o valor encontrado. */
-export function verificarSegredos(raiz = process.cwd()) {
+export function verificarSegredos(raiz = process.cwd(), { ler = readFileSync } = {}) {
   const achados = [];
   for (const arquivo of arquivosDoRepositorio(raiz)) {
-    if (arquivoEnv(basename(arquivo))) achados.push({ arquivo, linha: 0, regra: "arquivo_env" });
+    const rotulo = caminhoSeguro(arquivo);
     const caminho = join(raiz, arquivo);
     let conteudo;
     try {
-      if (statSync(caminho).size > LIMITE_BYTES) continue;
-      conteudo = readFileSync(caminho);
-    } catch { continue; } // removido da árvore de trabalho
-    if (conteudo.includes(0)) continue;
+      if (statSync(caminho).size <= LIMITE_BYTES) conteudo = ler(caminho);
+    } catch (erro) {
+      if (erro?.code === "ENOENT") continue;
+      throw new ErroNaVarredura(`Não foi possível ler ${rotulo}.`);
+    }
+    if (arquivoEnv(basename(arquivo))) achados.push({ arquivo: rotulo, linha: 0, regra: "arquivo_env" });
+    if (!conteudo || conteudo.length > LIMITE_BYTES || conteudo.includes(0)) continue;
     for (const [indice, linha] of conteudo.toString("utf8").split(/\r?\n/).entries()) {
       if (linha.includes(MARCA_FICTICIO)) continue;
       for (const { id, padrao } of REGRAS) {
-        if (padrao.test(linha)) achados.push({ arquivo, linha: indice + 1, regra: id });
+        if (padrao.test(linha)) achados.push({ arquivo: rotulo, linha: indice + 1, regra: id });
       }
     }
   }
   return achados;
 }
 
-export function principal(raiz = process.cwd()) {
-  const achados = verificarSegredos(raiz);
-  for (const { arquivo, linha, regra } of achados) console.error(`${arquivo}${linha ? `:${linha}` : ""}: possível segredo (${regra})`);
+export function principal(raiz = process.cwd(), opcoes) {
+  let achados;
+  try {
+    achados = verificarSegredos(raiz, opcoes);
+  } catch (erro) {
+    const detalhe = erro instanceof ErroNaVarredura ? erro.message : "Não foi possível concluir a operação.";
+    console.error(`Erro na varredura de segredos: ${detalhe}`);
+    return 2;
+  }
+  for (const { arquivo, linha, regra } of achados) console.error(`Possível segredo (${regra}) em ${arquivo}${linha ? `:${linha}` : ""}`);
   if (!achados.length) console.log("Segredos: nenhum padrão conhecido encontrado.");
   return achados.length ? 1 : 0;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  try { process.exitCode = principal(); } catch (erro) {
-    console.error(`Erro na varredura de segredos: ${erro.message}`);
-    process.exitCode = 2;
-  }
+  process.exitCode = principal();
 }

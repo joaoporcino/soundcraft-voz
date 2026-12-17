@@ -1,12 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync, realpathSync, statSync } from "node:fs";
+import { appendFileSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
-import { run } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { criarTransporteJev } from "../src/integracoes/adapters/jev-transporte.js";
 import { compararCI, git, listarAlterados } from "./comparar-revisoes-aderencia.js";
 import { ARQUIVO_ESTADO as ESTADO, inventariarRastreabilidade, lerEntregas } from "./inventario-rastreabilidade.js";
 import { secao as secaoMarkdown } from "./markdown.js";
+import { diagnosticarCenario, TIPOS_FALHA } from "./diagnostico-cenario.js";
 
 const AJUDA = "Uso: node scripts/verificar-aderencia.js [--base REV | --ci] [--todos] [--jev-local PORTA] [--json] [--help]";
 const LIMITE_JEV = 65_536;
@@ -33,37 +33,34 @@ function secao(raiz, referencia) {
   try { return secaoMarkdown(readFileSync(caminho, "utf8"), ancora); } catch { return null; }
 }
 
-async function executarCenario(arquivo, nome) {
-  const literal = nome.replace(/[.*+?^{}$()|[\]\\]/g, "\\$&");
-  const eventos = run({ files: [arquivo], testNamePatterns: [new RegExp(`^${literal}$`)] });
-  let aprovados = 0;
-  let falhou = false;
-  for await (const { type, data } of eventos) {
-    if (type !== "test:pass" && type !== "test:fail") continue;
-    if (data.skip || data.todo) continue;
-    if (type === "test:fail") falhou = true;
-    else if (data.name === nome) aprovados += 1;
-  }
-  process.stdout.write(JSON.stringify(falhou ? "falhou" : aprovados === 1 ? "passou" : "ausente"));
-  return 0;
-}
-
 function executarTeste(raiz, teste) {
   const arquivo = arquivoDoProjeto(raiz, teste.arquivo);
-  if (!arquivo) return "ausente";
-  if (teste.executor === "pytest") return DELEGADO_PYTHON;
+  if (!arquivo) return { estado: "ausente", primeira_falha: { tipo: "ausente" } };
+  if (teste.executor === "pytest") return { estado: DELEGADO_PYTHON };
   const ambiente = { ...process.env };
   for (const nome of Object.keys(ambiente)) {
-    if (["NODE_TEST_CONTEXT", "TYPESAFE_API_KEY", "JEV_API_KEY"].includes(nome.toUpperCase())) delete ambiente[nome];
+    if (["NODE_TEST_CONTEXT", "TYPESAFE_API_KEY", "JEV_API_KEY", "GITHUB_STEP_SUMMARY",
+      "SOUNDCRAFT_RESUMO_ADERENCIA"].includes(nome.toUpperCase())) delete ambiente[nome];
   }
+  const inicio = performance.now();
   const resultado = spawnSync(process.execPath, [fileURLToPath(import.meta.url), "--executar-cenario", arquivo, teste.cenario], {
     cwd: raiz, env: ambiente, encoding: "utf8", timeout: 120_000, maxBuffer: 4 * 1024 * 1024,
   });
-  if (resultado.error || resultado.status !== 0) return "falhou";
+  const metadados = { duracao_ms: Math.round(performance.now() - inicio), versao_node: process.version };
+  const falhaOperacional = { ...metadados, estado: "falhou", primeira_falha: { tipo: "falha_processo" }, erro_operacional: true };
+  if (resultado.error?.code === "ETIMEDOUT") return { ...metadados, estado: "falhou", primeira_falha: { tipo: "prazo_excedido" } };
+  if (resultado.signal && !resultado.error) return { ...metadados, estado: "falhou", primeira_falha: { tipo: "cancelado" } };
+  if (resultado.error || resultado.status !== 0) return falhaOperacional;
   try {
-    const estado = JSON.parse(resultado.stdout);
-    return ["passou", "ausente"].includes(estado) ? estado : "falhou";
-  } catch { return "falhou"; }
+    const { estado, primeira_falha: falha, ocorrencias } = JSON.parse(resultado.stdout);
+    if (estado === "passou" && falha === undefined) return { estado, ...metadados };
+    if (!["ausente", "falhou"].includes(estado) || !TIPOS_FALHA.has(falha?.tipo)) return falhaOperacional;
+    const { tipo, linha } = falha;
+    return {
+      estado, ...metadados, primeira_falha: { tipo, ...(Number.isSafeInteger(linha) && linha > 0 ? { linha } : {}) },
+      ...(Number.isSafeInteger(ocorrencias) && ocorrencias > 1 ? { ocorrencias } : {}),
+    };
+  } catch { return falhaOperacional; }
 }
 
 function estadoDoCriterio(raiz, trecho, codigo, testes) {
@@ -152,11 +149,12 @@ export async function verificar({ raiz = process.cwd(), base, porta, todos = fal
       const arquivoSecao = item.secao.split("#")[0];
       if (!todos && ![ESTADO, arquivoSecao, ...item.codigo, ...item.testes.map((t) => t.arquivo)].some((p) => alterados.has(p))) continue;
       const trecho = secao(raiz, item.secao);
-      const testes = item.testes.map((t) => ({ ...t, estado: executarTeste(raiz, t) }));
-      for (const teste of testes) {
-        if (teste.estado === "passou" || teste.estado === DELEGADO_PYTHON) continue;
+      const testes = item.testes.map((t) => ({ ...t, ...executarTeste(raiz, t) }));
+      for (const { arquivo, cenario, executor, estado } of testes) {
+        if (estado === "passou" || estado === DELEGADO_PYTHON) continue;
         inventario.lacunas.push({
-          tipo: "cenario_sem_execucao_valida", ...teste, entrega: entrega.id, criterio: item.id,
+          tipo: "cenario_sem_execucao_valida", arquivo, cenario, estado,
+          ...(executor === undefined ? {} : { executor }), entrega: entrega.id, criterio: item.id,
         });
       }
       const criterio = {
@@ -167,10 +165,12 @@ export async function verificar({ raiz = process.cwd(), base, porta, todos = fal
       criterios.push(criterio);
     }
   }
+  const operacional = criterios.some(({ testes }) => testes.some((teste) => teste.erro_operacional));
   const pendencias = novasTolerancias || orfa || semRastro.length > 0 || criterios.some((c) => c.estado === "evidencia_insuficiente");
   return {
     formato: "soundcraft.aderencia.v1", base: sha, arquivos_alterados: [...alterados],
-    ...(ambienteCI ? { ci } : {}), estado: pendencias ? "pendencias" : "ok",
+    ...(ambienteCI ? { ci } : {}), ...(operacional ? { erro_operacional: true } : {}),
+    estado: pendencias ? "pendencias" : "ok",
     criterios, sem_rastro: semRastro, inventario, tolerancias_fronteiras: tolerancias,
   };
 }
@@ -196,6 +196,26 @@ export async function principal(args = process.argv.slice(2)) {
     throw new Error(`Opção desconhecida: ${arg}`);
   }
   const relatorio = await verificar({ base, porta, todos, ambienteCI });
+  if (ambienteCI?.SOUNDCRAFT_RESUMO_ADERENCIA) {
+    const estados = Object.groupBy(relatorio.criterios, ({ estado }) => estado);
+    const tipos = relatorio.criterios.flatMap(({ testes }) =>
+      testes.flatMap(({ primeira_falha }) => primeira_falha ? [primeira_falha.tipo] : []));
+    appendFileSync(ambienteCI.SOUNDCRAFT_RESUMO_ADERENCIA, [
+      "", "### Aderência Node", "", "Sistema " + process.platform,
+      "Revisão testada " + relatorio.ci.testada, "Base " + (relatorio.base ?? "árvore vazia"),
+      "Resultado **" + relatorio.estado + "**", "",
+      ...Object.entries(estados).map(([estado, itens]) => "- " + estado + ": " + itens.length),
+      ...Object.entries(Object.groupBy(tipos, (tipo) => tipo)).map(([tipo, itens]) => "- " + tipo + ": " + itens.length),
+      "",
+    ].join("\n"), "utf8");
+  }
+  for (const c of relatorio.criterios) {
+    for (const t of c.testes) {
+      if (!t.primeira_falha) continue;
+      const ocorrencias = t.ocorrencias > 1 ? " (duplicado, " + t.ocorrencias + " ocorrências)" : "";
+      console.error(t.arquivo + ":" + (t.primeira_falha.linha ?? "?") + " " + t.cenario + " — " + t.primeira_falha.tipo + ocorrencias);
+    }
+  }
   if (json) console.log(JSON.stringify(relatorio));
   else {
     console.log(`Aderência: ${relatorio.estado} (base ${relatorio.base ?? "árvore vazia"})`);
@@ -232,12 +252,14 @@ export async function principal(args = process.argv.slice(2)) {
     }
     for (const item of mudancas.criterios) console.log(`  Critério ${item.tipo}: ${item.entrega}/${item.id}`);
   }
-  return relatorio.estado === "ok" ? 0 : 1;
+  return relatorio.erro_operacional ? 2 : relatorio.estado === "ok" ? 0 : 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const [modo, arquivo, nome] = process.argv.slice(2);
-  const execucao = modo === "--executar-cenario" ? executarCenario(arquivo, nome) : principal();
+  const execucao = modo === "--executar-cenario"
+    ? diagnosticarCenario(arquivo, nome).then((resultado) => { process.stdout.write(JSON.stringify(resultado)); return 0; })
+    : principal();
   execucao.then((codigo) => { process.exitCode = codigo; }).catch((erro) => {
     console.error(`Erro de aderência: ${erro.message}`);
     process.exitCode = 2;

@@ -2,7 +2,7 @@
 nome: "Soundcraft por voz — reconstrução"
 resumo: "Entrada para especificações da reconstrução e referência ao sistema anterior."
 status: "em_construcao"
-ultima_alteracao: "2026-12-16"
+ultima_alteracao: "2026-12-17"
 links_referencia: ["AGENTS.md", "docs/arquitetura.md", "docs/plano-de-execucao.md", "docs/README.md", "https://github.com/joaoporcino/soundcraft-voz/blob/sistema-anterior-final/sistema-anterior/README.md"]
 ---
 # Soundcraft por voz
@@ -28,4 +28,4 @@ Consulte `npm run planejamento` para identificar o marco atual, os aceites e as 
 
 Consulte `git config --show-origin --get core.hooksPath` e preserve hooks existentes. Para ativar somente neste clone sem configuração anterior, rode `git config --local core.hooksPath .githooks`. Para reverter essa ativação, use `git config --local --unset core.hooksPath`.
 
-O pre-commit roda a verificação rápida e recusa insumos de qualidade que ficaram fora do índice. O pre-push exige que a revisão enviada corresponda ao HEAD e que os insumos de qualidade estejam limpos. A validação Python roda separadamente. O CI continua obrigatório mesmo sem hooks.
+Os dois hooks usam o mesmo inventário de insumos Node e Python. Ele abrange fontes, testes, scripts, documentação, dependências versionadas e configurações operacionais. O pre-commit roda a verificação rápida e recusa insumos fora do índice. O pre-push exige a revisão de HEAD e insumos limpos antes da qualidade Node. `npm run qualidade:python` roda separadamente. O CI valida as mudanças independentemente da ativação dos hooks.

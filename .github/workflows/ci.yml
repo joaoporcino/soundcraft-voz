@@ -17,15 +17,48 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - id: checkout
+        uses: actions/checkout@v6
+      - id: setup-python
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - uses: actions/setup-node@v4
+      - id: setup-node
+        uses: actions/setup-node@v6
         with:
           node-version: 22
-      - run: python -m pip install -r requirements-dev.txt
-      - run: npm run qualidade:python -- --ci
+          package-manager-cache: false
+      - id: install
+        run: python -m pip install -r requirements-dev.txt
+      - id: quality
+        run: npm run qualidade:python -- --ci
+      - name: Resumo do job Python
+        if: always()
+        shell: pwsh
+        env:
+          MATRIX_OS: ${{ matrix.os }}
+          JOB_RESULT: ${{ job.status }}
+          CHECKOUT_RESULT: ${{ steps.checkout.outcome || 'não executado' }}
+          SETUP_PYTHON_RESULT: ${{ steps.setup-python.outcome || 'não executado' }}
+          SETUP_NODE_RESULT: ${{ steps.setup-node.outcome || 'não executado' }}
+          INSTALL_RESULT: ${{ steps.install.outcome || 'não executado' }}
+          QUALITY_RESULT: ${{ steps.quality.outcome || 'não executado' }}
+        run: |
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Value @(
+            ''
+            "## CI Python em $env:MATRIX_OS"
+            ''
+            "SHA do evento $env:GITHUB_SHA"
+            ''
+            '| Etapa | Resultado |'
+            '| --- | --- |'
+            "| Job | $env:JOB_RESULT |"
+            "| Checkout | $env:CHECKOUT_RESULT |"
+            "| Configuração Python | $env:SETUP_PYTHON_RESULT |"
+            "| Configuração Node | $env:SETUP_NODE_RESULT |"
+            "| Instalação | $env:INSTALL_RESULT |"
+            "| Qualidade Python | $env:QUALITY_RESULT |"
+          )
 
   verificacoes:
     name: Testes, lint, documentação e estado
@@ -36,13 +69,47 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - id: checkout
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - id: setup-node
+        uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npm audit --audit-level=high
-      - run: npm run qualidade -- --ci
+      - id: install
+        run: npm ci
+      - id: audit
+        run: npm audit --audit-level=high
+      - id: quality
+        run: npm run qualidade -- --ci
+      - name: Resumo do job Node
+        if: always()
+        shell: pwsh
+        env:
+          MATRIX_OS: ${{ matrix.os }}
+          JOB_RESULT: ${{ job.status }}
+          CHECKOUT_RESULT: ${{ steps.checkout.outcome || 'não executado' }}
+          SETUP_NODE_RESULT: ${{ steps.setup-node.outcome || 'não executado' }}
+          INSTALL_RESULT: ${{ steps.install.outcome || 'não executado' }}
+          AUDIT_RESULT: ${{ steps.audit.outcome || 'não executado' }}
+          QUALITY_RESULT: ${{ steps.quality.outcome || 'não executado' }}
+          EVENT_BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'indisponível' }}
+        run: |
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Value @(
+            ''
+            "## CI Node em $env:MATRIX_OS"
+            ''
+            "SHA do evento $env:GITHUB_SHA"
+            "Base informada pelo evento $env:EVENT_BASE"
+            ''
+            '| Etapa | Resultado |'
+            '| --- | --- |'
+            "| Job | $env:JOB_RESULT |"
+            "| Checkout | $env:CHECKOUT_RESULT |"
+            "| Configuração Node | $env:SETUP_NODE_RESULT |"
+            "| Instalação limpa | $env:INSTALL_RESULT |"
+            "| Auditoria | $env:AUDIT_RESULT |"
+            "| Qualidade Node | $env:QUALITY_RESULT |"
+          )

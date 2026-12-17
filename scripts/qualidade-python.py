@@ -153,7 +153,11 @@ def executar(raiz, ci):
         os.environ.pop("PYTEST_ADDOPTS", None)
         os.environ.pop("PYTEST_PLUGINS", None)
         os.environ["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
-        testes = pytest.main(["--rootdir", str(raiz), "-o", "addopts=", *arquivos["pytest"]], plugins=[prova])
+        testes = pytest.main(
+            ["--rootdir", str(raiz), "-o", "addopts=", "--capture=fd", "--tb=no",
+             "--show-capture=no", "--no-summary", "-rN", *arquivos["pytest"]],
+            plugins=[prova],
+        )
     cenarios = [{"nodeid": nodeid, "estado": prova.estado(nodeid)} for nodeid in esperados]
     operacional = lint.returncode not in {0, 1} or testes in {
         pytest.ExitCode.INTERNAL_ERROR, pytest.ExitCode.USAGE_ERROR,

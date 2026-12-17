@@ -81,6 +81,18 @@ test('evidência do Soundcraft exige as quatro combinações mesmo com lista can
   assert.deepEqual(verificarEvidenciaCI(candidato, { ...consulta, jobs: consulta.jobs.slice(0, 1) }), {
     estado: 'recusada', motivo: 'job_ausente', job: JOBS[1],
   });
+  for (const job of JOBS) {
+    const ausente = consulta.jobs.filter(({ nome }) => nome !== job);
+    assert.deepEqual(verificarEvidenciaCI(candidato, { ...consulta, jobs: ausente }), {
+      estado: 'recusada', motivo: 'job_ausente', job,
+    });
+    for (const conclusion of ['skipped', 'neutral', 'failure']) {
+      const jobs = consulta.jobs.map((item) => item.nome === job ? { ...item, conclusion } : item);
+      assert.deepEqual(verificarEvidenciaCI(candidato, { ...consulta, jobs }), {
+        estado: 'recusada', motivo: 'job_sem_sucesso', job,
+      });
+    }
+  }
   assert.deepEqual(verificarEvidenciaCI(candidato, consulta), { estado: 'verificada' });
 });
 

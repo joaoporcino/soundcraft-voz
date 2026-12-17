@@ -2,7 +2,7 @@
 nome: "Entregas"
 resumo: "Todas as entregas com nível, evidências, limitações e próximos passos, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-16"
+ultima_alteracao: "2026-12-17"
 links_referencia: ["estado.json","README.md","../plano-de-execucao.md"]
 ---
 
@@ -1496,9 +1496,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** simulado / proximo
 - **Depende de:** INFRA-ESTADO, JEV-TRANSPORTE
 - **Especificação:** [docs/especificacoes/infra/aderencia.md](../especificacoes/infra/aderencia.md)
-- **Código:** [scripts/verificar-aderencia.js](../../scripts/verificar-aderencia.js), [scripts/comparar-revisoes-aderencia.js](../../scripts/comparar-revisoes-aderencia.js), [scripts/inventario-rastreabilidade.js](../../scripts/inventario-rastreabilidade.js), [scripts/qualidade-python.py](../../scripts/qualidade-python.py)
+- **Código:** [scripts/verificar-aderencia.js](../../scripts/verificar-aderencia.js), [scripts/comparar-revisoes-aderencia.js](../../scripts/comparar-revisoes-aderencia.js), [scripts/inventario-rastreabilidade.js](../../scripts/inventario-rastreabilidade.js), [scripts/qualidade-python.py](../../scripts/qualidade-python.py), [scripts/diagnostico-cenario.js](../../scripts/diagnostico-cenario.js)
 - **Testes:** [test/scripts/verificar-aderencia.test.js](../../test/scripts/verificar-aderencia.test.js), [test/scripts/estado.test.js](../../test/scripts/estado.test.js), [test/scripts/test_qualidade_python.py](../../test/scripts/test_qualidade_python.py)
-- **Critérios rastreados:** [INVENTARIO-COMPARATIVO](../especificacoes/infra/aderencia.md#invent%C3%A1rio-comparativo-de-rastreabilidade), [ADERENCIA-CHECKOUT-LIMPO](../especificacoes/infra/aderencia.md#comportamento-e-integra%C3%A7%C3%B5es), [PARECER-REFERENCIADO](../especificacoes/infra/aderencia.md#revis%C3%A3o-consultiva), [REVISOES-POR-EVENTO](../especificacoes/infra/aderencia.md#revis%C3%B5es-por-evento-no-ci), [ADERENCIA-POR-LINGUAGEM](../especificacoes/infra/aderencia.md#cen%C3%A1rios-por-linguagem)
+- **Critérios rastreados:** [INVENTARIO-COMPARATIVO](../especificacoes/infra/aderencia.md#invent%C3%A1rio-comparativo-de-rastreabilidade), [ADERENCIA-CHECKOUT-LIMPO](../especificacoes/infra/aderencia.md#comportamento-e-integra%C3%A7%C3%B5es), [PARECER-REFERENCIADO](../especificacoes/infra/aderencia.md#revis%C3%A3o-consultiva), [REVISOES-POR-EVENTO](../especificacoes/infra/aderencia.md#revis%C3%B5es-por-evento-no-ci), [ADERENCIA-POR-LINGUAGEM](../especificacoes/infra/aderencia.md#cen%C3%A1rios-por-linguagem), [DIAGNOSTICO-SEGURO-NODE](../especificacoes/infra/aderencia.md#diagn%C3%B3stico-de-cen%C3%A1rios-node)
 - **Evidências:**
   - 2026-12-08 — teste_local: Fixtures exercitam catálogo próprio, registro comum e ausência do cenário, com pareceres rotulados no Jev local. Detectam arquivo sem vínculo, cenário pulado ou com falha e retorno sem parecer por resposta inválida ou limite de contexto. (`test/scripts/verificar-aderencia.test.js`)
   - 2026-12-08 — teste_local: O comando encontrou DESPACHO-COMUM na comparação desde fc87c66 e executou o cenário de integração do ajuste de retorno, com saída local 0. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
@@ -1508,6 +1508,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-16 — teste_local: S2 comparou caminhos e vínculos por entrega e critério. As fixtures cobriram checkout limpo, perda de vínculo, troca balanceada, renomeação, exclusão com e sem referência órfã, mudança de seção e base inválida. (`test/scripts/verificar-aderencia.test.js`)
   - 2026-12-16 — teste_local: S5 vinculou cenários do piloto e conferiu na coleta pytest as variantes exatas dos diagnósticos USB e dos workers locais. As fixtures distinguiram ausência, duplicidade, testes pulados, falha do teardown e SHA incompatível. (`test/scripts/test_qualidade_python.py`)
   - 2026-12-16 — teste_local: Com saída redirecionada no Windows, a primeira rodada falhou com WinError 6 ao herdar stdin nas três fixtures Git. Com entrada nula nos subprocessos, a mesma execução aprovou os 48 testes Python e os 10 cenários declarados. (`test/scripts/test_qualidade_python.py`)
+  - 2026-12-17 — teste_local: S6 separou diagnósticos de cenário e falhas operacionais. As fixtures verificaram tipos, primeira falha, duração e versão e conferiram ausência do valor fictício em ambos os canais. (`test/scripts/verificar-aderencia.test.js`)
 - **Limitações:**
   - O modo Jev aceita somente endpoint de simulação em loopback.
   - O modo comparativo registra cobertura atual e mudanças de vínculos. A validade de execução só é conhecida para cenários selecionados na revisão candidata.
@@ -1535,7 +1536,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** simulado / proximo
 - **Especificação:** [docs/especificacoes/verificacao-documental.md](../especificacoes/verificacao-documental.md), [docs/especificacoes/infra/aderencia.md](../especificacoes/infra/aderencia.md)
 - **Código:** [.github/workflows/ci.yml](../../.github/workflows/ci.yml), [requirements-dev.txt](../../requirements-dev.txt), [scripts/qualidade.js](../../scripts/qualidade.js)
-- **Testes:** [test/integracoes/test_whisper_worker.py](../../test/integracoes/test_whisper_worker.py), [test/scripts/hooks-qualidade.test.js](../../test/scripts/hooks-qualidade.test.js), [test/scripts/qualidade.test.js](../../test/scripts/qualidade.test.js)
+- **Testes:** [test/integracoes/test_whisper_worker.py](../../test/integracoes/test_whisper_worker.py), [test/scripts/hooks-qualidade.test.js](../../test/scripts/hooks-qualidade.test.js), [test/scripts/qualidade.test.js](../../test/scripts/qualidade.test.js), [test/scripts/verificar-aderencia.test.js](../../test/scripts/verificar-aderencia.test.js)
 - **Critérios rastreados:** [QUALIDADE-CI-POR-EVENTO](../especificacoes/infra/aderencia.md#revis%C3%B5es-por-evento-no-ci), [EVIDENCIA-MESMO-COMMIT-POR-JOB](../especificacoes/infra/aderencia.md#cen%C3%A1rios-por-linguagem)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
@@ -1543,6 +1544,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-30 — ci: CI em Windows e Linux no commit 36efa13 da branch estrutura-controle, com lint, docs:check, docs:map:check, estado:check e npm test ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46430654376))
   - 2026-12-16 — teste_local: Workflow conferido com histórico completo no job Node. O teste do orquestrador comprovou uma única chamada à aderência com o modo CI e interrupção da sequência em falha. (`test/scripts/qualidade.test.js`)
   - 2026-12-16 — teste_local: Os jobs usam o checkout padrão do evento. Os testes locais exercitaram a checagem de SHA do job Python e o relatório que identifica a revisão da evidência. (`test/scripts/qualidade.test.js`)
+  - 2026-12-17 — teste_local: S6 verificou o workflow com as ações v6 e o resumo da revisão testada, da base e da aderência em fixture de CI. No Windows, a instalação limpa passou e npm audit reportou zero vulnerabilidades. (`test/scripts/qualidade.test.js`)
 - **Critério de promoção:** Observar no GitHub Actions os SHAs selecionados e a execução Node e Python em Windows e Linux na revisão candidata.
 - **Próximo passo:** Confirmar as execuções por evento no GitHub Actions e registrar links e SHAs da revisão testada.
 
@@ -1581,7 +1583,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Verificador de estado e vistas geradas
 - **Nível/andamento:** ci / proximo
 - **Especificação:** [docs/estado/README.md](README.md), [README.md](../../README.md), [docs/especificacoes/infra/aderencia.md](../especificacoes/infra/aderencia.md)
-- **Código:** [scripts/estado.js](../../scripts/estado.js), [scripts/verificar-evidencia-ci.js](../../scripts/verificar-evidencia-ci.js), [package.json](../../package.json), [.githooks/pre-commit](../../.githooks/pre-commit), [.githooks/pre-push](../../.githooks/pre-push), [.gitattributes](../../.gitattributes)
+- **Código:** [scripts/estado.js](../../scripts/estado.js), [scripts/verificar-evidencia-ci.js](../../scripts/verificar-evidencia-ci.js), [package.json](../../package.json), [.githooks/pre-commit](../../.githooks/pre-commit), [.githooks/pre-push](../../.githooks/pre-push), [.gitattributes](../../.gitattributes), [.githooks/insumos-qualidade.sh](../../.githooks/insumos-qualidade.sh)
 - **Testes:** [test/scripts/estado.test.js](../../test/scripts/estado.test.js), [test/scripts/verificar-evidencia-ci.test.js](../../test/scripts/verificar-evidencia-ci.test.js), [test/scripts/hooks-qualidade.test.js](../../test/scripts/hooks-qualidade.test.js), [test/scripts/qualidade.test.js](../../test/scripts/qualidade.test.js)
 - **Critérios rastreados:** [EVIDENCIA-CI-POR-REVISAO](README.md#confer%C3%AAncia-de-nova-evid%C3%AAncia-de-ci), [REFERENCIA-DE-CODIGO-EXISTENTE](../especificacoes/infra/aderencia.md#invent%C3%A1rio-comparativo-de-rastreabilidade), [ACEITE-DE-MARCO](README.md#planejamento-e-aceite-de-marcos), [PENDENCIAS-E-PRIORIDADE](README.md#planejamento-e-aceite-de-marcos), [HOOKS-DE-QUALIDADE](../../README.md#hooks-opcionais), [DIAGNOSTICO-SEM-GRAVACAO](README.md#planejamento-e-aceite-de-marcos), [PROXIMOS-PASSOS-DO-MARCO-ATUAL](README.md#planejamento-e-aceite-de-marcos), [COMANDO-QUALIDADE-CI](../especificacoes/infra/aderencia.md#revis%C3%B5es-por-evento-no-ci), [REFERENCIA-EXATA-POR-EXECUTOR](../especificacoes/infra/aderencia.md#cen%C3%A1rios-por-linguagem)
 - **Evidências:**
@@ -1598,6 +1600,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-16 — teste_local: A validação aceita rastreabilidade ausente ou vazia e preserva o erro de caminho referenciado inexistente nos dois casos. (`test/scripts/estado.test.js`)
   - 2026-12-16 — teste_local: Consultas simuladas verificaram push, PR e fork. Execução vermelha, checkout divergente, job ausente e consulta indisponível não comprovaram a revisão candidata. O estado preservou as evidências históricas. (`test/scripts/verificar-evidencia-ci.test.js`)
   - 2026-12-16 — teste_local: O estado validou referências explícitas pytest e preservou as referências Node anteriores. A mesma prova pode ser usada em critérios distintos. (`test/scripts/estado.test.js`)
+  - 2026-12-17 — teste_local: Os hooks opcionais compartilham o inventário de insumos. Os cenários cobriram configuração fora do índice e recusa de revisão diferente de HEAD antes da qualidade. (`test/scripts/hooks-qualidade.test.js`)
 - **Limitações:**
   - Subseções de especificações e documentos alterados no checkout principal (evento.md, gestao-acesso.md) ainda usam os campos antigos de estado; migrar ao tocar cada um
 - **Critério de promoção:** Confirmar no CI Windows e Linux o aceite de marcos, os vínculos de pendências, as vistas geradas e os hooks com repositórios temporários.
@@ -1641,10 +1644,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-16 — teste_local: S3 verificou vínculos documentais nos dois sentidos, separou critérios declarados do progresso na EAP e recusou provas simuladas de CI com execução, revisão ou jobs incompatíveis. (`docs/estado/melhorias-scripts.md#s3--documentação-mapa-e-evidências`)
   - 2026-12-16 — teste_local: S4 conferiu os adapters de escrita com AST, registrou acessos dinâmicos para revisão e comparou as tolerâncias por revisão Git. Os testes simulados provaram as fronteiras da captura, do fader e da voz. (`test/scripts/fronteiras-arquitetura.test.js`)
   - 2026-12-16 — teste_local: S5 vinculou cenários de leitura, controle, captura e voz. Node e Python exercitaram provas separadas, com as recusas de evidência vistas em fixtures locais. (`docs/estado/melhorias-scripts.md#s5--cenários-do-piloto-e-execução-por-linguagem`)
+  - 2026-12-17 — teste_local: S6 ligou os diagnósticos seguros, a checagem de insumos e a prova dos quatro jobs à política de integração. A ativação da proteção depende de validação remota. (`docs/estado/regras-arquitetura-ci.md#proposta-de-proteção-da-main`)
 - **Limitações:**
   - As novas lacunas de cobertura ficam em diagnóstico até a revisão dos resultados em Windows e Linux. A criticidade e a suficiência da recusa exigem revisão das asserções.
+  - Os quatro resultados obrigatórios e a proteção da main aguardam uma PR de teste e revisão da configuração remota.
 - **Critério de promoção:** Definir o tratamento das lacunas anteriores e os cenários de violação de cada pilar. Confirmar as revisões de S1 no GitHub Actions.
-- **Próximo passo:** Na trilha de scripts, confirmar S5 no CI e iniciar S6 no escopo de diagnóstico e integração obrigatória. Na trilha de agentes, revisar o diagnóstico multiplataforma e comparar rodadas independentes de P3.
+- **Próximo passo:** Confirmar os quatro jobs de S6 em uma PR de teste para revisar a proposta de proteção da main. Na trilha de scripts, usar a rodada de referência em S7. Na trilha de agentes, comparar rodadas independentes de P3.
 
 ### INFRA-GOVERNANCA-P0
 
@@ -1755,3 +1760,4 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Evidências:**
   - 2026-12-09 — teste_local: segredos:check passou no repositório após marcar o texto fictício de test/goal-review-hook.test.js; npm audit --audit-level=high não encontrou vulnerabilidades. (`scripts/verificar-segredos.js`)
   - 2026-12-09 — ci: CI em Windows e Linux no commit e2f2bbf com npm audit --audit-level=high e segredos:check ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48396398043](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48396398043))
+  - 2026-12-17 — teste_local: A varredura diferenciou arquivo removido de erro de leitura e ocultou o valor fictício em conteúdo e caminho nos diagnósticos. (`test/scripts/verificar-segredos.test.js`)

@@ -2,7 +2,7 @@
 nome: "Verificação de aderência por mudança"
 resumo: "Relaciona critérios de aceite, código e cenários de teste e permite revisão consultiva com Jev em loopback."
 status: "em_construcao"
-ultima_alteracao: "2026-12-16"
+ultima_alteracao: "2026-12-17"
 links_referencia: ["../../estado/README.md", "../interfaces/indice.md", "../integracoes/adapters/jev.md"]
 ---
 
@@ -79,6 +79,12 @@ O job Node verifica a seção, os arquivos e os cenários Node. Uma referência 
 
 No CI, `npm run qualidade:python -- --ci` confirma o checkout limpo e resolve `GITHUB_SHA` para o commit testado. Node e Python executam seus próprios cenários Windows e Linux e identificam a mesma revisão do evento. Cada job Python publica um resumo com o SHA e o resultado. As verificações funcionam de forma independente e sem baixar resultados de outros jobs. No modo local, o relatório identifica o HEAD como base da árvore de trabalho. A confirmação de CI depende do resultado dos jobs da revisão correspondente.
 
+### Diagnóstico de cenários Node
+
+A prova exige exatamente uma ocorrência do cenário. Cenários ausentes, duplicados, pulados ou marcados como pendentes não constituem evidência. O relatório v1 mantém os estados de execução e acrescenta aos cenários Node executados `duracao_ms`, `versao_node` e, em falhas, `primeira_falha` com tipo e, quando disponível, linha reportada pelo runner. A classificação distingue asserção, prazo excedido, cancelamento, ausência, duplicidade, pulo, pendência, erro no cenário e falha do processo. Asserção, interrupção do cenário ou prazo vencido resultam em pendência. Falha no lançamento do executor ou resposta inválida resultam em erro operacional.
+
+O JSON ocupa sozinho o stdout no modo `--json`. O diagnóstico usa arquivo e cenário registrados e metadados permitidos. Mensagens de exceções, valores de asserções, stack e saídas dos processos de teste ficam fora do relatório. A execução verificadora do pytest também oculta tracebacks e a saída capturada em falhas, mantendo o resultado por ID. No CI, a aderência acrescenta ao resumo a revisão testada, a base efetiva, a contagem dos critérios por estado e os tipos de falha observados. O workflow resume também as etapas anteriores à aderência.
+
 ### Inventário comparativo de rastreabilidade
 
 O inventário lê os caminhos e o JSON do estado do commit base como dados do Git. Uma base vazia, ou anterior ao arquivo de estado, tem zero vínculos declarados. JSON ou vínculos inválidos são erro operacional. No CI, os caminhos candidatos vêm da revisão testada. Localmente, vêm dos arquivos presentes na árvore de trabalho que estão no índice ou são novos e não ignorados. Uma remoção permanece no diff, mas sai do inventário candidato.
@@ -110,12 +116,13 @@ Código de saída 0 indica checagem local sem pendências, 1 indica lacuna de ev
       { "nome": "padrao", "tipo": "texto", "restricoes": "SHA da branch padrão consultada na criação de referência, quando aplicável." }
     ] },
     { "nome": "estado", "tipo": "enum", "restricoes": "Obrigatório. ok ou pendencias, segundo as checagens locais." },
+    { "nome": "erro_operacional", "tipo": "booleano", "restricoes": "Presente e verdadeiro quando há erro operacional do executor em um cenário. O comando retorna 2." },
     { "nome": "criterios", "tipo": "lista de objetos", "restricoes": "Obrigatória. Critérios afetados, na ordem do estado do projeto.", "campos": [
       { "nome": "entrega", "tipo": "texto", "restricoes": "Obrigatório. ID da entrega no estado." },
       { "nome": "id", "tipo": "texto", "restricoes": "Obrigatório. ID do critério na entrega." },
       { "nome": "secao", "tipo": "texto", "restricoes": "Obrigatório. Caminho relativo e âncora da seção Markdown." },
       { "nome": "codigo", "tipo": "lista de textos", "restricoes": "Obrigatória. Caminhos de código vinculados ao critério." },
-      { "nome": "testes", "tipo": "lista de objetos", "restricoes": "Obrigatória. Cada teste informa arquivo, cenario, executor quando explicitado e estado: passou, falhou, ausente ou delegado_python." },
+      { "nome": "testes", "tipo": "lista de objetos", "restricoes": "Obrigatória. Cada teste informa arquivo, cenario, executor quando explicitado e estado: passou, falhou, ausente ou delegado_python. A execução Node acrescenta duracao_ms e versao_node, e falhas informam primeira_falha com tipo e linha quando disponível. Duplicidade também informa ocorrencias. Erro de execução do próprio verificador marca erro_operacional." },
       { "nome": "estado", "tipo": "enum", "restricoes": "Obrigatório. verificado com provas locais completas, delegado_python com checagens Node aprovadas e pytest delegado ou evidencia_insuficiente em caso de falha." },
       { "nome": "revisao_jev", "tipo": "enum", "restricoes": "Presente quando solicitada. aderente, divergente, evidencia_insuficiente ou indisponivel." },
       { "nome": "evidencia_jev", "tipo": "objeto", "restricoes": "Presente em parecer aderente ou divergente. Contém arquivo vinculado e tipo do trecho apresentado, diff ou fonte." }

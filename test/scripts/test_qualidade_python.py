@@ -82,7 +82,7 @@ def test_aderencia_python_compara_ids_exatos_e_classifica_resultados(tmp_path):
         @pytest.fixture
         def encerrar():
             yield
-            pytest.fail("falha de teardown")
+            pytest.fail("valor-ficticio-que-deve-ficar-no-pytest")
 
         def test_teardown(encerrar):
             pass
@@ -106,6 +106,7 @@ def test_aderencia_python_compara_ids_exatos_e_classifica_resultados(tmp_path):
     escrever(raiz, "pytest.ini", "[pytest]\naddopts = --runxfail\n")
     processo = rodar(raiz, PYTEST_ADDOPTS="--runxfail -k nao_deve_filtrar")
     assert processo.returncode == 1, processo.stderr
+    assert "valor-ficticio-que-deve-ficar-no-pytest" not in processo.stdout + processo.stderr
     prova = relatorio(processo)
     assert prova["formato"] == "soundcraft.aderencia-python.v1"
     assert prova["modo"] == "local"

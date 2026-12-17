@@ -2,7 +2,7 @@
 nome: "Plano de verificação das decisões de arquitetura no CI"
 resumo: "Propriedades observáveis, casos de violação, critérios para bloquear mudanças e limites da automação."
 status: "em_construcao"
-ultima_alteracao: "2026-12-15"
+ultima_alteracao: "2026-12-17"
 links_referencia: ["../arquitetura.md", "README.md", "melhorias-scripts.md", "../especificacoes/infra/aderencia.md", "../../.github/workflows/ci.yml"]
 ---
 # Das decisões de arquitetura às verificações no CI
@@ -51,3 +51,9 @@ Cada linha indica o comportamento a preservar ou completar. Os IDs em destaque i
 **Revisão humana.** Conferir a pertinência das asserções e a divisão de responsabilidades. Por exemplo, o lint permite que uma composição importe adapters. Só a leitura do fluxo distingue montagem de dependências de uma decisão de negócio colocada ali. A revisão de uma entrega também confere se a execução citada testou o cenário e a versão relevantes. O percentual da EAP não decide aceite.
 
 A suíte padrão usa dependências locais simuladas. Validações físicas, áudio real e serviços pagos seguem as [autorizações do projeto](../../AGENTS.md#segurança-e-ações-externas) e ficam fora do CI.
+
+### Proposta de proteção da main
+
+Depois de validar uma PR de teste, exigir PR para a `main` e selecionar os resultados do GitHub Actions para **Testes, lint, documentação e estado** e **Qualidade Python**, cada um em `ubuntu-latest` e `windows-latest`. Conferir os nomes exibidos na execução antes de configurar a regra. Usar como aceite quatro sucessos explícitos da mesma revisão, conforme a [conferência de evidência](README.md#conferência-de-nova-evidência-de-ci).
+
+Verificar na PR de teste os casos de resultado ausente, pulado, falho e corrigido. Se a configuração do GitHub aceitar um resultado pulado como suficiente, exigir uma verificação agregada que recuse a ausência de sucesso explícito em qualquer combinação. A ativação depende da prova na PR e da configuração no repositório remoto. [Regras de proteção do GitHub](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches#require-status-checks-before-merging)

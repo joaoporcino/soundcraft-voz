@@ -234,6 +234,55 @@ function executarCLI(f, args, env = process.env) {
   return spawnSync(process.execPath, [script, ...args], { cwd: f.raiz, env, encoding: "utf8" });
 }
 
+test("diagnóstico Node distingue resultados e preserva metadados da primeira falha sem expor valores", (t) => {
+  const f = fixture(t);
+  const arquivo = "test/fachada.test.js";
+  const sensivel = "valor-de-teste-que-deve-ficar-no-processo";
+  const provas = [
+    ["asserção", "assercao"], ["prazo", "prazo_excedido"], ["cancelamento", "cancelado"],
+    ["ausente", "ausente"], ["duplicado", "duplicado"], ["pulado", "pulado"], ["pendente", "pendente"],
+  ];
+  f.escrever(arquivo, [
+    'import test from "node:test";', 'import assert from "node:assert/strict";',
+    `test("asserção", () => { console.error(${JSON.stringify(sensivel)}); assert.equal(${JSON.stringify(sensivel)}, "esperado"); });`,
+    'test("prazo", { timeout: 10 }, () => new Promise((resolve) => setTimeout(resolve, 60)));',
+    'test("cancelamento", { signal: AbortSignal.abort(new Error("cancelamento fictício")) }, () => {});',
+    'test("duplicado", () => {});', 'test("duplicado", () => {});',
+    'test.skip("pulado", () => {});', 'test.todo("pendente", () => {});',
+  ].join("\n"));
+  f.entrega.rastreabilidade[0].testes = provas.map(([cenario]) => ({ arquivo, cenario }));
+  f.escrever(ESTADO, JSON.stringify({ entregas: [f.entrega] }));
+  const resultado = executarCLI(f, ["--json"]);
+  assert.equal(resultado.status, 1, resultado.stderr);
+  assert.ok(!(resultado.stdout + resultado.stderr).includes(sensivel));
+  assert.match(resultado.stderr, /fachada\.test\.js:3 asserção/);
+  const { criterios } = JSON.parse(resultado.stdout);
+  assert.deepEqual(criterios[0].testes.map(({ cenario, primeira_falha }) => [cenario, primeira_falha.tipo]), provas);
+  for (const prova of criterios[0].testes) {
+    assert.ok(Number.isSafeInteger(prova.duracao_ms) && prova.duracao_ms >= 0);
+    assert.equal(prova.versao_node, process.version);
+  }
+  assert.equal(criterios[0].testes[4].ocorrencias, 2);
+});
+
+test("diagnóstico distingue saída do processo de teste de erro operacional do executor", (t) => {
+  const f = fixture(t);
+  f.escrever("test/fachada.test.js", 'process.exit(7);');
+  const falha = executarCLI(f, ["--json"]);
+  assert.equal(falha.status, 1, falha.stderr);
+  assert.equal(JSON.parse(falha.stdout).criterios[0].testes[0].primeira_falha.tipo, "falha_processo");
+
+  f.escrever("fixture-executor.cjs", 'if (process.argv.includes("--executar-cenario")) process.exit(9);');
+  const falhaExecutor = executarCLI(f, ["--json"], {
+    ...process.env, NODE_OPTIONS: "--require ./fixture-executor.cjs",
+  });
+  assert.equal(falhaExecutor.status, 2, falhaExecutor.stderr);
+  const relatorio = JSON.parse(falhaExecutor.stdout);
+  assert.equal(relatorio.estado, "pendencias");
+  assert.equal(relatorio.erro_operacional, true);
+  assert.equal(relatorio.criterios[0].testes[0].erro_operacional, true);
+});
+
 function ambienteEvento(f, tipo, ref, payload, sha) {
   const caminho = join(f.raiz, ".git", "evento GitHub.json");
   writeFileSync(caminho, JSON.stringify(payload));
@@ -356,6 +405,7 @@ test("push com vários commits usa before em checkout limpo e acusa a primeira a
   const testada = registrarCommit(f, "registra nota");
   f.git("switch", "--detach", testada);
   const ambiente = push(f, base, testada);
+  ambiente.SOUNDCRAFT_RESUMO_ADERENCIA = join(f.raiz, ".git", "resumo.md");
   assert.equal(f.git("status", "--porcelain").length, 0);
 
   const resultado = executarCLI(f, ["--ci", "--todos", "--json"], ambiente);
@@ -365,6 +415,10 @@ test("push com vários commits usa before em checkout limpo e acusa a primeira a
   assert.deepEqual(rel.ci, { evento: "push", testada });
   assert.deepEqual(rel.arquivos_alterados, ["docs/nota.md", "src/outro.js"]);
   assert.deepEqual(rel.sem_rastro, [{ entrega: "FACHADA", arquivo: "src/outro.js" }]);
+  const resumo = readFileSync(ambiente.SOUNDCRAFT_RESUMO_ADERENCIA, "utf8");
+  assert.ok(resumo.includes("Revisão testada " + testada));
+  assert.ok(resumo.includes("Base " + base));
+  assert.match(resumo, /Resultado \*\*pendencias\*\*[\s\S]*verificado: 1/);
 });
 
 test("pull request compara o merge testado com a base e exclui mudanças exclusivas da base", (t) => {
