@@ -2,7 +2,7 @@
 nome: "Adapter Parakeet local"
 resumo: "Sessão local de transcrição Parakeet pt-BR ONNX INT8 para o piloto simulado."
 status: "em_construcao"
-ultima_alteracao: "2026-12-12"
+ultima_alteracao: "2026-12-18"
 links_referencia: ["../transcritor-audio.md", "../../aplicacao/piloto-voz-retorno.md", "https://huggingface.co/alefiury/parakeet-tdt-v3-ptBR-30s-onnx/tree/467eab0884532adfb9d532c074efa1230962ce34", "https://github.com/istupakov/onnx-asr"]
 ---
 ## Situação atual
@@ -21,7 +21,7 @@ O áudio é um trecho WAV mono PCM16 a 16 ou 48 kHz de até 30 s e 3 MiB. O work
 
 `iniciar()` confirma `pronto` após a carga. Chamadas simultâneas de inicialização compartilham a mesma carga. `motor({ solicitacao, audio, signal })` segue a porta de transcrição, inclusive os motivos fechados de falha. A composição inicia a sessão antes de aceitar pedidos. Aceita uma inferência ativa por vez e recusa sobreposição com `motor_indisponivel`. O processo é supervisionado por prazos independentes de carga (padrão 60 s) e de pedido (padrão 5 s). A comunicação usa pedidos e respostas limitados em memória. Erros brutos do processo, texto e áudio não são registrados como diagnóstico.
 
-Prazo excedido ou cancelamento da inferência ativa invalida a sessão e encerra o worker. Assim, uma resposta tardia não pode pertencer a outro pedido. A porta publica `cancelado` quando o chamador aborta. Inicialização malsucedida e falha de transporte também invalidam a sessão. Áudio inválido e silêncio são desfechos do pedido. `encerrar()` é idempotente, impede novos pedidos e aguarda a saída do processo. Uma nova sessão exige outra composição explícita.
+Prazo excedido ou cancelamento da inferência ativa invalida a sessão e encerra o worker. Assim, uma resposta tardia não pode pertencer a outro pedido. A porta publica `cancelado` quando o chamador aborta. Inicialização malsucedida e falha de transporte também invalidam a sessão. Áudio inválido e silêncio são desfechos do pedido. `encerrar()` é idempotente, impede novos pedidos e aguarda o evento `close` do worker, que confirma o fechamento dos canais mesmo quando a saída do processo já foi sinalizada. Uma nova sessão exige outra composição explícita.
 
 ## Contrato estruturado
 

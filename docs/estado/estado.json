@@ -6930,6 +6930,10 @@
             },
             {
               "arquivo": "test/integracoes/adapters/parakeet-local.test.js",
+              "cenario": "encerrar após aborto aguarda o fechamento dos canais do worker"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/parakeet-local.test.js",
               "cenario": "spawn ENOENT e falha EPIPE são neutros e não deixam operações pendentes"
             },
             {
@@ -6994,6 +6998,12 @@
           "data": "2026-12-12",
           "descricao": "Parakeet local em 5 falas sintéticas com duas repetições: 10 transcrições coincidiram após normalização, houve 8 recusas sem escrita e 2 ajustes autorizados com restauração observada. Mediana de 1492,0 ms, p95 de 1531,8 ms no conjunto de 2 efeitos. A repetição confirmou as mesmas dez transcrições, oito recusas e duas restaurações, com p95 de 1310,1 ms nos dois efeitos.",
           "ref": "docs/avaliacoes.md#regressão-de-voz-com-recusas"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-18",
+          "descricao": "Na base a1b3aa6, encerrar após o aborto completava com a saída sinalizada e os canais do worker ainda abertos. A regressão controlou os eventos exit e close, confirmou que a sessão aguarda close e passou com os outros 23 testes do adapter e do piloto simulado.",
+          "ref": "test/integracoes/adapters/parakeet-local.test.js"
         }
       ],
       "criterio_promocao": "Confirmar a verificação Node e Python em Windows e Linux no CI. Para levar a opção ao ensaio, aprovar o protocolo e medir voz→efeito no cenário de T8 (PU-20).",

@@ -182,7 +182,7 @@ export function criarSessaoParakeet({
   function terminarProcesso() {
     if (!processo) return Promise.resolve();
     const p = processo;
-    if (p.exitCode !== null || p.signalCode !== null) return Promise.resolve();
+    if (p.exitCode !== null || p.signalCode !== null) return processoFechado;
     return new Promise((resolveTermino) => {
       let concluido = false;
       const finalizar = () => {

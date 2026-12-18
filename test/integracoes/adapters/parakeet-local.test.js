@@ -126,6 +126,32 @@ test("encerrar em inferência ativa descarta uma resposta concorrente", async ()
   assert.deepEqual(await pedido, { estado: "falha", motivo: "motor_indisponivel" });
 });
 
+test("encerrar após aborto aguarda o fechamento dos canais do worker", async () => {
+  const { sessao, processos } = criarSessao({ responder: () => new Promise(() => {}) });
+  assert.deepEqual(await sessao.iniciar(), { estado: "pronto" });
+  const [processo] = processos;
+  processo.kill = (sinal) => {
+    processo.signalCode = sinal;
+    processo.emit("exit", null, sinal);
+    return true;
+  };
+  const controle = new AbortController();
+  const inferencia = sessao.motor({ audio: Buffer.from("wav"), signal: controle.signal });
+  controle.abort();
+  assert.deepEqual(await inferencia, { estado: "falha", motivo: "falha_execucao" });
+  assert.equal(processo.signalCode, "SIGKILL");
+
+  let concluiu = false;
+  const encerramento = sessao.encerrar().then(() => { concluiu = true; });
+  try {
+    await new Promise(setImmediate);
+    assert.equal(concluiu, false, "a saída do processo ainda não confirma o fechamento dos canais");
+  } finally {
+    processo.emit("close", null, processo.signalCode);
+    await encerramento;
+  }
+});
+
 test("prazo de carga encerra o processo e não permite inicialização tardia", async () => {
   const { sessao, processos } = criarSessao({ atrasoInicio: 50, prazoCargaMs: 5 });
   assert.deepEqual(await sessao.iniciar(), { estado: "falha", motivo: "prazo_excedido" });
