@@ -153,6 +153,12 @@ Exemplo para ensaiar “mais meu microfone no meu retorno” com o canal 20. O A
 }
 ```
 
+#### Histórico da invocação de voz
+
+Quando `SOUNDCRAFT_REGISTRO` está configurado, a CLI abre o histórico antes da captura usando o operador administrador e o evento atual da composição local. A abertura recusada ou indisponível encerra a invocação com código 1 antes de iniciar captura, transcrição ou interpretação.
+
+Cada invocação com o histórico aberto tenta gravar uma linha no formato vigente, com origem `simulacao`, ID do pedido, desfecho e etapas efetivamente alcançadas. A pessoa vem do vínculo confirmado na configuração. O registro inclui intenção, alvo e níveis quando disponíveis. Áudio, transcrição, resposta bruta e credenciais ficam fora do JSONL. A saída inclui o mesmo `pedido_id` para consulta pelo operador autorizado. Falha na gravação preserva o resultado, acrescenta `registro: "falha_registro"` e retorna código 1 sem repetir a tentativa. Sem histórico configurado, a invocação conserva o formato de saída vigente.
+
 ## Push-to-talk e mute enquanto fala
 
 O fluxo abaixo é uma **proposta a avaliar**, não uma decisão de adotar pedal, mute ou watchdog. A decisão depende da medição de vazamento e de definir a recuperação em falhas e concorrência. Enquanto não for adotado, não se deve implementar mute automático com base neste trecho.

@@ -47,7 +47,9 @@ export async function executarCliTesteVoz({
   config: arquivo, pessoa, dispositivo, api, taxa, "duracao-ms": duracao,
   "nivel-simulado": nivelSimulado, "prazo-ms": prazoMs,
   "autorizar-local": autorizarLocal, "autorizar-jev": autorizarJev,
-}, { publicar, stderr, ambiente, fetchJev, sinalAbortar, vozPiloto }) {
+}, { publicar, stderr, ambiente, fetchJev, sinalAbortar, vozPiloto, registro }) {
+  const abertura = await abrirRegistro(registro, publicar, { atribuirOperador: false });
+  if (!abertura) return 1;
   const { testarVozPiloto } = await import("../aplicacao/composicao-teste-voz-piloto.js");
   const resultado = await testarVozPiloto({
     arquivo, pessoa, dispositivo, api, taxa, duracao, nivelSimulado, prazoMs, autorizarLocal, autorizarJev,
@@ -56,9 +58,10 @@ export async function executarCliTesteVoz({
   }, {
     ...vozPiloto, fetchImpl: fetchJev, obterCredencial: () => ambiente.TYPESAFE_API_KEY,
     avisarInicio: () => stderr.write("Captura aberta. Fale durante a janela configurada.\n"),
+    gravarHistorico: abertura.gravar,
   });
   publicar(resultado);
-  return ["aplicado_simulado", "sem_fala", "sem_comando"].includes(resultado.estado) ? 0 : 1;
+  return !resultado.registro && ["aplicado_simulado", "sem_fala", "sem_comando"].includes(resultado.estado) ? 0 : 1;
 }
 
 export async function executarCliRetornoTexto({
@@ -98,8 +101,8 @@ export async function executarCliConsultarRegistro(filtros, { publicar, registro
   return resultado.estado === "consultado" ? 0 : 1;
 }
 
-async function abrirRegistro(registro, publicar) {
-  try { return { gravar: await registro?.iniciarGravacao({ atribuirOperador: true }) }; }
+async function abrirRegistro(registro, publicar, opcoes = { atribuirOperador: true }) {
+  try { return { gravar: await registro?.iniciarGravacao(opcoes) }; }
   catch (erro) {
     publicar({ estado: erro.message === "acesso_negado" ? "acesso_negado" : "falha_registro" });
     return null;

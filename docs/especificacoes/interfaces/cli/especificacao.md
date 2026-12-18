@@ -2,7 +2,7 @@
 nome: "Interface de linha de comando"
 resumo: "Especificação proposta da CLI por catálogo de operações, com descoberta, execução e saída para automação."
 status: "em_construcao"
-ultima_alteracao: "2026-12-13"
+ultima_alteracao: "2026-12-18"
 links_referencia: ["../indice.md", "../../aplicacao/piloto-voz-retorno.md", "../../aplicacao/executor-operacoes.md", "../../../arquitetura.md", "https://clig.dev/", "https://azure.github.io/aaz-dev-tools/pages/usage/cli-generator/", "https://github.com/tj/commander.js/blob/master/docs/help-in-depth.md"]
 ---
 
@@ -94,6 +94,8 @@ Cadastre futuras operações na composição da aplicação, com ID, descrição
 ### Teste de voz do piloto
 
 `retorno testar-voz --config ARQUIVO --pessoa ID --dispositivo NOME_OU_INDICE --api API --duracao-ms N --nivel-simulado N --autorizar-local true --autorizar-jev true [--taxa N] [--prazo-ms N] [--json]` executa o [teste supervisionado](../../aplicacao/piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli). A taxa padrão é 48000 Hz e a alternativa é 16000 Hz. O prazo padrão da chamada Jev é 5000 ms. O Parakeet usa `SOUNDCRAFT_PYTHON` e `SOUNDCRAFT_PARAKEET_MODELO`. A captura usa o mesmo Python ou o executável indicado em `SOUNDCRAFT_PYTHON_CAPTURA`. A credencial do Jev vem de `TYPESAFE_API_KEY`. Os resultados `aplicado_simulado`, `sem_fala` e `sem_comando` retornam código 0. Recusas, ambiguidades e falhas retornam código 1.
+
+Quando `SOUNDCRAFT_REGISTRO` está configurado, a resposta inclui `pedido_id` após a abertura autorizada do [histórico de voz](../../aplicacao/piloto-voz-retorno.md#histórico-da-invocação-de-voz). Use esse identificador em `registro consultar --pedido ID`. Uma falha de gravação preserva o desfecho na resposta, inclui `registro: "falha_registro"` e retorna código 1.
 
 ## Evolução por marco
 

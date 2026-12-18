@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { validarConfigPiloto } from "../dominio/instalacao/configuracao-piloto.js";
 import { criarTranscritorLocal } from "../integracoes/transcricao-porta.js";
 import { criarSessaoParakeet as criarSessaoParakeetLocal } from "../integracoes/adapters/parakeet-local.js";
@@ -8,7 +7,7 @@ import {
   ajustarRetornoSimulado as ajustar, alvoEnvio, envioInicial, GERACAO,
 } from "./casos-de-uso/mesa/ajustar-retorno-simulado.js";
 import { criarSessaoRetorno, nivelPilotoValido } from "./casos-de-uso/mesa/sessao-retorno.js";
-import { registrarDesfechoPiloto } from "./casos-de-uso/voz/registrar-desfecho-piloto.js";
+import { iniciarCiclosDoPedido, registrarDesfechoPiloto } from "./casos-de-uso/voz/registrar-desfecho-piloto.js";
 import { registrarPedidoSimulado } from "./casos-de-uso/voz/registrar-pedido-simulado.js";
 import { escolherComandoPessoaJev } from "./composicao-escolha-comando-jev.js";
 import { criarSessaoRetornoSoundcraftSimulada } from "./composicao-controle-retorno.js";
@@ -84,16 +83,7 @@ function comporPilotoVoz({ config, autorizarAjuste, fetchImpl, registrar, motorT
   }
 
   async function executarComRegistro(pessoa, executar, evento) {
-    const data = new Date().toISOString();
-    const inicio = performance.now();
-    const ciclos = [{ etapa: "entrada", instante: data, resultado: "recebido" }];
-    let ultimo = inicio;
-    const anotar = (etapa, { estado, motivo }) => {
-      const agora = performance.now();
-      ciclos.push({ etapa, instante: new Date().toISOString(), resultado: estado, motivo, duracao_ms: agora - ultimo });
-      ultimo = agora;
-    };
-    const pedidoId = randomUUID();
+    const { data, inicio, ciclos, anotar, pedidoId } = iniciarCiclosDoPedido(randomUUID());
     const { comando, resultado } = await executar(anotar, pedidoId);
     const pessoaRegistrada = configuracao.pessoas.some(({ id }) => id === pessoa) ? pessoa : undefined;
     const persistido = await registrarDesfechoPiloto({
@@ -222,3 +212,4 @@ export function criarPilotoVozParakeetSimulado({
     },
   });
 }
+import { randomUUID } from "node:crypto";
