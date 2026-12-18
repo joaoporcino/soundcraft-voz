@@ -2,7 +2,7 @@
 nome: "Entregas"
 resumo: "Todas as entregas com nível, evidências, limitações e próximos passos, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-17"
+ultima_alteracao: "2026-12-18"
 links_referencia: ["estado.json","README.md","../plano-de-execucao.md"]
 ---
 
@@ -1055,6 +1055,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Evidências:**
   - **CAPTURA-DUAS-VIAS-LOOPBACK** · 2026-12-12 — teste_local: Vias fictícias 29 e 30 permaneceram isoladas. O WebSocket observou ajustes e restauração somente nos AUX associados. Via incerta, perda de sequência, ACL revogada, áudio tardio e troca de vínculo enquanto a autorização estava pendente geraram zero quadros de escrita. (`test/interfaces/piloto-parakeet-simulado-e2e.test.js`)
   - **ENCERRAMENTO-DO-SIMULADOR-DE-CAPTURA** · 2026-12-12 — teste_local: A primeira execução dos casos novos passou nas asserções mas não encerrou. O teste fechava o servidor antes do cliente. O encerramento do piloto foi movido para antes do fechamento da fixture e a execução seguinte terminou normalmente. (`test/interfaces/piloto-parakeet-simulado-e2e.test.js`)
+  - 2026-12-18 — teste_local: Na base 33577a9, a troca reentrante aceitou o trecho de uma geração substituída. Com a publicação da nova geração antes do cancelamento anterior, apenas a geração mais recente aceitou áudio. Passaram os 23 testes focados de voz, captura e cadastro pela CLI. (`test/interfaces/piloto-parakeet-simulado-e2e.test.js`)
 - **Limitações:**
   - Trechos simulados são WAVs completos. O driver real ainda deve comprovar via, sequência e latência no T2.
 - **Critério de promoção:** Confirmar o fluxo em Windows e Linux no CI. Conferir vínculos reais de microfone, via e pessoa antes de T2 (PU-17, PU-21).

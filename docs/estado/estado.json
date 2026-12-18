@@ -1,6 +1,6 @@
 {
   "formato": "soundcraft.estado.v1",
-  "atualizado_em": "2026-12-17",
+  "atualizado_em": "2026-12-18",
   "limite_em_andamento": 3,
   "marcos": [
     {
@@ -6384,6 +6384,10 @@
             },
             {
               "arquivo": "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+              "cenario": "troca de vínculo durante a notificação mantém só a geração mais recente"
+            },
+            {
+              "arquivo": "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
               "cenario": "captura com origem válida ainda recusa ACL revogada durante a escolha"
             }
           ]
@@ -7187,6 +7191,12 @@
           "tipo": "teste_local",
           "data": "2026-12-12",
           "descricao": "A primeira execução dos casos novos passou nas asserções mas não encerrou. O teste fechava o servidor antes do cliente. O encerramento do piloto foi movido para antes do fechamento da fixture e a execução seguinte terminou normalmente.",
+          "ref": "test/interfaces/piloto-parakeet-simulado-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-18",
+          "descricao": "Na base 33577a9, a troca reentrante aceitou o trecho de uma geração substituída. Com a publicação da nova geração antes do cancelamento anterior, apenas a geração mais recente aceitou áudio. Passaram os 23 testes focados de voz, captura e cadastro pela CLI.",
           "ref": "test/interfaces/piloto-parakeet-simulado-e2e.test.js"
         }
       ]

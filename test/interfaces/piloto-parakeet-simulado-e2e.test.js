@@ -293,6 +293,28 @@ test("reconectar ou remapear descarta resultados pendentes e exige novo trecho p
   assert.equal((await piloto.restaurar("ana")).estado, "observado");
 });
 
+test("troca de vínculo durante a notificação mantém só a geração mais recente", () => {
+  const fonte = criarFonteCapturaMulticanalSimulada({ evento: "evento-sintetico" });
+  const iniciar = (pessoa) => fonte.iniciar([{ via: 29, pessoa }]);
+  const publicar = (captura) => captura.publicar({ via: 29, sequencia: 1, audio: wav });
+  const anterior = iniciar("ana");
+  const { sinal } = fonte.consumir(publicar(anterior));
+  let trechoRecente;
+  sinal.addEventListener("abort", () => {
+    trechoRecente = publicar(iniciar("clara"));
+  }, { once: true });
+
+  const intermediaria = iniciar("bia");
+
+  assert.deepEqual(fonte.consumir(publicar(intermediaria)), {
+    estado: "recusado", motivo: "geracao_de_captura_invalida",
+  });
+  const atual = fonte.consumir(trechoRecente);
+  assert.equal(atual.estado, "capturado");
+  assert.equal(atual.pessoa, "clara");
+  assert.equal(atual.sinal.aborted, false);
+});
+
 test("captura com origem válida ainda recusa ACL revogada durante a escolha", { timeout: 15000 }, async (t) => {
   const fonteCaptura = criarFonteCapturaMulticanalSimulada({ evento: "evento-sintetico" });
   const captura = fonteCaptura.iniciar([{ via: 29, pessoa: "ana" }]);
