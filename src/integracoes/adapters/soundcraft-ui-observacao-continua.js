@@ -17,10 +17,9 @@ function interpretarRota(mensagem) {
   return { classe, destino, ...(indicePatch(origem, LIMITES_PATCH[classe].origem) ? { origem } : {}) };
 }
 
-export function iniciarObservacaoContinuaSoundcraft({ mesa, endereco, publicar }) {
-  const { conn } = new SoundcraftUI({ targetIP: endereco });
+export function iniciarObservacaoContinuaSoundcraft({ mesa, endereco, publicar, webSocketCtor }) {
+  const { conn } = new SoundcraftUI({ targetIP: endereco, webSocketCtor });
   const alvosPorIndice = new Map(Array.from({ length: 24 }, (_, i) => [i, { mesa, canal: String(i + 1) }]));
-  let status = "CLOSE";
   let tentativa;
   const controle = (campo) => ({ alvo, geracao, valor, recebidoEm }) =>
     publicar({ tipo: "controle", campo, canal: Number(alvo.canal), geracao, valor, recebidoEm });
@@ -39,7 +38,6 @@ export function iniciarObservacaoContinuaSoundcraft({ mesa, endereco, publicar }
   });
   if (!fonte.iniciar()) throw new Error("leitura_indisponivel");
   const estados = conn.status$.subscribe(({ type }) => {
-    status = type;
     clearTimeout(tentativa);
     if (type === "CLOSE") tentativa = setTimeout(() => conn.connect().catch(() => {}), 350);
   });
@@ -49,6 +47,6 @@ export function iniciarObservacaoContinuaSoundcraft({ mesa, endereco, publicar }
     fonte.parar();
     estados.unsubscribe();
     clearTimeout(tentativa);
-    if (status === "OPEN") await conn.disconnect();
+    await conn.disconnect();
   };
 }

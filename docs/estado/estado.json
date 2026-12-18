@@ -7526,6 +7526,12 @@
           "data": "2026-12-13",
           "descricao": "A CLI recebeu fader e mute de um segundo cliente do simulador após a leitura inicial. Queda invalidou a geração, a reconexão recebeu novos valores e o encerramento liberou a sessão. A projeção também recusou mensagens atrasadas.",
           "ref": "test/interfaces/cli-observacao-patch-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-18",
+          "descricao": "Na base fd12cd8, encerrar antes de OPEN deixou o socket em abertura e encerrar durante a espera do fork permitiu outro socket. As duas regressões passaram com a desconexão em todos os estados. Os 14 testes focados, incluindo a reconexão e o encerramento pelo executável com o simulador, passaram.",
+          "ref": "test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js"
         }
       ],
       "limitacoes": [
@@ -7533,6 +7539,7 @@
       ],
       "criterio_promocao": "CI em Windows e Linux com atualização externa, queda, reconexão e encerramento.",
       "testes": [
+        "test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js",
         "test/interfaces/cli-observacao-patch-e2e.test.js"
       ],
       "rastreabilidade": [
@@ -7553,6 +7560,14 @@
             {
               "arquivo": "test/interfaces/cli-observacao-patch-e2e.test.js",
               "cenario": "eventos atrasados da geração anterior não revalidam fader nem patch"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js",
+              "cenario": "sessão contínua aguarda o fechamento mesmo durante a abertura"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js",
+              "cenario": "sessão contínua encerra sem reabrir após uma queda"
             }
           ]
         }

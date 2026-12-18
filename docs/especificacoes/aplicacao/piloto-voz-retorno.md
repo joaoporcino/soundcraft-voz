@@ -2,7 +2,7 @@
 nome: "Piloto de voz no retorno"
 resumo: "Piloto incremental: leitura e controle de envio, captura, transcrição e ajuste de retorno por voz; acionamento e supressão de fala são avaliados durante o piloto."
 status: "em_construcao"
-ultima_alteracao: "2026-12-17"
+ultima_alteracao: "2026-12-18"
 links_referencia: ["../../estado/README.md", "../../arquitetura.md", "../integracoes/adapters/soundcraft-ui.md", "../integracoes/adapters/parakeet.md", "../../referencias/soundcraft-ui-biblioteca-7.0.3.md", "../../referencias/Manual.pdf"]
 ---
 ## Situação atual
@@ -238,7 +238,9 @@ A conexão usa o fork fixado. A porta de leitura suporta cancelamento durante `O
 
 `mesa acompanhar --mesa ID --json` abre a conexão cadastrada e publica JSONL até `{"acao":"encerrar"}`, fim da entrada ou interrupção. A janela limitada de `observar` tem contrato próprio. A identidade inicial do operador segue o canal administrativo local da CLI.
 
-A sessão informa `conectada` com geração, `desatualizado` na perda da geração e registros `observado` para fader e mute dos 24 canais digitais de entrada e rotas reconhecidas. `{"acao":"consultar_estado"}` retorna um snapshot com os últimos valores e seu estado. Campos sem amostra na geração atual são desconhecidos ou desatualizados. O adapter aceita atualizações inbound de qualquer cliente observável pelo WebSocket e descarta callbacks de gerações anteriores. A nova conexão exige novas amostras. Ao encerrar, a CLI remove assinaturas e aguarda o término do worker com prazo limitado.
+A sessão informa `conectada` com geração, `desatualizado` na perda da geração e registros `observado` para fader e mute dos 24 canais digitais de entrada e rotas reconhecidas. `{"acao":"consultar_estado"}` retorna um snapshot com os últimos valores e seu estado. Campos sem amostra na geração atual são desconhecidos ou desatualizados. O adapter aceita atualizações inbound de qualquer cliente observável pelo WebSocket e descarta callbacks de gerações anteriores. A nova conexão exige novas amostras.
+
+Ao encerrar, o worker cancela a reconexão agendada, remove as assinaturas e pede ao fork que encerre o transporte, inclusive durante a abertura ou enquanto o fork aguarda nova tentativa. Quando existe um socket, o worker aguarda o fechamento antes de concluir com sucesso. A CLI mantém seu prazo para o término do worker.
 
 A mesma sessão permite revisar e confirmar o [cadastro do patch observado](../dominio/mesa/roteamento-mesa.md#cadastro-do-patch-observado). Os valores operacionais de fader e mute são voláteis.
 
