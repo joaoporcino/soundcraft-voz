@@ -21,7 +21,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [MESA-FADER-ENVIO-SIMULADO](#mesa-fader-envio-simulado) | Fader de envio simulado com limites por capacidade | ci | pausado |
 | [MESA-MUTE-CONTRIBUICOES](#mesa-mute-contribuicoes) | Mute de um canal nas mixagens selecionadas | ci | proximo |
 | [MESA-PREPOS-SIMULADO](#mesa-prepos-simulado) | Pré/pós-fader de envio simulado | ci | pausado |
-| [MESA-SESSAO-CONTINUA](#mesa-sessao-continua) | Sessão contínua de observação Soundcraft | ci | proximo |
+| [MESA-SESSAO-CONTINUA](#mesa-sessao-continua) | Sessão contínua de observação Soundcraft | ci | concluido |
 | [MESA-SIMULADA](#mesa-simulada) | Mesa simulada de mute | ci | pausado |
 | [MESA-UI-WS-SIMULADA](#mesa-ui-ws-simulada) | Mesa Ui simulada por WebSocket com estado e persistência | ci | pausado |
 | [PILOTO-MUTE-FALA](#piloto-mute-fala) | Mute enquanto fala, com watchdog | proposto | pausado |
@@ -31,7 +31,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [SOUNDCRAFT-ESCOPO-ENVIO](#soundcraft-escopo-envio) | Resolução do conjunto de envios afetados por vínculos | ci | proximo |
 | [SOUNDCRAFT-FADER-CANAL](#soundcraft-fader-canal) | Fader principal de canal pelo adapter | ci | bloqueado |
 | [SOUNDCRAFT-FADER-ENVIO](#soundcraft-fader-envio) | Fader absoluto de envio AUX pelo adapter | ci | proximo |
-| [SOUNDCRAFT-FORK-EMPACOTAMENTO](#soundcraft-fork-empacotamento) | Fork fixado da biblioteca Soundcraft | ci | proximo |
+| [SOUNDCRAFT-FORK-EMPACOTAMENTO](#soundcraft-fork-empacotamento) | Fork fixado da biblioteca Soundcraft | ci | concluido |
 | [SOUNDCRAFT-FX-PATCH-MATRIZ](#soundcraft-fx-patch-matriz) | Efeitos, roteamento físico e AUX como matriz | proposto | pausado |
 | [SOUNDCRAFT-MUTE-CANAL](#soundcraft-mute-canal) | Mute de canal pelo adapter | ci | pausado |
 | [SOUNDCRAFT-MUTE-ENVIO-ADAPTER](#soundcraft-mute-envio-adapter) | Adapter de mute de envio AUX | proposto | pausado |
@@ -94,14 +94,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | --- | --- | --- | --- |
 | [CAPTURA-AUDIO](#captura-audio) | Captura de áudio | proposto | proximo |
 | [PILOTO-AVALIACAO-ENSAIO](#piloto-avaliacao-ensaio) | Avaliação de voz no ensaio | proposto | proximo |
-| [PILOTO-CAPTURA-MULTICANAL-SIMULADA](#piloto-captura-multicanal-simulada) | Captura multicanal simulada e origem do pedido de voz | ci | proximo |
+| [PILOTO-CAPTURA-MULTICANAL-SIMULADA](#piloto-captura-multicanal-simulada) | Captura multicanal simulada e origem do pedido de voz | ci | concluido |
 | [PILOTO-CAPTURA-PEDAL](#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | pausado |
 | [PILOTO-DIAG-PEDAL](#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | pausado |
 | [PILOTO-DIAG-USB](#piloto-diag-usb) | Diagnóstico da captura USB multicanal | ci | proximo |
 | [PILOTO-INTERPRETADOR](#piloto-interpretador) | Catálogo de comandos da pessoa e escolha pelo Jev | ci | pausado |
-| [PILOTO-PARAKEET-SIMULADO](#piloto-parakeet-simulado) | Fluxo de voz com Parakeet em mesa WebSocket simulada | ci | proximo |
+| [PILOTO-PARAKEET-SIMULADO](#piloto-parakeet-simulado) | Fluxo de voz com Parakeet em mesa WebSocket simulada | ci | concluido |
 | [PILOTO-REGISTRO](#piloto-registro) | Registro local dos acionamentos do piloto | ci | proximo |
-| [PILOTO-VOZ-CLI](#piloto-voz-cli) | Teste supervisionado de voz pela CLI com retorno simulado | ci | proximo |
+| [PILOTO-VOZ-CLI](#piloto-voz-cli) | Teste supervisionado de voz pela CLI com retorno simulado | ci | concluido |
 | [TRANSCRICAO-MOTOR-REAL](#transcricao-motor-real) | Motor real de transcrição | ci | proximo |
 | [TRANSCRICAO-PORTA](#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo |
 | [VOZ-ORIGEM](#voz-origem) | Origem de voz por microfone da mesa | proposto | proximo |
@@ -241,7 +241,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### MESA-SESSAO-CONTINUA
 
 - **Título:** Sessão contínua de observação Soundcraft
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** ci / concluido
 - **Depende de:** MESA-CONEXAO-CADASTRO, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-TOPOLOGIA
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/aplicacao/sessao-estado-mesa.js](../../src/aplicacao/sessao-estado-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacao-continua.js](../../src/integracoes/adapters/soundcraft-ui-observacao-continua.js), [src/interfaces/cli-observacao-continua-worker.js](../../src/interfaces/cli-observacao-continua-worker.js), [src/interfaces/cli-observacao-continua.js](../../src/interfaces/cli-observacao-continua.js)
@@ -254,7 +254,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - Acompanha fader, mute e os destinos de patch de entrada e AUX definidos no recorte Ui24R.
 - **Critério de promoção:** CI em Windows e Linux com atualização externa, queda, reconexão e encerramento.
-- **Próximo passo:** Incluir o acompanhamento em um ensaio autorizado com a mesa.
+- **Próximo passo:** Usar a sessão contínua como observação complementar no ensaio. A coleta de M1-LEITURA segue em INTERFACE-CLI.
 
 ### MESA-SIMULADA
 
@@ -429,7 +429,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### SOUNDCRAFT-FORK-EMPACOTAMENTO
 
 - **Título:** Fork fixado da biblioteca Soundcraft
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** ci / concluido
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
 - **Código:** [vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-4eef44e.tgz](../../vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-4eef44e.tgz)
 - **Testes:** [test/integracoes/adapters/soundcraft-ui-fork-fixado.test.js](../../test/integracoes/adapters/soundcraft-ui-fork-fixado.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js), [test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js](../../test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js)
@@ -445,10 +445,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-11 — documental: O tarball reproduzido entrega os bundles, declarações, manifesto, README e licença MIT. RxJS é declarado como peer externo. O arquivo LICENSE da instalação offline de union 0.5.0 contém a licença MIT, ausente nos metadados do lockfile. ([https://github.com/joaoporcino/soundcraft-voz/blob/04f14ca1a53919d8f610cc2684552474a7dbf71b/vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz](https://github.com/joaoporcino/soundcraft-voz/blob/04f14ca1a53919d8f610cc2684552474a7dbf71b/vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz))
   - 2026-12-17 — documental: Tarball 7.1.0 gerado do merge 4eef44e8d851d43626a640fae6c80af4ee4bfc44, com SHA-256 f592daa2427f3a59f7f2b6858bd267bbe182940cdebae483ad37fc916f19fa7e. O inventário de 65 caminhos coincidiu com o pacote anterior. Licença MIT, manifesto, bundles, tipos e peer RxJS conferidos no arquivo. (`vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-4eef44e.tgz`)
   - 2026-12-17 — teste_local: Em checkout limpo, o cenário de cancelamento falhou com o tarball anterior e passou com o novo. npm ci instalou bundles, tipos e licença idênticos aos do tarball. A porta do Soundcraft confirmou AbortError, close nativo e a ordem de estados em loopback. Os 10 testes focados passaram. (`test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js`)
+  - 2026-12-18 — ci: O tarball do fork 4eef44e conferiu em SHA-256, integridade do lock, licença MIT e peer RxJS. O CI do fork de origem passou e o consumidor instalou pelo lock e passou em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50306991252/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50306991252/attempts/1)) · revisão `690372de0c7e80b366b8887f0895e84d60a134a9`
 - **Limitações:**
   - Distribuição por tarball local fixado. O fluxo de diagnóstico conserva o pacote 7.0.3.
 - **Critério de promoção:** Conferir proveniência, licença, integridade e instalação pelo lock e aprovar o CI Windows e Ubuntu com o tarball da revisão candidata.
-- **Próximo passo:** Conferir, em cada atualização, a revisão do fork, o tarball versionado e a evidência da execução do consumidor.
+- **Próximo passo:** Em nova atualização do fork, repetir a conferência de proveniência, integridade e CI no consumidor.
 
 ### SOUNDCRAFT-FX-PATCH-MATRIZ
 
@@ -1042,6 +1043,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/avaliacoes.md](../avaliacoes.md)
 - **Evidências:**
   - 2026-12-10 — documental: Proposta de protocolo T8/T12 com matriz, denominadores, latência até observação, ações indevidas e comparação com celular. (`docs/avaliacoes.md`)
+  - 2026-12-18 — documental: Revisão dos seis critérios do M1 com evidência disponível e condições restantes de aceite. As cinco entregas offline encerradas preservam os ensaios de campo e a decisão sobre a interação por voz. (`docs/avaliacoes.md#revisão-do-aceite-do-m1`)
 - **Limitações:**
   - A amostra, o limiar e o orçamento do protocolo aguardam aprovação em PU-20.
 - **Próximo passo:** Usar a medição local como referência para aprovar a amostra, os limites e a medição por segunda conexão de T8/T12 (PU-20). Com a rota real integrada, executar o ensaio e recolher a comparação do músico com o celular.
@@ -1049,7 +1051,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### PILOTO-CAPTURA-MULTICANAL-SIMULADA
 
 - **Título:** Captura multicanal simulada e origem do pedido de voz
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** ci / concluido
 - **Depende de:** PILOTO-PARAKEET-SIMULADO, TRANSCRICAO-PORTA, PILOTO-DIAG-USB
 - **Especificação:** [docs/especificacoes/integracoes/capturador-audio.md](../especificacoes/integracoes/capturador-audio.md), [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
 - **Código:** [src/integracoes/captura-multicanal-simulada.js](../../src/integracoes/captura-multicanal-simulada.js)
@@ -1062,8 +1064,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-18 — ci: Vínculos, isolamento de vias, recusas e a regressão de cancelamento reentrante passaram em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1)) · revisão `5c769c91b990eabfd142c671fa7153851a7fcfb5`
 - **Limitações:**
   - Trechos simulados são WAVs completos. O driver real ainda deve comprovar via, sequência e latência no T2.
-- **Critério de promoção:** Confirmar o fluxo em Windows e Linux no CI. Conferir vínculos reais de microfone, via e pessoa antes de T2 (PU-17, PU-21).
-- **Próximo passo:** Preparar T2 com o JSON dos músicos e o mapeamento de captura confirmado (PU-17, PU-21).
+- **Critério de promoção:** Confirmar em Windows e Linux o isolamento por via, a pessoa vinculada, as recusas de origem e o cancelamento entre gerações.
+- **Próximo passo:** Confirmar o mapeamento real de microfone, via e pessoa em PILOTO-DIAG-USB e PILOTO-CONFIG antes de T2.
 
 ### PILOTO-CAPTURA-PEDAL
 
@@ -1127,7 +1129,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### PILOTO-PARAKEET-SIMULADO
 
 - **Título:** Fluxo de voz com Parakeet em mesa WebSocket simulada
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** ci / concluido
 - **Depende de:** TRANSCRICAO-MOTOR-REAL, PILOTO-INTERPRETADOR, PILOTO-REGISTRO
 - **Especificação:** [docs/especificacoes/integracoes/adapters/parakeet.md](../especificacoes/integracoes/adapters/parakeet.md), [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
 - **Código:** [src/integracoes/adapters/parakeet-local.js](../../src/integracoes/adapters/parakeet-local.js), [src/integracoes/adapters/parakeet-worker.py](../../src/integracoes/adapters/parakeet-worker.py), [requirements-parakeet.txt](../../requirements-parakeet.txt), [scripts/medir-parakeet-piloto.js](../../scripts/medir-parakeet-piloto.js)
@@ -1142,8 +1144,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-18 — ci: Piloto com áudio sintético e encerramento do worker Parakeet passaram na matriz Node e Python em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1)) · revisão `5c769c91b990eabfd142c671fa7153851a7fcfb5`
 - **Limitações:**
   - A composição mede WAVs sintéticos delimitados. O custo e a latência do Jev real, a captura USB e o ruído do ensaio ainda precisam de medição.
-- **Critério de promoção:** Confirmar a verificação Node e Python em Windows e Linux no CI. Para levar a opção ao ensaio, aprovar o protocolo e medir voz→efeito no cenário de T8 (PU-20).
-- **Próximo passo:** Usar as medições locais para preparar T8, incluindo prazo de pré-carga e orçamento para o Jev, após aprovação do protocolo (PU-20).
+- **Critério de promoção:** Confirmar a composição com Parakeet simulado na matriz Node e Python em Windows e Linux.
+- **Próximo passo:** Usar a medição sintética como referência para aprovação do protocolo e medição voz até efeito em T8, na entrega PILOTO-AVALIACAO-ENSAIO.
 
 ### PILOTO-REGISTRO
 
@@ -1170,7 +1172,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### PILOTO-VOZ-CLI
 
 - **Título:** Teste supervisionado de voz pela CLI com retorno simulado
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** ci / concluido
 - **Depende de:** PILOTO-DIAG-USB, PILOTO-PARAKEET-SIMULADO
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/aplicacao/composicao-teste-voz-piloto.js](../../src/aplicacao/composicao-teste-voz-piloto.js), [src/integracoes/adapters/captura-usb-trecho.js](../../src/integracoes/adapters/captura-usb-trecho.js), [src/aplicacao/casos-de-uso/voz/testar-voz-piloto.js](../../src/aplicacao/casos-de-uso/voz/testar-voz-piloto.js)
@@ -1184,7 +1186,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - A CLI captura um trecho por invocação e lê os vínculos do arquivo local do piloto.
 - **Critério de promoção:** Confirmar a suíte com o novo comando no CI em Windows e Linux.
-- **Próximo passo:** Conferir os vínculos do piloto e combinar uma captura na via USB e uma chamada Jev para ajuste simulado (PU-17, PU-21, PU-04).
+- **Próximo passo:** Confirmar os vínculos em PILOTO-CONFIG, a captura em PILOTO-DIAG-USB e a interpretação real em JEV-TRANSPORTE para M1-VOZ.
 
 ### TRANSCRICAO-MOTOR-REAL
 
