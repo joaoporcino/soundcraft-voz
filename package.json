@@ -38,6 +38,6 @@
   },
   "dependencies": {
     "rxjs": "~7.8.0",
-    "soundcraft-ui-fork": "file:vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz"
+    "soundcraft-ui-fork": "file:vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-4eef44e.tgz"
   }
 }

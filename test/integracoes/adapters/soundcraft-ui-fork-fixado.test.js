@@ -11,16 +11,18 @@ import {
   configurarPrePosProcessamentoEnvioSoundcraft,
 } from "../../../src/integracoes/adapters/soundcraft-ui-pontos-envio.js";
 
-const arquivoPacote = new URL("../../../vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz", import.meta.url);
+const arquivoPacote = new URL("../../../vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-4eef44e.tgz", import.meta.url);
 
 test("tarball local do fork tem SHA-256 fixado e a biblioteca declara 7.1.0", async () => {
   const dados = await readFile(arquivoPacote);
   const hash = createHash("sha256").update(dados).digest("hex");
-  assert.equal(hash, "0520de191b0d88a8e0caf12c906a9c5dc28b91f1366b90325aaabbac082932d2");
+  assert.equal(hash, "f592daa2427f3a59f7f2b6858bd267bbe182940cdebae483ad37fc916f19fa7e");
 
   const require = createRequire(import.meta.url);
   const manifesto = require("soundcraft-ui-fork/package.json");
   assert.equal(manifesto.version, "7.1.0");
+  assert.equal(manifesto.license, "MIT");
+  assert.deepEqual(manifesto.peerDependencies, { rxjs: "~7.8.0" });
 });
 
 test("fork transmite mapeamentos de fader e pontos de envio pelo WebSocket falso", { timeout: 8000 }, async () => {

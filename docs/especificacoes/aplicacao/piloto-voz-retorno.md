@@ -232,7 +232,7 @@ O prazo de desconexão do transporte no worker é 500 ms. O pai aceita uma únic
 
 O teste de integração da CLI deve exercitar o executável pai, worker real, fork fixado e peer WebSocket local simulado, sem injetar um resultado pronto no IPC. Verificar canal e envio, ausência de comando `SETD` de controle, saída identificada e término do processo. O teste local simulado não substitui a leitura física autorizada.
 
-A conexão usa o fork fixado. O cancelamento durante a abertura segue bloqueado (SOUNDCRAFT-CONEXAO): o piloto não cancela conexões em `OPENING`; usa prazo e reinício do processo.
+A conexão usa o fork fixado. A porta de leitura suporta cancelamento durante `OPENING` pelo [contrato do fork](../integracoes/adapters/soundcraft-ui.md#contrato-de-cancelamento-no-fork). A leitura limitada na CLI mantém a supervisão por prazo e reinício do processo.
 
 ### Sessão contínua de observação
 

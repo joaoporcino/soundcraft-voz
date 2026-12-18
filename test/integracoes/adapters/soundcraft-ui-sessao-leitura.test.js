@@ -139,6 +139,60 @@ test("fork fixado observa os quatro campos pelo WebSocket falso sem emitir SETD"
   assert.equal(socket.framesEnviados.some((frame) => /^3:::SETD\^/.test(frame)), false);
 });
 
+test("sessão do Soundcraft cancela a abertura no fork e lê só a nova conexão", { timeout: 5000 }, async () => {
+  class WebSocketCancelavel extends WebSocketFalso {
+    OPEN = 1;
+    CLOSED = 3;
+  }
+  WebSocketFalso.sockets = [];
+  const sessao = criarSessaoLeituraSoundcraft({
+    endereco: "127.0.0.1:FAKE", mesa: "mesa-fork", indiceCanal: 16,
+    webSocketCtor: WebSocketCancelavel,
+  });
+  const estados = [];
+  const pararEstado = sessao.acompanharEstado({ aoEstado: (estado) => estados.push(estado) });
+  assert.equal(sessao.iniciarLeitura(), true);
+
+  try {
+    const primeira = sessao.conectar();
+    const resultadoCancelado = Promise.allSettled([primeira]);
+    const [antigo] = WebSocketFalso.sockets;
+    const abrirTarde = antigo.onopen;
+    const mensagemTardia = antigo.onmessage;
+    const encerrada = sessao.desconectar();
+    assert.equal(antigo.readyState, 2, "o fechamento deve começar durante o handshake");
+    const segunda = sessao.conectar();
+    void segunda.catch(() => {});
+    assert.equal(WebSocketFalso.sockets.length, 1, "a nova abertura aguarda a anterior fechar");
+
+    await encerrada;
+    const [cancelado] = await resultadoCancelado;
+    assert.equal(cancelado.status, "rejected");
+    assert.equal(cancelado.reason.name, "AbortError");
+    assert.deepEqual(estados, ["OPENING", "CLOSING", "CLOSE", "OPENING"]);
+    assert.equal(WebSocketFalso.sockets.length, 2);
+
+    abrirTarde?.({});
+    assert.equal(estados.at(-1), "OPENING");
+    const ultima = WebSocketFalso.sockets[1];
+    ultima.readyState = ultima.OPEN;
+    ultima.onopen?.({});
+    await segunda;
+    ultima.onmessage?.({ data: "3:::SETD^i.16.mix^0.375" });
+    mensagemTardia?.({ data: "3:::SETD^i.16.mix^0.9" });
+    assert.equal(sessao.consultar("fader").valor, 0.375);
+    assert.equal(WebSocketFalso.sockets.flatMap(({ framesEnviados }) => framesEnviados)
+      .some((frame) => /^3:::SETD\^/.test(frame)), false);
+
+    await sessao.desconectar();
+    assert.equal(estados.at(-1), "CLOSE");
+  } finally {
+    sessao.pararLeitura();
+    pararEstado();
+    for (const socket of WebSocketFalso.sockets) socket.close();
+  }
+});
+
 test("valida endereço, índices e prazos antes de instanciar a biblioteca", async () => {
   let instancias = 0;
   const base = {
