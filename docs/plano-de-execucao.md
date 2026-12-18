@@ -15,7 +15,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 | Marco | Entregas | Implementadas | Concluídas | Liberadas | Com rastreabilidade | Bloqueadas | Critérios aceitos |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | M1 | 30 | 24 | 0 | 0 | 23 | 1 | 0/6 |
-| M2 | 12 | 12 | 1 | 0 | 9 | 6 | 0/5 |
+| M2 | 12 | 12 | 2 | 0 | 9 | 6 | 0/5 |
 | M3 | 11 | 10 | 0 | 0 | 2 | 0 | 0/5 |
 | M4 | 2 | 0 | 0 | 0 | 0 | 0 | 0/4 |
 
@@ -117,9 +117,9 @@ A aplicação registra operações tipadas de mute e fader de canal e envio. A C
 | [SOUNDCRAFT-FADER-CANAL](estado/entregas.md#soundcraft-fader-canal) | Fader principal de canal pelo adapter | ci | bloqueado |
 | [EXECUTOR-MUTE-ENVIO](estado/entregas.md#executor-mute-envio) | Executor isolado de mute de envio | ci | bloqueado |
 | [INTERFACE-DISPATCH](estado/entregas.md#interface-dispatch) | Despachante de operações das interfaces | ci | pausado |
-| [MESA-MUTE-CONTRIBUICOES](estado/entregas.md#mesa-mute-contribuicoes) | Mute de um canal nas mixagens selecionadas | simulado | proximo |
-| [GESTAO-CADASTROS-CLI](estado/entregas.md#gestao-cadastros-cli) | Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI | simulado | pausado |
-| [MESA-PATCH-CADASTRO](estado/entregas.md#mesa-patch-cadastro) | Cadastro confirmado do patch observado | simulado | proximo |
+| [MESA-MUTE-CONTRIBUICOES](estado/entregas.md#mesa-mute-contribuicoes) | Mute de um canal nas mixagens selecionadas | ci | proximo |
+| [GESTAO-CADASTROS-CLI](estado/entregas.md#gestao-cadastros-cli) | Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI | ci | concluido |
+| [MESA-PATCH-CADASTRO](estado/entregas.md#mesa-patch-cadastro) | Cadastro confirmado do patch observado | ci | proximo |
 
 ### M3 — Comando por texto interpretado por LLM (proximo)
 

@@ -19,7 +19,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [DOMINIO-ENVIO](#dominio-envio) | Intenções puras de nível e mute de envio | ci | bloqueado |
 | [MESA-CAPACIDADE](#mesa-capacidade) | Avaliação de capacidade declarada da mesa | ci | bloqueado |
 | [MESA-FADER-ENVIO-SIMULADO](#mesa-fader-envio-simulado) | Fader de envio simulado com limites por capacidade | ci | pausado |
-| [MESA-MUTE-CONTRIBUICOES](#mesa-mute-contribuicoes) | Mute de um canal nas mixagens selecionadas | simulado | proximo |
+| [MESA-MUTE-CONTRIBUICOES](#mesa-mute-contribuicoes) | Mute de um canal nas mixagens selecionadas | ci | proximo |
 | [MESA-PREPOS-SIMULADO](#mesa-prepos-simulado) | Pré/pós-fader de envio simulado | ci | pausado |
 | [MESA-SESSAO-CONTINUA](#mesa-sessao-continua) | Sessão contínua de observação Soundcraft | ci | proximo |
 | [MESA-SIMULADA](#mesa-simulada) | Mesa simulada de mute | ci | pausado |
@@ -113,7 +113,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [APP-COMPOSICAO](#app-composicao) | Composição da aplicação | fisico | em_andamento |
 | [ESCOLHA-RETORNO-LOCAL](#escolha-retorno-local) | Cadastro de músicos e escolha local de retorno | simulado | bloqueado |
 | [EXECUTOR-MUTE-ENVIO](#executor-mute-envio) | Executor isolado de mute de envio | ci | bloqueado |
-| [GESTAO-CADASTROS-CLI](#gestao-cadastros-cli) | Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI | simulado | pausado |
+| [GESTAO-CADASTROS-CLI](#gestao-cadastros-cli) | Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI | ci | concluido |
 | [INTERFACE-CLI](#interface-cli) | CLI da reconstrução | fisico | em_andamento |
 | [INTERFACE-DISPATCH](#interface-dispatch) | Despachante de operações das interfaces | ci | pausado |
 | [INTERFACE-WEB](#interface-web) | Interface web de operação | proposto | pausado |
@@ -126,7 +126,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [CADASTRO-INSTALACAO-JSON](#cadastro-instalacao-json) | Cadastro, consulta e edição da instalação em JSON | simulado | bloqueado |
 | [INSTALADOR](#instalador) | Instalador e banco inicial vazio | proposto | pausado |
 | [MESA-CONEXAO-CADASTRO](#mesa-conexao-cadastro) | Cadastro local da conexão de rede da mesa | ci | proximo |
-| [MESA-PATCH-CADASTRO](#mesa-patch-cadastro) | Cadastro confirmado do patch observado | simulado | proximo |
+| [MESA-PATCH-CADASTRO](#mesa-patch-cadastro) | Cadastro confirmado do patch observado | ci | proximo |
 
 ### Área infra
 
@@ -206,7 +206,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### MESA-MUTE-CONTRIBUICOES
 
 - **Título:** Mute de um canal nas mixagens selecionadas
-- **Nível/andamento:** simulado / proximo
+- **Nível/andamento:** ci / proximo
 - **Depende de:** EXECUTOR-MUTE-ENVIO, INTERFACE-DISPATCH
 - **Especificação:** [docs/especificacoes/aplicacao/mesa/mute-contribuicoes.md](../especificacoes/aplicacao/mesa/mute-contribuicoes.md), [docs/especificacoes/aplicacao/casos-uso-mesa.md](../especificacoes/aplicacao/casos-uso-mesa.md), [docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md](../especificacoes/aplicacao/casos-uso-mesa-detalhados.md), [docs/especificacoes/aplicacao/executor-operacoes.md](../especificacoes/aplicacao/executor-operacoes.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/aplicacao/casos-de-uso/mesa/definir-mute-contribuicao.js](../../src/aplicacao/casos-de-uso/mesa/definir-mute-contribuicao.js)
@@ -215,11 +215,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Evidências:**
   - 2026-12-09 — teste_local: CLI e fachada do harness despacham o mesmo mute tipado para principal e AUX. Os testes conferem destinos preservados, concessão para principal em todas as entradas, revogação no lote e parada em entrega incerta. (`test/interfaces/cli-mesa-acl-e2e.test.js`)
   - 2026-12-09 — teste_local: Um retrato com status de acesso ou cancelamento é indisponível. Um retorno de escrita com esses status fica como resultado desconhecido. (`test/aplicacao/executar-mute-envio.test.js`)
+  - 2026-12-18 — ci: CLI e fachada do harness aplicaram e reverteram mute em principal e AUX. A revogação interrompeu o lote sem tocar os destinos restantes. Os cenários passaram em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50297065172/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50297065172/attempts/1)) · revisão `6abf6c3c375aed71d8837305b53bd22c3f44c579`
 - **Limitações:**
   - O harness aceita o pedido tipado pela fachada. A interpretação de texto livre ainda está restrita ao nível no retorno.
   - Equipamento com herança de mute em envios pós-fader exige verificação de escopo antes de ser composto.
-- **Critério de promoção:** CI verde em Windows e Linux cobrindo o mute por destino e a revalidação de ACL dentro do lote
-- **Próximo passo:** Registrar CI e validar a independência do mute por destino ao compor o adapter físico
+- **Critério de promoção:** Com autorização, observar a independência do mute por destino no adapter físico, inclusive em AUX pós-fader, conforme MESA-07 (PU-01).
+- **Próximo passo:** Validar a independência do mute por destino ao compor o adapter físico (PU-01).
 
 ### MESA-PREPOS-SIMULADO
 
@@ -1275,6 +1276,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-10 — teste_local: Em Windows com Node 24.21.0, o teste passou por 3.000 reconexões com descarte de callbacks antigos e remoção de assinaturas. A medição de heap, após coleta de lixo e 30 mil reconexões simuladas, variou 3.973.536 bytes na base e 262.912 bytes na versão sequencial. (`test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js`)
   - 2026-12-10 — teste_local: A composição padrão do controle recusou escrita sem capacidade. A composição de testes exigiu evidência e declaração para o recurso e geração ativos. (`test/interfaces/cli-controle-e2e.test.js`)
   - 2026-12-11 — ci: No commit c5e0ed8 da main, as sessões em loopback passaram nos testes de capacidade, descarte de observações antigas e restauração com um quadro. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249))
+  - 2026-12-18 — teste_local: Na execução 50298463790 da main, o temporizador do CLOSE espontâneo concorreu com o prazo de observação no Ubuntu. O teste passou a emitir OPEN e CLOSE pela porta simulada em ordem explícita e confirmou estado incerto sem pedir desconexão. Os 13 testes focados passaram. (`test/aplicacao/consulta-limitada-mesa.test.js`)
 - **Limitações:**
   - Fontes de canal e envio têm ciclos de assinatura separados; consolidar sem perder isolamento e testes
   - A leitura padrão do fork guarda só a maior sequência recebida. A injeção arbitrária mantém o histórico por instância e a sessão de controle ainda preserva os conjuntos próprios.
@@ -1326,7 +1328,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### GESTAO-CADASTROS-CLI
 
 - **Título:** Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI
-- **Nível/andamento:** simulado / pausado
+- **Nível/andamento:** ci / concluido
 - **Depende de:** INTERFACE-DISPATCH, BANCO-LOCAL-ARQUIVO
 - **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md), [docs/especificacoes/aplicacao/cadastro-instalacao.md](../especificacoes/aplicacao/cadastro-instalacao.md)
 - **Código:** [src/aplicacao/catalogo-gestao-cadastros.js](../../src/aplicacao/catalogo-gestao-cadastros.js), [src/integracoes/exclusao-cadastros-sqlite.js](../../src/integracoes/exclusao-cadastros-sqlite.js), [src/integracoes/inativos-sqlite.js](../../src/integracoes/inativos-sqlite.js), [src/integracoes/banco-local-json.js](../../src/integracoes/banco-local-json.js), [src/integracoes/cadastros-json.js](../../src/integracoes/cadastros-json.js), [src/integracoes/eventos-json.js](../../src/integracoes/eventos-json.js), [src/integracoes/acesso-mesa-json.js](../../src/integracoes/acesso-mesa-json.js)
@@ -1343,13 +1345,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572))
   - 2026-12-12 — teste_local: ACL e cadastro de etapas passaram pela fachada da CLI em ambiente temporário, com recusas no evento incorreto ou quando sem autorização. (`test/interfaces/cli-etapas-evento-e2e.test.js`)
   - 2026-12-13 — teste_local: CLI em invocações separadas sobre JSON temporário: cadastro de etapa com escala vazia, recusa sem operador, reabertura, vínculo de canais e retorno por evento. A revisão da ACL, as recusas e a revogação foram conferidas pelo cadastro local. (`test/interfaces/cli-gestao-executavel-e2e.test.js`)
+  - 2026-12-18 — ci: Cadastros e ACL no JSON, persistência em invocações separadas e preservação dos dados nas recusas passaram em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50297065172/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50297065172/attempts/1)) · revisão `6abf6c3c375aed71d8837305b53bd22c3f44c579`
 - **Limitações:**
   - Sem autenticação administrativa: o operador local é confiável (PU-16)
   - Regras da ACL que citam um papel excluído permanecem, pois a ACL referencia o papel por identificador sem chave estrangeira
   - Inativação não bloqueia editar as opções de uma pessoa inativa
   - A CLI lê o JSON de instalação existente. A importação de bases SQLite exige procedimento próprio.
 - **Critério de promoção:** CI em Windows e Linux para os cadastros, a ACL e as revisões no adapter JSON.
-- **Próximo passo:** Validar no CI os fluxos da CLI sobre JSON. Se houver base SQLite a incorporar, definir importação explícita.
+- **Próximo passo:** Tratar eventual importação de SQLite em entrega própria se houver base a incorporar.
 
 ### INTERFACE-CLI
 
@@ -1488,20 +1491,21 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### MESA-PATCH-CADASTRO
 
 - **Título:** Cadastro confirmado do patch observado
-- **Nível/andamento:** simulado / proximo
+- **Nível/andamento:** ci / proximo
 - **Depende de:** MESA-SESSAO-CONTINUA, BANCO-LOCAL-ARQUIVO
 - **Especificação:** [docs/especificacoes/dominio/mesa/roteamento-mesa.md](../especificacoes/dominio/mesa/roteamento-mesa.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/dominio/mesa/patch-mesa.js](../../src/dominio/mesa/patch-mesa.js), [src/integracoes/repositorio-patch-mesa-sqlite.js](../../src/integracoes/repositorio-patch-mesa-sqlite.js), [src/aplicacao/cadastrar-patch-observado.js](../../src/aplicacao/cadastrar-patch-observado.js)
-- **Testes:** [test/interfaces/cli-observacao-patch-e2e.test.js](../../test/interfaces/cli-observacao-patch-e2e.test.js)
+- **Testes:** [test/interfaces/cli-observacao-patch-e2e.test.js](../../test/interfaces/cli-observacao-patch-e2e.test.js), [test/integracoes/banco-local-sqlite.test.js](../../test/integracoes/banco-local-sqlite.test.js)
 - **Critérios rastreados:** [CONFIRMACAO-DO-PATCH-OBSERVADO](../especificacoes/dominio/mesa/roteamento-mesa.md#cadastro-do-patch-observado)
 - **Evidências:**
   - 2026-12-13 — teste_local: Pela CLI, revisão sem escrita, recusa por proposta vencida e conflito de revisão do patch ou da conexão, gravação em SQLite, consulta em novo processo e preservação de destinos desconhecidos. Falha injetada desfez a primeira migração. (`test/interfaces/cli-observacao-patch-e2e.test.js`)
   - 2026-12-13 — teste_local: Na suíte concorrente, o teste de rollback não recebeu a recusa esperada. Ele revisava após o primeiro AUX e podia confirmar enquanto novas rotas do dump ainda chegavam. O cenário passou a aguardar as chaves iniciais conhecidas da fixture e a relatar os últimos estados em caso de timeout. (`test/interfaces/cli-observacao-patch-e2e.test.js`)
   - 2026-12-13 — teste_local: O patch foi relido em novo processo no JSON após confirmação. Conflitos de revisão e trava concorrente preservaram a configuração anterior. (`test/interfaces/cli-observacao-patch-e2e.test.js`)
+  - 2026-12-18 — ci: CLI com mesa simulada e JSON temporário. Confirmação atual, recusas de proposta ou revisões vencidas e preservação do arquivo sob disputa passaram em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50297065172/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50297065172/attempts/1)) · revisão `6abf6c3c375aed71d8837305b53bd22c3f44c579`
 - **Limitações:**
   - Origens USB, line, FX e matriz ficam fora do cadastro. A ligação de portas externas da medusa e de pessoas permanece um cadastro próprio.
-- **Critério de promoção:** CI Windows e Linux com confirmação, recusa por proposta vencida e preservação do JSON sob disputa de escrita.
-- **Próximo passo:** Validar em CI a confirmação e a recusa no JSON. Conferir a leitura do patch em sessão autorizada.
+- **Critério de promoção:** Conferir em sessão autorizada a correspondência do patch observado com a Ui24R (PU-01).
+- **Próximo passo:** Conferir a leitura do patch em sessão autorizada (PU-01).
 
 ### INFRA-ADERENCIA
 

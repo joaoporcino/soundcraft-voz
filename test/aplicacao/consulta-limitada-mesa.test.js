@@ -168,12 +168,14 @@ test("status muda para CLOSE sem pedido de desconexão: encerra de modo incerto"
   const h = harness({
     connect(status$) {
       status$.next({ type: "OPEN" });
-      setTimeout(() => status$.next({ type: "CLOSE" }), 1);
+      status$.next({ type: "CLOSE" });
       return Promise.resolve();
     },
   });
   const result = await chamada(h);
+  assert.equal(result.conexao, "CLOSE");
   assert.equal(result.encerramento, "incerto");
+  assert.equal(result.motivo, "status_alterado");
   assert.equal(h.chamadas.includes("disconnect"), false);
 });
 

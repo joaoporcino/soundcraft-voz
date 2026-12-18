@@ -2615,7 +2615,7 @@
       "id": "MESA-MUTE-CONTRIBUICOES",
       "titulo": "Mute de um canal nas mixagens selecionadas",
       "area": "mesa",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "EXECUTOR-MUTE-ENVIO",
@@ -2666,14 +2666,21 @@
           "data": "2026-12-09",
           "descricao": "Um retrato com status de acesso ou cancelamento é indisponível. Um retorno de escrita com esses status fica como resultado desconhecido.",
           "ref": "test/aplicacao/executar-mute-envio.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-18",
+          "descricao": "CLI e fachada do harness aplicaram e reverteram mute em principal e AUX. A revogação interrompeu o lote sem tocar os destinos restantes. Os cenários passaram em Windows e Ubuntu.",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50297065172/attempts/1",
+          "revisao": "6abf6c3c375aed71d8837305b53bd22c3f44c579"
         }
       ],
       "limitacoes": [
         "O harness aceita o pedido tipado pela fachada. A interpretação de texto livre ainda está restrita ao nível no retorno.",
         "Equipamento com herança de mute em envios pós-fader exige verificação de escopo antes de ser composto."
       ],
-      "criterio_promocao": "CI verde em Windows e Linux cobrindo o mute por destino e a revalidação de ACL dentro do lote",
-      "proximo_passo": "Registrar CI e validar a independência do mute por destino ao compor o adapter físico",
+      "criterio_promocao": "Com autorização, observar a independência do mute por destino no adapter físico, inclusive em AUX pós-fader, conforme MESA-07 (PU-01).",
+      "proximo_passo": "Validar a independência do mute por destino ao compor o adapter físico (PU-01).",
       "pendencias_usuario": [
         "PU-01"
       ]
@@ -3303,6 +3310,12 @@
           "data": "2026-12-11",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249",
           "descricao": "No commit c5e0ed8 da main, as sessões em loopback passaram nos testes de capacidade, descarte de observações antigas e restauração com um quadro."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-18",
+          "descricao": "Na execução 50298463790 da main, o temporizador do CLOSE espontâneo concorreu com o prazo de observação no Ubuntu. O teste passou a emitir OPEN e CLOSE pela porta simulada em ordem explícita e confirmou estado incerto sem pedir desconexão. Os 13 testes focados passaram.",
+          "ref": "test/aplicacao/consulta-limitada-mesa.test.js"
         }
       ],
       "criterio_promocao": "Identificar firmware e fonte verificável de capacidade (PU-01). Registrar T5 e T6 autorizados com restauração observada por outra conexão e nova observação após queda (PU-19).",
@@ -3326,6 +3339,10 @@
             {
               "arquivo": "test/aplicacao/consulta-limitada-mesa.test.js",
               "cenario": "disconnect resolvida sem evento CLOSE não comprova fechamento"
+            },
+            {
+              "arquivo": "test/aplicacao/consulta-limitada-mesa.test.js",
+              "cenario": "status muda para CLOSE sem pedido de desconexão: encerra de modo incerto"
             }
           ]
         },
@@ -7260,8 +7277,8 @@
       "id": "GESTAO-CADASTROS-CLI",
       "titulo": "Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI",
       "area": "interfaces",
-      "nivel": "simulado",
-      "andamento": "pausado",
+      "nivel": "ci",
+      "andamento": "concluido",
       "depende_de": [
         "INTERFACE-DISPATCH",
         "BANCO-LOCAL-ARQUIVO"
@@ -7344,6 +7361,13 @@
           "data": "2026-12-13",
           "descricao": "CLI em invocações separadas sobre JSON temporário: cadastro de etapa com escala vazia, recusa sem operador, reabertura, vínculo de canais e retorno por evento. A revisão da ACL, as recusas e a revogação foram conferidas pelo cadastro local.",
           "ref": "test/interfaces/cli-gestao-executavel-e2e.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-18",
+          "descricao": "Cadastros e ACL no JSON, persistência em invocações separadas e preservação dos dados nas recusas passaram em Windows e Ubuntu.",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50297065172/attempts/1",
+          "revisao": "6abf6c3c375aed71d8837305b53bd22c3f44c579"
         }
       ],
       "limitacoes": [
@@ -7353,7 +7377,7 @@
         "A CLI lê o JSON de instalação existente. A importação de bases SQLite exige procedimento próprio."
       ],
       "criterio_promocao": "CI em Windows e Linux para os cadastros, a ACL e as revisões no adapter JSON.",
-      "proximo_passo": "Validar no CI os fluxos da CLI sobre JSON. Se houver base SQLite a incorporar, definir importação explícita.",
+      "proximo_passo": "Tratar eventual importação de SQLite em entrega própria se houver base a incorporar.",
       "pendencias_usuario": [
         "PU-25"
       ],
@@ -7460,6 +7484,10 @@
             {
               "arquivo": "test/interfaces/cli-gestao-acl-e2e.test.js",
               "cenario": "porta de equipamento e remoção isolada de participante e de uso em evento"
+            },
+            {
+              "arquivo": "test/interfaces/cli-observacao-patch-e2e.test.js",
+              "cenario": "disputa pela gravação do patch preserva a configuração anterior"
             }
           ]
         }
@@ -7632,7 +7660,7 @@
       "id": "MESA-PATCH-CADASTRO",
       "titulo": "Cadastro confirmado do patch observado",
       "area": "instalacao",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "MESA-SESSAO-CONTINUA",
@@ -7642,7 +7670,7 @@
         "docs/especificacoes/dominio/mesa/roteamento-mesa.md",
         "docs/especificacoes/interfaces/cli/especificacao.md"
       ],
-      "proximo_passo": "Validar em CI a confirmação e a recusa no JSON. Conferir a leitura do patch em sessão autorizada.",
+      "proximo_passo": "Conferir a leitura do patch em sessão autorizada (PU-01).",
       "codigo": [
         "src/dominio/mesa/patch-mesa.js",
         "src/integracoes/repositorio-patch-mesa-sqlite.js",
@@ -7666,14 +7694,22 @@
           "data": "2026-12-13",
           "descricao": "O patch foi relido em novo processo no JSON após confirmação. Conflitos de revisão e trava concorrente preservaram a configuração anterior.",
           "ref": "test/interfaces/cli-observacao-patch-e2e.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-18",
+          "descricao": "CLI com mesa simulada e JSON temporário. Confirmação atual, recusas de proposta ou revisões vencidas e preservação do arquivo sob disputa passaram em Windows e Ubuntu.",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50297065172/attempts/1",
+          "revisao": "6abf6c3c375aed71d8837305b53bd22c3f44c579"
         }
       ],
       "limitacoes": [
         "Origens USB, line, FX e matriz ficam fora do cadastro. A ligação de portas externas da medusa e de pessoas permanece um cadastro próprio."
       ],
-      "criterio_promocao": "CI Windows e Linux com confirmação, recusa por proposta vencida e preservação do JSON sob disputa de escrita.",
+      "criterio_promocao": "Conferir em sessão autorizada a correspondência do patch observado com a Ui24R (PU-01).",
       "testes": [
-        "test/interfaces/cli-observacao-patch-e2e.test.js"
+        "test/interfaces/cli-observacao-patch-e2e.test.js",
+        "test/integracoes/banco-local-sqlite.test.js"
       ],
       "rastreabilidade": [
         {
@@ -7692,9 +7728,16 @@
             {
               "arquivo": "test/interfaces/cli-observacao-patch-e2e.test.js",
               "cenario": "disputa pela gravação do patch preserva a configuração anterior"
+            },
+            {
+              "arquivo": "test/integracoes/banco-local-sqlite.test.js",
+              "cenario": "falha ao gravar patch desfaz a migração SQLite e preserva a conexão"
             }
           ]
         }
+      ],
+      "pendencias_usuario": [
+        "PU-01"
       ]
     }
   ],
