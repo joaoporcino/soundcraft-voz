@@ -244,10 +244,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** MESA-CONEXAO-CADASTRO, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-TOPOLOGIA
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/aplicacao/sessao-estado-mesa.js](../../src/aplicacao/sessao-estado-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacao-continua.js](../../src/integracoes/adapters/soundcraft-ui-observacao-continua.js), [src/interfaces/cli-observacao-continua-worker.js](../../src/interfaces/cli-observacao-continua-worker.js), [src/interfaces/cli-observacao-continua.js](../../src/interfaces/cli-observacao-continua.js)
-- **Testes:** [test/interfaces/cli-observacao-patch-e2e.test.js](../../test/interfaces/cli-observacao-patch-e2e.test.js)
+- **Testes:** [test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js](../../test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js), [test/interfaces/cli-observacao-patch-e2e.test.js](../../test/interfaces/cli-observacao-patch-e2e.test.js)
 - **Critérios rastreados:** [SESSAO-CONTINUA-COM-RECONEXAO](../especificacoes/aplicacao/piloto-voz-retorno.md#sess%C3%A3o-cont%C3%ADnua-de-observa%C3%A7%C3%A3o)
 - **Evidências:**
   - 2026-12-13 — teste_local: A CLI recebeu fader e mute de um segundo cliente do simulador após a leitura inicial. Queda invalidou a geração, a reconexão recebeu novos valores e o encerramento liberou a sessão. A projeção também recusou mensagens atrasadas. (`test/interfaces/cli-observacao-patch-e2e.test.js`)
+  - 2026-12-18 — teste_local: Na base fd12cd8, encerrar antes de OPEN deixou o socket em abertura e encerrar durante a espera do fork permitiu outro socket. As duas regressões passaram com a desconexão em todos os estados. Os 14 testes focados, incluindo a reconexão e o encerramento pelo executável com o simulador, passaram. (`test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js`)
 - **Limitações:**
   - Acompanha fader, mute e os destinos de patch de entrada e AUX definidos no recorte Ui24R.
 - **Critério de promoção:** CI em Windows e Linux com atualização externa, queda, reconexão e encerramento.

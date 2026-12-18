@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { consultarLeituraSoundcraft } from "../../../src/aplicacao/composicao-consulta-leitura.js";
+import { iniciarObservacaoContinuaSoundcraft } from "../../../src/integracoes/adapters/soundcraft-ui-observacao-continua.js";
 import { criarSessaoLeituraSoundcraft } from "../../../src/integracoes/adapters/soundcraft-ui-sessao-leitura.js";
 
 class WebSocketFalso {
@@ -191,6 +192,55 @@ test("sessão do Soundcraft cancela a abertura no fork e lê só a nova conexão
     pararEstado();
     for (const socket of WebSocketFalso.sockets) socket.close();
   }
+});
+
+test("sessão contínua aguarda o fechamento mesmo durante a abertura", async () => {
+  class WebSocketComFechamentoControlado extends WebSocketFalso {
+    close() { this.readyState = 2; }
+
+    confirmarFechamento() {
+      this.readyState = 3;
+      this.onclose?.({ wasClean: true });
+    }
+  }
+  WebSocketFalso.sockets = [];
+  const eventos = [];
+  const parar = iniciarObservacaoContinuaSoundcraft({
+    mesa: "mesa-ficticia", endereco: "127.0.0.1:FAKE", webSocketCtor: WebSocketComFechamentoControlado,
+    publicar: (evento) => eventos.push(evento),
+  });
+  const [socket] = WebSocketFalso.sockets;
+  const abrirTarde = socket.onopen;
+  let concluido = false;
+  const encerramento = parar().then(() => { concluido = true; });
+  try {
+    await new Promise(setImmediate);
+    assert.equal(socket.readyState, 2, "a sessão deve fechar o socket ainda em handshake");
+    assert.equal(concluido, false);
+    abrirTarde?.({});
+    assert.deepEqual(eventos, []);
+  } finally {
+    socket.confirmarFechamento();
+    await encerramento;
+  }
+});
+
+test("sessão contínua encerra sem reabrir após uma queda", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  WebSocketFalso.sockets = [];
+  const eventos = [];
+  const parar = iniciarObservacaoContinuaSoundcraft({
+    mesa: "mesa-ficticia", endereco: "127.0.0.1:FAKE", webSocketCtor: WebSocketFalso,
+    publicar: (evento) => eventos.push(evento),
+  });
+  const [socket] = WebSocketFalso.sockets;
+  socket.readyState = 3;
+  socket.onclose?.({ wasClean: false });
+
+  await parar();
+  t.mock.timers.tick(2500);
+  assert.equal(WebSocketFalso.sockets.length, 1, "a sessão deve cancelar a reconexão do fork");
+  assert.deepEqual(eventos, []);
 });
 
 test("valida endereço, índices e prazos antes de instanciar a biblioteca", async () => {
