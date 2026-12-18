@@ -2,7 +2,7 @@
 nome: "Entregas"
 resumo: "Todas as entregas com nível, evidências, limitações e próximos passos, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-17"
+ultima_alteracao: "2026-12-18"
 links_referencia: ["estado.json","README.md","../plano-de-execucao.md"]
 ---
 
@@ -21,7 +21,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [MESA-FADER-ENVIO-SIMULADO](#mesa-fader-envio-simulado) | Fader de envio simulado com limites por capacidade | ci | pausado |
 | [MESA-MUTE-CONTRIBUICOES](#mesa-mute-contribuicoes) | Mute de um canal nas mixagens selecionadas | simulado | proximo |
 | [MESA-PREPOS-SIMULADO](#mesa-prepos-simulado) | Pré/pós-fader de envio simulado | ci | pausado |
-| [MESA-SESSAO-CONTINUA](#mesa-sessao-continua) | Sessão contínua de observação Soundcraft | simulado | proximo |
+| [MESA-SESSAO-CONTINUA](#mesa-sessao-continua) | Sessão contínua de observação Soundcraft | ci | proximo |
 | [MESA-SIMULADA](#mesa-simulada) | Mesa simulada de mute | ci | pausado |
 | [MESA-UI-WS-SIMULADA](#mesa-ui-ws-simulada) | Mesa Ui simulada por WebSocket com estado e persistência | ci | pausado |
 | [PILOTO-MUTE-FALA](#piloto-mute-fala) | Mute enquanto fala, com watchdog | proposto | pausado |
@@ -94,14 +94,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | --- | --- | --- | --- |
 | [CAPTURA-AUDIO](#captura-audio) | Captura de áudio | proposto | proximo |
 | [PILOTO-AVALIACAO-ENSAIO](#piloto-avaliacao-ensaio) | Avaliação de voz no ensaio | proposto | proximo |
-| [PILOTO-CAPTURA-MULTICANAL-SIMULADA](#piloto-captura-multicanal-simulada) | Captura multicanal simulada e origem do pedido de voz | simulado | proximo |
+| [PILOTO-CAPTURA-MULTICANAL-SIMULADA](#piloto-captura-multicanal-simulada) | Captura multicanal simulada e origem do pedido de voz | ci | proximo |
 | [PILOTO-CAPTURA-PEDAL](#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | pausado |
 | [PILOTO-DIAG-PEDAL](#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | pausado |
 | [PILOTO-DIAG-USB](#piloto-diag-usb) | Diagnóstico da captura USB multicanal | ci | proximo |
 | [PILOTO-INTERPRETADOR](#piloto-interpretador) | Catálogo de comandos da pessoa e escolha pelo Jev | ci | pausado |
-| [PILOTO-PARAKEET-SIMULADO](#piloto-parakeet-simulado) | Fluxo de voz com Parakeet em mesa WebSocket simulada | simulado | proximo |
+| [PILOTO-PARAKEET-SIMULADO](#piloto-parakeet-simulado) | Fluxo de voz com Parakeet em mesa WebSocket simulada | ci | proximo |
 | [PILOTO-REGISTRO](#piloto-registro) | Registro local dos acionamentos do piloto | ci | proximo |
-| [PILOTO-VOZ-CLI](#piloto-voz-cli) | Teste supervisionado de voz pela CLI com retorno simulado | simulado | proximo |
+| [PILOTO-VOZ-CLI](#piloto-voz-cli) | Teste supervisionado de voz pela CLI com retorno simulado | ci | proximo |
 | [TRANSCRICAO-MOTOR-REAL](#transcricao-motor-real) | Motor real de transcrição | ci | proximo |
 | [TRANSCRICAO-PORTA](#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo |
 | [VOZ-ORIGEM](#voz-origem) | Origem de voz por microfone da mesa | proposto | proximo |
@@ -125,7 +125,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | --- | --- | --- | --- |
 | [CADASTRO-INSTALACAO-JSON](#cadastro-instalacao-json) | Cadastro, consulta e edição da instalação em JSON | simulado | bloqueado |
 | [INSTALADOR](#instalador) | Instalador e banco inicial vazio | proposto | pausado |
-| [MESA-CONEXAO-CADASTRO](#mesa-conexao-cadastro) | Cadastro local da conexão de rede da mesa | simulado | proximo |
+| [MESA-CONEXAO-CADASTRO](#mesa-conexao-cadastro) | Cadastro local da conexão de rede da mesa | ci | proximo |
 | [MESA-PATCH-CADASTRO](#mesa-patch-cadastro) | Cadastro confirmado do patch observado | simulado | proximo |
 
 ### Área infra
@@ -240,7 +240,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### MESA-SESSAO-CONTINUA
 
 - **Título:** Sessão contínua de observação Soundcraft
-- **Nível/andamento:** simulado / proximo
+- **Nível/andamento:** ci / proximo
 - **Depende de:** MESA-CONEXAO-CADASTRO, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-TOPOLOGIA
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/aplicacao/sessao-estado-mesa.js](../../src/aplicacao/sessao-estado-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacao-continua.js](../../src/integracoes/adapters/soundcraft-ui-observacao-continua.js), [src/interfaces/cli-observacao-continua-worker.js](../../src/interfaces/cli-observacao-continua-worker.js), [src/interfaces/cli-observacao-continua.js](../../src/interfaces/cli-observacao-continua.js)
@@ -249,10 +249,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Evidências:**
   - 2026-12-13 — teste_local: A CLI recebeu fader e mute de um segundo cliente do simulador após a leitura inicial. Queda invalidou a geração, a reconexão recebeu novos valores e o encerramento liberou a sessão. A projeção também recusou mensagens atrasadas. (`test/interfaces/cli-observacao-patch-e2e.test.js`)
   - 2026-12-18 — teste_local: Na base fd12cd8, encerrar antes de OPEN deixou o socket em abertura e encerrar durante a espera do fork permitiu outro socket. As duas regressões passaram com a desconexão em todos os estados. Os 14 testes focados, incluindo a reconexão e o encerramento pelo executável com o simulador, passaram. (`test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js`)
+  - 2026-12-18 — ci: Atualização externa, reconexão e regressões de encerramento durante a abertura passaram em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1)) · revisão `5c769c91b990eabfd142c671fa7153851a7fcfb5`
 - **Limitações:**
   - Acompanha fader, mute e os destinos de patch de entrada e AUX definidos no recorte Ui24R.
 - **Critério de promoção:** CI em Windows e Linux com atualização externa, queda, reconexão e encerramento.
-- **Próximo passo:** Validar a sessão e o encerramento em CI antes de incluir o acompanhamento em um ensaio autorizado.
+- **Próximo passo:** Incluir o acompanhamento em um ensaio autorizado com a mesa.
 
 ### MESA-SIMULADA
 
@@ -1046,7 +1047,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### PILOTO-CAPTURA-MULTICANAL-SIMULADA
 
 - **Título:** Captura multicanal simulada e origem do pedido de voz
-- **Nível/andamento:** simulado / proximo
+- **Nível/andamento:** ci / proximo
 - **Depende de:** PILOTO-PARAKEET-SIMULADO, TRANSCRICAO-PORTA, PILOTO-DIAG-USB
 - **Especificação:** [docs/especificacoes/integracoes/capturador-audio.md](../especificacoes/integracoes/capturador-audio.md), [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
 - **Código:** [src/integracoes/captura-multicanal-simulada.js](../../src/integracoes/captura-multicanal-simulada.js)
@@ -1055,10 +1056,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Evidências:**
   - **CAPTURA-DUAS-VIAS-LOOPBACK** · 2026-12-12 — teste_local: Vias fictícias 29 e 30 permaneceram isoladas. O WebSocket observou ajustes e restauração somente nos AUX associados. Via incerta, perda de sequência, ACL revogada, áudio tardio e troca de vínculo enquanto a autorização estava pendente geraram zero quadros de escrita. (`test/interfaces/piloto-parakeet-simulado-e2e.test.js`)
   - **ENCERRAMENTO-DO-SIMULADOR-DE-CAPTURA** · 2026-12-12 — teste_local: A primeira execução dos casos novos passou nas asserções mas não encerrou. O teste fechava o servidor antes do cliente. O encerramento do piloto foi movido para antes do fechamento da fixture e a execução seguinte terminou normalmente. (`test/interfaces/piloto-parakeet-simulado-e2e.test.js`)
+  - 2026-12-18 — teste_local: Na base 33577a9, a troca reentrante aceitou o trecho de uma geração substituída. Com a publicação da nova geração antes do cancelamento anterior, apenas a geração mais recente aceitou áudio. Passaram os 23 testes focados de voz, captura e cadastro pela CLI. (`test/interfaces/piloto-parakeet-simulado-e2e.test.js`)
+  - 2026-12-18 — ci: Vínculos, isolamento de vias, recusas e a regressão de cancelamento reentrante passaram em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1)) · revisão `5c769c91b990eabfd142c671fa7153851a7fcfb5`
 - **Limitações:**
   - Trechos simulados são WAVs completos. O driver real ainda deve comprovar via, sequência e latência no T2.
 - **Critério de promoção:** Confirmar o fluxo em Windows e Linux no CI. Conferir vínculos reais de microfone, via e pessoa antes de T2 (PU-17, PU-21).
-- **Próximo passo:** Validar o CI da branch e preparar T2 com o JSON dos músicos e o mapeamento de captura confirmado (PU-17, PU-21).
+- **Próximo passo:** Preparar T2 com o JSON dos músicos e o mapeamento de captura confirmado (PU-17, PU-21).
 
 ### PILOTO-CAPTURA-PEDAL
 
@@ -1122,7 +1125,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### PILOTO-PARAKEET-SIMULADO
 
 - **Título:** Fluxo de voz com Parakeet em mesa WebSocket simulada
-- **Nível/andamento:** simulado / proximo
+- **Nível/andamento:** ci / proximo
 - **Depende de:** TRANSCRICAO-MOTOR-REAL, PILOTO-INTERPRETADOR, PILOTO-REGISTRO
 - **Especificação:** [docs/especificacoes/integracoes/adapters/parakeet.md](../especificacoes/integracoes/adapters/parakeet.md), [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
 - **Código:** [src/integracoes/adapters/parakeet-local.js](../../src/integracoes/adapters/parakeet-local.js), [src/integracoes/adapters/parakeet-worker.py](../../src/integracoes/adapters/parakeet-worker.py), [requirements-parakeet.txt](../../requirements-parakeet.txt), [scripts/medir-parakeet-piloto.js](../../scripts/medir-parakeet-piloto.js)
@@ -1134,10 +1137,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - **PARAKEET-OSCILACAO-LOCAL** · 2026-12-12 — teste_local: Uma execução preliminar no sandbox falhou em três casos de pre-push com retorno 1 onde se esperava 0. Em execução externa ao sandbox, os sete testes de hooks passaram isoladamente. (`test/scripts/hooks-qualidade.test.js`)
   - **REGRESSAO-PARAKEET-RECUSAS** · 2026-12-12 — teste_local: Parakeet local em 5 falas sintéticas com duas repetições: 10 transcrições coincidiram após normalização, houve 8 recusas sem escrita e 2 ajustes autorizados com restauração observada. Mediana de 1492,0 ms, p95 de 1531,8 ms no conjunto de 2 efeitos. A repetição confirmou as mesmas dez transcrições, oito recusas e duas restaurações, com p95 de 1310,1 ms nos dois efeitos. (`docs/avaliacoes.md#regressão-de-voz-com-recusas`)
   - 2026-12-18 — teste_local: Na base a1b3aa6, encerrar após o aborto completava com a saída sinalizada e os canais do worker ainda abertos. A regressão controlou os eventos exit e close, confirmou que a sessão aguarda close e passou com os outros 23 testes do adapter e do piloto simulado. (`test/integracoes/adapters/parakeet-local.test.js`)
+  - 2026-12-18 — ci: Piloto com áudio sintético e encerramento do worker Parakeet passaram na matriz Node e Python em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1)) · revisão `5c769c91b990eabfd142c671fa7153851a7fcfb5`
 - **Limitações:**
   - A composição mede WAVs sintéticos delimitados. O custo e a latência do Jev real, a captura USB e o ruído do ensaio ainda precisam de medição.
 - **Critério de promoção:** Confirmar a verificação Node e Python em Windows e Linux no CI. Para levar a opção ao ensaio, aprovar o protocolo e medir voz→efeito no cenário de T8 (PU-20).
-- **Próximo passo:** Executar o CI da branch e usar as medições locais para preparar T8, incluindo prazo de pré-carga e orçamento para o Jev (PU-20).
+- **Próximo passo:** Usar as medições locais para preparar T8, incluindo prazo de pré-carga e orçamento para o Jev, após aprovação do protocolo (PU-20).
 
 ### PILOTO-REGISTRO
 
@@ -1164,7 +1168,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### PILOTO-VOZ-CLI
 
 - **Título:** Teste supervisionado de voz pela CLI com retorno simulado
-- **Nível/andamento:** simulado / proximo
+- **Nível/andamento:** ci / proximo
 - **Depende de:** PILOTO-DIAG-USB, PILOTO-PARAKEET-SIMULADO
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/aplicacao/composicao-teste-voz-piloto.js](../../src/aplicacao/composicao-teste-voz-piloto.js), [src/integracoes/adapters/captura-usb-trecho.js](../../src/integracoes/adapters/captura-usb-trecho.js), [src/aplicacao/casos-de-uso/voz/testar-voz-piloto.js](../../src/aplicacao/casos-de-uso/voz/testar-voz-piloto.js)
@@ -1174,6 +1178,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - **VOZ-CLI-20-USB30-AUX10** · 2026-12-13 — teste_local: Pelo catálogo da CLI, a captura injetada na via 30 vinculada à entrada 20 passou pela transcrição e pela escolha Jev injetadas e ajustou o envio de teste ao AUX 10 de 50 a 55 pontos em memória. Os cenários de recusa não aplicaram ajuste. (`test/interfaces/cli-voz-piloto-e2e.test.js`)
   - 2026-12-16 — teste_local: O caso de uso de voz isolou a coordenação a partir da composição. A pré-carga malsucedida encerra antes da captura e do Jev. O fluxo aprovado conserva o ajuste observado da sessão simulada. (`test/interfaces/cli-voz-piloto-e2e.test.js`)
   - 2026-12-16 — teste_local: Executor simulado conferiu Python escolhido, caminho do worker, argumentos separados e término após ENOENT sem tentar outro executável. (`test/integracoes/adapters/captura-usb-trecho.test.js`)
+  - 2026-12-18 — ci: A invocação pela CLI com captura, transcrição e interpretação simuladas passou em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1)) · revisão `5c769c91b990eabfd142c671fa7153851a7fcfb5`
 - **Limitações:**
   - A CLI captura um trecho por invocação e lê os vínculos do arquivo local do piloto.
 - **Critério de promoção:** Confirmar a suíte com o novo comando no CI em Windows e Linux.
@@ -1466,7 +1471,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### MESA-CONEXAO-CADASTRO
 
 - **Título:** Cadastro local da conexão de rede da mesa
-- **Nível/andamento:** simulado / proximo
+- **Nível/andamento:** ci / proximo
 - **Depende de:** PILOTO-CONFIG, INTERFACE-CLI
 - **Especificação:** [docs/especificacoes/dominio/instalacao/conexao-mesa.md](../especificacoes/dominio/instalacao/conexao-mesa.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md), [docs/especificacoes/dominio/mesa/equipamento-mesa.md](../especificacoes/dominio/mesa/equipamento-mesa.md)
 - **Código:** [src/dominio/instalacao/conexao-mesa.js](../../src/dominio/instalacao/conexao-mesa.js), [src/integracoes/repositorio-conexao-mesa-sqlite.js](../../src/integracoes/repositorio-conexao-mesa-sqlite.js)
@@ -1476,6 +1481,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - **CONEXAO-CLI-SQLITE-LOCAL** · 2026-12-12 — teste_local: A CLI criou e atualizou a conexão num SQLite v2 temporário, reabriu o banco, leu a mesa por ID em dois endereços loopback e preservou vínculos e concessões. A revisão vencida, o operador ausente e o endereço inválido foram recusados. A falha injetada reverteu tabela e versão da migração. (`test/interfaces/cli-conexao-mesa-e2e.test.js`)
   - **CONEXAO-GUARDA-VERSAO-AJUSTADA** · 2026-12-12 — teste_local: A primeira rodada detectou seis recusas do novo esquema v3 pela guarda antiga do adapter de eventos. A guarda passou a aceitar somente as versões reconhecidas v2 e v3 e os testes de banco passaram, exceto a criação de link simbólico, que exigia permissão do Windows. A suíte completa também detectou que a fixture de v1 ainda tinha uma tabela v3 e esperava o erro de tabelas; a fixture passou a reproduzir v1 e verificar a recusa por versão e a preservação byte a byte. (`test/integracoes/banco-local-sqlite.test.js`)
   - 2026-12-13 — teste_local: A CLI salvou e releu o endereço em JSON, preservou vínculos e regras da ACL e recusou revisão vencida. (`test/interfaces/cli-conexao-mesa-e2e.test.js`)
+  - 2026-12-18 — ci: Cadastro e leitura por ID na CLI simulada, preservação de vínculos e ACL e recusa de revisão vencida passaram em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1)) · revisão `5c769c91b990eabfd142c671fa7153851a7fcfb5`
 - **Critério de promoção:** Executar o CI em Windows e Linux e conferir cadastro e leitura pelo ID na Ui24R autorizada (PU-01).
 - **Próximo passo:** Usar o cadastro pelo ID em sessão autorizada e associar as evidências ao M1-LEITURA (PU-01).
 

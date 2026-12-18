@@ -2,7 +2,7 @@
 nome: "Interface de captura de áudio"
 resumo: "Contrato proposto de captura local multicanal e roteiro de validação USB."
 status: "em_construcao"
-ultima_alteracao: "2026-12-12"
+ultima_alteracao: "2026-12-18"
 links_referencia: ["../dominio/voz/entrada-audio.md", "../dominio/voz/canal-captura.md", "../dominio/voz/origem-voz.md", "../../referencias/Manual.pdf", "https://help.harmanpro.com/en_US/ui24r-multitrack-recording-with-a-daw", "https://help.harmanpro.com/ui-video-manual-series/how-to-set-up-the-ui24r-for-first-recording-with-a-daw-reaper-edition", "https://learn.microsoft.com/en-us/windows/win32/coreaudio/recovering-from-an-invalid-device-error"]
 ---
 ## Situação atual
@@ -58,6 +58,8 @@ Após interrupção ou reinício, redescobrir entrada, formato e vias; a configu
 Uma fonte injetável da aplicação representa uma entrada fictícia com vias independentes. Cada início ou troca de mapeamento estabelece uma geração. A composição carrega o identificador do evento e os vínculos explícitos de via para pessoa, registrados no contexto do cenário. Uma via sem vínculo inequívoco não gera comando. O trecho e o vínculo ficam associados na fonte por um identificador opaco de uso único. O pedido de voz não informa pessoa, evento nem geração.
 
 A fonte entrega um WAV mono completo por via, com sequência contígua iniciada em 1. O áudio permanece separado e é copiado antes de sair do contexto do emissor. O recorte não reúne blocos de dispositivos. Repetição ou salto da sequência indica descontinuidade. Perda, desconexão, fim da captura ou troca do vínculo invalidam a geração e cancelam resultados em andamento. Reconectar exige restabelecer explicitamente os vínculos. Um trecho conhecido de outra geração, já consumido ou sem origem verificável é recusado antes de transcrever.
+
+A geração seguinte passa a valer antes de a fonte notificar o cancelamento da anterior. Se essa notificação provocar outra troca de vínculos, somente a troca mais recente pode publicar e entregar trechos.
 
 O piloto usa a pessoa resolvida pela fonte e o sinal de validade da geração durante transcrição, interpretação e escrita. Sempre reavalia a ACL do alvo no executor. Um desfecho de recusa ou cancelamento entra no histórico do pedido, sem conteúdo de áudio ou texto. Um cancelamento após o envio de um quadro segue a regra de incerteza do controle da mesa. O fluxo simulado usa Jev injetado e mesa em loopback e prepara a validação da captura para T2.
 

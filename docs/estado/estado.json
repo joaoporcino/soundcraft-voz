@@ -1,6 +1,6 @@
 {
   "formato": "soundcraft.estado.v1",
-  "atualizado_em": "2026-12-17",
+  "atualizado_em": "2026-12-18",
   "limite_em_andamento": 3,
   "marcos": [
     {
@@ -6384,6 +6384,10 @@
             },
             {
               "arquivo": "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+              "cenario": "troca de vínculo durante a notificação mantém só a geração mais recente"
+            },
+            {
+              "arquivo": "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
               "cenario": "captura com origem válida ainda recusa ACL revogada durante a escolha"
             }
           ]
@@ -6880,7 +6884,7 @@
       "id": "PILOTO-PARAKEET-SIMULADO",
       "titulo": "Fluxo de voz com Parakeet em mesa WebSocket simulada",
       "area": "voz",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "TRANSCRICAO-MOTOR-REAL",
@@ -6891,7 +6895,7 @@
         "docs/especificacoes/integracoes/adapters/parakeet.md",
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
-      "proximo_passo": "Executar o CI da branch e usar as medições locais para preparar T8, incluindo prazo de pré-carga e orçamento para o Jev (PU-20).",
+      "proximo_passo": "Usar as medições locais para preparar T8, incluindo prazo de pré-carga e orçamento para o Jev, após aprovação do protocolo (PU-20).",
       "pendencias_usuario": [
         "PU-20"
       ],
@@ -7004,6 +7008,13 @@
           "data": "2026-12-18",
           "descricao": "Na base a1b3aa6, encerrar após o aborto completava com a saída sinalizada e os canais do worker ainda abertos. A regressão controlou os eventos exit e close, confirmou que a sessão aguarda close e passou com os outros 23 testes do adapter e do piloto simulado.",
           "ref": "test/integracoes/adapters/parakeet-local.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-18",
+          "descricao": "Piloto com áudio sintético e encerramento do worker Parakeet passaram na matriz Node e Python em Windows e Ubuntu.",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1",
+          "revisao": "5c769c91b990eabfd142c671fa7153851a7fcfb5"
         }
       ],
       "criterio_promocao": "Confirmar a verificação Node e Python em Windows e Linux no CI. Para levar a opção ao ensaio, aprovar o protocolo e medir voz→efeito no cenário de T8 (PU-20).",
@@ -7015,7 +7026,7 @@
       "id": "PILOTO-VOZ-CLI",
       "titulo": "Teste supervisionado de voz pela CLI com retorno simulado",
       "area": "voz",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "PILOTO-DIAG-USB",
@@ -7104,6 +7115,13 @@
           "data": "2026-12-16",
           "descricao": "Executor simulado conferiu Python escolhido, caminho do worker, argumentos separados e término após ENOENT sem tentar outro executável.",
           "ref": "test/integracoes/adapters/captura-usb-trecho.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-18",
+          "descricao": "A invocação pela CLI com captura, transcrição e interpretação simuladas passou em Windows e Ubuntu.",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1",
+          "revisao": "5c769c91b990eabfd142c671fa7153851a7fcfb5"
         }
       ],
       "limitacoes": [
@@ -7121,7 +7139,7 @@
       "id": "PILOTO-CAPTURA-MULTICANAL-SIMULADA",
       "titulo": "Captura multicanal simulada e origem do pedido de voz",
       "area": "voz",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "PILOTO-PARAKEET-SIMULADO",
@@ -7132,7 +7150,7 @@
         "docs/especificacoes/integracoes/capturador-audio.md",
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
-      "proximo_passo": "Validar o CI da branch e preparar T2 com o JSON dos músicos e o mapeamento de captura confirmado (PU-17, PU-21).",
+      "proximo_passo": "Preparar T2 com o JSON dos músicos e o mapeamento de captura confirmado (PU-17, PU-21).",
       "pendencias_usuario": [
         "PU-17",
         "PU-21"
@@ -7188,6 +7206,19 @@
           "data": "2026-12-12",
           "descricao": "A primeira execução dos casos novos passou nas asserções mas não encerrou. O teste fechava o servidor antes do cliente. O encerramento do piloto foi movido para antes do fechamento da fixture e a execução seguinte terminou normalmente.",
           "ref": "test/interfaces/piloto-parakeet-simulado-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-18",
+          "descricao": "Na base 33577a9, a troca reentrante aceitou o trecho de uma geração substituída. Com a publicação da nova geração antes do cancelamento anterior, apenas a geração mais recente aceitou áudio. Passaram os 23 testes focados de voz, captura e cadastro pela CLI.",
+          "ref": "test/interfaces/piloto-parakeet-simulado-e2e.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-18",
+          "descricao": "Vínculos, isolamento de vias, recusas e a regressão de cancelamento reentrante passaram em Windows e Ubuntu.",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1",
+          "revisao": "5c769c91b990eabfd142c671fa7153851a7fcfb5"
         }
       ]
     },
@@ -7438,7 +7469,7 @@
       "id": "MESA-CONEXAO-CADASTRO",
       "titulo": "Cadastro local da conexão de rede da mesa",
       "area": "instalacao",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "PILOTO-CONFIG",
@@ -7501,6 +7532,13 @@
           "data": "2026-12-13",
           "descricao": "A CLI salvou e releu o endereço em JSON, preservou vínculos e regras da ACL e recusou revisão vencida.",
           "ref": "test/interfaces/cli-conexao-mesa-e2e.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-18",
+          "descricao": "Cadastro e leitura por ID na CLI simulada, preservação de vínculos e ACL e recusa de revisão vencida passaram em Windows e Ubuntu.",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1",
+          "revisao": "5c769c91b990eabfd142c671fa7153851a7fcfb5"
         }
       ],
       "criterio_promocao": "Executar o CI em Windows e Linux e conferir cadastro e leitura pelo ID na Ui24R autorizada (PU-01).",
@@ -7512,7 +7550,7 @@
       "id": "MESA-SESSAO-CONTINUA",
       "titulo": "Sessão contínua de observação Soundcraft",
       "area": "mesa",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "MESA-CONEXAO-CADASTRO",
@@ -7523,7 +7561,7 @@
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/interfaces/cli/especificacao.md"
       ],
-      "proximo_passo": "Validar a sessão e o encerramento em CI antes de incluir o acompanhamento em um ensaio autorizado.",
+      "proximo_passo": "Incluir o acompanhamento em um ensaio autorizado com a mesa.",
       "codigo": [
         "src/aplicacao/sessao-estado-mesa.js",
         "src/integracoes/adapters/soundcraft-ui-observacao-continua.js",
@@ -7542,6 +7580,13 @@
           "data": "2026-12-18",
           "descricao": "Na base fd12cd8, encerrar antes de OPEN deixou o socket em abertura e encerrar durante a espera do fork permitiu outro socket. As duas regressões passaram com a desconexão em todos os estados. Os 14 testes focados, incluindo a reconexão e o encerramento pelo executável com o simulador, passaram.",
           "ref": "test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-18",
+          "descricao": "Atualização externa, reconexão e regressões de encerramento durante a abertura passaram em Windows e Ubuntu.",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1",
+          "revisao": "5c769c91b990eabfd142c671fa7153851a7fcfb5"
         }
       ],
       "limitacoes": [

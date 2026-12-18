@@ -9,25 +9,29 @@ export function criarFonteCapturaMulticanalSimulada({ evento } = {}) {
   const trechos = new WeakMap();
   let atual;
 
-  function interromper() {
+  function trocarGeracao(proxima) {
     const anterior = atual;
-    atual = undefined;
+    atual = proxima;
     anterior?.controle.abort();
   }
 
   function iniciar(vinculos) {
-    interromper();
-    if (!Array.isArray(vinculos) || !vinculos.length) throw new TypeError("vinculos_de_captura_invalidos");
     const vias = new Map();
-    for (const { via, pessoa } of vinculos) {
-      if (!Number.isSafeInteger(via) || via <= 0 || typeof pessoa !== "string" || !pessoa.trim()) {
-        throw new TypeError("vinculo_de_captura_invalido");
+    try {
+      if (!Array.isArray(vinculos) || !vinculos.length) throw new TypeError("vinculos_de_captura_invalidos");
+      for (const { via, pessoa } of vinculos) {
+        if (!Number.isSafeInteger(via) || via <= 0 || typeof pessoa !== "string" || !pessoa.trim()) {
+          throw new TypeError("vinculo_de_captura_invalido");
+        }
+        vias.set(via, vias.has(via) ? null : { pessoa, proxima: 1 });
       }
-      vias.set(via, vias.has(via) ? null : { pessoa, proxima: 1 });
+    } catch (erro) {
+      trocarGeracao();
+      throw erro;
     }
 
     const geracao = { controle: new AbortController(), vias };
-    atual = geracao;
+    trocarGeracao(geracao);
 
     function publicar({ via, sequencia, audio } = {}) {
       const chave = Object.freeze({});
@@ -39,11 +43,11 @@ export function criarFonteCapturaMulticanalSimulada({ evento } = {}) {
       const vinculo = vias.get(via);
       if (!vinculo) return guardar(recusado("origem_de_audio_incerta"));
       if (sequencia !== vinculo.proxima) {
-        interromper();
+        trocarGeracao();
         return guardar(recusado("descontinuidade_de_captura"));
       }
       if (!(audio instanceof Uint8Array) || !audio.byteLength || audio.byteLength > LIMITE_WAV) {
-        interromper();
+        trocarGeracao();
         return guardar(recusado("audio_de_captura_invalido"));
       }
       vinculo.proxima += 1;
@@ -56,7 +60,7 @@ export function criarFonteCapturaMulticanalSimulada({ evento } = {}) {
     return Object.freeze({
       publicar,
       interromper() {
-        if (atual === geracao) interromper();
+        if (atual === geracao) trocarGeracao();
       },
     });
   }
