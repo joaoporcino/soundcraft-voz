@@ -113,6 +113,12 @@ node scripts/coletar-leitura-m1.js @alvo --fase restabelecida --salvar "$rodada/
 
 Use 17/AUX 3 apenas se esse for o alvo escolhido para a sessão. Os JSONs devem indicar `leitura_confirmada`, `indisponibilidade_observada` e `leitura_confirmada`, respectivamente. Verifique os quatro campos observados nas fases disponíveis, a ausência de valor atual na fase indisponível e o estado real do encerramento. Associe os três arquivos, o cenário de indisponibilidade e a execução de CI ao mesmo critério de leitura. Um erro do processo de coleta sem diagnóstico de conexão não atende à fase de indisponibilidade.
 
+Para conferir os três arquivos em conjunto, execute o [validador offline](especificacoes/aplicacao/piloto-voz-retorno.md#validação-conjunta-dos-relatórios-de-leitura):
+
+```powershell
+node scripts/validar-leitura-m1.js "$rodada/leitura-inicial.json" "$rodada/leitura-indisponivel.json" "$rodada/leitura-restabelecida.json"
+```
+
 ### Captura T2
 
 Com o ambiente Python local e o diretório Parakeet já instalados, liste as entradas ASIO. Execute um diagnóstico para cada associação física confirmada pelo operador. Os exemplos 19 → 29 e 20 → 30 correspondem às vias ASIO já observadas. Use a mesma pasta `$rodada` para guardar as evidências.

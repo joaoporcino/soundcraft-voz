@@ -254,6 +254,12 @@ A mesma sessão permite revisar e confirmar o [cadastro do patch observado](../d
 
 O roteiro `scripts/coletar-leitura-m1.js` chama `observar` uma vez por fase explícita: `inicial`, `indisponivel` e `restabelecida`. Cada fase inicia um novo processo e recebe mesa, firmware, endereço, canal e AUX do operador. O JSON registra versão Git, instante, código de saída, status da conexão, observações, motivo e encerramento informados. Use um arquivo por fase. A fase de indisponibilidade separa ausência de observação atual e encerramento confirmado ou incerto. Inicial e restabelecida exigem os quatro campos observados e encerramento confirmado. O roteiro não prova uma reconexão dentro do mesmo processo e não altera o aceite do marco.
 
+#### Validação conjunta dos relatórios de leitura
+
+`node scripts/validar-leitura-m1.js ARQUIVO_1 ARQUIVO_2 ARQUIVO_3` lê três JSONs locais `soundcraft.leitura_m1.v1`, em qualquer ordem. Exige um por fase e a mesma revisão Git completa (`versao`), firmware e alvo (modelo da mesa, endereço, canal e AUX). Confere canal e AUX nas observações das fases disponíveis e recalcula o resultado de cada fase pela regra do coletor.
+
+Código 0 retorna `estado: "validada"` com o resultado das três fases. Código 1 retorna `estado: "recusada"` quando um relatório é incompatível ou o conjunto diverge. Código 2 retorna `estado: "erro"` para uso incorreto ou arquivo ilegível ou inválido como JSON. O diagnóstico indica o motivo e, quando aplicável, a fase, a posição do arquivo ou o campo, sem copiar o endereço ou os dados de leitura. O comando funciona offline, e o aceite de M1-LEITURA usa a revisão das evidências de campo.
+
 ### Validação local da configuração
 
 `node src/interfaces/cli-leitura.js validar-config --config ARQUIVO` confere o arquivo para `controlar-retorno`. Usa o mesmo contrato de configuração e exige `fork-fixado`. A operação lê somente o arquivo local e funciona sem rede.
