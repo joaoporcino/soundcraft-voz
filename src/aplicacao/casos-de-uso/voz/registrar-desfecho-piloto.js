@@ -1,3 +1,18 @@
+export function iniciarCiclosDoPedido(pedidoId) {
+  const data = new Date().toISOString();
+  const inicio = performance.now();
+  let ultimo = inicio;
+  const ciclos = [{ etapa: "entrada", instante: data, resultado: "recebido" }];
+  return {
+    data, inicio, ciclos, pedidoId,
+    anotar(etapa, { estado, motivo }) {
+      const agora = performance.now();
+      ciclos.push({ etapa, instante: new Date().toISOString(), resultado: estado, motivo, duracao_ms: agora - ultimo });
+      ultimo = agora;
+    },
+  };
+}
+
 export async function registrarDesfechoPiloto({ origem, data, pessoa, comando, resultado, ciclos, pedidoId, evento }, gravar) {
   if (!gravar) return resultado;
   const { estado, motivo, destino, anterior, posterior } = resultado;

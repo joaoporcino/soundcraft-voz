@@ -2861,7 +2861,8 @@
         "test/interfaces/cli-conexao-mesa-e2e.test.js",
         "test/interfaces/cli-instalacao-e2e.test.js",
         "test/interfaces/cli-etapas-evento-e2e.test.js",
-        "test/interfaces/cli-observacao-patch-e2e.test.js"
+        "test/interfaces/cli-observacao-patch-e2e.test.js",
+        "test/interfaces/cli-voz-piloto-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -3164,6 +3165,27 @@
             {
               "arquivo": "test/interfaces/cli-observacao-patch-e2e.test.js",
               "cenario": "patch revisado só é salvo após confirmação atual e preserva rotas desconhecidas no JSON"
+            }
+          ]
+        },
+        {
+          "id": "HISTORICO-DE-VOZ-NA-CLI",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#histórico-da-invocação-de-voz",
+          "codigo": [
+            "src/interfaces/cli-piloto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
+              "cenario": "testar-voz correlaciona ajuste, silêncio, cancelamento e recusa no JSONL consultável"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
+              "cenario": "histórico de testar-voz recusado impede processamento e escrita"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
+              "cenario": "falha de gravação de testar-voz preserva desfecho sem refazer o ajuste"
             }
           ]
         }
@@ -6712,7 +6734,7 @@
         "docs/especificacoes/harness-interpretacao.md",
         "docs/especificacoes/dominio/analise/registro-operacional.md"
       ],
-      "proximo_passo": "Ligar o histórico ao acionamento real quando a captura supervisionada estiver habilitada. Conferir a correlação do pedido e do efeito na execução autorizada.",
+      "proximo_passo": "Conferir na execução autorizada a correlação entre acionamento, voz, desfecho e histórico, consultando o pedido pelo operador do evento.",
       "pendencias_usuario": [
         "PU-07"
       ],
@@ -6729,7 +6751,8 @@
         "test/interfaces/cli-registro-piloto-e2e.test.js",
         "test/integracoes/registro-piloto-jsonl.test.js",
         "test/interfaces/cli-restauracao-piloto-e2e.test.js",
-        "test/interfaces/piloto-parakeet-simulado-e2e.test.js"
+        "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+        "test/interfaces/cli-voz-piloto-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -6872,6 +6895,28 @@
               "cenario": "captura com origem válida ainda recusa ACL revogada durante a escolha"
             }
           ]
+        },
+        {
+          "id": "JSONL-DO-COMANDO-DE-VOZ",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#histórico-da-invocação-de-voz",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js",
+            "src/aplicacao/composicao-registro-piloto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
+              "cenario": "testar-voz correlaciona ajuste, silêncio, cancelamento e recusa no JSONL consultável"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
+              "cenario": "histórico de testar-voz recusado impede processamento e escrita"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
+              "cenario": "falha de gravação de testar-voz preserva desfecho sem refazer o ajuste"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -6929,6 +6974,12 @@
           "data": "2026-12-16",
           "descricao": "Na primeira aderência completa de S5, o cenário de persistência dos ciclos de áudio apareceu como falhou, sem a asserção de origem no relatório. A execução isolada no Windows passou. A causa não foi confirmada.",
           "ref": "test/interfaces/cli-registro-piloto-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-18",
+          "ref": "test/interfaces/cli-voz-piloto-e2e.test.js",
+          "descricao": "Pela CLI com transporte Jev e captura simulados, o JSONL correlacionou ajuste, silêncio, cancelamento e recusa pelo ID consultável. A abertura recusada encerrou antes de iniciar a captura. A falha de gravação após abrir o histórico preservou o ajuste simulado e produziu código 1. Passaram 46 testes focados."
         }
       ]
     },
@@ -7141,6 +7192,24 @@
             {
               "arquivo": "test/integracoes/adapters/captura-usb-trecho.test.js",
               "cenario": "captura USB encerra após ENOENT do Python de captura sem tentar outro executável"
+            }
+          ]
+        },
+        {
+          "id": "DESFECHO-DE-VOZ-CORRELACIONADO",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#histórico-da-invocação-de-voz",
+          "codigo": [
+            "src/aplicacao/composicao-teste-voz-piloto.js",
+            "src/aplicacao/casos-de-uso/voz/testar-voz-piloto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
+              "cenario": "testar-voz correlaciona ajuste, silêncio, cancelamento e recusa no JSONL consultável"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
+              "cenario": "falha de gravação de testar-voz preserva desfecho sem refazer o ajuste"
             }
           ]
         }

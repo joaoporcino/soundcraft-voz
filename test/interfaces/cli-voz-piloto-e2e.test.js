@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
+import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
+import { criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 
 const FRASE = "Mais violão no meu retorno";
 const config = {
@@ -42,7 +44,7 @@ async function prepararCli(t) {
 
   return async ({
     escolha = "aumentar_4", viaCapturada = 30, silencio = false, sinalAbortar, interromperCaptura,
-    opcoes = {}, ambiente = {}, configuracao = config, carga = { estado: "pronto" },
+    opcoes = {}, ambiente = {}, configuracao = config, carga = { estado: "pronto" }, cadastros, operadorLocal,
   } = {}) => {
     await writeFile(arquivo, JSON.stringify(configuracao));
     const etapas = [];
@@ -55,7 +57,7 @@ async function prepararCli(t) {
     const codigo = await executarCli([
       "retorno", "testar-voz", ...Object.entries(args).flatMap(([k, v]) => ["--" + k, String(v)]), "--json",
     ], {
-      sinalAbortar,
+      sinalAbortar, cadastros, operadorLocal,
       ambiente: { SOUNDCRAFT_PYTHON: "python-modelo", SOUNDCRAFT_PYTHON_CAPTURA: "python-captura",
         SOUNDCRAFT_PARAKEET_MODELO: "modelo-local", TYPESAFE_API_KEY: "credencial-de-teste", ...ambiente },
       stdout: { write: (linha) => { saida += linha; } },
@@ -80,7 +82,7 @@ async function prepararCli(t) {
             canal: 30, taxa: 48000, duracao: 1000,
           });
           avisarInicio();
-          interromperCaptura?.();
+          await interromperCaptura?.();
           return {
             resultado: "ok", dispositivo: { indice: 2, nome: "Driver USB", api: "ASIO" },
             canal: viaCapturada, taxa_hz: 48000, quadros: 48000, captura_ms: 1000,
@@ -103,6 +105,92 @@ async function prepararCli(t) {
     return { codigo, resultado: saida && JSON.parse(saida), diagnostico, etapas };
   };
 }
+
+async function prepararHistorico(t) {
+  const pasta = await mkdtemp(join(tmpdir(), "soundcraft-voz-historico-"));
+  t.after(() => rm(pasta, { recursive: true, force: true }));
+  const arquivo = join(pasta, "historico.jsonl");
+  const cadastros = criarBancoJsonTeste(join(pasta, "cadastro.json"));
+  for (const id of ["administrador-local", "operador"]) cadastros.pessoas.cadastrarPessoa({ id, nome: id });
+  semearPerfisIniciais({ banco: cadastros, contexto: "ev-voz", envios: [], canais: [] });
+  cadastros.eventos.criarEvento({ id: "ev-voz", participantes: [
+    { id: "p-admin", evento: "ev-voz", pessoa: "administrador-local", papeis: ["administrador"] },
+    { id: "p-musico", evento: "ev-voz", pessoa: "operador", papeis: ["dirigente"] },
+  ] });
+  cadastros.eventos.registrarUltimoEvento("ev-voz");
+  const contexto = { cadastros, operadorLocal: "administrador-local", ambiente: { SOUNDCRAFT_REGISTRO: arquivo } };
+  return { arquivo, contexto };
+}
+
+test("testar-voz correlaciona ajuste, silêncio, cancelamento e recusa no JSONL consultável", async (t) => {
+  const executar = await prepararCli(t);
+  const { arquivo, contexto } = await prepararHistorico(t);
+  const aplicado = await executar(contexto);
+  const silencio = await executar({ ...contexto, silencio: true });
+  const controle = new AbortController();
+  const cancelado = await executar({
+    ...contexto, sinalAbortar: controle.signal, interromperCaptura: () => controle.abort(),
+  });
+  const recusado = await executar({ ...contexto, opcoes: { pessoa: "desconhecida" } });
+  assert.deepEqual([aplicado.codigo, silencio.codigo, cancelado.codigo, recusado.codigo], [0, 0, 1, 1]);
+  assert.deepEqual([aplicado.resultado.estado, silencio.resultado.estado, cancelado.resultado.estado, recusado.resultado.estado],
+    ["aplicado_simulado", "sem_fala", "cancelado", "recusado"]);
+  assert.equal(silencio.etapas.includes("jev"), false);
+  assert.equal(cancelado.etapas.includes("jev"), false);
+  assert.deepEqual(recusado.etapas, []);
+
+  const texto = await readFile(arquivo, "utf8");
+  assert.doesNotMatch(texto, /Mais violão|wav_base64|credencial-de-teste|Driver USB|jev-latest/);
+  const registros = texto.trimEnd().split("\n").map(JSON.parse);
+  const pedidos = [aplicado, silencio, cancelado, recusado].map((r) => r.resultado.pedido_id);
+  assert.equal(new Set(pedidos).size, 4);
+  assert.deepEqual(registros.map(({ pedido_id, resultado, evento_id }) => [pedido_id, resultado, evento_id]), [
+    [pedidos[0], "aplicado_simulado", "ev-voz"], [pedidos[1], "sem_fala", "ev-voz"],
+    [pedidos[2], "cancelado", "ev-voz"], [pedidos[3], "recusado", "ev-voz"],
+  ]);
+  const [ajuste, silencioso, interrompido, negado] = registros;
+  assert.deepEqual(ajuste.ciclos.map(({ etapa }) => etapa), ["entrada", "transcricao", "interpretacao", "execucao"]);
+  assert.deepEqual(silencioso.ciclos.map(({ etapa }) => etapa), ["entrada", "transcricao"]);
+  assert.deepEqual(interrompido.ciclos.map(({ etapa }) => etapa), ["entrada"]);
+  assert.equal(ajuste.origem, "simulacao");
+  assert.equal(ajuste.pessoa_id, "operador");
+  assert.deepEqual(ajuste.papeis, ["dirigente"]);
+  assert.equal(ajuste.intencao, "aumentar");
+  assert.deepEqual([ajuste.alvo, ajuste.anterior, ajuste.posterior], [{ canal: 4, aux: 10 }, 50, 55]);
+  assert.equal(negado.pessoa_id, undefined);
+  assert.equal(negado.motivo, "vinculo_microfone_usb_ausente");
+
+  let saida = "";
+  const codigo = await executarCli(["registro", "consultar", "--pedido", pedidos[0], "--json"], {
+    ...contexto, stdout: { write: (linha) => { saida += linha; } },
+  });
+  assert.equal(codigo, 0);
+  assert.deepEqual(JSON.parse(saida), { estado: "consultado", registros: [ajuste] });
+});
+
+test("histórico de testar-voz recusado impede processamento e escrita", async (t) => {
+  const executar = await prepararCli(t);
+  const { arquivo, contexto } = await prepararHistorico(t);
+  const r = await executar({ ...contexto, operadorLocal: "operador" });
+  assert.deepEqual([r.codigo, r.resultado, r.etapas], [1, { estado: "acesso_negado" }, []]);
+  await assert.rejects(readFile(arquivo), { code: "ENOENT" });
+  await mkdir(arquivo);
+  const semArquivo = await executar(contexto);
+  assert.deepEqual([semArquivo.codigo, semArquivo.resultado, semArquivo.etapas], [1, { estado: "falha_registro" }, []]);
+});
+
+test("falha de gravação de testar-voz preserva desfecho sem refazer o ajuste", async (t) => {
+  const executar = await prepararCli(t);
+  const { arquivo, contexto } = await prepararHistorico(t);
+  const r = await executar({ ...contexto, interromperCaptura: () => mkdir(arquivo) });
+  assert.equal(r.codigo, 1);
+  assert.equal(r.resultado.registro, "falha_registro");
+  assert.equal(r.resultado.estado, "aplicado_simulado");
+  assert.equal(r.resultado.posterior, 55);
+  assert.match(r.resultado.pedido_id, /^[a-f0-9-]{36}$/);
+  assert.deepEqual(r.etapas, ["carga", "captura", "transcricao", "jev", "encerramento"]);
+  assert.deepEqual(await readdir(arquivo), []);
+});
 
 test("CLI liga o microfone da pessoa ao ajuste observado no envio simulado", async (t) => {
   const executar = await prepararCli(t);
