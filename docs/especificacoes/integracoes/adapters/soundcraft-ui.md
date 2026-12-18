@@ -2,7 +2,7 @@
 nome: "Adapter Soundcraft Ui"
 resumo: "Especificação proposta de controle e observação da Soundcraft Ui com biblioteca mantida em fork independente."
 status: "em_construcao"
-ultima_alteracao: "2026-12-10"
+ultima_alteracao: "2026-12-17"
 links_referencia: ["README.md", "../../../arquitetura.md", "../../../plano-de-execucao.md", "../porta-mesa.md", "../capacidade-mesa.md", "../../dominio/mesa/equipamento-mesa.md", "../../aplicacao/casos-uso-mesa.md", "../../../referencias/soundcraft-ui-biblioteca-7.0.3.md", "https://github.com/fmalcher/soundcraft-ui", "https://github.com/fmalcher/soundcraft-ui/blob/main/LICENSE"]
 ---
 ## Situação atual
@@ -99,7 +99,7 @@ O fork pode oferecer API própria tipada e estado de protocolo; o adapter traduz
 
 O [fork joaoporcino/soundcraft-ui](https://github.com/joaoporcino/soundcraft-ui) foi criado em 29/11/2026 a partir de `f86b214d91b6010c75fccc4ef27ee342efa421d1`, cujo manifesto informa versão 7.1.0; a cópia local é um repositório independente, não o adapter. Distribuição, versão fixada e atualizações do upstream ainda serão definidas antes da importação. Preservar o aviso de copyright e licença MIT nas cópias ou partes substanciais distribuídas e verificar licenças das dependências incluídas. A licença não torna o projeto oficial da Soundcraft. A cópia do arquivo de licença no pacote distribuído ainda precisa de verificação.
 
-Correção local não liberada no fork: após duas abordagens de desconexão, a revisão identificou cancelamento de `connect()` em abertura com promessa pendente ou sucesso indevido em reentrância. A execução Nx também ficou indisponível após duas falhas `ENOTEMPTY` na instalação; testes isolados não substituem a suíte do workspace. As alterações ainda não foram publicadas nem integradas como dependência.
+As duas abordagens locais anteriores deixavam `connect()` pendente ou informavam sucesso indevido no cancelamento durante a abertura. Na época, duas falhas `ENOTEMPTY` na instalação também impediram executar a suíte Nx. Essas tentativas ficaram fora do pacote fixado.
 
 Empacotamento a validar: o build do pacote no fork deve incluir o aviso de licença MIT da raiz no artefato distribuído, além do manifesto, README, bundles e declarações. Validar a saída e o tarball sem publicar. Uma URL Git fixada na raiz do monorepo não garante instalar o pacote localizado em subdiretório; distribuição fixada depende de contrato e prova próprios. O Nx foi recuperado em sessão posterior; as falhas de instalação acima são históricas e o bloqueio do cancelamento permanece independente.
 
@@ -107,9 +107,17 @@ Declarações de utilitários exclusivos de teste não devem ser distribuídas c
 
 O contrato público expõe `Observable` e outros tipos de RxJS. O manifesto do pacote deve declarar explicitamente um peer RxJS compatível com a série 7.8 usada no workspace; o build deve externalizar `rxjs` e seus subcaminhos para que as declarações e o runtime usem a dependência resolvida pelo consumidor, em vez de incorporar outra cópia ao bundle. Validar consumidor isolado TypeScript sem `skipLibCheck`, carregamento ESM/CommonJS e interoperabilidade de uma observação. Essa é decisão de empacotamento do fork; preservação dos avisos e licenças das demais dependências e versão distribuível exigem verificação própria.
 
-Para comparação de integração, um tarball gerado do subpacote a partir de commit identificado do fork pode ser fixado localmente como dependência de desenvolvimento em paralelo à 7.0.3. Registrar origem, commit, hash, ferramentas e condições de build; verificar conteúdo e licença e reproduzir a instalação pelo lock. Essa cópia não é publicação npm nem torna o pacote ou o fluxo seguros para produção, especialmente enquanto o cancelamento da conexão estiver pendente.
+O Soundcraft distribui o subpacote do fork como tarball versionado no repositório e fixado pelo lockfile sob o alias de execução `soundcraft-ui-fork`. A 7.0.3 permanece disponível para os diagnósticos que a usam. Cada atualização deve registrar origem, commit, hash, ferramentas e condições de build e conferir a instalação limpa pelo lock.
 
-Origem do artefato experimental `vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz`: repositório [joaoporcino/soundcraft-ui](https://github.com/joaoporcino/soundcraft-ui), commit `2943073f7a4847b29a703ca2c97c458962b28b3a`; SHA-256 `0520de191b0d88a8e0caf12c906a9c5dc28b91f1366b90325aaabbac082932d2`. Gerado em 29/11/2026 de exportação limpa do commit com Node 24.21.0, npm 12.1.0 e `nx build mixer-connection --skip-nx-cache`, seguida de `npm pack` na saída; as dependências do build vieram da instalação local do fork por junction, não de instalação independente. O tarball contém licença MIT e declara RxJS 7.8 como peer externo. O hash identifica este artefato; não prova build reproduzível bit a bit. O alias `soundcraft-ui-fork` é exclusivo de desenvolvimento e não seleciona o fork na aplicação.
+Origem do artefato experimental `vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz`: repositório [joaoporcino/soundcraft-ui](https://github.com/joaoporcino/soundcraft-ui), commit `2943073f7a4847b29a703ca2c97c458962b28b3a`; SHA-256 `0520de191b0d88a8e0caf12c906a9c5dc28b91f1366b90325aaabbac082932d2`. Gerado em 29/11/2026 de exportação limpa do commit com Node 24.21.0, npm 12.1.0 e `nx build mixer-connection --skip-nx-cache`, seguida de `npm pack` na saída; as dependências do build vieram da instalação local do fork por junction, não de instalação independente. O tarball contém licença MIT e declara RxJS 7.8 como peer externo. O hash identifica este artefato; não prova build reproduzível bit a bit. Esse registro descreve a primeira adoção experimental do alias.
+
+### Contrato de cancelamento no fork
+
+Cada tentativa possui seu socket, suas promessas pendentes e seu temporizador de retry. `connect()` resolve ao abrir o socket dessa tentativa. Chamadas concorrentes aguardam a mesma abertura. `disconnect()` cancela a abertura e o retry, rejeita com `AbortError` os pedidos que ainda esperam `OPEN` e aguarda o `close` de um socket existente. Uma abertura solicitada durante o fechamento aguarda a confirmação anterior. O cancelamento síncrono num observador de `OPENING` deve impedir a criação do socket.
+
+`reconnect()` inicia uma nova tentativa um segundo depois do fechamento e pode ser cancelado durante a espera. A queda anormal pode acionar o retry da tentativa vigente. Eventos tardios e mensagens pendentes da tentativa cancelada ficam sem efeito na próxima. Observadores de `status$` recebem as transições na ordem, inclusive quando um deles cancela a abertura durante a notificação. O Soundcraft usa esse contrato pelo tarball fixado conforme `SOUNDCRAFT-FORK-EMPACOTAMENTO`.
+
+A PR do fork foi integrada em `4eef44e8d851d43626a640fae6c80af4ee4bfc44`, com árvore idêntica à revisão aprovada `2a43682`. O pacote atual é `vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-4eef44e.tgz`, SHA-256 `f592daa2427f3a59f7f2b6858bd267bbe182940cdebae483ad37fc916f19fa7e`. Foi gerado no checkout limpo do merge com Node 24.21.0, npm 12.1.0, `npm ci --offline --ignore-scripts`, `nx build mixer-connection --skip-nx-cache` e `npm pack --offline --ignore-scripts`. A auditoria comparou os 65 caminhos do pacote com a versão anterior, a licença MIT com a do fork e o manifesto com o bundle, que mantém RxJS 7.8 como peer externo. [PR do fork](https://github.com/joaoporcino/soundcraft-ui/pull/1) e [CI do merge](https://github.com/joaoporcino/soundcraft-ui/actions/runs/50212867020).
 
 ## Contratos de entrada e saída
 

@@ -26,7 +26,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [MESA-UI-WS-SIMULADA](#mesa-ui-ws-simulada) | Mesa Ui simulada por WebSocket com estado e persistência | ci | pausado |
 | [PILOTO-MUTE-FALA](#piloto-mute-fala) | Mute enquanto fala, com watchdog | proposto | pausado |
 | [PILOTO-TRAVAS](#piloto-travas) | Travas de passo, teto, frequência e desfazer | ci | proximo |
-| [SOUNDCRAFT-CONEXAO](#soundcraft-conexao) | Cancelamento e encerramento da conexão no fork | contrato | bloqueado |
+| [SOUNDCRAFT-CONEXAO](#soundcraft-conexao) | Cancelamento e encerramento da conexão no fork | contrato | proximo |
 | [SOUNDCRAFT-DIAGNOSTICO-LEITURA](#soundcraft-diagnostico-leitura) | Diagnóstico de leitura da mesa por script | fisico | pausado |
 | [SOUNDCRAFT-ESCOPO-ENVIO](#soundcraft-escopo-envio) | Resolução do conjunto de envios afetados por vínculos | ci | proximo |
 | [SOUNDCRAFT-FADER-CANAL](#soundcraft-fader-canal) | Fader principal de canal pelo adapter | ci | bloqueado |
@@ -328,16 +328,18 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### SOUNDCRAFT-CONEXAO
 
 - **Título:** Cancelamento e encerramento da conexão no fork
-- **Nível/andamento:** contrato / bloqueado
+- **Nível/andamento:** contrato / proximo
 - **Depende de:** SOUNDCRAFT-FORK-EMPACOTAMENTO
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
 - **Evidências:**
   - 2026-11-29 — documental: Duas abordagens de correção do cancelamento de connect() tentadas no fork; revisão independente apontou promessa pendente em OPENING (`docs/especificacoes/integracoes/adapters/soundcraft-ui.md`)
   - 2026-11-29 — teste_local: Biblioteca 7.0.3: promessa de disconnect permaneceu pendente por 2,2 s em queda durante retry (simulado)
+  - 2026-12-17 — teste_local: Cinco regressões falharam na base do fork. O primeiro candidato ainda invertia CLOSE e OPENING para um segundo observador durante cancelamento reentrante. Na revisão final, lint, build e os 640 testes passaram no Windows. Um peer local deixou o handshake pendente e o bundle recebeu AbortError e o evento close do WebSocket nativo. A ordem das notificações também foi verificada no bundle. (`docs/especificacoes/integracoes/adapters/soundcraft-ui.md#contrato-de-cancelamento-no-fork`)
+  - 2026-12-17 — documental: GitHub Actions do fork executou lint, teste e build em Ubuntu para o SHA 2a43682ead8d870e0fec3063fc77398915437380 da PR 1. O artefato fixado pelo produto ainda é o 2943073. ([https://github.com/joaoporcino/soundcraft-ui/actions/runs/50210466641](https://github.com/joaoporcino/soundcraft-ui/actions/runs/50210466641))
+  - 2026-12-17 — documental: O CI da main do fork aprovou lint, teste e build no merge 4eef44e. O Soundcraft usa o tarball gerado desse merge e validou o cancelamento na porta de leitura. ([https://github.com/joaoporcino/soundcraft-ui/actions/runs/50212867020](https://github.com/joaoporcino/soundcraft-ui/actions/runs/50212867020))
 - **Limitações:**
-  - Correção local do fork não commitada e fora do tarball fixado
-- **Próximo passo:** Revisar o contrato de cancelamento e a evidência de OPENING antes de nova alteração no fork. Isolar o diagnóstico de instalação em ambiente limpo se ENOTEMPTY reaparecer.
-- **Bloqueio:** Cancelar connect() durante OPENING deixa a promessa pendente (caminho normal) ou a resolve sem conexão (reentrante); duas abordagens distintas já foram tentadas e a regra de duas correções para a mesma causa impede nova tentativa sem revisar o contrato de cancelamento.
+  - A porta de leitura usa o tarball corrigido. A leitura limitada na CLI preserva o encerramento do worker por prazo quando a abertura não termina.
+- **Próximo passo:** Manter a regressão pela porta do Soundcraft quando mudar o pacote ou o ciclo de conexão.
 
 ### SOUNDCRAFT-DIAGNOSTICO-LEITURA
 
@@ -426,23 +428,24 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Fork fixado da biblioteca Soundcraft
 - **Nível/andamento:** ci / proximo
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
-- **Código:** [vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz](../../vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz)
-- **Testes:** [test/integracoes/adapters/soundcraft-ui-fork-fixado.test.js](../../test/integracoes/adapters/soundcraft-ui-fork-fixado.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js)
-- **Critérios rastreados:** [INTEGRIDADE-E-VERSAO-DO-FORK](../especificacoes/integracoes/adapters/soundcraft-ui.md#decis%C3%A3o-e-limites)
+- **Código:** [vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-4eef44e.tgz](../../vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-4eef44e.tgz)
+- **Testes:** [test/integracoes/adapters/soundcraft-ui-fork-fixado.test.js](../../test/integracoes/adapters/soundcraft-ui-fork-fixado.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js), [test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js](../../test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js)
+- **Critérios rastreados:** [INTEGRIDADE-E-VERSAO-DO-FORK](../especificacoes/integracoes/adapters/soundcraft-ui.md#decis%C3%A3o-e-limites), [CANCELAMENTO-DO-FORK-FIXADO](../especificacoes/integracoes/adapters/soundcraft-ui.md#contrato-de-cancelamento-no-fork)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux no commit 95f528d, que fixou o tarball do fork ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46295079990](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46295079990))
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — ci: CI do repositório do fork no commit 2943073 (empacotamento, licença MIT, rxjs como peer) ([https://github.com/joaoporcino/soundcraft-ui/actions/runs/46290631684](https://github.com/joaoporcino/soundcraft-ui/actions/runs/46290631684))
   - 2026-11-29 — teste_local: Tarball do commit 2943073 (SHA-256 0520de19...) instalado offline em consumidor TypeScript estrito; testes de hash e mapeamentos contra WebSocket falso
-  - 2026-12-10 — documental: SHA-256 conferido. O tarball contém LICENSE MIT e declara RxJS como peer. A instalação resolvida usa RxJS 7.8.2 Apache-2.0 e tslib 2.9.1 0BSD no lock da aplicação. (`vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz`)
-  - 2026-12-11 — documental: O lockfile do fork no commit 2943073 declara RxJS 7.8.2 Apache-2.0, tslib 2.8.1 0BSD e licenças de Nx, Vite e plugins do pacote. A entrada union no lockfile não tem licença declarada. A configuração de build externaliza RxJS. (`vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz`)
-  - 2026-12-11 — teste_local: Exportação limpa do commit 2943073, com Node 24.21.0 e npm 12.1.0, instalou do cache com npm ci --offline --ignore-scripts, compilou mixer-connection com Nx sem cache e empacotou com npm pack --offline --ignore-scripts. O SHA-256 0520de191b0d88a8e0caf12c906a9c5dc28b91f1366b90325aaabbac082932d2 e os arquivos coincidiram com o tarball versionado. (`vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz`)
-  - 2026-12-11 — documental: O tarball reproduzido entrega os bundles, declarações, manifesto, README e licença MIT. RxJS é declarado como peer externo. O arquivo LICENSE da instalação offline de union 0.5.0 contém a licença MIT, ausente nos metadados do lockfile. (`vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz`)
+  - 2026-12-10 — documental: SHA-256 conferido. O tarball contém LICENSE MIT e declara RxJS como peer. A instalação resolvida usa RxJS 7.8.2 Apache-2.0 e tslib 2.9.1 0BSD no lock da aplicação. ([https://github.com/joaoporcino/soundcraft-voz/blob/04f14ca1a53919d8f610cc2684552474a7dbf71b/vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz](https://github.com/joaoporcino/soundcraft-voz/blob/04f14ca1a53919d8f610cc2684552474a7dbf71b/vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz))
+  - 2026-12-11 — documental: O lockfile do fork no commit 2943073 declara RxJS 7.8.2 Apache-2.0, tslib 2.8.1 0BSD e licenças de Nx, Vite e plugins do pacote. A entrada union no lockfile não tem licença declarada. A configuração de build externaliza RxJS. ([https://github.com/joaoporcino/soundcraft-voz/blob/04f14ca1a53919d8f610cc2684552474a7dbf71b/vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz](https://github.com/joaoporcino/soundcraft-voz/blob/04f14ca1a53919d8f610cc2684552474a7dbf71b/vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz))
+  - 2026-12-11 — teste_local: Exportação limpa do commit 2943073, com Node 24.21.0 e npm 12.1.0, instalou do cache com npm ci --offline --ignore-scripts, compilou mixer-connection com Nx sem cache e empacotou com npm pack --offline --ignore-scripts. O SHA-256 0520de191b0d88a8e0caf12c906a9c5dc28b91f1366b90325aaabbac082932d2 e os arquivos coincidiram com o tarball versionado. ([https://github.com/joaoporcino/soundcraft-voz/blob/04f14ca1a53919d8f610cc2684552474a7dbf71b/vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz](https://github.com/joaoporcino/soundcraft-voz/blob/04f14ca1a53919d8f610cc2684552474a7dbf71b/vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz))
+  - 2026-12-11 — documental: O tarball reproduzido entrega os bundles, declarações, manifesto, README e licença MIT. RxJS é declarado como peer externo. O arquivo LICENSE da instalação offline de union 0.5.0 contém a licença MIT, ausente nos metadados do lockfile. ([https://github.com/joaoporcino/soundcraft-voz/blob/04f14ca1a53919d8f610cc2684552474a7dbf71b/vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz](https://github.com/joaoporcino/soundcraft-voz/blob/04f14ca1a53919d8f610cc2684552474a7dbf71b/vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz))
+  - 2026-12-17 — documental: Tarball 7.1.0 gerado do merge 4eef44e8d851d43626a640fae6c80af4ee4bfc44, com SHA-256 f592daa2427f3a59f7f2b6858bd267bbe182940cdebae483ad37fc916f19fa7e. O inventário de 65 caminhos coincidiu com o pacote anterior. Licença MIT, manifesto, bundles, tipos e peer RxJS conferidos no arquivo. (`vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-4eef44e.tgz`)
+  - 2026-12-17 — teste_local: Em checkout limpo, o cenário de cancelamento falhou com o tarball anterior e passou com o novo. npm ci instalou bundles, tipos e licença idênticos aos do tarball. A porta do Soundcraft confirmou AbortError, close nativo e a ordem de estados em loopback. Os 10 testes focados passaram. (`test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js`)
 - **Limitações:**
-  - A versão com a correção de conexão ainda precisa do inventário de dependências incluídas e da decisão de distribuição.
-  - Tarball fixado é anterior à correção de conexão (SOUNDCRAFT-CONEXAO).
-- **Critério de promoção:** Reproduzir e auditar o pacote com a correção de conexão. Decidir distribuição ou descartar o alias se a biblioteca atualmente usada satisfizer o piloto.
-- **Próximo passo:** Após a correção de conexão (SOUNDCRAFT-CONEXAO), gerar e auditar o novo artefato com o mesmo processo. Escolher a distribuição após a comparação com o pacote atual.
+  - Distribuição por tarball local fixado. O fluxo de diagnóstico conserva o pacote 7.0.3.
+- **Critério de promoção:** Conferir proveniência, licença, integridade e instalação pelo lock e aprovar o CI Windows e Ubuntu com o tarball da revisão candidata.
+- **Próximo passo:** Conferir, em cada atualização, a revisão do fork, o tarball versionado e a evidência da execução do consumidor.
 
 ### SOUNDCRAFT-FX-PATCH-MATRIZ
 
@@ -1557,6 +1560,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-17 — ci: A PR 2 executou os quatro jobs e o check agregado na mesma tentativa. O verificador aprovou a evidência do merge sintético 8277ca7. Com o ruleset 29832024 ativo, a PR verde foi integrada à main no merge 55d4be2. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50115379220](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50115379220)) · revisão `8277ca7d4c57f0df73b654540618583fb832ec4d`
   - 2026-12-17 — documental: O GitHub indicou BLOCKED para a PR de ensaio nos casos de job ausente, pulado e com falha. Em cada caso, os demais três jobs passaram e o agregado de produção recusou a tentativa com o diagnóstico esperado. (`docs/estado/melhorias-scripts.md#s6--diagnóstico-e-integração-obrigatória`)
   - 2026-12-17 — ci: Na primeira tentativa do push de main, o agregado recusou a falha EEXIST do teste de gravações concorrentes JSONL no Node Windows. Na reexecução completa, os quatro jobs e o agregado passaram no mesmo SHA. O verificador aceitou os cinco resultados da tentativa 2. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50117186451/attempts/2](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50117186451/attempts/2)) · revisão `55d4be27d8634ebb1ab22cdd834e0191c4e1fbcc`
+  - 2026-12-17 — ci: A primeira tentativa após integrar a PR 6 registrou no Ubuntu a falha do cenário de CLOSE espontâneo em consulta limitada, com confirmado em vez de incerto. O log original foi preservado. A repetição completa no mesmo SHA passou nos quatro jobs, e o agregado passou na tentativa 2 conferida pelo verificador. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50139963753/attempts/2](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50139963753/attempts/2)) · revisão `04f14ca1a53919d8f610cc2684552474a7dbf71b`
 - **Critério de promoção:** Observar no GitHub Actions os SHAs selecionados e a execução Node e Python em Windows e Linux na revisão candidata.
 - **Próximo passo:** Manter o check agregado como resultado obrigatório da main e conferir as quatro provas da mesma tentativa ao alterar a matriz.
 

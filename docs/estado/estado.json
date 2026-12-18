@@ -229,11 +229,12 @@
         "docs/especificacoes/integracoes/adapters/soundcraft-ui.md"
       ],
       "codigo": [
-        "vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz"
+        "vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-4eef44e.tgz"
       ],
       "testes": [
         "test/integracoes/adapters/soundcraft-ui-fork-fixado.test.js",
-        "test/interfaces/cli-catalogo.test.js"
+        "test/interfaces/cli-catalogo.test.js",
+        "test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js"
       ],
       "evidencias": [
         {
@@ -262,40 +263,51 @@
         {
           "tipo": "documental",
           "data": "2026-12-10",
-          "ref": "vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/blob/04f14ca1a53919d8f610cc2684552474a7dbf71b/vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz",
           "descricao": "SHA-256 conferido. O tarball contém LICENSE MIT e declara RxJS como peer. A instalação resolvida usa RxJS 7.8.2 Apache-2.0 e tslib 2.9.1 0BSD no lock da aplicação."
         },
         {
           "tipo": "documental",
           "data": "2026-12-11",
-          "ref": "vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/blob/04f14ca1a53919d8f610cc2684552474a7dbf71b/vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz",
           "descricao": "O lockfile do fork no commit 2943073 declara RxJS 7.8.2 Apache-2.0, tslib 2.8.1 0BSD e licenças de Nx, Vite e plugins do pacote. A entrada union no lockfile não tem licença declarada. A configuração de build externaliza RxJS."
         },
         {
           "tipo": "teste_local",
           "data": "2026-12-11",
-          "ref": "vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/blob/04f14ca1a53919d8f610cc2684552474a7dbf71b/vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz",
           "descricao": "Exportação limpa do commit 2943073, com Node 24.21.0 e npm 12.1.0, instalou do cache com npm ci --offline --ignore-scripts, compilou mixer-connection com Nx sem cache e empacotou com npm pack --offline --ignore-scripts. O SHA-256 0520de191b0d88a8e0caf12c906a9c5dc28b91f1366b90325aaabbac082932d2 e os arquivos coincidiram com o tarball versionado."
         },
         {
           "tipo": "documental",
           "data": "2026-12-11",
-          "ref": "vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/blob/04f14ca1a53919d8f610cc2684552474a7dbf71b/vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz",
           "descricao": "O tarball reproduzido entrega os bundles, declarações, manifesto, README e licença MIT. RxJS é declarado como peer externo. O arquivo LICENSE da instalação offline de union 0.5.0 contém a licença MIT, ausente nos metadados do lockfile."
+        },
+        {
+          "tipo": "documental",
+          "data": "2026-12-17",
+          "ref": "vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-4eef44e.tgz",
+          "descricao": "Tarball 7.1.0 gerado do merge 4eef44e8d851d43626a640fae6c80af4ee4bfc44, com SHA-256 f592daa2427f3a59f7f2b6858bd267bbe182940cdebae483ad37fc916f19fa7e. O inventário de 65 caminhos coincidiu com o pacote anterior. Licença MIT, manifesto, bundles, tipos e peer RxJS conferidos no arquivo."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-17",
+          "ref": "test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js",
+          "descricao": "Em checkout limpo, o cenário de cancelamento falhou com o tarball anterior e passou com o novo. npm ci instalou bundles, tipos e licença idênticos aos do tarball. A porta do Soundcraft confirmou AbortError, close nativo e a ordem de estados em loopback. Os 10 testes focados passaram."
         }
       ],
       "limitacoes": [
-        "A versão com a correção de conexão ainda precisa do inventário de dependências incluídas e da decisão de distribuição.",
-        "Tarball fixado é anterior à correção de conexão (SOUNDCRAFT-CONEXAO)."
+        "Distribuição por tarball local fixado. O fluxo de diagnóstico conserva o pacote 7.0.3."
       ],
-      "criterio_promocao": "Reproduzir e auditar o pacote com a correção de conexão. Decidir distribuição ou descartar o alias se a biblioteca atualmente usada satisfizer o piloto.",
-      "proximo_passo": "Após a correção de conexão (SOUNDCRAFT-CONEXAO), gerar e auditar o novo artefato com o mesmo processo. Escolher a distribuição após a comparação com o pacote atual.",
+      "criterio_promocao": "Conferir proveniência, licença, integridade e instalação pelo lock e aprovar o CI Windows e Ubuntu com o tarball da revisão candidata.",
+      "proximo_passo": "Conferir, em cada atualização, a revisão do fork, o tarball versionado e a evidência da execução do consumidor.",
       "rastreabilidade": [
         {
           "id": "INTEGRIDADE-E-VERSAO-DO-FORK",
           "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#decisão-e-limites",
           "codigo": [
-            "vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz"
+            "vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-4eef44e.tgz"
           ],
           "testes": [
             {
@@ -311,6 +323,19 @@
               "cenario": "validar-config roda sem acesso à rede e publica só os pares e travas de controle"
             }
           ]
+        },
+        {
+          "id": "CANCELAMENTO-DO-FORK-FIXADO",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#contrato-de-cancelamento-no-fork",
+          "codigo": [
+            "vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-4eef44e.tgz"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js",
+              "cenario": "sessão do Soundcraft cancela a abertura no fork e lê só a nova conexão"
+            }
+          ]
         }
       ]
     },
@@ -319,7 +344,7 @@
       "titulo": "Cancelamento e encerramento da conexão no fork",
       "area": "mesa",
       "nivel": "contrato",
-      "andamento": "bloqueado",
+      "andamento": "proximo",
       "depende_de": [
         "SOUNDCRAFT-FORK-EMPACOTAMENTO"
       ],
@@ -337,13 +362,30 @@
           "tipo": "teste_local",
           "data": "2026-11-29",
           "descricao": "Biblioteca 7.0.3: promessa de disconnect permaneceu pendente por 2,2 s em queda durante retry (simulado)"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-17",
+          "descricao": "Cinco regressões falharam na base do fork. O primeiro candidato ainda invertia CLOSE e OPENING para um segundo observador durante cancelamento reentrante. Na revisão final, lint, build e os 640 testes passaram no Windows. Um peer local deixou o handshake pendente e o bundle recebeu AbortError e o evento close do WebSocket nativo. A ordem das notificações também foi verificada no bundle.",
+          "ref": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#contrato-de-cancelamento-no-fork"
+        },
+        {
+          "tipo": "documental",
+          "data": "2026-12-17",
+          "descricao": "GitHub Actions do fork executou lint, teste e build em Ubuntu para o SHA 2a43682ead8d870e0fec3063fc77398915437380 da PR 1. O artefato fixado pelo produto ainda é o 2943073.",
+          "ref": "https://github.com/joaoporcino/soundcraft-ui/actions/runs/50210466641"
+        },
+        {
+          "tipo": "documental",
+          "data": "2026-12-17",
+          "ref": "https://github.com/joaoporcino/soundcraft-ui/actions/runs/50212867020",
+          "descricao": "O CI da main do fork aprovou lint, teste e build no merge 4eef44e. O Soundcraft usa o tarball gerado desse merge e validou o cancelamento na porta de leitura."
         }
       ],
       "limitacoes": [
-        "Correção local do fork não commitada e fora do tarball fixado"
+        "A porta de leitura usa o tarball corrigido. A leitura limitada na CLI preserva o encerramento do worker por prazo quando a abertura não termina."
       ],
-      "bloqueio": "Cancelar connect() durante OPENING deixa a promessa pendente (caminho normal) ou a resolve sem conexão (reentrante); duas abordagens distintas já foram tentadas e a regra de duas correções para a mesma causa impede nova tentativa sem revisar o contrato de cancelamento.",
-      "proximo_passo": "Revisar o contrato de cancelamento e a evidência de OPENING antes de nova alteração no fork. Isolar o diagnóstico de instalação em ambiente limpo se ENOTEMPTY reaparecer."
+      "proximo_passo": "Manter a regressão pela porta do Soundcraft quando mudar o pacote ou o ciclo de conexão."
     },
     {
       "id": "SOUNDCRAFT-OBSERVACOES",
@@ -4699,6 +4741,13 @@
           "descricao": "Na primeira tentativa do push de main, o agregado recusou a falha EEXIST do teste de gravações concorrentes JSONL no Node Windows. Na reexecução completa, os quatro jobs e o agregado passaram no mesmo SHA. O verificador aceitou os cinco resultados da tentativa 2.",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50117186451/attempts/2",
           "revisao": "55d4be27d8634ebb1ab22cdd834e0191c4e1fbcc"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-17",
+          "descricao": "A primeira tentativa após integrar a PR 6 registrou no Ubuntu a falha do cenário de CLOSE espontâneo em consulta limitada, com confirmado em vez de incerto. O log original foi preservado. A repetição completa no mesmo SHA passou nos quatro jobs, e o agregado passou na tentativa 2 conferida pelo verificador.",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50139963753/attempts/2",
+          "revisao": "04f14ca1a53919d8f610cc2684552474a7dbf71b"
         }
       ],
       "proximo_passo": "Manter o check agregado como resultado obrigatório da main e conferir as quatro provas da mesma tentativa ao alterar a matriz.",
