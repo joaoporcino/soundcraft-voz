@@ -95,11 +95,17 @@
       "criterio_saida": [
         {
           "id": "CATALOGO-MESA",
-          "descricao": "Operações tipadas de mute e fader de canal e envio executáveis pela CLI a partir do catálogo da aplicação"
+          "descricao": "Operações tipadas de mute e fader de canal e envio executáveis pela CLI a partir do catálogo da aplicação",
+          "aceite": [
+            "M2-CATALOGO-E-CI-MESA"
+          ]
         },
         {
           "id": "ACL-PERSISTIDA",
-          "descricao": "ACL persistida em banco de arquivo aplicada antes de cada efeito"
+          "descricao": "ACL persistida em banco de arquivo aplicada antes de cada efeito",
+          "aceite": [
+            "M2-ACL-PERSISTIDA-CI"
+          ]
         },
         {
           "id": "TOPOLOGIA-OBSERVADA",
@@ -110,6 +116,9 @@
           "descricao": "Testes automatizados com transporte simulado e CI verde",
           "exige": [
             "ci"
+          ],
+          "aceite": [
+            "M2-CATALOGO-E-CI-MESA"
           ]
         },
         {
@@ -1651,6 +1660,14 @@
           "data": "2026-12-09",
           "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 4981788",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48198518216"
+        },
+        {
+          "id": "M2-ACL-PERSISTIDA-CI",
+          "tipo": "ci",
+          "data": "2026-12-18",
+          "descricao": "Os testes persistiram concessões em SQLite em arquivo e usaram a ACL pela composição da CLI. No mute e no fader simulados, a revogação entre a leitura e a revalidação impediu a escrita seguinte. A revisão da ACL aplicada no lote e a persistência das concessões passaram em Windows e Ubuntu.",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50302479522/attempts/1",
+          "revisao": "be49ce7dffb38e9a19d8c2998dc32b5f38a94fb8"
         }
       ],
       "limitacoes": [
@@ -2771,16 +2788,27 @@
           "data": "2026-12-09",
           "descricao": "CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572"
+        },
+        {
+          "id": "M2-CATALOGO-E-CI-MESA",
+          "tipo": "ci",
+          "data": "2026-12-18",
+          "descricao": "CLI sobre o catálogo comum executou mute e ajuste de nível de canal e de envio na mesa simulada. A suíte verificou os destinos e valores finais, recusas sem escrita e topologia indisponível, estéreo ou em matriz. A matriz Node e Python e o check agregado passaram em Windows e Ubuntu.",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50302479522/attempts/1",
+          "revisao": "be49ce7dffb38e9a19d8c2998dc32b5f38a94fb8"
         }
       ],
       "limitacoes": [
-        "Operador vem da composição injetada (executarCli); resolução de identidade confiável no executável não decidida",
-        "Sem composição de mesa e operador a operação é recusada"
+        "O executável local recebe operador e caminho do JSON por ambiente. O contexto da ACL vem do último evento registrado.",
+        "A porta de mesa ainda precisa ser composta no executável. Os cenários de M2 injetam a mesa e a topologia simuladas."
       ],
       "criterio_promocao": "validação física autorizada (PU-01) com restauração observada",
-      "proximo_passo": "Subir a branch para o CI; o executável obtém operador e banco por ambiente, e a mesa depende de PU-01",
+      "proximo_passo": "Compor a porta real da mesa na CLI após confirmar acesso e capacidade (PU-01). Validar o escopo observado (PU-10), a escala do fader (PU-12) e a escrita com restauração observada (PU-19).",
       "pendencias_usuario": [
-        "PU-01"
+        "PU-01",
+        "PU-10",
+        "PU-12",
+        "PU-19"
       ]
     },
     {

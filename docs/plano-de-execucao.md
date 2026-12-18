@@ -15,7 +15,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 | Marco | Entregas | Implementadas | Concluídas | Liberadas | Com rastreabilidade | Bloqueadas | Critérios aceitos |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | M1 | 30 | 24 | 0 | 0 | 23 | 1 | 0/6 |
-| M2 | 12 | 12 | 2 | 0 | 9 | 6 | 0/5 |
+| M2 | 12 | 12 | 2 | 0 | 9 | 6 | 3/5 |
 | M3 | 11 | 10 | 0 | 0 | 2 | 0 | 0/5 |
 | M4 | 2 | 0 | 0 | 0 | 0 | 0 | 0/4 |
 
@@ -100,10 +100,10 @@ A aplicação registra operações tipadas de mute e fader de canal e envio. A C
 
 **Critérios de saída:**
 
-- [ ] **CATALOGO-MESA** — Operações tipadas de mute e fader de canal e envio executáveis pela CLI a partir do catálogo da aplicação
-- [ ] **ACL-PERSISTIDA** — ACL persistida em banco de arquivo aplicada antes de cada efeito
+- [x] **CATALOGO-MESA** — Operações tipadas de mute e fader de canal e envio executáveis pela CLI a partir do catálogo da aplicação (Aceite em M2-CATALOGO-E-CI-MESA)
+- [x] **ACL-PERSISTIDA** — ACL persistida em banco de arquivo aplicada antes de cada efeito (Aceite em M2-ACL-PERSISTIDA-CI)
 - [ ] **TOPOLOGIA-OBSERVADA** — Escopo de vínculos resolvido a partir de topologia observada
-- [ ] **CI-MESA** — Testes automatizados com transporte simulado e CI verde (Evidência exigida — ci)
+- [x] **CI-MESA** — Testes automatizados com transporte simulado e CI verde (Aceite em M2-CATALOGO-E-CI-MESA)
 - [ ] **ESCRITA-RESTAURADA** — Escrita física autorizada registrada com restauração observada (Evidência exigida — fisico)
 
 | ID | Título | Nível | Andamento |
