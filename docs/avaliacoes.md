@@ -2,7 +2,7 @@
 nome: "Avaliações de voz e interpretação"
 resumo: "Conjunto inicial de cenários para orientar futuras avaliações. Os exemplos são especificações de comportamento, não testes já executados nem evidência de suporte da mesa ou de uma LLM."
 status: "nao_avaliado"
-ultima_alteracao: "2026-12-12"
+ultima_alteracao: "2026-12-18"
 links_referencia: ["historico/sistema-anterior/especificacoes/poc-jev.md"]
 ---
 # Avaliações de voz e interpretação
@@ -81,6 +81,19 @@ node scripts/medir-parakeet-piloto.js --python CAMINHO_DO_PYTHON --modelo DIRETO
 ```
 
 Em 12/12/2026, com o Parakeet local e voz sintética Microsoft Maria, as dez transcrições coincidiram após normalização. Foram oito recusas sem escrita e dois ajustes permitidos, ambos restaurados. A mediana até efeito foi 1492,0 ms e o p95 1531,8 ms, com duas amostras de efeito. O silêncio digital foi medido separadamente e gerou zero chamadas ao Jev simulado e zero escritas. A repetição confirmou os mesmos resultados, com mediana de 1262,8 ms e p95 de 1310,1 ms para os dois efeitos.
+
+## Revisão do aceite do M1
+
+O [plano do M1](plano-de-execucao.md#m1--piloto-de-voz-no-retorno-em_andamento) registra cinco entregas concluídas no nível `ci`: o empacotamento do fork, a sessão contínua de observação, o piloto Parakeet simulado, a implementação do comando de voz pela CLI e a captura multicanal simulada. A matriz Node e Python passou em Windows e Ubuntu na revisão `690372de0c7e80b366b8887f0895e84d60a134a9`. [Execução verificada](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50306991252/attempts/1)
+
+| Critério | Evidência disponível | O que falta para aceitar |
+| --- | --- | --- |
+| `M1-LEITURA` | CI de leitura, reconexão e encerramento. Leitura anterior de canal e AUX na Ui24R em `991d7ee`. | Registrar firmware, versão e alvo, e comprovar leitura inicial, indisponibilidade e restabelecimento na composição atual (PU-01). |
+| `M1-CONTROLE` | CI da capacidade, das recusas, da revisão e da restauração simulada. | Confirmar capacidade, topologia e escala e registrar T5, T6 e T10 autorizados, com restauração observada (PU-01, PU-10, PU-12, PU-19). |
+| `M1-CAPTURA` | CI do isolamento por via, do vínculo com a pessoa e do descarte de trechos da geração anterior. | Confirmar a configuração dos músicos e medir origem e latência da captura até a transcrição em T2, com consentimento (PU-02, PU-17, PU-21). |
+| `M1-VOZ` | Ajuste tipado e restauração observados em loopback, histórico correlacionado e recusas sem escrita com Jev injetado. | Validar o Jev real com autorização e demonstrar a rota supervisionada até o ajuste observado e a restauração. Executar T7 se houver pedal (PU-04, PU-18). |
+| `M1-ENSAIO` | Medições com voz sintética e proposta de protocolo. | Aprovar o protocolo, medir acertos, latência e ações indevidas em T8 e registrar T12, incluindo a comparação do músico com o celular. Executar T1, T3, T4 e T11 quando aplicáveis (PU-20). |
+| `M1-DECISAO` | As medições sintéticas servem de referência ao ensaio. | Registrar na arquitetura a decisão de seguir, ajustar ou abandonar a voz com base nos resultados do ensaio. |
 
 ## Sessão de leitura e T2 na Ui24R
 

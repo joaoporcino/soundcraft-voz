@@ -233,7 +233,7 @@
       "titulo": "Fork fixado da biblioteca Soundcraft",
       "area": "mesa",
       "nivel": "ci",
-      "andamento": "proximo",
+      "andamento": "concluido",
       "spec": [
         "docs/especificacoes/integracoes/adapters/soundcraft-ui.md"
       ],
@@ -304,13 +304,20 @@
           "data": "2026-12-17",
           "ref": "test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js",
           "descricao": "Em checkout limpo, o cenário de cancelamento falhou com o tarball anterior e passou com o novo. npm ci instalou bundles, tipos e licença idênticos aos do tarball. A porta do Soundcraft confirmou AbortError, close nativo e a ordem de estados em loopback. Os 10 testes focados passaram."
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-18",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50306991252/attempts/1",
+          "revisao": "690372de0c7e80b366b8887f0895e84d60a134a9",
+          "descricao": "O tarball do fork 4eef44e conferiu em SHA-256, integridade do lock, licença MIT e peer RxJS. O CI do fork de origem passou e o consumidor instalou pelo lock e passou em Windows e Ubuntu."
         }
       ],
       "limitacoes": [
         "Distribuição por tarball local fixado. O fluxo de diagnóstico conserva o pacote 7.0.3."
       ],
       "criterio_promocao": "Conferir proveniência, licença, integridade e instalação pelo lock e aprovar o CI Windows e Ubuntu com o tarball da revisão candidata.",
-      "proximo_passo": "Conferir, em cada atualização, a revisão do fork, o tarball versionado e a evidência da execução do consumidor.",
+      "proximo_passo": "Em nova atualização do fork, repetir a conferência de proveniência, integridade e CI no consumidor.",
       "rastreabilidade": [
         {
           "id": "INTEGRIDADE-E-VERSAO-DO-FORK",
@@ -6930,7 +6937,7 @@
       "titulo": "Fluxo de voz com Parakeet em mesa WebSocket simulada",
       "area": "voz",
       "nivel": "ci",
-      "andamento": "proximo",
+      "andamento": "concluido",
       "depende_de": [
         "TRANSCRICAO-MOTOR-REAL",
         "PILOTO-INTERPRETADOR",
@@ -6940,10 +6947,7 @@
         "docs/especificacoes/integracoes/adapters/parakeet.md",
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
-      "proximo_passo": "Usar as medições locais para preparar T8, incluindo prazo de pré-carga e orçamento para o Jev, após aprovação do protocolo (PU-20).",
-      "pendencias_usuario": [
-        "PU-20"
-      ],
+      "proximo_passo": "Usar a medição sintética como referência para aprovação do protocolo e medição voz até efeito em T8, na entrega PILOTO-AVALIACAO-ENSAIO.",
       "codigo": [
         "src/integracoes/adapters/parakeet-local.js",
         "src/integracoes/adapters/parakeet-worker.py",
@@ -7062,7 +7066,7 @@
           "revisao": "5c769c91b990eabfd142c671fa7153851a7fcfb5"
         }
       ],
-      "criterio_promocao": "Confirmar a verificação Node e Python em Windows e Linux no CI. Para levar a opção ao ensaio, aprovar o protocolo e medir voz→efeito no cenário de T8 (PU-20).",
+      "criterio_promocao": "Confirmar a composição com Parakeet simulado na matriz Node e Python em Windows e Linux.",
       "limitacoes": [
         "A composição mede WAVs sintéticos delimitados. O custo e a latência do Jev real, a captura USB e o ruído do ensaio ainda precisam de medição."
       ]
@@ -7072,7 +7076,7 @@
       "titulo": "Teste supervisionado de voz pela CLI com retorno simulado",
       "area": "voz",
       "nivel": "ci",
-      "andamento": "proximo",
+      "andamento": "concluido",
       "depende_de": [
         "PILOTO-DIAG-USB",
         "PILOTO-PARAKEET-SIMULADO"
@@ -7173,19 +7177,14 @@
         "A CLI captura um trecho por invocação e lê os vínculos do arquivo local do piloto."
       ],
       "criterio_promocao": "Confirmar a suíte com o novo comando no CI em Windows e Linux.",
-      "proximo_passo": "Conferir os vínculos do piloto e combinar uma captura na via USB e uma chamada Jev para ajuste simulado (PU-17, PU-21, PU-04).",
-      "pendencias_usuario": [
-        "PU-17",
-        "PU-21",
-        "PU-04"
-      ]
+      "proximo_passo": "Confirmar os vínculos em PILOTO-CONFIG, a captura em PILOTO-DIAG-USB e a interpretação real em JEV-TRANSPORTE para M1-VOZ."
     },
     {
       "id": "PILOTO-CAPTURA-MULTICANAL-SIMULADA",
       "titulo": "Captura multicanal simulada e origem do pedido de voz",
       "area": "voz",
       "nivel": "ci",
-      "andamento": "proximo",
+      "andamento": "concluido",
       "depende_de": [
         "PILOTO-PARAKEET-SIMULADO",
         "TRANSCRICAO-PORTA",
@@ -7195,15 +7194,11 @@
         "docs/especificacoes/integracoes/capturador-audio.md",
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
-      "proximo_passo": "Preparar T2 com o JSON dos músicos e o mapeamento de captura confirmado (PU-17, PU-21).",
-      "pendencias_usuario": [
-        "PU-17",
-        "PU-21"
-      ],
+      "proximo_passo": "Confirmar o mapeamento real de microfone, via e pessoa em PILOTO-DIAG-USB e PILOTO-CONFIG antes de T2.",
       "codigo": [
         "src/integracoes/captura-multicanal-simulada.js"
       ],
-      "criterio_promocao": "Confirmar o fluxo em Windows e Linux no CI. Conferir vínculos reais de microfone, via e pessoa antes de T2 (PU-17, PU-21).",
+      "criterio_promocao": "Confirmar em Windows e Linux o isolamento por via, a pessoa vinculada, as recusas de origem e o cancelamento entre gerações.",
       "limitacoes": [
         "Trechos simulados são WAVs completos. O driver real ainda deve comprovar via, sequência e latência no T2."
       ],
@@ -7298,6 +7293,12 @@
           "data": "2026-12-10",
           "ref": "docs/avaliacoes.md",
           "descricao": "Proposta de protocolo T8/T12 com matriz, denominadores, latência até observação, ações indevidas e comparação com celular."
+        },
+        {
+          "tipo": "documental",
+          "data": "2026-12-18",
+          "ref": "docs/avaliacoes.md#revisão-do-aceite-do-m1",
+          "descricao": "Revisão dos seis critérios do M1 com evidência disponível e condições restantes de aceite. As cinco entregas offline encerradas preservam os ensaios de campo e a decisão sobre a interação por voz."
         }
       ]
     },
@@ -7607,7 +7608,7 @@
       "titulo": "Sessão contínua de observação Soundcraft",
       "area": "mesa",
       "nivel": "ci",
-      "andamento": "proximo",
+      "andamento": "concluido",
       "depende_de": [
         "MESA-CONEXAO-CADASTRO",
         "SOUNDCRAFT-OBSERVACOES",
@@ -7617,7 +7618,7 @@
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/interfaces/cli/especificacao.md"
       ],
-      "proximo_passo": "Incluir o acompanhamento em um ensaio autorizado com a mesa.",
+      "proximo_passo": "Usar a sessão contínua como observação complementar no ensaio. A coleta de M1-LEITURA segue em INTERFACE-CLI.",
       "codigo": [
         "src/aplicacao/sessao-estado-mesa.js",
         "src/integracoes/adapters/soundcraft-ui-observacao-continua.js",
