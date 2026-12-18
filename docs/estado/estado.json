@@ -2847,7 +2847,8 @@
         "src/interfaces/cli-catalogo.js",
         "src/aplicacao/catalogo-operacoes-piloto.js",
         "scripts/coletar-leitura-m1.js",
-        "src/interfaces/cli-simulacao-etapa.js"
+        "src/interfaces/cli-simulacao-etapa.js",
+        "scripts/validar-leitura-m1.js"
       ],
       "testes": [
         "test/interfaces/cli-leitura.test.js",
@@ -2862,7 +2863,8 @@
         "test/interfaces/cli-instalacao-e2e.test.js",
         "test/interfaces/cli-etapas-evento-e2e.test.js",
         "test/interfaces/cli-observacao-patch-e2e.test.js",
-        "test/interfaces/cli-voz-piloto-e2e.test.js"
+        "test/interfaces/cli-voz-piloto-e2e.test.js",
+        "test/scripts/validar-leitura-m1.test.js"
       ],
       "evidencias": [
         {
@@ -2988,6 +2990,12 @@
           "data": "2026-12-12",
           "descricao": "Em uma execução da aderência completa, o cenário de histórico JSONL falhou no vínculo INTERFACE-CLI e passou nas duas outras referências da mesma rodada e na reexecução direta. O verificador não mostrou a causa da falha isolada.",
           "ref": "test/interfaces/cli-registro-piloto-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-18",
+          "ref": "test/scripts/validar-leitura-m1.test.js",
+          "descricao": "O validador conferiu as três fases com arquivos fictícios e aceitou os JSONs produzidos pelo coletor em loopback. As recusas cobriram metadados divergentes, observação incompatível, resultado inconsistente, fases incompletas e erro de entrada. Passaram nove testes focados."
         }
       ],
       "criterio_promocao": "Confirmar no CI os testes dos prazos separados. Confirmar leitura, recuperação e encerramento da composição atual na mesa, além de T5/T6/T10 autorizados (PU-01, PU-19).",
@@ -3186,6 +3194,48 @@
             {
               "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
               "cenario": "falha de gravação de testar-voz preserva desfecho sem refazer o ajuste"
+            }
+          ]
+        },
+        {
+          "id": "VALIDACAO-CONJUNTA-LEITURA-M1",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#validação-conjunta-dos-relatórios-de-leitura",
+          "codigo": [
+            "scripts/coletar-leitura-m1.js",
+            "scripts/validar-leitura-m1.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/coletar-leitura-m1.test.js",
+              "cenario": "coleta as três fases da leitura em loopback e confirma a nova observação sem emitir escrita"
+            },
+            {
+              "arquivo": "test/scripts/validar-leitura-m1.test.js",
+              "cenario": "aceita os três relatórios fictícios em ordem diferente das fases"
+            },
+            {
+              "arquivo": "test/scripts/validar-leitura-m1.test.js",
+              "cenario": "recusa fase repetida ou inválida e conjunto incompleto"
+            },
+            {
+              "arquivo": "test/scripts/validar-leitura-m1.test.js",
+              "cenario": "recusa divergência de revisão, firmware, modelo, endereço, canal ou AUX"
+            },
+            {
+              "arquivo": "test/scripts/validar-leitura-m1.test.js",
+              "cenario": "recusa formato ou metadados incompletos mesmo quando são iguais"
+            },
+            {
+              "arquivo": "test/scripts/validar-leitura-m1.test.js",
+              "cenario": "recalcula a classificação e recusa a ausência de observação ou recuperação"
+            },
+            {
+              "arquivo": "test/scripts/validar-leitura-m1.test.js",
+              "cenario": "recusa dado observado sem valor ou com alvo diferente do relatório"
+            },
+            {
+              "arquivo": "test/scripts/validar-leitura-m1.test.js",
+              "cenario": "CLI verifica arquivos locais e distingue inconsistência, JSON inválido e erro de uso"
             }
           ]
         }

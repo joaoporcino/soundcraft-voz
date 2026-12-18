@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import test from "node:test";
 import { classificarLeitura } from "../../scripts/coletar-leitura-m1.js";
+import { validarRelatoriosLeituraM1 } from "../../scripts/validar-leitura-m1.js";
 import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";
 
 const executar = promisify(execFile);
@@ -45,6 +46,10 @@ test("coleta as três fases da leitura em loopback e confirma a nova observaçã
   assert.equal(depois.leitura.encerramento, "confirmado");
   assert.equal(antes.codigo_cli, 0);
   assert.equal(depois.codigo_cli, 0);
+  assert.deepEqual(validarRelatoriosLeituraM1([depois, antes, queda]), {
+    estado: "validada",
+    fases: [antes, queda, depois].map(({ fase, resultado, leitura }) => ({ fase, resultado, encerramento: leitura.encerramento })),
+  });
   assert.equal(inicial.ws.upgradeCount, 1);
   assert.equal(restabelecida.ws.upgradeCount, 1);
   assert.deepEqual([...inicial.comandos, ...restabelecida.comandos], []);

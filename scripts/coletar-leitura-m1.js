@@ -7,7 +7,8 @@ import { parseArgs, promisify } from "node:util";
 const executar = promisify(execFile);
 const cli = fileURLToPath(new URL("../src/interfaces/cli-leitura.js", import.meta.url));
 const raiz = fileURLToPath(new URL("..", import.meta.url));
-const fases = ["inicial", "indisponivel", "restabelecida"];
+export const FASES_LEITURA_M1 = Object.freeze(["inicial", "indisponivel", "restabelecida"]);
+export const FORMATO_LEITURA_M1 = "soundcraft.leitura_m1.v1";
 const campos = ["mute", "fader", "muteEnvio", "nivelEnvio"];
 const falhasDeConexao = new Set([
   "connect_rejeitado", "prazo_sem_open", "status_alterado", "status_stream_encerrado",
@@ -23,7 +24,7 @@ function argumentos(argv) {
   } });
   if (values.ajuda) return values;
   const { fase, mesa, firmware, endereco, canal, aux, "prazo-ms": prazo, salvar } = values;
-  if (!fases.includes(fase) || ![mesa, firmware, endereco, salvar].every((v) => typeof v === "string" && v.trim())
+  if (!FASES_LEITURA_M1.includes(fase) || ![mesa, firmware, endereco, salvar].every((v) => typeof v === "string" && v.trim())
     || ![[canal, 1, 24], [aux, 1, 10], [prazo, 250, 60_000]].every(([v, min, max]) =>
       /^\d+$/.test(v) && Number(v) >= min && Number(v) <= max)) {
     throw new TypeError("argumentos_de_leitura_invalidos");
@@ -74,7 +75,7 @@ async function principal() {
   } catch { /* ausência de resposta válida fica registrada como falha da coleta */ }
   const resultado = classificarLeitura(opcoes.fase, codigo, leitura);
   const relatorio = {
-    formato: "soundcraft.leitura_m1.v1", fase: opcoes.fase, iniciado_em: iniciadoEm, versao,
+    formato: FORMATO_LEITURA_M1, fase: opcoes.fase, iniciado_em: iniciadoEm, versao,
     mesa: opcoes.mesa, firmware: opcoes.firmware, endereco: opcoes.endereco,
     canal: Number(opcoes.canal), aux: Number(opcoes.aux), prazo_ms: Number(opcoes["prazo-ms"]),
     codigo_cli: codigo, resultado, leitura,
