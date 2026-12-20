@@ -1,6 +1,6 @@
 {
   "formato": "soundcraft.estado.v1",
-  "atualizado_em": "2026-12-19",
+  "atualizado_em": "2026-12-20",
   "limite_em_andamento": 3,
   "marcos": [
     {
@@ -734,6 +734,10 @@
             {
               "arquivo": "test/aplicacao/composicao-controle-capacidade.test.js",
               "cenario": "controle simulado revalida a declaração no envio do frame"
+            },
+            {
+              "arquivo": "test/interfaces/cli-controle-e2e.test.js",
+              "cenario": "a CLI supervisionada lê o nível e impede escrita sem capacidade declarada"
             }
           ]
         },
@@ -789,6 +793,12 @@
           "data": "2026-12-10",
           "descricao": "O adapter recusou o quadro quando a fonte retirou a declaração depois das verificações do setter. A sessão manteve o nível inicial no simulador.",
           "ref": "test/aplicacao/composicao-controle-capacidade.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-20",
+          "ref": "test/interfaces/cli-controle-e2e.test.js",
+          "descricao": "A CLI pública consultou o canal 20/AUX 10 em loopback e recusou o ajuste de 0 a 1 ponto com motivo capacidade_nao_confirmada. Nenhum quadro de escrita foi emitido e o simulador manteve nível 0."
         }
       ],
       "limitacoes": [
@@ -796,11 +806,12 @@
         "A revisão e a observação posterior não são atômicas com alterações externas, nem atribuem causalidade ao setter."
       ],
       "criterio_promocao": "Verificar fader de envio via CLI em T5 com escala e alvo combinados (PU-01 e PU-12) e restauração observada por outra conexão. Para controle geral, verificar ACL de todos os alvos afetados.",
-      "proximo_passo": "Aprovar declaração de capacidade (PU-01), confirmar escala e precisão (PU-12) e executar T5/T6 autorizados com outra conexão para observar a restauração (PU-19).",
+      "proximo_passo": "Aprovar a fonte da declaração de capacidade (PU-26), confirmar escala e precisão (PU-12) e executar T5/T6 autorizados com outra conexão para observar a restauração (PU-19).",
       "pendencias_usuario": [
         "PU-01",
         "PU-12",
-        "PU-19"
+        "PU-19",
+        "PU-26"
       ]
     },
     {
@@ -1375,11 +1386,12 @@
         "A CLI supervisionada recusa ajuste sem capacidade. Falta fonte verificável para declarações da Ui24R por firmware e alvo."
       ],
       "criterio_promocao": "Declaração de capacidade do modelo/firmware observada e validada; consumo pela APP-COMPOSICAO com recusas determinísticas para capacidade ausente ou incompatível.",
-      "proximo_passo": "Definir a fonte autorizada de capacidade por firmware, adapter e envio da Ui24R (PU-01).",
+      "proximo_passo": "Definir a fonte autorizada de capacidade por firmware, adapter e envio da Ui24R (PU-26).",
       "pendencias_usuario": [
-        "PU-01"
+        "PU-01",
+        "PU-26"
       ],
-      "bloqueio": "A validação das declarações de capacidade da Ui24R depende de acesso à mesa e firmware identificados (PU-01); enquanto isso, a composição deve recusar capacidade não declarada.",
+      "bloqueio": "A Ui24R e o firmware foram identificados. Falta evidência de escrita aplicável ao envio e ao fork para definir a fonte de capacidade (PU-26).",
       "rastreabilidade": [
         {
           "id": "CAPACIDADE-DESCONHECIDA",
@@ -2838,7 +2850,7 @@
         "Identidade e política de acesso para a interface administrativa permanecem sem contrato",
         "Firmware da Ui24R a registrar para a execução de leitura de 06/12."
       ],
-      "proximo_passo": "Executar as três fases de coleta com firmware e alvo combinados (PU-01). Registrar observações, recuperação e encerramento para revisar M1-LEITURA. Executar T5/T6/T10 conforme sessão autorizada (PU-19).",
+      "proximo_passo": "Revisar observações, recuperação e encerramento para o aceite da leitura (PU-01). Retomar T5/T6/T10 com capacidade de escrita declarada (PU-26) e sessão autorizada (PU-19).",
       "codigo": [
         "src/interfaces/cli-leitura.js",
         "src/interfaces/soundcraft.js",
@@ -2996,12 +3008,19 @@
           "data": "2026-12-18",
           "ref": "test/scripts/validar-leitura-m1.test.js",
           "descricao": "O validador conferiu as três fases com arquivos fictícios e aceitou os JSONs produzidos pelo coletor em loopback. As recusas cobriram metadados divergentes, observação incompatível, resultado inconsistente, fases incompletas e erro de entrada. Passaram nove testes focados."
+        },
+        {
+          "tipo": "fisico",
+          "data": "2026-12-20",
+          "ref": "6800ab71c18b2a704001e45ab09d61d9d3c7e880",
+          "descricao": "Ui24R 3.4.8318-ui24, canal 20/AUX 10. A CLI leu 0 e recusou antes de emitir o ajuste solicitado para 1 ponto. Outra conexão confirmou nível 0 após a recusa."
         }
       ],
       "criterio_promocao": "Confirmar no CI os testes dos prazos separados. Confirmar leitura, recuperação e encerramento da composição atual na mesa, além de T5/T6/T10 autorizados (PU-01, PU-19).",
       "pendencias_usuario": [
         "PU-01",
-        "PU-19"
+        "PU-19",
+        "PU-26"
       ],
       "rastreabilidade": [
         {
@@ -8131,6 +8150,13 @@
       "descricao": "Definir o repositório operacional dos cadastros e da ACL da CLI.",
       "estado": "resolvida",
       "resolucao": "Em 13/12/2026, o usuário escolheu um único adapter sobre o JSON atual da instalação para todos os cadastros da CLI e a ACL."
+    },
+    {
+      "id": "PU-26",
+      "tipo": "decisao",
+      "titulo": "Fonte de capacidade de escrita para o T5",
+      "descricao": "Indicar uma declaração verificável para o envio de nível do canal 20 ao AUX 10 da Ui24R com firmware 3.4.8318-ui24 e o fork fixado, ou combinar como observar e restaurar um ajuste mínimo para coletar a primeira evidência de escrita (PU-01, PU-19).",
+      "estado": "aberta"
     }
   ]
 }

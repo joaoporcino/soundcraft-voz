@@ -2,7 +2,7 @@
 nome: "Suas pendências"
 resumo: "Ações e decisões que dependem do usuário, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-19"
+ultima_alteracao: "2026-12-20"
 links_referencia: ["estado/estado.json","plano-de-execucao.md"]
 ---
 
@@ -15,6 +15,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 ### Decisões
 
 - [ ] **PU-04 — Configurar Jev para uso real.** Autenticação Bearer e jev-1.14.0 já foram observados em duas chamadas reais via jev-latest. O usuário confirmou a retenção zero em 09/12/2026 e definiu R$ 25 por mês. Falta estabelecer controle do gasto recorrente da organização e autorizar a bateria rotulada de frases fictícias com teto por execução. _Bloqueia:_ HARNESS-AVALIACAO, JEV-CHOICE-ACOES, JEV-TRANSPORTE, LLM-PORTA, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, RETORNO-TEXTO-ACL
+- [ ] **PU-26 — Fonte de capacidade de escrita para o T5.** Indicar uma declaração verificável para o envio de nível do canal 20 ao AUX 10 da Ui24R com firmware 3.4.8318-ui24 e o fork fixado, ou combinar como observar e restaurar um ajuste mínimo para coletar a primeira evidência de escrita (PU-01, PU-19). _Bloqueia:_ INTERFACE-CLI, MESA-CAPACIDADE, SOUNDCRAFT-FADER-ENVIO
 
 ### Testes físicos
 

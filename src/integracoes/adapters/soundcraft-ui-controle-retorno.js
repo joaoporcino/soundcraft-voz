@@ -143,14 +143,16 @@ export function criarControleRetornoSoundcraft({ endereco, pares, prazoMs, nivel
     if (atual.valor === valor) return { estado: "sem_alteracao" };
 
     const permite = () => !sinal?.aborted && observar(alvo).revisao === observado.revisao;
+    let capacidadeRecusada = false;
     function capacidadeConfirmada() {
-      if (!envios.has(chaveEnvio(canal, aux))) return false;
-      if (nivelEnvioSuportado === undefined) return true;
       try {
-        return nivelEnvioSuportado({ ...alvo, valor }) === true;
+        if (envios.has(chaveEnvio(canal, aux))
+          && (nivelEnvioSuportado === undefined || nivelEnvioSuportado({ ...alvo, valor }) === true)) return true;
       } catch {
-        return false;
+        // A falha da fonte preserva a recusa antes da escrita.
       }
+      capacidadeRecusada = true;
+      return false;
     }
     const frame = `3:::SETD^i.${canal - 1}.aux.${aux - 1}.value^${valor}`;
     const invocou = socket.tentar(frame, () => capacidadeConfirmada() && permite(), () => enviarNivelAbsolutoEnvioSoundcraft({
@@ -161,7 +163,10 @@ export function criarControleRetornoSoundcraft({ endereco, pares, prazoMs, nivel
       nivelEnvioSuportado: capacidadeConfirmada,
       escopoCompleto: permite, conexaoPronta: () => esperada === geracaoAtual(),
     }));
-    if (!invocou) return { estado: "recusado_antes_emissao" };
+    if (!invocou) {
+      const estado = "recusado_antes_emissao";
+      return capacidadeRecusada ? { estado, motivo: "capacidade_nao_confirmada" } : { estado };
+    }
 
     const retorno = await aguardar({
       fluxo: merge(conn.status$, conn.inbound$), prazoMs, sinal,

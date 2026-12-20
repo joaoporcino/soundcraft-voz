@@ -2,7 +2,7 @@
 nome: "Entregas"
 resumo: "Todas as entregas com nível, evidências, limitações e próximos passos, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-19"
+ultima_alteracao: "2026-12-20"
 links_referencia: ["estado.json","README.md","../plano-de-execucao.md"]
 ---
 
@@ -182,8 +182,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - A CLI supervisionada recusa ajuste sem capacidade. Falta fonte verificável para declarações da Ui24R por firmware e alvo.
 - **Critério de promoção:** Declaração de capacidade do modelo/firmware observada e validada; consumo pela APP-COMPOSICAO com recusas determinísticas para capacidade ausente ou incompatível.
-- **Próximo passo:** Definir a fonte autorizada de capacidade por firmware, adapter e envio da Ui24R (PU-01).
-- **Bloqueio:** A validação das declarações de capacidade da Ui24R depende de acesso à mesa e firmware identificados (PU-01); enquanto isso, a composição deve recusar capacidade não declarada.
+- **Próximo passo:** Definir a fonte autorizada de capacidade por firmware, adapter e envio da Ui24R (PU-26).
+- **Bloqueio:** A Ui24R e o firmware foram identificados. Falta evidência de escrita aplicável ao envio e ao fork para definir a fonte de capacidade (PU-26).
 
 ### MESA-FADER-ENVIO-SIMULADO
 
@@ -420,11 +420,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-29 — fisico: Canal 17/AUX 03: 0, 0,02 e restauração a 0, observado por segunda conexão (fachada da biblioteca, não o adapter)
   - 2026-12-06 — teste_local: O setter do fork fixado enviou o nível linear no WebSocket local após validar escopo e revisão. Sem eco, a sessão retornou resultado desconhecido e não usou o store otimista como observação. (`test/interfaces/cli-controle-e2e.test.js`)
   - 2026-12-10 — teste_local: O adapter recusou o quadro quando a fonte retirou a declaração depois das verificações do setter. A sessão manteve o nível inicial no simulador. (`test/aplicacao/composicao-controle-capacidade.test.js`)
+  - 2026-12-20 — teste_local: A CLI pública consultou o canal 20/AUX 10 em loopback e recusou o ajuste de 0 a 1 ponto com motivo capacidade_nao_confirmada. Nenhum quadro de escrita foi emitido e o simulador manteve nível 0. (`test/interfaces/cli-controle-e2e.test.js`)
 - **Limitações:**
   - A composição do piloto requer nível linear absoluto e escopo de um par; a política de ACL geral pertence a outra fatia.
   - A revisão e a observação posterior não são atômicas com alterações externas, nem atribuem causalidade ao setter.
 - **Critério de promoção:** Verificar fader de envio via CLI em T5 com escala e alvo combinados (PU-01 e PU-12) e restauração observada por outra conexão. Para controle geral, verificar ACL de todos os alvos afetados.
-- **Próximo passo:** Aprovar declaração de capacidade (PU-01), confirmar escala e precisão (PU-12) e executar T5/T6 autorizados com outra conexão para observar a restauração (PU-19).
+- **Próximo passo:** Aprovar a fonte da declaração de capacidade (PU-26), confirmar escala e precisão (PU-12) e executar T5/T6 autorizados com outra conexão para observar a restauração (PU-19).
 
 ### SOUNDCRAFT-FORK-EMPACOTAMENTO
 
@@ -1391,13 +1392,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - **LEITURA-RECUPERACAO-EVIDENCIA-SIMULADA** · 2026-12-12 — teste_local: O roteiro chamou observar em três processos distintos na fixture WebSocket. O envio foi observado inicialmente, ficou indisponível durante a perda de conexão e exibiu o valor novo após restabelecer. Nenhum quadro de escrita foi emitido. (`test/scripts/coletar-leitura-m1.test.js`)
   - 2026-12-12 — teste_local: Em uma execução da aderência completa, o cenário de histórico JSONL falhou no vínculo INTERFACE-CLI e passou nas duas outras referências da mesma rodada e na reexecução direta. O verificador não mostrou a causa da falha isolada. (`test/interfaces/cli-registro-piloto-e2e.test.js`)
   - 2026-12-18 — teste_local: O validador conferiu as três fases com arquivos fictícios e aceitou os JSONs produzidos pelo coletor em loopback. As recusas cobriram metadados divergentes, observação incompatível, resultado inconsistente, fases incompletas e erro de entrada. Passaram nove testes focados. (`test/scripts/validar-leitura-m1.test.js`)
+  - 2026-12-20 — fisico: Ui24R 3.4.8318-ui24, canal 20/AUX 10. A CLI leu 0 e recusou antes de emitir o ajuste solicitado para 1 ponto. Outra conexão confirmou nível 0 após a recusa. (`6800ab71c18b2a704001e45ab09d61d9d3c7e880`)
 - **Limitações:**
   - Em observar, código zero confirma encerramento; o JSON informa se cada campo foi observado
   - Em controlar-retorno, a operação usa o arquivo de configuração do piloto e atua em um envio de nível por comando
   - Identidade e política de acesso para a interface administrativa permanecem sem contrato
   - Firmware da Ui24R a registrar para a execução de leitura de 06/12.
 - **Critério de promoção:** Confirmar no CI os testes dos prazos separados. Confirmar leitura, recuperação e encerramento da composição atual na mesa, além de T5/T6/T10 autorizados (PU-01, PU-19).
-- **Próximo passo:** Executar as três fases de coleta com firmware e alvo combinados (PU-01). Registrar observações, recuperação e encerramento para revisar M1-LEITURA. Executar T5/T6/T10 conforme sessão autorizada (PU-19).
+- **Próximo passo:** Revisar observações, recuperação e encerramento para o aceite da leitura (PU-01). Retomar T5/T6/T10 com capacidade de escrita declarada (PU-26) e sessão autorizada (PU-19).
 
 ### INTERFACE-DISPATCH
 

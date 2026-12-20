@@ -72,7 +72,7 @@ test("controle simulado recusa capacidade inválida sem emitir escrita", { timeo
     await t.test(nome, async (subteste) => {
       const { mesa, sessao } = await abrir(subteste, { registros, verificarEvidencias });
       assert.equal((await sessao.executar(consulta)).estado, "observado");
-      assert.deepEqual(await sessao.executar(pedido), { estado: "recusado_antes_emissao" });
+      assert.deepEqual(await sessao.executar(pedido), { estado: "recusado_antes_emissao", motivo: "capacidade_nao_confirmada" });
       assert.deepEqual(mesa.comandos, []);
       assert.equal(mesa.ler(campo), 0.5);
     });
@@ -82,7 +82,7 @@ test("controle simulado recusa capacidade inválida sem emitir escrita", { timeo
 test("controle simulado revalida a declaração no envio do frame", { timeout: 10_000 }, async (t) => {
   let consultas = 0;
   const { mesa, sessao } = await abrir(t, { registros: (d) => ++consultas <= 2 ? [d] : [] });
-  assert.deepEqual(await sessao.executar(pedido), { estado: "recusado_antes_emissao" });
+  assert.deepEqual(await sessao.executar(pedido), { estado: "recusado_antes_emissao", motivo: "capacidade_nao_confirmada" });
   assert.equal(consultas, 3);
   assert.deepEqual(mesa.comandos, []);
   assert.equal(mesa.ler(campo), 0.5);
