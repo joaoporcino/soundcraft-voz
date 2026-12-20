@@ -2,7 +2,7 @@
 nome: "Entregas"
 resumo: "Todas as entregas com nível, evidências, limitações e próximos passos, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-18"
+ultima_alteracao: "2026-12-19"
 links_referencia: ["estado.json","README.md","../plano-de-execucao.md"]
 ---
 
@@ -1132,9 +1132,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** ci / concluido
 - **Depende de:** TRANSCRICAO-MOTOR-REAL, PILOTO-INTERPRETADOR, PILOTO-REGISTRO
 - **Especificação:** [docs/especificacoes/integracoes/adapters/parakeet.md](../especificacoes/integracoes/adapters/parakeet.md), [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
-- **Código:** [src/integracoes/adapters/parakeet-local.js](../../src/integracoes/adapters/parakeet-local.js), [src/integracoes/adapters/parakeet-worker.py](../../src/integracoes/adapters/parakeet-worker.py), [requirements-parakeet.txt](../../requirements-parakeet.txt), [scripts/medir-parakeet-piloto.js](../../scripts/medir-parakeet-piloto.js)
-- **Testes:** [test/integracoes/test_parakeet_worker.py](../../test/integracoes/test_parakeet_worker.py), [test/integracoes/adapters/parakeet-local.test.js](../../test/integracoes/adapters/parakeet-local.test.js), [test/evaluations/medir-parakeet-piloto.test.js](../../test/evaluations/medir-parakeet-piloto.test.js)
-- **Critérios rastreados:** [SESSAO-PARAKEET-OFFLINE](../especificacoes/integracoes/adapters/parakeet.md#opera%C3%A7%C3%B5es-e-falhas), [LATENCIA-DO-FIM-DA-FALA-AO-EFEITO](../especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local)
+- **Código:** [src/integracoes/adapters/parakeet-local.js](../../src/integracoes/adapters/parakeet-local.js), [src/integracoes/adapters/parakeet-worker.py](../../src/integracoes/adapters/parakeet-worker.py), [requirements-parakeet.txt](../../requirements-parakeet.txt), [scripts/medir-parakeet-piloto.js](../../scripts/medir-parakeet-piloto.js), [scripts/comparar-filtros-parakeet.js](../../scripts/comparar-filtros-parakeet.js)
+- **Testes:** [test/integracoes/test_parakeet_worker.py](../../test/integracoes/test_parakeet_worker.py), [test/integracoes/adapters/parakeet-local.test.js](../../test/integracoes/adapters/parakeet-local.test.js), [test/evaluations/medir-parakeet-piloto.test.js](../../test/evaluations/medir-parakeet-piloto.test.js), [test/evaluations/comparar-filtros-parakeet.test.js](../../test/evaluations/comparar-filtros-parakeet.test.js)
+- **Critérios rastreados:** [SESSAO-PARAKEET-OFFLINE](../especificacoes/integracoes/adapters/parakeet.md#opera%C3%A7%C3%B5es-e-falhas), [LATENCIA-DO-FIM-DA-FALA-AO-EFEITO](../especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local), [PERFIS-OPCIONAIS-DE-AUDIO-PARAKEET](../especificacoes/integracoes/adapters/parakeet.md#ganho-e-compress%C3%A3o-opcionais)
 - **Evidências:**
   - **PARAKEET-FLUXO-TESTE-LOCAL** · 2026-12-12 — teste_local: Em testes determinísticos com WAVs sintéticos, Jev injetado e mesa WebSocket simulada, somente o par configurado recebeu ajuste e restauração. Recusas e falhas de interpretação e ACL geraram zero quadros de escrita. (`test/interfaces/piloto-parakeet-simulado-e2e.test.js`)
   - **PARAKEET-MEDICAO-SINTETICA** · 2026-12-12 — teste_local: Dez de dez ajustes e restaurações confirmados por segunda conexão WebSocket e correlacionados no JSONL; zero falhas. Do último quadro PCM16 não nulo ao efeito, a mediana foi 1235,5 ms e o p95 1417,6 ms, 582,4 ms abaixo da proposta de 2 s. A repetição confirmou mais dez ajustes e restaurações sem falhas, com mediana de 1172,4 ms e p95 de 1387,9 ms. (`docs/avaliacoes.md#medição-local-do-parakeet-no-piloto-simulado`)
@@ -1142,6 +1142,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - **REGRESSAO-PARAKEET-RECUSAS** · 2026-12-12 — teste_local: Parakeet local em 5 falas sintéticas com duas repetições: 10 transcrições coincidiram após normalização, houve 8 recusas sem escrita e 2 ajustes autorizados com restauração observada. Mediana de 1492,0 ms, p95 de 1531,8 ms no conjunto de 2 efeitos. A repetição confirmou as mesmas dez transcrições, oito recusas e duas restaurações, com p95 de 1310,1 ms nos dois efeitos. (`docs/avaliacoes.md#regressão-de-voz-com-recusas`)
   - 2026-12-18 — teste_local: Na base a1b3aa6, encerrar após o aborto completava com a saída sinalizada e os canais do worker ainda abertos. A regressão controlou os eventos exit e close, confirmou que a sessão aguarda close e passou com os outros 23 testes do adapter e do piloto simulado. (`test/integracoes/adapters/parakeet-local.test.js`)
   - 2026-12-18 — ci: Piloto com áudio sintético e encerramento do worker Parakeet passaram na matriz Node e Python em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1)) · revisão `5c769c91b990eabfd142c671fa7153851a7fcfb5`
+  - 2026-12-18 — teste_local: O Parakeet pt-BR INT8 local comparou os mesmos seis WAVs de fala sintética e um silêncio. Original, ganho e ganho com compressão acertaram 7 de 7 referências, sem falhas. Os áudios do usuário aguardam indicação da pasta. (`docs/avaliacoes.md#resultado-sintético-de-18122026`)
 - **Limitações:**
   - A composição mede WAVs sintéticos delimitados. O custo e a latência do Jev real, a captura USB e o ruído do ensaio ainda precisam de medição.
 - **Critério de promoção:** Confirmar a composição com Parakeet simulado na matriz Node e Python em Windows e Linux.

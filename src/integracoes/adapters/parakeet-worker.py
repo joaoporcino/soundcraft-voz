@@ -2,12 +2,17 @@
 
 import io
 import json
+import math
 import struct
 import sys
 import wave
 from pathlib import Path
 
 LIMITE_BYTES = 3 * 1024 * 1024
+PERFIS_AUDIO = ("original", "ganho", "ganho-compressao")
+GANHO_FIXO = 10 ** (6 / 20)
+LIMIAR_COMPRESSAO = 10 ** (-18 / 20)
+PICO_MAXIMO = 10 ** (-1 / 20)
 ARQUIVOS_MODELO = (
     "encoder-model.int8.onnx",
     "decoder_joint-model.int8.onnx",
@@ -78,7 +83,32 @@ def carregar(pasta):
         return None, falha("modelo_invalido")
 
 
-def transcrever(modelo, dados):
+def aplicar_perfil(amostras, taxa, perfil):
+    if perfil == "original":
+        return amostras
+    saida = amostras.copy()
+    comprimir = perfil == "ganho-compressao"
+    ataque = math.exp(-1 / (0.010 * taxa))
+    soltura = math.exp(-1 / (0.100 * taxa))
+    nivel = 1.0
+    pico = 0.0
+    for indice, valor in enumerate(amostras):
+        ampliado = float(valor) * GANHO_FIXO
+        if comprimir:
+            pico_relativo = abs(ampliado) / LIMIAR_COMPRESSAO
+            alvo = pico_relativo ** -0.5 if pico_relativo > 1 else 1.0
+            coeficiente = ataque if alvo < nivel else soltura
+            nivel = alvo + coeficiente * (nivel - alvo)
+        saida[indice] = ampliado * nivel
+        pico = max(pico, abs(float(saida[indice])))
+    if pico > PICO_MAXIMO:
+        reducao = PICO_MAXIMO / pico
+        for indice, valor in enumerate(saida):
+            saida[indice] = float(valor) * reducao
+    return saida
+
+
+def transcrever(modelo, dados, perfil="original"):
     try:
         taxa, frames = abrir_audio(dados)
     except (ValueError, wave.Error, EOFError, struct.error):
@@ -89,7 +119,7 @@ def transcrever(modelo, dados):
         import numpy as np
 
         amostras = np.frombuffer(frames, dtype="<i2").astype(np.float32) / 32768.0
-        reconhecido = modelo.recognize(amostras, sample_rate=taxa)
+        reconhecido = modelo.recognize(aplicar_perfil(amostras, taxa, perfil), sample_rate=taxa)
         if not isinstance(reconhecido, str):
             return falha("falha_execucao")
         texto = reconhecido.strip()
@@ -115,7 +145,10 @@ def ler_exato(quantidade):
     return bytes(partes)
 
 
-def executar(pasta):
+def executar(pasta, perfil="original"):
+    if perfil not in PERFIS_AUDIO:
+        publicar(falha("perfil_audio_invalido"))
+        return 1
     modelo, erro = carregar(pasta)
     if erro:
         publicar(erro)
@@ -132,8 +165,8 @@ def executar(pasta):
         dados = ler_exato(tamanho)
         if dados is None:
             return 1
-        publicar(transcrever(modelo, dados))
+        publicar(transcrever(modelo, dados, perfil))
 
 
 if __name__ == "__main__":
-    raise SystemExit(executar(sys.argv[1]))
+    raise SystemExit(executar(*sys.argv[1:]))

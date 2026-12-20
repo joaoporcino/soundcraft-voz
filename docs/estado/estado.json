@@ -1,6 +1,6 @@
 {
   "formato": "soundcraft.estado.v1",
-  "atualizado_em": "2026-12-18",
+  "atualizado_em": "2026-12-19",
   "limite_em_andamento": 3,
   "marcos": [
     {
@@ -7053,12 +7053,14 @@
         "src/integracoes/adapters/parakeet-local.js",
         "src/integracoes/adapters/parakeet-worker.py",
         "requirements-parakeet.txt",
-        "scripts/medir-parakeet-piloto.js"
+        "scripts/medir-parakeet-piloto.js",
+        "scripts/comparar-filtros-parakeet.js"
       ],
       "testes": [
         "test/integracoes/test_parakeet_worker.py",
         "test/integracoes/adapters/parakeet-local.test.js",
-        "test/evaluations/medir-parakeet-piloto.test.js"
+        "test/evaluations/medir-parakeet-piloto.test.js",
+        "test/evaluations/comparar-filtros-parakeet.test.js"
       ],
       "rastreabilidade": [
         {
@@ -7122,6 +7124,53 @@
               "cenario": "proxy SAPI marca o último quadro PCM16 não nulo"
             }
           ]
+        },
+        {
+          "id": "PERFIS-OPCIONAIS-DE-AUDIO-PARAKEET",
+          "secao": "docs/especificacoes/integracoes/adapters/parakeet.md#ganho-e-compressão-opcionais",
+          "codigo": [
+            "src/integracoes/adapters/parakeet-local.js",
+            "src/integracoes/adapters/parakeet-worker.py",
+            "scripts/comparar-filtros-parakeet.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/parakeet-local.test.js",
+              "cenario": "perfil opcional é passado ao worker e a sessão padrão preserva os argumentos"
+            },
+            {
+              "arquivo": "test/evaluations/comparar-filtros-parakeet.test.js",
+              "cenario": "compara os mesmos áudios nos três perfis sem publicar as frases"
+            },
+            {
+              "arquivo": "test/evaluations/comparar-filtros-parakeet.test.js",
+              "cenario": "fecha o worker quando a carga do motor falha"
+            },
+            {
+              "arquivo": "test/evaluations/comparar-filtros-parakeet.test.js",
+              "cenario": "CLI lê manifesto UTF-8 com BOM e omite o caminho de uma gravação ausente"
+            },
+            {
+              "arquivo": "test/integracoes/test_parakeet_worker.py",
+              "cenario": "test_ganho_experimental_preserva_original_e_restringe_pico",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_parakeet_worker.py",
+              "cenario": "test_compressao_leve_atenua_trecho_forte_e_preserva_quadros",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_parakeet_worker.py",
+              "cenario": "test_inferencia_recebe_amostras_com_ganho",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_parakeet_worker.py",
+              "cenario": "test_silencio_digital_nao_chama_modelo",
+              "executor": "pytest"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -7165,6 +7214,12 @@
           "descricao": "Piloto com áudio sintético e encerramento do worker Parakeet passaram na matriz Node e Python em Windows e Ubuntu.",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1",
           "revisao": "5c769c91b990eabfd142c671fa7153851a7fcfb5"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-18",
+          "ref": "docs/avaliacoes.md#resultado-sintético-de-18122026",
+          "descricao": "O Parakeet pt-BR INT8 local comparou os mesmos seis WAVs de fala sintética e um silêncio. Original, ganho e ganho com compressão acertaram 7 de 7 referências, sem falhas. Os áudios do usuário aguardam indicação da pasta."
         }
       ],
       "criterio_promocao": "Confirmar a composição com Parakeet simulado na matriz Node e Python em Windows e Linux.",
