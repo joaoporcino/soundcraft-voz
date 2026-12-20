@@ -53,16 +53,29 @@ function criarProcessoFake({ responder = () => ({ estado: "sem_fala" }), inicio 
 
 function criarSessao(opcoes = {}) {
   const processos = [];
+  const argumentos = [];
   const sessao = criarSessaoParakeet({
     python: "python-test", modelo: ".", ...opcoes,
-    spawn: () => {
+    spawn: (_python, args) => {
+      argumentos.push(args);
       const processo = criarProcessoFake(opcoes);
       processos.push(processo);
       return processo;
     },
   });
-  return { sessao, processos };
+  return { sessao, processos, argumentos };
 }
+
+test("perfil opcional é passado ao worker e a sessão padrão preserva os argumentos", async (t) => {
+  const original = criarSessao();
+  const filtrada = criarSessao({ perfilAudio: "ganho-compressao" });
+  t.after(() => Promise.all([original.sessao.encerrar(), filtrada.sessao.encerrar()]));
+  assert.deepEqual(await original.sessao.iniciar(), { estado: "pronto" });
+  assert.deepEqual(await filtrada.sessao.iniciar(), { estado: "pronto" });
+  assert.equal(original.argumentos[0].length, 2);
+  assert.deepEqual(filtrada.argumentos[0], [...original.argumentos[0], "ganho-compressao"]);
+  assert.throws(() => criarSessao({ perfilAudio: "automatico" }), /perfilAudio/);
+});
 
 test("iniciar compartilha uma carga e motor reutiliza o processo", async () => {
   const { sessao, processos } = criarSessao({ responder: () => ({ estado: "transcrito", texto: "Olá" }) });

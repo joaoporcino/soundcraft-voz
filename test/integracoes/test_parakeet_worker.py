@@ -76,7 +76,58 @@ def test_silencio_digital_nao_chama_modelo(monkeypatch):
     class Modelo:
         def recognize(self, *_args, **_kwargs):
             pytest.fail("silêncio digital não deve inferir")
-    assert worker.transcrever(Modelo(), criar_wav(silencio=True)) == {"estado": "sem_fala"}
+    for perfil in worker.PERFIS_AUDIO:
+        assert worker.transcrever(Modelo(), criar_wav(silencio=True), perfil) == {"estado": "sem_fala"}
+
+
+def test_ganho_experimental_preserva_original_e_restringe_pico():
+    amostras = [-0.02, 0.0, 0.02]
+    assert worker.aplicar_perfil(amostras, 16000, "original") is amostras
+    assert worker.aplicar_perfil(amostras, 16000, "ganho") == pytest.approx(
+        [valor * 10 ** (6 / 20) for valor in amostras]
+    )
+    assert amostras == [-0.02, 0.0, 0.02]
+    for perfil in worker.PERFIS_AUDIO[1:]:
+        saida = worker.aplicar_perfil([-0.99, 0.5, 0.0], 48000, perfil)
+        assert max(map(abs, saida)) == pytest.approx(10 ** (-1 / 20))
+        assert saida[0] < 0 < saida[1]
+        assert saida[2] == 0.0
+
+
+def test_compressao_leve_atenua_trecho_forte_e_preserva_quadros():
+    amostras = [0.02] * 1000 + [0.2] * 6000 + [0.02] * 12000
+    ganho = worker.aplicar_perfil(amostras, 16000, "ganho")
+    compressao = worker.aplicar_perfil(amostras, 16000, "ganho-compressao")
+    assert len(compressao) == len(amostras)
+    assert compressao[:1000] == ganho[:1000]
+    assert 0 < compressao[6999] < ganho[6999]
+    assert compressao[7000] < compressao[-1]
+    assert compressao[-1] == pytest.approx(ganho[-1], abs=0.0001)
+
+
+def test_inferencia_recebe_amostras_com_ganho(monkeypatch):
+    class Amostras(list):
+        def astype(self, _tipo):
+            return self
+
+        def __truediv__(self, divisor):
+            return [valor / divisor for valor in self]
+
+    monkeypatch.setitem(sys.modules, "numpy", SimpleNamespace(
+        frombuffer=lambda pcm, **_kwargs: Amostras(valor for (valor,) in struct.iter_unpack("<h", pcm)),
+        float32="float32",
+    ))
+    chamadas = []
+
+    class Modelo:
+        def recognize(self, audio, sample_rate):
+            chamadas.append((audio, sample_rate))
+            return "frase"
+
+    assert worker.transcrever(Modelo(), criar_wav(quadros=4), "ganho") == {
+        "estado": "transcrito", "texto": "frase",
+    }
+    assert chamadas == [([10 ** (6 / 20) / 32768] * 4, 16000)]
 
 
 def test_carga_usa_parakeet_int8_cpu_e_quatro_threads(tmp_path, monkeypatch):
@@ -160,15 +211,16 @@ def test_retorno_none_nao_e_convertido_em_texto(monkeypatch):
 
 def test_protocolo_persistente_lida_com_quadro_binario_exato(monkeypatch, tmp_path):
     monkeypatch.setattr(worker, "carregar", lambda _pasta: (object(), None))
-    def transcrever_fake(_modelo, dados):
+    def transcrever_fake(_modelo, dados, perfil):
         assert dados == b"pcm"
+        assert perfil == "ganho"
         return {"estado": "sem_fala"}
     monkeypatch.setattr(worker, "transcrever", transcrever_fake)
     entrada = io.BytesIO(struct.pack("<I", 3) + b"pcm")
     saida = io.BytesIO()
     monkeypatch.setattr(sys, "stdin", SimpleNamespace(buffer=entrada))
     monkeypatch.setattr(sys, "stdout", SimpleNamespace(buffer=saida))
-    assert worker.executar(tmp_path) == 0
+    assert worker.executar(tmp_path, "ganho") == 0
     assert saida.getvalue().decode("utf-8").splitlines() == ['{"estado":"pronto"}', '{"estado":"sem_fala"}']
 
 

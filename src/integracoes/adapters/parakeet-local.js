@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const LIMITE_AUDIO_PARAKEET = 3 * 1024 * 1024;
+export const PERFIS_AUDIO_PARAKEET = Object.freeze(["original", "ganho", "ganho-compressao"]);
 const WORKER = fileURLToPath(new URL("./parakeet-worker.py", import.meta.url));
 const LIMITE_SAIDA = 16 * 1024;
 const VARIAVEIS_AMBIENTE = new Set([
@@ -12,7 +13,7 @@ const VARIAVEIS_AMBIENTE = new Set([
 const falha = (motivo) => ({ estado: "falha", motivo });
 const MOTIVOS = new Set([
   "audio_invalido", "motor_indisponivel", "modelo_ausente", "modelo_invalido",
-  "prazo_excedido", "falha_execucao",
+  "prazo_excedido", "falha_execucao", "perfil_audio_invalido",
 ]);
 
 function ambienteOffline() {
@@ -38,10 +39,11 @@ function validarPrazo(valor, padrao, nome) {
 /** Cria uma sessão persistente local; cada timeout/abort invalida o worker. */
 export function criarSessaoParakeet({
   python, modelo, prazoCargaMs = 60_000, prazoMs = 5_000,
-  spawn = spawnProcess, workerPath = WORKER,
+  spawn = spawnProcess, workerPath = WORKER, perfilAudio = "original",
 } = {}) {
   if (typeof python !== "string" || !python.trim()) throw new TypeError("python obrigatório");
   if (typeof modelo !== "string" || !modelo.trim()) throw new TypeError("modelo obrigatório");
+  if (!PERFIS_AUDIO_PARAKEET.includes(perfilAudio)) throw new TypeError("perfilAudio inválido");
   prazoCargaMs = validarPrazo(prazoCargaMs, 60_000, "prazoCargaMs");
   prazoMs = validarPrazo(prazoMs, 5_000, "prazoMs");
 
@@ -130,7 +132,8 @@ export function criarSessaoParakeet({
         concluir(resultado);
       };
       try {
-        processo = spawn(python, [workerPath, pastaModelo], {
+        const argumentos = perfilAudio === "original" ? [workerPath, pastaModelo] : [workerPath, pastaModelo, perfilAudio];
+        processo = spawn(python, argumentos, {
           env: ambienteOffline(), windowsHide: true, stdio: ["pipe", "pipe", "ignore"],
         });
       } catch (erro) {

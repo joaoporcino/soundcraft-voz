@@ -2,7 +2,7 @@
 nome: "Avaliações de voz e interpretação"
 resumo: "Conjunto inicial de cenários para orientar futuras avaliações. Os exemplos são especificações de comportamento, não testes já executados nem evidência de suporte da mesa ou de uma LLM."
 status: "nao_avaliado"
-ultima_alteracao: "2026-12-18"
+ultima_alteracao: "2026-12-19"
 links_referencia: ["historico/sistema-anterior/especificacoes/poc-jev.md"]
 ---
 # Avaliações de voz e interpretação
@@ -81,6 +81,32 @@ node scripts/medir-parakeet-piloto.js --python CAMINHO_DO_PYTHON --modelo DIRETO
 ```
 
 Em 12/12/2026, com o Parakeet local e voz sintética Microsoft Maria, as dez transcrições coincidiram após normalização. Foram oito recusas sem escrita e dois ajustes permitidos, ambos restaurados. A mediana até efeito foi 1492,0 ms e o p95 1531,8 ms, com duas amostras de efeito. O silêncio digital foi medido separadamente e gerou zero chamadas ao Jev simulado e zero escritas. A repetição confirmou os mesmos resultados, com mediana de 1262,8 ms e p95 de 1310,1 ms para os dois efeitos.
+
+## Comparação offline de perfis de áudio
+
+O comparativo executa o Parakeet local sobre os mesmos WAVs em três perfis: original, ganho fixo e ganho com compressão leve. Cada perfil carrega o mesmo modelo antes de medir as amostras. A latência cobre a chamada de transcrição, incluindo o filtro e excluindo a carga inicial do modelo.
+
+Prepare um manifesto local com até 20 WAVs mono PCM16 a 16 ou 48 kHz. Os caminhos são relativos ao manifesto, ou absolutos. Use `frase` para a referência esperada e `null` para um caso de silêncio esperado. Amostras sem `frase` entram na comparação de transcrições e latência.
+
+```json
+{
+  "amostras": [
+    { "wav": "fala-baixa.wav", "frase": "Mais violão no meu retorno" },
+    { "wav": "fundo-sem-voz.wav", "frase": null },
+    { "wav": "outra-amostra.wav" }
+  ]
+}
+```
+
+```powershell
+node scripts/comparar-filtros-parakeet.js --python CAMINHO_DO_PYTHON --modelo DIRETORIO_DO_MODELO --amostras MANIFESTO.json
+```
+
+O relatório informa acerto exato após normalização de caixa e pontuação, mudanças em relação à transcrição original, falhas, silêncio e os percentis p50 e p95. Mantenha as gravações e o manifesto fora do Git. Compare a transcrição de trechos baixos, negações e fundo sem voz antes de decidir ativar o [perfil experimental](especificacoes/integracoes/adapters/parakeet.md#ganho-e-compressão-opcionais) numa sessão. A interpretação de pedidos e o efeito na mesa seguem os critérios próprios do piloto.
+
+### Resultado sintético de 18/12/2026
+
+Foram comparados seis WAVs de fala sintética em português, incluindo negação, sinal atenuado e variação de volume, e um WAV de silêncio. Com o Parakeet pt-BR INT8 local, os três perfis acertaram 7 de 7 referências, preservaram a transcrição das seis frases e reconheceram o silêncio. Houve zero falhas. As medianas observadas foram 800,4 ms no original, 589,7 ms com ganho e 563,0 ms com ganho e compressão. Os perfis rodaram uma vez nessa ordem. A amostra pequena e a ordem fixa limitam a interpretação da diferença de latência. O perfil original segue como padrão.
 
 ## Revisão do aceite do M1
 
