@@ -63,7 +63,7 @@ Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transc
 
 | ID | Título | Nível | Andamento | Próximo passo | Pendências abertas |
 | --- | --- | --- | --- | --- | --- |
-| [MESA-UI-WS-SIMULADA](estado/entregas.md#mesa-ui-ws-simulada) | Mesa Ui simulada por WebSocket com estado e persistência | ci | pausado | Capturar tráfego na Ui24R em sessão autorizada, sanitizar o dump e confirmar se a mesa devolve eco ao emissor. Usar a captura para revisar a fixture. |  |
+| [MESA-UI-WS-SIMULADA](estado/entregas.md#mesa-ui-ws-simulada) | Mesa Ui simulada por WebSocket com estado e persistência | ci | pausado | Verificar esta revisão em CI. Se o ensaio de eco avançar, combinar alvo e valores com o operador e verificar a restauração observada. |  |
 | [SOUNDCRAFT-FORK-EMPACOTAMENTO](estado/entregas.md#soundcraft-fork-empacotamento) | Fork fixado da biblioteca Soundcraft | ci | concluido | Em nova atualização do fork, repetir a conferência de proveniência, integridade e CI no consumidor. |  |
 | [SOUNDCRAFT-OBSERVACOES](estado/entregas.md#soundcraft-observacoes) | Observação de mute e fader recebidos com geração de conexão | fisico | proximo | Conferir a leitura existente pela composição atual em sessão autorizada e registrar firmware, versão, canal e envio (PU-01). | PU-01 |
 | [SOUNDCRAFT-DIAGNOSTICO-LEITURA](estado/entregas.md#soundcraft-diagnostico-leitura) | Diagnóstico de leitura da mesa por script | fisico | pausado | Decidir sobre manter o diagnóstico separado após comparar, na próxima sessão autorizada, sua leitura com a CLI (PU-01). | PU-01 |

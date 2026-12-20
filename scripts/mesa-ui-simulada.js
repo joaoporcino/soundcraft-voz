@@ -8,6 +8,7 @@ const { values: o } = parseArgs({
     porta: { type: "string", default: "8080" },
     host: { type: "string", default: "127.0.0.1" },
     estado: { type: "string" },
+    traco: { type: "string" },
     persistir: { type: "string" },
     registro: { type: "string" },
     eco: { type: "boolean", default: false },
@@ -19,6 +20,7 @@ const { values: o } = parseArgs({
 const origem = o.estado ?? (o.persistir && existsSync(o.persistir) ? o.persistir : ESTADO_BASE);
 const mesa = criarMesaUiSimulada({
   estado: origem,
+  traco: o.traco ?? null,
   eco: o.eco,
   atrasoMs: Number(o["atraso-ms"]),
   derrubarAposComandos: o["derrubar-apos"] === undefined ? null : Number(o["derrubar-apos"]),
@@ -26,8 +28,8 @@ const mesa = criarMesaUiSimulada({
   persistirEm: o.persistir ?? null,
 });
 const porta = await mesa.listen({ porta: Number(o.porta), host: o.host });
-console.log(`Mesa Ui simulada em ws://${o.host}:${porta} (estado: ${origem})`);
-console.log("Comandos: set <caminho> <valor> | get <caminho> | derrubar | salvar | sair");
+console.log(`Mesa Ui simulada em ws://${o.host}:${porta} (${o.traco ? "traço: " + o.traco : "estado: " + origem})`);
+console.log(o.traco ? "Comando: sair" : "Comandos: set <caminho> <valor> | get <caminho> | derrubar | salvar | sair");
 
 const entrada = createInterface({ input: process.stdin });
 async function encerrar() {
@@ -37,12 +39,13 @@ async function encerrar() {
 }
 entrada.on("line", (texto) => {
   const [cmd, caminho, ...resto] = texto.trim().split(/\s+/);
+  if (cmd === "sair") return encerrar();
+  if (o.traco) return;
   if (cmd === "set" && caminho && resto.length) {
     const bruto = resto.join(" ");
     mesa.alterar(caminho, Number.isNaN(Number(bruto)) || bruto === "" ? bruto : Number(bruto));
   } else if (cmd === "get" && caminho) console.log(mesa.ler(caminho));
   else if (cmd === "derrubar") mesa.derrubarClientes();
   else if (cmd === "salvar") mesa.salvar(o.persistir ?? "mesa-ui-simulada.json");
-  else if (cmd === "sair") encerrar();
 });
 process.on("SIGINT", encerrar);
