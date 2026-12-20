@@ -80,12 +80,24 @@ export function criarControleRetornoSoundcraft({ endereco, pares, prazoMs, nivel
   const { conn } = ui;
   let geracao = null;
   let sequencia = 0n;
+  let identidade = {};
   const status = conn.status$.subscribe({
-    next: ({ type }) => { geracao = type === "OPEN" ? String(++sequencia) : null; },
+    next: ({ type }) => { geracao = type === "OPEN" ? String(++sequencia) : null; identidade = {}; },
     error: () => { geracao = null; },
     complete: () => { geracao = null; },
   });
   const geracaoAtual = () => conn.status === "OPEN" && socket.aberto() ? geracao : null;
+  const identificacao = conn.inbound$.subscribe({
+    next(mensagem) {
+      if (geracaoAtual() === null || typeof mensagem !== "string") return;
+      const campo = /^SET[DS]\^(model|firmware)(?:\^(.*))?$/.exec(mensagem);
+      if (!campo) return;
+      const chave = campo[1] === "model" ? "modelo" : "firmware";
+      identidade[chave] = /^[A-Za-z0-9._-]{1,64}$/.test(campo[2] ?? "") ? campo[2] : null;
+    },
+    error() { identidade = {}; },
+    complete() { identidade = {}; },
+  });
   const topologia = criarFonteTopologiaSoundcraft({
     status$: conn.status$, inbound$: conn.inbound$, gerarGeracao: () => geracao, limites: LIMITES, prefixoGeracoes: "",
   });
@@ -186,13 +198,19 @@ export function criarControleRetornoSoundcraft({ endereco, pares, prazoMs, nivel
 
   return {
     geracaoAtual, observar, aplicar,
-    aguardarObservacao({ canal, aux, sinal }) {
+    identidadeAtual: () => geracaoAtual() === null ? null : { ...identidade },
+    aguardarObservacao({ canal, aux, sinal, geracao: esperada, valor, revisaoAnterior, exigirIdentidade }) {
       return aguardar({
         // A espera pode assinar antes das projeções da geração OPEN.
         fluxo: merge(conn.status$, conn.inbound$).pipe(observeOn(asapScheduler)), prazoMs, sinal,
         buscar() {
-          const leitura = observar({ canal, aux, geracao: geracaoAtual() });
-          return leitura.estado === "observado" ? leitura : undefined;
+          const atual = geracaoAtual();
+          if (esperada !== undefined && atual !== esperada) return undefined;
+          if (exigirIdentidade && (!Object.hasOwn(identidade, "modelo") || !Object.hasOwn(identidade, "firmware"))) return undefined;
+          const leitura = observar({ canal, aux, geracao: atual });
+          if (leitura.estado !== "observado" || (valor !== undefined && leitura.valor !== valor)
+            || (revisaoAnterior !== undefined && leitura.revisao === revisaoAnterior)) return undefined;
+          return leitura;
         },
       });
     },
@@ -216,6 +234,7 @@ export function criarControleRetornoSoundcraft({ endereco, pares, prazoMs, nivel
         for (const envio of envios.values()) envio.parar();
         topologia.parar();
         store.unsubscribe();
+        identificacao.unsubscribe();
         status.unsubscribe();
       }
     },

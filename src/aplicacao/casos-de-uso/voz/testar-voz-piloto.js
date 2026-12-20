@@ -2,7 +2,7 @@ const recusado = (motivo) => ({ estado: "recusado", motivo });
 
 export async function executarTesteVozPiloto({
   arquivo, pessoa, dispositivo, api, taxa, duracao, prazoMs, nivelSimulado, autorizarLocal, autorizarJev, sinal, pedidoId,
-}, { lerConfig, validarPreparacao, prepararEscolha, criarRetorno, criarTranscricao, capturar, aoVincularPessoa, aoConcluirEtapa }) {
+}, { lerConfig, validarPreparacao, prepararEscolha, prepararExecucao, criarTranscricao, capturar, aoVincularPessoa, aoConcluirEtapa }) {
   if (autorizarLocal !== true) return recusado("consentimento_local_obrigatorio");
   if (autorizarJev !== true) return recusado("provedor_nao_autorizado");
   if (sinal?.aborted) return { estado: "cancelado" };
@@ -21,10 +21,8 @@ export async function executarTesteVozPiloto({
   const escolherComando = await prepararEscolha();
   if (!escolherComando) return recusado("credencial_jev_ausente");
 
-  const retorno = criarRetorno({
-    config, nivelSimulado, autorizarAjuste: (alvo) => alvo.pessoa === pessoa && alvo.aux === aux_retorno,
-  });
-  if (!retorno) return { estado: "configuracao_invalida" };
+  const executar = prepararExecucao({ config, nivelSimulado, vinculo });
+  if (!executar) return { estado: "configuracao_invalida" };
   if (sinal?.aborted) return { estado: "cancelado" };
   const transcricao = criarTranscricao();
   let encerramento;
@@ -47,7 +45,7 @@ export async function executarTesteVozPiloto({
     aoConcluirEtapa?.("interpretacao", { estado: estadoEscolha, comando });
     if (!comando) return { estado: estadoEscolha, origem };
 
-    const resultado = await retorno.executarVozSimulada(comando, sinal, pedidoId);
+    const resultado = await executar(comando, sinal, pedidoId);
     aoConcluirEtapa?.("execucao", resultado);
     return { ...resultado, origem };
   } finally {

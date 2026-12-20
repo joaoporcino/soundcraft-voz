@@ -2,7 +2,7 @@
 nome: "Arquitetura e visão do projeto"
 resumo: "Fronteiras e decisões arquiteturais para o sistema atual e sua reconstrução orientada por especificações."
 status: "em_construcao"
-ultima_alteracao: "2026-12-15"
+ultima_alteracao: "2026-12-20"
 links_referencia: ["estado/README.md", "estado/regras-arquitetura-ci.md", "estado/melhorias-scripts.md", "plano-de-execucao.md", "especificacoes/dominio/indice.md", "historico/sistema-anterior/dominio/README.md", "historico/arquitetura-anterior.md"]
 ---
 # Arquitetura e visão do projeto
@@ -210,7 +210,13 @@ Para testes de integração sem publicar pacote, admite-se fixar no projeto um t
 
 **Escala normalizada proposta para faders:** oferecer posição de `0` a `100` como representação comum da posição entre os extremos disponíveis, quando o adapter dispuser de mapeamento confiável. Não é uma porcentagem de decibéis, amplitude ou volume percebido; a curva e a resolução dependem do controle e do adapter. `0` não implica silêncio ou −∞ e `100` não implica um valor específico em dB sem evidência da mesa. Conversão, arredondamento, leitura inversa, limites aplicáveis, representação de −∞ e resultado sem mapeamento conhecido ainda precisam de contrato e testes. Pedidos em dB exigem capacidade e conversão específicas; não presumir que aumentar cinco pontos corresponda a aumentar 5 dB. Um resultado normalizado não comprova efeito físico.
 
-### Captura e transcrição
+#### Primeira evidência de escrita no M1
+
+Em 20/12/2026, o usuário aprovou preparar um [comissionamento supervisionado pela CLI](especificacoes/aplicacao/piloto-voz-retorno.md#comissionamento-de-nível-de-envio-no-t5). A composição liga um controlador e um observador em conexões diferentes. O caso de uso coordena um ajuste mínimo e uma restauração autorizados. A autorização é temporária, vinculada ao par, à revisão da conexão e à identidade observada. Operações regulares continuam exigindo capacidade declarada e verificada. A prova produz evidência para revisão e não persiste permissão nem capacidade.
+
+O ensaio físico de uma frase liga a saída tipada do Jev à mesma prova de comissionamento em dois clientes. A composição limita a escolha a um aumento para o par e a pessoa previamente autorizados. A prova conserva as verificações físicas de identidade, escopo e restauração. A CLI normal mantém a resolução de capacidade separada.
+
+## Captura e transcrição
 
 A [interface proposta de captura](especificacoes/integracoes/capturador-audio.md) separa o modelo da fonte das implementações de captura local ou remota. Para USB, define descoberta, origem de blocos, falhas e revalidação após reconexão; identidade e caminho não comprovados impedem comandos. Driver, API de áudio, canais simultâneos e disponibilidade dependem do dispositivo e precisam de validação. Para celular ou tablet ainda faltam definir transporte, autenticação, autorização e segurança. Captura pela USB de áudio e controle da mesa são integrações distintas. Transcrição, incluindo Whisper, não deve presumir quem falou a partir do canal.
 

@@ -7,11 +7,40 @@ import { criarTranscritorLocal } from "../integracoes/transcricao-porta.js";
 import { lerConfigPiloto } from "../integracoes/configuracao-piloto.js";
 import { escolherComandoPessoaJev } from "./composicao-escolha-comando-jev.js";
 import { criarSessaoRetornoSimulado } from "./composicao-retorno-simulado.js";
+import { executarComissionamentoEnvio, validarComissionamentoEnvio } from "./composicao-comissionamento-envio.js";
+
+function prepararExecucaoSimulada({ config, nivelSimulado, vinculo }) {
+  const sessao = criarSessaoRetornoSimulado({
+    config, nivelSimulado,
+    autorizarAjuste: (alvo) => alvo.pessoa === vinculo.id && alvo.aux === vinculo.aux_retorno,
+  });
+  return sessao?.executarVozSimulada;
+}
+
+export async function comissionarVozPiloto({ alvo, ...voz }, deps) {
+  const validacao = validarComissionamentoEnvio(alvo, deps);
+  if (validacao.estado === "recusado") return validacao;
+  return testarVozPiloto(voz, {
+    ...deps, gravarHistorico: undefined,
+    prepararExecucao({ config, vinculo }) {
+      if (vinculo.canal_microfone !== alvo.canal || vinculo.aux_retorno !== alvo.aux
+        || config.fontes.length !== 1 || config.fontes[0].canal !== alvo.canal
+        || config.travas.passo !== 1 || config.travas.passo_maximo !== 1 || config.travas.teto !== 1) return null;
+      return (comando, sinal) => {
+        if (sinal?.aborted) return { estado: "cancelado" };
+        if (comando.intencao !== "aumentar" || comando.pessoa !== vinculo.id || comando.fonte !== alvo.canal) {
+          return { estado: "recusado", motivo: "escolha_fora_do_comissionamento" };
+        }
+        return executarComissionamentoEnvio({ ...alvo, sinal }, deps);
+      };
+    },
+  });
+}
 
 export async function testarVozPiloto({
   arquivo, pessoa, dispositivo, api, taxa, duracao, python, pythonCaptura = python, modelo,
   prazoMs, nivelSimulado, autorizarLocal, autorizarJev, sinal,
-}, { fetchImpl, obterCredencial, avisarInicio, criarSessao = criarSessaoParakeet, capturarAudio, gravarHistorico } = {}) {
+}, { fetchImpl, obterCredencial, avisarInicio, criarSessao = criarSessaoParakeet, capturarAudio, gravarHistorico, prepararExecucao = prepararExecucaoSimulada } = {}) {
   const historico = gravarHistorico && iniciarCiclosDoPedido(randomUUID());
   const pedidoId = historico?.pedidoId;
   let pessoaVinculada;
@@ -34,7 +63,7 @@ export async function testarVozPiloto({
       if (typeof credencial !== "string" || !credencial.trim()) return null;
       return (pedido) => escolherComandoPessoaJev(pedido, { fetchImpl, obterCredencial: () => credencial });
     },
-    criarRetorno: criarSessaoRetornoSimulado,
+    prepararExecucao,
     criarTranscricao() {
       const sessao = criarSessao({ python, modelo });
       return {
