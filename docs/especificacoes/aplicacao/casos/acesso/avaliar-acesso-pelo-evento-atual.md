@@ -1,0 +1,53 @@
+---
+nome: "Acesso pelo evento atual"
+resumo: "Decide cada acesso de um pedido pela ACL do evento atual ou, sem evento definido, pelo perfil de operador de mesa mantido em memória."
+status: "em_construcao"
+ultima_alteracao: "2026-12-23"
+links_referencia: ["../../../dominio/acesso/gestao-acesso.md", "../../../dominio/eventos/calendario.md", "../../executor-operacoes.md", "../voz/executar-pedido-pelo-laco.md"]
+---
+## Situação atual
+
+- Entregas: VOZ-EVENTO-PADRAO
+- Estado: código composto somente no pedido de voz pelo laço, com mesa e transporte Jev simulados. CLI, TUI, catálogo da pessoa e `comissionar-voz` não mudam.
+
+# Acesso pelo evento atual
+
+Código: [avaliar-acesso-pelo-evento-atual.js](../../../../../src/aplicacao/casos-de-uso/acesso/avaliar-acesso-pelo-evento-atual.js).
+
+## Objetivo
+
+Aplicar o [evento padrão](../../../dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido) sem gravar nada e sem deixar que uma falha caia nele. Nível: básico.
+
+## Entrada
+
+Portas injetadas pela composição:
+
+- `eventoAtual()`: a [resolução única](../../../dominio/eventos/calendario.md#resolução-do-evento-atual). Devolve o ID, devolve `undefined` somente no evento padrão lido com sucesso e lança em falha de leitura, documento ausente ou inválido.
+- `acessoDoEvento()`: a fábrica da ACL persistida.
+- `concessoesPadrao(contexto)`: o [perfil de operador de mesa](../../../dominio/acesso/gestao-acesso.md#perfis-iniciais-pu-05) sobre os alvos candidatos do pedido. Na voz, são as `fontes` da configuração nos AUX das pessoas configuradas e na principal.
+
+## Fluxo
+
+1. Cada consulta de acesso resolve o evento atual de novo.
+2. Com evento, responde somente a ACL persistida dele. Evento não encontrado não tem papéis e nega.
+3. No evento padrão, avalia o alvo contra as concessões em memória, no contexto reservado `evento-padrao`, sem olhar a pessoa: a origem é o canal.
+4. As revisões do contexto interpretado identificam o evento. Antes de cada efeito, no mesmo contexto elas precisam ser iguais; se o evento mudou, a ação segue para o executor, que a avalia pela ACL do contexto novo.
+
+## Autorização
+
+A consulta usa a permissão e o alvo que o [executor](../../executor-operacoes.md) informa, antes de ler e antes de escrever na mesa. Uma ação que o contexto novo não concede termina em `negado`.
+
+## Resultado e falhas
+
+`permite` devolve booleano. Qualquer falha de porta devolve `false`. Uma ação que já concluiu permanece: não há rollback.
+
+## Casos de uso usados
+
+Nenhum.
+
+## Critérios de aceite
+
+- `EVENTO-PADRAO-OPERADOR`: sem seleção, a via com e sem pessoa vinculada ajusta o envio e a master, e o arquivo da instalação não muda.
+- `EVENTO-PADRAO-ACL-DO-EVENTO`: com evento, vale só a ACL dele, e a via sem vínculo é negada sem escrita.
+- `EVENTO-PADRAO-FALHA-FECHADA`: falha de leitura, documento ausente e evento não encontrado negam sem escrita.
+- `EVENTO-PADRAO-TROCA`: a troca de evento entre a interpretação e o efeito nega o que o evento novo não concede.
