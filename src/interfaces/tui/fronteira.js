@@ -1,18 +1,22 @@
 /**
  * Porta das telas: `listar()` devolve a projeção "tui" do catálogo comum e `despachar()` usa a fachada.
  * O operador e as dependências vêm da composição, separados dos parâmetros coletados na tela.
+ * `carregamentoDeTela` marca a consulta feita para montar a tela, que não conta como pedido (calendario.md).
  */
 export function criarFronteiraTui({ fachada, ator, contexto }) {
   return Object.freeze({
     listar: () => fachada.listar("tui"),
-    async despachar(operacao, parametros = {}, { sinal } = {}) {
+    async despachar(operacao, parametros = {}, { sinal, carregamentoDeTela = false } = {}) {
       let publicado;
       try {
         const resposta = await fachada.despachar("tui", { ator, operacao, parametros }, {
-          ...contexto, sinalAbortar: sinal, publicar: (resultado) => { publicado = resultado; },
+          ...contexto, carregamentoDeTela, sinalAbortar: sinal, publicar: (resultado) => { publicado = resultado; },
         });
         if (resposta.estado !== "executado") return resposta;
-        return publicado ?? { estado: "falha" };
+        const resultado = publicado ?? { estado: "falha" };
+        // A composição explica a falha do arquivo de cadastro; a tela não conhece o armazenamento.
+        const explicacao = contexto.instalacao?.explicarFalha(resultado, { diagnosticar: true });
+        return explicacao ? { ...resultado, explicacao } : resultado;
       } catch {
         return { estado: "falha" };
       }

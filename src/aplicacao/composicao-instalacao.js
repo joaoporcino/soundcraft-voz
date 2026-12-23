@@ -1,7 +1,9 @@
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   atualizarCanaisFonteInstalacao, atualizarMapeamentoRetornoInstalacao, atualizarPortaInstalacao,
-  consultarCadastroInstalacao, consultarOpcoesRetorno, registrarCadastroInstalacao,
+  consultarCadastroInstalacao, consultarOpcoesRetorno, consultarTopologiaInstalacao, explicarFalhaCadastro,
+  registrarCadastroInstalacao,
 } from "./cadastro-instalacao.js";
 import {
   consultarEscolhaRetornoLocal, escolherRetornoLocal, registrarMusicoLocal,
@@ -28,6 +30,13 @@ export function criarComposicaoInstalacao({
     },
     ler(caminho) {
       return consultarCadastroInstalacao(repositorio(caminho));
+    },
+    topologia() {
+      return consultarTopologiaInstalacao(padrao);
+    },
+    /** Texto legível para falha do arquivo em uso; `undefined` quando a falha é outra. */
+    explicarFalha(resultado, { caminho, diagnosticar } = {}) {
+      return explicarFalhaCadastro(resultado, repositorio(caminho), resolve(caminho ?? caminhoPadrao), { diagnosticar });
     },
     opcoesRetorno(caminho) {
       return consultarOpcoesRetorno(repositorio(caminho));

@@ -65,7 +65,7 @@ Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transc
 | ID | Título | Nível | Andamento | Próximo passo | Pendências abertas |
 | --- | --- | --- | --- | --- | --- |
 | [MESA-UI-WS-SIMULADA](estado/entregas.md#mesa-ui-ws-simulada) | Mesa Ui simulada por WebSocket com estado e persistência | ci | pausado | Confirmar o eco ao emissor em sessão física separada e autorizada, com alvo e valores combinados e restauração observada (PU-01, PU-19). | PU-01, PU-19 |
-| [SOUNDCRAFT-FORK-EMPACOTAMENTO](estado/entregas.md#soundcraft-fork-empacotamento) | Fork fixado da biblioteca Soundcraft | simulado | pausado | Aprovar o CI Windows e Ubuntu do consumidor com o pacote b644662 e registrar o CI do fork para a origem. |  |
+| [SOUNDCRAFT-FORK-EMPACOTAMENTO](estado/entregas.md#soundcraft-fork-empacotamento) | Fork fixado da biblioteca Soundcraft | simulado | pausado | Conferir proveniência, licença e integridade do pacote b644662 e registrar o CI do fork para a origem |  |
 | [SOUNDCRAFT-OBSERVACOES](estado/entregas.md#soundcraft-observacoes) | Observação de mute e fader recebidos com geração de conexão | fisico | proximo | Conferir a leitura existente pela composição atual em sessão autorizada e registrar firmware, versão, canal e envio (PU-01). | PU-01 |
 | [SOUNDCRAFT-DIAGNOSTICO-LEITURA](estado/entregas.md#soundcraft-diagnostico-leitura) | Diagnóstico de leitura da mesa por script | fisico | pausado | Decidir sobre manter o diagnóstico separado após comparar, na próxima sessão autorizada, sua leitura com a CLI (PU-01). | PU-01 |
 | [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | em_andamento | Executar o primeiro T5 em comissionamento autorizado. Integrar a fonte operacional de capacidade depois da revisão das evidências (PU-01, PU-19). | PU-01, PU-19 |
@@ -138,12 +138,12 @@ Texto livre é interpretado por um provedor LLM real configurado no harness e ex
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [PERSIST-EVENTOS](estado/entregas.md#persist-eventos) | Persistência de eventos e último evento selecionado | simulado | proximo |
-| [EVENTO-REVISAO-DURAVEL](estado/entregas.md#evento-revisao-duravel) | Revisão durável do agregado de evento | simulado | pausado |
-| [HARNESS-RETRATO](estado/entregas.md#harness-retrato) | Retrato parcial autorizado do evento | simulado | proximo |
+| [EVENTO-REVISAO-DURAVEL](estado/entregas.md#evento-revisao-duravel) | Revisão durável do agregado de evento | ci | pausado |
+| [HARNESS-RETRATO](estado/entregas.md#harness-retrato) | Retrato parcial autorizado do evento | ci | proximo |
 | [LLM-PORTA](estado/entregas.md#llm-porta) | Porta comum de interpretação com provedores | simulado | proximo |
 | [HARNESS-PREFLIGHT](estado/entregas.md#harness-preflight) | Preflight e resolução de referências de lote | simulado | proximo |
 | [HARNESS-SEMANTICA](estado/entregas.md#harness-semantica) | Validação semântica de lote e envelope | simulado | proximo |
-| [HARNESS-FILA](estado/entregas.md#harness-fila) | Fila sequencial de ações | simulado | proximo |
+| [HARNESS-FILA](estado/entregas.md#harness-fila) | Fila sequencial de ações | ci | proximo |
 | [HARNESS-AVALIACAO](estado/entregas.md#harness-avaliacao) | Avaliação repetível de interpretação | simulado | pausado |
 | [RETORNO-TEXTO-ACL](estado/entregas.md#retorno-texto-acl) | Ajuste de retorno por texto com concessões | ci | proximo |
 | [JEV-CHOICE-ACOES](estado/entregas.md#jev-choice-acoes) | Loop de interpretação com Jev Choice | ci | proximo |
@@ -209,14 +209,14 @@ Ajudar o operador a equalizar os canais em modo sugestão, com aprovação e des
 
 | ID | Título | Nível | Depende de |
 | --- | --- | --- | --- |
-| [CADASTRO-EVENTOS](estado/entregas.md#cadastro-eventos) | Cadastro local de eventos e participantes | simulado | DOMINIO-EVENTOS |
+| [CADASTRO-EVENTOS](estado/entregas.md#cadastro-eventos) | Cadastro local de eventos e participantes | ci | DOMINIO-EVENTOS |
 | [DOMINIO-CALENDARIO](estado/entregas.md#dominio-calendario) | Domínio de calendário dos eventos: ocorrências com início e fim | simulado | DOMINIO-EVENTOS, CADASTRO-INSTALACAO-JSON, GESTAO-CADASTROS-CLI, INTERFACE-TUI, VOZ-EVENTO-PADRAO |
 | [INFRA-ADERENCIA](estado/entregas.md#infra-aderencia) | Verificação de aderência entre contrato, código e testes | ci | INFRA-ESTADO, JEV-TRANSPORTE |
 | [INFRA-CI](estado/entregas.md#infra-ci) | Integração contínua em Windows e Linux | ci |  |
-| [INFRA-EAP-DOCS](estado/entregas.md#infra-eap-docs) | EAP de implementação por documento | simulado | INFRA-ESTADO |
+| [INFRA-EAP-DOCS](estado/entregas.md#infra-eap-docs) | EAP de implementação por documento | ci | INFRA-ESTADO |
 | [INFRA-ESTADO](estado/entregas.md#infra-estado) | Verificador de estado e vistas geradas | ci |  |
 | [INFRA-GOVERNANCA](estado/entregas.md#infra-governanca) | Governança dos quatro pilares no CI e no desenvolvimento com agentes | proposto | INFRA-CI, INFRA-ADERENCIA, INFRA-FRONTEIRAS |
-| [INSTALACAO-VINCULO-ENTRADA](estado/entregas.md#instalacao-vinculo-entrada) | Vínculo de equipamento com a entrada da mesa na CLI e no terminal | simulado | CADASTRO-INSTALACAO-JSON, GESTAO-CADASTROS-CLI, MESA-PATCH-CADASTRO, INTERFACE-TUI |
+| [INSTALACAO-VINCULO-ENTRADA](estado/entregas.md#instalacao-vinculo-entrada) | Vínculo de equipamento com a entrada da mesa na CLI e no terminal | ci | CADASTRO-INSTALACAO-JSON, GESTAO-CADASTROS-CLI, MESA-PATCH-CADASTRO, INTERFACE-TUI |
 | [ORGANIZACAO-APLICACAO](estado/entregas.md#organizacao-aplicacao) | Organização da camada de aplicação em módulos verificados | simulado | INFRA-FRONTEIRAS, INFRA-CI |
 | [SOUNDCRAFT-CONEXAO](estado/entregas.md#soundcraft-conexao) | Cancelamento e encerramento da conexão no fork | contrato | SOUNDCRAFT-FORK-EMPACOTAMENTO |
 | [VOZ-CADASTROS](estado/entregas.md#voz-cadastros) | Cadastros, vínculos e eventos por voz no loop do Jev | contrato | INSTALACAO-VINCULO-ENTRADA, VOZ-EVENTO-PADRAO, VOZ-LOOP-HARNESS, PILOTO-REGISTRO |

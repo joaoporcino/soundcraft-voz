@@ -89,6 +89,24 @@ function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
 /** Publica a operação também no terminal administrativo, com o mesmo ID, contrato e execução. */
 const naTui = (registro) => ({ ...registro, exposicao: { ...registro.exposicao, tui: { validarParametros: true } } });
 
+/**
+ * Consulta do levantamento para o terminal, com a mesma autorização de `instalacao ler` (execução local).
+ * Lê pela composição da instalação e não grava. Fica fora do catálogo de gestão, que dá origem a permissões.
+ * O modo da execução local vem da composição: importá-lo do piloto alcançaria adapters de escrita.
+ */
+export const criarConsultaTopologiaInstalacao = ({ modoLocal }) => ({
+  id: 'instalacao_topologia_consultar',
+  descricao: 'Consulta a topologia cadastrada da instalação.',
+  parametros: [],
+  exposicao: { tui: { validarParametros: true } },
+  autorizar: ({ ator }) => ator.modo === modoLocal,
+  async executar(_valores, { instalacao, publicar }) {
+    const resultado = instalacao ? await instalacao.topologia() : { estado: 'cadastros_indisponiveis' };
+    publicar(resultado);
+    return resultado.estado === 'lido' ? 0 : 1;
+  },
+});
+
 /** Casos de uso de gestão de papéis, pessoas, equipes, equipamentos e eventos expostos na CLI. */
 export function criarCatalogoGestaoCadastros() {
   const mesa = parametro('mesa', 'texto', 'Identificador da mesa cadastrada.');
@@ -315,11 +333,11 @@ export function criarCatalogoGestaoCadastros() {
       ['evento_selecionado', 'inalterado'], (b, v) => b.calendario.selecionar(v.id))),
     naTui(operacao('evento_atual', ['evento', 'atual'], 'Consulta o evento atual e sua origem, com participantes e usos.', [],
       'recuperado', (b, _v, { pedidoEm }) => consultarEventoAtual(b, { pedidoEm }))),
-    operacao('evento_encerrar', ['evento', 'encerrar'], 'Encerra o evento atual e a ocorrência em andamento.',
+    naTui(operacao('evento_encerrar', ['evento', 'encerrar'], 'Encerra o evento atual e a ocorrência em andamento.',
       [opcional(parametro('evento', 'texto', 'Evento que se espera encerrar.'))],
-      ['evento_encerrado', 'inalterado'], (b, v) => b.calendario.encerrar(v)),
-    ...catalogoOcorrenciasEvento(),
-    ...catalogoLimiteEvento(),
+      ['evento_encerrado', 'inalterado'], (b, v) => b.calendario.encerrar(v))),
+    ...catalogoOcorrenciasEvento().map(naTui),
+    ...catalogoLimiteEvento().map(naTui),
     naTui(operacao('evento_excluir', ['evento', 'excluir'], 'Exclui o evento com seus participantes e usos.',
       [ID('Identificador do evento.')],
       'evento_excluido', (b, v) => (b.eventos.excluirEvento(v.id) ? { id: v.id } : undefined))),
@@ -347,7 +365,7 @@ function catalogoVinculosEntrada(mesa) {
   ];
 }
 
-/** Calendário e limite: por enquanto só na CLI; TUI e voz vêm depois (calendario.md). */
+/** Calendário e limite na CLI e no terminal; a voz vem depois (calendario.md). */
 function catalogoOcorrenciasEvento() {
   const evento = parametro('evento', 'texto', 'Identificador do evento.');
   const id = ID('Identificador estável da ocorrência.');

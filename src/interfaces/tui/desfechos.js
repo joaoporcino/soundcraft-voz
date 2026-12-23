@@ -8,6 +8,7 @@ const PERSISTIDOS = new Set(["pessoa_cadastrada", "pessoa_atualizada", "pessoa_i
   "equipamento_adicionado", "equipamento_removido", "evento_selecionado", "evento_excluido", "evento_atualizado",
   "papel_cadastrado", "papel_atualizado", "papel_excluido", "papel_associado", "papel_removido",
   "vinculo_salvo", "vinculo_removido",
+  "ocorrencia_criada", "ocorrencia_alterada", "ocorrencia_removida", "evento_encerrado", "limite_salvo",
   // Etapas, ACL e vínculo: repetir o que já vale responde `inalterada` ou `inalterado`.
   "alterada", "inalterada", "inalterado"]);
 const NEGADOS = new Set(["negado", "acesso_negado", "escopo_negado"]);
@@ -31,6 +32,21 @@ const RECUSAS_VINCULO = {
   vinculo_em_uso: () => "vínculo em uso. O equipamento está numa escolha de retorno e este é o último registro dele.",
 };
 
+/** Recusas do calendário e do limite, explicadas ao operador; nenhuma grava. */
+const RECUSAS_CALENDARIO = {
+  ocorrencia_sobreposta: "o horário cruza o de outra ocorrência, deste ou de outro evento. Escolha outro início ou fim.",
+  ocorrencia_ja_existe: "já existe uma ocorrência com este identificador.",
+  ocorrencia_nao_encontrada: "ocorrência não encontrada. Volte e consulte de novo.",
+  ocorrencia_encerrada: "a ocorrência já terminou: não pode ser alterada, só removida.",
+  ocorrencia_em_andamento: "ocorrência em andamento: só o fim pode mudar. Para terminar agora, encerre o evento atual.",
+  ocorrencia_no_passado: "o fim precisa estar no futuro.",
+  periodo_invalido: "o início precisa ser anterior ao fim.",
+  data_invalida: "data ou hora inválida. Use AAAA-MM-DDTHH:MM.",
+  horario_inexistente: "este horário não existe neste fuso, por causa do horário de verão.",
+  evento_nao_encontrado: "evento não encontrado.",
+  evento_divergente: "o evento atual mudou. Recarregue antes de repetir.",
+};
+
 /** Remove caracteres de controle de dados e da digitação, para que não alterem o terminal. */
 export const limpar = (valor) => String(valor).replace(/\p{Cc}/gu, "");
 
@@ -45,6 +61,7 @@ function motivoLegivel(motivo) {
 
 export function classificar(resposta, { mutacao = false } = {}) {
   const { estado, motivo } = resposta ?? {};
+  if (resposta?.explicacao) return { tipo: "indisponivel", mensagem: limpar(resposta.explicacao) };
   if (CONSULTAS.has(estado) && !mutacao) {
     const lista = Object.values(resposta).find(Array.isArray);
     return { tipo: lista && !lista.length ? "vazio" : "dados", mensagem: "" };
@@ -60,6 +77,9 @@ export function classificar(resposta, { mutacao = false } = {}) {
   }
   if (estado === "recusado" && Object.hasOwn(RECUSAS_VINCULO, motivo)) {
     return { tipo: "recusado", mensagem: `Recusado: ${RECUSAS_VINCULO[motivo](resposta)}` };
+  }
+  if (estado === "recusado" && Object.hasOwn(RECUSAS_CALENDARIO, motivo)) {
+    return { tipo: "recusado", mensagem: `Recusado: ${RECUSAS_CALENDARIO[motivo]}` };
   }
   if (estado === "recusado") return { tipo: "recusado", mensagem: `Recusado: ${motivoLegivel(motivo)}` };
   if (estado === "selecao_necessaria" && !mutacao) {

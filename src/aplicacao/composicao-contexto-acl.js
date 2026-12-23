@@ -51,5 +51,11 @@ export function criarComposicaoContextoAcl({ banco, operacoesMesa } = {}) {
     };
   }
 
-  return Object.freeze({ projetar });
+  /** Confere se o evento e a ACL ainda são os da projeção. */
+  function revalidar(revisoes) {
+    const atuais = lerRevisoes();
+    return atuais !== null && atuais.fonte === revisoes?.fonte && atuais.acl === revisoes?.acl;
+  }
+
+  return Object.freeze({ projetar, revalidar });
 }
