@@ -1,3 +1,4 @@
+import { gerarCandidatosTrecho } from "./candidatos-trecho.js";
 import { criarPlanoAcoes } from "./criar-plano-acoes.js";
 import { resolverReferenciaContexto } from "./resolver-referencia-contexto.js";
 import { resolverReferenciasAcoes } from "./resolver-referencias-acoes.js";
@@ -71,7 +72,9 @@ function validarCatalogo(catalogo, pedido) {
 
   const ids = new Set();
   for (const operacao of catalogo.operacoes) {
-    if (!chavesExatas(operacao, ["id", "descricao", "parametros", "efeito", "capacidade", "confirmacao", "revisao_exigida"])) {
+    const opcionais = ehObjeto(operacao) && Object.hasOwn(operacao, "cria") ? ["cria"] : [];
+    if (!chavesExatas(operacao, ["id", "descricao", "parametros", "efeito", "capacidade", "confirmacao", "revisao_exigida", ...opcionais])
+      || (opcionais.length && !textoNaoVazio(operacao.cria))) {
       return "operacao_catalogo_invalida";
     }
     if (!textoNaoVazio(operacao.id) || ids.has(operacao.id) || !textoNaoVazio(operacao.descricao)
@@ -138,12 +141,23 @@ function validarParametrosAcao(acao, operacao) {
       const violacao = violacaoSchema(valor, parametro.restricoes.schema);
       if (violacao) return { ...violacao, parametro: parametro.nome };
     }
-    if (parametro.tipo === "referencia"
-      && !chavesExatas(acao.parametros[parametro.nome], ["tipo", "id", "escopo"])) {
+    if (parametro.tipo === "referencia" && !chavesExatas(valor, ["tipo", "id", "escopo"])
+      && !chavesExatas(valor, ["tipo", "acao"])) {
       return { erro: "referencia_invalida" };
     }
   }
   return null;
+}
+
+/** Valor de origem `trecho` precisa ser um dos trechos do texto do pedido, como no laço. */
+function validarTrechos(acao, operacao, texto) {
+  const ditos = operacao.parametros.filter(({ nome, restricoes }) => restricoes.origem === "trecho"
+    && Object.hasOwn(acao.parametros, nome) && acao.parametros[nome] !== null);
+  if (!ditos.length) return null;
+  const gerados = gerarCandidatosTrecho(texto);
+  if (!gerados.valido) return { erro: "limite_trechos" };
+  const fora = ditos.find(({ nome }) => !gerados.trechos.includes(acao.parametros[nome]));
+  return fora ? { erro: "trecho_fora_do_pedido", parametro: fora.nome } : null;
 }
 
 /** Valida integralmente o envelope e a estrutura das ações antes do planejador/fila de teste. */
@@ -174,7 +188,7 @@ export function preflightLoteProposto({ pedido, catalogo, contexto, resultado } 
   // Valida a cópia que sai no plano, não o objeto recebido.
   for (const acao of plano.plano.acoes) {
     const operacao = catalogo.operacoes.find((item) => item.id === acao.operacao_id);
-    const erroParametros = validarParametrosAcao(acao, operacao);
+    const erroParametros = validarParametrosAcao(acao, operacao) ?? validarTrechos(acao, operacao, pedido.texto);
     if (erroParametros) return { valido: false, ...erroParametros, posicao: acao.posicao };
   }
 
