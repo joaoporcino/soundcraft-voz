@@ -2,7 +2,7 @@
 nome: "Harness comum de interpretação"
 resumo: "Contratos propostos de contexto, interpretação e propostas independentes de provedor."
 status: "em_construcao"
-ultima_alteracao: "2026-12-22"
+ultima_alteracao: "2026-12-23"
 links_referencia: ["../arquitetura.md", "../plano-de-execucao.md", "dominio/eventos/evento.md", "dominio/mesa/envio.md", "aplicacao/executor-operacoes.md", "integracoes/adapters/jev.md", "https://json-schema.org/specification"]
 ---
 ## Situação atual
@@ -100,9 +100,17 @@ Antes de iniciar callbacks, validar integralmente o plano com a regra acima, con
 
 O protocolo de retorno do handler é fechado: somente `{ "estado": "concluido", "retorno": valor }` (com `retorno` presente e copiável por `structuredClone`) permite continuar. São terminais conhecidos `{ "estado": "negado" }`, `{ "estado": "indisponivel" }`, `{ "estado": "resultado_desconhecido" }`, `{ "estado": "falha" }` e `{ "estado": "cancelado" }`; todos param a fila. `negado` é recusa; `cancelado` é cancelamento; `indisponivel`, `resultado_desconhecido` e `falha` são falhas. Forma malformada, chave extra ou estado não reconhecido também para como falha. Toda resposta copiável, inclusive terminal ou inválida, é preservada como resposta opaca na posição correspondente. Essa resposta não declara efeito.
 
-Sinal já cancelado impede o início; cancelamento entre ações impede as seguintes. Se um handler retorna `concluido` enquanto o sinal é cancelado, seu retorno conhecido é registrado e a fila para antes da próxima ação. Se handler lança erro, seu resultado é desconhecido e a fila para; resultados retornados anteriormente permanecem registrados. Nenhum rollback ou compensação é presumido. O resultado é estado de coordenação e retornos opacos dos doubles de teste; não prova efeito físico, execução real ou autorização do sistema. Este módulo é somente para testes locais e não deve receber handlers de produção.
+Sinal já cancelado impede o início; cancelamento entre ações impede as seguintes. Se um handler retorna `concluido` enquanto o sinal é cancelado, seu retorno conhecido é registrado e a fila para antes da próxima ação. Se handler lança erro, seu resultado é desconhecido e a fila para; resultados retornados anteriormente permanecem registrados. Nenhum rollback ou compensação é presumido. O resultado é estado de coordenação e retornos opacos dos handlers; não prova efeito físico nem autorização do sistema. Enquanto a porta de mesa for simulada, a fila não deve ser conectada a uma mesa física.
 
 Um teste integrado usa consentimento fictício e ACL SQLite em memória para executar em ordem nível, mute e pré/pós-fader, com preflight e verificação semântica escalar. Enum inválido ou referência ambígua impede o lote; negação, falha após efeito e cancelamento interrompem as ações posteriores sem rollback. O teste confere o escopo da fixture antes de reduzir referências a IDs e fixa a unidade de nível apenas na fixture. Não implementa política geral de consentimento, identidade canônica ou resolução de escopo, tampouco integra provedor ou mesa real.
+
+### Fila com o executor de operações
+
+`criarComposicaoFilaHarness({ operacoesMesa, revalidarContexto })` liga a fila ao [executor de operações](aplicacao/executor-operacoes.md). `operacoesMesa` é a composição de operador, porta de mesa e ACL persistida usada pela CLI. Os despachantes vêm dos registros do catálogo comum expostos ao harness, com o mesmo ID e contrato. A composição publica a projeção desses registros em `operacoes`, para o catálogo do preflight. Uma operação sem exposição `harness` não tem despachante.
+
+`executar({ preflight, signal })` valida a semântica do lote contra a própria projeção antes da fila. Resultado diferente de `valido_no_recorte` retorna `{ estado: "invalido", erro: "lote_nao_validado" }`, sem consulta nem despacho. Antes de cada ação, `revalidarContexto(acao)` precisa retornar `{ valido: true }`; na composição local é a [revalidação do retrato](#revalidação-do-retrato-de-evento), que confere a ACL de consulta e as revisões do evento e da ACL. Depois disso o executor autoriza cada destino antes da leitura e antes da escrita, e a porta de mesa recusa revisão de mesa alterada.
+
+Os resultados do executor são traduzidos para o protocolo fechado da fila: `aplicado_simulado` vira `concluido`; `negado` e `escopo_negado` viram `negado`; `indisponivel` e `mesa_indisponivel` viram `indisponivel`; `resultado_desconhecido` e `cancelado` mantêm o nome; `conflito`, `invalido` e qualquer outro viram `falha`. A saída acrescenta `execucoes`, com `posicao`, `operacao_id` e o resultado completo do executor para cada ação despachada, o que conserva os efeitos observados por destino quando a ação termina pela metade.
 
 ### Fonte dos schemas de parâmetros
 

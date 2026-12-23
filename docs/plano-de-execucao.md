@@ -16,7 +16,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | M1 | 31 | 25 | 5 | 0 | 25 | 1 | 0/6 |
 | M2 | 12 | 12 | 2 | 0 | 9 | 6 | 3/5 |
-| M3 | 11 | 11 | 0 | 0 | 6 | 0 | 0/5 |
+| M3 | 11 | 11 | 0 | 0 | 7 | 0 | 0/5 |
 | M4 | 2 | 1 | 0 | 0 | 1 | 0 | 0/4 |
 
 Implementada indica nível simulado ou superior. As colunas se sobrepõem. O aceite exige revisão das evidências de cada critério.
@@ -141,7 +141,7 @@ Texto livre é interpretado por um provedor LLM real configurado no harness e ex
 | [LLM-PORTA](estado/entregas.md#llm-porta) | Porta comum de interpretação com provedores | ci | proximo |
 | [HARNESS-PREFLIGHT](estado/entregas.md#harness-preflight) | Preflight e resolução de referências de lote | simulado | proximo |
 | [HARNESS-SEMANTICA](estado/entregas.md#harness-semantica) | Validação semântica de lote e envelope | simulado | proximo |
-| [HARNESS-FILA](estado/entregas.md#harness-fila) | Fila sequencial de ações | ci | proximo |
+| [HARNESS-FILA](estado/entregas.md#harness-fila) | Fila sequencial de ações | simulado | proximo |
 | [HARNESS-AVALIACAO](estado/entregas.md#harness-avaliacao) | Avaliação repetível de interpretação | simulado | pausado |
 | [RETORNO-TEXTO-ACL](estado/entregas.md#retorno-texto-acl) | Ajuste de retorno por texto com concessões | ci | proximo |
 | [JEV-CHOICE-ACOES](estado/entregas.md#jev-choice-acoes) | Loop de interpretação com Jev Choice | ci | proximo |
