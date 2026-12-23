@@ -9996,7 +9996,8 @@
         "docs/especificacoes/interfaces/indice.md",
         "docs/especificacoes/dominio/eventos/evento.md",
         "docs/especificacoes/dominio/equipamentos/equipamento.md",
-        "docs/especificacoes/dominio/instalacao/vinculo-entrada.md"
+        "docs/especificacoes/dominio/instalacao/vinculo-entrada.md",
+        "docs/especificacoes/dominio/eventos/calendario.md"
       ],
       "codigo": [
         "src/aplicacao/composicao-terminal.js",
@@ -10491,6 +10492,42 @@
               "cenario": "lint impede a interface de escolher adapter ou armazenamento"
             }
           ]
+        },
+        {
+          "id": "TUI-CALENDARIO",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#tui-04-equipes-e-eventos",
+          "codigo": [
+            "src/interfaces/tui/eventos.js",
+            "src/interfaces/tui/inicio.js",
+            "src/interfaces/tui/desfechos.js",
+            "src/interfaces/tui/navegacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "início: mostra o evento atual e a origem, sem tratar falha ou negação como padrão"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "evento atual: a abre pelo início, encerrar envia um único pedido sem confirmação e volta com o aviso"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "ocorrências: listar, buscar, criar, alterar e remover com os parâmetros da CLI"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "ocorrências: lista vazia, recusa e falha são diferentes"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "limite sem pedido: mostra o padrão e define as horas com a revisão consultada"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "calendário pela fronteira real: sobreposição recusada, origem, encerrar e limite como na CLI"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -10545,6 +10582,12 @@
           "data": "2026-12-23",
           "descricao": "CLI e terminal passam a receber banco e operador da mesma composição. O lint recusa, em src/interfaces/, imports de integrações e a leitura de SOUNDCRAFT_BANCO, SOUNDCRAFT_REGISTRO e SOUNDCRAFT_SESSAO_RETORNO.",
           "ref": "test/aplicacao/composicao-terminal.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/tui.test.js",
+          "descricao": "Calendário na TUI (evento atual e origem no início, encerrar, ocorrências com as recusas, limite sem pedido) com porta simulada em ink-testing-library e fronteira real sobre JSON temporário; tui.test.js, tui-visual.test.js e tui-executavel-e2e.test.js; Windows, Node 24"
         }
       ],
       "limitacoes": [
@@ -10556,7 +10599,8 @@
         "TUI-05 sem concessões por campo, catálogo de permissões, concessões de gestão, histórico ou restauração (só leitura) e consulta de outro evento: não há operação no catálogo comum; perfis e identificadores de escopo são digitados e as operações de papel não têm revisão",
         "Apresentação sem teste em terminal real nem em leitor de tela: cores, molduras, acentos e anúncio do foco só foram observados em quadros simulados",
         "TUI-04 sem troca de etapa nem etapa ativa (não há operação no catálogo comum; a simulação segue só na CLI), alteração de evento restrita ao nome, sem equipe do evento, estado, papéis de participante ou integrante e substituição; identificadores digitados, sem seletor; só as etapas comparam revisão",
-        "Teste intermitente sob carga: \"terminal pequeno mostra aviso, ignora ações e preserva o formulário ao voltar ao tamanho\" estourou a espera (cerca de 10 s) em 23/12/2026, antes da união com a apresentação nova, ao rodar junto de outros arquivos; isolado passa"
+        "Teste intermitente sob carga: \"terminal pequeno mostra aviso, ignora ações e preserva o formulário ao voltar ao tamanho\" estourou a espera (cerca de 10 s) em 23/12/2026, antes da união com a apresentação nova, ao rodar junto de outros arquivos; isolado passa",
+        "A origem do evento atual não se atualiza sozinha: vale o momento da consulta. A lista de ocorrências é por evento e traz o período inteiro, sem escolha de datas"
       ],
       "criterio_promocao": "CI verde em Windows e Linux com os testes do terminal e aceite do marco M5.",
       "proximo_passo": "Rodar o CI verde em Windows e Linux e obter o aceite do marco M5.",
@@ -10577,7 +10621,8 @@
         "docs/especificacoes/harness-interpretacao.md",
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/integracoes/adapters/jev.md",
-        "docs/especificacoes/dominio/acesso/gestao-acesso.md"
+        "docs/especificacoes/dominio/acesso/gestao-acesso.md",
+        "docs/especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md"
       ],
       "evidencias": [
         {
@@ -10609,10 +10654,16 @@
           "data": "2026-12-23",
           "descricao": "E4 em simulação: porta pela ACL e adapter Jev genérico com transporte falso: corpos das perguntas por operação, plano em IDs opacos sobre a projeção real do músico, par não permitido em dúvida, resposta inválida recusada, uma tentativa por chamada, recusas de autorização e contexto sem chamada e registro de uso; nenhuma chamada ao provedor",
           "ref": "test/integracoes/porta-jev-interpretacao.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "E5 em simulação: teste de voz pelo laço com ACL persistida, porta, preflight, fila e executor, transporte Jev falso e mesa Ui simulada: ajuste, mute e desfazer com destino e valor conferidos, via sem vínculo e pessoa sem concessão sem chamada, dúvida, resposta inválida e revogação sem escrita, perda de confirmação com uma única emissão e comissionar-voz sem o laço; nenhuma chamada ao provedor",
+          "ref": "test/integracoes/voz-laco-piloto-e2e.test.js"
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
-      "proximo_passo": "E1 a E4 implementadas em simulação; seguir com E5, com transporte e mesa simulados. E2 operações ajustar_nivel, definir_mute e desfazer_ajuste: src/aplicacao/catalogo-operacoes-mesa.js, executor-operacoes-mesa.js e src/harness/projetar-catalogo.js, com mesa simulada; testes em test/aplicacao e test/harness; aceite: exatamente um entre variacao e valor, permissão por destino, saida principal avaliada como canal, dirigente e músico negados na master sem escrita. E5 voz ao lado do catálogo atual (depende de E4, já feita): composicao-teste-voz-piloto.js e testar-voz-piloto.js com seleção explícita do loop, ator pelo vínculo da via e ACL persistida; testes em loopback; aceite: ajuste e desfazer simulados, via sem vínculo sem chamada, padrão atual inalterado e comissionar-voz intocado. E6 sessão real (depois da visita): casos-de-uso/mesa/sessao-retorno.js aceita variação relativa e desfazer despachados pelo catálogo; testes de sessão e controle e2e; aceite: travas, cota e entrega incerta sem reenvio no caminho real. E7 virada (depois da visita, de E5, E6 e da bateria da PU-04): loop como padrão de testar-voz e comissionar-voz (um plano de uma ação +1), texto em ajustar_nivel, corpus test/fixtures/piloto-jev-corpus.json por operação e parâmetros, roteiro de docs/avaliacoes.md e remoção de escolher-comando-pessoa.js, composicao-escolha-comando-jev.js, jev-escolha-comando.js e da exposição harness de nivel_envio e mute_contribuicoes_mesa; aceite: nenhuma referência ao catálogo antigo e suíte verde. Decisões: PU-28 a PU-31, PU-04, PU-12, PU-19, PU-21 e PU-27. Os cadastros por voz (VOZ-CADASTROS) e o evento padrão sem evento definido (VOZ-EVENTO-PADRAO) reaproveitam E1, E3, E4 e E5.",
+      "proximo_passo": "E1 a E5 implementadas em simulação; seguir com E6, depois da visita. E2 operações ajustar_nivel, definir_mute e desfazer_ajuste: src/aplicacao/catalogo-operacoes-mesa.js, executor-operacoes-mesa.js e src/harness/projetar-catalogo.js, com mesa simulada; testes em test/aplicacao e test/harness; aceite: exatamente um entre variacao e valor, permissão por destino, saida principal avaliada como canal, dirigente e músico negados na master sem escrita. E6 sessão real (depois da visita): casos-de-uso/mesa/sessao-retorno.js aceita variação relativa e desfazer despachados pelo catálogo; testes de sessão e controle e2e; aceite: travas, cota e entrega incerta sem reenvio no caminho real. E7 virada (depois da visita, de E5, E6 e da bateria da PU-04): loop como padrão de testar-voz e comissionar-voz (um plano de uma ação +1), texto em ajustar_nivel, corpus test/fixtures/piloto-jev-corpus.json por operação e parâmetros, roteiro de docs/avaliacoes.md e remoção de escolher-comando-pessoa.js, composicao-escolha-comando-jev.js, jev-escolha-comando.js e da exposição harness de nivel_envio e mute_contribuicoes_mesa; aceite: nenhuma referência ao catálogo antigo e suíte verde. Decisões: PU-28 a PU-31, PU-04, PU-12, PU-19, PU-21 e PU-27. Os cadastros por voz (VOZ-CADASTROS) e o evento padrão sem evento definido (VOZ-EVENTO-PADRAO) reaproveitam E1, E3, E4 e E5.",
       "pendencias_usuario": [
         "PU-04",
         "PU-12",
@@ -10631,20 +10682,23 @@
         "test/aplicacao/composicao-contexto-acl.test.js",
         "test/harness/projetar-contexto-acl.test.js",
         "test/integracoes/adapters/jev-interpretacao.test.js",
-        "test/integracoes/porta-jev-interpretacao.test.js"
+        "test/integracoes/porta-jev-interpretacao.test.js",
+        "test/integracoes/voz-laco-piloto-e2e.test.js"
       ],
       "limitacoes": [
-        "Somente as etapas E1 a E4; o nível permanece contrato até a voz ter o loop",
+        "Somente as etapas E1 a E5, em simulação; o nível permanece contrato até a voz ter o loop na sessão real",
         "Sem passo máximo, teto, cota nem passo padrão (PU-28 e PU-29)",
-        "A porta de mesa em pontos sobre o simulador existe só no teste; nenhum executável a compõe",
         "Mute de AUX sem adapter: a porta de teste usa a fachada da biblioteca",
         "O desfazer vive na memória do processo",
         "O código da E2 é rastreado nas entregas donas dos arquivos: INTERFACE-DISPATCH, EXECUTOR-MUTE-ENVIO, HARNESS-FILA, MESA-FADER-ENVIO-SIMULADO e INTERFACE-CLI",
         "O código da E1 é rastreado nas entregas donas dos arquivos: JEV-CHOICE-ACOES e RETORNO-TEXTO-ACL",
         "A E1 recebe o limite de ações e a regra entre parâmetros por injeção (PU-30); só o texto compõe o laço, com duas ações e sem regra,; o texto segue no adapter específico do nível absoluto",
-        "A projeção não filtra canal em uso (PU-31), capacidade da mesa nem sessão; nenhum executável a compõe e não há envio ao provedor",
-        "A porta pela ACL e o adapter genérico não são compostos por nenhum executável e só rodaram com transporte falso; revalidação, autorização de envio e gravação do registro de uso são injetadas e a composição é da E5",
-        "O passo sem quantidade (PU-28) e a confiança mínima (PU-30) são parâmetros do adapter sem valor padrão; prazo por rodada, limite de bytes e máximo de ações são injetados"
+        "O passo sem quantidade (PU-28) e a confiança mínima (PU-30) são parâmetros do adapter sem valor padrão; prazo por rodada, limite de bytes e máximo de ações são injetados",
+        "A porta de mesa em pontos sobre o simulador existe só em test/fixtures; nenhum executável a compõe",
+        "A projeção não filtra capacidade da mesa nem sessão e não há envio ao provedor real; no teste de voz os canais em uso são as fontes da configuração (PU-31)",
+        "O laço da voz é selecionado só pela composição, sem argumento de CLI; limites, passo, confiança e registro de uso são injetados",
+        "O caminho da voz pelo laço não aplica passo máximo, teto nem cota e o histórico não guarda o plano nem o resultado por ação",
+        "A composição do laço da voz fica em composicao-teste-voz-piloto.js, rastreada na entrega PILOTO-VOZ-CLI"
       ],
       "rastreabilidade": [
         {
@@ -10754,13 +10808,51 @@
               "cenario": "incerteza, falta de número e par não permitido viram duvida"
             }
           ]
+        },
+        {
+          "id": "E5-VOZ-PELO-LACO",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md#fluxo",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.js",
+            "src/aplicacao/casos-de-uso/voz/apoio/lote-do-laco.js",
+            "src/aplicacao/casos-de-uso/voz/index.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/voz-laco-piloto-e2e.test.js",
+              "cenario": "o pedido da via vinculada ajusta e desfaz no próprio AUX, sem dados locais no envio"
+            },
+            {
+              "arquivo": "test/integracoes/voz-laco-piloto-e2e.test.js",
+              "cenario": "duas ações do plano executam na ordem"
+            },
+            {
+              "arquivo": "test/integracoes/voz-laco-piloto-e2e.test.js",
+              "cenario": "via sem vínculo, falta de autorização e pessoa sem concessão não chamam o Jev nem a mesa"
+            },
+            {
+              "arquivo": "test/integracoes/voz-laco-piloto-e2e.test.js",
+              "cenario": "dúvida, resposta inválida, comentário e revogação durante a interpretação não escrevem"
+            },
+            {
+              "arquivo": "test/integracoes/voz-laco-piloto-e2e.test.js",
+              "cenario": "perda de confirmação interrompe o plano com uma única emissão"
+            },
+            {
+              "arquivo": "test/integracoes/voz-laco-piloto-e2e.test.js",
+              "cenario": "comissionar-voz ignora o laço e mantém o catálogo da pessoa"
+            }
+          ]
         }
       ],
       "codigo": [
         "src/aplicacao/composicao-contexto-acl.js",
         "src/harness/projetar-contexto-acl.js",
         "src/harness/porta-interpretacao-acl.js",
-        "src/integracoes/adapters/jev-interpretacao.js"
+        "src/integracoes/adapters/jev-interpretacao.js",
+        "src/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.js",
+        "src/aplicacao/casos-de-uso/voz/apoio/lote-do-laco.js",
+        "src/aplicacao/casos-de-uso/voz/index.js"
       ]
     },
     {
@@ -11057,7 +11149,8 @@
       ],
       "spec": [
         "docs/especificacoes/dominio/eventos/calendario.md",
-        "docs/especificacoes/dominio/eventos/evento.md"
+        "docs/especificacoes/dominio/eventos/evento.md",
+        "docs/especificacoes/interfaces/tui/especificacao.md"
       ],
       "justificativa_fora_marco": "Decisão do usuário de 23/12/2026 (PU-32): o domínio entra antes da migração para SQLite.",
       "pendencias_usuario": [
@@ -11066,7 +11159,7 @@
         "PU-37",
         "PU-42"
       ],
-      "proximo_passo": "(1) TUI: src/interfaces/tui/eventos.js e a seção TUI-04 da especificação, com ocorrências, origem do evento atual, encerrar e limite, expondo as operações à TUI no catálogo; testes em test/interfaces/tui.test.js; aceite: mesmas operações e recusas da CLI. (2) Registro operacional da troca de evento. (3) Voz: exposição das operações e permissões gestao_<id> (src/aplicacao/perfis-iniciais.js e atualização das concessões já semeadas), depois de VOZ-EVENTO-PADRAO e VOZ-LOOP-HARNESS; marcador do serviço na composição residente; aceite: CAL-09, CAL-11 e CAL-13. Decisões em aberto que seguram partes: proteção de encerrar (PU-37); trava de acesso ao agendar (PU-35); histórico do padrão (PU-33); equipe por ocorrência (PU-42).",
+      "proximo_passo": "(1) Registro operacional da troca de evento. (2) Voz: exposição das operações e permissões gestao_<id> (src/aplicacao/perfis-iniciais.js e atualização das concessões já semeadas), depois de VOZ-EVENTO-PADRAO e VOZ-LOOP-HARNESS; marcador do serviço na composição residente; aceite: CAL-09, CAL-11 e CAL-13. Decisões em aberto que seguram partes: proteção de encerrar (PU-37); trava de acesso ao agendar (PU-35); histórico do padrão (PU-33); equipe por ocorrência (PU-42).",
       "evidencias": [
         {
           "tipo": "documental",
@@ -11078,6 +11171,12 @@
           "tipo": "teste_local",
           "data": "2026-12-23",
           "descricao": "Domínio e adapter JSON com relógio e fuso injetados, e executável em processos distintos sobre JSON temporário. Suíte node:test completa: 1211 aprovados, 0 falhas."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/tui.test.js",
+          "descricao": "TUI com as mesmas operações do catálogo que a CLI: ocorrências, origem, encerrar, limite e recusas (CAL-13 parcial, sem a voz), com porta simulada e fronteira real sobre JSON temporário; Windows, Node 24"
         }
       ],
       "codigo": [
@@ -11085,14 +11184,16 @@
         "src/dominio/eventos/resolver-evento-atual.js",
         "src/dominio/instalacao/limite-evento.js",
         "src/integracoes/calendario-json.js",
-        "src/integracoes/relogio-sistema.js"
+        "src/integracoes/relogio-sistema.js",
+        "src/interfaces/tui/calendario.js"
       ],
       "testes": [
         "test/dominio/eventos/calendario.test.js",
         "test/integracoes/calendario-json.test.js",
         "test/interfaces/cli-calendario-e2e.test.js",
         "test/interfaces/cli-evento-atual-e2e.test.js",
-        "test/integracoes/relogio-sistema.test.js"
+        "test/integracoes/relogio-sistema.test.js",
+        "test/interfaces/tui.test.js"
       ],
       "rastreabilidade": [
         {
@@ -11218,14 +11319,47 @@
               "cenario": "relógio do sistema devolve o instante atual em milissegundos e o fuso IANA"
             }
           ]
+        },
+        {
+          "id": "CAL-TUI",
+          "secao": "docs/especificacoes/dominio/eventos/calendario.md#operações-de-catálogo",
+          "codigo": [
+            "src/interfaces/tui/calendario.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "início: mostra o evento atual e a origem, sem tratar falha ou negação como padrão"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "evento atual: a abre pelo início, encerrar envia um único pedido sem confirmação e volta com o aviso"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "ocorrências: listar, buscar, criar, alterar e remover com os parâmetros da CLI"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "ocorrências: lista vazia, recusa e falha são diferentes"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "limite sem pedido: mostra o padrão e define as horas com a revisão consultada"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "calendário pela fronteira real: sobreposição recusada, origem, encerrar e limite como na CLI"
+            }
+          ]
         }
       ],
       "limitacoes": [
-        "TUI e voz não expõem ocorrências, encerrar nem o limite; a TUI só ganhou o tratamento da origem padrao e do resultado inalterado.",
+        "A voz não expõe ocorrências, encerrar nem o limite; a CLI e a TUI expõem.",
         "O marcador de sessão do serviço existe só como regra de domínio; nenhum residente o grava, e a seleção termina por pedido, fim da ocorrência, nova ocorrência ou inatividade (CAL-09 parcial).",
         "A troca de evento (PU-41 e PU-45) não é gravada no registro operacional: o formato atual não tem os campos de evento anterior e novo.",
         "A marca do pedido só é gravada quando a operação conclui com sucesso; um pedido aceito pela ACL e recusado pelo domínio não renova a seleção.",
-        "Encerrar, agendar, histórico do padrão e equipe por ocorrência seguem sem decisão (PU-37, PU-35, PU-33, PU-42); as operações novas ficam só na CLI, com operador local.",
+        "Encerrar, agendar, histórico do padrão e equipe por ocorrência seguem sem decisão (PU-37, PU-35, PU-33, PU-42); as operações novas ficam na CLI e na TUI, com operador local.",
         "Eventos com ACL semeada antes não recebem as permissões gestao_<id> novas; a atualização das concessões fica para a etapa de voz.",
         "O SQLite experimental não tem calendário; com ele a resolução usa a seleção registrada."
       ],

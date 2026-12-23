@@ -1,0 +1,61 @@
+---
+nome: "Pedido de voz pelo laço do harness"
+resumo: "Interpretação da transcrição pelo laço, com contexto pela ACL, e execução do plano pelo executor, somente em simulação."
+status: "em_construcao"
+ultima_alteracao: "2026-12-23"
+links_referencia: ["../../../harness-interpretacao.md", "../../piloto-voz-retorno.md", "../../executor-operacoes.md", "../../formato-caso-uso.md"]
+---
+
+## Situação atual
+
+- Entregas: VOZ-LOOP-HARNESS
+- Estado: código com mesa e transporte Jev simulados. Selecionado somente pela composição; nenhum argumento de CLI o habilita.
+
+# Pedido de voz pelo laço do harness
+
+Código: [executar-pedido-pelo-laco.js](../../../../../src/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.js).
+
+## Objetivo
+
+A pessoa vinculada à via pede ajustes por voz e o [mesmo laço do texto](../../../harness-interpretacao.md#voz-e-texto-no-mesmo-loop) escolhe operações genéricas dentro do que a ACL persistida lhe concede. É o segundo caminho do teste de voz, ao lado do [catálogo da pessoa](../../piloto-voz-retorno.md#catálogo-da-pessoa-e-escolha-pelo-jev), que continua o padrão.
+
+## Entrada
+
+- Seleção explícita: a composição do teste de voz recebe o laço criado por `criarLacoVozPiloto`. Sem ele, vale o catálogo da pessoa. `comissionar-voz` o ignora.
+- Do pedido: pessoa e vias da configuração do piloto, transcrição, autorizações local e do Jev, prazo por rodada e sinal.
+- Da composição: banco com ACL e evento, porta de mesa em pontos, registro de uso, limite de bytes, máximo de ações e, opcionalmente, passo sem quantidade e confiança mínima. Nenhum tem valor padrão (PU-28 e PU-30).
+
+## Fluxo
+
+1. O [teste de voz](../../piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli) recusa a via sem vínculo antes de capturar. O ator é a pessoa vinculada; o texto e o provedor não o informam.
+2. Depois da transcrição, a ACL projeta o [contexto](../../../harness-interpretacao.md#contexto-projetado-pela-acl). Os canais são as `fontes` da configuração, os destinos são os AUX das pessoas e a principal, e a mesa, os canais e as saídas usam os IDs `endereço`, `canal-N`, `aux-N` e `principal`.
+3. O laço chama a [porta pela ACL](../../../harness-interpretacao.md#porta-de-interpretação-pela-acl) com o adapter Jev até `fim`.
+4. O plano em IDs opacos vira referências locais, passa pelo preflight e pela semântica e segue para a [fila com o executor](../../../harness-interpretacao.md#fila-com-o-executor-de-operações).
+5. Antes de cada ação, as revisões do evento e da ACL são conferidas, e o executor autoriza o destino antes de ler e antes de escrever.
+
+## Autorização
+
+O envio exige `autorizar-jev` para o pedido. Cada efeito exige a concessão do destino na ACL persistida: canal para a principal e envio para os AUX. Não há confirmação adicional.
+
+## Resultado e falhas
+
+- `aplicado_simulado` com `acoes` (`posicao`, `operacao_id`, `estado`).
+- Sem chamada ao Jev: via sem vínculo, falta de autorização, `recusado` com `nada_concedido` (inclui pessoa fora do evento), `conflito` ou `indisponivel`, e `duvida` com `rotulo_ambiguo`.
+- Sem escrita: `sem_comando`, `duvida`, falha ou recusa da porta, `contexto_obsoleto` e lote inválido.
+- Uma ação que não conclui interrompe a fila e dá o estado do pedido, como `negado`, `conflito` ou `resultado_desconhecido`. Nada é reenviado, as ações anteriores permanecem e não há rollback.
+- O desfazer vale por pessoa enquanto o mesmo laço existir.
+- O histórico registra estado e motivo do pedido. O plano e o resultado por ação ainda não são gravados.
+
+Passo máximo, teto e cota do piloto não são aplicados (PU-29). Por isso o caminho vale somente em simulação; a sessão de controle real é uma etapa posterior.
+
+## Casos de uso usados
+
+É acionado pelo teste de voz (`testar-voz-piloto`) por porta injetada. O efeito passa pelo executor de operações, também por porta; não há import entre casos de uso.
+
+## Critérios de aceite
+
+- Ajuste, mute e desfazer chegam à mesa simulada com destino, canal e valor conferidos.
+- Via sem vínculo, pessoa sem concessão e falta de autorização não geram chamada ao Jev.
+- Dúvida na segunda ação, resposta inválida e concessão revogada durante a interpretação não escrevem.
+- Perda de confirmação para o plano com uma única emissão.
+- Sem o laço, o teste de voz e o `comissionar-voz` mantêm o catálogo da pessoa.
