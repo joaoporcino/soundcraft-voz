@@ -83,6 +83,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [equipamento-saida.md](especificacoes/dominio/equipamentos/equipamento-saida.md) — 100% (1/1) · 0 critérios declarados
     - [equipamento.md](especificacoes/dominio/equipamentos/equipamento.md) — 100% (4/4) · 3 critérios declarados
   - **eventos/** — 88,9% (8/9) · 10 critérios declarados
+    - [calendario.md](especificacoes/dominio/eventos/calendario.md) — 0% (0/1) · 0 critérios declarados
     - [etapa.md](especificacoes/dominio/eventos/etapa.md) — 100% (3/3) · 3 critérios declarados
     - [evento.md](especificacoes/dominio/eventos/evento.md) — 85,7% (6/7) · 7 critérios declarados
     - [participante-evento.md](especificacoes/dominio/eventos/participante-evento.md) — 100% (2/2) · 0 critérios declarados

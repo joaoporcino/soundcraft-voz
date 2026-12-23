@@ -47,7 +47,7 @@ Uma integração experimental de teste poderá compor um vínculo explícito de 
 
 **Do geral para o restrito (decisão do usuário, 23/12/2026, PU-34):** no evento padrão, qualquer microfone pode selecionar um evento cadastrado, e a seleção aplica os perfis e as concessões dele. Um evento novo é pedido numa única frase, com participantes, papéis, equipamentos, vínculos e canais. Criar o evento não o torna ativo: a ativação exige um pedido explícito de seleção por voz, CLI ou TUI (PU-38, resolvida em 23/12/2026). O plano esperado está no [cenário de referência](../../harness-interpretacao.md#cenário-de-referência-evento-novo-por-voz).
 
-Os pontos ainda abertos são o que conta como evento definido e o alcance fora da voz (PU-32), a presença do evento padrão no histórico (PU-33), o operador de mesa do evento novo e a ativação sem operador (PU-37) e a falha no meio do plano (PU-39). Não há domínio de calendário: o evento não tem data nem horário, e o que existe é o último evento selecionado, persistido.
+Evento definido é o que o [calendário](../eventos/calendario.md#resolução-do-evento-atual) resolve como atual, por ocorrência ou por pedido explícito (PU-32, resolvida). Os pontos ainda abertos são a presença do evento padrão no histórico (PU-33), o operador de mesa do evento novo e a ativação sem operador (PU-37) e a falha no meio do plano (PU-39). O calendário é um contrato sem código: até a implementação, o que existe é o último evento selecionado, persistido.
 
 Proposta em aberto, sem decisão do usuário (PU-37): sempre haver uma operação para encerrar o evento atual e voltar ao evento padrão. Ver [PU-37](../../../estado/estado.json).
 
