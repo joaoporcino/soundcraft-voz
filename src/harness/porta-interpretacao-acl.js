@@ -115,7 +115,9 @@ export function criarEtapasInterpretacao(porta, { selecao, consentimentoId, pedi
   return {
     dados: {
       catalogo: { operacoes: catalogo },
-      opcoes: new Map([...projecao.destinos, ...projecao.canais].map((item) => [item.id, item])),
+      // Cadastro traz as opções locais prontas; a mesa usa destinos e canais da projeção.
+      opcoes: contexto.opcoes ?? new Map([...projecao.destinos, ...projecao.canais].map((item) => [item.id, item])),
+      ...(projecao.trechos ? { trechos: projecao.trechos } : {}),
     },
     etapas: {
       escolher: (acoes) => consultar(acoes),
