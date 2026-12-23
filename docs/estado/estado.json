@@ -3454,9 +3454,9 @@
         "scripts/coletar-leitura-m1.js",
         "src/interfaces/cli-simulacao-etapa.js",
         "scripts/validar-leitura-m1.js",
-        "src/aplicacao/composicao-retorno-texto.js",
-        "src/aplicacao/composicao-configuracao-piloto.js",
-        "src/aplicacao/composicao-observacao-continua.js"
+        "src/composicao/retorno-texto.js",
+        "src/composicao/configuracao-piloto.js",
+        "src/composicao/observacao-continua.js"
       ],
       "testes": [
         "test/interfaces/cli-leitura.test.js",
@@ -3621,6 +3621,12 @@
           "data": "2026-12-23",
           "ref": "test/interfaces/cli-comissionamento-envio-e2e.test.js",
           "descricao": "Teste intermitente sob carga: prazos fixos por processo filho (8 s no comissionamento, 15 s na coleta, 5 s no catálogo) e por teste (12 a 30 s) matavam a CLI ainda em carga, e a janela de 500 ms do comissionamento recusava com observacao_inicial_ou_identidade_indisponivel. Os testes passaram a esperar a saída do processo, com t.signal e um limite só contra travamento; o comissionamento usa o prazo de 5000 ms, que é teto e não atrasa o caso com eco. Na coleta, a porta fica ocupada durante a queda em vez de ser liberada e reaberta, e a falha mostra o relatório. Sob carga artificial (8 processos ocupando 2 núcleos, concorrência 4), 5 rodadas seguidas passaram."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/cli-catalogo.test.js",
+          "descricao": "As composições da configuração do piloto, da observação contínua e do retorno por texto passaram para src/composicao/ e entregam funções de montagem em vez de reexportar ou repassar símbolos, sem mudança no comportamento da CLI. O lint trata a pasta como composição, importável só pelas interfaces. Os testes da CLI e da TUI afetados, inclusive os e2e do piloto e da observação contínua, passaram."
         }
       ],
       "criterio_promocao": "Confirmar no CI os testes dos prazos separados. Confirmar leitura, recuperação e encerramento da composição atual na mesa, além de T5/T6/T10 autorizados (PU-01, PU-19).",
@@ -3945,9 +3951,9 @@
           "id": "ADAPTERS-NA-COMPOSICAO",
           "secao": "docs/especificacoes/interfaces/cli/especificacao.md#compatibilidade-do-piloto",
           "codigo": [
-            "src/aplicacao/composicao-retorno-texto.js",
-            "src/aplicacao/composicao-configuracao-piloto.js",
-            "src/aplicacao/composicao-observacao-continua.js"
+            "src/composicao/retorno-texto.js",
+            "src/composicao/configuracao-piloto.js",
+            "src/composicao/observacao-continua.js"
           ],
           "testes": [
             {
@@ -3965,6 +3971,10 @@
             {
               "arquivo": "test/scripts/fronteiras-arquitetura.test.js",
               "cenario": "lint impede a interface de escolher adapter ou armazenamento"
+            },
+            {
+              "arquivo": "test/scripts/fronteiras-arquitetura.test.js",
+              "cenario": "lint trata src/composicao como composição que só a interface importa"
             }
           ]
         }

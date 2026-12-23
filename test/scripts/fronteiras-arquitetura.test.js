@@ -61,6 +61,18 @@ test("lint aceita as dependências previstas fora do domínio e dos casos de uso
   assert.deepEqual(await erros(interfaceCli, 'export * from "../aplicacao/casos-de-uso/mesa/sessao-retorno.js"'), []);
 });
 
+test("lint trata src/composicao como composição que só a interface importa", async () => {
+  const montagem = "src/composicao/fixture.js";
+  const importaComposicao = 'export * from "../composicao/configuracao-piloto.js"';
+  assert.deepEqual(await erros(montagem, 'export * from "../dominio/mesa/envio.js"; export * from "../aplicacao/retorno-texto-acl.js"; export * from "../harness/retorno-texto.js"; export * from "../integracoes/adapters/soundcraft-ui-mute.js"; export * from "rxjs"'), []);
+  assert.deepEqual(await erros(montagem, 'export * from "../interfaces/cli-leitura.js"'), [regra]);
+  assert.deepEqual(await erros(interfaceCli, importaComposicao), []);
+  for (const origem of [aplicacao, composicao, integracao, harness, "src/fixture.js"]) {
+    const fonte = origem === "src/fixture.js" ? 'export * from "./composicao/configuracao-piloto.js"' : importaComposicao;
+    assert.deepEqual(await erros(origem, fonte), [regra], origem);
+  }
+});
+
 test("lint impede a interface de escolher adapter ou armazenamento", async () => {
   assert.deepEqual(await erros(interfaceCli, 'export * from "../integracoes/banco-local-json.js"'), [regra]);
   assert.deepEqual(await erros(interfaceCli, 'export const abrir = () => import("../integracoes/repositorio-instalacao-json.js")'), [regra]);

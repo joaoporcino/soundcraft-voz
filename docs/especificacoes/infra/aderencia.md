@@ -26,10 +26,13 @@ Relacionar os critérios alterados às implementações e aos testes e identific
 | `src/aplicacao/casos-de-uso/` | domínio e casos de uso | módulos nativos e pacotes; globais como `process` e `fetch` |
 | `src/harness/` | harness, domínio e módulos `node:` | pacotes |
 | `src/integracoes/` | domínio, integrações, módulos nativos e pacotes | aplicação, harness e interfaces |
-| composição (`src/aplicacao/composicao-*.js`) | qualquer camada exceto interfaces | |
+| composição (`src/composicao/`) | qualquer camada exceto interfaces | |
+| composição ainda não movida (`src/aplicacao/composicao-*.js`) | qualquer camada exceto `src/composicao/` e interfaces | |
 | demais `src/aplicacao/` | domínio, casos de uso, aplicação, harness e módulos nativos | integrações, interfaces e pacotes |
 | `src/interfaces/tui/` | o próprio diretório, `ink` e `react` | demais camadas, módulos nativos e outros pacotes; globais como `process` e `fetch` |
 | demais `src/interfaces/` | domínio, aplicação, harness, interfaces, módulos nativos e pacotes | integrações; leitura de `SOUNDCRAFT_BANCO`, `SOUNDCRAFT_REGISTRO` e `SOUNDCRAFT_SESSAO_RETORNO` |
+
+`src/composicao/` só é importada por `src/interfaces/` e pela própria pasta. As demais camadas recusam o import. A composição ainda não movida sai de `src/aplicacao/` em lotes.
 
 Os módulos de aplicação listados em `NAO_CLASSIFICADOS` seguem a regra da composição até serem organizados. Um teste falha quando um módulo da lista não existe mais ou já não importa integrações, para que seja retirado. As listas de tolerância só diminuem.
 

@@ -8,7 +8,7 @@ const escolhaDeArmazenamento = [
   `MemberExpression > Identifier.property[name=${ARMAZENAMENTO}]`,
   `MemberExpression > Literal.property[value=${ARMAZENAMENTO}]`,
   `ObjectPattern > Property > Identifier.key[name=${ARMAZENAMENTO}]`,
-].map((selector) => ({ selector, message: "A interface não escolhe armazenamento; use a composição em src/aplicacao." }));
+].map((selector) => ({ selector, message: "A interface não escolhe armazenamento; use a composição em src/composicao." }));
 
 export default [
   {
