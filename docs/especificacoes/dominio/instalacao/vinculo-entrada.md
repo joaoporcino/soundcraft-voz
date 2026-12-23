@@ -7,8 +7,8 @@ links_referencia: ["../../aplicacao/cadastro-instalacao.md", "../mesa/roteamento
 ---
 ## Situação atual
 
-- Entregas: INSTALACAO-VINCULO-ENTRADA, VOZ-CADASTROS
-- Estado: domínio, persistência JSON e CLI com código simulado. Terminal e voz pendentes.
+- Entregas: INSTALACAO-VINCULO-ENTRADA, VOZ-CADASTROS, INTERFACE-TUI
+- Estado: domínio, persistência JSON, CLI e terminal com código simulado. Voz pendente.
 
 # Vínculo de equipamento com a entrada da mesa
 
