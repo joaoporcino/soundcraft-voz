@@ -7,7 +7,7 @@ links_referencia: ["../../estado/README.md", "../../arquitetura.md", "../integra
 ---
 ## Situação atual
 
-- Entregas: PILOTO-VOZ-CLI, PILOTO-CAPTURA-MULTICANAL-SIMULADA, PILOTO-DIAG-USB, PILOTO-DIAG-PEDAL, PILOTO-CONFIG, APP-COMPOSICAO, INTERFACE-CLI, MESA-CAPACIDADE, PILOTO-TRAVAS, TRANSCRICAO-PORTA, JEV-TRANSPORTE, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, PILOTO-CAPTURA-PEDAL, PILOTO-MUTE-FALA, PILOTO-REGISTRO, PILOTO-AVALIACAO-ENSAIO, PILOTO-PARAKEET-SIMULADO, PILOTO-ENSAIO-VISITA
+- Entregas: VOZ-LOOP-HARNESS, PILOTO-VOZ-CLI, PILOTO-CAPTURA-MULTICANAL-SIMULADA, PILOTO-DIAG-USB, PILOTO-DIAG-PEDAL, PILOTO-CONFIG, APP-COMPOSICAO, INTERFACE-CLI, MESA-CAPACIDADE, PILOTO-TRAVAS, TRANSCRICAO-PORTA, JEV-TRANSPORTE, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, PILOTO-CAPTURA-PEDAL, PILOTO-MUTE-FALA, PILOTO-REGISTRO, PILOTO-AVALIACAO-ENSAIO, PILOTO-PARAKEET-SIMULADO, PILOTO-ENSAIO-VISITA
 
 # Piloto de voz no retorno
 
@@ -132,6 +132,32 @@ No teste real autorizado de 23/12/2026 (`jev-1.14.0`, frases fictícias), "Não 
 Nos dois casos o desfecho é `duvida` com o `motivo`, sem efeito e sem conectar o controlador, e o motivo segue para o registro. "é" acentuado não conta como conjunção. A guarda erra para o lado da recusa: "Não, aumenta o violão" e "Não estou ouvindo o baixo" viram dúvida. Ela não lê negação sem essas palavras nem um segundo alvo não configurado citado sem artigo ou conjunção. Não há limiar de `confidence` ou de margem; os valores dependem de decisão do usuário. `sem_comando` e `duvida` do Jev não mudam.
 
 A guarda é transitória e vale só para a escolha no catálogo do piloto. Ela sai quando a voz migrar para o [loop de interpretação com Jev](../harness-interpretacao.md#loop-de-interpretação-com-jev) (VOZ-LOOP-HARNESS), que deixa ao Jev a interpretação de negações, condições e cobertura do plano.
+
+### Transição para o loop do harness
+
+**Decisão do usuário (23/12/2026), contrato proposto:** a voz usa o [mesmo loop do texto](../harness-interpretacao.md#voz-e-texto-no-mesmo-loop). O catálogo da pessoa descrito acima é o comportamento em uso e será aposentado.
+
+| Hoje | No loop |
+| --- | --- |
+| Uma pergunta com uma opção por intenção e fonte. | Operação primeiro e argumentos depois, até `fim`. |
+| `aumentar_<canal>` e `diminuir_<canal>`. | `ajustar_nivel` com `destino`, `canal` e `variacao` ou `valor`. |
+| `mutar_<canal>` e `desmutar_<canal>`. | `definir_mute`, quando a sessão executar o mute de envio. |
+| `desfazer`. | `desfazer_ajuste`. |
+| `sem_comando` e `duvida`. | `fim` com plano vazio e `duvida`. |
+| Só o próprio AUX, por configuração. | Destinos e canais concedidos pela ACL. No M1, a ACL do músico concede o próprio AUX. |
+| Uma frase, uma ação, uma chamada. | Várias ações em ordem, 2N + 1 chamadas. |
+
+Para usar a ACL persistida, o evento precisa dos participantes e das concessões dos músicos, com o mesmo ID de pessoa da configuração do piloto (PU-21).
+
+**Impacto nas provas do M1 e ordem:**
+
+1. A visita de campo (leitura, verificação de eco e T5) não usa o Jev e segue o [roteiro](../../avaliacoes.md#sessão-de-leitura-e-t2-na-ui24r) sem mudança.
+2. A prova de voz da visita usa `comissionar-voz` com o catálogo atual, que continua o padrão. O loop entra ao lado, por seleção explícita, sem alterar argumentos nem resultado dos comandos do roteiro.
+3. Depois da visita, o loop vira o padrão de `testar-voz` e `comissionar-voz`. A prova passa a aceitar somente um plano de uma ação `ajustar_nivel` no AUX e canal autorizados com `variacao` +1.
+4. A bateria rotulada da PU-04 e o corpus passam a conferir operação e parâmetros. A bateria, o T8 e o T12 medem o loop, com latência e custo de todas as chamadas. Medições do catálogo atual não comprovam o loop.
+5. Com a equivalência demonstrada, saem o caso de uso, a composição e o adapter de escolha.
+
+As travas, o registro, o consentimento, a origem da captura e o descarte sem efeito continuam valendo. O registro do pedido passa a guardar o plano e cada resultado, sem transcrição.
 
 ### Integração simulada da frase à sessão
 

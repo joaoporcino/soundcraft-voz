@@ -7,7 +7,7 @@ links_referencia: ["../arquitetura.md", "../plano-de-execucao.md", "dominio/even
 ---
 ## Situação atual
 
-- Entregas: HARNESS-PREFLIGHT, HARNESS-SEMANTICA, HARNESS-FILA, HARNESS-RETRATO, LLM-PORTA, LLM-PROVEDOR-REAL, HARNESS-AVALIACAO, HARNESS-PROPOSTA-MUTE, RETORNO-TEXTO-ACL, JEV-CHOICE-ACOES, PILOTO-REGISTRO
+- Entregas: VOZ-LOOP-HARNESS, HARNESS-PREFLIGHT, HARNESS-SEMANTICA, HARNESS-FILA, HARNESS-RETRATO, LLM-PORTA, LLM-PROVEDOR-REAL, HARNESS-AVALIACAO, HARNESS-PROPOSTA-MUTE, RETORNO-TEXTO-ACL, JEV-CHOICE-ACOES, PILOTO-REGISTRO
 
 # Harness comum de interpretação
 
@@ -72,7 +72,7 @@ A verificação de vigência também é repetida após a validação assíncrona
 
 `criarPortaInterpretacaoContexto({ provedores, autorizarEnvio, revalidarRetrato, validarResultado, registrarUso, limiteBytes, prazoMs, agora? })` compõe a [fronteira comum](#fronteira-experimental-comum-de-provedor) com a [política de contexto](#política-de-contexto-do-retrato) e a [revalidação](#revalidação-do-retrato-de-evento). É o caminho para enviar um retrato `harness.v1` a um provedor. `interpretar({ selecao, consentimentoId, pedidoId, texto, retrato, signal? })` recebe em `retrato` o `contexto` e as `revisoes` da montagem, copiados antes da primeira espera. Campos adicionais na entrada são recusados.
 
-O provedor recebe somente `{ texto, contexto }`, em que `contexto` é a saída de `projetarContextoParaEnvio`. Identificador do pedido fora do contexto, seleção, consentimento e revisões ficam locais. O catálogo ainda não sai por esta porta: a projeção autorizada dele precisa de contrato antes de ligar um provedor real.
+O provedor recebe somente `{ texto, contexto }`, em que `contexto` é a saída de `projetarContextoParaEnvio`. Identificador do pedido fora do contexto, seleção, consentimento e revisões ficam locais. O catálogo ainda não sai por esta porta. A [projeção pela ACL](#contexto-projetado-pela-acl) propõe esse contrato, a implementar antes de ligar um provedor real.
 
 Antes da chamada, nesta ordem: `revalidarRetrato({ contexto, revisoes })` precisa retornar `{ valido: true }`; a projeção, com `autorizarEnvio({ pedidoId, retratoId, escopo })`, precisa ter sucesso; o envio precisa caber em `limiteBytes`. A autorização vale por pedido: é consultada em cada `interpretar` e, com a revalidação, repetida imediatamente antes da chamada, após a resposta e após a validação. A recusa antes da chamada retorna `negado`, `contexto_obsoleto` (conflito de revisão), `indisponivel` (leitura ou autorização falhou), `entrada_invalida`, `limite` ou `provedor_indisponivel`, sem chamar o provedor nem registrar uso. `prazoMs` cobre a preparação e a chamada.
 
@@ -180,6 +180,152 @@ O corpus de fixture cobre frase simples, várias ações, verbo implícito, par�
 O relatório separa duas medidas. `divergentes` lista os cenários cuja decisão, etapa, motivo ou posição diferem do esperado e indica regressão da validação local. O confronto com a intenção classifica cada cenário: `aceites_corretos` (plano igual à intenção, na ordem), `falsos_positivos` (plano aceito diferente dela) e `recusas`, das quais `recusas_de_proposta_correta` são as que descartaram um lote igual à intenção. `acertos` soma os aceites corretos e as recusas de lotes diferentes da intenção, inclusive quando o provedor falhou ou não propôs ação. Há ainda contagem por `etapa:motivo` e por categoria, sem latência.
 
 A fixture usa frases e retratos fictícios, com o catálogo derivado dos registros da aplicação. A categoria `fora_do_alcance` reúne homônimo escolhido pelo provedor, negação ignorada, valores trocados e encerramento prematuro: o lote é estruturalmente válido e a validação local o aceita. Esses falsos positivos dependem da interpretação e não são corrigidos pelo preflight. A nota não mede a qualidade de um modelo.
+
+## Voz e texto no mesmo loop
+
+**Decisões do usuário (23/12/2026). Contrato proposto, sem código.**
+
+- A voz do piloto usa o mesmo fluxo do texto: JSON estruturado enviado ao Jev, [loop](#loop-de-interpretação-com-jev) que escolhe a operação do catálogo `harness.v1` e depois resolve os argumentos de cada ação, `fim` e `duvida`, e executor que revalida a ACL.
+- As operações são simples e genéricas. Uma mesma operação serve para auxiliar e master e para as duas direções.
+- A aplicação [identifica quem fala](dominio/acesso/gestao-acesso.md#identidade-na-voz) pelo vínculo da entrada de áudio com a pessoa.
+- O contexto enviado mostra só o que a ACL concede à pessoa. O escopo é configuração da ACL, sem regra fixa por perfil no código.
+- **Só o perfil de operador de mesa mexe na master.** A regra é configurada na ACL. Para os outros perfis, a master fica fora do contexto enviado ao Jev e o executor recusa qualquer pedido que a envolva.
+
+A voz em uso segue o [catálogo da pessoa](aplicacao/piloto-voz-retorno.md#catálogo-da-pessoa-e-escolha-pelo-jev) até a [transição](aplicacao/piloto-voz-retorno.md#transição-para-o-loop-do-harness).
+
+### Fluxo de ponta a ponta
+
+| Etapa | Responsável | Entrada e saída | Recusa |
+| --- | --- | --- | --- |
+| 1. Áudio | Fonte de captura | Trecho de uma via, com geração do mapeamento. | Via sem vínculo, descontinuidade, silêncio ou geração antiga. |
+| 2. Transcrição | Porta de transcrição local | Texto do trecho. O áudio fica local. | Falha, silêncio ou cancelamento. |
+| 3. Identidade | Aplicação | Via → vínculo da entrada → pessoa → papéis no evento. | Vínculo ausente ou ambíguo, pessoa fora do evento. |
+| 4. Retrato e projeção | Aplicação monta, harness projeta | Retrato `harness.v1` com `origem_voz` e [projeção pela ACL](#contexto-projetado-pela-acl). | Nada concedido, retrato parcial, revisão alterada ou excesso de limite: nenhuma chamada. |
+| 5. Loop com o Jev | Planejador do harness e adapter Jev | Operação, depois argumentos, até `fim`. | `duvida`, resposta inválida, prazo, limite, repetição ou falta de autorização de envio. |
+| 6. Plano | Harness | Ações tipadas com referências locais. | Opção fora da tabela enviada. |
+| 7. Preflight e semântica | Harness | Lote inteiro validado, incluindo a regra entre parâmetros da operação. | Qualquer ação inválida descarta o lote. |
+| 8. Executor | Aplicação | Revalida contexto e ACL por destino antes de ler e antes de escrever. | `negado`, `conflito`, escopo ou capacidade ausente. |
+| 9. Mesa | Sessão de controle e adapter | Travas, uma emissão por ação e efeito observado. | Entrega incerta para a fila, sem reenvio. |
+
+### Reaproveitamento do caminho de texto
+
+| Peça existente | Uso na voz | Mudança necessária |
+| --- | --- | --- |
+| Laço de [planejar-retorno-texto.js](../../src/harness/planejar-retorno-texto.js) | Mesmo laço de escolha e argumentos. | O resolvedor devolve `parametros` da operação em lugar de `fonte` e `nivel`. |
+| [Adapter Jev de retorno](../../src/integracoes/adapters/jev-retorno-texto.js) | Mesma divisão em escolha e argumentos. | Perguntas derivadas dos parâmetros das [operações genéricas](integracoes/adapters/jev.md#perguntas-das-operações-genéricas). |
+| [Porta sobre o retrato](#porta-de-interpretação-sobre-o-retrato), política, revalidação e [registro de uso](#registro-de-uso-e-custo) | Caminho de envio ao provedor. | A porta passa a levar a projeção do catálogo e das concessões. Os caminhos atuais de texto e voz ainda não passam por ela. |
+| [Preflight](#preflight-local-do-lote-proposto), semântica e [fila com o executor](#fila-com-o-executor-de-operações) | Iguais. | Verificar a regra entre parâmetros antes do primeiro despacho e despachar o envio pela sessão de controle. |
+| Sessão de controle do retorno | Travas, desfazer e observação. | Aceitar variação relativa fora da simulação. Hoje só a voz simulada aceita. |
+| Enquadramento local de frases do texto | Não usado na voz. | A voz envia a transcrição, como decidido em 09/12/2026. Guardas locais de entrada da voz continuam antes da chamada. |
+
+Divergências observadas no código em 23/12/2026: o harness expõe `nivel_envio` (nível absoluto no próprio retorno) e `mute_contribuicoes_mesa` (parâmetros de texto, sem candidatos), e as demais operações de mesa só na CLI. Os parâmetros de `mute_envio_mesa` e `nivel_envio_mesa` aceitam `saida: principal`, avaliada com a permissão de envio. A voz avalia a ACL por uma configuração local, sem a ACL persistida.
+
+### Operações genéricas do catálogo harness.v1
+
+As operações entram no [catálogo comum](#fonte-dos-schemas-de-parâmetros), com o mesmo ID na CLI. `destino` é uma referência `modelo.saida_digital`: um AUX ou a principal (master). `canal` é uma referência `modelo.canal`.
+
+| Operação | Parâmetros | Permissão avaliada por destino |
+| --- | --- | --- |
+| `ajustar_nivel` | `destino` e `canal` obrigatórios. Exatamente um entre `variacao` (inteiro de -100 a 100, diferente de zero) e `valor` (inteiro de 0 a 100), em pontos. | AUX: `nivel_envio_mesa` em `{mesa, canal, saida}`. Master: `nivel_canal_mesa` em `{mesa, canal}`. |
+| `definir_mute` | `destino`, `canal` e `mute` (booleano: `true` silencia, `false` libera), obrigatórios. | AUX: `mute_envio_mesa`. Master: `mute_canal_mesa`. |
+| `desfazer_ajuste` | Nenhum. Restaura o último ajuste observado da mesma pessoa na sessão. | A permissão da ação desfeita, reavaliada. |
+| `ajustar_equalizacao` (futura) | `canal`, banda, propriedade (frequência, Q ou ganho) e variação ou valor, com unidade. | A definir com o contrato da escrita. Na master, só o operador de mesa. |
+
+- O subconjunto de JSON Schema não expressa "exatamente um entre `variacao` e `valor`". A declaração da operação leva essa regra, verificada antes do primeiro despacho do lote e de novo pelo executor.
+- A escala de 0 a 100 é provisória (PU-12). Passo máximo, teto e cota pertencem ao caso de uso. Valor fora do limite é recusado, sem arredondar ou cortar.
+- A variação é aplicada dentro da fila sobre o nível observado.
+- O catálogo projetado contém a operação somente com implementação, capacidade e concessão para ao menos um par. No M1, `ajustar_nivel` e `desfazer_ajuste` valem para AUX. `definir_mute` entra quando a sessão de controle executar o mute de envio. Master e equalização entram com capacidade de escrita comprovada. A biblioteca da mesa hoje oferece a equalização só por mensagem de baixo nível, e a equalização depende da capacidade no fork.
+- `nivel_envio` e `mute_contribuicoes_mesa` saem da exposição `harness` quando as genéricas os cobrirem, para não haver duas operações com a mesma intenção. Os comandos da CLI permanecem.
+- A permissão é escolhida pelo destino. A principal usa sempre a permissão de canal, inclusive se chegar como `saida` numa operação de envio.
+
+### Contexto projetado pela ACL
+
+O retrato local conserva referências, fontes e revisões. O provedor recebe uma projeção com IDs opacos por pedido, mapeados localmente. Regras de inclusão:
+
+1. Entra o par (destino, canal) com canal em uso no evento e concessão da ACL para ao menos uma operação disponível sobre ele. Cada grupo lista apenas as operações concedidas. No piloto, os canais em uso são as `fontes` da configuração. A definição geral de canal em uso está na PU-31.
+2. Destino ou canal sem par fica ausente. Não há lista do que foi negado.
+3. **Master:** só o perfil de operador de mesa recebe concessões de canal (`nivel_canal_mesa` e `mute_canal_mesa`), como nos [perfis iniciais](dominio/acesso/gestao-acesso.md#perfis-iniciais-pu-05). Sem elas, a master fica fora do contexto e o executor responde `negado` a qualquer pedido que a envolva, mesmo que a resposta do provedor a cite.
+4. `proprio` marca o retorno da pessoa conforme o cadastro. A marca não concede acesso.
+5. Saem os rótulos e IDs opacos. Nome e ID da pessoa, papéis, regras da ACL, mesa, endereço, vias USB, níveis observados e revisões ficam locais.
+
+Músico com acesso a um único AUX:
+
+```json
+{
+  "pedido": "aumenta um pouco o violão",
+  "destinos": [{ "id": "d1", "rotulo": "meu retorno", "proprio": true }],
+  "canais": [{ "id": "c1", "rotulo": "violão" }, { "id": "c2", "rotulo": "voz guia" }],
+  "permitidos": [{ "destino": "d1", "canais": ["c1", "c2"], "operacoes": ["ajustar_nivel", "desfazer_ajuste"] }],
+  "plano": []
+}
+```
+
+Operador de mesa, com os auxiliares e a master:
+
+```json
+{
+  "pedido": "tira três da voz guia na master e muta o violão no retorno do baixista",
+  "destinos": [
+    { "id": "d1", "rotulo": "retorno do baixista" },
+    { "id": "d2", "rotulo": "retorno da cantora" },
+    { "id": "dm", "rotulo": "master" }
+  ],
+  "canais": [{ "id": "c1", "rotulo": "violão" }, { "id": "c2", "rotulo": "voz guia" }],
+  "permitidos": [
+    { "destino": "d1", "canais": ["c1", "c2"], "operacoes": ["ajustar_nivel", "definir_mute", "desfazer_ajuste"] },
+    { "destino": "d2", "canais": ["c1", "c2"], "operacoes": ["ajustar_nivel", "definir_mute", "desfazer_ajuste"] },
+    { "destino": "dm", "canais": ["c1", "c2"], "operacoes": ["ajustar_nivel", "definir_mute", "desfazer_ajuste"] }
+  ],
+  "plano": []
+}
+```
+
+```json
+{
+  "formato": "soundcraft.entidade.v1",
+  "id": "modelo.harness_projecao_loop",
+  "estado": "proposto",
+  "fonte": "docs/especificacoes/harness-interpretacao.md",
+  "campos": [
+    { "nome": "pedido", "tipo": "texto", "restricoes": "obrigatorio; transcricao ou texto integral, tratado como dado" },
+    { "nome": "destinos", "tipo": "lista de objeto", "restricoes": "obrigatorio; nao vazia; somente destinos com par permitido; master somente com concessao de canal", "campos": [
+      { "nome": "id", "tipo": "texto", "restricoes": "obrigatorio; opaco e unico no pedido" },
+      { "nome": "rotulo", "tipo": "texto", "restricoes": "obrigatorio; rotulo compartilhavel" },
+      { "nome": "proprio", "tipo": "booleano", "restricoes": "opcional; retorno da pessoa conforme o cadastro" }
+    ] },
+    { "nome": "canais", "tipo": "lista de objeto", "restricoes": "obrigatorio; nao vazia; somente canais em uso com par permitido", "campos": [
+      { "nome": "id", "tipo": "texto", "restricoes": "obrigatorio; opaco e unico no pedido" },
+      { "nome": "rotulo", "tipo": "texto", "restricoes": "obrigatorio; rotulo compartilhavel" }
+    ] },
+    { "nome": "permitidos", "tipo": "lista de objeto", "restricoes": "obrigatorio; derivada da ACL do pedido", "campos": [
+      { "nome": "destino", "tipo": "texto", "restricoes": "obrigatorio; id de destinos" },
+      { "nome": "canais", "tipo": "lista de texto", "restricoes": "obrigatorio; ids de canais" },
+      { "nome": "operacoes", "tipo": "lista de texto", "restricoes": "obrigatorio; ids do catalogo projetado" }
+    ] },
+    { "nome": "plano", "tipo": "lista de objeto", "restricoes": "obrigatorio; vazia na primeira rodada", "campos": [
+      { "nome": "posicao", "tipo": "inteiro", "restricoes": "obrigatorio; consecutivo desde 1" },
+      { "nome": "operacao_id", "tipo": "texto", "restricoes": "obrigatorio; id do catalogo projetado" },
+      { "nome": "parametros", "tipo": "objeto", "restricoes": "obrigatorio; referencias pelos ids opacos" }
+    ] }
+  ],
+  "referencias_entidades": ["modelo.harness_contexto", "modelo.harness_catalogo"],
+  "limitacoes": "Proposto; sem codigo. Ambiguidade entre rotulos iguais retira a condicao de interpretar e resulta em duvida."
+}
+```
+
+A filtragem da projeção não substitui a revalidação: o executor avalia cada ação contra a ACL persistida, por destino.
+
+### Invariantes, falhas e provas
+
+| Invariante | Onde vive | Sucesso e recusa a demonstrar |
+| --- | --- | --- |
+| Quem fala vem do vínculo da entrada. | Aplicação, antes da transcrição chegar ao provedor. | Via vinculada usa os papéis da pessoa. Via sem vínculo ou troca de geração não gera chamada nem escrita. |
+| Contexto limitado pela ACL. | Projeção. | Músico vê o próprio AUX. Nenhum rótulo ou ID não concedido aparece no corpo HTTP. |
+| Master só com concessão de canal. | ACL, aplicada pela projeção e pelo executor. | Operador ajusta a master. Dirigente e músico não a veem, e uma resposta forjada com ela termina em `negado` sem escrita. |
+| Argumentos só das tabelas enviadas. | Adapter e preflight. | Par permitido vira ação. Par fora de `permitidos` descarta o plano. |
+| Plano inteiro antes do primeiro efeito. | Laço, preflight e fila. | Duas ações executam em ordem. `duvida` na segunda não escreve a primeira. |
+| Variação limitada. | Caso de uso do ajuste. | Passo configurado aplicado sobre o nível observado. Acima do passo máximo ou do teto, recusa. |
+| Uma emissão por ação. | Sessão de controle. | Efeito observado. Entrega desconhecida para a fila sem reenvio e conserva os efeitos anteriores. |
 
 ## Fronteiras e evidências
 
