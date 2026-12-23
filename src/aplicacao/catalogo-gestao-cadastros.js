@@ -176,31 +176,31 @@ export function criarCatalogoGestaoCadastros() {
       [ID('Identificador da pessoa.'), parametro('equipamento', 'texto', 'Identificador do equipamento cadastrado.')],
       'equipamento_associado', (b, v) => ({ pessoa: b.pessoas.associarOpcaoEquipamento(v.id, v.equipamento) })),
 
-    operacao('equipe_criar', ['equipe', 'criar'], 'Cria uma equipe sem integrantes.',
+    naTui(operacao('equipe_criar', ['equipe', 'criar'], 'Cria uma equipe sem integrantes.',
       [ID('Identificador da equipe.'), parametro('codigo', 'texto', 'Código curto da equipe.'), NOME('Nome da equipe.')],
-      'equipe_criada', (b, v) => ({ equipe: b.equipes.criarEquipe({ id: v.id, codigo: v.codigo, nome: v.nome, integrantes: [] }) })),
-    operacao('equipe_consultar', ['equipe', 'consultar'], 'Consulta uma equipe e seus integrantes.',
+      'equipe_criada', (b, v) => ({ equipe: b.equipes.criarEquipe({ id: v.id, codigo: v.codigo, nome: v.nome, integrantes: [] }) }))),
+    naTui(operacao('equipe_consultar', ['equipe', 'consultar'], 'Consulta uma equipe e seus integrantes.',
       [ID('Identificador da equipe.')],
-      'lido', (b, v) => { const equipe = b.equipes.consultarEquipe(v.id); return equipe && { equipe }; }),
-    operacao('equipe_adicionar_integrante', ['equipe', 'adicionar-integrante'], 'Adiciona uma pessoa à equipe, com um papel habitual opcional.',
+      'lido', (b, v) => { const equipe = b.equipes.consultarEquipe(v.id); return equipe && { equipe }; })),
+    naTui(operacao('equipe_adicionar_integrante', ['equipe', 'adicionar-integrante'], 'Adiciona uma pessoa à equipe, com um papel habitual opcional.',
       [ID('Identificador da equipe.'), parametro('pessoa', 'texto', 'Identificador da pessoa cadastrada.'),
         opcional(parametro('papel', 'texto', 'Papel habitual do integrante na equipe.'))],
-      'integrante_adicionado', (b, v) => ({ equipe: b.equipes.adicionarIntegrante(v.id, v.pessoa, v.papel ? [v.papel] : []) })),
-    operacao('equipe_listar', ['equipe', 'listar'], 'Lista as equipes cadastradas.', [],
-      'lido', (b) => ({ equipes: b.equipes.listarEquipes() })),
-    operacao('equipe_atualizar', ['equipe', 'atualizar'], 'Altera o código e/ou o nome de uma equipe.',
+      'integrante_adicionado', (b, v) => ({ equipe: b.equipes.adicionarIntegrante(v.id, v.pessoa, v.papel ? [v.papel] : []) }))),
+    naTui(operacao('equipe_listar', ['equipe', 'listar'], 'Lista as equipes cadastradas.', [],
+      'lido', (b) => ({ equipes: b.equipes.listarEquipes() }))),
+    naTui(operacao('equipe_atualizar', ['equipe', 'atualizar'], 'Altera o código e/ou o nome de uma equipe.',
       [ID('Identificador da equipe.'), opcional(parametro('codigo', 'texto', 'Novo código.')), opcional(NOME('Novo nome.'))],
       'equipe_atualizada', (b, v) => ({
         equipe: b.equipes.atualizarEquipe(v.id, {
           ...(v.codigo === undefined ? {} : { codigo: v.codigo }), ...(v.nome === undefined ? {} : { nome: v.nome }),
         }),
-      })),
-    operacao('equipe_remover_integrante', ['equipe', 'remover-integrante'], 'Remove um integrante da equipe, sem excluir a pessoa.',
+      }))),
+    naTui(operacao('equipe_remover_integrante', ['equipe', 'remover-integrante'], 'Remove um integrante da equipe, sem excluir a pessoa.',
       [ID('Identificador da equipe.'), parametro('pessoa', 'texto', 'Identificador do integrante.')],
-      'integrante_removido', (b, v) => ({ equipe: b.equipes.removerIntegrante(v.id, v.pessoa) })),
-    operacao('equipe_excluir', ['equipe', 'excluir'], 'Exclui a equipe e seus vínculos de integrantes, sem excluir pessoas.',
+      'integrante_removido', (b, v) => ({ equipe: b.equipes.removerIntegrante(v.id, v.pessoa) }))),
+    naTui(operacao('equipe_excluir', ['equipe', 'excluir'], 'Exclui a equipe e seus vínculos de integrantes, sem excluir pessoas.',
       [ID('Identificador da equipe.')],
-      'equipe_excluida', (b, v) => (b.equipes.excluirEquipe(v.id) ? { id: v.id } : undefined)),
+      'equipe_excluida', (b, v) => (b.equipes.excluirEquipe(v.id) ? { id: v.id } : undefined))),
 
     naTui(operacao('equipamento_cadastrar', ['equipamento', 'cadastrar'], 'Cadastra um equipamento com uma porta embutida.',
       [ID('Identificador do equipamento.'), parametro('tipo', 'texto', 'Tipo do equipamento.'), NOME('Nome do equipamento.'),
@@ -241,7 +241,7 @@ export function criarCatalogoGestaoCadastros() {
       'equipamento_reativado', (b, v) => b.equipamentos.reativarEquipamento(v.id))),
 
     ...catalogoEtapasEvento(),
-    operacao('evento_criar', ['evento', 'criar'], 'Cria um evento, com um participante opcional.',
+    naTui(operacao('evento_criar', ['evento', 'criar'], 'Cria um evento, com um participante opcional.',
       [ID('Identificador do evento.'), opcional(parametro('pessoa', 'texto', 'Pessoa participante cadastrada.')),
         opcional(parametro('papel', 'texto', 'Papel do participante no evento.'))],
       'evento_criado', (b, v) => {
@@ -252,13 +252,13 @@ export function criarCatalogoGestaoCadastros() {
             ? [{ id: `${v.id}-${v.pessoa}`, evento: v.id, pessoa: v.pessoa, papeis: v.papel ? [v.papel] : [] }]
             : [],
         }) };
-      }),
-    operacao('evento_consultar', ['evento', 'consultar'], 'Consulta um evento, participantes e usos de equipamento.',
+      })),
+    naTui(operacao('evento_consultar', ['evento', 'consultar'], 'Consulta um evento, participantes e usos de equipamento.',
       [ID('Identificador do evento.')],
-      'lido', (b, v) => { const evento = b.eventos.consultarEvento(v.id); return evento && { evento }; }),
-    operacao('evento_listar', ['evento', 'listar'], 'Lista os identificadores dos eventos.', [],
-      'lido', (b) => ({ eventos: b.eventos.listarEventos() })),
-    operacao('evento_adicionar_participante', ['evento', 'adicionar-participante'], 'Adiciona um participante à escala do evento.',
+      'lido', (b, v) => { const evento = b.eventos.consultarEvento(v.id); return evento && { evento }; })),
+    naTui(operacao('evento_listar', ['evento', 'listar'], 'Lista os identificadores dos eventos.', [],
+      'lido', (b) => ({ eventos: b.eventos.listarEventos() }))),
+    naTui(operacao('evento_adicionar_participante', ['evento', 'adicionar-participante'], 'Adiciona um participante à escala do evento.',
       [ID('Identificador do evento.'), parametro('pessoa', 'texto', 'Pessoa cadastrada.'),
         opcional(parametro('papel', 'texto', 'Papel do participante no evento.')),
         opcional(parametro('retorno-digital', 'inteiro', 'Número informado do retorno digital.', { minimo: 1 }))],
@@ -268,8 +268,8 @@ export function criarCatalogoGestaoCadastros() {
           id: v.id + '-' + v.pessoa, pessoa: v.pessoa, papeis: v.papel ? [v.papel] : [],
           ...(v['retorno-digital'] === undefined ? {} : { retornoDigital: v['retorno-digital'] }),
         }) };
-      }),
-    operacao('evento_adicionar_equipamento', ['evento', 'adicionar-equipamento'], 'Registra o uso de um equipamento no evento.',
+      })),
+    naTui(operacao('evento_adicionar_equipamento', ['evento', 'adicionar-equipamento'], 'Registra o uso de um equipamento no evento.',
       [ID('Identificador do evento.'), parametro('equipamento', 'texto', 'Equipamento cadastrado.'),
         opcional(parametro('pessoa', 'texto', 'Pessoa da escala que usa o equipamento.')), canalUso],
       'equipamento_adicionado', (b, v) => ({
@@ -277,23 +277,23 @@ export function criarCatalogoGestaoCadastros() {
           id: idUso(v), equipamento: v.equipamento, ...(v.pessoa ? { participante: `${v.id}-${v.pessoa}` } : {}),
           ...(v.canal === undefined ? {} : { canal: v.canal }),
         }),
-      })),
-    operacao('evento_remover_participante', ['evento', 'remover-participante'], 'Remove um participante da escala; os usos que o citavam ficam sem participante.',
+      }))),
+    naTui(operacao('evento_remover_participante', ['evento', 'remover-participante'], 'Remove um participante da escala; os usos que o citavam ficam sem participante.',
       [ID('Identificador do evento.'), parametro('pessoa', 'texto', 'Pessoa participante.')],
       'participante_removido', (b, v) => ({ evento: b.eventos.removerParticipante(v.id, v.id + '-' + v.pessoa, {
         protegerPapel: ID_PAPEL_ADMINISTRADOR,
-      }) })),
-    operacao('evento_remover_equipamento', ['evento', 'remover-equipamento'], 'Remove o uso de um equipamento do evento.',
+      }) }))),
+    naTui(operacao('evento_remover_equipamento', ['evento', 'remover-equipamento'], 'Remove o uso de um equipamento do evento.',
       [ID('Identificador do evento.'), parametro('equipamento', 'texto', 'Equipamento em uso.'), canalUso],
-      'equipamento_removido', (b, v) => ({ evento: b.eventos.removerUsoEquipamento(v.id, idUso(v)) })),
-    operacao('evento_selecionar', ['evento', 'selecionar'], 'Define o evento atual, usado como contexto da ACL.',
+      'equipamento_removido', (b, v) => ({ evento: b.eventos.removerUsoEquipamento(v.id, idUso(v)) }))),
+    naTui(operacao('evento_selecionar', ['evento', 'selecionar'], 'Define o evento atual, usado como contexto da ACL.',
       [ID('Identificador do evento.')],
-      'evento_selecionado', (b, v) => { b.eventos.registrarUltimoEvento(v.id); return { id: v.id }; }),
-    operacao('evento_atual', ['evento', 'atual'], 'Recupera o último evento selecionado, com participantes e usos.', [],
-      'recuperado', (b) => recuperarUltimoEvento(b.eventos)),
-    operacao('evento_excluir', ['evento', 'excluir'], 'Exclui o evento com seus participantes e usos.',
+      'evento_selecionado', (b, v) => { b.eventos.registrarUltimoEvento(v.id); return { id: v.id }; })),
+    naTui(operacao('evento_atual', ['evento', 'atual'], 'Recupera o último evento selecionado, com participantes e usos.', [],
+      'recuperado', (b) => recuperarUltimoEvento(b.eventos))),
+    naTui(operacao('evento_excluir', ['evento', 'excluir'], 'Exclui o evento com seus participantes e usos.',
       [ID('Identificador do evento.')],
-      'evento_excluido', (b, v) => (b.eventos.excluirEvento(v.id) ? { id: v.id } : undefined)),
+      'evento_excluido', (b, v) => (b.eventos.excluirEvento(v.id) ? { id: v.id } : undefined))),
   ];
 }
 
@@ -311,12 +311,12 @@ function catalogoEtapasEvento() {
     ['criar', 'Cadastra uma etapa no evento.', [evento, id, nome, ...revisao], 'alterada'],
     ['renomear', 'Altera o nome da etapa.', [evento, id, nome, ...revisao], ['alterada', 'inalterada']],
     ['excluir', 'Exclui uma etapa sem vínculos ou uso.', [evento, id, ...revisao], 'alterada'],
-  ].map(([acao, descricao, parametros, sucesso]) => operacao('evento_etapa_' + acao, ['evento', 'etapa', acao],
+  ].map(([acao, descricao, parametros, sucesso]) => naTui(operacao('evento_etapa_' + acao, ['evento', 'etapa', acao],
     descricao, parametros, sucesso, (banco, valores, contexto) => {
       try {
         return banco.etapas.executar(acao, valores, () => temOperadorLocal(contexto));
       } catch {
         return { estado: 'recusado', motivo: 'falha_persistencia' };
       }
-    }));
+    })));
 }

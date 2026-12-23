@@ -1,13 +1,21 @@
 /** Classificação pura das respostas da porta. Estado não reconhecido nunca vira sucesso nem lista vazia. */
 
-const CONSULTAS = new Set(["lido", "consultado"]);
+const CONSULTAS = new Set(["lido", "consultado", "recuperado"]);
 const PERSISTIDOS = new Set(["pessoa_cadastrada", "pessoa_atualizada", "pessoa_inativada", "pessoa_reativada",
   "equipamento_cadastrado", "equipamento_atualizado", "porta_atualizada", "equipamento_inativado",
-  "equipamento_reativado", "conexao_salva"]);
+  "equipamento_reativado", "conexao_salva", "equipe_criada", "equipe_atualizada", "integrante_adicionado",
+  "integrante_removido", "equipe_excluida", "evento_criado", "participante_adicionado", "participante_removido",
+  "equipamento_adicionado", "equipamento_removido", "evento_selecionado", "evento_excluido",
+  // Desfechos das etapas: renomear para o mesmo nome responde `inalterada`.
+  "alterada", "inalterada"]);
 const NEGADOS = new Set(["negado", "acesso_negado", "escopo_negado"]);
 const INDISPONIVEIS = new Set(["cadastros_indisponiveis", "indisponivel"]);
 const CONFLITOS = new Set(["conflito", "conflito_revisao"]);
 const ERROS_DE_CAMPO = { obrigatorio: "Obrigatório.", invalido: "Valor inválido.", desconhecido: "Campo não aceito." };
+
+/** Recusas em texto do domínio que não seguem os formatos gerais. */
+const RECUSAS = new Set(["porta não encontrada", "evento tem etapas cadastradas", "integrante não encontrado",
+  "pessoa já cadastrada na equipe", "participação ambígua"]);
 
 /** Remove caracteres de controle de dados e da digitação, para que não alterem o terminal. */
 export const limpar = (valor) => String(valor).replace(/\p{Cc}/gu, "");
@@ -15,7 +23,7 @@ export const limpar = (valor) => String(valor).replace(/\p{Cc}/gu, "");
 /** Só repete códigos e mensagens conhecidas do domínio; outro texto de exceção pode conter caminho ou dado. */
 function motivoLegivel(motivo) {
   if (typeof motivo !== "string") return "a aplicação recusou o pedido";
-  const conhecido = motivo === "porta não encontrada"
+  const conhecido = RECUSAS.has(motivo) || /^uso de equipamento não encontrado: /.test(motivo)
     || /^[a-z_]+(: [a-z_.[\]0-9]+)?$/.test(motivo) || /^ID já cadastrado: /.test(motivo)
     || /^(id|nome) deve ser texto não vazio$/.test(motivo) || /^\S+ (não encontrado|inativo): /.test(motivo);
   return conhecido ? limpar(motivo) : "a aplicação recusou o pedido";
@@ -37,6 +45,10 @@ export function classificar(resposta, { mutacao = false } = {}) {
     return { tipo: "conflito", mensagem: "Conflito de revisão. Recarregue antes de repetir." };
   }
   if (estado === "recusado") return { tipo: "recusado", mensagem: `Recusado: ${motivoLegivel(motivo)}` };
+  if (estado === "selecao_necessaria" && !mutacao) {
+    return { tipo: "ausente", mensagem: motivo === "referencia_invalida"
+      ? "A seleção aponta para um evento que não foi encontrado." : "Nenhum evento selecionado." };
+  }
   if (estado === "nao_encontrado") return { tipo: "ausente", mensagem: "Registro não encontrado." };
   if (INDISPONIVEIS.has(estado)) return { tipo: "indisponivel", mensagem: "Cadastros indisponíveis." };
   if (mutacao) return { tipo: "efeito_desconhecido", mensagem: "Efeito desconhecido. Consulte o cadastro antes de repetir." };

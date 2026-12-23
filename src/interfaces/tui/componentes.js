@@ -5,8 +5,15 @@ import { classificar, limpar } from "./desfechos.js";
 
 export const ROTULOS = {
   id: "Identificador", nome: "Nome", tipo: "Tipo", porta: "Código da porta", "funcao-audio": "Função de áudio",
-  mesa: "Mesa", endereco: "Endereço", adapter: "Adapter", revisao: "Revisão",
+  mesa: "Mesa", endereco: "Endereço", adapter: "Adapter", revisao: "Revisão", codigo: "Código",
+  evento: "Evento", encarnacao: "Encarnação", pessoa: "Pessoa (identificador)", papel: "Papel (identificador)",
+  equipamento: "Equipamento (identificador)", canal: "Canal", "retorno-digital": "Retorno digital",
 };
+
+/** Ação prevista sem operação no catálogo comum: aparece, explica o motivo e não faz pedido. */
+export const indisponivel = (chave, rotulo) => ({
+  chave, rotulo: `${rotulo} (indisponível)`, motivo: `${rotulo}: não há operação no catálogo comum.`,
+});
 
 export const mover = (indice, passo, total) => (indice + passo + total) % total;
 
@@ -36,21 +43,22 @@ export function Tela({ titulo, ajuda, children }) {
 }
 
 /**
- * Lista de um cadastro: consulta ao entrar, filtro de inativos, recarga e item de criação.
+ * Lista de um cadastro: consulta ao entrar, filtro de inativos quando houver, recarga e item de criação.
  * Só mostra itens quando a consulta respondeu com sucesso, para que falha não pareça lista vazia.
  */
 export function ListaCadastro({
-  titulo, consulta, colecao, filtro, rotuloFiltro, vazio, criacao, item, teclaFiltro = "i",
+  titulo, consulta, parametros = {}, colecao, filtro, rotuloFiltro, vazio, criacao, item, teclaFiltro = "i",
   ativo, linhas, visao, aviso, lembrar, abrir, voltar, rodape = [],
 }) {
   const { operacao } = useOperacoes();
   const comInativos = visao.inativos === true;
-  const { resposta, recarregar } = useConsulta(consulta, comInativos ? { [filtro]: true } : {});
+  const { resposta, recarregar } = useConsulta(consulta, { ...parametros, ...(comInativos ? { [filtro]: true } : {}) });
   const desfecho = resposta && classificar(resposta);
   const lida = desfecho?.tipo === "dados" || desfecho?.tipo === "vazio";
   const [erro, setErro] = useState("");
   const itens = lida ? [
-    ...(operacao(criacao.operacao) ? [{ chave: "+", rotulo: criacao.rotulo, tela: criacao.tela }] : []),
+    ...(operacao(criacao.operacao)
+      ? [{ chave: "+", rotulo: criacao.rotulo, tela: criacao.tela, params: criacao.params?.(resposta) }] : []),
     ...resposta[colecao].map(item),
     ...rodape,
   ] : [];
@@ -59,7 +67,7 @@ export function ListaCadastro({
   useInput((entrada, tecla) => {
     if (tecla.escape) return voltar();
     if (entrada === "r") return recarregar();
-    if (entrada === teclaFiltro) return lembrar({ inativos: !comInativos, selecionado: undefined });
+    if (filtro && entrada === teclaFiltro) return lembrar({ inativos: !comInativos, selecionado: undefined });
     if (!itens.length) return;
     const passo = passoDeFoco(tecla);
     if (passo) {
@@ -72,8 +80,9 @@ export function ListaCadastro({
     abrir(tela, params);
   }, { isActive: ativo });
 
-  return h(Tela, { titulo, ajuda: `Setas/Tab: mover · Enter: abrir · ${teclaFiltro}: ${rotuloFiltro.tecla} · r: recarregar · Esc: voltar` },
-    h(Text, null, comInativos ? rotuloFiltro.todos : rotuloFiltro.ativos),
+  const atalhoFiltro = filtro ? `${teclaFiltro}: ${rotuloFiltro.tecla} · ` : "";
+  return h(Tela, { titulo, ajuda: `Setas/Tab: mover · Enter: abrir · ${atalhoFiltro}r: recarregar · Esc: voltar` },
+    filtro ? h(Text, null, comInativos ? rotuloFiltro.todos : rotuloFiltro.ativos) : null,
     aviso ? h(Text, null, aviso) : null,
     !desfecho ? h(Text, null, "Carregando…") : null,
     desfecho && !lida ? h(Text, null, `Não foi possível listar. ${desfecho.mensagem}`) : null,
@@ -83,10 +92,66 @@ export function ListaCadastro({
 }
 
 /**
+ * Detalhe de um registro: consulta ao entrar, mostra as linhas e as ações montadas a partir da resposta.
+ * Ação com `operacao` envia um pedido e, se persistido, volta com o aviso; `tela` navega; `motivo` só explica.
+ */
+export function DetalheAcoes({ titulo, consulta, parametros = {}, montar, ativo, linhas, aviso, abrir, voltar }) {
+  const { operacao } = useOperacoes();
+  const { resposta, recarregar } = useConsulta(consulta, parametros);
+  const [cursor, setCursor] = useState(0);
+  const [mensagem, setMensagem] = useState("");
+  const { enviando, emVoo, enviar } = useMutacao();
+
+  const desfecho = resposta && classificar(resposta);
+  const montado = desfecho && (desfecho.tipo === "dados" || desfecho.tipo === "vazio") ? montar(resposta) : undefined;
+  const itens = (montado?.itens ?? []).filter((item) => !item.operacao || operacao(item.operacao));
+  const atual = Math.min(cursor, itens.length - 1);
+
+  async function executar(item) {
+    const recebido = classificar(await enviar(item.operacao, item.parametros), { mutacao: true });
+    if (recebido.tipo === "persistido") return voltar({ aviso: item.aviso });
+    setMensagem(recebido.mensagem);
+  }
+
+  useInput((entrada, tecla) => {
+    if (emVoo.current) return;
+    if (tecla.escape) return voltar();
+    if (entrada === "r") {
+      setMensagem("");
+      return recarregar();
+    }
+    if (!itens.length) return;
+    const passo = passoDeFoco(tecla);
+    if (passo) {
+      setMensagem("");
+      return setCursor(mover(atual, passo, itens.length));
+    }
+    if (!tecla.return) return;
+    const item = itens[atual];
+    setMensagem("");
+    if (item.motivo) return setMensagem(item.motivo);
+    if (item.tela) return abrir(item.tela, item.params);
+    executar(item);
+  }, { isActive: ativo });
+
+  const semDados = desfecho && !montado
+    ? (desfecho.tipo === "ausente" ? desfecho.mensagem : `Não foi possível consultar. ${desfecho.mensagem}`) : null;
+  return h(Tela, { titulo, ajuda: "Setas/Tab: mover · Enter: executar · r: recarregar · Esc: voltar" },
+    !desfecho ? h(Text, null, "Carregando…") : null,
+    semDados ? h(Text, null, semDados) : null,
+    montado?.linhas.map((linha, i) => h(Text, { key: i }, limpar(linha))),
+    aviso ? h(Text, null, aviso) : null,
+    enviando ? h(Text, null, "Enviando…") : null,
+    mensagem ? h(Text, null, mensagem) : null,
+    itens.length ? h(Menu, { itens, cursor: atual, linhas }) : null);
+}
+
+/**
  * Formulário derivado dos parâmetros da operação no catálogo. Enter avança e, em Salvar, envia.
  * A validação é da fachada; os erros por campo exibidos são os que ela devolve.
  */
-export function FormularioOperacao({ titulo, id, fixos = {}, iniciais = {}, ativo, concluir, cancelar }) {
+export function FormularioOperacao({ titulo, id, fixos = {}, iniciais = {}, rotulos = {}, ativo, concluir, cancelar }) {
+  const nomes = { ...ROTULOS, ...rotulos };
   const { operacao } = useOperacoes();
   const campos = operacao(id).parametros.filter(({ nome }) => !Object.hasOwn(fixos, nome));
   const [valores, setValores] = useState(() => Object.fromEntries(campos.map(({ nome }) => [nome, iniciais[nome] ?? ""])));
@@ -97,9 +162,10 @@ export function FormularioOperacao({ titulo, id, fixos = {}, iniciais = {}, ativ
 
   async function salvar() {
     setDesfecho(undefined);
-    const resposta = await enviar(id, {
-      ...fixos, ...Object.fromEntries(Object.entries(valores).filter(([, valor]) => valor !== "")),
-    });
+    // Inteiro segue como número; outro texto segue como foi digitado, para a fachada apontar o campo.
+    const digitados = campos.filter(({ nome }) => valores[nome] !== "").map(({ nome, tipo }) => [nome,
+      tipo === "inteiro" && /^\d+$/.test(valores[nome]) ? Number(valores[nome]) : valores[nome]]);
+    const resposta = await enviar(id, { ...fixos, ...Object.fromEntries(digitados) });
     const recebido = classificar(resposta, { mutacao: true });
     if (recebido.tipo === "persistido") return concluir(resposta);
     setDesfecho(recebido);
@@ -133,9 +199,9 @@ export function FormularioOperacao({ titulo, id, fixos = {}, iniciais = {}, ativ
 
   const escolhe = campos.some(({ tipo }) => tipo === "enum") ? " · ←/→: escolher" : "";
   return h(Tela, { titulo, ajuda: `Setas/Tab: campo${escolhe} · Enter: avançar ou salvar · Esc: descartar` },
-    Object.entries(fixos).map(([nome, valor]) => h(Text, { key: nome }, `  ${ROTULOS[nome] ?? nome}: ${limpar(valor)}`)),
+    Object.entries(fixos).map(([nome, valor]) => h(Text, { key: nome }, `  ${nomes[nome] ?? nome}: ${limpar(valor)}`)),
     campos.map(({ nome, tipo }, i) => h(Box, { key: nome, flexDirection: "column" },
-      h(Text, { bold: foco === i }, `${foco === i ? ">" : " "} ${ROTULOS[nome] ?? nome}: ${
+      h(Text, { bold: foco === i }, `${foco === i ? ">" : " "} ${nomes[nome] ?? nome}: ${
         tipo === "enum" ? `< ${valores[nome] || "escolha"} >` : `${valores[nome]}${foco === i ? "_" : ""}`}`),
       errosDeCampo[nome] ? h(Text, null, `    Erro: ${errosDeCampo[nome]}`) : null)),
     h(Text, { bold: foco === campos.length }, `${foco === campos.length ? ">" : " "} [Salvar]`),
