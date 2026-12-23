@@ -19,11 +19,7 @@ O fluxo comum identifica ator e solicitação, autoriza operação e campos pelo
 
 ## Recorte experimental local: cadastro e ligação de portas
 
-Este recorte técnico local é implementado por `src/aplicacao/equipamentos-memoria.js`, em `RepositorioEquipamentosMemoria`. Ele registra em memória equipamentos identificados por texto (`id`, `nome`, `tipo`) e uma lista não vazia de portas embutidas (`portas`); cada porta passa pela validação já existente de `criarPortaEmbutida`, incluindo `codigo`, `nome` e `funcaoAudio` (`entrada`, `saida` ou `ambas`). `tipo` é texto livre neste recorte e não valida especialização. Códigos de porta são locais ao equipamento e comparados exatamente, respeitando a validação do domínio. IDs, nomes e códigos devem ser texto não vazio; os valores originais são preservados.
-
-`conectarPortas({id, extremidadeA, extremidadeB})` armazena uma relação topológica local. Cada extremidade contém `{equipamento, porta}` e é resolvida contra equipamento e código de porta já cadastrados. ID de equipamento e de conexão não podem se repetir no repositório. Referência inexistente falha antes de gravar; também não há gravação parcial em uma operação inválida. Leituras e resultados devolvem cópias dos registros. Não são criadas portas padrão automaticamente, pois códigos e nomes correspondentes seguem pendentes.
-
-Essa forma é apenas uma representação local binária de dois endpoints para experimentação. Não define nem valida compatibilidade, direção de sinal, ocupação, conectores físicos, vias internas, derivações, medusas/divisores, topologia completa ou existência da ligação física; uma conexão armazenada não comprova instalação. As referências são resolvidas somente dentro do repositório em memória. Persistência durável, atualização/remoção, ACL, interface, transação distribuída e concorrência seguem fora do recorte.
+Removido em 2026-12-23 por decisão do usuário (protótipo usado só por testes). O repositório em memória de equipamentos e conexões deixou de existir; a conexão entre portas não tem implementação nem teste.
 
 ## Recorte experimental: persistência SQLite temporária de equipamento
 
@@ -39,11 +35,7 @@ IDs vazios/tipos/forma inválidos geram `TypeError`; equipamento ou código de p
 
 ## Recorte experimental: exclusão transacional de equipamento
 
-`src/aplicacao/excluir-equipamento-simulado.js` exporta `excluirEquipamentoSimulado({db, equipamentoId})`. É um serviço de aplicação local que recebe conexão SQLite aberta e injetada, aceita somente conexão cujo banco principal e anexados sejam exclusivamente `:memory:` (sem arquivo) e rejeita conexão já em transação. Antes da escrita compõe o adapter de eventos, que inicializa e confere os schemas experimentais existentes de equipamento, pessoa/opções, equipe e evento na mesma conexão; não duplica schema.
-
-O ID deve ser texto não vazio; se o equipamento não existir, retorna `false` sem alterações. Para ID existente, abre uma única transação `BEGIN IMMEDIATE` e remove explicitamente, na ordem, as opções de equipamento das pessoas, os usos atuais em eventos, as portas embutidas e o equipamento. Confere que não restam referências órfãs com `PRAGMA foreign_key_check`, confirma que o equipamento foi removido e então faz commit; falha em qualquer etapa provoca rollback integral. Retorna `true` após sucesso. Pessoas, papéis, equipes, eventos e outros equipamentos são preservados. Não há conexões/vias persistidas neste schema experimental.
-
-Este serviço não aplica ACL, não é exposto por rota/interface, não acessa arquivo de banco, serviço externo ou equipamento físico e não possui operação para alterar conexões. O comportamento em produção, concorrência distribuída, revisão/auditoria e schemas futuros continuam fora deste protótipo. O ID inexistente retorna `false` como resultado técnico local, sem afirmar que um equipamento esteja ausente fora desta conexão.
+Removido em 2026-12-23 por decisão do usuário (protótipo usado só por testes). A exclusão transacional de equipamento com opções, usos e portas não tem implementação nem teste.
 
 Os casos abaixo seguem o [formato de aplicação](formato-caso-uso.md); variantes com efeitos diferentes precisam de contratos tipados antes de exposição em CMD, API, MCP ou outra interface. Critérios são requisitos futuros de teste. Nenhum caso declara disponibilidade no sistema atual. Portas pertencem ao equipamento; não se cria uma rota independente de cadastro de portas por inferência. Os oito IDs EQ são mantidos. As variantes detalhadas ao final explicitam as intenções presentes nos contratos sem ampliar suporte.
 
