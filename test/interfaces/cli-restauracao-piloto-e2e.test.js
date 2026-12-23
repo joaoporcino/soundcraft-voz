@@ -44,7 +44,7 @@ function preparar(t) {
   semearPerfisIniciais({ banco, contexto: evento, canais: [], envios: [alvo],
     retornosDosMusicos: [{ papel: "musico", alvos: [alvo] }],
   });
-  banco.eventos.criarEvento({ id: evento, participantes: [
+  banco.eventos.criarEvento({ id: evento, nome: `Evento ${evento}`, participantes: [
     { id: "p-ana", evento, pessoa: "ana", papeis: ["musico"] },
     { id: "p-op", evento, pessoa: "op", papeis: ["administrador"] },
     { id: "p-dir", evento, pessoa: "dir", papeis: ["dirigente"] },

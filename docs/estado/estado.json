@@ -2058,7 +2058,8 @@
       "nivel": "simulado",
       "andamento": "bloqueado",
       "spec": [
-        "docs/especificacoes/aplicacao/cadastro-instalacao.md"
+        "docs/especificacoes/aplicacao/cadastro-instalacao.md",
+        "docs/especificacoes/dominio/eventos/evento.md"
       ],
       "codigo": [
         "src/dominio/instalacao/cadastro-instalacao.js",
@@ -2071,7 +2072,8 @@
       "testes": [
         "test/interfaces/cli-instalacao-e2e.test.js",
         "test/interfaces/cli-gestao-executavel-e2e.test.js",
-        "test/integracoes/repositorio-instalacao-json.test.js"
+        "test/integracoes/repositorio-instalacao-json.test.js",
+        "test/integracoes/banco-local-json-descritivos.test.js"
       ],
       "evidencias": [
         {
@@ -2103,6 +2105,11 @@
           "data": "2026-12-16",
           "descricao": "Após integrar 3751d74, a aderência e a execução isolada expuseram falha_gravacao na semeadura. Uma sonda confirmou EPERM em rename em 13 de 20 cadastros fictícios no Windows com Node 24.21.0. A regressão verificou retomada limitada, trava, transformação única e conservação da versão anterior. Depois da correção, os 18 testes focados passaram.",
           "ref": "test/integracoes/repositorio-instalacao-json.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Documento com eventos sem nome é aceito; nome repetido é recusado"
         }
       ],
       "limitacoes": [
@@ -2186,6 +2193,23 @@
             {
               "arquivo": "test/integracoes/repositorio-instalacao-json.test.js",
               "cenario": "falha persistente ou não elegível preserva o JSON e libera a trava"
+            }
+          ]
+        },
+        {
+          "id": "NOME-DE-EVENTO-CONFERIDO-NO-DOCUMENTO",
+          "secao": "docs/especificacoes/dominio/eventos/evento.md#nome-do-evento",
+          "codigo": [
+            "src/dominio/instalacao/cadastros-locais.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/banco-local-json-descritivos.test.js",
+              "cenario": "documento com nomes de evento repetidos é recusado na leitura"
+            },
+            {
+              "arquivo": "test/integracoes/banco-local-json-descritivos.test.js",
+              "cenario": "dados anteriores sem os campos continuam legíveis e recebem nome depois"
             }
           ]
         }
@@ -2919,13 +2943,15 @@
         "src/dominio/equipamentos/equipamento-entrada.js",
         "src/dominio/equipamentos/equipamento-saida.js",
         "src/dominio/equipamentos/funcao-audio.js",
-        "src/dominio/equipamentos/porta-embutida.js"
+        "src/dominio/equipamentos/porta-embutida.js",
+        "src/dominio/equipamentos/atributos-descritivos.js"
       ],
       "testes": [
         "test/dominio/equipamentos/equipamento-entrada.test.js",
         "test/dominio/equipamentos/equipamento-saida.test.js",
         "test/dominio/equipamentos/funcao-audio.test.js",
-        "test/dominio/equipamentos/porta-embutida.test.js"
+        "test/dominio/equipamentos/porta-embutida.test.js",
+        "test/dominio/equipamentos/atributos-descritivos.test.js"
       ],
       "evidencias": [
         {
@@ -2933,13 +2959,38 @@
           "data": "2026-11-29",
           "descricao": "CI em Windows e Linux (suíte completa) no commit 6a5f8a7",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Atributos descritivos opcionais: valores válidos, recusa por campo e omissão de valor gravado inválido"
         }
       ],
       "limitacoes": [
-        "Compatibilidade e topologia entre portas não validadas"
+        "Compatibilidade e topologia entre portas não validadas",
+        "Nome do evento e atributos descritivos de 23/12/2026 só têm teste local, sem CI; o adapter SQLite não os grava."
       ],
       "criterio_promocao": "ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir",
-      "proximo_passo": "Nenhuma ação imediata"
+      "proximo_passo": "Nenhuma ação imediata",
+      "rastreabilidade": [
+        {
+          "id": "ATRIBUTOS-DESCRITIVOS-OPCIONAIS-E-VALIDADOS",
+          "secao": "docs/especificacoes/dominio/equipamentos/equipamento.md#atributos-descritivos",
+          "codigo": [
+            "src/dominio/equipamentos/atributos-descritivos.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/equipamentos/atributos-descritivos.test.js",
+              "cenario": "atributos descritivos são opcionais e só os informados são devolvidos"
+            },
+            {
+              "arquivo": "test/dominio/equipamentos/atributos-descritivos.test.js",
+              "cenario": "atributo inválido é recusado com o nome do campo e omitido na leitura"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "DOMINIO-EVENTOS",
@@ -2959,11 +3010,13 @@
       "codigo": [
         "src/dominio/eventos/participante-evento.js",
         "src/dominio/eventos/uso-equipamento-evento.js",
-        "src/dominio/eventos/validacao.js"
+        "src/dominio/eventos/validacao.js",
+        "src/dominio/eventos/nome-evento.js"
       ],
       "testes": [
         "test/dominio/eventos/participante-evento.test.js",
-        "test/dominio/eventos/uso-equipamento-evento.test.js"
+        "test/dominio/eventos/uso-equipamento-evento.test.js",
+        "test/dominio/eventos/nome-evento.test.js"
       ],
       "evidencias": [
         {
@@ -2971,10 +3024,37 @@
           "data": "2026-11-29",
           "descricao": "CI em Windows e Linux (suíte completa) no commit 6a5f8a7",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Nome do evento: formato, obrigatoriedade e unicidade sem acentos, caixa e espaços repetidos"
         }
       ],
       "criterio_promocao": "ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir",
-      "proximo_passo": "Nenhuma ação imediata"
+      "proximo_passo": "Nenhuma ação imediata",
+      "rastreabilidade": [
+        {
+          "id": "NOME-DO-EVENTO-VALIDO-E-UNICO",
+          "secao": "docs/especificacoes/dominio/eventos/evento.md#nome-do-evento",
+          "codigo": [
+            "src/dominio/eventos/nome-evento.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/eventos/nome-evento.test.js",
+              "cenario": "o nome do evento é obrigatório, limitado e preservado como informado"
+            },
+            {
+              "arquivo": "test/dominio/eventos/nome-evento.test.js",
+              "cenario": "a unicidade do nome ignora acentos, caixa e espaços repetidos"
+            }
+          ]
+        }
+      ],
+      "limitacoes": [
+        "Nome do evento e atributos descritivos de 23/12/2026 só têm teste local, sem CI; o adapter SQLite não os grava."
+      ]
     },
     {
       "id": "EXECUTOR-MUTE-ENVIO",
@@ -9153,7 +9233,9 @@
       "spec": [
         "docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md",
         "docs/especificacoes/interfaces/cli/especificacao.md",
-        "docs/especificacoes/aplicacao/cadastro-instalacao.md"
+        "docs/especificacoes/aplicacao/cadastro-instalacao.md",
+        "docs/especificacoes/dominio/eventos/evento.md",
+        "docs/especificacoes/dominio/equipamentos/equipamento.md"
       ],
       "codigo": [
         "src/aplicacao/catalogo-gestao-cadastros.js",
@@ -9172,7 +9254,8 @@
         "test/interfaces/cli-conexao-mesa-e2e.test.js",
         "test/interfaces/cli-administracao-acl-e2e.test.js",
         "test/interfaces/cli-etapas-evento-e2e.test.js",
-        "test/interfaces/cli-observacao-patch-e2e.test.js"
+        "test/interfaces/cli-observacao-patch-e2e.test.js",
+        "test/integracoes/banco-local-json-descritivos.test.js"
       ],
       "evidencias": [
         {
@@ -9241,13 +9324,19 @@
           "data": "2026-12-23",
           "ref": "test/interfaces/cli-gestao-executavel-e2e.test.js",
           "descricao": "Teste intermitente sob carga: o limite de 30 s por teste dependia do tempo de partida de várias invocações seguidas do executável. Os testes passaram a esperar a saída de cada processo, com t.signal e um limite só contra travamento. Sob carga artificial (8 processos ocupando 2 núcleos, concorrência 4), 5 rodadas seguidas passaram."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "CLI e banco JSON: nome do evento (cadastrar, atualizar, listar, recusar) e atributos do equipamento, ida e volta e leitura de dados sem os campos"
         }
       ],
       "limitacoes": [
         "Sem autenticação administrativa: o operador local é confiável (PU-16)",
         "Regras da ACL que citam um papel excluído permanecem, pois a ACL referencia o papel por identificador sem chave estrangeira",
         "Inativação não bloqueia editar as opções de uma pessoa inativa",
-        "A CLI lê o JSON de instalação existente. A importação de bases SQLite exige procedimento próprio."
+        "A CLI lê o JSON de instalação existente. A importação de bases SQLite exige procedimento próprio.",
+        "Nome do evento e atributos descritivos de 23/12/2026 só têm teste local, sem CI; o adapter SQLite não os grava."
       ],
       "criterio_promocao": "CI em Windows e Linux para os cadastros, a ACL e as revisões no adapter JSON.",
       "proximo_passo": "Tratar eventual importação de SQLite em entrega própria se houver base a incorporar.",
@@ -9361,6 +9450,54 @@
             {
               "arquivo": "test/interfaces/cli-observacao-patch-e2e.test.js",
               "cenario": "disputa pela gravação do patch preserva a configuração anterior"
+            }
+          ]
+        },
+        {
+          "id": "NOME-DO-EVENTO-NO-CATALOGO-E-NO-JSON",
+          "secao": "docs/especificacoes/dominio/eventos/evento.md#nome-do-evento",
+          "codigo": [
+            "src/aplicacao/catalogo-gestao-cadastros.js",
+            "src/integracoes/eventos-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-gestao-cadastros-e2e.test.js",
+              "cenario": "nome do evento e atributos do equipamento: cadastrar, atualizar, exibir e recusar pela CLI"
+            },
+            {
+              "arquivo": "test/integracoes/banco-local-json-descritivos.test.js",
+              "cenario": "nome do evento e atributos do equipamento sobrevivem à reabertura"
+            },
+            {
+              "arquivo": "test/integracoes/banco-local-json-descritivos.test.js",
+              "cenario": "recusas de nome e de atributo não alteram o arquivo"
+            }
+          ]
+        },
+        {
+          "id": "ATRIBUTOS-DO-EQUIPAMENTO-NO-CATALOGO-E-NO-JSON",
+          "secao": "docs/especificacoes/dominio/equipamentos/equipamento.md#atributos-descritivos",
+          "codigo": [
+            "src/aplicacao/catalogo-gestao-cadastros.js",
+            "src/integracoes/cadastros-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-gestao-cadastros-e2e.test.js",
+              "cenario": "nome do evento e atributos do equipamento: cadastrar, atualizar, exibir e recusar pela CLI"
+            },
+            {
+              "arquivo": "test/integracoes/banco-local-json-descritivos.test.js",
+              "cenario": "nome do evento e atributos do equipamento sobrevivem à reabertura"
+            },
+            {
+              "arquivo": "test/integracoes/banco-local-json-descritivos.test.js",
+              "cenario": "recusas de nome e de atributo não alteram o arquivo"
+            },
+            {
+              "arquivo": "test/integracoes/banco-local-json-descritivos.test.js",
+              "cenario": "dados anteriores sem os campos continuam legíveis e recebem nome depois"
             }
           ]
         }
@@ -9632,7 +9769,9 @@
       ],
       "spec": [
         "docs/especificacoes/interfaces/tui/especificacao.md",
-        "docs/especificacoes/interfaces/indice.md"
+        "docs/especificacoes/interfaces/indice.md",
+        "docs/especificacoes/dominio/eventos/evento.md",
+        "docs/especificacoes/dominio/equipamentos/equipamento.md"
       ],
       "codigo": [
         "src/aplicacao/composicao-terminal.js",
@@ -10043,6 +10182,38 @@
               "cenario": "a entrada desliga as cores com NO_COLOR não vazio e pede texto linear ao leitor de tela"
             }
           ]
+        },
+        {
+          "id": "TUI-NOME-DO-EVENTO",
+          "secao": "docs/especificacoes/dominio/eventos/evento.md#nome-do-evento",
+          "codigo": [
+            "src/interfaces/tui/eventos.js",
+            "src/interfaces/tui/desfechos.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "evento: a lista e o detalhe mostram o nome, e a alteração envia o ID fixo com o novo nome"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "evento: a busca encontra pelo nome, sem acentos nem caixa, sem novo pedido"
+            }
+          ]
+        },
+        {
+          "id": "TUI-ATRIBUTOS-DO-EQUIPAMENTO",
+          "secao": "docs/especificacoes/dominio/equipamentos/equipamento.md#atributos-descritivos",
+          "codigo": [
+            "src/interfaces/tui/equipamentos.js",
+            "src/interfaces/tui/componentes.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "equipamento: o detalhe mostra os atributos descritivos e a alteração parte dos valores lidos"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -10081,6 +10252,16 @@
           "data": "2026-12-23",
           "descricao": "Apresentação da TUI (caminho, funções visuais, busca, atalhos numéricos, estados, modo sem cor, texto linear e caracteres WGL4) com porta simulada em ink-testing-library e terminal simulado; Windows, Node 24",
           "ref": "test/interfaces/tui-visual.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "TUI: lista e detalhe com nome do evento, alteração do nome, detalhe e alteração dos atributos do equipamento"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Nome do evento e atributos do equipamento sobre a apresentação nova: test/interfaces/tui.test.js isolado, 54 de 54"
         }
       ],
       "limitacoes": [
@@ -10089,9 +10270,10 @@
         "Recusas do domínio não informam o campo; opções de papéis e equipamentos da pessoa ficam fora",
         "Sem verificação em cmd, PowerShell, Windows Terminal, acentos no console clássico, leitor de tela, Linux interativo ou Node 22",
         "TUI-03 sem exclusão de equipamento, inclusão ou remoção de porta, conexões entre portas, vias e caminho: não há operação no catálogo comum; o cadastro aceita uma porta e as operações de equipamento não têm revisão",
-        "TUI-04 sem troca de etapa nem etapa ativa (não há operação no catálogo comum; a simulação segue só na CLI), sem alteração de evento, equipe do evento, estado, papéis de participante ou integrante e substituição; identificadores digitados, sem seletor; só as etapas comparam revisão",
         "TUI-05 sem concessões por campo, catálogo de permissões, concessões de gestão, histórico ou restauração (só leitura) e consulta de outro evento: não há operação no catálogo comum; perfis e identificadores de escopo são digitados e as operações de papel não têm revisão",
-        "Apresentação sem teste em terminal real nem em leitor de tela: cores, molduras, acentos e anúncio do foco só foram observados em quadros simulados"
+        "Apresentação sem teste em terminal real nem em leitor de tela: cores, molduras, acentos e anúncio do foco só foram observados em quadros simulados",
+        "TUI-04 sem troca de etapa nem etapa ativa (não há operação no catálogo comum; a simulação segue só na CLI), alteração de evento restrita ao nome, sem equipe do evento, estado, papéis de participante ou integrante e substituição; identificadores digitados, sem seletor; só as etapas comparam revisão",
+        "Teste intermitente sob carga: \"terminal pequeno mostra aviso, ignora ações e preserva o formulário ao voltar ao tamanho\" estourou a espera (cerca de 10 s) em 23/12/2026, antes da união com a apresentação nova, ao rodar junto de outros arquivos; isolado passa"
       ],
       "criterio_promocao": "CI verde em Windows e Linux com os testes do terminal e aceite do marco M5.",
       "proximo_passo": "Rodar o CI verde em Windows e Linux e obter o aceite do marco M5.",
@@ -10425,9 +10607,10 @@
         "PU-36",
         "PU-32",
         "PU-37",
-        "PU-39"
+        "PU-39",
+        "PU-42"
       ],
-      "proximo_passo": "C1 (depois de E1) declaração harness com origem trecho, fechado e local e escopo cadastro: src/harness/projetar-catalogo.js e schema-parametro.js, novo src/harness/candidatos-trecho.js; testes em test/harness; aceite: trechos copiados da transcrição, limite sem truncar, parâmetro local fora da projeção. C2 (depois de E3) ator de voz com gestao_<id> na ACL, sem operador local, e candidatos filtrados e ambiguidade local: composição em src/aplicacao; testes com os perfis iniciais; aceite: sem permissão, sem escrita; corpo sem nome não citado; escalada recusada se a PU-35 confirmar. C3 (depois de E4) perguntas Choice e Noul e referência a item de ação anterior: src/integracoes/adapters, src/harness/preflight-lote-proposto.js; transporte falso; aceite: frase de exemplo vira três ações; homônimo vira duvida. C4 desfechos no registro (src/dominio/analise/registro-operacional.js e composição do registro); aceite: cada desfecho consultável por registro consultar e cadastro recusado sem registro disponível. C5 (depois de E5) onda 1 pessoa, equipamento e vínculo: exposicao.harness em catalogo-gestao-cadastros.js; e2e em loopback; aceite: a frase de exemplo grava os três e as recusas não gravam. C6 onda 1 eventos (depende de P2); aceite: criar, incluir participante e equipamento e selecionar; o cenário de referência da cantata (harness-interpretacao.md) produz, nesta ordem, evento, equipamentos, vínculos, participantes e papéis, usos e seleção como atual. Antes de C6: aplicar os perfis ao evento criado, permitir a atribuição do operador de mesa (PU-37), dar ao evento e ao equipamento o que a fala usa para identificá-los (hoje o evento só tem ID e o equipamento só tipo, nome e portas) e representar o canal da medusa. Pontos abertos do fluxo: PU-37 e PU-39; calendário em PU-32. C7 onda 2 de manutenção; aceite por operação: parâmetros exatos e uma recusa. C8 vista de pedidos de voz no terminal pela consulta ao histórico; test/interfaces/tui.test.js. C9 onda 3 (PU-35). C10 avaliação de trechos e nomes em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor."
+      "proximo_passo": "C1 (depois de E1) declaração harness com origem trecho, fechado e local e escopo cadastro: src/harness/projetar-catalogo.js e schema-parametro.js, novo src/harness/candidatos-trecho.js; testes em test/harness; aceite: trechos copiados da transcrição, limite sem truncar, parâmetro local fora da projeção. C2 (depois de E3) ator de voz com gestao_<id> na ACL, sem operador local, e candidatos filtrados e ambiguidade local: composição em src/aplicacao; testes com os perfis iniciais; aceite: sem permissão, sem escrita; corpo sem nome não citado; escalada recusada se a PU-35 confirmar. C3 (depois de E4) perguntas Choice e Noul e referência a item de ação anterior: src/integracoes/adapters, src/harness/preflight-lote-proposto.js; transporte falso; aceite: frase de exemplo vira três ações; homônimo vira duvida. C4 desfechos no registro (src/dominio/analise/registro-operacional.js e composição do registro); aceite: cada desfecho consultável por registro consultar e cadastro recusado sem registro disponível. C5 (depois de E5) onda 1 pessoa, equipamento e vínculo: exposicao.harness em catalogo-gestao-cadastros.js; e2e em loopback; aceite: a frase de exemplo grava os três e as recusas não gravam. C6 onda 1 eventos (depende de P2); aceite: criar, incluir participante e equipamento e selecionar; o cenário de referência da cantata (harness-interpretacao.md) produz, nesta ordem, evento, equipamentos, vínculos, participantes e papéis, usos e seleção como atual. Antes de C6: aplicar os perfis ao evento criado, permitir a atribuição do operador de mesa (PU-37), o nome do evento e os atributos descritivos do equipamento já existem no cadastro (lacunas resolvidas em 23/12/2026; falta usá-los como candidatos; equipe do evento na PU-42) e representar o canal da medusa. Pontos abertos do fluxo: PU-37 e PU-39; calendário em PU-32. C7 onda 2 de manutenção; aceite por operação: parâmetros exatos e uma recusa. C8 vista de pedidos de voz no terminal pela consulta ao histórico; test/interfaces/tui.test.js. C9 onda 3 (PU-35). C10 avaliação de trechos e nomes em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor."
     },
     {
       "id": "DOMINIO-CALENDARIO",
@@ -10752,6 +10935,13 @@
       "tipo": "decisao",
       "titulo": "Precedência entre evento sem data ativo e ocorrência marcada",
       "descricao": "Se um evento sem data estiver ativo e começar uma ocorrência marcada de outro evento, qual vale? Recomendação registrada: a ocorrência marcada assume e o registro mostra a troca. Alternativa: a ativação manual prevalece até ser encerrada.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-42",
+      "tipo": "decisao",
+      "titulo": "Associação entre evento e equipe",
+      "descricao": "O contrato do evento prevê o campo equipe, mas não diz quantas equipes um evento tem, se é obrigatória, se pode ser alterada nem se inicializa a escala. A frase \"agora é o culto da equipe do Felipe\" depende disso para escolher o evento. Só o nome do evento foi implementado. Recomendação: uma equipe opcional por evento, alterável, sem preencher a escala automaticamente.",
       "estado": "aberta"
     }
   ]
