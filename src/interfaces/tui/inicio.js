@@ -7,8 +7,8 @@ import { classificar, limpar } from "./desfechos.js";
 const AREAS = [
   { chave: "pessoas", rotulo: "Pessoas", operacao: "pessoa_listar" },
   { chave: "equipamentos", rotulo: "Equipamentos e conexões", operacao: "equipamento_listar" },
-  { chave: "equipes", rotulo: "Equipes e eventos" },
-  { chave: "acessos", rotulo: "Perfis e acessos" },
+  { chave: "equipes", rotulo: "Equipes e eventos", operacao: "evento_listar" },
+  { chave: "acessos", rotulo: "Perfis e acessos", operacao: "papel_listar" },
   { chave: "mesa", rotulo: "Mesa" },
   { chave: "voz", rotulo: "Áudio e voz" },
   { chave: "configuracao", rotulo: "Configuração e recuperação" },

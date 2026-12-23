@@ -1,11 +1,8 @@
 import { createElement as h, useState } from "react";
 import { Box, Text, useInput } from "ink";
-import { FormularioOperacao, ListaCadastro, Menu, mover, passoDeFoco, Tela } from "./componentes.js";
+import { FormularioOperacao, indisponivel, ListaCadastro, Menu, mover, passoDeFoco, Tela } from "./componentes.js";
 import { useConsulta, useMutacao, useOperacoes } from "./contexto.js";
 import { classificar, limpar } from "./desfechos.js";
-
-const SEM_OPERACAO = "não há operação no catálogo comum.";
-const indisponivel = (chave, rotulo) => ({ chave, rotulo: `${rotulo} (indisponível)`, motivo: `${rotulo}: ${SEM_OPERACAO}` });
 
 /** Ações de EQ-04 a EQ-07 ainda sem operação: aparecem, explicam o motivo e não fazem pedido. */
 const SEM_PORTAS = [indisponivel("porta-incluir", "Adicionar porta"), indisponivel("porta-remover", "Remover porta")];
