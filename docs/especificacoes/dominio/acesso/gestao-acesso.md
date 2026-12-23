@@ -45,11 +45,11 @@ Uma integração experimental de teste poderá compor um vínculo explícito de 
 - Selecionar um evento encerra a regra na avaliação seguinte. Um pedido em andamento é reavaliado antes de cada efeito e pode passar a ser negado.
 - Continuam valendo as travas do operador, a capacidade da mesa, as revisões, a proteção do papel administrador nas concessões e a ausência de confirmação adicional.
 
-**Do geral para o restrito (decisão do usuário, 23/12/2026, PU-34):** no evento padrão, qualquer microfone pode selecionar um evento cadastrado, e a seleção aplica os perfis e as concessões dele. Um evento novo é pedido numa única frase, com participantes, papéis, equipamentos, vínculos e canais, e depois é aplicado como o atual; assim não nasce sem administrador. O plano esperado está no [cenário de referência](../../harness-interpretacao.md#cenário-de-referência-evento-novo-por-voz).
+**Do geral para o restrito (decisão do usuário, 23/12/2026, PU-34):** no evento padrão, qualquer microfone pode selecionar um evento cadastrado, e a seleção aplica os perfis e as concessões dele. Um evento novo é pedido numa única frase, com participantes, papéis, equipamentos, vínculos e canais. Criar o evento não o torna ativo: a ativação exige um pedido explícito de seleção por voz, CLI ou TUI (PU-38, resolvida em 23/12/2026). O plano esperado está no [cenário de referência](../../harness-interpretacao.md#cenário-de-referência-evento-novo-por-voz).
 
-Os pontos ainda abertos são o que conta como evento definido e o alcance fora da voz (PU-32), a presença do evento padrão no histórico (PU-33), o operador de mesa do evento novo (PU-37), a seleção no mesmo pedido (PU-38) e a falha no meio do plano (PU-39). Não há domínio de calendário: o evento não tem data nem horário, e o que existe é o último evento selecionado, persistido.
+Os pontos ainda abertos são o que conta como evento definido e o alcance fora da voz (PU-32), a presença do evento padrão no histórico (PU-33), o operador de mesa do evento novo e a ativação sem operador (PU-37) e a falha no meio do plano (PU-39). Não há domínio de calendário: o evento não tem data nem horário, e o que existe é o último evento selecionado, persistido.
 
-Proposta em aberto (sem decisão do usuário): o evento novo só vira o atual quando o plano atribui um operador de mesa, e sempre há uma operação para voltar ao evento padrão. Ver [PU-37 e PU-38](../../../estado/estado.json).
+Proposta em aberto, sem decisão do usuário (PU-37): sempre haver uma operação para encerrar o evento atual e voltar ao evento padrão. Ver [PU-37](../../../estado/estado.json).
 
 ## Master
 
