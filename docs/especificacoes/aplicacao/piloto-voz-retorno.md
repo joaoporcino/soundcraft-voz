@@ -2,12 +2,12 @@
 nome: "Piloto de voz no retorno"
 resumo: "Piloto incremental: leitura e controle de envio, captura, transcrição e ajuste de retorno por voz; acionamento e supressão de fala são avaliados durante o piloto."
 status: "em_construcao"
-ultima_alteracao: "2026-12-22"
+ultima_alteracao: "2026-12-23"
 links_referencia: ["../../estado/README.md", "../../arquitetura.md", "../integracoes/adapters/soundcraft-ui.md", "../integracoes/adapters/parakeet.md", "../../referencias/soundcraft-ui-biblioteca-7.0.3.md", "../../referencias/Manual.pdf"]
 ---
 ## Situação atual
 
-- Entregas: PILOTO-VOZ-CLI, PILOTO-CAPTURA-MULTICANAL-SIMULADA, PILOTO-DIAG-USB, PILOTO-DIAG-PEDAL, PILOTO-CONFIG, APP-COMPOSICAO, INTERFACE-CLI, MESA-CAPACIDADE, PILOTO-TRAVAS, TRANSCRICAO-PORTA, JEV-TRANSPORTE, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, PILOTO-CAPTURA-PEDAL, PILOTO-MUTE-FALA, PILOTO-REGISTRO, PILOTO-AVALIACAO-ENSAIO, PILOTO-PARAKEET-SIMULADO, PILOTO-ENSAIO-VISITA
+- Entregas: VOZ-LOOP-HARNESS, PILOTO-VOZ-CLI, PILOTO-CAPTURA-MULTICANAL-SIMULADA, PILOTO-DIAG-USB, PILOTO-DIAG-PEDAL, PILOTO-CONFIG, APP-COMPOSICAO, INTERFACE-CLI, MESA-CAPACIDADE, PILOTO-TRAVAS, TRANSCRICAO-PORTA, JEV-TRANSPORTE, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, PILOTO-CAPTURA-PEDAL, PILOTO-MUTE-FALA, PILOTO-REGISTRO, PILOTO-AVALIACAO-ENSAIO, PILOTO-PARAKEET-SIMULADO, PILOTO-ENSAIO-VISITA
 
 # Piloto de voz no retorno
 
@@ -118,6 +118,32 @@ O caso de uso monta o catálogo determinístico a partir da configuração e man
   "limitacoes": ["falha_provedor agrupa resposta inválida, opção fora do catálogo, prazo, HTTP e rede, como o transporte atual"]
 }
 ```
+
+### Transição para o loop do harness
+
+**Decisão do usuário (23/12/2026), contrato proposto:** a voz usa o [mesmo loop do texto](../harness-interpretacao.md#voz-e-texto-no-mesmo-loop). O catálogo da pessoa descrito acima é o comportamento em uso e será aposentado.
+
+| Hoje | No loop |
+| --- | --- |
+| Uma pergunta com uma opção por intenção e fonte. | Operação primeiro e argumentos depois, até `fim`. |
+| `aumentar_<canal>` e `diminuir_<canal>`. | `ajustar_nivel` com `destino`, `canal` e `variacao` ou `valor`. |
+| `mutar_<canal>` e `desmutar_<canal>`. | `definir_mute`, quando a sessão executar o mute de envio. |
+| `desfazer`. | `desfazer_ajuste`. |
+| `sem_comando` e `duvida`. | `fim` com plano vazio e `duvida`. |
+| Só o próprio AUX, por configuração. | Destinos e canais concedidos pela ACL. No M1, a ACL do músico concede o próprio AUX. |
+| Uma frase, uma ação, uma chamada. | Várias ações em ordem, 2N + 1 chamadas. |
+
+Para usar a ACL persistida, o evento precisa dos participantes e das concessões dos músicos, com o mesmo ID de pessoa da configuração do piloto (PU-21).
+
+**Impacto nas provas do M1 e ordem:**
+
+1. A visita de campo (leitura, verificação de eco e T5) não usa o Jev e segue o [roteiro](../../avaliacoes.md#sessão-de-leitura-e-t2-na-ui24r) sem mudança.
+2. A prova de voz da visita usa `comissionar-voz` com o catálogo atual, que continua o padrão. O loop entra ao lado, por seleção explícita, sem alterar argumentos nem resultado dos comandos do roteiro.
+3. Depois da visita, o loop vira o padrão de `testar-voz` e `comissionar-voz`. A prova passa a aceitar somente um plano de uma ação `ajustar_nivel` no AUX e canal autorizados com `variacao` +1.
+4. A bateria rotulada da PU-04 e o corpus passam a conferir operação e parâmetros. A bateria, o T8 e o T12 medem o loop, com latência e custo de todas as chamadas. Medições do catálogo atual não comprovam o loop.
+5. Com a equivalência demonstrada, saem o caso de uso, a composição e o adapter de escolha.
+
+As travas, o registro, o consentimento, a origem da captura e o descarte sem efeito continuam valendo. O registro do pedido passa a guardar o plano e cada resultado, sem transcrição.
 
 ### Integração simulada da frase à sessão
 

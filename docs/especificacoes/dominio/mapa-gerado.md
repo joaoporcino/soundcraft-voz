@@ -63,6 +63,7 @@ flowchart LR
     nf8706a479a42e027["modelo.harness_catalogo"]
     n633f233ed63384bd["modelo.harness_contexto"]
     n09dc3c6ecbb8c4a7["modelo.harness_pedido"]
+    n2c8bed2d85d45745["modelo.harness_projecao_loop"]
     n804e4f9972f09937["modelo.harness_resultado"]
     n9d0c703393521579["modelo.interface_captura_audio"]
     n9adb65af239f7526["modelo.interface_operacao_terminal"]
@@ -195,6 +196,8 @@ flowchart LR
   n633f233ed63384bd -. "entidade" .-> n152e31c909ef8efc
   n633f233ed63384bd -. "entidade" .-> n11e0677d59a7bd0d
   n09dc3c6ecbb8c4a7 -. "entidade" .-> n01e8aafa6d62d7db
+  n2c8bed2d85d45745 -. "entidade" .-> nf8706a479a42e027
+  n2c8bed2d85d45745 -. "entidade" .-> n633f233ed63384bd
   n9d0c703393521579 -. "entidade" .-> n6a9166d572a9d52a
   n9d0c703393521579 -. "entidade" .-> n6e4e45723985a85f
   n9d0c703393521579 -. "entidade" .-> n01e8aafa6d62d7db
@@ -303,6 +306,7 @@ flowchart LR
 | [modelo.harness_catalogo](../harness-interpretacao.md) | proposto | versao: texto<br>completude: enum<br>operacoes: lista de objeto<br>operacoes.id: texto<br>operacoes.descricao: texto<br>operacoes.parametros: lista de objeto<br>operacoes.parametros.nome: texto<br>operacoes.parametros.tipo: enum<br>operacoes.parametros.obrigatorio: booleano<br>operacoes.parametros.restricoes: objeto<br>operacoes.efeito: enum<br>operacoes.capacidade: texto ou nulo<br>operacoes.confirmacao: enum<br>operacoes.revisao_exigida: booleano |
 | [modelo.harness_contexto](../harness-interpretacao.md) | proposto | versao: texto<br>retrato_id: texto<br>gerado_em: data-hora<br>completude: enum<br>escopo: texto<br>entidades: lista de objeto<br>entidades.ref: referencia<br>entidades.ref.tipo: texto<br>entidades.ref.id: texto<br>entidades.ref.escopo: texto ou nulo<br>entidades.fonte: proveniencia<br>entidades.fonte.origem: enum<br>entidades.fonte.revisao: texto ou nulo<br>entidades.fonte.observado_em: data-hora ou nulo<br>entidades.atributos: objeto<br>entidades.relacoes: lista de referencia<br>entidades.relacoes.campo: texto<br>entidades.relacoes.alvo: referencia<br>entidades.relacoes.alvo.tipo: texto<br>entidades.relacoes.alvo.id: texto<br>entidades.relacoes.alvo.escopo: texto ou nulo<br>observacoes: lista de objeto<br>observacoes.alvo: referencia<br>observacoes.alvo.tipo: texto<br>observacoes.alvo.id: texto<br>observacoes.alvo.escopo: texto ou nulo<br>observacoes.propriedade: texto<br>observacoes.valor: valor JSON ou nulo<br>observacoes.estado: enum<br>observacoes.unidade: texto ou nulo<br>observacoes.fonte: proveniencia<br>observacoes.fonte.origem: enum<br>observacoes.fonte.revisao: texto ou nulo<br>observacoes.fonte.observado_em: data-hora ou nulo |
 | [modelo.harness_pedido](../harness-interpretacao.md) | proposto | versao: texto<br>pedido_id: texto<br>texto: texto<br>origem: enum<br>origem_voz: referencia ou nulo<br>origem_voz.tipo: texto<br>origem_voz.id: texto<br>origem_voz.escopo: texto ou nulo<br>provedor: texto<br>consentimento_id: texto<br>retrato_id: texto<br>catalogo_versao: texto |
+| [modelo.harness_projecao_loop](../harness-interpretacao.md) | proposto | pedido: texto<br>destinos: lista de objeto<br>destinos.id: texto<br>destinos.rotulo: texto<br>destinos.proprio: booleano<br>canais: lista de objeto<br>canais.id: texto<br>canais.rotulo: texto<br>permitidos: lista de objeto<br>permitidos.destino: texto<br>permitidos.canais: lista de texto<br>permitidos.operacoes: lista de texto<br>plano: lista de objeto<br>plano.posicao: inteiro<br>plano.operacao_id: texto<br>plano.parametros: objeto |
 | [modelo.harness_resultado](../harness-interpretacao.md) | proposto | versao: texto<br>pedido_id: texto<br>retrato_id: texto<br>catalogo_versao: texto<br>tipo: enum<br>acoes: lista de objeto<br>acoes.posicao: inteiro<br>acoes.operacao_id: texto<br>acoes.parametros: objeto<br>acoes.trecho: texto<br>esclarecimento: objeto ou nulo<br>esclarecimento.pergunta: texto<br>esclarecimento.opcoes: lista de referencia<br>esclarecimento.opcoes.tipo: texto<br>esclarecimento.opcoes.id: texto<br>esclarecimento.opcoes.escopo: texto ou nulo<br>erro: objeto ou nulo<br>erro.codigo: enum<br>erro.mensagem: texto |
 | [modelo.interface_captura_audio](../integracoes/capturador-audio.md) | proposto | capacidades: objeto<br>entrada: referencia a modelo.entrada_audio_sistema<br>canais: lista de referencias a modelo.canal_captura<br>formato: objeto<br>estado: enum |
 | [modelo.interface_operacao_terminal](../interfaces/indice.md) | proposto | tecnologia: texto<br>telaAtual: identificador de tela<br>contextoOperador: contexto confiavel ou desconhecido<br>estadoApresentacao: objeto<br>fronteiraOperacoes: dependencia de executor de operacoes autorizadas |

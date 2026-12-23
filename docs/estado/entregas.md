@@ -87,6 +87,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [LLM-PORTA](#llm-porta) | Porta comum de interpretação com provedores | simulado | proximo |
 | [LLM-PROVEDOR-REAL](#llm-provedor-real) | Configuração da conta Jev para uso real | proposto | proximo |
 | [RETORNO-TEXTO-ACL](#retorno-texto-acl) | Ajuste de retorno por texto com concessões | ci | proximo |
+| [VOZ-LOOP-HARNESS](#voz-loop-harness) | Voz no mesmo loop do texto, com operações genéricas e contexto pela ACL | contrato | proximo |
 
 ### Área voz
 
@@ -1000,7 +1001,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - O ensaio usa até dois ajustes absolutos. A seleção de conjunto exige suporte a Noul. O envio externo depende da projeção autorizada e do controle de gasto na conta.
 - **Critério de promoção:** Ensaio autorizado com o Jev (PU-04).
-- **Próximo passo:** Ampliar o ensaio de uma frase para um corpus fictício rotulado, incluindo ambiguidades, omissões e calibração de confiança, em execução Jev autorizada (PU-04).
+- **Próximo passo:** Ampliar o ensaio de uma frase para um corpus fictício rotulado, incluindo ambiguidades, omissões e calibração de confiança, em execução Jev autorizada (PU-04). Generalizar o laço para parâmetros por operação (E1 de VOZ-LOOP-HARNESS), com o texto inalterado.
 
 ### JEV-RETORNO-EXPERIMENTAL
 
@@ -1085,6 +1086,17 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Sessão local supervisionada com arquivo de concessões e configuração do piloto. O modo singular aceita um ajuste absoluto com rótulos aprovados. O loop de duas ações usa exclusivamente HTTP e mesa em loopback.
 - **Critério de promoção:** Ensaio autorizado com o Jev (PU-04).
 - **Próximo passo:** Revisar a projeção para um ensaio autorizado (PU-04).
+
+### VOZ-LOOP-HARNESS
+
+- **Título:** Voz no mesmo loop do texto, com operações genéricas e contexto pela ACL
+- **Nível/andamento:** contrato / proximo
+- **Depende de:** JEV-CHOICE-ACOES, HARNESS-FILA, PILOTO-VOZ-CLI
+- **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness
+- **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md), [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md)
+- **Evidências:**
+  - 2026-12-23 — documental: Decisões do usuário: voz no loop do harness com operações genéricas, identidade pelo vínculo da entrada de áudio, escopo pela ACL e master exclusiva do operador de mesa (`docs/especificacoes/harness-interpretacao.md`)
+- **Próximo passo:** Implementar em etapas, com transporte e mesa simulados. E1 laço genérico: src/harness/planejar-retorno-texto.js passa a tratar parametros por operação e src/integracoes/adapters/jev-retorno-texto.js os devolve; testes test/harness/planejar-acoes.test.js (novo) e test/interfaces/cli-retorno-texto-acl-e2e.test.js; aceite: texto com o mesmo comportamento, argumentos genéricos, fim, duvida, limite e repetição cobertos. E2 operações ajustar_nivel, definir_mute e desfazer_ajuste: src/aplicacao/catalogo-operacoes-mesa.js, executor-operacoes-mesa.js e src/harness/projetar-catalogo.js, com mesa simulada; testes em test/aplicacao e test/harness; aceite: exatamente um entre variacao e valor, permissão por destino, saida principal avaliada como canal, dirigente e músico negados na master sem escrita. E3 projeção pela ACL: novo módulo de composição em src/aplicacao e política de contexto em src/harness; testes com os perfis de src/aplicacao/perfis-iniciais.js sobre banco temporário; aceite: músico vê só o próprio AUX, operador vê auxiliares e master, nenhum rótulo ou ID não concedido sai. E4 adapter Jev genérico (depende de E1 a E3): novo src/integracoes/adapters/jev-interpretacao.js e porta de interpretação com catálogo, autorização de envio e registro de uso; testes com transporte falso; aceite: corpos conforme a tabela de perguntas, par não permitido e resposta inválida viram duvida ou recusa, uma tentativa por chamada. E5 voz ao lado do catálogo atual (depende de E4): composicao-teste-voz-piloto.js e testar-voz-piloto.js com seleção explícita do loop, ator pelo vínculo da via e ACL persistida; testes em loopback; aceite: ajuste e desfazer simulados, via sem vínculo sem chamada, padrão atual inalterado e comissionar-voz intocado. E6 sessão real (depois da visita): casos-de-uso/mesa/sessao-retorno.js aceita variação relativa e desfazer despachados pelo catálogo; testes de sessão e controle e2e; aceite: travas, cota e entrega incerta sem reenvio no caminho real. E7 virada (depois da visita, de E5, E6 e da bateria da PU-04): loop como padrão de testar-voz e comissionar-voz (um plano de uma ação +1), texto em ajustar_nivel, corpus test/fixtures/piloto-jev-corpus.json por operação e parâmetros, roteiro de docs/avaliacoes.md e remoção de escolher-comando-pessoa.js, composicao-escolha-comando-jev.js, jev-escolha-comando.js e da exposição harness de nivel_envio e mute_contribuicoes_mesa; aceite: nenhuma referência ao catálogo antigo e suíte verde. Decisões: PU-28 a PU-31, PU-04, PU-12, PU-19, PU-21 e PU-27.
 
 ### CAPTURA-AUDIO
 
@@ -1194,7 +1206,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - A composição usa jev-latest. A bateria da rota integrada com provedor real precisa de autorização e versão registrada (PU-04).
 - **Critério de promoção:** Validar a bateria rotulada no Jev real com autorização (PU-04). Confirmar capacidade e escala no fluxo supervisionado de controle e registro (PU-01, PU-12).
-- **Próximo passo:** Executar a bateria rotulada já validada com transporte simulado quando houver autorização para o Jev real (PU-04). Para a sessão supervisionada, confirmar capacidade e escala da mesa (PU-01, PU-12).
+- **Próximo passo:** Executar a bateria rotulada já validada com transporte simulado quando houver autorização para o Jev real (PU-04). Para a sessão supervisionada, confirmar capacidade e escala da mesa (PU-01, PU-12). Manter o catálogo atual até a virada (E7 de VOZ-LOOP-HARNESS), sem novas opções por intenção e fonte.
 
 ### PILOTO-PARAKEET-SIMULADO
 
@@ -1259,7 +1271,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - A CLI captura um trecho por invocação e lê os vínculos do arquivo local do piloto.
 - **Critério de promoção:** Confirmar a suíte com o novo comando no CI em Windows e Linux.
-- **Próximo passo:** Executar uma prova de voz em bancada com o par, firmware e valores autorizados, correlacionando escolha Jev, efeito e restauração (PU-01, PU-04, PU-19, PU-21).
+- **Próximo passo:** Executar uma prova de voz em bancada com o par, firmware e valores autorizados, correlacionando escolha Jev, efeito e restauração (PU-01, PU-04, PU-19, PU-21). Manter comissionar-voz para a visita; o loop entra ao lado por seleção explícita (E5 de VOZ-LOOP-HARNESS, PU-31).
 
 ### TRANSCRICAO-MOTOR-REAL
 
