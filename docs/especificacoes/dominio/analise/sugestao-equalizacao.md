@@ -11,7 +11,7 @@ links_referencia: ["../../../referencias/pesquisa-eq-assistida.md", "../mesa/pro
 
 # Sugestão de EQ por curva-alvo
 
-A regra pura está em [sugestao-equalizacao.js](../../../../src/dominio/analise/sugestao-equalizacao.js). Ela recebe o espectro já calculado e devolve dados. Não lê áudio, não escolhe canal e não escreve na mesa. Ainda não há porta de análise, adapter, worker nem consumidor.
+A regra pura está em [sugestao-equalizacao.js](../../../../src/dominio/analise/sugestao-equalizacao.js). Ela recebe o espectro já calculado e devolve dados. Não lê áudio, não escolhe canal e não escreve na mesa. A [porta de análise](../../integracoes/analisador-espectral.md) mede um WAV local e entrega a medição neste formato. Ainda não há caso de uso nem consumidor.
 
 ## Entrada
 
