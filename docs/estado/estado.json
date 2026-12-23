@@ -10414,7 +10414,8 @@
         "docs/especificacoes/harness-interpretacao.md",
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/integracoes/adapters/jev.md",
-        "docs/especificacoes/dominio/acesso/gestao-acesso.md"
+        "docs/especificacoes/dominio/acesso/gestao-acesso.md",
+        "docs/especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md"
       ],
       "evidencias": [
         {
@@ -10446,10 +10447,16 @@
           "data": "2026-12-23",
           "descricao": "E4 em simulação: porta pela ACL e adapter Jev genérico com transporte falso: corpos das perguntas por operação, plano em IDs opacos sobre a projeção real do músico, par não permitido em dúvida, resposta inválida recusada, uma tentativa por chamada, recusas de autorização e contexto sem chamada e registro de uso; nenhuma chamada ao provedor",
           "ref": "test/integracoes/porta-jev-interpretacao.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "E5 em simulação: teste de voz pelo laço com ACL persistida, porta, preflight, fila e executor, transporte Jev falso e mesa Ui simulada: ajuste, mute e desfazer com destino e valor conferidos, via sem vínculo e pessoa sem concessão sem chamada, dúvida, resposta inválida e revogação sem escrita, perda de confirmação com uma única emissão e comissionar-voz sem o laço; nenhuma chamada ao provedor",
+          "ref": "test/integracoes/voz-laco-piloto-e2e.test.js"
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
-      "proximo_passo": "E1 a E4 implementadas em simulação; seguir com E5, com transporte e mesa simulados. E2 operações ajustar_nivel, definir_mute e desfazer_ajuste: src/aplicacao/catalogo-operacoes-mesa.js, executor-operacoes-mesa.js e src/harness/projetar-catalogo.js, com mesa simulada; testes em test/aplicacao e test/harness; aceite: exatamente um entre variacao e valor, permissão por destino, saida principal avaliada como canal, dirigente e músico negados na master sem escrita. E5 voz ao lado do catálogo atual (depende de E4, já feita): composicao-teste-voz-piloto.js e testar-voz-piloto.js com seleção explícita do loop, ator pelo vínculo da via e ACL persistida; testes em loopback; aceite: ajuste e desfazer simulados, via sem vínculo sem chamada, padrão atual inalterado e comissionar-voz intocado. E6 sessão real (depois da visita): casos-de-uso/mesa/sessao-retorno.js aceita variação relativa e desfazer despachados pelo catálogo; testes de sessão e controle e2e; aceite: travas, cota e entrega incerta sem reenvio no caminho real. E7 virada (depois da visita, de E5, E6 e da bateria da PU-04): loop como padrão de testar-voz e comissionar-voz (um plano de uma ação +1), texto em ajustar_nivel, corpus test/fixtures/piloto-jev-corpus.json por operação e parâmetros, roteiro de docs/avaliacoes.md e remoção de escolher-comando-pessoa.js, composicao-escolha-comando-jev.js, jev-escolha-comando.js e da exposição harness de nivel_envio e mute_contribuicoes_mesa; aceite: nenhuma referência ao catálogo antigo e suíte verde. Decisões: PU-28 a PU-31, PU-04, PU-12, PU-19, PU-21 e PU-27. Os cadastros por voz (VOZ-CADASTROS) e o evento padrão sem evento definido (VOZ-EVENTO-PADRAO) reaproveitam E1, E3, E4 e E5.",
+      "proximo_passo": "E1 a E5 implementadas em simulação; seguir com E6, depois da visita. E2 operações ajustar_nivel, definir_mute e desfazer_ajuste: src/aplicacao/catalogo-operacoes-mesa.js, executor-operacoes-mesa.js e src/harness/projetar-catalogo.js, com mesa simulada; testes em test/aplicacao e test/harness; aceite: exatamente um entre variacao e valor, permissão por destino, saida principal avaliada como canal, dirigente e músico negados na master sem escrita. E6 sessão real (depois da visita): casos-de-uso/mesa/sessao-retorno.js aceita variação relativa e desfazer despachados pelo catálogo; testes de sessão e controle e2e; aceite: travas, cota e entrega incerta sem reenvio no caminho real. E7 virada (depois da visita, de E5, E6 e da bateria da PU-04): loop como padrão de testar-voz e comissionar-voz (um plano de uma ação +1), texto em ajustar_nivel, corpus test/fixtures/piloto-jev-corpus.json por operação e parâmetros, roteiro de docs/avaliacoes.md e remoção de escolher-comando-pessoa.js, composicao-escolha-comando-jev.js, jev-escolha-comando.js e da exposição harness de nivel_envio e mute_contribuicoes_mesa; aceite: nenhuma referência ao catálogo antigo e suíte verde. Decisões: PU-28 a PU-31, PU-04, PU-12, PU-19, PU-21 e PU-27. Os cadastros por voz (VOZ-CADASTROS) e o evento padrão sem evento definido (VOZ-EVENTO-PADRAO) reaproveitam E1, E3, E4 e E5.",
       "pendencias_usuario": [
         "PU-04",
         "PU-12",
@@ -10468,20 +10475,23 @@
         "test/aplicacao/composicao-contexto-acl.test.js",
         "test/harness/projetar-contexto-acl.test.js",
         "test/integracoes/adapters/jev-interpretacao.test.js",
-        "test/integracoes/porta-jev-interpretacao.test.js"
+        "test/integracoes/porta-jev-interpretacao.test.js",
+        "test/integracoes/voz-laco-piloto-e2e.test.js"
       ],
       "limitacoes": [
-        "Somente as etapas E1 a E4; o nível permanece contrato até a voz ter o loop",
+        "Somente as etapas E1 a E5, em simulação; o nível permanece contrato até a voz ter o loop na sessão real",
         "Sem passo máximo, teto, cota nem passo padrão (PU-28 e PU-29)",
-        "A porta de mesa em pontos sobre o simulador existe só no teste; nenhum executável a compõe",
         "Mute de AUX sem adapter: a porta de teste usa a fachada da biblioteca",
         "O desfazer vive na memória do processo",
         "O código da E2 é rastreado nas entregas donas dos arquivos: INTERFACE-DISPATCH, EXECUTOR-MUTE-ENVIO, HARNESS-FILA, MESA-FADER-ENVIO-SIMULADO e INTERFACE-CLI",
         "O código da E1 é rastreado nas entregas donas dos arquivos: JEV-CHOICE-ACOES e RETORNO-TEXTO-ACL",
         "A E1 recebe o limite de ações e a regra entre parâmetros por injeção (PU-30); só o texto compõe o laço, com duas ações e sem regra,; o texto segue no adapter específico do nível absoluto",
-        "A projeção não filtra canal em uso (PU-31), capacidade da mesa nem sessão; nenhum executável a compõe e não há envio ao provedor",
-        "A porta pela ACL e o adapter genérico não são compostos por nenhum executável e só rodaram com transporte falso; revalidação, autorização de envio e gravação do registro de uso são injetadas e a composição é da E5",
-        "O passo sem quantidade (PU-28) e a confiança mínima (PU-30) são parâmetros do adapter sem valor padrão; prazo por rodada, limite de bytes e máximo de ações são injetados"
+        "O passo sem quantidade (PU-28) e a confiança mínima (PU-30) são parâmetros do adapter sem valor padrão; prazo por rodada, limite de bytes e máximo de ações são injetados",
+        "A porta de mesa em pontos sobre o simulador existe só em test/fixtures; nenhum executável a compõe",
+        "A projeção não filtra capacidade da mesa nem sessão e não há envio ao provedor real; no teste de voz os canais em uso são as fontes da configuração (PU-31)",
+        "O laço da voz é selecionado só pela composição, sem argumento de CLI; limites, passo, confiança e registro de uso são injetados",
+        "O caminho da voz pelo laço não aplica passo máximo, teto nem cota e o histórico não guarda o plano nem o resultado por ação",
+        "A composição do laço da voz fica em composicao-teste-voz-piloto.js, rastreada na entrega PILOTO-VOZ-CLI"
       ],
       "rastreabilidade": [
         {
@@ -10591,13 +10601,49 @@
               "cenario": "incerteza, falta de número e par não permitido viram duvida"
             }
           ]
+        },
+        {
+          "id": "E5-VOZ-PELO-LACO",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md#fluxo",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.js",
+            "src/aplicacao/casos-de-uso/voz/apoio/lote-do-laco.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/voz-laco-piloto-e2e.test.js",
+              "cenario": "o pedido da via vinculada ajusta e desfaz no próprio AUX, sem dados locais no envio"
+            },
+            {
+              "arquivo": "test/integracoes/voz-laco-piloto-e2e.test.js",
+              "cenario": "duas ações do plano executam na ordem"
+            },
+            {
+              "arquivo": "test/integracoes/voz-laco-piloto-e2e.test.js",
+              "cenario": "via sem vínculo, falta de autorização e pessoa sem concessão não chamam o Jev nem a mesa"
+            },
+            {
+              "arquivo": "test/integracoes/voz-laco-piloto-e2e.test.js",
+              "cenario": "dúvida, resposta inválida, comentário e revogação durante a interpretação não escrevem"
+            },
+            {
+              "arquivo": "test/integracoes/voz-laco-piloto-e2e.test.js",
+              "cenario": "perda de confirmação interrompe o plano com uma única emissão"
+            },
+            {
+              "arquivo": "test/integracoes/voz-laco-piloto-e2e.test.js",
+              "cenario": "comissionar-voz ignora o laço e mantém o catálogo da pessoa"
+            }
+          ]
         }
       ],
       "codigo": [
         "src/aplicacao/composicao-contexto-acl.js",
         "src/harness/projetar-contexto-acl.js",
         "src/harness/porta-interpretacao-acl.js",
-        "src/integracoes/adapters/jev-interpretacao.js"
+        "src/integracoes/adapters/jev-interpretacao.js",
+        "src/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.js",
+        "src/aplicacao/casos-de-uso/voz/apoio/lote-do-laco.js"
       ]
     },
     {
