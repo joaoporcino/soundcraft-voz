@@ -3,6 +3,9 @@ import { Linter } from "eslint";
 const SETTERS = new Set([
   "setFaderLevel", "setFaderLevelDB", "setMute", "setSolo", "setPan", "setGain",
   "mute", "unmute", "toggleMute", "changeFaderLevel", "fadeTo", "fadeToDB", "setPost", "setPostProc",
+  "setThreshold", "setAttack", "setHold", "setRelease", "setDepth", "setRatio", "setOutputGain", "setSoftKnee",
+  "setAutoGain", "setBypass", "setEnabled", "setTone", "setFrequency", "setSlope", "setQ", "setGainDB",
+  "setInvert", "setInvertL", "setInvertR",
 ]);
 const QUADRO_ESCRITA = /^(3:::SET[DS])\^/;
 const MODULO_SOUNDCRAFT = /(?:^|[\\/])soundcraft-ui-[^\\/]+/;

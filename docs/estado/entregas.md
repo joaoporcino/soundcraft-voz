@@ -38,7 +38,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [SOUNDCRAFT-OBSERVACOES](#soundcraft-observacoes) | Observação de mute e fader recebidos com geração de conexão | fisico | proximo |
 | [SOUNDCRAFT-PAN](#soundcraft-pan) | Pan de canal e de envio AUX | proposto | pausado |
 | [SOUNDCRAFT-PONTOS-ENVIO](#soundcraft-pontos-envio) | Pré/pós-fader e pré/pós-processamento de envio AUX | ci | pausado |
-| [SOUNDCRAFT-PROCESSAMENTOS](#soundcraft-processamentos) | EQ, filtros, gate e compressor | simulado | pausado |
+| [SOUNDCRAFT-PROCESSAMENTOS](#soundcraft-processamentos) | EQ, filtros, gate, compressor e demais processamentos | simulado | pausado |
 | [SOUNDCRAFT-TOPOLOGIA](#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | ci | pausado |
 
 ### Área acesso
@@ -558,20 +558,22 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 ### SOUNDCRAFT-PROCESSAMENTOS
 
-- **Título:** EQ, filtros, gate e compressor
+- **Título:** EQ, filtros, gate, compressor e demais processamentos
 - **Nível/andamento:** simulado / pausado
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/dominio/mesa/processamentos/equalizador.md](../especificacoes/dominio/mesa/processamentos/equalizador.md), [docs/especificacoes/dominio/mesa/processamentos/gate.md](../especificacoes/dominio/mesa/processamentos/gate.md), [docs/especificacoes/dominio/mesa/processamentos/compressor.md](../especificacoes/dominio/mesa/processamentos/compressor.md)
-- **Código:** [src/integracoes/adapters/soundcraft-ui-processamentos.js](../../src/integracoes/adapters/soundcraft-ui-processamentos.js)
-- **Testes:** [test/integracoes/adapters/soundcraft-ui-processamentos.test.js](../../test/integracoes/adapters/soundcraft-ui-processamentos.test.js)
-- **Critérios rastreados:** [CONVERSAO-EQ-FILTROS](../especificacoes/integracoes/adapters/soundcraft-ui.md#equalizador-param%C3%A9trico-e-filtros), [RECUSA-CONVERSAO](../especificacoes/integracoes/adapters/soundcraft-ui.md#convers%C3%A3o-para-valor-normalizado)
+- **Código:** [src/integracoes/adapters/soundcraft-ui-processamentos.js](../../src/integracoes/adapters/soundcraft-ui-processamentos.js), [src/integracoes/adapters/soundcraft-ui-processamento-escrita.js](../../src/integracoes/adapters/soundcraft-ui-processamento-escrita.js)
+- **Testes:** [test/integracoes/adapters/soundcraft-ui-processamentos.test.js](../../test/integracoes/adapters/soundcraft-ui-processamentos.test.js), [test/integracoes/adapters/soundcraft-ui-processamento-escrita.test.js](../../test/integracoes/adapters/soundcraft-ui-processamento-escrita.test.js)
+- **Critérios rastreados:** [CONVERSAO-EQ-FILTROS](../especificacoes/integracoes/adapters/soundcraft-ui.md#equalizador-param%C3%A9trico-e-filtros), [RECUSA-CONVERSAO](../especificacoes/integracoes/adapters/soundcraft-ui.md#convers%C3%A3o-para-valor-normalizado), [CONVERSAO-PROCESSAMENTOS](../especificacoes/integracoes/adapters/soundcraft-ui.md#gate), [ESCRITA-PROCESSAMENTO-DESTINO-E-VALOR](../especificacoes/integracoes/adapters/soundcraft-ui.md#escrita-de-processamento), [ESCRITA-PROCESSAMENTO-RECUSA](../especificacoes/integracoes/adapters/soundcraft-ui.md#escrita-de-processamento)
 - **Evidências:**
   - **PROCESSAMENTOS-CONVERSAO-LOCAL** · 2026-12-23 — teste_local: node --test da conversão pura de EQ paramétrico, HPF e LPF: extremos, recusas e valores padrão da fixture de estado. Sem mesa física e sem emissão de comando.
+  - **PROCESSAMENTOS-ESCRITA-SIMULADA** · 2026-12-23 — teste_local: node --test das conversões de gate, compressor, de-esser, GEQ, DigiTech e inversão e do adapter de escrita com o fork b644662 contra a mesa simulada: destino e valor de cada SETD, extremos, par vinculado e recusas sem chamada. Sem mesa física.
 - **Limitações:**
-  - Conversão somente para EQ paramétrico, HPF e LPF dos canais, documentada pelo fork empacotado; não conferida no firmware de uma mesa física
-  - Gate, compressor, de-esser, DigiTech, GEQ, AFS e filtros das saídas sem mapeamento normalizado confirmado
-  - Sem leitura tipada, escrita na mesa nem operação no catálogo
-- **Critério de promoção:** Aprovar a suíte no CI em Windows e Linux para subir a ci; para fisico, conferir em mesa autorizada os valores exibidos para frequência, Q, ganho e inclinação convertidos, com restauração observada
-- **Próximo passo:** Obter fonte ou medição autorizada das curvas de gate e compressor antes de especificar sua conversão e qualquer operação de escrita
+  - Escalas e semânticas vêm das funções da interface web oficial no fork b644662; nenhuma foi conferida no firmware ou no áudio de uma mesa física
+  - Sem mapeamento confirmado: HPF e LPF das saídas, gain, level, amp e cab do DigiTech, gate do master, gate.enabled, dyn.gain, m.dyn.*.hold, AFS, eq.b5 e eq.easy
+  - O adapter de escrita não resolve vínculos estéreo nem concede ACL. A conexão do fork pode resolver antes do estado inicial, e um vínculo ainda desconhecido leva a escrever só em um lado
+  - Sem leitura tipada, operação no catálogo, composição ou exposição ao harness e à voz
+- **Critério de promoção:** Aprovar a suíte no CI em Windows e Linux para subir a ci; para fisico, conferir em mesa autorizada o valor exibido para cada campo escrito, com restauração observada
+- **Próximo passo:** Compor o adapter de escrita com resolução de destino, escopo e ACL e especificar a operação no catálogo; conferir as escalas em mesa autorizada
 
 ### SOUNDCRAFT-TOPOLOGIA
 
