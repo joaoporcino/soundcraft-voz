@@ -191,6 +191,7 @@ Operar os cadastros administrativos pelas telas TUI-01 a TUI-05 (início, pessoa
 | [INFRA-ESTADO](estado/entregas.md#infra-estado) | Verificador de estado e vistas geradas | ci |  |
 | [INFRA-GOVERNANCA](estado/entregas.md#infra-governanca) | Governança dos quatro pilares no CI e no desenvolvimento com agentes | proposto | INFRA-CI, INFRA-ADERENCIA, INFRA-FRONTEIRAS |
 | [INSTALACAO-VINCULO-ENTRADA](estado/entregas.md#instalacao-vinculo-entrada) | Vínculo de equipamento com a entrada da mesa na CLI e no terminal | simulado | CADASTRO-INSTALACAO-JSON, GESTAO-CADASTROS-CLI, MESA-PATCH-CADASTRO, INTERFACE-TUI |
+| [ORGANIZACAO-APLICACAO](estado/entregas.md#organizacao-aplicacao) | Organização da camada de aplicação em módulos verificados | simulado | INFRA-FRONTEIRAS, INFRA-CI |
 | [SOUNDCRAFT-CONEXAO](estado/entregas.md#soundcraft-conexao) | Cancelamento e encerramento da conexão no fork | contrato | SOUNDCRAFT-FORK-EMPACOTAMENTO |
 | [VOZ-CADASTROS](estado/entregas.md#voz-cadastros) | Cadastros, vínculos e eventos por voz no loop do Jev | proposto | INSTALACAO-VINCULO-ENTRADA, VOZ-EVENTO-PADRAO, VOZ-LOOP-HARNESS, PILOTO-REGISTRO |
 | [VOZ-EVENTO-PADRAO](estado/entregas.md#voz-evento-padrao) | Evento padrão sem evento definido: todos os canais como operador de mesa | contrato | ACL-CONCESSOES, VOZ-LOOP-HARNESS |

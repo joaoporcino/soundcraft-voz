@@ -3210,7 +3210,8 @@
         "docs/especificacoes/aplicacao/casos-uso-mesa.md",
         "docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md",
         "docs/especificacoes/aplicacao/executor-operacoes.md",
-        "docs/especificacoes/interfaces/cli/especificacao.md"
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/aplicacao/casos/mesa/definir-mute-contribuicao.md"
       ],
       "codigo": [
         "src/aplicacao/casos-de-uso/mesa/definir-mute-contribuicao.js"
@@ -6905,6 +6906,19 @@
             {
               "arquivo": "test/scripts/verificar-evidencia-ci.test.js",
               "cenario": "agregado exige quatro jobs com sucesso explícito na tentativa atual"
+            }
+          ]
+        },
+        {
+          "id": "COMANDOS-DE-ORGANIZACAO",
+          "secao": "docs/especificacoes/infra/aderencia.md#organização-da-camada-de-aplicação",
+          "codigo": [
+            "package.json"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/qualidade.test.js",
+              "cenario": "qualidade encaminha o modo CI somente à execução única e completa da aderência"
             }
           ]
         }
@@ -10652,6 +10666,161 @@
           "ref": "docs/especificacoes/dominio/eventos/calendario.md"
         }
       ]
+    },
+    {
+      "id": "ORGANIZACAO-APLICACAO",
+      "titulo": "Organização da camada de aplicação em módulos verificados",
+      "area": "infra",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "depende_de": [
+        "INFRA-FRONTEIRAS",
+        "INFRA-CI"
+      ],
+      "spec": [
+        "docs/arquitetura.md",
+        "docs/especificacoes/infra/aderencia.md",
+        "docs/especificacoes/aplicacao/casos/MODELO.md"
+      ],
+      "codigo": [
+        "scripts/modulos-aplicacao.cjs",
+        "scripts/verificar-organizacao.cjs",
+        ".dependency-cruiser.cjs",
+        ".dependency-cruiser-known-violations.json",
+        "package-lock.json"
+      ],
+      "testes": [
+        "test/scripts/verificar-organizacao.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "GRAFO-DE-MODULOS",
+          "secao": "docs/especificacoes/infra/aderencia.md#grafo-de-módulos-e-escrita-indireta",
+          "codigo": [
+            ".dependency-cruiser.cjs",
+            "scripts/modulos-aplicacao.cjs"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "grafo do projeto recusa ciclo, acesso fora do index, módulo não declarado e escrita indireta"
+            },
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "a regra de escrita do grafo cobre os mesmos adapters de ESCRITA_MESA"
+            }
+          ]
+        },
+        {
+          "id": "RAIZ-CONGELADA",
+          "secao": "docs/especificacoes/infra/aderencia.md#raiz-congelada-e-composição",
+          "codigo": [
+            "scripts/verificar-organizacao.cjs",
+            "scripts/modulos-aplicacao.cjs"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "raiz congelada recusa arquivo novo solto, módulo não declarado e item obsoleto"
+            },
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "organização aceita módulo, operações, solto listado e caso de uso documentado"
+            },
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "arquivo novo solto falha mesmo sem a lista de base crescer"
+            }
+          ]
+        },
+        {
+          "id": "COMPOSICAO-SEM-REEXPORTACAO",
+          "secao": "docs/especificacoes/infra/aderencia.md#raiz-congelada-e-composição",
+          "codigo": [
+            "scripts/verificar-organizacao.cjs"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "composição recusa reexportação nas duas localizações"
+            }
+          ]
+        },
+        {
+          "id": "PROFUNDIDADE-DA-CADEIA",
+          "secao": "docs/especificacoes/infra/aderencia.md#profundidade-da-cadeia",
+          "codigo": [
+            "scripts/verificar-organizacao.cjs",
+            "scripts/modulos-aplicacao.cjs"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "cadeia de três casos de uso passa e a de quatro é erro, sem contar index e apoio"
+            }
+          ]
+        },
+        {
+          "id": "DOCUMENTO-POR-CASO",
+          "secao": "docs/especificacoes/infra/aderencia.md#documento-por-caso-de-uso",
+          "codigo": [
+            "scripts/verificar-organizacao.cjs",
+            "scripts/modulos-aplicacao.cjs"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "cada caso de uso exige documento completo, ligado ao código, e documento sem código é erro"
+            }
+          ]
+        },
+        {
+          "id": "LINHAS-DE-BASE-SO-DIMINUEM",
+          "secao": "docs/especificacoes/infra/aderencia.md#linhas-de-base",
+          "codigo": [
+            "scripts/verificar-organizacao.cjs",
+            "scripts/modulos-aplicacao.cjs",
+            ".dependency-cruiser-known-violations.json"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "linhas de base que cresceram desde o ancestral comum são recusadas e as que diminuem passam"
+            },
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "violação conhecida que deixou de existir precisa sair da linha de base"
+            }
+          ]
+        },
+        {
+          "id": "DEPENDENCIA-DO-GRAFO",
+          "secao": "docs/especificacoes/infra/aderencia.md#organização-da-camada-de-aplicação",
+          "codigo": [
+            "package-lock.json"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "grafo do projeto recusa ciclo, acesso fora do index, módulo não declarado e escrita indireta"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Arquivos falsos com violações plantadas recusaram solto novo, reexportação, cadeia de 4, documento ausente e linha de base que cresceu. No código atual, organizacao:check passou com 31 violações conhecidas, 44 arquivos soltos e 13 casos de uso sem documento.",
+          "ref": "test/scripts/verificar-organizacao.test.js"
+        }
+      ],
+      "limitacoes": [
+        "A verificação é estática: chamada por porta injetada não entra na profundidade, e função que só repassa a chamada na composição fica para a revisão.",
+        "Nenhum arquivo foi movido. As violações existentes seguem em linha de base."
+      ],
+      "criterio_promocao": "Observar o check obrigatório verde em Windows e Ubuntu com organizacao:check na revisão integrada.",
+      "proximo_passo": "Migrar em lotes, um por vez. (1) Integrar os PRs 52 e 49 e a remoção dos protótipos, retirando de SOLTOS o que sair. (2) No PR 50, levar as composições novas para src/composicao/ sem reexportação. (3) No PR 53, documentar consultar-evento-atual e retirar recuperar-ultimo-evento de SEM_DOCUMENTO; o PR 51 não toca código. (4) Mover os composicao-* para src/composicao/. (5) Mover cadastrar-patch-observado, acesso-campos e acesso-concessoes, com index.js e documento. (6) Instalação, eventos e o restante de acesso, depois do PR 53. (7) Injetar a sessão em nivel-envio e o harness em retorno-texto-acl, zerando a escrita indireta. (8) Criar operacoes/ e extrair os casos de equipamentos e pessoas. (9) Revisar o piloto de voz depois da visita e da E7."
     }
   ],
   "pendencias": [

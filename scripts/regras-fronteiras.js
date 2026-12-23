@@ -17,6 +17,7 @@ export const CAMADAS = [
   { prefixo: "harness/", nome: "do harness", permite: ["harness/", "dominio/"], nativos: true, pacotes: false },
   { prefixo: "integracoes/", nome: "de integrações", proibe: ["aplicacao/", "harness/", "interfaces/"], nativos: true, pacotes: true },
   { prefixo: "aplicacao/composicao-", nome: "de composição", proibe: ["interfaces/"], nativos: true, pacotes: true },
+  { prefixo: "composicao/", nome: "de composição", proibe: ["interfaces/"], nativos: true, pacotes: true },
   { prefixo: "aplicacao/", nome: "de aplicação", proibe: ["integracoes/", "interfaces/"], nativos: true, pacotes: false },
   { prefixo: "interfaces/tui/", nome: "de telas do terminal", permite: ["interfaces/tui/"], nativos: false, pacotes: ["ink", "react"] },
   { prefixo: "interfaces/", nome: "de interfaces", proibe: [], nativos: true, pacotes: true },
@@ -65,6 +66,8 @@ export const PROCESSOS_EXTERNOS = [{
 }];
 
 const COMPOSICAO = "aplicacao/composicao-";
+/** Destino da composição e, até a migração terminar, os arquivos composicao-* dentro da aplicação. */
+const PREFIXOS_COMPOSICAO = ["composicao/", COMPOSICAO];
 
 const camadaDe = (caminho) => CAMADAS.find(({ prefixo }) => caminho.startsWith(prefixo));
 /** Camada aplicada à origem: módulo não classificado segue a regra da composição. */
@@ -84,7 +87,8 @@ export const dependenciasEntreCamadas = {
     const origem = relativo(caminhoOrigem);
     if (origem.startsWith("..") || isAbsolute(origem)) return {};
     const camada = camadaDaOrigem(origem);
-    const podeEscrever = ESCRITA_MESA.includes(origem) || origem.startsWith(COMPOSICAO);
+    const podeEscrever = ESCRITA_MESA.includes(origem)
+      || PREFIXOS_COMPOSICAO.some((prefixo) => origem.startsWith(prefixo));
     const excecoes = new Set(EXCECOES.filter(({ arquivo }) => arquivo === origem).map(({ importa }) => importa));
 
     /** Regra violada pelo import, ou null quando permitido. */

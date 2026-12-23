@@ -58,6 +58,7 @@ test("lint aceita as dependências previstas fora do domínio e dos casos de uso
   assert.deepEqual(await erros(integracao, 'export * from "rxjs"; export * from "../dominio/mesa/envio.js"; export * from "./adapters/jev-transporte.js"'), []);
   assert.deepEqual(await erros(aplicacao, 'import { randomUUID } from "node:crypto"; export * from "../harness/retorno-texto.js"; export * from "./casos-de-uso/mesa/definir-mute-contribuicao.js"; export { randomUUID }'), []);
   assert.deepEqual(await erros(composicao, 'export * from "../integracoes/configuracao-piloto.js"; export * from "rxjs"'), []);
+  assert.deepEqual(await erros("src/composicao/fixture.js", 'export * from "../integracoes/adapters/soundcraft-ui-mute.js"'), []);
   assert.deepEqual(await erros(interfaceCli, 'export * from "../aplicacao/casos-de-uso/mesa/sessao-retorno.js"; export * from "../integracoes/banco-local-sqlite.js"'), []);
 });
 
