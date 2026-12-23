@@ -1,4 +1,10 @@
 #!/usr/bin/env node
-import { iniciarCli } from "./cli-leitura.js";
+const argv = process.argv.slice(2);
 
-await iniciarCli(process.argv.slice(2), { nomePublico: true });
+if (argv[0] === "tui") {
+  const { iniciarTui } = await import("./tui-entrada.js");
+  process.exitCode = await iniciarTui(argv.slice(1));
+} else {
+  const { iniciarCli } = await import("./cli-leitura.js");
+  await iniciarCli(argv, { nomePublico: true });
+}

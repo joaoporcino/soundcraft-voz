@@ -1,4 +1,5 @@
 import { inspect } from "node:util";
+import { valorValido } from "../aplicacao/validacao-parametros.js";
 
 const NOME = /^[a-z0-9]+(?:-[a-z0-9]+)*(?![\s\S])/;
 const TIPOS = new Set(["texto", "lista", "inteiro", "numero", "booleano", "enum"]);
@@ -10,23 +11,6 @@ const INTEIRO = /^-?\d+(?![\s\S])/;
 
 function texto(valor) {
   return typeof valor === "string" && valor.trim() !== "";
-}
-
-function valorValido(valor, parametro) {
-  switch (parametro.tipo) {
-    case "texto": return texto(valor) && (!parametro.formato || parametro.formato.test(valor));
-    case "lista": return Array.isArray(valor) && valor.length > 0 && [...valor].every(texto)
-      && new Set(valor).size === valor.length;
-    case "enum": return parametro.valores.includes(valor);
-    case "booleano": return typeof valor === "boolean";
-    case "inteiro":
-      if (!Number.isSafeInteger(valor)) return false;
-      break;
-    case "numero":
-      if (!Number.isFinite(valor)) return false;
-      break;
-  }
-  return valor >= (parametro.minimo ?? -Infinity) && valor <= (parametro.maximo ?? Infinity);
 }
 
 function compilarParametro(definicao) {
@@ -121,7 +105,7 @@ function textoResultado(resultado) {
   return typeof resultado === "string" ? resultado : inspect(resultado, { colors: false, depth: null, customInspect: false });
 }
 
-export function criarCliCatalogo(registros, { programa }) {
+export function criarCliCatalogo(registros, { programa, rodape }) {
   const comandos = new Map();
   const errosDeUso = new Map();
   const apresentadores = new Map();
@@ -202,6 +186,7 @@ export function criarCliCatalogo(registros, { programa }) {
       }
       linhas.push("  --json  Emite JSON para automação.", "  --texto  Emite saída legível.");
     }
+    if (!rota && rodape) linhas.push("", rodape);
     return linhas.join("\n") + "\n";
   }
 

@@ -18,8 +18,7 @@ import { transcreverAudioLocal } from "../aplicacao/composicao-transcricao-local
 import {
   contextoOperadorPiloto, criarCatalogoOperacoesPiloto, OBSERVAR_MESA_PILOTO,
 } from "../aplicacao/catalogo-operacoes-piloto.js";
-import { criarCatalogoOperacoesMesa } from "../aplicacao/catalogo-operacoes-mesa.js";
-import { criarCatalogoGestaoCadastros } from "../aplicacao/catalogo-gestao-cadastros.js";
+import { criarOperacoesComuns } from "../aplicacao/composicao-terminal.js";
 import { criarComposicaoRegistroPiloto } from "../aplicacao/composicao-registro-piloto.js";
 import { criarComposicaoOperacoesMesa } from "../aplicacao/composicao-operacoes-mesa.js";
 
@@ -45,12 +44,14 @@ const catalogoPiloto = criarCatalogoOperacoesPiloto({
   erroUsoObservacao: { codigo: 1, resultado: envelopeFalha("argumentos_invalidos") },
 });
 export function criarFachadaPiloto(registrosAdicionais = []) {
-  return criarFachadaOperacoes([...catalogoPiloto, ...criarCatalogoOperacoesMesa(), ...criarCatalogoGestaoCadastros(), ...registrosAdicionais]);
+  return criarFachadaOperacoes([...catalogoPiloto, ...criarOperacoesComuns(), ...registrosAdicionais]);
 }
 
 export const fachadaPiloto = criarFachadaPiloto();
 const cli = criarCliCatalogo(fachadaPiloto.listar("cli"), { programa: "node src/interfaces/cli-leitura.js" });
-const cliSoundcraft = criarCliCatalogo(fachadaPiloto.listar("cli"), { programa: "soundcraft" });
+const cliSoundcraft = criarCliCatalogo(fachadaPiloto.listar("cli"), {
+  programa: "soundcraft", rodape: "Terminal administrativo interativo: soundcraft tui",
+});
 
 async function executarCliTranscricao({
   arquivo, modelo, "autorizar-local": consentimento, "prazo-ms": prazoMs,

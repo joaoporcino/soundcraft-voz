@@ -18,6 +18,7 @@ export const CAMADAS = [
   { prefixo: "integracoes/", nome: "de integrações", proibe: ["aplicacao/", "harness/", "interfaces/"], nativos: true, pacotes: true },
   { prefixo: "aplicacao/composicao-", nome: "de composição", proibe: ["interfaces/"], nativos: true, pacotes: true },
   { prefixo: "aplicacao/", nome: "de aplicação", proibe: ["integracoes/", "interfaces/"], nativos: true, pacotes: false },
+  { prefixo: "interfaces/tui/", nome: "de telas do terminal", permite: ["interfaces/tui/"], nativos: false, pacotes: ["ink", "react"] },
   { prefixo: "interfaces/", nome: "de interfaces", proibe: [], nativos: true, pacotes: true },
   { prefixo: "", nome: "de src", proibe: ["interfaces/"], nativos: true, pacotes: true },
 ];
@@ -89,7 +90,8 @@ export const dependenciasEntreCamadas = {
     function regraVioladaPor(referencia) {
       if (!referencia.startsWith("./") && !referencia.startsWith("../")) {
         if (isBuiltin(referencia)) return camada.nativos ? null : "módulo nativo";
-        return camada.pacotes ? null : "pacote externo";
+        const aceito = Array.isArray(camada.pacotes) ? camada.pacotes.includes(referencia) : camada.pacotes;
+        return aceito ? null : "pacote externo";
       }
       const destino = relativo(resolve(dirname(caminhoOrigem), referencia));
       if (destino.startsWith("..") || isAbsolute(destino)) return "caminho fora de src";

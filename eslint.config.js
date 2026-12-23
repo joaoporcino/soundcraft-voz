@@ -39,7 +39,7 @@ export default [
     rules: { "arquitetura/dependencias-entre-camadas": "error" },
   },
   {
-    files: ["src/dominio/**/*.js", "src/aplicacao/casos-de-uso/**/*.js"],
+    files: ["src/dominio/**/*.js", "src/aplicacao/casos-de-uso/**/*.js", "src/interfaces/tui/**/*.js"],
     rules: {
       "no-restricted-globals": ["error", {
         globals: ["process", "fetch", "WebSocket", "require", "module"],
