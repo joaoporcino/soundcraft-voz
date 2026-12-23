@@ -8,7 +8,7 @@ links_referencia: ["../indice.md", "../../aplicacao/piloto-voz-retorno.md", "../
 
 ## Situação atual
 
-- Entregas: INTERFACE-CLI, INTERFACE-DISPATCH, PILOTO-VOZ-CLI, INSTALACAO-VINCULO-ENTRADA
+- Entregas: INTERFACE-CLI, INTERFACE-DISPATCH, PILOTO-VOZ-CLI, INSTALACAO-VINCULO-ENTRADA, SOUNDCRAFT-PROCESSAMENTOS
 
 # Interface de linha de comando
 
@@ -89,13 +89,27 @@ Nas sessões `simular-sessao` e `controlar-retorno`, a entrada JSONL `restaurar`
 
 `mesa acompanhar --mesa ID --json` abre uma [sessão contínua](../../aplicacao/piloto-voz-retorno.md#sessão-contínua-de-observação) que recebe comandos JSONL em stdin para consultar estado, revisar e confirmar patch ou encerrar. `instalacao patch consultar --mesa ID` consulta o [cadastro do patch](../../dominio/mesa/roteamento-mesa.md#cadastro-do-patch-observado) por uma invocação separada.
 
+### Processamentos de canal
+
+Os [processamentos de um canal de entrada](../../aplicacao/executor-operacoes.md#processamentos-de-canal) usam o grupo `mesa canal`, com `--mesa ID --canal canal-N` em todos:
+
+```text
+soundcraft mesa canal processamentos --mesa ui --canal canal-1
+soundcraft mesa canal gate --mesa ui --canal canal-1 [--bypass true|false] [--limiar-db N] [--ataque-ms N] [--retencao-ms N] [--liberacao-ms N] [--atenuacao-db N]
+soundcraft mesa canal compressor --mesa ui --canal canal-1 [--bypass] [--joelho-suave] [--limiar-db] [--razao] [--ataque-ms] [--liberacao-ms] [--ganho-db]
+soundcraft mesa canal de-esser --mesa ui --canal canal-1 [--ativo] [--frequencia-hz] [--limiar-db] [--razao]
+soundcraft mesa canal eq --mesa ui --canal canal-1 [--bypass] [--hpf-frequencia-hz] [--hpf-inclinacao-db] [--banda1-frequencia-hz] [--banda1-q] [--banda1-ganho-db] ... [--banda4-ganho-db]
+```
+
+Cada ajuste exige ao menos um campo. A composição resolve `--mesa` pela [conexão cadastrada](../../dominio/instalacao/conexao-mesa.md#administração-e-leitura-pela-cli) e, neste recorte, só abre endereço em loopback, como o do `npm run mesa-simulada`. O operador vem de `SOUNDCRAFT_OPERADOR`. `consultado`, `aplicado_simulado` e `sem_alteracao` concluem com 0; os demais resultados, com 1. `mesa desfazer` só alcança ajustes feitos pelo mesmo processo, então uma invocação nova responde `sem_ajuste_para_desfazer`.
+
 ### Compatibilidade do piloto
 
 O pacote expõe `soundcraft` como executável. No repositório, `npm run soundcraft -- COMANDO` invoca a mesma CLI. `soundcraft tui` é um nome reservado que abre o [terminal administrativo](../tui/especificacao.md#entrada-e-terminal), fora do catálogo; a ajuda da raiz o menciona. A entrada `node src/interfaces/cli-leitura.js` permanece disponível. Os caminhos `observar`, `simular-ajuste`, `simular-sessao` e `controlar-retorno` são registrados no catálogo. Eles preservam as opções existentes e usam JSON ou JSONL por padrão. `--json` explicita esse formato e `--texto` seleciona saída legível. Comandos novos usam texto por padrão, salvo contrato de compatibilidade. As opções globais de ajuda e formato pertencem à CLI e não entram no pedido tipado.
 
 Em modo JSON, erros de argumentos mantêm o envelope dos quatro comandos do piloto. Para `observar` o erro de argumentos conserva o código 1. Em comandos novos, caminho ou argumentos inválidos retornam código 2 e diagnóstico em `stderr`. A ajuda termina com código zero, inclusive para grupos, sem abrir arquivo de configuração, resolver operador ou despachar.
 
-O contexto do despachante no piloto é o da execução local supervisionada. A pessoa indicada no comando é parte do alvo resolvido pela configuração, que delimita os envios do piloto. A composição lê `SOUNDCRAFT_BANCO` para selecionar o JSON da instalação e `SOUNDCRAFT_OPERADOR` para identificar o operador local. A interface não escolhe adapter nem armazenamento; a composição escolhe, também para o histórico de `SOUNDCRAFT_REGISTRO` e a sessão de `SOUNDCRAFT_SESSAO_RETORNO`. A CLI e o terminal partem da mesma [composição](../../../../src/aplicacao/composicao-terminal.js). Opções como `--repositorio`, `--arquivo` e `--config` seguem como parâmetros entregues à composição. Os grupos `papel`, `pessoa`, `equipe`, `equipamento` e `evento` exigem banco disponível e operador. As operações de mesa seguem sem mesa real composta no executável.
+O contexto do despachante no piloto é o da execução local supervisionada. A pessoa indicada no comando é parte do alvo resolvido pela configuração, que delimita os envios do piloto. A composição lê `SOUNDCRAFT_BANCO` para selecionar o JSON da instalação e `SOUNDCRAFT_OPERADOR` para identificar o operador local. A interface não escolhe adapter nem armazenamento; a composição escolhe, também para o histórico de `SOUNDCRAFT_REGISTRO` e a sessão de `SOUNDCRAFT_SESSAO_RETORNO`. A CLI e o terminal partem da mesma [composição](../../../../src/aplicacao/composicao-terminal.js). Opções como `--repositorio`, `--arquivo` e `--config` seguem como parâmetros entregues à composição. Os grupos `papel`, `pessoa`, `equipe`, `equipamento` e `evento` exigem banco disponível e operador. As operações de mesa seguem sem mesa real composta no executável; os [processamentos](#processamentos-de-canal) compõem somente a mesa simulada em loopback.
 
 Cadastre futuras operações na composição da aplicação, com ID, descrição, parâmetros, autorização, execução e exposição por interface. Acrescente teste da exposição, dos parâmetros e do despacho. O módulo de parsing e ajuda consome o catálogo sem regras por comando. Use `formatoPadrao` e `erroUsoLegado` somente para registrar compatibilidade já contratada. [Catálogo do piloto](../../../../src/aplicacao/catalogo-operacoes-piloto.js)
 

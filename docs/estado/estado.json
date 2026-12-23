@@ -1319,22 +1319,37 @@
         "docs/especificacoes/integracoes/adapters/soundcraft-ui.md",
         "docs/especificacoes/dominio/mesa/processamentos/equalizador.md",
         "docs/especificacoes/dominio/mesa/processamentos/gate.md",
-        "docs/especificacoes/dominio/mesa/processamentos/compressor.md"
+        "docs/especificacoes/dominio/mesa/processamentos/compressor.md",
+        "docs/especificacoes/aplicacao/executor-operacoes.md",
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/dominio/mesa/processamentos/de-esser.md",
+        "docs/especificacoes/dominio/mesa/processamentos/passa-altas.md",
+        "docs/especificacoes/aplicacao/casos/mesa/consultar-processamentos.md",
+        "docs/especificacoes/aplicacao/casos/mesa/ajustar-processamento.md"
       ],
       "limitacoes": [
-        "Escalas e semânticas vêm das funções da interface web oficial no fork b644662; nenhuma foi conferida no firmware ou no áudio de uma mesa física",
-        "Sem mapeamento confirmado: HPF e LPF das saídas, gain, level, amp e cab do DigiTech, gate do master, gate.enabled, dyn.gain, m.dyn.*.hold, AFS, eq.b5 e eq.easy",
-        "O adapter de escrita não resolve vínculos estéreo nem concede ACL. A conexão do fork pode resolver antes do estado inicial, e um vínculo ainda desconhecido leva a escrever só em um lado",
-        "Sem leitura tipada, operação no catálogo, composição ou exposição ao harness e à voz"
+        "Escalas, passos e semânticas vêm das funções da interface web oficial no fork b644662; nenhuma foi conferida no firmware ou no áudio de uma mesa física",
+        "Somente canais de entrada 1 a 24; saídas, master, demais canais, LPF, DigiTech e inversão de fase não têm operação",
+        "Sem mapeamento confirmado: HPF e LPF das saídas, gain, level, amp e cab do DigiTech, gate do master, gate.enabled, dyn.gain, m.dyn.*.hold, AFS, eq.b5 e eq.easy. O modo prmod de gate e compressor não é lido nem considerado",
+        "A composição só abre mesa em loopback (simulada); a confirmação depende de a mesa repassar o SETD a outra conexão, o que não foi conferido na mesa física",
+        "Vários campos são emitidos em sequência, sem transação; resultado desconhecido pode ter aplicação parcial",
+        "Desfazer só dentro do mesmo processo: a CLI encerra a cada comando. Não há desfazer quando os lados do par divergiam ou o valor anterior não pode ser pedido",
+        "Sem exposição ao harness, à voz e à TUI; a TUI só lista as novas permissões na concessão"
       ],
-      "proximo_passo": "Compor o adapter de escrita com resolução de destino, escopo e ACL e especificar a operação no catálogo; conferir as escalas em mesa autorizada",
+      "proximo_passo": "Conferir escalas, passo e repasse de confirmação em mesa física autorizada; decidir a exposição ao harness, à voz e à TUI e os processamentos das saídas e da master",
       "codigo": [
         "src/integracoes/adapters/soundcraft-ui-processamentos.js",
-        "src/integracoes/adapters/soundcraft-ui-processamento-escrita.js"
+        "src/integracoes/adapters/soundcraft-ui-processamento-escrita.js",
+        "src/dominio/mesa/processamento-canal.js",
+        "src/aplicacao/casos-de-uso/mesa/consultar-processamentos.js",
+        "src/aplicacao/casos-de-uso/mesa/ajustar-processamento.js",
+        "src/aplicacao/casos-de-uso/mesa/index.js",
+        "src/composicao/processamentos.js"
       ],
       "testes": [
         "test/integracoes/adapters/soundcraft-ui-processamentos.test.js",
-        "test/integracoes/adapters/soundcraft-ui-processamento-escrita.test.js"
+        "test/integracoes/adapters/soundcraft-ui-processamento-escrita.test.js",
+        "test/interfaces/cli-mesa-processamentos-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -1437,6 +1452,115 @@
               "cenario": "exceção do setter mantém o resultado desconhecido sem nova chamada"
             }
           ]
+        },
+        {
+          "id": "PROCESSAMENTO-CONSULTA",
+          "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#processamentos-de-canal",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/mesa/consultar-processamentos.js",
+            "src/aplicacao/casos-de-uso/mesa/index.js",
+            "src/integracoes/adapters/soundcraft-ui-processamentos.js",
+            "src/dominio/mesa/processamento-canal.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-processamentos-e2e.test.js",
+              "cenario": "operador consulta gate, compressor, de-esser e equalizador com unidade, faixa e passo"
+            }
+          ]
+        },
+        {
+          "id": "PROCESSAMENTO-ESCRITA-CONFIRMADA",
+          "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#processamentos-de-canal",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/mesa/ajustar-processamento.js",
+            "src/integracoes/adapters/soundcraft-ui-processamento-escrita.js",
+            "src/composicao/processamentos.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-processamentos-e2e.test.js",
+              "cenario": "cada comando escreve na mesa somente o canal, o campo e o valor pedidos"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-processamentos-e2e.test.js",
+              "cenario": "par vinculado escreve e confirma os dois lados"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-processamentos-e2e.test.js",
+              "cenario": "pedido igual ao estado observado não escreve"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-processamentos-e2e.test.js",
+              "cenario": "o executável ajusta o gate na mesa simulada com a conexão cadastrada"
+            }
+          ]
+        },
+        {
+          "id": "PROCESSAMENTO-RECUSA",
+          "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#processamentos-de-canal",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/mesa/ajustar-processamento.js",
+            "src/dominio/mesa/processamento-canal.js",
+            "src/composicao/processamentos.js",
+            "src/integracoes/adapters/soundcraft-ui-processamento-escrita.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-processamentos-e2e.test.js",
+              "cenario": "músico e dirigente são negados sem leitura nem escrita"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-processamentos-e2e.test.js",
+              "cenario": "a permissão é do canal: sem concessão nele nada é escrito"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-processamentos-e2e.test.js",
+              "cenario": "faixa, passo, campo sem mapeamento e canal inválido recusam sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-processamentos-e2e.test.js",
+              "cenario": "vínculo estéreo desconhecido recusa sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-processamentos-e2e.test.js",
+              "cenario": "par vinculado sem permissão nos dois canais é negado sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-processamentos-e2e.test.js",
+              "cenario": "mesa cadastrada fora do loopback não é aberta"
+            }
+          ]
+        },
+        {
+          "id": "PROCESSAMENTO-CONCORRENCIA",
+          "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#processamentos-de-canal",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/mesa/ajustar-processamento.js",
+            "src/integracoes/adapters/soundcraft-ui-processamento-escrita.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-processamentos-e2e.test.js",
+              "cenario": "mudança na mesa entre a leitura e o efeito é conflito sem escrita"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-processamentos-e2e.test.js",
+              "cenario": "revogação entre a leitura e o efeito nega sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-processamentos-e2e.test.js",
+              "cenario": "perda de confirmação é resultado desconhecido sem reenvio, mesmo após reconectar"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-processamentos-e2e.test.js",
+              "cenario": "desfazer restaura o processamento uma única vez pela mesma sessão"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-processamentos-e2e.test.js",
+              "cenario": "desfazer recusa mesa alterada por fora e porta ausente sem escrever"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -1451,6 +1575,12 @@
           "tipo": "teste_local",
           "data": "2026-12-23",
           "descricao": "node --test das conversões de gate, compressor, de-esser, GEQ, DigiTech e inversão e do adapter de escrita com o fork b644662 contra a mesa simulada: destino e valor de cada SETD, extremos, par vinculado e recusas sem chamada. Sem mesa física."
+        },
+        {
+          "id": "PROCESSAMENTOS-CLI-SIMULADA",
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "node --test test/interfaces/cli-mesa-processamentos-e2e.test.js: CLI, ACL persistida, fork b644662 e mesa Ui simulada com duas conexões; canal, campo e valor de cada SETD, par vinculado, recusas sem escrita, conflito, perda de confirmação sem reenvio, desfazer e execução pelo executável. Sem mesa física."
         }
       ],
       "criterio_promocao": "Aprovar a suíte no CI em Windows e Linux para subir a ci; para fisico, conferir em mesa autorizada o valor exibido para cada campo escrito, com restauração observada"

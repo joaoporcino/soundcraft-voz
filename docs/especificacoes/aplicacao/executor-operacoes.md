@@ -7,7 +7,7 @@ links_referencia: ["../dominio/acesso/gestao-acesso.md", "../dominio/acesso/perm
 ---
 ## Situação atual
 
-- Entregas: EXECUTOR-MUTE-ENVIO, HARNESS-FILA, MESA-MUTE-CONTRIBUICOES
+- Entregas: EXECUTOR-MUTE-ENVIO, HARNESS-FILA, MESA-MUTE-CONTRIBUICOES, SOUNDCRAFT-PROCESSAMENTOS
 
 # Executor de operações autorizadas
 
@@ -50,6 +50,32 @@ Só a concessão de canal alcança a principal (master). `mute_envio_mesa` e `ni
 ### Autorização do mute por destino
 
 O executor normaliza o pedido, autoriza a leitura e solicita ao caso a preparação da intenção com a revisão observada. Uma nova consulta de acesso antecede a aplicação. Recusa ou cancelamento nessa etapa devolve o resultado do executor e preserva o estado da mesa. O caso seleciona o efeito técnico a partir do [contrato da porta de mute](mesa/mute-contribuicoes.md#fronteira-da-porta-de-mute).
+
+### Processamentos de canal
+
+Gate, compressor, de-esser e equalizador com passa-altas de um **canal de entrada** são operações do catálogo comum, expostas somente na CLI. O harness, a voz e a TUI não as recebem. Barramentos, master, passa-baixas e os demais canais ficam fora deste recorte.
+
+| Operação e permissão | Campos do pedido |
+| --- | --- |
+| `processamentos_canal_mesa` | nenhum: consulta os quatro processamentos |
+| `gate_canal_mesa` | `bypass`, `limiar-db`, `ataque-ms`, `retencao-ms`, `liberacao-ms`, `atenuacao-db` |
+| `compressor_canal_mesa` | `bypass`, `joelho-suave`, `limiar-db`, `razao`, `ataque-ms`, `liberacao-ms`, `ganho-db` |
+| `deesser_canal_mesa` | `ativo`, `frequencia-hz`, `limiar-db`, `razao` |
+| `eq_canal_mesa` | `bypass`, `hpf-frequencia-hz`, `hpf-inclinacao-db` e, nas bandas 1 a 4, `bandaN-frequencia-hz`, `bandaN-q`, `bandaN-ganho-db` |
+
+Todo pedido leva `mesa` e `canal` (`canal-1` a `canal-24`). O ajuste exige ao menos um campo de um único processamento, com valor absoluto na unidade do nome. Unidade, faixa e passo vêm do [adapter](../integracoes/adapters/soundcraft-ui.md#porta-de-processamento-do-canal), junto com a leitura. O passo é a resolução aceita pelo sistema, e não uma quantização medida na mesa.
+
+**Autorização.** Cada operação tem permissão própria, com alvo `{mesa, canal}`. Nos [perfis iniciais](../dominio/acesso/gestao-acesso.md#perfis-iniciais-pu-05), só o operador de mesa as recebe. O executor consulta a ACL antes da leitura e de novo imediatamente antes da escrita.
+
+**Vínculo estéreo.** Vínculo desconhecido (índice ausente ou inválido, ou par sem reciprocidade) recusa com `escopo_negado` e `vinculo_desconhecido`, sem escrever. Com vínculo conhecido, o pedido vale para os dois canais: a permissão é exigida em ambos, a leitura, a comparação de revisão e a confirmação abrangem os dois, e o resultado lista `canais`. Diferente do nível e do mute, o par vinculado não é recusado, porque o fork escreve nos dois lados.
+
+**Efeito.** Todos os campos são conferidos antes da primeira escrita. Mudança do processamento ou do vínculo entre a leitura e o efeito é `conflito`. Se todos os lados já têm os valores pedidos, o resultado é `sem_alteracao`, sem escrita. `aplicado_simulado` exige que a mesa repasse cada valor emitido a uma conexão que só lê. Sem esse repasse no prazo, o resultado é `resultado_desconhecido`, sem reenvio. Vários campos são emitidos em sequência, sem transação: em resultado desconhecido, parte deles pode ter sido aplicada.
+
+**Resultados.** `consultado`, `aplicado_simulado` e `sem_alteracao` concluem com 0. `invalido` (`sem_campos`, `campo_sem_mapeamento`, `valor_invalido`, `fora_da_faixa`, `fora_do_passo`), `negado`, `escopo_negado`, `indisponivel`, `conflito`, `cancelado` e `resultado_desconhecido` concluem com 1.
+
+**Desfazer.** `desfazer_ajuste` alcança o último ajuste de processamento do operador na mesma sessão do processo, com a mesma permissão, revisão e confirmação. Só há desfazer quando cada campo alterado tinha o mesmo valor nos lados afetados e esse valor pode ser pedido de volta; razão infinita não pode. `-infinito` volta como o mínimo da faixa. O valor volta com o passo da leitura. Sem a porta de processamentos composta, como na fila do harness, o resultado é `mesa_indisponivel` e nada é escrito.
+
+**Composição.** A [montagem](../../../src/composicao/processamentos.js) só abre mesa cadastrada em loopback (`127.0.0.1:porta`), ou seja, a simulada. Outro endereço resulta em `indisponivel` com `mesa_fora_da_simulacao`. Casos de uso: [consultar](casos/mesa/consultar-processamentos.md) e [ajustar](casos/mesa/ajustar-processamento.md).
 
 ## Contrato estruturado
 

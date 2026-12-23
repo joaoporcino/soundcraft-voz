@@ -8,6 +8,7 @@ links_referencia: ["../canal.md", "https://www.harmanaudio.in/on/demandware.stat
 ## Situação atual
 
 - Entregas: SOUNDCRAFT-PROCESSAMENTOS
+- Operação: ajuste de canal de entrada pela CLI em mesa simulada, conforme [Processamentos de canal](../../../aplicacao/executor-operacoes.md#processamentos-de-canal).
 
 # Equalizador paramétrico
 

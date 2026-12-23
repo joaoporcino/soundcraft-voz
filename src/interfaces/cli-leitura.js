@@ -13,6 +13,7 @@ import {
   executarCliOpcoesRetorno, executarCliRegistrarMusico, executarCliRegistroInstalacao,
 } from "./cli-instalacao.js";
 import { criarFachadaOperacoes } from "./dispatch-operacoes.js";
+import { criarComposicaoProcessamentos } from "../composicao/processamentos.js";
 import { criarComposicaoInstalacao } from "../aplicacao/composicao-instalacao.js";
 import { transcreverAudioLocal } from "../aplicacao/composicao-transcricao-local.js";
 import {
@@ -293,6 +294,7 @@ export async function executarCli(argv, {
   fetchJev = globalThis.fetch,
   instalacao = criarComposicaoInstalacao(),
   operacoesMesa,
+  processamentos,
   cadastros,
   operadorLocal,
   whisper,
@@ -313,7 +315,7 @@ export async function executarCli(argv, {
       const contexto = {
         stdin, stderr, publicar, forkProcess, workerPath, ambiente, fetchJev, instalacao, whisper, vozPiloto, criarSessaoControle, registro,
         cadastros, operador: operacoesMesa?.operador ?? operadorLocal, mesaOperacoes: operacoesMesa?.mesa, fabricaAcesso: operacoesMesa?.fabricaAcesso,
-        historicoAjustes: operacoesMesa?.historico, sinalAbortar, solicitarSaidaAposPublicar, fachada, ator: contextoOperadorPiloto,
+        historicoAjustes: operacoesMesa?.historico, processamentos, sinalAbortar, solicitarSaidaAposPublicar, fachada, ator: contextoOperadorPiloto,
       };
       // A falha do arquivo de cadastro ganha texto legível no stderr; o resultado publicado não muda.
       contexto.publicar = (resultado) => {
@@ -332,12 +334,18 @@ export async function iniciarCli(argv, { nomePublico = false, criarSessaoControl
   process.once("SIGINT", abortarPorSinal);
   process.once("SIGTERM", abortarPorSinal);
   let saidaAposPublicar = false;
+  let processamentos;
   try {
     const { instalacao, cadastros, operacoesMesa, operador } = criarComposicaoTerminal({ ambiente: process.env });
+    // A porta só conecta quando um comando de processamento a usa.
+    processamentos = criarComposicaoProcessamentos({
+      consultarConexao: (mesa) => cadastros.conexaoMesa.consultar(mesa),
+    });
     const codigo = await executarCli(argv, {
       instalacao,
       cadastros,
       operacoesMesa,
+      processamentos,
       operadorLocal: operador,
       entrada: nomePublico ? cliSoundcraft : cli,
       criarSessaoControle,
@@ -348,6 +356,7 @@ export async function iniciarCli(argv, { nomePublico = false, criarSessaoControl
     // Confirma a saída antes de eliminar temporizadores de reconexão do fork.
     if (saidaAposPublicar) process.stdout.write("", () => process.exit(codigo));
   } finally {
+    await processamentos?.encerrar();
     process.removeListener("SIGINT", abortarPorSinal);
     process.removeListener("SIGTERM", abortarPorSinal);
   }

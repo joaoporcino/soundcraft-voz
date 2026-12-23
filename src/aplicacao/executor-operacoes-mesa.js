@@ -1,3 +1,7 @@
+import {
+  CONSULTAR_PROCESSAMENTOS, PROCESSAMENTOS_CANAL,
+} from '../dominio/mesa/processamento-canal.js';
+import { ajustarProcessamento, consultarProcessamentos } from './casos-de-uso/mesa/index.js';
 import { executarMuteEnvio } from './executar-mute-envio.js';
 import { executarFaderEnvioSimulado } from './casos-de-uso/mesa/fader-envio-simulado.js';
 import { definirMuteContribuicoes } from './casos-de-uso/mesa/definir-mute-contribuicao.js';
@@ -147,12 +151,55 @@ function parametrosGenericos(operacao, parametros) {
   return chaves.length === 4 && ajusteNivelValido(parametros);
 }
 
+/** Permissão própria por canal; a ACL dá o escopo. `desfazer` guardado só quando o caso o devolve. */
+async function executarProcessamento({
+  processamento, alvo, valores, revisaoEsperada, ator, sinal, acesso, processamentos, historico,
+}) {
+  const operacao = PROCESSAMENTOS_CANAL[processamento].operacao;
+  const resultado = await ajustarProcessamento({ alvo, processamento, valores, revisaoEsperada, sinal }, {
+    mesa: processamentos,
+    permite: (destino) => acesso.permite({ ator, operacao, alvo: destino }),
+  });
+  const { desfazer, ...publico } = resultado;
+  // Toda tentativa de escrita encerra o desfazer anterior.
+  if (['aplicado_simulado', 'resultado_desconhecido'].includes(resultado.estado)) historico?.delete(ator);
+  if (desfazer && revisaoEsperada === undefined) {
+    historico?.set(ator, { tipo: 'processamento', processamento, alvo, anterior: desfazer.valores, revisao: desfazer.revisao });
+  }
+  return publico;
+}
+
+const porProcessamento = (operacao) => Object.entries(PROCESSAMENTOS_CANAL)
+  .find(([, definicao]) => definicao.operacao === operacao)?.[0];
+
+async function executarOperacaoProcessamento(operacao, parametros, dependencias) {
+  const { mesa, canal, ...valores } = parametros;
+  if (!texto(mesa) || !texto(canal)) return { estado: 'invalido' };
+  const alvo = { mesa, canal };
+  const { ator, sinal, acesso, processamentos } = dependencias;
+  if (operacao === CONSULTAR_PROCESSAMENTOS) {
+    if (Object.keys(valores).length) return { estado: 'invalido' };
+    return consultarProcessamentos({ alvo, sinal }, {
+      mesa: processamentos,
+      permite: (destino) => acesso.permite({ ator, operacao, alvo: destino }),
+    });
+  }
+  return executarProcessamento({ ...dependencias, processamento: porProcessamento(operacao), alvo, valores });
+}
+
 async function executarGenerica(operacao, parametros, dependencias) {
   if (!parametrosGenericos(operacao, parametros)) return { estado: 'invalido' };
   if (operacao === DESFAZER_AJUSTE) {
     const ultimo = dependencias.historico?.get(dependencias.ator);
     if (!ultimo) return { estado: 'sem_ajuste_para_desfazer' };
     const { tipo, alvo, anterior, revisao } = ultimo;
+    if (tipo === 'processamento') {
+      // Sem a porta de processamentos composta, o último ajuste fica guardado e nada é escrito.
+      if (!dependencias.processamentos) return { estado: 'mesa_indisponivel' };
+      return executarProcessamento({
+        ...dependencias, processamento: ultimo.processamento, alvo, valores: anterior, revisaoEsperada: revisao,
+      });
+    }
     const envio = alvo.saida !== SAIDA_CANAL;
     return executarDestino({
       ...dependencias, alvo, tipo, envio, mute: anterior, nivel: { valor: anterior, unidade: UNIDADE_PONTOS },
@@ -166,9 +213,14 @@ async function executarGenerica(operacao, parametros, dependencias) {
   return executarAjuste({ dependencias, tipo: 'nivel', alvo, nivel });
 }
 
-export async function executarOperacaoMesa({ operacao, ator, parametros, sinal, acesso, mesa, historico } = {}) {
+export async function executarOperacaoMesa({
+  operacao, ator, parametros, sinal, acesso, mesa, processamentos, historico,
+} = {}) {
   if (parametros === null || typeof parametros !== 'object' || Array.isArray(parametros)) return { estado: 'invalido' };
-  const dependencias = { ator, sinal, acesso, mesa, historico };
+  const dependencias = { ator, sinal, acesso, mesa, processamentos, historico };
+  if (operacao === CONSULTAR_PROCESSAMENTOS || porProcessamento(operacao)) {
+    return executarOperacaoProcessamento(operacao, parametros, dependencias);
+  }
   if (OPERACOES_GENERICAS.includes(operacao)) {
     return executarGenerica(operacao, parametros, dependencias);
   }
