@@ -31,7 +31,7 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 81,5% (75/92) · 137 critérios declarados
+**Total em docs/** — 81,5% (75/92) · 144 critérios declarados
 
 O percentual conta entregas vinculadas no nível `simulado` ou superior. A contagem de critérios indica onde há rastreabilidade declarada.
 
@@ -45,9 +45,9 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 82,4% (75/91) · 130 critérios declarados</summary>
+<summary>especificacoes/ — 82,4% (75/91) · 137 critérios declarados</summary>
 
-- [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 90,9% (10/11) · 3 critérios declarados
+- [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 90,9% (10/11) · 9 critérios declarados
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
 - [verificacao-documental.md](especificacoes/verificacao-documental.md) — 100% (4/4) · 4 critérios declarados
 - **aplicacao/** — 86,5% (32/37) · 59 critérios declarados
@@ -147,8 +147,8 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [soundcraft-ui-ferramentas.md](especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md) — 100% (1/1) · 2 critérios declarados
     - [soundcraft-ui.md](especificacoes/integracoes/adapters/soundcraft-ui.md) — 64,3% (9/14) · 4 critérios declarados
     - [whisper.md](especificacoes/integracoes/adapters/whisper.md) — 100% (2/2) · 1 critério declarado
-- **interfaces/** — 88,9% (8/9) · 10 critérios declarados
-  - [indice.md](especificacoes/interfaces/indice.md) — 66,7% (2/3) · 1 critério declarado
+- **interfaces/** — 88,9% (8/9) · 11 critérios declarados
+  - [indice.md](especificacoes/interfaces/indice.md) — 66,7% (2/3) · 2 critérios declarados
   - **cli/** — 100% (8/8) · 9 critérios declarados
     - [especificacao.md](especificacoes/interfaces/cli/especificacao.md) — 100% (8/8) · 9 critérios declarados
 

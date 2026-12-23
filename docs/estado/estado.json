@@ -2894,7 +2894,8 @@
         "test/integracoes/interface-harness-e2e.test.js",
         "test/interfaces/cli-catalogo.test.js",
         "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
-        "test/interfaces/cli-mesa-acl-e2e.test.js"
+        "test/interfaces/cli-mesa-acl-e2e.test.js",
+        "test/harness/schema-catalogo-comum.test.js"
       ],
       "rastreabilidade": [
         {
@@ -2907,6 +2908,23 @@
             {
               "arquivo": "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
               "cenario": "retorno tipado e por texto despacham o mesmo ID e parâmetros pelo registro de produção"
+            }
+          ]
+        },
+        {
+          "id": "EXPOSICAO-HARNESS-DO-MUTE",
+          "secao": "docs/especificacoes/interfaces/indice.md#critério-de-aceite-da-integração-com-o-catálogo",
+          "codigo": [
+            "src/aplicacao/catalogo-operacoes-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-acl-e2e.test.js",
+              "cenario": "CLI e fachada do harness usam o mesmo mute por saídas e conservam os demais destinos"
+            },
+            {
+              "arquivo": "test/harness/schema-catalogo-comum.test.js",
+              "cenario": "projeção do harness deriva os parâmetros do catálogo comum sem registro paralelo"
             }
           ]
         }
@@ -3798,7 +3816,7 @@
       "id": "HARNESS-PREFLIGHT",
       "titulo": "Preflight e resolução de referências de lote",
       "area": "harness",
-      "nivel": "ci",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "DOMINIO-ENVIO"
@@ -3810,14 +3828,19 @@
         "src/harness/preflight-lote-proposto.js",
         "src/harness/criar-plano-acoes.js",
         "src/harness/resolver-referencias-acoes.js",
-        "src/harness/resolver-referencia-contexto.js"
+        "src/harness/resolver-referencia-contexto.js",
+        "src/harness/schema-parametro.js",
+        "src/harness/projetar-catalogo.js"
       ],
       "testes": [
         "test/harness/preflight-lote-proposto.test.js",
         "test/harness/criar-plano-acoes.test.js",
         "test/harness/resolver-referencias-acoes.test.js",
         "test/harness/resolver-referencia-contexto.test.js",
-        "test/integracoes/preflight-fila-e2e.test.js"
+        "test/integracoes/preflight-fila-e2e.test.js",
+        "test/harness/schema-catalogo-comum.test.js",
+        "test/integracoes/interface-harness-e2e.test.js",
+        "test/integracoes/lote-fader-mute-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -3830,20 +3853,90 @@
           "tipo": "teste_local",
           "data": "2026-11-29",
           "descricao": "Referência ambígua ou parâmetro inválido na segunda ação impede qualquer efeito; null aceito em escalares com nulo_permitido"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-22",
+          "descricao": "Schemas derivados do catálogo comum; lista de texto, objeto e lista de objetos aceitos ou recusados no preflight sem despacho na recusa"
         }
       ],
       "limitacoes": [
         "Preflight não autoriza; referências e compostos nulos bloqueados",
-        "Identidade canônica e vínculo referência/escopo pendentes"
+        "Identidade canônica e vínculo referência/escopo pendentes",
+        "Objetos e listas de objetos exercitados só com registro fictício; nenhuma operação do catálogo os declara",
+        "A CLI aceita somente listas de texto e não expõe objeto",
+        "Cobertura de objetos e listas aguarda CI em Windows e Linux"
       ],
-      "criterio_promocao": "ser avaliado com cenários repetíveis (HARNESS-AVALIACAO) e consumido pelo fluxo de M3",
-      "proximo_passo": "Definir a fonte autorada dos schemas de parâmetros"
+      "criterio_promocao": "CI em Windows e Linux no commit desta mudança; avaliação com cenários repetíveis (HARNESS-AVALIACAO) e consumo pelo fluxo de M3",
+      "proximo_passo": "Executar o CI e avaliar o preflight nos cenários de HARNESS-AVALIACAO",
+      "rastreabilidade": [
+        {
+          "id": "SCHEMA-DERIVADO-DO-CATALOGO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#fonte-dos-schemas-de-parâmetros",
+          "codigo": [
+            "src/harness/projetar-catalogo.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/schema-catalogo-comum.test.js",
+              "cenario": "projeção do harness deriva os parâmetros do catálogo comum sem registro paralelo"
+            },
+            {
+              "arquivo": "test/harness/schema-catalogo-comum.test.js",
+              "cenario": "retorno por texto usa o contrato de nível do catálogo do piloto e recusa operação fora dele"
+            },
+            {
+              "arquivo": "test/harness/schema-catalogo-comum.test.js",
+              "cenario": "declaração do catálogo que o harness não representa é recusada na projeção"
+            }
+          ]
+        },
+        {
+          "id": "PREFLIGHT-OBJETOS-E-LISTAS",
+          "secao": "docs/especificacoes/harness-interpretacao.md#preflight-local-do-lote-proposto",
+          "codigo": [
+            "src/harness/preflight-lote-proposto.js",
+            "src/harness/schema-parametro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/schema-catalogo-comum.test.js",
+              "cenario": "lista de texto do mute por contribuição é aceita e despachada com os mesmos parâmetros"
+            },
+            {
+              "arquivo": "test/harness/schema-catalogo-comum.test.js",
+              "cenario": "lista, campo ou tipo inválido no mute por contribuição recusa o lote sem despacho"
+            },
+            {
+              "arquivo": "test/harness/schema-catalogo-comum.test.js",
+              "cenario": "objeto e lista de objetos derivados do registro são aceitos quando cumprem o contrato"
+            },
+            {
+              "arquivo": "test/harness/schema-catalogo-comum.test.js",
+              "cenario": "objeto ou item fora do contrato recusa o lote com caminho determinístico e sem despacho"
+            }
+          ]
+        },
+        {
+          "id": "OPERACAO-FORA-DO-CATALOGO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#preflight-local-do-lote-proposto",
+          "codigo": [
+            "src/harness/preflight-lote-proposto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/schema-catalogo-comum.test.js",
+              "cenario": "operação fora do catálogo projetado é recusada sem despacho"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "HARNESS-SEMANTICA",
       "titulo": "Validação semântica de lote e envelope",
       "area": "harness",
-      "nivel": "ci",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "HARNESS-PREFLIGHT"
@@ -3857,7 +3950,8 @@
       ],
       "testes": [
         "test/harness/validar-semantica-lote.test.js",
-        "test/harness/validar-envelope-resposta.test.js"
+        "test/harness/validar-envelope-resposta.test.js",
+        "test/harness/schema-catalogo-comum.test.js"
       ],
       "evidencias": [
         {
@@ -3865,13 +3959,57 @@
           "data": "2026-11-29",
           "descricao": "CI em Windows e Linux (suíte completa) no commit 6a5f8a7",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-22",
+          "descricao": "Validação semântica confere objetos e listas contra o schema derivado e recusa schema ausente ou fora do subconjunto"
         }
       ],
       "limitacoes": [
-        "Cobre enums e limites escalares; objetos e listas incompletos; aceita preflight forjado"
+        "Enum em referência fica incompleto",
+        "Aceita preflight forjado: revalida valores, mas não a origem, o retrato nem as referências",
+        "Subconjunto fechado de JSON Schema; não valida os envelopes do harness",
+        "Cobertura de objetos e listas aguarda CI em Windows e Linux"
       ],
-      "criterio_promocao": "cobrir objetos e listas com a fonte de schema decidida e ser avaliado em HARNESS-AVALIACAO",
-      "proximo_passo": "Decidir como incorporar ou derivar o schema (JSON Schema ou contrato v1)"
+      "criterio_promocao": "CI em Windows e Linux no commit desta mudança e avaliação em HARNESS-AVALIACAO",
+      "proximo_passo": "Executar o CI e avaliar a validação semântica em HARNESS-AVALIACAO",
+      "rastreabilidade": [
+        {
+          "id": "SEMANTICA-OBJETOS-E-LISTAS",
+          "secao": "docs/especificacoes/harness-interpretacao.md#validação-semântica-restrita-após-o-preflight-estrutural",
+          "codigo": [
+            "src/harness/validar-semantica-lote.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/validar-semantica-lote.test.js",
+              "cenario": "objetos e listas são validados pelo schema declarado"
+            },
+            {
+              "arquivo": "test/harness/validar-semantica-lote.test.js",
+              "cenario": "objeto não é declarado validado se schema estiver ausente ou malformado"
+            },
+            {
+              "arquivo": "test/harness/schema-catalogo-comum.test.js",
+              "cenario": "schema ausente ou fora do subconjunto fechado invalida o catálogo no preflight e na semântica"
+            }
+          ]
+        },
+        {
+          "id": "PARAMETRO-OBRIGATORIO-NA-SEMANTICA",
+          "secao": "docs/especificacoes/harness-interpretacao.md#validação-semântica-restrita-após-o-preflight-estrutural",
+          "codigo": [
+            "src/harness/validar-semantica-lote.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/validar-semantica-lote.test.js",
+              "cenario": "parâmetro obrigatório ausente em preflight forjado é recusado"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "HARNESS-FILA",
@@ -4307,7 +4445,8 @@
         "src/integracoes/adapters/jev-retorno-texto.js"
       ],
       "testes": [
-        "test/interfaces/cli-retorno-texto-acl-e2e.test.js"
+        "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
+        "test/harness/schema-catalogo-comum.test.js"
       ],
       "rastreabilidade": [
         {
@@ -4326,6 +4465,19 @@
             {
               "arquivo": "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
               "cenario": "loop revalida a ACL antes da segunda escrita e conserva o primeiro efeito"
+            }
+          ]
+        },
+        {
+          "id": "CONTRATO-DE-NIVEL-DERIVADO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#fonte-dos-schemas-de-parâmetros",
+          "codigo": [
+            "src/harness/retorno-texto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/schema-catalogo-comum.test.js",
+              "cenario": "retorno por texto usa o contrato de nível do catálogo do piloto e recusa operação fora dele"
             }
           ]
         }

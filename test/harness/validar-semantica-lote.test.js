@@ -78,19 +78,22 @@ test("limites ausentes não são inferidos e restrições explícitas válidas p
   assert.deepEqual(validarSemanticaLote(entrada), { estado: "valido_no_recorte" });
 });
 
-test("objetos e listas ficam incompletos com schema presente ou ausente", () => {
+test("objetos e listas são validados pelo schema declarado", () => {
+  const schema = {
+    type: "object", properties: { valor: { type: "number" } }, required: ["valor"], additionalProperties: false,
+  };
   const op = operacao("fixture", [
-    parametro("nivel", "objeto", { schema: { type: "object", properties: { valor: { type: "number" } } } }),
-    parametro("rotas", "lista", {}),
+    parametro("nivel", "objeto", { schema }),
+    parametro("rotas", "lista", { schema: { type: "array", items: { type: "string" }, minItems: 1 } }),
   ]);
-  const entrada = preparar([op], [criarAcao(1, op, { nivel: { valor: "inválido segundo schema" }, rotas: [] })]);
+  const validar = (nivel, rotas) => validarSemanticaLote(preparar([op], [criarAcao(1, op, { nivel, rotas })]));
 
-  assert.deepEqual(validarSemanticaLote(entrada), {
-    estado: "incompleto",
-    pendencias: [
-      { posicao: 1, parametro: "nivel", motivo: "schema_nao_avaliado" },
-      { posicao: 1, parametro: "rotas", motivo: "schema_nao_avaliado" },
-    ],
+  assert.deepEqual(validar({ valor: 1 }, ["a"]), { estado: "valido_no_recorte" });
+  assert.deepEqual(validar({ valor: "1" }, ["a"]), {
+    estado: "invalido", erro: "tipo_parametro_invalido", posicao: 1, parametro: "nivel", caminho: "valor",
+  });
+  assert.deepEqual(validar({ valor: 1 }, []), {
+    estado: "invalido", erro: "itens_insuficientes", posicao: 1, parametro: "rotas",
   });
 });
 
@@ -110,15 +113,18 @@ test("enum sobre referência não é confundido com resolução estrutural", () 
 });
 
 test("objeto não é declarado validado se schema estiver ausente ou malformado", () => {
-  const objetoSemSchema = operacao("fixture", [parametro("payload", "objeto", {})]);
-  assert.equal(validarSemanticaLote(preparar([objetoSemSchema], [criarAcao(1, objetoSemSchema, { payload: {} })])).estado, "incompleto");
+  for (const [restricoes, erro] of [[{}, "schema_obrigatorio"], [{ schema: "não é objeto" }, "schema_invalido"]]) {
+    const op = operacao("fixture", [parametro("payload", "objeto", restricoes)]);
+    assert.deepEqual(validarSemanticaLote(preparar([op], [criarAcao(1, op, { payload: {} })])), {
+      estado: "invalido", erro, posicao: 1, parametro: "payload",
+    });
+  }
+});
 
-  const objetoSchemaMalformado = operacao("fixture", [parametro("payload", "objeto", { schema: "não é objeto" })]);
-  assert.deepEqual(validarSemanticaLote(preparar([objetoSchemaMalformado], [criarAcao(1, objetoSchemaMalformado, { payload: {} })])), {
-    estado: "invalido",
-    erro: "schema_invalido",
-    posicao: 1,
-    parametro: "payload",
+test("parâmetro obrigatório ausente em preflight forjado é recusado", () => {
+  const op = operacao("fixture", [parametro("nivel", "numero")]);
+  assert.deepEqual(validarSemanticaLote(preparar([op], [criarAcao(1, op, {})])), {
+    estado: "invalido", erro: "parametro_obrigatorio_ausente", posicao: 1, parametro: "nivel",
   });
 });
 
