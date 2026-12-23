@@ -529,7 +529,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-23 — ci: CI em Windows e Ubuntu do consumidor (suíte completa) na execução 51420306904, com o tarball vendorizado no commit 0ab8ab8; não comprova proveniência, licença nem o CI do fork ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904](https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904)) · revisão `0ab8ab8a87304e0e81c5fc52cc8739dd642d358a`
 - **Limitações:**
   - Distribuição por tarball local fixado. O fluxo de diagnóstico conserva o pacote 7.0.3.
-  - O commit b644662 vem de branch do fork sem integração na main e sem CI do fork registrado. O CI do consumidor anterior cobre o pacote 4eef44e, não o atual.
+  - O commit b644662 vem de branch do fork sem integração na main e sem CI do fork registrado. O CI do consumidor já cobre esse pacote.
 - **Critério de promoção:** Conferir proveniência, licença, integridade e instalação pelo lock e aprovar o CI Windows e Ubuntu com o tarball da revisão candidata.
 - **Próximo passo:** Conferir proveniência, licença e integridade do pacote b644662 e registrar o CI do fork para a origem
 
