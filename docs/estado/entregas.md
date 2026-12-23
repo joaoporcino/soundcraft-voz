@@ -195,7 +195,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Proposta a confirmar no contrato: só o operador de mesa, por atuar em saídas (AUX e master)
   - Limpar filtros durante o culto pode trazer a microfonia de volta; bypass não é limpeza e nenhum dos dois restaura o estado anterior
   - A mesa não guarda o AFS2 em show nem snapshot na versão do manual
-- **Próximo passo:** Capturar os campos afs.* na visita (item 8 de docs/avaliacoes.md, PU-01) e especificar o contrato do processador em docs/especificacoes/integracoes/adapters/soundcraft-ui.md (MESA-32). Depois, setters no fork joaoporcino/soundcraft-ui (modo fixed, live e lock, sensibilidade, limpar filtros e bypass), pacote novo em vendor/soundcraft-ui/, adapter em src/integracoes/adapters/, operações genéricas em src/aplicacao/catalogo-operacoes-mesa.js e executor-operacoes-mesa.js e exposição ao Jev por src/harness/projetar-catalogo.js. Limpar filtros só entra após a PU-44. Aceite: testes com mesa simulada conferem chave e valor de cada setter; perfis sem permissão de operador de mesa são recusados sem escrita; confirmação perdida resulta em resultado desconhecido sem reenvio.
+- **Próximo passo:** Capturar os campos afs.* na visita (item 8 de docs/avaliacoes.md, PU-01) e especificar o contrato do processador em docs/especificacoes/integracoes/adapters/soundcraft-ui.md (MESA-32). Depois, setters no fork joaoporcino/soundcraft-ui (modo fixed, live e lock, sensibilidade, limpar filtros e bypass), pacote novo em vendor/soundcraft-ui/, adapter em src/integracoes/adapters/, operações genéricas em src/aplicacao/catalogo-operacoes-mesa.js e executor-operacoes-mesa.js e exposição ao Jev por src/harness/projetar-catalogo.js. Limpar filtros só entra após a PU-47. Aceite: testes com mesa simulada conferem chave e valor de cada setter; perfis sem permissão de operador de mesa são recusados sem escrita; confirmação perdida resulta em resultado desconhecido sem reenvio.
 
 ### EQ-APLICACAO-ASSISTIDA
 
@@ -209,7 +209,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - O escopo de cada pessoa vem da ACL; só o operador de mesa mexe na master
   - O contrato precisa dizer como a aprovação da sugestão convive com a decisão de não pedir confirmação adicional em comandos
   - O adapter de escrita não resolve vínculos estéreo nem garante atomicidade
-- **Próximo passo:** Compor src/integracoes/adapters/soundcraft-ui-processamento-escrita.js com destino, escopo e ACL e especificar no catálogo aplicar e desfazer a sugestão, inclusive a aprovação por voz via Jev. Aceite: em mesa simulada, sem aprovação ou sem permissão não há escrita; a sugestão é relida e revalidada antes de aplicar; limites da PU-45 respeitados; valor anterior guardado, desfazer o restaura e o efeito é confirmado por leitura; na mesa, restauração observada com autorização.
+- **Próximo passo:** Compor src/integracoes/adapters/soundcraft-ui-processamento-escrita.js com destino, escopo e ACL e especificar no catálogo aplicar e desfazer a sugestão, inclusive a aprovação por voz via Jev. Aceite: em mesa simulada, sem aprovação ou sem permissão não há escrita; a sugestão é relida e revalidada antes de aplicar; limites da PU-48 respeitados; valor anterior guardado, desfazer o restaura e o efeito é confirmado por leitura; na mesa, restauração observada com autorização.
 
 ### EQ-COLETA-MEDICAO
 
@@ -1274,7 +1274,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - Só sugere; não escreve na mesa
   - O USB não mostra a EQ aplicada: a sugestão é a EQ completa desejada, não um acréscimo sobre a atual
-  - O PA e a sala mudam o resultado percebido; o ajuste do sistema está na PU-43
+  - O PA e a sala mudam o resultado percebido; o ajuste do sistema está na PU-46
 - **Próximo passo:** Especificar o contrato da sugestão (diferença contra o alvo, suavizada e limitada; HPF e quatro bandas por mínimos quadrados) e implementar a porta analisadorEspectral, o adapter e o worker Python no padrão de src/integracoes/adapters/parakeet-worker.py, com a regra e os limites em src/aplicacao/. Aceite: WAVs sintéticos com desvio conhecido recuperam a curva dentro da tolerância do contrato; trecho sem sinal suficiente não sugere; nas gravações, registrar o erro em dB contra a curva aprovada, a variação entre trechos e a aceitação do operador; nenhuma chamada de escrita.
 
 ### PILOTO-AVALIACAO-ENSAIO
