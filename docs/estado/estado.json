@@ -1,6 +1,6 @@
 {
   "formato": "soundcraft.estado.v1",
-  "atualizado_em": "2026-12-20",
+  "atualizado_em": "2026-12-22",
   "limite_em_andamento": 3,
   "marcos": [
     {
@@ -62,6 +62,7 @@
         "SOUNDCRAFT-DIAGNOSTICO-LEITURA",
         "APP-COMPOSICAO",
         "INTERFACE-CLI",
+        "PILOTO-ENSAIO-VISITA",
         "PILOTO-CONFIG",
         "MESA-CONEXAO-CADASTRO",
         "MESA-CAPACIDADE",
@@ -7561,6 +7562,69 @@
         "PU-04",
         "PU-19",
         "PU-21"
+      ]
+    },
+    {
+      "id": "PILOTO-ENSAIO-VISITA",
+      "titulo": "Ensaio offline da visita de leitura e comissionamento",
+      "area": "interfaces",
+      "nivel": "simulado",
+      "andamento": "em_andamento",
+      "depende_de": [
+        "INTERFACE-CLI",
+        "APP-COMPOSICAO",
+        "MESA-UI-WS-SIMULADA"
+      ],
+      "spec": [
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
+      ],
+      "codigo": [
+        "scripts/ensaiar-visita-m1.js"
+      ],
+      "testes": [
+        "test/scripts/ensaiar-visita-m1.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "ENSAIO-VISITA-LOOPBACK",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#ensaio-offline-da-visita-de-leitura-e-comissionamento",
+          "codigo": [
+            "scripts/ensaiar-visita-m1.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/ensaiar-visita-m1.test.js",
+              "cenario": "ensaio com eco confere leitura, verificação de eco e T5 comprovado"
+            },
+            {
+              "arquivo": "test/scripts/ensaiar-visita-m1.test.js",
+              "cenario": "ensaio sem eco registra T5 inconclusivo sem reenvio e exige restauração manual"
+            },
+            {
+              "arquivo": "test/scripts/ensaiar-visita-m1.test.js",
+              "cenario": "ensaio recusa argumentos inválidos e pasta existente antes de abrir o simulador"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-22",
+          "ref": "test/scripts/ensaiar-visita-m1.test.js",
+          "descricao": "Em loopback, com e sem eco ao emissor, o roteiro cadastrou a conexão, validou as três fases de leitura sem escrita, mediu o eco com restauração e executou o T5 no canal 20/AUX 10. Com eco, o T5 foi comprovado e o envio voltou a 0. Sem eco, o T5 terminou inconclusivo após uma única escrita de 0,01 e exigiu restauração manual. Argumentos inválidos, opção de endereço e pasta existente foram recusados antes de abrir o simulador."
+        }
+      ],
+      "limitacoes": [
+        "Usa o simulador por estado com identidade ui24 sobrescrita sobre o estado base do mixer em software, sem o traço real da Ui24R.",
+        "A queda é emulada com o fechamento do servidor, sem perda de rede com a conexão aberta.",
+        "T6 e T10 ficam fora do ensaio porque controlar-retorno recusa a escrita sem fonte de capacidade aprovada."
+      ],
+      "criterio_promocao": "Registrar a execução verde do CI Windows/Linux desta revisão e usar o roteiro na visita autorizada, comparando cada etapa com o resultado físico (PU-01, PU-19). Descartar se a visita adotar outra sequência.",
+      "proximo_passo": "Registrar o CI desta revisão. Na visita autorizada, medir o eco ao emissor antes do T5 e, sem eco, decidir com o operador entre restauração manual e revisão do contrato do T5 (PU-01, PU-19).",
+      "pendencias_usuario": [
+        "PU-01",
+        "PU-19"
       ]
     },
     {
