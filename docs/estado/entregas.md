@@ -1274,6 +1274,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Limite de 1 falso alarme por hora é proposta; janela e crescimento foram escolhidos com sinais sintéticos
   - Não detecta uivo já estável ou que cresce abaixo de 5 dB/s; tom puro em crescendo pode gerar falso alarme
   - Ainda não tem porta, adapter, worker nem consumidor
+  - A taxa de falsos alarmes varia com a semente: em 6 sementes de 1 h houve 3 no total e uma delas teve 2/h, acima do limite proposto. O teste fixa a semente 2026, que dá 1/h. A calibração do limite depende de áudio real.
 - **Critério de promoção:** Subir para ci com execução verde em Windows e Linux. A etapa só se completa com o worker de análise sobre WAV e com detecções corretas, falsos alarmes por hora de culto e tempo até o aviso medidos em gravações anotadas (PU-01).
 - **Próximo passo:** Produzir os quadros do contrato no worker de análise a partir de WAV sintético com uivo e com nota sustentada e ligar um consumidor que só apresente o aviso. Depois da coleta (PU-01), medir nas gravações anotadas e ajustar os limiares.
 
