@@ -40,12 +40,15 @@ const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar
   'evento_etapa_listar', 'evento_etapa_consultar', 'evento_etapa_criar', 'evento_etapa_renomear', 'evento_etapa_excluir',
   'evento_criar', 'evento_atualizar', 'evento_consultar', 'evento_listar', 'evento_adicionar_participante', 'evento_adicionar_equipamento',
   'evento_remover_participante', 'evento_remover_equipamento', 'evento_selecionar', 'evento_atual', 'evento_excluir',
+  'evento_encerrar', 'evento_ocorrencia_criar', 'evento_ocorrencia_alterar', 'evento_ocorrencia_remover',
+  'evento_ocorrencia_listar', 'instalacao_limite_evento_consultar', 'instalacao_limite_evento_definir',
   'papel_cadastrar', 'papel_consultar', 'papel_listar', 'papel_atualizar', 'papel_excluir',
   'pessoa_associar_papel', 'pessoa_remover_papel', 'acl_consultar', 'acl_conceder', 'acl_revogar',
   'vinculo_entrada_consultar', 'vinculo_entrada_definir', 'vinculo_entrada_remover'];
 const CONSULTAS = ['papel_listar', 'papel_consultar', 'acl_consultar', 'equipe_listar', 'equipe_consultar', 'evento_listar', 'evento_consultar', 'evento_atual',
   'evento_etapa_listar', 'evento_etapa_consultar', 'pessoa_listar', 'pessoa_consultar', 'equipamento_listar', 'equipamento_consultar',
-  'conexao_mesa_consultar', 'vinculo_entrada_consultar'];
+  'conexao_mesa_consultar', 'vinculo_entrada_consultar', 'evento_ocorrencia_listar',
+  'instalacao_limite_evento_consultar'];
 const catalogo = new Map(criarFachadaPiloto().listar('tui').map((r) => [r.id, r]));
 
 const ANA = { id: 'ana', nome: 'Ana', ativa: true };
@@ -60,6 +63,8 @@ const EVENTO = {
 };
 const REVISAO = { encarnacao: 4, contador: 7 };
 const ETAPA = { id: 'passagem', evento: 'culto', nome: 'Passagem' };
+const OCORRENCIA = { id: 'natal', evento: 'culto', inicio: '2026-12-27T18:00', fim: '2026-12-27T20:00',
+  revisao: 2, situacao: 'futura' };
 const PAPEL = { id: 'baixo', codigo: 'bx', nome: 'Baixo' };
 const ESCOPO = { mesa: 'ui24r', canal: 'ch.0', saida: 'aux.0' };
 const REGRA = { contexto: 'culto', papel: 'baixo', permissao: 'mute_envio_mesa', escopo: ESCOPO };
@@ -85,7 +90,14 @@ const respostasPadrao = {
   equipe_excluir: { estado: 'equipe_excluida' },
   evento_listar: { estado: 'lido', eventos: [{ id: 'culto', nome: 'Culto de domingo' }] },
   evento_consultar: { estado: 'lido', evento: EVENTO },
-  evento_atual: { estado: 'selecao_necessaria', motivo: 'sem_selecao' },
+  evento_atual: { estado: 'recuperado', origem: 'padrao' },
+  evento_encerrar: { estado: 'evento_encerrado', evento: 'culto', origem: 'manual' },
+  evento_ocorrencia_listar: { estado: 'lido', ocorrencias: [OCORRENCIA] },
+  evento_ocorrencia_criar: { estado: 'ocorrencia_criada' },
+  evento_ocorrencia_alterar: { estado: 'ocorrencia_alterada' },
+  evento_ocorrencia_remover: { estado: 'ocorrencia_removida' },
+  instalacao_limite_evento_consultar: { estado: 'lido', limite: { horas: 3, revisao: 0, origem: 'padrao' } },
+  instalacao_limite_evento_definir: { estado: 'limite_salvo' },
   evento_criar: { estado: 'evento_criado' },
   evento_atualizar: { estado: 'evento_atualizado' },
   evento_adicionar_participante: { estado: 'participante_adicionado' },
@@ -191,7 +203,7 @@ test('início mostra estado desconhecido sem afirmar conexão e recusa áreas in
     'Configuração e recuperação']) assert.match(c.tela(), new RegExp(`${area} \\(indisponível\\)`));
   await c.teclas(SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
   await c.ver(/Mesa: ainda não está disponível/);
-  assert.deepEqual(fronteira.pedidos, [['pessoa_listar', {}]]);
+  assert.deepEqual(fronteira.pedidos, [['pessoa_listar', {}], ['evento_atual', {}]]);
 });
 
 test('início sem operador não oferece Pessoas e não chama cadastros de disponíveis', async (t) => {
@@ -447,7 +459,7 @@ test('equipamentos: lista, detalhe com portas e volta, sem escrita', async (t) =
   const fronteira = fronteiraSimulada();
   const c = await abrirEquipamento(t, fronteira);
   assert.match(c.tela(), /Tipo\s+mesa[\s\S]*Situação\s+ativo[\s\S]*Porta lan\s+Rede \(ambas\)/);
-  assert.deepEqual(fronteira.pedidos.slice(1), [['equipamento_listar', {}], ['equipamento_consultar', { id: 'ui24r' }]]);
+  assert.deepEqual(fronteira.pedidos.slice(2), [['equipamento_listar', {}], ['equipamento_consultar', { id: 'ui24r' }]]);
   await c.teclas(ESC);
   await c.ver(/Somente ativos[\s\S]*> Mesa\s+ui24r\s+mesa/);
   await c.teclas(ESC);
@@ -919,12 +931,12 @@ test('eventos: vazio, falha, negação e recusa têm mensagens diferentes e não
   await c.ir(/Cadastrar evento/, ESC);
   await c.ir(/EQUIPES E EVENTOS/, ESC);
   await c.ir(/EVENTO ATUAL[\s\S]*Não foi possível consultar\. Falha na consulta/, SETA_BAIXO, SETA_BAIXO, ENTER);
-  atual = { estado: 'selecao_necessaria', motivo: 'sem_selecao' };
-  await c.ir(/Nenhum evento selecionado\./, 'r');
-  assert.doesNotMatch(c.tela(), /Não foi possível|Abrir evento/);
+  atual = { estado: 'recuperado', origem: 'padrao' };
+  await c.ir(/Origem\s+padrão[\s\S]*Nenhum evento em vigor/, 'r');
+  assert.doesNotMatch(c.tela(), /Não foi possível|Abrir evento|Encerrar/);
   atual = { estado: 'selecao_necessaria', motivo: 'referencia_invalida' };
   await c.ir(/não foi encontrado/, 'r');
-  atual = { estado: 'recuperado', evento: EVENTO };
+  atual = { estado: 'recuperado', origem: 'manual', evento: EVENTO };
   await c.ir(/Identificador\s+culto[\s\S]*Abrir evento/, 'r');
   await c.ir(/Participantes e papéis/, ENTER);
 });
@@ -933,7 +945,7 @@ test('seleção do evento envia um único pedido com o ID, sem etapa intermediá
   const fronteira = fronteiraSimulada();
   const c = await abrirEvento(t, fronteira);
   const antes = fronteira.pedidos.length;
-  await c.ir(/Evento selecionado\./, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
+  await c.ir(/Evento selecionado\./, ...descer(4), ENTER);
   assert.match(c.tela(), /Identificador\s+culto[\s\S]*> Selecionar como evento atual/);
   assert.deepEqual(fronteira.pedidos.slice(antes), [['evento_selecionar', { id: 'culto' }]]);
 });
@@ -942,7 +954,7 @@ test('seleção recusada mantém o evento na tela sem reenviar', async (t) => {
   const fronteira = fronteiraSimulada({
     evento_selecionar: { estado: 'recusado', motivo: 'evento não encontrado: culto' } });
   const c = await abrirEvento(t, fronteira);
-  await c.ir(/Recusado: evento não encontrado: culto/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
+  await c.ir(/Recusado: evento não encontrado: culto/, ...descer(4), ENTER);
   assert.match(c.tela(), /Identificador(?: \*)?\s+culto/);
   assert.deepEqual(fronteira.escritas(), [['evento_selecionar', { id: 'culto' }]]);
 });
@@ -1144,7 +1156,7 @@ test('concessões: recusa e conflito de revisão preservam a tela e não reenvia
   await c.ir(/CONCESSÃO\s*│?\n[\s\S]*Revogar concessão/, SETA_BAIXO, ENTER);
   await c.ir(/Recusado: privilegio_protegido/, ENTER);
   revogar = { estado: 'recusado', motivo: 'evento_divergente' };
-  await c.ir(/Recusado: evento_divergente/, ENTER);
+  await c.ir(/Recusado: o evento atual mudou/, ENTER);
   assert.match(c.tela(), /Permissão\s+mute_envio_mesa/);
   assert.deepEqual(fronteira.escritas().map(([id]) => id), ['acl_conceder', 'acl_revogar', 'acl_revogar']);
 });
@@ -1235,7 +1247,7 @@ test('evento: a lista e o detalhe mostram o nome, e a alteração envia o ID fix
   const c = await abrirAreaEventos(t, fronteira);
   await c.ir(/Culto de domingo\s+culto/, SETA_BAIXO, ENTER);
   await c.ir(/Nome\s+Culto[\s\S]*Alterar nome/, SETA_BAIXO, ENTER);
-  await c.ir(/ALTERAR EVENTO[\s\S]*Identificador\s+culto[\s\S]*Nome \*\s+Culto_/, ...descer(4), ENTER);
+  await c.ir(/ALTERAR EVENTO[\s\S]*Identificador\s+culto[\s\S]*Nome \*\s+Culto_/, ...descer(5), ENTER);
   await c.ir(/Evento alterado\./, ' de Natal', ENTER, ENTER);
   assert.deepEqual(fronteira.escritas(), [['evento_atualizar', { id: 'culto', nome: 'Culto de Natal' }]]);
 });
@@ -1263,4 +1275,108 @@ test('evento: a busca encontra pelo nome, sem acentos nem caixa, sem novo pedido
   assert.match(c.tela(), /Celebração de Páscoa/);
   assert.doesNotMatch(c.tela(), /Culto de domingo/);
   assert.equal(fronteira.pedidos.length, antes);
+});
+
+test('início: mostra o evento atual e a origem, sem tratar falha ou negação como padrão', async (t) => {
+  for (const [resposta, linha] of [
+    [{ estado: 'recuperado', origem: 'padrao' }, /Evento atual\s+nenhum \(padrão\)/],
+    [{ estado: 'recuperado', origem: 'ocorrencia', evento: EVENTO, ocorrencia: OCORRENCIA }, /Evento atual\s+ocorrência: culto/],
+    [{ estado: 'recuperado', origem: 'manual', evento: { ...EVENTO, nome: 'Culto' } }, /Evento atual\s+seleção manual: Culto/],
+    [{ estado: 'falha_leitura' }, /Evento atual\s+AVISO: desconhecido \(a consulta falhou\)/],
+    [{ estado: 'negado' }, /Evento atual\s+AVISO: desconhecido \(consulta negada\)/],
+    [{ estado: 'selecao_necessaria', motivo: 'referencia_invalida' }, /Evento atual\s+ERRO: A seleção aponta/],
+  ]) {
+    const c = await abrir(t, fronteiraSimulada({ evento_atual: resposta }));
+    await c.ver(linha);
+    cleanup();
+  }
+});
+
+test('evento atual: a abre pelo início, encerrar envia um único pedido sem confirmação e volta com o aviso', async (t) => {
+  let atual = { estado: 'recuperado', origem: 'manual', evento: EVENTO,
+    selecionadoEm: '2026-12-23T12:00:00.000Z', expiraEm: '2026-12-23T15:00:00.000Z' };
+  let encerrar = { estado: 'recusado', motivo: 'evento_divergente' };
+  const fronteira = fronteiraSimulada({ evento_atual: () => atual, evento_encerrar: () => encerrar });
+  const c = await abrir(t, fronteira);
+  await c.ver(/seleção manual/);
+  await c.teclas('a');
+  await c.ver(/EVENTO ATUAL[\s\S]*Origem\s+seleção manual[\s\S]*Expira sem pedido\s+2026-12-23[\s\S]*Encerrar evento atual/);
+  await pausa(30);
+  await c.teclas(SETA_BAIXO, ENTER);
+  await c.ver(/Recusado: o evento atual mudou/);
+  encerrar = { estado: 'evento_encerrado', evento: 'culto', origem: 'manual' };
+  atual = { estado: 'recuperado', origem: 'padrao' };
+  await c.teclas(ENTER);
+  await c.ver(/OK: Evento encerrado\./);
+  await c.ver(/Evento atual\s+nenhum \(padrão\)/);
+  assert.deepEqual(fronteira.escritas(), [['evento_encerrar', { evento: 'culto' }], ['evento_encerrar', { evento: 'culto' }]]);
+});
+
+test('ocorrências: listar, buscar, criar, alterar e remover com os parâmetros da CLI', async (t) => {
+  let criar = { estado: 'recusado', motivo: 'ocorrencia_sobreposta' };
+  const fronteira = fronteiraSimulada({ evento_ocorrencia_criar: () => criar });
+  const c = await abrirEvento(t, fronteira);
+  await c.ir(/2026-12-27 18:00\s+2026-12-27 20:00\s+natal\s+futura/, ...descer(3), ENTER);
+  assert.deepEqual(fronteira.pedidos.at(-1),
+    ['evento_ocorrencia_listar', { de: '1000-01-01', ate: '9999-12-31', evento: 'culto' }]);
+  await c.ir(/CADASTRAR OCORRÊNCIA[\s\S]*Início \(AAAA-MM-DDTHH:MM\)/, ENTER);
+  await c.ir(/o horário cruza o de outra ocorrência/, 'ensaio', ENTER, '2026-12-27T19:00', ENTER, '2026-12-27T21:00', ENTER, ENTER);
+  assert.match(c.tela(), /2026-12-27T19:00/);
+  criar = { estado: 'ocorrencia_criada' };
+  await c.ir(/Ocorrência cadastrada\./, ENTER);
+  await c.ir(/Situação\s+futura[\s\S]*Remover ocorrência/, SETA_BAIXO, ENTER);
+  await c.ir(/ALTERAR OCORRÊNCIA[\s\S]*2026-12-27T18:00_/, ENTER);
+  await c.ir(/Ocorrência alterada\./, ENTER, APAGAR, '5', ENTER, ENTER);
+  await c.ir(/Ocorrência removida\./, SETA_BAIXO, ENTER);
+  const novo = { evento: 'culto', id: 'ensaio', inicio: '2026-12-27T19:00', fim: '2026-12-27T21:00' };
+  assert.deepEqual(fronteira.escritas().slice(0), [
+    ['evento_ocorrencia_criar', novo], ['evento_ocorrencia_criar', novo],
+    ['evento_ocorrencia_alterar', { id: 'natal', revisao: 2, inicio: '2026-12-27T18:00', fim: '2026-12-27T20:05' }],
+    ['evento_ocorrencia_remover', { id: 'natal', revisao: 2 }],
+  ]);
+});
+
+test('ocorrências: lista vazia, recusa e falha são diferentes', async (t) => {
+  let resposta = { estado: 'lido', ocorrencias: [] };
+  const fronteira = fronteiraSimulada({ evento_ocorrencia_listar: () => resposta });
+  const c = await abrirEvento(t, fronteira);
+  await c.ir(/Nenhuma ocorrência cadastrada neste evento\./, ...descer(3), ENTER);
+  resposta = { estado: 'recusado', motivo: 'evento_nao_encontrado' };
+  await c.ir(/Não foi possível listar\. Recusado: evento não encontrado\./, 'r');
+  assert.doesNotMatch(c.tela(), /Nenhuma ocorrência|Cadastrar ocorrência/);
+  resposta = { estado: 'falha' };
+  await c.ir(/Não foi possível listar\. Falha na consulta/, 'r');
+});
+
+test('limite sem pedido: mostra o padrão e define as horas com a revisão consultada', async (t) => {
+  const fronteira = fronteiraSimulada();
+  const c = await abrirAreaEventos(t, fronteira);
+  await c.ir(/Horas sem pedido\s+3[\s\S]*Origem\s+padrão/, ...descer(3), ENTER);
+  await c.ir(/ALTERAR LIMITE/, ENTER);
+  await c.ir(/Limite salvo\./, APAGAR, '5', ENTER, ENTER);
+  assert.deepEqual(fronteira.escritas(), [['instalacao_limite_evento_definir', { revisao: 0, horas: 5 }]]);
+});
+
+test('calendário pela fronteira real: sobreposição recusada, origem, encerrar e limite como na CLI', async (t) => {
+  const { banco } = cadastrosTemporarios(t);
+  const fronteira = fronteiraReal(banco, 'admin');
+  const enviar = async (id, parametros) => fronteira.despachar(id, parametros);
+  await enviar('evento_criar', { id: 'culto', nome: 'Culto' });
+  const periodo = { evento: 'culto', inicio: '2000-01-01T10:00', fim: '2999-01-01T10:00' };
+  assert.equal((await enviar('evento_ocorrencia_criar', { ...periodo, id: 'longa' })).estado, 'ocorrencia_criada');
+  assert.match(classificar(await enviar('evento_ocorrencia_criar', { ...periodo, id: 'outra' }), { mutacao: true }).mensagem,
+    /cruza o de outra ocorrência/);
+  assert.equal((await enviar('evento_atual')).origem, 'ocorrencia');
+  const { ocorrencias } = await enviar('evento_ocorrencia_listar', { de: '1000-01-01', ate: '9999-12-31', evento: 'culto' });
+  assert.deepEqual(ocorrencias.map(({ id, situacao }) => [id, situacao]), [['longa', 'em_andamento']]);
+  assert.equal((await enviar('evento_encerrar', { evento: 'culto' })).estado, 'evento_encerrado');
+  assert.equal((await enviar('evento_atual')).origem, 'padrao');
+  const definido = await enviar('instalacao_limite_evento_definir', { horas: 5, revisao: 0 });
+  assert.equal(classificar(definido, { mutacao: true }).tipo, 'persistido');
+  let stdout = '';
+  await executarCli(['instalacao', 'limite-evento', 'consultar', '--json'], {
+    cadastros: banco, operadorLocal: 'admin', stdout: { write: (x) => { stdout += x; } }, stderr: { write() {} },
+  });
+  assert.equal(JSON.parse(stdout).limite.horas, 5);
+  assert.deepEqual(await fronteiraReal(banco, undefined).despachar('evento_encerrar', {}), { estado: 'negado' });
 });

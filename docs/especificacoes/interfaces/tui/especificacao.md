@@ -3,12 +3,12 @@ nome: "Terminal administrativo em Ink"
 resumo: "Decisões técnicas, telas TUI-01 (início e diagnóstico), TUI-02 (pessoas), TUI-03 (equipamentos e conexões), TUI-04 (equipes e eventos) e TUI-05 (perfis e acessos) e testes do terminal administrativo."
 status: "em_construcao"
 ultima_alteracao: "2026-12-23"
-links_referencia: ["../indice.md", "../cli/especificacao.md", "../../aplicacao/executor-operacoes.md", "../../aplicacao/casos-uso-pessoas-eventos.md", "../../aplicacao/casos-uso-equipamentos.md", "../../dominio/instalacao/conexao-mesa.md", "../../dominio/eventos/evento.md", "../../dominio/eventos/etapa.md", "../../dominio/eventos/participante-evento.md", "../../dominio/eventos/uso-equipamento-evento.md", "../../dominio/acesso/gestao-acesso.md", "../../dominio/pessoas/papel.md", "../../../arquitetura.md", "https://github.com/vadimdemedes/ink", "https://github.com/vadimdemedes/ink-testing-library", "https://react.dev/learn/synchronizing-with-effects", "https://react.dev/learn/extracting-state-logic-into-a-reducer"]
+links_referencia: ["../indice.md", "../cli/especificacao.md", "../../aplicacao/executor-operacoes.md", "../../aplicacao/casos-uso-pessoas-eventos.md", "../../aplicacao/casos-uso-equipamentos.md", "../../dominio/instalacao/conexao-mesa.md", "../../dominio/eventos/evento.md", "../../dominio/eventos/etapa.md", "../../dominio/eventos/calendario.md", "../../dominio/eventos/participante-evento.md", "../../dominio/eventos/uso-equipamento-evento.md", "../../dominio/acesso/gestao-acesso.md", "../../dominio/pessoas/papel.md", "../../../arquitetura.md", "https://github.com/vadimdemedes/ink", "https://github.com/vadimdemedes/ink-testing-library", "https://react.dev/learn/synchronizing-with-effects", "https://react.dev/learn/extracting-state-logic-into-a-reducer"]
 ---
 
 ## Situação atual
 
-- Entregas: INTERFACE-TUI
+- Entregas: INTERFACE-TUI, DOMINIO-CALENDARIO
 
 # Terminal administrativo em Ink
 
@@ -85,7 +85,7 @@ A identidade é a da [CLI](../cli/especificacao.md#acesso-administrativo-inicial
 
 - A interface não escolhe adapter nem armazenamento; a composição escolhe. `criarComposicaoTerminal` recebe o ambiente e é a mesma da CLI, de modo que trocar o banco altera somente a composição.
 - `criarOperacoesComuns()` devolve os registros de mesa e de gestão. A CLI e o terminal partem dessa lista. Os comandos do piloto continuam presos aos handlers da CLI e ficam fora do terminal.
-- Uma operação aparece no terminal somente com `exposicao.tui`. Hoje: `pessoa_listar`, `pessoa_consultar`, `pessoa_cadastrar`, `pessoa_atualizar`, `pessoa_inativar`, `pessoa_reativar`, `equipamento_listar`, `equipamento_consultar`, `equipamento_cadastrar`, `equipamento_atualizar`, `equipamento_atualizar_porta`, `equipamento_inativar`, `equipamento_reativar`, `conexao_mesa_consultar`, `conexao_mesa_salvar`, `equipe_criar`, `equipe_consultar`, `equipe_listar`, `equipe_atualizar`, `equipe_adicionar_integrante`, `equipe_remover_integrante`, `equipe_excluir`, `evento_criar`, `evento_atualizar`, `evento_consultar`, `evento_listar`, `evento_adicionar_participante`, `evento_remover_participante`, `evento_adicionar_equipamento`, `evento_remover_equipamento`, `evento_selecionar`, `evento_atual`, `evento_excluir`, `evento_etapa_listar`, `evento_etapa_consultar`, `evento_etapa_criar`, `evento_etapa_renomear`, `evento_etapa_excluir`, `papel_cadastrar`, `papel_consultar`, `papel_listar`, `papel_atualizar`, `papel_excluir`, `pessoa_associar_papel`, `pessoa_remover_papel`, `acl_consultar`, `acl_conceder`, `acl_revogar`, `vinculo_entrada_consultar`, `vinculo_entrada_definir` e `vinculo_entrada_remover`, com os mesmos IDs, contratos e execução da CLI.
+- Uma operação aparece no terminal somente com `exposicao.tui`. Hoje: `pessoa_listar`, `pessoa_consultar`, `pessoa_cadastrar`, `pessoa_atualizar`, `pessoa_inativar`, `pessoa_reativar`, `equipamento_listar`, `equipamento_consultar`, `equipamento_cadastrar`, `equipamento_atualizar`, `equipamento_atualizar_porta`, `equipamento_inativar`, `equipamento_reativar`, `conexao_mesa_consultar`, `conexao_mesa_salvar`, `equipe_criar`, `equipe_consultar`, `equipe_listar`, `equipe_atualizar`, `equipe_adicionar_integrante`, `equipe_remover_integrante`, `equipe_excluir`, `evento_criar`, `evento_atualizar`, `evento_consultar`, `evento_listar`, `evento_adicionar_participante`, `evento_remover_participante`, `evento_adicionar_equipamento`, `evento_remover_equipamento`, `evento_selecionar`, `evento_atual`, `evento_encerrar`, `evento_ocorrencia_criar`, `evento_ocorrencia_alterar`, `evento_ocorrencia_remover`, `evento_ocorrencia_listar`, `instalacao_limite_evento_consultar`, `instalacao_limite_evento_definir`, `evento_excluir`, `evento_etapa_listar`, `evento_etapa_consultar`, `evento_etapa_criar`, `evento_etapa_renomear`, `evento_etapa_excluir`, `papel_cadastrar`, `papel_consultar`, `papel_listar`, `papel_atualizar`, `papel_excluir`, `pessoa_associar_papel`, `pessoa_remover_papel`, `acl_consultar`, `acl_conceder`, `acl_revogar`, `vinculo_entrada_consultar`, `vinculo_entrada_definir` e `vinculo_entrada_remover`, com os mesmos IDs, contratos e execução da CLI.
 - [fronteira.js](../../../../src/interfaces/tui/fronteira.js) cria um contexto por pedido e devolve o resultado publicado pela operação. A porta chega às telas por um único contexto React.
 - A [regra de fronteiras](../../infra/aderencia.md#dependências-entre-camadas) permite em `src/interfaces/tui/` somente módulos do próprio diretório, `ink` e `react`, e recusa `process`, `fetch` e `WebSocket`.
 
@@ -111,6 +111,7 @@ A fachada valida os parâmetros quando a exposição declara `validarParametros`
 | Enter | abre, executa, avança o campo ou salva no item `[Salvar]` |
 | Esc | limpa a busca, quando houver; senão volta; em formulário, descarta a edição local; no início, sai |
 | q | sai, no início e no aviso de terminal pequeno |
+| a | abre o evento atual, só no início |
 | Ctrl+C | sai |
 
 O foco é marcado por `>` e negrito, sem depender de cor. Cada tela mostra seus atalhos. Os atalhos numéricos não executam ações de um detalhe, para que um toque não altere nem exclua um registro.
@@ -175,12 +176,12 @@ Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descriçõ
 
 - **Estado do contrato:** especificado.
 - **Finalidade:** escolher a área e ver a disponibilidade conhecida.
-- **Navegação:** é a tela de entrada. Enter em Pessoas abre TUI-02, em Equipamentos e conexões, TUI-03 em Equipes e eventos, TUI-04 e, em Perfis e acessos, TUI-05. `Sair`, Esc ou `q` encerram.
-- **Dados:** operador local configurado, da composição. Situação dos cadastros, pela consulta `pessoa_listar` feita ao entrar. Mesa e áudio e voz não têm fonte e aparecem como `desconhecido`.
+- **Navegação:** é a tela de entrada. Enter em Pessoas abre TUI-02, em Equipamentos e conexões, TUI-03 em Equipes e eventos, TUI-04 e, em Perfis e acessos, TUI-05. `a` abre o [evento atual](#tui-04-equipes-e-eventos), onde se encerra o evento; a volta mostra o aviso e consulta de novo. `Sair`, Esc ou `q` encerram.
+- **Dados:** operador local configurado, da composição. Situação dos cadastros, pela consulta `pessoa_listar` feita ao entrar. Mesa e áudio e voz não têm fonte e aparecem como `desconhecido`. Evento atual e [origem](../../dominio/eventos/calendario.md#resolução-do-evento-atual), pela consulta `evento_atual` feita ao entrar: `ocorrência:` ou `seleção manual:` seguido do nome (ou do identificador) do evento, ou `nenhum (padrão)`. A origem vem antes para não ser cortada em tela estreita. Negação, falha e referência inválida têm texto próprio e não aparecem como padrão.
 - **Estados dos cadastros:** `consultando…`; `OK: disponível`, quando a consulta respondeu; `ERRO: indisponível` com o motivo; `AVISO: desconhecido` quando a consulta é negada ou falha. Nada aparece como conectado.
 - **Áreas:** Pessoas, Equipamentos e conexões, Equipes e eventos, Perfis e acessos, Mesa, Áudio e voz, Configuração e recuperação. As que não têm tela aparecem como `(indisponível)`, e Enter explica o motivo sem sair do início. Pessoas, Equipamentos e conexões, Equipes e eventos e Perfis e acessos exigem operador local.
 - **Autorização:** a tela não concede acesso; a fachada e a operação decidem.
-- **Fora:** atualização periódica, estado da mesa e dos serviços, login.
+- **Fora:** atualização periódica, estado da mesa e dos serviços, login. A tela não se atualiza sozinha na troca de evento pelo relógio: a origem é a do momento da consulta.
 
 ## TUI-02 Pessoas
 
@@ -239,9 +240,9 @@ Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descriçõ
 ## TUI-04 Equipes e eventos
 
 - **Estado do contrato:** especificado para as operações do catálogo comum. A troca de etapa (EVT-05) e as demais partes sem operação aparecem como indisponíveis.
-- **Finalidade:** gerir equipes e integrantes, eventos, participantes com seus papéis, equipamentos atribuídos e etapas, consultar o evento atual e selecioná-lo explicitamente.
-- **Fonte:** [casos de uso de pessoas, equipes e eventos](../../aplicacao/casos-uso-pessoas-eventos.md), [equipamentos EQ-08](../../aplicacao/casos-uso-equipamentos.md), [evento](../../dominio/eventos/evento.md), [etapa](../../dominio/eventos/etapa.md), [participante](../../dominio/eventos/participante-evento.md), [uso de equipamento](../../dominio/eventos/uso-equipamento-evento.md) e [catálogo de gestão](../../../../src/aplicacao/catalogo-gestao-cadastros.js).
-- **Navegação:** início → Equipes e eventos → Equipes, Eventos ou Evento atual. Equipe → integrantes → integrante. Evento → participantes → participante; equipamentos atribuídos → atribuição; etapas → etapa. Esc volta um nível. Após salvar, remover ou excluir, volta ao nível anterior com o aviso e consulta de novo.
+- **Finalidade:** gerir equipes e integrantes, eventos, participantes com seus papéis, equipamentos atribuídos e etapas, consultar o evento atual, selecioná-lo explicitamente e encerrá-lo, gerir as ocorrências de cada evento e o limite de horas sem pedido da instalação.
+- **Fonte:** [casos de uso de pessoas, equipes e eventos](../../aplicacao/casos-uso-pessoas-eventos.md), [equipamentos EQ-08](../../aplicacao/casos-uso-equipamentos.md), [evento](../../dominio/eventos/evento.md), [etapa](../../dominio/eventos/etapa.md), [participante](../../dominio/eventos/participante-evento.md), [calendário](../../dominio/eventos/calendario.md), [uso de equipamento](../../dominio/eventos/uso-equipamento-evento.md) e [catálogo de gestão](../../../../src/aplicacao/catalogo-gestao-cadastros.js).
+- **Navegação:** início → Equipes e eventos → Equipes, Eventos, Evento atual ou Limite sem pedido; `a` no início também abre Evento atual. Evento → ocorrências → ocorrência → alteração. Equipe → integrantes → integrante. Evento → participantes → participante; equipamentos atribuídos → atribuição; etapas → etapa. Esc volta um nível. Após salvar, remover ou excluir, volta ao nível anterior com o aviso e consulta de novo.
 
 | Vista | Campos | Ação e operação | Parâmetros |
 | --- | --- | --- | --- |
@@ -258,7 +259,15 @@ Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descriçõ
 | Evento | identificador, nome (`não informado` no evento sem nome) e números de participantes e de equipamentos atribuídos | abrir: `evento_consultar` | `id` |
 | Evento | | Selecionar como evento atual: `evento_selecionar` | `id` |
 | Evento | | Excluir: `evento_excluir` | `id` |
-| Evento atual | identificador e os mesmos números | abrir ou `r`: `evento_atual` | nenhum |
+| Evento atual | origem, identificador, nome e os mesmos números; na origem `ocorrencia`, a ocorrência com início e fim; na `manual`, quando foi selecionado e quando expira | abrir ou `r`: `evento_atual` | nenhum |
+| Evento atual, fora do padrão | | Encerrar: `evento_encerrar` | `evento` consultado |
+| Ocorrências do evento | início, fim, identificador e situação | abrir ou `r`: `evento_ocorrencia_listar` | `de: 1000-01-01`, `ate: 9999-12-31`, `evento` |
+| Ocorrência | evento, identificador, início, fim e situação | abrir ou `r`: `evento_ocorrencia_listar` | os mesmos |
+| Cadastro de ocorrência | evento fixo, identificador, início e fim | Salvar: `evento_ocorrencia_criar` | `evento`, `id`, `inicio`, `fim` |
+| Alteração de ocorrência | identificador e revisão fixos, início e fim | Salvar: `evento_ocorrencia_alterar` | `id`, `revisao`, `inicio`, `fim` |
+| Ocorrência | | Remover: `evento_ocorrencia_remover` | `id`, `revisao` |
+| Limite sem pedido | horas, origem (padrão ou configurado) e revisão | abrir ou `r`: `instalacao_limite_evento_consultar` | nenhum |
+| Alteração do limite | revisão fixa e horas | Salvar: `instalacao_limite_evento_definir` | `horas`, `revisao` |
 | Participantes e participante | pessoa, papéis no evento e retorno digital informado | consultar: `evento_consultar` | `id` |
 | Inclusão de participante | pessoa, papel e retorno digital opcionais | Salvar: `evento_adicionar_participante` | `id`, `pessoa`, `papel`, `retorno-digital` |
 | Participante | | Remover: `evento_remover_participante` | `id`, `pessoa` |
@@ -272,15 +281,18 @@ Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descriçõ
 | Etapa | | Excluir: `evento_etapa_excluir` | `evento`, `id`, `encarnacao`, `revisao` |
 
 - **Identificadores:** pessoas, papéis e equipamentos são digitados e exibidos por identificador; não há seletor nem consulta de nomes nessas telas. O papel do participante é o perfil usado pela ACL. Cadastrar e alterar papéis e conceder acessos ficam para a TUI-05. Campo inteiro (`canal` e `retorno-digital`) segue como número; outro texto recebe `invalido` da fachada.
-- **Seleção do evento:** é uma ação explícita, separada da abertura do evento, e é a própria solicitação, sem confirmação adicional. A tela permanece no evento com o aviso ou a recusa. A seleção define o contexto da ACL e não aplica nada à mesa.
+- **Seleção do evento:** é uma ação explícita, separada da abertura do evento, e é a própria solicitação, sem confirmação adicional. A tela permanece no evento com o aviso ou a recusa. A seleção define o contexto da ACL e não aplica nada à mesa. Quando o evento já é o da ocorrência em andamento, a resposta é `inalterado` e o aviso diz que nada mudou.
+- **Encerrar:** é a própria solicitação, sem confirmação adicional, e envia o evento que a tela mostrou; se o atual mudou, `evento_divergente` mantém a tela. Encerra a seleção manual e a ocorrência em andamento. Depois, volta ao nível anterior com o aviso.
+- **Ocorrências:** `inicio` e `fim` são digitados no formato `AAAA-MM-DDTHH:MM`, no horário local da instalação, e exibidos com espaço no lugar do `T`. O fim pode cair em outro dia. A lista pede o período inteiro, traz as futuras, a em andamento e as encerradas e usa a busca `/`. As regras são da aplicação: a tela não calcula situação, sobreposição ou relógio. Cada [recusa do calendário](../../dominio/eventos/calendario.md#operações-de-catálogo) é explicada em texto e preserva o digitado; `ocorrencia_sobreposta` diz que o horário cruza o de outra ocorrência, deste ou de outro evento. Remover é a própria solicitação, sem confirmação adicional.
+- **Limite:** vale para a instalação inteira e encerra o evento selecionado sem pedido depois das horas informadas; sem valor gravado, a consulta devolve o padrão, com revisão 0.
 - **Troca de etapa:** não há operação no catálogo comum. O item `Trocar etapa (indisponível)` aparece na lista e no detalhe da etapa, explica o motivo e não faz pedido. `evento etapa simular-troca` é um comando do piloto, exclusivo da CLI, com cenário em arquivo, e não é exposto no terminal. A etapa ativa aparece como `desconhecida`. Quando houver operação, a troca será uma ação explícita.
 - **Indisponível:** Associar equipe e Estado do evento (EVT-01 a EVT-03); Alterar papéis do participante e Substituir participante (EVT-02); Alterar papéis habituais do integrante (PES-05).
-- **Estados:** `Carregando…`; lista ou coleção vazia, com a opção de incluir; falha ou recusa da consulta (`Não foi possível listar.` ou `Não foi possível consultar.` e o motivo), sem itens nem ações de escrita; `Nenhum evento selecionado.` e seleção apontando para evento não encontrado, distintas de falha de leitura; `Salvando…` e `Enviando…`.
+- **Estados:** `Carregando…`; lista ou coleção vazia, com a opção de incluir; falha ou recusa da consulta (`Não foi possível listar.` ou `Não foi possível consultar.` e o motivo), sem itens nem ações de escrita; origem `padrao` (sem ações sobre evento) e seleção apontando para evento não encontrado, distintas de falha de leitura; `Nenhuma ocorrência cadastrada neste evento.`; `Salvando…` e `Enviando…`.
 - **Exclusões e remoções:** são a própria solicitação, sem confirmação adicional. A aplicação recusa excluir evento com etapas e remover o último administrador, e a tela mantém o detalhe.
 - **Erros:** por campo quando a fachada devolve `invalido`; recusa do domínio na própria tela, sem perder o digitado.
-- **Concorrência:** as etapas enviam a encarnação e o contador da consulta; `conflito_revisao` mostra o conflito, preserva o formulário e não reenvia, e voltar ou `r` consultam de novo. Equipes, eventos, participantes e usos não recebem revisão nas operações: a última alteração prevalece.
+- **Concorrência:** as etapas enviam a encarnação e o contador da consulta; `conflito_revisao` mostra o conflito, preserva o formulário e não reenvia, e voltar ou `r` consultam de novo. A alteração e a remoção de ocorrência enviam a revisão consultada, e a definição do limite, a revisão dele; `conflito_revisao` segue a mesma regra. Equipes, eventos, participantes e usos não recebem revisão nas operações: a última alteração prevalece.
 - **Autorização:** operador local, como na CLI. Não há ACL por campo na gestão.
-- **Fora:** perfis e concessões (TUI-05), patch e controles da mesa (TUI-06), origem de voz (TUI-07), configurações vinculadas a etapas e ordenação escolhida.
+- **Fora:** perfis e concessões (TUI-05), patch e controles da mesa (TUI-06), origem de voz (TUI-07), configurações vinculadas a etapas, escolha do período da lista de ocorrências, lista de ocorrências de todos os eventos e ordenação escolhida.
 
 ## TUI-05 Perfis e acessos
 
@@ -318,7 +330,7 @@ Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descriçõ
 
 Os testes usam `node:test` e uma porta simulada com os contratos reais do catálogo, sem mesa, rede ou credenciais.
 
-- [tui.test.js](../../../../test/interfaces/tui.test.js): navegação por setas, Tab, Enter e Esc; foco; formulário com erro por campo; recusa; envio único; lista vazia, falha e negação; resposta tardia; terminal pequeno; caracteres de controle; caminho, busca, atalhos numéricos, estados, modo sem cor, texto linear e caracteres do conjunto WGL4; fronteiras de importação; pilha; desfechos; encerramento; equivalência com a CLI sobre banco temporário; equipamentos, portas, indisponíveis e conexão da mesa, com recusa e conflito de revisão; entrada na mesa, com os parâmetros da CLI, recusas que preservam o formulário, remoção sem confirmação e escolha da mesa; equipes, eventos, participantes, usos, etapas, seleção do evento em um único pedido e troca de etapa indisponível; perfis, perfis das pessoas e concessões, com revogação, recusa, conflito de revisão e permissões sem operação.
+- [tui.test.js](../../../../test/interfaces/tui.test.js): navegação por setas, Tab, Enter e Esc; foco; formulário com erro por campo; recusa; envio único; lista vazia, falha e negação; resposta tardia; terminal pequeno; caracteres de controle; caminho, busca, atalhos numéricos, estados, modo sem cor, texto linear e caracteres do conjunto WGL4; fronteiras de importação; pilha; desfechos; encerramento; equivalência com a CLI sobre banco temporário; equipamentos, portas, indisponíveis e conexão da mesa, com recusa e conflito de revisão; entrada na mesa, com os parâmetros da CLI, recusas que preservam o formulário, remoção sem confirmação e escolha da mesa; equipes, eventos, participantes, usos, etapas, seleção do evento em um único pedido e troca de etapa indisponível; evento atual e origem no início, encerramento, ocorrências e limite, com as recusas do calendário; perfis, perfis das pessoas e concessões, com revogação, recusa, conflito de revisão e permissões sem operação.
 - [tui-executavel-e2e.test.js](../../../../test/interfaces/tui-executavel-e2e.test.js): o executável sem TTY, a ajuda e o erro de uso.
 
 Não foram verificados `cmd`, PowerShell e Windows Terminal reais, acentos e bordas no console clássico, colagem, leitor de tela nem Linux interativo. Ficam como verificação manual: abrir, navegar, digitar acentos, colar, redimensionar, sair com Ctrl+C e conferir cursor e eco. O teste simulado não comprova acessibilidade.

@@ -2,6 +2,7 @@ import { createElement as h } from "react";
 import {
   DetalheAcoes, FormularioOperacao, indisponivel, ListaCadastro, TelaMenu,
 } from "./componentes.js";
+import { ETAPA_ATIVA, TELAS_CALENDARIO } from "./calendario.js";
 import { limpar } from "./desfechos.js";
 
 /** Partes de EVT-01 a EVT-05 ainda sem operação no catálogo comum. */
@@ -14,7 +15,6 @@ const SEM_PARTICIPANTE = [
   indisponivel("participante-substituir", "Substituir participante"),
 ];
 const SEM_TROCA = indisponivel("etapa-trocar", "Trocar etapa");
-const ETAPA_ATIVA = ["Etapa ativa", "desconhecida (não há operação que a informe)"];
 
 const nomes = (lista) => lista.length ? lista.join(", ") : "nenhum";
 
@@ -22,6 +22,7 @@ const AREAS = [
   { chave: "equipes-lista", rotulo: "Equipes" },
   { chave: "eventos", rotulo: "Eventos" },
   { chave: "evento-atual", rotulo: "Evento atual" },
+  { chave: "evento-limite", rotulo: "Limite sem pedido" },
 ];
 
 const Areas = (props) => h(TelaMenu, { ...props, titulo: "EQUIPES E EVENTOS", itens: AREAS });
@@ -41,6 +42,9 @@ const consultar = (props, titulo, montar) => h(DetalheAcoes, {
   montar: ({ evento }) => montar(evento),
 });
 
+const avisoDaSelecao = ({ estado }) => (estado === "inalterado"
+  ? "Nada mudou: este já é o evento atual, pela ocorrência em andamento." : "Evento selecionado.");
+
 function Detalhe(props) {
   const { id } = props.params;
   return consultar(props, "EVENTO", ({ nome, participantes, usosEquipamento }) => ({
@@ -50,8 +54,9 @@ function Detalhe(props) {
       { chave: "participantes", rotulo: "Participantes e papéis", tela: "evento-participantes", params: { id } },
       { chave: "usos", rotulo: "Equipamentos atribuídos", tela: "evento-usos", params: { id } },
       { chave: "etapas", rotulo: "Etapas", tela: "etapas", params: { evento: id } },
+      { chave: "ocorrencias", rotulo: "Ocorrências", tela: "ocorrencias", params: { evento: id } },
       { chave: "selecionar", rotulo: "Selecionar como evento atual", operacao: "evento_selecionar",
-        parametros: { id }, aviso: "Evento selecionado.", permanece: true },
+        parametros: { id }, aviso: avisoDaSelecao, permanece: true },
       { chave: "alterar", rotulo: "Alterar nome", operacao: "evento_atualizar", tela: "evento-alteracao",
         params: { id, nome } },
       { chave: "excluir", rotulo: "Excluir evento", operacao: "evento_excluir", parametros: { id },
@@ -59,22 +64,6 @@ function Detalhe(props) {
       ...SEM_EVENTO,
     ],
   }));
-}
-
-function Atual(props) {
-  return h(DetalheAcoes, {
-    ...props, titulo: "EVENTO ATUAL", consulta: "evento_atual",
-    // A origem `padrao` não traz evento; ocorrências e origem na tela ficam para a etapa da TUI.
-    montar: ({ evento }) => (evento ? detalheAtual(evento) : { dados: ["Nenhum evento selecionado."], itens: [] }),
-  });
-}
-
-function detalheAtual({ id, nome, participantes, usosEquipamento }) {
-  return {
-    dados: [["Identificador", id], ["Nome", nome ?? "não informado"], ["Participantes", String(participantes.length)],
-      ["Equipamentos atribuídos", String(usosEquipamento.length)], ETAPA_ATIVA],
-    itens: [{ chave: "abrir", rotulo: "Abrir evento", tela: "evento", params: { id } }],
-  };
 }
 
 function Participantes(props) {
@@ -213,11 +202,11 @@ function AlteracaoEtapa(props) {
     { fixos: { evento, id, encarnacao, revisao }, iniciais: { nome: limpar(nome) } });
 }
 
-/** TUI-04: eventos, participantes, equipamentos atribuídos, etapas e evento atual. */
+/** TUI-04: eventos, participantes, equipamentos atribuídos, etapas e as telas do calendário. */
 export const TELAS_EVENTOS = Object.freeze({
-  equipes: Areas, eventos: Lista, evento: Detalhe, "evento-atual": Atual,
+  equipes: Areas, eventos: Lista, evento: Detalhe, 
   "evento-cadastro": Cadastro, "evento-alteracao": Alteracao, "evento-participantes": Participantes, "evento-participante": Participante,
   "evento-participante-inclusao": InclusaoParticipante, "evento-usos": Usos, "evento-uso": Uso,
   "evento-uso-inclusao": InclusaoUso, etapas: Etapas, etapa: Etapa, "etapa-cadastro": CadastroEtapa,
-  "etapa-alteracao": AlteracaoEtapa,
+  "etapa-alteracao": AlteracaoEtapa, ...TELAS_CALENDARIO,
 });
