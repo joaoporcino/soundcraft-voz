@@ -107,6 +107,8 @@ Na abertura, o processo abre o dispositivo sem iniciá-lo, responde `aberta` e s
 
 O processo recusa pedido fora dos limites da porta com `formato_invalido` antes de abrir o dispositivo. Um bloco lido incompleto segue apenas com os quadros inteiros, e a porta o interrompe por `bloco_de_captura_incompleto`. Saída inesperada do processo, quadro truncado, tipo desconhecido, comprimento acima do negociado ou bloco antes do início resultam em `captura_interrompida`. Falha ao executar o Python resulta em `backend_indisponivel`. A saída de erro do processo é descartada. Cancelar o sinal durante a descoberta ou a abertura mata o processo.
 
+A composição comum da CLI e do terminal usa a descoberta, sem abrir fluxo, para o [vínculo da pessoa com a entrada do computador](../dominio/voz/vinculo-entrada-computador.md). As dependências Python estão em [requirements-captura.txt](../../../requirements-captura.txt).
+
 ## Captura multicanal simulada no M1
 
 Uma fonte injetável da aplicação representa uma entrada fictícia com vias independentes. Cada início ou troca de mapeamento estabelece uma geração. A composição carrega o identificador do evento e os vínculos explícitos de via para pessoa, registrados no contexto do cenário. Uma via sem vínculo inequívoco não gera comando. O trecho e o vínculo ficam associados na fonte por um identificador opaco de uso único. O pedido de voz não informa pessoa, evento nem geração.

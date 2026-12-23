@@ -117,6 +117,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [TRANSCRICAO-PORTA](#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo |
 | [VOZ-CADASTROS](#voz-cadastros) | Cadastros, vínculos e eventos por voz no loop do Jev | contrato | proximo |
 | [VOZ-ORIGEM](#voz-origem) | Origem de voz por microfone da mesa | proposto | proximo |
+| [VOZ-VINCULO-ENTRADA-COMPUTADOR](#voz-vinculo-entrada-computador) | Vínculo da pessoa com a entrada de áudio do computador | simulado | proximo |
 
 ### Área interfaces
 
@@ -1602,6 +1603,28 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - A atribuição do microfone não autentica quem fala
 - **Próximo passo:** Validar o caminho microfone, mesa, driver e canal e definir como a aplicação identifica a etapa de passagem para habilitar e avaliar a palavra de comando (T9)
+
+### VOZ-VINCULO-ENTRADA-COMPUTADOR
+
+- **Título:** Vínculo da pessoa com a entrada de áudio do computador
+- **Nível/andamento:** simulado / proximo
+- **Depende de:** CAPTURA-AUDIO, GESTAO-CADASTROS-CLI, ACL-CONCESSOES
+- **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: apontar a entrada de áudio do computador de cada pessoa para outro microfone, pela CLI e pela TUI.
+- **Especificação:** [docs/especificacoes/dominio/voz/vinculo-entrada-computador.md](../especificacoes/dominio/voz/vinculo-entrada-computador.md), [docs/especificacoes/aplicacao/casos/voz/listar-entradas-computador.md](../especificacoes/aplicacao/casos/voz/listar-entradas-computador.md), [docs/especificacoes/aplicacao/casos/voz/consultar-entradas-computador.md](../especificacoes/aplicacao/casos/voz/consultar-entradas-computador.md)
+- **Código:** [src/dominio/voz/vinculo-entrada-computador.js](../../src/dominio/voz/vinculo-entrada-computador.js), [src/integracoes/entradas-computador-json.js](../../src/integracoes/entradas-computador-json.js), [src/aplicacao/casos-de-uso/voz/listar-entradas-computador.js](../../src/aplicacao/casos-de-uso/voz/listar-entradas-computador.js), [src/aplicacao/casos-de-uso/voz/consultar-entradas-computador.js](../../src/aplicacao/casos-de-uso/voz/consultar-entradas-computador.js), [src/aplicacao/operacoes/catalogo-entradas-computador.js](../../src/aplicacao/operacoes/catalogo-entradas-computador.js)
+- **Testes:** [test/dominio/voz/vinculo-entrada-computador.test.js](../../test/dominio/voz/vinculo-entrada-computador.test.js), [test/interfaces/cli-entrada-computador-e2e.test.js](../../test/interfaces/cli-entrada-computador-e2e.test.js)
+- **Critérios rastreados:** [ENTRADA-COMPUTADOR-REGRAS](../especificacoes/dominio/voz/vinculo-entrada-computador.md#contrato), [ENTRADA-COMPUTADOR-SITUACAO](../especificacoes/aplicacao/casos/voz/consultar-entradas-computador.md#crit%C3%A9rios-de-aceite), [ENTRADA-COMPUTADOR-DESCOBERTA](../especificacoes/aplicacao/casos/voz/listar-entradas-computador.md#crit%C3%A9rios-de-aceite), [ENTRADA-COMPUTADOR-OPERACOES](../especificacoes/dominio/voz/vinculo-entrada-computador.md#opera%C3%A7%C3%B5es), [ENTRADA-COMPUTADOR-ACESSO](../especificacoes/dominio/voz/vinculo-entrada-computador.md#acesso)
+- **Evidências:**
+  - 2026-12-23 — teste_local: CLI em processos separados sobre documento temporário (definir, consultar sem Python, remover e recusas com o documento inalterado) e descoberta simulada (disponível, ausente, ambíguo, via indisponível, backend indisponível); nenhum dispositivo real enumerado; Windows (`test/interfaces/cli-entrada-computador-e2e.test.js`)
+- **Limitações:**
+  - Nenhum dispositivo real foi listado: a descoberta com sounddevice e ASIO só foi exercitada com backend simulado
+  - O vínculo não é consumido pela voz e as operações ainda não são expostas na TUI, que tem projeção fechada e não tem tela para elas; o piloto segue com --dispositivo, --api e canal_usb
+  - definir grava o que foi declarado, sem exigir o dispositivo ligado; um nome digitado errado aparece como ausente na consulta
+  - Pessoa inativada conserva o vínculo e o par ocupado até a remoção
+  - Persistência só no documento JSON; o SQLite não tem o campo
+  - A composição da descoberta ficou em src/aplicacao/composicao-terminal.js, que não pode importar src/composicao/; a entrega também altera banco-local-json.js, cadastros-locais.js, cli-leitura.js e voz/index.js, registrados em outras entregas
+- **Critério de promoção:** CI verde em Windows e Linux; para uso, a fase 2 (TUI e testar-voz) e, com autorização, listar os dispositivos reais e conferir nome, API e vias da Ui24R
+- **Próximo passo:** Fase 2: tela "Áudio e voz" na TUI com as operações entrada_computador_* (acrescentar a exposição tui em catalogo-entradas-computador.js e os IDs na projeção fechada da TUI), e uso do vínculo por retorno testar-voz quando --dispositivo e --api forem omitidos (hoje a via vem de canal_usb no arquivo do piloto). O consumo precisa recusar pessoa inativa e situação diferente de disponivel.
 
 ### APP-COMPOSICAO
 
