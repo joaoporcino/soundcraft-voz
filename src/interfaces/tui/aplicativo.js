@@ -16,7 +16,7 @@ export const TAMANHO_MINIMO = Object.freeze({ colunas: 40, linhas: 12 });
 const TELAS = { inicio: TelaInicio, ...TELAS_PESSOAS, ...TELAS_EQUIPAMENTOS,
   ...TELAS_EQUIPES, ...TELAS_EVENTOS, ...TELAS_ACESSOS };
 
-export function Aplicativo({ porta, operador, cor = true, linear = false }) {
+export function Aplicativo({ porta, cor = true, linear = false }) {
   const tema = useMemo(() => criarTema({ cor, linear }), [cor, linear]);
   const { exit } = useApp();
   const { columns: colunas, rows: linhas } = useWindowSize();
@@ -38,7 +38,7 @@ export function Aplicativo({ porta, operador, cor = true, linear = false }) {
           : null,
         h(Box, { flexDirection: "column", display: pequeno ? "none" : "flex" },
           h(TELAS[topo.tela], {
-            key: topo.chave, ativo: !pequeno, operador,
+            key: topo.chave, ativo: !pequeno,
             params: topo.params, visao: topo.visao, aviso: topo.aviso,
             abrir: (tela, params) => enviar({ tipo: "abrir", tela, params }),
             voltar: (dados) => enviar({ tipo: "voltar", ...dados }),

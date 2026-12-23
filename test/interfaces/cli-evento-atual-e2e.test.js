@@ -102,13 +102,13 @@ test('referência inválida, banco ilegível ou ausente falham na leitura sem re
   assert.equal(existsSync(ausente), false);
 });
 
-test('sem operador a consulta do evento atual é negada', { timeout: 30_000 }, async (t) => {
+test('SOUNDCRAFT_OPERADOR não é lida: a consulta do evento atual responde com qualquer valor', { timeout: 30_000 }, async (t) => {
   const arquivo = path.join(diretorio(t), 'banco.json');
   preparar(criarBancoJsonTeste(arquivo));
-  const r = await soundcraft(['evento', 'atual'], arquivo, '');
-  assert.equal(r.codigo, 1);
-  assert.equal(r.resultado, null);
-  assert.match(r.stderr, /negada/);
+  for (const valor of ['', 'ninguem']) {
+    const r = await soundcraft(['evento', 'atual'], arquivo, valor);
+    assert.deepEqual([r.codigo, r.resultado.estado], [0, 'recuperado']);
+  }
 });
 
 test('a recuperação lê a seleção e os vínculos de um SQLite em arquivo reaberto', (t) => {

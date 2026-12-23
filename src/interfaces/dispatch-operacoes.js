@@ -1,4 +1,5 @@
 import { errosDeParametros } from "../aplicacao/validacao-parametros.js";
+import { ehTerminalLocal } from "../aplicacao/casos-de-uso/acesso/index.js";
 
 function objeto(valor, nome) {
   if (valor === null || typeof valor !== 'object' || Array.isArray(valor)) {
@@ -73,7 +74,7 @@ function aceito(resultado) {
  */
 function iniciarPedido(contexto) {
   if (contexto?.carregamentoDeTela === true) return undefined;
-  if (typeof contexto?.operador !== "string" || !contexto.operador.trim()) return undefined;
+  if (!ehTerminalLocal(contexto?.terminal)) return undefined;
   return contexto.cadastros?.calendario?.iniciarPedido();
 }
 

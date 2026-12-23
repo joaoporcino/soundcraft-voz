@@ -5,6 +5,7 @@ import { criarComposicaoRegistroPiloto } from "../../src/aplicacao/composicao-re
 import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
 import { instanteLocal } from "../../src/dominio/eventos/ocorrencia.js";
 import { criarBancoJsonTeste } from "./banco-local-json.js";
+import { TERMINAL } from "./terminal.js";
 
 export const FUSO = "America/Sao_Paulo";
 
@@ -25,7 +26,7 @@ export function prepararRegistroEvento(t) {
       { id: `${id}-ana`, evento: id, pessoa: "ana", papeis: ["administrador"] },
     ] });
   }
-  const compor = (caminho = historico) => criarComposicaoRegistroPiloto({ banco, operador: "ana", caminho });
+  const compor = (caminho = historico) => criarComposicaoRegistroPiloto({ banco, terminal: TERMINAL, caminho });
   const linhas = () => {
     try { return readFileSync(historico, "utf8").trim().split("\n").filter(Boolean).map(JSON.parse); }
     catch (erro) { if (erro.code !== "ENOENT") throw erro; return []; }

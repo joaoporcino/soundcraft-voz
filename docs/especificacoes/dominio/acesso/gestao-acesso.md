@@ -57,6 +57,22 @@ Proposta em aberto, sem decisão do usuário (PU-37): sempre haver uma operaçã
 
 A regra é configuração da ACL, e no [evento padrão](#evento-padrão-sem-evento-definido) todos os canais têm esse perfil. Somente ele recebe concessões sobre a master (`nivel_canal_mesa` e `mute_canal_mesa`, e as que vierem para o fader geral e o processamento da principal). A aplicação não testa o nome do perfil no código. Sem concessão, a master fica fora do [contexto enviado ao Jev](../../harness-interpretacao.md#contexto-projetado-pela-acl) e o executor recusa qualquer pedido que a envolva. A principal é avaliada somente pela permissão de canal. As [operações de envio a recusam](../../aplicacao/executor-operacoes.md#master-fora-das-operações-de-envio).
 
+## Terminal local é administrador
+
+**Decisão do usuário (23/12/2026):** "por tui deve sempre ser acessado como adm, não faz distincao de quem esta acessando". Ela substitui, para o terminal, o que a PU-16, a PU-23 e a PU-24 diziam sobre operador local e papel no evento.
+
+**Proposta informada ao usuário:** a CLI segue a mesma regra. A decisão citada fala só da TUI.
+
+- A composição do terminal cria uma identidade fixa de terminal local. Ela não é uma pessoa, não precisa estar na escala e não vem de argumento nem de variável de ambiente. `SOUNDCRAFT_OPERADOR` não é lida.
+- Só a identidade criada pela composição é aceita. Objeto parecido ou texto de outra origem são negados. A regra fica em um só lugar, o caso de uso [identificar o terminal local](../../aplicacao/casos/acesso/identificar-terminal-local.md).
+- Com ela, o terminal faz a gestão de cadastros, consulta o evento atual, consulta, concede e revoga a ACL, executa as operações de mesa, consulta o histórico e restaura envios, sem concessão por perfil.
+- O que depende do evento atual recusa com `sem_evento_atual` quando não há evento: a administração da ACL, a gravação e a consulta do histórico sem `--evento` e a restauração.
+- A proteção do terminal passa a ser o acesso ao computador. Quem consegue abrir o terminal administra a instalação.
+- A voz e o harness não recebem essa identidade. Quem fala continua limitado pela ACL da própria pessoa no evento.
+- Ser administrador não dispensa as autorizações explícitas, as travas de passo e de teto, a conferência do estado inicial nem a restrição a loopback dos comandos que alcançam uma mesa.
+- O papel `administrador` de pessoas continua reservado: o cadastro de papel, a participação em evento e a ACL recusam com `privilegio_protegido`. A atribuição a pessoas serve à voz e ainda não tem comando.
+- Alvo, revisão, trava do documento e conflito continuam validados.
+
 ## Perfis iniciais (PU-05)
 
 Decididos pelo usuário em 2026-12-09 e oferecidos pelo instalador. A hierarquia é por herança: cada perfil recebe o que os inferiores podem.
@@ -67,21 +83,21 @@ Decididos pelo usuário em 2026-12-09 e oferecidos pelo instalador. A hierarquia
 | Dirigente | O do músico para todos os auxiliares; acessa eventos, pessoas e equipamentos. |
 | Administrador (o operador de som, ou operador de mesa) | O do dirigente, volume e mute de canal (a [master](#master), exclusiva deste perfil), toda a gestão, consulta ao histórico do evento e restauração administrativa nos envios concedidos. |
 
-A ACL casa o escopo por igualdade; por isso a herança é materializada no momento da semeadura, alvo a alvo (`src/aplicacao/perfis-iniciais.js`). O músico recebe concessões por papel próprio, com os alvos do seu auxiliar vindos do cadastro da instalação (PU-21). O primeiro administrador é criado pelo script de instalação, ainda inexistente; a escolha do canal associado ao administrador ocorre no instalador. No recorte inicial, o operador de som com perfil administrador é o usuário da CLI. A implementação atual da gestão de cadastros se apoia no operador local fornecido pela composição.
+A ACL casa o escopo por igualdade; por isso a herança é materializada no momento da semeadura, alvo a alvo (`src/aplicacao/perfis-iniciais.js`). O músico recebe concessões por papel próprio, com os alvos do seu auxiliar vindos do cadastro da instalação (PU-21). O primeiro administrador é criado pelo script de instalação, ainda inexistente; a escolha do canal associado ao administrador ocorre no instalador. A CLI e a TUI não dependem desses perfis: o [terminal local é administrador](#terminal-local-é-administrador).
 
 ## Administração local de concessões
 
-A [TUI-05](../../interfaces/tui/especificacao.md#tui-05-perfis-e-acessos) usa as mesmas operações, com os mesmos IDs e regras. A gestão pela CLI é reservada à pessoa ativa com papel `administrador` na escala do evento selecionado, conforme PU-23. A identidade vem do operador local configurado. O evento vem da seleção persistida. A alteração recebe o evento esperado, o papel alvo e a permissão operacional com seu escopo. Se a seleção mudar, a revisão da consulta não vale para o novo evento. Sem operador ou evento escolhido, ou se o operador tiver papel em outro evento, recusar.
+A [TUI-05](../../interfaces/tui/especificacao.md#tui-05-perfis-e-acessos) usa as mesmas operações, com os mesmos IDs e regras. A administração é do [terminal local](#terminal-local-é-administrador). O evento vem da seleção persistida. A alteração recebe o evento esperado, o papel alvo e a permissão operacional com seu escopo. Se a seleção mudar, a revisão da consulta não vale para o novo evento. Sem a identidade do terminal, recusar com `acesso_negado`; sem evento atual, com `sem_evento_atual`.
 
 - `acl consultar --papel ID` devolve o evento atual, as regras do papel e a revisão da ACL. Cada alteração exige o ID desse evento e a revisão em `--revisao N`. Repetir uma alteração com a revisão atual retorna `inalterada` e conserva a revisão.
 - `acl conceder` e `acl revogar` aceitam `--evento ID --papel ID --permissao OPERACAO --mesa ID --canal ID --revisao N`. Para `mute_envio_mesa` e `nivel_envio_mesa`, exigir também `--saida ID`. Para `mute_canal_mesa` e `nivel_canal_mesa`, recusar `--saida`. A concessão exige uma mesa ativa vinculada ao evento. A revogação remove a variante exata, inclusive quando o alvo deixou de participar do evento.
-- A administração é inerente ao papel `administrador` no evento, que é reservado ao instalador. A CLI de ACL não altera concessões desse papel nem delega permissões administrativas, de histórico ou de restauração. Os comandos gerais de cadastro protegem a definição do papel reservado e sua atribuição. Também recusam inativar ou retirar da escala o último administrador ativo.
-- O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json) confere a seleção do evento, o papel do operador, a revisão e as referências na mesma leitura. A escrita guarda a regra e a revisão no mesmo documento sob a trava. Recusa, conflito ou erro preservam a revisão anterior.
+- O papel `administrador` no evento é reservado ao instalador. A CLI de ACL não altera concessões desse papel nem delega permissões administrativas, de histórico ou de restauração. Os comandos gerais de cadastro protegem a definição do papel reservado e sua atribuição. Também recusam inativar ou retirar da escala o último administrador ativo.
+- O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json) confere a seleção do evento, a revisão e as referências na mesma leitura. A escrita guarda a regra e a revisão no mesmo documento sob a trava. Recusa, conflito ou erro preservam a revisão anterior.
 - A recuperação é uma operação do instalador sobre pessoa ativa e evento existente sem administrador ativo. Ela recompõe o papel na escala do evento. A recuperação é chamada pela porta de instalação local; a integração com o script e as credenciais de instalação depende da PU-06.
 
 ## Acesso às operações de cadastro pela voz
 
-Proposta (23/12/2026), sem código. Na CLI e no terminal, a gestão continua apoiada no operador local (PU-16). A voz não herda esse operador: o ator é o da entrada de áudio, e cada operação exige a permissão `gestao_<id>` no escopo `{cadastro: <grupo>}` no evento atual, como os perfis iniciais já materializam. `acl_conceder` e `acl_revogar` mantêm a exigência de administrador do evento.
+Proposta (23/12/2026), sem código. Na CLI e no terminal, a gestão é do [terminal local](#terminal-local-é-administrador). A voz não herda essa identidade: o ator é o da entrada de áudio, e cada operação exige a permissão `gestao_<id>` no escopo `{cadastro: <grupo>}` no evento atual, como os perfis iniciais já materializam. `acl_conceder` e `acl_revogar` mantêm a exigência de administrador do evento.
 
 Operações que mudam a identidade de uma entrada (vínculo de entrada, participante, uso de equipamento e seleção do evento) podem dar a um microfone os acessos de outra pessoa. A proposta é que, com evento definido, elas não atribuam uma entrada a quem tenha concessão que o ator não tem (`escalada_recusada`). A confirmação dessa trava está na PU-35.
 

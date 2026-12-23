@@ -30,7 +30,7 @@ O pedido de cadastro dito por uma pessoa executa em ordem e deixa o [desfecho co
 
 ## Autorização
 
-Fica na porta `executar`, a cada ação. A abertura do registro exige o operador local administrador no evento atual.
+Fica na porta `executar`, a cada ação. A abertura do registro exige o terminal local e um evento atual. Essa identidade não é o ator do pedido.
 
 ## Resultado e falhas
 

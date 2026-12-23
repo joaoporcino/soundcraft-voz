@@ -1883,7 +1883,8 @@
       "spec": [
         "docs/especificacoes/dominio/acesso/gestao-acesso.md",
         "docs/especificacoes/dominio/acesso/permissao.md",
-        "docs/especificacoes/dominio/acesso/regra-acesso.md"
+        "docs/especificacoes/dominio/acesso/regra-acesso.md",
+        "docs/especificacoes/aplicacao/casos/acesso/identificar-terminal-local.md"
       ],
       "codigo": [
         "src/dominio/acesso/avaliar-concessao.js",
@@ -1891,7 +1892,9 @@
         "src/aplicacao/acesso-local-persistido.js",
         "src/aplicacao/perfis-iniciais.js",
         "src/aplicacao/administracao-acl-local.js",
-        "src/dominio/acesso/perfis.js"
+        "src/dominio/acesso/perfis.js",
+        "src/aplicacao/casos-de-uso/acesso/identificar-terminal-local.js",
+        "src/aplicacao/casos-de-uso/acesso/index.js"
       ],
       "testes": [
         "test/dominio/acesso/avaliar-concessao.test.js",
@@ -1900,7 +1903,8 @@
         "test/aplicacao/perfis-iniciais.test.js",
         "test/interfaces/cli-registro-piloto-e2e.test.js",
         "test/interfaces/cli-restauracao-piloto-e2e.test.js",
-        "test/interfaces/cli-administracao-acl-e2e.test.js"
+        "test/interfaces/cli-administracao-acl-e2e.test.js",
+        "test/interfaces/cli-terminal-administrador-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -1946,20 +1950,32 @@
           "tipo": "documental",
           "data": "2026-12-23",
           "descricao": "Decisão do usuário: remover protótipos usados só por testes. Removido administrar-acesso-concessoes, substituído por administracao-acl-local."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Terminal local administrador na CLI: gestão, ACL e sem_evento_atual sem pessoa na escala; identidade copiada negada; contexto do Jev, fila do harness e CLI de voz com o laço continuam negando, sem chamada à mesa (simulados)",
+          "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
         }
       ],
       "limitacoes": [
         "Os alvos do auxiliar de cada músico vêm do cadastro da instalação (PU-21); sem eles só administrador e dirigente têm concessões",
         "A semeadura é por evento e materializa a herança; mudar um perfil exige semear de novo",
-        "O script de instalação que cria o primeiro administrador ainda não existe",
-        "Removidos em 2026-12-23 o experimento de administração por callback e o teste de revogação no fluxo de proposta: a corrida entre a verificação final e o efeito deixou de ser caracterizada por teste; a administração provada é a administração local pela CLI"
+        "Removidos em 2026-12-23 o experimento de administração por callback e o teste de revogação no fluxo de proposta: a corrida entre a verificação final e o efeito deixou de ser caracterizada por teste; a administração provada é a administração local pela CLI",
+        "O terminal local é administrador (decisão do usuário sobre a TUI em 23/12/2026; a extensão à CLI é proposta informada). A proteção é o acesso ao computador",
+        "Nenhum comando atribui o papel administrador a uma pessoa: a voz continua sem administrador; o script de instalação não existe",
+        "As concessões de histórico e de restauração dos perfis iniciais deixaram de ter consumidor no terminal",
+        "`retorno testar-voz` sem o laço do harness não consulta a ACL (só a configuração do piloto); a recusa por ACL na CLI de voz está provada com o laço injetado",
+        "`pessoa associar-papel` aceita o papel administrador como opção habitual, sem conceder acesso (comportamento anterior a esta entrega)"
       ],
       "criterio_promocao": "Rodar no CI os cenários da administração local de concessões. Derivar os alvos dos músicos da instalação após PU-21.",
-      "proximo_passo": "Ligar a chamada de recuperação ao instalador e à identidade prevista na PU-06. Receber os dados do piloto (PU-21) para derivar as concessões dos músicos.",
+      "proximo_passo": "Definir como o papel administrador é atribuído à pessoa que fala, para a voz. Receber os dados do piloto (PU-21) para derivar as concessões dos músicos.",
       "pendencias_usuario": [
         "PU-21",
         "PU-06",
-        "PU-23"
+        "PU-23",
+        "PU-16",
+        "PU-24"
       ],
       "rastreabilidade": [
         {
@@ -1976,20 +1992,21 @@
             },
             {
               "arquivo": "test/interfaces/cli-registro-piloto-e2e.test.js",
-              "cenario": "consulta revalida a ACL após ler e nega antes de iniciar uma nova leitura"
+              "cenario": "consulta sem a identidade do terminal é negada sem ler, e sem evento recusa por falta de evento"
             }
           ]
         },
         {
-          "id": "CONCESSAO-DO-ADMIN-NA-RESTAURACAO",
-          "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#perfis-iniciais-pu-05",
+          "id": "RESTAURACAO-DO-TERMINAL",
+          "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#terminal-local-é-administrador",
           "codigo": [
+            "src/aplicacao/casos-de-uso/acesso/identificar-terminal-local.js",
             "src/aplicacao/perfis-iniciais.js"
           ],
           "testes": [
             {
               "arquivo": "test/interfaces/cli-restauracao-piloto-e2e.test.js",
-              "cenario": "CLI obtém operador da composição e exige administrador com concessão no envio"
+              "cenario": "CLI restaura como terminal local, sem operador no ambiente nem concessão"
             }
           ]
         },
@@ -2009,6 +2026,42 @@
             {
               "arquivo": "test/interfaces/cli-administracao-acl-e2e.test.js",
               "cenario": "CLI protege a autoridade administrativa e o instalador recupera o evento sem administrador ativo"
+            }
+          ]
+        },
+        {
+          "id": "ACL-TERMINAL",
+          "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#terminal-local-é-administrador",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/acesso/identificar-terminal-local.js",
+            "src/aplicacao/casos-de-uso/acesso/index.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-terminal-administrador-e2e.test.js",
+              "cenario": "o terminal administra sem pessoa na escala e sem evento recusa por falta de evento"
+            },
+            {
+              "arquivo": "test/interfaces/cli-terminal-administrador-e2e.test.js",
+              "cenario": "só a identidade criada pela composição do terminal é aceita, por interface nenhuma outra"
+            }
+          ]
+        },
+        {
+          "id": "ACL-TERMINAL-VOZ",
+          "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#terminal-local-é-administrador",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/acesso/identificar-terminal-local.js",
+            "src/aplicacao/casos-de-uso/acesso/index.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-terminal-administrador-e2e.test.js",
+              "cenario": "a identidade do terminal não alcança o contexto do Jev nem o executor do harness"
+            },
+            {
+              "arquivo": "test/interfaces/cli-terminal-administrador-e2e.test.js",
+              "cenario": "pela CLI de voz, pessoa sem concessão continua negada no terminal, sem chamar o Jev nem a mesa"
             }
           ]
         }
@@ -2706,6 +2759,12 @@
           "data": "2026-12-22",
           "ref": "test/interfaces/cli-evento-atual-e2e.test.js",
           "descricao": "evento atual, pelo executável sobre JSON em arquivo, recuperou em novo processo o evento selecionado com participantes e usos. Sem seleção e após excluir o evento pediu nova seleção; referência inválida, arquivo ilegível ou ausente falharam na leitura sem alterar ou criar o banco. O mesmo caso de uso leu um SQLite em arquivo reaberto."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
+          "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
         }
       ],
       "limitacoes": [
@@ -2792,7 +2851,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-evento-atual-e2e.test.js",
-              "cenario": "sem operador a consulta do evento atual é negada"
+              "cenario": "SOUNDCRAFT_OPERADOR não é lida: a consulta do evento atual responde com qualquer valor"
             }
           ]
         }
@@ -3551,6 +3610,12 @@
           "data": "2026-12-23",
           "ref": "test/integracoes/registro-troca-evento.test.js",
           "descricao": "O despacho grava as trocas pendentes e publica a falha sem negar o pedido"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
+          "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
         }
       ],
       "limitacoes": [
@@ -3780,6 +3845,12 @@
           "data": "2026-12-23",
           "ref": "test/aplicacao/ajustar-retorno-simulado.test.js",
           "descricao": "Teste intermitente sob carga. Ocorrência: primeira falha informada na CI do PR 52 (23/12), aprovada na nova execução; o log dessa falha não foi localizado. Causa reproduzida: spawnSync com prazo fixo de 8 s por processo encerrava a CLI ainda em carga (status null). Com 8 processos ocupando 2 núcleos e 4 arquivos em paralelo, na revisão 2398703, o cenário de execução e códigos de erro falhou em 12 de 12 rodadas e o de sessão na mesma entrada em 10 de 12. Os dois testes passaram a esperar a saída de cada processo, com t.signal, limite só contra travamento e diagnóstico na falha. Sob a mesma carga, 32 rodadas passaram sem falha."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
+          "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
         }
       ],
       "criterio_promocao": "Confirmar no CI os testes dos prazos separados. Confirmar leitura, recuperação e encerramento da composição atual na mesa, além de T5/T6/T10 autorizados (PU-01, PU-19).",
@@ -3870,7 +3941,7 @@
           "testes": [
             {
               "arquivo": "test/interfaces/cli-restauracao-piloto-e2e.test.js",
-              "cenario": "CLI obtém operador da composição e exige administrador com concessão no envio"
+              "cenario": "CLI restaura como terminal local, sem operador no ambiente nem concessão"
             }
           ]
         },
@@ -3906,7 +3977,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-conexao-mesa-e2e.test.js",
-              "cenario": "CLI recusa operador ausente, endereço inválido, mesa ausente e revisão vencida"
+              "cenario": "CLI recusa endereço inválido, mesa ausente e revisão vencida"
             }
           ]
         },
@@ -4326,6 +4397,12 @@
           "data": "2026-12-20",
           "ref": "test/interfaces/cli-comissionamento-envio-e2e.test.js",
           "descricao": "O executável de comissionamento, em loopback, enviou 0,01 e 0 apenas no canal 20/AUX 10. Outra conexão observou inicial, efeito e restauração. Identidade ausente ou divergente impediu escrita; resultado incerto emitiu uma única vez e exigiu conferência manual."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
+          "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
         }
       ],
       "criterio_promocao": "Identificar firmware e fonte verificável de capacidade (PU-01). Registrar T5 e T6 autorizados com restauração observada por outra conexão e nova observação após queda (PU-19).",
@@ -8261,7 +8338,7 @@
           "testes": [
             {
               "arquivo": "test/interfaces/cli-restauracao-piloto-e2e.test.js",
-              "cenario": "operador restaura após revogação do músico e o JSONL vincula os dois atores"
+              "cenario": "operador restaura após revogação do músico e o JSONL vincula o pedido original"
             },
             {
               "arquivo": "test/interfaces/cli-restauracao-piloto-e2e.test.js",
@@ -8380,6 +8457,12 @@
           "data": "2026-12-11",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249",
           "descricao": "No commit c5e0ed8 da main, o administrador restaurou após revogação do músico, com ACL SQLite, vínculo JSONL e travas de revisão e capacidade testadas em Windows e Linux."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
+          "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
         }
       ],
       "limitacoes": [
@@ -8732,7 +8815,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-registro-piloto-e2e.test.js",
-              "cenario": "consulta revalida a ACL após ler e nega antes de iniciar uma nova leitura"
+              "cenario": "consulta sem a identidade do terminal é negada sem ler, e sem evento recusa por falta de evento"
             },
             {
               "arquivo": "test/interfaces/cli-registro-piloto-e2e.test.js",
@@ -8754,7 +8837,7 @@
           "testes": [
             {
               "arquivo": "test/interfaces/cli-restauracao-piloto-e2e.test.js",
-              "cenario": "operador restaura após revogação do músico e o JSONL vincula os dois atores"
+              "cenario": "operador restaura após revogação do músico e o JSONL vincula o pedido original"
             }
           ]
         },
@@ -8909,6 +8992,12 @@
           "data": "2026-12-23",
           "ref": "test/integracoes/registro-troca-evento.test.js",
           "descricao": "Linhas v1 e v2 no mesmo JSONL, consultadas com a ACL do evento, em cadastro fictício"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
+          "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
         }
       ]
     },
@@ -9638,10 +9727,16 @@
           "data": "2026-12-23",
           "ref": "test/integracoes/registro-troca-evento.test.js",
           "descricao": "Excluir o evento atual anota a troca para o padrão na mesma escrita"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
+          "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
         }
       ],
       "limitacoes": [
-        "Sem autenticação administrativa: o operador local é confiável (PU-16)",
+        "Sem autenticação administrativa: quem usa o terminal é administrador e a proteção é o acesso ao computador",
         "Regras da ACL que citam um papel excluído permanecem, pois a ACL referencia o papel por identificador sem chave estrangeira",
         "Inativação não bloqueia editar as opções de uma pessoa inativa",
         "A CLI lê o JSON de instalação existente. A importação de bases SQLite exige procedimento próprio.",
@@ -9666,7 +9761,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-conexao-mesa-e2e.test.js",
-              "cenario": "CLI recusa operador ausente, endereço inválido, mesa ausente e revisão vencida"
+              "cenario": "CLI recusa endereço inválido, mesa ausente e revisão vencida"
             }
           ]
         },
@@ -9704,7 +9799,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-gestao-executavel-e2e.test.js",
-              "cenario": "operador local cadastra etapa em evento com escala vazia e escrita sem operador é negada"
+              "cenario": "o terminal cadastra etapa em evento com escala vazia"
             }
           ]
         },
@@ -9738,7 +9833,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-gestao-executavel-e2e.test.js",
-              "cenario": "sem operador a gestão é negada e o JSON permanece intacto"
+              "cenario": "o executável age como terminal local, sem operador no ambiente"
             },
             {
               "arquivo": "test/interfaces/cli-gestao-cadastros-e2e.test.js",
@@ -9863,7 +9958,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-conexao-mesa-e2e.test.js",
-              "cenario": "CLI recusa operador ausente, endereço inválido, mesa ausente e revisão vencida"
+              "cenario": "CLI recusa endereço inválido, mesa ausente e revisão vencida"
             },
             {
               "arquivo": "test/interfaces/cli-conexao-mesa-e2e.test.js",
@@ -9905,6 +10000,12 @@
           "data": "2026-12-23",
           "ref": "test/interfaces/cli-conexao-mesa-e2e.test.js",
           "descricao": "Teste intermitente sob carga: os 40 s por teste não cobriam até 10 invocações seguidas da CLI. Os testes passaram a esperar a saída de cada processo, com t.signal e um limite só contra travamento. Sob carga artificial (8 processos ocupando 2 núcleos, concorrência 4), 5 rodadas seguidas passaram."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
+          "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
         }
       ],
       "criterio_promocao": "Executar o CI em Windows e Linux e conferir cadastro e leitura pelo ID na Ui24R autorizada (PU-01).",
@@ -9954,6 +10055,12 @@
           "descricao": "Atualização externa, reconexão e regressões de encerramento durante a abertura passaram em Windows e Ubuntu.",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1",
           "revisao": "5c769c91b990eabfd142c671fa7153851a7fcfb5"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
+          "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
         }
       ],
       "limitacoes": [
@@ -10159,7 +10266,7 @@
             },
             {
               "arquivo": "test/interfaces/tui.test.js",
-              "cenario": "a fronteira sem operador nega a escrita e não altera o cadastro"
+              "cenario": "a fronteira sem a identidade do terminal nega a escrita e não altera o cadastro"
             },
             {
               "arquivo": "test/interfaces/tui.test.js",
@@ -10238,7 +10345,7 @@
             },
             {
               "arquivo": "test/interfaces/tui.test.js",
-              "cenario": "início sem operador não oferece Pessoas e não chama cadastros de disponíveis"
+              "cenario": "consulta negada no início não chama os cadastros de disponíveis"
             },
             {
               "arquivo": "test/interfaces/tui.test.js",
@@ -10730,11 +10837,17 @@
           "data": "2026-12-23",
           "ref": "test/aplicacao/composicao-terminal.test.js",
           "descricao": "A composição do terminal entrega o registro ao despacho só com SOUNDCRAFT_REGISTRO"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
+          "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
         }
       ],
       "limitacoes": [
         "TUI-01 a TUI-05 estão implementadas e provadas só com fronteira simulada e JSON temporário; falta CI e o aceite do marco M5",
-        "Operador local confiado pela configuração, sem autenticação nem ACL por operação ou campo na gestão",
+        "Sem autenticação nem ACL por operação ou campo na gestão: quem usa o terminal é administrador e a proteção é o acesso ao computador",
         "Recusas do domínio não informam o campo; opções de papéis e equipamentos da pessoa ficam fora",
         "Sem verificação em cmd, PowerShell, Windows Terminal, acentos no console clássico, leitor de tela, Linux interativo ou Node 22",
         "TUI-03 sem exclusão de equipamento, inclusão ou remoção de porta, conexões entre portas, vias e caminho: não há operação no catálogo comum; o cadastro aceita uma porta e as operações de equipamento não têm revisão",
@@ -11107,7 +11220,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-vinculo-entrada-e2e.test.js",
-              "cenario": "CLI sem operador local nega consultar, definir e remover sem gravar nada"
+              "cenario": "CLI consulta e define o vínculo sem operador no ambiente"
             },
             {
               "arquivo": "test/interfaces/cli-vinculo-entrada-e2e.test.js",
@@ -11135,6 +11248,12 @@
           "descricao": "CI em Windows e Linux (suíte completa, job Node) na execução 51420306904: testes de domínio, adapter JSON e e2e da CLI do vínculo de entrada",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904",
           "revisao": "0ab8ab8a87304e0e81c5fc52cc8739dd642d358a"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
+          "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
         }
       ],
       "limitacoes": [
@@ -11315,7 +11434,7 @@
         "Candidatos limitados a 254 trechos de até 6 palavras: pedidos com mais de 44 palavras distintas são recusados por limite, o que inclui a frase do cenário da cantata (C6)",
         "O preflight não confere trechos contra o texto do pedido; a conferência está no laço",
         "O caso de uso de cadastro por voz não é composto por nenhum executável; a porta executar (autorização, revalidação e mapeamento das respostas em quatro desfechos) é da C2 e da C5",
-        "No evento padrão o cadastro por voz é recusado com registro_indisponivel, porque o registro ficaria sem evento consultável (PU-33); o registro exige o operador local administrador no evento atual",
+        "No evento padrão o cadastro por voz é recusado com registro_indisponivel, porque o registro ficaria sem evento consultável (PU-33); o registro exige o terminal local e um evento atual",
         "A disponibilidade é conferida antes de executar; uma falha posterior de gravação mantém o efeito e informa falha_registro"
       ]
     },
@@ -12247,7 +12366,7 @@
       "titulo": "Recuperação por interface administrativa",
       "descricao": "Acesso administrativo para corrigir dados via CMD e futuramente interface gráfica.",
       "estado": "resolvida",
-      "resolucao": "O usuário definiu o CMD como interface inicial de recuperação e correção administrativa, com interface gráfica futura. Em 11/12/2026, confirmou o operador de som com perfil administrador como usuário da CLI inicial. Autenticação e procedimento de recuperação em falha seguem sem contrato."
+      "resolucao": "O usuário definiu o CMD como interface inicial de recuperação e correção administrativa, com interface gráfica futura. Em 11/12/2026, confirmou o operador de som com perfil administrador como usuário da CLI inicial. Autenticação e procedimento de recuperação em falha seguem sem contrato. Em 23/12/2026, para o terminal, o usuário decidiu: \"por tui deve sempre ser acessado como adm, não faz distincao de quem esta acessando\". Isso substitui, no terminal, o que se dizia sobre operador local e papel no evento. A aplicação da mesma regra à CLI é proposta informada ao usuário."
     },
     {
       "id": "PU-17",
@@ -12298,7 +12417,7 @@
       "titulo": "Quem administra as concessões e como recuperar o acesso",
       "descricao": "Definir autoridade no evento atual, o limite da administração e quem pode recuperar a ACL.",
       "estado": "resolvida",
-      "resolucao": "Em 12/12/2026, o usuário confirmou operador administrador do evento atual, proteção das permissões administrativas e recuperação reservada ao instalador."
+      "resolucao": "Em 12/12/2026, o usuário confirmou operador administrador do evento atual, proteção das permissões administrativas e recuperação reservada ao instalador. Em 23/12/2026, para o terminal, o usuário decidiu: \"por tui deve sempre ser acessado como adm, não faz distincao de quem esta acessando\". Isso substitui, no terminal, o que se dizia sobre operador local e papel no evento. A aplicação da mesma regra à CLI é proposta informada ao usuário."
     },
     {
       "id": "PU-24",
@@ -12306,7 +12425,7 @@
       "titulo": "Identidade e remoção no cadastro inicial de etapas",
       "descricao": "Confirmar ID por evento, nome obrigatório, revisão para editar e exclusão apenas sem vínculos ou uso.",
       "estado": "resolvida",
-      "resolucao": "O usuário aprovou o cadastro inicial em 12/12/2026. Em 13/12/2026, confirmou que o cadastro de etapas usa a autoridade administrativa local da CLI, inclusive com a escala do evento vazia. A ativação segue a PU-08."
+      "resolucao": "O usuário aprovou o cadastro inicial em 12/12/2026. Em 13/12/2026, confirmou que o cadastro de etapas usa a autoridade administrativa local da CLI, inclusive com a escala do evento vazia. A ativação segue a PU-08. Em 23/12/2026, para o terminal, o usuário decidiu: \"por tui deve sempre ser acessado como adm, não faz distincao de quem esta acessando\". Isso substitui, no terminal, o que se dizia sobre operador local e papel no evento. A aplicação da mesma regra à CLI é proposta informada ao usuário."
     },
     {
       "id": "PU-25",

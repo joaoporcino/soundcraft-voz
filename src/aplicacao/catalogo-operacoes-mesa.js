@@ -1,6 +1,7 @@
 import {
   ajusteNivelValido, AJUSTAR_NIVEL, DEFINIR_MUTE, DESFAZER_AJUSTE, executarOperacaoMesa, MUTE_CONTRIBUICOES,
 } from './executor-operacoes-mesa.js';
+import { ehTerminalLocal } from './casos-de-uso/acesso/index.js';
 
 function parametro(nome, tipo, descricao, extras = {}) {
   return { nome, tipo, descricao, obrigatorio: true, ...extras };
@@ -44,14 +45,15 @@ function operacao(id, caminho, descricao, parametros, harness, regra) {
       },
       ...(harness ? { harness } : {}),
     },
-    autorizar: (_solicitacao, contexto) => typeof contexto?.operador === 'string' && contexto.operador.trim() !== '',
+    autorizar: (_solicitacao, contexto) => ehTerminalLocal(contexto?.terminal)
+      || (typeof contexto?.operador === 'string' && contexto.operador.trim() !== ''),
     async executar(valores, contexto) {
       if (!contexto.mesaOperacoes || typeof contexto.fabricaAcesso !== 'function') {
         return { estado: 'mesa_indisponivel' };
       }
       return executarOperacaoMesa({
         operacao: id,
-        ator: contexto.operador,
+        ator: ehTerminalLocal(contexto.terminal) ? contexto.terminal.ator : contexto.operador,
         parametros: valores,
         sinal: contexto.sinalAbortar,
         acesso: contexto.fabricaAcesso(),
@@ -62,7 +64,7 @@ function operacao(id, caminho, descricao, parametros, harness, regra) {
   };
 }
 
-/** Operações de mesa expostas por interface. Exigem operador e ACL persistida da composição. */
+/** Operações de mesa expostas por interface. Exigem o terminal local ou uma pessoa com ACL persistida. */
 export function criarCatalogoOperacoesMesa() {
   return [
     operacao(MUTE_CONTRIBUICOES, ['mesa', 'mute'], 'Silencia ou reativa um canal nas mixagens selecionadas.',

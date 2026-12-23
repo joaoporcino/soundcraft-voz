@@ -60,7 +60,7 @@ Em caso de sucesso, o registro retorna `{estado: registrado, mesa}` com o ID da 
 
 ## Edições pontuais pelo operador
 
-A gestão inicial pela CLI exige o operador local de confiança (PU-16). As edições usam a mesma porta JSON de registro e consulta e aceitam o mesmo repositório alternativo.
+A gestão inicial pela CLI é do [terminal local](../dominio/acesso/gestao-acesso.md#terminal-local-é-administrador). As edições usam a mesma porta JSON de registro e consulta e aceitam o mesmo repositório alternativo.
 
 | Comando | Campos editáveis |
 | --- | --- |

@@ -3,6 +3,7 @@ import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { criarSessaoEstadoMesa } from "../aplicacao/sessao-estado-mesa.js";
 import { criarCadastroPatchObservado } from "../aplicacao/cadastrar-patch-observado.js";
+import { ehTerminalLocal } from "../aplicacao/casos-de-uso/acesso/index.js";
 
 const WORKER = fileURLToPath(new URL("./cli-observacao-continua-worker.js", import.meta.url));
 
@@ -27,9 +28,9 @@ function comandoDaLinha(linha) {
 }
 
 export async function executarCliObservacaoContinua({ mesa }, contexto) {
-  const { operador, cadastros, stdin, publicar, sinalAbortar, forkProcess } = contexto;
+  const { terminal, cadastros, stdin, publicar, sinalAbortar, forkProcess } = contexto;
   const recusar = (motivo) => { publicar({ estado: "recusado", motivo }); return 1; };
-  if (typeof operador !== "string" || !operador.trim()) return recusar("acesso_negado");
+  if (!ehTerminalLocal(terminal)) return recusar("acesso_negado");
   if (!cadastros?.conexaoMesa || !cadastros?.patchMesa) return recusar("cadastros_indisponiveis");
   let conexao;
   try { conexao = cadastros.conexaoMesa.consultar(mesa); }

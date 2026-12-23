@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { abrirBancoJsonTeste, criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
 import { executarCli } from '../../src/interfaces/cli-leitura.js';
+import { TERMINAL } from "../fixtures/terminal.js";
 
 function preparar(t, { operadorLocal = 'admin' } = {}) {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'soundcraft-gestao-'));
@@ -18,7 +19,7 @@ function preparar(t, { operadorLocal = 'admin' } = {}) {
     let stderr = '';
     const codigo = await executarCli([...argv, '--json'], {
       cadastros: aberto.banco,
-      operadorLocal,
+      terminal: operadorLocal ? TERMINAL : undefined,
       // perfil de fixture: concede tudo; a ACL real é coberta em cli-gestao-acl-e2e
       operacoesMesa: operadorLocal ? { operador: operadorLocal, mesa: undefined, fabricaAcesso: () => ({ permite: async () => true }) } : undefined,
       stdout: { write: (x) => { stdout += x; } },
@@ -102,7 +103,7 @@ test('duplicidade, referência inexistente e consulta ausente são recusadas sem
   assert.equal(c.banco.eventos.consultarEvento('ev'), undefined);
 });
 
-test('sem operador a gestão é negada e sem cadastros compostos é indisponível', async (t) => {
+test('sem a identidade do terminal a gestão é negada e sem cadastros compostos é indisponível', async (t) => {
   const c = preparar(t, { operadorLocal: null });
   const r = await c.cli('pessoa', 'cadastrar', '--id', 'ana', '--nome', 'Ana');
   assert.equal(r.codigo, 1);
@@ -111,7 +112,7 @@ test('sem operador a gestão é negada e sem cadastros compostos é indisponíve
 
   let stdout = '';
   const codigo = await executarCli(['pessoa', 'consultar', '--id', 'ana', '--json'], {
-    operadorLocal: 'admin', stdout: { write: (x) => { stdout += x; } }, stderr: { write() {} },
+    terminal: TERMINAL, stdout: { write: (x) => { stdout += x; } }, stderr: { write() {} },
   });
   assert.deepEqual([codigo, JSON.parse(stdout)], [1, { estado: 'cadastros_indisponiveis' }]);
 });

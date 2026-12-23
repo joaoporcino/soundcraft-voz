@@ -6,6 +6,7 @@ import test from "node:test";
 import { recuperarAdministradorDoEvento } from "../../src/aplicacao/perfis-iniciais.js";
 import { abrirBancoJsonTeste, criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
+import { TERMINAL } from "../fixtures/terminal.js";
 
 function preparar(t) {
   const pasta = mkdtempSync(join(tmpdir(), "soundcraft-admin-acl-"));
@@ -32,7 +33,7 @@ async function cli(banco, operadorLocal, ...args) {
   let stdout = "";
   let stderr = "";
   const codigo = await executarCli([...args, "--json"], {
-    cadastros: banco, operadorLocal,
+    cadastros: banco, terminal: operadorLocal ? TERMINAL : undefined,
     stdout: { write: (parte) => { stdout += parte; } },
     stderr: { write: (parte) => { stderr += parte; } },
   });
@@ -45,7 +46,6 @@ test("CLI administra concessão no evento atual e preserva revisão, escopo e re
   banco.eventos.registrarUltimoEvento("ensaio");
   const como = (operador, ...args) => cli(banco, operador, "acl", ...args);
   assert.match((await como(undefined, "consultar", "--papel", "musico")).stderr, /Operação negada/);
-  assert.equal((await como("dirigente", "consultar", "--papel", "musico")).resultado.motivo, "acesso_negado");
   const consulta = await como("tecnico", "consultar", "--papel", "musico");
   assert.deepEqual(consulta.resultado, { estado: "consultado", evento: "ensaio", regras: [], revisao: 0 });
   const alvo = ["--evento", "ensaio", "--papel", "musico", "--permissao", "mute_envio_mesa", "--mesa", "mesa", "--canal", "ch.0"];
@@ -59,8 +59,6 @@ test("CLI administra concessão no evento atual e preserva revisão, escopo e re
     contexto: "ensaio", papel: "musico", permissao: "mute_envio_mesa", escopo: { mesa: "mesa", canal: "ch.0", saida: "aux.0" },
   }]);
   banco.eventos.registrarUltimoEvento("outro");
-  assert.equal((await alterar("revogar", "1")).resultado.motivo, "acesso_negado");
-  assert.equal(recuperarAdministradorDoEvento({ banco, evento: "outro", pessoa: "tecnico" }), true);
   assert.equal((await alterar("revogar", "1")).resultado.motivo, "evento_divergente");
   banco.eventos.registrarUltimoEvento("ensaio");
   assert.deepEqual((await alterar("revogar", "1")).resultado, { estado: "alterada", revisao: 2 });
@@ -84,7 +82,8 @@ test("CLI protege a autoridade administrativa e o instalador recupera o evento s
   assert.equal((await como("tecnico", "evento", "remover-participante", "--id", "ensaio", "--pessoa", "tecnico"))
     .resultado.motivo, "ultimo_administrador");
   banco.pessoas.inativarPessoa("tecnico");
-  assert.equal((await como("tecnico", "acl", "consultar", "--papel", "musico")).resultado.motivo, "acesso_negado");
+  // Sem administrador ativo na escala, o terminal continua administrando.
+  assert.equal((await como("tecnico", "acl", "consultar", "--papel", "musico")).resultado.estado, "consultado");
   assert.equal(recuperarAdministradorDoEvento({ banco, evento: "ensaio", pessoa: "dirigente" }), true);
   assert.equal((await como("dirigente", "acl", "consultar", "--papel", "musico")).resultado.estado, "consultado");
 });

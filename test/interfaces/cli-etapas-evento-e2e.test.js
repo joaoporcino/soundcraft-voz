@@ -7,6 +7,7 @@ import test from "node:test";
 import { recuperarAdministradorDoEvento } from "../../src/aplicacao/perfis-iniciais.js";
 import { criarBancoLocalSQLite } from "../../src/integracoes/banco-local-sqlite.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
+import { TERMINAL } from "../fixtures/terminal.js";
 
 function preparar(t) {
   const pasta = mkdtempSync(join(tmpdir(), "soundcraft-etapas-"));
@@ -30,7 +31,7 @@ function preparar(t) {
 async function executar(banco, operadorLocal, ...args) {
   let stdout = "";
   const codigo = await executarCli([...args, "--json"], {
-    cadastros: banco, operadorLocal,
+    cadastros: banco, terminal: operadorLocal ? TERMINAL : undefined,
     stdout: { write: (parte) => { stdout += parte; } },
     stderr: { write() {} },
   });
@@ -119,7 +120,7 @@ test("troca simulada usa posições explícitas, tenta após falha e mantém a �
   gravar();
   const argumentos = ["evento", "etapa", "simular-troca", "--evento", "ensaio", "--id", "show",
     "--anterior", "passagem", "--arquivo", cenario];
-  const recusa = await executar(banco, "outra-pessoa", ...argumentos);
+  const recusa = await executar(banco, undefined, ...argumentos);
   assert.equal(recusa.resultado.motivo, "acesso_negado");
   const { codigo, resultado } = await executar(banco, "tecnico", ...argumentos);
   assert.equal(codigo, 1);

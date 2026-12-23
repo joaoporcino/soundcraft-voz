@@ -2,6 +2,7 @@ import { administrarConcessoesLocais, PERMISSOES_OPERACIONAIS_ACL } from './admi
 import { consultarEventoAtual } from './casos-de-uso/eventos/consultar-evento-atual.js';
 import { ATRIBUTOS_DESCRITIVOS, CONEXOES_EQUIPAMENTO } from '../dominio/equipamentos/atributos-descritivos.js';
 import { ID_PAPEL_ADMINISTRADOR } from '../dominio/acesso/perfis.js';
+import { ehTerminalLocal } from './casos-de-uso/acesso/index.js';
 
 function parametro(nome, tipo, descricao, extras = {}) {
   return { nome, tipo, descricao, obrigatorio: true, ...extras };
@@ -50,13 +51,9 @@ function recusa(erro) {
   return { estado: 'recusado', motivo: erro instanceof Error ? erro.message : 'falha' };
 }
 
-function temOperadorLocal(contexto) {
-  return typeof contexto?.operador === 'string' && contexto.operador.trim() !== '';
-}
-
 /**
  * Operação administrativa local: a gestão pela CLI é o canal administrativo (PU-16) e não passa pela ACL de
- * perfis; basta o operador confiável da composição. O resultado `nao_encontrado` e as recusas do domínio
+ * perfis; basta a identidade do terminal criada pela composição. O resultado `nao_encontrado` e as recusas do domínio
  * concluem com 1; sucesso conclui com 0.
  */
 function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
@@ -66,7 +63,7 @@ function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
     descricao,
     parametros,
     exposicao: { cli: { caminho } },
-    autorizar: (_solicitacao, contexto) => temOperadorLocal(contexto),
+    autorizar: (_solicitacao, contexto) => ehTerminalLocal(contexto?.terminal),
     async executar(valores, contexto) {
       const banco = contexto.cadastros;
       if (!banco) {
@@ -102,11 +99,11 @@ export function criarCatalogoGestaoCadastros() {
   ];
   return [
     naTui(operacao('acl_consultar', ['acl', 'consultar'], 'Consulta as concessões do papel no evento atual.',
-      [papel], 'consultado', (b, v, { operador }) => administrarConcessoesLocais(b, operador, 'consultar', v))),
+      [papel], 'consultado', (b, v, { terminal }) => administrarConcessoesLocais(b, terminal, 'consultar', v))),
     naTui(operacao('acl_conceder', ['acl', 'conceder'], 'Concede uma permissão operacional no evento atual.',
-      alvoAcl, ['alterada', 'inalterada'], (b, v, { operador }) => administrarConcessoesLocais(b, operador, 'conceder', v))),
+      alvoAcl, ['alterada', 'inalterada'], (b, v, { terminal }) => administrarConcessoesLocais(b, terminal, 'conceder', v))),
     naTui(operacao('acl_revogar', ['acl', 'revogar'], 'Revoga uma concessão exata no evento atual.',
-      alvoAcl, ['alterada', 'inalterada'], (b, v, { operador }) => administrarConcessoesLocais(b, operador, 'revogar', v))),
+      alvoAcl, ['alterada', 'inalterada'], (b, v, { terminal }) => administrarConcessoesLocais(b, terminal, 'revogar', v))),
     operacao('patch_mesa_consultar', ['instalacao', 'patch', 'consultar'], 'Consulta o patch persistido da mesa.',
       [mesa], 'lido', (b, v) => {
         try {
@@ -400,7 +397,7 @@ function catalogoEtapasEvento() {
   ].map(([acao, descricao, parametros, sucesso]) => naTui(operacao('evento_etapa_' + acao, ['evento', 'etapa', acao],
     descricao, parametros, sucesso, (banco, valores, contexto) => {
       try {
-        return banco.etapas.executar(acao, valores, () => temOperadorLocal(contexto));
+        return banco.etapas.executar(acao, valores, () => ehTerminalLocal(contexto.terminal));
       } catch {
         return { estado: 'recusado', motivo: 'falha_persistencia' };
       }
