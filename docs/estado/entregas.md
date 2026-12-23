@@ -708,7 +708,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** DOMINIO-EVENTOS
 - **Trabalho fora do marco:** Decisão do usuário de 23/12/2026 (PU-32): o domínio entra antes da migração para SQLite.
 - **Especificação:** [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md)
-- **Próximo passo:** Especificar o contrato em docs/especificacoes/dominio/eventos/calendario.md: modelo de evento com ocorrências (data, início e fim), ativação automática no início, encerramento no fim ou por pedido, evento sem data ativado só por pedido explícito e limite automático (PU-40), precedência com ocorrência marcada (PU-41). Depois, implementar antes da migração para SQLite.
+- **Próximo passo:** Especificar o contrato em docs/especificacoes/dominio/eventos/calendario.md: modelo de evento com ocorrências (data, início e fim), ativação automática no início, encerramento no fim ou por pedido, evento sem data ativado só por pedido explícito e limite automático (PU-40), precedência com ocorrência marcada (PU-41). Depois, implementar antes da migração para SQLite. O limite de inatividade do evento sem data vem da instalação (PU-40).
 
 ### DOMINIO-EQUIPAMENTOS
 
