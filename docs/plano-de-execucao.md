@@ -2,7 +2,7 @@
 nome: "Plano de execução"
 resumo: "Marcos, frentes em andamento, bloqueios e próximos passos da reconstrução, gerados a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-20"
+ultima_alteracao: "2026-12-22"
 links_referencia: ["estado/estado.json","estado/README.md","estado/entregas.md","suas-pendencias.md","arquitetura.md","historico/README.md"]
 ---
 
@@ -14,25 +14,26 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 | Marco | Entregas | Implementadas | Concluídas | Liberadas | Com rastreabilidade | Bloqueadas | Critérios aceitos |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| M1 | 30 | 24 | 5 | 0 | 23 | 1 | 0/6 |
+| M1 | 31 | 25 | 5 | 0 | 24 | 1 | 0/6 |
 | M2 | 12 | 12 | 2 | 0 | 9 | 6 | 3/5 |
 | M3 | 11 | 10 | 0 | 0 | 4 | 0 | 0/5 |
 | M4 | 2 | 0 | 0 | 0 | 0 | 0 | 0/4 |
 
 Implementada indica nível simulado ou superior. As colunas se sobrepõem. O aceite exige revisão das evidências de cada critério.
 
-**M1 em foco** · Pendências abertas vinculadas ao trabalho restante — PU-01, PU-02, PU-04, PU-10, PU-12, PU-17, PU-18, PU-19, PU-20, PU-21.
+**M1 em foco** · Pendências abertas vinculadas ao trabalho restante — PU-01, PU-02, PU-04, PU-10, PU-12, PU-17, PU-18, PU-19, PU-20, PU-21, PU-27.
 
 Entregas com código ainda sem critérios rastreados em M1 — SOUNDCRAFT-MUTE-CANAL.
 
 ## Em andamento
 
-Limite: 3 simultâneas (2 em andamento).
+Limite: 3 simultâneas (3 em andamento).
 
 | ID | Título | Nível | Próximo passo |
 | --- | --- | --- | --- |
 | [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | Executar o primeiro T5 em comissionamento autorizado. Integrar a fonte operacional de capacidade depois da revisão das evidências (PU-01, PU-19). |
 | [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | fisico | Revisar a recuperação da leitura (PU-01) e rodar o primeiro ajuste em comissionamento autorizado. Retomar T5/T6/T10 pelo controle regular após evidência de capacidade (PU-19). |
+| [PILOTO-ENSAIO-VISITA](estado/entregas.md#piloto-ensaio-visita) | Ensaio offline da visita de leitura e comissionamento | simulado | Na visita autorizada, seguir o roteiro de campo: leitura em três fases, verificação de eco ao emissor e T5. Sem eco, não executar o T5 nem a prova de voz até a decisão da PU-27 (PU-01, PU-19, PU-27). |
 
 ## Bloqueados
 
@@ -69,13 +70,14 @@ Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transc
 | [SOUNDCRAFT-DIAGNOSTICO-LEITURA](estado/entregas.md#soundcraft-diagnostico-leitura) | Diagnóstico de leitura da mesa por script | fisico | pausado | Decidir sobre manter o diagnóstico separado após comparar, na próxima sessão autorizada, sua leitura com a CLI (PU-01). | PU-01 |
 | [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | em_andamento | Executar o primeiro T5 em comissionamento autorizado. Integrar a fonte operacional de capacidade depois da revisão das evidências (PU-01, PU-19). | PU-01, PU-19 |
 | [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | fisico | em_andamento | Revisar a recuperação da leitura (PU-01) e rodar o primeiro ajuste em comissionamento autorizado. Retomar T5/T6/T10 pelo controle regular após evidência de capacidade (PU-19). | PU-01, PU-19 |
+| [PILOTO-ENSAIO-VISITA](estado/entregas.md#piloto-ensaio-visita) | Ensaio offline da visita de leitura e comissionamento | simulado | em_andamento | Na visita autorizada, seguir o roteiro de campo: leitura em três fases, verificação de eco ao emissor e T5. Sem eco, não executar o T5 nem a prova de voz até a decisão da PU-27 (PU-01, PU-19, PU-27). | PU-01, PU-19, PU-27 |
 | [PILOTO-CONFIG](estado/entregas.md#piloto-config) | Configuração do piloto em arquivo | ci | proximo | Obter o caminho do JSON com os dois músicos cadastrados, projetar os campos do piloto e validar offline canal, AUX, fontes autorizadas e teto (PU-21). | PU-21 |
 | [MESA-CONEXAO-CADASTRO](estado/entregas.md#mesa-conexao-cadastro) | Cadastro local da conexão de rede da mesa | ci | proximo | Usar o cadastro pelo ID em sessão autorizada e associar as evidências ao M1-LEITURA (PU-01). | PU-01 |
 | [MESA-CAPACIDADE](estado/entregas.md#mesa-capacidade) | Avaliação de capacidade declarada da mesa | ci | bloqueado | Em sessão autorizada, coletar o primeiro ajuste e restauração por duas conexões. Revisar a evidência antes de declarar capacidade da Ui24R para o envio (PU-01, PU-19). | PU-01, PU-19 |
 | [SOUNDCRAFT-ESCOPO-ENVIO](estado/entregas.md#soundcraft-escopo-envio) | Resolução do conjunto de envios afetados por vínculos | ci | proximo | Conferir vínculo de canal, vínculo de AUX e modo do AUX no alvo autorizado de T5 (PU-10). | PU-10 |
 | [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | ci | pausado | Conferir a propagação dos vínculos e modo do AUX na mesa real (PU-10). | PU-10 |
 | [MESA-SESSAO-CONTINUA](estado/entregas.md#mesa-sessao-continua) | Sessão contínua de observação Soundcraft | ci | concluido | Usar a sessão contínua como observação complementar no ensaio. A coleta de M1-LEITURA segue em INTERFACE-CLI. |  |
-| [SOUNDCRAFT-FADER-ENVIO](estado/entregas.md#soundcraft-fader-envio) | Fader absoluto de envio AUX pelo adapter | ci | proximo | Coletar a primeira evidência pelo comissionamento (PU-01, PU-19), confirmar escala e precisão (PU-12) e revisar a declaração antes de retomar o controle regular. | PU-01, PU-12, PU-19 |
+| [SOUNDCRAFT-FADER-ENVIO](estado/entregas.md#soundcraft-fader-envio) | Fader absoluto de envio AUX pelo adapter | ci | proximo | Coletar a primeira evidência pelo comissionamento (PU-01, PU-19), confirmar escala e precisão (PU-12) e revisar a declaração antes de retomar o controle regular. | PU-01, PU-12, PU-19, PU-27 |
 | [PILOTO-TRAVAS](estado/entregas.md#piloto-travas) | Travas de passo, teto, frequência e desfazer | ci | proximo | No T10 autorizado, confirmar frequência, alvo, escala, escopo e restauração pelo operador observada por outra conexão (PU-12, PU-19). | PU-12, PU-19 |
 | [PILOTO-DIAG-USB](estado/entregas.md#piloto-diag-usb) | Diagnóstico da captura USB multicanal | ci | proximo | Listar entradas ASIO e executar o diagnóstico T2 para os pares de entrada e via dos músicos. Validar origem e latência na captura autorizada (PU-17, PU-21). | PU-17, PU-21 |
 | [TRANSCRICAO-PORTA](estado/entregas.md#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo | Validar em T2 a origem da captura e a latência do trecho na rota exercitada com duas vias simuladas, com consentimento registrado (PU-02, PU-17, PU-21). | PU-02, PU-17, PU-21 |

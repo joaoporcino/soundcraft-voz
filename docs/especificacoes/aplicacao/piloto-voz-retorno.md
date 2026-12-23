@@ -2,12 +2,12 @@
 nome: "Piloto de voz no retorno"
 resumo: "Piloto incremental: leitura e controle de envio, captura, transcrição e ajuste de retorno por voz; acionamento e supressão de fala são avaliados durante o piloto."
 status: "em_construcao"
-ultima_alteracao: "2026-12-20"
+ultima_alteracao: "2026-12-22"
 links_referencia: ["../../estado/README.md", "../../arquitetura.md", "../integracoes/adapters/soundcraft-ui.md", "../integracoes/adapters/parakeet.md", "../../referencias/soundcraft-ui-biblioteca-7.0.3.md", "../../referencias/Manual.pdf"]
 ---
 ## Situação atual
 
-- Entregas: PILOTO-VOZ-CLI, PILOTO-CAPTURA-MULTICANAL-SIMULADA, PILOTO-DIAG-USB, PILOTO-DIAG-PEDAL, PILOTO-CONFIG, APP-COMPOSICAO, INTERFACE-CLI, MESA-CAPACIDADE, PILOTO-TRAVAS, TRANSCRICAO-PORTA, JEV-TRANSPORTE, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, PILOTO-CAPTURA-PEDAL, PILOTO-MUTE-FALA, PILOTO-REGISTRO, PILOTO-AVALIACAO-ENSAIO, PILOTO-PARAKEET-SIMULADO
+- Entregas: PILOTO-VOZ-CLI, PILOTO-CAPTURA-MULTICANAL-SIMULADA, PILOTO-DIAG-USB, PILOTO-DIAG-PEDAL, PILOTO-CONFIG, APP-COMPOSICAO, INTERFACE-CLI, MESA-CAPACIDADE, PILOTO-TRAVAS, TRANSCRICAO-PORTA, JEV-TRANSPORTE, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, PILOTO-CAPTURA-PEDAL, PILOTO-MUTE-FALA, PILOTO-REGISTRO, PILOTO-AVALIACAO-ENSAIO, PILOTO-PARAKEET-SIMULADO, PILOTO-ENSAIO-VISITA
 
 # Piloto de voz no retorno
 
@@ -424,6 +424,33 @@ A CLI retorna `comprovado` e código 0 somente se o ajuste e a restauração for
   ]
 }
 ```
+
+### Ensaio offline da visita de leitura e comissionamento
+
+`node scripts/ensaiar-visita-m1.js --saida PASTA [--sem-eco] [--canal 20] [--aux 10] [--prazo-ms 1000]` repete em loopback a sequência prevista para a visita de leitura e T5, antes da sessão autorizada. O roteiro sobe o simulador em `127.0.0.1` numa porta livre, com modelo `ui24`, firmware `3.4.8318` e nível linear 0 no envio escolhido. Não há opção de endereço, e o ensaio nunca se conecta a outro destino. Usa um JSON de instalação temporário e um operador fictício. Chama os mesmos executáveis da visita, cada um em processo próprio, nesta ordem:
+
+1. `soundcraft instalacao conexao salvar` cria a conexão da mesa na revisão 1.
+2. `coletar-leitura-m1.js` coleta a fase `inicial`.
+3. O simulador é fechado, e a coleta da fase `indisponivel` ocorre sem servidor.
+4. O simulador reabre na mesma porta com o estado anterior, e a coleta registra a fase `restabelecida`.
+5. `validar-leitura-m1.js` valida os três relatórios.
+6. O roteiro confere que nenhuma escrita chegou ao simulador durante a leitura.
+7. `capturar-mesa-ui.js --escrever SETD^CAMPO^0.01 --autorizado` mede eco ao emissor e repasse ao observador e restaura o valor inicial.
+8. `soundcraft retorno comissionar-envio` executa o T5 na conexão cadastrada, com firmware declarado `3.4.8318-ui24`.
+9. O roteiro confere as escritas recebidas no campo do envio e o nível final.
+
+`--sem-eco` desliga no simulador o repasse da escrita ao próprio emissor. As demais etapas têm o mesmo resultado esperado nos dois modos.
+
+| Etapa | Com eco | Sem eco |
+| --- | --- | --- |
+| Verificação de eco | Eco e repasse observados, restauração observada | Apenas repasse observado, restauração observada |
+| Comissionamento | `comprovado`, código 0 | `inconclusivo` com `verificar_e_restaurar_manualmente`, código 1 |
+| Escritas do T5 no envio | 0,01 e 0 | Apenas 0,01, sem reenvio |
+| Nível final do envio | 0 | 0,01 |
+
+A pasta de saída não pode existir. Ela recebe os três relatórios de leitura, a captura da verificação de eco, a evidência do comissionamento e `relatorio.json` no formato `soundcraft.ensaio_visita_m1.v1`. O relatório contém versão Git, modo de eco, alvo, identidade simulada, etapas com comando, código, resultado, esperado e conferência, escritas recebidas, nível final, achados e conclusão. `roteiro_conferido` com código 0 indica que todas as etapas coincidiram com o esperado para o modo. `divergencia` com código 1 indica o contrário. Erro de uso retorna código 2, e a falha de execução retorna código 1. Os achados registram `restauracao_manual_necessaria` quando o nível final difere de 0 e `controlador_sem_eco_nao_confirma_ajuste` quando a verificação não observou eco ao emissor.
+
+O T5 só comprova o ajuste quando o controlador observa o próprio efeito. Por isso, o roteiro mede o eco ao emissor antes do T5. Sem eco, o comissionamento termina inconclusivo, deixa o envio em 0,01 e exige restauração manual para 0. A verificação de eco na mesa física é uma escrita e exige a mesma autorização da visita. O ensaio não produz evidência física, não substitui essa autorização e não grava cadastros fora da pasta temporária. A queda é emulada com o fechamento do servidor, sem perda de rede com a conexão aberta. T6 e T10 ficam fora do ensaio porque `controlar-retorno` recusa a escrita até existir fonte de capacidade aprovada.
 
 ## Testes na igreja
 
