@@ -20,7 +20,7 @@ export function useConsulta(id, parametros) {
     const abortar = new AbortController();
     let ignorar = false;
     setResposta(undefined);
-    porta.despachar(id, JSON.parse(chave), { sinal: abortar.signal }).then((recebida) => {
+    porta.despachar(id, JSON.parse(chave), { sinal: abortar.signal, carregamentoDeTela: true }).then((recebida) => {
       if (!ignorar) setResposta(recebida);
     });
     return () => { ignorar = true; abortar.abort(); };

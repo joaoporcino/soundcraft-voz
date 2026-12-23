@@ -97,6 +97,10 @@ A identidade é a da [CLI](../cli/especificacao.md#acesso-administrativo-inicial
 - Os desfechos são classificados em um módulo puro: `dados`, `vazio`, `persistido`, `invalido`, `recusado`, `conflito`, `ausente`, `indisponivel`, `falha` e `efeito_desconhecido`. Uma exceção ou um estado não reconhecido em uma alteração é `efeito_desconhecido`. Vazio exige resposta de sucesso.
 - A mensagem de recusa repete códigos e mensagens conhecidas do domínio. Outro texto de exceção é substituído por uma mensagem genérica. Caracteres de controle são removidos dos dados antes de escrever no terminal.
 
+### Carregamento de tela
+
+São carregamento de tela todas as consultas que a TUI faz para montar uma vista, ao entrar, ao voltar ou ao recarregar com `r` e `i`: `pessoa_listar`, `pessoa_consultar`, `equipamento_listar`, `equipamento_consultar`, `conexao_mesa_consultar`, `vinculo_entrada_consultar`, `equipe_listar`, `equipe_consultar`, `evento_listar`, `evento_consultar`, `evento_atual`, `evento_etapa_listar`, `evento_etapa_consultar`, `evento_ocorrencia_listar`, `instalacao_limite_evento_consultar`, `papel_listar`, `papel_consultar` e `acl_consultar`. O pedido à porta leva `carregamentoDeTela: true`, separado dos parâmetros, e não [conta como pedido](../../dominio/eventos/calendario.md#limite-de-inatividade-pu-40) para o limite de inatividade (confirmado pelo usuário em 23/12/2026, "Não renovar"). As alterações disparadas pelo operador não levam a declaração e contam.
+
 ### Validação e erros por campo
 
 A fachada valida os parâmetros quando a exposição declara `validarParametros`, como as do terminal. A regra fica em [validacao-parametros.js](../../../../src/aplicacao/validacao-parametros.js), a mesma do parser da CLI. O pedido inválido retorna `{estado: "invalido", erros: [{campo, codigo}]}`, com `obrigatorio`, `invalido` ou `desconhecido`, sem autorizar nem executar. A tela só mostra esses erros no campo. Recusas do domínio chegam como texto, sem campo, e aparecem no rodapé do formulário, preservando o que foi digitado. O comportamento da CLI é o mesmo.

@@ -10434,6 +10434,24 @@
               "cenario": "calendário pela fronteira real: sobreposição recusada, origem, encerrar e limite como na CLI"
             }
           ]
+        },
+        {
+          "id": "TUI-CARREGAMENTO",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#carregamento-de-tela",
+          "codigo": [
+            "src/interfaces/tui/contexto.js",
+            "src/interfaces/tui/fronteira.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "CAL-16: navegar não renova a seleção nem impede o vencimento; a ação do operador renova"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "CAL-16: a declaração de carregamento só dispensa a marca, sem mudar resultado nem ACL"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -10494,6 +10512,12 @@
           "data": "2026-12-23",
           "ref": "test/interfaces/tui.test.js",
           "descricao": "Calendário na TUI (evento atual e origem no início, encerrar, ocorrências com as recusas, limite sem pedido) com porta simulada em ink-testing-library e fronteira real sobre JSON temporário; tui.test.js, tui-visual.test.js e tui-executavel-e2e.test.js; Windows, Node 24"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/tui.test.js",
+          "descricao": "CAL-16 com relógio injetado, fronteira real e JSON temporário: abrir, voltar e recarregar telas não grava a marca do pedido e a seleção vence no prazo; ações do operador gravam; a declaração de carregamento não muda o resultado nem a ACL. Windows, Node 24"
         }
       ],
       "limitacoes": [
@@ -10962,6 +10986,12 @@
           "data": "2026-12-23",
           "ref": "test/interfaces/tui.test.js",
           "descricao": "TUI com as mesmas operações do catálogo que a CLI: ocorrências, origem, encerrar, limite e recusas (CAL-13 parcial, sem a voz), com porta simulada e fronteira real sobre JSON temporário; Windows, Node 24"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/tui.test.js",
+          "descricao": "CAL-16 com relógio injetado, fronteira real e JSON temporário: abrir, voltar e recarregar telas não grava a marca do pedido e a seleção vence no prazo; ações do operador gravam; a declaração de carregamento não muda o resultado nem a ACL. Windows, Node 24"
         }
       ],
       "codigo": [
@@ -11135,6 +11165,23 @@
             {
               "arquivo": "test/interfaces/tui.test.js",
               "cenario": "calendário pela fronteira real: sobreposição recusada, origem, encerrar e limite como na CLI"
+            }
+          ]
+        },
+        {
+          "id": "CAL-CARREGAMENTO",
+          "secao": "docs/especificacoes/dominio/eventos/calendario.md#limite-de-inatividade-pu-40",
+          "codigo": [
+            "src/integracoes/calendario-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "CAL-16: navegar não renova a seleção nem impede o vencimento; a ação do operador renova"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "CAL-16: a declaração de carregamento só dispensa a marca, sem mudar resultado nem ACL"
             }
           ]
         }
