@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { criarComposicaoInstalacao } from "../../src/aplicacao/composicao-instalacao.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
+import { TERMINAL } from "../fixtures/terminal.js";
 
 const executarProcesso = promisify(execFile);
 const CLI = fileURLToPath(new URL("../../src/interfaces/cli-leitura.js", import.meta.url));
@@ -74,7 +75,10 @@ async function rodarCli(args, instalacao) {
     stderr: { write: (saida) => { stderr += saida; } },
     instalacao,
   });
-  assert.equal(stderr, "");
+  const resultado = stdout ? JSON.parse(stdout) : undefined;
+  // Só o arquivo de cadastro ausente ganha texto legível; o stdout não muda.
+  if (resultado?.estado === "cadastro_ausente") assert.match(stderr, /^Arquivo de cadastro não encontrado: .+\. Confira SOUNDCRAFT_BANCO\.\n$/);
+  else assert.equal(stderr, "");
   return { codigo, resultado: JSON.parse(stdout) };
 }
 
@@ -295,7 +299,7 @@ test("CLI edita porta, canais da fonte e mapeamento do retorno preservando o res
   assert.deepEqual(JSON.parse(await readFile(repositorio, "utf8")), cadastro);
 });
 
-test("CLI recusa edição sem operador, referência inválida e JSON ocupado sem publicar alterações", async (t) => {
+test("CLI recusa edição sem a identidade do terminal, referência inválida e JSON ocupado sem publicar alterações", async (t) => {
   const { caminho } = await preparar(t);
   const repositorio = caminho("instalacao.json");
   const trava = caminho("instalacao.json.lock");
@@ -307,7 +311,7 @@ test("CLI recusa edição sem operador, referência inválida e JSON ocupado sem
     const codigo = await executarCli(["instalacao", ...args, "--repositorio", repositorio, "--json"], {
       stdout: { write: (saida) => { stdout += saida; } },
       stderr: { write: (saida) => { stderr += saida; } },
-      operadorLocal,
+      terminal: operadorLocal ? TERMINAL : undefined,
     });
     return { codigo, stderr, resultado: stdout ? JSON.parse(stdout) : undefined };
   };

@@ -41,7 +41,7 @@ export function criarSessaoRetorno({ config, mesa, agora = () => performance.now
 
     const destino = { pessoa: pedido.pessoa, canal, aux };
     const permiteRestauracao = restaurar ? criarAcessoRestauracao?.(destino) : undefined;
-    if (restaurar && await permiteRestauracao?.() !== true) return { estado: "acesso_negado" };
+    if (restaurar && await permiteRestauracao?.() !== true) return { estado: criarAcessoRestauracao?.recusa ?? "acesso_negado" };
     const observado = mesa.observar({ canal, aux, geracao });
     if (observado.estado !== "observado") {
       const { estado, motivo } = observado;

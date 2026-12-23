@@ -192,7 +192,7 @@ A fixture usa frases e retratos fictícios, com o catálogo derivado dos registr
 
 ## Voz e texto no mesmo loop
 
-**Decisões do usuário (23/12/2026). Contrato proposto. Têm código as [operações genéricas](#execução-das-operações-genéricas), sobre mesa simulada, o [laço com parâmetros por operação](#ações-do-plano), usado pelo texto, a [projeção pela ACL](#implementação-da-projeção) e a [porta pela ACL](#porta-de-interpretação-pela-acl) com o adapter Jev, só com transporte falso.**
+**Decisões do usuário (23/12/2026). Contrato proposto. Têm código as [operações genéricas](#execução-das-operações-genéricas), sobre mesa simulada, o [laço com parâmetros por operação](#ações-do-plano), usado pelo texto, a [projeção pela ACL](#implementação-da-projeção) e a [porta pela ACL](#porta-de-interpretação-pela-acl) com o adapter Jev, só com transporte falso. A voz compõe esse caminho como [segundo caminho do teste de voz](aplicacao/casos/voz/executar-pedido-pelo-laco.md), em simulação.**
 
 - A voz do piloto usa o mesmo fluxo do texto: JSON estruturado enviado ao Jev, [loop](#loop-de-interpretação-com-jev) que escolhe a operação do catálogo `harness.v1` e depois resolve os argumentos de cada ação, `fim` e `duvida`, e executor que revalida a ACL.
 - As operações são simples e genéricas. Uma mesma operação serve para auxiliar e master e para as duas direções.
@@ -359,7 +359,7 @@ A filtragem da projeção não substitui a revalidação: o executor avalia cada
 - Cada chamada iniciada produz o mesmo [registro de uso](#registro-de-uso-e-custo), com `retrato_id` nulo, porque a projeção pela ACL não tem identificador de retrato. Falha ao registrar retorna `falha_registro`, sem resultado.
 - `prazoMs` vale por rodada. O prazo do pedido inteiro é o `signal` do chamador. Prazo, custo, máximo de ações e confiança não têm valor definido (PU-30).
 
-`criarEtapasInterpretacao(porta, { selecao, consentimentoId, pedidoId, contexto, signal? })` liga a porta ao [laço](#ações-do-plano). Devolve `dados` (`catalogo` e `opcoes`, os IDs opacos) e `etapas` (`escolher` e `resolver`). A `mesa` de `contexto.mapa` é acrescentada localmente aos argumentos e retirada do plano enviado. O preflight, a tradução dos IDs opacos e o executor continuam com o chamador. Nenhum executável compõe a porta.
+`criarEtapasInterpretacao(porta, { selecao, consentimentoId, pedidoId, contexto, signal? })` liga a porta ao [laço](#ações-do-plano). Devolve `dados` (`catalogo` e `opcoes`, os IDs opacos) e `etapas` (`escolher` e `resolver`). A `mesa` de `contexto.mapa` é acrescentada localmente aos argumentos e retirada do plano enviado. O preflight, a tradução dos IDs opacos e o executor continuam com o chamador. A composição do teste de voz compõe a porta no [pedido de voz pelo laço](aplicacao/casos/voz/executar-pedido-pelo-laco.md), somente com mesa e transporte simulados; nenhum argumento de CLI o seleciona.
 
 ### Invariantes, falhas e provas
 
@@ -492,7 +492,7 @@ A voz não tem canal de saída: não há fala sintetizada nem aviso no retorno. 
 | `recusado` | Nenhum na ação recusada. | Código do domínio, como `negado`, `nome_duplicado` ou `entrada_ocupada`. |
 | `parcial` | Ações anteriores mantidas. | Desfecho de cada posição. |
 
-Os eventos vão para o [registro local](aplicacao/piloto-voz-retorno.md#registro-local), consultado por `registro consultar`, com a política de texto e de acesso já vigente. Uma vista de pedidos de voz no terminal entra depois, pela mesma consulta. Quem falou no palco não recebe resposta: o operador confere na tela. Para completar um pedido, a pessoa repete a frase inteira, ou o operador faz o cadastro no terminal. Quando o registro não está disponível, o cadastro por voz é recusado antes da gravação, porque o resultado ficaria invisível.
+No histórico, `incompleto` e `ambiguo` são gravados como `duvida` com o motivo, e `parcial` aparece nas ações do pedido, conforme os [desfechos do cadastro por voz](dominio/analise/registro-operacional.md#desfechos-do-cadastro-por-voz). Os eventos vão para o [registro local](aplicacao/piloto-voz-retorno.md#registro-local), consultado por `registro consultar`, com a política de texto e de acesso já vigente. Uma vista de pedidos de voz no terminal entra depois, pela mesma consulta. Quem falou no palco não recebe resposta: o operador confere na tela. Para completar um pedido, a pessoa repete a frase inteira, ou o operador faz o cadastro no terminal. Quando o registro não está disponível, o cadastro por voz é recusado antes da gravação, porque o resultado ficaria invisível.
 
 ### Critérios de aceite dos cadastros por voz
 
@@ -502,7 +502,7 @@ Com transporte falso e documento temporário:
 - Nome ausente, homônimo, nome duplicado, entrada ocupada e ator sem `gestao_<id>` não gravam nada.
 - O corpo HTTP não contém ID interno nem nome de cadastro que a transcrição não cite.
 - Um valor de `trecho` é sempre uma sequência presente na transcrição. Resposta fora das opções descarta o plano.
-- O operador local configurado não concede nada a um pedido de voz.
+- A identidade do terminal local não concede nada a um pedido de voz.
 
 ## Fronteiras e evidências
 

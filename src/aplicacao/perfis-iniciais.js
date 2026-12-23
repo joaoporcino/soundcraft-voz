@@ -1,5 +1,6 @@
 import { ID_PAPEL_ADMINISTRADOR } from '../dominio/acesso/perfis.js';
 import { ALVO_HISTORICO, CONSULTAR_HISTORICO } from "../dominio/analise/registro-operacional.js";
+import { PERMISSOES_PROCESSAMENTO } from "../dominio/mesa/processamento-canal.js";
 import { RESTAURAR_ENVIO_PILOTO } from "../dominio/mesa/restauracao-retorno.js";
 import { criarCatalogoGestaoCadastros } from './catalogo-gestao-cadastros.js';
 
@@ -11,7 +12,8 @@ import { criarCatalogoGestaoCadastros } from './catalogo-gestao-cadastros.js';
  * - músico: volume e mute somente do seu auxiliar (alvos informados por músico);
  * - dirigente: herda do músico e acrescenta volume e mute de todos os auxiliares e a gestão de
  *   eventos, pessoas e equipamentos;
- * - administrador (o operador de som): herda do dirigente e acrescenta volume e mute de canal e toda a gestão.
+ * - administrador (o operador de som): herda do dirigente e acrescenta volume, mute e processamentos de canal
+ *   e toda a gestão.
  */
 export const PAPEL_ADMINISTRADOR = Object.freeze({ id: ID_PAPEL_ADMINISTRADOR, codigo: ID_PAPEL_ADMINISTRADOR, nome: 'Administrador' });
 export const PAPEL_DIRIGENTE = Object.freeze({ id: 'dirigente', codigo: 'dirigente', nome: 'Dirigente' });
@@ -68,7 +70,8 @@ export function concessoesIniciais({ contexto, envios, canais, retornosDosMusico
   ];
   const doAdministrador = [
     ...doDirigente,
-    ...todosCanais.flatMap((alvo) => OPERACOES_CANAL.map((permissao) => ({ permissao, escopo: alvo }))),
+    ...todosCanais.flatMap((alvo) => [...OPERACOES_CANAL, ...PERMISSOES_PROCESSAMENTO]
+      .map((permissao) => ({ permissao, escopo: alvo }))),
     ...permissoesGestao(null),
     { permissao: CONSULTAR_HISTORICO, escopo: ALVO_HISTORICO },
     ...todosEnvios.map((alvo) => ({ permissao: RESTAURAR_ENVIO_PILOTO, escopo: alvo })),

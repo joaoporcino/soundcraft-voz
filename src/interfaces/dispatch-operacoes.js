@@ -1,4 +1,5 @@
 import { errosDeParametros } from "../aplicacao/validacao-parametros.js";
+import { ehTerminalLocal } from "../aplicacao/casos-de-uso/acesso/index.js";
 
 function objeto(valor, nome) {
   if (valor === null || typeof valor !== 'object' || Array.isArray(valor)) {
@@ -67,9 +68,13 @@ function aceito(resultado) {
   return typeof resultado?.estado === "string" && !/negado|indisponivel|falha|invalid/.test(resultado.estado);
 }
 
-/** Guarda a chegada do pedido de uma pessoa; a marca só é gravada se ele for aceito. */
+/**
+ * Guarda a chegada do pedido de uma pessoa; a marca só é gravada se ele for aceito. O carregamento de tela é só
+ * leitura: `carregamentoDeTela` apenas dispensa a marca, sem mudar identidade, ACL ou execução.
+ */
 function iniciarPedido(contexto) {
-  if (typeof contexto?.operador !== "string" || !contexto.operador.trim()) return undefined;
+  if (contexto?.carregamentoDeTela === true) return undefined;
+  if (!ehTerminalLocal(contexto?.terminal)) return undefined;
   return contexto.cadastros?.calendario?.iniciarPedido();
 }
 
@@ -79,6 +84,15 @@ function confirmarPedido(marca, contexto) {
   } catch {
     // Falha na marca é registrada, sem negar o pedido.
     contexto.stderr?.write("Falha ao registrar o último pedido.\n");
+  }
+}
+
+/** Falha ao gravar a troca de evento é publicada, sem negar o pedido; a pendência fica para o próximo. */
+async function registrarTrocas(contexto) {
+  try {
+    await contexto?.registro?.registrarTrocas?.();
+  } catch {
+    contexto.stderr?.write("Falha ao registrar a troca de evento.\n");
   }
 }
 
@@ -106,6 +120,7 @@ export function criarFachadaOperacoes(registros) {
         const erros = errosDeParametros(registro.parametros, objeto(pedido.parametros, "parâmetros"));
         if (erros.length) return { estado: "invalido", erros };
       }
+      await registrarTrocas(contexto);
       const marca = iniciarPedido(contexto);
       const execucao = marca ? { ...contexto, pedidoEm: marca.instante } : contexto;
       const despachante = new DespachanteOperacoes([{
@@ -115,6 +130,7 @@ export function criarFachadaOperacoes(registros) {
       }]);
       const resposta = await despachante.despachar(pedido);
       if (resposta.estado === "executado" && aceito(resposta.resultado)) confirmarPedido(marca, contexto);
+      await registrarTrocas(contexto);
       return resposta;
     },
   });

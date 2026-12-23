@@ -4,8 +4,8 @@ import { consultarEscolhaJev } from "../integracoes/adapters/jev-escolha-comando
 import { validarConfigPiloto } from "../dominio/instalacao/configuracao-piloto.js";
 
 /** Provisório até a PU-04: mesmos endpoint e modelo do ensaio Jev de retorno. */
-const ENDPOINT = "https://api.typesafe.ai/v1/systemone";
-const MODELO = "jev-latest";
+export const ENDPOINT = "https://api.typesafe.ai/v1/systemone";
+export const MODELO = "jev-latest";
 const MAX_BYTES = 16 * 1024;
 
 /** Liga a escolha de comando da pessoa ao transporte Jev com prazo e cancelamento. */

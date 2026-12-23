@@ -15,3 +15,8 @@ export function criarBancoJsonTeste(arquivo, opcoes) {
   writeFileSync(arquivo, JSON.stringify(documento), { flag: "wx" });
   return abrirBancoJsonTeste(arquivo, opcoes);
 }
+
+/** Dá por registradas as trocas de evento do preparo, para o histórico do teste começar vazio. */
+export function descartarTrocasPreparo(banco) {
+  banco.calendario.confirmarTrocas(banco.calendario.trocasPendentes().map(({ id }) => id));
+}

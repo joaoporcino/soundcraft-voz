@@ -5,8 +5,9 @@ import { join } from "node:path";
 import test from "node:test";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
-import { criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
+import { descartarTrocasPreparo, criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";
+import { TERMINAL } from "../fixtures/terminal.js";
 
 const FRASE = "Mais violão no meu retorno";
 const config = {
@@ -45,7 +46,7 @@ async function prepararCli(t) {
 
   return async ({
     escolha = "aumentar_4", viaCapturada = 30, silencio = false, sinalAbortar, interromperCaptura,
-    opcoes = {}, ambiente = {}, configuracao = config, carga = { estado: "pronto" }, cadastros, operadorLocal,
+    opcoes = {}, ambiente = {}, configuracao = config, carga = { estado: "pronto" }, cadastros, terminal,
     comandoCli = "testar-voz", frase = FRASE,
   } = {}) => {
     await writeFile(arquivo, JSON.stringify(configuracao));
@@ -60,7 +61,7 @@ async function prepararCli(t) {
     const codigo = await executarCli([
       "retorno", comandoCli, ...Object.entries(args).flatMap(([k, v]) => ["--" + k, String(v)]), "--json",
     ], {
-      sinalAbortar, cadastros, operadorLocal,
+      sinalAbortar, cadastros, terminal,
       ambiente: { SOUNDCRAFT_PYTHON: "python-modelo", SOUNDCRAFT_PYTHON_CAPTURA: "python-captura",
         SOUNDCRAFT_PARAKEET_MODELO: "modelo-local", TYPESAFE_API_KEY: "credencial-de-teste", ...ambiente },
       stdout: { write: (linha) => { saida += linha; } },
@@ -122,7 +123,8 @@ async function prepararHistorico(t) {
     { id: "p-musico", evento: "ev-voz", pessoa: "operador", papeis: ["dirigente"] },
   ] });
   cadastros.eventos.registrarUltimoEvento("ev-voz");
-  const contexto = { cadastros, operadorLocal: "administrador-local", ambiente: { SOUNDCRAFT_REGISTRO: arquivo } };
+  descartarTrocasPreparo(cadastros);
+  const contexto = { cadastros, terminal: TERMINAL, ambiente: { SOUNDCRAFT_REGISTRO: arquivo } };
   return { arquivo, contexto };
 }
 
@@ -175,7 +177,7 @@ test("testar-voz correlaciona ajuste, silêncio, cancelamento e recusa no JSONL 
 test("histórico de testar-voz recusado impede processamento e escrita", async (t) => {
   const executar = await prepararCli(t);
   const { arquivo, contexto } = await prepararHistorico(t);
-  const r = await executar({ ...contexto, operadorLocal: "operador" });
+  const r = await executar({ ...contexto, terminal: undefined });
   assert.deepEqual([r.codigo, r.resultado, r.etapas], [1, { estado: "acesso_negado" }, []]);
   await assert.rejects(readFile(arquivo), { code: "ENOENT" });
   await mkdir(arquivo);
@@ -287,7 +289,7 @@ async function prepararComissionamentoVoz(t) {
   return {
     mesa, campo,
     rodar: ({ opcoes, ...demais } = {}) => invocar({
-      comandoCli: "comissionar-voz", escolha: "aumentar_20", cadastros, operadorLocal: "operador",
+      comandoCli: "comissionar-voz", escolha: "aumentar_20", cadastros, terminal: TERMINAL,
       configuracao: {
         ...config, fontes: [{ canal: 20, nomes: ["meu microfone"] }],
         travas: { ...config.travas, passo: 1, passo_maximo: 1, teto: 1 },

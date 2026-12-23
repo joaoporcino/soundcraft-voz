@@ -83,7 +83,9 @@ flowchart LR
     nd199f4c0fbd1ca1f["modelo.processador_efeito"]
     ncd551194d3871f14["modelo.projecao_observacoes_mesa"]
     n94dc80f860d04fdf["modelo.referencia_preset_externo"]
+    n6721dd1a63bab21f["modelo.registro_cadastro_voz"]
     n3addb8434d6ff3a4["modelo.registro_operacional"]
+    n93948b8d663e29ea["modelo.registro_troca_evento"]
     nee6f3401e0db7ad7["modelo.regra_acesso"]
     n11d953b28356f93a["modelo.relatorio_aderencia"]
     n94149501c6fbe04d["modelo.resultado_operacao"]
@@ -338,7 +340,9 @@ flowchart LR
 | [modelo.processador_efeito](mesa/processamentos/processador-efeito.md) | proposto | id: identificador<br>tipo: texto<br>parametros: estrutura tipada por algoritmo<br>retorno: referencia |
 | [modelo.projecao_observacoes_mesa](../integracoes/porta-mesa.md) | proposto | geracao: identificador opaco local<br>alvo: referencia tipada mesa e canal<br>campo: texto<br>valor: booleano para mute ou numero finito para fader<br>recebidoEm: numero finito<br>situacao: texto |
 | [modelo.referencia_preset_externo](mesa/referencia-preset-externo.md) | proposto | id: identificador interno<br>preset: referencia a modelo.preset<br>mesa: referencia a modelo.equipamento_mesa<br>localizacao: tipo de localizacao<br>banco: texto<br>tipoExterno: texto<br>nomeExterno: texto<br>identificadorExterno: texto opaco<br>estadoObservacao: estado de observacao<br>observadoEm: instante |
+| [modelo.registro_cadastro_voz](analise/registro-operacional.md) | proposto | pedido_id: identificador<br>iniciado_em: texto<br>resultado: texto<br>motivo: texto<br>evento_id: referencia<br>pessoa_id: referencia<br>papeis: lista<br>acoes: lista<br>ciclos: lista |
 | [modelo.registro_operacional](analise/registro-operacional.md) | proposto | pedido_id: identificador<br>iniciado_em: texto<br>origem: texto<br>evento_id: referencia<br>pessoa_id: referencia<br>papeis: lista<br>pedido_original_id: identificador<br>intencao: texto<br>alvo: objeto<br>anterior: numero<br>posterior: numero<br>unidade: texto<br>resultado: texto<br>motivo: texto<br>ciclos: lista |
+| [modelo.registro_troca_evento](analise/registro-operacional.md) | proposto | pedido_id: identificador<br>iniciado_em: texto<br>resultado: texto<br>causa: texto<br>origem_anterior: texto<br>evento_anterior: referencia<br>origem_nova: texto<br>evento_novo: referencia<br>efetivo_em: texto<br>percebido_em: texto |
 | [modelo.regra_acesso](acesso/regra-acesso.md) | proposto | papel: referencia a modelo.papel<br>permissao: referencia a modelo.permissao<br>contexto: referencia a contexto configuravel<br>escopo: estrutura de alvos a definir |
 | [modelo.relatorio_aderencia](../infra/aderencia.md) | proposto | formato: texto<br>base: texto ou nulo<br>arquivos_alterados: lista de textos<br>ci: objeto<br>ci.evento: enum<br>ci.testada: texto<br>ci.ponta_pr: texto<br>ci.padrao: texto<br>estado: enum<br>erro_operacional: booleano<br>medicao: objeto<br>criterios: lista de objetos<br>criterios.entrega: texto<br>criterios.id: texto<br>criterios.secao: texto<br>criterios.codigo: lista de textos<br>criterios.testes: lista de objetos<br>criterios.estado: enum<br>criterios.revisao_jev: enum<br>criterios.evidencia_jev: objeto<br>sem_rastro: lista de objetos<br>inventario: objeto<br>inventario.arquivos: lista de objetos<br>inventario.lacunas: lista de objetos<br>inventario.mudancas: objeto<br>tolerancias_fronteiras: objeto |
 | [modelo.resultado_operacao](../aplicacao/executor-operacoes.md) | proposto | versao: texto<br>solicitacaoId: texto<br>estado: enum<br>dados: objeto ou lista ou nulo<br>motivo: texto ou nulo<br>confirmacaoId: texto ou nulo<br>itens: lista de objeto<br>itens.alvo: referencia tipada<br>itens.estado: enum<br>itens.motivo: texto ou nulo |

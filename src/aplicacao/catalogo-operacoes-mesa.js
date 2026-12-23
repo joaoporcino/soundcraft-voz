@@ -1,6 +1,8 @@
+import { CONSULTAR_PROCESSAMENTOS, PROCESSAMENTOS_CANAL } from '../dominio/mesa/processamento-canal.js';
 import {
   ajusteNivelValido, AJUSTAR_NIVEL, DEFINIR_MUTE, DESFAZER_AJUSTE, executarOperacaoMesa, MUTE_CONTRIBUICOES,
 } from './executor-operacoes-mesa.js';
+import { ehTerminalLocal } from './casos-de-uso/acesso/index.js';
 
 function parametro(nome, tipo, descricao, extras = {}) {
   return { nome, tipo, descricao, obrigatorio: true, ...extras };
@@ -28,7 +30,7 @@ function exposicaoMesa(capacidade, referencias) {
 }
 
 /** `regra` declara a condição entre parâmetros que os tipos não expressam. */
-function operacao(id, caminho, descricao, parametros, harness, regra) {
+function operacao(id, caminho, descricao, parametros, harness, regra, portas = ['mesaOperacoes']) {
   return {
     ...(regra ? { regra } : {}),
     id,
@@ -39,30 +41,48 @@ function operacao(id, caminho, descricao, parametros, harness, regra) {
         caminho,
         apresentar(resultado, publicar) {
           publicar(resultado);
-          return resultado.estado === 'aplicado_simulado' ? 0 : 1;
+          return ['aplicado_simulado', 'sem_alteracao', 'consultado'].includes(resultado.estado) ? 0 : 1;
         },
       },
       ...(harness ? { harness } : {}),
     },
-    autorizar: (_solicitacao, contexto) => typeof contexto?.operador === 'string' && contexto.operador.trim() !== '',
+    autorizar: (_solicitacao, contexto) => ehTerminalLocal(contexto?.terminal)
+      || (typeof contexto?.operador === 'string' && contexto.operador.trim() !== ''),
     async executar(valores, contexto) {
-      if (!contexto.mesaOperacoes || typeof contexto.fabricaAcesso !== 'function') {
+      if (!portas.some((porta) => contexto[porta]) || typeof contexto.fabricaAcesso !== 'function') {
         return { estado: 'mesa_indisponivel' };
       }
       return executarOperacaoMesa({
         operacao: id,
-        ator: contexto.operador,
+        ator: ehTerminalLocal(contexto.terminal) ? contexto.terminal.ator : contexto.operador,
         parametros: valores,
         sinal: contexto.sinalAbortar,
         acesso: contexto.fabricaAcesso(),
         mesa: contexto.mesaOperacoes,
+        processamentos: contexto.processamentos,
         historico: contexto.historicoAjustes,
       });
     },
   };
 }
 
-/** Operações de mesa expostas por interface. Exigem operador e ACL persistida da composição. */
+/** Processamentos de canal de entrada, só pela CLI. Faixa e passo vêm do adapter na leitura. */
+function operacoesProcessamento() {
+  const portas = ['processamentos'];
+  return [
+    operacao(CONSULTAR_PROCESSAMENTOS, ['mesa', 'canal', 'processamentos'],
+      'Consulta gate, compressor, de-esser e equalizador de um canal de entrada.',
+      [MESA, CANAL], undefined, undefined, portas),
+    ...Object.values(PROCESSAMENTOS_CANAL).map(({ operacao: id, comando, descricao, campos }) => operacao(
+      id, ['mesa', 'canal', comando], descricao,
+      [MESA, CANAL, ...Object.entries(campos).map(([nome, { tipo, descricao: texto }]) =>
+        parametro(nome, tipo, texto, { obrigatorio: false }))],
+      undefined, undefined, portas,
+    )),
+  ];
+}
+
+/** Operações de mesa expostas por interface. Exigem o terminal local ou uma pessoa com ACL persistida. */
 export function criarCatalogoOperacoesMesa() {
   return [
     operacao(MUTE_CONTRIBUICOES, ['mesa', 'mute'], 'Silencia ou reativa um canal nas mixagens selecionadas.',
@@ -72,10 +92,11 @@ export function criarCatalogoOperacoesMesa() {
     operacao(DEFINIR_MUTE, ['mesa', 'definir-mute'], 'Silencia ou libera um canal num destino permitido.',
       [MESA, DESTINO, CANAL, MUTE], exposicaoMesa(DEFINIR_MUTE, REFERENCIAS)),
     operacao(DESFAZER_AJUSTE, ['mesa', 'desfazer'], 'Desfaz o último ajuste genérico observado do operador.',
-      [], exposicaoMesa(DESFAZER_AJUSTE)),
+      [], exposicaoMesa(DESFAZER_AJUSTE), undefined, ['mesaOperacoes', 'processamentos']),
     operacao('mute_envio_mesa', ['mesa', 'envio', 'mute'], 'Silencia ou libera o envio de um canal.', [MESA, CANAL, SAIDA, MUTE]),
     operacao('nivel_envio_mesa', ['mesa', 'envio', 'nivel'], 'Ajusta o nível absoluto do envio de um canal.', [MESA, CANAL, SAIDA, NIVEL, UNIDADE]),
     operacao('mute_canal_mesa', ['mesa', 'canal', 'mute'], 'Silencia ou reativa a contribuição na mixagem principal.', [MESA, CANAL, MUTE]),
     operacao('nivel_canal_mesa', ['mesa', 'canal', 'nivel'], 'Ajusta o nível absoluto de um canal.', [MESA, CANAL, NIVEL, UNIDADE]),
+    ...operacoesProcessamento(),
   ];
 }

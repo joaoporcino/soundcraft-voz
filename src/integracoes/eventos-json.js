@@ -107,10 +107,12 @@ export function criarEventosJson(ler, alterar, calendario) {
       const evento = buscar(banco.eventos, id);
       if (!evento) return false;
       if (evento.etapas.length) throw new RangeError("evento tem etapas cadastradas");
-      banco.eventos = banco.eventos.filter((item) => item.id !== id);
-      if (banco.ultimoEvento === id) banco.ultimoEvento = null;
-      if (banco.ocorrencias) banco.ocorrencias = banco.ocorrencias.filter((item) => item.evento !== id);
-      if (banco.selecaoEvento?.evento === id) banco.selecaoEvento = null;
+      calendario.anotandoTroca(banco, () => {
+        banco.eventos = banco.eventos.filter((item) => item.id !== id);
+        if (banco.ultimoEvento === id) banco.ultimoEvento = null;
+        if (banco.ocorrencias) banco.ocorrencias = banco.ocorrencias.filter((item) => item.evento !== id);
+        if (banco.selecaoEvento?.evento === id) banco.selecaoEvento = null;
+      });
       const regras = banco.acl.regras.filter((regra) => regra.contexto !== id);
       if (regras.length !== banco.acl.regras.length) {
         banco.acl = { regras, revisao: incrementar(banco.acl.revisao) };

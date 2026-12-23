@@ -66,7 +66,7 @@ async function ate(condicao, mensagem) {
 }
 
 async function abrir(t, fronteira = porta(), { colunas = 80, linhas = 30, ...props } = {}) {
-  const app = render(h(Aplicativo, { porta: fronteira, operador: 'maria', ...props }));
+  const app = render(h(Aplicativo, { porta: fronteira, ...props }));
   t.after(() => cleanup());
   const redimensionar = (largura, altura) => {
     Object.defineProperty(app.stdout, 'columns', { value: largura, configurable: true });
@@ -137,7 +137,7 @@ test('Enter abre o registro encontrado e a busca é lembrada ao voltar', async (
 test('atalhos numéricos abrem itens dos menus, explicam o indisponível e não executam ações', async (t) => {
   const c = await abrir(t);
   await c.ver(/CADASTROS[\s\S]*> 1\. Pessoas[\s\S]*Quem participa[\s\S]*|> 1\. Pessoas/);
-  await c.ir(/AVISO: Mesa: ainda não está disponível/, '5');
+  await c.ir(/AVISO: Mesa: ainda não está disponível/, '6');
   await c.ir(/EQUIPES E EVENTOS[\s\S]*1\. Equipes[\s\S]*2\. Eventos/, '3');
   await c.ir(/Nenhuma equipe cadastrada\. Enter em “\+ Cadastrar equipe” começa o cadastro\./, '1');
   await c.ir(/EQUIPES E EVENTOS/, ESC);
@@ -239,7 +239,7 @@ async function rodarEntrada(t, variaveis) {
   const banco = path.join(dir, 'banco.json');
   criarBancoJsonTeste(banco);
   const execucao = iniciarTui([], { ...fluxos,
-    ambiente: { SOUNDCRAFT_BANCO: banco, SOUNDCRAFT_OPERADOR: 'admin', ...variaveis } });
+    ambiente: { SOUNDCRAFT_BANCO: banco, ...variaveis } });
   await ate(() => /OK: disponível/.test(stripVTControlCharacters(fluxos.stdout.texto)),
     () => `terminal não abriu:\n${JSON.stringify(fluxos.stdout.texto.slice(-900))}`);
   await pausa(30);

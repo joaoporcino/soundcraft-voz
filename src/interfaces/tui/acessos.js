@@ -13,7 +13,7 @@ const AREAS = [
 
 const Areas = (props) => h(TelaMenu, {
   ...props, titulo: "PERFIS E ACESSOS", itens: AREAS,
-  orientacao: "Concessões exigem operador administrador no evento atual.",
+  orientacao: "Concessões exigem um evento atual.",
 });
 
 const lista = (props, titulo, extras) => h(ListaCadastro, {
