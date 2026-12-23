@@ -1,5 +1,6 @@
 import { appendFileSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { carregarReproducao } from "../../scripts/traco-mesa-ui.js";
 import { criarServidorWebSocketLocal } from "./servidor-websocket-local.js";
 
 export const ESTADO_BASE = fileURLToPath(new URL("./mesa-ui-estado-base.json", import.meta.url));
@@ -25,11 +26,15 @@ function linha(chave, valor) {
  */
 export function criarMesaUiSimulada({
   estado = ESTADO_BASE, sobrescritas = {}, eco = false, atrasoMs = 0, derrubarAposComandos = null,
-  registro = null, persistirEm = null,
+  registro = null, persistirEm = null, traco = null,
 } = {}) {
-  const bruto = typeof estado === "string" ? JSON.parse(readFileSync(estado, "utf8")) : estado;
+  const roteiro = traco === null ? null : carregarReproducao(traco);
+  if (roteiro && (eco || atrasoMs !== 0 || derrubarAposComandos !== null || registro || persistirEm
+    || estado !== ESTADO_BASE || Object.keys(sobrescritas).length)) throw new Error("opcoes_incompativeis_com_traco");
+  const bruto = roteiro ? {} : typeof estado === "string" ? JSON.parse(readFileSync(estado, "utf8")) : estado;
   const valores = new Map(Object.entries({ ...bruto, ...sobrescritas }).filter(([, v]) => typeof v === "string" || typeof v === "number"));
   const peers = new Set();
+  const reproducoes = new Map();
   const comandos = [];
   let recebidos = 0;
   let derrubarApos = derrubarAposComandos;
@@ -46,7 +51,7 @@ export function criarMesaUiSimulada({
   };
 
   function salvar(caminho = persistirEm) {
-    if (!caminho) return;
+    if (!caminho || roteiro) return;
     const temporario = `${caminho}.tmp`;
     writeFileSync(temporario, JSON.stringify(Object.fromEntries(valores)));
     renameSync(temporario, caminho);
@@ -73,15 +78,40 @@ export function criarMesaUiSimulada({
     if (lote.length) enviar(peer, lote);
   }
 
+  function reproduzir(peer) {
+    const inicio = performance.now();
+    let indice = 0;
+    function emitir() {
+      while (indice < roteiro.length) {
+        const { ms, linhas } = roteiro[indice];
+        const restante = ms - (performance.now() - inicio);
+        if (restante > 0) {
+          reproducoes.set(peer, setTimeout(emitir, Math.ceil(restante)).unref());
+          return;
+        }
+        enviar(peer, linhas);
+        indice += 1;
+      }
+      reproducoes.delete(peer);
+    }
+    emitir();
+  }
+
   const ws = criarServidorWebSocketLocal({
     aoConectar(peer) {
       peers.add(peer);
-      despejar(peer);
+      if (roteiro) reproduzir(peer);
+      else despejar(peer);
     },
-    aoDesconectar: (peer) => peers.delete(peer),
+    aoDesconectar(peer) {
+      peers.delete(peer);
+      clearTimeout(reproducoes.get(peer));
+      reproducoes.delete(peer);
+    },
     aoReceber(mensagem, peer) {
       anotar("entrada", peer, mensagem);
       if (mensagem === "3:::ALIVE") ativo.resolve();
+      if (roteiro) return;
       const partes = COMANDO.exec(mensagem);
       if (!partes) return;
       const [, tipo, chave, texto] = partes;
@@ -110,11 +140,15 @@ export function criarMesaUiSimulada({
     salvar,
     /** Mudança feita "por fora" (outra pessoa na mesa): grava e envia a todos os clientes. */
     alterar(chave, valor) {
+      if (roteiro) throw new Error("traco_somente_reproducao");
       gravar(chave, valor);
       for (const peer of peers) enviar(peer, [linha(chave, valor)]);
     },
     derrubarClientes() { for (const peer of peers) peer.derrubar(); },
-    listen: (opcoes) => ws.listen(opcoes),
+    listen({ porta, host = "127.0.0.1" } = {}) {
+      if (roteiro && host !== "127.0.0.1") throw new Error("traco_exige_loopback");
+      return ws.listen({ porta, host });
+    },
     close: () => ws.close(),
   };
 }
