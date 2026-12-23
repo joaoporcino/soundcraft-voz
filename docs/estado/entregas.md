@@ -60,7 +60,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [CADASTRO-EQUIPAMENTOS](#cadastro-equipamentos) | Cadastro local e exclusão de equipamentos | ci | pausado |
 | [CADASTRO-EVENTOS](#cadastro-eventos) | Cadastro local de eventos e participantes | ci | proximo |
 | [CADASTRO-PESSOAS-EQUIPES](#cadastro-pessoas-equipes) | Cadastro local de pessoas e equipes | ci | pausado |
-| [DOMINIO-CALENDARIO](#dominio-calendario) | Domínio de calendário dos eventos: ocorrências com início e fim | proposto | proximo |
+| [DOMINIO-CALENDARIO](#dominio-calendario) | Domínio de calendário dos eventos: ocorrências com início e fim | contrato | proximo |
 | [DOMINIO-EQUIPAMENTOS](#dominio-equipamentos) | Domínio de equipamentos, funções de áudio e portas | ci | pausado |
 | [DOMINIO-EVENTOS](#dominio-eventos) | Domínio de participante e uso de equipamento no evento | ci | pausado |
 | [DOMINIO-PESSOAS](#dominio-pessoas) | Domínio de pessoa, papel e equipe | ci | pausado |
@@ -767,11 +767,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### DOMINIO-CALENDARIO
 
 - **Título:** Domínio de calendário dos eventos: ocorrências com início e fim
-- **Nível/andamento:** proposto / proximo
-- **Depende de:** DOMINIO-EVENTOS
+- **Nível/andamento:** contrato / proximo
+- **Depende de:** DOMINIO-EVENTOS, CADASTRO-INSTALACAO-JSON, GESTAO-CADASTROS-CLI, INTERFACE-TUI, VOZ-EVENTO-PADRAO
 - **Trabalho fora do marco:** Decisão do usuário de 23/12/2026 (PU-32): o domínio entra antes da migração para SQLite.
-- **Especificação:** [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md)
-- **Próximo passo:** Especificar o contrato em docs/especificacoes/dominio/eventos/calendario.md: modelo de evento com ocorrências (data, início e fim), ativação automática no início, encerramento no fim ou por pedido, evento sem data ativado só por pedido explícito e limite automático (PU-40), precedência com ocorrência marcada (PU-41). Depois, implementar antes da migração para SQLite. O limite de inatividade do evento sem data vem da instalação (PU-40).
+- **Especificação:** [docs/especificacoes/dominio/eventos/calendario.md](../especificacoes/dominio/eventos/calendario.md), [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md)
+- **Evidências:**
+  - 2026-12-23 — documental: Contrato proposto de ocorrências, resolução do evento atual, operações, persistência no JSON e critérios CAL-01 a CAL-15. Sem código. (`docs/especificacoes/dominio/eventos/calendario.md`)
+- **Próximo passo:** Implementar na ordem abaixo, antes da migração para SQLite, conforme calendario.md. Aceite de cada etapa com relógio injetado. (1) Domínio: src/dominio/eventos/ocorrencia.js e src/dominio/eventos/resolver-evento-atual.js (funções puras, porta de relógio com agora e fuso); testes em test/dominio/eventos; aceite: CAL-02 a CAL-05, CAL-07 e CAL-08 nas regras puras. (2) Adapter JSON: src/integracoes/eventos-json.js, validação do documento em src/integracoes/cadastros-json.js ou src/integracoes/repositorio-instalacao-json.js e adapter de relógio em src/integracoes; campos ocorrencias, selecaoEvento e marcador de sessão; testes em test/integracoes; aceite: CAL-02, CAL-05, CAL-12 e CAL-14. (3) CLI: operações em src/aplicacao/catalogo-gestao-cadastros.js; trocar src/aplicacao/casos-de-uso/eventos/recuperar-ultimo-evento.js pela resolução única e usá-la em src/aplicacao/administracao-acl-local.js, composicao-operacoes-mesa.js, composicao-registro-piloto.js e composicao-acesso-restauracao-piloto.js; marca do último pedido em src/interfaces/dispatch-operacoes.js; atualizar a especificação da CLI, casos-uso-pessoas-eventos.md e test/interfaces/cli-evento-atual-e2e.test.js; aceite: CAL-01, CAL-06, CAL-11 e CAL-15. (4) TUI: src/interfaces/tui/eventos.js e a seção TUI-04 da especificação, com ocorrências, origem do evento atual e encerrar; testes em test/interfaces/tui.test.js; aceite: mesmas operações e recusas da CLI. (5) Voz: exposição das operações e permissões gestao_<id> (src/aplicacao/perfis-iniciais.js e atualização das concessões já semeadas), depois de VOZ-EVENTO-PADRAO e VOZ-LOOP-HARNESS; marcador do serviço na composição residente; aceite: CAL-09, CAL-11 e CAL-13. Decisões em aberto que seguram partes: proteção de encerrar (PU-37); trava de acesso ao agendar (PU-35); histórico do padrão (PU-33); equipe por ocorrência (PU-42). Limite de inatividade, sobreposição, serviço, precedência da ocorrência que começa com seleção manual e seleção manual durante ocorrência estão decididos (23/12/2026).
 
 ### DOMINIO-EQUIPAMENTOS
 

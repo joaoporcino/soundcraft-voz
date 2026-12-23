@@ -446,7 +446,7 @@ Lacunas já resolvidas no cadastro, ainda sem exposição ao harness:
 - **Equipamento citado por descrição.** O cadastro tem os [atributos descritivos](dominio/equipamentos/equipamento.md#atributos-descritivos) opcionais `cor`, `conexao`, `modelo` e `fabricante`, como em "o microfone azul sem fio".
 - **Evento citado por nome.** O evento tem [nome](dominio/eventos/evento.md#nome-do-evento) obrigatório e único, como "Cantata de Natal".
 
-Continuam abertos: o operador não informado e a ativação sem operador (PU-37), a falha no meio do plano (PU-39) e um calendário de eventos (PU-32).
+Continuam abertos: o operador não informado e a ativação sem operador (PU-37), e a falha no meio do plano (PU-39). As datas e o término do evento seguem o [calendário](dominio/eventos/calendario.md).
 
 ### Retorno ao usuário
 
