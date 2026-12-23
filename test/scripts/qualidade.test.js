@@ -34,7 +34,8 @@ test("qualidade encaminha o modo CI somente à execução única e completa da a
     const r = executar(t, args);
     assert.equal(r.status, 0, r.stderr);
     assert.deepEqual(r.comandos, [
-      ["run", "qualidade:rapida"], ["run", "lint"], ["run", "aderencia:check", "--", "--todos", ...args], ["test"],
+      ["run", "qualidade:rapida"], ["run", "lint"], ["run", "organizacao:check"],
+      ["run", "aderencia:check", "--", "--todos", ...args], ["test"],
     ]);
   }
 });
@@ -43,7 +44,8 @@ test("qualidade interrompe a sequência e propaga o código de falha de aderênc
   const r = executar(t, ["--ci"], "aderencia:check");
   assert.equal(r.status, 19, r.stderr);
   assert.deepEqual(r.comandos, [
-    ["run", "qualidade:rapida"], ["run", "lint"], ["run", "aderencia:check", "--", "--todos", "--ci"],
+    ["run", "qualidade:rapida"], ["run", "lint"], ["run", "organizacao:check"],
+    ["run", "aderencia:check", "--", "--todos", "--ci"],
   ]);
 });
 
