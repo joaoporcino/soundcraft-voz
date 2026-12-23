@@ -2,12 +2,12 @@
 nome: "Gestão de acesso"
 resumo: "Decisões e limites do modelo proposto de permissões por papéis e contexto de evento."
 status: "em_construcao"
-ultima_alteracao: "2026-12-12"
+ultima_alteracao: "2026-12-23"
 links_referencia: ["permissao.md", "regra-acesso.md", "../eventos/evento.md", "../eventos/participante-evento.md", "../pessoas/papel.md"]
 ---
 ## Situação atual
 
-- Entregas: ACL-CONCESSOES, PERSIST-ACESSO, ACL-CAMPOS
+- Entregas: VOZ-LOOP-HARNESS, ACL-CONCESSOES, PERSIST-ACESSO, ACL-CAMPOS
 
 Uma integração experimental de teste poderá compor um vínculo explícito de principal a pessoa, papéis efetivos persistidos de um participante único no evento, concessões ACL SQLite e mesa simulada. O vínculo de identidade é fixture, não autenticação ou vínculo real de microfone; ausência, ambiguidade ou falha de resolução devem negar. Papéis habituais da equipe não são papéis ativos por inferência. Esta composição não comprova transação comum entre evento, ACL e mesa, nem autoriza operação real.
 
@@ -25,6 +25,20 @@ Uma integração experimental de teste poderá compor um vínculo explícito de 
 - Consultas retornam apenas os campos cuja leitura é permitida. Campos não autorizados são omitidos, inclusive quando a consulta solicita um cadastro completo; política para indicação de omissões, filtros e ordenação ainda precisa de contrato.
 - O instalador futuro oferecerá a escolha de um canal administrador para o operador da mesa. Não há autenticação de quem fala no microfone; o sistema usa a última atribuição persistida, até alteração explícita autorizada. O canal administrador e seu vínculo de captura exigem definição e verificação; não são automaticamente configurados por este documento.
 
+## Identidade na voz
+
+**Decisão do usuário (23/12/2026):** a aplicação identifica quem fala pelo vínculo da entrada de áudio com a pessoa. A pessoa vinculada é o ator do pedido e a ACL aplica os papéis dela no evento.
+
+- O vínculo liga a entrada da mesa e a via capturada a uma única pessoa. A transcrição, o texto do pedido e a resposta da LLM não informam nem trocam o ator.
+- Vínculo ausente, ambíguo, de geração anterior ou de pessoa fora do evento impede o pedido antes do envio ao provedor.
+- Não há autenticação biométrica. Quem falar na entrada recebe os acessos da pessoa vinculada. A conferência do vínculo físico continua necessária após troca de patch, driver ou microfone.
+
+## Master
+
+**Decisão do usuário (23/12/2026):** só o perfil de operador de mesa mexe na master. O operador de mesa é o administrador dos perfis iniciais.
+
+A regra é configuração da ACL: somente esse perfil recebe concessões sobre a master (`nivel_canal_mesa` e `mute_canal_mesa`, e as que vierem para o fader geral e o processamento da principal). A aplicação não testa o nome do perfil no código. Sem concessão, a master fica fora do [contexto enviado ao Jev](../../harness-interpretacao.md#contexto-projetado-pela-acl) e o executor recusa qualquer pedido que a envolva. A principal é avaliada pela permissão de canal, também quando chega como saída de um envio.
+
 ## Perfis iniciais (PU-05)
 
 Decididos pelo usuário em 2026-12-09 e oferecidos pelo instalador. A hierarquia é por herança: cada perfil recebe o que os inferiores podem.
@@ -33,7 +47,7 @@ Decididos pelo usuário em 2026-12-09 e oferecidos pelo instalador. A hierarquia
 | --- | --- |
 | Músico | Volume e mute somente do seu auxiliar. |
 | Dirigente | O do músico para todos os auxiliares; acessa eventos, pessoas e equipamentos. |
-| Administrador (o operador de som) | O do dirigente, volume e mute de canal, toda a gestão, consulta ao histórico do evento e restauração administrativa nos envios concedidos. |
+| Administrador (o operador de som, ou operador de mesa) | O do dirigente, volume e mute de canal (a [master](#master), exclusiva deste perfil), toda a gestão, consulta ao histórico do evento e restauração administrativa nos envios concedidos. |
 
 A ACL casa o escopo por igualdade; por isso a herança é materializada no momento da semeadura, alvo a alvo (`src/aplicacao/perfis-iniciais.js`). O músico recebe concessões por papel próprio, com os alvos do seu auxiliar vindos do cadastro da instalação (PU-21). O primeiro administrador é criado pelo script de instalação, ainda inexistente; a escolha do canal associado ao administrador ocorre no instalador. No recorte inicial, o operador de som com perfil administrador é o usuário da CLI. A implementação atual da gestão de cadastros se apoia no operador local fornecido pela composição.
 

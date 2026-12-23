@@ -2,12 +2,12 @@
 nome: "Adapter Jev"
 resumo: "Fronteira, entradas, respostas e evolução proposta do adapter Jev para o harness de interpretação."
 status: "em_construcao"
-ultima_alteracao: "2026-12-11"
+ultima_alteracao: "2026-12-23"
 links_referencia: ["README.md", "../../harness-interpretacao.md", "../../../historico/sistema-anterior/especificacoes/integracao-jev.md", "../../../historico/jev/matriz.md", "../../aplicacao/executor-operacoes.md", "https://docs.typesafe.ai/introduction/quickstart.md", "https://docs.typesafe.ai/primitives/choice.md", "https://docs.typesafe.ai/concepts/state.md"]
 ---
 ## Situação atual
 
-- Entregas: JEV-TRANSPORTE, JEV-CHOICE-ACOES, LLM-PROVEDOR-REAL
+- Entregas: VOZ-LOOP-HARNESS, JEV-TRANSPORTE, JEV-CHOICE-ACOES, LLM-PROVEDOR-REAL
 
 ### Transporte Jev injetado (28/11/2026)
 
@@ -277,11 +277,31 @@ O [loop do harness](../../harness-interpretacao.md#loop-de-interpretação-com-j
 
 Cada requisição respeita a política de contexto e tem uma tentativa de transporte. Ao traduzir respostas, usar exclusivamente as tabelas de referências e valores enviadas naquele passo. Limiares e critérios de desempate precisam de avaliação com os casos do harness antes de uso real. O transporte atual aceita `Choice`. Operações de conjunto exigem ampliar a validação para `Noul`.
 
+### Perguntas das operações genéricas
+
+Proposta para o [loop de voz e texto](../../harness-interpretacao.md#voz-e-texto-no-mesmo-loop) (23/12/2026), sem código. O `state` é a [projeção pela ACL](../../harness-interpretacao.md#contexto-projetado-pela-acl). Na rodada de argumentos, leva também `operacao` e `posicao`.
+
+| Rodada | Perguntas `Choice` | Opções |
+| --- | --- | --- |
+| Escolha | `operacao` | IDs do catálogo projetado, `fim`, `duvida`. |
+| `ajustar_nivel` | `destino`, `canal`, `direcao`, `quantidade` | Destinos e canais da projeção com `indefinido`. Direção: `aumentar`, `diminuir`, `definir`, `indefinido`. Quantidade: inteiros de 0 a 100, `nao_informada`, `incerta`, `fora_do_dominio`. |
+| `definir_mute` | `destino`, `canal`, `estado` | Destinos, canais e `silenciar`, `liberar`, `indefinido`. |
+| `desfazer_ajuste` | Nenhuma | A ação não tem parâmetros. |
+
+A tradução é local:
+
+- `aumentar` ou `diminuir` com número gera `variacao` positiva ou negativa. Sem número, usa o passo configurado (PU-28). O modelo não escolhe o passo.
+- `definir` com número gera `valor`. Sem número, o resultado é `duvida`.
+- `indefinido`, `incerta`, `fora_do_dominio`, variação zero ou par fora de `permitidos` resultam em `duvida`. Uma pergunta não supõe a resposta da outra.
+- Cada lista respeita o limite de 255 opções e o tamanho configurado, sem truncar.
+
+Um plano de N ações com argumentos usa 2N + 1 requisições. O prazo total e o custo por pedido consideram todas (PU-30).
+
 ## Exemplo de voz e permissões — proposta
 
-Para a frase fictícia “abaixe meu retorno em cinco pontos”, o adapter recebe a transcrição e a projeção preparada pelo harness, não áudio ou credenciais. O sistema precisa ter determinado, por meios confiáveis e conforme política, a identidade e as permissões aplicáveis, além de quais dados pode compartilhar. O catálogo projetado contém somente operações disponíveis para exposição naquela solicitação; o retrato pode conter as referências e relações necessárias autorizadas. A lista completa permitida não equivale ao conjunto inteiro de operações do sistema.
+Para a frase fictícia “abaixe meu retorno em cinco pontos”, o adapter recebe a transcrição e a projeção preparada pelo harness, não áudio ou credenciais. A aplicação identifica quem fala pelo [vínculo da entrada de áudio com a pessoa](../../dominio/acesso/gestao-acesso.md#identidade-na-voz) (decisão de 23/12/2026) e determina as permissões e os dados compartilháveis. O catálogo projetado contém somente operações disponíveis para exposição naquela solicitação; o retrato pode conter as referências e relações necessárias autorizadas. A lista completa permitida não equivale ao conjunto inteiro de operações do sistema.
 
-Se houver mais de uma pessoa, canal ou saída compatível, ou se “cinco pontos” não tiver significado suportado pela capacidade e pelo contrato de operação, o resultado deve solicitar esclarecimento ou recusar a proposta. O vínculo de microfone a uma pessoa, por si só, não comprova quem fala nem define qual é seu retorno. As regras para identificação individual e confirmação permanecem abertas na [gestão de acesso](../../dominio/acesso/gestao-acesso.md) e nas [pendências](../../../suas-pendencias.md).
+Se houver mais de uma pessoa, canal ou saída compatível, ou se “cinco pontos” não tiver significado suportado pela capacidade e pelo contrato de operação, o resultado deve solicitar esclarecimento ou recusar a proposta. O vínculo identifica a pessoa para aplicar a ACL, sem autenticação biométrica e sem confirmação adicional. O retorno próprio vem do cadastro. Vínculo ausente ou ambíguo impede o pedido.
 
 Caso a estratégia de interpretação venha a ser validada e o pedido esteja completo, o Jev responde às perguntas construídas pelo adapter; o adapter converte escolhas verificadas em uma proposta comum com operação, canal, saída e variação. Se não puder associar todos esses valores de forma confiável, devolve esclarecimento ou falha. O executor local, e não o Jev, reavalia ACL de operação e alvo, capacidades, revisão e confirmação antes do efeito; alterações de permissão durante a chamada não são cobertas apenas pela filtragem prévia do catálogo. A LLM não recebe a ACL integral nem escolhe seus próprios privilégios.
 
