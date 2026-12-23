@@ -263,13 +263,13 @@
       "id": "SOUNDCRAFT-FORK-EMPACOTAMENTO",
       "titulo": "Fork fixado da biblioteca Soundcraft",
       "area": "mesa",
-      "nivel": "ci",
-      "andamento": "concluido",
+      "nivel": "simulado",
+      "andamento": "pausado",
       "spec": [
         "docs/especificacoes/integracoes/adapters/soundcraft-ui.md"
       ],
       "codigo": [
-        "vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-4eef44e.tgz"
+        "vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-b644662.tgz"
       ],
       "testes": [
         "test/integracoes/adapters/soundcraft-ui-fork-fixado.test.js",
@@ -327,7 +327,7 @@
         {
           "tipo": "documental",
           "data": "2026-12-17",
-          "ref": "vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-4eef44e.tgz",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/blob/ed84ab6/vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-4eef44e.tgz",
           "descricao": "Tarball 7.1.0 gerado do merge 4eef44e8d851d43626a640fae6c80af4ee4bfc44, com SHA-256 f592daa2427f3a59f7f2b6858bd267bbe182940cdebae483ad37fc916f19fa7e. O inventário de 65 caminhos coincidiu com o pacote anterior. Licença MIT, manifesto, bundles, tipos e peer RxJS conferidos no arquivo."
         },
         {
@@ -342,19 +342,26 @@
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50306991252/attempts/1",
           "revisao": "690372de0c7e80b366b8887f0895e84d60a134a9",
           "descricao": "O tarball do fork 4eef44e conferiu em SHA-256, integridade do lock, licença MIT e peer RxJS. O CI do fork de origem passou e o consumidor instalou pelo lock e passou em Windows e Ubuntu."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/integracoes/adapters/soundcraft-ui-fork-fixado.test.js",
+          "descricao": "Tarball 7.1.0 do commit b6446629d2436b802a0d26c5f36eed8dc2ba0849 (branch feat/gate-dinamica-deesser), SHA-256 2b1ac0b98c1ab8b25b50a6ae1023f9586014bee06641b79fbfc673074b5a4e5a, gerado com Node 24.21.0 e npm 12.1.0. Licença MIT e peer RxJS conferidos. Suíte dos adapters, e2e da mesa e simulador passaram com o novo pacote, sem mesa física."
         }
       ],
       "limitacoes": [
-        "Distribuição por tarball local fixado. O fluxo de diagnóstico conserva o pacote 7.0.3."
+        "Distribuição por tarball local fixado. O fluxo de diagnóstico conserva o pacote 7.0.3.",
+        "O commit b644662 vem de branch do fork sem integração na main e sem CI do fork registrado. O CI do consumidor anterior cobre o pacote 4eef44e, não o atual."
       ],
       "criterio_promocao": "Conferir proveniência, licença, integridade e instalação pelo lock e aprovar o CI Windows e Ubuntu com o tarball da revisão candidata.",
-      "proximo_passo": "Em nova atualização do fork, repetir a conferência de proveniência, integridade e CI no consumidor.",
+      "proximo_passo": "Aprovar o CI Windows e Ubuntu do consumidor com o pacote b644662 e registrar o CI do fork para a origem.",
       "rastreabilidade": [
         {
           "id": "INTEGRIDADE-E-VERSAO-DO-FORK",
           "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#decisão-e-limites",
           "codigo": [
-            "vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-4eef44e.tgz"
+            "vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-b644662.tgz"
           ],
           "testes": [
             {
@@ -375,7 +382,7 @@
           "id": "CANCELAMENTO-DO-FORK-FIXADO",
           "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#contrato-de-cancelamento-no-fork",
           "codigo": [
-            "vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-4eef44e.tgz"
+            "vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-b644662.tgz"
           ],
           "testes": [
             {
@@ -1228,7 +1235,7 @@
     },
     {
       "id": "SOUNDCRAFT-PROCESSAMENTOS",
-      "titulo": "EQ, filtros, gate e compressor",
+      "titulo": "EQ, filtros, gate, compressor e demais processamentos",
       "area": "mesa",
       "nivel": "simulado",
       "andamento": "pausado",
@@ -1239,16 +1246,19 @@
         "docs/especificacoes/dominio/mesa/processamentos/compressor.md"
       ],
       "limitacoes": [
-        "Conversão somente para EQ paramétrico, HPF e LPF dos canais, documentada pelo fork empacotado; não conferida no firmware de uma mesa física",
-        "Gate, compressor, de-esser, DigiTech, GEQ, AFS e filtros das saídas sem mapeamento normalizado confirmado",
-        "Sem leitura tipada, escrita na mesa nem operação no catálogo"
+        "Escalas e semânticas vêm das funções da interface web oficial no fork b644662; nenhuma foi conferida no firmware ou no áudio de uma mesa física",
+        "Sem mapeamento confirmado: HPF e LPF das saídas, gain, level, amp e cab do DigiTech, gate do master, gate.enabled, dyn.gain, m.dyn.*.hold, AFS, eq.b5 e eq.easy",
+        "O adapter de escrita não resolve vínculos estéreo nem concede ACL. A conexão do fork pode resolver antes do estado inicial, e um vínculo ainda desconhecido leva a escrever só em um lado",
+        "Sem leitura tipada, operação no catálogo, composição ou exposição ao harness e à voz"
       ],
-      "proximo_passo": "Obter fonte ou medição autorizada das curvas de gate e compressor antes de especificar sua conversão e qualquer operação de escrita",
+      "proximo_passo": "Compor o adapter de escrita com resolução de destino, escopo e ACL e especificar a operação no catálogo; conferir as escalas em mesa autorizada",
       "codigo": [
-        "src/integracoes/adapters/soundcraft-ui-processamentos.js"
+        "src/integracoes/adapters/soundcraft-ui-processamentos.js",
+        "src/integracoes/adapters/soundcraft-ui-processamento-escrita.js"
       ],
       "testes": [
-        "test/integracoes/adapters/soundcraft-ui-processamentos.test.js"
+        "test/integracoes/adapters/soundcraft-ui-processamentos.test.js",
+        "test/integracoes/adapters/soundcraft-ui-processamento-escrita.test.js"
       ],
       "rastreabilidade": [
         {
@@ -1292,6 +1302,65 @@
               "cenario": "conversão recusa campo não confirmado e variante sem o campo"
             }
           ]
+        },
+        {
+          "id": "CONVERSAO-PROCESSAMENTOS",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#gate",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-processamentos.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-processamentos.test.js",
+              "cenario": "conversão dos processamentos leva os extremos a 0 e 1 e recusa fora da faixa"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-processamentos.test.js",
+              "cenario": "conversão de chaves exige booleano"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-processamentos.test.js",
+              "cenario": "conversão dos processamentos se aproxima dos valores padrão da fixture"
+            }
+          ]
+        },
+        {
+          "id": "ESCRITA-PROCESSAMENTO-DESTINO-E-VALOR",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#escrita-de-processamento",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-processamento-escrita.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-processamento-escrita.test.js",
+              "cenario": "cada processamento emite somente o SETD esperado na mesa simulada"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-processamento-escrita.test.js",
+              "cenario": "a escrita alcança o par vinculado, exceto na inversão de fase"
+            }
+          ]
+        },
+        {
+          "id": "ESCRITA-PROCESSAMENTO-RECUSA",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#escrita-de-processamento",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-processamento-escrita.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-processamento-escrita.test.js",
+              "cenario": "recusa sem chamada quando falta escopo, capacidade ou conexão, inclusive na reavaliação"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-processamento-escrita.test.js",
+              "cenario": "recusa sem acessar a fachada destino, campo ou valor inválidos"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-processamento-escrita.test.js",
+              "cenario": "exceção do setter mantém o resultado desconhecido sem nova chamada"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -1300,9 +1369,15 @@
           "tipo": "teste_local",
           "data": "2026-12-23",
           "descricao": "node --test da conversão pura de EQ paramétrico, HPF e LPF: extremos, recusas e valores padrão da fixture de estado. Sem mesa física e sem emissão de comando."
+        },
+        {
+          "id": "PROCESSAMENTOS-ESCRITA-SIMULADA",
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "node --test das conversões de gate, compressor, de-esser, GEQ, DigiTech e inversão e do adapter de escrita com o fork b644662 contra a mesa simulada: destino e valor de cada SETD, extremos, par vinculado e recusas sem chamada. Sem mesa física."
         }
       ],
-      "criterio_promocao": "Aprovar a suíte no CI em Windows e Linux para subir a ci; para fisico, conferir em mesa autorizada os valores exibidos para frequência, Q, ganho e inclinação convertidos, com restauração observada"
+      "criterio_promocao": "Aprovar a suíte no CI em Windows e Linux para subir a ci; para fisico, conferir em mesa autorizada o valor exibido para cada campo escrito, com restauração observada"
     },
     {
       "id": "SOUNDCRAFT-FX-PATCH-MATRIZ",

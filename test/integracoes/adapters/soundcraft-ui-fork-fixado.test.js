@@ -11,12 +11,12 @@ import {
   configurarPrePosProcessamentoEnvioSoundcraft,
 } from "../../../src/integracoes/adapters/soundcraft-ui-pontos-envio.js";
 
-const arquivoPacote = new URL("../../../vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-4eef44e.tgz", import.meta.url);
+const arquivoPacote = new URL("../../../vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-b644662.tgz", import.meta.url);
 
 test("tarball local do fork tem SHA-256 fixado e a biblioteca declara 7.1.0", async () => {
   const dados = await readFile(arquivoPacote);
   const hash = createHash("sha256").update(dados).digest("hex");
-  assert.equal(hash, "f592daa2427f3a59f7f2b6858bd267bbe182940cdebae483ad37fc916f19fa7e");
+  assert.equal(hash, "2b1ac0b98c1ab8b25b50a6ae1023f9586014bee06641b79fbfc673074b5a4e5a");
 
   const require = createRequire(import.meta.url);
   const manifesto = require("soundcraft-ui-fork/package.json");

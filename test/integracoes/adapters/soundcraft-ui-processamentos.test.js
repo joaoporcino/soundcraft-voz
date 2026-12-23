@@ -61,13 +61,60 @@ test("conversão recusa valor não numérico", () => {
 
 test("conversão recusa campo não confirmado e variante sem o campo", () => {
   const casos = [
-    ["i", "gate.thresh"], ["i", "dyn.threshold"], ["i", "deesser.freq"], ["i", "digitech.gain"],
-    ["i", "eq.b5.freq"], ["i", "eq.bypass"], ["a", "eq.peak.0"], ["m", "eq.hpf.freq"],
-    ["a", "eq.b1.freq"], ["l", "eq.lpf.freq"], ["s", "eq.lpf.slope"], ["v", "eq.b1.freq"],
+    ["i", "gate.enabled"], ["i", "dyn.gain"], ["m", "gate.thresh"], ["m", "dyn.linked"], ["l", "deesser.freq"],
+    ["i", "digitech.gain"], ["i", "digitech.level"], ["i", "digitech.amp"], ["i", "eq.b5.freq"],
+    ["i", "eq.peak.0"], ["a", "eq.peak.31"], ["m", "eq.hpf.freq"], ["a", "eq.hpf"], ["a", "eq.b1.freq"],
+    ["l", "eq.lpf.freq"], ["s", "eq.lpf.slope"], ["p", "invert"], ["a", "dyn.autogain"], ["v", "eq.b1.freq"],
     ["i", "toString"],
   ];
   for (const [variante, campo] of casos) {
     assert.deepEqual(converter({ variante, campo, valor: 1 }), { ok: false, motivo: "campo_sem_conversao" }, `${variante}.${campo}`);
   }
   assert.deepEqual(converter(), { ok: false, motivo: "campo_sem_conversao" });
+});
+
+test("conversão dos processamentos leva os extremos a 0 e 1 e recusa fora da faixa", () => {
+  const linhas = [
+    ["i", "gate.thresh", -90, 6], ["a", "gate.attack", 1, 400], ["s", "gate.hold", 1, 2000],
+    ["f", "gate.release", 5, 2000], ["p", "gate.depth", -60, 0], ["m", "dyn.threshold", -90, 6],
+    ["i", "dyn.attack", 1, 400], ["l", "dyn.release", 10, 2000], ["a", "dyn.outgain", -24, 48],
+    ["i", "deesser.freq", 2000, 15000], ["i", "deesser.threshold", -90, 6], ["a", "eq.peak.0", -15, 15],
+    ["m", "eq.peak.30", -15, 15], ["i", "digitech.bass", -100, 100],
+  ];
+  for (const [variante, campo, minimo, maximo] of linhas) {
+    assert.equal(normalizado(variante, campo, minimo), 0, campo);
+    assert.equal(normalizado(variante, campo, maximo), 1, campo);
+    for (const valor of [minimo - 0.01, maximo + 0.01]) {
+      assert.deepEqual(converter({ variante, campo, valor }), { ok: false, motivo: "fora_da_faixa" }, `${campo}=${valor}`);
+    }
+  }
+  for (const campo of ["dyn.ratio", "deesser.ratio"]) {
+    assert.equal(normalizado("i", campo, 1), 1);
+    assert.equal(normalizado("i", campo, 50), 0.02);
+    for (const valor of [0.99, 50.01]) {
+      assert.deepEqual(converter({ variante: "i", campo, valor }), { ok: false, motivo: "fora_da_faixa" });
+    }
+  }
+});
+
+test("conversão de chaves exige booleano", () => {
+  for (const campo of ["eq.bypass", "gate.bypass", "dyn.bypass", "dyn.softknee", "deesser.enabled", "digitech.enabled", "invert"]) {
+    assert.equal(normalizado("i", campo, true), 1);
+    assert.equal(normalizado("i", campo, false), 0);
+    for (const valor of [1, 0, "true", undefined]) {
+      assert.deepEqual(converter({ variante: "i", campo, valor }), { ok: false, motivo: "valor_invalido" });
+    }
+  }
+});
+
+test("conversão dos processamentos se aproxima dos valores padrão da fixture", () => {
+  const casos = [
+    ["dyn.threshold", -6, "i.0.dyn.threshold"], ["dyn.attack", 30, "i.0.dyn.attack"],
+    ["dyn.release", 500, "i.0.dyn.release"], ["dyn.outgain", 0, "i.0.dyn.outgain"],
+    ["gate.hold", 50, "i.0.gate.hold"], ["gate.release", 120, "i.0.gate.release"],
+  ];
+  for (const [campo, valor, chave] of casos) {
+    const obtido = normalizado("i", campo, valor);
+    assert.ok(Math.abs(obtido - estado[chave]) < 0.002, `${campo}: ${obtido} != ${estado[chave]}`);
+  }
 });
