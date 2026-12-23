@@ -7,7 +7,7 @@ links_referencia: ["../dominio/voz/entrada-audio.md", "../dominio/voz/canal-capt
 ---
 ## Situação atual
 
-- Entregas: CAPTURA-AUDIO, PILOTO-DIAG-USB, PILOTO-CAPTURA-MULTICANAL-SIMULADA
+- Entregas: CAPTURA-AUDIO, PILOTO-DIAG-USB, PILOTO-CAPTURA-MULTICANAL-SIMULADA, EQ-COLETA-MEDICAO
 
 # Interface de captura de áudio
 
