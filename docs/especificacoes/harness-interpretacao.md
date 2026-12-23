@@ -192,7 +192,7 @@ A fixture usa frases e retratos fictícios, com o catálogo derivado dos registr
 
 ## Voz e texto no mesmo loop
 
-**Decisões do usuário (23/12/2026). Contrato proposto. Têm código as [operações genéricas](#execução-das-operações-genéricas), sobre mesa simulada, o [laço com parâmetros por operação](#ações-do-plano), usado pelo texto, a [projeção pela ACL](#implementação-da-projeção) e a [porta pela ACL](#porta-de-interpretação-pela-acl) com o adapter Jev, só com transporte falso.**
+**Decisões do usuário (23/12/2026). Contrato proposto. Têm código as [operações genéricas](#execução-das-operações-genéricas), sobre mesa simulada, o [laço com parâmetros por operação](#ações-do-plano), usado pelo texto, a [projeção pela ACL](#implementação-da-projeção) e a [porta pela ACL](#porta-de-interpretação-pela-acl) com o adapter Jev, só com transporte falso. A voz compõe esse caminho como [segundo caminho do teste de voz](aplicacao/casos/voz/executar-pedido-pelo-laco.md), em simulação.**
 
 - A voz do piloto usa o mesmo fluxo do texto: JSON estruturado enviado ao Jev, [loop](#loop-de-interpretação-com-jev) que escolhe a operação do catálogo `harness.v1` e depois resolve os argumentos de cada ação, `fim` e `duvida`, e executor que revalida a ACL.
 - As operações são simples e genéricas. Uma mesma operação serve para auxiliar e master e para as duas direções.
@@ -359,7 +359,7 @@ A filtragem da projeção não substitui a revalidação: o executor avalia cada
 - Cada chamada iniciada produz o mesmo [registro de uso](#registro-de-uso-e-custo), com `retrato_id` nulo, porque a projeção pela ACL não tem identificador de retrato. Falha ao registrar retorna `falha_registro`, sem resultado.
 - `prazoMs` vale por rodada. O prazo do pedido inteiro é o `signal` do chamador. Prazo, custo, máximo de ações e confiança não têm valor definido (PU-30).
 
-`criarEtapasInterpretacao(porta, { selecao, consentimentoId, pedidoId, contexto, signal? })` liga a porta ao [laço](#ações-do-plano). Devolve `dados` (`catalogo` e `opcoes`, os IDs opacos) e `etapas` (`escolher` e `resolver`). A `mesa` de `contexto.mapa` é acrescentada localmente aos argumentos e retirada do plano enviado. O preflight, a tradução dos IDs opacos e o executor continuam com o chamador. Nenhum executável compõe a porta.
+`criarEtapasInterpretacao(porta, { selecao, consentimentoId, pedidoId, contexto, signal? })` liga a porta ao [laço](#ações-do-plano). Devolve `dados` (`catalogo` e `opcoes`, os IDs opacos) e `etapas` (`escolher` e `resolver`). A `mesa` de `contexto.mapa` é acrescentada localmente aos argumentos e retirada do plano enviado. O preflight, a tradução dos IDs opacos e o executor continuam com o chamador. A composição do teste de voz compõe a porta no [pedido de voz pelo laço](aplicacao/casos/voz/executar-pedido-pelo-laco.md), somente com mesa e transporte simulados; nenhum argumento de CLI o seleciona.
 
 ### Invariantes, falhas e provas
 
@@ -375,7 +375,7 @@ A filtragem da projeção não substitui a revalidação: o executor avalia cada
 
 ## Cadastros por voz
 
-**Pedido do usuário (23/12/2026):** o Jev deve fazer o que a CLI e o terminal fazem, como cadastrar pessoas e equipamentos, criar os vínculos e criar evento por voz. Contrato proposto, sem código. Usa o mesmo [loop](#loop-de-interpretação-com-jev), [catálogo comum](#fonte-dos-schemas-de-parâmetros) e executor dos ajustes de mesa. Entrega: VOZ-CADASTROS.
+**Pedido do usuário (23/12/2026):** o Jev deve fazer o que a CLI e o terminal fazem, como cadastrar pessoas e equipamentos, criar os vínculos e criar evento por voz. Contrato proposto. Têm código só a [declaração no harness e os candidatos de trecho](#declaração-no-harness-e-candidatos-de-trecho), sem operação exposta nem chamada ao provedor. Usa o mesmo [loop](#loop-de-interpretação-com-jev), [catálogo comum](#fonte-dos-schemas-de-parâmetros) e executor dos ajustes de mesa. Entrega: VOZ-CADASTROS.
 
 Exemplo: "cadastra a Maria Souza, cadastra o microfone dela, um SM58, e põe na entrada 5" gera três ações em ordem: `pessoa_cadastrar`, `equipamento_cadastrar` e `vinculo_entrada_definir`.
 
@@ -420,6 +420,23 @@ O Jev não tem tipo de pergunta de texto livre nem de extração. Os [tipos disp
 4. `id` e `codigo` novos são derivados localmente do nome, sem acentos e com hífens. O modelo não os vê nem os escolhe.
 
 A avaliação precisa medir trechos sobrepostos ("Maria" e "Maria Souza"), porque o fornecedor registra [preferência pelas primeiras opções](https://docs.typesafe.ai/model-jaggedness.md), e nomes próprios em pt-BR, cujo suporte não está documentado. Se o trecho não atingir o critério, as alternativas são um provedor gerativo só para a extração, pela [porta de interpretação](#porta-de-interpretação-sobre-o-retrato), que acrescenta destinatário, custo, consentimento e texto que pode não ter sido dito, ou um diálogo campo a campo, que depende de canal de resposta e de estado de conversa. Nenhuma das duas faz parte deste desenho.
+
+### Declaração no harness e candidatos de trecho
+
+A declaração de um cadastro em `exposicao.harness` usa `escopo: "cadastro"` e acrescenta `origens`, um objeto com a origem de cada parâmetro. `projetarOperacoesHarness` lança erro, sem projetar, quando a declaração foge destas regras:
+
+- `efeito` é `"cadastro"`, `capacidade` é o ID da operação e `confirmacao` é `"politica_local"`.
+- `origens` tem exatamente os nomes dos parâmetros. `origens` e `valores` só existem no escopo `cadastro`.
+- `referencia` vale para os nomes de `referencias`, e somente para eles.
+- `trecho` vale para parâmetro `texto` sem `formato`.
+- `fechado` vale para `enum`, `booleano`, `inteiro` com `minimo` e `maximo`, e para `texto` ou `inteiro` com opções em `valores[nome]`, lista não vazia, sem repetição, do tipo do parâmetro e dentro dos limites dele. São no máximo 254 opções, porque `nao_informado` ocupa uma das 255 do Choice.
+- `local` retira o parâmetro da projeção. A aplicação o acrescenta depois do planejamento, e uma resposta que o cite é recusada como parâmetro desconhecido.
+
+No `harness.v1`, o parâmetro projetado leva a origem em `restricoes.origem` (`referencia`, `trecho` ou `fechado`), e as opções de `valores` em `restricoes.enum`. A validação semântica recusa origem incoerente com o tipo.
+
+`gerarCandidatosTrecho(transcricao, { maximoPalavras?, maximoTrechos? })`, em `src/harness/candidatos-trecho.js`, devolve `{ valido: true, trechos }` com os trechos contíguos de até 6 palavras, sem repetição. Palavra é o que há entre espaços, da primeira à última letra ou número; o que não tem letra nem número é ignorado. Cada trecho é o segmento original da transcrição entre a primeira e a última palavra, inclusive a pontuação interna. `maximoTrechos` vai até 254. Excedê-lo recusa com `limite`, sem truncar, e texto vazio ou opção inválida recusa com `entrada_invalida`. Com 6 palavras por trecho, pedidos de mais de 44 palavras distintas excedem o limite, o que inclui o [cenário de referência](#cenário-de-referência-evento-novo-por-voz).
+
+O [laço](#ações-do-plano) recebe os `trechos` junto com `catalogo` e `opcoes`. Valor de parâmetro `trecho` fora dessa lista, ou sem lista, resulta em `interpretacao_invalida`, e o plano não sai do laço.
 
 ### Referências, ambiguidade e duplicidade
 

@@ -35,6 +35,8 @@ O [inventário de métodos](inventario-metodos.md) relaciona os contratos de ent
 ## Registro e análise de dados
 
 - [Registro operacional](analise/registro-operacional.md) define o histórico de pedidos e ciclos e a consulta pela ACL comum.
+- [Sugestão de EQ por curva-alvo](analise/sugestao-equalizacao.md) define a medição, a diferença contra o alvo e os limites da proposta, sem escrita.
+- [Aviso de microfonia](analise/aviso-microfonia.md) define o pico persistente e crescente e o limite de falsos alarmes, sem escrita.
 
 ## Pessoas e equipes
 

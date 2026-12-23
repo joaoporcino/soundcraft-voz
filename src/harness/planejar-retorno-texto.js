@@ -3,18 +3,20 @@ import { validarSemanticaLote } from "./validar-semantica-lote.js";
 
 /**
  * Confere os argumentos contra a declaração da operação. Referência é a chave de uma opção oferecida.
+ * Valor de origem `trecho` precisa ser um dos trechos da transcrição; sem a lista, é recusado.
  * `regra` é a condição entre parâmetros que os tipos não expressam.
  */
-function argumentosValidos(operacao, parametros, opcoes, regra) {
+function argumentosValidos(operacao, parametros, opcoes, trechos, regra) {
   const preflight = { valido: true, plano: { acoes: [{ posicao: 1, operacao_id: operacao.id, parametros }] } };
   return validarSemanticaLote({ preflight, catalogo: { operacoes: [operacao] } }).estado === "valido_no_recorte"
-    && operacao.parametros.every(({ nome, tipo }) => tipo !== "referencia"
-      || !Object.hasOwn(parametros, nome) || opcoes.has(parametros[nome]))
+    && operacao.parametros.every(({ nome, tipo, restricoes }) => !Object.hasOwn(parametros, nome)
+      || ((tipo !== "referencia" || opcoes.has(parametros[nome]))
+        && (restricoes.origem !== "trecho" || trechos.includes(parametros[nome]))))
     && (!regra || regra(parametros) === true);
 }
 
 /** Laço de escolha e argumentos. `regras` associa o ID da operação à regra declarada no catálogo comum. */
-export async function planejarRetornoTexto({ catalogo, opcoes }, { escolher, resolver }, limiteAcoes, regras = {}) {
+export async function planejarRetornoTexto({ catalogo, opcoes, trechos = [] }, { escolher, resolver }, limiteAcoes, regras = {}) {
   const acoes = [];
   while (true) {
     const escolha = await escolher(acoes);
@@ -29,7 +31,7 @@ export async function planejarRetornoTexto({ catalogo, opcoes }, { escolher, res
       ? await resolver(acoes, operacao.id) : { estado: "argumentos", parametros: {} };
     if (argumentos.estado !== "argumentos") return argumentos;
     const { parametros } = argumentos;
-    if (!argumentosValidos(operacao, parametros, opcoes, Object.hasOwn(regras, operacao.id) && regras[operacao.id])) {
+    if (!argumentosValidos(operacao, parametros, opcoes, trechos, Object.hasOwn(regras, operacao.id) && regras[operacao.id])) {
       return { estado: "interpretacao_invalida" };
     }
     if (acoes.some((acao) => acao.operacao_id === operacao.id && isDeepStrictEqual(acao.parametros, parametros))) {
