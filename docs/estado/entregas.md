@@ -56,6 +56,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [CADASTRO-EQUIPAMENTOS](#cadastro-equipamentos) | Cadastro local e exclusão de equipamentos | ci | pausado |
 | [CADASTRO-EVENTOS](#cadastro-eventos) | Cadastro local de eventos e participantes | ci | proximo |
 | [CADASTRO-PESSOAS-EQUIPES](#cadastro-pessoas-equipes) | Cadastro local de pessoas e equipes | ci | pausado |
+| [DOMINIO-CALENDARIO](#dominio-calendario) | Domínio de calendário dos eventos: ocorrências com início e fim | proposto | proximo |
 | [DOMINIO-EQUIPAMENTOS](#dominio-equipamentos) | Domínio de equipamentos, funções de áudio e portas | ci | pausado |
 | [DOMINIO-EVENTOS](#dominio-eventos) | Domínio de participante e uso de equipamento no evento | ci | pausado |
 | [DOMINIO-PESSOAS](#dominio-pessoas) | Domínio de pessoa, papel e equipe | ci | pausado |
@@ -700,6 +701,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir
 - **Próximo passo:** Nenhuma ação imediata
 
+### DOMINIO-CALENDARIO
+
+- **Título:** Domínio de calendário dos eventos: ocorrências com início e fim
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** DOMINIO-EVENTOS
+- **Trabalho fora do marco:** Decisão do usuário de 23/12/2026 (PU-32): o domínio entra antes da migração para SQLite.
+- **Especificação:** [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md)
+- **Próximo passo:** Especificar o contrato em docs/especificacoes/dominio/eventos/calendario.md: modelo de evento com ocorrências (data, início e fim), ativação automática no início, encerramento no fim ou por pedido, evento sem data ativado só por pedido explícito e limite automático (PU-40), precedência com ocorrência marcada (PU-41). Depois, implementar antes da migração para SQLite.
+
 ### DOMINIO-EQUIPAMENTOS
 
 - **Título:** Domínio de equipamentos, funções de áudio e portas
@@ -857,7 +867,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - A recuperação lê seleção e evento em sequência, sem snapshot comum, e não inclui etapas, etapa ativa nem configurações vinculadas. Nos adapters atuais, seleção apontando para evento inexistente recusa o banco inteiro.
   - Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa.
 - **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; a recuperação já é composta sobre o JSON e o destino do adapter SQLite depende de decisão do usuário; descartar se nenhum marco o exigir
-- **Próximo passo:** Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa. Validar no CI o cadastro de etapas e a recuperação do último evento. Persistência de associações e integração do estado de ativação dependem do contrato de configurações reais. A recuperação do último evento selecionado depende da decisão da PU-32.
+- **Próximo passo:** Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa. Validar no CI o cadastro de etapas e a recuperação do último evento. Persistência de associações e integração do estado de ativação dependem do contrato de configurações reais. A recuperação do último evento selecionado depois de reiniciar passa a obedecer ao calendário e ao limite automático, e o comando `evento atual` muda conforme o domínio de calendário (PU-32, resolvida).
 
 ### PERSIST-PESSOAS
 
