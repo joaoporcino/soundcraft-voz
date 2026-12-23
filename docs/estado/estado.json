@@ -1200,7 +1200,7 @@
       "id": "SOUNDCRAFT-PROCESSAMENTOS",
       "titulo": "EQ, filtros, gate e compressor",
       "area": "mesa",
-      "nivel": "proposto",
+      "nivel": "simulado",
       "andamento": "pausado",
       "spec": [
         "docs/especificacoes/integracoes/adapters/soundcraft-ui.md",
@@ -1209,9 +1209,70 @@
         "docs/especificacoes/dominio/mesa/processamentos/compressor.md"
       ],
       "limitacoes": [
-        "O fork tem fachada de EQ paramétrico; gate e compressor sem fachada tipada identificada"
+        "Conversão somente para EQ paramétrico, HPF e LPF dos canais, documentada pelo fork empacotado; não conferida no firmware de uma mesa física",
+        "Gate, compressor, de-esser, DigiTech, GEQ, AFS e filtros das saídas sem mapeamento normalizado confirmado",
+        "Sem leitura tipada, escrita na mesa nem operação no catálogo"
       ],
-      "proximo_passo": "Especificar parâmetros, faixas e unidades por variante antes de implementar"
+      "proximo_passo": "Obter fonte ou medição autorizada das curvas de gate e compressor antes de especificar sua conversão e qualquer operação de escrita",
+      "codigo": [
+        "src/integracoes/adapters/soundcraft-ui-processamentos.js"
+      ],
+      "testes": [
+        "test/integracoes/adapters/soundcraft-ui-processamentos.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "CONVERSAO-EQ-FILTROS",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#equalizador-paramétrico-e-filtros",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-processamentos.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-processamentos.test.js",
+              "cenario": "conversão reproduz valores padrão de frequência e Q presentes na fixture"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-processamentos.test.js",
+              "cenario": "conversão leva os extremos documentados a 0 e 1 e o ganho é linear"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-processamentos.test.js",
+              "cenario": "filtros usam a escala de frequência comum e inclinação discreta"
+            }
+          ]
+        },
+        {
+          "id": "RECUSA-CONVERSAO",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#conversão-para-valor-normalizado",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-processamentos.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-processamentos.test.js",
+              "cenario": "conversão recusa valor fora da faixa sem ajustar ao extremo"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-processamentos.test.js",
+              "cenario": "conversão recusa valor não numérico"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-processamentos.test.js",
+              "cenario": "conversão recusa campo não confirmado e variante sem o campo"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "id": "PROCESSAMENTOS-CONVERSAO-LOCAL",
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "node --test da conversão pura de EQ paramétrico, HPF e LPF: extremos, recusas e valores padrão da fixture de estado. Sem mesa física e sem emissão de comando."
+        }
+      ],
+      "criterio_promocao": "Aprovar a suíte no CI em Windows e Linux para subir a ci; para fisico, conferir em mesa autorizada os valores exibidos para frequência, Q, ganho e inclinação convertidos, com restauração observada"
     },
     {
       "id": "SOUNDCRAFT-FX-PATCH-MATRIZ",
