@@ -114,7 +114,7 @@ Os blocos estruturados seguem o [formato único do projeto](../dominio/formato.m
 
 ## Índice das telas propostas
 
-Os nomes e a organização abaixo descrevem navegação proposta, não contratos executáveis completos nem funcionalidades já disponíveis. TUI-01 a TUI-04 têm [contrato detalhado](tui/especificacao.md). TUI-05 vem em seguida; TUI-06 a TUI-08 dependem de mesa física, voz e identidade.
+Os nomes e a organização abaixo descrevem navegação proposta, não contratos executáveis completos nem funcionalidades já disponíveis. TUI-01 a TUI-05 têm [contrato detalhado](tui/especificacao.md). TUI-06 a TUI-08 dependem de mesa física, voz e identidade.
 
 | Tela | Finalidade e ações propostas | Fontes e limites |
 | --- | --- | --- |
@@ -122,7 +122,7 @@ Os nomes e a organização abaixo descrevem navegação proposta, não contratos
 | [TUI-02 Pessoas](tui/especificacao.md#tui-02-pessoas) (especificada) | Listar, consultar, cadastrar, alterar e remover pessoas; gerenciar opções permitidas de papéis e equipamentos. | [Pessoas e eventos](../aplicacao/casos-uso-pessoas-eventos.md); campos, operações e ACL individuais pendentes. |
 | [TUI-03 Equipamentos e conexões](tui/especificacao.md#tui-03-equipamentos-e-conexões) (especificada) | Consultar e gerir equipamentos, alterar suas portas e a conexão de rede da mesa. Exclusão, inclusão e remoção de portas, conexões entre portas e caminho aparecem como indisponíveis. | [Equipamentos EQ-01 a EQ-07](../aplicacao/casos-uso-equipamentos.md); vínculo registrado não prova conexão física. |
 | [TUI-04 Equipes e eventos](tui/especificacao.md#tui-04-equipes-e-eventos) (especificada) | Gerir equipes, participantes, papéis no evento, equipamentos atribuídos e etapas; consultar o evento atual e selecioná-lo com confirmação. A troca de etapa aparece como indisponível. | [Pessoas e eventos](../aplicacao/casos-uso-pessoas-eventos.md) e [equipamentos EQ-08](../aplicacao/casos-uso-equipamentos.md); a troca de etapa não tem operação no catálogo comum, e seus efeitos e falhas dependem de contrato. |
-| TUI-05 Perfis e acessos | Consultar e ajustar perfis e concessões por operação, campo e escopo, quando autorizados. | [Gestão de acesso](../dominio/acesso/gestao-acesso.md); identidade, hierarquia e recuperação pendentes. |
+| [TUI-05 Perfis e acessos](tui/especificacao.md#tui-05-perfis-e-acessos) (especificada) | Consultar e ajustar perfis, perfis das pessoas e concessões operacionais por operação e escopo, quando autorizados. Concessões por campo e catálogo de permissões aparecem como indisponíveis. | [Gestão de acesso](../dominio/acesso/gestao-acesso.md); identidade, hierarquia e recuperação pendentes. |
 | TUI-06 Mesa | Consultar canais, saídas e controles e solicitar operações disponíveis para a mesa. | [Casos de uso da mesa](../aplicacao/casos-uso-mesa.md); capacidade e efeitos dependem de adapter e estado observado. |
 | TUI-07 Áudio e voz | Consultar disponibilidade e configurar origem de voz e vínculos, sem inferir identidade do falante. | [Captura](../integracoes/capturador-audio.md) e [origem](../dominio/voz/origem-voz.md); mapeamento USB e identidade dependem de verificação. |
 | TUI-08 Configuração e recuperação | Consultar e corrigir configurações e acessos administrativos; outras funções administrativas somente com contrato. | Identidade, segurança, recuperação, backup e restauração ainda dependem de contratos próprios. |

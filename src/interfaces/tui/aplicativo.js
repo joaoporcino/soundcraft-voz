@@ -1,5 +1,6 @@
 import { createElement as h, useReducer } from "react";
 import { Box, Text, useApp, useInput, useWindowSize } from "ink";
+import { TELAS_ACESSOS } from "./acessos.js";
 import { ContextoOperacoes } from "./contexto.js";
 import { TELAS_EQUIPAMENTOS } from "./equipamentos.js";
 import { TELAS_EQUIPES } from "./equipes.js";
@@ -11,7 +12,7 @@ import { TELAS_PESSOAS } from "./pessoas.js";
 export const TAMANHO_MINIMO = Object.freeze({ colunas: 40, linhas: 12 });
 
 const TELAS = { inicio: TelaInicio, ...TELAS_PESSOAS, ...TELAS_EQUIPAMENTOS,
-  ...TELAS_EQUIPES, ...TELAS_EVENTOS };
+  ...TELAS_EQUIPES, ...TELAS_EVENTOS, ...TELAS_ACESSOS };
 
 export function Aplicativo({ porta, operador }) {
   const { exit } = useApp();

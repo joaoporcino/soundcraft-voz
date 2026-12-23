@@ -88,12 +88,12 @@ export function criarCatalogoGestaoCadastros() {
     parametro('revisao', 'inteiro', 'Revisão retornada pela consulta da ACL.', { minimo: 0 }),
   ];
   return [
-    operacao('acl_consultar', ['acl', 'consultar'], 'Consulta as concessões do papel no evento atual.',
-      [papel], 'consultado', (b, v, { operador }) => administrarConcessoesLocais(b, operador, 'consultar', v)),
-    operacao('acl_conceder', ['acl', 'conceder'], 'Concede uma permissão operacional no evento atual.',
-      alvoAcl, ['alterada', 'inalterada'], (b, v, { operador }) => administrarConcessoesLocais(b, operador, 'conceder', v)),
-    operacao('acl_revogar', ['acl', 'revogar'], 'Revoga uma concessão exata no evento atual.',
-      alvoAcl, ['alterada', 'inalterada'], (b, v, { operador }) => administrarConcessoesLocais(b, operador, 'revogar', v)),
+    naTui(operacao('acl_consultar', ['acl', 'consultar'], 'Consulta as concessões do papel no evento atual.',
+      [papel], 'consultado', (b, v, { operador }) => administrarConcessoesLocais(b, operador, 'consultar', v))),
+    naTui(operacao('acl_conceder', ['acl', 'conceder'], 'Concede uma permissão operacional no evento atual.',
+      alvoAcl, ['alterada', 'inalterada'], (b, v, { operador }) => administrarConcessoesLocais(b, operador, 'conceder', v))),
+    naTui(operacao('acl_revogar', ['acl', 'revogar'], 'Revoga uma concessão exata no evento atual.',
+      alvoAcl, ['alterada', 'inalterada'], (b, v, { operador }) => administrarConcessoesLocais(b, operador, 'revogar', v))),
     operacao('patch_mesa_consultar', ['instalacao', 'patch', 'consultar'], 'Consulta o patch persistido da mesa.',
       [mesa], 'lido', (b, v) => {
         try {
@@ -114,20 +114,20 @@ export function criarCatalogoGestaoCadastros() {
         parametro('revisao', 'inteiro', 'Revisão atual ou zero para criar.', { minimo: 0 })],
       'conexao_salva', salvarConexao)),
 
-    operacao('papel_cadastrar', ['papel', 'cadastrar'], 'Cadastra um papel.',
+    naTui(operacao('papel_cadastrar', ['papel', 'cadastrar'], 'Cadastra um papel.',
       [ID('Identificador do papel.'), parametro('codigo', 'texto', 'Código curto do papel.'), NOME('Nome do papel.')],
       'papel_cadastrado', (b, v) => {
         exigirPapelEditavel(v.id);
         exigirPapelEditavel(v.codigo);
         return { papel: b.pessoas.cadastrarPapel({ id: v.id, codigo: v.codigo, nome: v.nome }) };
-      }),
+      })),
 
-    operacao('papel_consultar', ['papel', 'consultar'], 'Consulta um papel.',
+    naTui(operacao('papel_consultar', ['papel', 'consultar'], 'Consulta um papel.',
       [ID('Identificador do papel.')],
-      'lido', (b, v) => { const papel = b.pessoas.consultarPapel(v.id); return papel && { papel }; }),
-    operacao('papel_listar', ['papel', 'listar'], 'Lista os papéis cadastrados.', [],
-      'lido', (b) => ({ papeis: b.pessoas.listarPapeis() })),
-    operacao('papel_atualizar', ['papel', 'atualizar'], 'Altera o código e/ou o nome de um papel.',
+      'lido', (b, v) => { const papel = b.pessoas.consultarPapel(v.id); return papel && { papel }; })),
+    naTui(operacao('papel_listar', ['papel', 'listar'], 'Lista os papéis cadastrados.', [],
+      'lido', (b) => ({ papeis: b.pessoas.listarPapeis() }))),
+    naTui(operacao('papel_atualizar', ['papel', 'atualizar'], 'Altera o código e/ou o nome de um papel.',
       [ID('Identificador do papel.'), opcional(parametro('codigo', 'texto', 'Novo código.')), opcional(NOME('Novo nome.'))],
       'papel_atualizado', (b, v) => {
         exigirPapelEditavel(v.id);
@@ -135,13 +135,13 @@ export function criarCatalogoGestaoCadastros() {
         return { papel: b.pessoas.atualizarPapel(v.id, {
           ...(v.codigo === undefined ? {} : { codigo: v.codigo }), ...(v.nome === undefined ? {} : { nome: v.nome }),
         }) };
-      }),
-    operacao('papel_excluir', ['papel', 'excluir'], 'Exclui o papel e o remove de opções, equipes e eventos, sem excluir pessoas.',
+      })),
+    naTui(operacao('papel_excluir', ['papel', 'excluir'], 'Exclui o papel e o remove de opções, equipes e eventos, sem excluir pessoas.',
       [ID('Identificador do papel.')],
       'papel_excluido', (b, v) => {
         exigirPapelEditavel(v.id);
         return b.exclusoes.excluirPapel(v.id) ? { id: v.id } : undefined;
-      }),
+      })),
 
     naTui(operacao('pessoa_cadastrar', ['pessoa', 'cadastrar'], 'Cadastra uma pessoa.',
       [ID('Identificador da pessoa.'), NOME('Nome da pessoa.')],
@@ -163,15 +163,15 @@ export function criarCatalogoGestaoCadastros() {
     naTui(operacao('pessoa_reativar', ['pessoa', 'reativar'], 'Reativa uma pessoa inativa.',
       [ID('Identificador da pessoa.')],
       'pessoa_reativada', (b, v) => b.pessoas.reativarPessoa(v.id))),
-    operacao('pessoa_remover_papel', ['pessoa', 'remover-papel'], 'Remove um papel das opções da pessoa.',
+    naTui(operacao('pessoa_remover_papel', ['pessoa', 'remover-papel'], 'Remove um papel das opções da pessoa.',
       [ID('Identificador da pessoa.'), parametro('papel', 'texto', 'Identificador do papel associado.')],
-      'papel_removido', (b, v) => ({ pessoa: b.pessoas.removerOpcaoPapel(v.id, v.papel) })),
+      'papel_removido', (b, v) => ({ pessoa: b.pessoas.removerOpcaoPapel(v.id, v.papel) }))),
     operacao('pessoa_remover_equipamento', ['pessoa', 'remover-equipamento'], 'Remove um equipamento das opções da pessoa.',
       [ID('Identificador da pessoa.'), parametro('equipamento', 'texto', 'Identificador do equipamento associado.')],
       'equipamento_removido', (b, v) => ({ pessoa: b.pessoas.removerOpcaoEquipamento(v.id, v.equipamento) })),
-    operacao('pessoa_associar_papel', ['pessoa', 'associar-papel'], 'Acrescenta um papel às opções da pessoa.',
+    naTui(operacao('pessoa_associar_papel', ['pessoa', 'associar-papel'], 'Acrescenta um papel às opções da pessoa.',
       [ID('Identificador da pessoa.'), parametro('papel', 'texto', 'Identificador do papel cadastrado.')],
-      'papel_associado', (b, v) => ({ pessoa: b.pessoas.associarOpcaoPapel(v.id, v.papel) })),
+      'papel_associado', (b, v) => ({ pessoa: b.pessoas.associarOpcaoPapel(v.id, v.papel) }))),
     operacao('pessoa_associar_equipamento', ['pessoa', 'associar-equipamento'], 'Acrescenta um equipamento às opções da pessoa.',
       [ID('Identificador da pessoa.'), parametro('equipamento', 'texto', 'Identificador do equipamento cadastrado.')],
       'equipamento_associado', (b, v) => ({ pessoa: b.pessoas.associarOpcaoEquipamento(v.id, v.equipamento) })),

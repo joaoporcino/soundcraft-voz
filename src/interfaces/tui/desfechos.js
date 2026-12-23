@@ -6,7 +6,8 @@ const PERSISTIDOS = new Set(["pessoa_cadastrada", "pessoa_atualizada", "pessoa_i
   "equipamento_reativado", "conexao_salva", "equipe_criada", "equipe_atualizada", "integrante_adicionado",
   "integrante_removido", "equipe_excluida", "evento_criado", "participante_adicionado", "participante_removido",
   "equipamento_adicionado", "equipamento_removido", "evento_selecionado", "evento_excluido",
-  // Desfechos das etapas: renomear para o mesmo nome responde `inalterada`.
+  "papel_cadastrado", "papel_atualizado", "papel_excluido", "papel_associado", "papel_removido",
+  // Etapas e ACL: repetir o que já vale responde `inalterada`.
   "alterada", "inalterada"]);
 const NEGADOS = new Set(["negado", "acesso_negado", "escopo_negado"]);
 const INDISPONIVEIS = new Set(["cadastros_indisponiveis", "indisponivel"]);
@@ -15,7 +16,8 @@ const ERROS_DE_CAMPO = { obrigatorio: "Obrigatório.", invalido: "Valor inválid
 
 /** Recusas em texto do domínio que não seguem os formatos gerais. */
 const RECUSAS = new Set(["porta não encontrada", "evento tem etapas cadastradas", "integrante não encontrado",
-  "pessoa já cadastrada na equipe", "participação ambígua"]);
+  "pessoa já cadastrada na equipe", "participação ambígua",
+  "opção de papel já cadastrada", "papel não associado à pessoa"]);
 
 /** Remove caracteres de controle de dados e da digitação, para que não alterem o terminal. */
 export const limpar = (valor) => String(valor).replace(/\p{Cc}/gu, "");

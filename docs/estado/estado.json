@@ -9251,7 +9251,8 @@
         "src/interfaces/tui/pessoas.js",
         "src/interfaces/tui/equipamentos.js",
         "src/interfaces/tui/equipes.js",
-        "src/interfaces/tui/eventos.js"
+        "src/interfaces/tui/eventos.js",
+        "src/interfaces/tui/acessos.js"
       ],
       "testes": [
         "test/interfaces/tui.test.js",
@@ -9525,6 +9526,51 @@
               "cenario": "o terminal encerra com Ctrl+C na área de eventos e devolve o modo de entrada"
             }
           ]
+        },
+        {
+          "id": "TUI-05",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#tui-05-perfis-e-acessos",
+          "codigo": [
+            "src/interfaces/tui/acessos.js",
+            "src/interfaces/tui/componentes.js",
+            "src/interfaces/tui/desfechos.js",
+            "src/interfaces/tui/inicio.js",
+            "src/interfaces/tui/aplicativo.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "perfis: consulta, cadastro, alteração e exclusão enviam o ID e os parâmetros de cada operação"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "perfis das pessoas: associar e remover levam a pessoa e o perfil, sem confirmação adicional"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "concessões: conceder e revogar levam evento, escopo e a revisão consultada"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "concessões: recusa e conflito de revisão preservam a tela e não reenviam"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "acessos: vazio, falha e recusa da consulta são diferentes e só o sucesso oferece escrita"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "acessos sem operação aparecem indisponíveis, explicam o motivo e não fazem pedido"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "acessos pela fronteira real: a CLI vê a concessão e a revisão antiga conflita"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "o terminal encerra com Ctrl+C na área de acessos e devolve o modo de entrada"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -9545,19 +9591,26 @@
           "data": "2026-12-23",
           "descricao": "TUI-04 com porta simulada em ink-testing-library e fronteira real sobre JSON temporário (evento atual visto pela CLI e conflito de revisão de etapa); Windows, Node 24",
           "ref": "test/interfaces/tui.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "TUI-05 com porta simulada em ink-testing-library e fronteira real sobre JSON temporário (concessão vista pela CLI, conflito de revisão e recusas da aplicação); Windows, Node 24",
+          "ref": "test/interfaces/tui.test.js"
         }
       ],
       "limitacoes": [
-        "TUI-01 a TUI-04 estão implementadas; TUI-05 falta especificar e implementar",
+        "TUI-01 a TUI-05 estão implementadas e provadas só com fronteira simulada e JSON temporário; falta CI e o aceite do marco M5",
         "Operador local confiado pela configuração, sem autenticação nem ACL por operação ou campo na gestão",
         "Recusas do domínio não informam o campo; opções de papéis e equipamentos da pessoa ficam fora",
         "Sem verificação em cmd, PowerShell, Windows Terminal, acentos no console clássico, leitor de tela, Linux interativo ou Node 22",
         "TUI-03 sem exclusão de equipamento, inclusão ou remoção de porta, conexões entre portas, vias e caminho: não há operação no catálogo comum; o cadastro aceita uma porta e as operações de equipamento não têm revisão",
         "TUI-04 sem troca de etapa nem etapa ativa (não há operação no catálogo comum; a simulação segue só na CLI), sem alteração de evento, equipe do evento, estado, papéis de participante ou integrante e substituição; identificadores digitados, sem seletor; só as etapas comparam revisão",
-        "A confirmação da seleção do evento é exceção da TUI à regra de executar sem confirmação adicional; exclusões e remoções seguem sem confirmação"
+        "A confirmação da seleção do evento é exceção da TUI à regra de executar sem confirmação adicional; exclusões e remoções seguem sem confirmação",
+        "TUI-05 sem concessões por campo, catálogo de permissões, concessões de gestão, histórico ou restauração (só leitura) e consulta de outro evento: não há operação no catálogo comum; perfis e identificadores de escopo são digitados e as operações de papel não têm revisão"
       ],
-      "criterio_promocao": "CI verde em Windows e Linux com os testes do terminal.",
-      "proximo_passo": "Rodar o CI, decidir a operação de troca de etapa da TUI-04 e especificar a TUI-05.",
+      "criterio_promocao": "CI verde em Windows e Linux com os testes do terminal e aceite do marco M5.",
+      "proximo_passo": "Rodar o CI verde em Windows e Linux e obter o aceite do marco M5.",
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para iniciar o terminal administrativo."
     }
   ],

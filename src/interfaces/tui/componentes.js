@@ -8,6 +8,7 @@ export const ROTULOS = {
   mesa: "Mesa", endereco: "Endereço", adapter: "Adapter", revisao: "Revisão", codigo: "Código",
   evento: "Evento", encarnacao: "Encarnação", pessoa: "Pessoa (identificador)", papel: "Papel (identificador)",
   equipamento: "Equipamento (identificador)", canal: "Canal", "retorno-digital": "Retorno digital",
+  permissao: "Permissão", saida: "Saída",
 };
 
 /** Ação prevista sem operação no catálogo comum: aparece, explica o motivo e não faz pedido. */
@@ -42,6 +43,29 @@ export function Tela({ titulo, ajuda, children }) {
     h(Text, { dimColor: true }, ajuda));
 }
 
+/** Menu fixo de uma área; item com `motivo` explica por que está indisponível, sem navegar. */
+export function TelaMenu({ titulo, itens, orientacao, ativo, aviso, abrir, voltar }) {
+  const [cursor, setCursor] = useState(0);
+  const [mensagem, setMensagem] = useState("");
+  useInput((_entrada, tecla) => {
+    if (tecla.escape) return voltar();
+    const passo = passoDeFoco(tecla);
+    if (passo) {
+      setMensagem("");
+      return setCursor((atual) => mover(atual, passo, itens.length));
+    }
+    if (!tecla.return) return;
+    const { chave, motivo } = itens[cursor];
+    if (motivo) return setMensagem(motivo);
+    abrir(chave);
+  }, { isActive: ativo });
+  return h(Tela, { titulo, ajuda: "Setas/Tab: mover · Enter: abrir · Esc: voltar" },
+    orientacao ? h(Text, null, orientacao) : null,
+    aviso ? h(Text, null, aviso) : null,
+    mensagem ? h(Text, null, mensagem) : null,
+    h(Menu, { itens, cursor }));
+}
+
 /**
  * Lista de um cadastro: consulta ao entrar, filtro de inativos quando houver, recarga e item de criação.
  * Só mostra itens quando a consulta respondeu com sucesso, para que falha não pareça lista vazia.
@@ -57,7 +81,7 @@ export function ListaCadastro({
   const lida = desfecho?.tipo === "dados" || desfecho?.tipo === "vazio";
   const [erro, setErro] = useState("");
   const itens = lida ? [
-    ...(operacao(criacao.operacao)
+    ...(criacao && operacao(criacao.operacao)
       ? [{ chave: "+", rotulo: criacao.rotulo, tela: criacao.tela, params: criacao.params?.(resposta) }] : []),
     ...resposta[colecao].map(item),
     ...rodape,
@@ -108,8 +132,12 @@ export function DetalheAcoes({ titulo, consulta, parametros = {}, montar, ativo,
   const atual = Math.min(cursor, itens.length - 1);
 
   async function executar(item) {
-    const recebido = classificar(await enviar(item.operacao, item.parametros), { mutacao: true });
-    if (recebido.tipo === "persistido") return voltar({ aviso: item.aviso });
+    const resposta = await enviar(item.operacao, item.parametros);
+    const recebido = classificar(resposta, { mutacao: true });
+    // O aviso pode depender da resposta, como em `inalterada`.
+    if (recebido.tipo === "persistido") {
+      return voltar({ aviso: typeof item.aviso === "function" ? item.aviso(resposta) : item.aviso });
+    }
     setMensagem(recebido.mensagem);
   }
 

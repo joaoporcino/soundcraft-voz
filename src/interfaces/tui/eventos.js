@@ -1,7 +1,7 @@
 import { createElement as h, useState } from "react";
 import { Text, useInput } from "ink";
 import {
-  DetalheAcoes, FormularioOperacao, indisponivel, ListaCadastro, Menu, mover, passoDeFoco, Tela,
+  DetalheAcoes, FormularioOperacao, indisponivel, ListaCadastro, Menu, mover, passoDeFoco, Tela, TelaMenu,
 } from "./componentes.js";
 import { useConsulta, useMutacao } from "./contexto.js";
 import { classificar, limpar } from "./desfechos.js";
@@ -21,23 +21,13 @@ const ETAPA_ATIVA = "Etapa ativa: desconhecida (não há operação que a inform
 
 const nomes = (lista) => lista.length ? lista.join(", ") : "nenhum";
 
-function Areas({ ativo, aviso, abrir, voltar }) {
-  const itens = [
-    { chave: "equipes-lista", rotulo: "Equipes" },
-    { chave: "eventos", rotulo: "Eventos" },
-    { chave: "evento-atual", rotulo: "Evento atual" },
-  ];
-  const [cursor, setCursor] = useState(0);
-  useInput((_entrada, tecla) => {
-    if (tecla.escape) return voltar();
-    const passo = passoDeFoco(tecla);
-    if (passo) return setCursor((atual) => mover(atual, passo, itens.length));
-    if (tecla.return) abrir(itens[cursor].chave);
-  }, { isActive: ativo });
-  return h(Tela, { titulo: "EQUIPES E EVENTOS", ajuda: "Setas/Tab: mover · Enter: abrir · Esc: voltar" },
-    aviso ? h(Text, null, aviso) : null,
-    h(Menu, { itens, cursor }));
-}
+const AREAS = [
+  { chave: "equipes-lista", rotulo: "Equipes" },
+  { chave: "eventos", rotulo: "Eventos" },
+  { chave: "evento-atual", rotulo: "Evento atual" },
+];
+
+const Areas = (props) => h(TelaMenu, { ...props, titulo: "EQUIPES E EVENTOS", itens: AREAS });
 
 function Lista(props) {
   return h(ListaCadastro, {

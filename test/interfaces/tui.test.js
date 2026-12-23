@@ -18,6 +18,7 @@ import { criarOperacoesComuns } from '../../src/aplicacao/composicao-terminal.js
 import { criarFachadaPiloto, executarCli } from '../../src/interfaces/cli-leitura.js';
 import { contextoOperadorPiloto } from '../../src/aplicacao/catalogo-operacoes-piloto.js';
 import { criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
+import { recuperarAdministradorDoEvento } from '../../src/aplicacao/perfis-iniciais.js';
 
 const SETA_BAIXO = '\x1b[B';
 const SETA_CIMA = '\x1b[A';
@@ -37,8 +38,10 @@ const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar
   'equipe_remover_integrante', 'equipe_excluir',
   'evento_etapa_listar', 'evento_etapa_consultar', 'evento_etapa_criar', 'evento_etapa_renomear', 'evento_etapa_excluir',
   'evento_criar', 'evento_consultar', 'evento_listar', 'evento_adicionar_participante', 'evento_adicionar_equipamento',
-  'evento_remover_participante', 'evento_remover_equipamento', 'evento_selecionar', 'evento_atual', 'evento_excluir'];
-const CONSULTAS = ['equipe_listar', 'equipe_consultar', 'evento_listar', 'evento_consultar', 'evento_atual',
+  'evento_remover_participante', 'evento_remover_equipamento', 'evento_selecionar', 'evento_atual', 'evento_excluir',
+  'papel_cadastrar', 'papel_consultar', 'papel_listar', 'papel_atualizar', 'papel_excluir',
+  'pessoa_associar_papel', 'pessoa_remover_papel', 'acl_consultar', 'acl_conceder', 'acl_revogar'];
+const CONSULTAS = ['papel_listar', 'papel_consultar', 'acl_consultar', 'equipe_listar', 'equipe_consultar', 'evento_listar', 'evento_consultar', 'evento_atual',
   'evento_etapa_listar', 'evento_etapa_consultar', 'pessoa_listar', 'pessoa_consultar', 'equipamento_listar', 'equipamento_consultar',
   'conexao_mesa_consultar'];
 const catalogo = new Map(criarFachadaPiloto().listar('tui').map((r) => [r.id, r]));
@@ -55,7 +58,22 @@ const EVENTO = {
 };
 const REVISAO = { encarnacao: 4, contador: 7 };
 const ETAPA = { id: 'passagem', evento: 'culto', nome: 'Passagem' };
+const PAPEL = { id: 'baixo', codigo: 'bx', nome: 'Baixo' };
+const ESCOPO = { mesa: 'ui24r', canal: 'ch.0', saida: 'aux.0' };
+const REGRA = { contexto: 'culto', papel: 'baixo', permissao: 'mute_envio_mesa', escopo: ESCOPO };
+const REGRA_GESTAO = { contexto: 'culto', papel: 'baixo', permissao: 'gestao_evento_listar', escopo: { cadastro: 'evento' } };
+const ACL = { estado: 'consultado', evento: 'culto', revisao: 5, regras: [REGRA, REGRA_GESTAO] };
 const respostasPadrao = {
+  papel_listar: { estado: 'lido', papeis: [PAPEL] },
+  papel_consultar: { estado: 'lido', papel: PAPEL },
+  papel_cadastrar: { estado: 'papel_cadastrado' },
+  papel_atualizar: { estado: 'papel_atualizado' },
+  papel_excluir: { estado: 'papel_excluido' },
+  pessoa_associar_papel: { estado: 'papel_associado' },
+  pessoa_remover_papel: { estado: 'papel_removido' },
+  acl_consultar: ACL,
+  acl_conceder: { estado: 'alterada', revisao: 6 },
+  acl_revogar: { estado: 'alterada', revisao: 6 },
   equipe_listar: { estado: 'lido', equipes: [EQUIPE] },
   equipe_consultar: { estado: 'lido', equipe: EQUIPE },
   equipe_criar: { estado: 'equipe_criada' },
@@ -162,10 +180,11 @@ test('início mostra estado desconhecido sem afirmar conexão e recusa áreas in
   assert.doesNotMatch(c.tela(), /conectad/i);
   assert.doesNotMatch(c.tela(), /Equipamentos e conexões \(indisponível\)/);
   assert.doesNotMatch(c.tela(), /Equipes e eventos \(indisponível\)/);
-  for (const area of ['Perfis e acessos', 'Mesa', 'Áudio e voz',
+  assert.doesNotMatch(c.tela(), /Perfis e acessos \(indisponível\)/);
+  for (const area of ['Mesa', 'Áudio e voz',
     'Configuração e recuperação']) assert.match(c.tela(), new RegExp(`${area} \\(indisponível\\)`));
-  await c.teclas(SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
-  await c.ver(/Perfis e acessos: ainda não está disponível/);
+  await c.teclas(SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
+  await c.ver(/Mesa: ainda não está disponível/);
   assert.deepEqual(fronteira.pedidos, [['pessoa_listar', {}]]);
 });
 
@@ -613,7 +632,7 @@ test('a fronteira usa o catálogo comum: a projeção é fechada e o efeito é v
     cadastros: banco, operadorLocal: 'admin', stdout: { write: (x) => { stdout += x; } }, stderr: { write() {} },
   });
   assert.equal(JSON.parse(stdout).pessoa.nome, 'Ana');
-  assert.deepEqual(await fronteira.despachar('pessoa_remover_papel', { id: 'ana', papel: 'x' }), { estado: 'negado' });
+  assert.deepEqual(await fronteira.despachar('pessoa_remover_equipamento', { id: 'ana', equipamento: 'x' }), { estado: 'negado' });
 });
 
 test('a fachada devolve erros por campo sem autorizar nem executar', async (t) => {
@@ -902,6 +921,184 @@ test('o terminal encerra com Ctrl+C na área de eventos e devolve o modo de entr
     fluxos.stdin.digitar(tecla);
   }
   await ate(() => /Evento atual/.test(fluxos.stdout.texto), 'área não abriu');
+  await pausa(30);
+  fluxos.stdin.digitar(CTRL_C);
+  assert.equal(await execucao, 0);
+  assert.equal(modos.at(-1), false);
+});
+
+/** Abre Perfis e acessos e, nela, a vista da posição pedida (0 perfis, 1 concessões, 2 pessoas). */
+async function abrirAcessos(t, fronteira, posicao) {
+  const c = await abrir(t, fronteira);
+  c.ir = async (padrao, ...teclas) => {
+    await c.teclas(...teclas);
+    await c.ver(padrao);
+    await pausa(30);
+  };
+  await c.ir(/PERFIS E ACESSOS/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
+  if (posicao !== undefined) await c.teclas(...Array(posicao).fill(SETA_BAIXO), ENTER);
+  await pausa(30);
+  return c;
+}
+
+/** Na vista de concessões do perfil `baixo`, com a consulta respondida. */
+async function abrirConcessoes(t, fronteira) {
+  const c = await abrirAcessos(t, fronteira, 1);
+  await c.ir(/Baixo \(baixo\)/, '');
+  await c.ir(/CONCESSÕES DO PERFIL[\s\S]*Revisão: 5/, ENTER);
+  return c;
+}
+
+test('perfis: consulta, cadastro, alteração e exclusão enviam o ID e os parâmetros de cada operação', async (t) => {
+  const fronteira = fronteiraSimulada();
+  const c = await abrirAcessos(t, fronteira, 0);
+  await c.ir(/Baixo \(baixo\) - bx/, '');
+  assert.deepEqual(fronteira.pedidos.at(-1), ['papel_listar', {}]);
+  await c.ir(/CADASTRAR PERFIL/, ENTER);
+  await c.ir(/Perfil cadastrado\./, 'voz', ENTER, 'vz', ENTER, 'Voz', ENTER, ENTER);
+  await c.ir(/Código: bx/, SETA_BAIXO, ENTER);
+  assert.deepEqual(fronteira.pedidos.at(-1), ['papel_consultar', { id: 'baixo' }]);
+  await c.ir(/ALTERAR PERFIL/, SETA_BAIXO, ENTER);
+  await c.ir(/Perfil alterado\./, ENTER, ' B', ENTER, ENTER);
+  await c.ir(/Excluir perfil/, '');
+  await c.ir(/Perfil excluído\./, SETA_BAIXO, SETA_BAIXO, ENTER);
+  assert.deepEqual(fronteira.escritas(), [
+    ['papel_cadastrar', { id: 'voz', codigo: 'vz', nome: 'Voz' }],
+    ['papel_atualizar', { id: 'baixo', codigo: 'bx', nome: 'Baixo B' }],
+    ['papel_excluir', { id: 'baixo' }],
+  ]);
+});
+
+test('perfis das pessoas: associar e remover levam a pessoa e o perfil, sem confirmação adicional', async (t) => {
+  const fronteira = fronteiraSimulada();
+  const c = await abrirAcessos(t, fronteira, 2);
+  await c.ir(/Ana \(ana\)/, '');
+  await c.ir(/PERFIS DA PESSOA[\s\S]*\+ Associar perfil/, ENTER);
+  assert.deepEqual(fronteira.pedidos.at(-1), ['pessoa_consultar', { id: 'ana' }]);
+  await c.ir(/ASSOCIAR PERFIL/, ENTER);
+  await c.ir(/Perfil associado\./, 'voz', ENTER, ENTER);
+  await c.ir(/Remover da pessoa/, SETA_BAIXO, ENTER);
+  await c.ir(/Perfil removido da pessoa\./, ENTER);
+  assert.deepEqual(fronteira.escritas(), [
+    ['pessoa_associar_papel', { id: 'ana', papel: 'voz' }],
+    ['pessoa_remover_papel', { id: 'ana', papel: 'baixo' }],
+  ]);
+});
+
+test('concessões: conceder e revogar levam evento, escopo e a revisão consultada', async (t) => {
+  let conceder = { estado: 'alterada', revisao: 6 };
+  const fronteira = fronteiraSimulada({ acl_conceder: () => conceder });
+  const c = await abrirConcessoes(t, fronteira);
+  assert.deepEqual(fronteira.pedidos.at(-1), ['acl_consultar', { papel: 'baixo' }]);
+  assert.match(c.tela(), /Evento: culto/);
+  assert.match(c.tela(), /mute_envio_mesa - mesa ui24r, canal ch\.0, saida aux\.0/);
+  await c.ir(/CONCEDER PERMISSÃO[\s\S]*Revisão: 5/, ENTER);
+  await c.ir(/Permissão concedida\./, DIREITA, ENTER, 'ui24r', ENTER, 'ch.1', ENTER, 'aux.1', ENTER, ENTER);
+  conceder = { estado: 'inalterada', revisao: 5 };
+  await c.ir(/CONCEDER PERMISSÃO/, ENTER);
+  await c.ir(/a concessão já existia/, ESQUERDA, ENTER, 'ui24r', ENTER, 'ch.1', ENTER, ENTER, ENTER);
+  await c.ir(/CONCESSÃO\n[\s\S]*Escopo: mesa ui24r[\s\S]*Revogar concessão/, SETA_BAIXO, ENTER);
+  await c.ir(/Concessão revogada\./, ENTER);
+  const base = { evento: 'culto', papel: 'baixo', revisao: 5 };
+  assert.deepEqual(fronteira.escritas(), [
+    ['acl_conceder', { ...base, permissao: 'mute_envio_mesa', mesa: 'ui24r', canal: 'ch.1', saida: 'aux.1' }],
+    ['acl_conceder', { ...base, permissao: 'nivel_canal_mesa', mesa: 'ui24r', canal: 'ch.1' }],
+    ['acl_revogar', { ...base, permissao: 'mute_envio_mesa', ...ESCOPO }],
+  ]);
+});
+
+test('concessões: recusa e conflito de revisão preservam a tela e não reenviam', async (t) => {
+  let revogar = { estado: 'recusado', motivo: 'privilegio_protegido' };
+  const fronteira = fronteiraSimulada({ acl_revogar: () => revogar,
+    acl_conceder: { estado: 'recusado', motivo: 'conflito_revisao' } });
+  const c = await abrirConcessoes(t, fronteira);
+  await c.ir(/CONCEDER PERMISSÃO/, ENTER);
+  await c.ir(/Conflito de revisão\./, DIREITA, ENTER, 'ui24r', ENTER, 'ch.1', ENTER, ENTER, ENTER);
+  assert.match(c.tela(), /Canal \(identificador\): ch\.1/);
+  await c.ir(/CONCESSÕES DO PERFIL[\s\S]*Revisão: 5/, ESC);
+  await c.ir(/CONCESSÃO\n[\s\S]*Revogar concessão/, SETA_BAIXO, ENTER);
+  await c.ir(/Recusado: privilegio_protegido/, ENTER);
+  revogar = { estado: 'recusado', motivo: 'evento_divergente' };
+  await c.ir(/Recusado: evento_divergente/, ENTER);
+  assert.match(c.tela(), /Permissão: mute_envio_mesa/);
+  assert.deepEqual(fronteira.escritas().map(([id]) => id), ['acl_conceder', 'acl_revogar', 'acl_revogar']);
+});
+
+test('acessos: vazio, falha e recusa da consulta são diferentes e só o sucesso oferece escrita', async (t) => {
+  let acl = { estado: 'recusado', motivo: 'acesso_negado' };
+  let papeis = { estado: 'lido', papeis: [PAPEL] };
+  const fronteira = fronteiraSimulada({ acl_consultar: () => acl, papel_listar: () => papeis });
+  const c = await abrirAcessos(t, fronteira, 1);
+  await c.ir(/Baixo \(baixo\)/, '');
+  await c.ir(/Não foi possível consultar\. Recusado: acesso_negado/, ENTER);
+  assert.doesNotMatch(c.tela(), /Conceder|Nenhuma concessão/);
+  acl = { estado: 'falha' };
+  await c.ir(/Não foi possível consultar\. Falha na consulta/, 'r');
+  assert.doesNotMatch(c.tela(), /Conceder|Nenhuma concessão/);
+  acl = { ...ACL, regras: [] };
+  await c.ir(/Nenhuma concessão deste perfil neste evento\.[\s\S]*\+ Conceder permissão/, 'r');
+  papeis = { estado: 'falha' };
+  await c.ir(/Não foi possível listar\. Falha na consulta/, ESC);
+  assert.doesNotMatch(c.tela(), /Nenhum perfil/);
+  papeis = { estado: 'lido', papeis: [] };
+  await c.ir(/Nenhum perfil cadastrado\./, 'r');
+  assert.deepEqual(fronteira.escritas(), []);
+});
+
+test('acessos sem operação aparecem indisponíveis, explicam o motivo e não fazem pedido', async (t) => {
+  const fronteira = fronteiraSimulada();
+  const c = await abrirAcessos(t, fronteira);
+  assert.match(c.tela(), /Concessões por campo \(indisponível\)/);
+  assert.match(c.tela(), /Catálogo de permissões \(indisponível\)/);
+  await c.ir(/Concessões por campo: não há operação no catálogo comum\./, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
+  await c.ir(/CONCESSÕES: ESCOLHA O PERFIL[\s\S]*Baixo/, SETA_CIMA, SETA_CIMA, ENTER);
+  await c.ir(/CONCESSÕES DO PERFIL[\s\S]*gestao_evento_listar - cadastro evento/, ENTER);
+  await c.ir(/fora das permissões operacionais \(indisponível\)/, SETA_BAIXO, SETA_BAIXO, ENTER);
+  await c.ir(/permissões operacionais: não há operação/, ENTER);
+  assert.deepEqual(fronteira.escritas(), []);
+});
+
+test('acessos pela fronteira real: a CLI vê a concessão e a revisão antiga conflita', async (t) => {
+  const { banco } = cadastrosTemporarios(t);
+  const fronteira = fronteiraReal(banco, 'admin');
+  const enviar = async (id, parametros) => (await fronteira.despachar(id, parametros)).estado;
+  banco.pessoas.cadastrarPessoa({ id: 'admin', nome: 'Operador' });
+  assert.equal(await enviar('papel_cadastrar', { id: 'baixo', codigo: 'bx', nome: 'Baixo' }), 'papel_cadastrado');
+  assert.equal(await enviar('equipamento_cadastrar',
+    { id: 'ui24r', tipo: 'mesa', nome: 'Mesa', porta: 'aux', 'funcao-audio': 'saida' }), 'equipamento_cadastrado');
+  assert.equal(await enviar('evento_criar', { id: 'culto' }), 'evento_criado');
+  assert.equal(await enviar('evento_adicionar_equipamento', { id: 'culto', equipamento: 'ui24r' }), 'equipamento_adicionado');
+  assert.equal(await enviar('evento_selecionar', { id: 'culto' }), 'evento_selecionado');
+  assert.deepEqual(await fronteira.despachar('acl_consultar', { papel: 'baixo' }),
+    { estado: 'recusado', motivo: 'acesso_negado' });
+  recuperarAdministradorDoEvento({ banco, evento: 'culto', pessoa: 'admin' });
+  const { revisao } = await fronteira.despachar('acl_consultar', { papel: 'baixo' });
+  const alvo = { evento: 'culto', papel: 'baixo', permissao: 'mute_envio_mesa', ...ESCOPO, revisao };
+  assert.equal(await enviar('acl_conceder', alvo), 'alterada');
+  assert.equal(classificar(await fronteira.despachar('acl_revogar', alvo), { mutacao: true }).tipo, 'conflito');
+  let stdout = '';
+  await executarCli(['acl', 'consultar', '--papel', 'baixo', '--json'], {
+    cadastros: banco, operadorLocal: 'admin', stdout: { write: (x) => { stdout += x; } }, stderr: { write() {} },
+  });
+  assert.deepEqual(JSON.parse(stdout).regras.map((r) => r.permissao), ['mute_envio_mesa']);
+  assert.equal((await fronteira.despachar('acl_revogar', { ...alvo, revisao: JSON.parse(stdout).revisao })).estado, 'alterada');
+  assert.equal(classificar(await fronteira.despachar('papel_excluir', { id: 'administrador' }), { mutacao: true }).mensagem,
+    'Recusado: privilegio_protegido');
+  assert.equal(classificar(await fronteira.despachar('pessoa_remover_papel', { id: 'admin', papel: 'baixo' }),
+    { mutacao: true }).mensagem, 'Recusado: papel não associado à pessoa');
+  assert.deepEqual(await fronteiraReal(banco, undefined).despachar('acl_conceder', alvo), { estado: 'negado' });
+});
+
+test('o terminal encerra com Ctrl+C na área de acessos e devolve o modo de entrada', async (t) => {
+  const { arquivo } = cadastrosTemporarios(t);
+  const { modos, ...fluxos } = terminalSimulado();
+  const execucao = iniciarTui([], { ...fluxos, ambiente: { SOUNDCRAFT_BANCO: arquivo, SOUNDCRAFT_OPERADOR: 'admin' } });
+  await ate(() => modos.includes(true) && /Cadastros: disponível/.test(fluxos.stdout.texto), 'terminal não abriu');
+  for (const tecla of [SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER]) {
+    await pausa(30);
+    fluxos.stdin.digitar(tecla);
+  }
+  await ate(() => /PERFIS E ACESSOS/.test(fluxos.stdout.texto), 'área não abriu');
   await pausa(30);
   fluxos.stdin.digitar(CTRL_C);
   assert.equal(await execucao, 0);
