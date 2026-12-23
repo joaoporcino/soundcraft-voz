@@ -1,6 +1,6 @@
 ---
 nome: "Vínculo de equipamento com a entrada da mesa"
-resumo: "Contrato proposto para registrar em que entrada física da mesa está a porta de um equipamento, e sua relação com o patch observado."
+resumo: "Contrato para registrar em que entrada física da mesa está a porta de um equipamento, e sua relação com o patch observado."
 status: "em_construcao"
 ultima_alteracao: "2026-12-23"
 links_referencia: ["../../aplicacao/cadastro-instalacao.md", "../mesa/roteamento-mesa.md", "../equipamentos/equipamento.md", "conexao-portas.md", "../acesso/gestao-acesso.md"]
@@ -8,7 +8,7 @@ links_referencia: ["../../aplicacao/cadastro-instalacao.md", "../mesa/roteamento
 ## Situação atual
 
 - Entregas: INSTALACAO-VINCULO-ENTRADA, VOZ-CADASTROS
-- Estado: contrato proposto, sem código.
+- Estado: domínio, persistência JSON e CLI com código simulado. Terminal e voz pendentes.
 
 # Vínculo de equipamento com a entrada da mesa
 
@@ -44,6 +44,8 @@ A [conexão entre portas](conexao-portas.md) continua representando cabos. Um mi
 
 - Itens atuais, só com `equipamento` e `canaisMesaInformados`, continuam válidos.
 - Definir o vínculo de um equipamento que tem um único item sem `porta` completa esse item e preserva os canais. Com mais de um item sem porta, recusar com `fonte_ambigua`.
+- `definir` sem `canal` sobre o item sem `porta` preserva os canais; com `canal`, o valor recebido os substitui. A faixa de 1 a 24 vale para itens com `porta` ou `entradaFisica`; o item do levantamento sem os dois continua aceitando qualquer canal positivo.
+- A consulta lista todos os itens, inclusive os que ainda não têm `porta`. `instalacao fonte atualizar-canais` que muda os canais também avança `revisaoVinculos`.
 - `canaisMesaInformados` passa a ser opcional quando há `entradaFisica`. Uma versão anterior da aplicação recusa esse documento como `cadastro_invalido`. Os consumidores atuais (`opcoes-retorno` e a escolha de retorno) precisam tratar a lista ausente como vazia.
 
 ## Relação com o patch observado
@@ -69,7 +71,7 @@ As três entram no [catálogo comum](../../interfaces/indice.md#catálogo-comum-
 | `vinculo_entrada_remover` | `instalacao vinculo remover` | `mesa`, `equipamento`, `porta`, `revisao` | `vinculo_removido`. |
 
 - `definir` para o mesmo equipamento e porta substitui a entrada e os canais informados pelos valores recebidos.
-- Recusas, sem escrita: `mesa_nao_encontrada_ou_inativa`, `equipamento_invalido` (ausente, inativo ou a própria mesa), `porta_invalida`, `alteracao_invalida` (sem `entrada` nem `canal`), `entrada_ocupada` (informa o equipamento que a ocupa e não o desloca), `fonte_ambigua`, `conflito_revisao`, `repositorio_ocupado` e `falha_gravacao`. Vínculo ausente na remoção retorna `nao_encontrado`.
+- Recusas, sem escrita: `mesa_nao_encontrada_ou_inativa`, `equipamento_invalido` (ausente, inativo ou a própria mesa), `porta_invalida`, `alteracao_invalida` (sem `entrada` nem `canal`), `entrada_ocupada` (informa o equipamento que a ocupa e não o desloca), `fonte_ambigua`, `vinculo_em_uso` (remoção do último item de um equipamento usado numa escolha de retorno), `conflito_revisao`, `repositorio_ocupado` e `falha_gravacao`. Vínculo ausente na remoção retorna `nao_encontrado`.
 - A validação e a escrita ocorrem sob a mesma trava do documento.
 - A autorização segue a das demais operações de gestão: operador local na CLI e no terminal. Na voz, `gestao_vinculo_entrada_definir` e `gestao_vinculo_entrada_remover` no escopo `{cadastro: "instalacao"}`, que os [perfis iniciais](../acesso/gestao-acesso.md#perfis-iniciais-pu-05) dão só ao administrador.
 

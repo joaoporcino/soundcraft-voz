@@ -130,7 +130,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [CADASTRO-INSTALACAO-JSON](#cadastro-instalacao-json) | Cadastro, consulta e edição da instalação em JSON | simulado | bloqueado |
-| [INSTALACAO-VINCULO-ENTRADA](#instalacao-vinculo-entrada) | Vínculo de equipamento com a entrada da mesa na CLI e no terminal | contrato | proximo |
+| [INSTALACAO-VINCULO-ENTRADA](#instalacao-vinculo-entrada) | Vínculo de equipamento com a entrada da mesa na CLI e no terminal | simulado | proximo |
 | [INSTALADOR](#instalador) | Instalador e banco inicial vazio | proposto | pausado |
 | [MESA-CONEXAO-CADASTRO](#mesa-conexao-cadastro) | Cadastro local da conexão de rede da mesa | ci | proximo |
 | [MESA-PATCH-CADASTRO](#mesa-patch-cadastro) | Cadastro confirmado do patch observado | ci | proximo |
@@ -1675,11 +1675,22 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INSTALACAO-VINCULO-ENTRADA
 
 - **Título:** Vínculo de equipamento com a entrada da mesa na CLI e no terminal
-- **Nível/andamento:** contrato / proximo
+- **Nível/andamento:** simulado / proximo
 - **Depende de:** CADASTRO-INSTALACAO-JSON, GESTAO-CADASTROS-CLI, MESA-PATCH-CADASTRO, INTERFACE-TUI
 - **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: fazer os vínculos por voz exige a operação, que não existe em nenhuma interface.
 - **Especificação:** [docs/especificacoes/dominio/instalacao/vinculo-entrada.md](../especificacoes/dominio/instalacao/vinculo-entrada.md), [docs/especificacoes/aplicacao/cadastro-instalacao.md](../especificacoes/aplicacao/cadastro-instalacao.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
-- **Próximo passo:** V1 (domínio e CLI, sem decisões abertas): src/dominio/instalacao/cadastro-instalacao.js e novo vinculo-entrada.js (campos porta e entradaFisica, revisaoVinculos, situação pelo patch), escrita sob trava no adapter JSON (src/integracoes/cadastros-json.js), consumidores com canais ausentes (src/aplicacao/cadastro-instalacao.js) e três operações em src/aplicacao/catalogo-gestao-cadastros.js; testes em test/dominio e novo test/interfaces/cli-vinculo-entrada-e2e.test.js; aceite: definir, consultar em novo processo, remover, recusas sem alteração, quatro situações de patch e documento anterior preservado. V2 (terminal, depende de V1): vista Entrada na mesa em src/interfaces/tui/equipamentos.js; test/interfaces/tui.test.js; aceite: mesmos IDs e parâmetros da CLI, entrada ocupada e conflito preservam o formulário.
+- **Código:** [src/dominio/instalacao/vinculo-entrada.js](../../src/dominio/instalacao/vinculo-entrada.js)
+- **Testes:** [test/dominio/instalacao/vinculo-entrada.test.js](../../test/dominio/instalacao/vinculo-entrada.test.js), [test/integracoes/vinculos-entrada-json.test.js](../../test/integracoes/vinculos-entrada-json.test.js), [test/interfaces/cli-vinculo-entrada-e2e.test.js](../../test/interfaces/cli-vinculo-entrada-e2e.test.js), [test/interfaces/cli-instalacao-e2e.test.js](../../test/interfaces/cli-instalacao-e2e.test.js)
+- **Critérios rastreados:** [VINCULO-CONTRATO-DO-ITEM](../especificacoes/dominio/instalacao/vinculo-entrada.md#contrato), [VINCULO-COMPATIBILIDADE](../especificacoes/dominio/instalacao/vinculo-entrada.md#compatibilidade), [VINCULO-PATCH-OBSERVADO](../especificacoes/dominio/instalacao/vinculo-entrada.md#rela%C3%A7%C3%A3o-com-o-patch-observado), [VINCULO-OPERACOES-E-RECUSAS](../especificacoes/dominio/instalacao/vinculo-entrada.md#opera%C3%A7%C3%B5es)
+- **Evidências:**
+  - 2026-12-23 — teste_local: CLI em processos separados sobre documento temporário: definir, consultar, remover, recusas sem alteração (inclusive sem operador local e com revisão vencida), quatro situações com patch mais sem_patch e documento anterior preservado (`test/interfaces/cli-vinculo-entrada-e2e.test.js`)
+- **Limitações:**
+  - V1 também altera src/dominio/instalacao/cadastro-instalacao.js, src/aplicacao/cadastro-instalacao.js, src/integracoes/acesso-mesa-json.js, src/aplicacao/catalogo-gestao-cadastros.js, que seguem registrados em CADASTRO-INSTALACAO-JSON e GESTAO-CADASTROS-CLI; a rastreabilidade desta entrega só pode citar o módulo novo
+  - Operações expostas só na CLI; terminal e voz pendentes
+  - O canal informado pela medusa não é representado: falta definir como o canal da medusa chega à entrada física da mesa
+  - Uma versão anterior da aplicação recusa item com entradaFisica e sem canais
+- **Critério de promoção:** Executar no CI em Windows e Linux os testes de domínio, do adapter JSON e o e2e da CLI do vínculo.
+- **Próximo passo:** V2 (terminal): vista Entrada na mesa em src/interfaces/tui/equipamentos.js e exposição tui das três operações em src/aplicacao/catalogo-gestao-cadastros.js; test/interfaces/tui.test.js; aceite: mesmos IDs e parâmetros da CLI, entrada ocupada e conflito preservam o formulário. A exposição ao harness segue VOZ-CADASTROS, com as pendências daquela entrega.
 
 ### INSTALADOR
 
