@@ -7,7 +7,7 @@ links_referencia: ["../arquitetura.md", "../plano-de-execucao.md", "dominio/even
 ---
 ## Situação atual
 
-- Entregas: VOZ-LOOP-HARNESS, HARNESS-PREFLIGHT, HARNESS-SEMANTICA, HARNESS-FILA, HARNESS-RETRATO, LLM-PORTA, LLM-PROVEDOR-REAL, HARNESS-AVALIACAO, HARNESS-PROPOSTA-MUTE, RETORNO-TEXTO-ACL, JEV-CHOICE-ACOES, PILOTO-REGISTRO, INTERFACE-DISPATCH, EXECUTOR-MUTE-ENVIO, MESA-FADER-ENVIO-SIMULADO, INTERFACE-CLI
+- Entregas: VOZ-LOOP-HARNESS, VOZ-CADASTROS, VOZ-EVENTO-PADRAO, HARNESS-PREFLIGHT, HARNESS-SEMANTICA, HARNESS-FILA, HARNESS-RETRATO, LLM-PORTA, LLM-PROVEDOR-REAL, HARNESS-AVALIACAO, HARNESS-PROPOSTA-MUTE, RETORNO-TEXTO-ACL, JEV-CHOICE-ACOES, PILOTO-REGISTRO, INTERFACE-DISPATCH, EXECUTOR-MUTE-ENVIO, MESA-FADER-ENVIO-SIMULADO, INTERFACE-CLI
 
 # Harness comum de interpretação
 
@@ -187,7 +187,7 @@ A fixture usa frases e retratos fictícios, com o catálogo derivado dos registr
 
 - A voz do piloto usa o mesmo fluxo do texto: JSON estruturado enviado ao Jev, [loop](#loop-de-interpretação-com-jev) que escolhe a operação do catálogo `harness.v1` e depois resolve os argumentos de cada ação, `fim` e `duvida`, e executor que revalida a ACL.
 - As operações são simples e genéricas. Uma mesma operação serve para auxiliar e master e para as duas direções.
-- A aplicação [identifica quem fala](dominio/acesso/gestao-acesso.md#identidade-na-voz) pelo vínculo da entrada de áudio com a pessoa.
+- A aplicação [identifica quem fala](dominio/acesso/gestao-acesso.md#identidade-na-voz) pelo vínculo da entrada de áudio com a pessoa. Sem evento definido, vale o [evento padrão](dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido), em que todos os canais têm o perfil de operador de mesa, e a projeção traz a mesa inteira, a master e os cadastros.
 - O contexto enviado mostra só o que a ACL concede à pessoa. O escopo é configuração da ACL, sem regra fixa por perfil no código.
 - **Só o perfil de operador de mesa mexe na master.** A regra é configurada na ACL. Para os outros perfis, a master fica fora do contexto enviado ao Jev e o executor recusa qualquer pedido que a envolva.
 
@@ -199,7 +199,7 @@ A voz em uso segue o [catálogo da pessoa](aplicacao/piloto-voz-retorno.md#catá
 | --- | --- | --- | --- |
 | 1. Áudio | Fonte de captura | Trecho de uma via, com geração do mapeamento. | Via sem vínculo, descontinuidade, silêncio ou geração antiga. |
 | 2. Transcrição | Porta de transcrição local | Texto do trecho. O áudio fica local. | Falha, silêncio ou cancelamento. |
-| 3. Identidade | Aplicação | Via → vínculo da entrada → pessoa → papéis no evento. | Vínculo ausente ou ambíguo, pessoa fora do evento. |
+| 3. Identidade | Aplicação | Via → vínculo da entrada → pessoa → papéis no evento. | Vínculo ausente ou ambíguo, pessoa fora do evento. No evento padrão, o canal basta. |
 | 4. Retrato e projeção | Aplicação monta, harness projeta | Retrato `harness.v1` com `origem_voz` e [projeção pela ACL](#contexto-projetado-pela-acl). | Nada concedido, retrato parcial, revisão alterada ou excesso de limite: nenhuma chamada. |
 | 5. Loop com o Jev | Planejador do harness e adapter Jev | Operação, depois argumentos, até `fim`. | `duvida`, resposta inválida, prazo, limite, repetição ou falta de autorização de envio. |
 | 6. Plano | Harness | Ações tipadas com referências locais. | Opção fora da tabela enviada. |
@@ -331,13 +331,94 @@ A filtragem da projeção não substitui a revalidação: o executor avalia cada
 
 | Invariante | Onde vive | Sucesso e recusa a demonstrar |
 | --- | --- | --- |
-| Quem fala vem do vínculo da entrada. | Aplicação, antes da transcrição chegar ao provedor. | Via vinculada usa os papéis da pessoa. Via sem vínculo ou troca de geração não gera chamada nem escrita. |
+| Quem fala vem do vínculo da entrada, fora do evento padrão. | Aplicação, antes da transcrição chegar ao provedor. | Via vinculada usa os papéis da pessoa. Via sem vínculo ou troca de geração não gera chamada nem escrita. |
 | Contexto limitado pela ACL. | Projeção. | Músico vê o próprio AUX. Nenhum rótulo ou ID não concedido aparece no corpo HTTP. |
 | Master só com concessão de canal. | ACL, aplicada pela projeção e pelo executor. | Operador ajusta a master. Dirigente e músico não a veem, e uma resposta forjada com ela termina em `negado` sem escrita. |
 | Argumentos só das tabelas enviadas. | Adapter e preflight. | Par permitido vira ação. Par fora de `permitidos` descarta o plano. |
 | Plano inteiro antes do primeiro efeito. | Laço, preflight e fila. | Duas ações executam em ordem. `duvida` na segunda não escreve a primeira. |
 | Variação limitada. | Caso de uso do ajuste. | Passo configurado aplicado sobre o nível observado. Acima do passo máximo ou do teto, recusa. |
 | Uma emissão por ação. | Sessão de controle. | Efeito observado. Entrega desconhecida para a fila sem reenvio e conserva os efeitos anteriores. |
+
+## Cadastros por voz
+
+**Pedido do usuário (23/12/2026):** o Jev deve fazer o que a CLI e o terminal fazem, como cadastrar pessoas e equipamentos, criar os vínculos e criar evento por voz. Contrato proposto, sem código. Usa o mesmo [loop](#loop-de-interpretação-com-jev), [catálogo comum](#fonte-dos-schemas-de-parâmetros) e executor dos ajustes de mesa. Entrega: VOZ-CADASTROS.
+
+Exemplo: "cadastra a Maria Souza, cadastra o microfone dela, um SM58, e põe na entrada 5" gera três ações em ordem: `pessoa_cadastrar`, `equipamento_cadastrar` e `vinculo_entrada_definir`.
+
+### Paridade do catálogo
+
+Cada operação exposta declara `exposicao.harness` com `escopo: "cadastro"`, `efeito: "cadastro"`, `capacidade` igual ao ID, `confirmacao: "politica_local"`, `revisao_exigida` quando a operação recebe revisão, e a origem de cada parâmetro. A permissão é `gestao_<id>` no escopo `{cadastro: <grupo>}`, e a das mesas segue as [operações genéricas](#operações-genéricas-do-catálogo-harnessv1). O [ator vem da entrada](dominio/acesso/gestao-acesso.md#acesso-às-operações-de-cadastro-pela-voz), nunca do operador local.
+
+| Origem do parâmetro | Quem produz | Exemplos |
+| --- | --- | --- |
+| `referencia` | Jev escolhe entre candidatos consultados localmente, com IDs opacos. | pessoa, equipamento, equipe, papel, evento, etapa, canal, saída. |
+| `trecho` | Jev escolhe um [trecho da transcrição](#valores-livres), copiado sem alteração. | nome de pessoa, equipamento, equipe, papel, etapa e evento. |
+| `fechado` | Jev escolhe entre enum, booleano ou inteiros enumerados, com `nao_informado`. | função de áudio, tipo de equipamento, entrada, canal, retorno digital. |
+| `local` | A aplicação preenche. O valor não vai ao provedor. | `id` e `codigo` novos, `mesa`, `porta` única, `revisao`, `encarnacao`, evento atual. |
+
+| Onda | Operações | Observações |
+| --- | --- | --- |
+| 1: o pedido do usuário | `pessoa_cadastrar`, `equipamento_cadastrar`, `vinculo_entrada_definir`, `evento_criar`, `evento_adicionar_participante`, `evento_adicionar_equipamento`, `evento_selecionar` | `tipo` do equipamento é escolha entre os tipos do cadastro e a lista inicial (microfone, instrumento, fone, mesa). Porta e função de áudio são locais para microfone e instrumento. O evento não tem nome: o `id` é derivado do trecho dito. |
+| 2: manutenção | `pessoa_atualizar`, `pessoa_inativar`, `pessoa_reativar`, `pessoa_associar_papel`, `pessoa_remover_papel`, `pessoa_associar_equipamento`, `pessoa_remover_equipamento`, `equipamento_atualizar`, `equipamento_atualizar_porta`, `equipamento_inativar`, `equipamento_reativar`, `vinculo_entrada_remover`, `papel_cadastrar`, `papel_atualizar`, `equipe_criar`, `equipe_atualizar`, `equipe_adicionar_integrante`, `equipe_remover_integrante`, `evento_remover_participante`, `evento_remover_equipamento`, `evento_etapa_criar`, `evento_etapa_renomear` | Mesmas regras da CLI, incluindo a proteção do papel administrador e do último administrador. |
+| 3: depois da PU-35 | `papel_excluir`, `equipe_excluir`, `evento_excluir`, `evento_etapa_excluir`, `acl_conceder`, `acl_revogar` | Exclusão não tem volta, e um erro de transcrição troca o alvo. A ACL exige administrador do evento e continua recusando o papel administrador. |
+| Quando houver canal de resposta | `*_consultar`, `*_listar`, `evento_atual`, `patch_mesa_consultar`, `conexao_mesa_consultar`, `vinculo_entrada_consultar`, `acl_consultar`, consulta ao histórico | Sem resposta audível, a consulta não entrega nada a quem falou. Os candidatos das outras operações são consultados localmente, fora do catálogo. |
+
+As operações de mesa da CLI ficam cobertas por `ajustar_nivel`, `definir_mute` e `desfazer_ajuste`. `nivel_envio` e `mute_contribuicoes_mesa`, hoje expostas, saem conforme as operações genéricas.
+
+Ficam fora da voz, por proposta sujeita à PU-35:
+
+| Fora | Motivo |
+| --- | --- |
+| Recuperação do administrador | É do instalador e não está no catálogo da CLI. Por voz seria autoconcessão. |
+| Concessões do papel administrador e permissões administrativas, de histórico e restauração | O catálogo já as recusa em qualquer interface. |
+| `conexao_mesa_salvar` | Endereço ditado desconecta a mesa e não há como conferir a grafia. |
+| Confirmação do patch observado | Exige revisar as diferenças na tela, na mesma sessão. |
+| Comandos do piloto: configuração, simulações, testes, comissionamento, sessões, transcrição de arquivo e troca de etapa simulada | Ferramentas de ensaio, com caminhos de arquivo e autorizações explícitas por invocação. |
+| Edição do levantamento (`instalacao registrar`, `porta`, `fonte` e `retorno`) e `ensaio`/`retorno escolher` | Levantamento por arquivo e cadastro provisório do piloto. O vínculo de entrada e os cadastros comuns cobrem o uso por voz. |
+
+### Valores livres
+
+O Jev não tem tipo de pergunta de texto livre nem de extração. Os [tipos disponíveis](https://docs.typesafe.ai/primitives.md) são Choice, Score, Noul e Box, todos limitados às opções enviadas, e a documentação afirma que o [Jev não é treinado para gerar texto](https://docs.typesafe.ai/model-jaggedness.md). O caminho documentado pelo fornecedor é o [código gerar candidatos e o Jev escolher um, copiado sem alteração](https://docs.typesafe.ai/cookbooks/pre_parsed_value_extraction_cookbook.md). Consulta em 23/12/2026.
+
+1. A aplicação separa a transcrição em palavras e gera os trechos contíguos de até 6 palavras, sem pontuação nas bordas. O limite é configurável.
+2. Para cada parâmetro `trecho`, um Choice com os trechos e `nao_informado`, e um [Noul que pergunta se o pedido informa o valor](https://docs.typesafe.ai/patterns/companion-noul.md). Noul negativo, `nao_informado` ou discordância entre os dois resulta em `duvida`. Um [Choice aceita até 255 opções](https://docs.typesafe.ai/primitives/choice.md). Acima disso, recusar por limite, sem truncar.
+3. O valor é o texto da transcrição. A aplicação não corrige grafia. O nome gravado aparece no histórico e é corrigido pela CLI ou pelo terminal.
+4. `id` e `codigo` novos são derivados localmente do nome, sem acentos e com hífens. O modelo não os vê nem os escolhe.
+
+A avaliação precisa medir trechos sobrepostos ("Maria" e "Maria Souza"), porque o fornecedor registra [preferência pelas primeiras opções](https://docs.typesafe.ai/model-jaggedness.md), e nomes próprios em pt-BR, cujo suporte não está documentado. Se o trecho não atingir o critério, as alternativas são um provedor gerativo só para a extração, pela [porta de interpretação](#porta-de-interpretação-sobre-o-retrato), que acrescenta destinatário, custo, consentimento e texto que pode não ter sido dito, ou um diálogo campo a campo, que depende de canal de resposta e de estado de conversa. Nenhuma das duas faz parte deste desenho.
+
+### Referências, ambiguidade e duplicidade
+
+- Só viram candidatos os cadastros cujo nome tem ao menos uma palavra presente na transcrição, comparada sem acentos e caixa. O evento atual e a mesa única entram localmente. O provedor não recebe a lista inteira. O envio desses nomes está na PU-36.
+- "O microfone do João" é resolvido pelo rótulo local do equipamento com o nome de quem o usa no evento ou o tem como opção.
+- Depois da escolha, a aplicação confere: se outro candidato casa com as mesmas palavras ditas, o resultado é `referencia_ambigua`, sem efeito. Referência implícita sem nome no pedido resulta em `duvida`.
+- Cadastrar um nome que, normalizado, já existe no mesmo tipo, ativo ou inativo, resulta em `nome_duplicado`, sem efeito. A regra é da voz. A CLI e o terminal continuam aceitando homônimos com IDs distintos.
+- Uma ação pode citar o que uma ação anterior do plano cria ("o microfone dela"). O ID é gerado no planejamento, entra nos candidatos das posições seguintes e é aceito pelo preflight. A execução segue a ordem. Se uma ação falhar, as anteriores permanecem e as posteriores não são tentadas.
+- O máximo de ações por pedido e o custo seguem a PU-30. O pedido de cadastro com vínculo pede ao menos três ações, mais que as duas do ensaio de texto.
+
+### Retorno ao usuário
+
+A voz não tem canal de saída: não há fala sintetizada nem aviso no retorno. O pedido é a própria solicitação, sem confirmação adicional e sem estado de conversa pendente.
+
+| Desfecho | Efeito | Registro |
+| --- | --- | --- |
+| `concluido` | Gravação feita. | Operação, IDs e valores gravados. |
+| `incompleto` | Nenhum. | Operação e campo que faltou. |
+| `ambiguo` ou `duvida` | Nenhum. | Motivo e tipo do alvo. |
+| `recusado` | Nenhum na ação recusada. | Código do domínio, como `negado`, `nome_duplicado` ou `entrada_ocupada`. |
+| `parcial` | Ações anteriores mantidas. | Desfecho de cada posição. |
+
+Os eventos vão para o [registro local](aplicacao/piloto-voz-retorno.md#registro-local), consultado por `registro consultar`, com a política de texto e de acesso já vigente. Uma vista de pedidos de voz no terminal entra depois, pela mesma consulta. Quem falou no palco não recebe resposta: o operador confere na tela. Para completar um pedido, a pessoa repete a frase inteira, ou o operador faz o cadastro no terminal. Quando o registro não está disponível, o cadastro por voz é recusado antes da gravação, porque o resultado ficaria invisível.
+
+### Critérios de aceite dos cadastros por voz
+
+Com transporte falso e documento temporário:
+
+- A frase de exemplo grava pessoa, equipamento e vínculo, com os valores exatos, em ordem.
+- Nome ausente, homônimo, nome duplicado, entrada ocupada e ator sem `gestao_<id>` não gravam nada.
+- O corpo HTTP não contém ID interno nem nome de cadastro que a transcrição não cite.
+- Um valor de `trecho` é sempre uma sequência presente na transcrição. Resposta fora das opções descarta o plano.
+- O operador local configurado não concede nada a um pedido de voz.
 
 ## Fronteiras e evidências
 

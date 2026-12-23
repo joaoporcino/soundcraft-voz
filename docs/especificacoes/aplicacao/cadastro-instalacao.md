@@ -2,13 +2,13 @@
 nome: "Cadastro local da instalação"
 resumo: "Contrato de registro e consulta da topologia cadastrada da instalação em repositório JSON."
 status: "em_construcao"
-ultima_alteracao: "2026-12-16"
+ultima_alteracao: "2026-12-23"
 links_referencia: ["../dominio/instalacao/conexao-portas.md", "../dominio/mesa/roteamento-mesa.md", "../interfaces/cli/especificacao.md"]
 ---
 
 ## Situação atual
 
-- Entregas: CADASTRO-INSTALACAO-JSON, GESTAO-CADASTROS-CLI
+- Entregas: CADASTRO-INSTALACAO-JSON, GESTAO-CADASTROS-CLI, INSTALACAO-VINCULO-ENTRADA
 
 # Cadastro local da instalação
 
@@ -45,6 +45,8 @@ Registrar e consultar um levantamento de instalação, incluindo mesa, equipamen
 O documento guarda dados cadastrados. Campos de roteamento não informados podem permanecer pendentes. A consulta preserva campos descritivos adicionais e continua disponível com a mesa desconectada.
 
 As coleções opcionais `musicos` e `escolhasRetorno` seguem o [contrato de escolha local](escolha-retorno-local.md).
+
+O [vínculo de equipamento com a entrada da mesa](../dominio/instalacao/vinculo-entrada.md) propõe `porta` e `entradaFisica` nos itens de `fontesNoMixer` e o contador `revisaoVinculos`, ainda sem código.
 
 ## Operações locais
 

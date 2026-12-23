@@ -9838,7 +9838,7 @@
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
-      "proximo_passo": "E2 implementada em simulação; seguir com E1 e E3, com transporte e mesa simulados. E1 laço genérico: src/harness/planejar-retorno-texto.js passa a tratar parametros por operação e src/integracoes/adapters/jev-retorno-texto.js os devolve; testes test/harness/planejar-acoes.test.js (novo) e test/interfaces/cli-retorno-texto-acl-e2e.test.js; aceite: texto com o mesmo comportamento, argumentos genéricos, fim, duvida, limite e repetição cobertos. E2 operações ajustar_nivel, definir_mute e desfazer_ajuste: src/aplicacao/catalogo-operacoes-mesa.js, executor-operacoes-mesa.js e src/harness/projetar-catalogo.js, com mesa simulada; testes em test/aplicacao e test/harness; aceite: exatamente um entre variacao e valor, permissão por destino, saida principal avaliada como canal, dirigente e músico negados na master sem escrita. E3 projeção pela ACL: novo módulo de composição em src/aplicacao e política de contexto em src/harness; testes com os perfis de src/aplicacao/perfis-iniciais.js sobre banco temporário; aceite: músico vê só o próprio AUX, operador vê auxiliares e master, nenhum rótulo ou ID não concedido sai. E4 adapter Jev genérico (depende de E1 a E3): novo src/integracoes/adapters/jev-interpretacao.js e porta de interpretação com catálogo, autorização de envio e registro de uso; testes com transporte falso; aceite: corpos conforme a tabela de perguntas, par não permitido e resposta inválida viram duvida ou recusa, uma tentativa por chamada. E5 voz ao lado do catálogo atual (depende de E4): composicao-teste-voz-piloto.js e testar-voz-piloto.js com seleção explícita do loop, ator pelo vínculo da via e ACL persistida; testes em loopback; aceite: ajuste e desfazer simulados, via sem vínculo sem chamada, padrão atual inalterado e comissionar-voz intocado. E6 sessão real (depois da visita): casos-de-uso/mesa/sessao-retorno.js aceita variação relativa e desfazer despachados pelo catálogo; testes de sessão e controle e2e; aceite: travas, cota e entrega incerta sem reenvio no caminho real. E7 virada (depois da visita, de E5, E6 e da bateria da PU-04): loop como padrão de testar-voz e comissionar-voz (um plano de uma ação +1), texto em ajustar_nivel, corpus test/fixtures/piloto-jev-corpus.json por operação e parâmetros, roteiro de docs/avaliacoes.md e remoção de escolher-comando-pessoa.js, composicao-escolha-comando-jev.js, jev-escolha-comando.js e da exposição harness de nivel_envio e mute_contribuicoes_mesa; aceite: nenhuma referência ao catálogo antigo e suíte verde. Decisões: PU-28 a PU-31, PU-04, PU-12, PU-19, PU-21 e PU-27.",
+      "proximo_passo": "E2 implementada em simulação; seguir com E1 e E3, com transporte e mesa simulados. E1 laço genérico: src/harness/planejar-retorno-texto.js passa a tratar parametros por operação e src/integracoes/adapters/jev-retorno-texto.js os devolve; testes test/harness/planejar-acoes.test.js (novo) e test/interfaces/cli-retorno-texto-acl-e2e.test.js; aceite: texto com o mesmo comportamento, argumentos genéricos, fim, duvida, limite e repetição cobertos. E2 operações ajustar_nivel, definir_mute e desfazer_ajuste: src/aplicacao/catalogo-operacoes-mesa.js, executor-operacoes-mesa.js e src/harness/projetar-catalogo.js, com mesa simulada; testes em test/aplicacao e test/harness; aceite: exatamente um entre variacao e valor, permissão por destino, saida principal avaliada como canal, dirigente e músico negados na master sem escrita. E3 projeção pela ACL: novo módulo de composição em src/aplicacao e política de contexto em src/harness; testes com os perfis de src/aplicacao/perfis-iniciais.js sobre banco temporário; aceite: músico vê só o próprio AUX, operador vê auxiliares e master, nenhum rótulo ou ID não concedido sai. E4 adapter Jev genérico (depende de E1 a E3): novo src/integracoes/adapters/jev-interpretacao.js e porta de interpretação com catálogo, autorização de envio e registro de uso; testes com transporte falso; aceite: corpos conforme a tabela de perguntas, par não permitido e resposta inválida viram duvida ou recusa, uma tentativa por chamada. E5 voz ao lado do catálogo atual (depende de E4): composicao-teste-voz-piloto.js e testar-voz-piloto.js com seleção explícita do loop, ator pelo vínculo da via e ACL persistida; testes em loopback; aceite: ajuste e desfazer simulados, via sem vínculo sem chamada, padrão atual inalterado e comissionar-voz intocado. E6 sessão real (depois da visita): casos-de-uso/mesa/sessao-retorno.js aceita variação relativa e desfazer despachados pelo catálogo; testes de sessão e controle e2e; aceite: travas, cota e entrega incerta sem reenvio no caminho real. E7 virada (depois da visita, de E5, E6 e da bateria da PU-04): loop como padrão de testar-voz e comissionar-voz (um plano de uma ação +1), texto em ajustar_nivel, corpus test/fixtures/piloto-jev-corpus.json por operação e parâmetros, roteiro de docs/avaliacoes.md e remoção de escolher-comando-pessoa.js, composicao-escolha-comando-jev.js, jev-escolha-comando.js e da exposição harness de nivel_envio e mute_contribuicoes_mesa; aceite: nenhuma referência ao catálogo antigo e suíte verde. Decisões: PU-28 a PU-31, PU-04, PU-12, PU-19, PU-21 e PU-27. Os cadastros por voz (VOZ-CADASTROS) e o evento padrão sem evento definido (VOZ-EVENTO-PADRAO) reaproveitam E1, E3, E4 e E5.",
       "pendencias_usuario": [
         "PU-04",
         "PU-12",
@@ -9861,6 +9861,84 @@
         "O desfazer vive na memória do processo",
         "O código da E2 é rastreado nas entregas donas dos arquivos: INTERFACE-DISPATCH, EXECUTOR-MUTE-ENVIO, HARNESS-FILA, MESA-FADER-ENVIO-SIMULADO e INTERFACE-CLI"
       ]
+    },
+    {
+      "id": "INSTALACAO-VINCULO-ENTRADA",
+      "titulo": "Vínculo de equipamento com a entrada da mesa na CLI e no terminal",
+      "area": "instalacao",
+      "nivel": "contrato",
+      "andamento": "proximo",
+      "depende_de": [
+        "CADASTRO-INSTALACAO-JSON",
+        "GESTAO-CADASTROS-CLI",
+        "MESA-PATCH-CADASTRO",
+        "INTERFACE-TUI"
+      ],
+      "spec": [
+        "docs/especificacoes/dominio/instalacao/vinculo-entrada.md",
+        "docs/especificacoes/aplicacao/cadastro-instalacao.md",
+        "docs/especificacoes/interfaces/cli/especificacao.md"
+      ],
+      "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: fazer os vínculos por voz exige a operação, que não existe em nenhuma interface.",
+      "proximo_passo": "V1 (domínio e CLI, sem decisões abertas): src/dominio/instalacao/cadastro-instalacao.js e novo vinculo-entrada.js (campos porta e entradaFisica, revisaoVinculos, situação pelo patch), escrita sob trava no adapter JSON (src/integracoes/cadastros-json.js), consumidores com canais ausentes (src/aplicacao/cadastro-instalacao.js) e três operações em src/aplicacao/catalogo-gestao-cadastros.js; testes em test/dominio e novo test/interfaces/cli-vinculo-entrada-e2e.test.js; aceite: definir, consultar em novo processo, remover, recusas sem alteração, quatro situações de patch e documento anterior preservado. V2 (terminal, depende de V1): vista Entrada na mesa em src/interfaces/tui/equipamentos.js; test/interfaces/tui.test.js; aceite: mesmos IDs e parâmetros da CLI, entrada ocupada e conflito preservam o formulário."
+    },
+    {
+      "id": "VOZ-EVENTO-PADRAO",
+      "titulo": "Evento padrão sem evento definido: todos os canais como operador de mesa",
+      "area": "acesso",
+      "nivel": "contrato",
+      "andamento": "proximo",
+      "depende_de": [
+        "ACL-CONCESSOES",
+        "VOZ-LOOP-HARNESS"
+      ],
+      "spec": [
+        "docs/especificacoes/dominio/acesso/gestao-acesso.md",
+        "docs/especificacoes/harness-interpretacao.md"
+      ],
+      "evidencias": [
+        {
+          "tipo": "documental",
+          "data": "2026-12-23",
+          "descricao": "Decisão do usuário: \"Todos os canais\". Sem evento definido, todos os canais têm o perfil de operador de mesa até um evento ser selecionado. Risco apresentado e aceito: qualquer microfone pode mexer na master, nos cadastros e na ACL enquanto não houver evento.",
+          "ref": "docs/especificacoes/dominio/acesso/gestao-acesso.md"
+        }
+      ],
+      "justificativa_fora_marco": "Decisão do usuário de 23/12/2026 para a voz operar antes de um evento existir.",
+      "pendencias_usuario": [
+        "PU-32",
+        "PU-33",
+        "PU-34"
+      ],
+      "proximo_passo": "P1 (depois de E3 do VOZ-LOOP-HARNESS; PU-32 e PU-33 ajustam o alcance e o registro): novo src/aplicacao/contexto-acl-voz.js resolve o contexto (evento selecionado ou padrão) e materializa em memória as concessões de administrador com concessoesIniciais de src/aplicacao/perfis-iniciais.js; usado pela projeção e pelo executor (src/aplicacao/composicao-operacoes-mesa.js); testes novos em test/aplicacao; aceite: sem seleção, canal com e sem pessoa ajusta a master; com evento, vale só a ACL dele e o canal sem vínculo é negado; falha de leitura, documento ausente e evento não encontrado negam sem escrita; nada é gravado na ACL. P2 (PU-34): concessões do evento criado, em src/integracoes/eventos-json.js ou na composição; aceite: criar e selecionar um evento não deixa o ator sem acesso de forma silenciosa."
+    },
+    {
+      "id": "VOZ-CADASTROS",
+      "titulo": "Cadastros, vínculos e eventos por voz no loop do Jev",
+      "area": "voz",
+      "nivel": "proposto",
+      "andamento": "proximo",
+      "depende_de": [
+        "INSTALACAO-VINCULO-ENTRADA",
+        "VOZ-EVENTO-PADRAO",
+        "VOZ-LOOP-HARNESS",
+        "PILOTO-REGISTRO"
+      ],
+      "spec": [
+        "docs/especificacoes/harness-interpretacao.md",
+        "docs/especificacoes/integracoes/adapters/jev.md",
+        "docs/especificacoes/dominio/acesso/gestao-acesso.md",
+        "docs/especificacoes/dominio/instalacao/vinculo-entrada.md"
+      ],
+      "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: o Jev deve fazer o que a CLI e o terminal fazem.",
+      "pendencias_usuario": [
+        "PU-06",
+        "PU-30",
+        "PU-34",
+        "PU-35",
+        "PU-36"
+      ],
+      "proximo_passo": "C1 (depois de E1) declaração harness com origem trecho, fechado e local e escopo cadastro: src/harness/projetar-catalogo.js e schema-parametro.js, novo src/harness/candidatos-trecho.js; testes em test/harness; aceite: trechos copiados da transcrição, limite sem truncar, parâmetro local fora da projeção. C2 (depois de E3) ator de voz com gestao_<id> na ACL, sem operador local, e candidatos filtrados e ambiguidade local: composição em src/aplicacao; testes com os perfis iniciais; aceite: sem permissão, sem escrita; corpo sem nome não citado; escalada recusada se a PU-35 confirmar. C3 (depois de E4) perguntas Choice e Noul e referência a item de ação anterior: src/integracoes/adapters, src/harness/preflight-lote-proposto.js; transporte falso; aceite: frase de exemplo vira três ações; homônimo vira duvida. C4 desfechos no registro (src/dominio/analise/registro-operacional.js e composição do registro); aceite: cada desfecho consultável por registro consultar e cadastro recusado sem registro disponível. C5 (depois de E5) onda 1 pessoa, equipamento e vínculo: exposicao.harness em catalogo-gestao-cadastros.js; e2e em loopback; aceite: a frase de exemplo grava os três e as recusas não gravam. C6 onda 1 eventos (depende de P2); aceite: criar, incluir participante e equipamento e selecionar. C7 onda 2 de manutenção; aceite por operação: parâmetros exatos e uma recusa. C8 vista de pedidos de voz no terminal pela consulta ao histórico; test/interfaces/tui.test.js. C9 onda 3 (PU-35). C10 avaliação de trechos e nomes em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor."
     }
   ],
   "pendencias": [
@@ -10092,6 +10170,41 @@
       "tipo": "decisao",
       "titulo": "Canais em uso e momento da troca da voz",
       "descricao": "Definir o que torna um canal \"em uso\" fora do piloto (uso no evento, patch cadastrado ou lista própria) e confirmar a ordem proposta: visita com o catálogo atual, troca para o loop depois dela e antes de T8 e T12, e se a troca passa a ser critério de saída do M1.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-32",
+      "tipo": "decisao",
+      "titulo": "O que conta como evento definido",
+      "descricao": "O evento padrão (todos os canais como operador de mesa) está decidido. Falta definir: (a) se basta a seleção do evento, que hoje persiste indefinidamente, ou se o evento precisa de encerramento ou data para o padrão voltar; (b) se o padrão vale também para os comandos de mesa e de ACL da CLI e do terminal, e em qual evento uma concessão pedida sem evento é gravada. Recomendação: definido = evento selecionado e encontrado; acrescentar uma operação explícita para encerrar o evento (limpar a seleção); limitar o padrão à voz; recusar acl_conceder e acl_revogar por voz sem evento.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-33",
+      "tipo": "decisao",
+      "titulo": "Evento padrão no histórico",
+      "descricao": "Definir se o contexto do evento padrão aparece no registro e nas consultas. Recomendação: registrar cada pedido com o contexto reservado \"padrao\" e o canal de origem, consultável pelo histórico, sem aparecer como evento na lista.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-34",
+      "tipo": "decisao",
+      "titulo": "Concessões de um evento novo",
+      "descricao": "Um evento criado hoje nasce sem concessões e sem administrador, e a CLI não atribui o papel administrador. Ao selecioná-lo, a voz passa a negar tudo, inclusive a quem o criou. Definir: semear os perfis iniciais na criação, copiar as concessões do evento anterior, ou recusar por voz a seleção que deixe o ator sem acesso. Recomendação: semear os perfis iniciais na criação, com o administrador definido na instalação (PU-06), e recusar por voz a seleção que deixe o ator sem acesso.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-35",
+      "tipo": "decisao",
+      "titulo": "Operações que a voz não terá e trava de escalada",
+      "descricao": "Confirmar a proposta: fora da voz ficam recuperação do administrador, concessões do papel administrador, configuração de rede da mesa, confirmação de patch, comandos de ensaio do piloto e edição do levantamento; exclusões definitivas e acl_conceder/acl_revogar entram só na terceira onda. Confirmar também que, com evento definido, um pedido não pode atribuir uma entrada de áudio a quem tenha concessão que o ator não tem. Recomendação: aceitar a lista, deixar as exclusões fora (usar inativar) e adotar a trava.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-36",
+      "tipo": "decisao",
+      "titulo": "Nomes de cadastro enviados ao Jev",
+      "descricao": "Para escolher pessoas e equipamentos existentes, os cadastros cujo nome tem palavra presente na transcrição precisam ir como opções ao Jev. A projeção atual mantém nomes de pessoas locais. Recomendação: autorizar só os citados, com retenção zero (já confirmada em 09/12/2026), sem IDs internos.",
       "estado": "aberta"
     }
   ]
