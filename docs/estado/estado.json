@@ -3194,7 +3194,9 @@
         "Em observar, código zero confirma encerramento; o JSON informa se cada campo foi observado",
         "Em controlar-retorno, a operação usa o arquivo de configuração do piloto e atua em um envio de nível por comando",
         "Identidade e política de acesso para a interface administrativa permanecem sem contrato",
-        "Firmware da Ui24R a registrar para a execução de leitura de 06/12."
+        "Firmware da Ui24R a registrar para a execução de leitura de 06/12.",
+        "Sob carga extrema (16 processos em 2 núcleos) o worker de observar não ficou pronto em 6 s e a CLI recusou com prazo_inicializacao; os testes e2e que leem pela supervisão ainda falham nessa condição",
+        "A coleta M1 em loopback mantém a janela de 350 ms, que não falhou nas rodadas sob carga"
       ],
       "proximo_passo": "Revisar a recuperação da leitura (PU-01) e rodar o primeiro ajuste em comissionamento autorizado. Retomar T5/T6/T10 pelo controle regular após evidência de capacidade (PU-19).",
       "codigo": [
@@ -3362,6 +3364,12 @@
           "data": "2026-12-20",
           "ref": "6800ab71c18b2a704001e45ab09d61d9d3c7e880",
           "descricao": "Ui24R 3.4.8318-ui24, canal 20/AUX 10. A CLI leu 0 e recusou antes de emitir o ajuste solicitado para 1 ponto. Outra conexão confirmou nível 0 após a recusa."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/cli-comissionamento-envio-e2e.test.js",
+          "descricao": "Teste intermitente sob carga: prazos fixos por processo filho (8 s no comissionamento, 15 s na coleta, 5 s no catálogo) e por teste (12 a 30 s) matavam a CLI ainda em carga, e a janela de 500 ms do comissionamento recusava com observacao_inicial_ou_identidade_indisponivel. Os testes passaram a esperar a saída do processo, com t.signal e um limite só contra travamento; o comissionamento usa o prazo de 5000 ms, que é teto e não atrasa o caso com eco. Na coleta, a porta fica ocupada durante a queda em vez de ser liberada e reaberta, e a falha mostra o relatório. Sob carga artificial (8 processos ocupando 2 núcleos, concorrência 4), 5 rodadas seguidas passaram."
         }
       ],
       "criterio_promocao": "Confirmar no CI os testes dos prazos separados. Confirmar leitura, recuperação e encerramento da composição atual na mesa, além de T5/T6/T10 autorizados (PU-01, PU-19).",
@@ -8851,6 +8859,12 @@
           "descricao": "Cadastros e ACL no JSON, persistência em invocações separadas e preservação dos dados nas recusas passaram em Windows e Ubuntu.",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50297065172/attempts/1",
           "revisao": "6abf6c3c375aed71d8837305b53bd22c3f44c579"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/cli-gestao-executavel-e2e.test.js",
+          "descricao": "Teste intermitente sob carga: o limite de 30 s por teste dependia do tempo de partida de várias invocações seguidas do executável. Os testes passaram a esperar a saída de cada processo, com t.signal e um limite só contra travamento. Sob carga artificial (8 processos ocupando 2 núcleos, concorrência 4), 5 rodadas seguidas passaram."
         }
       ],
       "limitacoes": [
@@ -9050,12 +9064,19 @@
           "descricao": "Cadastro e leitura por ID na CLI simulada, preservação de vínculos e ACL e recusa de revisão vencida passaram em Windows e Ubuntu.",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1",
           "revisao": "5c769c91b990eabfd142c671fa7153851a7fcfb5"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/cli-conexao-mesa-e2e.test.js",
+          "descricao": "Teste intermitente sob carga: os 40 s por teste não cobriam até 10 invocações seguidas da CLI. Os testes passaram a esperar a saída de cada processo, com t.signal e um limite só contra travamento. Sob carga artificial (8 processos ocupando 2 núcleos, concorrência 4), 5 rodadas seguidas passaram."
         }
       ],
       "criterio_promocao": "Executar o CI em Windows e Linux e conferir cadastro e leitura pelo ID na Ui24R autorizada (PU-01).",
       "pendencias_usuario": [
         "PU-01"
-      ]
+      ],
+      "limitacoes": []
     },
     {
       "id": "MESA-SESSAO-CONTINUA",

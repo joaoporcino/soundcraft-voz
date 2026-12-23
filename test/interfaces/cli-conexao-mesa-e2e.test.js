@@ -9,6 +9,7 @@ import test from "node:test";
 import { criarBancoLocalSQLite } from "../../src/integracoes/banco-local-sqlite.js";
 import { abrirBancoJsonTeste, criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";
+import { LIMITE_TRAVAMENTO_MS } from "../fixtures/limite-travamento.js";
 
 const executar = promisify(execFile);
 const cli = fileURLToPath(new URL("../../src/interfaces/soundcraft.js", import.meta.url));
@@ -41,7 +42,7 @@ async function preparar(t, legado = false) {
     for (const chave of Object.keys(env)) if (chave.toUpperCase() === "SOUNDCRAFT_OPERADOR") delete env[chave];
     if (operador) env.SOUNDCRAFT_OPERADOR = operador;
     try {
-      const { stdout } = await executar(process.execPath, [cli, ...args, "--json"], { env, windowsHide: true, timeout: 17_000 });
+      const { stdout } = await executar(process.execPath, [cli, ...args, "--json"], { env, windowsHide: true, signal: t.signal });
       return { codigo: 0, dados: JSON.parse(stdout) };
     } catch (erro) {
       if (!erro.stdout && erro.code === 1 && /Operação negada/.test(erro.stderr)) return { codigo: 1, dados: { estado: "acesso_negado" } };
@@ -56,7 +57,7 @@ async function preparar(t, legado = false) {
   return { arquivo, chamar, salvar, consultar, ler };
 }
 
-test("CLI persiste a conexão da mesa, lê pelo ID e preserva vínculos e ACL depois da troca do endereço", { timeout: 40_000 }, async (t) => {
+test("CLI persiste a conexão da mesa, lê pelo ID e preserva vínculos e ACL depois da troca do endereço", { timeout: LIMITE_TRAVAMENTO_MS }, async (t) => {
   const { arquivo, chamar, salvar, consultar, ler } = await preparar(t);
   const chave = "i.16.aux.2.value";
   const inicial = criarMesaUiSimulada({ sobrescritas: { [chave]: 0.25 } });
@@ -89,7 +90,7 @@ test("CLI persiste a conexão da mesa, lê pelo ID e preserva vínculos e ACL de
   assert.equal(banco.acesso.revisaoAtual(), 1);
 });
 
-test("CLI recusa operador ausente, endereço inválido, mesa ausente e revisão vencida", { timeout: 40_000 }, async (t) => {
+test("CLI recusa operador ausente, endereço inválido, mesa ausente e revisão vencida", { timeout: LIMITE_TRAVAMENTO_MS }, async (t) => {
   const { chamar, salvar, consultar, ler } = await preparar(t);
   assert.equal((await chamar(salvar("mesa.local", 0), "")).dados.estado, "acesso_negado");
   assert.equal((await chamar(ler, "")).dados.motivo, "acesso_negado");
