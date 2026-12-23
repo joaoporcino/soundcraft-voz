@@ -127,18 +127,18 @@ A persistência proposta cobre os valores próprios e associações deste contra
 
 ## Recuperação do último evento selecionado
 
-Esta seção descreve o comportamento implementado. O [calendário](calendario.md#impacto-no-que-existe), ainda sem código, o substitui quando for implementado.
+O [calendário](calendario.md#resolução-do-evento-atual) substituiu o último evento gravado como fonte do evento atual: a seleção manual, as ocorrências e o relógio definem o evento em cada uso. Esta seção registra o que continua valendo para a recuperação dos vínculos.
 
 Após reinício, a aplicação recupera o último evento selecionado e os vínculos persistidos dele, sem reaplicar controles da mesa (PU-13). A seleção é o registro explícito feito por `evento selecionar`. A recuperação usa a porta de eventos do banco em arquivo composto pela aplicação e não depende do adapter escolhido. O arranque não lê o banco por si e não guarda cópia do evento: cada uso do contexto lê o estado persistido naquele momento.
 
 | Situação no banco | Resultado |
 | --- | --- |
-| Seleção aponta para evento existente | `recuperado`, com `evento` (`id`, `participantes`, `usosEquipamento`) |
-| Banco sem seleção, inclusive vazio ou após excluir o evento selecionado | `selecao_necessaria`, motivo `sem_selecao` |
+| Há evento atual, por seleção ou ocorrência | `recuperado`, com `origem` e `evento` (`id`, `nome`, `participantes`, `usosEquipamento`) |
+| Sem evento definido, inclusive banco vazio ou após excluir o evento selecionado | `recuperado`, `origem: padrao` |
 | A porta devolve uma seleção e não encontra o evento | `selecao_necessaria`, motivo `referencia_invalida` |
 | Banco ausente, ilegível, incompatível ou recusado pelo adapter como inconsistente | `falha_leitura`, sem detalhes do erro |
 
-A recuperação é somente leitura: não escolhe outro evento, não altera nem limpa a seleção, não cria ou repara o banco e não recebe a porta da mesa. Excluir o evento selecionado remove a seleção na mesma escrita. Os adapters atuais recusam o banco inteiro quando a seleção gravada aponta para evento inexistente, o que resulta em `falha_leitura`. Evento não tem estado de inativação. Pessoa ou equipamento inativo continua nos vínculos do evento (PU-22). A seleção e o evento são lidos em sequência, sem um snapshot comum. O resultado não autoriza efeitos, não comprova presença nem o estado da mesa e não inclui etapas, que são consultadas pelo [cadastro de etapas](etapa.md#cadastro-local-da-etapa).
+A recuperação é somente leitura (a marca do pedido é do despacho): não escolhe outro evento, não altera nem limpa a seleção, não cria ou repara o banco e não recebe a porta da mesa. Excluir o evento selecionado remove a seleção na mesma escrita. Os adapters atuais recusam o banco inteiro quando a seleção gravada aponta para evento inexistente, o que resulta em `falha_leitura`. Evento não tem estado de inativação. Pessoa ou equipamento inativo continua nos vínculos do evento (PU-22). A seleção e o evento são lidos em sequência, sem um snapshot comum. O resultado não autoriza efeitos, não comprova presença nem o estado da mesa e não inclui etapas, que são consultadas pelo [cadastro de etapas](etapa.md#cadastro-local-da-etapa).
 
 ## Regras acordadas
 

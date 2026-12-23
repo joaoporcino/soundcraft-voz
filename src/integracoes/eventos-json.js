@@ -1,5 +1,6 @@
 import { exigirNomeEventoUnico } from "../dominio/eventos/nome-evento.js";
 import { criarParticipanteEvento } from "../dominio/eventos/participante-evento.js";
+import { resolverEventoAtual } from "../dominio/eventos/resolver-evento-atual.js";
 import { substituirUsosEquipamentoEvento } from "../dominio/eventos/uso-equipamento-evento.js";
 import { validarId } from "../dominio/eventos/validacao.js";
 import { acrescentar, buscar, catalogoEquipamentos, exigir, exigirAtivo, incrementar } from "./cadastros-json.js";
@@ -39,7 +40,7 @@ function comPapelAtivo(banco, evento, papel) {
   return evento.participantes.filter((item) => item.papeis.includes(papel) && !banco.pessoasInativas.includes(item.pessoa));
 }
 
-export function criarEventosJson(ler, alterar) {
+export function criarEventosJson(ler, alterar, calendario) {
   function editar(id, editarEvento) {
     return alterar((banco, documento) => {
       const evento = exigir(banco.eventos, id, "evento");
@@ -95,18 +96,21 @@ export function criarEventosJson(ler, alterar) {
       exigir(evento.usosEquipamento, uso, "uso de equipamento");
       evento.usosEquipamento = evento.usosEquipamento.filter((item) => item.id !== uso);
     }),
-    registrarUltimoEvento: (id) => alterar((banco) => {
-      exigir(banco.eventos, id, "evento");
-      banco.ultimoEvento = id;
-      return id;
-    }),
-    consultarUltimoEvento: () => ler((banco) => banco.ultimoEvento ?? undefined),
+    registrarUltimoEvento: (id) => calendario.selecionar(id).id,
+    /** Só a seleção manual vigente; o evento atual, com ocorrências, sai da resolução única. */
+    consultarUltimoEvento: () => {
+      const { agora, fuso, ...dados } = calendario.ler();
+      const atual = resolverEventoAtual(dados, agora, fuso);
+      return atual.origem === "manual" ? atual.evento : undefined;
+    },
     excluirEvento: (id) => alterar((banco) => {
       const evento = buscar(banco.eventos, id);
       if (!evento) return false;
       if (evento.etapas.length) throw new RangeError("evento tem etapas cadastradas");
       banco.eventos = banco.eventos.filter((item) => item.id !== id);
       if (banco.ultimoEvento === id) banco.ultimoEvento = null;
+      if (banco.ocorrencias) banco.ocorrencias = banco.ocorrencias.filter((item) => item.evento !== id);
+      if (banco.selecaoEvento?.evento === id) banco.selecaoEvento = null;
       const regras = banco.acl.regras.filter((regra) => regra.contexto !== id);
       if (regras.length !== banco.acl.regras.length) {
         banco.acl = { regras, revisao: incrementar(banco.acl.revisao) };

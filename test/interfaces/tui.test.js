@@ -890,7 +890,7 @@ test('eventos pela fronteira real: a CLI vê o efeito e a revisão antiga da eta
   const { banco } = cadastrosTemporarios(t);
   const fronteira = fronteiraReal(banco, 'admin');
   const enviar = async (id, parametros) => (await fronteira.despachar(id, parametros)).estado;
-  assert.equal(await enviar('evento_atual'), 'selecao_necessaria');
+  assert.equal(await enviar('evento_atual'), 'recuperado');
   assert.equal(await enviar('evento_criar', { id: 'culto', nome: 'Culto' }), 'evento_criado');
   assert.equal(await enviar('equipe_criar', { id: 'louvor', codigo: 'lv', nome: 'Louvor' }), 'equipe_criada');
   const { revisao } = await fronteira.despachar('evento_etapa_listar', { evento: 'culto' });
