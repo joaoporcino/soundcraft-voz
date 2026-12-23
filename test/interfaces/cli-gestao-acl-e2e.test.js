@@ -35,7 +35,7 @@ test('papel: consultar, listar, atualizar e excluir removendo-o de opções, equ
   await c.cli('pessoa', 'associar-papel', '--id', 'ana', '--papel', 'voz');
   await c.cli('equipe', 'criar', '--id', 'lv', '--codigo', 'LV', '--nome', 'Louvor');
   await c.cli('equipe', 'adicionar-integrante', '--id', 'lv', '--pessoa', 'ana', '--papel', 'baixo');
-  await c.cli('evento', 'criar', '--id', 'ev', '--pessoa', 'ana', '--papel', 'baixo');
+  await c.cli('evento', 'criar', '--id', 'ev', '--nome', 'Evento ev', '--pessoa', 'ana', '--papel', 'baixo');
   assert.deepEqual((await c.cli('papel', 'listar')).resultado.papeis.map(p => p.id), ['baixo', 'voz']);
   assert.equal((await c.cli('papel', 'atualizar', '--id', 'voz', '--nome', 'Vocal')).resultado.papel.nome, 'Vocal');
   assert.equal((await c.cli('papel', 'consultar', '--id', 'voz')).resultado.papel.nome, 'Vocal');
@@ -57,7 +57,7 @@ test('porta de equipamento e remoção isolada de participante e de uso em event
   let r = await c.cli('equipamento', 'atualizar-porta', '--id', 'mic1', '--porta', 'p1', '--nome', 'Principal', '--funcao-audio', 'ambas');
   assert.deepEqual(r.resultado.equipamento.portas[0], { codigo: 'p1', nome: 'Principal', funcaoAudio: 'ambas' });
   assert.equal((await c.cli('equipamento', 'atualizar-porta', '--id', 'mic1', '--porta', 'zz', '--nome', 'x')).resultado.estado, 'recusado');
-  await c.cli('evento', 'criar', '--id', 'ev');
+  await c.cli('evento', 'criar', '--id', 'ev', '--nome', 'Evento ev');
   await c.cli('evento', 'adicionar-participante', '--id', 'ev', '--pessoa', 'ana');
   await c.cli('evento', 'adicionar-participante', '--id', 'ev', '--pessoa', 'bia');
   await c.cli('evento', 'adicionar-equipamento', '--id', 'ev', '--equipamento', 'mic1', '--pessoa', 'ana');

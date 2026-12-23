@@ -63,7 +63,7 @@ test('sem operador a gestão é negada e o JSON permanece intacto', { timeout: L
 test('operador local cadastra etapa em evento com escala vazia e escrita sem operador é negada', { timeout: LIMITE_TRAVAMENTO_MS }, async (t) => {
   const ambiente = { SOUNDCRAFT_BANCO: path.join(diretorio(t), 'banco.json'), SOUNDCRAFT_OPERADOR: 'tecnico' };
   criarBancoJsonTeste(ambiente.SOUNDCRAFT_BANCO);
-  const criada = await soundcraft(t, ['evento', 'criar', '--id', 'culto'], ambiente);
+  const criada = await soundcraft(t, ['evento', 'criar', '--id', 'culto', '--nome', 'Evento culto'], ambiente);
   assert.equal(criada.codigo, 0);
   assert.deepEqual(criada.resultado.evento.participantes, []);
 

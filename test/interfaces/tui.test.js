@@ -38,7 +38,7 @@ const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar
   'equipe_criar', 'equipe_consultar', 'equipe_listar', 'equipe_atualizar', 'equipe_adicionar_integrante',
   'equipe_remover_integrante', 'equipe_excluir',
   'evento_etapa_listar', 'evento_etapa_consultar', 'evento_etapa_criar', 'evento_etapa_renomear', 'evento_etapa_excluir',
-  'evento_criar', 'evento_consultar', 'evento_listar', 'evento_adicionar_participante', 'evento_adicionar_equipamento',
+  'evento_criar', 'evento_atualizar', 'evento_consultar', 'evento_listar', 'evento_adicionar_participante', 'evento_adicionar_equipamento',
   'evento_remover_participante', 'evento_remover_equipamento', 'evento_selecionar', 'evento_atual', 'evento_excluir',
   'papel_cadastrar', 'papel_consultar', 'papel_listar', 'papel_atualizar', 'papel_excluir',
   'pessoa_associar_papel', 'pessoa_remover_papel', 'acl_consultar', 'acl_conceder', 'acl_revogar'];
@@ -82,10 +82,11 @@ const respostasPadrao = {
   equipe_adicionar_integrante: { estado: 'integrante_adicionado' },
   equipe_remover_integrante: { estado: 'integrante_removido' },
   equipe_excluir: { estado: 'equipe_excluida' },
-  evento_listar: { estado: 'lido', eventos: ['culto'] },
+  evento_listar: { estado: 'lido', eventos: [{ id: 'culto', nome: 'Culto de domingo' }] },
   evento_consultar: { estado: 'lido', evento: EVENTO },
   evento_atual: { estado: 'selecao_necessaria', motivo: 'sem_selecao' },
   evento_criar: { estado: 'evento_criado' },
+  evento_atualizar: { estado: 'evento_atualizado' },
   evento_adicionar_participante: { estado: 'participante_adicionado' },
   evento_adicionar_equipamento: { estado: 'equipamento_adicionado' },
   evento_remover_participante: { estado: 'participante_removido' },
@@ -431,7 +432,7 @@ async function abrirEquipamentos(t, fronteira) {
 async function abrirEquipamento(t, fronteira) {
   const c = await abrirEquipamentos(t, fronteira);
   await c.teclas(SETA_BAIXO, ENTER);
-  await c.ver(/> Alterar nome e tipo/);
+  await c.ver(/> Alterar dados/);
   await pausa(30);
   return c;
 }
@@ -487,14 +488,14 @@ test('cadastro de equipamento escolhe a função de áudio, mostra erros por cam
   const c = await abrirEquipamentos(t, fronteira);
   await c.teclas(ENTER);
   await c.ver(/CADASTRAR EQUIPAMENTO/);
-  await c.teclas(...descer(5), ENTER);
+  await c.teclas(...descer(9), ENTER);
   await c.ver(/Identificador \*\s+_[\s\S]*?ERRO: Obrigatório\.[\s\S]*Função de áudio \*\s+< escolha >[\s\S]*?ERRO: Obrigatório\./);
   assert.deepEqual(fronteira.escritas(), [['equipamento_cadastrar', {}]]);
   await c.teclas('mic1', ENTER, 'microfone', ENTER, 'Voz 1', ENTER, 'xlr', ENTER, 'z', ESQUERDA);
   await c.ver(/Função de áudio \*\s+< ambas >/);
   await c.teclas(DIREITA, DIREITA);
   await c.ver(/Função de áudio \*\s+< saida >/);
-  await c.teclas(ENTER, ENTER);
+  await c.teclas(ENTER, ENTER, ENTER, ENTER, ENTER, ENTER);
   await c.ver(/Equipamento cadastrado\./);
   assert.deepEqual(fronteira.escritas().at(-1),
     ['equipamento_cadastrar', { id: 'mic1', tipo: 'microfone', nome: 'Voz 1', porta: 'xlr', 'funcao-audio': 'saida' }]);
@@ -507,7 +508,7 @@ test('recusa do cadastro de equipamento preserva o digitado e não repete o pedi
   const c = await abrirEquipamentos(t, fronteira);
   await c.teclas(ENTER);
   await c.ver(/CADASTRAR EQUIPAMENTO/);
-  await c.teclas('ui24r', ENTER, 'mesa', ENTER, 'Outra', ENTER, 'lan', ENTER, DIREITA, ENTER, ENTER);
+  await c.teclas('ui24r', ENTER, 'mesa', ENTER, 'Outra', ENTER, 'lan', ENTER, DIREITA, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER);
   await c.ver(/Recusado: ID já cadastrado: ui24r/);
   assert.match(c.tela(), /Identificador \*\s+ui24r[\s\S]*Nome \*\s+Outra/);
   assert.equal(fronteira.escritas().length, 1);
@@ -519,14 +520,14 @@ test('alteração do equipamento e da porta envia os identificadores fixos e Esc
   await c.teclas(ENTER);
   await c.ver(/ALTERAR EQUIPAMENTO[\s\S]*Identificador\s+ui24r[\s\S]*Nome\s+Mesa_/);
   await c.teclas('x', ESC);
-  await c.ver(/> Alterar nome e tipo/);
+  await c.ver(/> Alterar dados/);
   assert.deepEqual(fronteira.escritas(), []);
   await c.teclas(ENTER);
   await c.ver(/Nome\s+Mesa_/);
-  await c.teclas(' A', ENTER, '_digital', ENTER, ENTER);
+  await c.teclas(' A', ENTER, '_digital', ENTER, ENTER, ENTER, ENTER, ENTER, ENTER);
   await c.ver(/Equipamento alterado\./);
   assert.deepEqual(fronteira.escritas().at(-1), ['equipamento_atualizar', { id: 'ui24r', nome: 'Mesa A', tipo: 'mesa_digital' }]);
-  await c.ver(/> Alterar nome e tipo/);
+  await c.ver(/> Alterar dados/);
   await pausa(30);
   await c.teclas(SETA_BAIXO, ENTER);
   await c.ver(/ALTERAR PORTA[\s\S]*Código da porta\s+lan[\s\S]*Função de áudio\s+< ambas >/);
@@ -784,9 +785,9 @@ test('eventos: vazio, falha, negação e recusa têm mensagens diferentes e não
   resposta = { estado: 'lido', eventos: [] };
   await c.ir(/\+ Cadastrar evento/, 'r');
   await c.ir(/CADASTRAR EVENTO/, ENTER);
-  await c.ir(/Recusado: ID já cadastrado: culto/, 'culto', ENTER, ENTER, ENTER, ENTER);
+  await c.ir(/Recusado: ID já cadastrado: culto/, 'culto', ENTER, 'Culto', ENTER, ENTER, ENTER, ENTER);
   assert.match(c.tela(), /Identificador(?: \*)?\s+culto/);
-  assert.deepEqual(fronteira.escritas(), [['evento_criar', { id: 'culto' }]]);
+  assert.deepEqual(fronteira.escritas(), [['evento_criar', { id: 'culto', nome: 'Culto' }]]);
   await c.ir(/Cadastrar evento/, ESC);
   await c.ir(/EQUIPES E EVENTOS/, ESC);
   await c.ir(/EVENTO ATUAL[\s\S]*Não foi possível consultar\. Falha na consulta/, SETA_BAIXO, SETA_BAIXO, ENTER);
@@ -890,7 +891,7 @@ test('eventos pela fronteira real: a CLI vê o efeito e a revisão antiga da eta
   const fronteira = fronteiraReal(banco, 'admin');
   const enviar = async (id, parametros) => (await fronteira.despachar(id, parametros)).estado;
   assert.equal(await enviar('evento_atual'), 'selecao_necessaria');
-  assert.equal(await enviar('evento_criar', { id: 'culto' }), 'evento_criado');
+  assert.equal(await enviar('evento_criar', { id: 'culto', nome: 'Culto' }), 'evento_criado');
   assert.equal(await enviar('equipe_criar', { id: 'louvor', codigo: 'lv', nome: 'Louvor' }), 'equipe_criada');
   const { revisao } = await fronteira.despachar('evento_etapa_listar', { evento: 'culto' });
   const etapa = { evento: 'culto', id: 'coral', nome: 'Coral', encarnacao: revisao.encarnacao, revisao: revisao.contador };
@@ -1062,7 +1063,7 @@ test('acessos pela fronteira real: a CLI vê a concessão e a revisão antiga co
   assert.equal(await enviar('papel_cadastrar', { id: 'baixo', codigo: 'bx', nome: 'Baixo' }), 'papel_cadastrado');
   assert.equal(await enviar('equipamento_cadastrar',
     { id: 'ui24r', tipo: 'mesa', nome: 'Mesa', porta: 'aux', 'funcao-audio': 'saida' }), 'equipamento_cadastrado');
-  assert.equal(await enviar('evento_criar', { id: 'culto' }), 'evento_criado');
+  assert.equal(await enviar('evento_criar', { id: 'culto', nome: 'Culto' }), 'evento_criado');
   assert.equal(await enviar('evento_adicionar_equipamento', { id: 'culto', equipamento: 'ui24r' }), 'equipamento_adicionado');
   assert.equal(await enviar('evento_selecionar', { id: 'culto' }), 'evento_selecionado');
   assert.deepEqual(await fronteira.despachar('acl_consultar', { papel: 'baixo' }),
@@ -1099,4 +1100,39 @@ test('o terminal encerra com Ctrl+C na área de acessos e devolve o modo de entr
   fluxos.stdin.digitar(CTRL_C);
   assert.equal(await execucao, 0);
   assert.equal(modos.at(-1), false);
+});
+
+test('evento: a lista e o detalhe mostram o nome, e a alteração envia o ID fixo com o novo nome', async (t) => {
+  const fronteira = fronteiraSimulada({ evento_consultar: { estado: 'lido', evento: { ...EVENTO, nome: 'Culto' } } });
+  const c = await abrirAreaEventos(t, fronteira);
+  await c.ir(/Culto de domingo\s+culto/, SETA_BAIXO, ENTER);
+  await c.ir(/Nome\s+Culto[\s\S]*Alterar nome/, SETA_BAIXO, ENTER);
+  await c.ir(/ALTERAR EVENTO[\s\S]*Identificador\s+culto[\s\S]*Nome \*\s+Culto_/, ...descer(4), ENTER);
+  await c.ir(/Evento alterado\./, ' de Natal', ENTER, ENTER);
+  assert.deepEqual(fronteira.escritas(), [['evento_atualizar', { id: 'culto', nome: 'Culto de Natal' }]]);
+});
+
+test('equipamento: o detalhe mostra os atributos descritivos e a alteração parte dos valores lidos', async (t) => {
+  const fronteira = fronteiraSimulada({ equipamento_consultar: { estado: 'lido', equipamento: {
+    id: 'ui24r', nome: 'Mesa', tipo: 'mesa', cor: 'azul', conexao: 'sem_fio', modelo: 'SM58', fabricante: 'Shure', portas: [PORTA] } } });
+  const c = await abrirEquipamento(t, fronteira);
+  assert.match(c.tela(), /Cor\s+azul[\s\S]*Conexão\s+sem_fio[\s\S]*Modelo\s+SM58[\s\S]*Fabricante\s+Shure/);
+  await c.teclas(ENTER);
+  await c.ver(/ALTERAR EQUIPAMENTO[\s\S]*Cor\s+azul[\s\S]*Conexão\s+< sem_fio >/);
+  await c.teclas(...descer(3), DIREITA, ...descer(3), ENTER);
+  await c.ver(/Equipamento alterado\./);
+  assert.deepEqual(fronteira.escritas(), [['equipamento_atualizar',
+    { id: 'ui24r', nome: 'Mesa', tipo: 'mesa', cor: 'azul', conexao: 'com_fio', modelo: 'SM58', fabricante: 'Shure' }]]);
+});
+
+test('evento: a busca encontra pelo nome, sem acentos nem caixa, sem novo pedido', async (t) => {
+  const fronteira = fronteiraSimulada({ evento_listar: { estado: 'lido', eventos: [
+    { id: 'culto', nome: 'Culto de domingo' }, { id: 'pascoa', nome: 'Celebração de Páscoa' }] } });
+  const c = await abrirAreaEventos(t, fronteira);
+  await c.ir(/Celebração de Páscoa\s+pascoa/, SETA_BAIXO, ENTER);
+  const antes = fronteira.pedidos.length;
+  await c.ir(/Buscar: celebracao_/, '/', 'celebracao');
+  assert.match(c.tela(), /Celebração de Páscoa/);
+  assert.doesNotMatch(c.tela(), /Culto de domingo/);
+  assert.equal(fronteira.pedidos.length, antes);
 });

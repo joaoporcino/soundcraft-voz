@@ -1,6 +1,9 @@
 import { criarPapel } from "../dominio/pessoas/papel.js";
 import { criarPessoa, adicionarOpcaoEquipamento, adicionarOpcaoPapel } from "../dominio/pessoas/pessoa.js";
 import { adicionarIntegrante, criarEquipe, substituirPapeisHabituais } from "../dominio/pessoas/equipe.js";
+import {
+  ATRIBUTOS_DESCRITIVOS, atributosDescritivosGravados, validarAtributosDescritivos,
+} from "../dominio/equipamentos/atributos-descritivos.js";
 import { criarPortaEmbutida, localizarPorta } from "../dominio/equipamentos/porta-embutida.js";
 import { validarFuncaoAudio } from "../dominio/equipamentos/funcao-audio.js";
 import { validarTextoNaoVazio } from "../dominio/pessoas/validacao.js";
@@ -36,10 +39,12 @@ function portaPublica({ codigo, id, nome, funcaoAudio }) {
   return porta;
 }
 
-export function equipamentoPublico(equipamento) {
+/** Marca e modelo da mesa pertencem ao levantamento; os atributos descritivos são dos demais equipamentos. */
+export function equipamentoPublico(equipamento, mesa) {
   if (!equipamento) return undefined;
   const { id, tipo, nome, modelo, portas = [] } = equipamento;
-  return { id, tipo, nome: nome ?? modelo, portas: portas.map(portaPublica) };
+  return { id, tipo, nome: nome ?? modelo, ...(equipamento === mesa ? {} : atributosDescritivosGravados(equipamento)),
+    portas: portas.map(portaPublica) };
 }
 
 export function criarCadastrosJson(ler, alterar) {
@@ -148,15 +153,17 @@ export function criarCadastrosJson(ler, alterar) {
   };
 
   const equipamentos = {
-    cadastrarEquipamento: ({ id, tipo, nome, portas }) => alterar((_banco, documento) => {
+    cadastrarEquipamento: ({ id, tipo, nome, portas, ...atributos }) => alterar((_banco, documento) => {
       const item = { id: validarTextoNaoVazio(id, "id"), tipo: validarTextoNaoVazio(tipo, "tipo"),
-        nome: validarTextoNaoVazio(nome, "nome"), portas: portas.map(criarPortaEmbutida) };
+        nome: validarTextoNaoVazio(nome, "nome"), ...validarAtributosDescritivos(atributos),
+        portas: portas.map(criarPortaEmbutida) };
       localizarPorta(item, item.portas[0]?.codigo);
       if (buscar(catalogoEquipamentos(documento), item.id)) throw new RangeError(`ID já cadastrado: ${item.id}`);
       documento.equipamentos.push({ ...item, portas: item.portas.map((porta) => ({ id: porta.codigo, ...porta })) });
       return item;
     }),
-    consultarEquipamento: (id) => ler((_banco, documento) => equipamentoPublico(buscar(catalogoEquipamentos(documento), id))),
+    consultarEquipamento: (id) => ler((_banco, documento) =>
+      equipamentoPublico(buscar(catalogoEquipamentos(documento), id), documento.mesa)),
     listarEquipamentos: ({ incluirInativos = false } = {}) => ler((banco, documento) =>
       ordenar(catalogoEquipamentos(documento)).map(({ id, nome, modelo, tipo }) => ({
         id, tipo, nome: nome ?? modelo, ativo: !banco.equipamentosInativos.includes(id),
@@ -166,8 +173,13 @@ export function criarCadastrosJson(ler, alterar) {
     reativarEquipamento: (id) => atividade("equipamentos", "equipamentosInativos", id, true),
     atualizarEquipamento: (id, dados) => alterar((_banco, documento) => {
       const item = exigir(catalogoEquipamentos(documento), id, "equipamento");
-      for (const [campo, valor] of Object.entries(dados)) item[campo] = validarTextoNaoVazio(valor, campo);
-      return equipamentoPublico(item);
+      const atributos = validarAtributosDescritivos(dados);
+      if (item === documento.mesa && Object.keys(atributos).length) throw new RangeError("atributo_da_instalacao");
+      for (const [campo, valor] of Object.entries(dados)) {
+        if (!ATRIBUTOS_DESCRITIVOS.includes(campo)) item[campo] = validarTextoNaoVazio(valor, campo);
+      }
+      Object.assign(item, atributos);
+      return equipamentoPublico(item, documento.mesa);
     }),
     atualizarPorta: (id, codigo, { nome, funcaoAudio }) => alterar((_banco, documento) => {
       const item = exigir(catalogoEquipamentos(documento), id, "equipamento");
@@ -175,7 +187,7 @@ export function criarCadastrosJson(ler, alterar) {
       if (!porta) throw new ReferenceError("porta não encontrada");
       if (nome !== undefined) porta.nome = validarTextoNaoVazio(nome, "nome");
       if (funcaoAudio !== undefined) porta.funcaoAudio = validarFuncaoAudio(funcaoAudio);
-      return equipamentoPublico(item);
+      return equipamentoPublico(item, documento.mesa);
     }),
   };
 

@@ -2,6 +2,7 @@ import { validarRegra } from "../acesso/regras-acl.js";
 import { criarPapel } from "../pessoas/papel.js";
 import { criarPessoa } from "../pessoas/pessoa.js";
 import { criarEquipe } from "../pessoas/equipe.js";
+import { exigirNomeEventoUnico } from "../eventos/nome-evento.js";
 import { criarParticipanteEvento } from "../eventos/participante-evento.js";
 import { substituirUsosEquipamentoEvento } from "../eventos/uso-equipamento-evento.js";
 import { normalizarRotasPatch } from "../mesa/patch-mesa.js";
@@ -32,6 +33,13 @@ function referencias(valores, indice) {
   if (!Array.isArray(valores) || !valores.every((id) => indice.has(id))) throw new ReferenceError("referência inválida");
 }
 
+/** Evento gravado antes do nome segue válido; nome presente precisa ser válido e único. */
+function conferirNomes(eventos) {
+  eventos.forEach((evento, indice) => {
+    if (evento.nome !== undefined) exigirNomeEventoUnico(evento.nome, eventos.slice(0, indice));
+  });
+}
+
 function eventoValido(evento, banco, pessoas, papeis, equipamentos) {
   const { id, revisao, participantes, etapas, usosEquipamento } = evento;
   if (!positivo(revisao?.encarnacao) || revisao.encarnacao > banco.ultimaEncarnacao || !natural(revisao.contador)) return false;
@@ -58,6 +66,7 @@ export function cadastrosLocaisInvalidos(banco, equipamentos) {
     const pessoas = ids(banco.pessoas);
     const papeis = ids(banco.papeis);
     const eventos = ids(banco.eventos);
+    conferirNomes(banco.eventos);
     if (banco.ultimoEvento !== null && !eventos.has(banco.ultimoEvento)) return true;
     referencias(banco.pessoasInativas, pessoas);
     referencias(banco.equipamentosInativos, equipamentos);

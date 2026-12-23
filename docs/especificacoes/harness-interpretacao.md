@@ -392,8 +392,8 @@ Cada operação exposta declara `exposicao.harness` com `escopo: "cadastro"`, `e
 
 | Onda | Operações | Observações |
 | --- | --- | --- |
-| 1: o pedido do usuário | `pessoa_cadastrar`, `equipamento_cadastrar`, `vinculo_entrada_definir`, `evento_criar`, `evento_adicionar_participante`, `evento_adicionar_equipamento`, `evento_selecionar` | `tipo` do equipamento é escolha entre os tipos do cadastro e a lista inicial (microfone, instrumento, fone, mesa). Porta e função de áudio são locais para microfone e instrumento. O evento não tem nome: o `id` é derivado do trecho dito. |
-| 2: manutenção | `pessoa_atualizar`, `pessoa_inativar`, `pessoa_reativar`, `pessoa_associar_papel`, `pessoa_remover_papel`, `pessoa_associar_equipamento`, `pessoa_remover_equipamento`, `equipamento_atualizar`, `equipamento_atualizar_porta`, `equipamento_inativar`, `equipamento_reativar`, `vinculo_entrada_remover`, `papel_cadastrar`, `papel_atualizar`, `equipe_criar`, `equipe_atualizar`, `equipe_adicionar_integrante`, `equipe_remover_integrante`, `evento_remover_participante`, `evento_remover_equipamento`, `evento_etapa_criar`, `evento_etapa_renomear` | Mesmas regras da CLI, incluindo a proteção do papel administrador e do último administrador. |
+| 1: o pedido do usuário | `pessoa_cadastrar`, `equipamento_cadastrar`, `vinculo_entrada_definir`, `evento_criar`, `evento_adicionar_participante`, `evento_adicionar_equipamento`, `evento_selecionar` | `tipo` do equipamento é escolha entre os tipos do cadastro e a lista inicial (microfone, instrumento, fone, mesa). Porta e função de áudio são locais para microfone e instrumento. O [nome do evento](dominio/eventos/evento.md#nome-do-evento) é o trecho dito, e o `id` é derivado dele. |
+| 2: manutenção | `pessoa_atualizar`, `pessoa_inativar`, `pessoa_reativar`, `pessoa_associar_papel`, `pessoa_remover_papel`, `pessoa_associar_equipamento`, `pessoa_remover_equipamento`, `equipamento_atualizar`, `equipamento_atualizar_porta`, `equipamento_inativar`, `equipamento_reativar`, `vinculo_entrada_remover`, `papel_cadastrar`, `papel_atualizar`, `evento_atualizar`, `equipe_criar`, `equipe_atualizar`, `equipe_adicionar_integrante`, `equipe_remover_integrante`, `evento_remover_participante`, `evento_remover_equipamento`, `evento_etapa_criar`, `evento_etapa_renomear` | Mesmas regras da CLI, incluindo a proteção do papel administrador e do último administrador. |
 | 3: depois da PU-35 | `papel_excluir`, `equipe_excluir`, `evento_excluir`, `evento_etapa_excluir`, `acl_conceder`, `acl_revogar` | Exclusão não tem volta, e um erro de transcrição troca o alvo. A ACL exige administrador do evento e continua recusando o papel administrador. |
 | Quando houver canal de resposta | `*_consultar`, `*_listar`, `evento_atual`, `patch_mesa_consultar`, `conexao_mesa_consultar`, `vinculo_entrada_consultar`, `acl_consultar`, consulta ao histórico | Sem resposta audível, a consulta não entrega nada a quem falou. Os candidatos das outras operações são consultados localmente, fora do catálogo. |
 
@@ -451,11 +451,15 @@ Plano esperado, nesta ordem:
 
 O que o cenário exige e ainda não existe:
 
-- **Equipamento citado por descrição.** O equipamento tem hoje só `tipo`, `nome` e `portas`, sem cor nem indicação de com ou sem fio. É preciso acrescentar atributos descritivos ao cadastro ou o Jev escolher entre os cadastrados pela descrição contida no nome.
-- **Evento citado por equipe ou nome.** O evento tem hoje só o ID e a escala. "Cantata de natal" vira o ID, e "o culto da equipe do Felipe" precisa de candidatos que descrevam cada evento pela equipe ou pelos participantes.
+- **Equipe do evento.** "O culto da equipe do Felipe" precisa de candidatos que descrevam cada evento pela equipe ou pelos participantes. A associação entre evento e equipe segue indefinida (PU-42).
 - **Canal da medusa.** Passa por equipamento de conexão e vale a cadeia do [vínculo de entrada](dominio/instalacao/vinculo-entrada.md#identidade). O vínculo grava a entrada física da mesa, e falta definir como o canal 7 da medusa chega a essa entrada.
 - **Perfis no evento novo.** Os papéis só dão acesso com as concessões aplicadas ao evento, e o papel de operador de mesa (administrador) é hoje reservado ao instalador (PU-37).
 - **Plano longo.** O pedido pede da ordem de 10 a 15 ações (PU-30).
+
+Lacunas já resolvidas no cadastro, ainda sem exposição ao harness:
+
+- **Equipamento citado por descrição.** O cadastro tem os [atributos descritivos](dominio/equipamentos/equipamento.md#atributos-descritivos) opcionais `cor`, `conexao`, `modelo` e `fabricante`, como em "o microfone azul sem fio".
+- **Evento citado por nome.** O evento tem [nome](dominio/eventos/evento.md#nome-do-evento) obrigatório e único, como "Cantata de Natal".
 
 Continuam abertos: o operador não informado e a ativação sem operador (PU-37), a falha no meio do plano (PU-39) e um calendário de eventos (PU-32).
 

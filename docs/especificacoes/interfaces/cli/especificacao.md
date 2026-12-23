@@ -77,6 +77,8 @@ O operador local configurado usa `evento atual` para a [recuperação do último
 
 O operador local configurado pode usar `evento etapa listar`, `consultar`, `criar`, `renomear` e `excluir` para o [cadastro de etapas](../../dominio/eventos/etapa.md#cadastro-local-da-etapa). O comando `evento etapa simular-troca` exige o papel administrador no evento informado e exercita a ativação com um cenário fictício.
 
+`evento criar` exige `--nome`, e `evento atualizar --id ID --nome NOME` define ou troca o [nome do evento](../../dominio/eventos/evento.md#nome-do-evento). `evento listar` devolve identificador e nome. `equipamento cadastrar` e `equipamento atualizar` aceitam os [atributos descritivos](../../dominio/equipamentos/equipamento.md#atributos-descritivos) `--cor`, `--conexao`, `--modelo` e `--fabricante`.
+
 Os grupos de gestão e de ACL usam o [adapter JSON da instalação](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json), incluindo eventos, participantes, usos de equipamento e etapas.
 
 O operador local também pode editar a [topologia JSON da instalação](../../aplicacao/cadastro-instalacao.md#edições-pontuais-pelo-operador) com `instalacao porta atualizar`, `instalacao fonte atualizar-canais` e `instalacao retorno atualizar`.
