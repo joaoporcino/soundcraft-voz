@@ -1,11 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { mkdtemp, rm, rmdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { LIMITE_TRAVAMENTO_MS } from "../fixtures/limite-travamento.js";
 import { criarCliCatalogo } from "../../src/interfaces/cli-catalogo.js";
 import { DespachanteOperacoes } from "../../src/interfaces/dispatch-operacoes.js";
+
+/** Espera o processo sair; `sinal` o encerra se o teste for interrompido. */
+function executarNode(argumentos, sinal) {
+  return new Promise((resolver) => {
+    execFile(process.execPath, argumentos, { encoding: "utf8", signal: sinal }, (erro, stdout, stderr) => {
+      resolver({ status: erro ? erro.code : 0, stdout, stderr });
+    });
+  });
+}
 
 const consulta = {
   id: "consulta",
@@ -118,28 +128,26 @@ test("rejeita catálogo inválido antes de produzir ajuda ou aceitar execução"
   assert.throws(() => criar([alterarParametros({ ...ajuste.parametros[0], tipo: "objeto" })]), /Parâmetro/);
 });
 
-test("o executável do piloto lista os comandos e mostra ajuda sem configuração nem subprocesso", () => {
-  const executar = (...args) => spawnSync(process.execPath, ["src/interfaces/cli-leitura.js", ...args], {
-    encoding: "utf8", timeout: 5000,
-  });
-  const raiz = executar("--help");
+test("o executável do piloto lista os comandos e mostra ajuda sem configuração nem subprocesso", { timeout: LIMITE_TRAVAMENTO_MS }, async (t) => {
+  const executar = (...args) => executarNode(["src/interfaces/cli-leitura.js", ...args], t.signal);
+  const raiz = await executar("--help");
   assert.equal(raiz.status, 0, raiz.stderr);
   for (const comando of [
     "observar", "validar-config", "simular-ajuste", "simular-sessao", "controlar-retorno", "testar-jev-retorno",
   ]) {
     assert.ok(raiz.stdout.includes(comando));
   }
-  const controle = executar("controlar-retorno", "-h");
+  const controle = await executar("controlar-retorno", "-h");
   assert.equal(controle.status, 0, controle.stderr);
   assert.match(controle.stdout, /--config.+obrigatório/);
   assert.match(controle.stdout, /--prazo-ms.+faixa 250 a 60000/);
-  const errado = executar("controlar-retorno", "--texto", "--prazo-ms", "-100");
+  const errado = await executar("controlar-retorno", "--texto", "--prazo-ms", "-100");
   assert.equal(errado.status, 2, errado.stderr);
   assert.equal(errado.stdout, "");
   assert.match(errado.stderr, /Valor inválido para --prazo-ms/);
 });
 
-test("validar-config roda sem acesso à rede e publica só os pares e travas de controle", async (t) => {
+test("validar-config roda sem acesso à rede e publica só os pares e travas de controle", { timeout: LIMITE_TRAVAMENTO_MS }, async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "soundcraft-config-"));
   const arquivo = join(dir, "cenario.json");
   t.after(async () => {
@@ -151,9 +159,9 @@ test("validar-config roda sem acesso à rede e publica só os pares e travas de 
     Socket.prototype.connect = () => process.exit(97);
     globalThis.WebSocket = class { constructor() { process.exit(97); } };
   `);
-  const executar = (...args) => spawnSync(process.execPath, [
+  const executar = (...args) => executarNode([
     "--import", `data:text/javascript,${bloquearRede}`, "src/interfaces/cli-leitura.js", "validar-config", ...args,
-  ], { encoding: "utf8", timeout: 5000 });
+  ], t.signal);
   const conteudoPrivado = "conteudo-sentinela-ficticio";
   const config = {
     mesa: { endereco: `${conteudoPrivado}.invalid`, biblioteca: "fork-fixado" },
@@ -164,21 +172,21 @@ test("validar-config roda sem acesso à rede e publica só os pares e travas de 
   };
 
   const args = ["--config", arquivo];
-  const ajuda = executar("--help");
+  const ajuda = await executar("--help");
   assert.equal(ajuda.status, 0, ajuda.stderr);
   assert.match(ajuda.stdout, /--config.+obrigatório/);
   assert.match(ajuda.stdout, /--json/);
-  const semArquivo = executar("--json");
+  const semArquivo = await executar("--json");
   assert.equal(semArquivo.status, 2, semArquivo.stderr);
   assert.equal(semArquivo.stdout, "");
   assert.match(semArquivo.stderr, /--config/);
-  const ilegivel = executar(...args, "--json");
+  const ilegivel = await executar(...args, "--json");
   assert.equal(ilegivel.status, 1, ilegivel.stderr);
   assert.equal(ilegivel.stderr, "");
   assert.deepEqual(JSON.parse(ilegivel.stdout), { estado: "arquivo_ilegivel" });
 
   await writeFile(arquivo, JSON.stringify(config));
-  const legivel = executar(...args);
+  const legivel = await executar(...args);
   assert.equal(legivel.status, 0, legivel.stderr);
   assert.equal(legivel.stderr, "");
   assert.match(legivel.stdout, /pessoa: 'ana'[\s\S]*canal: 4, aux: 3/);
@@ -186,7 +194,7 @@ test("validar-config roda sem acesso à rede e publica só os pares e travas de 
   assert.match(legivel.stdout, /teto: 60, passo_maximo: 10, comandos_por_minuto: 4/);
   assert.ok(!legivel.stdout.includes(conteudoPrivado));
 
-  const json = executar(...args, "--json");
+  const json = await executar(...args, "--json");
   assert.equal(json.status, 0, json.stderr);
   assert.equal(json.stderr, "");
   assert.deepEqual(JSON.parse(json.stdout), {
@@ -200,7 +208,7 @@ test("validar-config roda sem acesso à rede e publica só os pares e travas de 
 
   async function recusar(conteudo, esperado) {
     await writeFile(arquivo, conteudo);
-    const resultado = executar(...args, "--json");
+    const resultado = await executar(...args, "--json");
     assert.equal(resultado.status, 1, resultado.stderr);
     assert.equal(resultado.stderr, "");
     assert.deepEqual(JSON.parse(resultado.stdout), esperado);
@@ -215,7 +223,7 @@ test("validar-config roda sem acesso à rede e publica só os pares e travas de 
   await recusar(JSON.stringify({ ...config, mesa: { ...config.mesa, biblioteca: "7.0.3" } }), {
     estado: "biblioteca_incompativel", campo: "mesa.biblioteca",
   });
-  const erroLegivel = executar(...args);
+  const erroLegivel = await executar(...args);
   assert.equal(erroLegivel.status, 1, erroLegivel.stderr);
   assert.match(erroLegivel.stdout, /biblioteca_incompativel.+mesa\.biblioteca/);
 });
