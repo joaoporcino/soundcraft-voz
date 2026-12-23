@@ -7,7 +7,7 @@ links_referencia: ["../arquitetura.md", "../plano-de-execucao.md", "dominio/even
 ---
 ## Situação atual
 
-- Entregas: VOZ-LOOP-HARNESS, HARNESS-PREFLIGHT, HARNESS-SEMANTICA, HARNESS-FILA, HARNESS-RETRATO, LLM-PORTA, LLM-PROVEDOR-REAL, HARNESS-AVALIACAO, HARNESS-PROPOSTA-MUTE, RETORNO-TEXTO-ACL, JEV-CHOICE-ACOES, PILOTO-REGISTRO, INTERFACE-DISPATCH, EXECUTOR-MUTE-ENVIO, MESA-FADER-ENVIO-SIMULADO, INTERFACE-CLI
+- Entregas: VOZ-LOOP-HARNESS, VOZ-CADASTROS, VOZ-EVENTO-PADRAO, HARNESS-PREFLIGHT, HARNESS-SEMANTICA, HARNESS-FILA, HARNESS-RETRATO, LLM-PORTA, LLM-PROVEDOR-REAL, HARNESS-AVALIACAO, HARNESS-PROPOSTA-MUTE, RETORNO-TEXTO-ACL, JEV-CHOICE-ACOES, PILOTO-REGISTRO, INTERFACE-DISPATCH, EXECUTOR-MUTE-ENVIO, MESA-FADER-ENVIO-SIMULADO, INTERFACE-CLI
 
 # Harness comum de interpretação
 
@@ -29,6 +29,9 @@ O catálogo `harness.v1` é a projeção dos registros da aplicação expostos a
 O encerramento do loop depende do julgamento semântico do Jev sobre o plano atual. A checagem local de progresso usa ações tipadas e as posições aceitas. Uma proposta idêntica a ação já planejada, sem evidência que permita distinguir nova ocorrência, encerra por dúvida. A verificação de argumentos e autorização pertence ao contrato da operação e continua obrigatória. No recorte de ajuste absoluto, obter a observação da mesa na sessão de controle antes do efeito.
 
 ### Primeiro cenário de avaliação
+
+O pedido longo, com vários cadastros num só plano, tem como referência o [evento novo por voz](#cenário-de-referência-evento-novo-por-voz).
+
 
 No pedido fictício “Coloca a Ana em 55 e o violão em 48 no meu retorno”, a proposta esperada tem dois itens em ordem, ambos com `nivel_envio`. O primeiro associa a fonte Ana a 55 e o segundo associa violão a 48. A aplicação resolve o AUX do músico pela sessão. O Jev precisa interpretar o verbo implícito no segundo item e indicar `fim` depois dos dois. Quando a interpretação não identifica um trecho literal distinto, o primeiro recorte pode guardar o pedido integral em `trecho` como referência da solicitação.
 
@@ -59,6 +62,8 @@ A composição local `criarRetratoEventoPersistido` usa o banco injetado: `fonte
 O [ajuste por texto com concessões](aplicacao/retorno-texto-acl.md) usa a mesma estrutura de retrato `harness.v1`. O escopo é o conjunto de fontes elegíveis da única operação de nível no retorno associado ao músico. A composição avalia todo esse conjunto antes de marcar `completa_no_escopo`. O retrato local carrega referências opacas e a revisão do cadastro e da política. A projeção para o Jev usa apenas rótulos compartilháveis das fontes elegíveis e as opções necessárias para interpretar o texto. A sessão de controle obtém as observações da mesa antes do efeito.
 
 O recorte usa `nivel_envio` publicado na composição da aplicação. A [operação compartilhada](aplicacao/retorno-texto-acl.md#operação-compartilhada) define como a referência escolhida pelo Jev vira o mesmo parâmetro de canal usado pela CLI.
+
+Canais enviados ao Jev no contexto do retorno: a regra de canal em uso ainda não está decidida. A proposta, com três opções (flag manual, cálculo pelo cadastro ou meio-termo), está registrada em [PU-31](../suas-pendencias.md) e no [contrato de vínculo de entrada](dominio/instalacao/vinculo-entrada.md).
 
 ### Fronteira experimental comum de provedor
 
@@ -187,7 +192,7 @@ A fixture usa frases e retratos fictícios, com o catálogo derivado dos registr
 
 - A voz do piloto usa o mesmo fluxo do texto: JSON estruturado enviado ao Jev, [loop](#loop-de-interpretação-com-jev) que escolhe a operação do catálogo `harness.v1` e depois resolve os argumentos de cada ação, `fim` e `duvida`, e executor que revalida a ACL.
 - As operações são simples e genéricas. Uma mesma operação serve para auxiliar e master e para as duas direções.
-- A aplicação [identifica quem fala](dominio/acesso/gestao-acesso.md#identidade-na-voz) pelo vínculo da entrada de áudio com a pessoa.
+- A aplicação [identifica quem fala](dominio/acesso/gestao-acesso.md#identidade-na-voz) pelo vínculo da entrada de áudio com a pessoa. Sem evento definido, vale o [evento padrão](dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido), em que todos os canais têm o perfil de operador de mesa, e a projeção traz a mesa inteira, a master e os cadastros.
 - O contexto enviado mostra só o que a ACL concede à pessoa. O escopo é configuração da ACL, sem regra fixa por perfil no código.
 - **Só o perfil de operador de mesa mexe na master.** A regra é configurada na ACL. Para os outros perfis, a master fica fora do contexto enviado ao Jev e o executor recusa qualquer pedido que a envolva.
 
@@ -199,7 +204,7 @@ A voz em uso segue o [catálogo da pessoa](aplicacao/piloto-voz-retorno.md#catá
 | --- | --- | --- | --- |
 | 1. Áudio | Fonte de captura | Trecho de uma via, com geração do mapeamento. | Via sem vínculo, descontinuidade, silêncio ou geração antiga. |
 | 2. Transcrição | Porta de transcrição local | Texto do trecho. O áudio fica local. | Falha, silêncio ou cancelamento. |
-| 3. Identidade | Aplicação | Via → vínculo da entrada → pessoa → papéis no evento. | Vínculo ausente ou ambíguo, pessoa fora do evento. |
+| 3. Identidade | Aplicação | Via → vínculo da entrada → pessoa → papéis no evento. | Vínculo ausente ou ambíguo, pessoa fora do evento. No evento padrão, o canal basta. |
 | 4. Retrato e projeção | Aplicação monta, harness projeta | Retrato `harness.v1` com `origem_voz` e [projeção pela ACL](#contexto-projetado-pela-acl). | Nada concedido, retrato parcial, revisão alterada ou excesso de limite: nenhuma chamada. |
 | 5. Loop com o Jev | Planejador do harness e adapter Jev | Operação, depois argumentos, até `fim`. | `duvida`, resposta inválida, prazo, limite, repetição ou falta de autorização de envio. |
 | 6. Plano | Harness | Ações tipadas com referências locais. | Opção fora da tabela enviada. |
@@ -331,13 +336,123 @@ A filtragem da projeção não substitui a revalidação: o executor avalia cada
 
 | Invariante | Onde vive | Sucesso e recusa a demonstrar |
 | --- | --- | --- |
-| Quem fala vem do vínculo da entrada. | Aplicação, antes da transcrição chegar ao provedor. | Via vinculada usa os papéis da pessoa. Via sem vínculo ou troca de geração não gera chamada nem escrita. |
+| Quem fala vem do vínculo da entrada, fora do evento padrão. | Aplicação, antes da transcrição chegar ao provedor. | Via vinculada usa os papéis da pessoa. Via sem vínculo ou troca de geração não gera chamada nem escrita. |
 | Contexto limitado pela ACL. | Projeção. | Músico vê o próprio AUX. Nenhum rótulo ou ID não concedido aparece no corpo HTTP. |
 | Master só com concessão de canal. | ACL, aplicada pela projeção e pelo executor. | Operador ajusta a master. Dirigente e músico não a veem, e uma resposta forjada com ela termina em `negado` sem escrita. |
 | Argumentos só das tabelas enviadas. | Adapter e preflight. | Par permitido vira ação. Par fora de `permitidos` descarta o plano. |
 | Plano inteiro antes do primeiro efeito. | Laço, preflight e fila. | Duas ações executam em ordem. `duvida` na segunda não escreve a primeira. |
 | Variação limitada. | Caso de uso do ajuste. | Passo configurado aplicado sobre o nível observado. Acima do passo máximo ou do teto, recusa. |
 | Uma emissão por ação. | Sessão de controle. | Efeito observado. Entrega desconhecida para a fila sem reenvio e conserva os efeitos anteriores. |
+
+## Cadastros por voz
+
+**Pedido do usuário (23/12/2026):** o Jev deve fazer o que a CLI e o terminal fazem, como cadastrar pessoas e equipamentos, criar os vínculos e criar evento por voz. Contrato proposto, sem código. Usa o mesmo [loop](#loop-de-interpretação-com-jev), [catálogo comum](#fonte-dos-schemas-de-parâmetros) e executor dos ajustes de mesa. Entrega: VOZ-CADASTROS.
+
+Exemplo: "cadastra a Maria Souza, cadastra o microfone dela, um SM58, e põe na entrada 5" gera três ações em ordem: `pessoa_cadastrar`, `equipamento_cadastrar` e `vinculo_entrada_definir`.
+
+### Paridade do catálogo
+
+Cada operação exposta declara `exposicao.harness` com `escopo: "cadastro"`, `efeito: "cadastro"`, `capacidade` igual ao ID, `confirmacao: "politica_local"`, `revisao_exigida` quando a operação recebe revisão, e a origem de cada parâmetro. A permissão é `gestao_<id>` no escopo `{cadastro: <grupo>}`, e a das mesas segue as [operações genéricas](#operações-genéricas-do-catálogo-harnessv1). O [ator vem da entrada](dominio/acesso/gestao-acesso.md#acesso-às-operações-de-cadastro-pela-voz), nunca do operador local.
+
+| Origem do parâmetro | Quem produz | Exemplos |
+| --- | --- | --- |
+| `referencia` | Jev escolhe entre candidatos consultados localmente, com IDs opacos. | pessoa, equipamento, equipe, papel, evento, etapa, canal, saída. |
+| `trecho` | Jev escolhe um [trecho da transcrição](#valores-livres), copiado sem alteração. | nome de pessoa, equipamento, equipe, papel, etapa e evento. |
+| `fechado` | Jev escolhe entre enum, booleano ou inteiros enumerados, com `nao_informado`. | função de áudio, tipo de equipamento, entrada, canal, retorno digital. |
+| `local` | A aplicação preenche. O valor não vai ao provedor. | `id` e `codigo` novos, `mesa`, `porta` única, `revisao`, `encarnacao`, evento atual. |
+
+| Onda | Operações | Observações |
+| --- | --- | --- |
+| 1: o pedido do usuário | `pessoa_cadastrar`, `equipamento_cadastrar`, `vinculo_entrada_definir`, `evento_criar`, `evento_adicionar_participante`, `evento_adicionar_equipamento`, `evento_selecionar` | `tipo` do equipamento é escolha entre os tipos do cadastro e a lista inicial (microfone, instrumento, fone, mesa). Porta e função de áudio são locais para microfone e instrumento. O evento não tem nome: o `id` é derivado do trecho dito. |
+| 2: manutenção | `pessoa_atualizar`, `pessoa_inativar`, `pessoa_reativar`, `pessoa_associar_papel`, `pessoa_remover_papel`, `pessoa_associar_equipamento`, `pessoa_remover_equipamento`, `equipamento_atualizar`, `equipamento_atualizar_porta`, `equipamento_inativar`, `equipamento_reativar`, `vinculo_entrada_remover`, `papel_cadastrar`, `papel_atualizar`, `equipe_criar`, `equipe_atualizar`, `equipe_adicionar_integrante`, `equipe_remover_integrante`, `evento_remover_participante`, `evento_remover_equipamento`, `evento_etapa_criar`, `evento_etapa_renomear` | Mesmas regras da CLI, incluindo a proteção do papel administrador e do último administrador. |
+| 3: depois da PU-35 | `papel_excluir`, `equipe_excluir`, `evento_excluir`, `evento_etapa_excluir`, `acl_conceder`, `acl_revogar` | Exclusão não tem volta, e um erro de transcrição troca o alvo. A ACL exige administrador do evento e continua recusando o papel administrador. |
+| Quando houver canal de resposta | `*_consultar`, `*_listar`, `evento_atual`, `patch_mesa_consultar`, `conexao_mesa_consultar`, `vinculo_entrada_consultar`, `acl_consultar`, consulta ao histórico | Sem resposta audível, a consulta não entrega nada a quem falou. Os candidatos das outras operações são consultados localmente, fora do catálogo. |
+
+As operações de mesa da CLI ficam cobertas por `ajustar_nivel`, `definir_mute` e `desfazer_ajuste`. `nivel_envio` e `mute_contribuicoes_mesa`, hoje expostas, saem conforme as operações genéricas.
+
+Ficam fora da voz, por proposta sujeita à PU-35:
+
+| Fora | Motivo |
+| --- | --- |
+| Recuperação do administrador | É do instalador e não está no catálogo da CLI. Por voz seria autoconcessão. |
+| Concessões do papel administrador e permissões administrativas, de histórico e restauração | O catálogo já as recusa em qualquer interface. |
+| `conexao_mesa_salvar` | Endereço ditado desconecta a mesa e não há como conferir a grafia. |
+| Confirmação do patch observado | Exige revisar as diferenças na tela, na mesma sessão. |
+| Comandos do piloto: configuração, simulações, testes, comissionamento, sessões, transcrição de arquivo e troca de etapa simulada | Ferramentas de ensaio, com caminhos de arquivo e autorizações explícitas por invocação. |
+| Edição do levantamento (`instalacao registrar`, `porta`, `fonte` e `retorno`) e `ensaio`/`retorno escolher` | Levantamento por arquivo e cadastro provisório do piloto. O vínculo de entrada e os cadastros comuns cobrem o uso por voz. |
+
+### Valores livres
+
+O Jev não tem tipo de pergunta de texto livre nem de extração. Os [tipos disponíveis](https://docs.typesafe.ai/primitives.md) são Choice, Score, Noul e Box, todos limitados às opções enviadas, e a documentação afirma que o [Jev não é treinado para gerar texto](https://docs.typesafe.ai/model-jaggedness.md). O caminho documentado pelo fornecedor é o [código gerar candidatos e o Jev escolher um, copiado sem alteração](https://docs.typesafe.ai/cookbooks/pre_parsed_value_extraction_cookbook.md). Consulta em 23/12/2026.
+
+1. A aplicação separa a transcrição em palavras e gera os trechos contíguos de até 6 palavras, sem pontuação nas bordas. O limite é configurável.
+2. Para cada parâmetro `trecho`, um Choice com os trechos e `nao_informado`, e um [Noul que pergunta se o pedido informa o valor](https://docs.typesafe.ai/patterns/companion-noul.md). Noul negativo, `nao_informado` ou discordância entre os dois resulta em `duvida`. Um [Choice aceita até 255 opções](https://docs.typesafe.ai/primitives/choice.md). Acima disso, recusar por limite, sem truncar.
+3. O valor é o texto da transcrição. A aplicação não corrige grafia. O nome gravado aparece no histórico e é corrigido pela CLI ou pelo terminal.
+4. `id` e `codigo` novos são derivados localmente do nome, sem acentos e com hífens. O modelo não os vê nem os escolhe.
+
+A avaliação precisa medir trechos sobrepostos ("Maria" e "Maria Souza"), porque o fornecedor registra [preferência pelas primeiras opções](https://docs.typesafe.ai/model-jaggedness.md), e nomes próprios em pt-BR, cujo suporte não está documentado. Se o trecho não atingir o critério, as alternativas são um provedor gerativo só para a extração, pela [porta de interpretação](#porta-de-interpretação-sobre-o-retrato), que acrescenta destinatário, custo, consentimento e texto que pode não ter sido dito, ou um diálogo campo a campo, que depende de canal de resposta e de estado de conversa. Nenhuma das duas faz parte deste desenho.
+
+### Referências, ambiguidade e duplicidade
+
+- Só viram candidatos os cadastros cujo nome tem ao menos uma palavra presente na transcrição, comparada sem acentos e caixa. O evento atual e a mesa única entram localmente. O provedor não recebe a lista inteira. O usuário autorizou o envio dos nomes de pessoas e equipamentos citados na frase (PU-36, 23/12/2026).
+- "O microfone do João" é resolvido pelo rótulo local do equipamento com o nome de quem o usa no evento ou o tem como opção.
+- Depois da escolha, a aplicação confere: se outro candidato casa com as mesmas palavras ditas, o resultado é `referencia_ambigua`, sem efeito. Referência implícita sem nome no pedido resulta em `duvida`.
+- Cadastrar um nome que, normalizado, já existe no mesmo tipo, ativo ou inativo, resulta em `nome_duplicado`, sem efeito. A regra é da voz. A CLI e o terminal continuam aceitando homônimos com IDs distintos.
+- Uma ação pode citar o que uma ação anterior do plano cria ("o microfone dela"). O ID é gerado no planejamento, entra nos candidatos das posições seguintes e é aceito pelo preflight. A execução segue a ordem. Se uma ação falhar, as anteriores permanecem e as posteriores não são tentadas.
+- O máximo de ações por pedido e o custo seguem a PU-30. O pedido de cadastro com vínculo pede ao menos três ações, mais que as duas do ensaio de texto.
+
+### Cenário de referência: evento novo por voz
+
+**Fluxo decidido pelo usuário (23/12/2026, PU-34):** do geral para o restrito. Sem evento vale o [evento padrão](dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido), e qualquer pessoa, em qualquer microfone, pode selecionar um evento cadastrado, como em "agora é o culto da equipe do Felipe". O Jev escolhe entre os cadastrados, e a seleção passa a aplicar os perfis e as concessões desse evento. Um evento novo é pedido numa única frase, mas criá-lo não o torna ativo: a ativação exige um pedido explícito de seleção por voz, CLI ou TUI (PU-38, resolvida em 23/12/2026). Contrato proposto, sem código.
+
+Frase de referência, nas palavras do usuário (o trecho "..." é dele):
+
+> "teremos um novo evento, será a cantata de natal, usaremos o microfone azul sem fio para a Michele, violão no canal 7 da medusa e quem vai tocar é o Felipe, o Felipe vai cantar no microfone preto com fio e ele será o dirigente, o operador da mesa vai usar o canal 20, ..."
+
+Plano esperado, nesta ordem:
+
+| Passo | Operação | Conteúdo |
+| --- | --- | --- |
+| 1 | `evento_criar` | Cantata de natal. |
+| 2 | `equipamento_cadastrar`, só para o que não existir | Microfone azul sem fio, violão e microfone preto com fio. |
+| 3 | `vinculo_entrada_definir` | Violão no canal 7 da medusa e os demais vínculos que o pedido informar. |
+| 4 | `pessoa_cadastrar`, se necessário, e `evento_adicionar_participante` | Michele; Felipe como músico e dirigente; o operador de mesa (PU-37). |
+| 5 | `evento_adicionar_equipamento` | Quem usa cada equipamento e em que canal; o operador no canal 20. |
+| 6 | `evento_selecionar`, só com pedido explícito de seleção | Aplica o evento como o atual, com os perfis dos papéis informados. A frase da cantata não basta para isso: sem um pedido explícito de seleção, o plano para em `evento_criar` a `evento_adicionar_equipamento` e o evento segue criado, mas não ativo. |
+
+O que o cenário exige e ainda não existe:
+
+- **Equipamento citado por descrição.** O equipamento tem hoje só `tipo`, `nome` e `portas`, sem cor nem indicação de com ou sem fio. É preciso acrescentar atributos descritivos ao cadastro ou o Jev escolher entre os cadastrados pela descrição contida no nome.
+- **Evento citado por equipe ou nome.** O evento tem hoje só o ID e a escala. "Cantata de natal" vira o ID, e "o culto da equipe do Felipe" precisa de candidatos que descrevam cada evento pela equipe ou pelos participantes.
+- **Canal da medusa.** Passa por equipamento de conexão e vale a cadeia do [vínculo de entrada](dominio/instalacao/vinculo-entrada.md#identidade). O vínculo grava a entrada física da mesa, e falta definir como o canal 7 da medusa chega a essa entrada.
+- **Perfis no evento novo.** Os papéis só dão acesso com as concessões aplicadas ao evento, e o papel de operador de mesa (administrador) é hoje reservado ao instalador (PU-37).
+- **Plano longo.** O pedido pede da ordem de 10 a 15 ações (PU-30).
+
+Continuam abertos: o operador não informado e a ativação sem operador (PU-37), a falha no meio do plano (PU-39) e um calendário de eventos (PU-32).
+
+### Retorno ao usuário
+
+A voz não tem canal de saída: não há fala sintetizada nem aviso no retorno. O pedido é a própria solicitação, sem confirmação adicional e sem estado de conversa pendente.
+
+| Desfecho | Efeito | Registro |
+| --- | --- | --- |
+| `concluido` | Gravação feita. | Operação, IDs e valores gravados. |
+| `incompleto` | Nenhum. | Operação e campo que faltou. |
+| `ambiguo` ou `duvida` | Nenhum. | Motivo e tipo do alvo. |
+| `recusado` | Nenhum na ação recusada. | Código do domínio, como `negado`, `nome_duplicado` ou `entrada_ocupada`. |
+| `parcial` | Ações anteriores mantidas. | Desfecho de cada posição. |
+
+Os eventos vão para o [registro local](aplicacao/piloto-voz-retorno.md#registro-local), consultado por `registro consultar`, com a política de texto e de acesso já vigente. Uma vista de pedidos de voz no terminal entra depois, pela mesma consulta. Quem falou no palco não recebe resposta: o operador confere na tela. Para completar um pedido, a pessoa repete a frase inteira, ou o operador faz o cadastro no terminal. Quando o registro não está disponível, o cadastro por voz é recusado antes da gravação, porque o resultado ficaria invisível.
+
+### Critérios de aceite dos cadastros por voz
+
+Com transporte falso e documento temporário:
+
+- A frase de exemplo grava pessoa, equipamento e vínculo, com os valores exatos, em ordem.
+- Nome ausente, homônimo, nome duplicado, entrada ocupada e ator sem `gestao_<id>` não gravam nada.
+- O corpo HTTP não contém ID interno nem nome de cadastro que a transcrição não cite.
+- Um valor de `trecho` é sempre uma sequência presente na transcrição. Resposta fora das opções descarta o plano.
+- O operador local configurado não concede nada a um pedido de voz.
 
 ## Fronteiras e evidências
 

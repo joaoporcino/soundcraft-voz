@@ -47,6 +47,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | --- | --- | --- | --- |
 | [ACL-CAMPOS](#acl-campos) | Projeção de campos autorizados | ci | pausado |
 | [ACL-CONCESSOES](#acl-concessoes) | Concessões de acesso e administração | ci | pausado |
+| [VOZ-EVENTO-PADRAO](#voz-evento-padrao) | Evento padrão sem evento definido: todos os canais como operador de mesa | contrato | proximo |
 
 ### Área cadastros
 
@@ -55,6 +56,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [CADASTRO-EQUIPAMENTOS](#cadastro-equipamentos) | Cadastro local e exclusão de equipamentos | ci | pausado |
 | [CADASTRO-EVENTOS](#cadastro-eventos) | Cadastro local de eventos e participantes | ci | proximo |
 | [CADASTRO-PESSOAS-EQUIPES](#cadastro-pessoas-equipes) | Cadastro local de pessoas e equipes | ci | pausado |
+| [DOMINIO-CALENDARIO](#dominio-calendario) | Domínio de calendário dos eventos: ocorrências com início e fim | proposto | proximo |
 | [DOMINIO-EQUIPAMENTOS](#dominio-equipamentos) | Domínio de equipamentos, funções de áudio e portas | ci | pausado |
 | [DOMINIO-EVENTOS](#dominio-eventos) | Domínio de participante e uso de equipamento no evento | ci | pausado |
 | [DOMINIO-PESSOAS](#dominio-pessoas) | Domínio de pessoa, papel e equipe | ci | pausado |
@@ -105,6 +107,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [PILOTO-VOZ-CLI](#piloto-voz-cli) | Teste supervisionado de voz pela CLI com retorno simulado | ci | concluido |
 | [TRANSCRICAO-MOTOR-REAL](#transcricao-motor-real) | Motor real de transcrição | ci | proximo |
 | [TRANSCRICAO-PORTA](#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo |
+| [VOZ-CADASTROS](#voz-cadastros) | Cadastros, vínculos e eventos por voz no loop do Jev | proposto | proximo |
 | [VOZ-ORIGEM](#voz-origem) | Origem de voz por microfone da mesa | proposto | proximo |
 
 ### Área interfaces
@@ -127,6 +130,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [CADASTRO-INSTALACAO-JSON](#cadastro-instalacao-json) | Cadastro, consulta e edição da instalação em JSON | simulado | bloqueado |
+| [INSTALACAO-VINCULO-ENTRADA](#instalacao-vinculo-entrada) | Vínculo de equipamento com a entrada da mesa na CLI e no terminal | contrato | proximo |
 | [INSTALADOR](#instalador) | Instalador e banco inicial vazio | proposto | pausado |
 | [MESA-CONEXAO-CADASTRO](#mesa-conexao-cadastro) | Cadastro local da conexão de rede da mesa | ci | proximo |
 | [MESA-PATCH-CADASTRO](#mesa-patch-cadastro) | Cadastro confirmado do patch observado | ci | proximo |
@@ -636,6 +640,17 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Critério de promoção:** Rodar no CI os cenários da administração local de concessões. Derivar os alvos dos músicos da instalação após PU-21.
 - **Próximo passo:** Ligar a chamada de recuperação ao instalador e à identidade prevista na PU-06. Receber os dados do piloto (PU-21) para derivar as concessões dos músicos.
 
+### VOZ-EVENTO-PADRAO
+
+- **Título:** Evento padrão sem evento definido: todos os canais como operador de mesa
+- **Nível/andamento:** contrato / proximo
+- **Depende de:** ACL-CONCESSOES, VOZ-LOOP-HARNESS
+- **Trabalho fora do marco:** Decisão do usuário de 23/12/2026 para a voz operar antes de um evento existir.
+- **Especificação:** [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md), [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
+- **Evidências:**
+  - 2026-12-23 — documental: Decisão do usuário: "Todos os canais". Sem evento definido, todos os canais têm o perfil de operador de mesa até um evento ser selecionado. Risco apresentado e aceito: qualquer microfone pode mexer na master, nos cadastros e na ACL enquanto não houver evento. (`docs/especificacoes/dominio/acesso/gestao-acesso.md`)
+- **Próximo passo:** P1 (depois de E3 do VOZ-LOOP-HARNESS; PU-32 e PU-33 ajustam o alcance e o registro): novo src/aplicacao/contexto-acl-voz.js resolve o contexto (evento selecionado ou padrão) e materializa em memória as concessões de administrador com concessoesIniciais de src/aplicacao/perfis-iniciais.js; usado pela projeção e pelo executor (src/aplicacao/composicao-operacoes-mesa.js); testes novos em test/aplicacao; aceite: sem seleção, canal com e sem pessoa ajusta a master; com evento, vale só a ACL dele e o canal sem vínculo é negado; falha de leitura, documento ausente e evento não encontrado negam sem escrita; nada é gravado na ACL. P2 (fluxo decidido na PU-34): aplicar ao evento criado os perfis dos papéis informados no pedido, em src/integracoes/eventos-json.js ou na composição, e selecioná-lo como atual (PU-37); a ativação é só por pedido explícito (PU-38, resolvida); aceite: criar e selecionar um evento não deixa o ator sem acesso de forma silenciosa, e selecionar um evento existente aplica as concessões dele.
+
 ### CADASTRO-EQUIPAMENTOS
 
 - **Título:** Cadastro local e exclusão de equipamentos
@@ -685,6 +700,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Lacunas de identidade, duplicidade, cardinalidade e elegibilidade
 - **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir
 - **Próximo passo:** Nenhuma ação imediata
+
+### DOMINIO-CALENDARIO
+
+- **Título:** Domínio de calendário dos eventos: ocorrências com início e fim
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** DOMINIO-EVENTOS
+- **Trabalho fora do marco:** Decisão do usuário de 23/12/2026 (PU-32): o domínio entra antes da migração para SQLite.
+- **Especificação:** [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md)
+- **Próximo passo:** Especificar o contrato em docs/especificacoes/dominio/eventos/calendario.md: modelo de evento com ocorrências (data, início e fim), ativação automática no início, encerramento no fim ou por pedido, evento sem data ativado só por pedido explícito e limite automático (PU-40), precedência com ocorrência marcada (PU-41). Depois, implementar antes da migração para SQLite. O limite de inatividade do evento sem data vem da instalação (PU-40).
 
 ### DOMINIO-EQUIPAMENTOS
 
@@ -843,7 +867,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - A recuperação lê seleção e evento em sequência, sem snapshot comum, e não inclui etapas, etapa ativa nem configurações vinculadas. Nos adapters atuais, seleção apontando para evento inexistente recusa o banco inteiro.
   - Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa.
 - **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; a recuperação já é composta sobre o JSON e o destino do adapter SQLite depende de decisão do usuário; descartar se nenhum marco o exigir
-- **Próximo passo:** Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa. Validar no CI o cadastro de etapas e a recuperação do último evento. Persistência de associações e integração do estado de ativação dependem do contrato de configurações reais.
+- **Próximo passo:** Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa. Validar no CI o cadastro de etapas e a recuperação do último evento. Persistência de associações e integração do estado de ativação dependem do contrato de configurações reais. A recuperação do último evento selecionado depois de reiniciar passa a obedecer ao calendário e ao limite automático, e o comando `evento atual` muda conforme o domínio de calendário (PU-32, resolvida).
 
 ### PERSIST-PESSOAS
 
@@ -1111,7 +1135,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Mute de AUX sem adapter: a porta de teste usa a fachada da biblioteca
   - O desfazer vive na memória do processo
   - O código da E2 é rastreado nas entregas donas dos arquivos: INTERFACE-DISPATCH, EXECUTOR-MUTE-ENVIO, HARNESS-FILA, MESA-FADER-ENVIO-SIMULADO e INTERFACE-CLI
-- **Próximo passo:** E2 implementada em simulação; seguir com E1 e E3, com transporte e mesa simulados. E1 laço genérico: src/harness/planejar-retorno-texto.js passa a tratar parametros por operação e src/integracoes/adapters/jev-retorno-texto.js os devolve; testes test/harness/planejar-acoes.test.js (novo) e test/interfaces/cli-retorno-texto-acl-e2e.test.js; aceite: texto com o mesmo comportamento, argumentos genéricos, fim, duvida, limite e repetição cobertos. E2 operações ajustar_nivel, definir_mute e desfazer_ajuste: src/aplicacao/catalogo-operacoes-mesa.js, executor-operacoes-mesa.js e src/harness/projetar-catalogo.js, com mesa simulada; testes em test/aplicacao e test/harness; aceite: exatamente um entre variacao e valor, permissão por destino, saida principal avaliada como canal, dirigente e músico negados na master sem escrita. E3 projeção pela ACL: novo módulo de composição em src/aplicacao e política de contexto em src/harness; testes com os perfis de src/aplicacao/perfis-iniciais.js sobre banco temporário; aceite: músico vê só o próprio AUX, operador vê auxiliares e master, nenhum rótulo ou ID não concedido sai. E4 adapter Jev genérico (depende de E1 a E3): novo src/integracoes/adapters/jev-interpretacao.js e porta de interpretação com catálogo, autorização de envio e registro de uso; testes com transporte falso; aceite: corpos conforme a tabela de perguntas, par não permitido e resposta inválida viram duvida ou recusa, uma tentativa por chamada. E5 voz ao lado do catálogo atual (depende de E4): composicao-teste-voz-piloto.js e testar-voz-piloto.js com seleção explícita do loop, ator pelo vínculo da via e ACL persistida; testes em loopback; aceite: ajuste e desfazer simulados, via sem vínculo sem chamada, padrão atual inalterado e comissionar-voz intocado. E6 sessão real (depois da visita): casos-de-uso/mesa/sessao-retorno.js aceita variação relativa e desfazer despachados pelo catálogo; testes de sessão e controle e2e; aceite: travas, cota e entrega incerta sem reenvio no caminho real. E7 virada (depois da visita, de E5, E6 e da bateria da PU-04): loop como padrão de testar-voz e comissionar-voz (um plano de uma ação +1), texto em ajustar_nivel, corpus test/fixtures/piloto-jev-corpus.json por operação e parâmetros, roteiro de docs/avaliacoes.md e remoção de escolher-comando-pessoa.js, composicao-escolha-comando-jev.js, jev-escolha-comando.js e da exposição harness de nivel_envio e mute_contribuicoes_mesa; aceite: nenhuma referência ao catálogo antigo e suíte verde. Decisões: PU-28 a PU-31, PU-04, PU-12, PU-19, PU-21 e PU-27.
+- **Próximo passo:** E2 implementada em simulação; seguir com E1 e E3, com transporte e mesa simulados. E1 laço genérico: src/harness/planejar-retorno-texto.js passa a tratar parametros por operação e src/integracoes/adapters/jev-retorno-texto.js os devolve; testes test/harness/planejar-acoes.test.js (novo) e test/interfaces/cli-retorno-texto-acl-e2e.test.js; aceite: texto com o mesmo comportamento, argumentos genéricos, fim, duvida, limite e repetição cobertos. E2 operações ajustar_nivel, definir_mute e desfazer_ajuste: src/aplicacao/catalogo-operacoes-mesa.js, executor-operacoes-mesa.js e src/harness/projetar-catalogo.js, com mesa simulada; testes em test/aplicacao e test/harness; aceite: exatamente um entre variacao e valor, permissão por destino, saida principal avaliada como canal, dirigente e músico negados na master sem escrita. E3 projeção pela ACL: novo módulo de composição em src/aplicacao e política de contexto em src/harness; testes com os perfis de src/aplicacao/perfis-iniciais.js sobre banco temporário; aceite: músico vê só o próprio AUX, operador vê auxiliares e master, nenhum rótulo ou ID não concedido sai. E4 adapter Jev genérico (depende de E1 a E3): novo src/integracoes/adapters/jev-interpretacao.js e porta de interpretação com catálogo, autorização de envio e registro de uso; testes com transporte falso; aceite: corpos conforme a tabela de perguntas, par não permitido e resposta inválida viram duvida ou recusa, uma tentativa por chamada. E5 voz ao lado do catálogo atual (depende de E4): composicao-teste-voz-piloto.js e testar-voz-piloto.js com seleção explícita do loop, ator pelo vínculo da via e ACL persistida; testes em loopback; aceite: ajuste e desfazer simulados, via sem vínculo sem chamada, padrão atual inalterado e comissionar-voz intocado. E6 sessão real (depois da visita): casos-de-uso/mesa/sessao-retorno.js aceita variação relativa e desfazer despachados pelo catálogo; testes de sessão e controle e2e; aceite: travas, cota e entrega incerta sem reenvio no caminho real. E7 virada (depois da visita, de E5, E6 e da bateria da PU-04): loop como padrão de testar-voz e comissionar-voz (um plano de uma ação +1), texto em ajustar_nivel, corpus test/fixtures/piloto-jev-corpus.json por operação e parâmetros, roteiro de docs/avaliacoes.md e remoção de escolher-comando-pessoa.js, composicao-escolha-comando-jev.js, jev-escolha-comando.js e da exposição harness de nivel_envio e mute_contribuicoes_mesa; aceite: nenhuma referência ao catálogo antigo e suíte verde. Decisões: PU-28 a PU-31, PU-04, PU-12, PU-19, PU-21 e PU-27. Os cadastros por voz (VOZ-CADASTROS) e o evento padrão sem evento definido (VOZ-EVENTO-PADRAO) reaproveitam E1, E3, E4 e E5.
 
 ### CAPTURA-AUDIO
 
@@ -1340,6 +1364,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Valida presença do áudio, não formato nem qualidade; cancelamento não garante interromper o motor
 - **Critério de promoção:** Validar a rota do piloto com Whisper e consentimento por pedido no CI; medir captura e transcrição no cenário T2 autorizado conforme PU-02.
 - **Próximo passo:** Validar em T2 a origem da captura e a latência do trecho na rota exercitada com duas vias simuladas, com consentimento registrado (PU-02, PU-17, PU-21).
+
+### VOZ-CADASTROS
+
+- **Título:** Cadastros, vínculos e eventos por voz no loop do Jev
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** INSTALACAO-VINCULO-ENTRADA, VOZ-EVENTO-PADRAO, VOZ-LOOP-HARNESS, PILOTO-REGISTRO
+- **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: o Jev deve fazer o que a CLI e o terminal fazem.
+- **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md), [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md), [docs/especificacoes/dominio/instalacao/vinculo-entrada.md](../especificacoes/dominio/instalacao/vinculo-entrada.md)
+- **Próximo passo:** C1 (depois de E1) declaração harness com origem trecho, fechado e local e escopo cadastro: src/harness/projetar-catalogo.js e schema-parametro.js, novo src/harness/candidatos-trecho.js; testes em test/harness; aceite: trechos copiados da transcrição, limite sem truncar, parâmetro local fora da projeção. C2 (depois de E3) ator de voz com gestao_<id> na ACL, sem operador local, e candidatos filtrados e ambiguidade local: composição em src/aplicacao; testes com os perfis iniciais; aceite: sem permissão, sem escrita; corpo sem nome não citado; escalada recusada se a PU-35 confirmar. C3 (depois de E4) perguntas Choice e Noul e referência a item de ação anterior: src/integracoes/adapters, src/harness/preflight-lote-proposto.js; transporte falso; aceite: frase de exemplo vira três ações; homônimo vira duvida. C4 desfechos no registro (src/dominio/analise/registro-operacional.js e composição do registro); aceite: cada desfecho consultável por registro consultar e cadastro recusado sem registro disponível. C5 (depois de E5) onda 1 pessoa, equipamento e vínculo: exposicao.harness em catalogo-gestao-cadastros.js; e2e em loopback; aceite: a frase de exemplo grava os três e as recusas não gravam. C6 onda 1 eventos (depende de P2); aceite: criar, incluir participante e equipamento e selecionar; o cenário de referência da cantata (harness-interpretacao.md) produz, nesta ordem, evento, equipamentos, vínculos, participantes e papéis, usos e seleção como atual. Antes de C6: aplicar os perfis ao evento criado, permitir a atribuição do operador de mesa (PU-37), dar ao evento e ao equipamento o que a fala usa para identificá-los (hoje o evento só tem ID e o equipamento só tipo, nome e portas) e representar o canal da medusa. Pontos abertos do fluxo: PU-37 e PU-39; calendário em PU-32. C7 onda 2 de manutenção; aceite por operação: parâmetros exatos e uma recusa. C8 vista de pedidos de voz no terminal pela consulta ao histórico; test/interfaces/tui.test.js. C9 onda 3 (PU-35). C10 avaliação de trechos e nomes em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor.
 
 ### VOZ-ORIGEM
 
@@ -1623,6 +1656,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Critério de promoção:** Executar no CI em Windows e Linux o registro exclusivo concorrente, a leitura e as edições pontuais, verificando referências e recusa pela CLI.
 - **Próximo passo:** Identificar a correspondência entre o cadastro JSON e a configuração dos dois músicos do piloto (PU-21).
 - **Bloqueio:** Os dois músicos foram informados como cadastrados em JSON. Falta identificar ou completar os vínculos de canal, AUX, fontes e teto no arquivo que alimentará o piloto (PU-21).
+
+### INSTALACAO-VINCULO-ENTRADA
+
+- **Título:** Vínculo de equipamento com a entrada da mesa na CLI e no terminal
+- **Nível/andamento:** contrato / proximo
+- **Depende de:** CADASTRO-INSTALACAO-JSON, GESTAO-CADASTROS-CLI, MESA-PATCH-CADASTRO, INTERFACE-TUI
+- **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: fazer os vínculos por voz exige a operação, que não existe em nenhuma interface.
+- **Especificação:** [docs/especificacoes/dominio/instalacao/vinculo-entrada.md](../especificacoes/dominio/instalacao/vinculo-entrada.md), [docs/especificacoes/aplicacao/cadastro-instalacao.md](../especificacoes/aplicacao/cadastro-instalacao.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
+- **Próximo passo:** V1 (domínio e CLI, sem decisões abertas): src/dominio/instalacao/cadastro-instalacao.js e novo vinculo-entrada.js (campos porta e entradaFisica, revisaoVinculos, situação pelo patch), escrita sob trava no adapter JSON (src/integracoes/cadastros-json.js), consumidores com canais ausentes (src/aplicacao/cadastro-instalacao.js) e três operações em src/aplicacao/catalogo-gestao-cadastros.js; testes em test/dominio e novo test/interfaces/cli-vinculo-entrada-e2e.test.js; aceite: definir, consultar em novo processo, remover, recusas sem alteração, quatro situações de patch e documento anterior preservado. V2 (terminal, depende de V1): vista Entrada na mesa em src/interfaces/tui/equipamentos.js; test/interfaces/tui.test.js; aceite: mesmos IDs e parâmetros da CLI, entrada ocupada e conflito preservam o formulário.
 
 ### INSTALADOR
 
