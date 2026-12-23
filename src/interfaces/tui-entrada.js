@@ -2,7 +2,8 @@ import { criarComposicaoTerminal } from "../aplicacao/composicao-terminal.js";
 import { criarFachadaOperacoes } from "./dispatch-operacoes.js";
 import { criarFronteiraTui } from "./tui/fronteira.js";
 
-const USO = "Uso: soundcraft tui\n\nAbre o terminal administrativo. Usa SOUNDCRAFT_BANCO e SOUNDCRAFT_OPERADOR, como a CLI.\n";
+const USO = "Uso: soundcraft tui\n\nAbre o terminal administrativo. Usa SOUNDCRAFT_BANCO e SOUNDCRAFT_OPERADOR, como a CLI.\n"
+  + "NO_COLOR desliga as cores; INK_SCREEN_READER=true pede texto linear para leitor de tela.\n";
 
 /** Entrada de `soundcraft tui`. Devolve o código de saída: 0 encerrado, 1 sem terminal interativo, 2 uso. */
 export async function iniciarTui(argv, {
@@ -29,10 +30,13 @@ export async function iniciarTui(argv, {
   const [{ render }, { createElement }, { Aplicativo }] = await Promise.all([
     import("ink"), import("react"), import("./tui/aplicativo.js"),
   ]);
-  const instancia = render(createElement(Aplicativo, { porta, operador }), {
+  // O Ink 8 não lê NO_COLOR; no modo de leitor de tela o texto fica linear e na tela comum.
+  const cor = !ambiente.NO_COLOR;
+  const linear = ambiente.INK_SCREEN_READER === "true";
+  const instancia = render(createElement(Aplicativo, { porta, operador, cor, linear }), {
     stdin, stdout, stderr, exitOnCtrlC: false,
     // O TTY já foi conferido: sem isto, o Ink trata CI como não interativo e só escreve ao sair.
-    interactive: true, alternateScreen: true,
+    interactive: true, alternateScreen: !linear, isScreenReaderEnabled: linear,
   });
   await instancia.waitUntilExit();
   return 0;
