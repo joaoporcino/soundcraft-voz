@@ -127,9 +127,11 @@ No teste real autorizado de 23/12/2026 (`jev-1.14.0`, frases fictícias), "Não 
 | Motivo | A frase tem |
 | --- | --- |
 | `negacao_na_frase` | "não", "nem", "nunca" ou "jamais" em qualquer posição |
-| `pedido_composto` | conjunção "e" ou "ou"; dois trechos com ação separados por pontuação, "depois", "também", "então" ou "mas"; artigo logo após um desses separadores; ou nomes de duas fontes configuradas |
+| `pedido_composto` | conjunção "e" ou "ou"; dois trechos com ação separados por pontuação, "depois", "também", "então" ou "mas" (um trecho só de intensificador ou cortesia, como "mais um pouco", "um pouquinho", "só um pouco" ou "por favor", não conta); artigo logo após um desses separadores; ou nomes de duas fontes configuradas |
 
 Nos dois casos o desfecho é `duvida` com o `motivo`, sem efeito e sem conectar o controlador, e o motivo segue para o registro. "é" acentuado não conta como conjunção. A guarda erra para o lado da recusa: "Não, aumenta o violão" e "Não estou ouvindo o baixo" viram dúvida. Ela não lê negação sem essas palavras nem um segundo alvo não configurado citado sem artigo ou conjunção. Não há limiar de `confidence` ou de margem; os valores dependem de decisão do usuário. `sem_comando` e `duvida` do Jev não mudam.
+
+A guarda é transitória e vale só para a escolha no catálogo do piloto. Ela sai quando a voz migrar para o [loop de interpretação com Jev](../harness-interpretacao.md#loop-de-interpretação-com-jev) (VOZ-LOOP-HARNESS), que deixa ao Jev a interpretação de negações, condições e cobertura do plano.
 
 ### Integração simulada da frase à sessão
 

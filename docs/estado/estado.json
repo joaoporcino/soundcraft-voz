@@ -4928,19 +4928,6 @@
               "cenario": "retorno por texto usa o contrato de nível do catálogo do piloto e recusa operação fora dele"
             }
           ]
-        },
-        {
-          "id": "LOOP-RECUSA-FRASE-NEGADA",
-          "secao": "docs/especificacoes/aplicacao/retorno-texto-acl.md#ensaio-local-do-loop",
-          "codigo": [
-            "src/aplicacao/retorno-texto-acl.js"
-          ],
-          "testes": [
-            {
-              "arquivo": "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
-              "cenario": "loop descarta o plano de frase negada mesmo com proposta completa do Jev"
-            }
-          ]
         }
       ],
       "evidencias": [
@@ -4968,12 +4955,6 @@
           "descricao": "Os testes ponta a ponta do retorno por texto cobrem o despacho do mesmo ID e parâmetros pelo registro de produção, a recusa de identidade, alvo e valor antes de conectar à mesa, a reavaliação da concessão e o resultado desconhecido após queda na escrita, e passaram na matriz Node e Python em Windows e Ubuntu.",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1",
           "revisao": "b65ca00b6bd5aee84c0f2d0178fa8534e259735a"
-        },
-        {
-          "tipo": "teste_local",
-          "data": "2026-12-23",
-          "ref": "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
-          "descricao": "No loop em loopback, uma proposta completa do Jev simulado para frase negada terminou em duvida, sem conexão nem escrita na mesa simulada."
         }
       ],
       "limitacoes": [
@@ -7973,7 +7954,8 @@
       ],
       "limitacoes": [
         "A composição usa jev-latest. A bateria da rota integrada com provedor real precisa de autorização e versão registrada (PU-04).",
-        "A guarda local lê negação só por não, nem, nunca e jamais, recusa frases legítimas com essas palavras ou com 'e' e não usa limiar de confidence."
+        "A guarda local lê negação só por não, nem, nunca e jamais, recusa frases legítimas com essas palavras ou com 'e' e não usa limiar de confidence.",
+        "A guarda local da frase é transitória e sai quando a voz migrar para o loop de interpretação (VOZ-LOOP-HARNESS)."
       ],
       "criterio_promocao": "Validar a bateria rotulada no Jev real com autorização (PU-04). Confirmar capacidade e escala no fluxo supervisionado de controle e registro (PU-01, PU-12)."
     },

@@ -13,7 +13,8 @@ const COMPOSTO = "pedido_composto";
 test("frase com um só pedido segue para o efeito", () => {
   for (const frase of [
     "Aumenta o violão", "AUMENTA O VIOLAO", "Aumente violão no meu retorno, por favor.",
-    "mais contrabaixo", "Sobe a voz guia no meu retorno.", "O baixo é pouco, aumenta",
+    "mais contrabaixo", "Aumenta o violão, mais um pouco", "Aumenta o violão, só um pouco, por favor",
+    "Aumenta o violão, um pouquinho", "Sobe a voz guia no meu retorno.", "O baixo é pouco, aumenta",
     ...corpus.casos.filter(({ escolha }) => !["duvida", "sem_comando"].includes(escolha)).map(({ texto }) => texto),
   ]) assert.equal(avaliarGuardaFrase(frase, FONTES), null, frase);
 });
@@ -28,7 +29,7 @@ test("negação em qualquer posição, com ou sem acento e maiúsculas, vira dú
 
 test("mais de uma ação ou de um alvo vira dúvida", () => {
   for (const frase of [
-    "aumenta o violão e diminui o baixo", "Aumenta o violão e o baixo", "Aumenta violão, diminui baixo",
+    "aumenta o violão e diminui o baixo", "Aumenta o violão e o baixo", "Aumenta violão, diminui baixo", "Aumenta o violão, diminui o baixo",
     "Aumenta o violão depois muta o baixo", "Aumenta o violão. Diminui.", "Aumenta o violão também o teclado",
     "Aumenta o violão, o teclado", "Aumenta o violão baixo", "mais violão menos guia, mais um pouco",
     "Aumenta ou diminui o violão", "AUMENTA O VIOLÃO E O PIANO",

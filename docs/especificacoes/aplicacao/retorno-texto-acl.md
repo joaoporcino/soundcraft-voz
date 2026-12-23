@@ -2,7 +2,7 @@
 nome: "Ajuste de retorno por texto com concessões"
 resumo: "Contrato da composição supervisionada entre cadastro, política de acesso, harness, Jev e sessão de retorno."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-09"
 links_referencia: ["piloto-voz-retorno.md", "executor-operacoes.md", "../harness-interpretacao.md", "../dominio/acesso/gestao-acesso.md", "../integracoes/adapters/jev.md", "../interfaces/cli/especificacao.md"]
 ---
 ## Situação atual
@@ -66,8 +66,6 @@ O campo `estado` distingue falta de identidade (`identidade_indisponivel`), conf
 O supervisor seleciona o ensaio no mesmo comando com `SOUNDCRAFT_JEV_PORTA_LOCAL` no ambiente. A variável recebe uma porta decimal de 1 a 65535 para um simulador do Jev em `http://127.0.0.1:PORTA/v1/systemone`, sem credencial, redirecionamento ou fallback externo. Um valor inválido retorna `configuracao_invalida`. A ausência da variável seleciona o modo singular. O ensaio usa frases e cadastros fictícios e exige `--autorizar-jev true`.
 
 O [loop do harness](../harness-interpretacao.md#loop-de-interpretação-com-jev) recebe a frase original. Cada escolha de operação recebe o plano já aceito e as fontes compartilháveis com rótulo único no próprio retorno. Cada consulta de argumentos inclui também a posição e a operação escolhida. O loop usa até dois ajustes, cinco requisições locais e um prazo total de interpretação igual a `--prazo-ms`. A observação na mesa mantém o prazo por etapa. `fim` com plano vazio retorna `sem_comando`. Dúvida, resposta incompatível, revisão obsoleta, cancelamento, prazo ou tentativa de incluir uma terceira ação descartam todo o plano antes de conectar à mesa. Exceder a capacidade retorna `limite`.
-
-Uma proposta para frase com negação ("não", "nem", "nunca" ou "jamais") vira `duvida` com motivo `negacao_na_frase`, depois das consultas e antes de conectar à mesa, pela [guarda local da frase](piloto-voz-retorno.md#guarda-local-da-frase). A parte de pedido composto não se aplica ao loop, que aceita até duas ações. O modo singular já recusa negação e pedido composto pelo enquadramento local da frase.
 
 O preflight valida a proposta inteira e o executor usa uma única sessão de mesa para manter a cota, as observações da geração e as demais travas do piloto. Cada ação é revalidada antes de escrever. Uma desconexão, recusa ou entrega desconhecida interrompe a fila sem reenvio. Quando a execução começa, o resultado contém `estado`, `resultados` em ordem (cada item com `posicao` e o retorno da sessão) e `encerramento`. O estado é `observado` se houve efeito e todas as ações concluíram, `sem_alteracao` se todas já estavam no nível pedido ou o estado da primeira ação interrompida. Os resultados anteriores são preservados, e código 0 exige conclusão com encerramento confirmado. A recusa anterior à execução retorna apenas seu estado.
 

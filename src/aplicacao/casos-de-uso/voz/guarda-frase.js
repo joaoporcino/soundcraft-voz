@@ -16,9 +16,22 @@ const ACOES = new Set([
   "poe", "ponha", "ajusta", "ajuste", "ajustar", "deixa", "deixe", "deixar",
 ]);
 
+/** Um trecho só com estas palavras reforça ou suaviza o pedido; não é outra ação. */
+const COMPLEMENTOS = new Set(["mais", "um", "pouco", "pouquinho", "so", "por", "favor"]);
+
 const semAcentos = (texto) => texto.normalize("NFD").replace(/\p{M}/gu, "");
 /** Palavras e pontuação em minúsculas; o acento é mantido para distinguir "e" de "é". */
 const separar = (texto) => texto.normalize("NFC").toLowerCase().match(/[\p{L}\p{M}\p{N}]+|[,;.!?]/gu) ?? [];
+
+function trechosComAcao(palavras) {
+  const trechos = [[]];
+  for (const palavra of palavras) {
+    if (SEPARADORES.has(palavra)) trechos.push([]);
+    else trechos.at(-1).push(palavra);
+  }
+  return trechos.filter((trecho) => trecho.some((palavra) => ACOES.has(palavra))
+    && !trecho.every((palavra) => COMPLEMENTOS.has(palavra))).length;
+}
 
 function alvosCitados(palavras, fontes) {
   const nomes = fontes
@@ -45,15 +58,6 @@ export function avaliarGuardaFrase(texto, fontes = []) {
 
   const coordenada = originais.some((palavra, i) => i > 0 && (palavra === "e" || palavra === "ou"));
   const outroAlvo = palavras.some((palavra, i) => i > 0 && SEPARADORES.has(palavra) && ARTIGOS.has(palavras[i + 1]));
-  let trechosComAcao = 0;
-  let trechoContado = false;
-  for (const palavra of palavras) {
-    if (SEPARADORES.has(palavra)) trechoContado = false;
-    else if (!trechoContado && ACOES.has(palavra)) {
-      trechosComAcao += 1;
-      trechoContado = true;
-    }
-  }
-  return coordenada || outroAlvo || trechosComAcao > 1 || alvosCitados(palavras, fontes) > 1
+  return coordenada || outroAlvo || trechosComAcao(palavras) > 1 || alvosCitados(palavras, fontes) > 1
     ? "pedido_composto" : null;
 }

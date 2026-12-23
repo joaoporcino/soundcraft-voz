@@ -1077,13 +1077,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/aplicacao/retorno-texto-acl.md](../especificacoes/aplicacao/retorno-texto-acl.md), [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
 - **Código:** [src/aplicacao/acesso-retorno-texto.js](../../src/aplicacao/acesso-retorno-texto.js), [src/aplicacao/nivel-envio-retorno.js](../../src/aplicacao/nivel-envio-retorno.js), [src/aplicacao/retorno-texto-acl.js](../../src/aplicacao/retorno-texto-acl.js), [src/harness/retorno-texto.js](../../src/harness/retorno-texto.js), [src/integracoes/adapters/jev-retorno-texto.js](../../src/integracoes/adapters/jev-retorno-texto.js)
 - **Testes:** [test/interfaces/cli-retorno-texto-acl-e2e.test.js](../../test/interfaces/cli-retorno-texto-acl-e2e.test.js), [test/harness/schema-catalogo-comum.test.js](../../test/harness/schema-catalogo-comum.test.js)
-- **Critérios rastreados:** [REVOGACAO-ANTES-DA-ESCRITA](../especificacoes/aplicacao/retorno-texto-acl.md#opera%C3%A7%C3%A3o-compartilhada), [CONTRATO-DE-NIVEL-DERIVADO](../especificacoes/harness-interpretacao.md#fonte-dos-schemas-de-par%C3%A2metros), [LOOP-RECUSA-FRASE-NEGADA](../especificacoes/aplicacao/retorno-texto-acl.md#ensaio-local-do-loop)
+- **Critérios rastreados:** [REVOGACAO-ANTES-DA-ESCRITA](../especificacoes/aplicacao/retorno-texto-acl.md#opera%C3%A7%C3%A3o-compartilhada), [CONTRATO-DE-NIVEL-DERIVADO](../especificacoes/harness-interpretacao.md#fonte-dos-schemas-de-par%C3%A2metros)
 - **Evidências:**
   - 2026-12-08 — teste_local: A CLI usou duas etapas Jev com HTTP injetado e opções diferentes por concessão. O fork observou no WebSocket local um único ajuste de 50,25 para 55 no canal 4 e AUX 3. Recusas e revogação antes da escrita deixaram a mesa intacta. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
   - 2026-12-08 — teste_local: O executável devolveu resultado_desconhecido após queda com escrita aplicada. Nova invocação só com topologia não emitiu controle. A seguinte leu 55 e observou 56 com uma nova tentativa explícita. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
   - 2026-12-08 — teste_local: Retorno ajustar e retorno interpretar usaram o mesmo caso de uso no AUX da sessão. O segundo pedido para o nível já observado não emitiu nova escrita. Revogar a concessão bloqueou as duas entradas antes de conectar à mesa. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
   - 2026-12-22 — ci: Os testes ponta a ponta do retorno por texto cobrem o despacho do mesmo ID e parâmetros pelo registro de produção, a recusa de identidade, alvo e valor antes de conectar à mesa, a reavaliação da concessão e o resultado desconhecido após queda na escrita, e passaram na matriz Node e Python em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1)) · revisão `b65ca00b6bd5aee84c0f2d0178fa8534e259735a`
-  - 2026-12-23 — teste_local: No loop em loopback, uma proposta completa do Jev simulado para frase negada terminou em duvida, sem conexão nem escrita na mesa simulada. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
 - **Limitações:**
   - Sessão local supervisionada com arquivo de concessões e configuração do piloto. O modo singular aceita um ajuste absoluto com rótulos aprovados. O loop de duas ações usa exclusivamente HTTP e mesa em loopback.
 - **Critério de promoção:** Ensaio autorizado com o Jev (PU-04).
@@ -1198,6 +1197,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - A composição usa jev-latest. A bateria da rota integrada com provedor real precisa de autorização e versão registrada (PU-04).
   - A guarda local lê negação só por não, nem, nunca e jamais, recusa frases legítimas com essas palavras ou com 'e' e não usa limiar de confidence.
+  - A guarda local da frase é transitória e sai quando a voz migrar para o loop de interpretação (VOZ-LOOP-HARNESS).
 - **Critério de promoção:** Validar a bateria rotulada no Jev real com autorização (PU-04). Confirmar capacidade e escala no fluxo supervisionado de controle e registro (PU-01, PU-12).
 - **Próximo passo:** Executar a bateria rotulada já validada com transporte simulado quando houver autorização para o Jev real (PU-04). Para a sessão supervisionada, confirmar capacidade e escala da mesa (PU-01, PU-12).
 

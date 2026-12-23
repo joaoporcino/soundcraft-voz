@@ -393,7 +393,7 @@ async function prepararLoop(t, respostas, { quedaNaEscrita, naConsulta, prazo = 
   const portaLocal = http.address().port;
   const sessao = ensaio.gerarSessao();
   sessao.rotulos_compartilhaveis[5] = "Ana";
-  const rodarLoop = ({ texto = TEXTO_LOTE, ...opcoes } = {}) => ensaio.rodarExecutavel(texto, { portaLocal, prazo, sessao, ...opcoes });
+  const rodarLoop = (opcoes = {}) => ensaio.rodarExecutavel(TEXTO_LOTE, { portaLocal, prazo, sessao, ...opcoes });
   return { ...ensaio, pedidos, rodarLoop };
 }
 
@@ -461,16 +461,6 @@ test("loop descarta todo o plano diante de dúvida, falha, limite, resposta inv�
       assert.equal(ws.upgradeCount, 0);
     });
   }
-});
-
-test("loop descarta o plano de frase negada mesmo com proposta completa do Jev", async (t) => {
-  const { rodarLoop, pedidos, escritas, ws } = await prepararLoop(t, PLANO_ABSOLUTO);
-  const resultado = await rodarLoop({ texto: "Não coloque a Ana em 55 nem o violão em 48 no meu retorno" });
-  assert.equal(resultado.codigo, 1, resultado.stderr || resultado.stdout);
-  assert.deepEqual(JSON.parse(resultado.stdout), { estado: "duvida", motivo: "negacao_na_frase" });
-  assert.equal(pedidos.length, 5);
-  assert.deepEqual(escritas, []);
-  assert.equal(ws.upgradeCount, 0);
 });
 
 test("loop conserva o primeiro efeito observado quando a segunda ação fica sem confirmação", async (t) => {
