@@ -27,15 +27,15 @@ Em caso válido, retornam um novo objeto com `tipo` igual a `nivel` ou `mute`, c
 
 ## Intenção e simulador de posição pré/pós-fader (recorte MESA-08)
 
-- Estado: intenção, simulador e executor experimental implementados; operação real permanece pendente.
-- Integração: o domínio cria intenção PRE/POST apenas diante de capacidade declarada. `src/integracoes/pre-pos-fader-simulada.js` mantém estado local isolado por par mesa/canal/saída; o executor consulta ACL injetada antes da leitura e da escrita. Não reutiliza nem altera o simulador de nível.
-- Validação: testes `node:test` verificam intenção, revisão, ACL SQLite em memória, cancelamento, falha e resultado desconhecido. Não há rede, política de produção ou mesa física.
+- Estado: intenção e simulador implementados; operação real permanece pendente.
+- Integração: o domínio cria intenção PRE/POST apenas diante de capacidade declarada. `src/integracoes/pre-pos-fader-simulada.js` mantém estado local isolado por par mesa/canal/saída; Não reutiliza nem altera o simulador de nível.
+- Validação: testes `node:test` verificam intenção e simulador (capacidade, modos e revisão). Não há rede, política de produção ou mesa física.
 
 `criarIntencaoPrePosFader(alvo, modo, capacidade)` recebe um alvo opaco com textos não vazios `mesa`, `canal` e `saida`; `modo` deve ser exatamente `PRE` ou `POST`; capacidade deve declarar `suportado: true` e `modosPermitidos`, lista contendo apenas modos reconhecidos. O modo precisa estar nessa lista. A função devolve `{ tipo: "pre_pos_fader", alvo, modo }`, copiando o alvo. Entradas ausentes/inválidas geram `TypeError`; suporte ausente/falso ou modo não permitido gera `RangeError`. Não observa nem altera estado.
 
 `criarPrePosFaderSimulado([{ alvo, modo, capacidade }])` exige fixtures explícitas, referência única, modo inicial permitido e capacidade `{ suportado: boolean, modosPermitidos: ["PRE" e/ou "POST"] }`; lista vazia é válida, modos duplicados/estranhos não são. `observar(alvo)` retorna `{ suportado, modosPermitidos, revisao }`. `aplicarModo({ alvo, modo, revisao })` valida o modo e capacidade, retorna `conflito` sem alteração se a revisão opaca não corresponder, ou aplica e incrementa revisão com resultado `aplicado_simulado`. `consultarParaTeste(alvo)` expõe o modo corrente, capacidade e revisão somente para testes. Comparação e alteração são atômicas apenas no processo síncrono em memória. O simulador não atribui semântica ao ponto de processamento; PRE/POST descreve exclusivamente relação com o fader de canal.
 
-`executarPrePosFaderEnvioSimulado` recebe ator, alvo, modo, sinal e dependências de acesso e mesa; nega por padrão, consulta capacidade e revisão após autorização e reautoriza antes de aplicar. Cancelamento antes da tentativa impede escrita; conflito não sobrescreve e erro depois da tentativa resulta em `resultado_desconhecido`. A ACL e revisão não são atômicas com efeitos externos e não autorizam ligação a equipamento real.
+O executor experimental de pré/pós-fader com ACL foi removido em 2026-12-23 por decisão do usuário (usado só por testes). ACL, reautorização, cancelamento e resultado desconhecido deste ajuste não têm prova.
 
 ## Comportamento da fixture de fader de envio
 

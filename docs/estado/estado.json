@@ -1717,7 +1717,7 @@
     },
     {
       "id": "MESA-PREPOS-SIMULADO",
-      "titulo": "Pré/pós-fader de envio simulado",
+      "titulo": "Simulador de pré/pós-fader de envio",
       "area": "mesa",
       "nivel": "ci",
       "andamento": "pausado",
@@ -1729,13 +1729,10 @@
         "docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md"
       ],
       "codigo": [
-        "src/integracoes/pre-pos-fader-simulada.js",
-        "src/aplicacao/pre-pos-fader-envio-simulado.js"
+        "src/integracoes/pre-pos-fader-simulada.js"
       ],
       "testes": [
-        "test/integracoes/pre-pos-fader-simulada.test.js",
-        "test/integracoes/pre-pos-fader-acesso-e2e.test.js",
-        "test/integracoes/lote-nivel-mute-pre-pos-e2e.test.js"
+        "test/integracoes/pre-pos-fader-simulada.test.js"
       ],
       "evidencias": [
         {
@@ -1748,10 +1745,16 @@
           "tipo": "teste_local",
           "data": "2026-11-29",
           "descricao": "PRE/POST por par canal/saída com ACL SQLite: sucesso, revogação, conflito, cancelamento e efeito incerto"
+        },
+        {
+          "tipo": "documental",
+          "data": "2026-12-23",
+          "descricao": "Decisão do usuário: remover protótipos usados só por testes. Removidos o executor de pré/pós-fader e seu teste de acesso; o teste de lote passou a cobrir só nível e mute. O nível se mantém pelo simulador."
         }
       ],
       "limitacoes": [
-        "Ponto de processamento e variantes fora do recorte"
+        "Ponto de processamento e variantes fora do recorte",
+        "Sem caso de uso desde 2026-12-23: ACL, revogação, cancelamento e efeito incerto do ajuste pré/pós deixaram de ser provados com a remoção do protótipo; resta a prova do simulador (capacidade, modos e revisão)"
       ],
       "criterio_promocao": "ser exigido por um marco e ligado a SOUNDCRAFT-PONTOS-ENVIO, ou descartado",
       "proximo_passo": "Nenhuma ação imediata"
@@ -1878,7 +1881,6 @@
       "codigo": [
         "src/dominio/acesso/avaliar-concessao.js",
         "src/aplicacao/acesso-concessoes.js",
-        "src/aplicacao/administrar-acesso-concessoes.js",
         "src/aplicacao/acesso-local-persistido.js",
         "src/aplicacao/perfis-iniciais.js",
         "src/aplicacao/administracao-acl-local.js",
@@ -1887,8 +1889,6 @@
       "testes": [
         "test/dominio/acesso/avaliar-concessao.test.js",
         "test/aplicacao/acesso-concessoes.test.js",
-        "test/aplicacao/administrar-acesso-concessoes.test.js",
-        "test/integracoes/revisao-acl-e2e.test.js",
         "test/aplicacao/acesso-local-persistido.test.js",
         "test/aplicacao/perfis-iniciais.test.js",
         "test/interfaces/cli-registro-piloto-e2e.test.js",
@@ -1934,12 +1934,18 @@
           "data": "2026-12-12",
           "descricao": "Consulta, concessão, repetição idempotente e revogação pela CLI em evento temporário. Recusa por papel, revisão, contexto, escopo e tentativa de retirar o último administrador. Recuperação exercitada pela porta do instalador.",
           "ref": "test/interfaces/cli-administracao-acl-e2e.test.js"
+        },
+        {
+          "tipo": "documental",
+          "data": "2026-12-23",
+          "descricao": "Decisão do usuário: remover protótipos usados só por testes. Removido administrar-acesso-concessoes, substituído por administracao-acl-local."
         }
       ],
       "limitacoes": [
         "Os alvos do auxiliar de cada músico vêm do cadastro da instalação (PU-21); sem eles só administrador e dirigente têm concessões",
         "A semeadura é por evento e materializa a herança; mudar um perfil exige semear de novo",
-        "O script de instalação que cria o primeiro administrador ainda não existe"
+        "O script de instalação que cria o primeiro administrador ainda não existe",
+        "Removidos em 2026-12-23 o experimento de administração por callback e o teste de revogação no fluxo de proposta: a corrida entre a verificação final e o efeito deixou de ser caracterizada por teste; a administração provada é a administração local pela CLI"
       ],
       "criterio_promocao": "Rodar no CI os cenários da administração local de concessões. Derivar os alvos dos músicos da instalação após PU-21.",
       "proximo_passo": "Ligar a chamada de recuperação ao instalador e à identidade prevista na PU-06. Receber os dados do piloto (PU-21) para derivar as concessões dos músicos.",
@@ -2015,13 +2021,10 @@
         "docs/especificacoes/dominio/acesso/permissao.md"
       ],
       "codigo": [
-        "src/aplicacao/acesso-campos.js",
-        "src/aplicacao/acesso-consulta-campos.js"
+        "src/aplicacao/acesso-campos.js"
       ],
       "testes": [
-        "test/aplicacao/acesso-campos.test.js",
-        "test/aplicacao/acesso-consulta-campos.test.js",
-        "test/integracoes/consulta-campos-interface-e2e.test.js"
+        "test/aplicacao/acesso-campos.test.js"
       ],
       "evidencias": [
         {
@@ -2034,10 +2037,16 @@
           "tipo": "teste_local",
           "data": "2026-11-29",
           "descricao": "Campos de primeiro nível com concessão SQLite, revisão e omissão explícita"
+        },
+        {
+          "tipo": "documental",
+          "data": "2026-12-23",
+          "descricao": "Decisão do usuário: remover protótipos usados só por testes. Removido acesso-consulta-campos e seus testes. O nível se mantém pela projeção pura, coberta pela mesma execução de CI."
         }
       ],
       "limitacoes": [
-        "Não protege subcampos, filtros nem ordenação"
+        "Não protege subcampos, filtros nem ordenação",
+        "Desde 2026-12-23 resta só a projeção pura: consulta assíncrona com ACL SQLite, revisão da ACL antes da publicação e uso pelo despachante de interfaces deixaram de ser provados com a remoção do protótipo"
       ],
       "criterio_promocao": "ser consumido por uma interface de consulta em um marco, ou descartado",
       "proximo_passo": "Nenhuma ação imediata"
@@ -2827,7 +2836,7 @@
       "id": "CADASTRO-PESSOAS-EQUIPES",
       "titulo": "Cadastro local de pessoas e equipes",
       "area": "cadastros",
-      "nivel": "ci",
+      "nivel": "contrato",
       "andamento": "pausado",
       "depende_de": [
         "DOMINIO-PESSOAS"
@@ -2835,31 +2844,32 @@
       "spec": [
         "docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md"
       ],
-      "codigo": [
-        "src/aplicacao/pessoas-equipes-memoria.js"
-      ],
-      "testes": [
-        "test/aplicacao/pessoas-equipes-memoria.test.js"
-      ],
+      "codigo": [],
+      "testes": [],
       "evidencias": [
         {
           "tipo": "ci",
           "data": "2026-11-29",
           "descricao": "CI em Windows e Linux (suíte completa) no commit 6a5f8a7",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306"
+        },
+        {
+          "tipo": "documental",
+          "data": "2026-12-23",
+          "descricao": "Decisão do usuário: remover protótipos usados só por testes. Removido o cadastro em memória de pessoas e equipes. Nível volta a contrato."
         }
       ],
       "limitacoes": [
+        "Sem implementação desde 2026-12-23: cadastro em memória de pessoas e equipes eram protótipos usados só por testes e foram removidos; o que provavam (inclusive a CI de 2026-11-29) não vale para o código atual",
         "Lacunas de identidade, duplicidade, cardinalidade e elegibilidade"
       ],
-      "criterio_promocao": "ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir",
-      "proximo_passo": "Nenhuma ação imediata"
+      "proximo_passo": "Reimplementar sobre o banco da aplicação se um marco exigir; senão descartar"
     },
     {
       "id": "CADASTRO-EQUIPAMENTOS",
       "titulo": "Cadastro local e exclusão de equipamentos",
       "area": "cadastros",
-      "nivel": "ci",
+      "nivel": "contrato",
       "andamento": "pausado",
       "depende_de": [
         "DOMINIO-EQUIPAMENTOS"
@@ -2867,14 +2877,8 @@
       "spec": [
         "docs/especificacoes/aplicacao/casos-uso-equipamentos.md"
       ],
-      "codigo": [
-        "src/aplicacao/equipamentos-memoria.js",
-        "src/aplicacao/excluir-equipamento-simulado.js"
-      ],
-      "testes": [
-        "test/aplicacao/equipamentos-memoria.test.js",
-        "test/aplicacao/excluir-equipamento-simulado.test.js"
-      ],
+      "codigo": [],
+      "testes": [],
       "evidencias": [
         {
           "tipo": "ci",
@@ -2886,19 +2890,23 @@
           "tipo": "teste_local",
           "data": "2026-11-28",
           "descricao": "Exclusão transacional de equipamento com opções, usos e portas em SQLite em memória"
+        },
+        {
+          "tipo": "documental",
+          "data": "2026-12-23",
+          "descricao": "Decisão do usuário: remover protótipos usados só por testes. Removido o cadastro em memória de equipamentos, ligação de portas e exclusão transacional de equipamento. Nível volta a contrato."
         }
       ],
       "limitacoes": [
-        "Exclusão restrita ao simulador em memória; autorização administrativa real ausente"
+        "Sem implementação desde 2026-12-23: cadastro em memória de equipamentos, ligação de portas e exclusão transacional de equipamento eram protótipos usados só por testes e foram removidos; o que provavam (inclusive a CI de 2026-11-29) não vale para o código atual"
       ],
-      "criterio_promocao": "ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir",
-      "proximo_passo": "Nenhuma ação imediata"
+      "proximo_passo": "Reimplementar sobre o banco da aplicação se um marco exigir; senão descartar"
     },
     {
       "id": "CADASTRO-EVENTOS",
       "titulo": "Cadastro local de eventos e participantes",
       "area": "cadastros",
-      "nivel": "ci",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "DOMINIO-EVENTOS"
@@ -2908,11 +2916,9 @@
         "docs/especificacoes/dominio/eventos/etapa.md"
       ],
       "codigo": [
-        "src/aplicacao/eventos-memoria.js",
         "src/aplicacao/simular-troca-etapa.js"
       ],
       "testes": [
-        "test/aplicacao/eventos-memoria.test.js",
         "test/interfaces/cli-etapas-evento-e2e.test.js"
       ],
       "evidencias": [
@@ -2933,13 +2939,19 @@
           "data": "2026-12-12",
           "descricao": "A troca simulada ordenou as posições, continuou após falha ou efeito indeterminado e preservou a etapa anterior e os efeitos observados. Confirmou a nova etapa com sucesso integral e recusou posição duplicada.",
           "ref": "test/interfaces/cli-etapas-evento-e2e.test.js"
+        },
+        {
+          "tipo": "documental",
+          "data": "2026-12-23",
+          "descricao": "Decisão do usuário: remover protótipos usados só por testes. Removido eventos-memoria e seu teste. Nível volta a simulado."
         }
       ],
       "limitacoes": [
         "O cadastro persistido de etapa guarda ID, evento e nome. As associações com participantes e configurações reais dependem dos contratos dessas referências.",
-        "A simulação usa vínculos fictícios e publica a etapa confirmada sem registrar uma etapa operacional no SQLite."
+        "A simulação usa vínculos fictícios e publica a etapa confirmada sem registrar uma etapa operacional no SQLite.",
+        "O repositório de eventos em memória foi removido em 2026-12-23 (usado só por testes); a CI de 2026-11-29 o cobria e não comprova a troca simulada de etapa, que só tem prova local"
       ],
-      "criterio_promocao": "Aprovar no CI o cadastro local, a ordenação explícita e os cenários de falha parcial e efeito incerto da troca simulada.",
+      "criterio_promocao": "Aprovar no CI o cadastro de etapas pela CLI, a ordenação explícita e os cenários de falha parcial e efeito incerto da troca simulada.",
       "proximo_passo": "Validar cadastro e troca simulada no CI. Para integrar configurações reais, resolver capacidade, identificação de alvos e recuperação com os ensaios da PU-11.",
       "pendencias_usuario": [
         "PU-08",
@@ -4571,7 +4583,8 @@
       "testes": [
         "test/harness/executar-fila-simulada.test.js",
         "test/integracoes/fila-executor-mesa-e2e.test.js",
-        "test/integracoes/operacoes-genericas-mesa-e2e.test.js"
+        "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
+        "test/integracoes/lote-nivel-mute-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -5045,20 +5058,14 @@
       "id": "HARNESS-PROPOSTA-MUTE",
       "titulo": "Fluxo experimental de proposta de mute",
       "area": "harness",
-      "nivel": "ci",
-      "andamento": "pausado",
+      "nivel": "contrato",
+      "andamento": "descartado",
       "depende_de": [
         "HARNESS-SEMANTICA",
         "EXECUTOR-MUTE-ENVIO"
       ],
       "spec": [
         "docs/especificacoes/harness-interpretacao.md"
-      ],
-      "codigo": [
-        "src/aplicacao/processar-proposta-mute-experimental.js"
-      ],
-      "testes": [
-        "test/aplicacao/processar-proposta-mute-experimental.test.js"
       ],
       "evidencias": [
         {
@@ -5071,13 +5078,17 @@
           "tipo": "teste_local",
           "data": "2026-11-28",
           "descricao": "Envelope simulado, ACL e mesa em memória para uma única ação catalogada"
+        },
+        {
+          "tipo": "documental",
+          "data": "2026-12-23",
+          "descricao": "Decisão do usuário: remover protótipos usados só por testes. Removido processar-proposta-mute-experimental; preflight e fila permanecem em HARNESS-PREFLIGHT e HARNESS-FILA."
         }
       ],
       "limitacoes": [
-        "Suporta uma ação; superado pelo preflight e pela fila"
+        "Descartada em 2026-12-23: o protótipo de uma ação e seus testes foram removidos, antecipando a remoção prevista para depois do M3"
       ],
-      "criterio_promocao": "descartar quando o fluxo de M3 (HARNESS-FILA com HARNESS-PREFLIGHT) cobrir o caso",
-      "proximo_passo": "Remover após M3"
+      "proximo_passo": "Nenhum"
     },
     {
       "id": "JEV-TRANSPORTE",

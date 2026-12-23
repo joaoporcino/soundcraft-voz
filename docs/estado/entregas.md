@@ -24,7 +24,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [MESA-CAPACIDADE](#mesa-capacidade) | Avaliação de capacidade declarada da mesa | ci | bloqueado |
 | [MESA-FADER-ENVIO-SIMULADO](#mesa-fader-envio-simulado) | Fader de envio simulado com limites por capacidade | ci | pausado |
 | [MESA-MUTE-CONTRIBUICOES](#mesa-mute-contribuicoes) | Mute de um canal nas mixagens selecionadas | ci | proximo |
-| [MESA-PREPOS-SIMULADO](#mesa-prepos-simulado) | Pré/pós-fader de envio simulado | ci | pausado |
+| [MESA-PREPOS-SIMULADO](#mesa-prepos-simulado) | Simulador de pré/pós-fader de envio | ci | pausado |
 | [MESA-SESSAO-CONTINUA](#mesa-sessao-continua) | Sessão contínua de observação Soundcraft | ci | concluido |
 | [MESA-SIMULADA](#mesa-simulada) | Mesa simulada de mute | ci | pausado |
 | [MESA-UI-WS-SIMULADA](#mesa-ui-ws-simulada) | Mesa Ui simulada por WebSocket com estado e persistência | ci | pausado |
@@ -57,9 +57,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
-| [CADASTRO-EQUIPAMENTOS](#cadastro-equipamentos) | Cadastro local e exclusão de equipamentos | ci | pausado |
-| [CADASTRO-EVENTOS](#cadastro-eventos) | Cadastro local de eventos e participantes | ci | proximo |
-| [CADASTRO-PESSOAS-EQUIPES](#cadastro-pessoas-equipes) | Cadastro local de pessoas e equipes | ci | pausado |
+| [CADASTRO-EQUIPAMENTOS](#cadastro-equipamentos) | Cadastro local e exclusão de equipamentos | contrato | pausado |
+| [CADASTRO-EVENTOS](#cadastro-eventos) | Cadastro local de eventos e participantes | simulado | proximo |
+| [CADASTRO-PESSOAS-EQUIPES](#cadastro-pessoas-equipes) | Cadastro local de pessoas e equipes | contrato | pausado |
 | [DOMINIO-CALENDARIO](#dominio-calendario) | Domínio de calendário dos eventos: ocorrências com início e fim | contrato | proximo |
 | [DOMINIO-EQUIPAMENTOS](#dominio-equipamentos) | Domínio de equipamentos, funções de áudio e portas | ci | pausado |
 | [DOMINIO-EVENTOS](#dominio-eventos) | Domínio de participante e uso de equipamento no evento | ci | pausado |
@@ -84,7 +84,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [HARNESS-AVALIACAO](#harness-avaliacao) | Avaliação repetível de interpretação | simulado | pausado |
 | [HARNESS-FILA](#harness-fila) | Fila sequencial de ações | simulado | proximo |
 | [HARNESS-PREFLIGHT](#harness-preflight) | Preflight e resolução de referências de lote | simulado | proximo |
-| [HARNESS-PROPOSTA-MUTE](#harness-proposta-mute) | Fluxo experimental de proposta de mute | ci | pausado |
+| [HARNESS-PROPOSTA-MUTE](#harness-proposta-mute) | Fluxo experimental de proposta de mute | contrato | descartado |
 | [HARNESS-RETRATO](#harness-retrato) | Retrato parcial autorizado do evento | simulado | proximo |
 | [HARNESS-SEMANTICA](#harness-semantica) | Validação semântica de lote e envelope | simulado | proximo |
 | [JEV-CHOICE-ACOES](#jev-choice-acoes) | Loop de interpretação com Jev Choice | ci | proximo |
@@ -294,17 +294,19 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 ### MESA-PREPOS-SIMULADO
 
-- **Título:** Pré/pós-fader de envio simulado
+- **Título:** Simulador de pré/pós-fader de envio
 - **Nível/andamento:** ci / pausado
 - **Depende de:** MESA-CAPACIDADE, ACL-CONCESSOES
 - **Especificação:** [docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md](../especificacoes/aplicacao/casos-uso-mesa-detalhados.md)
-- **Código:** [src/integracoes/pre-pos-fader-simulada.js](../../src/integracoes/pre-pos-fader-simulada.js), [src/aplicacao/pre-pos-fader-envio-simulado.js](../../src/aplicacao/pre-pos-fader-envio-simulado.js)
-- **Testes:** [test/integracoes/pre-pos-fader-simulada.test.js](../../test/integracoes/pre-pos-fader-simulada.test.js), [test/integracoes/pre-pos-fader-acesso-e2e.test.js](../../test/integracoes/pre-pos-fader-acesso-e2e.test.js), [test/integracoes/lote-nivel-mute-pre-pos-e2e.test.js](../../test/integracoes/lote-nivel-mute-pre-pos-e2e.test.js)
+- **Código:** [src/integracoes/pre-pos-fader-simulada.js](../../src/integracoes/pre-pos-fader-simulada.js)
+- **Testes:** [test/integracoes/pre-pos-fader-simulada.test.js](../../test/integracoes/pre-pos-fader-simulada.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: PRE/POST por par canal/saída com ACL SQLite: sucesso, revogação, conflito, cancelamento e efeito incerto
+  - 2026-12-23 — documental: Decisão do usuário: remover protótipos usados só por testes. Removidos o executor de pré/pós-fader e seu teste de acesso; o teste de lote passou a cobrir só nível e mute. O nível se mantém pelo simulador.
 - **Limitações:**
   - Ponto de processamento e variantes fora do recorte
+  - Sem caso de uso desde 2026-12-23: ACL, revogação, cancelamento e efeito incerto do ajuste pré/pós deixaram de ser provados com a remoção do protótipo; resta a prova do simulador (capacidade, modos e revisão)
 - **Critério de promoção:** ser exigido por um marco e ligado a SOUNDCRAFT-PONTOS-ENVIO, ou descartado
 - **Próximo passo:** Nenhuma ação imediata
 
@@ -669,13 +671,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** ci / pausado
 - **Depende de:** ACL-CONCESSOES
 - **Especificação:** [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md), [docs/especificacoes/dominio/acesso/permissao.md](../especificacoes/dominio/acesso/permissao.md)
-- **Código:** [src/aplicacao/acesso-campos.js](../../src/aplicacao/acesso-campos.js), [src/aplicacao/acesso-consulta-campos.js](../../src/aplicacao/acesso-consulta-campos.js)
-- **Testes:** [test/aplicacao/acesso-campos.test.js](../../test/aplicacao/acesso-campos.test.js), [test/aplicacao/acesso-consulta-campos.test.js](../../test/aplicacao/acesso-consulta-campos.test.js), [test/integracoes/consulta-campos-interface-e2e.test.js](../../test/integracoes/consulta-campos-interface-e2e.test.js)
+- **Código:** [src/aplicacao/acesso-campos.js](../../src/aplicacao/acesso-campos.js)
+- **Testes:** [test/aplicacao/acesso-campos.test.js](../../test/aplicacao/acesso-campos.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Campos de primeiro nível com concessão SQLite, revisão e omissão explícita
+  - 2026-12-23 — documental: Decisão do usuário: remover protótipos usados só por testes. Removido acesso-consulta-campos e seus testes. O nível se mantém pela projeção pura, coberta pela mesma execução de CI.
 - **Limitações:**
   - Não protege subcampos, filtros nem ordenação
+  - Desde 2026-12-23 resta só a projeção pura: consulta assíncrona com ACL SQLite, revisão da ACL antes da publicação e uso pelo despachante de interfaces deixaram de ser provados com a remoção do protótipo
 - **Critério de promoção:** ser consumido por uma interface de consulta em um marco, ou descartado
 - **Próximo passo:** Nenhuma ação imediata
 
@@ -685,8 +689,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** ci / pausado
 - **Depende de:** PERSIST-ACESSO
 - **Especificação:** [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md), [docs/especificacoes/dominio/acesso/permissao.md](../especificacoes/dominio/acesso/permissao.md), [docs/especificacoes/dominio/acesso/regra-acesso.md](../especificacoes/dominio/acesso/regra-acesso.md)
-- **Código:** [src/dominio/acesso/avaliar-concessao.js](../../src/dominio/acesso/avaliar-concessao.js), [src/aplicacao/acesso-concessoes.js](../../src/aplicacao/acesso-concessoes.js), [src/aplicacao/administrar-acesso-concessoes.js](../../src/aplicacao/administrar-acesso-concessoes.js), [src/aplicacao/acesso-local-persistido.js](../../src/aplicacao/acesso-local-persistido.js), [src/aplicacao/perfis-iniciais.js](../../src/aplicacao/perfis-iniciais.js), [src/aplicacao/administracao-acl-local.js](../../src/aplicacao/administracao-acl-local.js), [src/dominio/acesso/perfis.js](../../src/dominio/acesso/perfis.js)
-- **Testes:** [test/dominio/acesso/avaliar-concessao.test.js](../../test/dominio/acesso/avaliar-concessao.test.js), [test/aplicacao/acesso-concessoes.test.js](../../test/aplicacao/acesso-concessoes.test.js), [test/aplicacao/administrar-acesso-concessoes.test.js](../../test/aplicacao/administrar-acesso-concessoes.test.js), [test/integracoes/revisao-acl-e2e.test.js](../../test/integracoes/revisao-acl-e2e.test.js), [test/aplicacao/acesso-local-persistido.test.js](../../test/aplicacao/acesso-local-persistido.test.js), [test/aplicacao/perfis-iniciais.test.js](../../test/aplicacao/perfis-iniciais.test.js), [test/interfaces/cli-registro-piloto-e2e.test.js](../../test/interfaces/cli-registro-piloto-e2e.test.js), [test/interfaces/cli-restauracao-piloto-e2e.test.js](../../test/interfaces/cli-restauracao-piloto-e2e.test.js), [test/interfaces/cli-administracao-acl-e2e.test.js](../../test/interfaces/cli-administracao-acl-e2e.test.js)
+- **Código:** [src/dominio/acesso/avaliar-concessao.js](../../src/dominio/acesso/avaliar-concessao.js), [src/aplicacao/acesso-concessoes.js](../../src/aplicacao/acesso-concessoes.js), [src/aplicacao/acesso-local-persistido.js](../../src/aplicacao/acesso-local-persistido.js), [src/aplicacao/perfis-iniciais.js](../../src/aplicacao/perfis-iniciais.js), [src/aplicacao/administracao-acl-local.js](../../src/aplicacao/administracao-acl-local.js), [src/dominio/acesso/perfis.js](../../src/dominio/acesso/perfis.js)
+- **Testes:** [test/dominio/acesso/avaliar-concessao.test.js](../../test/dominio/acesso/avaliar-concessao.test.js), [test/aplicacao/acesso-concessoes.test.js](../../test/aplicacao/acesso-concessoes.test.js), [test/aplicacao/acesso-local-persistido.test.js](../../test/aplicacao/acesso-local-persistido.test.js), [test/aplicacao/perfis-iniciais.test.js](../../test/aplicacao/perfis-iniciais.test.js), [test/interfaces/cli-registro-piloto-e2e.test.js](../../test/interfaces/cli-registro-piloto-e2e.test.js), [test/interfaces/cli-restauracao-piloto-e2e.test.js](../../test/interfaces/cli-restauracao-piloto-e2e.test.js), [test/interfaces/cli-administracao-acl-e2e.test.js](../../test/interfaces/cli-administracao-acl-e2e.test.js)
 - **Critérios rastreados:** [PERFIS-ACL-DO-HISTORICO](../especificacoes/dominio/acesso/gestao-acesso.md#perfis-iniciais-pu-05), [CONCESSAO-DO-ADMIN-NA-RESTAURACAO](../especificacoes/dominio/acesso/gestao-acesso.md#perfis-iniciais-pu-05), [AUTORIDADE-ADMINISTRATIVA-DO-EVENTO](../especificacoes/dominio/acesso/gestao-acesso.md#administra%C3%A7%C3%A3o-local-de-concess%C3%B5es)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
@@ -696,10 +700,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-09 — teste_local: Perfis iniciais do PU-05 (administrador, dirigente e músico com herança) materializados na ACL por semeadura idempotente; 6 testes cobrem o que cada perfil pode e não pode
   - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572))
   - 2026-12-12 — teste_local: Consulta, concessão, repetição idempotente e revogação pela CLI em evento temporário. Recusa por papel, revisão, contexto, escopo e tentativa de retirar o último administrador. Recuperação exercitada pela porta do instalador. (`test/interfaces/cli-administracao-acl-e2e.test.js`)
+  - 2026-12-23 — documental: Decisão do usuário: remover protótipos usados só por testes. Removido administrar-acesso-concessoes, substituído por administracao-acl-local.
 - **Limitações:**
   - Os alvos do auxiliar de cada músico vêm do cadastro da instalação (PU-21); sem eles só administrador e dirigente têm concessões
   - A semeadura é por evento e materializa a herança; mudar um perfil exige semear de novo
   - O script de instalação que cria o primeiro administrador ainda não existe
+  - Removidos em 2026-12-23 o experimento de administração por callback e o teste de revogação no fluxo de proposta: a corrida entre a verificação final e o efeito deixou de ser caracterizada por teste; a administração provada é a administração local pela CLI
 - **Critério de promoção:** Rodar no CI os cenários da administração local de concessões. Derivar os alvos dos músicos da instalação após PU-21.
 - **Próximo passo:** Ligar a chamada de recuperação ao instalador e à identidade prevista na PU-06. Receber os dados do piloto (PU-21) para derivar as concessões dos músicos.
 
@@ -717,52 +723,51 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### CADASTRO-EQUIPAMENTOS
 
 - **Título:** Cadastro local e exclusão de equipamentos
-- **Nível/andamento:** ci / pausado
+- **Nível/andamento:** contrato / pausado
 - **Depende de:** DOMINIO-EQUIPAMENTOS
 - **Especificação:** [docs/especificacoes/aplicacao/casos-uso-equipamentos.md](../especificacoes/aplicacao/casos-uso-equipamentos.md)
-- **Código:** [src/aplicacao/equipamentos-memoria.js](../../src/aplicacao/equipamentos-memoria.js), [src/aplicacao/excluir-equipamento-simulado.js](../../src/aplicacao/excluir-equipamento-simulado.js)
-- **Testes:** [test/aplicacao/equipamentos-memoria.test.js](../../test/aplicacao/equipamentos-memoria.test.js), [test/aplicacao/excluir-equipamento-simulado.test.js](../../test/aplicacao/excluir-equipamento-simulado.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — teste_local: Exclusão transacional de equipamento com opções, usos e portas em SQLite em memória
+  - 2026-12-23 — documental: Decisão do usuário: remover protótipos usados só por testes. Removido o cadastro em memória de equipamentos, ligação de portas e exclusão transacional de equipamento. Nível volta a contrato.
 - **Limitações:**
-  - Exclusão restrita ao simulador em memória; autorização administrativa real ausente
-- **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir
-- **Próximo passo:** Nenhuma ação imediata
+  - Sem implementação desde 2026-12-23: cadastro em memória de equipamentos, ligação de portas e exclusão transacional de equipamento eram protótipos usados só por testes e foram removidos; o que provavam (inclusive a CI de 2026-11-29) não vale para o código atual
+- **Próximo passo:** Reimplementar sobre o banco da aplicação se um marco exigir; senão descartar
 
 ### CADASTRO-EVENTOS
 
 - **Título:** Cadastro local de eventos e participantes
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** simulado / proximo
 - **Depende de:** DOMINIO-EVENTOS
 - **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md), [docs/especificacoes/dominio/eventos/etapa.md](../especificacoes/dominio/eventos/etapa.md)
-- **Código:** [src/aplicacao/eventos-memoria.js](../../src/aplicacao/eventos-memoria.js), [src/aplicacao/simular-troca-etapa.js](../../src/aplicacao/simular-troca-etapa.js)
-- **Testes:** [test/aplicacao/eventos-memoria.test.js](../../test/aplicacao/eventos-memoria.test.js), [test/interfaces/cli-etapas-evento-e2e.test.js](../../test/interfaces/cli-etapas-evento-e2e.test.js)
+- **Código:** [src/aplicacao/simular-troca-etapa.js](../../src/aplicacao/simular-troca-etapa.js)
+- **Testes:** [test/interfaces/cli-etapas-evento-e2e.test.js](../../test/interfaces/cli-etapas-evento-e2e.test.js)
 - **Critérios rastreados:** [TROCA-SIMULADA-APOS-FALHA](../especificacoes/dominio/eventos/etapa.md#troca-de-etapa-em-simula%C3%A7%C3%A3o)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-12-12 — teste_local: CLI exercitou listar, consultar, criar, renomear e excluir etapa sem vínculos, com recusa por evento, papel e revisão. (`test/interfaces/cli-etapas-evento-e2e.test.js`)
   - 2026-12-12 — teste_local: A troca simulada ordenou as posições, continuou após falha ou efeito indeterminado e preservou a etapa anterior e os efeitos observados. Confirmou a nova etapa com sucesso integral e recusou posição duplicada. (`test/interfaces/cli-etapas-evento-e2e.test.js`)
+  - 2026-12-23 — documental: Decisão do usuário: remover protótipos usados só por testes. Removido eventos-memoria e seu teste. Nível volta a simulado.
 - **Limitações:**
   - O cadastro persistido de etapa guarda ID, evento e nome. As associações com participantes e configurações reais dependem dos contratos dessas referências.
   - A simulação usa vínculos fictícios e publica a etapa confirmada sem registrar uma etapa operacional no SQLite.
-- **Critério de promoção:** Aprovar no CI o cadastro local, a ordenação explícita e os cenários de falha parcial e efeito incerto da troca simulada.
+  - O repositório de eventos em memória foi removido em 2026-12-23 (usado só por testes); a CI de 2026-11-29 o cobria e não comprova a troca simulada de etapa, que só tem prova local
+- **Critério de promoção:** Aprovar no CI o cadastro de etapas pela CLI, a ordenação explícita e os cenários de falha parcial e efeito incerto da troca simulada.
 - **Próximo passo:** Validar cadastro e troca simulada no CI. Para integrar configurações reais, resolver capacidade, identificação de alvos e recuperação com os ensaios da PU-11.
 
 ### CADASTRO-PESSOAS-EQUIPES
 
 - **Título:** Cadastro local de pessoas e equipes
-- **Nível/andamento:** ci / pausado
+- **Nível/andamento:** contrato / pausado
 - **Depende de:** DOMINIO-PESSOAS
 - **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md)
-- **Código:** [src/aplicacao/pessoas-equipes-memoria.js](../../src/aplicacao/pessoas-equipes-memoria.js)
-- **Testes:** [test/aplicacao/pessoas-equipes-memoria.test.js](../../test/aplicacao/pessoas-equipes-memoria.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-12-23 — documental: Decisão do usuário: remover protótipos usados só por testes. Removido o cadastro em memória de pessoas e equipes. Nível volta a contrato.
 - **Limitações:**
+  - Sem implementação desde 2026-12-23: cadastro em memória de pessoas e equipes eram protótipos usados só por testes e foram removidos; o que provavam (inclusive a CI de 2026-11-29) não vale para o código atual
   - Lacunas de identidade, duplicidade, cardinalidade e elegibilidade
-- **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir
-- **Próximo passo:** Nenhuma ação imediata
+- **Próximo passo:** Reimplementar sobre o banco da aplicação se um marco exigir; senão descartar
 
 ### DOMINIO-CALENDARIO
 
@@ -990,7 +995,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** HARNESS-PREFLIGHT, HARNESS-SEMANTICA, EXECUTOR-MUTE-ENVIO
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/especificacoes/aplicacao/executor-operacoes.md](../especificacoes/aplicacao/executor-operacoes.md)
 - **Código:** [src/harness/executar-fila-simulada.js](../../src/harness/executar-fila-simulada.js), [src/aplicacao/composicao-fila-harness.js](../../src/aplicacao/composicao-fila-harness.js)
-- **Testes:** [test/harness/executar-fila-simulada.test.js](../../test/harness/executar-fila-simulada.test.js), [test/integracoes/fila-executor-mesa-e2e.test.js](../../test/integracoes/fila-executor-mesa-e2e.test.js), [test/integracoes/operacoes-genericas-mesa-e2e.test.js](../../test/integracoes/operacoes-genericas-mesa-e2e.test.js)
+- **Testes:** [test/harness/executar-fila-simulada.test.js](../../test/harness/executar-fila-simulada.test.js), [test/integracoes/fila-executor-mesa-e2e.test.js](../../test/integracoes/fila-executor-mesa-e2e.test.js), [test/integracoes/operacoes-genericas-mesa-e2e.test.js](../../test/integracoes/operacoes-genericas-mesa-e2e.test.js), [test/integracoes/lote-nivel-mute-e2e.test.js](../../test/integracoes/lote-nivel-mute-e2e.test.js)
 - **Critérios rastreados:** [FILA-DESPACHA-PELO-EXECUTOR](../especificacoes/harness-interpretacao.md#fila-com-o-executor-de-opera%C3%A7%C3%B5es), [FILA-REVALIDA-ACL-E-REVISAO](../especificacoes/harness-interpretacao.md#fila-com-o-executor-de-opera%C3%A7%C3%B5es), [FILA-RECUSA-SEM-DESPACHO](../especificacoes/harness-interpretacao.md#fila-com-o-executor-de-opera%C3%A7%C3%B5es), [FILA-OPERACOES-GENERICAS](../especificacoes/harness-interpretacao.md#execu%C3%A7%C3%A3o-das-opera%C3%A7%C3%B5es-gen%C3%A9ricas)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
@@ -1032,18 +1037,16 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### HARNESS-PROPOSTA-MUTE
 
 - **Título:** Fluxo experimental de proposta de mute
-- **Nível/andamento:** ci / pausado
+- **Nível/andamento:** contrato / descartado
 - **Depende de:** HARNESS-SEMANTICA, EXECUTOR-MUTE-ENVIO
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
-- **Código:** [src/aplicacao/processar-proposta-mute-experimental.js](../../src/aplicacao/processar-proposta-mute-experimental.js)
-- **Testes:** [test/aplicacao/processar-proposta-mute-experimental.test.js](../../test/aplicacao/processar-proposta-mute-experimental.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — teste_local: Envelope simulado, ACL e mesa em memória para uma única ação catalogada
+  - 2026-12-23 — documental: Decisão do usuário: remover protótipos usados só por testes. Removido processar-proposta-mute-experimental; preflight e fila permanecem em HARNESS-PREFLIGHT e HARNESS-FILA.
 - **Limitações:**
-  - Suporta uma ação; superado pelo preflight e pela fila
-- **Critério de promoção:** descartar quando o fluxo de M3 (HARNESS-FILA com HARNESS-PREFLIGHT) cobrir o caso
-- **Próximo passo:** Remover após M3
+  - Descartada em 2026-12-23: o protótipo de uma ação e seus testes foram removidos, antecipando a remoção prevista para depois do M3
+- **Próximo passo:** Nenhum
 
 ### HARNESS-RETRATO
 
