@@ -279,7 +279,7 @@ Cada requisição respeita a política de contexto e tem uma tentativa de transp
 
 ### Perguntas das operações genéricas
 
-Proposta para o [loop de voz e texto](../../harness-interpretacao.md#voz-e-texto-no-mesmo-loop) (23/12/2026), sem código. O `state` é a [projeção pela ACL](../../harness-interpretacao.md#contexto-projetado-pela-acl). Na rodada de argumentos, leva também `operacao` e `posicao`.
+Para o [loop de voz e texto](../../harness-interpretacao.md#voz-e-texto-no-mesmo-loop) (23/12/2026). Implementadas em `src/integracoes/adapters/jev-interpretacao.js`, com transporte falso nos testes. O `state` é a [projeção pela ACL](../../harness-interpretacao.md#contexto-projetado-pela-acl). Na rodada de argumentos, leva também `operacao` e `posicao`.
 
 | Rodada | Perguntas `Choice` | Opções |
 | --- | --- | --- |
@@ -294,6 +294,15 @@ A tradução é local:
 - `definir` com número gera `valor`. Sem número, o resultado é `duvida`.
 - `indefinido`, `incerta`, `fora_do_dominio`, variação zero ou par fora de `permitidos` resultam em `duvida`. Uma pergunta não supõe a resposta da outra.
 - Cada lista respeita o limite de 255 opções e o tamanho configurado, sem truncar.
+
+`criarAdapterJevInterpretacao({ transportar, passo?, confiancaMinima? })` devolve `montar`, `consultar`, `validar` e `traduzir` para a [porta pela ACL](../../harness-interpretacao.md#porta-de-interpretação-pela-acl). `transportar` é o [transporte](#transporte-jev-injetado-28112026) montado pela composição.
+
+- A pergunta `operacao` usa como critérios as descrições do catálogo projetado. `mesa` não é perguntada.
+- Lista acima de 255 opções recusa com `limite`. Operação com parâmetros sem perguntas declaradas recusa com `interpretacao_invalida`.
+- `validar` confere a resposta Choice contra as opções enviadas.
+- `passo` é um inteiro de 1 a 100 e não tem padrão (PU-28): sem ele, aumentar ou diminuir sem número é `duvida`.
+- `confiancaMinima`, de 0 a 1, também não tem padrão (PU-30). Quando informada, qualquer resposta sem `confidence` ou abaixo dela vira `duvida`.
+- A medição lê `model` e `usage.input_tokens` e `usage.output_tokens` quando presentes. Não há custo estimado.
 
 Um plano de N ações com argumentos usa 2N + 1 requisições. O prazo total e o custo por pedido consideram todas (PU-30).
 

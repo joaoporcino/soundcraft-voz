@@ -9847,7 +9847,8 @@
         "docs/especificacoes/interfaces/tui/especificacao.md",
         "docs/especificacoes/interfaces/indice.md",
         "docs/especificacoes/dominio/eventos/evento.md",
-        "docs/especificacoes/dominio/equipamentos/equipamento.md"
+        "docs/especificacoes/dominio/equipamentos/equipamento.md",
+        "docs/especificacoes/dominio/instalacao/vinculo-entrada.md"
       ],
       "codigo": [
         "src/aplicacao/composicao-terminal.js",
@@ -10290,6 +10291,38 @@
               "cenario": "equipamento: o detalhe mostra os atributos descritivos e a alteração parte dos valores lidos"
             }
           ]
+        },
+        {
+          "id": "TUI-ENTRADA-NA-MESA",
+          "secao": "docs/especificacoes/dominio/instalacao/vinculo-entrada.md#operações",
+          "codigo": [
+            "src/interfaces/tui/equipamentos.js",
+            "src/interfaces/tui/desfechos.js",
+            "src/interfaces/tui/componentes.js",
+            "src/interfaces/tui/navegacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "entrada na mesa: a vista mostra o vínculo por porta e define com os parâmetros da CLI"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "entrada na mesa: entrada ocupada, conflito e porta recusada preservam o formulário sem reenviar"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "entrada na mesa: remover envia sem confirmação e vínculo em uso mantém a vista"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "entrada na mesa: com duas mesas o operador escolhe; sem mesa nada é consultado"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "entrada na mesa pela fronteira real: a CLI vê o efeito e as recusas não gravam"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -10396,10 +10429,16 @@
           "data": "2026-12-23",
           "descricao": "E3 em simulação: projeção do contexto pela ACL com os perfis iniciais sobre banco temporário: músico vê o próprio AUX, operador vê auxiliares e master, dirigente sem master, sem rótulo ou ID não concedido e recusas sem projeção; nenhuma chamada ao provedor",
           "ref": "test/aplicacao/composicao-contexto-acl.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "E4 em simulação: porta pela ACL e adapter Jev genérico com transporte falso: corpos das perguntas por operação, plano em IDs opacos sobre a projeção real do músico, par não permitido em dúvida, resposta inválida recusada, uma tentativa por chamada, recusas de autorização e contexto sem chamada e registro de uso; nenhuma chamada ao provedor",
+          "ref": "test/integracoes/porta-jev-interpretacao.test.js"
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
-      "proximo_passo": "E1, E2 e E3 implementadas em simulação; seguir com E4, com transporte e mesa simulados. E2 operações ajustar_nivel, definir_mute e desfazer_ajuste: src/aplicacao/catalogo-operacoes-mesa.js, executor-operacoes-mesa.js e src/harness/projetar-catalogo.js, com mesa simulada; testes em test/aplicacao e test/harness; aceite: exatamente um entre variacao e valor, permissão por destino, saida principal avaliada como canal, dirigente e músico negados na master sem escrita. E4 adapter Jev genérico (depende de E1 a E3, já feitas): novo src/integracoes/adapters/jev-interpretacao.js e porta de interpretação com catálogo, autorização de envio e registro de uso; testes com transporte falso; aceite: corpos conforme a tabela de perguntas, par não permitido e resposta inválida viram duvida ou recusa, uma tentativa por chamada. E5 voz ao lado do catálogo atual (depende de E4): composicao-teste-voz-piloto.js e testar-voz-piloto.js com seleção explícita do loop, ator pelo vínculo da via e ACL persistida; testes em loopback; aceite: ajuste e desfazer simulados, via sem vínculo sem chamada, padrão atual inalterado e comissionar-voz intocado. E6 sessão real (depois da visita): casos-de-uso/mesa/sessao-retorno.js aceita variação relativa e desfazer despachados pelo catálogo; testes de sessão e controle e2e; aceite: travas, cota e entrega incerta sem reenvio no caminho real. E7 virada (depois da visita, de E5, E6 e da bateria da PU-04): loop como padrão de testar-voz e comissionar-voz (um plano de uma ação +1), texto em ajustar_nivel, corpus test/fixtures/piloto-jev-corpus.json por operação e parâmetros, roteiro de docs/avaliacoes.md e remoção de escolher-comando-pessoa.js, composicao-escolha-comando-jev.js, jev-escolha-comando.js e da exposição harness de nivel_envio e mute_contribuicoes_mesa; aceite: nenhuma referência ao catálogo antigo e suíte verde. Decisões: PU-28 a PU-31, PU-04, PU-12, PU-19, PU-21 e PU-27. Os cadastros por voz (VOZ-CADASTROS) e o evento padrão sem evento definido (VOZ-EVENTO-PADRAO) reaproveitam E1, E3, E4 e E5.",
+      "proximo_passo": "E1 a E4 implementadas em simulação; seguir com E5, com transporte e mesa simulados. E2 operações ajustar_nivel, definir_mute e desfazer_ajuste: src/aplicacao/catalogo-operacoes-mesa.js, executor-operacoes-mesa.js e src/harness/projetar-catalogo.js, com mesa simulada; testes em test/aplicacao e test/harness; aceite: exatamente um entre variacao e valor, permissão por destino, saida principal avaliada como canal, dirigente e músico negados na master sem escrita. E5 voz ao lado do catálogo atual (depende de E4, já feita): composicao-teste-voz-piloto.js e testar-voz-piloto.js com seleção explícita do loop, ator pelo vínculo da via e ACL persistida; testes em loopback; aceite: ajuste e desfazer simulados, via sem vínculo sem chamada, padrão atual inalterado e comissionar-voz intocado. E6 sessão real (depois da visita): casos-de-uso/mesa/sessao-retorno.js aceita variação relativa e desfazer despachados pelo catálogo; testes de sessão e controle e2e; aceite: travas, cota e entrega incerta sem reenvio no caminho real. E7 virada (depois da visita, de E5, E6 e da bateria da PU-04): loop como padrão de testar-voz e comissionar-voz (um plano de uma ação +1), texto em ajustar_nivel, corpus test/fixtures/piloto-jev-corpus.json por operação e parâmetros, roteiro de docs/avaliacoes.md e remoção de escolher-comando-pessoa.js, composicao-escolha-comando-jev.js, jev-escolha-comando.js e da exposição harness de nivel_envio e mute_contribuicoes_mesa; aceite: nenhuma referência ao catálogo antigo e suíte verde. Decisões: PU-28 a PU-31, PU-04, PU-12, PU-19, PU-21 e PU-27. Os cadastros por voz (VOZ-CADASTROS) e o evento padrão sem evento definido (VOZ-EVENTO-PADRAO) reaproveitam E1, E3, E4 e E5.",
       "pendencias_usuario": [
         "PU-04",
         "PU-12",
@@ -10416,18 +10455,22 @@
         "test/harness/planejar-acoes.test.js",
         "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
         "test/aplicacao/composicao-contexto-acl.test.js",
-        "test/harness/projetar-contexto-acl.test.js"
+        "test/harness/projetar-contexto-acl.test.js",
+        "test/integracoes/adapters/jev-interpretacao.test.js",
+        "test/integracoes/porta-jev-interpretacao.test.js"
       ],
       "limitacoes": [
-        "Somente as etapas E1, E2 e E3; o nível permanece contrato até a voz ter o loop",
+        "Somente as etapas E1 a E4; o nível permanece contrato até a voz ter o loop",
         "Sem passo máximo, teto, cota nem passo padrão (PU-28 e PU-29)",
         "A porta de mesa em pontos sobre o simulador existe só no teste; nenhum executável a compõe",
         "Mute de AUX sem adapter: a porta de teste usa a fachada da biblioteca",
         "O desfazer vive na memória do processo",
         "O código da E2 é rastreado nas entregas donas dos arquivos: INTERFACE-DISPATCH, EXECUTOR-MUTE-ENVIO, HARNESS-FILA, MESA-FADER-ENVIO-SIMULADO e INTERFACE-CLI",
         "O código da E1 é rastreado nas entregas donas dos arquivos: JEV-CHOICE-ACOES e RETORNO-TEXTO-ACL",
-        "A E1 recebe o limite de ações e a regra entre parâmetros por injeção (PU-30); só o texto compõe o laço, com duas ações e sem regra, e o adapter Jev segue específico do nível absoluto",
-        "A projeção não filtra canal em uso (PU-31), capacidade da mesa nem sessão; nenhum executável a compõe e não há envio ao provedor"
+        "A E1 recebe o limite de ações e a regra entre parâmetros por injeção (PU-30); só o texto compõe o laço, com duas ações e sem regra,; o texto segue no adapter específico do nível absoluto",
+        "A projeção não filtra canal em uso (PU-31), capacidade da mesa nem sessão; nenhum executável a compõe e não há envio ao provedor",
+        "A porta pela ACL e o adapter genérico não são compostos por nenhum executável e só rodaram com transporte falso; revalidação, autorização de envio e gravação do registro de uso são injetadas e a composição é da E5",
+        "O passo sem quantidade (PU-28) e a confiança mínima (PU-30) são parâmetros do adapter sem valor padrão; prazo por rodada, limite de bytes e máximo de ações são injetados"
       ],
       "rastreabilidade": [
         {
@@ -10483,11 +10526,67 @@
               "cenario": "entrada inválida e dependência indisponível recusam sem projeção"
             }
           ]
+        },
+        {
+          "id": "E4-PORTA-PELA-ACL",
+          "secao": "docs/especificacoes/harness-interpretacao.md#porta-de-interpretação-pela-acl",
+          "codigo": [
+            "src/harness/porta-interpretacao-acl.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/porta-jev-interpretacao.test.js",
+              "cenario": "o laço monta o plano em IDs opacos, com a mesa preenchida localmente e um registro por chamada"
+            },
+            {
+              "arquivo": "test/integracoes/porta-jev-interpretacao.test.js",
+              "cenario": "resposta fora das opções e falha do provedor encerram com uma única tentativa"
+            },
+            {
+              "arquivo": "test/integracoes/porta-jev-interpretacao.test.js",
+              "cenario": "a porta recusa resposta inválida de um transporte que não a confere"
+            },
+            {
+              "arquivo": "test/integracoes/porta-jev-interpretacao.test.js",
+              "cenario": "sem autorização, com contexto obsoleto, acima do limite ou cancelado não há chamada"
+            },
+            {
+              "arquivo": "test/integracoes/porta-jev-interpretacao.test.js",
+              "cenario": "revogação durante a chamada e falha do registro não devolvem resultado"
+            }
+          ]
+        },
+        {
+          "id": "E4-ADAPTER-JEV-GENERICO",
+          "secao": "docs/especificacoes/integracoes/adapters/jev.md#perguntas-das-operações-genéricas",
+          "codigo": [
+            "src/integracoes/adapters/jev-interpretacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/jev-interpretacao.test.js",
+              "cenario": "ajustar_nivel pergunta destino, canal, direção e quantidade, com operação e posição no state"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/jev-interpretacao.test.js",
+              "cenario": "definir_mute pergunta destino, canal e estado"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/jev-interpretacao.test.js",
+              "cenario": "direção e quantidade viram variação ou valor"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/jev-interpretacao.test.js",
+              "cenario": "incerteza, falta de número e par não permitido viram duvida"
+            }
+          ]
         }
       ],
       "codigo": [
         "src/aplicacao/composicao-contexto-acl.js",
-        "src/harness/projetar-contexto-acl.js"
+        "src/harness/projetar-contexto-acl.js",
+        "src/harness/porta-interpretacao-acl.js",
+        "src/integracoes/adapters/jev-interpretacao.js"
       ]
     },
     {
@@ -10508,7 +10607,7 @@
         "docs/especificacoes/interfaces/cli/especificacao.md"
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: fazer os vínculos por voz exige a operação, que não existe em nenhuma interface.",
-      "proximo_passo": "V2 (terminal): vista Entrada na mesa em src/interfaces/tui/equipamentos.js e exposição tui das três operações em src/aplicacao/catalogo-gestao-cadastros.js; test/interfaces/tui.test.js; aceite: mesmos IDs e parâmetros da CLI, entrada ocupada e conflito preservam o formulário. A exposição ao harness segue VOZ-CADASTROS, com as pendências daquela entrega.",
+      "proximo_passo": "Promover a V2 no CI em Windows e Linux e conferir a vista em terminal real. A exposição ao harness segue VOZ-CADASTROS, com as pendências daquela entrega; a representação do canal da medusa depende de contrato.",
       "codigo": [
         "src/dominio/instalacao/vinculo-entrada.js"
       ],
@@ -10516,7 +10615,8 @@
         "test/dominio/instalacao/vinculo-entrada.test.js",
         "test/integracoes/vinculos-entrada-json.test.js",
         "test/interfaces/cli-vinculo-entrada-e2e.test.js",
-        "test/interfaces/cli-instalacao-e2e.test.js"
+        "test/interfaces/cli-instalacao-e2e.test.js",
+        "test/interfaces/tui.test.js"
       ],
       "rastreabilidade": [
         {
@@ -10614,13 +10714,20 @@
           "data": "2026-12-23",
           "descricao": "CLI em processos separados sobre documento temporário: definir, consultar, remover, recusas sem alteração (inclusive sem operador local e com revisão vencida), quatro situações com patch mais sem_patch e documento anterior preservado",
           "ref": "test/interfaces/cli-vinculo-entrada-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "V2 em simulação: vista Entrada na mesa em ink-testing-library (mesmos IDs e parâmetros da CLI, entrada ocupada, conflito e porta recusada preservando o formulário, vínculo em uso, remoção sem confirmação, escolha da mesa) e fronteira real sobre JSON temporário vista pela CLI; Windows, Node 24",
+          "ref": "test/interfaces/tui.test.js"
         }
       ],
       "limitacoes": [
         "V1 também altera src/dominio/instalacao/cadastro-instalacao.js, src/aplicacao/cadastro-instalacao.js, src/integracoes/acesso-mesa-json.js, src/aplicacao/catalogo-gestao-cadastros.js, que seguem registrados em CADASTRO-INSTALACAO-JSON e GESTAO-CADASTROS-CLI; a rastreabilidade desta entrega só pode citar o módulo novo",
-        "Operações expostas só na CLI; terminal e voz pendentes",
+        "Operações expostas na CLI e no terminal; voz pendente. A vista do terminal só foi observada em quadros simulados",
         "O canal informado pela medusa não é representado: falta definir como o canal da medusa chega à entrada física da mesa",
-        "Uma versão anterior da aplicação recusa item com entradaFisica e sem canais"
+        "Uma versão anterior da aplicação recusa item com entradaFisica e sem canais",
+        "V2 altera src/interfaces/tui/equipamentos.js, componentes.js, desfechos.js e navegacao.js e test/interfaces/tui.test.js, que seguem registrados em INTERFACE-TUI (rastreabilidade TUI-ENTRADA-NA-MESA)"
       ],
       "criterio_promocao": "Executar no CI em Windows e Linux os testes de domínio, do adapter JSON e o e2e da CLI do vínculo."
     },
