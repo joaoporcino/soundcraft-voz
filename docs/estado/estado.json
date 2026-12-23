@@ -12074,26 +12074,32 @@
       ],
       "spec": [
         "docs/referencias/pesquisa-eq-assistida.md",
-        "docs/especificacoes/dominio/analise/sugestao-equalizacao.md"
+        "docs/especificacoes/dominio/analise/sugestao-equalizacao.md",
+        "docs/especificacoes/integracoes/analisador-espectral.md"
       ],
       "limitacoes": [
-        "Sem validação com áudio real nem com a mesa; só espectros sintéticos",
-        "Só sugere; não escreve na mesa e ainda não tem porta, adapter, worker nem consumidor",
-        "Resposta real dos filtros e tipos das bandas 1 e 4 não medidos; o ajuste trata todas como pico",
+        "Sem validação com áudio real nem com a mesa; só espectros e WAVs sintéticos",
+        "Só sugere; não escreve na mesa e ainda não tem caso de uso nem consumidor: exige um módulo de análise não aprovado",
+        "Nos WAVs sintéticos o corte fica de 1,0 a 1,9 dB menor que o realce de 6 e 9 dB, efeito esperado da suavização de meia oitava",
+        "O corte de -60 dBFS para sinal ativo não distingue voz de ruído de palco acima desse nível",
         "O USB não mostra a EQ aplicada: a sugestão é a EQ completa desejada, não um acréscimo sobre a atual",
         "O PA e a sala mudam o resultado percebido (PU-46); os limites de aplicação estão na PU-48"
       ],
-      "proximo_passo": "Implementar a porta analisadorEspectral, o adapter e o worker Python no padrão de src/integracoes/adapters/parakeet-worker.py, produzindo a medição do contrato a partir de WAV sintético, e um consumidor somente de apresentação. Depois da coleta (PU-01), medir o erro contra a curva aprovada. A etapa de EQ do sistema depende da PU-46.",
+      "proximo_passo": "Decidir com o usuário o módulo de análise para o caso de uso e o consumidor somente de apresentação sobre a porta analisadorEspectral. Depois da coleta (PU-01), medir o erro contra a curva aprovada. A etapa de EQ do sistema depende da PU-46.",
       "pendencias_usuario": [
         "PU-01",
         "PU-46"
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.",
       "codigo": [
-        "src/dominio/analise/sugestao-equalizacao.js"
+        "src/dominio/analise/sugestao-equalizacao.js",
+        "src/integracoes/adapters/analisador-espectral-local.js",
+        "src/integracoes/adapters/analisador-espectral-worker.py"
       ],
       "testes": [
-        "test/dominio/analise/sugestao-equalizacao.test.js"
+        "test/dominio/analise/sugestao-equalizacao.test.js",
+        "test/integracoes/test_analisador_espectral_worker.py",
+        "test/integracoes/adapters/analisador-espectral-local.test.js"
       ],
       "rastreabilidade": [
         {
@@ -12146,6 +12152,141 @@
               "cenario": "dados malformados são rejeitados"
             }
           ]
+        },
+        {
+          "id": "ANALISE-ESPECTRO",
+          "secao": "docs/especificacoes/integracoes/analisador-espectral.md#espectro-médio",
+          "codigo": [
+            "src/integracoes/adapters/analisador-espectral-worker.py",
+            "src/integracoes/adapters/analisador-espectral-local.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_nivel_de_tom_e_canal_escolhido",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_ruido_rosa_mede_plano_entre_bandas",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_ponta_a_ponta_realce_no_ruido_rosa_vira_corte[250Hz]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_ponta_a_ponta_realce_no_ruido_rosa_vira_corte[1kHz]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_ponta_a_ponta_realce_no_ruido_rosa_vira_corte[4kHz]",
+              "executor": "pytest"
+            }
+          ]
+        },
+        {
+          "id": "ANALISE-QUADROS-PORTA",
+          "secao": "docs/especificacoes/integracoes/analisador-espectral.md#quadros",
+          "codigo": [
+            "src/integracoes/adapters/analisador-espectral-worker.py",
+            "src/integracoes/adapters/analisador-espectral-local.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_quadros_tem_grade_e_instantes_do_contrato",
+              "executor": "pytest"
+            }
+          ]
+        },
+        {
+          "id": "ANALISE-ENTRADA",
+          "secao": "docs/especificacoes/integracoes/analisador-espectral.md#entrada",
+          "codigo": [
+            "src/integracoes/adapters/analisador-espectral-local.js",
+            "src/integracoes/adapters/analisador-espectral-worker.py"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/analisador-espectral-local.test.js",
+              "cenario": "pedido fora do contrato não inicia processo"
+            },
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_arquivo_inacessivel_e_pedido_malformado",
+              "executor": "pytest"
+            }
+          ]
+        },
+        {
+          "id": "ANALISE-SEM-MEDICAO",
+          "secao": "docs/especificacoes/integracoes/analisador-espectral.md#resultados-sem-medição",
+          "codigo": [
+            "src/integracoes/adapters/analisador-espectral-worker.py",
+            "src/integracoes/adapters/analisador-espectral-local.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_curto_e_silencioso_nao_viram_medicao[espectro]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_curto_e_silencioso_nao_viram_medicao[quadros]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_wav_invalido_tem_motivo_proprio",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_sem_numpy_o_motor_fica_indisponivel",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_ponta_a_ponta_silencio_nao_chega_ao_calculo",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/analisador-espectral-local.test.js",
+              "cenario": "resultados sem medição do worker são repassados e saída fora do contrato é falha"
+            }
+          ]
+        },
+        {
+          "id": "ANALISE-PROCESSO",
+          "secao": "docs/especificacoes/integracoes/analisador-espectral.md#processo",
+          "codigo": [
+            "src/integracoes/adapters/analisador-espectral-local.js",
+            "src/integracoes/adapters/analisador-espectral-worker.py"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/analisador-espectral-local.test.js",
+              "cenario": "pedido vai pela entrada padrão e as medições do contrato são entregues"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/analisador-espectral-local.test.js",
+              "cenario": "prazo, cancelamento e saída excessiva encerram o processo"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/analisador-espectral-local.test.js",
+              "cenario": "Python ausente é motor indisponível, na chamada ou no evento do processo"
+            },
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_protocolo_por_processo_nao_expoe_caminho",
+              "executor": "pytest"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -12154,6 +12295,12 @@
           "tipo": "teste_local",
           "data": "2026-12-23",
           "descricao": "node --test com espectros sintéticos: curva plana, realce em uma banda, excesso de graves, limites saturados, medição insuficiente e dados malformados"
+        },
+        {
+          "id": "EQ-SUGESTAO-ANALISE-TESTE-LOCAL",
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "WAV sintético, worker, adapter e domínio (pytest e node --test). Ruído rosa com realce de 6 e 9 dB (Q 2) de 125 Hz a 8 kHz: corte a no máximo 0,02 oitava do centro, de -4,75 a -5,00 dB para +6 dB e de -7,12 a -7,44 dB para +9 dB"
         }
       ],
       "criterio_promocao": "Subir para ci com execução verde em Windows e Linux. A etapa só se completa com porta, adapter e worker de análise sobre WAV e com erro contra a curva aprovada, variação entre trechos e aceitação do operador medidos nas gravações (PU-01)."
@@ -12194,27 +12341,31 @@
       "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
-        "EQ-COLETA-MEDICAO"
+        "EQ-COLETA-MEDICAO",
+        "EQ-SUGESTAO-CURVA-ALVO"
       ],
       "spec": [
         "docs/referencias/pesquisa-eq-assistida.md",
-        "docs/especificacoes/dominio/analise/aviso-microfonia.md"
+        "docs/especificacoes/dominio/analise/aviso-microfonia.md",
+        "docs/especificacoes/integracoes/analisador-espectral.md"
       ],
       "limitacoes": [
-        "Sem validação com áudio real nem com a mesa; só quadros sintéticos",
+        "Sem validação com áudio real nem com a mesa; só quadros e WAVs sintéticos",
         "Só avisa; não escreve na mesa, não entra no caminho do áudio e o AFS2 continua ativo",
         "Limite de 1 falso alarme por hora é proposta; janela e crescimento foram escolhidos com sinais sintéticos",
         "Não detecta uivo já estável ou que cresce abaixo de 5 dB/s; tom puro em crescendo pode gerar falso alarme",
-        "Ainda não tem porta, adapter, worker nem consumidor",
-        "A taxa de falsos alarmes varia com a semente: em 6 sementes de 1 h houve 3 no total e uma delas teve 2/h, acima do limite proposto. O teste fixa a semente 2026, que dá 1/h. A calibração do limite depende de áudio real."
+        "A taxa de falsos alarmes varia com a semente: em 6 sementes de 1 h houve 3 no total e uma delas teve 2/h, acima do limite proposto. O teste fixa a semente 2026, que dá 1/h. A calibração do limite depende de áudio real.",
+        "Ainda não tem caso de uso nem consumidor: exige um módulo de análise não aprovado; a porta mede arquivo gravado, sem leitura contínua",
+        "Nota de 110 Hz com 10 harmônicos subindo 6 dB/s gerou falso alarme no harmônico de ordem alta, no WAV sintético"
       ],
-      "proximo_passo": "Produzir os quadros do contrato no worker de análise a partir de WAV sintético com uivo e com nota sustentada e ligar um consumidor que só apresente o aviso. Depois da coleta (PU-01), medir nas gravações anotadas e ajustar os limiares.",
+      "proximo_passo": "Decidir com o usuário o módulo de análise para o caso de uso e o consumidor que só apresente o aviso. Depois da coleta (PU-01), medir nas gravações anotadas e ajustar os limiares.",
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.",
       "codigo": [
         "src/dominio/analise/aviso-microfonia.js"
       ],
       "testes": [
-        "test/dominio/analise/aviso-microfonia.test.js"
+        "test/dominio/analise/aviso-microfonia.test.js",
+        "test/integracoes/test_analisador_espectral_worker.py"
       ],
       "rastreabilidade": [
         {
@@ -12275,6 +12426,30 @@
               "cenario": "uma hora sintética com semente fixa fica dentro do limite de falsos alarmes"
             }
           ]
+        },
+        {
+          "id": "ANALISE-QUADROS",
+          "secao": "docs/especificacoes/integracoes/analisador-espectral.md#quadros",
+          "codigo": [
+            "src/dominio/analise/aviso-microfonia.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_ponta_a_ponta_uivo_crescente_dispara",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_ponta_a_ponta_nota_sustentada_nao_dispara",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_ponta_a_ponta_voz_sintetica_nao_dispara",
+              "executor": "pytest"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -12283,6 +12458,12 @@
           "tipo": "teste_local",
           "data": "2026-12-23",
           "descricao": "node --test com quadros sintéticos: uivo crescente, pico estável, pico curto, nota com harmônicos, ruído e uma hora com semente fixa dentro de 1 falso alarme por hora"
+        },
+        {
+          "id": "EQ-MICROFONIA-ANALISE-TESTE-LOCAL",
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "WAV sintético, worker, adapter e domínio (pytest e node --test). Uivo de 160 Hz a 11 kHz subindo 6, 8 e 15 dB/s: um aviso a 1,84 s, frequência a no máximo 0,041 oitava e crescimento com erro de até 0,01 dB/s. Nota sustentada e voz sintética não dispararam"
         }
       ],
       "criterio_promocao": "Subir para ci com execução verde em Windows e Linux. A etapa só se completa com o worker de análise sobre WAV e com detecções corretas, falsos alarmes por hora de culto e tempo até o aviso medidos em gravações anotadas (PU-01).",

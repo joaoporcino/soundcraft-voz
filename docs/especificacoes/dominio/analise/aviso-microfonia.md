@@ -11,7 +11,7 @@ links_referencia: ["../../../referencias/pesquisa-eq-assistida.md"]
 
 # Aviso de microfonia
 
-A regra pura está em [aviso-microfonia.js](../../../../src/dominio/analise/aviso-microfonia.js). **O aviso nunca escreve na mesa**, não entra no caminho do áudio e não desliga o AFS2, que continua ativo. Ainda não há porta de análise, adapter, worker nem consumidor.
+A regra pura está em [aviso-microfonia.js](../../../../src/dominio/analise/aviso-microfonia.js). **O aviso nunca escreve na mesa**, não entra no caminho do áudio e não desliga o AFS2, que continua ativo. A [porta de análise](../../integracoes/analisador-espectral.md) mede um WAV local e entrega os quadros neste formato. Ainda não há caso de uso nem consumidor.
 
 ## Entrada
 
@@ -70,4 +70,4 @@ A janela e o crescimento mínimo foram escolhidos com esses sinais sintéticos: 
 
 ## Limites
 
-Não detecta uivo que já chega estável, que cresce abaixo de 5 dB/s ou que satura com harmônicos fortes. Tom puro em crescendo regular, como flauta, assobio ou teclado, pode gerar falso alarme. O tempo até o aviso é de pelo menos 1,5 s.
+Não detecta uivo que já chega estável, que cresce abaixo de 5 dB/s ou que satura com harmônicos fortes. Tom puro em crescendo regular, como flauta, assobio ou teclado, pode gerar falso alarme. Nota grave com muitos harmônicos em crescendo também pode gerar falso alarme num harmônico de ordem alta, sem componente em 2× e 3× (observado com WAV sintético de 110 Hz e 10 harmônicos subindo 6 dB/s). O tempo até o aviso é de pelo menos 1,5 s.

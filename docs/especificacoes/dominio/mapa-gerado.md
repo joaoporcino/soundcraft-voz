@@ -21,6 +21,7 @@ flowchart LR
   subgraph na5bd9745501a22f5["proposto"]
     neffda3875cd5c19b["experimento.jev_retorno_entrada"]
     nd432ae96465363d2["integracao.adapter_parakeet_local"]
+    nc50ebcbcaf3925e8["integracao.analisador_espectral"]
     ne06175cedb090893["integracao.transcritor_audio"]
     nd13a23e2432418cc["modelo.adapter_jev_interpretacao"]
     nf061449bd6958b9b["modelo.aviso_microfonia"]
@@ -275,6 +276,7 @@ flowchart LR
 | [experimento.jev_retorno_entrada](../aplicacao/jev-retorno-experimental.md) | proposto | config: texto<br>texto-pedido: texto<br>prazo-ms: inteiro<br>autorizar-jev: booleano |
 | [integracao.adapter_parakeet_local](../integracoes/adapters/parakeet.md) | proposto | python: caminho local<br>modelo: caminho local<br>prazoCargaMs: inteiro positivo em ms<br>prazoMs: inteiro positivo em ms |
 | [integracao.adapter_whisper_local](../integracoes/adapters/whisper.md) | implementado | modelo: caminho local<br>dispositivoProcessamento: texto<br>precisao: texto<br>idioma: texto<br>parametrosReconhecimento: configuração interna |
+| [integracao.analisador_espectral](../integracoes/analisador-espectral.md) | proposto | arquivo: texto<br>taxaHz: numero<br>canal: numero<br>duracaoS: numero<br>signal: AbortSignal ou ausente |
 | [integracao.transcritor_audio](../integracoes/transcritor-audio.md) | proposto | solicitacao: texto<br>audio: payload opaco<br>origem: referencia opaca<br>consentimento: booleano<br>signal: AbortSignal ou ausente<br>idioma: texto ou ausente<br>contexto: lista de termos ou ausente<br>resultado: variante fechada |
 | [modelo.adapter_jev_interpretacao](../integracoes/adapters/jev.md) | proposto | configuracao: objeto<br>configuracao.modelo: texto<br>configuracao.endpoint: texto<br>configuracao.credencial: referencia secreta<br>configuracao.prazo_ms: inteiro<br>configuracao.estrategia: texto<br>configuracao.limites: objeto<br>solicitacao: objeto<br>solicitacao.pedido: modelo.harness_pedido<br>solicitacao.contexto: modelo.harness_contexto<br>solicitacao.catalogo: modelo.harness_catalogo<br>solicitacao.capacidades: modelo.harness_capacidades_adapter<br>solicitacao.cancelamento: sinal local<br>projecao: objeto<br>opcoes: tabela local<br>resposta: modelo.harness_resultado<br>metadados: objeto |
 | [modelo.aviso_microfonia](analise/aviso-microfonia.md) | proposto | frequenciaHz: numero<br>tendencia: texto<br>crescimentoDbPorS: numero |
