@@ -2270,12 +2270,14 @@
       ],
       "codigo": [
         "src/integracoes/persistencia-eventos-sqlite.js",
-        "src/integracoes/repositorio-etapas-evento-sqlite.js"
+        "src/integracoes/repositorio-etapas-evento-sqlite.js",
+        "src/aplicacao/casos-de-uso/eventos/recuperar-ultimo-evento.js"
       ],
       "testes": [
         "test/integracoes/persistencia-eventos-sqlite.test.js",
         "test/interfaces/cli-etapas-evento-e2e.test.js",
-        "test/interfaces/cli-administracao-acl-e2e.test.js"
+        "test/interfaces/cli-administracao-acl-e2e.test.js",
+        "test/interfaces/cli-evento-atual-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -2294,13 +2296,21 @@
           "data": "2026-12-12",
           "descricao": "Reabertura do SQLite preservou etapas e revisão. Uma falha ao avançar a revisão desfez cadastro e migração v3 para v4 na mesma transação.",
           "ref": "test/interfaces/cli-etapas-evento-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-22",
+          "ref": "test/interfaces/cli-evento-atual-e2e.test.js",
+          "descricao": "evento atual, pelo executável sobre JSON em arquivo, recuperou em novo processo o evento selecionado com participantes e usos. Sem seleção e após excluir o evento pediu nova seleção; referência inválida, arquivo ilegível ou ausente falharam na leitura sem alterar ou criar o banco. O mesmo caso de uso leu um SQLite em arquivo reaberto."
         }
       ],
       "limitacoes": [
-        "Versões de esquema v2 e v3 compatíveis são atualizadas no primeiro cadastro de etapa; v1 é recusado. Falta compor a recuperação do último evento no arranque da aplicação."
+        "Versões de esquema v2 e v3 compatíveis são atualizadas no primeiro cadastro de etapa; v1 é recusado.",
+        "O executável compõe o banco JSON desde 13/12/2026. O adapter SQLite desta entrega não é composto pela aplicação; o caso de uso de recuperação foi testado sobre ele só em arquivo temporário.",
+        "A recuperação lê seleção e evento em sequência, sem snapshot comum, e não inclui etapas, etapa ativa nem configurações vinculadas. Nos adapters atuais, seleção apontando para evento inexistente recusa o banco inteiro."
       ],
-      "criterio_promocao": "ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir",
-      "proximo_passo": "Validar o cadastro de etapas no CI e compor a recuperação do último evento no arranque. Persistência de associações e integração do estado de ativação dependem do contrato de configurações reais.",
+      "criterio_promocao": "ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; a recuperação já é composta sobre o JSON e o destino do adapter SQLite depende de decisão do usuário; descartar se nenhum marco o exigir",
+      "proximo_passo": "Validar no CI o cadastro de etapas e a recuperação do último evento. Decidir se o adapter SQLite será composto ou descartado. Persistência de associações e integração do estado de ativação dependem do contrato de configurações reais.",
       "pendencias_usuario": [
         "PU-08",
         "PU-24"
@@ -2334,6 +2344,48 @@
             {
               "arquivo": "test/interfaces/cli-administracao-acl-e2e.test.js",
               "cenario": "CLI protege a autoridade administrativa e o instalador recupera o evento sem administrador ativo"
+            }
+          ]
+        },
+        {
+          "id": "RECUPERACAO-DO-ULTIMO-EVENTO",
+          "secao": "docs/especificacoes/dominio/eventos/evento.md#recuperação-do-último-evento-selecionado",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/eventos/recuperar-ultimo-evento.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-evento-atual-e2e.test.js",
+              "cenario": "o executável recupera o último evento e os vínculos em um novo processo sem alterar o banco"
+            },
+            {
+              "arquivo": "test/interfaces/cli-evento-atual-e2e.test.js",
+              "cenario": "a recuperação lê a seleção e os vínculos de um SQLite em arquivo reaberto"
+            }
+          ]
+        },
+        {
+          "id": "RECUPERACAO-SEM-EVENTO-VALIDO-SEM-EFEITO",
+          "secao": "docs/especificacoes/dominio/eventos/evento.md#recuperação-do-último-evento-selecionado",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/eventos/recuperar-ultimo-evento.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-evento-atual-e2e.test.js",
+              "cenario": "sem seleção ou após excluir o evento selecionado o executável pede nova seleção"
+            },
+            {
+              "arquivo": "test/interfaces/cli-evento-atual-e2e.test.js",
+              "cenario": "referência inválida, banco ilegível ou ausente falham na leitura sem reparar o arquivo"
+            },
+            {
+              "arquivo": "test/interfaces/cli-evento-atual-e2e.test.js",
+              "cenario": "a recuperação não escolhe outro evento quando a porta perde a referência ou falha"
+            },
+            {
+              "arquivo": "test/interfaces/cli-evento-atual-e2e.test.js",
+              "cenario": "sem operador a consulta do evento atual é negada"
             }
           ]
         }

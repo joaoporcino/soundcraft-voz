@@ -2,7 +2,7 @@
 nome: "Evento"
 resumo: "Modelo proposto de evento, equipe escalada, estados configuráveis e uso atual de equipamentos."
 status: "em_construcao"
-ultima_alteracao: "2026-12-03"
+ultima_alteracao: "2026-12-22"
 links_referencia: ["../pessoas/equipe.md", "../pessoas/papel.md", "../mesa/equipamento-mesa.md", "https://www.harmanaudio.in/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwce13b735/pdfs/Soundcraft_ui24r_Manual_V1.0_Web.pdf"]
 ---
 ## Situação atual
@@ -101,7 +101,20 @@ Contadores e encarnações expostos a JavaScript devem ser inteiros seguros; exc
 
 ## Persistência e ciclo de vida dos campos
 
-A persistência proposta cobre os valores próprios e associações deste contrato, não transfere propriedade dos objetos referenciados. A decisão do usuário exige recuperar o evento selecionado por último e seus vínculos após reinício; ainda faltam critério de seleção, transação/consistência da recuperação e comportamento para referências ausentes. O status aqui é estado configurado, mas não há decisão de que equivale ao status de operação ativa. `usosEquipamento` representa apenas atribuições atuais: alterações substituem o estado atual; não se cria histórico de trocas neste contrato. Persistência e recuperação não estão implementadas.
+A persistência proposta cobre os valores próprios e associações deste contrato, não transfere propriedade dos objetos referenciados. A decisão do usuário exige recuperar o evento selecionado por último e seus vínculos após reinício; a [recuperação do último evento](#recuperação-do-último-evento-selecionado) define a seleção explícita e o comportamento para referências ausentes; a consistência entre leituras concorrentes continua pendente. O status aqui é estado configurado, mas não há decisão de que equivale ao status de operação ativa. `usosEquipamento` representa apenas atribuições atuais: alterações substituem o estado atual; não se cria histórico de trocas neste contrato. A persistência completa dos campos propostos e a recuperação de etapa ativa e configurações vinculadas não estão implementadas.
+
+## Recuperação do último evento selecionado
+
+Após reinício, a aplicação recupera o último evento selecionado e os vínculos persistidos dele, sem reaplicar controles da mesa (PU-13). A seleção é o registro explícito feito por `evento selecionar`. A recuperação usa a porta de eventos do banco em arquivo composto pela aplicação e não depende do adapter escolhido. O arranque não lê o banco por si e não guarda cópia do evento: cada uso do contexto lê o estado persistido naquele momento.
+
+| Situação no banco | Resultado |
+| --- | --- |
+| Seleção aponta para evento existente | `recuperado`, com `evento` (`id`, `participantes`, `usosEquipamento`) |
+| Banco sem seleção, inclusive vazio ou após excluir o evento selecionado | `selecao_necessaria`, motivo `sem_selecao` |
+| A porta devolve uma seleção e não encontra o evento | `selecao_necessaria`, motivo `referencia_invalida` |
+| Banco ausente, ilegível, incompatível ou recusado pelo adapter como inconsistente | `falha_leitura`, sem detalhes do erro |
+
+A recuperação é somente leitura: não escolhe outro evento, não altera nem limpa a seleção, não cria ou repara o banco e não recebe a porta da mesa. Excluir o evento selecionado remove a seleção na mesma escrita. Os adapters atuais recusam o banco inteiro quando a seleção gravada aponta para evento inexistente, o que resulta em `falha_leitura`. Evento não tem estado de inativação. Pessoa ou equipamento inativo continua nos vínculos do evento (PU-22). A seleção e o evento são lidos em sequência, sem um snapshot comum. O resultado não autoriza efeitos, não comprova presença nem o estado da mesa e não inclui etapas, que são consultadas pelo [cadastro de etapas](etapa.md#cadastro-local-da-etapa).
 
 ## Regras acordadas
 
