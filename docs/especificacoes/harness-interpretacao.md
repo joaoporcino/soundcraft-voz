@@ -192,7 +192,7 @@ A fixture usa frases e retratos fictícios, com o catálogo derivado dos registr
 
 ## Voz e texto no mesmo loop
 
-**Decisões do usuário (23/12/2026). Contrato proposto. Têm código as [operações genéricas](#execução-das-operações-genéricas), sobre mesa simulada, o [laço com parâmetros por operação](#ações-do-plano), usado pelo texto, e a [projeção pela ACL](#implementação-da-projeção), ainda sem provedor.**
+**Decisões do usuário (23/12/2026). Contrato proposto. Têm código as [operações genéricas](#execução-das-operações-genéricas), sobre mesa simulada, o [laço com parâmetros por operação](#ações-do-plano), usado pelo texto, a [projeção pela ACL](#implementação-da-projeção) e a [porta pela ACL](#porta-de-interpretação-pela-acl) com o adapter Jev, só com transporte falso.**
 
 - A voz do piloto usa o mesmo fluxo do texto: JSON estruturado enviado ao Jev, [loop](#loop-de-interpretação-com-jev) que escolhe a operação do catálogo `harness.v1` e depois resolve os argumentos de cada ação, `fim` e `duvida`, e executor que revalida a ACL.
 - As operações são simples e genéricas. Uma mesma operação serve para auxiliar e master e para as duas direções.
@@ -346,6 +346,21 @@ A filtragem da projeção não substitui a revalidação: o executor avalia cada
 - Recusas, sem projeção: `entrada_invalida`, `nada_concedido`, `rotulo_ambiguo` (desfecho `duvida`), `conflito` de revisão e `indisponivel`, inclusive sem evento registrado.
 - Capacidade da mesa e sessão ainda não filtram o catálogo, e o evento padrão pertence à VOZ-EVENTO-PADRAO.
 
+#### Porta de interpretação pela ACL
+
+`criarPortaInterpretacaoAcl({ provedores, autorizarEnvio, revalidarContexto, registrarUso, limiteBytes, prazoMs, agora? })` envia uma rodada do laço ao provedor. Fica em `src/harness/porta-interpretacao-acl.js` e é neutra quanto ao provedor: cada item de `provedores` declara `montar(rodada)`, `consultar(envio, { signal })`, `validar(envio, resposta)` e `traduzir(rodada, resposta)`. Os quatro vêm do [adapter Jev](integracoes/adapters/jev.md#perguntas-das-operações-genéricas).
+
+`interpretar({ selecao, consentimentoId, pedidoId, contexto, plano, operacao?, signal? })` recebe em `contexto` a `projecao`, o `catalogo` e as `revisoes` da [projeção pela ACL](#implementação-da-projeção). A porta não lê o `mapa` de IDs opacos. Sem `operacao`, é a rodada de escolha; com ela, a de argumentos.
+
+- `montar` recebe cópias de `{ projecao, catalogo, plano, operacao? }` e devolve `{ state, questions, expectativas }`, ou `{ erro }` sem chamada. `limiteBytes` vale sobre esse envio.
+- `revalidarContexto(revisoes)` e `autorizarEnvio({ pedidoId, consentimentoId, revisoes })` precisam devolver literalmente `true` antes da chamada, após a resposta e após a validação. Recusam com `contexto_obsoleto` e `negado`; exceção vira `indisponivel`.
+- `consultar` é chamada uma única vez por rodada e devolve `{ resposta, medicao? }`. Não há nova tentativa. Falha vira `falha`, e resposta que `validar` não aceita vira `resposta_invalida`.
+- O sucesso é `{ estado: "interpretado", resultado, uso }`, em que `resultado` é a tradução local: `operacao`, `fim`, `duvida` ou `argumentos`.
+- Cada chamada iniciada produz o mesmo [registro de uso](#registro-de-uso-e-custo), com `retrato_id` nulo, porque a projeção pela ACL não tem identificador de retrato. Falha ao registrar retorna `falha_registro`, sem resultado.
+- `prazoMs` vale por rodada. O prazo do pedido inteiro é o `signal` do chamador. Prazo, custo, máximo de ações e confiança não têm valor definido (PU-30).
+
+`criarEtapasInterpretacao(porta, { selecao, consentimentoId, pedidoId, contexto, signal? })` liga a porta ao [laço](#ações-do-plano). Devolve `dados` (`catalogo` e `opcoes`, os IDs opacos) e `etapas` (`escolher` e `resolver`). A `mesa` de `contexto.mapa` é acrescentada localmente aos argumentos e retirada do plano enviado. O preflight, a tradução dos IDs opacos e o executor continuam com o chamador. Nenhum executável compõe a porta.
+
 ### Invariantes, falhas e provas
 
 | Invariante | Onde vive | Sucesso e recusa a demonstrar |
@@ -446,7 +461,7 @@ Lacunas já resolvidas no cadastro, ainda sem exposição ao harness:
 - **Equipamento citado por descrição.** O cadastro tem os [atributos descritivos](dominio/equipamentos/equipamento.md#atributos-descritivos) opcionais `cor`, `conexao`, `modelo` e `fabricante`, como em "o microfone azul sem fio".
 - **Evento citado por nome.** O evento tem [nome](dominio/eventos/evento.md#nome-do-evento) obrigatório e único, como "Cantata de Natal".
 
-Continuam abertos: o operador não informado e a ativação sem operador (PU-37), a falha no meio do plano (PU-39) e um calendário de eventos (PU-32).
+Continuam abertos: o operador não informado e a ativação sem operador (PU-37), e a falha no meio do plano (PU-39). As datas e o término do evento seguem o [calendário](dominio/eventos/calendario.md).
 
 ### Retorno ao usuário
 
