@@ -12,7 +12,7 @@ function Lista(props) {
     criacao: { operacao: "equipe_criar", rotulo: "+ Cadastrar equipe", tela: "equipe-cadastro" },
     item: (equipe) => ({
       chave: `q:${equipe.id}`, tela: "equipe", params: { id: equipe.id },
-      rotulo: `${equipe.nome} (${equipe.id}) - ${equipe.codigo}`,
+      colunas: [equipe.nome, equipe.id, equipe.codigo],
     }),
   });
 }
@@ -26,8 +26,8 @@ const consultar = (props, titulo, montar) => h(DetalheAcoes, {
 function Detalhe(props) {
   const { id } = props.params;
   return consultar(props, "EQUIPE", (equipe) => ({
-    linhas: [`Identificador: ${equipe.id}`, `Código: ${equipe.codigo}`, `Nome: ${equipe.nome}`,
-      `Integrantes: ${equipe.integrantes.length}`],
+    dados: [["Identificador", equipe.id], ["Código", equipe.codigo], ["Nome", equipe.nome],
+      ["Integrantes", String(equipe.integrantes.length)]],
     itens: [
       { chave: "integrantes", rotulo: "Integrantes", tela: "equipe-integrantes", params: { id } },
       { chave: "alterar", rotulo: "Alterar código e nome", tela: "equipe-alteracao",
@@ -41,11 +41,11 @@ function Detalhe(props) {
 function Integrantes(props) {
   const { id } = props.params;
   return consultar(props, "INTEGRANTES DA EQUIPE", ({ integrantes }) => ({
-    linhas: [`Equipe: ${id}`, ...(integrantes.length ? [] : ["Nenhum integrante nesta equipe."])],
+    dados: [["Equipe", id], ...(integrantes.length ? [] : ["Nenhum integrante nesta equipe."])],
     itens: [
       { chave: "+", rotulo: "+ Adicionar integrante", tela: "equipe-integrante-inclusao", params: { id } },
       ...integrantes.map(({ pessoa, papeis }) => ({
-        chave: `i:${pessoa}`, rotulo: `${pessoa} - papéis: ${nomes(papeis)}`,
+        chave: `i:${pessoa}`, colunas: [pessoa, `papéis: ${nomes(papeis)}`],
         tela: "equipe-integrante", params: { id, pessoa },
       })),
     ],
@@ -56,9 +56,9 @@ function Integrante(props) {
   const { id, pessoa } = props.params;
   return consultar(props, "INTEGRANTE DA EQUIPE", ({ integrantes }) => {
     const integrante = integrantes.find((item) => item.pessoa === pessoa);
-    if (!integrante) return { linhas: ["Integrante não encontrado nesta equipe."], itens: [] };
+    if (!integrante) return { dados: ["Integrante não encontrado nesta equipe."], itens: [] };
     return {
-      linhas: [`Equipe: ${id}`, `Pessoa: ${pessoa}`, `Papéis habituais: ${nomes(integrante.papeis)}`],
+      dados: [["Equipe", id], ["Pessoa", pessoa], ["Papéis habituais", nomes(integrante.papeis)]],
       itens: [
         { chave: "remover", rotulo: "Remover da equipe", operacao: "equipe_remover_integrante",
           parametros: { id, pessoa }, aviso: "Integrante removido." },

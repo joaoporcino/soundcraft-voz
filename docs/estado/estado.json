@@ -9440,11 +9440,13 @@
         "src/interfaces/tui/equipamentos.js",
         "src/interfaces/tui/equipes.js",
         "src/interfaces/tui/eventos.js",
-        "src/interfaces/tui/acessos.js"
+        "src/interfaces/tui/acessos.js",
+        "src/interfaces/tui/tema.js"
       ],
       "testes": [
         "test/interfaces/tui.test.js",
-        "test/interfaces/tui-executavel-e2e.test.js"
+        "test/interfaces/tui-executavel-e2e.test.js",
+        "test/interfaces/tui-visual.test.js"
       ],
       "rastreabilidade": [
         {
@@ -9759,6 +9761,79 @@
               "cenario": "o terminal encerra com Ctrl+C na área de acessos e devolve o modo de entrada"
             }
           ]
+        },
+        {
+          "id": "APRESENTACAO",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#apresentação",
+          "codigo": [
+            "src/interfaces/tui/componentes.js",
+            "src/interfaces/tui/tema.js",
+            "src/interfaces/tui/navegacao.js",
+            "src/interfaces/tui/aplicativo.js",
+            "src/interfaces/tui/inicio.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-visual.test.js",
+              "cenario": "o caminho acompanha a pilha e encurta em tela estreita"
+            },
+            {
+              "arquivo": "test/interfaces/tui-visual.test.js",
+              "cenario": "atalhos numéricos abrem itens dos menus, explicam o indisponível e não executam ações"
+            },
+            {
+              "arquivo": "test/interfaces/tui-visual.test.js",
+              "cenario": "carregando, vazio e erro têm apresentações distintas e o erro permite tentar de novo"
+            },
+            {
+              "arquivo": "test/interfaces/tui-visual.test.js",
+              "cenario": "o formulário marca o obrigatório, mostra a ajuda do foco e a recusa em caixa sem perder o digitado"
+            },
+            {
+              "arquivo": "test/interfaces/tui-visual.test.js",
+              "cenario": "as telas usam só caracteres do conjunto WGL4 e o texto linear não tem moldura"
+            },
+            {
+              "arquivo": "test/interfaces/tui-visual.test.js",
+              "cenario": "no tamanho mínimo as telas cabem no terminal e a lista mostra a janela contada"
+            }
+          ]
+        },
+        {
+          "id": "BUSCA",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#busca",
+          "codigo": [
+            "src/interfaces/tui/componentes.js",
+            "src/interfaces/tui/navegacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-visual.test.js",
+              "cenario": "a busca filtra sem acentos nem maiúsculas, trata atalhos como texto e Esc limpa"
+            },
+            {
+              "arquivo": "test/interfaces/tui-visual.test.js",
+              "cenario": "Enter abre o registro encontrado e a busca é lembrada ao voltar"
+            }
+          ]
+        },
+        {
+          "id": "SEM-COR-E-LEITOR",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#sem-cor-e-leitor-de-tela",
+          "codigo": [
+            "src/interfaces/tui-entrada.js",
+            "src/interfaces/tui/tema.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-visual.test.js",
+              "cenario": "sem cor não há código de cor e o negrito e os prefixos continuam"
+            },
+            {
+              "arquivo": "test/interfaces/tui-visual.test.js",
+              "cenario": "a entrada desliga as cores com NO_COLOR não vazio e pede texto linear ao leitor de tela"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -9791,6 +9866,12 @@
           "data": "2026-12-23",
           "descricao": "TUI-04 sem confirmação na seleção do evento (um único evento_selecionar com o ID, recusa na própria tela), com porta simulada em ink-testing-library; Windows, Node 24",
           "ref": "test/interfaces/tui.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Apresentação da TUI (caminho, funções visuais, busca, atalhos numéricos, estados, modo sem cor, texto linear e caracteres WGL4) com porta simulada em ink-testing-library e terminal simulado; Windows, Node 24",
+          "ref": "test/interfaces/tui-visual.test.js"
         }
       ],
       "limitacoes": [
@@ -9800,7 +9881,8 @@
         "Sem verificação em cmd, PowerShell, Windows Terminal, acentos no console clássico, leitor de tela, Linux interativo ou Node 22",
         "TUI-03 sem exclusão de equipamento, inclusão ou remoção de porta, conexões entre portas, vias e caminho: não há operação no catálogo comum; o cadastro aceita uma porta e as operações de equipamento não têm revisão",
         "TUI-04 sem troca de etapa nem etapa ativa (não há operação no catálogo comum; a simulação segue só na CLI), sem alteração de evento, equipe do evento, estado, papéis de participante ou integrante e substituição; identificadores digitados, sem seletor; só as etapas comparam revisão",
-        "TUI-05 sem concessões por campo, catálogo de permissões, concessões de gestão, histórico ou restauração (só leitura) e consulta de outro evento: não há operação no catálogo comum; perfis e identificadores de escopo são digitados e as operações de papel não têm revisão"
+        "TUI-05 sem concessões por campo, catálogo de permissões, concessões de gestão, histórico ou restauração (só leitura) e consulta de outro evento: não há operação no catálogo comum; perfis e identificadores de escopo são digitados e as operações de papel não têm revisão",
+        "Apresentação sem teste em terminal real nem em leitor de tela: cores, molduras, acentos e anúncio do foco só foram observados em quadros simulados"
       ],
       "criterio_promocao": "CI verde em Windows e Linux com os testes do terminal e aceite do marco M5.",
       "proximo_passo": "Rodar o CI verde em Windows e Linux e obter o aceite do marco M5.",
