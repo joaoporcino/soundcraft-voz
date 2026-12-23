@@ -14,13 +14,14 @@ links_referencia: ["evento.md", "../acesso/gestao-acesso.md", "../../aplicacao/c
 
 O calendário diz quando cada [evento](evento.md) vale. O evento é o modelo: nome, participantes, usos de equipamento, etapas e ACL. A ocorrência é uma data em que esse modelo vale. O mesmo evento tem várias ocorrências, e também pode ser usado sem ocorrência, por pedido explícito. Criar um evento não o torna atual.
 
-Decisões do usuário de 23/12/2026 (PU-32, PU-40, PU-41, PU-43 e PU-44, resolvidas; confirmado pelo usuário):
+Decisões do usuário de 23/12/2026 (PU-32, PU-40, PU-41, PU-43, PU-44 e PU-45, resolvidas; confirmado pelo usuário):
 
 - no início da ocorrência o evento vira o atual sozinho, e no fim volta o evento padrão; a ocorrência também pode ser encerrada antes, por pedido;
 - um evento sem data vira o atual só por pedido explícito (voz, CLI ou TUI) e termina no que vier primeiro: pedido de encerrar, encerramento do serviço (residente de voz, PU-44) ou limite automático por horas sem nenhum pedido, configurável em cada instalação, com padrão de 3 horas (PU-40);
+- o pedido explícito (voz, CLI ou TUI) troca o evento atual durante a ocorrência, com origem `manual`. A seleção vale até o fim da ocorrência em curso ou até um pedido de encerrar, o que vier primeiro. No fim da ocorrência, volta o evento padrão, ou a próxima ocorrência se houver. O registro mostra a troca (PU-45);
 - sem evento definido vale o [evento padrão](../acesso/gestao-acesso.md#evento-padrão-sem-evento-definido).
 
-Os trechos marcados com uma PU aberta (PU-33, PU-35, PU-37, PU-42 e o caso inverso da PU-41) dependem de decisão do usuário. A parte marcada é proposta, com as opções indicadas, e não está liberada para implementação. Os trechos marcados com uma PU resolvida trazem a regra decidida.
+Os trechos marcados com uma PU aberta (PU-33, PU-35, PU-37 e PU-42) dependem de decisão do usuário. A parte marcada é proposta, com as opções indicadas, e não está liberada para implementação. Os trechos marcados com uma PU resolvida trazem a regra decidida.
 
 ## Contrato estruturado
 
@@ -88,17 +89,17 @@ Se o relógio recuar, a resolução usa o horário informado. Uma ocorrência ai
 ## Resolução do evento atual
 
 1. `O` é a ocorrência sem `encerradaEm` com `inicio` menor ou igual a agora e `fim` posterior a agora.
-2. `M` é a seleção manual gravada, se o limite de inatividade não venceu.
+2. `M` é a seleção manual gravada, se o limite de inatividade não venceu e, se foi feita durante uma ocorrência, ela ainda não terminou (PU-45).
 3. Se alguma ocorrência passou a valer depois da seleção (`selecionadoEm` anterior a `vigenteDesde`, e `vigenteDesde` menor ou igual a agora), `M` é descartada e o registro mostra a troca (PU-41, resolvida).
 4. Se resta `M`, a origem é `manual`. Senão, se há `O`, a origem é `ocorrencia`. Senão, `padrao`.
 
 | Acontecimento | Efeito |
 | --- | --- |
 | Chega o início de uma ocorrência, sem seleção manual | Origem `ocorrencia`, sem pedido de ninguém. |
-| Chega o fim da ocorrência | Origem `padrao`. |
+| Chega o fim da ocorrência | Origem `padrao`, salvo se outra ocorrência já estiver em curso. Uma seleção manual feita durante ela é descartada, mesmo antes do limite de inatividade (PU-45). |
 | Pedido explícito de seleção (`evento_selecionar`) fora de ocorrência | Grava a seleção manual; origem `manual`. Repetir o mesmo evento renova `ultimoPedidoEm`. |
 | Seleção do próprio evento da ocorrência em andamento | Responde `inalterado`; a origem segue `ocorrencia`, sem seleção manual. |
-| Seleção de outro evento durante uma ocorrência | PU-41. |
+| Pedido explícito de seleção (`evento_selecionar`) durante uma ocorrência de outro evento | Grava a seleção manual; origem `manual`. Vale até o fim da ocorrência em curso ou até `evento_encerrar`, o que vier primeiro. O registro mostra a troca (PU-45, resolvida). |
 | Começa uma ocorrência de outro evento com seleção manual ativa | A ocorrência assume; o registro mostra a troca (PU-41, resolvida). |
 | Começa uma ocorrência do mesmo evento da seleção manual | Origem `ocorrencia`, com término no `fim` (PU-41, resolvida). |
 | `evento_encerrar` | Descarta a seleção manual e encerra a ocorrência em andamento; origem `padrao`. |
@@ -108,12 +109,12 @@ Se o relógio recuar, a resolução usa o horário informado. Uma ocorrência ai
 
 A transição não altera a mesa, não aplica configurações nem confirma etapa (PU-13). Ela muda o contexto da ACL. Um pedido em andamento é reavaliado antes de cada efeito e pode passar a ser negado. A composição registra no [registro operacional](../analise/registro-operacional.md) a troca percebida desde o último pedido, com evento e origem anteriores e novos; o formato dessa entrada é definido na implementação. A presença do contexto `padrao` no histórico depende da PU-33.
 
-### Precedência entre seleção manual e ocorrência (PU-41)
+### Precedência entre seleção manual e ocorrência (PU-41 e PU-45)
 
 - **Ocorrência que começa com seleção manual ativa (resolvida).** Confirmado pelo usuário em 23/12/2026: a ocorrência marcada assume, o registro mostra a troca e a seleção não volta depois do fim.
-- **Seleção de outro evento durante uma ocorrência (aberta, caso não perguntado).** (A) proposta: a seleção vale por ser o pedido mais recente; se terminar por inatividade ou encerramento do serviço antes do fim da ocorrência, a ocorrência volta. (B) recusar com `ocorrencia_em_andamento` até que ela seja encerrada. A decisão de 23/12/2026 não trata este caso.
+- **Seleção de outro evento durante uma ocorrência (resolvida, PU-45).** Confirmado pelo usuário em 23/12/2026 ("Pode, o pedido vale"): o pedido explícito troca o evento atual, com origem `manual`, e a seleção vale até o fim da ocorrência em curso ou até um pedido de encerrar, o que vier primeiro. No fim, volta o evento padrão, ou a próxima ocorrência se houver. O registro mostra a troca. O fim da ocorrência encerra a seleção mesmo antes do limite de inatividade.
 
-A resolução acima descreve a opção A do segundo caso, ainda não decidido.
+A resolução acima vale para os dois casos, com as decisões da PU-41 e da PU-45.
 
 ### Encerramento do serviço (PU-44)
 
@@ -123,7 +124,7 @@ Ao iniciar, o serviço grava um marcador de sessão. Ao terminar normalmente, de
 
 ## Limite de inatividade (PU-40)
 
-A seleção manual vence quando `agora - ultimoPedidoEm` alcança N horas. A ocorrência não vence por inatividade.
+A seleção manual vence quando `agora - ultimoPedidoEm` alcança N horas. A ocorrência não vence por inatividade. Uma seleção manual feita durante uma ocorrência também termina no fim dela, mesmo antes do limite (PU-45).
 
 Conta como pedido uma solicitação de uma pessoa, por voz, CLI ou TUI, que a identidade e a ACL aceitaram. Fala não endereçada, transcrição descartada, recusa de acesso e atualização automática de tela não contam. A marca é gravada pelo despacho do pedido, depois de resolver o evento atual: um pedido que chega depois do prazo é avaliado no evento padrão e não revive a seleção. Falha ao gravar a marca é registrada, sem negar o pedido.
 
@@ -148,7 +149,7 @@ As operações entram no catálogo comum, com o mesmo ID e contrato na CLI, na T
 | `evento_ocorrencia_listar` | `evento ocorrencia listar` | `de`, `ate` (datas `AAAA-MM-DD`); `evento` opcional | `lido`, com `ocorrencias` | `data_invalida`, `periodo_invalido`, `evento_nao_encontrado` |
 | `evento_encerrar` | `evento encerrar` | `evento` opcional, o que se espera encerrar | `evento_encerrado`, com o evento e a origem anteriores; `inalterado` se já é `padrao` | `evento_divergente` |
 | `evento_atual` | `evento atual` | nenhum | `recuperado`, conforme abaixo | `referencia_invalida`, `falha_leitura` |
-| `evento_selecionar` | `evento selecionar` | `id` | `evento_selecionado` ou `inalterado` | `evento_nao_encontrado`; `ocorrencia_em_andamento` na opção B da PU-41 |
+| `evento_selecionar` | `evento selecionar` | `id` | `evento_selecionado` ou `inalterado` | `evento_nao_encontrado` |
 
 Regras de escrita:
 
@@ -232,7 +233,7 @@ Cada critério é comprovado por teste com relógio injetado, sem espera real.
 | CAL-07 | `evento_encerrar` leva a `padrao` a partir de `manual` e de `ocorrencia`, e a ocorrência não volta. |
 | CAL-08 | A seleção manual vence no limite, um pedido aceito a renova, uma recusa não a renova e um pedido atrasado não a revive. |
 | CAL-09 | O serviço (residente de voz) encerrado ou interrompido descarta a seleção manual; um comando avulso ou a CLI e a TUI não descartam (PU-44, resolvida). |
-| CAL-10 | Ocorrência que começa com seleção manual ativa assume e registra a troca (PU-41, resolvida). O caso inverso segue aberto na PU-41. |
+| CAL-10 | Ocorrência que começa com seleção manual ativa assume e registra a troca (PU-41, resolvida). Seleção manual durante uma ocorrência troca o evento, vale até o fim dela, registra a troca e termina no fim mesmo antes do limite (PU-45, resolvida). |
 | CAL-11 | Na troca de origem, a ACL usada é a do novo contexto; um pedido pendente é reavaliado e negado sem chamada à mesa. |
 | CAL-12 | Falha de leitura e referência inválida negam o pedido e não aplicam o evento padrão. |
 | CAL-13 | Voz sem a permissão é recusada sem escrita; CLI e TUI exigem operador local; as três usam o mesmo registro de operação. |
