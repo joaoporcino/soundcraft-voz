@@ -2647,7 +2647,7 @@
       "codigo": [
         "src/integracoes/persistencia-eventos-sqlite.js",
         "src/integracoes/repositorio-etapas-evento-sqlite.js",
-        "src/aplicacao/casos-de-uso/eventos/recuperar-ultimo-evento.js"
+        "src/aplicacao/casos-de-uso/eventos/consultar-evento-atual.js"
       ],
       "testes": [
         "test/integracoes/persistencia-eventos-sqlite.test.js",
@@ -2684,10 +2684,11 @@
         "Versões de esquema v2 e v3 compatíveis são atualizadas no primeiro cadastro de etapa; v1 é recusado.",
         "O executável compõe o banco JSON desde 13/12/2026. O adapter SQLite desta entrega não é composto pela aplicação; o caso de uso de recuperação foi testado sobre ele só em arquivo temporário.",
         "A recuperação lê seleção e evento em sequência, sem snapshot comum, e não inclui etapas, etapa ativa nem configurações vinculadas. Nos adapters atuais, seleção apontando para evento inexistente recusa o banco inteiro.",
-        "Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa."
+        "Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa.",
+        "Desde 23/12/2026 o evento atual sai da resolução do calendário (DOMINIO-CALENDARIO); a evidência anterior de 'sem seleção' com código 1 descreve o comportamento substituído."
       ],
       "criterio_promocao": "ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; a recuperação já é composta sobre o JSON e o destino do adapter SQLite depende de decisão do usuário; descartar se nenhum marco o exigir",
-      "proximo_passo": "Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa. Validar no CI o cadastro de etapas e a recuperação do último evento. Persistência de associações e integração do estado de ativação dependem do contrato de configurações reais. A recuperação do último evento selecionado depois de reiniciar passa a obedecer ao calendário e ao limite automático, e o comando `evento atual` muda conforme o domínio de calendário (PU-32, resolvida).",
+      "proximo_passo": "Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa. Validar no CI o cadastro de etapas e a recuperação do último evento. Persistência de associações e integração do estado de ativação dependem do contrato de configurações reais. A recuperação após reiniciar já obedece ao calendário e ao limite automático (DOMINIO-CALENDARIO).",
       "pendencias_usuario": [
         "PU-08",
         "PU-24",
@@ -2729,12 +2730,12 @@
           "id": "RECUPERACAO-DO-ULTIMO-EVENTO",
           "secao": "docs/especificacoes/dominio/eventos/evento.md#recuperação-do-último-evento-selecionado",
           "codigo": [
-            "src/aplicacao/casos-de-uso/eventos/recuperar-ultimo-evento.js"
+            "src/aplicacao/casos-de-uso/eventos/consultar-evento-atual.js"
           ],
           "testes": [
             {
               "arquivo": "test/interfaces/cli-evento-atual-e2e.test.js",
-              "cenario": "o executável recupera o último evento e os vínculos em um novo processo sem alterar o banco"
+              "cenario": "o executável recupera o evento selecionado e os vínculos em um novo processo e só renova a marca do pedido"
             },
             {
               "arquivo": "test/interfaces/cli-evento-atual-e2e.test.js",
@@ -2746,12 +2747,12 @@
           "id": "RECUPERACAO-SEM-EVENTO-VALIDO-SEM-EFEITO",
           "secao": "docs/especificacoes/dominio/eventos/evento.md#recuperação-do-último-evento-selecionado",
           "codigo": [
-            "src/aplicacao/casos-de-uso/eventos/recuperar-ultimo-evento.js"
+            "src/aplicacao/casos-de-uso/eventos/consultar-evento-atual.js"
           ],
           "testes": [
             {
               "arquivo": "test/interfaces/cli-evento-atual-e2e.test.js",
-              "cenario": "sem seleção ou após excluir o evento selecionado o executável pede nova seleção"
+              "cenario": "sem seleção ou após excluir o evento selecionado o executável responde o padrão"
             },
             {
               "arquivo": "test/interfaces/cli-evento-atual-e2e.test.js",
@@ -10810,7 +10811,7 @@
       "id": "DOMINIO-CALENDARIO",
       "titulo": "Domínio de calendário dos eventos: ocorrências com início e fim",
       "area": "cadastros",
-      "nivel": "contrato",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "DOMINIO-EVENTOS",
@@ -10830,15 +10831,170 @@
         "PU-37",
         "PU-42"
       ],
-      "proximo_passo": "Implementar na ordem abaixo, antes da migração para SQLite, conforme calendario.md. Aceite de cada etapa com relógio injetado. (1) Domínio: src/dominio/eventos/ocorrencia.js e src/dominio/eventos/resolver-evento-atual.js (funções puras, porta de relógio com agora e fuso); testes em test/dominio/eventos; aceite: CAL-02 a CAL-05, CAL-07 e CAL-08 nas regras puras. (2) Adapter JSON: src/integracoes/eventos-json.js, validação do documento em src/integracoes/cadastros-json.js ou src/integracoes/repositorio-instalacao-json.js e adapter de relógio em src/integracoes; campos ocorrencias, selecaoEvento e marcador de sessão; testes em test/integracoes; aceite: CAL-02, CAL-05, CAL-12 e CAL-14. (3) CLI: operações em src/aplicacao/catalogo-gestao-cadastros.js; trocar src/aplicacao/casos-de-uso/eventos/recuperar-ultimo-evento.js pela resolução única e usá-la em src/aplicacao/administracao-acl-local.js, composicao-operacoes-mesa.js, composicao-registro-piloto.js e composicao-acesso-restauracao-piloto.js; marca do último pedido em src/interfaces/dispatch-operacoes.js; atualizar a especificação da CLI, casos-uso-pessoas-eventos.md e test/interfaces/cli-evento-atual-e2e.test.js; aceite: CAL-01, CAL-06, CAL-11 e CAL-15. (4) TUI: src/interfaces/tui/eventos.js e a seção TUI-04 da especificação, com ocorrências, origem do evento atual e encerrar; testes em test/interfaces/tui.test.js; aceite: mesmas operações e recusas da CLI. (5) Voz: exposição das operações e permissões gestao_<id> (src/aplicacao/perfis-iniciais.js e atualização das concessões já semeadas), depois de VOZ-EVENTO-PADRAO e VOZ-LOOP-HARNESS; marcador do serviço na composição residente; aceite: CAL-09, CAL-11 e CAL-13. Decisões em aberto que seguram partes: proteção de encerrar (PU-37); trava de acesso ao agendar (PU-35); histórico do padrão (PU-33); equipe por ocorrência (PU-42). Limite de inatividade, sobreposição, serviço, precedência da ocorrência que começa com seleção manual e seleção manual durante ocorrência estão decididos (23/12/2026).",
+      "proximo_passo": "(1) TUI: src/interfaces/tui/eventos.js e a seção TUI-04 da especificação, com ocorrências, origem do evento atual, encerrar e limite, expondo as operações à TUI no catálogo; testes em test/interfaces/tui.test.js; aceite: mesmas operações e recusas da CLI. (2) Registro operacional da troca de evento. (3) Voz: exposição das operações e permissões gestao_<id> (src/aplicacao/perfis-iniciais.js e atualização das concessões já semeadas), depois de VOZ-EVENTO-PADRAO e VOZ-LOOP-HARNESS; marcador do serviço na composição residente; aceite: CAL-09, CAL-11 e CAL-13. Decisões em aberto que seguram partes: proteção de encerrar (PU-37); trava de acesso ao agendar (PU-35); histórico do padrão (PU-33); equipe por ocorrência (PU-42).",
       "evidencias": [
         {
           "tipo": "documental",
           "data": "2026-12-23",
           "descricao": "Contrato proposto de ocorrências, resolução do evento atual, operações, persistência no JSON e critérios CAL-01 a CAL-15. Sem código.",
           "ref": "docs/especificacoes/dominio/eventos/calendario.md"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Domínio e adapter JSON com relógio e fuso injetados, e executável em processos distintos sobre JSON temporário. Suíte node:test completa: 1211 aprovados, 0 falhas."
         }
-      ]
+      ],
+      "codigo": [
+        "src/dominio/eventos/ocorrencia.js",
+        "src/dominio/eventos/resolver-evento-atual.js",
+        "src/dominio/instalacao/limite-evento.js",
+        "src/integracoes/calendario-json.js",
+        "src/integracoes/relogio-sistema.js"
+      ],
+      "testes": [
+        "test/dominio/eventos/calendario.test.js",
+        "test/integracoes/calendario-json.test.js",
+        "test/interfaces/cli-calendario-e2e.test.js",
+        "test/interfaces/cli-evento-atual-e2e.test.js",
+        "test/integracoes/relogio-sistema.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "CAL-OCORRENCIAS",
+          "secao": "docs/especificacoes/dominio/eventos/calendario.md#invariantes",
+          "codigo": [
+            "src/dominio/eventos/ocorrencia.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/eventos/calendario.test.js",
+              "cenario": "CAL-02: período, data, horário, ID, evento e fim no passado são recusados"
+            },
+            {
+              "arquivo": "test/dominio/eventos/calendario.test.js",
+              "cenario": "CAL-03: adjacentes são aceitas, sobrepostas recusadas e a encerrada por pedido libera o horário"
+            },
+            {
+              "arquivo": "test/dominio/eventos/calendario.test.js",
+              "cenario": "alterar, remover e listar respeitam a situação e a revisão"
+            },
+            {
+              "arquivo": "test/integracoes/calendario-json.test.js",
+              "cenario": "CAL-02: recusas não alteram o arquivo"
+            }
+          ]
+        },
+        {
+          "id": "CAL-RESOLUCAO",
+          "secao": "docs/especificacoes/dominio/eventos/calendario.md#resolução-do-evento-atual",
+          "codigo": [
+            "src/dominio/eventos/resolver-evento-atual.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/eventos/calendario.test.js",
+              "cenario": "CAL-04: padrão antes do início, ocorrência no início e padrão no fim, na meia-noite e em outro fuso"
+            },
+            {
+              "arquivo": "test/dominio/eventos/calendario.test.js",
+              "cenario": "CAL-07: encerrar leva ao padrão a partir de ocorrência e de manual, e a ocorrência não volta"
+            },
+            {
+              "arquivo": "test/dominio/eventos/calendario.test.js",
+              "cenario": "CAL-10 e PU-41: a ocorrência que começa assume a seleção manual, que não volta"
+            },
+            {
+              "arquivo": "test/dominio/eventos/calendario.test.js",
+              "cenario": "PU-45: a seleção durante a ocorrência troca o evento e acaba no fim dela ou ao encerrar"
+            },
+            {
+              "arquivo": "test/integracoes/calendario-json.test.js",
+              "cenario": "CAL-05 e CAL-06: criar evento não o torna atual e a ocorrência sobrevive à reabertura"
+            },
+            {
+              "arquivo": "test/integracoes/calendario-json.test.js",
+              "cenario": "CAL-11 e CAL-15: a troca de origem troca o contexto da ACL e o pedido pendente passa a ser negado"
+            }
+          ]
+        },
+        {
+          "id": "CAL-INATIVIDADE",
+          "secao": "docs/especificacoes/dominio/eventos/calendario.md#limite-de-inatividade-pu-40",
+          "codigo": [
+            "src/dominio/eventos/resolver-evento-atual.js",
+            "src/integracoes/calendario-json.js",
+            "src/dominio/instalacao/limite-evento.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/eventos/calendario.test.js",
+              "cenario": "CAL-08: a seleção vence no limite, o pedido aceito a renova e o atrasado não a revive"
+            },
+            {
+              "arquivo": "test/integracoes/calendario-json.test.js",
+              "cenario": "CAL-08: o despacho renova no pedido aceito, não na recusa"
+            },
+            {
+              "arquivo": "test/integracoes/calendario-json.test.js",
+              "cenario": "PU-40: limite padrão de 3 h, configurável, e a escrita não revive a seleção vencida"
+            }
+          ]
+        },
+        {
+          "id": "CAL-CLI",
+          "secao": "docs/especificacoes/dominio/eventos/calendario.md#operações-de-catálogo",
+          "codigo": [
+            "src/integracoes/calendario-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-calendario-e2e.test.js",
+              "cenario": "CAL-01: ocorrências, seleção, encerramento e limite pelo executável em processos distintos"
+            }
+          ]
+        },
+        {
+          "id": "CAL-PERSISTENCIA",
+          "secao": "docs/especificacoes/dominio/eventos/calendario.md#persistência",
+          "codigo": [
+            "src/integracoes/calendario-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/calendario-json.test.js",
+              "cenario": "CAL-12 e CAL-14: documento anterior resolve como padrão sem escrita e referência inválida falha"
+            },
+            {
+              "arquivo": "test/integracoes/calendario-json.test.js",
+              "cenario": "excluir o evento remove as ocorrências e a seleção na mesma escrita"
+            }
+          ]
+        },
+        {
+          "id": "CAL-RELOGIO",
+          "secao": "docs/especificacoes/dominio/eventos/calendario.md#fuso-horário-e-relógio",
+          "codigo": [
+            "src/integracoes/relogio-sistema.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/relogio-sistema.test.js",
+              "cenario": "relógio do sistema devolve o instante atual em milissegundos e o fuso IANA"
+            }
+          ]
+        }
+      ],
+      "limitacoes": [
+        "TUI e voz não expõem ocorrências, encerrar nem o limite; a TUI só ganhou o tratamento da origem padrao e do resultado inalterado.",
+        "O marcador de sessão do serviço existe só como regra de domínio; nenhum residente o grava, e a seleção termina por pedido, fim da ocorrência, nova ocorrência ou inatividade (CAL-09 parcial).",
+        "A troca de evento (PU-41 e PU-45) não é gravada no registro operacional: o formato atual não tem os campos de evento anterior e novo.",
+        "A marca do pedido só é gravada quando a operação conclui com sucesso; um pedido aceito pela ACL e recusado pelo domínio não renova a seleção.",
+        "Encerrar, agendar, histórico do padrão e equipe por ocorrência seguem sem decisão (PU-37, PU-35, PU-33, PU-42); as operações novas ficam só na CLI, com operador local.",
+        "Eventos com ACL semeada antes não recebem as permissões gestao_<id> novas; a atualização das concessões fica para a etapa de voz.",
+        "O SQLite experimental não tem calendário; com ele a resolução usa a seleção registrada."
+      ],
+      "criterio_promocao": "CI verde da revisão em Windows e Linux; TUI e voz com as mesmas operações e recusas (CAL-09 e CAL-13) e a troca no registro operacional."
     },
     {
       "id": "EQ-COLETA-MEDICAO",

@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { recuperarUltimoEvento } from '../../src/aplicacao/casos-de-uso/eventos/recuperar-ultimo-evento.js';
+import { consultarEventoAtual } from '../../src/aplicacao/casos-de-uso/eventos/consultar-evento-atual.js';
 import { criarBancoLocalSQLite } from '../../src/integracoes/banco-local-sqlite.js';
 import { criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
 
@@ -48,31 +48,39 @@ const ESPERADO = {
   participantes: [{ id: 'culto-ana', evento: 'culto', pessoa: 'ana', papeis: ['baixo'] }],
   usosEquipamento: [{ id: 'culto-mic', evento: 'culto', equipamento: 'mic', participante: 'culto-ana' }],
 };
-const SEM_SELECAO = { estado: 'selecao_necessaria', motivo: 'sem_selecao' };
+const PADRAO = { estado: 'recuperado', origem: 'padrao' };
 
-test('o executável recupera o último evento e os vínculos em um novo processo sem alterar o banco', { timeout: 60_000 }, async (t) => {
+test('o executável recupera o evento selecionado e os vínculos em um novo processo e só renova a marca do pedido', { timeout: 60_000 }, async (t) => {
   const arquivo = path.join(diretorio(t), 'banco.json');
   preparar(criarBancoJsonTeste(arquivo));
   assert.equal((await soundcraft(['evento', 'selecionar', '--id', 'culto'], arquivo)).codigo, 0);
-  const antes = readFileSync(arquivo, 'utf8');
+  const semMarca = () => {
+    const documento = JSON.parse(readFileSync(arquivo, 'utf8'));
+    delete documento.cadastros.selecaoEvento.ultimoPedidoEm;
+    return documento;
+  };
+  const antes = semMarca();
 
   const r = await soundcraft(['evento', 'atual'], arquivo);
+  const { selecionadoEm, expiraEm, ...resultado } = r.resultado;
 
-  assert.deepEqual([r.codigo, r.resultado], [0, { estado: 'recuperado', evento: { ...ESPERADO, nome: 'Evento culto' } }]);
-  assert.equal(readFileSync(arquivo, 'utf8'), antes);
+  assert.deepEqual([r.codigo, resultado],
+    [0, { estado: 'recuperado', origem: 'manual', evento: { ...ESPERADO, nome: 'Evento culto' } }]);
+  assert.ok(selecionadoEm < expiraEm);
+  assert.deepEqual(semMarca(), antes);
 });
 
-test('sem seleção ou após excluir o evento selecionado o executável pede nova seleção', { timeout: 60_000 }, async (t) => {
+test('sem seleção ou após excluir o evento selecionado o executável responde o padrão', { timeout: 60_000 }, async (t) => {
   const arquivo = path.join(diretorio(t), 'banco.json');
   preparar(criarBancoJsonTeste(arquivo));
   let r = await soundcraft(['evento', 'atual'], arquivo);
-  assert.deepEqual([r.codigo, r.resultado], [1, SEM_SELECAO]);
+  assert.deepEqual([r.codigo, r.resultado], [0, PADRAO]);
 
   await soundcraft(['evento', 'selecionar', '--id', 'culto'], arquivo);
   assert.equal((await soundcraft(['evento', 'excluir', '--id', 'culto'], arquivo)).codigo, 0);
   const antes = readFileSync(arquivo, 'utf8');
   r = await soundcraft(['evento', 'atual'], arquivo);
-  assert.deepEqual([r.codigo, r.resultado], [1, SEM_SELECAO]);
+  assert.deepEqual([r.codigo, r.resultado], [0, PADRAO]);
   assert.equal(readFileSync(arquivo, 'utf8'), antes);
 });
 
@@ -107,14 +115,14 @@ test('a recuperação lê a seleção e os vínculos de um SQLite em arquivo rea
   const arquivo = path.join(diretorio(t), 'banco.sqlite');
   let banco = criarBancoLocalSQLite(arquivo, { criar: true });
   t.after(() => banco.fechar());
-  assert.deepEqual(recuperarUltimoEvento(banco.eventos), SEM_SELECAO);
+  assert.deepEqual(consultarEventoAtual(banco), PADRAO);
   preparar(banco);
   banco.eventos.registrarUltimoEvento('culto');
   banco.fechar();
 
   banco = criarBancoLocalSQLite(arquivo);
 
-  assert.deepEqual(recuperarUltimoEvento(banco.eventos), { estado: 'recuperado', evento: ESPERADO });
+  assert.deepEqual(consultarEventoAtual(banco), { estado: 'recuperado', origem: 'manual', evento: ESPERADO });
 });
 
 test('a recuperação não escolhe outro evento quando a porta perde a referência ou falha', () => {
@@ -125,9 +133,11 @@ test('a recuperação não escolhe outro evento quando a porta perde a referênc
   });
   const falhar = () => { throw new Error('caminho e conteúdo do banco'); };
 
-  assert.deepEqual(recuperarUltimoEvento(porta(() => 'removido', () => undefined)),
+  const consultar = (eventos) => consultarEventoAtual({ eventos });
+
+  assert.deepEqual(consultar(porta(() => 'removido', () => undefined)),
     { estado: 'selecao_necessaria', motivo: 'referencia_invalida' });
-  assert.deepEqual(recuperarUltimoEvento(porta(falhar, falhar)), { estado: 'falha_leitura' });
-  assert.deepEqual(recuperarUltimoEvento(porta(() => 'culto', falhar)), { estado: 'falha_leitura' });
+  assert.deepEqual(consultar(porta(falhar, falhar)), { estado: 'falha_leitura' });
+  assert.deepEqual(consultar(porta(() => 'culto', falhar)), { estado: 'falha_leitura' });
   assert.deepEqual(chamadas, ['ultimo', 'removido', 'ultimo', 'ultimo', 'culto']);
 });
