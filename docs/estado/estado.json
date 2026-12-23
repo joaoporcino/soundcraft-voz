@@ -6194,7 +6194,8 @@
         "test/integracoes/test_whisper_worker.py",
         "test/scripts/hooks-qualidade.test.js",
         "test/scripts/qualidade.test.js",
-        "test/scripts/verificar-aderencia.test.js"
+        "test/scripts/verificar-aderencia.test.js",
+        "test/integracoes/test_parakeet_worker.py"
       ],
       "criterio_promocao": "Observar no GitHub Actions os SHAs selecionados e a execução Node e Python em Windows e Linux na revisão candidata.",
       "rastreabilidade": [
@@ -6247,6 +6248,20 @@
             {
               "arquivo": "test/scripts/qualidade.test.js",
               "cenario": "workflow agrega as duas matrizes mesmo quando uma dependência é recusada"
+            }
+          ]
+        },
+        {
+          "id": "DEPENDENCIAS-PYTHON-DE-DESENVOLVIMENTO",
+          "secao": "docs/especificacoes/infra/aderencia.md#cenários-por-linguagem",
+          "codigo": [
+            "requirements-dev.txt"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/test_parakeet_worker.py",
+              "cenario": "test_adaptativo_leva_o_trecho_ao_alvo[-40-16000]",
+              "executor": "pytest"
             }
           ]
         }
