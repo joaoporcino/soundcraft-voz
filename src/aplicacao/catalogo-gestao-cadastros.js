@@ -1,4 +1,5 @@
 import { administrarConcessoesLocais, PERMISSOES_OPERACIONAIS_ACL } from './administracao-acl-local.js';
+import { recuperarUltimoEvento } from './casos-de-uso/eventos/recuperar-ultimo-evento.js';
 import { ID_PAPEL_ADMINISTRADOR } from '../dominio/acesso/perfis.js';
 
 function parametro(nome, tipo, descricao, extras = {}) {
@@ -285,6 +286,8 @@ export function criarCatalogoGestaoCadastros() {
     operacao('evento_selecionar', ['evento', 'selecionar'], 'Define o evento atual, usado como contexto da ACL.',
       [ID('Identificador do evento.')],
       'evento_selecionado', (b, v) => { b.eventos.registrarUltimoEvento(v.id); return { id: v.id }; }),
+    operacao('evento_atual', ['evento', 'atual'], 'Recupera o último evento selecionado, com participantes e usos.', [],
+      'recuperado', (b) => recuperarUltimoEvento(b.eventos)),
     operacao('evento_excluir', ['evento', 'excluir'], 'Exclui o evento com seus participantes e usos.',
       [ID('Identificador do evento.')],
       'evento_excluido', (b, v) => (b.eventos.excluirEvento(v.id) ? { id: v.id } : undefined)),

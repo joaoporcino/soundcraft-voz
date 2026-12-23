@@ -2,7 +2,7 @@
 nome: "Interface de linha de comando"
 resumo: "Especificação proposta da CLI por catálogo de operações, com descoberta, execução e saída para automação."
 status: "em_construcao"
-ultima_alteracao: "2026-12-20"
+ultima_alteracao: "2026-12-22"
 links_referencia: ["../indice.md", "../../aplicacao/piloto-voz-retorno.md", "../../aplicacao/executor-operacoes.md", "../../../arquitetura.md", "https://clig.dev/", "https://azure.github.io/aaz-dev-tools/pages/usage/cli-generator/", "https://github.com/tj/commander.js/blob/master/docs/help-in-depth.md"]
 ---
 
@@ -70,6 +70,8 @@ O comando `registro consultar [--evento ID] [--pedido ID] [--resultado ESTADO] [
 Os comandos `instalacao conexao consultar` e `instalacao conexao salvar` usam o [cadastro de conexão](../../dominio/instalacao/conexao-mesa.md#administração-e-leitura-pela-cli). A leitura `observar --mesa ID` resolve o endereço pelo cadastro.
 
 A [administração de concessões](../../dominio/acesso/gestao-acesso.md#administração-local-de-concessões) usa `acl consultar`, `acl conceder` e `acl revogar`. A operação exige que o operador seja administrador do evento atual.
+
+O operador local configurado usa `evento atual` para a [recuperação do último evento selecionado](../../dominio/eventos/evento.md#recuperação-do-último-evento-selecionado), sem parâmetros. `recuperado` conclui com 0; `selecao_necessaria` e `falha_leitura` concluem com 1. Sem operador, a operação é negada.
 
 O operador local configurado pode usar `evento etapa listar`, `consultar`, `criar`, `renomear` e `excluir` para o [cadastro de etapas](../../dominio/eventos/etapa.md#cadastro-local-da-etapa). O comando `evento etapa simular-troca` exige o papel administrador no evento informado e exercita a ativação com um cenário fictício.
 
