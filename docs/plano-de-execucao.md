@@ -19,6 +19,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 | M3 | 11 | 11 | 0 | 0 | 9 | 0 | 0/5 |
 | M4 | 2 | 1 | 0 | 0 | 1 | 0 | 0/4 |
 | M5 | 1 | 1 | 0 | 0 | 1 | 0 | 0/4 |
+| M6 | 8 | 0 | 0 | 0 | 0 | 0 | 0/7 |
 
 Implementada indica nível simulado ou superior. As colunas se sobrepõem. O aceite exige revisão das evidências de cada critério.
 
@@ -178,6 +179,31 @@ Operar os cadastros administrativos pelas telas TUI-01 a TUI-05 (início, pessoa
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [INTERFACE-TUI](estado/entregas.md#interface-tui) | Terminal administrativo em Ink: início, pessoas e demais cadastros | simulado | proximo |
+
+### M6 — EQ assistida com AFS2 e RTA (proximo)
+
+Ajudar o operador a equalizar os canais em modo sugestão, com aprovação e desfazer, comandar o AFS2 pelo catálogo e pelo Jev e saber se o RTA da mesa serve para conferir a EQ aplicada. Não altera o sinal usado pela transcrição. Fora da ordem dos marcos por pedido explícito do usuário em 23/12/2026.
+
+**Critérios de saída:**
+
+- [ ] **EQ-DADOS** — Gravações por canal, EQs aprovadas por fonte e resposta medida dos filtros da Ui24R registradas (Evidência exigida — fisico)
+- [ ] **EQ-RTA** — Transporte, resolução, taxa e ponto de medição do RTA registrados a partir de captura, com decisão de uso (Evidência exigida — fisico)
+- [ ] **EQ-AFS2** — Operações de AFS2 no catálogo e no Jev, com recusa sem permissão e sem escrita, e codificação conferida na mesa (Evidência exigida — ci, fisico)
+- [ ] **EQ-SUGESTAO** — Conferência da fonte e sugestão por curva-alvo medidas nas gravações da igreja, sem escrita na mesa (Evidência exigida — ci)
+- [ ] **EQ-APLICACAO** — Aplicar e desfazer na passagem de som com aprovação, limites, confirmação por leitura e restauração observada (Evidência exigida — ci, fisico)
+- [ ] **EQ-MICROFONIA** — Aviso de microfonia com falsos alarmes por hora medidos, sem escrita e com o AFS2 ativo (Evidência exigida — ci)
+- [ ] **EQ-REDE** — Rede para EQ promovida por superar o algoritmo em teste cego, ou descartada (Evidência exigida — documental)
+
+| ID | Título | Nível | Andamento |
+| --- | --- | --- | --- |
+| [EQ-COLETA-MEDICAO](estado/entregas.md#eq-coleta-medicao) | Coleta e medição para a EQ assistida (etapa 0) | proposto | proximo |
+| [EQ-RTA-MESA](estado/entregas.md#eq-rta-mesa) | Investigação do RTA da Ui24R | proposto | proximo |
+| [EQ-AFS2-CATALOGO](estado/entregas.md#eq-afs2-catalogo) | AFS2 no fork, no catálogo e no Jev | proposto | proximo |
+| [EQ-CONFERENCIA-FONTE](estado/entregas.md#eq-conferencia-fonte) | Conferência da fonte por classificador (etapa 1) | proposto | proximo |
+| [EQ-SUGESTAO-CURVA-ALVO](estado/entregas.md#eq-sugestao-curva-alvo) | Sugestão de EQ por curva-alvo, sem aplicar (etapa 2) | proposto | proximo |
+| [EQ-APLICACAO-ASSISTIDA](estado/entregas.md#eq-aplicacao-assistida) | Aplicação assistida com aprovação e desfazer (etapa 3) | proposto | proximo |
+| [EQ-AVISO-MICROFONIA](estado/entregas.md#eq-aviso-microfonia) | Aviso de microfonia por detector clássico (etapa 4) | proposto | proximo |
+| [EQ-EXPERIMENTO-REDE](estado/entregas.md#eq-experimento-rede) | Experimento com rede para ajuste de EQ (etapa 5) | proposto | proximo |
 
 ## Próximos fora de marcos
 

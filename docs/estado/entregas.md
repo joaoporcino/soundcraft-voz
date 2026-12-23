@@ -17,6 +17,10 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [DOMINIO-ENVIO](#dominio-envio) | Intenções puras de nível e mute de envio | ci | bloqueado |
+| [EQ-AFS2-CATALOGO](#eq-afs2-catalogo) | AFS2 no fork, no catálogo e no Jev | proposto | proximo |
+| [EQ-APLICACAO-ASSISTIDA](#eq-aplicacao-assistida) | Aplicação assistida com aprovação e desfazer (etapa 3) | proposto | proximo |
+| [EQ-COLETA-MEDICAO](#eq-coleta-medicao) | Coleta e medição para a EQ assistida (etapa 0) | proposto | proximo |
+| [EQ-RTA-MESA](#eq-rta-mesa) | Investigação do RTA da Ui24R | proposto | proximo |
 | [MESA-CAPACIDADE](#mesa-capacidade) | Avaliação de capacidade declarada da mesa | ci | bloqueado |
 | [MESA-FADER-ENVIO-SIMULADO](#mesa-fader-envio-simulado) | Fader de envio simulado com limites por capacidade | ci | pausado |
 | [MESA-MUTE-CONTRIBUICOES](#mesa-mute-contribuicoes) | Mute de um canal nas mixagens selecionadas | ci | proximo |
@@ -96,6 +100,10 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [CAPTURA-AUDIO](#captura-audio) | Captura de áudio | simulado | proximo |
+| [EQ-AVISO-MICROFONIA](#eq-aviso-microfonia) | Aviso de microfonia por detector clássico (etapa 4) | proposto | proximo |
+| [EQ-CONFERENCIA-FONTE](#eq-conferencia-fonte) | Conferência da fonte por classificador (etapa 1) | proposto | proximo |
+| [EQ-EXPERIMENTO-REDE](#eq-experimento-rede) | Experimento com rede para ajuste de EQ (etapa 5) | proposto | proximo |
+| [EQ-SUGESTAO-CURVA-ALVO](#eq-sugestao-curva-alvo) | Sugestão de EQ por curva-alvo, sem aplicar (etapa 2) | proposto | proximo |
 | [PILOTO-AVALIACAO-ENSAIO](#piloto-avaliacao-ensaio) | Avaliação de voz no ensaio | proposto | proximo |
 | [PILOTO-CAPTURA-MULTICANAL-SIMULADA](#piloto-captura-multicanal-simulada) | Captura multicanal simulada e origem do pedido de voz | ci | concluido |
 | [PILOTO-CAPTURA-PEDAL](#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | pausado |
@@ -174,6 +182,61 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Critério de promoção:** ser consumido pelo comando de M2 com capacidade real e aprovado no CI
 - **Próximo passo:** Consumir capacidade real da Ui24R (PU-01)
 - **Bloqueio:** O domínio e a generalização para canal e envio estão prontos e testados; consumir a capacidade real da Ui24R depende da mesa para teste físico e da fonte das declarações de capacidade (PU-01).
+
+### EQ-AFS2-CATALOGO
+
+- **Título:** AFS2 no fork, no catálogo e no Jev
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** SOUNDCRAFT-FORK-EMPACOTAMENTO, ACL-CONCESSOES, VOZ-LOOP-HARNESS
+- **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.
+- **Especificação:** [docs/referencias/pesquisa-eq-assistida.md](../referencias/pesquisa-eq-assistida.md), [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
+- **Limitações:**
+  - Codificação dos campos afs.* e faixa de sensibilidade não confirmadas; não há escrita antes da captura
+  - Proposta a confirmar no contrato: só o operador de mesa, por atuar em saídas (AUX e master)
+  - Limpar filtros durante o culto pode trazer a microfonia de volta; bypass não é limpeza e nenhum dos dois restaura o estado anterior
+  - A mesa não guarda o AFS2 em show nem snapshot na versão do manual
+- **Próximo passo:** Capturar os campos afs.* na visita (item 8 de docs/avaliacoes.md, PU-01) e especificar o contrato do processador em docs/especificacoes/integracoes/adapters/soundcraft-ui.md (MESA-32). Depois, setters no fork joaoporcino/soundcraft-ui (modo fixed, live e lock, sensibilidade, limpar filtros e bypass), pacote novo em vendor/soundcraft-ui/, adapter em src/integracoes/adapters/, operações genéricas em src/aplicacao/catalogo-operacoes-mesa.js e executor-operacoes-mesa.js e exposição ao Jev por src/harness/projetar-catalogo.js. Limpar filtros só entra após a PU-44. Aceite: testes com mesa simulada conferem chave e valor de cada setter; perfis sem permissão de operador de mesa são recusados sem escrita; confirmação perdida resulta em resultado desconhecido sem reenvio.
+
+### EQ-APLICACAO-ASSISTIDA
+
+- **Título:** Aplicação assistida com aprovação e desfazer (etapa 3)
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** EQ-SUGESTAO-CURVA-ALVO, SOUNDCRAFT-PROCESSAMENTOS, ACL-CONCESSOES, VOZ-LOOP-HARNESS
+- **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.
+- **Especificação:** [docs/referencias/pesquisa-eq-assistida.md](../referencias/pesquisa-eq-assistida.md), [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
+- **Limitações:**
+  - A EQ do canal altera o PA: só na passagem de som, fora do culto, com aprovação do operador
+  - O escopo de cada pessoa vem da ACL; só o operador de mesa mexe na master
+  - O contrato precisa dizer como a aprovação da sugestão convive com a decisão de não pedir confirmação adicional em comandos
+  - O adapter de escrita não resolve vínculos estéreo nem garante atomicidade
+- **Próximo passo:** Compor src/integracoes/adapters/soundcraft-ui-processamento-escrita.js com destino, escopo e ACL e especificar no catálogo aplicar e desfazer a sugestão, inclusive a aprovação por voz via Jev. Aceite: em mesa simulada, sem aprovação ou sem permissão não há escrita; a sugestão é relida e revalidada antes de aplicar; limites da PU-45 respeitados; valor anterior guardado, desfazer o restaura e o efeito é confirmado por leitura; na mesa, restauração observada com autorização.
+
+### EQ-COLETA-MEDICAO
+
+- **Título:** Coleta e medição para a EQ assistida (etapa 0)
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** CAPTURA-AUDIO, SOUNDCRAFT-PROCESSAMENTOS
+- **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.
+- **Especificação:** [docs/referencias/pesquisa-eq-assistida.md](../referencias/pesquisa-eq-assistida.md), [docs/especificacoes/integracoes/capturador-audio.md](../especificacoes/integracoes/capturador-audio.md), [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
+- **Limitações:**
+  - Depende da visita com a Ui24R e de autorização por execução; nada foi gravado nem medido
+  - Nenhuma escala de filtro da mesa foi conferida e o ponto em que o master sai no USB não está confirmado
+  - A porta de captura não grava áudio; a ferramenta de gravação está por definir
+  - As gravações são vozes de pessoas: exigem consentimento, guarda local fora do repositório e prazo de descarte
+- **Próximo passo:** Na visita autorizada, seguir os itens 1 a 6 da coleta para a EQ assistida em docs/avaliacoes.md (PU-01). Aceite: WAV de 48 kHz por canal e do master da passagem e de um culto, fora do repositório; por fonte, a EQ aprovada pelo operador com ganho, HPF e AFS2 lidos da mesa; tabela da resposta medida das quatro bandas, com o tipo de filtro das bandas 1 e 4, registrada em docs/especificacoes/integracoes/adapters/soundcraft-ui.md, com os valores iniciais restaurados e conferidos por outra conexão.
+
+### EQ-RTA-MESA
+
+- **Título:** Investigação do RTA da Ui24R
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** MESA-UI-WS-SIMULADA
+- **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.
+- **Especificação:** [docs/referencias/pesquisa-eq-assistida.md](../referencias/pesquisa-eq-assistida.md), [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md](../especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md)
+- **Limitações:**
+  - Há um só RTA ativo por vez na Ui24R, compartilhado entre clientes (manual da versão documentada; firmware da mesa não verificado)
+  - Não se sabe se o RTA passa pelo WebSocket, nem a resolução, a taxa e o ponto de medição. Se medir depois da EQ, serve para conferir o efeito da EQ aplicada, o que o USB não mostra
+  - capturar-mesa registra quadros binários só pelo tamanho
+- **Próximo passo:** Na visita autorizada (PU-01), capturar com scripts/capturar-mesa-ui.js a transmissão do RTA ligado pelo aplicativo da mesa, antes ajustando o script se os dados vierem em quadros binários. Aceite: registro em docs/especificacoes/integracoes/adapters/soundcraft-ui.md de transporte, formato, resolução, taxa e ponto de medição (antes ou depois da EQ, provado alterando uma banda com restauração), efeito sobre um segundo cliente e a decisão de usar ou descartar o RTA na conferência da EQ.
 
 ### MESA-CAPACIDADE
 
@@ -1162,6 +1225,57 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Detector de voz, política de buffer, relógio, prazos de abertura e identidade persistente do dispositivo não definidos.
 - **Critério de promoção:** Executar os cenários da porta no CI em Windows e Linux. Para o nível físico, ligar um backend real e observar isolamento por via, encerramento e desconexão no equipamento autorizado.
 - **Próximo passo:** Compor o backend contínuo com o consumidor de voz, informando o Python por SOUNDCRAFT_PYTHON_CAPTURA ou SOUNDCRAFT_PYTHON, e, com autorização, abrir um dispositivo real para conferir descoberta, separação das vias, desconexão e encerramento.
+
+### EQ-AVISO-MICROFONIA
+
+- **Título:** Aviso de microfonia por detector clássico (etapa 4)
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** EQ-COLETA-MEDICAO
+- **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.
+- **Especificação:** [docs/referencias/pesquisa-eq-assistida.md](../referencias/pesquisa-eq-assistida.md)
+- **Limitações:**
+  - Só avisa e pode sugerir corte; não escreve na mesa nem entra no caminho do áudio
+  - O AFS2 continua ativo
+  - Notas longas de voz, teclado e sopro podem gerar falso alarme
+- **Próximo passo:** Especificar o critério de pico persistente e crescente e o limite aceitável de falsos alarmes por hora, e implementar no worker de análise. Aceite: WAVs sintéticos com uivo geram aviso e nota sustentada é medida; nas gravações anotadas, registrar detecções corretas, falsos alarmes por hora de culto e tempo até o aviso; nenhuma chamada de escrita.
+
+### EQ-CONFERENCIA-FONTE
+
+- **Título:** Conferência da fonte por classificador (etapa 1)
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** EQ-COLETA-MEDICAO
+- **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.
+- **Especificação:** [docs/referencias/pesquisa-eq-assistida.md](../referencias/pesquisa-eq-assistida.md)
+- **Limitações:**
+  - Só avisa divergência com o cadastro; o cadastro manda e o modelo não escolhe canal nem curva
+  - Acerto não medido; vazamento e canto podem confundir o classificador
+  - Licença dos pesos a conferir na origem antes de incorporar
+- **Próximo passo:** Especificar o contrato da análise e comparar PANNs MobileNet e EfficientAT mn10 em ONNX, CPU, sobre as gravações. Implementar a porta classificadorDeFonte, o adapter em src/integracoes/adapters/ e um worker Python separado do de transcrição, com pesos de versão e hash fixos. Aceite: matriz de confusão por canal, taxa de falso aviso, CPU, memória e tempo por análise no PC da igreja, sem piora da transcrição; testes com adapter falso e WAVs sintéticos provam que divergência gera só aviso.
+
+### EQ-EXPERIMENTO-REDE
+
+- **Título:** Experimento com rede para ajuste de EQ (etapa 5)
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** EQ-SUGESTAO-CURVA-ALVO
+- **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.
+- **Especificação:** [docs/referencias/pesquisa-eq-assistida.md](../referencias/pesquisa-eq-assistida.md)
+- **Limitações:**
+  - Experimento: só é promovido se superar o algoritmo em teste cego com gravações da igreja; caso contrário é descartado
+  - Exige gravações e curvas aprovadas; não há modelo pronto validado ao vivo
+- **Próximo passo:** Depois da linha de base do algoritmo, fixar o protocolo do teste cego (ouvintes, trechos, volume igualado e critério de vitória) antes de treinar. Aceite: resultado cego registrado contra o algoritmo com gravações da igreja fora do treino; sem superar o critério, marcar a entrega como descartado.
+
+### EQ-SUGESTAO-CURVA-ALVO
+
+- **Título:** Sugestão de EQ por curva-alvo, sem aplicar (etapa 2)
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** EQ-COLETA-MEDICAO, SOUNDCRAFT-PROCESSAMENTOS
+- **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.
+- **Especificação:** [docs/referencias/pesquisa-eq-assistida.md](../referencias/pesquisa-eq-assistida.md)
+- **Limitações:**
+  - Só sugere; não escreve na mesa
+  - O USB não mostra a EQ aplicada: a sugestão é a EQ completa desejada, não um acréscimo sobre a atual
+  - O PA e a sala mudam o resultado percebido; o ajuste do sistema está na PU-43
+- **Próximo passo:** Especificar o contrato da sugestão (diferença contra o alvo, suavizada e limitada; HPF e quatro bandas por mínimos quadrados) e implementar a porta analisadorEspectral, o adapter e o worker Python no padrão de src/integracoes/adapters/parakeet-worker.py, com a regra e os limites em src/aplicacao/. Aceite: WAVs sintéticos com desvio conhecido recuperam a curva dentro da tolerância do contrato; trecho sem sinal suficiente não sugere; nas gravações, registrar o erro em dB contra a curva aprovada, a variação entre trechos e a aceitação do operador; nenhuma chamada de escrita.
 
 ### PILOTO-AVALIACAO-ENSAIO
 
