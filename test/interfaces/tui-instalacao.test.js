@@ -63,17 +63,15 @@ function gravar(t, documento, nome = "instalacao.json") {
 }
 
 /** A mesma composição e fachada do `soundcraft tui`. */
-function fronteira(arquivo, operador = "admin") {
-  const { registros, ator, contexto } = criarComposicaoTerminal({
-    ambiente: { SOUNDCRAFT_BANCO: arquivo, SOUNDCRAFT_OPERADOR: operador },
-  });
+function fronteira(arquivo) {
+  const { registros, ator, contexto } = criarComposicaoTerminal({ ambiente: { SOUNDCRAFT_BANCO: arquivo } });
   return criarFronteiraTui({ fachada: criarFachadaOperacoes(registros), ator, contexto });
 }
 
 const pausa = (ms = 15) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
-async function abrir(t, porta, { operador = "admin", colunas = 120, linhas = 40 } = {}) {
-  const app = render(h(Aplicativo, { porta, operador }));
+async function abrir(t, porta, { colunas = 120, linhas = 40 } = {}) {
+  const app = render(h(Aplicativo, { porta }));
   t.after(() => cleanup());
   Object.defineProperty(app.stdout, "columns", { value: colunas, configurable: true });
   Object.defineProperty(app.stdout, "rows", { value: linhas, configurable: true });
@@ -168,14 +166,13 @@ test("instalação: abrir e percorrer a tela não grava nem renova a seleção m
   assert.deepEqual(readdirSync(path.dirname(arquivo)), ["instalacao.json"]);
 });
 
-test("instalação sem operador fica indisponível e não consulta", async (t) => {
+test("a Instalação abre sem operador no ambiente", async (t) => {
   const pedidos = [];
-  const real = fronteira(gravar(t, DOCUMENTO), " ");
-  const c = await abrir(t, { listar: real.listar, despachar: (id, ...resto) => { pedidos.push(id); return real.despachar(id, ...resto); } },
-    { operador: null });
-  assert.match(c.tela(), /Instalação \(indisponível\)/);
-  await c.ir(/Instalação: exige o operador local/, "5");
-  assert.ok(!pedidos.includes(CONSULTA));
+  const real = fronteira(gravar(t, DOCUMENTO));
+  const c = await abrir(t, { listar: real.listar, despachar: (id, ...resto) => { pedidos.push(id); return real.despachar(id, ...resto); } });
+  assert.doesNotMatch(c.tela(), /Instalação \(indisponível\)/);
+  await c.ir(/INSTALAÇÃO[\s\S]*Acme/, "5");
+  assert.ok(pedidos.includes(CONSULTA));
 });
 
 test("arquivo ausente: o início, as listas e a instalação mostram o caminho e orientam, sem criar arquivo", async (t) => {
@@ -219,12 +216,12 @@ test("arquivo ilegível e JSON inválido têm texto próprio e a falha alheia ao
 test("a CLI escreve o mesmo texto no stderr e mantém o JSON do stdout", async (t) => {
   const diretorio = pasta(t);
   const arquivo = path.join(diretorio, "nao-existe.json");
-  const composta = criarComposicaoTerminal({ ambiente: { SOUNDCRAFT_BANCO: arquivo, SOUNDCRAFT_OPERADOR: "admin" } });
+  const composta = criarComposicaoTerminal({ ambiente: { SOUNDCRAFT_BANCO: arquivo } });
   async function cli(argv) {
     let stdout = "";
     let stderr = "";
     const codigo = await executarCli(argv, {
-      instalacao: composta.instalacao, cadastros: composta.cadastros, operadorLocal: "admin",
+      instalacao: composta.instalacao, cadastros: composta.cadastros, terminal: composta.terminal,
       stdout: { write: (parte) => { stdout += parte; } }, stderr: { write: (parte) => { stderr += parte; } },
     });
     return { codigo, stdout, stderr };

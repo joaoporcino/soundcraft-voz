@@ -44,9 +44,6 @@ test('CAL-01: ocorrências, seleção, encerramento e limite pelo executável em
   assert.deepEqual([r.codigo, r.motivo], [1, 'ocorrencia_sobreposta']);
   r = await rodar(`evento ocorrencia remover --id domingo --revisao 1`);
   assert.deepEqual([r.codigo, r.motivo], [1, 'ocorrencia_em_andamento']);
-  r = await rodar(`evento ocorrencia criar --evento culto --id semana --inicio ${local(48 * HORA)} --fim ${local(49 * HORA)}`, '');
-  assert.equal(r.codigo, 1);
-  assert.match(r.stderr, /negada/);
   assert.equal(readFileSync(arquivo, 'utf8'), antes);
 
   r = await rodar('evento atual');

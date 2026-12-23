@@ -73,7 +73,7 @@ As três entram no [catálogo comum](../../interfaces/indice.md#catálogo-comum-
 - `definir` para o mesmo equipamento e porta substitui a entrada e os canais informados pelos valores recebidos.
 - Recusas, sem escrita: `mesa_nao_encontrada_ou_inativa`, `equipamento_invalido` (ausente, inativo ou a própria mesa), `porta_invalida`, `alteracao_invalida` (sem `entrada` nem `canal`), `entrada_ocupada` (informa o equipamento que a ocupa e não o desloca), `fonte_ambigua`, `vinculo_em_uso` (remoção do último item de um equipamento usado numa escolha de retorno), `conflito_revisao`, `repositorio_ocupado` e `falha_gravacao`. Vínculo ausente na remoção retorna `nao_encontrado`.
 - A validação e a escrita ocorrem sob a mesma trava do documento.
-- A autorização segue a das demais operações de gestão: operador local na CLI e no terminal. Na voz, `gestao_vinculo_entrada_definir` e `gestao_vinculo_entrada_remover` no escopo `{cadastro: "instalacao"}`, que os [perfis iniciais](../acesso/gestao-acesso.md#perfis-iniciais-pu-05) dão só ao administrador.
+- A autorização segue a das demais operações de gestão: terminal local na CLI e na TUI. Na voz, `gestao_vinculo_entrada_definir` e `gestao_vinculo_entrada_remover` no escopo `{cadastro: "instalacao"}`, que os [perfis iniciais](../acesso/gestao-acesso.md#perfis-iniciais-pu-05) dão só ao administrador.
 
 ## Identidade
 

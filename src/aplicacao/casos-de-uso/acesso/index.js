@@ -2,3 +2,4 @@
 export {
   contextoPermiteSeguir, criarAcessoPeloEventoAtual, revisoesDoContexto,
 } from "./avaliar-acesso-pelo-evento-atual.js";
+export { acessoDoTerminal, criarIdentidadeTerminal, ehTerminalLocal } from "./identificar-terminal-local.js";

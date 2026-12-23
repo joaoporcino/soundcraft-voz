@@ -177,7 +177,7 @@ A consulta não grava evento, ocorrência nem seleção. A marca do pedido, quan
 
 | Interface | Regra |
 | --- | --- |
-| CLI e TUI | Operador local configurado, como nas demais operações de gestão (PU-16). |
+| CLI e TUI | Terminal local, como nas demais operações de gestão. |
 | Voz | ACL: permissão `gestao_<id>` no escopo `{cadastro: evento}`, no contexto do evento atual ou do padrão. |
 
 Pelos [perfis iniciais](../acesso/gestao-acesso.md#perfis-iniciais-pu-05), o grupo `evento` cabe ao dirigente e ao administrador. Eventos cuja ACL foi semeada antes destas operações não recebem as permissões sozinhos: a implementação precisa de um passo explícito de atualização das concessões. Sem resposta audível, as consultas não são expostas à voz.
@@ -239,7 +239,7 @@ Cada critério é comprovado por teste com relógio injetado, sem espera real.
 | CAL-10 | Ocorrência que começa com seleção manual ativa assume e registra a troca (PU-41, resolvida). Seleção manual durante uma ocorrência troca o evento, vale até o fim dela, registra a troca e termina no fim mesmo antes do limite (PU-45, resolvida). |
 | CAL-11 | Na troca de origem, a ACL usada é a do novo contexto; um pedido pendente é reavaliado e negado sem chamada à mesa. |
 | CAL-12 | Falha de leitura e referência inválida negam o pedido e não aplicam o evento padrão. |
-| CAL-13 | Voz sem a permissão é recusada sem escrita; CLI e TUI exigem operador local; as três usam o mesmo registro de operação. |
+| CAL-13 | Voz sem a permissão é recusada sem escrita; CLI e TUI agem como terminal local; as três usam o mesmo registro de operação. |
 | CAL-14 | Documento anterior, com `ultimoEvento` e sem os campos novos, é lido sem erro, resolve como `padrao` e não é alterado pela consulta. |
 | CAL-15 | Nenhuma transição envia comando à mesa. |
 | CAL-16 | Abrir, voltar ou recarregar telas da TUI não grava a marca nem impede o vencimento; uma ação do operador a grava; a declaração de carregamento não muda o resultado nem a ACL. |

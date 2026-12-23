@@ -317,7 +317,7 @@ As capturas do demo oficial ([gate](../../../referencias/presets-demo-ui24r/gate
 
 ### Escrita de processamento
 
-`configurarProcessamentoSoundcraft(solicitacao, dependencias)`, em `src/integracoes/adapters/soundcraft-ui-processamento-escrita.js`, altera um parâmetro por chamada. É um adapter de `ESCRITA_MESA`, sem operação no catálogo e sem composição que o ligue à aplicação.
+`configurarProcessamentoSoundcraft(solicitacao, dependencias)`, em `src/integracoes/adapters/soundcraft-ui-processamento-escrita.js`, altera um parâmetro por chamada. É um adapter de `ESCRITA_MESA`. A [porta de processamento do canal](#porta-de-processamento-do-canal) o usa para os canais de entrada; saídas e master não têm operação no catálogo.
 
 A solicitação tem `solicitacaoId`, `tentativaId`, `alvo`, `campo` e `valor`. O alvo é `{ tipo: "modelo.canal", mesa, canal }` para `i`, `l`, `p`, `f` e `s`, ou `{ tipo: "modelo.saida", mesa, saida }` para `a` e `m`. As dependências são síncronas e injetadas:
 
@@ -329,6 +329,34 @@ A solicitação tem `solicitacaoId`, `tentativaId`, `alvo`, `campo` e `valor`. O
 Escopo, capacidade e conexão são avaliados antes de acessar a fachada e reavaliados imediatamente antes do setter. A recusa não chama setter. O resultado é `recusado_antes_emissao` ou `falha_antes_emissao` com `erro`; depois de invocar o setter é sempre `resultado_desconhecido`. Os motivos de conversão também são usados como `erro`.
 
 `escopoCompleto` precisa considerar todos os alvos afetados. O fork escreve no par estéreo vinculado em EQ, gate, compressor, de-esser, DigiTech e GEQ. No master, escreve nos dois lados quando `dyn.linked` ou `eq.linked` estão ativos. A inversão de fase atinge só o canal pedido. O adapter não resolve vínculos, não concede ACL e não garante atomicidade entre a verificação e a emissão. A restrição do master ao operador de mesa pertence à ACL.
+
+### Porta de processamento do canal
+
+`criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservacaoMs, prazoConfirmacaoMs })`, no mesmo arquivo do adapter de escrita, atende as [operações de processamento](../../aplicacao/executor-operacoes.md#processamentos-de-canal) das entradas `canal-1` a `canal-24`. A composição só a abre em loopback.
+
+Usa **duas conexões**. A de leitura nunca escreve e mantém apenas o que a mesa envia; a de escrita é do fork. O fork aplica o próprio comando ao seu estado sem eco da mesa, e por isso o estado de quem escreveu não serve de confirmação. A conexão de escrita só deixa passar um `SETD` esperado durante a própria emissão, o que descarta a fila que o fork reenviaria ao reconectar.
+
+- `observar({ canal })` devolve valores físicos, limites, vínculo, canais alcançados e uma revisão por processamento, que inclui a geração da conexão e os índices de vínculo. O vínculo só é conhecido quando o par confirma o índice recíproco nas duas conexões.
+- `aplicar({ alvo, canais, processamento, valores, revisao })` compara a revisão sem intervalo assíncrono até a última emissão e devolve `aplicado_simulado`, `sem_alteracao`, `conflito`, `recusado` ou `resultado_desconhecido`.
+- `encerrar()` fecha as duas conexões.
+
+| Campo | Unidade | Faixa | Passo |
+| --- | --- | --- | --- |
+| `limiar-db` (gate, compressor, de-esser) | dB | -90 a 6 | 0,1 |
+| `atenuacao-db` | dB | -60 a 0 | 0,1 |
+| `ganho-db` (compressor) | dB | -24 a 48 | 0,1 |
+| `razao` | n:1 | 1 a 50 | 0,01 |
+| `ataque-ms` (gate e compressor) | ms | 1 a 400 | 0,1 |
+| `retencao-ms` | ms | 1 a 2000 | 0,1 |
+| `liberacao-ms` | ms | 5 a 2000 no gate, 10 a 2000 no compressor | 0,1 |
+| `frequencia-hz` (de-esser) | Hz | 2000 a 15000 | 1 |
+| `hpf-frequencia-hz` | Hz | 20 a 1000 | 1 |
+| `hpf-inclinacao-db` | dB por oitava | 12, 24 ou 36 | — |
+| `bandaN-frequencia-hz` | Hz | 20 a 22050 | 1 |
+| `bandaN-q` | Q | 0,05 a 15 | 0,01 |
+| `bandaN-ganho-db` | dB | -20 a 20 | 0,1 |
+
+No gate, limiar e atenuação no mínimo aparecem como `-infinito`; no compressor e no de-esser, a razão infinita aparece como `infinito` e não pode ser pedida. As escalas não foram conferidas em mesa física.
 
 ## Fronteira prática com a biblioteca
 

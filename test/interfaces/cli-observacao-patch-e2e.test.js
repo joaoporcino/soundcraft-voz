@@ -102,11 +102,6 @@ const confirmar = (sessao, proposta, predicado) => sessao.interagir({ acao: "con
 
 test("sessão contínua recebe mudanças do segundo cliente, reconecta e encerra sem ajustes próprios", { timeout: 48_000 }, async (t) => {
   const { simulador, iniciar, cliente } = await preparar(t);
-  const semOperador = iniciar("");
-  assert.deepEqual(await semOperador.fim, [1, null]);
-  assert.equal(semOperador.mensagens[0].motivo, "acesso_negado");
-  assert.equal(simulador.clientes, 0);
-
   const sessao = iniciar();
   const aberta = await sessao.receber(estado("conectada"));
   await sessao.receber((e) => e.controle?.campo === "fader" && e.controle.canal === 1);

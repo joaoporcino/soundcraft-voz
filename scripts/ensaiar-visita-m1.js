@@ -15,7 +15,6 @@ const VALIDAR = fileURLToPath(new URL("./validar-leitura-m1.js", import.meta.url
 
 export const FORMATO_ENSAIO_VISITA_M1 = "soundcraft.ensaio_visita_m1.v1";
 const MESA = "mesa-ensaio";
-const OPERADOR = "operador-ensaio";
 const MODELO = "ui24";
 const FIRMWARE_RECEBIDO = "3.4.8318";
 const FIRMWARE_DECLARADO = "3.4.8318-ui24";
@@ -74,7 +73,7 @@ export async function ensaiarVisita({ saida, eco, canal, aux, prazoMs }) {
       portas: [{ id: "entrada-1", tipo: "entrada" }], saidasLogicas: [] },
     equipamentos: [], conexoesPortas: [], fontesNoMixer: [], retornosDeOuvido: [],
   }), { flag: "wx" });
-  const env = { ...process.env, SOUNDCRAFT_BANCO: banco, SOUNDCRAFT_OPERADOR: OPERADOR, SOUNDCRAFT_REGISTRO: "" };
+  const env = { ...process.env, SOUNDCRAFT_BANCO: banco, SOUNDCRAFT_REGISTRO: "" };
   delete env.TYPESAFE_API_KEY;
   const campo = `i.${canal - 1}.aux.${aux - 1}.value`;
   const identidade = { model: MODELO, firmware: FIRMWARE_RECEBIDO };

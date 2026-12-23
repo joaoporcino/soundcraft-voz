@@ -54,7 +54,7 @@ A composição seleciona o repositório local da instalação. O caminho padrão
 
 `instalacao registrar --arquivo ORIGEM` lê e valida o JSON de origem, depois chama `registrar(cadastro)` no repositório selecionado. Cada destino guarda um documento. A publicação de um documento completo usa ligação exclusiva no mesmo sistema de arquivos. Destino existente, inclusive sob registro concorrente, é recusado com `cadastro_ja_existe`.
 
-`instalacao ler` chama `ler()` e valida o documento retornado. `instalacao opcoes-retorno` usa a mesma leitura validada e publica `estado: lido`, `mesa` (ID), `equipamentos` (ID, nome e tipo), `fontes` (ID e nome do equipamento e canais de mesa informados) e `retornos` (medusa, via, saída lógica, porta física e situação). A situação é `mapeado` quando ambos os pontos da mesa estão resolvidos no cadastro. Nos demais casos, é `mapeamento_pendente` e mantém os valores desconhecidos como nulos. A consulta oferece dados para a escolha de retorno pelo operador local. O mapeamento cadastrado não concede permissão nem comprova sinal na mesa.
+`instalacao ler` chama `ler()` e valida o documento retornado. `instalacao opcoes-retorno` usa a mesma leitura validada e publica `estado: lido`, `mesa` (ID), `equipamentos` (ID, nome e tipo), `fontes` (ID e nome do equipamento e canais de mesa informados) e `retornos` (medusa, via, saída lógica, porta física e situação). A situação é `mapeado` quando ambos os pontos da mesa estão resolvidos no cadastro. Nos demais casos, é `mapeamento_pendente` e mantém os valores desconhecidos como nulos. A consulta oferece dados para a escolha de retorno no terminal local. O mapeamento cadastrado não concede permissão nem comprova sinal na mesa.
 
 Em caso de sucesso, o registro retorna `{estado: registrado, mesa}` com o ID da mesa, e a leitura completa retorna `{estado: lido, cadastro}`. A autorização dos comandos segue o contexto de execução local do despachante. Resultados de falha incluem `cadastro_ausente`, `arquivo_ilegivel`, `json_invalido`, `cadastro_invalido`, `cadastro_ja_existe` e `falha_gravacao`. `cadastro_invalido` inclui o caminho do campo ou item recusado. Os códigos de saída seguem a convenção da CLI.
 
@@ -66,7 +66,7 @@ Para `cadastro_ausente`, `arquivo_ilegivel` e `json_invalido`, a composição of
 
 ## Edições pontuais pelo operador
 
-A gestão inicial pela CLI exige o operador local de confiança (PU-16). As edições usam a mesma porta JSON de registro e consulta e aceitam o mesmo repositório alternativo.
+A gestão inicial pela CLI é do [terminal local](../dominio/acesso/gestao-acesso.md#terminal-local-é-administrador). As edições usam a mesma porta JSON de registro e consulta e aceitam o mesmo repositório alternativo.
 
 | Comando | Campos editáveis |
 | --- | --- |
@@ -82,7 +82,7 @@ O sucesso retorna `estado: atualizado` e o item atualizado. Alvo inexistente ret
 
 ## Cadastros e ACL no JSON
 
-O executável usa o adapter JSON para instalações, pessoas, papéis, equipes, equipamentos, eventos, etapas, conexões, patch e ACL. `SOUNDCRAFT_BANCO` seleciona um JSON de instalação existente. Sem a variável, a composição usa `dados/instalacao.local.json`. A abertura e a consulta não criam arquivos. O operador local continua vindo de `SOUNDCRAFT_OPERADOR`.
+O executável usa o adapter JSON para instalações, pessoas, papéis, equipes, equipamentos, eventos, etapas, conexões, patch e ACL. `SOUNDCRAFT_BANCO` seleciona um JSON de instalação existente. Sem a variável, a composição usa `dados/instalacao.local.json`. A abertura e a consulta não criam arquivos. Os dois agem como [terminal local administrador](../dominio/acesso/gestao-acesso.md#terminal-local-é-administrador); `SOUNDCRAFT_OPERADOR` não é lida.
 
 ```json
 {

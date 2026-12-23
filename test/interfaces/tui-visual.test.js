@@ -66,7 +66,7 @@ async function ate(condicao, mensagem) {
 }
 
 async function abrir(t, fronteira = porta(), { colunas = 80, linhas = 30, ...props } = {}) {
-  const app = render(h(Aplicativo, { porta: fronteira, operador: 'maria', ...props }));
+  const app = render(h(Aplicativo, { porta: fronteira, ...props }));
   t.after(() => cleanup());
   const redimensionar = (largura, altura) => {
     Object.defineProperty(app.stdout, 'columns', { value: largura, configurable: true });
@@ -239,7 +239,7 @@ async function rodarEntrada(t, variaveis) {
   const banco = path.join(dir, 'banco.json');
   criarBancoJsonTeste(banco);
   const execucao = iniciarTui([], { ...fluxos,
-    ambiente: { SOUNDCRAFT_BANCO: banco, SOUNDCRAFT_OPERADOR: 'admin', ...variaveis } });
+    ambiente: { SOUNDCRAFT_BANCO: banco, ...variaveis } });
   await ate(() => /OK: disponível/.test(stripVTControlCharacters(fluxos.stdout.texto)),
     () => `terminal não abriu:\n${JSON.stringify(fluxos.stdout.texto.slice(-900))}`);
   await pausa(30);

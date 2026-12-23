@@ -1,14 +1,14 @@
 import { readFile } from "node:fs/promises";
-import { operadorAdministraEvento } from "../aplicacao/administracao-acl-local.js";
+import { ehTerminalLocal } from "../aplicacao/casos-de-uso/acesso/index.js";
 import { simularTrocaEtapa } from "../aplicacao/simular-troca-etapa.js";
 
-export async function executarCliSimulacaoEtapa({ evento, id, anterior, arquivo }, { cadastros, operador, publicar }) {
+export async function executarCliSimulacaoEtapa({ evento, id, anterior, arquivo }, { cadastros, terminal, publicar }) {
   const recusar = (motivo) => {
     publicar({ estado: "recusado", motivo });
     return 1;
   };
   if (!cadastros?.etapas) return recusar("cadastros_indisponiveis");
-  const autorizar = () => operadorAdministraEvento(cadastros, operador, evento);
+  const autorizar = () => ehTerminalLocal(terminal);
   let revisao;
   try {
     const cadastradas = cadastros.etapas.executar("listar", { evento }, autorizar);

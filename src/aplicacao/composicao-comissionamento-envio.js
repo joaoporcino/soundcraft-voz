@@ -1,4 +1,5 @@
 import { criarControleRetornoSoundcraft } from "../integracoes/adapters/soundcraft-ui-controle-retorno.js";
+import { ehTerminalLocal } from "./casos-de-uso/acesso/index.js";
 import { comissionarEnvio, NIVEL_COMISSIONAMENTO } from "./casos-de-uso/mesa/comissionar-envio.js";
 
 const MODELOS_UI24R = new Set(["ui24", "ui24r"]);
@@ -17,9 +18,9 @@ function versaoIdentificada(firmware) {
   return typeof firmware === "string" ? VERSAO_UI24R.exec(firmware)?.[1] : undefined;
 }
 
-export function validarComissionamentoEnvio({ mesa, revisao, canal, aux, firmware, autorizarTeste, prazoMs }, { cadastros, operador }) {
+export function validarComissionamentoEnvio({ mesa, revisao, canal, aux, firmware, autorizarTeste, prazoMs }, { cadastros, terminal }) {
   const recusar = (motivo) => ({ estado: "recusado", motivo });
-  if (typeof operador !== "string" || !operador.trim()) return recusar("acesso_negado");
+  if (!ehTerminalLocal(terminal)) return recusar("acesso_negado");
   if (autorizarTeste !== true) return recusar("teste_nao_autorizado");
   const versao = versaoIdentificada(firmware);
   if (!versao || !Number.isSafeInteger(revisao) || revisao < 1
