@@ -10669,7 +10669,8 @@
         "test/dominio/eventos/calendario.test.js",
         "test/integracoes/calendario-json.test.js",
         "test/interfaces/cli-calendario-e2e.test.js",
-        "test/interfaces/cli-evento-atual-e2e.test.js"
+        "test/interfaces/cli-evento-atual-e2e.test.js",
+        "test/integracoes/relogio-sistema.test.js"
       ],
       "rastreabilidade": [
         {
@@ -10735,7 +10736,8 @@
           "secao": "docs/especificacoes/dominio/eventos/calendario.md#limite-de-inatividade-pu-40",
           "codigo": [
             "src/dominio/eventos/resolver-evento-atual.js",
-            "src/integracoes/calendario-json.js"
+            "src/integracoes/calendario-json.js",
+            "src/dominio/instalacao/limite-evento.js"
           ],
           "testes": [
             {
@@ -10779,6 +10781,19 @@
             {
               "arquivo": "test/integracoes/calendario-json.test.js",
               "cenario": "excluir o evento remove as ocorrências e a seleção na mesma escrita"
+            }
+          ]
+        },
+        {
+          "id": "CAL-RELOGIO",
+          "secao": "docs/especificacoes/dominio/eventos/calendario.md#fuso-horário-e-relógio",
+          "codigo": [
+            "src/integracoes/relogio-sistema.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/relogio-sistema.test.js",
+              "cenario": "relógio do sistema devolve o instante atual em milissegundos e o fuso IANA"
             }
           ]
         }
