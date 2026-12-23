@@ -2,13 +2,14 @@ import { randomUUID } from "node:crypto";
 import { ALVO_HISTORICO, CONSULTAR_HISTORICO, instanteUtc } from "../dominio/analise/registro-operacional.js";
 import { criarRepositorioRegistroJsonl } from "../integracoes/registro-piloto-jsonl.js";
 import { criarFabricaAcessoPersistido, papeisDoAtor } from "./acesso-local-persistido.js";
+import { idEventoAtual } from "./casos-de-uso/eventos/consultar-evento-atual.js";
 import { PAPEL_ADMINISTRADOR } from "./perfis-iniciais.js";
 
 export function criarComposicaoRegistroPiloto({ caminho, banco, operador, repositorio }) {
   const papelObrigatorio = PAPEL_ADMINISTRADOR.id;
   let arquivo = repositorio;
   const obterRepositorio = () => arquivo ??= criarRepositorioRegistroJsonl({ caminho });
-  const eventoAtual = () => banco?.eventos.consultarUltimoEvento();
+  const eventoAtual = () => (banco ? idEventoAtual(banco) : undefined);
   const operadorLocal = typeof operador === "string" && operador.trim() !== "";
 
   return Object.freeze({

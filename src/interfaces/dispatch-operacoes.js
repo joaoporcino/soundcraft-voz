@@ -61,6 +61,27 @@ export class DespachanteOperacoes {
   }
 }
 
+/** Recusa de identidade ou de ACL e falha não contam como pedido (calendario.md, limite de inatividade). */
+function aceito(resultado) {
+  if (typeof resultado === "number") return resultado === 0;
+  return typeof resultado?.estado === "string" && !/negado|indisponivel|falha|invalid/.test(resultado.estado);
+}
+
+/** Guarda a chegada do pedido de uma pessoa; a marca só é gravada se ele for aceito. */
+function iniciarPedido(contexto) {
+  if (typeof contexto?.operador !== "string" || !contexto.operador.trim()) return undefined;
+  return contexto.cadastros?.calendario?.iniciarPedido();
+}
+
+function confirmarPedido(marca, contexto) {
+  try {
+    marca?.confirmar();
+  } catch {
+    // Falha na marca é registrada, sem negar o pedido.
+    contexto.stderr?.write("Falha ao registrar o último pedido.\n");
+  }
+}
+
 export function criarFachadaOperacoes(registros) {
   const catalogo = new Map();
   for (const registro of registros) {
@@ -85,12 +106,16 @@ export function criarFachadaOperacoes(registros) {
         const erros = errosDeParametros(registro.parametros, objeto(pedido.parametros, "parâmetros"));
         if (erros.length) return { estado: "invalido", erros };
       }
+      const marca = iniciarPedido(contexto);
+      const execucao = marca ? { ...contexto, pedidoEm: marca.instante } : contexto;
       const despachante = new DespachanteOperacoes([{
         id: registro.id,
-        autorizar: (solicitacao) => registro.autorizar(solicitacao, contexto),
-        executar: ({ parametros }) => registro.executar(parametros, contexto),
+        autorizar: (solicitacao) => registro.autorizar(solicitacao, execucao),
+        executar: ({ parametros }) => registro.executar(parametros, execucao),
       }]);
-      return despachante.despachar(pedido);
+      const resposta = await despachante.despachar(pedido);
+      if (resposta.estado === "executado" && aceito(resposta.resultado)) confirmarPedido(marca, contexto);
+      return resposta;
     },
   });
 }

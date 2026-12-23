@@ -58,7 +58,33 @@ test("lint aceita as dependências previstas fora do domínio e dos casos de uso
   assert.deepEqual(await erros(integracao, 'export * from "rxjs"; export * from "../dominio/mesa/envio.js"; export * from "./adapters/jev-transporte.js"'), []);
   assert.deepEqual(await erros(aplicacao, 'import { randomUUID } from "node:crypto"; export * from "../harness/retorno-texto.js"; export * from "./casos-de-uso/mesa/definir-mute-contribuicao.js"; export { randomUUID }'), []);
   assert.deepEqual(await erros(composicao, 'export * from "../integracoes/configuracao-piloto.js"; export * from "rxjs"'), []);
-  assert.deepEqual(await erros(interfaceCli, 'export * from "../aplicacao/casos-de-uso/mesa/sessao-retorno.js"; export * from "../integracoes/banco-local-sqlite.js"'), []);
+  assert.deepEqual(await erros(interfaceCli, 'export * from "../aplicacao/casos-de-uso/mesa/sessao-retorno.js"'), []);
+});
+
+test("lint trata src/composicao como composição que só a interface importa", async () => {
+  const montagem = "src/composicao/fixture.js";
+  const importaComposicao = 'export * from "../composicao/configuracao-piloto.js"';
+  assert.deepEqual(await erros(montagem, 'export * from "../dominio/mesa/envio.js"; export * from "../aplicacao/retorno-texto-acl.js"; export * from "../harness/retorno-texto.js"; export * from "../integracoes/adapters/soundcraft-ui-mute.js"; export * from "rxjs"'), []);
+  assert.deepEqual(await erros(montagem, 'export * from "../interfaces/cli-leitura.js"'), [regra]);
+  assert.deepEqual(await erros(interfaceCli, importaComposicao), []);
+  for (const origem of [aplicacao, composicao, integracao, harness, "src/fixture.js"]) {
+    const fonte = origem === "src/fixture.js" ? 'export * from "./composicao/configuracao-piloto.js"' : importaComposicao;
+    assert.deepEqual(await erros(origem, fonte), [regra], origem);
+  }
+});
+
+test("lint impede a interface de escolher adapter ou armazenamento", async () => {
+  assert.deepEqual(await erros(interfaceCli, 'export * from "../integracoes/banco-local-json.js"'), [regra]);
+  assert.deepEqual(await erros(interfaceCli, 'export const abrir = () => import("../integracoes/repositorio-instalacao-json.js")'), [regra]);
+  for (const fonte of [
+    "export const banco = () => process.env.SOUNDCRAFT_BANCO",
+    'export const registro = (ambiente) => ambiente["SOUNDCRAFT_REGISTRO"]',
+    "export const sessao = ({ SOUNDCRAFT_SESSAO_RETORNO }) => SOUNDCRAFT_SESSAO_RETORNO",
+  ]) {
+    assert.deepEqual(await erros(interfaceCli, fonte), ["no-restricted-syntax"], fonte);
+    assert.deepEqual(await erros(composicao, fonte), [], fonte);
+  }
+  assert.deepEqual(await erros(interfaceCli, "export const operador = () => process.env.SOUNDCRAFT_OPERADOR"), []);
 });
 
 test("cada exceção de fronteira libera só o import nomeado e ainda ocorre no código", async () => {

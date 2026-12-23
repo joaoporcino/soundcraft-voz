@@ -5,6 +5,8 @@ import { criarEquipe } from "../pessoas/equipe.js";
 import { exigirNomeEventoUnico } from "../eventos/nome-evento.js";
 import { criarParticipanteEvento } from "../eventos/participante-evento.js";
 import { substituirUsosEquipamentoEvento } from "../eventos/uso-equipamento-evento.js";
+import { dataHoraLocalValida } from "../eventos/ocorrencia.js";
+import { limiteValido } from "./limite-evento.js";
 import { normalizarRotasPatch } from "../mesa/patch-mesa.js";
 import { validarParametrosConexaoMesa } from "./conexao-mesa.js";
 
@@ -59,6 +61,23 @@ function eventoValido(evento, banco, pessoas, papeis, equipamentos) {
   return usosEquipamento.every(({ canal }) => canal === undefined || positivo(canal));
 }
 
+const instante = (valor) => texto(valor) && valor.endsWith("Z") && Number.isFinite(Date.parse(valor));
+
+/** Campos do calendário são opcionais: documento anterior segue válido. */
+function calendarioValido(banco, eventos) {
+  const { ocorrencias = [], selecaoEvento, sessaoServico, limiteInatividadeEventoSemData: limite } = banco;
+  ids(ocorrencias);
+  const ocorrenciaValida = ({ evento, inicio, fim, vigenteDesde, encerradaEm, revisao }) => eventos.has(evento)
+    && dataHoraLocalValida(inicio) && dataHoraLocalValida(fim) && inicio < fim && instante(vigenteDesde)
+    && (encerradaEm === undefined || instante(encerradaEm)) && positivo(revisao);
+  return ocorrencias.every(ocorrenciaValida)
+    && (!selecaoEvento || (eventos.has(selecaoEvento.evento) && instante(selecaoEvento.selecionadoEm)
+      && instante(selecaoEvento.ultimoPedidoEm)
+      && (selecaoEvento.ocorrencia === undefined || texto(selecaoEvento.ocorrencia))))
+    && (!sessaoServico || instante(sessaoServico.iniciadaEm))
+    && (limite === undefined || (limiteValido(limite?.horas) && positivo(limite.revisao)));
+}
+
 export function cadastrosLocaisInvalidos(banco, equipamentos) {
   if (banco === undefined) return false;
   try {
@@ -68,6 +87,7 @@ export function cadastrosLocaisInvalidos(banco, equipamentos) {
     const eventos = ids(banco.eventos);
     conferirNomes(banco.eventos);
     if (banco.ultimoEvento !== null && !eventos.has(banco.ultimoEvento)) return true;
+    if (!calendarioValido(banco, eventos)) return true;
     referencias(banco.pessoasInativas, pessoas);
     referencias(banco.equipamentosInativos, equipamentos);
     banco.papeis.forEach(criarPapel);
