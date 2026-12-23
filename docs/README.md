@@ -31,7 +31,7 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 80,8% (80/99) · 213 critérios declarados
+**Total em docs/** — 74,8% (80/107) · 216 critérios declarados
 
 O percentual conta entregas vinculadas no nível `simulado` ou superior. A contagem de critérios indica onde há rastreabilidade declarada.
 
@@ -45,9 +45,9 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 81,6% (80/98) · 206 critérios declarados</summary>
+<summary>especificacoes/ — 78,4% (80/102) · 209 critérios declarados</summary>
 
-- [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 77,8% (14/18) · 28 critérios declarados
+- [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 77,8% (14/18) · 29 critérios declarados
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
 - [verificacao-documental.md](especificacoes/verificacao-documental.md) — 100% (4/4) · 4 critérios declarados
 - **aplicacao/** — 85% (34/40) · 61 critérios declarados
@@ -70,7 +70,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
       - [definir-mute-contribuicao.md](especificacoes/aplicacao/casos/mesa/definir-mute-contribuicao.md) — 100% (1/1) · 0 critérios declarados
   - **mesa/** — 100% (1/1) · 1 critério declarado
     - [mute-contribuicoes.md](especificacoes/aplicacao/mesa/mute-contribuicoes.md) — 100% (1/1) · 1 critério declarado
-- **dominio/** — 78,8% (26/33) · 27 critérios declarados
+- **dominio/** — 78,8% (26/33) · 28 critérios declarados
   - [formato.md](especificacoes/dominio/formato.md) — 100% (1/1) · 0 critérios declarados
   - [indice.md](especificacoes/dominio/indice.md) — Sem entrega vinculada
   - [inventario-metodos.md](especificacoes/dominio/inventario-metodos.md) — Sem entrega vinculada
@@ -92,11 +92,11 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [evento.md](especificacoes/dominio/eventos/evento.md) — 85,7% (6/7) · 7 critérios declarados
     - [participante-evento.md](especificacoes/dominio/eventos/participante-evento.md) — 100% (2/2) · 0 critérios declarados
     - [uso-equipamento-evento.md](especificacoes/dominio/eventos/uso-equipamento-evento.md) — 100% (2/2) · 0 critérios declarados
-  - **instalacao/** — 66,7% (2/3) · 5 critérios declarados
+  - **instalacao/** — 75% (3/4) · 6 critérios declarados
     - [conexao-mesa.md](especificacoes/dominio/instalacao/conexao-mesa.md) — 100% (1/1) · 1 critério declarado
     - [conexao-portas.md](especificacoes/dominio/instalacao/conexao-portas.md) — Sem entrega vinculada
     - [via-interna.md](especificacoes/dominio/instalacao/via-interna.md) — Sem entrega vinculada
-    - [vinculo-entrada.md](especificacoes/dominio/instalacao/vinculo-entrada.md) — 50% (1/2) · 4 critérios declarados
+    - [vinculo-entrada.md](especificacoes/dominio/instalacao/vinculo-entrada.md) — 66,7% (2/3) · 5 critérios declarados
   - **mesa/** — 77,8% (7/9) · 2 critérios declarados
     - [canal.md](especificacoes/dominio/mesa/canal.md) — Sem entrega vinculada
     - [colecao-configuracoes.md](especificacoes/dominio/mesa/colecao-configuracoes.md) — Sem entrega vinculada
@@ -141,17 +141,17 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
   - [governanca-agentes.md](especificacoes/infra/governanca-agentes.md) — 50% (3/6) · 2 critérios declarados
   - [revisao-de-metas.md](especificacoes/infra/revisao-de-metas.md) — 100% (1/1) · 0 critérios declarados
   - [seguranca-repositorio.md](especificacoes/infra/seguranca-repositorio.md) — 100% (1/1) · 1 critério declarado
-- **integracoes/** — 75,9% (22/29) · 31 critérios declarados
+- **integracoes/** — 66,7% (22/33) · 32 critérios declarados
   - [capacidade-mesa.md](especificacoes/integracoes/capacidade-mesa.md) — 100% (1/1) · 1 critério declarado
-  - [capturador-audio.md](especificacoes/integracoes/capturador-audio.md) — 100% (3/3) · 9 critérios declarados
+  - [capturador-audio.md](especificacoes/integracoes/capturador-audio.md) — 75% (3/4) · 9 critérios declarados
   - [porta-mesa.md](especificacoes/integracoes/porta-mesa.md) — 100% (3/3) · 1 critério declarado
   - [transcritor-audio.md](especificacoes/integracoes/transcritor-audio.md) — 100% (2/2) · 1 critério declarado
-  - **adapters/** — 70,8% (17/24) · 19 critérios declarados
+  - **adapters/** — 60,7% (17/28) · 20 critérios declarados
     - [README.md](especificacoes/integracoes/adapters/README.md) — Sem entrega vinculada
-    - [jev.md](especificacoes/integracoes/adapters/jev.md) — 50% (3/6) · 2 critérios declarados
+    - [jev.md](especificacoes/integracoes/adapters/jev.md) — 50% (3/6) · 3 critérios declarados
     - [parakeet.md](especificacoes/integracoes/adapters/parakeet.md) — 100% (2/2) · 3 critérios declarados
-    - [soundcraft-ui-ferramentas.md](especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md) — 100% (1/1) · 2 critérios declarados
-    - [soundcraft-ui.md](especificacoes/integracoes/adapters/soundcraft-ui.md) — 71,4% (10/14) · 11 critérios declarados
+    - [soundcraft-ui-ferramentas.md](especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md) — 50% (1/2) · 2 critérios declarados
+    - [soundcraft-ui.md](especificacoes/integracoes/adapters/soundcraft-ui.md) — 55,6% (10/18) · 11 critérios declarados
     - [whisper.md](especificacoes/integracoes/adapters/whisper.md) — 100% (2/2) · 1 critério declarado
 - **interfaces/** — 90,9% (10/11) · 24 critérios declarados
   - [indice.md](especificacoes/interfaces/indice.md) — 75% (3/4) · 2 critérios declarados
@@ -260,10 +260,11 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 </details>
 
 <details>
-<summary>referencias/ — Sem entrega vinculada</summary>
+<summary>referencias/ — 0% (0/8) · 0 critérios declarados</summary>
 
 - [Manual.pdf](referencias/Manual.pdf) — Sem entrega vinculada
 - [README.md](referencias/README.md) — Sem entrega vinculada
+- [pesquisa-eq-assistida.md](referencias/pesquisa-eq-assistida.md) — 0% (0/8) · 0 critérios declarados
 - [soundcraft-ui-biblioteca-7.0.3.md](referencias/soundcraft-ui-biblioteca-7.0.3.md) — Sem entrega vinculada
 
 </details>

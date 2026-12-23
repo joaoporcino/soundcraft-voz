@@ -10,7 +10,7 @@ export const ROTULOS = {
   evento: "Evento", encarnacao: "Encarnação", pessoa: "Pessoa (identificador)", papel: "Papel (identificador)",
   equipamento: "Equipamento (identificador)", canal: "Canal", "retorno-digital": "Retorno digital",
   permissao: "Permissão", saida: "Saída", cor: "Cor", conexao: "Conexão", modelo: "Modelo",
-  fabricante: "Fabricante",
+  fabricante: "Fabricante", entrada: "Entrada na mesa",
 };
 
 const INDISPONIVEIS = "AINDA NÃO DISPONÍVEL";
@@ -339,7 +339,9 @@ export function DetalheAcoes({ titulo, consulta, parametros = {}, montar, ativo,
  * Formulário derivado dos parâmetros da operação no catálogo. Enter avança e, em Salvar, envia.
  * A validação é da fachada; os erros por campo exibidos são os que ela devolve.
  */
-export function FormularioOperacao({ titulo, id, fixos = {}, iniciais = {}, rotulos = {}, ativo, concluir, cancelar }) {
+export function FormularioOperacao({
+  titulo, id, fixos = {}, iniciais = {}, rotulos = {}, orientacao, ativo, concluir, cancelar,
+}) {
   const nomes = { ...ROTULOS, ...rotulos };
   const { operacao } = useOperacoes();
   const tema = useTema();
@@ -404,6 +406,7 @@ export function FormularioOperacao({ titulo, id, fixos = {}, iniciais = {}, rotu
     teclas: `Setas/Tab: campo${escolhe} · Enter: avançar ou salvar · Esc: descartar`,
     mensagens: [enviando && { tipo: "info", texto: "Salvando…" }],
   }, h(Quadro, { titulo },
+    orientacao ? h(Text, null, orientacao) : null,
     Object.entries(fixos).map(([nome, valor]) => linha(nome, nomes[nome] ?? nome, limpar(valor), false)),
     campos.map(({ nome, tipo, obrigatorio, descricao }, i) => h(Box, { key: nome, flexDirection: "column" },
       linha(nome, rotuloDe(nome, obrigatorio),

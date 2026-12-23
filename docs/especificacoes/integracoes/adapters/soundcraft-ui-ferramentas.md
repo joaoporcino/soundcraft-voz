@@ -2,12 +2,12 @@
 nome: "Simulação e captura Soundcraft Ui"
 resumo: "Comandos locais para simular a mesa Ui por WebSocket e capturar tráfego de diagnóstico."
 status: "implementado"
-ultima_alteracao: "2026-12-20"
+ultima_alteracao: "2026-12-23"
 links_referencia: ["soundcraft-ui.md", "../../../../AGENTS.md"]
 ---
 ## Situação atual
 
-- Entregas: MESA-UI-WS-SIMULADA
+- Entregas: MESA-UI-WS-SIMULADA, EQ-RTA-MESA
 
 # Simulação e captura Soundcraft Ui
 

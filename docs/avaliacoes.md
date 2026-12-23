@@ -207,6 +207,21 @@ npm run soundcraft -- retorno comissionar-voz --config CAMINHO_DA_CONFIGURACAO -
 
 Código 0 indica a prova comprovada, com ajuste de 0 para 1 ponto e restauração observados por outra conexão. Silêncio, dúvida, outra intenção ou outro alvo encerram sem conectar o controlador. Um resultado inconclusivo segue a mesma conduta do T5: conferir por outra conexão e restaurar manualmente, sem repetir o comando.
 
+### Coleta e medição para a EQ assistida
+
+Itens da visita para `EQ-COLETA-MEDICAO` e `EQ-RTA-MESA`, com origem na [pesquisa de EQ assistida](referencias/pesquisa-eq-assistida.md#dados-a-coletar-na-visita). Cada execução exige autorização explícita, com alvo e valores combinados, leitura do estado inicial e restauração observada, conforme as [regras do projeto](../AGENTS.md#segurança-e-ações-externas). Não repita automaticamente um teste que falhou. O caminho do sinal para a transcrição não muda: o USB/DAW recebe cada entrada depois do ganho e antes de gate, compressor, EQ e demais processamentos.
+
+Antes de gravar, peça o consentimento das pessoas, escolha a pasta local fora do repositório e combine o prazo de descarte.
+
+1. Gravar em WAV multicanal de 48 kHz, pelo USB, todas as entradas e o master, na passagem de som e no culto inteiro. No culto, só gravação e leitura. O capturador do projeto não grava áudio: defina antes a ferramenta, como uma DAW.
+2. Anotar por canal a pessoa, o equipamento, o microfone ou DI, a posição, o ganho e o estado de EQ, HPF e AFS2 lidos da mesa.
+3. Ao fim da passagem, guardar por fonte a EQ que o operador aprovou.
+4. Anotar o horário de cada microfonia e a ação tomada.
+5. Fora do culto, registrar cada canal soando sozinho, para medir o vazamento.
+6. Fora do culto, medir a resposta real dos filtros: confirmar em que ponto o master sai no USB, enviar um sinal de teste com EQ conhecida e registrar as escalas das quatro bandas e o tipo de filtro das bandas 1 e 4. Restaurar os valores iniciais e conferir por outra conexão.
+7. Fora do culto, capturar a transmissão do RTA com `capturar-mesa` enquanto ele é ligado pelo aplicativo da mesa. Só há um RTA ativo por vez, compartilhado entre clientes: combine o uso com o operador e devolva o RTA ao estado inicial. O capturador registra quadros binários só pelo tamanho; confira isso antes da visita.
+8. Fora do culto, observar os campos `afs.*` enquanto o operador alterna modo, sensibilidade, limpeza e bypass pelo aplicativo. A limpeza e o bypass alteram a proteção contra microfonia: só com os valores combinados e a restauração possível.
+
 ## T8 — Reconhecimento e tempo até o efeito no retorno
 
 Protocolo para aprovação em PU-20. Antes da coleta, fixar músicos, condições, versão, configuração, modelo, alvos autorizados, restauração, teto de gasto e critérios de acerto e latência. A proposta do piloto é cinco frases por músico, dez repetições de cada em silêncio e dez com a banda. Confirmar essa amostra, a meta de 90% de acerto e a interpretação do limite de 2 s antes do aceite.

@@ -296,6 +296,8 @@ Os contratos documentais propostos `harness.v1` definem pedido, retrato, catálo
 
 **Cadastros por voz (proposta de 23/12/2026).** Os [cadastros por voz](especificacoes/harness-interpretacao.md#cadastros-por-voz) usam o mesmo catálogo e executor. Três fronteiras valem para eles: o modelo escolhe entre opções e nunca gera o valor gravado, que é copiado da transcrição ou preenchido localmente; o ator vem da entrada de áudio e não herda o operador local da CLI; e o resultado vai para o registro, sem estado de conversa pendente. Sem evento definido, a ACL aplica o [evento padrão](especificacoes/dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido) decidido pelo usuário.
 
+**EQ assistida (proposta de 23/12/2026).** A análise de espectro e o cálculo da sugestão ficam num adapter ou worker, nunca no LLM. O Jev recebe só o contexto estruturado e a sugestão calculada. [Pesquisa](referencias/pesquisa-eq-assistida.md#encaixe-na-arquitetura)
+
 ## Sistema anterior e transição
 
 O protótipo tinha terminal, painel web local limitado, serviço local, persistência SQLite, conexão com a mesa e fluxos de voz e LLM com escopos distintos. A base Node.js usava `node:sqlite` e a biblioteca de conexão mencionada. A captura e a transcrição usavam Python. Essas escolhas descrevem o sistema anterior. Consulte seu [inventário](historico/sistema-anterior/dominio/README.md) para questões históricas delimitadas. Para verificar a disponibilidade de um recurso na reconstrução, use o código e as evidências da entrega.
