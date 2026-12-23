@@ -15,13 +15,13 @@ export const CAMADAS = [
   { prefixo: "dominio/", nome: "de domínio", permite: ["dominio/"], nativos: false, pacotes: false },
   { prefixo: "aplicacao/casos-de-uso/", nome: "de casos de uso", permite: ["dominio/", "aplicacao/casos-de-uso/"], nativos: false, pacotes: false },
   { prefixo: "harness/", nome: "do harness", permite: ["harness/", "dominio/"], nativos: true, pacotes: false },
-  { prefixo: "integracoes/", nome: "de integrações", proibe: ["aplicacao/", "harness/", "interfaces/"], nativos: true, pacotes: true },
-  { prefixo: "aplicacao/composicao-", nome: "de composição", proibe: ["interfaces/"], nativos: true, pacotes: true },
+  { prefixo: "integracoes/", nome: "de integrações", proibe: ["aplicacao/", "composicao/", "harness/", "interfaces/"], nativos: true, pacotes: true },
   { prefixo: "composicao/", nome: "de composição", proibe: ["interfaces/"], nativos: true, pacotes: true },
-  { prefixo: "aplicacao/", nome: "de aplicação", proibe: ["integracoes/", "interfaces/"], nativos: true, pacotes: false },
+  { prefixo: "aplicacao/composicao-", nome: "de composição", proibe: ["composicao/", "interfaces/"], nativos: true, pacotes: true },
+  { prefixo: "aplicacao/", nome: "de aplicação", proibe: ["composicao/", "integracoes/", "interfaces/"], nativos: true, pacotes: false },
   { prefixo: "interfaces/tui/", nome: "de telas do terminal", permite: ["interfaces/tui/"], nativos: false, pacotes: ["ink", "react"] },
-  { prefixo: "interfaces/", nome: "de interfaces", proibe: [], nativos: true, pacotes: true },
-  { prefixo: "", nome: "de src", proibe: ["interfaces/"], nativos: true, pacotes: true },
+  { prefixo: "interfaces/", nome: "de interfaces", proibe: ["integracoes/"], nativos: true, pacotes: true },
+  { prefixo: "", nome: "de src", proibe: ["composicao/", "interfaces/"], nativos: true, pacotes: true },
 ];
 
 /**
@@ -64,13 +64,13 @@ export const PROCESSOS_EXTERNOS = [{
   executavel: "python",
 }];
 
-const COMPOSICAO = "aplicacao/composicao-";
-/** Destino da composição e, até a migração terminar, os arquivos composicao-* dentro da aplicação. */
-const PREFIXOS_COMPOSICAO = ["composicao/", COMPOSICAO];
+/** A composição mora em composicao/; os arquivos aplicacao/composicao-* ainda não foram movidos. */
+const COMPOSICAO_A_MOVER = "aplicacao/composicao-";
+const PREFIXOS_COMPOSICAO = ["composicao/", COMPOSICAO_A_MOVER];
 
 const camadaDe = (caminho) => CAMADAS.find(({ prefixo }) => caminho.startsWith(prefixo));
 /** Camada aplicada à origem: módulo não classificado segue a regra da composição. */
-const camadaDaOrigem = (origem) => (NAO_CLASSIFICADOS.includes(origem) ? camadaDe(COMPOSICAO) : camadaDe(origem));
+const camadaDaOrigem = (origem) => (NAO_CLASSIFICADOS.includes(origem) ? camadaDe(COMPOSICAO_A_MOVER) : camadaDe(origem));
 
 export const dependenciasEntreCamadas = {
   meta: {
@@ -86,8 +86,7 @@ export const dependenciasEntreCamadas = {
     const origem = relativo(caminhoOrigem);
     if (origem.startsWith("..") || isAbsolute(origem)) return {};
     const camada = camadaDaOrigem(origem);
-    const podeEscrever = ESCRITA_MESA.includes(origem)
-      || PREFIXOS_COMPOSICAO.some((prefixo) => origem.startsWith(prefixo));
+    const podeEscrever = ESCRITA_MESA.includes(origem) || PREFIXOS_COMPOSICAO.some((prefixo) => origem.startsWith(prefixo));
     const excecoes = new Set(EXCECOES.filter(({ arquivo }) => arquivo === origem).map(({ importa }) => importa));
 
     /** Regra violada pelo import, ou null quando permitido. */
