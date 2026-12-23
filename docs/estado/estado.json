@@ -3453,7 +3453,10 @@
         "src/aplicacao/catalogo-operacoes-piloto.js",
         "scripts/coletar-leitura-m1.js",
         "src/interfaces/cli-simulacao-etapa.js",
-        "scripts/validar-leitura-m1.js"
+        "scripts/validar-leitura-m1.js",
+        "src/aplicacao/composicao-retorno-texto.js",
+        "src/aplicacao/composicao-configuracao-piloto.js",
+        "src/aplicacao/composicao-observacao-continua.js"
       ],
       "testes": [
         "test/interfaces/cli-leitura.test.js",
@@ -9736,7 +9739,9 @@
       "testes": [
         "test/interfaces/tui.test.js",
         "test/interfaces/tui-executavel-e2e.test.js",
-        "test/interfaces/tui-visual.test.js"
+        "test/interfaces/tui-visual.test.js",
+        "test/aplicacao/composicao-terminal.test.js",
+        "test/scripts/fronteiras-arquitetura.test.js"
       ],
       "rastreabilidade": [
         {
@@ -10156,6 +10161,24 @@
               "cenario": "equipamento: o detalhe mostra os atributos descritivos e a alteração parte dos valores lidos"
             }
           ]
+        },
+        {
+          "id": "ARMAZENAMENTO-NA-COMPOSICAO",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#composição-e-fronteiras",
+          "codigo": [
+            "src/aplicacao/composicao-terminal.js",
+            "src/interfaces/tui-entrada.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/composicao-terminal.test.js",
+              "cenario": "o ambiente escolhe o armazenamento somente pela composição"
+            },
+            {
+              "arquivo": "test/scripts/fronteiras-arquitetura.test.js",
+              "cenario": "lint impede a interface de escolher adapter ou armazenamento"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -10204,6 +10227,12 @@
           "tipo": "teste_local",
           "data": "2026-12-23",
           "descricao": "Nome do evento e atributos do equipamento sobre a apresentação nova: test/interfaces/tui.test.js isolado, 54 de 54"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "CLI e terminal passam a receber banco e operador da mesma composição. O lint recusa, em src/interfaces/, imports de integrações e a leitura de SOUNDCRAFT_BANCO, SOUNDCRAFT_REGISTRO e SOUNDCRAFT_SESSAO_RETORNO.",
+          "ref": "test/aplicacao/composicao-terminal.test.js"
         }
       ],
       "limitacoes": [

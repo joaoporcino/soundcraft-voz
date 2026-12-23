@@ -4,9 +4,10 @@ import { once } from "node:events";
 import { criarAcessoRestauracaoPiloto } from "../aplicacao/composicao-acesso-restauracao-piloto.js";
 import { registrarDesfechoPiloto } from "../aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js";
 import { ajustarRetornoSimulado, criarSessaoRetornoSimulado } from "../aplicacao/composicao-retorno-simulado.js";
+import { interpretarRetornoTexto } from "../aplicacao/composicao-retorno-texto.js";
 import {
   bibliotecaControleCompativel, carregarConfigPiloto, lerConfigPiloto, paresConfiguradosPiloto,
-} from "../integracoes/configuracao-piloto.js";
+} from "../aplicacao/composicao-configuracao-piloto.js";
 
 export async function executarCliValidacao({ config: caminho }, { publicar }) {
   const { config, ...falha } = await lerConfigPiloto(caminho);
@@ -77,12 +78,11 @@ export async function executarCliTesteVoz(args, contexto) {
 export async function executarCliRetornoTexto({
   "texto-pedido": texto, "prazo-ms": prazoMs, "autorizar-jev": autorizarJev,
 }, { publicar, ambiente, fetchJev, sinalAbortar, solicitarSaidaAposPublicar, fachada, ator }) {
-  const { executarRetornoTextoAcl } = await import("../aplicacao/retorno-texto-acl.js");
-  const resultado = await executarRetornoTextoAcl({
-    arquivoSessao: ambiente.SOUNDCRAFT_SESSAO_RETORNO, texto, prazoMs, autorizarJev, sinal: sinalAbortar,
+  const resultado = await interpretarRetornoTexto({
+    texto, prazoMs, autorizarJev, sinal: sinalAbortar,
     portaJevLocal: ambiente.SOUNDCRAFT_JEV_PORTA_LOCAL,
   }, {
-    fetchImpl: fetchJev, obterCredencial: () => ambiente.TYPESAFE_API_KEY,
+    ambiente, fetchImpl: fetchJev, obterCredencial: () => ambiente.TYPESAFE_API_KEY,
     aoPossuirTransporte: solicitarSaidaAposPublicar, fachada, ator,
   });
   publicar(resultado);

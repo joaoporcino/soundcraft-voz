@@ -19,7 +19,7 @@ export const CAMADAS = [
   { prefixo: "aplicacao/composicao-", nome: "de composição", proibe: ["interfaces/"], nativos: true, pacotes: true },
   { prefixo: "aplicacao/", nome: "de aplicação", proibe: ["integracoes/", "interfaces/"], nativos: true, pacotes: false },
   { prefixo: "interfaces/tui/", nome: "de telas do terminal", permite: ["interfaces/tui/"], nativos: false, pacotes: ["ink", "react"] },
-  { prefixo: "interfaces/", nome: "de interfaces", proibe: [], nativos: true, pacotes: true },
+  { prefixo: "interfaces/", nome: "de interfaces", proibe: ["integracoes/"], nativos: true, pacotes: true },
   { prefixo: "", nome: "de src", proibe: ["interfaces/"], nativos: true, pacotes: true },
 ];
 

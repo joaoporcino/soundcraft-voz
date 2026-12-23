@@ -1,5 +1,5 @@
 import { validarParametrosConexaoMesa } from "../dominio/instalacao/conexao-mesa.js";
-import { iniciarObservacaoContinuaSoundcraft } from "../integracoes/adapters/soundcraft-ui-observacao-continua.js";
+import { iniciarObservacaoContinuaSoundcraft } from "../aplicacao/composicao-observacao-continua.js";
 
 let parar;
 let fechando = false;

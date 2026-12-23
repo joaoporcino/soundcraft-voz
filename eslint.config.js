@@ -2,6 +2,14 @@ import js from "@eslint/js";
 import globals from "globals";
 import { dependenciasEntreCamadas } from "./scripts/regras-fronteiras.js";
 
+// Variáveis que localizam armazenamento: só a composição as lê.
+const ARMAZENAMENTO = "/^SOUNDCRAFT_(BANCO|REGISTRO|SESSAO_RETORNO)$/";
+const escolhaDeArmazenamento = [
+  `MemberExpression > Identifier.property[name=${ARMAZENAMENTO}]`,
+  `MemberExpression > Literal.property[value=${ARMAZENAMENTO}]`,
+  `ObjectPattern > Property > Identifier.key[name=${ARMAZENAMENTO}]`,
+].map((selector) => ({ selector, message: "A interface não escolhe armazenamento; use a composição em src/aplicacao." }));
+
 export default [
   {
     ignores: [
@@ -37,6 +45,10 @@ export default [
     files: ["src/**/*.js"],
     plugins: { arquitetura: { rules: { "dependencias-entre-camadas": dependenciasEntreCamadas } } },
     rules: { "arquitetura/dependencias-entre-camadas": "error" },
+  },
+  {
+    files: ["src/interfaces/**/*.js"],
+    rules: { "no-restricted-syntax": ["error", ...escolhaDeArmazenamento] },
   },
   {
     files: ["src/dominio/**/*.js", "src/aplicacao/casos-de-uso/**/*.js", "src/interfaces/tui/**/*.js"],

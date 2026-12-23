@@ -29,7 +29,7 @@ Relacionar os critérios alterados às implementações e aos testes e identific
 | composição (`src/aplicacao/composicao-*.js`) | qualquer camada exceto interfaces | |
 | demais `src/aplicacao/` | domínio, casos de uso, aplicação, harness e módulos nativos | integrações, interfaces e pacotes |
 | `src/interfaces/tui/` | o próprio diretório, `ink` e `react` | demais camadas, módulos nativos e outros pacotes; globais como `process` e `fetch` |
-| demais `src/interfaces/` | qualquer camada | |
+| demais `src/interfaces/` | domínio, aplicação, harness, interfaces, módulos nativos e pacotes | integrações; leitura de `SOUNDCRAFT_BANCO`, `SOUNDCRAFT_REGISTRO` e `SOUNDCRAFT_SESSAO_RETORNO` |
 
 Os módulos de aplicação listados em `NAO_CLASSIFICADOS` seguem a regra da composição até serem organizados. Um teste falha quando um módulo da lista não existe mais ou já não importa integrações, para que seja retirado. As listas de tolerância só diminuem.
 
