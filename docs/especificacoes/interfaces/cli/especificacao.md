@@ -2,7 +2,7 @@
 nome: "Interface de linha de comando"
 resumo: "Especificação proposta da CLI por catálogo de operações, com descoberta, execução e saída para automação."
 status: "em_construcao"
-ultima_alteracao: "2026-12-18"
+ultima_alteracao: "2026-12-20"
 links_referencia: ["../indice.md", "../../aplicacao/piloto-voz-retorno.md", "../../aplicacao/executor-operacoes.md", "../../../arquitetura.md", "https://clig.dev/", "https://azure.github.io/aaz-dev-tools/pages/usage/cli-generator/", "https://github.com/tj/commander.js/blob/master/docs/help-in-depth.md"]
 ---
 
@@ -90,6 +90,14 @@ Em modo JSON, erros de argumentos mantêm o envelope dos quatro comandos do pilo
 O contexto do despachante no piloto é o da execução local supervisionada. A pessoa indicada no comando é parte do alvo resolvido pela configuração, que delimita os envios do piloto. A composição lê `SOUNDCRAFT_BANCO` para selecionar o JSON da instalação e `SOUNDCRAFT_OPERADOR` para identificar o operador local. Os grupos `papel`, `pessoa`, `equipe`, `equipamento` e `evento` exigem banco disponível e operador. As operações de mesa seguem sem mesa real composta no executável.
 
 Cadastre futuras operações na composição da aplicação, com ID, descrição, parâmetros, autorização, execução e exposição por interface. Acrescente teste da exposição, dos parâmetros e do despacho. O módulo de parsing e ajuda consome o catálogo sem regras por comando. Use `formatoPadrao` e `erroUsoLegado` somente para registrar compatibilidade já contratada. [Catálogo do piloto](../../../../src/aplicacao/catalogo-operacoes-piloto.js)
+
+### Comissionamento de envio no piloto
+
+O comando `retorno comissionar-envio` exige o operador local e uma autorização explícita por invocação. Resolve o endereço pela conexão cadastrada e revisada. Verifica identidade, nível inicial, ajuste e restauração com duas conexões. A saída tem os resultados das duas conexões conforme o [contrato do T5](../../aplicacao/piloto-voz-retorno.md#comissionamento-de-nível-de-envio-no-t5). A operação é exposta somente na CLI.
+
+### Comissionamento de voz no piloto
+
+`retorno comissionar-voz --config ARQUIVO --pessoa ID --dispositivo NOME_OU_INDICE --api API --duracao-ms N --mesa ID --revisao-conexao N --canal N --aux N --firmware VERSAO --autorizar-local true --autorizar-jev true --autorizar-teste true [--taxa N] [--prazo-ms N] [--json]` executa o [teste supervisionado físico de uma frase](../../aplicacao/piloto-voz-retorno.md#comissionamento-de-voz-de-um-envio). O prazo é aplicado a cada observação e à tentativa Jev. O código 0 indica prova física comprovada. Os demais desfechos retornam 1, e erros de uso retornam 2. A saída é a evidência da invocação e pode ser salva em um JSON local.
 
 ### Teste de voz do piloto
 

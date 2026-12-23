@@ -2,7 +2,7 @@
 nome: "Capacidade da mesa e suporte do adapter"
 resumo: "Proposta de capacidade por recurso, operação, equipamento e adapter com evidência e estados desconhecidos."
 status: "em_construcao"
-ultima_alteracao: "2026-11-30"
+ultima_alteracao: "2026-12-20"
 links_referencia: ["../dominio/mesa/equipamento-mesa.md", "../dominio/mesa/recursos-agrupamento.md", "porta-mesa.md", "../../referencias/soundcraft-ui-biblioteca-7.0.3.md"]
 ---
 ## Situação atual
@@ -138,6 +138,10 @@ Para escrita, a capacidade sozinha não concede acesso: o executor e o caso de u
 Quando modelo, firmware, adapter ou configuração capaz de mudar o recurso for alterado, a avaliação anterior deve ser invalidada ou reavaliada antes de nova escrita. A duração do cache, a composição de evidências conflitantes e a definição de suficiente para cada operação ainda dependem de contrato e testes: até então, a implementação não pode converter dado sem atualidade conhecida em suporte atual. A geração de conexão pode impor revalidação quando necessária, mas reconectar não comprova automaticamente que o modelo ou firmware mudou.
 
 A lista é conceitual, não afirma entidade persistente independente; catálogo de recursos, estrutura de restrições, critérios de evidência e versão do adapter exigem especificação executável e testes.
+
+### Geração de evidência para o primeiro T5
+
+O [comissionamento do piloto](../aplicacao/piloto-voz-retorno.md#comissionamento-de-nível-de-envio-no-t5) produz uma observação pontual para um envio e firmware identificados. A autorização supervisionada e o limite do teste ficam na sessão de comissionamento. O resultado é evidência a revisar antes de compor uma fonte de capacidade. Consultas de capacidade e controle regular mantêm a regra de recusa sem declaração verificada.
 
 ## Consulta estrutural experimental
 

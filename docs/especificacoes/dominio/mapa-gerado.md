@@ -2,7 +2,7 @@
 nome: "Mapa gerado dos contratos"
 resumo: "Diagrama gerado dos contratos de domínio, componentes e persistência com referências declaradas."
 status: "em_construcao"
-ultima_alteracao: "2026-12-19"
+ultima_alteracao: "2026-12-20"
 links_referencia: ["formato.md"]
 ---
 # Mapa gerado dos contratos
@@ -49,6 +49,7 @@ flowchart LR
     n5e5fbde736082aa5["modelo.escolha_retorno_local"]
     nda444c1b76c24326["modelo.etapa_evento"]
     n7e0f9265a8f523f9["modelo.evento"]
+    nbc92d67980009ac9["modelo.evidencia_comissionamento_envio"]
     n632ae0898f9f308a["modelo.executor_operacoes_autorizadas"]
     n4446358a131a0974["modelo.exposicao_operacao_cli"]
     n4b750cb1872607e4["modelo.filtro_passa_altas"]
@@ -288,6 +289,7 @@ flowchart LR
 | [modelo.escolha_retorno_local](../aplicacao/escolha-retorno-local.md) | proposto | musico: referência<br>equipamento: referência<br>medusa: referência<br>via: inteiro |
 | [modelo.etapa_evento](eventos/etapa.md) | proposto | id: texto<br>evento: referencia a modelo.evento<br>nome: texto<br>participantes: colecao de referencias a modelo.participante_evento<br>configuracoesMesa: colecao de referencias a modelo.configuracao_salva_mesa |
 | [modelo.evento](eventos/evento.md) | proposto | codigo: texto<br>nome: texto<br>equipe: referencia a modelo.equipe<br>participantes: colecao de referencias a modelo.participante_evento<br>status: referencia a estado configuravel<br>usosEquipamento: colecao de referencias a modelo.uso_equipamento_evento<br>equipamentosPorParticipante: visao de referencias a modelo.uso_equipamento_evento<br>etapas: colecao de referencias a modelo.etapa_evento |
+| [modelo.evidencia_comissionamento_envio](../aplicacao/piloto-voz-retorno.md) | proposto | estado: enum<br>motivo: texto<br>alvo: objeto<br>adapter: texto<br>firmware_declarado: texto<br>identidade_observada: objeto<br>inicial: objeto<br>ajuste: objeto<br>restauracao: objeto<br>recuperacao: enum<br>encerramento: objeto |
 | [modelo.executor_operacoes_autorizadas](../aplicacao/executor-operacoes.md) | proposto | catalogo: dependencia de catalogo de operacoes tipadas<br>avaliadorAcesso: dependencia de avaliacao de acesso<br>despachante: dependencia de despacho explicito<br>confirmacao: dependencia de verificacao de confirmacao |
 | [modelo.exposicao_operacao_cli](../interfaces/cli/especificacao.md) | proposto | operacao_id: texto<br>caminho: lista de texto |
 | [modelo.filtro_passa_altas](mesa/processamentos/passa-altas.md) | proposto | ativo: booleano<br>frequenciaCorteHz: numero<br>inclinacao: valor de inclinacao |

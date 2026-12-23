@@ -80,12 +80,24 @@ export function criarControleRetornoSoundcraft({ endereco, pares, prazoMs, nivel
   const { conn } = ui;
   let geracao = null;
   let sequencia = 0n;
+  let identidade = {};
   const status = conn.status$.subscribe({
-    next: ({ type }) => { geracao = type === "OPEN" ? String(++sequencia) : null; },
+    next: ({ type }) => { geracao = type === "OPEN" ? String(++sequencia) : null; identidade = {}; },
     error: () => { geracao = null; },
     complete: () => { geracao = null; },
   });
   const geracaoAtual = () => conn.status === "OPEN" && socket.aberto() ? geracao : null;
+  const identificacao = conn.inbound$.subscribe({
+    next(mensagem) {
+      if (geracaoAtual() === null || typeof mensagem !== "string") return;
+      const campo = /^SET[DS]\^(model|firmware)(?:\^(.*))?$/.exec(mensagem);
+      if (!campo) return;
+      const chave = campo[1] === "model" ? "modelo" : "firmware";
+      identidade[chave] = /^[A-Za-z0-9._-]{1,64}$/.test(campo[2] ?? "") ? campo[2] : null;
+    },
+    error() { identidade = {}; },
+    complete() { identidade = {}; },
+  });
   const topologia = criarFonteTopologiaSoundcraft({
     status$: conn.status$, inbound$: conn.inbound$, gerarGeracao: () => geracao, limites: LIMITES, prefixoGeracoes: "",
   });
@@ -143,14 +155,16 @@ export function criarControleRetornoSoundcraft({ endereco, pares, prazoMs, nivel
     if (atual.valor === valor) return { estado: "sem_alteracao" };
 
     const permite = () => !sinal?.aborted && observar(alvo).revisao === observado.revisao;
+    let capacidadeRecusada = false;
     function capacidadeConfirmada() {
-      if (!envios.has(chaveEnvio(canal, aux))) return false;
-      if (nivelEnvioSuportado === undefined) return true;
       try {
-        return nivelEnvioSuportado({ ...alvo, valor }) === true;
+        if (envios.has(chaveEnvio(canal, aux))
+          && (nivelEnvioSuportado === undefined || nivelEnvioSuportado({ ...alvo, valor }) === true)) return true;
       } catch {
-        return false;
+        // A falha da fonte preserva a recusa antes da escrita.
       }
+      capacidadeRecusada = true;
+      return false;
     }
     const frame = `3:::SETD^i.${canal - 1}.aux.${aux - 1}.value^${valor}`;
     const invocou = socket.tentar(frame, () => capacidadeConfirmada() && permite(), () => enviarNivelAbsolutoEnvioSoundcraft({
@@ -161,7 +175,10 @@ export function criarControleRetornoSoundcraft({ endereco, pares, prazoMs, nivel
       nivelEnvioSuportado: capacidadeConfirmada,
       escopoCompleto: permite, conexaoPronta: () => esperada === geracaoAtual(),
     }));
-    if (!invocou) return { estado: "recusado_antes_emissao" };
+    if (!invocou) {
+      const estado = "recusado_antes_emissao";
+      return capacidadeRecusada ? { estado, motivo: "capacidade_nao_confirmada" } : { estado };
+    }
 
     const retorno = await aguardar({
       fluxo: merge(conn.status$, conn.inbound$), prazoMs, sinal,
@@ -181,13 +198,19 @@ export function criarControleRetornoSoundcraft({ endereco, pares, prazoMs, nivel
 
   return {
     geracaoAtual, observar, aplicar,
-    aguardarObservacao({ canal, aux, sinal }) {
+    identidadeAtual: () => geracaoAtual() === null ? null : { ...identidade },
+    aguardarObservacao({ canal, aux, sinal, geracao: esperada, valor, revisaoAnterior, exigirIdentidade }) {
       return aguardar({
         // A espera pode assinar antes das projeções da geração OPEN.
         fluxo: merge(conn.status$, conn.inbound$).pipe(observeOn(asapScheduler)), prazoMs, sinal,
         buscar() {
-          const leitura = observar({ canal, aux, geracao: geracaoAtual() });
-          return leitura.estado === "observado" ? leitura : undefined;
+          const atual = geracaoAtual();
+          if (esperada !== undefined && atual !== esperada) return undefined;
+          if (exigirIdentidade && (!Object.hasOwn(identidade, "modelo") || !Object.hasOwn(identidade, "firmware"))) return undefined;
+          const leitura = observar({ canal, aux, geracao: atual });
+          if (leitura.estado !== "observado" || (valor !== undefined && leitura.valor !== valor)
+            || (revisaoAnterior !== undefined && leitura.revisao === revisaoAnterior)) return undefined;
+          return leitura;
         },
       });
     },
@@ -211,6 +234,7 @@ export function criarControleRetornoSoundcraft({ endereco, pares, prazoMs, nivel
         for (const envio of envios.values()) envio.parar();
         topologia.parar();
         store.unsubscribe();
+        identificacao.unsubscribe();
         status.unsubscribe();
       }
     },

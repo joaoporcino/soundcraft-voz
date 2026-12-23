@@ -2,7 +2,7 @@
 nome: "Plano de execução"
 resumo: "Marcos, frentes em andamento, bloqueios e próximos passos da reconstrução, gerados a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-19"
+ultima_alteracao: "2026-12-20"
 links_referencia: ["estado/estado.json","estado/README.md","estado/entregas.md","suas-pendencias.md","arquitetura.md","historico/README.md"]
 ---
 
@@ -31,8 +31,8 @@ Limite: 3 simultâneas (2 em andamento).
 
 | ID | Título | Nível | Próximo passo |
 | --- | --- | --- | --- |
-| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | Identificar firmware e fonte verificável de capacidade da Ui24R (PU-01). Com capacidade declarada, preparar T5 e T6 com restauração observada (PU-19). |
-| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | fisico | Executar as três fases de coleta com firmware e alvo combinados (PU-01). Registrar observações, recuperação e encerramento para revisar M1-LEITURA. Executar T5/T6/T10 conforme sessão autorizada (PU-19). |
+| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | Executar o primeiro T5 em comissionamento autorizado. Integrar a fonte operacional de capacidade depois da revisão das evidências (PU-01, PU-19). |
+| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | fisico | Revisar a recuperação da leitura (PU-01) e rodar o primeiro ajuste em comissionamento autorizado. Retomar T5/T6/T10 pelo controle regular após evidência de capacidade (PU-19). |
 
 ## Bloqueados
 
@@ -43,7 +43,7 @@ Limite: 3 simultâneas (2 em andamento).
 | [DOMINIO-ENVIO](estado/entregas.md#dominio-envio) | Intenções puras de nível e mute de envio | O domínio e a generalização para canal e envio estão prontos e testados; consumir a capacidade real da Ui24R depende da mesa para teste físico e da fonte das declarações de capacidade (PU-01). | PU-01 |
 | [ESCOLHA-RETORNO-LOCAL](estado/entregas.md#escolha-retorno-local) | Cadastro de músicos e escolha local de retorno | Os dois músicos foram informados como cadastrados em JSON. Falta identificar ou completar os vínculos de canal, AUX, fontes e teto no arquivo que alimentará o piloto (PU-21). | PU-21 |
 | [EXECUTOR-MUTE-ENVIO](estado/entregas.md#executor-mute-envio) | Executor isolado de mute de envio | Executor pronto e verde no CI; compor a porta real do adapter exige mesa autorizada para teste físico (PU-01). | PU-01 |
-| [MESA-CAPACIDADE](estado/entregas.md#mesa-capacidade) | Avaliação de capacidade declarada da mesa | A validação das declarações de capacidade da Ui24R depende de acesso à mesa e firmware identificados (PU-01); enquanto isso, a composição deve recusar capacidade não declarada. | PU-01 |
+| [MESA-CAPACIDADE](estado/entregas.md#mesa-capacidade) | Avaliação de capacidade declarada da mesa | A Ui24R e o firmware foram identificados. Falta executar o primeiro ajuste supervisionado e observar a restauração para revisar uma fonte de capacidade (PU-01, PU-19). | PU-01, PU-19 |
 | [SOUNDCRAFT-FADER-CANAL](estado/entregas.md#soundcraft-fader-canal) | Fader principal de canal pelo adapter | O que resta (vínculos do canal, capacidade e escala do fader com a mesa real) depende de mesa disponível para teste físico (PU-01) e da decisão sobre a escala do fader (PU-12); a parte independente foi composta com ACL na CLI sobre porta simulada (EXECUTOR-MUTE-ENVIO, INTERFACE-DISPATCH). | PU-01, PU-12 |
 
 ## Marcos
@@ -67,15 +67,15 @@ Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transc
 | [SOUNDCRAFT-FORK-EMPACOTAMENTO](estado/entregas.md#soundcraft-fork-empacotamento) | Fork fixado da biblioteca Soundcraft | ci | concluido | Em nova atualização do fork, repetir a conferência de proveniência, integridade e CI no consumidor. |  |
 | [SOUNDCRAFT-OBSERVACOES](estado/entregas.md#soundcraft-observacoes) | Observação de mute e fader recebidos com geração de conexão | fisico | proximo | Conferir a leitura existente pela composição atual em sessão autorizada e registrar firmware, versão, canal e envio (PU-01). | PU-01 |
 | [SOUNDCRAFT-DIAGNOSTICO-LEITURA](estado/entregas.md#soundcraft-diagnostico-leitura) | Diagnóstico de leitura da mesa por script | fisico | pausado | Decidir sobre manter o diagnóstico separado após comparar, na próxima sessão autorizada, sua leitura com a CLI (PU-01). | PU-01 |
-| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | em_andamento | Identificar firmware e fonte verificável de capacidade da Ui24R (PU-01). Com capacidade declarada, preparar T5 e T6 com restauração observada (PU-19). | PU-01, PU-19 |
-| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | fisico | em_andamento | Executar as três fases de coleta com firmware e alvo combinados (PU-01). Registrar observações, recuperação e encerramento para revisar M1-LEITURA. Executar T5/T6/T10 conforme sessão autorizada (PU-19). | PU-01, PU-19 |
+| [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | em_andamento | Executar o primeiro T5 em comissionamento autorizado. Integrar a fonte operacional de capacidade depois da revisão das evidências (PU-01, PU-19). | PU-01, PU-19 |
+| [INTERFACE-CLI](estado/entregas.md#interface-cli) | CLI da reconstrução | fisico | em_andamento | Revisar a recuperação da leitura (PU-01) e rodar o primeiro ajuste em comissionamento autorizado. Retomar T5/T6/T10 pelo controle regular após evidência de capacidade (PU-19). | PU-01, PU-19 |
 | [PILOTO-CONFIG](estado/entregas.md#piloto-config) | Configuração do piloto em arquivo | ci | proximo | Obter o caminho do JSON com os dois músicos cadastrados, projetar os campos do piloto e validar offline canal, AUX, fontes autorizadas e teto (PU-21). | PU-21 |
 | [MESA-CONEXAO-CADASTRO](estado/entregas.md#mesa-conexao-cadastro) | Cadastro local da conexão de rede da mesa | ci | proximo | Usar o cadastro pelo ID em sessão autorizada e associar as evidências ao M1-LEITURA (PU-01). | PU-01 |
-| [MESA-CAPACIDADE](estado/entregas.md#mesa-capacidade) | Avaliação de capacidade declarada da mesa | ci | bloqueado | Definir a fonte autorizada de capacidade por firmware, adapter e envio da Ui24R (PU-01). | PU-01 |
+| [MESA-CAPACIDADE](estado/entregas.md#mesa-capacidade) | Avaliação de capacidade declarada da mesa | ci | bloqueado | Em sessão autorizada, coletar o primeiro ajuste e restauração por duas conexões. Revisar a evidência antes de declarar capacidade da Ui24R para o envio (PU-01, PU-19). | PU-01, PU-19 |
 | [SOUNDCRAFT-ESCOPO-ENVIO](estado/entregas.md#soundcraft-escopo-envio) | Resolução do conjunto de envios afetados por vínculos | ci | proximo | Conferir vínculo de canal, vínculo de AUX e modo do AUX no alvo autorizado de T5 (PU-10). | PU-10 |
 | [SOUNDCRAFT-TOPOLOGIA](estado/entregas.md#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | ci | pausado | Conferir a propagação dos vínculos e modo do AUX na mesa real (PU-10). | PU-10 |
 | [MESA-SESSAO-CONTINUA](estado/entregas.md#mesa-sessao-continua) | Sessão contínua de observação Soundcraft | ci | concluido | Usar a sessão contínua como observação complementar no ensaio. A coleta de M1-LEITURA segue em INTERFACE-CLI. |  |
-| [SOUNDCRAFT-FADER-ENVIO](estado/entregas.md#soundcraft-fader-envio) | Fader absoluto de envio AUX pelo adapter | ci | proximo | Aprovar declaração de capacidade (PU-01), confirmar escala e precisão (PU-12) e executar T5/T6 autorizados com outra conexão para observar a restauração (PU-19). | PU-01, PU-12, PU-19 |
+| [SOUNDCRAFT-FADER-ENVIO](estado/entregas.md#soundcraft-fader-envio) | Fader absoluto de envio AUX pelo adapter | ci | proximo | Coletar a primeira evidência pelo comissionamento (PU-01, PU-19), confirmar escala e precisão (PU-12) e revisar a declaração antes de retomar o controle regular. | PU-01, PU-12, PU-19 |
 | [PILOTO-TRAVAS](estado/entregas.md#piloto-travas) | Travas de passo, teto, frequência e desfazer | ci | proximo | No T10 autorizado, confirmar frequência, alvo, escala, escopo e restauração pelo operador observada por outra conexão (PU-12, PU-19). | PU-12, PU-19 |
 | [PILOTO-DIAG-USB](estado/entregas.md#piloto-diag-usb) | Diagnóstico da captura USB multicanal | ci | proximo | Listar entradas ASIO e executar o diagnóstico T2 para os pares de entrada e via dos músicos. Validar origem e latência na captura autorizada (PU-17, PU-21). | PU-17, PU-21 |
 | [TRANSCRICAO-PORTA](estado/entregas.md#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo | Validar em T2 a origem da captura e a latência do trecho na rota exercitada com duas vias simuladas, com consentimento registrado (PU-02, PU-17, PU-21). | PU-02, PU-17, PU-21 |
@@ -86,7 +86,7 @@ Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transc
 | [PILOTO-CAPTURA-PEDAL](estado/entregas.md#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | pausado | Se pedal for escolhido (PU-18), validar acionamento junto à captura USB antes de integrá-lo à transcrição (PU-17). | PU-17, PU-18 |
 | [PILOTO-REGISTRO](estado/entregas.md#piloto-registro) | Registro local dos acionamentos do piloto | ci | proximo | Conferir na execução autorizada a correlação entre acionamento, voz, desfecho e histórico, consultando o pedido pelo operador do evento. |  |
 | [PILOTO-PARAKEET-SIMULADO](estado/entregas.md#piloto-parakeet-simulado) | Fluxo de voz com Parakeet em mesa WebSocket simulada | ci | concluido | Usar a medição sintética como referência para aprovação do protocolo e medição voz até efeito em T8, na entrega PILOTO-AVALIACAO-ENSAIO. |  |
-| [PILOTO-VOZ-CLI](estado/entregas.md#piloto-voz-cli) | Teste supervisionado de voz pela CLI com retorno simulado | ci | concluido | Confirmar os vínculos em PILOTO-CONFIG, a captura em PILOTO-DIAG-USB e a interpretação real em JEV-TRANSPORTE para M1-VOZ. |  |
+| [PILOTO-VOZ-CLI](estado/entregas.md#piloto-voz-cli) | Teste supervisionado de voz pela CLI com retorno simulado | ci | concluido | Executar uma prova de voz em bancada com o par, firmware e valores autorizados, correlacionando escolha Jev, efeito e restauração (PU-01, PU-04, PU-19, PU-21). | PU-01, PU-04, PU-19, PU-21 |
 | [PILOTO-CAPTURA-MULTICANAL-SIMULADA](estado/entregas.md#piloto-captura-multicanal-simulada) | Captura multicanal simulada e origem do pedido de voz | ci | concluido | Confirmar o mapeamento real de microfone, via e pessoa em PILOTO-DIAG-USB e PILOTO-CONFIG antes de T2. |  |
 | [LLM-PROVEDOR-REAL](estado/entregas.md#llm-provedor-real) | Configuração da conta Jev para uso real | proposto | proximo | Fechar o controle de gasto recorrente e autorizar a bateria Jev com corpus fictício, versão identificada e teto da execução (PU-04). | PU-04 |
 | [SOUNDCRAFT-MUTE-ENVIO-ADAPTER](estado/entregas.md#soundcraft-mute-envio-adapter) | Adapter de mute de envio AUX | proposto | pausado | Se a solução de supressão exigir mute de envio, confirmar o escopo observado e fechar o contrato do adapter antes de implementá-lo (PU-20). | PU-20 |

@@ -45,7 +45,7 @@ export function criarCatalogoOperacoesPiloto({
   observar, acompanharMesa, validarConfig, simularAjuste, simularSessao, controlarRetorno, testarJevRetorno, erroUsoObservacao,
   registrarInstalacao, lerInstalacao, opcoesRetorno, simularTrocaEtapa,
   registrarMusico, escolherRetorno, consultarEscolha,
-  transcreverAudio, interpretarRetorno, consultarRegistro, testarVoz,
+  transcreverAudio, interpretarRetorno, consultarRegistro, testarVoz, comissionarEnvio, comissionarVoz,
 }) {
   const inteiroCanonico = /^(?:0|[1-9]\d*)(?![\s\S])/.source;
   const nivel = { minimo: 0, maximo: 100, formato: inteiroCanonico };
@@ -58,6 +58,37 @@ export function criarCatalogoOperacoesPiloto({
   const opcional = { obrigatorio: false };
   const musico = parametro("musico", "texto", "Identificador do músico cadastrado.");
   const nivelSimulado = parametro("nivel-simulado", "inteiro", "Nível inicial da simulação.", nivel);
+  const capturaVoz = [
+    config,
+    parametro("pessoa", "texto", "Pessoa vinculada ao microfone, à via USB e ao AUX do piloto."),
+    parametro("dispositivo", "texto", "Nome ou índice do dispositivo de captura."),
+    parametro("api", "texto", "API de captura do dispositivo, como ASIO."),
+    parametro("taxa", "inteiro", "Taxa de amostragem em Hz (16000 ou 48000).", {
+      obrigatorio: false, valorPadrao: 48000, formato: /^(16000|48000)$/.source,
+    }),
+    parametro("duracao-ms", "inteiro", "Duração da janela de fala em milissegundos.", {
+      minimo: 250, maximo: 30_000, formato: inteiroCanonico,
+    }),
+  ];
+  const consentimentosVoz = [
+    parametro("autorizar-local", "booleano", "Autoriza capturar a fala nesta invocação."),
+    parametro("autorizar-jev", "booleano", "Autoriza enviar a transcrição desta invocação ao Jev."),
+  ];
+  const prazoVoz = parametro("prazo-ms", "inteiro", "Prazo da chamada Jev em milissegundos.", {
+      ...prazo, obrigatorio: false, valorPadrao: 5000, formato: inteiroCanonico,
+    });
+  const alvoComissionamento = [
+    parametro("mesa", "texto", "ID da Ui24R cadastrada."),
+    parametro("revisao-conexao", "inteiro", "Revisão da conexão cadastrada conferida pelo operador.", {
+      minimo: 1, formato: inteiroCanonico,
+    }),
+    parametro("canal", "inteiro", "Canal da fonte.", { minimo: 1, maximo: 24, formato: inteiroCanonico }),
+    parametro("aux", "inteiro", "AUX do envio.", { minimo: 1, maximo: 10, formato: inteiroCanonico }),
+    parametro("firmware", "texto", "Versão de firmware conferida na Ui24R."),
+    parametro("autorizar-teste", "booleano", "Autoriza ajustar e restaurar o nível deste único envio."),
+  ];
+  const comOperador = ({ ator }, contexto) => ator.modo === CONTEXTO_PILOTO
+    && typeof contexto?.operador === "string" && contexto.operador.trim() !== "";
   return [
     operacaoPiloto(OBSERVAR_MESA_PILOTO, "observar", "Consulta mute e nível de um canal e do seu envio AUX.", [
       parametro("endereco", "texto", "Endereço da mesa para esta leitura.", { obrigatorio: false, formato: /^[^\s/@\\?#]{1,253}(?![\s\S])/.source }),
@@ -87,23 +118,23 @@ export function criarCatalogoOperacoesPiloto({
     ], simularSessao, SAIDA_LEGADA),
     operacaoPiloto("testar_voz_retorno_piloto", ["retorno", "testar-voz"],
       "Captura uma frase por USB e testa o ajuste em mesa simulada.", [
-        config,
-        parametro("pessoa", "texto", "Pessoa vinculada ao microfone, à via USB e ao AUX do piloto."),
-        parametro("dispositivo", "texto", "Nome ou índice do dispositivo de captura."),
-        parametro("api", "texto", "API de captura do dispositivo, como ASIO."),
-        parametro("taxa", "inteiro", "Taxa de amostragem em Hz (16000 ou 48000).", {
-          obrigatorio: false, valorPadrao: 48000, formato: /^(16000|48000)$/.source,
-        }),
-        parametro("duracao-ms", "inteiro", "Duração da janela de fala em milissegundos.", {
-          minimo: 250, maximo: 30_000, formato: inteiroCanonico,
-        }),
-        nivelSimulado,
-        parametro("prazo-ms", "inteiro", "Prazo da chamada Jev em milissegundos.", {
-          ...prazo, obrigatorio: false, valorPadrao: 5000, formato: inteiroCanonico,
-        }),
-        parametro("autorizar-local", "booleano", "Autoriza capturar a fala nesta invocação."),
-        parametro("autorizar-jev", "booleano", "Autoriza enviar a transcrição desta invocação ao Jev."),
+        ...capturaVoz, nivelSimulado, prazoVoz, ...consentimentosVoz,
       ], testarVoz),
+    {
+      ...operacaoPiloto("comissionar_envio_piloto", ["retorno", "comissionar-envio"],
+        "Executa uma prova supervisionada de nível 0, 1 e restauração a 0.", [
+          ...alvoComissionamento,
+          parametro("prazo-ms", "inteiro", "Prazo de cada observação.", { ...prazo, obrigatorio: false, valorPadrao: 5000 }),
+        ], comissionarEnvio),
+      autorizar: comOperador,
+    },
+    {
+      ...operacaoPiloto("comissionar_voz_piloto", ["retorno", "comissionar-voz"],
+        "Testa uma frase com o Jev, ajusta um envio de 0 para 1 e restaura a 0.", [
+          ...capturaVoz, ...alvoComissionamento, prazoVoz, ...consentimentosVoz,
+        ], comissionarVoz),
+      autorizar: comOperador,
+    },
     operacaoPiloto("controlar_retorno_piloto", "controlar-retorno", "Abre a sessão de controle supervisionado do retorno.", [
       config,
       parametro("prazo-ms", "inteiro", "Prazo para observar o resultado de cada tentativa.", {

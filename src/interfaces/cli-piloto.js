@@ -43,22 +43,32 @@ export async function executarCliExperimentoJev({
   return sucesso ? 0 : 1;
 }
 
-export async function executarCliTesteVoz({
+function parametrosVoz({
   config: arquivo, pessoa, dispositivo, api, taxa, "duracao-ms": duracao,
   "nivel-simulado": nivelSimulado, "prazo-ms": prazoMs,
   "autorizar-local": autorizarLocal, "autorizar-jev": autorizarJev,
-}, { publicar, stderr, ambiente, fetchJev, sinalAbortar, vozPiloto, registro }) {
+}, ambiente, sinal) {
+  return {
+    arquivo, pessoa, dispositivo, api, taxa, duracao, nivelSimulado, prazoMs, autorizarLocal, autorizarJev,
+    python: ambiente.SOUNDCRAFT_PYTHON, modelo: ambiente.SOUNDCRAFT_PARAKEET_MODELO,
+    pythonCaptura: ambiente.SOUNDCRAFT_PYTHON_CAPTURA, sinal,
+  };
+}
+
+function dependenciasVoz({ vozPiloto, fetchJev, ambiente, stderr }) {
+  return {
+    ...vozPiloto, fetchImpl: fetchJev, obterCredencial: () => ambiente.TYPESAFE_API_KEY,
+    avisarInicio: () => stderr.write("Captura aberta. Fale durante a janela configurada.\n"),
+  };
+}
+
+export async function executarCliTesteVoz(args, contexto) {
+  const { publicar, ambiente, sinalAbortar, registro } = contexto;
   const abertura = await abrirRegistro(registro, publicar, { atribuirOperador: false });
   if (!abertura) return 1;
   const { testarVozPiloto } = await import("../aplicacao/composicao-teste-voz-piloto.js");
-  const resultado = await testarVozPiloto({
-    arquivo, pessoa, dispositivo, api, taxa, duracao, nivelSimulado, prazoMs, autorizarLocal, autorizarJev,
-    python: ambiente.SOUNDCRAFT_PYTHON, modelo: ambiente.SOUNDCRAFT_PARAKEET_MODELO,
-    pythonCaptura: ambiente.SOUNDCRAFT_PYTHON_CAPTURA, sinal: sinalAbortar,
-  }, {
-    ...vozPiloto, fetchImpl: fetchJev, obterCredencial: () => ambiente.TYPESAFE_API_KEY,
-    avisarInicio: () => stderr.write("Captura aberta. Fale durante a janela configurada.\n"),
-    gravarHistorico: abertura.gravar,
+  const resultado = await testarVozPiloto(parametrosVoz(args, ambiente, sinalAbortar), {
+    ...dependenciasVoz(contexto), gravarHistorico: abertura.gravar,
   });
   publicar(resultado);
   return !resultado.registro && ["aplicado_simulado", "sem_fala", "sem_comando"].includes(resultado.estado) ? 0 : 1;
@@ -156,6 +166,31 @@ export async function executarCliSessao({
     linhas.close();
   }
   return sinalAbortar?.aborted ? 1 : codigo;
+}
+
+export async function executarCliComissionamentoVoz(args, contexto) {
+  const { publicar, solicitarSaidaAposPublicar, sinalAbortar, cadastros, operador, ambiente } = contexto;
+  const { mesa, "revisao-conexao": revisao, canal, aux, firmware, "autorizar-teste": autorizarTeste, "prazo-ms": prazoMs } = args;
+  const { comissionarVozPiloto } = await import("../aplicacao/composicao-teste-voz-piloto.js");
+  solicitarSaidaAposPublicar?.();
+  const resultado = await comissionarVozPiloto({
+    ...parametrosVoz(args, ambiente, sinalAbortar),
+    alvo: { mesa, revisao, canal, aux, firmware, autorizarTeste, prazoMs },
+  }, { ...dependenciasVoz(contexto), cadastros, operador });
+  publicar(resultado);
+  return resultado.estado === "comprovado" ? 0 : 1;
+}
+
+export async function executarCliComissionamento({
+  mesa, "revisao-conexao": revisao, canal, aux, firmware, "autorizar-teste": autorizarTeste, "prazo-ms": prazoMs,
+}, { publicar, solicitarSaidaAposPublicar, sinalAbortar, cadastros, operador }) {
+  const { executarComissionamentoEnvio } = await import("../aplicacao/composicao-comissionamento-envio.js");
+  solicitarSaidaAposPublicar?.();
+  const resultado = await executarComissionamentoEnvio({
+    mesa, revisao, canal, aux, firmware, autorizarTeste, prazoMs, sinal: sinalAbortar,
+  }, { cadastros, operador });
+  publicar(resultado);
+  return resultado.estado === "comprovado" ? 0 : 1;
 }
 
 export async function executarCliControle({

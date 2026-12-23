@@ -27,7 +27,7 @@ function enviarEstado(peer, nivel) {
   peer.enviar([CANAL_MONO, AUX_MONO, `${MODO_AUX}0`, `${NIVEL}${nivel}`]);
 }
 
-async function iniciar(t, ws, executavel = CLI_SIMULADA) {
+async function iniciar(t, ws, executavel = CLI_SIMULADA, { canal = 4, aux = 3 } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "soundcraft-controle-"));
   const caminho = join(dir, "cenario.json");
   t.after(async () => {
@@ -38,8 +38,8 @@ async function iniciar(t, ws, executavel = CLI_SIMULADA) {
   t.after(() => ws.close());
   await writeFile(caminho, JSON.stringify({
     mesa: { endereco: `127.0.0.1:${porta}`, biblioteca: "fork-fixado" },
-    pessoas: [{ id: "ana", nome: "Ana", aux_retorno: 3 }],
-    fontes: [{ canal: 4, nomes: ["violão"] }],
+    pessoas: [{ id: "ana", nome: "Ana", aux_retorno: aux }],
+    fontes: [{ canal, nomes: ["violão"] }],
     travas: { passo: 5, passo_maximo: 10, teto: 60, comandos_por_minuto: 4, duracao_maxima_fala_ms: 8000 },
     registro: { guardar_texto: false },
   }));
@@ -72,7 +72,7 @@ async function iniciar(t, ws, executavel = CLI_SIMULADA) {
       const limite = performance.now() + 5_000;
       let ultima;
       do {
-        ultima = await pedir(consultar);
+        ultima = await pedir({ ...consultar, fonte: canal });
         if (ultima.estado === estado && (nivel === undefined || ultima.nivel === nivel)
           && (motivo === undefined || ultima.motivo === motivo)) return ultima;
         await esperar(30);
@@ -275,11 +275,14 @@ for (const [cenario, aplicaAntesDaQueda] of [
 }
 
 test("a CLI supervisionada lê o nível e impede escrita sem capacidade declarada", { timeout: 15_000 }, async (t) => {
-  const mesa = criarMesaUiSimulada({ sobrescritas: { "i.3.aux.2.value": 0.5 }, eco: true });
-  const cli = await iniciar(t, mesa, CLI);
-  await cli.aguardarConsulta("observado", 50);
-  assert.deepEqual(await cli.pedir(ajustar(55)), { estado: "recusado_antes_emissao" });
+  const campoEnvio = "i.19.aux.9.value";
+  const mesa = criarMesaUiSimulada({ sobrescritas: { [campoEnvio]: 0 }, eco: true });
+  const cli = await iniciar(t, mesa, CLI, { canal: 20, aux: 10 });
+  const observado = await cli.aguardarConsulta("observado", 0);
+  assert.deepEqual(observado.destino, { pessoa: "ana", canal: 20, aux: 10 });
+  const recusado = await cli.pedir({ ...ajustar(1), fonte: 20 });
+  assert.deepEqual(recusado, { estado: "recusado_antes_emissao", motivo: "capacidade_nao_confirmada" });
   assert.deepEqual(mesa.comandos, []);
-  assert.equal(mesa.ler("i.3.aux.2.value"), 0.5);
+  assert.equal(mesa.ler(campoEnvio), 0);
   await cli.encerrar();
 });

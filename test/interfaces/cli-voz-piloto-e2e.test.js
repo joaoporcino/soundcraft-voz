@@ -6,6 +6,7 @@ import test from "node:test";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
 import { criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
+import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";
 
 const FRASE = "Mais violão no meu retorno";
 const config = {
@@ -45,6 +46,7 @@ async function prepararCli(t) {
   return async ({
     escolha = "aumentar_4", viaCapturada = 30, silencio = false, sinalAbortar, interromperCaptura,
     opcoes = {}, ambiente = {}, configuracao = config, carga = { estado: "pronto" }, cadastros, operadorLocal,
+    comandoCli = "testar-voz",
   } = {}) => {
     await writeFile(arquivo, JSON.stringify(configuracao));
     const etapas = [];
@@ -52,10 +54,11 @@ async function prepararCli(t) {
     let diagnostico = "";
     const args = {
       config: arquivo, pessoa: "operador", dispositivo: "Driver USB", api: "ASIO",
-      "duracao-ms": 1000, "nivel-simulado": 50, "autorizar-local": true, "autorizar-jev": true, ...opcoes,
+      "duracao-ms": 1000, ...(comandoCli === "testar-voz" ? { "nivel-simulado": 50 } : {}),
+      "autorizar-local": true, "autorizar-jev": true, ...opcoes,
     };
     const codigo = await executarCli([
-      "retorno", "testar-voz", ...Object.entries(args).flatMap(([k, v]) => ["--" + k, String(v)]), "--json",
+      "retorno", comandoCli, ...Object.entries(args).flatMap(([k, v]) => ["--" + k, String(v)]), "--json",
     ], {
       sinalAbortar, cadastros, operadorLocal,
       ambiente: { SOUNDCRAFT_PYTHON: "python-modelo", SOUNDCRAFT_PYTHON_CAPTURA: "python-captura",
@@ -95,8 +98,9 @@ async function prepararCli(t) {
         assert.equal(url, "https://api.typesafe.ai/v1/systemone");
         const corpo = JSON.parse(init.body);
         assert.deepEqual(corpo.state, { pedido: FRASE });
+        const [{ canal }] = configuracao.fontes;
         assert.deepEqual(Object.keys(corpo.questions.comando.criteria), [
-          "aumentar_4", "diminuir_4", "mutar_4", "desmutar_4", "desfazer", "sem_comando", "duvida",
+          "aumentar_" + canal, "diminuir_" + canal, "mutar_" + canal, "desmutar_" + canal, "desfazer", "sem_comando", "duvida",
         ]);
         assert.doesNotMatch(init.body, /operador|Driver USB|mesa\.invalid/);
         return Response.json({ answers: { comando: { type: "choice", choice: escolha } }, model: "jev-latest", usage: {} });
@@ -263,4 +267,74 @@ test("CLI impede ajuste por escolha ambígua, fonte desconhecida ou teto excedid
     assert.equal(r.resultado.posterior, undefined);
     assert.deepEqual(r.etapas, ["carga", "captura", "transcricao", "jev", "encerramento"]);
   }
+});
+
+async function prepararComissionamentoVoz(t) {
+  const pasta = await mkdtemp(join(tmpdir(), "soundcraft-comissionar-voz-"));
+  t.after(() => rm(pasta, { recursive: true, force: true }));
+  const campo = "i.19.aux.9.value";
+  const mesa = criarMesaUiSimulada({ sobrescritas: { model: "ui24", firmware: "3.4.8318", [campo]: 0 }, eco: true });
+  t.after(() => mesa.close());
+  const cadastros = criarBancoJsonTeste(join(pasta, "cadastro.json"));
+  cadastros.conexaoMesa.salvar({
+    mesa: "mesa-topologia", endereco: "127.0.0.1:" + await mesa.listen(), adapter: "fork-fixado", revisao: 0,
+  });
+  const invocar = await prepararCli(t);
+  const argumentos = {
+    mesa: "mesa-topologia", "revisao-conexao": 1, canal: 20, aux: 10, firmware: "3.4.8318-ui24",
+    "autorizar-teste": true, "prazo-ms": 1000,
+  };
+  return {
+    mesa, campo,
+    rodar: ({ opcoes, ...demais } = {}) => invocar({
+      comandoCli: "comissionar-voz", escolha: "aumentar_20", cadastros, operadorLocal: "operador",
+      configuracao: {
+        ...config, fontes: [{ canal: 20, nomes: ["meu microfone"] }],
+        travas: { ...config.travas, passo: 1, passo_maximo: 1, teto: 1 },
+      },
+      ...demais, opcoes: { ...argumentos, ...opcoes },
+    }),
+  };
+}
+
+test("comissionar-voz usa a escolha aceita e observa ajuste e restauração por outra conexão", async (t) => {
+  const { mesa, campo, rodar } = await prepararComissionamentoVoz(t);
+  const { codigo, resultado, etapas } = await rodar();
+  assert.equal(codigo, 0, JSON.stringify(resultado));
+  assert.equal(resultado.estado, "comprovado");
+  assert.deepEqual(resultado.origem, { canal_microfone: 20, canal_usb: 30, aux_retorno: 10 });
+  assert.equal(resultado.inicial.observador.valor, 0);
+  assert.equal(resultado.ajuste.observador.valor, 0.01);
+  assert.equal(resultado.restauracao.observador.valor, 0);
+  assert.equal(mesa.ws.upgradeCount, 2);
+  assert.deepEqual(mesa.comandos, ["3:::SETD^" + campo + "^0.01", "3:::SETD^" + campo + "^0"]);
+  assert.deepEqual(etapas, ["carga", "captura", "transcricao", "jev", "encerramento"]);
+  assert.doesNotMatch(JSON.stringify(resultado), /violão|credencial-de-teste/);
+});
+
+test("comissionar-voz rejeita falta de autorização e revisão antiga antes da captura", async (t) => {
+  const { mesa, rodar } = await prepararComissionamentoVoz(t);
+  for (const [opcoes, motivo] of [
+    [{ "autorizar-teste": false }, "teste_nao_autorizado"],
+    [{ "revisao-conexao": 2 }, "conexao_ou_revisao_indisponivel"],
+    [{ "autorizar-local": false }, "consentimento_local_obrigatorio"],
+    [{ "autorizar-jev": false }, "provedor_nao_autorizado"],
+  ]) {
+    const { codigo, resultado, etapas } = await rodar({ opcoes });
+    assert.equal(codigo, 1);
+    assert.equal(resultado.motivo, motivo);
+    assert.deepEqual(etapas, []);
+  }
+  assert.equal(mesa.ws.upgradeCount, 0);
+  assert.deepEqual(mesa.comandos, []);
+});
+
+test("comissionar-voz mantém zero conexões quando o Jev escolhe outra intenção", async (t) => {
+  const { mesa, rodar } = await prepararComissionamentoVoz(t);
+  const { codigo, resultado, etapas } = await rodar({ escolha: "diminuir_20" });
+  assert.equal(codigo, 1);
+  assert.equal(resultado.motivo, "escolha_fora_do_comissionamento");
+  assert.equal(etapas.filter((etapa) => etapa === "jev").length, 1);
+  assert.equal(mesa.ws.upgradeCount, 0);
+  assert.deepEqual(mesa.comandos, []);
 });

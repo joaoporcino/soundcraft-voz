@@ -2,7 +2,7 @@
 nome: "Piloto de voz no retorno"
 resumo: "Piloto incremental: leitura e controle de envio, captura, transcrição e ajuste de retorno por voz; acionamento e supressão de fala são avaliados durante o piloto."
 status: "em_construcao"
-ultima_alteracao: "2026-12-18"
+ultima_alteracao: "2026-12-20"
 links_referencia: ["../../estado/README.md", "../../arquitetura.md", "../integracoes/adapters/soundcraft-ui.md", "../integracoes/adapters/parakeet.md", "../../referencias/soundcraft-ui-biblioteca-7.0.3.md", "../../referencias/Manual.pdf"]
 ---
 ## Situação atual
@@ -152,6 +152,14 @@ Exemplo para ensaiar “mais meu microfone no meu retorno” com o canal 20. O A
   "registro": { "guardar_texto": false }
 }
 ```
+
+#### Comissionamento de voz de um envio
+
+O comando de bancada `retorno comissionar-voz` reaproveita a captura, a transcrição Parakeet e a escolha tipada do teste supervisionado. Exige as mesmas autorizações de captura e envio ao Jev, mais a autorização da prova de comissionamento, com operador local, mesa cadastrada, revisão, firmware, canal e AUX explícitos.
+
+A configuração vincula uma pessoa à entrada de microfone, via USB e AUX. Para esta prova, o canal do microfone é a única fonte configurada. Seu canal e AUX coincidem com o alvo autorizado. O passo, o passo máximo e o teto valem um ponto. Só a escolha tipada `aumentar` dessa pessoa para esse canal encaminha a prova de ajuste 0 → 1 → 0. Silêncio, dúvida, ausência de comando, outra intenção ou outro alvo encerram sem conectar o controlador da mesa. A autorização não permanece após a invocação.
+
+A aplicação reusa o [comissionamento de envio](#comissionamento-de-nível-de-envio-no-t5) e exige observação independente do nível inicial, do efeito e da restauração. O resultado combina a origem da captura e a evidência da prova. Áudio e transcrição ficam em memória e ausentes da saída. O operador pode salvar o JSON da invocação como evidência de bancada. A invocação usa uma tentativa Jev e a autorização de custo acordada para aquela execução. Este recorte não concede capacidade ao controle regular.
 
 #### Histórico da invocação de voz
 
@@ -333,13 +341,89 @@ O ensaio automatizado `node --test test/interfaces/cli-controle-e2e.test.js` usa
 
 ### Verificação de capacidade com mesa simulada
 
-A composição `criarSessaoRetornoSoundcraftSimulada` aceita um endereço IPv4 de loopback `127.0.0.1:PORTA`. Usa o mesmo adapter Soundcraft e a mesma sessão de controle. Recebe por injeção uma fonte síncrona de declarações e um verificador de evidências. A rota com declarações fictícias é usada pelos testes por injeção, sem argumentos nem variáveis de ambiente para habilitá-la no executável. No executável, `controlar-retorno` continua oferecendo consulta e recusa a emissão com `recusado_antes_emissao` enquanto não houver fonte de capacidade para a mesa identificada na PU-01.
+A composição `criarSessaoRetornoSoundcraftSimulada` aceita um endereço IPv4 de loopback `127.0.0.1:PORTA`. Usa o mesmo adapter Soundcraft e a mesma sessão de controle. Recebe por injeção uma fonte síncrona de declarações e um verificador de evidências. A rota com declarações fictícias é usada pelos testes por injeção, sem argumentos nem variáveis de ambiente para habilitá-la no executável. No executável, `controlar-retorno` continua oferecendo consulta e recusa a escrita enquanto não houver fonte de capacidade para a mesa identificada na PU-01.
 
 A [resolução de capacidade](../integracoes/capacidade-mesa.md#consulta-estrutural-experimental) procura uma declaração única por endereço do simulador no escopo `simulacao`, recurso `envio:CANAL:AUX` (índices iniciados em 1), operação `nivel_envio` de escrita e contexto `{adapter: "soundcraft-ui-fork", geracao}`. Na consulta da simulação, a referência da mesa usa `tipo: "modelo.equipamento_mesa"` e o endereço como ID. A geração é a da conexão ativa. A fonte é consultada de novo nas verificações antes do setter e imediatamente antes do envio do frame.
 
 Na sessão de controle, as fontes de topologia e envio usam a mesma sequência crescente de gerações e guardam somente a maior aceita. Ids antigos não voltam a ser atuais após uma reconexão. Fontes com geradores arbitrários preservam a detecção por histórico.
 
-A escrita simulada exige avaliação `candidata` e restrições fechadas `{unidade: "linear", minimo, maximo}`, com limites inclusivos finitos dentro de 0 a 1 e o valor desejado dentro da faixa. Capacidade ausente, ambígua, incompatível, desconhecida, sem evidência aceita ou com restrição ausente impede a emissão e mantém `recusado_antes_emissao`. A leitura continua sujeita à geração, à topologia e ao nível observado. As travas e o acompanhamento do efeito continuam aplicáveis ao ajuste e ao desfazer.
+A escrita simulada exige avaliação `candidata` e restrições fechadas `{unidade: "linear", minimo, maximo}`, com limites inclusivos finitos dentro de 0 a 1 e o valor desejado dentro da faixa. Quando a verificação de capacidade impede a emissão, o ajuste ou a restauração retorna `estado: "recusado_antes_emissao"` e `motivo: "capacidade_nao_confirmada"`. A regra também vale no executável supervisionado com capacidade ausente. A leitura continua sujeita à geração, à topologia e ao nível observado. As travas e o acompanhamento do efeito continuam aplicáveis ao ajuste e ao desfazer.
+
+### Comissionamento de nível de envio no T5
+
+`soundcraft retorno comissionar-envio --mesa ID --revisao-conexao N --canal N --aux N --firmware VERSAO --autorizar-teste true [--prazo-ms N] [--json]` executa uma prova pontual para a Ui24R. A declaração operacional de capacidade continua separada. O comando só aceita a conexão cadastrada na revisão informada, com `fork-fixado`. Exige o operador local da CLI e a confirmação explícita por invocação. A confirmação declara autorização para uma tentativa de 0 a 1 ponto e uma restauração a 0 no par escolhido, em canal e AUX livres. O firmware esperado vem da tela de identificação conferida pelo operador.
+
+A prova usa duas conexões distintas. A sessão de controle e a sessão de observação devem validar o escopo e ler nível linear 0 antes do ajuste. A prova admite somente 0 e 0,01 em escala linear no par selecionado. Modelo e firmware recebidos na geração de cada conexão devem corresponder à Ui24R e à versão informada. O relatório registra separadamente a identidade declarada e os campos recebidos. Modelo `ui24` ou `ui24r` identifica a Ui24R. Para comparar a versão, o sufixo `-ui24` da tela pode estar ausente na mensagem da mesa. Modelo ou firmware ausente, inválido ou divergente impede a escrita. A informação do operador define o contexto esperado e não substitui a identificação recebida em cada conexão.
+
+A emissão verifica novamente a conexão cadastrada, as duas gerações e a identidade disponível. Cada escrita segue a proteção do setter e do quadro esperado. Com ajuste observado pelo controlador, a outra conexão verifica 0,01 em revisão posterior à inicial. A restauração é tentada uma vez se o controlador ainda confirmar a mesma revisão do ajuste e nível 0,01, inclusive quando a outra conexão não confirmou o efeito ou o operador interrompeu a espera. Uma escrita com resultado desconhecido exige conferência manual e restauração se aplicável, sem nova emissão automática.
+
+A CLI retorna `comprovado` e código 0 somente se o ajuste e a restauração forem observados pelo controlador e pela outra conexão, nas gerações iniciais, e ambos os encerramentos forem confirmados. Resultado interrompido ou incerto retorna código 1, registra até onde as duas conexões observaram e indica quando conferir e restaurar manualmente. A evidência resultante pode ser revisada para compor uma declaração de capacidade. O teste não altera o cadastro nem habilita a escrita em `controlar-retorno`. O caminho normal mantém a recusa até integrar uma fonte de capacidade aprovada.
+
+```json
+{
+  "formato": "soundcraft.entidade.v1",
+  "id": "modelo.evidencia_comissionamento_envio",
+  "estado": "proposto",
+  "fonte": "src/aplicacao/casos-de-uso/mesa/comissionar-envio.js",
+  "campos": [
+    {
+      "nome": "estado",
+      "tipo": "enum",
+      "restricoes": "Obrigatório. comprovado, recusado ou inconclusivo."
+    },
+    {
+      "nome": "motivo",
+      "tipo": "texto",
+      "restricoes": "Presente em recusa ou resultado inconclusivo. Identifica a condição que impediu a prova."
+    },
+    {
+      "nome": "alvo",
+      "tipo": "objeto",
+      "restricoes": "Presente quando a sessão foi criada. Contém mesa do cadastro, revisao da conexão e índices inteiros canal e aux iniciados em 1."
+    },
+    {
+      "nome": "adapter",
+      "tipo": "texto",
+      "restricoes": "Presente quando a sessão foi criada. fork-fixado."
+    },
+    {
+      "nome": "firmware_declarado",
+      "tipo": "texto",
+      "restricoes": "Presente quando a sessão foi criada. Versão conferida pelo operador na tela da Ui24R."
+    },
+    {
+      "nome": "identidade_observada",
+      "tipo": "objeto",
+      "restricoes": "Presente após a espera inicial. Campos controle e observador registram modelo e firmware recebidos na geração ou ausência do dado."
+    },
+    {
+      "nome": "inicial",
+      "tipo": "objeto",
+      "restricoes": "Presente após a espera inicial. controle e observador contêm valor linear, geracao e revisao de cada observação ou nulo."
+    },
+    {
+      "nome": "ajuste",
+      "tipo": "objeto",
+      "restricoes": "Presente quando o controlador responde ao ajuste. controle contém estado e revisão ou motivo conforme a resposta. observador contém a observação independente ou nulo quando a consulta foi tentada."
+    },
+    {
+      "nome": "restauracao",
+      "tipo": "objeto",
+      "restricoes": "Presente quando o controlador responde à restauração. Estrutura de ajuste."
+    },
+    {
+      "nome": "recuperacao",
+      "tipo": "enum",
+      "restricoes": "Presente se for preciso verificar o estado e restaurar manualmente conforme o resultado. verificar_e_restaurar_manualmente."
+    },
+    {
+      "nome": "encerramento",
+      "tipo": "objeto",
+      "restricoes": "Presente quando a sessão foi criada. controle e observador informam confirmado ou incerto."
+    }
+  ]
+}
+```
 
 ## Testes na igreja
 

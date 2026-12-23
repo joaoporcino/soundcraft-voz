@@ -2,7 +2,7 @@
 nome: "Suas pendências"
 resumo: "Ações e decisões que dependem do usuário, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-19"
+ultima_alteracao: "2026-12-20"
 links_referencia: ["estado/estado.json","plano-de-execucao.md"]
 ---
 
@@ -14,17 +14,17 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 ### Decisões
 
-- [ ] **PU-04 — Configurar Jev para uso real.** Autenticação Bearer e jev-1.14.0 já foram observados em duas chamadas reais via jev-latest. O usuário confirmou a retenção zero em 09/12/2026 e definiu R$ 25 por mês. Falta estabelecer controle do gasto recorrente da organização e autorizar a bateria rotulada de frases fictícias com teto por execução. _Bloqueia:_ HARNESS-AVALIACAO, JEV-CHOICE-ACOES, JEV-TRANSPORTE, LLM-PORTA, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, RETORNO-TEXTO-ACL
+- [ ] **PU-04 — Configurar Jev para uso real.** Autenticação Bearer e jev-1.14.0 já foram observados em duas chamadas reais via jev-latest. O usuário confirmou a retenção zero em 09/12/2026 e definiu R$ 25 por mês. Falta estabelecer controle do gasto recorrente da organização e autorizar a bateria rotulada de frases fictícias com teto por execução. _Bloqueia:_ HARNESS-AVALIACAO, JEV-CHOICE-ACOES, JEV-TRANSPORTE, LLM-PORTA, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, PILOTO-VOZ-CLI, RETORNO-TEXTO-ACL
 
 ### Testes físicos
 
-- [ ] **PU-01 — Disponibilizar mesa e computador para testes físicos.** Disponibilizar a Ui24R e o computador em rede, fora de apresentação, em canal apropriado, e acompanhar cada teste: modelo e firmware, alvo e valor combinados previamente, leitura inicial e restauração observada por outra conexão. _Bloqueia:_ APP-COMPOSICAO, BANCO-LOCAL-ARQUIVO, DOMINIO-ENVIO, EXECUTOR-MUTE-ENVIO, INTERFACE-CLI, INTERFACE-DISPATCH, MESA-CAPACIDADE, MESA-CONEXAO-CADASTRO, MESA-MUTE-CONTRIBUICOES, MESA-PATCH-CADASTRO, PILOTO-INTERPRETADOR, SOUNDCRAFT-DIAGNOSTICO-LEITURA, SOUNDCRAFT-FADER-CANAL, SOUNDCRAFT-FADER-ENVIO, SOUNDCRAFT-MUTE-CANAL, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-PONTOS-ENVIO
+- [ ] **PU-01 — Disponibilizar mesa e computador para testes físicos.** Disponibilizar a Ui24R e o computador em rede, fora de apresentação, em canal apropriado, e acompanhar cada teste: modelo e firmware, alvo e valor combinados previamente, leitura inicial e restauração observada por outra conexão. _Bloqueia:_ APP-COMPOSICAO, BANCO-LOCAL-ARQUIVO, DOMINIO-ENVIO, EXECUTOR-MUTE-ENVIO, INTERFACE-CLI, INTERFACE-DISPATCH, MESA-CAPACIDADE, MESA-CONEXAO-CADASTRO, MESA-MUTE-CONTRIBUICOES, MESA-PATCH-CADASTRO, PILOTO-INTERPRETADOR, PILOTO-VOZ-CLI, SOUNDCRAFT-DIAGNOSTICO-LEITURA, SOUNDCRAFT-FADER-CANAL, SOUNDCRAFT-FADER-ENVIO, SOUNDCRAFT-MUTE-CANAL, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-PONTOS-ENVIO
 - [ ] **PU-09 — Pan de envio em AUX estéreo.** Com a mesa e o operador, escolher canal e saídas sem uso, comparar o pan do AUX com o da master, observar os dois lados e restaurar os estados. _Bloqueia:_ SOUNDCRAFT-PAN
 - [ ] **PU-10 — Vínculos estéreo de entrada e saída.** Em momento controlado, verificar quais parâmetros dos vínculos são compartilhados e o que ocorre ao desvincular, registrando configuração inicial e final. _Bloqueia:_ INTERFACE-DISPATCH, SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA
 - [ ] **PU-11 — Presets, recall, patch e matriz.** Antes de qualquer ensaio, escolher operação, alvo e valores com o operador e preparar recuperação proporcional ao efeito. _Bloqueia:_ CADASTRO-EVENTOS, SOUNDCRAFT-FX-PATCH-MATRIZ
 - [ ] **PU-12 — Escala do fader.** Conferir com o técnico a conversão provisória de 0 a 100, o limite de -60 a 0 dB e os ajustes absolutos e relativos em canal apropriado. _Bloqueia:_ INTERFACE-DISPATCH, PILOTO-INTERPRETADOR, PILOTO-TRAVAS, SOUNDCRAFT-FADER-CANAL, SOUNDCRAFT-FADER-ENVIO
 - [ ] **PU-17 — Viabilidade da captura e da supressão de fala.** T1 e T3 foram confirmados pelo operador e T2 mediu entrada 19 → USB 29 e entrada 20 → USB 30. Confirmar se essas são as entradas de microfone do piloto (PU-21) e mapear por ASIO as demais vias que o piloto usar, se houver. _Bloqueia:_ PILOTO-CAPTURA-PEDAL, PILOTO-DIAG-USB, PILOTO-MUTE-FALA, TRANSCRICAO-MOTOR-REAL, TRANSCRICAO-PORTA
-- [ ] **PU-19 — Teste de controle pela CLI.** Com a fatia de controle pronta, combinar T5, T6 e T10, incluindo alvos e valores e restauração observada. _Bloqueia:_ APP-COMPOSICAO, INTERFACE-CLI, INTERFACE-DISPATCH, PILOTO-TRAVAS, SOUNDCRAFT-FADER-ENVIO
+- [ ] **PU-19 — Teste de controle pela CLI.** Com a fatia de controle pronta, combinar T5, T6 e T10, incluindo alvos e valores e restauração observada. _Bloqueia:_ APP-COMPOSICAO, INTERFACE-CLI, INTERFACE-DISPATCH, MESA-CAPACIDADE, PILOTO-TRAVAS, PILOTO-VOZ-CLI, SOUNDCRAFT-FADER-ENVIO
 - [ ] **PU-20 — Avaliação de voz no ensaio.** Alinhar protocolo e critérios de T8 e combinar T8 e T12 com o fluxo de voz pronto. Se a solução com mute e watchdog for adotada, revisar e combinar também T4 e T11. _Bloqueia:_ PILOTO-AVALIACAO-ENSAIO, PILOTO-MUTE-FALA, SOUNDCRAFT-MUTE-CANAL, SOUNDCRAFT-MUTE-ENVIO-ADAPTER
 
 ### Acesso
@@ -35,7 +35,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 - [ ] **PU-02 — Microfone master, dirigente e caminho de voz.** Informar as entradas do microfone master e do dirigente, quem pode mudar entre passagem e culto, e acompanhar a conferência microfone, mesa, driver e canal. _Bloqueia:_ CAPTURA-AUDIO, TRANSCRICAO-MOTOR-REAL, TRANSCRICAO-PORTA, VOZ-ORIGEM
 - [ ] **PU-06 — Credenciais e dados iniciais do instalador.** Definir entradas e tratamento seguro de credenciais do instalador e dados iniciais comprovados por modelo; banco novo vazio, sem migração automática. _Bloqueia:_ ACL-CONCESSOES, INSTALADOR
-- [ ] **PU-21 — Músicos, retornos e fontes do piloto.** O usuário informou que dois músicos já estão cadastrados em JSON. Identificar a fonte exata da configuração do piloto e conferir os vínculos pessoa–microfone–AUX, fontes permitidas e teto de nível. O cadastro local de instalação encontrado ainda não tem a estrutura validada da configuração do piloto. _Bloqueia:_ ACL-CONCESSOES, CADASTRO-INSTALACAO-JSON, ESCOLHA-RETORNO-LOCAL, PILOTO-CONFIG, PILOTO-DIAG-USB, TRANSCRICAO-MOTOR-REAL, TRANSCRICAO-PORTA
+- [ ] **PU-21 — Músicos, retornos e fontes do piloto.** O usuário informou que dois músicos já estão cadastrados em JSON. Identificar a fonte exata da configuração do piloto e conferir os vínculos pessoa–microfone–AUX, fontes permitidas e teto de nível. O cadastro local de instalação encontrado ainda não tem a estrutura validada da configuração do piloto. _Bloqueia:_ ACL-CONCESSOES, CADASTRO-INSTALACAO-JSON, ESCOLHA-RETORNO-LOCAL, PILOTO-CONFIG, PILOTO-DIAG-USB, PILOTO-VOZ-CLI, TRANSCRICAO-MOTOR-REAL, TRANSCRICAO-PORTA
 
 ## Resolvidas
 
@@ -51,3 +51,4 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 - [x] **PU-23 — Quem administra as concessões e como recuperar o acesso.** Em 12/12/2026, o usuário confirmou operador administrador do evento atual, proteção das permissões administrativas e recuperação reservada ao instalador.
 - [x] **PU-24 — Identidade e remoção no cadastro inicial de etapas.** O usuário aprovou o cadastro inicial em 12/12/2026. Em 13/12/2026, confirmou que o cadastro de etapas usa a autoridade administrativa local da CLI, inclusive com a escala do evento vazia. A ativação segue a PU-08.
 - [x] **PU-25 — Adapter único de cadastro da CLI.** Em 13/12/2026, o usuário escolheu um único adapter sobre o JSON atual da instalação para todos os cadastros da CLI e a ACL.
+- [x] **PU-26 — Fonte de capacidade de escrita para o T5.** Em 20/12/2026, o usuário aprovou preparar o comissionamento pela CLI. A prova física do ajuste, da restauração e da capacidade continua em PU-19 e PU-01.
