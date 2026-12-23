@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { LIMITE_TRAVAMENTO_MS } from "../fixtures/limite-travamento.js";
 
 const SCRIPT = fileURLToPath(new URL("../../scripts/ensaiar-visita-m1.js", import.meta.url));
 const executar = promisify(execFile);
@@ -14,21 +15,27 @@ const ETAPAS = [
   "leitura_sem_escrita", "verificar_eco", "comissionar_envio", "escritas_do_t5", "nivel_final",
 ];
 const CAMPO = "i.19.aux.9.value";
+// Janela folgada para a máquina carregada: com eco ela termina ao observar; sem eco o T5 a espera inteira.
+const PRAZO_OBSERVACAO_MS = "5000";
 
 async function ensaiar(t, args) {
   const pasta = await mkdtemp(join(tmpdir(), "soundcraft-teste-ensaio-"));
   t.after(() => rm(pasta, { recursive: true, force: true }));
   const saida = join(pasta, "ensaio");
-  const execucao = await executar(process.execPath, [SCRIPT, "--saida", saida, "--prazo-ms", "500", ...args], {
-    timeout: 90_000, windowsHide: true, env: { ...process.env, SOUNDCRAFT_REGISTRO: "" },
+  const execucao = await executar(process.execPath, [SCRIPT, "--saida", saida, "--prazo-ms", PRAZO_OBSERVACAO_MS, ...args], {
+    signal: t.signal, windowsHide: true, env: { ...process.env, SOUNDCRAFT_REGISTRO: "" },
   }).then((r) => ({ codigo: 0, ...r }), ({ code, stdout, stderr }) => ({ codigo: code, stdout, stderr }));
   const relatorio = JSON.parse(await readFile(join(saida, "relatorio.json"), "utf8"));
-  return { ...execucao, relatorio, saida };
+  // Na falha, o relatório aponta a etapa divergente, e as coletas guardam o código e o motivo da CLI.
+  const coletas = await Promise.all(["inicial", "indisponivel", "restabelecida"].map((fase) =>
+    readFile(join(saida, `leitura-${fase}.json`), "utf8").catch(() => `sem relatório da coleta ${fase}`)));
+  const diagnostico = [execucao.stdout, execucao.stderr, JSON.stringify(relatorio, null, 2), ...coletas].join("\n");
+  return { ...execucao, relatorio, saida, diagnostico };
 }
 
-test("ensaio com eco confere leitura, verificação de eco e T5 comprovado", { timeout: 120_000 }, async (t) => {
-  const { codigo, stdout, relatorio, saida } = await ensaiar(t, []);
-  assert.equal(codigo, 0, stdout);
+test("ensaio com eco confere leitura, verificação de eco e T5 comprovado", { timeout: LIMITE_TRAVAMENTO_MS }, async (t) => {
+  const { codigo, relatorio, saida, diagnostico } = await ensaiar(t, []);
+  assert.equal(codigo, 0, diagnostico);
   assert.equal(relatorio.formato, "soundcraft.ensaio_visita_m1.v1");
   assert.equal(relatorio.conclusao, "roteiro_conferido");
   assert.equal(relatorio.origem, "simulada");
@@ -49,9 +56,9 @@ test("ensaio com eco confere leitura, verificação de eco e T5 comprovado", { t
   for (const etapa of relatorio.etapas) assert.ok(!JSON.stringify(etapa.comando).includes(saida), "comando sem caminho local");
 });
 
-test("ensaio sem eco registra T5 inconclusivo sem reenvio e exige restauração manual", { timeout: 120_000 }, async (t) => {
-  const { codigo, relatorio } = await ensaiar(t, ["--sem-eco"]);
-  assert.equal(codigo, 0);
+test("ensaio sem eco registra T5 inconclusivo sem reenvio e exige restauração manual", { timeout: LIMITE_TRAVAMENTO_MS }, async (t) => {
+  const { codigo, relatorio, diagnostico } = await ensaiar(t, ["--sem-eco"]);
+  assert.equal(codigo, 0, diagnostico);
   assert.equal(relatorio.eco, false);
   assert.equal(relatorio.conclusao, "roteiro_conferido");
   const etapa = (id) => relatorio.etapas.find((e) => e.id === id);

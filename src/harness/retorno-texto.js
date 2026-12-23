@@ -36,13 +36,13 @@ export function montarContextoRetornoTexto({ fontes, revisao, operacoes, texto, 
 }
 
 export function validarPropostaRetornoTexto({ pedido, catalogo, contexto, opcoes }, acoes) {
-  if (acoes.some(({ fonte }) => !opcoes.has(fonte))) return null;
+  if (acoes.some(({ parametros }) => !opcoes.has(parametros.fonte))) return null;
   const resultado = {
     versao: pedido.versao, pedido_id: pedido.pedido_id, retrato_id: pedido.retrato_id,
     catalogo_versao: pedido.catalogo_versao, tipo: "proposta", esclarecimento: null, erro: null,
-    acoes: acoes.map(({ operacao_id, fonte, nivel }, indice) => ({
+    acoes: acoes.map(({ operacao_id, parametros }, indice) => ({
       posicao: indice + 1, operacao_id, trecho: pedido.texto,
-      parametros: { fonte: opcoes.get(fonte).ref, nivel },
+      parametros: { ...parametros, fonte: opcoes.get(parametros.fonte).ref },
     })),
   };
   const preflight = preflightLoteProposto({ pedido, catalogo, contexto, resultado });
