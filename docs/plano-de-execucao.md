@@ -16,7 +16,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | M1 | 31 | 25 | 5 | 0 | 25 | 1 | 0/6 |
 | M2 | 12 | 12 | 2 | 0 | 9 | 6 | 3/5 |
-| M3 | 11 | 11 | 0 | 0 | 7 | 0 | 0/5 |
+| M3 | 11 | 11 | 0 | 0 | 9 | 0 | 0/5 |
 | M4 | 2 | 1 | 0 | 0 | 1 | 0 | 0/4 |
 
 Implementada indica nível simulado ou superior. As colunas se sobrepõem. O aceite exige revisão das evidências de cada critério.

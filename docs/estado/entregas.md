@@ -855,16 +855,21 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** simulado / pausado
 - **Depende de:** HARNESS-SEMANTICA
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/arquitetura.md](../arquitetura.md)
-- **Código:** [src/aplicacao/avaliar-interpretacao.js](../../src/aplicacao/avaliar-interpretacao.js)
-- **Testes:** [test/aplicacao/avaliar-interpretacao.test.js](../../test/aplicacao/avaliar-interpretacao.test.js), [test/fixtures/interpretacao-rotulada.js](../../test/fixtures/interpretacao-rotulada.js)
+- **Código:** [src/aplicacao/avaliar-interpretacao.js](../../src/aplicacao/avaliar-interpretacao.js), [src/harness/avaliar-lotes-propostos.js](../../src/harness/avaliar-lotes-propostos.js)
+- **Testes:** [test/aplicacao/avaliar-interpretacao.test.js](../../test/aplicacao/avaliar-interpretacao.test.js), [test/fixtures/interpretacao-rotulada.js](../../test/fixtures/interpretacao-rotulada.js), [test/harness/avaliar-lotes-propostos.test.js](../../test/harness/avaliar-lotes-propostos.test.js), [test/fixtures/lotes-propostos-rotulados.js](../../test/fixtures/lotes-propostos-rotulados.js)
+- **Critérios rastreados:** [FRASES-ROTULADAS](../especificacoes/harness-interpretacao.md#avalia%C3%A7%C3%A3o-local-de-interpreta%C3%A7%C3%A3o-com-frases-rotuladas), [LOTES-DECISAO-ESPERADA](../especificacoes/harness-interpretacao.md#avalia%C3%A7%C3%A3o-local-de-lotes-propostos), [LOTES-MEDIDAS-SOBRE-A-INTENCAO](../especificacoes/harness-interpretacao.md#avalia%C3%A7%C3%A3o-local-de-lotes-propostos), [LOTES-PROVEDOR-ISOLADO](../especificacoes/harness-interpretacao.md#avalia%C3%A7%C3%A3o-local-de-lotes-propostos)
 - **Evidências:**
   - 2026-12-09 — teste_local: Avaliador de frases rotuladas com intérprete injetado: mede omissões, ações indevidas, duplicações, ordem, falsos positivos, respostas inválidas e latência; corpus de 14 frases em 11 categorias e 7 testes, inclusive um intérprete ingênuo que o avaliador reprova
+  - 2026-12-23 — teste_local: 29 cenários fictícios de lote proposto contra preflight e semântica com provedor simulado e catálogo da aplicação: nenhuma divergência do esperado; 22 acertos, 4 falsos positivos (todos fora do alcance da validação local) e 20 recusas, 3 delas de lote correto por retrato trocado, parcial ou voz sem origem (`test/harness/avaliar-lotes-propostos.test.js`)
 - **Limitações:**
   - Corpus fictício; sem frases reais do piloto
   - Limiar de aceite, teto da bateria e avaliação por versão ainda por definir
   - Mede estrutura da proposta, não a qualidade geral do modelo
-- **Critério de promoção:** CI verde em Windows e Linux e avaliação com o Jev após a configuração da conta e a autorização da bateria (PU-04)
-- **Próximo passo:** Definir limiares e o corpus real do piloto e ligar ao adapter Jev após a liberação da conta e da bateria (PU-04)
+  - Os lotes são escritos à mão; nenhuma resposta de modelo foi medida
+  - Preflight e semântica aceitam homônimo escolhido, negação ignorada, valores trocados e encerramento prematuro
+  - Não passa pelo loop, pela porta de interpretação nem pela fila; o catálogo atual não tem parâmetro enum
+- **Critério de promoção:** CI verde em Windows e Linux no commit desta mudança, limiares de aceite definidos e avaliação com o Jev após a configuração da conta e a autorização da bateria (PU-04)
+- **Próximo passo:** Conferir o CI; depois definir limiares e o corpus real do piloto e ligar ao adapter Jev após a liberação da conta e da bateria (PU-04)
 
 ### HARNESS-FILA
 
