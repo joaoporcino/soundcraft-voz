@@ -31,14 +31,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [SOUNDCRAFT-ESCOPO-ENVIO](#soundcraft-escopo-envio) | Resolução do conjunto de envios afetados por vínculos | ci | proximo |
 | [SOUNDCRAFT-FADER-CANAL](#soundcraft-fader-canal) | Fader principal de canal pelo adapter | ci | bloqueado |
 | [SOUNDCRAFT-FADER-ENVIO](#soundcraft-fader-envio) | Fader absoluto de envio AUX pelo adapter | ci | proximo |
-| [SOUNDCRAFT-FORK-EMPACOTAMENTO](#soundcraft-fork-empacotamento) | Fork fixado da biblioteca Soundcraft | ci | concluido |
+| [SOUNDCRAFT-FORK-EMPACOTAMENTO](#soundcraft-fork-empacotamento) | Fork fixado da biblioteca Soundcraft | simulado | pausado |
 | [SOUNDCRAFT-FX-PATCH-MATRIZ](#soundcraft-fx-patch-matriz) | Efeitos, roteamento físico e AUX como matriz | proposto | pausado |
 | [SOUNDCRAFT-MUTE-CANAL](#soundcraft-mute-canal) | Mute de canal pelo adapter | ci | pausado |
 | [SOUNDCRAFT-MUTE-ENVIO-ADAPTER](#soundcraft-mute-envio-adapter) | Adapter de mute de envio AUX | proposto | pausado |
 | [SOUNDCRAFT-OBSERVACOES](#soundcraft-observacoes) | Observação de mute e fader recebidos com geração de conexão | fisico | proximo |
 | [SOUNDCRAFT-PAN](#soundcraft-pan) | Pan de canal e de envio AUX | proposto | pausado |
 | [SOUNDCRAFT-PONTOS-ENVIO](#soundcraft-pontos-envio) | Pré/pós-fader e pré/pós-processamento de envio AUX | ci | pausado |
-| [SOUNDCRAFT-PROCESSAMENTOS](#soundcraft-processamentos) | EQ, filtros, gate e compressor | simulado | pausado |
+| [SOUNDCRAFT-PROCESSAMENTOS](#soundcraft-processamentos) | EQ, filtros, gate, compressor e demais processamentos | simulado | pausado |
 | [SOUNDCRAFT-TOPOLOGIA](#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | ci | pausado |
 
 ### Área acesso
@@ -441,9 +441,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### SOUNDCRAFT-FORK-EMPACOTAMENTO
 
 - **Título:** Fork fixado da biblioteca Soundcraft
-- **Nível/andamento:** ci / concluido
+- **Nível/andamento:** simulado / pausado
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
-- **Código:** [vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-4eef44e.tgz](../../vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-4eef44e.tgz)
+- **Código:** [vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-b644662.tgz](../../vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-b644662.tgz)
 - **Testes:** [test/integracoes/adapters/soundcraft-ui-fork-fixado.test.js](../../test/integracoes/adapters/soundcraft-ui-fork-fixado.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js), [test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js](../../test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js)
 - **Critérios rastreados:** [INTEGRIDADE-E-VERSAO-DO-FORK](../especificacoes/integracoes/adapters/soundcraft-ui.md#decis%C3%A3o-e-limites), [CANCELAMENTO-DO-FORK-FIXADO](../especificacoes/integracoes/adapters/soundcraft-ui.md#contrato-de-cancelamento-no-fork)
 - **Evidências:**
@@ -455,13 +455,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-11 — documental: O lockfile do fork no commit 2943073 declara RxJS 7.8.2 Apache-2.0, tslib 2.8.1 0BSD e licenças de Nx, Vite e plugins do pacote. A entrada union no lockfile não tem licença declarada. A configuração de build externaliza RxJS. ([https://github.com/joaoporcino/soundcraft-voz/blob/04f14ca1a53919d8f610cc2684552474a7dbf71b/vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz](https://github.com/joaoporcino/soundcraft-voz/blob/04f14ca1a53919d8f610cc2684552474a7dbf71b/vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz))
   - 2026-12-11 — teste_local: Exportação limpa do commit 2943073, com Node 24.21.0 e npm 12.1.0, instalou do cache com npm ci --offline --ignore-scripts, compilou mixer-connection com Nx sem cache e empacotou com npm pack --offline --ignore-scripts. O SHA-256 0520de191b0d88a8e0caf12c906a9c5dc28b91f1366b90325aaabbac082932d2 e os arquivos coincidiram com o tarball versionado. ([https://github.com/joaoporcino/soundcraft-voz/blob/04f14ca1a53919d8f610cc2684552474a7dbf71b/vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz](https://github.com/joaoporcino/soundcraft-voz/blob/04f14ca1a53919d8f610cc2684552474a7dbf71b/vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz))
   - 2026-12-11 — documental: O tarball reproduzido entrega os bundles, declarações, manifesto, README e licença MIT. RxJS é declarado como peer externo. O arquivo LICENSE da instalação offline de union 0.5.0 contém a licença MIT, ausente nos metadados do lockfile. ([https://github.com/joaoporcino/soundcraft-voz/blob/04f14ca1a53919d8f610cc2684552474a7dbf71b/vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz](https://github.com/joaoporcino/soundcraft-voz/blob/04f14ca1a53919d8f610cc2684552474a7dbf71b/vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-2943073.tgz))
-  - 2026-12-17 — documental: Tarball 7.1.0 gerado do merge 4eef44e8d851d43626a640fae6c80af4ee4bfc44, com SHA-256 f592daa2427f3a59f7f2b6858bd267bbe182940cdebae483ad37fc916f19fa7e. O inventário de 65 caminhos coincidiu com o pacote anterior. Licença MIT, manifesto, bundles, tipos e peer RxJS conferidos no arquivo. (`vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-4eef44e.tgz`)
+  - 2026-12-17 — documental: Tarball 7.1.0 gerado do merge 4eef44e8d851d43626a640fae6c80af4ee4bfc44, com SHA-256 f592daa2427f3a59f7f2b6858bd267bbe182940cdebae483ad37fc916f19fa7e. O inventário de 65 caminhos coincidiu com o pacote anterior. Licença MIT, manifesto, bundles, tipos e peer RxJS conferidos no arquivo. ([https://github.com/joaoporcino/soundcraft-voz/blob/ed84ab6/vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-4eef44e.tgz](https://github.com/joaoporcino/soundcraft-voz/blob/ed84ab6/vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-4eef44e.tgz))
   - 2026-12-17 — teste_local: Em checkout limpo, o cenário de cancelamento falhou com o tarball anterior e passou com o novo. npm ci instalou bundles, tipos e licença idênticos aos do tarball. A porta do Soundcraft confirmou AbortError, close nativo e a ordem de estados em loopback. Os 10 testes focados passaram. (`test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js`)
   - 2026-12-18 — ci: O tarball do fork 4eef44e conferiu em SHA-256, integridade do lock, licença MIT e peer RxJS. O CI do fork de origem passou e o consumidor instalou pelo lock e passou em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50306991252/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50306991252/attempts/1)) · revisão `690372de0c7e80b366b8887f0895e84d60a134a9`
+  - 2026-12-23 — teste_local: Tarball 7.1.0 do commit b6446629d2436b802a0d26c5f36eed8dc2ba0849 (branch feat/gate-dinamica-deesser), SHA-256 2b1ac0b98c1ab8b25b50a6ae1023f9586014bee06641b79fbfc673074b5a4e5a, gerado com Node 24.21.0 e npm 12.1.0. Licença MIT e peer RxJS conferidos. Suíte dos adapters, e2e da mesa e simulador passaram com o novo pacote, sem mesa física. (`test/integracoes/adapters/soundcraft-ui-fork-fixado.test.js`)
 - **Limitações:**
   - Distribuição por tarball local fixado. O fluxo de diagnóstico conserva o pacote 7.0.3.
+  - O commit b644662 vem de branch do fork sem integração na main e sem CI do fork registrado. O CI do consumidor anterior cobre o pacote 4eef44e, não o atual.
 - **Critério de promoção:** Conferir proveniência, licença, integridade e instalação pelo lock e aprovar o CI Windows e Ubuntu com o tarball da revisão candidata.
-- **Próximo passo:** Em nova atualização do fork, repetir a conferência de proveniência, integridade e CI no consumidor.
+- **Próximo passo:** Aprovar o CI Windows e Ubuntu do consumidor com o pacote b644662 e registrar o CI do fork para a origem.
 
 ### SOUNDCRAFT-FX-PATCH-MATRIZ
 
@@ -559,20 +561,22 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 ### SOUNDCRAFT-PROCESSAMENTOS
 
-- **Título:** EQ, filtros, gate e compressor
+- **Título:** EQ, filtros, gate, compressor e demais processamentos
 - **Nível/andamento:** simulado / pausado
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/dominio/mesa/processamentos/equalizador.md](../especificacoes/dominio/mesa/processamentos/equalizador.md), [docs/especificacoes/dominio/mesa/processamentos/gate.md](../especificacoes/dominio/mesa/processamentos/gate.md), [docs/especificacoes/dominio/mesa/processamentos/compressor.md](../especificacoes/dominio/mesa/processamentos/compressor.md)
-- **Código:** [src/integracoes/adapters/soundcraft-ui-processamentos.js](../../src/integracoes/adapters/soundcraft-ui-processamentos.js)
-- **Testes:** [test/integracoes/adapters/soundcraft-ui-processamentos.test.js](../../test/integracoes/adapters/soundcraft-ui-processamentos.test.js)
-- **Critérios rastreados:** [CONVERSAO-EQ-FILTROS](../especificacoes/integracoes/adapters/soundcraft-ui.md#equalizador-param%C3%A9trico-e-filtros), [RECUSA-CONVERSAO](../especificacoes/integracoes/adapters/soundcraft-ui.md#convers%C3%A3o-para-valor-normalizado)
+- **Código:** [src/integracoes/adapters/soundcraft-ui-processamentos.js](../../src/integracoes/adapters/soundcraft-ui-processamentos.js), [src/integracoes/adapters/soundcraft-ui-processamento-escrita.js](../../src/integracoes/adapters/soundcraft-ui-processamento-escrita.js)
+- **Testes:** [test/integracoes/adapters/soundcraft-ui-processamentos.test.js](../../test/integracoes/adapters/soundcraft-ui-processamentos.test.js), [test/integracoes/adapters/soundcraft-ui-processamento-escrita.test.js](../../test/integracoes/adapters/soundcraft-ui-processamento-escrita.test.js)
+- **Critérios rastreados:** [CONVERSAO-EQ-FILTROS](../especificacoes/integracoes/adapters/soundcraft-ui.md#equalizador-param%C3%A9trico-e-filtros), [RECUSA-CONVERSAO](../especificacoes/integracoes/adapters/soundcraft-ui.md#convers%C3%A3o-para-valor-normalizado), [CONVERSAO-PROCESSAMENTOS](../especificacoes/integracoes/adapters/soundcraft-ui.md#gate), [ESCRITA-PROCESSAMENTO-DESTINO-E-VALOR](../especificacoes/integracoes/adapters/soundcraft-ui.md#escrita-de-processamento), [ESCRITA-PROCESSAMENTO-RECUSA](../especificacoes/integracoes/adapters/soundcraft-ui.md#escrita-de-processamento)
 - **Evidências:**
   - **PROCESSAMENTOS-CONVERSAO-LOCAL** · 2026-12-23 — teste_local: node --test da conversão pura de EQ paramétrico, HPF e LPF: extremos, recusas e valores padrão da fixture de estado. Sem mesa física e sem emissão de comando.
+  - **PROCESSAMENTOS-ESCRITA-SIMULADA** · 2026-12-23 — teste_local: node --test das conversões de gate, compressor, de-esser, GEQ, DigiTech e inversão e do adapter de escrita com o fork b644662 contra a mesa simulada: destino e valor de cada SETD, extremos, par vinculado e recusas sem chamada. Sem mesa física.
 - **Limitações:**
-  - Conversão somente para EQ paramétrico, HPF e LPF dos canais, documentada pelo fork empacotado; não conferida no firmware de uma mesa física
-  - Gate, compressor, de-esser, DigiTech, GEQ, AFS e filtros das saídas sem mapeamento normalizado confirmado
-  - Sem leitura tipada, escrita na mesa nem operação no catálogo
-- **Critério de promoção:** Aprovar a suíte no CI em Windows e Linux para subir a ci; para fisico, conferir em mesa autorizada os valores exibidos para frequência, Q, ganho e inclinação convertidos, com restauração observada
-- **Próximo passo:** Obter fonte ou medição autorizada das curvas de gate e compressor antes de especificar sua conversão e qualquer operação de escrita
+  - Escalas e semânticas vêm das funções da interface web oficial no fork b644662; nenhuma foi conferida no firmware ou no áudio de uma mesa física
+  - Sem mapeamento confirmado: HPF e LPF das saídas, gain, level, amp e cab do DigiTech, gate do master, gate.enabled, dyn.gain, m.dyn.*.hold, AFS, eq.b5 e eq.easy
+  - O adapter de escrita não resolve vínculos estéreo nem concede ACL. A conexão do fork pode resolver antes do estado inicial, e um vínculo ainda desconhecido leva a escrever só em um lado
+  - Sem leitura tipada, operação no catálogo, composição ou exposição ao harness e à voz
+- **Critério de promoção:** Aprovar a suíte no CI em Windows e Linux para subir a ci; para fisico, conferir em mesa autorizada o valor exibido para cada campo escrito, com restauração observada
+- **Próximo passo:** Compor o adapter de escrita com resolução de destino, escopo e ACL e especificar a operação no catálogo; conferir as escalas em mesa autorizada
 
 ### SOUNDCRAFT-TOPOLOGIA
 
