@@ -14,13 +14,13 @@ links_referencia: ["evento.md", "../acesso/gestao-acesso.md", "../../aplicacao/c
 
 O calendário diz quando cada [evento](evento.md) vale. O evento é o modelo: nome, participantes, usos de equipamento, etapas e ACL. A ocorrência é uma data em que esse modelo vale. O mesmo evento tem várias ocorrências, e também pode ser usado sem ocorrência, por pedido explícito. Criar um evento não o torna atual.
 
-Decisões do usuário de 23/12/2026 (PU-32 e PU-38):
+Decisões do usuário de 23/12/2026 (PU-32, PU-40, PU-41, PU-43 e PU-44, resolvidas; confirmado pelo usuário):
 
 - no início da ocorrência o evento vira o atual sozinho, e no fim volta o evento padrão; a ocorrência também pode ser encerrada antes, por pedido;
-- um evento sem data vira o atual só por pedido explícito (voz, CLI ou TUI) e termina no que vier primeiro: pedido de encerrar, encerramento do serviço ou limite automático por horas sem nenhum pedido, escolhido por cada igreja;
+- um evento sem data vira o atual só por pedido explícito (voz, CLI ou TUI) e termina no que vier primeiro: pedido de encerrar, encerramento do serviço (residente de voz, PU-44) ou limite automático por horas sem nenhum pedido, configurável em cada instalação, com padrão de 3 horas (PU-40);
 - sem evento definido vale o [evento padrão](../acesso/gestao-acesso.md#evento-padrão-sem-evento-definido).
 
-Os trechos marcados com uma PU dependem de decisão do usuário. A parte marcada é proposta, com as opções indicadas, e não está liberada para implementação.
+Os trechos marcados com uma PU aberta (PU-33, PU-35, PU-37, PU-42 e o caso inverso da PU-41) dependem de decisão do usuário. A parte marcada é proposta, com as opções indicadas, e não está liberada para implementação. Os trechos marcados com uma PU resolvida trazem a regra decidida.
 
 ## Contrato estruturado
 
@@ -64,7 +64,7 @@ O evento atual não é gravado. Ele é calculado a partir da seleção manual, d
 
 - `inicio` é anterior a `fim`. Iguais ou invertidos são recusados com `periodo_invalido`.
 - A ocorrência vale no intervalo que inclui o início e exclui o fim. Uma pode começar no minuto em que outra termina.
-- **Sobreposição (questão, PU-43):** proposta: recusar com `ocorrencia_sobreposta` a ocorrência cujo intervalo cruze o de outra não encerrada, do mesmo evento ou de outro, porque só há um evento atual. Alternativas: aceitar e fazer valer a que começou por último; ou aceitar e dar prioridade configurável por evento.
+- **Sobreposição (PU-43, resolvida):** a ocorrência cujo intervalo cruze o de outra não encerrada, do mesmo evento ou de outro, é recusada com `ocorrencia_sobreposta`, porque só há um evento atual.
 - Há no máximo um evento atual e no máximo uma ocorrência em andamento.
 - Uma ocorrência encerrada por pedido não volta a valer. Uma seleção manual descartada também não.
 - Toda ocorrência e a seleção manual apontam para evento existente. Excluir o evento remove, na mesma escrita, as ocorrências dele e a seleção manual que o cite. A exclusão continua recusada quando há etapas.
@@ -89,7 +89,7 @@ Se o relógio recuar, a resolução usa o horário informado. Uma ocorrência ai
 
 1. `O` é a ocorrência sem `encerradaEm` com `inicio` menor ou igual a agora e `fim` posterior a agora.
 2. `M` é a seleção manual gravada, se o limite de inatividade não venceu.
-3. Se alguma ocorrência passou a valer depois da seleção (`selecionadoEm` anterior a `vigenteDesde`, e `vigenteDesde` menor ou igual a agora), `M` é descartada (PU-41).
+3. Se alguma ocorrência passou a valer depois da seleção (`selecionadoEm` anterior a `vigenteDesde`, e `vigenteDesde` menor ou igual a agora), `M` é descartada e o registro mostra a troca (PU-41, resolvida).
 4. Se resta `M`, a origem é `manual`. Senão, se há `O`, a origem é `ocorrencia`. Senão, `padrao`.
 
 | Acontecimento | Efeito |
@@ -99,8 +99,8 @@ Se o relógio recuar, a resolução usa o horário informado. Uma ocorrência ai
 | Pedido explícito de seleção (`evento_selecionar`) fora de ocorrência | Grava a seleção manual; origem `manual`. Repetir o mesmo evento renova `ultimoPedidoEm`. |
 | Seleção do próprio evento da ocorrência em andamento | Responde `inalterado`; a origem segue `ocorrencia`, sem seleção manual. |
 | Seleção de outro evento durante uma ocorrência | PU-41. |
-| Começa uma ocorrência de outro evento com seleção manual ativa | PU-41. |
-| Começa uma ocorrência do mesmo evento da seleção manual | Proposta: origem `ocorrencia`, com término no `fim` (PU-41). |
+| Começa uma ocorrência de outro evento com seleção manual ativa | A ocorrência assume; o registro mostra a troca (PU-41, resolvida). |
+| Começa uma ocorrência do mesmo evento da seleção manual | Origem `ocorrencia`, com término no `fim` (PU-41, resolvida). |
 | `evento_encerrar` | Descarta a seleção manual e encerra a ocorrência em andamento; origem `padrao`. |
 | Encerramento do serviço | Descarta a seleção manual. A ocorrência segue pelo horário. |
 | Limite de inatividade vencido | Descarta a seleção manual. Não afeta ocorrências. |
@@ -110,14 +110,14 @@ A transição não altera a mesa, não aplica configurações nem confirma etapa
 
 ### Precedência entre seleção manual e ocorrência (PU-41)
 
-- **Ocorrência que começa com seleção manual ativa.** (A) recomendada: a ocorrência assume, o registro mostra a troca e a seleção não volta depois do fim. (B) a seleção manual vale até ser encerrada.
-- **Seleção de outro evento durante uma ocorrência.** (A) proposta: a seleção vale por ser o pedido mais recente; se terminar por inatividade ou encerramento do serviço antes do fim da ocorrência, a ocorrência volta. (B) recusar com `ocorrencia_em_andamento` até que ela seja encerrada.
+- **Ocorrência que começa com seleção manual ativa (resolvida).** Confirmado pelo usuário em 23/12/2026: a ocorrência marcada assume, o registro mostra a troca e a seleção não volta depois do fim.
+- **Seleção de outro evento durante uma ocorrência (aberta, caso não perguntado).** (A) proposta: a seleção vale por ser o pedido mais recente; se terminar por inatividade ou encerramento do serviço antes do fim da ocorrência, a ocorrência volta. (B) recusar com `ocorrencia_em_andamento` até que ela seja encerrada. A decisão de 23/12/2026 não trata este caso.
 
-A resolução acima descreve a opção A dos dois casos.
+A resolução acima descreve a opção A do segundo caso, ainda não decidido.
 
 ### Encerramento do serviço (PU-44)
 
-"Serviço" precisa ser delimitado, porque cada comando da CLI é um processo que termina em seguida. Proposta: o serviço é o processo residente que opera a voz. Comandos avulsos da CLI e o terminal administrativo não encerram evento ao sair. Alternativa: sair do terminal administrativo também encerra a seleção manual.
+"Serviço" é o residente de voz (PU-44, resolvida em 23/12/2026, confirmado pelo usuário). Fechar a CLI ou a TUI não encerra o evento: comandos avulsos da CLI e o terminal administrativo não encerram evento ao sair.
 
 Ao iniciar, o serviço grava um marcador de sessão. Ao terminar normalmente, descarta a seleção manual e remove o marcador na mesma escrita. Se, ao iniciar, houver marcador da sessão anterior (queda ou desligamento), descarta a seleção manual antes de aceitar pedidos. Uma seleção feita pela CLI antes da primeira sessão do serviço permanece. Enquanto não houver serviço composto, a seleção manual termina só por pedido ou por inatividade.
 
@@ -127,14 +127,14 @@ A seleção manual vence quando `agora - ultimoPedidoEm` alcança N horas. A oco
 
 Conta como pedido uma solicitação de uma pessoa, por voz, CLI ou TUI, que a identidade e a ACL aceitaram. Fala não endereçada, transcrição descartada, recusa de acesso e atualização automática de tela não contam. A marca é gravada pelo despacho do pedido, depois de resolver o evento atual: um pedido que chega depois do prazo é avaliado no evento padrão e não revive a seleção. Falha ao gravar a marca é registrada, sem negar o pedido.
 
-Proposta não confirmada (PU-40):
+Resolvida em 23/12/2026, confirmado pelo usuário (PU-40):
 
-- o valor é o parâmetro `limiteInatividadeEventoSemData` do domínio de instalação, inteiro em horas, a partir de 1;
-- há um valor padrão, ainda não informado;
-- um evento pode sobrescrever o valor da instalação; a alternativa é ter só o valor da instalação;
+- o valor é o parâmetro `limiteInatividadeEventoSemData` do domínio de instalação, inteiro em horas, a partir de 1, configurável em cada instalação;
+- o valor padrão, para quem não configurar, é de 3 horas;
+- a sobrescrita do valor por um modelo de evento não foi decidida; fica fora do escopo inicial;
 - a edição usa `instalacao_limite_evento_consultar` e `instalacao_limite_evento_definir` (`horas`, `revisao`), pelo operador na CLI, na TUI e na voz.
 
-A implementação recebe o limite resolvido por uma porta e não fixa número no código. Sem valor decidido, o vencimento por inatividade não pode ser entregue.
+A implementação recebe o limite resolvido por uma porta e não fixa número no código; sem parâmetro gravado, vale o padrão de 3 horas.
 
 ## Operações de catálogo
 
@@ -213,9 +213,9 @@ Instalação em `America/Sao_Paulo`, evento `culto-domingo`, ocorrência de `202
 | Consulta às 18:00, sem pedido de seleção | `ocorrencia`, `culto-domingo` |
 | Encerrar às 19:30 e consultar às 19:31, mesmo após reiniciar | `padrao` |
 | Consulta às 20:00, sem encerramento | `padrao` |
-| Criar `ensaio` de 19:00 a 21:00 no mesmo dia | `ocorrencia_sobreposta` (PU-43) |
+| Criar `ensaio` de 19:00 a 21:00 no mesmo dia | `ocorrencia_sobreposta` (PU-43, resolvida) |
 | Criar ocorrência com início 20:00 e fim 20:00 | `periodo_invalido` |
-| Selecionar `ensaio` numa terça e ficar N horas sem pedido | `padrao` (N na PU-40) |
+| Selecionar `ensaio` numa terça e ficar 3 horas sem pedido | `padrao` (padrão da PU-40, configurável) |
 
 ## Critérios de aceite
 
@@ -225,14 +225,14 @@ Cada critério é comprovado por teste com relógio injetado, sem espera real.
 | --- | --- |
 | CAL-01 | Criar, listar, alterar e remover ocorrência pelo executável sobre o JSON e reler em novo processo. |
 | CAL-02 | Período inválido, evento ausente, ID repetido, data ou horário inexistente, fim no passado e revisão vencida são recusados sem alterar o arquivo. |
-| CAL-03 | Duas ocorrências adjacentes são aceitas; a sobreposição segue a regra decidida na PU-43. |
+| CAL-03 | Duas ocorrências adjacentes são aceitas; a sobreposição é recusada (PU-43, resolvida). |
 | CAL-04 | Um minuto antes do início a origem é `padrao`, no início é `ocorrencia` e no fim é `padrao`, inclusive atravessando a meia-noite e com fuso diferente do da máquina de teste. |
 | CAL-05 | Reiniciar no meio da ocorrência recupera o mesmo evento; reiniciar depois de encerrá-la mantém `padrao`. |
 | CAL-06 | Criar evento não muda o evento atual; `evento_selecionar` muda para `manual`. |
 | CAL-07 | `evento_encerrar` leva a `padrao` a partir de `manual` e de `ocorrencia`, e a ocorrência não volta. |
 | CAL-08 | A seleção manual vence no limite, um pedido aceito a renova, uma recusa não a renova e um pedido atrasado não a revive. |
-| CAL-09 | O serviço encerrado ou interrompido descarta a seleção manual; um comando avulso não descarta (PU-44). |
-| CAL-10 | A precedência entre seleção manual e ocorrência segue a decisão da PU-41 e registra a troca. |
+| CAL-09 | O serviço (residente de voz) encerrado ou interrompido descarta a seleção manual; um comando avulso ou a CLI e a TUI não descartam (PU-44, resolvida). |
+| CAL-10 | Ocorrência que começa com seleção manual ativa assume e registra a troca (PU-41, resolvida). O caso inverso segue aberto na PU-41. |
 | CAL-11 | Na troca de origem, a ACL usada é a do novo contexto; um pedido pendente é reavaliado e negado sem chamada à mesa. |
 | CAL-12 | Falha de leitura e referência inválida negam o pedido e não aplicam o evento padrão. |
 | CAL-13 | Voz sem a permissão é recusada sem escrita; CLI e TUI exigem operador local; as três usam o mesmo registro de operação. |
