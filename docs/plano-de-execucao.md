@@ -14,7 +14,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 | Marco | Entregas | Implementadas | Concluídas | Liberadas | Com rastreabilidade | Bloqueadas | Critérios aceitos |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| M1 | 31 | 25 | 5 | 0 | 24 | 1 | 0/6 |
+| M1 | 31 | 25 | 5 | 0 | 25 | 1 | 0/6 |
 | M2 | 12 | 12 | 2 | 0 | 9 | 6 | 3/5 |
 | M3 | 11 | 11 | 0 | 0 | 6 | 0 | 0/5 |
 | M4 | 2 | 0 | 0 | 0 | 0 | 0 | 0/4 |
@@ -22,8 +22,6 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 Implementada indica nível simulado ou superior. As colunas se sobrepõem. O aceite exige revisão das evidências de cada critério.
 
 **M1 em foco** · Pendências abertas vinculadas ao trabalho restante — PU-01, PU-02, PU-04, PU-10, PU-12, PU-17, PU-18, PU-19, PU-20, PU-21, PU-27.
-
-Entregas com código ainda sem critérios rastreados em M1 — SOUNDCRAFT-MUTE-CANAL.
 
 ## Em andamento
 
@@ -64,7 +62,7 @@ Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transc
 
 | ID | Título | Nível | Andamento | Próximo passo | Pendências abertas |
 | --- | --- | --- | --- | --- | --- |
-| [MESA-UI-WS-SIMULADA](estado/entregas.md#mesa-ui-ws-simulada) | Mesa Ui simulada por WebSocket com estado e persistência | ci | pausado | Verificar esta revisão em CI. Se o ensaio de eco avançar, combinar alvo e valores com o operador e verificar a restauração observada. |  |
+| [MESA-UI-WS-SIMULADA](estado/entregas.md#mesa-ui-ws-simulada) | Mesa Ui simulada por WebSocket com estado e persistência | ci | pausado | Confirmar o eco ao emissor em sessão física separada e autorizada, com alvo e valores combinados e restauração observada (PU-01, PU-19). | PU-01, PU-19 |
 | [SOUNDCRAFT-FORK-EMPACOTAMENTO](estado/entregas.md#soundcraft-fork-empacotamento) | Fork fixado da biblioteca Soundcraft | ci | concluido | Em nova atualização do fork, repetir a conferência de proveniência, integridade e CI no consumidor. |  |
 | [SOUNDCRAFT-OBSERVACOES](estado/entregas.md#soundcraft-observacoes) | Observação de mute e fader recebidos com geração de conexão | fisico | proximo | Conferir a leitura existente pela composição atual em sessão autorizada e registrar firmware, versão, canal e envio (PU-01). | PU-01 |
 | [SOUNDCRAFT-DIAGNOSTICO-LEITURA](estado/entregas.md#soundcraft-diagnostico-leitura) | Diagnóstico de leitura da mesa por script | fisico | pausado | Decidir sobre manter o diagnóstico separado após comparar, na próxima sessão autorizada, sua leitura com a CLI (PU-01). | PU-01 |
@@ -145,9 +143,9 @@ Texto livre é interpretado por um provedor LLM real configurado no harness e ex
 | [HARNESS-SEMANTICA](estado/entregas.md#harness-semantica) | Validação semântica de lote e envelope | simulado | proximo |
 | [HARNESS-FILA](estado/entregas.md#harness-fila) | Fila sequencial de ações | ci | proximo |
 | [HARNESS-AVALIACAO](estado/entregas.md#harness-avaliacao) | Avaliação repetível de interpretação | simulado | pausado |
-| [RETORNO-TEXTO-ACL](estado/entregas.md#retorno-texto-acl) | Ajuste de retorno por texto com concessões | simulado | proximo |
-| [JEV-CHOICE-ACOES](estado/entregas.md#jev-choice-acoes) | Loop de interpretação com Jev Choice | simulado | proximo |
-| [JEV-RETORNO-EXPERIMENTAL](estado/entregas.md#jev-retorno-experimental) | Ensaio de texto com Jev e retorno simulado | simulado | proximo |
+| [RETORNO-TEXTO-ACL](estado/entregas.md#retorno-texto-acl) | Ajuste de retorno por texto com concessões | ci | proximo |
+| [JEV-CHOICE-ACOES](estado/entregas.md#jev-choice-acoes) | Loop de interpretação com Jev Choice | ci | proximo |
+| [JEV-RETORNO-EXPERIMENTAL](estado/entregas.md#jev-retorno-experimental) | Ensaio de texto com Jev e retorno simulado | ci | proximo |
 
 ### M4 — Voz para toda a equipe (proximo)
 

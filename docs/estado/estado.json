@@ -624,6 +624,83 @@
       "pendencias_usuario": [
         "PU-01",
         "PU-20"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "MUTE-CANAL-SETTER-EXPLICITO",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#mapeamento-experimental-isolado-de-mute-de-canal",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-mute.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-mute.test.js",
+              "cenario": "mapeia mute explícito para master.input(n).setMute e não declara envio confirmado"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-mute.test.js",
+              "cenario": "aceita desmute booleano explícito sem usar toggle"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-mute.test.js",
+              "cenario": "recusa entrada inválida sem chamar resolver ou facade"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-mute.test.js",
+              "cenario": "recusa canal sem resolução positiva e não seleciona índice por conta própria"
+            }
+          ]
+        },
+        {
+          "id": "MUTE-CANAL-REVALIDACAO",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#mapeamento-experimental-isolado-de-mute-de-canal",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-mute.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-mute.test.js",
+              "cenario": "não chama biblioteca quando conexão está indisponível"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-mute.test.js",
+              "cenario": "revalida após resolver e não obtém controle se conexão caiu"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-mute.test.js",
+              "cenario": "revalida antes do setter e não invoca biblioteca se conexão caiu após obter controle"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-mute.test.js",
+              "cenario": "setter ausente é recusado antes da invocação"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-mute.test.js",
+              "cenario": "exceção do setter fica como resultado desconhecido"
+            }
+          ]
+        },
+        {
+          "id": "MUTE-CANAL-FILA-INTERROMPIDA",
+          "secao": "docs/especificacoes/integracoes/porta-mesa.md#ciclo-de-vida-resultados-e-falhas",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-mute.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-fila-e2e.test.js",
+              "cenario": "resultado desconhecido do adapter interrompe o lote após a primeira ação"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-fila-e2e.test.js",
+              "cenario": "recusa antecipada de conexão interrompe fila sem invocar setter"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-fila-e2e.test.js",
+              "cenario": "ACL fake negada impede até a chamada do adapter"
+            }
+          ]
+        }
       ]
     },
     {
@@ -1248,6 +1325,13 @@
           "data": "2026-12-20",
           "descricao": "Os cenários sintéticos verificam a atualização posterior, a filtragem de conteúdo fora do recorte, a exclusão de payload binário e de medidores, a recusa de traço adulterado, a preservação de arquivo existente e a ausência de aplicação de escrita no modo de reprodução.",
           "ref": "test/scripts/capturar-mesa-ui.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-22",
+          "descricao": "Após o merge da captura sanitizada e do replay da Ui24R, os testes do simulador, do traço e do capturador passaram na matriz Node e Python em Windows e Ubuntu.",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51215018243/attempts/1",
+          "revisao": "5820ea1d878b6af5d1d94a37a7886dfe1caed4c6"
         }
       ],
       "limitacoes": [
@@ -1257,8 +1341,8 @@
         "O e2e de controle precisa de eco ao emissor para observar o ajuste; a ausência de eco da mesa real não foi capturada",
         "A sessão observada não recebeu atualização posterior no escopo. A prova de atualização após a abertura é sintética. O CI registrado cobre o simulador por estado na revisão anterior."
       ],
-      "criterio_promocao": "Validar a revisão da captura sanitizada e do replay em CI Windows/Linux. Confirmar eco ao emissor em sessão física separada e autorizada.",
-      "proximo_passo": "Verificar esta revisão em CI. Se o ensaio de eco avançar, combinar alvo e valores com o operador e verificar a restauração observada.",
+      "criterio_promocao": "Confirmar o eco ao emissor em sessão física separada e autorizada.",
+      "proximo_passo": "Confirmar o eco ao emissor em sessão física separada e autorizada, com alvo e valores combinados e restauração observada (PU-01, PU-19).",
       "rastreabilidade": [
         {
           "id": "DUMP-E-RECONEXAO",
@@ -1302,6 +1386,10 @@
             }
           ]
         }
+      ],
+      "pendencias_usuario": [
+        "PU-01",
+        "PU-19"
       ]
     },
     {
@@ -4386,7 +4474,7 @@
       "id": "JEV-RETORNO-EXPERIMENTAL",
       "titulo": "Ensaio de texto com Jev e retorno simulado",
       "area": "harness",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "JEV-TRANSPORTE",
@@ -4409,19 +4497,26 @@
           "data": "2026-12-07",
           "descricao": "A entrada da CLI usou o adapter Jev com fetch simulado. O peer local recebeu uma escrita de 55 para cada pedido autorizado com nível inicial 50. Sem nova leitura, a escrita retornou resultado desconhecido. Comentário, frase incompatível, Choice inválida, falha do Jev e travas de nível deixaram o peer sem escritas.",
           "ref": "test/interfaces/cli-jev-retorno-e2e.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-22",
+          "descricao": "Os testes do executável Jev experimental cobrem ajuda pelo catálogo, validação de argumentos, recusa de intenção incompatível, falha antes de conectar e as travas de teto, passo e nova leitura antes de escrita, e passaram na matriz Node e Python em Windows e Ubuntu.",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1",
+          "revisao": "b65ca00b6bd5aee84c0f2d0178fa8534e259735a"
         }
       ],
       "limitacoes": [
         "A verificação local reconhece somente a frase de ajuste para 55 documentada no experimento."
       ],
-      "criterio_promocao": "Passar no CI em Windows e Linux com o executável, fetch simulado e WebSocket local. Antes de ampliar as frases, verificar falsos positivos e cobertura de intenções em uma avaliação repetível.",
-      "proximo_passo": "Rodar as verificações da fatia no CI e definir o protocolo do ensaio com transcrição local e uma fonte."
+      "criterio_promocao": "Definir o protocolo do ensaio com transcrição local e uma fonte; antes de ampliar as frases, verificar falsos positivos e cobertura de intenções em uma avaliação repetível.",
+      "proximo_passo": "Definir o protocolo do ensaio com transcrição local e uma fonte."
     },
     {
       "id": "RETORNO-TEXTO-ACL",
       "titulo": "Ajuste de retorno por texto com concessões",
       "area": "harness",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "ACL-CONCESSOES",
@@ -4500,13 +4595,20 @@
           "data": "2026-12-08",
           "descricao": "Retorno ajustar e retorno interpretar usaram o mesmo caso de uso no AUX da sessão. O segundo pedido para o nível já observado não emitiu nova escrita. Revogar a concessão bloqueou as duas entradas antes de conectar à mesa.",
           "ref": "test/interfaces/cli-retorno-texto-acl-e2e.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-22",
+          "descricao": "Os testes ponta a ponta do retorno por texto cobrem o despacho do mesmo ID e parâmetros pelo registro de produção, a recusa de identidade, alvo e valor antes de conectar à mesa, a reavaliação da concessão e o resultado desconhecido após queda na escrita, e passaram na matriz Node e Python em Windows e Ubuntu.",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1",
+          "revisao": "b65ca00b6bd5aee84c0f2d0178fa8534e259735a"
         }
       ],
       "limitacoes": [
         "Sessão local supervisionada com arquivo de concessões e configuração do piloto. O modo singular aceita um ajuste absoluto com rótulos aprovados. O loop de duas ações usa exclusivamente HTTP e mesa em loopback."
       ],
-      "criterio_promocao": "CI verde no Windows e no Linux com a composição ponta a ponta e o teste de queda pelo executável",
-      "proximo_passo": "Registrar o CI e revisar a projeção para um ensaio autorizado (PU-04)",
+      "criterio_promocao": "Ensaio autorizado com o Jev (PU-04).",
+      "proximo_passo": "Revisar a projeção para um ensaio autorizado (PU-04).",
       "pendencias_usuario": [
         "PU-04"
       ]
@@ -4515,7 +4617,7 @@
       "id": "JEV-CHOICE-ACOES",
       "titulo": "Loop de interpretação com Jev Choice",
       "area": "harness",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "JEV-TRANSPORTE",
@@ -4562,13 +4664,20 @@
           "data": "2026-12-08",
           "descricao": "Uma operação de teste com o contrato de fonte e nível foi publicada em um registro. Apareceu nas escolhas do Jev simulado e executou pelo mesmo ID publicado na CLI.",
           "ref": "test/interfaces/cli-retorno-texto-acl-e2e.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-22",
+          "descricao": "Os testes do loop de ajustes pelo executável cobrem o uso de Choice por etapa, a aplicação de dois ajustes em ordem, o descarte do plano diante de dúvida ou revogação, a parada na primeira recusa da mesa e a revalidação da ACL antes da segunda escrita, e passaram na matriz Node e Python em Windows e Ubuntu.",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1",
+          "revisao": "b65ca00b6bd5aee84c0f2d0178fa8534e259735a"
         }
       ],
       "limitacoes": [
         "O ensaio usa até dois ajustes absolutos. A seleção de conjunto exige suporte a Noul. O envio externo depende da projeção autorizada e do controle de gasto na conta."
       ],
-      "criterio_promocao": "CI verde no Windows e no Linux com o ensaio do loop pelo executável, verificando as cinco requisições, a ordem e as recusas sem reenvio.",
-      "proximo_passo": "Registrar o CI e ampliar o ensaio de uma frase para um corpus fictício rotulado, incluindo ambiguidades, omissões e calibração de confiança, em execução Jev autorizada (PU-04).",
+      "criterio_promocao": "Ensaio autorizado com o Jev (PU-04).",
+      "proximo_passo": "Ampliar o ensaio de uma frase para um corpus fictício rotulado, incluindo ambiguidades, omissões e calibração de confiança, em execução Jev autorizada (PU-04).",
       "pendencias_usuario": [
         "PU-04"
       ]

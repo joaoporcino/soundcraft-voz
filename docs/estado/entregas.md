@@ -81,12 +81,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [HARNESS-PROPOSTA-MUTE](#harness-proposta-mute) | Fluxo experimental de proposta de mute | ci | pausado |
 | [HARNESS-RETRATO](#harness-retrato) | Retrato parcial autorizado do evento | simulado | proximo |
 | [HARNESS-SEMANTICA](#harness-semantica) | Validação semântica de lote e envelope | simulado | proximo |
-| [JEV-CHOICE-ACOES](#jev-choice-acoes) | Loop de interpretação com Jev Choice | simulado | proximo |
-| [JEV-RETORNO-EXPERIMENTAL](#jev-retorno-experimental) | Ensaio de texto com Jev e retorno simulado | simulado | proximo |
+| [JEV-CHOICE-ACOES](#jev-choice-acoes) | Loop de interpretação com Jev Choice | ci | proximo |
+| [JEV-RETORNO-EXPERIMENTAL](#jev-retorno-experimental) | Ensaio de texto com Jev e retorno simulado | ci | proximo |
 | [JEV-TRANSPORTE](#jev-transporte) | Transporte Jev com validação estrutural de Choice | ci | proximo |
 | [LLM-PORTA](#llm-porta) | Porta comum de interpretação com provedores | ci | proximo |
 | [LLM-PROVEDOR-REAL](#llm-provedor-real) | Configuração da conta Jev para uso real | proposto | proximo |
-| [RETORNO-TEXTO-ACL](#retorno-texto-acl) | Ajuste de retorno por texto com concessões | simulado | proximo |
+| [RETORNO-TEXTO-ACL](#retorno-texto-acl) | Ajuste de retorno por texto com concessões | ci | proximo |
 
 ### Área voz
 
@@ -288,14 +288,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-20 — fisico: Uma conexão de leitura na Ui24R, canal 20 → AUX 10, no modo sanitizado sobre a base 6800ab7. Modelo ui24 e firmware 3.4.8318-ui24 identificados pela tela About na leitura anterior. O upgrade abriu em 37,9 ms. Após abrir, a rajada de 82 mensagens com 6.665 linhas SETD/SETS e 168.425 bytes chegou entre 40,0 e 132,8 ms. A seguir, 448 mensagens com VU2 tinham 585 bytes e intervalo mediano de 33,8 ms. Houve 972 entradas de texto, 19 ALIVE de saída, uma solicitação de fechamento ao fim da janela e fechamento com código 1000. Os sete campos retidos estavam em três mensagens da carga inicial. A sessão não recebeu alteração posterior no recorte. O JSONL fica apenas no worktree dessa frente. (`SHA-256 4ef1754968d0eb348ff130838345273433b4df57b1996a8ef60396da6e059601`)
   - 2026-12-20 — teste_local: A CLI do simulador reproduziu no loopback as três mensagens que continham os sete campos da captura, com agrupamento 2/3/2 e ordem idênticos. Os tempos registrados foram 67,5/79,2/103,4 ms e os medidos no cliente de loopback foram 63,6/77,7/109,2 ms. A CLI observar leu os quatro valores de canal e envio e confirmou o encerramento. (`scripts/mesa-ui-simulada.js`)
   - 2026-12-20 — teste_local: Os cenários sintéticos verificam a atualização posterior, a filtragem de conteúdo fora do recorte, a exclusão de payload binário e de medidores, a recusa de traço adulterado, a preservação de arquivo existente e a ausência de aplicação de escrita no modo de reprodução. (`test/scripts/capturar-mesa-ui.test.js`)
+  - 2026-12-22 — ci: Após o merge da captura sanitizada e do replay da Ui24R, os testes do simulador, do traço e do capturador passaram na matriz Node e Python em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/51215018243/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/51215018243/attempts/1)) · revisão `5820ea1d878b6af5d1d94a37a7886dfe1caed4c6`
 - **Limitações:**
   - Estado base de mixer em software (model win32, firmware 3.0.7858), sem nomes de canais
   - A sequência da Ui24R foi medida em uma sessão de leitura. A reprodução preserva os três quadros selecionados. O restante da rajada e a cadência de VU2 ficam registrados como metadados.
   - Ausência de eco ao emissor inferida da evidência de 22/11/2026, não validada em captura
   - O e2e de controle precisa de eco ao emissor para observar o ajuste; a ausência de eco da mesa real não foi capturada
   - A sessão observada não recebeu atualização posterior no escopo. A prova de atualização após a abertura é sintética. O CI registrado cobre o simulador por estado na revisão anterior.
-- **Critério de promoção:** Validar a revisão da captura sanitizada e do replay em CI Windows/Linux. Confirmar eco ao emissor em sessão física separada e autorizada.
-- **Próximo passo:** Verificar esta revisão em CI. Se o ensaio de eco avançar, combinar alvo e valores com o operador e verificar a restauração observada.
+- **Critério de promoção:** Confirmar o eco ao emissor em sessão física separada e autorizada.
+- **Próximo passo:** Confirmar o eco ao emissor em sessão física separada e autorizada, com alvo e valores combinados e restauração observada (PU-01, PU-19).
 
 ### PILOTO-MUTE-FALA
 
@@ -474,6 +475,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/integracoes/porta-mesa.md](../especificacoes/integracoes/porta-mesa.md)
 - **Código:** [src/integracoes/adapters/soundcraft-ui-mute.js](../../src/integracoes/adapters/soundcraft-ui-mute.js)
 - **Testes:** [test/integracoes/adapters/soundcraft-ui-mute.test.js](../../test/integracoes/adapters/soundcraft-ui-mute.test.js), [test/integracoes/adapters/soundcraft-fila-e2e.test.js](../../test/integracoes/adapters/soundcraft-fila-e2e.test.js)
+- **Critérios rastreados:** [MUTE-CANAL-SETTER-EXPLICITO](../especificacoes/integracoes/adapters/soundcraft-ui.md#mapeamento-experimental-isolado-de-mute-de-canal), [MUTE-CANAL-REVALIDACAO](../especificacoes/integracoes/adapters/soundcraft-ui.md#mapeamento-experimental-isolado-de-mute-de-canal), [MUTE-CANAL-FILA-INTERROMPIDA](../especificacoes/integracoes/porta-mesa.md#ciclo-de-vida-resultados-e-falhas)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — teste_local: Adapter com fachada injetada; resultado desconhecido interrompe a fila; conexão indisponível e ACL negada não invocam o setter
@@ -961,7 +963,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### JEV-CHOICE-ACOES
 
 - **Título:** Loop de interpretação com Jev Choice
-- **Nível/andamento:** simulado / proximo
+- **Nível/andamento:** ci / proximo
 - **Depende de:** JEV-TRANSPORTE, RETORNO-TEXTO-ACL
 - **Especificação:** [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md), [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/especificacoes/aplicacao/retorno-texto-acl.md](../especificacoes/aplicacao/retorno-texto-acl.md)
 - **Código:** [src/harness/planejar-retorno-texto.js](../../src/harness/planejar-retorno-texto.js)
@@ -972,25 +974,27 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-08 — teste_local: O executável usou cinco requisições HTTP locais, aguardou fim e observou Ana em 55 e violão em 48 no AUX 3, em ordem, na mesma sessão WebSocket. Dúvida, falha, escolha inválida, limite e revisão obsoleta descartaram o plano antes da conexão. Recusa da mesa e revogação antes da segunda ação interromperam a fila. Queda após a segunda escrita preservou o primeiro resultado observado, sem reenvio. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
   - 2026-12-08 — fisico: Uma execução autorizada pela CLI usou Jev real jev-1.14.0 e mesa WebSocket simulada. Cinco requisições HTTP 200 retornaram nivel_envio, Ana 55, nivel_envio, violão 48 e fim. A CLI observou os dois ajustes no AUX 3, em ordem, e encerrou com código 0. Uma conexão independente confirmou a restauração a 50 e 50,25. A API reportou 6.570 tokens de entrada. A confiança na fonte e no nível da primeira ação foi 0,61 e 0,63. (`b6535e3`)
   - 2026-12-08 — teste_local: Uma operação de teste com o contrato de fonte e nível foi publicada em um registro. Apareceu nas escolhas do Jev simulado e executou pelo mesmo ID publicado na CLI. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
+  - 2026-12-22 — ci: Os testes do loop de ajustes pelo executável cobrem o uso de Choice por etapa, a aplicação de dois ajustes em ordem, o descarte do plano diante de dúvida ou revogação, a parada na primeira recusa da mesa e a revalidação da ACL antes da segunda escrita, e passaram na matriz Node e Python em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1)) · revisão `b65ca00b6bd5aee84c0f2d0178fa8534e259735a`
 - **Limitações:**
   - O ensaio usa até dois ajustes absolutos. A seleção de conjunto exige suporte a Noul. O envio externo depende da projeção autorizada e do controle de gasto na conta.
-- **Critério de promoção:** CI verde no Windows e no Linux com o ensaio do loop pelo executável, verificando as cinco requisições, a ordem e as recusas sem reenvio.
-- **Próximo passo:** Registrar o CI e ampliar o ensaio de uma frase para um corpus fictício rotulado, incluindo ambiguidades, omissões e calibração de confiança, em execução Jev autorizada (PU-04).
+- **Critério de promoção:** Ensaio autorizado com o Jev (PU-04).
+- **Próximo passo:** Ampliar o ensaio de uma frase para um corpus fictício rotulado, incluindo ambiguidades, omissões e calibração de confiança, em execução Jev autorizada (PU-04).
 
 ### JEV-RETORNO-EXPERIMENTAL
 
 - **Título:** Ensaio de texto com Jev e retorno simulado
-- **Nível/andamento:** simulado / proximo
+- **Nível/andamento:** ci / proximo
 - **Depende de:** JEV-TRANSPORTE, APP-COMPOSICAO, INTERFACE-CLI
 - **Especificação:** [docs/especificacoes/aplicacao/jev-retorno-experimental.md](../especificacoes/aplicacao/jev-retorno-experimental.md)
 - **Código:** [src/aplicacao/jev-retorno-experimental.js](../../src/aplicacao/jev-retorno-experimental.js)
 - **Testes:** [test/interfaces/cli-jev-retorno-e2e.test.js](../../test/interfaces/cli-jev-retorno-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js)
 - **Evidências:**
   - 2026-12-07 — teste_local: A entrada da CLI usou o adapter Jev com fetch simulado. O peer local recebeu uma escrita de 55 para cada pedido autorizado com nível inicial 50. Sem nova leitura, a escrita retornou resultado desconhecido. Comentário, frase incompatível, Choice inválida, falha do Jev e travas de nível deixaram o peer sem escritas. (`test/interfaces/cli-jev-retorno-e2e.test.js`)
+  - 2026-12-22 — ci: Os testes do executável Jev experimental cobrem ajuda pelo catálogo, validação de argumentos, recusa de intenção incompatível, falha antes de conectar e as travas de teto, passo e nova leitura antes de escrita, e passaram na matriz Node e Python em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1)) · revisão `b65ca00b6bd5aee84c0f2d0178fa8534e259735a`
 - **Limitações:**
   - A verificação local reconhece somente a frase de ajuste para 55 documentada no experimento.
-- **Critério de promoção:** Passar no CI em Windows e Linux com o executável, fetch simulado e WebSocket local. Antes de ampliar as frases, verificar falsos positivos e cobertura de intenções em uma avaliação repetível.
-- **Próximo passo:** Rodar as verificações da fatia no CI e definir o protocolo do ensaio com transcrição local e uma fonte.
+- **Critério de promoção:** Definir o protocolo do ensaio com transcrição local e uma fonte; antes de ampliar as frases, verificar falsos positivos e cobertura de intenções em uma avaliação repetível.
+- **Próximo passo:** Definir o protocolo do ensaio com transcrição local e uma fonte.
 
 ### JEV-TRANSPORTE
 
@@ -1040,7 +1044,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### RETORNO-TEXTO-ACL
 
 - **Título:** Ajuste de retorno por texto com concessões
-- **Nível/andamento:** simulado / proximo
+- **Nível/andamento:** ci / proximo
 - **Depende de:** ACL-CONCESSOES, ACL-CAMPOS, APP-COMPOSICAO, HARNESS-PREFLIGHT, HARNESS-RETRATO, LLM-PORTA, INTERFACE-CLI, JEV-TRANSPORTE
 - **Especificação:** [docs/especificacoes/aplicacao/retorno-texto-acl.md](../especificacoes/aplicacao/retorno-texto-acl.md), [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
 - **Código:** [src/aplicacao/acesso-retorno-texto.js](../../src/aplicacao/acesso-retorno-texto.js), [src/aplicacao/nivel-envio-retorno.js](../../src/aplicacao/nivel-envio-retorno.js), [src/aplicacao/retorno-texto-acl.js](../../src/aplicacao/retorno-texto-acl.js), [src/harness/retorno-texto.js](../../src/harness/retorno-texto.js), [src/integracoes/adapters/jev-retorno-texto.js](../../src/integracoes/adapters/jev-retorno-texto.js)
@@ -1050,10 +1054,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-08 — teste_local: A CLI usou duas etapas Jev com HTTP injetado e opções diferentes por concessão. O fork observou no WebSocket local um único ajuste de 50,25 para 55 no canal 4 e AUX 3. Recusas e revogação antes da escrita deixaram a mesa intacta. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
   - 2026-12-08 — teste_local: O executável devolveu resultado_desconhecido após queda com escrita aplicada. Nova invocação só com topologia não emitiu controle. A seguinte leu 55 e observou 56 com uma nova tentativa explícita. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
   - 2026-12-08 — teste_local: Retorno ajustar e retorno interpretar usaram o mesmo caso de uso no AUX da sessão. O segundo pedido para o nível já observado não emitiu nova escrita. Revogar a concessão bloqueou as duas entradas antes de conectar à mesa. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
+  - 2026-12-22 — ci: Os testes ponta a ponta do retorno por texto cobrem o despacho do mesmo ID e parâmetros pelo registro de produção, a recusa de identidade, alvo e valor antes de conectar à mesa, a reavaliação da concessão e o resultado desconhecido após queda na escrita, e passaram na matriz Node e Python em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1)) · revisão `b65ca00b6bd5aee84c0f2d0178fa8534e259735a`
 - **Limitações:**
   - Sessão local supervisionada com arquivo de concessões e configuração do piloto. O modo singular aceita um ajuste absoluto com rótulos aprovados. O loop de duas ações usa exclusivamente HTTP e mesa em loopback.
-- **Critério de promoção:** CI verde no Windows e no Linux com a composição ponta a ponta e o teste de queda pelo executável
-- **Próximo passo:** Registrar o CI e revisar a projeção para um ensaio autorizado (PU-04)
+- **Critério de promoção:** Ensaio autorizado com o Jev (PU-04).
+- **Próximo passo:** Revisar a projeção para um ensaio autorizado (PU-04).
 
 ### CAPTURA-AUDIO
 
