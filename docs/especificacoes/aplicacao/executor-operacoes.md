@@ -45,6 +45,14 @@ Componente de aplicação que envolve operações expostas por CMD, API, MCP, in
 
 **Escopo por topologia observada.** Além da ACL, o alvo só é aceito quando a observação da mesa traz `topologia.estado = resolvida`. Sem topologia resolvida (`topologia_indisponivel`), com vínculo estéreo (`vinculo_estereo`) ou, em envio, com o AUX em modo matriz (`aux_em_modo_matriz`), a operação conclui com `escopo_negado` e código 1, sem aplicar. Na mesa simulada a topologia é injetada; a observação da mesa real depende de PU-10.
 
+### Master fora das operações de envio
+
+Só a concessão de canal alcança a principal (master). `mute_envio_mesa` e `nivel_envio_mesa` com `saida: principal` retornam `{ estado: "negado", motivo: "master_fora_do_envio" }` antes de consultar a ACL ou a mesa, mesmo que exista concessão de envio sobre essa saída. A principal é operada por `mute_canal_mesa`, `nivel_canal_mesa` e `mute_contribuicoes_mesa`, que avaliam a permissão de canal por destino.
+
+### Operações genéricas por destino
+
+`ajustar_nivel`, `definir_mute` e `desfazer_ajuste` seguem o [contrato de execução do harness](../harness-interpretacao.md#execução-das-operações-genéricas). O executor escolhe a permissão de envio para AUX e a de canal para `principal`.
+
 ### Autorização do mute por destino
 
 O executor normaliza o pedido, autoriza a leitura e solicita ao caso a preparação da intenção com a revisão observada. Uma nova consulta de acesso antecede a aplicação. Recusa ou cancelamento nessa etapa devolve o resultado do executor e preserva o estado da mesa. O caso seleciona o efeito técnico a partir do [contrato da porta de mute](mesa/mute-contribuicoes.md#fronteira-da-porta-de-mute).

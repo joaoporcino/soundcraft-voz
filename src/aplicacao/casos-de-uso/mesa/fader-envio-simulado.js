@@ -11,12 +11,13 @@ function alvoValido(alvo) {
 
 // Experimento isolado: capacidade, acesso e mesa são fornecidos por fixtures de teste.
 export async function executarFaderEnvioSimulado({ ator, alvo, nivel, sinal, acesso, mesa } = {}) {
+  const relativo = nivel?.variacao !== undefined;
   if (!texto(ator) || !alvoValido(alvo) || nivel === null || typeof nivel !== "object"
-    || Array.isArray(nivel) || !Number.isFinite(nivel.valor) || !texto(nivel.unidade)) {
+    || Array.isArray(nivel) || !Number.isFinite(relativo ? nivel.variacao : nivel.valor) || !texto(nivel.unidade)) {
     return { estado: "invalido" };
   }
   const destino = { mesa: alvo.mesa, canal: alvo.canal, saida: alvo.saida };
-  const valor = { valor: nivel.valor, unidade: nivel.unidade };
+  const pedido = { valor: nivel.valor, variacao: nivel.variacao, unidade: nivel.unidade };
 
   const cancelado = () => {
     try { return sinal?.aborted === true; } catch { return true; }
@@ -47,10 +48,15 @@ export async function executarFaderEnvioSimulado({ ator, alvo, nivel, sinal, ace
       unidade: resposta.unidade,
       minimo: resposta.minimo,
       maximo: resposta.maximo,
+      nivel: resposta.nivel,
     };
   } catch {
     return { estado: "indisponivel" };
   }
+
+  // A variação é aplicada sobre o nível observado; sem ele não há como calcular o alvo.
+  if (relativo && !Number.isFinite(observacao.nivel)) return { estado: "indisponivel" };
+  const valor = { valor: relativo ? observacao.nivel + pedido.variacao : pedido.valor, unidade: pedido.unidade };
 
   let intencao;
   try {

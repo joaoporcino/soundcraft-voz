@@ -36,7 +36,7 @@ export function criarMesaOperacoesSimulada(itens) {
       return {
         suportado: e.suportado, revisao: String(e.revisao),
         unidade: e.capacidade.unidade, minimo: e.capacidade.minimo, maximo: e.capacidade.maximo,
-        topologia: { ...e.topologia },
+        topologia: { ...e.topologia }, nivel: e.nivel.valor, mute: e.mute,
       };
     },
     async aplicarMute({ alvo, mute, revisao }) {

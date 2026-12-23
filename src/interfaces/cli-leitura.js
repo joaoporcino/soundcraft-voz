@@ -313,7 +313,7 @@ export async function executarCli(argv, {
       const contexto = {
         stdin, stderr, publicar, forkProcess, workerPath, ambiente, fetchJev, instalacao, whisper, vozPiloto, criarSessaoControle, registro,
         cadastros, operador: operacoesMesa?.operador ?? operadorLocal, mesaOperacoes: operacoesMesa?.mesa, fabricaAcesso: operacoesMesa?.fabricaAcesso,
-        sinalAbortar, solicitarSaidaAposPublicar, fachada, ator: contextoOperadorPiloto,
+        historicoAjustes: operacoesMesa?.historico, sinalAbortar, solicitarSaidaAposPublicar, fachada, ator: contextoOperadorPiloto,
       };
       return fachada.despachar("cli", { ...pedido, ator: contexto.ator }, contexto);
     },
