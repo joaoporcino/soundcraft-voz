@@ -60,6 +60,8 @@ O [ajuste por texto com concessões](aplicacao/retorno-texto-acl.md) usa a mesma
 
 O recorte usa `nivel_envio` publicado na composição da aplicação. A [operação compartilhada](aplicacao/retorno-texto-acl.md#operação-compartilhada) define como a referência escolhida pelo Jev vira o mesmo parâmetro de canal usado pela CLI.
 
+Canais enviados ao Jev no contexto do retorno: a regra de canal em uso ainda não está decidida. A proposta, com três opções (flag manual, cálculo pelo cadastro ou meio-termo), está registrada em [PU-31](../suas-pendencias.md) e no [contrato de vínculo de entrada](dominio/instalacao/vinculo-entrada.md).
+
 ### Fronteira experimental comum de provedor
 
 Contrato local desta rodada: `criarPortaInterpretacao({ provedores, verificarVigencia, validarResultado, limiteBytes, prazoMs })` recebe registro fechado de funções de adapter por ID, duas funções locais injetadas e limites explícitos positivos. `interpretar({ selecao, consentimentoId, projecao, signal? })` exige `selecao` com ID e revisão, consentimento identificado e projeção JSON já autorizada e sem segredos; não constrói o retrato nem determina quais dados podem sair. A projeção é copiada e limitada em bytes UTF-8 sem truncamento antes de qualquer callback. Dados não JSON, getters, ciclos e campos adicionais na entrada são recusados. Não existe provedor padrão ou fallback.

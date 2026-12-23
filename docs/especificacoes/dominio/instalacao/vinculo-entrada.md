@@ -83,3 +83,9 @@ A cadeia da [identidade na voz](../acesso/gestao-acesso.md#identidade-na-voz) pa
 - Recusar entrada ocupada, porta de outro equipamento, equipamento inativo, faixa inválida e revisão vencida, com o documento inalterado.
 - Com patch cadastrado, mostrar `confere`, `divergente` e `entrada_sem_rota`; sem patch, `sem_patch`.
 - Ler um documento anterior ao contrato e preservar os campos dos itens que não mudaram.
+
+## Canal em uso (proposta, PU-31)
+
+Proposta de 23/12/2026, a pedido do usuário, com três opções para o usuário decidir. A PU continua aberta até a confirmação. (a) Flag manual "em uso" no canal: é mais simples, mas alguém precisa atualizá-la a cada troca de palco; se for esquecida, um canal ativo fica fora do contexto do Jev, ou o inverso. (b) Cálculo pelo cadastro: está em uso quando o vínculo da entrada leva, na ponta, a um equipamento de entrada ou de saída de áudio (microfone, instrumento, caixa); se a cadeia passa só por equipamentos de conexão, como medusa ou multicabo, não está em uso. Depende da operação de vínculo e não exige manutenção. (c) Meio-termo: começa com a flag e passa ao cálculo quando o vínculo existir; a flag fica como ajuste manual. O custo no Jev é o mesmo nas três opções. Falta a decisão do usuário.
+
+Decisão pendente em [suas pendências](../../../suas-pendencias.md) (PU-31).

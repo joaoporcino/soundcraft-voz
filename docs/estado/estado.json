@@ -10244,7 +10244,7 @@
       "id": "PU-31",
       "tipo": "decisao",
       "titulo": "Canais em uso e momento da troca da voz",
-      "descricao": "Definir o que torna um canal \"em uso\" fora do piloto (uso no evento, patch cadastrado ou lista própria) e confirmar a ordem proposta: visita com o catálogo atual, troca para o loop depois dela e antes de T8 e T12, e se a troca passa a ser critério de saída do M1.",
+      "descricao": "Definir o que torna um canal \"em uso\" fora do piloto (uso no evento, patch cadastrado ou lista própria) e confirmar a ordem proposta: visita com o catálogo atual, troca para o loop depois dela e antes de T8 e T12, e se a troca passa a ser critério de saída do M1. Proposta de 23/12/2026, a pedido do usuário, com três opções para o usuário decidir. A PU continua aberta até a confirmação. (a) Flag manual \"em uso\" no canal: é mais simples, mas alguém precisa atualizá-la a cada troca de palco; se for esquecida, um canal ativo fica fora do contexto do Jev, ou o inverso. (b) Cálculo pelo cadastro: está em uso quando o vínculo da entrada leva, na ponta, a um equipamento de entrada ou de saída de áudio (microfone, instrumento, caixa); se a cadeia passa só por equipamentos de conexão, como medusa ou multicabo, não está em uso. Depende da operação de vínculo e não exige manutenção. (c) Meio-termo: começa com a flag e passa ao cálculo quando o vínculo existir; a flag fica como ajuste manual. O custo no Jev é o mesmo nas três opções. Falta a decisão do usuário.",
       "estado": "aberta"
     },
     {
