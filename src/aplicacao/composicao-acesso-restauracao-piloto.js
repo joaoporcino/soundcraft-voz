@@ -1,21 +1,12 @@
-import { alvoRestauracaoPiloto, RESTAURAR_ENVIO_PILOTO } from "../dominio/mesa/restauracao-retorno.js";
-import { criarFabricaAcessoPersistido } from "./acesso-local-persistido.js";
+import { ehTerminalLocal } from "./casos-de-uso/acesso/index.js";
 import { idEventoAtual } from "./casos-de-uso/eventos/consultar-evento-atual.js";
-import { PAPEL_ADMINISTRADOR } from "./perfis-iniciais.js";
 
-export function criarAcessoRestauracaoPiloto({ banco, operador, endereco }) {
-  if (!banco?.acesso || !banco?.eventos || typeof operador !== "string" || !operador.trim()) return undefined;
-  const contexto = idEventoAtual(banco);
-  if (!contexto) return undefined;
-  const fabrica = criarFabricaAcessoPersistido({
-    banco, papelObrigatorio: PAPEL_ADMINISTRADOR.id,
-    contextoConfiavel: { ator: operador, contexto },
-    resolverIdentidade: (identidade) => idEventoAtual(banco) === contexto ? identidade : null,
-    mapearPermissao: (operacao) => operacao,
-  });
-  return (destino) => {
-    const acesso = fabrica();
-    const pedido = { operacao: RESTAURAR_ENVIO_PILOTO, alvo: alvoRestauracaoPiloto(endereco, destino) };
-    return () => acesso.permite(pedido);
-  };
+/** Restauração pelo terminal local: exige o evento atual e nega se ele mudar durante a sessão. */
+export function criarAcessoRestauracaoPiloto({ banco, terminal }) {
+  if (!banco?.eventos || !ehTerminalLocal(terminal)) return undefined;
+  let contexto;
+  // Cadastro ilegível não concede a restauração nem impede a sessão sem ela.
+  try { contexto = idEventoAtual(banco); } catch { return undefined; }
+  if (!contexto) return Object.assign(() => () => false, { recusa: "sem_evento_atual" });
+  return () => () => idEventoAtual(banco) === contexto;
 }

@@ -11,7 +11,8 @@ import { criarPilotoVozSimulado } from "../../src/aplicacao/composicao-retorno-s
 import { criarComposicaoRegistroPiloto } from "../../src/aplicacao/composicao-registro-piloto.js";
 import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
 import { ALVO_HISTORICO, CONSULTAR_HISTORICO } from "../../src/dominio/analise/registro-operacional.js";
-import { abrirBancoJsonTeste, criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
+import { descartarTrocasPreparo, abrirBancoJsonTeste, criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
+import { TERMINAL } from "../fixtures/terminal.js";
 
 const entrada = fileURLToPath(new URL("../../src/interfaces/soundcraft.js", import.meta.url));
 const regra = { papel: "administrador", permissao: CONSULTAR_HISTORICO, contexto: "ev-1", escopo: ALVO_HISTORICO };
@@ -39,6 +40,7 @@ function preparar(t) {
   ] });
   base.eventos.criarEvento({ id: "ev-2", nome: "Evento ev-2" });
   base.eventos.registrarUltimoEvento("ev-1");
+  descartarTrocasPreparo(base);
   // Mesmo com uma concessão cadastrada por engano para outro papel, a CLI exige administrador.
   base.acesso.conceder({ ...regra, papel: "dirigente" });
 
@@ -55,6 +57,12 @@ function preparar(t) {
   } };
 }
 
+function criarBancoVazio(t) {
+  const pasta = mkdtempSync(join(tmpdir(), "soundcraft-sem-evento-"));
+  t.after(() => rmSync(pasta, { recursive: true, force: true }));
+  return criarBancoJsonTeste(join(pasta, "banco.json"));
+}
+
 test("CLI grava ajuste e recusa em JSONL e restringe a consulta ao administrador do evento", (t) => {
   const { executar, arquivo, config, banco } = preparar(t);
   const comandos = ["simular-sessao", "--config", config, "--nivel-simulado", "50"];
@@ -67,8 +75,10 @@ test("CLI grava ajuste e recusa em JSONL e restringe a consulta ao administrador
   const texto = readFileSync(arquivo, "utf8");
   assert.doesNotMatch(texto, /frase fictícia privada/);
   const [pedido, recusado] = texto.trim().split("\n").map(JSON.parse);
-  assert.equal(pedido.pessoa_id, "ana");
-  assert.deepEqual(pedido.papeis, ["administrador"]);
+  // Ação do terminal: não é atribuída a pessoa, mesmo com a pessoa alvo no comando.
+  assert.equal(pedido.pessoa_id, undefined);
+  assert.equal(pedido.papeis, undefined);
+  assert.equal(recusado.pessoa_id, undefined);
   assert.equal(pedido.resultado, "aplicado_simulado");
   assert.deepEqual(pedido.alvo, { canal: 4, aux: 3 });
   assert.equal(pedido.anterior, 50);
@@ -80,34 +90,35 @@ test("CLI grava ajuste e recusa em JSONL e restringe a consulta ao administrador
   assert.deepEqual(executar("ana", [...consulta, "--pedido", pedido.pedido_id]), {
     codigo: 0, linhas: [{ estado: "consultado", registros: [pedido] }],
   });
-  assert.deepEqual(executar("bia", consulta), { codigo: 1, linhas: [{ estado: "acesso_negado" }] });
-  assert.deepEqual(executar("ana", [...consulta, "--evento", "ev-2"]).linhas, [{ estado: "acesso_negado" }]);
+  // O terminal é administrador: o ambiente não escolhe o operador, e a ACL de perfis não o limita.
+  assert.equal(executar("bia", consulta).linhas[0].estado, "consultado");
+  assert.deepEqual(executar("", [...consulta, "--evento", "ev-2"]).linhas, [{ estado: "consultado", registros: [] }]);
   const base = abrirBancoJsonTeste(banco);
   base.acesso.revogar(regra);
-  assert.deepEqual(executar("ana", consulta).linhas, [{ estado: "acesso_negado" }]);
+  assert.equal(executar("ana", consulta).linhas[0].estado, "consultado");
 });
 
-test("consulta revalida a ACL após ler e nega antes de iniciar uma nova leitura", async (t) => {
+test("consulta sem a identidade do terminal é negada sem ler, e sem evento recusa por falta de evento", async (t) => {
   const { banco } = preparar(t);
   const base = abrirBancoJsonTeste(banco);
   let leituras = 0;
-  const registro = criarComposicaoRegistroPiloto({ banco: base, operador: "ana", repositorio: {
-    consultar() {
-      leituras += 1;
-      base.acesso.revogar(regra);
-      return [{ dado: "privado" }];
-    },
-  } });
-  assert.deepEqual(await registro.consultar({}), { estado: "acesso_negado" });
-  assert.deepEqual(await registro.consultar({}), { estado: "acesso_negado" });
+  const repositorio = { consultar() { leituras += 1; return []; } };
+  for (const terminal of [undefined, "ana", { ...TERMINAL }]) {
+    const registro = criarComposicaoRegistroPiloto({ banco: base, terminal, repositorio });
+    assert.deepEqual(await registro.consultar({}), { estado: "acesso_negado" });
+    await assert.rejects(registro.iniciarGravacao(), /acesso_negado/);
+  }
+  const registro = criarComposicaoRegistroPiloto({ banco: criarBancoVazio(t), terminal: TERMINAL, repositorio });
+  assert.deepEqual(await registro.consultar({}), { estado: "sem_evento_atual" });
+  await assert.rejects(registro.iniciarGravacao(), /sem_evento_atual/);
   assert.deepEqual(await registro.consultar({ de: "2026-02-31T00:00:00Z" }), { estado: "filtros_invalidos" });
-  assert.equal(leituras, 1);
+  assert.equal(leituras, 0);
 });
 
 test("voz simulada persiste os ciclos de áudio em ordem sem guardar conteúdo", async (t) => {
   const { banco, arquivo, dados } = preparar(t);
   const base = abrirBancoJsonTeste(banco);
-  const registro = criarComposicaoRegistroPiloto({ banco: base, caminho: arquivo, operador: "ana" });
+  const registro = criarComposicaoRegistroPiloto({ banco: base, caminho: arquivo, terminal: TERMINAL });
   const piloto = criarPilotoVozSimulado({
     config: dados, nivelSimulado: 50, autorizarAjuste: () => true,
     gravarHistorico: await registro.iniciarGravacao(),

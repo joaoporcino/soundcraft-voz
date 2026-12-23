@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
 import { executarCli } from '../../src/interfaces/cli-leitura.js';
+import { TERMINAL } from "../fixtures/terminal.js";
 
 function preparar(t, operador = 'admin') {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'soundcraft-gestao2-'));
@@ -16,7 +17,7 @@ function preparar(t, operador = 'admin') {
     let stdout = '';
     const codigo = await executarCli([...argv, '--json'], {
       cadastros: banco,
-      operadorLocal: operador,
+      terminal: operador ? TERMINAL : undefined,
       operacoesMesa: { operador, mesa: undefined, fabricaAcesso: () => ({ permite: async () => true }) }, // fixture: a gestão pela CLI não usa a ACL
       stdout: { write: (x) => { stdout += x; } },
       stderr: { write() {} },

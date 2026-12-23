@@ -7,9 +7,11 @@ links_referencia: ["../canal.md", "https://www.harmanaudio.in/on/demandware.stat
 ---
 ## Situação atual
 
-- Estado: Contrato de domínio proposto e incompleto; não implementado.
+- Entregas: SOUNDCRAFT-PROCESSAMENTOS
+- Estado: Contrato de domínio proposto e incompleto; a entidade não está implementada.
 - Integração: Relacionado ao [canal](../canal.md) e ao adapter da mesa; não descreve esquema SQLite existente.
 - Validação: Análise de manual e documentação oficial; não testado na mesa física, no firmware ou no adapter.
+- Operação: ajuste de canal de entrada pela CLI em mesa simulada, conforme [Processamentos de canal](../../../aplicacao/executor-operacoes.md#processamentos-de-canal).
 
 # Filtro passa-altas
 

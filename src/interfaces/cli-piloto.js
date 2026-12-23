@@ -65,7 +65,7 @@ function dependenciasVoz({ vozPiloto, fetchJev, ambiente, stderr }) {
 
 export async function executarCliTesteVoz(args, contexto) {
   const { publicar, ambiente, sinalAbortar, registro } = contexto;
-  const abertura = await abrirRegistro(registro, publicar, { atribuirOperador: false });
+  const abertura = await abrirRegistro(registro, publicar);
   if (!abertura) return 1;
   const { testarVozPiloto } = await import("../aplicacao/composicao-teste-voz-piloto.js");
   const resultado = await testarVozPiloto(parametrosVoz(args, ambiente, sinalAbortar), {
@@ -112,10 +112,10 @@ export async function executarCliConsultarRegistro(filtros, { publicar, registro
   return resultado.estado === "consultado" ? 0 : 1;
 }
 
-async function abrirRegistro(registro, publicar, opcoes = { atribuirOperador: true }) {
-  try { return { gravar: await registro?.iniciarGravacao(opcoes) }; }
+async function abrirRegistro(registro, publicar) {
+  try { return { gravar: await registro?.iniciarGravacao() }; }
   catch (erro) {
-    publicar({ estado: erro.message === "acesso_negado" ? "acesso_negado" : "falha_registro" });
+    publicar({ estado: ["acesso_negado", "sem_evento_atual"].includes(erro.message) ? erro.message : "falha_registro" });
     return null;
   }
 }
@@ -131,9 +131,9 @@ function registrarLinha({ comando, resultado, data, origem, pedidoId }, gravar) 
 
 export async function executarCliSessao({
   config: caminho, "nivel-simulado": nivelSimulado,
-}, { stdin, publicar, sinalAbortar, registro, cadastros, operador }) {
+}, { stdin, publicar, sinalAbortar, registro, cadastros, terminal }) {
   const config = await configuracao.carregar(caminho);
-  const criarAcessoRestauracao = criarAcessoRestauracaoPiloto({ banco: cadastros, operador, endereco: config?.mesa.endereco });
+  const criarAcessoRestauracao = criarAcessoRestauracaoPiloto({ banco: cadastros, terminal });
   const sessao = criarSessaoRetornoSimulado({ config, nivelSimulado, criarAcessoRestauracao });
   if (!sessao) {
     publicar({ estado: "configuracao_invalida" });
@@ -170,37 +170,37 @@ export async function executarCliSessao({
 }
 
 export async function executarCliComissionamentoVoz(args, contexto) {
-  const { publicar, solicitarSaidaAposPublicar, sinalAbortar, cadastros, operador, ambiente } = contexto;
+  const { publicar, solicitarSaidaAposPublicar, sinalAbortar, cadastros, terminal, ambiente } = contexto;
   const { mesa, "revisao-conexao": revisao, canal, aux, firmware, "autorizar-teste": autorizarTeste, "prazo-ms": prazoMs } = args;
   const { comissionarVozPiloto } = await import("../aplicacao/composicao-teste-voz-piloto.js");
   solicitarSaidaAposPublicar?.();
   const resultado = await comissionarVozPiloto({
     ...parametrosVoz(args, ambiente, sinalAbortar),
     alvo: { mesa, revisao, canal, aux, firmware, autorizarTeste, prazoMs },
-  }, { ...dependenciasVoz(contexto), cadastros, operador });
+  }, { ...dependenciasVoz(contexto), cadastros, terminal });
   publicar(resultado);
   return resultado.estado === "comprovado" ? 0 : 1;
 }
 
 export async function executarCliComissionamento({
   mesa, "revisao-conexao": revisao, canal, aux, firmware, "autorizar-teste": autorizarTeste, "prazo-ms": prazoMs,
-}, { publicar, solicitarSaidaAposPublicar, sinalAbortar, cadastros, operador }) {
+}, { publicar, solicitarSaidaAposPublicar, sinalAbortar, cadastros, terminal }) {
   const { executarComissionamentoEnvio } = await import("../aplicacao/composicao-comissionamento-envio.js");
   solicitarSaidaAposPublicar?.();
   const resultado = await executarComissionamentoEnvio({
     mesa, revisao, canal, aux, firmware, autorizarTeste, prazoMs, sinal: sinalAbortar,
-  }, { cadastros, operador });
+  }, { cadastros, terminal });
   publicar(resultado);
   return resultado.estado === "comprovado" ? 0 : 1;
 }
 
 export async function executarCliControle({
   config: caminho, "prazo-ms": prazoMs,
-}, { stdin, publicar, sinalAbortar, solicitarSaidaAposPublicar, criarSessaoControle, registro, cadastros, operador }) {
+}, { stdin, publicar, sinalAbortar, solicitarSaidaAposPublicar, criarSessaoControle, registro, cadastros, terminal }) {
   const config = await configuracao.carregar(caminho);
   if (sinalAbortar?.aborted) return 1;
   const { criarSessaoRetornoSupervisionada } = await import("../aplicacao/composicao-controle-retorno.js");
-  const criarAcessoRestauracao = criarAcessoRestauracaoPiloto({ banco: cadastros, operador, endereco: config?.mesa.endereco });
+  const criarAcessoRestauracao = criarAcessoRestauracaoPiloto({ banco: cadastros, terminal });
   const sessao = (criarSessaoControle ?? criarSessaoRetornoSupervisionada)({ config, prazoMs, criarAcessoRestauracao });
   if (!sessao) {
     publicar({ estado: "configuracao_invalida" });

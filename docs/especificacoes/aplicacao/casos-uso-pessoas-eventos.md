@@ -119,7 +119,7 @@ A CLI expõe, no catálogo comum, os grupos `papel`, `pessoa`, `equipe`, `equipa
 - **Excluir (PU-14):** papel, equipe e evento. A exclusão esvazia os vínculos e não apaga outras entidades. Papel: sai das opções, dos integrantes de equipe e dos participantes de evento. Equipe e evento removem apenas o que possuem.
 - Recusas do domínio (duplicidade, referência inexistente, valor inválido, pessoa ou equipamento inativo) concluem com 1 sem alterar dados; consulta ou exclusão ausente devolve `nao_encontrado`.
 
-**Sem ACL na gestão pela CLI.** A CLI local é o canal administrativo (administração por CMD, PU-16): basta o operador local confiável da composição, e as operações de gestão não passam pela ACL de perfis. O primeiro administrador nasce no script de instalação (ver [gestão de acesso](../dominio/acesso/gestao-acesso.md)). As operações de mesa seguem sempre pela ACL persistida. Não há autenticação administrativa. Código: [catálogo de gestão](../../../src/aplicacao/catalogo-gestao-cadastros.js).
+**Sem ACL na gestão pela CLI.** A CLI local é o canal administrativo (administração por CMD, PU-16): basta a identidade do [terminal local](../dominio/acesso/gestao-acesso.md#terminal-local-é-administrador), e as operações de gestão não passam pela ACL de perfis. O primeiro administrador nasce no script de instalação (ver [gestão de acesso](../dominio/acesso/gestao-acesso.md)). As operações de mesa seguem sempre pela ACL persistida. Não há autenticação administrativa. Código: [catálogo de gestão](../../../src/aplicacao/catalogo-gestao-cadastros.js).
 
 ## Inventário de variantes e contratos pendentes
 

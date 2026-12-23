@@ -68,7 +68,6 @@ test("comissionamento recusa autorização, alvo ou revisão inválidos antes de
   assert.deepEqual(await rodar({ teste: "false" }), { codigo: 1, resultado: { estado: "recusado", motivo: "teste_nao_autorizado" } });
   assert.deepEqual(await rodar({ revisao: "2" }), { codigo: 1, resultado: { estado: "recusado", motivo: "conexao_ou_revisao_indisponivel" } });
   assert.equal((await rodar({ aux: "11" })).codigo, 2);
-  assert.equal((await rodar({ operador: "" })).codigo, 1);
   assert.equal(mesa.ws.upgradeCount, 0);
   assert.deepEqual(mesa.comandos, []);
 });

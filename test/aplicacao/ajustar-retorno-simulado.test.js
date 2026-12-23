@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import { mkdtemp, writeFile, rm, rmdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { ajustarRetornoSimulado, criarSessaoRetornoSimulado } from "../../src/aplicacao/composicao-retorno-simulado.js";
 import { criarSessaoRetorno } from "../../src/aplicacao/casos-de-uso/mesa/sessao-retorno.js";
 import { validarConfigPiloto } from "../../src/integracoes/configuracao-piloto.js";
+import { LIMITE_TRAVAMENTO_MS } from "../fixtures/limite-travamento.js";
 
 function config() {
   return {
@@ -16,6 +18,18 @@ function config() {
     travas: { passo: 5, passo_maximo: 10, teto: 70, comandos_por_minuto: 6, duracao_maxima_fala_ms: 8000 },
     registro: { guardar_texto: false },
   };
+}
+
+const executar = promisify(execFile);
+
+// Espera o sinal de saída do processo; quem interrompe um travamento é o limite do teste, por `t.signal`.
+async function rodarCli(t, argumentos, entrada = "") {
+  const execucao = executar(process.execPath, argumentos, { signal: t.signal, windowsHide: true });
+  execucao.child.stdin.end(entrada);
+  const { code: status, signal, stdout, stderr } = await execucao
+    .then((r) => ({ code: 0, signal: null, ...r }), (erro) => erro);
+  const diagnostico = JSON.stringify({ argumentos: argumentos.slice(1), status, signal, stdout, stderr }, null, 2);
+  return { status, stdout, diagnostico };
 }
 
 function pedido() {
@@ -135,7 +149,7 @@ test("pedido em fila conserva a geração de entrada mesmo após ressincronizaç
   assert.deepEqual(geracoesAplicadas, ["1", "2"]);
 });
 
-test("CLI executa cenário e retorna códigos em erros", async () => {
+test("CLI executa cenário e retorna códigos em erros", { timeout: LIMITE_TRAVAMENTO_MS }, async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "soundcraft-"));
   const caminho = join(dir, "config.json");
   try {
@@ -144,18 +158,17 @@ test("CLI executa cenário e retorna códigos em erros", async () => {
       "src/interfaces/cli-leitura.js", "simular-ajuste", "--config", caminho,
       "--pessoa", "ana", "--fonte", "4", "--nivel", "55", "--nivel-simulado", "50",
     ];
-    const run = (argumentos) => spawnSync(process.execPath, argumentos, { encoding: "utf8", timeout: 8000 });
-    const sucesso = run(args);
-    assert.equal(sucesso.status, 0, sucesso.stderr);
+    const sucesso = await rodarCli(t, args);
+    assert.equal(sucesso.status, 0, sucesso.diagnostico);
     assert.equal(JSON.parse(sucesso.stdout).estado, "aplicado_simulado");
 
-    const erro = run(args.slice(0, -1));
-    assert.equal(erro.status, 2);
+    const erro = await rodarCli(t, args.slice(0, -1));
+    assert.equal(erro.status, 2, erro.diagnostico);
     assert.equal(JSON.parse(erro.stdout).estado, "argumentos_invalidos");
 
     await writeFile(caminho, "{ segredo");
-    const invalido = run(args);
-    assert.equal(invalido.status, 1);
+    const invalido = await rodarCli(t, args);
+    assert.equal(invalido.status, 1, invalido.diagnostico);
     assert.equal(JSON.parse(invalido.stdout).estado, "configuracao_invalida");
     assert.equal(invalido.stdout.includes("segredo"), false);
   } finally {
@@ -164,7 +177,7 @@ test("CLI executa cenário e retorna códigos em erros", async () => {
   }
 });
 
-test("CLI mantém os níveis e o histórico após recusar um comando na mesma entrada", async () => {
+test("CLI mantém os níveis e o histórico após recusar um comando na mesma entrada", { timeout: LIMITE_TRAVAMENTO_MS }, async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "soundcraft-"));
   const caminho = join(dir, "config.json");
   try {
@@ -174,11 +187,9 @@ test("CLI mantém os níveis e o histórico após recusar um comando na mesma en
     const ajuste = (nivel) => JSON.stringify({ acao: "ajustar", pessoa: "ana", fonte: 4, nivel });
     const desfazer = JSON.stringify({ acao: "desfazer", pessoa: "ana" });
     const args = ["src/interfaces/cli-leitura.js", "simular-sessao", "--config", caminho, "--nivel-simulado", "50"];
-    const rodar = (linhas) => spawnSync(process.execPath, args, {
-      input: linhas.join("\r\n"), encoding: "utf8", timeout: 8000,
-    });
-    const execucao = rodar([ajuste(55), ajuste(71), "{invalido", desfazer, ajuste(54)]);
-    assert.equal(execucao.status, 1, execucao.stderr);
+    const rodar = (linhas) => rodarCli(t, args, linhas.join("\r\n"));
+    const execucao = await rodar([ajuste(55), ajuste(71), "{invalido", desfazer, ajuste(54)]);
+    assert.equal(execucao.status, 1, execucao.diagnostico);
     const [ajustado, recusado, invalido, restaurado, limite] = execucao.stdout.trim().split("\n").map(JSON.parse);
     assert.deepEqual(ajustado, {
       estado: "aplicado_simulado", destino: { pessoa: "ana", canal: 4, aux: 3 }, anterior: 50, posterior: 55,
@@ -187,7 +198,8 @@ test("CLI mantém os níveis e o histórico após recusar um comando na mesma en
     assert.equal(invalido.estado, "comando_invalido");
     assert.deepEqual(restaurado, { ...ajustado, anterior: 55, posterior: 50 });
     assert.equal(limite.estado, "frequencia_excedida");
-    assert.equal(rodar([ajuste(55), desfazer]).status, 0);
+    const semRecusa = await rodar([ajuste(55), desfazer]);
+    assert.equal(semRecusa.status, 0, semRecusa.diagnostico);
   } finally {
     await rm(caminho, { force: true });
     await rmdir(dir);

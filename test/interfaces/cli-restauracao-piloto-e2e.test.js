@@ -13,6 +13,7 @@ import { criarFabricaAcessoPersistido } from "../../src/aplicacao/acesso-local-p
 import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
 import { RESTAURAR_ENVIO_PILOTO, alvoRestauracaoPiloto } from "../../src/dominio/mesa/restauracao-retorno.js";
 import { criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
+import { TERMINAL } from "../fixtures/terminal.js";
 
 const cli = fileURLToPath(new URL("../../src/interfaces/soundcraft.js", import.meta.url));
 const config = {
@@ -49,24 +50,25 @@ function preparar(t) {
     { id: "p-op", evento, pessoa: "op", papeis: ["administrador"] },
     { id: "p-dir", evento, pessoa: "dir", papeis: ["dirigente"] },
   ] });
+  banco.eventos.criarEvento({ id: "ev-2", nome: "Evento ev-2", participantes: [] });
   banco.eventos.registrarUltimoEvento(evento);
-  const acessoOperador = (operador = "op") => criarAcessoRestauracaoPiloto({ banco, operador, endereco: config.mesa.endereco });
+  const acessoOperador = (terminal = TERMINAL) => criarAcessoRestauracaoPiloto({ banco, terminal });
   return { banco, caminhoBanco, arquivo, caminhoConfig, acessoOperador };
 }
 
-test("operador restaura após revogação do músico e o JSONL vincula os dois atores", async (t) => {
+test("operador restaura após revogação do músico e o JSONL vincula o pedido original", async (t) => {
   const { banco, arquivo, acessoOperador } = preparar(t);
   const fabricaMusico = criarFabricaAcessoPersistido({
     banco, contextoConfiavel: { ator: "ana", contexto: evento },
     resolverIdentidade: (identidade) => identidade, mapearPermissao: (operacao) => operacao,
   });
-  const registro = criarComposicaoRegistroPiloto({ banco, operador: "op", caminho: arquivo });
+  const registro = criarComposicaoRegistroPiloto({ banco, terminal: TERMINAL, caminho: arquivo });
   let escolha = "aumentar_4";
   const piloto = criarPilotoVozSimulado({
     config, nivelSimulado: 50, criarAcessoRestauracao: acessoOperador(),
     autorizarAjuste: ({ pessoa }) => pessoa === "ana" && fabricaMusico().permite({ operacao: "nivel_envio_mesa", alvo }),
     fetchImpl: () => Response.json({ answers: { comando: { type: "choice", choice: escolha } }, model: "jev-latest", usage: {} }),
-    gravarHistorico: await registro.iniciarGravacao({ atribuirOperador: true }),
+    gravarHistorico: await registro.iniciarGravacao(),
   });
   const voz = { pessoa: "ana", texto: "pedido fictício", autorizarJev: true, prazoMs: 1000 };
   assert.equal((await piloto.processarFrase(voz)).posterior, 55);
@@ -82,15 +84,16 @@ test("operador restaura após revogação do músico e o JSONL vincula os dois a
   assert.equal(original.pessoa_id, "ana");
   assert.equal(recusado.pessoa_id, "ana");
   assert.equal(recusado.resultado, "acesso_negado");
-  assert.equal(recuperado.pessoa_id, "op");
+  // A restauração é do terminal: não é atribuída a pessoa.
+  assert.equal(recuperado.pessoa_id, undefined);
   assert.equal(recuperado.intencao, "restaurar");
   assert.equal(recuperado.pedido_original_id, original.pedido_id);
   assert.equal(resposta.pedido_original_id, original.pedido_id);
 });
 
-test("CLI obtém operador da composição e exige administrador com concessão no envio", (t) => {
+test("CLI restaura como terminal local, sem operador no ambiente nem concessão", (t) => {
   const { banco, caminhoBanco, caminhoConfig } = preparar(t);
-  banco.acesso.conceder({ ...concessaoOperador, papel: "dirigente" });
+  banco.acesso.revogar(concessaoOperador);
   function simular(operador) {
     const respostas = [ajustar, { ...restaurar, operador: "op" }, restaurar, { acao: "consultar", pessoa: "ana", fonte: 4 }];
     const r = spawnSync(process.execPath, [cli, "simular-sessao", "--config", caminhoConfig, "--nivel-simulado", "50"], {
@@ -101,22 +104,34 @@ test("CLI obtém operador da composição e exige administrador com concessão n
     assert.equal(r.status, 1, r.stderr);
     return r.stdout.trim().split("\n").map(JSON.parse);
   }
-  const [, forjado, autorizado, leitura] = simular("op");
-  assert.equal(forjado.estado, "comando_invalido");
-  assert.equal(autorizado.estado, "aplicado_simulado");
-  assert.equal(leitura.nivel, 50);
-  const [, , dirigente, leituraDirigente] = simular("dir");
-  assert.equal(dirigente.estado, "acesso_negado");
-  assert.equal(leituraDirigente.nivel, 55);
-  banco.acesso.revogar(concessaoOperador);
-  const [, , revogado, leituraRevogada] = simular("op");
-  assert.equal(revogado.estado, "acesso_negado");
-  assert.equal(leituraRevogada.nivel, 55);
+  for (const valor of ["", "dir"]) {
+    const [, forjado, autorizado, leitura] = simular(valor);
+    assert.equal(forjado.estado, "comando_invalido");
+    assert.equal(autorizado.estado, "aplicado_simulado");
+    assert.equal(leitura.nivel, 50);
+  }
+});
+
+test("restauração sem evento atual recusa por falta de evento, sem aplicar", async (t) => {
+  const pasta = mkdtempSync(join(tmpdir(), "soundcraft-restaurar-sem-evento-"));
+  t.after(() => rmSync(pasta, { recursive: true, force: true }));
+  const banco = criarBancoJsonTeste(join(pasta, "acl.json"));
+  let escritas = 0;
+  const sessao = criarSessaoRetorno({
+    config, criarAcessoRestauracao: criarAcessoRestauracaoPiloto({ banco, terminal: TERMINAL }), mesa: {
+      geracaoAtual: () => "g1",
+      observar: () => ({ estado: "observado", valor: escritas ? 0.55 : 0.5, revisao: "r" + escritas }),
+      aplicar() { escritas += 1; return { estado: "aplicado_simulado", revisao: "r" + escritas }; },
+    },
+  });
+  assert.equal((await sessao.executar(ajustar)).posterior, 55);
+  assert.equal((await sessao.executar(restaurar)).estado, "sem_evento_atual");
+  assert.equal(escritas, 1);
 });
 
 test("restauração recusa revisão, geração, escopo e revogação antes de aplicar", async (t) => {
   for (const [caso, recusa] of [
-    ["revisao", "conflito"], ["geracao", "conflito"], ["escopo", "escopo_negado"], ["revogacao", "acesso_negado"],
+    ["revisao", "conflito"], ["geracao", "conflito"], ["escopo", "escopo_negado"], ["troca_de_evento", "acesso_negado"],
   ]) {
     await t.test(caso, async (subteste) => {
       const { banco, acessoOperador } = preparar(subteste);
@@ -130,7 +145,7 @@ test("restauração recusa revisão, geração, escopo e revogação antes de ap
           geracaoAtual: () => geracao,
           observar() {
             if (fase === "escopo") return { estado: "escopo_negado" };
-            if (fase === "revogacao") banco.acesso.revogar(concessaoOperador);
+            if (fase === "troca_de_evento") banco.eventos.registrarUltimoEvento("ev-2");
             return { estado: "observado", valor, revisao };
           },
           aplicar({ valor: desejado }) {

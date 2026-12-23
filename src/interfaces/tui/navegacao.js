@@ -16,7 +16,9 @@ const NOMES = {
   equipes: "Equipes e eventos", "equipes-lista": "Equipes", equipe: ({ id }) => id, "equipe-cadastro": "Cadastrar",
   "equipe-alteracao": "Alterar", "equipe-integrantes": "Integrantes", "equipe-integrante": ({ pessoa }) => pessoa,
   "equipe-integrante-inclusao": "Adicionar", eventos: "Eventos", evento: ({ id }) => id,
-  "evento-atual": "Evento atual", "evento-cadastro": "Cadastrar", "evento-participantes": "Participantes",
+  "evento-atual": "Evento atual", "evento-limite": "Limite sem pedido", "evento-limite-alteracao": "Alterar",
+  ocorrencias: "Ocorrências", ocorrencia: ({ id }) => id, "ocorrencia-cadastro": "Cadastrar", "ocorrencia-alteracao": "Alterar",
+  "evento-cadastro": "Cadastrar", "evento-participantes": "Participantes",
   "evento-participante": ({ pessoa }) => pessoa, "evento-participante-inclusao": "Adicionar",
   "evento-usos": "Equipamentos", "evento-uso": "Atribuição", "evento-uso-inclusao": "Atribuir", etapas: "Etapas",
   etapa: ({ id }) => id, "etapa-cadastro": "Cadastrar", "etapa-alteracao": "Renomear", acessos: "Perfis e acessos",
@@ -24,6 +26,8 @@ const NOMES = {
   "concessoes-papeis": "Concessões", concessoes: ({ papel }) => papel, concessao: "Concessão",
   "concessao-inclusao": "Conceder", "perfis-pessoas": "Perfis das pessoas", "pessoa-perfis": ({ id }) => id,
   "pessoa-perfil": ({ papel }) => papel, "pessoa-perfil-inclusao": "Associar",
+  instalacao: "Instalação", "instalacao-conexoes": "Conexões entre portas", "instalacao-fontes": "Fontes no mixer",
+  "instalacao-retornos": "Retornos de ouvido", "instalacao-pendencias": "Pendências", "instalacao-item": "Item",
 };
 
 /** Caminho desde o início, derivado da pilha. */

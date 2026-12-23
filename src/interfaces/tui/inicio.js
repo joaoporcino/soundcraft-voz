@@ -2,6 +2,7 @@ import { createElement as h, useState } from "react";
 import { Box, Text, useApp, useInput } from "ink";
 import { Menu, mover, passoDeFoco, posicaoDigitada, Quadro, Tela, Titulo, useLayout } from "./componentes.js";
 import { useConsulta, useOperacoes } from "./contexto.js";
+import { situacaoEventoAtual } from "./calendario.js";
 import { classificar, limpar } from "./desfechos.js";
 import { useTema } from "./tema.js";
 
@@ -16,6 +17,8 @@ const AREAS = [
     descricao: "Equipes, eventos, participantes e etapas." },
   { chave: "acessos", rotulo: "Perfis e acessos", operacao: "papel_listar", grupo: CADASTROS,
     descricao: "Perfis e o que cada um pode fazer no evento atual." },
+  { chave: "instalacao", rotulo: "Instalação", operacao: "instalacao_topologia_consultar", grupo: CADASTROS,
+    descricao: "Mesa, conexões entre portas, fontes, retornos e pendências do levantamento." },
   { chave: "mesa", rotulo: "Mesa", grupo: PENDENTES },
   { chave: "voz", rotulo: "Áudio e voz", grupo: PENDENTES },
   { chave: "configuracao", rotulo: "Configuração e recuperação", grupo: PENDENTES },
@@ -23,6 +26,8 @@ const AREAS = [
 
 function situacaoCadastros(resposta) {
   if (!resposta) return { texto: "consultando…" };
+  // O caminho é longo demais para a linha da situação: vai inteiro no rodapé.
+  if (resposta.explicacao) return { funcao: "erro", texto: "ERRO: indisponível" };
   const { tipo, mensagem } = classificar(resposta);
   if (tipo === "dados" || tipo === "vazio") return { funcao: "sucesso", texto: "OK: disponível" };
   if (resposta.estado === "negado") return { funcao: "aviso", texto: "AVISO: desconhecido (consulta negada)" };
@@ -31,18 +36,18 @@ function situacaoCadastros(resposta) {
 }
 
 /** TUI-01: diagnóstico conhecido e menu de áreas. */
-export function TelaInicio({ operador, ativo, abrir }) {
+export function TelaInicio({ ativo, aviso: recebido, abrir }) {
   const { exit } = useApp();
   const { operacao } = useOperacoes();
   const { resposta } = useConsulta("pessoa_listar", {});
+  const atual = useConsulta("evento_atual", {}).resposta;
   const tema = useTema();
   const { compacto, linhas, moldura } = useLayout();
   const [cursor, setCursor] = useState(0);
   const [aviso, setAviso] = useState("");
 
   const motivoIndisponivel = (area) => {
-    if (!area.operacao || !operacao(area.operacao)) return "ainda não está disponível neste terminal";
-    return operador ? undefined : "exige o operador local (SOUNDCRAFT_OPERADOR)";
+    return area.operacao && operacao(area.operacao) ? undefined : "ainda não está disponível neste terminal";
   };
   const itens = [
     ...AREAS.map((area, i) => {
@@ -66,6 +71,7 @@ export function TelaInicio({ operador, ativo, abrir }) {
       setAviso("");
       return setCursor((atual) => mover(atual, passo, itens.length));
     }
+    if (entrada === "a") return abrir("evento-atual");
     const posicao = posicaoDigitada(entrada, AREAS.length);
     if (posicao >= 0) {
       setAviso("");
@@ -78,18 +84,20 @@ export function TelaInicio({ operador, ativo, abrir }) {
   const cadastros = situacaoCadastros(resposta);
   const situacao = (rotulo, { funcao, texto }) => h(Box, { key: rotulo },
     h(Box, { width: 14, flexShrink: 0 }, h(Text, null, rotulo)),
-    h(Text, { color: funcao && tema[funcao] }, texto));
+    h(Text, { color: funcao && tema[funcao], wrap: "truncate-end" }, texto));
   const desconhecido = { texto: "desconhecido" };
   return h(Tela, {
     cabecalho: h(Box, { flexDirection: compacto ? "column" : "row", columnGap: 4 },
       h(Titulo, null, "SOUNDCRAFT — INÍCIO"),
-      h(Text, null, `Operador local: ${operador ? limpar(operador) : "não configurado"}`)),
-    teclas: "Setas/Tab: mover · Enter ou número: abrir · Esc ou q: sair",
-    mensagens: [aviso && { tipo: "aviso", texto: aviso }],
+      h(Text, null, "Terminal local: administrador")),
+    teclas: "Setas/Tab: mover · Enter ou número: abrir · a: evento atual · Esc ou q: sair",
+    mensagens: [resposta?.explicacao && { tipo: "erro", texto: limpar(resposta.explicacao) },
+      recebido, aviso && { tipo: "aviso", texto: aviso }],
   },
   h(Quadro, { titulo: compacto ? undefined : "SITUAÇÃO" },
     situacao("Cadastros", cadastros),
+    situacao("Evento atual", situacaoEventoAtual(atual)),
     compacto ? h(Text, null, "Mesa, áudio e voz: desconhecido")
       : [situacao("Mesa", desconhecido), situacao("Áudio e voz", desconhecido)]),
-  h(Menu, { itens, cursor, numerado: true, linhas: Math.max(3, linhas - (moldura ? 13 : 9)) }));
+  h(Menu, { itens, cursor, numerado: true, linhas: Math.max(3, linhas - (moldura ? 14 : 10)) }));
 }

@@ -82,7 +82,7 @@ O formato de retorno local é `{estado: "negado"}` para recusa ou `{estado: "exe
   "campos": [
     {"nome": "tecnologia", "tipo": "texto", "restricoes": "obrigatoria; Ink 8.0.0 com React 19.3.1 no terminal; empacotamento pendente"},
     {"nome": "telaAtual", "tipo": "identificador de tela", "restricoes": "obrigatorio durante interacao; estado transitorio local; nao e autorizacao"},
-    {"nome": "contextoOperador", "tipo": "contexto confiavel ou desconhecido", "restricoes": "resolvido fora da entrada da tela; no terminal, o operador local da CLI, sem autenticacao; desconhecido nao concede acesso"},
+    {"nome": "contextoOperador", "tipo": "contexto confiavel ou desconhecido", "restricoes": "resolvido fora da entrada da tela; no terminal, a identidade de terminal local da CLI, sem autenticacao; desconhecido nao concede acesso"},
     {"nome": "estadoApresentacao", "tipo": "objeto", "restricoes": "estado temporario de navegacao, edicao e carregamento; nao e fonte de verdade para ACL ou mesa"},
     {"nome": "fronteiraOperacoes", "tipo": "dependencia de executor de operacoes autorizadas", "restricoes": "obrigatoria para operacoes protegidas; consultas e mutacoes passam pela mesma fronteira; transporte ainda nao escolhido"}
   ],

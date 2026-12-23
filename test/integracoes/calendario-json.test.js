@@ -6,6 +6,7 @@ import path from 'node:path';
 import { consultarEventoAtual } from '../../src/aplicacao/casos-de-uso/eventos/consultar-evento-atual.js';
 import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/composicao-operacoes-mesa.js';
 import { criarOperacoesComuns } from '../../src/aplicacao/composicao-terminal.js';
+import { TERMINAL } from '../fixtures/terminal.js';
 import { semearPerfisIniciais } from '../../src/aplicacao/perfis-iniciais.js';
 import { instanteLocal } from '../../src/dominio/eventos/ocorrencia.js';
 import { criarFachadaOperacoes } from '../../src/interfaces/dispatch-operacoes.js';
@@ -86,13 +87,13 @@ test('CAL-08: o despacho renova no pedido aceito, não na recusa', async (t) => 
   const fachada = criarFachadaOperacoes(criarOperacoesComuns());
   const ultimo = () => c.documento().cadastros.selecaoEvento.ultimoPedidoEm;
   const respostas = [];
-  const pedir = (operacao, parametros = {}, operador = 'ana') => fachada.despachar('cli', { operacao, parametros, ator: {} },
-    { cadastros: c.banco, operador, publicar: (r) => respostas.push(r) });
+  const pedir = (operacao, parametros = {}, terminal = TERMINAL) => fachada.despachar('cli', { operacao, parametros, ator: {} },
+    { cadastros: c.banco, terminal, publicar: (r) => respostas.push(r) });
   const inicial = ultimo();
 
   c.ir('2026-12-26T11:00');
   await pedir('evento_consultar', { id: 'nenhum' });
-  await pedir('evento_listar', {}, '');
+  await pedir('evento_listar', {}, null);
   await pedir('acl_consultar', { papel: 'x' });
   assert.equal(ultimo(), inicial);
 

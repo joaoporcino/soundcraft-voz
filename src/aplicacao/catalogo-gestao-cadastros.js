@@ -2,6 +2,7 @@ import { administrarConcessoesLocais, PERMISSOES_OPERACIONAIS_ACL } from './admi
 import { consultarEventoAtual } from './casos-de-uso/eventos/consultar-evento-atual.js';
 import { ATRIBUTOS_DESCRITIVOS, CONEXOES_EQUIPAMENTO } from '../dominio/equipamentos/atributos-descritivos.js';
 import { ID_PAPEL_ADMINISTRADOR } from '../dominio/acesso/perfis.js';
+import { ehTerminalLocal } from './casos-de-uso/acesso/index.js';
 
 function parametro(nome, tipo, descricao, extras = {}) {
   return { nome, tipo, descricao, obrigatorio: true, ...extras };
@@ -50,13 +51,9 @@ function recusa(erro) {
   return { estado: 'recusado', motivo: erro instanceof Error ? erro.message : 'falha' };
 }
 
-function temOperadorLocal(contexto) {
-  return typeof contexto?.operador === 'string' && contexto.operador.trim() !== '';
-}
-
 /**
  * Operação administrativa local: a gestão pela CLI é o canal administrativo (PU-16) e não passa pela ACL de
- * perfis; basta o operador confiável da composição. O resultado `nao_encontrado` e as recusas do domínio
+ * perfis; basta a identidade do terminal criada pela composição. O resultado `nao_encontrado` e as recusas do domínio
  * concluem com 1; sucesso conclui com 0.
  */
 function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
@@ -66,7 +63,7 @@ function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
     descricao,
     parametros,
     exposicao: { cli: { caminho } },
-    autorizar: (_solicitacao, contexto) => temOperadorLocal(contexto),
+    autorizar: (_solicitacao, contexto) => ehTerminalLocal(contexto?.terminal),
     async executar(valores, contexto) {
       const banco = contexto.cadastros;
       if (!banco) {
@@ -89,6 +86,24 @@ function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
 /** Publica a operação também no terminal administrativo, com o mesmo ID, contrato e execução. */
 const naTui = (registro) => ({ ...registro, exposicao: { ...registro.exposicao, tui: { validarParametros: true } } });
 
+/**
+ * Consulta do levantamento para o terminal, com a mesma autorização de `instalacao ler` (execução local).
+ * Lê pela composição da instalação e não grava. Fica fora do catálogo de gestão, que dá origem a permissões.
+ * O modo da execução local vem da composição: importá-lo do piloto alcançaria adapters de escrita.
+ */
+export const criarConsultaTopologiaInstalacao = ({ modoLocal }) => ({
+  id: 'instalacao_topologia_consultar',
+  descricao: 'Consulta a topologia cadastrada da instalação.',
+  parametros: [],
+  exposicao: { tui: { validarParametros: true } },
+  autorizar: ({ ator }) => ator.modo === modoLocal,
+  async executar(_valores, { instalacao, publicar }) {
+    const resultado = instalacao ? await instalacao.topologia() : { estado: 'cadastros_indisponiveis' };
+    publicar(resultado);
+    return resultado.estado === 'lido' ? 0 : 1;
+  },
+});
+
 /** Casos de uso de gestão de papéis, pessoas, equipes, equipamentos e eventos expostos na CLI. */
 export function criarCatalogoGestaoCadastros() {
   const mesa = parametro('mesa', 'texto', 'Identificador da mesa cadastrada.');
@@ -102,11 +117,11 @@ export function criarCatalogoGestaoCadastros() {
   ];
   return [
     naTui(operacao('acl_consultar', ['acl', 'consultar'], 'Consulta as concessões do papel no evento atual.',
-      [papel], 'consultado', (b, v, { operador }) => administrarConcessoesLocais(b, operador, 'consultar', v))),
+      [papel], 'consultado', (b, v, { terminal }) => administrarConcessoesLocais(b, terminal, 'consultar', v))),
     naTui(operacao('acl_conceder', ['acl', 'conceder'], 'Concede uma permissão operacional no evento atual.',
-      alvoAcl, ['alterada', 'inalterada'], (b, v, { operador }) => administrarConcessoesLocais(b, operador, 'conceder', v))),
+      alvoAcl, ['alterada', 'inalterada'], (b, v, { terminal }) => administrarConcessoesLocais(b, terminal, 'conceder', v))),
     naTui(operacao('acl_revogar', ['acl', 'revogar'], 'Revoga uma concessão exata no evento atual.',
-      alvoAcl, ['alterada', 'inalterada'], (b, v, { operador }) => administrarConcessoesLocais(b, operador, 'revogar', v))),
+      alvoAcl, ['alterada', 'inalterada'], (b, v, { terminal }) => administrarConcessoesLocais(b, terminal, 'revogar', v))),
     operacao('patch_mesa_consultar', ['instalacao', 'patch', 'consultar'], 'Consulta o patch persistido da mesa.',
       [mesa], 'lido', (b, v) => {
         try {
@@ -315,11 +330,11 @@ export function criarCatalogoGestaoCadastros() {
       ['evento_selecionado', 'inalterado'], (b, v) => b.calendario.selecionar(v.id))),
     naTui(operacao('evento_atual', ['evento', 'atual'], 'Consulta o evento atual e sua origem, com participantes e usos.', [],
       'recuperado', (b, _v, { pedidoEm }) => consultarEventoAtual(b, { pedidoEm }))),
-    operacao('evento_encerrar', ['evento', 'encerrar'], 'Encerra o evento atual e a ocorrência em andamento.',
+    naTui(operacao('evento_encerrar', ['evento', 'encerrar'], 'Encerra o evento atual e a ocorrência em andamento.',
       [opcional(parametro('evento', 'texto', 'Evento que se espera encerrar.'))],
-      ['evento_encerrado', 'inalterado'], (b, v) => b.calendario.encerrar(v)),
-    ...catalogoOcorrenciasEvento(),
-    ...catalogoLimiteEvento(),
+      ['evento_encerrado', 'inalterado'], (b, v) => b.calendario.encerrar(v))),
+    ...catalogoOcorrenciasEvento().map(naTui),
+    ...catalogoLimiteEvento().map(naTui),
     naTui(operacao('evento_excluir', ['evento', 'excluir'], 'Exclui o evento com seus participantes e usos.',
       [ID('Identificador do evento.')],
       'evento_excluido', (b, v) => (b.eventos.excluirEvento(v.id) ? { id: v.id } : undefined))),
@@ -347,7 +362,7 @@ function catalogoVinculosEntrada(mesa) {
   ];
 }
 
-/** Calendário e limite: por enquanto só na CLI; TUI e voz vêm depois (calendario.md). */
+/** Calendário e limite na CLI e no terminal; a voz vem depois (calendario.md). */
 function catalogoOcorrenciasEvento() {
   const evento = parametro('evento', 'texto', 'Identificador do evento.');
   const id = ID('Identificador estável da ocorrência.');
@@ -400,7 +415,7 @@ function catalogoEtapasEvento() {
   ].map(([acao, descricao, parametros, sucesso]) => naTui(operacao('evento_etapa_' + acao, ['evento', 'etapa', acao],
     descricao, parametros, sucesso, (banco, valores, contexto) => {
       try {
-        return banco.etapas.executar(acao, valores, () => temOperadorLocal(contexto));
+        return banco.etapas.executar(acao, valores, () => ehTerminalLocal(contexto.terminal));
       } catch {
         return { estado: 'recusado', motivo: 'falha_persistencia' };
       }
