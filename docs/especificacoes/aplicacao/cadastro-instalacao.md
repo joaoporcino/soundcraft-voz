@@ -30,7 +30,7 @@ Registrar e consultar um levantamento de instalação, incluindo mesa, equipamen
     {"nome": "mesa", "tipo": "objeto", "restricoes": "Obrigatório. id, tipo, marca e modelo são textos não vazios. portas e saidasLogicas são listas com id único em cada lista. Cada porta e saída tem tipo textual."},
     {"nome": "equipamentos", "tipo": "lista", "restricoes": "Obrigatória. Cada item tem id único, nome e tipo. portas é opcional e deve conter id único por equipamento. vias é opcional e usa número positivo único e referências pontoPalco e pontoLadoMesa às portas do próprio equipamento."},
     {"nome": "conexoesPortas", "tipo": "lista", "restricoes": "Obrigatória. extremidadeA e extremidadeB referenciam portas existentes por equipamento e porta. Um par de extremidades distintas só pode aparecer uma vez, em qualquer ordem. sentidoSinal informado deve usar A_para_B, B_para_A, bidirecional ou desconhecido."},
-    {"nome": "fontesNoMixer", "tipo": "lista", "restricoes": "Obrigatória. Cada item referencia equipamento cadastrado e contém canaisMesaInformados com um ou mais inteiros positivos distintos. origemDoPatch pode permanecer nula."},
+    {"nome": "fontesNoMixer", "tipo": "lista", "restricoes": "Obrigatória. Cada item referencia equipamento cadastrado e contém canaisMesaInformados com um ou mais inteiros positivos distintos, opcional quando há entradaFisica. porta e entradaFisica seguem o vínculo com a entrada da mesa. origemDoPatch pode permanecer nula."},
     {"nome": "retornosDeOuvido", "tipo": "lista", "restricoes": "Obrigatória. Cada item referencia uma medusa e uma via existente. O par medusa e via é único. saidaLogicaMesa e portaFisicaMesa referenciam saídas da mesa ou são nulas quando desconhecidas."},
     {"nome": "musicos", "tipo": "lista", "restricoes": "Opcional. Pessoas cadastradas localmente. Ausência equivale a lista vazia."},
     {"nome": "escolhasRetorno", "tipo": "lista", "restricoes": "Opcional. Escolha atual de equipamento e via por músico. Ausência equivale a lista vazia."},
@@ -46,7 +46,7 @@ O documento guarda dados cadastrados. Campos de roteamento não informados podem
 
 As coleções opcionais `musicos` e `escolhasRetorno` seguem o [contrato de escolha local](escolha-retorno-local.md).
 
-O [vínculo de equipamento com a entrada da mesa](../dominio/instalacao/vinculo-entrada.md) propõe `porta` e `entradaFisica` nos itens de `fontesNoMixer` e o contador `revisaoVinculos`, ainda sem código.
+O [vínculo de equipamento com a entrada da mesa](../dominio/instalacao/vinculo-entrada.md) acrescenta `porta` e `entradaFisica` aos itens de `fontesNoMixer` e o contador `revisaoVinculos`. Com `entradaFisica`, `canaisMesaInformados` é opcional.
 
 ## Operações locais
 
