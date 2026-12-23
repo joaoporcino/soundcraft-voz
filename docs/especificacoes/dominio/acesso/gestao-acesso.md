@@ -49,6 +49,8 @@ Uma integração experimental de teste poderá compor um vínculo explícito de 
 
 Os pontos ainda abertos são o que conta como evento definido e o alcance fora da voz (PU-32), a presença do evento padrão no histórico (PU-33), o operador de mesa do evento novo (PU-37), a seleção no mesmo pedido (PU-38) e a falha no meio do plano (PU-39). Não há domínio de calendário: o evento não tem data nem horário, e o que existe é o último evento selecionado, persistido.
 
+Proposta em aberto (sem decisão do usuário): o evento novo só vira o atual quando o plano atribui um operador de mesa, e sempre há uma operação para voltar ao evento padrão. Ver [PU-37 e PU-38](../../../estado/estado.json).
+
 ## Master
 
 **Decisão do usuário (23/12/2026):** só o perfil de operador de mesa mexe na master. O operador de mesa é o administrador dos perfis iniciais.

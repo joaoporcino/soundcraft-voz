@@ -10294,14 +10294,14 @@
       "id": "PU-37",
       "tipo": "decisao",
       "titulo": "Operador de mesa no evento novo por voz",
-      "descricao": "Definir o que acontece se o pedido de evento novo não disser quem é o operador de mesa. Definir também como o pedido o atribui: o operador de mesa é o administrador dos perfis iniciais, e hoje esse papel é reservado ao instalador, recusado por evento_criar e evento_adicionar_participante (privilegio_protegido).",
+      "descricao": "Definir o que acontece se o pedido de evento novo não disser quem é o operador de mesa. Definir também como o pedido o atribui: o operador de mesa é o administrador dos perfis iniciais, e hoje esse papel é reservado ao instalador, recusado por evento_criar e evento_adicionar_participante (privilegio_protegido). Risco levantado pelo usuário em 23/12/2026: quando o evento novo vira o ativo, os perfis do evento padrão (todos os canais como operador) são substituídos pelos do evento. Se o plano não tiver operador de mesa, ninguém consegue corrigir mais nada. Proteção proposta, que aguarda a decisão do usuário: (1) o evento novo só passa a valer como atual quando o plano atribui um operador de mesa a uma pessoa ligada a um canal; sem isso, continua valendo o evento padrão e o desfecho informa o motivo; (2) existe sempre uma operação para encerrar o evento atual e voltar ao padrão, exposta à voz e à CLI/TUI e disponível a quem tem o perfil de operador no evento. Fora da voz, o instalador continua com a recuperação administrativa. Hoje o papel administrador é recusado na criação do evento (`privilegio_protegido`), o que também precisa ser resolvido nesta PU.",
       "estado": "aberta"
     },
     {
       "id": "PU-38",
       "tipo": "decisao",
       "titulo": "Evento novo vira o atual no mesmo pedido",
-      "descricao": "Confirmar se o evento criado por voz vira o atual ao fim do mesmo pedido ou se precisa de uma frase de seleção. A frase do usuário (\"ainda é necessário aplicar ele como o atual\") sugere que a seleção acontece no mesmo fluxo, como última ação do plano. Essa é a leitura registrada; falta a confirmação.",
+      "descricao": "Confirmar se o evento criado por voz vira o atual ao fim do mesmo pedido ou se precisa de uma frase de seleção. A frase do usuário (\"ainda é necessário aplicar ele como o atual\") sugere que a seleção acontece no mesmo fluxo, como última ação do plano. Essa é a leitura registrada; falta a confirmação. Risco levantado pelo usuário em 23/12/2026: quando o evento novo vira o ativo, os perfis do evento padrão (todos os canais como operador) são substituídos pelos do evento. Se o plano não tiver operador de mesa, ninguém consegue corrigir mais nada. Proteção proposta, que aguarda a decisão do usuário: (1) o evento novo só passa a valer como atual quando o plano atribui um operador de mesa a uma pessoa ligada a um canal; sem isso, continua valendo o evento padrão e o desfecho informa o motivo; (2) existe sempre uma operação para encerrar o evento atual e voltar ao padrão, exposta à voz e à CLI/TUI e disponível a quem tem o perfil de operador no evento. Fora da voz, o instalador continua com a recuperação administrativa. Hoje o papel administrador é recusado na criação do evento (`privilegio_protegido`), o que também precisa ser resolvido nesta PU.",
       "estado": "aberta"
     },
     {
