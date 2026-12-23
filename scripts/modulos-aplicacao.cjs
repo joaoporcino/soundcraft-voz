@@ -59,7 +59,7 @@ const SOLTOS = [
 
 /** Casos de uso ainda sem documento próprio. A lista só diminui. */
 const SEM_DOCUMENTO = [
-  'src/aplicacao/casos-de-uso/eventos/recuperar-ultimo-evento.js',
+  'src/aplicacao/casos-de-uso/eventos/consultar-evento-atual.js',
   'src/aplicacao/casos-de-uso/mesa/ajustar-retorno-simulado.js',
   'src/aplicacao/casos-de-uso/mesa/comissionar-envio.js',
   'src/aplicacao/casos-de-uso/mesa/consulta-limitada-mesa.js',

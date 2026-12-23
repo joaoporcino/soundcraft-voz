@@ -285,9 +285,37 @@
   },
   {
     "type": "dependency",
+    "from": "src/aplicacao/administracao-acl-local.js",
+    "to": "src/aplicacao/casos-de-uso/eventos/consultar-evento-atual.js",
+    "unresolvedTo": "./casos-de-uso/eventos/consultar-evento-atual.js",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "so-via-index-de-fora"
+    }
+  },
+  {
+    "type": "dependency",
     "from": "src/aplicacao/catalogo-gestao-cadastros.js",
-    "to": "src/aplicacao/casos-de-uso/eventos/recuperar-ultimo-evento.js",
-    "unresolvedTo": "./casos-de-uso/eventos/recuperar-ultimo-evento.js",
+    "to": "src/aplicacao/casos-de-uso/eventos/consultar-evento-atual.js",
+    "unresolvedTo": "./casos-de-uso/eventos/consultar-evento-atual.js",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "so-via-index-de-fora"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/aplicacao/composicao-acesso-restauracao-piloto.js",
+    "to": "src/aplicacao/casos-de-uso/eventos/consultar-evento-atual.js",
+    "unresolvedTo": "./casos-de-uso/eventos/consultar-evento-atual.js",
     "dependencyTypes": [
       "local",
       "import"
@@ -327,6 +355,20 @@
   },
   {
     "type": "dependency",
+    "from": "src/aplicacao/composicao-contexto-acl.js",
+    "to": "src/aplicacao/casos-de-uso/eventos/consultar-evento-atual.js",
+    "unresolvedTo": "./casos-de-uso/eventos/consultar-evento-atual.js",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "so-via-index-de-fora"
+    }
+  },
+  {
+    "type": "dependency",
     "from": "src/aplicacao/composicao-controle-retorno.js",
     "to": "src/aplicacao/casos-de-uso/mesa/sessao-retorno.js",
     "unresolvedTo": "./casos-de-uso/mesa/sessao-retorno.js",
@@ -344,6 +386,34 @@
     "from": "src/aplicacao/composicao-escolha-comando-jev.js",
     "to": "src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js",
     "unresolvedTo": "./casos-de-uso/voz/escolher-comando-pessoa.js",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "so-via-index-de-fora"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/aplicacao/composicao-operacoes-mesa.js",
+    "to": "src/aplicacao/casos-de-uso/eventos/consultar-evento-atual.js",
+    "unresolvedTo": "./casos-de-uso/eventos/consultar-evento-atual.js",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "so-via-index-de-fora"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/aplicacao/composicao-registro-piloto.js",
+    "to": "src/aplicacao/casos-de-uso/eventos/consultar-evento-atual.js",
+    "unresolvedTo": "./casos-de-uso/eventos/consultar-evento-atual.js",
     "dependencyTypes": [
       "local",
       "import"

@@ -31,7 +31,7 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 72,6% (77/106) · 216 critérios declarados
+**Total em docs/** — 73,6% (78/106) · 222 critérios declarados
 
 O percentual conta entregas vinculadas no nível `simulado` ou superior. A contagem de critérios indica onde há rastreabilidade declarada.
 
@@ -45,7 +45,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 76,2% (77/101) · 209 critérios declarados</summary>
+<summary>especificacoes/ — 77,2% (78/101) · 215 critérios declarados</summary>
 
 - [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 76,5% (13/17) · 29 critérios declarados
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
@@ -70,7 +70,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
       - [definir-mute-contribuicao.md](especificacoes/aplicacao/casos/mesa/definir-mute-contribuicao.md) — 100% (1/1) · 0 critérios declarados
   - **mesa/** — 100% (1/1) · 1 critério declarado
     - [mute-contribuicoes.md](especificacoes/aplicacao/mesa/mute-contribuicoes.md) — 100% (1/1) · 1 critério declarado
-- **dominio/** — 78,8% (26/33) · 28 critérios declarados
+- **dominio/** — 81,8% (27/33) · 34 critérios declarados
   - [formato.md](especificacoes/dominio/formato.md) — 100% (1/1) · 0 critérios declarados
   - [indice.md](especificacoes/dominio/indice.md) — Sem entrega vinculada
   - [inventario-metodos.md](especificacoes/dominio/inventario-metodos.md) — Sem entrega vinculada
@@ -86,10 +86,10 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [equipamento-entrada.md](especificacoes/dominio/equipamentos/equipamento-entrada.md) — 100% (1/1) · 0 critérios declarados
     - [equipamento-saida.md](especificacoes/dominio/equipamentos/equipamento-saida.md) — 100% (1/1) · 0 critérios declarados
     - [equipamento.md](especificacoes/dominio/equipamentos/equipamento.md) — 100% (4/4) · 3 critérios declarados
-  - **eventos/** — 88,9% (8/9) · 10 critérios declarados
-    - [calendario.md](especificacoes/dominio/eventos/calendario.md) — 0% (0/1) · 0 critérios declarados
+  - **eventos/** — 100% (9/9) · 16 critérios declarados
+    - [calendario.md](especificacoes/dominio/eventos/calendario.md) — 100% (1/1) · 6 critérios declarados
     - [etapa.md](especificacoes/dominio/eventos/etapa.md) — 100% (3/3) · 3 critérios declarados
-    - [evento.md](especificacoes/dominio/eventos/evento.md) — 85,7% (6/7) · 7 critérios declarados
+    - [evento.md](especificacoes/dominio/eventos/evento.md) — 100% (7/7) · 7 critérios declarados
     - [participante-evento.md](especificacoes/dominio/eventos/participante-evento.md) — 100% (2/2) · 0 critérios declarados
     - [uso-equipamento-evento.md](especificacoes/dominio/eventos/uso-equipamento-evento.md) — 100% (2/2) · 0 critérios declarados
   - **instalacao/** — 75% (3/4) · 6 critérios declarados

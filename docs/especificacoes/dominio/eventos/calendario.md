@@ -1,6 +1,6 @@
 ---
 nome: "Calendário de eventos"
-resumo: "Contrato proposto de ocorrências com início e fim, origem do evento atual e regras de transição entre ocorrência, pedido explícito e evento padrão."
+resumo: "Contrato de ocorrências com início e fim, origem do evento atual e regras de transição entre ocorrência, pedido explícito e evento padrão."
 status: "em_construcao"
 ultima_alteracao: "2026-12-23"
 links_referencia: ["evento.md", "../acesso/gestao-acesso.md", "../../aplicacao/cadastro-instalacao.md", "../../aplicacao/executor-operacoes.md"]
@@ -8,7 +8,7 @@ links_referencia: ["evento.md", "../acesso/gestao-acesso.md", "../../aplicacao/c
 ## Situação atual
 
 - Entregas: DOMINIO-CALENDARIO
-- Contrato proposto, sem código.
+- Implementados o domínio, o adapter JSON e a CLI. Faltam a TUI, a voz (inclusive o marcador de sessão do residente) e a entrada da troca de evento no registro operacional.
 
 # Calendário de eventos
 
@@ -53,7 +53,8 @@ Os trechos marcados com uma PU aberta (PU-33, PU-35, PU-37 e PU-42) dependem de 
   "campos": [
     {"nome": "evento", "tipo": "referencia a modelo.evento", "restricoes": "obrigatoria; no maximo uma selecao manual por instalacao; Classificação: persistido."},
     {"nome": "selecionadoEm", "tipo": "instante UTC", "restricoes": "obrigatorio; instante do pedido de selecao; Classificação: persistido; origem: relogio."},
-    {"nome": "ultimoPedidoEm", "tipo": "instante UTC", "restricoes": "obrigatorio; instante do ultimo pedido aceito durante a selecao; base do limite de inatividade; Classificação: persistido; origem: relogio."}
+    {"nome": "ultimoPedidoEm", "tipo": "instante UTC", "restricoes": "obrigatorio; instante do ultimo pedido aceito durante a selecao; base do limite de inatividade; Classificação: persistido; origem: relogio."},
+    {"nome": "ocorrencia", "tipo": "referencia a modelo.ocorrencia_evento ou ausente", "restricoes": "preenchido quando a selecao e feita durante uma ocorrencia de outro evento; a selecao termina com ela (PU-45); Classificação: persistido; origem: resolucao no pedido."}
   ],
   "referencias_entidades": ["modelo.evento"]
 }
