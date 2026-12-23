@@ -2,7 +2,7 @@
 nome: "Ensaio experimental de retorno com Jev"
 resumo: "Comando de texto restrito a um envio de retorno em mesa simulada por WebSocket local."
 status: "em_construcao"
-ultima_alteracao: "2026-12-09"
+ultima_alteracao: "2026-12-23"
 links_referencia: ["piloto-voz-retorno.md", "../integracoes/adapters/jev.md", "../interfaces/cli/especificacao.md", "../../arquitetura.md"]
 ---
 
@@ -38,7 +38,7 @@ Ensaiar uma decisão de `Choice` até a leitura do ajuste em um único envio de 
 
 A operação usa o endpoint fixo do [transporte Jev](../integracoes/adapters/jev.md), o modelo `jev-latest` e `TYPESAFE_API_KEY` do ambiente. Envia apenas a frase fictícia e a pergunta `intencao`, com as opções `ajustar_violao_55` e `sem_comando`. Faz uma tentativa, sem reenvio nem troca de provedor. Formato inválido, falta de chave e falhas do provedor resultam em `falha_provedor`. Configuração recusada ou falta de autorização são verificadas antes da chamada.
 
-`sem_comando` encerra a operação sem conectar à mesa. Para `ajustar_violao_55`, o caso de uso confere localmente a frase **Ajuste o violão para 55 no meu retorno**, ignorando caixa, espaços entre palavras e acentos. Qualquer outra frase gera `pedido_fora_do_escopo`. Uma vez aprovada, a operação inicia a sessão, aguarda topologia e nível atuais e solicita um único ajuste absoluto para 55. Pessoa, canal e AUX vêm do arquivo. A sessão aplica as travas do piloto e exige nova revisão inbound para confirmar o nível. A ausência de leitura inicial até o prazo retorna `observacao_indisponivel`. A sessão é encerrada mesmo após recusa, falha ou cancelamento.
+`sem_comando` encerra a operação sem conectar à mesa. Para `ajustar_violao_55`, o caso de uso confere localmente a frase **Ajuste o violão para 55 no meu retorno**, ignorando caixa, espaços entre palavras e acentos. Qualquer outra frase gera `pedido_fora_do_escopo`, o que inclui negação e pedido composto; a [guarda local da frase](piloto-voz-retorno.md#guarda-local-da-frase) não é necessária neste ensaio. Uma vez aprovada, a operação inicia a sessão, aguarda topologia e nível atuais e solicita um único ajuste absoluto para 55. Pessoa, canal e AUX vêm do arquivo. A sessão aplica as travas do piloto e exige nova revisão inbound para confirmar o nível. A ausência de leitura inicial até o prazo retorna `observacao_indisponivel`. A sessão é encerrada mesmo após recusa, falha ou cancelamento.
 
 ## Saída
 

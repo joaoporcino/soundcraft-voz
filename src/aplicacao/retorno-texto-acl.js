@@ -9,6 +9,7 @@ import {
   criarLeitorSessaoRetornoTexto, NIVEL_ENVIO, projetarFontesRetorno,
 } from "./acesso-retorno-texto.js";
 import { executarAjustesSupervisionados } from "./casos-de-uso/mesa/executar-ajustes-supervisionados.js";
+import { avaliarGuardaFrase } from "./casos-de-uso/voz/guarda-frase.js";
 import { criarSessaoAutorizadaNivelEnvio } from "./nivel-envio-retorno.js";
 import { nivelPilotoValido } from "./casos-de-uso/mesa/sessao-retorno.js";
 
@@ -84,6 +85,8 @@ export async function executarRetornoTextoAcl({ arquivoSessao, texto, prazoMs, a
     const estados = { recusado: "contexto_obsoleto", falha: "falha_provedor" };
     return { estado: estados[interpretado.estado] ?? interpretado.estado };
   }
+  // O loop aceita mais de uma ação por contrato; só a negação barra o plano.
+  if (local && avaliarGuardaFrase(frase) === "negacao_na_frase") return { estado: "duvida", motivo: "negacao_na_frase" };
   const acoes = interpretado.acoes ?? [{ operacao_id: NIVEL_ENVIO, fonte: interpretado.fonte, nivel: interpretado.nivel }];
   const planos = validarPropostaRetornoTexto(dados, acoes);
   if (!planos) return { estado: "interpretacao_invalida" };

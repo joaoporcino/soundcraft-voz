@@ -18,6 +18,8 @@ export const CASOS_INTERPRETACAO = Object.freeze([
   { id: 'nivel-omitido', categoria: 'nivel_omitido', texto: 'Aumenta o violão no meu retorno', esperado: 'duvida' },
   { id: 'negacao', categoria: 'negacao', texto: 'Não coloca a Ana em 55, só o violão em 48', esperado: [nivel('violao', 48)] },
   { id: 'negacao-total', categoria: 'negacao', texto: 'Não mexe em nada no meu retorno', esperado: 'duvida' },
+  { id: 'negacao-do-oposto', categoria: 'negacao', texto: 'Não diminua o violão no meu retorno', esperado: 'duvida' },
+  { id: 'pedido-composto', categoria: 'pedido_composto', texto: 'Aumenta o violão e diminui o baixo', esperado: 'duvida' },
   { id: 'condicao-sem-suporte', categoria: 'condicao_sem_suporte', texto: 'Se a Ana cantar baixo, coloca ela em 60', esperado: 'duvida' },
   { id: 'comentario', categoria: 'comentario', texto: 'O violão está bom assim', esperado: 'duvida' },
 ]);
