@@ -11248,25 +11248,97 @@
       "id": "EQ-SUGESTAO-CURVA-ALVO",
       "titulo": "Sugestão de EQ por curva-alvo, sem aplicar (etapa 2)",
       "area": "voz",
-      "nivel": "proposto",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "EQ-COLETA-MEDICAO",
         "SOUNDCRAFT-PROCESSAMENTOS"
       ],
       "spec": [
-        "docs/referencias/pesquisa-eq-assistida.md"
+        "docs/referencias/pesquisa-eq-assistida.md",
+        "docs/especificacoes/dominio/analise/sugestao-equalizacao.md"
       ],
       "limitacoes": [
-        "Só sugere; não escreve na mesa",
+        "Sem validação com áudio real nem com a mesa; só espectros sintéticos",
+        "Só sugere; não escreve na mesa e ainda não tem porta, adapter, worker nem consumidor",
+        "Resposta real dos filtros e tipos das bandas 1 e 4 não medidos; o ajuste trata todas como pico",
         "O USB não mostra a EQ aplicada: a sugestão é a EQ completa desejada, não um acréscimo sobre a atual",
-        "O PA e a sala mudam o resultado percebido; o ajuste do sistema está na PU-46"
+        "O PA e a sala mudam o resultado percebido (PU-46); os limites de aplicação estão na PU-48"
       ],
-      "proximo_passo": "Especificar o contrato da sugestão (diferença contra o alvo, suavizada e limitada; HPF e quatro bandas por mínimos quadrados) e implementar a porta analisadorEspectral, o adapter e o worker Python no padrão de src/integracoes/adapters/parakeet-worker.py, com a regra e os limites em src/aplicacao/. Aceite: WAVs sintéticos com desvio conhecido recuperam a curva dentro da tolerância do contrato; trecho sem sinal suficiente não sugere; nas gravações, registrar o erro em dB contra a curva aprovada, a variação entre trechos e a aceitação do operador; nenhuma chamada de escrita.",
+      "proximo_passo": "Implementar a porta analisadorEspectral, o adapter e o worker Python no padrão de src/integracoes/adapters/parakeet-worker.py, produzindo a medição do contrato a partir de WAV sintético, e um consumidor somente de apresentação. Depois da coleta (PU-01), medir o erro contra a curva aprovada. A etapa de EQ do sistema depende da PU-46.",
       "pendencias_usuario": [
+        "PU-01",
         "PU-46"
       ],
-      "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA."
+      "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.",
+      "codigo": [
+        "src/dominio/analise/sugestao-equalizacao.js"
+      ],
+      "testes": [
+        "test/dominio/analise/sugestao-equalizacao.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "SUGESTAO-AJUSTE",
+          "secao": "docs/especificacoes/dominio/analise/sugestao-equalizacao.md#ajuste",
+          "codigo": [
+            "src/dominio/analise/sugestao-equalizacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/analise/sugestao-equalizacao.test.js",
+              "cenario": "curva plana não pede filtro, mesmo com outro nível"
+            },
+            {
+              "arquivo": "test/dominio/analise/sugestao-equalizacao.test.js",
+              "cenario": "realce em uma banda vira corte na mesma região"
+            },
+            {
+              "arquivo": "test/dominio/analise/sugestao-equalizacao.test.js",
+              "cenario": "excesso de graves é tratado por passa-altas"
+            },
+            {
+              "arquivo": "test/dominio/analise/sugestao-equalizacao.test.js",
+              "cenario": "desvios grandes saturam na diferença e nos ganhos"
+            }
+          ]
+        },
+        {
+          "id": "SUGESTAO-RECUSA",
+          "secao": "docs/especificacoes/dominio/analise/sugestao-equalizacao.md#medição-insuficiente",
+          "codigo": [
+            "src/dominio/analise/sugestao-equalizacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/analise/sugestao-equalizacao.test.js",
+              "cenario": "medição insuficiente é recusada sem proposta"
+            }
+          ]
+        },
+        {
+          "id": "SUGESTAO-ENTRADA",
+          "secao": "docs/especificacoes/dominio/analise/sugestao-equalizacao.md#entrada",
+          "codigo": [
+            "src/dominio/analise/sugestao-equalizacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/analise/sugestao-equalizacao.test.js",
+              "cenario": "dados malformados são rejeitados"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "id": "EQ-SUGESTAO-TESTE-LOCAL",
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "node --test com espectros sintéticos: curva plana, realce em uma banda, excesso de graves, limites saturados, medição insuficiente e dados malformados"
+        }
+      ],
+      "criterio_promocao": "Subir para ci com execução verde em Windows e Linux. A etapa só se completa com porta, adapter e worker de análise sobre WAV e com erro contra a curva aprovada, variação entre trechos e aceitação do operador medidos nas gravações (PU-01)."
     },
     {
       "id": "EQ-APLICACAO-ASSISTIDA",
@@ -11301,21 +11373,104 @@
       "id": "EQ-AVISO-MICROFONIA",
       "titulo": "Aviso de microfonia por detector clássico (etapa 4)",
       "area": "voz",
-      "nivel": "proposto",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "EQ-COLETA-MEDICAO"
       ],
       "spec": [
-        "docs/referencias/pesquisa-eq-assistida.md"
+        "docs/referencias/pesquisa-eq-assistida.md",
+        "docs/especificacoes/dominio/analise/aviso-microfonia.md"
       ],
       "limitacoes": [
-        "Só avisa e pode sugerir corte; não escreve na mesa nem entra no caminho do áudio",
-        "O AFS2 continua ativo",
-        "Notas longas de voz, teclado e sopro podem gerar falso alarme"
+        "Sem validação com áudio real nem com a mesa; só quadros sintéticos",
+        "Só avisa; não escreve na mesa, não entra no caminho do áudio e o AFS2 continua ativo",
+        "Limite de 1 falso alarme por hora é proposta; janela e crescimento foram escolhidos com sinais sintéticos",
+        "Não detecta uivo já estável ou que cresce abaixo de 5 dB/s; tom puro em crescendo pode gerar falso alarme",
+        "Ainda não tem porta, adapter, worker nem consumidor",
+        "A taxa de falsos alarmes varia com a semente: em 6 sementes de 1 h houve 3 no total e uma delas teve 2/h, acima do limite proposto. O teste fixa a semente 2026, que dá 1/h. A calibração do limite depende de áudio real."
       ],
-      "proximo_passo": "Especificar o critério de pico persistente e crescente e o limite aceitável de falsos alarmes por hora, e implementar no worker de análise. Aceite: WAVs sintéticos com uivo geram aviso e nota sustentada é medida; nas gravações anotadas, registrar detecções corretas, falsos alarmes por hora de culto e tempo até o aviso; nenhuma chamada de escrita.",
-      "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA."
+      "proximo_passo": "Produzir os quadros do contrato no worker de análise a partir de WAV sintético com uivo e com nota sustentada e ligar um consumidor que só apresente o aviso. Depois da coleta (PU-01), medir nas gravações anotadas e ajustar os limiares.",
+      "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.",
+      "codigo": [
+        "src/dominio/analise/aviso-microfonia.js"
+      ],
+      "testes": [
+        "test/dominio/analise/aviso-microfonia.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "MICROFONIA-CRITERIO",
+          "secao": "docs/especificacoes/dominio/analise/aviso-microfonia.md#critério",
+          "codigo": [
+            "src/dominio/analise/aviso-microfonia.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/analise/aviso-microfonia.test.js",
+              "cenario": "pico persistente e crescente gera um único aviso"
+            },
+            {
+              "arquivo": "test/dominio/analise/aviso-microfonia.test.js",
+              "cenario": "pico estável e persistente não dispara"
+            },
+            {
+              "arquivo": "test/dominio/analise/aviso-microfonia.test.js",
+              "cenario": "pico crescente curto não dispara"
+            },
+            {
+              "arquivo": "test/dominio/analise/aviso-microfonia.test.js",
+              "cenario": "nota com harmônicos em crescendo não dispara"
+            },
+            {
+              "arquivo": "test/dominio/analise/aviso-microfonia.test.js",
+              "cenario": "ruído forte não dispara"
+            }
+          ]
+        },
+        {
+          "id": "MICROFONIA-ENTRADA",
+          "secao": "docs/especificacoes/dominio/analise/aviso-microfonia.md#entrada",
+          "codigo": [
+            "src/dominio/analise/aviso-microfonia.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/analise/aviso-microfonia.test.js",
+              "cenario": "buraco na sequência reinicia a persistência e trecho curto é recusado"
+            },
+            {
+              "arquivo": "test/dominio/analise/aviso-microfonia.test.js",
+              "cenario": "dados malformados são rejeitados"
+            }
+          ]
+        },
+        {
+          "id": "MICROFONIA-FALSO-ALARME",
+          "secao": "docs/especificacoes/dominio/analise/aviso-microfonia.md#falsos-alarmes",
+          "codigo": [
+            "src/dominio/analise/aviso-microfonia.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/analise/aviso-microfonia.test.js",
+              "cenario": "uma hora sintética com semente fixa fica dentro do limite de falsos alarmes"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "id": "EQ-MICROFONIA-TESTE-LOCAL",
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "node --test com quadros sintéticos: uivo crescente, pico estável, pico curto, nota com harmônicos, ruído e uma hora com semente fixa dentro de 1 falso alarme por hora"
+        }
+      ],
+      "criterio_promocao": "Subir para ci com execução verde em Windows e Linux. A etapa só se completa com o worker de análise sobre WAV e com detecções corretas, falsos alarmes por hora de culto e tempo até o aviso medidos em gravações anotadas (PU-01).",
+      "pendencias_usuario": [
+        "PU-01"
+      ]
     },
     {
       "id": "EQ-EXPERIMENTO-REDE",
