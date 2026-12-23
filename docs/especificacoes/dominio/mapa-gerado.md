@@ -67,6 +67,7 @@ flowchart LR
     n804e4f9972f09937["modelo.harness_resultado"]
     n9d0c703393521579["modelo.interface_captura_audio"]
     n9adb65af239f7526["modelo.interface_operacao_terminal"]
+    n834431267ad0ce02["modelo.ocorrencia_evento"]
     n01e8aafa6d62d7db["modelo.origem_captura_voz"]
     ndb8b7298954bb80b["modelo.origem_voz_microfone_mesa"]
     nef5d1b11a0f568aa["modelo.papel"]
@@ -86,6 +87,7 @@ flowchart LR
     n94149501c6fbe04d["modelo.resultado_operacao"]
     nb945d687798385ad["modelo.roteamento_mesa"]
     n152e31c909ef8efc["modelo.saida_digital"]
+    nc4b30b828488f408["modelo.selecao_manual_evento"]
     n8994aac55bef6304["modelo.solicitacao_operacao"]
     ne69c7309db6bae78["modelo.subgrupo_audio"]
     n11e0677d59a7bd0d["modelo.uso_equipamento_evento"]
@@ -203,6 +205,7 @@ flowchart LR
   n9d0c703393521579 -. "entidade" .-> n6e4e45723985a85f
   n9d0c703393521579 -. "entidade" .-> n01e8aafa6d62d7db
   n9adb65af239f7526 -. "entidade" .-> n632ae0898f9f308a
+  n834431267ad0ce02 -. "entidade" .-> n7e0f9265a8f523f9
   n01e8aafa6d62d7db -. "entidade" .-> n7e0f9265a8f523f9
   ndb8b7298954bb80b -. "entidade" .-> n6a9166d572a9d52a
   ndb8b7298954bb80b -. "entidade" .-> n01e8aafa6d62d7db
@@ -240,6 +243,7 @@ flowchart LR
   nb945d687798385ad -. "entidade" .-> n152e31c909ef8efc
   n152e31c909ef8efc -. "entidade" .-> nd6c5fb66ec8d646d
   n152e31c909ef8efc -. "entidade" .-> n62e78c85b41f60a9
+  nc4b30b828488f408 -. "entidade" .-> n7e0f9265a8f523f9
   ne69c7309db6bae78 -. "entidade" .-> n8f434f15e56a4898
   ne69c7309db6bae78 -. "entidade" .-> n62e78c85b41f60a9
   ne69c7309db6bae78 -. "entidade" .-> n152e31c909ef8efc
@@ -315,6 +319,7 @@ flowchart LR
 | [modelo.interface_captura_audio](../integracoes/capturador-audio.md) | proposto | capacidades: objeto<br>entrada: referencia a modelo.entrada_audio_sistema<br>canais: lista de referencias a modelo.canal_captura<br>formato: objeto<br>estado: enum |
 | [modelo.interface_operacao_terminal](../interfaces/indice.md) | proposto | tecnologia: texto<br>telaAtual: identificador de tela<br>contextoOperador: contexto confiavel ou desconhecido<br>estadoApresentacao: objeto<br>fronteiraOperacoes: dependencia de executor de operacoes autorizadas |
 | [modelo.observacoes_governanca](../infra/governanca-agentes.md) | implementado | formato: texto<br>referencia: objeto<br>candidata: objeto |
+| [modelo.ocorrencia_evento](eventos/calendario.md) | proposto | id: texto<br>evento: referencia a modelo.evento<br>inicio: data e hora local<br>fim: data e hora local<br>vigenteDesde: instante UTC<br>encerradaEm: instante UTC ou ausente<br>revisao: inteiro |
 | [modelo.origem_captura_voz](voz/origem-voz.md) | proposto | evento: referencia a modelo.evento<br>comandosHabilitados: booleano |
 | [modelo.origem_voz_microfone_mesa](voz/origem-microfone-mesa.md) | proposto | usoEquipamento: referencia a modelo.uso_equipamento_evento<br>canalCaptura: referencia a modelo.canal_captura |
 | [modelo.papel](pessoas/papel.md) | proposto | id: texto<br>codigo: texto<br>nome: texto<br>acessos: visao de referencias a modelo.regra_acesso |
@@ -334,6 +339,7 @@ flowchart LR
 | [modelo.resultado_operacao](../aplicacao/executor-operacoes.md) | proposto | versao: texto<br>solicitacaoId: texto<br>estado: enum<br>dados: objeto ou lista ou nulo<br>motivo: texto ou nulo<br>confirmacaoId: texto ou nulo<br>itens: lista de objeto<br>itens.alvo: referencia tipada<br>itens.estado: enum<br>itens.motivo: texto ou nulo |
 | [modelo.roteamento_mesa](mesa/roteamento-mesa.md) | proposto | origem: referencia a ponto de sinal<br>destino: referencia a ponto de sinal<br>pontoCaptacao: referencia ou valor<br>via: identificacao de via |
 | [modelo.saida_digital](mesa/saida-digital.md) | proposto | id: identificador<br>codigo: texto<br>nome: texto<br>tipo: tipo de saida<br>faderGeral: controle de nivel<br>equilibrioGeral: controle opcional de equilibrio<br>equalizadorGrafico: referencia ou objeto modelo.equalizador_grafico |
+| [modelo.selecao_manual_evento](eventos/calendario.md) | proposto | evento: referencia a modelo.evento<br>selecionadoEm: instante UTC<br>ultimoPedidoEm: instante UTC |
 | [modelo.solicitacao_operacao](../aplicacao/executor-operacoes.md) | proposto | versao: texto<br>solicitacaoId: texto<br>operacao: texto<br>alvo: referencia tipada ou nulo<br>parametros: objeto<br>revisoes: lista de objeto<br>revisoes.recurso: referencia tipada<br>revisoes.origem: enum<br>revisoes.token: texto<br>confirmacaoId: texto ou nulo |
 | [modelo.subgrupo_audio](mesa/grupos/subgrupo.md) | proposto | codigo: identificador<br>nome: texto<br>membros: colecao de referencias a fontes de audio<br>saida: referencia a saida ou barramento<br>nivel: controle de nivel<br>processamentos: colecao de referencias a processamentos |
 | [modelo.uso_equipamento_evento](eventos/uso-equipamento-evento.md) | proposto | id: texto<br>evento: referencia a modelo.evento<br>participante: ID opaco opcional de modelo.participante_evento<br>equipamento: referencia a modelo.equipamento |

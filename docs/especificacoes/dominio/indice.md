@@ -2,7 +2,7 @@
 nome: "Especificações de domínio"
 resumo: "Índice das especificações propostas e referências separadas do banco existente."
 status: "em_construcao"
-ultima_alteracao: "2026-12-11"
+ultima_alteracao: "2026-12-23"
 links_referencia: ["../../historico/sistema-anterior/mapa-dados-sqlite.md", "formato.md", "../../historico/sistema-anterior/dominio/pessoas/pessoa.md"]
 ---
 ## Situação atual
@@ -18,6 +18,7 @@ O [inventário de métodos](inventario-metodos.md) relaciona os contratos de ent
 ## Evento
 
 - [Evento — modelo proposto](eventos/evento.md): equipe, estado configurável e uso de equipamentos; etapas ainda em discussão.
+- [Calendário](eventos/calendario.md): ocorrências com início e fim e evento atual; contrato sem código.
 - [Participante](eventos/participante-evento.md), [uso de equipamento](eventos/uso-equipamento-evento.md), [etapa](eventos/etapa.md) e [origem de captura de voz](voz/origem-voz.md) — propostas não implementadas.
 
 - [Vínculo de pessoa e preset](pessoas/vinculo-pessoa-preset.md): associação proposta, sem aplicação automática.
