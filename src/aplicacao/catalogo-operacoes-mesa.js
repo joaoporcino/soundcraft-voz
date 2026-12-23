@@ -1,4 +1,6 @@
-import { executarOperacaoMesa, MUTE_CONTRIBUICOES } from './executor-operacoes-mesa.js';
+import {
+  ajusteNivelValido, AJUSTAR_NIVEL, DEFINIR_MUTE, DESFAZER_AJUSTE, executarOperacaoMesa, MUTE_CONTRIBUICOES,
+} from './executor-operacoes-mesa.js';
 
 function parametro(nome, tipo, descricao, extras = {}) {
   return { nome, tipo, descricao, obrigatorio: true, ...extras };
@@ -11,9 +13,24 @@ const SAIDAS = parametro('saidas', 'lista', 'Identificadores das mixagens, na or
 const MUTE = parametro('mute', 'booleano', 'true para silenciar, false para liberar.');
 const NIVEL = parametro('nivel', 'numero', 'Nível absoluto, na unidade informada.');
 const UNIDADE = parametro('unidade', 'texto', 'Unidade do nível, conforme a capacidade da mesa.');
+const DESTINO = parametro('destino', 'texto', 'AUX de destino, ou principal para a master.');
+const VARIACAO = parametro('variacao', 'inteiro', 'Pontos a somar (positivo) ou tirar (negativo); não combina com valor.',
+  { obrigatorio: false, minimo: -100, maximo: 100 });
+const VALOR = parametro('valor', 'inteiro', 'Nível desejado em pontos; não combina com variacao.',
+  { obrigatorio: false, minimo: 0, maximo: 100 });
+const REFERENCIAS = Object.freeze({ destino: 'modelo.saida_digital', canal: 'modelo.canal' });
 
-function operacao(id, caminho, descricao, parametros, harness) {
+function exposicaoMesa(capacidade, referencias) {
   return {
+    escopo: 'mesa', efeito: 'mesa', capacidade, confirmacao: 'politica_local', revisao_exigida: true,
+    ...(referencias ? { referencias } : {}),
+  };
+}
+
+/** `regra` declara a condição entre parâmetros que os tipos não expressam. */
+function operacao(id, caminho, descricao, parametros, harness, regra) {
+  return {
+    ...(regra ? { regra } : {}),
     id,
     descricao,
     parametros,
@@ -39,6 +56,7 @@ function operacao(id, caminho, descricao, parametros, harness) {
         sinal: contexto.sinalAbortar,
         acesso: contexto.fabricaAcesso(),
         mesa: contexto.mesaOperacoes,
+        historico: contexto.historicoAjustes,
       });
     },
   };
@@ -48,10 +66,13 @@ function operacao(id, caminho, descricao, parametros, harness) {
 export function criarCatalogoOperacoesMesa() {
   return [
     operacao(MUTE_CONTRIBUICOES, ['mesa', 'mute'], 'Silencia ou reativa um canal nas mixagens selecionadas.',
-      [MESA, CANAL, SAIDAS, MUTE], {
-        escopo: 'mesa', efeito: 'mesa', capacidade: MUTE_CONTRIBUICOES,
-        confirmacao: 'politica_local', revisao_exigida: true,
-      }),
+      [MESA, CANAL, SAIDAS, MUTE], exposicaoMesa(MUTE_CONTRIBUICOES)),
+    operacao(AJUSTAR_NIVEL, ['mesa', 'ajustar-nivel'], 'Aumenta, diminui ou define o nível de um canal num AUX ou na master.',
+      [MESA, DESTINO, CANAL, VARIACAO, VALOR], exposicaoMesa(AJUSTAR_NIVEL, REFERENCIAS), ajusteNivelValido),
+    operacao(DEFINIR_MUTE, ['mesa', 'definir-mute'], 'Silencia ou libera um canal num AUX ou na master.',
+      [MESA, DESTINO, CANAL, MUTE], exposicaoMesa(DEFINIR_MUTE, REFERENCIAS)),
+    operacao(DESFAZER_AJUSTE, ['mesa', 'desfazer'], 'Desfaz o último ajuste genérico observado do operador.',
+      [], exposicaoMesa(DESFAZER_AJUSTE)),
     operacao('mute_envio_mesa', ['mesa', 'envio', 'mute'], 'Silencia ou libera o envio de um canal.', [MESA, CANAL, SAIDA, MUTE]),
     operacao('nivel_envio_mesa', ['mesa', 'envio', 'nivel'], 'Ajusta o nível absoluto do envio de um canal.', [MESA, CANAL, SAIDA, NIVEL, UNIDADE]),
     operacao('mute_canal_mesa', ['mesa', 'canal', 'mute'], 'Silencia ou reativa a contribuição na mixagem principal.', [MESA, CANAL, MUTE]),

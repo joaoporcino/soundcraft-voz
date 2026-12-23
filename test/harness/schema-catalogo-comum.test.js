@@ -61,7 +61,7 @@ const muteValido = () => ({ mesa: "mesa-A", canal: "canal-1", saidas: ["principa
 test("projeção do harness deriva os parâmetros do catálogo comum sem registro paralelo", () => {
   const { fachada } = prepararFachada(criarCatalogoOperacoesMesa());
   const [operacao, ...demais] = projetarOperacoesHarness(fachada.listar("harness"));
-  assert.deepEqual(demais, []);
+  assert.deepEqual(demais.map(({ id }) => id), ["ajustar_nivel", "definir_mute", "desfazer_ajuste"]);
   assert.equal(operacao.id, MUTE);
   assert.deepEqual(operacao.parametros, [
     { nome: "mesa", tipo: "texto", obrigatorio: true, restricoes: {} },

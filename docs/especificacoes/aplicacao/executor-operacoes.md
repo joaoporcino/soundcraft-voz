@@ -49,6 +49,10 @@ Componente de aplicação que envolve operações expostas por CMD, API, MCP, in
 
 Só a concessão de canal alcança a principal (master). `mute_envio_mesa` e `nivel_envio_mesa` com `saida: principal` retornam `{ estado: "negado", motivo: "master_fora_do_envio" }` antes de consultar a ACL ou a mesa, mesmo que exista concessão de envio sobre essa saída. A principal é operada por `mute_canal_mesa`, `nivel_canal_mesa` e `mute_contribuicoes_mesa`, que avaliam a permissão de canal por destino.
 
+### Operações genéricas por destino
+
+`ajustar_nivel`, `definir_mute` e `desfazer_ajuste` seguem o [contrato de execução do harness](../harness-interpretacao.md#execução-das-operações-genéricas). O executor escolhe a permissão de envio para AUX e a de canal para `principal`.
+
 ### Autorização do mute por destino
 
 O executor normaliza o pedido, autoriza a leitura e solicita ao caso a preparação da intenção com a revisão observada. Uma nova consulta de acesso antecede a aplicação. Recusa ou cancelamento nessa etapa devolve o resultado do executor e preserva o estado da mesa. O caso seleciona o efeito técnico a partir do [contrato da porta de mute](mesa/mute-contribuicoes.md#fronteira-da-porta-de-mute).

@@ -7,7 +7,7 @@ links_referencia: ["../arquitetura.md", "../plano-de-execucao.md", "dominio/even
 ---
 ## Situação atual
 
-- Entregas: VOZ-LOOP-HARNESS, HARNESS-PREFLIGHT, HARNESS-SEMANTICA, HARNESS-FILA, HARNESS-RETRATO, LLM-PORTA, LLM-PROVEDOR-REAL, HARNESS-AVALIACAO, HARNESS-PROPOSTA-MUTE, RETORNO-TEXTO-ACL, JEV-CHOICE-ACOES, PILOTO-REGISTRO
+- Entregas: VOZ-LOOP-HARNESS, HARNESS-PREFLIGHT, HARNESS-SEMANTICA, HARNESS-FILA, HARNESS-RETRATO, LLM-PORTA, LLM-PROVEDOR-REAL, HARNESS-AVALIACAO, HARNESS-PROPOSTA-MUTE, RETORNO-TEXTO-ACL, JEV-CHOICE-ACOES, PILOTO-REGISTRO, INTERFACE-DISPATCH, EXECUTOR-MUTE-ENVIO, MESA-FADER-ENVIO-SIMULADO, INTERFACE-CLI
 
 # Harness comum de interpretação
 
@@ -183,7 +183,7 @@ A fixture usa frases e retratos fictícios, com o catálogo derivado dos registr
 
 ## Voz e texto no mesmo loop
 
-**Decisões do usuário (23/12/2026). Contrato proposto, sem código.**
+**Decisões do usuário (23/12/2026). Contrato proposto. Somente as [operações genéricas](#execução-das-operações-genéricas) têm código, sobre mesa simulada.**
 
 - A voz do piloto usa o mesmo fluxo do texto: JSON estruturado enviado ao Jev, [loop](#loop-de-interpretação-com-jev) que escolhe a operação do catálogo `harness.v1` e depois resolve os argumentos de cada ação, `fim` e `duvida`, e executor que revalida a ACL.
 - As operações são simples e genéricas. Uma mesma operação serve para auxiliar e master e para as duas direções.
@@ -218,7 +218,7 @@ A voz em uso segue o [catálogo da pessoa](aplicacao/piloto-voz-retorno.md#catá
 | Sessão de controle do retorno | Travas, desfazer e observação. | Aceitar variação relativa fora da simulação. Hoje só a voz simulada aceita. |
 | Enquadramento local de frases do texto | Não usado na voz. | A voz envia a transcrição, como decidido em 09/12/2026. Guardas locais de entrada da voz continuam antes da chamada. |
 
-Divergências observadas no código em 23/12/2026: o harness expõe `nivel_envio` (nível absoluto no próprio retorno) e `mute_contribuicoes_mesa` (parâmetros de texto, sem candidatos), e as demais operações de mesa só na CLI. `mute_envio_mesa` e `nivel_envio_mesa` recusam `saida: principal`. A voz avalia a ACL por uma configuração local, sem a ACL persistida.
+Divergências observadas no código em 23/12/2026, antes das operações genéricas: o harness expunha `nivel_envio` (nível absoluto no próprio retorno) e `mute_contribuicoes_mesa` (parâmetros de texto, sem candidatos), e as demais operações de mesa só na CLI. `mute_envio_mesa` e `nivel_envio_mesa` recusam `saida: principal`. A voz avalia a ACL por uma configuração local, sem a ACL persistida.
 
 ### Operações genéricas do catálogo harness.v1
 
@@ -237,6 +237,18 @@ As operações entram no [catálogo comum](#fonte-dos-schemas-de-parâmetros), c
 - O catálogo projetado contém a operação somente com implementação, capacidade e concessão para ao menos um par. No M1, `ajustar_nivel` e `desfazer_ajuste` valem para AUX. `definir_mute` entra quando a sessão de controle executar o mute de envio. Master e equalização entram com capacidade de escrita comprovada. A biblioteca da mesa hoje oferece a equalização só por mensagem de baixo nível, e a equalização depende da capacidade no fork.
 - `nivel_envio` e `mute_contribuicoes_mesa` saem da exposição `harness` quando as genéricas os cobrirem, para não haver duas operações com a mesma intenção. Os comandos da CLI permanecem.
 - A permissão é escolhida pelo destino. A principal usa sempre a permissão de canal. As [operações de envio a recusam](aplicacao/executor-operacoes.md#master-fora-das-operações-de-envio).
+
+### Execução das operações genéricas
+
+`ajustar_nivel`, `definir_mute` e `desfazer_ajuste` estão no catálogo comum, expostas ao harness e à CLI (`mesa ajustar-nivel`, `mesa definir-mute` e `mesa desfazer`), e executam pelo [executor de operações](aplicacao/executor-operacoes.md).
+
+- Além de `destino` e `canal`, as duas primeiras recebem `mesa`, como as demais operações de mesa. Ela é preenchida localmente e não é escolha do modelo. Na fila, o `escopo` das referências precisa ser a mesma `mesa`, e o executor recebe os IDs.
+- A master é o destino `principal`. A permissão é a de canal, e a recusa acontece antes de ler a mesa.
+- A regra entre `variacao` e `valor` e o escopo das referências são conferidos em todas as ações do lote antes do primeiro despacho. O executor repete a regra.
+- A porta de mesa declara capacidade na unidade `pontos` e informa `nivel` e `mute` observados. A conversão para a escala do equipamento é do adapter da porta. A variação soma ao nível observado e a escrita usa a revisão dessa observação. Resultado fora da capacidade retorna `invalido`, sem cortar.
+- O desfazer vale por operador, na memória do processo, com um nível. Só é guardado quando o nível ou mute anterior foi observado e uma nova leitura confirma o efeito. Qualquer outra tentativa de escrita do operador, salvo conflito, o descarta. Revisão alterada retorna `conflito`, e sem ajuste guardado retorna `sem_ajuste_para_desfazer`. Cada invocação da CLI é um processo, portanto ela não desfaz ajustes de invocações anteriores.
+- Passo máximo, teto, cota e o passo dos pedidos sem quantidade (PU-28 e PU-29) não têm valor definido e não são aplicados. Sem `variacao` nem `valor` o pedido é recusado. Os limites atuais são a escala e a capacidade informada pela porta.
+- Não há porta de mesa real composta para essas operações.
 
 ### Contexto projetado pela ACL
 
