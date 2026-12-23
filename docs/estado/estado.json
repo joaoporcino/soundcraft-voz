@@ -3535,7 +3535,10 @@
         "src/aplicacao/catalogo-operacoes-piloto.js",
         "scripts/coletar-leitura-m1.js",
         "src/interfaces/cli-simulacao-etapa.js",
-        "scripts/validar-leitura-m1.js"
+        "scripts/validar-leitura-m1.js",
+        "src/composicao/retorno-texto.js",
+        "src/composicao/configuracao-piloto.js",
+        "src/composicao/observacao-continua.js"
       ],
       "testes": [
         "test/interfaces/cli-leitura.test.js",
@@ -3554,7 +3557,9 @@
         "test/scripts/validar-leitura-m1.test.js",
         "test/interfaces/cli-comissionamento-envio-e2e.test.js",
         "test/interfaces/tui-executavel-e2e.test.js",
-        "test/integracoes/operacoes-genericas-mesa-e2e.test.js"
+        "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
+        "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
+        "test/scripts/fronteiras-arquitetura.test.js"
       ],
       "evidencias": [
         {
@@ -3698,6 +3703,12 @@
           "data": "2026-12-23",
           "ref": "test/interfaces/cli-comissionamento-envio-e2e.test.js",
           "descricao": "Teste intermitente sob carga: prazos fixos por processo filho (8 s no comissionamento, 15 s na coleta, 5 s no catálogo) e por teste (12 a 30 s) matavam a CLI ainda em carga, e a janela de 500 ms do comissionamento recusava com observacao_inicial_ou_identidade_indisponivel. Os testes passaram a esperar a saída do processo, com t.signal e um limite só contra travamento; o comissionamento usa o prazo de 5000 ms, que é teto e não atrasa o caso com eco. Na coleta, a porta fica ocupada durante a queda em vez de ser liberada e reaberta, e a falha mostra o relatório. Sob carga artificial (8 processos ocupando 2 núcleos, concorrência 4), 5 rodadas seguidas passaram."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/cli-catalogo.test.js",
+          "descricao": "As composições da configuração do piloto, da observação contínua e do retorno por texto passaram para src/composicao/ e entregam funções de montagem em vez de reexportar ou repassar símbolos, sem mudança no comportamento da CLI. O lint trata a pasta como composição, importável só pelas interfaces. Os testes da CLI e da TUI afetados, inclusive os e2e do piloto e da observação contínua, passaram."
         }
       ],
       "criterio_promocao": "Confirmar no CI os testes dos prazos separados. Confirmar leitura, recuperação e encerramento da composição atual na mesa, além de T5/T6/T10 autorizados (PU-01, PU-19).",
@@ -4015,6 +4026,37 @@
             {
               "arquivo": "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
               "cenario": "desfazer restaura o último ajuste observado uma única vez"
+            }
+          ]
+        },
+        {
+          "id": "ADAPTERS-NA-COMPOSICAO",
+          "secao": "docs/especificacoes/interfaces/cli/especificacao.md#compatibilidade-do-piloto",
+          "codigo": [
+            "src/composicao/retorno-texto.js",
+            "src/composicao/configuracao-piloto.js",
+            "src/composicao/observacao-continua.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
+              "cenario": "retorno tipado e por texto despacham o mesmo ID e parâmetros pelo registro de produção"
+            },
+            {
+              "arquivo": "test/interfaces/cli-catalogo.test.js",
+              "cenario": "validar-config roda sem acesso à rede e publica só os pares e travas de controle"
+            },
+            {
+              "arquivo": "test/interfaces/cli-observacao-patch-e2e.test.js",
+              "cenario": "sessão contínua recebe mudanças do segundo cliente, reconecta e encerra sem ajustes próprios"
+            },
+            {
+              "arquivo": "test/scripts/fronteiras-arquitetura.test.js",
+              "cenario": "lint impede a interface de escolher adapter ou armazenamento"
+            },
+            {
+              "arquivo": "test/scripts/fronteiras-arquitetura.test.js",
+              "cenario": "lint trata src/composicao como composição que só a interface importa"
             }
           ]
         }
@@ -9884,7 +9926,9 @@
       "testes": [
         "test/interfaces/tui.test.js",
         "test/interfaces/tui-executavel-e2e.test.js",
-        "test/interfaces/tui-visual.test.js"
+        "test/interfaces/tui-visual.test.js",
+        "test/aplicacao/composicao-terminal.test.js",
+        "test/scripts/fronteiras-arquitetura.test.js"
       ],
       "rastreabilidade": [
         {
@@ -10338,6 +10382,24 @@
           ]
         },
         {
+          "id": "ARMAZENAMENTO-NA-COMPOSICAO",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#composição-e-fronteiras",
+          "codigo": [
+            "src/aplicacao/composicao-terminal.js",
+            "src/interfaces/tui-entrada.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/composicao-terminal.test.js",
+              "cenario": "o ambiente escolhe o armazenamento somente pela composição"
+            },
+            {
+              "arquivo": "test/scripts/fronteiras-arquitetura.test.js",
+              "cenario": "lint impede a interface de escolher adapter ou armazenamento"
+            }
+          ]
+        },
+        {
           "id": "TUI-CALENDARIO",
           "secao": "docs/especificacoes/interfaces/tui/especificacao.md#tui-04-equipes-e-eventos",
           "codigo": [
@@ -10420,6 +10482,12 @@
           "tipo": "teste_local",
           "data": "2026-12-23",
           "descricao": "Nome do evento e atributos do equipamento sobre a apresentação nova: test/interfaces/tui.test.js isolado, 54 de 54"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "CLI e terminal passam a receber banco e operador da mesma composição. O lint recusa, em src/interfaces/, imports de integrações e a leitura de SOUNDCRAFT_BANCO, SOUNDCRAFT_REGISTRO e SOUNDCRAFT_SESSAO_RETORNO.",
+          "ref": "test/aplicacao/composicao-terminal.test.js"
         },
         {
           "tipo": "teste_local",

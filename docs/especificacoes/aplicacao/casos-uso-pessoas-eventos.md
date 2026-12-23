@@ -40,7 +40,7 @@ Cada variante de criar, consultar, listar, alterar ou remover é uma operação 
 
 ## Recorte experimental local: pessoa e equipe
 
-O módulo `src/aplicacao/pessoas-equipes-memoria.js` implementa somente cadastro, consulta e alterações em um repositório efêmero dentro do processo. Não é persistência, API ou executor e não tem ACL. O recorte não altera o estado das variantes PES-01 a PES-05, que continuam `proposto_incompleto`.
+O protótipo em memória `pessoas-equipes-memoria.js` foi removido por ser usado só por testes; este recorte ficou sem implementação na `main` e permanece como contrato pendente. O cadastro real de pessoas e equipes está em `src/aplicacao/catalogo-gestao-cadastros.js` e `src/integracoes/cadastros-json.js`, sobre o domínio `src/dominio/pessoas/`. O recorte não altera o estado das variantes PES-01 a PES-05, que continuam `proposto_incompleto`.
 
 **Representação técnica:** IDs são strings não vazias opacas, preservadas e comparadas exatamente, sensíveis a maiúsculas/minúsculas. IDs de pessoa e equipe devem ser únicos nos respectivos mapas do repositório. `codigo` da equipe não recebe restrição de unicidade, pois isso permanece pendente. Os IDs de papéis e equipamentos conhecidos são sementes explícitas de referência ao construir o repositório; uma referência fora dessas listas gera `ReferenceError` neste experimento. Isso não afirma a inexistência em outro armazenamento.
 
@@ -60,7 +60,7 @@ Campos desconhecidos e atualizações sem campos são rejeitados. Valores são v
 
 ## Recorte experimental local: evento, participantes e usos
 
-O módulo `src/aplicacao/eventos-memoria.js` implementa `RepositorioEventosMemoria`, estritamente em memória. O construtor recebe listas explícitas de IDs conhecidos em `{pessoas, equipes, papeis, equipamentos}`; cada lista ausente equivale a conjunto vazio. Estas sementes são o universo local de referências para esta instância, não uma afirmação sobre cadastros ou armazenamento externos.
+O protótipo em memória `eventos-memoria.js` (`RepositorioEventosMemoria`) foi removido por ser usado só por testes; este recorte ficou sem implementação na `main` e o nível de eventos volta a simulado. O contrato abaixo permanece como especificação pendente. O construtor recebe listas explícitas de IDs conhecidos em `{pessoas, equipes, papeis, equipamentos}`; cada lista ausente equivale a conjunto vazio. Estas sementes são o universo local de referências para esta instância, não uma afirmação sobre cadastros ou armazenamento externos.
 
 `criarEvento` recebe `{id, codigo, nome, equipe?, participantes, usosEquipamento}`. `id`, `codigo` e `nome` são textos não vazios; `equipe` é opcional e, quando fornecida, deve estar semeada. `participantes` é uma lista de `{id, pessoa, papeis?}`: cada pessoa e papel deve estar semeado; papéis são lista distinta de IDs opacos e pode estar vazia. IDs de participantes são únicos dentro do evento no recorte. `usosEquipamento` é lista de `{id, equipamento, participante?}`; equipamento deve estar semeado, e `participante`, quando presente, precisa identificar participante incluído neste evento. Ausência de participante representa uso coletivo, preservando a forma do domínio. Participantes podem acumular vários papéis e vários usos; não se compara esses papéis com equipe habitual nem opções da pessoa.
 
