@@ -117,7 +117,7 @@ async function prepararHistorico(t) {
   const cadastros = criarBancoJsonTeste(join(pasta, "cadastro.json"));
   for (const id of ["administrador-local", "operador"]) cadastros.pessoas.cadastrarPessoa({ id, nome: id });
   semearPerfisIniciais({ banco: cadastros, contexto: "ev-voz", envios: [], canais: [] });
-  cadastros.eventos.criarEvento({ id: "ev-voz", participantes: [
+  cadastros.eventos.criarEvento({ id: "ev-voz", nome: "Evento ev-voz", participantes: [
     { id: "p-admin", evento: "ev-voz", pessoa: "administrador-local", papeis: ["administrador"] },
     { id: "p-musico", evento: "ev-voz", pessoa: "operador", papeis: ["dirigente"] },
   ] });

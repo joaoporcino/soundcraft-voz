@@ -1,5 +1,6 @@
 import { administrarConcessoesLocais, PERMISSOES_OPERACIONAIS_ACL } from './administracao-acl-local.js';
 import { recuperarUltimoEvento } from './casos-de-uso/eventos/recuperar-ultimo-evento.js';
+import { ATRIBUTOS_DESCRITIVOS, CONEXOES_EQUIPAMENTO } from '../dominio/equipamentos/atributos-descritivos.js';
 import { ID_PAPEL_ADMINISTRADOR } from '../dominio/acesso/perfis.js';
 
 function parametro(nome, tipo, descricao, extras = {}) {
@@ -10,6 +11,18 @@ const opcional = (definicao) => ({ ...definicao, obrigatorio: false });
 const ID = (descricao) => parametro('id', 'texto', descricao);
 const NOME = (descricao) => parametro('nome', 'texto', descricao);
 const canalUso = opcional(parametro('canal', 'inteiro', 'Canal informado para este uso.', { minimo: 1 }));
+
+const ATRIBUTOS_EQUIPAMENTO = [
+  opcional(parametro('cor', 'texto', 'Cor do equipamento.')),
+  opcional(parametro('conexao', 'enum', 'Com ou sem fio.', { valores: [...CONEXOES_EQUIPAMENTO] })),
+  opcional(parametro('modelo', 'texto', 'Modelo do equipamento.')),
+  opcional(parametro('fabricante', 'texto', 'Fabricante do equipamento.')),
+];
+
+function atributosInformados(valores) {
+  return Object.fromEntries(ATRIBUTOS_DESCRITIVOS.filter((campo) => valores[campo] !== undefined)
+    .map((campo) => [campo, valores[campo]]));
+}
 
 function idUso({ id, equipamento, canal }) {
   return canal === undefined ? `${id}-${equipamento}` : `${id}-${equipamento}-${canal}`;
@@ -205,20 +218,24 @@ export function criarCatalogoGestaoCadastros() {
     naTui(operacao('equipamento_cadastrar', ['equipamento', 'cadastrar'], 'Cadastra um equipamento com uma porta embutida.',
       [ID('Identificador do equipamento.'), parametro('tipo', 'texto', 'Tipo do equipamento.'), NOME('Nome do equipamento.'),
         parametro('porta', 'texto', 'Código da porta embutida.'),
-        parametro('funcao-audio', 'enum', 'Função de áudio da porta.', { valores: ['entrada', 'saida', 'ambas'] })],
+        parametro('funcao-audio', 'enum', 'Função de áudio da porta.', { valores: ['entrada', 'saida', 'ambas'] }),
+        ...ATRIBUTOS_EQUIPAMENTO],
       'equipamento_cadastrado', (b, v) => ({
         equipamento: b.equipamentos.cadastrarEquipamento({
           id: v.id, tipo: v.tipo, nome: v.nome, portas: [{ codigo: v.porta, nome: v.porta, funcaoAudio: v['funcao-audio'] }],
+          ...atributosInformados(v),
         }),
       }))),
     naTui(operacao('equipamento_consultar', ['equipamento', 'consultar'], 'Consulta um equipamento e suas portas.',
       [ID('Identificador do equipamento.')],
       'lido', (b, v) => { const equipamento = b.equipamentos.consultarEquipamento(v.id); return equipamento && { equipamento }; })),
-    naTui(operacao('equipamento_atualizar', ['equipamento', 'atualizar'], 'Altera o nome e/ou o tipo de um equipamento.',
-      [ID('Identificador do equipamento.'), opcional(NOME('Novo nome.')), opcional(parametro('tipo', 'texto', 'Novo tipo.'))],
+    naTui(operacao('equipamento_atualizar', ['equipamento', 'atualizar'], 'Altera o nome, o tipo e os atributos descritivos de um equipamento.',
+      [ID('Identificador do equipamento.'), opcional(NOME('Novo nome.')), opcional(parametro('tipo', 'texto', 'Novo tipo.')),
+        ...ATRIBUTOS_EQUIPAMENTO],
       'equipamento_atualizado', (b, v) => ({
         equipamento: b.equipamentos.atualizarEquipamento(v.id, {
           ...(v.nome === undefined ? {} : { nome: v.nome }), ...(v.tipo === undefined ? {} : { tipo: v.tipo }),
+          ...atributosInformados(v),
         }),
       }))),
     naTui(operacao('equipamento_atualizar_porta', ['equipamento', 'atualizar-porta'], 'Altera o nome e/ou a função de áudio de uma porta.',
@@ -244,12 +261,14 @@ export function criarCatalogoGestaoCadastros() {
 
     ...catalogoEtapasEvento(),
     naTui(operacao('evento_criar', ['evento', 'criar'], 'Cria um evento, com um participante opcional.',
-      [ID('Identificador do evento.'), opcional(parametro('pessoa', 'texto', 'Pessoa participante cadastrada.')),
+      [ID('Identificador do evento.'), NOME('Nome do evento, único.'),
+        opcional(parametro('pessoa', 'texto', 'Pessoa participante cadastrada.')),
         opcional(parametro('papel', 'texto', 'Papel do participante no evento.'))],
       'evento_criado', (b, v) => {
         exigirPapelEditavel(v.papel);
         return { evento: b.eventos.criarEvento({
           id: v.id,
+          nome: v.nome,
           participantes: v.pessoa
             ? [{ id: `${v.id}-${v.pessoa}`, evento: v.id, pessoa: v.pessoa, papeis: v.papel ? [v.papel] : [] }]
             : [],
@@ -258,8 +277,11 @@ export function criarCatalogoGestaoCadastros() {
     naTui(operacao('evento_consultar', ['evento', 'consultar'], 'Consulta um evento, participantes e usos de equipamento.',
       [ID('Identificador do evento.')],
       'lido', (b, v) => { const evento = b.eventos.consultarEvento(v.id); return evento && { evento }; })),
-    naTui(operacao('evento_listar', ['evento', 'listar'], 'Lista os identificadores dos eventos.', [],
+    naTui(operacao('evento_listar', ['evento', 'listar'], 'Lista os eventos, com identificador e nome.', [],
       'lido', (b) => ({ eventos: b.eventos.listarEventos() }))),
+    naTui(operacao('evento_atualizar', ['evento', 'atualizar'], 'Define ou altera o nome de um evento.',
+      [ID('Identificador do evento.'), NOME('Novo nome, único.')],
+      'evento_atualizado', (b, v) => ({ evento: b.eventos.atualizarEvento(v.id, { nome: v.nome }) }))),
     naTui(operacao('evento_adicionar_participante', ['evento', 'adicionar-participante'], 'Adiciona um participante à escala do evento.',
       [ID('Identificador do evento.'), parametro('pessoa', 'texto', 'Pessoa cadastrada.'),
         opcional(parametro('papel', 'texto', 'Papel do participante no evento.')),
