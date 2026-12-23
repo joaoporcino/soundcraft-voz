@@ -58,6 +58,12 @@ A composição seleciona o repositório local da instalação. O caminho padrão
 
 Em caso de sucesso, o registro retorna `{estado: registrado, mesa}` com o ID da mesa, e a leitura completa retorna `{estado: lido, cadastro}`. A autorização dos comandos segue o contexto de execução local do despachante. Resultados de falha incluem `cadastro_ausente`, `arquivo_ilegivel`, `json_invalido`, `cadastro_invalido`, `cadastro_ja_existe` e `falha_gravacao`. `cadastro_invalido` inclui o caminho do campo ou item recusado. Os códigos de saída seguem a convenção da CLI.
 
+## Consulta da topologia
+
+`instalacao_topologia_consultar` lê e valida o documento e responde `{estado: lido, mesa, conexoes, fontes, retornos, pendencias}` com nomes legíveis, para o [terminal](../interfaces/tui/especificacao.md#instalação-levantamento-cadastrado). Não grava. A mesa traz marca, modelo e as quantidades de portas e saídas lógicas. A conexão de rede cadastrada, as referências e as pessoas ficam fora, e um endereço IP em texto livre é substituído por `[endereço de rede]`. A autorização é a de `instalacao ler`.
+
+Para `cadastro_ausente`, `arquivo_ilegivel` e `json_invalido`, a composição oferece um texto legível com o caminho do arquivo em uso. A CLI o escreve em `stderr` e o terminal o mostra na tela. Os resultados e os códigos de saída não mudam.
+
 ## Edições pontuais pelo operador
 
 A gestão inicial pela CLI exige o operador local de confiança (PU-16). As edições usam a mesma porta JSON de registro e consulta e aceitam o mesmo repositório alternativo.
@@ -113,4 +119,6 @@ As revisões de evento, ACL, conexão e patch são comparadas sob a trava antes 
 - Registrar e ler pelo executável com o mesmo repositório e obter o cadastro de volta, incluindo referências e pendências.
 - Recusar documento malformado, referência inexistente e cadastro duplicado. Dois registros concorrentes ao mesmo destino publicam um único documento completo.
 - Registrar e consultar opções sem informar repositório em cada comando. A consulta resolve as fontes a partir dos equipamentos e distingue um retorno mapeado de outro com patch pendente.
+- Consultar a topologia pelo terminal com nomes legíveis, sem gravar nem mostrar endereço de rede.
+- Com arquivo ausente, informar o caminho e orientar, sem criar arquivo e sem mudar o JSON da CLI.
 - Criar cadastros pela CLI, reabrir o JSON e recuperar os registros. Verificar recusa de acesso, revisão vencida e preservação da topologia.

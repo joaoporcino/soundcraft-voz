@@ -261,7 +261,7 @@ export function ListaCadastro({
     h(Quadro, { titulo },
       !desfecho ? h(Text, null, "Carregando…") : null,
       desfecho && !lida ? h(Mensagem, { tipo: "erro", texto: `Não foi possível listar. ${desfecho.mensagem}` }) : null,
-      desfecho?.tipo === "vazio" && !procurado
+      lida && !todos.length && !procurado
         ? h(Text, null, `${vazio}${criar.length ? ` Enter em “${criacao.rotulo}” começa o cadastro.` : ""}`) : null,
       procurado && lida && !registros.length
         ? h(Text, null, `Nada encontrado para "${visao.busca}". Esc limpa a busca.`) : null,
