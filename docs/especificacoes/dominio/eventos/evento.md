@@ -2,7 +2,7 @@
 nome: "Evento"
 resumo: "Modelo proposto de evento, equipe escalada, estados configuráveis e uso atual de equipamentos."
 status: "em_construcao"
-ultima_alteracao: "2026-12-03"
+ultima_alteracao: "2026-12-22"
 links_referencia: ["../pessoas/equipe.md", "../pessoas/papel.md", "../mesa/equipamento-mesa.md", "https://www.harmanaudio.in/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwce13b735/pdfs/Soundcraft_ui24r_Manual_V1.0_Web.pdf"]
 ---
 ## Situação atual
@@ -20,6 +20,10 @@ Para esta fatia experimental, o schema v2 define uma tabela de revisão com enca
 A criação usa o schema v2. Recusar a reabertura em v1 sem modificar o arquivo até existir migração explícita validada. Não abrir ou migrar automaticamente banco anterior ou real. Verificar a presença e definição dos triggers e tratar revisão ausente, overflow ou corrupção como erro sem efeito. A revisão local não é autorização e não substitui a verificação da ACL.
 
 Contadores e encarnações expostos a JavaScript devem ser inteiros seguros; exceder o limite deve falhar sem alteração parcial. Uma atualização que mova vínculo entre eventos invalida ambos os eventos, uma única vez por evento para a linha. Escritas SQL arbitrárias, incluindo `REPLACE`, não fazem parte do contrato de aplicação: caso sejam admitidas futuramente, seu comportamento e `recursive_triggers` devem ser especificados e testados; a revisão não deve ser divulgada como proteção contra SQL não controlado.
+
+### Token de revisão durável
+
+`tokenRevisaoEvento({ encarnacao, contador })` produz o texto `evento:<encarnacao>.<contador>`, com encarnação inteira segura a partir de 1 e contador inteiro seguro a partir de 0; outro valor é erro. O par vem de `consultarEventoComRevisao`, no mesmo snapshot do agregado. O token muda quando o contador muda (participantes, papéis efetivos ou usos) ou quando o evento é excluído e recriado (nova encarnação); selecionar o último evento não o altera. Consumidores tratam o texto como opaco e só comparam igualdade exata, sem ordenar nem interpretar. Evento ausente não tem token. O [retrato](../../harness-interpretacao.md#revalidação-do-retrato-de-evento) é o primeiro consumidor.
 
 ## Contrato estruturado
 

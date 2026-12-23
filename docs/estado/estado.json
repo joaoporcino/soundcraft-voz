@@ -1,6 +1,6 @@
 {
   "formato": "soundcraft.estado.v1",
-  "atualizado_em": "2026-12-20",
+  "atualizado_em": "2026-12-22",
   "limite_em_andamento": 3,
   "marcos": [
     {
@@ -2341,7 +2341,7 @@
       "id": "EVENTO-REVISAO-DURAVEL",
       "titulo": "Revisão durável do agregado de evento",
       "area": "persistencia",
-      "nivel": "contrato",
+      "nivel": "simulado",
       "andamento": "pausado",
       "depende_de": [
         "PERSIST-EVENTOS"
@@ -2349,22 +2349,56 @@
       "spec": [
         "docs/especificacoes/dominio/eventos/evento.md"
       ],
+      "codigo": [
+        "src/dominio/eventos/revisao-evento.js"
+      ],
+      "testes": [
+        "test/integracoes/revisao-evento-sqlite.test.js",
+        "test/harness/retrato-evento-persistido.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "TOKEN-DURAVEL-DO-EVENTO",
+          "secao": "docs/especificacoes/dominio/eventos/evento.md#token-de-revisão-durável",
+          "codigo": [
+            "src/dominio/eventos/revisao-evento.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/retrato-evento-persistido.test.js",
+              "cenario": "retrato persistido carrega os tokens do evento e da ACL só no escopo autorizado"
+            },
+            {
+              "arquivo": "test/harness/retrato-evento-persistido.test.js",
+              "cenario": "alteração do evento depois do retrato recusa com conflito e sem despacho"
+            },
+            {
+              "arquivo": "test/harness/retrato-evento-persistido.test.js",
+              "cenario": "evento recriado com o mesmo ID não reaproveita o token do retrato"
+            }
+          ]
+        }
+      ],
       "evidencias": [
         {
           "tipo": "teste_local",
           "data": "2026-12-02",
           "descricao": "Schema v2 com tabela de revisão (encarnação e contador) mantida por triggers; testes em SQLite em memória e arquivos temporários. Código nos arquivos de PERSIST-EVENTOS e BANCO-LOCAL-ARQUIVO.",
           "ref": "test/integracoes/revisao-evento-sqlite.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-22",
+          "descricao": "Token textual do evento sobre SQLite v2 em arquivo temporário: integrado ao retrato, muda após alteração ou recriação do evento e bloqueia o despacho simulado",
+          "ref": "test/harness/retrato-evento-persistido.test.js"
         }
       ],
       "limitacoes": [
         "Não cria transação com ACL ou mesa; restauração de backup e exclusão externa não cobertas",
-        "O código reside em arquivos de PERSIST-EVENTOS e BANCO-LOCAL-ARQUIVO (um caminho de codigo só pertence a uma entrega); por isso o nível simulado não é registrado aqui apesar dos testes"
+        "Schema, triggers e leitura conjunta residem em arquivos de PERSIST-EVENTOS e BANCO-LOCAL-ARQUIVO; esta entrega registra apenas o token"
       ],
-      "proximo_passo": "Usar a leitura conjunta de evento e revisão já implementada no SQLite v2 para integrar o token ao HARNESS-RETRATO",
-      "testes": [
-        "test/integracoes/revisao-evento-sqlite.test.js"
-      ]
+      "criterio_promocao": "CI verde em Windows e Linux no commit que contém o token, registrado como evidência ci",
+      "proximo_passo": "Conferir o CI do commit e registrar a evidência"
     },
     {
       "id": "CADASTRO-PESSOAS-EQUIPES",
@@ -3829,7 +3863,7 @@
       "id": "HARNESS-RETRATO",
       "titulo": "Retrato parcial autorizado do evento",
       "area": "harness",
-      "nivel": "ci",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "PERSIST-EVENTOS",
@@ -3840,10 +3874,63 @@
         "docs/especificacoes/harness-interpretacao.md"
       ],
       "codigo": [
-        "src/harness/retrato-evento.js"
+        "src/harness/retrato-evento.js",
+        "src/aplicacao/composicao-retrato-evento.js"
       ],
       "testes": [
-        "test/harness/retrato-evento.test.js"
+        "test/harness/retrato-evento.test.js",
+        "test/harness/retrato-evento-persistido.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "RETRATO-COM-REVISOES-PERSISTIDAS",
+          "secao": "docs/especificacoes/harness-interpretacao.md#revalidação-do-retrato-de-evento",
+          "codigo": [
+            "src/harness/retrato-evento.js",
+            "src/aplicacao/composicao-retrato-evento.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/retrato-evento-persistido.test.js",
+              "cenario": "retrato persistido carrega os tokens do evento e da ACL só no escopo autorizado"
+            }
+          ]
+        },
+        {
+          "id": "RECUSA-RETRATO-DESATUALIZADO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#revalidação-do-retrato-de-evento",
+          "codigo": [
+            "src/harness/retrato-evento.js",
+            "src/aplicacao/composicao-retrato-evento.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/retrato-evento-persistido.test.js",
+              "cenario": "alteração do evento depois do retrato recusa com conflito e sem despacho"
+            },
+            {
+              "arquivo": "test/harness/retrato-evento-persistido.test.js",
+              "cenario": "concessão nova na ACL recusa o retrato com conflito e sem despacho"
+            },
+            {
+              "arquivo": "test/harness/retrato-evento-persistido.test.js",
+              "cenario": "revogação na ACL recusa o retrato como negado e sem despacho"
+            }
+          ]
+        },
+        {
+          "id": "POLITICA-DE-CONTEXTO-PU-03",
+          "secao": "docs/especificacoes/harness-interpretacao.md#política-de-contexto-do-retrato",
+          "codigo": [
+            "src/harness/retrato-evento.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/retrato-evento-persistido.test.js",
+              "cenario": "política de contexto exige autorização do pedido e retira campos não compartilháveis"
+            }
+          ]
+        }
       ],
       "evidencias": [
         {
@@ -3856,13 +3943,21 @@
           "tipo": "teste_local",
           "data": "2026-11-29",
           "descricao": "Referência do evento com proveniência e revisões injetadas; participantes e equipamentos não saem"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-22",
+          "descricao": "Retrato com revisões persistidas do evento e da ACL em SQLite temporário: escopo autorizado, recusa após alteração ou revogação sem despacho simulado e projeção pela política da PU-03",
+          "ref": "test/harness/retrato-evento-persistido.test.js"
         }
       ],
       "limitacoes": [
-        "Sempre parcial, sem catálogo nem dados de mesa; revisões da fonte e da ACL são fixtures"
+        "Sempre parcial, só a referência do evento, sem catálogo nem dados de mesa; nomes e IP são exercitados com atributos de fixture",
+        "Nenhuma interface usa a composição; autorização de envio é função injetada, sem registro nem revogação persistidos, e nada é enviado ao Jev",
+        "Evento e ACL não são lidos numa transação comum; a evidência de CI de 2026-11-29 não cobre as revisões persistidas nem a política"
       ],
-      "criterio_promocao": "Usar revisões reais de EVENTO-REVISAO-DURAVEL e da ACL e testar a projeção no escopo autorizado",
-      "proximo_passo": "Ligar as revisões persistidas do evento e da ACL, verificar recusa após alteração e aplicar a política de contexto em simulação"
+      "criterio_promocao": "CI verde em Windows e Linux no commit que liga as revisões persistidas, registrado como evidência ci",
+      "proximo_passo": "Conferir o CI do commit e registrar a evidência"
     },
     {
       "id": "LLM-PORTA",
