@@ -315,11 +315,11 @@ export function criarCatalogoGestaoCadastros() {
       ['evento_selecionado', 'inalterado'], (b, v) => b.calendario.selecionar(v.id))),
     naTui(operacao('evento_atual', ['evento', 'atual'], 'Consulta o evento atual e sua origem, com participantes e usos.', [],
       'recuperado', (b, _v, { pedidoEm }) => consultarEventoAtual(b, { pedidoEm }))),
-    operacao('evento_encerrar', ['evento', 'encerrar'], 'Encerra o evento atual e a ocorrência em andamento.',
+    naTui(operacao('evento_encerrar', ['evento', 'encerrar'], 'Encerra o evento atual e a ocorrência em andamento.',
       [opcional(parametro('evento', 'texto', 'Evento que se espera encerrar.'))],
-      ['evento_encerrado', 'inalterado'], (b, v) => b.calendario.encerrar(v)),
-    ...catalogoOcorrenciasEvento(),
-    ...catalogoLimiteEvento(),
+      ['evento_encerrado', 'inalterado'], (b, v) => b.calendario.encerrar(v))),
+    ...catalogoOcorrenciasEvento().map(naTui),
+    ...catalogoLimiteEvento().map(naTui),
     naTui(operacao('evento_excluir', ['evento', 'excluir'], 'Exclui o evento com seus participantes e usos.',
       [ID('Identificador do evento.')],
       'evento_excluido', (b, v) => (b.eventos.excluirEvento(v.id) ? { id: v.id } : undefined))),
@@ -347,7 +347,7 @@ function catalogoVinculosEntrada(mesa) {
   ];
 }
 
-/** Calendário e limite: por enquanto só na CLI; TUI e voz vêm depois (calendario.md). */
+/** Calendário e limite na CLI e no terminal; a voz vem depois (calendario.md). */
 function catalogoOcorrenciasEvento() {
   const evento = parametro('evento', 'texto', 'Identificador do evento.');
   const id = ID('Identificador estável da ocorrência.');
