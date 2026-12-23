@@ -18,7 +18,7 @@ O [inventário de métodos](inventario-metodos.md) relaciona os contratos de ent
 ## Evento
 
 - [Evento — modelo proposto](eventos/evento.md): equipe, estado configurável e uso de equipamentos; etapas ainda em discussão.
-- [Calendário](eventos/calendario.md): ocorrências com início e fim e evento atual; contrato sem código.
+- [Calendário](eventos/calendario.md): ocorrências com início e fim e evento atual; TUI e voz pendentes.
 - [Participante](eventos/participante-evento.md), [uso de equipamento](eventos/uso-equipamento-evento.md), [etapa](eventos/etapa.md) e [origem de captura de voz](voz/origem-voz.md) — propostas não implementadas.
 
 - [Vínculo de pessoa e preset](pessoas/vinculo-pessoa-preset.md): associação proposta, sem aplicação automática.

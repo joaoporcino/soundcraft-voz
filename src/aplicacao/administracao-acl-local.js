@@ -1,3 +1,4 @@
+import { idEventoAtual } from './casos-de-uso/eventos/consultar-evento-atual.js';
 import { ID_PAPEL_ADMINISTRADOR } from '../dominio/acesso/perfis.js';
 import { ehEquipamentoMesa } from '../dominio/instalacao/conexao-mesa.js';
 
@@ -15,7 +16,7 @@ export function operadorAdministraEvento(banco, operador, evento) {
 export function administrarConcessoesLocais(banco, operador, acao, parametros) {
   try {
     return banco.acesso.administrar(acao, () => {
-      const contexto = banco.eventos.consultarUltimoEvento();
+      const contexto = idEventoAtual(banco);
       if (!operadorAdministraEvento(banco, operador, contexto)) return recusar('acesso_negado');
       const { papel, permissao, mesa, canal, saida, revisao, evento } = parametros;
       if (!texto(papel) || !banco.pessoas.consultarPapel(papel)) return recusar('papel_invalido');
