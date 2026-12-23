@@ -23,13 +23,7 @@ O experimento está em [executar-mute-envio.js](../../../src/aplicacao/executar-
 
 ### Teste incremental de resposta até mesa simulada
 
-Uma função experimental aceita pedido e catálogo locais, resposta simulada do modelo, consentimento explícito, ator de contexto confiável e dependências de acesso e mesa. Verifica o envelope com o validador do harness, exige consentimento literal verdadeiro e permite exclusivamente uma ação `mute_envio` com parâmetros exatamente `mesa`, `canal`, `saida` e `mute`. A identidade nunca é lida da resposta. A função valida o alvo e o booleano e encaminha ao experimento de mute, que reavalia autorização. Respostas de erro, esclarecimento, lista vazia, múltiplas ações, operações desconhecidas, campos extras e valores inválidos não executam. Falta de consentimento impede qualquer ação. Receber `valido` do validador de envelope não comprova autorização nem semântica dos parâmetros.
-
-A proposta também passa pelo construtor de plano do harness, exigindo a estrutura de ação que inclui o trecho textual e conservando a ordem; no experimento o despacho continua limitado a apenas uma ação. O teste adicional com SQLite `:memory:` carrega uma concessão de uma fonte experimental e confirma recusa após revogação, sem validar persistência em produção.
-
-Essa restrição é somente do experimento: não reduz o requisito futuro de múltiplos comandos. Não cria integração com provedor, não estabelece mecanismo de consentimento nem identidade, não é interface pública e não libera controle físico. A revisão atômica continua restrita ao simulador e a corrida entre autorização e efeito continua aberta.
-
-O [código experimental](../../../src/aplicacao/processar-proposta-mute-experimental.js) e os [testes incrementais](../../../test/aplicacao/processar-proposta-mute-experimental.test.js) cobrem o caminho indicado com fontes fictícias; o resolutor de referências do harness não é usado nesse experimento.
+Removido em 2026-12-23 por decisão do usuário (protótipo usado só por testes). O experimento que levava uma proposta de `mute_envio` até a mesa simulada não tem mais código nem teste; o caminho comum é o [preflight e a fila do harness](../harness-interpretacao.md).
 
 ### Operações de mesa de M2 pela CLI (simulado)
 

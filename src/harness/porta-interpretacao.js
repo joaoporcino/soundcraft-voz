@@ -25,9 +25,9 @@ function jsonSeguro(valor, vistos = new Set()) {
   } finally { vistos.delete(valor); }
 }
 
-function texto(v) { return typeof v === 'string' && v.trim().length > 0; }
-function copiarJson(v) { if (!jsonSeguro(v)) throw new TypeError('valor não é JSON seguro'); return JSON.parse(JSON.stringify(v)); }
-function dadosProprios(obj, chave) {
+export function texto(v) { return typeof v === 'string' && v.trim().length > 0; }
+export function copiarJson(v) { if (!jsonSeguro(v)) throw new TypeError('valor não é JSON seguro'); return JSON.parse(JSON.stringify(v)); }
+export function dadosProprios(obj, chave) {
   const d = Object.getOwnPropertyDescriptor(obj, chave);
   if (!d || !Object.hasOwn(d, 'value')) throw new TypeError('campo inválido');
   return d.value;
@@ -119,7 +119,7 @@ async function ateOSinal(trabalho, signal) {
   finally { signal.removeEventListener('abort', abortar); }
 }
 
-function lerMedicao(saida) {
+export function lerMedicao(saida) {
   const proprio = (objeto, chave) => objeto && typeof objeto === 'object'
     ? Object.getOwnPropertyDescriptor(objeto, chave)?.value : undefined;
   const medicao = proprio(saida, 'medicao');
@@ -136,6 +136,24 @@ function lerMedicao(saida) {
     tokens_saida: tokens('tokens_saida'),
     custo: Number.isFinite(valor) && valor >= 0 && texto(moeda) ? { valor, moeda } : null,
   };
+}
+
+export function registroDeUso({ pedidoId, retratoId, selecao, chamada, final, agora }) {
+  return {
+    versao: 'harness.v1', pedido_id: pedidoId, retrato_id: retratoId,
+    provedor: selecao.id, revisao_selecao: selecao.revisao,
+    iniciado_em: new Date(chamada.inicio).toISOString(), duracao_ms: agora() - chamada.inicio,
+    bytes_enviados: chamada.bytes, desfecho: final.estado, ...chamada.medicao,
+  };
+}
+
+/** Prazo próprio: o da interpretação pode já ter vencido e o registro continua devido. */
+export async function gravarUso(registrarUso, uso, prazoMs) {
+  const prazo = new AbortController();
+  const timer = setTimeout(() => prazo.abort(), prazoMs);
+  try { await ateOSinal(async () => registrarUso(copiarJson(uso)), prazo.signal); return true; }
+  catch { return false; }
+  finally { clearTimeout(timer); }
 }
 
 /**
@@ -179,7 +197,7 @@ export function criarPortaInterpretacaoContexto({
       const timer = setTimeout(() => prazo.abort(), prazoMs);
       const interrupcao = signal ? AbortSignal.any([signal, prazo.signal]) : prazo.signal;
       const interrompido = () => ({ estado: signal?.aborted ? 'cancelado' : 'timeout' });
-      let recusa, chamada, uso, final;
+      let recusa, chamada, final;
       try {
         const revalidar = async () => {
           try {
@@ -226,18 +244,8 @@ export function criarPortaInterpretacaoContexto({
       } finally { clearTimeout(timer); }
       if (!chamada) return final;
 
-      uso = {
-        versao: 'harness.v1', pedido_id: pedidoId, retrato_id: retrato.contexto.retrato_id,
-        provedor: selecao.id, revisao_selecao: selecao.revisao,
-        iniciado_em: new Date(chamada.inicio).toISOString(), duracao_ms: agora() - chamada.inicio,
-        bytes_enviados: chamada.bytes, desfecho: final.estado, ...chamada.medicao,
-      };
-      // Prazo próprio: o da interpretação pode já ter vencido e o registro continua devido.
-      const prazoRegistro = new AbortController();
-      const timerRegistro = setTimeout(() => prazoRegistro.abort(), prazoMs);
-      try { await ateOSinal(async () => registrarUso(copiarJson(uso)), prazoRegistro.signal); }
-      catch { return { estado: 'falha_registro', uso }; }
-      finally { clearTimeout(timerRegistro); }
+      const uso = registroDeUso({ pedidoId, retratoId: retrato.contexto.retrato_id, selecao, chamada, final, agora });
+      if (!await gravarUso(registrarUso, uso, prazoMs)) return { estado: 'falha_registro', uso };
       return { ...final, uso };
     },
   });

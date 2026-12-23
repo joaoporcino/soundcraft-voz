@@ -41,10 +41,11 @@ const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar
   'evento_criar', 'evento_atualizar', 'evento_consultar', 'evento_listar', 'evento_adicionar_participante', 'evento_adicionar_equipamento',
   'evento_remover_participante', 'evento_remover_equipamento', 'evento_selecionar', 'evento_atual', 'evento_excluir',
   'papel_cadastrar', 'papel_consultar', 'papel_listar', 'papel_atualizar', 'papel_excluir',
-  'pessoa_associar_papel', 'pessoa_remover_papel', 'acl_consultar', 'acl_conceder', 'acl_revogar'];
+  'pessoa_associar_papel', 'pessoa_remover_papel', 'acl_consultar', 'acl_conceder', 'acl_revogar',
+  'vinculo_entrada_consultar', 'vinculo_entrada_definir', 'vinculo_entrada_remover'];
 const CONSULTAS = ['papel_listar', 'papel_consultar', 'acl_consultar', 'equipe_listar', 'equipe_consultar', 'evento_listar', 'evento_consultar', 'evento_atual',
   'evento_etapa_listar', 'evento_etapa_consultar', 'pessoa_listar', 'pessoa_consultar', 'equipamento_listar', 'equipamento_consultar',
-  'conexao_mesa_consultar'];
+  'conexao_mesa_consultar', 'vinculo_entrada_consultar'];
 const catalogo = new Map(criarFachadaPiloto().listar('tui').map((r) => [r.id, r]));
 
 const ANA = { id: 'ana', nome: 'Ana', ativa: true };
@@ -107,6 +108,9 @@ const respostasPadrao = {
   equipamento_reativar: { estado: 'equipamento_reativado', id: 'ui24r', ativo: true },
   conexao_mesa_consultar: { estado: 'lido', conexao: CONEXAO },
   conexao_mesa_salvar: { estado: 'conexao_salva' },
+  vinculo_entrada_consultar: { estado: 'lido', mesa: 'ui24r', revisao: 2, vinculos: [] },
+  vinculo_entrada_definir: { estado: 'vinculo_salvo', revisao: 3 },
+  vinculo_entrada_remover: { estado: 'vinculo_removido', revisao: 3 },
   pessoa_listar: { estado: 'lido', pessoas: [ANA] },
   pessoa_consultar: { estado: 'lido', pessoa: { id: 'ana', nome: 'Ana', papeis: ['baixo'], equipamentos: [] } },
   pessoa_cadastrar: { estado: 'pessoa_cadastrada' },
@@ -457,7 +461,7 @@ test('ações sem operação no catálogo aparecem indisponíveis, explicam o mo
   for (const rotulo of ['Adicionar porta', 'Remover porta', 'Excluir equipamento', 'Conexões entre portas e vias',
     'Caminho de instalação']) assert.match(c.tela(), new RegExp(`${rotulo} \\(indisponível\\)`));
   const pedidos = fronteira.pedidos.length;
-  await c.teclas(...descer(4), ENTER);
+  await c.teclas(...descer(5), ENTER);
   await c.ver(/Adicionar porta: não há operação no catálogo comum\./);
   await c.teclas(...descer(4), ENTER);
   await c.ver(/Caminho de instalação: não há operação no catálogo comum\./);
@@ -547,7 +551,7 @@ test('inativar e reativar equipamento, com recusa mantendo o detalhe', async (t)
     equipamento_inativar: () => resposta,
   });
   const c = await abrirEquipamento(t, fronteira);
-  await c.teclas(...descer(3), ENTER);
+  await c.teclas(...descer(4), ENTER);
   await c.ver(/Recusado: equipamento não encontrado: ui24r/);
   assert.match(c.tela(), /Identificador\s+ui24r/);
   resposta = respostasPadrao.equipamento_inativar;
@@ -561,7 +565,7 @@ test('inativar e reativar equipamento, com recusa mantendo o detalhe', async (t)
   await c.teclas(SETA_BAIXO, ENTER);
   await c.ver(/Reativar/);
   await pausa(30);
-  await c.teclas(...descer(3), ENTER);
+  await c.teclas(...descer(4), ENTER);
   await c.ver(/Equipamento reativado\./);
   assert.deepEqual(fronteira.escritas(), [['equipamento_inativar', { id: 'ui24r' }],
     ['equipamento_inativar', { id: 'ui24r' }], ['equipamento_reativar', { id: 'ui24r' }]]);
@@ -610,6 +614,104 @@ test('conexão da mesa: conflito de revisão e recusa preservam o digitado e vol
   await c.teclas(ESC);
   await c.ver(/CONEXÃO DE REDE DA MESA[\s\S]*Revisão\s+3/);
   assert.equal(consultas(), antes + 1);
+});
+
+const MIC = { id: 'mic', nome: 'Microfone', tipo: 'microfone', ativo: true };
+const XLR = { codigo: 'xlr', nome: 'Saída', funcaoAudio: 'saida' };
+const VINCULO = { equipamento: 'mic', porta: 'xlr', entradaFisica: 5, canaisMesaInformados: [7], canaisPatch: [8],
+  situacao: 'divergente' };
+const vinculos = (itens, revisao = 2) => ({ estado: 'lido', mesa: 'ui24r', revisao, vinculos: itens });
+
+async function abrirVinculos(t, respostas = {}) {
+  const fronteira = fronteiraSimulada({
+    equipamento_listar: { estado: 'lido', equipamentos: [MIC, MESA] },
+    equipamento_consultar: { estado: 'lido', equipamento: { ...MIC, portas: [XLR] } },
+    ...respostas,
+  });
+  const c = await abrirEquipamento(t, fronteira);
+  await c.teclas(...descer(3), ENTER);
+  await c.ver(/ENTRADA NA MESA[\s\S]*Revisão\s+\d/);
+  await pausa(30);
+  return { ...c, fronteira };
+}
+
+test('entrada na mesa: a vista mostra o vínculo por porta e define com os parâmetros da CLI', async (t) => {
+  const c = await abrirVinculos(t, { vinculo_entrada_consultar: vinculos([VINCULO]) });
+  assert.match(c.tela(), /Entrada na mesa/);
+  assert.match(c.tela(), /Porta xlr\s+Saída \(saida\)[\s\S]*Entrada física\s+5[\s\S]*Canais informados\s+7/);
+  assert.match(c.tela(), /Canais do patch\s+8[\s\S]*Situação\s+diverge do patch/);
+  assert.match(c.tela(), /> Alterar vínculo da porta xlr[\s\S]*Remover vínculo da porta xlr/);
+  await c.teclas(ENTER);
+  await c.ver(/VÍNCULO COM A ENTRADA[\s\S]*Entrada na mesa\s+5_[\s\S]*Canal\s+7/);
+  await c.teclas(APAGAR, '6', ENTER, ENTER, ENTER);
+  await c.ver(/OK: Vínculo salvo\./);
+  await c.ver(/Porta xlr[\s\S]*Entrada física\s+5/);
+  assert.deepEqual(c.fronteira.escritas(), [['vinculo_entrada_definir',
+    { mesa: 'ui24r', equipamento: 'mic', porta: 'xlr', revisao: 2, entrada: 6, canal: 7 }]]);
+  assert.deepEqual(c.fronteira.pedidos.at(-1), ['vinculo_entrada_consultar', { mesa: 'ui24r' }]);
+});
+
+test('entrada na mesa: entrada ocupada, conflito e porta recusada preservam o formulário sem reenviar', async (t) => {
+  let resposta = { estado: 'recusado', motivo: 'entrada_ocupada', equipamento: 'violao' };
+  const c = await abrirVinculos(t, { vinculo_entrada_definir: () => resposta });
+  assert.match(c.tela(), /Vínculo\s+sem vínculo/);
+  assert.doesNotMatch(c.tela(), /Remover vínculo/);
+  await c.teclas(ENTER);
+  await c.ver(/VÍNCULO COM A ENTRADA/);
+  await c.teclas('5', ENTER, ENTER, ENTER);
+  await c.ver(/ERRO: Recusado: entrada ocupada por violao\./);
+  assert.match(c.tela(), /Entrada na mesa\s+5/);
+  resposta = { estado: 'recusado', motivo: 'conflito_revisao' };
+  await c.teclas(ENTER);
+  await c.ver(/AVISO: Conflito de revisão/);
+  assert.match(c.tela(), /Entrada na mesa\s+5/);
+  resposta = { estado: 'recusado', motivo: 'porta_invalida' };
+  await c.teclas(ENTER);
+  await c.ver(/Recusado: porta inválida[\s\S]*saida ou ambas/);
+  const esperado = ['vinculo_entrada_definir', { mesa: 'ui24r', equipamento: 'mic', porta: 'xlr', revisao: 2, entrada: 5 }];
+  assert.deepEqual(c.fronteira.escritas(), [esperado, esperado, esperado]);
+  const consultas = () => c.fronteira.pedidos.filter(([id]) => id === 'vinculo_entrada_consultar').length;
+  const antes = consultas();
+  await c.teclas(ESC);
+  await c.ver(/ENTRADA NA MESA[\s\S]*Revisão\s+2/);
+  assert.equal(consultas(), antes + 1);
+});
+
+test('entrada na mesa: remover envia sem confirmação e vínculo em uso mantém a vista', async (t) => {
+  let resposta = { estado: 'recusado', motivo: 'vinculo_em_uso' };
+  const c = await abrirVinculos(t, {
+    vinculo_entrada_consultar: vinculos([VINCULO]), vinculo_entrada_remover: () => resposta,
+  });
+  await c.teclas(SETA_BAIXO, ENTER);
+  await c.ver(/ERRO: Recusado: vínculo em uso\./);
+  assert.match(c.tela(), /ENTRADA NA MESA/);
+  resposta = { estado: 'vinculo_removido', revisao: 3 };
+  await c.teclas(ENTER);
+  await c.ver(/OK: Vínculo removido\./);
+  const esperado = ['vinculo_entrada_remover', { mesa: 'ui24r', equipamento: 'mic', porta: 'xlr', revisao: 2 }];
+  assert.deepEqual(c.fronteira.escritas(), [esperado, esperado]);
+});
+
+test('entrada na mesa: com duas mesas o operador escolhe; sem mesa nada é consultado', async (t) => {
+  const outra = { ...MESA, id: 'mesa2', nome: 'Reserva' };
+  let equipamentos = [MIC, MESA, outra];
+  const fronteira = fronteiraSimulada({
+    equipamento_listar: () => ({ estado: 'lido', equipamentos }),
+    equipamento_consultar: { estado: 'lido', equipamento: { ...MIC, portas: [XLR] } },
+  });
+  const c = await abrirEquipamento(t, fronteira);
+  await c.teclas(...descer(3), ENTER);
+  await c.ver(/Escolha a mesa[\s\S]*> Mesa \(ui24r\)[\s\S]*Reserva \(mesa2\)/);
+  await c.teclas(SETA_BAIXO, ENTER);
+  await c.ver(/Mesa\s+mesa2/);
+  assert.deepEqual(fronteira.pedidos.at(-1), ['vinculo_entrada_consultar', { mesa: 'mesa2' }]);
+  await c.teclas(ESC);
+  await c.ver(/> Alterar dados/);
+  equipamentos = [MIC];
+  const antes = fronteira.pedidos.filter(([id]) => id === 'vinculo_entrada_consultar').length;
+  await c.teclas(...descer(3), ENTER);
+  await c.ver(/Nenhuma mesa ativa cadastrada\./);
+  assert.equal(fronteira.pedidos.filter(([id]) => id === 'vinculo_entrada_consultar').length, antes);
 });
 
 function cadastrosTemporarios(t) {
@@ -675,6 +777,32 @@ test('equipamentos pela fronteira real: o efeito é visto pela CLI e a revisão 
   assert.deepEqual(JSON.parse(stdout).equipamento.portas, [{ codigo: 'lan', nome: 'lan', funcaoAudio: 'ambas' }]);
   assert.deepEqual(await fronteiraReal(banco, undefined).despachar('equipamento_inativar', { id: 'ui24r' }), { estado: 'negado' });
   assert.equal((await fronteira.despachar('equipamento_listar')).equipamentos[0].ativo, true);
+});
+
+test('entrada na mesa pela fronteira real: a CLI vê o efeito e as recusas não gravam', async (t) => {
+  const { arquivo, banco } = cadastrosTemporarios(t);
+  const fronteira = fronteiraReal(banco, 'admin');
+  for (const [id, funcao] of [['mic', 'saida'], ['violao', 'saida'], ['caixa', 'entrada']]) {
+    await fronteira.despachar('equipamento_cadastrar', { id, tipo: 'equipamento', nome: id, porta: 'xlr', 'funcao-audio': funcao });
+  }
+  const mesa = 'mesa-topologia';
+  const pedido = (equipamento, revisao, valores) => ({ mesa, equipamento, porta: 'xlr', revisao, ...valores });
+  assert.equal((await fronteira.despachar('vinculo_entrada_definir', pedido('mic', 0, { entrada: 5 }))).estado, 'vinculo_salvo');
+  let stdout = '';
+  await executarCli(['instalacao', 'vinculo', 'consultar', '--mesa', mesa, '--json'], {
+    cadastros: banco, operadorLocal: 'admin', stdout: { write: (x) => { stdout += x; } }, stderr: { write() {} },
+  });
+  assert.deepEqual(JSON.parse(stdout), await fronteira.despachar('vinculo_entrada_consultar', { mesa }));
+  const antes = readFileSync(arquivo, 'utf8');
+  const recusa = async (id, parametros) => classificar(await fronteira.despachar(id, parametros), { mutacao: true });
+  assert.equal((await recusa('vinculo_entrada_definir', pedido('violao', 0, { entrada: 6 }))).tipo, 'conflito');
+  assert.match((await recusa('vinculo_entrada_definir', pedido('violao', 1, { entrada: 5 }))).mensagem, /ocupada por mic/);
+  assert.match((await recusa('vinculo_entrada_definir', pedido('caixa', 1, { entrada: 6 }))).mensagem, /porta inválida/);
+  assert.deepEqual(await fronteiraReal(banco, undefined).despachar('vinculo_entrada_remover', pedido('mic', 1)),
+    { estado: 'negado' });
+  assert.equal(readFileSync(arquivo, 'utf8'), antes);
+  assert.deepEqual(await fronteira.despachar('vinculo_entrada_remover', pedido('mic', 1)),
+    { estado: 'vinculo_removido', revisao: 2 });
 });
 
 function terminalSimulado() {

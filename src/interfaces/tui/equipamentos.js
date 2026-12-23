@@ -1,7 +1,8 @@
-import { createElement as h } from "react";
+import { createElement as h, useState } from "react";
 import { Text, useInput } from "ink";
 import {
-  Dados, DetalheAcoes, FormularioOperacao, indisponivel, ListaCadastro, Menu, Mensagem, mensagemDoDesfecho, Quadro, Tela,
+  Dados, DetalheAcoes, FormularioOperacao, indisponivel, ListaCadastro, Menu, Mensagem, mensagemDoDesfecho, mover,
+  passoDeFoco, Quadro, Tela,
 } from "./componentes.js";
 import { useConsulta, useOperacoes } from "./contexto.js";
 import { classificar, limpar } from "./desfechos.js";
@@ -53,6 +54,8 @@ function Detalhe(props) {
         })),
         { chave: "conexao", rotulo: "Conexão de rede (mesa)", operacao: "conexao_mesa_consultar",
           tela: "equipamento-conexao", params: { equipamento } },
+        { chave: "vinculos", rotulo: "Entrada na mesa", operacao: "vinculo_entrada_consultar",
+          tela: "equipamento-vinculos", params: { equipamento: { ...equipamento, portas: lido.portas } } },
         { ...situacao, parametros: { id } },
         ...SEM_PORTAS, ...SEM_RELACOES,
       ],
@@ -136,8 +139,112 @@ function AlteracaoConexao({ ativo, params, voltar }) {
   });
 }
 
-/** TUI-03: equipamentos, suas portas e a conexão de rede da mesa. */
+const SITUACOES = {
+  sem_patch: "sem patch confirmado na mesa",
+  sem_entrada: "só canais informados, sem entrada",
+  entrada_sem_rota: "nenhuma rota do patch usa a entrada",
+  confere: "confere com o patch",
+  divergente: "diverge do patch",
+};
+const canais = (lista) => (lista?.length ? lista.join(", ") : "nenhum");
+const ehMesa = ({ tipo }) => tipo === "mesa" || tipo === "mesa_digital";
+
+/** Vínculo de uma porta em pares de rótulo e valor. */
+function linhasDoVinculo(porta, vinculo) {
+  const titulo = [`Porta ${porta.codigo}`, `${porta.nome} (${porta.funcaoAudio ?? "função não informada"})`];
+  if (!vinculo) return [titulo, ["  Vínculo", "sem vínculo"]];
+  return [titulo,
+    ["  Entrada física", String(vinculo.entradaFisica ?? "não informada")],
+    ["  Canais informados", canais(vinculo.canaisMesaInformados)],
+    ["  Canais do patch", vinculo.canaisPatch === null ? "sem patch" : canais(vinculo.canaisPatch)],
+    ["  Situação", SITUACOES[vinculo.situacao] ?? vinculo.situacao]];
+}
+
+/**
+ * Vista "Entrada na mesa": a mesa sai da lista de equipamentos; com mais de uma, o operador escolhe.
+ * A aplicação decide qual mesa e qual porta valem.
+ */
+function Vinculos(props) {
+  const { ativo, aviso, visao, lembrar, voltar } = props;
+  const { resposta, recarregar } = useConsulta("equipamento_listar", {});
+  const desfecho = resposta && classificar(resposta);
+  const mesas = desfecho?.tipo === "dados" ? resposta.equipamentos.filter(ehMesa) : [];
+  const mesa = visao.mesa ?? (mesas.length === 1 ? mesas[0].id : undefined);
+  const [cursor, setCursor] = useState(0);
+
+  useInput((entrada, tecla) => {
+    if (tecla.escape) return voltar();
+    if (entrada === "r") return recarregar();
+    if (!mesas.length) return;
+    const passo = passoDeFoco(tecla);
+    if (passo) return setCursor((atual) => mover(atual, passo, mesas.length));
+    if (tecla.return) lembrar({ mesa: mesas[cursor].id });
+  }, { isActive: ativo && !mesa });
+
+  if (mesa) return h(VinculosDaMesa, { ...props, mesa });
+  const lida = desfecho?.tipo === "dados" || desfecho?.tipo === "vazio";
+  return h(Tela, {
+    teclas: mesas.length ? "Setas/Tab: mover · Enter: escolher · r: recarregar · Esc: voltar"
+      : "r: tentar de novo · Esc: voltar",
+    mensagens: [aviso],
+  }, h(Quadro, { titulo: "ENTRADA NA MESA" },
+    !desfecho ? h(Text, null, "Carregando…") : null,
+    desfecho && !lida ? h(Mensagem, { tipo: "erro", texto: `Não foi possível consultar. ${desfecho.mensagem}` }) : null,
+    lida && !mesas.length ? h(Text, null, "Nenhuma mesa ativa cadastrada.") : null,
+    mesas.length ? h(Text, null, "Escolha a mesa.") : null),
+  mesas.length ? h(Menu, { itens: mesas.map(({ id, nome }) => ({ chave: id, rotulo: `${nome} (${id})` })), cursor }) : null);
+}
+
+function VinculosDaMesa(props) {
+  const { mesa, params: { equipamento } } = props;
+  return h(DetalheAcoes, {
+    ...props, titulo: "ENTRADA NA MESA", consulta: "vinculo_entrada_consultar", parametros: { mesa },
+    montar: ({ revisao, vinculos }) => {
+      const proprios = vinculos.filter((item) => item.equipamento === equipamento.id);
+      const portas = equipamento.portas.map((porta) => ({ porta, vinculo: proprios.find((item) => item.porta === porta.codigo) }));
+      const semPorta = proprios.filter((item) => item.porta === undefined);
+      return {
+        dados: [["Equipamento", equipamento.id], ["Mesa", mesa], ["Revisão", String(revisao)],
+          ...portas.flatMap(({ porta, vinculo }) => linhasDoVinculo(porta, vinculo)),
+          ...semPorta.map((item) => `Canais informados sem porta: ${canais(item.canaisMesaInformados)}.`),
+          "Declaração de cadastro: não comprova cabo, sinal ou roteamento."],
+        itens: [
+          ...portas.map(({ porta, vinculo }) => ({
+            chave: `definir:${porta.codigo}`, operacao: "vinculo_entrada_definir",
+            rotulo: `${vinculo ? "Alterar vínculo" : "Definir entrada"} da porta ${porta.codigo}`,
+            tela: "equipamento-vinculo", params: { equipamento, mesa, porta, vinculo, revisao },
+          })),
+          ...portas.filter(({ vinculo }) => vinculo).map(({ porta }) => ({
+            chave: `remover:${porta.codigo}`, rotulo: `Remover vínculo da porta ${porta.codigo}`,
+            operacao: "vinculo_entrada_remover", aviso: "Vínculo removido.",
+            parametros: { mesa, equipamento: equipamento.id, porta: porta.codigo, revisao },
+          })),
+        ],
+      };
+    },
+  });
+}
+
+function Vinculo({ ativo, params, voltar }) {
+  const { equipamento, mesa, porta, vinculo, revisao } = params;
+  const informados = vinculo?.canaisMesaInformados ?? [];
+  return h(FormularioOperacao, {
+    titulo: "VÍNCULO COM A ENTRADA", id: "vinculo_entrada_definir", ativo,
+    // A revisão é a da consulta: se os vínculos mudarem nesse intervalo, a aplicação responde conflito.
+    fixos: { mesa, equipamento: equipamento.id, porta: porta.codigo, revisao },
+    // Os valores enviados substituem o vínculo: o formulário parte do que já está declarado.
+    iniciais: { entrada: String(vinculo?.entradaFisica ?? ""), canal: informados.length === 1 ? String(informados[0]) : "" },
+    orientacao: informados.length > 1
+      ? `Informe a entrada, o canal ou os dois. Os canais atuais (${canais(informados)}) serão substituídos.`
+      : "Informe a entrada, o canal ou os dois.",
+    concluir: ({ estado }) => voltar({ aviso: estado === "inalterado" ? "Nada mudou no vínculo." : "Vínculo salvo." }),
+    cancelar: () => voltar(),
+  });
+}
+
+/** TUI-03: equipamentos, suas portas, a conexão de rede da mesa e o vínculo com as entradas. */
 export const TELAS_EQUIPAMENTOS = Object.freeze({
   equipamentos: Lista, equipamento: Detalhe, "equipamento-cadastro": Cadastro, "equipamento-alteracao": Alteracao,
   "equipamento-porta": Porta, "equipamento-conexao": Conexao, "equipamento-conexao-alteracao": AlteracaoConexao,
+  "equipamento-vinculos": Vinculos, "equipamento-vinculo": Vinculo,
 });

@@ -7,7 +7,8 @@ const PERSISTIDOS = new Set(["pessoa_cadastrada", "pessoa_atualizada", "pessoa_i
   "integrante_removido", "equipe_excluida", "evento_criado", "participante_adicionado", "participante_removido",
   "equipamento_adicionado", "equipamento_removido", "evento_selecionado", "evento_excluido", "evento_atualizado",
   "papel_cadastrado", "papel_atualizado", "papel_excluido", "papel_associado", "papel_removido",
-  // Etapas e ACL: repetir o que já vale responde `inalterada`.
+  "vinculo_salvo", "vinculo_removido",
+  // Etapas, ACL e vínculo: repetir o que já vale responde `inalterada` ou `inalterado`.
   "alterada", "inalterada", "inalterado"]);
 const NEGADOS = new Set(["negado", "acesso_negado", "escopo_negado"]);
 const INDISPONIVEIS = new Set(["cadastros_indisponiveis", "indisponivel"]);
@@ -18,6 +19,17 @@ const ERROS_DE_CAMPO = { obrigatorio: "Obrigatório.", invalido: "Valor inválid
 const RECUSAS = new Set(["porta não encontrada", "evento tem etapas cadastradas", "integrante não encontrado",
   "pessoa já cadastrada na equipe", "participação ambígua",
   "opção de papel já cadastrada", "papel não associado à pessoa"]);
+
+/** Recusas do vínculo com a entrada da mesa, explicadas ao operador; nenhuma grava. */
+const RECUSAS_VINCULO = {
+  entrada_ocupada: ({ equipamento }) =>
+    `entrada ocupada${equipamento ? ` por ${limpar(equipamento)}` : ""}. Nada foi deslocado; escolha outra entrada.`,
+  porta_invalida: () => "porta inválida. Só a porta deste equipamento com função saida ou ambas pode ser vinculada.",
+  equipamento_invalido: () => "este equipamento não pode ser vinculado: ele precisa estar ativo e não ser a própria mesa.",
+  alteracao_invalida: () => "informe a entrada (1 a 20), o canal (1 a 24) ou os dois.",
+  fonte_ambigua: () => "há mais de um registro sem porta para este equipamento; o vínculo não foi escolhido.",
+  vinculo_em_uso: () => "vínculo em uso. O equipamento está numa escolha de retorno e este é o último registro dele.",
+};
 
 /** Remove caracteres de controle de dados e da digitação, para que não alterem o terminal. */
 export const limpar = (valor) => String(valor).replace(/\p{Cc}/gu, "");
@@ -45,6 +57,9 @@ export function classificar(resposta, { mutacao = false } = {}) {
   }
   if (CONFLITOS.has(estado) || (estado === "recusado" && CONFLITOS.has(motivo))) {
     return { tipo: "conflito", mensagem: "Conflito de revisão. Recarregue antes de repetir." };
+  }
+  if (estado === "recusado" && Object.hasOwn(RECUSAS_VINCULO, motivo)) {
+    return { tipo: "recusado", mensagem: `Recusado: ${RECUSAS_VINCULO[motivo](resposta)}` };
   }
   if (estado === "recusado") return { tipo: "recusado", mensagem: `Recusado: ${motivoLegivel(motivo)}` };
   if (estado === "selecao_necessaria" && !mutacao) {
