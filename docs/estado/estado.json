@@ -4701,7 +4701,7 @@
         "Nenhum executável compõe a fila"
       ],
       "criterio_promocao": "Compor a porta real de mesa na CLI e exercitar a fila com mesa física, sob autorização explícita (PU-01)",
-      "proximo_passo": "Decidir a PU-01 e compor a fila em um executável",
+      "proximo_passo": "Compor a fila em um executável e, com a mesa disponível (PU-01), exercitá-la sob autorização explícita",
       "rastreabilidade": [
         {
           "id": "FILA-DESPACHA-PELO-EXECUTOR",
