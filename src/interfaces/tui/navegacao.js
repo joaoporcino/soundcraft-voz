@@ -5,6 +5,32 @@ export const inicial = Object.freeze({
   proxima: 2,
 });
 
+/** Nome de cada tela no caminho do cabeçalho; função usa os parâmetros da entrada. */
+const NOMES = {
+  inicio: "Início", pessoas: "Pessoas", pessoa: ({ pessoa }) => pessoa.nome, "pessoa-cadastro": "Cadastrar",
+  "pessoa-alteracao": "Alterar", equipamentos: "Equipamentos e conexões",
+  equipamento: ({ equipamento }) => equipamento.nome, "equipamento-cadastro": "Cadastrar",
+  "equipamento-alteracao": "Alterar", "equipamento-porta": ({ porta }) => `Porta ${porta.codigo}`,
+  "equipamento-conexao": "Conexão da mesa", "equipamento-conexao-alteracao": "Salvar",
+  equipes: "Equipes e eventos", "equipes-lista": "Equipes", equipe: ({ id }) => id, "equipe-cadastro": "Cadastrar",
+  "equipe-alteracao": "Alterar", "equipe-integrantes": "Integrantes", "equipe-integrante": ({ pessoa }) => pessoa,
+  "equipe-integrante-inclusao": "Adicionar", eventos: "Eventos", evento: ({ id }) => id,
+  "evento-atual": "Evento atual", "evento-cadastro": "Cadastrar", "evento-participantes": "Participantes",
+  "evento-participante": ({ pessoa }) => pessoa, "evento-participante-inclusao": "Adicionar",
+  "evento-usos": "Equipamentos", "evento-uso": "Atribuição", "evento-uso-inclusao": "Atribuir", etapas: "Etapas",
+  etapa: ({ id }) => id, "etapa-cadastro": "Cadastrar", "etapa-alteracao": "Renomear", acessos: "Perfis e acessos",
+  "papeis-lista": "Perfis", papel: ({ id }) => id, "papel-cadastro": "Cadastrar", "papel-alteracao": "Alterar",
+  "concessoes-papeis": "Concessões", concessoes: ({ papel }) => papel, concessao: "Concessão",
+  "concessao-inclusao": "Conceder", "perfis-pessoas": "Perfis das pessoas", "pessoa-perfis": ({ id }) => id,
+  "pessoa-perfil": ({ papel }) => papel, "pessoa-perfil-inclusao": "Associar",
+};
+
+/** Caminho desde o início, derivado da pilha. */
+export const caminho = (pilha) => pilha.map(({ tela, params }) => {
+  const nome = NOMES[tela] ?? tela;
+  return String(typeof nome === "function" ? nome(params) : nome).replace(/\p{Cc}/gu, "");
+});
+
 const topoCom = (pilha, mudar) => [...pilha.slice(0, -1), mudar(pilha.at(-1))];
 
 export function navegar(estado, acao) {
@@ -25,7 +51,9 @@ export function navegar(estado, acao) {
         proxima,
       };
     case "lembrar":
-      return { pilha: topoCom(pilha, (topo) => ({ ...topo, visao: { ...topo.visao, ...acao.visao } })), proxima };
+      // A mudança pode ser função do que já foi lembrado, para teclas seguidas não se perderem.
+      return { pilha: topoCom(pilha, (topo) => ({ ...topo, visao: { ...topo.visao,
+        ...(typeof acao.visao === "function" ? acao.visao(topo.visao) : acao.visao) } })), proxima };
     default:
       return estado;
   }

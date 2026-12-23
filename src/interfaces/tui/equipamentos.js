@@ -1,7 +1,9 @@
-import { createElement as h, useState } from "react";
-import { Box, Text, useInput } from "ink";
-import { FormularioOperacao, indisponivel, ListaCadastro, Menu, mover, passoDeFoco, Tela } from "./componentes.js";
-import { useConsulta, useMutacao, useOperacoes } from "./contexto.js";
+import { createElement as h } from "react";
+import { Text, useInput } from "ink";
+import {
+  Dados, DetalheAcoes, FormularioOperacao, indisponivel, ListaCadastro, Menu, Mensagem, mensagemDoDesfecho, Quadro, Tela,
+} from "./componentes.js";
+import { useConsulta, useOperacoes } from "./contexto.js";
 import { classificar, limpar } from "./desfechos.js";
 
 const DESCRITIVOS = [["cor", "Cor"], ["conexao", "Conexão"], ["modelo", "Modelo"], ["fabricante", "Fabricante"]];
@@ -23,78 +25,39 @@ function Lista(props) {
     criacao: { operacao: "equipamento_cadastrar", rotulo: "+ Cadastrar equipamento", tela: "equipamento-cadastro" },
     item: (equipamento) => ({
       chave: `e:${equipamento.id}`, tela: "equipamento", params: { equipamento },
-      rotulo: `${equipamento.nome} (${equipamento.id}) - ${equipamento.tipo}${equipamento.ativo ? "" : " [inativo]"}`,
+      colunas: [equipamento.nome, equipamento.id, equipamento.tipo], marca: equipamento.ativo ? undefined : "[inativo]",
     }),
     rodape: SEM_RELACOES.slice(1),
   });
 }
 
-function Detalhe({ ativo, linhas, params, aviso, abrir, voltar }) {
-  const { equipamento } = params;
+function Detalhe(props) {
+  const { equipamento } = props.params;
   const { id } = equipamento;
-  const { operacao } = useOperacoes();
-  const { resposta } = useConsulta("equipamento_consultar", { id });
-  const [cursor, setCursor] = useState(0);
-  const [mensagem, setMensagem] = useState("");
-  const { enviando, emVoo, enviar } = useMutacao();
-
-  const desfecho = resposta && classificar(resposta);
-  const lido = desfecho?.tipo === "dados" ? resposta.equipamento : undefined;
-  const itens = lido ? [
-    ...[
-      { chave: "alterar", rotulo: "Alterar dados", operacao: "equipamento_atualizar",
-        tela: "equipamento-alteracao", params: { equipamento: { ...equipamento, ...lido } } },
-      ...lido.portas.map((porta) => ({
-        chave: `porta:${porta.codigo}`, rotulo: `Alterar porta ${porta.codigo}`, operacao: "equipamento_atualizar_porta",
-        tela: "equipamento-porta", params: { equipamento, porta },
-      })),
-      { chave: "conexao", rotulo: "Conexão de rede (mesa)", operacao: "conexao_mesa_consultar",
-        tela: "equipamento-conexao", params: { equipamento } },
-      equipamento.ativo
-        ? { chave: "situacao", rotulo: "Inativar", operacao: "equipamento_inativar", aviso: "Equipamento inativado." }
-        : { chave: "situacao", rotulo: "Reativar", operacao: "equipamento_reativar", aviso: "Equipamento reativado." },
-    ].filter((item) => operacao(item.operacao)),
-    ...SEM_PORTAS, ...SEM_RELACOES,
-  ] : [];
-
-  async function executar(item) {
-    const recebido = classificar(await enviar(item.operacao, { id }), { mutacao: true });
-    if (recebido.tipo === "persistido") return voltar({ aviso: item.aviso });
-    setMensagem(recebido.mensagem);
-  }
-
-  useInput((_entrada, tecla) => {
-    if (emVoo.current) return;
-    if (tecla.escape) return voltar();
-    if (!itens.length) return;
-    const passo = passoDeFoco(tecla);
-    if (passo) {
-      setMensagem("");
-      return setCursor((atual) => mover(atual, passo, itens.length));
-    }
-    if (!tecla.return) return;
-    const item = itens[cursor];
-    setMensagem("");
-    if (item.motivo) return setMensagem(item.motivo);
-    if (item.tela) return abrir(item.tela, item.params);
-    executar(item);
-  }, { isActive: ativo });
-
-  return h(Tela, { titulo: "EQUIPAMENTO", ajuda: "Setas/Tab: mover · Enter: executar · Esc: voltar" },
-    !desfecho ? h(Text, null, "Carregando…") : null,
-    desfecho && !lido ? h(Text, null, `Não foi possível consultar. ${desfecho.mensagem}`) : null,
-    lido ? h(Box, { flexDirection: "column" },
-      h(Text, null, `Identificador: ${limpar(lido.id)}`),
-      h(Text, null, `Nome: ${limpar(lido.nome)}`),
-      h(Text, null, `Tipo: ${limpar(lido.tipo)}`),
-      descritivos(lido).map(([campo, rotulo]) => h(Text, { key: campo }, `${rotulo}: ${limpar(lido[campo])}`)),
-      h(Text, null, `Situação: ${equipamento.ativo ? "ativo" : "inativo"}`),
-      lido.portas.map((porta) => h(Text, { key: porta.codigo },
-        `Porta ${limpar(porta.codigo)}: ${limpar(porta.nome)} (${limpar(porta.funcaoAudio)})`))) : null,
-    aviso ? h(Text, null, aviso) : null,
-    enviando ? h(Text, null, "Enviando…") : null,
-    mensagem ? h(Text, null, mensagem) : null,
-    itens.length ? h(Menu, { itens, cursor, linhas }) : null);
+  const situacao = equipamento.ativo
+    ? { chave: "situacao", rotulo: "Inativar", operacao: "equipamento_inativar", aviso: "Equipamento inativado." }
+    : { chave: "situacao", rotulo: "Reativar", operacao: "equipamento_reativar", aviso: "Equipamento reativado." };
+  return h(DetalheAcoes, {
+    ...props, titulo: "EQUIPAMENTO", consulta: "equipamento_consultar", parametros: { id },
+    montar: ({ equipamento: lido }) => ({
+      dados: [["Identificador", lido.id], ["Nome", lido.nome], ["Tipo", lido.tipo],
+        ...descritivos(lido).map(([campo, rotulo]) => [rotulo, lido[campo]]),
+        ["Situação", equipamento.ativo ? "ativo" : "inativo"],
+        ...lido.portas.map((porta) => [`Porta ${porta.codigo}`, `${porta.nome} (${porta.funcaoAudio})`])],
+      itens: [
+        { chave: "alterar", rotulo: "Alterar dados", operacao: "equipamento_atualizar",
+          tela: "equipamento-alteracao", params: { equipamento: { ...equipamento, ...lido } } },
+        ...lido.portas.map((porta) => ({
+          chave: `porta:${porta.codigo}`, rotulo: `Alterar porta ${porta.codigo}`, operacao: "equipamento_atualizar_porta",
+          tela: "equipamento-porta", params: { equipamento, porta },
+        })),
+        { chave: "conexao", rotulo: "Conexão de rede (mesa)", operacao: "conexao_mesa_consultar",
+          tela: "equipamento-conexao", params: { equipamento } },
+        { ...situacao, parametros: { id } },
+        ...SEM_PORTAS, ...SEM_RELACOES,
+      ],
+    }),
+  });
 }
 
 function Cadastro({ ativo, voltar }) {
@@ -146,18 +109,19 @@ function Conexao({ ativo, params, aviso, abrir, voltar }) {
     if (tecla.return && acao) abrir("equipamento-conexao-alteracao", { equipamento, conexao });
   }, { isActive: ativo });
 
-  return h(Tela, { titulo: "CONEXÃO DE REDE DA MESA", ajuda: "Enter: executar · r: recarregar · Esc: voltar" },
-    h(Text, null, `Equipamento: ${limpar(equipamento.id)}`),
-    aviso ? h(Text, null, aviso) : null,
+  const falhou = desfecho && !conexao && !ausente;
+  return h(Tela, {
+    teclas: falhou ? "r: tentar de novo · Esc: voltar" : "Enter: executar · r: recarregar · Esc: voltar",
+    mensagens: [aviso],
+  },
+  h(Quadro, { titulo: "CONEXÃO DE REDE DA MESA" },
+    h(Dados, { linhas: [["Equipamento", equipamento.id], ...(conexao ? [["Endereço", conexao.endereco],
+      ["Adapter", conexao.adapter], ["Revisão", String(conexao.revisao)]] : [])] }),
     !desfecho ? h(Text, null, "Carregando…") : null,
     ausente ? h(Text, null,
       "Nenhuma conexão cadastrada. A aplicação só aceita equipamento ativo do tipo mesa ou mesa_digital.") : null,
-    desfecho && !conexao && !ausente ? h(Text, null, `Não foi possível consultar. ${desfecho.mensagem}`) : null,
-    conexao ? h(Box, { flexDirection: "column" },
-      h(Text, null, `Endereço: ${limpar(conexao.endereco)}`),
-      h(Text, null, `Adapter: ${limpar(conexao.adapter)}`),
-      h(Text, null, `Revisão: ${conexao.revisao}`)) : null,
-    acao ? h(Menu, { itens: [acao], cursor: 0 }) : null);
+    falhou ? h(Mensagem, { ...mensagemDoDesfecho(desfecho), texto: `Não foi possível consultar. ${desfecho.mensagem}` }) : null),
+  acao ? h(Menu, { itens: [acao], cursor: 0 }) : null);
 }
 
 function AlteracaoConexao({ ativo, params, voltar }) {

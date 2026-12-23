@@ -29,6 +29,40 @@ Operar os cadastros por um terminal interativo, pela mesma [fronteira e catálog
 | Campo e lista próprios, sem `ink-text-input`, `ink-select-input` ou `@inkjs/ui` | Estas telas precisam só de acrescentar e apagar texto e de um índice controlado, com janela de rolagem. Os pacotes estão sem publicação há mais de um ano e não declaram suporte específico ao Ink 8. O campo fica atrás de `FormularioOperacao`, o que permite adotar `ink-text-input` quando houver cursor, máscara ou edição no meio do texto. |
 | Sem biblioteca de estado ou de cache | Repetição e cache automáticos conflitam com a regra de não reenviar. A pilha de telas não tem estados concorrentes que peçam uma máquina de estados. |
 
+### Achados de laboratório sobre a apresentação
+
+Verificados em 23/12/2026 com `ink` 8.0.0, fora do repositório, salvo quando a fonte é uma lista publicada. Nada foi conferido em console ou leitor de tela reais.
+
+| Achado | Consequência no projeto | Fonte |
+| --- | --- | --- |
+| O Ink 8 ignora `NO_COLOR`: o `chalk` 6.0.1 que ele usa não lê a variável. | A entrada lê `NO_COLOR` e passa `cor: false` às telas. | Laboratório: com `NO_COLOR=1` a saída manteve o código de cor. [Convenção NO_COLOR](https://no-color.org/). |
+| `FORCE_COLOR=0` apaga também o negrito e o inverso. | Não serve de modo sem cor, porque o foco perderia o negrito. | Laboratório: saída em texto puro. |
+| `ink-table` 3.1.0 não carrega com o Ink 8 (`ERR_REQUIRE_ASYNC_MODULE`). | As colunas são montadas com `Box` de largura fixa. | Laboratório. |
+| Glifos fora do WGL4, como `╭`, `❯` e `✔`, podem não aparecer no console clássico do Windows. | A saída própria usa só o conjunto WGL4. | [Windows Glyph List 4](https://en.wikipedia.org/wiki/Windows_Glyph_List_4). A falta no console clássico é inferência, não testada. |
+| No modo de leitor de tela do Ink, papéis e estados saem em inglês (`list: listitem: (selected)`). | O foco é anunciado por texto próprio, `selecionado`, sem papéis ARIA. | Laboratório e [README do Ink](https://github.com/vadimdemedes/ink#screen-reader-support). |
+| `@inkjs/ui` 2.0.0 renderiza, mas está sem publicação desde 05/2024, e o `Select` não anuncia o item selecionado ao leitor de tela. | Não adotado: mudaria a regra de fronteiras e traria quatro dependências. Os componentes são próprios. | Laboratório e [ink-ui](https://github.com/vadimdemedes/ink-ui). |
+
+### Decisões do usuário em 23/12/2026
+
+- **Busca:** o usuário decidiu que as listas têm busca pela tecla `/`.
+- **Confirmação:** o usuário decidiu manter a ação como a própria solicitação, sem confirmação adicional, também em exclusões, revogações e remoções.
+- **Cores:** o usuário decidiu usar as cores ANSI do terminal, sem cores fixas em hexadecimal.
+
+### Referências de design
+
+As páginas foram lidas como texto em 23/12/2026; nenhuma captura de tela foi vista.
+
+| Referência | O que inspirou |
+| --- | --- |
+| [Shopify CLI, componentes Ink](https://github.com/Shopify/cli/tree/main/packages/cli-kit/src/private/node/ui/components) | Grupos com título, `>` e cor no item em foco, estados de lista, contagem de itens e erro junto do campo. |
+| [Claude Code, modo de leitor de tela](https://code.claude.com/docs/en/accessibility.md) | Texto linear sem caixas, sem tela alternativa e rótulos de erro e aviso em texto. |
+| [GitHub Copilot CLI](https://blog.github.com/engineering/from-pixels-to-characters-the-engineering-behind-github-copilot-clis-animated-ascii-banner/) | Cores por função em ANSI e adaptação a tela estreita. |
+| [GitHub CLI acessível](https://blog.github.com/engineering/user-experience/building-a-more-accessible-github-cli/) | Progresso em texto estático, sem spinner, e cores ANSI que respeitam o tema do terminal. |
+| [Huh](https://github.com/charmbracelet/huh) | Validação por campo e alternativa acessível ao formulário. |
+| [k9s](https://k9scli.io/topics/commands/) | `/` para filtrar e Esc para sair do filtro. |
+| [Textual, Footer](https://textual.textualize.io/widgets/footer/) | Rodapé com as teclas da tela atual. |
+| [btop](https://github.com/aristocratos/btop) | Apresentação compatível com console antigo, sem cantos arredondados. |
+
 ### Entrada e terminal
 
 - O ponto de entrada é `soundcraft tui` (`npm run soundcraft -- tui`). É um nome reservado do executável, fora do catálogo de operações: abrir o terminal não é uma operação. A ajuda da raiz do `soundcraft` o menciona. `soundcraft tui --help` mostra o uso.
@@ -71,12 +105,70 @@ A fachada valida os parâmetros quando a exposição declara `validarParametros`
 | Tecla | Efeito |
 | --- | --- |
 | Setas, Tab e Shift+Tab | movem o foco |
+| 1 a 9 | abrem o item numerado, só nos menus de navegação (início e menus de área) |
+| / | inicia a busca, só nas listas |
 | Enter | abre, executa, avança o campo ou salva no item `[Salvar]` |
-| Esc | volta; em formulário, descarta a edição local; no início, sai |
+| Esc | limpa a busca, quando houver; senão volta; em formulário, descarta a edição local; no início, sai |
 | q | sai, no início e no aviso de terminal pequeno |
 | Ctrl+C | sai |
 
-O foco é marcado por `>` e negrito, sem depender de cor. Cada tela mostra seus atalhos.
+O foco é marcado por `>` e negrito, sem depender de cor. Cada tela mostra seus atalhos. Os atalhos numéricos não executam ações de um detalhe, para que um toque não altere nem exclua um registro.
+
+## Apresentação
+
+Vale para TUI-01 a TUI-05. Não muda operações, parâmetros, desfechos nem a regra de que a ação é a própria solicitação.
+
+### Faixas
+
+Toda tela tem três faixas:
+
+1. **Cabeçalho:** o caminho desde o início, derivado da pilha de navegação (`Início > Pessoas > João`). Abaixo de 60 colunas, encurta para `.. > João`. No início, o título e o operador local.
+2. **Corpo:** no máximo uma moldura, com o título da tela em CAIXA ALTA e negrito. A única moldura interna é a caixa de recusa do formulário.
+3. **Rodapé:** a mensagem do último resultado e, sempre, as teclas válidas na tela.
+
+### Funções visuais
+
+As cores são as do terminal, pelos nomes ANSI, sem valores hexadecimais nem cor de fundo. Nenhuma informação depende só de cor.
+
+| Função | Com cor | Equivalente sem cor, sempre presente |
+| --- | --- | --- |
+| Foco | ciano | `> ` e negrito |
+| Sucesso | verde | `OK:` |
+| Erro | vermelho | `ERRO:` |
+| Aviso, conflito ou efeito desconhecido | amarelo | `AVISO:` |
+| Inativo ou indisponível | esmaecido | `[inativa]`, `[inativo]`, `(indisponível)` |
+| Título e moldura | azul | CAIXA ALTA e negrito |
+
+A moldura usa o estilo `single`. A saída própria usa só caracteres do conjunto WGL4, presente no console clássico do Windows: sem cantos arredondados, `❯` ou `✔`, e sem emoji.
+
+### Listas, menus, detalhes e formulários
+
+- **Menus:** itens em grupos com título, uma linha que descreve o item em foco e o número de atalho.
+- **Listas:** colunas de largura fixa, com o excesso truncado, e a contagem `itens X-Y de N` dos registros. Os itens de criação e os indisponíveis não entram na contagem.
+- **Detalhes:** rótulos alinhados, ações separadas dos dados, ação destrutiva por último entre as disponíveis e indisponíveis em grupo próprio.
+- **Formulários:** `*` marca o campo obrigatório no catálogo; a descrição do campo em foco aparece abaixo dele; o erro aparece junto do campo; a recusa do domínio aparece em uma caixa `ERRO:` ou `AVISO:` acima de `[Salvar]`, preservando o que foi digitado.
+
+### Busca
+
+Nas listas, `/` abre a busca. O filtro se aplica enquanto se digita, sem distinguir maiúsculas nem acentos (`normalize("NFD")` sem as marcas), sobre os textos das colunas dos registros já consultados, sem novo pedido. Com texto, a lista mostra só os registros encontrados, sem os itens de criação e indisponíveis. Durante a busca, letras como `r`, `i` e `q` são texto; setas e Tab movem, Enter abre o item em foco, Backspace apaga e Esc limpa e encerra a busca. A busca é lembrada ao voltar do detalhe.
+
+### Estados
+
+| Estado | Apresentação |
+| --- | --- |
+| Carregando | `Carregando…`, texto estático, sem animação |
+| Vazio | a mensagem da lista e, quando houver criação, o convite para cadastrar |
+| Erro de consulta | `ERRO:`, o motivo e `r: tentar de novo`, sem itens nem ações de escrita |
+| Busca sem resultado | `Nada encontrado para "texto". Esc limpa a busca.` |
+
+### Altura e largura
+
+Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descrições para caber no terminal. Listas e menus mostram uma janela em torno do foco.
+
+### Sem cor e leitor de tela
+
+- **Sem cor:** com `NO_COLOR` não vazio, a entrada passa `cor: false` às telas, porque o Ink 8 não lê a variável. Nenhuma cor é emitida; negrito e os equivalentes em texto permanecem.
+- **Leitor de tela:** com `INK_SCREEN_READER=true`, a entrada liga o modo de leitor de tela do Ink, não usa a tela alternativa e pede texto linear às telas, sem molduras nem descrições. O item em foco é anunciado como `selecionado`. Não foi verificado com um leitor de tela real.
 
 ## TUI-01 Início e diagnóstico
 
@@ -84,7 +176,7 @@ O foco é marcado por `>` e negrito, sem depender de cor. Cada tela mostra seus 
 - **Finalidade:** escolher a área e ver a disponibilidade conhecida.
 - **Navegação:** é a tela de entrada. Enter em Pessoas abre TUI-02, em Equipamentos e conexões, TUI-03 em Equipes e eventos, TUI-04 e, em Perfis e acessos, TUI-05. `Sair`, Esc ou `q` encerram.
 - **Dados:** operador local configurado, da composição. Situação dos cadastros, pela consulta `pessoa_listar` feita ao entrar. Mesa e áudio e voz não têm fonte e aparecem como `desconhecido`.
-- **Estados dos cadastros:** `consultando`; `disponível (consulta respondida agora)`; `indisponível` com o motivo; `desconhecido` quando a consulta é negada ou falha. Nada aparece como conectado.
+- **Estados dos cadastros:** `consultando…`; `OK: disponível`, quando a consulta respondeu; `ERRO: indisponível` com o motivo; `AVISO: desconhecido` quando a consulta é negada ou falha. Nada aparece como conectado.
 - **Áreas:** Pessoas, Equipamentos e conexões, Equipes e eventos, Perfis e acessos, Mesa, Áudio e voz, Configuração e recuperação. As que não têm tela aparecem como `(indisponível)`, e Enter explica o motivo sem sair do início. Pessoas, Equipamentos e conexões, Equipes e eventos e Perfis e acessos exigem operador local.
 - **Autorização:** a tela não concede acesso; a fachada e a operação decidem.
 - **Fora:** atualização periódica, estado da mesa e dos serviços, login.
@@ -111,7 +203,7 @@ O foco é marcado por `>` e negrito, sem depender de cor. Cada tela mostra seus 
 - **Erros:** por campo quando a fachada devolve `invalido`; recusa do domínio, como ID repetido ou `ultimo_administrador`, na própria tela, sem perder o digitado.
 - **Concorrência:** o contrato de pessoas não tem revisão; a última alteração prevalece. A tela não fabrica revisão.
 - **Autorização:** operador local, como na CLI. Não há ACL por campo na gestão, e todos os campos devolvidos são mostrados.
-- **Fora:** opções de papéis e equipamentos da pessoa, pesquisa, ordenação escolhida, cursor dentro do texto e exclusão definitiva.
+- **Fora:** opções de papéis e equipamentos da pessoa, ordenação escolhida, cursor dentro do texto e exclusão definitiva.
 
 ## TUI-03 Equipamentos e conexões
 
@@ -141,7 +233,7 @@ O foco é marcado por `>` e negrito, sem depender de cor. Cada tela mostra seus 
 - **Erros:** por campo quando a fachada devolve `invalido`; recusa do domínio, como ID repetido ou `mesa_nao_encontrada_ou_inativa`, na própria tela, sem perder o digitado. Campo opcional apagado na alteração é omitido e permanece como estava.
 - **Concorrência:** `conexao_mesa_salvar` compara a revisão; `conflito_revisao` mostra o conflito, preserva o formulário e não reenvia. Ao voltar, a vista consulta de novo. As operações de equipamento não têm revisão: a última alteração prevalece.
 - **Autorização:** operador local, como na CLI. Não há ACL por campo na gestão.
-- **Fora:** mais de uma porta no cadastro, especializações de equipamento, patch da mesa (`patch_mesa_consultar`, ligado à TUI-06), uso de equipamento no evento (EQ-08, TUI-04), opções de equipamento da pessoa, pesquisa e ordenação escolhida.
+- **Fora:** mais de uma porta no cadastro, especializações de equipamento, patch da mesa (`patch_mesa_consultar`, ligado à TUI-06), uso de equipamento no evento (EQ-08, TUI-04), opções de equipamento da pessoa e ordenação escolhida.
 
 ## TUI-04 Equipes e eventos
 
@@ -187,7 +279,7 @@ O foco é marcado por `>` e negrito, sem depender de cor. Cada tela mostra seus 
 - **Erros:** por campo quando a fachada devolve `invalido`; recusa do domínio na própria tela, sem perder o digitado.
 - **Concorrência:** as etapas enviam a encarnação e o contador da consulta; `conflito_revisao` mostra o conflito, preserva o formulário e não reenvia, e voltar ou `r` consultam de novo. Equipes, eventos, participantes e usos não recebem revisão nas operações: a última alteração prevalece.
 - **Autorização:** operador local, como na CLI. Não há ACL por campo na gestão.
-- **Fora:** perfis e concessões (TUI-05), patch e controles da mesa (TUI-06), origem de voz (TUI-07), configurações vinculadas a etapas, pesquisa e ordenação escolhida.
+- **Fora:** perfis e concessões (TUI-05), patch e controles da mesa (TUI-06), origem de voz (TUI-07), configurações vinculadas a etapas e ordenação escolhida.
 
 ## TUI-05 Perfis e acessos
 
@@ -225,7 +317,7 @@ O foco é marcado por `>` e negrito, sem depender de cor. Cada tela mostra seus 
 
 Os testes usam `node:test` e uma porta simulada com os contratos reais do catálogo, sem mesa, rede ou credenciais.
 
-- [tui.test.js](../../../../test/interfaces/tui.test.js): navegação por setas, Tab, Enter e Esc; foco; formulário com erro por campo; recusa; envio único; lista vazia, falha e negação; resposta tardia; terminal pequeno; caracteres de controle; fronteiras de importação; pilha; desfechos; encerramento; equivalência com a CLI sobre banco temporário; equipamentos, portas, indisponíveis e conexão da mesa, com recusa e conflito de revisão; equipes, eventos, participantes, usos, etapas, seleção do evento em um único pedido e troca de etapa indisponível; perfis, perfis das pessoas e concessões, com revogação, recusa, conflito de revisão e permissões sem operação.
+- [tui.test.js](../../../../test/interfaces/tui.test.js): navegação por setas, Tab, Enter e Esc; foco; formulário com erro por campo; recusa; envio único; lista vazia, falha e negação; resposta tardia; terminal pequeno; caracteres de controle; caminho, busca, atalhos numéricos, estados, modo sem cor, texto linear e caracteres do conjunto WGL4; fronteiras de importação; pilha; desfechos; encerramento; equivalência com a CLI sobre banco temporário; equipamentos, portas, indisponíveis e conexão da mesa, com recusa e conflito de revisão; equipes, eventos, participantes, usos, etapas, seleção do evento em um único pedido e troca de etapa indisponível; perfis, perfis das pessoas e concessões, com revogação, recusa, conflito de revisão e permissões sem operação.
 - [tui-executavel-e2e.test.js](../../../../test/interfaces/tui-executavel-e2e.test.js): o executável sem TTY, a ajuda e o erro de uso.
 
 Não foram verificados `cmd`, PowerShell e Windows Terminal reais, acentos e bordas no console clássico, colagem, leitor de tela nem Linux interativo. Ficam como verificação manual: abrir, navegar, digitar acentos, colar, redimensionar, sair com Ctrl+C e conferir cursor e eco. O teste simulado não comprova acessibilidade.

@@ -14,7 +14,7 @@ const SEM_PARTICIPANTE = [
   indisponivel("participante-substituir", "Substituir participante"),
 ];
 const SEM_TROCA = indisponivel("etapa-trocar", "Trocar etapa");
-const ETAPA_ATIVA = "Etapa ativa: desconhecida (não há operação que a informe)";
+const ETAPA_ATIVA = ["Etapa ativa", "desconhecida (não há operação que a informe)"];
 
 const nomes = (lista) => lista.length ? lista.join(", ") : "nenhum";
 
@@ -31,7 +31,7 @@ function Lista(props) {
     ...props, titulo: "EVENTOS", consulta: "evento_listar", colecao: "eventos",
     vazio: "Nenhum evento cadastrado.",
     criacao: { operacao: "evento_criar", rotulo: "+ Cadastrar evento", tela: "evento-cadastro" },
-    item: ({ id, nome }) => ({ chave: `v:${id}`, rotulo: nome ? `${nome} (${id})` : id, tela: "evento", params: { id } }),
+    item: ({ id, nome }) => ({ chave: `v:${id}`, colunas: nome ? [nome, id] : [id], tela: "evento", params: { id } }),
   });
 }
 
@@ -44,8 +44,8 @@ const consultar = (props, titulo, montar) => h(DetalheAcoes, {
 function Detalhe(props) {
   const { id } = props.params;
   return consultar(props, "EVENTO", ({ nome, participantes, usosEquipamento }) => ({
-    linhas: [`Identificador: ${id}`, `Nome: ${nome ?? "não informado"}`, `Participantes: ${participantes.length}`,
-      `Equipamentos atribuídos: ${usosEquipamento.length}`, ETAPA_ATIVA],
+    dados: [["Identificador", id], ["Nome", nome ?? "não informado"], ["Participantes", String(participantes.length)],
+      ["Equipamentos atribuídos", String(usosEquipamento.length)], ETAPA_ATIVA],
     itens: [
       { chave: "participantes", rotulo: "Participantes e papéis", tela: "evento-participantes", params: { id } },
       { chave: "usos", rotulo: "Equipamentos atribuídos", tela: "evento-usos", params: { id } },
@@ -65,8 +65,8 @@ function Atual(props) {
   return h(DetalheAcoes, {
     ...props, titulo: "EVENTO ATUAL", consulta: "evento_atual",
     montar: ({ evento: { id, nome, participantes, usosEquipamento } }) => ({
-      linhas: [`Identificador: ${id}`, `Nome: ${nome ?? "não informado"}`, `Participantes: ${participantes.length}`,
-        `Equipamentos atribuídos: ${usosEquipamento.length}`, ETAPA_ATIVA],
+      dados: [["Identificador", id], ["Nome", nome ?? "não informado"], ["Participantes", String(participantes.length)],
+        ["Equipamentos atribuídos", String(usosEquipamento.length)], ETAPA_ATIVA],
       itens: [{ chave: "abrir", rotulo: "Abrir evento", tela: "evento", params: { id } }],
     }),
   });
@@ -75,12 +75,12 @@ function Atual(props) {
 function Participantes(props) {
   const { id } = props.params;
   return consultar(props, "PARTICIPANTES DO EVENTO", ({ participantes }) => ({
-    linhas: [`Evento: ${id}`, ...(participantes.length ? [] : ["Nenhum participante neste evento."])],
+    dados: [["Evento", id], ...(participantes.length ? [] : ["Nenhum participante neste evento."])],
     itens: [
       { chave: "+", rotulo: "+ Adicionar participante", operacao: "evento_adicionar_participante",
         tela: "evento-participante-inclusao", params: { id } },
       ...participantes.map(({ pessoa, papeis }) => ({
-        chave: `p:${pessoa}`, rotulo: `${pessoa} - papéis: ${nomes(papeis)}`,
+        chave: `p:${pessoa}`, colunas: [pessoa, `papéis: ${nomes(papeis)}`],
         tela: "evento-participante", params: { id, pessoa },
       })),
     ],
@@ -91,11 +91,11 @@ function Participante(props) {
   const { id, pessoa } = props.params;
   return consultar(props, "PARTICIPANTE DO EVENTO", ({ participantes }) => {
     const participante = participantes.find((item) => item.pessoa === pessoa);
-    if (!participante) return { linhas: ["Participante não encontrado neste evento."], itens: [] };
+    if (!participante) return { dados: ["Participante não encontrado neste evento."], itens: [] };
     const { papeis, retornoDigital } = participante;
     return {
-      linhas: [`Evento: ${id}`, `Pessoa: ${pessoa}`, `Papéis no evento: ${nomes(papeis)}`,
-        ...(retornoDigital === undefined ? [] : [`Retorno digital: ${retornoDigital}`])],
+      dados: [["Evento", id], ["Pessoa", pessoa], ["Papéis no evento", nomes(papeis)],
+        ...(retornoDigital === undefined ? [] : [["Retorno digital", String(retornoDigital)]])],
       itens: [
         { chave: "remover", rotulo: "Remover do evento", operacao: "evento_remover_participante",
           parametros: { id, pessoa }, aviso: "Participante removido." },
@@ -105,21 +105,21 @@ function Participante(props) {
   });
 }
 
-function descreverUso({ equipamento, participante, canal }, participantes) {
+function partesDoUso({ equipamento, participante, canal }, participantes) {
   const pessoa = participante === undefined
     ? "uso coletivo" : participantes.find((item) => item.id === participante)?.pessoa ?? participante;
-  return `${equipamento} - ${pessoa}${canal === undefined ? "" : ` - canal ${canal}`}`;
+  return [equipamento, pessoa, canal === undefined ? "" : `canal ${canal}`];
 }
 
 function Usos(props) {
   const { id } = props.params;
   return consultar(props, "EQUIPAMENTOS DO EVENTO", ({ participantes, usosEquipamento }) => ({
-    linhas: [`Evento: ${id}`, ...(usosEquipamento.length ? [] : ["Nenhum equipamento atribuído neste evento."])],
+    dados: [["Evento", id], ...(usosEquipamento.length ? [] : ["Nenhum equipamento atribuído neste evento."])],
     itens: [
       { chave: "+", rotulo: "+ Atribuir equipamento", operacao: "evento_adicionar_equipamento",
         tela: "evento-uso-inclusao", params: { id } },
       ...usosEquipamento.map((uso) => ({
-        chave: `u:${uso.id}`, rotulo: descreverUso(uso, participantes), tela: "evento-uso", params: { id, uso: uso.id },
+        chave: `u:${uso.id}`, colunas: partesDoUso(uso, participantes), tela: "evento-uso", params: { id, uso: uso.id },
       })),
     ],
   }));
@@ -129,10 +129,10 @@ function Uso(props) {
   const { id, uso: idUso } = props.params;
   return consultar(props, "EQUIPAMENTO ATRIBUÍDO", ({ participantes, usosEquipamento }) => {
     const uso = usosEquipamento.find((item) => item.id === idUso);
-    if (!uso) return { linhas: ["Uso de equipamento não encontrado neste evento."], itens: [] };
+    if (!uso) return { dados: ["Uso de equipamento não encontrado neste evento."], itens: [] };
     const { equipamento, canal } = uso;
     return {
-      linhas: [`Evento: ${id}`, `Uso: ${descreverUso(uso, participantes)}`],
+      dados: [["Evento", id], ["Uso", partesDoUso(uso, participantes).filter(Boolean).join(" - ")]],
       itens: [{ chave: "remover", rotulo: "Remover atribuição", operacao: "evento_remover_equipamento",
         parametros: { id, equipamento, ...(canal === undefined ? {} : { canal }) }, aviso: "Atribuição removida." }],
     };
@@ -149,7 +149,7 @@ function Etapas(props) {
     vazio: "Nenhuma etapa cadastrada neste evento.",
     criacao: { operacao: "evento_etapa_criar", rotulo: "+ Cadastrar etapa", tela: "etapa-cadastro",
       params: (resposta) => ({ evento, ...revisaoDe(resposta) }) },
-    item: ({ id, nome }) => ({ chave: `t:${id}`, rotulo: `${nome} (${id})`, tela: "etapa", params: { evento, id } }),
+    item: ({ id, nome }) => ({ chave: `t:${id}`, colunas: [nome, id], tela: "etapa", params: { evento, id } }),
     rodape: [SEM_TROCA],
   });
 }
@@ -162,7 +162,7 @@ function Etapa(props) {
       const { etapa } = resposta;
       const revisao = revisaoDe(resposta);
       return {
-        linhas: [`Evento: ${evento}`, `Identificador: ${etapa.id}`, `Nome: ${etapa.nome}`, ETAPA_ATIVA],
+        dados: [["Evento", evento], ["Identificador", etapa.id], ["Nome", etapa.nome], ETAPA_ATIVA],
         itens: [
           { chave: "renomear", rotulo: "Renomear", operacao: "evento_etapa_renomear", tela: "etapa-alteracao",
             params: { evento, id, nome: etapa.nome, ...revisao } },

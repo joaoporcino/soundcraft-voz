@@ -24,13 +24,13 @@ const Perfis = (props) => lista(props, "PERFIS", {
   criacao: { operacao: "papel_cadastrar", rotulo: "+ Cadastrar perfil", tela: "papel-cadastro" },
   item: (papel) => ({
     chave: `f:${papel.id}`, tela: "papel", params: { id: papel.id },
-    rotulo: `${papel.nome} (${papel.id}) - ${papel.codigo}`,
+    colunas: [papel.nome, papel.id, papel.codigo],
   }),
 });
 
 const EscolhaDoPerfil = (props) => lista(props, "CONCESSÕES: ESCOLHA O PERFIL", {
   item: (papel) => ({
-    chave: `f:${papel.id}`, tela: "concessoes", params: { papel: papel.id }, rotulo: `${papel.nome} (${papel.id})`,
+    chave: `f:${papel.id}`, tela: "concessoes", params: { papel: papel.id }, colunas: [papel.nome, papel.id],
   }),
 });
 
@@ -39,7 +39,7 @@ function Perfil(props) {
   return h(DetalheAcoes, {
     ...props, titulo: "PERFIL", consulta: "papel_consultar", parametros: { id },
     montar: ({ papel }) => ({
-      linhas: [`Identificador: ${papel.id}`, `Código: ${papel.codigo}`, `Nome: ${papel.nome}`,
+      dados: [["Identificador", papel.id], ["Código", papel.codigo], ["Nome", papel.nome],
         "Excluir retira o perfil de pessoas, equipes e eventos."],
       itens: [
         { chave: "concessoes", rotulo: "Concessões no evento atual", tela: "concessoes", params: { papel: id } },
@@ -64,13 +64,13 @@ const consultarAcl = (props, titulo, montar) => h(DetalheAcoes, {
 function Concessoes(props) {
   const { papel } = props.params;
   return consultarAcl(props, "CONCESSÕES DO PERFIL", ({ evento, revisao, regras }) => ({
-    linhas: [`Perfil: ${papel}`, `Evento: ${evento}`, `Revisão: ${revisao}`,
+    dados: [["Perfil", papel], ["Evento", evento], ["Revisão", String(revisao)],
       ...(regras.length ? [] : ["Nenhuma concessão deste perfil neste evento."])],
     itens: [
       { chave: "+", rotulo: "+ Conceder permissão", operacao: "acl_conceder", tela: "concessao-inclusao",
         params: { papel, evento, revisao } },
       ...regras.map((regra) => ({
-        chave: chaveDaRegra(regra), rotulo: `${regra.permissao} - ${descreverEscopo(regra.escopo)}`,
+        chave: chaveDaRegra(regra), colunas: [regra.permissao, descreverEscopo(regra.escopo)],
         tela: "concessao", params: { papel, regra: chaveDaRegra(regra) },
       })),
     ],
@@ -84,15 +84,15 @@ function Concessao(props) {
   const revogaveis = operacao("acl_revogar")?.parametros.find(({ nome }) => nome === "permissao").valores ?? [];
   return consultarAcl(props, "CONCESSÃO", ({ evento, revisao, regras }) => {
     const regra = regras.find((item) => chaveDaRegra(item) === chave);
-    if (!regra) return { linhas: ["Concessão não encontrada neste evento."], itens: [] };
+    if (!regra) return { dados: ["Concessão não encontrada neste evento."], itens: [] };
     const { permissao, escopo } = regra;
     return {
-      linhas: [`Perfil: ${papel}`, `Evento: ${evento}`, `Permissão: ${permissao}`,
-        `Escopo: ${descreverEscopo(escopo)}`],
+      dados: [["Perfil", papel], ["Evento", evento], ["Permissão", permissao], ["Escopo", descreverEscopo(escopo)]],
       itens: [revogaveis.includes(permissao)
         ? { chave: "revogar", rotulo: "Revogar concessão", operacao: "acl_revogar",
           parametros: { evento, papel, permissao, ...escopo, revisao },
-          aviso: ({ estado }) => estado === "inalterada" ? "Nada mudou: a concessão já não existia." : "Concessão revogada." }
+          aviso: ({ estado }) => estado === "inalterada"
+            ? { tipo: "aviso", texto: "Nada mudou: a concessão já não existia." } : "Concessão revogada." }
         : indisponivel("revogar", "Revogar concessão fora das permissões operacionais")],
     };
   });
@@ -102,7 +102,7 @@ const PerfisDasPessoas = (props) => h(ListaCadastro, {
   ...props, titulo: "PERFIS DAS PESSOAS", consulta: "pessoa_listar", colecao: "pessoas",
   vazio: "Nenhuma pessoa cadastrada.",
   item: (pessoa) => ({
-    chave: `p:${pessoa.id}`, tela: "pessoa-perfis", params: { id: pessoa.id }, rotulo: `${pessoa.nome} (${pessoa.id})`,
+    chave: `p:${pessoa.id}`, tela: "pessoa-perfis", params: { id: pessoa.id }, colunas: [pessoa.nome, pessoa.id],
   }),
 });
 
@@ -114,12 +114,12 @@ const consultarPessoa = (props, titulo, montar) => h(DetalheAcoes, {
 function PerfisDaPessoa(props) {
   const { id } = props.params;
   return consultarPessoa(props, "PERFIS DA PESSOA", ({ nome, papeis }) => ({
-    linhas: [`Pessoa: ${nome} (${id})`, "Perfis habituais não concedem acesso.",
+    dados: [["Pessoa", `${nome} (${id})`], "Perfis habituais não concedem acesso.",
       ...(papeis.length ? [] : ["Nenhum perfil associado."])],
     itens: [
       { chave: "+", rotulo: "+ Associar perfil", operacao: "pessoa_associar_papel",
         tela: "pessoa-perfil-inclusao", params: { id } },
-      ...papeis.map((papel) => ({ chave: `f:${papel}`, rotulo: papel, tela: "pessoa-perfil", params: { id, papel } })),
+      ...papeis.map((papel) => ({ chave: `f:${papel}`, colunas: [papel], tela: "pessoa-perfil", params: { id, papel } })),
     ],
   }));
 }
@@ -127,9 +127,9 @@ function PerfisDaPessoa(props) {
 function PerfilDaPessoa(props) {
   const { id, papel } = props.params;
   return consultarPessoa(props, "PERFIL DA PESSOA", ({ nome, papeis }) => {
-    if (!papeis.includes(papel)) return { linhas: ["Perfil não associado a esta pessoa."], itens: [] };
+    if (!papeis.includes(papel)) return { dados: ["Perfil não associado a esta pessoa."], itens: [] };
     return {
-      linhas: [`Pessoa: ${nome} (${id})`, `Perfil: ${papel}`],
+      dados: [["Pessoa", `${nome} (${id})`], ["Perfil", papel]],
       itens: [{ chave: "remover", rotulo: "Remover da pessoa", operacao: "pessoa_remover_papel",
         parametros: { id, papel }, aviso: "Perfil removido da pessoa." }],
     };
@@ -151,7 +151,8 @@ const Alteracao = (props) => formulario(props, "ALTERAR PERFIL", "papel_atualiza
 function Conceder(props) {
   const { papel, evento, revisao } = props.params;
   return formulario(props, "CONCEDER PERMISSÃO", "acl_conceder",
-    ({ estado }) => estado === "inalterada" ? "Nada mudou: a concessão já existia." : "Permissão concedida.",
+    ({ estado }) => estado === "inalterada"
+      ? { tipo: "aviso", texto: "Nada mudou: a concessão já existia." } : "Permissão concedida.",
     { fixos: { evento, papel, revisao }, rotulos: { canal: "Canal (identificador)", saida: "Saída (só nos envios)" } });
 }
 
