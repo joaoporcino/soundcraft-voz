@@ -17,10 +17,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [DOMINIO-ENVIO](#dominio-envio) | Intenções puras de nível e mute de envio | ci | bloqueado |
+| [EQ-AFS2-CATALOGO](#eq-afs2-catalogo) | AFS2 no fork, no catálogo e no Jev | proposto | proximo |
+| [EQ-APLICACAO-ASSISTIDA](#eq-aplicacao-assistida) | Aplicação assistida com aprovação e desfazer (etapa 3) | proposto | proximo |
+| [EQ-COLETA-MEDICAO](#eq-coleta-medicao) | Coleta e medição para a EQ assistida (etapa 0) | proposto | proximo |
+| [EQ-RTA-MESA](#eq-rta-mesa) | Investigação do RTA da Ui24R | proposto | proximo |
 | [MESA-CAPACIDADE](#mesa-capacidade) | Avaliação de capacidade declarada da mesa | ci | bloqueado |
 | [MESA-FADER-ENVIO-SIMULADO](#mesa-fader-envio-simulado) | Fader de envio simulado com limites por capacidade | ci | pausado |
 | [MESA-MUTE-CONTRIBUICOES](#mesa-mute-contribuicoes) | Mute de um canal nas mixagens selecionadas | ci | proximo |
-| [MESA-PREPOS-SIMULADO](#mesa-prepos-simulado) | Pré/pós-fader de envio simulado | ci | pausado |
+| [MESA-PREPOS-SIMULADO](#mesa-prepos-simulado) | Simulador de pré/pós-fader de envio | ci | pausado |
 | [MESA-SESSAO-CONTINUA](#mesa-sessao-continua) | Sessão contínua de observação Soundcraft | ci | concluido |
 | [MESA-SIMULADA](#mesa-simulada) | Mesa simulada de mute | ci | pausado |
 | [MESA-UI-WS-SIMULADA](#mesa-ui-ws-simulada) | Mesa Ui simulada por WebSocket com estado e persistência | ci | pausado |
@@ -53,9 +57,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
-| [CADASTRO-EQUIPAMENTOS](#cadastro-equipamentos) | Cadastro local e exclusão de equipamentos | ci | pausado |
-| [CADASTRO-EVENTOS](#cadastro-eventos) | Cadastro local de eventos e participantes | ci | proximo |
-| [CADASTRO-PESSOAS-EQUIPES](#cadastro-pessoas-equipes) | Cadastro local de pessoas e equipes | ci | pausado |
+| [CADASTRO-EQUIPAMENTOS](#cadastro-equipamentos) | Cadastro local e exclusão de equipamentos | contrato | pausado |
+| [CADASTRO-EVENTOS](#cadastro-eventos) | Cadastro local de eventos e participantes | simulado | proximo |
+| [CADASTRO-PESSOAS-EQUIPES](#cadastro-pessoas-equipes) | Cadastro local de pessoas e equipes | contrato | pausado |
 | [DOMINIO-CALENDARIO](#dominio-calendario) | Domínio de calendário dos eventos: ocorrências com início e fim | simulado | proximo |
 | [DOMINIO-EQUIPAMENTOS](#dominio-equipamentos) | Domínio de equipamentos, funções de áudio e portas | ci | pausado |
 | [DOMINIO-EVENTOS](#dominio-eventos) | Domínio de participante e uso de equipamento no evento | ci | pausado |
@@ -80,7 +84,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [HARNESS-AVALIACAO](#harness-avaliacao) | Avaliação repetível de interpretação | simulado | pausado |
 | [HARNESS-FILA](#harness-fila) | Fila sequencial de ações | simulado | proximo |
 | [HARNESS-PREFLIGHT](#harness-preflight) | Preflight e resolução de referências de lote | simulado | proximo |
-| [HARNESS-PROPOSTA-MUTE](#harness-proposta-mute) | Fluxo experimental de proposta de mute | ci | pausado |
+| [HARNESS-PROPOSTA-MUTE](#harness-proposta-mute) | Fluxo experimental de proposta de mute | contrato | descartado |
 | [HARNESS-RETRATO](#harness-retrato) | Retrato parcial autorizado do evento | simulado | proximo |
 | [HARNESS-SEMANTICA](#harness-semantica) | Validação semântica de lote e envelope | simulado | proximo |
 | [JEV-CHOICE-ACOES](#jev-choice-acoes) | Loop de interpretação com Jev Choice | ci | proximo |
@@ -96,6 +100,10 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [CAPTURA-AUDIO](#captura-audio) | Captura de áudio | simulado | proximo |
+| [EQ-AVISO-MICROFONIA](#eq-aviso-microfonia) | Aviso de microfonia por detector clássico (etapa 4) | proposto | proximo |
+| [EQ-CONFERENCIA-FONTE](#eq-conferencia-fonte) | Conferência da fonte por classificador (etapa 1) | proposto | proximo |
+| [EQ-EXPERIMENTO-REDE](#eq-experimento-rede) | Experimento com rede para ajuste de EQ (etapa 5) | proposto | proximo |
+| [EQ-SUGESTAO-CURVA-ALVO](#eq-sugestao-curva-alvo) | Sugestão de EQ por curva-alvo, sem aplicar (etapa 2) | proposto | proximo |
 | [PILOTO-AVALIACAO-ENSAIO](#piloto-avaliacao-ensaio) | Avaliação de voz no ensaio | proposto | proximo |
 | [PILOTO-CAPTURA-MULTICANAL-SIMULADA](#piloto-captura-multicanal-simulada) | Captura multicanal simulada e origem do pedido de voz | ci | concluido |
 | [PILOTO-CAPTURA-PEDAL](#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | pausado |
@@ -175,6 +183,61 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Próximo passo:** Consumir capacidade real da Ui24R (PU-01)
 - **Bloqueio:** O domínio e a generalização para canal e envio estão prontos e testados; consumir a capacidade real da Ui24R depende da mesa para teste físico e da fonte das declarações de capacidade (PU-01).
 
+### EQ-AFS2-CATALOGO
+
+- **Título:** AFS2 no fork, no catálogo e no Jev
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** SOUNDCRAFT-FORK-EMPACOTAMENTO, ACL-CONCESSOES, VOZ-LOOP-HARNESS
+- **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.
+- **Especificação:** [docs/referencias/pesquisa-eq-assistida.md](../referencias/pesquisa-eq-assistida.md), [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
+- **Limitações:**
+  - Codificação dos campos afs.* e faixa de sensibilidade não confirmadas; não há escrita antes da captura
+  - Proposta a confirmar no contrato: só o operador de mesa, por atuar em saídas (AUX e master)
+  - Limpar filtros durante o culto pode trazer a microfonia de volta; bypass não é limpeza e nenhum dos dois restaura o estado anterior
+  - A mesa não guarda o AFS2 em show nem snapshot na versão do manual
+- **Próximo passo:** Capturar os campos afs.* na visita (item 8 de docs/avaliacoes.md, PU-01) e especificar o contrato do processador em docs/especificacoes/integracoes/adapters/soundcraft-ui.md (MESA-32). Depois, setters no fork joaoporcino/soundcraft-ui (modo fixed, live e lock, sensibilidade, limpar filtros e bypass), pacote novo em vendor/soundcraft-ui/, adapter em src/integracoes/adapters/, operações genéricas em src/aplicacao/catalogo-operacoes-mesa.js e executor-operacoes-mesa.js e exposição ao Jev por src/harness/projetar-catalogo.js. Limpar filtros só entra após a PU-47. Aceite: testes com mesa simulada conferem chave e valor de cada setter; perfis sem permissão de operador de mesa são recusados sem escrita; confirmação perdida resulta em resultado desconhecido sem reenvio.
+
+### EQ-APLICACAO-ASSISTIDA
+
+- **Título:** Aplicação assistida com aprovação e desfazer (etapa 3)
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** EQ-SUGESTAO-CURVA-ALVO, SOUNDCRAFT-PROCESSAMENTOS, ACL-CONCESSOES, VOZ-LOOP-HARNESS
+- **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.
+- **Especificação:** [docs/referencias/pesquisa-eq-assistida.md](../referencias/pesquisa-eq-assistida.md), [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
+- **Limitações:**
+  - A EQ do canal altera o PA: só na passagem de som, fora do culto, com aprovação do operador
+  - O escopo de cada pessoa vem da ACL; só o operador de mesa mexe na master
+  - O contrato precisa dizer como a aprovação da sugestão convive com a decisão de não pedir confirmação adicional em comandos
+  - O adapter de escrita não resolve vínculos estéreo nem garante atomicidade
+- **Próximo passo:** Compor src/integracoes/adapters/soundcraft-ui-processamento-escrita.js com destino, escopo e ACL e especificar no catálogo aplicar e desfazer a sugestão, inclusive a aprovação por voz via Jev. Aceite: em mesa simulada, sem aprovação ou sem permissão não há escrita; a sugestão é relida e revalidada antes de aplicar; limites da PU-48 respeitados; valor anterior guardado, desfazer o restaura e o efeito é confirmado por leitura; na mesa, restauração observada com autorização.
+
+### EQ-COLETA-MEDICAO
+
+- **Título:** Coleta e medição para a EQ assistida (etapa 0)
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** CAPTURA-AUDIO, SOUNDCRAFT-PROCESSAMENTOS
+- **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.
+- **Especificação:** [docs/referencias/pesquisa-eq-assistida.md](../referencias/pesquisa-eq-assistida.md), [docs/especificacoes/integracoes/capturador-audio.md](../especificacoes/integracoes/capturador-audio.md), [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md)
+- **Limitações:**
+  - Depende da visita com a Ui24R e de autorização por execução; nada foi gravado nem medido
+  - Nenhuma escala de filtro da mesa foi conferida e o ponto em que o master sai no USB não está confirmado
+  - A porta de captura não grava áudio; a ferramenta de gravação está por definir
+  - As gravações são vozes de pessoas: exigem consentimento, guarda local fora do repositório e prazo de descarte
+- **Próximo passo:** Na visita autorizada, seguir os itens 1 a 6 da coleta para a EQ assistida em docs/avaliacoes.md (PU-01). Aceite: WAV de 48 kHz por canal e do master da passagem e de um culto, fora do repositório; por fonte, a EQ aprovada pelo operador com ganho, HPF e AFS2 lidos da mesa; tabela da resposta medida das quatro bandas, com o tipo de filtro das bandas 1 e 4, registrada em docs/especificacoes/integracoes/adapters/soundcraft-ui.md, com os valores iniciais restaurados e conferidos por outra conexão.
+
+### EQ-RTA-MESA
+
+- **Título:** Investigação do RTA da Ui24R
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** MESA-UI-WS-SIMULADA
+- **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.
+- **Especificação:** [docs/referencias/pesquisa-eq-assistida.md](../referencias/pesquisa-eq-assistida.md), [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md](../especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md)
+- **Limitações:**
+  - Há um só RTA ativo por vez na Ui24R, compartilhado entre clientes (manual da versão documentada; firmware da mesa não verificado)
+  - Não se sabe se o RTA passa pelo WebSocket, nem a resolução, a taxa e o ponto de medição. Se medir depois da EQ, serve para conferir o efeito da EQ aplicada, o que o USB não mostra
+  - capturar-mesa registra quadros binários só pelo tamanho
+- **Próximo passo:** Na visita autorizada (PU-01), capturar com scripts/capturar-mesa-ui.js a transmissão do RTA ligado pelo aplicativo da mesa, antes ajustando o script se os dados vierem em quadros binários. Aceite: registro em docs/especificacoes/integracoes/adapters/soundcraft-ui.md de transporte, formato, resolução, taxa e ponto de medição (antes ou depois da EQ, provado alterando uma banda com restauração), efeito sobre um segundo cliente e a decisão de usar ou descartar o RTA na conferência da EQ.
+
 ### MESA-CAPACIDADE
 
 - **Título:** Avaliação de capacidade declarada da mesa
@@ -231,17 +294,19 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 ### MESA-PREPOS-SIMULADO
 
-- **Título:** Pré/pós-fader de envio simulado
+- **Título:** Simulador de pré/pós-fader de envio
 - **Nível/andamento:** ci / pausado
 - **Depende de:** MESA-CAPACIDADE, ACL-CONCESSOES
 - **Especificação:** [docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md](../especificacoes/aplicacao/casos-uso-mesa-detalhados.md)
-- **Código:** [src/integracoes/pre-pos-fader-simulada.js](../../src/integracoes/pre-pos-fader-simulada.js), [src/aplicacao/pre-pos-fader-envio-simulado.js](../../src/aplicacao/pre-pos-fader-envio-simulado.js)
-- **Testes:** [test/integracoes/pre-pos-fader-simulada.test.js](../../test/integracoes/pre-pos-fader-simulada.test.js), [test/integracoes/pre-pos-fader-acesso-e2e.test.js](../../test/integracoes/pre-pos-fader-acesso-e2e.test.js), [test/integracoes/lote-nivel-mute-pre-pos-e2e.test.js](../../test/integracoes/lote-nivel-mute-pre-pos-e2e.test.js)
+- **Código:** [src/integracoes/pre-pos-fader-simulada.js](../../src/integracoes/pre-pos-fader-simulada.js)
+- **Testes:** [test/integracoes/pre-pos-fader-simulada.test.js](../../test/integracoes/pre-pos-fader-simulada.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: PRE/POST por par canal/saída com ACL SQLite: sucesso, revogação, conflito, cancelamento e efeito incerto
+  - 2026-12-23 — documental: Decisão do usuário: remover protótipos usados só por testes. Removidos o executor de pré/pós-fader e seu teste de acesso; o teste de lote passou a cobrir só nível e mute. O nível se mantém pelo simulador.
 - **Limitações:**
   - Ponto de processamento e variantes fora do recorte
+  - Sem caso de uso desde 2026-12-23: ACL, revogação, cancelamento e efeito incerto do ajuste pré/pós deixaram de ser provados com a remoção do protótipo; resta a prova do simulador (capacidade, modos e revisão)
 - **Critério de promoção:** ser exigido por um marco e ligado a SOUNDCRAFT-PONTOS-ENVIO, ou descartado
 - **Próximo passo:** Nenhuma ação imediata
 
@@ -606,13 +671,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** ci / pausado
 - **Depende de:** ACL-CONCESSOES
 - **Especificação:** [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md), [docs/especificacoes/dominio/acesso/permissao.md](../especificacoes/dominio/acesso/permissao.md)
-- **Código:** [src/aplicacao/acesso-campos.js](../../src/aplicacao/acesso-campos.js), [src/aplicacao/acesso-consulta-campos.js](../../src/aplicacao/acesso-consulta-campos.js)
-- **Testes:** [test/aplicacao/acesso-campos.test.js](../../test/aplicacao/acesso-campos.test.js), [test/aplicacao/acesso-consulta-campos.test.js](../../test/aplicacao/acesso-consulta-campos.test.js), [test/integracoes/consulta-campos-interface-e2e.test.js](../../test/integracoes/consulta-campos-interface-e2e.test.js)
+- **Código:** [src/aplicacao/acesso-campos.js](../../src/aplicacao/acesso-campos.js)
+- **Testes:** [test/aplicacao/acesso-campos.test.js](../../test/aplicacao/acesso-campos.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Campos de primeiro nível com concessão SQLite, revisão e omissão explícita
+  - 2026-12-23 — documental: Decisão do usuário: remover protótipos usados só por testes. Removido acesso-consulta-campos e seus testes. O nível se mantém pela projeção pura, coberta pela mesma execução de CI.
 - **Limitações:**
   - Não protege subcampos, filtros nem ordenação
+  - Desde 2026-12-23 resta só a projeção pura: consulta assíncrona com ACL SQLite, revisão da ACL antes da publicação e uso pelo despachante de interfaces deixaram de ser provados com a remoção do protótipo
 - **Critério de promoção:** ser consumido por uma interface de consulta em um marco, ou descartado
 - **Próximo passo:** Nenhuma ação imediata
 
@@ -622,8 +689,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** ci / pausado
 - **Depende de:** PERSIST-ACESSO
 - **Especificação:** [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md), [docs/especificacoes/dominio/acesso/permissao.md](../especificacoes/dominio/acesso/permissao.md), [docs/especificacoes/dominio/acesso/regra-acesso.md](../especificacoes/dominio/acesso/regra-acesso.md)
-- **Código:** [src/dominio/acesso/avaliar-concessao.js](../../src/dominio/acesso/avaliar-concessao.js), [src/aplicacao/acesso-concessoes.js](../../src/aplicacao/acesso-concessoes.js), [src/aplicacao/administrar-acesso-concessoes.js](../../src/aplicacao/administrar-acesso-concessoes.js), [src/aplicacao/acesso-local-persistido.js](../../src/aplicacao/acesso-local-persistido.js), [src/aplicacao/perfis-iniciais.js](../../src/aplicacao/perfis-iniciais.js), [src/aplicacao/administracao-acl-local.js](../../src/aplicacao/administracao-acl-local.js), [src/dominio/acesso/perfis.js](../../src/dominio/acesso/perfis.js)
-- **Testes:** [test/dominio/acesso/avaliar-concessao.test.js](../../test/dominio/acesso/avaliar-concessao.test.js), [test/aplicacao/acesso-concessoes.test.js](../../test/aplicacao/acesso-concessoes.test.js), [test/aplicacao/administrar-acesso-concessoes.test.js](../../test/aplicacao/administrar-acesso-concessoes.test.js), [test/integracoes/revisao-acl-e2e.test.js](../../test/integracoes/revisao-acl-e2e.test.js), [test/aplicacao/acesso-local-persistido.test.js](../../test/aplicacao/acesso-local-persistido.test.js), [test/aplicacao/perfis-iniciais.test.js](../../test/aplicacao/perfis-iniciais.test.js), [test/interfaces/cli-registro-piloto-e2e.test.js](../../test/interfaces/cli-registro-piloto-e2e.test.js), [test/interfaces/cli-restauracao-piloto-e2e.test.js](../../test/interfaces/cli-restauracao-piloto-e2e.test.js), [test/interfaces/cli-administracao-acl-e2e.test.js](../../test/interfaces/cli-administracao-acl-e2e.test.js)
+- **Código:** [src/dominio/acesso/avaliar-concessao.js](../../src/dominio/acesso/avaliar-concessao.js), [src/aplicacao/acesso-concessoes.js](../../src/aplicacao/acesso-concessoes.js), [src/aplicacao/acesso-local-persistido.js](../../src/aplicacao/acesso-local-persistido.js), [src/aplicacao/perfis-iniciais.js](../../src/aplicacao/perfis-iniciais.js), [src/aplicacao/administracao-acl-local.js](../../src/aplicacao/administracao-acl-local.js), [src/dominio/acesso/perfis.js](../../src/dominio/acesso/perfis.js)
+- **Testes:** [test/dominio/acesso/avaliar-concessao.test.js](../../test/dominio/acesso/avaliar-concessao.test.js), [test/aplicacao/acesso-concessoes.test.js](../../test/aplicacao/acesso-concessoes.test.js), [test/aplicacao/acesso-local-persistido.test.js](../../test/aplicacao/acesso-local-persistido.test.js), [test/aplicacao/perfis-iniciais.test.js](../../test/aplicacao/perfis-iniciais.test.js), [test/interfaces/cli-registro-piloto-e2e.test.js](../../test/interfaces/cli-registro-piloto-e2e.test.js), [test/interfaces/cli-restauracao-piloto-e2e.test.js](../../test/interfaces/cli-restauracao-piloto-e2e.test.js), [test/interfaces/cli-administracao-acl-e2e.test.js](../../test/interfaces/cli-administracao-acl-e2e.test.js)
 - **Critérios rastreados:** [PERFIS-ACL-DO-HISTORICO](../especificacoes/dominio/acesso/gestao-acesso.md#perfis-iniciais-pu-05), [CONCESSAO-DO-ADMIN-NA-RESTAURACAO](../especificacoes/dominio/acesso/gestao-acesso.md#perfis-iniciais-pu-05), [AUTORIDADE-ADMINISTRATIVA-DO-EVENTO](../especificacoes/dominio/acesso/gestao-acesso.md#administra%C3%A7%C3%A3o-local-de-concess%C3%B5es)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
@@ -633,10 +700,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-09 — teste_local: Perfis iniciais do PU-05 (administrador, dirigente e músico com herança) materializados na ACL por semeadura idempotente; 6 testes cobrem o que cada perfil pode e não pode
   - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572))
   - 2026-12-12 — teste_local: Consulta, concessão, repetição idempotente e revogação pela CLI em evento temporário. Recusa por papel, revisão, contexto, escopo e tentativa de retirar o último administrador. Recuperação exercitada pela porta do instalador. (`test/interfaces/cli-administracao-acl-e2e.test.js`)
+  - 2026-12-23 — documental: Decisão do usuário: remover protótipos usados só por testes. Removido administrar-acesso-concessoes, substituído por administracao-acl-local.
 - **Limitações:**
   - Os alvos do auxiliar de cada músico vêm do cadastro da instalação (PU-21); sem eles só administrador e dirigente têm concessões
   - A semeadura é por evento e materializa a herança; mudar um perfil exige semear de novo
   - O script de instalação que cria o primeiro administrador ainda não existe
+  - Removidos em 2026-12-23 o experimento de administração por callback e o teste de revogação no fluxo de proposta: a corrida entre a verificação final e o efeito deixou de ser caracterizada por teste; a administração provada é a administração local pela CLI
 - **Critério de promoção:** Rodar no CI os cenários da administração local de concessões. Derivar os alvos dos músicos da instalação após PU-21.
 - **Próximo passo:** Ligar a chamada de recuperação ao instalador e à identidade prevista na PU-06. Receber os dados do piloto (PU-21) para derivar as concessões dos músicos.
 
@@ -654,52 +723,51 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### CADASTRO-EQUIPAMENTOS
 
 - **Título:** Cadastro local e exclusão de equipamentos
-- **Nível/andamento:** ci / pausado
+- **Nível/andamento:** contrato / pausado
 - **Depende de:** DOMINIO-EQUIPAMENTOS
 - **Especificação:** [docs/especificacoes/aplicacao/casos-uso-equipamentos.md](../especificacoes/aplicacao/casos-uso-equipamentos.md)
-- **Código:** [src/aplicacao/equipamentos-memoria.js](../../src/aplicacao/equipamentos-memoria.js), [src/aplicacao/excluir-equipamento-simulado.js](../../src/aplicacao/excluir-equipamento-simulado.js)
-- **Testes:** [test/aplicacao/equipamentos-memoria.test.js](../../test/aplicacao/equipamentos-memoria.test.js), [test/aplicacao/excluir-equipamento-simulado.test.js](../../test/aplicacao/excluir-equipamento-simulado.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — teste_local: Exclusão transacional de equipamento com opções, usos e portas em SQLite em memória
+  - 2026-12-23 — documental: Decisão do usuário: remover protótipos usados só por testes. Removido o cadastro em memória de equipamentos, ligação de portas e exclusão transacional de equipamento. Nível volta a contrato.
 - **Limitações:**
-  - Exclusão restrita ao simulador em memória; autorização administrativa real ausente
-- **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir
-- **Próximo passo:** Nenhuma ação imediata
+  - Sem implementação desde 2026-12-23: cadastro em memória de equipamentos, ligação de portas e exclusão transacional de equipamento eram protótipos usados só por testes e foram removidos; o que provavam (inclusive a CI de 2026-11-29) não vale para o código atual
+- **Próximo passo:** Reimplementar sobre o banco da aplicação se um marco exigir; senão descartar
 
 ### CADASTRO-EVENTOS
 
 - **Título:** Cadastro local de eventos e participantes
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** simulado / proximo
 - **Depende de:** DOMINIO-EVENTOS
 - **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md), [docs/especificacoes/dominio/eventos/etapa.md](../especificacoes/dominio/eventos/etapa.md)
-- **Código:** [src/aplicacao/eventos-memoria.js](../../src/aplicacao/eventos-memoria.js), [src/aplicacao/simular-troca-etapa.js](../../src/aplicacao/simular-troca-etapa.js)
-- **Testes:** [test/aplicacao/eventos-memoria.test.js](../../test/aplicacao/eventos-memoria.test.js), [test/interfaces/cli-etapas-evento-e2e.test.js](../../test/interfaces/cli-etapas-evento-e2e.test.js)
+- **Código:** [src/aplicacao/simular-troca-etapa.js](../../src/aplicacao/simular-troca-etapa.js)
+- **Testes:** [test/interfaces/cli-etapas-evento-e2e.test.js](../../test/interfaces/cli-etapas-evento-e2e.test.js)
 - **Critérios rastreados:** [TROCA-SIMULADA-APOS-FALHA](../especificacoes/dominio/eventos/etapa.md#troca-de-etapa-em-simula%C3%A7%C3%A3o)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-12-12 — teste_local: CLI exercitou listar, consultar, criar, renomear e excluir etapa sem vínculos, com recusa por evento, papel e revisão. (`test/interfaces/cli-etapas-evento-e2e.test.js`)
   - 2026-12-12 — teste_local: A troca simulada ordenou as posições, continuou após falha ou efeito indeterminado e preservou a etapa anterior e os efeitos observados. Confirmou a nova etapa com sucesso integral e recusou posição duplicada. (`test/interfaces/cli-etapas-evento-e2e.test.js`)
+  - 2026-12-23 — documental: Decisão do usuário: remover protótipos usados só por testes. Removido eventos-memoria e seu teste. Nível volta a simulado.
 - **Limitações:**
   - O cadastro persistido de etapa guarda ID, evento e nome. As associações com participantes e configurações reais dependem dos contratos dessas referências.
   - A simulação usa vínculos fictícios e publica a etapa confirmada sem registrar uma etapa operacional no SQLite.
-- **Critério de promoção:** Aprovar no CI o cadastro local, a ordenação explícita e os cenários de falha parcial e efeito incerto da troca simulada.
+  - O repositório de eventos em memória foi removido em 2026-12-23 (usado só por testes); a CI de 2026-11-29 o cobria e não comprova a troca simulada de etapa, que só tem prova local
+- **Critério de promoção:** Aprovar no CI o cadastro de etapas pela CLI, a ordenação explícita e os cenários de falha parcial e efeito incerto da troca simulada.
 - **Próximo passo:** Validar cadastro e troca simulada no CI. Para integrar configurações reais, resolver capacidade, identificação de alvos e recuperação com os ensaios da PU-11.
 
 ### CADASTRO-PESSOAS-EQUIPES
 
 - **Título:** Cadastro local de pessoas e equipes
-- **Nível/andamento:** ci / pausado
+- **Nível/andamento:** contrato / pausado
 - **Depende de:** DOMINIO-PESSOAS
 - **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md)
-- **Código:** [src/aplicacao/pessoas-equipes-memoria.js](../../src/aplicacao/pessoas-equipes-memoria.js)
-- **Testes:** [test/aplicacao/pessoas-equipes-memoria.test.js](../../test/aplicacao/pessoas-equipes-memoria.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-12-23 — documental: Decisão do usuário: remover protótipos usados só por testes. Removido o cadastro em memória de pessoas e equipes. Nível volta a contrato.
 - **Limitações:**
+  - Sem implementação desde 2026-12-23: cadastro em memória de pessoas e equipes eram protótipos usados só por testes e foram removidos; o que provavam (inclusive a CI de 2026-11-29) não vale para o código atual
   - Lacunas de identidade, duplicidade, cardinalidade e elegibilidade
-- **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir
-- **Próximo passo:** Nenhuma ação imediata
+- **Próximo passo:** Reimplementar sobre o banco da aplicação se um marco exigir; senão descartar
 
 ### DOMINIO-CALENDARIO
 
@@ -941,7 +1009,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** HARNESS-PREFLIGHT, HARNESS-SEMANTICA, EXECUTOR-MUTE-ENVIO
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/especificacoes/aplicacao/executor-operacoes.md](../especificacoes/aplicacao/executor-operacoes.md)
 - **Código:** [src/harness/executar-fila-simulada.js](../../src/harness/executar-fila-simulada.js), [src/aplicacao/composicao-fila-harness.js](../../src/aplicacao/composicao-fila-harness.js)
-- **Testes:** [test/harness/executar-fila-simulada.test.js](../../test/harness/executar-fila-simulada.test.js), [test/integracoes/fila-executor-mesa-e2e.test.js](../../test/integracoes/fila-executor-mesa-e2e.test.js), [test/integracoes/operacoes-genericas-mesa-e2e.test.js](../../test/integracoes/operacoes-genericas-mesa-e2e.test.js)
+- **Testes:** [test/harness/executar-fila-simulada.test.js](../../test/harness/executar-fila-simulada.test.js), [test/integracoes/fila-executor-mesa-e2e.test.js](../../test/integracoes/fila-executor-mesa-e2e.test.js), [test/integracoes/operacoes-genericas-mesa-e2e.test.js](../../test/integracoes/operacoes-genericas-mesa-e2e.test.js), [test/integracoes/lote-nivel-mute-e2e.test.js](../../test/integracoes/lote-nivel-mute-e2e.test.js)
 - **Critérios rastreados:** [FILA-DESPACHA-PELO-EXECUTOR](../especificacoes/harness-interpretacao.md#fila-com-o-executor-de-opera%C3%A7%C3%B5es), [FILA-REVALIDA-ACL-E-REVISAO](../especificacoes/harness-interpretacao.md#fila-com-o-executor-de-opera%C3%A7%C3%B5es), [FILA-RECUSA-SEM-DESPACHO](../especificacoes/harness-interpretacao.md#fila-com-o-executor-de-opera%C3%A7%C3%B5es), [FILA-OPERACOES-GENERICAS](../especificacoes/harness-interpretacao.md#execu%C3%A7%C3%A3o-das-opera%C3%A7%C3%B5es-gen%C3%A9ricas)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
@@ -983,18 +1051,16 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### HARNESS-PROPOSTA-MUTE
 
 - **Título:** Fluxo experimental de proposta de mute
-- **Nível/andamento:** ci / pausado
+- **Nível/andamento:** contrato / descartado
 - **Depende de:** HARNESS-SEMANTICA, EXECUTOR-MUTE-ENVIO
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
-- **Código:** [src/aplicacao/processar-proposta-mute-experimental.js](../../src/aplicacao/processar-proposta-mute-experimental.js)
-- **Testes:** [test/aplicacao/processar-proposta-mute-experimental.test.js](../../test/aplicacao/processar-proposta-mute-experimental.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — teste_local: Envelope simulado, ACL e mesa em memória para uma única ação catalogada
+  - 2026-12-23 — documental: Decisão do usuário: remover protótipos usados só por testes. Removido processar-proposta-mute-experimental; preflight e fila permanecem em HARNESS-PREFLIGHT e HARNESS-FILA.
 - **Limitações:**
-  - Suporta uma ação; superado pelo preflight e pela fila
-- **Critério de promoção:** descartar quando o fluxo de M3 (HARNESS-FILA com HARNESS-PREFLIGHT) cobrir o caso
-- **Próximo passo:** Remover após M3
+  - Descartada em 2026-12-23: o protótipo de uma ação e seus testes foram removidos, antecipando a remoção prevista para depois do M3
+- **Próximo passo:** Nenhum
 
 ### HARNESS-RETRATO
 
@@ -1148,25 +1214,28 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** JEV-CHOICE-ACOES, HARNESS-FILA, PILOTO-VOZ-CLI
 - **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md), [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md)
-- **Código:** [src/aplicacao/composicao-contexto-acl.js](../../src/aplicacao/composicao-contexto-acl.js), [src/harness/projetar-contexto-acl.js](../../src/harness/projetar-contexto-acl.js)
-- **Testes:** [test/integracoes/operacoes-genericas-mesa-e2e.test.js](../../test/integracoes/operacoes-genericas-mesa-e2e.test.js), [test/harness/planejar-acoes.test.js](../../test/harness/planejar-acoes.test.js), [test/interfaces/cli-retorno-texto-acl-e2e.test.js](../../test/interfaces/cli-retorno-texto-acl-e2e.test.js), [test/aplicacao/composicao-contexto-acl.test.js](../../test/aplicacao/composicao-contexto-acl.test.js), [test/harness/projetar-contexto-acl.test.js](../../test/harness/projetar-contexto-acl.test.js)
-- **Critérios rastreados:** [E3-PROJECAO-PELA-ACL](../especificacoes/harness-interpretacao.md#implementa%C3%A7%C3%A3o-da-proje%C3%A7%C3%A3o), [E3-POLITICA-DE-CONTEXTO](../especificacoes/harness-interpretacao.md#implementa%C3%A7%C3%A3o-da-proje%C3%A7%C3%A3o)
+- **Código:** [src/aplicacao/composicao-contexto-acl.js](../../src/aplicacao/composicao-contexto-acl.js), [src/harness/projetar-contexto-acl.js](../../src/harness/projetar-contexto-acl.js), [src/harness/porta-interpretacao-acl.js](../../src/harness/porta-interpretacao-acl.js), [src/integracoes/adapters/jev-interpretacao.js](../../src/integracoes/adapters/jev-interpretacao.js)
+- **Testes:** [test/integracoes/operacoes-genericas-mesa-e2e.test.js](../../test/integracoes/operacoes-genericas-mesa-e2e.test.js), [test/harness/planejar-acoes.test.js](../../test/harness/planejar-acoes.test.js), [test/interfaces/cli-retorno-texto-acl-e2e.test.js](../../test/interfaces/cli-retorno-texto-acl-e2e.test.js), [test/aplicacao/composicao-contexto-acl.test.js](../../test/aplicacao/composicao-contexto-acl.test.js), [test/harness/projetar-contexto-acl.test.js](../../test/harness/projetar-contexto-acl.test.js), [test/integracoes/adapters/jev-interpretacao.test.js](../../test/integracoes/adapters/jev-interpretacao.test.js), [test/integracoes/porta-jev-interpretacao.test.js](../../test/integracoes/porta-jev-interpretacao.test.js)
+- **Critérios rastreados:** [E3-PROJECAO-PELA-ACL](../especificacoes/harness-interpretacao.md#implementa%C3%A7%C3%A3o-da-proje%C3%A7%C3%A3o), [E3-POLITICA-DE-CONTEXTO](../especificacoes/harness-interpretacao.md#implementa%C3%A7%C3%A3o-da-proje%C3%A7%C3%A3o), [E4-PORTA-PELA-ACL](../especificacoes/harness-interpretacao.md#porta-de-interpreta%C3%A7%C3%A3o-pela-acl), [E4-ADAPTER-JEV-GENERICO](../especificacoes/integracoes/adapters/jev.md#perguntas-das-opera%C3%A7%C3%B5es-gen%C3%A9ricas)
 - **Evidências:**
   - 2026-12-23 — documental: Decisões do usuário: voz no loop do harness com operações genéricas, identidade pelo vínculo da entrada de áudio, escopo pela ACL e master exclusiva do operador de mesa (`docs/especificacoes/harness-interpretacao.md`)
   - 2026-12-23 — teste_local: E2: ajustar_nivel, definir_mute e desfazer_ajuste sobre a mesa Ui simulada e ACL semeada pelos perfis iniciais: AUX e master nas duas direções, destino e mensagens conferidos, recusas sem chamada à porta de mesa (`test/integracoes/operacoes-genericas-mesa-e2e.test.js`)
   - 2026-12-23 — teste_local: E1: o laço monta parametros por operação conforme o catálogo, inclusive ajustar_nivel, definir_mute e desfazer_ajuste, e cobre fim, duvida, limite e repetição. O texto passou pelos mesmos cenários de antes, com Jev e mesa simulados (`test/harness/planejar-acoes.test.js`)
   - 2026-12-23 — teste_local: E3 em simulação: projeção do contexto pela ACL com os perfis iniciais sobre banco temporário: músico vê o próprio AUX, operador vê auxiliares e master, dirigente sem master, sem rótulo ou ID não concedido e recusas sem projeção; nenhuma chamada ao provedor (`test/aplicacao/composicao-contexto-acl.test.js`)
+  - 2026-12-23 — teste_local: E4 em simulação: porta pela ACL e adapter Jev genérico com transporte falso: corpos das perguntas por operação, plano em IDs opacos sobre a projeção real do músico, par não permitido em dúvida, resposta inválida recusada, uma tentativa por chamada, recusas de autorização e contexto sem chamada e registro de uso; nenhuma chamada ao provedor (`test/integracoes/porta-jev-interpretacao.test.js`)
 - **Limitações:**
-  - Somente as etapas E1, E2 e E3; o nível permanece contrato até a voz ter o loop
+  - Somente as etapas E1 a E4; o nível permanece contrato até a voz ter o loop
   - Sem passo máximo, teto, cota nem passo padrão (PU-28 e PU-29)
   - A porta de mesa em pontos sobre o simulador existe só no teste; nenhum executável a compõe
   - Mute de AUX sem adapter: a porta de teste usa a fachada da biblioteca
   - O desfazer vive na memória do processo
   - O código da E2 é rastreado nas entregas donas dos arquivos: INTERFACE-DISPATCH, EXECUTOR-MUTE-ENVIO, HARNESS-FILA, MESA-FADER-ENVIO-SIMULADO e INTERFACE-CLI
   - O código da E1 é rastreado nas entregas donas dos arquivos: JEV-CHOICE-ACOES e RETORNO-TEXTO-ACL
-  - A E1 recebe o limite de ações e a regra entre parâmetros por injeção (PU-30); só o texto compõe o laço, com duas ações e sem regra, e o adapter Jev segue específico do nível absoluto
+  - A E1 recebe o limite de ações e a regra entre parâmetros por injeção (PU-30); só o texto compõe o laço, com duas ações e sem regra,; o texto segue no adapter específico do nível absoluto
   - A projeção não filtra canal em uso (PU-31), capacidade da mesa nem sessão; nenhum executável a compõe e não há envio ao provedor
-- **Próximo passo:** E1, E2 e E3 implementadas em simulação; seguir com E4, com transporte e mesa simulados. E2 operações ajustar_nivel, definir_mute e desfazer_ajuste: src/aplicacao/catalogo-operacoes-mesa.js, executor-operacoes-mesa.js e src/harness/projetar-catalogo.js, com mesa simulada; testes em test/aplicacao e test/harness; aceite: exatamente um entre variacao e valor, permissão por destino, saida principal avaliada como canal, dirigente e músico negados na master sem escrita. E4 adapter Jev genérico (depende de E1 a E3, já feitas): novo src/integracoes/adapters/jev-interpretacao.js e porta de interpretação com catálogo, autorização de envio e registro de uso; testes com transporte falso; aceite: corpos conforme a tabela de perguntas, par não permitido e resposta inválida viram duvida ou recusa, uma tentativa por chamada. E5 voz ao lado do catálogo atual (depende de E4): composicao-teste-voz-piloto.js e testar-voz-piloto.js com seleção explícita do loop, ator pelo vínculo da via e ACL persistida; testes em loopback; aceite: ajuste e desfazer simulados, via sem vínculo sem chamada, padrão atual inalterado e comissionar-voz intocado. E6 sessão real (depois da visita): casos-de-uso/mesa/sessao-retorno.js aceita variação relativa e desfazer despachados pelo catálogo; testes de sessão e controle e2e; aceite: travas, cota e entrega incerta sem reenvio no caminho real. E7 virada (depois da visita, de E5, E6 e da bateria da PU-04): loop como padrão de testar-voz e comissionar-voz (um plano de uma ação +1), texto em ajustar_nivel, corpus test/fixtures/piloto-jev-corpus.json por operação e parâmetros, roteiro de docs/avaliacoes.md e remoção de escolher-comando-pessoa.js, composicao-escolha-comando-jev.js, jev-escolha-comando.js e da exposição harness de nivel_envio e mute_contribuicoes_mesa; aceite: nenhuma referência ao catálogo antigo e suíte verde. Decisões: PU-28 a PU-31, PU-04, PU-12, PU-19, PU-21 e PU-27. Os cadastros por voz (VOZ-CADASTROS) e o evento padrão sem evento definido (VOZ-EVENTO-PADRAO) reaproveitam E1, E3, E4 e E5.
+  - A porta pela ACL e o adapter genérico não são compostos por nenhum executável e só rodaram com transporte falso; revalidação, autorização de envio e gravação do registro de uso são injetadas e a composição é da E5
+  - O passo sem quantidade (PU-28) e a confiança mínima (PU-30) são parâmetros do adapter sem valor padrão; prazo por rodada, limite de bytes e máximo de ações são injetados
+- **Próximo passo:** E1 a E4 implementadas em simulação; seguir com E5, com transporte e mesa simulados. E2 operações ajustar_nivel, definir_mute e desfazer_ajuste: src/aplicacao/catalogo-operacoes-mesa.js, executor-operacoes-mesa.js e src/harness/projetar-catalogo.js, com mesa simulada; testes em test/aplicacao e test/harness; aceite: exatamente um entre variacao e valor, permissão por destino, saida principal avaliada como canal, dirigente e músico negados na master sem escrita. E5 voz ao lado do catálogo atual (depende de E4, já feita): composicao-teste-voz-piloto.js e testar-voz-piloto.js com seleção explícita do loop, ator pelo vínculo da via e ACL persistida; testes em loopback; aceite: ajuste e desfazer simulados, via sem vínculo sem chamada, padrão atual inalterado e comissionar-voz intocado. E6 sessão real (depois da visita): casos-de-uso/mesa/sessao-retorno.js aceita variação relativa e desfazer despachados pelo catálogo; testes de sessão e controle e2e; aceite: travas, cota e entrega incerta sem reenvio no caminho real. E7 virada (depois da visita, de E5, E6 e da bateria da PU-04): loop como padrão de testar-voz e comissionar-voz (um plano de uma ação +1), texto em ajustar_nivel, corpus test/fixtures/piloto-jev-corpus.json por operação e parâmetros, roteiro de docs/avaliacoes.md e remoção de escolher-comando-pessoa.js, composicao-escolha-comando-jev.js, jev-escolha-comando.js e da exposição harness de nivel_envio e mute_contribuicoes_mesa; aceite: nenhuma referência ao catálogo antigo e suíte verde. Decisões: PU-28 a PU-31, PU-04, PU-12, PU-19, PU-21 e PU-27. Os cadastros por voz (VOZ-CADASTROS) e o evento padrão sem evento definido (VOZ-EVENTO-PADRAO) reaproveitam E1, E3, E4 e E5.
 
 ### CAPTURA-AUDIO
 
@@ -1186,6 +1255,57 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Detector de voz, política de buffer, relógio, prazos de abertura e identidade persistente do dispositivo não definidos.
 - **Critério de promoção:** Executar os cenários da porta no CI em Windows e Linux. Para o nível físico, ligar um backend real e observar isolamento por via, encerramento e desconexão no equipamento autorizado.
 - **Próximo passo:** Compor o backend contínuo com o consumidor de voz, informando o Python por SOUNDCRAFT_PYTHON_CAPTURA ou SOUNDCRAFT_PYTHON, e, com autorização, abrir um dispositivo real para conferir descoberta, separação das vias, desconexão e encerramento.
+
+### EQ-AVISO-MICROFONIA
+
+- **Título:** Aviso de microfonia por detector clássico (etapa 4)
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** EQ-COLETA-MEDICAO
+- **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.
+- **Especificação:** [docs/referencias/pesquisa-eq-assistida.md](../referencias/pesquisa-eq-assistida.md)
+- **Limitações:**
+  - Só avisa e pode sugerir corte; não escreve na mesa nem entra no caminho do áudio
+  - O AFS2 continua ativo
+  - Notas longas de voz, teclado e sopro podem gerar falso alarme
+- **Próximo passo:** Especificar o critério de pico persistente e crescente e o limite aceitável de falsos alarmes por hora, e implementar no worker de análise. Aceite: WAVs sintéticos com uivo geram aviso e nota sustentada é medida; nas gravações anotadas, registrar detecções corretas, falsos alarmes por hora de culto e tempo até o aviso; nenhuma chamada de escrita.
+
+### EQ-CONFERENCIA-FONTE
+
+- **Título:** Conferência da fonte por classificador (etapa 1)
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** EQ-COLETA-MEDICAO
+- **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.
+- **Especificação:** [docs/referencias/pesquisa-eq-assistida.md](../referencias/pesquisa-eq-assistida.md)
+- **Limitações:**
+  - Só avisa divergência com o cadastro; o cadastro manda e o modelo não escolhe canal nem curva
+  - Acerto não medido; vazamento e canto podem confundir o classificador
+  - Licença dos pesos a conferir na origem antes de incorporar
+- **Próximo passo:** Especificar o contrato da análise e comparar PANNs MobileNet e EfficientAT mn10 em ONNX, CPU, sobre as gravações. Implementar a porta classificadorDeFonte, o adapter em src/integracoes/adapters/ e um worker Python separado do de transcrição, com pesos de versão e hash fixos. Aceite: matriz de confusão por canal, taxa de falso aviso, CPU, memória e tempo por análise no PC da igreja, sem piora da transcrição; testes com adapter falso e WAVs sintéticos provam que divergência gera só aviso.
+
+### EQ-EXPERIMENTO-REDE
+
+- **Título:** Experimento com rede para ajuste de EQ (etapa 5)
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** EQ-SUGESTAO-CURVA-ALVO
+- **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.
+- **Especificação:** [docs/referencias/pesquisa-eq-assistida.md](../referencias/pesquisa-eq-assistida.md)
+- **Limitações:**
+  - Experimento: só é promovido se superar o algoritmo em teste cego com gravações da igreja; caso contrário é descartado
+  - Exige gravações e curvas aprovadas; não há modelo pronto validado ao vivo
+- **Próximo passo:** Depois da linha de base do algoritmo, fixar o protocolo do teste cego (ouvintes, trechos, volume igualado e critério de vitória) antes de treinar. Aceite: resultado cego registrado contra o algoritmo com gravações da igreja fora do treino; sem superar o critério, marcar a entrega como descartado.
+
+### EQ-SUGESTAO-CURVA-ALVO
+
+- **Título:** Sugestão de EQ por curva-alvo, sem aplicar (etapa 2)
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** EQ-COLETA-MEDICAO, SOUNDCRAFT-PROCESSAMENTOS
+- **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.
+- **Especificação:** [docs/referencias/pesquisa-eq-assistida.md](../referencias/pesquisa-eq-assistida.md)
+- **Limitações:**
+  - Só sugere; não escreve na mesa
+  - O USB não mostra a EQ aplicada: a sugestão é a EQ completa desejada, não um acréscimo sobre a atual
+  - O PA e a sala mudam o resultado percebido; o ajuste do sistema está na PU-46
+- **Próximo passo:** Especificar o contrato da sugestão (diferença contra o alvo, suavizada e limitada; HPF e quatro bandas por mínimos quadrados) e implementar a porta analisadorEspectral, o adapter e o worker Python no padrão de src/integracoes/adapters/parakeet-worker.py, com a regra e os limites em src/aplicacao/. Aceite: WAVs sintéticos com desvio conhecido recuperam a curva dentro da tolerância do contrato; trecho sem sinal suficiente não sugere; nas gravações, registrar o erro em dB contra a curva aprovada, a variação entre trechos e a aceitação do operador; nenhuma chamada de escrita.
 
 ### PILOTO-AVALIACAO-ENSAIO
 
@@ -1605,10 +1725,10 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** simulado / proximo
 - **Depende de:** INTERFACE-CLI, GESTAO-CADASTROS-CLI
 - **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026 para iniciar o terminal administrativo.
-- **Especificação:** [docs/especificacoes/interfaces/tui/especificacao.md](../especificacoes/interfaces/tui/especificacao.md), [docs/especificacoes/interfaces/indice.md](../especificacoes/interfaces/indice.md), [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md), [docs/especificacoes/dominio/equipamentos/equipamento.md](../especificacoes/dominio/equipamentos/equipamento.md)
+- **Especificação:** [docs/especificacoes/interfaces/tui/especificacao.md](../especificacoes/interfaces/tui/especificacao.md), [docs/especificacoes/interfaces/indice.md](../especificacoes/interfaces/indice.md), [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md), [docs/especificacoes/dominio/equipamentos/equipamento.md](../especificacoes/dominio/equipamentos/equipamento.md), [docs/especificacoes/dominio/instalacao/vinculo-entrada.md](../especificacoes/dominio/instalacao/vinculo-entrada.md)
 - **Código:** [src/aplicacao/composicao-terminal.js](../../src/aplicacao/composicao-terminal.js), [src/aplicacao/validacao-parametros.js](../../src/aplicacao/validacao-parametros.js), [src/interfaces/tui-entrada.js](../../src/interfaces/tui-entrada.js), [src/interfaces/tui/aplicativo.js](../../src/interfaces/tui/aplicativo.js), [src/interfaces/tui/componentes.js](../../src/interfaces/tui/componentes.js), [src/interfaces/tui/contexto.js](../../src/interfaces/tui/contexto.js), [src/interfaces/tui/desfechos.js](../../src/interfaces/tui/desfechos.js), [src/interfaces/tui/fronteira.js](../../src/interfaces/tui/fronteira.js), [src/interfaces/tui/inicio.js](../../src/interfaces/tui/inicio.js), [src/interfaces/tui/navegacao.js](../../src/interfaces/tui/navegacao.js), [src/interfaces/tui/pessoas.js](../../src/interfaces/tui/pessoas.js), [src/interfaces/tui/equipamentos.js](../../src/interfaces/tui/equipamentos.js), [src/interfaces/tui/equipes.js](../../src/interfaces/tui/equipes.js), [src/interfaces/tui/eventos.js](../../src/interfaces/tui/eventos.js), [src/interfaces/tui/acessos.js](../../src/interfaces/tui/acessos.js), [src/interfaces/tui/tema.js](../../src/interfaces/tui/tema.js)
 - **Testes:** [test/interfaces/tui.test.js](../../test/interfaces/tui.test.js), [test/interfaces/tui-executavel-e2e.test.js](../../test/interfaces/tui-executavel-e2e.test.js), [test/interfaces/tui-visual.test.js](../../test/interfaces/tui-visual.test.js)
-- **Critérios rastreados:** [ENTRADA-E-TERMINAL](../especificacoes/interfaces/tui/especificacao.md#entrada-e-terminal), [CATALOGO-COMUM](../especificacoes/interfaces/tui/especificacao.md#composi%C3%A7%C3%A3o-e-fronteiras), [ESTADO-E-DESFECHOS](../especificacoes/interfaces/tui/especificacao.md#estado-pedidos-e-desfechos), [ERROS-POR-CAMPO](../especificacoes/interfaces/tui/especificacao.md#valida%C3%A7%C3%A3o-e-erros-por-campo), [TUI-01](../especificacoes/interfaces/tui/especificacao.md#tui-01-in%C3%ADcio-e-diagn%C3%B3stico), [TUI-02](../especificacoes/interfaces/tui/especificacao.md#tui-02-pessoas), [TUI-03](../especificacoes/interfaces/tui/especificacao.md#tui-03-equipamentos-e-conex%C3%B5es), [TUI-04](../especificacoes/interfaces/tui/especificacao.md#tui-04-equipes-e-eventos), [TUI-05](../especificacoes/interfaces/tui/especificacao.md#tui-05-perfis-e-acessos), [APRESENTACAO](../especificacoes/interfaces/tui/especificacao.md#apresenta%C3%A7%C3%A3o), [BUSCA](../especificacoes/interfaces/tui/especificacao.md#busca), [SEM-COR-E-LEITOR](../especificacoes/interfaces/tui/especificacao.md#sem-cor-e-leitor-de-tela), [TUI-NOME-DO-EVENTO](../especificacoes/dominio/eventos/evento.md#nome-do-evento), [TUI-ATRIBUTOS-DO-EQUIPAMENTO](../especificacoes/dominio/equipamentos/equipamento.md#atributos-descritivos)
+- **Critérios rastreados:** [ENTRADA-E-TERMINAL](../especificacoes/interfaces/tui/especificacao.md#entrada-e-terminal), [CATALOGO-COMUM](../especificacoes/interfaces/tui/especificacao.md#composi%C3%A7%C3%A3o-e-fronteiras), [ESTADO-E-DESFECHOS](../especificacoes/interfaces/tui/especificacao.md#estado-pedidos-e-desfechos), [ERROS-POR-CAMPO](../especificacoes/interfaces/tui/especificacao.md#valida%C3%A7%C3%A3o-e-erros-por-campo), [TUI-01](../especificacoes/interfaces/tui/especificacao.md#tui-01-in%C3%ADcio-e-diagn%C3%B3stico), [TUI-02](../especificacoes/interfaces/tui/especificacao.md#tui-02-pessoas), [TUI-03](../especificacoes/interfaces/tui/especificacao.md#tui-03-equipamentos-e-conex%C3%B5es), [TUI-04](../especificacoes/interfaces/tui/especificacao.md#tui-04-equipes-e-eventos), [TUI-05](../especificacoes/interfaces/tui/especificacao.md#tui-05-perfis-e-acessos), [APRESENTACAO](../especificacoes/interfaces/tui/especificacao.md#apresenta%C3%A7%C3%A3o), [BUSCA](../especificacoes/interfaces/tui/especificacao.md#busca), [SEM-COR-E-LEITOR](../especificacoes/interfaces/tui/especificacao.md#sem-cor-e-leitor-de-tela), [TUI-NOME-DO-EVENTO](../especificacoes/dominio/eventos/evento.md#nome-do-evento), [TUI-ATRIBUTOS-DO-EQUIPAMENTO](../especificacoes/dominio/equipamentos/equipamento.md#atributos-descritivos), [TUI-ENTRADA-NA-MESA](../especificacoes/dominio/instalacao/vinculo-entrada.md#opera%C3%A7%C3%B5es)
 - **Evidências:**
   - 2026-12-23 — teste_local: TUI-01 e TUI-02 com porta simulada em ink-testing-library, equivalência com a CLI sobre JSON temporário e executável sem TTY; Windows, Node 24 (`test/interfaces/tui.test.js`)
   - 2026-12-23 — teste_local: TUI-03 com porta simulada em ink-testing-library e fronteira real sobre JSON temporário (equivalência com a CLI e conflito de revisão); Windows, Node 24 (`test/interfaces/tui.test.js`)
@@ -1704,17 +1824,19 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: fazer os vínculos por voz exige a operação, que não existe em nenhuma interface.
 - **Especificação:** [docs/especificacoes/dominio/instalacao/vinculo-entrada.md](../especificacoes/dominio/instalacao/vinculo-entrada.md), [docs/especificacoes/aplicacao/cadastro-instalacao.md](../especificacoes/aplicacao/cadastro-instalacao.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/dominio/instalacao/vinculo-entrada.js](../../src/dominio/instalacao/vinculo-entrada.js)
-- **Testes:** [test/dominio/instalacao/vinculo-entrada.test.js](../../test/dominio/instalacao/vinculo-entrada.test.js), [test/integracoes/vinculos-entrada-json.test.js](../../test/integracoes/vinculos-entrada-json.test.js), [test/interfaces/cli-vinculo-entrada-e2e.test.js](../../test/interfaces/cli-vinculo-entrada-e2e.test.js), [test/interfaces/cli-instalacao-e2e.test.js](../../test/interfaces/cli-instalacao-e2e.test.js)
+- **Testes:** [test/dominio/instalacao/vinculo-entrada.test.js](../../test/dominio/instalacao/vinculo-entrada.test.js), [test/integracoes/vinculos-entrada-json.test.js](../../test/integracoes/vinculos-entrada-json.test.js), [test/interfaces/cli-vinculo-entrada-e2e.test.js](../../test/interfaces/cli-vinculo-entrada-e2e.test.js), [test/interfaces/cli-instalacao-e2e.test.js](../../test/interfaces/cli-instalacao-e2e.test.js), [test/interfaces/tui.test.js](../../test/interfaces/tui.test.js)
 - **Critérios rastreados:** [VINCULO-CONTRATO-DO-ITEM](../especificacoes/dominio/instalacao/vinculo-entrada.md#contrato), [VINCULO-COMPATIBILIDADE](../especificacoes/dominio/instalacao/vinculo-entrada.md#compatibilidade), [VINCULO-PATCH-OBSERVADO](../especificacoes/dominio/instalacao/vinculo-entrada.md#rela%C3%A7%C3%A3o-com-o-patch-observado), [VINCULO-OPERACOES-E-RECUSAS](../especificacoes/dominio/instalacao/vinculo-entrada.md#opera%C3%A7%C3%B5es)
 - **Evidências:**
   - 2026-12-23 — teste_local: CLI em processos separados sobre documento temporário: definir, consultar, remover, recusas sem alteração (inclusive sem operador local e com revisão vencida), quatro situações com patch mais sem_patch e documento anterior preservado (`test/interfaces/cli-vinculo-entrada-e2e.test.js`)
+  - 2026-12-23 — teste_local: V2 em simulação: vista Entrada na mesa em ink-testing-library (mesmos IDs e parâmetros da CLI, entrada ocupada, conflito e porta recusada preservando o formulário, vínculo em uso, remoção sem confirmação, escolha da mesa) e fronteira real sobre JSON temporário vista pela CLI; Windows, Node 24 (`test/interfaces/tui.test.js`)
 - **Limitações:**
   - V1 também altera src/dominio/instalacao/cadastro-instalacao.js, src/aplicacao/cadastro-instalacao.js, src/integracoes/acesso-mesa-json.js, src/aplicacao/catalogo-gestao-cadastros.js, que seguem registrados em CADASTRO-INSTALACAO-JSON e GESTAO-CADASTROS-CLI; a rastreabilidade desta entrega só pode citar o módulo novo
-  - Operações expostas só na CLI; terminal e voz pendentes
+  - Operações expostas na CLI e no terminal; voz pendente. A vista do terminal só foi observada em quadros simulados
   - O canal informado pela medusa não é representado: falta definir como o canal da medusa chega à entrada física da mesa
   - Uma versão anterior da aplicação recusa item com entradaFisica e sem canais
+  - V2 altera src/interfaces/tui/equipamentos.js, componentes.js, desfechos.js e navegacao.js e test/interfaces/tui.test.js, que seguem registrados em INTERFACE-TUI (rastreabilidade TUI-ENTRADA-NA-MESA)
 - **Critério de promoção:** Executar no CI em Windows e Linux os testes de domínio, do adapter JSON e o e2e da CLI do vínculo.
-- **Próximo passo:** V2 (terminal): vista Entrada na mesa em src/interfaces/tui/equipamentos.js e exposição tui das três operações em src/aplicacao/catalogo-gestao-cadastros.js; test/interfaces/tui.test.js; aceite: mesmos IDs e parâmetros da CLI, entrada ocupada e conflito preservam o formulário. A exposição ao harness segue VOZ-CADASTROS, com as pendências daquela entrega.
+- **Próximo passo:** Promover a V2 no CI em Windows e Linux e conferir a vista em terminal real. A exposição ao harness segue VOZ-CADASTROS, com as pendências daquela entrega; a representação do canal da medusa depende de contrato.
 
 ### INSTALADOR
 
