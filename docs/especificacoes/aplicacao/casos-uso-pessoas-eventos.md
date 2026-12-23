@@ -2,7 +2,7 @@
 nome: "Casos de uso de pessoas, equipes e eventos"
 resumo: "Casos propostos para cadastros de pessoas, papéis, equipes, eventos, acesso e origens de voz."
 status: "em_construcao"
-ultima_alteracao: "2026-12-12"
+ultima_alteracao: "2026-12-22"
 links_referencia: ["../../arquitetura.md", "../../plano-de-execucao.md", "formato-caso-uso.md", "../dominio/pessoas/pessoa.md", "../dominio/pessoas/equipe.md", "../dominio/eventos/evento.md", "../dominio/acesso/gestao-acesso.md", "../dominio/voz/origem-voz.md"]
 ---
 ## Situação atual
@@ -114,7 +114,7 @@ A CLI expõe, no catálogo comum, os grupos `papel`, `pessoa`, `equipe`, `equipa
 - **Atualizar:** papel (código e nome), pessoa (nome), equipe (código e nome), equipamento (nome e tipo) e porta de equipamento (`atualizar-porta`: nome e função de áudio).
 - **Opções (PU-15):** `pessoa associar-papel|remover-papel|associar-equipamento|remover-equipamento`.
 - **Equipe:** `adicionar-integrante` (papel habitual opcional), `remover-integrante`, `excluir`.
-- **Evento:** `criar` (participante opcional), `adicionar-participante`, `remover-participante`, `adicionar-equipamento` (pessoa da escala opcional), `remover-equipamento`, `selecionar` (último evento, contexto da ACL) e `excluir`.
+- **Evento:** `criar` (participante opcional), `adicionar-participante`, `remover-participante`, `adicionar-equipamento` (pessoa da escala opcional), `remover-equipamento`, `selecionar` (último evento, contexto da ACL), `atual` ([recupera o último evento selecionado](../dominio/eventos/evento.md#recuperação-do-último-evento-selecionado)) e `excluir`.
 - **Inativar (PU-22):** pessoa e equipamento não são excluídos. `pessoa inativar|reativar` e `equipamento inativar|reativar` mantêm o cadastro e os eventos existentes, e a pessoa ou o equipamento inativo deixa de ser oferecido em novos eventos, equipes e associações de equipamento (a operação é recusada). Remover alguém de um evento (`evento remover-participante`) não a exclui nem inativa: só deixa de participar daquele evento; os usos de equipamento que a citavam ficam sem participante, e o equipamento pode receber outro dono depois.
 - **Excluir (PU-14):** papel, equipe e evento. A exclusão esvazia os vínculos e não apaga outras entidades. Papel: sai das opções, dos integrantes de equipe e dos participantes de evento. Equipe e evento removem apenas o que possuem.
 - Recusas do domínio (duplicidade, referência inexistente, valor inválido, pessoa ou equipamento inativo) concluem com 1 sem alterar dados; consulta ou exclusão ausente devolve `nao_encontrado`.
