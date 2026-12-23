@@ -90,6 +90,7 @@ flowchart LR
     ne69c7309db6bae78["modelo.subgrupo_audio"]
     n11e0677d59a7bd0d["modelo.uso_equipamento_evento"]
     n28de7c2e53e442c3["modelo.via_interna"]
+    n5f28d768cc84fdb6["modelo.vinculo_entrada"]
     n61220dc9413cf070["modelo.vinculo_estereo"]
     ne24c657293c56d5b["modelo.vinculo_pessoa_preset"]
     n9bbf72e0c07478b8["piloto.configuracao"]
@@ -246,6 +247,9 @@ flowchart LR
   n11e0677d59a7bd0d -. "entidade" .-> n7e0f9265a8f523f9
   n11e0677d59a7bd0d -. "entidade" .-> n1e6b8677603f03e3
   n28de7c2e53e442c3 -. "entidade" .-> nff6d64a3065c2b09
+  n5f28d768cc84fdb6 -. "entidade" .-> n1c042b779207106a
+  n5f28d768cc84fdb6 -. "entidade" .-> n3f4a94c555a401e6
+  n5f28d768cc84fdb6 -. "entidade" .-> n681cfc9f8365b59c
   n61220dc9413cf070 -. "entidade" .-> n8f434f15e56a4898
   n61220dc9413cf070 -. "entidade" .-> n152e31c909ef8efc
   ne24c657293c56d5b -. "entidade" .-> ne77a00e4d83f5238
@@ -334,6 +338,7 @@ flowchart LR
 | [modelo.subgrupo_audio](mesa/grupos/subgrupo.md) | proposto | codigo: identificador<br>nome: texto<br>membros: colecao de referencias a fontes de audio<br>saida: referencia a saida ou barramento<br>nivel: controle de nivel<br>processamentos: colecao de referencias a processamentos |
 | [modelo.uso_equipamento_evento](eventos/uso-equipamento-evento.md) | proposto | id: texto<br>evento: referencia a modelo.evento<br>participante: ID opaco opcional de modelo.participante_evento<br>equipamento: referencia a modelo.equipamento |
 | [modelo.via_interna](instalacao/via-interna.md) | proposto | equipamento: referencia a modelo.equipamento_conector<br>portas: colecao de identificadores locais<br>sentidoSinal: valor de sentido a definir |
+| [modelo.vinculo_entrada](instalacao/vinculo-entrada.md) | proposto | equipamento: referencia a modelo.equipamento<br>porta: identificador local<br>entradaFisica: inteiro<br>canaisMesaInformados: lista de inteiro |
 | [modelo.vinculo_estereo](mesa/vinculo-estereo.md) | proposto | id: identificador<br>tipo: tipo de vinculo<br>membros: referencias<br>lados: associacao opcional de referencia de membro a lado<br>parametrosVinculados: conjunto de referencias a parametros<br>ativo: booleano ou nulo |
 | [modelo.vinculo_pessoa_preset](pessoas/vinculo-pessoa-preset.md) | proposto | pessoa: referencia a modelo.pessoa<br>preset: referencia a modelo.preset<br>observacao: texto |
 | [piloto.configuracao](../aplicacao/piloto-voz-retorno.md) | proposto | mesa: objeto<br>mesa.endereco: texto<br>mesa.biblioteca: texto<br>pessoas: lista<br>pessoas.id: identificador<br>pessoas.nome: texto<br>pessoas.canal_microfone: inteiro<br>pessoas.canal_usb: inteiro<br>pessoas.aux_retorno: inteiro<br>pessoas.pedal: objeto<br>pessoas.pedal.tipo: texto<br>pessoas.pedal.identificador: texto<br>fontes: lista<br>fontes.canal: inteiro<br>fontes.nomes: lista de texto<br>travas: objeto<br>travas.passo: inteiro<br>travas.passo_maximo: inteiro<br>travas.teto: inteiro<br>travas.comandos_por_minuto: inteiro<br>travas.duracao_maxima_fala_ms: inteiro<br>transcricao: objeto<br>transcricao.modelo: texto<br>registro: objeto<br>registro.guardar_texto: booleano |

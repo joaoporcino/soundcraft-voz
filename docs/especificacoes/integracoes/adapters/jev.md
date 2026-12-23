@@ -7,7 +7,7 @@ links_referencia: ["README.md", "../../harness-interpretacao.md", "../../../hist
 ---
 ## Situação atual
 
-- Entregas: VOZ-LOOP-HARNESS, JEV-TRANSPORTE, JEV-CHOICE-ACOES, LLM-PROVEDOR-REAL
+- Entregas: VOZ-LOOP-HARNESS, VOZ-CADASTROS, JEV-TRANSPORTE, JEV-CHOICE-ACOES, LLM-PROVEDOR-REAL
 
 ### Transporte Jev injetado (28/11/2026)
 
@@ -296,6 +296,19 @@ A tradução é local:
 - Cada lista respeita o limite de 255 opções e o tamanho configurado, sem truncar.
 
 Um plano de N ações com argumentos usa 2N + 1 requisições. O prazo total e o custo por pedido consideram todas (PU-30).
+
+### Perguntas dos cadastros por voz
+
+Proposta (23/12/2026), sem código, para os [cadastros por voz](../../harness-interpretacao.md#cadastros-por-voz). A escolha da operação é a mesma do loop. A rodada de argumentos faz uma pergunta por parâmetro que o provedor precisa resolver:
+
+| Origem | Pergunta | Opções |
+| --- | --- | --- |
+| `referencia` | Choice | Candidatos citados na transcrição, itens criados por posições anteriores do plano e `indefinido`. |
+| `trecho` | Choice e Noul | Trechos contíguos da transcrição e `nao_informado`; o Noul pergunta se o pedido informa o valor. |
+| `fechado` | Choice | Valores do enum ou inteiros do domínio, com `nao_informado`. |
+| `local` | Nenhuma | Preenchido pela aplicação. |
+
+Jev [não tem tipo de texto livre](https://docs.typesafe.ai/primitives.md) e [não é treinado para gerar texto](https://docs.typesafe.ai/model-jaggedness.md). O trecho é escolhido entre [candidatos gerados por código](https://docs.typesafe.ai/cookbooks/pre_parsed_value_extraction_cookbook.md) e copiado sem alteração. O transporte aceita hoje só Choice e precisa passar a validar Noul. O limiar do Noul e do Choice depende de avaliação (PU-30).
 
 ## Exemplo de voz e permissões — proposta
 

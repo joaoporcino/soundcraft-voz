@@ -224,6 +224,8 @@ O ensaio físico de uma frase liga a saída tipada do Jev à mesma prova de comi
 
 A [interface proposta de captura](especificacoes/integracoes/capturador-audio.md) separa o modelo da fonte das implementações de captura local ou remota. Para USB, define descoberta, origem de blocos, falhas e revalidação após reconexão; identidade e caminho não comprovados impedem comandos. Driver, API de áudio, canais simultâneos e disponibilidade dependem do dispositivo e precisam de validação. Para celular ou tablet ainda faltam definir transporte, autenticação, autorização e segurança. Captura pela USB de áudio e controle da mesa são integrações distintas. Transcrição, incluindo Whisper, não deve presumir quem falou a partir do canal.
 
+O [condicionamento do trecho para transcrição](especificacoes/integracoes/adapters/parakeet.md#condicionamento-do-trecho-para-transcrição) é responsabilidade dos adapters, do lado da transcrição: trata por software o trecho já delimitado, sem alterar a mesa, e não é conhecido por aplicação nem domínio.
+
 ### Interpretação por LLM
 
 O [harness comum](especificacoes/harness-interpretacao.md) reúne catálogo de operações, montagem de contexto, propostas tipadas e coordenação. Cada adapter traduz a API do seu provedor. A aplicação fornece ao harness a seleção explícita do provedor e a revisão correspondente. Consentimento, limites, falhas, confirmação e autorização permanecem sob controle local; nenhuma resposta vira comando arbitrário de shell.
@@ -233,6 +235,8 @@ O [ensaio Jev de retorno](especificacoes/aplicacao/jev-retorno-experimental.md) 
 **Decisão de 23/12/2026 (usuário):** voz e texto usam o [mesmo loop](especificacoes/harness-interpretacao.md#voz-e-texto-no-mesmo-loop), com operações genéricas do catálogo comum, contexto projetado pela ACL e executor que a revalida. A voz do piloto migra em etapas.
 
 Os contratos documentais propostos `harness.v1` definem pedido, retrato, catálogo, capacidades e resultado; os parâmetros das operações já são [derivados e validados localmente](especificacoes/harness-interpretacao.md#fonte-dos-schemas-de-parâmetros); schema executável dos demais envelopes e implantação permanecem pendentes. MCP é interface externa opcional, não requisito da porta interna. O executor continua responsável por autorização e confirmação, independentemente do provedor. Para uma mensagem transcrita, pretende-se permitir uma lista ordenada de ações em uma chamada quando o provedor e os testes sustentarem isso; ambiguidade pode exigir esclarecimento ou etapas adicionais. Contexto, privacidade, limites e tratamento de IP ainda precisam de definição. Os fluxos existentes têm contratos e coberturas parciais e não comprovam o harness futuro; a [integração Jev do sistema anterior](historico/sistema-anterior/especificacoes/integracao-jev.md) e sua [matriz](historico/jev/matriz.md) registram o escopo e as limitações.
+
+**Cadastros por voz (proposta de 23/12/2026).** Os [cadastros por voz](especificacoes/harness-interpretacao.md#cadastros-por-voz) usam o mesmo catálogo e executor. Três fronteiras valem para eles: o modelo escolhe entre opções e nunca gera o valor gravado, que é copiado da transcrição ou preenchido localmente; o ator vem da entrada de áudio e não herda o operador local da CLI; e o resultado vai para o registro, sem estado de conversa pendente. Sem evento definido, a ACL aplica o [evento padrão](especificacoes/dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido) decidido pelo usuário.
 
 ## Sistema anterior e transição
 

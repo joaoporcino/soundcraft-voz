@@ -7,7 +7,7 @@ links_referencia: ["permissao.md", "regra-acesso.md", "../eventos/evento.md", ".
 ---
 ## Situação atual
 
-- Entregas: VOZ-LOOP-HARNESS, ACL-CONCESSOES, PERSIST-ACESSO, ACL-CAMPOS
+- Entregas: VOZ-EVENTO-PADRAO, VOZ-CADASTROS, VOZ-LOOP-HARNESS, ACL-CONCESSOES, PERSIST-ACESSO, ACL-CAMPOS
 
 Uma integração experimental de teste poderá compor um vínculo explícito de principal a pessoa, papéis efetivos persistidos de um participante único no evento, concessões ACL SQLite e mesa simulada. O vínculo de identidade é fixture, não autenticação ou vínculo real de microfone; ausência, ambiguidade ou falha de resolução devem negar. Papéis habituais da equipe não são papéis ativos por inferência. Esta composição não comprova transação comum entre evento, ACL e mesa, nem autoriza operação real.
 
@@ -30,14 +30,32 @@ Uma integração experimental de teste poderá compor um vínculo explícito de 
 **Decisão do usuário (23/12/2026):** a aplicação identifica quem fala pelo vínculo da entrada de áudio com a pessoa. A pessoa vinculada é o ator do pedido e a ACL aplica os papéis dela no evento.
 
 - O vínculo liga a entrada da mesa e a via capturada a uma única pessoa. A transcrição, o texto do pedido e a resposta da LLM não informam nem trocam o ator.
-- Vínculo ausente, ambíguo, de geração anterior ou de pessoa fora do evento impede o pedido antes do envio ao provedor.
+- Vínculo ausente, ambíguo, de geração anterior ou de pessoa fora do evento impede o pedido antes do envio ao provedor. Isso vale com um evento definido. Sem evento, vale o [evento padrão](#evento-padrão-sem-evento-definido).
 - Não há autenticação biométrica. Quem falar na entrada recebe os acessos da pessoa vinculada. A conferência do vínculo físico continua necessária após troca de patch, driver ou microfone.
+
+## Evento padrão sem evento definido
+
+**Decisão do usuário (23/12/2026):** "Todos os canais". Enquanto nenhum evento estiver definido, vale um evento padrão em que todos os canais têm o perfil de operador de mesa. A regra deixa de valer quando um evento é selecionado, e a partir daí vale a ACL desse evento. Contrato proposto, sem código.
+
+**Risco apresentado e aceito:** enquanto não houver evento, qualquer microfone pode mexer na master, nos cadastros e na ACL. Isso inclui microfone de pregador, de público ou aberto perto de uma caixa de som, e uma frase dita sem intenção de comando. Foram apresentadas como alternativas o operador só no canal administrador, sem acesso nos demais, e essa mesma regra com os músicos no próprio AUX.
+
+- O perfil de operador de mesa é o [administrador dos perfis iniciais](#perfis-iniciais-pu-05): as concessões de envio, canal e master e as de gestão, materializadas em memória para o contexto reservado do evento padrão. Elas não são gravadas na ACL persistida nem herdadas por um evento criado depois.
+- Vale para todo canal capturado, com ou sem pessoa vinculada. A origem do pedido é o canal, e a pessoa vinculada, quando houver, só é registrada no histórico. Falha técnica do mapeamento da via (ambígua ou de geração anterior) continua impedindo o pedido.
+- O gatilho é a ausência de seleção, lida com sucesso. Falha de leitura, documento ausente ou inválido e evento selecionado que não é encontrado negam o pedido.
+- Selecionar um evento encerra a regra na avaliação seguinte. Um pedido em andamento é reavaliado antes de cada efeito e pode passar a ser negado.
+- Continuam valendo as travas do operador, a capacidade da mesa, as revisões, a proteção do papel administrador nas concessões e a ausência de confirmação adicional.
+
+**Do geral para o restrito (decisão do usuário, 23/12/2026, PU-34):** no evento padrão, qualquer microfone pode selecionar um evento cadastrado, e a seleção aplica os perfis e as concessões dele. Um evento novo é pedido numa única frase, com participantes, papéis, equipamentos, vínculos e canais. Criar o evento não o torna ativo: a ativação exige um pedido explícito de seleção por voz, CLI ou TUI (PU-38, resolvida em 23/12/2026). O plano esperado está no [cenário de referência](../../harness-interpretacao.md#cenário-de-referência-evento-novo-por-voz).
+
+Os pontos ainda abertos são o que conta como evento definido e o alcance fora da voz (PU-32), a presença do evento padrão no histórico (PU-33), o operador de mesa do evento novo e a ativação sem operador (PU-37) e a falha no meio do plano (PU-39). Não há domínio de calendário: o evento não tem data nem horário, e o que existe é o último evento selecionado, persistido.
+
+Proposta em aberto, sem decisão do usuário (PU-37): sempre haver uma operação para encerrar o evento atual e voltar ao evento padrão. Ver [PU-37](../../../estado/estado.json).
 
 ## Master
 
 **Decisão do usuário (23/12/2026):** só o perfil de operador de mesa mexe na master. O operador de mesa é o administrador dos perfis iniciais.
 
-A regra é configuração da ACL: somente esse perfil recebe concessões sobre a master (`nivel_canal_mesa` e `mute_canal_mesa`, e as que vierem para o fader geral e o processamento da principal). A aplicação não testa o nome do perfil no código. Sem concessão, a master fica fora do [contexto enviado ao Jev](../../harness-interpretacao.md#contexto-projetado-pela-acl) e o executor recusa qualquer pedido que a envolva. A principal é avaliada somente pela permissão de canal. As [operações de envio a recusam](../../aplicacao/executor-operacoes.md#master-fora-das-operações-de-envio).
+A regra é configuração da ACL, e no [evento padrão](#evento-padrão-sem-evento-definido) todos os canais têm esse perfil. Somente ele recebe concessões sobre a master (`nivel_canal_mesa` e `mute_canal_mesa`, e as que vierem para o fader geral e o processamento da principal). A aplicação não testa o nome do perfil no código. Sem concessão, a master fica fora do [contexto enviado ao Jev](../../harness-interpretacao.md#contexto-projetado-pela-acl) e o executor recusa qualquer pedido que a envolva. A principal é avaliada somente pela permissão de canal. As [operações de envio a recusam](../../aplicacao/executor-operacoes.md#master-fora-das-operações-de-envio).
 
 ## Perfis iniciais (PU-05)
 
@@ -60,6 +78,12 @@ A [TUI-05](../../interfaces/tui/especificacao.md#tui-05-perfis-e-acessos) usa as
 - A administração é inerente ao papel `administrador` no evento, que é reservado ao instalador. A CLI de ACL não altera concessões desse papel nem delega permissões administrativas, de histórico ou de restauração. Os comandos gerais de cadastro protegem a definição do papel reservado e sua atribuição. Também recusam inativar ou retirar da escala o último administrador ativo.
 - O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json) confere a seleção do evento, o papel do operador, a revisão e as referências na mesma leitura. A escrita guarda a regra e a revisão no mesmo documento sob a trava. Recusa, conflito ou erro preservam a revisão anterior.
 - A recuperação é uma operação do instalador sobre pessoa ativa e evento existente sem administrador ativo. Ela recompõe o papel na escala do evento. A recuperação é chamada pela porta de instalação local; a integração com o script e as credenciais de instalação depende da PU-06.
+
+## Acesso às operações de cadastro pela voz
+
+Proposta (23/12/2026), sem código. Na CLI e no terminal, a gestão continua apoiada no operador local (PU-16). A voz não herda esse operador: o ator é o da entrada de áudio, e cada operação exige a permissão `gestao_<id>` no escopo `{cadastro: <grupo>}` no evento atual, como os perfis iniciais já materializam. `acl_conceder` e `acl_revogar` mantêm a exigência de administrador do evento.
+
+Operações que mudam a identidade de uma entrada (vínculo de entrada, participante, uso de equipamento e seleção do evento) podem dar a um microfone os acessos de outra pessoa. A proposta é que, com evento definido, elas não atribuam uma entrada a quem tenha concessão que o ator não tem (`escalada_recusada`). A confirmação dessa trava está na PU-35.
 
 ## Estruturas propostas
 
