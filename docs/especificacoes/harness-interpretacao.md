@@ -493,6 +493,21 @@ Lacunas já resolvidas no cadastro, ainda sem exposição ao harness:
 
 Continuam abertos: o operador não informado e a ativação sem operador (PU-37), e a falha no meio do plano (PU-39). As datas e o término do evento seguem o [calendário](dominio/eventos/calendario.md).
 
+### Ordem das entregas
+
+**Decisão do usuário (23/12/2026):** "quero atualizar o voz para seguir junto com a cli e tui, e depois implementar para as 3 os metodos que faltam do fork". A ordem é: primeiro a voz alcança a CLI e a TUI; depois os métodos que faltam do fork entram nas três interfaces.
+
+### Ator e candidatos por voz
+
+O ator é a pessoa vinculada à entrada de áudio capturada. A composição o resolve por uma porta; hoje a origem é o vínculo de `canal_usb` da configuração do piloto. A identidade do terminal não participa.
+
+- Cada operação exposta é oferecida somente com `gestao_<id>` no escopo `{cadastro: <grupo>}`, pela ACL do evento atual ou, sem evento, pelo perfil de operador de mesa. Sem nenhuma, o pedido é `recusado` com `nada_concedido`, sem chamada ao Jev.
+- Os candidatos são consultados somente para os tipos que uma operação concedida referencia. Itens inativos e a própria mesa não entram.
+- O rótulo local do equipamento junta o nome dele e o nome de quem o tem como opção ou o usa no evento atual. Saem somente as palavras ditas.
+- A concessão é conferida de novo antes de cada efeito, e a revisão do evento e da ACL precisa ser a interpretada.
+
+Caso de uso: [selecionar candidatos do cadastro](aplicacao/casos/voz/selecionar-candidatos-cadastro.md).
+
 ### Retorno ao usuário
 
 A voz não tem canal de saída: não há fala sintetizada nem aviso no retorno. O pedido é a própria solicitação, sem confirmação adicional e sem estado de conversa pendente.
