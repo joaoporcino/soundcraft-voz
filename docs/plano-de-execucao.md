@@ -138,7 +138,7 @@ Texto livre é interpretado por um provedor LLM real configurado no harness e ex
 | [PERSIST-EVENTOS](estado/entregas.md#persist-eventos) | Persistência de eventos e último evento selecionado | simulado | proximo |
 | [EVENTO-REVISAO-DURAVEL](estado/entregas.md#evento-revisao-duravel) | Revisão durável do agregado de evento | simulado | pausado |
 | [HARNESS-RETRATO](estado/entregas.md#harness-retrato) | Retrato parcial autorizado do evento | simulado | proximo |
-| [LLM-PORTA](estado/entregas.md#llm-porta) | Porta comum de interpretação com provedores | ci | proximo |
+| [LLM-PORTA](estado/entregas.md#llm-porta) | Porta comum de interpretação com provedores | simulado | proximo |
 | [HARNESS-PREFLIGHT](estado/entregas.md#harness-preflight) | Preflight e resolução de referências de lote | simulado | proximo |
 | [HARNESS-SEMANTICA](estado/entregas.md#harness-semantica) | Validação semântica de lote e envelope | simulado | proximo |
 | [HARNESS-FILA](estado/entregas.md#harness-fila) | Fila sequencial de ações | simulado | proximo |

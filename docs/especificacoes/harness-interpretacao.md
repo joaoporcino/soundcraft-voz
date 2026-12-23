@@ -68,6 +68,22 @@ Contrato local desta rodada: `criarPortaInterpretacao({ provedores, verificarVig
 
 A verificação de vigência também é repetida após a validação assíncrona da resposta, antes de devolvê-la; revogação nesse intervalo descarta o resultado. Isso não elimina mudanças depois da última verificação nem autoriza efeitos futuros.
 
+### Porta de interpretação sobre o retrato
+
+`criarPortaInterpretacaoContexto({ provedores, autorizarEnvio, revalidarRetrato, validarResultado, registrarUso, limiteBytes, prazoMs, agora? })` compõe a [fronteira comum](#fronteira-experimental-comum-de-provedor) com a [política de contexto](#política-de-contexto-do-retrato) e a [revalidação](#revalidação-do-retrato-de-evento). É o caminho para enviar um retrato `harness.v1` a um provedor. `interpretar({ selecao, consentimentoId, pedidoId, texto, retrato, signal? })` recebe em `retrato` o `contexto` e as `revisoes` da montagem, copiados antes da primeira espera. Campos adicionais na entrada são recusados.
+
+O provedor recebe somente `{ texto, contexto }`, em que `contexto` é a saída de `projetarContextoParaEnvio`. Identificador do pedido fora do contexto, seleção, consentimento e revisões ficam locais. O catálogo ainda não sai por esta porta: a projeção autorizada dele precisa de contrato antes de ligar um provedor real.
+
+Antes da chamada, nesta ordem: `revalidarRetrato({ contexto, revisoes })` precisa retornar `{ valido: true }`; a projeção, com `autorizarEnvio({ pedidoId, retratoId, escopo })`, precisa ter sucesso; o envio precisa caber em `limiteBytes`. A autorização vale por pedido: é consultada em cada `interpretar` e, com a revalidação, repetida imediatamente antes da chamada, após a resposta e após a validação. A recusa antes da chamada retorna `negado`, `contexto_obsoleto` (conflito de revisão), `indisponivel` (leitura ou autorização falhou), `entrada_invalida`, `limite` ou `provedor_indisponivel`, sem chamar o provedor nem registrar uso. `prazoMs` cobre a preparação e a chamada.
+
+#### Registro de uso e custo
+
+O provedor desta porta retorna `{ resposta, medicao? }`, com `medicao` opcional `{ modelo?, tokens_entrada?, tokens_saida?, custo?: { valor, moeda } }`. Cada chamada iniciada produz um registro, também em falha, resposta recusada, prazo ou cancelamento:
+
+`{ versao: "harness.v1", pedido_id, retrato_id, provedor, revisao_selecao, iniciado_em, duracao_ms, bytes_enviados, desfecho, modelo, tokens_entrada, tokens_saida, custo }`
+
+`desfecho` é o estado da interpretação. Tokens são inteiros não negativos, `custo.valor` é número finito não negativo e `moeda` é texto. Dado ausente, inválido ou de resposta não recebida fica `null`: a porta não estima, converte nem soma, e `custo` existe apenas quando o adapter informa cobrança atribuível à chamada. `null` não significa custo zero. `registrarUso(registro)` é aguardado por até `prazoMs`; se falhar ou estourar o prazo, o resultado é `falha_registro`, sem proposta. O registro também acompanha o resultado em `uso`. A porta não aplica preço, teto nem bloqueio de gasto.
+
 ### Fatia local de validação do envelope
 
 O validador recebe o pedido, o catálogo e a resposta do adapter escolhido pelo chamador.

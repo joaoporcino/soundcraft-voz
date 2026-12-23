@@ -84,7 +84,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [JEV-CHOICE-ACOES](#jev-choice-acoes) | Loop de interpretação com Jev Choice | ci | proximo |
 | [JEV-RETORNO-EXPERIMENTAL](#jev-retorno-experimental) | Ensaio de texto com Jev e retorno simulado | ci | proximo |
 | [JEV-TRANSPORTE](#jev-transporte) | Transporte Jev com validação estrutural de Choice | ci | proximo |
-| [LLM-PORTA](#llm-porta) | Porta comum de interpretação com provedores | ci | proximo |
+| [LLM-PORTA](#llm-porta) | Porta comum de interpretação com provedores | simulado | proximo |
 | [LLM-PROVEDOR-REAL](#llm-provedor-real) | Configuração da conta Jev para uso real | proposto | proximo |
 | [RETORNO-TEXTO-ACL](#retorno-texto-acl) | Ajuste de retorno por texto com concessões | ci | proximo |
 
@@ -1025,19 +1025,23 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### LLM-PORTA
 
 - **Título:** Porta comum de interpretação com provedores
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** simulado / proximo
 - **Depende de:** HARNESS-RETRATO
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
 - **Código:** [src/harness/porta-interpretacao.js](../../src/harness/porta-interpretacao.js)
-- **Testes:** [test/harness/porta-interpretacao.test.js](../../test/harness/porta-interpretacao.test.js)
+- **Testes:** [test/harness/porta-interpretacao.test.js](../../test/harness/porta-interpretacao.test.js), [test/harness/porta-interpretacao-contexto.test.js](../../test/harness/porta-interpretacao-contexto.test.js)
+- **Critérios rastreados:** [ENVIO-SO-PROJECAO-AUTORIZADA](../especificacoes/harness-interpretacao.md#porta-de-interpreta%C3%A7%C3%A3o-sobre-o-retrato), [RECUSA-ANTES-DO-PROVEDOR](../especificacoes/harness-interpretacao.md#porta-de-interpreta%C3%A7%C3%A3o-sobre-o-retrato), [REGISTRO-DE-USO-E-CUSTO](../especificacoes/harness-interpretacao.md#registro-de-uso-e-custo)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Provedores fakes: seleção, consentimento antes e depois da chamada, prazo, cancelamento, resposta tardia e limite de bytes
+  - 2026-12-23 — teste_local: Porta sobre o retrato com provedor simulado: envio limitado a texto e contexto projetado, autorização a cada pedido, recusas sem chamada (autorização, projeção, retrato desatualizado, limite) e registro de uso e custo sem preço nem teto (`test/harness/porta-interpretacao-contexto.test.js`)
 - **Limitações:**
   - Não concede autorização; não garante interrupção nem ausência de custo remoto
-  - Autorização por pedido e filtro da projeção ainda precisam ser compostos com a aplicação
+  - Só provedor simulado; a evidência de CI de 2026-11-29 cobre a fronteira comum e não a porta sobre o retrato
+  - O catálogo não sai pela porta sobre o retrato e nenhuma interface a usa; o retorno por texto segue na fronteira comum com projeção própria
+  - Autorização de envio e registro de uso são funções injetadas, sem persistência nem revogação gravada; não há preço, teto nem bloqueio de gasto
 - **Critério de promoção:** receber um provedor real com política de contexto e custo definidas e ser avaliado em HARNESS-AVALIACAO
-- **Próximo passo:** Testar autorização por pedido e projeção filtrada com provedor simulado
+- **Próximo passo:** Conferir o CI, especificar a projeção autorizada do catálogo e o controle de gasto antes de ligar um provedor real (PU-04)
 
 ### LLM-PROVEDOR-REAL
 

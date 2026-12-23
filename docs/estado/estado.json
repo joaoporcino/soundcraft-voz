@@ -4328,7 +4328,7 @@
       "id": "LLM-PORTA",
       "titulo": "Porta comum de interpretação com provedores",
       "area": "harness",
-      "nivel": "ci",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "HARNESS-RETRATO"
@@ -4340,7 +4340,8 @@
         "src/harness/porta-interpretacao.js"
       ],
       "testes": [
-        "test/harness/porta-interpretacao.test.js"
+        "test/harness/porta-interpretacao.test.js",
+        "test/harness/porta-interpretacao-contexto.test.js"
       ],
       "evidencias": [
         {
@@ -4353,16 +4354,77 @@
           "tipo": "teste_local",
           "data": "2026-11-29",
           "descricao": "Provedores fakes: seleção, consentimento antes e depois da chamada, prazo, cancelamento, resposta tardia e limite de bytes"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Porta sobre o retrato com provedor simulado: envio limitado a texto e contexto projetado, autorização a cada pedido, recusas sem chamada (autorização, projeção, retrato desatualizado, limite) e registro de uso e custo sem preço nem teto",
+          "ref": "test/harness/porta-interpretacao-contexto.test.js"
         }
       ],
       "limitacoes": [
         "Não concede autorização; não garante interrupção nem ausência de custo remoto",
-        "Autorização por pedido e filtro da projeção ainda precisam ser compostos com a aplicação"
+        "Só provedor simulado; a evidência de CI de 2026-11-29 cobre a fronteira comum e não a porta sobre o retrato",
+        "O catálogo não sai pela porta sobre o retrato e nenhuma interface a usa; o retorno por texto segue na fronteira comum com projeção própria",
+        "Autorização de envio e registro de uso são funções injetadas, sem persistência nem revogação gravada; não há preço, teto nem bloqueio de gasto"
       ],
       "criterio_promocao": "receber um provedor real com política de contexto e custo definidas e ser avaliado em HARNESS-AVALIACAO",
-      "proximo_passo": "Testar autorização por pedido e projeção filtrada com provedor simulado",
+      "proximo_passo": "Conferir o CI, especificar a projeção autorizada do catálogo e o controle de gasto antes de ligar um provedor real (PU-04)",
       "pendencias_usuario": [
         "PU-04"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "ENVIO-SO-PROJECAO-AUTORIZADA",
+          "secao": "docs/especificacoes/harness-interpretacao.md#porta-de-interpretação-sobre-o-retrato",
+          "codigo": [
+            "src/harness/porta-interpretacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/porta-interpretacao-contexto.test.js",
+              "cenario": "provedor recebe somente o texto e o contexto projetado, com autorização a cada pedido"
+            }
+          ]
+        },
+        {
+          "id": "RECUSA-ANTES-DO-PROVEDOR",
+          "secao": "docs/especificacoes/harness-interpretacao.md#porta-de-interpretação-sobre-o-retrato",
+          "codigo": [
+            "src/harness/porta-interpretacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/porta-interpretacao-contexto.test.js",
+              "cenario": "falta de autorização, projeção inválida ou retrato desatualizado recusam sem chamar o provedor"
+            },
+            {
+              "arquivo": "test/harness/porta-interpretacao-contexto.test.js",
+              "cenario": "revogação entre a projeção e a chamada recusa sem chamar o provedor"
+            }
+          ]
+        },
+        {
+          "id": "REGISTRO-DE-USO-E-CUSTO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#registro-de-uso-e-custo",
+          "codigo": [
+            "src/harness/porta-interpretacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/porta-interpretacao-contexto.test.js",
+              "cenario": "registra uso e custo informados por pedido e deixa nulo o que não foi informado"
+            },
+            {
+              "arquivo": "test/harness/porta-interpretacao-contexto.test.js",
+              "cenario": "registra a chamada iniciada quando a resposta é descartada"
+            },
+            {
+              "arquivo": "test/harness/porta-interpretacao-contexto.test.js",
+              "cenario": "falha ou demora no registro de uso descarta a proposta"
+            }
+          ]
+        }
       ]
     },
     {
