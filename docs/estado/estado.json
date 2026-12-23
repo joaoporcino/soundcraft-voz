@@ -1570,7 +1570,8 @@
       ],
       "spec": [
         "docs/especificacoes/dominio/mesa/envio.md",
-        "docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md"
+        "docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md",
+        "docs/especificacoes/harness-interpretacao.md"
       ],
       "codigo": [
         "src/integracoes/fader-simulada.js",
@@ -1581,7 +1582,8 @@
         "test/aplicacao/fader-envio-simulado.test.js",
         "test/integracoes/fader-acesso-e2e.test.js",
         "test/integracoes/capacidade-fader-e2e.test.js",
-        "test/integracoes/lote-fader-mute-e2e.test.js"
+        "test/integracoes/lote-fader-mute-e2e.test.js",
+        "test/integracoes/operacoes-genericas-mesa-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -1622,6 +1624,23 @@
             {
               "arquivo": "test/aplicacao/fader-envio-simulado.test.js",
               "cenario": "revogação entre leitura e escrita impede alteração"
+            }
+          ]
+        },
+        {
+          "id": "VARIACAO-SOBRE-OBSERVADO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#execução-das-operações-genéricas",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/mesa/fader-envio-simulado.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
+              "cenario": "operador aumenta, diminui e define o nível no AUX e na master"
+            },
+            {
+              "arquivo": "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
+              "cenario": "variação que sai da escala é recusada sem cortar o valor"
             }
           ]
         }
@@ -2267,10 +2286,11 @@
         "Sem migração, instalador, recuperação de falha de energia ou suporte multiprocesso",
         "CHECK e collation não verificados",
         "A identidade do arquivo é conferida por caminho; troca com devolução do original dentro da janela entre a conferência e a abertura não é detectável",
-        "Ensaio só em Windows com Node 24.21; Linux e demais versões >=22.13 dependem do CI (a sonda recusa o banco se mode=rw criar arquivo)"
+        "Ensaio só em Windows com Node 24.21; Linux e demais versões >=22.13 dependem do CI (a sonda recusa o banco se mode=rw criar arquivo)",
+        "Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa."
       ],
       "criterio_promocao": "uso em instalação real com autorização do usuário e restauração observada",
-      "proximo_passo": "Compor o banco no executável com operador local quando a frente de instalação for retomada; validar com a mesa real somente em execução autorizada (PU-01).",
+      "proximo_passo": "Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa. Compor o banco no executável com operador local quando a frente de instalação for retomada; validar com a mesa real somente em execução autorizada (PU-01).",
       "pendencias_usuario": [
         "PU-01"
       ],
@@ -2561,10 +2581,11 @@
       "limitacoes": [
         "Versões de esquema v2 e v3 compatíveis são atualizadas no primeiro cadastro de etapa; v1 é recusado.",
         "O executável compõe o banco JSON desde 13/12/2026. O adapter SQLite desta entrega não é composto pela aplicação; o caso de uso de recuperação foi testado sobre ele só em arquivo temporário.",
-        "A recuperação lê seleção e evento em sequência, sem snapshot comum, e não inclui etapas, etapa ativa nem configurações vinculadas. Nos adapters atuais, seleção apontando para evento inexistente recusa o banco inteiro."
+        "A recuperação lê seleção e evento em sequência, sem snapshot comum, e não inclui etapas, etapa ativa nem configurações vinculadas. Nos adapters atuais, seleção apontando para evento inexistente recusa o banco inteiro.",
+        "Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa."
       ],
       "criterio_promocao": "ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; a recuperação já é composta sobre o JSON e o destino do adapter SQLite depende de decisão do usuário; descartar se nenhum marco o exigir",
-      "proximo_passo": "Validar no CI o cadastro de etapas e a recuperação do último evento. Decidir se o adapter SQLite será composto ou descartado. Persistência de associações e integração do estado de ativação dependem do contrato de configurações reais.",
+      "proximo_passo": "Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa. Validar no CI o cadastro de etapas e a recuperação do último evento. Persistência de associações e integração do estado de ativação dependem do contrato de configurações reais.",
       "pendencias_usuario": [
         "PU-08",
         "PU-24"
@@ -2966,7 +2987,8 @@
         "ACL-CONCESSOES"
       ],
       "spec": [
-        "docs/especificacoes/aplicacao/executor-operacoes.md"
+        "docs/especificacoes/aplicacao/executor-operacoes.md",
+        "docs/especificacoes/harness-interpretacao.md"
       ],
       "codigo": [
         "src/aplicacao/executar-mute-envio.js",
@@ -2975,7 +2997,8 @@
       ],
       "testes": [
         "test/aplicacao/executar-mute-envio.test.js",
-        "test/interfaces/cli-mesa-acl-e2e.test.js"
+        "test/interfaces/cli-mesa-acl-e2e.test.js",
+        "test/integracoes/operacoes-genericas-mesa-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -2994,6 +3017,41 @@
             {
               "arquivo": "test/interfaces/cli-mesa-acl-e2e.test.js",
               "cenario": "revogação antes da escrita seguinte interrompe o lote e preserva o primeiro mute"
+            }
+          ]
+        },
+        {
+          "id": "MASTER-FORA-DO-ENVIO",
+          "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#master-fora-das-operações-de-envio",
+          "codigo": [
+            "src/aplicacao/executor-operacoes-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-acl-e2e.test.js",
+              "cenario": "operações de envio recusam a master sem chamar a mesa, mesmo com concessão de envio sobre ela"
+            }
+          ]
+        },
+        {
+          "id": "GENERICAS-PERMISSAO-POR-DESTINO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#execução-das-operações-genéricas",
+          "codigo": [
+            "src/aplicacao/executor-operacoes-mesa.js",
+            "src/integracoes/mesa-operacoes-simulada.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
+              "cenario": "músico e dirigente sem concessão de canal são negados na master sem chamar a mesa"
+            },
+            {
+              "arquivo": "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
+              "cenario": "operador silencia e libera o canal no AUX e na master"
+            },
+            {
+              "arquivo": "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
+              "cenario": "desfazer recusa mesa alterada por fora e concessão revogada sem escrever"
             }
           ]
         }
@@ -3037,6 +3095,12 @@
           "data": "2026-12-09",
           "descricao": "O executor autoriza antes da leitura, revalida a intenção preparada e entrega à porta apenas o alvo, o mute e a revisão.",
           "ref": "test/aplicacao/executar-mute-envio.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Correção de segurança: nivel_envio_mesa e mute_envio_mesa com saida principal são recusados sem chamar a mesa. Antes da correção, o teste obtinha aplicado_simulado na master.",
+          "ref": "test/interfaces/cli-mesa-acl-e2e.test.js"
         }
       ],
       "limitacoes": [
@@ -3136,7 +3200,8 @@
       ],
       "spec": [
         "docs/especificacoes/interfaces/indice.md",
-        "docs/especificacoes/interfaces/cli/especificacao.md"
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/harness-interpretacao.md"
       ],
       "codigo": [
         "src/interfaces/dispatch-operacoes.js",
@@ -3149,7 +3214,8 @@
         "test/interfaces/cli-catalogo.test.js",
         "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
         "test/interfaces/cli-mesa-acl-e2e.test.js",
-        "test/harness/schema-catalogo-comum.test.js"
+        "test/harness/schema-catalogo-comum.test.js",
+        "test/integracoes/operacoes-genericas-mesa-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -3179,6 +3245,28 @@
             {
               "arquivo": "test/harness/schema-catalogo-comum.test.js",
               "cenario": "projeção do harness deriva os parâmetros do catálogo comum sem registro paralelo"
+            }
+          ]
+        },
+        {
+          "id": "GENERICAS-NO-CATALOGO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#execução-das-operações-genéricas",
+          "codigo": [
+            "src/aplicacao/catalogo-operacoes-mesa.js",
+            "src/aplicacao/composicao-operacoes-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
+              "cenario": "operador aumenta, diminui e define o nível no AUX e na master"
+            },
+            {
+              "arquivo": "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
+              "cenario": "desfazer restaura o último ajuste observado uma única vez"
+            },
+            {
+              "arquivo": "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
+              "cenario": "sem exatamente um entre variacao e valor o ajuste é recusado sem chamar a mesa"
             }
           ]
         }
@@ -3263,7 +3351,8 @@
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/interfaces/indice.md",
-        "docs/especificacoes/interfaces/cli/especificacao.md"
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/harness-interpretacao.md"
       ],
       "limitacoes": [
         "Em observar, código zero confirma encerramento; o JSON informa se cada campo foi observado",
@@ -3301,7 +3390,8 @@
         "test/interfaces/cli-voz-piloto-e2e.test.js",
         "test/scripts/validar-leitura-m1.test.js",
         "test/interfaces/cli-comissionamento-envio-e2e.test.js",
-        "test/interfaces/tui-executavel-e2e.test.js"
+        "test/interfaces/tui-executavel-e2e.test.js",
+        "test/integracoes/operacoes-genericas-mesa-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -3749,6 +3839,19 @@
             {
               "arquivo": "test/interfaces/cli-catalogo.test.js",
               "cenario": "erros de uso e operações de outra interface ficam fora do executor"
+            }
+          ]
+        },
+        {
+          "id": "CLI-SESSAO-DE-DESFAZER",
+          "secao": "docs/especificacoes/harness-interpretacao.md#execução-das-operações-genéricas",
+          "codigo": [
+            "src/interfaces/cli-leitura.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
+              "cenario": "desfazer restaura o último ajuste observado uma única vez"
             }
           ]
         }
@@ -4317,7 +4420,8 @@
       ],
       "testes": [
         "test/harness/executar-fila-simulada.test.js",
-        "test/integracoes/fila-executor-mesa-e2e.test.js"
+        "test/integracoes/fila-executor-mesa-e2e.test.js",
+        "test/integracoes/operacoes-genericas-mesa-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -4416,6 +4520,27 @@
             {
               "arquivo": "test/integracoes/fila-executor-mesa-e2e.test.js",
               "cenario": "AUX em modo matriz nega o destino sem mensagem para ele nem para os seguintes"
+            }
+          ]
+        },
+        {
+          "id": "FILA-OPERACOES-GENERICAS",
+          "secao": "docs/especificacoes/harness-interpretacao.md#execução-das-operações-genéricas",
+          "codigo": [
+            "src/aplicacao/composicao-fila-harness.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
+              "cenario": "a fila do harness despacha as operações genéricas com destino e canal referenciados"
+            },
+            {
+              "arquivo": "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
+              "cenario": "regra entre parâmetros violada na segunda ação não despacha a primeira"
+            },
+            {
+              "arquivo": "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
+              "cenario": "resposta com a master para quem não a tem termina em negado sem chamar a mesa"
             }
           ]
         }
@@ -7874,12 +7999,15 @@
       "codigo": [
         "src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js",
         "src/aplicacao/composicao-escolha-comando-jev.js",
-        "src/integracoes/adapters/jev-escolha-comando.js"
+        "src/integracoes/adapters/jev-escolha-comando.js",
+        "src/aplicacao/casos-de-uso/voz/guarda-frase.js"
       ],
       "testes": [
         "test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js",
         "test/aplicacao/composicao-escolha-comando-jev.test.js",
-        "test/interfaces/piloto-parakeet-simulado-e2e.test.js"
+        "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+        "test/aplicacao/casos-de-uso/voz/guarda-frase.test.js",
+        "test/interfaces/cli-voz-piloto-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -7933,6 +8061,36 @@
               "cenario": "silêncio, negação Jev, escolha ambígua, resposta inválida e ACL revogada não emitem escrita"
             }
           ]
+        },
+        {
+          "id": "GUARDA-LOCAL-DA-FRASE",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#guarda-local-da-frase",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/guarda-frase.js",
+            "src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/guarda-frase.test.js",
+              "cenario": "frase com um só pedido segue para o efeito"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/guarda-frase.test.js",
+              "cenario": "negação em qualquer posição, com ou sem acento e maiúsculas, vira dúvida"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/guarda-frase.test.js",
+              "cenario": "mais de uma ação ou de um alvo vira dúvida"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/guarda-frase.test.js",
+              "cenario": "a guarda converte o comando do provedor em dúvida com motivo e preserva as demais escolhas"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
+              "cenario": "comissionar-voz não conecta nem escreve quando a frase é negada ou composta e o Jev escolhe aumentar"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -7984,10 +8142,18 @@
           "data": "2026-12-12",
           "descricao": "O fluxo WebSocket loopback respeitou a escolha válida e recusou negação, dúvida, resposta inválida e permissão ausente ou revogada durante a interpretação sem emitir escrita.",
           "ref": "test/interfaces/piloto-parakeet-simulado-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/cli-voz-piloto-e2e.test.js",
+          "descricao": "Com o Jev simulado devolvendo aumentar_20 para uma frase negada e outra composta, o comissionamento de voz respondeu duvida com o motivo, sem conexão nem escrita na mesa simulada. A guarda não barrou as frases de comando do corpus fictício."
         }
       ],
       "limitacoes": [
-        "A composição usa jev-latest. A bateria da rota integrada com provedor real precisa de autorização e versão registrada (PU-04)."
+        "A composição usa jev-latest. A bateria da rota integrada com provedor real precisa de autorização e versão registrada (PU-04).",
+        "A guarda local lê negação só por não, nem, nunca e jamais, recusa frases legítimas com essas palavras ou com 'e' e não usa limiar de confidence.",
+        "A guarda local da frase é transitória e sai quando a voz migrar para o loop de interpretação (VOZ-LOOP-HARNESS)."
       ],
       "criterio_promocao": "Validar a bateria rotulada no Jev real com autorização (PU-04). Confirmar capacidade e escala no fluxo supervisionado de controle e registro (PU-01, PU-12)."
     },
@@ -9738,10 +9904,16 @@
           "data": "2026-12-23",
           "descricao": "Decisões do usuário: voz no loop do harness com operações genéricas, identidade pelo vínculo da entrada de áudio, escopo pela ACL e master exclusiva do operador de mesa",
           "ref": "docs/especificacoes/harness-interpretacao.md"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "E2: ajustar_nivel, definir_mute e desfazer_ajuste sobre a mesa Ui simulada e ACL semeada pelos perfis iniciais: AUX e master nas duas direções, destino e mensagens conferidos, recusas sem chamada à porta de mesa",
+          "ref": "test/integracoes/operacoes-genericas-mesa-e2e.test.js"
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
-      "proximo_passo": "Implementar em etapas, com transporte e mesa simulados. E1 laço genérico: src/harness/planejar-retorno-texto.js passa a tratar parametros por operação e src/integracoes/adapters/jev-retorno-texto.js os devolve; testes test/harness/planejar-acoes.test.js (novo) e test/interfaces/cli-retorno-texto-acl-e2e.test.js; aceite: texto com o mesmo comportamento, argumentos genéricos, fim, duvida, limite e repetição cobertos. E2 operações ajustar_nivel, definir_mute e desfazer_ajuste: src/aplicacao/catalogo-operacoes-mesa.js, executor-operacoes-mesa.js e src/harness/projetar-catalogo.js, com mesa simulada; testes em test/aplicacao e test/harness; aceite: exatamente um entre variacao e valor, permissão por destino, saida principal avaliada como canal, dirigente e músico negados na master sem escrita. E3 projeção pela ACL: novo módulo de composição em src/aplicacao e política de contexto em src/harness; testes com os perfis de src/aplicacao/perfis-iniciais.js sobre banco temporário; aceite: músico vê só o próprio AUX, operador vê auxiliares e master, nenhum rótulo ou ID não concedido sai. E4 adapter Jev genérico (depende de E1 a E3): novo src/integracoes/adapters/jev-interpretacao.js e porta de interpretação com catálogo, autorização de envio e registro de uso; testes com transporte falso; aceite: corpos conforme a tabela de perguntas, par não permitido e resposta inválida viram duvida ou recusa, uma tentativa por chamada. E5 voz ao lado do catálogo atual (depende de E4): composicao-teste-voz-piloto.js e testar-voz-piloto.js com seleção explícita do loop, ator pelo vínculo da via e ACL persistida; testes em loopback; aceite: ajuste e desfazer simulados, via sem vínculo sem chamada, padrão atual inalterado e comissionar-voz intocado. E6 sessão real (depois da visita): casos-de-uso/mesa/sessao-retorno.js aceita variação relativa e desfazer despachados pelo catálogo; testes de sessão e controle e2e; aceite: travas, cota e entrega incerta sem reenvio no caminho real. E7 virada (depois da visita, de E5, E6 e da bateria da PU-04): loop como padrão de testar-voz e comissionar-voz (um plano de uma ação +1), texto em ajustar_nivel, corpus test/fixtures/piloto-jev-corpus.json por operação e parâmetros, roteiro de docs/avaliacoes.md e remoção de escolher-comando-pessoa.js, composicao-escolha-comando-jev.js, jev-escolha-comando.js e da exposição harness de nivel_envio e mute_contribuicoes_mesa; aceite: nenhuma referência ao catálogo antigo e suíte verde. Decisões: PU-28 a PU-31, PU-04, PU-12, PU-19, PU-21 e PU-27.",
+      "proximo_passo": "E2 implementada em simulação; seguir com E1 e E3, com transporte e mesa simulados. E1 laço genérico: src/harness/planejar-retorno-texto.js passa a tratar parametros por operação e src/integracoes/adapters/jev-retorno-texto.js os devolve; testes test/harness/planejar-acoes.test.js (novo) e test/interfaces/cli-retorno-texto-acl-e2e.test.js; aceite: texto com o mesmo comportamento, argumentos genéricos, fim, duvida, limite e repetição cobertos. E2 operações ajustar_nivel, definir_mute e desfazer_ajuste: src/aplicacao/catalogo-operacoes-mesa.js, executor-operacoes-mesa.js e src/harness/projetar-catalogo.js, com mesa simulada; testes em test/aplicacao e test/harness; aceite: exatamente um entre variacao e valor, permissão por destino, saida principal avaliada como canal, dirigente e músico negados na master sem escrita. E3 projeção pela ACL: novo módulo de composição em src/aplicacao e política de contexto em src/harness; testes com os perfis de src/aplicacao/perfis-iniciais.js sobre banco temporário; aceite: músico vê só o próprio AUX, operador vê auxiliares e master, nenhum rótulo ou ID não concedido sai. E4 adapter Jev genérico (depende de E1 a E3): novo src/integracoes/adapters/jev-interpretacao.js e porta de interpretação com catálogo, autorização de envio e registro de uso; testes com transporte falso; aceite: corpos conforme a tabela de perguntas, par não permitido e resposta inválida viram duvida ou recusa, uma tentativa por chamada. E5 voz ao lado do catálogo atual (depende de E4): composicao-teste-voz-piloto.js e testar-voz-piloto.js com seleção explícita do loop, ator pelo vínculo da via e ACL persistida; testes em loopback; aceite: ajuste e desfazer simulados, via sem vínculo sem chamada, padrão atual inalterado e comissionar-voz intocado. E6 sessão real (depois da visita): casos-de-uso/mesa/sessao-retorno.js aceita variação relativa e desfazer despachados pelo catálogo; testes de sessão e controle e2e; aceite: travas, cota e entrega incerta sem reenvio no caminho real. E7 virada (depois da visita, de E5, E6 e da bateria da PU-04): loop como padrão de testar-voz e comissionar-voz (um plano de uma ação +1), texto em ajustar_nivel, corpus test/fixtures/piloto-jev-corpus.json por operação e parâmetros, roteiro de docs/avaliacoes.md e remoção de escolher-comando-pessoa.js, composicao-escolha-comando-jev.js, jev-escolha-comando.js e da exposição harness de nivel_envio e mute_contribuicoes_mesa; aceite: nenhuma referência ao catálogo antigo e suíte verde. Decisões: PU-28 a PU-31, PU-04, PU-12, PU-19, PU-21 e PU-27.",
       "pendencias_usuario": [
         "PU-04",
         "PU-12",
@@ -9752,6 +9924,17 @@
         "PU-29",
         "PU-30",
         "PU-31"
+      ],
+      "testes": [
+        "test/integracoes/operacoes-genericas-mesa-e2e.test.js"
+      ],
+      "limitacoes": [
+        "Somente a etapa E2; o nível permanece contrato até o loop e a voz terem código",
+        "Sem passo máximo, teto, cota nem passo padrão (PU-28 e PU-29)",
+        "A porta de mesa em pontos sobre o simulador existe só no teste; nenhum executável a compõe",
+        "Mute de AUX sem adapter: a porta de teste usa a fachada da biblioteca",
+        "O desfazer vive na memória do processo",
+        "O código da E2 é rastreado nas entregas donas dos arquivos: INTERFACE-DISPATCH, EXECUTOR-MUTE-ENVIO, HARNESS-FILA, MESA-FADER-ENVIO-SIMULADO e INTERFACE-CLI"
       ]
     }
   ],
@@ -9782,7 +9965,7 @@
       "id": "PU-04",
       "tipo": "decisao",
       "titulo": "Configurar Jev para uso real",
-      "descricao": "Autenticação Bearer e jev-1.14.0 já foram observados em duas chamadas reais via jev-latest. O usuário confirmou a retenção zero em 09/12/2026 e definiu R$ 25 por mês. Falta estabelecer controle do gasto recorrente da organização e autorizar a bateria rotulada de frases fictícias com teto por execução.",
+      "descricao": "Autenticação Bearer e jev-1.14.0 já foram observados em duas chamadas reais via jev-latest. O usuário confirmou a retenção zero em 09/12/2026 e definiu R$ 25 por mês. Falta estabelecer controle do gasto recorrente da organização e autorizar a bateria rotulada de frases fictícias com teto por execução. Evidência de 23/12/2026: 10 chamadas reais com frases fictícias no jev-1.14.0, custo medido de cerca de US$ 0,00003 por chamada (US$ 0,042 por milhão de tokens de entrada, saída grátis), sem API de uso, só o painel; o controle é por crédito pré-pago, sem recarga automática. Na mesma data o usuário confirmou que o Jev está liberado, que a chave fica nesta máquina e que o limite é de R$ 25 por mês. Falta o usuário confirmar a recarga automática desligada.",
       "estado": "aberta"
     },
     {
@@ -9941,7 +10124,7 @@
       "titulo": "Adapter único de cadastro da CLI",
       "descricao": "Definir o repositório operacional dos cadastros e da ACL da CLI.",
       "estado": "resolvida",
-      "resolucao": "Em 13/12/2026, o usuário escolheu um único adapter sobre o JSON atual da instalação para todos os cadastros da CLI e a ACL."
+      "resolucao": "Em 13/12/2026, o usuário escolheu um único adapter sobre o JSON atual da instalação para todos os cadastros da CLI e a ACL. Nota: Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa."
     },
     {
       "id": "PU-26",

@@ -118,7 +118,7 @@ test('principal exige a mesma concessão no lote e nos caminhos singulares', asy
     estado: 'negado', resultados: [{ saida: 'principal', estado: 'negado' }],
   }]);
   const legado = await c.cli('mesa', 'envio', 'mute', ...opcoesCanal, '--saida', 'principal', '--mute', 'true', '--json');
-  assert.deepEqual([legado.codigo, JSON.parse(legado.stdout)], [1, { estado: 'negado' }]);
+  assert.deepEqual([legado.codigo, JSON.parse(legado.stdout)], [1, { estado: 'negado', motivo: 'master_fora_do_envio' }]);
   assert.equal(c.mesa.consultarParaTeste(canal).revisao, '1');
 });
 
@@ -217,4 +217,25 @@ test('topologia não resolvida, vínculo estéreo ou envio em modo matriz negam 
   assert.equal(c.mesa.consultarParaTeste(envio).revisao, '1');
   c.mesa.alterarTopologiaParaTeste(envio, { modo_matriz: false });
   assert.equal((await c.cli('mesa', 'envio', 'nivel', ...opcoesEnvio, '--nivel', '-5', '--unidade', 'db')).codigo, 0);
+});
+
+test('operações de envio recusam a master sem chamar a mesa, mesmo com concessão de envio sobre ela', async (t) => {
+  const deEnvio = ['mute_envio_mesa', 'nivel_envio_mesa']
+    .map((permissao) => ({ papel: 'papel-op', permissao, contexto: 'ev-1', escopo: canal }));
+  const c = preparar(t, { conceder: [...regras, ...deEnvio] });
+  const chamadas = [];
+  for (const metodo of ['observar', 'aplicarMute', 'aplicarNivel']) {
+    const original = c.mesa[metodo];
+    c.mesa[metodo] = (pedido) => { chamadas.push(metodo); return original(pedido); };
+  }
+  const opcoes = [...opcoesCanal, '--saida', 'principal'];
+  for (const argv of [
+    ['mesa', 'envio', 'nivel', ...opcoes, '--nivel', '-6', '--unidade', 'db'],
+    ['mesa', 'envio', 'mute', ...opcoes, '--mute', 'true'],
+  ]) {
+    const r = await c.cli(...argv, '--json');
+    assert.deepEqual([r.codigo, JSON.parse(r.stdout)], [1, { estado: 'negado', motivo: 'master_fora_do_envio' }]);
+  }
+  assert.deepEqual(chamadas, []);
+  assert.deepEqual(c.mesa.consultarParaTeste(canal), { mute: false, nivel: { valor: 0, unidade: 'db' }, revisao: '1' });
 });

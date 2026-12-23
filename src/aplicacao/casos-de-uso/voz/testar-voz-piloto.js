@@ -41,9 +41,9 @@ export async function executarTesteVozPiloto({
     aoConcluirEtapa?.("transcricao", { estado, motivo });
     const origem = { canal_microfone, canal_usb, aux_retorno };
     if (estado !== "transcrito") return { estado, ...(motivo && { motivo }), origem };
-    const { comando, estado: estadoEscolha } = await escolherComando({ config, pessoa, texto, autorizarJev, prazoMs, sinal });
-    aoConcluirEtapa?.("interpretacao", { estado: estadoEscolha, comando });
-    if (!comando) return { estado: estadoEscolha, origem };
+    const { comando, estado: estadoEscolha, motivo: motivoEscolha } = await escolherComando({ config, pessoa, texto, autorizarJev, prazoMs, sinal });
+    aoConcluirEtapa?.("interpretacao", { estado: estadoEscolha, motivo: motivoEscolha, comando });
+    if (!comando) return { estado: estadoEscolha, ...(motivoEscolha && { motivo: motivoEscolha }), origem };
 
     const resultado = await executar(comando, sinal, pedidoId);
     aoConcluirEtapa?.("execucao", resultado);
