@@ -1,6 +1,6 @@
 {
   "formato": "soundcraft.estado.v1",
-  "atualizado_em": "2026-12-22",
+  "atualizado_em": "2026-12-23",
   "limite_em_andamento": 3,
   "marcos": [
     {
@@ -624,6 +624,83 @@
       "pendencias_usuario": [
         "PU-01",
         "PU-20"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "MUTE-CANAL-SETTER-EXPLICITO",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#mapeamento-experimental-isolado-de-mute-de-canal",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-mute.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-mute.test.js",
+              "cenario": "mapeia mute explícito para master.input(n).setMute e não declara envio confirmado"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-mute.test.js",
+              "cenario": "aceita desmute booleano explícito sem usar toggle"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-mute.test.js",
+              "cenario": "recusa entrada inválida sem chamar resolver ou facade"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-mute.test.js",
+              "cenario": "recusa canal sem resolução positiva e não seleciona índice por conta própria"
+            }
+          ]
+        },
+        {
+          "id": "MUTE-CANAL-REVALIDACAO",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#mapeamento-experimental-isolado-de-mute-de-canal",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-mute.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-mute.test.js",
+              "cenario": "não chama biblioteca quando conexão está indisponível"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-mute.test.js",
+              "cenario": "revalida após resolver e não obtém controle se conexão caiu"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-mute.test.js",
+              "cenario": "revalida antes do setter e não invoca biblioteca se conexão caiu após obter controle"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-mute.test.js",
+              "cenario": "setter ausente é recusado antes da invocação"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-mute.test.js",
+              "cenario": "exceção do setter fica como resultado desconhecido"
+            }
+          ]
+        },
+        {
+          "id": "MUTE-CANAL-FILA-INTERROMPIDA",
+          "secao": "docs/especificacoes/integracoes/porta-mesa.md#ciclo-de-vida-resultados-e-falhas",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-mute.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-fila-e2e.test.js",
+              "cenario": "resultado desconhecido do adapter interrompe o lote após a primeira ação"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-fila-e2e.test.js",
+              "cenario": "recusa antecipada de conexão interrompe fila sem invocar setter"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-fila-e2e.test.js",
+              "cenario": "ACL fake negada impede até a chamada do adapter"
+            }
+          ]
+        }
       ]
     },
     {
@@ -1248,6 +1325,13 @@
           "data": "2026-12-20",
           "descricao": "Os cenários sintéticos verificam a atualização posterior, a filtragem de conteúdo fora do recorte, a exclusão de payload binário e de medidores, a recusa de traço adulterado, a preservação de arquivo existente e a ausência de aplicação de escrita no modo de reprodução.",
           "ref": "test/scripts/capturar-mesa-ui.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-22",
+          "descricao": "Após o merge da captura sanitizada e do replay da Ui24R, os testes do simulador, do traço e do capturador passaram na matriz Node e Python em Windows e Ubuntu.",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51215018243/attempts/1",
+          "revisao": "5820ea1d878b6af5d1d94a37a7886dfe1caed4c6"
         }
       ],
       "limitacoes": [
@@ -1257,8 +1341,8 @@
         "O e2e de controle precisa de eco ao emissor para observar o ajuste; a ausência de eco da mesa real não foi capturada",
         "A sessão observada não recebeu atualização posterior no escopo. A prova de atualização após a abertura é sintética. O CI registrado cobre o simulador por estado na revisão anterior."
       ],
-      "criterio_promocao": "Validar a revisão da captura sanitizada e do replay em CI Windows/Linux. Confirmar eco ao emissor em sessão física separada e autorizada.",
-      "proximo_passo": "Verificar esta revisão em CI. Se o ensaio de eco avançar, combinar alvo e valores com o operador e verificar a restauração observada.",
+      "criterio_promocao": "Confirmar o eco ao emissor em sessão física separada e autorizada.",
+      "proximo_passo": "Confirmar o eco ao emissor em sessão física separada e autorizada, com alvo e valores combinados e restauração observada (PU-01, PU-19).",
       "rastreabilidade": [
         {
           "id": "DUMP-E-RECONEXAO",
@@ -1302,6 +1386,10 @@
             }
           ]
         }
+      ],
+      "pendencias_usuario": [
+        "PU-01",
+        "PU-19"
       ]
     },
     {
@@ -2395,7 +2483,7 @@
       "id": "EVENTO-REVISAO-DURAVEL",
       "titulo": "Revisão durável do agregado de evento",
       "area": "persistencia",
-      "nivel": "contrato",
+      "nivel": "simulado",
       "andamento": "pausado",
       "depende_de": [
         "PERSIST-EVENTOS"
@@ -2403,22 +2491,56 @@
       "spec": [
         "docs/especificacoes/dominio/eventos/evento.md"
       ],
+      "codigo": [
+        "src/dominio/eventos/revisao-evento.js"
+      ],
+      "testes": [
+        "test/integracoes/revisao-evento-sqlite.test.js",
+        "test/harness/retrato-evento-persistido.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "TOKEN-DURAVEL-DO-EVENTO",
+          "secao": "docs/especificacoes/dominio/eventos/evento.md#token-de-revisão-durável",
+          "codigo": [
+            "src/dominio/eventos/revisao-evento.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/retrato-evento-persistido.test.js",
+              "cenario": "retrato persistido carrega os tokens do evento e da ACL só no escopo autorizado"
+            },
+            {
+              "arquivo": "test/harness/retrato-evento-persistido.test.js",
+              "cenario": "alteração do evento depois do retrato recusa com conflito e sem despacho"
+            },
+            {
+              "arquivo": "test/harness/retrato-evento-persistido.test.js",
+              "cenario": "evento recriado com o mesmo ID não reaproveita o token do retrato"
+            }
+          ]
+        }
+      ],
       "evidencias": [
         {
           "tipo": "teste_local",
           "data": "2026-12-02",
           "descricao": "Schema v2 com tabela de revisão (encarnação e contador) mantida por triggers; testes em SQLite em memória e arquivos temporários. Código nos arquivos de PERSIST-EVENTOS e BANCO-LOCAL-ARQUIVO.",
           "ref": "test/integracoes/revisao-evento-sqlite.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-22",
+          "descricao": "Token textual do evento sobre SQLite v2 em arquivo temporário: integrado ao retrato, muda após alteração ou recriação do evento e bloqueia o despacho simulado",
+          "ref": "test/harness/retrato-evento-persistido.test.js"
         }
       ],
       "limitacoes": [
         "Não cria transação com ACL ou mesa; restauração de backup e exclusão externa não cobertas",
-        "O código reside em arquivos de PERSIST-EVENTOS e BANCO-LOCAL-ARQUIVO (um caminho de codigo só pertence a uma entrega); por isso o nível simulado não é registrado aqui apesar dos testes"
+        "Schema, triggers e leitura conjunta residem em arquivos de PERSIST-EVENTOS e BANCO-LOCAL-ARQUIVO; esta entrega registra apenas o token"
       ],
-      "proximo_passo": "Usar a leitura conjunta de evento e revisão já implementada no SQLite v2 para integrar o token ao HARNESS-RETRATO",
-      "testes": [
-        "test/integracoes/revisao-evento-sqlite.test.js"
-      ]
+      "criterio_promocao": "CI verde em Windows e Linux no commit que contém o token, registrado como evidência ci",
+      "proximo_passo": "Conferir o CI do commit e registrar a evidência"
     },
     {
       "id": "CADASTRO-PESSOAS-EQUIPES",
@@ -2860,7 +2982,8 @@
         "test/integracoes/interface-harness-e2e.test.js",
         "test/interfaces/cli-catalogo.test.js",
         "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
-        "test/interfaces/cli-mesa-acl-e2e.test.js"
+        "test/interfaces/cli-mesa-acl-e2e.test.js",
+        "test/harness/schema-catalogo-comum.test.js"
       ],
       "rastreabilidade": [
         {
@@ -2873,6 +2996,23 @@
             {
               "arquivo": "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
               "cenario": "retorno tipado e por texto despacham o mesmo ID e parâmetros pelo registro de produção"
+            }
+          ]
+        },
+        {
+          "id": "EXPOSICAO-HARNESS-DO-MUTE",
+          "secao": "docs/especificacoes/interfaces/indice.md#critério-de-aceite-da-integração-com-o-catálogo",
+          "codigo": [
+            "src/aplicacao/catalogo-operacoes-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-acl-e2e.test.js",
+              "cenario": "CLI e fachada do harness usam o mesmo mute por saídas e conservam os demais destinos"
+            },
+            {
+              "arquivo": "test/harness/schema-catalogo-comum.test.js",
+              "cenario": "projeção do harness deriva os parâmetros do catálogo comum sem registro paralelo"
             }
           ]
         }
@@ -3764,7 +3904,7 @@
       "id": "HARNESS-PREFLIGHT",
       "titulo": "Preflight e resolução de referências de lote",
       "area": "harness",
-      "nivel": "ci",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "DOMINIO-ENVIO"
@@ -3776,14 +3916,19 @@
         "src/harness/preflight-lote-proposto.js",
         "src/harness/criar-plano-acoes.js",
         "src/harness/resolver-referencias-acoes.js",
-        "src/harness/resolver-referencia-contexto.js"
+        "src/harness/resolver-referencia-contexto.js",
+        "src/harness/schema-parametro.js",
+        "src/harness/projetar-catalogo.js"
       ],
       "testes": [
         "test/harness/preflight-lote-proposto.test.js",
         "test/harness/criar-plano-acoes.test.js",
         "test/harness/resolver-referencias-acoes.test.js",
         "test/harness/resolver-referencia-contexto.test.js",
-        "test/integracoes/preflight-fila-e2e.test.js"
+        "test/integracoes/preflight-fila-e2e.test.js",
+        "test/harness/schema-catalogo-comum.test.js",
+        "test/integracoes/interface-harness-e2e.test.js",
+        "test/integracoes/lote-fader-mute-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -3796,20 +3941,90 @@
           "tipo": "teste_local",
           "data": "2026-11-29",
           "descricao": "Referência ambígua ou parâmetro inválido na segunda ação impede qualquer efeito; null aceito em escalares com nulo_permitido"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-22",
+          "descricao": "Schemas derivados do catálogo comum; lista de texto, objeto e lista de objetos aceitos ou recusados no preflight sem despacho na recusa"
         }
       ],
       "limitacoes": [
         "Preflight não autoriza; referências e compostos nulos bloqueados",
-        "Identidade canônica e vínculo referência/escopo pendentes"
+        "Identidade canônica e vínculo referência/escopo pendentes",
+        "Objetos e listas de objetos exercitados só com registro fictício; nenhuma operação do catálogo os declara",
+        "A CLI aceita somente listas de texto e não expõe objeto",
+        "Cobertura de objetos e listas aguarda CI em Windows e Linux"
       ],
-      "criterio_promocao": "ser avaliado com cenários repetíveis (HARNESS-AVALIACAO) e consumido pelo fluxo de M3",
-      "proximo_passo": "Definir a fonte autorada dos schemas de parâmetros"
+      "criterio_promocao": "CI em Windows e Linux no commit desta mudança; avaliação com cenários repetíveis (HARNESS-AVALIACAO) e consumo pelo fluxo de M3",
+      "proximo_passo": "Executar o CI e avaliar o preflight nos cenários de HARNESS-AVALIACAO",
+      "rastreabilidade": [
+        {
+          "id": "SCHEMA-DERIVADO-DO-CATALOGO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#fonte-dos-schemas-de-parâmetros",
+          "codigo": [
+            "src/harness/projetar-catalogo.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/schema-catalogo-comum.test.js",
+              "cenario": "projeção do harness deriva os parâmetros do catálogo comum sem registro paralelo"
+            },
+            {
+              "arquivo": "test/harness/schema-catalogo-comum.test.js",
+              "cenario": "retorno por texto usa o contrato de nível do catálogo do piloto e recusa operação fora dele"
+            },
+            {
+              "arquivo": "test/harness/schema-catalogo-comum.test.js",
+              "cenario": "declaração do catálogo que o harness não representa é recusada na projeção"
+            }
+          ]
+        },
+        {
+          "id": "PREFLIGHT-OBJETOS-E-LISTAS",
+          "secao": "docs/especificacoes/harness-interpretacao.md#preflight-local-do-lote-proposto",
+          "codigo": [
+            "src/harness/preflight-lote-proposto.js",
+            "src/harness/schema-parametro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/schema-catalogo-comum.test.js",
+              "cenario": "lista de texto do mute por contribuição é aceita e despachada com os mesmos parâmetros"
+            },
+            {
+              "arquivo": "test/harness/schema-catalogo-comum.test.js",
+              "cenario": "lista, campo ou tipo inválido no mute por contribuição recusa o lote sem despacho"
+            },
+            {
+              "arquivo": "test/harness/schema-catalogo-comum.test.js",
+              "cenario": "objeto e lista de objetos derivados do registro são aceitos quando cumprem o contrato"
+            },
+            {
+              "arquivo": "test/harness/schema-catalogo-comum.test.js",
+              "cenario": "objeto ou item fora do contrato recusa o lote com caminho determinístico e sem despacho"
+            }
+          ]
+        },
+        {
+          "id": "OPERACAO-FORA-DO-CATALOGO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#preflight-local-do-lote-proposto",
+          "codigo": [
+            "src/harness/preflight-lote-proposto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/schema-catalogo-comum.test.js",
+              "cenario": "operação fora do catálogo projetado é recusada sem despacho"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "HARNESS-SEMANTICA",
       "titulo": "Validação semântica de lote e envelope",
       "area": "harness",
-      "nivel": "ci",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "HARNESS-PREFLIGHT"
@@ -3823,7 +4038,8 @@
       ],
       "testes": [
         "test/harness/validar-semantica-lote.test.js",
-        "test/harness/validar-envelope-resposta.test.js"
+        "test/harness/validar-envelope-resposta.test.js",
+        "test/harness/schema-catalogo-comum.test.js"
       ],
       "evidencias": [
         {
@@ -3831,13 +4047,57 @@
           "data": "2026-11-29",
           "descricao": "CI em Windows e Linux (suíte completa) no commit 6a5f8a7",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-22",
+          "descricao": "Validação semântica confere objetos e listas contra o schema derivado e recusa schema ausente ou fora do subconjunto"
         }
       ],
       "limitacoes": [
-        "Cobre enums e limites escalares; objetos e listas incompletos; aceita preflight forjado"
+        "Enum em referência fica incompleto",
+        "Aceita preflight forjado: revalida valores, mas não a origem, o retrato nem as referências",
+        "Subconjunto fechado de JSON Schema; não valida os envelopes do harness",
+        "Cobertura de objetos e listas aguarda CI em Windows e Linux"
       ],
-      "criterio_promocao": "cobrir objetos e listas com a fonte de schema decidida e ser avaliado em HARNESS-AVALIACAO",
-      "proximo_passo": "Decidir como incorporar ou derivar o schema (JSON Schema ou contrato v1)"
+      "criterio_promocao": "CI em Windows e Linux no commit desta mudança e avaliação em HARNESS-AVALIACAO",
+      "proximo_passo": "Executar o CI e avaliar a validação semântica em HARNESS-AVALIACAO",
+      "rastreabilidade": [
+        {
+          "id": "SEMANTICA-OBJETOS-E-LISTAS",
+          "secao": "docs/especificacoes/harness-interpretacao.md#validação-semântica-restrita-após-o-preflight-estrutural",
+          "codigo": [
+            "src/harness/validar-semantica-lote.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/validar-semantica-lote.test.js",
+              "cenario": "objetos e listas são validados pelo schema declarado"
+            },
+            {
+              "arquivo": "test/harness/validar-semantica-lote.test.js",
+              "cenario": "objeto não é declarado validado se schema estiver ausente ou malformado"
+            },
+            {
+              "arquivo": "test/harness/schema-catalogo-comum.test.js",
+              "cenario": "schema ausente ou fora do subconjunto fechado invalida o catálogo no preflight e na semântica"
+            }
+          ]
+        },
+        {
+          "id": "PARAMETRO-OBRIGATORIO-NA-SEMANTICA",
+          "secao": "docs/especificacoes/harness-interpretacao.md#validação-semântica-restrita-após-o-preflight-estrutural",
+          "codigo": [
+            "src/harness/validar-semantica-lote.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/validar-semantica-lote.test.js",
+              "cenario": "parâmetro obrigatório ausente em preflight forjado é recusado"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "HARNESS-FILA",
@@ -3883,7 +4143,7 @@
       "id": "HARNESS-RETRATO",
       "titulo": "Retrato parcial autorizado do evento",
       "area": "harness",
-      "nivel": "ci",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "PERSIST-EVENTOS",
@@ -3894,10 +4154,63 @@
         "docs/especificacoes/harness-interpretacao.md"
       ],
       "codigo": [
-        "src/harness/retrato-evento.js"
+        "src/harness/retrato-evento.js",
+        "src/aplicacao/composicao-retrato-evento.js"
       ],
       "testes": [
-        "test/harness/retrato-evento.test.js"
+        "test/harness/retrato-evento.test.js",
+        "test/harness/retrato-evento-persistido.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "RETRATO-COM-REVISOES-PERSISTIDAS",
+          "secao": "docs/especificacoes/harness-interpretacao.md#revalidação-do-retrato-de-evento",
+          "codigo": [
+            "src/harness/retrato-evento.js",
+            "src/aplicacao/composicao-retrato-evento.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/retrato-evento-persistido.test.js",
+              "cenario": "retrato persistido carrega os tokens do evento e da ACL só no escopo autorizado"
+            }
+          ]
+        },
+        {
+          "id": "RECUSA-RETRATO-DESATUALIZADO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#revalidação-do-retrato-de-evento",
+          "codigo": [
+            "src/harness/retrato-evento.js",
+            "src/aplicacao/composicao-retrato-evento.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/retrato-evento-persistido.test.js",
+              "cenario": "alteração do evento depois do retrato recusa com conflito e sem despacho"
+            },
+            {
+              "arquivo": "test/harness/retrato-evento-persistido.test.js",
+              "cenario": "concessão nova na ACL recusa o retrato com conflito e sem despacho"
+            },
+            {
+              "arquivo": "test/harness/retrato-evento-persistido.test.js",
+              "cenario": "revogação na ACL recusa o retrato como negado e sem despacho"
+            }
+          ]
+        },
+        {
+          "id": "POLITICA-DE-CONTEXTO-PU-03",
+          "secao": "docs/especificacoes/harness-interpretacao.md#política-de-contexto-do-retrato",
+          "codigo": [
+            "src/harness/retrato-evento.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/retrato-evento-persistido.test.js",
+              "cenario": "política de contexto exige autorização do pedido e retira campos não compartilháveis"
+            }
+          ]
+        }
       ],
       "evidencias": [
         {
@@ -3910,13 +4223,21 @@
           "tipo": "teste_local",
           "data": "2026-11-29",
           "descricao": "Referência do evento com proveniência e revisões injetadas; participantes e equipamentos não saem"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-22",
+          "descricao": "Retrato com revisões persistidas do evento e da ACL em SQLite temporário: escopo autorizado, recusa após alteração ou revogação sem despacho simulado e projeção pela política da PU-03",
+          "ref": "test/harness/retrato-evento-persistido.test.js"
         }
       ],
       "limitacoes": [
-        "Sempre parcial, sem catálogo nem dados de mesa; revisões da fonte e da ACL são fixtures"
+        "Sempre parcial, só a referência do evento, sem catálogo nem dados de mesa; nomes e IP são exercitados com atributos de fixture",
+        "Nenhuma interface usa a composição; autorização de envio é função injetada, sem registro nem revogação persistidos, e nada é enviado ao Jev",
+        "Evento e ACL não são lidos numa transação comum; a evidência de CI de 2026-11-29 não cobre as revisões persistidas nem a política"
       ],
-      "criterio_promocao": "Usar revisões reais de EVENTO-REVISAO-DURAVEL e da ACL e testar a projeção no escopo autorizado",
-      "proximo_passo": "Ligar as revisões persistidas do evento e da ACL, verificar recusa após alteração e aplicar a política de contexto em simulação"
+      "criterio_promocao": "CI verde em Windows e Linux no commit que liga as revisões persistidas, registrado como evidência ci",
+      "proximo_passo": "Conferir o CI do commit e registrar a evidência"
     },
     {
       "id": "LLM-PORTA",
@@ -4153,7 +4474,7 @@
       "id": "JEV-RETORNO-EXPERIMENTAL",
       "titulo": "Ensaio de texto com Jev e retorno simulado",
       "area": "harness",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "JEV-TRANSPORTE",
@@ -4176,19 +4497,26 @@
           "data": "2026-12-07",
           "descricao": "A entrada da CLI usou o adapter Jev com fetch simulado. O peer local recebeu uma escrita de 55 para cada pedido autorizado com nível inicial 50. Sem nova leitura, a escrita retornou resultado desconhecido. Comentário, frase incompatível, Choice inválida, falha do Jev e travas de nível deixaram o peer sem escritas.",
           "ref": "test/interfaces/cli-jev-retorno-e2e.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-22",
+          "descricao": "Os testes do executável Jev experimental cobrem ajuda pelo catálogo, validação de argumentos, recusa de intenção incompatível, falha antes de conectar e as travas de teto, passo e nova leitura antes de escrita, e passaram na matriz Node e Python em Windows e Ubuntu.",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1",
+          "revisao": "b65ca00b6bd5aee84c0f2d0178fa8534e259735a"
         }
       ],
       "limitacoes": [
         "A verificação local reconhece somente a frase de ajuste para 55 documentada no experimento."
       ],
-      "criterio_promocao": "Passar no CI em Windows e Linux com o executável, fetch simulado e WebSocket local. Antes de ampliar as frases, verificar falsos positivos e cobertura de intenções em uma avaliação repetível.",
-      "proximo_passo": "Rodar as verificações da fatia no CI e definir o protocolo do ensaio com transcrição local e uma fonte."
+      "criterio_promocao": "Definir o protocolo do ensaio com transcrição local e uma fonte; antes de ampliar as frases, verificar falsos positivos e cobertura de intenções em uma avaliação repetível.",
+      "proximo_passo": "Definir o protocolo do ensaio com transcrição local e uma fonte."
     },
     {
       "id": "RETORNO-TEXTO-ACL",
       "titulo": "Ajuste de retorno por texto com concessões",
       "area": "harness",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "ACL-CONCESSOES",
@@ -4212,7 +4540,8 @@
         "src/integracoes/adapters/jev-retorno-texto.js"
       ],
       "testes": [
-        "test/interfaces/cli-retorno-texto-acl-e2e.test.js"
+        "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
+        "test/harness/schema-catalogo-comum.test.js"
       ],
       "rastreabilidade": [
         {
@@ -4231,6 +4560,19 @@
             {
               "arquivo": "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
               "cenario": "loop revalida a ACL antes da segunda escrita e conserva o primeiro efeito"
+            }
+          ]
+        },
+        {
+          "id": "CONTRATO-DE-NIVEL-DERIVADO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#fonte-dos-schemas-de-parâmetros",
+          "codigo": [
+            "src/harness/retorno-texto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/schema-catalogo-comum.test.js",
+              "cenario": "retorno por texto usa o contrato de nível do catálogo do piloto e recusa operação fora dele"
             }
           ]
         }
@@ -4253,13 +4595,20 @@
           "data": "2026-12-08",
           "descricao": "Retorno ajustar e retorno interpretar usaram o mesmo caso de uso no AUX da sessão. O segundo pedido para o nível já observado não emitiu nova escrita. Revogar a concessão bloqueou as duas entradas antes de conectar à mesa.",
           "ref": "test/interfaces/cli-retorno-texto-acl-e2e.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-22",
+          "descricao": "Os testes ponta a ponta do retorno por texto cobrem o despacho do mesmo ID e parâmetros pelo registro de produção, a recusa de identidade, alvo e valor antes de conectar à mesa, a reavaliação da concessão e o resultado desconhecido após queda na escrita, e passaram na matriz Node e Python em Windows e Ubuntu.",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1",
+          "revisao": "b65ca00b6bd5aee84c0f2d0178fa8534e259735a"
         }
       ],
       "limitacoes": [
         "Sessão local supervisionada com arquivo de concessões e configuração do piloto. O modo singular aceita um ajuste absoluto com rótulos aprovados. O loop de duas ações usa exclusivamente HTTP e mesa em loopback."
       ],
-      "criterio_promocao": "CI verde no Windows e no Linux com a composição ponta a ponta e o teste de queda pelo executável",
-      "proximo_passo": "Registrar o CI e revisar a projeção para um ensaio autorizado (PU-04)",
+      "criterio_promocao": "Ensaio autorizado com o Jev (PU-04).",
+      "proximo_passo": "Revisar a projeção para um ensaio autorizado (PU-04).",
       "pendencias_usuario": [
         "PU-04"
       ]
@@ -4268,7 +4617,7 @@
       "id": "JEV-CHOICE-ACOES",
       "titulo": "Loop de interpretação com Jev Choice",
       "area": "harness",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "JEV-TRANSPORTE",
@@ -4315,13 +4664,20 @@
           "data": "2026-12-08",
           "descricao": "Uma operação de teste com o contrato de fonte e nível foi publicada em um registro. Apareceu nas escolhas do Jev simulado e executou pelo mesmo ID publicado na CLI.",
           "ref": "test/interfaces/cli-retorno-texto-acl-e2e.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-22",
+          "descricao": "Os testes do loop de ajustes pelo executável cobrem o uso de Choice por etapa, a aplicação de dois ajustes em ordem, o descarte do plano diante de dúvida ou revogação, a parada na primeira recusa da mesa e a revalidação da ACL antes da segunda escrita, e passaram na matriz Node e Python em Windows e Ubuntu.",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1",
+          "revisao": "b65ca00b6bd5aee84c0f2d0178fa8534e259735a"
         }
       ],
       "limitacoes": [
         "O ensaio usa até dois ajustes absolutos. A seleção de conjunto exige suporte a Noul. O envio externo depende da projeção autorizada e do controle de gasto na conta."
       ],
-      "criterio_promocao": "CI verde no Windows e no Linux com o ensaio do loop pelo executável, verificando as cinco requisições, a ordem e as recusas sem reenvio.",
-      "proximo_passo": "Registrar o CI e ampliar o ensaio de uma frase para um corpus fictício rotulado, incluindo ambiguidades, omissões e calibração de confiança, em execução Jev autorizada (PU-04).",
+      "criterio_promocao": "Ensaio autorizado com o Jev (PU-04).",
+      "proximo_passo": "Ampliar o ensaio de uma frase para um corpus fictício rotulado, incluindo ambiguidades, omissões e calibração de confiança, em execução Jev autorizada (PU-04).",
       "pendencias_usuario": [
         "PU-04"
       ]
@@ -4593,17 +4949,270 @@
       "id": "CAPTURA-AUDIO",
       "titulo": "Captura de áudio",
       "area": "voz",
-      "nivel": "proposto",
+      "nivel": "simulado",
       "andamento": "proximo",
       "spec": [
         "docs/especificacoes/integracoes/capturador-audio.md",
         "docs/especificacoes/dominio/voz/entrada-audio.md",
         "docs/especificacoes/dominio/voz/canal-captura.md"
       ],
-      "proximo_passo": "Detalhar o contrato de dispositivo, canais e encerramento",
+      "proximo_passo": "Compor o backend contínuo com o consumidor de voz, informando o Python por SOUNDCRAFT_PYTHON_CAPTURA ou SOUNDCRAFT_PYTHON, e, com autorização, abrir um dispositivo real para conferir descoberta, separação das vias, desconexão e encerramento.",
       "pendencias_usuario": [
         "PU-02"
-      ]
+      ],
+      "codigo": [
+        "src/integracoes/captura-porta.js",
+        "src/integracoes/adapters/captura-continua-sounddevice.js",
+        "scripts/captura-continua.py"
+      ],
+      "testes": [
+        "test/integracoes/captura-porta.test.js",
+        "test/integracoes/adapters/captura-continua-sounddevice.test.js",
+        "test/integracoes/test_captura_continua.py"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "CAPTURA-PORTA-RECUSAS",
+          "secao": "docs/especificacoes/integracoes/capturador-audio.md#porta-comum-de-captura",
+          "codigo": [
+            "src/integracoes/captura-porta.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/captura-porta.test.js",
+              "cenario": "descoberta distingue lista vazia, falta de suporte, resposta inválida e erro do backend"
+            },
+            {
+              "arquivo": "test/integracoes/captura-porta.test.js",
+              "cenario": "configuração inválida é recusada antes da descoberta e da abertura"
+            },
+            {
+              "arquivo": "test/integracoes/captura-porta.test.js",
+              "cenario": "entrada, via ou taxa que a descoberta não confirma é recusada sem substituto"
+            },
+            {
+              "arquivo": "test/integracoes/captura-porta.test.js",
+              "cenario": "segunda captura simultânea é recusada sem abrir outro fluxo"
+            },
+            {
+              "arquivo": "test/integracoes/captura-porta.test.js",
+              "cenario": "falha de abertura ou formato divergente não entrega áudio e libera o fluxo aberto"
+            }
+          ]
+        },
+        {
+          "id": "CAPTURA-PORTA-ENTREGA",
+          "secao": "docs/especificacoes/integracoes/capturador-audio.md#porta-comum-de-captura",
+          "codigo": [
+            "src/integracoes/captura-porta.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/captura-porta.test.js",
+              "cenario": "duas vias simultâneas chegam separadas, na ordem pedida e em cópias próprias"
+            },
+            {
+              "arquivo": "test/integracoes/captura-porta.test.js",
+              "cenario": "perda, salto, bloco incompleto e desconexão interrompem, liberam uma vez e descartam o tardio"
+            },
+            {
+              "arquivo": "test/integracoes/captura-porta.test.js",
+              "cenario": "falha do consumidor interrompe a captura, inclusive quando é uma promessa rejeitada"
+            }
+          ]
+        },
+        {
+          "id": "CAPTURA-PORTA-ENCERRAMENTO",
+          "secao": "docs/especificacoes/integracoes/capturador-audio.md#porta-comum-de-captura",
+          "codigo": [
+            "src/integracoes/captura-porta.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/captura-porta.test.js",
+              "cenario": "encerramento é idempotente, descarta vias restantes e não afeta a execução seguinte"
+            },
+            {
+              "arquivo": "test/integracoes/captura-porta.test.js",
+              "cenario": "cancelamento antes, durante a abertura e durante a captura não deixa fluxo nem ouvinte"
+            },
+            {
+              "arquivo": "test/integracoes/captura-porta.test.js",
+              "cenario": "recusa, falha e encerramento removem o ouvinte do sinal externo"
+            },
+            {
+              "arquivo": "test/integracoes/captura-porta.test.js",
+              "cenario": "falha ao liberar o fluxo fica observável no encerramento"
+            }
+          ]
+        },
+        {
+          "id": "CAPTURA-BACKEND-ENTREGA",
+          "secao": "docs/especificacoes/integracoes/capturador-audio.md#backend-contínuo-sobre-sounddevice",
+          "codigo": [
+            "src/integracoes/adapters/captura-continua-sounddevice.js",
+            "scripts/captura-continua.py"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/captura-continua-sounddevice.test.js",
+              "cenario": "processo real entrega as vias pedidas separadas e encerra pelo fim da entrada"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_lista_entradas_sem_abrir_fluxo",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_enquadra_blocos_com_as_vias_pedidas_na_ordem[wasapi]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_enquadra_blocos_com_as_vias_pedidas_na_ordem[asio]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_enquadra_blocos_com_as_vias_pedidas_na_ordem[float32]",
+              "executor": "pytest"
+            }
+          ]
+        },
+        {
+          "id": "CAPTURA-BACKEND-FALHAS",
+          "secao": "docs/especificacoes/integracoes/capturador-audio.md#backend-contínuo-sobre-sounddevice",
+          "codigo": [
+            "src/integracoes/adapters/captura-continua-sounddevice.js",
+            "scripts/captura-continua.py"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/captura-continua-sounddevice.test.js",
+              "cenario": "perda, bloco incompleto, saída do processo, quadro truncado e falha de leitura interrompem sem entregar o resto"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/captura-continua-sounddevice.test.js",
+              "cenario": "entrada ausente, formato recusado e Python inexistente não abrem captura"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_bloco_incompleto_segue_somente_com_quadros_inteiros",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_entrada_que_mudou_na_descoberta_nao_tem_substituto",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_fonte_real_indisponivel_e_informada_sem_texto_do_driver",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_recusa_formato_sem_abrir_o_dispositivo[json_invalido]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_recusa_formato_sem_abrir_o_dispositivo[sem_campos]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_recusa_formato_sem_abrir_o_dispositivo[sem_vias]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_recusa_formato_sem_abrir_o_dispositivo[via_zero]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_recusa_formato_sem_abrir_o_dispositivo[via_repetida]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_recusa_formato_sem_abrir_o_dispositivo[via_ausente]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_recusa_formato_sem_abrir_o_dispositivo[taxa]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_recusa_formato_sem_abrir_o_dispositivo[representacao]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_recusa_formato_sem_abrir_o_dispositivo[quadros_demais]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_recusa_formato_sem_abrir_o_dispositivo[quadros_booleano]",
+              "executor": "pytest"
+            }
+          ]
+        },
+        {
+          "id": "CAPTURA-BACKEND-ENCERRAMENTO",
+          "secao": "docs/especificacoes/integracoes/capturador-audio.md#backend-contínuo-sobre-sounddevice",
+          "codigo": [
+            "src/integracoes/adapters/captura-continua-sounddevice.js",
+            "scripts/captura-continua.py"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/captura-continua-sounddevice.test.js",
+              "cenario": "processo que não atende ao encerramento é morto no prazo"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/captura-continua-sounddevice.test.js",
+              "cenario": "cancelar durante a abertura ou a captura mata o processo e não deixa ouvinte"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_fim_da_entrada_antes_de_iniciar_fecha_sem_capturar",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_fim_da_entrada_durante_a_captura_encerra_e_fecha_o_fluxo",
+              "executor": "pytest"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Com fonte de áudio simulada em memória, passaram 12 cenários da porta comum: recusas sem abertura, separação de duas vias, interrupção por perda, salto, bloco incompleto e falha, cancelamento e liberação única sem ouvinte remanescente.",
+          "ref": "test/integracoes/captura-porta.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Com processo Python real e fonte simulada, passaram os cenários do backend contínuo: enquadramento, separação das vias, perda, bloco incompleto, saída inesperada, quadro truncado, cancelamento e encerramento. Os cenários Python cobrem enquadramento, recusa de formato e encerramento sem sounddevice.",
+          "ref": "test/integracoes/adapters/captura-continua-sounddevice.test.js"
+        }
+      ],
+      "limitacoes": [
+        "A porta comum e o backend contínuo foram exercitados somente com fontes simuladas. A fonte sobre o sounddevice não foi executada, nenhum dispositivo foi aberto e o backend ainda não tem consumidor na composição; o piloto segue com o trecho delimitado e a captura simulada próprios.",
+        "Não há prazo de inatividade: um driver que pare de entregar blocos só é encerrado por quem chama.",
+        "Detector de voz, política de buffer, relógio, prazos de abertura e identidade persistente do dispositivo não definidos."
+      ],
+      "criterio_promocao": "Executar os cenários da porta no CI em Windows e Linux. Para o nível físico, ligar um backend real e observar isolamento por via, encerramento e desconexão no equipamento autorizado.",
+      "justificativa_fora_marco": "Pedido explícito de 23/12/2026 para avançar offline a captura de áudio do M4."
     },
     {
       "id": "VOZ-ORIGEM",

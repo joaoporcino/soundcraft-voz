@@ -1,11 +1,13 @@
 import { criarPlanoAcoes } from "./criar-plano-acoes.js";
 import { resolverReferenciaContexto } from "./resolver-referencia-contexto.js";
 import { resolverReferenciasAcoes } from "./resolver-referencias-acoes.js";
+import { erroDeclaracaoSchema, violacaoSchema } from "./schema-parametro.js";
 import { validarEnvelopeResposta } from "./validar-envelope-resposta.js";
 
 const TIPOS_PARAMETRO = new Set(["texto", "numero", "inteiro", "booleano", "enum", "referencia", "objeto", "lista"]);
 const TIPOS_ESCALARES = new Set(["texto", "numero", "inteiro", "booleano", "enum"]);
 const EFEITOS = new Set(["leitura", "cadastro", "mesa", "administracao"]);
+const TIPOS_COMPOSTOS = new Set(["objeto", "lista"]);
 const CONFIRMACOES = new Set(["exigida", "politica_local"]);
 
 function ehObjeto(valor) {
@@ -91,6 +93,9 @@ function validarCatalogo(catalogo, pedido) {
       if (parametro.tipo === "referencia" && !textoNaoVazio(parametro.restricoes.tipo)) {
         return "tipo_referencia_catalogo_invalido";
       }
+      if (TIPOS_COMPOSTOS.has(parametro.tipo) && erroDeclaracaoSchema(parametro)) {
+        return "schema_catalogo_invalido";
+      }
     }
   }
   return null;
@@ -113,25 +118,29 @@ function tipoEstruturalValido(valor, tipo) {
 }
 
 function validarParametrosAcao(acao, operacao) {
-  if (!ehObjeto(acao.parametros)) return "parametros_acao_invalidos";
+  if (!ehObjeto(acao.parametros)) return { erro: "parametros_acao_invalidos" };
   const definicoes = new Map(operacao.parametros.map((parametro) => [parametro.nome, parametro]));
   for (const nome of Object.keys(acao.parametros)) {
-    if (!definicoes.has(nome)) return "parametro_acao_desconhecido";
+    if (!definicoes.has(nome)) return { erro: "parametro_acao_desconhecido" };
   }
   for (const parametro of operacao.parametros) {
     const presente = Object.hasOwn(acao.parametros, parametro.nome);
     if (!presente) {
-      if (parametro.obrigatorio) return "parametro_obrigatorio_ausente";
+      if (parametro.obrigatorio) return { erro: "parametro_obrigatorio_ausente" };
       continue;
     }
     const valor = acao.parametros[parametro.nome];
     if (valor === null && TIPOS_ESCALARES.has(parametro.tipo)
       && Object.hasOwn(parametro.restricoes, "nulo_permitido")
       && parametro.restricoes.nulo_permitido === true) continue;
-    if (!tipoEstruturalValido(valor, parametro.tipo)) return "tipo_parametro_invalido";
+    if (!tipoEstruturalValido(valor, parametro.tipo)) return { erro: "tipo_parametro_invalido" };
+    if (TIPOS_COMPOSTOS.has(parametro.tipo)) {
+      const violacao = violacaoSchema(valor, parametro.restricoes.schema);
+      if (violacao) return { ...violacao, parametro: parametro.nome };
+    }
     if (parametro.tipo === "referencia"
       && !chavesExatas(acao.parametros[parametro.nome], ["tipo", "id", "escopo"])) {
-      return "referencia_invalida";
+      return { erro: "referencia_invalida" };
     }
   }
   return null;
@@ -162,13 +171,14 @@ export function preflightLoteProposto({ pedido, catalogo, contexto, resultado } 
   const plano = criarPlanoAcoes(resultado.acoes);
   if (!plano.valido) return falha("acoes_malformadas");
 
-  for (const acao of resultado.acoes) {
+  // Valida a cópia que sai no plano, não o objeto recebido.
+  for (const acao of plano.plano.acoes) {
     const operacao = catalogo.operacoes.find((item) => item.id === acao.operacao_id);
     const erroParametros = validarParametrosAcao(acao, operacao);
-    if (erroParametros) return { valido: false, erro: erroParametros, posicao: acao.posicao };
+    if (erroParametros) return { valido: false, ...erroParametros, posicao: acao.posicao };
   }
 
-  const referencias = resolverReferenciasAcoes(resultado.acoes, catalogo, contexto);
+  const referencias = resolverReferenciasAcoes(plano.plano.acoes, catalogo, contexto);
   if (!referencias.valido) {
     return {
       valido: false,

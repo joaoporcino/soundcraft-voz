@@ -21,6 +21,10 @@ A criação usa o schema v2. Recusar a reabertura em v1 sem modificar o arquivo 
 
 Contadores e encarnações expostos a JavaScript devem ser inteiros seguros; exceder o limite deve falhar sem alteração parcial. Uma atualização que mova vínculo entre eventos invalida ambos os eventos, uma única vez por evento para a linha. Escritas SQL arbitrárias, incluindo `REPLACE`, não fazem parte do contrato de aplicação: caso sejam admitidas futuramente, seu comportamento e `recursive_triggers` devem ser especificados e testados; a revisão não deve ser divulgada como proteção contra SQL não controlado.
 
+### Token de revisão durável
+
+`tokenRevisaoEvento({ encarnacao, contador })` produz o texto `evento:<encarnacao>.<contador>`, com encarnação inteira segura a partir de 1 e contador inteiro seguro a partir de 0; outro valor é erro. O par vem de `consultarEventoComRevisao`, no mesmo snapshot do agregado. O token muda quando o contador muda (participantes, papéis efetivos ou usos) ou quando o evento é excluído e recriado (nova encarnação); selecionar o último evento não o altera. Consumidores tratam o texto como opaco e só comparam igualdade exata, sem ordenar nem interpretar. Evento ausente não tem token. O [retrato](../../harness-interpretacao.md#revalidação-do-retrato-de-evento) é o primeiro consumidor.
+
 ## Contrato estruturado
 
 ```json
