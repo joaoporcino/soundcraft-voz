@@ -46,7 +46,7 @@ async function prepararCli(t) {
   return async ({
     escolha = "aumentar_4", viaCapturada = 30, silencio = false, sinalAbortar, interromperCaptura,
     opcoes = {}, ambiente = {}, configuracao = config, carga = { estado: "pronto" }, cadastros, operadorLocal,
-    comandoCli = "testar-voz",
+    comandoCli = "testar-voz", frase = FRASE,
   } = {}) => {
     await writeFile(arquivo, JSON.stringify(configuracao));
     const etapas = [];
@@ -73,7 +73,7 @@ async function prepararCli(t) {
             async motor({ audio }) {
               etapas.push("transcricao");
               assert.deepEqual(audio, wav(48000, 48000));
-              return silencio ? { estado: "sem_fala" } : { estado: "transcrito", texto: FRASE };
+              return silencio ? { estado: "sem_fala" } : { estado: "transcrito", texto: frase };
             },
             async encerrar() { etapas.push("encerramento"); },
           };
@@ -97,7 +97,7 @@ async function prepararCli(t) {
         etapas.push("jev");
         assert.equal(url, "https://api.typesafe.ai/v1/systemone");
         const corpo = JSON.parse(init.body);
-        assert.deepEqual(corpo.state, { pedido: FRASE });
+        assert.deepEqual(corpo.state, { pedido: frase });
         const [{ canal }] = configuracao.fontes;
         assert.deepEqual(Object.keys(corpo.questions.comando.criteria), [
           "aumentar_" + canal, "diminuir_" + canal, "mutar_" + canal, "desmutar_" + canal, "desfazer", "sem_comando", "duvida",
@@ -335,6 +335,21 @@ test("comissionar-voz mantém zero conexões quando o Jev escolhe outra intenç�
   assert.equal(codigo, 1);
   assert.equal(resultado.motivo, "escolha_fora_do_comissionamento");
   assert.equal(etapas.filter((etapa) => etapa === "jev").length, 1);
+  assert.equal(mesa.ws.upgradeCount, 0);
+  assert.deepEqual(mesa.comandos, []);
+});
+
+test("comissionar-voz não conecta nem escreve quando a frase é negada ou composta e o Jev escolhe aumentar", async (t) => {
+  const { mesa, rodar } = await prepararComissionamentoVoz(t);
+  for (const [frase, motivo] of [
+    ["Não diminua o meu microfone no meu retorno", "negacao_na_frase"],
+    ["Aumenta o meu microfone e diminui o baixo", "pedido_composto"],
+  ]) {
+    const { codigo, resultado, etapas } = await rodar({ escolha: "aumentar_20", frase });
+    assert.equal(codigo, 1);
+    assert.deepEqual([resultado.estado, resultado.motivo], ["duvida", motivo]);
+    assert.equal(etapas.filter((etapa) => etapa === "jev").length, 1);
+  }
   assert.equal(mesa.ws.upgradeCount, 0);
   assert.deepEqual(mesa.comandos, []);
 });

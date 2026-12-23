@@ -88,6 +88,7 @@ Toda frase vai ao Jev pelo [transporte Jev](../integracoes/adapters/jev.md), sem
 Regras:
 
 - Uma frase, uma opção. `sem_comando`, `duvida`, opção fora do catálogo da pessoa, resposta inválida, falha ou indisponibilidade do provedor e falta de autorização: **não executa** e registra o motivo. Uma tentativa por frase, sem reenvio nem troca de provedor.
+- Uma escolha de comando ainda passa pela [guarda local da frase](#guarda-local-da-frase), que pode convertê-la em `duvida`.
 - A escolha do Jev só seleciona intenção e fonte. Pessoa, canal, AUX, `passo` e teto vêm da configuração; a aplicação nunca usa alvo ou valor vindo da resposta.
 - Antes de emitir: conexão aberta, observação atual do envio, escopo verificado (vínculo estéreo e modo AUX), limite de comandos por minuto, `teto` e `passo_maximo`. Valor resultante acima do teto: não executa.
 - Sem confirmação adicional (decisão de arquitetura). Resultado reportado na CLI e no registro, distinguindo enviado, observado e desconhecido.
@@ -118,6 +119,19 @@ O caso de uso monta o catálogo determinístico a partir da configuração e man
   "limitacoes": ["falha_provedor agrupa resposta inválida, opção fora do catálogo, prazo, HTTP e rede, como o transporte atual"]
 }
 ```
+
+### Guarda local da frase
+
+No teste real autorizado de 23/12/2026 (`jev-1.14.0`, frases fictícias), "Não diminua o violão no meu retorno" virou `aumentar_4`, o efeito oposto, e "aumenta o violão e diminui o baixo" virou só `aumentar_4`, parte do pedido. Por isso o caso de uso aplica uma guarda determinística, sem adapter, sobre a frase transcrita quando o Jev devolve um comando. A frase é comparada sem distinguir caixa nem acentos.
+
+| Motivo | A frase tem |
+| --- | --- |
+| `negacao_na_frase` | "não", "nem", "nunca" ou "jamais" em qualquer posição |
+| `pedido_composto` | conjunção "e" ou "ou"; dois trechos com ação separados por pontuação, "depois", "também", "então" ou "mas" (um trecho só de intensificador ou cortesia, como "mais um pouco", "um pouquinho", "só um pouco" ou "por favor", não conta); artigo logo após um desses separadores; ou nomes de duas fontes configuradas |
+
+Nos dois casos o desfecho é `duvida` com o `motivo`, sem efeito e sem conectar o controlador, e o motivo segue para o registro. "é" acentuado não conta como conjunção. A guarda erra para o lado da recusa: "Não, aumenta o violão" e "Não estou ouvindo o baixo" viram dúvida. Ela não lê negação sem essas palavras nem um segundo alvo não configurado citado sem artigo ou conjunção. Não há limiar de `confidence` ou de margem; os valores dependem de decisão do usuário. `sem_comando` e `duvida` do Jev não mudam.
+
+A guarda é transitória e vale só para a escolha no catálogo do piloto. Ela sai quando a voz migrar para o [loop de interpretação com Jev](../harness-interpretacao.md#loop-de-interpretação-com-jev) (VOZ-LOOP-HARNESS), que deixa ao Jev a interpretação de negações, condições e cobertura do plano.
 
 ### Transição para o loop do harness
 

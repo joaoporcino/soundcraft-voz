@@ -17,5 +17,6 @@ export function criarComposicaoOperacoesMesa({ banco, mesa, operador, mapearPerm
     },
     mapearPermissao,
   });
-  return Object.freeze({ operador, mesa, fabricaAcesso });
+  // Último ajuste desfazível de cada operador, somente durante a sessão deste processo.
+  return Object.freeze({ operador, mesa, fabricaAcesso, historico: new Map() });
 }

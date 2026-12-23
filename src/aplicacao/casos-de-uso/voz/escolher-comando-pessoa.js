@@ -3,6 +3,8 @@
  * Contrato: docs/especificacoes/aplicacao/piloto-voz-retorno.md#catálogo-da-pessoa-e-escolha-pelo-jev (PILOTO-INTERPRETADOR).
  */
 
+import { avaliarGuardaFrase } from "./guarda-frase.js";
+
 const INTENCOES_FONTE = Object.freeze({
   aumentar: "Aumentar",
   diminuir: "Diminuir",
@@ -55,5 +57,7 @@ export async function escolherComandoPessoa({ config, pessoa, texto, autorizado 
   if (sinal?.aborted) return { estado: "cancelado" };
   if (escolha === "sem_comando" || escolha === "duvida") return { estado: escolha };
   const comando = comandos.get(escolha);
-  return comando ? { estado: "comando", comando: { ...comando } } : { estado: "falha_provedor" };
+  if (!comando) return { estado: "falha_provedor" };
+  const motivo = avaliarGuardaFrase(texto, config.fontes);
+  return motivo ? { estado: "duvida", motivo } : { estado: "comando", comando: { ...comando } };
 }

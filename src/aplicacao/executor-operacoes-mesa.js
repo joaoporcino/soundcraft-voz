@@ -5,6 +5,11 @@ import { definirMuteContribuicoes } from './casos-de-uso/mesa/definir-mute-contr
 /** Saída fixa que representa o fader e o mute principais de um canal no modelo de envio. Decisão provisória. */
 export const SAIDA_CANAL = 'principal';
 export const MUTE_CONTRIBUICOES = 'mute_contribuicoes_mesa';
+export const AJUSTAR_NIVEL = 'ajustar_nivel';
+export const DEFINIR_MUTE = 'definir_mute';
+export const DESFAZER_AJUSTE = 'desfazer_ajuste';
+/** Escala provisória das operações genéricas, de 0 a 100 (PU-12). A porta de mesa converte. */
+export const UNIDADE_PONTOS = 'pontos';
 
 export const OPERACOES_MESA = Object.freeze({
   mute_envio_mesa: Object.freeze({ tipo: 'mute', envio: true }),
@@ -25,7 +30,24 @@ function texto(valor) {
   return typeof valor === 'string' && valor.trim() !== '';
 }
 
-async function executarDestino({ operacao, ator, alvo, tipo, envio, mute, nivel, sinal, acesso, mesa }) {
+const inteiroEntre = (valor, minimo, maximo) => Number.isInteger(valor) && valor >= minimo && valor <= maximo;
+
+/** Regra entre parâmetros de `ajustar_nivel`: exatamente um entre `variacao`, diferente de zero, e `valor`. */
+export function ajusteNivelValido(parametros) {
+  const temVariacao = parametros?.variacao !== undefined;
+  if (temVariacao === (parametros?.valor !== undefined)) return false;
+  return temVariacao ? inteiroEntre(parametros.variacao, -100, 100) && parametros.variacao !== 0
+    : inteiroEntre(parametros.valor, 0, 100);
+}
+
+/** A permissão vem do destino: a principal sempre exige a concessão de canal. */
+function permissaoDoDestino(tipo, envio) {
+  return `${tipo}_${envio ? 'envio' : 'canal'}_mesa`;
+}
+
+async function executarDestino({
+  operacao, ator, alvo, tipo, envio, mute, nivel, sinal, acesso, mesa, historico, revisaoEsperada, aoObservar, aoAplicar,
+}) {
   const acessoDaOperacao = {
     permite: ({ ator: quem, alvo: destino }) => acesso.permite({
       ator: quem,
@@ -34,6 +56,18 @@ async function executarDestino({ operacao, ator, alvo, tipo, envio, mute, nivel,
     }),
   };
   let recusaEscopo = null;
+  let conflito = false;
+  // Qualquer tentativa de escrita do operador, salvo conflito, encerra o desfazer anterior.
+  async function escrever(aplicar, pedido) {
+    let estado;
+    try {
+      estado = await aplicar(pedido);
+      return estado;
+    } finally {
+      if (estado !== 'conflito') historico?.delete(ator);
+      if (estado === 'aplicado_simulado') aoAplicar?.(pedido);
+    }
+  }
   const mesaComEscopo = {
     async observar(destino) {
       const retrato = await mesa.observar(destino);
@@ -42,20 +76,84 @@ async function executarDestino({ operacao, ator, alvo, tipo, envio, mute, nivel,
         recusaEscopo = motivo;
         return { suportado: false };
       }
+      if (revisaoEsperada !== undefined && retrato?.revisao !== revisaoEsperada) {
+        conflito = true;
+        return { suportado: false };
+      }
+      aoObservar?.(retrato);
       return retrato;
     },
-    aplicarMute: (pedido) => mesa.aplicarMute(pedido),
-    aplicarNivel: (pedido) => mesa.aplicarNivel(pedido),
+    aplicarMute: (pedido) => escrever((efeito) => mesa.aplicarMute(efeito), pedido),
+    aplicarNivel: (pedido) => escrever((efeito) => mesa.aplicarNivel(efeito), pedido),
   };
   const dependencias = { ator, alvo, sinal, acesso: acessoDaOperacao, mesa: mesaComEscopo };
   const resultado = tipo === 'mute' ? await executarMuteEnvio({ ...dependencias, mute })
     : await executarFaderEnvioSimulado({ ...dependencias, nivel });
+  if (conflito && resultado.estado === 'indisponivel') return { estado: 'conflito' };
   return recusaEscopo && resultado.estado === 'indisponivel' ? { estado: 'escopo_negado', motivo: recusaEscopo } : resultado;
 }
 
-export async function executarOperacaoMesa({ operacao, ator, parametros, sinal, acesso, mesa } = {}) {
+const mesmoValor = (a, b) => a === b || Math.abs(a - b) < 1e-9;
+
+/** Executa o ajuste genérico e guarda o desfazer somente quando anterior e efeito foram observados. */
+async function executarAjuste({ dependencias, tipo, alvo, mute, nivel }) {
+  const { ator, mesa, historico } = dependencias;
+  const envio = alvo.saida !== SAIDA_CANAL;
+  const campo = tipo;
+  let observado;
+  let posterior;
+  const resultado = await executarDestino({
+    ...dependencias, alvo, tipo, envio, mute, nivel, operacao: permissaoDoDestino(tipo, envio),
+    aoObservar: (retrato) => { observado ??= retrato; },
+    aoAplicar: (pedido) => { posterior = tipo === 'mute' ? pedido.mute : pedido.nivel.valor; },
+  });
+  if (resultado.estado !== 'aplicado_simulado') return resultado;
+  const anterior = observado?.[campo];
+  const valido = tipo === 'mute' ? typeof anterior === 'boolean' : Number.isFinite(anterior);
+  if (historico && valido) {
+    let depois;
+    try { depois = await mesa.observar({ ...alvo }); } catch { depois = null; }
+    if (texto(depois?.revisao) && mesmoValor(depois[campo], posterior)) {
+      historico.set(ator, { tipo, alvo, anterior, revisao: depois.revisao });
+    }
+  }
+  return resultado;
+}
+
+function parametrosGenericos(operacao, parametros) {
+  const chaves = Object.keys(parametros).filter((chave) => parametros[chave] !== undefined);
+  if (operacao === DESFAZER_AJUSTE) return chaves.length === 0;
+  const alvo = ['mesa', 'destino', 'canal'];
+  if (!alvo.every((campo) => texto(parametros[campo]))) return false;
+  if (operacao === DEFINIR_MUTE) return chaves.length === 4 && typeof parametros.mute === 'boolean';
+  return chaves.length === 4 && ajusteNivelValido(parametros);
+}
+
+async function executarGenerica(operacao, parametros, dependencias) {
+  if (!parametrosGenericos(operacao, parametros)) return { estado: 'invalido' };
+  if (operacao === DESFAZER_AJUSTE) {
+    const ultimo = dependencias.historico?.get(dependencias.ator);
+    if (!ultimo) return { estado: 'sem_ajuste_para_desfazer' };
+    const { tipo, alvo, anterior, revisao } = ultimo;
+    const envio = alvo.saida !== SAIDA_CANAL;
+    return executarDestino({
+      ...dependencias, alvo, tipo, envio, mute: anterior, nivel: { valor: anterior, unidade: UNIDADE_PONTOS },
+      operacao: permissaoDoDestino(tipo, envio), revisaoEsperada: revisao,
+    });
+  }
+  const alvo = { mesa: parametros.mesa, canal: parametros.canal, saida: parametros.destino };
+  if (operacao === DEFINIR_MUTE) return executarAjuste({ dependencias, tipo: 'mute', alvo, mute: parametros.mute });
+  const { variacao, valor } = parametros;
+  const nivel = { ...(variacao === undefined ? { valor } : { variacao }), unidade: UNIDADE_PONTOS };
+  return executarAjuste({ dependencias, tipo: 'nivel', alvo, nivel });
+}
+
+export async function executarOperacaoMesa({ operacao, ator, parametros, sinal, acesso, mesa, historico } = {}) {
   if (parametros === null || typeof parametros !== 'object' || Array.isArray(parametros)) return { estado: 'invalido' };
-  const dependencias = { ator, sinal, acesso, mesa };
+  const dependencias = { ator, sinal, acesso, mesa, historico };
+  if ([AJUSTAR_NIVEL, DEFINIR_MUTE, DESFAZER_AJUSTE].includes(operacao)) {
+    return executarGenerica(operacao, parametros, dependencias);
+  }
   function executarMuteDestino(alvo, mute) {
     const envio = alvo.saida !== SAIDA_CANAL;
     return executarDestino({
@@ -74,6 +172,8 @@ export async function executarOperacaoMesa({ operacao, ator, parametros, sinal, 
   if (!definicao || !texto(parametros.mesa) || !texto(parametros.canal) || (definicao.envio && !texto(parametros.saida))) {
     return { estado: 'invalido' };
   }
+  // A master só passa pela concessão de canal: as operações de envio a recusam antes de ler a mesa.
+  if (definicao.envio && parametros.saida === SAIDA_CANAL) return { estado: 'negado', motivo: 'master_fora_do_envio' };
   const alvo = { mesa: parametros.mesa, canal: parametros.canal, saida: definicao.envio ? parametros.saida : SAIDA_CANAL };
   if (definicao.tipo === 'mute') return executarMuteDestino(alvo, parametros.mute);
   return executarDestino({
