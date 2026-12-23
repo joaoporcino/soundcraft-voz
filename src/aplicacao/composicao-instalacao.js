@@ -14,11 +14,12 @@ const CADASTRO_LOCAL = fileURLToPath(new URL("../../dados/instalacao.local.json"
 export function criarComposicaoInstalacao({
   caminhoPadrao = CADASTRO_LOCAL,
   criarRepositorio = criarRepositorioInstalacaoJson,
+  relogio,
 } = {}) {
   const padrao = criarRepositorio(caminhoPadrao);
   const repositorio = (caminho) => caminho === undefined ? padrao : criarRepositorio(caminho);
   return Object.freeze({
-    banco: criarBancoLocalJson(padrao),
+    banco: criarBancoLocalJson(padrao, { relogio }),
     registrar({ arquivo, destino }) {
       return registrarCadastroInstalacao({
         origem: criarRepositorioInstalacaoJson(arquivo),
