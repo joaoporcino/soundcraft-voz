@@ -1,4 +1,5 @@
 import { campoInvalidoCadastroInstalacao, localizarRetornoCadastrado } from "../dominio/instalacao/cadastro-instalacao.js";
+import { proximaRevisaoVinculos } from "../dominio/instalacao/vinculo-entrada.js";
 
 export function situacaoRetorno({ saidaLogicaMesa, portaFisicaMesa }) {
   return saidaLogicaMesa !== null && portaFisicaMesa !== null ? "mapeado" : "mapeamento_pendente";
@@ -30,7 +31,7 @@ export async function consultarOpcoesRetorno(repositorio) {
     estado: "lido",
     mesa: mesa.id,
     equipamentos: equipamentos.filter(({ id }) => !inativos.has(id)).map(({ id, nome, tipo }) => ({ id, nome, tipo })),
-    fontes: fontesNoMixer.filter(({ equipamento }) => !inativos.has(equipamento)).map(({ equipamento, canaisMesaInformados }) => ({
+    fontes: fontesNoMixer.filter(({ equipamento }) => !inativos.has(equipamento)).map(({ equipamento, canaisMesaInformados = [] }) => ({
       equipamento, nome: nomes.get(equipamento), canaisMesaInformados,
     })),
     retornos: retornosDeOuvido.filter(({ medusa }) => !inativos.has(medusa)).map(({ medusa, via, saidaLogicaMesa, portaFisicaMesa }) => ({
@@ -77,6 +78,9 @@ export function atualizarCanaisFonteInstalacao(repositorio, { equipamento, canai
     if (!fontes.length) return { estado: "nao_encontrado" };
     if (fontes.length > 1) return { estado: "fonte_ambigua" };
     const [fonte] = fontes;
+    if (JSON.stringify(fonte.canaisMesaInformados) !== JSON.stringify(canaisMesaInformados)) {
+      cadastro.revisaoVinculos = proximaRevisaoVinculos(cadastro.revisaoVinculos);
+    }
     fonte.canaisMesaInformados = canaisMesaInformados;
     return { estado: "atualizado", fonte };
   });

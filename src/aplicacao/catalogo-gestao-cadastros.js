@@ -257,6 +257,8 @@ export function criarCatalogoGestaoCadastros() {
       [ID('Identificador do equipamento.')],
       'equipamento_reativado', (b, v) => b.equipamentos.reativarEquipamento(v.id))),
 
+    ...catalogoVinculosEntrada(mesa),
+
     ...catalogoEtapasEvento(),
     naTui(operacao('evento_criar', ['evento', 'criar'], 'Cria um evento, com um participante opcional.',
       [ID('Identificador do evento.'), NOME('Nome do evento, único.'),
@@ -316,6 +318,27 @@ export function criarCatalogoGestaoCadastros() {
     naTui(operacao('evento_excluir', ['evento', 'excluir'], 'Exclui o evento com seus participantes e usos.',
       [ID('Identificador do evento.')],
       'evento_excluido', (b, v) => (b.eventos.excluirEvento(v.id) ? { id: v.id } : undefined))),
+  ];
+}
+
+/** Vínculo equipamento e entrada da mesa: por enquanto só na CLI; não comanda a mesa. */
+function catalogoVinculosEntrada(mesa) {
+  const revisao = parametro('revisao', 'inteiro', 'Revisão dos vínculos retornada pela consulta.', { minimo: 0 });
+  const item = [mesa, parametro('equipamento', 'texto', 'Equipamento cadastrado.'),
+    parametro('porta', 'texto', 'Código da porta de saída do equipamento.')];
+  return [
+    operacao('vinculo_entrada_consultar', ['instalacao', 'vinculo', 'consultar'],
+      'Consulta os vínculos com a entrada da mesa e a relação com o patch observado.',
+      [mesa], 'lido', (b, v) => b.vinculosEntrada.consultar(v.mesa)),
+    operacao('vinculo_entrada_definir', ['instalacao', 'vinculo', 'definir'],
+      'Declara a entrada física e/ou o canal da porta de um equipamento; substitui o vínculo anterior.',
+      [...item,
+        opcional(parametro('entrada', 'inteiro', 'Entrada física da mesa.', { minimo: 1, maximo: 20 })),
+        opcional(parametro('canal', 'inteiro', 'Canal da mesa informado.', { minimo: 1, maximo: 24 })),
+        revisao],
+      ['vinculo_salvo', 'inalterado'], (b, v) => b.vinculosEntrada.definir(v)),
+    operacao('vinculo_entrada_remover', ['instalacao', 'vinculo', 'remover'], 'Remove o vínculo da porta de um equipamento.',
+      [...item, revisao], 'vinculo_removido', (b, v) => b.vinculosEntrada.remover(v)),
   ];
 }
 

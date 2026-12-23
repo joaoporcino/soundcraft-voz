@@ -1,5 +1,6 @@
 import { criarPessoa } from "../pessoas/pessoa.js";
 import { cadastrosLocaisInvalidos } from "./cadastros-locais.js";
+import { canalMesaValido, entradaFisicaValida } from "./vinculo-entrada.js";
 
 const objeto = (valor) => valor !== null && typeof valor === "object" && !Array.isArray(valor);
 const texto = (valor) => typeof valor === "string" && valor.trim().length > 0;
@@ -67,11 +68,26 @@ function conexaoInvalida(conexoes, equipamentos) {
 
 function fonteInvalida(fontes, equipamentos) {
   if (!Array.isArray(fontes)) return "fontesNoMixer";
+  const portas = new Set();
+  const entradas = new Set();
   for (const [i, fonte] of fontes.entries()) {
-    if (!objeto(fonte) || !equipamentos.has(fonte.equipamento)) return `fontesNoMixer[${i}]`;
-    const canais = fonte.canaisMesaInformados;
-    if (!Array.isArray(canais) || !canais.length || ![...canais].every(positivo)
-      || new Set(canais).size !== canais.length) return `fontesNoMixer[${i}].canaisMesaInformados`;
+    const campo = `fontesNoMixer[${i}]`;
+    if (!objeto(fonte) || !equipamentos.has(fonte.equipamento)) return campo;
+    const { porta, entradaFisica, canaisMesaInformados: canais } = fonte;
+    if (porta !== undefined) {
+      const par = JSON.stringify([fonte.equipamento, porta]);
+      if (!equipamentos.get(fonte.equipamento).portas.has(porta) || portas.has(par)) return `${campo}.porta`;
+      portas.add(par);
+    }
+    if (entradaFisica !== undefined) {
+      if (!entradaFisicaValida(entradaFisica) || entradas.has(entradaFisica)) return `${campo}.entradaFisica`;
+      entradas.add(entradaFisica);
+    }
+    if (canais === undefined && entradaFisica !== undefined) continue;
+    // Itens do levantamento, sem porta nem entrada, seguem aceitando qualquer canal positivo.
+    const canalValido = porta === undefined && entradaFisica === undefined ? positivo : canalMesaValido;
+    if (!Array.isArray(canais) || !canais.length || ![...canais].every(canalValido)
+      || new Set(canais).size !== canais.length) return `${campo}.canaisMesaInformados`;
   }
   return null;
 }
@@ -148,6 +164,9 @@ export function campoInvalidoCadastroInstalacao(cadastro) {
   if (cadastro.referencias !== undefined && !objeto(cadastro.referencias)) return "referencias";
   if (cadastro.pendencias !== undefined && (!Array.isArray(cadastro.pendencias)
     || ![...cadastro.pendencias].every((p) => objeto(p) && texto(p.assunto) && texto(p.confirmar)))) return "pendencias";
+
+  if (cadastro.revisaoVinculos !== undefined
+    && (!Number.isSafeInteger(cadastro.revisaoVinculos) || cadastro.revisaoVinculos < 0)) return "revisaoVinculos";
 
   return conexaoInvalida(cadastro.conexoesPortas, indice)
     ?? fonteInvalida(cadastro.fontesNoMixer, indice)
