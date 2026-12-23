@@ -3,11 +3,11 @@ nome: "Evento"
 resumo: "Modelo proposto de evento, equipe escalada, estados configuráveis e uso atual de equipamentos."
 status: "em_construcao"
 ultima_alteracao: "2026-12-23"
-links_referencia: ["../pessoas/equipe.md", "../pessoas/papel.md", "../mesa/equipamento-mesa.md", "https://www.harmanaudio.in/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwce13b735/pdfs/Soundcraft_ui24r_Manual_V1.0_Web.pdf"]
+links_referencia: ["../pessoas/equipe.md", "../pessoas/papel.md", "../mesa/equipamento-mesa.md", "calendario.md", "https://www.harmanaudio.in/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwce13b735/pdfs/Soundcraft_ui24r_Manual_V1.0_Web.pdf"]
 ---
 ## Situação atual
 
-- Entregas: DOMINIO-EVENTOS, PERSIST-EVENTOS, EVENTO-REVISAO-DURAVEL, CADASTRO-INSTALACAO-JSON, GESTAO-CADASTROS-CLI, INTERFACE-TUI
+- Entregas: DOMINIO-EVENTOS, DOMINIO-CALENDARIO, PERSIST-EVENTOS, EVENTO-REVISAO-DURAVEL, CADASTRO-INSTALACAO-JSON, GESTAO-CADASTROS-CLI, INTERFACE-TUI
 
 # Evento
 
@@ -24,6 +24,10 @@ O nome é o que uma pessoa usa para citar o evento, na tela ou numa frase, como 
 - **Limite:** o adapter SQLite, que a aplicação não compõe, não grava o nome. Entra na migração para SQLite.
 
 A associação entre evento e equipe segue indefinida (PU-42): o campo `equipe` do contrato não é implementado.
+
+## Calendário e evento atual
+
+O evento é o modelo reutilizável. As datas em que ele vale, a origem do evento atual e as transições ficam no [calendário](calendario.md). Criar um evento não o torna atual.
 
 ## Revisão local do agregado experimental — contrato em construção
 
@@ -122,6 +126,8 @@ Contadores e encarnações expostos a JavaScript devem ser inteiros seguros; exc
 A persistência proposta cobre os valores próprios e associações deste contrato, não transfere propriedade dos objetos referenciados. A decisão do usuário exige recuperar o evento selecionado por último e seus vínculos após reinício; a [recuperação do último evento](#recuperação-do-último-evento-selecionado) define a seleção explícita e o comportamento para referências ausentes; a consistência entre leituras concorrentes continua pendente. O status aqui é estado configurado, mas não há decisão de que equivale ao status de operação ativa. `usosEquipamento` representa apenas atribuições atuais: alterações substituem o estado atual; não se cria histórico de trocas neste contrato. A persistência completa dos campos propostos e a recuperação de etapa ativa e configurações vinculadas não estão implementadas.
 
 ## Recuperação do último evento selecionado
+
+Esta seção descreve o comportamento implementado. O [calendário](calendario.md#impacto-no-que-existe), ainda sem código, o substitui quando for implementado.
 
 Após reinício, a aplicação recupera o último evento selecionado e os vínculos persistidos dele, sem reaplicar controles da mesa (PU-13). A seleção é o registro explícito feito por `evento selecionar`. A recuperação usa a porta de eventos do banco em arquivo composto pela aplicação e não depende do adapter escolhido. O arranque não lê o banco por si e não guarda cópia do evento: cada uso do contexto lê o estado persistido naquele momento.
 
