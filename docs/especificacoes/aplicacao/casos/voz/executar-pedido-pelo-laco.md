@@ -13,6 +13,8 @@ links_referencia: ["../../../harness-interpretacao.md", "../../piloto-voz-retorn
 
 # Pedido de voz pelo laço do harness
 
+Código: [executar-pedido-pelo-laco.js](../../../../../src/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.js).
+
 ## Objetivo
 
 A pessoa vinculada à via pede ajustes por voz e o [mesmo laço do texto](../../../harness-interpretacao.md#voz-e-texto-no-mesmo-loop) escolhe operações genéricas dentro do que a ACL persistida lhe concede. É o segundo caminho do teste de voz, ao lado do [catálogo da pessoa](../../piloto-voz-retorno.md#catálogo-da-pessoa-e-escolha-pelo-jev), que continua o padrão.

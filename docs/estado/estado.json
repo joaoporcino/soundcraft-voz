@@ -10697,7 +10697,8 @@
           "secao": "docs/especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md#fluxo",
           "codigo": [
             "src/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.js",
-            "src/aplicacao/casos-de-uso/voz/apoio/lote-do-laco.js"
+            "src/aplicacao/casos-de-uso/voz/apoio/lote-do-laco.js",
+            "src/aplicacao/casos-de-uso/voz/index.js"
           ],
           "testes": [
             {
@@ -10733,7 +10734,8 @@
         "src/harness/porta-interpretacao-acl.js",
         "src/integracoes/adapters/jev-interpretacao.js",
         "src/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.js",
-        "src/aplicacao/casos-de-uso/voz/apoio/lote-do-laco.js"
+        "src/aplicacao/casos-de-uso/voz/apoio/lote-do-laco.js",
+        "src/aplicacao/casos-de-uso/voz/index.js"
       ]
     },
     {

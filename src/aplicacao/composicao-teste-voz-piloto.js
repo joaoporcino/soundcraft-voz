@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { executarTesteVozPiloto } from "./casos-de-uso/voz/testar-voz-piloto.js";
 import { iniciarCiclosDoPedido, registrarDesfechoPiloto } from "./casos-de-uso/voz/registrar-desfecho-piloto.js";
-import { executarPlanoDoLaco, interpretarPedidoNoLaco } from "./casos-de-uso/voz/executar-pedido-pelo-laco.js";
+import { executarPlanoDoLaco, interpretarPedidoNoLaco } from "./casos-de-uso/voz/index.js";
 import { alvoRestauracaoPiloto } from "../dominio/mesa/restauracao-retorno.js";
 import { planejarRetornoTexto } from "../harness/planejar-retorno-texto.js";
 import { criarEtapasInterpretacao, criarPortaInterpretacaoAcl } from "../harness/porta-interpretacao-acl.js";
