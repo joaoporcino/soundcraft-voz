@@ -17,6 +17,8 @@ const AREAS = [
     descricao: "Equipes, eventos, participantes e etapas." },
   { chave: "acessos", rotulo: "Perfis e acessos", operacao: "papel_listar", grupo: CADASTROS,
     descricao: "Perfis e o que cada um pode fazer no evento atual." },
+  { chave: "instalacao", rotulo: "Instalação", operacao: "instalacao_topologia_consultar", grupo: CADASTROS,
+    descricao: "Mesa, conexões entre portas, fontes, retornos e pendências do levantamento." },
   { chave: "mesa", rotulo: "Mesa", grupo: PENDENTES },
   { chave: "voz", rotulo: "Áudio e voz", grupo: PENDENTES },
   { chave: "configuracao", rotulo: "Configuração e recuperação", grupo: PENDENTES },
@@ -24,6 +26,8 @@ const AREAS = [
 
 function situacaoCadastros(resposta) {
   if (!resposta) return { texto: "consultando…" };
+  // O caminho é longo demais para a linha da situação: vai inteiro no rodapé.
+  if (resposta.explicacao) return { funcao: "erro", texto: "ERRO: indisponível" };
   const { tipo, mensagem } = classificar(resposta);
   if (tipo === "dados" || tipo === "vazio") return { funcao: "sucesso", texto: "OK: disponível" };
   if (resposta.estado === "negado") return { funcao: "aviso", texto: "AVISO: desconhecido (consulta negada)" };
@@ -91,7 +95,8 @@ export function TelaInicio({ operador, ativo, aviso: recebido, abrir }) {
       h(Titulo, null, "SOUNDCRAFT — INÍCIO"),
       h(Text, null, `Operador local: ${operador ? limpar(operador) : "não configurado"}`)),
     teclas: "Setas/Tab: mover · Enter ou número: abrir · a: evento atual · Esc ou q: sair",
-    mensagens: [recebido, aviso && { tipo: "aviso", texto: aviso }],
+    mensagens: [resposta?.explicacao && { tipo: "erro", texto: limpar(resposta.explicacao) },
+      recebido, aviso && { tipo: "aviso", texto: aviso }],
   },
   h(Quadro, { titulo: compacto ? undefined : "SITUAÇÃO" },
     situacao("Cadastros", cadastros),
