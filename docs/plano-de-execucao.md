@@ -184,7 +184,7 @@ Operar os cadastros administrativos pelas telas TUI-01 a TUI-05 (início, pessoa
 | ID | Título | Nível | Depende de |
 | --- | --- | --- | --- |
 | [CADASTRO-EVENTOS](estado/entregas.md#cadastro-eventos) | Cadastro local de eventos e participantes | ci | DOMINIO-EVENTOS |
-| [DOMINIO-CALENDARIO](estado/entregas.md#dominio-calendario) | Domínio de calendário dos eventos: ocorrências com início e fim | proposto | DOMINIO-EVENTOS |
+| [DOMINIO-CALENDARIO](estado/entregas.md#dominio-calendario) | Domínio de calendário dos eventos: ocorrências com início e fim | contrato | DOMINIO-EVENTOS, CADASTRO-INSTALACAO-JSON, GESTAO-CADASTROS-CLI, INTERFACE-TUI, VOZ-EVENTO-PADRAO |
 | [INFRA-ADERENCIA](estado/entregas.md#infra-aderencia) | Verificação de aderência entre contrato, código e testes | ci | INFRA-ESTADO, JEV-TRANSPORTE |
 | [INFRA-CI](estado/entregas.md#infra-ci) | Integração contínua em Windows e Linux | ci |  |
 | [INFRA-EAP-DOCS](estado/entregas.md#infra-eap-docs) | EAP de implementação por documento | simulado | INFRA-ESTADO |
