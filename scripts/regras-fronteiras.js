@@ -50,6 +50,7 @@ export const ESCRITA_MESA = [
   "integracoes/adapters/soundcraft-ui-fader-envio.js",
   "integracoes/adapters/soundcraft-ui-mute.js",
   "integracoes/adapters/soundcraft-ui-pontos-envio.js",
+  "integracoes/adapters/soundcraft-ui-processamento-escrita.js",
 ];
 
 /** Dependências que não passam por imports JavaScript. */
