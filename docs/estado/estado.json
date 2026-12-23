@@ -4103,7 +4103,7 @@
       "id": "HARNESS-FILA",
       "titulo": "Fila sequencial de ações",
       "area": "harness",
-      "nivel": "ci",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "HARNESS-PREFLIGHT",
@@ -4115,10 +4115,12 @@
         "docs/especificacoes/aplicacao/executor-operacoes.md"
       ],
       "codigo": [
-        "src/harness/executar-fila-simulada.js"
+        "src/harness/executar-fila-simulada.js",
+        "src/aplicacao/composicao-fila-harness.js"
       ],
       "testes": [
-        "test/harness/executar-fila-simulada.test.js"
+        "test/harness/executar-fila-simulada.test.js",
+        "test/integracoes/fila-executor-mesa-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -4131,13 +4133,96 @@
           "tipo": "teste_local",
           "data": "2026-11-29",
           "descricao": "Ordem, negação parcial sem rollback, interrupção por resultado desconhecido e captura dos despachantes antes das esperas"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Fila com o executor de operações sobre a mesa Ui simulada: ordem, destino e mensagens recebidas; recusa, mudança de revisão, conflito, resultado desconhecido e cancelamento sem despacho posterior",
+          "ref": "test/integracoes/fila-executor-mesa-e2e.test.js"
         }
       ],
       "limitacoes": [
-        "Sem rollback; revogação após a última verificação aplicada"
+        "Sem rollback; revogação após a última verificação aplicada",
+        "A porta de mesa sobre o simulador existe só no teste; a CLI ainda não compõe porta real (PU-01)",
+        "Envio AUX não tem adapter de mute: a porta de teste usa a fachada da biblioteca",
+        "Só mute_contribuicoes_mesa está exposta ao harness; ajuste de nível não passa pela fila",
+        "Mudança do evento entre destinos da mesma ação não é revalidada; a ACL é revalidada pelo executor",
+        "O contexto do preflight é de fixture: o retrato de evento persistido é parcial e entra só na revalidação",
+        "Nenhum executável compõe a fila"
       ],
-      "criterio_promocao": "executar com os despachantes reais de M2 e ser aprovado no CI",
-      "proximo_passo": "Trocar os despachantes fictícios pelos de M2"
+      "criterio_promocao": "CI em Windows e Linux aprovado no commit desta mudança",
+      "proximo_passo": "Executar o CI e promover para ci",
+      "rastreabilidade": [
+        {
+          "id": "FILA-DESPACHA-PELO-EXECUTOR",
+          "secao": "docs/especificacoes/harness-interpretacao.md#fila-com-o-executor-de-operações",
+          "codigo": [
+            "src/aplicacao/composicao-fila-harness.js",
+            "src/harness/executar-fila-simulada.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/fila-executor-mesa-e2e.test.js",
+              "cenario": "o lote validado chega à mesa na ordem, com destino e parâmetros exatos"
+            },
+            {
+              "arquivo": "test/integracoes/fila-executor-mesa-e2e.test.js",
+              "cenario": "resultado desconhecido interrompe o lote sem reenvio"
+            },
+            {
+              "arquivo": "test/integracoes/fila-executor-mesa-e2e.test.js",
+              "cenario": "destino negado no meio da ação conserva o primeiro efeito e interrompe o lote"
+            },
+            {
+              "arquivo": "test/integracoes/fila-executor-mesa-e2e.test.js",
+              "cenario": "cancelamento depois de um efeito impede os seguintes"
+            }
+          ]
+        },
+        {
+          "id": "FILA-REVALIDA-ACL-E-REVISAO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#fila-com-o-executor-de-operações",
+          "codigo": [
+            "src/aplicacao/composicao-fila-harness.js",
+            "src/harness/executar-fila-simulada.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/fila-executor-mesa-e2e.test.js",
+              "cenario": "mudança de ACL ou de evento entre ações impede o despacho seguinte"
+            },
+            {
+              "arquivo": "test/integracoes/fila-executor-mesa-e2e.test.js",
+              "cenario": "revogação entre a leitura e a escrita nega o efeito"
+            },
+            {
+              "arquivo": "test/integracoes/fila-executor-mesa-e2e.test.js",
+              "cenario": "mesa alterada depois da leitura gera conflito sem escrita nem ação seguinte"
+            }
+          ]
+        },
+        {
+          "id": "FILA-RECUSA-SEM-DESPACHO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#fila-com-o-executor-de-operações",
+          "codigo": [
+            "src/aplicacao/composicao-fila-harness.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/fila-executor-mesa-e2e.test.js",
+              "cenario": "lote recusado no preflight ou na semântica não consulta nem despacha"
+            },
+            {
+              "arquivo": "test/integracoes/fila-executor-mesa-e2e.test.js",
+              "cenario": "ACL sem o primeiro destino recusa o lote sem mensagem à mesa"
+            },
+            {
+              "arquivo": "test/integracoes/fila-executor-mesa-e2e.test.js",
+              "cenario": "AUX em modo matriz nega o destino sem mensagem para ele nem para os seguintes"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "HARNESS-RETRATO",

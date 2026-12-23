@@ -76,7 +76,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [HARNESS-AVALIACAO](#harness-avaliacao) | Avaliação repetível de interpretação | simulado | pausado |
-| [HARNESS-FILA](#harness-fila) | Fila sequencial de ações | ci | proximo |
+| [HARNESS-FILA](#harness-fila) | Fila sequencial de ações | simulado | proximo |
 | [HARNESS-PREFLIGHT](#harness-preflight) | Preflight e resolução de referências de lote | simulado | proximo |
 | [HARNESS-PROPOSTA-MUTE](#harness-proposta-mute) | Fluxo experimental de proposta de mute | ci | pausado |
 | [HARNESS-RETRATO](#harness-retrato) | Retrato parcial autorizado do evento | simulado | proximo |
@@ -869,18 +869,26 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### HARNESS-FILA
 
 - **Título:** Fila sequencial de ações
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** simulado / proximo
 - **Depende de:** HARNESS-PREFLIGHT, HARNESS-SEMANTICA, EXECUTOR-MUTE-ENVIO
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/especificacoes/aplicacao/executor-operacoes.md](../especificacoes/aplicacao/executor-operacoes.md)
-- **Código:** [src/harness/executar-fila-simulada.js](../../src/harness/executar-fila-simulada.js)
-- **Testes:** [test/harness/executar-fila-simulada.test.js](../../test/harness/executar-fila-simulada.test.js)
+- **Código:** [src/harness/executar-fila-simulada.js](../../src/harness/executar-fila-simulada.js), [src/aplicacao/composicao-fila-harness.js](../../src/aplicacao/composicao-fila-harness.js)
+- **Testes:** [test/harness/executar-fila-simulada.test.js](../../test/harness/executar-fila-simulada.test.js), [test/integracoes/fila-executor-mesa-e2e.test.js](../../test/integracoes/fila-executor-mesa-e2e.test.js)
+- **Critérios rastreados:** [FILA-DESPACHA-PELO-EXECUTOR](../especificacoes/harness-interpretacao.md#fila-com-o-executor-de-opera%C3%A7%C3%B5es), [FILA-REVALIDA-ACL-E-REVISAO](../especificacoes/harness-interpretacao.md#fila-com-o-executor-de-opera%C3%A7%C3%B5es), [FILA-RECUSA-SEM-DESPACHO](../especificacoes/harness-interpretacao.md#fila-com-o-executor-de-opera%C3%A7%C3%B5es)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Ordem, negação parcial sem rollback, interrupção por resultado desconhecido e captura dos despachantes antes das esperas
+  - 2026-12-23 — teste_local: Fila com o executor de operações sobre a mesa Ui simulada: ordem, destino e mensagens recebidas; recusa, mudança de revisão, conflito, resultado desconhecido e cancelamento sem despacho posterior (`test/integracoes/fila-executor-mesa-e2e.test.js`)
 - **Limitações:**
   - Sem rollback; revogação após a última verificação aplicada
-- **Critério de promoção:** executar com os despachantes reais de M2 e ser aprovado no CI
-- **Próximo passo:** Trocar os despachantes fictícios pelos de M2
+  - A porta de mesa sobre o simulador existe só no teste; a CLI ainda não compõe porta real (PU-01)
+  - Envio AUX não tem adapter de mute: a porta de teste usa a fachada da biblioteca
+  - Só mute_contribuicoes_mesa está exposta ao harness; ajuste de nível não passa pela fila
+  - Mudança do evento entre destinos da mesma ação não é revalidada; a ACL é revalidada pelo executor
+  - O contexto do preflight é de fixture: o retrato de evento persistido é parcial e entra só na revalidação
+  - Nenhum executável compõe a fila
+- **Critério de promoção:** CI em Windows e Linux aprovado no commit desta mudança
+- **Próximo passo:** Executar o CI e promover para ci
 
 ### HARNESS-PREFLIGHT
 
