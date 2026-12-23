@@ -2137,7 +2137,8 @@
       "andamento": "bloqueado",
       "spec": [
         "docs/especificacoes/aplicacao/cadastro-instalacao.md",
-        "docs/especificacoes/dominio/eventos/evento.md"
+        "docs/especificacoes/dominio/eventos/evento.md",
+        "docs/especificacoes/dominio/analise/registro-operacional.md"
       ],
       "codigo": [
         "src/dominio/instalacao/cadastro-instalacao.js",
@@ -2151,7 +2152,8 @@
         "test/interfaces/cli-instalacao-e2e.test.js",
         "test/interfaces/cli-gestao-executavel-e2e.test.js",
         "test/integracoes/repositorio-instalacao-json.test.js",
-        "test/integracoes/banco-local-json-descritivos.test.js"
+        "test/integracoes/banco-local-json-descritivos.test.js",
+        "test/integracoes/registro-troca-evento.test.js"
       ],
       "evidencias": [
         {
@@ -2188,6 +2190,12 @@
           "tipo": "teste_local",
           "data": "2026-12-23",
           "descricao": "Documento com eventos sem nome é aceito; nome repetido é recusado"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/integracoes/registro-troca-evento.test.js",
+          "descricao": "Campo opcional de trocas pendentes validado na leitura do documento"
         }
       ],
       "limitacoes": [
@@ -2288,6 +2296,19 @@
             {
               "arquivo": "test/integracoes/banco-local-json-descritivos.test.js",
               "cenario": "dados anteriores sem os campos continuam legíveis e recebem nome depois"
+            }
+          ]
+        },
+        {
+          "id": "TROCAS-PENDENTES-NO-DOCUMENTO",
+          "secao": "docs/especificacoes/dominio/analise/registro-operacional.md#entrega-sem-duplicata",
+          "codigo": [
+            "src/dominio/instalacao/cadastros-locais.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/registro-troca-evento.test.js",
+              "cenario": "CAL-10: pendências no documento são opcionais e, malformadas, falham a leitura"
             }
           ]
         }
@@ -3365,7 +3386,8 @@
       "spec": [
         "docs/especificacoes/interfaces/indice.md",
         "docs/especificacoes/interfaces/cli/especificacao.md",
-        "docs/especificacoes/harness-interpretacao.md"
+        "docs/especificacoes/harness-interpretacao.md",
+        "docs/especificacoes/dominio/analise/registro-operacional.md"
       ],
       "codigo": [
         "src/interfaces/dispatch-operacoes.js",
@@ -3379,7 +3401,8 @@
         "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
         "test/interfaces/cli-mesa-acl-e2e.test.js",
         "test/harness/schema-catalogo-comum.test.js",
-        "test/integracoes/operacoes-genericas-mesa-e2e.test.js"
+        "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
+        "test/integracoes/registro-troca-evento.test.js"
       ],
       "rastreabilidade": [
         {
@@ -3431,6 +3454,19 @@
             {
               "arquivo": "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
               "cenario": "sem exatamente um entre variacao e valor o ajuste é recusado sem chamar a mesa"
+            }
+          ]
+        },
+        {
+          "id": "TROCA-DE-EVENTO-NO-DESPACHO",
+          "secao": "docs/especificacoes/dominio/analise/registro-operacional.md#entrega-sem-duplicata",
+          "codigo": [
+            "src/interfaces/dispatch-operacoes.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/registro-troca-evento.test.js",
+              "cenario": "CAL-10: falha ao gravar a troca é publicada sem negar o pedido e a pendência é gravada depois"
             }
           ]
         }
@@ -3488,6 +3524,12 @@
           "descricao": "CLI sobre o catálogo comum executou mute e ajuste de nível de canal e de envio na mesa simulada. A suíte verificou os destinos e valores finais, recusas sem escrita e topologia indisponível, estéreo ou em matriz. A matriz Node e Python e o check agregado passaram em Windows e Ubuntu.",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50302479522/attempts/1",
           "revisao": "be49ce7dffb38e9a19d8c2998dc32b5f38a94fb8"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/integracoes/registro-troca-evento.test.js",
+          "descricao": "O despacho grava as trocas pendentes e publica a falha sem negar o pedido"
         }
       ],
       "limitacoes": [
@@ -8524,7 +8566,9 @@
         "test/integracoes/registro-piloto-jsonl.test.js",
         "test/interfaces/cli-restauracao-piloto-e2e.test.js",
         "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
-        "test/interfaces/cli-voz-piloto-e2e.test.js"
+        "test/interfaces/cli-voz-piloto-e2e.test.js",
+        "test/aplicacao/executar-cadastro-voz.test.js",
+        "test/integracoes/registro-troca-evento.test.js"
       ],
       "rastreabilidade": [
         {
@@ -8689,6 +8733,33 @@
               "cenario": "falha de gravação de testar-voz preserva desfecho sem refazer o ajuste"
             }
           ]
+        },
+        {
+          "id": "HISTORICO-CADASTRO-E-TROCA",
+          "secao": "docs/especificacoes/dominio/analise/registro-operacional.md#tipos-de-registro-e-compatibilidade",
+          "codigo": [
+            "src/dominio/analise/registro-operacional.js",
+            "src/integracoes/registro-piloto-jsonl.js",
+            "src/aplicacao/composicao-registro-piloto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/executar-cadastro-voz.test.js",
+              "cenario": "VOZ-CADASTROS C4: cada desfecho é consultável pelo registro com a ACL do evento"
+            },
+            {
+              "arquivo": "test/aplicacao/executar-cadastro-voz.test.js",
+              "cenario": "VOZ-CADASTROS C4: sem registro disponível nada é executado nem gravado"
+            },
+            {
+              "arquivo": "test/integracoes/registro-troca-evento.test.js",
+              "cenario": "CAL-10: a consulta mostra a troca nos dois eventos com a ACL, junto ao registro anterior"
+            },
+            {
+              "arquivo": "test/integracoes/registro-troca-evento.test.js",
+              "cenario": "CAL-10: dois processos percebendo a mesma transição gravam uma única linha"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -8752,6 +8823,12 @@
           "data": "2026-12-18",
           "ref": "test/interfaces/cli-voz-piloto-e2e.test.js",
           "descricao": "Pela CLI com transporte Jev e captura simulados, o JSONL correlacionou ajuste, silêncio, cancelamento e recusa pelo ID consultável. A abertura recusada encerrou antes de iniciar a captura. A falha de gravação após abrir o histórico preservou o ajuste simulado e produziu código 1. Passaram 46 testes focados."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/integracoes/registro-troca-evento.test.js",
+          "descricao": "Linhas v1 e v2 no mesmo JSONL, consultadas com a ACL do evento, em cadastro fictício"
         }
       ]
     },
@@ -9379,7 +9456,8 @@
         "docs/especificacoes/interfaces/cli/especificacao.md",
         "docs/especificacoes/aplicacao/cadastro-instalacao.md",
         "docs/especificacoes/dominio/eventos/evento.md",
-        "docs/especificacoes/dominio/equipamentos/equipamento.md"
+        "docs/especificacoes/dominio/equipamentos/equipamento.md",
+        "docs/especificacoes/dominio/analise/registro-operacional.md"
       ],
       "codigo": [
         "src/aplicacao/catalogo-gestao-cadastros.js",
@@ -9399,7 +9477,8 @@
         "test/interfaces/cli-administracao-acl-e2e.test.js",
         "test/interfaces/cli-etapas-evento-e2e.test.js",
         "test/interfaces/cli-observacao-patch-e2e.test.js",
-        "test/integracoes/banco-local-json-descritivos.test.js"
+        "test/integracoes/banco-local-json-descritivos.test.js",
+        "test/integracoes/registro-troca-evento.test.js"
       ],
       "evidencias": [
         {
@@ -9473,6 +9552,12 @@
           "tipo": "teste_local",
           "data": "2026-12-23",
           "descricao": "CLI e banco JSON: nome do evento (cadastrar, atualizar, listar, recusar) e atributos do equipamento, ida e volta e leitura de dados sem os campos"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/integracoes/registro-troca-evento.test.js",
+          "descricao": "Excluir o evento atual anota a troca para o padrão na mesma escrita"
         }
       ],
       "limitacoes": [
@@ -9642,6 +9727,19 @@
             {
               "arquivo": "test/integracoes/banco-local-json-descritivos.test.js",
               "cenario": "dados anteriores sem os campos continuam legíveis e recebem nome depois"
+            }
+          ]
+        },
+        {
+          "id": "EXCLUSAO-DE-EVENTO-ANOTA-TROCA",
+          "secao": "docs/especificacoes/dominio/analise/registro-operacional.md#troca-do-evento-atual",
+          "codigo": [
+            "src/integracoes/eventos-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/registro-troca-evento.test.js",
+              "cenario": "CAL-10: troca durante ocorrência, fim da seleção com ela e exclusão do evento atual"
             }
           ]
         }
@@ -9916,7 +10014,8 @@
         "docs/especificacoes/interfaces/indice.md",
         "docs/especificacoes/dominio/eventos/evento.md",
         "docs/especificacoes/dominio/equipamentos/equipamento.md",
-        "docs/especificacoes/dominio/instalacao/vinculo-entrada.md"
+        "docs/especificacoes/dominio/instalacao/vinculo-entrada.md",
+        "docs/especificacoes/dominio/analise/registro-operacional.md"
       ],
       "codigo": [
         "src/aplicacao/composicao-terminal.js",
@@ -10411,6 +10510,19 @@
               "cenario": "lint impede a interface de escolher adapter ou armazenamento"
             }
           ]
+        },
+        {
+          "id": "REGISTRO-NO-CONTEXTO-DO-TERMINAL",
+          "secao": "docs/especificacoes/dominio/analise/registro-operacional.md#entrega-sem-duplicata",
+          "codigo": [
+            "src/aplicacao/composicao-terminal.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/composicao-terminal.test.js",
+              "cenario": "o terminal leva o registro ao despacho somente quando o ambiente o habilita"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -10465,6 +10577,12 @@
           "data": "2026-12-23",
           "descricao": "CLI e terminal passam a receber banco e operador da mesma composição. O lint recusa, em src/interfaces/, imports de integrações e a leitura de SOUNDCRAFT_BANCO, SOUNDCRAFT_REGISTRO e SOUNDCRAFT_SESSAO_RETORNO.",
           "ref": "test/aplicacao/composicao-terminal.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/aplicacao/composicao-terminal.test.js",
+          "descricao": "A composição do terminal entrega o registro ao despacho só com SOUNDCRAFT_REGISTRO"
         }
       ],
       "limitacoes": [
@@ -10873,7 +10991,9 @@
         "docs/especificacoes/harness-interpretacao.md",
         "docs/especificacoes/integracoes/adapters/jev.md",
         "docs/especificacoes/dominio/acesso/gestao-acesso.md",
-        "docs/especificacoes/dominio/instalacao/vinculo-entrada.md"
+        "docs/especificacoes/dominio/instalacao/vinculo-entrada.md",
+        "docs/especificacoes/dominio/analise/registro-operacional.md",
+        "docs/especificacoes/aplicacao/casos/voz/executar-cadastro-voz.md"
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: o Jev deve fazer o que a CLI e o terminal fazem.",
       "pendencias_usuario": [
@@ -10887,12 +11007,15 @@
         "PU-39",
         "PU-42"
       ],
-      "proximo_passo": "C2 (depois de E3) ator de voz com gestao_<id> na ACL, sem operador local, e candidatos filtrados e ambiguidade local: composição em src/aplicacao; testes com os perfis iniciais; aceite: sem permissão, sem escrita; corpo sem nome não citado; escalada recusada se a PU-35 confirmar. C3 (depois de E4) perguntas Choice e Noul e referência a item de ação anterior: src/integracoes/adapters, src/harness/preflight-lote-proposto.js; transporte falso; aceite: frase de exemplo vira três ações; homônimo vira duvida. C4 desfechos no registro (src/dominio/analise/registro-operacional.js e composição do registro); aceite: cada desfecho consultável por registro consultar e cadastro recusado sem registro disponível. C5 (depois de E5) onda 1 pessoa, equipamento e vínculo: exposicao.harness em catalogo-gestao-cadastros.js; e2e em loopback; aceite: a frase de exemplo grava os três e as recusas não gravam. C6 onda 1 eventos (depende de P2); aceite: criar, incluir participante e equipamento e selecionar; o cenário de referência da cantata (harness-interpretacao.md) produz, nesta ordem, evento, equipamentos, vínculos, participantes e papéis, usos e seleção como atual. Antes de C6: aplicar os perfis ao evento criado, permitir a atribuição do operador de mesa (PU-37), o nome do evento e os atributos descritivos do equipamento já existem no cadastro (lacunas resolvidas em 23/12/2026; falta usá-los como candidatos; equipe do evento na PU-42) e representar o canal da medusa. Pontos abertos do fluxo: PU-37 e PU-39; calendário em PU-32. C7 onda 2 de manutenção; aceite por operação: parâmetros exatos e uma recusa. C8 vista de pedidos de voz no terminal pela consulta ao histórico; test/interfaces/tui.test.js. C9 onda 3 (PU-35). C10 avaliação de trechos e nomes em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor.",
+      "proximo_passo": "C2 (depois de E3) ator de voz com gestao_<id> na ACL, sem operador local, e candidatos filtrados e ambiguidade local: composição em src/aplicacao; testes com os perfis iniciais; aceite: sem permissão, sem escrita; corpo sem nome não citado; escalada recusada se a PU-35 confirmar. C3 (depois de E4) perguntas Choice e Noul e referência a item de ação anterior: src/integracoes/adapters, src/harness/preflight-lote-proposto.js; transporte falso; aceite: frase de exemplo vira três ações; homônimo vira duvida. C5 (depois de E5) onda 1 pessoa, equipamento e vínculo, compondo executarCadastroVoz (C4) com a porta executar: exposicao.harness em catalogo-gestao-cadastros.js; e2e em loopback; aceite: a frase de exemplo grava os três e as recusas não gravam. C6 onda 1 eventos (depende de P2); aceite: criar, incluir participante e equipamento e selecionar; o cenário de referência da cantata (harness-interpretacao.md) produz, nesta ordem, evento, equipamentos, vínculos, participantes e papéis, usos e seleção como atual. Antes de C6: aplicar os perfis ao evento criado, permitir a atribuição do operador de mesa (PU-37), o nome do evento e os atributos descritivos do equipamento já existem no cadastro (lacunas resolvidas em 23/12/2026; falta usá-los como candidatos; equipe do evento na PU-42) e representar o canal da medusa. Pontos abertos do fluxo: PU-37 e PU-39; calendário em PU-32. C7 onda 2 de manutenção; aceite por operação: parâmetros exatos e uma recusa. C8 vista de pedidos de voz no terminal pela consulta ao histórico; test/interfaces/tui.test.js. C9 onda 3 (PU-35). C10 avaliação de trechos e nomes em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor.",
       "codigo": [
-        "src/harness/candidatos-trecho.js"
+        "src/harness/candidatos-trecho.js",
+        "src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js",
+        "src/aplicacao/casos-de-uso/voz/index.js"
       ],
       "testes": [
-        "test/harness/declaracao-cadastro.test.js"
+        "test/harness/declaracao-cadastro.test.js",
+        "test/aplicacao/executar-cadastro-voz.test.js"
       ],
       "rastreabilidade": [
         {
@@ -10935,6 +11058,37 @@
               "cenario": "recusa de autorização não chama o executor"
             }
           ]
+        },
+        {
+          "id": "VOZ-CADASTRO-DESFECHOS",
+          "secao": "docs/especificacoes/dominio/analise/registro-operacional.md#desfechos-do-cadastro-por-voz",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js",
+            "src/aplicacao/casos-de-uso/voz/index.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/executar-cadastro-voz.test.js",
+              "cenario": "VOZ-CADASTROS C4: cada desfecho é consultável pelo registro com a ACL do evento"
+            },
+            {
+              "arquivo": "test/aplicacao/executar-cadastro-voz.test.js",
+              "cenario": "VOZ-CADASTROS C4: falha ao gravar o desfecho é publicada sem repetir a execução"
+            }
+          ]
+        },
+        {
+          "id": "VOZ-CADASTRO-SEM-REGISTRO",
+          "secao": "docs/especificacoes/dominio/analise/registro-operacional.md#desfechos-do-cadastro-por-voz",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/executar-cadastro-voz.test.js",
+              "cenario": "VOZ-CADASTROS C4: sem registro disponível nada é executado nem gravado"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -10943,16 +11097,25 @@
           "data": "2026-12-23",
           "descricao": "C1 em simulação: declaração de cadastro com origens e candidatos de trecho sobre registro fictício; valor fora da transcrição, parâmetro local e falta de candidatos não geram escrita, e a autorização negada não chama o executor; provedor simulado, nenhuma chamada paga",
           "ref": "test/harness/declaracao-cadastro.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/aplicacao/executar-cadastro-voz.test.js",
+          "descricao": "C4 em simulação: os quatro desfechos gravados em JSONL e consultados com a ACL, com executor injetado e cadastro fictício; sem registro disponível o executor não é chamado; nomes não entram na linha"
         }
       ],
       "limitacoes": [
         "A declaração e a conferência de trechos em projetar-catalogo, schema-parametro, validar-semantica-lote e planejar-retorno-texto são rastreadas nas entregas donas dos arquivos: HARNESS-PREFLIGHT, HARNESS-SEMANTICA e JEV-CHOICE-ACOES",
-        "Somente a etapa C1; o nível permanece contrato até a voz gravar um cadastro",
+        "Somente as etapas C1 e C4; o nível permanece contrato até a voz gravar um cadastro",
         "Nenhuma operação real está exposta ao harness com escopo cadastro; a exposição é da C5 em diante",
         "O ator de voz e a permissão gestao_<id> são da C2; a recusa de autorização foi testada só com autorizar injetado na fachada",
         "As perguntas Choice e Noul e o envio dos candidatos ao provedor são da C3; nenhum executável compõe o fluxo",
         "Candidatos limitados a 254 trechos de até 6 palavras: pedidos com mais de 44 palavras distintas são recusados por limite, o que inclui a frase do cenário da cantata (C6)",
-        "O preflight não confere trechos contra o texto do pedido; a conferência está no laço"
+        "O preflight não confere trechos contra o texto do pedido; a conferência está no laço",
+        "O caso de uso de cadastro por voz não é composto por nenhum executável; a porta executar (autorização, revalidação e mapeamento das respostas em quatro desfechos) é da C2 e da C5",
+        "No evento padrão o cadastro por voz é recusado com registro_indisponivel, porque o registro ficaria sem evento consultável (PU-33); o registro exige o operador local administrador no evento atual",
+        "A disponibilidade é conferida antes de executar; uma falha posterior de gravação mantém o efeito e informa falha_registro"
       ]
     },
     {
@@ -10970,7 +11133,9 @@
       ],
       "spec": [
         "docs/especificacoes/dominio/eventos/calendario.md",
-        "docs/especificacoes/dominio/eventos/evento.md"
+        "docs/especificacoes/dominio/eventos/evento.md",
+        "docs/especificacoes/dominio/analise/registro-operacional.md",
+        "docs/especificacoes/aplicacao/casos/eventos/registrar-trocas-evento.md"
       ],
       "justificativa_fora_marco": "Decisão do usuário de 23/12/2026 (PU-32): o domínio entra antes da migração para SQLite.",
       "pendencias_usuario": [
@@ -10979,7 +11144,7 @@
         "PU-37",
         "PU-42"
       ],
-      "proximo_passo": "(1) TUI: src/interfaces/tui/eventos.js e a seção TUI-04 da especificação, com ocorrências, origem do evento atual, encerrar e limite, expondo as operações à TUI no catálogo; testes em test/interfaces/tui.test.js; aceite: mesmas operações e recusas da CLI. (2) Registro operacional da troca de evento. (3) Voz: exposição das operações e permissões gestao_<id> (src/aplicacao/perfis-iniciais.js e atualização das concessões já semeadas), depois de VOZ-EVENTO-PADRAO e VOZ-LOOP-HARNESS; marcador do serviço na composição residente; aceite: CAL-09, CAL-11 e CAL-13. Decisões em aberto que seguram partes: proteção de encerrar (PU-37); trava de acesso ao agendar (PU-35); histórico do padrão (PU-33); equipe por ocorrência (PU-42).",
+      "proximo_passo": "(1) TUI: src/interfaces/tui/eventos.js e a seção TUI-04 da especificação, com ocorrências, origem do evento atual, encerrar e limite, expondo as operações à TUI no catálogo; testes em test/interfaces/tui.test.js; aceite: mesmas operações e recusas da CLI. (2) Voz: exposição das operações e permissões gestao_<id> (src/aplicacao/perfis-iniciais.js e atualização das concessões já semeadas), depois de VOZ-EVENTO-PADRAO e VOZ-LOOP-HARNESS; marcador do serviço na composição residente; aceite: CAL-09, CAL-11 e CAL-13. Decisões em aberto que seguram partes: proteção de encerrar (PU-37); trava de acesso ao agendar (PU-35); histórico do padrão (PU-33); equipe por ocorrência (PU-42).",
       "evidencias": [
         {
           "tipo": "documental",
@@ -10991,6 +11156,12 @@
           "tipo": "teste_local",
           "data": "2026-12-23",
           "descricao": "Domínio e adapter JSON com relógio e fuso injetados, e executável em processos distintos sobre JSON temporário. Suíte node:test completa: 1211 aprovados, 0 falhas."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/integracoes/registro-troca-evento.test.js",
+          "descricao": "Registro da troca de evento com relógio injetado: seis causas, instantes efetivo e percebido, consulta com ACL, repetição sem duplicata, processos simultâneos sobre o mesmo JSON e falha de gravação sem negar o pedido"
         }
       ],
       "codigo": [
@@ -10998,14 +11169,18 @@
         "src/dominio/eventos/resolver-evento-atual.js",
         "src/dominio/instalacao/limite-evento.js",
         "src/integracoes/calendario-json.js",
-        "src/integracoes/relogio-sistema.js"
+        "src/integracoes/relogio-sistema.js",
+        "src/dominio/eventos/troca-evento.js",
+        "src/aplicacao/casos-de-uso/eventos/registrar-trocas-evento.js",
+        "src/aplicacao/casos-de-uso/eventos/index.js"
       ],
       "testes": [
         "test/dominio/eventos/calendario.test.js",
         "test/integracoes/calendario-json.test.js",
         "test/interfaces/cli-calendario-e2e.test.js",
         "test/interfaces/cli-evento-atual-e2e.test.js",
-        "test/integracoes/relogio-sistema.test.js"
+        "test/integracoes/relogio-sistema.test.js",
+        "test/integracoes/registro-troca-evento.test.js"
       ],
       "rastreabilidade": [
         {
@@ -11131,16 +11306,56 @@
               "cenario": "relógio do sistema devolve o instante atual em milissegundos e o fuso IANA"
             }
           ]
+        },
+        {
+          "id": "CAL-TROCA-REGISTRO",
+          "secao": "docs/especificacoes/dominio/analise/registro-operacional.md#troca-do-evento-atual",
+          "codigo": [
+            "src/dominio/eventos/troca-evento.js",
+            "src/aplicacao/casos-de-uso/eventos/registrar-trocas-evento.js",
+            "src/aplicacao/casos-de-uso/eventos/index.js",
+            "src/integracoes/calendario-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/registro-troca-evento.test.js",
+              "cenario": "CAL-10: cada causa de troca é registrada com os instantes efetivo e percebido"
+            },
+            {
+              "arquivo": "test/integracoes/registro-troca-evento.test.js",
+              "cenario": "CAL-10: troca durante ocorrência, fim da seleção com ela e exclusão do evento atual"
+            },
+            {
+              "arquivo": "test/integracoes/registro-troca-evento.test.js",
+              "cenario": "CAL-10: a consulta mostra a troca nos dois eventos com a ACL, junto ao registro anterior"
+            },
+            {
+              "arquivo": "test/integracoes/registro-troca-evento.test.js",
+              "cenario": "CAL-10: falha ao gravar a troca é publicada sem negar o pedido e a pendência é gravada depois"
+            },
+            {
+              "arquivo": "test/integracoes/registro-troca-evento.test.js",
+              "cenario": "CAL-10: dois processos percebendo a mesma transição gravam uma única linha"
+            },
+            {
+              "arquivo": "test/integracoes/registro-troca-evento.test.js",
+              "cenario": "CAL-10: pendências no documento são opcionais e, malformadas, falham a leitura"
+            }
+          ]
         }
       ],
       "limitacoes": [
         "TUI e voz não expõem ocorrências, encerrar nem o limite; a TUI só ganhou o tratamento da origem padrao e do resultado inalterado.",
         "O marcador de sessão do serviço existe só como regra de domínio; nenhum residente o grava, e a seleção termina por pedido, fim da ocorrência, nova ocorrência ou inatividade (CAL-09 parcial).",
-        "A troca de evento (PU-41 e PU-45) não é gravada no registro operacional: o formato atual não tem os campos de evento anterior e novo.",
         "A marca do pedido só é gravada quando a operação conclui com sucesso; um pedido aceito pela ACL e recusado pelo domínio não renova a seleção.",
         "Encerrar, agendar, histórico do padrão e equipe por ocorrência seguem sem decisão (PU-37, PU-35, PU-33, PU-42); as operações novas ficam só na CLI, com operador local.",
         "Eventos com ACL semeada antes não recebem as permissões gestao_<id> novas; a atualização das concessões fica para a etapa de voz.",
-        "O SQLite experimental não tem calendário; com ele a resolução usa a seleção registrada."
+        "O SQLite experimental não tem calendário; com ele a resolução usa a seleção registrada.",
+        "A troca é percebida no despacho e nas escritas do calendário; uma sessão longa que só resolve o evento pela ACL grava a linha no despacho seguinte",
+        "A causa encerramento_servico existe na porta de sessão do adapter, sem executável que a componha",
+        "A TUI não exibe a falha ao gravar a troca; a pendência fica para o pedido seguinte",
+        "Guardam-se no máximo 200 trocas pendentes; sem SOUNDCRAFT_REGISTRO as mais antigas se perdem",
+        "No evento padrão a troca só é consultável pelo outro evento citado (PU-33)"
       ],
       "criterio_promocao": "CI verde da revisão em Windows e Linux; TUI e voz com as mesmas operações e recusas (CAL-09 e CAL-13) e a troca no registro operacional."
     },

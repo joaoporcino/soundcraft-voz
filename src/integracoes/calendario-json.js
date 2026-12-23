@@ -1,13 +1,16 @@
 /**
  * Calendário, seleção manual e limite de inatividade na extensão de cadastros do JSON. As regras são do domínio;
  * aqui cada escrita usa a trava do documento e apaga antes a seleção vencida ou substituída.
+ * As trocas do evento atual ficam pendentes no próprio documento até o registro confirmar a gravação.
  */
+import { randomUUID } from "node:crypto";
 import {
   exigirOcorrenciaRemovivel, novaOcorrencia, ocorrenciaAlterada, ocorrenciasNoPeriodo,
 } from "../dominio/eventos/ocorrencia.js";
 import {
-  encerrarEventoAtual, marcarPedido, resolverEventoAtual, selecionarEvento,
+  encerrarEventoAtual, encerrarSessaoServico, iniciarSessaoServico, marcarPedido, resolverEventoAtual, selecionarEvento,
 } from "../dominio/eventos/resolver-evento-atual.js";
+import { estadoDaTroca, trocaPorPedido, trocasAutomaticas } from "../dominio/eventos/troca-evento.js";
 import { LIMITE_PADRAO_HORAS, limiteValido } from "../dominio/instalacao/limite-evento.js";
 import { buscar, incrementar } from "./cadastros-json.js";
 
@@ -25,35 +28,66 @@ const limiteDe = (banco) => ({
   origem: banco.limiteInatividadeEventoSemData ? "configurado" : "padrao",
 });
 
+/** Sem registro configurado as pendências não são consumidas; o documento não cresce sem limite. */
+const MAXIMO_TROCAS_PENDENTES = 200;
+
+function guardarTrocas(banco, trocas, agora, fuso) {
+  const pendentes = [...(banco.trocasEvento?.pendentes ?? []), ...trocas.map((troca) => ({ id: randomUUID(), ...troca }))];
+  banco.trocasEvento = {
+    observado: { ...estadoDaTroca(resolverEventoAtual(dadosDe(banco), agora, fuso)), em: new Date(agora).toISOString() },
+    pendentes: pendentes.slice(-MAXIMO_TROCAS_PENDENTES),
+  };
+}
+
+/** Transições por horário desde a última observação; só altera o documento quando há alguma. */
+function observarAutomaticas(banco, agora, fuso) {
+  const trocas = trocasAutomaticas(banco.trocasEvento?.observado, dadosDe(banco), agora, fuso);
+  if (trocas.length) guardarTrocas(banco, trocas, agora, fuso);
+}
+
 export function criarCalendarioJson(ler, alterar, relogio) {
   const momento = () => ({ agora: relogio.agora(), fuso: relogio.fuso() });
 
+  /** Anota, na mesma gravação, a transição que a mudança pedida produz. */
+  function aplicar(banco, causa, agora, fuso, mudar) {
+    observarAutomaticas(banco, agora, fuso);
+    const antes = JSON.stringify(banco);
+    const valor = mudar();
+    const mudouDados = JSON.stringify(banco) !== antes;
+    if (mudouDados) {
+      const troca = trocaPorPedido(banco.trocasEvento?.observado, dadosDe(banco), causa, agora, fuso);
+      guardarTrocas(banco, troca ? [troca] : [], agora, fuso);
+    }
+    return { valor, mudouDados };
+  }
+
   /** Escrita com o estado vigente resolvido; `ultimoEvento` de documento anterior não é convertido. */
-  function gravar(executar) {
+  function gravar(causa, executar) {
     return alterar((banco) => {
       const { agora, fuso } = momento();
-      const antes = JSON.stringify(banco);
-      if (resolverEventoAtual(dadosDe(banco), agora, fuso).descarte) banco.selecaoEvento = null;
-      const valor = executar(banco, { ...dadosDe(banco), agora, fuso });
-      if (JSON.stringify(banco) !== antes) banco.ultimoEvento = null;
+      const { valor, mudouDados } = aplicar(banco, causa, agora, fuso, () => {
+        if (resolverEventoAtual(dadosDe(banco), agora, fuso).descarte) banco.selecaoEvento = null;
+        return executar(banco, { ...dadosDe(banco), agora, fuso });
+      });
+      if (mudouDados) banco.ultimoEvento = null;
       return valor;
     });
   }
 
   return Object.freeze({
     ler: () => ler((banco) => ({ ...dadosDe(banco), ...momento() })),
-    criarOcorrencia: (dados) => gravar((banco, estado) => {
+    criarOcorrencia: (dados) => gravar("inicio_ocorrencia", (banco, estado) => {
       const ocorrencia = novaOcorrencia(dados, { ...estado, eventoExiste: Boolean(buscar(banco.eventos, dados.evento)) });
       banco.ocorrencias = [...estado.ocorrencias, ocorrencia];
       return ocorrencia;
     }),
-    alterarOcorrencia: (dados) => gravar((banco, estado) => {
+    alterarOcorrencia: (dados) => gravar("fim_ocorrencia", (banco, estado) => {
       const ocorrencia = ocorrenciaAlterada(dados, estado);
       const alterada = ocorrencia !== buscar(estado.ocorrencias, dados.id);
       if (alterada) banco.ocorrencias = estado.ocorrencias.map((item) => (item.id === ocorrencia.id ? ocorrencia : item));
       return { estado: alterada ? "ocorrencia_alterada" : "inalterada", ocorrencia };
     }),
-    removerOcorrencia: (dados) => gravar((banco, estado) => {
+    removerOcorrencia: (dados) => gravar("fim_ocorrencia", (banco, estado) => {
       const ocorrencia = exigirOcorrenciaRemovivel(dados, estado);
       banco.ocorrencias = estado.ocorrencias.filter((item) => item.id !== ocorrencia.id);
       return ocorrencia;
@@ -61,13 +95,13 @@ export function criarCalendarioJson(ler, alterar, relogio) {
     listarOcorrencias: (filtro) => ler((banco) => ocorrenciasNoPeriodo(filtro, {
       ...dadosDe(banco), ...momento(), eventoExiste: Boolean(buscar(banco.eventos, filtro.evento)),
     })),
-    selecionar: (evento) => gravar((banco, estado) => {
+    selecionar: (evento) => gravar("selecao", (banco, estado) => {
       if (!buscar(banco.eventos, evento)) throw new ReferenceError("evento_nao_encontrado");
       const resultado = selecionarEvento(estado, evento, estado.agora, estado.fuso);
       if (resultado.estado !== "inalterado") banco.selecaoEvento = resultado.selecaoEvento;
       return { estado: resultado.estado, id: evento };
     }),
-    encerrar: (pedido) => gravar((banco, estado) => {
+    encerrar: (pedido) => gravar("encerramento", (banco, estado) => {
       const { estado: situacao, anterior, ocorrencias } = encerrarEventoAtual(estado, pedido, estado.agora, estado.fuso);
       if (situacao === "inalterado") return { estado: situacao };
       banco.selecaoEvento = null;
@@ -92,8 +126,41 @@ export function criarCalendarioJson(ler, alterar, relogio) {
         },
       });
     },
+    /** PU-44: porta do residente de voz; nenhum executável a compõe ainda. */
+    iniciarSessaoServico: () => gravar("encerramento_servico", (banco, estado) => {
+      Object.assign(banco, iniciarSessaoServico(banco, estado.agora));
+    }),
+    encerrarSessaoServico: () => gravar("encerramento_servico", (banco) => {
+      Object.assign(banco, encerrarSessaoServico());
+    }),
+    /** Exclusão de evento: a escrita é de eventos, e a transição do evento atual é anotada aqui. */
+    anotandoTroca(banco, mudar) {
+      const { agora, fuso } = momento();
+      return aplicar(banco, "encerramento", agora, fuso, mudar).valor;
+    },
+    /** Percebe as transições por horário e devolve as que ainda não foram confirmadas pelo registro. */
+    trocasPendentes() {
+      const { agora, fuso } = momento();
+      let pendente;
+      // Sem cadastro legível não há evento atual a observar.
+      try {
+        pendente = ler((banco) => trocasAutomaticas(banco.trocasEvento?.observado, dadosDe(banco), agora, fuso).length
+          ? "perceber" : banco.trocasEvento?.pendentes ?? []);
+      } catch { return []; }
+      if (pendente !== "perceber") return pendente;
+      return alterar((banco) => {
+        observarAutomaticas(banco, agora, fuso);
+        return structuredClone(banco.trocasEvento?.pendentes ?? []);
+      });
+    },
+    confirmarTrocas(ids) {
+      alterar((banco) => {
+        if (!banco.trocasEvento) return;
+        banco.trocasEvento.pendentes = banco.trocasEvento.pendentes.filter(({ id }) => !ids.includes(id));
+      });
+    },
     consultarLimite: () => ler(limiteDe),
-    definirLimite: ({ horas, revisao }) => gravar((banco) => {
+    definirLimite: ({ horas, revisao }) => gravar("inatividade", (banco) => {
       if (!limiteValido(horas)) throw new RangeError("horas_invalidas");
       const atual = limiteDe(banco);
       if (revisao !== atual.revisao) throw new RangeError("conflito_revisao");

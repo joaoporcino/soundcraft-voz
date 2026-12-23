@@ -24,6 +24,7 @@ export function criarComposicaoTerminal({ ambiente }) {
   const instalacao = criarComposicaoInstalacao({ caminhoPadrao: ambiente.SOUNDCRAFT_BANCO || undefined });
   const banco = instalacao.banco;
   const operador = ambiente.SOUNDCRAFT_OPERADOR?.trim() ? ambiente.SOUNDCRAFT_OPERADOR : undefined;
+  const registro = criarRegistroDoAmbiente({ ambiente, banco, operador });
   return Object.freeze({
     instalacao,
     cadastros: banco,
@@ -31,6 +32,8 @@ export function criarComposicaoTerminal({ ambiente }) {
     operacoesMesa: operador ? criarComposicaoOperacoesMesa({ banco, mesa: undefined, operador }) : undefined,
     ator: contextoOperadorPiloto,
     registros: criarOperacoesComuns(),
-    contexto: Object.freeze({ cadastros: banco, operador, ator: contextoOperadorPiloto }),
+    contexto: Object.freeze({
+      cadastros: banco, operador, ator: contextoOperadorPiloto, ...(registro ? { registro } : {}),
+    }),
   });
 }

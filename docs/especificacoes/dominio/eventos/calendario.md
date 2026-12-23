@@ -8,7 +8,7 @@ links_referencia: ["evento.md", "../acesso/gestao-acesso.md", "../../aplicacao/c
 ## Situação atual
 
 - Entregas: DOMINIO-CALENDARIO
-- Implementados o domínio, o adapter JSON e a CLI. Faltam a TUI, a voz (inclusive o marcador de sessão do residente) e a entrada da troca de evento no registro operacional.
+- Implementados o domínio, o adapter JSON e a CLI. A troca de evento entra no registro operacional. Faltam a TUI, a voz e a composição do marcador de sessão no residente.
 
 # Calendário de eventos
 
@@ -108,7 +108,7 @@ Se o relógio recuar, a resolução usa o horário informado. Uma ocorrência ai
 | Limite de inatividade vencido | Descarta a seleção manual. Não afeta ocorrências. |
 | Reinício no meio de uma ocorrência | A ocorrência volta a valer pelo horário, salvo se foi encerrada por pedido. |
 
-A transição não altera a mesa, não aplica configurações nem confirma etapa (PU-13). Ela muda o contexto da ACL. Um pedido em andamento é reavaliado antes de cada efeito e pode passar a ser negado. A composição registra no [registro operacional](../analise/registro-operacional.md) a troca percebida desde o último pedido, com evento e origem anteriores e novos; o formato dessa entrada é definido na implementação. A presença do contexto `padrao` no histórico depende da PU-33.
+A transição não altera a mesa, não aplica configurações nem confirma etapa (PU-13). Ela muda o contexto da ACL. Um pedido em andamento é reavaliado antes de cada efeito e pode passar a ser negado. A composição registra no [registro operacional](../analise/registro-operacional.md#troca-do-evento-atual) a troca percebida desde o último pedido, com evento e origem anteriores e novos. A presença do contexto `padrao` no histórico depende da PU-33.
 
 ### Precedência entre seleção manual e ocorrência (PU-41 e PU-45)
 
@@ -185,7 +185,7 @@ Pelos [perfis iniciais](../acesso/gestao-acesso.md#perfis-iniciais-pu-05), o gru
 
 ## Persistência
 
-O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json) guarda, na extensão de cadastros locais, `ocorrencias` (lista), `selecaoEvento` (objeto ou nulo) e o marcador da sessão do serviço. Os campos são opcionais na leitura: ausência equivale a vazio. As escritas usam a mesma trava e a substituição atômica do documento, e a primeira escrita não cria dados além dos pedidos.
+O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json) guarda, na extensão de cadastros locais, `ocorrencias` (lista), `selecaoEvento` (objeto ou nulo) o marcador da sessão do serviço e `trocasEvento` (estado observado e [trocas pendentes de registro](../analise/registro-operacional.md#entrega-sem-duplicata)). Os campos são opcionais na leitura: ausência equivale a vazio. As escritas usam a mesma trava e a substituição atômica do documento, e a primeira escrita não cria dados além dos pedidos.
 
 O campo `ultimoEvento` de um documento anterior não é convertido em seleção manual, porque não há instante de seleção nem de último pedido. Depois da implementação, esse documento resolve como `padrao` até um novo pedido de seleção, e a primeira escrita do calendário grava `ultimoEvento` como nulo.
 

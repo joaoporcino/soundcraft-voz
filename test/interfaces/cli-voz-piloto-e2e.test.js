@@ -5,7 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
-import { criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
+import { descartarTrocasPreparo, criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";
 
 const FRASE = "Mais violão no meu retorno";
@@ -122,6 +122,7 @@ async function prepararHistorico(t) {
     { id: "p-musico", evento: "ev-voz", pessoa: "operador", papeis: ["dirigente"] },
   ] });
   cadastros.eventos.registrarUltimoEvento("ev-voz");
+  descartarTrocasPreparo(cadastros);
   const contexto = { cadastros, operadorLocal: "administrador-local", ambiente: { SOUNDCRAFT_REGISTRO: arquivo } };
   return { arquivo, contexto };
 }

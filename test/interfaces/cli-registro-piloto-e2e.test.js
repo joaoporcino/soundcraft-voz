@@ -11,7 +11,7 @@ import { criarPilotoVozSimulado } from "../../src/aplicacao/composicao-retorno-s
 import { criarComposicaoRegistroPiloto } from "../../src/aplicacao/composicao-registro-piloto.js";
 import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
 import { ALVO_HISTORICO, CONSULTAR_HISTORICO } from "../../src/dominio/analise/registro-operacional.js";
-import { abrirBancoJsonTeste, criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
+import { descartarTrocasPreparo, abrirBancoJsonTeste, criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 
 const entrada = fileURLToPath(new URL("../../src/interfaces/soundcraft.js", import.meta.url));
 const regra = { papel: "administrador", permissao: CONSULTAR_HISTORICO, contexto: "ev-1", escopo: ALVO_HISTORICO };
@@ -39,6 +39,7 @@ function preparar(t) {
   ] });
   base.eventos.criarEvento({ id: "ev-2", nome: "Evento ev-2" });
   base.eventos.registrarUltimoEvento("ev-1");
+  descartarTrocasPreparo(base);
   // Mesmo com uma concessão cadastrada por engano para outro papel, a CLI exige administrador.
   base.acesso.conceder({ ...regra, papel: "dirigente" });
 

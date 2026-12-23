@@ -2,13 +2,13 @@
 nome: "Registro operacional e análise de dados"
 resumo: "Domínio do histórico de pedidos do Soundcraft, com consulta e análise sujeitas à ACL."
 status: "em_construcao"
-ultima_alteracao: "2026-12-11"
+ultima_alteracao: "2026-12-23"
 links_referencia: ["../../../arquitetura.md", "../../aplicacao/piloto-voz-retorno.md", "../../harness-interpretacao.md", "../acesso/gestao-acesso.md"]
 ---
 
 ## Situação atual
 
-- Entregas: PILOTO-REGISTRO
+- Entregas: PILOTO-REGISTRO, VOZ-CADASTROS, DOMINIO-CALENDARIO
 
 # Registro operacional e análise de dados
 
@@ -110,6 +110,91 @@ O recorte do piloto persiste um objeto por pedido concluído. Cada linha traz a 
 ```
 
 A simulação de voz registra a entrada e as etapas efetivamente alcançadas. Cada ciclo tem ordem no pedido, instante UTC, etapa (`entrada`, `transcricao`, `interpretacao`, `autorizacao` ou `execucao`) e resultado estruturado. Pode incluir posição no plano, motivo, duração em milissegundos, provedor, modelo efetivo e contagens de tokens inteiras não negativas quando conhecidas. Custo estimado e cobrança observada têm significados distintos. Áudio bruto, credenciais e conteúdo bruto do provedor ficam fora do histórico. O recorte atual do piloto usa `guardar_texto: false`.
+
+## Tipos de registro e compatibilidade
+
+A linha sem `tipo` continua sendo o registro de pedido `soundcraft.registro_operacional.v1`, descrito acima, sem mudança de campos. Os dois tipos novos usam `soundcraft.registro_operacional.v2` e o campo `tipo`: `cadastro_voz` e `troca_evento`. O mesmo arquivo pode misturar as duas versões, e o leitor atual lê as duas, com a mesma retenção, os mesmos filtros e a mesma ACL. Um programa anterior a esta versão recusa o arquivo que tenha linha `v2` (`falha_registro`) e o preserva: voltar de versão exige separar o histórico antes.
+
+Nos dois tipos, `pedido_id` identifica o registro e é aceito pelo filtro `--pedido`, `iniciado_em` é o instante usado na retenção e nos filtros de data, e `resultado` é o desfecho filtrável.
+
+### Desfechos do cadastro por voz
+
+```json
+{
+  "formato": "soundcraft.entidade.v1",
+  "id": "modelo.registro_cadastro_voz",
+  "estado": "proposto",
+  "fonte": "docs/especificacoes/dominio/analise/registro-operacional.md",
+  "campos": [
+    {"nome": "pedido_id", "tipo": "identificador", "restricoes": "obrigatório; o mesmo ID do pedido nas etapas"},
+    {"nome": "iniciado_em", "tipo": "texto", "restricoes": "obrigatório; UTC ISO 8601"},
+    {"nome": "resultado", "tipo": "texto", "restricoes": "obrigatório; concluido, recusado, duvida ou falha"},
+    {"nome": "motivo", "tipo": "texto", "restricoes": "código estruturado; obrigatório em recusado"},
+    {"nome": "evento_id", "tipo": "referencia", "restricoes": "evento atual no início do pedido", "referencia": "modelo.evento"},
+    {"nome": "pessoa_id", "tipo": "referencia", "restricoes": "opcional; ator do pedido", "referencia": "modelo.pessoa"},
+    {"nome": "papeis", "tipo": "lista", "restricoes": "opcional; IDs dos papéis do ator no evento"},
+    {"nome": "acoes", "tipo": "lista", "restricoes": "obrigatória, pode estar vazia; por posição: operacao (ID do catálogo), resultado, motivo e referencias"},
+    {"nome": "ciclos", "tipo": "lista", "restricoes": "obrigatória, pode estar vazia; mesmo formato do registro de pedido"}
+  ]
+}
+```
+
+| `resultado` | Quando | Efeito |
+| --- | --- | --- |
+| `concluido` | Todas as ações gravaram. | Gravação feita. |
+| `recusado` | O domínio ou a autorização recusou uma ação; `motivo` leva o código, como `negado`, `nome_duplicado` ou `entrada_ocupada`. | Nenhum na ação recusada. |
+| `duvida` | Falta informação ou há ambiguidade; `motivo` leva `duvida`, `incompleto`, `referencia_ambigua` ou outro código. | Nenhum na ação em dúvida. |
+| `falha` | Interpretação inválida, erro de execução ou resultado desconhecido. | Desconhecido quando o motivo é `resultado_desconhecido`. |
+
+As ações seguem a ordem e param na primeira não concluída. O `resultado` do pedido é o dessa ação, e as posições concluídas antes continuam em `acoes`, o que representa o desfecho parcial. Ações não tentadas não aparecem.
+
+`referencias` guarda somente `id`, `evento`, `pessoa`, `equipamento`, `participante`, `papel`, `equipe`, `uso`, `ocorrencia`, `mesa` e `dono` (IDs) e `canal` e `entrada` (números). Qualquer outro parâmetro é descartado.
+
+Sem registro disponível o pedido é `recusado` com `registro_indisponivel`, sem executar nada e sem linha. Disponível significa: histórico configurado, evento atual definido, operador local com papel administrador nele (a mesma condição de gravação do piloto) e arquivo e trava que aceitam escrita. No evento padrão o registro ficaria sem evento consultável (PU-33), por isso o cadastro por voz é recusado. Falha ao gravar depois da execução mantém o resultado, acrescenta `registro: falha_registro` e não repete a ação. A gestão local pela CLI e pela TUI não depende do registro. O caso de uso é [executar cadastro por voz](../../aplicacao/casos/voz/executar-cadastro-voz.md).
+
+### Troca do evento atual
+
+```json
+{
+  "formato": "soundcraft.entidade.v1",
+  "id": "modelo.registro_troca_evento",
+  "estado": "proposto",
+  "fonte": "docs/especificacoes/dominio/analise/registro-operacional.md",
+  "campos": [
+    {"nome": "pedido_id", "tipo": "identificador", "restricoes": "obrigatório; ID da transição, criado quando ela é percebida"},
+    {"nome": "iniciado_em", "tipo": "texto", "restricoes": "obrigatório; igual a percebido_em"},
+    {"nome": "resultado", "tipo": "texto", "restricoes": "obrigatório; evento_trocado"},
+    {"nome": "causa", "tipo": "texto", "restricoes": "obrigatória; selecao, encerramento, inicio_ocorrencia, fim_ocorrencia, inatividade ou encerramento_servico"},
+    {"nome": "origem_anterior", "tipo": "texto", "restricoes": "obrigatória; padrao, ocorrencia ou manual"},
+    {"nome": "evento_anterior", "tipo": "referencia", "restricoes": "ausente se a origem anterior é padrao", "referencia": "modelo.evento"},
+    {"nome": "origem_nova", "tipo": "texto", "restricoes": "obrigatória; padrao, ocorrencia ou manual"},
+    {"nome": "evento_novo", "tipo": "referencia", "restricoes": "ausente se a origem nova é padrao", "referencia": "modelo.evento"},
+    {"nome": "efetivo_em", "tipo": "texto", "restricoes": "obrigatório; UTC em que a troca passou a valer; não posterior a percebido_em"},
+    {"nome": "percebido_em", "tipo": "texto", "restricoes": "obrigatório; UTC da resolução que a percebeu"}
+  ]
+}
+```
+
+Há troca quando muda o par origem e evento. Renovar a mesma seleção não é troca; a ocorrência do mesmo evento que assume uma seleção manual é. A troca de ou para o evento padrão é registrada, mas o padrão não tem histórico próprio (PU-33): a linha aparece na consulta do evento anterior e na do novo, cada uma autorizada pela ACL do evento consultado, e por isso cita o ID do outro. Uma troca de evento excluído fica sem consulta por esse ID, cuja ACL deixou de existir.
+
+| Causa | Origem da percepção |
+| --- | --- |
+| `selecao` | Pedido `evento_selecionar`. |
+| `encerramento` | Pedido `evento_encerrar` ou exclusão do evento atual. |
+| `inicio_ocorrencia` | Chegada do início, ou criação de ocorrência já em curso. |
+| `fim_ocorrencia` | Chegada do fim, inclusive o que termina a seleção feita durante a ocorrência. |
+| `inatividade` | Limite vencido, inclusive por redução do limite. |
+| `encerramento_servico` | Porta de sessão do residente (PU-44); nenhum executável a compõe ainda. |
+
+Início, fim e inatividade acontecem sozinhos. São percebidos no despacho ou na escrita de calendário seguinte, que refaz em ordem as transições desde a última observação; `efetivo_em` é o instante do horário e `percebido_em` o da percepção. O que um processo sem despacho resolve, como a ACL durante uma sessão longa, não grava linha: a troca fica para o próximo despacho.
+
+#### Entrega sem duplicata
+
+Na mesma escrita protegida por trava, o [documento de cadastros](../eventos/calendario.md#persistência) guarda o estado observado e as trocas pendentes, cada uma com seu ID. Duas instâncias sobre o mesmo documento não criam a mesma transição duas vezes. O despacho grava as pendências no JSONL somente se o ID ainda não estiver lá e depois as remove. Falha ao gravar é publicada (`Falha ao registrar a troca de evento.`), não nega o pedido e mantém a pendência. São guardadas no máximo 200 pendências; acima disso, as mais antigas se perdem. Sem `SOUNDCRAFT_REGISTRO`, as pendências apenas se acumulam até esse limite. Linha com `iniciado_em` de mais de 30 dias é expurgada como as demais.
+
+### Dados pessoais
+
+Entram `pessoa_id`, os IDs de papéis e os IDs e números listados em `referencias`. Nomes, apelidos, contatos, descrições, transcrição, áudio e resposta bruta do provedor não entram. Os IDs seguem a mesma retenção de 30 dias.
 
 ## Consulta e análise
 
