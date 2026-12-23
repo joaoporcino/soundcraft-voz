@@ -31,7 +31,7 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 75,2% (79/105) · 222 critérios declarados
+**Total em docs/** — 75,5% (80/106) · 231 critérios declarados
 
 O percentual conta entregas vinculadas no nível `simulado` ou superior. A contagem de critérios indica onde há rastreabilidade declarada.
 
@@ -39,18 +39,18 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 
 - [AGENTS.md](AGENTS.md) — 100% (1/1) · 0 critérios declarados
 - [README.md](README.md) — Sem entrega vinculada
-- [arquitetura.md](arquitetura.md) — 66,7% (4/6) · 1 critério declarado
+- [arquitetura.md](arquitetura.md) — 71,4% (5/7) · 1 critério declarado
 - [avaliacoes.md](avaliacoes.md) — 0% (0/2) · 0 critérios declarados
 - [plano-de-execucao.md](plano-de-execucao.md) — Sem entrega vinculada
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 77,5% (79/102) · 215 critérios declarados</summary>
+<summary>especificacoes/ — 77,7% (80/103) · 224 critérios declarados</summary>
 
-- [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 76,5% (13/17) · 29 critérios declarados
+- [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 76,5% (13/17) · 30 critérios declarados
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
 - [verificacao-documental.md](especificacoes/verificacao-documental.md) — 100% (4/4) · 4 critérios declarados
-- **aplicacao/** — 79,5% (31/39) · 61 critérios declarados
+- **aplicacao/** — 80% (32/40) · 61 critérios declarados
   - [cadastro-instalacao.md](especificacoes/aplicacao/cadastro-instalacao.md) — 100% (3/3) · 5 critérios declarados
   - [casos-uso-equipamentos.md](especificacoes/aplicacao/casos-uso-equipamentos.md) — 0% (0/1) · 0 critérios declarados
   - [casos-uso-mesa-detalhados.md](especificacoes/aplicacao/casos-uso-mesa-detalhados.md) — 100% (4/4) · 2 critérios declarados
@@ -64,6 +64,10 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
   - [matriz-funcoes-ui24r.md](especificacoes/aplicacao/matriz-funcoes-ui24r.md) — Sem entrega vinculada
   - [piloto-voz-retorno.md](especificacoes/aplicacao/piloto-voz-retorno.md) — 73,9% (17/23) · 50 critérios declarados
   - [retorno-texto-acl.md](especificacoes/aplicacao/retorno-texto-acl.md) — 100% (2/2) · 1 critério declarado
+  - **casos/** — 100% (2/2) · 0 critérios declarados
+    - [MODELO.md](especificacoes/aplicacao/casos/MODELO.md) — 100% (1/1) · 0 critérios declarados
+    - **mesa/** — 100% (1/1) · 0 critérios declarados
+      - [definir-mute-contribuicao.md](especificacoes/aplicacao/casos/mesa/definir-mute-contribuicao.md) — 100% (1/1) · 0 critérios declarados
   - **mesa/** — 100% (1/1) · 1 critério declarado
     - [mute-contribuicoes.md](especificacoes/aplicacao/mesa/mute-contribuicoes.md) — 100% (1/1) · 1 critério declarado
 - **dominio/** — 82,9% (29/35) · 40 critérios declarados
@@ -134,8 +138,8 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [entrada-audio.md](especificacoes/dominio/voz/entrada-audio.md) — 100% (1/1) · 0 critérios declarados
     - [origem-microfone-mesa.md](especificacoes/dominio/voz/origem-microfone-mesa.md) — 0% (0/1) · 0 critérios declarados
     - [origem-voz.md](especificacoes/dominio/voz/origem-voz.md) — 0% (0/1) · 0 critérios declarados
-- **infra/** — 75% (9/12) · 23 critérios declarados
-  - [aderencia.md](especificacoes/infra/aderencia.md) — 100% (4/4) · 20 critérios declarados
+- **infra/** — 76,9% (10/13) · 31 critérios declarados
+  - [aderencia.md](especificacoes/infra/aderencia.md) — 100% (5/5) · 28 critérios declarados
   - [governanca-agentes.md](especificacoes/infra/governanca-agentes.md) — 50% (3/6) · 2 critérios declarados
   - [revisao-de-metas.md](especificacoes/infra/revisao-de-metas.md) — 100% (1/1) · 0 critérios declarados
   - [seguranca-repositorio.md](especificacoes/infra/seguranca-repositorio.md) — 100% (1/1) · 1 critério declarado
