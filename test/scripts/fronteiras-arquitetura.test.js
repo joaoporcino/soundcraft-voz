@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { mkdir, mkdtemp, readdir, readFile, rm, rmdir, writeFile } from "node:fs/promises";
 import { ESLint } from "eslint";
-import { ESCRITA_MESA, EXCECOES, listarDependenciasProcessoAusentes, NAO_CLASSIFICADOS } from "../../scripts/regras-fronteiras.js";
+import { ESCRITA_MESA, EXCECOES, listarDependenciasProcessoAusentes, NAO_CLASSIFICADOS, PROCESSOS_EXTERNOS } from "../../scripts/regras-fronteiras.js";
 import { analisarFonteJS, lerArvoreJS } from "../../scripts/analisar-fronteiras.js";
 
 const eslint = new ESLint({ cwd: fileURLToPath(new URL("../../", import.meta.url)) });
@@ -184,14 +184,15 @@ test("inventário do processo USB exige o adapter e o script Python como arquivo
   t.after(() => rm(raiz, { recursive: true, force: true }));
   const adapter = "src/integracoes/adapters/captura-usb-trecho.js";
   const script = "scripts/diagnostico-usb.py";
+  const usb = PROCESSOS_EXTERNOS.filter((processo) => processo.script === script);
   await mkdir(dirname(join(raiz, adapter)), { recursive: true });
   await writeFile(join(raiz, adapter), "");
-  assert.deepEqual(listarDependenciasProcessoAusentes(raiz), [script]);
+  assert.deepEqual(listarDependenciasProcessoAusentes(raiz, usb), [script]);
 
   await mkdir(join(raiz, script), { recursive: true });
-  assert.deepEqual(listarDependenciasProcessoAusentes(raiz), [script]);
+  assert.deepEqual(listarDependenciasProcessoAusentes(raiz, usb), [script]);
 
   await rmdir(join(raiz, script));
   await writeFile(join(raiz, script), "");
-  assert.deepEqual(listarDependenciasProcessoAusentes(raiz), []);
+  assert.deepEqual(listarDependenciasProcessoAusentes(raiz, usb), []);
 });

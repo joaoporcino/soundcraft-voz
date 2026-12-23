@@ -2,7 +2,7 @@
 nome: "Entregas"
 resumo: "Todas as entregas com nível, evidências, limitações e próximos passos, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-22"
+ultima_alteracao: "2026-12-23"
 links_referencia: ["estado.json","README.md","../plano-de-execucao.md"]
 ---
 
@@ -92,7 +92,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
-| [CAPTURA-AUDIO](#captura-audio) | Captura de áudio | proposto | proximo |
+| [CAPTURA-AUDIO](#captura-audio) | Captura de áudio | simulado | proximo |
 | [PILOTO-AVALIACAO-ENSAIO](#piloto-avaliacao-ensaio) | Avaliação de voz no ensaio | proposto | proximo |
 | [PILOTO-CAPTURA-MULTICANAL-SIMULADA](#piloto-captura-multicanal-simulada) | Captura multicanal simulada e origem do pedido de voz | ci | concluido |
 | [PILOTO-CAPTURA-PEDAL](#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | pausado |
@@ -1063,9 +1063,21 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### CAPTURA-AUDIO
 
 - **Título:** Captura de áudio
-- **Nível/andamento:** proposto / proximo
+- **Nível/andamento:** simulado / proximo
+- **Trabalho fora do marco:** Pedido explícito de 23/12/2026 para avançar offline a captura de áudio do M4.
 - **Especificação:** [docs/especificacoes/integracoes/capturador-audio.md](../especificacoes/integracoes/capturador-audio.md), [docs/especificacoes/dominio/voz/entrada-audio.md](../especificacoes/dominio/voz/entrada-audio.md), [docs/especificacoes/dominio/voz/canal-captura.md](../especificacoes/dominio/voz/canal-captura.md)
-- **Próximo passo:** Detalhar o contrato de dispositivo, canais e encerramento
+- **Código:** [src/integracoes/captura-porta.js](../../src/integracoes/captura-porta.js), [src/integracoes/adapters/captura-continua-sounddevice.js](../../src/integracoes/adapters/captura-continua-sounddevice.js), [scripts/captura-continua.py](../../scripts/captura-continua.py)
+- **Testes:** [test/integracoes/captura-porta.test.js](../../test/integracoes/captura-porta.test.js), [test/integracoes/adapters/captura-continua-sounddevice.test.js](../../test/integracoes/adapters/captura-continua-sounddevice.test.js), [test/integracoes/test_captura_continua.py](../../test/integracoes/test_captura_continua.py)
+- **Critérios rastreados:** [CAPTURA-PORTA-RECUSAS](../especificacoes/integracoes/capturador-audio.md#porta-comum-de-captura), [CAPTURA-PORTA-ENTREGA](../especificacoes/integracoes/capturador-audio.md#porta-comum-de-captura), [CAPTURA-PORTA-ENCERRAMENTO](../especificacoes/integracoes/capturador-audio.md#porta-comum-de-captura), [CAPTURA-BACKEND-ENTREGA](../especificacoes/integracoes/capturador-audio.md#backend-cont%C3%ADnuo-sobre-sounddevice), [CAPTURA-BACKEND-FALHAS](../especificacoes/integracoes/capturador-audio.md#backend-cont%C3%ADnuo-sobre-sounddevice), [CAPTURA-BACKEND-ENCERRAMENTO](../especificacoes/integracoes/capturador-audio.md#backend-cont%C3%ADnuo-sobre-sounddevice)
+- **Evidências:**
+  - 2026-12-23 — teste_local: Com fonte de áudio simulada em memória, passaram 12 cenários da porta comum: recusas sem abertura, separação de duas vias, interrupção por perda, salto, bloco incompleto e falha, cancelamento e liberação única sem ouvinte remanescente. (`test/integracoes/captura-porta.test.js`)
+  - 2026-12-23 — teste_local: Com processo Python real e fonte simulada, passaram os cenários do backend contínuo: enquadramento, separação das vias, perda, bloco incompleto, saída inesperada, quadro truncado, cancelamento e encerramento. Os cenários Python cobrem enquadramento, recusa de formato e encerramento sem sounddevice. (`test/integracoes/adapters/captura-continua-sounddevice.test.js`)
+- **Limitações:**
+  - A porta comum e o backend contínuo foram exercitados somente com fontes simuladas. A fonte sobre o sounddevice não foi executada, nenhum dispositivo foi aberto e o backend ainda não tem consumidor na composição; o piloto segue com o trecho delimitado e a captura simulada próprios.
+  - Não há prazo de inatividade: um driver que pare de entregar blocos só é encerrado por quem chama.
+  - Detector de voz, política de buffer, relógio, prazos de abertura e identidade persistente do dispositivo não definidos.
+- **Critério de promoção:** Executar os cenários da porta no CI em Windows e Linux. Para o nível físico, ligar um backend real e observar isolamento por via, encerramento e desconexão no equipamento autorizado.
+- **Próximo passo:** Compor o backend contínuo com o consumidor de voz, informando o Python por SOUNDCRAFT_PYTHON_CAPTURA ou SOUNDCRAFT_PYTHON, e, com autorização, abrir um dispositivo real para conferir descoberta, separação das vias, desconexão e encerramento.
 
 ### PILOTO-AVALIACAO-ENSAIO
 

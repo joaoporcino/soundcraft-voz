@@ -2,7 +2,7 @@
 nome: "Plano de execução"
 resumo: "Marcos, frentes em andamento, bloqueios e próximos passos da reconstrução, gerados a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-22"
+ultima_alteracao: "2026-12-23"
 links_referencia: ["estado/estado.json","estado/README.md","estado/entregas.md","suas-pendencias.md","arquitetura.md","historico/README.md"]
 ---
 
@@ -17,7 +17,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 | M1 | 31 | 25 | 5 | 0 | 25 | 1 | 0/6 |
 | M2 | 12 | 12 | 2 | 0 | 9 | 6 | 3/5 |
 | M3 | 11 | 11 | 0 | 0 | 6 | 0 | 0/5 |
-| M4 | 2 | 0 | 0 | 0 | 0 | 0 | 0/4 |
+| M4 | 2 | 1 | 0 | 0 | 1 | 0 | 0/4 |
 
 Implementada indica nível simulado ou superior. As colunas se sobrepõem. O aceite exige revisão das evidências de cada critério.
 
@@ -160,7 +160,7 @@ Estender o piloto aos músicos do evento com captura pela porta comum, origem de
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
-| [CAPTURA-AUDIO](estado/entregas.md#captura-audio) | Captura de áudio | proposto | proximo |
+| [CAPTURA-AUDIO](estado/entregas.md#captura-audio) | Captura de áudio | simulado | proximo |
 | [VOZ-ORIGEM](estado/entregas.md#voz-origem) | Origem de voz por microfone da mesa | proposto | proximo |
 
 ## Próximos fora de marcos
