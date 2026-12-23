@@ -9941,7 +9941,7 @@
       "id": "INSTALACAO-VINCULO-ENTRADA",
       "titulo": "Vínculo de equipamento com a entrada da mesa na CLI e no terminal",
       "area": "instalacao",
-      "nivel": "contrato",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "CADASTRO-INSTALACAO-JSON",
@@ -9955,7 +9955,121 @@
         "docs/especificacoes/interfaces/cli/especificacao.md"
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: fazer os vínculos por voz exige a operação, que não existe em nenhuma interface.",
-      "proximo_passo": "V1 (domínio e CLI, sem decisões abertas): src/dominio/instalacao/cadastro-instalacao.js e novo vinculo-entrada.js (campos porta e entradaFisica, revisaoVinculos, situação pelo patch), escrita sob trava no adapter JSON (src/integracoes/cadastros-json.js), consumidores com canais ausentes (src/aplicacao/cadastro-instalacao.js) e três operações em src/aplicacao/catalogo-gestao-cadastros.js; testes em test/dominio e novo test/interfaces/cli-vinculo-entrada-e2e.test.js; aceite: definir, consultar em novo processo, remover, recusas sem alteração, quatro situações de patch e documento anterior preservado. V2 (terminal, depende de V1): vista Entrada na mesa em src/interfaces/tui/equipamentos.js; test/interfaces/tui.test.js; aceite: mesmos IDs e parâmetros da CLI, entrada ocupada e conflito preservam o formulário."
+      "proximo_passo": "V2 (terminal): vista Entrada na mesa em src/interfaces/tui/equipamentos.js e exposição tui das três operações em src/aplicacao/catalogo-gestao-cadastros.js; test/interfaces/tui.test.js; aceite: mesmos IDs e parâmetros da CLI, entrada ocupada e conflito preservam o formulário. A exposição ao harness segue VOZ-CADASTROS, com as pendências daquela entrega.",
+      "codigo": [
+        "src/dominio/instalacao/vinculo-entrada.js"
+      ],
+      "testes": [
+        "test/dominio/instalacao/vinculo-entrada.test.js",
+        "test/integracoes/vinculos-entrada-json.test.js",
+        "test/interfaces/cli-vinculo-entrada-e2e.test.js",
+        "test/interfaces/cli-instalacao-e2e.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "VINCULO-CONTRATO-DO-ITEM",
+          "secao": "docs/especificacoes/dominio/instalacao/vinculo-entrada.md#contrato",
+          "codigo": [
+            "src/dominio/instalacao/vinculo-entrada.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/instalacao/vinculo-entrada.test.js",
+              "cenario": "documento aceita entrada de 1 a 20 e canais de 1 a 24, com canais opcionais quando há entrada"
+            },
+            {
+              "arquivo": "test/dominio/instalacao/vinculo-entrada.test.js",
+              "cenario": "documento recusa entrada fora da faixa, porta inexistente, duplicidade e canais inválidos"
+            },
+            {
+              "arquivo": "test/dominio/instalacao/vinculo-entrada.test.js",
+              "cenario": "porta vinculável é a do equipamento que entrega sinal"
+            }
+          ]
+        },
+        {
+          "id": "VINCULO-COMPATIBILIDADE",
+          "secao": "docs/especificacoes/dominio/instalacao/vinculo-entrada.md#compatibilidade",
+          "codigo": [
+            "src/dominio/instalacao/vinculo-entrada.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/instalacao/vinculo-entrada.test.js",
+              "cenario": "definir completa o único item sem porta preservando os canais e os demais campos"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculo-entrada-e2e.test.js",
+              "cenario": "CLI mostra as situações do patch observado e preserva o documento anterior ao contrato"
+            },
+            {
+              "arquivo": "test/interfaces/cli-instalacao-e2e.test.js",
+              "cenario": "CLI edita porta, canais da fonte e mapeamento do retorno preservando o restante do JSON"
+            }
+          ]
+        },
+        {
+          "id": "VINCULO-PATCH-OBSERVADO",
+          "secao": "docs/especificacoes/dominio/instalacao/vinculo-entrada.md#relação-com-o-patch-observado",
+          "codigo": [
+            "src/dominio/instalacao/vinculo-entrada.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/instalacao/vinculo-entrada.test.js",
+              "cenario": "situação compara o vínculo com as rotas de entrada do patch"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculo-entrada-e2e.test.js",
+              "cenario": "CLI mostra as situações do patch observado e preserva o documento anterior ao contrato"
+            }
+          ]
+        },
+        {
+          "id": "VINCULO-OPERACOES-E-RECUSAS",
+          "secao": "docs/especificacoes/dominio/instalacao/vinculo-entrada.md#operações",
+          "codigo": [
+            "src/dominio/instalacao/vinculo-entrada.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/vinculos-entrada-json.test.js",
+              "cenario": "vínculo gravado é relido por outra abertura e a remoção avança a revisão"
+            },
+            {
+              "arquivo": "test/integracoes/vinculos-entrada-json.test.js",
+              "cenario": "revisão vencida, entrada ocupada, trava e valores iguais não alteram o arquivo"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculo-entrada-e2e.test.js",
+              "cenario": "CLI define, consulta em novo processo e remove o vínculo"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculo-entrada-e2e.test.js",
+              "cenario": "CLI sem operador local nega consultar, definir e remover sem gravar nada"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculo-entrada-e2e.test.js",
+              "cenario": "CLI recusa revisão vencida, entrada ocupada, porta, equipamento e mesa inválidos sem alterar o documento"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "CLI em processos separados sobre documento temporário: definir, consultar, remover, recusas sem alteração (inclusive sem operador local e com revisão vencida), quatro situações com patch mais sem_patch e documento anterior preservado",
+          "ref": "test/interfaces/cli-vinculo-entrada-e2e.test.js"
+        }
+      ],
+      "limitacoes": [
+        "V1 também altera src/dominio/instalacao/cadastro-instalacao.js, src/aplicacao/cadastro-instalacao.js, src/integracoes/acesso-mesa-json.js, src/aplicacao/catalogo-gestao-cadastros.js, que seguem registrados em CADASTRO-INSTALACAO-JSON e GESTAO-CADASTROS-CLI; a rastreabilidade desta entrega só pode citar o módulo novo",
+        "Operações expostas só na CLI; terminal e voz pendentes",
+        "O canal informado pela medusa não é representado: falta definir como o canal da medusa chega à entrada física da mesa",
+        "Uma versão anterior da aplicação recusa item com entradaFisica e sem canais"
+      ],
+      "criterio_promocao": "Executar no CI em Windows e Linux os testes de domínio, do adapter JSON e o e2e da CLI do vínculo."
     },
     {
       "id": "VOZ-EVENTO-PADRAO",

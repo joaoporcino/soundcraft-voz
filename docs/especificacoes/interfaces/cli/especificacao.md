@@ -69,7 +69,7 @@ O comando `registro consultar [--evento ID] [--pedido ID] [--resultado ESTADO] [
 
 Os comandos `instalacao conexao consultar` e `instalacao conexao salvar` usam o [cadastro de conexão](../../dominio/instalacao/conexao-mesa.md#administração-e-leitura-pela-cli). A leitura `observar --mesa ID` resolve o endereço pelo cadastro.
 
-Proposta sem código: `instalacao vinculo consultar --mesa ID`, `instalacao vinculo definir --mesa ID --equipamento ID --porta CODIGO [--entrada N] [--canal N] --revisao N` e `instalacao vinculo remover --mesa ID --equipamento ID --porta CODIGO --revisao N` usam o [vínculo com a entrada da mesa](../../dominio/instalacao/vinculo-entrada.md#operações).
+Os comandos `instalacao vinculo consultar --mesa ID`, `instalacao vinculo definir --mesa ID --equipamento ID --porta CODIGO [--entrada N] [--canal N] --revisao N` e `instalacao vinculo remover --mesa ID --equipamento ID --porta CODIGO --revisao N` usam o [vínculo com a entrada da mesa](../../dominio/instalacao/vinculo-entrada.md#operações).
 
 A [administração de concessões](../../dominio/acesso/gestao-acesso.md#administração-local-de-concessões) usa `acl consultar`, `acl conceder` e `acl revogar`. A operação exige que o operador seja administrador do evento atual.
 

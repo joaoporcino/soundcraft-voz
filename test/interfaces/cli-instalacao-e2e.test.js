@@ -289,6 +289,7 @@ test("CLI edita porta, canais da fonte e mapeamento do retorno preservando o res
   assert.equal((await cli("opcoes-retorno")).retornos[0].situacao, "mapeamento_pendente");
   cadastro.equipamentos[0].portas[0] = { id: "saida", nome: "Saída principal", tipo: "saida" };
   cadastro.fontesNoMixer[0].canaisMesaInformados = [3, 4];
+  cadastro.revisaoVinculos = 1;
   cadastro.retornosDeOuvido[0].saidaLogicaMesa = "aux-1";
   assert.deepEqual((await cli("ler")).cadastro, cadastro);
   assert.deepEqual(JSON.parse(await readFile(repositorio, "utf8")), cadastro);
