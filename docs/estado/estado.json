@@ -417,14 +417,21 @@
           "data": "2026-12-23",
           "ref": "test/integracoes/adapters/soundcraft-ui-fork-fixado.test.js",
           "descricao": "Tarball 7.1.0 do commit b6446629d2436b802a0d26c5f36eed8dc2ba0849 (branch feat/gate-dinamica-deesser), SHA-256 2b1ac0b98c1ab8b25b50a6ae1023f9586014bee06641b79fbfc673074b5a4e5a, gerado com Node 24.21.0 e npm 12.1.0. Licença MIT e peer RxJS conferidos. Suíte dos adapters, e2e da mesa e simulador passaram com o novo pacote, sem mesa física."
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-23",
+          "descricao": "CI em Windows e Ubuntu do consumidor (suíte completa) na execução 51420306904, com o tarball vendorizado no commit 0ab8ab8; não comprova proveniência, licença nem o CI do fork",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904",
+          "revisao": "0ab8ab8a87304e0e81c5fc52cc8739dd642d358a"
         }
       ],
       "limitacoes": [
         "Distribuição por tarball local fixado. O fluxo de diagnóstico conserva o pacote 7.0.3.",
-        "O commit b644662 vem de branch do fork sem integração na main e sem CI do fork registrado. O CI do consumidor anterior cobre o pacote 4eef44e, não o atual."
+        "O commit b644662 vem de branch do fork sem integração na main e sem CI do fork registrado. O CI do consumidor já cobre esse pacote."
       ],
       "criterio_promocao": "Conferir proveniência, licença, integridade e instalação pelo lock e aprovar o CI Windows e Ubuntu com o tarball da revisão candidata.",
-      "proximo_passo": "Aprovar o CI Windows e Ubuntu do consumidor com o pacote b644662 e registrar o CI do fork para a origem.",
+      "proximo_passo": "Conferir proveniência, licença e integridade do pacote b644662 e registrar o CI do fork para a origem",
       "rastreabilidade": [
         {
           "id": "INTEGRIDADE-E-VERSAO-DO-FORK",
@@ -2713,7 +2720,7 @@
         "Desde 23/12/2026 o evento atual sai da resolução do calendário (DOMINIO-CALENDARIO); a evidência anterior de 'sem seleção' com código 1 descreve o comportamento substituído."
       ],
       "criterio_promocao": "ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; a recuperação já é composta sobre o JSON e o destino do adapter SQLite depende de decisão do usuário; descartar se nenhum marco o exigir",
-      "proximo_passo": "Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa. Validar no CI o cadastro de etapas e a recuperação do último evento. Persistência de associações e integração do estado de ativação dependem do contrato de configurações reais. A recuperação após reiniciar já obedece ao calendário e ao limite automático (DOMINIO-CALENDARIO).",
+      "proximo_passo": "Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa. A topologia da instalação vai para o mesmo banco SQLite, sem JSON operacional. Validar no CI o cadastro de etapas e a recuperação do último evento. Persistência de associações e integração do estado de ativação dependem do contrato de configurações reais. A recuperação após reiniciar já obedece ao calendário e ao limite automático (DOMINIO-CALENDARIO).",
       "pendencias_usuario": [
         "PU-08",
         "PU-24",
@@ -2799,7 +2806,7 @@
       "id": "EVENTO-REVISAO-DURAVEL",
       "titulo": "Revisão durável do agregado de evento",
       "area": "persistencia",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "pausado",
       "depende_de": [
         "PERSIST-EVENTOS"
@@ -2849,14 +2856,21 @@
           "data": "2026-12-22",
           "descricao": "Token textual do evento sobre SQLite v2 em arquivo temporário: integrado ao retrato, muda após alteração ou recriação do evento e bloqueia o despacho simulado",
           "ref": "test/harness/retrato-evento-persistido.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-23",
+          "descricao": "CI em Windows e Linux (suíte completa, job Node) na execução 51420306904, incluindo o token da revisão persistida do evento (commit f26a01a) e a recusa após alteração ou recriação",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904",
+          "revisao": "0ab8ab8a87304e0e81c5fc52cc8739dd642d358a"
         }
       ],
       "limitacoes": [
         "Não cria transação com ACL ou mesa; restauração de backup e exclusão externa não cobertas",
         "Schema, triggers e leitura conjunta residem em arquivos de PERSIST-EVENTOS e BANCO-LOCAL-ARQUIVO; esta entrega registra apenas o token"
       ],
-      "criterio_promocao": "CI verde em Windows e Linux no commit que contém o token, registrado como evidência ci",
-      "proximo_passo": "Conferir o CI do commit e registrar a evidência"
+      "criterio_promocao": "Nível fisico: exercitar o token com equipamento ou provedor real, de forma autorizada",
+      "proximo_passo": "Ligar o token à transação com ACL e mesa, que ainda não existe"
     },
     {
       "id": "CADASTRO-PESSOAS-EQUIPES",
@@ -2932,7 +2946,7 @@
       "id": "CADASTRO-EVENTOS",
       "titulo": "Cadastro local de eventos e participantes",
       "area": "cadastros",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "DOMINIO-EVENTOS"
@@ -2970,6 +2984,13 @@
           "tipo": "documental",
           "data": "2026-12-23",
           "descricao": "Decisão do usuário: remover protótipos usados só por testes. Removido eventos-memoria e seu teste. Nível volta a simulado."
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-23",
+          "descricao": "CI em Windows e Linux (suíte completa, job Node) na execução 51420306904: CLI cria, renomeia e exclui etapa; troca simulada com posições explícitas, continuidade após falha e efeito indeterminado",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904",
+          "revisao": "0ab8ab8a87304e0e81c5fc52cc8739dd642d358a"
         }
       ],
       "limitacoes": [
@@ -2977,8 +2998,8 @@
         "A simulação usa vínculos fictícios e publica a etapa confirmada sem registrar uma etapa operacional no SQLite.",
         "O repositório de eventos em memória foi removido em 2026-12-23 (usado só por testes); a CI de 2026-11-29 o cobria e não comprova a troca simulada de etapa, que só tem prova local"
       ],
-      "criterio_promocao": "Aprovar no CI o cadastro de etapas pela CLI, a ordenação explícita e os cenários de falha parcial e efeito incerto da troca simulada.",
-      "proximo_passo": "Validar cadastro e troca simulada no CI. Para integrar configurações reais, resolver capacidade, identificação de alvos e recuperação com os ensaios da PU-11.",
+      "criterio_promocao": "Nível fisico: exercitar a troca de etapa com configurações reais de mesa, de forma autorizada (PU-11)",
+      "proximo_passo": "Para integrar configurações reais, resolver capacidade, identificação de alvos e recuperação com os ensaios da PU-11",
       "pendencias_usuario": [
         "PU-08",
         "PU-24",
@@ -3317,7 +3338,8 @@
         "docs/especificacoes/aplicacao/casos-uso-mesa.md",
         "docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md",
         "docs/especificacoes/aplicacao/executor-operacoes.md",
-        "docs/especificacoes/interfaces/cli/especificacao.md"
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/aplicacao/casos/mesa/definir-mute-contribuicao.md"
       ],
       "codigo": [
         "src/aplicacao/casos-de-uso/mesa/definir-mute-contribuicao.js"
@@ -3548,7 +3570,8 @@
         "Identidade e política de acesso para a interface administrativa permanecem sem contrato",
         "Firmware da Ui24R a registrar para a execução de leitura de 06/12.",
         "Sob carga extrema (16 processos em 2 núcleos) o worker de observar não ficou pronto em 6 s e a CLI recusou com prazo_inicializacao; os testes e2e que leem pela supervisão ainda falham nessa condição",
-        "A coleta M1 em loopback mantém a janela de 350 ms, que não falhou nas rodadas sob carga"
+        "A coleta M1 em loopback mantém a janela de 350 ms, que não falhou nas rodadas sob carga",
+        "Sob carga artificial pesada (8 processos ocupando 2 núcleos, 4 arquivos em paralelo), cada teste de simulação da CLI levou dezenas de segundos; os testes só interrompem travamento em 120 s e não medem desempenho de partida da CLI"
       ],
       "proximo_passo": "Revisar a recuperação da leitura (PU-01) e rodar o primeiro ajuste em comissionamento autorizado. Retomar T5/T6/T10 pelo controle regular após evidência de capacidade (PU-19).",
       "codigo": [
@@ -3734,6 +3757,12 @@
           "data": "2026-12-23",
           "ref": "test/interfaces/cli-catalogo.test.js",
           "descricao": "As composições da configuração do piloto, da observação contínua e do retorno por texto passaram para src/composicao/ e entregam funções de montagem em vez de reexportar ou repassar símbolos, sem mudança no comportamento da CLI. O lint trata a pasta como composição, importável só pelas interfaces. Os testes da CLI e da TUI afetados, inclusive os e2e do piloto e da observação contínua, passaram."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/aplicacao/ajustar-retorno-simulado.test.js",
+          "descricao": "Teste intermitente sob carga. Ocorrência: primeira falha informada na CI do PR 52 (23/12), aprovada na nova execução; o log dessa falha não foi localizado. Causa reproduzida: spawnSync com prazo fixo de 8 s por processo encerrava a CLI ainda em carga (status null). Com 8 processos ocupando 2 núcleos e 4 arquivos em paralelo, na revisão 2398703, o cenário de execução e códigos de erro falhou em 12 de 12 rodadas e o de sessão na mesma entrada em 10 de 12. Os dois testes passaram a esperar a saída de cada processo, com t.signal, limite só contra travamento e diagnóstico na falha. Sob a mesma carga, 32 rodadas passaram sem falha."
         }
       ],
       "criterio_promocao": "Confirmar no CI os testes dos prazos separados. Confirmar leitura, recuperação e encerramento da composição atual na mesa, além de T5/T6/T10 autorizados (PU-01, PU-19).",
@@ -4476,6 +4505,13 @@
           "tipo": "teste_local",
           "data": "2026-12-22",
           "descricao": "Schemas derivados do catálogo comum; lista de texto, objeto e lista de objetos aceitos ou recusados no preflight sem despacho na recusa"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-23",
+          "descricao": "CI em Windows e Linux (suíte completa, job Node) na execução 51420306904, nos testes de preflight, plano de ações, referências e schema do catálogo",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904",
+          "revisao": "0ab8ab8a87304e0e81c5fc52cc8739dd642d358a"
         }
       ],
       "limitacoes": [
@@ -4486,7 +4522,7 @@
         "Cobertura de objetos e listas aguarda CI em Windows e Linux"
       ],
       "criterio_promocao": "CI em Windows e Linux no commit desta mudança; avaliação com cenários repetíveis (HARNESS-AVALIACAO) e consumo pelo fluxo de M3",
-      "proximo_passo": "Executar o CI e avaliar o preflight nos cenários de HARNESS-AVALIACAO",
+      "proximo_passo": "Avaliar o preflight nos cenários de HARNESS-AVALIACAO e registrar o consumo pelo fluxo de M3",
       "rastreabilidade": [
         {
           "id": "SCHEMA-DERIVADO-DO-CATALOGO",
@@ -4582,6 +4618,13 @@
           "tipo": "teste_local",
           "data": "2026-12-22",
           "descricao": "Validação semântica confere objetos e listas contra o schema derivado e recusa schema ausente ou fora do subconjunto"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-23",
+          "descricao": "CI em Windows e Linux (suíte completa, job Node) na execução 51420306904, nos testes de validação semântica de lote e envelope",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904",
+          "revisao": "0ab8ab8a87304e0e81c5fc52cc8739dd642d358a"
         }
       ],
       "limitacoes": [
@@ -4591,7 +4634,7 @@
         "Cobertura de objetos e listas aguarda CI em Windows e Linux"
       ],
       "criterio_promocao": "CI em Windows e Linux no commit desta mudança e avaliação em HARNESS-AVALIACAO",
-      "proximo_passo": "Executar o CI e avaliar a validação semântica em HARNESS-AVALIACAO",
+      "proximo_passo": "Avaliar a validação semântica em HARNESS-AVALIACAO",
       "rastreabilidade": [
         {
           "id": "SEMANTICA-OBJETOS-E-LISTAS",
@@ -4633,7 +4676,7 @@
       "id": "HARNESS-FILA",
       "titulo": "Fila sequencial de ações",
       "area": "harness",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "HARNESS-PREFLIGHT",
@@ -4671,6 +4714,13 @@
           "data": "2026-12-23",
           "descricao": "Fila com o executor de operações sobre a mesa Ui simulada: ordem, destino e mensagens recebidas; recusa, mudança de revisão, conflito, resultado desconhecido e cancelamento sem despacho posterior",
           "ref": "test/integracoes/fila-executor-mesa-e2e.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-23",
+          "descricao": "CI em Windows e Linux (suíte completa, job Node) na execução 51420306904: fila sequencial com executor sobre mesa Ui simulada, ordem, recusa, resultado desconhecido e cancelamento",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904",
+          "revisao": "0ab8ab8a87304e0e81c5fc52cc8739dd642d358a"
         }
       ],
       "limitacoes": [
@@ -4682,8 +4732,8 @@
         "O contexto do preflight é de fixture: o retrato de evento persistido é parcial e entra só na revalidação",
         "Nenhum executável compõe a fila"
       ],
-      "criterio_promocao": "CI em Windows e Linux aprovado no commit desta mudança",
-      "proximo_passo": "Executar o CI e promover para ci",
+      "criterio_promocao": "Compor a porta real de mesa na CLI e exercitar a fila com mesa física, sob autorização explícita (PU-01)",
+      "proximo_passo": "Compor a fila em um executável e, com a mesa disponível (PU-01), exercitá-la sob autorização explícita",
       "rastreabilidade": [
         {
           "id": "FILA-DESPACHA-PELO-EXECUTOR",
@@ -4775,13 +4825,16 @@
             }
           ]
         }
+      ],
+      "pendencias_usuario": [
+        "PU-01"
       ]
     },
     {
       "id": "HARNESS-RETRATO",
       "titulo": "Retrato parcial autorizado do evento",
       "area": "harness",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "PERSIST-EVENTOS",
@@ -4867,6 +4920,13 @@
           "data": "2026-12-22",
           "descricao": "Retrato com revisões persistidas do evento e da ACL em SQLite temporário: escopo autorizado, recusa após alteração ou revogação sem despacho simulado e projeção pela política da PU-03",
           "ref": "test/harness/retrato-evento-persistido.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-23",
+          "descricao": "CI em Windows e Linux (suíte completa, job Node) na execução 51420306904, incluindo o retrato ligado às revisões persistidas (commit f26a01a) e as recusas por alteração ou revogação",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904",
+          "revisao": "0ab8ab8a87304e0e81c5fc52cc8739dd642d358a"
         }
       ],
       "limitacoes": [
@@ -4874,8 +4934,8 @@
         "Nenhuma interface usa a composição; autorização de envio é função injetada, sem registro nem revogação persistidos, e nada é enviado ao Jev",
         "Evento e ACL não são lidos numa transação comum; a evidência de CI de 2026-11-29 não cobre as revisões persistidas nem a política"
       ],
-      "criterio_promocao": "CI verde em Windows e Linux no commit que liga as revisões persistidas, registrado como evidência ci",
-      "proximo_passo": "Conferir o CI do commit e registrar a evidência"
+      "criterio_promocao": "Nível fisico: exercitar o retrato no fluxo de voz com equipamento ou provedor real, de forma autorizada",
+      "proximo_passo": "Ligar o retrato ao fluxo de voz do harness (VOZ-CADASTROS) e definir a exercitação real"
     },
     {
       "id": "LLM-PORTA",
@@ -4913,6 +4973,13 @@
           "data": "2026-12-23",
           "descricao": "Porta sobre o retrato com provedor simulado: envio limitado a texto e contexto projetado, autorização a cada pedido, recusas sem chamada (autorização, projeção, retrato desatualizado, limite) e registro de uso e custo sem preço nem teto",
           "ref": "test/harness/porta-interpretacao-contexto.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-23",
+          "descricao": "CI em Windows e Linux (suíte completa, job Node) na execução 51420306904, nos testes da porta de interpretação e do contexto; não comprova provedor real",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904",
+          "revisao": "0ab8ab8a87304e0e81c5fc52cc8739dd642d358a"
         }
       ],
       "limitacoes": [
@@ -4922,7 +4989,7 @@
         "Autorização de envio e registro de uso são funções injetadas, sem persistência nem revogação gravada; não há preço, teto nem bloqueio de gasto"
       ],
       "criterio_promocao": "receber um provedor real com política de contexto e custo definidas e ser avaliado em HARNESS-AVALIACAO",
-      "proximo_passo": "Conferir o CI, especificar a projeção autorizada do catálogo e o controle de gasto antes de ligar um provedor real (PU-04)",
+      "proximo_passo": "Especificar a projeção autorizada do catálogo e o controle de gasto antes de ligar um provedor real (PU-04)",
       "pendencias_usuario": [
         "PU-04"
       ],
@@ -5023,7 +5090,7 @@
         "Preflight e semântica aceitam homônimo escolhido, negação ignorada, valores trocados e encerramento prematuro",
         "Não passa pelo loop, pela porta de interpretação nem pela fila; o catálogo atual não tem parâmetro enum"
       ],
-      "proximo_passo": "Conferir o CI; depois definir limiares e o corpus real do piloto e ligar ao adapter Jev após a liberação da conta e da bateria (PU-04)",
+      "proximo_passo": "Definir limiares e o corpus real do piloto e ligar ao adapter Jev após a liberação da conta e da bateria (PU-04)",
       "codigo": [
         "src/aplicacao/avaliar-interpretacao.js",
         "src/harness/avaliar-lotes-propostos.js"
@@ -5045,6 +5112,13 @@
           "data": "2026-12-23",
           "descricao": "29 cenários fictícios de lote proposto contra preflight e semântica com provedor simulado e catálogo da aplicação: nenhuma divergência do esperado; 22 acertos, 4 falsos positivos (todos fora do alcance da validação local) e 20 recusas, 3 delas de lote correto por retrato trocado, parcial ou voz sem origem",
           "ref": "test/harness/avaliar-lotes-propostos.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-23",
+          "descricao": "CI em Windows e Linux (suíte completa, job Node) na execução 51420306904, nos testes do avaliador de frases rotuladas e dos lotes propostos; não comprova limiares nem avaliação com o Jev",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904",
+          "revisao": "0ab8ab8a87304e0e81c5fc52cc8739dd642d358a"
         }
       ],
       "criterio_promocao": "CI verde em Windows e Linux no commit desta mudança, limiares de aceite definidos e avaliação com o Jev após a configuração da conta e a autorização da bateria (PU-04)",
@@ -7055,6 +7129,19 @@
               "cenario": "agregado exige quatro jobs com sucesso explícito na tentativa atual"
             }
           ]
+        },
+        {
+          "id": "COMANDOS-DE-ORGANIZACAO",
+          "secao": "docs/especificacoes/infra/aderencia.md#organização-da-camada-de-aplicação",
+          "codigo": [
+            "package.json"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/qualidade.test.js",
+              "cenario": "qualidade encaminha o modo CI somente à execução única e completa da aderência"
+            }
+          ]
         }
       ]
     },
@@ -7062,7 +7149,7 @@
       "id": "INFRA-EAP-DOCS",
       "titulo": "EAP de implementação por documento",
       "area": "infra",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "INFRA-ESTADO"
@@ -7104,10 +7191,17 @@
           "data": "2026-12-16",
           "descricao": "S3 conferiu percentuais por entrega, critérios com ID igual em entregas diferentes, documento sem entrega e regeneração idêntica.",
           "ref": "test/scripts/estado.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-23",
+          "descricao": "CI em Windows e Linux (job de testes, lint, documentação e estado) na execução 51420306904: testes da EAP em test/scripts/estado.test.js e estado:check",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904",
+          "revisao": "0ab8ab8a87304e0e81c5fc52cc8739dd642d358a"
         }
       ],
-      "criterio_promocao": "CI verde em Windows e Linux com os testes da EAP e estado:check",
-      "proximo_passo": "Registrar a execução de CI da branch com a conferência da EAP"
+      "criterio_promocao": "Próximo nível (liberado): andamento concluido, revisão de aderência registrada e dispensa_validacao_real justificada, pois a entrega não depende de equipamento nem de serviço externo",
+      "proximo_passo": "Registrar a revisão de aderência e a dispensa de validação real para liberar a entrega"
     },
     {
       "id": "INFRA-ADERENCIA",
@@ -10639,7 +10733,8 @@
         "docs/especificacoes/harness-interpretacao.md",
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/integracoes/adapters/jev.md",
-        "docs/especificacoes/dominio/acesso/gestao-acesso.md"
+        "docs/especificacoes/dominio/acesso/gestao-acesso.md",
+        "docs/especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md"
       ],
       "evidencias": [
         {
@@ -10671,10 +10766,16 @@
           "data": "2026-12-23",
           "descricao": "E4 em simulação: porta pela ACL e adapter Jev genérico com transporte falso: corpos das perguntas por operação, plano em IDs opacos sobre a projeção real do músico, par não permitido em dúvida, resposta inválida recusada, uma tentativa por chamada, recusas de autorização e contexto sem chamada e registro de uso; nenhuma chamada ao provedor",
           "ref": "test/integracoes/porta-jev-interpretacao.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "E5 em simulação: teste de voz pelo laço com ACL persistida, porta, preflight, fila e executor, transporte Jev falso e mesa Ui simulada: ajuste, mute e desfazer com destino e valor conferidos, via sem vínculo e pessoa sem concessão sem chamada, dúvida, resposta inválida e revogação sem escrita, perda de confirmação com uma única emissão e comissionar-voz sem o laço; nenhuma chamada ao provedor",
+          "ref": "test/integracoes/voz-laco-piloto-e2e.test.js"
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
-      "proximo_passo": "E1 a E4 implementadas em simulação; seguir com E5, com transporte e mesa simulados. E2 operações ajustar_nivel, definir_mute e desfazer_ajuste: src/aplicacao/catalogo-operacoes-mesa.js, executor-operacoes-mesa.js e src/harness/projetar-catalogo.js, com mesa simulada; testes em test/aplicacao e test/harness; aceite: exatamente um entre variacao e valor, permissão por destino, saida principal avaliada como canal, dirigente e músico negados na master sem escrita. E5 voz ao lado do catálogo atual (depende de E4, já feita): composicao-teste-voz-piloto.js e testar-voz-piloto.js com seleção explícita do loop, ator pelo vínculo da via e ACL persistida; testes em loopback; aceite: ajuste e desfazer simulados, via sem vínculo sem chamada, padrão atual inalterado e comissionar-voz intocado. E6 sessão real (depois da visita): casos-de-uso/mesa/sessao-retorno.js aceita variação relativa e desfazer despachados pelo catálogo; testes de sessão e controle e2e; aceite: travas, cota e entrega incerta sem reenvio no caminho real. E7 virada (depois da visita, de E5, E6 e da bateria da PU-04): loop como padrão de testar-voz e comissionar-voz (um plano de uma ação +1), texto em ajustar_nivel, corpus test/fixtures/piloto-jev-corpus.json por operação e parâmetros, roteiro de docs/avaliacoes.md e remoção de escolher-comando-pessoa.js, composicao-escolha-comando-jev.js, jev-escolha-comando.js e da exposição harness de nivel_envio e mute_contribuicoes_mesa; aceite: nenhuma referência ao catálogo antigo e suíte verde. Decisões: PU-28 a PU-31, PU-04, PU-12, PU-19, PU-21 e PU-27. Os cadastros por voz (VOZ-CADASTROS) e o evento padrão sem evento definido (VOZ-EVENTO-PADRAO) reaproveitam E1, E3, E4 e E5.",
+      "proximo_passo": "E1 a E5 implementadas em simulação; seguir com E6, depois da visita. E2 operações ajustar_nivel, definir_mute e desfazer_ajuste: src/aplicacao/catalogo-operacoes-mesa.js, executor-operacoes-mesa.js e src/harness/projetar-catalogo.js, com mesa simulada; testes em test/aplicacao e test/harness; aceite: exatamente um entre variacao e valor, permissão por destino, saida principal avaliada como canal, dirigente e músico negados na master sem escrita. E6 sessão real (depois da visita): casos-de-uso/mesa/sessao-retorno.js aceita variação relativa e desfazer despachados pelo catálogo; testes de sessão e controle e2e; aceite: travas, cota e entrega incerta sem reenvio no caminho real. E7 virada (depois da visita, de E5, E6 e da bateria da PU-04): loop como padrão de testar-voz e comissionar-voz (um plano de uma ação +1), texto em ajustar_nivel, corpus test/fixtures/piloto-jev-corpus.json por operação e parâmetros, roteiro de docs/avaliacoes.md e remoção de escolher-comando-pessoa.js, composicao-escolha-comando-jev.js, jev-escolha-comando.js e da exposição harness de nivel_envio e mute_contribuicoes_mesa; aceite: nenhuma referência ao catálogo antigo e suíte verde. Decisões: PU-28 a PU-31, PU-04, PU-12, PU-19, PU-21 e PU-27. Os cadastros por voz (VOZ-CADASTROS) e o evento padrão sem evento definido (VOZ-EVENTO-PADRAO) reaproveitam E1, E3, E4 e E5.",
       "pendencias_usuario": [
         "PU-04",
         "PU-12",
@@ -10693,20 +10794,23 @@
         "test/aplicacao/composicao-contexto-acl.test.js",
         "test/harness/projetar-contexto-acl.test.js",
         "test/integracoes/adapters/jev-interpretacao.test.js",
-        "test/integracoes/porta-jev-interpretacao.test.js"
+        "test/integracoes/porta-jev-interpretacao.test.js",
+        "test/integracoes/voz-laco-piloto-e2e.test.js"
       ],
       "limitacoes": [
-        "Somente as etapas E1 a E4; o nível permanece contrato até a voz ter o loop",
+        "Somente as etapas E1 a E5, em simulação; o nível permanece contrato até a voz ter o loop na sessão real",
         "Sem passo máximo, teto, cota nem passo padrão (PU-28 e PU-29)",
-        "A porta de mesa em pontos sobre o simulador existe só no teste; nenhum executável a compõe",
         "Mute de AUX sem adapter: a porta de teste usa a fachada da biblioteca",
         "O desfazer vive na memória do processo",
         "O código da E2 é rastreado nas entregas donas dos arquivos: INTERFACE-DISPATCH, EXECUTOR-MUTE-ENVIO, HARNESS-FILA, MESA-FADER-ENVIO-SIMULADO e INTERFACE-CLI",
         "O código da E1 é rastreado nas entregas donas dos arquivos: JEV-CHOICE-ACOES e RETORNO-TEXTO-ACL",
         "A E1 recebe o limite de ações e a regra entre parâmetros por injeção (PU-30); só o texto compõe o laço, com duas ações e sem regra,; o texto segue no adapter específico do nível absoluto",
-        "A projeção não filtra canal em uso (PU-31), capacidade da mesa nem sessão; nenhum executável a compõe e não há envio ao provedor",
-        "A porta pela ACL e o adapter genérico não são compostos por nenhum executável e só rodaram com transporte falso; revalidação, autorização de envio e gravação do registro de uso são injetadas e a composição é da E5",
-        "O passo sem quantidade (PU-28) e a confiança mínima (PU-30) são parâmetros do adapter sem valor padrão; prazo por rodada, limite de bytes e máximo de ações são injetados"
+        "O passo sem quantidade (PU-28) e a confiança mínima (PU-30) são parâmetros do adapter sem valor padrão; prazo por rodada, limite de bytes e máximo de ações são injetados",
+        "A porta de mesa em pontos sobre o simulador existe só em test/fixtures; nenhum executável a compõe",
+        "A projeção não filtra capacidade da mesa nem sessão e não há envio ao provedor real; no teste de voz os canais em uso são as fontes da configuração (PU-31)",
+        "O laço da voz é selecionado só pela composição, sem argumento de CLI; limites, passo, confiança e registro de uso são injetados",
+        "O caminho da voz pelo laço não aplica passo máximo, teto nem cota e o histórico não guarda o plano nem o resultado por ação",
+        "A composição do laço da voz fica em composicao-teste-voz-piloto.js, rastreada na entrega PILOTO-VOZ-CLI"
       ],
       "rastreabilidade": [
         {
@@ -10816,20 +10920,58 @@
               "cenario": "incerteza, falta de número e par não permitido viram duvida"
             }
           ]
+        },
+        {
+          "id": "E5-VOZ-PELO-LACO",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md#fluxo",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.js",
+            "src/aplicacao/casos-de-uso/voz/apoio/lote-do-laco.js",
+            "src/aplicacao/casos-de-uso/voz/index.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/voz-laco-piloto-e2e.test.js",
+              "cenario": "o pedido da via vinculada ajusta e desfaz no próprio AUX, sem dados locais no envio"
+            },
+            {
+              "arquivo": "test/integracoes/voz-laco-piloto-e2e.test.js",
+              "cenario": "duas ações do plano executam na ordem"
+            },
+            {
+              "arquivo": "test/integracoes/voz-laco-piloto-e2e.test.js",
+              "cenario": "via sem vínculo, falta de autorização e pessoa sem concessão não chamam o Jev nem a mesa"
+            },
+            {
+              "arquivo": "test/integracoes/voz-laco-piloto-e2e.test.js",
+              "cenario": "dúvida, resposta inválida, comentário e revogação durante a interpretação não escrevem"
+            },
+            {
+              "arquivo": "test/integracoes/voz-laco-piloto-e2e.test.js",
+              "cenario": "perda de confirmação interrompe o plano com uma única emissão"
+            },
+            {
+              "arquivo": "test/integracoes/voz-laco-piloto-e2e.test.js",
+              "cenario": "comissionar-voz ignora o laço e mantém o catálogo da pessoa"
+            }
+          ]
         }
       ],
       "codigo": [
         "src/aplicacao/composicao-contexto-acl.js",
         "src/harness/projetar-contexto-acl.js",
         "src/harness/porta-interpretacao-acl.js",
-        "src/integracoes/adapters/jev-interpretacao.js"
+        "src/integracoes/adapters/jev-interpretacao.js",
+        "src/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.js",
+        "src/aplicacao/casos-de-uso/voz/apoio/lote-do-laco.js",
+        "src/aplicacao/casos-de-uso/voz/index.js"
       ]
     },
     {
       "id": "INSTALACAO-VINCULO-ENTRADA",
       "titulo": "Vínculo de equipamento com a entrada da mesa na CLI e no terminal",
       "area": "instalacao",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "CADASTRO-INSTALACAO-JSON",
@@ -10843,7 +10985,7 @@
         "docs/especificacoes/interfaces/cli/especificacao.md"
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: fazer os vínculos por voz exige a operação, que não existe em nenhuma interface.",
-      "proximo_passo": "Promover a V2 no CI em Windows e Linux e conferir a vista em terminal real. A exposição ao harness segue VOZ-CADASTROS, com as pendências daquela entrega; a representação do canal da medusa depende de contrato.",
+      "proximo_passo": "Conferir a vista em terminal real. A exposição ao harness segue VOZ-CADASTROS, com as pendências daquela entrega; a representação do canal da medusa depende de contrato.",
       "codigo": [
         "src/dominio/instalacao/vinculo-entrada.js"
       ],
@@ -10956,6 +11098,13 @@
           "data": "2026-12-23",
           "descricao": "V2 em simulação: vista Entrada na mesa em ink-testing-library (mesmos IDs e parâmetros da CLI, entrada ocupada, conflito e porta recusada preservando o formulário, vínculo em uso, remoção sem confirmação, escolha da mesa) e fronteira real sobre JSON temporário vista pela CLI; Windows, Node 24",
           "ref": "test/interfaces/tui.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-23",
+          "descricao": "CI em Windows e Linux (suíte completa, job Node) na execução 51420306904: testes de domínio, adapter JSON e e2e da CLI do vínculo de entrada",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904",
+          "revisao": "0ab8ab8a87304e0e81c5fc52cc8739dd642d358a"
         }
       ],
       "limitacoes": [
@@ -10965,7 +11114,7 @@
         "Uma versão anterior da aplicação recusa item com entradaFisica e sem canais",
         "V2 altera src/interfaces/tui/equipamentos.js, componentes.js, desfechos.js e navegacao.js e test/interfaces/tui.test.js, que seguem registrados em INTERFACE-TUI (rastreabilidade TUI-ENTRADA-NA-MESA)"
       ],
-      "criterio_promocao": "Executar no CI em Windows e Linux os testes de domínio, do adapter JSON e o e2e da CLI do vínculo."
+      "criterio_promocao": "Conferir a vista Entrada na mesa em terminal real, fora da simulação; a voz e o canal da medusa ficam fora deste nível"
     },
     {
       "id": "VOZ-EVENTO-PADRAO",
@@ -11003,7 +11152,7 @@
       "id": "VOZ-CADASTROS",
       "titulo": "Cadastros, vínculos e eventos por voz no loop do Jev",
       "area": "voz",
-      "nivel": "proposto",
+      "nivel": "contrato",
       "andamento": "proximo",
       "depende_de": [
         "INSTALACAO-VINCULO-ENTRADA",
@@ -11029,7 +11178,73 @@
         "PU-39",
         "PU-42"
       ],
-      "proximo_passo": "C1 (depois de E1) declaração harness com origem trecho, fechado e local e escopo cadastro: src/harness/projetar-catalogo.js e schema-parametro.js, novo src/harness/candidatos-trecho.js; testes em test/harness; aceite: trechos copiados da transcrição, limite sem truncar, parâmetro local fora da projeção. C2 (depois de E3) ator de voz com gestao_<id> na ACL, sem operador local, e candidatos filtrados e ambiguidade local: composição em src/aplicacao; testes com os perfis iniciais; aceite: sem permissão, sem escrita; corpo sem nome não citado; escalada recusada se a PU-35 confirmar. C3 (depois de E4) perguntas Choice e Noul e referência a item de ação anterior: src/integracoes/adapters, src/harness/preflight-lote-proposto.js; transporte falso; aceite: frase de exemplo vira três ações; homônimo vira duvida. C4 desfechos no registro (src/dominio/analise/registro-operacional.js e composição do registro); aceite: cada desfecho consultável por registro consultar e cadastro recusado sem registro disponível. C5 (depois de E5) onda 1 pessoa, equipamento e vínculo: exposicao.harness em catalogo-gestao-cadastros.js; e2e em loopback; aceite: a frase de exemplo grava os três e as recusas não gravam. C6 onda 1 eventos (depende de P2); aceite: criar, incluir participante e equipamento e selecionar; o cenário de referência da cantata (harness-interpretacao.md) produz, nesta ordem, evento, equipamentos, vínculos, participantes e papéis, usos e seleção como atual. Antes de C6: aplicar os perfis ao evento criado, permitir a atribuição do operador de mesa (PU-37), o nome do evento e os atributos descritivos do equipamento já existem no cadastro (lacunas resolvidas em 23/12/2026; falta usá-los como candidatos; equipe do evento na PU-42) e representar o canal da medusa. Pontos abertos do fluxo: PU-37 e PU-39; calendário em PU-32. C7 onda 2 de manutenção; aceite por operação: parâmetros exatos e uma recusa. C8 vista de pedidos de voz no terminal pela consulta ao histórico; test/interfaces/tui.test.js. C9 onda 3 (PU-35). C10 avaliação de trechos e nomes em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor."
+      "proximo_passo": "C2 (depois de E3) ator de voz com gestao_<id> na ACL, sem operador local, e candidatos filtrados e ambiguidade local: composição em src/aplicacao; testes com os perfis iniciais; aceite: sem permissão, sem escrita; corpo sem nome não citado; escalada recusada se a PU-35 confirmar. C3 (depois de E4) perguntas Choice e Noul e referência a item de ação anterior: src/integracoes/adapters, src/harness/preflight-lote-proposto.js; transporte falso; aceite: frase de exemplo vira três ações; homônimo vira duvida. C4 desfechos no registro (src/dominio/analise/registro-operacional.js e composição do registro); aceite: cada desfecho consultável por registro consultar e cadastro recusado sem registro disponível. C5 (depois de E5) onda 1 pessoa, equipamento e vínculo: exposicao.harness em catalogo-gestao-cadastros.js; e2e em loopback; aceite: a frase de exemplo grava os três e as recusas não gravam. C6 onda 1 eventos (depende de P2); aceite: criar, incluir participante e equipamento e selecionar; o cenário de referência da cantata (harness-interpretacao.md) produz, nesta ordem, evento, equipamentos, vínculos, participantes e papéis, usos e seleção como atual. Antes de C6: aplicar os perfis ao evento criado, permitir a atribuição do operador de mesa (PU-37), o nome do evento e os atributos descritivos do equipamento já existem no cadastro (lacunas resolvidas em 23/12/2026; falta usá-los como candidatos; equipe do evento na PU-42) e representar o canal da medusa. Pontos abertos do fluxo: PU-37 e PU-39; calendário em PU-32. C7 onda 2 de manutenção; aceite por operação: parâmetros exatos e uma recusa. C8 vista de pedidos de voz no terminal pela consulta ao histórico; test/interfaces/tui.test.js. C9 onda 3 (PU-35). C10 avaliação de trechos e nomes em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor.",
+      "codigo": [
+        "src/harness/candidatos-trecho.js"
+      ],
+      "testes": [
+        "test/harness/declaracao-cadastro.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "C1-DECLARACAO-CADASTRO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#declaração-no-harness-e-candidatos-de-trecho",
+          "codigo": [
+            "src/harness/candidatos-trecho.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/declaracao-cadastro.test.js",
+              "cenario": "candidatos são cópias da transcrição, sem pontuação nas bordas e sem repetição"
+            },
+            {
+              "arquivo": "test/harness/declaracao-cadastro.test.js",
+              "cenario": "acima do limite recusa sem truncar e opção inválida recusa"
+            },
+            {
+              "arquivo": "test/harness/declaracao-cadastro.test.js",
+              "cenario": "projeção do cadastro marca a origem e omite o parâmetro local"
+            },
+            {
+              "arquivo": "test/harness/declaracao-cadastro.test.js",
+              "cenario": "declaração de cadastro incompleta ou incoerente não é projetada"
+            },
+            {
+              "arquivo": "test/harness/declaracao-cadastro.test.js",
+              "cenario": "validação semântica recusa origem incoerente com o tipo"
+            },
+            {
+              "arquivo": "test/harness/declaracao-cadastro.test.js",
+              "cenario": "trecho dito é aceito e chega à escrita sem alteração"
+            },
+            {
+              "arquivo": "test/harness/declaracao-cadastro.test.js",
+              "cenario": "valor inventado, parâmetro local ou falta de candidatos não gera escrita"
+            },
+            {
+              "arquivo": "test/harness/declaracao-cadastro.test.js",
+              "cenario": "recusa de autorização não chama o executor"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "C1 em simulação: declaração de cadastro com origens e candidatos de trecho sobre registro fictício; valor fora da transcrição, parâmetro local e falta de candidatos não geram escrita, e a autorização negada não chama o executor; provedor simulado, nenhuma chamada paga",
+          "ref": "test/harness/declaracao-cadastro.test.js"
+        }
+      ],
+      "limitacoes": [
+        "A declaração e a conferência de trechos em projetar-catalogo, schema-parametro, validar-semantica-lote e planejar-retorno-texto são rastreadas nas entregas donas dos arquivos: HARNESS-PREFLIGHT, HARNESS-SEMANTICA e JEV-CHOICE-ACOES",
+        "Somente a etapa C1; o nível permanece contrato até a voz gravar um cadastro",
+        "Nenhuma operação real está exposta ao harness com escopo cadastro; a exposição é da C5 em diante",
+        "O ator de voz e a permissão gestao_<id> são da C2; a recusa de autorização foi testada só com autorizar injetado na fachada",
+        "As perguntas Choice e Noul e o envio dos candidatos ao provedor são da C3; nenhum executável compõe o fluxo",
+        "Candidatos limitados a 254 trechos de até 6 palavras: pedidos com mais de 44 palavras distintas são recusados por limite, o que inclui a frase do cenário da cantata (C6)",
+        "O preflight não confere trechos contra o texto do pedido; a conferência está no laço"
+      ]
     },
     {
       "id": "DOMINIO-CALENDARIO",
@@ -11389,25 +11604,97 @@
       "id": "EQ-SUGESTAO-CURVA-ALVO",
       "titulo": "Sugestão de EQ por curva-alvo, sem aplicar (etapa 2)",
       "area": "voz",
-      "nivel": "proposto",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "EQ-COLETA-MEDICAO",
         "SOUNDCRAFT-PROCESSAMENTOS"
       ],
       "spec": [
-        "docs/referencias/pesquisa-eq-assistida.md"
+        "docs/referencias/pesquisa-eq-assistida.md",
+        "docs/especificacoes/dominio/analise/sugestao-equalizacao.md"
       ],
       "limitacoes": [
-        "Só sugere; não escreve na mesa",
+        "Sem validação com áudio real nem com a mesa; só espectros sintéticos",
+        "Só sugere; não escreve na mesa e ainda não tem porta, adapter, worker nem consumidor",
+        "Resposta real dos filtros e tipos das bandas 1 e 4 não medidos; o ajuste trata todas como pico",
         "O USB não mostra a EQ aplicada: a sugestão é a EQ completa desejada, não um acréscimo sobre a atual",
-        "O PA e a sala mudam o resultado percebido; o ajuste do sistema está na PU-46"
+        "O PA e a sala mudam o resultado percebido (PU-46); os limites de aplicação estão na PU-48"
       ],
-      "proximo_passo": "Especificar o contrato da sugestão (diferença contra o alvo, suavizada e limitada; HPF e quatro bandas por mínimos quadrados) e implementar a porta analisadorEspectral, o adapter e o worker Python no padrão de src/integracoes/adapters/parakeet-worker.py, com a regra e os limites em src/aplicacao/. Aceite: WAVs sintéticos com desvio conhecido recuperam a curva dentro da tolerância do contrato; trecho sem sinal suficiente não sugere; nas gravações, registrar o erro em dB contra a curva aprovada, a variação entre trechos e a aceitação do operador; nenhuma chamada de escrita.",
+      "proximo_passo": "Implementar a porta analisadorEspectral, o adapter e o worker Python no padrão de src/integracoes/adapters/parakeet-worker.py, produzindo a medição do contrato a partir de WAV sintético, e um consumidor somente de apresentação. Depois da coleta (PU-01), medir o erro contra a curva aprovada. A etapa de EQ do sistema depende da PU-46.",
       "pendencias_usuario": [
+        "PU-01",
         "PU-46"
       ],
-      "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA."
+      "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.",
+      "codigo": [
+        "src/dominio/analise/sugestao-equalizacao.js"
+      ],
+      "testes": [
+        "test/dominio/analise/sugestao-equalizacao.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "SUGESTAO-AJUSTE",
+          "secao": "docs/especificacoes/dominio/analise/sugestao-equalizacao.md#ajuste",
+          "codigo": [
+            "src/dominio/analise/sugestao-equalizacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/analise/sugestao-equalizacao.test.js",
+              "cenario": "curva plana não pede filtro, mesmo com outro nível"
+            },
+            {
+              "arquivo": "test/dominio/analise/sugestao-equalizacao.test.js",
+              "cenario": "realce em uma banda vira corte na mesma região"
+            },
+            {
+              "arquivo": "test/dominio/analise/sugestao-equalizacao.test.js",
+              "cenario": "excesso de graves é tratado por passa-altas"
+            },
+            {
+              "arquivo": "test/dominio/analise/sugestao-equalizacao.test.js",
+              "cenario": "desvios grandes saturam na diferença e nos ganhos"
+            }
+          ]
+        },
+        {
+          "id": "SUGESTAO-RECUSA",
+          "secao": "docs/especificacoes/dominio/analise/sugestao-equalizacao.md#medição-insuficiente",
+          "codigo": [
+            "src/dominio/analise/sugestao-equalizacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/analise/sugestao-equalizacao.test.js",
+              "cenario": "medição insuficiente é recusada sem proposta"
+            }
+          ]
+        },
+        {
+          "id": "SUGESTAO-ENTRADA",
+          "secao": "docs/especificacoes/dominio/analise/sugestao-equalizacao.md#entrada",
+          "codigo": [
+            "src/dominio/analise/sugestao-equalizacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/analise/sugestao-equalizacao.test.js",
+              "cenario": "dados malformados são rejeitados"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "id": "EQ-SUGESTAO-TESTE-LOCAL",
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "node --test com espectros sintéticos: curva plana, realce em uma banda, excesso de graves, limites saturados, medição insuficiente e dados malformados"
+        }
+      ],
+      "criterio_promocao": "Subir para ci com execução verde em Windows e Linux. A etapa só se completa com porta, adapter e worker de análise sobre WAV e com erro contra a curva aprovada, variação entre trechos e aceitação do operador medidos nas gravações (PU-01)."
     },
     {
       "id": "EQ-APLICACAO-ASSISTIDA",
@@ -11442,21 +11729,104 @@
       "id": "EQ-AVISO-MICROFONIA",
       "titulo": "Aviso de microfonia por detector clássico (etapa 4)",
       "area": "voz",
-      "nivel": "proposto",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "EQ-COLETA-MEDICAO"
       ],
       "spec": [
-        "docs/referencias/pesquisa-eq-assistida.md"
+        "docs/referencias/pesquisa-eq-assistida.md",
+        "docs/especificacoes/dominio/analise/aviso-microfonia.md"
       ],
       "limitacoes": [
-        "Só avisa e pode sugerir corte; não escreve na mesa nem entra no caminho do áudio",
-        "O AFS2 continua ativo",
-        "Notas longas de voz, teclado e sopro podem gerar falso alarme"
+        "Sem validação com áudio real nem com a mesa; só quadros sintéticos",
+        "Só avisa; não escreve na mesa, não entra no caminho do áudio e o AFS2 continua ativo",
+        "Limite de 1 falso alarme por hora é proposta; janela e crescimento foram escolhidos com sinais sintéticos",
+        "Não detecta uivo já estável ou que cresce abaixo de 5 dB/s; tom puro em crescendo pode gerar falso alarme",
+        "Ainda não tem porta, adapter, worker nem consumidor",
+        "A taxa de falsos alarmes varia com a semente: em 6 sementes de 1 h houve 3 no total e uma delas teve 2/h, acima do limite proposto. O teste fixa a semente 2026, que dá 1/h. A calibração do limite depende de áudio real."
       ],
-      "proximo_passo": "Especificar o critério de pico persistente e crescente e o limite aceitável de falsos alarmes por hora, e implementar no worker de análise. Aceite: WAVs sintéticos com uivo geram aviso e nota sustentada é medida; nas gravações anotadas, registrar detecções corretas, falsos alarmes por hora de culto e tempo até o aviso; nenhuma chamada de escrita.",
-      "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA."
+      "proximo_passo": "Produzir os quadros do contrato no worker de análise a partir de WAV sintético com uivo e com nota sustentada e ligar um consumidor que só apresente o aviso. Depois da coleta (PU-01), medir nas gravações anotadas e ajustar os limiares.",
+      "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.",
+      "codigo": [
+        "src/dominio/analise/aviso-microfonia.js"
+      ],
+      "testes": [
+        "test/dominio/analise/aviso-microfonia.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "MICROFONIA-CRITERIO",
+          "secao": "docs/especificacoes/dominio/analise/aviso-microfonia.md#critério",
+          "codigo": [
+            "src/dominio/analise/aviso-microfonia.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/analise/aviso-microfonia.test.js",
+              "cenario": "pico persistente e crescente gera um único aviso"
+            },
+            {
+              "arquivo": "test/dominio/analise/aviso-microfonia.test.js",
+              "cenario": "pico estável e persistente não dispara"
+            },
+            {
+              "arquivo": "test/dominio/analise/aviso-microfonia.test.js",
+              "cenario": "pico crescente curto não dispara"
+            },
+            {
+              "arquivo": "test/dominio/analise/aviso-microfonia.test.js",
+              "cenario": "nota com harmônicos em crescendo não dispara"
+            },
+            {
+              "arquivo": "test/dominio/analise/aviso-microfonia.test.js",
+              "cenario": "ruído forte não dispara"
+            }
+          ]
+        },
+        {
+          "id": "MICROFONIA-ENTRADA",
+          "secao": "docs/especificacoes/dominio/analise/aviso-microfonia.md#entrada",
+          "codigo": [
+            "src/dominio/analise/aviso-microfonia.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/analise/aviso-microfonia.test.js",
+              "cenario": "buraco na sequência reinicia a persistência e trecho curto é recusado"
+            },
+            {
+              "arquivo": "test/dominio/analise/aviso-microfonia.test.js",
+              "cenario": "dados malformados são rejeitados"
+            }
+          ]
+        },
+        {
+          "id": "MICROFONIA-FALSO-ALARME",
+          "secao": "docs/especificacoes/dominio/analise/aviso-microfonia.md#falsos-alarmes",
+          "codigo": [
+            "src/dominio/analise/aviso-microfonia.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/analise/aviso-microfonia.test.js",
+              "cenario": "uma hora sintética com semente fixa fica dentro do limite de falsos alarmes"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "id": "EQ-MICROFONIA-TESTE-LOCAL",
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "node --test com quadros sintéticos: uivo crescente, pico estável, pico curto, nota com harmônicos, ruído e uma hora com semente fixa dentro de 1 falso alarme por hora"
+        }
+      ],
+      "criterio_promocao": "Subir para ci com execução verde em Windows e Linux. A etapa só se completa com o worker de análise sobre WAV e com detecções corretas, falsos alarmes por hora de culto e tempo até o aviso medidos em gravações anotadas (PU-01).",
+      "pendencias_usuario": [
+        "PU-01"
+      ]
     },
     {
       "id": "EQ-EXPERIMENTO-REDE",
@@ -11476,6 +11846,161 @@
       ],
       "proximo_passo": "Depois da linha de base do algoritmo, fixar o protocolo do teste cego (ouvintes, trechos, volume igualado e critério de vitória) antes de treinar. Aceite: resultado cego registrado contra o algoritmo com gravações da igreja fora do treino; sem superar o critério, marcar a entrega como descartado.",
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA."
+    },
+    {
+      "id": "ORGANIZACAO-APLICACAO",
+      "titulo": "Organização da camada de aplicação em módulos verificados",
+      "area": "infra",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "depende_de": [
+        "INFRA-FRONTEIRAS",
+        "INFRA-CI"
+      ],
+      "spec": [
+        "docs/arquitetura.md",
+        "docs/especificacoes/infra/aderencia.md",
+        "docs/especificacoes/aplicacao/casos/MODELO.md"
+      ],
+      "codigo": [
+        "scripts/modulos-aplicacao.cjs",
+        "scripts/verificar-organizacao.cjs",
+        ".dependency-cruiser.cjs",
+        ".dependency-cruiser-known-violations.json",
+        "package-lock.json"
+      ],
+      "testes": [
+        "test/scripts/verificar-organizacao.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "GRAFO-DE-MODULOS",
+          "secao": "docs/especificacoes/infra/aderencia.md#grafo-de-módulos-e-escrita-indireta",
+          "codigo": [
+            ".dependency-cruiser.cjs",
+            "scripts/modulos-aplicacao.cjs"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "grafo do projeto recusa ciclo, acesso fora do index, módulo não declarado e escrita indireta"
+            },
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "a regra de escrita do grafo cobre os mesmos adapters de ESCRITA_MESA"
+            }
+          ]
+        },
+        {
+          "id": "RAIZ-CONGELADA",
+          "secao": "docs/especificacoes/infra/aderencia.md#raiz-congelada-e-composição",
+          "codigo": [
+            "scripts/verificar-organizacao.cjs",
+            "scripts/modulos-aplicacao.cjs"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "raiz congelada recusa arquivo novo solto, módulo não declarado e item obsoleto"
+            },
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "organização aceita módulo, operações, solto listado e caso de uso documentado"
+            },
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "arquivo novo solto falha mesmo sem a lista de base crescer"
+            }
+          ]
+        },
+        {
+          "id": "COMPOSICAO-SEM-REEXPORTACAO",
+          "secao": "docs/especificacoes/infra/aderencia.md#raiz-congelada-e-composição",
+          "codigo": [
+            "scripts/verificar-organizacao.cjs"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "composição recusa reexportação nas duas localizações"
+            }
+          ]
+        },
+        {
+          "id": "PROFUNDIDADE-DA-CADEIA",
+          "secao": "docs/especificacoes/infra/aderencia.md#profundidade-da-cadeia",
+          "codigo": [
+            "scripts/verificar-organizacao.cjs",
+            "scripts/modulos-aplicacao.cjs"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "cadeia de três casos de uso passa e a de quatro é erro, sem contar index e apoio"
+            }
+          ]
+        },
+        {
+          "id": "DOCUMENTO-POR-CASO",
+          "secao": "docs/especificacoes/infra/aderencia.md#documento-por-caso-de-uso",
+          "codigo": [
+            "scripts/verificar-organizacao.cjs",
+            "scripts/modulos-aplicacao.cjs"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "cada caso de uso exige documento completo, ligado ao código, e documento sem código é erro"
+            }
+          ]
+        },
+        {
+          "id": "LINHAS-DE-BASE-SO-DIMINUEM",
+          "secao": "docs/especificacoes/infra/aderencia.md#linhas-de-base",
+          "codigo": [
+            "scripts/verificar-organizacao.cjs",
+            "scripts/modulos-aplicacao.cjs",
+            ".dependency-cruiser-known-violations.json"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "linhas de base que cresceram desde o ancestral comum são recusadas e as que diminuem passam"
+            },
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "violação conhecida que deixou de existir precisa sair da linha de base"
+            }
+          ]
+        },
+        {
+          "id": "DEPENDENCIA-DO-GRAFO",
+          "secao": "docs/especificacoes/infra/aderencia.md#organização-da-camada-de-aplicação",
+          "codigo": [
+            "package-lock.json"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "grafo do projeto recusa ciclo, acesso fora do index, módulo não declarado e escrita indireta"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Arquivos falsos com violações plantadas recusaram solto novo, reexportação, cadeia de 4, documento ausente e linha de base que cresceu. No código atual, organizacao:check passou com 36 violações conhecidas, 36 arquivos soltos e 13 casos de uso sem documento.",
+          "ref": "test/scripts/verificar-organizacao.test.js"
+        }
+      ],
+      "limitacoes": [
+        "A verificação é estática: chamada por porta injetada não entra na profundidade, e função que só repassa a chamada na composição fica para a revisão.",
+        "Nenhum arquivo foi movido. As violações existentes seguem em linha de base."
+      ],
+      "criterio_promocao": "Observar o check obrigatório verde em Windows e Ubuntu com organizacao:check na revisão integrada.",
+      "proximo_passo": "Migrar em lotes, um por vez. (1) Os PRs 49 a 54 já estão na main. (2) src/composicao/ já existe, criada pelo PR 50. (3) Documentar consultar-evento-atual, do PR 53. (4) Mover os composicao-* para src/composicao/. (5) Mover cadastrar-patch-observado, acesso-campos e acesso-concessoes, com index.js e documento. (6) Instalação, eventos e o restante de acesso. (7) Injetar a sessão em nivel-envio e o harness em retorno-texto-acl, zerando a escrita indireta. (8) Criar operacoes/ e extrair os casos de equipamentos e pessoas. (9) Revisar o piloto de voz depois da visita e da E7."
     }
   ],
   "pendencias": [

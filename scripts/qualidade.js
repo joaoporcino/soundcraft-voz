@@ -10,6 +10,7 @@ if (!npm || (args.length > 0 && (args.length !== 1 || args[0] !== "--ci"))) {
   for (const comando of [
     ["run", "qualidade:rapida"],
     ["run", "lint"],
+    ["run", "organizacao:check"],
     ["run", "aderencia:check", "--", "--todos", ...args],
     ["test"],
   ]) {

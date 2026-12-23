@@ -82,13 +82,71 @@ flowchart LR
 
 O diagrama representa responsabilidades pretendidas, não componentes completos existentes. As setas representam dependência ou fluxo conceitual, sem definir protocolos ou implantação. CLI, Ink, interface web, API e MCP são formas de acessar operações comuns; a existência de uma operação numa interface não a torna automaticamente disponível em todas. O usuário escolheu Ink para a futura TUI administrativa; a [especificação inicial das interfaces](especificacoes/interfaces/indice.md) define fronteiras e telas propostas, sem comprovar implementação. Áudio e transcrição são entradas para interpretação, não formas de autenticação. A [porta de transcrição](especificacoes/integracoes/transcritor-audio.md) separa a captura do motor. O [adapter Whisper local](especificacoes/integracoes/adapters/whisper.md) é candidato a motor real. No sistema anterior, um worker combinava captura e transcrição.
 
-Entidades expressam estado, invariantes e comportamentos próprios; casos de uso coordenam processos, persistência e integrações. Operações de consulta e alteração devem ser definidas conforme cada recurso: não é obrigatório oferecer CRUD completo onde uma ação não faz sentido ou depende de proteção especial. As pastas das especificações agrupam assuntos e não definem ainda módulos ou diretórios definitivos do código. O [índice de domínio](especificacoes/dominio/indice.md) e o [mapa gerado](especificacoes/dominio/mapa-gerado.md) reúnem os contratos existentes; seus campos e pendências prevalecem sobre este resumo.
+Entidades expressam estado, invariantes e comportamentos próprios; casos de uso coordenam processos, persistência e integrações. Operações de consulta e alteração devem ser definidas conforme cada recurso: não é obrigatório oferecer CRUD completo onde uma ação não faz sentido ou depende de proteção especial. As pastas das especificações agrupam assuntos e não definem diretórios do código. Os módulos de casos de uso estão em [Organização da camada de aplicação](#organização-da-camada-de-aplicação). O [índice de domínio](especificacoes/dominio/indice.md) e o [mapa gerado](especificacoes/dominio/mapa-gerado.md) reúnem os contratos existentes; seus campos e pendências prevalecem sobre este resumo.
 
 ### Organização das operações e métodos de domínio
 
 Os [pilares P1 e P2](#quatro-pilares-do-desenvolvimento) orientam a divisão de responsabilidades independentemente do framework. A separação de consultas e alterações segundo CQRS continua em avaliação.
 
 Em 09/12/2026 foi definida a contribuição de um canal para uma mixagem como alvo comum do mute de Mesa. Principal e AUX são destinos explícitos. Um pedido com várias mixagens coordena a operação de um destino em ordem. O contrato fica junto à documentação dos casos de uso de Mesa e o código correspondente em `src/aplicacao/casos-de-uso/mesa/`. [Mute da contribuição](especificacoes/aplicacao/mesa/mute-contribuicoes.md)
+
+### Organização da camada de aplicação
+
+**Decisão de 23/12/2026.** As camadas de fora continuam: domínio, aplicação, integrações, interfaces e harness. Só a aplicação é dividida em módulos verticais, com o nome das pastas do domínio e um módulo de voz. A composição sai da aplicação.
+
+```text
+src/
+  aplicacao/
+    casos-de-uso/
+      <módulo>/        index.js (API pública), um arquivo por caso de uso, apoio/
+    operacoes/         fachada: catálogo, executor, validação de parâmetros e perfis
+  composicao/          montagem, um arquivo por executável (CLI, TUI, piloto)
+```
+
+Módulos declarados: `acesso`, `equipamentos`, `eventos`, `instalacao`, `mesa`, `pessoas` e `voz`. A pasta nasce com o primeiro caso de uso. O grafo entre módulos é declarado em [modulos-aplicacao.cjs](../scripts/modulos-aplicacao.cjs): `mesa` usa `acesso`; `voz` usa `acesso` e `mesa`; os demais não usam outro módulo. Dependência nova entre módulos é decisão de arquitetura, registrada aqui antes do código.
+
+`apoio/` guarda o auxiliar de um módulo que não é caso de uso. `operacoes/` fica acima dos módulos: importa os `index.js`, e nenhum caso de uso a importa.
+
+#### Quem pode importar quem
+
+| Origem | Pode importar | Não pode |
+| --- | --- | --- |
+| `dominio/` | domínio | todo o resto, `node:` e pacotes |
+| `aplicacao/casos-de-uso/<módulo>/` | domínio; o próprio módulo, sem passar pelo próprio `index.js`; o `index.js` dos módulos permitidos | `operacoes/`, composição, integrações, interfaces, harness, `node:` e pacotes |
+| `aplicacao/operacoes/` | domínio, `index.js` dos casos de uso, operações, harness e `node:` | composição, integrações, interfaces e pacotes |
+| `harness/` | harness, domínio e `node:` | pacotes |
+| `integracoes/` | domínio, integrações, `node:` e pacotes | aplicação, harness e interfaces |
+| `composicao/` | qualquer camada exceto interfaces; casos de uso pelo `index.js`; é quem importa adapters de escrita | `export ... from` e repasse do que importou |
+| `interfaces/` | composição, operações, `index.js` dos casos de uso e domínio | integrações e arquivos internos de um módulo |
+| `interfaces/tui/` | o próprio diretório, `ink` e `react` | o resto |
+
+A tabela é o destino da migração. As violações que ainda existem ficam em linha de base, que só diminui.
+
+#### Composição
+
+A composição instancia adapters, lê a configuração que escolhe a implementação, liga as portas e devolve a fábrica ou o objeto montado. Não contém regra de negócio nem repassa o que importou: para expor um adapter, exporta uma função de montagem. A ausência de reexportação é verificada por script; a ausência de regra de negócio é conferida na revisão. Há um arquivo por executável, não um por módulo.
+
+#### Comunicação entre módulos
+
+| Situação | Mecanismo |
+| --- | --- |
+| Caso de uso com efeito (escrita na mesa, persistência) chamado por outro | porta injetada; o efeito passa pelo executor, que autoriza e revalida |
+| Reuso de caso de uso ou função sem efeito protegido | import direto no mesmo módulo; `index.js` em módulo permitido |
+| Pedido de fora (voz, harness, fila, interface) | catálogo por ID |
+
+Código não chama código pelo catálogo: um ID em texto não aparece no grafo e não pode ser verificado. Não há ciclos. Um caso genérico é extraído quando existe o segundo consumidor real.
+
+#### Limite de profundidade
+
+No máximo 3 casos de uso em cadeia (simples, composto, orquestrador). Uma cadeia maior é erro. O número é escolha do projeto, sem fonte externa, e mede forma, não a qualidade da abstração.
+
+#### Documento por caso de uso
+
+Cada arquivo de caso de uso tem um documento em `docs/especificacoes/aplicacao/casos/<módulo>/<nome>.md`, no [modelo](especificacoes/aplicacao/casos/MODELO.md). `index.js` e `apoio/` ficam isentos.
+
+As regras executáveis e as linhas de base estão na [verificação de aderência](especificacoes/infra/aderencia.md#organização-da-camada-de-aplicação).
+
+Fontes da decisão: [Cockburn, arquitetura hexagonal](https://alistair.cockburn.us/hexagonal-architecture); [Martin, Clean Architecture](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html) e [Screaming Architecture](https://blog.cleancoder.com/uncle-bob/2011/09/30/Screaming-Architecture.html); [Fowler, camadas e módulos](https://martinfowler.com/bliki/PresentationDomainDataLayering.html); [Simon Brown, monólito modular](https://simonbrown.je/modular-monolith); [Bogard, fatias verticais](https://www.jimmybogard.com/vertical-slice-architecture/); [Seemann, composition root](https://blog.ploeh.dk/2011/07/28/CompositionRoot/); [dependency-cruiser, regras](https://github.com/sverweij/dependency-cruiser/blob/main/doc/rules-reference.md).
 
 ### Verificação executável das fronteiras
 
@@ -180,6 +238,8 @@ O [cadastro local de etapas](especificacoes/dominio/eventos/etapa.md#cadastro-lo
 
 Em 13/12/2026, o usuário definiu um único adapter de banco para os cadastros e a ACL da CLI. A composição entrega à aplicação as portas de cadastro sobre o mesmo [repositório JSON da instalação](especificacoes/aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json). Cada escrita valida e substitui o documento sob a trava do adapter. A seleção de um arquivo existente é configuração da composição. A migração de bases SQLite existentes exige procedimento próprio.
 
+Em 23/12/2026, o usuário decidiu que a versão final terá um só banco, em SQLite, com a topologia da instalação junto dos cadastros e da ACL. O JSON da instalação deixa de ser fonte operacional depois da migração, que ocorre quando todos os domínios estiverem implementados. O procedimento de migração, com conferência e retorno, ainda exige contrato.
+
 O estado em memória é uma projeção da observação fornecida pelo adapter, não uma segunda fonte de verdade permanente. Distinguir valor desconhecido, leitura em andamento, observado e desatualizado; o formato e a granularidade ainda precisam ser definidos. Após desconexão marcar informações afetadas como potencialmente desatualizadas; ao reconectar sincronizar e informar o grau de completude, sem atribuir valores padrão a campos ausentes. Regras de sincronização, ordenação, atualização concorrente, expiração e evidência de leitura dependem do adapter. Um comando enviado ou estado local otimista não comprova aplicação na mesa. Ao reiniciar o processo, não restaurar automaticamente uma cópia antiga como estado atual nem aplicá-la à mesa.
 
 O acompanhamento contínuo da Ui24R usa o cadastro de conexão e a porta de observação. Cada geração do transporte alimenta uma projeção limitada aos campos reconhecidos. Um processo separado contém o fork e sua reconexão. A CLI encerra esse processo ao fechar a sessão.
@@ -240,7 +300,7 @@ Os contratos documentais propostos `harness.v1` definem pedido, retrato, catálo
 
 **Cadastros por voz (proposta de 23/12/2026).** Os [cadastros por voz](especificacoes/harness-interpretacao.md#cadastros-por-voz) usam o mesmo catálogo e executor. Três fronteiras valem para eles: o modelo escolhe entre opções e nunca gera o valor gravado, que é copiado da transcrição ou preenchido localmente; o ator vem da entrada de áudio e não herda o operador local da CLI; e o resultado vai para o registro, sem estado de conversa pendente. Sem evento definido, a ACL aplica o [evento padrão](especificacoes/dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido) decidido pelo usuário.
 
-**EQ assistida (proposta de 23/12/2026).** A análise de espectro e o cálculo da sugestão ficam num adapter ou worker, nunca no LLM. O Jev recebe só o contexto estruturado e a sugestão calculada. [Pesquisa](referencias/pesquisa-eq-assistida.md#encaixe-na-arquitetura)
+**EQ assistida (proposta de 23/12/2026).** A análise de espectro fica num adapter ou worker; o cálculo da [sugestão](especificacoes/dominio/analise/sugestao-equalizacao.md) e o critério do [aviso de microfonia](especificacoes/dominio/analise/aviso-microfonia.md) são regras puras de domínio. Nada disso fica no LLM. O Jev recebe só o contexto estruturado e a sugestão calculada. [Pesquisa](referencias/pesquisa-eq-assistida.md#encaixe-na-arquitetura)
 
 ## Sistema anterior e transição
 
@@ -258,4 +318,4 @@ Teste simulado não comprova funcionamento de hardware, driver ou provedor real;
 
 ## Questões abertas
 
-Ainda precisam ser definidos, entre outros: módulos e contratos executáveis; hierarquia, escopos e administração da ACL; contrato de captura e mapeamento de canais; capacidades por modelo, adapter e firmware; contexto e formato final de propostas da LLM; e procedimento de reconstrução e dados. As pendências específicas estão nos contratos e no plano; não presumir que um exemplo ou o mapa gerado as resolva.
+Ainda precisam ser definidos, entre outros: contratos executáveis; hierarquia, escopos e administração da ACL; contrato de captura e mapeamento de canais; capacidades por modelo, adapter e firmware; contexto e formato final de propostas da LLM; e procedimento de reconstrução e dados. As pendências específicas estão nos contratos e no plano; não presumir que um exemplo ou o mapa gerado as resolva.
