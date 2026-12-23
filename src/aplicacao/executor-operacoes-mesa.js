@@ -74,6 +74,8 @@ export async function executarOperacaoMesa({ operacao, ator, parametros, sinal, 
   if (!definicao || !texto(parametros.mesa) || !texto(parametros.canal) || (definicao.envio && !texto(parametros.saida))) {
     return { estado: 'invalido' };
   }
+  // A master só passa pela concessão de canal: as operações de envio a recusam antes de ler a mesa.
+  if (definicao.envio && parametros.saida === SAIDA_CANAL) return { estado: 'negado', motivo: 'master_fora_do_envio' };
   const alvo = { mesa: parametros.mesa, canal: parametros.canal, saida: definicao.envio ? parametros.saida : SAIDA_CANAL };
   if (definicao.tipo === 'mute') return executarMuteDestino(alvo, parametros.mute);
   return executarDestino({

@@ -218,7 +218,7 @@ A voz em uso segue o [catálogo da pessoa](aplicacao/piloto-voz-retorno.md#catá
 | Sessão de controle do retorno | Travas, desfazer e observação. | Aceitar variação relativa fora da simulação. Hoje só a voz simulada aceita. |
 | Enquadramento local de frases do texto | Não usado na voz. | A voz envia a transcrição, como decidido em 09/12/2026. Guardas locais de entrada da voz continuam antes da chamada. |
 
-Divergências observadas no código em 23/12/2026: o harness expõe `nivel_envio` (nível absoluto no próprio retorno) e `mute_contribuicoes_mesa` (parâmetros de texto, sem candidatos), e as demais operações de mesa só na CLI. Os parâmetros de `mute_envio_mesa` e `nivel_envio_mesa` aceitam `saida: principal`, avaliada com a permissão de envio. A voz avalia a ACL por uma configuração local, sem a ACL persistida.
+Divergências observadas no código em 23/12/2026: o harness expõe `nivel_envio` (nível absoluto no próprio retorno) e `mute_contribuicoes_mesa` (parâmetros de texto, sem candidatos), e as demais operações de mesa só na CLI. `mute_envio_mesa` e `nivel_envio_mesa` recusam `saida: principal`. A voz avalia a ACL por uma configuração local, sem a ACL persistida.
 
 ### Operações genéricas do catálogo harness.v1
 
@@ -236,7 +236,7 @@ As operações entram no [catálogo comum](#fonte-dos-schemas-de-parâmetros), c
 - A variação é aplicada dentro da fila sobre o nível observado.
 - O catálogo projetado contém a operação somente com implementação, capacidade e concessão para ao menos um par. No M1, `ajustar_nivel` e `desfazer_ajuste` valem para AUX. `definir_mute` entra quando a sessão de controle executar o mute de envio. Master e equalização entram com capacidade de escrita comprovada. A biblioteca da mesa hoje oferece a equalização só por mensagem de baixo nível, e a equalização depende da capacidade no fork.
 - `nivel_envio` e `mute_contribuicoes_mesa` saem da exposição `harness` quando as genéricas os cobrirem, para não haver duas operações com a mesma intenção. Os comandos da CLI permanecem.
-- A permissão é escolhida pelo destino. A principal usa sempre a permissão de canal, inclusive se chegar como `saida` numa operação de envio.
+- A permissão é escolhida pelo destino. A principal usa sempre a permissão de canal. As [operações de envio a recusam](aplicacao/executor-operacoes.md#master-fora-das-operações-de-envio).
 
 ### Contexto projetado pela ACL
 

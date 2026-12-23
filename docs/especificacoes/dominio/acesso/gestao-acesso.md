@@ -37,7 +37,7 @@ Uma integração experimental de teste poderá compor um vínculo explícito de 
 
 **Decisão do usuário (23/12/2026):** só o perfil de operador de mesa mexe na master. O operador de mesa é o administrador dos perfis iniciais.
 
-A regra é configuração da ACL: somente esse perfil recebe concessões sobre a master (`nivel_canal_mesa` e `mute_canal_mesa`, e as que vierem para o fader geral e o processamento da principal). A aplicação não testa o nome do perfil no código. Sem concessão, a master fica fora do [contexto enviado ao Jev](../../harness-interpretacao.md#contexto-projetado-pela-acl) e o executor recusa qualquer pedido que a envolva. A principal é avaliada pela permissão de canal, também quando chega como saída de um envio.
+A regra é configuração da ACL: somente esse perfil recebe concessões sobre a master (`nivel_canal_mesa` e `mute_canal_mesa`, e as que vierem para o fader geral e o processamento da principal). A aplicação não testa o nome do perfil no código. Sem concessão, a master fica fora do [contexto enviado ao Jev](../../harness-interpretacao.md#contexto-projetado-pela-acl) e o executor recusa qualquer pedido que a envolva. A principal é avaliada somente pela permissão de canal. As [operações de envio a recusam](../../aplicacao/executor-operacoes.md#master-fora-das-operações-de-envio).
 
 ## Perfis iniciais (PU-05)
 

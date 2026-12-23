@@ -2921,6 +2921,19 @@
               "cenario": "revogação antes da escrita seguinte interrompe o lote e preserva o primeiro mute"
             }
           ]
+        },
+        {
+          "id": "MASTER-FORA-DO-ENVIO",
+          "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#master-fora-das-operações-de-envio",
+          "codigo": [
+            "src/aplicacao/executor-operacoes-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-acl-e2e.test.js",
+              "cenario": "operações de envio recusam a master sem chamar a mesa, mesmo com concessão de envio sobre ela"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -2962,6 +2975,12 @@
           "data": "2026-12-09",
           "descricao": "O executor autoriza antes da leitura, revalida a intenção preparada e entrega à porta apenas o alvo, o mute e a revisão.",
           "ref": "test/aplicacao/executar-mute-envio.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Correção de segurança: nivel_envio_mesa e mute_envio_mesa com saida principal são recusados sem chamar a mesa. Antes da correção, o teste obtinha aplicado_simulado na master.",
+          "ref": "test/interfaces/cli-mesa-acl-e2e.test.js"
         }
       ],
       "limitacoes": [
