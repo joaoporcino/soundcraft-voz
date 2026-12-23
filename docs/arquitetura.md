@@ -224,6 +224,8 @@ O ensaio físico de uma frase liga a saída tipada do Jev à mesma prova de comi
 
 A [interface proposta de captura](especificacoes/integracoes/capturador-audio.md) separa o modelo da fonte das implementações de captura local ou remota. Para USB, define descoberta, origem de blocos, falhas e revalidação após reconexão; identidade e caminho não comprovados impedem comandos. Driver, API de áudio, canais simultâneos e disponibilidade dependem do dispositivo e precisam de validação. Para celular ou tablet ainda faltam definir transporte, autenticação, autorização e segurança. Captura pela USB de áudio e controle da mesa são integrações distintas. Transcrição, incluindo Whisper, não deve presumir quem falou a partir do canal.
 
+O [condicionamento do trecho para transcrição](especificacoes/integracoes/adapters/parakeet.md#condicionamento-do-trecho-para-transcrição) é responsabilidade dos adapters, do lado da transcrição: trata por software o trecho já delimitado, sem alterar a mesa, e não é conhecido por aplicação nem domínio.
+
 ### Interpretação por LLM
 
 O [harness comum](especificacoes/harness-interpretacao.md) reúne catálogo de operações, montagem de contexto, propostas tipadas e coordenação. Cada adapter traduz a API do seu provedor. A aplicação fornece ao harness a seleção explícita do provedor e a revisão correspondente. Consentimento, limites, falhas, confirmação e autorização permanecem sob controle local; nenhuma resposta vira comando arbitrário de shell.

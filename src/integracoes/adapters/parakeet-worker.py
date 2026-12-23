@@ -9,10 +9,17 @@ import wave
 from pathlib import Path
 
 LIMITE_BYTES = 3 * 1024 * 1024
-PERFIS_AUDIO = ("original", "ganho", "ganho-compressao")
+PERFIS_AUDIO = ("original", "ganho", "ganho-compressao", "adaptativo")
 GANHO_FIXO = 10 ** (6 / 20)
 LIMIAR_COMPRESSAO = 10 ** (-18 / 20)
 PICO_MAXIMO = 10 ** (-1 / 20)
+# Valores iniciais do perfil adaptativo, a confirmar com WAVs reais (ver contrato do adapter).
+CORTE_PASSA_ALTA_HZ = 80
+RMS_ALVO_DBFS = -20
+PISO_RUIDO_DBFS = -50
+GANHO_MINIMO_DB = -6
+GANHO_MAXIMO_DB = 24
+QUADRO_NIVEL_S = 0.020
 ARQUIVOS_MODELO = (
     "encoder-model.int8.onnx",
     "decoder_joint-model.int8.onnx",
@@ -83,9 +90,62 @@ def carregar(pasta):
         return None, falha("modelo_invalido")
 
 
+def passa_alta(amostras, taxa):
+    """Biquad Butterworth de 2ª ordem, com estado inicial nulo."""
+    import numpy as np
+
+    w0 = 2 * math.pi * CORTE_PASSA_ALTA_HZ / taxa
+    cosseno = math.cos(w0)
+    alfa = math.sin(w0) / math.sqrt(2)
+    b0 = (1 + cosseno) / 2 / (1 + alfa)
+    b1 = -2 * b0
+    a1 = -2 * cosseno / (1 + alfa)
+    a2 = (1 - alfa) / (1 + alfa)
+    estado1 = estado2 = 0.0
+    saida = []
+    for valor in amostras.tolist():
+        filtrado = b0 * valor + estado1
+        estado1 = b1 * valor - a1 * filtrado + estado2
+        estado2 = b0 * valor - a2 * filtrado
+        saida.append(filtrado)
+    return np.array(saida, dtype=np.float64)
+
+
+def ganho_adaptativo(amostras, taxa):
+    """Ganho linear até o alvo, medido só nos quadros acima do piso de ruído."""
+    import numpy as np
+
+    quadro = round(QUADRO_NIVEL_S * taxa)
+    energia = 0.0
+    contagem = 0
+    for inicio in range(0, len(amostras), quadro):
+        trecho = amostras[inicio:inicio + quadro]
+        soma = float(np.dot(trecho, trecho))
+        if soma / len(trecho) > 10 ** (PISO_RUIDO_DBFS / 10):
+            energia += soma
+            contagem += len(trecho)
+    if not contagem:
+        return 1.0
+    ganho_db = RMS_ALVO_DBFS - 10 * math.log10(energia / contagem)
+    return 10 ** (min(max(ganho_db, GANHO_MINIMO_DB), GANHO_MAXIMO_DB) / 20)
+
+
+def condicionar_adaptativo(amostras, taxa):
+    import numpy as np
+
+    saida = passa_alta(amostras, taxa)
+    saida *= ganho_adaptativo(saida, taxa)
+    pico = float(np.max(np.abs(saida)))
+    if pico > PICO_MAXIMO:
+        saida *= PICO_MAXIMO / pico
+    return saida.astype(np.float32)
+
+
 def aplicar_perfil(amostras, taxa, perfil):
     if perfil == "original":
         return amostras
+    if perfil == "adaptativo":
+        return condicionar_adaptativo(amostras, taxa)
     saida = amostras.copy()
     comprimir = perfil == "ganho-compressao"
     ataque = math.exp(-1 / (0.010 * taxa))

@@ -8238,7 +8238,7 @@
         "docs/especificacoes/integracoes/adapters/parakeet.md",
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
-      "proximo_passo": "Usar a medição sintética como referência para aprovação do protocolo e medição voz até efeito em T8, na entrega PILOTO-AVALIACAO-ENSAIO.",
+      "proximo_passo": "Rodar o comparativo dos quatro perfis com WAVs reais da visita, para confirmar os valores do perfil adaptativo. Usar a medição sintética como referência para aprovação do protocolo e medição voz até efeito em T8, na entrega PILOTO-AVALIACAO-ENSAIO.",
       "codigo": [
         "src/integracoes/adapters/parakeet-local.js",
         "src/integracoes/adapters/parakeet-worker.py",
@@ -8317,7 +8317,7 @@
         },
         {
           "id": "PERFIS-OPCIONAIS-DE-AUDIO-PARAKEET",
-          "secao": "docs/especificacoes/integracoes/adapters/parakeet.md#ganho-e-compressão-opcionais",
+          "secao": "docs/especificacoes/integracoes/adapters/parakeet.md#condicionamento-do-trecho-para-transcrição",
           "codigo": [
             "src/integracoes/adapters/parakeet-local.js",
             "src/integracoes/adapters/parakeet-worker.py",
@@ -8330,7 +8330,7 @@
             },
             {
               "arquivo": "test/evaluations/comparar-filtros-parakeet.test.js",
-              "cenario": "compara os mesmos áudios nos três perfis sem publicar as frases"
+              "cenario": "compara os mesmos áudios nos quatro perfis sem publicar as frases"
             },
             {
               "arquivo": "test/evaluations/comparar-filtros-parakeet.test.js",
@@ -8358,6 +8358,60 @@
             {
               "arquivo": "test/integracoes/test_parakeet_worker.py",
               "cenario": "test_silencio_digital_nao_chama_modelo",
+              "executor": "pytest"
+            }
+          ]
+        },
+        {
+          "id": "PERFIL-ADAPTATIVO-PARAKEET",
+          "secao": "docs/especificacoes/integracoes/adapters/parakeet.md#perfil-adaptativo",
+          "codigo": [
+            "src/integracoes/adapters/parakeet-local.js",
+            "src/integracoes/adapters/parakeet-worker.py",
+            "scripts/comparar-filtros-parakeet.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/parakeet-local.test.js",
+              "cenario": "perfil adaptativo é aceito e um perfil desconhecido continua recusado"
+            },
+            {
+              "arquivo": "test/evaluations/comparar-filtros-parakeet.test.js",
+              "cenario": "compara os mesmos áudios nos quatro perfis sem publicar as frases"
+            },
+            {
+              "arquivo": "test/integracoes/test_parakeet_worker.py",
+              "cenario": "test_adaptativo_leva_o_trecho_ao_alvo[-40-16000]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_parakeet_worker.py",
+              "cenario": "test_adaptativo_limita_o_ganho_entre_menos_6_e_mais_24_db",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_parakeet_worker.py",
+              "cenario": "test_adaptativo_ignora_pausas_na_medida_do_nivel",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_parakeet_worker.py",
+              "cenario": "test_adaptativo_atenua_40_hz_com_o_passa_alta[16000]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_parakeet_worker.py",
+              "cenario": "test_adaptativo_respeita_o_pico_de_menos_1_dbfs",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_parakeet_worker.py",
+              "cenario": "test_adaptativo_nao_amplifica_silencio_nem_ruido_abaixo_do_piso",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_parakeet_worker.py",
+              "cenario": "test_adaptativo_entrega_ao_modelo_a_mesma_taxa_quadros_e_via[48000]",
               "executor": "pytest"
             }
           ]
@@ -8410,6 +8464,12 @@
           "data": "2026-12-18",
           "ref": "docs/avaliacoes.md#resultado-sintético-de-18122026",
           "descricao": "O Parakeet pt-BR INT8 local comparou os mesmos seis WAVs de fala sintética e um silêncio. Original, ganho e ganho com compressão acertaram 7 de 7 referências, sem falhas. Os áudios do usuário aguardam indicação da pasta."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "O perfil adaptativo (passa-alta de 80 Hz, normalização a -20 dBFS com ganho de -6 a +24 dB e pico de -1 dBFS) passou em testes com sinais sintéticos no worker, no adapter e no comparativo simulado. Sem modelo real, áudio real nem mesa.",
+          "ref": "test/integracoes/test_parakeet_worker.py"
         }
       ],
       "criterio_promocao": "Confirmar a composição com Parakeet simulado na matriz Node e Python em Windows e Linux.",

@@ -2,7 +2,7 @@
 nome: "Avaliações de voz e interpretação"
 resumo: "Conjunto inicial de cenários para orientar futuras avaliações. Os exemplos são especificações de comportamento, não testes já executados nem evidência de suporte da mesa ou de uma LLM."
 status: "nao_avaliado"
-ultima_alteracao: "2026-12-22"
+ultima_alteracao: "2026-12-23"
 links_referencia: ["historico/sistema-anterior/especificacoes/poc-jev.md"]
 ---
 # Avaliações de voz e interpretação
@@ -84,7 +84,7 @@ Em 12/12/2026, com o Parakeet local e voz sintética Microsoft Maria, as dez tra
 
 ## Comparação offline de perfis de áudio
 
-O comparativo executa o Parakeet local sobre os mesmos WAVs em três perfis: original, ganho fixo e ganho com compressão leve. Cada perfil carrega o mesmo modelo antes de medir as amostras. A latência cobre a chamada de transcrição, incluindo o filtro e excluindo a carga inicial do modelo.
+O comparativo executa o Parakeet local sobre os mesmos WAVs em quatro perfis: original, ganho fixo, ganho com compressão leve e adaptativo (passa-alta, normalização pelo nível da fala e limite de pico). Cada perfil carrega o mesmo modelo antes de medir as amostras. A latência cobre a chamada de transcrição, incluindo o filtro e excluindo a carga inicial do modelo.
 
 Prepare um manifesto local com até 20 WAVs mono PCM16 a 16 ou 48 kHz. Os caminhos são relativos ao manifesto, ou absolutos. Use `frase` para a referência esperada e `null` para um caso de silêncio esperado. Amostras sem `frase` entram na comparação de transcrições e latência.
 
@@ -102,7 +102,7 @@ Prepare um manifesto local com até 20 WAVs mono PCM16 a 16 ou 48 kHz. Os caminh
 node scripts/comparar-filtros-parakeet.js --python CAMINHO_DO_PYTHON --modelo DIRETORIO_DO_MODELO --amostras MANIFESTO.json
 ```
 
-O relatório informa acerto exato após normalização de caixa e pontuação, mudanças em relação à transcrição original, falhas, silêncio e os percentis p50 e p95. Mantenha as gravações e o manifesto fora do Git. Compare a transcrição de trechos baixos, negações e fundo sem voz antes de decidir ativar o [perfil experimental](especificacoes/integracoes/adapters/parakeet.md#ganho-e-compressão-opcionais) numa sessão. A interpretação de pedidos e o efeito na mesa seguem os critérios próprios do piloto.
+O relatório informa acerto exato após normalização de caixa e pontuação, mudanças em relação à transcrição original, falhas, silêncio e os percentis p50 e p95. Mantenha as gravações e o manifesto fora do Git. Compare a transcrição de trechos baixos, negações e fundo sem voz antes de decidir ativar o [perfil experimental](especificacoes/integracoes/adapters/parakeet.md#condicionamento-do-trecho-para-transcrição) numa sessão. Os valores iniciais do perfil `adaptativo` dependem dessa comparação com WAVs reais, capturados pela via USB sem alterar a mesa. A interpretação de pedidos e o efeito na mesa seguem os critérios próprios do piloto.
 
 ### Resultado sintético de 18/12/2026
 
