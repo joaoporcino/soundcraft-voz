@@ -14,7 +14,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 | Marco | Entregas | Implementadas | Concluídas | Liberadas | Com rastreabilidade | Bloqueadas | Critérios aceitos |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| M1 | 31 | 25 | 5 | 0 | 25 | 1 | 0/6 |
+| M1 | 31 | 25 | 4 | 0 | 25 | 1 | 0/6 |
 | M2 | 12 | 12 | 2 | 0 | 9 | 6 | 3/5 |
 | M3 | 11 | 11 | 0 | 0 | 9 | 0 | 0/5 |
 | M4 | 2 | 1 | 0 | 0 | 1 | 0 | 0/4 |
@@ -64,7 +64,7 @@ Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transc
 | ID | Título | Nível | Andamento | Próximo passo | Pendências abertas |
 | --- | --- | --- | --- | --- | --- |
 | [MESA-UI-WS-SIMULADA](estado/entregas.md#mesa-ui-ws-simulada) | Mesa Ui simulada por WebSocket com estado e persistência | ci | pausado | Confirmar o eco ao emissor em sessão física separada e autorizada, com alvo e valores combinados e restauração observada (PU-01, PU-19). | PU-01, PU-19 |
-| [SOUNDCRAFT-FORK-EMPACOTAMENTO](estado/entregas.md#soundcraft-fork-empacotamento) | Fork fixado da biblioteca Soundcraft | ci | concluido | Em nova atualização do fork, repetir a conferência de proveniência, integridade e CI no consumidor. |  |
+| [SOUNDCRAFT-FORK-EMPACOTAMENTO](estado/entregas.md#soundcraft-fork-empacotamento) | Fork fixado da biblioteca Soundcraft | simulado | pausado | Aprovar o CI Windows e Ubuntu do consumidor com o pacote b644662 e registrar o CI do fork para a origem. |  |
 | [SOUNDCRAFT-OBSERVACOES](estado/entregas.md#soundcraft-observacoes) | Observação de mute e fader recebidos com geração de conexão | fisico | proximo | Conferir a leitura existente pela composição atual em sessão autorizada e registrar firmware, versão, canal e envio (PU-01). | PU-01 |
 | [SOUNDCRAFT-DIAGNOSTICO-LEITURA](estado/entregas.md#soundcraft-diagnostico-leitura) | Diagnóstico de leitura da mesa por script | fisico | pausado | Decidir sobre manter o diagnóstico separado após comparar, na próxima sessão autorizada, sua leitura com a CLI (PU-01). | PU-01 |
 | [APP-COMPOSICAO](estado/entregas.md#app-composicao) | Composição da aplicação | fisico | em_andamento | Executar o primeiro T5 em comissionamento autorizado. Integrar a fonte operacional de capacidade depois da revisão das evidências (PU-01, PU-19). | PU-01, PU-19 |
