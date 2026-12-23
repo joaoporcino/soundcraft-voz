@@ -61,6 +61,7 @@ function motivoLegivel(motivo) {
 
 export function classificar(resposta, { mutacao = false } = {}) {
   const { estado, motivo } = resposta ?? {};
+  if (resposta?.explicacao) return { tipo: "indisponivel", mensagem: limpar(resposta.explicacao) };
   if (CONSULTAS.has(estado) && !mutacao) {
     const lista = Object.values(resposta).find(Array.isArray);
     return { tipo: lista && !lista.length ? "vazio" : "dados", mensagem: "" };

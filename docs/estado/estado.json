@@ -2213,6 +2213,7 @@
         "test/interfaces/cli-gestao-executavel-e2e.test.js",
         "test/integracoes/repositorio-instalacao-json.test.js",
         "test/integracoes/banco-local-json-descritivos.test.js",
+        "test/interfaces/tui-instalacao.test.js",
         "test/integracoes/registro-troca-evento.test.js"
       ],
       "evidencias": [
@@ -2254,6 +2255,12 @@
         {
           "tipo": "teste_local",
           "data": "2026-12-23",
+          "descricao": "Consulta da topologia com nomes legíveis sem gravação e texto de falha do arquivo na CLI, com o JSON de stdout inalterado; fixture sintética, Windows, Node 24",
+          "ref": "test/interfaces/tui-instalacao.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
           "ref": "test/integracoes/registro-troca-evento.test.js",
           "descricao": "Campo opcional de trocas pendentes validado na leitura do documento"
         }
@@ -2284,7 +2291,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-instalacao-e2e.test.js",
-              "cenario": "CLI recusa edição sem operador, referência inválida e JSON ocupado sem publicar alterações"
+              "cenario": "CLI recusa edição sem a identidade do terminal, referência inválida e JSON ocupado sem publicar alterações"
             }
           ]
         },
@@ -2356,6 +2363,24 @@
             {
               "arquivo": "test/integracoes/banco-local-json-descritivos.test.js",
               "cenario": "dados anteriores sem os campos continuam legíveis e recebem nome depois"
+            }
+          ]
+        },
+        {
+          "id": "TOPOLOGIA-LEGIVEL-E-FALHA-DO-ARQUIVO",
+          "secao": "docs/especificacoes/aplicacao/cadastro-instalacao.md#consulta-da-topologia",
+          "codigo": [
+            "src/aplicacao/cadastro-instalacao.js",
+            "src/aplicacao/composicao-instalacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-instalacao.test.js",
+              "cenario": "instalação: resumo e seções mostram o levantamento com nomes legíveis e sem endereço de rede"
+            },
+            {
+              "arquivo": "test/interfaces/tui-instalacao.test.js",
+              "cenario": "a CLI escreve o mesmo texto no stderr e mantém o JSON do stdout"
             }
           ]
         },
@@ -3994,7 +4019,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-instalacao-e2e.test.js",
-              "cenario": "CLI recusa edição sem operador, referência inválida e JSON ocupado sem publicar alterações"
+              "cenario": "CLI recusa edição sem a identidade do terminal, referência inválida e JSON ocupado sem publicar alterações"
             }
           ]
         },
@@ -10203,6 +10228,7 @@
         "docs/especificacoes/dominio/equipamentos/equipamento.md",
         "docs/especificacoes/dominio/instalacao/vinculo-entrada.md",
         "docs/especificacoes/dominio/eventos/calendario.md",
+        "docs/especificacoes/aplicacao/cadastro-instalacao.md",
         "docs/especificacoes/dominio/analise/registro-operacional.md"
       ],
       "codigo": [
@@ -10221,14 +10247,16 @@
         "src/interfaces/tui/equipes.js",
         "src/interfaces/tui/eventos.js",
         "src/interfaces/tui/acessos.js",
-        "src/interfaces/tui/tema.js"
+        "src/interfaces/tui/tema.js",
+        "src/interfaces/tui/instalacao.js"
       ],
       "testes": [
         "test/interfaces/tui.test.js",
         "test/interfaces/tui-executavel-e2e.test.js",
         "test/interfaces/tui-visual.test.js",
         "test/aplicacao/composicao-terminal.test.js",
-        "test/scripts/fronteiras-arquitetura.test.js"
+        "test/scripts/fronteiras-arquitetura.test.js",
+        "test/interfaces/tui-instalacao.test.js"
       ],
       "rastreabilidade": [
         {
@@ -10754,6 +10782,59 @@
           ]
         },
         {
+          "id": "TUI-INSTALACAO",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#instalação-levantamento-cadastrado",
+          "codigo": [
+            "src/interfaces/tui/instalacao.js",
+            "src/interfaces/tui/inicio.js",
+            "src/interfaces/tui/componentes.js",
+            "src/interfaces/tui/aplicativo.js",
+            "src/interfaces/tui/navegacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-instalacao.test.js",
+              "cenario": "instalação: resumo e seções mostram o levantamento com nomes legíveis e sem endereço de rede"
+            },
+            {
+              "arquivo": "test/interfaces/tui-instalacao.test.js",
+              "cenario": "instalação: cada seção vazia tem texto próprio"
+            },
+            {
+              "arquivo": "test/interfaces/tui-instalacao.test.js",
+              "cenario": "instalação: abrir e percorrer a tela não grava nem renova a seleção manual do evento"
+            },
+            {
+              "arquivo": "test/interfaces/tui-instalacao.test.js",
+              "cenario": "a Instalação abre sem operador no ambiente"
+            },
+            {
+              "arquivo": "test/interfaces/tui-instalacao.test.js",
+              "cenario": "instalação em terminal estreito e baixo mostra a janela da lista sem quebrar"
+            }
+          ]
+        },
+        {
+          "id": "ARQUIVO-DE-CADASTRO-AUSENTE",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#arquivo-de-cadastro-ausente-ou-ilegível",
+          "codigo": [
+            "src/interfaces/tui/fronteira.js",
+            "src/interfaces/tui/desfechos.js",
+            "src/interfaces/tui/inicio.js",
+            "src/aplicacao/composicao-terminal.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-instalacao.test.js",
+              "cenario": "arquivo ausente: o início, as listas e a instalação mostram o caminho e orientam, sem criar arquivo"
+            },
+            {
+              "arquivo": "test/interfaces/tui-instalacao.test.js",
+              "cenario": "arquivo ilegível e JSON inválido têm texto próprio e a falha alheia ao arquivo não ganha texto"
+            }
+          ]
+        },
+        {
           "id": "REGISTRO-NO-CONTEXTO-DO-TERMINAL",
           "secao": "docs/especificacoes/dominio/analise/registro-operacional.md#entrega-sem-duplicata",
           "codigo": [
@@ -10835,6 +10916,12 @@
         {
           "tipo": "teste_local",
           "data": "2026-12-23",
+          "descricao": "Tela Instalação e mensagem de arquivo ausente, ilegível ou sem JSON, com fixture sintética, a composição e a fachada reais, ink-testing-library e a CLI em processo; Windows, Node 24",
+          "ref": "test/interfaces/tui-instalacao.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
           "ref": "test/aplicacao/composicao-terminal.test.js",
           "descricao": "A composição do terminal entrega o registro ao despacho só com SOUNDCRAFT_REGISTRO"
         },
@@ -10855,10 +10942,11 @@
         "Apresentação sem teste em terminal real nem em leitor de tela: cores, molduras, acentos e anúncio do foco só foram observados em quadros simulados",
         "TUI-04 sem troca de etapa nem etapa ativa (não há operação no catálogo comum; a simulação segue só na CLI), alteração de evento restrita ao nome, sem equipe do evento, estado, papéis de participante ou integrante e substituição; identificadores digitados, sem seletor; só as etapas comparam revisão",
         "Teste intermitente sob carga: \"terminal pequeno mostra aviso, ignora ações e preserva o formulário ao voltar ao tamanho\" estourou a espera (cerca de 10 s) em 23/12/2026, antes da união com a apresentação nova, ao rodar junto de outros arquivos; isolado passa",
-        "A origem do evento atual não se atualiza sozinha: vale o momento da consulta. A lista de ocorrências é por evento e traz o período inteiro, sem escolha de datas"
+        "A origem do evento atual não se atualiza sozinha: vale o momento da consulta. A lista de ocorrências é por evento e traz o período inteiro, sem escolha de datas",
+        "A tela Instalação é somente leitura: não edita a topologia nem mostra vias, caminho do sinal ou conexão de rede. A ocultação de endereço de rede cobre só IPv4 em texto livre"
       ],
       "criterio_promocao": "CI verde em Windows e Linux com os testes do terminal e aceite do marco M5.",
-      "proximo_passo": "Rodar o CI verde em Windows e Linux e obter o aceite do marco M5.",
+      "proximo_passo": "Conferir a tela Instalação em terminal real com o arquivo do usuário, rodar o CI verde em Windows e Linux e obter o aceite do marco M5.",
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para iniciar o terminal administrativo."
     },
     {

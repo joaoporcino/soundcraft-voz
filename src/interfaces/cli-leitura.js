@@ -316,6 +316,12 @@ export async function executarCli(argv, {
         cadastros, terminal, operador: operacoesMesa?.operador, mesaOperacoes: operacoesMesa?.mesa, fabricaAcesso: operacoesMesa?.fabricaAcesso,
         historicoAjustes: operacoesMesa?.historico, sinalAbortar, solicitarSaidaAposPublicar, fachada, ator: contextoOperadorPiloto,
       };
+      // A falha do arquivo de cadastro ganha texto legível no stderr; o resultado publicado não muda.
+      contexto.publicar = (resultado) => {
+        publicar(resultado);
+        const texto = instalacao.explicarFalha?.(resultado, { caminho: pedido.parametros.repositorio });
+        if (texto) stderr.write(texto + "\n");
+      };
       return fachada.despachar("cli", { ...pedido, ator: contexto.ator }, contexto);
     },
   });

@@ -45,11 +45,11 @@ const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar
   'evento_ocorrencia_listar', 'instalacao_limite_evento_consultar', 'instalacao_limite_evento_definir',
   'papel_cadastrar', 'papel_consultar', 'papel_listar', 'papel_atualizar', 'papel_excluir',
   'pessoa_associar_papel', 'pessoa_remover_papel', 'acl_consultar', 'acl_conceder', 'acl_revogar',
-  'vinculo_entrada_consultar', 'vinculo_entrada_definir', 'vinculo_entrada_remover'];
+  'vinculo_entrada_consultar', 'vinculo_entrada_definir', 'vinculo_entrada_remover', 'instalacao_topologia_consultar'];
 const CONSULTAS = ['papel_listar', 'papel_consultar', 'acl_consultar', 'equipe_listar', 'equipe_consultar', 'evento_listar', 'evento_consultar', 'evento_atual',
   'evento_etapa_listar', 'evento_etapa_consultar', 'pessoa_listar', 'pessoa_consultar', 'equipamento_listar', 'equipamento_consultar',
   'conexao_mesa_consultar', 'vinculo_entrada_consultar', 'evento_ocorrencia_listar',
-  'instalacao_limite_evento_consultar'];
+  'instalacao_limite_evento_consultar', 'instalacao_topologia_consultar'];
 const catalogo = new Map(criarFachadaPiloto().listar('tui').map((r) => [r.id, r]));
 
 const ANA = { id: 'ana', nome: 'Ana', ativa: true };
@@ -202,7 +202,7 @@ test('início mostra estado desconhecido sem afirmar conexão e recusa áreas in
   assert.doesNotMatch(c.tela(), /Perfis e acessos \(indisponível\)/);
   for (const area of ['Mesa', 'Áudio e voz',
     'Configuração e recuperação']) assert.match(c.tela(), new RegExp(`${area} \\(indisponível\\)`));
-  await c.teclas(SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
+  await c.teclas(SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
   await c.ver(/Mesa: ainda não está disponível/);
   assert.deepEqual(fronteira.pedidos, [['pessoa_listar', {}], ['evento_atual', {}]]);
 });

@@ -86,6 +86,24 @@ function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
 /** Publica a operação também no terminal administrativo, com o mesmo ID, contrato e execução. */
 const naTui = (registro) => ({ ...registro, exposicao: { ...registro.exposicao, tui: { validarParametros: true } } });
 
+/**
+ * Consulta do levantamento para o terminal, com a mesma autorização de `instalacao ler` (execução local).
+ * Lê pela composição da instalação e não grava. Fica fora do catálogo de gestão, que dá origem a permissões.
+ * O modo da execução local vem da composição: importá-lo do piloto alcançaria adapters de escrita.
+ */
+export const criarConsultaTopologiaInstalacao = ({ modoLocal }) => ({
+  id: 'instalacao_topologia_consultar',
+  descricao: 'Consulta a topologia cadastrada da instalação.',
+  parametros: [],
+  exposicao: { tui: { validarParametros: true } },
+  autorizar: ({ ator }) => ator.modo === modoLocal,
+  async executar(_valores, { instalacao, publicar }) {
+    const resultado = instalacao ? await instalacao.topologia() : { estado: 'cadastros_indisponiveis' };
+    publicar(resultado);
+    return resultado.estado === 'lido' ? 0 : 1;
+  },
+});
+
 /** Casos de uso de gestão de papéis, pessoas, equipes, equipamentos e eventos expostos na CLI. */
 export function criarCatalogoGestaoCadastros() {
   const mesa = parametro('mesa', 'texto', 'Identificador da mesa cadastrada.');

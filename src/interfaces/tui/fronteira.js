@@ -13,7 +13,10 @@ export function criarFronteiraTui({ fachada, ator, contexto }) {
           ...contexto, carregamentoDeTela, sinalAbortar: sinal, publicar: (resultado) => { publicado = resultado; },
         });
         if (resposta.estado !== "executado") return resposta;
-        return publicado ?? { estado: "falha" };
+        const resultado = publicado ?? { estado: "falha" };
+        // A composição explica a falha do arquivo de cadastro; a tela não conhece o armazenamento.
+        const explicacao = contexto.instalacao?.explicarFalha(resultado, { diagnosticar: true });
+        return explicacao ? { ...resultado, explicacao } : resultado;
       } catch {
         return { estado: "falha" };
       }
