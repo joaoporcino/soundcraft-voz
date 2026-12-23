@@ -2,7 +2,7 @@
 nome: "Equipamento"
 resumo: "Contrato de Equipamento com portas físicas embutidas e referência ao cadastro SQLite existente."
 status: "em_construcao"
-ultima_alteracao: "2026-11-30"
+ultima_alteracao: "2026-12-23"
 links_referencia: ["https://github.com/joaoporcino/soundcraft-voz/blob/sistema-anterior-final/sistema-anterior/src/registry.js", "equipamento-entrada.md", "equipamento-saida.md"]
 ---
 ## Situação atual
@@ -27,6 +27,22 @@ As implementações discutidas têm documentos próprios: [equipamento de entrad
 | `tipo` | Texto ou tipo a definir | Tipo do equipamento; representação, valores permitidos e obrigatoriedade pendentes. |
 | `portas` | Lista de objetos embutidos | Cada porta pertence ao equipamento. Identificação, presença e quantidade exigidas para cada implementação ainda serão definidas. |
 
+### Atributos descritivos
+
+Servem para identificar um equipamento por descrição numa frase, como em "o microfone azul sem fio", e para distinguir equipamentos de mesmo nome na tela. Não provam estado físico, conexão nem compatibilidade. Todos são opcionais e informados pelo cadastro; ausência é desconhecido e nunca é preenchida por padrão.
+
+| Campo | Tipo | Regra |
+| --- | --- | --- |
+| `cor` | Texto | 1 a 40 caracteres, sem espaço nas bordas nem caracteres de controle. Exemplo: `azul`. |
+| `conexao` | Enumeração | `sem_fio` ou `com_fio`, exatamente. |
+| `modelo` | Texto | 1 a 80 caracteres, mesmas regras de `cor`. Exemplo: `SM58`. |
+| `fabricante` | Texto | 1 a 80 caracteres, mesmas regras de `cor`. Exemplo: `Shure`. |
+
+- `equipamento_cadastrar` e `equipamento_atualizar` recebem `cor`, `conexao`, `modelo` e `fabricante`, e `equipamento_consultar` devolve os informados. A atualização troca apenas os atributos enviados; ainda não há operação para apagar um atributo gravado. Valor fora da regra é recusado com `atributo_invalido: <campo>`, sem gravar.
+- **Mesa da instalação:** `marca` e `modelo` dela pertencem ao levantamento. Os quatro atributos não são publicados para a mesa, e alterá-los é recusado com `atributo_da_instalacao`.
+- **Dados anteriores:** equipamentos gravados sem os campos continuam válidos, e a consulta os omite. Um valor já presente no documento que não atenda à regra também é omitido, sem invalidar o banco. Não há migração.
+- **Limites:** o adapter SQLite, que a aplicação não compõe, não grava os atributos. A lista de equipamentos não os devolve. A cápsula do sistema anterior não foi incluída.
+
 ## Contrato estruturado de Equipamento
 
 ```json
@@ -45,6 +61,26 @@ As implementações discutidas têm documentos próprios: [equipamento de entrad
       "nome": "tipo",
       "tipo": "texto ou tipo a definir",
       "restricoes": "representacao, valores permitidos e obrigatoriedade pendentes; Classificação: dado cadastral configurado explicitamente; fonte: cadastro do equipamento; recuperar do cadastro, sem inferir do estado físico; decisão proposta: reter entre sessões; identidade e mecanismo/esquema de persistência pendentes."
+    },
+    {
+      "nome": "cor",
+      "tipo": "texto",
+      "restricoes": "opcional; 1 a 40 caracteres sem espaco nas bordas; Classificação: dado cadastral configurado explicitamente; identifica o equipamento por descricao."
+    },
+    {
+      "nome": "conexao",
+      "tipo": "texto",
+      "restricoes": "opcional; sem_fio ou com_fio; Classificação: dado cadastral configurado explicitamente; identifica o equipamento por descricao."
+    },
+    {
+      "nome": "modelo",
+      "tipo": "texto",
+      "restricoes": "opcional; 1 a 80 caracteres sem espaco nas bordas; Classificação: dado cadastral configurado explicitamente; identifica o equipamento por descricao."
+    },
+    {
+      "nome": "fabricante",
+      "tipo": "texto",
+      "restricoes": "opcional; 1 a 80 caracteres sem espaco nas bordas; Classificação: dado cadastral configurado explicitamente; identifica o equipamento por descricao."
     },
     {
       "nome": "portas",

@@ -2,7 +2,7 @@
 nome: "Evento"
 resumo: "Modelo proposto de evento, equipe escalada, estados configuráveis e uso atual de equipamentos."
 status: "em_construcao"
-ultima_alteracao: "2026-12-22"
+ultima_alteracao: "2026-12-23"
 links_referencia: ["../pessoas/equipe.md", "../pessoas/papel.md", "../mesa/equipamento-mesa.md", "https://www.harmanaudio.in/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwce13b735/pdfs/Soundcraft_ui24r_Manual_V1.0_Web.pdf"]
 ---
 ## Situação atual
@@ -10,6 +10,20 @@ links_referencia: ["../pessoas/equipe.md", "../pessoas/papel.md", "../mesa/equip
 - Entregas: DOMINIO-EVENTOS, PERSIST-EVENTOS, EVENTO-REVISAO-DURAVEL
 
 # Evento
+
+## Nome do evento
+
+O nome é o que uma pessoa usa para citar o evento, na tela ou numa frase, como em "cantata de natal". Ele não substitui o `id`, que continua sendo a referência gravada em participantes, usos, etapas, ACL e seleção.
+
+- **Obrigatoriedade:** obrigatório em todo evento criado pelo catálogo comum (`evento_criar`, parâmetro `nome`) e no banco JSON da instalação.
+- **Formato:** texto de 1 a 80 caracteres, sem espaço nas bordas e sem caracteres de controle. É gravado e exibido como informado. Outro valor é recusado com `nome_invalido`.
+- **Unicidade:** não há dois eventos com o mesmo nome normalizado. A comparação remove acentos (decomposição NFD sem marcas), ignora maiúsculas e minúsculas e trata qualquer sequência de espaços como um só: "Cantata de Natal", "cantata  de natal" e "CANTATA DE NATAL" são o mesmo nome. A repetição é recusada com `nome_duplicado`, sem gravar.
+- **Alteração:** `evento_atualizar` (`id`, `nome`) define ou troca o nome, com as mesmas regras; o próprio evento não conta como duplicata. A alteração incrementa o contador da [revisão](#revisão-local-do-agregado-experimental--contrato-em-construção), como as demais edições do agregado. A operação não tem revisão esperada: a última alteração prevalece.
+- **Dados anteriores:** um evento já gravado sem `nome` continua válido e legível, sem nome derivado do `id`. A consulta e a lista omitem o campo, a tela mostra o `id`, e `evento_atualizar` atribui o nome. Não há migração automática.
+- **Lista:** `evento_listar` devolve `[{ id, nome }]`, ordenada por `id`, sem `nome` nos eventos anteriores. Antes devolvia só os IDs.
+- **Limite:** o adapter SQLite, que a aplicação não compõe, não grava o nome. Entra na migração para SQLite.
+
+A associação entre evento e equipe segue indefinida (PU-40): o campo `equipe` do contrato não é implementado.
 
 ## Revisão local do agregado experimental — contrato em construção
 
@@ -42,12 +56,12 @@ Contadores e encarnações expostos a JavaScript devem ser inteiros seguros; exc
     {
       "nome": "nome",
       "tipo": "texto",
-      "restricoes": "nome do evento; limites e obrigatoriedade pendentes; Classificação: persistido (proposto); origem: configuração do evento; atualizar com o cadastro."
+      "restricoes": "obrigatorio na criacao; texto de 1 a 80 caracteres sem espaco nas bordas; unico sem distinguir acentos, caixa e espacos repetidos; eventos gravados sem nome continuam validos; Classificação: persistido; origem: configuração do evento; atualizar com o cadastro."
     },
     {
       "nome": "equipe",
       "tipo": "referencia a modelo.equipe",
-      "restricoes": "equipe cadastrada reutilizavel; quantidade de equipes e obrigatoriedade pendentes; Classificação: persistido (proposto), apenas a associação; a equipe referenciada mantém seu próprio ciclo de vida."
+      "restricoes": "equipe cadastrada reutilizavel; quantidade de equipes e obrigatoriedade pendentes (PU-40), nao implementado; Classificação: persistido (proposto), apenas a associação; a equipe referenciada mantém seu próprio ciclo de vida."
     },
     {
       "nome": "participantes",
