@@ -23,7 +23,7 @@ O nome é o que uma pessoa usa para citar o evento, na tela ou numa frase, como 
 - **Lista:** `evento_listar` devolve `[{ id, nome }]`, ordenada por `id`, sem `nome` nos eventos anteriores. Antes devolvia só os IDs.
 - **Limite:** o adapter SQLite, que a aplicação não compõe, não grava o nome. Entra na migração para SQLite.
 
-A associação entre evento e equipe segue indefinida (PU-40): o campo `equipe` do contrato não é implementado.
+A associação entre evento e equipe segue indefinida (PU-42): o campo `equipe` do contrato não é implementado.
 
 ## Revisão local do agregado experimental — contrato em construção
 
@@ -61,7 +61,7 @@ Contadores e encarnações expostos a JavaScript devem ser inteiros seguros; exc
     {
       "nome": "equipe",
       "tipo": "referencia a modelo.equipe",
-      "restricoes": "equipe cadastrada reutilizavel; quantidade de equipes e obrigatoriedade pendentes (PU-40), nao implementado; Classificação: persistido (proposto), apenas a associação; a equipe referenciada mantém seu próprio ciclo de vida."
+      "restricoes": "equipe cadastrada reutilizavel; quantidade de equipes e obrigatoriedade pendentes (PU-42), nao implementado; Classificação: persistido (proposto), apenas a associação; a equipe referenciada mantém seu próprio ciclo de vida."
     },
     {
       "nome": "participantes",

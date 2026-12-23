@@ -2609,10 +2609,11 @@
         "Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa."
       ],
       "criterio_promocao": "ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; a recuperação já é composta sobre o JSON e o destino do adapter SQLite depende de decisão do usuário; descartar se nenhum marco o exigir",
-      "proximo_passo": "Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa. Validar no CI o cadastro de etapas e a recuperação do último evento. Persistência de associações e integração do estado de ativação dependem do contrato de configurações reais.",
+      "proximo_passo": "Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa. Validar no CI o cadastro de etapas e a recuperação do último evento. Persistência de associações e integração do estado de ativação dependem do contrato de configurações reais. A recuperação do último evento selecionado depois de reiniciar passa a obedecer ao calendário e ao limite automático, e o comando `evento atual` muda conforme o domínio de calendário (PU-32, resolvida).",
       "pendencias_usuario": [
         "PU-08",
-        "PU-24"
+        "PU-24",
+        "PU-32"
       ],
       "rastreabilidade": [
         {
@@ -6349,7 +6350,8 @@
         "test/integracoes/test_whisper_worker.py",
         "test/scripts/hooks-qualidade.test.js",
         "test/scripts/qualidade.test.js",
-        "test/scripts/verificar-aderencia.test.js"
+        "test/scripts/verificar-aderencia.test.js",
+        "test/integracoes/test_parakeet_worker.py"
       ],
       "criterio_promocao": "Observar no GitHub Actions os SHAs selecionados e a execução Node e Python em Windows e Linux na revisão candidata.",
       "rastreabilidade": [
@@ -6402,6 +6404,20 @@
             {
               "arquivo": "test/scripts/qualidade.test.js",
               "cenario": "workflow agrega as duas matrizes mesmo quando uma dependência é recusada"
+            }
+          ]
+        },
+        {
+          "id": "DEPENDENCIAS-PYTHON-DE-DESENVOLVIMENTO",
+          "secao": "docs/especificacoes/infra/aderencia.md#cenários-por-linguagem",
+          "codigo": [
+            "requirements-dev.txt"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/test_parakeet_worker.py",
+              "cenario": "test_adaptativo_leva_o_trecho_ao_alvo[-40-16000]",
+              "executor": "pytest"
             }
           ]
         }
@@ -8559,7 +8575,7 @@
         "docs/especificacoes/integracoes/adapters/parakeet.md",
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
-      "proximo_passo": "Usar a medição sintética como referência para aprovação do protocolo e medição voz até efeito em T8, na entrega PILOTO-AVALIACAO-ENSAIO.",
+      "proximo_passo": "Rodar o comparativo dos quatro perfis com WAVs reais da visita, para confirmar os valores do perfil adaptativo. Usar a medição sintética como referência para aprovação do protocolo e medição voz até efeito em T8, na entrega PILOTO-AVALIACAO-ENSAIO.",
       "codigo": [
         "src/integracoes/adapters/parakeet-local.js",
         "src/integracoes/adapters/parakeet-worker.py",
@@ -8638,7 +8654,7 @@
         },
         {
           "id": "PERFIS-OPCIONAIS-DE-AUDIO-PARAKEET",
-          "secao": "docs/especificacoes/integracoes/adapters/parakeet.md#ganho-e-compressão-opcionais",
+          "secao": "docs/especificacoes/integracoes/adapters/parakeet.md#condicionamento-do-trecho-para-transcrição",
           "codigo": [
             "src/integracoes/adapters/parakeet-local.js",
             "src/integracoes/adapters/parakeet-worker.py",
@@ -8651,7 +8667,7 @@
             },
             {
               "arquivo": "test/evaluations/comparar-filtros-parakeet.test.js",
-              "cenario": "compara os mesmos áudios nos três perfis sem publicar as frases"
+              "cenario": "compara os mesmos áudios nos quatro perfis sem publicar as frases"
             },
             {
               "arquivo": "test/evaluations/comparar-filtros-parakeet.test.js",
@@ -8679,6 +8695,60 @@
             {
               "arquivo": "test/integracoes/test_parakeet_worker.py",
               "cenario": "test_silencio_digital_nao_chama_modelo",
+              "executor": "pytest"
+            }
+          ]
+        },
+        {
+          "id": "PERFIL-ADAPTATIVO-PARAKEET",
+          "secao": "docs/especificacoes/integracoes/adapters/parakeet.md#perfil-adaptativo",
+          "codigo": [
+            "src/integracoes/adapters/parakeet-local.js",
+            "src/integracoes/adapters/parakeet-worker.py",
+            "scripts/comparar-filtros-parakeet.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/parakeet-local.test.js",
+              "cenario": "perfil adaptativo é aceito e um perfil desconhecido continua recusado"
+            },
+            {
+              "arquivo": "test/evaluations/comparar-filtros-parakeet.test.js",
+              "cenario": "compara os mesmos áudios nos quatro perfis sem publicar as frases"
+            },
+            {
+              "arquivo": "test/integracoes/test_parakeet_worker.py",
+              "cenario": "test_adaptativo_leva_o_trecho_ao_alvo[-40-16000]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_parakeet_worker.py",
+              "cenario": "test_adaptativo_limita_o_ganho_entre_menos_6_e_mais_24_db",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_parakeet_worker.py",
+              "cenario": "test_adaptativo_ignora_pausas_na_medida_do_nivel",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_parakeet_worker.py",
+              "cenario": "test_adaptativo_atenua_40_hz_com_o_passa_alta[16000]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_parakeet_worker.py",
+              "cenario": "test_adaptativo_respeita_o_pico_de_menos_1_dbfs",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_parakeet_worker.py",
+              "cenario": "test_adaptativo_nao_amplifica_silencio_nem_ruido_abaixo_do_piso",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_parakeet_worker.py",
+              "cenario": "test_adaptativo_entrega_ao_modelo_a_mesma_taxa_quadros_e_via[48000]",
               "executor": "pytest"
             }
           ]
@@ -8731,6 +8801,12 @@
           "data": "2026-12-18",
           "ref": "docs/avaliacoes.md#resultado-sintético-de-18122026",
           "descricao": "O Parakeet pt-BR INT8 local comparou os mesmos seis WAVs de fala sintética e um silêncio. Original, ganho e ganho com compressão acertaram 7 de 7 referências, sem falhas. Os áudios do usuário aguardam indicação da pasta."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "O perfil adaptativo (passa-alta de 80 Hz, normalização a -20 dBFS com ganho de -6 a +24 dB e pico de -1 dBFS) passou em testes com sinais sintéticos no worker, no adapter e no comparativo simulado. Sem modelo real, áudio real nem mesa.",
+          "ref": "test/integracoes/test_parakeet_worker.py"
         }
       ],
       "criterio_promocao": "Confirmar a composição com Parakeet simulado na matriz Node e Python em Windows e Linux.",
@@ -10159,7 +10235,7 @@
         "PU-37",
         "PU-38"
       ],
-      "proximo_passo": "P1 (depois de E3 do VOZ-LOOP-HARNESS; PU-32 e PU-33 ajustam o alcance e o registro): novo src/aplicacao/contexto-acl-voz.js resolve o contexto (evento selecionado ou padrão) e materializa em memória as concessões de administrador com concessoesIniciais de src/aplicacao/perfis-iniciais.js; usado pela projeção e pelo executor (src/aplicacao/composicao-operacoes-mesa.js); testes novos em test/aplicacao; aceite: sem seleção, canal com e sem pessoa ajusta a master; com evento, vale só a ACL dele e o canal sem vínculo é negado; falha de leitura, documento ausente e evento não encontrado negam sem escrita; nada é gravado na ACL. P2 (fluxo decidido na PU-34): aplicar ao evento criado os perfis dos papéis informados no pedido, em src/integracoes/eventos-json.js ou na composição, e selecioná-lo como atual (PU-37 e PU-38); aceite: criar e selecionar um evento não deixa o ator sem acesso de forma silenciosa, e selecionar um evento existente aplica as concessões dele."
+      "proximo_passo": "P1 (depois de E3 do VOZ-LOOP-HARNESS; PU-32 e PU-33 ajustam o alcance e o registro): novo src/aplicacao/contexto-acl-voz.js resolve o contexto (evento selecionado ou padrão) e materializa em memória as concessões de administrador com concessoesIniciais de src/aplicacao/perfis-iniciais.js; usado pela projeção e pelo executor (src/aplicacao/composicao-operacoes-mesa.js); testes novos em test/aplicacao; aceite: sem seleção, canal com e sem pessoa ajusta a master; com evento, vale só a ACL dele e o canal sem vínculo é negado; falha de leitura, documento ausente e evento não encontrado negam sem escrita; nada é gravado na ACL. P2 (fluxo decidido na PU-34): aplicar ao evento criado os perfis dos papéis informados no pedido, em src/integracoes/eventos-json.js ou na composição, e selecioná-lo como atual (PU-37); a ativação é só por pedido explícito (PU-38, resolvida); aceite: criar e selecionar um evento não deixa o ator sem acesso de forma silenciosa, e selecionar um evento existente aplica as concessões dele."
     },
     {
       "id": "VOZ-CADASTROS",
@@ -10188,11 +10264,29 @@
         "PU-36",
         "PU-32",
         "PU-37",
-        "PU-38",
         "PU-39",
-        "PU-40"
+        "PU-42"
       ],
-      "proximo_passo": "C1 (depois de E1) declaração harness com origem trecho, fechado e local e escopo cadastro: src/harness/projetar-catalogo.js e schema-parametro.js, novo src/harness/candidatos-trecho.js; testes em test/harness; aceite: trechos copiados da transcrição, limite sem truncar, parâmetro local fora da projeção. C2 (depois de E3) ator de voz com gestao_<id> na ACL, sem operador local, e candidatos filtrados e ambiguidade local: composição em src/aplicacao; testes com os perfis iniciais; aceite: sem permissão, sem escrita; corpo sem nome não citado; escalada recusada se a PU-35 confirmar. C3 (depois de E4) perguntas Choice e Noul e referência a item de ação anterior: src/integracoes/adapters, src/harness/preflight-lote-proposto.js; transporte falso; aceite: frase de exemplo vira três ações; homônimo vira duvida. C4 desfechos no registro (src/dominio/analise/registro-operacional.js e composição do registro); aceite: cada desfecho consultável por registro consultar e cadastro recusado sem registro disponível. C5 (depois de E5) onda 1 pessoa, equipamento e vínculo: exposicao.harness em catalogo-gestao-cadastros.js; e2e em loopback; aceite: a frase de exemplo grava os três e as recusas não gravam. C6 onda 1 eventos (depende de P2); aceite: criar, incluir participante e equipamento e selecionar; o cenário de referência da cantata (harness-interpretacao.md) produz, nesta ordem, evento, equipamentos, vínculos, participantes e papéis, usos e seleção como atual. Antes de C6: aplicar os perfis ao evento criado, permitir a atribuição do operador de mesa (PU-37), o nome do evento e os atributos descritivos do equipamento já existem no cadastro (lacunas resolvidas em 23/12/2026; falta usá-los como candidatos; equipe do evento na PU-40) e representar o canal da medusa. Pontos abertos do fluxo: PU-37, PU-38 e PU-39; calendário em PU-32. C7 onda 2 de manutenção; aceite por operação: parâmetros exatos e uma recusa. C8 vista de pedidos de voz no terminal pela consulta ao histórico; test/interfaces/tui.test.js. C9 onda 3 (PU-35). C10 avaliação de trechos e nomes em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor."
+      "proximo_passo": "C1 (depois de E1) declaração harness com origem trecho, fechado e local e escopo cadastro: src/harness/projetar-catalogo.js e schema-parametro.js, novo src/harness/candidatos-trecho.js; testes em test/harness; aceite: trechos copiados da transcrição, limite sem truncar, parâmetro local fora da projeção. C2 (depois de E3) ator de voz com gestao_<id> na ACL, sem operador local, e candidatos filtrados e ambiguidade local: composição em src/aplicacao; testes com os perfis iniciais; aceite: sem permissão, sem escrita; corpo sem nome não citado; escalada recusada se a PU-35 confirmar. C3 (depois de E4) perguntas Choice e Noul e referência a item de ação anterior: src/integracoes/adapters, src/harness/preflight-lote-proposto.js; transporte falso; aceite: frase de exemplo vira três ações; homônimo vira duvida. C4 desfechos no registro (src/dominio/analise/registro-operacional.js e composição do registro); aceite: cada desfecho consultável por registro consultar e cadastro recusado sem registro disponível. C5 (depois de E5) onda 1 pessoa, equipamento e vínculo: exposicao.harness em catalogo-gestao-cadastros.js; e2e em loopback; aceite: a frase de exemplo grava os três e as recusas não gravam. C6 onda 1 eventos (depende de P2); aceite: criar, incluir participante e equipamento e selecionar; o cenário de referência da cantata (harness-interpretacao.md) produz, nesta ordem, evento, equipamentos, vínculos, participantes e papéis, usos e seleção como atual. Antes de C6: aplicar os perfis ao evento criado, permitir a atribuição do operador de mesa (PU-37), o nome do evento e os atributos descritivos do equipamento já existem no cadastro (lacunas resolvidas em 23/12/2026; falta usá-los como candidatos; equipe do evento na PU-42) e representar o canal da medusa. Pontos abertos do fluxo: PU-37 e PU-39; calendário em PU-32. C7 onda 2 de manutenção; aceite por operação: parâmetros exatos e uma recusa. C8 vista de pedidos de voz no terminal pela consulta ao histórico; test/interfaces/tui.test.js. C9 onda 3 (PU-35). C10 avaliação de trechos e nomes em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor."
+    },
+    {
+      "id": "DOMINIO-CALENDARIO",
+      "titulo": "Domínio de calendário dos eventos: ocorrências com início e fim",
+      "area": "cadastros",
+      "nivel": "proposto",
+      "andamento": "proximo",
+      "depende_de": [
+        "DOMINIO-EVENTOS"
+      ],
+      "spec": [
+        "docs/especificacoes/dominio/eventos/evento.md"
+      ],
+      "justificativa_fora_marco": "Decisão do usuário de 23/12/2026 (PU-32): o domínio entra antes da migração para SQLite.",
+      "pendencias_usuario": [
+        "PU-40",
+        "PU-41"
+      ],
+      "proximo_passo": "Especificar o contrato em docs/especificacoes/dominio/eventos/calendario.md: modelo de evento com ocorrências (data, início e fim), ativação automática no início, encerramento no fim ou por pedido, evento sem data ativado só por pedido explícito e limite automático (PU-40), precedência com ocorrência marcada (PU-41). Depois, implementar antes da migração para SQLite. O limite de inatividade do evento sem data vem da instalação (PU-40)."
     }
   ],
   "pendencias": [
@@ -10430,8 +10524,9 @@
       "id": "PU-32",
       "tipo": "decisao",
       "titulo": "O que conta como evento definido",
-      "descricao": "O evento padrão (todos os canais como operador de mesa) está decidido. Falta definir: (a) se basta a seleção do evento, que hoje persiste indefinidamente, ou se o evento precisa de encerramento ou data para o padrão voltar; (b) se o padrão vale também para os comandos de mesa e de ACL da CLI e do terminal, e em qual evento uma concessão pedida sem evento é gravada. Recomendação: definido = evento selecionado e encontrado; acrescentar uma operação explícita para encerrar o evento (limpar a seleção); limitar o padrão à voz; recusar acl_conceder e acl_revogar por voz sem evento. Em 23/12/2026 o usuário perguntou: \"já temos um domínio de cadastro de calendário dos eventos?\". Não temos: o domínio de eventos não tem data nem horário, e o que existe é o último evento selecionado, persistido. A PU segue aberta, com duas opções: (i) evento definido é o evento selecionado, por voz ou pela CLI e terminal, como no fluxo da PU-34; (ii) criar um domínio de calendário (data, horário e recorrência, por exemplo \"culto de domingo às 18h\"), em que o evento do horário vira o atual automaticamente. A opção (ii) é um domínio novo e entra antes da migração para SQLite, que o usuário decidiu fazer só com todos os domínios prontos.",
-      "estado": "aberta"
+      "descricao": "O evento padrão (todos os canais como operador de mesa) está decidido. Falta definir: (a) se basta a seleção do evento, que hoje persiste indefinidamente, ou se o evento precisa de encerramento ou data para o padrão voltar; (b) se o padrão vale também para os comandos de mesa e de ACL da CLI e do terminal, e em qual evento uma concessão pedida sem evento é gravada. Recomendação: definido = evento selecionado e encontrado; acrescentar uma operação explícita para encerrar o evento (limpar a seleção); limitar o padrão à voz; recusar acl_conceder e acl_revogar por voz sem evento. Em 23/12/2026 o usuário perguntou: \"já temos um domínio de cadastro de calendário dos eventos?\". Não temos: o domínio de eventos não tem data nem horário, e o que existe é o último evento selecionado, persistido. A PU segue aberta, com duas opções: (i) evento definido é o evento selecionado, por voz ou pela CLI e terminal, como no fluxo da PU-34; (ii) criar um domínio de calendário (data, horário e recorrência, por exemplo \"culto de domingo às 18h\"), em que o evento do horário vira o atual automaticamente. A opção (ii) é um domínio novo e entra antes da migração para SQLite, que o usuário decidiu fazer só com todos os domínios prontos. Contribuição do usuário em 23/12/2026: 'pode acontecer de terminar o culto e ninguém falar que o evento acabou, creio que o modelo será ao finalizar o serviço desse sistema remove o evento, a menos que exploremos criar um domínio de calendário e definir data com horário de início e fim, aí um único modelo de evento pode estar disponível para múltiplas datas, ou ser atual sem necessariamente ter data associada'. Opções: (A) Sem calendário: ao encerrar o serviço deste sistema, o evento atual é removido e volta o evento padrão. Isso inverte a regra atual de PERSIST-EVENTOS e do comando `evento atual`, que recupera o último evento selecionado depois de reiniciar. (B) Com calendário: um domínio novo em que um modelo de evento tem várias ocorrências, cada uma com data e horário de início e de fim. O evento vira atual sozinho no início da ocorrência e encerra no fim. Também pode ser ativado por pedido explícito sem ocorrência. O domínio precisa entrar antes da migração para SQLite, que o usuário decidiu fazer só com todos os domínios prontos. Falta a escolha do usuário.",
+      "estado": "resolvida",
+      "resolucao": "Em 23/12/2026, confirmado pelo usuário: \"Sim, calendário\". Haverá um domínio de calendário: um modelo de evento tem ocorrências, cada uma com data e horário de início e de fim. O evento vira o atual sozinho no início da ocorrência e encerra no fim, podendo também ser encerrado antes, por pedido. Um evento sem data vira o atual só por pedido explícito (voz, CLI ou TUI) e termina no que vier primeiro: pedido de encerrar, encerramento do serviço ou um limite automático. Depois que o evento termina, volta o evento padrão. Valor do limite e precedência entre evento sem data e ocorrência marcada ficam nas PU-40 e PU-41."
     },
     {
       "id": "PU-33",
@@ -10467,7 +10562,7 @@
       "id": "PU-37",
       "tipo": "decisao",
       "titulo": "Operador de mesa no evento novo por voz",
-      "descricao": "Definir o que acontece se o pedido de evento novo não disser quem é o operador de mesa. Definir também como o pedido o atribui: o operador de mesa é o administrador dos perfis iniciais, e hoje esse papel é reservado ao instalador, recusado por evento_criar e evento_adicionar_participante (privilegio_protegido).",
+      "descricao": "Definir o que acontece se o pedido de evento novo não disser quem é o operador de mesa. Definir também como o pedido o atribui: o operador de mesa é o administrador dos perfis iniciais, e hoje esse papel é reservado ao instalador, recusado por evento_criar e evento_adicionar_participante (privilegio_protegido). Risco levantado pelo usuário em 23/12/2026: quando um evento novo é ativado, os perfis do evento padrão (todos os canais como operador) são substituídos pelos do evento. Se o evento não tiver operador de mesa, ninguém consegue corrigir mais nada. Proteção proposta, que aguarda a decisão do usuário: existe sempre uma operação para encerrar o evento atual e voltar ao padrão, exposta à voz e à CLI/TUI e disponível a quem tem o perfil de operador no evento. Fora da voz, o instalador continua com a recuperação administrativa. Hoje o papel administrador é recusado na criação do evento (`privilegio_protegido`), o que também precisa ser resolvido nesta PU.",
       "estado": "aberta"
     },
     {
@@ -10475,7 +10570,8 @@
       "tipo": "decisao",
       "titulo": "Evento novo vira o atual no mesmo pedido",
       "descricao": "Confirmar se o evento criado por voz vira o atual ao fim do mesmo pedido ou se precisa de uma frase de seleção. A frase do usuário (\"ainda é necessário aplicar ele como o atual\") sugere que a seleção acontece no mesmo fluxo, como última ação do plano. Essa é a leitura registrada; falta a confirmação.",
-      "estado": "aberta"
+      "estado": "resolvida",
+      "resolucao": "Em 23/12/2026, confirmado pelo usuário: \"novo evento deve ser usado como ativo com um pedido explícito via comando de voz ou pelas outras interfaces\". Criar um evento não o torna ativo. A ativação acontece só por um pedido explícito de seleção, por voz, CLI ou TUI."
     },
     {
       "id": "PU-39",
@@ -10486,6 +10582,20 @@
     },
     {
       "id": "PU-40",
+      "tipo": "decisao",
+      "titulo": "Valor do limite automático para evento sem data",
+      "descricao": "Um evento sem data vira o atual por pedido explícito e termina no que vier primeiro: pedido de encerrar, encerramento do serviço ou um limite automático. Em 23/12/2026, o usuário escolheu \"horas sem pedido\": o evento sem data termina depois de N horas sem nenhum pedido (voz, CLI ou TUI). Falta só o valor de N, que o usuário ainda vai informar. A opção de meia-noite do mesmo dia ficou descartada. Contribuição do usuário em 23/12/2026: \"creio que não precisa ser uma quantidade de horas fixas, e que permita cada igreja que for utilizar esse sistema possa escolher, mas não sei em qual domínio ficaria responsável por essa informação\". Proposta, a confirmar: o \"limite de inatividade do evento sem data\" é um parâmetro configurável do domínio de instalação, que já guarda a configuração local de cada igreja, como a conexão da mesa e o patch. Ele tem um valor padrão sugerido e é editado pela CLI, pela TUI e pela voz, por quem tem perfil de operador. O calendário apenas consulta o valor. Opção adicional: um modelo de evento pode sobrescrever o valor da instalação. Falta o usuário confirmar o domínio, o valor padrão e se haverá a sobrescrita por modelo.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-41",
+      "tipo": "decisao",
+      "titulo": "Precedência entre evento sem data ativo e ocorrência marcada",
+      "descricao": "Se um evento sem data estiver ativo e começar uma ocorrência marcada de outro evento, qual vale? Recomendação registrada: a ocorrência marcada assume e o registro mostra a troca. Alternativa: a ativação manual prevalece até ser encerrada.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-42",
       "tipo": "decisao",
       "titulo": "Associação entre evento e equipe",
       "descricao": "O contrato do evento prevê o campo equipe, mas não diz quantas equipes um evento tem, se é obrigatória, se pode ser alterada nem se inicializa a escala. A frase \"agora é o culto da equipe do Felipe\" depende disso para escolher o evento. Só o nome do evento foi implementado. Recomendação: uma equipe opcional por evento, alterável, sem preencher a escala automaticamente.",

@@ -403,7 +403,7 @@ A avaliação precisa medir trechos sobrepostos ("Maria" e "Maria Souza"), porqu
 
 ### Cenário de referência: evento novo por voz
 
-**Fluxo decidido pelo usuário (23/12/2026, PU-34):** do geral para o restrito. Sem evento vale o [evento padrão](dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido), e qualquer pessoa, em qualquer microfone, pode selecionar um evento cadastrado, como em "agora é o culto da equipe do Felipe". O Jev escolhe entre os cadastrados, e a seleção passa a aplicar os perfis e as concessões desse evento. Um evento novo é pedido numa única frase e depois aplicado como o atual. Contrato proposto, sem código.
+**Fluxo decidido pelo usuário (23/12/2026, PU-34):** do geral para o restrito. Sem evento vale o [evento padrão](dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido), e qualquer pessoa, em qualquer microfone, pode selecionar um evento cadastrado, como em "agora é o culto da equipe do Felipe". O Jev escolhe entre os cadastrados, e a seleção passa a aplicar os perfis e as concessões desse evento. Um evento novo é pedido numa única frase, mas criá-lo não o torna ativo: a ativação exige um pedido explícito de seleção por voz, CLI ou TUI (PU-38, resolvida em 23/12/2026). Contrato proposto, sem código.
 
 Frase de referência, nas palavras do usuário (o trecho "..." é dele):
 
@@ -418,11 +418,11 @@ Plano esperado, nesta ordem:
 | 3 | `vinculo_entrada_definir` | Violão no canal 7 da medusa e os demais vínculos que o pedido informar. |
 | 4 | `pessoa_cadastrar`, se necessário, e `evento_adicionar_participante` | Michele; Felipe como músico e dirigente; o operador de mesa (PU-37). |
 | 5 | `evento_adicionar_equipamento` | Quem usa cada equipamento e em que canal; o operador no canal 20. |
-| 6 | `evento_selecionar` | Aplica o evento como o atual, com os perfis dos papéis informados. |
+| 6 | `evento_selecionar`, só com pedido explícito de seleção | Aplica o evento como o atual, com os perfis dos papéis informados. A frase da cantata não basta para isso: sem um pedido explícito de seleção, o plano para em `evento_criar` a `evento_adicionar_equipamento` e o evento segue criado, mas não ativo. |
 
 O que o cenário exige e ainda não existe:
 
-- **Equipe do evento.** "O culto da equipe do Felipe" precisa de candidatos que descrevam cada evento pela equipe ou pelos participantes. A associação entre evento e equipe segue indefinida (PU-40).
+- **Equipe do evento.** "O culto da equipe do Felipe" precisa de candidatos que descrevam cada evento pela equipe ou pelos participantes. A associação entre evento e equipe segue indefinida (PU-42).
 - **Canal da medusa.** Passa por equipamento de conexão e vale a cadeia do [vínculo de entrada](dominio/instalacao/vinculo-entrada.md#identidade). O vínculo grava a entrada física da mesa, e falta definir como o canal 7 da medusa chega a essa entrada.
 - **Perfis no evento novo.** Os papéis só dão acesso com as concessões aplicadas ao evento, e o papel de operador de mesa (administrador) é hoje reservado ao instalador (PU-37).
 - **Plano longo.** O pedido pede da ordem de 10 a 15 ações (PU-30).
@@ -432,7 +432,7 @@ Lacunas já resolvidas no cadastro, ainda sem exposição ao harness:
 - **Equipamento citado por descrição.** O cadastro tem os [atributos descritivos](dominio/equipamentos/equipamento.md#atributos-descritivos) opcionais `cor`, `conexao`, `modelo` e `fabricante`, como em "o microfone azul sem fio".
 - **Evento citado por nome.** O evento tem [nome](dominio/eventos/evento.md#nome-do-evento) obrigatório e único, como "Cantata de Natal".
 
-Continuam abertos: o operador não informado (PU-37), a confirmação de que o evento vira o atual no mesmo pedido (PU-38), a falha no meio do plano (PU-39) e um calendário de eventos (PU-32).
+Continuam abertos: o operador não informado e a ativação sem operador (PU-37), a falha no meio do plano (PU-39) e um calendário de eventos (PU-32).
 
 ### Retorno ao usuário
 

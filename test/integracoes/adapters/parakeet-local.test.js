@@ -77,6 +77,14 @@ test("perfil opcional é passado ao worker e a sessão padrão preserva os argum
   assert.throws(() => criarSessao({ perfilAudio: "automatico" }), /perfilAudio/);
 });
 
+test("perfil adaptativo é aceito e um perfil desconhecido continua recusado", async (t) => {
+  const { sessao, argumentos } = criarSessao({ perfilAudio: "adaptativo" });
+  t.after(() => sessao.encerrar());
+  assert.deepEqual(await sessao.iniciar(), { estado: "pronto" });
+  assert.equal(argumentos[0].at(-1), "adaptativo");
+  assert.throws(() => criarSessao({ perfilAudio: "adaptativo-2" }), /perfilAudio/);
+});
+
 test("iniciar compartilha uma carga e motor reutiliza o processo", async () => {
   const { sessao, processos } = criarSessao({ responder: () => ({ estado: "transcrito", texto: "Olá" }) });
   const [a, b] = await Promise.all([sessao.iniciar(), sessao.iniciar()]);
