@@ -1,9 +1,12 @@
 import { idEventoAtual } from './casos-de-uso/eventos/consultar-evento-atual.js';
 import { ID_PAPEL_ADMINISTRADOR } from '../dominio/acesso/perfis.js';
 import { ehEquipamentoMesa } from '../dominio/instalacao/conexao-mesa.js';
+import { PERMISSOES_PROCESSAMENTO } from '../dominio/mesa/processamento-canal.js';
 
 const ENVIOS = ['mute_envio_mesa', 'nivel_envio_mesa'];
-export const PERMISSOES_OPERACIONAIS_ACL = Object.freeze([...ENVIOS, 'mute_canal_mesa', 'nivel_canal_mesa']);
+export const PERMISSOES_OPERACIONAIS_ACL = Object.freeze([
+  ...ENVIOS, ...PERMISSOES_PROCESSAMENTO, 'mute_canal_mesa', 'nivel_canal_mesa',
+]);
 
 const texto = (valor) => typeof valor === 'string' && valor.trim() !== '' && valor === valor.trim();
 const recusar = (motivo) => ({ estado: 'recusado', motivo });
