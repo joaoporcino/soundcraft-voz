@@ -1,7 +1,7 @@
-import { erroDeclaracaoSchema, jsonSeguro, objetoPlano, violacaoSchema } from "./schema-parametro.js";
+import { erroDeclaracaoOrigem, erroDeclaracaoSchema, jsonSeguro, objetoPlano, violacaoSchema } from "./schema-parametro.js";
 
 const RESTRICOES_PERMITIDAS = new Set([
-  "enum", "minimo", "maximo", "unidade", "tipo", "nulo_permitido", "schema",
+  "enum", "minimo", "maximo", "unidade", "tipo", "nulo_permitido", "schema", "origem",
 ]);
 const TIPOS_ESCALARES = new Set(["texto", "numero", "inteiro", "booleano", "enum"]);
 const TIPOS_PARAMETRO = new Set(["texto", "numero", "inteiro", "booleano", "enum", "referencia", "objeto", "lista"]);
@@ -36,6 +36,10 @@ function validarDeclaracaoRestricoes(parametro) {
   }
 
   const tipo = parametro.tipo;
+  if (Object.hasOwn(restricoes, "origem")) {
+    const erroOrigem = erroDeclaracaoOrigem(parametro);
+    if (erroOrigem) return erroOrigem;
+  }
   if (Object.hasOwn(restricoes, "unidade") && !textoNaoVazio(valorProprio(restricoes, "unidade"))) {
     return "unidade_invalida";
   }

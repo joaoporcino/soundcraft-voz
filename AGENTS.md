@@ -33,14 +33,14 @@ Instruções explícitas do usuário prevalecem. Análise, parecer ou proposta s
 
 1. Identifique a entrega ou registre uma proposta. Priorize o primeiro marco aberto na ordem de suas entregas e fases. Trabalhe fora dele por pedido explícito ou para destravá-lo. Respeite `limite_em_andamento` e use uma branch por entrega ou frente.
 2. Confira fontes, contratos e decisões. Registre arquitetura e contratos antes do código quando mudarem. Se faltar decisão indispensável, registre PU, consulte o usuário e prossiga no escopo independente. Uma PU só se resolve com confirmação ou evidência do usuário.
-3. Reuse os mecanismos existentes. Ao mudar escrita, acesso, interpretação ou recuperação, vincule o critério em `rastreabilidade` e verifique a recusa ou falha. Em voz, verifique deterministicamente ferramenta, destino e parâmetros.
+3. Reuse os mecanismos existentes. Ao mudar escrita, acesso, interpretação ou recuperação, vincule o critério em `rastreabilidade` e verifique a recusa ou falha. Em voz, verifique deterministicamente ferramenta, destino e parâmetros. Arquivo novo de `src/aplicacao` nasce no módulo declarado ou em `src/composicao/`, com o documento do caso de uso; a migração gradual vale só para o que já está na `main`. O plano da entrega diz o destino de cada arquivo novo antes do código ([organização](docs/arquitetura.md#organização-da-camada-de-aplicação)).
 4. Preserve a primeira falha intermitente. Após duas abordagens sem sucesso para a mesma causa, registre o bloqueio e siga no trabalho independente. Experimentos precisam de consumidor e critério verificável de promoção ou descarte.
 5. Delegue tarefas simples e independentes quando aplicável, com escopo e evidência verificáveis. Prefira Luna quando disponível e permitido. Minimize dados compartilhados. O agente principal confere os resultados.
 
 ## Definição de pronto
 
 - Atualize o estado com código, testes, nível comprovado, evidências e próximo passo. Registre limites específicos. Rode `npm run estado` e, se replanejou, `npm run planejamento`. Confira os tipos, a versão e o cenário das provas; `ci` exige a execução verde correspondente.
-- Rode `npm run docs:map` se um contrato mudou. Para mudanças entre camadas, siga a entrada até o efeito, confira as [fronteiras](docs/arquitetura.md#verificação-executável-das-fronteiras) e rode `npm run aderencia:check`. Corrija a dependência sem ampliar `EXCECOES` ou `NAO_CLASSIFICADOS`. Classifique adapters de escrita em `ESCRITA_MESA` conforme a arquitetura.
+- Rode `npm run docs:map` se um contrato mudou. Para mudanças entre camadas, siga a entrada até o efeito, confira as [fronteiras](docs/arquitetura.md#verificação-executável-das-fronteiras) e rode `npm run aderencia:check`. Corrija a dependência sem ampliar `EXCECOES` ou `NAO_CLASSIFICADOS`. Classifique adapters de escrita em `ESCRITA_MESA` conforme a arquitetura. Se criou, moveu ou removeu arquivo em `src/`, rode `npm run organizacao:check`.
 - Rode `npm run qualidade` sem outra suíte concorrente. Rode também `npm run qualidade:python` se afetar Python ou sua validação. Faça um commit da entrega, com a mudança e o resultado verificado. [Ambiente e CI](README.md#qualidade).
 
 ## Code Review Rules

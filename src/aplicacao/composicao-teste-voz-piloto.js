@@ -1,11 +1,23 @@
 import { randomUUID } from "node:crypto";
 import { executarTesteVozPiloto } from "./casos-de-uso/voz/testar-voz-piloto.js";
 import { iniciarCiclosDoPedido, registrarDesfechoPiloto } from "./casos-de-uso/voz/registrar-desfecho-piloto.js";
+import { executarPlanoDoLaco, interpretarPedidoNoLaco } from "./casos-de-uso/voz/index.js";
+import { alvoRestauracaoPiloto } from "../dominio/mesa/restauracao-retorno.js";
+import { planejarRetornoTexto } from "../harness/planejar-retorno-texto.js";
+import { criarEtapasInterpretacao, criarPortaInterpretacaoAcl } from "../harness/porta-interpretacao-acl.js";
+import { preflightLoteProposto } from "../harness/preflight-lote-proposto.js";
+import { criarAdapterJevInterpretacao } from "../integracoes/adapters/jev-interpretacao.js";
+import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
 import { capturarTrechoUsb, parametrosCapturaUsbValidos } from "../integracoes/adapters/captura-usb-trecho.js";
 import { criarSessaoParakeet } from "../integracoes/adapters/parakeet-local.js";
 import { criarTranscritorLocal } from "../integracoes/transcricao-porta.js";
 import { lerConfigPiloto } from "../integracoes/configuracao-piloto.js";
-import { escolherComandoPessoaJev } from "./composicao-escolha-comando-jev.js";
+import { ENDPOINT, escolherComandoPessoaJev, MODELO } from "./composicao-escolha-comando-jev.js";
+import { criarCatalogoOperacoesMesa } from "./catalogo-operacoes-mesa.js";
+import { criarComposicaoContextoAcl } from "./composicao-contexto-acl.js";
+import { criarComposicaoFilaHarness } from "./composicao-fila-harness.js";
+import { criarComposicaoOperacoesMesa } from "./composicao-operacoes-mesa.js";
+import { SAIDA_CANAL } from "./executor-operacoes-mesa.js";
 import { criarSessaoRetornoSimulado } from "./composicao-retorno-simulado.js";
 import { executarComissionamentoEnvio, validarComissionamentoEnvio } from "./composicao-comissionamento-envio.js";
 
@@ -17,11 +29,94 @@ function prepararExecucaoSimulada({ config, nivelSimulado, vinculo }) {
   return sessao?.executarVozSimulada;
 }
 
+/** Candidatos locais do piloto: as fontes como canais em uso, os AUX das pessoas e a principal. */
+function candidatosDoPiloto({ mesa, pessoas, fontes }, vinculo) {
+  const aux = (numero) => alvoRestauracaoPiloto(mesa.endereco, { aux: numero }).saida;
+  return {
+    mesa: mesa.endereco,
+    proprio: aux(vinculo.aux_retorno),
+    destinos: [
+      ...[...new Set(pessoas.map(({ aux_retorno }) => aux_retorno))].map((numero) => ({
+        id: aux(numero), rotulo: numero === vinculo.aux_retorno ? "meu retorno" : `retorno ${numero}`,
+      })),
+      { id: SAIDA_CANAL, rotulo: "master" },
+    ],
+    canais: fontes.map(({ canal, nomes }) => ({
+      id: alvoRestauracaoPiloto(mesa.endereco, { canal }).canal, rotulo: nomes.join(" ou "),
+    })),
+  };
+}
+
+/**
+ * Laço do harness para o teste de voz, selecionado quando entregue como `laco`. Mantém o desfazer de cada
+ * pessoa enquanto existir. `mesa` é a porta em pontos; hoje somente simulada, sem travas de passo ou teto.
+ * `passo` (PU-28), `confiancaMinima` e os limites (PU-30) vêm do chamador, sem valor padrão.
+ */
+export function criarLacoVozPiloto({
+  banco, mesa, registrarUso, limiteBytes, maximoAcoes, passo, confiancaMinima,
+} = {}) {
+  if (!banco || !mesa || typeof registrarUso !== "function"
+    || !Number.isSafeInteger(limiteBytes) || limiteBytes < 1
+    || !Number.isSafeInteger(maximoAcoes) || maximoAcoes < 1) {
+    throw new TypeError("laco_de_voz_invalido");
+  }
+  const regras = Object.fromEntries(criarCatalogoOperacoesMesa().filter(({ regra }) => regra)
+    .map(({ id, regra }) => [id, regra]));
+  const historico = new Map();
+
+  return Object.freeze({
+    async interpretar(
+      { config, pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId },
+      { fetchImpl, obterCredencial },
+    ) {
+      // O ator é a pessoa vinculada à via, conferida pelo caso de uso antes da captura.
+      const vinculo = config.pessoas.find(({ id }) => id === pessoa);
+      const operacoesMesa = Object.freeze({ ...criarComposicaoOperacoesMesa({ banco, mesa, operador: vinculo.id }), historico });
+      const acl = criarComposicaoContextoAcl({ banco, operacoesMesa });
+      const consentimentoId = `autorizar-jev:${pedidoId}`;
+      const porta = criarPortaInterpretacaoAcl({
+        provedores: { jev: criarAdapterJevInterpretacao({
+          passo, confiancaMinima,
+          transportar: criarTransporteJev({
+            fetchImpl, obterCredencial, endpoint: ENDPOINT, model: MODELO, maxBytes: limiteBytes,
+          }),
+        }) },
+        autorizarEnvio: (envio) => autorizarJev === true && envio.pedidoId === pedidoId,
+        revalidarContexto: acl.revalidar,
+        registrarUso, limiteBytes, prazoMs,
+      });
+      const escolha = await interpretarPedidoNoLaco({ texto, sinal }, {
+        projetar: (pedido) => acl.projetar({ pedido, ...candidatosDoPiloto(config, vinculo) }),
+        planejar(contexto) {
+          const { dados, etapas } = criarEtapasInterpretacao(porta, {
+            selecao: { id: "jev", revisao: MODELO }, consentimentoId, pedidoId, contexto, signal: sinal,
+          });
+          return planejarRetornoTexto(dados, etapas, maximoAcoes, regras);
+        },
+      });
+      if (!escolha.comando) return escolha;
+      return { ...escolha, comando: {
+        ...escolha.comando, pedidoId, consentimentoId, via: `usb-${vinculo.canal_usb}`, operacoesMesa, acl,
+      } };
+    },
+    executar({ operacoesMesa, acl, ...comando }, sinal) {
+      const fila = criarComposicaoFilaHarness({
+        operacoesMesa,
+        revalidarContexto: () => ({ valido: acl.revalidar(comando.contexto.revisoes) }),
+      });
+      return executarPlanoDoLaco({ ...comando, provedor: "jev", geradoEm: new Date().toISOString(), sinal }, {
+        validar: preflightLoteProposto,
+        despachar: (preflight, signal) => fila.executar({ preflight, signal }),
+      });
+    },
+  });
+}
+
 export async function comissionarVozPiloto({ alvo, ...voz }, deps) {
   const validacao = validarComissionamentoEnvio(alvo, deps);
   if (validacao.estado === "recusado") return validacao;
   return testarVozPiloto(voz, {
-    ...deps, gravarHistorico: undefined,
+    ...deps, gravarHistorico: undefined, laco: undefined,
     prepararExecucao({ config, vinculo }) {
       if (vinculo.canal_microfone !== alvo.canal || vinculo.aux_retorno !== alvo.aux
         || config.fontes.length !== 1 || config.fontes[0].canal !== alvo.canal
@@ -40,9 +135,10 @@ export async function comissionarVozPiloto({ alvo, ...voz }, deps) {
 export async function testarVozPiloto({
   arquivo, pessoa, dispositivo, api, taxa, duracao, python, pythonCaptura = python, modelo,
   prazoMs, nivelSimulado, autorizarLocal, autorizarJev, sinal,
-}, { fetchImpl, obterCredencial, avisarInicio, criarSessao = criarSessaoParakeet, capturarAudio, gravarHistorico, prepararExecucao = prepararExecucaoSimulada } = {}) {
+}, { fetchImpl, obterCredencial, avisarInicio, criarSessao = criarSessaoParakeet, capturarAudio, gravarHistorico, prepararExecucao = prepararExecucaoSimulada, laco } = {}) {
   const historico = gravarHistorico && iniciarCiclosDoPedido(randomUUID());
   const pedidoId = historico?.pedidoId;
+  const pedidoNoLaco = laco && (pedidoId ?? randomUUID());
   let pessoaVinculada;
   let comandoEscolhido;
   const resultado = await executarTesteVozPiloto({
@@ -61,9 +157,11 @@ export async function testarVozPiloto({
     async prepararEscolha() {
       const credencial = await obterCredencial?.();
       if (typeof credencial !== "string" || !credencial.trim()) return null;
-      return (pedido) => escolherComandoPessoaJev(pedido, { fetchImpl, obterCredencial: () => credencial });
+      const transporte = { fetchImpl, obterCredencial: () => credencial };
+      return laco ? (pedido) => laco.interpretar({ ...pedido, pedidoId: pedidoNoLaco }, transporte)
+        : (pedido) => escolherComandoPessoaJev(pedido, transporte);
     },
-    prepararExecucao,
+    prepararExecucao: laco ? () => laco.executar : prepararExecucao,
     criarTranscricao() {
       const sessao = criarSessao({ python, modelo });
       return {

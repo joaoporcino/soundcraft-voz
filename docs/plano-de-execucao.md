@@ -19,7 +19,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 | M3 | 11 | 11 | 0 | 0 | 10 | 0 | 0/5 |
 | M4 | 2 | 1 | 0 | 0 | 1 | 0 | 0/4 |
 | M5 | 1 | 1 | 0 | 0 | 1 | 0 | 0/4 |
-| M6 | 8 | 0 | 0 | 0 | 0 | 0 | 0/7 |
+| M6 | 8 | 2 | 0 | 0 | 2 | 0 | 0/7 |
 
 Implementada indica nível simulado ou superior. As colunas se sobrepõem. O aceite exige revisão das evidências de cada critério.
 
@@ -200,9 +200,9 @@ Ajudar o operador a equalizar os canais em modo sugestão, com aprovação e des
 | [EQ-RTA-MESA](estado/entregas.md#eq-rta-mesa) | Investigação do RTA da Ui24R | proposto | proximo |
 | [EQ-AFS2-CATALOGO](estado/entregas.md#eq-afs2-catalogo) | AFS2 no fork, no catálogo e no Jev | proposto | proximo |
 | [EQ-CONFERENCIA-FONTE](estado/entregas.md#eq-conferencia-fonte) | Conferência da fonte por classificador (etapa 1) | proposto | proximo |
-| [EQ-SUGESTAO-CURVA-ALVO](estado/entregas.md#eq-sugestao-curva-alvo) | Sugestão de EQ por curva-alvo, sem aplicar (etapa 2) | proposto | proximo |
+| [EQ-SUGESTAO-CURVA-ALVO](estado/entregas.md#eq-sugestao-curva-alvo) | Sugestão de EQ por curva-alvo, sem aplicar (etapa 2) | simulado | proximo |
 | [EQ-APLICACAO-ASSISTIDA](estado/entregas.md#eq-aplicacao-assistida) | Aplicação assistida com aprovação e desfazer (etapa 3) | proposto | proximo |
-| [EQ-AVISO-MICROFONIA](estado/entregas.md#eq-aviso-microfonia) | Aviso de microfonia por detector clássico (etapa 4) | proposto | proximo |
+| [EQ-AVISO-MICROFONIA](estado/entregas.md#eq-aviso-microfonia) | Aviso de microfonia por detector clássico (etapa 4) | simulado | proximo |
 | [EQ-EXPERIMENTO-REDE](estado/entregas.md#eq-experimento-rede) | Experimento com rede para ajuste de EQ (etapa 5) | proposto | proximo |
 
 ## Próximos fora de marcos
@@ -217,7 +217,8 @@ Ajudar o operador a equalizar os canais em modo sugestão, com aprovação e des
 | [INFRA-ESTADO](estado/entregas.md#infra-estado) | Verificador de estado e vistas geradas | ci |  |
 | [INFRA-GOVERNANCA](estado/entregas.md#infra-governanca) | Governança dos quatro pilares no CI e no desenvolvimento com agentes | proposto | INFRA-CI, INFRA-ADERENCIA, INFRA-FRONTEIRAS |
 | [INSTALACAO-VINCULO-ENTRADA](estado/entregas.md#instalacao-vinculo-entrada) | Vínculo de equipamento com a entrada da mesa na CLI e no terminal | simulado | CADASTRO-INSTALACAO-JSON, GESTAO-CADASTROS-CLI, MESA-PATCH-CADASTRO, INTERFACE-TUI |
+| [ORGANIZACAO-APLICACAO](estado/entregas.md#organizacao-aplicacao) | Organização da camada de aplicação em módulos verificados | simulado | INFRA-FRONTEIRAS, INFRA-CI |
 | [SOUNDCRAFT-CONEXAO](estado/entregas.md#soundcraft-conexao) | Cancelamento e encerramento da conexão no fork | contrato | SOUNDCRAFT-FORK-EMPACOTAMENTO |
-| [VOZ-CADASTROS](estado/entregas.md#voz-cadastros) | Cadastros, vínculos e eventos por voz no loop do Jev | proposto | INSTALACAO-VINCULO-ENTRADA, VOZ-EVENTO-PADRAO, VOZ-LOOP-HARNESS, PILOTO-REGISTRO |
+| [VOZ-CADASTROS](estado/entregas.md#voz-cadastros) | Cadastros, vínculos e eventos por voz no loop do Jev | contrato | INSTALACAO-VINCULO-ENTRADA, VOZ-EVENTO-PADRAO, VOZ-LOOP-HARNESS, PILOTO-REGISTRO |
 | [VOZ-EVENTO-PADRAO](estado/entregas.md#voz-evento-padrao) | Evento padrão sem evento definido: todos os canais como operador de mesa | contrato | ACL-CONCESSOES, VOZ-LOOP-HARNESS |
 | [VOZ-LOOP-HARNESS](estado/entregas.md#voz-loop-harness) | Voz no mesmo loop do texto, com operações genéricas e contexto pela ACL | contrato | JEV-CHOICE-ACOES, HARNESS-FILA, PILOTO-VOZ-CLI |

@@ -23,6 +23,7 @@ flowchart LR
     nd432ae96465363d2["integracao.adapter_parakeet_local"]
     ne06175cedb090893["integracao.transcritor_audio"]
     nd13a23e2432418cc["modelo.adapter_jev_interpretacao"]
+    nf061449bd6958b9b["modelo.aviso_microfonia"]
     na5e8d3947f3dc341["modelo.banda_equalizacao"]
     n1c042b779207106a["modelo.cadastro_instalacao"]
     n8af7abb5ea51df5d["modelo.cadastros_locais_json"]
@@ -90,6 +91,7 @@ flowchart LR
     nc4b30b828488f408["modelo.selecao_manual_evento"]
     n8994aac55bef6304["modelo.solicitacao_operacao"]
     ne69c7309db6bae78["modelo.subgrupo_audio"]
+    n458309929625a383["modelo.sugestao_equalizacao"]
     n11e0677d59a7bd0d["modelo.uso_equipamento_evento"]
     n28de7c2e53e442c3["modelo.via_interna"]
     n5f28d768cc84fdb6["modelo.vinculo_entrada"]
@@ -273,6 +275,7 @@ flowchart LR
 | [integracao.adapter_whisper_local](../integracoes/adapters/whisper.md) | implementado | modelo: caminho local<br>dispositivoProcessamento: texto<br>precisao: texto<br>idioma: texto<br>parametrosReconhecimento: configuração interna |
 | [integracao.transcritor_audio](../integracoes/transcritor-audio.md) | proposto | solicitacao: texto<br>audio: payload opaco<br>origem: referencia opaca<br>consentimento: booleano<br>signal: AbortSignal ou ausente<br>idioma: texto ou ausente<br>contexto: lista de termos ou ausente<br>resultado: variante fechada |
 | [modelo.adapter_jev_interpretacao](../integracoes/adapters/jev.md) | proposto | configuracao: objeto<br>configuracao.modelo: texto<br>configuracao.endpoint: texto<br>configuracao.credencial: referencia secreta<br>configuracao.prazo_ms: inteiro<br>configuracao.estrategia: texto<br>configuracao.limites: objeto<br>solicitacao: objeto<br>solicitacao.pedido: modelo.harness_pedido<br>solicitacao.contexto: modelo.harness_contexto<br>solicitacao.catalogo: modelo.harness_catalogo<br>solicitacao.capacidades: modelo.harness_capacidades_adapter<br>solicitacao.cancelamento: sinal local<br>projecao: objeto<br>opcoes: tabela local<br>resposta: modelo.harness_resultado<br>metadados: objeto |
+| [modelo.aviso_microfonia](analise/aviso-microfonia.md) | proposto | frequenciaHz: numero<br>tendencia: texto<br>crescimentoDbPorS: numero |
 | [modelo.banda_equalizacao](mesa/processamentos/banda-equalizacao.md) | proposto | codigo: texto<br>frequenciaHz: numero<br>ganhoDb: numero<br>q: numero<br>tipo: texto |
 | [modelo.cadastro_instalacao](../aplicacao/cadastro-instalacao.md) | proposto | formato: texto<br>estado: texto<br>mesa: objeto<br>equipamentos: lista<br>conexoesPortas: lista<br>fontesNoMixer: lista<br>retornosDeOuvido: lista<br>musicos: lista<br>escolhasRetorno: lista<br>cadastros: objeto<br>referencias: objeto<br>pendencias: lista |
 | [modelo.cadastros_locais_json](../aplicacao/cadastro-instalacao.md) | proposto | formato: texto<br>pessoas: lista<br>papeis: lista<br>equipes: lista<br>pessoasInativas: lista<br>equipamentosInativos: lista<br>eventos: lista<br>ultimaEncarnacao: inteiro<br>ultimoEvento: texto ou nulo<br>acl: objeto<br>conexoesMesa: lista<br>patchesMesa: lista |
@@ -342,6 +345,7 @@ flowchart LR
 | [modelo.selecao_manual_evento](eventos/calendario.md) | proposto | evento: referencia a modelo.evento<br>selecionadoEm: instante UTC<br>ultimoPedidoEm: instante UTC<br>ocorrencia: referencia a modelo.ocorrencia_evento ou ausente |
 | [modelo.solicitacao_operacao](../aplicacao/executor-operacoes.md) | proposto | versao: texto<br>solicitacaoId: texto<br>operacao: texto<br>alvo: referencia tipada ou nulo<br>parametros: objeto<br>revisoes: lista de objeto<br>revisoes.recurso: referencia tipada<br>revisoes.origem: enum<br>revisoes.token: texto<br>confirmacaoId: texto ou nulo |
 | [modelo.subgrupo_audio](mesa/grupos/subgrupo.md) | proposto | codigo: identificador<br>nome: texto<br>membros: colecao de referencias a fontes de audio<br>saida: referencia a saida ou barramento<br>nivel: controle de nivel<br>processamentos: colecao de referencias a processamentos |
+| [modelo.sugestao_equalizacao](analise/sugestao-equalizacao.md) | proposto | diferenca: lista<br>hpf: objeto<br>bandas: lista |
 | [modelo.uso_equipamento_evento](eventos/uso-equipamento-evento.md) | proposto | id: texto<br>evento: referencia a modelo.evento<br>participante: ID opaco opcional de modelo.participante_evento<br>equipamento: referencia a modelo.equipamento |
 | [modelo.via_interna](instalacao/via-interna.md) | proposto | equipamento: referencia a modelo.equipamento_conector<br>portas: colecao de identificadores locais<br>sentidoSinal: valor de sentido a definir |
 | [modelo.vinculo_entrada](instalacao/vinculo-entrada.md) | proposto | equipamento: referencia a modelo.equipamento<br>porta: identificador local<br>entradaFisica: inteiro<br>canaisMesaInformados: lista de inteiro |
