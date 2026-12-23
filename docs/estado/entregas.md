@@ -77,10 +77,10 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | --- | --- | --- | --- |
 | [HARNESS-AVALIACAO](#harness-avaliacao) | Avaliação repetível de interpretação | simulado | pausado |
 | [HARNESS-FILA](#harness-fila) | Fila sequencial de ações | ci | proximo |
-| [HARNESS-PREFLIGHT](#harness-preflight) | Preflight e resolução de referências de lote | ci | proximo |
+| [HARNESS-PREFLIGHT](#harness-preflight) | Preflight e resolução de referências de lote | simulado | proximo |
 | [HARNESS-PROPOSTA-MUTE](#harness-proposta-mute) | Fluxo experimental de proposta de mute | ci | pausado |
 | [HARNESS-RETRATO](#harness-retrato) | Retrato parcial autorizado do evento | ci | proximo |
-| [HARNESS-SEMANTICA](#harness-semantica) | Validação semântica de lote e envelope | ci | proximo |
+| [HARNESS-SEMANTICA](#harness-semantica) | Validação semântica de lote e envelope | simulado | proximo |
 | [JEV-CHOICE-ACOES](#jev-choice-acoes) | Loop de interpretação com Jev Choice | simulado | proximo |
 | [JEV-RETORNO-EXPERIMENTAL](#jev-retorno-experimental) | Ensaio de texto com Jev e retorno simulado | simulado | proximo |
 | [JEV-TRANSPORTE](#jev-transporte) | Transporte Jev com validação estrutural de Choice | ci | proximo |
@@ -875,19 +875,24 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### HARNESS-PREFLIGHT
 
 - **Título:** Preflight e resolução de referências de lote
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** simulado / proximo
 - **Depende de:** DOMINIO-ENVIO
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
-- **Código:** [src/harness/preflight-lote-proposto.js](../../src/harness/preflight-lote-proposto.js), [src/harness/criar-plano-acoes.js](../../src/harness/criar-plano-acoes.js), [src/harness/resolver-referencias-acoes.js](../../src/harness/resolver-referencias-acoes.js), [src/harness/resolver-referencia-contexto.js](../../src/harness/resolver-referencia-contexto.js)
-- **Testes:** [test/harness/preflight-lote-proposto.test.js](../../test/harness/preflight-lote-proposto.test.js), [test/harness/criar-plano-acoes.test.js](../../test/harness/criar-plano-acoes.test.js), [test/harness/resolver-referencias-acoes.test.js](../../test/harness/resolver-referencias-acoes.test.js), [test/harness/resolver-referencia-contexto.test.js](../../test/harness/resolver-referencia-contexto.test.js), [test/integracoes/preflight-fila-e2e.test.js](../../test/integracoes/preflight-fila-e2e.test.js)
+- **Código:** [src/harness/preflight-lote-proposto.js](../../src/harness/preflight-lote-proposto.js), [src/harness/criar-plano-acoes.js](../../src/harness/criar-plano-acoes.js), [src/harness/resolver-referencias-acoes.js](../../src/harness/resolver-referencias-acoes.js), [src/harness/resolver-referencia-contexto.js](../../src/harness/resolver-referencia-contexto.js), [src/harness/schema-parametro.js](../../src/harness/schema-parametro.js), [src/harness/projetar-catalogo.js](../../src/harness/projetar-catalogo.js)
+- **Testes:** [test/harness/preflight-lote-proposto.test.js](../../test/harness/preflight-lote-proposto.test.js), [test/harness/criar-plano-acoes.test.js](../../test/harness/criar-plano-acoes.test.js), [test/harness/resolver-referencias-acoes.test.js](../../test/harness/resolver-referencias-acoes.test.js), [test/harness/resolver-referencia-contexto.test.js](../../test/harness/resolver-referencia-contexto.test.js), [test/integracoes/preflight-fila-e2e.test.js](../../test/integracoes/preflight-fila-e2e.test.js), [test/harness/schema-catalogo-comum.test.js](../../test/harness/schema-catalogo-comum.test.js), [test/integracoes/interface-harness-e2e.test.js](../../test/integracoes/interface-harness-e2e.test.js), [test/integracoes/lote-fader-mute-e2e.test.js](../../test/integracoes/lote-fader-mute-e2e.test.js)
+- **Critérios rastreados:** [SCHEMA-DERIVADO-DO-CATALOGO](../especificacoes/harness-interpretacao.md#fonte-dos-schemas-de-par%C3%A2metros), [PREFLIGHT-OBJETOS-E-LISTAS](../especificacoes/harness-interpretacao.md#preflight-local-do-lote-proposto), [OPERACAO-FORA-DO-CATALOGO](../especificacoes/harness-interpretacao.md#preflight-local-do-lote-proposto)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Referência ambígua ou parâmetro inválido na segunda ação impede qualquer efeito; null aceito em escalares com nulo_permitido
+  - 2026-12-22 — teste_local: Schemas derivados do catálogo comum; lista de texto, objeto e lista de objetos aceitos ou recusados no preflight sem despacho na recusa
 - **Limitações:**
   - Preflight não autoriza; referências e compostos nulos bloqueados
   - Identidade canônica e vínculo referência/escopo pendentes
-- **Critério de promoção:** ser avaliado com cenários repetíveis (HARNESS-AVALIACAO) e consumido pelo fluxo de M3
-- **Próximo passo:** Definir a fonte autorada dos schemas de parâmetros
+  - Objetos e listas de objetos exercitados só com registro fictício; nenhuma operação do catálogo os declara
+  - A CLI aceita somente listas de texto e não expõe objeto
+  - Cobertura de objetos e listas aguarda CI em Windows e Linux
+- **Critério de promoção:** CI em Windows e Linux no commit desta mudança; avaliação com cenários repetíveis (HARNESS-AVALIACAO) e consumo pelo fluxo de M3
+- **Próximo passo:** Executar o CI e avaliar o preflight nos cenários de HARNESS-AVALIACAO
 
 ### HARNESS-PROPOSTA-MUTE
 
@@ -924,17 +929,22 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### HARNESS-SEMANTICA
 
 - **Título:** Validação semântica de lote e envelope
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** simulado / proximo
 - **Depende de:** HARNESS-PREFLIGHT
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
 - **Código:** [src/harness/validar-semantica-lote.js](../../src/harness/validar-semantica-lote.js), [src/harness/validar-envelope-resposta.js](../../src/harness/validar-envelope-resposta.js)
-- **Testes:** [test/harness/validar-semantica-lote.test.js](../../test/harness/validar-semantica-lote.test.js), [test/harness/validar-envelope-resposta.test.js](../../test/harness/validar-envelope-resposta.test.js)
+- **Testes:** [test/harness/validar-semantica-lote.test.js](../../test/harness/validar-semantica-lote.test.js), [test/harness/validar-envelope-resposta.test.js](../../test/harness/validar-envelope-resposta.test.js), [test/harness/schema-catalogo-comum.test.js](../../test/harness/schema-catalogo-comum.test.js)
+- **Critérios rastreados:** [SEMANTICA-OBJETOS-E-LISTAS](../especificacoes/harness-interpretacao.md#valida%C3%A7%C3%A3o-sem%C3%A2ntica-restrita-ap%C3%B3s-o-preflight-estrutural), [PARAMETRO-OBRIGATORIO-NA-SEMANTICA](../especificacoes/harness-interpretacao.md#valida%C3%A7%C3%A3o-sem%C3%A2ntica-restrita-ap%C3%B3s-o-preflight-estrutural)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-12-22 — teste_local: Validação semântica confere objetos e listas contra o schema derivado e recusa schema ausente ou fora do subconjunto
 - **Limitações:**
-  - Cobre enums e limites escalares; objetos e listas incompletos; aceita preflight forjado
-- **Critério de promoção:** cobrir objetos e listas com a fonte de schema decidida e ser avaliado em HARNESS-AVALIACAO
-- **Próximo passo:** Decidir como incorporar ou derivar o schema (JSON Schema ou contrato v1)
+  - Enum em referência fica incompleto
+  - Aceita preflight forjado: revalida valores, mas não a origem, o retrato nem as referências
+  - Subconjunto fechado de JSON Schema; não valida os envelopes do harness
+  - Cobertura de objetos e listas aguarda CI em Windows e Linux
+- **Critério de promoção:** CI em Windows e Linux no commit desta mudança e avaliação em HARNESS-AVALIACAO
+- **Próximo passo:** Executar o CI e avaliar a validação semântica em HARNESS-AVALIACAO
 
 ### JEV-CHOICE-ACOES
 
