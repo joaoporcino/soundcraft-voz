@@ -1,4 +1,4 @@
-import { criarCatalogoGestaoCadastros } from "./catalogo-gestao-cadastros.js";
+import { consultaTopologiaInstalacao, criarCatalogoGestaoCadastros } from "./catalogo-gestao-cadastros.js";
 import { criarCatalogoOperacoesMesa } from "./catalogo-operacoes-mesa.js";
 import { contextoOperadorPiloto } from "./catalogo-operacoes-piloto.js";
 import { criarComposicaoInstalacao } from "./composicao-instalacao.js";
@@ -7,7 +7,7 @@ import { criarComposicaoRegistroPiloto } from "./composicao-registro-piloto.js";
 
 /** Registros do catálogo comum que não dependem de uma interface; a CLI e o terminal partem deles. */
 export function criarOperacoesComuns() {
-  return [...criarCatalogoOperacoesMesa(), ...criarCatalogoGestaoCadastros()];
+  return [...criarCatalogoOperacoesMesa(), ...criarCatalogoGestaoCadastros(), consultaTopologiaInstalacao];
 }
 
 /** Histórico local de pedidos, quando o ambiente o habilita. */
@@ -31,6 +31,6 @@ export function criarComposicaoTerminal({ ambiente }) {
     operacoesMesa: operador ? criarComposicaoOperacoesMesa({ banco, mesa: undefined, operador }) : undefined,
     ator: contextoOperadorPiloto,
     registros: criarOperacoesComuns(),
-    contexto: Object.freeze({ cadastros: banco, operador, ator: contextoOperadorPiloto }),
+    contexto: Object.freeze({ instalacao, cadastros: banco, operador, ator: contextoOperadorPiloto }),
   });
 }
