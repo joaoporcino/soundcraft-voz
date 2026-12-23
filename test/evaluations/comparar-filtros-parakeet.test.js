@@ -7,7 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { compararPerfisParakeet } from "../../scripts/comparar-filtros-parakeet.js";
 
-test("compara os mesmos áudios nos três perfis sem publicar as frases", async () => {
+test("compara os mesmos áudios nos quatro perfis sem publicar as frases", async () => {
   const amostras = [
     { audio: Buffer.from([1]), frase: "FRASE PRIVADA" },
     { audio: Buffer.from([2]), frase: null },
@@ -33,12 +33,12 @@ test("compara os mesmos áudios nos três perfis sem publicar as frases", async 
       };
     },
   });
-  assert.deepEqual(chamadas, ["original", "ganho", "ganho-compressao"].flatMap((perfil) => [
+  assert.deepEqual(chamadas, ["original", "ganho", "ganho-compressao", "adaptativo"].flatMap((perfil) => [
     [perfil, "abriu"], ...amostras.map(({ audio }) => [perfil, audio]), [perfil, "fechou"],
   ]));
   assert.deepEqual(saida.perfis.map(({ p50_ms, p95_ms, com_referencia, acertos, falhas }) =>
     [p50_ms, p95_ms, com_referencia, acertos, falhas]), [
-    [4, 4, 2, 1, 1], [4, 4, 2, 2, 1], [4, 4, 2, 2, 1],
+    [4, 4, 2, 1, 1], [4, 4, 2, 2, 1], [4, 4, 2, 2, 1], [4, 4, 2, 2, 1],
   ]);
   assert.deepEqual(saida.perfis[1].tentativas.map(({ transcricao_diferente }) => transcricao_diferente), [true, false, false]);
   assert.doesNotMatch(JSON.stringify(saida), /frase|privada/i);

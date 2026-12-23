@@ -119,6 +119,8 @@ O piloto usa a pessoa resolvida pela fonte e o sinal de validade da geração du
 
 ## Referências para Ui24R
 
+**Informado pelo usuário em 23/12/2026:** o envio da mesa ao USB DAW leva o sinal de cada entrada pós-ganho do pré e antes do processamento. Gate, compressor, EQ e outros filtros não chegam ao computador, e o sinal é praticamente o cru do microfone. Para a transcrição, a mesa permanece inalterada e o [condicionamento do trecho](adapters/parakeet.md#condicionamento-do-trecho-para-transcrição) ocorre em software, depois da captura.
+
 O [manual local](../../referencias/Manual.pdf), seções 2.2 e 9.0.2, descreve a porta USB B DAW e interface 32×32. No envio ao computador, as vias 1–2 levam master L/R, 3–10 levam AUX 1–8 e as entradas físicas começam na via 11. Assim, as entradas 19 e 20 têm as vias individuais 29 e 30, respectivamente. A [Harman descreve essa atribuição como fixa](https://help.harmanpro.com/ui-video-manual-series/how-to-set-up-the-ui24r-for-first-recording-with-a-daw-reaper-edition). A seleção USB DAW em Patching → Channels trata do retorno do computador para a mesa.
 
 A [Harman orienta usar o driver multicanal com ASIO no Windows](https://help.harmanpro.com/en_US/ui24r-multitrack-recording-with-a-daw), com seleção mono na DAW. Se o backend WASAPI expuser as duas vias em uma entrada de dois canais, o capturador precisa selecionar a posição dentro do par. O nome e o índice do dispositivo não comprovam o mapeamento observado. Com sinal isolado nas entradas físicas 19 e 20, confirmar a reação em cada via separadamente no T2.
@@ -127,7 +129,7 @@ No Windows, o diagnóstico `scripts/diagnostico-usb.js` solicita a biblioteca Po
 
 A medição aceita `--mesa-ip` com IPv4 e `--mesa-canais` com a lista explícita dos canais de entrada da mesa (1 a 24), em conjunto. A seleção da mesa é independente da numeração USB. A biblioteca Soundcraft lê o mute de entrada na master e o fader linear de cada canal em duas conexões limitadas a 3 s de observação cada, uma antes e outra depois da medição. O JSON inclui `estado_mesa` com `formato` (`soundcraft.estado_canais_diagnostico.v1`), `antes` e `depois`. Cada leitura informa o resultado do transporte e do encerramento, além de `observacoes` com `canal`, `campo`, `situacao` e a última observação recebida, quando houver. Valores ausentes ficam desconhecidos; a leitura é histórica, com horário de recebimento por campo. Uma falha na mesa fica no relatório e não impede a medição USB. Nenhum endereço, áudio ou comando de controle fica no resultado.
 
-O formato de gravação em mídia USB citado pelo manual não determina, por si só, o formato do fluxo USB DAW. Ponto do sinal, influência de mute, fader e filtros, e existência de canais adicionais dependem de documentação específica e teste; não presumir que todos os sinais sejam secos ou pós-fader.
+O formato de gravação em mídia USB citado pelo manual não determina, por si só, o formato do fluxo USB DAW. O ponto do sinal em relação a ganho e processamento segue a informação acima; influência de mute e fader e existência de canais adicionais dependem de documentação específica e teste; não presumir que todos os sinais sejam secos ou pós-fader.
 
 ## Diagnóstico T2 até a transcrição
 

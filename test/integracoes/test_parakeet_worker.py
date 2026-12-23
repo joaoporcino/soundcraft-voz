@@ -6,6 +6,7 @@ import wave
 from pathlib import Path
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 WORKER_PATH = Path(__file__).parents[2] / "src" / "integracoes" / "adapters" / "parakeet-worker.py"
@@ -87,7 +88,7 @@ def test_ganho_experimental_preserva_original_e_restringe_pico():
         [valor * 10 ** (6 / 20) for valor in amostras]
     )
     assert amostras == [-0.02, 0.0, 0.02]
-    for perfil in worker.PERFIS_AUDIO[1:]:
+    for perfil in ("ganho", "ganho-compressao"):
         saida = worker.aplicar_perfil([-0.99, 0.5, 0.0], 48000, perfil)
         assert max(map(abs, saida)) == pytest.approx(10 ** (-1 / 20))
         assert saida[0] < 0 < saida[1]
@@ -229,3 +230,79 @@ def test_publica_utf8_explicitamente(monkeypatch):
     monkeypatch.setattr(sys, "stdout", SimpleNamespace(buffer=saida))
     worker.publicar({"estado": "transcrito", "texto": "violão"})
     assert saida.getvalue().decode("utf-8") == '{"estado":"transcrito","texto":"violão"}\n'
+
+
+TAXAS = [16000, 48000]
+
+
+def seno(frequencia, rms_dbfs, taxa=16000, segundos=1.0):
+    tempo = np.arange(int(taxa * segundos)) / taxa
+    amplitude = 10 ** (rms_dbfs / 20) * np.sqrt(2)
+    return (amplitude * np.sin(2 * np.pi * frequencia * tempo)).astype(np.float32)
+
+
+def rms_dbfs(amostras):
+    # Descarta o transitório inicial do passa-alta.
+    estavel = np.asarray(amostras, dtype=np.float64)[len(amostras) // 4:]
+    return 10 * np.log10(np.mean(estavel ** 2))
+
+
+@pytest.mark.parametrize("taxa", TAXAS)
+@pytest.mark.parametrize("nivel", [-40, -30, -20, -16])
+def test_adaptativo_leva_o_trecho_ao_alvo(taxa, nivel):
+    amostras = seno(1000, nivel, taxa)
+    copia = amostras.copy()
+    saida = worker.aplicar_perfil(amostras, taxa, "adaptativo")
+    assert rms_dbfs(saida) == pytest.approx(-20, abs=0.1)
+    assert saida.shape == amostras.shape
+    assert saida.dtype == np.float32
+    assert np.array_equal(amostras, copia)
+
+
+def test_adaptativo_limita_o_ganho_entre_menos_6_e_mais_24_db():
+    baixo = worker.aplicar_perfil(seno(1000, -47), 16000, "adaptativo")
+    assert rms_dbfs(baixo) == pytest.approx(-47 + 24, abs=0.1)
+    alto = worker.aplicar_perfil(seno(1000, -6), 16000, "adaptativo")
+    assert rms_dbfs(alto) == pytest.approx(-6 - 6, abs=0.1)
+
+
+def test_adaptativo_ignora_pausas_na_medida_do_nivel():
+    amostras = np.concatenate([np.zeros(48000, dtype=np.float32), seno(1000, -32)])
+    saida = worker.aplicar_perfil(amostras, 16000, "adaptativo")
+    assert rms_dbfs(saida[48000:]) == pytest.approx(-20, abs=0.1)
+
+
+@pytest.mark.parametrize("taxa", TAXAS)
+def test_adaptativo_atenua_40_hz_com_o_passa_alta(taxa):
+    # -47 dBFS atenuado pelo filtro fica abaixo do piso: não há normalização.
+    saida = worker.aplicar_perfil(seno(40, -47, taxa), taxa, "adaptativo")
+    assert rms_dbfs(saida) == pytest.approx(-47 - 12.3, abs=0.2)
+
+
+def test_adaptativo_respeita_o_pico_de_menos_1_dbfs():
+    amostras = seno(1000, -35)
+    amostras[8000] = 0.9
+    saida = worker.aplicar_perfil(amostras, 16000, "adaptativo")
+    assert np.max(np.abs(saida)) == pytest.approx(10 ** (-1 / 20), abs=1e-6)
+
+
+def test_adaptativo_nao_amplifica_silencio_nem_ruido_abaixo_do_piso():
+    silencio = np.zeros(16000, dtype=np.float32)
+    assert np.array_equal(worker.aplicar_perfil(silencio, 16000, "adaptativo"), silencio)
+    ruido = seno(1000, -60)
+    saida = worker.aplicar_perfil(ruido, 16000, "adaptativo")
+    assert rms_dbfs(saida) == pytest.approx(-60, abs=0.1)
+
+
+@pytest.mark.parametrize("taxa", TAXAS)
+def test_adaptativo_entrega_ao_modelo_a_mesma_taxa_quadros_e_via(taxa):
+    chamadas = []
+
+    class Modelo:
+        def recognize(self, audio, sample_rate):
+            chamadas.append((audio.shape, audio.dtype.name, sample_rate))
+            return "frase"
+
+    wav = criar_wav(taxa=taxa, quadros=taxa // 4)
+    assert worker.transcrever(Modelo(), wav, "adaptativo") == {"estado": "transcrito", "texto": "frase"}
+    assert chamadas == [((taxa // 4,), "float32", taxa)]
