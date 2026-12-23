@@ -2192,10 +2192,11 @@
         "Sem migração, instalador, recuperação de falha de energia ou suporte multiprocesso",
         "CHECK e collation não verificados",
         "A identidade do arquivo é conferida por caminho; troca com devolução do original dentro da janela entre a conferência e a abertura não é detectável",
-        "Ensaio só em Windows com Node 24.21; Linux e demais versões >=22.13 dependem do CI (a sonda recusa o banco se mode=rw criar arquivo)"
+        "Ensaio só em Windows com Node 24.21; Linux e demais versões >=22.13 dependem do CI (a sonda recusa o banco se mode=rw criar arquivo)",
+        "Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa."
       ],
       "criterio_promocao": "uso em instalação real com autorização do usuário e restauração observada",
-      "proximo_passo": "Compor o banco no executável com operador local quando a frente de instalação for retomada; validar com a mesa real somente em execução autorizada (PU-01).",
+      "proximo_passo": "Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa. Compor o banco no executável com operador local quando a frente de instalação for retomada; validar com a mesa real somente em execução autorizada (PU-01).",
       "pendencias_usuario": [
         "PU-01"
       ],
@@ -2486,10 +2487,11 @@
       "limitacoes": [
         "Versões de esquema v2 e v3 compatíveis são atualizadas no primeiro cadastro de etapa; v1 é recusado.",
         "O executável compõe o banco JSON desde 13/12/2026. O adapter SQLite desta entrega não é composto pela aplicação; o caso de uso de recuperação foi testado sobre ele só em arquivo temporário.",
-        "A recuperação lê seleção e evento em sequência, sem snapshot comum, e não inclui etapas, etapa ativa nem configurações vinculadas. Nos adapters atuais, seleção apontando para evento inexistente recusa o banco inteiro."
+        "A recuperação lê seleção e evento em sequência, sem snapshot comum, e não inclui etapas, etapa ativa nem configurações vinculadas. Nos adapters atuais, seleção apontando para evento inexistente recusa o banco inteiro.",
+        "Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa."
       ],
       "criterio_promocao": "ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; a recuperação já é composta sobre o JSON e o destino do adapter SQLite depende de decisão do usuário; descartar se nenhum marco o exigir",
-      "proximo_passo": "Validar no CI o cadastro de etapas e a recuperação do último evento. Decidir se o adapter SQLite será composto ou descartado. Persistência de associações e integração do estado de ativação dependem do contrato de configurações reais.",
+      "proximo_passo": "Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa. Validar no CI o cadastro de etapas e a recuperação do último evento. Persistência de associações e integração do estado de ativação dependem do contrato de configurações reais.",
       "pendencias_usuario": [
         "PU-08",
         "PU-24"
@@ -7799,12 +7801,15 @@
       "codigo": [
         "src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js",
         "src/aplicacao/composicao-escolha-comando-jev.js",
-        "src/integracoes/adapters/jev-escolha-comando.js"
+        "src/integracoes/adapters/jev-escolha-comando.js",
+        "src/aplicacao/casos-de-uso/voz/guarda-frase.js"
       ],
       "testes": [
         "test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js",
         "test/aplicacao/composicao-escolha-comando-jev.test.js",
-        "test/interfaces/piloto-parakeet-simulado-e2e.test.js"
+        "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+        "test/aplicacao/casos-de-uso/voz/guarda-frase.test.js",
+        "test/interfaces/cli-voz-piloto-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -7858,6 +7863,36 @@
               "cenario": "silêncio, negação Jev, escolha ambígua, resposta inválida e ACL revogada não emitem escrita"
             }
           ]
+        },
+        {
+          "id": "GUARDA-LOCAL-DA-FRASE",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#guarda-local-da-frase",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/guarda-frase.js",
+            "src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/guarda-frase.test.js",
+              "cenario": "frase com um só pedido segue para o efeito"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/guarda-frase.test.js",
+              "cenario": "negação em qualquer posição, com ou sem acento e maiúsculas, vira dúvida"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/guarda-frase.test.js",
+              "cenario": "mais de uma ação ou de um alvo vira dúvida"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/guarda-frase.test.js",
+              "cenario": "a guarda converte o comando do provedor em dúvida com motivo e preserva as demais escolhas"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
+              "cenario": "comissionar-voz não conecta nem escreve quando a frase é negada ou composta e o Jev escolhe aumentar"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -7909,10 +7944,18 @@
           "data": "2026-12-12",
           "descricao": "O fluxo WebSocket loopback respeitou a escolha válida e recusou negação, dúvida, resposta inválida e permissão ausente ou revogada durante a interpretação sem emitir escrita.",
           "ref": "test/interfaces/piloto-parakeet-simulado-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/cli-voz-piloto-e2e.test.js",
+          "descricao": "Com o Jev simulado devolvendo aumentar_20 para uma frase negada e outra composta, o comissionamento de voz respondeu duvida com o motivo, sem conexão nem escrita na mesa simulada. A guarda não barrou as frases de comando do corpus fictício."
         }
       ],
       "limitacoes": [
-        "A composição usa jev-latest. A bateria da rota integrada com provedor real precisa de autorização e versão registrada (PU-04)."
+        "A composição usa jev-latest. A bateria da rota integrada com provedor real precisa de autorização e versão registrada (PU-04).",
+        "A guarda local lê negação só por não, nem, nunca e jamais, recusa frases legítimas com essas palavras ou com 'e' e não usa limiar de confidence.",
+        "A guarda local da frase é transitória e sai quando a voz migrar para o loop de interpretação (VOZ-LOOP-HARNESS)."
       ],
       "criterio_promocao": "Validar a bateria rotulada no Jev real com autorização (PU-04). Confirmar capacidade e escala no fluxo supervisionado de controle e registro (PU-01, PU-12)."
     },
@@ -9707,7 +9750,7 @@
       "id": "PU-04",
       "tipo": "decisao",
       "titulo": "Configurar Jev para uso real",
-      "descricao": "Autenticação Bearer e jev-1.14.0 já foram observados em duas chamadas reais via jev-latest. O usuário confirmou a retenção zero em 09/12/2026 e definiu R$ 25 por mês. Falta estabelecer controle do gasto recorrente da organização e autorizar a bateria rotulada de frases fictícias com teto por execução.",
+      "descricao": "Autenticação Bearer e jev-1.14.0 já foram observados em duas chamadas reais via jev-latest. O usuário confirmou a retenção zero em 09/12/2026 e definiu R$ 25 por mês. Falta estabelecer controle do gasto recorrente da organização e autorizar a bateria rotulada de frases fictícias com teto por execução. Evidência de 23/12/2026: 10 chamadas reais com frases fictícias no jev-1.14.0, custo medido de cerca de US$ 0,00003 por chamada (US$ 0,042 por milhão de tokens de entrada, saída grátis), sem API de uso, só o painel; o controle é por crédito pré-pago, sem recarga automática. Na mesma data o usuário confirmou que o Jev está liberado, que a chave fica nesta máquina e que o limite é de R$ 25 por mês. Falta o usuário confirmar a recarga automática desligada.",
       "estado": "aberta"
     },
     {
@@ -9866,7 +9909,7 @@
       "titulo": "Adapter único de cadastro da CLI",
       "descricao": "Definir o repositório operacional dos cadastros e da ACL da CLI.",
       "estado": "resolvida",
-      "resolucao": "Em 13/12/2026, o usuário escolheu um único adapter sobre o JSON atual da instalação para todos os cadastros da CLI e a ACL."
+      "resolucao": "Em 13/12/2026, o usuário escolheu um único adapter sobre o JSON atual da instalação para todos os cadastros da CLI e a ACL. Nota: Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa."
     },
     {
       "id": "PU-26",

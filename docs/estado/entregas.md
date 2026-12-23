@@ -740,8 +740,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - CHECK e collation não verificados
   - A identidade do arquivo é conferida por caminho; troca com devolução do original dentro da janela entre a conferência e a abertura não é detectável
   - Ensaio só em Windows com Node 24.21; Linux e demais versões >=22.13 dependem do CI (a sonda recusa o banco se mode=rw criar arquivo)
+  - Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa.
 - **Critério de promoção:** uso em instalação real com autorização do usuário e restauração observada
-- **Próximo passo:** Compor o banco no executável com operador local quando a frente de instalação for retomada; validar com a mesa real somente em execução autorizada (PU-01).
+- **Próximo passo:** Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa. Compor o banco no executável com operador local quando a frente de instalação for retomada; validar com a mesa real somente em execução autorizada (PU-01).
 - **Bloqueio:** A composição/validação integrada com mesa real depende de acesso autorizado para teste físico (PU-01); operador e administrador inicial seguem o contrato já decidido.
 
 ### EVENTO-REVISAO-DURAVEL
@@ -836,8 +837,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Versões de esquema v2 e v3 compatíveis são atualizadas no primeiro cadastro de etapa; v1 é recusado.
   - O executável compõe o banco JSON desde 13/12/2026. O adapter SQLite desta entrega não é composto pela aplicação; o caso de uso de recuperação foi testado sobre ele só em arquivo temporário.
   - A recuperação lê seleção e evento em sequência, sem snapshot comum, e não inclui etapas, etapa ativa nem configurações vinculadas. Nos adapters atuais, seleção apontando para evento inexistente recusa o banco inteiro.
+  - Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa.
 - **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; a recuperação já é composta sobre o JSON e o destino do adapter SQLite depende de decisão do usuário; descartar se nenhum marco o exigir
-- **Próximo passo:** Validar no CI o cadastro de etapas e a recuperação do último evento. Decidir se o adapter SQLite será composto ou descartado. Persistência de associações e integração do estado de ativação dependem do contrato de configurações reais.
+- **Próximo passo:** Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa. Validar no CI o cadastro de etapas e a recuperação do último evento. Persistência de associações e integração do estado de ativação dependem do contrato de configurações reais.
 
 ### PERSIST-PESSOAS
 
@@ -1191,9 +1193,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** ci / pausado
 - **Depende de:** PILOTO-CONFIG, PILOTO-TRAVAS, JEV-TRANSPORTE
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md)
-- **Código:** [src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js](../../src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js), [src/aplicacao/composicao-escolha-comando-jev.js](../../src/aplicacao/composicao-escolha-comando-jev.js), [src/integracoes/adapters/jev-escolha-comando.js](../../src/integracoes/adapters/jev-escolha-comando.js)
-- **Testes:** [test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js](../../test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js), [test/aplicacao/composicao-escolha-comando-jev.test.js](../../test/aplicacao/composicao-escolha-comando-jev.test.js), [test/interfaces/piloto-parakeet-simulado-e2e.test.js](../../test/interfaces/piloto-parakeet-simulado-e2e.test.js)
-- **Critérios rastreados:** [INTERPRETACAO-JEV-PILOTO](../especificacoes/aplicacao/piloto-voz-retorno.md#cat%C3%A1logo-da-pessoa-e-escolha-pelo-jev), [ESCOLHA-DO-PARAKEET-EM-LOOPBACK](../especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local)
+- **Código:** [src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js](../../src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js), [src/aplicacao/composicao-escolha-comando-jev.js](../../src/aplicacao/composicao-escolha-comando-jev.js), [src/integracoes/adapters/jev-escolha-comando.js](../../src/integracoes/adapters/jev-escolha-comando.js), [src/aplicacao/casos-de-uso/voz/guarda-frase.js](../../src/aplicacao/casos-de-uso/voz/guarda-frase.js)
+- **Testes:** [test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js](../../test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js), [test/aplicacao/composicao-escolha-comando-jev.test.js](../../test/aplicacao/composicao-escolha-comando-jev.test.js), [test/interfaces/piloto-parakeet-simulado-e2e.test.js](../../test/interfaces/piloto-parakeet-simulado-e2e.test.js), [test/aplicacao/casos-de-uso/voz/guarda-frase.test.js](../../test/aplicacao/casos-de-uso/voz/guarda-frase.test.js), [test/interfaces/cli-voz-piloto-e2e.test.js](../../test/interfaces/cli-voz-piloto-e2e.test.js)
+- **Critérios rastreados:** [INTERPRETACAO-JEV-PILOTO](../especificacoes/aplicacao/piloto-voz-retorno.md#cat%C3%A1logo-da-pessoa-e-escolha-pelo-jev), [ESCOLHA-DO-PARAKEET-EM-LOOPBACK](../especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local), [GUARDA-LOCAL-DA-FRASE](../especificacoes/aplicacao/piloto-voz-retorno.md#guarda-local-da-frase)
 - **Evidências:**
   - 2026-12-10 — teste_local: Com provedor Choice simulado, as cinco intenções viram comandos com pessoa e canal da configuração; sem_comando, duvida, frase vazia, pessoa desconhecida, falta de autorização, falha, escolha fora do catálogo e resposta após cancelamento não produzem comando. O pedido leva só a frase e o catálogo. (`test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js`)
   - 2026-12-10 — teste_local: Pelo transporte Jev real com fetch simulado: uma chamada autenticada sem a credencial no corpo, HTTP 500, escolha fora das opções e prazo esgotado em falha_provedor, cancelamento do chamador em cancelado e catálogo de 24 fontes dentro de 16 KiB. (`test/aplicacao/composicao-escolha-comando-jev.test.js`)
@@ -1203,8 +1205,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-11 — ci: No commit c5e0ed8 da main, a voz simulada passou pelos testes de escolha, recusas e integração com ajuste, restauração administrativa e registro. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249))
   - 2026-12-11 — teste_local: Os 16 casos fictícios exercitaram geração do catálogo, projeção para a decisão tipada e recusas com fetch simulado. As entradas e os rótulos estão em test/fixtures/piloto-jev-corpus.json. (`test/aplicacao/composicao-escolha-comando-jev.test.js`)
   - **PARAKEET-COM-ESCOLHA-SIMULADA** · 2026-12-12 — teste_local: O fluxo WebSocket loopback respeitou a escolha válida e recusou negação, dúvida, resposta inválida e permissão ausente ou revogada durante a interpretação sem emitir escrita. (`test/interfaces/piloto-parakeet-simulado-e2e.test.js`)
+  - 2026-12-23 — teste_local: Com o Jev simulado devolvendo aumentar_20 para uma frase negada e outra composta, o comissionamento de voz respondeu duvida com o motivo, sem conexão nem escrita na mesa simulada. A guarda não barrou as frases de comando do corpus fictício. (`test/interfaces/cli-voz-piloto-e2e.test.js`)
 - **Limitações:**
   - A composição usa jev-latest. A bateria da rota integrada com provedor real precisa de autorização e versão registrada (PU-04).
+  - A guarda local lê negação só por não, nem, nunca e jamais, recusa frases legítimas com essas palavras ou com 'e' e não usa limiar de confidence.
+  - A guarda local da frase é transitória e sai quando a voz migrar para o loop de interpretação (VOZ-LOOP-HARNESS).
 - **Critério de promoção:** Validar a bateria rotulada no Jev real com autorização (PU-04). Confirmar capacidade e escala no fluxo supervisionado de controle e registro (PU-01, PU-12).
 - **Próximo passo:** Executar a bateria rotulada já validada com transporte simulado quando houver autorização para o Jev real (PU-04). Para a sessão supervisionada, confirmar capacidade e escala da mesa (PU-01, PU-12). Manter o catálogo atual até a virada (E7 de VOZ-LOOP-HARNESS), sem novas opções por intenção e fonte.
 
