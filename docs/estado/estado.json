@@ -9713,7 +9713,8 @@
         "docs/especificacoes/interfaces/tui/especificacao.md",
         "docs/especificacoes/interfaces/indice.md",
         "docs/especificacoes/dominio/eventos/evento.md",
-        "docs/especificacoes/dominio/equipamentos/equipamento.md"
+        "docs/especificacoes/dominio/equipamentos/equipamento.md",
+        "docs/especificacoes/dominio/instalacao/vinculo-entrada.md"
       ],
       "codigo": [
         "src/aplicacao/composicao-terminal.js",
@@ -10156,6 +10157,38 @@
               "cenario": "equipamento: o detalhe mostra os atributos descritivos e a alteração parte dos valores lidos"
             }
           ]
+        },
+        {
+          "id": "TUI-ENTRADA-NA-MESA",
+          "secao": "docs/especificacoes/dominio/instalacao/vinculo-entrada.md#operações",
+          "codigo": [
+            "src/interfaces/tui/equipamentos.js",
+            "src/interfaces/tui/desfechos.js",
+            "src/interfaces/tui/componentes.js",
+            "src/interfaces/tui/navegacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "entrada na mesa: a vista mostra o vínculo por porta e define com os parâmetros da CLI"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "entrada na mesa: entrada ocupada, conflito e porta recusada preservam o formulário sem reenviar"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "entrada na mesa: remover envia sem confirmação e vínculo em uso mantém a vista"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "entrada na mesa: com duas mesas o operador escolhe; sem mesa nada é consultado"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "entrada na mesa pela fronteira real: a CLI vê o efeito e as recusas não gravam"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -10295,7 +10328,7 @@
         "docs/especificacoes/interfaces/cli/especificacao.md"
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: fazer os vínculos por voz exige a operação, que não existe em nenhuma interface.",
-      "proximo_passo": "V2 (terminal): vista Entrada na mesa em src/interfaces/tui/equipamentos.js e exposição tui das três operações em src/aplicacao/catalogo-gestao-cadastros.js; test/interfaces/tui.test.js; aceite: mesmos IDs e parâmetros da CLI, entrada ocupada e conflito preservam o formulário. A exposição ao harness segue VOZ-CADASTROS, com as pendências daquela entrega.",
+      "proximo_passo": "Promover a V2 no CI em Windows e Linux e conferir a vista em terminal real. A exposição ao harness segue VOZ-CADASTROS, com as pendências daquela entrega; a representação do canal da medusa depende de contrato.",
       "codigo": [
         "src/dominio/instalacao/vinculo-entrada.js"
       ],
@@ -10303,7 +10336,8 @@
         "test/dominio/instalacao/vinculo-entrada.test.js",
         "test/integracoes/vinculos-entrada-json.test.js",
         "test/interfaces/cli-vinculo-entrada-e2e.test.js",
-        "test/interfaces/cli-instalacao-e2e.test.js"
+        "test/interfaces/cli-instalacao-e2e.test.js",
+        "test/interfaces/tui.test.js"
       ],
       "rastreabilidade": [
         {
@@ -10401,13 +10435,20 @@
           "data": "2026-12-23",
           "descricao": "CLI em processos separados sobre documento temporário: definir, consultar, remover, recusas sem alteração (inclusive sem operador local e com revisão vencida), quatro situações com patch mais sem_patch e documento anterior preservado",
           "ref": "test/interfaces/cli-vinculo-entrada-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "V2 em simulação: vista Entrada na mesa em ink-testing-library (mesmos IDs e parâmetros da CLI, entrada ocupada, conflito e porta recusada preservando o formulário, vínculo em uso, remoção sem confirmação, escolha da mesa) e fronteira real sobre JSON temporário vista pela CLI; Windows, Node 24",
+          "ref": "test/interfaces/tui.test.js"
         }
       ],
       "limitacoes": [
         "V1 também altera src/dominio/instalacao/cadastro-instalacao.js, src/aplicacao/cadastro-instalacao.js, src/integracoes/acesso-mesa-json.js, src/aplicacao/catalogo-gestao-cadastros.js, que seguem registrados em CADASTRO-INSTALACAO-JSON e GESTAO-CADASTROS-CLI; a rastreabilidade desta entrega só pode citar o módulo novo",
-        "Operações expostas só na CLI; terminal e voz pendentes",
+        "Operações expostas na CLI e no terminal; voz pendente. A vista do terminal só foi observada em quadros simulados",
         "O canal informado pela medusa não é representado: falta definir como o canal da medusa chega à entrada física da mesa",
-        "Uma versão anterior da aplicação recusa item com entradaFisica e sem canais"
+        "Uma versão anterior da aplicação recusa item com entradaFisica e sem canais",
+        "V2 altera src/interfaces/tui/equipamentos.js, componentes.js, desfechos.js e navegacao.js e test/interfaces/tui.test.js, que seguem registrados em INTERFACE-TUI (rastreabilidade TUI-ENTRADA-NA-MESA)"
       ],
       "criterio_promocao": "Executar no CI em Windows e Linux os testes de domínio, do adapter JSON e o e2e da CLI do vínculo."
     },
