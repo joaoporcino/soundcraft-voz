@@ -73,6 +73,9 @@ function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
   };
 }
 
+/** Publica a operação também no terminal administrativo, com o mesmo ID, contrato e execução. */
+const naTui = (registro) => ({ ...registro, exposicao: { ...registro.exposicao, tui: { validarParametros: true } } });
+
 /** Casos de uso de gestão de papéis, pessoas, equipes, equipamentos e eventos expostos na CLI. */
 export function criarCatalogoGestaoCadastros() {
   const mesa = parametro('mesa', 'texto', 'Identificador da mesa cadastrada.');
@@ -98,18 +101,18 @@ export function criarCatalogoGestaoCadastros() {
           return patch && { patch };
         } catch { return { estado: 'recusado', motivo: 'falha_consulta' }; }
       }),
-    operacao('conexao_mesa_consultar', ['instalacao', 'conexao', 'consultar'], 'Consulta a conexão de rede cadastrada para a mesa.',
+    naTui(operacao('conexao_mesa_consultar', ['instalacao', 'conexao', 'consultar'], 'Consulta a conexão de rede cadastrada para a mesa.',
       [mesa], 'lido', (b, v) => {
         let conexao;
         try { conexao = b.conexaoMesa.consultar(v.mesa); }
         catch { return { estado: 'recusado', motivo: 'falha_consulta' }; }
         return conexao && { conexao };
-      }),
-    operacao('conexao_mesa_salvar', ['instalacao', 'conexao', 'salvar'], 'Salva a configuração de rede da mesa.',
+      })),
+    naTui(operacao('conexao_mesa_salvar', ['instalacao', 'conexao', 'salvar'], 'Salva a configuração de rede da mesa.',
       [mesa, parametro('endereco', 'texto', 'IP ou nome de rede da mesa.'),
         parametro('adapter', 'enum', 'Adapter de leitura da mesa.', { valores: ['fork-fixado'] }),
         parametro('revisao', 'inteiro', 'Revisão atual ou zero para criar.', { minimo: 0 })],
-      'conexao_salva', salvarConexao),
+      'conexao_salva', salvarConexao)),
 
     operacao('papel_cadastrar', ['papel', 'cadastrar'], 'Cadastra um papel.',
       [ID('Identificador do papel.'), parametro('codigo', 'texto', 'Código curto do papel.'), NOME('Nome do papel.')],
@@ -140,26 +143,26 @@ export function criarCatalogoGestaoCadastros() {
         return b.exclusoes.excluirPapel(v.id) ? { id: v.id } : undefined;
       }),
 
-    operacao('pessoa_cadastrar', ['pessoa', 'cadastrar'], 'Cadastra uma pessoa.',
+    naTui(operacao('pessoa_cadastrar', ['pessoa', 'cadastrar'], 'Cadastra uma pessoa.',
       [ID('Identificador da pessoa.'), NOME('Nome da pessoa.')],
-      'pessoa_cadastrada', (b, v) => ({ pessoa: b.pessoas.cadastrarPessoa({ id: v.id, nome: v.nome }) })),
-    operacao('pessoa_consultar', ['pessoa', 'consultar'], 'Consulta uma pessoa, seus papéis e equipamentos.',
+      'pessoa_cadastrada', (b, v) => ({ pessoa: b.pessoas.cadastrarPessoa({ id: v.id, nome: v.nome }) }))),
+    naTui(operacao('pessoa_consultar', ['pessoa', 'consultar'], 'Consulta uma pessoa, seus papéis e equipamentos.',
       [ID('Identificador da pessoa.')],
-      'lido', (b, v) => { const pessoa = b.pessoas.consultarPessoa(v.id); return pessoa && { pessoa }; }),
-    operacao('pessoa_atualizar', ['pessoa', 'atualizar'], 'Altera o nome de uma pessoa.',
+      'lido', (b, v) => { const pessoa = b.pessoas.consultarPessoa(v.id); return pessoa && { pessoa }; })),
+    naTui(operacao('pessoa_atualizar', ['pessoa', 'atualizar'], 'Altera o nome de uma pessoa.',
       [ID('Identificador da pessoa.'), NOME('Novo nome.')],
-      'pessoa_atualizada', (b, v) => ({ pessoa: b.pessoas.atualizarPessoa(v.id, { nome: v.nome }) })),
-    operacao('pessoa_listar', ['pessoa', 'listar'], 'Lista as pessoas ativas; com --inativas inclui as inativas.',
+      'pessoa_atualizada', (b, v) => ({ pessoa: b.pessoas.atualizarPessoa(v.id, { nome: v.nome }) }))),
+    naTui(operacao('pessoa_listar', ['pessoa', 'listar'], 'Lista as pessoas ativas; com --inativas inclui as inativas.',
       [opcional(parametro('inativas', 'booleano', 'true para incluir as pessoas inativas.'))],
-      'lido', (b, v) => ({ pessoas: b.pessoas.listarPessoas({ incluirInativas: v.inativas === true }) })),
-    operacao('pessoa_inativar', ['pessoa', 'inativar'], 'Inativa a pessoa: deixa de ser oferecida em novos eventos, equipes e cadastros; eventos existentes não mudam.',
+      'lido', (b, v) => ({ pessoas: b.pessoas.listarPessoas({ incluirInativas: v.inativas === true }) }))),
+    naTui(operacao('pessoa_inativar', ['pessoa', 'inativar'], 'Inativa a pessoa: deixa de ser oferecida em novos eventos, equipes e cadastros; eventos existentes não mudam.',
       [ID('Identificador da pessoa.')],
       'pessoa_inativada', (b, v) => b.pessoas.inativarPessoa(v.id, {
         autorizar: (id) => !b.eventos.pessoaEhUltimaComPapel(id, ID_PAPEL_ADMINISTRADOR),
-      })),
-    operacao('pessoa_reativar', ['pessoa', 'reativar'], 'Reativa uma pessoa inativa.',
+      }))),
+    naTui(operacao('pessoa_reativar', ['pessoa', 'reativar'], 'Reativa uma pessoa inativa.',
       [ID('Identificador da pessoa.')],
-      'pessoa_reativada', (b, v) => b.pessoas.reativarPessoa(v.id)),
+      'pessoa_reativada', (b, v) => b.pessoas.reativarPessoa(v.id))),
     operacao('pessoa_remover_papel', ['pessoa', 'remover-papel'], 'Remove um papel das opções da pessoa.',
       [ID('Identificador da pessoa.'), parametro('papel', 'texto', 'Identificador do papel associado.')],
       'papel_removido', (b, v) => ({ pessoa: b.pessoas.removerOpcaoPapel(v.id, v.papel) })),
@@ -199,7 +202,7 @@ export function criarCatalogoGestaoCadastros() {
       [ID('Identificador da equipe.')],
       'equipe_excluida', (b, v) => (b.equipes.excluirEquipe(v.id) ? { id: v.id } : undefined)),
 
-    operacao('equipamento_cadastrar', ['equipamento', 'cadastrar'], 'Cadastra um equipamento com uma porta embutida.',
+    naTui(operacao('equipamento_cadastrar', ['equipamento', 'cadastrar'], 'Cadastra um equipamento com uma porta embutida.',
       [ID('Identificador do equipamento.'), parametro('tipo', 'texto', 'Tipo do equipamento.'), NOME('Nome do equipamento.'),
         parametro('porta', 'texto', 'Código da porta embutida.'),
         parametro('funcao-audio', 'enum', 'Função de áudio da porta.', { valores: ['entrada', 'saida', 'ambas'] })],
@@ -207,18 +210,18 @@ export function criarCatalogoGestaoCadastros() {
         equipamento: b.equipamentos.cadastrarEquipamento({
           id: v.id, tipo: v.tipo, nome: v.nome, portas: [{ codigo: v.porta, nome: v.porta, funcaoAudio: v['funcao-audio'] }],
         }),
-      })),
-    operacao('equipamento_consultar', ['equipamento', 'consultar'], 'Consulta um equipamento e suas portas.',
+      }))),
+    naTui(operacao('equipamento_consultar', ['equipamento', 'consultar'], 'Consulta um equipamento e suas portas.',
       [ID('Identificador do equipamento.')],
-      'lido', (b, v) => { const equipamento = b.equipamentos.consultarEquipamento(v.id); return equipamento && { equipamento }; }),
-    operacao('equipamento_atualizar', ['equipamento', 'atualizar'], 'Altera o nome e/ou o tipo de um equipamento.',
+      'lido', (b, v) => { const equipamento = b.equipamentos.consultarEquipamento(v.id); return equipamento && { equipamento }; })),
+    naTui(operacao('equipamento_atualizar', ['equipamento', 'atualizar'], 'Altera o nome e/ou o tipo de um equipamento.',
       [ID('Identificador do equipamento.'), opcional(NOME('Novo nome.')), opcional(parametro('tipo', 'texto', 'Novo tipo.'))],
       'equipamento_atualizado', (b, v) => ({
         equipamento: b.equipamentos.atualizarEquipamento(v.id, {
           ...(v.nome === undefined ? {} : { nome: v.nome }), ...(v.tipo === undefined ? {} : { tipo: v.tipo }),
         }),
-      })),
-    operacao('equipamento_atualizar_porta', ['equipamento', 'atualizar-porta'], 'Altera o nome e/ou a função de áudio de uma porta.',
+      }))),
+    naTui(operacao('equipamento_atualizar_porta', ['equipamento', 'atualizar-porta'], 'Altera o nome e/ou a função de áudio de uma porta.',
       [ID('Identificador do equipamento.'), parametro('porta', 'texto', 'Código da porta.'), opcional(NOME('Novo nome da porta.')),
         opcional(parametro('funcao-audio', 'enum', 'Nova função de áudio.', { valores: ['entrada', 'saida', 'ambas'] }))],
       'porta_atualizada', (b, v) => ({
@@ -226,16 +229,16 @@ export function criarCatalogoGestaoCadastros() {
           ...(v.nome === undefined ? {} : { nome: v.nome }),
           ...(v['funcao-audio'] === undefined ? {} : { funcaoAudio: v['funcao-audio'] }),
         }),
-      })),
-    operacao('equipamento_listar', ['equipamento', 'listar'], 'Lista os equipamentos ativos; com --inativos inclui os inativos.',
+      }))),
+    naTui(operacao('equipamento_listar', ['equipamento', 'listar'], 'Lista os equipamentos ativos; com --inativos inclui os inativos.',
       [opcional(parametro('inativos', 'booleano', 'true para incluir os equipamentos inativos.'))],
-      'lido', (b, v) => ({ equipamentos: b.equipamentos.listarEquipamentos({ incluirInativos: v.inativos === true }) })),
-    operacao('equipamento_inativar', ['equipamento', 'inativar'], 'Inativa o equipamento: deixa de ser oferecido em novos eventos e associações; eventos existentes não mudam.',
+      'lido', (b, v) => ({ equipamentos: b.equipamentos.listarEquipamentos({ incluirInativos: v.inativos === true }) }))),
+    naTui(operacao('equipamento_inativar', ['equipamento', 'inativar'], 'Inativa o equipamento: deixa de ser oferecido em novos eventos e associações; eventos existentes não mudam.',
       [ID('Identificador do equipamento.')],
-      'equipamento_inativado', (b, v) => b.equipamentos.inativarEquipamento(v.id)),
-    operacao('equipamento_reativar', ['equipamento', 'reativar'], 'Reativa um equipamento inativo.',
+      'equipamento_inativado', (b, v) => b.equipamentos.inativarEquipamento(v.id))),
+    naTui(operacao('equipamento_reativar', ['equipamento', 'reativar'], 'Reativa um equipamento inativo.',
       [ID('Identificador do equipamento.')],
-      'equipamento_reativado', (b, v) => b.equipamentos.reativarEquipamento(v.id)),
+      'equipamento_reativado', (b, v) => b.equipamentos.reativarEquipamento(v.id))),
 
     ...catalogoEtapasEvento(),
     operacao('evento_criar', ['evento', 'criar'], 'Cria um evento, com um participante opcional.',

@@ -1,3 +1,5 @@
+import { errosDeParametros } from "../aplicacao/validacao-parametros.js";
+
 function objeto(valor, nome) {
   if (valor === null || typeof valor !== 'object' || Array.isArray(valor)) {
     throw new TypeError(`${nome} deve ser objeto`);
@@ -78,6 +80,11 @@ export function criarFachadaOperacoes(registros) {
     async despachar(interfaceOperacao, pedido, contexto) {
       const registro = catalogo.get(pedido.operacao);
       if (!registro || !exposta(registro, interfaceOperacao)) return { estado: "negado" };
+      // A CLI valida no parser; a exposição que pede validação na fachada recebe erros por campo antes do despacho.
+      if (registro.exposicao[interfaceOperacao].validarParametros) {
+        const erros = errosDeParametros(registro.parametros, objeto(pedido.parametros, "parâmetros"));
+        if (erros.length) return { estado: "invalido", erros };
+      }
       const despachante = new DespachanteOperacoes([{
         id: registro.id,
         autorizar: (solicitacao) => registro.autorizar(solicitacao, contexto),

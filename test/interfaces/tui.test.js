@@ -1,0 +1,662 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createElement as h } from 'react';
+import { ESLint } from 'eslint';
+import { render, cleanup } from 'ink-testing-library';
+import { Aplicativo } from '../../src/interfaces/tui/aplicativo.js';
+import { criarFronteiraTui } from '../../src/interfaces/tui/fronteira.js';
+import { navegar, inicial } from '../../src/interfaces/tui/navegacao.js';
+import { classificar } from '../../src/interfaces/tui/desfechos.js';
+import { iniciarTui } from '../../src/interfaces/tui-entrada.js';
+import { criarFachadaOperacoes } from '../../src/interfaces/dispatch-operacoes.js';
+import { criarOperacoesComuns } from '../../src/aplicacao/composicao-terminal.js';
+import { criarFachadaPiloto, executarCli } from '../../src/interfaces/cli-leitura.js';
+import { contextoOperadorPiloto } from '../../src/aplicacao/catalogo-operacoes-piloto.js';
+import { criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
+
+const SETA_BAIXO = '\x1b[B';
+const SETA_CIMA = '\x1b[A';
+const ENTER = '\r';
+const ESC = '\x1b';
+const APAGAR = '\x7f';
+const CTRL_C = '\x03';
+const DIREITA = '\x1b[C';
+const ESQUERDA = '\x1b[D';
+
+const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar', 'pessoa_listar',
+  'pessoa_inativar', 'pessoa_reativar',
+  'conexao_mesa_consultar', 'conexao_mesa_salvar', 'equipamento_cadastrar', 'equipamento_consultar',
+  'equipamento_atualizar', 'equipamento_atualizar_porta', 'equipamento_listar', 'equipamento_inativar',
+  'equipamento_reativar'];
+const CONSULTAS = ['pessoa_listar', 'pessoa_consultar', 'equipamento_listar', 'equipamento_consultar',
+  'conexao_mesa_consultar'];
+const catalogo = new Map(criarFachadaPiloto().listar('tui').map((r) => [r.id, r]));
+
+const ANA = { id: 'ana', nome: 'Ana', ativa: true };
+const MESA = { id: 'ui24r', nome: 'Mesa', tipo: 'mesa', ativo: true };
+const PORTA = { codigo: 'lan', nome: 'Rede', funcaoAudio: 'ambas' };
+const CONEXAO = { mesa: 'ui24r', endereco: '10.0.0.2', adapter: 'fork-fixado', revisao: 3 };
+const respostasPadrao = {
+  equipamento_listar: { estado: 'lido', equipamentos: [MESA] },
+  equipamento_consultar: { estado: 'lido', equipamento: { id: 'ui24r', nome: 'Mesa', tipo: 'mesa', portas: [PORTA] } },
+  equipamento_cadastrar: { estado: 'equipamento_cadastrado' },
+  equipamento_atualizar: { estado: 'equipamento_atualizado' },
+  equipamento_atualizar_porta: { estado: 'porta_atualizada' },
+  equipamento_inativar: { estado: 'equipamento_inativado', id: 'ui24r', ativo: false },
+  equipamento_reativar: { estado: 'equipamento_reativado', id: 'ui24r', ativo: true },
+  conexao_mesa_consultar: { estado: 'lido', conexao: CONEXAO },
+  conexao_mesa_salvar: { estado: 'conexao_salva' },
+  pessoa_listar: { estado: 'lido', pessoas: [ANA] },
+  pessoa_consultar: { estado: 'lido', pessoa: { id: 'ana', nome: 'Ana', papeis: ['baixo'], equipamentos: [] } },
+  pessoa_cadastrar: { estado: 'pessoa_cadastrada' },
+  pessoa_atualizar: { estado: 'pessoa_atualizada', pessoa: { id: 'ana', nome: 'Ana Maria' } },
+  pessoa_inativar: { estado: 'pessoa_inativada', id: 'ana', ativa: false },
+  pessoa_reativar: { estado: 'pessoa_reativada', id: 'ana', ativa: true },
+};
+
+/** Fronteira simulada com o contrato real do catálogo; cada resposta pode ser um valor ou uma função. */
+function fronteiraSimulada(respostas = {}) {
+  const pedidos = [];
+  return {
+    pedidos,
+    escritas: () => pedidos.filter(([id]) => !CONSULTAS.includes(id)),
+    listar: () => [...catalogo.values()],
+    async despachar(id, parametros) {
+      pedidos.push([id, parametros]);
+      const resposta = { ...respostasPadrao, ...respostas }[id];
+      return typeof resposta === 'function' ? resposta(parametros) : resposta;
+    },
+  };
+}
+
+const pausa = (ms = 15) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+async function ate(condicao, mensagem) {
+  for (let i = 0; i < 300; i += 1) {
+    if (condicao()) return;
+    await pausa(10);
+  }
+  assert.fail(typeof mensagem === 'function' ? mensagem() : mensagem);
+}
+
+function redimensionar(app, colunas, linhas) {
+  Object.defineProperty(app.stdout, 'columns', { value: colunas, configurable: true });
+  Object.defineProperty(app.stdout, 'rows', { value: linhas, configurable: true });
+  app.stdout.emit('resize');
+}
+
+async function abrir(t, fronteira, { operador = 'admin' } = {}) {
+  const app = render(h(Aplicativo, { porta: fronteira, operador }));
+  t.after(() => cleanup());
+  redimensionar(app, 100, 40);
+  const tela = () => app.lastFrame() ?? '';
+  const ver = (padrao) => ate(() => padrao.test(tela()), () => `esperado ${padrao} em:\n${tela()}`);
+  async function teclas(...sequencia) {
+    for (const tecla of sequencia) {
+      app.stdin.write(tecla);
+      // Um Esc isolado só é entregue depois de o Ink descartar que seja o início de uma sequência.
+      await pausa(tecla === ESC ? 60 : 15);
+    }
+  }
+  await ver(/SOUNDCRAFT/);
+  await pausa(30);
+  return { app, tela, ver, teclas };
+}
+
+async function abrirPessoas(t, fronteira) {
+  const c = await abrir(t, fronteira);
+  await c.teclas(ENTER);
+  await c.ver(/PESSOAS/);
+  await pausa(30);
+  return c;
+}
+
+test('início mostra estado desconhecido sem afirmar conexão e recusa áreas indisponíveis', async (t) => {
+  const fronteira = fronteiraSimulada();
+  const c = await abrir(t, fronteira);
+  await c.ver(/Cadastros: disponível/);
+  assert.match(c.tela(), /Operador local: admin/);
+  assert.match(c.tela(), /Mesa: desconhecido/);
+  assert.match(c.tela(), /Áudio e voz: desconhecido/);
+  assert.doesNotMatch(c.tela(), /conectad/i);
+  assert.doesNotMatch(c.tela(), /Equipamentos e conexões \(indisponível\)/);
+  for (const area of ['Equipes e eventos', 'Perfis e acessos', 'Mesa', 'Áudio e voz',
+    'Configuração e recuperação']) assert.match(c.tela(), new RegExp(`${area} \\(indisponível\\)`));
+  await c.teclas(SETA_BAIXO, SETA_BAIXO, ENTER);
+  await c.ver(/Equipes e eventos: ainda não está disponível/);
+  assert.deepEqual(fronteira.pedidos, [['pessoa_listar', {}]]);
+});
+
+test('início sem operador não oferece Pessoas e não chama cadastros de disponíveis', async (t) => {
+  const fronteira = fronteiraSimulada({ pessoa_listar: { estado: 'negado' } });
+  const c = await abrir(t, fronteira, { operador: null });
+  await c.ver(/Cadastros: desconhecido \(consulta negada\)/);
+  assert.match(c.tela(), /Operador local: não configurado/);
+  await c.teclas(ENTER);
+  await c.ver(/exige o operador local/);
+  assert.doesNotMatch(c.tela(), /PESSOAS/);
+});
+
+test('navegação por setas, Tab, Enter e Esc leva da lista ao detalhe e volta ao início', async (t) => {
+  const fronteira = fronteiraSimulada();
+  const c = await abrirPessoas(t, fronteira);
+  await c.ver(/> \+ Cadastrar pessoa/);
+  await c.teclas(SETA_BAIXO);
+  await c.ver(/> Ana \(ana\)/);
+  await c.teclas(SETA_CIMA);
+  await c.ver(/> \+ Cadastrar pessoa/);
+  await c.teclas('\t', ENTER);
+  await c.ver(/Papéis: baixo/);
+  assert.match(c.tela(), /Situação: ativa/);
+  assert.match(c.tela(), /Equipamentos: nenhum/);
+  assert.deepEqual(fronteira.pedidos.at(-1), ['pessoa_consultar', { id: 'ana' }]);
+  await c.teclas(ESC);
+  await c.ver(/Somente ativas[\s\S]*Ana \(ana\)/);
+  await c.teclas(ESC);
+  await c.ver(/SOUNDCRAFT — INÍCIO/);
+  assert.deepEqual(fronteira.escritas(), []);
+});
+
+test('lista vazia, falha e acesso negado têm mensagens diferentes', async (t) => {
+  let resposta = { estado: 'lido', pessoas: [] };
+  const fronteira = fronteiraSimulada({ pessoa_listar: () => resposta });
+  const c = await abrirPessoas(t, fronteira);
+  await c.ver(/Nenhuma pessoa cadastrada/);
+  assert.doesNotMatch(c.tela(), /Não foi possível/);
+
+  resposta = { estado: 'recusado', motivo: 'cadastro_ausente' };
+  await c.teclas('r');
+  await c.ver(/Não foi possível listar\. Recusado: cadastro_ausente/);
+  assert.doesNotMatch(c.tela(), /Nenhuma pessoa|Cadastrar pessoa/);
+
+  resposta = { estado: 'negado' };
+  await c.teclas('r');
+  await c.ver(/Não foi possível listar\. Acesso negado/);
+});
+
+test('cadastro mostra no campo os erros devolvidos pela fronteira e envia os valores digitados', async (t) => {
+  const erros = [{ campo: 'id', codigo: 'obrigatorio' }, { campo: 'nome', codigo: 'invalido' }];
+  const fronteira = fronteiraSimulada({
+    pessoa_cadastrar: ({ id }) => (id ? { estado: 'pessoa_cadastrada' } : { estado: 'invalido', erros }),
+  });
+  const c = await abrirPessoas(t, fronteira);
+  await c.teclas(ENTER);
+  await c.ver(/CADASTRAR PESSOA/);
+  await c.teclas(ENTER, ENTER, ENTER);
+  await c.ver(/> Identificador: _\s+Erro: Obrigatório\.[\s\S]*Nome:\s+Erro: Valor inválido\./);
+  assert.deepEqual(fronteira.escritas(), [['pessoa_cadastrar', {}]]);
+
+  await c.teclas('b', 'i', 'x', APAGAR, 'a');
+  await c.ver(/Identificador: bia_/);
+  await c.teclas(ENTER, 'Bia Conceição q', APAGAR, APAGAR);
+  await c.ver(/Nome: Bia Conceição_/);
+  await c.teclas(ENTER, ENTER);
+  await c.ver(/Pessoa cadastrada\./);
+  assert.deepEqual(fronteira.escritas().at(-1), ['pessoa_cadastrar', { id: 'bia', nome: 'Bia Conceição' }]);
+});
+
+test('recusa do cadastro aparece no campo e preserva o que foi digitado', async (t) => {
+  const fronteira = fronteiraSimulada({ pessoa_cadastrar: { estado: 'recusado', motivo: 'ID já cadastrado: ana' } });
+  const c = await abrirPessoas(t, fronteira);
+  await c.teclas(ENTER);
+  await c.ver(/CADASTRAR PESSOA/);
+  await c.teclas('ana', ENTER, 'Outra', ENTER, ENTER);
+  await c.ver(/CADASTRAR PESSOA[\s\S]*Identificador: ana[\s\S]*Recusado: ID já cadastrado: ana/);
+  assert.match(c.tela(), /Nome: Outra/);
+  assert.equal(fronteira.escritas().length, 1);
+});
+
+test('envio em andamento ignora novas teclas e não repete o pedido', async (t) => {
+  let concluir;
+  const fronteira = fronteiraSimulada({ pessoa_cadastrar: () => new Promise((resolve) => { concluir = resolve; }) });
+  const c = await abrirPessoas(t, fronteira);
+  await c.teclas(ENTER);
+  await c.ver(/CADASTRAR PESSOA/);
+  await c.teclas('bia', ENTER, 'Bia', ENTER, ENTER);
+  await c.ver(/Salvando…/);
+  await c.teclas(ENTER, ENTER, ESC);
+  assert.equal(fronteira.escritas().length, 1);
+  assert.match(c.tela(), /CADASTRAR PESSOA/);
+  concluir({ estado: 'falha' });
+  await c.ver(/Efeito desconhecido\. Consulte o cadastro antes de repetir\./);
+  assert.equal(fronteira.escritas().length, 1);
+});
+
+test('alteração envia o ID fixo com o novo nome e Esc descarta sem pedido', async (t) => {
+  const fronteira = fronteiraSimulada();
+  const c = await abrirPessoas(t, fronteira);
+  await c.teclas(SETA_BAIXO, ENTER);
+  await c.ver(/> Alterar nome/);
+  await c.teclas(ENTER);
+  await c.ver(/ALTERAR PESSOA[\s\S]*Identificador: ana[\s\S]*Nome: Ana_/);
+  await c.teclas('x', ESC);
+  await c.ver(/> Alterar nome/);
+  assert.deepEqual(fronteira.escritas(), []);
+  await c.teclas(ENTER);
+  await c.ver(/Nome: Ana_/);
+  await c.teclas(' Maria', ENTER, ENTER);
+  await c.ver(/Pessoa alterada\./);
+  assert.deepEqual(fronteira.escritas(), [['pessoa_atualizar', { id: 'ana', nome: 'Ana Maria' }]]);
+});
+
+test('remover inativa a pessoa e a recusa da aplicação mantém o detalhe', async (t) => {
+  let resposta = { estado: 'recusado', motivo: 'ultimo_administrador' };
+  const fronteira = fronteiraSimulada({ pessoa_inativar: () => resposta });
+  const c = await abrirPessoas(t, fronteira);
+  await c.teclas(SETA_BAIXO, ENTER);
+  await c.ver(/Remover \(inativar\)/);
+  await c.teclas(SETA_BAIXO, ENTER);
+  await c.ver(/Recusado: ultimo_administrador/);
+  assert.match(c.tela(), /Identificador: ana/);
+  resposta = respostasPadrao.pessoa_inativar;
+  await c.teclas(ENTER);
+  await c.ver(/Pessoa inativada\./);
+  assert.deepEqual(fronteira.escritas(), [['pessoa_inativar', { id: 'ana' }], ['pessoa_inativar', { id: 'ana' }]]);
+});
+
+test('a tecla i inclui inativas e a pessoa inativa pode ser reativada', async (t) => {
+  const fronteira = fronteiraSimulada({
+    pessoa_listar: ({ inativas }) => ({ estado: 'lido', pessoas: inativas ? [{ ...ANA, ativa: false }] : [] }),
+  });
+  const c = await abrirPessoas(t, fronteira);
+  await c.teclas('i');
+  await c.ver(/Ana \(ana\) \[inativa\]/);
+  assert.deepEqual(fronteira.pedidos.at(-1), ['pessoa_listar', { inativas: true }]);
+  await c.teclas(SETA_BAIXO, ENTER);
+  await c.ver(/Reativar/);
+  await c.teclas(SETA_BAIXO, ENTER);
+  await c.ver(/Pessoa reativada\./);
+  assert.deepEqual(fronteira.escritas(), [['pessoa_reativar', { id: 'ana' }]]);
+});
+
+test('resposta que chega depois de sair da tela é descartada', async (t) => {
+  let concluir;
+  const fronteira = fronteiraSimulada({ pessoa_consultar: () => new Promise((resolve) => { concluir = resolve; }) });
+  const c = await abrirPessoas(t, fronteira);
+  await c.teclas(SETA_BAIXO, ENTER);
+  await c.ver(/Carregando…/);
+  await c.teclas(ESC);
+  await c.ver(/Somente ativas/);
+  concluir(respostasPadrao.pessoa_consultar);
+  await pausa(50);
+  assert.doesNotMatch(c.tela(), /Papéis:/);
+  assert.match(c.tela(), /Somente ativas/);
+});
+
+test('terminal pequeno mostra aviso, ignora ações e preserva o formulário ao voltar ao tamanho', async (t) => {
+  const fronteira = fronteiraSimulada();
+  const c = await abrirPessoas(t, fronteira);
+  await c.teclas(ENTER);
+  await c.ver(/CADASTRAR PESSOA/);
+  await c.teclas('bia');
+  redimensionar(c.app, 30, 10);
+  await c.ver(/Terminal pequeno/);
+  assert.doesNotMatch(c.tela(), /CADASTRAR/);
+  await c.teclas('z', ENTER, ESC);
+  redimensionar(c.app, 100, 40);
+  await c.ver(/> Identificador: bia_/);
+  assert.deepEqual(fronteira.escritas(), []);
+});
+
+test('dados com caracteres de controle não chegam ao terminal', async (t) => {
+  const fronteira = fronteiraSimulada({
+    pessoa_listar: { estado: 'lido', pessoas: [{ id: 'x', nome: 'Nome\x1b[2J\x07ruim', ativa: true }] },
+  });
+  const c = await abrirPessoas(t, fronteira);
+  await c.ver(/Nome\[2Jruim \(x\)/);
+  assert.ok(!c.tela().includes('\x07'));
+});
+
+test('as telas só alcançam a aplicação pela porta recebida', () => {
+  const diretorio = new URL('../../src/interfaces/tui/', import.meta.url);
+  for (const nome of readdirSync(diretorio)) {
+    const fonte = readFileSync(new URL(nome, diretorio), 'utf8');
+    for (const [, origem] of fonte.matchAll(/(?:from|import\()\s*["']([^"']+)["']/g)) {
+      assert.match(origem, /^(react|ink|\.\/[a-z-]+\.js)$/, `${nome} importa ${origem}`);
+    }
+  }
+});
+
+test('o lint de fronteiras recusa tela que importa aplicação, integração, módulo nativo ou outro pacote', async () => {
+  const eslint = new ESLint({ cwd: fileURLToPath(new URL('../../', import.meta.url)) });
+  const analisar = async (codigo) => (await eslint.lintText(codigo, { filePath: 'src/interfaces/tui/exemplo.js' }))[0]
+    .messages.map(({ ruleId }) => ruleId);
+  for (const origem of ['../../aplicacao/composicao-terminal.js', '../../integracoes/banco-local-json.js',
+    '../cli-leitura.js', 'node:fs', 'soundcraft-ui-fork']) {
+    assert.deepEqual(await analisar(`import "${origem}";\n`), ['arquitetura/dependencias-entre-camadas'], origem);
+  }
+  assert.deepEqual(await analisar('import "ink";\nimport "react";\nimport "./contexto.js";\n'), []);
+  assert.deepEqual(await analisar('process.exit();\n'), ['no-restricted-globals']);
+});
+
+test('a pilha de navegação abre, lembra a lista, volta com aviso e não sai da raiz', () => {
+  assert.equal(navegar(inicial, { tipo: 'voltar' }), inicial);
+  let estado = navegar(inicial, { tipo: 'abrir', tela: 'pessoas' });
+  estado = navegar(estado, { tipo: 'lembrar', visao: { selecionado: 'p:ana' } });
+  estado = navegar(estado, { tipo: 'abrir', tela: 'pessoa', params: { pessoa: ANA } });
+  assert.deepEqual(estado.pilha.map(({ tela, chave }) => [tela, chave]), [['inicio', 1], ['pessoas', 2], ['pessoa', 3]]);
+  estado = navegar(estado, { tipo: 'voltar', aviso: 'Pronto.' });
+  assert.deepEqual([estado.pilha.at(-1).aviso, estado.pilha.at(-1).visao], ['Pronto.', { selecionado: 'p:ana' }]);
+  assert.equal(navegar(estado, { tipo: 'abrir', tela: 'pessoa' }).pilha.at(-1).chave, 4);
+});
+
+test('os desfechos separam vazio, ausência, recusa, conflito, falha e efeito desconhecido', () => {
+  const tipo = (resposta, mutacao) => classificar(resposta, { mutacao }).tipo;
+  assert.equal(tipo({ estado: 'lido', pessoas: [] }), 'vazio');
+  assert.equal(tipo({ estado: 'lido', pessoas: [ANA] }), 'dados');
+  assert.equal(tipo({ estado: 'nao_encontrado' }), 'ausente');
+  assert.equal(tipo({ estado: 'negado' }), 'recusado');
+  assert.equal(tipo({ estado: 'recusado', motivo: 'conflito_revisao' }, true), 'conflito');
+  assert.equal(tipo({ estado: 'cadastros_indisponiveis' }), 'indisponivel');
+  assert.equal(tipo({ estado: 'falha' }), 'falha');
+  assert.equal(tipo({ estado: 'falha' }, true), 'efeito_desconhecido');
+  assert.equal(tipo({ estado: 'algo_novo' }, true), 'efeito_desconhecido');
+  assert.equal(tipo({ estado: 'algo_novo' }), 'falha');
+  assert.equal(classificar({ estado: 'recusado', motivo: "ENOENT: open 'C:/segredo'" }).mensagem,
+    'Recusado: a aplicação recusou o pedido');
+});
+
+async function abrirEquipamentos(t, fronteira) {
+  const c = await abrir(t, fronteira);
+  await c.teclas(SETA_BAIXO, ENTER);
+  await c.ver(/EQUIPAMENTOS E CONEXÕES/);
+  await pausa(30);
+  return c;
+}
+
+async function abrirEquipamento(t, fronteira) {
+  const c = await abrirEquipamentos(t, fronteira);
+  await c.teclas(SETA_BAIXO, ENTER);
+  await c.ver(/> Alterar nome e tipo/);
+  await pausa(30);
+  return c;
+}
+
+const descer = (vezes) => Array(vezes).fill(SETA_BAIXO);
+
+test('equipamentos: lista, detalhe com portas e volta, sem escrita', async (t) => {
+  const fronteira = fronteiraSimulada();
+  const c = await abrirEquipamento(t, fronteira);
+  assert.match(c.tela(), /Tipo: mesa[\s\S]*Situação: ativo[\s\S]*Porta lan: Rede \(ambas\)/);
+  assert.deepEqual(fronteira.pedidos.slice(1), [['equipamento_listar', {}], ['equipamento_consultar', { id: 'ui24r' }]]);
+  await c.teclas(ESC);
+  await c.ver(/Somente ativos[\s\S]*> Mesa \(ui24r\) - mesa/);
+  await c.teclas(ESC);
+  await c.ver(/SOUNDCRAFT — INÍCIO/);
+  assert.deepEqual(fronteira.escritas(), []);
+});
+
+test('ações sem operação no catálogo aparecem indisponíveis, explicam o motivo e não fazem pedido', async (t) => {
+  const fronteira = fronteiraSimulada();
+  const c = await abrirEquipamento(t, fronteira);
+  for (const rotulo of ['Adicionar porta', 'Remover porta', 'Excluir equipamento', 'Conexões entre portas e vias',
+    'Caminho de instalação']) assert.match(c.tela(), new RegExp(`${rotulo} \\(indisponível\\)`));
+  const pedidos = fronteira.pedidos.length;
+  await c.teclas(...descer(4), ENTER);
+  await c.ver(/Adicionar porta: não há operação no catálogo comum\./);
+  await c.teclas(...descer(4), ENTER);
+  await c.ver(/Caminho de instalação: não há operação no catálogo comum\./);
+  assert.equal(fronteira.pedidos.length, pedidos);
+});
+
+test('equipamentos: lista vazia, falha e acesso negado têm mensagens diferentes', async (t) => {
+  let resposta = { estado: 'lido', equipamentos: [] };
+  const fronteira = fronteiraSimulada({ equipamento_listar: () => resposta });
+  const c = await abrirEquipamentos(t, fronteira);
+  await c.ver(/Nenhum equipamento cadastrado/);
+  assert.match(c.tela(), /> \+ Cadastrar equipamento/);
+  assert.doesNotMatch(c.tela(), /Não foi possível/);
+  resposta = { estado: 'falha' };
+  await c.teclas('r');
+  await c.ver(/Não foi possível listar\. Falha na consulta\./);
+  assert.doesNotMatch(c.tela(), /Nenhum equipamento|Cadastrar equipamento/);
+  resposta = { estado: 'negado' };
+  await c.teclas('r');
+  await c.ver(/Não foi possível listar\. Acesso negado/);
+});
+
+test('cadastro de equipamento escolhe a função de áudio, mostra erros por campo e envia os valores', async (t) => {
+  const fronteira = fronteiraSimulada({
+    equipamento_cadastrar: ({ id }) => (id ? { estado: 'equipamento_cadastrado' }
+      : { estado: 'invalido', erros: [{ campo: 'id', codigo: 'obrigatorio' }, { campo: 'funcao-audio', codigo: 'obrigatorio' }] }),
+  });
+  const c = await abrirEquipamentos(t, fronteira);
+  await c.teclas(ENTER);
+  await c.ver(/CADASTRAR EQUIPAMENTO/);
+  await c.teclas(...descer(5), ENTER);
+  await c.ver(/Identificador: _\s+Erro: Obrigatório\.[\s\S]*Função de áudio: < escolha >\s+Erro: Obrigatório\./);
+  assert.deepEqual(fronteira.escritas(), [['equipamento_cadastrar', {}]]);
+  await c.teclas('mic1', ENTER, 'microfone', ENTER, 'Voz 1', ENTER, 'xlr', ENTER, 'z', ESQUERDA);
+  await c.ver(/Função de áudio: < ambas >/);
+  await c.teclas(DIREITA, DIREITA);
+  await c.ver(/Função de áudio: < saida >/);
+  await c.teclas(ENTER, ENTER);
+  await c.ver(/Equipamento cadastrado\./);
+  assert.deepEqual(fronteira.escritas().at(-1),
+    ['equipamento_cadastrar', { id: 'mic1', tipo: 'microfone', nome: 'Voz 1', porta: 'xlr', 'funcao-audio': 'saida' }]);
+});
+
+test('recusa do cadastro de equipamento preserva o digitado e não repete o pedido', async (t) => {
+  const fronteira = fronteiraSimulada({
+    equipamento_cadastrar: { estado: 'recusado', motivo: 'ID já cadastrado: ui24r' },
+  });
+  const c = await abrirEquipamentos(t, fronteira);
+  await c.teclas(ENTER);
+  await c.ver(/CADASTRAR EQUIPAMENTO/);
+  await c.teclas('ui24r', ENTER, 'mesa', ENTER, 'Outra', ENTER, 'lan', ENTER, DIREITA, ENTER, ENTER);
+  await c.ver(/Recusado: ID já cadastrado: ui24r/);
+  assert.match(c.tela(), /Identificador: ui24r[\s\S]*Nome: Outra/);
+  assert.equal(fronteira.escritas().length, 1);
+});
+
+test('alteração do equipamento e da porta envia os identificadores fixos e Esc descarta', async (t) => {
+  const fronteira = fronteiraSimulada();
+  const c = await abrirEquipamento(t, fronteira);
+  await c.teclas(ENTER);
+  await c.ver(/ALTERAR EQUIPAMENTO[\s\S]*Identificador: ui24r[\s\S]*Nome: Mesa_/);
+  await c.teclas('x', ESC);
+  await c.ver(/> Alterar nome e tipo/);
+  assert.deepEqual(fronteira.escritas(), []);
+  await c.teclas(ENTER);
+  await c.ver(/Nome: Mesa_/);
+  await c.teclas(' A', ENTER, '_digital', ENTER, ENTER);
+  await c.ver(/Equipamento alterado\./);
+  assert.deepEqual(fronteira.escritas().at(-1), ['equipamento_atualizar', { id: 'ui24r', nome: 'Mesa A', tipo: 'mesa_digital' }]);
+  await c.ver(/> Alterar nome e tipo/);
+  await pausa(30);
+  await c.teclas(SETA_BAIXO, ENTER);
+  await c.ver(/ALTERAR PORTA[\s\S]*Código da porta: lan[\s\S]*Função de áudio: < ambas >/);
+  await c.teclas(' 1', ENTER, DIREITA, ENTER, ENTER);
+  await c.ver(/Porta alterada\./);
+  assert.deepEqual(fronteira.escritas().at(-1),
+    ['equipamento_atualizar_porta', { id: 'ui24r', porta: 'lan', nome: 'Rede 1', 'funcao-audio': 'entrada' }]);
+});
+
+test('inativar e reativar equipamento, com recusa mantendo o detalhe', async (t) => {
+  let ativo = true;
+  let resposta = { estado: 'recusado', motivo: 'equipamento não encontrado: ui24r' };
+  const fronteira = fronteiraSimulada({
+    equipamento_listar: ({ inativos }) => ({
+      estado: 'lido', equipamentos: ativo || inativos ? [{ ...MESA, ativo }] : [],
+    }),
+    equipamento_inativar: () => resposta,
+  });
+  const c = await abrirEquipamento(t, fronteira);
+  await c.teclas(...descer(3), ENTER);
+  await c.ver(/Recusado: equipamento não encontrado: ui24r/);
+  assert.match(c.tela(), /Identificador: ui24r/);
+  resposta = respostasPadrao.equipamento_inativar;
+  ativo = false;
+  await c.teclas(ENTER);
+  await c.ver(/Equipamento inativado\./);
+  await c.ver(/Nenhum equipamento cadastrado/);
+  await c.teclas('i');
+  await c.ver(/Mesa \(ui24r\) - mesa \[inativo\]/);
+  assert.deepEqual(fronteira.pedidos.at(-1), ['equipamento_listar', { inativos: true }]);
+  await c.teclas(SETA_BAIXO, ENTER);
+  await c.ver(/Reativar/);
+  await pausa(30);
+  await c.teclas(...descer(3), ENTER);
+  await c.ver(/Equipamento reativado\./);
+  assert.deepEqual(fronteira.escritas(), [['equipamento_inativar', { id: 'ui24r' }],
+    ['equipamento_inativar', { id: 'ui24r' }], ['equipamento_reativar', { id: 'ui24r' }]]);
+});
+
+test('conexão da mesa: ausência permite cadastrar com revisão zero e falha não vira ausência', async (t) => {
+  let resposta = { estado: 'nao_encontrado' };
+  const fronteira = fronteiraSimulada({ conexao_mesa_consultar: () => resposta });
+  const c = await abrirEquipamento(t, fronteira);
+  await c.teclas(...descer(2), ENTER);
+  await c.ver(/Nenhuma conexão cadastrada\.[\s\S]*\+ Cadastrar conexão/);
+  assert.deepEqual(fronteira.pedidos.at(-1), ['conexao_mesa_consultar', { mesa: 'ui24r' }]);
+  resposta = { estado: 'recusado', motivo: 'falha_consulta' };
+  await c.teclas('r');
+  await c.ver(/Não foi possível consultar\. Recusado: falha_consulta/);
+  assert.doesNotMatch(c.tela(), /Nenhuma conexão|Cadastrar conexão/);
+  resposta = { estado: 'nao_encontrado' };
+  await c.teclas('r');
+  await c.ver(/\+ Cadastrar conexão/);
+  await c.teclas(ENTER);
+  await c.ver(/SALVAR CONEXÃO DA MESA[\s\S]*Revisão: 0/);
+  await c.teclas('10.0.0.9', ENTER, DIREITA, ENTER, ENTER);
+  await c.ver(/Conexão salva\./);
+  assert.deepEqual(fronteira.escritas(),
+    [['conexao_mesa_salvar', { mesa: 'ui24r', revisao: 0, endereco: '10.0.0.9', adapter: 'fork-fixado' }]]);
+});
+
+test('conexão da mesa: conflito de revisão e recusa preservam o digitado e voltar consulta de novo', async (t) => {
+  let resposta = { estado: 'recusado', motivo: 'conflito_revisao' };
+  const fronteira = fronteiraSimulada({ conexao_mesa_salvar: () => resposta });
+  const c = await abrirEquipamento(t, fronteira);
+  await c.teclas(...descer(2), ENTER);
+  await c.ver(/Endereço: 10\.0\.0\.2[\s\S]*Revisão: 3/);
+  await c.teclas(ENTER);
+  await c.ver(/SALVAR CONEXÃO DA MESA/);
+  await c.teclas('5', ENTER, ENTER, ENTER);
+  await c.ver(/Conflito de revisão\. Recarregue antes de repetir\./);
+  assert.match(c.tela(), /Endereço: 10\.0\.0\.25/);
+  resposta = { estado: 'recusado', motivo: 'mesa_nao_encontrada_ou_inativa' };
+  await c.teclas(ENTER);
+  await c.ver(/Recusado: mesa_nao_encontrada_ou_inativa/);
+  const esperado = ['conexao_mesa_salvar', { mesa: 'ui24r', revisao: 3, endereco: '10.0.0.25', adapter: 'fork-fixado' }];
+  assert.deepEqual(fronteira.escritas(), [esperado, esperado]);
+  const consultas = () => fronteira.pedidos.filter(([id]) => id === 'conexao_mesa_consultar').length;
+  const antes = consultas();
+  await c.teclas(ESC);
+  await c.ver(/CONEXÃO DE REDE DA MESA[\s\S]*Revisão: 3/);
+  assert.equal(consultas(), antes + 1);
+});
+
+function cadastrosTemporarios(t) {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'soundcraft-tui-'));
+  t.after(() => { try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* handles do Windows */ } });
+  const arquivo = path.join(dir, 'banco.json');
+  return { arquivo, banco: criarBancoJsonTeste(arquivo) };
+}
+
+const fronteiraReal = (banco, operador) => criarFronteiraTui({
+  fachada: criarFachadaOperacoes(criarOperacoesComuns()),
+  ator: contextoOperadorPiloto,
+  contexto: { cadastros: banco, operador, ator: contextoOperadorPiloto },
+});
+
+test('a fronteira usa o catálogo comum: a projeção é fechada e o efeito é visto pela CLI', async (t) => {
+  assert.deepEqual([...catalogo.keys()].sort(), [...OPERACOES_TUI].sort());
+  const { banco } = cadastrosTemporarios(t);
+  const fronteira = fronteiraReal(banco, 'admin');
+  assert.deepEqual(fronteira.listar(), [...catalogo.values()]);
+  assert.equal((await fronteira.despachar('pessoa_cadastrar', { id: 'ana', nome: 'Ana' })).estado, 'pessoa_cadastrada');
+  let stdout = '';
+  await executarCli(['pessoa', 'consultar', '--id', 'ana', '--json'], {
+    cadastros: banco, operadorLocal: 'admin', stdout: { write: (x) => { stdout += x; } }, stderr: { write() {} },
+  });
+  assert.equal(JSON.parse(stdout).pessoa.nome, 'Ana');
+  assert.deepEqual(await fronteira.despachar('pessoa_remover_papel', { id: 'ana', papel: 'x' }), { estado: 'negado' });
+});
+
+test('a fachada devolve erros por campo sem autorizar nem executar', async (t) => {
+  const { arquivo, banco } = cadastrosTemporarios(t);
+  const antes = readFileSync(arquivo, 'utf8');
+  const resposta = await fronteiraReal(banco, 'admin').despachar('pessoa_cadastrar', { nome: '   ', extra: 'x' });
+  assert.deepEqual(resposta, { estado: 'invalido', erros: [
+    { campo: 'id', codigo: 'obrigatorio' }, { campo: 'nome', codigo: 'invalido' }, { campo: 'extra', codigo: 'desconhecido' },
+  ] });
+  assert.equal(readFileSync(arquivo, 'utf8'), antes);
+});
+
+test('a fronteira sem operador nega a escrita e não altera o cadastro', async (t) => {
+  const { arquivo, banco } = cadastrosTemporarios(t);
+  const antes = readFileSync(arquivo, 'utf8');
+  const resposta = await fronteiraReal(banco, undefined).despachar('pessoa_cadastrar', { id: 'ana', nome: 'Ana' });
+  assert.deepEqual(resposta, { estado: 'negado' });
+  assert.equal(readFileSync(arquivo, 'utf8'), antes);
+});
+
+test('equipamentos pela fronteira real: o efeito é visto pela CLI e a revisão antiga conflita', async (t) => {
+  const { banco } = cadastrosTemporarios(t);
+  const fronteira = fronteiraReal(banco, 'admin');
+  const mesa = { id: 'ui24r', tipo: 'mesa', nome: 'Mesa', porta: 'lan', 'funcao-audio': 'ambas' };
+  assert.equal((await fronteira.despachar('equipamento_cadastrar', mesa)).estado, 'equipamento_cadastrado');
+  assert.equal(classificar(await fronteira.despachar('equipamento_cadastrar', mesa), { mutacao: true }).mensagem,
+    'Recusado: ID já cadastrado: ui24r');
+  assert.equal((await fronteira.despachar('conexao_mesa_consultar', { mesa: 'ui24r' })).estado, 'nao_encontrado');
+  const conexao = { mesa: 'ui24r', endereco: '10.0.0.2', adapter: 'fork-fixado', revisao: 0 };
+  assert.equal((await fronteira.despachar('conexao_mesa_salvar', conexao)).estado, 'conexao_salva');
+  assert.equal(classificar(await fronteira.despachar('conexao_mesa_salvar', conexao), { mutacao: true }).tipo, 'conflito');
+  let stdout = '';
+  await executarCli(['equipamento', 'consultar', '--id', 'ui24r', '--json'], {
+    cadastros: banco, operadorLocal: 'admin', stdout: { write: (x) => { stdout += x; } }, stderr: { write() {} },
+  });
+  assert.deepEqual(JSON.parse(stdout).equipamento.portas, [{ codigo: 'lan', nome: 'lan', funcaoAudio: 'ambas' }]);
+  assert.deepEqual(await fronteiraReal(banco, undefined).despachar('equipamento_inativar', { id: 'ui24r' }), { estado: 'negado' });
+  assert.equal((await fronteira.despachar('equipamento_listar')).equipamentos[0].ativo, true);
+});
+
+function terminalSimulado() {
+  const stdin = new EventEmitter();
+  const modos = [];
+  let dado = null;
+  Object.assign(stdin, {
+    isTTY: true, setEncoding() {}, resume() {}, pause() {}, ref() {}, unref() {},
+    setRawMode: (modo) => { modos.push(modo); },
+    read: () => { const atual = dado; dado = null; return atual; },
+    digitar(tecla) { dado = tecla; stdin.emit('readable'); },
+  });
+  const saida = Object.assign(new EventEmitter(), { isTTY: true, columns: 100, rows: 40, texto: '' });
+  saida.write = (parte, ...resto) => { saida.texto += parte; resto.find((x) => typeof x === 'function')?.(); return true; };
+  return { stdin, stdout: saida, stderr: saida, modos };
+}
+
+for (const [nome, tecla] of [['Ctrl+C', CTRL_C], ['q', 'q'], ['Esc', ESC]]) {
+  test(`o terminal encerra com ${nome} no início e devolve o modo de entrada`, async (t) => {
+    const { arquivo } = cadastrosTemporarios(t);
+    const { modos, ...fluxos } = terminalSimulado();
+    const execucao = iniciarTui([], { ...fluxos, ambiente: { SOUNDCRAFT_BANCO: arquivo, SOUNDCRAFT_OPERADOR: 'admin' } });
+    await ate(() => modos.includes(true) && /Cadastros: disponível/.test(fluxos.stdout.texto), 'terminal não abriu');
+    await pausa(30);
+    fluxos.stdin.digitar(tecla);
+    assert.equal(await execucao, 0);
+    assert.equal(modos.at(-1), false);
+  });
+}
+
+test('o terminal encerra com Ctrl+C na área de equipamentos e devolve o modo de entrada', async (t) => {
+  const { arquivo } = cadastrosTemporarios(t);
+  const { modos, ...fluxos } = terminalSimulado();
+  const execucao = iniciarTui([], { ...fluxos, ambiente: { SOUNDCRAFT_BANCO: arquivo, SOUNDCRAFT_OPERADOR: 'admin' } });
+  await ate(() => modos.includes(true) && /Cadastros: disponível/.test(fluxos.stdout.texto), 'terminal não abriu');
+  await pausa(30);
+  fluxos.stdin.digitar(SETA_BAIXO);
+  await pausa(30);
+  fluxos.stdin.digitar(ENTER);
+  await ate(() => /Cadastrar equipamento/.test(fluxos.stdout.texto), 'área não abriu');
+  await pausa(30);
+  fluxos.stdin.digitar(CTRL_C);
+  assert.equal(await execucao, 0);
+  assert.equal(modos.at(-1), false);
+});

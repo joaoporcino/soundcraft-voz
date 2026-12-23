@@ -1,0 +1,161 @@
+---
+nome: "Terminal administrativo em Ink"
+resumo: "Decisões técnicas, telas TUI-01 (início e diagnóstico), TUI-02 (pessoas) e TUI-03 (equipamentos e conexões) e testes do terminal administrativo."
+status: "em_construcao"
+ultima_alteracao: "2026-12-23"
+links_referencia: ["../indice.md", "../cli/especificacao.md", "../../aplicacao/executor-operacoes.md", "../../aplicacao/casos-uso-pessoas-eventos.md", "../../aplicacao/casos-uso-equipamentos.md", "../../dominio/instalacao/conexao-mesa.md", "../../../arquitetura.md", "https://github.com/vadimdemedes/ink", "https://github.com/vadimdemedes/ink-testing-library", "https://react.dev/learn/synchronizing-with-effects", "https://react.dev/learn/extracting-state-logic-into-a-reducer"]
+---
+
+## Situação atual
+
+- Entregas: INTERFACE-TUI
+
+# Terminal administrativo em Ink
+
+## Objetivo e escopo
+
+Operar os cadastros por um terminal interativo, pela mesma [fronteira e catálogo comum](../indice.md#catálogo-comum-e-exposição-por-interface) que a CLI usa. Este documento detalha TUI-01 a TUI-03. TUI-04 e TUI-05 pertencem ao mesmo marco e ainda precisam de detalhamento aqui. TUI-06 a TUI-08 dependem da mesa física, da voz e de identidade e recuperação.
+
+## Decisões técnicas
+
+### Versões e módulos
+
+| Decisão | Motivo |
+| --- | --- |
+| `ink` 8.0.0 e `react` 19.3.1, em versão exata | Ink 8 é a versão vigente e exige Node 22 ou superior e React 19.3 ou superior. O projeto exige Node 22.13 ou superior. |
+| `ink-testing-library` 4.0.0 como dependência de desenvolvimento | Exercita teclado e quadros sem terminal real. Não recebe publicação desde 2024, e os testes também servem de prova de compatibilidade com o Ink adotado. |
+| Sem adaptação para CommonJS | O `package.json` declara `"type": "module"`. O Ink, publicado só como ESM, é importado diretamente. |
+| Arquivos `.js` com `createElement`, sem JSX e sem etapa de build | O Node não transforma JSX. Arquivos `.jsx` ficariam fora do lint, da verificação de fronteiras e do padrão de testes. |
+| Campo e lista próprios, sem `ink-text-input`, `ink-select-input` ou `@inkjs/ui` | Estas telas precisam só de acrescentar e apagar texto e de um índice controlado, com janela de rolagem. Os pacotes estão sem publicação há mais de um ano e não declaram suporte específico ao Ink 8. O campo fica atrás de `FormularioOperacao`, o que permite adotar `ink-text-input` quando houver cursor, máscara ou edição no meio do texto. |
+| Sem biblioteca de estado ou de cache | Repetição e cache automáticos conflitam com a regra de não reenviar. A pilha de telas não tem estados concorrentes que peçam uma máquina de estados. |
+
+### Entrada e terminal
+
+- O ponto de entrada é `soundcraft tui` (`npm run soundcraft -- tui`). É um nome reservado do executável, fora do catálogo de operações: abrir o terminal não é uma operação. A ajuda da raiz do `soundcraft` o menciona. `soundcraft tui --help` mostra o uso.
+- React e Ink são importados por `import()` somente depois de conferir o terminal. Os demais comandos da CLI não os carregam. A carga do Ink mediu cerca de 3,5 s na máquina de desenvolvimento, e a entrada escreve um aviso de carregamento antes dela.
+- Entrada ou saída sem TTY: mensagem legível em `stderr`, indicação da CLI, código 1, sem abrir o banco nem esperar entrada. Argumento depois de `tui` é erro de uso, código 2. Encerramento pelo operador, código 0.
+- O terminal usa a tela alternativa e restaura o modo de entrada ao sair. `Ctrl+C` encerra em qualquer tela. O modo interativo é declarado ao Ink depois de conferir o TTY, para que um ambiente identificado como CI não adie a escrita.
+- Abaixo de 40 colunas ou 12 linhas, a tela mostra o aviso de terminal pequeno, ignora ações e aceita `q` ou `Ctrl+C`. A tela atual continua montada, com o que foi digitado, e volta ao redimensionar.
+
+### Identidade do operador
+
+A identidade é a da [CLI](../cli/especificacao.md#acesso-administrativo-inicial): o operador local de `SOUNDCRAFT_OPERADOR`, fornecido pela composição, separado dos parâmetros. A gestão de cadastros usa essa autoridade local (PU-16 e PU-24). O banco vem de `SOUNDCRAFT_BANCO`, com o mesmo padrão da CLI. Nenhuma identidade nova é criada, e nenhuma tela lê ou altera o operador. Sem operador, as áreas de Pessoas e de Equipamentos e conexões ficam indisponíveis e a fachada nega o pedido. Não há autenticação.
+
+### Composição e fronteiras
+
+| Nível | Módulo | Conhece |
+| --- | --- | --- |
+| Composição | [composicao-terminal.js](../../../../src/aplicacao/composicao-terminal.js) | banco, operador e registros do catálogo |
+| Entrada | [tui-entrada.js](../../../../src/interfaces/tui-entrada.js) | composição, fachada, Ink e fluxos do processo |
+| Telas | [src/interfaces/tui](../../../../src/interfaces/tui/aplicativo.js) | a porta `{listar, despachar}`, Ink e React |
+
+- `criarOperacoesComuns()` devolve os registros de mesa e de gestão. A CLI e o terminal partem dessa lista. Os comandos do piloto continuam presos aos handlers da CLI e ficam fora do terminal.
+- Uma operação aparece no terminal somente com `exposicao.tui`. Hoje: `pessoa_listar`, `pessoa_consultar`, `pessoa_cadastrar`, `pessoa_atualizar`, `pessoa_inativar`, `pessoa_reativar`, `equipamento_listar`, `equipamento_consultar`, `equipamento_cadastrar`, `equipamento_atualizar`, `equipamento_atualizar_porta`, `equipamento_inativar`, `equipamento_reativar`, `conexao_mesa_consultar` e `conexao_mesa_salvar`, com os mesmos IDs, contratos e execução da CLI.
+- [fronteira.js](../../../../src/interfaces/tui/fronteira.js) cria um contexto por pedido e devolve o resultado publicado pela operação. A porta chega às telas por um único contexto React.
+- A [regra de fronteiras](../../infra/aderencia.md#dependências-entre-camadas) permite em `src/interfaces/tui/` somente módulos do próprio diretório, `ink` e `react`, e recusa `process`, `fetch` e `WebSocket`.
+
+### Estado, pedidos e desfechos
+
+- A navegação é uma pilha de telas com um redutor puro. Só o topo é montado. A lista lembra o filtro e o item selecionado. Cada tela recebe a chave da sua entrada na pilha, que descarta o estado de outra tela. Como o operador é fixo por processo, não há geração de ator: ela entra junto com uma identidade que possa mudar.
+- Consultas rodam ao entrar na tela ou a pedido, com sinal de cancelamento e descarte de resposta substituída. As operações de gestão são síncronas e ignoram o sinal.
+- Alterações saem somente de um evento do operador. Há um envio por vez, a tela ignora teclas até a resposta, e não há reenvio nem cancelamento. Salvar é a própria solicitação, sem confirmação adicional.
+- Os desfechos são classificados em um módulo puro: `dados`, `vazio`, `persistido`, `invalido`, `recusado`, `conflito`, `ausente`, `indisponivel`, `falha` e `efeito_desconhecido`. Uma exceção ou um estado não reconhecido em uma alteração é `efeito_desconhecido`. Vazio exige resposta de sucesso.
+- A mensagem de recusa repete códigos e mensagens conhecidas do domínio. Outro texto de exceção é substituído por uma mensagem genérica. Caracteres de controle são removidos dos dados antes de escrever no terminal.
+
+### Validação e erros por campo
+
+A fachada valida os parâmetros quando a exposição declara `validarParametros`, como as do terminal. A regra fica em [validacao-parametros.js](../../../../src/aplicacao/validacao-parametros.js), a mesma do parser da CLI. O pedido inválido retorna `{estado: "invalido", erros: [{campo, codigo}]}`, com `obrigatorio`, `invalido` ou `desconhecido`, sem autorizar nem executar. A tela só mostra esses erros no campo. Recusas do domínio chegam como texto, sem campo, e aparecem no rodapé do formulário, preservando o que foi digitado. O comportamento da CLI é o mesmo.
+
+## Interação comum
+
+| Tecla | Efeito |
+| --- | --- |
+| Setas, Tab e Shift+Tab | movem o foco |
+| Enter | abre, executa, avança o campo ou salva no item `[Salvar]` |
+| Esc | volta; em formulário, descarta a edição local; no início, sai |
+| q | sai, no início e no aviso de terminal pequeno |
+| Ctrl+C | sai |
+
+O foco é marcado por `>` e negrito, sem depender de cor. Cada tela mostra seus atalhos.
+
+## TUI-01 Início e diagnóstico
+
+- **Estado do contrato:** especificado.
+- **Finalidade:** escolher a área e ver a disponibilidade conhecida.
+- **Navegação:** é a tela de entrada. Enter em Pessoas abre TUI-02 e, em Equipamentos e conexões, TUI-03. `Sair`, Esc ou `q` encerram.
+- **Dados:** operador local configurado, da composição. Situação dos cadastros, pela consulta `pessoa_listar` feita ao entrar. Mesa e áudio e voz não têm fonte e aparecem como `desconhecido`.
+- **Estados dos cadastros:** `consultando`; `disponível (consulta respondida agora)`; `indisponível` com o motivo; `desconhecido` quando a consulta é negada ou falha. Nada aparece como conectado.
+- **Áreas:** Pessoas, Equipamentos e conexões, Equipes e eventos, Perfis e acessos, Mesa, Áudio e voz, Configuração e recuperação. As que não têm tela aparecem como `(indisponível)`, e Enter explica o motivo sem sair do início. Pessoas e Equipamentos e conexões exigem operador local.
+- **Autorização:** a tela não concede acesso; a fachada e a operação decidem.
+- **Fora:** atualização periódica, estado da mesa e dos serviços, login.
+
+## TUI-02 Pessoas
+
+- **Estado do contrato:** especificado.
+- **Finalidade:** listar, consultar, cadastrar, alterar e remover pessoas.
+- **Fonte:** [casos de uso de pessoas](../../aplicacao/casos-uso-pessoas-eventos.md) e [catálogo de gestão](../../../../src/aplicacao/catalogo-gestao-cadastros.js).
+- **Navegação:** início → lista → detalhe → alteração; lista → cadastro. Esc volta um nível. Após salvar, remover ou reativar, volta ao nível anterior com o aviso e consulta de novo.
+
+| Vista | Campos | Ação e operação | Parâmetros |
+| --- | --- | --- | --- |
+| Lista | nome, identificador e marca `[inativa]` | abrir: `pessoa_listar` | nenhum, ou `inativas: true` após `i` |
+| Lista | | `r` recarrega: `pessoa_listar` | os mesmos |
+| Detalhe | identificador, nome, situação, papéis e equipamentos (identificadores) | abrir: `pessoa_consultar` | `id` |
+| Detalhe | | Remover (inativar): `pessoa_inativar` | `id` |
+| Detalhe de inativa | | Reativar: `pessoa_reativar` | `id` |
+| Cadastro | identificador e nome | Salvar: `pessoa_cadastrar` | `id`, `nome` |
+| Alteração | identificador fixo e nome | Salvar: `pessoa_atualizar` | `id`, `nome` |
+
+- **Remover é inativar**, conforme o contrato de pessoas: não há exclusão no catálogo. A situação vem da lista, porque a consulta não a devolve.
+- **Estados:** `Carregando…`; lista vazia (`Nenhuma pessoa cadastrada nesta lista.`), com a opção de cadastrar; falha ou recusa da lista (`Não foi possível listar.` e o motivo), sem itens; registro ausente; `Salvando…` e `Enviando…`.
+- **Erros:** por campo quando a fachada devolve `invalido`; recusa do domínio, como ID repetido ou `ultimo_administrador`, na própria tela, sem perder o digitado.
+- **Concorrência:** o contrato de pessoas não tem revisão; a última alteração prevalece. A tela não fabrica revisão.
+- **Autorização:** operador local, como na CLI. Não há ACL por campo na gestão, e todos os campos devolvidos são mostrados.
+- **Fora:** opções de papéis e equipamentos da pessoa, pesquisa, ordenação escolhida, cursor dentro do texto e exclusão definitiva.
+
+## TUI-03 Equipamentos e conexões
+
+- **Estado do contrato:** especificado para as operações do catálogo comum; EQ-04, EQ-06 e EQ-07 e a inclusão e remoção de portas de EQ-05 não têm operação e aparecem como indisponíveis.
+- **Finalidade:** listar, consultar, cadastrar, alterar, inativar e reativar equipamentos, alterar suas portas e consultar e salvar a conexão de rede cadastrada para a mesa.
+- **Fonte:** [casos de uso de equipamentos](../../aplicacao/casos-uso-equipamentos.md), [conexão da mesa](../../dominio/instalacao/conexao-mesa.md) e [catálogo de gestão](../../../../src/aplicacao/catalogo-gestao-cadastros.js).
+- **Navegação:** início → lista → detalhe → alteração, porta ou conexão da mesa → formulário da conexão; lista → cadastro. Esc volta um nível. Após salvar, volta ao nível anterior com o aviso e consulta de novo; inativar e reativar voltam à lista.
+
+| Vista | Campos | Ação e operação | Parâmetros |
+| --- | --- | --- | --- |
+| Lista | nome, identificador, tipo e marca `[inativo]` | abrir: `equipamento_listar` | nenhum, ou `inativos: true` após `i` |
+| Lista | | `r` recarrega: `equipamento_listar` | os mesmos |
+| Detalhe | identificador, nome, tipo, situação e portas (código, nome e função de áudio) | abrir: `equipamento_consultar` | `id` |
+| Detalhe | | Inativar: `equipamento_inativar` | `id` |
+| Detalhe de inativo | | Reativar: `equipamento_reativar` | `id` |
+| Cadastro | identificador, tipo, nome, código da porta e função de áudio | Salvar: `equipamento_cadastrar` | `id`, `tipo`, `nome`, `porta`, `funcao-audio` |
+| Alteração | identificador fixo, nome e tipo | Salvar: `equipamento_atualizar` | `id`, `nome`, `tipo` |
+| Porta | identificador e código fixos, nome e função de áudio | Salvar: `equipamento_atualizar_porta` | `id`, `porta`, `nome`, `funcao-audio` |
+| Conexão da mesa | endereço, adapter e revisão | abrir ou `r`: `conexao_mesa_consultar` | `mesa` |
+| Formulário da conexão | mesa e revisão fixas, endereço e adapter | Salvar: `conexao_mesa_salvar` | `mesa`, `endereco`, `adapter`, `revisao` |
+
+- **Teclas:** as da [interação comum](#interação-comum); na lista, `i` inclui inativos e `r` recarrega; na conexão, `r` consulta de novo; em campo de opções (função de áudio e adapter), ←, → ou espaço escolhem o valor, e a digitação é ignorada.
+- **Indisponível:** Adicionar porta e Remover porta (EQ-05), Excluir equipamento (EQ-04), Conexões entre portas e vias (EQ-06) e Caminho de instalação (EQ-07). Enter explica que não há operação no catálogo comum, sem fazer pedido. A lista mostra as duas últimas, e o detalhe mostra todas. Inativar não é a remoção de EQ-04.
+- **Conexão da mesa:** é o cadastro da configuração de rede, não uma ligação entre portas, e não comprova presença ou acesso à mesa. O detalhe oferece a vista para qualquer equipamento; a aplicação só aceita equipamento ativo do tipo `mesa` ou `mesa_digital` e a tela não repete essa regra. Sem cadastro, a consulta responde `nao_encontrado` e o formulário envia `revisao: 0`; com cadastro, envia a revisão consultada.
+- **Estados:** `Carregando…`; lista vazia (`Nenhum equipamento cadastrado nesta lista.`), com a opção de cadastrar; falha ou recusa da consulta (`Não foi possível listar.` ou `Não foi possível consultar.` e o motivo), sem itens nem ações de escrita; conexão ausente, distinta de falha; `Salvando…` e `Enviando…`.
+- **Erros:** por campo quando a fachada devolve `invalido`; recusa do domínio, como ID repetido ou `mesa_nao_encontrada_ou_inativa`, na própria tela, sem perder o digitado. Campo opcional apagado na alteração é omitido e permanece como estava.
+- **Concorrência:** `conexao_mesa_salvar` compara a revisão; `conflito_revisao` mostra o conflito, preserva o formulário e não reenvia. Ao voltar, a vista consulta de novo. As operações de equipamento não têm revisão: a última alteração prevalece.
+- **Autorização:** operador local, como na CLI. Não há ACL por campo na gestão.
+- **Fora:** mais de uma porta no cadastro, especializações de equipamento, patch da mesa (`patch_mesa_consultar`, ligado à TUI-06), uso de equipamento no evento (EQ-08, TUI-04), opções de equipamento da pessoa, pesquisa e ordenação escolhida.
+
+## Testes
+
+Os testes usam `node:test` e uma porta simulada com os contratos reais do catálogo, sem mesa, rede ou credenciais.
+
+- [tui.test.js](../../../../test/interfaces/tui.test.js): navegação por setas, Tab, Enter e Esc; foco; formulário com erro por campo; recusa; envio único; lista vazia, falha e negação; resposta tardia; terminal pequeno; caracteres de controle; fronteiras de importação; pilha; desfechos; encerramento; equivalência com a CLI sobre banco temporário; equipamentos, portas, indisponíveis e conexão da mesa, com recusa e conflito de revisão.
+- [tui-executavel-e2e.test.js](../../../../test/interfaces/tui-executavel-e2e.test.js): o executável sem TTY, a ajuda e o erro de uso.
+
+Não foram verificados `cmd`, PowerShell e Windows Terminal reais, acentos e bordas no console clássico, colagem, leitor de tela nem Linux interativo. Ficam como verificação manual: abrir, navegar, digitar acentos, colar, redimensionar, sair com Ctrl+C e conferir cursor e eco. O teste simulado não comprova acessibilidade.
+
+## Limitações e decisões abertas
+
+- As operações de gestão devolvem o código de saída da CLI e publicam o resultado pelo contexto. A porta captura o publicado. Separar o resultado do código muda o contrato de todas as operações e fica para quando uma tela precisar.
+- O domínio não informa o campo de uma recusa.
+- Fechar a janela encerra o processo sem a limpeza do terminal. Nenhum dado depende dela: cada alteração é gravada pela operação.
+- A carga de alguns segundos e um possível crescimento de memória do React em modo de desenvolvimento em sessões longas não foram medidos em uso.
+- A gestão não aplica ACL por operação ou campo; o terminal herda o limite da CLI.
+- O operador é confiado pela configuração local, sem autenticação. Liberar o terminal para uso protegido depende de identidade, ainda sem contrato.

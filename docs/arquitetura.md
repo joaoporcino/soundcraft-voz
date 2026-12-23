@@ -2,7 +2,7 @@
 nome: "Arquitetura e visão do projeto"
 resumo: "Fronteiras e decisões arquiteturais para o sistema atual e sua reconstrução orientada por especificações."
 status: "em_construcao"
-ultima_alteracao: "2026-12-22"
+ultima_alteracao: "2026-12-23"
 links_referencia: ["estado/README.md", "estado/regras-arquitetura-ci.md", "estado/melhorias-scripts.md", "plano-de-execucao.md", "especificacoes/dominio/indice.md", "historico/sistema-anterior/dominio/README.md", "historico/arquitetura-anterior.md"]
 ---
 # Arquitetura e visão do projeto
@@ -93,6 +93,8 @@ Em 09/12/2026 foi definida a contribuição de um canal para uma mixagem como al
 ### Verificação executável das fronteiras
 
 O executor autoriza e revalida efeitos. Quando a revalidação depende do estado observado, o caso de uso prepara a intenção com a revisão da leitura. O executor autoriza o efeito antes de chamar a etapa que aplica essa intenção. A porta da mesa expressa capacidade, estado e resultado técnico. A identidade do operador e as recusas de acesso pertencem ao contrato do executor.
+
+**Decisão de 23/12/2026.** O terminal administrativo tem três níveis: composição (`src/aplicacao/composicao-terminal.js`), entrada (`src/interfaces/tui-entrada.js`) e telas (`src/interfaces/tui/`). As telas recebem somente a porta `{listar, despachar}` e importam apenas o próprio diretório, `ink` e `react`, para que regra de negócio, autorização e persistência não passem para a interface. A validação de forma dos parâmetros fica na fachada quando a exposição a pede. [Decisões técnicas da TUI](especificacoes/interfaces/tui/especificacao.md#decisões-técnicas)
 
 O lint verifica imports de todo `src/`. O domínio depende de módulos de domínio. Os casos na pasta `src/aplicacao/casos-de-uso/` dependem dos módulos de domínio e de casos de uso. A composição injeta portas para as integrações. Dependências concretas, como CLI, armazenamento e adapters, ficam fora desses diretórios. Outros módulos de aplicação existentes entram nessa regra estrita ao serem organizados na camada correspondente.
 

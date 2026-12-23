@@ -13,7 +13,7 @@ O [sistema anterior](https://github.com/joaoporcino/soundcraft-voz/tree/sistema-
 
 ## Começar localmente
 
-Use Node.js 22.13 ou superior e rode `npm ci`. Consulte a CLI com `npm run soundcraft -- --help`. Para exercitar o controle com a mesa simulada, rode `node --test test/interfaces/cli-controle-e2e.test.js`. Os cenários usam loopback e cobrem ajuste, restauração e queda da conexão.
+Use Node.js 22.13 ou superior e rode `npm ci`. Consulte a CLI com `npm run soundcraft -- --help`. O terminal administrativo abre com `npm run soundcraft -- tui`, com o banco e o operador da CLI ([contrato](docs/especificacoes/interfaces/tui/especificacao.md)). Para exercitar o controle com a mesa simulada, rode `node --test test/interfaces/cli-controle-e2e.test.js`. Os cenários usam loopback e cobrem ajuste, restauração e queda da conexão.
 
 Consulte `npm run planejamento` para identificar o marco atual, os aceites e as lacunas de rastreabilidade. Depois de alterar o estado, execute `npm run estado`. Para mudanças de contrato em especificações, execute `npm run docs:map`.
 

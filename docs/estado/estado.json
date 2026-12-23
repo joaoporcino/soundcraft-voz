@@ -226,6 +226,36 @@
         "CAPTURA-AUDIO",
         "VOZ-ORIGEM"
       ]
+    },
+    {
+      "id": "M5",
+      "titulo": "Terminal administrativo em Ink",
+      "objetivo": "Operar os cadastros administrativos pelas telas TUI-01 a TUI-05 (início, pessoas, equipamentos e conexões, equipes e eventos, perfis e acessos), pela fronteira comum e pelo catálogo da CLI. TUI-06 (mesa), TUI-07 (áudio e voz) e TUI-08 (configuração e recuperação) ficam fora porque dependem da mesa física, da voz e de identidade e recuperação.",
+      "criterio_saida": [
+        {
+          "id": "TELAS-ESPECIFICADAS",
+          "descricao": "TUI-01 a TUI-05 especificadas em docs/especificacoes/interfaces/tui/especificacao.md"
+        },
+        {
+          "id": "TELAS-IMPLEMENTADAS",
+          "descricao": "TUI-01 a TUI-05 implementadas pela fronteira comum e pelo catálogo da CLI"
+        },
+        {
+          "id": "PROVAS-DAS-TELAS",
+          "descricao": "Cada tela com testes de navegação, recusa, vazio distinto de falha e encerramento sobre fronteira simulada"
+        },
+        {
+          "id": "CI-TERMINAL",
+          "descricao": "CI verde em Windows e Linux com os testes das telas",
+          "exige": [
+            "ci"
+          ]
+        }
+      ],
+      "andamento": "proximo",
+      "entregas": [
+        "INTERFACE-TUI"
+      ]
     }
   ],
   "entregas": [
@@ -3193,7 +3223,8 @@
         "test/interfaces/cli-observacao-patch-e2e.test.js",
         "test/interfaces/cli-voz-piloto-e2e.test.js",
         "test/scripts/validar-leitura-m1.test.js",
-        "test/interfaces/cli-comissionamento-envio-e2e.test.js"
+        "test/interfaces/cli-comissionamento-envio-e2e.test.js",
+        "test/interfaces/tui-executavel-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -3613,6 +3644,28 @@
             {
               "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
               "cenario": "comissionar-voz mantém zero conexões quando o Jev escolhe outra intenção"
+            }
+          ]
+        },
+        {
+          "id": "ROTA-DO-TERMINAL-E-VALIDACAO-COMUM",
+          "secao": "docs/especificacoes/interfaces/cli/especificacao.md#compatibilidade-do-piloto",
+          "codigo": [
+            "src/interfaces/soundcraft.js",
+            "src/interfaces/cli-catalogo.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-executavel-e2e.test.js",
+              "cenario": "a ajuda da raiz do executável menciona o terminal administrativo"
+            },
+            {
+              "arquivo": "test/interfaces/cli-catalogo.test.js",
+              "cenario": "uma nova operação exposta gera ajuda e despacha parâmetros tipados pelo mesmo módulo"
+            },
+            {
+              "arquivo": "test/interfaces/cli-catalogo.test.js",
+              "cenario": "erros de uso e operações de outra interface ficam fora do executor"
             }
           ]
         }
@@ -9169,6 +9222,283 @@
       "pendencias_usuario": [
         "PU-01"
       ]
+    },
+    {
+      "id": "INTERFACE-TUI",
+      "titulo": "Terminal administrativo em Ink: início, pessoas e demais cadastros",
+      "area": "interfaces",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "depende_de": [
+        "INTERFACE-CLI",
+        "GESTAO-CADASTROS-CLI"
+      ],
+      "spec": [
+        "docs/especificacoes/interfaces/tui/especificacao.md",
+        "docs/especificacoes/interfaces/indice.md"
+      ],
+      "codigo": [
+        "src/aplicacao/composicao-terminal.js",
+        "src/aplicacao/validacao-parametros.js",
+        "src/interfaces/tui-entrada.js",
+        "src/interfaces/tui/aplicativo.js",
+        "src/interfaces/tui/componentes.js",
+        "src/interfaces/tui/contexto.js",
+        "src/interfaces/tui/desfechos.js",
+        "src/interfaces/tui/fronteira.js",
+        "src/interfaces/tui/inicio.js",
+        "src/interfaces/tui/navegacao.js",
+        "src/interfaces/tui/pessoas.js",
+        "src/interfaces/tui/equipamentos.js"
+      ],
+      "testes": [
+        "test/interfaces/tui.test.js",
+        "test/interfaces/tui-executavel-e2e.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "ENTRADA-E-TERMINAL",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#entrada-e-terminal",
+          "codigo": [
+            "src/interfaces/tui-entrada.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-executavel-e2e.test.js",
+              "cenario": "o executável recusa o terminal administrativo sem TTY com mensagem legível e código 1"
+            },
+            {
+              "arquivo": "test/interfaces/tui-executavel-e2e.test.js",
+              "cenario": "o executável mostra a ajuda do terminal e recusa argumentos com código 2"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "terminal pequeno mostra aviso, ignora ações e preserva o formulário ao voltar ao tamanho"
+            }
+          ]
+        },
+        {
+          "id": "CATALOGO-COMUM",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#composição-e-fronteiras",
+          "codigo": [
+            "src/aplicacao/composicao-terminal.js",
+            "src/interfaces/tui/fronteira.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "a fronteira usa o catálogo comum: a projeção é fechada e o efeito é visto pela CLI"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "a fronteira sem operador nega a escrita e não altera o cadastro"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "as telas só alcançam a aplicação pela porta recebida"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "o lint de fronteiras recusa tela que importa aplicação, integração, módulo nativo ou outro pacote"
+            }
+          ]
+        },
+        {
+          "id": "ESTADO-E-DESFECHOS",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#estado-pedidos-e-desfechos",
+          "codigo": [
+            "src/interfaces/tui/navegacao.js",
+            "src/interfaces/tui/desfechos.js",
+            "src/interfaces/tui/contexto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "a pilha de navegação abre, lembra a lista, volta com aviso e não sai da raiz"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "os desfechos separam vazio, ausência, recusa, conflito, falha e efeito desconhecido"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "resposta que chega depois de sair da tela é descartada"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "envio em andamento ignora novas teclas e não repete o pedido"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "dados com caracteres de controle não chegam ao terminal"
+            }
+          ]
+        },
+        {
+          "id": "ERROS-POR-CAMPO",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#validação-e-erros-por-campo",
+          "codigo": [
+            "src/aplicacao/validacao-parametros.js",
+            "src/interfaces/tui/componentes.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "a fachada devolve erros por campo sem autorizar nem executar"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "cadastro mostra no campo os erros devolvidos pela fronteira e envia os valores digitados"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "recusa do cadastro aparece no campo e preserva o que foi digitado"
+            }
+          ]
+        },
+        {
+          "id": "TUI-01",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#tui-01-início-e-diagnóstico",
+          "codigo": [
+            "src/interfaces/tui/inicio.js",
+            "src/interfaces/tui/aplicativo.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "início mostra estado desconhecido sem afirmar conexão e recusa áreas indisponíveis"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "início sem operador não oferece Pessoas e não chama cadastros de disponíveis"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "o terminal encerra com Ctrl+C no início e devolve o modo de entrada"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "o terminal encerra com q no início e devolve o modo de entrada"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "o terminal encerra com Esc no início e devolve o modo de entrada"
+            }
+          ]
+        },
+        {
+          "id": "TUI-02",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#tui-02-pessoas",
+          "codigo": [
+            "src/interfaces/tui/pessoas.js",
+            "src/interfaces/tui/componentes.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "navegação por setas, Tab, Enter e Esc leva da lista ao detalhe e volta ao início"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "lista vazia, falha e acesso negado têm mensagens diferentes"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "alteração envia o ID fixo com o novo nome e Esc descarta sem pedido"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "remover inativa a pessoa e a recusa da aplicação mantém o detalhe"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "a tecla i inclui inativas e a pessoa inativa pode ser reativada"
+            }
+          ]
+        },
+        {
+          "id": "TUI-03",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#tui-03-equipamentos-e-conexões",
+          "codigo": [
+            "src/interfaces/tui/equipamentos.js",
+            "src/interfaces/tui/componentes.js",
+            "src/interfaces/tui/desfechos.js",
+            "src/interfaces/tui/inicio.js",
+            "src/interfaces/tui/aplicativo.js",
+            "src/interfaces/tui/pessoas.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "equipamentos: lista, detalhe com portas e volta, sem escrita"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "ações sem operação no catálogo aparecem indisponíveis, explicam o motivo e não fazem pedido"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "equipamentos: lista vazia, falha e acesso negado têm mensagens diferentes"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "cadastro de equipamento escolhe a função de áudio, mostra erros por campo e envia os valores"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "recusa do cadastro de equipamento preserva o digitado e não repete o pedido"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "alteração do equipamento e da porta envia os identificadores fixos e Esc descarta"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "inativar e reativar equipamento, com recusa mantendo o detalhe"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "conexão da mesa: ausência permite cadastrar com revisão zero e falha não vira ausência"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "conexão da mesa: conflito de revisão e recusa preservam o digitado e voltar consulta de novo"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "equipamentos pela fronteira real: o efeito é visto pela CLI e a revisão antiga conflita"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "o terminal encerra com Ctrl+C na área de equipamentos e devolve o modo de entrada"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "TUI-01 e TUI-02 com porta simulada em ink-testing-library, equivalência com a CLI sobre JSON temporário e executável sem TTY; Windows, Node 24",
+          "ref": "test/interfaces/tui.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "TUI-03 com porta simulada em ink-testing-library e fronteira real sobre JSON temporário (equivalência com a CLI e conflito de revisão); Windows, Node 24",
+          "ref": "test/interfaces/tui.test.js"
+        }
+      ],
+      "limitacoes": [
+        "TUI-01 a TUI-03 estão implementadas; TUI-04 e TUI-05 faltam especificar e implementar",
+        "Operador local confiado pela configuração, sem autenticação nem ACL por operação ou campo na gestão",
+        "Recusas do domínio não informam o campo; opções de papéis e equipamentos da pessoa ficam fora",
+        "Sem verificação em cmd, PowerShell, Windows Terminal, acentos no console clássico, leitor de tela, Linux interativo ou Node 22",
+        "TUI-03 sem exclusão de equipamento, inclusão ou remoção de porta, conexões entre portas, vias e caminho: não há operação no catálogo comum; o cadastro aceita uma porta e as operações de equipamento não têm revisão"
+      ],
+      "criterio_promocao": "CI verde em Windows e Linux com os testes do terminal.",
+      "proximo_passo": "Rodar o CI e depois especificar TUI-04 na especificação da TUI.",
+      "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para iniciar o terminal administrativo."
     }
   ],
   "pendencias": [
