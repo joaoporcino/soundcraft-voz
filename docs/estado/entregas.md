@@ -64,7 +64,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [BANCO-LOCAL-ARQUIVO](#banco-local-arquivo) | Banco local SQLite em arquivo | ci | bloqueado |
-| [EVENTO-REVISAO-DURAVEL](#evento-revisao-duravel) | Revisão durável do agregado de evento | contrato | pausado |
+| [EVENTO-REVISAO-DURAVEL](#evento-revisao-duravel) | Revisão durável do agregado de evento | simulado | pausado |
 | [PERSIST-ACESSO](#persist-acesso) | Persistência de concessões em SQLite | ci | concluido |
 | [PERSIST-EQUIPAMENTOS](#persist-equipamentos) | Persistência de equipamentos e portas | ci | pausado |
 | [PERSIST-EQUIPES](#persist-equipes) | Persistência de equipes | ci | pausado |
@@ -79,7 +79,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [HARNESS-FILA](#harness-fila) | Fila sequencial de ações | ci | proximo |
 | [HARNESS-PREFLIGHT](#harness-preflight) | Preflight e resolução de referências de lote | ci | proximo |
 | [HARNESS-PROPOSTA-MUTE](#harness-proposta-mute) | Fluxo experimental de proposta de mute | ci | pausado |
-| [HARNESS-RETRATO](#harness-retrato) | Retrato parcial autorizado do evento | ci | proximo |
+| [HARNESS-RETRATO](#harness-retrato) | Retrato parcial autorizado do evento | simulado | proximo |
 | [HARNESS-SEMANTICA](#harness-semantica) | Validação semântica de lote e envelope | ci | proximo |
 | [JEV-CHOICE-ACOES](#jev-choice-acoes) | Loop de interpretação com Jev Choice | simulado | proximo |
 | [JEV-RETORNO-EXPERIMENTAL](#jev-retorno-experimental) | Ensaio de texto com Jev e retorno simulado | simulado | proximo |
@@ -735,16 +735,20 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### EVENTO-REVISAO-DURAVEL
 
 - **Título:** Revisão durável do agregado de evento
-- **Nível/andamento:** contrato / pausado
+- **Nível/andamento:** simulado / pausado
 - **Depende de:** PERSIST-EVENTOS
 - **Especificação:** [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md)
-- **Testes:** [test/integracoes/revisao-evento-sqlite.test.js](../../test/integracoes/revisao-evento-sqlite.test.js)
+- **Código:** [src/dominio/eventos/revisao-evento.js](../../src/dominio/eventos/revisao-evento.js)
+- **Testes:** [test/integracoes/revisao-evento-sqlite.test.js](../../test/integracoes/revisao-evento-sqlite.test.js), [test/harness/retrato-evento-persistido.test.js](../../test/harness/retrato-evento-persistido.test.js)
+- **Critérios rastreados:** [TOKEN-DURAVEL-DO-EVENTO](../especificacoes/dominio/eventos/evento.md#token-de-revis%C3%A3o-dur%C3%A1vel)
 - **Evidências:**
   - 2026-12-02 — teste_local: Schema v2 com tabela de revisão (encarnação e contador) mantida por triggers; testes em SQLite em memória e arquivos temporários. Código nos arquivos de PERSIST-EVENTOS e BANCO-LOCAL-ARQUIVO. (`test/integracoes/revisao-evento-sqlite.test.js`)
+  - 2026-12-22 — teste_local: Token textual do evento sobre SQLite v2 em arquivo temporário: integrado ao retrato, muda após alteração ou recriação do evento e bloqueia o despacho simulado (`test/harness/retrato-evento-persistido.test.js`)
 - **Limitações:**
   - Não cria transação com ACL ou mesa; restauração de backup e exclusão externa não cobertas
-  - O código reside em arquivos de PERSIST-EVENTOS e BANCO-LOCAL-ARQUIVO (um caminho de codigo só pertence a uma entrega); por isso o nível simulado não é registrado aqui apesar dos testes
-- **Próximo passo:** Usar a leitura conjunta de evento e revisão já implementada no SQLite v2 para integrar o token ao HARNESS-RETRATO
+  - Schema, triggers e leitura conjunta residem em arquivos de PERSIST-EVENTOS e BANCO-LOCAL-ARQUIVO; esta entrega registra apenas o token
+- **Critério de promoção:** CI verde em Windows e Linux no commit que contém o token, registrado como evidência ci
+- **Próximo passo:** Conferir o CI do commit e registrar a evidência
 
 ### PERSIST-ACESSO
 
@@ -912,18 +916,22 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### HARNESS-RETRATO
 
 - **Título:** Retrato parcial autorizado do evento
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** simulado / proximo
 - **Depende de:** PERSIST-EVENTOS, EVENTO-REVISAO-DURAVEL, ACL-CAMPOS
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
-- **Código:** [src/harness/retrato-evento.js](../../src/harness/retrato-evento.js)
-- **Testes:** [test/harness/retrato-evento.test.js](../../test/harness/retrato-evento.test.js)
+- **Código:** [src/harness/retrato-evento.js](../../src/harness/retrato-evento.js), [src/aplicacao/composicao-retrato-evento.js](../../src/aplicacao/composicao-retrato-evento.js)
+- **Testes:** [test/harness/retrato-evento.test.js](../../test/harness/retrato-evento.test.js), [test/harness/retrato-evento-persistido.test.js](../../test/harness/retrato-evento-persistido.test.js)
+- **Critérios rastreados:** [RETRATO-COM-REVISOES-PERSISTIDAS](../especificacoes/harness-interpretacao.md#revalida%C3%A7%C3%A3o-do-retrato-de-evento), [RECUSA-RETRATO-DESATUALIZADO](../especificacoes/harness-interpretacao.md#revalida%C3%A7%C3%A3o-do-retrato-de-evento), [POLITICA-DE-CONTEXTO-PU-03](../especificacoes/harness-interpretacao.md#pol%C3%ADtica-de-contexto-do-retrato)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Referência do evento com proveniência e revisões injetadas; participantes e equipamentos não saem
+  - 2026-12-22 — teste_local: Retrato com revisões persistidas do evento e da ACL em SQLite temporário: escopo autorizado, recusa após alteração ou revogação sem despacho simulado e projeção pela política da PU-03 (`test/harness/retrato-evento-persistido.test.js`)
 - **Limitações:**
-  - Sempre parcial, sem catálogo nem dados de mesa; revisões da fonte e da ACL são fixtures
-- **Critério de promoção:** Usar revisões reais de EVENTO-REVISAO-DURAVEL e da ACL e testar a projeção no escopo autorizado
-- **Próximo passo:** Ligar as revisões persistidas do evento e da ACL, verificar recusa após alteração e aplicar a política de contexto em simulação
+  - Sempre parcial, só a referência do evento, sem catálogo nem dados de mesa; nomes e IP são exercitados com atributos de fixture
+  - Nenhuma interface usa a composição; autorização de envio é função injetada, sem registro nem revogação persistidos, e nada é enviado ao Jev
+  - Evento e ACL não são lidos numa transação comum; a evidência de CI de 2026-11-29 não cobre as revisões persistidas nem a política
+- **Critério de promoção:** CI verde em Windows e Linux no commit que liga as revisões persistidas, registrado como evidência ci
+- **Próximo passo:** Conferir o CI do commit e registrar a evidência
 
 ### HARNESS-SEMANTICA
 

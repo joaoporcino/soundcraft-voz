@@ -16,7 +16,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | M1 | 31 | 25 | 5 | 0 | 24 | 1 | 0/6 |
 | M2 | 12 | 12 | 2 | 0 | 9 | 6 | 3/5 |
-| M3 | 11 | 10 | 0 | 0 | 2 | 0 | 0/5 |
+| M3 | 11 | 11 | 0 | 0 | 4 | 0 | 0/5 |
 | M4 | 2 | 0 | 0 | 0 | 0 | 0 | 0/4 |
 
 Implementada indica nível simulado ou superior. As colunas se sobrepõem. O aceite exige revisão das evidências de cada critério.
@@ -138,8 +138,8 @@ Texto livre é interpretado por um provedor LLM real configurado no harness e ex
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [PERSIST-EVENTOS](estado/entregas.md#persist-eventos) | Persistência de eventos e último evento selecionado | simulado | proximo |
-| [EVENTO-REVISAO-DURAVEL](estado/entregas.md#evento-revisao-duravel) | Revisão durável do agregado de evento | contrato | pausado |
-| [HARNESS-RETRATO](estado/entregas.md#harness-retrato) | Retrato parcial autorizado do evento | ci | proximo |
+| [EVENTO-REVISAO-DURAVEL](estado/entregas.md#evento-revisao-duravel) | Revisão durável do agregado de evento | simulado | pausado |
+| [HARNESS-RETRATO](estado/entregas.md#harness-retrato) | Retrato parcial autorizado do evento | simulado | proximo |
 | [LLM-PORTA](estado/entregas.md#llm-porta) | Porta comum de interpretação com provedores | ci | proximo |
 | [HARNESS-PREFLIGHT](estado/entregas.md#harness-preflight) | Preflight e resolução de referências de lote | ci | proximo |
 | [HARNESS-SEMANTICA](estado/entregas.md#harness-semantica) | Validação semântica de lote e envelope | ci | proximo |
