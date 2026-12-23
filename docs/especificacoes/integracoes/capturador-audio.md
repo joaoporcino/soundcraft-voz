@@ -2,7 +2,7 @@
 nome: "Interface de captura de áudio"
 resumo: "Contrato proposto de captura local multicanal e roteiro de validação USB."
 status: "em_construcao"
-ultima_alteracao: "2026-12-18"
+ultima_alteracao: "2026-12-23"
 links_referencia: ["../dominio/voz/entrada-audio.md", "../dominio/voz/canal-captura.md", "../dominio/voz/origem-voz.md", "../../referencias/Manual.pdf", "https://help.harmanpro.com/en_US/ui24r-multitrack-recording-with-a-daw", "https://help.harmanpro.com/ui-video-manual-series/how-to-set-up-the-ui24r-for-first-recording-with-a-daw-reaper-edition", "https://learn.microsoft.com/en-us/windows/win32/coreaudio/recovering-from-an-invalid-device-error"]
 ---
 ## Situação atual
@@ -30,11 +30,11 @@ O capturador entrega áudio ao processamento de voz; não identifica o falante, 
   ],
   "referencias_entidades": ["modelo.entrada_audio_sistema", "modelo.canal_captura", "modelo.origem_captura_voz"],
   "operacoes": [
-    {"nome": "listarEntradas", "descricao": "retorna entradas observadas, capacidades conhecidas ou erro/descoberta nao suportada; nao seleciona automaticamente dispositivo substituto"},
-    {"nome": "iniciarCaptura", "descricao": "recebe entrada, canais e requisitos de formato; valida disponibilidade, abre fluxo e retorna formato negociado e identificador de execucao ou erro; nao inicia parcialmente sem resultado explicito"},
-    {"nome": "encerrarCaptura", "descricao": "cancela fluxo e libera recursos; encerramento repetido da mesma execucao e seguro; dados posteriores sao descartados"}
+    {"nome": "listarEntradas", "descricao": "retorna entradas observadas com capacidades conhecidas ou falha de descoberta; nao seleciona dispositivo substituto"},
+    {"nome": "iniciarCaptura", "descricao": "recebe entrada, canais, formato, consumidor e sinal de cancelamento; valida antes de abrir e retorna capturando com execucao e formato, recusado, falha ou cancelado; nao inicia parcialmente"},
+    {"nome": "encerrarCaptura", "descricao": "libera o fluxo da execucao; repetir o encerramento da mesma execucao e seguro; dados posteriores sao descartados"}
   ],
-  "limitacoes": "Contrato proposto nao implementado; API, biblioteca, assinatura executavel, identidade persistente, parametros de desempenho e capacidades reais nao definidos. Celular e transporte remoto fora desta rodada."
+  "limitacoes": "A porta comum e o backend continuo sobre sounddevice estao exercitados somente com fontes simuladas, sem dispositivo real. Identidade persistente, politica de buffer, relogio, prazos e capacidades reais nao definidos. Celular e transporte remoto fora desta rodada."
 }
 ```
 
@@ -52,6 +52,60 @@ Uma entrada multicanal pode exigir abertura única com separação das vias, ou 
 Falha de abertura, formato não suportado, dispositivo ausente, permissão negada, sobrecarga detectada e desconexão produzem estado/erro observável, com causa quando conhecida. Interrupção invalida o fluxo e seu áudio parcial; resultados tardios da execução interrompida não podem originar comandos. Encerrar libera recursos e é idempotente; cancelamento não despacha áudio ou transcrição parciais. Não repetir comando de mesa ou transcrição anterior ao reconectar.
 
 Após interrupção ou reinício, redescobrir entrada, formato e vias; a configuração armazenada não prova que o dispositivo continua sendo o mesmo. Revalidar o caminho e a atribuição antes de aceitar comandos. Se identidade ou mapeamento não puderem ser comprovados, manter a origem indisponível e exigir correção no painel; não trocar para o dispositivo padrão. A retomada automática só é possível depois dessa revalidação; mecanismo e critérios concretos de identidade e atualidade permanecem pendentes. No Windows, WASAPI pode informar invalidação por remoção, reconfiguração ou indisponibilidade; isso não estabelece comportamento do driver ASIO. [Microsoft: recuperação de dispositivo](https://learn.microsoft.com/en-us/windows/win32/coreaudio/recovering-from-an-invalid-device-error).
+
+## Porta comum de captura
+
+`src/integracoes/captura-porta.js` cria um capturador sobre um backend injetado. A porta valida o pedido, separa as vias e controla o ciclo de vida. Ela não escolhe dispositivo, não converte nem reamostra, não grava áudio, não detecta fala e não associa via a pessoa. Cada instância mantém uma execução por vez; um segundo início enquanto a anterior abre, captura ou libera o fluxo é recusado. Várias entradas simultâneas usam instâncias distintas.
+
+### Pedido e validação
+
+| Campo | Regra |
+| --- | --- |
+| `entrada` | identificador textual não vazio obtido na descoberta |
+| `canais` | lista não vazia de vias inteiras de 1 a 64, sem repetição; a ordem é preservada |
+| `formato.taxa` | inteiro de 8000 a 192000 Hz |
+| `formato.representacao` | `int16` ou `float32`, little-endian, como entregues pelo backend |
+| `formato.quadrosPorBloco` | inteiro de 1 até um segundo de quadros na taxa pedida |
+
+`listarEntradas` responde `ok` com `identificador`, `nome`, `api`, `canais` (quantidade) e `taxas`; os quatro últimos são `null` quando desconhecidos. Lista vazia é resposta válida. Falhas: `descoberta_nao_suportada`, `descoberta_invalida`, `falha_descoberta` ou o motivo declarado pelo backend. Cada início refaz a descoberta.
+
+`iniciarCaptura` responde um destes estados:
+
+| Estado | Motivos |
+| --- | --- |
+| `recusado`, sem abrir fluxo | `consumidor_invalido`, `entrada_invalida`, `canais_invalidos`, `formato_invalido`, `captura_em_andamento`, `entrada_nao_encontrada`, `entrada_ambigua`, `canais_desconhecidos`, `canal_fora_da_faixa`, `formato_nao_suportado` |
+| `falha` | falha de descoberta, `formato_negociado_divergente`, `falha_abertura` ou motivo do backend |
+| `cancelado` | sinal abortado antes ou durante o início |
+| `capturando` | `execucao` e `formato` com taxa, representação, quadros, vias e `organizacao: separada` |
+
+Os quatro primeiros motivos da recusa e `captura_em_andamento` saem antes de consultar o backend. Quando a descoberta não informa as taxas, a abertura negocia. O formato negociado precisa repetir taxa, representação, quadros por bloco e quantidade de vias; divergência fecha o fluxo antes do primeiro dado.
+
+Os motivos aceitos do backend são `backend_indisponivel`, `dispositivo_ausente`, `permissao_negada`, `sobrecarga_de_captura`, `desconexao`, `captura_interrompida` e `falha_dispositivo_audio`. Texto bruto do driver não sai pela porta.
+
+### Entrega, interrupção e encerramento
+
+O backend implementa `listar` (opcional) e `abrir(pedido, {aoQuadros, aoFalha, sinal})`, que devolve `{formato, iniciar, fechar}` sem emitir dados antes de `iniciar`. `aoQuadros` recebe `sequencia`, `perda` e o PCM intercalado das vias pedidas, na ordem pedida. O consumidor `aoBloco` é síncrono e recebe, por via, `{execucao, sequencia, canal, dados}`, em cópia própria.
+
+A sequência começa em 1 e é contígua. Perda sinalizada, salto ou repetição (`descontinuidade_de_captura`), tamanho diferente do negociado (`bloco_de_captura_incompleto`), falha do backend ou do consumidor (`falha_consumidor`) deixam a execução `interrompida`, descartam o restante e fecham o fluxo uma vez. `aoEncerrar` avisa uma vez, com `execucao`, `estado` e `motivo`, somente para execução que chegou a capturar. Não há reconexão automática nem reenvio.
+
+`encerrarCaptura(execucao)` é seguro em repetição e não alcança execução posterior. Responde `encerrada`, `recusado` com `execucao_desconhecida` ou `falha` com `falha_ao_liberar`, que também deixa o capturador em `falhou`. Abortar o sinal encerra com motivo `cancelada`. Um cancelamento durante a abertura responde sem esperar o driver e fecha o fluxo que chegar depois. O ouvinte do sinal é removido em recusa, falha e encerramento. Não há prazo próprio para abrir ou fechar: quem chama limita o início pelo sinal.
+
+### Backend contínuo sobre sounddevice
+
+`src/integracoes/adapters/captura-continua-sounddevice.js` implementa o backend da porta com um processo de `scripts/captura-continua.py` por descoberta e por fluxo. O caminho do Python é injetado por quem compõe, com a mesma origem do trecho delimitado (`SOUNDCRAFT_PYTHON_CAPTURA` ou `SOUNDCRAFT_PYTHON`); o adapter não lê o ambiente para escolhê-lo. A opção `asio` habilita a biblioteca ASIO e vale para a descoberta e para a abertura, porque ela altera os índices enumerados.
+
+O identificador de entrada reúne índice, API e nome observados na descoberta. A abertura confere os três e responde `dispositivo_ausente` se algum mudou, sem escolher substituto. As taxas ficam desconhecidas na descoberta; a abertura negocia. No ASIO, somente as vias pedidas vão ao driver. Nas outras APIs, o processo abre todos os canais da entrada e extrai as posições pedidas.
+
+O processo recebe `--listar` ou `--abrir` com o pedido em JSON. A saída padrão transporta somente quadros binários: 1 byte de tipo, comprimento do conteúdo em 4 bytes (uint32 little-endian) e o conteúdo.
+
+| Tipo | Conteúdo |
+| --- | --- |
+| `J` | JSON UTF-8 de controle, com até 64 KiB: `{"tipo":"entradas","entradas":[...]}`, `{"tipo":"aberta","formato":{...}}` ou `{"tipo":"falha","motivo":"..."}` |
+| `B` | sequência (uint32 little-endian, a partir de 1), perda (1 byte, 0 ou 1) e o PCM little-endian intercalado das vias pedidas |
+
+Na abertura, o processo abre o dispositivo sem iniciá-lo, responde `aberta` e só inicia o fluxo ao ler a linha `iniciar` na entrada padrão. O fim da entrada padrão é o pedido de encerramento: o processo fecha o fluxo e termina. Se não terminar no prazo de encerramento (padrão de 2 s), o adapter o mata.
+
+O processo recusa pedido fora dos limites da porta com `formato_invalido` antes de abrir o dispositivo. Um bloco lido incompleto segue apenas com os quadros inteiros, e a porta o interrompe por `bloco_de_captura_incompleto`. Saída inesperada do processo, quadro truncado, tipo desconhecido, comprimento acima do negociado ou bloco antes do início resultam em `captura_interrompida`. Falha ao executar o Python resulta em `backend_indisponivel`. A saída de erro do processo é descartada. Cancelar o sinal durante a descoberta ou a abertura mata o processo.
 
 ## Captura multicanal simulada no M1
 

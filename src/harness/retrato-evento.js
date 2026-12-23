@@ -117,6 +117,8 @@ export async function montarRetratoEvento(entrada = {}) {
 
     return {
       valido: true,
+      // Fica fora de `contexto`: a revisão da ACL não faz parte da projeção.
+      revisoes: { fonte: revisaoDepois.fonte, acl: revisaoDepois.acl },
       contexto: criarRetratoContexto({
         retratoId, geradoEm, escopo,
         completude: 'parcial',
@@ -131,4 +133,71 @@ export async function montarRetratoEvento(entrada = {}) {
   } catch {
     return recusado('indisponivel');
   }
+}
+
+/** Confere, antes da etapa seguinte, se a autorização e as revisões do retrato continuam vigentes. */
+export async function revalidarRetratoEvento(entrada = {}) {
+  let eventoId, escopo, revisoes, autorizarConsulta, autorizarCampo, lerRevisoes;
+  try {
+    if (!objetoPlano(entrada)) return recusado('entrada_invalida');
+    ({ eventoId, escopo, revisoes, autorizarConsulta, autorizarCampo, lerRevisoes } =
+      Object.fromEntries(['eventoId', 'escopo', 'revisoes', 'autorizarConsulta', 'autorizarCampo', 'lerRevisoes']
+        .map(nome => [nome, valorProprio(entrada, nome)])));
+    revisoes = copiarJson(revisoes);
+    if (!texto(eventoId) || !texto(escopo) || !revisoesValidas(revisoes)
+        || typeof autorizarConsulta !== 'function' || typeof autorizarCampo !== 'function'
+        || typeof lerRevisoes !== 'function') return recusado('entrada_invalida');
+  } catch { return recusado('entrada_invalida'); }
+
+  try {
+    if (await autorizarConsulta(solicitacao(eventoId, escopo)) !== true
+        || await autorizarCampo({ ...solicitacao(eventoId, escopo), campo: 'id', acao: 'ler' }) !== true) {
+      return recusado('negado');
+    }
+    const atual = copiarJson(await lerRevisoes(solicitacao(eventoId, escopo)));
+    if (!revisoesValidas(atual)) return recusado('indisponivel');
+    if (atual.fonte !== revisoes.fonte || atual.acl !== revisoes.acl) return recusado('conflito');
+    return { valido: true };
+  } catch {
+    return recusado('indisponivel');
+  }
+}
+
+const ATRIBUTOS_COMPARTILHAVEIS = {
+  nome: () => true,
+  rotulo: tipo => tipo === 'modelo.canal',
+  ip: tipo => tipo === 'modelo.equipamento_mesa',
+};
+
+function projetarEntidade({ ref: { tipo, id, escopo }, fonte: { origem, revisao, observado_em }, atributos }) {
+  return {
+    ref: { tipo, id, escopo },
+    fonte: { origem, revisao, observado_em },
+    atributos: Object.fromEntries(Object.entries(atributos).filter(([nome, valor]) =>
+      Object.hasOwn(ATRIBUTOS_COMPARTILHAVEIS, nome) && ATRIBUTOS_COMPARTILHAVEIS[nome](tipo) && texto(valor))),
+    relacoes: [],
+  };
+}
+
+/** Aplica a política de compartilhamento ao retrato; não chama provedor nem envia dados. */
+export async function projetarContextoParaEnvio({ contexto, pedidoId, autorizarEnvio } = {}) {
+  let projecao;
+  try {
+    const copia = copiarJson(contexto);
+    if (!texto(pedidoId) || typeof autorizarEnvio !== 'function' || copia?.versao !== 'harness.v1') {
+      return recusado('entrada_invalida');
+    }
+    projecao = criarRetratoContexto({
+      retratoId: copia.retrato_id, geradoEm: copia.gerado_em, escopo: copia.escopo,
+      completude: copia.completude, entidades: copia.entidades.map(projetarEntidade),
+    });
+  } catch { return recusado('entrada_invalida'); }
+
+  try {
+    const pedido = { pedidoId, retratoId: projecao.retrato_id, escopo: projecao.escopo };
+    if (await autorizarEnvio(pedido) !== true) return recusado('negado');
+  } catch {
+    return recusado('indisponivel');
+  }
+  return { valido: true, contexto: projecao };
 }
