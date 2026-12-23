@@ -2,7 +2,7 @@
 nome: "Entregas"
 resumo: "Todas as entregas com nível, evidências, limitações e próximos passos, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-20"
+ultima_alteracao: "2026-12-22"
 links_referencia: ["estado.json","README.md","../plano-de-execucao.md"]
 ---
 
@@ -118,6 +118,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [INTERFACE-DISPATCH](#interface-dispatch) | Despachante de operações das interfaces | ci | pausado |
 | [INTERFACE-WEB](#interface-web) | Interface web de operação | proposto | pausado |
 | [PILOTO-CONFIG](#piloto-config) | Configuração do piloto em arquivo | ci | proximo |
+| [PILOTO-ENSAIO-VISITA](#piloto-ensaio-visita) | Ensaio offline da visita de leitura e comissionamento | simulado | em_andamento |
 
 ### Área instalacao
 
@@ -1455,6 +1456,24 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-11 — ci: No commit c5e0ed8 da main, validar-config com arquivo fictício e as sessões de controle sobre WebSocket local passaram em Windows e Linux. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249))
 - **Critério de promoção:** Confirmar a configuração efetiva, validar o arquivo com os dados do piloto e conferir os vínculos nos testes autorizados (PU-21).
 - **Próximo passo:** Obter o caminho do JSON com os dois músicos cadastrados, projetar os campos do piloto e validar offline canal, AUX, fontes autorizadas e teto (PU-21).
+
+### PILOTO-ENSAIO-VISITA
+
+- **Título:** Ensaio offline da visita de leitura e comissionamento
+- **Nível/andamento:** simulado / em_andamento
+- **Depende de:** INTERFACE-CLI, APP-COMPOSICAO, MESA-UI-WS-SIMULADA
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
+- **Código:** [scripts/ensaiar-visita-m1.js](../../scripts/ensaiar-visita-m1.js)
+- **Testes:** [test/scripts/ensaiar-visita-m1.test.js](../../test/scripts/ensaiar-visita-m1.test.js)
+- **Critérios rastreados:** [ENSAIO-VISITA-LOOPBACK](../especificacoes/aplicacao/piloto-voz-retorno.md#ensaio-offline-da-visita-de-leitura-e-comissionamento)
+- **Evidências:**
+  - 2026-12-22 — teste_local: Em loopback, com e sem eco ao emissor, o roteiro cadastrou a conexão, validou as três fases de leitura sem escrita, mediu o eco com restauração e executou o T5 no canal 20/AUX 10. Com eco, o T5 foi comprovado e o envio voltou a 0. Sem eco, o T5 terminou inconclusivo após uma única escrita de 0,01 e exigiu restauração manual. Argumentos inválidos, opção de endereço e pasta existente foram recusados antes de abrir o simulador. (`test/scripts/ensaiar-visita-m1.test.js`)
+- **Limitações:**
+  - Usa o simulador por estado com identidade ui24 sobrescrita sobre o estado base do mixer em software, sem o traço real da Ui24R.
+  - A queda é emulada com o fechamento do servidor, sem perda de rede com a conexão aberta.
+  - T6 e T10 ficam fora do ensaio porque controlar-retorno recusa a escrita sem fonte de capacidade aprovada.
+- **Critério de promoção:** Registrar a execução verde do CI Windows/Linux desta revisão e usar o roteiro na visita autorizada, comparando cada etapa com o resultado físico (PU-01, PU-19). Descartar se a visita adotar outra sequência.
+- **Próximo passo:** Na visita autorizada, seguir o roteiro de campo: leitura em três fases, verificação de eco ao emissor e T5. Sem eco, não executar o T5 nem a prova de voz até a decisão da PU-27 (PU-01, PU-19, PU-27).
 
 ### CADASTRO-INSTALACAO-JSON
 
