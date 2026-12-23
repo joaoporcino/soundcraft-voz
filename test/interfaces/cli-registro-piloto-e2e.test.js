@@ -33,11 +33,11 @@ function preparar(t) {
   const base = criarBancoJsonTeste(banco);
   for (const id of ["ana", "bia"]) base.pessoas.cadastrarPessoa({ id, nome: id });
   semearPerfisIniciais({ banco: base, contexto: "ev-1", envios: [], canais: [] });
-  base.eventos.criarEvento({ id: "ev-1", participantes: [
+  base.eventos.criarEvento({ id: "ev-1", nome: "Evento ev-1", participantes: [
     { id: "p-ana", evento: "ev-1", pessoa: "ana", papeis: ["administrador"] },
     { id: "p-bia", evento: "ev-1", pessoa: "bia", papeis: ["dirigente"] },
   ] });
-  base.eventos.criarEvento({ id: "ev-2" });
+  base.eventos.criarEvento({ id: "ev-2", nome: "Evento ev-2" });
   base.eventos.registrarUltimoEvento("ev-1");
   // Mesmo com uma concessão cadastrada por engano para outro papel, a CLI exige administrador.
   base.acesso.conceder({ ...regra, papel: "dirigente" });

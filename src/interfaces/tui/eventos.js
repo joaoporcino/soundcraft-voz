@@ -6,7 +6,6 @@ import { limpar } from "./desfechos.js";
 
 /** Partes de EVT-01 a EVT-05 ainda sem operação no catálogo comum. */
 const SEM_EVENTO = [
-  indisponivel("evento-alterar", "Alterar evento"),
   indisponivel("evento-equipe", "Associar equipe"),
   indisponivel("evento-estado", "Estado do evento"),
 ];
@@ -32,7 +31,7 @@ function Lista(props) {
     ...props, titulo: "EVENTOS", consulta: "evento_listar", colecao: "eventos",
     vazio: "Nenhum evento cadastrado.",
     criacao: { operacao: "evento_criar", rotulo: "+ Cadastrar evento", tela: "evento-cadastro" },
-    item: (id) => ({ chave: `v:${id}`, rotulo: id, tela: "evento", params: { id } }),
+    item: ({ id, nome }) => ({ chave: `v:${id}`, rotulo: nome ? `${nome} (${id})` : id, tela: "evento", params: { id } }),
   });
 }
 
@@ -44,8 +43,8 @@ const consultar = (props, titulo, montar) => h(DetalheAcoes, {
 
 function Detalhe(props) {
   const { id } = props.params;
-  return consultar(props, "EVENTO", ({ participantes, usosEquipamento }) => ({
-    linhas: [`Identificador: ${id}`, `Participantes: ${participantes.length}`,
+  return consultar(props, "EVENTO", ({ nome, participantes, usosEquipamento }) => ({
+    linhas: [`Identificador: ${id}`, `Nome: ${nome ?? "não informado"}`, `Participantes: ${participantes.length}`,
       `Equipamentos atribuídos: ${usosEquipamento.length}`, ETAPA_ATIVA],
     itens: [
       { chave: "participantes", rotulo: "Participantes e papéis", tela: "evento-participantes", params: { id } },
@@ -53,6 +52,8 @@ function Detalhe(props) {
       { chave: "etapas", rotulo: "Etapas", tela: "etapas", params: { evento: id } },
       { chave: "selecionar", rotulo: "Selecionar como evento atual", operacao: "evento_selecionar",
         parametros: { id }, aviso: "Evento selecionado.", permanece: true },
+      { chave: "alterar", rotulo: "Alterar nome", operacao: "evento_atualizar", tela: "evento-alteracao",
+        params: { id, nome } },
       { chave: "excluir", rotulo: "Excluir evento", operacao: "evento_excluir", parametros: { id },
         aviso: "Evento excluído." },
       ...SEM_EVENTO,
@@ -63,8 +64,8 @@ function Detalhe(props) {
 function Atual(props) {
   return h(DetalheAcoes, {
     ...props, titulo: "EVENTO ATUAL", consulta: "evento_atual",
-    montar: ({ evento: { id, participantes, usosEquipamento } }) => ({
-      linhas: [`Identificador: ${id}`, `Participantes: ${participantes.length}`,
+    montar: ({ evento: { id, nome, participantes, usosEquipamento } }) => ({
+      linhas: [`Identificador: ${id}`, `Nome: ${nome ?? "não informado"}`, `Participantes: ${participantes.length}`,
         `Equipamentos atribuídos: ${usosEquipamento.length}`, ETAPA_ATIVA],
       itens: [{ chave: "abrir", rotulo: "Abrir evento", tela: "evento", params: { id } }],
     }),
@@ -183,6 +184,12 @@ const Cadastro = (props) => formulario(props, "CADASTRAR EVENTO", "evento_criar"
   rotulos: { pessoa: "Participante inicial (opcional)", papel: "Papel no evento (opcional)" },
 });
 
+function Alteracao(props) {
+  const { id, nome } = props.params;
+  return formulario(props, "ALTERAR EVENTO", "evento_atualizar", "Evento alterado.",
+    { fixos: { id }, iniciais: { nome: limpar(nome ?? "") } });
+}
+
 const InclusaoParticipante = (props) => formulario(props, "ADICIONAR PARTICIPANTE", "evento_adicionar_participante",
   "Participante adicionado.", { fixos: { id: props.params.id }, rotulos: { id: "Evento" } });
 
@@ -204,7 +211,7 @@ function AlteracaoEtapa(props) {
 /** TUI-04: eventos, participantes, equipamentos atribuídos, etapas e evento atual. */
 export const TELAS_EVENTOS = Object.freeze({
   equipes: Areas, eventos: Lista, evento: Detalhe, "evento-atual": Atual,
-  "evento-cadastro": Cadastro, "evento-participantes": Participantes, "evento-participante": Participante,
+  "evento-cadastro": Cadastro, "evento-alteracao": Alteracao, "evento-participantes": Participantes, "evento-participante": Participante,
   "evento-participante-inclusao": InclusaoParticipante, "evento-usos": Usos, "evento-uso": Uso,
   "evento-uso-inclusao": InclusaoUso, etapas: Etapas, etapa: Etapa, "etapa-cadastro": CadastroEtapa,
   "etapa-alteracao": AlteracaoEtapa,

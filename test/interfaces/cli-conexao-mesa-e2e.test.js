@@ -28,7 +28,8 @@ async function preparar(t, legado = false) {
       portas: [{ codigo: "AUX3", nome: "AUX3", funcaoAudio: "saida" }],
     });
     banco.eventos.criarEvento({
-      id: evento, usosEquipamento: [{ id: "uso", evento, equipamento: alvo }],
+      // Só o banco JSON grava o nome do evento.
+      id: evento, ...(banco.eventos.atualizarEvento ? { nome: `Evento ${evento}` } : {}), usosEquipamento: [{ id: "uso", evento, equipamento: alvo }],
     });
     banco.acesso.conceder(regra);
     // Equivale ao esquema anterior da reconstrução, com o cadastro e a ACL já preenchidos.

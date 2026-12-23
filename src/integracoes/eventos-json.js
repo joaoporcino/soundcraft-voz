@@ -1,3 +1,4 @@
+import { exigirNomeEventoUnico } from "../dominio/eventos/nome-evento.js";
 import { criarParticipanteEvento } from "../dominio/eventos/participante-evento.js";
 import { substituirUsosEquipamentoEvento } from "../dominio/eventos/uso-equipamento-evento.js";
 import { validarId } from "../dominio/eventos/validacao.js";
@@ -6,7 +7,9 @@ import { acrescentar, buscar, catalogoEquipamentos, exigir, exigirAtivo, increme
 const recusar = (motivo) => ({ estado: "recusado", motivo });
 const texto = (valor) => typeof valor === "string" && valor.trim() !== "" && valor.trim() === valor;
 
-function publico({ id, participantes, usosEquipamento }) { return { id, participantes, usosEquipamento }; }
+function publico({ id, nome, participantes, usosEquipamento }) {
+  return { id, ...(nome === undefined ? {} : { nome }), participantes, usosEquipamento };
+}
 
 function participanteNovo(banco, evento, { id, pessoa, papeis = [], retornoDigital }) {
   const participante = criarParticipanteEvento({ id, evento, pessoa, papeis });
@@ -47,10 +50,11 @@ export function criarEventosJson(ler, alterar) {
   }
 
   const eventos = {
-    criarEvento: ({ id, participantes = [], usosEquipamento = [] }) => alterar((banco, documento) => {
+    criarEvento: ({ id, nome, participantes = [], usosEquipamento = [] }) => alterar((banco, documento) => {
       validarId(id, "id do evento");
       const encarnacao = incrementar(banco.ultimaEncarnacao);
-      const evento = { id, participantes: [], usosEquipamento: [], etapas: [], revisao: { encarnacao, contador: 0 } };
+      const evento = { id, nome: exigirNomeEventoUnico(nome, banco.eventos.filter((item) => item.id !== id)),
+        participantes: [], usosEquipamento: [], etapas: [], revisao: { encarnacao, contador: 0 } };
       for (const dados of participantes) acrescentar(evento.participantes, participanteNovo(banco, id, dados));
       for (const dados of usosEquipamento) acrescentar(evento.usosEquipamento, usoNovo(banco, documento, evento, dados));
       acrescentar(banco.eventos, evento);
@@ -65,7 +69,11 @@ export function criarEventosJson(ler, alterar) {
       const evento = buscar(banco.eventos, id);
       return evento && { evento: publico(evento), revisao: evento.revisao };
     }),
-    listarEventos: () => ler((banco) => banco.eventos.map(({ id }) => id).sort()),
+    listarEventos: () => ler((banco) => [...banco.eventos].sort((a, b) => a.id < b.id ? -1 : Number(a.id > b.id))
+      .map(({ id, nome }) => ({ id, ...(nome === undefined ? {} : { nome }) }))),
+    atualizarEvento: (id, { nome }) => editar(id, (evento, banco) => {
+      evento.nome = exigirNomeEventoUnico(nome, banco.eventos.filter((item) => item.id !== id));
+    }),
     adicionarParticipante: (id, dados) => editar(id, (evento, banco) => {
       acrescentar(evento.participantes, participanteNovo(banco, id, dados));
     }),

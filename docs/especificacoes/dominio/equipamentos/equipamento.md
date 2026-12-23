@@ -7,7 +7,7 @@ links_referencia: ["https://github.com/joaoporcino/soundcraft-voz/blob/sistema-a
 ---
 ## Situação atual
 
-- Entregas: PERSIST-EQUIPAMENTOS, DOMINIO-EQUIPAMENTOS
+- Entregas: PERSIST-EQUIPAMENTOS, DOMINIO-EQUIPAMENTOS, GESTAO-CADASTROS-CLI, INTERFACE-TUI
 
 # Equipamento
 

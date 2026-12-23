@@ -7,7 +7,7 @@ links_referencia: ["../pessoas/equipe.md", "../pessoas/papel.md", "../mesa/equip
 ---
 ## Situação atual
 
-- Entregas: DOMINIO-EVENTOS, PERSIST-EVENTOS, EVENTO-REVISAO-DURAVEL
+- Entregas: DOMINIO-EVENTOS, PERSIST-EVENTOS, EVENTO-REVISAO-DURAVEL, CADASTRO-INSTALACAO-JSON, GESTAO-CADASTROS-CLI, INTERFACE-TUI
 
 # Evento
 

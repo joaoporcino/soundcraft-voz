@@ -5,7 +5,7 @@ const PERSISTIDOS = new Set(["pessoa_cadastrada", "pessoa_atualizada", "pessoa_i
   "equipamento_cadastrado", "equipamento_atualizado", "porta_atualizada", "equipamento_inativado",
   "equipamento_reativado", "conexao_salva", "equipe_criada", "equipe_atualizada", "integrante_adicionado",
   "integrante_removido", "equipe_excluida", "evento_criado", "participante_adicionado", "participante_removido",
-  "equipamento_adicionado", "equipamento_removido", "evento_selecionado", "evento_excluido",
+  "equipamento_adicionado", "equipamento_removido", "evento_selecionado", "evento_excluido", "evento_atualizado",
   "papel_cadastrado", "papel_atualizado", "papel_excluido", "papel_associado", "papel_removido",
   // Etapas e ACL: repetir o que já vale responde `inalterada`.
   "alterada", "inalterada"]);

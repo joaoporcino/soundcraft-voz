@@ -4,6 +4,9 @@ import { FormularioOperacao, indisponivel, ListaCadastro, Menu, mover, passoDeFo
 import { useConsulta, useMutacao, useOperacoes } from "./contexto.js";
 import { classificar, limpar } from "./desfechos.js";
 
+const DESCRITIVOS = [["cor", "Cor"], ["conexao", "Conexão"], ["modelo", "Modelo"], ["fabricante", "Fabricante"]];
+const descritivos = (equipamento) => DESCRITIVOS.filter(([campo]) => equipamento[campo] !== undefined);
+
 /** Ações de EQ-04 a EQ-07 ainda sem operação: aparecem, explicam o motivo e não fazem pedido. */
 const SEM_PORTAS = [indisponivel("porta-incluir", "Adicionar porta"), indisponivel("porta-remover", "Remover porta")];
 const SEM_RELACOES = [
@@ -39,8 +42,8 @@ function Detalhe({ ativo, linhas, params, aviso, abrir, voltar }) {
   const lido = desfecho?.tipo === "dados" ? resposta.equipamento : undefined;
   const itens = lido ? [
     ...[
-      { chave: "alterar", rotulo: "Alterar nome e tipo", operacao: "equipamento_atualizar",
-        tela: "equipamento-alteracao", params: { equipamento: { ...equipamento, nome: lido.nome, tipo: lido.tipo } } },
+      { chave: "alterar", rotulo: "Alterar dados", operacao: "equipamento_atualizar",
+        tela: "equipamento-alteracao", params: { equipamento: { ...equipamento, ...lido } } },
       ...lido.portas.map((porta) => ({
         chave: `porta:${porta.codigo}`, rotulo: `Alterar porta ${porta.codigo}`, operacao: "equipamento_atualizar_porta",
         tela: "equipamento-porta", params: { equipamento, porta },
@@ -84,6 +87,7 @@ function Detalhe({ ativo, linhas, params, aviso, abrir, voltar }) {
       h(Text, null, `Identificador: ${limpar(lido.id)}`),
       h(Text, null, `Nome: ${limpar(lido.nome)}`),
       h(Text, null, `Tipo: ${limpar(lido.tipo)}`),
+      descritivos(lido).map(([campo, rotulo]) => h(Text, { key: campo }, `${rotulo}: ${limpar(lido[campo])}`)),
       h(Text, null, `Situação: ${equipamento.ativo ? "ativo" : "inativo"}`),
       lido.portas.map((porta) => h(Text, { key: porta.codigo },
         `Porta ${limpar(porta.codigo)}: ${limpar(porta.nome)} (${limpar(porta.funcaoAudio)})`))) : null,
@@ -106,7 +110,8 @@ function Alteracao({ ativo, params, voltar }) {
   return h(FormularioOperacao, {
     titulo: "ALTERAR EQUIPAMENTO", id: "equipamento_atualizar", ativo,
     fixos: { id: equipamento.id },
-    iniciais: { nome: limpar(equipamento.nome), tipo: limpar(equipamento.tipo) },
+    iniciais: { nome: limpar(equipamento.nome), tipo: limpar(equipamento.tipo),
+      ...Object.fromEntries(descritivos(equipamento).map(([campo]) => [campo, limpar(equipamento[campo])])) },
     concluir: () => voltar({ aviso: "Equipamento alterado." }),
     cancelar: () => voltar(),
   });

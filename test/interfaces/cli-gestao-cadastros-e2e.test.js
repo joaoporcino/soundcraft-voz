@@ -68,7 +68,7 @@ test('gestão de evento: criar com participante, selecionar, consultar e excluir
   const c = preparar(t);
   await c.cli('papel', 'cadastrar', '--id', 'baixo', '--codigo', 'bx', '--nome', 'Baixo');
   await c.cli('pessoa', 'cadastrar', '--id', 'ana', '--nome', 'Ana');
-  let r = await c.cli('evento', 'criar', '--id', 'culto-1', '--pessoa', 'ana', '--papel', 'baixo');
+  let r = await c.cli('evento', 'criar', '--id', 'culto-1', '--nome', 'Evento culto-1', '--pessoa', 'ana', '--papel', 'baixo');
   assert.equal(r.resultado.estado, 'evento_criado');
   assert.equal((await c.cli('evento', 'selecionar', '--id', 'culto-1')).codigo, 0);
   assert.equal(c.banco.eventos.consultarUltimoEvento(), 'culto-1');
@@ -97,7 +97,7 @@ test('duplicidade, referência inexistente e consulta ausente são recusadas sem
   assert.deepEqual([r.codigo, r.resultado.estado], [1, 'recusado']);
   r = await c.cli('pessoa', 'consultar', '--id', 'ninguem');
   assert.deepEqual([r.codigo, r.resultado], [1, { estado: 'nao_encontrado' }]);
-  r = await c.cli('evento', 'criar', '--id', 'ev', '--pessoa', 'fantasma');
+  r = await c.cli('evento', 'criar', '--id', 'ev', '--nome', 'Evento ev', '--pessoa', 'fantasma');
   assert.equal(r.resultado.estado, 'recusado');
   assert.equal(c.banco.eventos.consultarEvento('ev'), undefined);
 });
@@ -153,7 +153,7 @@ test('evento completo: vários participantes e usos de equipamento, com recusas'
   await c.cli('pessoa', 'cadastrar', '--id', 'ana', '--nome', 'Ana');
   await c.cli('pessoa', 'cadastrar', '--id', 'bia', '--nome', 'Bia');
   await c.cli('equipamento', 'cadastrar', '--id', 'mic1', '--tipo', 'entrada', '--nome', 'Mic', '--porta', 'p1', '--funcao-audio', 'entrada');
-  await c.cli('evento', 'criar', '--id', 'ev');
+  await c.cli('evento', 'criar', '--id', 'ev', '--nome', 'Evento ev');
   assert.equal((await c.cli('evento', 'adicionar-participante', '--id', 'ev', '--pessoa', 'ana', '--papel', 'baixo',
     '--retorno-digital', '8')).codigo, 0);
   assert.equal((await c.cli('evento', 'adicionar-participante', '--id', 'ev', '--pessoa', 'bia')).codigo, 0);
@@ -175,7 +175,7 @@ test('evento completo: vários participantes e usos de equipamento, com recusas'
     [[undefined, 'ev-ana'], [10, 'ev-ana'], [20, 'ev-bia']]);
   r = await c.cli('evento', 'remover-equipamento', '--id', 'ev', '--equipamento', 'mic1', '--canal', '10');
   assert.deepEqual(r.resultado.evento.usosEquipamento.map(({ canal }) => canal), [undefined, 20]);
-  assert.deepEqual((await c.cli('evento', 'listar')).resultado.eventos, ['ev']);
+  assert.deepEqual((await c.cli('evento', 'listar')).resultado.eventos, [{ id: 'ev', nome: 'Evento ev' }]);
 });
 
 test('inativar pessoa e equipamento: saem das listas e de novos vínculos, mantêm os eventos existentes (PU-22)', async (t) => {
@@ -185,7 +185,7 @@ test('inativar pessoa e equipamento: saem das listas e de novos vínculos, mant�
   for (const id of ['mic1', 'mic2']) await c.cli('equipamento', 'cadastrar', '--id', id, '--tipo', 'entrada', '--nome', id, '--porta', 'p', '--funcao-audio', 'entrada');
   await c.cli('equipe', 'criar', '--id', 'lv', '--codigo', 'LV', '--nome', 'Louvor');
   await c.cli('equipe', 'adicionar-integrante', '--id', 'lv', '--pessoa', 'ana');
-  await c.cli('evento', 'criar', '--id', 'ev');
+  await c.cli('evento', 'criar', '--id', 'ev', '--nome', 'Evento ev');
   await c.cli('evento', 'adicionar-participante', '--id', 'ev', '--pessoa', 'ana');
   await c.cli('evento', 'adicionar-equipamento', '--id', 'ev', '--equipamento', 'mic1', '--pessoa', 'ana');
 
@@ -209,7 +209,7 @@ test('inativar pessoa e equipamento: saem das listas e de novos vínculos, mant�
 
   // não é oferecida em novos eventos, equipes e associações
   assert.equal((await c.cli('evento', 'adicionar-participante', '--id', 'ev', '--pessoa', 'ana')).resultado.estado, 'recusado');
-  assert.equal((await c.cli('evento', 'criar', '--id', 'ev2', '--pessoa', 'ana')).resultado.estado, 'recusado');
+  assert.equal((await c.cli('evento', 'criar', '--id', 'ev2', '--nome', 'Evento ev2', '--pessoa', 'ana')).resultado.estado, 'recusado');
   assert.equal((await c.cli('equipe', 'adicionar-integrante', '--id', 'lv', '--pessoa', 'ana')).resultado.estado, 'recusado');
   assert.equal((await c.cli('evento', 'adicionar-equipamento', '--id', 'ev', '--equipamento', 'mic1')).resultado.estado, 'recusado');
   assert.equal((await c.cli('pessoa', 'associar-equipamento', '--id', 'bia', '--equipamento', 'mic1')).resultado.estado, 'recusado');
@@ -220,4 +220,27 @@ test('inativar pessoa e equipamento: saem das listas e de novos vínculos, mant�
   assert.equal((await c.cli('evento', 'adicionar-participante', '--id', 'ev', '--pessoa', 'ana')).codigo, 0);
   assert.equal((await c.cli('pessoa', 'inativar', '--id', 'ninguem')).resultado.estado, 'recusado');
   assert.deepEqual(c.banco.eventos.papeisDaPessoaNoEvento('ev', 'ana'), []);
+});
+
+test('nome do evento e atributos do equipamento: cadastrar, atualizar, exibir e recusar pela CLI', async (t) => {
+  const c = preparar(t);
+  await c.cli('equipamento', 'cadastrar', '--id', 'mic', '--tipo', 'microfone', '--nome', 'Voz', '--porta', 'p',
+    '--funcao-audio', 'saida', '--cor', 'azul', '--conexao', 'sem_fio', '--modelo', 'SM58', '--fabricante', 'Shure');
+  let r = await c.cli('equipamento', 'atualizar', '--id', 'mic', '--cor', 'preto', '--conexao', 'com_fio');
+  assert.equal(r.resultado.estado, 'equipamento_atualizado');
+  c.reabrir();
+  const { cor, conexao, modelo, fabricante } = (await c.cli('equipamento', 'consultar', '--id', 'mic')).resultado.equipamento;
+  assert.deepEqual([cor, conexao, modelo, fabricante], ['preto', 'com_fio', 'SM58', 'Shure']);
+  assert.equal((await c.cli('equipamento', 'atualizar', '--id', 'mic', '--conexao', 'radio')).codigo, 2);
+
+  assert.equal((await c.cli('evento', 'criar', '--id', 'sem-nome')).codigo, 2);
+  assert.equal((await c.cli('evento', 'criar', '--id', 'natal', '--nome', 'Cantata de Natal')).codigo, 0);
+  r = await c.cli('evento', 'criar', '--id', 'natal-2', '--nome', 'cantata de natal');
+  assert.deepEqual([r.codigo, r.resultado], [1, { estado: 'recusado', motivo: 'nome_duplicado' }]);
+  r = await c.cli('evento', 'atualizar', '--id', 'natal', '--nome', 'Cantata 2026');
+  assert.deepEqual([r.resultado.estado, r.resultado.evento.nome], ['evento_atualizado', 'Cantata 2026']);
+  assert.equal((await c.cli('evento', 'atualizar', '--id', 'fantasma', '--nome', 'Outro')).resultado.estado, 'recusado');
+  c.reabrir();
+  assert.equal((await c.cli('evento', 'consultar', '--id', 'natal')).resultado.evento.nome, 'Cantata 2026');
+  assert.deepEqual((await c.cli('evento', 'listar')).resultado.eventos, [{ id: 'natal', nome: 'Cantata 2026' }]);
 });
