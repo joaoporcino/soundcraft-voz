@@ -18,9 +18,9 @@ import { transcreverAudioLocal } from "../aplicacao/composicao-transcricao-local
 import {
   contextoOperadorPiloto, criarCatalogoOperacoesPiloto, OBSERVAR_MESA_PILOTO,
 } from "../aplicacao/catalogo-operacoes-piloto.js";
-import { criarOperacoesComuns } from "../aplicacao/composicao-terminal.js";
-import { criarComposicaoRegistroPiloto } from "../aplicacao/composicao-registro-piloto.js";
-import { criarComposicaoOperacoesMesa } from "../aplicacao/composicao-operacoes-mesa.js";
+import {
+  criarComposicaoTerminal, criarOperacoesComuns, criarRegistroDoAmbiente,
+} from "../aplicacao/composicao-terminal.js";
 
 const WORKER_PATH = fileURLToPath(new URL("./cli-leitura-worker.js", import.meta.url));
 const PRAZO_DESCONEXAO_MS = 500;
@@ -298,9 +298,9 @@ export async function executarCli(argv, {
   whisper,
   vozPiloto,
   criarSessaoControle,
-  registro = ambiente.SOUNDCRAFT_REGISTRO ? criarComposicaoRegistroPiloto({
-    caminho: ambiente.SOUNDCRAFT_REGISTRO, banco: cadastros, operador: operacoesMesa?.operador ?? operadorLocal,
-  }) : undefined,
+  registro = criarRegistroDoAmbiente({
+    ambiente, banco: cadastros, operador: operacoesMesa?.operador ?? operadorLocal,
+  }),
   fachada = fachadaPiloto,
   entrada = fachada === fachadaPiloto ? cli : criarCliCatalogo(fachada.listar("cli"), { programa: "soundcraft" }),
   sinalAbortar,
@@ -327,15 +327,11 @@ export async function iniciarCli(argv, { nomePublico = false, criarSessaoControl
   process.once("SIGTERM", abortarPorSinal);
   let saidaAposPublicar = false;
   try {
-    const instalacao = criarComposicaoInstalacao({ caminhoPadrao: process.env.SOUNDCRAFT_BANCO || undefined });
-    const banco = instalacao.banco;
-    const operador = process.env.SOUNDCRAFT_OPERADOR;
+    const { instalacao, cadastros, operacoesMesa, operador } = criarComposicaoTerminal({ ambiente: process.env });
     const codigo = await executarCli(argv, {
       instalacao,
-      cadastros: banco,
-      operacoesMesa: operador?.trim()
-        ? criarComposicaoOperacoesMesa({ banco, mesa: undefined, operador })
-        : undefined,
+      cadastros,
+      operacoesMesa,
       operadorLocal: operador,
       entrada: nomePublico ? cliSoundcraft : cli,
       criarSessaoControle,
