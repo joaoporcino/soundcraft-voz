@@ -99,6 +99,36 @@ export function erroDeclaracaoSchema(parametro) {
     ? null : "schema_invalido";
 }
 
+export const MAXIMO_OPCOES_FECHADAS = 254;
+
+function opcoesFechadasValidas({ tipo, restricoes }) {
+  const { enum: opcoes, minimo, maximo } = restricoes;
+  if (tipo === "booleano") return true;
+  if (opcoes === undefined) {
+    return tipo === "inteiro" && Number.isInteger(minimo) && Number.isInteger(maximo)
+      && maximo >= minimo && maximo - minimo < MAXIMO_OPCOES_FECHADAS;
+  }
+  if (!["enum", "texto", "inteiro"].includes(tipo) || !Array.isArray(opcoes)
+    || !opcoes.length || opcoes.length > MAXIMO_OPCOES_FECHADAS || new Set(opcoes).size !== opcoes.length) return false;
+  return opcoes.every((opcao) => {
+    if (tipo === "inteiro") {
+      return Number.isInteger(opcao) && !(opcao < minimo) && !(opcao > maximo);
+    }
+    return typeof opcao === "string" && opcao.trim() !== "";
+  });
+}
+
+/** Confere se a origem de um parâmetro projetado combina com o tipo. Retorna o código do erro ou `null`. */
+export function erroDeclaracaoOrigem(parametro) {
+  const { tipo, restricoes } = parametro;
+  const coerente = {
+    referencia: () => tipo === "referencia",
+    trecho: () => tipo === "texto" && restricoes.enum === undefined,
+    fechado: () => opcoesFechadasValidas(parametro),
+  };
+  return Object.hasOwn(coerente, restricoes.origem) && coerente[restricoes.origem]() ? null : "origem_invalida";
+}
+
 function canonico(valor) {
   if (Array.isArray(valor)) return `[${valor.map(canonico).join(",")}]`;
   if (!objetoPlano(valor)) return JSON.stringify(valor);
