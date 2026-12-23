@@ -2,7 +2,7 @@
 nome: "Harness comum de interpretação"
 resumo: "Contratos propostos de contexto, interpretação e propostas independentes de provedor."
 status: "em_construcao"
-ultima_alteracao: "2026-12-22"
+ultima_alteracao: "2026-12-23"
 links_referencia: ["../arquitetura.md", "../plano-de-execucao.md", "dominio/eventos/evento.md", "dominio/mesa/envio.md", "aplicacao/executor-operacoes.md", "integracoes/adapters/jev.md", "https://json-schema.org/specification"]
 ---
 ## Situação atual
@@ -68,6 +68,22 @@ Contrato local desta rodada: `criarPortaInterpretacao({ provedores, verificarVig
 
 A verificação de vigência também é repetida após a validação assíncrona da resposta, antes de devolvê-la; revogação nesse intervalo descarta o resultado. Isso não elimina mudanças depois da última verificação nem autoriza efeitos futuros.
 
+### Porta de interpretação sobre o retrato
+
+`criarPortaInterpretacaoContexto({ provedores, autorizarEnvio, revalidarRetrato, validarResultado, registrarUso, limiteBytes, prazoMs, agora? })` compõe a [fronteira comum](#fronteira-experimental-comum-de-provedor) com a [política de contexto](#política-de-contexto-do-retrato) e a [revalidação](#revalidação-do-retrato-de-evento). É o caminho para enviar um retrato `harness.v1` a um provedor. `interpretar({ selecao, consentimentoId, pedidoId, texto, retrato, signal? })` recebe em `retrato` o `contexto` e as `revisoes` da montagem, copiados antes da primeira espera. Campos adicionais na entrada são recusados.
+
+O provedor recebe somente `{ texto, contexto }`, em que `contexto` é a saída de `projetarContextoParaEnvio`. Identificador do pedido fora do contexto, seleção, consentimento e revisões ficam locais. O catálogo ainda não sai por esta porta: a projeção autorizada dele precisa de contrato antes de ligar um provedor real.
+
+Antes da chamada, nesta ordem: `revalidarRetrato({ contexto, revisoes })` precisa retornar `{ valido: true }`; a projeção, com `autorizarEnvio({ pedidoId, retratoId, escopo })`, precisa ter sucesso; o envio precisa caber em `limiteBytes`. A autorização vale por pedido: é consultada em cada `interpretar` e, com a revalidação, repetida imediatamente antes da chamada, após a resposta e após a validação. A recusa antes da chamada retorna `negado`, `contexto_obsoleto` (conflito de revisão), `indisponivel` (leitura ou autorização falhou), `entrada_invalida`, `limite` ou `provedor_indisponivel`, sem chamar o provedor nem registrar uso. `prazoMs` cobre a preparação e a chamada.
+
+#### Registro de uso e custo
+
+O provedor desta porta retorna `{ resposta, medicao? }`, com `medicao` opcional `{ modelo?, tokens_entrada?, tokens_saida?, custo?: { valor, moeda } }`. Cada chamada iniciada produz um registro, também em falha, resposta recusada, prazo ou cancelamento:
+
+`{ versao: "harness.v1", pedido_id, retrato_id, provedor, revisao_selecao, iniciado_em, duracao_ms, bytes_enviados, desfecho, modelo, tokens_entrada, tokens_saida, custo }`
+
+`desfecho` é o estado da interpretação. Tokens são inteiros não negativos, `custo.valor` é número finito não negativo e `moeda` é texto. Dado ausente, inválido ou de resposta não recebida fica `null`: a porta não estima, converte nem soma, e `custo` existe apenas quando o adapter informa cobrança atribuível à chamada. `null` não significa custo zero. `registrarUso(registro)` é aguardado por até `prazoMs`; se falhar ou estourar o prazo, o resultado é `falha_registro`, sem proposta. O registro também acompanha o resultado em `uso`. A porta não aplica preço, teto nem bloqueio de gasto.
+
 ### Fatia local de validação do envelope
 
 O validador recebe o pedido, o catálogo e a resposta do adapter escolhido pelo chamador.
@@ -100,9 +116,17 @@ Antes de iniciar callbacks, validar integralmente o plano com a regra acima, con
 
 O protocolo de retorno do handler é fechado: somente `{ "estado": "concluido", "retorno": valor }` (com `retorno` presente e copiável por `structuredClone`) permite continuar. São terminais conhecidos `{ "estado": "negado" }`, `{ "estado": "indisponivel" }`, `{ "estado": "resultado_desconhecido" }`, `{ "estado": "falha" }` e `{ "estado": "cancelado" }`; todos param a fila. `negado` é recusa; `cancelado` é cancelamento; `indisponivel`, `resultado_desconhecido` e `falha` são falhas. Forma malformada, chave extra ou estado não reconhecido também para como falha. Toda resposta copiável, inclusive terminal ou inválida, é preservada como resposta opaca na posição correspondente. Essa resposta não declara efeito.
 
-Sinal já cancelado impede o início; cancelamento entre ações impede as seguintes. Se um handler retorna `concluido` enquanto o sinal é cancelado, seu retorno conhecido é registrado e a fila para antes da próxima ação. Se handler lança erro, seu resultado é desconhecido e a fila para; resultados retornados anteriormente permanecem registrados. Nenhum rollback ou compensação é presumido. O resultado é estado de coordenação e retornos opacos dos doubles de teste; não prova efeito físico, execução real ou autorização do sistema. Este módulo é somente para testes locais e não deve receber handlers de produção.
+Sinal já cancelado impede o início; cancelamento entre ações impede as seguintes. Se um handler retorna `concluido` enquanto o sinal é cancelado, seu retorno conhecido é registrado e a fila para antes da próxima ação. Se handler lança erro, seu resultado é desconhecido e a fila para; resultados retornados anteriormente permanecem registrados. Nenhum rollback ou compensação é presumido. O resultado é estado de coordenação e retornos opacos dos handlers; não prova efeito físico nem autorização do sistema. Enquanto a porta de mesa for simulada, a fila não deve ser conectada a uma mesa física.
 
 Um teste integrado usa consentimento fictício e ACL SQLite em memória para executar em ordem nível, mute e pré/pós-fader, com preflight e verificação semântica escalar. Enum inválido ou referência ambígua impede o lote; negação, falha após efeito e cancelamento interrompem as ações posteriores sem rollback. O teste confere o escopo da fixture antes de reduzir referências a IDs e fixa a unidade de nível apenas na fixture. Não implementa política geral de consentimento, identidade canônica ou resolução de escopo, tampouco integra provedor ou mesa real.
+
+### Fila com o executor de operações
+
+`criarComposicaoFilaHarness({ operacoesMesa, revalidarContexto })` liga a fila ao [executor de operações](aplicacao/executor-operacoes.md). `operacoesMesa` é a composição de operador, porta de mesa e ACL persistida usada pela CLI. Os despachantes vêm dos registros do catálogo comum expostos ao harness, com o mesmo ID e contrato. A composição publica a projeção desses registros em `operacoes`, para o catálogo do preflight. Uma operação sem exposição `harness` não tem despachante.
+
+`executar({ preflight, signal })` valida a semântica do lote contra a própria projeção antes da fila. Resultado diferente de `valido_no_recorte` retorna `{ estado: "invalido", erro: "lote_nao_validado" }`, sem consulta nem despacho. Antes de cada ação, `revalidarContexto(acao)` precisa retornar `{ valido: true }`; na composição local é a [revalidação do retrato](#revalidação-do-retrato-de-evento), que confere a ACL de consulta e as revisões do evento e da ACL. Depois disso o executor autoriza cada destino antes da leitura e antes da escrita, e a porta de mesa recusa revisão de mesa alterada.
+
+Os resultados do executor são traduzidos para o protocolo fechado da fila: `aplicado_simulado` vira `concluido`; `negado` e `escopo_negado` viram `negado`; `indisponivel` e `mesa_indisponivel` viram `indisponivel`; `resultado_desconhecido` e `cancelado` mantêm o nome; `conflito`, `invalido` e qualquer outro viram `falha`. A saída acrescenta `execucoes`, com `posicao`, `operacao_id` e o resultado completo do executor para cada ação despachada, o que conserva os efeitos observados por destino quando a ação termina pela metade.
 
 ### Fonte dos schemas de parâmetros
 
@@ -148,6 +172,14 @@ Limite deliberado: nos parâmetros escalares, a função não confere membro de 
 A comparação ignora a ordem das chaves dos parâmetros e distingue: ação omitida, ação indevida (inclusive valor diferente), duplicação, ordem trocada com o conjunto correto, omissão total (`duvida` ou proposta vazia quando havia ação), falso positivo (ação onde se esperava `duvida`) e resposta inválida. O relatório traz totais, contagem por categoria e a latência (p50, p95 e máximo) medida com relógio injetável.
 
 O corpus de fixture cobre frase simples, várias ações, verbo implícito, paráfrase, valores invertidos, referência implícita, fonte homônima, fora do escopo, nível omitido, negação, condição sem suporte e comentário. Mede a estrutura da proposta, não a qualidade geral do modelo. Limiares de aceite, teto específico da bateria e avaliação separada por provedor e versão seguem pendentes, assim como o corpus real do piloto.
+
+### Avaliação local de lotes propostos
+
+`avaliarLotesPropostos({ cenarios, catalogo, propor })` mede de forma repetível o [preflight](#preflight-local-do-lote-proposto) e a [validação semântica](#validação-semântica-restrita-após-o-preflight-estrutural) sobre lotes devolvidos por um provedor injetado. Não usa rede nem LLM, não consulta ACL e não despacha. Cada cenário tem `id` único, `categoria`, `texto`, o retrato em `contexto`, `intencao` (ações `{ operacao_id, parametros }` que a frase pede, vazia quando nada deve ocorrer) e `esperado`: `{ decisao: "aceito" }` ou `{ decisao: "recusado", etapa, motivo, posicao? }`, com `etapa` `provedor`, `preflight` ou `semantica`. `pedido` opcional altera somente `origem` e `origem_voz`, e `catalogo` opcional substitui o catálogo comum da execução. `propor` recebe cópias de `id`, `texto`, `pedido`, `contexto` e `catalogo`, nunca a intenção nem o esperado, e devolve a resposta comum. Erro lançado vira recusa `provedor:falha_do_provedor`. Cenário malformado ou repetido interrompe a avaliação antes da primeira chamada.
+
+O relatório separa duas medidas. `divergentes` lista os cenários cuja decisão, etapa, motivo ou posição diferem do esperado e indica regressão da validação local. O confronto com a intenção classifica cada cenário: `aceites_corretos` (plano igual à intenção, na ordem), `falsos_positivos` (plano aceito diferente dela) e `recusas`, das quais `recusas_de_proposta_correta` são as que descartaram um lote igual à intenção. `acertos` soma os aceites corretos e as recusas de lotes diferentes da intenção, inclusive quando o provedor falhou ou não propôs ação. Há ainda contagem por `etapa:motivo` e por categoria, sem latência.
+
+A fixture usa frases e retratos fictícios, com o catálogo derivado dos registros da aplicação. A categoria `fora_do_alcance` reúne homônimo escolhido pelo provedor, negação ignorada, valores trocados e encerramento prematuro: o lote é estruturalmente válido e a validação local o aceita. Esses falsos positivos dependem da interpretação e não são corrigidos pelo preflight. A nota não mede a qualidade de um modelo.
 
 ## Fronteiras e evidências
 

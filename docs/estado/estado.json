@@ -1230,7 +1230,7 @@
       "id": "SOUNDCRAFT-PROCESSAMENTOS",
       "titulo": "EQ, filtros, gate e compressor",
       "area": "mesa",
-      "nivel": "proposto",
+      "nivel": "simulado",
       "andamento": "pausado",
       "spec": [
         "docs/especificacoes/integracoes/adapters/soundcraft-ui.md",
@@ -1239,9 +1239,70 @@
         "docs/especificacoes/dominio/mesa/processamentos/compressor.md"
       ],
       "limitacoes": [
-        "O fork tem fachada de EQ paramétrico; gate e compressor sem fachada tipada identificada"
+        "Conversão somente para EQ paramétrico, HPF e LPF dos canais, documentada pelo fork empacotado; não conferida no firmware de uma mesa física",
+        "Gate, compressor, de-esser, DigiTech, GEQ, AFS e filtros das saídas sem mapeamento normalizado confirmado",
+        "Sem leitura tipada, escrita na mesa nem operação no catálogo"
       ],
-      "proximo_passo": "Especificar parâmetros, faixas e unidades por variante antes de implementar"
+      "proximo_passo": "Obter fonte ou medição autorizada das curvas de gate e compressor antes de especificar sua conversão e qualquer operação de escrita",
+      "codigo": [
+        "src/integracoes/adapters/soundcraft-ui-processamentos.js"
+      ],
+      "testes": [
+        "test/integracoes/adapters/soundcraft-ui-processamentos.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "CONVERSAO-EQ-FILTROS",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#equalizador-paramétrico-e-filtros",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-processamentos.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-processamentos.test.js",
+              "cenario": "conversão reproduz valores padrão de frequência e Q presentes na fixture"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-processamentos.test.js",
+              "cenario": "conversão leva os extremos documentados a 0 e 1 e o ganho é linear"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-processamentos.test.js",
+              "cenario": "filtros usam a escala de frequência comum e inclinação discreta"
+            }
+          ]
+        },
+        {
+          "id": "RECUSA-CONVERSAO",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#conversão-para-valor-normalizado",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-processamentos.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-processamentos.test.js",
+              "cenario": "conversão recusa valor fora da faixa sem ajustar ao extremo"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-processamentos.test.js",
+              "cenario": "conversão recusa valor não numérico"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-processamentos.test.js",
+              "cenario": "conversão recusa campo não confirmado e variante sem o campo"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "id": "PROCESSAMENTOS-CONVERSAO-LOCAL",
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "node --test da conversão pura de EQ paramétrico, HPF e LPF: extremos, recusas e valores padrão da fixture de estado. Sem mesa física e sem emissão de comando."
+        }
+      ],
+      "criterio_promocao": "Aprovar a suíte no CI em Windows e Linux para subir a ci; para fisico, conferir em mesa autorizada os valores exibidos para frequência, Q, ganho e inclinação convertidos, com restauração observada"
     },
     {
       "id": "SOUNDCRAFT-FX-PATCH-MATRIZ",
@@ -4156,7 +4217,7 @@
       "id": "HARNESS-FILA",
       "titulo": "Fila sequencial de ações",
       "area": "harness",
-      "nivel": "ci",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "HARNESS-PREFLIGHT",
@@ -4168,10 +4229,12 @@
         "docs/especificacoes/aplicacao/executor-operacoes.md"
       ],
       "codigo": [
-        "src/harness/executar-fila-simulada.js"
+        "src/harness/executar-fila-simulada.js",
+        "src/aplicacao/composicao-fila-harness.js"
       ],
       "testes": [
-        "test/harness/executar-fila-simulada.test.js"
+        "test/harness/executar-fila-simulada.test.js",
+        "test/integracoes/fila-executor-mesa-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -4184,13 +4247,96 @@
           "tipo": "teste_local",
           "data": "2026-11-29",
           "descricao": "Ordem, negação parcial sem rollback, interrupção por resultado desconhecido e captura dos despachantes antes das esperas"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Fila com o executor de operações sobre a mesa Ui simulada: ordem, destino e mensagens recebidas; recusa, mudança de revisão, conflito, resultado desconhecido e cancelamento sem despacho posterior",
+          "ref": "test/integracoes/fila-executor-mesa-e2e.test.js"
         }
       ],
       "limitacoes": [
-        "Sem rollback; revogação após a última verificação aplicada"
+        "Sem rollback; revogação após a última verificação aplicada",
+        "A porta de mesa sobre o simulador existe só no teste; a CLI ainda não compõe porta real (PU-01)",
+        "Envio AUX não tem adapter de mute: a porta de teste usa a fachada da biblioteca",
+        "Só mute_contribuicoes_mesa está exposta ao harness; ajuste de nível não passa pela fila",
+        "Mudança do evento entre destinos da mesma ação não é revalidada; a ACL é revalidada pelo executor",
+        "O contexto do preflight é de fixture: o retrato de evento persistido é parcial e entra só na revalidação",
+        "Nenhum executável compõe a fila"
       ],
-      "criterio_promocao": "executar com os despachantes reais de M2 e ser aprovado no CI",
-      "proximo_passo": "Trocar os despachantes fictícios pelos de M2"
+      "criterio_promocao": "CI em Windows e Linux aprovado no commit desta mudança",
+      "proximo_passo": "Executar o CI e promover para ci",
+      "rastreabilidade": [
+        {
+          "id": "FILA-DESPACHA-PELO-EXECUTOR",
+          "secao": "docs/especificacoes/harness-interpretacao.md#fila-com-o-executor-de-operações",
+          "codigo": [
+            "src/aplicacao/composicao-fila-harness.js",
+            "src/harness/executar-fila-simulada.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/fila-executor-mesa-e2e.test.js",
+              "cenario": "o lote validado chega à mesa na ordem, com destino e parâmetros exatos"
+            },
+            {
+              "arquivo": "test/integracoes/fila-executor-mesa-e2e.test.js",
+              "cenario": "resultado desconhecido interrompe o lote sem reenvio"
+            },
+            {
+              "arquivo": "test/integracoes/fila-executor-mesa-e2e.test.js",
+              "cenario": "destino negado no meio da ação conserva o primeiro efeito e interrompe o lote"
+            },
+            {
+              "arquivo": "test/integracoes/fila-executor-mesa-e2e.test.js",
+              "cenario": "cancelamento depois de um efeito impede os seguintes"
+            }
+          ]
+        },
+        {
+          "id": "FILA-REVALIDA-ACL-E-REVISAO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#fila-com-o-executor-de-operações",
+          "codigo": [
+            "src/aplicacao/composicao-fila-harness.js",
+            "src/harness/executar-fila-simulada.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/fila-executor-mesa-e2e.test.js",
+              "cenario": "mudança de ACL ou de evento entre ações impede o despacho seguinte"
+            },
+            {
+              "arquivo": "test/integracoes/fila-executor-mesa-e2e.test.js",
+              "cenario": "revogação entre a leitura e a escrita nega o efeito"
+            },
+            {
+              "arquivo": "test/integracoes/fila-executor-mesa-e2e.test.js",
+              "cenario": "mesa alterada depois da leitura gera conflito sem escrita nem ação seguinte"
+            }
+          ]
+        },
+        {
+          "id": "FILA-RECUSA-SEM-DESPACHO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#fila-com-o-executor-de-operações",
+          "codigo": [
+            "src/aplicacao/composicao-fila-harness.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/fila-executor-mesa-e2e.test.js",
+              "cenario": "lote recusado no preflight ou na semântica não consulta nem despacha"
+            },
+            {
+              "arquivo": "test/integracoes/fila-executor-mesa-e2e.test.js",
+              "cenario": "ACL sem o primeiro destino recusa o lote sem mensagem à mesa"
+            },
+            {
+              "arquivo": "test/integracoes/fila-executor-mesa-e2e.test.js",
+              "cenario": "AUX em modo matriz nega o destino sem mensagem para ele nem para os seguintes"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "HARNESS-RETRATO",
@@ -4296,7 +4442,7 @@
       "id": "LLM-PORTA",
       "titulo": "Porta comum de interpretação com provedores",
       "area": "harness",
-      "nivel": "ci",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "HARNESS-RETRATO"
@@ -4308,7 +4454,8 @@
         "src/harness/porta-interpretacao.js"
       ],
       "testes": [
-        "test/harness/porta-interpretacao.test.js"
+        "test/harness/porta-interpretacao.test.js",
+        "test/harness/porta-interpretacao-contexto.test.js"
       ],
       "evidencias": [
         {
@@ -4321,16 +4468,77 @@
           "tipo": "teste_local",
           "data": "2026-11-29",
           "descricao": "Provedores fakes: seleção, consentimento antes e depois da chamada, prazo, cancelamento, resposta tardia e limite de bytes"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Porta sobre o retrato com provedor simulado: envio limitado a texto e contexto projetado, autorização a cada pedido, recusas sem chamada (autorização, projeção, retrato desatualizado, limite) e registro de uso e custo sem preço nem teto",
+          "ref": "test/harness/porta-interpretacao-contexto.test.js"
         }
       ],
       "limitacoes": [
         "Não concede autorização; não garante interrupção nem ausência de custo remoto",
-        "Autorização por pedido e filtro da projeção ainda precisam ser compostos com a aplicação"
+        "Só provedor simulado; a evidência de CI de 2026-11-29 cobre a fronteira comum e não a porta sobre o retrato",
+        "O catálogo não sai pela porta sobre o retrato e nenhuma interface a usa; o retorno por texto segue na fronteira comum com projeção própria",
+        "Autorização de envio e registro de uso são funções injetadas, sem persistência nem revogação gravada; não há preço, teto nem bloqueio de gasto"
       ],
       "criterio_promocao": "receber um provedor real com política de contexto e custo definidas e ser avaliado em HARNESS-AVALIACAO",
-      "proximo_passo": "Testar autorização por pedido e projeção filtrada com provedor simulado",
+      "proximo_passo": "Conferir o CI, especificar a projeção autorizada do catálogo e o controle de gasto antes de ligar um provedor real (PU-04)",
       "pendencias_usuario": [
         "PU-04"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "ENVIO-SO-PROJECAO-AUTORIZADA",
+          "secao": "docs/especificacoes/harness-interpretacao.md#porta-de-interpretação-sobre-o-retrato",
+          "codigo": [
+            "src/harness/porta-interpretacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/porta-interpretacao-contexto.test.js",
+              "cenario": "provedor recebe somente o texto e o contexto projetado, com autorização a cada pedido"
+            }
+          ]
+        },
+        {
+          "id": "RECUSA-ANTES-DO-PROVEDOR",
+          "secao": "docs/especificacoes/harness-interpretacao.md#porta-de-interpretação-sobre-o-retrato",
+          "codigo": [
+            "src/harness/porta-interpretacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/porta-interpretacao-contexto.test.js",
+              "cenario": "falta de autorização, projeção inválida ou retrato desatualizado recusam sem chamar o provedor"
+            },
+            {
+              "arquivo": "test/harness/porta-interpretacao-contexto.test.js",
+              "cenario": "revogação entre a projeção e a chamada recusa sem chamar o provedor"
+            }
+          ]
+        },
+        {
+          "id": "REGISTRO-DE-USO-E-CUSTO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#registro-de-uso-e-custo",
+          "codigo": [
+            "src/harness/porta-interpretacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/porta-interpretacao-contexto.test.js",
+              "cenario": "registra uso e custo informados por pedido e deixa nulo o que não foi informado"
+            },
+            {
+              "arquivo": "test/harness/porta-interpretacao-contexto.test.js",
+              "cenario": "registra a chamada iniciada quando a resposta é descartada"
+            },
+            {
+              "arquivo": "test/harness/porta-interpretacao-contexto.test.js",
+              "cenario": "falha ou demora no registro de uso descarta a proposta"
+            }
+          ]
+        }
       ]
     },
     {
@@ -4371,26 +4579,108 @@
       "limitacoes": [
         "Corpus fictício; sem frases reais do piloto",
         "Limiar de aceite, teto da bateria e avaliação por versão ainda por definir",
-        "Mede estrutura da proposta, não a qualidade geral do modelo"
+        "Mede estrutura da proposta, não a qualidade geral do modelo",
+        "Os lotes são escritos à mão; nenhuma resposta de modelo foi medida",
+        "Preflight e semântica aceitam homônimo escolhido, negação ignorada, valores trocados e encerramento prematuro",
+        "Não passa pelo loop, pela porta de interpretação nem pela fila; o catálogo atual não tem parâmetro enum"
       ],
-      "proximo_passo": "Definir limiares e o corpus real do piloto e ligar ao adapter Jev após a liberação da conta e da bateria (PU-04)",
+      "proximo_passo": "Conferir o CI; depois definir limiares e o corpus real do piloto e ligar ao adapter Jev após a liberação da conta e da bateria (PU-04)",
       "codigo": [
-        "src/aplicacao/avaliar-interpretacao.js"
+        "src/aplicacao/avaliar-interpretacao.js",
+        "src/harness/avaliar-lotes-propostos.js"
       ],
       "testes": [
         "test/aplicacao/avaliar-interpretacao.test.js",
-        "test/fixtures/interpretacao-rotulada.js"
+        "test/fixtures/interpretacao-rotulada.js",
+        "test/harness/avaliar-lotes-propostos.test.js",
+        "test/fixtures/lotes-propostos-rotulados.js"
       ],
       "evidencias": [
         {
           "tipo": "teste_local",
           "data": "2026-12-09",
           "descricao": "Avaliador de frases rotuladas com intérprete injetado: mede omissões, ações indevidas, duplicações, ordem, falsos positivos, respostas inválidas e latência; corpus de 14 frases em 11 categorias e 7 testes, inclusive um intérprete ingênuo que o avaliador reprova"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "29 cenários fictícios de lote proposto contra preflight e semântica com provedor simulado e catálogo da aplicação: nenhuma divergência do esperado; 22 acertos, 4 falsos positivos (todos fora do alcance da validação local) e 20 recusas, 3 delas de lote correto por retrato trocado, parcial ou voz sem origem",
+          "ref": "test/harness/avaliar-lotes-propostos.test.js"
         }
       ],
-      "criterio_promocao": "CI verde em Windows e Linux e avaliação com o Jev após a configuração da conta e a autorização da bateria (PU-04)",
+      "criterio_promocao": "CI verde em Windows e Linux no commit desta mudança, limiares de aceite definidos e avaliação com o Jev após a configuração da conta e a autorização da bateria (PU-04)",
       "pendencias_usuario": [
         "PU-04"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "FRASES-ROTULADAS",
+          "secao": "docs/especificacoes/harness-interpretacao.md#avaliação-local-de-interpretação-com-frases-rotuladas",
+          "codigo": [
+            "src/aplicacao/avaliar-interpretacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/avaliar-interpretacao.test.js",
+              "cenario": "valores trocados, ação extra, duplicada e ordem trocada são distinguidos"
+            },
+            {
+              "arquivo": "test/aplicacao/avaliar-interpretacao.test.js",
+              "cenario": "saída inválida, erro do intérprete e proposta vazia são contados sem derrubar a avaliação"
+            },
+            {
+              "arquivo": "test/aplicacao/avaliar-interpretacao.test.js",
+              "cenario": "o intérprete só recebe id e texto, nunca o esperado"
+            }
+          ]
+        },
+        {
+          "id": "LOTES-DECISAO-ESPERADA",
+          "secao": "docs/especificacoes/harness-interpretacao.md#avaliação-local-de-lotes-propostos",
+          "codigo": [
+            "src/harness/avaliar-lotes-propostos.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/avaliar-lotes-propostos.test.js",
+              "cenario": "cada cenário rotulado recebe do preflight e da semântica a decisão e o motivo esperados"
+            },
+            {
+              "arquivo": "test/harness/avaliar-lotes-propostos.test.js",
+              "cenario": "decisão, etapa, motivo ou posição diferente do esperado aponta o cenário como divergente"
+            }
+          ]
+        },
+        {
+          "id": "LOTES-MEDIDAS-SOBRE-A-INTENCAO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#avaliação-local-de-lotes-propostos",
+          "codigo": [
+            "src/harness/avaliar-lotes-propostos.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/avaliar-lotes-propostos.test.js",
+              "cenario": "o relatório mede acertos, falsos positivos e recusas sobre a intenção da frase"
+            }
+          ]
+        },
+        {
+          "id": "LOTES-PROVEDOR-ISOLADO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#avaliação-local-de-lotes-propostos",
+          "codigo": [
+            "src/harness/avaliar-lotes-propostos.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/avaliar-lotes-propostos.test.js",
+              "cenario": "o provedor recebe só cópias da frase, do pedido, do retrato e do catálogo"
+            },
+            {
+              "arquivo": "test/harness/avaliar-lotes-propostos.test.js",
+              "cenario": "cenário malformado ou repetido é recusado antes de chamar o provedor"
+            }
+          ]
+        }
       ]
     },
     {
