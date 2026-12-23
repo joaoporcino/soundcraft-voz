@@ -31,7 +31,7 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 72,4% (76/105) · 208 critérios declarados
+**Total em docs/** — 72,4% (76/105) · 209 critérios declarados
 
 O percentual conta entregas vinculadas no nível `simulado` ou superior. A contagem de critérios indica onde há rastreabilidade declarada.
 
@@ -45,9 +45,9 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 76% (76/100) · 201 critérios declarados</summary>
+<summary>especificacoes/ — 76% (76/100) · 202 critérios declarados</summary>
 
-- [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 76,5% (13/17) · 29 critérios declarados
+- [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 76,5% (13/17) · 30 critérios declarados
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
 - [verificacao-documental.md](especificacoes/verificacao-documental.md) — 100% (4/4) · 4 critérios declarados
 - **aplicacao/** — 79,5% (31/39) · 61 critérios declarados
