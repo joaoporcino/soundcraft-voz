@@ -4548,15 +4548,19 @@
         "docs/especificacoes/dominio/voz/entrada-audio.md",
         "docs/especificacoes/dominio/voz/canal-captura.md"
       ],
-      "proximo_passo": "Implementar o backend de captura contínua sobre o sounddevice, reusando a descoberta e a seleção de canais de scripts/diagnostico-usb.py, e testá-lo offline com processo injetado.",
+      "proximo_passo": "Compor o backend contínuo com o consumidor de voz, informando o Python por SOUNDCRAFT_PYTHON_CAPTURA ou SOUNDCRAFT_PYTHON, e, com autorização, abrir um dispositivo real para conferir descoberta, separação das vias, desconexão e encerramento.",
       "pendencias_usuario": [
         "PU-02"
       ],
       "codigo": [
-        "src/integracoes/captura-porta.js"
+        "src/integracoes/captura-porta.js",
+        "src/integracoes/adapters/captura-continua-sounddevice.js",
+        "scripts/captura-continua.py"
       ],
       "testes": [
-        "test/integracoes/captura-porta.test.js"
+        "test/integracoes/captura-porta.test.js",
+        "test/integracoes/adapters/captura-continua-sounddevice.test.js",
+        "test/integracoes/test_captura_continua.py"
       ],
       "rastreabilidade": [
         {
@@ -4633,6 +4637,151 @@
               "cenario": "falha ao liberar o fluxo fica observável no encerramento"
             }
           ]
+        },
+        {
+          "id": "CAPTURA-BACKEND-ENTREGA",
+          "secao": "docs/especificacoes/integracoes/capturador-audio.md#backend-contínuo-sobre-sounddevice",
+          "codigo": [
+            "src/integracoes/adapters/captura-continua-sounddevice.js",
+            "scripts/captura-continua.py"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/captura-continua-sounddevice.test.js",
+              "cenario": "processo real entrega as vias pedidas separadas e encerra pelo fim da entrada"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_lista_entradas_sem_abrir_fluxo",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_enquadra_blocos_com_as_vias_pedidas_na_ordem[wasapi]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_enquadra_blocos_com_as_vias_pedidas_na_ordem[asio]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_enquadra_blocos_com_as_vias_pedidas_na_ordem[float32]",
+              "executor": "pytest"
+            }
+          ]
+        },
+        {
+          "id": "CAPTURA-BACKEND-FALHAS",
+          "secao": "docs/especificacoes/integracoes/capturador-audio.md#backend-contínuo-sobre-sounddevice",
+          "codigo": [
+            "src/integracoes/adapters/captura-continua-sounddevice.js",
+            "scripts/captura-continua.py"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/captura-continua-sounddevice.test.js",
+              "cenario": "perda, bloco incompleto, saída do processo, quadro truncado e falha de leitura interrompem sem entregar o resto"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/captura-continua-sounddevice.test.js",
+              "cenario": "entrada ausente, formato recusado e Python inexistente não abrem captura"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_bloco_incompleto_segue_somente_com_quadros_inteiros",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_entrada_que_mudou_na_descoberta_nao_tem_substituto",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_fonte_real_indisponivel_e_informada_sem_texto_do_driver",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_recusa_formato_sem_abrir_o_dispositivo[json_invalido]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_recusa_formato_sem_abrir_o_dispositivo[sem_campos]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_recusa_formato_sem_abrir_o_dispositivo[sem_vias]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_recusa_formato_sem_abrir_o_dispositivo[via_zero]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_recusa_formato_sem_abrir_o_dispositivo[via_repetida]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_recusa_formato_sem_abrir_o_dispositivo[via_ausente]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_recusa_formato_sem_abrir_o_dispositivo[taxa]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_recusa_formato_sem_abrir_o_dispositivo[representacao]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_recusa_formato_sem_abrir_o_dispositivo[quadros_demais]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_recusa_formato_sem_abrir_o_dispositivo[quadros_booleano]",
+              "executor": "pytest"
+            }
+          ]
+        },
+        {
+          "id": "CAPTURA-BACKEND-ENCERRAMENTO",
+          "secao": "docs/especificacoes/integracoes/capturador-audio.md#backend-contínuo-sobre-sounddevice",
+          "codigo": [
+            "src/integracoes/adapters/captura-continua-sounddevice.js",
+            "scripts/captura-continua.py"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/captura-continua-sounddevice.test.js",
+              "cenario": "processo que não atende ao encerramento é morto no prazo"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/captura-continua-sounddevice.test.js",
+              "cenario": "cancelar durante a abertura ou a captura mata o processo e não deixa ouvinte"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_fim_da_entrada_antes_de_iniciar_fecha_sem_capturar",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_fim_da_entrada_durante_a_captura_encerra_e_fecha_o_fluxo",
+              "executor": "pytest"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -4641,11 +4790,18 @@
           "data": "2026-12-23",
           "descricao": "Com fonte de áudio simulada em memória, passaram 12 cenários da porta comum: recusas sem abertura, separação de duas vias, interrupção por perda, salto, bloco incompleto e falha, cancelamento e liberação única sem ouvinte remanescente.",
           "ref": "test/integracoes/captura-porta.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Com processo Python real e fonte simulada, passaram os cenários do backend contínuo: enquadramento, separação das vias, perda, bloco incompleto, saída inesperada, quadro truncado, cancelamento e encerramento. Os cenários Python cobrem enquadramento, recusa de formato e encerramento sem sounddevice.",
+          "ref": "test/integracoes/adapters/captura-continua-sounddevice.test.js"
         }
       ],
       "limitacoes": [
-        "A porta comum foi exercitada somente com fonte simulada. Não há backend de dispositivo para captura contínua e o piloto segue com o trecho delimitado e a captura simulada próprios.",
-        "Detector de voz, política de buffer, relógio, prazos de abertura e fechamento e identidade persistente do dispositivo não definidos."
+        "A porta comum e o backend contínuo foram exercitados somente com fontes simuladas. A fonte sobre o sounddevice não foi executada, nenhum dispositivo foi aberto e o backend ainda não tem consumidor na composição; o piloto segue com o trecho delimitado e a captura simulada próprios.",
+        "Não há prazo de inatividade: um driver que pare de entregar blocos só é encerrado por quem chama.",
+        "Detector de voz, política de buffer, relógio, prazos de abertura e identidade persistente do dispositivo não definidos."
       ],
       "criterio_promocao": "Executar os cenários da porta no CI em Windows e Linux. Para o nível físico, ligar um backend real e observar isolamento por via, encerramento e desconexão no equipamento autorizado.",
       "justificativa_fora_marco": "Pedido explícito de 23/12/2026 para avançar offline a captura de áudio do M4."

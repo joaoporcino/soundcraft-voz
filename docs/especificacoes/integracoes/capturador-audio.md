@@ -34,7 +34,7 @@ O capturador entrega áudio ao processamento de voz; não identifica o falante, 
     {"nome": "iniciarCaptura", "descricao": "recebe entrada, canais, formato, consumidor e sinal de cancelamento; valida antes de abrir e retorna capturando com execucao e formato, recusado, falha ou cancelado; nao inicia parcialmente"},
     {"nome": "encerrarCaptura", "descricao": "libera o fluxo da execucao; repetir o encerramento da mesma execucao e seguro; dados posteriores sao descartados"}
   ],
-  "limitacoes": "A porta comum esta implementada e exercitada somente com fonte simulada. Backend de dispositivo, identidade persistente, politica de buffer, relogio, prazos e capacidades reais nao definidos. Celular e transporte remoto fora desta rodada."
+  "limitacoes": "A porta comum e o backend continuo sobre sounddevice estao exercitados somente com fontes simuladas, sem dispositivo real. Identidade persistente, politica de buffer, relogio, prazos e capacidades reais nao definidos. Celular e transporte remoto fora desta rodada."
 }
 ```
 
@@ -89,6 +89,23 @@ O backend implementa `listar` (opcional) e `abrir(pedido, {aoQuadros, aoFalha, s
 A sequência começa em 1 e é contígua. Perda sinalizada, salto ou repetição (`descontinuidade_de_captura`), tamanho diferente do negociado (`bloco_de_captura_incompleto`), falha do backend ou do consumidor (`falha_consumidor`) deixam a execução `interrompida`, descartam o restante e fecham o fluxo uma vez. `aoEncerrar` avisa uma vez, com `execucao`, `estado` e `motivo`, somente para execução que chegou a capturar. Não há reconexão automática nem reenvio.
 
 `encerrarCaptura(execucao)` é seguro em repetição e não alcança execução posterior. Responde `encerrada`, `recusado` com `execucao_desconhecida` ou `falha` com `falha_ao_liberar`, que também deixa o capturador em `falhou`. Abortar o sinal encerra com motivo `cancelada`. Um cancelamento durante a abertura responde sem esperar o driver e fecha o fluxo que chegar depois. O ouvinte do sinal é removido em recusa, falha e encerramento. Não há prazo próprio para abrir ou fechar: quem chama limita o início pelo sinal.
+
+### Backend contínuo sobre sounddevice
+
+`src/integracoes/adapters/captura-continua-sounddevice.js` implementa o backend da porta com um processo de `scripts/captura-continua.py` por descoberta e por fluxo. O caminho do Python é injetado por quem compõe, com a mesma origem do trecho delimitado (`SOUNDCRAFT_PYTHON_CAPTURA` ou `SOUNDCRAFT_PYTHON`); o adapter não lê o ambiente para escolhê-lo. A opção `asio` habilita a biblioteca ASIO e vale para a descoberta e para a abertura, porque ela altera os índices enumerados.
+
+O identificador de entrada reúne índice, API e nome observados na descoberta. A abertura confere os três e responde `dispositivo_ausente` se algum mudou, sem escolher substituto. As taxas ficam desconhecidas na descoberta; a abertura negocia. No ASIO, somente as vias pedidas vão ao driver. Nas outras APIs, o processo abre todos os canais da entrada e extrai as posições pedidas.
+
+O processo recebe `--listar` ou `--abrir` com o pedido em JSON. A saída padrão transporta somente quadros binários: 1 byte de tipo, comprimento do conteúdo em 4 bytes (uint32 little-endian) e o conteúdo.
+
+| Tipo | Conteúdo |
+| --- | --- |
+| `J` | JSON UTF-8 de controle, com até 64 KiB: `{"tipo":"entradas","entradas":[...]}`, `{"tipo":"aberta","formato":{...}}` ou `{"tipo":"falha","motivo":"..."}` |
+| `B` | sequência (uint32 little-endian, a partir de 1), perda (1 byte, 0 ou 1) e o PCM little-endian intercalado das vias pedidas |
+
+Na abertura, o processo abre o dispositivo sem iniciá-lo, responde `aberta` e só inicia o fluxo ao ler a linha `iniciar` na entrada padrão. O fim da entrada padrão é o pedido de encerramento: o processo fecha o fluxo e termina. Se não terminar no prazo de encerramento (padrão de 2 s), o adapter o mata.
+
+O processo recusa pedido fora dos limites da porta com `formato_invalido` antes de abrir o dispositivo. Um bloco lido incompleto segue apenas com os quadros inteiros, e a porta o interrompe por `bloco_de_captura_incompleto`. Saída inesperada do processo, quadro truncado, tipo desconhecido, comprimento acima do negociado ou bloco antes do início resultam em `captura_interrompida`. Falha ao executar o Python resulta em `backend_indisponivel`. A saída de erro do processo é descartada. Cancelar o sinal durante a descoberta ou a abertura mata o processo.
 
 ## Captura multicanal simulada no M1
 

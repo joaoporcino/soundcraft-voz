@@ -31,7 +31,7 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 81,5% (75/92) · 134 critérios declarados
+**Total em docs/** — 81,5% (75/92) · 137 critérios declarados
 
 O percentual conta entregas vinculadas no nível `simulado` ou superior. A contagem de critérios indica onde há rastreabilidade declarada.
 
@@ -45,7 +45,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 82,4% (75/91) · 127 critérios declarados</summary>
+<summary>especificacoes/ — 82,4% (75/91) · 130 critérios declarados</summary>
 
 - [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 90,9% (10/11) · 0 critérios declarados
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
@@ -135,9 +135,9 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
   - [governanca-agentes.md](especificacoes/infra/governanca-agentes.md) — 50% (3/6) · 2 critérios declarados
   - [revisao-de-metas.md](especificacoes/infra/revisao-de-metas.md) — 100% (1/1) · 0 critérios declarados
   - [seguranca-repositorio.md](especificacoes/infra/seguranca-repositorio.md) — 100% (1/1) · 1 critério declarado
-- **integracoes/** — 77,8% (21/27) · 19 critérios declarados
+- **integracoes/** — 77,8% (21/27) · 22 critérios declarados
   - [capacidade-mesa.md](especificacoes/integracoes/capacidade-mesa.md) — 100% (1/1) · 1 critério declarado
-  - [capturador-audio.md](especificacoes/integracoes/capturador-audio.md) — 100% (3/3) · 6 critérios declarados
+  - [capturador-audio.md](especificacoes/integracoes/capturador-audio.md) — 100% (3/3) · 9 critérios declarados
   - [porta-mesa.md](especificacoes/integracoes/porta-mesa.md) — 100% (3/3) · 0 critérios declarados
   - [transcritor-audio.md](especificacoes/integracoes/transcritor-audio.md) — 100% (2/2) · 1 critério declarado
   - **adapters/** — 72,7% (16/22) · 11 critérios declarados
