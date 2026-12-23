@@ -2,7 +2,7 @@
 nome: "Entregas"
 resumo: "Todas as entregas com nível, evidências, limitações e próximos passos, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-22"
+ultima_alteracao: "2026-12-23"
 links_referencia: ["estado.json","README.md","../plano-de-execucao.md"]
 ---
 
@@ -64,7 +64,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [BANCO-LOCAL-ARQUIVO](#banco-local-arquivo) | Banco local SQLite em arquivo | ci | bloqueado |
-| [EVENTO-REVISAO-DURAVEL](#evento-revisao-duravel) | Revisão durável do agregado de evento | contrato | pausado |
+| [EVENTO-REVISAO-DURAVEL](#evento-revisao-duravel) | Revisão durável do agregado de evento | simulado | pausado |
 | [PERSIST-ACESSO](#persist-acesso) | Persistência de concessões em SQLite | ci | concluido |
 | [PERSIST-EQUIPAMENTOS](#persist-equipamentos) | Persistência de equipamentos e portas | ci | pausado |
 | [PERSIST-EQUIPES](#persist-equipes) | Persistência de equipes | ci | pausado |
@@ -77,22 +77,22 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | --- | --- | --- | --- |
 | [HARNESS-AVALIACAO](#harness-avaliacao) | Avaliação repetível de interpretação | simulado | pausado |
 | [HARNESS-FILA](#harness-fila) | Fila sequencial de ações | ci | proximo |
-| [HARNESS-PREFLIGHT](#harness-preflight) | Preflight e resolução de referências de lote | ci | proximo |
+| [HARNESS-PREFLIGHT](#harness-preflight) | Preflight e resolução de referências de lote | simulado | proximo |
 | [HARNESS-PROPOSTA-MUTE](#harness-proposta-mute) | Fluxo experimental de proposta de mute | ci | pausado |
-| [HARNESS-RETRATO](#harness-retrato) | Retrato parcial autorizado do evento | ci | proximo |
-| [HARNESS-SEMANTICA](#harness-semantica) | Validação semântica de lote e envelope | ci | proximo |
-| [JEV-CHOICE-ACOES](#jev-choice-acoes) | Loop de interpretação com Jev Choice | simulado | proximo |
-| [JEV-RETORNO-EXPERIMENTAL](#jev-retorno-experimental) | Ensaio de texto com Jev e retorno simulado | simulado | proximo |
+| [HARNESS-RETRATO](#harness-retrato) | Retrato parcial autorizado do evento | simulado | proximo |
+| [HARNESS-SEMANTICA](#harness-semantica) | Validação semântica de lote e envelope | simulado | proximo |
+| [JEV-CHOICE-ACOES](#jev-choice-acoes) | Loop de interpretação com Jev Choice | ci | proximo |
+| [JEV-RETORNO-EXPERIMENTAL](#jev-retorno-experimental) | Ensaio de texto com Jev e retorno simulado | ci | proximo |
 | [JEV-TRANSPORTE](#jev-transporte) | Transporte Jev com validação estrutural de Choice | ci | proximo |
 | [LLM-PORTA](#llm-porta) | Porta comum de interpretação com provedores | ci | proximo |
 | [LLM-PROVEDOR-REAL](#llm-provedor-real) | Configuração da conta Jev para uso real | proposto | proximo |
-| [RETORNO-TEXTO-ACL](#retorno-texto-acl) | Ajuste de retorno por texto com concessões | simulado | proximo |
+| [RETORNO-TEXTO-ACL](#retorno-texto-acl) | Ajuste de retorno por texto com concessões | ci | proximo |
 
 ### Área voz
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
-| [CAPTURA-AUDIO](#captura-audio) | Captura de áudio | proposto | proximo |
+| [CAPTURA-AUDIO](#captura-audio) | Captura de áudio | simulado | proximo |
 | [PILOTO-AVALIACAO-ENSAIO](#piloto-avaliacao-ensaio) | Avaliação de voz no ensaio | proposto | proximo |
 | [PILOTO-CAPTURA-MULTICANAL-SIMULADA](#piloto-captura-multicanal-simulada) | Captura multicanal simulada e origem do pedido de voz | ci | concluido |
 | [PILOTO-CAPTURA-PEDAL](#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | pausado |
@@ -288,14 +288,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-20 — fisico: Uma conexão de leitura na Ui24R, canal 20 → AUX 10, no modo sanitizado sobre a base 6800ab7. Modelo ui24 e firmware 3.4.8318-ui24 identificados pela tela About na leitura anterior. O upgrade abriu em 37,9 ms. Após abrir, a rajada de 82 mensagens com 6.665 linhas SETD/SETS e 168.425 bytes chegou entre 40,0 e 132,8 ms. A seguir, 448 mensagens com VU2 tinham 585 bytes e intervalo mediano de 33,8 ms. Houve 972 entradas de texto, 19 ALIVE de saída, uma solicitação de fechamento ao fim da janela e fechamento com código 1000. Os sete campos retidos estavam em três mensagens da carga inicial. A sessão não recebeu alteração posterior no recorte. O JSONL fica apenas no worktree dessa frente. (`SHA-256 4ef1754968d0eb348ff130838345273433b4df57b1996a8ef60396da6e059601`)
   - 2026-12-20 — teste_local: A CLI do simulador reproduziu no loopback as três mensagens que continham os sete campos da captura, com agrupamento 2/3/2 e ordem idênticos. Os tempos registrados foram 67,5/79,2/103,4 ms e os medidos no cliente de loopback foram 63,6/77,7/109,2 ms. A CLI observar leu os quatro valores de canal e envio e confirmou o encerramento. (`scripts/mesa-ui-simulada.js`)
   - 2026-12-20 — teste_local: Os cenários sintéticos verificam a atualização posterior, a filtragem de conteúdo fora do recorte, a exclusão de payload binário e de medidores, a recusa de traço adulterado, a preservação de arquivo existente e a ausência de aplicação de escrita no modo de reprodução. (`test/scripts/capturar-mesa-ui.test.js`)
+  - 2026-12-22 — ci: Após o merge da captura sanitizada e do replay da Ui24R, os testes do simulador, do traço e do capturador passaram na matriz Node e Python em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/51215018243/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/51215018243/attempts/1)) · revisão `5820ea1d878b6af5d1d94a37a7886dfe1caed4c6`
 - **Limitações:**
   - Estado base de mixer em software (model win32, firmware 3.0.7858), sem nomes de canais
   - A sequência da Ui24R foi medida em uma sessão de leitura. A reprodução preserva os três quadros selecionados. O restante da rajada e a cadência de VU2 ficam registrados como metadados.
   - Ausência de eco ao emissor inferida da evidência de 22/11/2026, não validada em captura
   - O e2e de controle precisa de eco ao emissor para observar o ajuste; a ausência de eco da mesa real não foi capturada
   - A sessão observada não recebeu atualização posterior no escopo. A prova de atualização após a abertura é sintética. O CI registrado cobre o simulador por estado na revisão anterior.
-- **Critério de promoção:** Validar a revisão da captura sanitizada e do replay em CI Windows/Linux. Confirmar eco ao emissor em sessão física separada e autorizada.
-- **Próximo passo:** Verificar esta revisão em CI. Se o ensaio de eco avançar, combinar alvo e valores com o operador e verificar a restauração observada.
+- **Critério de promoção:** Confirmar o eco ao emissor em sessão física separada e autorizada.
+- **Próximo passo:** Confirmar o eco ao emissor em sessão física separada e autorizada, com alvo e valores combinados e restauração observada (PU-01, PU-19).
 
 ### PILOTO-MUTE-FALA
 
@@ -474,6 +475,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/integracoes/porta-mesa.md](../especificacoes/integracoes/porta-mesa.md)
 - **Código:** [src/integracoes/adapters/soundcraft-ui-mute.js](../../src/integracoes/adapters/soundcraft-ui-mute.js)
 - **Testes:** [test/integracoes/adapters/soundcraft-ui-mute.test.js](../../test/integracoes/adapters/soundcraft-ui-mute.test.js), [test/integracoes/adapters/soundcraft-fila-e2e.test.js](../../test/integracoes/adapters/soundcraft-fila-e2e.test.js)
+- **Critérios rastreados:** [MUTE-CANAL-SETTER-EXPLICITO](../especificacoes/integracoes/adapters/soundcraft-ui.md#mapeamento-experimental-isolado-de-mute-de-canal), [MUTE-CANAL-REVALIDACAO](../especificacoes/integracoes/adapters/soundcraft-ui.md#mapeamento-experimental-isolado-de-mute-de-canal), [MUTE-CANAL-FILA-INTERROMPIDA](../especificacoes/integracoes/porta-mesa.md#ciclo-de-vida-resultados-e-falhas)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — teste_local: Adapter com fachada injetada; resultado desconhecido interrompe a fila; conexão indisponível e ACL negada não invocam o setter
@@ -743,16 +745,20 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### EVENTO-REVISAO-DURAVEL
 
 - **Título:** Revisão durável do agregado de evento
-- **Nível/andamento:** contrato / pausado
+- **Nível/andamento:** simulado / pausado
 - **Depende de:** PERSIST-EVENTOS
 - **Especificação:** [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md)
-- **Testes:** [test/integracoes/revisao-evento-sqlite.test.js](../../test/integracoes/revisao-evento-sqlite.test.js)
+- **Código:** [src/dominio/eventos/revisao-evento.js](../../src/dominio/eventos/revisao-evento.js)
+- **Testes:** [test/integracoes/revisao-evento-sqlite.test.js](../../test/integracoes/revisao-evento-sqlite.test.js), [test/harness/retrato-evento-persistido.test.js](../../test/harness/retrato-evento-persistido.test.js)
+- **Critérios rastreados:** [TOKEN-DURAVEL-DO-EVENTO](../especificacoes/dominio/eventos/evento.md#token-de-revis%C3%A3o-dur%C3%A1vel)
 - **Evidências:**
   - 2026-12-02 — teste_local: Schema v2 com tabela de revisão (encarnação e contador) mantida por triggers; testes em SQLite em memória e arquivos temporários. Código nos arquivos de PERSIST-EVENTOS e BANCO-LOCAL-ARQUIVO. (`test/integracoes/revisao-evento-sqlite.test.js`)
+  - 2026-12-22 — teste_local: Token textual do evento sobre SQLite v2 em arquivo temporário: integrado ao retrato, muda após alteração ou recriação do evento e bloqueia o despacho simulado (`test/harness/retrato-evento-persistido.test.js`)
 - **Limitações:**
   - Não cria transação com ACL ou mesa; restauração de backup e exclusão externa não cobertas
-  - O código reside em arquivos de PERSIST-EVENTOS e BANCO-LOCAL-ARQUIVO (um caminho de codigo só pertence a uma entrega); por isso o nível simulado não é registrado aqui apesar dos testes
-- **Próximo passo:** Usar a leitura conjunta de evento e revisão já implementada no SQLite v2 para integrar o token ao HARNESS-RETRATO
+  - Schema, triggers e leitura conjunta residem em arquivos de PERSIST-EVENTOS e BANCO-LOCAL-ARQUIVO; esta entrega registra apenas o token
+- **Critério de promoção:** CI verde em Windows e Linux no commit que contém o token, registrado como evidência ci
+- **Próximo passo:** Conferir o CI do commit e registrar a evidência
 
 ### PERSIST-ACESSO
 
@@ -887,19 +893,24 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### HARNESS-PREFLIGHT
 
 - **Título:** Preflight e resolução de referências de lote
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** simulado / proximo
 - **Depende de:** DOMINIO-ENVIO
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
-- **Código:** [src/harness/preflight-lote-proposto.js](../../src/harness/preflight-lote-proposto.js), [src/harness/criar-plano-acoes.js](../../src/harness/criar-plano-acoes.js), [src/harness/resolver-referencias-acoes.js](../../src/harness/resolver-referencias-acoes.js), [src/harness/resolver-referencia-contexto.js](../../src/harness/resolver-referencia-contexto.js)
-- **Testes:** [test/harness/preflight-lote-proposto.test.js](../../test/harness/preflight-lote-proposto.test.js), [test/harness/criar-plano-acoes.test.js](../../test/harness/criar-plano-acoes.test.js), [test/harness/resolver-referencias-acoes.test.js](../../test/harness/resolver-referencias-acoes.test.js), [test/harness/resolver-referencia-contexto.test.js](../../test/harness/resolver-referencia-contexto.test.js), [test/integracoes/preflight-fila-e2e.test.js](../../test/integracoes/preflight-fila-e2e.test.js)
+- **Código:** [src/harness/preflight-lote-proposto.js](../../src/harness/preflight-lote-proposto.js), [src/harness/criar-plano-acoes.js](../../src/harness/criar-plano-acoes.js), [src/harness/resolver-referencias-acoes.js](../../src/harness/resolver-referencias-acoes.js), [src/harness/resolver-referencia-contexto.js](../../src/harness/resolver-referencia-contexto.js), [src/harness/schema-parametro.js](../../src/harness/schema-parametro.js), [src/harness/projetar-catalogo.js](../../src/harness/projetar-catalogo.js)
+- **Testes:** [test/harness/preflight-lote-proposto.test.js](../../test/harness/preflight-lote-proposto.test.js), [test/harness/criar-plano-acoes.test.js](../../test/harness/criar-plano-acoes.test.js), [test/harness/resolver-referencias-acoes.test.js](../../test/harness/resolver-referencias-acoes.test.js), [test/harness/resolver-referencia-contexto.test.js](../../test/harness/resolver-referencia-contexto.test.js), [test/integracoes/preflight-fila-e2e.test.js](../../test/integracoes/preflight-fila-e2e.test.js), [test/harness/schema-catalogo-comum.test.js](../../test/harness/schema-catalogo-comum.test.js), [test/integracoes/interface-harness-e2e.test.js](../../test/integracoes/interface-harness-e2e.test.js), [test/integracoes/lote-fader-mute-e2e.test.js](../../test/integracoes/lote-fader-mute-e2e.test.js)
+- **Critérios rastreados:** [SCHEMA-DERIVADO-DO-CATALOGO](../especificacoes/harness-interpretacao.md#fonte-dos-schemas-de-par%C3%A2metros), [PREFLIGHT-OBJETOS-E-LISTAS](../especificacoes/harness-interpretacao.md#preflight-local-do-lote-proposto), [OPERACAO-FORA-DO-CATALOGO](../especificacoes/harness-interpretacao.md#preflight-local-do-lote-proposto)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Referência ambígua ou parâmetro inválido na segunda ação impede qualquer efeito; null aceito em escalares com nulo_permitido
+  - 2026-12-22 — teste_local: Schemas derivados do catálogo comum; lista de texto, objeto e lista de objetos aceitos ou recusados no preflight sem despacho na recusa
 - **Limitações:**
   - Preflight não autoriza; referências e compostos nulos bloqueados
   - Identidade canônica e vínculo referência/escopo pendentes
-- **Critério de promoção:** ser avaliado com cenários repetíveis (HARNESS-AVALIACAO) e consumido pelo fluxo de M3
-- **Próximo passo:** Definir a fonte autorada dos schemas de parâmetros
+  - Objetos e listas de objetos exercitados só com registro fictício; nenhuma operação do catálogo os declara
+  - A CLI aceita somente listas de texto e não expõe objeto
+  - Cobertura de objetos e listas aguarda CI em Windows e Linux
+- **Critério de promoção:** CI em Windows e Linux no commit desta mudança; avaliação com cenários repetíveis (HARNESS-AVALIACAO) e consumo pelo fluxo de M3
+- **Próximo passo:** Executar o CI e avaliar o preflight nos cenários de HARNESS-AVALIACAO
 
 ### HARNESS-PROPOSTA-MUTE
 
@@ -920,38 +931,47 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### HARNESS-RETRATO
 
 - **Título:** Retrato parcial autorizado do evento
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** simulado / proximo
 - **Depende de:** PERSIST-EVENTOS, EVENTO-REVISAO-DURAVEL, ACL-CAMPOS
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
-- **Código:** [src/harness/retrato-evento.js](../../src/harness/retrato-evento.js)
-- **Testes:** [test/harness/retrato-evento.test.js](../../test/harness/retrato-evento.test.js)
+- **Código:** [src/harness/retrato-evento.js](../../src/harness/retrato-evento.js), [src/aplicacao/composicao-retrato-evento.js](../../src/aplicacao/composicao-retrato-evento.js)
+- **Testes:** [test/harness/retrato-evento.test.js](../../test/harness/retrato-evento.test.js), [test/harness/retrato-evento-persistido.test.js](../../test/harness/retrato-evento-persistido.test.js)
+- **Critérios rastreados:** [RETRATO-COM-REVISOES-PERSISTIDAS](../especificacoes/harness-interpretacao.md#revalida%C3%A7%C3%A3o-do-retrato-de-evento), [RECUSA-RETRATO-DESATUALIZADO](../especificacoes/harness-interpretacao.md#revalida%C3%A7%C3%A3o-do-retrato-de-evento), [POLITICA-DE-CONTEXTO-PU-03](../especificacoes/harness-interpretacao.md#pol%C3%ADtica-de-contexto-do-retrato)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Referência do evento com proveniência e revisões injetadas; participantes e equipamentos não saem
+  - 2026-12-22 — teste_local: Retrato com revisões persistidas do evento e da ACL em SQLite temporário: escopo autorizado, recusa após alteração ou revogação sem despacho simulado e projeção pela política da PU-03 (`test/harness/retrato-evento-persistido.test.js`)
 - **Limitações:**
-  - Sempre parcial, sem catálogo nem dados de mesa; revisões da fonte e da ACL são fixtures
-- **Critério de promoção:** Usar revisões reais de EVENTO-REVISAO-DURAVEL e da ACL e testar a projeção no escopo autorizado
-- **Próximo passo:** Ligar as revisões persistidas do evento e da ACL, verificar recusa após alteração e aplicar a política de contexto em simulação
+  - Sempre parcial, só a referência do evento, sem catálogo nem dados de mesa; nomes e IP são exercitados com atributos de fixture
+  - Nenhuma interface usa a composição; autorização de envio é função injetada, sem registro nem revogação persistidos, e nada é enviado ao Jev
+  - Evento e ACL não são lidos numa transação comum; a evidência de CI de 2026-11-29 não cobre as revisões persistidas nem a política
+- **Critério de promoção:** CI verde em Windows e Linux no commit que liga as revisões persistidas, registrado como evidência ci
+- **Próximo passo:** Conferir o CI do commit e registrar a evidência
 
 ### HARNESS-SEMANTICA
 
 - **Título:** Validação semântica de lote e envelope
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** simulado / proximo
 - **Depende de:** HARNESS-PREFLIGHT
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
 - **Código:** [src/harness/validar-semantica-lote.js](../../src/harness/validar-semantica-lote.js), [src/harness/validar-envelope-resposta.js](../../src/harness/validar-envelope-resposta.js)
-- **Testes:** [test/harness/validar-semantica-lote.test.js](../../test/harness/validar-semantica-lote.test.js), [test/harness/validar-envelope-resposta.test.js](../../test/harness/validar-envelope-resposta.test.js)
+- **Testes:** [test/harness/validar-semantica-lote.test.js](../../test/harness/validar-semantica-lote.test.js), [test/harness/validar-envelope-resposta.test.js](../../test/harness/validar-envelope-resposta.test.js), [test/harness/schema-catalogo-comum.test.js](../../test/harness/schema-catalogo-comum.test.js)
+- **Critérios rastreados:** [SEMANTICA-OBJETOS-E-LISTAS](../especificacoes/harness-interpretacao.md#valida%C3%A7%C3%A3o-sem%C3%A2ntica-restrita-ap%C3%B3s-o-preflight-estrutural), [PARAMETRO-OBRIGATORIO-NA-SEMANTICA](../especificacoes/harness-interpretacao.md#valida%C3%A7%C3%A3o-sem%C3%A2ntica-restrita-ap%C3%B3s-o-preflight-estrutural)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-12-22 — teste_local: Validação semântica confere objetos e listas contra o schema derivado e recusa schema ausente ou fora do subconjunto
 - **Limitações:**
-  - Cobre enums e limites escalares; objetos e listas incompletos; aceita preflight forjado
-- **Critério de promoção:** cobrir objetos e listas com a fonte de schema decidida e ser avaliado em HARNESS-AVALIACAO
-- **Próximo passo:** Decidir como incorporar ou derivar o schema (JSON Schema ou contrato v1)
+  - Enum em referência fica incompleto
+  - Aceita preflight forjado: revalida valores, mas não a origem, o retrato nem as referências
+  - Subconjunto fechado de JSON Schema; não valida os envelopes do harness
+  - Cobertura de objetos e listas aguarda CI em Windows e Linux
+- **Critério de promoção:** CI em Windows e Linux no commit desta mudança e avaliação em HARNESS-AVALIACAO
+- **Próximo passo:** Executar o CI e avaliar a validação semântica em HARNESS-AVALIACAO
 
 ### JEV-CHOICE-ACOES
 
 - **Título:** Loop de interpretação com Jev Choice
-- **Nível/andamento:** simulado / proximo
+- **Nível/andamento:** ci / proximo
 - **Depende de:** JEV-TRANSPORTE, RETORNO-TEXTO-ACL
 - **Especificação:** [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md), [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/especificacoes/aplicacao/retorno-texto-acl.md](../especificacoes/aplicacao/retorno-texto-acl.md)
 - **Código:** [src/harness/planejar-retorno-texto.js](../../src/harness/planejar-retorno-texto.js)
@@ -962,25 +982,27 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-08 — teste_local: O executável usou cinco requisições HTTP locais, aguardou fim e observou Ana em 55 e violão em 48 no AUX 3, em ordem, na mesma sessão WebSocket. Dúvida, falha, escolha inválida, limite e revisão obsoleta descartaram o plano antes da conexão. Recusa da mesa e revogação antes da segunda ação interromperam a fila. Queda após a segunda escrita preservou o primeiro resultado observado, sem reenvio. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
   - 2026-12-08 — fisico: Uma execução autorizada pela CLI usou Jev real jev-1.14.0 e mesa WebSocket simulada. Cinco requisições HTTP 200 retornaram nivel_envio, Ana 55, nivel_envio, violão 48 e fim. A CLI observou os dois ajustes no AUX 3, em ordem, e encerrou com código 0. Uma conexão independente confirmou a restauração a 50 e 50,25. A API reportou 6.570 tokens de entrada. A confiança na fonte e no nível da primeira ação foi 0,61 e 0,63. (`b6535e3`)
   - 2026-12-08 — teste_local: Uma operação de teste com o contrato de fonte e nível foi publicada em um registro. Apareceu nas escolhas do Jev simulado e executou pelo mesmo ID publicado na CLI. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
+  - 2026-12-22 — ci: Os testes do loop de ajustes pelo executável cobrem o uso de Choice por etapa, a aplicação de dois ajustes em ordem, o descarte do plano diante de dúvida ou revogação, a parada na primeira recusa da mesa e a revalidação da ACL antes da segunda escrita, e passaram na matriz Node e Python em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1)) · revisão `b65ca00b6bd5aee84c0f2d0178fa8534e259735a`
 - **Limitações:**
   - O ensaio usa até dois ajustes absolutos. A seleção de conjunto exige suporte a Noul. O envio externo depende da projeção autorizada e do controle de gasto na conta.
-- **Critério de promoção:** CI verde no Windows e no Linux com o ensaio do loop pelo executável, verificando as cinco requisições, a ordem e as recusas sem reenvio.
-- **Próximo passo:** Registrar o CI e ampliar o ensaio de uma frase para um corpus fictício rotulado, incluindo ambiguidades, omissões e calibração de confiança, em execução Jev autorizada (PU-04).
+- **Critério de promoção:** Ensaio autorizado com o Jev (PU-04).
+- **Próximo passo:** Ampliar o ensaio de uma frase para um corpus fictício rotulado, incluindo ambiguidades, omissões e calibração de confiança, em execução Jev autorizada (PU-04).
 
 ### JEV-RETORNO-EXPERIMENTAL
 
 - **Título:** Ensaio de texto com Jev e retorno simulado
-- **Nível/andamento:** simulado / proximo
+- **Nível/andamento:** ci / proximo
 - **Depende de:** JEV-TRANSPORTE, APP-COMPOSICAO, INTERFACE-CLI
 - **Especificação:** [docs/especificacoes/aplicacao/jev-retorno-experimental.md](../especificacoes/aplicacao/jev-retorno-experimental.md)
 - **Código:** [src/aplicacao/jev-retorno-experimental.js](../../src/aplicacao/jev-retorno-experimental.js)
 - **Testes:** [test/interfaces/cli-jev-retorno-e2e.test.js](../../test/interfaces/cli-jev-retorno-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js)
 - **Evidências:**
   - 2026-12-07 — teste_local: A entrada da CLI usou o adapter Jev com fetch simulado. O peer local recebeu uma escrita de 55 para cada pedido autorizado com nível inicial 50. Sem nova leitura, a escrita retornou resultado desconhecido. Comentário, frase incompatível, Choice inválida, falha do Jev e travas de nível deixaram o peer sem escritas. (`test/interfaces/cli-jev-retorno-e2e.test.js`)
+  - 2026-12-22 — ci: Os testes do executável Jev experimental cobrem ajuda pelo catálogo, validação de argumentos, recusa de intenção incompatível, falha antes de conectar e as travas de teto, passo e nova leitura antes de escrita, e passaram na matriz Node e Python em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1)) · revisão `b65ca00b6bd5aee84c0f2d0178fa8534e259735a`
 - **Limitações:**
   - A verificação local reconhece somente a frase de ajuste para 55 documentada no experimento.
-- **Critério de promoção:** Passar no CI em Windows e Linux com o executável, fetch simulado e WebSocket local. Antes de ampliar as frases, verificar falsos positivos e cobertura de intenções em uma avaliação repetível.
-- **Próximo passo:** Rodar as verificações da fatia no CI e definir o protocolo do ensaio com transcrição local e uma fonte.
+- **Critério de promoção:** Definir o protocolo do ensaio com transcrição local e uma fonte; antes de ampliar as frases, verificar falsos positivos e cobertura de intenções em uma avaliação repetível.
+- **Próximo passo:** Definir o protocolo do ensaio com transcrição local e uma fonte.
 
 ### JEV-TRANSPORTE
 
@@ -1030,27 +1052,40 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### RETORNO-TEXTO-ACL
 
 - **Título:** Ajuste de retorno por texto com concessões
-- **Nível/andamento:** simulado / proximo
+- **Nível/andamento:** ci / proximo
 - **Depende de:** ACL-CONCESSOES, ACL-CAMPOS, APP-COMPOSICAO, HARNESS-PREFLIGHT, HARNESS-RETRATO, LLM-PORTA, INTERFACE-CLI, JEV-TRANSPORTE
 - **Especificação:** [docs/especificacoes/aplicacao/retorno-texto-acl.md](../especificacoes/aplicacao/retorno-texto-acl.md), [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
 - **Código:** [src/aplicacao/acesso-retorno-texto.js](../../src/aplicacao/acesso-retorno-texto.js), [src/aplicacao/nivel-envio-retorno.js](../../src/aplicacao/nivel-envio-retorno.js), [src/aplicacao/retorno-texto-acl.js](../../src/aplicacao/retorno-texto-acl.js), [src/harness/retorno-texto.js](../../src/harness/retorno-texto.js), [src/integracoes/adapters/jev-retorno-texto.js](../../src/integracoes/adapters/jev-retorno-texto.js)
-- **Testes:** [test/interfaces/cli-retorno-texto-acl-e2e.test.js](../../test/interfaces/cli-retorno-texto-acl-e2e.test.js)
-- **Critérios rastreados:** [REVOGACAO-ANTES-DA-ESCRITA](../especificacoes/aplicacao/retorno-texto-acl.md#opera%C3%A7%C3%A3o-compartilhada)
+- **Testes:** [test/interfaces/cli-retorno-texto-acl-e2e.test.js](../../test/interfaces/cli-retorno-texto-acl-e2e.test.js), [test/harness/schema-catalogo-comum.test.js](../../test/harness/schema-catalogo-comum.test.js)
+- **Critérios rastreados:** [REVOGACAO-ANTES-DA-ESCRITA](../especificacoes/aplicacao/retorno-texto-acl.md#opera%C3%A7%C3%A3o-compartilhada), [CONTRATO-DE-NIVEL-DERIVADO](../especificacoes/harness-interpretacao.md#fonte-dos-schemas-de-par%C3%A2metros)
 - **Evidências:**
   - 2026-12-08 — teste_local: A CLI usou duas etapas Jev com HTTP injetado e opções diferentes por concessão. O fork observou no WebSocket local um único ajuste de 50,25 para 55 no canal 4 e AUX 3. Recusas e revogação antes da escrita deixaram a mesa intacta. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
   - 2026-12-08 — teste_local: O executável devolveu resultado_desconhecido após queda com escrita aplicada. Nova invocação só com topologia não emitiu controle. A seguinte leu 55 e observou 56 com uma nova tentativa explícita. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
   - 2026-12-08 — teste_local: Retorno ajustar e retorno interpretar usaram o mesmo caso de uso no AUX da sessão. O segundo pedido para o nível já observado não emitiu nova escrita. Revogar a concessão bloqueou as duas entradas antes de conectar à mesa. (`test/interfaces/cli-retorno-texto-acl-e2e.test.js`)
+  - 2026-12-22 — ci: Os testes ponta a ponta do retorno por texto cobrem o despacho do mesmo ID e parâmetros pelo registro de produção, a recusa de identidade, alvo e valor antes de conectar à mesa, a reavaliação da concessão e o resultado desconhecido após queda na escrita, e passaram na matriz Node e Python em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1)) · revisão `b65ca00b6bd5aee84c0f2d0178fa8534e259735a`
 - **Limitações:**
   - Sessão local supervisionada com arquivo de concessões e configuração do piloto. O modo singular aceita um ajuste absoluto com rótulos aprovados. O loop de duas ações usa exclusivamente HTTP e mesa em loopback.
-- **Critério de promoção:** CI verde no Windows e no Linux com a composição ponta a ponta e o teste de queda pelo executável
-- **Próximo passo:** Registrar o CI e revisar a projeção para um ensaio autorizado (PU-04)
+- **Critério de promoção:** Ensaio autorizado com o Jev (PU-04).
+- **Próximo passo:** Revisar a projeção para um ensaio autorizado (PU-04).
 
 ### CAPTURA-AUDIO
 
 - **Título:** Captura de áudio
-- **Nível/andamento:** proposto / proximo
+- **Nível/andamento:** simulado / proximo
+- **Trabalho fora do marco:** Pedido explícito de 23/12/2026 para avançar offline a captura de áudio do M4.
 - **Especificação:** [docs/especificacoes/integracoes/capturador-audio.md](../especificacoes/integracoes/capturador-audio.md), [docs/especificacoes/dominio/voz/entrada-audio.md](../especificacoes/dominio/voz/entrada-audio.md), [docs/especificacoes/dominio/voz/canal-captura.md](../especificacoes/dominio/voz/canal-captura.md)
-- **Próximo passo:** Detalhar o contrato de dispositivo, canais e encerramento
+- **Código:** [src/integracoes/captura-porta.js](../../src/integracoes/captura-porta.js), [src/integracoes/adapters/captura-continua-sounddevice.js](../../src/integracoes/adapters/captura-continua-sounddevice.js), [scripts/captura-continua.py](../../scripts/captura-continua.py)
+- **Testes:** [test/integracoes/captura-porta.test.js](../../test/integracoes/captura-porta.test.js), [test/integracoes/adapters/captura-continua-sounddevice.test.js](../../test/integracoes/adapters/captura-continua-sounddevice.test.js), [test/integracoes/test_captura_continua.py](../../test/integracoes/test_captura_continua.py)
+- **Critérios rastreados:** [CAPTURA-PORTA-RECUSAS](../especificacoes/integracoes/capturador-audio.md#porta-comum-de-captura), [CAPTURA-PORTA-ENTREGA](../especificacoes/integracoes/capturador-audio.md#porta-comum-de-captura), [CAPTURA-PORTA-ENCERRAMENTO](../especificacoes/integracoes/capturador-audio.md#porta-comum-de-captura), [CAPTURA-BACKEND-ENTREGA](../especificacoes/integracoes/capturador-audio.md#backend-cont%C3%ADnuo-sobre-sounddevice), [CAPTURA-BACKEND-FALHAS](../especificacoes/integracoes/capturador-audio.md#backend-cont%C3%ADnuo-sobre-sounddevice), [CAPTURA-BACKEND-ENCERRAMENTO](../especificacoes/integracoes/capturador-audio.md#backend-cont%C3%ADnuo-sobre-sounddevice)
+- **Evidências:**
+  - 2026-12-23 — teste_local: Com fonte de áudio simulada em memória, passaram 12 cenários da porta comum: recusas sem abertura, separação de duas vias, interrupção por perda, salto, bloco incompleto e falha, cancelamento e liberação única sem ouvinte remanescente. (`test/integracoes/captura-porta.test.js`)
+  - 2026-12-23 — teste_local: Com processo Python real e fonte simulada, passaram os cenários do backend contínuo: enquadramento, separação das vias, perda, bloco incompleto, saída inesperada, quadro truncado, cancelamento e encerramento. Os cenários Python cobrem enquadramento, recusa de formato e encerramento sem sounddevice. (`test/integracoes/adapters/captura-continua-sounddevice.test.js`)
+- **Limitações:**
+  - A porta comum e o backend contínuo foram exercitados somente com fontes simuladas. A fonte sobre o sounddevice não foi executada, nenhum dispositivo foi aberto e o backend ainda não tem consumidor na composição; o piloto segue com o trecho delimitado e a captura simulada próprios.
+  - Não há prazo de inatividade: um driver que pare de entregar blocos só é encerrado por quem chama.
+  - Detector de voz, política de buffer, relógio, prazos de abertura e identidade persistente do dispositivo não definidos.
+- **Critério de promoção:** Executar os cenários da porta no CI em Windows e Linux. Para o nível físico, ligar um backend real e observar isolamento por via, encerramento e desconexão no equipamento autorizado.
+- **Próximo passo:** Compor o backend contínuo com o consumidor de voz, informando o Python por SOUNDCRAFT_PYTHON_CAPTURA ou SOUNDCRAFT_PYTHON, e, com autorização, abrir um dispositivo real para conferir descoberta, separação das vias, desconexão e encerramento.
 
 ### PILOTO-AVALIACAO-ENSAIO
 
@@ -1426,8 +1461,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** ACL-CONCESSOES, EXECUTOR-MUTE-ENVIO
 - **Especificação:** [docs/especificacoes/interfaces/indice.md](../especificacoes/interfaces/indice.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
 - **Código:** [src/interfaces/dispatch-operacoes.js](../../src/interfaces/dispatch-operacoes.js), [src/aplicacao/catalogo-operacoes-mesa.js](../../src/aplicacao/catalogo-operacoes-mesa.js), [src/aplicacao/composicao-operacoes-mesa.js](../../src/aplicacao/composicao-operacoes-mesa.js)
-- **Testes:** [test/interfaces/dispatch-operacoes.test.js](../../test/interfaces/dispatch-operacoes.test.js), [test/integracoes/interface-harness-e2e.test.js](../../test/integracoes/interface-harness-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js), [test/interfaces/cli-retorno-texto-acl-e2e.test.js](../../test/interfaces/cli-retorno-texto-acl-e2e.test.js), [test/interfaces/cli-mesa-acl-e2e.test.js](../../test/interfaces/cli-mesa-acl-e2e.test.js)
-- **Critérios rastreados:** [DESPACHO-COMUM](../especificacoes/interfaces/indice.md#crit%C3%A9rio-de-aceite-da-integra%C3%A7%C3%A3o-com-o-cat%C3%A1logo)
+- **Testes:** [test/interfaces/dispatch-operacoes.test.js](../../test/interfaces/dispatch-operacoes.test.js), [test/integracoes/interface-harness-e2e.test.js](../../test/integracoes/interface-harness-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js), [test/interfaces/cli-retorno-texto-acl-e2e.test.js](../../test/interfaces/cli-retorno-texto-acl-e2e.test.js), [test/interfaces/cli-mesa-acl-e2e.test.js](../../test/interfaces/cli-mesa-acl-e2e.test.js), [test/harness/schema-catalogo-comum.test.js](../../test/harness/schema-catalogo-comum.test.js)
+- **Critérios rastreados:** [DESPACHO-COMUM](../especificacoes/interfaces/indice.md#crit%C3%A9rio-de-aceite-da-integra%C3%A7%C3%A3o-com-o-cat%C3%A1logo), [EXPOSICAO-HARNESS-DO-MUTE](../especificacoes/interfaces/indice.md#crit%C3%A9rio-de-aceite-da-integra%C3%A7%C3%A3o-com-o-cat%C3%A1logo)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — teste_local: Catálogo e autorizador injetados; cópias independentes de ator e parâmetros entre autorização e handler

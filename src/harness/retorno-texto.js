@@ -1,21 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { preflightLoteProposto } from "./preflight-lote-proposto.js";
+import { projetarOperacoesHarness } from "./projetar-catalogo.js";
 import { criarRetratoContexto } from "./retrato-evento.js";
 import { validarSemanticaLote } from "./validar-semantica-lote.js";
 
 const ESCOPO = "proprio_retorno";
 
 export function projetarOperacoesRetorno(registros) {
-  return registros.filter(({ exposicao }) => exposicao.harness.escopo === ESCOPO).map(({ id, descricao, parametros, exposicao }) => {
-    const { referencias, efeito, capacidade, confirmacao, revisao_exigida } = exposicao.harness;
-    return {
-      id, descricao, efeito, capacidade, confirmacao, revisao_exigida,
-      parametros: parametros.map(({ nome, tipo, obrigatorio, minimo, maximo }) => ({
-        nome, tipo: referencias[nome] ? "referencia" : tipo, obrigatorio,
-        restricoes: referencias[nome] ? { tipo: referencias[nome] } : { minimo, maximo },
-      })),
-    };
-  });
+  return projetarOperacoesHarness(registros.filter(({ exposicao }) => exposicao.harness.escopo === ESCOPO));
 }
 
 export function montarContextoRetornoTexto({ fontes, revisao, operacoes, texto, consentimentoId }) {

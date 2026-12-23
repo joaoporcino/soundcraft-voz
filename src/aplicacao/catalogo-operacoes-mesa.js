@@ -48,7 +48,10 @@ function operacao(id, caminho, descricao, parametros, harness) {
 export function criarCatalogoOperacoesMesa() {
   return [
     operacao(MUTE_CONTRIBUICOES, ['mesa', 'mute'], 'Silencia ou reativa um canal nas mixagens selecionadas.',
-      [MESA, CANAL, SAIDAS, MUTE], { escopo: 'mesa' }),
+      [MESA, CANAL, SAIDAS, MUTE], {
+        escopo: 'mesa', efeito: 'mesa', capacidade: MUTE_CONTRIBUICOES,
+        confirmacao: 'politica_local', revisao_exigida: true,
+      }),
     operacao('mute_envio_mesa', ['mesa', 'envio', 'mute'], 'Silencia ou libera o envio de um canal.', [MESA, CANAL, SAIDA, MUTE]),
     operacao('nivel_envio_mesa', ['mesa', 'envio', 'nivel'], 'Ajusta o nível absoluto do envio de um canal.', [MESA, CANAL, SAIDA, NIVEL, UNIDADE]),
     operacao('mute_canal_mesa', ['mesa', 'canal', 'mute'], 'Silencia ou reativa a contribuição na mixagem principal.', [MESA, CANAL, MUTE]),

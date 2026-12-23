@@ -34,6 +34,7 @@ test('monta somente a referência autorizada, sempre parcial e sem dados aninhad
   const resultado = await montarRetratoEvento(deps);
   assert.deepEqual(resultado, {
     valido: true,
+    revisoes: { fonte: 'rev-1', acl: 'rev-10' },
     contexto: {
       versao: 'harness.v1', retrato_id: 'retrato-1', gerado_em: '2026-11-28T10:00:00Z',
       completude: 'parcial', escopo: 'evento-1',

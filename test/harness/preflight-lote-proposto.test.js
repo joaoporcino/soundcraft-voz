@@ -96,7 +96,13 @@ test("nulidade declarada não dispensa parâmetro obrigatório nem habilita refe
   assert.equal(preflightLoteProposto(entrada).erro, "parametro_obrigatorio_ausente");
   for (const tipo of ["objeto", "lista", "referencia"]) {
     definicao.tipo = tipo;
-    if (tipo === "referencia") definicao.restricoes.tipo = "modelo.canal";
+    definicao.restricoes = {
+      nulo_permitido: true,
+      ...(tipo === "referencia" ? { tipo: "modelo.canal" } : {}),
+      ...(tipo === "lista" ? { schema: { type: "array", items: { type: "string" } } } : {}),
+      ...(tipo === "objeto"
+        ? { schema: { type: "object", properties: {}, required: [], additionalProperties: false } } : {}),
+    };
     entrada.resultado.acoes[0].parametros.variacao = null;
     assert.equal(preflightLoteProposto(entrada).erro, "tipo_parametro_invalido", tipo);
   }

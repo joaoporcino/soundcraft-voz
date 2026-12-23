@@ -60,7 +60,10 @@ function criarEntrada(acoes) {
             { nome: "mesa", tipo: "referencia", obrigatorio: true, restricoes: { tipo: "modelo.equipamento_mesa" } },
             { nome: "canal", tipo: "referencia", obrigatorio: true, restricoes: { tipo: "modelo.canal" } },
             { nome: "saida", tipo: "referencia", obrigatorio: true, restricoes: { tipo: "modelo.saida_digital" } },
-            { nome: "nivel", tipo: "objeto", obrigatorio: true, restricoes: {} },
+            { nome: "nivel", tipo: "objeto", obrigatorio: true, restricoes: { schema: {
+              type: "object", properties: { valor: { type: "number" }, unidade: { type: "string" } },
+              required: ["valor", "unidade"], additionalProperties: false,
+            } } },
           ],
           efeito: "mesa",
           capacidade: "fixture.nivel_envio",

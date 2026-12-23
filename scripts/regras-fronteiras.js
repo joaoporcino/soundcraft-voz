@@ -56,6 +56,10 @@ export const PROCESSOS_EXTERNOS = [{
   origem: "src/integracoes/adapters/captura-usb-trecho.js",
   script: "scripts/diagnostico-usb.py",
   executavel: "pythonCaptura",
+}, {
+  origem: "src/integracoes/adapters/captura-continua-sounddevice.js",
+  script: "scripts/captura-continua.py",
+  executavel: "python",
 }];
 
 const COMPOSICAO = "aplicacao/composicao-";
