@@ -502,7 +502,7 @@ Com transporte falso e documento temporário:
 - Nome ausente, homônimo, nome duplicado, entrada ocupada e ator sem `gestao_<id>` não gravam nada.
 - O corpo HTTP não contém ID interno nem nome de cadastro que a transcrição não cite.
 - Um valor de `trecho` é sempre uma sequência presente na transcrição. Resposta fora das opções descarta o plano.
-- O operador local configurado não concede nada a um pedido de voz.
+- A identidade do terminal local não concede nada a um pedido de voz.
 
 ## Fronteiras e evidências
 

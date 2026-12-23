@@ -10,6 +10,7 @@ import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
 import { criarBancoLocalSQLite } from "../../src/integracoes/banco-local-sqlite.js";
 import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";
 import { criarPortaMesaPontos } from "../fixtures/porta-mesa-pontos.js";
+import { TERMINAL } from "../fixtures/terminal.js";
 
 const ENDERECO = "mesa.invalid";
 const NIVEL = "i.3.aux.9.value";
@@ -230,7 +231,7 @@ test("comissionar-voz ignora o laço e mantém o catálogo da pessoa", async (t)
     alvo: { mesa: "m", revisao: 1, canal: 20, aux: 10, firmware: "3.4.8318-ui24", autorizarTeste: true, prazoMs: 1000 },
   }, {
     laco: { interpretar: usoDoLaco, executar: usoDoLaco },
-    operador: "bia",
+    terminal: TERMINAL,
     cadastros: { conexaoMesa: { consultar: () => ({ mesa: "m", revisao: 1, adapter: "fork-fixado", endereco: "127.0.0.1:1" }) } },
     obterCredencial: () => "credencial-falsa",
     criarSessao: () => ({

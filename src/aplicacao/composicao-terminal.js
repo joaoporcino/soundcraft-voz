@@ -1,3 +1,4 @@
+import { criarIdentidadeTerminal } from "./casos-de-uso/acesso/index.js";
 import { criarCatalogoGestaoCadastros, criarConsultaTopologiaInstalacao } from "./catalogo-gestao-cadastros.js";
 import { criarCatalogoOperacoesMesa } from "./catalogo-operacoes-mesa.js";
 import { contextoOperadorPiloto } from "./catalogo-operacoes-piloto.js";
@@ -12,29 +13,29 @@ export function criarOperacoesComuns() {
 }
 
 /** Histórico local de pedidos, quando o ambiente o habilita. */
-export function criarRegistroDoAmbiente({ ambiente, banco, operador }) {
+export function criarRegistroDoAmbiente({ ambiente, banco, terminal }) {
   const caminho = ambiente.SOUNDCRAFT_REGISTRO;
-  return caminho ? criarComposicaoRegistroPiloto({ caminho, banco, operador }) : undefined;
+  return caminho ? criarComposicaoRegistroPiloto({ caminho, banco, terminal }) : undefined;
 }
 
 /**
  * Composição comum da CLI e do terminal: só aqui o ambiente escolhe o armazenamento.
- * Operador local com o mesmo mecanismo de identidade nas duas interfaces (PU-16 e PU-24).
+ * Quem usa o terminal é administrador, com a mesma identidade nas duas interfaces; o ambiente não a escolhe.
  */
 export function criarComposicaoTerminal({ ambiente }) {
   const instalacao = criarComposicaoInstalacao({ caminhoPadrao: ambiente.SOUNDCRAFT_BANCO || undefined });
   const banco = instalacao.banco;
-  const operador = ambiente.SOUNDCRAFT_OPERADOR?.trim() ? ambiente.SOUNDCRAFT_OPERADOR : undefined;
-  const registro = criarRegistroDoAmbiente({ ambiente, banco, operador });
+  const terminal = criarIdentidadeTerminal();
+  const registro = criarRegistroDoAmbiente({ ambiente, banco, terminal });
   return Object.freeze({
     instalacao,
     cadastros: banco,
-    operador,
-    operacoesMesa: operador ? criarComposicaoOperacoesMesa({ banco, mesa: undefined, operador }) : undefined,
+    terminal,
+    operacoesMesa: criarComposicaoOperacoesMesa({ banco, mesa: undefined, terminal }),
     ator: contextoOperadorPiloto,
     registros: criarOperacoesComuns(),
     contexto: Object.freeze({
-      instalacao, cadastros: banco, operador, ator: contextoOperadorPiloto, ...(registro ? { registro } : {}),
+      instalacao, cadastros: banco, terminal, ator: contextoOperadorPiloto, ...(registro ? { registro } : {}),
     }),
   });
 }

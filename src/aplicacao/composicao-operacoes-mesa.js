@@ -1,11 +1,17 @@
+import { acessoDoTerminal } from './casos-de-uso/acesso/index.js';
 import { criarFabricaAcessoPersistido } from './acesso-local-persistido.js';
 import { idEventoAtual } from './casos-de-uso/eventos/consultar-evento-atual.js';
 
 /**
- * Compõe operador, mesa e ACL persistida para as operações de mesa da CLI. O operador vem de contexto
- * local confiável da composição (nunca dos argumentos); o contexto da ACL é o evento atual.
+ * Compõe ator, mesa e acesso para as operações de mesa. Com `operador` (a pessoa que fala) vale a ACL
+ * persistida no evento atual; com `terminal` vale a identidade do terminal local. Nada vem dos argumentos.
  */
-export function criarComposicaoOperacoesMesa({ banco, mesa, operador, mapearPermissao = async (operacao) => operacao }) {
+export function criarComposicaoOperacoesMesa({ banco, mesa, operador, terminal, mapearPermissao = async (operacao) => operacao }) {
+  // O terminal não tem pessoa: a composição dele não expõe `operador`, que é o ator da voz e do harness.
+  if (terminal !== undefined) {
+    const acesso = acessoDoTerminal(terminal);
+    return Object.freeze({ terminal, mesa, fabricaAcesso: () => acesso, historico: new Map() });
+  }
   if (typeof operador !== 'string' || operador.trim() === '') throw new TypeError('operador deve ser informado');
   const contextoConfiavel = Object.freeze({ origem: 'cli-local', operador });
   const fabricaAcesso = criarFabricaAcessoPersistido({

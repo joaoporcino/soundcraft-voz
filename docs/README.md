@@ -31,7 +31,7 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 75,5% (80/106) · 251 critérios declarados
+**Total em docs/** — 75,5% (80/106) · 253 critérios declarados
 
 O percentual conta entregas vinculadas no nível `simulado` ou superior. A contagem de critérios indica onde há rastreabilidade declarada.
 
@@ -45,12 +45,12 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 77,7% (80/103) · 244 critérios declarados</summary>
+<summary>especificacoes/ — 77,7% (80/103) · 246 critérios declarados</summary>
 
 - [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 76,5% (13/17) · 30 critérios declarados
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
 - [verificacao-documental.md](especificacoes/verificacao-documental.md) — 100% (4/4) · 4 critérios declarados
-- **aplicacao/** — 79,5% (35/44) · 67 critérios declarados
+- **aplicacao/** — 80% (36/45) · 67 critérios declarados
   - [cadastro-instalacao.md](especificacoes/aplicacao/cadastro-instalacao.md) — 100% (4/4) · 6 critérios declarados
   - [casos-uso-equipamentos.md](especificacoes/aplicacao/casos-uso-equipamentos.md) — 0% (0/1) · 0 critérios declarados
   - [casos-uso-mesa-detalhados.md](especificacoes/aplicacao/casos-uso-mesa-detalhados.md) — 100% (4/4) · 2 critérios declarados
@@ -64,8 +64,10 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
   - [matriz-funcoes-ui24r.md](especificacoes/aplicacao/matriz-funcoes-ui24r.md) — Sem entrega vinculada
   - [piloto-voz-retorno.md](especificacoes/aplicacao/piloto-voz-retorno.md) — 73,9% (17/23) · 50 critérios declarados
   - [retorno-texto-acl.md](especificacoes/aplicacao/retorno-texto-acl.md) — 100% (2/2) · 1 critério declarado
-  - **casos/** — 66,7% (4/6) · 1 critério declarado
+  - **casos/** — 71,4% (5/7) · 1 critério declarado
     - [MODELO.md](especificacoes/aplicacao/casos/MODELO.md) — 100% (1/1) · 0 critérios declarados
+    - **acesso/** — 100% (1/1) · 0 critérios declarados
+      - [identificar-terminal-local.md](especificacoes/aplicacao/casos/acesso/identificar-terminal-local.md) — 100% (1/1) · 0 critérios declarados
     - **eventos/** — 100% (1/1) · 0 critérios declarados
       - [registrar-trocas-evento.md](especificacoes/aplicacao/casos/eventos/registrar-trocas-evento.md) — 100% (1/1) · 0 critérios declarados
     - **mesa/** — 100% (2/2) · 0 critérios declarados
@@ -77,13 +79,13 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
       - [executar-pedido-pelo-laco.md](especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md) — 0% (0/1) · 1 critério declarado
   - **mesa/** — 100% (1/1) · 1 critério declarado
     - [mute-contribuicoes.md](especificacoes/aplicacao/mesa/mute-contribuicoes.md) — 100% (1/1) · 1 critério declarado
-- **dominio/** — 83,3% (30/36) · 50 critérios declarados
+- **dominio/** — 83,3% (30/36) · 52 critérios declarados
   - [formato.md](especificacoes/dominio/formato.md) — 100% (1/1) · 0 critérios declarados
   - [indice.md](especificacoes/dominio/indice.md) — Sem entrega vinculada
   - [inventario-metodos.md](especificacoes/dominio/inventario-metodos.md) — Sem entrega vinculada
   - [mapa-gerado.md](especificacoes/dominio/mapa-gerado.md) — Sem entrega vinculada
-  - **acesso/** — 62,5% (5/8) · 6 critérios declarados
-    - [gestao-acesso.md](especificacoes/dominio/acesso/gestao-acesso.md) — 62,5% (5/8) · 6 critérios declarados
+  - **acesso/** — 62,5% (5/8) · 8 critérios declarados
+    - [gestao-acesso.md](especificacoes/dominio/acesso/gestao-acesso.md) — 62,5% (5/8) · 8 critérios declarados
     - [permissao.md](especificacoes/dominio/acesso/permissao.md) — 100% (2/2) · 0 critérios declarados
     - [regra-acesso.md](especificacoes/dominio/acesso/regra-acesso.md) — 100% (1/1) · 0 critérios declarados
   - **analise/** — 88,9% (8/9) · 15 critérios declarados

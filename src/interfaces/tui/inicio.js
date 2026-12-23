@@ -36,7 +36,7 @@ function situacaoCadastros(resposta) {
 }
 
 /** TUI-01: diagnóstico conhecido e menu de áreas. */
-export function TelaInicio({ operador, ativo, aviso: recebido, abrir }) {
+export function TelaInicio({ ativo, aviso: recebido, abrir }) {
   const { exit } = useApp();
   const { operacao } = useOperacoes();
   const { resposta } = useConsulta("pessoa_listar", {});
@@ -47,8 +47,7 @@ export function TelaInicio({ operador, ativo, aviso: recebido, abrir }) {
   const [aviso, setAviso] = useState("");
 
   const motivoIndisponivel = (area) => {
-    if (!area.operacao || !operacao(area.operacao)) return "ainda não está disponível neste terminal";
-    return operador ? undefined : "exige o operador local (SOUNDCRAFT_OPERADOR)";
+    return area.operacao && operacao(area.operacao) ? undefined : "ainda não está disponível neste terminal";
   };
   const itens = [
     ...AREAS.map((area, i) => {
@@ -72,10 +71,7 @@ export function TelaInicio({ operador, ativo, aviso: recebido, abrir }) {
       setAviso("");
       return setCursor((atual) => mover(atual, passo, itens.length));
     }
-    if (entrada === "a") {
-      if (!operador) return setAviso("Evento atual: exige o operador local (SOUNDCRAFT_OPERADOR).");
-      return abrir("evento-atual");
-    }
+    if (entrada === "a") return abrir("evento-atual");
     const posicao = posicaoDigitada(entrada, AREAS.length);
     if (posicao >= 0) {
       setAviso("");
@@ -93,7 +89,7 @@ export function TelaInicio({ operador, ativo, aviso: recebido, abrir }) {
   return h(Tela, {
     cabecalho: h(Box, { flexDirection: compacto ? "column" : "row", columnGap: 4 },
       h(Titulo, null, "SOUNDCRAFT — INÍCIO"),
-      h(Text, null, `Operador local: ${operador ? limpar(operador) : "não configurado"}`)),
+      h(Text, null, "Terminal local: administrador")),
     teclas: "Setas/Tab: mover · Enter ou número: abrir · a: evento atual · Esc ou q: sair",
     mensagens: [resposta?.explicacao && { tipo: "erro", texto: limpar(resposta.explicacao) },
       recebido, aviso && { tipo: "aviso", texto: aviso }],

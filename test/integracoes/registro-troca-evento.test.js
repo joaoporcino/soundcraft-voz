@@ -8,6 +8,7 @@ import { criarComposicaoRegistroPiloto } from "../../src/aplicacao/composicao-re
 import { criarOperacoesComuns } from "../../src/aplicacao/composicao-terminal.js";
 import { criarFachadaOperacoes } from "../../src/interfaces/dispatch-operacoes.js";
 import { prepararRegistroEvento } from "../fixtures/registro-evento.js";
+import { TERMINAL } from "../fixtures/terminal.js";
 
 const resumo = (linha) => [linha.causa, linha.origem_anterior, linha.evento_anterior, linha.origem_nova, linha.evento_novo];
 
@@ -94,10 +95,8 @@ test("CAL-10: a consulta mostra a troca nos dois eventos com a ACL, junto ao reg
     ["troca_evento", ["selecao", "manual", "culto", "manual", "ensaio"]],
   ]);
   assert.equal((await de("ensaio")).length, 1);
-  c.banco.acesso.revogar({
-    contexto: "ensaio", papel: "administrador", permissao: "historico_consultar_piloto", escopo: { recurso: "historico" },
-  });
-  assert.deepEqual(await registro.consultar({ evento: "ensaio" }), { estado: "acesso_negado" });
+  const semTerminal = criarComposicaoRegistroPiloto({ banco: c.banco, caminho: c.historico });
+  assert.deepEqual(await semTerminal.consultar({ evento: "ensaio" }), { estado: "acesso_negado" });
 });
 
 test("CAL-10: falha ao gravar a troca é publicada sem negar o pedido e a pendência é gravada depois", async (t) => {
@@ -107,7 +106,7 @@ test("CAL-10: falha ao gravar a troca é publicada sem negar o pedido e a pendê
   const despachar = (registro) => fachada.despachar("cli", {
     ator: "ana", operacao: "evento_selecionar", parametros: { id: "culto" },
   }, {
-    cadastros: c.banco, operador: "ana", registro, publicar() {}, stderr: { write: (texto) => avisos.push(texto) },
+    cadastros: c.banco, terminal: TERMINAL, registro, publicar() {}, stderr: { write: (texto) => avisos.push(texto) },
   });
   const resposta = await despachar(c.compor(path.join(c.dir, "pasta-ausente", "h.jsonl")));
   assert.deepEqual(resposta, { estado: "executado", resultado: 0 });

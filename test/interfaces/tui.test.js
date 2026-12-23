@@ -20,7 +20,7 @@ import { criarFachadaPiloto, executarCli } from '../../src/interfaces/cli-leitur
 import { contextoOperadorPiloto } from '../../src/aplicacao/catalogo-operacoes-piloto.js';
 import { criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
 import { instanteLocal } from '../../src/dominio/eventos/ocorrencia.js';
-import { recuperarAdministradorDoEvento } from '../../src/aplicacao/perfis-iniciais.js';
+import { TERMINAL } from "../fixtures/terminal.js";
 
 const SETA_BAIXO = '\x1b[B';
 const SETA_CIMA = '\x1b[A';
@@ -163,8 +163,8 @@ function redimensionar(app, colunas, linhas) {
   app.stdout.emit('resize');
 }
 
-async function abrir(t, fronteira, { operador = 'admin' } = {}) {
-  const app = render(h(Aplicativo, { porta: fronteira, operador }));
+async function abrir(t, fronteira) {
+  const app = render(h(Aplicativo, { porta: fronteira }));
   t.after(() => cleanup());
   redimensionar(app, 100, 40);
   const tela = () => stripVTControlCharacters(app.lastFrame() ?? '');
@@ -193,7 +193,7 @@ test('início mostra estado desconhecido sem afirmar conexão e recusa áreas in
   const fronteira = fronteiraSimulada();
   const c = await abrir(t, fronteira);
   await c.ver(/Cadastros\s+OK: disponível/);
-  assert.match(c.tela(), /Operador local: admin/);
+  assert.match(c.tela(), /Terminal local: administrador/);
   assert.match(c.tela(), /Mesa\s+desconhecido/);
   assert.match(c.tela(), /Áudio e voz\s+desconhecido/);
   assert.doesNotMatch(c.tela(), /conectad/i);
@@ -207,14 +207,10 @@ test('início mostra estado desconhecido sem afirmar conexão e recusa áreas in
   assert.deepEqual(fronteira.pedidos, [['pessoa_listar', {}], ['evento_atual', {}]]);
 });
 
-test('início sem operador não oferece Pessoas e não chama cadastros de disponíveis', async (t) => {
+test('consulta negada no início não chama os cadastros de disponíveis', async (t) => {
   const fronteira = fronteiraSimulada({ pessoa_listar: { estado: 'negado' } });
-  const c = await abrir(t, fronteira, { operador: null });
+  const c = await abrir(t, fronteira);
   await c.ver(/Cadastros\s+AVISO: desconhecido \(consulta negada\)/);
-  assert.match(c.tela(), /Operador local: não configurado/);
-  await c.teclas(ENTER);
-  await c.ver(/exige o operador local/);
-  assert.doesNotMatch(c.tela(), /PESSOAS/);
 });
 
 test('navegação por setas, Tab, Enter e Esc leva da lista ao detalhe e volta ao início', async (t) => {
@@ -737,7 +733,7 @@ function cadastrosTemporarios(t) {
 const fronteiraReal = (banco, operador) => criarFronteiraTui({
   fachada: criarFachadaOperacoes(criarOperacoesComuns()),
   ator: contextoOperadorPiloto,
-  contexto: { cadastros: banco, operador, ator: contextoOperadorPiloto },
+  contexto: { cadastros: banco, terminal: operador ? TERMINAL : undefined, ator: contextoOperadorPiloto },
 });
 
 test('a fronteira usa o catálogo comum: a projeção é fechada e o efeito é visto pela CLI', async (t) => {
@@ -748,7 +744,7 @@ test('a fronteira usa o catálogo comum: a projeção é fechada e o efeito é v
   assert.equal((await fronteira.despachar('pessoa_cadastrar', { id: 'ana', nome: 'Ana' })).estado, 'pessoa_cadastrada');
   let stdout = '';
   await executarCli(['pessoa', 'consultar', '--id', 'ana', '--json'], {
-    cadastros: banco, operadorLocal: 'admin', stdout: { write: (x) => { stdout += x; } }, stderr: { write() {} },
+    cadastros: banco, terminal: TERMINAL, stdout: { write: (x) => { stdout += x; } }, stderr: { write() {} },
   });
   assert.equal(JSON.parse(stdout).pessoa.nome, 'Ana');
   assert.deepEqual(await fronteira.despachar('pessoa_remover_equipamento', { id: 'ana', equipamento: 'x' }), { estado: 'negado' });
@@ -764,7 +760,7 @@ test('a fachada devolve erros por campo sem autorizar nem executar', async (t) =
   assert.equal(readFileSync(arquivo, 'utf8'), antes);
 });
 
-test('a fronteira sem operador nega a escrita e não altera o cadastro', async (t) => {
+test('a fronteira sem a identidade do terminal nega a escrita e não altera o cadastro', async (t) => {
   const { arquivo, banco } = cadastrosTemporarios(t);
   const antes = readFileSync(arquivo, 'utf8');
   const resposta = await fronteiraReal(banco, undefined).despachar('pessoa_cadastrar', { id: 'ana', nome: 'Ana' });
@@ -785,7 +781,7 @@ test('equipamentos pela fronteira real: o efeito é visto pela CLI e a revisão 
   assert.equal(classificar(await fronteira.despachar('conexao_mesa_salvar', conexao), { mutacao: true }).tipo, 'conflito');
   let stdout = '';
   await executarCli(['equipamento', 'consultar', '--id', 'ui24r', '--json'], {
-    cadastros: banco, operadorLocal: 'admin', stdout: { write: (x) => { stdout += x; } }, stderr: { write() {} },
+    cadastros: banco, terminal: TERMINAL, stdout: { write: (x) => { stdout += x; } }, stderr: { write() {} },
   });
   assert.deepEqual(JSON.parse(stdout).equipamento.portas, [{ codigo: 'lan', nome: 'lan', funcaoAudio: 'ambas' }]);
   assert.deepEqual(await fronteiraReal(banco, undefined).despachar('equipamento_inativar', { id: 'ui24r' }), { estado: 'negado' });
@@ -803,7 +799,7 @@ test('entrada na mesa pela fronteira real: a CLI vê o efeito e as recusas não 
   assert.equal((await fronteira.despachar('vinculo_entrada_definir', pedido('mic', 0, { entrada: 5 }))).estado, 'vinculo_salvo');
   let stdout = '';
   await executarCli(['instalacao', 'vinculo', 'consultar', '--mesa', mesa, '--json'], {
-    cadastros: banco, operadorLocal: 'admin', stdout: { write: (x) => { stdout += x; } }, stderr: { write() {} },
+    cadastros: banco, terminal: TERMINAL, stdout: { write: (x) => { stdout += x; } }, stderr: { write() {} },
   });
   assert.deepEqual(JSON.parse(stdout), await fronteira.despachar('vinculo_entrada_consultar', { mesa }));
   const antes = readFileSync(arquivo, 'utf8');
@@ -1043,7 +1039,7 @@ test('eventos pela fronteira real: a CLI vê o efeito e a revisão antiga da eta
   assert.equal(await enviar('evento_selecionar', { id: 'culto' }), 'evento_selecionado');
   let stdout = '';
   await executarCli(['evento', 'atual', '--json'], {
-    cadastros: banco, operadorLocal: 'admin', stdout: { write: (x) => { stdout += x; } }, stderr: { write() {} },
+    cadastros: banco, terminal: TERMINAL, stdout: { write: (x) => { stdout += x; } }, stderr: { write() {} },
   });
   assert.equal(JSON.parse(stdout).evento.id, 'culto');
   assert.deepEqual(await fronteiraReal(banco, undefined).despachar('evento_selecionar', { id: 'culto' }), { estado: 'negado' });
@@ -1206,17 +1202,16 @@ test('acessos pela fronteira real: a CLI vê a concessão e a revisão antiga co
     { id: 'ui24r', tipo: 'mesa', nome: 'Mesa', porta: 'aux', 'funcao-audio': 'saida' }), 'equipamento_cadastrado');
   assert.equal(await enviar('evento_criar', { id: 'culto', nome: 'Culto' }), 'evento_criado');
   assert.equal(await enviar('evento_adicionar_equipamento', { id: 'culto', equipamento: 'ui24r' }), 'equipamento_adicionado');
-  assert.equal(await enviar('evento_selecionar', { id: 'culto' }), 'evento_selecionado');
   assert.deepEqual(await fronteira.despachar('acl_consultar', { papel: 'baixo' }),
-    { estado: 'recusado', motivo: 'acesso_negado' });
-  recuperarAdministradorDoEvento({ banco, evento: 'culto', pessoa: 'admin' });
+    { estado: 'recusado', motivo: 'sem_evento_atual' });
+  assert.equal(await enviar('evento_selecionar', { id: 'culto' }), 'evento_selecionado');
   const { revisao } = await fronteira.despachar('acl_consultar', { papel: 'baixo' });
   const alvo = { evento: 'culto', papel: 'baixo', permissao: 'mute_envio_mesa', ...ESCOPO, revisao };
   assert.equal(await enviar('acl_conceder', alvo), 'alterada');
   assert.equal(classificar(await fronteira.despachar('acl_revogar', alvo), { mutacao: true }).tipo, 'conflito');
   let stdout = '';
   await executarCli(['acl', 'consultar', '--papel', 'baixo', '--json'], {
-    cadastros: banco, operadorLocal: 'admin', stdout: { write: (x) => { stdout += x; } }, stderr: { write() {} },
+    cadastros: banco, terminal: TERMINAL, stdout: { write: (x) => { stdout += x; } }, stderr: { write() {} },
   });
   assert.deepEqual(JSON.parse(stdout).regras.map((r) => r.permissao), ['mute_envio_mesa']);
   assert.equal((await fronteira.despachar('acl_revogar', { ...alvo, revisao: JSON.parse(stdout).revisao })).estado, 'alterada');
@@ -1376,7 +1371,7 @@ test('calendário pela fronteira real: sobreposição recusada, origem, encerrar
   assert.equal(classificar(definido, { mutacao: true }).tipo, 'persistido');
   let stdout = '';
   await executarCli(['instalacao', 'limite-evento', 'consultar', '--json'], {
-    cadastros: banco, operadorLocal: 'admin', stdout: { write: (x) => { stdout += x; } }, stderr: { write() {} },
+    cadastros: banco, terminal: TERMINAL, stdout: { write: (x) => { stdout += x; } }, stderr: { write() {} },
   });
   assert.equal(JSON.parse(stdout).limite.horas, 5);
   assert.deepEqual(await fronteiraReal(banco, undefined).despachar('evento_encerrar', {}), { estado: 'negado' });

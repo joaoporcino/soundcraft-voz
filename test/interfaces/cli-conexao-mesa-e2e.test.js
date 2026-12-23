@@ -91,10 +91,8 @@ test("CLI persiste a conexão da mesa, lê pelo ID e preserva vínculos e ACL de
   assert.equal(banco.acesso.revisaoAtual(), 1);
 });
 
-test("CLI recusa operador ausente, endereço inválido, mesa ausente e revisão vencida", { timeout: LIMITE_TRAVAMENTO_MS }, async (t) => {
+test("CLI recusa endereço inválido, mesa ausente e revisão vencida", { timeout: LIMITE_TRAVAMENTO_MS }, async (t) => {
   const { chamar, salvar, consultar, ler } = await preparar(t);
-  assert.equal((await chamar(salvar("mesa.local", 0), "")).dados.estado, "acesso_negado");
-  assert.equal((await chamar(ler, "")).dados.motivo, "acesso_negado");
   assert.equal((await chamar(salvar("256.2.3.4", 0))).dados.motivo, "endereco_invalido");
   assert.equal((await chamar(salvar("mesa.local", 0, "ausente"))).dados.motivo, "mesa_nao_encontrada_ou_inativa");
   assert.equal((await chamar(ler)).dados.motivo, "conexao_mesa_indisponivel");

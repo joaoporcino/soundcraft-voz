@@ -56,18 +56,14 @@ test("CLI define, consulta em novo processo e remove o vínculo", opcoes, async 
   assert.deepEqual((await c.cli(["consultar", "--mesa", mesa])).resultado.vinculos, []);
 });
 
-test("CLI sem operador local nega consultar, definir e remover sem gravar nada", opcoes, async (t) => {
+test("CLI consulta e define o vínculo sem operador no ambiente", opcoes, async (t) => {
   const c = preparar(t);
   await c.definir("mic", 0, "--entrada", "5");
-  const antes = c.ler();
   for (const argumentos of [["consultar", "--mesa", mesa],
-    ["definir", ...c.par("violao"), "--entrada", "6", "--revisao", "1"], ["remover", ...c.par("mic"), "--revisao", "1"]]) {
+    ["definir", ...c.par("violao"), "--entrada", "6", "--revisao", "1"]]) {
     const r = await c.cli(argumentos, "");
-    assert.equal(r.codigo, 1);
-    assert.match(r.stderr, /Operação negada/);
-    assert.equal(r.resultado, null);
+    assert.equal(r.codigo, 0, r.stderr);
   }
-  assert.equal(c.ler(), antes);
 });
 
 test("CLI recusa revisão vencida, entrada ocupada, porta, equipamento e mesa inválidos sem alterar o documento", opcoes, async (t) => {

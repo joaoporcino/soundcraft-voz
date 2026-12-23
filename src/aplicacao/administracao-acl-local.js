@@ -1,6 +1,7 @@
 import { idEventoAtual } from './casos-de-uso/eventos/consultar-evento-atual.js';
 import { ID_PAPEL_ADMINISTRADOR } from '../dominio/acesso/perfis.js';
 import { ehEquipamentoMesa } from '../dominio/instalacao/conexao-mesa.js';
+import { ehTerminalLocal } from './casos-de-uso/acesso/index.js';
 import { PERMISSOES_PROCESSAMENTO } from '../dominio/mesa/processamento-canal.js';
 
 const ENVIOS = ['mute_envio_mesa', 'nivel_envio_mesa'];
@@ -11,16 +12,12 @@ export const PERMISSOES_OPERACIONAIS_ACL = Object.freeze([
 const texto = (valor) => typeof valor === 'string' && valor.trim() !== '' && valor === valor.trim();
 const recusar = (motivo) => ({ estado: 'recusado', motivo });
 
-export function operadorAdministraEvento(banco, operador, evento) {
-  return texto(operador) && texto(evento) && banco.pessoas.estaAtiva(operador)
-    && banco.eventos.papeisDaPessoaNoEvento(evento, operador).includes(ID_PAPEL_ADMINISTRADOR);
-}
-
-export function administrarConcessoesLocais(banco, operador, acao, parametros) {
+export function administrarConcessoesLocais(banco, terminal, acao, parametros) {
   try {
     return banco.acesso.administrar(acao, () => {
+      if (!ehTerminalLocal(terminal)) return recusar('acesso_negado');
       const contexto = idEventoAtual(banco);
-      if (!operadorAdministraEvento(banco, operador, contexto)) return recusar('acesso_negado');
+      if (!contexto) return recusar('sem_evento_atual');
       const { papel, permissao, mesa, canal, saida, revisao, evento } = parametros;
       if (!texto(papel) || !banco.pessoas.consultarPapel(papel)) return recusar('papel_invalido');
       if (acao === 'consultar') return { filtro: { papeis: [papel], contexto } };

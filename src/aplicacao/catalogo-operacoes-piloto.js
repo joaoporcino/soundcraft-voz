@@ -1,5 +1,6 @@
 import { NIVEL_ENVIO } from "./acesso-retorno-texto.js";
 import { executarNivelEnvio } from "./nivel-envio-retorno.js";
+import { ehTerminalLocal } from "./casos-de-uso/acesso/index.js";
 
 export const OBSERVAR_MESA_PILOTO = "observar_mesa_piloto";
 
@@ -36,8 +37,7 @@ function operacaoEdicaoInstalacao(id, caminho, descricao, parametros, editar) {
       publicar(resultado);
       return resultado.estado === "atualizado" ? 0 : 1;
     }),
-    autorizar: ({ ator }, contexto) => ator.modo === CONTEXTO_PILOTO
-      && typeof contexto?.operador === "string" && contexto.operador.trim() !== "",
+    autorizar: ({ ator }, contexto) => ator.modo === CONTEXTO_PILOTO && ehTerminalLocal(contexto?.terminal),
   };
 }
 
@@ -87,8 +87,7 @@ export function criarCatalogoOperacoesPiloto({
     parametro("firmware", "texto", "Versão de firmware conferida na Ui24R."),
     parametro("autorizar-teste", "booleano", "Autoriza ajustar e restaurar o nível deste único envio."),
   ];
-  const comOperador = ({ ator }, contexto) => ator.modo === CONTEXTO_PILOTO
-    && typeof contexto?.operador === "string" && contexto.operador.trim() !== "";
+  const doTerminal = ({ ator }, contexto) => ator.modo === CONTEXTO_PILOTO && ehTerminalLocal(contexto?.terminal);
   return [
     operacaoPiloto(OBSERVAR_MESA_PILOTO, "observar", "Consulta mute e nível de um canal e do seu envio AUX.", [
       parametro("endereco", "texto", "Endereço da mesa para esta leitura.", { obrigatorio: false, formato: /^[^\s/@\\?#]{1,253}(?![\s\S])/.source }),
@@ -126,14 +125,14 @@ export function criarCatalogoOperacoesPiloto({
           ...alvoComissionamento,
           parametro("prazo-ms", "inteiro", "Prazo de cada observação.", { ...prazo, obrigatorio: false, valorPadrao: 5000 }),
         ], comissionarEnvio),
-      autorizar: comOperador,
+      autorizar: doTerminal,
     },
     {
       ...operacaoPiloto("comissionar_voz_piloto", ["retorno", "comissionar-voz"],
         "Testa uma frase com o Jev, ajusta um envio de 0 para 1 e restaura a 0.", [
           ...capturaVoz, ...alvoComissionamento, prazoVoz, ...consentimentosVoz,
         ], comissionarVoz),
-      autorizar: comOperador,
+      autorizar: doTerminal,
     },
     operacaoPiloto("controlar_retorno_piloto", "controlar-retorno", "Abre a sessão de controle supervisionado do retorno.", [
       config,
