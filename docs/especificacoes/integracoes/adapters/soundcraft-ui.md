@@ -2,7 +2,7 @@
 nome: "Adapter Soundcraft Ui"
 resumo: "Especificação proposta de controle e observação da Soundcraft Ui com biblioteca mantida em fork independente."
 status: "em_construcao"
-ultima_alteracao: "2026-12-17"
+ultima_alteracao: "2026-12-23"
 links_referencia: ["README.md", "../../../arquitetura.md", "../../../plano-de-execucao.md", "../porta-mesa.md", "../capacidade-mesa.md", "../../dominio/mesa/equipamento-mesa.md", "../../aplicacao/casos-uso-mesa.md", "../../../referencias/soundcraft-ui-biblioteca-7.0.3.md", "https://github.com/fmalcher/soundcraft-ui", "https://github.com/fmalcher/soundcraft-ui/blob/main/LICENSE"]
 ---
 ## Situação atual
@@ -199,12 +199,109 @@ Repetição isolada em 26/11/2026: com `soundcraft-ui-connection` 7.0.3 e servid
 | Fader e mute de canais, envios e saída AUX | Declara métodos e observáveis; dois testes pontuais em fader de canal e envio AUX registrados na auditoria. | Traduzir operações tipadas, índices e escalas; testar unidades, extremos, alterações externas e observação de resultado. |
 | Pan, pré/pós e pós-processamento de AUX | Métodos declarados; pan é documentado para AUX estéreo vinculado na auditoria. | Confirmar capacidades e efeitos por firmware e vínculo; não assumir suporte de pan por envio mono. |
 | Ganho, phantom e grupos de mute | Métodos declarados; membros de grupo não têm fachada tipada identificada. | Mapear operações e proteções, investigar membros e validar estado e efeitos. Phantom requer contrato e teste físico apropriados. |
-| EQ, gate e compressor | A auditoria da 7.0.3 encontrou estruturas no estado interno, mas não fachada tipada de escrita; EQ foi alterado em teste pela interface, não por método da biblioteca. O `main` upstream consultado depois contém fachada para EQ paramétrico de canal. | Comparar e avaliar aproveitamento da fachada upstream; investigar demais processamentos e parâmetros, implementar no fork apenas as lacunas necessárias e mapear no adapter; validar por modelo/firmware. |
+| EQ, gate e compressor | A auditoria da 7.0.3 encontrou estruturas no estado interno, mas não fachada tipada de escrita; EQ foi alterado em teste pela interface, não por método da biblioteca. O `main` upstream consultado depois contém fachada para EQ paramétrico de canal. | O fork fixado já traz a fachada de EQ paramétrico (ver [parâmetros por variante](#parâmetros-dos-processamentos-por-variante)); investigar demais processamentos e parâmetros, implementar no fork apenas as lacunas necessárias e mapear no adapter; validar por modelo/firmware. |
 | Patch, cor e roteamento | Campos internos e mensagens genéricas existem; não foi identificado controlador tipado de patch/cor na versão auditada. | Mapear cada operação com evidência; não assumir que uma chave do JSON exportado é gravável ou que represente o mesmo índice da interface. |
 | Shows, snapshots e cues | Alguns métodos declarados, inclusive operações que podem sobrescrever; suporte depende de versão. | Definir capacidades, efeitos, autorização, confirmação e proteção contra sobrescrita; não confundir gravação, envio e aplicação observada. |
 | Configuração de rede e administração | Nenhum mecanismo genérico foi comprovado nesta análise para todas as telas. | Investigar transporte e autenticação próprios por recurso; não presumir que usem o mesmo WebSocket ou cookie. |
 
 Levantamento adicional das declarações locais 7.0.3 em 26/11/2026: `master.input(n)` expõe pan, solo e atribuição/peso de Automix; `automix.groups.a/b` oferece ativação e desativação e `automix` expõe tempo de resposta. `mtx(n)` oferece contribuições de AUX, subgrupo e master, e a biblioteca declara alternância entre AUX e matriz. `fx(n)` declara leitura/escrita de parâmetro por número e BPM: isso **não** define significado, unidade ou limites para cada algoritmo. `player`, `recorderDualTrack` e `recorderMultiTrack` declaram controles e observáveis próprios; `setSoundcheck` está no controlador multitrack. `deviceInfo` declara modelo, firmware e capacidades. São declarações em `lib/facade/*.d.ts` e `lib/soundcraft-ui.d.ts`, não prova de integração ou validação de firmware; variantes não presentes nas declarações continuam a investigar. O catálogo de caso de uso distingue operações que apenas compartilham parte de uma dessas fachadas.
+
+## Parâmetros dos processamentos por variante
+
+Contrato de unidades e faixas para os processamentos da Ui24R (`SOUNDCRAFT-PROCESSAMENTOS`). Variante é o prefixo do campo na mesa: `i` entrada, `l` linha, `p` player, `f` retorno de efeitos, `s` subgrupo, `a` saída AUX, `m` master. Os campos abaixo aparecem na [fixture de estado](../../../../test/fixtures/mesa-ui-estado-base.json). A presença de um campo não comprova significado, faixa nem escrita. **Não confirmado** indica falta de fonte e proíbe conversão. Este contrato não cria operação no catálogo nem autoriza escrita.
+
+Fontes:
+
+- **F**: fork empacotado `4eef44e` (`eq-converters`, `ChannelEq`, declarações e bundle do tarball fixado).
+- **M**: [manual local](../../../referencias/Manual.pdf), tabela 1.3 e seções 5.1 a 5.4. A extração de texto perde o símbolo de infinito.
+- **C**: campo presente na fixture.
+
+Nenhuma fonte foi conferida contra o firmware de uma mesa física nesta entrega.
+
+### Equalizador paramétrico e filtros
+
+Variantes `i`, `l`, `p`, `f`, `s`. O passa-baixas existe somente em `i`. Na escala logarítmica de frequência, `v = ln(Hz / 20) / ln(22050 / 20)`.
+
+| Campo | Unidade e faixa | Mapeamento para 0–1 | Fonte |
+| --- | --- | --- | --- |
+| `eq.bypass` | liga ou desliga o EQ paramétrico. Não afeta HPF nem de-esser | booleano 0/1 | F, M, C |
+| `eq.b1.freq` a `eq.b4.freq` | Hz, 20 a 22050 (M informa 22 kHz) | logarítmico | F, M, C |
+| `eq.b1.q` a `eq.b4.q` | Q, 0,05 a 15 | `ln(Q / 0,05) / ln(15 / 0,05)` | F, M, C |
+| `eq.b1.gain` a `eq.b4.gain` | dB, -20 a +20 | `(dB + 20) / 40` | F, M, C |
+| `eq.hpf.freq` | Hz, 20 a 1000. 20 desliga | logarítmico, escala de 20 a 22050 | F, M, C |
+| `eq.lpf.freq` (`i`) | Hz, 1000 a 22050. 22050 desliga | logarítmico, escala de 20 a 22050 | F, M, C |
+| `eq.hpf.slope`, `eq.lpf.slope` (`lpf` só em `i`) | 12, 24 ou 36 dB/oitava | 0, 1 ou 2, respectivamente (valor discreto) | F, C |
+| `eq.b5.*`, `eq.easy` | **não confirmado** | **não confirmado** | C |
+
+O fork limita silenciosamente um valor fora da faixa ao extremo. A conversão do adapter **recusa** esse valor.
+
+### Equalizador das saídas
+
+| Campo | Unidade e faixa | Mapeamento para 0–1 | Fonte |
+| --- | --- | --- | --- |
+| `a`: `eq.peak.N`. `m`: `eq.peak.l.N` e `eq.peak.r.N` | GEQ, ganho em dB, ±15, de 20 Hz a 20 kHz. M diverge entre 31 bandas (5.3) e 32 (1.3) | **não confirmado** | M, C |
+| `a`: `eq.hpf`, `eq.lpf`. `m`: `eq.hpf.l`, `eq.hpf.r`, `eq.lpf.l`, `eq.lpf.r` | **não confirmado**. A escala dos canais não se estende às saídas | **não confirmado** | C |
+| `a`, `m`: `afs.*` | AFS2 com 12 filtros e modos Live, Fixed e Lock. Faixa de `sensitivity` e codificação dos campos **não confirmadas** | **não confirmado** | M, C |
+
+### Gate
+
+Variantes `i`, `l`, `p`, `f`, `s`, `a`, `m`.
+
+| Campo | Unidade e faixa | Mapeamento para 0–1 | Fonte |
+| --- | --- | --- | --- |
+| `gate.thresh` | dB, -∞ a +6 | **não confirmado** | M, C |
+| `gate.attack` | ms, 1 a 400. O [contrato de gate](../../dominio/mesa/processamentos/gate.md#evidência-da-ui24r) registra divergência de unidade na edição inglesa | **não confirmado** | M, C |
+| `gate.hold` | ms, 1 a 2000 | **não confirmado** | M, C |
+| `gate.release` | ms, 5 a 2000 | **não confirmado** | M, C |
+| `gate.depth` | dB, a partir de -∞. Máximo **não confirmado**: a tabela local indica +6 e o contrato de gate cita 0 na edição inglesa | **não confirmado** | M, C |
+| `gate.enabled`, `gate.bypass` | semântica e diferença entre os dois **não confirmadas** | **não confirmado** | C |
+
+### Compressor
+
+Variantes `i`, `l`, `p`, `f`, `s`, `a` em `dyn.*`. Em `m`, os campos são `dyn.l.*`, `dyn.r.*` e `dyn.linked`. M lista as mesmas faixas para canais e saídas.
+
+| Campo | Unidade e faixa | Mapeamento para 0–1 | Fonte |
+| --- | --- | --- | --- |
+| `dyn.threshold` | dB, -90 a +6 | **não confirmado** | M, C |
+| `dyn.ratio` | razão, 1:1 a 50:1. A seção 5.4 também cita infinito | **não confirmado** | M, C |
+| `dyn.attack` | ms, 1 a 400 | **não confirmado** | M, C |
+| `dyn.release` | ms, 10 a 2000. A seção 5.4 cita infinito | **não confirmado** | M, C |
+| `dyn.gain`, `dyn.outgain` | M descreve makeup gain em dB, -24 a +48. O campo correspondente é **não confirmado** | **não confirmado** | M, C |
+| `dyn.softknee` | joelho suave ou duro. Codificação **não confirmada** | **não confirmado** | M, C |
+| `dyn.bypass`, `dyn.autogain` (`p`), `dyn.l.hold` e `dyn.r.hold` (`m`) | **não confirmado** | **não confirmado** | C |
+
+### De-esser e DigiTech
+
+Somente entradas `i`. O manual restringe o DigiTech aos dois primeiros canais.
+
+| Campo | Unidade e faixa | Mapeamento para 0–1 | Fonte |
+| --- | --- | --- | --- |
+| `deesser.freq` | Hz, 2000 a 15000 | **não confirmado** | M, C |
+| `deesser.threshold` | dB, -90 a +6 | **não confirmado** | M, C |
+| `deesser.ratio` | razão. Faixa **não confirmada** (limite ilegível na tabela) | **não confirmado** | M, C |
+| `deesser.enabled` | liga ou desliga. Codificação **não confirmada** | **não confirmado** | M, C |
+| `digitech.enabled`, `amp`, `cab`, `gain`, `bass`, `mid`, `treble`, `level` | **não confirmado** | **não confirmado** | M, C |
+
+Os parâmetros de processadores de efeitos pertencem a `SOUNDCRAFT-FX-PATCH-MATRIZ`. Os campos `prname` e `prmod` descrevem presets e ficam fora deste contrato.
+
+### Pontos a verificar em gate e compressor
+
+As capturas do demo oficial ([gate](../../../referencias/presets-demo-ui24r/gate.png), [compressor](../../../referencias/presets-demo-ui24r/compressor.png)) mostram valores padrão que podem ser comparados com a fixture. São fontes de sessões diferentes, com um ponto por parâmetro. Orientam uma futura medição e não definem curva.
+
+| Exibido no demo | Valor na fixture |
+| --- | --- |
+| Gate: attack 1 ms, hold 50 ms, release 120 ms, threshold e depth -∞ | `attack` 0, `hold` 0,3042441765, `release` 0,3150737134, `thresh` 0, `depth` 0 |
+| Compressor: attack 30 ms, release 500 ms, threshold -6,0 dB, ratio 1, gain 0 dB | `attack` 0,34375, `release` 0,4887695312, `threshold` 0,875, `ratio` 1, `gain` 0,75, `outgain` 0,3334960938 |
+
+### Conversão para valor normalizado
+
+`converterParametroProcessamento({ variante, campo, valor })`, em `src/integracoes/adapters/soundcraft-ui-processamentos.js`, é pura: não recebe conexão e não emite comando. `campo` é o nome sem o prefixo da mesa e sem o índice, como `eq.b2.gain`. `valor` usa a unidade da tabela do equalizador paramétrico. O sucesso é `{ ok: true, valorNormalizado }`. No `slope`, o campo leva o valor discreto 0, 1 ou 2. A recusa é `{ ok: false, motivo }`:
+
+| Motivo | Condição |
+| --- | --- |
+| `campo_sem_conversao` | variante ou campo fora das linhas do equalizador paramétrico com mapeamento numérico, incluindo todo item não confirmado |
+| `valor_invalido` | valor ausente, não numérico ou não finito |
+| `fora_da_faixa` | número fora da faixa do campo ou inclinação diferente de 12, 24 e 36 |
 
 ## Fronteira prática com a biblioteca
 

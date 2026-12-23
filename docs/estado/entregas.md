@@ -38,7 +38,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [SOUNDCRAFT-OBSERVACOES](#soundcraft-observacoes) | Observação de mute e fader recebidos com geração de conexão | fisico | proximo |
 | [SOUNDCRAFT-PAN](#soundcraft-pan) | Pan de canal e de envio AUX | proposto | pausado |
 | [SOUNDCRAFT-PONTOS-ENVIO](#soundcraft-pontos-envio) | Pré/pós-fader e pré/pós-processamento de envio AUX | ci | pausado |
-| [SOUNDCRAFT-PROCESSAMENTOS](#soundcraft-processamentos) | EQ, filtros, gate e compressor | proposto | pausado |
+| [SOUNDCRAFT-PROCESSAMENTOS](#soundcraft-processamentos) | EQ, filtros, gate e compressor | simulado | pausado |
 | [SOUNDCRAFT-TOPOLOGIA](#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | ci | pausado |
 
 ### Área acesso
@@ -76,7 +76,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [HARNESS-AVALIACAO](#harness-avaliacao) | Avaliação repetível de interpretação | simulado | pausado |
-| [HARNESS-FILA](#harness-fila) | Fila sequencial de ações | ci | proximo |
+| [HARNESS-FILA](#harness-fila) | Fila sequencial de ações | simulado | proximo |
 | [HARNESS-PREFLIGHT](#harness-preflight) | Preflight e resolução de referências de lote | simulado | proximo |
 | [HARNESS-PROPOSTA-MUTE](#harness-proposta-mute) | Fluxo experimental de proposta de mute | ci | pausado |
 | [HARNESS-RETRATO](#harness-retrato) | Retrato parcial autorizado do evento | simulado | proximo |
@@ -84,7 +84,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [JEV-CHOICE-ACOES](#jev-choice-acoes) | Loop de interpretação com Jev Choice | ci | proximo |
 | [JEV-RETORNO-EXPERIMENTAL](#jev-retorno-experimental) | Ensaio de texto com Jev e retorno simulado | ci | proximo |
 | [JEV-TRANSPORTE](#jev-transporte) | Transporte Jev com validação estrutural de Choice | ci | proximo |
-| [LLM-PORTA](#llm-porta) | Porta comum de interpretação com provedores | ci | proximo |
+| [LLM-PORTA](#llm-porta) | Porta comum de interpretação com provedores | simulado | proximo |
 | [LLM-PROVEDOR-REAL](#llm-provedor-real) | Configuração da conta Jev para uso real | proposto | proximo |
 | [RETORNO-TEXTO-ACL](#retorno-texto-acl) | Ajuste de retorno por texto com concessões | ci | proximo |
 
@@ -555,11 +555,19 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### SOUNDCRAFT-PROCESSAMENTOS
 
 - **Título:** EQ, filtros, gate e compressor
-- **Nível/andamento:** proposto / pausado
+- **Nível/andamento:** simulado / pausado
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/dominio/mesa/processamentos/equalizador.md](../especificacoes/dominio/mesa/processamentos/equalizador.md), [docs/especificacoes/dominio/mesa/processamentos/gate.md](../especificacoes/dominio/mesa/processamentos/gate.md), [docs/especificacoes/dominio/mesa/processamentos/compressor.md](../especificacoes/dominio/mesa/processamentos/compressor.md)
+- **Código:** [src/integracoes/adapters/soundcraft-ui-processamentos.js](../../src/integracoes/adapters/soundcraft-ui-processamentos.js)
+- **Testes:** [test/integracoes/adapters/soundcraft-ui-processamentos.test.js](../../test/integracoes/adapters/soundcraft-ui-processamentos.test.js)
+- **Critérios rastreados:** [CONVERSAO-EQ-FILTROS](../especificacoes/integracoes/adapters/soundcraft-ui.md#equalizador-param%C3%A9trico-e-filtros), [RECUSA-CONVERSAO](../especificacoes/integracoes/adapters/soundcraft-ui.md#convers%C3%A3o-para-valor-normalizado)
+- **Evidências:**
+  - **PROCESSAMENTOS-CONVERSAO-LOCAL** · 2026-12-23 — teste_local: node --test da conversão pura de EQ paramétrico, HPF e LPF: extremos, recusas e valores padrão da fixture de estado. Sem mesa física e sem emissão de comando.
 - **Limitações:**
-  - O fork tem fachada de EQ paramétrico; gate e compressor sem fachada tipada identificada
-- **Próximo passo:** Especificar parâmetros, faixas e unidades por variante antes de implementar
+  - Conversão somente para EQ paramétrico, HPF e LPF dos canais, documentada pelo fork empacotado; não conferida no firmware de uma mesa física
+  - Gate, compressor, de-esser, DigiTech, GEQ, AFS e filtros das saídas sem mapeamento normalizado confirmado
+  - Sem leitura tipada, escrita na mesa nem operação no catálogo
+- **Critério de promoção:** Aprovar a suíte no CI em Windows e Linux para subir a ci; para fisico, conferir em mesa autorizada os valores exibidos para frequência, Q, ganho e inclinação convertidos, com restauração observada
+- **Próximo passo:** Obter fonte ou medição autorizada das curvas de gate e compressor antes de especificar sua conversão e qualquer operação de escrita
 
 ### SOUNDCRAFT-TOPOLOGIA
 
@@ -855,32 +863,45 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** simulado / pausado
 - **Depende de:** HARNESS-SEMANTICA
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/arquitetura.md](../arquitetura.md)
-- **Código:** [src/aplicacao/avaliar-interpretacao.js](../../src/aplicacao/avaliar-interpretacao.js)
-- **Testes:** [test/aplicacao/avaliar-interpretacao.test.js](../../test/aplicacao/avaliar-interpretacao.test.js), [test/fixtures/interpretacao-rotulada.js](../../test/fixtures/interpretacao-rotulada.js)
+- **Código:** [src/aplicacao/avaliar-interpretacao.js](../../src/aplicacao/avaliar-interpretacao.js), [src/harness/avaliar-lotes-propostos.js](../../src/harness/avaliar-lotes-propostos.js)
+- **Testes:** [test/aplicacao/avaliar-interpretacao.test.js](../../test/aplicacao/avaliar-interpretacao.test.js), [test/fixtures/interpretacao-rotulada.js](../../test/fixtures/interpretacao-rotulada.js), [test/harness/avaliar-lotes-propostos.test.js](../../test/harness/avaliar-lotes-propostos.test.js), [test/fixtures/lotes-propostos-rotulados.js](../../test/fixtures/lotes-propostos-rotulados.js)
+- **Critérios rastreados:** [FRASES-ROTULADAS](../especificacoes/harness-interpretacao.md#avalia%C3%A7%C3%A3o-local-de-interpreta%C3%A7%C3%A3o-com-frases-rotuladas), [LOTES-DECISAO-ESPERADA](../especificacoes/harness-interpretacao.md#avalia%C3%A7%C3%A3o-local-de-lotes-propostos), [LOTES-MEDIDAS-SOBRE-A-INTENCAO](../especificacoes/harness-interpretacao.md#avalia%C3%A7%C3%A3o-local-de-lotes-propostos), [LOTES-PROVEDOR-ISOLADO](../especificacoes/harness-interpretacao.md#avalia%C3%A7%C3%A3o-local-de-lotes-propostos)
 - **Evidências:**
   - 2026-12-09 — teste_local: Avaliador de frases rotuladas com intérprete injetado: mede omissões, ações indevidas, duplicações, ordem, falsos positivos, respostas inválidas e latência; corpus de 14 frases em 11 categorias e 7 testes, inclusive um intérprete ingênuo que o avaliador reprova
+  - 2026-12-23 — teste_local: 29 cenários fictícios de lote proposto contra preflight e semântica com provedor simulado e catálogo da aplicação: nenhuma divergência do esperado; 22 acertos, 4 falsos positivos (todos fora do alcance da validação local) e 20 recusas, 3 delas de lote correto por retrato trocado, parcial ou voz sem origem (`test/harness/avaliar-lotes-propostos.test.js`)
 - **Limitações:**
   - Corpus fictício; sem frases reais do piloto
   - Limiar de aceite, teto da bateria e avaliação por versão ainda por definir
   - Mede estrutura da proposta, não a qualidade geral do modelo
-- **Critério de promoção:** CI verde em Windows e Linux e avaliação com o Jev após a configuração da conta e a autorização da bateria (PU-04)
-- **Próximo passo:** Definir limiares e o corpus real do piloto e ligar ao adapter Jev após a liberação da conta e da bateria (PU-04)
+  - Os lotes são escritos à mão; nenhuma resposta de modelo foi medida
+  - Preflight e semântica aceitam homônimo escolhido, negação ignorada, valores trocados e encerramento prematuro
+  - Não passa pelo loop, pela porta de interpretação nem pela fila; o catálogo atual não tem parâmetro enum
+- **Critério de promoção:** CI verde em Windows e Linux no commit desta mudança, limiares de aceite definidos e avaliação com o Jev após a configuração da conta e a autorização da bateria (PU-04)
+- **Próximo passo:** Conferir o CI; depois definir limiares e o corpus real do piloto e ligar ao adapter Jev após a liberação da conta e da bateria (PU-04)
 
 ### HARNESS-FILA
 
 - **Título:** Fila sequencial de ações
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** simulado / proximo
 - **Depende de:** HARNESS-PREFLIGHT, HARNESS-SEMANTICA, EXECUTOR-MUTE-ENVIO
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/especificacoes/aplicacao/executor-operacoes.md](../especificacoes/aplicacao/executor-operacoes.md)
-- **Código:** [src/harness/executar-fila-simulada.js](../../src/harness/executar-fila-simulada.js)
-- **Testes:** [test/harness/executar-fila-simulada.test.js](../../test/harness/executar-fila-simulada.test.js)
+- **Código:** [src/harness/executar-fila-simulada.js](../../src/harness/executar-fila-simulada.js), [src/aplicacao/composicao-fila-harness.js](../../src/aplicacao/composicao-fila-harness.js)
+- **Testes:** [test/harness/executar-fila-simulada.test.js](../../test/harness/executar-fila-simulada.test.js), [test/integracoes/fila-executor-mesa-e2e.test.js](../../test/integracoes/fila-executor-mesa-e2e.test.js)
+- **Critérios rastreados:** [FILA-DESPACHA-PELO-EXECUTOR](../especificacoes/harness-interpretacao.md#fila-com-o-executor-de-opera%C3%A7%C3%B5es), [FILA-REVALIDA-ACL-E-REVISAO](../especificacoes/harness-interpretacao.md#fila-com-o-executor-de-opera%C3%A7%C3%B5es), [FILA-RECUSA-SEM-DESPACHO](../especificacoes/harness-interpretacao.md#fila-com-o-executor-de-opera%C3%A7%C3%B5es)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Ordem, negação parcial sem rollback, interrupção por resultado desconhecido e captura dos despachantes antes das esperas
+  - 2026-12-23 — teste_local: Fila com o executor de operações sobre a mesa Ui simulada: ordem, destino e mensagens recebidas; recusa, mudança de revisão, conflito, resultado desconhecido e cancelamento sem despacho posterior (`test/integracoes/fila-executor-mesa-e2e.test.js`)
 - **Limitações:**
   - Sem rollback; revogação após a última verificação aplicada
-- **Critério de promoção:** executar com os despachantes reais de M2 e ser aprovado no CI
-- **Próximo passo:** Trocar os despachantes fictícios pelos de M2
+  - A porta de mesa sobre o simulador existe só no teste; a CLI ainda não compõe porta real (PU-01)
+  - Envio AUX não tem adapter de mute: a porta de teste usa a fachada da biblioteca
+  - Só mute_contribuicoes_mesa está exposta ao harness; ajuste de nível não passa pela fila
+  - Mudança do evento entre destinos da mesma ação não é revalidada; a ACL é revalidada pelo executor
+  - O contexto do preflight é de fixture: o retrato de evento persistido é parcial e entra só na revalidação
+  - Nenhum executável compõe a fila
+- **Critério de promoção:** CI em Windows e Linux aprovado no commit desta mudança
+- **Próximo passo:** Executar o CI e promover para ci
 
 ### HARNESS-PREFLIGHT
 
@@ -1017,19 +1038,23 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### LLM-PORTA
 
 - **Título:** Porta comum de interpretação com provedores
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** simulado / proximo
 - **Depende de:** HARNESS-RETRATO
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
 - **Código:** [src/harness/porta-interpretacao.js](../../src/harness/porta-interpretacao.js)
-- **Testes:** [test/harness/porta-interpretacao.test.js](../../test/harness/porta-interpretacao.test.js)
+- **Testes:** [test/harness/porta-interpretacao.test.js](../../test/harness/porta-interpretacao.test.js), [test/harness/porta-interpretacao-contexto.test.js](../../test/harness/porta-interpretacao-contexto.test.js)
+- **Critérios rastreados:** [ENVIO-SO-PROJECAO-AUTORIZADA](../especificacoes/harness-interpretacao.md#porta-de-interpreta%C3%A7%C3%A3o-sobre-o-retrato), [RECUSA-ANTES-DO-PROVEDOR](../especificacoes/harness-interpretacao.md#porta-de-interpreta%C3%A7%C3%A3o-sobre-o-retrato), [REGISTRO-DE-USO-E-CUSTO](../especificacoes/harness-interpretacao.md#registro-de-uso-e-custo)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Provedores fakes: seleção, consentimento antes e depois da chamada, prazo, cancelamento, resposta tardia e limite de bytes
+  - 2026-12-23 — teste_local: Porta sobre o retrato com provedor simulado: envio limitado a texto e contexto projetado, autorização a cada pedido, recusas sem chamada (autorização, projeção, retrato desatualizado, limite) e registro de uso e custo sem preço nem teto (`test/harness/porta-interpretacao-contexto.test.js`)
 - **Limitações:**
   - Não concede autorização; não garante interrupção nem ausência de custo remoto
-  - Autorização por pedido e filtro da projeção ainda precisam ser compostos com a aplicação
+  - Só provedor simulado; a evidência de CI de 2026-11-29 cobre a fronteira comum e não a porta sobre o retrato
+  - O catálogo não sai pela porta sobre o retrato e nenhuma interface a usa; o retorno por texto segue na fronteira comum com projeção própria
+  - Autorização de envio e registro de uso são funções injetadas, sem persistência nem revogação gravada; não há preço, teto nem bloqueio de gasto
 - **Critério de promoção:** receber um provedor real com política de contexto e custo definidas e ser avaliado em HARNESS-AVALIACAO
-- **Próximo passo:** Testar autorização por pedido e projeção filtrada com provedor simulado
+- **Próximo passo:** Conferir o CI, especificar a projeção autorizada do catálogo e o controle de gasto antes de ligar um provedor real (PU-04)
 
 ### LLM-PROVEDOR-REAL
 
