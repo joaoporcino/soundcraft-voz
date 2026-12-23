@@ -11274,8 +11274,7 @@
       "proximo_passo": "P1 implementada em simulação (src/aplicacao/casos-de-uso/acesso/). P2 (fluxo decidido na PU-34; depende da PU-37): aplicar ao evento criado por voz os perfis dos papéis informados no pedido, em src/integracoes/eventos-json.js ou na composição; a ativação é só por pedido explícito (PU-38, resolvida); aceite: criar e selecionar um evento não deixa o ator sem acesso de forma silenciosa, e selecionar um evento existente aplica as concessões dele.",
       "codigo": [
         "src/aplicacao/casos-de-uso/acesso/avaliar-acesso-pelo-evento-atual.js",
-        "src/aplicacao/casos-de-uso/acesso/index.js",
-        "src/aplicacao/casos-de-uso/eventos/index.js"
+        "src/aplicacao/casos-de-uso/acesso/index.js"
       ],
       "testes": [
         "test/integracoes/voz-evento-padrao-e2e.test.js"
@@ -11286,8 +11285,7 @@
           "secao": "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md#critérios-de-aceite",
           "codigo": [
             "src/aplicacao/casos-de-uso/acesso/avaliar-acesso-pelo-evento-atual.js",
-            "src/aplicacao/casos-de-uso/acesso/index.js",
-            "src/aplicacao/casos-de-uso/eventos/index.js"
+            "src/aplicacao/casos-de-uso/acesso/index.js"
           ],
           "testes": [
             {
@@ -11301,8 +11299,7 @@
           "secao": "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md#critérios-de-aceite",
           "codigo": [
             "src/aplicacao/casos-de-uso/acesso/avaliar-acesso-pelo-evento-atual.js",
-            "src/aplicacao/casos-de-uso/acesso/index.js",
-            "src/aplicacao/casos-de-uso/eventos/index.js"
+            "src/aplicacao/casos-de-uso/acesso/index.js"
           ],
           "testes": [
             {
@@ -11316,8 +11313,7 @@
           "secao": "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md#critérios-de-aceite",
           "codigo": [
             "src/aplicacao/casos-de-uso/acesso/avaliar-acesso-pelo-evento-atual.js",
-            "src/aplicacao/casos-de-uso/acesso/index.js",
-            "src/aplicacao/casos-de-uso/eventos/index.js"
+            "src/aplicacao/casos-de-uso/acesso/index.js"
           ],
           "testes": [
             {
@@ -11331,8 +11327,7 @@
           "secao": "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md#critérios-de-aceite",
           "codigo": [
             "src/aplicacao/casos-de-uso/acesso/avaliar-acesso-pelo-evento-atual.js",
-            "src/aplicacao/casos-de-uso/acesso/index.js",
-            "src/aplicacao/casos-de-uso/eventos/index.js"
+            "src/aplicacao/casos-de-uso/acesso/index.js"
           ],
           "testes": [
             {
