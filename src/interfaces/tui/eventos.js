@@ -64,12 +64,17 @@ function Detalhe(props) {
 function Atual(props) {
   return h(DetalheAcoes, {
     ...props, titulo: "EVENTO ATUAL", consulta: "evento_atual",
-    montar: ({ evento: { id, nome, participantes, usosEquipamento } }) => ({
-      dados: [["Identificador", id], ["Nome", nome ?? "não informado"], ["Participantes", String(participantes.length)],
-        ["Equipamentos atribuídos", String(usosEquipamento.length)], ETAPA_ATIVA],
-      itens: [{ chave: "abrir", rotulo: "Abrir evento", tela: "evento", params: { id } }],
-    }),
+    // A origem `padrao` não traz evento; ocorrências e origem na tela ficam para a etapa da TUI.
+    montar: ({ evento }) => (evento ? detalheAtual(evento) : { dados: ["Nenhum evento selecionado."], itens: [] }),
   });
+}
+
+function detalheAtual({ id, nome, participantes, usosEquipamento }) {
+  return {
+    dados: [["Identificador", id], ["Nome", nome ?? "não informado"], ["Participantes", String(participantes.length)],
+      ["Equipamentos atribuídos", String(usosEquipamento.length)], ETAPA_ATIVA],
+    itens: [{ chave: "abrir", rotulo: "Abrir evento", tela: "evento", params: { id } }],
+  };
 }
 
 function Participantes(props) {

@@ -2,6 +2,7 @@ import { tokenRevisaoEvento } from '../dominio/eventos/revisao-evento.js';
 import { projetarContextoPelaAcl } from '../harness/projetar-contexto-acl.js';
 import { projetarOperacoesHarness } from '../harness/projetar-catalogo.js';
 import { criarCatalogoOperacoesMesa } from './catalogo-operacoes-mesa.js';
+import { idEventoAtual } from './casos-de-uso/eventos/consultar-evento-atual.js';
 import { concessoesDaOperacaoGenerica, OPERACOES_GENERICAS } from './executor-operacoes-mesa.js';
 
 /**
@@ -16,7 +17,7 @@ export function criarComposicaoContextoAcl({ banco, operacoesMesa } = {}) {
   const catalogo = projetarOperacoesHarness(registros);
 
   function lerRevisoes() {
-    const evento = banco.eventos.consultarUltimoEvento();
+    const evento = idEventoAtual(banco);
     if (!evento) return null;
     return {
       fonte: tokenRevisaoEvento(banco.eventos.consultarEventoComRevisao(evento)?.revisao),
