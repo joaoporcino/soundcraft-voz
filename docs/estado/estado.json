@@ -3475,7 +3475,9 @@
         "test/scripts/validar-leitura-m1.test.js",
         "test/interfaces/cli-comissionamento-envio-e2e.test.js",
         "test/interfaces/tui-executavel-e2e.test.js",
-        "test/integracoes/operacoes-genericas-mesa-e2e.test.js"
+        "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
+        "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
+        "test/scripts/fronteiras-arquitetura.test.js"
       ],
       "evidencias": [
         {
@@ -3936,6 +3938,33 @@
             {
               "arquivo": "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
               "cenario": "desfazer restaura o último ajuste observado uma única vez"
+            }
+          ]
+        },
+        {
+          "id": "ADAPTERS-NA-COMPOSICAO",
+          "secao": "docs/especificacoes/interfaces/cli/especificacao.md#compatibilidade-do-piloto",
+          "codigo": [
+            "src/aplicacao/composicao-retorno-texto.js",
+            "src/aplicacao/composicao-configuracao-piloto.js",
+            "src/aplicacao/composicao-observacao-continua.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
+              "cenario": "retorno tipado e por texto despacham o mesmo ID e parâmetros pelo registro de produção"
+            },
+            {
+              "arquivo": "test/interfaces/cli-catalogo.test.js",
+              "cenario": "validar-config roda sem acesso à rede e publica só os pares e travas de controle"
+            },
+            {
+              "arquivo": "test/interfaces/cli-observacao-patch-e2e.test.js",
+              "cenario": "sessão contínua recebe mudanças do segundo cliente, reconecta e encerra sem ajustes próprios"
+            },
+            {
+              "arquivo": "test/scripts/fronteiras-arquitetura.test.js",
+              "cenario": "lint impede a interface de escolher adapter ou armazenamento"
             }
           ]
         }
