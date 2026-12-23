@@ -417,14 +417,21 @@
           "data": "2026-12-23",
           "ref": "test/integracoes/adapters/soundcraft-ui-fork-fixado.test.js",
           "descricao": "Tarball 7.1.0 do commit b6446629d2436b802a0d26c5f36eed8dc2ba0849 (branch feat/gate-dinamica-deesser), SHA-256 2b1ac0b98c1ab8b25b50a6ae1023f9586014bee06641b79fbfc673074b5a4e5a, gerado com Node 24.21.0 e npm 12.1.0. Licença MIT e peer RxJS conferidos. Suíte dos adapters, e2e da mesa e simulador passaram com o novo pacote, sem mesa física."
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-23",
+          "descricao": "CI em Windows e Ubuntu do consumidor (suíte completa) na execução 51420306904, com o tarball vendorizado no commit 0ab8ab8; não comprova proveniência, licença nem o CI do fork",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904",
+          "revisao": "0ab8ab8a87304e0e81c5fc52cc8739dd642d358a"
         }
       ],
       "limitacoes": [
         "Distribuição por tarball local fixado. O fluxo de diagnóstico conserva o pacote 7.0.3.",
-        "O commit b644662 vem de branch do fork sem integração na main e sem CI do fork registrado. O CI do consumidor anterior cobre o pacote 4eef44e, não o atual."
+        "O commit b644662 vem de branch do fork sem integração na main e sem CI do fork registrado. O CI do consumidor já cobre esse pacote."
       ],
       "criterio_promocao": "Conferir proveniência, licença, integridade e instalação pelo lock e aprovar o CI Windows e Ubuntu com o tarball da revisão candidata.",
-      "proximo_passo": "Aprovar o CI Windows e Ubuntu do consumidor com o pacote b644662 e registrar o CI do fork para a origem.",
+      "proximo_passo": "Conferir proveniência, licença e integridade do pacote b644662 e registrar o CI do fork para a origem",
       "rastreabilidade": [
         {
           "id": "INTEGRIDADE-E-VERSAO-DO-FORK",
@@ -2688,7 +2695,7 @@
         "Desde 23/12/2026 o evento atual sai da resolução do calendário (DOMINIO-CALENDARIO); a evidência anterior de 'sem seleção' com código 1 descreve o comportamento substituído."
       ],
       "criterio_promocao": "ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; a recuperação já é composta sobre o JSON e o destino do adapter SQLite depende de decisão do usuário; descartar se nenhum marco o exigir",
-      "proximo_passo": "Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa. Validar no CI o cadastro de etapas e a recuperação do último evento. Persistência de associações e integração do estado de ativação dependem do contrato de configurações reais. A recuperação após reiniciar já obedece ao calendário e ao limite automático (DOMINIO-CALENDARIO).",
+      "proximo_passo": "Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa. A topologia da instalação vai para o mesmo banco SQLite, sem JSON operacional. Validar no CI o cadastro de etapas e a recuperação do último evento. Persistência de associações e integração do estado de ativação dependem do contrato de configurações reais. A recuperação após reiniciar já obedece ao calendário e ao limite automático (DOMINIO-CALENDARIO).",
       "pendencias_usuario": [
         "PU-08",
         "PU-24",
@@ -2774,7 +2781,7 @@
       "id": "EVENTO-REVISAO-DURAVEL",
       "titulo": "Revisão durável do agregado de evento",
       "area": "persistencia",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "pausado",
       "depende_de": [
         "PERSIST-EVENTOS"
@@ -2824,14 +2831,21 @@
           "data": "2026-12-22",
           "descricao": "Token textual do evento sobre SQLite v2 em arquivo temporário: integrado ao retrato, muda após alteração ou recriação do evento e bloqueia o despacho simulado",
           "ref": "test/harness/retrato-evento-persistido.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-23",
+          "descricao": "CI em Windows e Linux (suíte completa, job Node) na execução 51420306904, incluindo o token da revisão persistida do evento (commit f26a01a) e a recusa após alteração ou recriação",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904",
+          "revisao": "0ab8ab8a87304e0e81c5fc52cc8739dd642d358a"
         }
       ],
       "limitacoes": [
         "Não cria transação com ACL ou mesa; restauração de backup e exclusão externa não cobertas",
         "Schema, triggers e leitura conjunta residem em arquivos de PERSIST-EVENTOS e BANCO-LOCAL-ARQUIVO; esta entrega registra apenas o token"
       ],
-      "criterio_promocao": "CI verde em Windows e Linux no commit que contém o token, registrado como evidência ci",
-      "proximo_passo": "Conferir o CI do commit e registrar a evidência"
+      "criterio_promocao": "Nível fisico: exercitar o token com equipamento ou provedor real, de forma autorizada",
+      "proximo_passo": "Ligar o token à transação com ACL e mesa, que ainda não existe"
     },
     {
       "id": "CADASTRO-PESSOAS-EQUIPES",
@@ -2907,7 +2921,7 @@
       "id": "CADASTRO-EVENTOS",
       "titulo": "Cadastro local de eventos e participantes",
       "area": "cadastros",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "DOMINIO-EVENTOS"
@@ -2945,6 +2959,13 @@
           "tipo": "documental",
           "data": "2026-12-23",
           "descricao": "Decisão do usuário: remover protótipos usados só por testes. Removido eventos-memoria e seu teste. Nível volta a simulado."
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-23",
+          "descricao": "CI em Windows e Linux (suíte completa, job Node) na execução 51420306904: CLI cria, renomeia e exclui etapa; troca simulada com posições explícitas, continuidade após falha e efeito indeterminado",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904",
+          "revisao": "0ab8ab8a87304e0e81c5fc52cc8739dd642d358a"
         }
       ],
       "limitacoes": [
@@ -2952,8 +2973,8 @@
         "A simulação usa vínculos fictícios e publica a etapa confirmada sem registrar uma etapa operacional no SQLite.",
         "O repositório de eventos em memória foi removido em 2026-12-23 (usado só por testes); a CI de 2026-11-29 o cobria e não comprova a troca simulada de etapa, que só tem prova local"
       ],
-      "criterio_promocao": "Aprovar no CI o cadastro de etapas pela CLI, a ordenação explícita e os cenários de falha parcial e efeito incerto da troca simulada.",
-      "proximo_passo": "Validar cadastro e troca simulada no CI. Para integrar configurações reais, resolver capacidade, identificação de alvos e recuperação com os ensaios da PU-11.",
+      "criterio_promocao": "Nível fisico: exercitar a troca de etapa com configurações reais de mesa, de forma autorizada (PU-11)",
+      "proximo_passo": "Para integrar configurações reais, resolver capacidade, identificação de alvos e recuperação com os ensaios da PU-11",
       "pendencias_usuario": [
         "PU-08",
         "PU-24",
@@ -4459,6 +4480,13 @@
           "tipo": "teste_local",
           "data": "2026-12-22",
           "descricao": "Schemas derivados do catálogo comum; lista de texto, objeto e lista de objetos aceitos ou recusados no preflight sem despacho na recusa"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-23",
+          "descricao": "CI em Windows e Linux (suíte completa, job Node) na execução 51420306904, nos testes de preflight, plano de ações, referências e schema do catálogo",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904",
+          "revisao": "0ab8ab8a87304e0e81c5fc52cc8739dd642d358a"
         }
       ],
       "limitacoes": [
@@ -4469,7 +4497,7 @@
         "Cobertura de objetos e listas aguarda CI em Windows e Linux"
       ],
       "criterio_promocao": "CI em Windows e Linux no commit desta mudança; avaliação com cenários repetíveis (HARNESS-AVALIACAO) e consumo pelo fluxo de M3",
-      "proximo_passo": "Executar o CI e avaliar o preflight nos cenários de HARNESS-AVALIACAO",
+      "proximo_passo": "Avaliar o preflight nos cenários de HARNESS-AVALIACAO e registrar o consumo pelo fluxo de M3",
       "rastreabilidade": [
         {
           "id": "SCHEMA-DERIVADO-DO-CATALOGO",
@@ -4565,6 +4593,13 @@
           "tipo": "teste_local",
           "data": "2026-12-22",
           "descricao": "Validação semântica confere objetos e listas contra o schema derivado e recusa schema ausente ou fora do subconjunto"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-23",
+          "descricao": "CI em Windows e Linux (suíte completa, job Node) na execução 51420306904, nos testes de validação semântica de lote e envelope",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904",
+          "revisao": "0ab8ab8a87304e0e81c5fc52cc8739dd642d358a"
         }
       ],
       "limitacoes": [
@@ -4574,7 +4609,7 @@
         "Cobertura de objetos e listas aguarda CI em Windows e Linux"
       ],
       "criterio_promocao": "CI em Windows e Linux no commit desta mudança e avaliação em HARNESS-AVALIACAO",
-      "proximo_passo": "Executar o CI e avaliar a validação semântica em HARNESS-AVALIACAO",
+      "proximo_passo": "Avaliar a validação semântica em HARNESS-AVALIACAO",
       "rastreabilidade": [
         {
           "id": "SEMANTICA-OBJETOS-E-LISTAS",
@@ -4616,7 +4651,7 @@
       "id": "HARNESS-FILA",
       "titulo": "Fila sequencial de ações",
       "area": "harness",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "HARNESS-PREFLIGHT",
@@ -4654,6 +4689,13 @@
           "data": "2026-12-23",
           "descricao": "Fila com o executor de operações sobre a mesa Ui simulada: ordem, destino e mensagens recebidas; recusa, mudança de revisão, conflito, resultado desconhecido e cancelamento sem despacho posterior",
           "ref": "test/integracoes/fila-executor-mesa-e2e.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-23",
+          "descricao": "CI em Windows e Linux (suíte completa, job Node) na execução 51420306904: fila sequencial com executor sobre mesa Ui simulada, ordem, recusa, resultado desconhecido e cancelamento",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904",
+          "revisao": "0ab8ab8a87304e0e81c5fc52cc8739dd642d358a"
         }
       ],
       "limitacoes": [
@@ -4665,8 +4707,8 @@
         "O contexto do preflight é de fixture: o retrato de evento persistido é parcial e entra só na revalidação",
         "Nenhum executável compõe a fila"
       ],
-      "criterio_promocao": "CI em Windows e Linux aprovado no commit desta mudança",
-      "proximo_passo": "Executar o CI e promover para ci",
+      "criterio_promocao": "Compor a porta real de mesa na CLI e exercitar a fila com mesa física, sob autorização explícita (PU-01)",
+      "proximo_passo": "Compor a fila em um executável e, com a mesa disponível (PU-01), exercitá-la sob autorização explícita",
       "rastreabilidade": [
         {
           "id": "FILA-DESPACHA-PELO-EXECUTOR",
@@ -4758,13 +4800,16 @@
             }
           ]
         }
+      ],
+      "pendencias_usuario": [
+        "PU-01"
       ]
     },
     {
       "id": "HARNESS-RETRATO",
       "titulo": "Retrato parcial autorizado do evento",
       "area": "harness",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "PERSIST-EVENTOS",
@@ -4850,6 +4895,13 @@
           "data": "2026-12-22",
           "descricao": "Retrato com revisões persistidas do evento e da ACL em SQLite temporário: escopo autorizado, recusa após alteração ou revogação sem despacho simulado e projeção pela política da PU-03",
           "ref": "test/harness/retrato-evento-persistido.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-23",
+          "descricao": "CI em Windows e Linux (suíte completa, job Node) na execução 51420306904, incluindo o retrato ligado às revisões persistidas (commit f26a01a) e as recusas por alteração ou revogação",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904",
+          "revisao": "0ab8ab8a87304e0e81c5fc52cc8739dd642d358a"
         }
       ],
       "limitacoes": [
@@ -4857,8 +4909,8 @@
         "Nenhuma interface usa a composição; autorização de envio é função injetada, sem registro nem revogação persistidos, e nada é enviado ao Jev",
         "Evento e ACL não são lidos numa transação comum; a evidência de CI de 2026-11-29 não cobre as revisões persistidas nem a política"
       ],
-      "criterio_promocao": "CI verde em Windows e Linux no commit que liga as revisões persistidas, registrado como evidência ci",
-      "proximo_passo": "Conferir o CI do commit e registrar a evidência"
+      "criterio_promocao": "Nível fisico: exercitar o retrato no fluxo de voz com equipamento ou provedor real, de forma autorizada",
+      "proximo_passo": "Ligar o retrato ao fluxo de voz do harness (VOZ-CADASTROS) e definir a exercitação real"
     },
     {
       "id": "LLM-PORTA",
@@ -4896,6 +4948,13 @@
           "data": "2026-12-23",
           "descricao": "Porta sobre o retrato com provedor simulado: envio limitado a texto e contexto projetado, autorização a cada pedido, recusas sem chamada (autorização, projeção, retrato desatualizado, limite) e registro de uso e custo sem preço nem teto",
           "ref": "test/harness/porta-interpretacao-contexto.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-23",
+          "descricao": "CI em Windows e Linux (suíte completa, job Node) na execução 51420306904, nos testes da porta de interpretação e do contexto; não comprova provedor real",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904",
+          "revisao": "0ab8ab8a87304e0e81c5fc52cc8739dd642d358a"
         }
       ],
       "limitacoes": [
@@ -4905,7 +4964,7 @@
         "Autorização de envio e registro de uso são funções injetadas, sem persistência nem revogação gravada; não há preço, teto nem bloqueio de gasto"
       ],
       "criterio_promocao": "receber um provedor real com política de contexto e custo definidas e ser avaliado em HARNESS-AVALIACAO",
-      "proximo_passo": "Conferir o CI, especificar a projeção autorizada do catálogo e o controle de gasto antes de ligar um provedor real (PU-04)",
+      "proximo_passo": "Especificar a projeção autorizada do catálogo e o controle de gasto antes de ligar um provedor real (PU-04)",
       "pendencias_usuario": [
         "PU-04"
       ],
@@ -5006,7 +5065,7 @@
         "Preflight e semântica aceitam homônimo escolhido, negação ignorada, valores trocados e encerramento prematuro",
         "Não passa pelo loop, pela porta de interpretação nem pela fila; o catálogo atual não tem parâmetro enum"
       ],
-      "proximo_passo": "Conferir o CI; depois definir limiares e o corpus real do piloto e ligar ao adapter Jev após a liberação da conta e da bateria (PU-04)",
+      "proximo_passo": "Definir limiares e o corpus real do piloto e ligar ao adapter Jev após a liberação da conta e da bateria (PU-04)",
       "codigo": [
         "src/aplicacao/avaliar-interpretacao.js",
         "src/harness/avaliar-lotes-propostos.js"
@@ -5028,6 +5087,13 @@
           "data": "2026-12-23",
           "descricao": "29 cenários fictícios de lote proposto contra preflight e semântica com provedor simulado e catálogo da aplicação: nenhuma divergência do esperado; 22 acertos, 4 falsos positivos (todos fora do alcance da validação local) e 20 recusas, 3 delas de lote correto por retrato trocado, parcial ou voz sem origem",
           "ref": "test/harness/avaliar-lotes-propostos.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-23",
+          "descricao": "CI em Windows e Linux (suíte completa, job Node) na execução 51420306904, nos testes do avaliador de frases rotuladas e dos lotes propostos; não comprova limiares nem avaliação com o Jev",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904",
+          "revisao": "0ab8ab8a87304e0e81c5fc52cc8739dd642d358a"
         }
       ],
       "criterio_promocao": "CI verde em Windows e Linux no commit desta mudança, limiares de aceite definidos e avaliação com o Jev após a configuração da conta e a autorização da bateria (PU-04)",
@@ -7058,7 +7124,7 @@
       "id": "INFRA-EAP-DOCS",
       "titulo": "EAP de implementação por documento",
       "area": "infra",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "INFRA-ESTADO"
@@ -7100,10 +7166,17 @@
           "data": "2026-12-16",
           "descricao": "S3 conferiu percentuais por entrega, critérios com ID igual em entregas diferentes, documento sem entrega e regeneração idêntica.",
           "ref": "test/scripts/estado.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-23",
+          "descricao": "CI em Windows e Linux (job de testes, lint, documentação e estado) na execução 51420306904: testes da EAP em test/scripts/estado.test.js e estado:check",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904",
+          "revisao": "0ab8ab8a87304e0e81c5fc52cc8739dd642d358a"
         }
       ],
-      "criterio_promocao": "CI verde em Windows e Linux com os testes da EAP e estado:check",
-      "proximo_passo": "Registrar a execução de CI da branch com a conferência da EAP"
+      "criterio_promocao": "Próximo nível (liberado): andamento concluido, revisão de aderência registrada e dispensa_validacao_real justificada, pois a entrega não depende de equipamento nem de serviço externo",
+      "proximo_passo": "Registrar a revisão de aderência e a dispensa de validação real para liberar a entrega"
     },
     {
       "id": "INFRA-ADERENCIA",
@@ -10786,7 +10859,7 @@
       "id": "INSTALACAO-VINCULO-ENTRADA",
       "titulo": "Vínculo de equipamento com a entrada da mesa na CLI e no terminal",
       "area": "instalacao",
-      "nivel": "simulado",
+      "nivel": "ci",
       "andamento": "proximo",
       "depende_de": [
         "CADASTRO-INSTALACAO-JSON",
@@ -10800,7 +10873,7 @@
         "docs/especificacoes/interfaces/cli/especificacao.md"
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: fazer os vínculos por voz exige a operação, que não existe em nenhuma interface.",
-      "proximo_passo": "Promover a V2 no CI em Windows e Linux e conferir a vista em terminal real. A exposição ao harness segue VOZ-CADASTROS, com as pendências daquela entrega; a representação do canal da medusa depende de contrato.",
+      "proximo_passo": "Conferir a vista em terminal real. A exposição ao harness segue VOZ-CADASTROS, com as pendências daquela entrega; a representação do canal da medusa depende de contrato.",
       "codigo": [
         "src/dominio/instalacao/vinculo-entrada.js"
       ],
@@ -10913,6 +10986,13 @@
           "data": "2026-12-23",
           "descricao": "V2 em simulação: vista Entrada na mesa em ink-testing-library (mesmos IDs e parâmetros da CLI, entrada ocupada, conflito e porta recusada preservando o formulário, vínculo em uso, remoção sem confirmação, escolha da mesa) e fronteira real sobre JSON temporário vista pela CLI; Windows, Node 24",
           "ref": "test/interfaces/tui.test.js"
+        },
+        {
+          "tipo": "ci",
+          "data": "2026-12-23",
+          "descricao": "CI em Windows e Linux (suíte completa, job Node) na execução 51420306904: testes de domínio, adapter JSON e e2e da CLI do vínculo de entrada",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904",
+          "revisao": "0ab8ab8a87304e0e81c5fc52cc8739dd642d358a"
         }
       ],
       "limitacoes": [
@@ -10922,7 +11002,7 @@
         "Uma versão anterior da aplicação recusa item com entradaFisica e sem canais",
         "V2 altera src/interfaces/tui/equipamentos.js, componentes.js, desfechos.js e navegacao.js e test/interfaces/tui.test.js, que seguem registrados em INTERFACE-TUI (rastreabilidade TUI-ENTRADA-NA-MESA)"
       ],
-      "criterio_promocao": "Executar no CI em Windows e Linux os testes de domínio, do adapter JSON e o e2e da CLI do vínculo."
+      "criterio_promocao": "Conferir a vista Entrada na mesa em terminal real, fora da simulação; a voz e o canal da medusa ficam fora deste nível"
     },
     {
       "id": "VOZ-EVENTO-PADRAO",
