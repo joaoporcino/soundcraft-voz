@@ -2,7 +2,7 @@
 nome: "Harness comum de interpretação"
 resumo: "Contratos propostos de contexto, interpretação e propostas independentes de provedor."
 status: "em_construcao"
-ultima_alteracao: "2026-12-22"
+ultima_alteracao: "2026-12-23"
 links_referencia: ["../arquitetura.md", "../plano-de-execucao.md", "dominio/eventos/evento.md", "dominio/mesa/envio.md", "aplicacao/executor-operacoes.md", "integracoes/adapters/jev.md", "https://json-schema.org/specification"]
 ---
 ## Situação atual
@@ -148,6 +148,14 @@ Limite deliberado: nos parâmetros escalares, a função não confere membro de 
 A comparação ignora a ordem das chaves dos parâmetros e distingue: ação omitida, ação indevida (inclusive valor diferente), duplicação, ordem trocada com o conjunto correto, omissão total (`duvida` ou proposta vazia quando havia ação), falso positivo (ação onde se esperava `duvida`) e resposta inválida. O relatório traz totais, contagem por categoria e a latência (p50, p95 e máximo) medida com relógio injetável.
 
 O corpus de fixture cobre frase simples, várias ações, verbo implícito, paráfrase, valores invertidos, referência implícita, fonte homônima, fora do escopo, nível omitido, negação, condição sem suporte e comentário. Mede a estrutura da proposta, não a qualidade geral do modelo. Limiares de aceite, teto específico da bateria e avaliação separada por provedor e versão seguem pendentes, assim como o corpus real do piloto.
+
+### Avaliação local de lotes propostos
+
+`avaliarLotesPropostos({ cenarios, catalogo, propor })` mede de forma repetível o [preflight](#preflight-local-do-lote-proposto) e a [validação semântica](#validação-semântica-restrita-após-o-preflight-estrutural) sobre lotes devolvidos por um provedor injetado. Não usa rede nem LLM, não consulta ACL e não despacha. Cada cenário tem `id` único, `categoria`, `texto`, o retrato em `contexto`, `intencao` (ações `{ operacao_id, parametros }` que a frase pede, vazia quando nada deve ocorrer) e `esperado`: `{ decisao: "aceito" }` ou `{ decisao: "recusado", etapa, motivo, posicao? }`, com `etapa` `provedor`, `preflight` ou `semantica`. `pedido` opcional altera somente `origem` e `origem_voz`, e `catalogo` opcional substitui o catálogo comum da execução. `propor` recebe cópias de `id`, `texto`, `pedido`, `contexto` e `catalogo`, nunca a intenção nem o esperado, e devolve a resposta comum. Erro lançado vira recusa `provedor:falha_do_provedor`. Cenário malformado ou repetido interrompe a avaliação antes da primeira chamada.
+
+O relatório separa duas medidas. `divergentes` lista os cenários cuja decisão, etapa, motivo ou posição diferem do esperado e indica regressão da validação local. O confronto com a intenção classifica cada cenário: `aceites_corretos` (plano igual à intenção, na ordem), `falsos_positivos` (plano aceito diferente dela) e `recusas`, das quais `recusas_de_proposta_correta` são as que descartaram um lote igual à intenção. `acertos` soma os aceites corretos e as recusas de lotes diferentes da intenção, inclusive quando o provedor falhou ou não propôs ação. Há ainda contagem por `etapa:motivo` e por categoria, sem latência.
+
+A fixture usa frases e retratos fictícios, com o catálogo derivado dos registros da aplicação. A categoria `fora_do_alcance` reúne homônimo escolhido pelo provedor, negação ignorada, valores trocados e encerramento prematuro: o lote é estruturalmente válido e a validação local o aceita. Esses falsos positivos dependem da interpretação e não são corrigidos pelo preflight. A nota não mede a qualidade de um modelo.
 
 ## Fronteiras e evidências
 
