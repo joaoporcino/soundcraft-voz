@@ -31,7 +31,7 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 82,8% (77/93) · 160 critérios declarados
+**Total em docs/** — 82,8% (77/93) · 161 critérios declarados
 
 O percentual conta entregas vinculadas no nível `simulado` ou superior. A contagem de critérios indica onde há rastreabilidade declarada.
 
@@ -45,7 +45,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 83,7% (77/92) · 153 critérios declarados</summary>
+<summary>especificacoes/ — 83,7% (77/92) · 154 critérios declarados</summary>
 
 - [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 90,9% (10/11) · 9 critérios declarados
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
@@ -147,12 +147,12 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [soundcraft-ui-ferramentas.md](especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md) — 100% (1/1) · 2 critérios declarados
     - [soundcraft-ui.md](especificacoes/integracoes/adapters/soundcraft-ui.md) — 64,3% (9/14) · 6 critérios declarados
     - [whisper.md](especificacoes/integracoes/adapters/whisper.md) — 100% (2/2) · 1 critério declarado
-- **interfaces/** — 90% (9/10) · 18 critérios declarados
+- **interfaces/** — 90% (9/10) · 19 critérios declarados
   - [indice.md](especificacoes/interfaces/indice.md) — 75% (3/4) · 2 critérios declarados
   - **cli/** — 100% (8/8) · 10 critérios declarados
     - [especificacao.md](especificacoes/interfaces/cli/especificacao.md) — 100% (8/8) · 10 critérios declarados
-  - **tui/** — 100% (1/1) · 6 critérios declarados
-    - [especificacao.md](especificacoes/interfaces/tui/especificacao.md) — 100% (1/1) · 6 critérios declarados
+  - **tui/** — 100% (1/1) · 7 critérios declarados
+    - [especificacao.md](especificacoes/interfaces/tui/especificacao.md) — 100% (1/1) · 7 critérios declarados
 
 </details>
 

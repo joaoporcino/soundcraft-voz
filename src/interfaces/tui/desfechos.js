@@ -1,7 +1,9 @@
 /** Classificação pura das respostas da porta. Estado não reconhecido nunca vira sucesso nem lista vazia. */
 
 const CONSULTAS = new Set(["lido", "consultado"]);
-const PERSISTIDOS = new Set(["pessoa_cadastrada", "pessoa_atualizada", "pessoa_inativada", "pessoa_reativada"]);
+const PERSISTIDOS = new Set(["pessoa_cadastrada", "pessoa_atualizada", "pessoa_inativada", "pessoa_reativada",
+  "equipamento_cadastrado", "equipamento_atualizado", "porta_atualizada", "equipamento_inativado",
+  "equipamento_reativado", "conexao_salva"]);
 const NEGADOS = new Set(["negado", "acesso_negado", "escopo_negado"]);
 const INDISPONIVEIS = new Set(["cadastros_indisponiveis", "indisponivel"]);
 const CONFLITOS = new Set(["conflito", "conflito_revisao"]);
@@ -13,7 +15,8 @@ export const limpar = (valor) => String(valor).replace(/\p{Cc}/gu, "");
 /** Só repete códigos e mensagens conhecidas do domínio; outro texto de exceção pode conter caminho ou dado. */
 function motivoLegivel(motivo) {
   if (typeof motivo !== "string") return "a aplicação recusou o pedido";
-  const conhecido = /^[a-z_]+(: [a-z_.[\]0-9]+)?$/.test(motivo) || /^ID já cadastrado: /.test(motivo)
+  const conhecido = motivo === "porta não encontrada"
+    || /^[a-z_]+(: [a-z_.[\]0-9]+)?$/.test(motivo) || /^ID já cadastrado: /.test(motivo)
     || /^(id|nome) deve ser texto não vazio$/.test(motivo) || /^\S+ (não encontrado|inativo): /.test(motivo);
   return conhecido ? limpar(motivo) : "a aplicação recusou o pedido";
 }

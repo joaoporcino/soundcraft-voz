@@ -8958,7 +8958,8 @@
         "src/interfaces/tui/fronteira.js",
         "src/interfaces/tui/inicio.js",
         "src/interfaces/tui/navegacao.js",
-        "src/interfaces/tui/pessoas.js"
+        "src/interfaces/tui/pessoas.js",
+        "src/interfaces/tui/equipamentos.js"
       ],
       "testes": [
         "test/interfaces/tui.test.js",
@@ -9124,6 +9125,64 @@
               "cenario": "a tecla i inclui inativas e a pessoa inativa pode ser reativada"
             }
           ]
+        },
+        {
+          "id": "TUI-03",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#tui-03-equipamentos-e-conexões",
+          "codigo": [
+            "src/interfaces/tui/equipamentos.js",
+            "src/interfaces/tui/componentes.js",
+            "src/interfaces/tui/desfechos.js",
+            "src/interfaces/tui/inicio.js",
+            "src/interfaces/tui/aplicativo.js",
+            "src/interfaces/tui/pessoas.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "equipamentos: lista, detalhe com portas e volta, sem escrita"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "ações sem operação no catálogo aparecem indisponíveis, explicam o motivo e não fazem pedido"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "equipamentos: lista vazia, falha e acesso negado têm mensagens diferentes"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "cadastro de equipamento escolhe a função de áudio, mostra erros por campo e envia os valores"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "recusa do cadastro de equipamento preserva o digitado e não repete o pedido"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "alteração do equipamento e da porta envia os identificadores fixos e Esc descarta"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "inativar e reativar equipamento, com recusa mantendo o detalhe"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "conexão da mesa: ausência permite cadastrar com revisão zero e falha não vira ausência"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "conexão da mesa: conflito de revisão e recusa preservam o digitado e voltar consulta de novo"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "equipamentos pela fronteira real: o efeito é visto pela CLI e a revisão antiga conflita"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "o terminal encerra com Ctrl+C na área de equipamentos e devolve o modo de entrada"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -9132,16 +9191,23 @@
           "data": "2026-12-23",
           "descricao": "TUI-01 e TUI-02 com porta simulada em ink-testing-library, equivalência com a CLI sobre JSON temporário e executável sem TTY; Windows, Node 24",
           "ref": "test/interfaces/tui.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "TUI-03 com porta simulada em ink-testing-library e fronteira real sobre JSON temporário (equivalência com a CLI e conflito de revisão); Windows, Node 24",
+          "ref": "test/interfaces/tui.test.js"
         }
       ],
       "limitacoes": [
-        "Só TUI-01 e TUI-02 estão implementadas; TUI-03 a TUI-05 faltam especificar e implementar",
+        "TUI-01 a TUI-03 estão implementadas; TUI-04 e TUI-05 faltam especificar e implementar",
         "Operador local confiado pela configuração, sem autenticação nem ACL por operação ou campo na gestão",
         "Recusas do domínio não informam o campo; opções de papéis e equipamentos da pessoa ficam fora",
-        "Sem verificação em cmd, PowerShell, Windows Terminal, acentos no console clássico, leitor de tela, Linux interativo ou Node 22"
+        "Sem verificação em cmd, PowerShell, Windows Terminal, acentos no console clássico, leitor de tela, Linux interativo ou Node 22",
+        "TUI-03 sem exclusão de equipamento, inclusão ou remoção de porta, conexões entre portas, vias e caminho: não há operação no catálogo comum; o cadastro aceita uma porta e as operações de equipamento não têm revisão"
       ],
       "criterio_promocao": "CI verde em Windows e Linux com os testes do terminal.",
-      "proximo_passo": "Rodar o CI e depois especificar TUI-03 na especificação da TUI.",
+      "proximo_passo": "Rodar o CI e depois especificar TUI-04 na especificação da TUI.",
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para iniciar o terminal administrativo."
     }
   ],

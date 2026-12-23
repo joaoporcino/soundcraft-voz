@@ -1,44 +1,20 @@
 import { createElement as h, useState } from "react";
 import { Box, Text, useInput } from "ink";
-import { FormularioOperacao, Menu, mover, passoDeFoco, Tela } from "./componentes.js";
+import { FormularioOperacao, ListaCadastro, Menu, mover, passoDeFoco, Tela } from "./componentes.js";
 import { useConsulta, useMutacao, useOperacoes } from "./contexto.js";
 import { classificar, limpar } from "./desfechos.js";
 
-function Lista({ ativo, linhas, visao, aviso, lembrar, abrir, voltar }) {
-  const { operacao } = useOperacoes();
-  const inativas = visao.inativas === true;
-  const { resposta, recarregar } = useConsulta("pessoa_listar", inativas ? { inativas: true } : {});
-  const desfecho = resposta && classificar(resposta);
-  const lida = desfecho?.tipo === "dados" || desfecho?.tipo === "vazio";
-  const itens = lida ? [
-    ...(operacao("pessoa_cadastrar") ? [{ chave: "+", rotulo: "+ Cadastrar pessoa" }] : []),
-    ...resposta.pessoas.map((pessoa) => ({
-      chave: `p:${pessoa.id}`, pessoa,
+function Lista(props) {
+  return h(ListaCadastro, {
+    ...props, titulo: "PESSOAS", consulta: "pessoa_listar", colecao: "pessoas", filtro: "inativas",
+    rotuloFiltro: { tecla: "inativas", ativos: "Somente ativas", todos: "Ativas e inativas" },
+    vazio: "Nenhuma pessoa cadastrada nesta lista.",
+    criacao: { operacao: "pessoa_cadastrar", rotulo: "+ Cadastrar pessoa", tela: "pessoa-cadastro" },
+    item: (pessoa) => ({
+      chave: `p:${pessoa.id}`, tela: "pessoa", params: { pessoa },
       rotulo: `${pessoa.nome} (${pessoa.id})${pessoa.ativa ? "" : " [inativa]"}`,
-    })),
-  ] : [];
-  const cursor = Math.max(0, itens.findIndex(({ chave }) => chave === visao.selecionado));
-
-  useInput((entrada, tecla) => {
-    if (tecla.escape) return voltar();
-    if (entrada === "r") return recarregar();
-    if (entrada === "i") return lembrar({ inativas: !inativas, selecionado: undefined });
-    if (!itens.length) return;
-    const passo = passoDeFoco(tecla);
-    if (passo) return lembrar({ selecionado: itens[mover(cursor, passo, itens.length)].chave });
-    if (!tecla.return) return;
-    const { pessoa } = itens[cursor];
-    if (pessoa) return abrir("pessoa", { pessoa });
-    abrir("pessoa-cadastro");
-  }, { isActive: ativo });
-
-  return h(Tela, { titulo: "PESSOAS", ajuda: "Setas/Tab: mover · Enter: abrir · i: inativas · r: recarregar · Esc: voltar" },
-    h(Text, null, inativas ? "Ativas e inativas" : "Somente ativas"),
-    aviso ? h(Text, null, aviso) : null,
-    !desfecho ? h(Text, null, "Carregando…") : null,
-    desfecho && !lida ? h(Text, null, `Não foi possível listar. ${desfecho.mensagem}`) : null,
-    desfecho?.tipo === "vazio" ? h(Text, null, "Nenhuma pessoa cadastrada nesta lista.") : null,
-    itens.length ? h(Menu, { itens, cursor, linhas }) : null);
+    }),
+  });
 }
 
 function Detalhe({ ativo, params, aviso, abrir, voltar }) {

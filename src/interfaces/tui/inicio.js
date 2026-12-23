@@ -6,7 +6,7 @@ import { classificar, limpar } from "./desfechos.js";
 
 const AREAS = [
   { chave: "pessoas", rotulo: "Pessoas", operacao: "pessoa_listar" },
-  { chave: "equipamentos", rotulo: "Equipamentos e conexões" },
+  { chave: "equipamentos", rotulo: "Equipamentos e conexões", operacao: "equipamento_listar" },
   { chave: "equipes", rotulo: "Equipes e eventos" },
   { chave: "acessos", rotulo: "Perfis e acessos" },
   { chave: "mesa", rotulo: "Mesa" },

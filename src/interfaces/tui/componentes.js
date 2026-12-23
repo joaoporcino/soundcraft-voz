@@ -1,9 +1,12 @@
 import { createElement as h, useState } from "react";
 import { Box, Text, useInput } from "ink";
-import { useMutacao, useOperacoes } from "./contexto.js";
+import { useConsulta, useMutacao, useOperacoes } from "./contexto.js";
 import { classificar, limpar } from "./desfechos.js";
 
-export const ROTULOS = { id: "Identificador", nome: "Nome" };
+export const ROTULOS = {
+  id: "Identificador", nome: "Nome", tipo: "Tipo", porta: "Código da porta", "funcao-audio": "Função de áudio",
+  mesa: "Mesa", endereco: "Endereço", adapter: "Adapter", revisao: "Revisão",
+};
 
 export const mover = (indice, passo, total) => (indice + passo + total) % total;
 
@@ -30,6 +33,53 @@ export function Tela({ titulo, ajuda, children }) {
     h(Text, { bold: true }, titulo),
     children,
     h(Text, { dimColor: true }, ajuda));
+}
+
+/**
+ * Lista de um cadastro: consulta ao entrar, filtro de inativos, recarga e item de criação.
+ * Só mostra itens quando a consulta respondeu com sucesso, para que falha não pareça lista vazia.
+ */
+export function ListaCadastro({
+  titulo, consulta, colecao, filtro, rotuloFiltro, vazio, criacao, item, teclaFiltro = "i",
+  ativo, linhas, visao, aviso, lembrar, abrir, voltar, rodape = [],
+}) {
+  const { operacao } = useOperacoes();
+  const comInativos = visao.inativos === true;
+  const { resposta, recarregar } = useConsulta(consulta, comInativos ? { [filtro]: true } : {});
+  const desfecho = resposta && classificar(resposta);
+  const lida = desfecho?.tipo === "dados" || desfecho?.tipo === "vazio";
+  const [erro, setErro] = useState("");
+  const itens = lida ? [
+    ...(operacao(criacao.operacao) ? [{ chave: "+", rotulo: criacao.rotulo, tela: criacao.tela }] : []),
+    ...resposta[colecao].map(item),
+    ...rodape,
+  ] : [];
+  const cursor = Math.max(0, itens.findIndex(({ chave }) => chave === visao.selecionado));
+
+  useInput((entrada, tecla) => {
+    if (tecla.escape) return voltar();
+    if (entrada === "r") return recarregar();
+    if (entrada === teclaFiltro) return lembrar({ inativos: !comInativos, selecionado: undefined });
+    if (!itens.length) return;
+    const passo = passoDeFoco(tecla);
+    if (passo) {
+      setErro("");
+      return lembrar({ selecionado: itens[mover(cursor, passo, itens.length)].chave });
+    }
+    if (!tecla.return) return;
+    const { tela, params, motivo } = itens[cursor];
+    if (motivo) return setErro(motivo);
+    abrir(tela, params);
+  }, { isActive: ativo });
+
+  return h(Tela, { titulo, ajuda: `Setas/Tab: mover · Enter: abrir · ${teclaFiltro}: ${rotuloFiltro.tecla} · r: recarregar · Esc: voltar` },
+    h(Text, null, comInativos ? rotuloFiltro.todos : rotuloFiltro.ativos),
+    aviso ? h(Text, null, aviso) : null,
+    !desfecho ? h(Text, null, "Carregando…") : null,
+    desfecho && !lida ? h(Text, null, `Não foi possível listar. ${desfecho.mensagem}`) : null,
+    desfecho?.tipo === "vazio" ? h(Text, null, vazio) : null,
+    erro ? h(Text, null, erro) : null,
+    itens.length ? h(Menu, { itens, cursor, linhas }) : null);
 }
 
 /**
@@ -64,7 +114,16 @@ export function FormularioOperacao({ titulo, id, fixos = {}, iniciais = {}, ativ
     if (passo) return setFoco((atual) => mover(atual, passo, campos.length + 1));
     if (tecla.return) return foco === campos.length ? salvar() : setFoco(foco + 1);
     if (foco === campos.length || tecla.ctrl || tecla.meta) return;
-    const { nome } = campos[foco];
+    const { nome, tipo, valores: opcoes } = campos[foco];
+    if (tipo === "enum") {
+      const passoDeOpcao = tecla.leftArrow ? -1 : tecla.rightArrow || entrada === " " ? 1 : 0;
+      if (!passoDeOpcao) return;
+      return setValores((atual) => {
+        const indice = opcoes.indexOf(atual[nome]);
+        const proximo = indice < 0 ? (passoDeOpcao > 0 ? 0 : opcoes.length - 1) : mover(indice, passoDeOpcao, opcoes.length);
+        return { ...atual, [nome]: opcoes[proximo] };
+      });
+    }
     if (tecla.backspace || tecla.delete) {
       return setValores((atual) => ({ ...atual, [nome]: [...atual[nome]].slice(0, -1).join("") }));
     }
@@ -72,10 +131,12 @@ export function FormularioOperacao({ titulo, id, fixos = {}, iniciais = {}, ativ
     if (texto) setValores((atual) => ({ ...atual, [nome]: atual[nome] + texto }));
   }, { isActive: ativo });
 
-  return h(Tela, { titulo, ajuda: "Setas/Tab: campo · Enter: avançar ou salvar · Esc: descartar" },
+  const escolhe = campos.some(({ tipo }) => tipo === "enum") ? " · ←/→: escolher" : "";
+  return h(Tela, { titulo, ajuda: `Setas/Tab: campo${escolhe} · Enter: avançar ou salvar · Esc: descartar` },
     Object.entries(fixos).map(([nome, valor]) => h(Text, { key: nome }, `  ${ROTULOS[nome] ?? nome}: ${limpar(valor)}`)),
-    campos.map(({ nome }, i) => h(Box, { key: nome, flexDirection: "column" },
-      h(Text, { bold: foco === i }, `${foco === i ? ">" : " "} ${ROTULOS[nome] ?? nome}: ${valores[nome]}${foco === i ? "_" : ""}`),
+    campos.map(({ nome, tipo }, i) => h(Box, { key: nome, flexDirection: "column" },
+      h(Text, { bold: foco === i }, `${foco === i ? ">" : " "} ${ROTULOS[nome] ?? nome}: ${
+        tipo === "enum" ? `< ${valores[nome] || "escolha"} >` : `${valores[nome]}${foco === i ? "_" : ""}`}`),
       errosDeCampo[nome] ? h(Text, null, `    Erro: ${errosDeCampo[nome]}`) : null)),
     h(Text, { bold: foco === campos.length }, `${foco === campos.length ? ">" : " "} [Salvar]`),
     enviando ? h(Text, null, "Salvando…") : null,

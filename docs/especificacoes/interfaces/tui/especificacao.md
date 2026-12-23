@@ -1,9 +1,9 @@
 ---
 nome: "Terminal administrativo em Ink"
-resumo: "Decisões técnicas, telas TUI-01 (início e diagnóstico) e TUI-02 (pessoas) e testes do terminal administrativo."
+resumo: "Decisões técnicas, telas TUI-01 (início e diagnóstico), TUI-02 (pessoas) e TUI-03 (equipamentos e conexões) e testes do terminal administrativo."
 status: "em_construcao"
 ultima_alteracao: "2026-12-23"
-links_referencia: ["../indice.md", "../cli/especificacao.md", "../../aplicacao/executor-operacoes.md", "../../aplicacao/casos-uso-pessoas-eventos.md", "../../../arquitetura.md", "https://github.com/vadimdemedes/ink", "https://github.com/vadimdemedes/ink-testing-library", "https://react.dev/learn/synchronizing-with-effects", "https://react.dev/learn/extracting-state-logic-into-a-reducer"]
+links_referencia: ["../indice.md", "../cli/especificacao.md", "../../aplicacao/executor-operacoes.md", "../../aplicacao/casos-uso-pessoas-eventos.md", "../../aplicacao/casos-uso-equipamentos.md", "../../dominio/instalacao/conexao-mesa.md", "../../../arquitetura.md", "https://github.com/vadimdemedes/ink", "https://github.com/vadimdemedes/ink-testing-library", "https://react.dev/learn/synchronizing-with-effects", "https://react.dev/learn/extracting-state-logic-into-a-reducer"]
 ---
 
 ## Situação atual
@@ -14,7 +14,7 @@ links_referencia: ["../indice.md", "../cli/especificacao.md", "../../aplicacao/e
 
 ## Objetivo e escopo
 
-Operar os cadastros por um terminal interativo, pela mesma [fronteira e catálogo comum](../indice.md#catálogo-comum-e-exposição-por-interface) que a CLI usa. Este documento detalha TUI-01 e TUI-02. TUI-03 a TUI-05 pertencem ao mesmo marco e ainda precisam de detalhamento aqui. TUI-06 a TUI-08 dependem da mesa física, da voz e de identidade e recuperação.
+Operar os cadastros por um terminal interativo, pela mesma [fronteira e catálogo comum](../indice.md#catálogo-comum-e-exposição-por-interface) que a CLI usa. Este documento detalha TUI-01 a TUI-03. TUI-04 e TUI-05 pertencem ao mesmo marco e ainda precisam de detalhamento aqui. TUI-06 a TUI-08 dependem da mesa física, da voz e de identidade e recuperação.
 
 ## Decisões técnicas
 
@@ -39,7 +39,7 @@ Operar os cadastros por um terminal interativo, pela mesma [fronteira e catálog
 
 ### Identidade do operador
 
-A identidade é a da [CLI](../cli/especificacao.md#acesso-administrativo-inicial): o operador local de `SOUNDCRAFT_OPERADOR`, fornecido pela composição, separado dos parâmetros. A gestão de cadastros usa essa autoridade local (PU-16 e PU-24). O banco vem de `SOUNDCRAFT_BANCO`, com o mesmo padrão da CLI. Nenhuma identidade nova é criada, e nenhuma tela lê ou altera o operador. Sem operador, a área de Pessoas fica indisponível e a fachada nega o pedido. Não há autenticação.
+A identidade é a da [CLI](../cli/especificacao.md#acesso-administrativo-inicial): o operador local de `SOUNDCRAFT_OPERADOR`, fornecido pela composição, separado dos parâmetros. A gestão de cadastros usa essa autoridade local (PU-16 e PU-24). O banco vem de `SOUNDCRAFT_BANCO`, com o mesmo padrão da CLI. Nenhuma identidade nova é criada, e nenhuma tela lê ou altera o operador. Sem operador, as áreas de Pessoas e de Equipamentos e conexões ficam indisponíveis e a fachada nega o pedido. Não há autenticação.
 
 ### Composição e fronteiras
 
@@ -50,7 +50,7 @@ A identidade é a da [CLI](../cli/especificacao.md#acesso-administrativo-inicial
 | Telas | [src/interfaces/tui](../../../../src/interfaces/tui/aplicativo.js) | a porta `{listar, despachar}`, Ink e React |
 
 - `criarOperacoesComuns()` devolve os registros de mesa e de gestão. A CLI e o terminal partem dessa lista. Os comandos do piloto continuam presos aos handlers da CLI e ficam fora do terminal.
-- Uma operação aparece no terminal somente com `exposicao.tui`. Hoje: `pessoa_listar`, `pessoa_consultar`, `pessoa_cadastrar`, `pessoa_atualizar`, `pessoa_inativar` e `pessoa_reativar`, com os mesmos IDs, contratos e execução da CLI.
+- Uma operação aparece no terminal somente com `exposicao.tui`. Hoje: `pessoa_listar`, `pessoa_consultar`, `pessoa_cadastrar`, `pessoa_atualizar`, `pessoa_inativar`, `pessoa_reativar`, `equipamento_listar`, `equipamento_consultar`, `equipamento_cadastrar`, `equipamento_atualizar`, `equipamento_atualizar_porta`, `equipamento_inativar`, `equipamento_reativar`, `conexao_mesa_consultar` e `conexao_mesa_salvar`, com os mesmos IDs, contratos e execução da CLI.
 - [fronteira.js](../../../../src/interfaces/tui/fronteira.js) cria um contexto por pedido e devolve o resultado publicado pela operação. A porta chega às telas por um único contexto React.
 - A [regra de fronteiras](../../infra/aderencia.md#dependências-entre-camadas) permite em `src/interfaces/tui/` somente módulos do próprio diretório, `ink` e `react`, e recusa `process`, `fetch` e `WebSocket`.
 
@@ -82,10 +82,10 @@ O foco é marcado por `>` e negrito, sem depender de cor. Cada tela mostra seus 
 
 - **Estado do contrato:** especificado.
 - **Finalidade:** escolher a área e ver a disponibilidade conhecida.
-- **Navegação:** é a tela de entrada. Enter em Pessoas abre TUI-02. `Sair`, Esc ou `q` encerram.
+- **Navegação:** é a tela de entrada. Enter em Pessoas abre TUI-02 e, em Equipamentos e conexões, TUI-03. `Sair`, Esc ou `q` encerram.
 - **Dados:** operador local configurado, da composição. Situação dos cadastros, pela consulta `pessoa_listar` feita ao entrar. Mesa e áudio e voz não têm fonte e aparecem como `desconhecido`.
 - **Estados dos cadastros:** `consultando`; `disponível (consulta respondida agora)`; `indisponível` com o motivo; `desconhecido` quando a consulta é negada ou falha. Nada aparece como conectado.
-- **Áreas:** Pessoas, Equipamentos e conexões, Equipes e eventos, Perfis e acessos, Mesa, Áudio e voz, Configuração e recuperação. As que não têm tela aparecem como `(indisponível)`, e Enter explica o motivo sem sair do início. Pessoas exige operador local.
+- **Áreas:** Pessoas, Equipamentos e conexões, Equipes e eventos, Perfis e acessos, Mesa, Áudio e voz, Configuração e recuperação. As que não têm tela aparecem como `(indisponível)`, e Enter explica o motivo sem sair do início. Pessoas e Equipamentos e conexões exigem operador local.
 - **Autorização:** a tela não concede acesso; a fachada e a operação decidem.
 - **Fora:** atualização periódica, estado da mesa e dos serviços, login.
 
@@ -113,11 +113,40 @@ O foco é marcado por `>` e negrito, sem depender de cor. Cada tela mostra seus 
 - **Autorização:** operador local, como na CLI. Não há ACL por campo na gestão, e todos os campos devolvidos são mostrados.
 - **Fora:** opções de papéis e equipamentos da pessoa, pesquisa, ordenação escolhida, cursor dentro do texto e exclusão definitiva.
 
+## TUI-03 Equipamentos e conexões
+
+- **Estado do contrato:** especificado para as operações do catálogo comum; EQ-04, EQ-06 e EQ-07 e a inclusão e remoção de portas de EQ-05 não têm operação e aparecem como indisponíveis.
+- **Finalidade:** listar, consultar, cadastrar, alterar, inativar e reativar equipamentos, alterar suas portas e consultar e salvar a conexão de rede cadastrada para a mesa.
+- **Fonte:** [casos de uso de equipamentos](../../aplicacao/casos-uso-equipamentos.md), [conexão da mesa](../../dominio/instalacao/conexao-mesa.md) e [catálogo de gestão](../../../../src/aplicacao/catalogo-gestao-cadastros.js).
+- **Navegação:** início → lista → detalhe → alteração, porta ou conexão da mesa → formulário da conexão; lista → cadastro. Esc volta um nível. Após salvar, volta ao nível anterior com o aviso e consulta de novo; inativar e reativar voltam à lista.
+
+| Vista | Campos | Ação e operação | Parâmetros |
+| --- | --- | --- | --- |
+| Lista | nome, identificador, tipo e marca `[inativo]` | abrir: `equipamento_listar` | nenhum, ou `inativos: true` após `i` |
+| Lista | | `r` recarrega: `equipamento_listar` | os mesmos |
+| Detalhe | identificador, nome, tipo, situação e portas (código, nome e função de áudio) | abrir: `equipamento_consultar` | `id` |
+| Detalhe | | Inativar: `equipamento_inativar` | `id` |
+| Detalhe de inativo | | Reativar: `equipamento_reativar` | `id` |
+| Cadastro | identificador, tipo, nome, código da porta e função de áudio | Salvar: `equipamento_cadastrar` | `id`, `tipo`, `nome`, `porta`, `funcao-audio` |
+| Alteração | identificador fixo, nome e tipo | Salvar: `equipamento_atualizar` | `id`, `nome`, `tipo` |
+| Porta | identificador e código fixos, nome e função de áudio | Salvar: `equipamento_atualizar_porta` | `id`, `porta`, `nome`, `funcao-audio` |
+| Conexão da mesa | endereço, adapter e revisão | abrir ou `r`: `conexao_mesa_consultar` | `mesa` |
+| Formulário da conexão | mesa e revisão fixas, endereço e adapter | Salvar: `conexao_mesa_salvar` | `mesa`, `endereco`, `adapter`, `revisao` |
+
+- **Teclas:** as da [interação comum](#interação-comum); na lista, `i` inclui inativos e `r` recarrega; na conexão, `r` consulta de novo; em campo de opções (função de áudio e adapter), ←, → ou espaço escolhem o valor, e a digitação é ignorada.
+- **Indisponível:** Adicionar porta e Remover porta (EQ-05), Excluir equipamento (EQ-04), Conexões entre portas e vias (EQ-06) e Caminho de instalação (EQ-07). Enter explica que não há operação no catálogo comum, sem fazer pedido. A lista mostra as duas últimas, e o detalhe mostra todas. Inativar não é a remoção de EQ-04.
+- **Conexão da mesa:** é o cadastro da configuração de rede, não uma ligação entre portas, e não comprova presença ou acesso à mesa. O detalhe oferece a vista para qualquer equipamento; a aplicação só aceita equipamento ativo do tipo `mesa` ou `mesa_digital` e a tela não repete essa regra. Sem cadastro, a consulta responde `nao_encontrado` e o formulário envia `revisao: 0`; com cadastro, envia a revisão consultada.
+- **Estados:** `Carregando…`; lista vazia (`Nenhum equipamento cadastrado nesta lista.`), com a opção de cadastrar; falha ou recusa da consulta (`Não foi possível listar.` ou `Não foi possível consultar.` e o motivo), sem itens nem ações de escrita; conexão ausente, distinta de falha; `Salvando…` e `Enviando…`.
+- **Erros:** por campo quando a fachada devolve `invalido`; recusa do domínio, como ID repetido ou `mesa_nao_encontrada_ou_inativa`, na própria tela, sem perder o digitado. Campo opcional apagado na alteração é omitido e permanece como estava.
+- **Concorrência:** `conexao_mesa_salvar` compara a revisão; `conflito_revisao` mostra o conflito, preserva o formulário e não reenvia. Ao voltar, a vista consulta de novo. As operações de equipamento não têm revisão: a última alteração prevalece.
+- **Autorização:** operador local, como na CLI. Não há ACL por campo na gestão.
+- **Fora:** mais de uma porta no cadastro, especializações de equipamento, patch da mesa (`patch_mesa_consultar`, ligado à TUI-06), uso de equipamento no evento (EQ-08, TUI-04), opções de equipamento da pessoa, pesquisa e ordenação escolhida.
+
 ## Testes
 
 Os testes usam `node:test` e uma porta simulada com os contratos reais do catálogo, sem mesa, rede ou credenciais.
 
-- [tui.test.js](../../../../test/interfaces/tui.test.js): navegação por setas, Tab, Enter e Esc; foco; formulário com erro por campo; recusa; envio único; lista vazia, falha e negação; resposta tardia; terminal pequeno; caracteres de controle; fronteiras de importação; pilha; desfechos; encerramento; equivalência com a CLI sobre banco temporário.
+- [tui.test.js](../../../../test/interfaces/tui.test.js): navegação por setas, Tab, Enter e Esc; foco; formulário com erro por campo; recusa; envio único; lista vazia, falha e negação; resposta tardia; terminal pequeno; caracteres de controle; fronteiras de importação; pilha; desfechos; encerramento; equivalência com a CLI sobre banco temporário; equipamentos, portas, indisponíveis e conexão da mesa, com recusa e conflito de revisão.
 - [tui-executavel-e2e.test.js](../../../../test/interfaces/tui-executavel-e2e.test.js): o executável sem TTY, a ajuda e o erro de uso.
 
 Não foram verificados `cmd`, PowerShell e Windows Terminal reais, acentos e bordas no console clássico, colagem, leitor de tela nem Linux interativo. Ficam como verificação manual: abrir, navegar, digitar acentos, colar, redimensionar, sair com Ctrl+C e conferir cursor e eco. O teste simulado não comprova acessibilidade.
