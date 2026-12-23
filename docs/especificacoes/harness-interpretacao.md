@@ -192,7 +192,7 @@ A fixture usa frases e retratos fictícios, com o catálogo derivado dos registr
 
 ## Voz e texto no mesmo loop
 
-**Decisões do usuário (23/12/2026). Contrato proposto. Têm código as [operações genéricas](#execução-das-operações-genéricas), sobre mesa simulada, e o [laço com parâmetros por operação](#ações-do-plano), usado pelo texto.**
+**Decisões do usuário (23/12/2026). Contrato proposto. Têm código as [operações genéricas](#execução-das-operações-genéricas), sobre mesa simulada, o [laço com parâmetros por operação](#ações-do-plano), usado pelo texto, e a [projeção pela ACL](#implementação-da-projeção), ainda sem provedor.**
 
 - A voz do piloto usa o mesmo fluxo do texto: JSON estruturado enviado ao Jev, [loop](#loop-de-interpretação-com-jev) que escolhe a operação do catálogo `harness.v1` e depois resolve os argumentos de cada ação, `fim` e `duvida`, e executor que revalida a ACL.
 - As operações são simples e genéricas. Uma mesma operação serve para auxiliar e master e para as duas direções.
@@ -330,11 +330,21 @@ Operador de mesa, com os auxiliares e a master:
     ] }
   ],
   "referencias_entidades": ["modelo.harness_contexto", "modelo.harness_catalogo"],
-  "limitacoes": "Proposto; sem codigo. Ambiguidade entre rotulos iguais retira a condicao de interpretar e resulta em duvida."
+  "limitacoes": "Projecao local implementada; plano das rodadas seguintes e envio ao provedor sem codigo. Ambiguidade entre rotulos iguais retira a condicao de interpretar e resulta em duvida."
 }
 ```
 
 A filtragem da projeção não substitui a revalidação: o executor avalia cada ação contra a ACL persistida, por destino.
+
+#### Implementação da projeção
+
+`criarComposicaoContextoAcl({ banco, operacoesMesa }).projetar({ pedido, mesa, destinos, canais, proprio? })` usa o autor, a ACL persistida e a concessão por destino do [executor](#execução-das-operações-genéricas). A política `projetarContextoPelaAcl`, no harness, recebe os candidatos locais `{ id, rotulo }` e um `permite` injetado, sem regra por perfil.
+
+- Os candidatos vêm do chamador. O filtro de canal em uso (PU-31) entra na escolha de `canais`, antes desta chamada.
+- O sucesso separa `projecao`, o único conteúdo que pode sair, de `mapa` (IDs opacos para locais), `catalogo` (operações com ao menos um par) e `revisoes` do evento e da ACL.
+- IDs opacos são numerados só entre os itens incluídos. `desfazer_ajuste` aparece no par com concessão de nível ou de mute.
+- Recusas, sem projeção: `entrada_invalida`, `nada_concedido`, `rotulo_ambiguo` (desfecho `duvida`), `conflito` de revisão e `indisponivel`, inclusive sem evento registrado.
+- Capacidade da mesa e sessão ainda não filtram o catálogo, e o evento padrão pertence à VOZ-EVENTO-PADRAO.
 
 ### Invariantes, falhas e provas
 
