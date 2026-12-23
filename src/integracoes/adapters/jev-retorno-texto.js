@@ -40,14 +40,18 @@ export async function interpretarJevRetornoTexto({ texto, operacao, opcoes, coma
   if (opcoes.get(fonte.choice)?.rotulo !== comando.rotulo || Number(nivel.choice) !== comando.nivel) {
     return { estado: "interpretacao_invalida" };
   }
-  return { estado: "proposta", fonte: fonte.choice, nivel: Number(nivel.choice) };
+  return { estado: "proposta", parametros: { fonte: fonte.choice, nivel: Number(nivel.choice) } };
 }
 
 export function criarEtapasJevRetorno({ texto, operacoes, opcoes }, consultar) {
   const fontes = Object.fromEntries(Array.from(opcoes, ([id, { rotulo }]) => [id, rotulo]));
   const disponiveis = new Map(operacoes.map((operacao) => [operacao.id, operacao]));
   const criteriosOperacoes = Object.fromEntries(operacoes.map(({ id, descricao }) => [id, descricao]));
-  const contexto = (plano) => ({ pedido: texto, fontes, plano });
+  // O provedor recebe o plano com os parâmetros no nível da ação.
+  const contexto = (plano) => ({
+    pedido: texto, fontes,
+    plano: plano.map(({ posicao, operacao_id, parametros }) => ({ posicao, operacao_id, ...parametros })),
+  });
 
   return {
     async escolher(plano) {
@@ -81,7 +85,7 @@ export function criarEtapasJevRetorno({ texto, operacoes, opcoes }, consultar) {
       if (etapa.estado !== "interpretado") return etapa;
       const { fonte, nivel } = etapa.resposta.answers;
       if (fonte.choice === INDEFINIDO || !Object.hasOwn(niveis, nivel.choice)) return { estado: "duvida" };
-      return { estado: "argumentos", fonte: fonte.choice, nivel: Number(nivel.choice) };
+      return { estado: "argumentos", parametros: { fonte: fonte.choice, nivel: Number(nivel.choice) } };
     },
   };
 }

@@ -28,6 +28,10 @@ O catálogo `harness.v1` é a projeção dos registros da aplicação expostos a
 
 O encerramento do loop depende do julgamento semântico do Jev sobre o plano atual. A checagem local de progresso usa ações tipadas e as posições aceitas. Uma proposta idêntica a ação já planejada, sem evidência que permita distinguir nova ocorrência, encerra por dúvida. A verificação de argumentos e autorização pertence ao contrato da operação e continua obrigatória. No recorte de ajuste absoluto, obter a observação da mesa na sessão de controle antes do efeito.
 
+### Ações do plano
+
+Cada ação do plano é `{ posicao, operacao_id, parametros }`. O laço confere `parametros` contra a declaração da operação no catálogo: nomes, obrigatoriedade, tipos, enum e limites. Uma referência precisa ser uma das opções oferecidas. A regra entre parâmetros, como a de `ajustar_nivel`, é injetada pela composição, e o preflight e o executor seguem com as próprias conferências. Operação sem parâmetros entra no plano sem rodada de argumentos. A repetição compara a operação e todos os parâmetros. O limite de ações é um parâmetro do laço.
+
 ### Primeiro cenário de avaliação
 
 O pedido longo, com vários cadastros num só plano, tem como referência o [evento novo por voz](#cenário-de-referência-evento-novo-por-voz).
@@ -188,7 +192,7 @@ A fixture usa frases e retratos fictícios, com o catálogo derivado dos registr
 
 ## Voz e texto no mesmo loop
 
-**Decisões do usuário (23/12/2026). Contrato proposto. Somente as [operações genéricas](#execução-das-operações-genéricas) têm código, sobre mesa simulada.**
+**Decisões do usuário (23/12/2026). Contrato proposto. Têm código as [operações genéricas](#execução-das-operações-genéricas), sobre mesa simulada, o [laço com parâmetros por operação](#ações-do-plano), usado pelo texto, e a [projeção pela ACL](#implementação-da-projeção), ainda sem provedor.**
 
 - A voz do piloto usa o mesmo fluxo do texto: JSON estruturado enviado ao Jev, [loop](#loop-de-interpretação-com-jev) que escolhe a operação do catálogo `harness.v1` e depois resolve os argumentos de cada ação, `fim` e `duvida`, e executor que revalida a ACL.
 - As operações são simples e genéricas. Uma mesma operação serve para auxiliar e master e para as duas direções.
@@ -216,7 +220,7 @@ A voz em uso segue o [catálogo da pessoa](aplicacao/piloto-voz-retorno.md#catá
 
 | Peça existente | Uso na voz | Mudança necessária |
 | --- | --- | --- |
-| Laço de [planejar-retorno-texto.js](../../src/harness/planejar-retorno-texto.js) | Mesmo laço de escolha e argumentos. | O resolvedor devolve `parametros` da operação em lugar de `fonte` e `nivel`. |
+| Laço de [planejar-retorno-texto.js](../../src/harness/planejar-retorno-texto.js) | Mesmo laço de escolha e argumentos. | Já trata [`parametros` por operação](#ações-do-plano). Falta a composição da voz. |
 | [Adapter Jev de retorno](../../src/integracoes/adapters/jev-retorno-texto.js) | Mesma divisão em escolha e argumentos. | Perguntas derivadas dos parâmetros das [operações genéricas](integracoes/adapters/jev.md#perguntas-das-operações-genéricas). |
 | [Porta sobre o retrato](#porta-de-interpretação-sobre-o-retrato), política, revalidação e [registro de uso](#registro-de-uso-e-custo) | Caminho de envio ao provedor. | A porta passa a levar a projeção do catálogo e das concessões. Os caminhos atuais de texto e voz ainda não passam por ela. |
 | [Preflight](#preflight-local-do-lote-proposto), semântica e [fila com o executor](#fila-com-o-executor-de-operações) | Iguais. | Verificar a regra entre parâmetros antes do primeiro despacho e despachar o envio pela sessão de controle. |
@@ -326,11 +330,21 @@ Operador de mesa, com os auxiliares e a master:
     ] }
   ],
   "referencias_entidades": ["modelo.harness_contexto", "modelo.harness_catalogo"],
-  "limitacoes": "Proposto; sem codigo. Ambiguidade entre rotulos iguais retira a condicao de interpretar e resulta em duvida."
+  "limitacoes": "Projecao local implementada; plano das rodadas seguintes e envio ao provedor sem codigo. Ambiguidade entre rotulos iguais retira a condicao de interpretar e resulta em duvida."
 }
 ```
 
 A filtragem da projeção não substitui a revalidação: o executor avalia cada ação contra a ACL persistida, por destino.
+
+#### Implementação da projeção
+
+`criarComposicaoContextoAcl({ banco, operacoesMesa }).projetar({ pedido, mesa, destinos, canais, proprio? })` usa o autor, a ACL persistida e a concessão por destino do [executor](#execução-das-operações-genéricas). A política `projetarContextoPelaAcl`, no harness, recebe os candidatos locais `{ id, rotulo }` e um `permite` injetado, sem regra por perfil.
+
+- Os candidatos vêm do chamador. O filtro de canal em uso (PU-31) entra na escolha de `canais`, antes desta chamada.
+- O sucesso separa `projecao`, o único conteúdo que pode sair, de `mapa` (IDs opacos para locais), `catalogo` (operações com ao menos um par) e `revisoes` do evento e da ACL.
+- IDs opacos são numerados só entre os itens incluídos. `desfazer_ajuste` aparece no par com concessão de nível ou de mute.
+- Recusas, sem projeção: `entrada_invalida`, `nada_concedido`, `rotulo_ambiguo` (desfecho `duvida`), `conflito` de revisão e `indisponivel`, inclusive sem evento registrado.
+- Capacidade da mesa e sessão ainda não filtram o catálogo, e o evento padrão pertence à VOZ-EVENTO-PADRAO.
 
 ### Invariantes, falhas e provas
 
