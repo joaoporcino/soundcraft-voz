@@ -31,7 +31,7 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 80,4% (74/92) · 133 critérios declarados
+**Total em docs/** — 80,6% (75/93) · 140 critérios declarados
 
 O percentual conta entregas vinculadas no nível `simulado` ou superior. A contagem de critérios indica onde há rastreabilidade declarada.
 
@@ -45,7 +45,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 81,3% (74/91) · 126 critérios declarados</summary>
+<summary>especificacoes/ — 81,5% (75/92) · 133 critérios declarados</summary>
 
 - [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 90,9% (10/11) · 0 critérios declarados
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
@@ -147,10 +147,12 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [soundcraft-ui-ferramentas.md](especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md) — 100% (1/1) · 2 critérios declarados
     - [soundcraft-ui.md](especificacoes/integracoes/adapters/soundcraft-ui.md) — 64,3% (9/14) · 4 critérios declarados
     - [whisper.md](especificacoes/integracoes/adapters/whisper.md) — 100% (2/2) · 1 critério declarado
-- **interfaces/** — 88,9% (8/9) · 10 critérios declarados
-  - [indice.md](especificacoes/interfaces/indice.md) — 66,7% (2/3) · 1 critério declarado
-  - **cli/** — 100% (8/8) · 9 critérios declarados
-    - [especificacao.md](especificacoes/interfaces/cli/especificacao.md) — 100% (8/8) · 9 critérios declarados
+- **interfaces/** — 90% (9/10) · 17 critérios declarados
+  - [indice.md](especificacoes/interfaces/indice.md) — 75% (3/4) · 1 critério declarado
+  - **cli/** — 100% (8/8) · 10 critérios declarados
+    - [especificacao.md](especificacoes/interfaces/cli/especificacao.md) — 100% (8/8) · 10 critérios declarados
+  - **tui/** — 100% (1/1) · 6 critérios declarados
+    - [especificacao.md](especificacoes/interfaces/tui/especificacao.md) — 100% (1/1) · 6 critérios declarados
 
 </details>
 

@@ -34,9 +34,12 @@
     "@eslint/js": "9.39.5",
     "eslint": "9.39.5",
     "globals": "17.14.0",
+    "ink-testing-library": "4.0.0",
     "soundcraft-ui-connection": "7.0.3"
   },
   "dependencies": {
+    "ink": "8.0.0",
+    "react": "19.3.1",
     "rxjs": "~7.8.0",
     "soundcraft-ui-fork": "file:vendor/soundcraft-ui/soundcraft-ui-connection-7.1.0-4eef44e.tgz"
   }

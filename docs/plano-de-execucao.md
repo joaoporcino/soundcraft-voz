@@ -2,7 +2,7 @@
 nome: "Plano de execução"
 resumo: "Marcos, frentes em andamento, bloqueios e próximos passos da reconstrução, gerados a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-22"
+ultima_alteracao: "2026-12-23"
 links_referencia: ["estado/estado.json","estado/README.md","estado/entregas.md","suas-pendencias.md","arquitetura.md","historico/README.md"]
 ---
 
@@ -18,6 +18,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 | M2 | 12 | 12 | 2 | 0 | 9 | 6 | 3/5 |
 | M3 | 11 | 10 | 0 | 0 | 2 | 0 | 0/5 |
 | M4 | 2 | 0 | 0 | 0 | 0 | 0 | 0/4 |
+| M5 | 1 | 1 | 0 | 0 | 1 | 0 | 0/4 |
 
 Implementada indica nível simulado ou superior. As colunas se sobrepõem. O aceite exige revisão das evidências de cada critério.
 
@@ -164,6 +165,21 @@ Estender o piloto aos músicos do evento com captura pela porta comum, origem de
 | --- | --- | --- | --- |
 | [CAPTURA-AUDIO](estado/entregas.md#captura-audio) | Captura de áudio | proposto | proximo |
 | [VOZ-ORIGEM](estado/entregas.md#voz-origem) | Origem de voz por microfone da mesa | proposto | proximo |
+
+### M5 — Terminal administrativo em Ink (proximo)
+
+Operar os cadastros administrativos pelas telas TUI-01 a TUI-05 (início, pessoas, equipamentos e conexões, equipes e eventos, perfis e acessos), pela fronteira comum e pelo catálogo da CLI. TUI-06 (mesa), TUI-07 (áudio e voz) e TUI-08 (configuração e recuperação) ficam fora porque dependem da mesa física, da voz e de identidade e recuperação.
+
+**Critérios de saída:**
+
+- [ ] **TELAS-ESPECIFICADAS** — TUI-01 a TUI-05 especificadas em docs/especificacoes/interfaces/tui/especificacao.md
+- [ ] **TELAS-IMPLEMENTADAS** — TUI-01 a TUI-05 implementadas pela fronteira comum e pelo catálogo da CLI
+- [ ] **PROVAS-DAS-TELAS** — Cada tela com testes de navegação, recusa, vazio distinto de falha e encerramento sobre fronteira simulada
+- [ ] **CI-TERMINAL** — CI verde em Windows e Linux com os testes das telas (Evidência exigida — ci)
+
+| ID | Título | Nível | Andamento |
+| --- | --- | --- | --- |
+| [INTERFACE-TUI](estado/entregas.md#interface-tui) | Terminal administrativo em Ink: início, pessoas e demais cadastros | simulado | proximo |
 
 ## Próximos fora de marcos
 

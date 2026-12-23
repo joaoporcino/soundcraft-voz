@@ -73,6 +73,9 @@ function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
   };
 }
 
+/** Publica a operação também no terminal administrativo, com o mesmo ID, contrato e execução. */
+const naTui = (registro) => ({ ...registro, exposicao: { ...registro.exposicao, tui: { validarParametros: true } } });
+
 /** Casos de uso de gestão de papéis, pessoas, equipes, equipamentos e eventos expostos na CLI. */
 export function criarCatalogoGestaoCadastros() {
   const mesa = parametro('mesa', 'texto', 'Identificador da mesa cadastrada.');
@@ -140,26 +143,26 @@ export function criarCatalogoGestaoCadastros() {
         return b.exclusoes.excluirPapel(v.id) ? { id: v.id } : undefined;
       }),
 
-    operacao('pessoa_cadastrar', ['pessoa', 'cadastrar'], 'Cadastra uma pessoa.',
+    naTui(operacao('pessoa_cadastrar', ['pessoa', 'cadastrar'], 'Cadastra uma pessoa.',
       [ID('Identificador da pessoa.'), NOME('Nome da pessoa.')],
-      'pessoa_cadastrada', (b, v) => ({ pessoa: b.pessoas.cadastrarPessoa({ id: v.id, nome: v.nome }) })),
-    operacao('pessoa_consultar', ['pessoa', 'consultar'], 'Consulta uma pessoa, seus papéis e equipamentos.',
+      'pessoa_cadastrada', (b, v) => ({ pessoa: b.pessoas.cadastrarPessoa({ id: v.id, nome: v.nome }) }))),
+    naTui(operacao('pessoa_consultar', ['pessoa', 'consultar'], 'Consulta uma pessoa, seus papéis e equipamentos.',
       [ID('Identificador da pessoa.')],
-      'lido', (b, v) => { const pessoa = b.pessoas.consultarPessoa(v.id); return pessoa && { pessoa }; }),
-    operacao('pessoa_atualizar', ['pessoa', 'atualizar'], 'Altera o nome de uma pessoa.',
+      'lido', (b, v) => { const pessoa = b.pessoas.consultarPessoa(v.id); return pessoa && { pessoa }; })),
+    naTui(operacao('pessoa_atualizar', ['pessoa', 'atualizar'], 'Altera o nome de uma pessoa.',
       [ID('Identificador da pessoa.'), NOME('Novo nome.')],
-      'pessoa_atualizada', (b, v) => ({ pessoa: b.pessoas.atualizarPessoa(v.id, { nome: v.nome }) })),
-    operacao('pessoa_listar', ['pessoa', 'listar'], 'Lista as pessoas ativas; com --inativas inclui as inativas.',
+      'pessoa_atualizada', (b, v) => ({ pessoa: b.pessoas.atualizarPessoa(v.id, { nome: v.nome }) }))),
+    naTui(operacao('pessoa_listar', ['pessoa', 'listar'], 'Lista as pessoas ativas; com --inativas inclui as inativas.',
       [opcional(parametro('inativas', 'booleano', 'true para incluir as pessoas inativas.'))],
-      'lido', (b, v) => ({ pessoas: b.pessoas.listarPessoas({ incluirInativas: v.inativas === true }) })),
-    operacao('pessoa_inativar', ['pessoa', 'inativar'], 'Inativa a pessoa: deixa de ser oferecida em novos eventos, equipes e cadastros; eventos existentes não mudam.',
+      'lido', (b, v) => ({ pessoas: b.pessoas.listarPessoas({ incluirInativas: v.inativas === true }) }))),
+    naTui(operacao('pessoa_inativar', ['pessoa', 'inativar'], 'Inativa a pessoa: deixa de ser oferecida em novos eventos, equipes e cadastros; eventos existentes não mudam.',
       [ID('Identificador da pessoa.')],
       'pessoa_inativada', (b, v) => b.pessoas.inativarPessoa(v.id, {
         autorizar: (id) => !b.eventos.pessoaEhUltimaComPapel(id, ID_PAPEL_ADMINISTRADOR),
-      })),
-    operacao('pessoa_reativar', ['pessoa', 'reativar'], 'Reativa uma pessoa inativa.',
+      }))),
+    naTui(operacao('pessoa_reativar', ['pessoa', 'reativar'], 'Reativa uma pessoa inativa.',
       [ID('Identificador da pessoa.')],
-      'pessoa_reativada', (b, v) => b.pessoas.reativarPessoa(v.id)),
+      'pessoa_reativada', (b, v) => b.pessoas.reativarPessoa(v.id))),
     operacao('pessoa_remover_papel', ['pessoa', 'remover-papel'], 'Remove um papel das opções da pessoa.',
       [ID('Identificador da pessoa.'), parametro('papel', 'texto', 'Identificador do papel associado.')],
       'papel_removido', (b, v) => ({ pessoa: b.pessoas.removerOpcaoPapel(v.id, v.papel) })),

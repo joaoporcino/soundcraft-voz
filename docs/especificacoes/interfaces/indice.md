@@ -2,18 +2,18 @@
 nome: "Interfaces de operação e terminal administrativo"
 resumo: "Fronteiras comuns de operação, evolução da CLI, telas em Ink e interface web futura."
 status: "em_construcao"
-ultima_alteracao: "2026-12-08"
-links_referencia: ["cli/especificacao.md", "../../arquitetura.md", "../aplicacao/executor-operacoes.md", "../aplicacao/piloto-voz-retorno.md", "../aplicacao/casos-uso-pessoas-eventos.md", "../aplicacao/casos-uso-equipamentos.md", "../aplicacao/casos-uso-mesa.md", "../dominio/acesso/gestao-acesso.md", "https://github.com/vadimdemedes/ink", "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"]
+ultima_alteracao: "2026-12-23"
+links_referencia: ["cli/especificacao.md", "tui/especificacao.md", "../../arquitetura.md", "../aplicacao/executor-operacoes.md", "../aplicacao/piloto-voz-retorno.md", "../aplicacao/casos-uso-pessoas-eventos.md", "../aplicacao/casos-uso-equipamentos.md", "../aplicacao/casos-uso-mesa.md", "../dominio/acesso/gestao-acesso.md", "https://github.com/vadimdemedes/ink", "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"]
 ---
 ## Situação atual
 
-- Entregas: INTERFACE-DISPATCH, INTERFACE-CLI, INTERFACE-WEB
+- Entregas: INTERFACE-DISPATCH, INTERFACE-CLI, INTERFACE-WEB, INTERFACE-TUI
 
 # Interfaces de operação e terminal administrativo
 
 ## Fronteiras e decisões
 
-O terminal administrativo usa JavaScript/React com [Ink](https://github.com/vadimdemedes/ink), que renderiza componentes no terminal, sem HTML ou navegador. Ink foi escolhido para a TUI; versão, compilação de JSX, componentes adicionais, empacotamento e compatibilidade com terminais serão decididos e testados na implementação. O projeto atual utiliza Node.js, mas o novo código e sua organização física ainda não estão definidos.
+O terminal administrativo usa JavaScript/React com [Ink](https://github.com/vadimdemedes/ink), que renderiza componentes no terminal, sem HTML ou navegador. Ink foi escolhido para a TUI. Versão, módulos, entrada, organização do código e terminal sem TTY estão nas [decisões técnicas da TUI](tui/especificacao.md#decisões-técnicas). Empacotamento e compatibilidade com terminais reais continuam pendentes.
 
 ```mermaid
 flowchart LR
@@ -32,6 +32,7 @@ As setas representam responsabilidades, não processos ou protocolo de implanta�
 ## Especificações por interface
 
 - [Linha de comando (CLI)](cli/especificacao.md) descreve a descoberta de comandos, a execução, a saída e a evolução por marco.
+- [Terminal administrativo (TUI)](tui/especificacao.md) descreve as decisões técnicas, as telas detalhadas e os testes.
 - Cada interface tem um diretório próprio com `especificacao.md` como ponto de entrada. Este índice concentra as decisões compartilhadas.
 
 ## Catálogo comum e exposição por interface
@@ -79,9 +80,9 @@ O formato de retorno local é `{estado: "negado"}` para recusa ou `{estado: "exe
   "estado": "proposto",
   "fonte": "docs/especificacoes/interfaces/indice.md",
   "campos": [
-    {"nome": "tecnologia", "tipo": "texto", "restricoes": "obrigatoria; Ink escolhido para terminal; versao e empacotamento pendentes"},
+    {"nome": "tecnologia", "tipo": "texto", "restricoes": "obrigatoria; Ink 8.0.0 com React 19.3.1 no terminal; empacotamento pendente"},
     {"nome": "telaAtual", "tipo": "identificador de tela", "restricoes": "obrigatorio durante interacao; estado transitorio local; nao e autorizacao"},
-    {"nome": "contextoOperador", "tipo": "contexto confiavel ou desconhecido", "restricoes": "resolvido fora da entrada da tela; mecanismo de identidade ainda pendente; desconhecido nao concede acesso"},
+    {"nome": "contextoOperador", "tipo": "contexto confiavel ou desconhecido", "restricoes": "resolvido fora da entrada da tela; no terminal, o operador local da CLI, sem autenticacao; desconhecido nao concede acesso"},
     {"nome": "estadoApresentacao", "tipo": "objeto", "restricoes": "estado temporario de navegacao, edicao e carregamento; nao e fonte de verdade para ACL ou mesa"},
     {"nome": "fronteiraOperacoes", "tipo": "dependencia de executor de operacoes autorizadas", "restricoes": "obrigatoria para operacoes protegidas; consultas e mutacoes passam pela mesma fronteira; transporte ainda nao escolhido"}
   ],
@@ -113,12 +114,12 @@ Os blocos estruturados seguem o [formato único do projeto](../dominio/formato.m
 
 ## Índice das telas propostas
 
-Os nomes e a organização abaixo descrevem navegação proposta, não contratos executáveis completos nem funcionalidades já disponíveis. A ordem de implementação ainda não foi definida.
+Os nomes e a organização abaixo descrevem navegação proposta, não contratos executáveis completos nem funcionalidades já disponíveis. TUI-01 e TUI-02 têm [contrato detalhado](tui/especificacao.md). TUI-03 a TUI-05 vêm em seguida; TUI-06 a TUI-08 dependem de mesa física, voz e identidade.
 
 | Tela | Finalidade e ações propostas | Fontes e limites |
 | --- | --- | --- |
-| TUI-01 Início e diagnóstico | Navegar entre áreas e observar disponibilidade conhecida dos serviços e da mesa. | Estado desconhecido não é conexão; fontes e atualização pendentes. |
-| TUI-02 Pessoas | Listar, consultar, cadastrar, alterar e remover pessoas; gerenciar opções permitidas de papéis e equipamentos. | [Pessoas e eventos](../aplicacao/casos-uso-pessoas-eventos.md); campos, operações e ACL individuais pendentes. |
+| [TUI-01 Início e diagnóstico](tui/especificacao.md#tui-01-início-e-diagnóstico) (especificada) | Navegar entre áreas e observar disponibilidade conhecida dos serviços e da mesa. | Estado desconhecido não é conexão; fontes e atualização pendentes. |
+| [TUI-02 Pessoas](tui/especificacao.md#tui-02-pessoas) (especificada) | Listar, consultar, cadastrar, alterar e remover pessoas; gerenciar opções permitidas de papéis e equipamentos. | [Pessoas e eventos](../aplicacao/casos-uso-pessoas-eventos.md); campos, operações e ACL individuais pendentes. |
 | TUI-03 Equipamentos e conexões | Consultar e gerir equipamentos, portas pertencentes ao equipamento e conexões; visualizar caminho quando autorizado. | [Equipamentos EQ-01 a EQ-07](../aplicacao/casos-uso-equipamentos.md); vínculo registrado não prova conexão física. |
 | TUI-04 Equipes e eventos | Gerir equipes, participantes, perfis e equipamentos atribuídos; consultar e trocar etapa explicitamente. | [Pessoas e eventos](../aplicacao/casos-uso-pessoas-eventos.md) e [equipamentos EQ-08](../aplicacao/casos-uso-equipamentos.md); efeitos de etapa e falhas dependem de contrato. |
 | TUI-05 Perfis e acessos | Consultar e ajustar perfis e concessões por operação, campo e escopo, quando autorizados. | [Gestão de acesso](../dominio/acesso/gestao-acesso.md); identidade, hierarquia e recuperação pendentes. |
