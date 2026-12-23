@@ -27,18 +27,20 @@ function diretorio(t) {
   return dir;
 }
 
+// Só o banco JSON grava o nome do evento.
 function preparar(banco) {
+  const nomeado = (nome) => (banco.eventos.atualizarEvento ? { nome } : {});
   banco.pessoas.cadastrarPapel({ id: 'baixo', codigo: 'bx', nome: 'Baixo' });
   banco.pessoas.cadastrarPessoa({ id: 'ana', nome: 'Ana' });
   banco.equipamentos.cadastrarEquipamento({
     id: 'mic', tipo: 'entrada', nome: 'Microfone', portas: [{ id: 'p1', codigo: 'p1', nome: 'Porta 1', funcaoAudio: 'entrada' }],
   });
   banco.eventos.criarEvento({
-    id: 'culto',
+    id: 'culto', ...nomeado('Evento culto'),
     participantes: [{ id: 'culto-ana', evento: 'culto', pessoa: 'ana', papeis: ['baixo'] }],
     usosEquipamento: [{ id: 'culto-mic', evento: 'culto', equipamento: 'mic', participante: 'culto-ana' }],
   });
-  banco.eventos.criarEvento({ id: 'outro' });
+  banco.eventos.criarEvento({ id: 'outro', ...nomeado('Evento outro') });
 }
 
 const ESPERADO = {
@@ -56,7 +58,7 @@ test('o executável recupera o último evento e os vínculos em um novo processo
 
   const r = await soundcraft(['evento', 'atual'], arquivo);
 
-  assert.deepEqual([r.codigo, r.resultado], [0, { estado: 'recuperado', evento: ESPERADO }]);
+  assert.deepEqual([r.codigo, r.resultado], [0, { estado: 'recuperado', evento: { ...ESPERADO, nome: 'Evento culto' } }]);
   assert.equal(readFileSync(arquivo, 'utf8'), antes);
 });
 
