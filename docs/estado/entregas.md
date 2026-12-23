@@ -1030,7 +1030,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - O contexto do preflight é de fixture: o retrato de evento persistido é parcial e entra só na revalidação
   - Nenhum executável compõe a fila
 - **Critério de promoção:** Compor a porta real de mesa na CLI e exercitar a fila com mesa física, sob autorização explícita (PU-01)
-- **Próximo passo:** Decidir a PU-01 e compor a fila em um executável
+- **Próximo passo:** Compor a fila em um executável e, com a mesa disponível (PU-01), exercitá-la sob autorização explícita
 
 ### HARNESS-PREFLIGHT
 
