@@ -8,7 +8,7 @@ links_referencia: ["evento.md", "../acesso/gestao-acesso.md", "../../aplicacao/c
 ## Situação atual
 
 - Entregas: DOMINIO-CALENDARIO, INTERFACE-TUI
-- Implementados o domínio, o adapter JSON, a CLI e a [TUI](../../interfaces/tui/especificacao.md#tui-04-equipes-e-eventos). Faltam a voz (inclusive o marcador de sessão do residente; o pedido pelo laço já usa a resolução única) e a entrada da troca de evento no registro operacional.
+- Implementados o domínio, o adapter JSON, a CLI e a [TUI](../../interfaces/tui/especificacao.md#tui-04-equipes-e-eventos). A troca de evento entra no registro operacional. O pedido de voz pelo laço já usa a resolução única. Faltam os demais usos na voz e a composição do marcador de sessão no residente.
 
 # Calendário de eventos
 
@@ -108,7 +108,7 @@ Se o relógio recuar, a resolução usa o horário informado. Uma ocorrência ai
 | Limite de inatividade vencido | Descarta a seleção manual. Não afeta ocorrências. |
 | Reinício no meio de uma ocorrência | A ocorrência volta a valer pelo horário, salvo se foi encerrada por pedido. |
 
-A transição não altera a mesa, não aplica configurações nem confirma etapa (PU-13). Ela muda o contexto da ACL. Um pedido em andamento é reavaliado antes de cada efeito e pode passar a ser negado. A composição registra no [registro operacional](../analise/registro-operacional.md) a troca percebida desde o último pedido, com evento e origem anteriores e novos; o formato dessa entrada é definido na implementação. A presença do contexto `padrao` no histórico depende da PU-33.
+A transição não altera a mesa, não aplica configurações nem confirma etapa (PU-13). Ela muda o contexto da ACL. Um pedido em andamento é reavaliado antes de cada efeito e pode passar a ser negado. A composição registra no [registro operacional](../analise/registro-operacional.md#troca-do-evento-atual) a troca percebida desde o último pedido, com evento e origem anteriores e novos. A presença do contexto `padrao` no histórico depende da PU-33.
 
 ### Precedência entre seleção manual e ocorrência (PU-41 e PU-45)
 
@@ -128,6 +128,8 @@ Ao iniciar, o serviço grava um marcador de sessão. Ao terminar normalmente, de
 A seleção manual vence quando `agora - ultimoPedidoEm` alcança N horas. A ocorrência não vence por inatividade. Uma seleção manual feita durante uma ocorrência também termina no fim dela, mesmo antes do limite (PU-45).
 
 Conta como pedido uma solicitação de uma pessoa, por voz, CLI ou TUI, que a identidade e a ACL aceitaram. Fala não endereçada, transcrição descartada, recusa de acesso e atualização automática de tela não contam. A marca é gravada pelo despacho do pedido, depois de resolver o evento atual: um pedido que chega depois do prazo é avaliado no evento padrão e não revive a seleção. Falha ao gravar a marca é registrada, sem negar o pedido.
+
+Confirmado pelo usuário em 23/12/2026 ("Não renovar"): a consulta que a TUI dispara ao abrir uma tela ou voltar a ela é só leitura e não grava a marca. Proposta de interpretação, ainda sem confirmação: recarregar a tela segue a mesma regra. Contam as ações que o operador dispara de propósito, como criar, alterar, remover, selecionar, encerrar e definir. A TUI declara o carregamento à porta, fora dos parâmetros; a declaração apenas dispensa a marca, sem mudar identidade, ACL ou execução. Sem renovação, `expiraEm` reflete a marca já gravada. A CLI e a voz não usam essa declaração. As consultas estão na [especificação da TUI](../../interfaces/tui/especificacao.md#carregamento-de-tela).
 
 Resolvida em 23/12/2026, confirmado pelo usuário (PU-40):
 
@@ -185,7 +187,7 @@ Pelos [perfis iniciais](../acesso/gestao-acesso.md#perfis-iniciais-pu-05), o gru
 
 ## Persistência
 
-O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json) guarda, na extensão de cadastros locais, `ocorrencias` (lista), `selecaoEvento` (objeto ou nulo) e o marcador da sessão do serviço. Os campos são opcionais na leitura: ausência equivale a vazio. As escritas usam a mesma trava e a substituição atômica do documento, e a primeira escrita não cria dados além dos pedidos.
+O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json) guarda, na extensão de cadastros locais, `ocorrencias` (lista), `selecaoEvento` (objeto ou nulo) o marcador da sessão do serviço e `trocasEvento` (estado observado e [trocas pendentes de registro](../analise/registro-operacional.md#entrega-sem-duplicata)). Os campos são opcionais na leitura: ausência equivale a vazio. As escritas usam a mesma trava e a substituição atômica do documento, e a primeira escrita não cria dados além dos pedidos.
 
 O campo `ultimoEvento` de um documento anterior não é convertido em seleção manual, porque não há instante de seleção nem de último pedido. Depois da implementação, esse documento resolve como `padrao` até um novo pedido de seleção, e a primeira escrita do calendário grava `ultimoEvento` como nulo.
 
@@ -240,3 +242,4 @@ Cada critério é comprovado por teste com relógio injetado, sem espera real.
 | CAL-13 | Voz sem a permissão é recusada sem escrita; CLI e TUI exigem operador local; as três usam o mesmo registro de operação. |
 | CAL-14 | Documento anterior, com `ultimoEvento` e sem os campos novos, é lido sem erro, resolve como `padrao` e não é alterado pela consulta. |
 | CAL-15 | Nenhuma transição envia comando à mesa. |
+| CAL-16 | Abrir, voltar ou recarregar telas da TUI não grava a marca nem impede o vencimento; uma ação do operador a grava; a declaração de carregamento não muda o resultado nem a ACL. |

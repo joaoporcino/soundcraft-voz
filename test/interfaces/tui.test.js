@@ -19,6 +19,7 @@ import { criarOperacoesComuns } from '../../src/aplicacao/composicao-terminal.js
 import { criarFachadaPiloto, executarCli } from '../../src/interfaces/cli-leitura.js';
 import { contextoOperadorPiloto } from '../../src/aplicacao/catalogo-operacoes-piloto.js';
 import { criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
+import { instanteLocal } from '../../src/dominio/eventos/ocorrencia.js';
 import { recuperarAdministradorDoEvento } from '../../src/aplicacao/perfis-iniciais.js';
 
 const SETA_BAIXO = '\x1b[B';
@@ -44,11 +45,11 @@ const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar
   'evento_ocorrencia_listar', 'instalacao_limite_evento_consultar', 'instalacao_limite_evento_definir',
   'papel_cadastrar', 'papel_consultar', 'papel_listar', 'papel_atualizar', 'papel_excluir',
   'pessoa_associar_papel', 'pessoa_remover_papel', 'acl_consultar', 'acl_conceder', 'acl_revogar',
-  'vinculo_entrada_consultar', 'vinculo_entrada_definir', 'vinculo_entrada_remover'];
+  'vinculo_entrada_consultar', 'vinculo_entrada_definir', 'vinculo_entrada_remover', 'instalacao_topologia_consultar'];
 const CONSULTAS = ['papel_listar', 'papel_consultar', 'acl_consultar', 'equipe_listar', 'equipe_consultar', 'evento_listar', 'evento_consultar', 'evento_atual',
   'evento_etapa_listar', 'evento_etapa_consultar', 'pessoa_listar', 'pessoa_consultar', 'equipamento_listar', 'equipamento_consultar',
   'conexao_mesa_consultar', 'vinculo_entrada_consultar', 'evento_ocorrencia_listar',
-  'instalacao_limite_evento_consultar'];
+  'instalacao_limite_evento_consultar', 'instalacao_topologia_consultar'];
 const catalogo = new Map(criarFachadaPiloto().listar('tui').map((r) => [r.id, r]));
 
 const ANA = { id: 'ana', nome: 'Ana', ativa: true };
@@ -201,7 +202,7 @@ test('início mostra estado desconhecido sem afirmar conexão e recusa áreas in
   assert.doesNotMatch(c.tela(), /Perfis e acessos \(indisponível\)/);
   for (const area of ['Mesa', 'Áudio e voz',
     'Configuração e recuperação']) assert.match(c.tela(), new RegExp(`${area} \\(indisponível\\)`));
-  await c.teclas(SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
+  await c.teclas(SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
   await c.ver(/Mesa: ainda não está disponível/);
   assert.deepEqual(fronteira.pedidos, [['pessoa_listar', {}], ['evento_atual', {}]]);
 });
@@ -1379,4 +1380,91 @@ test('calendário pela fronteira real: sobreposição recusada, origem, encerrar
   });
   assert.equal(JSON.parse(stdout).limite.horas, 5);
   assert.deepEqual(await fronteiraReal(banco, undefined).despachar('evento_encerrar', {}), { estado: 'negado' });
+});
+
+function calendarioComRelogio(t) {
+  const fuso = 'America/Sao_Paulo';
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'soundcraft-tui-'));
+  t.after(() => { try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* handles do Windows */ } });
+  const arquivo = path.join(dir, 'banco.json');
+  let agora;
+  const ir = (hora) => { agora = instanteLocal(`2026-12-26T${hora}`, fuso); };
+  ir('10:00');
+  const banco = criarBancoJsonTeste(arquivo, { relogio: { agora: () => agora, fuso: () => fuso } });
+  banco.eventos.criarEvento({ id: 'culto', nome: 'Culto' });
+  banco.calendario.selecionar('culto');
+  const marca = () => JSON.parse(readFileSync(arquivo, 'utf8')).cadastros.selecaoEvento?.ultimoPedidoEm;
+  const instante = (hora) => new Date(instanteLocal(`2026-12-26T${hora}`, fuso)).toISOString();
+  return { banco, ir, marca, instante, texto: () => readFileSync(arquivo, 'utf8') };
+}
+
+test('CAL-16: navegar não renova a seleção nem impede o vencimento; a ação do operador renova', async (t) => {
+  const c = calendarioComRelogio(t);
+  const fronteira = fronteiraReal(c.banco, 'admin');
+  const tui = await abrir(t, fronteira);
+  const ir = async (padrao, ...teclas) => {
+    await tui.teclas(...teclas);
+    await tui.ver(padrao);
+    await pausa(30);
+  };
+  const passear = async (situacao) => {
+    await ir(/PESSOAS/, '1');
+    await ir(situacao, ESC);
+    await ir(/EVENTO ATUAL[\s\S]*Origem/, 'a');
+    await ir(/Origem/, 'r');
+    await ir(situacao, ESC);
+    await ir(/EQUIPES E EVENTOS/, '3');
+    await ir(/EVENTOS[\s\S]*Culto/, SETA_BAIXO, ENTER);
+    await ir(/EQUIPES E EVENTOS/, ESC);
+    await ir(situacao, ESC);
+  };
+
+  c.ir('11:00');
+  await passear(/seleção manual: Culto/);
+  assert.equal(c.marca(), c.instante('10:00'));
+
+  // Ação feita na tela: definir o limite é do operador e conta.
+  await ir(/EQUIPES E EVENTOS/, '3');
+  await ir(/Horas sem pedido\s+3/, ...descer(3), ENTER);
+  await ir(/ALTERAR LIMITE/, ENTER);
+  await ir(/Limite salvo\./, APAGAR, '4', ENTER, ENTER);
+  assert.equal(c.marca(), c.instante('11:00'));
+  await ir(/EQUIPES E EVENTOS/, ESC);
+  await ir(/SOUNDCRAFT/, ESC);
+
+  c.ir('14:59');
+  await passear(/seleção manual: Culto/);
+  assert.equal(c.marca(), c.instante('11:00'));
+  c.ir('15:00');
+  await passear(/nenhum \(padrão\)/);
+});
+
+test('CAL-16: a declaração de carregamento só dispensa a marca, sem mudar resultado nem ACL', async (t) => {
+  const c = calendarioComRelogio(t);
+  const fronteira = fronteiraReal(c.banco, 'admin');
+  const carga = { carregamentoDeTela: true };
+  const periodo = { de: '1000-01-01', ate: '9999-12-31', evento: 'culto' };
+
+  c.ir('11:00');
+  const antes = c.texto();
+  const lida = await fronteira.despachar('evento_atual', {}, carga);
+  const lista = await fronteira.despachar('evento_listar', {}, carga);
+  assert.equal(c.texto(), antes);
+  assert.equal(lida.expiraEm, c.instante('13:00'));
+  assert.deepEqual(await fronteiraReal(c.banco, undefined).despachar('evento_encerrar', {}, carga), { estado: 'negado' });
+  assert.deepEqual(await fronteiraReal(c.banco, undefined).despachar('evento_atual', {}, carga),
+    await fronteiraReal(c.banco, undefined).despachar('evento_atual'));
+  assert.equal(c.texto(), antes);
+  assert.deepEqual(await fronteira.despachar('evento_listar'), lista);
+  assert.deepEqual((await fronteira.despachar('evento_ocorrencia_listar', periodo, carga)).ocorrencias, []);
+  assert.deepEqual(await fronteira.despachar('evento_atual'), { ...lida, expiraEm: c.instante('14:00') });
+  assert.equal(c.marca(), c.instante('11:00'));
+
+  c.ir('12:00');
+  await fronteira.despachar('evento_ocorrencia_criar',
+    { id: 'natal', evento: 'culto', inicio: '2026-12-27T18:00', fim: '2026-12-27T20:00' });
+  assert.equal(c.marca(), c.instante('12:00'));
+  c.ir('12:30');
+  await fronteira.despachar('evento_selecionar', { id: 'culto' });
+  assert.equal(c.marca(), c.instante('12:30'));
 });

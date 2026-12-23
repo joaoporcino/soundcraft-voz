@@ -63,6 +63,18 @@ function eventoValido(evento, banco, pessoas, papeis, equipamentos) {
 
 const instante = (valor) => texto(valor) && valor.endsWith("Z") && Number.isFinite(Date.parse(valor));
 
+const estadoObservado = ({ origem, evento } = {}) => ["padrao", "ocorrencia", "manual"].includes(origem)
+  && (origem === "padrao" ? evento === undefined : texto(evento));
+
+/** Trocas pendentes podem citar evento já excluído: não há referência a conferir. */
+function trocasValidas(trocas) {
+  if (trocas === undefined) return true;
+  const { observado, pendentes } = trocas;
+  return estadoObservado(observado) && instante(observado.em) && ids(pendentes).size === pendentes.length
+    && pendentes.every(({ anterior, novo, causa, efetivo_em, percebido_em }) => estadoObservado(anterior)
+      && estadoObservado(novo) && texto(causa) && instante(efetivo_em) && instante(percebido_em));
+}
+
 /** Campos do calendário são opcionais: documento anterior segue válido. */
 function calendarioValido(banco, eventos) {
   const { ocorrencias = [], selecaoEvento, sessaoServico, limiteInatividadeEventoSemData: limite } = banco;
@@ -75,6 +87,7 @@ function calendarioValido(banco, eventos) {
       && instante(selecaoEvento.ultimoPedidoEm)
       && (selecaoEvento.ocorrencia === undefined || texto(selecaoEvento.ocorrencia))))
     && (!sessaoServico || instante(sessaoServico.iniciadaEm))
+    && trocasValidas(banco.trocasEvento)
     && (limite === undefined || (limiteValido(limite?.horas) && positivo(limite.revisao)));
 }
 

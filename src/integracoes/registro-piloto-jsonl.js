@@ -2,7 +2,9 @@ import { randomUUID } from "node:crypto";
 import { lstat, open, readFile, rename, unlink } from "node:fs/promises";
 import { extname, resolve } from "node:path";
 import { setTimeout as aguardar } from "node:timers/promises";
-import { criarRegistroOperacional, instanteUtc, lerRegistroOperacional } from "../dominio/analise/registro-operacional.js";
+import {
+  criarRegistroOperacional, instanteUtc, lerRegistroOperacional, registroDoEvento,
+} from "../dominio/analise/registro-operacional.js";
 
 const RETENCAO_MS = 30 * 24 * 60 * 60 * 1000;
 const filasPorArquivo = new Map();
@@ -107,17 +109,27 @@ export function criarRepositorioRegistroJsonl({ caminho, agora = Date.now }) {
     return inicializacao;
   }
 
+  async function gravar(dados, { unico = false } = {}) {
+    const registro = criarRegistroOperacional(dados);
+    const linha = JSON.stringify(registro) + "\n";
+    await iniciar();
+    await comTrava(async () => {
+      if (unico && (await ler()).registros.some(({ pedido_id }) => pedido_id === registro.pedido_id)) return;
+      if (await anexarLinha(linha)) return;
+      const { registros } = await ler();
+      await substituir([...registros, registro]);
+    });
+  }
+
   return Object.freeze({
     iniciar,
-    async registrar(dados) {
-      const registro = criarRegistroOperacional(dados);
-      const linha = JSON.stringify(registro) + "\n";
+    registrar: (dados) => gravar(dados),
+    /** Repetir o mesmo ID, neste ou em outro processo, não duplica a linha. */
+    registrarUnico: (dados) => gravar(dados, { unico: true }),
+    /** Confere, sem gravar linha, que a trava e o arquivo aceitam escrita. */
+    async verificar() {
       await iniciar();
-      await comTrava(async () => {
-        if (await anexarLinha(linha)) return;
-        const { registros } = await ler();
-        await substituir([...registros, registro]);
-      });
+      await comTrava(async () => { await (await open(arquivo, "a", 0o600)).close(); });
     },
     async consultar({ evento, pedido, resultado, de, ate }) {
       await iniciar();
@@ -126,7 +138,7 @@ export function criarRepositorioRegistroJsonl({ caminho, agora = Date.now }) {
         if (final) throw new Error("escrita_anterior_incompleta");
         return registros.filter((registro) => {
           const inicio = instanteUtc(registro.iniciado_em);
-          return registro.evento_id === evento
+          return registroDoEvento(registro, evento)
             && (pedido === undefined || registro.pedido_id === pedido)
             && (resultado === undefined || registro.resultado === resultado)
             && inicio >= de && inicio <= ate;
