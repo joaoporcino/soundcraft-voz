@@ -192,7 +192,7 @@ A fixture usa frases e retratos fictícios, com o catálogo derivado dos registr
 
 ## Voz e texto no mesmo loop
 
-**Decisões do usuário (23/12/2026). Contrato proposto. Têm código as [operações genéricas](#execução-das-operações-genéricas), sobre mesa simulada, o [laço com parâmetros por operação](#ações-do-plano), usado pelo texto, a [projeção pela ACL](#implementação-da-projeção) e a [porta pela ACL](#porta-de-interpretação-pela-acl) com o adapter Jev, só com transporte falso.**
+**Decisões do usuário (23/12/2026). Contrato proposto. Têm código as [operações genéricas](#execução-das-operações-genéricas), sobre mesa simulada, o [laço com parâmetros por operação](#ações-do-plano), usado pelo texto, a [projeção pela ACL](#implementação-da-projeção) e a [porta pela ACL](#porta-de-interpretação-pela-acl) com o adapter Jev, só com transporte falso. A voz compõe esse caminho como [segundo caminho do teste de voz](aplicacao/casos/voz/executar-pedido-pelo-laco.md), em simulação.**
 
 - A voz do piloto usa o mesmo fluxo do texto: JSON estruturado enviado ao Jev, [loop](#loop-de-interpretação-com-jev) que escolhe a operação do catálogo `harness.v1` e depois resolve os argumentos de cada ação, `fim` e `duvida`, e executor que revalida a ACL.
 - As operações são simples e genéricas. Uma mesma operação serve para auxiliar e master e para as duas direções.
@@ -359,7 +359,7 @@ A filtragem da projeção não substitui a revalidação: o executor avalia cada
 - Cada chamada iniciada produz o mesmo [registro de uso](#registro-de-uso-e-custo), com `retrato_id` nulo, porque a projeção pela ACL não tem identificador de retrato. Falha ao registrar retorna `falha_registro`, sem resultado.
 - `prazoMs` vale por rodada. O prazo do pedido inteiro é o `signal` do chamador. Prazo, custo, máximo de ações e confiança não têm valor definido (PU-30).
 
-`criarEtapasInterpretacao(porta, { selecao, consentimentoId, pedidoId, contexto, signal? })` liga a porta ao [laço](#ações-do-plano). Devolve `dados` (`catalogo` e `opcoes`, os IDs opacos) e `etapas` (`escolher` e `resolver`). A `mesa` de `contexto.mapa` é acrescentada localmente aos argumentos e retirada do plano enviado. O preflight, a tradução dos IDs opacos e o executor continuam com o chamador. Nenhum executável compõe a porta.
+`criarEtapasInterpretacao(porta, { selecao, consentimentoId, pedidoId, contexto, signal? })` liga a porta ao [laço](#ações-do-plano). Devolve `dados` (`catalogo` e `opcoes`, os IDs opacos) e `etapas` (`escolher` e `resolver`). A `mesa` de `contexto.mapa` é acrescentada localmente aos argumentos e retirada do plano enviado. O preflight, a tradução dos IDs opacos e o executor continuam com o chamador. A composição do teste de voz compõe a porta no [pedido de voz pelo laço](aplicacao/casos/voz/executar-pedido-pelo-laco.md), somente com mesa e transporte simulados; nenhum argumento de CLI o seleciona.
 
 ### Invariantes, falhas e provas
 

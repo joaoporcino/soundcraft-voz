@@ -67,8 +67,12 @@ function aceito(resultado) {
   return typeof resultado?.estado === "string" && !/negado|indisponivel|falha|invalid/.test(resultado.estado);
 }
 
-/** Guarda a chegada do pedido de uma pessoa; a marca só é gravada se ele for aceito. */
+/**
+ * Guarda a chegada do pedido de uma pessoa; a marca só é gravada se ele for aceito. O carregamento de tela é só
+ * leitura: `carregamentoDeTela` apenas dispensa a marca, sem mudar identidade, ACL ou execução.
+ */
 function iniciarPedido(contexto) {
+  if (contexto?.carregamentoDeTela === true) return undefined;
   if (typeof contexto?.operador !== "string" || !contexto.operador.trim()) return undefined;
   return contexto.cadastros?.calendario?.iniciarPedido();
 }

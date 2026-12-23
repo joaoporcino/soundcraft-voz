@@ -135,6 +135,8 @@ A guarda é transitória e vale só para a escolha no catálogo do piloto. Ela s
 
 ### Transição para o loop do harness
 
+O [pedido de voz pelo laço](casos/voz/executar-pedido-pelo-laco.md) já existe em simulação, por seleção da composição.
+
 **Decisão do usuário (23/12/2026), contrato proposto:** a voz usa o [mesmo loop do texto](../harness-interpretacao.md#voz-e-texto-no-mesmo-loop). O catálogo da pessoa descrito acima é o comportamento em uso e será aposentado.
 
 | Hoje | No loop |

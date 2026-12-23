@@ -58,7 +58,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [CADASTRO-EQUIPAMENTOS](#cadastro-equipamentos) | Cadastro local e exclusão de equipamentos | contrato | pausado |
-| [CADASTRO-EVENTOS](#cadastro-eventos) | Cadastro local de eventos e participantes | simulado | proximo |
+| [CADASTRO-EVENTOS](#cadastro-eventos) | Cadastro local de eventos e participantes | ci | proximo |
 | [CADASTRO-PESSOAS-EQUIPES](#cadastro-pessoas-equipes) | Cadastro local de pessoas e equipes | contrato | pausado |
 | [DOMINIO-CALENDARIO](#dominio-calendario) | Domínio de calendário dos eventos: ocorrências com início e fim | simulado | proximo |
 | [DOMINIO-EQUIPAMENTOS](#dominio-equipamentos) | Domínio de equipamentos, funções de áudio e portas | ci | pausado |
@@ -70,7 +70,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [BANCO-LOCAL-ARQUIVO](#banco-local-arquivo) | Banco local SQLite em arquivo | ci | bloqueado |
-| [EVENTO-REVISAO-DURAVEL](#evento-revisao-duravel) | Revisão durável do agregado de evento | simulado | pausado |
+| [EVENTO-REVISAO-DURAVEL](#evento-revisao-duravel) | Revisão durável do agregado de evento | ci | pausado |
 | [PERSIST-ACESSO](#persist-acesso) | Persistência de concessões em SQLite | ci | concluido |
 | [PERSIST-EQUIPAMENTOS](#persist-equipamentos) | Persistência de equipamentos e portas | ci | pausado |
 | [PERSIST-EQUIPES](#persist-equipes) | Persistência de equipes | ci | pausado |
@@ -82,10 +82,10 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [HARNESS-AVALIACAO](#harness-avaliacao) | Avaliação repetível de interpretação | simulado | pausado |
-| [HARNESS-FILA](#harness-fila) | Fila sequencial de ações | simulado | proximo |
+| [HARNESS-FILA](#harness-fila) | Fila sequencial de ações | ci | proximo |
 | [HARNESS-PREFLIGHT](#harness-preflight) | Preflight e resolução de referências de lote | simulado | proximo |
 | [HARNESS-PROPOSTA-MUTE](#harness-proposta-mute) | Fluxo experimental de proposta de mute | contrato | descartado |
-| [HARNESS-RETRATO](#harness-retrato) | Retrato parcial autorizado do evento | simulado | proximo |
+| [HARNESS-RETRATO](#harness-retrato) | Retrato parcial autorizado do evento | ci | proximo |
 | [HARNESS-SEMANTICA](#harness-semantica) | Validação semântica de lote e envelope | simulado | proximo |
 | [JEV-CHOICE-ACOES](#jev-choice-acoes) | Loop de interpretação com Jev Choice | ci | proximo |
 | [JEV-RETORNO-EXPERIMENTAL](#jev-retorno-experimental) | Ensaio de texto com Jev e retorno simulado | ci | proximo |
@@ -138,7 +138,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [CADASTRO-INSTALACAO-JSON](#cadastro-instalacao-json) | Cadastro, consulta e edição da instalação em JSON | simulado | bloqueado |
-| [INSTALACAO-VINCULO-ENTRADA](#instalacao-vinculo-entrada) | Vínculo de equipamento com a entrada da mesa na CLI e no terminal | simulado | proximo |
+| [INSTALACAO-VINCULO-ENTRADA](#instalacao-vinculo-entrada) | Vínculo de equipamento com a entrada da mesa na CLI e no terminal | ci | proximo |
 | [INSTALADOR](#instalador) | Instalador e banco inicial vazio | proposto | pausado |
 | [MESA-CONEXAO-CADASTRO](#mesa-conexao-cadastro) | Cadastro local da conexão de rede da mesa | ci | proximo |
 | [MESA-PATCH-CADASTRO](#mesa-patch-cadastro) | Cadastro confirmado do patch observado | ci | proximo |
@@ -151,7 +151,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [INFRA-ANCORAS](#infra-ancoras) | Validação de âncoras com leitura de Markdown comum | ci | concluido |
 | [INFRA-CI](#infra-ci) | Integração contínua em Windows e Linux | ci | proximo |
 | [INFRA-DOCS-CHECK](#infra-docs-check) | Verificação documental e mapa de domínio | ci | concluido |
-| [INFRA-EAP-DOCS](#infra-eap-docs) | EAP de implementação por documento | simulado | proximo |
+| [INFRA-EAP-DOCS](#infra-eap-docs) | EAP de implementação por documento | ci | proximo |
 | [INFRA-ESTADO](#infra-estado) | Verificador de estado e vistas geradas | ci | proximo |
 | [INFRA-FRONTEIRAS](#infra-fronteiras) | Verificação de dependências entre camadas | ci | concluido |
 | [INFRA-GOVERNANCA](#infra-governanca) | Governança dos quatro pilares no CI e no desenvolvimento com agentes | proposto | proximo |
@@ -526,11 +526,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-17 — teste_local: Em checkout limpo, o cenário de cancelamento falhou com o tarball anterior e passou com o novo. npm ci instalou bundles, tipos e licença idênticos aos do tarball. A porta do Soundcraft confirmou AbortError, close nativo e a ordem de estados em loopback. Os 10 testes focados passaram. (`test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js`)
   - 2026-12-18 — ci: O tarball do fork 4eef44e conferiu em SHA-256, integridade do lock, licença MIT e peer RxJS. O CI do fork de origem passou e o consumidor instalou pelo lock e passou em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50306991252/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50306991252/attempts/1)) · revisão `690372de0c7e80b366b8887f0895e84d60a134a9`
   - 2026-12-23 — teste_local: Tarball 7.1.0 do commit b6446629d2436b802a0d26c5f36eed8dc2ba0849 (branch feat/gate-dinamica-deesser), SHA-256 2b1ac0b98c1ab8b25b50a6ae1023f9586014bee06641b79fbfc673074b5a4e5a, gerado com Node 24.21.0 e npm 12.1.0. Licença MIT e peer RxJS conferidos. Suíte dos adapters, e2e da mesa e simulador passaram com o novo pacote, sem mesa física. (`test/integracoes/adapters/soundcraft-ui-fork-fixado.test.js`)
+  - 2026-12-23 — ci: CI em Windows e Ubuntu do consumidor (suíte completa) na execução 51420306904, com o tarball vendorizado no commit 0ab8ab8; não comprova proveniência, licença nem o CI do fork ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904](https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904)) · revisão `0ab8ab8a87304e0e81c5fc52cc8739dd642d358a`
 - **Limitações:**
   - Distribuição por tarball local fixado. O fluxo de diagnóstico conserva o pacote 7.0.3.
-  - O commit b644662 vem de branch do fork sem integração na main e sem CI do fork registrado. O CI do consumidor anterior cobre o pacote 4eef44e, não o atual.
+  - O commit b644662 vem de branch do fork sem integração na main e sem CI do fork registrado. O CI do consumidor já cobre esse pacote.
 - **Critério de promoção:** Conferir proveniência, licença, integridade e instalação pelo lock e aprovar o CI Windows e Ubuntu com o tarball da revisão candidata.
-- **Próximo passo:** Aprovar o CI Windows e Ubuntu do consumidor com o pacote b644662 e registrar o CI do fork para a origem.
+- **Próximo passo:** Conferir proveniência, licença e integridade do pacote b644662 e registrar o CI do fork para a origem
 
 ### SOUNDCRAFT-FX-PATCH-MATRIZ
 
@@ -738,7 +739,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### CADASTRO-EVENTOS
 
 - **Título:** Cadastro local de eventos e participantes
-- **Nível/andamento:** simulado / proximo
+- **Nível/andamento:** ci / proximo
 - **Depende de:** DOMINIO-EVENTOS
 - **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md), [docs/especificacoes/dominio/eventos/etapa.md](../especificacoes/dominio/eventos/etapa.md)
 - **Código:** [src/aplicacao/simular-troca-etapa.js](../../src/aplicacao/simular-troca-etapa.js)
@@ -749,12 +750,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-12 — teste_local: CLI exercitou listar, consultar, criar, renomear e excluir etapa sem vínculos, com recusa por evento, papel e revisão. (`test/interfaces/cli-etapas-evento-e2e.test.js`)
   - 2026-12-12 — teste_local: A troca simulada ordenou as posições, continuou após falha ou efeito indeterminado e preservou a etapa anterior e os efeitos observados. Confirmou a nova etapa com sucesso integral e recusou posição duplicada. (`test/interfaces/cli-etapas-evento-e2e.test.js`)
   - 2026-12-23 — documental: Decisão do usuário: remover protótipos usados só por testes. Removido eventos-memoria e seu teste. Nível volta a simulado.
+  - 2026-12-23 — ci: CI em Windows e Linux (suíte completa, job Node) na execução 51420306904: CLI cria, renomeia e exclui etapa; troca simulada com posições explícitas, continuidade após falha e efeito indeterminado ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904](https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904)) · revisão `0ab8ab8a87304e0e81c5fc52cc8739dd642d358a`
 - **Limitações:**
   - O cadastro persistido de etapa guarda ID, evento e nome. As associações com participantes e configurações reais dependem dos contratos dessas referências.
   - A simulação usa vínculos fictícios e publica a etapa confirmada sem registrar uma etapa operacional no SQLite.
   - O repositório de eventos em memória foi removido em 2026-12-23 (usado só por testes); a CI de 2026-11-29 o cobria e não comprova a troca simulada de etapa, que só tem prova local
-- **Critério de promoção:** Aprovar no CI o cadastro de etapas pela CLI, a ordenação explícita e os cenários de falha parcial e efeito incerto da troca simulada.
-- **Próximo passo:** Validar cadastro e troca simulada no CI. Para integrar configurações reais, resolver capacidade, identificação de alvos e recuperação com os ensaios da PU-11.
+- **Critério de promoção:** Nível fisico: exercitar a troca de etapa com configurações reais de mesa, de forma autorizada (PU-11)
+- **Próximo passo:** Para integrar configurações reais, resolver capacidade, identificação de alvos e recuperação com os ensaios da PU-11
 
 ### CADASTRO-PESSOAS-EQUIPES
 
@@ -776,19 +778,21 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** simulado / proximo
 - **Depende de:** DOMINIO-EVENTOS, CADASTRO-INSTALACAO-JSON, GESTAO-CADASTROS-CLI, INTERFACE-TUI, VOZ-EVENTO-PADRAO
 - **Trabalho fora do marco:** Decisão do usuário de 23/12/2026 (PU-32): o domínio entra antes da migração para SQLite.
-- **Especificação:** [docs/especificacoes/dominio/eventos/calendario.md](../especificacoes/dominio/eventos/calendario.md), [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md), [docs/especificacoes/dominio/analise/registro-operacional.md](../especificacoes/dominio/analise/registro-operacional.md), [docs/especificacoes/aplicacao/casos/eventos/registrar-trocas-evento.md](../especificacoes/aplicacao/casos/eventos/registrar-trocas-evento.md)
-- **Código:** [src/dominio/eventos/ocorrencia.js](../../src/dominio/eventos/ocorrencia.js), [src/dominio/eventos/resolver-evento-atual.js](../../src/dominio/eventos/resolver-evento-atual.js), [src/dominio/instalacao/limite-evento.js](../../src/dominio/instalacao/limite-evento.js), [src/integracoes/calendario-json.js](../../src/integracoes/calendario-json.js), [src/integracoes/relogio-sistema.js](../../src/integracoes/relogio-sistema.js), [src/dominio/eventos/troca-evento.js](../../src/dominio/eventos/troca-evento.js), [src/aplicacao/casos-de-uso/eventos/registrar-trocas-evento.js](../../src/aplicacao/casos-de-uso/eventos/registrar-trocas-evento.js), [src/aplicacao/casos-de-uso/eventos/index.js](../../src/aplicacao/casos-de-uso/eventos/index.js)
-- **Testes:** [test/dominio/eventos/calendario.test.js](../../test/dominio/eventos/calendario.test.js), [test/integracoes/calendario-json.test.js](../../test/integracoes/calendario-json.test.js), [test/interfaces/cli-calendario-e2e.test.js](../../test/interfaces/cli-calendario-e2e.test.js), [test/interfaces/cli-evento-atual-e2e.test.js](../../test/interfaces/cli-evento-atual-e2e.test.js), [test/integracoes/relogio-sistema.test.js](../../test/integracoes/relogio-sistema.test.js), [test/integracoes/registro-troca-evento.test.js](../../test/integracoes/registro-troca-evento.test.js)
-- **Critérios rastreados:** [CAL-OCORRENCIAS](../especificacoes/dominio/eventos/calendario.md#invariantes), [CAL-RESOLUCAO](../especificacoes/dominio/eventos/calendario.md#resolu%C3%A7%C3%A3o-do-evento-atual), [CAL-INATIVIDADE](../especificacoes/dominio/eventos/calendario.md#limite-de-inatividade-pu-40), [CAL-CLI](../especificacoes/dominio/eventos/calendario.md#opera%C3%A7%C3%B5es-de-cat%C3%A1logo), [CAL-PERSISTENCIA](../especificacoes/dominio/eventos/calendario.md#persist%C3%AAncia), [CAL-RELOGIO](../especificacoes/dominio/eventos/calendario.md#fuso-hor%C3%A1rio-e-rel%C3%B3gio), [CAL-TROCA-REGISTRO](../especificacoes/dominio/analise/registro-operacional.md#troca-do-evento-atual)
+- **Especificação:** [docs/especificacoes/dominio/eventos/calendario.md](../especificacoes/dominio/eventos/calendario.md), [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md), [docs/especificacoes/interfaces/tui/especificacao.md](../especificacoes/interfaces/tui/especificacao.md), [docs/especificacoes/dominio/analise/registro-operacional.md](../especificacoes/dominio/analise/registro-operacional.md), [docs/especificacoes/aplicacao/casos/eventos/registrar-trocas-evento.md](../especificacoes/aplicacao/casos/eventos/registrar-trocas-evento.md)
+- **Código:** [src/dominio/eventos/ocorrencia.js](../../src/dominio/eventos/ocorrencia.js), [src/dominio/eventos/resolver-evento-atual.js](../../src/dominio/eventos/resolver-evento-atual.js), [src/dominio/instalacao/limite-evento.js](../../src/dominio/instalacao/limite-evento.js), [src/integracoes/calendario-json.js](../../src/integracoes/calendario-json.js), [src/integracoes/relogio-sistema.js](../../src/integracoes/relogio-sistema.js), [src/interfaces/tui/calendario.js](../../src/interfaces/tui/calendario.js), [src/dominio/eventos/troca-evento.js](../../src/dominio/eventos/troca-evento.js), [src/aplicacao/casos-de-uso/eventos/registrar-trocas-evento.js](../../src/aplicacao/casos-de-uso/eventos/registrar-trocas-evento.js), [src/aplicacao/casos-de-uso/eventos/index.js](../../src/aplicacao/casos-de-uso/eventos/index.js)
+- **Testes:** [test/dominio/eventos/calendario.test.js](../../test/dominio/eventos/calendario.test.js), [test/integracoes/calendario-json.test.js](../../test/integracoes/calendario-json.test.js), [test/interfaces/cli-calendario-e2e.test.js](../../test/interfaces/cli-calendario-e2e.test.js), [test/interfaces/cli-evento-atual-e2e.test.js](../../test/interfaces/cli-evento-atual-e2e.test.js), [test/integracoes/relogio-sistema.test.js](../../test/integracoes/relogio-sistema.test.js), [test/interfaces/tui.test.js](../../test/interfaces/tui.test.js), [test/integracoes/registro-troca-evento.test.js](../../test/integracoes/registro-troca-evento.test.js)
+- **Critérios rastreados:** [CAL-OCORRENCIAS](../especificacoes/dominio/eventos/calendario.md#invariantes), [CAL-RESOLUCAO](../especificacoes/dominio/eventos/calendario.md#resolu%C3%A7%C3%A3o-do-evento-atual), [CAL-INATIVIDADE](../especificacoes/dominio/eventos/calendario.md#limite-de-inatividade-pu-40), [CAL-CLI](../especificacoes/dominio/eventos/calendario.md#opera%C3%A7%C3%B5es-de-cat%C3%A1logo), [CAL-PERSISTENCIA](../especificacoes/dominio/eventos/calendario.md#persist%C3%AAncia), [CAL-RELOGIO](../especificacoes/dominio/eventos/calendario.md#fuso-hor%C3%A1rio-e-rel%C3%B3gio), [CAL-TUI](../especificacoes/dominio/eventos/calendario.md#opera%C3%A7%C3%B5es-de-cat%C3%A1logo), [CAL-CARREGAMENTO](../especificacoes/dominio/eventos/calendario.md#limite-de-inatividade-pu-40), [CAL-TROCA-REGISTRO](../especificacoes/dominio/analise/registro-operacional.md#troca-do-evento-atual)
 - **Evidências:**
   - 2026-12-23 — documental: Contrato proposto de ocorrências, resolução do evento atual, operações, persistência no JSON e critérios CAL-01 a CAL-15. Sem código. (`docs/especificacoes/dominio/eventos/calendario.md`)
   - 2026-12-23 — teste_local: Domínio e adapter JSON com relógio e fuso injetados, e executável em processos distintos sobre JSON temporário. Suíte node:test completa: 1211 aprovados, 0 falhas.
+  - 2026-12-23 — teste_local: TUI com as mesmas operações do catálogo que a CLI: ocorrências, origem, encerrar, limite e recusas (CAL-13 parcial, sem a voz), com porta simulada e fronteira real sobre JSON temporário; Windows, Node 24 (`test/interfaces/tui.test.js`)
+  - 2026-12-23 — teste_local: CAL-16 com relógio injetado, fronteira real e JSON temporário: abrir, voltar e recarregar telas não grava a marca do pedido e a seleção vence no prazo; ações do operador gravam; a declaração de carregamento não muda o resultado nem a ACL. Windows, Node 24 (`test/interfaces/tui.test.js`)
   - 2026-12-23 — teste_local: Registro da troca de evento com relógio injetado: seis causas, instantes efetivo e percebido, consulta com ACL, repetição sem duplicata, processos simultâneos sobre o mesmo JSON e falha de gravação sem negar o pedido (`test/integracoes/registro-troca-evento.test.js`)
 - **Limitações:**
-  - TUI e voz não expõem ocorrências, encerrar nem o limite; a TUI só ganhou o tratamento da origem padrao e do resultado inalterado.
+  - A voz não expõe ocorrências, encerrar nem o limite; a CLI e a TUI expõem.
   - O marcador de sessão do serviço existe só como regra de domínio; nenhum residente o grava, e a seleção termina por pedido, fim da ocorrência, nova ocorrência ou inatividade (CAL-09 parcial).
   - A marca do pedido só é gravada quando a operação conclui com sucesso; um pedido aceito pela ACL e recusado pelo domínio não renova a seleção.
-  - Encerrar, agendar, histórico do padrão e equipe por ocorrência seguem sem decisão (PU-37, PU-35, PU-33, PU-42); as operações novas ficam só na CLI, com operador local.
+  - Encerrar, agendar, histórico do padrão e equipe por ocorrência seguem sem decisão (PU-37, PU-35, PU-33, PU-42); as operações novas ficam na CLI e na TUI, com operador local.
   - Eventos com ACL semeada antes não recebem as permissões gestao_<id> novas; a atualização das concessões fica para a etapa de voz.
   - O SQLite experimental não tem calendário; com ele a resolução usa a seleção registrada.
   - A troca é percebida no despacho e nas escritas do calendário; uma sessão longa que só resolve o evento pela ACL grava a linha no despacho seguinte
@@ -797,7 +801,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Guardam-se no máximo 200 trocas pendentes; sem SOUNDCRAFT_REGISTRO as mais antigas se perdem
   - No evento padrão a troca só é consultável pelo outro evento citado (PU-33)
 - **Critério de promoção:** CI verde da revisão em Windows e Linux; TUI e voz com as mesmas operações e recusas (CAL-09 e CAL-13) e a troca no registro operacional.
-- **Próximo passo:** (1) TUI: src/interfaces/tui/eventos.js e a seção TUI-04 da especificação, com ocorrências, origem do evento atual, encerrar e limite, expondo as operações à TUI no catálogo; testes em test/interfaces/tui.test.js; aceite: mesmas operações e recusas da CLI. (2) Voz: exposição das operações e permissões gestao_<id> (src/aplicacao/perfis-iniciais.js e atualização das concessões já semeadas), depois de VOZ-EVENTO-PADRAO e VOZ-LOOP-HARNESS; marcador do serviço na composição residente; aceite: CAL-09, CAL-11 e CAL-13. Decisões em aberto que seguram partes: proteção de encerrar (PU-37); trava de acesso ao agendar (PU-35); histórico do padrão (PU-33); equipe por ocorrência (PU-42).
+- **Próximo passo:** (1) Voz: exposição das operações e permissões gestao_<id> (src/aplicacao/perfis-iniciais.js e atualização das concessões já semeadas), depois de VOZ-EVENTO-PADRAO e VOZ-LOOP-HARNESS; marcador do serviço na composição residente; aceite: CAL-09, CAL-11 e CAL-13. Decisões em aberto que seguram partes: proteção de encerrar (PU-37); trava de acesso ao agendar (PU-35); histórico do padrão (PU-33); equipe por ocorrência (PU-42).
 
 ### DOMINIO-EQUIPAMENTOS
 
@@ -872,7 +876,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### EVENTO-REVISAO-DURAVEL
 
 - **Título:** Revisão durável do agregado de evento
-- **Nível/andamento:** simulado / pausado
+- **Nível/andamento:** ci / pausado
 - **Depende de:** PERSIST-EVENTOS
 - **Especificação:** [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md)
 - **Código:** [src/dominio/eventos/revisao-evento.js](../../src/dominio/eventos/revisao-evento.js)
@@ -881,11 +885,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Evidências:**
   - 2026-12-02 — teste_local: Schema v2 com tabela de revisão (encarnação e contador) mantida por triggers; testes em SQLite em memória e arquivos temporários. Código nos arquivos de PERSIST-EVENTOS e BANCO-LOCAL-ARQUIVO. (`test/integracoes/revisao-evento-sqlite.test.js`)
   - 2026-12-22 — teste_local: Token textual do evento sobre SQLite v2 em arquivo temporário: integrado ao retrato, muda após alteração ou recriação do evento e bloqueia o despacho simulado (`test/harness/retrato-evento-persistido.test.js`)
+  - 2026-12-23 — ci: CI em Windows e Linux (suíte completa, job Node) na execução 51420306904, incluindo o token da revisão persistida do evento (commit f26a01a) e a recusa após alteração ou recriação ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904](https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904)) · revisão `0ab8ab8a87304e0e81c5fc52cc8739dd642d358a`
 - **Limitações:**
   - Não cria transação com ACL ou mesa; restauração de backup e exclusão externa não cobertas
   - Schema, triggers e leitura conjunta residem em arquivos de PERSIST-EVENTOS e BANCO-LOCAL-ARQUIVO; esta entrega registra apenas o token
-- **Critério de promoção:** CI verde em Windows e Linux no commit que contém o token, registrado como evidência ci
-- **Próximo passo:** Conferir o CI do commit e registrar a evidência
+- **Critério de promoção:** Nível fisico: exercitar o token com equipamento ou provedor real, de forma autorizada
+- **Próximo passo:** Ligar o token à transação com ACL e mesa, que ainda não existe
 
 ### PERSIST-ACESSO
 
@@ -964,7 +969,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa.
   - Desde 23/12/2026 o evento atual sai da resolução do calendário (DOMINIO-CALENDARIO); a evidência anterior de 'sem seleção' com código 1 descreve o comportamento substituído.
 - **Critério de promoção:** ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; a recuperação já é composta sobre o JSON e o destino do adapter SQLite depende de decisão do usuário; descartar se nenhum marco o exigir
-- **Próximo passo:** Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa. Validar no CI o cadastro de etapas e a recuperação do último evento. Persistência de associações e integração do estado de ativação dependem do contrato de configurações reais. A recuperação após reiniciar já obedece ao calendário e ao limite automático (DOMINIO-CALENDARIO).
+- **Próximo passo:** Decisão do usuário de 23/12/2026: migrar para SQLite só quando todos os domínios estiverem implementados e a estrutura de dados estiver completa. A topologia da instalação vai para o mesmo banco SQLite, sem JSON operacional. Validar no CI o cadastro de etapas e a recuperação do último evento. Persistência de associações e integração do estado de ativação dependem do contrato de configurações reais. A recuperação após reiniciar já obedece ao calendário e ao limite automático (DOMINIO-CALENDARIO).
 
 ### PERSIST-PESSOAS
 
@@ -998,6 +1003,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Evidências:**
   - 2026-12-09 — teste_local: Avaliador de frases rotuladas com intérprete injetado: mede omissões, ações indevidas, duplicações, ordem, falsos positivos, respostas inválidas e latência; corpus de 14 frases em 11 categorias e 7 testes, inclusive um intérprete ingênuo que o avaliador reprova
   - 2026-12-23 — teste_local: 29 cenários fictícios de lote proposto contra preflight e semântica com provedor simulado e catálogo da aplicação: nenhuma divergência do esperado; 22 acertos, 4 falsos positivos (todos fora do alcance da validação local) e 20 recusas, 3 delas de lote correto por retrato trocado, parcial ou voz sem origem (`test/harness/avaliar-lotes-propostos.test.js`)
+  - 2026-12-23 — ci: CI em Windows e Linux (suíte completa, job Node) na execução 51420306904, nos testes do avaliador de frases rotuladas e dos lotes propostos; não comprova limiares nem avaliação com o Jev ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904](https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904)) · revisão `0ab8ab8a87304e0e81c5fc52cc8739dd642d358a`
 - **Limitações:**
   - Corpus fictício; sem frases reais do piloto
   - Limiar de aceite, teto da bateria e avaliação por versão ainda por definir
@@ -1006,12 +1012,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Preflight e semântica aceitam homônimo escolhido, negação ignorada, valores trocados e encerramento prematuro
   - Não passa pelo loop, pela porta de interpretação nem pela fila; o catálogo atual não tem parâmetro enum
 - **Critério de promoção:** CI verde em Windows e Linux no commit desta mudança, limiares de aceite definidos e avaliação com o Jev após a configuração da conta e a autorização da bateria (PU-04)
-- **Próximo passo:** Conferir o CI; depois definir limiares e o corpus real do piloto e ligar ao adapter Jev após a liberação da conta e da bateria (PU-04)
+- **Próximo passo:** Definir limiares e o corpus real do piloto e ligar ao adapter Jev após a liberação da conta e da bateria (PU-04)
 
 ### HARNESS-FILA
 
 - **Título:** Fila sequencial de ações
-- **Nível/andamento:** simulado / proximo
+- **Nível/andamento:** ci / proximo
 - **Depende de:** HARNESS-PREFLIGHT, HARNESS-SEMANTICA, EXECUTOR-MUTE-ENVIO
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/especificacoes/aplicacao/executor-operacoes.md](../especificacoes/aplicacao/executor-operacoes.md)
 - **Código:** [src/harness/executar-fila-simulada.js](../../src/harness/executar-fila-simulada.js), [src/aplicacao/composicao-fila-harness.js](../../src/aplicacao/composicao-fila-harness.js)
@@ -1021,6 +1027,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Ordem, negação parcial sem rollback, interrupção por resultado desconhecido e captura dos despachantes antes das esperas
   - 2026-12-23 — teste_local: Fila com o executor de operações sobre a mesa Ui simulada: ordem, destino e mensagens recebidas; recusa, mudança de revisão, conflito, resultado desconhecido e cancelamento sem despacho posterior (`test/integracoes/fila-executor-mesa-e2e.test.js`)
+  - 2026-12-23 — ci: CI em Windows e Linux (suíte completa, job Node) na execução 51420306904: fila sequencial com executor sobre mesa Ui simulada, ordem, recusa, resultado desconhecido e cancelamento ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904](https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904)) · revisão `0ab8ab8a87304e0e81c5fc52cc8739dd642d358a`
 - **Limitações:**
   - Sem rollback; revogação após a última verificação aplicada
   - A porta de mesa sobre o simulador existe só no teste; a CLI ainda não compõe porta real (PU-01)
@@ -1029,8 +1036,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Mudança do evento entre destinos da mesma ação não é revalidada; a ACL é revalidada pelo executor
   - O contexto do preflight é de fixture: o retrato de evento persistido é parcial e entra só na revalidação
   - Nenhum executável compõe a fila
-- **Critério de promoção:** CI em Windows e Linux aprovado no commit desta mudança
-- **Próximo passo:** Executar o CI e promover para ci
+- **Critério de promoção:** Compor a porta real de mesa na CLI e exercitar a fila com mesa física, sob autorização explícita (PU-01)
+- **Próximo passo:** Compor a fila em um executável e, com a mesa disponível (PU-01), exercitá-la sob autorização explícita
 
 ### HARNESS-PREFLIGHT
 
@@ -1045,6 +1052,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Referência ambígua ou parâmetro inválido na segunda ação impede qualquer efeito; null aceito em escalares com nulo_permitido
   - 2026-12-22 — teste_local: Schemas derivados do catálogo comum; lista de texto, objeto e lista de objetos aceitos ou recusados no preflight sem despacho na recusa
+  - 2026-12-23 — ci: CI em Windows e Linux (suíte completa, job Node) na execução 51420306904, nos testes de preflight, plano de ações, referências e schema do catálogo ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904](https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904)) · revisão `0ab8ab8a87304e0e81c5fc52cc8739dd642d358a`
 - **Limitações:**
   - Preflight não autoriza; referências e compostos nulos bloqueados
   - Identidade canônica e vínculo referência/escopo pendentes
@@ -1052,7 +1060,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - A CLI aceita somente listas de texto e não expõe objeto
   - Cobertura de objetos e listas aguarda CI em Windows e Linux
 - **Critério de promoção:** CI em Windows e Linux no commit desta mudança; avaliação com cenários repetíveis (HARNESS-AVALIACAO) e consumo pelo fluxo de M3
-- **Próximo passo:** Executar o CI e avaliar o preflight nos cenários de HARNESS-AVALIACAO
+- **Próximo passo:** Avaliar o preflight nos cenários de HARNESS-AVALIACAO e registrar o consumo pelo fluxo de M3
 
 ### HARNESS-PROPOSTA-MUTE
 
@@ -1071,7 +1079,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### HARNESS-RETRATO
 
 - **Título:** Retrato parcial autorizado do evento
-- **Nível/andamento:** simulado / proximo
+- **Nível/andamento:** ci / proximo
 - **Depende de:** PERSIST-EVENTOS, EVENTO-REVISAO-DURAVEL, ACL-CAMPOS
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
 - **Código:** [src/harness/retrato-evento.js](../../src/harness/retrato-evento.js), [src/aplicacao/composicao-retrato-evento.js](../../src/aplicacao/composicao-retrato-evento.js)
@@ -1081,12 +1089,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Referência do evento com proveniência e revisões injetadas; participantes e equipamentos não saem
   - 2026-12-22 — teste_local: Retrato com revisões persistidas do evento e da ACL em SQLite temporário: escopo autorizado, recusa após alteração ou revogação sem despacho simulado e projeção pela política da PU-03 (`test/harness/retrato-evento-persistido.test.js`)
+  - 2026-12-23 — ci: CI em Windows e Linux (suíte completa, job Node) na execução 51420306904, incluindo o retrato ligado às revisões persistidas (commit f26a01a) e as recusas por alteração ou revogação ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904](https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904)) · revisão `0ab8ab8a87304e0e81c5fc52cc8739dd642d358a`
 - **Limitações:**
   - Sempre parcial, só a referência do evento, sem catálogo nem dados de mesa; nomes e IP são exercitados com atributos de fixture
   - Nenhuma interface usa a composição; autorização de envio é função injetada, sem registro nem revogação persistidos, e nada é enviado ao Jev
   - Evento e ACL não são lidos numa transação comum; a evidência de CI de 2026-11-29 não cobre as revisões persistidas nem a política
-- **Critério de promoção:** CI verde em Windows e Linux no commit que liga as revisões persistidas, registrado como evidência ci
-- **Próximo passo:** Conferir o CI do commit e registrar a evidência
+- **Critério de promoção:** Nível fisico: exercitar o retrato no fluxo de voz com equipamento ou provedor real, de forma autorizada
+- **Próximo passo:** Ligar o retrato ao fluxo de voz do harness (VOZ-CADASTROS) e definir a exercitação real
 
 ### HARNESS-SEMANTICA
 
@@ -1100,13 +1109,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-12-22 — teste_local: Validação semântica confere objetos e listas contra o schema derivado e recusa schema ausente ou fora do subconjunto
+  - 2026-12-23 — ci: CI em Windows e Linux (suíte completa, job Node) na execução 51420306904, nos testes de validação semântica de lote e envelope ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904](https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904)) · revisão `0ab8ab8a87304e0e81c5fc52cc8739dd642d358a`
 - **Limitações:**
   - Enum em referência fica incompleto
   - Aceita preflight forjado: revalida valores, mas não a origem, o retrato nem as referências
   - Subconjunto fechado de JSON Schema; não valida os envelopes do harness
   - Cobertura de objetos e listas aguarda CI em Windows e Linux
 - **Critério de promoção:** CI em Windows e Linux no commit desta mudança e avaliação em HARNESS-AVALIACAO
-- **Próximo passo:** Executar o CI e avaliar a validação semântica em HARNESS-AVALIACAO
+- **Próximo passo:** Avaliar a validação semântica em HARNESS-AVALIACAO
 
 ### JEV-CHOICE-ACOES
 
@@ -1176,13 +1186,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-29 — teste_local: Provedores fakes: seleção, consentimento antes e depois da chamada, prazo, cancelamento, resposta tardia e limite de bytes
   - 2026-12-23 — teste_local: Porta sobre o retrato com provedor simulado: envio limitado a texto e contexto projetado, autorização a cada pedido, recusas sem chamada (autorização, projeção, retrato desatualizado, limite) e registro de uso e custo sem preço nem teto (`test/harness/porta-interpretacao-contexto.test.js`)
+  - 2026-12-23 — ci: CI em Windows e Linux (suíte completa, job Node) na execução 51420306904, nos testes da porta de interpretação e do contexto; não comprova provedor real ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904](https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904)) · revisão `0ab8ab8a87304e0e81c5fc52cc8739dd642d358a`
 - **Limitações:**
   - Não concede autorização; não garante interrupção nem ausência de custo remoto
   - Só provedor simulado; a evidência de CI de 2026-11-29 cobre a fronteira comum e não a porta sobre o retrato
   - O catálogo não sai pela porta sobre o retrato e nenhuma interface a usa; o retorno por texto segue na fronteira comum com projeção própria
   - Autorização de envio e registro de uso são funções injetadas, sem persistência nem revogação gravada; não há preço, teto nem bloqueio de gasto
 - **Critério de promoção:** receber um provedor real com política de contexto e custo definidas e ser avaliado em HARNESS-AVALIACAO
-- **Próximo passo:** Conferir o CI, especificar a projeção autorizada do catálogo e o controle de gasto antes de ligar um provedor real (PU-04)
+- **Próximo passo:** Especificar a projeção autorizada do catálogo e o controle de gasto antes de ligar um provedor real (PU-04)
 
 ### LLM-PROVEDOR-REAL
 
@@ -1219,29 +1230,32 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** contrato / proximo
 - **Depende de:** JEV-CHOICE-ACOES, HARNESS-FILA, PILOTO-VOZ-CLI
 - **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness
-- **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md), [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md)
-- **Código:** [src/aplicacao/composicao-contexto-acl.js](../../src/aplicacao/composicao-contexto-acl.js), [src/harness/projetar-contexto-acl.js](../../src/harness/projetar-contexto-acl.js), [src/harness/porta-interpretacao-acl.js](../../src/harness/porta-interpretacao-acl.js), [src/integracoes/adapters/jev-interpretacao.js](../../src/integracoes/adapters/jev-interpretacao.js)
-- **Testes:** [test/integracoes/operacoes-genericas-mesa-e2e.test.js](../../test/integracoes/operacoes-genericas-mesa-e2e.test.js), [test/harness/planejar-acoes.test.js](../../test/harness/planejar-acoes.test.js), [test/interfaces/cli-retorno-texto-acl-e2e.test.js](../../test/interfaces/cli-retorno-texto-acl-e2e.test.js), [test/aplicacao/composicao-contexto-acl.test.js](../../test/aplicacao/composicao-contexto-acl.test.js), [test/harness/projetar-contexto-acl.test.js](../../test/harness/projetar-contexto-acl.test.js), [test/integracoes/adapters/jev-interpretacao.test.js](../../test/integracoes/adapters/jev-interpretacao.test.js), [test/integracoes/porta-jev-interpretacao.test.js](../../test/integracoes/porta-jev-interpretacao.test.js)
-- **Critérios rastreados:** [E3-PROJECAO-PELA-ACL](../especificacoes/harness-interpretacao.md#implementa%C3%A7%C3%A3o-da-proje%C3%A7%C3%A3o), [E3-POLITICA-DE-CONTEXTO](../especificacoes/harness-interpretacao.md#implementa%C3%A7%C3%A3o-da-proje%C3%A7%C3%A3o), [E4-PORTA-PELA-ACL](../especificacoes/harness-interpretacao.md#porta-de-interpreta%C3%A7%C3%A3o-pela-acl), [E4-ADAPTER-JEV-GENERICO](../especificacoes/integracoes/adapters/jev.md#perguntas-das-opera%C3%A7%C3%B5es-gen%C3%A9ricas)
+- **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md), [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md), [docs/especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md](../especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md)
+- **Código:** [src/aplicacao/composicao-contexto-acl.js](../../src/aplicacao/composicao-contexto-acl.js), [src/harness/projetar-contexto-acl.js](../../src/harness/projetar-contexto-acl.js), [src/harness/porta-interpretacao-acl.js](../../src/harness/porta-interpretacao-acl.js), [src/integracoes/adapters/jev-interpretacao.js](../../src/integracoes/adapters/jev-interpretacao.js), [src/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.js](../../src/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.js), [src/aplicacao/casos-de-uso/voz/apoio/lote-do-laco.js](../../src/aplicacao/casos-de-uso/voz/apoio/lote-do-laco.js), [src/aplicacao/casos-de-uso/voz/index.js](../../src/aplicacao/casos-de-uso/voz/index.js)
+- **Testes:** [test/integracoes/operacoes-genericas-mesa-e2e.test.js](../../test/integracoes/operacoes-genericas-mesa-e2e.test.js), [test/harness/planejar-acoes.test.js](../../test/harness/planejar-acoes.test.js), [test/interfaces/cli-retorno-texto-acl-e2e.test.js](../../test/interfaces/cli-retorno-texto-acl-e2e.test.js), [test/aplicacao/composicao-contexto-acl.test.js](../../test/aplicacao/composicao-contexto-acl.test.js), [test/harness/projetar-contexto-acl.test.js](../../test/harness/projetar-contexto-acl.test.js), [test/integracoes/adapters/jev-interpretacao.test.js](../../test/integracoes/adapters/jev-interpretacao.test.js), [test/integracoes/porta-jev-interpretacao.test.js](../../test/integracoes/porta-jev-interpretacao.test.js), [test/integracoes/voz-laco-piloto-e2e.test.js](../../test/integracoes/voz-laco-piloto-e2e.test.js)
+- **Critérios rastreados:** [E3-PROJECAO-PELA-ACL](../especificacoes/harness-interpretacao.md#implementa%C3%A7%C3%A3o-da-proje%C3%A7%C3%A3o), [E3-POLITICA-DE-CONTEXTO](../especificacoes/harness-interpretacao.md#implementa%C3%A7%C3%A3o-da-proje%C3%A7%C3%A3o), [E4-PORTA-PELA-ACL](../especificacoes/harness-interpretacao.md#porta-de-interpreta%C3%A7%C3%A3o-pela-acl), [E4-ADAPTER-JEV-GENERICO](../especificacoes/integracoes/adapters/jev.md#perguntas-das-opera%C3%A7%C3%B5es-gen%C3%A9ricas), [E5-VOZ-PELO-LACO](../especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md#fluxo)
 - **Evidências:**
   - 2026-12-23 — documental: Decisões do usuário: voz no loop do harness com operações genéricas, identidade pelo vínculo da entrada de áudio, escopo pela ACL e master exclusiva do operador de mesa (`docs/especificacoes/harness-interpretacao.md`)
   - 2026-12-23 — teste_local: E2: ajustar_nivel, definir_mute e desfazer_ajuste sobre a mesa Ui simulada e ACL semeada pelos perfis iniciais: AUX e master nas duas direções, destino e mensagens conferidos, recusas sem chamada à porta de mesa (`test/integracoes/operacoes-genericas-mesa-e2e.test.js`)
   - 2026-12-23 — teste_local: E1: o laço monta parametros por operação conforme o catálogo, inclusive ajustar_nivel, definir_mute e desfazer_ajuste, e cobre fim, duvida, limite e repetição. O texto passou pelos mesmos cenários de antes, com Jev e mesa simulados (`test/harness/planejar-acoes.test.js`)
   - 2026-12-23 — teste_local: E3 em simulação: projeção do contexto pela ACL com os perfis iniciais sobre banco temporário: músico vê o próprio AUX, operador vê auxiliares e master, dirigente sem master, sem rótulo ou ID não concedido e recusas sem projeção; nenhuma chamada ao provedor (`test/aplicacao/composicao-contexto-acl.test.js`)
   - 2026-12-23 — teste_local: E4 em simulação: porta pela ACL e adapter Jev genérico com transporte falso: corpos das perguntas por operação, plano em IDs opacos sobre a projeção real do músico, par não permitido em dúvida, resposta inválida recusada, uma tentativa por chamada, recusas de autorização e contexto sem chamada e registro de uso; nenhuma chamada ao provedor (`test/integracoes/porta-jev-interpretacao.test.js`)
+  - 2026-12-23 — teste_local: E5 em simulação: teste de voz pelo laço com ACL persistida, porta, preflight, fila e executor, transporte Jev falso e mesa Ui simulada: ajuste, mute e desfazer com destino e valor conferidos, via sem vínculo e pessoa sem concessão sem chamada, dúvida, resposta inválida e revogação sem escrita, perda de confirmação com uma única emissão e comissionar-voz sem o laço; nenhuma chamada ao provedor (`test/integracoes/voz-laco-piloto-e2e.test.js`)
 - **Limitações:**
-  - Somente as etapas E1 a E4; o nível permanece contrato até a voz ter o loop
+  - Somente as etapas E1 a E5, em simulação; o nível permanece contrato até a voz ter o loop na sessão real
   - Sem passo máximo, teto, cota nem passo padrão (PU-28 e PU-29)
-  - A porta de mesa em pontos sobre o simulador existe só no teste; nenhum executável a compõe
   - Mute de AUX sem adapter: a porta de teste usa a fachada da biblioteca
   - O desfazer vive na memória do processo
   - O código da E2 é rastreado nas entregas donas dos arquivos: INTERFACE-DISPATCH, EXECUTOR-MUTE-ENVIO, HARNESS-FILA, MESA-FADER-ENVIO-SIMULADO e INTERFACE-CLI
   - O código da E1 é rastreado nas entregas donas dos arquivos: JEV-CHOICE-ACOES e RETORNO-TEXTO-ACL
   - A E1 recebe o limite de ações e a regra entre parâmetros por injeção (PU-30); só o texto compõe o laço, com duas ações e sem regra,; o texto segue no adapter específico do nível absoluto
-  - A projeção não filtra canal em uso (PU-31), capacidade da mesa nem sessão; nenhum executável a compõe e não há envio ao provedor
-  - A porta pela ACL e o adapter genérico não são compostos por nenhum executável e só rodaram com transporte falso; revalidação, autorização de envio e gravação do registro de uso são injetadas e a composição é da E5
   - O passo sem quantidade (PU-28) e a confiança mínima (PU-30) são parâmetros do adapter sem valor padrão; prazo por rodada, limite de bytes e máximo de ações são injetados
-- **Próximo passo:** E1 a E4 implementadas em simulação; seguir com E5, com transporte e mesa simulados. E2 operações ajustar_nivel, definir_mute e desfazer_ajuste: src/aplicacao/catalogo-operacoes-mesa.js, executor-operacoes-mesa.js e src/harness/projetar-catalogo.js, com mesa simulada; testes em test/aplicacao e test/harness; aceite: exatamente um entre variacao e valor, permissão por destino, saida principal avaliada como canal, dirigente e músico negados na master sem escrita. E5 voz ao lado do catálogo atual (depende de E4, já feita): composicao-teste-voz-piloto.js e testar-voz-piloto.js com seleção explícita do loop, ator pelo vínculo da via e ACL persistida; testes em loopback; aceite: ajuste e desfazer simulados, via sem vínculo sem chamada, padrão atual inalterado e comissionar-voz intocado. E6 sessão real (depois da visita): casos-de-uso/mesa/sessao-retorno.js aceita variação relativa e desfazer despachados pelo catálogo; testes de sessão e controle e2e; aceite: travas, cota e entrega incerta sem reenvio no caminho real. E7 virada (depois da visita, de E5, E6 e da bateria da PU-04): loop como padrão de testar-voz e comissionar-voz (um plano de uma ação +1), texto em ajustar_nivel, corpus test/fixtures/piloto-jev-corpus.json por operação e parâmetros, roteiro de docs/avaliacoes.md e remoção de escolher-comando-pessoa.js, composicao-escolha-comando-jev.js, jev-escolha-comando.js e da exposição harness de nivel_envio e mute_contribuicoes_mesa; aceite: nenhuma referência ao catálogo antigo e suíte verde. Decisões: PU-28 a PU-31, PU-04, PU-12, PU-19, PU-21 e PU-27. Os cadastros por voz (VOZ-CADASTROS) e o evento padrão sem evento definido (VOZ-EVENTO-PADRAO) reaproveitam E1, E3, E4 e E5.
+  - A porta de mesa em pontos sobre o simulador existe só em test/fixtures; nenhum executável a compõe
+  - A projeção não filtra capacidade da mesa nem sessão e não há envio ao provedor real; no teste de voz os canais em uso são as fontes da configuração (PU-31)
+  - O laço da voz é selecionado só pela composição, sem argumento de CLI; limites, passo, confiança e registro de uso são injetados
+  - O caminho da voz pelo laço não aplica passo máximo, teto nem cota e o histórico não guarda o plano nem o resultado por ação
+  - A composição do laço da voz fica em composicao-teste-voz-piloto.js, rastreada na entrega PILOTO-VOZ-CLI
+- **Próximo passo:** E1 a E5 implementadas em simulação; seguir com E6, depois da visita. E2 operações ajustar_nivel, definir_mute e desfazer_ajuste: src/aplicacao/catalogo-operacoes-mesa.js, executor-operacoes-mesa.js e src/harness/projetar-catalogo.js, com mesa simulada; testes em test/aplicacao e test/harness; aceite: exatamente um entre variacao e valor, permissão por destino, saida principal avaliada como canal, dirigente e músico negados na master sem escrita. E6 sessão real (depois da visita): casos-de-uso/mesa/sessao-retorno.js aceita variação relativa e desfazer despachados pelo catálogo; testes de sessão e controle e2e; aceite: travas, cota e entrega incerta sem reenvio no caminho real. E7 virada (depois da visita, de E5, E6 e da bateria da PU-04): loop como padrão de testar-voz e comissionar-voz (um plano de uma ação +1), texto em ajustar_nivel, corpus test/fixtures/piloto-jev-corpus.json por operação e parâmetros, roteiro de docs/avaliacoes.md e remoção de escolher-comando-pessoa.js, composicao-escolha-comando-jev.js, jev-escolha-comando.js e da exposição harness de nivel_envio e mute_contribuicoes_mesa; aceite: nenhuma referência ao catálogo antigo e suíte verde. Decisões: PU-28 a PU-31, PU-04, PU-12, PU-19, PU-21 e PU-27. Os cadastros por voz (VOZ-CADASTROS) e o evento padrão sem evento definido (VOZ-EVENTO-PADRAO) reaproveitam E1, E3, E4 e E5.
 
 ### CAPTURA-AUDIO
 
@@ -1547,7 +1561,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** INSTALACAO-VINCULO-ENTRADA, VOZ-EVENTO-PADRAO, VOZ-LOOP-HARNESS, PILOTO-REGISTRO
 - **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: o Jev deve fazer o que a CLI e o terminal fazem.
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md), [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md), [docs/especificacoes/dominio/instalacao/vinculo-entrada.md](../especificacoes/dominio/instalacao/vinculo-entrada.md), [docs/especificacoes/dominio/analise/registro-operacional.md](../especificacoes/dominio/analise/registro-operacional.md), [docs/especificacoes/aplicacao/casos/voz/executar-cadastro-voz.md](../especificacoes/aplicacao/casos/voz/executar-cadastro-voz.md)
-- **Código:** [src/harness/candidatos-trecho.js](../../src/harness/candidatos-trecho.js), [src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js](../../src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js), [src/aplicacao/casos-de-uso/voz/index.js](../../src/aplicacao/casos-de-uso/voz/index.js)
+- **Código:** [src/harness/candidatos-trecho.js](../../src/harness/candidatos-trecho.js), [src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js](../../src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js)
 - **Testes:** [test/harness/declaracao-cadastro.test.js](../../test/harness/declaracao-cadastro.test.js), [test/aplicacao/executar-cadastro-voz.test.js](../../test/aplicacao/executar-cadastro-voz.test.js)
 - **Critérios rastreados:** [C1-DECLARACAO-CADASTRO](../especificacoes/harness-interpretacao.md#declara%C3%A7%C3%A3o-no-harness-e-candidatos-de-trecho), [VOZ-CADASTRO-DESFECHOS](../especificacoes/dominio/analise/registro-operacional.md#desfechos-do-cadastro-por-voz), [VOZ-CADASTRO-SEM-REGISTRO](../especificacoes/dominio/analise/registro-operacional.md#desfechos-do-cadastro-por-voz)
 - **Evidências:**
@@ -1727,6 +1741,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-20 — fisico: Ui24R 3.4.8318-ui24, canal 20/AUX 10. A CLI leu 0 e recusou antes de emitir o ajuste solicitado para 1 ponto. Outra conexão confirmou nível 0 após a recusa. (`6800ab71c18b2a704001e45ab09d61d9d3c7e880`)
   - 2026-12-23 — teste_local: Teste intermitente sob carga: prazos fixos por processo filho (8 s no comissionamento, 15 s na coleta, 5 s no catálogo) e por teste (12 a 30 s) matavam a CLI ainda em carga, e a janela de 500 ms do comissionamento recusava com observacao_inicial_ou_identidade_indisponivel. Os testes passaram a esperar a saída do processo, com t.signal e um limite só contra travamento; o comissionamento usa o prazo de 5000 ms, que é teto e não atrasa o caso com eco. Na coleta, a porta fica ocupada durante a queda em vez de ser liberada e reaberta, e a falha mostra o relatório. Sob carga artificial (8 processos ocupando 2 núcleos, concorrência 4), 5 rodadas seguidas passaram. (`test/interfaces/cli-comissionamento-envio-e2e.test.js`)
   - 2026-12-23 — teste_local: As composições da configuração do piloto, da observação contínua e do retorno por texto passaram para src/composicao/ e entregam funções de montagem em vez de reexportar ou repassar símbolos, sem mudança no comportamento da CLI. O lint trata a pasta como composição, importável só pelas interfaces. Os testes da CLI e da TUI afetados, inclusive os e2e do piloto e da observação contínua, passaram. (`test/interfaces/cli-catalogo.test.js`)
+  - 2026-12-23 — teste_local: Teste intermitente sob carga. Ocorrência: primeira falha informada na CI do PR 52 (23/12), aprovada na nova execução; o log dessa falha não foi localizado. Causa reproduzida: spawnSync com prazo fixo de 8 s por processo encerrava a CLI ainda em carga (status null). Com 8 processos ocupando 2 núcleos e 4 arquivos em paralelo, na revisão 2398703, o cenário de execução e códigos de erro falhou em 12 de 12 rodadas e o de sessão na mesma entrada em 10 de 12. Os dois testes passaram a esperar a saída de cada processo, com t.signal, limite só contra travamento e diagnóstico na falha. Sob a mesma carga, 32 rodadas passaram sem falha. (`test/aplicacao/ajustar-retorno-simulado.test.js`)
 - **Limitações:**
   - Em observar, código zero confirma encerramento; o JSON informa se cada campo foi observado
   - Em controlar-retorno, a operação usa o arquivo de configuração do piloto e atua em um envio de nível por comando
@@ -1734,6 +1749,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Firmware da Ui24R a registrar para a execução de leitura de 06/12.
   - Sob carga extrema (16 processos em 2 núcleos) o worker de observar não ficou pronto em 6 s e a CLI recusou com prazo_inicializacao; os testes e2e que leem pela supervisão ainda falham nessa condição
   - A coleta M1 em loopback mantém a janela de 350 ms, que não falhou nas rodadas sob carga
+  - Sob carga artificial pesada (8 processos ocupando 2 núcleos, 4 arquivos em paralelo), cada teste de simulação da CLI levou dezenas de segundos; os testes só interrompem travamento em 120 s e não medem desempenho de partida da CLI
 - **Critério de promoção:** Confirmar no CI os testes dos prazos separados. Confirmar leitura, recuperação e encerramento da composição atual na mesa, além de T5/T6/T10 autorizados (PU-01, PU-19).
 - **Próximo passo:** Revisar a recuperação da leitura (PU-01) e rodar o primeiro ajuste em comissionamento autorizado. Retomar T5/T6/T10 pelo controle regular após evidência de capacidade (PU-19).
 
@@ -1769,10 +1785,10 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** simulado / proximo
 - **Depende de:** INTERFACE-CLI, GESTAO-CADASTROS-CLI
 - **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026 para iniciar o terminal administrativo.
-- **Especificação:** [docs/especificacoes/interfaces/tui/especificacao.md](../especificacoes/interfaces/tui/especificacao.md), [docs/especificacoes/interfaces/indice.md](../especificacoes/interfaces/indice.md), [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md), [docs/especificacoes/dominio/equipamentos/equipamento.md](../especificacoes/dominio/equipamentos/equipamento.md), [docs/especificacoes/dominio/instalacao/vinculo-entrada.md](../especificacoes/dominio/instalacao/vinculo-entrada.md), [docs/especificacoes/dominio/analise/registro-operacional.md](../especificacoes/dominio/analise/registro-operacional.md)
+- **Especificação:** [docs/especificacoes/interfaces/tui/especificacao.md](../especificacoes/interfaces/tui/especificacao.md), [docs/especificacoes/interfaces/indice.md](../especificacoes/interfaces/indice.md), [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md), [docs/especificacoes/dominio/equipamentos/equipamento.md](../especificacoes/dominio/equipamentos/equipamento.md), [docs/especificacoes/dominio/instalacao/vinculo-entrada.md](../especificacoes/dominio/instalacao/vinculo-entrada.md), [docs/especificacoes/dominio/eventos/calendario.md](../especificacoes/dominio/eventos/calendario.md), [docs/especificacoes/dominio/analise/registro-operacional.md](../especificacoes/dominio/analise/registro-operacional.md)
 - **Código:** [src/aplicacao/composicao-terminal.js](../../src/aplicacao/composicao-terminal.js), [src/aplicacao/validacao-parametros.js](../../src/aplicacao/validacao-parametros.js), [src/interfaces/tui-entrada.js](../../src/interfaces/tui-entrada.js), [src/interfaces/tui/aplicativo.js](../../src/interfaces/tui/aplicativo.js), [src/interfaces/tui/componentes.js](../../src/interfaces/tui/componentes.js), [src/interfaces/tui/contexto.js](../../src/interfaces/tui/contexto.js), [src/interfaces/tui/desfechos.js](../../src/interfaces/tui/desfechos.js), [src/interfaces/tui/fronteira.js](../../src/interfaces/tui/fronteira.js), [src/interfaces/tui/inicio.js](../../src/interfaces/tui/inicio.js), [src/interfaces/tui/navegacao.js](../../src/interfaces/tui/navegacao.js), [src/interfaces/tui/pessoas.js](../../src/interfaces/tui/pessoas.js), [src/interfaces/tui/equipamentos.js](../../src/interfaces/tui/equipamentos.js), [src/interfaces/tui/equipes.js](../../src/interfaces/tui/equipes.js), [src/interfaces/tui/eventos.js](../../src/interfaces/tui/eventos.js), [src/interfaces/tui/acessos.js](../../src/interfaces/tui/acessos.js), [src/interfaces/tui/tema.js](../../src/interfaces/tui/tema.js)
 - **Testes:** [test/interfaces/tui.test.js](../../test/interfaces/tui.test.js), [test/interfaces/tui-executavel-e2e.test.js](../../test/interfaces/tui-executavel-e2e.test.js), [test/interfaces/tui-visual.test.js](../../test/interfaces/tui-visual.test.js), [test/aplicacao/composicao-terminal.test.js](../../test/aplicacao/composicao-terminal.test.js), [test/scripts/fronteiras-arquitetura.test.js](../../test/scripts/fronteiras-arquitetura.test.js)
-- **Critérios rastreados:** [ENTRADA-E-TERMINAL](../especificacoes/interfaces/tui/especificacao.md#entrada-e-terminal), [CATALOGO-COMUM](../especificacoes/interfaces/tui/especificacao.md#composi%C3%A7%C3%A3o-e-fronteiras), [ESTADO-E-DESFECHOS](../especificacoes/interfaces/tui/especificacao.md#estado-pedidos-e-desfechos), [ERROS-POR-CAMPO](../especificacoes/interfaces/tui/especificacao.md#valida%C3%A7%C3%A3o-e-erros-por-campo), [TUI-01](../especificacoes/interfaces/tui/especificacao.md#tui-01-in%C3%ADcio-e-diagn%C3%B3stico), [TUI-02](../especificacoes/interfaces/tui/especificacao.md#tui-02-pessoas), [TUI-03](../especificacoes/interfaces/tui/especificacao.md#tui-03-equipamentos-e-conex%C3%B5es), [TUI-04](../especificacoes/interfaces/tui/especificacao.md#tui-04-equipes-e-eventos), [TUI-05](../especificacoes/interfaces/tui/especificacao.md#tui-05-perfis-e-acessos), [APRESENTACAO](../especificacoes/interfaces/tui/especificacao.md#apresenta%C3%A7%C3%A3o), [BUSCA](../especificacoes/interfaces/tui/especificacao.md#busca), [SEM-COR-E-LEITOR](../especificacoes/interfaces/tui/especificacao.md#sem-cor-e-leitor-de-tela), [TUI-NOME-DO-EVENTO](../especificacoes/dominio/eventos/evento.md#nome-do-evento), [TUI-ATRIBUTOS-DO-EQUIPAMENTO](../especificacoes/dominio/equipamentos/equipamento.md#atributos-descritivos), [TUI-ENTRADA-NA-MESA](../especificacoes/dominio/instalacao/vinculo-entrada.md#opera%C3%A7%C3%B5es), [ARMAZENAMENTO-NA-COMPOSICAO](../especificacoes/interfaces/tui/especificacao.md#composi%C3%A7%C3%A3o-e-fronteiras), [REGISTRO-NO-CONTEXTO-DO-TERMINAL](../especificacoes/dominio/analise/registro-operacional.md#entrega-sem-duplicata)
+- **Critérios rastreados:** [ENTRADA-E-TERMINAL](../especificacoes/interfaces/tui/especificacao.md#entrada-e-terminal), [CATALOGO-COMUM](../especificacoes/interfaces/tui/especificacao.md#composi%C3%A7%C3%A3o-e-fronteiras), [ESTADO-E-DESFECHOS](../especificacoes/interfaces/tui/especificacao.md#estado-pedidos-e-desfechos), [ERROS-POR-CAMPO](../especificacoes/interfaces/tui/especificacao.md#valida%C3%A7%C3%A3o-e-erros-por-campo), [TUI-01](../especificacoes/interfaces/tui/especificacao.md#tui-01-in%C3%ADcio-e-diagn%C3%B3stico), [TUI-02](../especificacoes/interfaces/tui/especificacao.md#tui-02-pessoas), [TUI-03](../especificacoes/interfaces/tui/especificacao.md#tui-03-equipamentos-e-conex%C3%B5es), [TUI-04](../especificacoes/interfaces/tui/especificacao.md#tui-04-equipes-e-eventos), [TUI-05](../especificacoes/interfaces/tui/especificacao.md#tui-05-perfis-e-acessos), [APRESENTACAO](../especificacoes/interfaces/tui/especificacao.md#apresenta%C3%A7%C3%A3o), [BUSCA](../especificacoes/interfaces/tui/especificacao.md#busca), [SEM-COR-E-LEITOR](../especificacoes/interfaces/tui/especificacao.md#sem-cor-e-leitor-de-tela), [TUI-NOME-DO-EVENTO](../especificacoes/dominio/eventos/evento.md#nome-do-evento), [TUI-ATRIBUTOS-DO-EQUIPAMENTO](../especificacoes/dominio/equipamentos/equipamento.md#atributos-descritivos), [TUI-ENTRADA-NA-MESA](../especificacoes/dominio/instalacao/vinculo-entrada.md#opera%C3%A7%C3%B5es), [ARMAZENAMENTO-NA-COMPOSICAO](../especificacoes/interfaces/tui/especificacao.md#composi%C3%A7%C3%A3o-e-fronteiras), [TUI-CALENDARIO](../especificacoes/interfaces/tui/especificacao.md#tui-04-equipes-e-eventos), [TUI-CARREGAMENTO](../especificacoes/interfaces/tui/especificacao.md#carregamento-de-tela), [REGISTRO-NO-CONTEXTO-DO-TERMINAL](../especificacoes/dominio/analise/registro-operacional.md#entrega-sem-duplicata)
 - **Evidências:**
   - 2026-12-23 — teste_local: TUI-01 e TUI-02 com porta simulada em ink-testing-library, equivalência com a CLI sobre JSON temporário e executável sem TTY; Windows, Node 24 (`test/interfaces/tui.test.js`)
   - 2026-12-23 — teste_local: TUI-03 com porta simulada em ink-testing-library e fronteira real sobre JSON temporário (equivalência com a CLI e conflito de revisão); Windows, Node 24 (`test/interfaces/tui.test.js`)
@@ -1783,6 +1799,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-23 — teste_local: TUI: lista e detalhe com nome do evento, alteração do nome, detalhe e alteração dos atributos do equipamento
   - 2026-12-23 — teste_local: Nome do evento e atributos do equipamento sobre a apresentação nova: test/interfaces/tui.test.js isolado, 54 de 54
   - 2026-12-23 — teste_local: CLI e terminal passam a receber banco e operador da mesma composição. O lint recusa, em src/interfaces/, imports de integrações e a leitura de SOUNDCRAFT_BANCO, SOUNDCRAFT_REGISTRO e SOUNDCRAFT_SESSAO_RETORNO. (`test/aplicacao/composicao-terminal.test.js`)
+  - 2026-12-23 — teste_local: Calendário na TUI (evento atual e origem no início, encerrar, ocorrências com as recusas, limite sem pedido) com porta simulada em ink-testing-library e fronteira real sobre JSON temporário; tui.test.js, tui-visual.test.js e tui-executavel-e2e.test.js; Windows, Node 24 (`test/interfaces/tui.test.js`)
+  - 2026-12-23 — teste_local: CAL-16 com relógio injetado, fronteira real e JSON temporário: abrir, voltar e recarregar telas não grava a marca do pedido e a seleção vence no prazo; ações do operador gravam; a declaração de carregamento não muda o resultado nem a ACL. Windows, Node 24 (`test/interfaces/tui.test.js`)
   - 2026-12-23 — teste_local: A composição do terminal entrega o registro ao despacho só com SOUNDCRAFT_REGISTRO (`test/aplicacao/composicao-terminal.test.js`)
 - **Limitações:**
   - TUI-01 a TUI-05 estão implementadas e provadas só com fronteira simulada e JSON temporário; falta CI e o aceite do marco M5
@@ -1794,6 +1812,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Apresentação sem teste em terminal real nem em leitor de tela: cores, molduras, acentos e anúncio do foco só foram observados em quadros simulados
   - TUI-04 sem troca de etapa nem etapa ativa (não há operação no catálogo comum; a simulação segue só na CLI), alteração de evento restrita ao nome, sem equipe do evento, estado, papéis de participante ou integrante e substituição; identificadores digitados, sem seletor; só as etapas comparam revisão
   - Teste intermitente sob carga: "terminal pequeno mostra aviso, ignora ações e preserva o formulário ao voltar ao tamanho" estourou a espera (cerca de 10 s) em 23/12/2026, antes da união com a apresentação nova, ao rodar junto de outros arquivos; isolado passa
+  - A origem do evento atual não se atualiza sozinha: vale o momento da consulta. A lista de ocorrências é por evento e traz o período inteiro, sem escolha de datas
 - **Critério de promoção:** CI verde em Windows e Linux com os testes do terminal e aceite do marco M5.
 - **Próximo passo:** Rodar o CI verde em Windows e Linux e obter o aceite do marco M5.
 
@@ -1866,7 +1885,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INSTALACAO-VINCULO-ENTRADA
 
 - **Título:** Vínculo de equipamento com a entrada da mesa na CLI e no terminal
-- **Nível/andamento:** simulado / proximo
+- **Nível/andamento:** ci / proximo
 - **Depende de:** CADASTRO-INSTALACAO-JSON, GESTAO-CADASTROS-CLI, MESA-PATCH-CADASTRO, INTERFACE-TUI
 - **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: fazer os vínculos por voz exige a operação, que não existe em nenhuma interface.
 - **Especificação:** [docs/especificacoes/dominio/instalacao/vinculo-entrada.md](../especificacoes/dominio/instalacao/vinculo-entrada.md), [docs/especificacoes/aplicacao/cadastro-instalacao.md](../especificacoes/aplicacao/cadastro-instalacao.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
@@ -1876,14 +1895,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Evidências:**
   - 2026-12-23 — teste_local: CLI em processos separados sobre documento temporário: definir, consultar, remover, recusas sem alteração (inclusive sem operador local e com revisão vencida), quatro situações com patch mais sem_patch e documento anterior preservado (`test/interfaces/cli-vinculo-entrada-e2e.test.js`)
   - 2026-12-23 — teste_local: V2 em simulação: vista Entrada na mesa em ink-testing-library (mesmos IDs e parâmetros da CLI, entrada ocupada, conflito e porta recusada preservando o formulário, vínculo em uso, remoção sem confirmação, escolha da mesa) e fronteira real sobre JSON temporário vista pela CLI; Windows, Node 24 (`test/interfaces/tui.test.js`)
+  - 2026-12-23 — ci: CI em Windows e Linux (suíte completa, job Node) na execução 51420306904: testes de domínio, adapter JSON e e2e da CLI do vínculo de entrada ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904](https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904)) · revisão `0ab8ab8a87304e0e81c5fc52cc8739dd642d358a`
 - **Limitações:**
   - V1 também altera src/dominio/instalacao/cadastro-instalacao.js, src/aplicacao/cadastro-instalacao.js, src/integracoes/acesso-mesa-json.js, src/aplicacao/catalogo-gestao-cadastros.js, que seguem registrados em CADASTRO-INSTALACAO-JSON e GESTAO-CADASTROS-CLI; a rastreabilidade desta entrega só pode citar o módulo novo
   - Operações expostas na CLI e no terminal; voz pendente. A vista do terminal só foi observada em quadros simulados
   - O canal informado pela medusa não é representado: falta definir como o canal da medusa chega à entrada física da mesa
   - Uma versão anterior da aplicação recusa item com entradaFisica e sem canais
   - V2 altera src/interfaces/tui/equipamentos.js, componentes.js, desfechos.js e navegacao.js e test/interfaces/tui.test.js, que seguem registrados em INTERFACE-TUI (rastreabilidade TUI-ENTRADA-NA-MESA)
-- **Critério de promoção:** Executar no CI em Windows e Linux os testes de domínio, do adapter JSON e o e2e da CLI do vínculo.
-- **Próximo passo:** Promover a V2 no CI em Windows e Linux e conferir a vista em terminal real. A exposição ao harness segue VOZ-CADASTROS, com as pendências daquela entrega; a representação do canal da medusa depende de contrato.
+- **Critério de promoção:** Conferir a vista Entrada na mesa em terminal real, fora da simulação; a voz e o canal da medusa ficam fora deste nível
+- **Próximo passo:** Conferir a vista em terminal real. A exposição ao harness segue VOZ-CADASTROS, com as pendências daquela entrega; a representação do canal da medusa depende de contrato.
 
 ### INSTALADOR
 
@@ -2019,7 +2039,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INFRA-EAP-DOCS
 
 - **Título:** EAP de implementação por documento
-- **Nível/andamento:** simulado / proximo
+- **Nível/andamento:** ci / proximo
 - **Depende de:** INFRA-ESTADO
 - **Especificação:** [docs/estado/README.md](README.md), [docs/especificacoes/verificacao-documental.md](../especificacoes/verificacao-documental.md)
 - **Código:** [scripts/eap-documentacao.js](../../scripts/eap-documentacao.js)
@@ -2028,8 +2048,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Evidências:**
   - 2026-12-09 — teste_local: Geração e conferência da EAP por pasta com entrega compartilhada, descartada, documentos sem vínculo, CRLF e preservação do texto manual (`test/scripts/estado.test.js`)
   - 2026-12-16 — teste_local: S3 conferiu percentuais por entrega, critérios com ID igual em entregas diferentes, documento sem entrega e regeneração idêntica. (`test/scripts/estado.test.js`)
-- **Critério de promoção:** CI verde em Windows e Linux com os testes da EAP e estado:check
-- **Próximo passo:** Registrar a execução de CI da branch com a conferência da EAP
+  - 2026-12-23 — ci: CI em Windows e Linux (job de testes, lint, documentação e estado) na execução 51420306904: testes da EAP em test/scripts/estado.test.js e estado:check ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904](https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904)) · revisão `0ab8ab8a87304e0e81c5fc52cc8739dd642d358a`
+- **Critério de promoção:** Próximo nível (liberado): andamento concluido, revisão de aderência registrada e dispensa_validacao_real justificada, pois a entrega não depende de equipamento nem de serviço externo
+- **Próximo passo:** Registrar a revisão de aderência e a dispensa de validação real para liberar a entrega
 
 ### INFRA-ESTADO
 
