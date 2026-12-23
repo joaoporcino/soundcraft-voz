@@ -2,7 +2,7 @@
 nome: "Entregas"
 resumo: "Todas as entregas com nível, evidências, limitações e próximos passos, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-22"
+ultima_alteracao: "2026-12-23"
 links_referencia: ["estado.json","README.md","../plano-de-execucao.md"]
 ---
 
@@ -92,7 +92,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
-| [CAPTURA-AUDIO](#captura-audio) | Captura de áudio | proposto | proximo |
+| [CAPTURA-AUDIO](#captura-audio) | Captura de áudio | simulado | proximo |
 | [PILOTO-AVALIACAO-ENSAIO](#piloto-avaliacao-ensaio) | Avaliação de voz no ensaio | proposto | proximo |
 | [PILOTO-CAPTURA-MULTICANAL-SIMULADA](#piloto-captura-multicanal-simulada) | Captura multicanal simulada e origem do pedido de voz | ci | concluido |
 | [PILOTO-CAPTURA-PEDAL](#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | pausado |
@@ -1037,9 +1037,19 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### CAPTURA-AUDIO
 
 - **Título:** Captura de áudio
-- **Nível/andamento:** proposto / proximo
+- **Nível/andamento:** simulado / proximo
+- **Trabalho fora do marco:** Pedido explícito de 23/12/2026 para avançar offline a captura de áudio do M4.
 - **Especificação:** [docs/especificacoes/integracoes/capturador-audio.md](../especificacoes/integracoes/capturador-audio.md), [docs/especificacoes/dominio/voz/entrada-audio.md](../especificacoes/dominio/voz/entrada-audio.md), [docs/especificacoes/dominio/voz/canal-captura.md](../especificacoes/dominio/voz/canal-captura.md)
-- **Próximo passo:** Detalhar o contrato de dispositivo, canais e encerramento
+- **Código:** [src/integracoes/captura-porta.js](../../src/integracoes/captura-porta.js)
+- **Testes:** [test/integracoes/captura-porta.test.js](../../test/integracoes/captura-porta.test.js)
+- **Critérios rastreados:** [CAPTURA-PORTA-RECUSAS](../especificacoes/integracoes/capturador-audio.md#porta-comum-de-captura), [CAPTURA-PORTA-ENTREGA](../especificacoes/integracoes/capturador-audio.md#porta-comum-de-captura), [CAPTURA-PORTA-ENCERRAMENTO](../especificacoes/integracoes/capturador-audio.md#porta-comum-de-captura)
+- **Evidências:**
+  - 2026-12-23 — teste_local: Com fonte de áudio simulada em memória, passaram 12 cenários da porta comum: recusas sem abertura, separação de duas vias, interrupção por perda, salto, bloco incompleto e falha, cancelamento e liberação única sem ouvinte remanescente. (`test/integracoes/captura-porta.test.js`)
+- **Limitações:**
+  - A porta comum foi exercitada somente com fonte simulada. Não há backend de dispositivo para captura contínua e o piloto segue com o trecho delimitado e a captura simulada próprios.
+  - Detector de voz, política de buffer, relógio, prazos de abertura e fechamento e identidade persistente do dispositivo não definidos.
+- **Critério de promoção:** Executar os cenários da porta no CI em Windows e Linux. Para o nível físico, ligar um backend real e observar isolamento por via, encerramento e desconexão no equipamento autorizado.
+- **Próximo passo:** Implementar o backend de captura contínua sobre o sounddevice, reusando a descoberta e a seleção de canais de scripts/diagnostico-usb.py, e testá-lo offline com processo injetado.
 
 ### PILOTO-AVALIACAO-ENSAIO
 
