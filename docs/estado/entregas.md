@@ -38,7 +38,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [SOUNDCRAFT-OBSERVACOES](#soundcraft-observacoes) | Observação de mute e fader recebidos com geração de conexão | fisico | proximo |
 | [SOUNDCRAFT-PAN](#soundcraft-pan) | Pan de canal e de envio AUX | proposto | pausado |
 | [SOUNDCRAFT-PONTOS-ENVIO](#soundcraft-pontos-envio) | Pré/pós-fader e pré/pós-processamento de envio AUX | ci | pausado |
-| [SOUNDCRAFT-PROCESSAMENTOS](#soundcraft-processamentos) | EQ, filtros, gate e compressor | proposto | pausado |
+| [SOUNDCRAFT-PROCESSAMENTOS](#soundcraft-processamentos) | EQ, filtros, gate e compressor | simulado | pausado |
 | [SOUNDCRAFT-TOPOLOGIA](#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | ci | pausado |
 
 ### Área acesso
@@ -553,11 +553,19 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### SOUNDCRAFT-PROCESSAMENTOS
 
 - **Título:** EQ, filtros, gate e compressor
-- **Nível/andamento:** proposto / pausado
+- **Nível/andamento:** simulado / pausado
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/dominio/mesa/processamentos/equalizador.md](../especificacoes/dominio/mesa/processamentos/equalizador.md), [docs/especificacoes/dominio/mesa/processamentos/gate.md](../especificacoes/dominio/mesa/processamentos/gate.md), [docs/especificacoes/dominio/mesa/processamentos/compressor.md](../especificacoes/dominio/mesa/processamentos/compressor.md)
+- **Código:** [src/integracoes/adapters/soundcraft-ui-processamentos.js](../../src/integracoes/adapters/soundcraft-ui-processamentos.js)
+- **Testes:** [test/integracoes/adapters/soundcraft-ui-processamentos.test.js](../../test/integracoes/adapters/soundcraft-ui-processamentos.test.js)
+- **Critérios rastreados:** [CONVERSAO-EQ-FILTROS](../especificacoes/integracoes/adapters/soundcraft-ui.md#equalizador-param%C3%A9trico-e-filtros), [RECUSA-CONVERSAO](../especificacoes/integracoes/adapters/soundcraft-ui.md#convers%C3%A3o-para-valor-normalizado)
+- **Evidências:**
+  - **PROCESSAMENTOS-CONVERSAO-LOCAL** · 2026-12-23 — teste_local: node --test da conversão pura de EQ paramétrico, HPF e LPF: extremos, recusas e valores padrão da fixture de estado. Sem mesa física e sem emissão de comando.
 - **Limitações:**
-  - O fork tem fachada de EQ paramétrico; gate e compressor sem fachada tipada identificada
-- **Próximo passo:** Especificar parâmetros, faixas e unidades por variante antes de implementar
+  - Conversão somente para EQ paramétrico, HPF e LPF dos canais, documentada pelo fork empacotado; não conferida no firmware de uma mesa física
+  - Gate, compressor, de-esser, DigiTech, GEQ, AFS e filtros das saídas sem mapeamento normalizado confirmado
+  - Sem leitura tipada, escrita na mesa nem operação no catálogo
+- **Critério de promoção:** Aprovar a suíte no CI em Windows e Linux para subir a ci; para fisico, conferir em mesa autorizada os valores exibidos para frequência, Q, ganho e inclinação convertidos, com restauração observada
+- **Próximo passo:** Obter fonte ou medição autorizada das curvas de gate e compressor antes de especificar sua conversão e qualquer operação de escrita
 
 ### SOUNDCRAFT-TOPOLOGIA
 
