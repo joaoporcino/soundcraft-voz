@@ -9,7 +9,8 @@ export const ROTULOS = {
   mesa: "Mesa", endereco: "Endereço", adapter: "Adapter", revisao: "Revisão", codigo: "Código",
   evento: "Evento", encarnacao: "Encarnação", pessoa: "Pessoa (identificador)", papel: "Papel (identificador)",
   equipamento: "Equipamento (identificador)", canal: "Canal", "retorno-digital": "Retorno digital",
-  permissao: "Permissão", saida: "Saída",
+  permissao: "Permissão", saida: "Saída", cor: "Cor", conexao: "Conexão", modelo: "Modelo",
+  fabricante: "Fabricante",
 };
 
 const INDISPONIVEIS = "AINDA NÃO DISPONÍVEL";

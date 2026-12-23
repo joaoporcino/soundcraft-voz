@@ -20,11 +20,11 @@ function preparar(t) {
     id: "mesa", tipo: "mesa", nome: "Mesa", portas: [{ codigo: "aux", nome: "AUX", funcaoAudio: "saida" }],
   });
   banco.eventos.criarEvento({
-    id: "ensaio",
+    id: "ensaio", nome: "Evento ensaio",
     participantes: [{ id: "ensaio-dirigente", evento: "ensaio", pessoa: "dirigente", papeis: ["dirigente"] }],
     usosEquipamento: [{ id: "uso", evento: "ensaio", equipamento: "mesa" }],
   });
-  banco.eventos.criarEvento({ id: "outro" });
+  banco.eventos.criarEvento({ id: "outro", nome: "Evento outro" });
   return { banco, arquivo };
 }
 
