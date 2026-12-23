@@ -67,9 +67,9 @@ export function criarCatalogoOperacoesMesa() {
   return [
     operacao(MUTE_CONTRIBUICOES, ['mesa', 'mute'], 'Silencia ou reativa um canal nas mixagens selecionadas.',
       [MESA, CANAL, SAIDAS, MUTE], exposicaoMesa(MUTE_CONTRIBUICOES)),
-    operacao(AJUSTAR_NIVEL, ['mesa', 'ajustar-nivel'], 'Aumenta, diminui ou define o nível de um canal num AUX ou na master.',
+    operacao(AJUSTAR_NIVEL, ['mesa', 'ajustar-nivel'], 'Aumenta, diminui ou define o nível de um canal num destino permitido.',
       [MESA, DESTINO, CANAL, VARIACAO, VALOR], exposicaoMesa(AJUSTAR_NIVEL, REFERENCIAS), ajusteNivelValido),
-    operacao(DEFINIR_MUTE, ['mesa', 'definir-mute'], 'Silencia ou libera um canal num AUX ou na master.',
+    operacao(DEFINIR_MUTE, ['mesa', 'definir-mute'], 'Silencia ou libera um canal num destino permitido.',
       [MESA, DESTINO, CANAL, MUTE], exposicaoMesa(DEFINIR_MUTE, REFERENCIAS)),
     operacao(DESFAZER_AJUSTE, ['mesa', 'desfazer'], 'Desfaz o último ajuste genérico observado do operador.',
       [], exposicaoMesa(DESFAZER_AJUSTE)),

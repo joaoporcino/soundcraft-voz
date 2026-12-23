@@ -106,13 +106,11 @@ test("o laço monta o plano em IDs opacos, com a mesa preenchida localmente e um
     { posicao: 2, operacao_id: "definir_mute", parametros: { destino: "d1", canal: "c2", mute: true } },
   ]);
   // Nada local sai: mesa, IDs cadastrados, master não concedida, papel, evento e revisões.
-  // A palavra "master" só aparece na descrição genérica da operação, nunca como destino.
-  for (const { state, questions } of corpos) {
-    const texto = JSON.stringify({ state, questions });
-    for (const local of [MESA, "aux-", "ch-", "principal", "musico-bia", contexto.revisoes.acl]) {
+  for (const corpo of corpos) {
+    const texto = JSON.stringify(corpo);
+    for (const local of [MESA, "aux-", "ch-", "principal", "master", "musico-bia", contexto.revisoes.acl]) {
       assert.equal(texto.includes(local), false, local);
     }
-    assert.equal(JSON.stringify([state, questions.destino ?? null]).includes("master"), false);
   }
 
   assert.equal(usos.length, 5);

@@ -10368,8 +10368,7 @@
         "A E1 recebe o limite de ações e a regra entre parâmetros por injeção (PU-30); só o texto compõe o laço, com duas ações e sem regra,; o texto segue no adapter específico do nível absoluto",
         "A projeção não filtra canal em uso (PU-31), capacidade da mesa nem sessão; nenhum executável a compõe e não há envio ao provedor",
         "A porta pela ACL e o adapter genérico não são compostos por nenhum executável e só rodaram com transporte falso; revalidação, autorização de envio e gravação do registro de uso são injetadas e a composição é da E5",
-        "O passo sem quantidade (PU-28) e a confiança mínima (PU-30) são parâmetros do adapter sem valor padrão; prazo por rodada, limite de bytes e máximo de ações são injetados",
-        "A descrição de catálogo de ajustar_nivel e definir_mute cita a master e sai no corpo mesmo para quem não a tem concedida"
+        "O passo sem quantidade (PU-28) e a confiança mínima (PU-30) são parâmetros do adapter sem valor padrão; prazo por rodada, limite de bytes e máximo de ações são injetados"
       ],
       "rastreabilidade": [
         {
