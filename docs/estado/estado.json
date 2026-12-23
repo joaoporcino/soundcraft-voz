@@ -2808,7 +2808,8 @@
         "test/integracoes/interface-harness-e2e.test.js",
         "test/interfaces/cli-catalogo.test.js",
         "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
-        "test/interfaces/cli-mesa-acl-e2e.test.js"
+        "test/interfaces/cli-mesa-acl-e2e.test.js",
+        "test/harness/schema-catalogo-comum.test.js"
       ],
       "rastreabilidade": [
         {
@@ -2821,6 +2822,23 @@
             {
               "arquivo": "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
               "cenario": "retorno tipado e por texto despacham o mesmo ID e parâmetros pelo registro de produção"
+            }
+          ]
+        },
+        {
+          "id": "EXPOSICAO-HARNESS-DO-MUTE",
+          "secao": "docs/especificacoes/interfaces/indice.md#critério-de-aceite-da-integração-com-o-catálogo",
+          "codigo": [
+            "src/aplicacao/catalogo-operacoes-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-acl-e2e.test.js",
+              "cenario": "CLI e fachada do harness usam o mesmo mute por saídas e conservam os demais destinos"
+            },
+            {
+              "arquivo": "test/harness/schema-catalogo-comum.test.js",
+              "cenario": "projeção do harness deriva os parâmetros do catálogo comum sem registro paralelo"
             }
           ]
         }
@@ -4280,7 +4298,8 @@
         "src/integracoes/adapters/jev-retorno-texto.js"
       ],
       "testes": [
-        "test/interfaces/cli-retorno-texto-acl-e2e.test.js"
+        "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
+        "test/harness/schema-catalogo-comum.test.js"
       ],
       "rastreabilidade": [
         {
@@ -4299,6 +4318,19 @@
             {
               "arquivo": "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
               "cenario": "loop revalida a ACL antes da segunda escrita e conserva o primeiro efeito"
+            }
+          ]
+        },
+        {
+          "id": "CONTRATO-DE-NIVEL-DERIVADO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#fonte-dos-schemas-de-parâmetros",
+          "codigo": [
+            "src/harness/retorno-texto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/schema-catalogo-comum.test.js",
+              "cenario": "retorno por texto usa o contrato de nível do catálogo do piloto e recusa operação fora dele"
             }
           ]
         }
