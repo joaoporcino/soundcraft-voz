@@ -492,7 +492,7 @@ A voz não tem canal de saída: não há fala sintetizada nem aviso no retorno. 
 | `recusado` | Nenhum na ação recusada. | Código do domínio, como `negado`, `nome_duplicado` ou `entrada_ocupada`. |
 | `parcial` | Ações anteriores mantidas. | Desfecho de cada posição. |
 
-Os eventos vão para o [registro local](aplicacao/piloto-voz-retorno.md#registro-local), consultado por `registro consultar`, com a política de texto e de acesso já vigente. Uma vista de pedidos de voz no terminal entra depois, pela mesma consulta. Quem falou no palco não recebe resposta: o operador confere na tela. Para completar um pedido, a pessoa repete a frase inteira, ou o operador faz o cadastro no terminal. Quando o registro não está disponível, o cadastro por voz é recusado antes da gravação, porque o resultado ficaria invisível.
+No histórico, `incompleto` e `ambiguo` são gravados como `duvida` com o motivo, e `parcial` aparece nas ações do pedido, conforme os [desfechos do cadastro por voz](dominio/analise/registro-operacional.md#desfechos-do-cadastro-por-voz). Os eventos vão para o [registro local](aplicacao/piloto-voz-retorno.md#registro-local), consultado por `registro consultar`, com a política de texto e de acesso já vigente. Uma vista de pedidos de voz no terminal entra depois, pela mesma consulta. Quem falou no palco não recebe resposta: o operador confere na tela. Para completar um pedido, a pessoa repete a frase inteira, ou o operador faz o cadastro no terminal. Quando o registro não está disponível, o cadastro por voz é recusado antes da gravação, porque o resultado ficaria invisível.
 
 ### Critérios de aceite dos cadastros por voz
 

@@ -28,3 +28,10 @@ test("o ambiente escolhe o armazenamento somente pela composição", async () =>
     await rm(pasta, { recursive: true, force: true });
   }
 });
+
+test("o terminal leva o registro ao despacho somente quando o ambiente o habilita", () => {
+  const sem = criarComposicaoTerminal({ ambiente: {} });
+  assert.equal("registro" in sem.contexto, false);
+  const com = criarComposicaoTerminal({ ambiente: { SOUNDCRAFT_REGISTRO: join(tmpdir(), "nao-criado.jsonl") } });
+  assert.equal(typeof com.contexto.registro.registrarTrocas, "function");
+});

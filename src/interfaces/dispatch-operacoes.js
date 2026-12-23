@@ -86,6 +86,15 @@ function confirmarPedido(marca, contexto) {
   }
 }
 
+/** Falha ao gravar a troca de evento é publicada, sem negar o pedido; a pendência fica para o próximo. */
+async function registrarTrocas(contexto) {
+  try {
+    await contexto?.registro?.registrarTrocas?.();
+  } catch {
+    contexto.stderr?.write("Falha ao registrar a troca de evento.\n");
+  }
+}
+
 export function criarFachadaOperacoes(registros) {
   const catalogo = new Map();
   for (const registro of registros) {
@@ -110,6 +119,7 @@ export function criarFachadaOperacoes(registros) {
         const erros = errosDeParametros(registro.parametros, objeto(pedido.parametros, "parâmetros"));
         if (erros.length) return { estado: "invalido", erros };
       }
+      await registrarTrocas(contexto);
       const marca = iniciarPedido(contexto);
       const execucao = marca ? { ...contexto, pedidoEm: marca.instante } : contexto;
       const despachante = new DespachanteOperacoes([{
@@ -119,6 +129,7 @@ export function criarFachadaOperacoes(registros) {
       }]);
       const resposta = await despachante.despachar(pedido);
       if (resposta.estado === "executado" && aceito(resposta.resultado)) confirmarPedido(marca, contexto);
+      await registrarTrocas(contexto);
       return resposta;
     },
   });
