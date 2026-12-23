@@ -2,7 +2,7 @@
 nome: "Avaliações de voz e interpretação"
 resumo: "Conjunto inicial de cenários para orientar futuras avaliações. Os exemplos são especificações de comportamento, não testes já executados nem evidência de suporte da mesa ou de uma LLM."
 status: "nao_avaliado"
-ultima_alteracao: "2026-12-19"
+ultima_alteracao: "2026-12-22"
 links_referencia: ["historico/sistema-anterior/especificacoes/poc-jev.md"]
 ---
 # Avaliações de voz e interpretação
@@ -145,6 +145,37 @@ Para conferir os três arquivos em conjunto, execute o [validador offline](espec
 node scripts/validar-leitura-m1.js "$rodada/leitura-inicial.json" "$rodada/leitura-indisponivel.json" "$rodada/leitura-restabelecida.json"
 ```
 
+### Ensaio antes da visita
+
+Na véspera, na mesma revisão que irá à mesa, execute o [ensaio offline](especificacoes/aplicacao/piloto-voz-retorno.md#ensaio-offline-da-visita-de-leitura-e-comissionamento) nos dois modos de eco, com o canal e o AUX combinados. O roteiro só usa o simulador local e confere a leitura, a verificação de eco e o T5 que serão repetidos na mesa.
+
+```powershell
+$ensaio = 'logs/m1-ensaio-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
+node scripts/ensaiar-visita-m1.js --saida "$ensaio-eco" --canal 20 --aux 10
+node scripts/ensaiar-visita-m1.js --saida "$ensaio-sem-eco" --canal 20 --aux 10 --sem-eco
+```
+
+Os dois comandos devem terminar com `roteiro_conferido`. Sem eco, o relatório registra `restauracao_manual_necessaria`: esse é o comportamento esperado do T5 quando a mesa não repassa a escrita ao emissor. O ensaio não substitui a autorização nem produz evidência física.
+
+### Eco ao emissor e T5
+
+Antes do T5, confirme o eco ao emissor no mesmo canal e AUX, com autorização para uma escrita de 0,01 e a restauração do valor inicial. Os índices do caminho começam em zero: canal 20 e AUX 10 correspondem a `i.19.aux.9.value`.
+
+```powershell
+node scripts/capturar-mesa-ui.js --endereco $mesaAlvo --duracao-s 10 --escrever 'SETD^i.19.aux.9.value^0.01' --autorizado --saida "$rodada/verificacao-eco.jsonl"
+```
+
+Confira `ecoAoEmissor`, `repasseAoObservador` e `restauracaoObservada` no resumo. Se a restauração não for observada, o comando indica o valor a restaurar e termina com código 2. Restaure pelo aplicativo da mesa e confirme por outra conexão antes de continuar. O arquivo JSONL contém o estado completo da mesa, com nomes substituídos. Mantenha-o fora do Git.
+
+Com `ecoAoEmissor: true`, execute o T5 pela conexão cadastrada. Use a revisão informada por `instalacao conexao consultar` e o firmware da tela About.
+
+```powershell
+npm run soundcraft -- instalacao conexao consultar --mesa ID_DA_MESA --json
+npm run soundcraft -- retorno comissionar-envio --mesa ID_DA_MESA --revisao-conexao REVISAO --canal 20 --aux 10 --firmware $firmwareAlvo --autorizar-teste true --json > "$rodada/t5-comissionamento.json"
+```
+
+`comprovado` com código 0 encerra o T5. `inconclusivo` ou `recuperacao: "verificar_e_restaurar_manualmente"` exige conferir o envio por outra conexão e restaurar 0 manualmente, sem repetir o comando. Com `ecoAoEmissor: false`, não execute o T5 nem a prova de voz: pelo contrato atual eles terminam inconclusivos com o envio em 0,01. Registre a medição e aguarde a decisão da PU-27.
+
 ### Captura T2
 
 Com o ambiente Python local e o diretório Parakeet já instalados, liste as entradas ASIO. Execute um diagnóstico para cada associação física confirmada pelo operador. Os exemplos 19 → 29 e 20 → 30 correspondem às vias ASIO já observadas. Use a mesma pasta `$rodada` para guardar as evidências.
@@ -163,6 +194,18 @@ node scripts/diagnostico-t2.js @captura --entrada-mesa 20 --canal 30 --salvar "$
 Fale apenas no microfone da entrada selecionada, ao aparecer `Captura aberta`. O padrão é 5 s a 48 kHz. Confira `origem_observada`, número de quadros, `estado` e `etapas_ms`. A relação para T2 combina a entrada física conferida pelo operador e a via observada no relatório. Carga do modelo, captura até entrega e transcrição são medições distintas. Para usar runtimes separados, forneça `--python-captura` ao T2 e use esse interpretador também em `--listar`.
 
 No Windows, o ambiente de captura usa o pacote `sounddevice` instalado por wheel com suporte a ASIO e NumPy para o diagnóstico anterior. Consulte a [instalação do sounddevice](https://python-sounddevice.readthedocs.io/en/0.5.6/installation.html#asio-support) e o [contrato de captura](especificacoes/integracoes/capturador-audio.md#diagnóstico-t2-até-a-transcrição).
+
+### Prova de voz supervisionada
+
+Depois do T2 nas vias do piloto e do T5 comprovado, a [prova de voz](especificacoes/aplicacao/piloto-voz-retorno.md#comissionamento-de-voz-de-um-envio) exige a configuração do piloto com a pessoa, o microfone, a via USB e o AUX (PU-21) e a autorização do Jev para esta execução (PU-04). A credencial do Jev fica na variável `TYPESAFE_API_KEY` da sessão do terminal, fora do repositório, dos logs e do chat. Use o mesmo alvo do T5 e diga uma frase de aumento da própria fonte.
+
+```powershell
+$env:SOUNDCRAFT_PYTHON = $pythonAudio
+$env:SOUNDCRAFT_PARAKEET_MODELO = $modeloAudio
+npm run soundcraft -- retorno comissionar-voz --config CAMINHO_DA_CONFIGURACAO --pessoa ID_DA_PESSOA --dispositivo $entradaUsb --api ASIO --duracao-ms 5000 --mesa ID_DA_MESA --revisao-conexao REVISAO --canal 20 --aux 10 --firmware $firmwareAlvo --autorizar-local true --autorizar-jev true --autorizar-teste true --json > "$rodada/prova-voz.json"
+```
+
+Código 0 indica a prova comprovada, com ajuste de 0 para 1 ponto e restauração observados por outra conexão. Silêncio, dúvida, outra intenção ou outro alvo encerram sem conectar o controlador. Um resultado inconclusivo segue a mesma conduta do T5: conferir por outra conexão e restaurar manualmente, sem repetir o comando.
 
 ## T8 — Reconhecimento e tempo até o efeito no retorno
 
