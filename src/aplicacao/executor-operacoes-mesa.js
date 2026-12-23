@@ -10,6 +10,7 @@ export const DEFINIR_MUTE = 'definir_mute';
 export const DESFAZER_AJUSTE = 'desfazer_ajuste';
 /** Escala provisória das operações genéricas, de 0 a 100 (PU-12). A porta de mesa converte. */
 export const UNIDADE_PONTOS = 'pontos';
+export const OPERACOES_GENERICAS = Object.freeze([AJUSTAR_NIVEL, DEFINIR_MUTE, DESFAZER_AJUSTE]);
 
 export const OPERACOES_MESA = Object.freeze({
   mute_envio_mesa: Object.freeze({ tipo: 'mute', envio: true }),
@@ -45,6 +46,23 @@ function permissaoDoDestino(tipo, envio) {
   return `${tipo}_${envio ? 'envio' : 'canal'}_mesa`;
 }
 
+/** Alvo da ACL: o envio é por saída; o canal, que inclui a principal, não. */
+function alvoDaPermissao(alvo, envio) {
+  return envio ? alvo : { mesa: alvo.mesa, canal: alvo.canal };
+}
+
+/**
+ * Concessões que habilitam uma operação genérica sobre o par. Basta uma delas: `desfazer_ajuste` segue
+ * a ação desfeita, reavaliada na execução.
+ */
+export function concessoesDaOperacaoGenerica(operacao, { mesa, canal, saida }) {
+  const tipos = { [AJUSTAR_NIVEL]: ['nivel'], [DEFINIR_MUTE]: ['mute'], [DESFAZER_AJUSTE]: ['nivel', 'mute'] };
+  const envio = saida !== SAIDA_CANAL;
+  return (Object.hasOwn(tipos, operacao) ? tipos[operacao] : []).map((tipo) => ({
+    operacao: permissaoDoDestino(tipo, envio), alvo: alvoDaPermissao({ mesa, canal, saida }, envio),
+  }));
+}
+
 async function executarDestino({
   operacao, ator, alvo, tipo, envio, mute, nivel, sinal, acesso, mesa, historico, revisaoEsperada, aoObservar, aoAplicar,
 }) {
@@ -52,7 +70,7 @@ async function executarDestino({
     permite: ({ ator: quem, alvo: destino }) => acesso.permite({
       ator: quem,
       operacao,
-      alvo: envio ? destino : { mesa: destino.mesa, canal: destino.canal },
+      alvo: alvoDaPermissao(destino, envio),
     }),
   };
   let recusaEscopo = null;
@@ -151,7 +169,7 @@ async function executarGenerica(operacao, parametros, dependencias) {
 export async function executarOperacaoMesa({ operacao, ator, parametros, sinal, acesso, mesa, historico } = {}) {
   if (parametros === null || typeof parametros !== 'object' || Array.isArray(parametros)) return { estado: 'invalido' };
   const dependencias = { ator, sinal, acesso, mesa, historico };
-  if ([AJUSTAR_NIVEL, DEFINIR_MUTE, DESFAZER_AJUSTE].includes(operacao)) {
+  if (OPERACOES_GENERICAS.includes(operacao)) {
     return executarGenerica(operacao, parametros, dependencias);
   }
   function executarMuteDestino(alvo, mute) {

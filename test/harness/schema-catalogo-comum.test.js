@@ -226,9 +226,9 @@ test("retorno por texto usa o contrato de nível do catálogo do piloto e recusa
     fontes: [{ rotulo: "Violão", canal: 4 }], revisao: "r-1", operacoes, texto: "violão em 55",
     consentimentoId: "consent-1",
   });
-  const acao = { operacao_id: "nivel_envio", fonte: "fonte_1", nivel: 55 };
+  const acao = { operacao_id: "nivel_envio", parametros: { fonte: "fonte_1", nivel: 55 } };
   assert.deepEqual(validarPropostaRetornoTexto(dados, [acao]),
     [{ operacao: "nivel_envio", parametros: { fonte: 4, nivel: 55 } }]);
   assert.equal(validarPropostaRetornoTexto(dados, [{ ...acao, operacao_id: MUTE }]), null);
-  assert.equal(validarPropostaRetornoTexto(dados, [{ ...acao, nivel: 101 }]), null);
+  assert.equal(validarPropostaRetornoTexto(dados, [{ ...acao, parametros: { fonte: "fonte_1", nivel: 101 } }]), null);
 });

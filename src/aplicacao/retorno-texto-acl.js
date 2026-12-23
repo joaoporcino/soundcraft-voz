@@ -84,7 +84,7 @@ export async function executarRetornoTextoAcl({ arquivoSessao, texto, prazoMs, a
     const estados = { recusado: "contexto_obsoleto", falha: "falha_provedor" };
     return { estado: estados[interpretado.estado] ?? interpretado.estado };
   }
-  const acoes = interpretado.acoes ?? [{ operacao_id: NIVEL_ENVIO, fonte: interpretado.fonte, nivel: interpretado.nivel }];
+  const acoes = interpretado.acoes ?? [{ operacao_id: NIVEL_ENVIO, parametros: interpretado.parametros }];
   const planos = validarPropostaRetornoTexto(dados, acoes);
   if (!planos) return { estado: "interpretacao_invalida" };
   const sessao = criarSessaoAutorizadaNivelEnvio({ base, lerSessao, prazoMs });
