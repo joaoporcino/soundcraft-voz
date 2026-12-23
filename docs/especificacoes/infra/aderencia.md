@@ -3,12 +3,12 @@ nome: "Verificação de aderência por mudança"
 resumo: "Relaciona critérios de aceite, código e cenários de teste e permite revisão consultiva com Jev em loopback."
 status: "em_construcao"
 ultima_alteracao: "2026-12-23"
-links_referencia: ["../../estado/README.md", "../interfaces/indice.md", "../integracoes/adapters/jev.md"]
+links_referencia: ["../../arquitetura.md", "../../estado/README.md", "../interfaces/indice.md", "../integracoes/adapters/jev.md"]
 ---
 
 ## Situação atual
 
-- Entregas: INFRA-ADERENCIA, INFRA-CI, INFRA-ESTADO, INFRA-FRONTEIRAS
+- Entregas: INFRA-ADERENCIA, INFRA-CI, INFRA-ESTADO, INFRA-FRONTEIRAS, ORGANIZACAO-APLICACAO
 
 # Verificação de aderência por mudança
 
@@ -51,6 +51,45 @@ O relatório de aderência compara os caminhos de `NAO_CLASSIFICADOS` e os pares
 O inventário começa pela captura USB. O adapter inicia o interpretador Python selecionado por `pythonCaptura`, executa `scripts/diagnostico-usb.py` como primeiro argumento e transmite os demais parâmetros como argumentos separados, sem shell. A verificação estrutural confere os caminhos do adapter e do script no repositório. Um processo simulado verifica o interpretador e os argumentos efetivamente usados pelo adapter. Caminho indisponível gera falha de captura e encerra a tentativa.
 
 No ajuste de fader simulado, o caso de uso autoriza antes de observar a mesa e reautoriza antes de aplicar a intenção. Isso protege também chamadores diretos. No teste supervisionado de voz, a composição liga as portas concretas. O caso de uso coordena os consentimentos, o vínculo, a carga do transcritor, a captura, a escolha e o ajuste simulado. A pré-carga indisponível encerra a sessão antes de capturar ou consultar o provedor.
+
+## Organização da camada de aplicação
+
+`npm run organizacao:check` aplica as regras da [organização da camada de aplicação](../../arquitetura.md#organização-da-camada-de-aplicação). Roda dentro de `npm run arquitetura:check` e de `npm run qualidade`, também no CI. Os módulos, o grafo entre eles, o limite de profundidade e as listas de soltos e de casos sem documento ficam num único arquivo, [modulos-aplicacao.cjs](../../../scripts/modulos-aplicacao.cjs). Código 0 indica sem violações, 1 indica violação e 2 indica erro de uso ou operação.
+
+### Grafo de módulos e escrita indireta
+
+O dependency-cruiser, com [.dependency-cruiser.cjs](../../../.dependency-cruiser.cjs), analisa imports, reexportações e imports dinâmicos de `src/` e recusa:
+
+- ciclo entre arquivos;
+- dependência entre módulos fora do grafo declarado;
+- import de um arquivo de módulo que não seja o `index.js`, vindo de fora ou de outro módulo, e import do próprio `index.js`;
+- caso de uso importando operações, composição, integrações ou interfaces;
+- composição importada por quem não é composição nem interface;
+- arquivo de `src/aplicacao/` que alcança adapter de escrita na mesa, direta ou indiretamente. A composição que ainda mora na aplicação fica fora da origem.
+
+A regra de ESLint continua responsável pela direção entre camadas.
+
+### Raiz congelada e composição
+
+[verificar-organizacao.cjs](../../../scripts/verificar-organizacao.cjs) aceita em `src/aplicacao/` somente `casos-de-uso/<módulo declarado>/`, `operacoes/` e os arquivos listados em `SOLTOS`. Um arquivo solto novo é erro, inclusive um `composicao-*.js`: composição nova nasce em `src/composicao/`. Item de `SOLTOS` sem arquivo é erro, para que seja retirado.
+
+Em `src/composicao/` e em `src/aplicacao/composicao-*.js`, são erro `export ... from` e a exportação direta de um nome importado ou de um membro dele. Uma função que só repassa a chamada passa pelo script e fica para a revisão.
+
+### Profundidade da cadeia
+
+A cadeia conta os arquivos de caso de uso ligados por import dentro de `casos-de-uso/`. `index.js` e `apoio/` são atravessados sem contar. Mais de 3 é erro. Chamadas por porta injetada não aparecem no grafo e ficam para a revisão. Arquivos ainda soltos passam a contar quando movidos para um módulo.
+
+### Documento por caso de uso
+
+Cada arquivo de caso de uso exige o documento de mesmo caminho relativo em `docs/especificacoes/aplicacao/casos/`, com as seções do [modelo](../aplicacao/casos/MODELO.md) e um link para o código. Documento sem código correspondente é erro. Os casos que ainda não têm documento ficam em `SEM_DOCUMENTO`; um item que já ganhou documento ou deixou de existir precisa sair.
+
+### Linhas de base
+
+`SOLTOS`, `SEM_DOCUMENTO` e [.dependency-cruiser-known-violations.json](../../../.dependency-cruiser-known-violations.json) registram o que existia quando as regras foram ligadas. Os três só diminuem. O script compara com o ancestral comum entre `origin/main` e `HEAD`, lido como texto e nunca executado, e recusa item acrescentado, mesmo quando outro sai. `--base REV` troca o ponto de comparação; sem a referência, o comando falha com código 2. Uma base sem o arquivo correspondente aceita a linha de base inicial.
+
+Violação corrigida que continua registrada é erro. `npm run organizacao:base` a retira, no modo `shrink-only`, que não acrescenta violações.
+
+A linha de base inicial tem as violações transitivas de escrita em quatro arquivos: `catalogo-operacoes-piloto`, `nivel-envio-retorno`, `retorno-texto-acl` e `jev-retorno-experimental`. Todas passam por `composicao-controle-retorno` e saem quando a sessão de controle for injetada nesses módulos. As demais são imports de casos de uso sem `index.js` e os dois imports diretos da composição.
 
 ## Comportamento e integrações
 
