@@ -1,4 +1,7 @@
 import { ehEquipamentoMesa, validarParametrosConexaoMesa } from "../dominio/instalacao/conexao-mesa.js";
+import {
+  camposVinculo, definirVinculo, portaVinculavel, proximaRevisaoVinculos, removerVinculo, situacaoVinculo,
+} from "../dominio/instalacao/vinculo-entrada.js";
 import { normalizarRotasPatch } from "../dominio/mesa/patch-mesa.js";
 import { validarFiltro, validarRegra } from "../dominio/acesso/regras-acl.js";
 import { buscar, catalogoEquipamentos, incrementar } from "./cadastros-json.js";
@@ -38,6 +41,56 @@ function patchAtual(banco, mesa) {
   if (!patch) return { mesa, revisao: 0, rotas: [] };
   if (!Number.isSafeInteger(patch.revisao) || patch.revisao < 1) throw new RangeError("revisao_patch_invalida");
   return { mesa, revisao: patch.revisao, rotas: normalizarRotasPatch(patch.rotas) };
+}
+
+const recusado = (motivo, dados) => ({ estado: "recusado", motivo, ...dados });
+/** Os vínculos pertencem à mesa do documento. */
+const mesaDosVinculos = (banco, documento, mesa) => documento.mesa.id === mesa && mesaAtiva(banco, documento, mesa);
+
+function rotasConfirmadas(banco, mesa) {
+  const { revisao, rotas } = patchAtual(banco, mesa);
+  return revisao === 0 ? null : rotas;
+}
+
+/** Vínculos equipamento e entrada: validação e escrita sob a mesma trava do documento. */
+function criarVinculosJson(ler, alterar) {
+  function escrever({ mesa, revisao }, executar) {
+    return alterar((banco, documento) => {
+      if (!mesaDosVinculos(banco, documento, mesa)) return recusado("mesa_nao_encontrada_ou_inativa");
+      if ((documento.revisaoVinculos ?? 0) !== revisao) return recusado("conflito_revisao");
+      return executar(banco, documento);
+    });
+  }
+  function publicar(documento, fontes) {
+    documento.fontesNoMixer = fontes;
+    documento.revisaoVinculos = proximaRevisaoVinculos(documento.revisaoVinculos);
+    return documento.revisaoVinculos;
+  }
+
+  return {
+    consultar: (mesa) => ler((banco, documento) => {
+      if (!mesaDosVinculos(banco, documento, mesa)) return recusado("mesa_nao_encontrada_ou_inativa");
+      const rotas = rotasConfirmadas(banco, mesa);
+      return { mesa, revisao: documento.revisaoVinculos ?? 0, vinculos: documento.fontesNoMixer
+        .map((item) => ({ ...camposVinculo(item), ...situacaoVinculo(item, rotas) })) };
+    }),
+    definir: (pedido) => escrever(pedido, (banco, documento) => {
+      const equipamento = buscar(documento.equipamentos, pedido.equipamento);
+      if (!equipamento || banco.equipamentosInativos.includes(equipamento.id)) return recusado("equipamento_invalido");
+      if (!portaVinculavel(equipamento, pedido.porta)) return recusado("porta_invalida");
+      const mudanca = definirVinculo(documento.fontesNoMixer, pedido);
+      if (mudanca.recusa) return { estado: "recusado", ...mudanca.recusa };
+      const vinculo = { ...mudanca.vinculo, ...situacaoVinculo(mudanca.vinculo, rotasConfirmadas(banco, pedido.mesa)) };
+      if (mudanca.inalterado) return { estado: "inalterado", revisao: pedido.revisao, vinculo };
+      return { revisao: publicar(documento, mudanca.fontes), vinculo };
+    }),
+    remover: (pedido) => escrever(pedido, (_banco, documento) => {
+      const mudanca = removerVinculo(documento.fontesNoMixer, pedido, documento.escolhasRetorno);
+      if (!mudanca) return undefined;
+      if (mudanca.recusa) return { estado: "recusado", ...mudanca.recusa };
+      return { revisao: publicar(documento, mudanca.fontes) };
+    }),
+  };
 }
 
 export function criarAcessoEMesaJson(ler, alterar) {
@@ -87,5 +140,5 @@ export function criarAcessoEMesaJson(ler, alterar) {
     }),
   };
 
-  return { acesso, conexaoMesa, patchMesa };
+  return { acesso, conexaoMesa, patchMesa, vinculosEntrada: criarVinculosJson(ler, alterar) };
 }
