@@ -238,7 +238,7 @@ Os contratos documentais propostos `harness.v1` definem pedido, retrato, catálo
 
 **Cadastros por voz (proposta de 23/12/2026).** Os [cadastros por voz](especificacoes/harness-interpretacao.md#cadastros-por-voz) usam o mesmo catálogo e executor. Três fronteiras valem para eles: o modelo escolhe entre opções e nunca gera o valor gravado, que é copiado da transcrição ou preenchido localmente; o ator vem da entrada de áudio e não herda o operador local da CLI; e o resultado vai para o registro, sem estado de conversa pendente. Sem evento definido, a ACL aplica o [evento padrão](especificacoes/dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido) decidido pelo usuário.
 
-**EQ assistida (proposta de 23/12/2026).** A análise de espectro e o cálculo da sugestão ficam num adapter ou worker, nunca no LLM. O Jev recebe só o contexto estruturado e a sugestão calculada. [Pesquisa](referencias/pesquisa-eq-assistida.md#encaixe-na-arquitetura)
+**EQ assistida (proposta de 23/12/2026).** A análise de espectro fica num adapter ou worker; o cálculo da [sugestão](especificacoes/dominio/analise/sugestao-equalizacao.md) e o critério do [aviso de microfonia](especificacoes/dominio/analise/aviso-microfonia.md) são regras puras de domínio. Nada disso fica no LLM. O Jev recebe só o contexto estruturado e a sugestão calculada. [Pesquisa](referencias/pesquisa-eq-assistida.md#encaixe-na-arquitetura)
 
 ## Sistema anterior e transição
 
