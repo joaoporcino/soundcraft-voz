@@ -1,3 +1,5 @@
+import { projetarContextoParaEnvio } from './retrato-evento.js';
+
 function jsonSeguro(valor, vistos = new Set()) {
   if (valor === null || typeof valor === 'string' || typeof valor === 'boolean') return true;
   if (typeof valor === 'number') return Number.isFinite(valor);
@@ -99,6 +101,144 @@ export function criarPortaInterpretacao({ provedores, verificarVigencia, validar
       try { return await Promise.race([trabalho, controle]); }
       catch { controller.abort(); return { estado: 'falha' }; }
       finally { clearTimeout(timer); try { signal?.removeEventListener('abort', abortar); } catch { /* melhor esforço */ } }
+    },
+  });
+}
+
+const CAMPOS_PEDIDO = ['selecao', 'consentimentoId', 'pedidoId', 'texto', 'retrato', 'signal'];
+const RECUSA_REVALIDACAO = { conflito: 'contexto_obsoleto', negado: 'negado', entrada_invalida: 'entrada_invalida' };
+
+async function ateOSinal(trabalho, signal) {
+  let abortar;
+  const interrompido = new Promise((_, rejeitar) => {
+    abortar = () => rejeitar(new Error('interrompido'));
+    if (signal.aborted) abortar();
+    else signal.addEventListener('abort', abortar, { once: true });
+  });
+  try { return await Promise.race([interrompido, trabalho()]); }
+  finally { signal.removeEventListener('abort', abortar); }
+}
+
+function lerMedicao(saida) {
+  const proprio = (objeto, chave) => objeto && typeof objeto === 'object'
+    ? Object.getOwnPropertyDescriptor(objeto, chave)?.value : undefined;
+  const medicao = proprio(saida, 'medicao');
+  const modelo = proprio(medicao, 'modelo');
+  const tokens = chave => {
+    const quantidade = proprio(medicao, chave);
+    return Number.isSafeInteger(quantidade) && quantidade >= 0 ? quantidade : null;
+  };
+  const valor = proprio(proprio(medicao, 'custo'), 'valor');
+  const moeda = proprio(proprio(medicao, 'custo'), 'moeda');
+  return {
+    modelo: texto(modelo) ? modelo : null,
+    tokens_entrada: tokens('tokens_entrada'),
+    tokens_saida: tokens('tokens_saida'),
+    custo: Number.isFinite(valor) && valor >= 0 && texto(moeda) ? { valor, moeda } : null,
+  };
+}
+
+/**
+ * Porta sobre o retrato do harness: só o texto do pedido e a projeção autorizada chegam ao provedor,
+ * e cada chamada iniciada produz um registro de uso. Não fixa preço nem teto de gasto.
+ */
+export function criarPortaInterpretacaoContexto({
+  provedores, autorizarEnvio, revalidarRetrato, validarResultado, registrarUso, limiteBytes, prazoMs, agora = Date.now,
+} = {}) {
+  // Reaproveita a conferência de configuração da fronteira comum.
+  criarPortaInterpretacao({ provedores, verificarVigencia: () => false, validarResultado, limiteBytes, prazoMs });
+  if ([autorizarEnvio, revalidarRetrato, registrarUso, agora].some(f => typeof f !== 'function')) {
+    throw new TypeError('configuração da porta inválida');
+  }
+  const registro = new Map(Reflect.ownKeys(provedores).map(nome => [nome, dadosProprios(provedores, nome)]));
+
+  return Object.freeze({
+    async interpretar(entrada) {
+      let selecao, consentimentoId, pedidoId, mensagem, retrato, signal;
+      try {
+        if (!entrada || typeof entrada !== 'object' || Array.isArray(entrada)
+            || Reflect.ownKeys(entrada).some(k => !CAMPOS_PEDIDO.includes(k))) return { estado: 'entrada_invalida' };
+        selecao = copiarJson(dadosProprios(entrada, 'selecao'));
+        consentimentoId = dadosProprios(entrada, 'consentimentoId');
+        pedidoId = dadosProprios(entrada, 'pedidoId');
+        mensagem = dadosProprios(entrada, 'texto');
+        const origem = dadosProprios(entrada, 'retrato');
+        retrato = copiarJson({ contexto: dadosProprios(origem, 'contexto'), revisoes: dadosProprios(origem, 'revisoes') });
+        signal = Object.hasOwn(entrada, 'signal') ? dadosProprios(entrada, 'signal') : undefined;
+        if (!selecao || Array.isArray(selecao) || Object.keys(selecao).sort().join(',') !== 'id,revisao'
+            || !texto(selecao.id) || !texto(selecao.revisao) || !texto(consentimentoId) || !texto(pedidoId)
+            || !texto(mensagem) || (signal !== undefined && !(signal instanceof AbortSignal))) {
+          return { estado: 'entrada_invalida' };
+        }
+      } catch { return { estado: 'entrada_invalida' }; }
+      const provedor = registro.get(selecao.id);
+      if (!provedor) return { estado: 'provedor_indisponivel' };
+      if (signal?.aborted) return { estado: 'cancelado' };
+
+      const prazo = new AbortController();
+      const timer = setTimeout(() => prazo.abort(), prazoMs);
+      const interrupcao = signal ? AbortSignal.any([signal, prazo.signal]) : prazo.signal;
+      const interrompido = () => ({ estado: signal?.aborted ? 'cancelado' : 'timeout' });
+      let recusa, chamada, uso, final;
+      try {
+        const revalidar = async () => {
+          try {
+            const conferencia = await revalidarRetrato(copiarJson(retrato));
+            recusa = conferencia?.valido === true ? undefined : RECUSA_REVALIDACAO[conferencia?.erro] ?? 'indisponivel';
+          } catch { recusa = 'indisponivel'; }
+          return recusa === undefined;
+        };
+        let projetado;
+        try {
+          projetado = await ateOSinal(async () => {
+            if (!await revalidar()) return { valido: false, erro: recusa };
+            if (interrupcao.aborted) return { valido: false };
+            return projetarContextoParaEnvio({ contexto: retrato.contexto, pedidoId, autorizarEnvio });
+          }, interrupcao);
+        } catch { return interrupcao.aborted ? interrompido() : { estado: 'indisponivel' }; }
+        if (interrupcao.aborted) return interrompido();
+        if (!projetado.valido) return { estado: projetado.erro };
+
+        const envio = { texto: mensagem, contexto: projetado.contexto };
+        const { retrato_id: retratoId, escopo } = projetado.contexto;
+        const porta = criarPortaInterpretacao({
+          provedores: {
+            async [selecao.id](projecao, opcoes) {
+              chamada = { inicio: agora(), bytes: Buffer.byteLength(JSON.stringify(projecao), 'utf8'), medicao: lerMedicao() };
+              const saida = await provedor(projecao, opcoes);
+              chamada.medicao = lerMedicao(saida);
+              return dadosProprios(saida, 'resposta');
+            },
+          },
+          async verificarVigencia() {
+            if (!await revalidar()) return false;
+            let autorizado;
+            try { autorizado = await autorizarEnvio({ pedidoId, retratoId, escopo }); }
+            catch { recusa = 'indisponivel'; return false; }
+            if (autorizado !== true) recusa = 'negado';
+            return autorizado === true;
+          },
+          validarResultado, limiteBytes, prazoMs,
+        });
+        const resultado = await porta.interpretar({ selecao, consentimentoId, projecao: envio, signal: interrupcao });
+        final = resultado.estado === 'cancelado' ? interrompido()
+          : resultado.estado === 'recusado' ? { estado: recusa ?? 'indisponivel' } : resultado;
+      } finally { clearTimeout(timer); }
+      if (!chamada) return final;
+
+      uso = {
+        versao: 'harness.v1', pedido_id: pedidoId, retrato_id: retrato.contexto.retrato_id,
+        provedor: selecao.id, revisao_selecao: selecao.revisao,
+        iniciado_em: new Date(chamada.inicio).toISOString(), duracao_ms: agora() - chamada.inicio,
+        bytes_enviados: chamada.bytes, desfecho: final.estado, ...chamada.medicao,
+      };
+      // Prazo próprio: o da interpretação pode já ter vencido e o registro continua devido.
+      const prazoRegistro = new AbortController();
+      const timerRegistro = setTimeout(() => prazoRegistro.abort(), prazoMs);
+      try { await ateOSinal(async () => registrarUso(copiarJson(uso)), prazoRegistro.signal); }
+      catch { return { estado: 'falha_registro', uso }; }
+      finally { clearTimeout(timerRegistro); }
+      return { ...final, uso };
     },
   });
 }

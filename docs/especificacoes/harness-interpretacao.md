@@ -2,7 +2,7 @@
 nome: "Harness comum de interpretação"
 resumo: "Contratos propostos de contexto, interpretação e propostas independentes de provedor."
 status: "em_construcao"
-ultima_alteracao: "2026-12-22"
+ultima_alteracao: "2026-12-23"
 links_referencia: ["../arquitetura.md", "../plano-de-execucao.md", "dominio/eventos/evento.md", "dominio/mesa/envio.md", "aplicacao/executor-operacoes.md", "integracoes/adapters/jev.md", "https://json-schema.org/specification"]
 ---
 ## Situação atual
@@ -67,6 +67,22 @@ Contrato local desta rodada: `criarPortaInterpretacao({ provedores, verificarVig
 `verificarVigencia` recebe seleção e consentimento fora da projeção e deve retornar literalmente `true` tanto antes da chamada quanto depois do retorno; precisa englobar validade da seleção, revisão, consentimento e política local. A função injetada é responsável por obter dados confiáveis: ID não é prova de consentimento. O adapter escolhido recebe somente cópia da projeção e sinal local de interrupção; `validarResultado` recebe cópias da projeção e resposta e precisa retornar literalmente `true`. A porta não despacha ações e não autoriza efeito. Falha, negação, limite, resposta inválida, timeout ou cancelamento não retornam proposta; timeout e cancelamento descartam resposta tardia e sinalizam o adapter em melhor esforço, sem prometer interromper processamento remoto ou cobrança. As verificações de política não são atômicas com serviços externos. Revisão antes de cada efeito, aplicação da política de autorização e projeção e schema completo dependem da composição local. Somente provedores fakes nos testes, sem rede ou credenciais.
 
 A verificação de vigência também é repetida após a validação assíncrona da resposta, antes de devolvê-la; revogação nesse intervalo descarta o resultado. Isso não elimina mudanças depois da última verificação nem autoriza efeitos futuros.
+
+### Porta de interpretação sobre o retrato
+
+`criarPortaInterpretacaoContexto({ provedores, autorizarEnvio, revalidarRetrato, validarResultado, registrarUso, limiteBytes, prazoMs, agora? })` compõe a [fronteira comum](#fronteira-experimental-comum-de-provedor) com a [política de contexto](#política-de-contexto-do-retrato) e a [revalidação](#revalidação-do-retrato-de-evento). É o caminho para enviar um retrato `harness.v1` a um provedor. `interpretar({ selecao, consentimentoId, pedidoId, texto, retrato, signal? })` recebe em `retrato` o `contexto` e as `revisoes` da montagem, copiados antes da primeira espera. Campos adicionais na entrada são recusados.
+
+O provedor recebe somente `{ texto, contexto }`, em que `contexto` é a saída de `projetarContextoParaEnvio`. Identificador do pedido fora do contexto, seleção, consentimento e revisões ficam locais. O catálogo ainda não sai por esta porta: a projeção autorizada dele precisa de contrato antes de ligar um provedor real.
+
+Antes da chamada, nesta ordem: `revalidarRetrato({ contexto, revisoes })` precisa retornar `{ valido: true }`; a projeção, com `autorizarEnvio({ pedidoId, retratoId, escopo })`, precisa ter sucesso; o envio precisa caber em `limiteBytes`. A autorização vale por pedido: é consultada em cada `interpretar` e, com a revalidação, repetida imediatamente antes da chamada, após a resposta e após a validação. A recusa antes da chamada retorna `negado`, `contexto_obsoleto` (conflito de revisão), `indisponivel` (leitura ou autorização falhou), `entrada_invalida`, `limite` ou `provedor_indisponivel`, sem chamar o provedor nem registrar uso. `prazoMs` cobre a preparação e a chamada.
+
+#### Registro de uso e custo
+
+O provedor desta porta retorna `{ resposta, medicao? }`, com `medicao` opcional `{ modelo?, tokens_entrada?, tokens_saida?, custo?: { valor, moeda } }`. Cada chamada iniciada produz um registro, também em falha, resposta recusada, prazo ou cancelamento:
+
+`{ versao: "harness.v1", pedido_id, retrato_id, provedor, revisao_selecao, iniciado_em, duracao_ms, bytes_enviados, desfecho, modelo, tokens_entrada, tokens_saida, custo }`
+
+`desfecho` é o estado da interpretação. Tokens são inteiros não negativos, `custo.valor` é número finito não negativo e `moeda` é texto. Dado ausente, inválido ou de resposta não recebida fica `null`: a porta não estima, converte nem soma, e `custo` existe apenas quando o adapter informa cobrança atribuível à chamada. `null` não significa custo zero. `registrarUso(registro)` é aguardado por até `prazoMs`; se falhar ou estourar o prazo, o resultado é `falha_registro`, sem proposta. O registro também acompanha o resultado em `uso`. A porta não aplica preço, teto nem bloqueio de gasto.
 
 ### Fatia local de validação do envelope
 
