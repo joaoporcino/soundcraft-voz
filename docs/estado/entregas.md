@@ -1473,7 +1473,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - A queda é emulada com o fechamento do servidor, sem perda de rede com a conexão aberta.
   - T6 e T10 ficam fora do ensaio porque controlar-retorno recusa a escrita sem fonte de capacidade aprovada.
 - **Critério de promoção:** Registrar a execução verde do CI Windows/Linux desta revisão e usar o roteiro na visita autorizada, comparando cada etapa com o resultado físico (PU-01, PU-19). Descartar se a visita adotar outra sequência.
-- **Próximo passo:** Registrar o CI desta revisão. Na visita autorizada, medir o eco ao emissor antes do T5 e, sem eco, decidir com o operador entre restauração manual e revisão do contrato do T5 (PU-01, PU-19).
+- **Próximo passo:** Na visita autorizada, seguir o roteiro de campo: leitura em três fases, verificação de eco ao emissor e T5. Sem eco, não executar o T5 nem a prova de voz até a decisão da PU-27 (PU-01, PU-19, PU-27).
 
 ### CADASTRO-INSTALACAO-JSON
 

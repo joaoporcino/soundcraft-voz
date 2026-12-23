@@ -15,6 +15,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 ### Decisões
 
 - [ ] **PU-04 — Configurar Jev para uso real.** Autenticação Bearer e jev-1.14.0 já foram observados em duas chamadas reais via jev-latest. O usuário confirmou a retenção zero em 09/12/2026 e definiu R$ 25 por mês. Falta estabelecer controle do gasto recorrente da organização e autorizar a bateria rotulada de frases fictícias com teto por execução. _Bloqueia:_ HARNESS-AVALIACAO, JEV-CHOICE-ACOES, JEV-TRANSPORTE, LLM-PORTA, LLM-PROVEDOR-REAL, PILOTO-INTERPRETADOR, PILOTO-VOZ-CLI, RETORNO-TEXTO-ACL
+- [ ] **PU-27 — T5 e prova de voz quando a mesa não ecoa ao emissor.** O ensaio offline mostrou que, sem eco da escrita ao próprio emissor, o comissionamento termina inconclusivo e deixa o envio em 0,01. Se a verificação de eco na visita confirmar essa ausência, decidir entre restaurar manualmente a cada prova ou revisar o contrato do comissionamento para aceitar a observação da segunda conexão como confirmação do ajuste e da restauração. _Bloqueia:_ PILOTO-ENSAIO-VISITA, SOUNDCRAFT-FADER-ENVIO
 
 ### Testes físicos
 

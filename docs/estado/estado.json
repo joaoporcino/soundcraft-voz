@@ -829,7 +829,8 @@
       "pendencias_usuario": [
         "PU-01",
         "PU-12",
-        "PU-19"
+        "PU-19",
+        "PU-27"
       ]
     },
     {
@@ -7621,10 +7622,11 @@
         "T6 e T10 ficam fora do ensaio porque controlar-retorno recusa a escrita sem fonte de capacidade aprovada."
       ],
       "criterio_promocao": "Registrar a execução verde do CI Windows/Linux desta revisão e usar o roteiro na visita autorizada, comparando cada etapa com o resultado físico (PU-01, PU-19). Descartar se a visita adotar outra sequência.",
-      "proximo_passo": "Registrar o CI desta revisão. Na visita autorizada, medir o eco ao emissor antes do T5 e, sem eco, decidir com o operador entre restauração manual e revisão do contrato do T5 (PU-01, PU-19).",
+      "proximo_passo": "Na visita autorizada, seguir o roteiro de campo: leitura em três fases, verificação de eco ao emissor e T5. Sem eco, não executar o T5 nem a prova de voz até a decisão da PU-27 (PU-01, PU-19, PU-27).",
       "pendencias_usuario": [
         "PU-01",
-        "PU-19"
+        "PU-19",
+        "PU-27"
       ]
     },
     {
@@ -8413,6 +8415,13 @@
       "descricao": "Indicar uma declaração verificável para o envio de nível do canal 20 ao AUX 10 da Ui24R com firmware 3.4.8318-ui24 e o fork fixado, ou combinar como observar e restaurar um ajuste mínimo para coletar a primeira evidência de escrita (PU-01, PU-19).",
       "estado": "resolvida",
       "resolucao": "Em 20/12/2026, o usuário aprovou preparar o comissionamento pela CLI. A prova física do ajuste, da restauração e da capacidade continua em PU-19 e PU-01."
+    },
+    {
+      "id": "PU-27",
+      "tipo": "decisao",
+      "titulo": "T5 e prova de voz quando a mesa não ecoa ao emissor",
+      "descricao": "O ensaio offline mostrou que, sem eco da escrita ao próprio emissor, o comissionamento termina inconclusivo e deixa o envio em 0,01. Se a verificação de eco na visita confirmar essa ausência, decidir entre restaurar manualmente a cada prova ou revisar o contrato do comissionamento para aceitar a observação da segunda conexão como confirmação do ajuste e da restauração.",
+      "estado": "aberta"
     }
   ]
 }
