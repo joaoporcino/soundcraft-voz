@@ -84,6 +84,8 @@ O job Node verifica a seção, os arquivos e os cenários Node. Uma referência 
 
 `npm run qualidade:python` descobre arquivos Python versionados ou novos e não ignorados em `scripts/`, `src/` e `test/`. Ruff verifica esses arquivos. Pytest executa, uma vez, os arquivos de teste em `test/` que seguem `test_*.py` ou `*_test.py`. O comando fixa as opções de execução e usa os plugins embutidos e a configuração dos testes no repositório. Isso preserva a coleta e as marcas de falha esperada quando o ambiente ou `addopts` sugere filtros. Uma referência fora da coleta, duplicada na coleta, pulada, marcada como falha esperada ou que não passou nas fases do pytest impede a prova Python. O relatório `soundcraft.aderencia-python.v1` identifica modo, revisão, arquivos de Ruff e pytest e resultado por identificador referenciado.
 
+`requirements-dev.txt` fixa as dependências de desenvolvimento Python instaladas pelo job: pytest, Ruff e o NumPy usado pelos testes com sinais sintéticos.
+
 No CI, `npm run qualidade:python -- --ci` confirma o checkout limpo e resolve `GITHUB_SHA` para o commit testado. Node e Python executam seus próprios cenários Windows e Linux e identificam a mesma revisão do evento. Cada job Python publica um resumo com o SHA e o resultado. As verificações funcionam de forma independente e sem baixar resultados de outros jobs. No modo local, o relatório identifica o HEAD como base da árvore de trabalho. A confirmação de CI depende do resultado dos jobs da revisão correspondente.
 
 ### Diagnóstico de cenários Node
