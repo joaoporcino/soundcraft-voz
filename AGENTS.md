@@ -2,7 +2,7 @@
 nome: "Regras do projeto"
 resumo: "Fontes, encaminhamento e salvaguardas do desenvolvimento no Soundcraft."
 status: "em_construcao"
-ultima_alteracao: "2026-12-16"
+ultima_alteracao: "2026-12-20"
 links_referencia: ["docs/arquitetura.md", "docs/estado/README.md", "docs/especificacoes/infra/governanca-agentes.md"]
 ---
 # Regras do projeto
@@ -33,7 +33,7 @@ Instruções explícitas do usuário prevalecem. Análise, parecer ou proposta s
 
 1. Identifique a entrega ou registre uma proposta. Priorize o primeiro marco aberto na ordem de suas entregas e fases. Trabalhe fora dele por pedido explícito ou para destravá-lo. Respeite `limite_em_andamento` e use uma branch por entrega ou frente.
 2. Confira fontes, contratos e decisões. Registre arquitetura e contratos antes do código quando mudarem. Se faltar decisão indispensável, registre PU, consulte o usuário e prossiga no escopo independente. Uma PU só se resolve com confirmação ou evidência do usuário.
-3. Reuse os mecanismos existentes. Ao mudar escrita, acesso, interpretação ou recuperação, vincule o critério em `rastreabilidade` e verifique a recusa ou falha. Use `criarMesaUiSimulada` nos testes e2e da mesa, salvo para mensagens que ela não reproduz. Em voz, verifique deterministicamente ferramenta, destino e parâmetros.
+3. Reuse os mecanismos existentes. Ao mudar escrita, acesso, interpretação ou recuperação, vincule o critério em `rastreabilidade` e verifique a recusa ou falha. Em voz, verifique deterministicamente ferramenta, destino e parâmetros.
 4. Preserve a primeira falha intermitente. Após duas abordagens sem sucesso para a mesma causa, registre o bloqueio e siga no trabalho independente. Experimentos precisam de consumidor e critério verificável de promoção ou descarte.
 5. Delegue tarefas simples e independentes quando aplicável, com escopo e evidência verificáveis. Prefira Luna quando disponível e permitido. Minimize dados compartilhados. O agente principal confere os resultados.
 
@@ -51,6 +51,12 @@ Relate o trecho, a regra, a consequência e a reprodução. Trate dúvida sem ev
 - [Catálogo e autorização](docs/especificacoes/aplicacao/executor-operacoes.md). Aponte registro paralelo, identidade controlada por argumento ou efeito sem revalidação exigida. Aceite exposição explícita do mesmo registro por duas interfaces.
 - [Voz e efeitos](docs/arquitetura.md#interpretação-por-llm). Aponte alvo livre do modelo ou reenvio após perda de confirmação. Aceite resolução local do ID e resultado desconhecido sem nova emissão.
 - [Evidência](docs/estado/README.md#planejamento-e-aceite-de-marcos). Aponte teste que passa com efeito errado ou evidência de outra revisão. Confira destino, parâmetros e ausência de chamadas na recusa.
+
+## Mesa offline
+
+Para validar a integração sem a mesa física, use o [simulador WebSocket em loopback](docs/especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md#simulador-websocket). Use `criarMesaUiSimulada` nos testes e2e da mesa, salvo para mensagens que ela não reproduz.
+
+Para [reproduzir uma sessão observada](docs/especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md#captura-sanitizada-e-reprodução), procure o JSONL sanitizado local em `dados/capturas/` no checkout principal. Execute `npm run mesa-simulada -- --traco CAMINHO` e aponte o cliente de teste para `127.0.0.1` e a porta do simulador.
 
 ## Segurança e ações externas
 

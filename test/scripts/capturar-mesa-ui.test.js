@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { once } from "node:events";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { capturarMesaUi } from "../../scripts/capturar-mesa-ui.js";
+import { dirname, join } from "node:path";
+import { capturarMesaUi, capturarTracoMesaUi } from "../../scripts/capturar-mesa-ui.js";
+import { escopoTraco, projetarMensagem } from "../../scripts/traco-mesa-ui.js";
 import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";
 
 async function preparar(t, opcoes) {
@@ -61,4 +63,95 @@ test("recusa escrita em caminho desconhecido sem enviar nada", async (t) => {
 
 test("recusa frame de escrita malformado", async () => {
   await assert.rejects(capturarMesaUi({ endereco: "127.0.0.1:1", escrever: "GET^x" }), /escrita_invalida/);
+});
+
+test("captura sanitizada conserva quadros e mudanças permitidas e os reproduz sem escrita", { timeout: 8000 }, async (t) => {
+  const estado = {
+    "i.19.mix": 0.25,
+    "i.19.name": "Nome fictício",
+    "sys.auth.token": "segredo-ficticio",
+    "i.19.aux.9.mute": 2,
+    "i.19.aux.9.value": 0,
+    "i.18.mix": 0.131,
+    "a.9.matrix": 0,
+  };
+  const { mesa, porta, saida } = await preparar(t, { estado, sobrescritas: {} });
+  const atualizacao = mesa.ativo.then(() => mesa.alterar("i.19.aux.9.value", 0.75));
+  await Promise.all([
+    atualizacao,
+    capturarTracoMesaUi({ endereco: `127.0.0.1:${porta}`, saida, duracaoMs: 1000, aliveMs: 100 }),
+  ]);
+
+  const cru = await readFile(saida, "utf8");
+  assert.doesNotMatch(cru, /Nome fictício|segredo-ficticio|sys\.auth\.token|i\.19\.name|i\.18\.mix|127\.0\.0\.1/);
+  const [cabecalho, ...eventos] = await lerLinhas(saida);
+  assert.equal(cabecalho.formato, "soundcraft.mesa-ui-traco.v1");
+  assert.equal(cabecalho.origem, "simulada");
+  assert.deepEqual([cabecalho.canal, cabecalho.aux], [20, 10]);
+  assert.equal(eventos[0].evento, "abertura");
+  const fim = eventos.findIndex(({ evento }) => evento === "fim");
+  assert.ok(fim > 0);
+  assert.ok(eventos.slice(fim + 1).every(({ evento }) => evento === "fechamento"));
+  assert.ok(eventos.every(({ ms }, indice) => Number.isFinite(ms) && ms >= (eventos[indice - 1]?.ms ?? 0)));
+
+  const entradas = eventos.filter(({ direcao }) => direcao === "entrada");
+  const inicial = [
+    "SETD^i.19.mix^0.25",
+    "SETD^i.19.aux.9.value^0",
+    "SETD^a.9.matrix^0",
+  ];
+  const mudanca = ["SETD^i.19.aux.9.value^0.75"];
+  assert.deepEqual(entradas.map(({ linhasRetidas }) => linhasRetidas), [inicial, mudanca]);
+  assert.ok(entradas[1].ms > entradas[0].ms);
+  assert.deepEqual(entradas[0].contagens, { setd: 5, sets: 2, alive: 0, vu2: 0, outras: 0 });
+  const dumpOriginal = Object.entries(estado).map(([chave, valor]) =>
+    `${typeof valor === "number" ? "SETD" : "SETS"}^${chave}^${valor}`);
+  assert.equal(entradas[0].bytes, Buffer.byteLength(`3:::${dumpOriginal.join("\n")}`));
+  assert.ok(mesa.ws.mensagensCliente.length > 0);
+  assert.ok(mesa.ws.mensagensCliente.every((mensagem) => mensagem === "3:::ALIVE"));
+  assert.deepEqual(mesa.comandos, []);
+
+  const replay = criarMesaUiSimulada({ traco: saida });
+  const portaReplay = await replay.listen();
+  t.after(() => replay.close());
+  const conexao = new WebSocket(`ws://127.0.0.1:${portaReplay}`);
+  t.after(() => conexao.close());
+  const esperados = [inicial, mudanca].map((linhas) => `3:::${linhas.join("\n")}`);
+  const recebidos = [];
+  const completos = Promise.withResolvers();
+  conexao.addEventListener("message", ({ data }) => {
+    recebidos.push(data);
+    if (recebidos.length === esperados.length) completos.resolve();
+  });
+  await once(conexao, "open", { signal: t.signal });
+  conexao.send("3:::SETD^i.19.aux.9.value^0.5");
+  await Promise.race([completos.promise, once(conexao, "close", { signal: t.signal })]);
+  assert.deepEqual(recebidos, esperados);
+  assert.ok(replay.ws.mensagensCliente.includes("3:::SETD^i.19.aux.9.value^0.5"));
+  assert.deepEqual(replay.comandos, []);
+
+  entradas[0].linhasRetidas.push("SETS^sys.auth.token^segredo-ficticio");
+  const adulterado = join(dirname(saida), "adulterado.jsonl");
+  await writeFile(adulterado, [cabecalho, ...eventos].map((linha) => JSON.stringify(linha)).join("\n"));
+  assert.throws(() => criarMesaUiSimulada({ traco: adulterado }));
+});
+
+test("captura sanitizada recusa saída existente antes de abrir a conexão", async (t) => {
+  const { mesa, porta, saida } = await preparar(t);
+  await writeFile(saida, "captura anterior");
+  await assert.rejects(capturarTracoMesaUi({ endereco: `127.0.0.1:${porta}`, saida, duracaoMs: 100 }), { code: "EEXIST" });
+  assert.equal(await readFile(saida, "utf8"), "captura anterior");
+  assert.equal(mesa.ws.upgradeCount, 0);
+});
+
+test("captura sanitizada limita medidores e binários a metadados", () => {
+  const permitir = escopoTraco(20, 10);
+  const mensagem = "3:::VU2^amostra-ficticia\nALIVE";
+  assert.deepEqual(projetarMensagem(mensagem, permitir), {
+    tipo: "texto", bytes: Buffer.byteLength(mensagem),
+    contagens: { setd: 0, sets: 0, alive: 1, vu2: 1, outras: 0 },
+    linhasRetidas: ["ALIVE"],
+  });
+  const bytes = new Uint8Array([8, 97, 255]);
+  assert.deepEqual(projetarMensagem(bytes.buffer, permitir), { tipo: "binario", bytes: 3 });
 });

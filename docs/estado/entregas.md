@@ -277,20 +277,24 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Mesa Ui simulada por WebSocket com estado e persistência
 - **Nível/andamento:** ci / pausado
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md](../especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md)
-- **Código:** [test/fixtures/mesa-ui-simulada.js](../../test/fixtures/mesa-ui-simulada.js), [test/fixtures/mesa-ui-estado-base.json](../../test/fixtures/mesa-ui-estado-base.json), [scripts/mesa-ui-simulada.js](../../scripts/mesa-ui-simulada.js), [scripts/capturar-mesa-ui.js](../../scripts/capturar-mesa-ui.js)
+- **Código:** [test/fixtures/mesa-ui-simulada.js](../../test/fixtures/mesa-ui-simulada.js), [test/fixtures/mesa-ui-estado-base.json](../../test/fixtures/mesa-ui-estado-base.json), [scripts/mesa-ui-simulada.js](../../scripts/mesa-ui-simulada.js), [scripts/capturar-mesa-ui.js](../../scripts/capturar-mesa-ui.js), [scripts/traco-mesa-ui.js](../../scripts/traco-mesa-ui.js)
 - **Testes:** [test/integracoes/mesa-ui-simulada.test.js](../../test/integracoes/mesa-ui-simulada.test.js), [test/scripts/capturar-mesa-ui.test.js](../../test/scripts/capturar-mesa-ui.test.js)
-- **Critérios rastreados:** [DUMP-E-RECONEXAO](../especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md#simulador-websocket)
+- **Critérios rastreados:** [DUMP-E-RECONEXAO](../especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md#simulador-websocket), [TRACO-SANITIZADO-E-REPRODUCAO](../especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md#captura-sanitizada-e-reprodu%C3%A7%C3%A3o)
 - **Evidências:**
   - 2026-12-08 — teste_local: 7 testes: dump inicial de 6.489 chaves, SETD/SETS com repasse sem eco ao emissor, eco opcional, comando inválido, alteração externa, queda após N comandos, persistência JSON e log JSONL; cli-controle-e2e (ajuste e restauração) migrado para a mesa simulada com eco; capturador de tráfego (somente leitura, escrita reversível opcional com eco e restauração conferidos) testado contra o simulador
   - 2026-12-11 — ci: No commit c5e0ed8 da main, os testes do simulador e os fluxos da CLI sobre WebSocket local passaram em Windows e Linux. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48866591249))
   - 2026-12-16 — teste_local: O cenário verificou a queda após dois comandos e o estado atualizado de ambos os canais quando um novo cliente recebeu o dump. (`test/integracoes/mesa-ui-simulada.test.js`)
+  - 2026-12-20 — fisico: Uma conexão de leitura na Ui24R, canal 20 → AUX 10, no modo sanitizado sobre a base 6800ab7. Modelo ui24 e firmware 3.4.8318-ui24 identificados pela tela About na leitura anterior. O upgrade abriu em 37,9 ms. Após abrir, a rajada de 82 mensagens com 6.665 linhas SETD/SETS e 168.425 bytes chegou entre 40,0 e 132,8 ms. A seguir, 448 mensagens com VU2 tinham 585 bytes e intervalo mediano de 33,8 ms. Houve 972 entradas de texto, 19 ALIVE de saída, uma solicitação de fechamento ao fim da janela e fechamento com código 1000. Os sete campos retidos estavam em três mensagens da carga inicial. A sessão não recebeu alteração posterior no recorte. O JSONL fica apenas no worktree dessa frente. (`SHA-256 4ef1754968d0eb348ff130838345273433b4df57b1996a8ef60396da6e059601`)
+  - 2026-12-20 — teste_local: A CLI do simulador reproduziu no loopback as três mensagens que continham os sete campos da captura, com agrupamento 2/3/2 e ordem idênticos. Os tempos registrados foram 67,5/79,2/103,4 ms e os medidos no cliente de loopback foram 63,6/77,7/109,2 ms. A CLI observar leu os quatro valores de canal e envio e confirmou o encerramento. (`scripts/mesa-ui-simulada.js`)
+  - 2026-12-20 — teste_local: Os cenários sintéticos verificam a atualização posterior, a filtragem de conteúdo fora do recorte, a exclusão de payload binário e de medidores, a recusa de traço adulterado, a preservação de arquivo existente e a ausência de aplicação de escrita no modo de reprodução. (`test/scripts/capturar-mesa-ui.test.js`)
 - **Limitações:**
   - Estado base de mixer em software (model win32, firmware 3.0.7858), sem nomes de canais
-  - Ordem do dump inicial, heartbeat e semântica de erro são hipóteses; sem captura de tráfego real
+  - A sequência da Ui24R foi medida em uma sessão de leitura. A reprodução preserva os três quadros selecionados. O restante da rajada e a cadência de VU2 ficam registrados como metadados.
   - Ausência de eco ao emissor inferida da evidência de 22/11/2026, não validada em captura
   - O e2e de controle precisa de eco ao emissor para observar o ajuste; a ausência de eco da mesa real não foi capturada
-- **Critério de promoção:** Comparar o dump com a captura sanitizada da Ui24R e confirmar o comportamento do eco ao emissor na sessão autorizada.
-- **Próximo passo:** Capturar tráfego na Ui24R em sessão autorizada, sanitizar o dump e confirmar se a mesa devolve eco ao emissor. Usar a captura para revisar a fixture.
+  - A sessão observada não recebeu atualização posterior no escopo. A prova de atualização após a abertura é sintética. O CI registrado cobre o simulador por estado na revisão anterior.
+- **Critério de promoção:** Validar a revisão da captura sanitizada e do replay em CI Windows/Linux. Confirmar eco ao emissor em sessão física separada e autorizada.
+- **Próximo passo:** Verificar esta revisão em CI. Se o ensaio de eco avançar, combinar alvo e valores com o operador e verificar a restauração observada.
 
 ### PILOTO-MUTE-FALA
 
