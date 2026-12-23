@@ -4,24 +4,25 @@ import { once } from "node:events";
 import { criarAcessoRestauracaoPiloto } from "../aplicacao/composicao-acesso-restauracao-piloto.js";
 import { registrarDesfechoPiloto } from "../aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js";
 import { ajustarRetornoSimulado, criarSessaoRetornoSimulado } from "../aplicacao/composicao-retorno-simulado.js";
-import {
-  bibliotecaControleCompativel, carregarConfigPiloto, lerConfigPiloto, paresConfiguradosPiloto,
-} from "../integracoes/configuracao-piloto.js";
+import { criarInterpretadorRetornoTexto } from "../composicao/retorno-texto.js";
+import { criarLeitorConfiguracaoPiloto } from "../composicao/configuracao-piloto.js";
+
+const configuracao = criarLeitorConfiguracaoPiloto();
 
 export async function executarCliValidacao({ config: caminho }, { publicar }) {
-  const { config, ...falha } = await lerConfigPiloto(caminho);
+  const { config, ...falha } = await configuracao.ler(caminho);
   if (!config) {
     publicar(falha);
     return 1;
   }
-  if (!bibliotecaControleCompativel(config)) {
+  if (!configuracao.bibliotecaCompativel(config)) {
     publicar({ estado: "biblioteca_incompativel", campo: "mesa.biblioteca" });
     return 1;
   }
   const { teto, passo_maximo, comandos_por_minuto } = config.travas;
   publicar({
     estado: "configuracao_valida",
-    pessoas: paresConfiguradosPiloto(config),
+    pessoas: configuracao.paresConfigurados(config),
     travas: { teto, passo_maximo, comandos_por_minuto },
   });
   return 0;
@@ -30,7 +31,7 @@ export async function executarCliValidacao({ config: caminho }, { publicar }) {
 export async function executarCliExperimentoJev({
   config: caminho, "texto-pedido": texto, "prazo-ms": prazoMs, "autorizar-jev": autorizarJev,
 }, { publicar, ambiente, fetchJev, sinalAbortar, solicitarSaidaAposPublicar }) {
-  const config = await carregarConfigPiloto(caminho);
+  const config = await configuracao.carregar(caminho);
   const { executarExperimentoJevRetorno } = await import("../aplicacao/jev-retorno-experimental.js");
   const resultado = await executarExperimentoJevRetorno({ config, texto, prazoMs, autorizarJev, sinal: sinalAbortar }, {
     fetchImpl: fetchJev,
@@ -77,13 +78,13 @@ export async function executarCliTesteVoz(args, contexto) {
 export async function executarCliRetornoTexto({
   "texto-pedido": texto, "prazo-ms": prazoMs, "autorizar-jev": autorizarJev,
 }, { publicar, ambiente, fetchJev, sinalAbortar, solicitarSaidaAposPublicar, fachada, ator }) {
-  const { executarRetornoTextoAcl } = await import("../aplicacao/retorno-texto-acl.js");
-  const resultado = await executarRetornoTextoAcl({
-    arquivoSessao: ambiente.SOUNDCRAFT_SESSAO_RETORNO, texto, prazoMs, autorizarJev, sinal: sinalAbortar,
-    portaJevLocal: ambiente.SOUNDCRAFT_JEV_PORTA_LOCAL,
-  }, {
-    fetchImpl: fetchJev, obterCredencial: () => ambiente.TYPESAFE_API_KEY,
+  const interpretar = criarInterpretadorRetornoTexto({
+    ambiente, fetchImpl: fetchJev, obterCredencial: () => ambiente.TYPESAFE_API_KEY,
     aoPossuirTransporte: solicitarSaidaAposPublicar, fachada, ator,
+  });
+  const resultado = await interpretar({
+    texto, prazoMs, autorizarJev, sinal: sinalAbortar,
+    portaJevLocal: ambiente.SOUNDCRAFT_JEV_PORTA_LOCAL,
   });
   publicar(resultado);
   const sucesso = resultado.estado === "sem_comando"
@@ -94,7 +95,7 @@ export async function executarCliRetornoTexto({
 export async function executarCliSimulacao({
   config: caminho, pessoa, fonte, nivel, "nivel-simulado": nivelSimulado,
 }, { publicar, sinalAbortar }) {
-  const config = await carregarConfigPiloto(caminho);
+  const config = await configuracao.carregar(caminho);
   let resultado;
   try {
     resultado = await ajustarRetornoSimulado({ config, pessoa, fonte, nivel, nivelSimulado, sinal: sinalAbortar });
@@ -131,7 +132,7 @@ function registrarLinha({ comando, resultado, data, origem, pedidoId }, gravar) 
 export async function executarCliSessao({
   config: caminho, "nivel-simulado": nivelSimulado,
 }, { stdin, publicar, sinalAbortar, registro, cadastros, operador }) {
-  const config = await carregarConfigPiloto(caminho);
+  const config = await configuracao.carregar(caminho);
   const criarAcessoRestauracao = criarAcessoRestauracaoPiloto({ banco: cadastros, operador, endereco: config?.mesa.endereco });
   const sessao = criarSessaoRetornoSimulado({ config, nivelSimulado, criarAcessoRestauracao });
   if (!sessao) {
@@ -196,7 +197,7 @@ export async function executarCliComissionamento({
 export async function executarCliControle({
   config: caminho, "prazo-ms": prazoMs,
 }, { stdin, publicar, sinalAbortar, solicitarSaidaAposPublicar, criarSessaoControle, registro, cadastros, operador }) {
-  const config = await carregarConfigPiloto(caminho);
+  const config = await configuracao.carregar(caminho);
   if (sinalAbortar?.aborted) return 1;
   const { criarSessaoRetornoSupervisionada } = await import("../aplicacao/composicao-controle-retorno.js");
   const criarAcessoRestauracao = criarAcessoRestauracaoPiloto({ banco: cadastros, operador, endereco: config?.mesa.endereco });

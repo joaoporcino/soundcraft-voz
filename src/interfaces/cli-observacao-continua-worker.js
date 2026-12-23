@@ -1,6 +1,7 @@
 import { validarParametrosConexaoMesa } from "../dominio/instalacao/conexao-mesa.js";
-import { iniciarObservacaoContinuaSoundcraft } from "../integracoes/adapters/soundcraft-ui-observacao-continua.js";
+import { criarObservacaoContinua } from "../composicao/observacao-continua.js";
 
+const iniciarObservacao = criarObservacaoContinua({ publicar: enviar });
 let parar;
 let fechando = false;
 function enviar(mensagem) {
@@ -20,7 +21,7 @@ process.on("message", (mensagem) => {
   if (fechando || parar || mensagem?.tipo !== "iniciar") { process.exit(1); return; }
   try {
     const { mesa, endereco } = validarParametrosConexaoMesa(mensagem.conexao);
-    parar = iniciarObservacaoContinuaSoundcraft({ mesa, endereco, publicar: enviar });
+    parar = iniciarObservacao({ mesa, endereco });
   } catch { process.exit(1); }
 });
 process.on("disconnect", () => { void encerrar(); });
