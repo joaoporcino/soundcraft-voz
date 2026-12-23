@@ -73,7 +73,9 @@ Os comandos `instalacao vinculo consultar --mesa ID`, `instalacao vinculo defini
 
 A [administração de concessões](../../dominio/acesso/gestao-acesso.md#administração-local-de-concessões) usa `acl consultar`, `acl conceder` e `acl revogar`. A operação exige que o operador seja administrador do evento atual.
 
-O operador local configurado usa `evento atual` para a [recuperação do último evento selecionado](../../dominio/eventos/evento.md#recuperação-do-último-evento-selecionado), sem parâmetros. `recuperado` conclui com 0; `selecao_necessaria` e `falha_leitura` concluem com 1. Sem operador, a operação é negada.
+O operador local configurado usa `evento atual` para a [resolução do evento atual](../../dominio/eventos/calendario.md#resolução-do-evento-atual), sem parâmetros. `recuperado` traz a `origem` (`padrao`, `ocorrencia` ou `manual`) e conclui com 0, inclusive sem evento definido; `selecao_necessaria` (`referencia_invalida`) e `falha_leitura` concluem com 1. Sem operador, a operação é negada.
+
+O [calendário](../../dominio/eventos/calendario.md#operações-de-catálogo) usa `evento ocorrencia criar --evento ID --id ID --inicio AAAA-MM-DDTHH:MM --fim AAAA-MM-DDTHH:MM`, `evento ocorrencia alterar --id ID --revisao N [--inicio] [--fim]`, `evento ocorrencia remover --id ID --revisao N`, `evento ocorrencia listar --de AAAA-MM-DD --ate AAAA-MM-DD [--evento ID]` e `evento encerrar [--evento ID]`. O limite por inatividade usa `instalacao limite-evento consultar` (`lido`, com `limite` `{horas, revisao, origem}`) e `instalacao limite-evento definir --horas N --revisao N` (`limite_salvo` ou `inalterado`). Sucesso conclui com 0; recusa traz `estado: recusado` com `motivo` e conclui com 1.
 
 O operador local configurado pode usar `evento etapa listar`, `consultar`, `criar`, `renomear` e `excluir` para o [cadastro de etapas](../../dominio/eventos/etapa.md#cadastro-local-da-etapa). O comando `evento etapa simular-troca` exige o papel administrador no evento informado e exercita a ativação com um cenário fictício.
 

@@ -1,11 +1,11 @@
 import { writeFileSync } from "node:fs";
 import { criarComposicaoInstalacao } from "../../src/aplicacao/composicao-instalacao.js";
 
-export function abrirBancoJsonTeste(arquivo) {
-  return criarComposicaoInstalacao({ caminhoPadrao: arquivo }).banco;
+export function abrirBancoJsonTeste(arquivo, { relogio } = {}) {
+  return criarComposicaoInstalacao({ caminhoPadrao: arquivo, relogio }).banco;
 }
 
-export function criarBancoJsonTeste(arquivo) {
+export function criarBancoJsonTeste(arquivo, opcoes) {
   const documento = {
     formato: "soundcraft.cadastro_instalacao.v1", estado: "levantamento",
     mesa: { id: "mesa-topologia", tipo: "mesa_digital", marca: "Fictícia", modelo: "Mesa base",
@@ -13,5 +13,5 @@ export function criarBancoJsonTeste(arquivo) {
     equipamentos: [], conexoesPortas: [], fontesNoMixer: [], retornosDeOuvido: [],
   };
   writeFileSync(arquivo, JSON.stringify(documento), { flag: "wx" });
-  return abrirBancoJsonTeste(arquivo);
+  return abrirBancoJsonTeste(arquivo, opcoes);
 }

@@ -1,5 +1,5 @@
 import { administrarConcessoesLocais, PERMISSOES_OPERACIONAIS_ACL } from './administracao-acl-local.js';
-import { recuperarUltimoEvento } from './casos-de-uso/eventos/recuperar-ultimo-evento.js';
+import { consultarEventoAtual } from './casos-de-uso/eventos/consultar-evento-atual.js';
 import { ATRIBUTOS_DESCRITIVOS, CONEXOES_EQUIPAMENTO } from '../dominio/equipamentos/atributos-descritivos.js';
 import { ID_PAPEL_ADMINISTRADOR } from '../dominio/acesso/perfis.js';
 
@@ -312,9 +312,14 @@ export function criarCatalogoGestaoCadastros() {
       'equipamento_removido', (b, v) => ({ evento: b.eventos.removerUsoEquipamento(v.id, idUso(v)) }))),
     naTui(operacao('evento_selecionar', ['evento', 'selecionar'], 'Define o evento atual, usado como contexto da ACL.',
       [ID('Identificador do evento.')],
-      'evento_selecionado', (b, v) => { b.eventos.registrarUltimoEvento(v.id); return { id: v.id }; })),
-    naTui(operacao('evento_atual', ['evento', 'atual'], 'Recupera o último evento selecionado, com participantes e usos.', [],
-      'recuperado', (b) => recuperarUltimoEvento(b.eventos))),
+      ['evento_selecionado', 'inalterado'], (b, v) => b.calendario.selecionar(v.id))),
+    naTui(operacao('evento_atual', ['evento', 'atual'], 'Consulta o evento atual e sua origem, com participantes e usos.', [],
+      'recuperado', (b, _v, { pedidoEm }) => consultarEventoAtual(b, { pedidoEm }))),
+    operacao('evento_encerrar', ['evento', 'encerrar'], 'Encerra o evento atual e a ocorrência em andamento.',
+      [opcional(parametro('evento', 'texto', 'Evento que se espera encerrar.'))],
+      ['evento_encerrado', 'inalterado'], (b, v) => b.calendario.encerrar(v)),
+    ...catalogoOcorrenciasEvento(),
+    ...catalogoLimiteEvento(),
     naTui(operacao('evento_excluir', ['evento', 'excluir'], 'Exclui o evento com seus participantes e usos.',
       [ID('Identificador do evento.')],
       'evento_excluido', (b, v) => (b.eventos.excluirEvento(v.id) ? { id: v.id } : undefined))),
@@ -339,6 +344,42 @@ function catalogoVinculosEntrada(mesa) {
       ['vinculo_salvo', 'inalterado'], (b, v) => b.vinculosEntrada.definir(v))),
     naTui(operacao('vinculo_entrada_remover', ['instalacao', 'vinculo', 'remover'], 'Remove o vínculo da porta de um equipamento.',
       [...item, revisao], 'vinculo_removido', (b, v) => b.vinculosEntrada.remover(v))),
+  ];
+}
+
+/** Calendário e limite: por enquanto só na CLI; TUI e voz vêm depois (calendario.md). */
+function catalogoOcorrenciasEvento() {
+  const evento = parametro('evento', 'texto', 'Identificador do evento.');
+  const id = ID('Identificador estável da ocorrência.');
+  const inicio = parametro('inicio', 'texto', 'Início local, AAAA-MM-DDTHH:MM.');
+  const fim = parametro('fim', 'texto', 'Fim local, AAAA-MM-DDTHH:MM.');
+  const revisao = parametro('revisao', 'inteiro', 'Revisão da ocorrência retornada pela listagem.', { minimo: 1 });
+  const dia = (nome, descricao) => parametro(nome, 'texto', descricao);
+  const acao = (nome, descricao, parametros, sucesso, executar) => operacao('evento_ocorrencia_' + nome,
+    ['evento', 'ocorrencia', nome], descricao, parametros, sucesso, executar);
+  return [
+    acao('criar', 'Marca uma data em que o evento vale.', [evento, id, inicio, fim],
+      'ocorrencia_criada', (b, v) => ({ ocorrencia: b.calendario.criarOcorrencia(v) })),
+    acao('alterar', 'Altera o início e/ou o fim de uma ocorrência.', [id, revisao, opcional(inicio), opcional(fim)],
+      ['ocorrencia_alterada', 'inalterada'], (b, v) => b.calendario.alterarOcorrencia(v)),
+    acao('remover', 'Remove uma ocorrência que não está em andamento.', [id, revisao],
+      'ocorrencia_removida', (b, v) => ({ ocorrencia: b.calendario.removerOcorrencia(v) })),
+    acao('listar', 'Lista as ocorrências que cruzam o período.',
+      [dia('de', 'Primeiro dia, AAAA-MM-DD.'), dia('ate', 'Último dia, AAAA-MM-DD.'), opcional(evento)],
+      'lido', (b, v) => ({ ocorrencias: b.calendario.listarOcorrencias(v) })),
+  ];
+}
+
+function catalogoLimiteEvento() {
+  const acao = (nome, descricao, parametros, sucesso, executar) => operacao('instalacao_limite_evento_' + nome,
+    ['instalacao', 'limite-evento', nome], descricao, parametros, sucesso, executar);
+  return [
+    acao('consultar', 'Consulta as horas sem pedido que encerram um evento sem data.', [],
+      'lido', (b) => ({ limite: b.calendario.consultarLimite() })),
+    acao('definir', 'Define as horas sem pedido que encerram um evento sem data.',
+      [parametro('horas', 'inteiro', 'Horas sem nenhum pedido.', { minimo: 1 }),
+        parametro('revisao', 'inteiro', 'Revisão retornada pela consulta, zero antes da primeira definição.', { minimo: 0 })],
+      ['limite_salvo', 'inalterado'], (b, v) => b.calendario.definirLimite(v)),
   ];
 }
 
