@@ -4,7 +4,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
-import { excluirEquipamentoSimulado } from '../../src/aplicacao/excluir-equipamento-simulado.js';
 import { criarBancoLocalSQLite } from '../../src/integracoes/banco-local-sqlite.js';
 import { criarPersistenciaEquipamentosSQLite } from '../../src/integracoes/persistencia-equipamentos-sqlite.js';
 import { criarPersistenciaEventosSQLite } from '../../src/integracoes/persistencia-eventos-sqlite.js';
@@ -97,7 +96,11 @@ test('exclusão indireta de equipamento muda revisão do evento na mesma transa�
     { id: 'uso', evento: 'evento', equipamento: 'eq-1' },
   ] });
   const antes = token(eventos, 'evento');
-  assert.equal(excluirEquipamentoSimulado({ db, equipamentoId: 'eq-1' }), true);
+  db.exec('BEGIN IMMEDIATE');
+  db.prepare("DELETE FROM evento_uso_equipamento_experimental WHERE equipamento_id='eq-1'").run();
+  db.prepare("DELETE FROM porta_local_embutida_experimental WHERE equipamento_id='eq-1'").run();
+  db.prepare("DELETE FROM equipamento_local_experimental WHERE id='eq-1'").run();
+  db.exec('COMMIT');
   const depois = eventos.consultarEventoComRevisao('evento');
   assert.equal(depois.revisao.contador, antes.contador + 1);
   assert.deepEqual(depois.evento.usosEquipamento, []);
