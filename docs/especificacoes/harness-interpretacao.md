@@ -30,6 +30,9 @@ O encerramento do loop depende do julgamento semântico do Jev sobre o plano atu
 
 ### Primeiro cenário de avaliação
 
+O pedido longo, com vários cadastros num só plano, tem como referência o [evento novo por voz](#cenário-de-referência-evento-novo-por-voz).
+
+
 No pedido fictício “Coloca a Ana em 55 e o violão em 48 no meu retorno”, a proposta esperada tem dois itens em ordem, ambos com `nivel_envio`. O primeiro associa a fonte Ana a 55 e o segundo associa violão a 48. A aplicação resolve o AUX do músico pela sessão. O Jev precisa interpretar o verbo implícito no segundo item e indicar `fim` depois dos dois. Quando a interpretação não identifica um trecho literal distinto, o primeiro recorte pode guardar o pedido integral em `trecho` como referência da solicitação.
 
 Nos ensaios simulados, conferir IDs, referências, valores, ordem, número de rodadas e ausência de escritas em recusas. Na avaliação de interpretação, comparar a proposta com frases rotuladas, incluindo paráfrases, valores invertidos, fonte homônima ou fora do escopo, nível omitido, negação e condição sem suporte. Medir omissões, inclusive `fim` prematuro, duplicações, ações indevidas e latência. O [adapter Jev](integracoes/adapters/jev.md#tradução-do-loop-para-jev) descreve as perguntas e a associação das respostas.
@@ -391,12 +394,41 @@ A avaliação precisa medir trechos sobrepostos ("Maria" e "Maria Souza"), porqu
 
 ### Referências, ambiguidade e duplicidade
 
-- Só viram candidatos os cadastros cujo nome tem ao menos uma palavra presente na transcrição, comparada sem acentos e caixa. O evento atual e a mesa única entram localmente. O provedor não recebe a lista inteira. O envio desses nomes está na PU-36.
+- Só viram candidatos os cadastros cujo nome tem ao menos uma palavra presente na transcrição, comparada sem acentos e caixa. O evento atual e a mesa única entram localmente. O provedor não recebe a lista inteira. O usuário autorizou o envio dos nomes de pessoas e equipamentos citados na frase (PU-36, 23/12/2026).
 - "O microfone do João" é resolvido pelo rótulo local do equipamento com o nome de quem o usa no evento ou o tem como opção.
 - Depois da escolha, a aplicação confere: se outro candidato casa com as mesmas palavras ditas, o resultado é `referencia_ambigua`, sem efeito. Referência implícita sem nome no pedido resulta em `duvida`.
 - Cadastrar um nome que, normalizado, já existe no mesmo tipo, ativo ou inativo, resulta em `nome_duplicado`, sem efeito. A regra é da voz. A CLI e o terminal continuam aceitando homônimos com IDs distintos.
 - Uma ação pode citar o que uma ação anterior do plano cria ("o microfone dela"). O ID é gerado no planejamento, entra nos candidatos das posições seguintes e é aceito pelo preflight. A execução segue a ordem. Se uma ação falhar, as anteriores permanecem e as posteriores não são tentadas.
 - O máximo de ações por pedido e o custo seguem a PU-30. O pedido de cadastro com vínculo pede ao menos três ações, mais que as duas do ensaio de texto.
+
+### Cenário de referência: evento novo por voz
+
+**Fluxo decidido pelo usuário (23/12/2026, PU-34):** do geral para o restrito. Sem evento vale o [evento padrão](dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido), e qualquer pessoa, em qualquer microfone, pode selecionar um evento cadastrado, como em "agora é o culto da equipe do Felipe". O Jev escolhe entre os cadastrados, e a seleção passa a aplicar os perfis e as concessões desse evento. Um evento novo é pedido numa única frase e depois aplicado como o atual. Contrato proposto, sem código.
+
+Frase de referência, nas palavras do usuário (o trecho "..." é dele):
+
+> "teremos um novo evento, será a cantata de natal, usaremos o microfone azul sem fio para a Michele, violão no canal 7 da medusa e quem vai tocar é o Felipe, o Felipe vai cantar no microfone preto com fio e ele será o dirigente, o operador da mesa vai usar o canal 20, ..."
+
+Plano esperado, nesta ordem:
+
+| Passo | Operação | Conteúdo |
+| --- | --- | --- |
+| 1 | `evento_criar` | Cantata de natal. |
+| 2 | `equipamento_cadastrar`, só para o que não existir | Microfone azul sem fio, violão e microfone preto com fio. |
+| 3 | `vinculo_entrada_definir` | Violão no canal 7 da medusa e os demais vínculos que o pedido informar. |
+| 4 | `pessoa_cadastrar`, se necessário, e `evento_adicionar_participante` | Michele; Felipe como músico e dirigente; o operador de mesa (PU-37). |
+| 5 | `evento_adicionar_equipamento` | Quem usa cada equipamento e em que canal; o operador no canal 20. |
+| 6 | `evento_selecionar` | Aplica o evento como o atual, com os perfis dos papéis informados. |
+
+O que o cenário exige e ainda não existe:
+
+- **Equipamento citado por descrição.** O equipamento tem hoje só `tipo`, `nome` e `portas`, sem cor nem indicação de com ou sem fio. É preciso acrescentar atributos descritivos ao cadastro ou o Jev escolher entre os cadastrados pela descrição contida no nome.
+- **Evento citado por equipe ou nome.** O evento tem hoje só o ID e a escala. "Cantata de natal" vira o ID, e "o culto da equipe do Felipe" precisa de candidatos que descrevam cada evento pela equipe ou pelos participantes.
+- **Canal da medusa.** Passa por equipamento de conexão e vale a cadeia do [vínculo de entrada](dominio/instalacao/vinculo-entrada.md#identidade). O vínculo grava a entrada física da mesa, e falta definir como o canal 7 da medusa chega a essa entrada.
+- **Perfis no evento novo.** Os papéis só dão acesso com as concessões aplicadas ao evento, e o papel de operador de mesa (administrador) é hoje reservado ao instalador (PU-37).
+- **Plano longo.** O pedido pede da ordem de 10 a 15 ações (PU-30).
+
+Continuam abertos: o operador não informado (PU-37), a confirmação de que o evento vira o atual no mesmo pedido (PU-38), a falha no meio do plano (PU-39) e um calendário de eventos (PU-32).
 
 ### Retorno ao usuário
 

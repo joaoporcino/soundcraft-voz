@@ -9983,9 +9983,11 @@
       "pendencias_usuario": [
         "PU-32",
         "PU-33",
-        "PU-34"
+        "PU-34",
+        "PU-37",
+        "PU-38"
       ],
-      "proximo_passo": "P1 (depois de E3 do VOZ-LOOP-HARNESS; PU-32 e PU-33 ajustam o alcance e o registro): novo src/aplicacao/contexto-acl-voz.js resolve o contexto (evento selecionado ou padrão) e materializa em memória as concessões de administrador com concessoesIniciais de src/aplicacao/perfis-iniciais.js; usado pela projeção e pelo executor (src/aplicacao/composicao-operacoes-mesa.js); testes novos em test/aplicacao; aceite: sem seleção, canal com e sem pessoa ajusta a master; com evento, vale só a ACL dele e o canal sem vínculo é negado; falha de leitura, documento ausente e evento não encontrado negam sem escrita; nada é gravado na ACL. P2 (PU-34): concessões do evento criado, em src/integracoes/eventos-json.js ou na composição; aceite: criar e selecionar um evento não deixa o ator sem acesso de forma silenciosa."
+      "proximo_passo": "P1 (depois de E3 do VOZ-LOOP-HARNESS; PU-32 e PU-33 ajustam o alcance e o registro): novo src/aplicacao/contexto-acl-voz.js resolve o contexto (evento selecionado ou padrão) e materializa em memória as concessões de administrador com concessoesIniciais de src/aplicacao/perfis-iniciais.js; usado pela projeção e pelo executor (src/aplicacao/composicao-operacoes-mesa.js); testes novos em test/aplicacao; aceite: sem seleção, canal com e sem pessoa ajusta a master; com evento, vale só a ACL dele e o canal sem vínculo é negado; falha de leitura, documento ausente e evento não encontrado negam sem escrita; nada é gravado na ACL. P2 (fluxo decidido na PU-34): aplicar ao evento criado os perfis dos papéis informados no pedido, em src/integracoes/eventos-json.js ou na composição, e selecioná-lo como atual (PU-37 e PU-38); aceite: criar e selecionar um evento não deixa o ator sem acesso de forma silenciosa, e selecionar um evento existente aplica as concessões dele."
     },
     {
       "id": "VOZ-CADASTROS",
@@ -10011,9 +10013,13 @@
         "PU-30",
         "PU-34",
         "PU-35",
-        "PU-36"
+        "PU-36",
+        "PU-32",
+        "PU-37",
+        "PU-38",
+        "PU-39"
       ],
-      "proximo_passo": "C1 (depois de E1) declaração harness com origem trecho, fechado e local e escopo cadastro: src/harness/projetar-catalogo.js e schema-parametro.js, novo src/harness/candidatos-trecho.js; testes em test/harness; aceite: trechos copiados da transcrição, limite sem truncar, parâmetro local fora da projeção. C2 (depois de E3) ator de voz com gestao_<id> na ACL, sem operador local, e candidatos filtrados e ambiguidade local: composição em src/aplicacao; testes com os perfis iniciais; aceite: sem permissão, sem escrita; corpo sem nome não citado; escalada recusada se a PU-35 confirmar. C3 (depois de E4) perguntas Choice e Noul e referência a item de ação anterior: src/integracoes/adapters, src/harness/preflight-lote-proposto.js; transporte falso; aceite: frase de exemplo vira três ações; homônimo vira duvida. C4 desfechos no registro (src/dominio/analise/registro-operacional.js e composição do registro); aceite: cada desfecho consultável por registro consultar e cadastro recusado sem registro disponível. C5 (depois de E5) onda 1 pessoa, equipamento e vínculo: exposicao.harness em catalogo-gestao-cadastros.js; e2e em loopback; aceite: a frase de exemplo grava os três e as recusas não gravam. C6 onda 1 eventos (depende de P2); aceite: criar, incluir participante e equipamento e selecionar. C7 onda 2 de manutenção; aceite por operação: parâmetros exatos e uma recusa. C8 vista de pedidos de voz no terminal pela consulta ao histórico; test/interfaces/tui.test.js. C9 onda 3 (PU-35). C10 avaliação de trechos e nomes em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor."
+      "proximo_passo": "C1 (depois de E1) declaração harness com origem trecho, fechado e local e escopo cadastro: src/harness/projetar-catalogo.js e schema-parametro.js, novo src/harness/candidatos-trecho.js; testes em test/harness; aceite: trechos copiados da transcrição, limite sem truncar, parâmetro local fora da projeção. C2 (depois de E3) ator de voz com gestao_<id> na ACL, sem operador local, e candidatos filtrados e ambiguidade local: composição em src/aplicacao; testes com os perfis iniciais; aceite: sem permissão, sem escrita; corpo sem nome não citado; escalada recusada se a PU-35 confirmar. C3 (depois de E4) perguntas Choice e Noul e referência a item de ação anterior: src/integracoes/adapters, src/harness/preflight-lote-proposto.js; transporte falso; aceite: frase de exemplo vira três ações; homônimo vira duvida. C4 desfechos no registro (src/dominio/analise/registro-operacional.js e composição do registro); aceite: cada desfecho consultável por registro consultar e cadastro recusado sem registro disponível. C5 (depois de E5) onda 1 pessoa, equipamento e vínculo: exposicao.harness em catalogo-gestao-cadastros.js; e2e em loopback; aceite: a frase de exemplo grava os três e as recusas não gravam. C6 onda 1 eventos (depende de P2); aceite: criar, incluir participante e equipamento e selecionar; o cenário de referência da cantata (harness-interpretacao.md) produz, nesta ordem, evento, equipamentos, vínculos, participantes e papéis, usos e seleção como atual. Antes de C6: aplicar os perfis ao evento criado, permitir a atribuição do operador de mesa (PU-37), dar ao evento e ao equipamento o que a fala usa para identificá-los (hoje o evento só tem ID e o equipamento só tipo, nome e portas) e representar o canal da medusa. Pontos abertos do fluxo: PU-37, PU-38 e PU-39; calendário em PU-32. C7 onda 2 de manutenção; aceite por operação: parâmetros exatos e uma recusa. C8 vista de pedidos de voz no terminal pela consulta ao histórico; test/interfaces/tui.test.js. C9 onda 3 (PU-35). C10 avaliação de trechos e nomes em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor."
     }
   ],
   "pendencias": [
@@ -10237,7 +10243,7 @@
       "id": "PU-30",
       "tipo": "decisao",
       "titulo": "Confiança, ações, prazo e custo do loop",
-      "descricao": "Definir o limiar de confiança das escolhas do Jev (ou nenhum), o máximo de ações por pedido (o ensaio de texto usa 2), o prazo total e o custo aceito por pedido, considerando 2N + 1 chamadas para N ações.",
+      "descricao": "Definir o limiar de confiança das escolhas do Jev (ou nenhum), o máximo de ações por pedido (o ensaio de texto usa 2), o prazo total e o custo aceito por pedido, considerando 2N + 1 chamadas para N ações. O pedido de evento novo por voz (cenário da cantata, PU-34) pede da ordem de 10 a 15 ações num único plano; o limite de ações, o prazo e o custo precisam comportá-lo (com 12 ações, 25 requisições).",
       "estado": "aberta"
     },
     {
@@ -10251,7 +10257,7 @@
       "id": "PU-32",
       "tipo": "decisao",
       "titulo": "O que conta como evento definido",
-      "descricao": "O evento padrão (todos os canais como operador de mesa) está decidido. Falta definir: (a) se basta a seleção do evento, que hoje persiste indefinidamente, ou se o evento precisa de encerramento ou data para o padrão voltar; (b) se o padrão vale também para os comandos de mesa e de ACL da CLI e do terminal, e em qual evento uma concessão pedida sem evento é gravada. Recomendação: definido = evento selecionado e encontrado; acrescentar uma operação explícita para encerrar o evento (limpar a seleção); limitar o padrão à voz; recusar acl_conceder e acl_revogar por voz sem evento.",
+      "descricao": "O evento padrão (todos os canais como operador de mesa) está decidido. Falta definir: (a) se basta a seleção do evento, que hoje persiste indefinidamente, ou se o evento precisa de encerramento ou data para o padrão voltar; (b) se o padrão vale também para os comandos de mesa e de ACL da CLI e do terminal, e em qual evento uma concessão pedida sem evento é gravada. Recomendação: definido = evento selecionado e encontrado; acrescentar uma operação explícita para encerrar o evento (limpar a seleção); limitar o padrão à voz; recusar acl_conceder e acl_revogar por voz sem evento. Em 23/12/2026 o usuário perguntou: \"já temos um domínio de cadastro de calendário dos eventos?\". Não temos: o domínio de eventos não tem data nem horário, e o que existe é o último evento selecionado, persistido. A PU segue aberta, com duas opções: (i) evento definido é o evento selecionado, por voz ou pela CLI e terminal, como no fluxo da PU-34; (ii) criar um domínio de calendário (data, horário e recorrência, por exemplo \"culto de domingo às 18h\"), em que o evento do horário vira o atual automaticamente. A opção (ii) é um domínio novo e entra antes da migração para SQLite, que o usuário decidiu fazer só com todos os domínios prontos.",
       "estado": "aberta"
     },
     {
@@ -10266,7 +10272,8 @@
       "tipo": "decisao",
       "titulo": "Concessões de um evento novo",
       "descricao": "Um evento criado hoje nasce sem concessões e sem administrador, e a CLI não atribui o papel administrador. Ao selecioná-lo, a voz passa a negar tudo, inclusive a quem o criou. Definir: semear os perfis iniciais na criação, copiar as concessões do evento anterior, ou recusar por voz a seleção que deixe o ator sem acesso. Recomendação: semear os perfis iniciais na criação, com o administrador definido na instalação (PU-06), e recusar por voz a seleção que deixe o ator sem acesso.",
-      "estado": "aberta"
+      "estado": "resolvida",
+      "resolucao": "Em 23/12/2026, confirmado pelo usuário. Parte-se do geral para o restrito. Sem evento vale o evento padrão, e qualquer microfone pode selecionar um evento existente, cujos perfis passam a valer. Um evento novo é pedido numa única frase, que traz participantes, papéis, equipamentos, vínculos e canais, e depois é aplicado como o atual. Assim o evento novo deixa de nascer sem administrador. Nas palavras do usuário: \"partir de um perfil mais geral para um perfil mais limitado, qualquer pessoa pode pegar qualquer microfone e iniciar falando 'agora é o culto da equipe do Felipe', o Jev escolhe o evento e nesse momento aplica os perfis do evento pré-existente, ou então falar 'teremos um novo evento, será a cantata de natal, usaremos o microfone azul sem fio para a Michele, violão no canal 7 da medusa e quem vai tocar é o Felipe, o Felipe vai cantar no microfone preto com fio e ele será o dirigente, o operador da mesa vai usar o canal 20, ...', nesse caso vamos cadastrar um novo evento, ainda é necessário aplicar ele como o atual\"."
     },
     {
       "id": "PU-35",
@@ -10280,6 +10287,28 @@
       "tipo": "decisao",
       "titulo": "Nomes de cadastro enviados ao Jev",
       "descricao": "Para escolher pessoas e equipamentos existentes, os cadastros cujo nome tem palavra presente na transcrição precisam ir como opções ao Jev. A projeção atual mantém nomes de pessoas locais. Recomendação: autorizar só os citados, com retenção zero (já confirmada em 09/12/2026), sem IDs internos.",
+      "estado": "resolvida",
+      "resolucao": "Em 23/12/2026, confirmado pelo usuário. Autorizado: os nomes de pessoas e equipamentos citados na frase podem ir ao Jev, para que ele escolha o trecho da transcrição. Seguem somente os citados, sem IDs internos, com retenção zero."
+    },
+    {
+      "id": "PU-37",
+      "tipo": "decisao",
+      "titulo": "Operador de mesa no evento novo por voz",
+      "descricao": "Definir o que acontece se o pedido de evento novo não disser quem é o operador de mesa. Definir também como o pedido o atribui: o operador de mesa é o administrador dos perfis iniciais, e hoje esse papel é reservado ao instalador, recusado por evento_criar e evento_adicionar_participante (privilegio_protegido).",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-38",
+      "tipo": "decisao",
+      "titulo": "Evento novo vira o atual no mesmo pedido",
+      "descricao": "Confirmar se o evento criado por voz vira o atual ao fim do mesmo pedido ou se precisa de uma frase de seleção. A frase do usuário (\"ainda é necessário aplicar ele como o atual\") sugere que a seleção acontece no mesmo fluxo, como última ação do plano. Essa é a leitura registrada; falta a confirmação.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-39",
+      "tipo": "decisao",
+      "titulo": "Falha no meio do plano do evento novo",
+      "descricao": "Definir o que fazer quando parte do plano falha, por exemplo equipamento não encontrado. Hoje a fila interrompe, os efeitos já feitos ficam registrados e as ações seguintes, inclusive a seleção do evento, não são tentadas.",
       "estado": "aberta"
     }
   ]

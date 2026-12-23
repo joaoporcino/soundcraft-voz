@@ -45,7 +45,9 @@ Uma integração experimental de teste poderá compor um vínculo explícito de 
 - Selecionar um evento encerra a regra na avaliação seguinte. Um pedido em andamento é reavaliado antes de cada efeito e pode passar a ser negado.
 - Continuam valendo as travas do operador, a capacidade da mesa, as revisões, a proteção do papel administrador nas concessões e a ausência de confirmação adicional.
 
-Os pontos ainda abertos são o que conta como evento definido e o alcance fora da voz (PU-32), a presença do evento padrão no histórico (PU-33) e as concessões de um evento novo (PU-34).
+**Do geral para o restrito (decisão do usuário, 23/12/2026, PU-34):** no evento padrão, qualquer microfone pode selecionar um evento cadastrado, e a seleção aplica os perfis e as concessões dele. Um evento novo é pedido numa única frase, com participantes, papéis, equipamentos, vínculos e canais, e depois é aplicado como o atual; assim não nasce sem administrador. O plano esperado está no [cenário de referência](../../harness-interpretacao.md#cenário-de-referência-evento-novo-por-voz).
+
+Os pontos ainda abertos são o que conta como evento definido e o alcance fora da voz (PU-32), a presença do evento padrão no histórico (PU-33), o operador de mesa do evento novo (PU-37), a seleção no mesmo pedido (PU-38) e a falha no meio do plano (PU-39). Não há domínio de calendário: o evento não tem data nem horário, e o que existe é o último evento selecionado, persistido.
 
 ## Master
 
