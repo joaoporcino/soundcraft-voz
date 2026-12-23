@@ -7,8 +7,8 @@ description: "Implemente uma mudança Soundcraft solicitada e vinculada a uma en
 
 Consulte [regras](../../../AGENTS.md), [estado](../../../docs/estado/estado.json) e [pilares](../../../docs/arquitetura.md#quatro-pilares-do-desenvolvimento), os contratos tocados e a [definição de pronto](../../../AGENTS.md#definição-de-pronto). A regra da CLI se aplica desde o planejamento.
 
-1. Defina o menor recorte que satisfaz o pedido. Reuse catálogo, porta, caso de uso e simuladores compatíveis. Se o comportamento aprovado mudou, atualize o contrato correspondente antes do código.
-2. Trace a entrada ao efeito preservando camadas, invariantes e chamadas de consumidores existentes. Verifique a mudança pelo caminho normal. Para efeitos críticos, cubra recusa, falha parcial ou recuperação conforme o contrato e observe a ausência de chamadas indevidas.
+1. Defina o menor recorte que satisfaz o pedido. Reuse catálogo, porta, caso de uso e simuladores compatíveis. Se o comportamento aprovado mudou, atualize o contrato correspondente antes do código. Antes do código, defina o módulo de destino de cada arquivo novo conforme a [organização da aplicação](../../../docs/arquitetura.md#organização-da-camada-de-aplicação).
+2. Trace a entrada ao efeito preservando camadas, invariantes e chamadas de consumidores existentes. Verifique a mudança pelo caminho normal. Se criou, moveu ou removeu arquivo em `src/`, rode `npm run organizacao:check`. Para efeitos críticos, cubra recusa, falha parcial ou recuperação conforme o contrato e observe a ausência de chamadas indevidas.
 3. Relacione seção, critério, código e teste. Rode a definição de pronto. Relate efeitos testados, primeira falha relevante e nível comprovado.
 4. Conclua com o commit e as evidências pedidas. Se faltar uma decisão indispensável ou autorização, pare a parte afetada e avance na parte independente.
 

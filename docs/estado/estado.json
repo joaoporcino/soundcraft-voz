@@ -3292,7 +3292,8 @@
         "docs/especificacoes/aplicacao/casos-uso-mesa.md",
         "docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md",
         "docs/especificacoes/aplicacao/executor-operacoes.md",
-        "docs/especificacoes/interfaces/cli/especificacao.md"
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/aplicacao/casos/mesa/definir-mute-contribuicao.md"
       ],
       "codigo": [
         "src/aplicacao/casos-de-uso/mesa/definir-mute-contribuicao.js"
@@ -3523,7 +3524,8 @@
         "Identidade e política de acesso para a interface administrativa permanecem sem contrato",
         "Firmware da Ui24R a registrar para a execução de leitura de 06/12.",
         "Sob carga extrema (16 processos em 2 núcleos) o worker de observar não ficou pronto em 6 s e a CLI recusou com prazo_inicializacao; os testes e2e que leem pela supervisão ainda falham nessa condição",
-        "A coleta M1 em loopback mantém a janela de 350 ms, que não falhou nas rodadas sob carga"
+        "A coleta M1 em loopback mantém a janela de 350 ms, que não falhou nas rodadas sob carga",
+        "Sob carga artificial pesada (8 processos ocupando 2 núcleos, 4 arquivos em paralelo), cada teste de simulação da CLI levou dezenas de segundos; os testes só interrompem travamento em 120 s e não medem desempenho de partida da CLI"
       ],
       "proximo_passo": "Revisar a recuperação da leitura (PU-01) e rodar o primeiro ajuste em comissionamento autorizado. Retomar T5/T6/T10 pelo controle regular após evidência de capacidade (PU-19).",
       "codigo": [
@@ -3709,6 +3711,12 @@
           "data": "2026-12-23",
           "ref": "test/interfaces/cli-catalogo.test.js",
           "descricao": "As composições da configuração do piloto, da observação contínua e do retorno por texto passaram para src/composicao/ e entregam funções de montagem em vez de reexportar ou repassar símbolos, sem mudança no comportamento da CLI. O lint trata a pasta como composição, importável só pelas interfaces. Os testes da CLI e da TUI afetados, inclusive os e2e do piloto e da observação contínua, passaram."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/aplicacao/ajustar-retorno-simulado.test.js",
+          "descricao": "Teste intermitente sob carga. Ocorrência: primeira falha informada na CI do PR 52 (23/12), aprovada na nova execução; o log dessa falha não foi localizado. Causa reproduzida: spawnSync com prazo fixo de 8 s por processo encerrava a CLI ainda em carga (status null). Com 8 processos ocupando 2 núcleos e 4 arquivos em paralelo, na revisão 2398703, o cenário de execução e códigos de erro falhou em 12 de 12 rodadas e o de sessão na mesma entrada em 10 de 12. Os dois testes passaram a esperar a saída de cada processo, com t.signal, limite só contra travamento e diagnóstico na falha. Sob a mesma carga, 32 rodadas passaram sem falha."
         }
       ],
       "criterio_promocao": "Confirmar no CI os testes dos prazos separados. Confirmar leitura, recuperação e encerramento da composição atual na mesa, além de T5/T6/T10 autorizados (PU-01, PU-19).",
@@ -7028,6 +7036,19 @@
             {
               "arquivo": "test/scripts/verificar-evidencia-ci.test.js",
               "cenario": "agregado exige quatro jobs com sucesso explícito na tentativa atual"
+            }
+          ]
+        },
+        {
+          "id": "COMANDOS-DE-ORGANIZACAO",
+          "secao": "docs/especificacoes/infra/aderencia.md#organização-da-camada-de-aplicação",
+          "codigo": [
+            "package.json"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/qualidade.test.js",
+              "cenario": "qualidade encaminha o modo CI somente à execução única e completa da aderência"
             }
           ]
         }
@@ -10893,7 +10914,7 @@
       "id": "VOZ-CADASTROS",
       "titulo": "Cadastros, vínculos e eventos por voz no loop do Jev",
       "area": "voz",
-      "nivel": "proposto",
+      "nivel": "contrato",
       "andamento": "proximo",
       "depende_de": [
         "INSTALACAO-VINCULO-ENTRADA",
@@ -10919,7 +10940,73 @@
         "PU-39",
         "PU-42"
       ],
-      "proximo_passo": "C1 (depois de E1) declaração harness com origem trecho, fechado e local e escopo cadastro: src/harness/projetar-catalogo.js e schema-parametro.js, novo src/harness/candidatos-trecho.js; testes em test/harness; aceite: trechos copiados da transcrição, limite sem truncar, parâmetro local fora da projeção. C2 (depois de E3) ator de voz com gestao_<id> na ACL, sem operador local, e candidatos filtrados e ambiguidade local: composição em src/aplicacao; testes com os perfis iniciais; aceite: sem permissão, sem escrita; corpo sem nome não citado; escalada recusada se a PU-35 confirmar. C3 (depois de E4) perguntas Choice e Noul e referência a item de ação anterior: src/integracoes/adapters, src/harness/preflight-lote-proposto.js; transporte falso; aceite: frase de exemplo vira três ações; homônimo vira duvida. C4 desfechos no registro (src/dominio/analise/registro-operacional.js e composição do registro); aceite: cada desfecho consultável por registro consultar e cadastro recusado sem registro disponível. C5 (depois de E5) onda 1 pessoa, equipamento e vínculo: exposicao.harness em catalogo-gestao-cadastros.js; e2e em loopback; aceite: a frase de exemplo grava os três e as recusas não gravam. C6 onda 1 eventos (depende de P2); aceite: criar, incluir participante e equipamento e selecionar; o cenário de referência da cantata (harness-interpretacao.md) produz, nesta ordem, evento, equipamentos, vínculos, participantes e papéis, usos e seleção como atual. Antes de C6: aplicar os perfis ao evento criado, permitir a atribuição do operador de mesa (PU-37), o nome do evento e os atributos descritivos do equipamento já existem no cadastro (lacunas resolvidas em 23/12/2026; falta usá-los como candidatos; equipe do evento na PU-42) e representar o canal da medusa. Pontos abertos do fluxo: PU-37 e PU-39; calendário em PU-32. C7 onda 2 de manutenção; aceite por operação: parâmetros exatos e uma recusa. C8 vista de pedidos de voz no terminal pela consulta ao histórico; test/interfaces/tui.test.js. C9 onda 3 (PU-35). C10 avaliação de trechos e nomes em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor."
+      "proximo_passo": "C2 (depois de E3) ator de voz com gestao_<id> na ACL, sem operador local, e candidatos filtrados e ambiguidade local: composição em src/aplicacao; testes com os perfis iniciais; aceite: sem permissão, sem escrita; corpo sem nome não citado; escalada recusada se a PU-35 confirmar. C3 (depois de E4) perguntas Choice e Noul e referência a item de ação anterior: src/integracoes/adapters, src/harness/preflight-lote-proposto.js; transporte falso; aceite: frase de exemplo vira três ações; homônimo vira duvida. C4 desfechos no registro (src/dominio/analise/registro-operacional.js e composição do registro); aceite: cada desfecho consultável por registro consultar e cadastro recusado sem registro disponível. C5 (depois de E5) onda 1 pessoa, equipamento e vínculo: exposicao.harness em catalogo-gestao-cadastros.js; e2e em loopback; aceite: a frase de exemplo grava os três e as recusas não gravam. C6 onda 1 eventos (depende de P2); aceite: criar, incluir participante e equipamento e selecionar; o cenário de referência da cantata (harness-interpretacao.md) produz, nesta ordem, evento, equipamentos, vínculos, participantes e papéis, usos e seleção como atual. Antes de C6: aplicar os perfis ao evento criado, permitir a atribuição do operador de mesa (PU-37), o nome do evento e os atributos descritivos do equipamento já existem no cadastro (lacunas resolvidas em 23/12/2026; falta usá-los como candidatos; equipe do evento na PU-42) e representar o canal da medusa. Pontos abertos do fluxo: PU-37 e PU-39; calendário em PU-32. C7 onda 2 de manutenção; aceite por operação: parâmetros exatos e uma recusa. C8 vista de pedidos de voz no terminal pela consulta ao histórico; test/interfaces/tui.test.js. C9 onda 3 (PU-35). C10 avaliação de trechos e nomes em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor.",
+      "codigo": [
+        "src/harness/candidatos-trecho.js"
+      ],
+      "testes": [
+        "test/harness/declaracao-cadastro.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "C1-DECLARACAO-CADASTRO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#declaração-no-harness-e-candidatos-de-trecho",
+          "codigo": [
+            "src/harness/candidatos-trecho.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/declaracao-cadastro.test.js",
+              "cenario": "candidatos são cópias da transcrição, sem pontuação nas bordas e sem repetição"
+            },
+            {
+              "arquivo": "test/harness/declaracao-cadastro.test.js",
+              "cenario": "acima do limite recusa sem truncar e opção inválida recusa"
+            },
+            {
+              "arquivo": "test/harness/declaracao-cadastro.test.js",
+              "cenario": "projeção do cadastro marca a origem e omite o parâmetro local"
+            },
+            {
+              "arquivo": "test/harness/declaracao-cadastro.test.js",
+              "cenario": "declaração de cadastro incompleta ou incoerente não é projetada"
+            },
+            {
+              "arquivo": "test/harness/declaracao-cadastro.test.js",
+              "cenario": "validação semântica recusa origem incoerente com o tipo"
+            },
+            {
+              "arquivo": "test/harness/declaracao-cadastro.test.js",
+              "cenario": "trecho dito é aceito e chega à escrita sem alteração"
+            },
+            {
+              "arquivo": "test/harness/declaracao-cadastro.test.js",
+              "cenario": "valor inventado, parâmetro local ou falta de candidatos não gera escrita"
+            },
+            {
+              "arquivo": "test/harness/declaracao-cadastro.test.js",
+              "cenario": "recusa de autorização não chama o executor"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "C1 em simulação: declaração de cadastro com origens e candidatos de trecho sobre registro fictício; valor fora da transcrição, parâmetro local e falta de candidatos não geram escrita, e a autorização negada não chama o executor; provedor simulado, nenhuma chamada paga",
+          "ref": "test/harness/declaracao-cadastro.test.js"
+        }
+      ],
+      "limitacoes": [
+        "A declaração e a conferência de trechos em projetar-catalogo, schema-parametro, validar-semantica-lote e planejar-retorno-texto são rastreadas nas entregas donas dos arquivos: HARNESS-PREFLIGHT, HARNESS-SEMANTICA e JEV-CHOICE-ACOES",
+        "Somente a etapa C1; o nível permanece contrato até a voz gravar um cadastro",
+        "Nenhuma operação real está exposta ao harness com escopo cadastro; a exposição é da C5 em diante",
+        "O ator de voz e a permissão gestao_<id> são da C2; a recusa de autorização foi testada só com autorizar injetado na fachada",
+        "As perguntas Choice e Noul e o envio dos candidatos ao provedor são da C3; nenhum executável compõe o fluxo",
+        "Candidatos limitados a 254 trechos de até 6 palavras: pedidos com mais de 44 palavras distintas são recusados por limite, o que inclui a frase do cenário da cantata (C6)",
+        "O preflight não confere trechos contra o texto do pedido; a conferência está no laço"
+      ]
     },
     {
       "id": "DOMINIO-CALENDARIO",
@@ -11214,25 +11301,97 @@
       "id": "EQ-SUGESTAO-CURVA-ALVO",
       "titulo": "Sugestão de EQ por curva-alvo, sem aplicar (etapa 2)",
       "area": "voz",
-      "nivel": "proposto",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "EQ-COLETA-MEDICAO",
         "SOUNDCRAFT-PROCESSAMENTOS"
       ],
       "spec": [
-        "docs/referencias/pesquisa-eq-assistida.md"
+        "docs/referencias/pesquisa-eq-assistida.md",
+        "docs/especificacoes/dominio/analise/sugestao-equalizacao.md"
       ],
       "limitacoes": [
-        "Só sugere; não escreve na mesa",
+        "Sem validação com áudio real nem com a mesa; só espectros sintéticos",
+        "Só sugere; não escreve na mesa e ainda não tem porta, adapter, worker nem consumidor",
+        "Resposta real dos filtros e tipos das bandas 1 e 4 não medidos; o ajuste trata todas como pico",
         "O USB não mostra a EQ aplicada: a sugestão é a EQ completa desejada, não um acréscimo sobre a atual",
-        "O PA e a sala mudam o resultado percebido; o ajuste do sistema está na PU-46"
+        "O PA e a sala mudam o resultado percebido (PU-46); os limites de aplicação estão na PU-48"
       ],
-      "proximo_passo": "Especificar o contrato da sugestão (diferença contra o alvo, suavizada e limitada; HPF e quatro bandas por mínimos quadrados) e implementar a porta analisadorEspectral, o adapter e o worker Python no padrão de src/integracoes/adapters/parakeet-worker.py, com a regra e os limites em src/aplicacao/. Aceite: WAVs sintéticos com desvio conhecido recuperam a curva dentro da tolerância do contrato; trecho sem sinal suficiente não sugere; nas gravações, registrar o erro em dB contra a curva aprovada, a variação entre trechos e a aceitação do operador; nenhuma chamada de escrita.",
+      "proximo_passo": "Implementar a porta analisadorEspectral, o adapter e o worker Python no padrão de src/integracoes/adapters/parakeet-worker.py, produzindo a medição do contrato a partir de WAV sintético, e um consumidor somente de apresentação. Depois da coleta (PU-01), medir o erro contra a curva aprovada. A etapa de EQ do sistema depende da PU-46.",
       "pendencias_usuario": [
+        "PU-01",
         "PU-46"
       ],
-      "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA."
+      "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.",
+      "codigo": [
+        "src/dominio/analise/sugestao-equalizacao.js"
+      ],
+      "testes": [
+        "test/dominio/analise/sugestao-equalizacao.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "SUGESTAO-AJUSTE",
+          "secao": "docs/especificacoes/dominio/analise/sugestao-equalizacao.md#ajuste",
+          "codigo": [
+            "src/dominio/analise/sugestao-equalizacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/analise/sugestao-equalizacao.test.js",
+              "cenario": "curva plana não pede filtro, mesmo com outro nível"
+            },
+            {
+              "arquivo": "test/dominio/analise/sugestao-equalizacao.test.js",
+              "cenario": "realce em uma banda vira corte na mesma região"
+            },
+            {
+              "arquivo": "test/dominio/analise/sugestao-equalizacao.test.js",
+              "cenario": "excesso de graves é tratado por passa-altas"
+            },
+            {
+              "arquivo": "test/dominio/analise/sugestao-equalizacao.test.js",
+              "cenario": "desvios grandes saturam na diferença e nos ganhos"
+            }
+          ]
+        },
+        {
+          "id": "SUGESTAO-RECUSA",
+          "secao": "docs/especificacoes/dominio/analise/sugestao-equalizacao.md#medição-insuficiente",
+          "codigo": [
+            "src/dominio/analise/sugestao-equalizacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/analise/sugestao-equalizacao.test.js",
+              "cenario": "medição insuficiente é recusada sem proposta"
+            }
+          ]
+        },
+        {
+          "id": "SUGESTAO-ENTRADA",
+          "secao": "docs/especificacoes/dominio/analise/sugestao-equalizacao.md#entrada",
+          "codigo": [
+            "src/dominio/analise/sugestao-equalizacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/analise/sugestao-equalizacao.test.js",
+              "cenario": "dados malformados são rejeitados"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "id": "EQ-SUGESTAO-TESTE-LOCAL",
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "node --test com espectros sintéticos: curva plana, realce em uma banda, excesso de graves, limites saturados, medição insuficiente e dados malformados"
+        }
+      ],
+      "criterio_promocao": "Subir para ci com execução verde em Windows e Linux. A etapa só se completa com porta, adapter e worker de análise sobre WAV e com erro contra a curva aprovada, variação entre trechos e aceitação do operador medidos nas gravações (PU-01)."
     },
     {
       "id": "EQ-APLICACAO-ASSISTIDA",
@@ -11267,21 +11426,104 @@
       "id": "EQ-AVISO-MICROFONIA",
       "titulo": "Aviso de microfonia por detector clássico (etapa 4)",
       "area": "voz",
-      "nivel": "proposto",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "EQ-COLETA-MEDICAO"
       ],
       "spec": [
-        "docs/referencias/pesquisa-eq-assistida.md"
+        "docs/referencias/pesquisa-eq-assistida.md",
+        "docs/especificacoes/dominio/analise/aviso-microfonia.md"
       ],
       "limitacoes": [
-        "Só avisa e pode sugerir corte; não escreve na mesa nem entra no caminho do áudio",
-        "O AFS2 continua ativo",
-        "Notas longas de voz, teclado e sopro podem gerar falso alarme"
+        "Sem validação com áudio real nem com a mesa; só quadros sintéticos",
+        "Só avisa; não escreve na mesa, não entra no caminho do áudio e o AFS2 continua ativo",
+        "Limite de 1 falso alarme por hora é proposta; janela e crescimento foram escolhidos com sinais sintéticos",
+        "Não detecta uivo já estável ou que cresce abaixo de 5 dB/s; tom puro em crescendo pode gerar falso alarme",
+        "Ainda não tem porta, adapter, worker nem consumidor",
+        "A taxa de falsos alarmes varia com a semente: em 6 sementes de 1 h houve 3 no total e uma delas teve 2/h, acima do limite proposto. O teste fixa a semente 2026, que dá 1/h. A calibração do limite depende de áudio real."
       ],
-      "proximo_passo": "Especificar o critério de pico persistente e crescente e o limite aceitável de falsos alarmes por hora, e implementar no worker de análise. Aceite: WAVs sintéticos com uivo geram aviso e nota sustentada é medida; nas gravações anotadas, registrar detecções corretas, falsos alarmes por hora de culto e tempo até o aviso; nenhuma chamada de escrita.",
-      "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA."
+      "proximo_passo": "Produzir os quadros do contrato no worker de análise a partir de WAV sintético com uivo e com nota sustentada e ligar um consumidor que só apresente o aviso. Depois da coleta (PU-01), medir nas gravações anotadas e ajustar os limiares.",
+      "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.",
+      "codigo": [
+        "src/dominio/analise/aviso-microfonia.js"
+      ],
+      "testes": [
+        "test/dominio/analise/aviso-microfonia.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "MICROFONIA-CRITERIO",
+          "secao": "docs/especificacoes/dominio/analise/aviso-microfonia.md#critério",
+          "codigo": [
+            "src/dominio/analise/aviso-microfonia.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/analise/aviso-microfonia.test.js",
+              "cenario": "pico persistente e crescente gera um único aviso"
+            },
+            {
+              "arquivo": "test/dominio/analise/aviso-microfonia.test.js",
+              "cenario": "pico estável e persistente não dispara"
+            },
+            {
+              "arquivo": "test/dominio/analise/aviso-microfonia.test.js",
+              "cenario": "pico crescente curto não dispara"
+            },
+            {
+              "arquivo": "test/dominio/analise/aviso-microfonia.test.js",
+              "cenario": "nota com harmônicos em crescendo não dispara"
+            },
+            {
+              "arquivo": "test/dominio/analise/aviso-microfonia.test.js",
+              "cenario": "ruído forte não dispara"
+            }
+          ]
+        },
+        {
+          "id": "MICROFONIA-ENTRADA",
+          "secao": "docs/especificacoes/dominio/analise/aviso-microfonia.md#entrada",
+          "codigo": [
+            "src/dominio/analise/aviso-microfonia.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/analise/aviso-microfonia.test.js",
+              "cenario": "buraco na sequência reinicia a persistência e trecho curto é recusado"
+            },
+            {
+              "arquivo": "test/dominio/analise/aviso-microfonia.test.js",
+              "cenario": "dados malformados são rejeitados"
+            }
+          ]
+        },
+        {
+          "id": "MICROFONIA-FALSO-ALARME",
+          "secao": "docs/especificacoes/dominio/analise/aviso-microfonia.md#falsos-alarmes",
+          "codigo": [
+            "src/dominio/analise/aviso-microfonia.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/analise/aviso-microfonia.test.js",
+              "cenario": "uma hora sintética com semente fixa fica dentro do limite de falsos alarmes"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "id": "EQ-MICROFONIA-TESTE-LOCAL",
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "node --test com quadros sintéticos: uivo crescente, pico estável, pico curto, nota com harmônicos, ruído e uma hora com semente fixa dentro de 1 falso alarme por hora"
+        }
+      ],
+      "criterio_promocao": "Subir para ci com execução verde em Windows e Linux. A etapa só se completa com o worker de análise sobre WAV e com detecções corretas, falsos alarmes por hora de culto e tempo até o aviso medidos em gravações anotadas (PU-01).",
+      "pendencias_usuario": [
+        "PU-01"
+      ]
     },
     {
       "id": "EQ-EXPERIMENTO-REDE",
@@ -11301,6 +11543,161 @@
       ],
       "proximo_passo": "Depois da linha de base do algoritmo, fixar o protocolo do teste cego (ouvintes, trechos, volume igualado e critério de vitória) antes de treinar. Aceite: resultado cego registrado contra o algoritmo com gravações da igreja fora do treino; sem superar o critério, marcar a entrega como descartado.",
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA."
+    },
+    {
+      "id": "ORGANIZACAO-APLICACAO",
+      "titulo": "Organização da camada de aplicação em módulos verificados",
+      "area": "infra",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "depende_de": [
+        "INFRA-FRONTEIRAS",
+        "INFRA-CI"
+      ],
+      "spec": [
+        "docs/arquitetura.md",
+        "docs/especificacoes/infra/aderencia.md",
+        "docs/especificacoes/aplicacao/casos/MODELO.md"
+      ],
+      "codigo": [
+        "scripts/modulos-aplicacao.cjs",
+        "scripts/verificar-organizacao.cjs",
+        ".dependency-cruiser.cjs",
+        ".dependency-cruiser-known-violations.json",
+        "package-lock.json"
+      ],
+      "testes": [
+        "test/scripts/verificar-organizacao.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "GRAFO-DE-MODULOS",
+          "secao": "docs/especificacoes/infra/aderencia.md#grafo-de-módulos-e-escrita-indireta",
+          "codigo": [
+            ".dependency-cruiser.cjs",
+            "scripts/modulos-aplicacao.cjs"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "grafo do projeto recusa ciclo, acesso fora do index, módulo não declarado e escrita indireta"
+            },
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "a regra de escrita do grafo cobre os mesmos adapters de ESCRITA_MESA"
+            }
+          ]
+        },
+        {
+          "id": "RAIZ-CONGELADA",
+          "secao": "docs/especificacoes/infra/aderencia.md#raiz-congelada-e-composição",
+          "codigo": [
+            "scripts/verificar-organizacao.cjs",
+            "scripts/modulos-aplicacao.cjs"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "raiz congelada recusa arquivo novo solto, módulo não declarado e item obsoleto"
+            },
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "organização aceita módulo, operações, solto listado e caso de uso documentado"
+            },
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "arquivo novo solto falha mesmo sem a lista de base crescer"
+            }
+          ]
+        },
+        {
+          "id": "COMPOSICAO-SEM-REEXPORTACAO",
+          "secao": "docs/especificacoes/infra/aderencia.md#raiz-congelada-e-composição",
+          "codigo": [
+            "scripts/verificar-organizacao.cjs"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "composição recusa reexportação nas duas localizações"
+            }
+          ]
+        },
+        {
+          "id": "PROFUNDIDADE-DA-CADEIA",
+          "secao": "docs/especificacoes/infra/aderencia.md#profundidade-da-cadeia",
+          "codigo": [
+            "scripts/verificar-organizacao.cjs",
+            "scripts/modulos-aplicacao.cjs"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "cadeia de três casos de uso passa e a de quatro é erro, sem contar index e apoio"
+            }
+          ]
+        },
+        {
+          "id": "DOCUMENTO-POR-CASO",
+          "secao": "docs/especificacoes/infra/aderencia.md#documento-por-caso-de-uso",
+          "codigo": [
+            "scripts/verificar-organizacao.cjs",
+            "scripts/modulos-aplicacao.cjs"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "cada caso de uso exige documento completo, ligado ao código, e documento sem código é erro"
+            }
+          ]
+        },
+        {
+          "id": "LINHAS-DE-BASE-SO-DIMINUEM",
+          "secao": "docs/especificacoes/infra/aderencia.md#linhas-de-base",
+          "codigo": [
+            "scripts/verificar-organizacao.cjs",
+            "scripts/modulos-aplicacao.cjs",
+            ".dependency-cruiser-known-violations.json"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "linhas de base que cresceram desde o ancestral comum são recusadas e as que diminuem passam"
+            },
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "violação conhecida que deixou de existir precisa sair da linha de base"
+            }
+          ]
+        },
+        {
+          "id": "DEPENDENCIA-DO-GRAFO",
+          "secao": "docs/especificacoes/infra/aderencia.md#organização-da-camada-de-aplicação",
+          "codigo": [
+            "package-lock.json"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-organizacao.test.js",
+              "cenario": "grafo do projeto recusa ciclo, acesso fora do index, módulo não declarado e escrita indireta"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Arquivos falsos com violações plantadas recusaram solto novo, reexportação, cadeia de 4, documento ausente e linha de base que cresceu. No código atual, organizacao:check passou com 36 violações conhecidas, 36 arquivos soltos e 13 casos de uso sem documento.",
+          "ref": "test/scripts/verificar-organizacao.test.js"
+        }
+      ],
+      "limitacoes": [
+        "A verificação é estática: chamada por porta injetada não entra na profundidade, e função que só repassa a chamada na composição fica para a revisão.",
+        "Nenhum arquivo foi movido. As violações existentes seguem em linha de base."
+      ],
+      "criterio_promocao": "Observar o check obrigatório verde em Windows e Ubuntu com organizacao:check na revisão integrada.",
+      "proximo_passo": "Migrar em lotes, um por vez. (1) Os PRs 49 a 54 já estão na main. (2) src/composicao/ já existe, criada pelo PR 50. (3) Documentar consultar-evento-atual, do PR 53. (4) Mover os composicao-* para src/composicao/. (5) Mover cadastrar-patch-observado, acesso-campos e acesso-concessoes, com index.js e documento. (6) Instalação, eventos e o restante de acesso. (7) Injetar a sessão em nivel-envio e o harness em retorno-texto-acl, zerando a escrita indireta. (8) Criar operacoes/ e extrair os casos de equipamentos e pessoas. (9) Revisar o piloto de voz depois da visita e da E7."
     }
   ],
   "pendencias": [
