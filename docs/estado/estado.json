@@ -9520,11 +9520,11 @@
             },
             {
               "arquivo": "test/interfaces/tui.test.js",
-              "cenario": "seleção do evento pede confirmação: recusar não envia e confirmar envia uma vez"
+              "cenario": "seleção do evento envia um único pedido com o ID, sem etapa intermediária"
             },
             {
               "arquivo": "test/interfaces/tui.test.js",
-              "cenario": "seleção recusada continua na confirmação sem reenviar"
+              "cenario": "seleção recusada mantém o evento na tela sem reenviar"
             },
             {
               "arquivo": "test/interfaces/tui.test.js",
@@ -9618,6 +9618,12 @@
           "data": "2026-12-23",
           "descricao": "TUI-05 com porta simulada em ink-testing-library e fronteira real sobre JSON temporário (concessão vista pela CLI, conflito de revisão e recusas da aplicação); Windows, Node 24",
           "ref": "test/interfaces/tui.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "TUI-04 sem confirmação na seleção do evento (um único evento_selecionar com o ID, recusa na própria tela), com porta simulada em ink-testing-library; Windows, Node 24",
+          "ref": "test/interfaces/tui.test.js"
         }
       ],
       "limitacoes": [
@@ -9627,7 +9633,6 @@
         "Sem verificação em cmd, PowerShell, Windows Terminal, acentos no console clássico, leitor de tela, Linux interativo ou Node 22",
         "TUI-03 sem exclusão de equipamento, inclusão ou remoção de porta, conexões entre portas, vias e caminho: não há operação no catálogo comum; o cadastro aceita uma porta e as operações de equipamento não têm revisão",
         "TUI-04 sem troca de etapa nem etapa ativa (não há operação no catálogo comum; a simulação segue só na CLI), sem alteração de evento, equipe do evento, estado, papéis de participante ou integrante e substituição; identificadores digitados, sem seletor; só as etapas comparam revisão",
-        "A confirmação da seleção do evento é exceção da TUI à regra de executar sem confirmação adicional; exclusões e remoções seguem sem confirmação",
         "TUI-05 sem concessões por campo, catálogo de permissões, concessões de gestão, histórico ou restauração (só leitura) e consulta de outro evento: não há operação no catálogo comum; perfis e identificadores de escopo são digitados e as operações de papel não têm revisão"
       ],
       "criterio_promocao": "CI verde em Windows e Linux com os testes do terminal e aceite do marco M5.",

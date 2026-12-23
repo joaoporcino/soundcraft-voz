@@ -797,29 +797,22 @@ test('eventos: vazio, falha, negação e recusa têm mensagens diferentes e não
   await c.ir(/Participantes e papéis/, ENTER);
 });
 
-test('seleção do evento pede confirmação: recusar não envia e confirmar envia uma vez', async (t) => {
+test('seleção do evento envia um único pedido com o ID, sem etapa intermediária', async (t) => {
   const fronteira = fronteiraSimulada();
   const c = await abrirEvento(t, fronteira);
-  const irASelecao = () => c.ir(/CONFIRMAR SELEÇÃO DO EVENTO[\s\S]*Evento atual: nenhum[\s\S]*> Não, voltar/,
-    SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
-  await irASelecao();
-  await c.ir(/Participantes e papéis/, ENTER);
-  await irASelecao();
-  await c.ir(/Participantes e papéis/, ESC);
-  assert.deepEqual(fronteira.escritas(), []);
-  await irASelecao();
-  await c.ir(/Evento selecionado\./, SETA_BAIXO, ENTER);
-  assert.deepEqual(fronteira.escritas(), [['evento_selecionar', { id: 'culto' }]]);
+  const antes = fronteira.pedidos.length;
+  await c.ir(/Evento selecionado\./, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
+  assert.match(c.tela(), /Identificador: culto[\s\S]*> Selecionar como evento atual/);
+  assert.deepEqual(fronteira.pedidos.slice(antes), [['evento_selecionar', { id: 'culto' }]]);
 });
 
-test('seleção recusada continua na confirmação sem reenviar', async (t) => {
-  const fronteira = fronteiraSimulada({ evento_atual: { estado: 'recuperado', evento: { ...EVENTO, id: 'outro' } },
+test('seleção recusada mantém o evento na tela sem reenviar', async (t) => {
+  const fronteira = fronteiraSimulada({
     evento_selecionar: { estado: 'recusado', motivo: 'evento não encontrado: culto' } });
   const c = await abrirEvento(t, fronteira);
-  await c.ir(/Evento atual: outro/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
-  await c.ir(/Recusado: evento não encontrado: culto/, SETA_BAIXO, ENTER);
-  assert.match(c.tela(), /CONFIRMAR SELEÇÃO/);
-  assert.equal(fronteira.escritas().length, 1);
+  await c.ir(/Recusado: evento não encontrado: culto/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
+  assert.match(c.tela(), /Identificador: culto/);
+  assert.deepEqual(fronteira.escritas(), [['evento_selecionar', { id: 'culto' }]]);
 });
 
 test('participantes e equipamentos do evento: inclusão com inteiros, remoção e ações indisponíveis', async (t) => {

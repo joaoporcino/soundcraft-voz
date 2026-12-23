@@ -1,10 +1,8 @@
-import { createElement as h, useState } from "react";
-import { Text, useInput } from "ink";
+import { createElement as h } from "react";
 import {
-  DetalheAcoes, FormularioOperacao, indisponivel, ListaCadastro, Menu, mover, passoDeFoco, Tela, TelaMenu,
+  DetalheAcoes, FormularioOperacao, indisponivel, ListaCadastro, TelaMenu,
 } from "./componentes.js";
-import { useConsulta, useMutacao } from "./contexto.js";
-import { classificar, limpar } from "./desfechos.js";
+import { limpar } from "./desfechos.js";
 
 /** Partes de EVT-01 a EVT-05 ainda sem operação no catálogo comum. */
 const SEM_EVENTO = [
@@ -54,7 +52,7 @@ function Detalhe(props) {
       { chave: "usos", rotulo: "Equipamentos atribuídos", tela: "evento-usos", params: { id } },
       { chave: "etapas", rotulo: "Etapas", tela: "etapas", params: { evento: id } },
       { chave: "selecionar", rotulo: "Selecionar como evento atual", operacao: "evento_selecionar",
-        tela: "evento-selecao", params: { id } },
+        parametros: { id }, aviso: "Evento selecionado.", permanece: true },
       { chave: "excluir", rotulo: "Excluir evento", operacao: "evento_excluir", parametros: { id },
         aviso: "Evento excluído." },
       ...SEM_EVENTO,
@@ -71,48 +69,6 @@ function Atual(props) {
       itens: [{ chave: "abrir", rotulo: "Abrir evento", tela: "evento", params: { id } }],
     }),
   });
-}
-
-/** A seleção muda o contexto da ACL: a tela pergunta antes, com o foco em não enviar. */
-function Selecao({ ativo, params: { id }, voltar }) {
-  const { resposta } = useConsulta("evento_atual", {});
-  const [cursor, setCursor] = useState(0);
-  const [mensagem, setMensagem] = useState("");
-  const { enviando, emVoo, enviar } = useMutacao();
-  const itens = [{ chave: "nao", rotulo: "Não, voltar" }, { chave: "sim", rotulo: `Sim, selecionar ${id}` }];
-
-  const desfecho = resposta && classificar(resposta);
-  let atual = "consultando";
-  if (desfecho?.tipo === "dados") atual = resposta.evento.id;
-  else if (resposta?.estado === "selecao_necessaria") atual = "nenhum";
-  else if (desfecho) atual = "desconhecido";
-
-  async function selecionar() {
-    const recebido = classificar(await enviar("evento_selecionar", { id }), { mutacao: true });
-    if (recebido.tipo === "persistido") return voltar({ aviso: "Evento selecionado." });
-    setMensagem(recebido.mensagem);
-  }
-
-  useInput((_entrada, tecla) => {
-    if (emVoo.current) return;
-    if (tecla.escape) return voltar();
-    const passo = passoDeFoco(tecla);
-    if (passo) {
-      setMensagem("");
-      return setCursor((posicao) => mover(posicao, passo, itens.length));
-    }
-    if (!tecla.return) return;
-    if (itens[cursor].chave === "nao") return voltar();
-    selecionar();
-  }, { isActive: ativo });
-
-  return h(Tela, { titulo: "CONFIRMAR SELEÇÃO DO EVENTO", ajuda: "Setas/Tab: mover · Enter: confirmar · Esc: voltar" },
-    h(Text, null, `Selecionar o evento ${limpar(id)} como atual?`),
-    h(Text, null, `Evento atual: ${limpar(atual)}`),
-    h(Text, null, "A seleção define o contexto da ACL e não altera a mesa."),
-    enviando ? h(Text, null, "Enviando…") : null,
-    mensagem ? h(Text, null, mensagem) : null,
-    h(Menu, { itens, cursor }));
 }
 
 function Participantes(props) {
@@ -247,7 +203,7 @@ function AlteracaoEtapa(props) {
 
 /** TUI-04: eventos, participantes, equipamentos atribuídos, etapas e evento atual. */
 export const TELAS_EVENTOS = Object.freeze({
-  equipes: Areas, eventos: Lista, evento: Detalhe, "evento-atual": Atual, "evento-selecao": Selecao,
+  equipes: Areas, eventos: Lista, evento: Detalhe, "evento-atual": Atual,
   "evento-cadastro": Cadastro, "evento-participantes": Participantes, "evento-participante": Participante,
   "evento-participante-inclusao": InclusaoParticipante, "evento-usos": Usos, "evento-uso": Uso,
   "evento-uso-inclusao": InclusaoUso, etapas: Etapas, etapa: Etapa, "etapa-cadastro": CadastroEtapa,

@@ -147,7 +147,7 @@ O foco é marcado por `>` e negrito, sem depender de cor. Cada tela mostra seus 
 - **Estado do contrato:** especificado para as operações do catálogo comum. A troca de etapa (EVT-05) e as demais partes sem operação aparecem como indisponíveis.
 - **Finalidade:** gerir equipes e integrantes, eventos, participantes com seus papéis, equipamentos atribuídos e etapas, consultar o evento atual e selecioná-lo explicitamente.
 - **Fonte:** [casos de uso de pessoas, equipes e eventos](../../aplicacao/casos-uso-pessoas-eventos.md), [equipamentos EQ-08](../../aplicacao/casos-uso-equipamentos.md), [evento](../../dominio/eventos/evento.md), [etapa](../../dominio/eventos/etapa.md), [participante](../../dominio/eventos/participante-evento.md), [uso de equipamento](../../dominio/eventos/uso-equipamento-evento.md) e [catálogo de gestão](../../../../src/aplicacao/catalogo-gestao-cadastros.js).
-- **Navegação:** início → Equipes e eventos → Equipes, Eventos ou Evento atual. Equipe → integrantes → integrante. Evento → participantes → participante; equipamentos atribuídos → atribuição; etapas → etapa; confirmação da seleção. Esc volta um nível. Após salvar, remover ou excluir, volta ao nível anterior com o aviso e consulta de novo.
+- **Navegação:** início → Equipes e eventos → Equipes, Eventos ou Evento atual. Equipe → integrantes → integrante. Evento → participantes → participante; equipamentos atribuídos → atribuição; etapas → etapa. Esc volta um nível. Após salvar, remover ou excluir, volta ao nível anterior com o aviso e consulta de novo.
 
 | Vista | Campos | Ação e operação | Parâmetros |
 | --- | --- | --- | --- |
@@ -161,9 +161,9 @@ O foco é marcado por `>` e negrito, sem depender de cor. Cada tela mostra seus 
 | Eventos | identificador | abrir ou `r`: `evento_listar` | nenhum |
 | Cadastro de evento | identificador, participante inicial e papel opcionais | Salvar: `evento_criar` | `id`, `pessoa`, `papel` |
 | Evento | identificador e números de participantes e de equipamentos atribuídos | abrir: `evento_consultar` | `id` |
+| Evento | | Selecionar como evento atual: `evento_selecionar` | `id` |
 | Evento | | Excluir: `evento_excluir` | `id` |
 | Evento atual | identificador e os mesmos números | abrir ou `r`: `evento_atual` | nenhum |
-| Confirmação da seleção | evento pedido e evento atual | consultar: `evento_atual`; Sim: `evento_selecionar` | `id` |
 | Participantes e participante | pessoa, papéis no evento e retorno digital informado | consultar: `evento_consultar` | `id` |
 | Inclusão de participante | pessoa, papel e retorno digital opcionais | Salvar: `evento_adicionar_participante` | `id`, `pessoa`, `papel`, `retorno-digital` |
 | Participante | | Remover: `evento_remover_participante` | `id`, `pessoa` |
@@ -177,8 +177,8 @@ O foco é marcado por `>` e negrito, sem depender de cor. Cada tela mostra seus 
 | Etapa | | Excluir: `evento_etapa_excluir` | `evento`, `id`, `encarnacao`, `revisao` |
 
 - **Identificadores:** pessoas, papéis e equipamentos são digitados e exibidos por identificador; não há seletor nem consulta de nomes nessas telas. O papel do participante é o perfil usado pela ACL. Cadastrar e alterar papéis e conceder acessos ficam para a TUI-05. Campo inteiro (`canal` e `retorno-digital`) segue como número; outro texto recebe `invalido` da fachada.
-- **Seleção do evento:** é uma ação explícita, separada da abertura do evento, com confirmação na tela. O foco inicia em `Não, voltar`, e `Não` ou Esc não enviam pedido. A confirmação é uma exceção à regra de salvar sem etapa adicional, porque a seleção muda o contexto da ACL; a operação e a CLI não mudam. A seleção não aplica nada à mesa. Falha na consulta do evento atual aparece como `desconhecido`, distinta de `nenhum`.
-- **Troca de etapa:** não há operação no catálogo comum. O item `Trocar etapa (indisponível)` aparece na lista e no detalhe da etapa, explica o motivo e não faz pedido. `evento etapa simular-troca` é um comando do piloto, exclusivo da CLI, com cenário em arquivo, e não é exposto no terminal. A etapa ativa aparece como `desconhecida`. Quando houver operação, a troca será uma ação explícita com confirmação na tela.
+- **Seleção do evento:** é uma ação explícita, separada da abertura do evento, e é a própria solicitação, sem confirmação adicional. A tela permanece no evento com o aviso ou a recusa. A seleção define o contexto da ACL e não aplica nada à mesa.
+- **Troca de etapa:** não há operação no catálogo comum. O item `Trocar etapa (indisponível)` aparece na lista e no detalhe da etapa, explica o motivo e não faz pedido. `evento etapa simular-troca` é um comando do piloto, exclusivo da CLI, com cenário em arquivo, e não é exposto no terminal. A etapa ativa aparece como `desconhecida`. Quando houver operação, a troca será uma ação explícita.
 - **Indisponível:** Alterar evento, Associar equipe e Estado do evento (EVT-01 a EVT-03); Alterar papéis do participante e Substituir participante (EVT-02); Alterar papéis habituais do integrante (PES-05).
 - **Estados:** `Carregando…`; lista ou coleção vazia, com a opção de incluir; falha ou recusa da consulta (`Não foi possível listar.` ou `Não foi possível consultar.` e o motivo), sem itens nem ações de escrita; `Nenhum evento selecionado.` e seleção apontando para evento não encontrado, distintas de falha de leitura; `Salvando…` e `Enviando…`.
 - **Exclusões e remoções:** são a própria solicitação, sem confirmação adicional. A aplicação recusa excluir evento com etapas e remover o último administrador, e a tela mantém o detalhe.
@@ -223,7 +223,7 @@ O foco é marcado por `>` e negrito, sem depender de cor. Cada tela mostra seus 
 
 Os testes usam `node:test` e uma porta simulada com os contratos reais do catálogo, sem mesa, rede ou credenciais.
 
-- [tui.test.js](../../../../test/interfaces/tui.test.js): navegação por setas, Tab, Enter e Esc; foco; formulário com erro por campo; recusa; envio único; lista vazia, falha e negação; resposta tardia; terminal pequeno; caracteres de controle; fronteiras de importação; pilha; desfechos; encerramento; equivalência com a CLI sobre banco temporário; equipamentos, portas, indisponíveis e conexão da mesa, com recusa e conflito de revisão; equipes, eventos, participantes, usos, etapas, confirmação da seleção e troca de etapa indisponível; perfis, perfis das pessoas e concessões, com revogação, recusa, conflito de revisão e permissões sem operação.
+- [tui.test.js](../../../../test/interfaces/tui.test.js): navegação por setas, Tab, Enter e Esc; foco; formulário com erro por campo; recusa; envio único; lista vazia, falha e negação; resposta tardia; terminal pequeno; caracteres de controle; fronteiras de importação; pilha; desfechos; encerramento; equivalência com a CLI sobre banco temporário; equipamentos, portas, indisponíveis e conexão da mesa, com recusa e conflito de revisão; equipes, eventos, participantes, usos, etapas, seleção do evento em um único pedido e troca de etapa indisponível; perfis, perfis das pessoas e concessões, com revogação, recusa, conflito de revisão e permissões sem operação.
 - [tui-executavel-e2e.test.js](../../../../test/interfaces/tui-executavel-e2e.test.js): o executável sem TTY, a ajuda e o erro de uso.
 
 Não foram verificados `cmd`, PowerShell e Windows Terminal reais, acentos e bordas no console clássico, colagem, leitor de tela nem Linux interativo. Ficam como verificação manual: abrir, navegar, digitar acentos, colar, redimensionar, sair com Ctrl+C e conferir cursor e eco. O teste simulado não comprova acessibilidade.

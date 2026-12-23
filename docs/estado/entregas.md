@@ -1516,6 +1516,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-23 — teste_local: TUI-03 com porta simulada em ink-testing-library e fronteira real sobre JSON temporário (equivalência com a CLI e conflito de revisão); Windows, Node 24 (`test/interfaces/tui.test.js`)
   - 2026-12-23 — teste_local: TUI-04 com porta simulada em ink-testing-library e fronteira real sobre JSON temporário (evento atual visto pela CLI e conflito de revisão de etapa); Windows, Node 24 (`test/interfaces/tui.test.js`)
   - 2026-12-23 — teste_local: TUI-05 com porta simulada em ink-testing-library e fronteira real sobre JSON temporário (concessão vista pela CLI, conflito de revisão e recusas da aplicação); Windows, Node 24 (`test/interfaces/tui.test.js`)
+  - 2026-12-23 — teste_local: TUI-04 sem confirmação na seleção do evento (um único evento_selecionar com o ID, recusa na própria tela), com porta simulada em ink-testing-library; Windows, Node 24 (`test/interfaces/tui.test.js`)
 - **Limitações:**
   - TUI-01 a TUI-05 estão implementadas e provadas só com fronteira simulada e JSON temporário; falta CI e o aceite do marco M5
   - Operador local confiado pela configuração, sem autenticação nem ACL por operação ou campo na gestão
@@ -1523,7 +1524,6 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Sem verificação em cmd, PowerShell, Windows Terminal, acentos no console clássico, leitor de tela, Linux interativo ou Node 22
   - TUI-03 sem exclusão de equipamento, inclusão ou remoção de porta, conexões entre portas, vias e caminho: não há operação no catálogo comum; o cadastro aceita uma porta e as operações de equipamento não têm revisão
   - TUI-04 sem troca de etapa nem etapa ativa (não há operação no catálogo comum; a simulação segue só na CLI), sem alteração de evento, equipe do evento, estado, papéis de participante ou integrante e substituição; identificadores digitados, sem seletor; só as etapas comparam revisão
-  - A confirmação da seleção do evento é exceção da TUI à regra de executar sem confirmação adicional; exclusões e remoções seguem sem confirmação
   - TUI-05 sem concessões por campo, catálogo de permissões, concessões de gestão, histórico ou restauração (só leitura) e consulta de outro evento: não há operação no catálogo comum; perfis e identificadores de escopo são digitados e as operações de papel não têm revisão
 - **Critério de promoção:** CI verde em Windows e Linux com os testes do terminal e aceite do marco M5.
 - **Próximo passo:** Rodar o CI verde em Windows e Linux e obter o aceite do marco M5.

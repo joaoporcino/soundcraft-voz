@@ -117,7 +117,8 @@ export function ListaCadastro({
 
 /**
  * Detalhe de um registro: consulta ao entrar, mostra as linhas e as ações montadas a partir da resposta.
- * Ação com `operacao` envia um pedido e, se persistido, volta com o aviso; `tela` navega; `motivo` só explica.
+ * Ação com `operacao` envia um pedido e, se persistido, volta com o aviso (ou, com `permanece`, o mostra aqui);
+ * `tela` navega; `motivo` só explica.
  */
 export function DetalheAcoes({ titulo, consulta, parametros = {}, montar, ativo, linhas, aviso, abrir, voltar }) {
   const { operacao } = useOperacoes();
@@ -135,10 +136,10 @@ export function DetalheAcoes({ titulo, consulta, parametros = {}, montar, ativo,
     const resposta = await enviar(item.operacao, item.parametros);
     const recebido = classificar(resposta, { mutacao: true });
     // O aviso pode depender da resposta, como em `inalterada`.
-    if (recebido.tipo === "persistido") {
-      return voltar({ aviso: typeof item.aviso === "function" ? item.aviso(resposta) : item.aviso });
-    }
-    setMensagem(recebido.mensagem);
+    if (recebido.tipo !== "persistido") return setMensagem(recebido.mensagem);
+    const feito = typeof item.aviso === "function" ? item.aviso(resposta) : item.aviso;
+    if (item.permanece) return setMensagem(feito);
+    voltar({ aviso: feito });
   }
 
   useInput((entrada, tecla) => {
