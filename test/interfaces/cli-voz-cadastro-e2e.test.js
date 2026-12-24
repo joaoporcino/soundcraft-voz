@@ -141,9 +141,9 @@ async function preparar(t) {
 }
 
 /** Outro processo, com o mesmo arquivo de cadastro. */
-async function consultar(documento, ...argv) {
+async function consultar(documento, argv, historico = "") {
   const { stdout } = await promisify(execFile)(process.execPath, [CLI, ...argv, "--json"], {
-    env: { ...process.env, SOUNDCRAFT_BANCO: documento, SOUNDCRAFT_REGISTRO: "" },
+    env: { ...process.env, SOUNDCRAFT_BANCO: documento, SOUNDCRAFT_REGISTRO: historico },
   });
   return JSON.parse(stdout);
 }
@@ -158,12 +158,12 @@ test("VOZ-CADASTROS C5: a frase de exemplo grava pessoa, equipamento e vínculo,
     [1, "pessoa_cadastrar", "concluido"], [2, "equipamento_cadastrar", "concluido"],
     [3, "vinculo_entrada_definir", "concluido"],
   ]);
-  const { pessoa } = await consultar(c.documento, "pessoa", "consultar", "--id", "maria-souza");
+  const { pessoa } = await consultar(c.documento, ["pessoa", "consultar", "--id", "maria-souza"]);
   assert.equal(pessoa.nome, "Maria Souza");
-  const { equipamento } = await consultar(c.documento, "equipamento", "consultar", "--id", "sm58");
+  const { equipamento } = await consultar(c.documento, ["equipamento", "consultar", "--id", "sm58"]);
   assert.deepEqual([equipamento.nome, equipamento.tipo, equipamento.portas],
     ["SM58", "microfone", [{ codigo: "saida", nome: "saida", funcaoAudio: "saida" }]]);
-  const vinculos = await consultar(c.documento, "instalacao", "vinculo", "consultar", "--mesa", "mesa-topologia");
+  const vinculos = await consultar(c.documento, ["instalacao", "vinculo", "consultar", "--mesa", "mesa-topologia"]);
   assert.deepEqual(vinculos.vinculos.map(({ equipamento: id, porta, entradaFisica }) => [id, porta, entradaFisica]),
     [["sm58", "saida", 5]]);
 
@@ -253,4 +253,40 @@ test("VOZ-CADASTROS C5: perda de confirmação vira resultado desconhecido, sem 
   assert.equal(resultado.acoes.length, 2);
   assert.equal(gravacoes, 1);
   assert.deepEqual((await c.cadastrado()).vinculos, []);
+});
+
+test("VOZ-CADASTROS PU-33: sem evento atual o cadastro grava e a consulta mostra o contexto do evento padrão", async (t) => {
+  const c = await preparar(t);
+  c.banco.calendario.encerrar({});
+  descartarTrocasPreparo(c.banco);
+  const { codigo, resultado } = await c.falar();
+
+  assert.equal(codigo, 0, JSON.stringify(resultado));
+  assert.equal(resultado.estado, "concluido");
+  const [registro] = await c.linhas();
+  assert.deepEqual([registro.evento_id, registro.pessoa_id, registro.canal_origem, registro.papeis],
+    ["evento-padrao", "operador", 20, undefined]);
+  const consulta = await consultar(c.documento, ["registro", "consultar", "--pedido", resultado.pedido_id], c.historico);
+  assert.deepEqual(consulta.registros.filter(({ tipo }) => tipo === "cadastro_voz"), [registro]);
+  const eventos = await consultar(c.documento, ["evento", "listar"]);
+  assert.deepEqual(eventos.eventos.map(({ id }) => id), ["ev-voz"]);
+  await assert.rejects(consultar(c.documento, ["evento", "criar", "--id", "evento-padrao", "--nome", "Outro"]),
+    ({ stdout }) => JSON.parse(stdout).motivo === "id_reservado");
+});
+
+test("VOZ-CADASTROS PU-33: falha ao ler o evento, evento não encontrado e histórico sem escrita negam", async (t) => {
+  const c = await preparar(t);
+  const antes = await c.cadastrado();
+  const semLeitura = { ...c.banco, calendario: { ...c.banco.calendario, ler() { throw new Error("arquivo_ilegivel"); } } };
+  const sumido = { ...c.banco, eventos: { ...c.banco.eventos, consultarEvento: () => undefined } };
+  const semEscrita = join(c.historico, "..", "pasta-ausente", "historico.jsonl");
+  for (const opcoes of [
+    { cadastros: semLeitura }, { cadastros: sumido }, { ambiente: { SOUNDCRAFT_REGISTRO: semEscrita } },
+  ]) {
+    const { codigo, resultado, corpos, capturas } = await c.falar(ROTEIRO, opcoes);
+    assert.deepEqual([codigo, resultado], [1, { estado: "recusado", motivo: "registro_indisponivel" }]);
+    assert.deepEqual([corpos.length, capturas], [0, 0]);
+  }
+  assert.deepEqual(await c.cadastrado(), antes);
+  await assert.rejects(readFile(c.historico, "utf8"), { code: "ENOENT" });
 });

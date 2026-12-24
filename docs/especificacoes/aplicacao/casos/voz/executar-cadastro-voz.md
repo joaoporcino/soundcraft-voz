@@ -19,7 +19,7 @@ O pedido de cadastro dito por uma pessoa executa em ordem e deixa o [desfecho co
 
 ## Entrada
 
-`pedidoId`, `iniciadoEm` (UTC), `pessoa` (ID do ator, vindo do contexto confiável), `ciclos` e `plano`: `{ estado: "proposta", acoes: [{ operacao_id, parametros }] }`, `{ estado: "duvida", motivo }` ou outro estado de interpretação. A transcrição não é recebida. Portas: `abrirRegistro()`, que devolve a função de gravação ou lança, e `executar(acao)`, que autoriza, revalida e devolve `{ estado, motivo?, referencias? }`.
+`pedidoId`, `iniciadoEm` (UTC), `pessoa` (ID do ator, vindo do contexto confiável), `canal` (canal do microfone, gravado somente no evento padrão), `ciclos` e `plano`: `{ estado: "proposta", acoes: [{ operacao_id, parametros }] }`, `{ estado: "duvida", motivo }` ou outro estado de interpretação. A transcrição não é recebida. Portas: `abrirRegistro()`, que devolve a função de gravação ou lança, e `executar(acao)`, que autoriza, revalida e devolve `{ estado, motivo?, referencias? }`.
 
 ## Fluxo
 
@@ -30,7 +30,7 @@ O pedido de cadastro dito por uma pessoa executa em ordem e deixa o [desfecho co
 
 ## Autorização
 
-Fica na porta `executar`, a cada ação. A abertura do registro exige o terminal local e um evento atual. Essa identidade não é o ator do pedido.
+Fica na porta `executar`, a cada ação. A abertura do registro exige o terminal local e a leitura do evento atual; sem evento, a linha vai para o [contexto do evento padrão](../../../dominio/analise/registro-operacional.md#cadastro-sem-evento-atual), com o canal de origem. Essa identidade não é o ator do pedido.
 
 ## Resultado e falhas
 

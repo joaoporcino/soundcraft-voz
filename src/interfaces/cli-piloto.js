@@ -82,7 +82,8 @@ export async function executarCliTesteVoz(args, contexto) {
   const { publicar, ambiente, sinalAbortar, registro } = contexto;
   const laco = args.cadastro === true ? await lacoDeCadastro(contexto) : undefined;
   if (laco === null) return 1;
-  const abertura = await abrirRegistro(registro, publicar);
+  // O cadastro por voz também é registrado sem evento atual, no contexto do evento padrão.
+  const abertura = laco ? await abrirRegistroCadastro(registro, publicar) : await abrirRegistro(registro, publicar);
   if (!abertura) return 1;
   const { testarVozPiloto } = await import("../aplicacao/composicao-teste-voz-piloto.js");
   const resultado = await testarVozPiloto(parametrosVoz(args, ambiente, sinalAbortar), {
@@ -128,6 +129,14 @@ export async function executarCliConsultarRegistro(filtros, { publicar, registro
   const resultado = registro ? await registro.consultar(filtros) : { estado: "falha_registro" };
   publicar(resultado);
   return resultado.estado === "consultado" ? 0 : 1;
+}
+
+async function abrirRegistroCadastro(registro, publicar) {
+  try { return { gravar: await registro?.iniciarGravacaoCadastro() }; }
+  catch {
+    publicar({ estado: "recusado", motivo: "registro_indisponivel" });
+    return null;
+  }
 }
 
 async function abrirRegistro(registro, publicar) {

@@ -2,7 +2,7 @@ import { administrarConcessoesLocais, PERMISSOES_OPERACIONAIS_ACL } from './admi
 import { consultarEventoAtual } from './casos-de-uso/eventos/consultar-evento-atual.js';
 import { ATRIBUTOS_DESCRITIVOS, CONEXOES_EQUIPAMENTO } from '../dominio/equipamentos/atributos-descritivos.js';
 import { ID_PAPEL_ADMINISTRADOR } from '../dominio/acesso/perfis.js';
-import { ehTerminalLocal } from './casos-de-uso/acesso/index.js';
+import { CONTEXTO_EVENTO_PADRAO, ehTerminalLocal } from './casos-de-uso/acesso/index.js';
 
 function parametro(nome, tipo, descricao, extras = {}) {
   return { nome, tipo, descricao, obrigatorio: true, ...extras };
@@ -299,6 +299,8 @@ export function criarCatalogoGestaoCadastros() {
         opcional(parametro('pessoa', 'texto', 'Pessoa participante cadastrada.')),
         opcional(parametro('papel', 'texto', 'Papel do participante no evento.'))],
       'evento_criado', (b, v) => {
+        // O contexto do evento padrão no histórico não pode ser um evento real.
+        if (v.id === CONTEXTO_EVENTO_PADRAO) throw new RangeError('id_reservado');
         exigirPapelEditavel(v.papel);
         return { evento: b.eventos.criarEvento({
           id: v.id,

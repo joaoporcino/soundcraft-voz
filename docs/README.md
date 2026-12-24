@@ -31,7 +31,7 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 76,4% (81/106) · 267 critérios declarados
+**Total em docs/** — 76,4% (81/106) · 268 critérios declarados
 
 O percentual conta entregas vinculadas no nível `simulado` ou superior. A contagem de critérios indica onde há rastreabilidade declarada.
 
@@ -45,7 +45,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 78,6% (81/103) · 260 critérios declarados</summary>
+<summary>especificacoes/ — 78,6% (81/103) · 261 critérios declarados</summary>
 
 - [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 82,4% (14/17) · 37 critérios declarados
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
@@ -82,7 +82,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
       - [selecionar-candidatos-cadastro.md](especificacoes/aplicacao/casos/voz/selecionar-candidatos-cadastro.md) — 100% (1/1) · 0 critérios declarados
   - **mesa/** — 100% (1/1) · 1 critério declarado
     - [mute-contribuicoes.md](especificacoes/aplicacao/mesa/mute-contribuicoes.md) — 100% (1/1) · 1 critério declarado
-- **dominio/** — 86,1% (31/36) · 52 critérios declarados
+- **dominio/** — 86,1% (31/36) · 53 critérios declarados
   - [formato.md](especificacoes/dominio/formato.md) — 100% (1/1) · 0 critérios declarados
   - [indice.md](especificacoes/dominio/indice.md) — Sem entrega vinculada
   - [inventario-metodos.md](especificacoes/dominio/inventario-metodos.md) — Sem entrega vinculada
@@ -91,9 +91,9 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [gestao-acesso.md](especificacoes/dominio/acesso/gestao-acesso.md) — 75% (6/8) · 8 critérios declarados
     - [permissao.md](especificacoes/dominio/acesso/permissao.md) — 100% (2/2) · 0 critérios declarados
     - [regra-acesso.md](especificacoes/dominio/acesso/regra-acesso.md) — 100% (1/1) · 0 critérios declarados
-  - **analise/** — 100% (9/9) · 15 critérios declarados
+  - **analise/** — 100% (9/9) · 16 critérios declarados
     - [aviso-microfonia.md](especificacoes/dominio/analise/aviso-microfonia.md) — 100% (1/1) · 3 critérios declarados
-    - [registro-operacional.md](especificacoes/dominio/analise/registro-operacional.md) — 100% (7/7) · 9 critérios declarados
+    - [registro-operacional.md](especificacoes/dominio/analise/registro-operacional.md) — 100% (7/7) · 10 critérios declarados
     - [sugestao-equalizacao.md](especificacoes/dominio/analise/sugestao-equalizacao.md) — 100% (1/1) · 3 critérios declarados
   - **equipamentos/** — 100% (4/4) · 3 critérios declarados
     - [equipamento-conector.md](especificacoes/dominio/equipamentos/equipamento-conector.md) — 100% (2/2) · 0 critérios declarados

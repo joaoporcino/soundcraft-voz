@@ -526,7 +526,8 @@ Recorte atual dos parâmetros locais e fechados:
 - `tipo` do equipamento é escolha somente entre `microfone` e `instrumento`, com a porta `saida` e a função de áudio `saida`. A porta e a função de áudio de `fone`, `mesa` e dos tipos cadastrados não têm regra definida.
 - `id` é derivado do nome. ID já usado por outro nome resulta em `id_duplicado`.
 - `vinculo_entrada_definir` usa a única porta de saída do equipamento (`porta_ambigua` ou `porta_invalida` nos outros casos), a mesa do documento e a revisão lida antes de gravar.
-- Sem histórico disponível o pedido é `recusado` com `registro_indisponivel`, antes de consultar cadastros ou chamar o Jev. No evento padrão o teste de voz com histórico configurado já recusa com `sem_evento_atual`.
+- Sem histórico disponível o pedido é `recusado` com `registro_indisponivel`, antes de capturar, consultar cadastros ou chamar o Jev.
+- Sem evento atual o cadastro é feito e [registrado como evento padrão](dominio/analise/registro-operacional.md#cadastro-sem-evento-atual) (PU-33).
 - O vínculo de entrada gravado não muda quem fala: o ator vem da configuração do piloto. A trava de escalada da PU-35 precisa existir antes de o ator passar a vir dos vínculos.
 
 ### Retorno ao usuário

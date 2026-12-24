@@ -171,6 +171,7 @@ export function criarLacoCadastroVoz({
         operacoesMesa: criarComposicaoOperacoesMesa({ banco, mesa: undefined, operador: ator }),
       });
       const revisoes = revisoesAcl.lerRevisoes();
+      const vinculo = config.pessoas.find(({ id }) => id === pessoa);
       const selecao = await selecionarCandidatosCadastro({ operacoes }, {
         permitido: (id) => permitir(registros.find((registro) => registro.id === id)), listar,
       });
@@ -215,7 +216,7 @@ export function criarLacoCadastroVoz({
       if (escolha.comando) {
         const acoes = traduzirReferenciasCadastro(escolha.comando.acoes, contexto);
         const lote = preflightLoteProposto(loteDoCadastro({
-          pedidoId, texto, via: `usb-${config.pessoas.find(({ id }) => id === pessoa)?.canal_usb}`, contexto, acoes,
+          pedidoId, texto, via: `usb-${vinculo?.canal_usb}`, contexto, acoes,
           geradoEm: iniciadoEm,
         }));
         plano = lote.valido
@@ -226,15 +227,15 @@ export function criarLacoCadastroVoz({
       else return escolha;
 
       return { estado: "comando", comando: {
-        plano, pedidoId, iniciadoEm, ator, ciclos, permitir,
+        plano, pedidoId, iniciadoEm, ator, canal: vinculo?.canal_microfone, ciclos, permitir,
         vigente: () => revisoesAcl.revalidarEfeito(revisoes),
       } };
     },
 
-    async executar({ plano, pedidoId, iniciadoEm, ator, ciclos, permitir, vigente }, sinal) {
+    async executar({ plano, pedidoId, iniciadoEm, ator, canal, ciclos, permitir, vigente }, sinal) {
       const portas = portasDeExecucao({ banco, registros, permitir, vigente });
       const criados = new Map();
-      return executarCadastroVoz({ pedidoId, iniciadoEm, pessoa: ator, plano, ciclos }, {
+      return executarCadastroVoz({ pedidoId, iniciadoEm, pessoa: ator, canal, plano, ciclos }, {
         abrirRegistro,
         executar: (acao) => (sinal?.aborted
           ? { estado: "recusado", motivo: "cancelado" } : executarAcaoCadastro({ acao, criados }, portas)),
