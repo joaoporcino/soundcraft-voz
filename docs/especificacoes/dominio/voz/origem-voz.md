@@ -49,7 +49,7 @@ A [interface de captura](../../integracoes/capturador-audio.md) descreve como ob
 
 ## Palavra de aviso
 
-**Decisão de 23/12/2026 (usuário):** o residente de voz escuta o tempo todo as entradas de áudio que são microfone, e um comando só começa depois da palavra de aviso. A palavra é configurável em cada instalação e pode mudar depois; o padrão é "mesa de som". Esta regra substitui a proposta de habilitar a palavra apenas na passagem de som. A [etapa atual](../eventos/etapa.md#etapa-inicial-e-acesso) pode limitar o que o pedido alcança, sem desligar a escuta. Ainda não está implementada (entrega VOZ-PALAVRA-DE-AVISO).
+**Decisão de 23/12/2026 (usuário):** o residente de voz escuta o tempo todo as entradas de áudio que são microfone, e um comando só começa depois da palavra de aviso. A palavra é configurável em cada instalação e pode mudar depois; o padrão é "mesa de som". Esta regra substitui a proposta de habilitar a palavra apenas na passagem de som. A [etapa atual](../eventos/etapa.md#etapa-inicial-e-acesso) pode limitar o que o pedido alcança, sem desligar a escuta. Está implementada somente em simulação, pelo [residente de voz](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md) (entrega VOZ-PALAVRA-DE-AVISO); nenhum comando abre dispositivo real.
 
 1. A captura abre as entradas do computador com [vínculo salvo](vinculo-entrada-computador.md) de pessoa ativa. Uma via sem vínculo não é escutada.
 2. O detector de voz separa os trechos de fala de cada via, sem misturar vias, e a transcrição ocorre neste computador.
@@ -58,7 +58,11 @@ A [interface de captura](../../integracoes/capturador-audio.md) descreve como ob
 5. Com a palavra, só o que vem depois dela segue para o [laço do harness](../../harness-interpretacao.md#voz-e-texto-no-mesmo-loop), com a pessoa do vínculo como ator. A palavra ouvida não concede permissão.
 6. A palavra sozinha, sem pedido em seguida, não gera comando.
 
-A palavra é um texto de uma a cinco palavras; quanto mais curta ou comum, maior o risco de disparo em conversa. Fica com a configuração da instalação, ao lado do limite de horas do [calendário](../eventos/calendario.md), e muda pelas três interfaces por quem administra a instalação. Está em aberto na PU-50 se a palavra pode aparecer no meio da frase e se o pedido pode vir num trecho seguinte, depois de uma pausa. A capacidade do computador para transcrever todos os microfones ao mesmo tempo ainda não foi medida: a fila é limitada, e um trecho que espere além do limite é descartado com registro da contagem, sem o conteúdo. O [roteiro T9](../../../avaliacoes.md#t9--palavra-de-aviso) mede os disparos falsos.
+A palavra é um texto de uma a cinco palavras; quanto mais curta ou comum, maior o risco de disparo em conversa. Fica com a configuração da instalação, ao lado do limite de horas do [calendário](../eventos/calendario.md), e muda pelas três interfaces por quem administra a instalação. As operações são `instalacao_palavra_aviso_consultar` e `instalacao_palavra_aviso_definir` (`palavra`, `revisao`), na CLI e no terminal; a alteração por voz ainda não existe. A palavra é gravada no documento JSON de cadastros; sem gravação, vale o padrão, e a consulta não reescreve o arquivo. O SQLite experimental não tem o campo.
+
+O detector atual separa os trechos só pelo nível do sinal: fala acima de -45 dBFS, encerrada por 700 ms de silêncio, com no mínimo 200 ms e no máximo 15 s; o trecho maior é descartado inteiro. Música e ruído acima do limiar contam como fala. Esses valores não foram medidos no local.
+
+Está em aberto na PU-50 se a palavra pode aparecer no meio da frase e se o pedido pode vir num trecho seguinte, depois de uma pausa. A capacidade do computador para transcrever todos os microfones ao mesmo tempo ainda não foi medida: a fila é limitada, e um trecho que espere além do limite é descartado com registro da contagem, sem o conteúdo. O [roteiro T9](../../../avaliacoes.md#t9--palavra-de-aviso) mede os disparos falsos.
 
 ## Histórico da decisão
 

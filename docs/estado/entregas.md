@@ -53,7 +53,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | --- | --- | --- | --- |
 | [ACL-CAMPOS](#acl-campos) | Projeção de campos autorizados | ci | pausado |
 | [ACL-CONCESSOES](#acl-concessoes) | Concessões de acesso e administração | ci | pausado |
-| [EVENTO-ETAPA-ATUAL](#evento-etapa-atual) | Etapa atual do evento, com início em passagem de som e acesso por etapa | contrato | proximo |
+| [EVENTO-ETAPA-ATUAL](#evento-etapa-atual) | Etapa atual do evento, com início em passagem de som e acesso por etapa | simulado | proximo |
 | [VOZ-EVENTO-PADRAO](#voz-evento-padrao) | Evento padrão sem evento definido: todos os canais como operador de mesa | contrato | proximo |
 
 ### Área cadastros
@@ -120,7 +120,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [TRANSCRICAO-PORTA](#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo |
 | [VOZ-CADASTROS](#voz-cadastros) | Cadastros, vínculos e eventos por voz no loop do Jev | simulado | proximo |
 | [VOZ-ORIGEM](#voz-origem) | Origem de voz por microfone da mesa | proposto | proximo |
-| [VOZ-PALAVRA-DE-AVISO](#voz-palavra-de-aviso) | Escuta contínua dos microfones com palavra de aviso configurável | contrato | proximo |
+| [VOZ-PALAVRA-DE-AVISO](#voz-palavra-de-aviso) | Escuta contínua dos microfones com palavra de aviso configurável | simulado | proximo |
 | [VOZ-VINCULO-ENTRADA-COMPUTADOR](#voz-vinculo-entrada-computador) | Vínculo da pessoa com a entrada de áudio do computador | simulado | proximo |
 
 ### Área interfaces
@@ -786,15 +786,23 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### EVENTO-ETAPA-ATUAL
 
 - **Título:** Etapa atual do evento, com início em passagem de som e acesso por etapa
-- **Nível/andamento:** contrato / proximo
+- **Nível/andamento:** simulado / proximo
 - **Depende de:** PERSIST-EVENTOS, ACL-CONCESSOES
-- **Especificação:** [docs/especificacoes/dominio/eventos/etapa.md](../especificacoes/dominio/eventos/etapa.md), [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md)
+- **Especificação:** [docs/especificacoes/dominio/eventos/etapa.md](../especificacoes/dominio/eventos/etapa.md), [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md), [docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md](../especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md), [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
+- **Código:** [src/dominio/eventos/etapa.js](../../src/dominio/eventos/etapa.js)
+- **Testes:** [test/integracoes/voz-etapa-evento-e2e.test.js](../../test/integracoes/voz-etapa-evento-e2e.test.js), [test/interfaces/cli-etapa-atual-e2e.test.js](../../test/interfaces/cli-etapa-atual-e2e.test.js), [test/interfaces/cli-voz-etapa-e2e.test.js](../../test/interfaces/cli-voz-etapa-e2e.test.js), [test/interfaces/tui.test.js](../../test/interfaces/tui.test.js), [test/interfaces/cli-etapas-evento-e2e.test.js](../../test/interfaces/cli-etapas-evento-e2e.test.js), [test/integracoes/calendario-json.test.js](../../test/integracoes/calendario-json.test.js)
+- **Critérios rastreados:** [ETAPA-NASCE-EM-PASSAGEM](../especificacoes/dominio/eventos/etapa.md#etapa-inicial-e-acesso), [ETAPA-RESTRITA-VOZ](../especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md#crit%C3%A9rios-de-aceite), [ETAPA-TROCA-VOZ](../especificacoes/harness-interpretacao.md#trocar-de-etapa-por-voz), [ETAPA-TERMINAL](../especificacoes/dominio/eventos/etapa.md#opera%C3%A7%C3%B5es)
 - **Evidências:**
   - 2026-12-23 — documental: Decisão do usuário: "todo evento deve iniciar com etapa de passagem de som, que permite envio de comandos, mas outras etapas podem ter o acesso mais restrito". Substitui a regra anterior, em que a etapa não mudava o acesso. (`docs/especificacoes/dominio/eventos/etapa.md`)
+  - 2026-12-24 — teste_local: Em simulação, sobre banco JSON e SQLite temporários, transporte Jev falso e mesa Ui simulada: evento em passagem de som, troca e acesso pela CLI, pela TUI e por voz, etapa restrita negando a música sem escrita e aceitando o operador, troca no meio do pedido, falha de leitura e terminal sem limite; nenhuma chamada ao provedor nem à mesa física (`test/integracoes/voz-etapa-evento-e2e.test.js`)
 - **Limitações:**
-  - Não implementada: hoje a etapa tem só cadastro e uma troca simulada, e não influencia a ACL
-- **Critério de promoção:** Evento novo nasce em passagem de som; troca só por pedido autorizado; em etapa restrita, pedido de voz de quem não é operador de mesa é negado sem escrita; voltar à passagem devolve o alcance; falha ao ler a etapa recusa.
-- **Próximo passo:** Implementar a etapa atual junto da resolução do evento atual e aplicá-la na avaliação da ACL, com a CLI, a TUI e a voz pelo mesmo registro do catálogo.
+  - Até a PU-49, etapa restrita deixa só o operador de mesa com efeito pela voz, inclusive na gestão e na troca de etapa: quem tem só gestão precisa do operador, da CLI ou da TUI para liberar
+  - O testar-voz sem --cadastro usa a sessão simulada sem ACL e não consulta a etapa; a restrição vale nos laços compostos com a ACL
+  - Concessão de gestao_evento_etapa_trocar de evento semeado antes não é criada retroativamente
+  - A troca de etapa não aplica cue nem snapshot, e a simulação de troca continua separada
+  - Sem avaliação com fala real nem com a mesa física
+- **Critério de promoção:** CI verde em Windows e Linux sobre a revisão integrada.
+- **Próximo passo:** Conferir a CI da revisão integrada e levar ao usuário a PU-49.
 
 ### VOZ-EVENTO-PADRAO
 
@@ -1736,16 +1744,28 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### VOZ-PALAVRA-DE-AVISO
 
 - **Título:** Escuta contínua dos microfones com palavra de aviso configurável
-- **Nível/andamento:** contrato / proximo
+- **Nível/andamento:** simulado / proximo
 - **Depende de:** CAPTURA-AUDIO, VOZ-VINCULO-ENTRADA-COMPUTADOR, VOZ-LOOP-HARNESS
-- **Especificação:** [docs/especificacoes/dominio/voz/origem-voz.md](../especificacoes/dominio/voz/origem-voz.md), [docs/avaliacoes.md](../avaliacoes.md)
+- **Especificação:** [docs/especificacoes/dominio/voz/origem-voz.md](../especificacoes/dominio/voz/origem-voz.md), [docs/avaliacoes.md](../avaliacoes.md), [docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md](../especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md)
+- **Código:** [src/dominio/voz/palavra-de-aviso.js](../../src/dominio/voz/palavra-de-aviso.js), [src/integracoes/palavra-aviso-json.js](../../src/integracoes/palavra-aviso-json.js), [src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js](../../src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js), [src/dominio/voz/detector-de-fala.js](../../src/dominio/voz/detector-de-fala.js), [src/composicao/voz-residente.js](../../src/composicao/voz-residente.js), [src/integracoes/captura-arquivos-wav.js](../../src/integracoes/captura-arquivos-wav.js), [src/aplicacao/operacoes/catalogo-voz-residente.js](../../src/aplicacao/operacoes/catalogo-voz-residente.js), [src/interfaces/cli-voz-residente.js](../../src/interfaces/cli-voz-residente.js)
+- **Testes:** [test/dominio/voz/palavra-de-aviso.test.js](../../test/dominio/voz/palavra-de-aviso.test.js), [test/interfaces/cli-palavra-aviso-e2e.test.js](../../test/interfaces/cli-palavra-aviso-e2e.test.js), [test/interfaces/tui-audio-voz.test.js](../../test/interfaces/tui-audio-voz.test.js), [test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js](../../test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js), [test/dominio/voz/detector-de-fala.test.js](../../test/dominio/voz/detector-de-fala.test.js), [test/interfaces/cli-voz-residente-e2e.test.js](../../test/interfaces/cli-voz-residente-e2e.test.js)
+- **Critérios rastreados:** [PALAVRA-CONFIGURACAO](../especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso), [PALAVRA-DETECCAO](../especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso), [PALAVRA-RESIDENTE](../especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#crit%C3%A9rios-de-aceite), [PALAVRA-DESCARTE](../especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#crit%C3%A9rios-de-aceite), [PALAVRA-INVALIDACAO](../especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#crit%C3%A9rios-de-aceite), [PALAVRA-FILA](../especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#crit%C3%A9rios-de-aceite), [PALAVRA-DETECTOR-FALA](../especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso), [PALAVRA-SIMULACAO](../especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#crit%C3%A9rios-de-aceite)
 - **Evidências:**
   - 2026-12-23 — documental: Decisão do usuário: escutar o tempo todo as entradas de áudio do tipo microfone e só iniciar o comando depois de uma palavra de aviso, configurável por instalação, com "mesa de som" como primeira escolha. Substitui a proposta de habilitar a palavra apenas na passagem de som. (`docs/especificacoes/dominio/voz/origem-voz.md`)
+  - 2026-12-24 — teste_local: Residente com capturador sobre fonte simulada, arquivos WAV, motor e Jev falsos e mesa simulada em loopback: duas vias simultâneas, descarte sem a palavra, invalidação, fila, queda de entrada e ajuste só no retorno da pessoa da via; nenhum dispositivo, mesa física ou provedor real; Windows (`test/interfaces/cli-voz-residente-e2e.test.js`)
 - **Limitações:**
-  - Não implementada: hoje a voz funciona por comando de teste, um trecho por vez
-  - A capacidade do computador para transcrever vários microfones ao mesmo tempo não foi medida
-- **Critério de promoção:** Em simulação, trecho sem a palavra não chega ao provedor, ao histórico nem ao log; trecho com a palavra envia só o que vem depois; duas vias simultâneas não se misturam; vínculo alterado durante a escuta invalida o trecho em andamento.
-- **Próximo passo:** Implementar a configuração da palavra e a detecção no texto transcrito e, depois, o residente que escuta as entradas vinculadas pela porta comum de captura, com fonte simulada.
+  - A palavra não é alterada por voz
+  - Persistência só no documento JSON; o SQLite não tem o campo, como o limite de horas do calendário
+  - Nenhum dispositivo real é aberto: não há composição do residente com o backend do sounddevice
+  - O detector separa trechos só pelo nível do sinal, com valores não medidos; música conta como fala e trecho acima de 15 s é descartado
+  - Entrada que cai não é reaberta, e vínculo criado ou alterado só passa a ser escutado ao reiniciar o residente
+  - A capacidade do computador para transcrever vários microfones ao mesmo tempo não foi medida; fila de 8 trechos e espera de 10 s são valores provisórios
+  - O residente só é composto pela simulação: não inicia nem encerra a sessão de serviço do calendário (PU-44) e exige a pessoa e o AUX no arquivo do piloto
+  - O laço recebe 65536 bytes por chamada e não aplica passo máximo, teto nem cota, como no teste de voz
+  - A transposição do vínculo para a configuração do piloto repete, na composição do residente, a do teste de voz
+  - Parakeet e Jev reais não foram executados pelo residente
+- **Critério de promoção:** CI verde em Windows e Linux; para uso, com autorização, compor o residente com o dispositivo real e executar o roteiro T9.
+- **Próximo passo:** Medir o detector e a transcrição com vários microfones e, com autorização, compor o residente com o backend contínuo do sounddevice, com os efeitos desligados, para o roteiro T9. Alteração da palavra por voz e posição da palavra (PU-50) dependem de decisão.
 
 ### VOZ-VINCULO-ENTRADA-COMPUTADOR
 

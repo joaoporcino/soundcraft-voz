@@ -5,10 +5,10 @@ const PERSISTIDOS = new Set(["pessoa_cadastrada", "pessoa_atualizada", "pessoa_i
   "equipamento_cadastrado", "equipamento_atualizado", "porta_atualizada", "equipamento_inativado",
   "equipamento_reativado", "conexao_salva", "equipe_criada", "equipe_atualizada", "integrante_adicionado",
   "integrante_removido", "equipe_excluida", "evento_criado", "participante_adicionado", "participante_removido",
-  "equipamento_adicionado", "equipamento_removido", "evento_selecionado", "evento_excluido", "evento_atualizado",
+  "equipamento_adicionado", "equipamento_removido", "evento_selecionado", "etapa_trocada", "evento_excluido", "evento_atualizado",
   "papel_cadastrado", "papel_atualizado", "papel_excluido", "papel_associado", "papel_removido",
   "vinculo_salvo", "vinculo_removido",
-  "ocorrencia_criada", "ocorrencia_alterada", "ocorrencia_removida", "evento_encerrado", "limite_salvo",
+  "ocorrencia_criada", "ocorrencia_alterada", "ocorrencia_removida", "evento_encerrado", "limite_salvo", "palavra_salva",
   // Etapas, ACL e vínculo: repetir o que já vale responde `inalterada` ou `inalterado`.
   "alterada", "inalterada", "inalterado"]);
 const NEGADOS = new Set(["negado", "acesso_negado", "escopo_negado"]);
@@ -47,6 +47,17 @@ const RECUSAS_CALENDARIO = {
   evento_divergente: "o evento atual mudou. Recarregue antes de repetir.",
 };
 
+/** Recusas das etapas, explicadas ao operador; nenhuma grava. */
+const RECUSAS_ETAPA = {
+  passagem_sempre_liberada: "a passagem de som é sempre liberada.",
+  etapa_inicial_fixa: "a passagem de som faz parte de todo evento: não é renomeada nem excluída.",
+  etapa_atual_em_uso: "esta é a etapa atual. Troque de etapa antes de excluir.",
+  etapa_nao_encontrada: "etapa não encontrada. Volte e consulte de novo.",
+  etapa_ja_existe: "já existe uma etapa com este identificador.",
+  sem_evento_atual: "não há evento atual. Selecione o evento antes de trocar de etapa.",
+  evento_nao_e_o_atual: "a etapa só pode ser trocada no evento atual. Selecione este evento primeiro.",
+};
+
 /** Remove caracteres de controle de dados e da digitação, para que não alterem o terminal. */
 export const limpar = (valor) => String(valor).replace(/\p{Cc}/gu, "");
 
@@ -80,6 +91,9 @@ export function classificar(resposta, { mutacao = false } = {}) {
   }
   if (estado === "recusado" && Object.hasOwn(RECUSAS_CALENDARIO, motivo)) {
     return { tipo: "recusado", mensagem: `Recusado: ${RECUSAS_CALENDARIO[motivo]}` };
+  }
+  if (estado === "recusado" && Object.hasOwn(RECUSAS_ETAPA, motivo)) {
+    return { tipo: "recusado", mensagem: `Recusado: ${RECUSAS_ETAPA[motivo]}` };
   }
   if (estado === "recusado") return { tipo: "recusado", mensagem: `Recusado: ${motivoLegivel(motivo)}` };
   if (estado === "selecao_necessaria" && !mutacao) {

@@ -54,7 +54,8 @@ function Lista(props) {
   return h(ListaCadastro, {
     ...props, titulo: "ÁUDIO E VOZ", consulta: "pessoa_listar", parametros: { inativas: true }, colecao: "pessoas",
     vazio: "Nenhuma pessoa cadastrada.", aoRecarregar: recarregar,
-    rodape: [{ chave: "pedidos", rotulo: "Pedidos de voz já feitos", tela: "pedidos" }],
+    rodape: [{ chave: "pedidos", rotulo: "Pedidos de voz já feitos", tela: "pedidos" },
+      { chave: "palavra", rotulo: "Palavra de aviso", tela: "palavra-aviso" }],
     atalhos: { p: () => props.abrir("pedidos") }, legenda: "p: pedidos de voz · ",
     item: (pessoa) => (pessoa.ativa === false && !porPessoa.has(pessoa.id) ? null : {
       chave: `p:${pessoa.id}`, tela: "voz-pessoa", params: { pessoa },
@@ -150,7 +151,29 @@ function Definir(props) {
   });
 }
 
+const PalavraAviso = (props) => h(DetalheAcoes, {
+  ...props, titulo: "PALAVRA DE AVISO", consulta: "instalacao_palavra_aviso_consultar",
+  montar: ({ aviso: { palavra, revisao, origem } }) => ({
+    dados: [["Palavra", palavra], ["Origem", origem === "padrao" ? "padrão" : "configurada"],
+      "Um comando de voz só começa depois dela, no início da fala."],
+    itens: [{ chave: "alterar", rotulo: "Alterar palavra", operacao: "instalacao_palavra_aviso_definir",
+      tela: "palavra-aviso-alteracao", params: { palavra, revisao } }],
+  }),
+});
+
+function AlteracaoPalavra({ ativo, voltar, params: { palavra, revisao } }) {
+  return h(FormularioOperacao, {
+    titulo: "ALTERAR PALAVRA", id: "instalacao_palavra_aviso_definir", ativo,
+    fixos: { revisao }, iniciais: { palavra: limpar(palavra) }, rotulos: { palavra: "Palavra de aviso" },
+    orientacao: "De uma a cinco palavras; curta ou comum dispara mais em conversa.",
+    explicar: ({ motivo }) => (motivo === "palavra_invalida" ? "Recusado: informe de uma a cinco palavras." : undefined),
+    concluir: ({ estado }) => voltar({ aviso: estado === "inalterado" ? "Nada mudou." : "Palavra salva." }),
+    cancelar: () => voltar(),
+  });
+}
+
 /** TUI-07: vínculo de cada pessoa com a entrada de áudio do computador. */
 export const TELAS_AUDIO_VOZ = Object.freeze({
   voz: Lista, "voz-pessoa": Pessoa, "voz-definir": Definir, ...TELAS_PEDIDOS_VOZ,
+  "palavra-aviso": PalavraAviso, "palavra-aviso-alteracao": AlteracaoPalavra,
 });

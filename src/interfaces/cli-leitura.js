@@ -13,6 +13,8 @@ import {
   executarCliOpcoesRetorno, executarCliRegistrarMusico, executarCliRegistroInstalacao,
 } from "./cli-instalacao.js";
 import { criarFachadaOperacoes } from "./dispatch-operacoes.js";
+import { executarCliResidenteVoz } from "./cli-voz-residente.js";
+import { criarCatalogoVozResidente } from "../aplicacao/operacoes/catalogo-voz-residente.js";
 import { criarComposicaoMesaOperacoes } from "../composicao/mesa-operacoes.js";
 import { criarComposicaoProcessamentos } from "../composicao/processamentos.js";
 import { criarComposicaoInstalacao } from "../aplicacao/composicao-instalacao.js";
@@ -45,7 +47,10 @@ const catalogoPiloto = criarCatalogoOperacoesPiloto({
   erroUsoObservacao: { codigo: 1, resultado: envelopeFalha("argumentos_invalidos") },
 });
 export function criarFachadaPiloto(registrosAdicionais = []) {
-  return criarFachadaOperacoes([...catalogoPiloto, ...criarOperacoesComuns(), ...registrosAdicionais]);
+  return criarFachadaOperacoes([
+    ...catalogoPiloto, ...criarCatalogoVozResidente({ simular: executarCliResidenteVoz }),
+    ...criarOperacoesComuns(), ...registrosAdicionais,
+  ]);
 }
 
 export const fachadaPiloto = criarFachadaPiloto();
@@ -300,6 +305,7 @@ export async function executarCli(argv, {
   entradasComputador,
   whisper,
   vozPiloto,
+  vozResidente,
   criarSessaoControle,
   registro = criarRegistroDoAmbiente({
     ambiente, banco: cadastros, terminal,
@@ -314,7 +320,7 @@ export async function executarCli(argv, {
     stderr,
     despachar(pedido, publicar) {
       const contexto = {
-        stdin, stderr, publicar, forkProcess, workerPath, ambiente, fetchJev, instalacao, whisper, vozPiloto, criarSessaoControle, registro,
+        stdin, stderr, publicar, forkProcess, workerPath, ambiente, fetchJev, instalacao, whisper, vozPiloto, vozResidente, criarSessaoControle, registro,
         cadastros, terminal, entradasComputador, operador: operacoesMesa?.operador, mesaOperacoes: operacoesMesa?.mesa, fabricaAcesso: operacoesMesa?.fabricaAcesso,
         historicoAjustes: operacoesMesa?.historico, processamentos, sinalAbortar, solicitarSaidaAposPublicar, fachada, ator: contextoOperadorPiloto,
       };

@@ -2,12 +2,12 @@
 nome: "Acesso pelo evento atual"
 resumo: "Decide cada acesso de um pedido pela ACL do evento atual ou, sem evento definido, pelo perfil de operador de mesa mantido em memória."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-24"
 links_referencia: ["../../../dominio/acesso/gestao-acesso.md", "../../../dominio/eventos/calendario.md", "../../executor-operacoes.md", "../voz/executar-pedido-pelo-laco.md"]
 ---
 ## Situação atual
 
-- Entregas: VOZ-EVENTO-PADRAO
+- Entregas: VOZ-EVENTO-PADRAO, EVENTO-ETAPA-ATUAL
 - Estado: código composto somente no pedido de voz pelo laço, com mesa e transporte Jev simulados. CLI, TUI, catálogo da pessoa e `comissionar-voz` não mudam.
 
 # Acesso pelo evento atual
@@ -25,14 +25,16 @@ Portas injetadas pela composição:
 - `eventoAtual()`: a [resolução única](../../../dominio/eventos/calendario.md#resolução-do-evento-atual). Devolve o ID, devolve `undefined` somente no evento padrão lido com sucesso e lança em falha de leitura, documento ausente ou inválido.
 - `acessoDoEvento()`: a fábrica da ACL persistida.
 - `papeisNoEvento(evento, ator)`: os papéis do ator na participação do evento; vazio para pessoa inativa, ausente ou fora dele.
+- `etapaAtual(evento)`: a [etapa atual](../../../dominio/eventos/etapa.md#etapa-inicial-e-acesso) `{ nome, acesso }`; lança quando não dá para afirmá-la, inclusive se o evento deixou de ser o atual.
 - `concessoesPadrao(contexto)`: o [perfil de operador de mesa](../../../dominio/acesso/gestao-acesso.md#perfis-iniciais-pu-05) sobre os alvos candidatos do pedido. Na voz, são as `fontes` da configuração nos AUX das pessoas configuradas e na principal.
 
 ## Fluxo
 
 1. Cada consulta de acesso resolve o evento atual de novo.
 2. Com evento, responde a ACL persistida dele. Quem participa com o papel `administrador` recebe também o [perfil Administrador](../../../dominio/acesso/gestao-acesso.md#perfil-administrador-de-pessoas), avaliado em memória no contexto do evento. Evento não encontrado não tem papéis e nega.
-3. No evento padrão, avalia o alvo contra as concessões em memória, no contexto reservado `evento-padrao`, sem olhar a pessoa: a origem é o canal.
-4. As revisões do contexto interpretado identificam o evento. Antes de cada efeito, no mesmo contexto elas precisam ser iguais; se o evento mudou, a ação segue para o executor, que a avalia pela ACL do contexto novo.
+3. Com a concessão, lê a etapa atual por último. `liberado` mantém a resposta; qualquer outro valor nega quem não participa como `administrador`. A etapa nunca concede.
+4. No evento padrão, avalia o alvo contra as concessões em memória, no contexto reservado `evento-padrao`, sem olhar a pessoa: a origem é o canal.
+5. As revisões do contexto interpretado identificam o evento. Antes de cada efeito, no mesmo contexto elas precisam ser iguais; se o evento mudou, a ação segue para o executor, que a avalia pela ACL do contexto novo.
 
 ## Autorização
 
@@ -40,7 +42,7 @@ A consulta usa a permissão e o alvo que o [executor](../../executor-operacoes.m
 
 ## Resultado e falhas
 
-`permite` devolve booleano. Qualquer falha de porta devolve `false`. Uma ação que já concluiu permanece: não há rollback.
+`permite` devolve booleano. `recusaPelaEtapa()` da fábrica devolve `etapa_restrita` e a explicação quando a etapa negou algo que a ACL concedia, para o chamador explicar a recusa. Qualquer falha de porta devolve `false`. Uma ação que já concluiu permanece: não há rollback.
 
 ## Casos de uso usados
 
@@ -48,6 +50,7 @@ Nenhum.
 
 ## Critérios de aceite
 
+- `ETAPA-RESTRITA-VOZ`: etapa restrita nega a música, aceita o operador, voltar libera sem mudar a ACL, a troca no meio do pedido nega e a falha de leitura recusa.
 - `EVENTO-PADRAO-OPERADOR`: sem seleção, a via com e sem pessoa vinculada ajusta o envio e a master, e o arquivo da instalação não muda.
 - `EVENTO-PADRAO-ACL-DO-EVENTO`: com evento, vale só a ACL dele, e a via sem vínculo é negada sem escrita.
 - `EVENTO-PADRAO-FALHA-FECHADA`: falha de leitura, documento ausente e evento não encontrado negam sem escrita.

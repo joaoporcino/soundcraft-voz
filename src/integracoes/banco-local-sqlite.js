@@ -16,7 +16,8 @@ import {
 } from './repositorio-conexao-mesa-sqlite.js';
 
 import {
-  criarRepositorioEtapasEvento, criarTabelaEtapasEvento, TABELA_ETAPAS_EVENTO, verificarTabelaEtapasEvento,
+  criarRepositorioEtapasEvento, criarTabelaEtapasEvento, criarTabelasAcessoEtapa, TABELA_ETAPA_ACESSO,
+  TABELA_ETAPA_ATUAL, TABELA_ETAPAS_EVENTO, verificarTabelaEtapasEvento, verificarTabelasAcessoEtapa,
 } from './repositorio-etapas-evento-sqlite.js';
 
 const VERSAO_BASE = 2;
@@ -26,7 +27,8 @@ import {
 } from './repositorio-patch-mesa-sqlite.js';
 
 const VERSAO_ETAPAS = 4;
-const VERSAO = 5;
+const VERSAO_PATCH = 5;
+const VERSAO = 6;
 const identidadeEsquema = (versao) => 'soundcraft-banco-local-v' + versao;
 const versaoBanco = (db) => db.prepare('PRAGMA user_version').get().user_version;
 const META = '_soundcraft_identidade';
@@ -58,25 +60,30 @@ function inicializar(db, esquema) {
   criarTabelaConexaoMesa(db);
   criarTabelaEtapasEvento(db);
   criarTabelaPatchMesa(db);
+  criarTabelasAcessoEtapa(db);
   db.exec(`CREATE TABLE ${META} (identidade TEXT NOT NULL, versao INTEGER NOT NULL)`);
   db.prepare(`INSERT INTO ${META} VALUES (?, ?)`).run(identidadeEsquema(VERSAO), VERSAO);
   db.exec(`PRAGMA user_version=${VERSAO}`);
-  if (JSON.stringify(nomesTabelas(db)) !== JSON.stringify([...esquema.tabelas, META, TABELA_CONEXAO_MESA, TABELA_ETAPAS_EVENTO, TABELA_PATCH_MESA].sort())) {
+  const tabelas = [...esquema.tabelas, META, TABELA_CONEXAO_MESA, TABELA_ETAPAS_EVENTO, TABELA_PATCH_MESA,
+    TABELA_ETAPA_ACESSO, TABELA_ETAPA_ATUAL];
+  if (JSON.stringify(nomesTabelas(db)) !== JSON.stringify(tabelas.sort())) {
     throw new Error('schema inicial inesperado');
   }
 }
 function validar(db, esquema) {
   verificarAttach(db);
   const versao = versaoBanco(db);
-  if (![VERSAO_BASE, VERSAO_CONEXAO, VERSAO_ETAPAS, VERSAO].includes(versao)) throw new Error('identidade ou versão do banco incompatível');
+  if (![VERSAO_BASE, VERSAO_CONEXAO, VERSAO_ETAPAS, VERSAO_PATCH, VERSAO].includes(versao)) throw new Error('identidade ou versão do banco incompatível');
   const esperado = [...esquema.tabelas, META];
   if (versao >= VERSAO_CONEXAO) esperado.push(TABELA_CONEXAO_MESA);
   if (versao >= VERSAO_ETAPAS) esperado.push(TABELA_ETAPAS_EVENTO);
-  if (versao === VERSAO) esperado.push(TABELA_PATCH_MESA);
+  if (versao >= VERSAO_PATCH) esperado.push(TABELA_PATCH_MESA);
+  if (versao >= VERSAO) esperado.push(TABELA_ETAPA_ACESSO, TABELA_ETAPA_ATUAL);
   if (JSON.stringify(nomesTabelas(db)) !== JSON.stringify(esperado.sort())) throw new Error('conjunto de tabelas incompatível');
   if (versao >= VERSAO_CONEXAO) verificarTabelaConexaoMesa(db);
   if (versao >= VERSAO_ETAPAS) verificarTabelaEtapasEvento(db);
-  if (versao === VERSAO) verificarTabelaPatchMesa(db);
+  if (versao >= VERSAO_PATCH) verificarTabelaPatchMesa(db);
+  if (versao >= VERSAO) verificarTabelasAcessoEtapa(db);
   const triggers = db.prepare("SELECT name, sql FROM sqlite_schema WHERE type='trigger' ORDER BY name").all();
   if (triggers.length !== esquema.triggers.length || triggers.some((trigger, index) =>
     trigger.name !== esquema.triggers[index].name
@@ -93,7 +100,8 @@ function migrarAte(db, destino) {
   const origem = versaoBanco(db);
   if (origem < VERSAO_CONEXAO && destino >= VERSAO_CONEXAO) criarTabelaConexaoMesa(db);
   if (origem < VERSAO_ETAPAS && destino >= VERSAO_ETAPAS) criarTabelaEtapasEvento(db);
-  if (origem < VERSAO && destino === VERSAO) criarTabelaPatchMesa(db);
+  if (origem < VERSAO_PATCH && destino >= VERSAO_PATCH) criarTabelaPatchMesa(db);
+  if (origem < VERSAO && destino >= VERSAO) criarTabelasAcessoEtapa(db);
   db.prepare(`UPDATE ${META} SET identidade = ?, versao = ?`).run(identidadeEsquema(destino), destino);
   db.exec(`PRAGMA user_version=${destino}`);
 }
@@ -184,9 +192,11 @@ export function criarBancoLocalSQLite(caminho, { criar = false, antesDeAbrir } =
     });
     const etapas = criarRepositorioEtapasEvento({
       db, esquemaDisponivel: () => versaoBanco(db) >= VERSAO_ETAPAS, migrar: () => migrarAte(db, VERSAO_ETAPAS),
+      acessoDisponivel: () => versaoBanco(db) >= VERSAO, migrarAcesso: () => migrarAte(db, VERSAO),
+      eventoAtual: () => repositorioEventos.consultarUltimoEvento(),
     });
     const patchMesa = criarRepositorioPatchMesa({
-      db, esquemaDisponivel: () => versaoBanco(db) === VERSAO, migrar: () => migrarAte(db, VERSAO),
+      db, esquemaDisponivel: () => versaoBanco(db) >= VERSAO_PATCH, migrar: () => migrarAte(db, VERSAO_PATCH),
       consultarConexao: conexaoMesa.consultar, equipamentos,
     });
     const pessoas = criarPersistenciaPessoasSQLite(db);

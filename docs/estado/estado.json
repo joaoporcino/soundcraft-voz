@@ -1657,7 +1657,12 @@
           "descricao": "node --test test/interfaces/cli-mesa-processamentos-e2e.test.js: CLI, ACL persistida, fork b644662 e mesa Ui simulada com duas conexões; canal, campo e valor de cada SETD, par vinculado, recusas sem escrita, conflito, perda de confirmação sem reenvio, desfazer e execução pelo executável. Sem mesa física."
         }
       ],
-      "criterio_promocao": "Aprovar a suíte no CI em Windows e Linux para subir a ci; para fisico, conferir em mesa autorizada o valor exibido para cada campo escrito, com restauração observada"
+      "criterio_promocao": "Aprovar a suíte no CI em Windows e Linux para subir a ci; para fisico, conferir em mesa autorizada o valor exibido para cada campo escrito, com restauração observada",
+      "pendencias_usuario": [
+        "PU-51",
+        "PU-54",
+        "PU-55"
+      ]
     },
     {
       "id": "SOUNDCRAFT-FX-PATCH-MATRIZ",
@@ -2198,7 +2203,8 @@
         "PU-06",
         "PU-23",
         "PU-16",
-        "PU-24"
+        "PU-24",
+        "PU-57"
       ],
       "rastreabilidade": [
         {
@@ -11046,7 +11052,7 @@
             },
             {
               "arquivo": "test/interfaces/tui.test.js",
-              "cenario": "troca de etapa aparece indisponível, explica o motivo e não faz pedido"
+              "cenario": "etapas: trocar a etapa atual e restringir enviam um pedido explícito cada"
             },
             {
               "arquivo": "test/interfaces/tui.test.js",
@@ -11712,7 +11718,10 @@
       ],
       "criterio_promocao": "CI verde em Windows e Linux com os testes do terminal e aceite do marco M5.",
       "proximo_passo": "Conferir a tela Instalação em terminal real com o arquivo do usuário, rodar o CI verde em Windows e Linux e obter o aceite do marco M5. Conferir a tela Mesa em terminal real com o simulador.",
-      "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para iniciar o terminal administrativo."
+      "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para iniciar o terminal administrativo.",
+      "pendencias_usuario": [
+        "PU-57"
+      ]
     },
     {
       "id": "VOZ-LOOP-HARNESS",
@@ -11799,7 +11808,9 @@
         "PU-28",
         "PU-29",
         "PU-30",
-        "PU-31"
+        "PU-31",
+        "PU-51",
+        "PU-53"
       ],
       "testes": [
         "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
@@ -12429,7 +12440,8 @@
         "PU-33",
         "PU-34",
         "PU-37",
-        "PU-38"
+        "PU-38",
+        "PU-52"
       ],
       "proximo_passo": "P1 e P2 implementadas em simulação. Pendem a PU-37 (operador de mesa no evento novo por voz) e a avaliação com fala real antes do uso.",
       "codigo": [
@@ -12544,7 +12556,9 @@
         "PU-37",
         "PU-39",
         "PU-42",
-        "PU-33"
+        "PU-33",
+        "PU-59",
+        "PU-60"
       ],
       "proximo_passo": "C6 e C7 implementadas em simulação. C9 onda 3 (PU-35). C10 avaliação de trechos, nomes e da guarda em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor. Pontos abertos: PU-30, PU-35, PU-37, PU-39 e PU-42.",
       "codigo": [
@@ -14112,13 +14126,16 @@
         "Sem dispositivo real: a correspondência entre o índice da descoberta e o da captura, com ASIO habilitado nos dois processos, só foi exercitada com simulação",
         "retorno testar-voz ainda exige no arquivo do piloto a pessoa e o AUX; outra pessoa do arquivo com o mesmo canal da mesa do vínculo não é tratada como divergência"
       ],
-      "criterio_promocao": "CI verde em Windows e Linux; para uso, com autorização, listar os dispositivos reais e conferir nome, API, vias e o índice usado na captura"
+      "criterio_promocao": "CI verde em Windows e Linux; para uso, com autorização, listar os dispositivos reais e conferir nome, API, vias e o índice usado na captura",
+      "pendencias_usuario": [
+        "PU-56"
+      ]
     },
     {
       "id": "EVENTO-ETAPA-ATUAL",
       "titulo": "Etapa atual do evento, com início em passagem de som e acesso por etapa",
       "area": "acesso",
-      "nivel": "contrato",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "PERSIST-EVENTOS",
@@ -14126,7 +14143,9 @@
       ],
       "spec": [
         "docs/especificacoes/dominio/eventos/etapa.md",
-        "docs/especificacoes/dominio/acesso/gestao-acesso.md"
+        "docs/especificacoes/dominio/acesso/gestao-acesso.md",
+        "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md",
+        "docs/especificacoes/harness-interpretacao.md"
       ],
       "evidencias": [
         {
@@ -14134,22 +14153,145 @@
           "data": "2026-12-23",
           "descricao": "Decisão do usuário: \"todo evento deve iniciar com etapa de passagem de som, que permite envio de comandos, mas outras etapas podem ter o acesso mais restrito\". Substitui a regra anterior, em que a etapa não mudava o acesso.",
           "ref": "docs/especificacoes/dominio/eventos/etapa.md"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/integracoes/voz-etapa-evento-e2e.test.js",
+          "descricao": "Em simulação, sobre banco JSON e SQLite temporários, transporte Jev falso e mesa Ui simulada: evento em passagem de som, troca e acesso pela CLI, pela TUI e por voz, etapa restrita negando a música sem escrita e aceitando o operador, troca no meio do pedido, falha de leitura e terminal sem limite; nenhuma chamada ao provedor nem à mesa física"
         }
       ],
       "limitacoes": [
-        "Não implementada: hoje a etapa tem só cadastro e uma troca simulada, e não influencia a ACL"
+        "Até a PU-49, etapa restrita deixa só o operador de mesa com efeito pela voz, inclusive na gestão e na troca de etapa: quem tem só gestão precisa do operador, da CLI ou da TUI para liberar",
+        "O testar-voz sem --cadastro usa a sessão simulada sem ACL e não consulta a etapa; a restrição vale nos laços compostos com a ACL",
+        "Concessão de gestao_evento_etapa_trocar de evento semeado antes não é criada retroativamente",
+        "A troca de etapa não aplica cue nem snapshot, e a simulação de troca continua separada",
+        "Sem avaliação com fala real nem com a mesa física"
       ],
-      "criterio_promocao": "Evento novo nasce em passagem de som; troca só por pedido autorizado; em etapa restrita, pedido de voz de quem não é operador de mesa é negado sem escrita; voltar à passagem devolve o alcance; falha ao ler a etapa recusa.",
-      "proximo_passo": "Implementar a etapa atual junto da resolução do evento atual e aplicá-la na avaliação da ACL, com a CLI, a TUI e a voz pelo mesmo registro do catálogo.",
+      "criterio_promocao": "CI verde em Windows e Linux sobre a revisão integrada.",
+      "proximo_passo": "Conferir a CI da revisão integrada e levar ao usuário a PU-49.",
       "pendencias_usuario": [
         "PU-49"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "ETAPA-NASCE-EM-PASSAGEM",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#etapa-inicial-e-acesso",
+          "codigo": [
+            "src/dominio/eventos/etapa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapa-atual-e2e.test.js",
+              "cenario": "JSON: evento nasce em passagem de som e a etapa atual segue só o pedido explícito"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-atual-e2e.test.js",
+              "cenario": "SQLite: evento nasce em passagem de som e a etapa atual segue só o pedido explícito"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-atual-e2e.test.js",
+              "cenario": "JSON: evento encerrado, ocorrência seguinte e etapa gravada sem acesso"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
+              "cenario": "evento criado e selecionado por voz começa em passagem de som"
+            },
+            {
+              "arquivo": "test/integracoes/calendario-json.test.js",
+              "cenario": "evento com etapa trocada e seleção vencida ainda pode ser excluído"
+            }
+          ]
+        },
+        {
+          "id": "ETAPA-RESTRITA-VOZ",
+          "secao": "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md#critérios-de-aceite",
+          "codigo": [
+            "src/dominio/eventos/etapa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "JSON: etapa restrita nega o próprio retorno, aceita o operador e voltar libera"
+            },
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "SQLite: etapa restrita nega o próprio retorno, aceita o operador e voltar libera"
+            },
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "JSON: etapa restringida no meio do pedido recusa sem escrever na mesa"
+            },
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "JSON: falha ao ler a etapa recusa inclusive o operador de mesa"
+            },
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "o terminal local não é limitado pela etapa restrita"
+            },
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "a etapa restrita também recusa o filtro que a concessão permite"
+            }
+          ]
+        },
+        {
+          "id": "ETAPA-TROCA-VOZ",
+          "secao": "docs/especificacoes/harness-interpretacao.md#trocar-de-etapa-por-voz",
+          "codigo": [
+            "src/dominio/eventos/etapa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
+              "cenario": "voz troca a etapa pelo nome e a etapa restrita recusa quem não é operador"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
+              "cenario": "troca de etapa com dúvida, negação, sem verbo ou sem concessão não grava"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
+              "cenario": "com o evento encerrado a voz não troca etapa e nada é gravado"
+            }
+          ]
+        },
+        {
+          "id": "ETAPA-TERMINAL",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#operações",
+          "codigo": [
+            "src/dominio/eventos/etapa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "etapas: trocar a etapa atual e restringir enviam um pedido explícito cada"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "eventos pela fronteira real: a CLI vê o efeito e a revisão antiga da etapa conflita"
+            }
+          ]
+        }
+      ],
+      "codigo": [
+        "src/dominio/eventos/etapa.js"
+      ],
+      "testes": [
+        "test/integracoes/voz-etapa-evento-e2e.test.js",
+        "test/interfaces/cli-etapa-atual-e2e.test.js",
+        "test/interfaces/cli-voz-etapa-e2e.test.js",
+        "test/interfaces/tui.test.js",
+        "test/interfaces/cli-etapas-evento-e2e.test.js",
+        "test/integracoes/calendario-json.test.js"
       ]
     },
     {
       "id": "VOZ-PALAVRA-DE-AVISO",
       "titulo": "Escuta contínua dos microfones com palavra de aviso configurável",
       "area": "voz",
-      "nivel": "contrato",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "CAPTURA-AUDIO",
@@ -14158,7 +14300,8 @@
       ],
       "spec": [
         "docs/especificacoes/dominio/voz/origem-voz.md",
-        "docs/avaliacoes.md"
+        "docs/avaliacoes.md",
+        "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md"
       ],
       "evidencias": [
         {
@@ -14166,16 +14309,200 @@
           "data": "2026-12-23",
           "descricao": "Decisão do usuário: escutar o tempo todo as entradas de áudio do tipo microfone e só iniciar o comando depois de uma palavra de aviso, configurável por instalação, com \"mesa de som\" como primeira escolha. Substitui a proposta de habilitar a palavra apenas na passagem de som.",
           "ref": "docs/especificacoes/dominio/voz/origem-voz.md"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "Residente com capturador sobre fonte simulada, arquivos WAV, motor e Jev falsos e mesa simulada em loopback: duas vias simultâneas, descarte sem a palavra, invalidação, fila, queda de entrada e ajuste só no retorno da pessoa da via; nenhum dispositivo, mesa física ou provedor real; Windows",
+          "ref": "test/interfaces/cli-voz-residente-e2e.test.js"
         }
       ],
       "limitacoes": [
-        "Não implementada: hoje a voz funciona por comando de teste, um trecho por vez",
-        "A capacidade do computador para transcrever vários microfones ao mesmo tempo não foi medida"
+        "A palavra não é alterada por voz",
+        "Persistência só no documento JSON; o SQLite não tem o campo, como o limite de horas do calendário",
+        "Nenhum dispositivo real é aberto: não há composição do residente com o backend do sounddevice",
+        "O detector separa trechos só pelo nível do sinal, com valores não medidos; música conta como fala e trecho acima de 15 s é descartado",
+        "Entrada que cai não é reaberta, e vínculo criado ou alterado só passa a ser escutado ao reiniciar o residente",
+        "A capacidade do computador para transcrever vários microfones ao mesmo tempo não foi medida; fila de 8 trechos e espera de 10 s são valores provisórios",
+        "O residente só é composto pela simulação: não inicia nem encerra a sessão de serviço do calendário (PU-44) e exige a pessoa e o AUX no arquivo do piloto",
+        "O laço recebe 65536 bytes por chamada e não aplica passo máximo, teto nem cota, como no teste de voz",
+        "A transposição do vínculo para a configuração do piloto repete, na composição do residente, a do teste de voz",
+        "Parakeet e Jev reais não foram executados pelo residente",
+        "O residente usa o laço do pedido de som (nível, mute, filtros e controles); os pedidos de cadastro por voz ainda não chegam por ele"
       ],
-      "criterio_promocao": "Em simulação, trecho sem a palavra não chega ao provedor, ao histórico nem ao log; trecho com a palavra envia só o que vem depois; duas vias simultâneas não se misturam; vínculo alterado durante a escuta invalida o trecho em andamento.",
-      "proximo_passo": "Implementar a configuração da palavra e a detecção no texto transcrito e, depois, o residente que escuta as entradas vinculadas pela porta comum de captura, com fonte simulada.",
+      "criterio_promocao": "CI verde em Windows e Linux; para uso, com autorização, compor o residente com o dispositivo real e executar o roteiro T9.",
+      "proximo_passo": "Medir o detector e a transcrição com vários microfones e, com autorização, compor o residente com o backend contínuo do sounddevice, com os efeitos desligados, para o roteiro T9. Alteração da palavra por voz e posição da palavra (PU-50) dependem de decisão.",
       "pendencias_usuario": [
-        "PU-50"
+        "PU-50",
+        "PU-61"
+      ],
+      "codigo": [
+        "src/dominio/voz/palavra-de-aviso.js",
+        "src/integracoes/palavra-aviso-json.js",
+        "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js",
+        "src/dominio/voz/detector-de-fala.js",
+        "src/composicao/voz-residente.js",
+        "src/integracoes/captura-arquivos-wav.js",
+        "src/aplicacao/operacoes/catalogo-voz-residente.js",
+        "src/interfaces/cli-voz-residente.js"
+      ],
+      "testes": [
+        "test/dominio/voz/palavra-de-aviso.test.js",
+        "test/interfaces/cli-palavra-aviso-e2e.test.js",
+        "test/interfaces/tui-audio-voz.test.js",
+        "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+        "test/dominio/voz/detector-de-fala.test.js",
+        "test/interfaces/cli-voz-residente-e2e.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "PALAVRA-CONFIGURACAO",
+          "secao": "docs/especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso",
+          "codigo": [
+            "src/dominio/voz/palavra-de-aviso.js",
+            "src/integracoes/palavra-aviso-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/voz/palavra-de-aviso.test.js",
+              "cenario": "a palavra de aviso tem de uma a cinco palavras e o padrão é mesa de som"
+            },
+            {
+              "arquivo": "test/interfaces/cli-palavra-aviso-e2e.test.js",
+              "cenario": "a palavra de aviso é consultada e alterada pela CLI, com padrão sem reescrever o arquivo"
+            },
+            {
+              "arquivo": "test/interfaces/tui-audio-voz.test.js",
+              "cenario": "a palavra de aviso mostra o padrão e é alterada com a revisão consultada"
+            }
+          ]
+        },
+        {
+          "id": "PALAVRA-DETECCAO",
+          "secao": "docs/especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso",
+          "codigo": [
+            "src/dominio/voz/palavra-de-aviso.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/voz/palavra-de-aviso.test.js",
+              "cenario": "o pedido é o que vem depois da palavra no início do trecho, como foi transcrito"
+            },
+            {
+              "arquivo": "test/dominio/voz/palavra-de-aviso.test.js",
+              "cenario": "palavra parecida, no meio ou sozinha não gera pedido"
+            }
+          ]
+        },
+        {
+          "id": "PALAVRA-RESIDENTE",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-RESIDENTE: escuta as entradas de pessoas ativas e não mistura vias simultâneas"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-RESIDENTE: a palavra alterada durante a escuta vale do trecho seguinte em diante"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-RESIDENTE: a queda de uma entrada não derruba as outras e o encerramento fecha as capturas"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-RESIDENTE: sem autorização ou sem via disponível nenhuma captura é aberta"
+            }
+          ]
+        },
+        {
+          "id": "PALAVRA-DESCARTE",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-DESCARTE: sem a palavra nada chega ao intérprete, ao histórico nem aos eventos"
+            }
+          ]
+        },
+        {
+          "id": "PALAVRA-INVALIDACAO",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-INVALIDACAO: vínculo, pessoa ou evento mudado no meio do trecho o invalida antes da transcrição"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-INVALIDACAO: mudança durante a transcrição ou a interpretação impede a entrega e o efeito"
+            }
+          ]
+        },
+        {
+          "id": "PALAVRA-FILA",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-FILA: fila cheia e espera excedida descartam com contagem e sem conteúdo"
+            }
+          ]
+        },
+        {
+          "id": "PALAVRA-DETECTOR-FALA",
+          "secao": "docs/especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso",
+          "codigo": [
+            "src/dominio/voz/detector-de-fala.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/voz/detector-de-fala.test.js",
+              "cenario": "o detector separa as falas por silêncio, com qualquer tamanho de bloco"
+            },
+            {
+              "arquivo": "test/dominio/voz/detector-de-fala.test.js",
+              "cenario": "som curto e fala acima do máximo são descartados inteiros, e a fala seguinte vale"
+            }
+          ]
+        },
+        {
+          "id": "PALAVRA-SIMULACAO",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/composicao/voz-residente.js",
+            "src/integracoes/captura-arquivos-wav.js",
+            "src/aplicacao/operacoes/catalogo-voz-residente.js",
+            "src/interfaces/cli-voz-residente.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-SIMULACAO: o pedido com a palavra altera só o retorno da pessoa daquela via"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-SIMULACAO: mesa fora do loopback, áudio inválido e falta de autorização não produzem efeito"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-SIMULACAO: os filtros e os controles do laço também valem, e a etapa restrita só aceita o operador"
+            }
+          ]
+        }
       ]
     },
     {
@@ -14532,6 +14859,10 @@
           "ref": "test/interfaces/cli-voz-controles-e2e.test.js",
           "descricao": "Controles por voz pela entrada da CLI (retorno testar-voz --laco), com transcrição e Jev falsos, ACL persistida e mesa Ui simulada: quadro conferido por controle, recusas sem escrita, permissão retirada e confirmação perdida sem reenvio. Sem fala real, provedor nem mesa física"
         }
+      ],
+      "pendencias_usuario": [
+        "PU-52",
+        "PU-58"
       ]
     }
   ],
@@ -14901,7 +15232,7 @@
       "id": "PU-49",
       "tipo": "decisao",
       "titulo": "O que uma etapa restrita ainda permite",
-      "descricao": "O usuário decidiu em 23/12/2026 que todo evento começa em passagem de som, com comandos liberados, e que outras etapas podem ter acesso mais restrito. Falta definir o que continua permitido numa etapa restrita. Recomendação: operador de mesa com tudo e as demais pessoas só com o próprio retorno. Até a decisão, só o operador de mesa envia comandos em etapa restrita.",
+      "descricao": "O usuário decidiu em 23/12/2026 que todo evento começa em passagem de som, com comandos liberados, e que outras etapas podem ter acesso mais restrito. Falta definir o que continua permitido numa etapa restrita. Recomendação: operador de mesa com tudo e as demais pessoas só com o próprio retorno. Até a decisão, só o operador de mesa envia comandos em etapa restrita. A mesma restrição vale para a gestão por voz: quem não é operador de mesa também não troca a etapa nem encerra o evento. Confirmar se deve ser assim.",
       "estado": "aberta"
     },
     {
@@ -14909,6 +15240,83 @@
       "tipo": "decisao",
       "titulo": "Posição da palavra de aviso e pausa antes do pedido",
       "descricao": "Definir se a palavra de aviso vale no meio da frase e se o pedido pode vir num trecho seguinte, depois de uma pausa, e por quanto tempo. Até a decisão, a palavra precisa iniciar a fala e o pedido precisa vir na mesma fala.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-51",
+      "tipo": "decisao",
+      "titulo": "Valor absoluto ou variação no pedido de filtro",
+      "descricao": "Em \"corta 3 dB na banda 2\", o valor dito é o ganho final da banda ou uma mudança sobre o valor atual? Até a decisão, vale como valor final, e um pedido claro de variação (\"aumenta 3 dB\") é recusado.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-52",
+      "tipo": "decisao",
+      "titulo": "Comandos de risco por voz sem evento definido",
+      "descricao": "Sem evento definido, todo canal vinculado tem o perfil de operador de mesa. Assim, qualquer microfone vinculado alcança por voz também filtros, ganho, phantom e grupos de mute, por enquanto só na mesa simulada. Confirmar, ou limitar esses comandos a quem é operador de mesa num evento definido. Até a decisão, vale a regra geral do evento padrão para o que já está exposto por voz.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-53",
+      "tipo": "decisao",
+      "titulo": "Pedido de voz atendido em parte",
+      "descricao": "Num pedido com duas ações, a primeira pode ficar aplicada se a segunda for recusada? E quando a pessoa nega só uma parte (\"aumenta o violão, mas não mexe na guitarra\")? Até a decisão, a fila para na recusa, o que já foi aplicado permanece e é informado, e a frase negada não gera pedido.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-54",
+      "tipo": "decisao",
+      "titulo": "Número do canal enviado ao Jev",
+      "descricao": "Para resolver \"canal 3\", o número do canal vai ao Jev junto do nome da fonte. Confirmar que pode, já que IDs internos, endereço da mesa e nomes de pessoas continuam fora do envio.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-55",
+      "tipo": "decisao",
+      "titulo": "Frase sem verbo e unidade do valor",
+      "descricao": "\"Gate do canal 3 em menos 40 dB\", sem verbo, conta como comando? E a unidade precisa ser dita? Até a decisão, a frase com parâmetro e valor claros conta, e o valor sem unidade é recusado, salvo na razão e no Q.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-56",
+      "tipo": "decisao",
+      "titulo": "Vínculo da entrada de áudio e arquivo do piloto",
+      "descricao": "Quando o vínculo salvo não informa o canal da mesa e o arquivo do piloto informa outro, ou quando duas pessoas ficam com o mesmo canal, qual vale? Definir também se inativar uma pessoa libera a entrada dela e se um dispositivo desligado pode ser vinculado. Até a decisão, conflito é recusado, a entrada segue ocupada e só dispositivo presente é aceito.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-57",
+      "tipo": "decisao",
+      "titulo": "Alcance do perfil dado a uma pessoa",
+      "descricao": "O perfil Administrador dado a uma pessoa vale em todos os eventos de que ela participa ou só no evento informado? Hoje vale por evento. Definir também se a CLI, como a TUI, age sempre como administrador; essa extensão à CLI foi proposta do agente e está em uso.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-58",
+      "tipo": "decisao",
+      "titulo": "Repasse das permissões do fork e volta do phantom",
+      "descricao": "O operador de mesa pode conceder a outros papéis os controles novos (ganho, phantom, efeitos, grupos de mute)? E desfazer o desligamento do phantom pode religar os 48 V sem outro pedido? Hoje não pode conceder. Desfazer religa pela CLI e pela TUI; por voz, nunca.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-59",
+      "tipo": "decisao",
+      "titulo": "Alteração de eventos existentes por voz",
+      "descricao": "A voz pode alterar um evento já cadastrado ou só criar e selecionar? Hoje ela recusa selecionar qualquer evento sem operador de mesa, inclusive os já cadastrados: confirmar. Quem canta e toca recebe os dois papéis no mesmo pedido? E o músico de um evento criado por voz já recebe o alcance do próprio retorno?",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-60",
+      "tipo": "decisao",
+      "titulo": "Porta e função de áudio no cadastro por voz",
+      "descricao": "Ao cadastrar por voz um fone, um mixer ou um tipo próprio, a porta e a função de áudio devem ser perguntadas, deduzidas do tipo ou ficar para completar na CLI ou na TUI? E um canal da medusa pode ser ligado por voz à entrada da mesa?",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-61",
+      "tipo": "decisao",
+      "titulo": "Mudança da palavra de aviso por voz",
+      "descricao": "A palavra de aviso muda pela CLI e pela TUI. Deve mudar também por voz? Nesse caso o texto novo viria da transcrição, com risco de gravar uma palavra errada. Até a decisão, não muda por voz.",
       "estado": "aberta"
     }
   ]

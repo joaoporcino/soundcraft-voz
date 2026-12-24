@@ -1,14 +1,13 @@
 /**
- * Composição do pedido de som por voz pelo laço, para o teste de voz. Somente mesa simulada em loopback: a
+ * Composição do pedido de som por voz pelo laço, para o teste de voz e o residente. Somente mesa simulada em loopback: a
  * recusa acontece antes de abrir a captura e de chamar o provedor. O ator é a pessoa da entrada de áudio.
  */
 import { criarLacoVozPiloto } from "../aplicacao/composicao-teste-voz-piloto.js";
 import { lerConfigPiloto } from "../integracoes/configuracao-piloto.js";
-import { criarComposicaoMesaOperacoes } from "./mesa-operacoes.js";
+import { criarComposicaoMesaOperacoes, enderecoSimulado } from "./mesa-operacoes.js";
 import { criarComposicaoProcessamentos } from "./processamentos.js";
 import { limitesDeVozDoAmbiente } from "./voz-cadastro.js";
 
-const LOOPBACK = /^127\.0\.0\.1:([1-9]\d{0,4})$/;
 const LIMITE_BYTES = 65536;
 const recusa = (motivo) => ({ falha: { estado: "recusado", motivo } });
 
@@ -29,10 +28,10 @@ function mesaDoEndereco(banco, endereco) {
 }
 
 /**
- * Devolve `{ laco, encerrar }` ou `{ falha }`, que é o resultado a publicar. Nenhuma porta conecta antes de
+ * Devolve `{ laco, config, encerrar }` ou `{ falha }`, que é o resultado a publicar. Nenhuma porta conecta antes de
  * uma operação a usar.
  */
-export async function criarLacoVozMesa({ arquivo, banco, ambiente, registrarUso = () => {} } = {}) {
+export async function criarLacoVozMesa({ arquivo, banco, ambiente, passo, registrarUso = () => {} } = {}) {
   if (!banco) return recusa("cadastros_indisponiveis");
   const limites = limitesDeVozDoAmbiente(ambiente);
   const motivo = motivoDosLimites(limites);
@@ -40,7 +39,7 @@ export async function criarLacoVozMesa({ arquivo, banco, ambiente, registrarUso 
   const { config, ...falha } = await lerConfigPiloto(arquivo);
   if (!config) return { falha };
   const { endereco } = config.mesa;
-  if (!(Number(LOOPBACK.exec(endereco)?.[1]) <= 65535)) return recusa("mesa_fora_da_simulacao");
+  if (!enderecoSimulado(endereco)) return recusa("mesa_fora_da_simulacao");
   const { mesa, falha: semMesa } = mesaDoEndereco(banco, endereco);
   if (semMesa) return { falha: semMesa };
 
@@ -50,9 +49,10 @@ export async function criarLacoVozMesa({ arquivo, banco, ambiente, registrarUso 
   const processamentos = criarComposicaoProcessamentos(conexoes);
   const laco = criarLacoVozPiloto({
     banco, mesa: operacoes, processamentos, registrarUso, limiteBytes: LIMITE_BYTES,
-    maximoAcoes: limites.maximoAcoes, confiancaMinima: limites.confiancaMinima, mesaId: mesa,
+    maximoAcoes: limites.maximoAcoes, confiancaMinima: limites.confiancaMinima, passo, mesaId: mesa,
   });
   return {
+    config,
     laco: Object.freeze({
       // O arquivo pode mudar durante a captura: o endereço interpretado tem de ser o conferido.
       interpretar: (pedido, transporte) => (pedido.config.mesa.endereco === endereco

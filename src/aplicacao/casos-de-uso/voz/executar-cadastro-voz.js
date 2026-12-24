@@ -15,6 +15,8 @@ function desfecho(resposta) {
 
 /** Recusas que pedem do operador mais do que o código; a explicação não vai ao histórico. */
 const EXPLICACOES = Object.freeze({
+  etapa_restrita: "A etapa atual é restrita: agora só o operador de mesa envia comandos. "
+    + "Peça ao operador ou aguarde a troca para uma etapa liberada.",
   evento_sem_operador: "O evento não tem operador de mesa: selecioná-lo deixaria a mesa sem quem a comande. "
     + "O que veio antes no pedido ficou gravado.",
 });
