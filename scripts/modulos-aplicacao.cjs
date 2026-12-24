@@ -48,7 +48,6 @@ const SOLTOS = [
   'src/aplicacao/escolha-retorno-local.js',
   'src/aplicacao/executar-mute-envio.js',
   'src/aplicacao/executor-operacoes-mesa.js',
-  'src/aplicacao/jev-retorno-experimental.js',
   'src/aplicacao/nivel-envio-retorno.js',
   'src/aplicacao/perfis-iniciais.js',
   'src/aplicacao/retorno-texto-acl.js',
@@ -58,20 +57,6 @@ const SOLTOS = [
 ];
 
 /** Casos de uso ainda sem documento próprio. A lista só diminui. */
-const SEM_DOCUMENTO = [
-  'src/aplicacao/casos-de-uso/eventos/consultar-evento-atual.js',
-  'src/aplicacao/casos-de-uso/mesa/ajustar-retorno-simulado.js',
-  'src/aplicacao/casos-de-uso/mesa/comissionar-envio.js',
-  'src/aplicacao/casos-de-uso/mesa/consulta-limitada-mesa.js',
-  'src/aplicacao/casos-de-uso/mesa/executar-ajustes-supervisionados.js',
-  'src/aplicacao/casos-de-uso/mesa/fader-envio-simulado.js',
-  'src/aplicacao/casos-de-uso/mesa/sessao-retorno.js',
-  'src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js',
-  'src/aplicacao/casos-de-uso/voz/guarda-frase.js',
-  'src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js',
-  'src/aplicacao/casos-de-uso/voz/registrar-pedido-simulado.js',
-  'src/aplicacao/casos-de-uso/voz/testar-voz-piloto.js',
-  'src/aplicacao/casos-de-uso/voz/transcrever-arquivo-local.js',
-];
+const SEM_DOCUMENTO = [];
 
 module.exports = { MODULOS, PROFUNDIDADE_MAXIMA, SOLTOS, SEM_DOCUMENTO };

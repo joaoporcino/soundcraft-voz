@@ -19,8 +19,9 @@ const AREAS = [
     descricao: "Perfis e o que cada um pode fazer no evento atual." },
   { chave: "instalacao", rotulo: "Instalação", operacao: "instalacao_topologia_consultar", grupo: CADASTROS,
     descricao: "Mesa, conexões entre portas, fontes, retornos e pendências do levantamento." },
+  { chave: "voz", rotulo: "Áudio e voz", operacao: "entrada_computador_consultar", grupo: CADASTROS,
+    descricao: "De qual entrada de áudio do computador vem a voz de cada pessoa." },
   { chave: "mesa", rotulo: "Mesa", grupo: PENDENTES },
-  { chave: "voz", rotulo: "Áudio e voz", grupo: PENDENTES },
   { chave: "configuracao", rotulo: "Configuração e recuperação", grupo: PENDENTES },
 ];
 

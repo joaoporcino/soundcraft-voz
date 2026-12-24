@@ -7,8 +7,8 @@ links_referencia: ["entrada-audio.md", "canal-captura.md", "origem-voz.md", "ori
 ---
 ## Situação atual
 
-- Entregas: VOZ-VINCULO-ENTRADA-COMPUTADOR
-- Estado: domínio, persistência JSON, CLI e uso por `retorno testar-voz`, com descoberta e captura simuladas. Exposição e tela da TUI pendentes.
+- Entregas: VOZ-VINCULO-ENTRADA-COMPUTADOR, INTERFACE-TUI
+- Estado: domínio, persistência JSON, CLI, uso por `retorno testar-voz` e [tela da TUI](../../interfaces/tui/especificacao.md#tui-07-áudio-e-voz), com descoberta e captura simuladas.
 
 # Vínculo de pessoa com a entrada de áudio do computador
 
@@ -65,7 +65,7 @@ O vínculo não autentica quem fala e não concede permissão. Por [decisão do 
 
 ## Operações
 
-Entram no [catálogo comum](../../interfaces/indice.md#catálogo-comum-e-exposição-por-interface), expostas à CLI, com autorização do [terminal local](../acesso/gestao-acesso.md#terminal-local-é-administrador). Não são expostas à voz nem ao harness. O terminal usará os mesmos IDs quando tiver a tela: a projeção dele é fechada, e a exposição `tui` entra junto.
+Entram no [catálogo comum](../../interfaces/indice.md#catálogo-comum-e-exposição-por-interface), expostas à CLI e ao terminal, com autorização do [terminal local](../acesso/gestao-acesso.md#terminal-local-é-administrador). Não são expostas à voz nem ao harness. A tela do terminal é a [TUI-07](../../interfaces/tui/especificacao.md#tui-07-áudio-e-voz).
 
 | Operação | CLI | Parâmetros | Sucesso |
 | --- | --- | --- | --- |
@@ -78,7 +78,8 @@ Entram no [catálogo comum](../../interfaces/indice.md#catálogo-comum-e-exposi�
 - `definir` grava a declaração sem exigir que o dispositivo esteja ligado. A consulta mostra a situação.
 - Recusas, sem escrita: `pessoa_nao_encontrada_ou_inativa`, `alteracao_invalida`, `via_ocupada` (informa a `pessoa` que a ocupa e não a desloca), `conflito_revisao`, `repositorio_ocupado` e `falha_gravacao`. Vínculo ausente na remoção retorna `nao_encontrado`.
 - A validação e a escrita ocorrem sob a mesma trava do documento.
-- A listagem só enumera, sem abrir fluxo. O [backend de captura](../../integracoes/capturador-audio.md#backend-contínuo-sobre-sounddevice) é composto com ASIO e com o Python de `SOUNDCRAFT_PYTHON_CAPTURA` ou `SOUNDCRAFT_PYTHON`. Falha retorna `falha`, com `motivo` e `orientacao`.
+- A listagem só enumera, sem abrir fluxo. O [backend de captura](../../integracoes/capturador-audio.md#backend-contínuo-sobre-sounddevice) é composto com ASIO. Falha retorna `falha`, com `motivo` e `orientacao`.
+- O Python é o de `SOUNDCRAFT_PYTHON_CAPTURA` ou, sem ele, o de `SOUNDCRAFT_PYTHON`. Sem nenhuma das duas variáveis definidas, usa o do `.venv` na raiz do projeto (`.venv/Scripts/python.exe` no Windows, `.venv/bin/python` nos demais), se o arquivo existir, sem exigir reiniciar o terminal. Variável definida, mesmo vazia, dispensa a busca no `.venv`. A `orientacao` de Python ausente ou sem biblioteca traz, em linhas próprias, os comandos de instalação para rodar na pasta do projeto.
 
 ## Uso pela voz
 
