@@ -71,6 +71,8 @@ Os comandos `instalacao conexao consultar` e `instalacao conexao salvar` usam o 
 
 Os comandos `instalacao vinculo consultar --mesa ID`, `instalacao vinculo definir --mesa ID --equipamento ID --porta CODIGO [--entrada N] [--canal N] --revisao N` e `instalacao vinculo remover --mesa ID --equipamento ID --porta CODIGO --revisao N` usam o [vínculo com a entrada da mesa](../../dominio/instalacao/vinculo-entrada.md#operações).
 
+Os comandos `audio entrada-computador listar`, `consultar`, `definir --pessoa ID --dispositivo NOME --api API --via N [--canal-mesa N] --revisao N` e `remover --pessoa ID --revisao N` usam o [vínculo com a entrada do computador](../../dominio/voz/vinculo-entrada-computador.md#operações), que é outro cadastro: liga uma pessoa a um dispositivo de áudio do computador.
+
 A [administração de concessões](../../dominio/acesso/gestao-acesso.md#administração-local-de-concessões) usa `acl consultar`, `acl conceder` e `acl revogar`. A operação usa a identidade do terminal e exige um evento atual; sem ele, recusa com `sem_evento_atual`.
 
 O terminal usa `evento atual` para a [resolução do evento atual](../../dominio/eventos/calendario.md#resolução-do-evento-atual), sem parâmetros. `recuperado` traz a `origem` (`padrao`, `ocorrencia` ou `manual`) e conclui com 0, inclusive sem evento definido; `selecao_necessaria` (`referencia_invalida`) e `falha_leitura` concluem com 1.

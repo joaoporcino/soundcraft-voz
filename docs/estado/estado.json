@@ -224,6 +224,7 @@
       "andamento": "proximo",
       "entregas": [
         "CAPTURA-AUDIO",
+        "VOZ-VINCULO-ENTRADA-COMPUTADOR",
         "VOZ-ORIGEM"
       ]
     },
@@ -12912,6 +12913,140 @@
       ],
       "criterio_promocao": "Observar o check obrigatório verde em Windows e Ubuntu com organizacao:check na revisão integrada.",
       "proximo_passo": "Migrar em lotes, um por vez. (1) Os PRs 49 a 54 já estão na main. (2) src/composicao/ já existe, criada pelo PR 50. (3) Documentar consultar-evento-atual, do PR 53. (4) Mover os composicao-* para src/composicao/. (5) Mover cadastrar-patch-observado, acesso-campos e acesso-concessoes, com index.js e documento. (6) Instalação, eventos e o restante de acesso. (7) Injetar a sessão em nivel-envio e o harness em retorno-texto-acl, zerando a escrita indireta. (8) Criar operacoes/ e extrair os casos de equipamentos e pessoas. (9) Revisar o piloto de voz depois da visita e da E7."
+    },
+    {
+      "id": "VOZ-VINCULO-ENTRADA-COMPUTADOR",
+      "titulo": "Vínculo da pessoa com a entrada de áudio do computador",
+      "area": "voz",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "depende_de": [
+        "CAPTURA-AUDIO",
+        "GESTAO-CADASTROS-CLI",
+        "ACL-CONCESSOES"
+      ],
+      "spec": [
+        "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md",
+        "docs/especificacoes/aplicacao/casos/voz/listar-entradas-computador.md",
+        "docs/especificacoes/aplicacao/casos/voz/consultar-entradas-computador.md"
+      ],
+      "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: apontar a entrada de áudio do computador de cada pessoa para outro microfone, pela CLI e pela TUI.",
+      "proximo_passo": "Fase 2: tela \"Áudio e voz\" na TUI com as operações entrada_computador_* (acrescentar a exposição tui em catalogo-entradas-computador.js e os IDs na projeção fechada da TUI), e uso do vínculo por retorno testar-voz quando --dispositivo e --api forem omitidos (hoje a via vem de canal_usb no arquivo do piloto). O consumo precisa recusar pessoa inativa e situação diferente de disponivel.",
+      "codigo": [
+        "src/dominio/voz/vinculo-entrada-computador.js",
+        "src/integracoes/entradas-computador-json.js",
+        "src/aplicacao/casos-de-uso/voz/listar-entradas-computador.js",
+        "src/aplicacao/casos-de-uso/voz/consultar-entradas-computador.js",
+        "src/aplicacao/operacoes/catalogo-entradas-computador.js",
+        "requirements-captura.txt"
+      ],
+      "testes": [
+        "test/dominio/voz/vinculo-entrada-computador.test.js",
+        "test/interfaces/cli-entrada-computador-e2e.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "ENTRADA-COMPUTADOR-REGRAS",
+          "secao": "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md#contrato",
+          "codigo": [
+            "src/dominio/voz/vinculo-entrada-computador.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/voz/vinculo-entrada-computador.test.js",
+              "cenario": "um vínculo por pessoa e uma pessoa por dispositivo, API e via"
+            },
+            {
+              "arquivo": "test/dominio/voz/vinculo-entrada-computador.test.js",
+              "cenario": "faixas de via e canal da mesa e listas repetidas são recusadas"
+            }
+          ]
+        },
+        {
+          "id": "ENTRADA-COMPUTADOR-SITUACAO",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/consultar-entradas-computador.md#critérios-de-aceite",
+          "codigo": [
+            "src/dominio/voz/vinculo-entrada-computador.js",
+            "src/aplicacao/casos-de-uso/voz/consultar-entradas-computador.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/voz/vinculo-entrada-computador.test.js",
+              "cenario": "situação distingue disponível, ausente, ambíguo, via indisponível e não verificado"
+            },
+            {
+              "arquivo": "test/interfaces/cli-entrada-computador-e2e.test.js",
+              "cenario": "consulta mostra dispositivo disponível, ausente, ambíguo e pessoa inativada depois do vínculo"
+            }
+          ]
+        },
+        {
+          "id": "ENTRADA-COMPUTADOR-DESCOBERTA",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/listar-entradas-computador.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/listar-entradas-computador.js",
+            "requirements-captura.txt"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-entrada-computador-e2e.test.js",
+              "cenario": "listar omite o índice, marca repetidos e orienta quando o backend está indisponível"
+            },
+            {
+              "arquivo": "test/interfaces/cli-entrada-computador-e2e.test.js",
+              "cenario": "a composição prefere o Python da captura, habilita ASIO e não abre fluxo"
+            }
+          ]
+        },
+        {
+          "id": "ENTRADA-COMPUTADOR-OPERACOES",
+          "secao": "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md#operações",
+          "codigo": [
+            "src/integracoes/entradas-computador-json.js",
+            "src/aplicacao/operacoes/catalogo-entradas-computador.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-entrada-computador-e2e.test.js",
+              "cenario": "CLI define, consulta em novo processo sem Python e remove o vínculo da entrada do computador"
+            },
+            {
+              "arquivo": "test/interfaces/cli-entrada-computador-e2e.test.js",
+              "cenario": "CLI recusa pessoa inválida, via ocupada, faixa e revisão vencida sem alterar o documento"
+            }
+          ]
+        },
+        {
+          "id": "ENTRADA-COMPUTADOR-ACESSO",
+          "secao": "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md#acesso",
+          "codigo": [
+            "src/aplicacao/operacoes/catalogo-entradas-computador.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-entrada-computador-e2e.test.js",
+              "cenario": "somente o terminal local executa as operações, fora da voz e do harness"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "CLI em processos separados sobre documento temporário (definir, consultar sem Python, remover e recusas com o documento inalterado) e descoberta simulada (disponível, ausente, ambíguo, via indisponível, backend indisponível); nenhum dispositivo real enumerado; Windows",
+          "ref": "test/interfaces/cli-entrada-computador-e2e.test.js"
+        }
+      ],
+      "limitacoes": [
+        "Nenhum dispositivo real foi listado: a descoberta com sounddevice e ASIO só foi exercitada com backend simulado",
+        "O vínculo não é consumido pela voz e as operações ainda não são expostas na TUI, que tem projeção fechada e não tem tela para elas; o piloto segue com --dispositivo, --api e canal_usb",
+        "definir grava o que foi declarado, sem exigir o dispositivo ligado; um nome digitado errado aparece como ausente na consulta",
+        "Pessoa inativada conserva o vínculo e o par ocupado até a remoção",
+        "Persistência só no documento JSON; o SQLite não tem o campo",
+        "A composição da descoberta ficou em src/aplicacao/composicao-terminal.js, que não pode importar src/composicao/; a entrega também altera banco-local-json.js, cadastros-locais.js, cli-leitura.js e voz/index.js, registrados em outras entregas"
+      ],
+      "criterio_promocao": "CI verde em Windows e Linux; para uso, a fase 2 (TUI e testar-voz) e, com autorização, listar os dispositivos reais e conferir nome, API e vias da Ui24R"
     }
   ],
   "pendencias": [
