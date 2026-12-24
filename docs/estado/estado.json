@@ -1419,7 +1419,8 @@
         "test/integracoes/adapters/soundcraft-ui-processamentos.test.js",
         "test/integracoes/adapters/soundcraft-ui-processamento-escrita.test.js",
         "test/interfaces/cli-mesa-processamentos-e2e.test.js",
-        "test/integracoes/voz-processamentos-e2e.test.js"
+        "test/integracoes/voz-processamentos-e2e.test.js",
+        "test/integracoes/portas-mesa-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -1635,6 +1636,36 @@
               "cenario": "desfazer recusa mesa alterada por fora e porta ausente sem escrever"
             }
           ]
+        },
+        {
+          "id": "PROCESSAMENTO-NO-PAR-COMPARTILHADO",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#conexões-compartilhadas",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-processamento-escrita.js",
+            "src/composicao/processamentos.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/portas-mesa-e2e.test.js",
+              "cenario": "as duas portas usam no máximo um par de conexões por mesa"
+            },
+            {
+              "arquivo": "test/integracoes/portas-mesa-e2e.test.js",
+              "cenario": "nível e filtro pedidos juntos saem em dois quadros e cada um confirma o seu"
+            },
+            {
+              "arquivo": "test/integracoes/portas-mesa-e2e.test.js",
+              "cenario": "o repasse de uma emissão não confirma a outra"
+            },
+            {
+              "arquivo": "test/integracoes/portas-mesa-e2e.test.js",
+              "cenario": "chave com emissão em andamento recusa outro pedido com conflito sem quadro"
+            },
+            {
+              "arquivo": "test/integracoes/portas-mesa-e2e.test.js",
+              "cenario": "queda durante cada tipo de emissão fica desconhecida sem reenvio"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -1655,6 +1686,12 @@
           "tipo": "teste_local",
           "data": "2026-12-23",
           "descricao": "node --test test/interfaces/cli-mesa-processamentos-e2e.test.js: CLI, ACL persistida, fork b644662 e mesa Ui simulada com duas conexões; canal, campo e valor de cada SETD, par vinculado, recusas sem escrita, conflito, perda de confirmação sem reenvio, desfazer e execução pelo executável. Sem mesa física."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/integracoes/portas-mesa-e2e.test.js",
+          "descricao": "A porta de processamentos e controles passa a usar o par de conexões compartilhado com a de nível e mute, com o mesmo socket restrito."
         }
       ],
       "criterio_promocao": "Aprovar a suíte no CI em Windows e Linux para subir a ci; para fisico, conferir em mesa autorizada o valor exibido para cada campo escrito, com restauração observada",
@@ -14667,12 +14704,15 @@
       ],
       "codigo": [
         "src/integracoes/adapters/soundcraft-ui-operacoes-mesa.js",
-        "src/composicao/mesa-operacoes.js"
+        "src/composicao/mesa-operacoes.js",
+        "src/integracoes/adapters/soundcraft-ui-conexoes.js",
+        "src/composicao/portas-mesa.js"
       ],
       "testes": [
         "test/interfaces/cli-mesa-niveis-e2e.test.js",
         "test/interfaces/tui-mesa.test.js",
-        "test/integracoes/operacoes-genericas-mesa-e2e.test.js"
+        "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
+        "test/integracoes/portas-mesa-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -14742,6 +14782,66 @@
               "cenario": "o executável ajusta o envio na mesa simulada e encerra o processo"
             }
           ]
+        },
+        {
+          "id": "UM-PAR-DE-CONEXOES-POR-MESA",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#conexões-compartilhadas",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-conexoes.js",
+            "src/composicao/portas-mesa.js",
+            "src/integracoes/adapters/soundcraft-ui-operacoes-mesa.js",
+            "src/composicao/mesa-operacoes.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/portas-mesa-e2e.test.js",
+              "cenario": "as duas portas usam no máximo um par de conexões por mesa"
+            },
+            {
+              "arquivo": "test/integracoes/portas-mesa-e2e.test.js",
+              "cenario": "encerrar uma porta mantém a outra e encerrar a composição fecha tudo"
+            },
+            {
+              "arquivo": "test/integracoes/portas-mesa-e2e.test.js",
+              "cenario": "o processo do terminal com as duas portas usadas termina sem conexão pendente"
+            }
+          ]
+        },
+        {
+          "id": "EMISSOES-SEM-MISTURA-ENTRE-PORTAS",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#conexões-compartilhadas",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-conexoes.js",
+            "src/integracoes/adapters/soundcraft-ui-operacoes-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/portas-mesa-e2e.test.js",
+              "cenario": "nível e filtro pedidos juntos saem em dois quadros e cada um confirma o seu"
+            },
+            {
+              "arquivo": "test/integracoes/portas-mesa-e2e.test.js",
+              "cenario": "o repasse de uma emissão não confirma a outra"
+            },
+            {
+              "arquivo": "test/integracoes/portas-mesa-e2e.test.js",
+              "cenario": "chave com emissão em andamento recusa outro pedido com conflito sem quadro"
+            }
+          ]
+        },
+        {
+          "id": "QUEDA-SEM-REENVIO-NAS-DUAS-PORTAS",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#conexões-compartilhadas",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-conexoes.js",
+            "src/integracoes/adapters/soundcraft-ui-operacoes-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/portas-mesa-e2e.test.js",
+              "cenario": "queda durante cada tipo de emissão fica desconhecida sem reenvio"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -14751,13 +14851,18 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/cli-mesa-niveis-e2e.test.js",
           "descricao": "CLI sobre a mesa Ui simulada: par estéreo de canal e de AUX, AUX em matriz e topologia não informada são recusados sem quadro; topologia ou conexão que muda entre leitura e escrita dá conflito sem quadro."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/integracoes/portas-mesa-e2e.test.js",
+          "descricao": "Um par de conexões por mesa para as duas portas (antes da mudança o simulador contava quatro clientes), emissões sem mistura de confirmação, queda sem reenvio em cada tipo de emissão e processo que termina sozinho."
         }
       ],
       "limitacoes": [
         "Só mesa simulada em loopback; escala linear, repasse do valor a outro cliente e propagação de vínculos não conferidos em mesa física (PU-01, PU-10, PU-12)",
-        "Pedido igual ao observado responde aplicado_simulado, não sem_alteracao, e substitui o ajuste que podia ser desfeito",
-        "A porta de nível e mute e a de processamento abrem conexões próprias (quatro por mesa quando ambas são usadas) e repetem o socket que descarta quadros não esperados",
-        "A leitura vale o que a mesa já repassou: mudança externa ainda em trânsito não é vista; a revisão não é atômica com a mesa"
+        "A leitura vale o que a mesa já repassou: mudança externa ainda em trânsito não é vista; a revisão não é atômica com a mesa",
+        "Pedido sobre chave com confirmação pendente recebe conflito e não espera em fila; o repasse não identifica o comando, e um repasse atrasado depois do prazo não se distingue do de um pedido novo com o mesmo valor"
       ],
       "criterio_promocao": "CI verde em Windows e Linux; o uso com a mesa física exige PU-01, PU-10 e PU-12 e uma mudança por vez com restauração observada",
       "proximo_passo": "Rodar o CI e registrar o aceite de TOPOLOGIA-OBSERVADA do marco M2 com a evidência da execução.",

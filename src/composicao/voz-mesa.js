@@ -4,8 +4,8 @@
  */
 import { criarLacoVozPiloto } from "../aplicacao/composicao-teste-voz-piloto.js";
 import { lerConfigPiloto } from "../integracoes/configuracao-piloto.js";
-import { criarComposicaoMesaOperacoes, enderecoSimulado } from "./mesa-operacoes.js";
-import { criarComposicaoProcessamentos } from "./processamentos.js";
+import { enderecoSimulado } from "./mesa-operacoes.js";
+import { criarComposicaoPortasMesa } from "./portas-mesa.js";
 import { limitesDeVozDoAmbiente } from "./voz-cadastro.js";
 
 const LIMITE_BYTES = 65536;
@@ -45,8 +45,8 @@ export async function criarLacoVozMesa({ arquivo, banco, ambiente, passo, regist
 
   // As portas só conhecem a mesa do piloto, no endereço conferido acima.
   const conexoes = { consultarConexao: (id) => (id === mesa ? { endereco } : undefined) };
-  const operacoes = criarComposicaoMesaOperacoes(conexoes);
-  const processamentos = criarComposicaoProcessamentos(conexoes);
+  const portas = criarComposicaoPortasMesa(conexoes);
+  const { mesaOperacoes: operacoes, processamentos } = portas;
   const laco = criarLacoVozPiloto({
     banco, mesa: operacoes, processamentos, registrarUso, limiteBytes: LIMITE_BYTES,
     maximoAcoes: limites.maximoAcoes, confiancaMinima: limites.confiancaMinima, passo, mesaId: mesa,
@@ -60,8 +60,6 @@ export async function criarLacoVozMesa({ arquivo, banco, ambiente, passo, regist
         : { estado: "recusado", motivo: "configuracao_alterada" }),
       executar: laco.executar,
     }),
-    async encerrar() {
-      await Promise.all([operacoes.encerrar(), processamentos.encerrar()]);
-    },
+    encerrar: portas.encerrar,
   };
 }

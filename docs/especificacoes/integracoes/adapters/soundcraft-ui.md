@@ -330,15 +330,24 @@ Escopo, capacidade e conexão são avaliados antes de acessar a fachada e reaval
 
 `escopoCompleto` precisa considerar todos os alvos afetados. O fork escreve no par estéreo vinculado em EQ, gate, compressor, de-esser, DigiTech e GEQ. No master, escreve nos dois lados quando `dyn.linked` ou `eq.linked` estão ativos. A inversão de fase atinge só o canal pedido. O adapter não resolve vínculos, não concede ACL e não garante atomicidade entre a verificação e a emissão. A restrição do master ao operador de mesa pertence à ACL.
 
+### Conexões compartilhadas
+
+`criarConexoesSoundcraft()`, em `src/integracoes/adapters/soundcraft-ui-conexoes.js`, mantém no máximo **um par de conexões por endereço**, usado pela [porta de nível e mute](#porta-das-operações-de-nível-e-mute) e pela [porta de processamento](#porta-de-processamento-do-canal). A [montagem das duas portas](../../../../src/composicao/portas-mesa.js) cria um registro e o entrega a ambas; CLI, terminal e voz a usam. Porta criada sem registro abre o próprio par.
+
+- **Leitura e escrita.** A conexão de leitura nunca escreve e mantém apenas o que a mesa envia, num só retrato que as duas portas consultam. A de escrita é do fork. O fork aplica o próprio comando ao seu estado sem eco da mesa, e por isso o estado de quem escreveu não serve de confirmação.
+- **Socket restrito.** Na conexão de escrita, todo comando é descartado fora de uma emissão; só `ALIVE` e os pedidos de lista passam sempre. Durante a emissão passa uma vez cada quadro esperado. Isso descarta a fila que o fork reenviaria ao reconectar.
+- **Emissões.** A emissão não tem intervalo assíncrono, e por isso nunca há duas ao mesmo tempo no socket. As chaves do pedido ficam reservadas até o fim da confirmação: outro pedido sobre alguma delas, por qualquer das portas, recebe `conflito` sem escrever, e não espera na fila, para não afastar o efeito da autorização já conferida. Pedidos sobre chaves diferentes seguem juntos, e cada confirmação vale só pelas próprias chaves. A mesa não identifica o comando no repasse: depois do prazo de um `resultado_desconhecido`, um repasse atrasado não se distingue do de um pedido novo com o mesmo valor.
+- **Encerramento.** Cada porta solta o par ao encerrar. Ele só fecha quando nenhuma porta o usa; encerrar a montagem fecha tudo.
+
 ### Porta de processamento do canal
 
 `criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservacaoMs, prazoConfirmacaoMs })`, no mesmo arquivo do adapter de escrita, atende as [operações de processamento](../../aplicacao/executor-operacoes.md#processamentos-de-canal) das entradas `canal-1` a `canal-24`. A composição só a abre em loopback.
 
-Usa **duas conexões**. A de leitura nunca escreve e mantém apenas o que a mesa envia; a de escrita é do fork. O fork aplica o próprio comando ao seu estado sem eco da mesa, e por isso o estado de quem escreveu não serve de confirmação. A conexão de escrita só deixa passar um `SETD` esperado durante a própria emissão, o que descarta a fila que o fork reenviaria ao reconectar.
+Usa o par de [conexões compartilhadas](#conexões-compartilhadas) da mesa.
 
 - `observar({ canal })` devolve valores físicos, limites, vínculo, canais alcançados e uma revisão por processamento, que inclui a geração da conexão e os índices de vínculo. O vínculo só é conhecido quando o par confirma o índice recíproco nas duas conexões.
 - `aplicar({ alvo, canais, processamento, valores, revisao })` compara a revisão sem intervalo assíncrono até a última emissão e devolve `aplicado_simulado`, `sem_alteracao`, `conflito`, `recusado` ou `resultado_desconhecido`.
-- `encerrar()` fecha as duas conexões.
+- `encerrar()` solta o par de conexões.
 
 | Campo | Unidade | Faixa | Passo |
 | --- | --- | --- | --- |
@@ -360,7 +369,7 @@ No gate, limiar e atenuação no mínimo aparecem como `-infinito`; no compresso
 
 ### Porta de controles
 
-A [porta de processamento](#porta-de-processamento-do-canal) também atende os [controles](../../aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute), com as mesmas duas conexões e o mesmo socket restrito. O mapeamento de cada campo fica em `src/integracoes/adapters/soundcraft-ui-controles.js`, sem escrita; a emissão, no adapter de escrita.
+A [porta de processamento](#porta-de-processamento-do-canal) também atende os [controles](../../aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute), com as mesmas [conexões compartilhadas](#conexões-compartilhadas). O mapeamento de cada campo fica em `src/integracoes/adapters/soundcraft-ui-controles.js`, sem escrita; a emissão, no adapter de escrita.
 
 - `observarControles({ itens })`, com `itens` de `{ nome, controle, alvo }`, devolve por item os campos, com limite, alvos alcançados e valor lido em cada um, ou o motivo que o torna indisponível. A revisão inclui a geração da conexão e toda chave consultada.
 - `aplicarControle({ item, valores, revisao })` compara a revisão e emite pelo setter do fork, sem intervalo assíncrono; devolve os mesmos estados da porta de processamento. O pedido já igual ao lido não emite.
@@ -452,13 +461,13 @@ A solicitação tem `solicitacaoId`, `tentativaId`, `alvo` (`{ tipo: "modelo.env
 
 `criarPortaOperacoesMesaSoundcraft({ endereco, escritas, prazoObservacaoMs, prazoConfirmacaoMs })`, em `src/integracoes/adapters/soundcraft-ui-operacoes-mesa.js`, atende as [operações de mesa de nível e mute](../../aplicacao/executor-operacoes.md#operações-de-mesa-de-m2-pela-cli-simulado) nas entradas `canal-1` a `canal-24`, na `principal` e nos envios `aux-1` a `aux-10`. A composição (`src/composicao/mesa-operacoes.js`) só a abre em loopback, com o endereço cadastrado para a mesa; fora dele responde `mesa_fora_da_simulacao` sem abrir conexão.
 
-Usa duas conexões, como a [porta de processamento](#porta-de-processamento-do-canal): a de leitura nunca escreve; a de escrita é do fork e só deixa passar o `SETD` esperado durante a própria emissão. As conexões abrem na primeira observação. A porta não importa adapters de escrita: a composição injeta em `escritas` os mapeamentos de fader de canal, fader de envio, mute de canal e mute de envio.
+Usa o par de [conexões compartilhadas](#conexões-compartilhadas) da mesa, o mesmo da [porta de processamento](#porta-de-processamento-do-canal). As conexões abrem na primeira observação. A porta não importa adapters de escrita: a composição injeta em `escritas` os mapeamentos de fader de canal, fader de envio, mute de canal e mute de envio.
 
 - **Topologia observada.** Vínculo estéreo do canal e do AUX e modo matriz vêm da [fonte de topologia](../../../../src/integracoes/adapters/soundcraft-ui-topologia.js) sobre a conexão de leitura, e a conexão de escrita precisa concordar com eles. Na principal só o canal é exigido. Observação incompleta, inválida ou de outra geração, inclusive de nível ou mute, dá `topologia.estado = indisponivel`.
 - `observar(alvo)` devolve nível em `pontos` (0 a 100, fader linear vezes 100), mute, topologia e uma revisão opaca, que inclui geração, destino, vínculos, modo matriz, nível e mute.
 - `aplicarNivel` e `aplicarMute` comparam a revisão sem intervalo assíncrono até a emissão. Revisão diferente, queda, nova geração, vínculo ou matriz dão `conflito`, sem quadro. Valor igual ao observado devolve `aplicado_simulado` sem escrever.
 - A escrita é um único quadro. `aplicado_simulado` exige que a mesa repasse o valor emitido à conexão de leitura, na mesma geração. Sem isso no prazo, `resultado_desconhecido`, sem reenvio.
-- `encerrar()` fecha as conexões.
+- `encerrar()` solta o par de conexões.
 
 O executor repassa o motivo da composição quando a conexão falta (`conexao_mesa_indisponivel`), não pôde ser lida (`falha_consulta_conexao`) ou está fora do loopback (`mesa_fora_da_simulacao`). Nos demais casos sem topologia, publica `topologia_indisponivel`. A escala linear, o repasse entre clientes e a propagação dos vínculos não foram conferidos em mesa física.
 
