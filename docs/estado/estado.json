@@ -12037,6 +12037,12 @@
           "data": "2026-12-23",
           "descricao": "P1 em simulação: teste de voz pelo laço sobre banco JSON temporário, transporte Jev falso e mesa Ui simulada: envio e master no evento padrão com destino e valor conferidos e arquivo da instalação inalterado, ACL exclusiva do evento selecionado, falhas de leitura sem escrita e troca de evento antes do efeito negada; nenhuma chamada ao provedor",
           "ref": "test/integracoes/voz-evento-padrao-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/cli-voz-evento-e2e.test.js",
+          "descricao": "P2 em simulação: o evento criado por voz recebe os perfis dos papéis; a seleção por pedido explícito aplica as concessões do evento e é recusada quando não há operador de mesa"
         }
       ],
       "justificativa_fora_marco": "Decisão do usuário de 23/12/2026 para a voz operar antes de um evento existir.",
@@ -12047,7 +12053,7 @@
         "PU-37",
         "PU-38"
       ],
-      "proximo_passo": "P1 implementada em simulação (src/aplicacao/casos-de-uso/acesso/). P2 (fluxo decidido na PU-34; depende da PU-37): aplicar ao evento criado por voz os perfis dos papéis informados no pedido, em src/integracoes/eventos-json.js ou na composição; a ativação é só por pedido explícito (PU-38, resolvida); aceite: criar e selecionar um evento não deixa o ator sem acesso de forma silenciosa, e selecionar um evento existente aplica as concessões dele.",
+      "proximo_passo": "P1 e P2 implementadas em simulação. Pendem a PU-37 (operador de mesa no evento novo por voz) e a avaliação com fala real antes do uso.",
       "codigo": [
         "src/aplicacao/casos-de-uso/acesso/avaliar-acesso-pelo-evento-atual.js"
       ],
@@ -12113,14 +12119,15 @@
         }
       ],
       "limitacoes": [
-        "Somente a P1, no pedido de voz pelo laço, com mesa e Jev simulados; o nível permanece contrato até existir o caminho real. CLI, TUI, catálogo da pessoa e comissionar-voz não mudam",
+        "A P1 no pedido de voz pelo laço, com mesa e Jev simulados; o nível permanece contrato até existir o caminho real. CLI, TUI, catálogo da pessoa e comissionar-voz não mudam",
         "No teste de voz a via continua vindo da configuração do piloto, com uma pessoa por entrada e o argumento de pessoa obrigatório; via sem pessoa vinculada é a de pessoa sem cadastro na instalação. Captura de canal sem nenhuma entrada na configuração não existe",
         "No evento padrão, as concessões cobrem somente os candidatos do piloto: as fontes da configuração, os AUX das pessoas configuradas e a principal (PU-31). Cadastros e ACL por voz não estão no catálogo do laço",
         "Na troca de evento, a ação é avaliada pela ACL do contexto novo; se o evento termina e volta o padrão antes do efeito, a ação já interpretada segue no padrão",
         "Não há atomicidade entre a resolução do evento e a emissão na mesa",
         "Nada específico do evento padrão é registrado no histórico (PU-33)",
         "A composição fica em composicao-teste-voz-piloto.js e composicao-contexto-acl.js, rastreadas nas entregas PILOTO-VOZ-CLI e VOZ-LOOP-HARNESS",
-        "No evento padrão só o cadastro por voz é registrado no histórico (VOZ-CADASTROS); os ajustes de mesa não são"
+        "No evento padrão só o cadastro por voz é registrado no histórico (VOZ-CADASTROS); os ajustes de mesa não são",
+        "P2: por voz o operador de mesa não é atribuído (PU-37), e um evento sem operador ativo não pode ser selecionado por voz; os perfis do evento novo cobrem os alvos da configuração do piloto"
       ]
     },
     {
@@ -12144,7 +12151,8 @@
         "docs/especificacoes/aplicacao/casos/voz/executar-cadastro-voz.md",
         "docs/especificacoes/aplicacao/casos/voz/selecionar-candidatos-cadastro.md",
         "docs/especificacoes/aplicacao/casos/voz/executar-acao-cadastro.md",
-        "docs/especificacoes/interfaces/cli/especificacao.md"
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/aplicacao/casos/voz/listar-candidatos-cadastro.md"
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: o Jev deve fazer o que a CLI e o terminal fazem.",
       "pendencias_usuario": [
@@ -12159,7 +12167,7 @@
         "PU-42",
         "PU-33"
       ],
-      "proximo_passo": "Ordem decidida pelo usuário em 23/12/2026: primeiro a voz alcança a CLI e a TUI, depois os métodos do fork nas três interfaces. C6 onda 1 eventos (depende de P2): evento_criar, evento_adicionar_participante, evento_adicionar_equipamento e evento_selecionar, pela declaração em catalogo-gestao-cadastros.js e uma entrada por operação em executar-acao-cadastro.js; aceite: o cenário de referência da cantata (harness-interpretacao.md) produz, nesta ordem, evento, equipamentos, vínculos, participantes e papéis, usos e seleção como atual. Antes de C6: aplicar os perfis ao evento criado, permitir a atribuição do operador de mesa (PU-37), usar como candidatos o nome do evento e os atributos do equipamento, e representar o canal da medusa. Pontos abertos: PU-30, PU-37, PU-39 e PU-42. C7 onda 2 de manutenção; aceite por operação: parâmetros exatos e uma recusa. C8 vista de pedidos de voz no terminal pela consulta ao histórico; test/interfaces/tui.test.js. C9 onda 3 (PU-35). C10 avaliação de trechos e nomes em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor.",
+      "proximo_passo": "C6 e C7 implementadas em simulação. C8 vista de pedidos de voz no terminal pela consulta ao histórico; test/interfaces/tui.test.js. C9 onda 3 (PU-35). C10 avaliação de trechos, nomes e da guarda em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor. Pontos abertos: PU-30, PU-35, PU-37, PU-39 e PU-42.",
       "codigo": [
         "src/harness/candidatos-trecho.js",
         "src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js",
@@ -12168,14 +12176,19 @@
         "src/aplicacao/casos-de-uso/voz/selecionar-candidatos-cadastro.js",
         "src/aplicacao/casos-de-uso/voz/executar-acao-cadastro.js",
         "src/aplicacao/casos-de-uso/voz/apoio/identificador-cadastro.js",
-        "src/composicao/voz-cadastro.js"
+        "src/composicao/voz-cadastro.js",
+        "src/aplicacao/casos-de-uso/voz/listar-candidatos-cadastro.js",
+        "src/aplicacao/casos-de-uso/voz/apoio/guarda-cadastro.js",
+        "src/aplicacao/casos-de-uso/voz/apoio/parametros-locais-cadastro.js"
       ],
       "testes": [
         "test/harness/declaracao-cadastro.test.js",
         "test/aplicacao/executar-cadastro-voz.test.js",
         "test/harness/cadastro-perguntas.test.js",
         "test/aplicacao/selecionar-candidatos-cadastro.test.js",
-        "test/interfaces/cli-voz-cadastro-e2e.test.js"
+        "test/interfaces/cli-voz-cadastro-e2e.test.js",
+        "test/interfaces/cli-voz-evento-e2e.test.js",
+        "test/interfaces/cli-voz-manutencao-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -12308,7 +12321,8 @@
           "secao": "docs/especificacoes/harness-interpretacao.md#ator-e-candidatos-por-voz",
           "codigo": [
             "src/aplicacao/casos-de-uso/voz/selecionar-candidatos-cadastro.js",
-            "src/composicao/voz-cadastro.js"
+            "src/composicao/voz-cadastro.js",
+            "src/aplicacao/casos-de-uso/voz/listar-candidatos-cadastro.js"
           ],
           "testes": [
             {
@@ -12383,6 +12397,97 @@
               "cenario": "VOZ-CADASTROS PU-33: falha ao ler o evento, evento não encontrado e histórico sem escrita negam"
             }
           ]
+        },
+        {
+          "id": "VOZ-EVENTO-SELECIONAR-ENCERRAR",
+          "secao": "docs/especificacoes/harness-interpretacao.md#selecionar-e-encerrar-evento-por-voz",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/apoio/parametros-locais-cadastro.js",
+            "src/aplicacao/casos-de-uso/voz/executar-acao-cadastro.js",
+            "src/composicao/voz-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C6: selecionar pelo nome vira o evento atual e passa a valer o perfil dele"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C6: encerrar o evento atual volta ao padrão, com o ID exato"
+            }
+          ]
+        },
+        {
+          "id": "VOZ-CADASTRO-GUARDA",
+          "secao": "docs/especificacoes/harness-interpretacao.md#guarda-da-frase-do-cadastro",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/apoio/guarda-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C6: seleção ambígua, sem pedido explícito, negada, sem ACL ou sem operador não grava"
+            }
+          ]
+        },
+        {
+          "id": "VOZ-EVENTO-CRIAR",
+          "secao": "docs/especificacoes/harness-interpretacao.md#criar-evento-por-voz",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/apoio/parametros-locais-cadastro.js",
+            "src/aplicacao/casos-de-uso/voz/executar-acao-cadastro.js",
+            "src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js",
+            "src/composicao/voz-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C6: a cantata grava evento, equipamentos, vínculo, escala e usos, sem selecionar"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C6: pedir para ativar o evento sem operador grava o resto e explica a recusa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C6: falha numa ação do meio mantém o gravado e não tenta o resto"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C6: operador de mesa, número sem uso, homônimo, evento existente e falta de ACL são recusados"
+            }
+          ]
+        },
+        {
+          "id": "VOZ-MANUTENCAO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#manutenção-por-voz",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/apoio/parametros-locais-cadastro.js",
+            "src/aplicacao/casos-de-uso/voz/executar-acao-cadastro.js",
+            "src/composicao/voz-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C7: alterar o nome de uma pessoa muda só o nome, com o mesmo ID"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C7: inativar pessoa pede o verbo, um alvo só e a concessão"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C7: alterar equipamento grava só o que foi dito"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C7: inativar equipamento retira só o citado"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C7: trocar e remover o vínculo usam a porta e a revisão locais"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -12421,28 +12526,49 @@
           "data": "2026-12-23",
           "ref": "test/interfaces/cli-voz-cadastro-e2e.test.js",
           "descricao": "PU-33 em simulação: sem evento o cadastro grava, registra o contexto evento-padrao com pessoa e canal, sem evento na lista; falha de leitura, evento não encontrado e histórico sem escrita negam antes da captura"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/cli-voz-evento-e2e.test.js",
+          "descricao": "C6 em simulação, pela CLI com captura, transcrição e Jev falsos e JSON temporário: selecionar e encerrar evento com IDs exatos; ambiguidade, falta de verbo, negação, número não usado, ACL e evento sem operador não gravam"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/cli-voz-evento-e2e.test.js",
+          "descricao": "C6 em simulação: a cantata grava em ordem evento, equipamentos, vínculo, pessoa, participantes e usos, com perfis no evento novo e sem selecionar; seleção sem operador recusada com explicação; falha no meio mantém o gravado; operador de mesa, evento existente, homônimo e ACL recusados"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+          "descricao": "C7 em simulação, pela CLI com captura, transcrição e Jev falsos: alterar e inativar pessoa e equipamento, trocar e remover vínculo, com estado exato; por operação, recusa por ACL e por ambiguidade sem gravação"
         }
       ],
       "limitacoes": [
         "A declaração e a conferência de trechos em projetar-catalogo, schema-parametro, validar-semantica-lote e planejar-retorno-texto são rastreadas nas entregas donas dos arquivos: HARNESS-PREFLIGHT, HARNESS-SEMANTICA e JEV-CHOICE-ACOES",
-        "Candidatos limitados a 254 trechos de até 6 palavras: pedidos com mais de 44 palavras distintas são recusados por limite, o que inclui a frase do cenário da cantata (C6)",
         "A disponibilidade é conferida antes de executar; uma falha posterior de gravação mantém o efeito e informa falha_registro",
         "As mudanças de C3 em porta, adapter, transporte, preflight, laço e projeção são rastreadas nas entregas donas dos arquivos: VOZ-LOOP-HARNESS, JEV-TRANSPORTE, HARNESS-PREFLIGHT e JEV-CHOICE-ACOES",
-        "Somente as etapas C1 e C3; o nível permanece contrato até a voz gravar um cadastro",
         "Nenhum executável compõe o contexto de cadastro; a consulta e o filtro dos cadastros por ACL, o rótulo do equipamento com o nome de quem o usa e o nome duplicado são das etapas C2 e C5",
         "A referência ao item de uma ação anterior chega ao preflight como posição; a troca pelo ID criado na execução é da C5",
         "Os limiares do Noul e a confiança mínima não têm valor definido (PU-30); sem limiares, todo parâmetro de trecho resulta em duvida",
         "Parâmetro opcional de trecho é omitido quando Noul e Choice concordam que não foi informado",
         "O preflight gera os trechos com os limites padrão; um laço configurado com mais de 6 palavras por trecho teria o excedente recusado",
-        "Por voz só pessoa_cadastrar, equipamento_cadastrar e vinculo_entrada_definir, pela CLI (retorno testar-voz --cadastro true); um pedido é de ajuste ou de cadastro, não dos dois; eventos (C6), manutenção (C7), vista no terminal (C8) e onda 3 não existem",
         "A CLI usa o JSON; vínculo de entrada não existe no banco SQLite",
         "Os limites da PU-30 vêm de SOUNDCRAFT_VOZ_NOUL_SIM, SOUNDCRAFT_VOZ_NOUL_NAO, SOUNDCRAFT_VOZ_CONFIANCA_MINIMA e SOUNDCRAFT_VOZ_MAXIMO_ACOES, sem padrão; prazo por chamada 5000 ms (--prazo-ms) e 64 KiB por requisição",
         "tipo de equipamento por voz só microfone e instrumento; porta e função de áudio de fone, mesa e tipos cadastrados sem regra definida",
         "O ator vem da via da configuração do piloto; o vínculo de entrada gravado não muda quem fala; a trava de escalada da PU-35 não existe e precisa existir antes de o ator vir dos vínculos",
         "A exposição em catalogo-gestao-cadastros, o parâmetro cadastro em catalogo-operacoes-piloto e cli-piloto, lerRevisoes em composicao-contexto-acl e o ID da mesa em acesso-mesa-json são rastreados nas entregas donas dos arquivos",
-        "No evento padrão o cadastro por voz é registrado no contexto evento-padrao (PU-33); os ajustes de mesa e os comandos do piloto continuam sem registro sem evento"
+        "No evento padrão o cadastro por voz é registrado no contexto evento-padrao (PU-33); os ajustes de mesa e os comandos do piloto continuam sem registro sem evento",
+        "Por voz, pela CLI (retorno testar-voz --cadastro true): cadastrar, alterar e inativar pessoa e equipamento; definir e remover vínculo de entrada; criar evento com escala e usos; selecionar e encerrar evento. Um pedido é de ajuste ou de cadastro, não dos dois. Reativar, papéis, equipes, opções da pessoa, portas, etapas, ocorrências, a vista no terminal (C8) e a onda 3 não existem",
+        "Candidatos limitados a 254 trechos: frase longa encurta os trechos até 4 palavras, e acima de cerca de 65 palavras distintas é recusada",
+        "Participante e uso de equipamento só no evento criado pelo próprio pedido (PU-35); um papel por participante no pedido; operador de mesa não é atribuído (PU-37) e evento sem operador não é selecionado por voz; equipe do evento não existe (PU-42)",
+        "O canal da medusa não é representado: o canal dito fica só no uso do equipamento, e nada impede o provedor de propor um vínculo com esse número",
+        "A guarda de negação, número e verbo é uma lista local de palavras em pt-BR, não avaliada com fala real; número escrito junto a letras não conta",
+        "Plano longo: a cantata usa 23 chamadas ao provedor, sem prazo total nem custo definidos (PU-30), e a captura continua limitada pela duração máxima da configuração"
       ],
-      "criterio_promocao": "Para ci: execução verde em Windows e Linux com os cenários de C1 a C5. Antes de uso real: avaliação de trechos e nomes em pt-BR (C10), PU-30 e autorização para a chamada ao provedor."
+      "criterio_promocao": "Para ci: execução verde em Windows e Linux com os cenários de C1 a C7. Antes de uso real: avaliação de trechos e nomes em pt-BR (C10), PU-30 e autorização para a chamada ao provedor."
     },
     {
       "id": "DOMINIO-CALENDARIO",

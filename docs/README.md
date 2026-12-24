@@ -31,7 +31,7 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 76,4% (81/106) · 288 critérios declarados
+**Total em docs/** — 76,4% (81/106) · 292 critérios declarados
 
 O percentual conta entregas vinculadas no nível `simulado` ou superior. A contagem de critérios indica onde há rastreabilidade declarada.
 
@@ -45,9 +45,9 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 78,6% (81/103) · 281 critérios declarados</summary>
+<summary>especificacoes/ — 78,6% (81/103) · 285 critérios declarados</summary>
 
-- [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 82,4% (14/17) · 38 critérios declarados
+- [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 82,4% (14/17) · 42 critérios declarados
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
 - [verificacao-documental.md](especificacoes/verificacao-documental.md) — 100% (4/4) · 4 critérios declarados
 - **aplicacao/** — 84,8% (39/46) · 76 critérios declarados
@@ -87,6 +87,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
       - [executar-acao-cadastro.md](especificacoes/aplicacao/casos/voz/executar-acao-cadastro.md) — 100% (1/1) · 0 critérios declarados
       - [executar-cadastro-voz.md](especificacoes/aplicacao/casos/voz/executar-cadastro-voz.md) — 100% (1/1) · 0 critérios declarados
       - [executar-pedido-pelo-laco.md](especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md) — 0% (0/1) · 1 critério declarado
+      - [listar-candidatos-cadastro.md](especificacoes/aplicacao/casos/voz/listar-candidatos-cadastro.md) — 100% (1/1) · 0 critérios declarados
       - [listar-entradas-computador.md](especificacoes/aplicacao/casos/voz/listar-entradas-computador.md) — 100% (1/1) · 1 critério declarado
       - [registrar-desfecho-piloto.md](especificacoes/aplicacao/casos/voz/registrar-desfecho-piloto.md) — 100% (1/1) · 0 critérios declarados
       - [registrar-pedido-simulado.md](especificacoes/aplicacao/casos/voz/registrar-pedido-simulado.md) — 100% (1/1) · 0 critérios declarados

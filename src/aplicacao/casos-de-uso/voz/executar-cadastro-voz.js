@@ -13,6 +13,12 @@ function desfecho(resposta) {
   return { resultado, motivo: codigo(resposta?.motivo, SEM_MOTIVO[resultado]) };
 }
 
+/** Recusas que pedem do operador mais do que o código; a explicação não vai ao histórico. */
+const EXPLICACOES = Object.freeze({
+  evento_sem_operador: "O evento não tem operador de mesa: selecioná-lo deixaria a mesa sem quem a comande. "
+    + "O que veio antes no pedido ficou gravado.",
+});
+
 /** Executa em ordem e para na primeira ação não concluída; as anteriores permanecem. */
 async function executarAcoes(acoes, executar) {
   const feitas = [];
@@ -51,7 +57,10 @@ export async function executarCadastroVoz(
   else resumo = { resultado: "falha", motivo: codigo(plano?.estado, "plano_invalido"), acoes: [] };
 
   const { resultado, motivo, acoes } = resumo;
-  const resposta = { estado: resultado, ...(motivo === undefined ? {} : { motivo }), pedido_id: pedidoId, acoes };
+  const explicacao = Object.hasOwn(EXPLICACOES, motivo ?? "") ? { explicacao: EXPLICACOES[motivo] } : {};
+  const resposta = {
+    estado: resultado, ...(motivo === undefined ? {} : { motivo }), ...explicacao, pedido_id: pedidoId, acoes,
+  };
   try {
     await gravar({
       tipo: "cadastro_voz", pedido_id: pedidoId, iniciado_em: iniciadoEm, pessoa_id: pessoa, canal_origem: canal,

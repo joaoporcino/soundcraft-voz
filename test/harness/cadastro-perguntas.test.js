@@ -294,7 +294,7 @@ test("transporte recusa resposta Noul fora da faixa ou do tipo, e o contexto rec
     assert.deepEqual(resultado, { estado: "falha" }, String(noul));
     assert.deepEqual(escritas, []);
   }
-  const longo = Array.from({ length: 45 }, (_, indice) => `p${indice}`).join(" ");
+  const longo = Array.from({ length: 66 }, (_, indice) => `p${indice}`).join(" ");
   assert.deepEqual(montarContextoCadastro({ pedido: longo, catalogo: CATALOGO }), { valido: false, erro: "limite" });
   assert.deepEqual(montarContextoCadastro({ pedido: FRASE, catalogo: CATALOGO, cadastros: { [PESSOA]: [{ id: "p1" }] } }),
     { valido: false, erro: "entrada_invalida" });
