@@ -15,3 +15,5 @@ export { iniciarCiclosDoPedido, registrarDesfechoPiloto } from "./registrar-desf
 export { registrarPedidoSimulado } from "./registrar-pedido-simulado.js";
 export { transcreverArquivoLocal } from "./transcrever-arquivo-local.js";
 export { executarTesteVozPiloto } from "./testar-voz-piloto.js";
+export { criarRoteiroRetornoSimulado } from "./piloto-retorno-simulado.js";
+export { criarSessaoPilotoVoz } from "./sessao-piloto-voz.js";

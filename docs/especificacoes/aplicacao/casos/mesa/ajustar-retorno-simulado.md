@@ -19,7 +19,7 @@ Ajustar o envio de uma fonte para o AUX de uma pessoa da configuração. Nível:
 
 ## Entrada
 
-`config`, `pessoa`, `fonte` (canal), `nivel` e `nivelSimulado` (inteiros de 0 a 100), com `sinal` e `revisaoEsperada` opcionais. Portas recebidas: `escopoUnico(fonte, aux)` e `prepararMesa(fonte, aux, nivelSimulado)`. O arquivo também exporta `alvoEnvio`, `envioInicial` e `GERACAO` para a composição.
+`config`, `pessoa`, `fonte` (canal), `nivel` e `nivelSimulado` (inteiros de 0 a 100), com `sinal` e `revisaoEsperada` opcionais. Portas recebidas: `resolverEscopo(fonte, aux)`, que devolve os `pares` alcançados, e `prepararMesa(fonte, aux, nivelSimulado)`. O arquivo também exporta `alvoEnvio`, `envioInicial` e `GERACAO` para a composição.
 
 ## Fluxo
 

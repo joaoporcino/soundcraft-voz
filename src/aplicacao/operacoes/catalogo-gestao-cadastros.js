@@ -1,5 +1,7 @@
 import { administrarConcessoesLocais, PERMISSOES_OPERACIONAIS_ACL } from './administracao-acl-local.js';
 import { consultarEventoAtual } from '../casos-de-uso/eventos/index.js';
+import { conectarPortas, consultarConexoesPortas, desconectarPortas } from '../casos-de-uso/equipamentos/index.js';
+import { SENTIDOS_SINAL } from '../../dominio/instalacao/conexao-portas.js';
 import { ATRIBUTOS_DESCRITIVOS, CONEXOES_EQUIPAMENTO } from '../../dominio/equipamentos/atributos-descritivos.js';
 import { ID_PAPEL_ADMINISTRADOR } from '../../dominio/acesso/perfis.js';
 import { ACESSOS_ETAPA } from '../../dominio/eventos/etapa.js';
@@ -325,6 +327,7 @@ export function criarCatalogoGestaoCadastros({ semearPerfilAdministrador } = {})
       'equipamento_reativado', (b, v) => b.equipamentos.reativarEquipamento(v.id))),
 
     ...catalogoVinculosEntrada(mesa),
+    ...catalogoConexoesPortas(),
 
     ...catalogoEtapasEvento(),
     naVoz(naTui(operacao('evento_criar', ['evento', 'criar'], 'Cria um evento, com um participante opcional.',
@@ -444,6 +447,30 @@ function catalogoVinculosEntrada(mesa) {
       origens: { mesa: 'local', equipamento: 'referencia', porta: 'local', revisao: 'local' },
       referencias: { equipamento: 'modelo.equipamento' }, revisao: true,
     }),
+  ];
+}
+
+/** Conexões externas entre portas, na CLI e no terminal; registro da instalação, fora da voz. */
+function catalogoConexoesPortas() {
+  const texto = (nome, descricao) => parametro(nome, 'texto', descricao);
+  const extremidades = [texto('equipamento-a', 'Equipamento da primeira extremidade.'),
+    texto('porta-a', 'Código da porta da primeira extremidade.'),
+    texto('equipamento-b', 'Equipamento da segunda extremidade.'),
+    texto('porta-b', 'Código da porta da segunda extremidade.')];
+  const par = (v) => ({ extremidadeA: { equipamento: v['equipamento-a'], porta: v['porta-a'] },
+    extremidadeB: { equipamento: v['equipamento-b'], porta: v['porta-b'] } });
+  const acao = (nome, descricao, parametros, sucesso, executar) => naTui(operacao('conexao_portas_' + nome,
+    ['instalacao', 'portas', nome], descricao, parametros, sucesso, executar));
+  return [
+    acao('consultar', 'Consulta as conexões entre portas, de um equipamento ou de todos.',
+      [opcional(texto('equipamento', 'Equipamento; sem ele, todas as conexões.'))],
+      'lido', (b, v) => consultarConexoesPortas(b.conexoesPortas, v)),
+    acao('conectar', 'Registra a conexão entre duas portas; não comanda a mesa.',
+      [...extremidades, opcional(parametro('sentido', 'enum', 'Sentido do sinal; sem ele, desconhecido.',
+        { valores: [...SENTIDOS_SINAL] }))],
+      'portas_conectadas', (b, v) => conectarPortas(b.conexoesPortas, { ...par(v), sentidoSinal: v.sentido })),
+    acao('desconectar', 'Remove o registro da conexão entre duas portas.', extremidades,
+      'portas_desconectadas', (b, v) => desconectarPortas(b.conexoesPortas, par(v))),
   ];
 }
 

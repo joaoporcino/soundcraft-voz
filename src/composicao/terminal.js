@@ -3,8 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { criarCapturadorAudio } from "../integracoes/captura-porta.js";
 import { criarBackendSounddevice } from "../integracoes/adapters/captura-continua-sounddevice.js";
-import { ID_PAPEL_ADMINISTRADOR } from "../dominio/acesso/perfis.js";
-import { semearPerfisIniciais } from "../aplicacao/operacoes/perfis-iniciais.js";
+import { semearPerfilAdministrador } from "../aplicacao/operacoes/perfis-iniciais.js";
 import { criarIdentidadeTerminal } from "../aplicacao/casos-de-uso/acesso/index.js";
 import { criarCatalogoGestaoCadastros, criarConsultaTopologiaInstalacao } from "../aplicacao/operacoes/catalogo-gestao-cadastros.js";
 import { criarCatalogoOperacoesMesa } from "../aplicacao/operacoes/catalogo-operacoes-mesa.js";
@@ -17,10 +16,6 @@ import { criarCatalogoHistorico } from "../aplicacao/operacoes/catalogo-historic
 
 /** Registros do catálogo comum que não dependem de uma interface; a CLI e o terminal partem deles. */
 export function criarOperacoesComuns() {
-  // Só as concessões do administrador: os alvos de mesa não são conhecidos aqui e saem do perfil em memória.
-  const semearPerfilAdministrador = (banco, evento) => semearPerfisIniciais({
-    banco, contexto: evento, envios: [], canais: [], somente: [ID_PAPEL_ADMINISTRADOR],
-  });
   return [...criarCatalogoOperacoesMesa(), ...criarCatalogoGestaoCadastros({ semearPerfilAdministrador }),
     ...criarCatalogoEntradasComputador(), ...criarCatalogoHistorico(),
     criarConsultaTopologiaInstalacao({ modoLocal: contextoOperadorPiloto.modo })];

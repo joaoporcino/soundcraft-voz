@@ -26,10 +26,22 @@ const VALOR = parametro('valor', 'inteiro', 'Nível desejado em pontos; não com
   { obrigatorio: false, minimo: 0, maximo: 100 });
 const REFERENCIAS = Object.freeze({ destino: 'modelo.saida_digital', canal: 'modelo.canal' });
 
-function exposicaoMesa(capacidade, referencias) {
+/**
+ * Por voz só valem com evento definido, nunca no evento padrão (PU-52 e PU-62): o que troca a mesa inteira ou
+ * o roteamento, os 48 V, o ganho de entrada, os grupos de mute e os filtros. Os nomes são os dos controles e os
+ * das seções de processamento do domínio. CLI e tela Mesa não mudam.
+ */
+const EXIGEM_EVENTO_NA_VOZ = new Set([
+  'carregar_snapshot', 'carregar_cue', 'soundcheck', 'modo_matriz', 'phantom_canal',
+  'ganho_canal', 'grupo_mute', 'eq_grafico', 'gate', 'compressor', 'deesser', 'eq',
+]);
+
+/** `nome` é o do controle ou da seção de processamento; só o que ele declara leva `exigeEvento`. */
+function exposicaoMesa(capacidade, referencias, nome) {
   return {
     escopo: 'mesa', efeito: 'mesa', capacidade, confirmacao: 'politica_local', revisao_exigida: true,
     ...(referencias ? { referencias } : {}),
+    ...(EXIGEM_EVENTO_NA_VOZ.has(nome) ? { exigeEvento: true } : {}),
   };
 }
 
@@ -88,7 +100,7 @@ function operacoesProcessamento() {
       id, ['mesa', 'canal', comando], descricao,
       [MESA, CANAL, ...Object.entries(campos).map(([nome, { tipo, descricao: texto }]) =>
         parametro(nome, tipo, texto, { obrigatorio: false }))],
-      exposicaoMesa(id, { canal: REFERENCIAS.canal }), undefined, portas,
+      exposicaoMesa(id, { canal: REFERENCIAS.canal }, secao), undefined, portas,
       { grupo: 'processamentos', consulta: { operacao: CONSULTAR_PROCESSAMENTOS, secao } },
     )),
   ];
@@ -163,20 +175,14 @@ function tuiDoControle(nome, definicao) {
 }
 
 /** Exposição de um controle ao harness: canal e saída saem das opções da projeção pela ACL. */
-function exposicaoDoControle(id, alvo, exigeEvento) {
+function exposicaoDoControle(id, alvo, nome) {
   const referencias = {
     ...(ALVOS_CONTROLE[alvo].includes('canal') ? { canal: REFERENCIAS.canal } : {}),
     ...(alvo === 'envio' ? { saida: REFERENCIAS.destino } : {}),
     ...(alvo === 'mixagem' ? { destino: REFERENCIAS.destino } : {}),
   };
-  return { ...exposicaoMesa(id, referencias), ...(exigeEvento ? { exigeEvento } : {}) };
+  return exposicaoMesa(id, referencias, nome);
 }
-
-/**
- * Trocam a mesa inteira ou o roteamento, sem volta, ou põem 48 V na entrada: por voz só valem com evento
- * definido, nunca no evento padrão. Decisão do usuário de 24/12/2026 (PU-52); CLI e tela Mesa não mudam.
- */
-const EXIGEM_EVENTO_NA_VOZ = new Set(['carregar_snapshot', 'carregar_cue', 'soundcheck', 'modo_matriz', 'phantom_canal']);
 
 /** Os ajustes vão à CLI, à tela Mesa e ao harness; as consultas, à CLI e à tela Mesa. */
 function operacoesControle() {
@@ -194,7 +200,7 @@ function operacoesControle() {
           // O nome da lista chega como texto; o caso de uso o confere contra a lista da mesa.
           parametro(campo, tipo === 'nome' ? 'texto' : tipo, texto,
             { ...(valores ? { valores: [...valores] } : {}), obrigatorio: !opcional }))],
-        exposicaoDoControle(id, alvo, EXIGEM_EVENTO_NA_VOZ.has(nome)), undefined, portas, tuiDoControle(nome, controle),
+        exposicaoDoControle(id, alvo, nome), undefined, portas, tuiDoControle(nome, controle),
       );
     }),
   ];

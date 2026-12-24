@@ -2410,6 +2410,10 @@
             {
               "arquivo": "test/integracoes/voz-evento-padrao-e2e.test.js",
               "cenario": "com evento, o perfil Administrador dado pelo terminal abre a principal e sem ele nada é enviado"
+            },
+            {
+              "arquivo": "test/aplicacao/perfis-iniciais.test.js",
+              "cenario": "o perfil de administrador do terminal semeia só as concessões desse papel"
             }
           ]
         },
@@ -3950,7 +3954,9 @@
         "test/interfaces/cli-mesa-acl-e2e.test.js",
         "test/harness/schema-catalogo-comum.test.js",
         "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
-        "test/integracoes/registro-troca-evento.test.js"
+        "test/integracoes/registro-troca-evento.test.js",
+        "test/harness/valores-controle.test.js",
+        "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -4015,6 +4021,23 @@
             {
               "arquivo": "test/integracoes/registro-troca-evento.test.js",
               "cenario": "CAL-10: falha ao gravar a troca é publicada sem negar o pedido e a pendência é gravada depois"
+            }
+          ]
+        },
+        {
+          "id": "CATALOGO-EVENTO-EXIGIDO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#operações-que-exigem-evento-definido",
+          "codigo": [
+            "src/aplicacao/operacoes/catalogo-operacoes-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/valores-controle.test.js",
+              "cenario": "o catálogo só expõe à voz os controles que a análise da fala reconhece"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
+              "cenario": "no evento padrão o provedor não recebe essas operações, e a forma não reconhecida não escreve"
             }
           ]
         }
@@ -4731,7 +4754,9 @@
         "docs/arquitetura.md",
         "docs/especificacoes/aplicacao/casos/mesa/comissionar-envio.md",
         "docs/especificacoes/aplicacao/casos/mesa/consulta-limitada-mesa.md",
-        "docs/especificacoes/aplicacao/casos/mesa/executar-ajustes-supervisionados.md"
+        "docs/especificacoes/aplicacao/casos/mesa/executar-ajustes-supervisionados.md",
+        "docs/especificacoes/aplicacao/casos/mesa/sessao-controle-retorno.md",
+        "docs/especificacoes/aplicacao/casos/mesa/conferir-capacidade-envio.md"
       ],
       "limitacoes": [
         "Fontes de canal e envio têm ciclos de assinatura separados; consolidar sem perder isolamento e testes",
@@ -4748,7 +4773,9 @@
         "src/composicao/controle-retorno.js",
         "src/composicao/consulta-leitura.js",
         "src/composicao/comissionamento-envio.js",
-        "src/aplicacao/casos-de-uso/mesa/comissionar-envio.js"
+        "src/aplicacao/casos-de-uso/mesa/comissionar-envio.js",
+        "src/aplicacao/casos-de-uso/mesa/sessao-controle-retorno.js",
+        "src/aplicacao/casos-de-uso/mesa/conferir-capacidade-envio.js"
       ],
       "testes": [
         "test/integracoes/adapters/soundcraft-ui-leitura-mesa.test.js",
@@ -4761,7 +4788,8 @@
         "test/interfaces/cli-comissionamento-envio-e2e.test.js",
         "test/aplicacao/comissionar-envio.test.js",
         "test/interfaces/cli-voz-piloto-e2e.test.js",
-        "test/aplicacao/executar-ajustes-supervisionados.test.js"
+        "test/aplicacao/executar-ajustes-supervisionados.test.js",
+        "test/aplicacao/sessao-controle-retorno.test.js"
       ],
       "evidencias": [
         {
@@ -4945,7 +4973,8 @@
           "id": "CAPACIDADE-NA-COMPOSICAO-SIMULADA",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#verificação-de-capacidade-com-mesa-simulada",
           "codigo": [
-            "src/composicao/controle-retorno.js"
+            "src/composicao/controle-retorno.js",
+            "src/aplicacao/casos-de-uso/mesa/conferir-capacidade-envio.js"
           ],
           "testes": [
             {
@@ -4955,6 +4984,10 @@
             {
               "arquivo": "test/aplicacao/composicao-controle-capacidade.test.js",
               "cenario": "controle simulado emite um quadro por ajuste ou desfazer com capacidade e efeito observado"
+            },
+            {
+              "arquivo": "test/aplicacao/sessao-controle-retorno.test.js",
+              "cenario": "a conferência do envio simulado só existe em loopback e exige faixa linear candidata"
             }
           ]
         },
@@ -4977,12 +5010,17 @@
           "id": "COMPOSICAO-RECUSA-CAPACIDADE-AUSENTE",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#verificação-de-capacidade-com-mesa-simulada",
           "codigo": [
-            "src/composicao/controle-retorno.js"
+            "src/composicao/controle-retorno.js",
+            "src/aplicacao/casos-de-uso/mesa/sessao-controle-retorno.js"
           ],
           "testes": [
             {
               "arquivo": "test/interfaces/cli-controle-e2e.test.js",
               "cenario": "a CLI supervisionada lê o nível e impede escrita sem capacidade declarada"
+            },
+            {
+              "arquivo": "test/aplicacao/sessao-controle-retorno.test.js",
+              "cenario": "a sessão do controle recusa biblioteca e prazo antes de criar a mesa"
             }
           ]
         },
@@ -4990,7 +5028,8 @@
           "id": "CAPACIDADE-VIGENTE-NA-RESTAURACAO",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#restauração-administrativa",
           "codigo": [
-            "src/composicao/controle-retorno.js"
+            "src/composicao/controle-retorno.js",
+            "src/aplicacao/casos-de-uso/mesa/conferir-capacidade-envio.js"
           ],
           "testes": [
             {
@@ -5003,7 +5042,9 @@
           "id": "CONTROLE-DE-VOZ-SO-LOOPBACK",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local",
           "codigo": [
-            "src/composicao/controle-retorno.js"
+            "src/composicao/controle-retorno.js",
+            "src/aplicacao/casos-de-uso/mesa/conferir-capacidade-envio.js",
+            "src/aplicacao/casos-de-uso/mesa/sessao-controle-retorno.js"
           ],
           "testes": [
             {
@@ -8798,7 +8839,11 @@
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/aplicacao/casos/mesa/ajustar-retorno-simulado.md",
-        "docs/especificacoes/aplicacao/casos/mesa/sessao-retorno.md"
+        "docs/especificacoes/aplicacao/casos/mesa/sessao-retorno.md",
+        "docs/especificacoes/aplicacao/casos/acesso/permitir-restauracao-local.md",
+        "docs/especificacoes/aplicacao/casos/mesa/sessao-retorno-simulado.md",
+        "docs/especificacoes/aplicacao/casos/voz/piloto-retorno-simulado.md",
+        "docs/especificacoes/aplicacao/casos/voz/sessao-piloto-voz.md"
       ],
       "proximo_passo": "No T10 autorizado, confirmar frequência, alvo, escala, escopo e restauração pelo operador observada por outra conexão (PU-12, PU-19).",
       "pendencias_usuario": [
@@ -8810,7 +8855,11 @@
         "src/composicao/retorno-simulado.js",
         "src/aplicacao/casos-de-uso/mesa/sessao-retorno.js",
         "src/dominio/mesa/restauracao-retorno.js",
-        "src/composicao/acesso-restauracao-piloto.js"
+        "src/composicao/acesso-restauracao-piloto.js",
+        "src/aplicacao/casos-de-uso/acesso/permitir-restauracao-local.js",
+        "src/aplicacao/casos-de-uso/mesa/sessao-retorno-simulado.js",
+        "src/aplicacao/casos-de-uso/voz/piloto-retorno-simulado.js",
+        "src/aplicacao/casos-de-uso/voz/sessao-piloto-voz.js"
       ],
       "testes": [
         "test/aplicacao/ajustar-retorno-simulado.test.js",
@@ -8818,7 +8867,9 @@
         "test/aplicacao/composicao-escolha-comando-jev.test.js",
         "test/interfaces/cli-registro-piloto-e2e.test.js",
         "test/interfaces/cli-restauracao-piloto-e2e.test.js",
-        "test/interfaces/piloto-parakeet-simulado-e2e.test.js"
+        "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+        "test/aplicacao/permitir-restauracao-local.test.js",
+        "test/aplicacao/sessao-piloto-voz.test.js"
       ],
       "rastreabilidade": [
         {
@@ -8878,7 +8929,9 @@
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#integração-simulada-da-frase-à-sessão",
           "codigo": [
             "src/aplicacao/casos-de-uso/mesa/sessao-retorno.js",
-            "src/composicao/retorno-simulado.js"
+            "src/composicao/retorno-simulado.js",
+            "src/aplicacao/casos-de-uso/mesa/sessao-retorno-simulado.js",
+            "src/aplicacao/casos-de-uso/voz/piloto-retorno-simulado.js"
           ],
           "testes": [
             {
@@ -8903,7 +8956,8 @@
           "id": "CICLOS-DA-VOZ-SIMULADA",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#registro-por-pedido-simulado",
           "codigo": [
-            "src/composicao/retorno-simulado.js"
+            "src/composicao/retorno-simulado.js",
+            "src/aplicacao/casos-de-uso/voz/piloto-retorno-simulado.js"
           ],
           "testes": [
             {
@@ -8919,7 +8973,10 @@
             "src/aplicacao/casos-de-uso/mesa/sessao-retorno.js",
             "src/composicao/retorno-simulado.js",
             "src/dominio/mesa/restauracao-retorno.js",
-            "src/composicao/acesso-restauracao-piloto.js"
+            "src/composicao/acesso-restauracao-piloto.js",
+            "src/aplicacao/casos-de-uso/acesso/permitir-restauracao-local.js",
+            "src/aplicacao/casos-de-uso/mesa/sessao-retorno-simulado.js",
+            "src/aplicacao/casos-de-uso/voz/piloto-retorno-simulado.js"
           ],
           "testes": [
             {
@@ -8929,6 +8986,10 @@
             {
               "arquivo": "test/interfaces/cli-restauracao-piloto-e2e.test.js",
               "cenario": "restauração recusa revisão, geração, escopo e revogação antes de aplicar"
+            },
+            {
+              "arquivo": "test/aplicacao/permitir-restauracao-local.test.js",
+              "cenario": "restauração local nega sem terminal ou evento e quando o evento atual muda"
             }
           ]
         },
@@ -8936,7 +8997,10 @@
           "id": "VOZ-PARAKEET-SOBRE-WEBSOCKET",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local",
           "codigo": [
-            "src/composicao/retorno-simulado.js"
+            "src/composicao/retorno-simulado.js",
+            "src/aplicacao/casos-de-uso/mesa/sessao-retorno-simulado.js",
+            "src/aplicacao/casos-de-uso/voz/piloto-retorno-simulado.js",
+            "src/aplicacao/casos-de-uso/voz/sessao-piloto-voz.js"
           ],
           "testes": [
             {
@@ -8950,6 +9014,14 @@
             {
               "arquivo": "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
               "cenario": "encerramento concorrente durante pré-carga não inicia mesa nem aceita novos pedidos"
+            },
+            {
+              "arquivo": "test/aplicacao/sessao-piloto-voz.test.js",
+              "cenario": "sessão do piloto de voz só atende iniciada e encerra uma vez as duas partes"
+            },
+            {
+              "arquivo": "test/aplicacao/sessao-piloto-voz.test.js",
+              "cenario": "sessão do piloto de voz não conecta a mesa sem a transcrição pronta"
             }
           ]
         },
@@ -8957,7 +9029,9 @@
           "id": "CAPTURA-REVALIDADA-ANTES-DA-ESCRITA",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local",
           "codigo": [
-            "src/composicao/retorno-simulado.js"
+            "src/composicao/retorno-simulado.js",
+            "src/aplicacao/casos-de-uso/voz/piloto-retorno-simulado.js",
+            "src/aplicacao/casos-de-uso/voz/sessao-piloto-voz.js"
           ],
           "testes": [
             {
@@ -9055,6 +9129,12 @@
           "data": "2026-12-23",
           "descricao": "Revisão que muda entre a leitura e a escrita retorna conflito sem escrita, e o ajuste lê o envio pela porta de observação",
           "ref": "test/aplicacao/ajustar-retorno-simulado.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "Regras de cinco composições foram para casos de uso e operações, sem mudar comportamento; os testes afetados passaram com simuladores e sem mesa física.",
+          "ref": "test/aplicacao/sessao-piloto-voz.test.js"
         }
       ],
       "limitacoes": [
@@ -9328,7 +9408,8 @@
         "src/composicao/registro-piloto.js",
         "src/dominio/analise/registro-operacional.js",
         "src/integracoes/registro-piloto-jsonl.js",
-        "src/aplicacao/operacoes/catalogo-historico.js"
+        "src/aplicacao/operacoes/catalogo-historico.js",
+        "src/aplicacao/operacoes/historico-piloto-local.js"
       ],
       "testes": [
         "test/aplicacao/composicao-escolha-comando-jev.test.js",
@@ -9339,7 +9420,8 @@
         "test/interfaces/cli-voz-piloto-e2e.test.js",
         "test/aplicacao/executar-cadastro-voz.test.js",
         "test/integracoes/registro-troca-evento.test.js",
-        "test/interfaces/tui-pedidos-voz.test.js"
+        "test/interfaces/tui-pedidos-voz.test.js",
+        "test/aplicacao/historico-piloto-local.test.js"
       ],
       "rastreabilidade": [
         {
@@ -9414,7 +9496,8 @@
           "secao": "docs/especificacoes/dominio/analise/registro-operacional.md#consulta-e-análise",
           "codigo": [
             "src/composicao/registro-piloto.js",
-            "src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js"
+            "src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js",
+            "src/aplicacao/operacoes/historico-piloto-local.js"
           ],
           "testes": [
             {
@@ -9432,6 +9515,10 @@
             {
               "arquivo": "test/interfaces/cli-registro-piloto-e2e.test.js",
               "cenario": "falha de escrita é publicada sem perder resultado nem repetir o ajuste"
+            },
+            {
+              "arquivo": "test/aplicacao/historico-piloto-local.test.js",
+              "cenario": "histórico local recusa sem terminal ou filtros válidos sem abrir o repositório"
             }
           ]
         },
@@ -9440,7 +9527,8 @@
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#restauração-administrativa",
           "codigo": [
             "src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js",
-            "src/composicao/registro-piloto.js"
+            "src/composicao/registro-piloto.js",
+            "src/aplicacao/operacoes/historico-piloto-local.js"
           ],
           "testes": [
             {
@@ -9488,7 +9576,8 @@
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#histórico-da-invocação-de-voz",
           "codigo": [
             "src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js",
-            "src/composicao/registro-piloto.js"
+            "src/composicao/registro-piloto.js",
+            "src/aplicacao/operacoes/historico-piloto-local.js"
           ],
           "testes": [
             {
@@ -9511,7 +9600,8 @@
           "codigo": [
             "src/dominio/analise/registro-operacional.js",
             "src/integracoes/registro-piloto-jsonl.js",
-            "src/composicao/registro-piloto.js"
+            "src/composicao/registro-piloto.js",
+            "src/aplicacao/operacoes/historico-piloto-local.js"
           ],
           "testes": [
             {
@@ -9538,7 +9628,8 @@
           "codigo": [
             "src/aplicacao/operacoes/catalogo-historico.js",
             "src/composicao/registro-piloto.js",
-            "src/integracoes/registro-piloto-jsonl.js"
+            "src/integracoes/registro-piloto-jsonl.js",
+            "src/aplicacao/operacoes/historico-piloto-local.js"
           ],
           "testes": [
             {
@@ -9906,7 +9997,8 @@
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/interfaces/cli/especificacao.md",
         "docs/especificacoes/aplicacao/casos/voz/testar-voz-piloto.md",
-        "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md"
+        "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md",
+        "docs/especificacoes/harness-interpretacao.md"
       ],
       "codigo": [
         "src/composicao/voz-piloto.js",
@@ -9918,7 +10010,9 @@
         "test/scripts/diagnostico-t2.test.js",
         "test/integracoes/adapters/captura-usb-trecho.test.js",
         "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
-        "test/interfaces/cli-voz-cadastro-e2e.test.js"
+        "test/interfaces/cli-voz-cadastro-e2e.test.js",
+        "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
+        "test/interfaces/cli-voz-residente-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -10049,6 +10143,31 @@
             {
               "arquivo": "test/integracoes/adapters/captura-usb-trecho.test.js",
               "cenario": "captura pelo índice da descoberta habilita ASIO como na descoberta"
+            }
+          ]
+        },
+        {
+          "id": "PILOTO-RECUSA-SEM-EVENTO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#operações-que-exigem-evento-definido",
+          "codigo": [
+            "src/composicao/voz-piloto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
+              "cenario": "no evento padrão ganho, grupo de mute, EQ gráfico e os quatro processamentos são recusados sem chamar o provedor nem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
+              "cenario": "no evento padrão nível, mute, solo, pan, inversão, delay, efeitos, automix, dim, player e gravação continuam valendo"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
+              "cenario": "com evento definido cada uma dessas operações chega à mesa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-SIMULACAO: sem evento definido o residente recusa ganho, grupo de mute e filtro antes do Jev"
             }
           ]
         }
@@ -10323,7 +10442,8 @@
         "docs/especificacoes/dominio/eventos/evento.md",
         "docs/especificacoes/dominio/equipamentos/equipamento.md",
         "docs/especificacoes/dominio/analise/registro-operacional.md",
-        "docs/especificacoes/aplicacao/casos-uso-equipamentos.md"
+        "docs/especificacoes/aplicacao/casos-uso-equipamentos.md",
+        "docs/especificacoes/dominio/instalacao/conexao-portas.md"
       ],
       "codigo": [
         "src/aplicacao/operacoes/catalogo-gestao-cadastros.js",
@@ -10344,7 +10464,8 @@
         "test/interfaces/cli-etapas-evento-e2e.test.js",
         "test/interfaces/cli-observacao-patch-e2e.test.js",
         "test/integracoes/banco-local-json-descritivos.test.js",
-        "test/integracoes/registro-troca-evento.test.js"
+        "test/integracoes/registro-troca-evento.test.js",
+        "test/interfaces/cli-conexao-portas-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -10612,6 +10733,24 @@
             {
               "arquivo": "test/integracoes/registro-troca-evento.test.js",
               "cenario": "CAL-10: troca durante ocorrência, fim da seleção com ela e exclusão do evento atual"
+            }
+          ]
+        },
+        {
+          "id": "CONEXAO-PORTAS-NO-CATALOGO",
+          "secao": "docs/especificacoes/dominio/instalacao/conexao-portas.md#operações",
+          "codigo": [
+            "src/aplicacao/operacoes/catalogo-gestao-cadastros.js",
+            "src/integracoes/banco-local-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-conexao-portas-e2e.test.js",
+              "cenario": "CLI conecta, consulta em novo processo e desconecta, mantendo a extremidade inativa na consulta"
+            },
+            {
+              "arquivo": "test/interfaces/cli-conexao-portas-e2e.test.js",
+              "cenario": "CLI recusa porta ocupada, par repetido, porta, equipamento e sentido inválidos sem alterar o arquivo"
             }
           ]
         }
@@ -10949,7 +11088,8 @@
         "test/interfaces/tui-audio-voz.test.js",
         "test/interfaces/cli-entrada-computador-e2e.test.js",
         "test/interfaces/tui-mesa.test.js",
-        "test/interfaces/tui-pedidos-voz.test.js"
+        "test/interfaces/tui-pedidos-voz.test.js",
+        "test/interfaces/tui-conexao-portas.test.js"
       ],
       "rastreabilidade": [
         {
@@ -11738,6 +11878,30 @@
               "cenario": "histórico grande mostra os mais recentes e diz quantos ficaram de fora; linha vencida não aparece"
             }
           ]
+        },
+        {
+          "id": "TUI-CONEXOES-ENTRE-PORTAS",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#tui-03-equipamentos-e-conexões",
+          "codigo": [
+            "src/interfaces/tui/equipamentos.js",
+            "src/interfaces/tui/componentes.js",
+            "src/interfaces/tui/desfechos.js",
+            "src/interfaces/tui/navegacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-conexao-portas.test.js",
+              "cenario": "conexões entre portas: escolhe destino por lista, conecta, mostra e desconecta"
+            },
+            {
+              "arquivo": "test/interfaces/tui-conexao-portas.test.js",
+              "cenario": "conexões entre portas: porta ocupada é explicada com a outra extremidade e não altera o arquivo"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "a fronteira usa o catálogo comum: a projeção é fechada e o efeito é visto pela CLI"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -11969,6 +12133,12 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/cli-voz-sem-volta-e2e.test.js",
           "descricao": "Snapshot, cue, soundcheck e modo matriz por voz, com Jev falso e mesa Ui simulada: recusa no evento padrão sem chamada nem quadro, evento encerrado antes do efeito e desfazer sem efeito depois de comando sem volta. Sem fala real, provedor nem mesa física"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "PU-62 pela CLI, pelo residente e pelo laço, com mesa Ui simulada e Jev falso: no evento padrão ganho, grupo de mute, EQ gráfico e os quatro processamentos são recusados sem chamada ao provedor nem escrita, inclusive em pedido misto, após o fim do evento e no desfaz; com evento definido chegam à mesa",
+          "ref": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js"
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
@@ -12006,7 +12176,8 @@
         "test/harness/valores-controle-transporte.test.js",
         "test/interfaces/cli-voz-transporte-e2e.test.js",
         "test/interfaces/cli-voz-sem-volta-e2e.test.js",
-        "test/interfaces/cli-voz-residente-e2e.test.js"
+        "test/interfaces/cli-voz-residente-e2e.test.js",
+        "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js"
       ],
       "limitacoes": [
         "Somente as etapas E1 a E5, em simulação; o nível permanece contrato até a voz ter o loop na sessão real",
@@ -12025,12 +12196,12 @@
         "Processamentos por voz só com a porta composta, em loopback",
         "Os valores ditos vêm de regras locais de pt-BR sem avaliação com fala ou transcrição real; frase fora delas vira duvida, e a associação de dois valores do mesmo campo a dois canais é escolha do modelo",
         "Sem consulta de processamentos por voz; master e barramentos fora; os canais oferecidos são as fontes da configuração (PU-31)",
-        "No evento padrão, quem fala recebe o perfil de operador de mesa e, com ele, os processamentos e os controles, inclusive ganho, phantom e grupo de mute",
+        "No evento padrão, quem fala recebe o perfil de operador de mesa e, com ele, os controles que não exigem evento; ganho, phantom, grupo de mute, EQ gráfico, processamentos de canal, snapshot, cue, soundcheck e modo matriz exigem evento definido (PU-52 e PU-62)",
         "Faixa e passo são conferidos na vez de cada ação: a recusa de uma ação posterior conserva as anteriores",
         "Controles por voz só nas formas de frase do contrato, sem avaliação com fala, transcrição real ou provedor; consultas dos controles não vão à voz",
         "Na opção --laco, evento criado por voz concede pelo endereço da configuração: com mesa cadastrada de outro ID, o resultado é nada_concedido",
         "As frequências do EQ gráfico por voz são as centrais ISO de 1/3 de oitava, suposição não conferida na mesa; o EQ gráfico por voz só alcança os retornos das pessoas e a master",
-        "Por voz, phantom, snapshot, cue, soundcheck e modo matriz exigem evento definido (PU-52); no residente com --cadastro, a pergunta do tipo de pedido pode ir ao Jev antes da recusa"
+        "No residente com --cadastro, a pergunta do tipo de pedido pode ir ao Jev antes da recusa por falta de evento definido"
       ],
       "rastreabilidade": [
         {
@@ -12549,6 +12720,27 @@
               "cenario": "PALAVRA-SIMULACAO: um pedido dos controles de mesa passa pelo laço do residente"
             }
           ]
+        },
+        {
+          "id": "LACO-PROCESSAMENTO-CITADO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#operações-que-exigem-evento-definido",
+          "codigo": [
+            "src/harness/valores-processamento.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
+              "cenario": "no evento padrão ganho, grupo de mute, EQ gráfico e os quatro processamentos são recusados sem chamar o provedor nem escrever"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "sem evento definido o pedido de processamento é recusado sem ler nem escrever a mesa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
+              "cenario": "no evento padrão o provedor não recebe essas operações, e a forma não reconhecida não escreve"
+            }
+          ]
         }
       ],
       "codigo": [
@@ -12726,6 +12918,119 @@
       "criterio_promocao": "Conferir a vista Entrada na mesa em terminal real, fora da simulação; a voz e o canal da medusa ficam fora deste nível"
     },
     {
+      "id": "INSTALACAO-CONEXAO-PORTAS",
+      "titulo": "Conexão entre portas de equipamentos na CLI e no terminal",
+      "area": "instalacao",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "depende_de": [
+        "CADASTRO-INSTALACAO-JSON",
+        "GESTAO-CADASTROS-CLI",
+        "INTERFACE-TUI"
+      ],
+      "spec": [
+        "docs/especificacoes/dominio/instalacao/conexao-portas.md",
+        "docs/especificacoes/aplicacao/casos/equipamentos/conectar-portas.md",
+        "docs/especificacoes/aplicacao/casos/equipamentos/consultar-conexoes-portas.md",
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/interfaces/tui/especificacao.md"
+      ],
+      "justificativa_fora_marco": "Pedido explícito do usuário em 24/12/2026: faltavam os casos de uso para vincular equipamentos uns aos outros.",
+      "proximo_passo": "Conferir a vista de conexões em terminal real e rodar o CI em Windows e Linux. A voz fica para depois.",
+      "codigo": [
+        "src/dominio/instalacao/conexao-portas.js",
+        "src/aplicacao/casos-de-uso/equipamentos/conectar-portas.js",
+        "src/aplicacao/casos-de-uso/equipamentos/consultar-conexoes-portas.js",
+        "src/integracoes/conexoes-portas-json.js"
+      ],
+      "testes": [
+        "test/aplicacao/casos-de-uso/conexao-portas.test.js",
+        "test/interfaces/cli-conexao-portas-e2e.test.js",
+        "test/interfaces/tui-conexao-portas.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "CONEXAO-PORTAS-REGRAS",
+          "secao": "docs/especificacoes/dominio/instalacao/conexao-portas.md#regras-de-registro",
+          "codigo": [
+            "src/dominio/instalacao/conexao-portas.js",
+            "src/aplicacao/casos-de-uso/equipamentos/conectar-portas.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/conexao-portas.test.js",
+              "cenario": "conectar grava o par com sentido desconhecido quando omitido e conserva o sentido informado"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/conexao-portas.test.js",
+              "cenario": "conectar recusa porta ocupada, par repetido, extremidades iguais, inexistentes e inativas sem gravar"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/conexao-portas.test.js",
+              "cenario": "levantamento com porta repetida é lido e a porta continua ocupada"
+            }
+          ]
+        },
+        {
+          "id": "CONEXAO-PORTAS-DESCONECTAR",
+          "secao": "docs/especificacoes/aplicacao/casos/equipamentos/conectar-portas.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/equipamentos/conectar-portas.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/conexao-portas.test.js",
+              "cenario": "desconectar aceita o par em qualquer ordem, mesmo com equipamento inativo, e recusa o par ausente"
+            }
+          ]
+        },
+        {
+          "id": "CONEXAO-PORTAS-CONSULTA",
+          "secao": "docs/especificacoes/aplicacao/casos/equipamentos/consultar-conexoes-portas.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/equipamentos/consultar-conexoes-portas.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/conexao-portas.test.js",
+              "cenario": "consultar mostra as duas extremidades com nomes, sentido e inatividade, e não acha equipamento desconhecido"
+            }
+          ]
+        },
+        {
+          "id": "CONEXAO-PORTAS-CLI",
+          "secao": "docs/especificacoes/dominio/instalacao/conexao-portas.md#operações",
+          "codigo": [
+            "src/integracoes/conexoes-portas-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-conexao-portas-e2e.test.js",
+              "cenario": "CLI conecta, consulta em novo processo e desconecta, mantendo a extremidade inativa na consulta"
+            },
+            {
+              "arquivo": "test/interfaces/cli-conexao-portas-e2e.test.js",
+              "cenario": "CLI recusa porta ocupada, par repetido, porta, equipamento e sentido inválidos sem alterar o arquivo"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "Casos de uso com porta em memória, CLI em processos separados sobre JSON temporário (recusas sem alterar o arquivo) e terminal em ink-testing-library; Windows, Node 24",
+          "ref": "test/interfaces/cli-conexao-portas-e2e.test.js"
+        }
+      ],
+      "limitacoes": [
+        "Somente no documento JSON; o adapter SQLite não grava conexões, como o vínculo com a entrada",
+        "Derivação em Y não é representada pelas operações: uma porta ocupada é recusada",
+        "Sem voz, sem conferência em terminal real e sem comprovação física"
+      ],
+      "criterio_promocao": "CI verde em Windows e Linux e conferência da vista em terminal real"
+    },
+    {
       "id": "VOZ-EVENTO-PADRAO",
       "titulo": "Evento padrão sem evento definido: todos os canais como operador de mesa",
       "area": "acesso",
@@ -12758,6 +13063,12 @@
           "data": "2026-12-23",
           "ref": "test/interfaces/cli-voz-evento-e2e.test.js",
           "descricao": "P2 em simulação: o evento criado por voz recebe os perfis dos papéis; a seleção por pedido explícito aplica as concessões do evento e é recusada quando não há operador de mesa"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "PU-62 pela CLI, pelo residente e pelo laço, com mesa Ui simulada e Jev falso: no evento padrão ganho, grupo de mute, EQ gráfico e os quatro processamentos são recusados sem chamada ao provedor nem escrita, inclusive em pedido misto, após o fim do evento e no desfaz; com evento definido chegam à mesa",
+          "ref": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js"
         }
       ],
       "justificativa_fora_marco": "Decisão do usuário de 23/12/2026 para a voz operar antes de um evento existir.",
@@ -12776,7 +13087,8 @@
       ],
       "testes": [
         "test/integracoes/voz-evento-padrao-e2e.test.js",
-        "test/interfaces/cli-perfil-administrador-e2e.test.js"
+        "test/interfaces/cli-perfil-administrador-e2e.test.js",
+        "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -12832,6 +13144,27 @@
             {
               "arquivo": "test/integracoes/voz-evento-padrao-e2e.test.js",
               "cenario": "troca de evento entre a leitura da mesa e a escrita nega sem emitir"
+            }
+          ]
+        },
+        {
+          "id": "EVENTO-PADRAO-EXIGE-EVENTO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#operações-que-exigem-evento-definido",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/acesso/avaliar-acesso-pelo-evento-atual.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
+              "cenario": "evento encerrado entre a interpretação e o efeito não escreve ganho, grupo de mute, EQ gráfico nem processamento"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
+              "cenario": "desfaz no evento padrão não reverte ganho, grupo de mute, EQ gráfico nem processamento feito com evento"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
+              "cenario": "no evento padrão o provedor não recebe essas operações, e a forma não reconhecida não escreve"
             }
           ]
         }
@@ -14308,8 +14641,7 @@
       ],
       "limitacoes": [
         "A verificação é estática: chamada por porta injetada não entra na profundidade, e função que só repassa a chamada na composição fica para a revisão.",
-        "As composições movidas em 24/12/2026 mantêm regra que não é montagem: voz-piloto (roteiro do piloto de voz e conferências do comissionamento), retorno-simulado (ciclo da sessão simulada), registro-piloto (evento padrão, recusa e filtros da consulta), terminal e acesso-restauracao-piloto (evento atual da restauração). Extrair para casos de uso ou operações fica para o trabalho das entregas donas.",
-        "A composição controle-retorno mantém regra que não é montagem: forma da sessão, limites de prazo e conferência de capacidade do envio simulado."
+        "As composições movidas em 24/12/2026 mantêm regra que não é montagem: voz-piloto (roteiro do piloto de voz e conferências do comissionamento). Extrair para casos de uso ou operações fica para o trabalho das entregas donas."
       ],
       "criterio_promocao": "Observar o check obrigatório verde em Windows e Ubuntu com organizacao:check na revisão integrada.",
       "proximo_passo": "Observar o check obrigatório verde em Windows e Ubuntu na revisão integrada e, no trabalho das entregas donas, extrair as regras que ainda moram na composição."
@@ -16091,7 +16423,8 @@
       "tipo": "decisao",
       "titulo": "Ganho, filtros e grupos de mute por voz sem evento definido",
       "descricao": "A PU-52 limitou phantom, snapshot, cue, soundcheck e modo matriz a evento definido. Sem evento definido, qualquer microfone vinculado ainda alcança por voz ganho de entrada, filtros e grupos de mute, porque todos têm o perfil de operador de mesa. Confirmar, ou exigir evento definido também para eles. Até a decisão, vale a regra geral do evento padrão.",
-      "estado": "aberta"
+      "estado": "resolvida",
+      "resolucao": "Em 24/12/2026, confirmado pelo usuário (\"Também só com evento\"): por voz, ganho de entrada, filtros e grupos de mute só valem com evento definido, como os comandos da PU-52. As operações são ganho_canal_mesa, grupo_mute_mesa, gate_canal_mesa, compressor_canal_mesa, deesser_canal_mesa, eq_canal_mesa e eq_grafico_mesa. O equalizador gráfico de saída não foi citado na pergunta feita ao usuário; entra por ser equalizador. CLI e TUI não mudam."
     }
   ]
 }

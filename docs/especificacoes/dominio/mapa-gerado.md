@@ -15,6 +15,9 @@ flowchart LR
     nb2f51f74b9757b0f["integracao.adapter_whisper_local"]
     na9db6054ba89c6b4["modelo.observacoes_governanca"]
   end
+  subgraph nc65683b924a4a1f8["implementado_json"]
+    n587bfde8e4903ac3["modelo.conexao_portas"]
+  end
   subgraph n6bc4bdbf7fc88968["persistido"]
     n771bc753a9670bd0["cadastro.equipment"]
   end
@@ -33,7 +36,6 @@ flowchart LR
     nb1dc550a011e24d2["modelo.colecao_configuracoes_mesa"]
     n307de46997c145e4["modelo.compressor"]
     n2382a9e107c54d23["modelo.conexao_mesa"]
-    n587bfde8e4903ac3["modelo.conexao_portas"]
     n61d1ca640319ebf9["modelo.configuracao_salva_mesa"]
     n91b14b2df30c017b["modelo.de_esser"]
     n6e4e45723985a85f["modelo.entrada_audio_sistema"]
@@ -290,7 +292,7 @@ flowchart LR
 | [modelo.colecao_configuracoes_mesa](mesa/colecao-configuracoes.md) | proposto | mesa: referencia a modelo.equipamento_mesa<br>identificacaoNativa: identificador<br>nome: texto<br>configuracoes: colecao de referencias a modelo.configuracao_salva_mesa |
 | [modelo.compressor](mesa/processamentos/compressor.md) | proposto | ativo: booleano<br>thresholdDb: numero<br>ratio: numero ou infinito<br>attackMs: numero<br>releaseMs: numero<br>makeupGainDb: numero<br>knee: valor de knee<br>holdMs: numero |
 | [modelo.conexao_mesa](instalacao/conexao-mesa.md) | proposto | mesa: identificador<br>endereco: texto<br>adapter: texto<br>revisao: inteiro |
-| [modelo.conexao_portas](instalacao/conexao-portas.md) | proposto | extremidadeA: objeto de referencia a porta embutida<br>extremidadeA.equipamento: referencia a modelo.equipamento<br>extremidadeA.porta: identificador local<br>extremidadeB: objeto de referencia a porta embutida<br>extremidadeB.equipamento: referencia a modelo.equipamento<br>extremidadeB.porta: identificador local<br>sentidoSinal: valor de sentido a definir |
+| [modelo.conexao_portas](instalacao/conexao-portas.md) | implementado_json | extremidadeA: objeto de referencia a porta embutida<br>extremidadeA.equipamento: referencia a modelo.equipamento<br>extremidadeA.porta: identificador local<br>extremidadeB: objeto de referencia a porta embutida<br>extremidadeB.equipamento: referencia a modelo.equipamento<br>extremidadeB.porta: identificador local<br>sentidoSinal: A_para_B, B_para_A, bidirecional ou desconhecido |
 | [modelo.configuracao_salva_mesa](mesa/configuracao-salva.md) | proposto | mesa: referencia a modelo.equipamento_mesa<br>identificacaoNativa: identificador<br>nome: texto<br>tipoNativo: texto<br>escopo: descricao estruturada a definir<br>colecaoNativa: referencia a definir |
 | [modelo.confirmacao_operacao](../aplicacao/executor-operacoes.md) | substituido | confirmacaoId: texto<br>solicitacaoId: texto<br>ator: referencia confiavel<br>operacao: texto<br>alvo: referencia tipada ou nulo<br>parametros: objeto<br>revisoes: lista de objeto<br>estado: enum<br>expiraEm: data-hora ou nulo |
 | [modelo.de_esser](mesa/processamentos/de-esser.md) | proposto | ativo: booleano<br>frequenciaHz: numero<br>thresholdDb: numero<br>ratio: numero ou infinito |

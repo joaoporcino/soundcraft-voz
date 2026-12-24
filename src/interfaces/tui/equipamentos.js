@@ -2,7 +2,7 @@ import { createElement as h, useState } from "react";
 import { Text, useInput } from "ink";
 import {
   Dados, DetalheAcoes, FormularioOperacao, indisponivel, ListaCadastro, Menu, Mensagem, mensagemDoDesfecho, mover,
-  passoDeFoco, Quadro, Tela,
+  passoDeFoco, Quadro, Tela, useLayout,
 } from "./componentes.js";
 import { useConsulta, useOperacoes } from "./contexto.js";
 import { classificar, limpar } from "./desfechos.js";
@@ -14,7 +14,7 @@ const descritivos = (equipamento) => DESCRITIVOS.filter(([campo]) => equipamento
 const SEM_PORTAS = [indisponivel("porta-incluir", "Adicionar porta"), indisponivel("porta-remover", "Remover porta")];
 const SEM_RELACOES = [
   indisponivel("excluir", "Excluir equipamento"),
-  indisponivel("conexoes", "Conexões entre portas e vias"),
+  indisponivel("vias", "Vias internas"),
   indisponivel("caminho", "Caminho de instalação"),
 ];
 
@@ -57,6 +57,8 @@ function Detalhe(props) {
         { chave: "vinculos", rotulo: "Entrada na mesa", operacao: "vinculo_entrada_consultar",
           tela: "equipamento-vinculos", params: { equipamento: { ...equipamento, portas: lido.portas } } },
         { ...situacao, parametros: { id } },
+        { chave: "portas", rotulo: "Conexões entre portas", operacao: "conexao_portas_consultar",
+          tela: "equipamento-portas", params: { equipamento: { ...equipamento, portas: lido.portas } } },
         ...SEM_PORTAS, ...SEM_RELACOES,
       ],
     }),
@@ -242,9 +244,108 @@ function Vinculo({ ativo, params, voltar }) {
   });
 }
 
-/** TUI-03: equipamentos, suas portas, a conexão de rede da mesa e o vínculo com as entradas. */
+const SENTIDOS = {
+  A_para_B: "de A para B", B_para_A: "de B para A", bidirecional: "bidirecional", desconhecido: "desconhecido",
+};
+const rotuloDaPonta = ({ nome, equipamento, nomePorta, ativo }) =>
+  `${nome} (${equipamento}) · ${nomePorta}${ativo ? "" : " [inativo]"}`;
+
+/** Conexões externas das portas do equipamento; registro da instalação, sem comando na mesa. */
+function Portas(props) {
+  const { params: { equipamento } } = props;
+  const { id } = equipamento;
+  return h(DetalheAcoes, {
+    ...props, titulo: "CONEXÕES ENTRE PORTAS", consulta: "conexao_portas_consultar", parametros: { equipamento: id },
+    montar: ({ conexoes }) => {
+      const portas = equipamento.portas.map((porta) => ({ porta, ligadas: conexoes.flatMap((conexao) => {
+        const { extremidadeA: a, extremidadeB: b } = conexao;
+        const outras = [];
+        if (a.equipamento === id && a.porta === porta.codigo) outras.push({ conexao, outra: b });
+        if (b.equipamento === id && b.porta === porta.codigo) outras.push({ conexao, outra: a });
+        return outras;
+      }) }));
+      return {
+        dados: [["Equipamento", id], ...portas.flatMap(({ porta, ligadas }) => (ligadas.length
+          ? ligadas.map(({ conexao, outra }) => [`Porta ${porta.codigo}`,
+            `${rotuloDaPonta(outra)} · sentido ${SENTIDOS[conexao.sentidoSinal]} (A é ${conexao.extremidadeA.equipamento})`])
+          : [[`Porta ${porta.codigo}`, "sem conexão"]])),
+        "Registro da instalação: não comprova cabo, sinal nem muda a mesa."],
+        itens: portas.flatMap(({ porta, ligadas }) => (ligadas.length
+          ? ligadas.map(({ conexao: { extremidadeA: a, extremidadeB: b }, outra }) => ({
+            chave: `desligar:${porta.codigo}:${outra.equipamento}:${outra.porta}`,
+            rotulo: `Desconectar a porta ${porta.codigo} de ${outra.equipamento} · ${outra.porta}`,
+            operacao: "conexao_portas_desconectar", aviso: "Portas desconectadas.",
+            parametros: { "equipamento-a": a.equipamento, "porta-a": a.porta,
+              "equipamento-b": b.equipamento, "porta-b": b.porta },
+          }))
+          : [{ chave: `ligar:${porta.codigo}`, rotulo: `Conectar a porta ${porta.codigo}`,
+            operacao: "conexao_portas_conectar", tela: "equipamento-ligar", params: { equipamento, porta } }])),
+      };
+    },
+  });
+}
+
+/** Lista simples de escolha, com os estados de consulta; Esc volta ao passo anterior. */
+function Escolha({ ativo, consulta, parametros, montar, orientacao, voltar, escolher }) {
+  const { resposta, recarregar } = useConsulta(consulta, parametros);
+  const { linhas } = useLayout();
+  const [cursor, setCursor] = useState(0);
+  const desfecho = resposta && classificar(resposta);
+  const itens = desfecho?.tipo === "dados" || desfecho?.tipo === "vazio" ? montar(resposta) : undefined;
+
+  useInput((entrada, tecla) => {
+    if (tecla.escape) return voltar();
+    if (entrada === "r") return recarregar();
+    if (!itens?.length) return;
+    const passo = passoDeFoco(tecla);
+    if (passo) return setCursor((atual) => mover(atual, passo, itens.length));
+    if (tecla.return) escolher(itens[cursor].chave);
+  }, { isActive: ativo });
+
+  return h(Tela, { teclas: "Setas/Tab: mover · Enter: escolher · r: recarregar · Esc: voltar" },
+    h(Quadro, { titulo: "CONECTAR PORTAS" },
+      h(Text, null, orientacao),
+      !desfecho ? h(Text, null, "Carregando…") : null,
+      desfecho && !itens ? h(Mensagem, { tipo: "erro", texto: `Não foi possível consultar. ${desfecho.mensagem}` }) : null),
+    itens?.length ? h(Menu, { itens, cursor, linhas: Math.max(3, linhas - 10) }) : null);
+}
+
+/** Origem fixa; o destino sai de listas: equipamento, porta e, por fim, o sentido opcional. */
+function Ligar(props) {
+  const { ativo, params: { equipamento, porta }, visao, lembrar, voltar } = props;
+  const { destino, portaDestino } = visao;
+  const origem = `Porta ${porta.codigo} de ${equipamento.id}.`;
+
+  if (destino === undefined) {
+    return h(Escolha, {
+      key: "equipamento", ativo, consulta: "equipamento_listar", parametros: {}, voltar,
+      orientacao: `${origem} Escolha o equipamento de destino.`, escolher: (id) => lembrar({ destino: id }),
+      montar: ({ equipamentos }) => equipamentos.map(({ id, nome }) => ({ chave: id, rotulo: `${nome} (${id})` })),
+    });
+  }
+  if (portaDestino === undefined) {
+    return h(Escolha, {
+      key: "porta", ativo, consulta: "equipamento_consultar", parametros: { id: destino },
+      voltar: () => lembrar({ destino: undefined }),
+      orientacao: `${origem} Escolha a porta de ${destino}.`, escolher: (codigo) => lembrar({ portaDestino: codigo }),
+      montar: ({ equipamento: lido }) => lido.portas
+        .filter(({ codigo }) => lido.id !== equipamento.id || codigo !== porta.codigo)
+        .map(({ codigo, nome }) => ({ chave: codigo, rotulo: `${nome} (${codigo})` })),
+    });
+  }
+  return h(FormularioOperacao, {
+    titulo: "CONECTAR PORTAS", id: "conexao_portas_conectar", ativo,
+    fixos: { "equipamento-a": equipamento.id, "porta-a": porta.codigo, "equipamento-b": destino, "porta-b": portaDestino },
+    orientacao: "A é a porta de origem e B a de destino. Sem escolher, o sentido fica desconhecido.",
+    concluir: () => voltar({ aviso: "Portas conectadas." }),
+    cancelar: () => lembrar({ portaDestino: undefined }),
+  });
+}
+
+/** TUI-03: equipamentos, suas portas e conexões, a rede da mesa e o vínculo com as entradas. */
 export const TELAS_EQUIPAMENTOS = Object.freeze({
   equipamentos: Lista, equipamento: Detalhe, "equipamento-cadastro": Cadastro, "equipamento-alteracao": Alteracao,
   "equipamento-porta": Porta, "equipamento-conexao": Conexao, "equipamento-conexao-alteracao": AlteracaoConexao,
   "equipamento-vinculos": Vinculos, "equipamento-vinculo": Vinculo,
+  "equipamento-portas": Portas, "equipamento-ligar": Ligar,
 });

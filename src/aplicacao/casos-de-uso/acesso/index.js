@@ -6,3 +6,4 @@ export {
   darPerfilAdministrador, exigirTerminalParaPerfil, prepararPerfilAdministrador, retirarPerfilAdministrador,
 } from "./atribuir-perfil-administrador.js";
 export { acessoDoTerminal, criarIdentidadeTerminal, ehTerminalLocal } from "./identificar-terminal-local.js";
+export { permitirRestauracaoLocal } from "./permitir-restauracao-local.js";
