@@ -86,7 +86,7 @@ export function criarLacoVozPiloto({
   return Object.freeze({
     interpretar(pedido, transporte) {
       return interpretarPedidoPiloto({ ...pedido, mesaId }, {
-        processamentos, harness,
+        banco, processamentos, harness,
         montarContexto: (opcoes) => montarContexto(opcoes, pedido, transporte),
       });
     },

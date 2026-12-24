@@ -16,7 +16,7 @@ export function criarAcessoPeloEventoAtual({
 }) {
   let recusa;
 
-  function retratar(ator) {
+  function retratar(ator, projetarAlvos) {
     return ler((cadastro) => {
       const evento = eventoAtual();
       if (!evento) throw new Error("evento_nao_encontrado");
@@ -42,7 +42,7 @@ export function criarAcessoPeloEventoAtual({
         }
         return false;
       }
-      return { permite, revisoes: tokens, proprios };
+      return { permite, revisoes: tokens, proprios, alvos: projetarAlvos?.(evento, proprios) };
     });
   }
 
@@ -60,9 +60,9 @@ export function criarAcessoPeloEventoAtual({
       },
     });
   }
-  acessoDaOperacao.retratar = (ator) => {
+  acessoDaOperacao.retratar = (ator, projetarAlvos) => {
     recusa = undefined;
-    return retratar(ator);
+    return retratar(ator, projetarAlvos);
   };
   acessoDaOperacao.motivoDaRecusa = () => recusa;
   return acessoDaOperacao;

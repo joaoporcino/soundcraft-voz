@@ -9,7 +9,7 @@ links_referencia: ["../../../harness-interpretacao.md", "../../piloto-voz-retorn
 ## Situação atual
 
 - Entregas: VOZ-LOOP-HARNESS, VOZ-EVENTO-PADRAO
-- Estado: código com mesa e transporte Jev simulados. Na CLI, só com `retorno testar-voz --laco true`, sobre mesa em loopback; o padrão do comando não mudou.
+- Estado: código com mesa e transporte Jev simulados. Na CLI, com `retorno testar-voz --laco true` ou `voz residente simular`, sobre mesa em loopback; o padrão do comando não mudou.
 
 # Pedido de voz pelo laço do harness
 
@@ -22,18 +22,24 @@ A pessoa vinculada à via pede ajustes por voz e o [mesmo laço do texto](../../
 ## Entrada
 
 - Seleção explícita: a composição do teste de voz recebe o laço criado por `criarLacoVozPiloto`; na CLI, a [montagem do laço](../../../../../src/composicao/voz-mesa.js) da opção [`--laco`](../../../interfaces/cli/especificacao.md). Sem ele, vale o catálogo da pessoa. `comissionar-voz` o ignora.
-- Do pedido: pessoa e vias da configuração do piloto, transcrição, autorizações local e do Jev, prazo por rodada e sinal.
+- Do pedido: pessoa e via do piloto ou do vínculo de entrada do computador, transcrição, autorizações local e do Jev, prazo por rodada e sinal.
 - Da composição: banco com ACL e evento, porta de mesa em pontos, opcionalmente a porta de processamentos, registro de uso, limite de bytes, máximo de ações e, opcionalmente, passo sem quantidade e confiança mínima. Nenhum tem valor padrão (PU-28 e PU-30).
 
 ## Fluxo
 
 1. O [teste de voz](../../piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli) recusa a via sem vínculo antes de capturar. O ator é a pessoa vinculada; o texto e o provedor não o informam.
-2. A aplicação analisa os controles e os processamentos no restante da frase. A ACL projeta o [contexto](../../../harness-interpretacao.md#contexto-projetado-pela-acl). Os canais são as `fontes` da configuração, os destinos são os AUX das pessoas e a principal, e a mesa, os canais e as saídas usam os IDs `endereço`, `canal-N`, `aux-N` e `principal`.
+2. A aplicação analisa os controles e os processamentos no restante da frase. A ACL projeta o [contexto](../../../harness-interpretacao.md#contexto-projetado-pela-acl). Com arquivo, os canais são as `fontes` da configuração e os destinos são os AUX das pessoas e a principal. Sem arquivo, os candidatos vêm dos vínculos da mesa cadastrada. Os IDs locais são o ID da mesa (ou o endereço no piloto), `canal-N`, `aux-N` e `principal`.
 3. Para resolver nomes de listas, o caso consulta a mesa somente com a operação no catálogo autorizado. Sem coincidência única, devolve `duvida` antes do provedor. O laço chama a [porta pela ACL](../../../harness-interpretacao.md#porta-de-interpretação-pela-acl) com o adapter Jev até `fim`.
 4. Com a porta de processamentos, a projeção e a fila incluem os [processamentos de canal](../../../harness-interpretacao.md#processamentos-de-canal-por-voz), e o plano passa antes pela conferência local. Quando essa porta também lê os controles, entram os [controles por voz](../../../harness-interpretacao.md#controles-por-voz), com conferência própria. O caso confere primeiro os controles e depois os processamentos. Qualquer divergência resulta em `duvida`. O plano em IDs opacos vira referências locais, passa pelo preflight e pela semântica e segue para a [fila com o executor](../../../harness-interpretacao.md#fila-com-o-executor-de-operações).
 5. Antes de cada ação, o evento atual é resolvido de novo e, no mesmo evento, as revisões do evento e da ACL são conferidas. Se o evento mudou, o executor avalia a ação somente no contexto novo. Ele autoriza o destino antes de ler e antes de escrever.
 
 Sem evento definido, os passos 2 e 5 usam o [evento padrão](../../../dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido). Uma decisão usa um único retrato do cadastro; antes de cada efeito o executor lê outro e compara as revisões.
+
+### Candidatos do cadastro
+
+Na mesma leitura da ACL de cada pedido, o laço resolve os canais dos vínculos de entrada pelo patch confirmado ou pelos canais informados, como em [alvos da pessoa](../acesso/alvos-da-pessoa.md). Divergência e equipamento inativo excluem o canal. O rótulo reúne o nome do equipamento e o de quem o usa no evento atual. Os vínculos de retorno fornecem os AUX, com o nome de quem usa o equipamento e o nome dele. Para quem fala, o rótulo do próprio AUX é “meu retorno”. A principal também é candidata.
+
+Só os alvos concedidos chegam ao intérprete, com IDs opacos. Rótulos repetidos entre os visíveis dão `duvida` com `rotulo_ambiguo`. Sem retorno próprio, pedir “meu retorno” dá dúvida ou recusa com explicação, sem escolher outro AUX.
 
 ## Autorização
 
@@ -65,4 +71,5 @@ Passo máximo, teto e cota do piloto não são aplicados (PU-29). Por isso o cam
 - Cada processamento chega à mesa simulada com canal, campo e valor conferidos; perfil sem permissão, pedido vago ou fora da faixa não escrevem.
 - `LACO-CONTROLES`: cada ajuste de canal, envio, efeito e grupo de mute exposto chega à mesa simulada com alvo e valor ditos; frase de sentido duvidoso, plano diferente do dito, pessoa sem concessão e concessão retirada antes do efeito não escrevem; perda de confirmação não reenvia.
 - Sem o laço, o teste de voz e o `comissionar-voz` mantêm o catálogo da pessoa.
+- `VOZ-CANDIDATOS-DO-CADASTRO` para a simulação sem arquivo. Cada via ajusta o próprio retorno, a troca do fone vale no pedido seguinte e a falta de vínculo ou a ambiguidade impede a escrita. A mesa é selecionada antes da captura e o cadastro por voz usa a mesma identidade.
 - `LACO-OPCAO-CLI`: com `--laco`, o pedido chega à mesa simulada pelo catálogo comum; fora do loopback, sem limites ou junto de `--cadastro`, a recusa vem antes da captura e do provedor.

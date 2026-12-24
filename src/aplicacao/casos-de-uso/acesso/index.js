@@ -7,4 +7,4 @@ export {
 } from "./atribuir-perfil-administrador.js";
 export { acessoDoTerminal, criarIdentidadeTerminal, ehTerminalLocal } from "./identificar-terminal-local.js";
 export { permitirRestauracaoLocal } from "./permitir-restauracao-local.js";
-export { alvosDaPessoa } from "./alvos-da-pessoa.js";
+export { alvosDaPessoa, canaisDoVinculo } from "./alvos-da-pessoa.js";

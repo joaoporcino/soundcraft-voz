@@ -72,7 +72,8 @@ export function escutarPalavraDeAviso(
       });
       historico.anotar("interpretacao", escolha);
       if (!escolha.comando) {
-        resultado = { estado: escolha.estado, ...(escolha.motivo && { motivo: escolha.motivo }) };
+        resultado = { estado: escolha.estado, ...(escolha.motivo && { motivo: escolha.motivo }),
+          ...(escolha.explicacao && { explicacao: escolha.explicacao }) };
       } else if (!vigente(item)) {
         // A interpretação demora: a origem é conferida de novo antes de qualquer efeito.
         resultado = recusado("origem_alterada");

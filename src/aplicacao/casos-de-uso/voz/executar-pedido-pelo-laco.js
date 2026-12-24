@@ -4,6 +4,7 @@
  */
 import { CONTROLES_MESA } from "../../../dominio/mesa/controle-mesa.js";
 import { alvoRestauracaoPiloto } from "../../../dominio/mesa/restauracao-retorno.js";
+import { canaisDoVinculo } from "../acesso/index.js";
 import { montarLoteDoLaco } from "./apoio/lote-do-laco.js";
 
 const APLICADO = "aplicado_simulado";
@@ -24,6 +25,48 @@ function candidatosDoPiloto({ mesa, pessoas, fontes }, vinculo, mesaId = mesa.en
     canais: fontes.map(({ canal, nomes }) => ({
       id: alvoRestauracaoPiloto(mesa.endereco, { canal }).canal, rotulo: nomes.join(" ou "), numero: canal,
     })),
+  };
+}
+
+/** Um alvo por canal ou AUX, mesmo quando o equipamento ou a saída é compartilhado. */
+function candidatosDoCadastro(banco, mesa, evento, proprios) {
+  const { participantes, usosEquipamento } = banco.eventos.consultarEvento(evento);
+  const pessoas = new Map(banco.pessoas.listarPessoas().map(({ id, nome }) => [id, nome]));
+  const nomes = new Map(participantes.map(({ id, pessoa }) => [id, pessoas.get(pessoa)]));
+  const equipamentos = new Map(banco.equipamentos.listarEquipamentos().map(({ id, nome }) => [id, nome]));
+  const usuarios = (id) => usosEquipamento.filter(({ equipamento }) => equipamento === id)
+    .map(({ participante }) => nomes.get(participante));
+  const canais = new Map();
+  const destinos = new Map();
+  const propriosDaMesa = new Set(proprios.saidas.filter((item) => item.mesa === mesa).map(({ saida }) => saida));
+
+  function incluir(lista, id, partes, numero) {
+    if (!lista.has(id)) lista.set(id, { nomes: new Set(), numero });
+    const { nomes: rotulos } = lista.get(id);
+    for (const parte of partes) if (parte) rotulos.add(parte);
+  }
+  for (const item of banco.vinculosEntrada.consultar(mesa).vinculos ?? []) {
+    const nome = equipamentos.get(item.equipamento);
+    if (!nome) continue;
+    const partes = [nome, ...usuarios(item.equipamento)];
+    for (const numero of canaisDoVinculo(item)) incluir(canais, `canal-${numero}`, partes, numero);
+  }
+  for (const { equipamento, auxiliares } of banco.vinculosRetorno.consultar(mesa).vinculos ?? []) {
+    const nome = equipamentos.get(equipamento);
+    if (!nome) continue;
+    const partes = [...usuarios(equipamento), nome];
+    for (const aux of auxiliares) incluir(destinos, `aux-${aux}`, partes);
+  }
+  return {
+    mesa,
+    proprio: propriosDaMesa.values().next().value,
+    canais: [...canais].map(([id, { nomes: rotulos, numero }]) => ({ id, numero, rotulo: [...rotulos].join(" ou ") })),
+    destinos: [
+      ...[...destinos].map(([id, { nomes: rotulos }]) => ({
+        id, rotulo: propriosDaMesa.has(id) ? "meu retorno" : [...rotulos].join(" ou "),
+      })),
+      { id: SAIDA_CANAL, rotulo: "master" },
+    ],
   };
 }
 
@@ -72,32 +115,55 @@ async function planejarPiloto(contexto, { candidatos, processamentos, dito, cita
   return controle ? { ...plano, acoes: revelarNomes(controle, plano.acoes) } : plano;
 }
 
-export async function interpretarPedidoPiloto({ config, pessoa, texto, sinal, pedidoId, mesaId, autorizarJev }, {
-  processamentos, harness, montarContexto,
+export async function interpretarPedidoPiloto({ config, pessoa, vinculo: entrada, texto, sinal, pedidoId, mesaId, autorizarJev }, {
+  banco, processamentos, harness, montarContexto,
 }) {
-  const vinculo = config.pessoas.find(({ id }) => id === pessoa);
-  if (!vinculo?.canal_usb) return { estado: "recusado", motivo: "vinculo_microfone_usb_ausente" };
-  const candidatos = candidatosDoPiloto(config, vinculo, mesaId);
+  const vinculo = config ? config.pessoas.find(({ id }) => id === pessoa) : undefined;
+  const via = config ? vinculo?.canal_usb : entrada?.pessoa === pessoa && entrada.via;
+  if (!via) return { estado: "recusado", motivo: "vinculo_microfone_usb_ausente" };
   const controles = typeof processamentos?.observarControles === "function";
-  const dito = controles ? harness.analisarPedidoControle(texto,
-    { canais: candidatos.canais, proprio: vinculo.aux_retorno }) : undefined;
-  const citado = processamentos && harness.analisarPedidoProcessamento(restoDosControles(dito, texto));
   const consentimentoId = `autorizar-jev:${pedidoId}`;
   const { projetar, planejar, pelaEtapa, operacoesMesa, acl } = montarContexto({
-    operador: vinculo.id, controles, consentimentoId,
+    operador: pessoa, controles, consentimentoId,
     autorizarEnvio: (envio) => autorizarJev === true && envio.pedidoId === pedidoId,
   });
+  let candidatos;
   const escolha = await interpretarPedidoNoLaco({ texto, sinal }, {
-    projetar: (pedido) => projetar({ pedido, ...candidatos }),
-    planejar: (contexto) => planejarPiloto(contexto, {
-      candidatos, processamentos, dito, citado, planejar, harness,
-    }),
+    async projetar(pedido) {
+      if (config) {
+        candidatos = candidatosDoPiloto(config, vinculo, mesaId);
+        return projetar({ pedido, ...candidatos });
+      }
+      const contexto = await projetar({
+        pedido, mesa: mesaId,
+        projetarAlvos(evento, proprios) {
+          candidatos = candidatosDoCadastro(banco, mesaId, evento, proprios);
+          return candidatos;
+        },
+      });
+      if (contexto.valido && !candidatos.proprio && /\bmeu\s+retorno\b/i.test(pedido)) {
+        return { valido: false, erro: "retorno_nao_vinculado" };
+      }
+      return contexto;
+    },
+    planejar(contexto) {
+      const proprio = config ? vinculo.aux_retorno : candidatos.proprio && Number(candidatos.proprio.slice(4));
+      const dito = controles ? harness.analisarPedidoControle(texto, { canais: candidatos.canais, proprio }) : undefined;
+      const citado = processamentos && harness.analisarPedidoProcessamento(restoDosControles(dito, texto));
+      return planejarPiloto(contexto, { candidatos, processamentos, dito, citado, planejar, harness });
+    },
   });
+  if (escolha.motivo === "retorno_nao_vinculado") {
+    return {
+      estado: "recusado", motivo: "retorno_nao_vinculado",
+      explicacao: "Vincule o equipamento de retorno que você usa neste evento a um auxiliar da mesa.",
+    };
+  }
   if (!escolha.comando) {
     return escolha.motivo === "nada_concedido" ? { ...escolha, ...pelaEtapa() } : escolha;
   }
   return { ...escolha, comando: {
-    ...escolha.comando, pedidoId, consentimentoId, via: `usb-${vinculo.canal_usb}`, operacoesMesa, acl, pelaEtapa,
+    ...escolha.comando, pedidoId, consentimentoId, via: `usb-${via}`, operacoesMesa, acl, pelaEtapa,
   } };
 }
 

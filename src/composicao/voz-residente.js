@@ -72,18 +72,19 @@ function criarTranscricao({ criarSessao, python, modelo }) {
 function portasDoLaco({ config, laco, prazoMs, autorizarJev, fetchImpl, obterCredencial }) {
   return {
     declarado(pessoa) {
+      if (!config) return undefined;
       const declarada = config.pessoas.find(({ id }) => id === pessoa);
       return declarada ? { via: declarada.canal_usb, canalMesa: declarada.canal_microfone } : null;
     },
     interpretar({ pessoa, vinculo, texto, sinal, pedidoId }) {
+      const pedido = { pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId };
+      const transporte = { fetchImpl, obterCredencial };
+      if (!config) return laco.interpretar({ ...pedido, vinculo }, transporte);
       const pessoas = config.pessoas.map((item) => (item.id !== pessoa ? item : {
         ...item, canal_usb: vinculo.via,
         ...(vinculo.canalMesa === undefined ? {} : { canal_microfone: vinculo.canalMesa }),
       }));
-      return laco.interpretar(
-        { config: { ...config, pessoas }, pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId },
-        { fetchImpl, obterCredencial },
-      );
+      return laco.interpretar({ ...pedido, config: { ...config, pessoas } }, transporte);
     },
     executar: (comando, sinal, pedidoId) => laco.executar(comando, sinal, pedidoId),
   };
@@ -140,7 +141,7 @@ function lerAudios(itens) {
  * `intervaloMs` são substituíveis por testes; sem eles, Parakeet local e tempo real.
  */
 export async function simularResidenteVoz({
-  arquivo, audios, cadastro, prazoMs, passo, maximoNaFila, esperaMaximaMs, autorizarLocal, autorizarJev, sinal,
+  arquivo, mesa: mesaId, audios, cadastro, prazoMs, passo, maximoNaFila, esperaMaximaMs, autorizarLocal, autorizarJev, sinal,
 }, {
   banco, ambiente, fetchImpl, registro, aoEvento, criarSessao = criarSessaoParakeet, intervaloMs,
 }) {
@@ -166,7 +167,7 @@ export async function simularResidenteVoz({
     return recusado(erro.message);
   }
   // O mesmo laço do teste de voz: nível, mute, filtros e controles, só com a mesa em loopback.
-  const mesa = await criarLacoVozMesa({ arquivo, banco, ambiente, passo });
+  const mesa = await criarLacoVozMesa({ arquivo, mesa: mesaId, banco, ambiente, passo });
   if (mesa.falha) return mesa.falha;
   // O cadastro grava de verdade no banco local: só é atendido com a opção explícita.
   const doCadastro = cadastro === true

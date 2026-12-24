@@ -12745,6 +12745,12 @@
           "data": "2026-12-24",
           "ref": "test/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.test.js",
           "descricao": "Portas falsas no caso de uso conferiram a leitura autorizada de listas, a ordem das conferências do plano, a recusa por etapa e os alvos do perfil padrão."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
+          "descricao": "Residente sem piloto com captura e intérprete simulados. A mesa Ui recebeu os AUX das duas vias e o novo AUX após trocar o fone. Os testes conferiram patch, rótulos, recusa antes da captura e cadastro pela pessoa da via."
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
@@ -13363,6 +13369,45 @@
             {
               "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
               "cenario": "no evento padrão cada uma dessas operações chega à mesa para quem tem o perfil habitual"
+            }
+          ]
+        },
+        {
+          "id": "VOZ-CANDIDATOS-DO-CADASTRO",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md#candidatos-do-cadastro",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.js",
+            "src/aplicacao/operacoes/contexto-acl.js",
+            "src/composicao/voz-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-CADASTRO: duas vias do notebook ajustam cada uma o próprio AUX sem piloto nem canal de origem"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-CADASTRO: trocar o fone muda o AUX do pedido seguinte na mesma escuta"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-CADASTRO: sem fone próprio, meu retorno não escolhe outro AUX mesmo com acesso a todos"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-CADASTRO: canais com o mesmo nome dão dúvida antes do intérprete"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-CADASTRO: mesa ausente, ambígua ou fora do loopback recusa antes da captura e --mesa escolhe a conexão"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-CADASTRO: --mesa usa o patch confirmado e descarta a entrada divergente"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-CADASTRO: sem piloto o cadastro dito grava com a pessoa da via"
             }
           ]
         }
@@ -15953,6 +15998,12 @@
           "data": "2026-12-24",
           "ref": "test/integracoes/voz-acl-unica-e2e.test.js",
           "descricao": "Voz pelo laço com Jev falso e mesa Ui simulada: dirigente prepara a pessoa no evento padrão, ela ajusta só o próprio retorno, a troca do vínculo muda o AUX, master, administrador e phantom ficam fora, a retirada do uso vale no efeito seguinte e outra mesa não concede. Sem fala real, provedor nem mesa física."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
+          "descricao": "Na mesma escuta, acl revogar retirou a regra todas do administrador. O pedido seguinte foi recusado antes do intérprete e a mesa simulada recebeu apenas o primeiro ajuste."
         }
       ],
       "limitacoes": [
@@ -16009,6 +16060,10 @@
             {
               "arquivo": "test/integracoes/voz-acl-unica-e2e.test.js",
               "cenario": "ACL-VOZ: músico e dirigente não alcançam a master, o perfil de administrador nem o phantom"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "ACL-VOZ: acl revogar nega o próximo pedido sem reiniciar o residente"
             }
           ]
         },

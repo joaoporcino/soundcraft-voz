@@ -72,15 +72,17 @@ export function criarComposicaoContextoAcl({ banco, operacoesMesa, processamento
    * `destinos` (AUX e `principal`) e `canais` em uso são os candidatos locais da `mesa`, com rótulos
    * compartilháveis. Devolve também o catálogo reduzido às operações com ao menos um par concedido.
    */
-  async function projetar({ pedido, mesa, destinos, canais, proprio } = {}) {
+  async function projetar({ pedido, mesa, destinos, canais, proprio, projetarAlvos } = {}) {
     if (typeof mesa !== 'string' || mesa.trim() === '') return { valido: false, erro: 'entrada_invalida' };
     let acesso;
     try {
-      acesso = fabricaAcesso.retratar?.(operador) ?? fabricaAcesso();
+      acesso = fabricaAcesso.retratar?.(operador, projetarAlvos) ?? fabricaAcesso();
     } catch {
       return { valido: false, erro: 'indisponivel' };
     }
-    if (acesso.proprios?.saidas.length && banco.relacoesCadastro) {
+    if (projetarAlvos) {
+      ({ destinos, canais, proprio } = acesso.alvos);
+    } else if (acesso.proprios?.saidas.length && banco.relacoesCadastro) {
       proprio = acesso.proprios.saidas.find((item) => item.mesa === mesa)?.saida;
     }
 

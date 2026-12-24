@@ -20,8 +20,9 @@ import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
 import { errosDeParametros } from "../aplicacao/operacoes/validacao-parametros.js";
 import { criarComposicaoPortasMesa } from "./portas-mesa.js";
 
-/** Origem atual do ator: a pessoa ligada à via de captura na configuração do piloto. */
-export function atorDaEntradaDoPiloto(config, pessoa) {
+/** O residente entrega a via já conferida quando a execução usa os cadastros. */
+export function atorDaEntradaDoPiloto(config, pessoa, vinculo) {
+  if (!config) return vinculo?.via && vinculo.pessoa === pessoa ? pessoa : undefined;
   return config.pessoas.find(({ id, canal_usb }) => id === pessoa && canal_usb !== undefined)?.id;
 }
 
@@ -195,8 +196,8 @@ export function criarLacoCadastroVoz({
 
   return Object.freeze({
     /** Se este pedido pode virar cadastro: sem negação e com alguma operação concedida agora. Não consulta provedor. */
-    async podeAtender({ config, pessoa, texto }) {
-      const ator = resolverAtor(config, pessoa);
+    async podeAtender({ config, pessoa, texto, vinculo }) {
+      const ator = resolverAtor(config, pessoa, vinculo);
       if (!ator || temNegacao(texto)) return false;
       const permitir = criarPermissaoCadastroVoz({ banco, pessoa: ator });
       try {
@@ -206,13 +207,13 @@ export function criarLacoCadastroVoz({
       }
     },
     async interpretar(
-      { config, pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId },
+      { config, pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId, vinculo: entrada },
       { fetchImpl, obterCredencial },
     ) {
       const iniciadoEm = new Date().toISOString();
       const motivo = motivoDosLimitesDeVoz(limites);
       if (motivo) return recusado(motivo);
-      const ator = resolverAtor(config, pessoa);
+      const ator = resolverAtor(config, pessoa, entrada);
       if (!ator) return recusado("vinculo_microfone_usb_ausente");
       // Conferido antes de consultar cadastros e de enviar nomes; o caso de uso confere de novo ao executar.
       try { await abrirRegistro(); } catch { return recusado("registro_indisponivel"); }
@@ -225,7 +226,8 @@ export function criarLacoCadastroVoz({
         return recusado("indisponivel");
       }
       const { revisoes } = projecao;
-      const vinculo = config.pessoas.find(({ id }) => id === pessoa);
+      const vinculo = config ? config.pessoas.find(({ id }) => id === pessoa)
+        : { canal_usb: entrada.via, canal_microfone: entrada.canalMesa };
       const selecao = await selecionarCandidatosCadastro({ operacoes }, {
         permitido: (id) => projecao.permitido(registros.find((registro) => registro.id === id)), listar,
       });

@@ -14,9 +14,9 @@ function equipamentosDaPessoa({ pessoas, eventos, equipamentos }, { evento, pess
 }
 
 /** O canal do patch confirmado; sem patch, os informados. Divergência entre os dois não resolve o canal. */
-function canaisDoVinculo({ situacao, canaisPatch, canaisMesaInformados = [] }) {
+export function canaisDoVinculo({ situacao, canaisPatch, canaisMesaInformados = [] }) {
   if (situacao === "divergente") return [];
-  return canaisPatch ?? canaisMesaInformados;
+  return (canaisPatch ?? canaisMesaInformados).filter(canalMesaValido);
 }
 
 /** IDs no formato das concessões, sem repetição e em ordem numérica. */
@@ -29,7 +29,7 @@ function resolver(banco, pedido) {
   // Mesa inativa devolve recusa sem vínculos: nada dela é próprio de alguém.
   const dos = (porta) => (porta.consultar(mesa).vinculos ?? []).filter(({ equipamento }) => usados.has(equipamento));
   return {
-    canais: alvos(dos(banco.vinculosEntrada).flatMap(canaisDoVinculo).filter(canalMesaValido),
+    canais: alvos(dos(banco.vinculosEntrada).flatMap(canaisDoVinculo),
       (canal) => ({ mesa, canal: `canal-${canal}` })),
     saidas: alvos(dos(banco.vinculosRetorno).flatMap(({ auxiliares }) => auxiliares),
       (aux) => ({ mesa, saida: `aux-${aux}` })),

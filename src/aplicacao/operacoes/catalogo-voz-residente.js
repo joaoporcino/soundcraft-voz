@@ -11,7 +11,9 @@ export function criarCatalogoVozResidente({ simular }) {
     id: "voz_residente_simular",
     descricao: "Simula a escuta com palavra de aviso sobre arquivos WAV e a mesa simulada; não abre dispositivo.",
     parametros: [
-      parametro("config", "texto", "Arquivo de configuração do piloto, com a mesa simulada em 127.0.0.1."),
+      parametro("config", "texto", "Arquivo do piloto. Sem ele, usa os cadastros.", { obrigatorio: false }),
+      parametro("mesa", "texto", "ID da mesa cadastrada em loopback, para escolher entre várias sem --config.",
+        { obrigatorio: false }),
       parametro("audios", "lista", "Áudio de cada pessoa: pessoa=arquivo.wav, separados por vírgula (16 kHz mono)."),
       parametro("prazo-ms", "inteiro", "Prazo de cada chamada ao intérprete.", { minimo: 1 }),
       parametro("passo", "inteiro", "Pontos de um ajuste sem quantidade; sem ele, o pedido vira dúvida.",
