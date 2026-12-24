@@ -2,7 +2,7 @@
 nome: "Verificação de aderência por mudança"
 resumo: "Relaciona critérios de aceite, código e cenários de teste e permite revisão consultiva com Jev em loopback."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-24"
 links_referencia: ["../../arquitetura.md", "../../estado/README.md", "../interfaces/indice.md", "../integracoes/adapters/jev.md"]
 ---
 
@@ -27,12 +27,11 @@ Relacionar os critérios alterados às implementações e aos testes e identific
 | `src/harness/` | harness, domínio e módulos `node:` | pacotes |
 | `src/integracoes/` | domínio, integrações, módulos nativos e pacotes | aplicação, harness e interfaces |
 | composição (`src/composicao/`) | qualquer camada exceto interfaces | |
-| composição ainda não movida (`src/aplicacao/composicao-*.js`) | qualquer camada exceto `src/composicao/` e interfaces | |
 | demais `src/aplicacao/` | domínio, casos de uso, aplicação, harness e módulos nativos | integrações, interfaces e pacotes |
 | `src/interfaces/tui/` | o próprio diretório, `ink` e `react` | demais camadas, módulos nativos e outros pacotes; globais como `process` e `fetch` |
 | demais `src/interfaces/` | domínio, aplicação, harness, interfaces, módulos nativos e pacotes | integrações; leitura de `SOUNDCRAFT_BANCO`, `SOUNDCRAFT_REGISTRO` e `SOUNDCRAFT_SESSAO_RETORNO` |
 
-`src/composicao/` só é importada por `src/interfaces/` e pela própria pasta. As demais camadas recusam o import. A composição ainda não movida sai de `src/aplicacao/` em lotes.
+`src/composicao/` só é importada por `src/interfaces/` e pela própria pasta. As demais camadas recusam o import.
 
 Os módulos de aplicação listados em `NAO_CLASSIFICADOS` seguem a regra da composição até serem organizados. Um teste falha quando um módulo da lista não existe mais ou já não importa integrações, para que seja retirado. As listas de tolerância só diminuem.
 
@@ -65,19 +64,19 @@ O dependency-cruiser, com [.dependency-cruiser.cjs](../../../.dependency-cruiser
 - import de um arquivo de módulo que não seja o `index.js`, vindo de fora ou de outro módulo, e import do próprio `index.js`;
 - caso de uso importando operações, composição, integrações ou interfaces;
 - composição importada por quem não é composição nem interface;
-- arquivo de `src/aplicacao/` que alcança adapter de escrita na mesa, direta ou indiretamente. A composição que ainda mora na aplicação fica fora da origem.
+- arquivo de `src/aplicacao/` que alcança adapter de escrita na mesa, direta ou indiretamente.
 
 A regra de ESLint continua responsável pela direção entre camadas.
 
 ### Raiz congelada e composição
 
-[verificar-organizacao.cjs](../../../scripts/verificar-organizacao.cjs) aceita em `src/aplicacao/` somente `casos-de-uso/<módulo declarado>/`, `operacoes/` e os arquivos listados em `SOLTOS`. Um arquivo solto novo é erro, inclusive um `composicao-*.js`: composição nova nasce em `src/composicao/`. Item de `SOLTOS` sem arquivo é erro, para que seja retirado.
+[verificar-organizacao.cjs](../../../scripts/verificar-organizacao.cjs) aceita em `src/aplicacao/` somente `casos-de-uso/<módulo declarado>/` e `operacoes/`. A lista `SOLTOS` está vazia: um arquivo solto novo é erro, inclusive um `composicao-*.js`, porque a composição mora em `src/composicao/`. Item de `SOLTOS` sem arquivo é erro, para que seja retirado.
 
-Em `src/composicao/` e em `src/aplicacao/composicao-*.js`, são erro `export ... from` e a exportação direta de um nome importado ou de um membro dele. Uma função que só repassa a chamada passa pelo script e fica para a revisão.
+Em `src/composicao/`, são erro `export ... from` e a exportação direta de um nome importado ou de um membro dele. Uma função que só repassa a chamada passa pelo script e fica para a revisão.
 
 ### Profundidade da cadeia
 
-A cadeia conta os arquivos de caso de uso ligados por import dentro de `casos-de-uso/`. `index.js` e `apoio/` são atravessados sem contar. Mais de 3 é erro. Chamadas por porta injetada não aparecem no grafo e ficam para a revisão. Arquivos ainda soltos passam a contar quando movidos para um módulo.
+A cadeia conta os arquivos de caso de uso ligados por import dentro de `casos-de-uso/`. `index.js` e `apoio/` são atravessados sem contar. Mais de 3 é erro. Chamadas por porta injetada não aparecem no grafo e ficam para a revisão.
 
 ### Documento por caso de uso
 
@@ -85,11 +84,11 @@ Cada arquivo de caso de uso exige o documento de mesmo caminho relativo em `docs
 
 ### Linhas de base
 
-`SOLTOS`, `SEM_DOCUMENTO` e [.dependency-cruiser-known-violations.json](../../../.dependency-cruiser-known-violations.json) registram o que existia quando as regras foram ligadas. Os três só diminuem. O script compara com o ancestral comum entre `origin/main` e `HEAD`, lido como texto e nunca executado, e recusa item acrescentado, mesmo quando outro sai. `--base REV` troca o ponto de comparação; sem a referência, o comando falha com código 2. Uma base sem o arquivo correspondente aceita a linha de base inicial.
+`SOLTOS`, `SEM_DOCUMENTO` e [.dependency-cruiser-known-violations.json](../../../.dependency-cruiser-known-violations.json) registram as tolerâncias. Os três estão vazios desde 24/12/2026 e só podem diminuir. O script compara com o ancestral comum entre `origin/main` e `HEAD`, lido como texto e nunca executado, e recusa item acrescentado, mesmo quando outro sai. `--base REV` troca o ponto de comparação; sem a referência, o comando falha com código 2. Uma base sem o arquivo correspondente aceita a linha de base inicial.
 
 Violação corrigida que continua registrada é erro. `npm run organizacao:base` a retira, no modo `shrink-only`, que não acrescenta violações.
 
-As violações transitivas de escrita registradas estão em três arquivos: `catalogo-operacoes-piloto`, `nivel-envio-retorno` e `retorno-texto-acl`. Todas passam por `composicao-controle-retorno` e saem quando a sessão de controle for injetada nesses módulos. As demais são imports de casos de uso sem `index.js` e os dois imports diretos da composição.
+Nas operações de nível de envio, a composição injeta a sessão de controle, a leitura da configuração do piloto e o adapter do Jev, de modo que `operacoes/` não alcança integração nem escrita na mesa.
 
 ## Comportamento e integrações
 

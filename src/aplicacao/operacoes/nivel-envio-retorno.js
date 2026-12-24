@@ -1,10 +1,10 @@
 import { criarLeitorSessaoRetornoTexto, podeAjustarFonte } from "./acesso-retorno-texto.js";
-import { criarSessaoRetornoSoundcraft } from "./composicao-controle-retorno.js";
-import { executarAjusteSupervisionado } from "./casos-de-uso/mesa/executar-ajustes-supervisionados.js";
-import { nivelPilotoValido } from "./casos-de-uso/mesa/sessao-retorno.js";
+import { executarAjusteSupervisionado } from "../casos-de-uso/mesa/index.js";
+import { nivelPilotoValido } from "../casos-de-uso/mesa/index.js";
 
-export function criarSessaoAutorizadaNivelEnvio({ base, lerSessao, prazoMs }) {
-  return criarSessaoRetornoSoundcraft({
+/** `criarSessaoRetorno` abre a sessão de controle sobre a mesa; a composição a entrega. */
+export function criarSessaoAutorizadaNivelEnvio({ base, lerSessao, prazoMs, criarSessaoRetorno }) {
+  return criarSessaoRetorno({
     config: base.config, prazoMs,
     async autorizarAjuste(destino) {
       const atual = await lerSessao();
@@ -14,7 +14,8 @@ export function criarSessaoAutorizadaNivelEnvio({ base, lerSessao, prazoMs }) {
   });
 }
 
-export async function executarNivelEnvio(parametros, { aplicarEmSessao, ambiente, sinalAbortar, solicitarSaidaAposPublicar }) {
+export async function executarNivelEnvio(parametros, { aplicarEmSessao, ambiente, sinalAbortar, solicitarSaidaAposPublicar },
+  { configPiloto, criarSessaoRetorno }) {
   const { fonte, nivel } = parametros;
   if (Object.keys(parametros).length !== 2 || !Number.isInteger(fonte) || fonte < 1 || fonte > 24 || !nivelPilotoValido(nivel)) {
     return { estado: "comando_invalido" };
@@ -22,13 +23,13 @@ export async function executarNivelEnvio(parametros, { aplicarEmSessao, ambiente
   if (aplicarEmSessao) return aplicarEmSessao({ fonte, nivel });
   if (sinalAbortar?.aborted) return { estado: "cancelado" };
 
-  const lerSessao = criarLeitorSessaoRetornoTexto(ambiente.SOUNDCRAFT_SESSAO_RETORNO);
+  const lerSessao = criarLeitorSessaoRetornoTexto(ambiente.SOUNDCRAFT_SESSAO_RETORNO, configPiloto);
   const base = await lerSessao();
   if (base.estado) return { estado: base.estado };
   if (!base.config.fontes.some(({ canal }) => canal === fonte) || !await podeAjustarFonte(base, fonte)) {
     return { estado: "acesso_negado" };
   }
-  const sessao = criarSessaoAutorizadaNivelEnvio({ base, lerSessao, prazoMs: 3000 });
+  const sessao = criarSessaoAutorizadaNivelEnvio({ base, lerSessao, prazoMs: 3000, criarSessaoRetorno });
   return executarAjusteSupervisionado({
     sessao, alvo: { pessoa: base.pessoa, canal: fonte, aux: base.aux }, nivel,
     sinal: sinalAbortar, aoPossuirTransporte: solicitarSaidaAposPublicar,

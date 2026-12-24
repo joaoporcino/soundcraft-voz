@@ -10,7 +10,7 @@ import { criarSessaoRetorno, nivelPilotoValido } from "../aplicacao/casos-de-uso
 import { iniciarCiclosDoPedido, registrarDesfechoPiloto } from "../aplicacao/casos-de-uso/voz/index.js";
 import { registrarPedidoSimulado } from "../aplicacao/casos-de-uso/voz/index.js";
 import { escolherComandoPessoaJev } from "./escolha-comando-jev.js";
-import { criarSessaoRetornoSoundcraftSimulada } from "../aplicacao/composicao-controle-retorno.js";
+import { criarSessaoRetornoSoundcraftSimulada } from "./controle-retorno.js";
 
 function escopoUnico(fonte, aux, topologia = {
   canais: [{ indice: fonte, geracao: GERACAO, stereoIndex: -1 }],

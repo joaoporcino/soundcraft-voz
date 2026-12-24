@@ -8,7 +8,7 @@ import { semearPerfisIniciais } from "../aplicacao/operacoes/perfis-iniciais.js"
 import { criarIdentidadeTerminal } from "../aplicacao/casos-de-uso/acesso/index.js";
 import { criarCatalogoGestaoCadastros, criarConsultaTopologiaInstalacao } from "../aplicacao/operacoes/catalogo-gestao-cadastros.js";
 import { criarCatalogoOperacoesMesa } from "../aplicacao/operacoes/catalogo-operacoes-mesa.js";
-import { contextoOperadorPiloto } from "../aplicacao/catalogo-operacoes-piloto.js";
+import { contextoOperadorPiloto } from "../aplicacao/operacoes/catalogo-operacoes-piloto.js";
 import { criarComposicaoInstalacao } from "./instalacao.js";
 import { criarComposicaoOperacoesMesa } from "../aplicacao/operacoes/acesso-operacoes-mesa.js";
 import { criarComposicaoRegistroPiloto } from "./registro-piloto.js";

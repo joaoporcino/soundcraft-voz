@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { criarCatalogoOperacoesMesa } from "../../src/aplicacao/operacoes/catalogo-operacoes-mesa.js";
-import { criarCatalogoOperacoesPiloto } from "../../src/aplicacao/catalogo-operacoes-piloto.js";
+import { criarCatalogoOperacoesPiloto } from "../../src/aplicacao/operacoes/catalogo-operacoes-piloto.js";
 import { avaliarLotesPropostos } from "../../src/harness/avaliar-lotes-propostos.js";
 import { projetarOperacoesHarness } from "../../src/harness/projetar-catalogo.js";
 import { criarFachadaOperacoes } from "../../src/interfaces/dispatch-operacoes.js";

@@ -11,3 +11,5 @@ export { aplicarMuteContribuicao, normalizarMuteContribuicao, prepararMuteContri
 export { executarFaderEnvioSimulado } from './fader-envio-simulado.js';
 export { definirMuteContribuicoes } from './definir-mute-contribuicao.js';
 export { criarSessaoEstadoMesa } from './sessao-estado-mesa.js';
+export { executarAjusteSupervisionado } from './executar-ajustes-supervisionados.js';
+export { executarAjustesSupervisionados } from './executar-ajustes-supervisionados.js';

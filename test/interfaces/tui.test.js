@@ -17,7 +17,7 @@ import { iniciarTui } from '../../src/interfaces/tui-entrada.js';
 import { criarFachadaOperacoes } from '../../src/interfaces/dispatch-operacoes.js';
 import { criarOperacoesComuns } from '../../src/composicao/terminal.js';
 import { criarFachadaPiloto, executarCli } from '../../src/interfaces/cli-leitura.js';
-import { contextoOperadorPiloto } from '../../src/aplicacao/catalogo-operacoes-piloto.js';
+import { contextoOperadorPiloto } from '../../src/aplicacao/operacoes/catalogo-operacoes-piloto.js';
 import { criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
 import { instanteLocal } from '../../src/dominio/eventos/ocorrencia.js';
 import { TERMINAL } from "../fixtures/terminal.js";

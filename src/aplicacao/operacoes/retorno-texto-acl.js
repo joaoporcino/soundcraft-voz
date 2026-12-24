@@ -1,16 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { criarPortaInterpretacao } from "../harness/porta-interpretacao.js";
-import { planejarRetornoTexto } from "../harness/planejar-retorno-texto.js";
-import { montarContextoRetornoTexto, projetarOperacoesRetorno, validarPropostaRetornoTexto } from "../harness/retorno-texto.js";
-import { criarEtapasJevRetorno, interpretarJevRetornoTexto } from "../integracoes/adapters/jev-retorno-texto.js";
-import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
-import { normalizarNome } from "../integracoes/configuracao-piloto.js";
+import { criarPortaInterpretacao } from "../../harness/porta-interpretacao.js";
+import { planejarRetornoTexto } from "../../harness/planejar-retorno-texto.js";
+import { montarContextoRetornoTexto, projetarOperacoesRetorno, validarPropostaRetornoTexto } from "../../harness/retorno-texto.js";
+import { normalizarNome } from "../../dominio/instalacao/configuracao-piloto.js";
 import {
   criarLeitorSessaoRetornoTexto, NIVEL_ENVIO, projetarFontesRetorno,
 } from "./acesso-retorno-texto.js";
-import { executarAjustesSupervisionados } from "./casos-de-uso/mesa/executar-ajustes-supervisionados.js";
+import { executarAjustesSupervisionados } from "../casos-de-uso/mesa/index.js";
 import { criarSessaoAutorizadaNivelEnvio } from "./nivel-envio-retorno.js";
-import { nivelPilotoValido } from "./casos-de-uso/mesa/sessao-retorno.js";
+import { nivelPilotoValido } from "../casos-de-uso/mesa/index.js";
 
 const LIMITE_BYTES = 8192;
 const LIMITE_ACOES_LOOP = 2;
@@ -29,8 +27,9 @@ function prepararFrase(texto, fontes) {
 }
 
 export async function executarRetornoTextoAcl({ arquivoSessao, texto, prazoMs, autorizarJev, sinal, portaJevLocal }, {
-  fetchImpl, obterCredencial, aoPossuirTransporte, fachada, ator,
+  fetchImpl, obterCredencial, aoPossuirTransporte, fachada, ator, configPiloto, criarSessaoRetorno, jev,
 }) {
+  const { criarTransporteJev, criarEtapasJevRetorno, interpretarJevRetornoTexto } = jev;
   if (autorizarJev !== true) return { estado: "provedor_nao_autorizado" };
   if (sinal?.aborted) return { estado: "cancelado" };
   const local = portaJevLocal !== undefined;
@@ -38,7 +37,7 @@ export async function executarRetornoTextoAcl({ arquivoSessao, texto, prazoMs, a
     || Number(portaJevLocal) > 65535)) {
     return { estado: "configuracao_invalida" };
   }
-  const lerSessao = criarLeitorSessaoRetornoTexto(arquivoSessao);
+  const lerSessao = criarLeitorSessaoRetornoTexto(arquivoSessao, configPiloto);
   const base = await lerSessao();
   if (base.estado) return { estado: base.estado };
 
@@ -87,7 +86,7 @@ export async function executarRetornoTextoAcl({ arquivoSessao, texto, prazoMs, a
   const acoes = interpretado.acoes ?? [{ operacao_id: NIVEL_ENVIO, parametros: interpretado.parametros }];
   const planos = validarPropostaRetornoTexto(dados, acoes);
   if (!planos) return { estado: "interpretacao_invalida" };
-  const sessao = criarSessaoAutorizadaNivelEnvio({ base, lerSessao, prazoMs });
+  const sessao = criarSessaoAutorizadaNivelEnvio({ base, lerSessao, prazoMs, criarSessaoRetorno });
   const lote = await executarAjustesSupervisionados({
     sessao, ajustes: planos, sinal, aoPossuirTransporte,
     async despacharAjuste(pedido, aplicar) {

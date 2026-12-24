@@ -17,14 +17,8 @@ const MODULOS = {
 /** Quantos casos de uso podem se chamar em cadeia (simples, composto, orquestrador). */
 const PROFUNDIDADE_MAXIMA = 3;
 
-/** Arquivos ainda fora da estrutura. A lista só diminui: retire o item ao mover ou remover o arquivo. */
-const SOLTOS = [
-  'src/aplicacao/acesso-retorno-texto.js',
-  'src/aplicacao/catalogo-operacoes-piloto.js',
-  'src/aplicacao/composicao-controle-retorno.js',
-  'src/aplicacao/nivel-envio-retorno.js',
-  'src/aplicacao/retorno-texto-acl.js',
-];
+/** Arquivos fora da estrutura: nenhum. A lista só diminui, então arquivo solto novo é sempre erro. */
+const SOLTOS = [];
 
 /** Casos de uso ainda sem documento próprio. A lista só diminui. */
 const SEM_DOCUMENTO = [];

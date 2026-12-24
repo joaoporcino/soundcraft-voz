@@ -2,7 +2,7 @@
 nome: "Arquitetura e visão do projeto"
 resumo: "Fronteiras e decisões arquiteturais para o sistema atual e sua reconstrução orientada por especificações."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-24"
 links_referencia: ["estado/README.md", "estado/regras-arquitetura-ci.md", "estado/melhorias-scripts.md", "plano-de-execucao.md", "especificacoes/dominio/indice.md", "historico/sistema-anterior/dominio/README.md", "historico/arquitetura-anterior.md"]
 ---
 # Arquitetura e visão do projeto
@@ -120,7 +120,7 @@ Módulos declarados: `acesso`, `equipamentos`, `eventos`, `instalacao`, `mesa`, 
 | `interfaces/` | composição, operações, `index.js` dos casos de uso e domínio | integrações e arquivos internos de um módulo |
 | `interfaces/tui/` | o próprio diretório, `ink` e `react` | o resto |
 
-A tabela é o destino da migração. As violações que ainda existem ficam em linha de base, que só diminui.
+A migração terminou em 24/12/2026: `src/aplicacao/` contém somente `casos-de-uso/` e `operacoes/`, e as linhas de base de soltos, casos sem documento e violações estão vazias.
 
 #### Composição
 
@@ -154,13 +154,13 @@ O executor autoriza e revalida efeitos. Quando a revalidação depende do estado
 
 **Decisão de 23/12/2026.** O terminal administrativo tem três níveis: composição (`src/composicao/terminal.js`), entrada (`src/interfaces/tui-entrada.js`) e telas (`src/interfaces/tui/`). As telas recebem somente a porta `{listar, despachar}` e importam apenas o próprio diretório, `ink` e `react`, para que regra de negócio, autorização e persistência não passem para a interface. A validação de forma dos parâmetros fica na fachada quando a exposição a pede. [Decisões técnicas da TUI](especificacoes/interfaces/tui/especificacao.md#decisões-técnicas)
 
-O lint verifica imports de todo `src/`. O domínio depende de módulos de domínio. Os casos na pasta `src/aplicacao/casos-de-uso/` dependem dos módulos de domínio e de casos de uso. A composição injeta portas para as integrações. Dependências concretas, como CLI, armazenamento e adapters, ficam fora desses diretórios. Outros módulos de aplicação existentes entram nessa regra estrita ao serem organizados na camada correspondente.
+O lint verifica imports de todo `src/`. O domínio depende de módulos de domínio. Os casos na pasta `src/aplicacao/casos-de-uso/` dependem dos módulos de domínio e de casos de uso. A composição injeta portas para as integrações. Dependências concretas, como CLI, armazenamento e adapters, ficam fora desses diretórios.
 
-**Decisão de 23/12/2026 (armazenamento).** A interface não escolhe adapter nem armazenamento; a composição escolhe. `src/interfaces/` não importa integrações nem lê as variáveis que localizam armazenamento (`SOUNDCRAFT_BANCO`, `SOUNDCRAFT_REGISTRO` e `SOUNDCRAFT_SESSAO_RETORNO`). Ela entrega o ambiente e os arquivos pedidos nos comandos à composição, de modo que a troca do banco altera somente a composição. O lint verifica as duas recusas. A composição passa a morar em `src/composicao/`, só montando adapters e portas, sem reexportá-los, e só a interface a importa. Os arquivos `src/aplicacao/composicao-*.js` já existentes migram aos poucos.
+**Decisão de 23/12/2026 (armazenamento).** A interface não escolhe adapter nem armazenamento; a composição escolhe. `src/interfaces/` não importa integrações nem lê as variáveis que localizam armazenamento (`SOUNDCRAFT_BANCO`, `SOUNDCRAFT_REGISTRO` e `SOUNDCRAFT_SESSAO_RETORNO`). Ela entrega o ambiente e os arquivos pedidos nos comandos à composição, de modo que a troca do banco altera somente a composição. O lint verifica as duas recusas. A composição mora em `src/composicao/`, só montando adapters e portas, sem reexportá-los, e só a interface a importa.
 
 **Decisão de 09/12/2026.** Nenhum módulo de `src/` importa arquivos fora de `src/`, e somente `src/interfaces/` importa interfaces. O harness importa harness, domínio e módulos nativos do Node. O provedor de LLM chega por uma porta injetada. Os adapters traduzem os contratos das portas e as integrações ficam independentes da aplicação, do harness e das interfaces. Cada exceção de importação é registrada por arquivo e por caminho importado. O lint acusa novos imports proibidos e os testes detectam exceções obsoletas. Os contratos das portas são exercitados por testes vinculados às entregas. [Verificação de aderência](especificacoes/infra/aderencia.md#dependências-entre-camadas)
 
-**Decisão de 09/12/2026 (escrita e classificação):** um adapter que emite comando de escrita para a mesa só pode ser importado por outro adapter de escrita ou por um módulo de composição (`src/composicao/` ou, enquanto não movido, `src/aplicacao/composicao-*.js`). A composição entrega o adapter ao executor, que autoriza e revalida o efeito. Os módulos de `src/aplicacao/` fora de `casos-de-uso/` e da composição seguem a direção pretendida: importam domínio, casos de uso, aplicação, harness e módulos nativos, mas não integrações. Os módulos que ainda importam integrações ficam numa lista nominal de não classificados. A lista só diminui: cada módulo sai ao ser organizado durante o trabalho de uma entrega, e um módulo novo já nasce sob a regra.
+**Decisão de 09/12/2026 (escrita e classificação):** um adapter que emite comando de escrita para a mesa só pode ser importado por outro adapter de escrita ou por um módulo de composição (`src/composicao/`). A composição entrega o adapter ao executor, que autoriza e revalida o efeito. Os módulos de `src/aplicacao/` fora de `casos-de-uso/` importam domínio, casos de uso, aplicação, harness e módulos nativos, mas não integrações.
 
 Prevê-se uma **fachada comum de operações**, chamada provisoriamente de `DataServer`: ela recebe solicitações das interfaces e as encaminha para operações explicitamente registradas. O catálogo comum é a fonte das operações que as interfaces podem projetar, com exposição explícita por interface. O nome, o formato executável e a divisão concreta entre fachada e despachante ainda serão definidos. A [especificação de interfaces](especificacoes/interfaces/indice.md#catálogo-comum-e-exposição-por-interface) descreve o reaproveitamento do catálogo. Ela não autoriza por conta própria, não executa SQL de escrita genérico e não substitui casos de uso, entidades, repositórios ou adapters. O executor de operações autorizadas já proposto é a fronteira de autorização e despacho; a fachada deve utilizá-lo ou integrar suas responsabilidades sem duplicar ou permitir contornar essa proteção.
 

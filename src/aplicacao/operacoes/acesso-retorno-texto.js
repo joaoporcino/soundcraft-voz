@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import { bibliotecaControleCompativel, lerConfigPiloto, normalizarNome } from "../integracoes/configuracao-piloto.js";
-import { filtrarCamposAutorizados } from "./operacoes/acesso-campos.js";
-import { criarAcessoPorContexto } from "./operacoes/acesso-concessoes.js";
+import { normalizarNome } from "../../dominio/instalacao/configuracao-piloto.js";
+import { filtrarCamposAutorizados } from "./acesso-campos.js";
+import { criarAcessoPorContexto } from "./acesso-concessoes.js";
 
 export const NIVEL_ENVIO = "nivel_envio";
 const LER_FONTE = "ler_fonte";
@@ -46,7 +46,8 @@ function resolverRotulos(config, autorizados) {
   return rotulos;
 }
 
-export function criarLeitorSessaoRetornoTexto(caminho) {
+/** `configPiloto` é a leitura da configuração do piloto (`lerConfigPiloto`, `bibliotecaControleCompativel`), injetada. */
+export function criarLeitorSessaoRetornoTexto(caminho, { lerConfigPiloto, bibliotecaControleCompativel }) {
   const arquivo = texto(caminho) ? resolve(caminho) : null;
   return async function lerSessao() {
     if (!arquivo) return { estado: "identidade_indisponivel" };

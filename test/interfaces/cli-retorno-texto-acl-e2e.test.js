@@ -6,10 +6,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { executarNivelEnvio } from "../../src/aplicacao/nivel-envio-retorno.js";
+import { criarExecutorNivelEnvio } from "../../src/composicao/retorno-texto.js";
 import { criarFachadaPiloto, executarCli, fachadaPiloto } from "../../src/interfaces/cli-leitura.js";
 import { criarServidorWebSocketLocal } from "../fixtures/servidor-websocket-local.js";
 
+const executarNivelEnvio = criarExecutorNivelEnvio();
 const TEXTO = "Coloque o violão em 55 no meu retorno";
 const NIVEL = "SETD^i.3.aux.2.value^";
 const NIVEL_ANA = "SETD^i.4.aux.2.value^";

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { criarFachadaOperacoes } from "../../src/interfaces/dispatch-operacoes.js";
 import { ehTerminalLocal } from "../../src/aplicacao/casos-de-uso/acesso/index.js";
-import { contextoOperadorPiloto } from "../../src/aplicacao/catalogo-operacoes-piloto.js";
+import { contextoOperadorPiloto } from "../../src/aplicacao/operacoes/catalogo-operacoes-piloto.js";
 import { criarComposicaoContextoAcl } from "../../src/aplicacao/operacoes/contexto-acl.js";
 import { criarComposicaoOperacoesMesa } from "../../src/aplicacao/operacoes/acesso-operacoes-mesa.js";
 import { criarOperacoesComuns } from "../../src/composicao/terminal.js";

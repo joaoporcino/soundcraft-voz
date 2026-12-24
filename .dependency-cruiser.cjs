@@ -7,8 +7,7 @@ const { MODULOS } = require('./scripts/modulos-aplicacao.cjs');
 
 const CASOS = '^src/aplicacao/casos-de-uso/';
 const INDEX = `${CASOS}[^/]+/index\\.js$`;
-/** Destino e, até os lotes de migração, os arquivos composicao-* ainda dentro da aplicação. */
-const COMPOSICAO = '^src/(composicao/|aplicacao/composicao-)';
+const COMPOSICAO = '^src/composicao/';
 /** Mesmos arquivos de ESCRITA_MESA, em scripts/regras-fronteiras.js. Um teste confere. */
 const ESCRITA = '^src/integracoes/adapters/soundcraft-ui-(controle-retorno|fader-canal|fader-envio|mute|pontos-envio|processamento-escrita)\\.js$';
 

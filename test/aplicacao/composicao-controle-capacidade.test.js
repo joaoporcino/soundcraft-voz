@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { criarSessaoRetornoSoundcraftSimulada } from "../../src/aplicacao/composicao-controle-retorno.js";
+import { criarSessaoRetornoSoundcraftSimulada } from "../../src/composicao/controle-retorno.js";
 import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";
 
 const campo = "i.3.aux.2.value";

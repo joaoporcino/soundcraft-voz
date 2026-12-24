@@ -231,7 +231,7 @@ export async function executarCliControle({
 }, { stdin, publicar, sinalAbortar, solicitarSaidaAposPublicar, criarSessaoControle, registro, cadastros, terminal }) {
   const config = await configuracao.carregar(caminho);
   if (sinalAbortar?.aborted) return 1;
-  const { criarSessaoRetornoSupervisionada } = await import("../aplicacao/composicao-controle-retorno.js");
+  const { criarSessaoRetornoSupervisionada } = await import("../composicao/controle-retorno.js");
   const criarAcessoRestauracao = criarAcessoRestauracaoPiloto({ banco: cadastros, terminal });
   const sessao = (criarSessaoControle ?? criarSessaoRetornoSupervisionada)({ config, prazoMs, criarAcessoRestauracao });
   if (!sessao) {

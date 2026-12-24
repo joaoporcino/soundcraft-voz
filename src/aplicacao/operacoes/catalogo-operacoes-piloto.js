@@ -1,6 +1,5 @@
 import { NIVEL_ENVIO } from "./acesso-retorno-texto.js";
-import { executarNivelEnvio } from "./nivel-envio-retorno.js";
-import { ehTerminalLocal } from "./casos-de-uso/acesso/index.js";
+import { ehTerminalLocal } from "../casos-de-uso/acesso/index.js";
 
 export const OBSERVAR_MESA_PILOTO = "observar_mesa_piloto";
 
@@ -45,7 +44,7 @@ export function criarCatalogoOperacoesPiloto({
   observar, acompanharMesa, validarConfig, simularAjuste, simularSessao, controlarRetorno, erroUsoObservacao,
   registrarInstalacao, lerInstalacao, opcoesRetorno, simularTrocaEtapa,
   registrarMusico, escolherRetorno, consultarEscolha,
-  transcreverAudio, interpretarRetorno, testarVoz, comissionarEnvio, comissionarVoz,
+  transcreverAudio, interpretarRetorno, testarVoz, comissionarEnvio, comissionarVoz, executarNivelEnvio,
 }) {
   const inteiroCanonico = /^(?:0|[1-9]\d*)(?![\s\S])/.source;
   const nivel = { minimo: 0, maximo: 100, formato: inteiroCanonico };

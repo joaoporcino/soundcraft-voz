@@ -4131,7 +4131,7 @@
         "src/interfaces/cli-leitura-worker.js",
         "src/interfaces/cli-piloto.js",
         "src/interfaces/cli-catalogo.js",
-        "src/aplicacao/catalogo-operacoes-piloto.js",
+        "src/aplicacao/operacoes/catalogo-operacoes-piloto.js",
         "scripts/coletar-leitura-m1.js",
         "src/interfaces/cli-simulacao-etapa.js",
         "scripts/validar-leitura-m1.js",
@@ -4391,7 +4391,7 @@
           "codigo": [
             "src/interfaces/cli-leitura.js",
             "src/interfaces/cli-piloto.js",
-            "src/aplicacao/catalogo-operacoes-piloto.js"
+            "src/aplicacao/operacoes/catalogo-operacoes-piloto.js"
           ],
           "testes": [
             {
@@ -4444,7 +4444,7 @@
           "codigo": [
             "src/interfaces/cli-leitura.js",
             "src/interfaces/cli-leitura-worker.js",
-            "src/aplicacao/catalogo-operacoes-piloto.js"
+            "src/aplicacao/operacoes/catalogo-operacoes-piloto.js"
           ],
           "testes": [
             {
@@ -4461,7 +4461,7 @@
           "id": "EDICAO-INSTALACAO-PELA-CLI",
           "secao": "docs/especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial",
           "codigo": [
-            "src/aplicacao/catalogo-operacoes-piloto.js"
+            "src/aplicacao/operacoes/catalogo-operacoes-piloto.js"
           ],
           "testes": [
             {
@@ -4480,7 +4480,7 @@
           "codigo": [
             "src/interfaces/cli-simulacao-etapa.js",
             "src/interfaces/cli-leitura.js",
-            "src/aplicacao/catalogo-operacoes-piloto.js"
+            "src/aplicacao/operacoes/catalogo-operacoes-piloto.js"
           ],
           "testes": [
             {
@@ -4494,7 +4494,7 @@
           "secao": "docs/especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial",
           "codigo": [
             "src/interfaces/cli-leitura.js",
-            "src/aplicacao/catalogo-operacoes-piloto.js"
+            "src/aplicacao/operacoes/catalogo-operacoes-piloto.js"
           ],
           "testes": [
             {
@@ -4574,7 +4574,7 @@
           "id": "CLI-COMISSIONAMENTO-AUTORIZADO",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#comissionamento-de-nível-de-envio-no-t5",
           "codigo": [
-            "src/aplicacao/catalogo-operacoes-piloto.js",
+            "src/aplicacao/operacoes/catalogo-operacoes-piloto.js",
             "src/interfaces/cli-leitura.js",
             "src/interfaces/cli-piloto.js"
           ],
@@ -4593,7 +4593,7 @@
           "id": "CLI-COMISSIONAMENTO-VOZ",
           "secao": "docs/especificacoes/interfaces/cli/especificacao.md#comissionamento-de-voz-no-piloto",
           "codigo": [
-            "src/aplicacao/catalogo-operacoes-piloto.js",
+            "src/aplicacao/operacoes/catalogo-operacoes-piloto.js",
             "src/interfaces/cli-leitura.js",
             "src/interfaces/cli-piloto.js"
           ],
@@ -4683,7 +4683,7 @@
           "secao": "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md#critérios-de-aceite",
           "codigo": [
             "src/interfaces/cli-piloto.js",
-            "src/aplicacao/catalogo-operacoes-piloto.js"
+            "src/aplicacao/operacoes/catalogo-operacoes-piloto.js"
           ],
           "testes": [
             {
@@ -4745,7 +4745,7 @@
         "src/aplicacao/casos-de-uso/mesa/consulta-limitada-mesa.js",
         "src/aplicacao/casos-de-uso/mesa/executar-ajustes-supervisionados.js",
         "src/integracoes/adapters/soundcraft-ui-sessao-leitura.js",
-        "src/aplicacao/composicao-controle-retorno.js",
+        "src/composicao/controle-retorno.js",
         "src/composicao/consulta-leitura.js",
         "src/composicao/comissionamento-envio.js",
         "src/aplicacao/casos-de-uso/mesa/comissionar-envio.js"
@@ -4945,7 +4945,7 @@
           "id": "CAPACIDADE-NA-COMPOSICAO-SIMULADA",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#verificação-de-capacidade-com-mesa-simulada",
           "codigo": [
-            "src/aplicacao/composicao-controle-retorno.js"
+            "src/composicao/controle-retorno.js"
           ],
           "testes": [
             {
@@ -4977,7 +4977,7 @@
           "id": "COMPOSICAO-RECUSA-CAPACIDADE-AUSENTE",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#verificação-de-capacidade-com-mesa-simulada",
           "codigo": [
-            "src/aplicacao/composicao-controle-retorno.js"
+            "src/composicao/controle-retorno.js"
           ],
           "testes": [
             {
@@ -4990,7 +4990,7 @@
           "id": "CAPACIDADE-VIGENTE-NA-RESTAURACAO",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#restauração-administrativa",
           "codigo": [
-            "src/aplicacao/composicao-controle-retorno.js"
+            "src/composicao/controle-retorno.js"
           ],
           "testes": [
             {
@@ -5003,7 +5003,7 @@
           "id": "CONTROLE-DE-VOZ-SO-LOOPBACK",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local",
           "codigo": [
-            "src/aplicacao/composicao-controle-retorno.js"
+            "src/composicao/controle-retorno.js"
           ],
           "testes": [
             {
@@ -6043,9 +6043,9 @@
         "docs/especificacoes/harness-interpretacao.md"
       ],
       "codigo": [
-        "src/aplicacao/acesso-retorno-texto.js",
-        "src/aplicacao/nivel-envio-retorno.js",
-        "src/aplicacao/retorno-texto-acl.js",
+        "src/aplicacao/operacoes/acesso-retorno-texto.js",
+        "src/aplicacao/operacoes/nivel-envio-retorno.js",
+        "src/aplicacao/operacoes/retorno-texto-acl.js",
         "src/harness/retorno-texto.js",
         "src/integracoes/adapters/jev-retorno-texto.js"
       ],
@@ -6058,9 +6058,9 @@
           "id": "REVOGACAO-ANTES-DA-ESCRITA",
           "secao": "docs/especificacoes/aplicacao/retorno-texto-acl.md#operação-compartilhada",
           "codigo": [
-            "src/aplicacao/acesso-retorno-texto.js",
-            "src/aplicacao/nivel-envio-retorno.js",
-            "src/aplicacao/retorno-texto-acl.js"
+            "src/aplicacao/operacoes/acesso-retorno-texto.js",
+            "src/aplicacao/operacoes/nivel-envio-retorno.js",
+            "src/aplicacao/operacoes/retorno-texto-acl.js"
           ],
           "testes": [
             {
@@ -14297,14 +14297,21 @@
           "data": "2026-12-24",
           "descricao": "Lote 3 da organização: cinco casos de uso passaram aos módulos instalacao, equipamentos, mesa e eventos, com documento próprio e exportação pelo index.js (instalacao e equipamentos criados); avaliar-interpretacao passou a src/harness. organizacao:check passou com 5 arquivos soltos.",
           "ref": "test/scripts/verificar-organizacao.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/scripts/verificar-organizacao.test.js",
+          "descricao": "Lote 4 da organização: as quatro operações que dependiam de integração passaram a src/aplicacao/operacoes com sessão de controle, leitura da configuração e adapter do Jev injetados pela composição, e composicao-controle-retorno passou a src/composicao. organizacao:check passou com 0 arquivos soltos, 0 violações conhecidas e 0 casos de uso sem documento; NAO_CLASSIFICADOS ficou vazio."
         }
       ],
       "limitacoes": [
         "A verificação é estática: chamada por porta injetada não entra na profundidade, e função que só repassa a chamada na composição fica para a revisão.",
-        "As composições movidas em 24/12/2026 mantêm regra que não é montagem: voz-piloto (roteiro do piloto de voz e conferências do comissionamento), retorno-simulado (ciclo da sessão simulada), registro-piloto (evento padrão, recusa e filtros da consulta), terminal e acesso-restauracao-piloto (evento atual da restauração). Extrair para casos de uso ou operações fica para o trabalho das entregas donas."
+        "As composições movidas em 24/12/2026 mantêm regra que não é montagem: voz-piloto (roteiro do piloto de voz e conferências do comissionamento), retorno-simulado (ciclo da sessão simulada), registro-piloto (evento padrão, recusa e filtros da consulta), terminal e acesso-restauracao-piloto (evento atual da restauração). Extrair para casos de uso ou operações fica para o trabalho das entregas donas.",
+        "A composição controle-retorno mantém regra que não é montagem: forma da sessão, limites de prazo e conferência de capacidade do envio simulado."
       ],
       "criterio_promocao": "Observar o check obrigatório verde em Windows e Ubuntu com organizacao:check na revisão integrada.",
-      "proximo_passo": "Migrar em lotes, um por vez. (1) Os PRs 49 a 54 já estão na main. (2) src/composicao/ já existe, criada pelo PR 50. (3) Documentar consultar-evento-atual, do PR 53. (4) Mover os composicao-* para src/composicao/. (5) Mover cadastrar-patch-observado, acesso-campos e acesso-concessoes, com index.js e documento. (6) Instalação, eventos e o restante de acesso. (7) Injetar a sessão em nivel-envio e o harness em retorno-texto-acl, zerando a escrita indireta. (8) Criar operacoes/ e extrair os casos de equipamentos e pessoas. (9) Revisar o piloto de voz depois da visita e da E7."
+      "proximo_passo": "Observar o check obrigatório verde em Windows e Ubuntu na revisão integrada e, no trabalho das entregas donas, extrair as regras que ainda moram na composição."
     },
     {
       "id": "VOZ-VINCULO-ENTRADA-COMPUTADOR",
