@@ -291,11 +291,11 @@ test('cadastro mostra no campo os erros devolvidos pela fronteira e envia os val
   await c.teclas(ENTER);
   await c.ver(/CADASTRAR PESSOA/);
   await c.teclas(ENTER, ENTER, ENTER);
-  await c.ver(/> Identificador \*\s+_[\s\S]*?ERRO: Obrigatório\.[\s\S]*Nome \*[\s\S]*?ERRO: Valor inválido\./);
+  await c.ver(/> Identificador\s+_[\s\S]*?ERRO: Obrigatório\.[\s\S]*Nome \*[\s\S]*?ERRO: Valor inválido\./);
   assert.deepEqual(fronteira.escritas(), [['pessoa_cadastrar', {}]]);
 
   await c.teclas('b', 'i', 'x', APAGAR, 'a');
-  await c.ver(/Identificador \*\s+bia_/);
+  await c.ver(/Identificador\s+bia_/);
   await c.teclas(ENTER, 'Bia Conceição q', APAGAR, APAGAR);
   await c.ver(/Nome \*\s+Bia Conceição_/);
   await c.teclas(ENTER, ENTER);
@@ -309,7 +309,7 @@ test('recusa do cadastro aparece no campo e preserva o que foi digitado', async 
   await c.teclas(ENTER);
   await c.ver(/CADASTRAR PESSOA/);
   await c.teclas('ana', ENTER, 'Outra', ENTER, ENTER);
-  await c.ver(/CADASTRAR PESSOA[\s\S]*Identificador \*\s+ana[\s\S]*ERRO: Recusado: ID já cadastrado: ana/);
+  await c.ver(/CADASTRAR PESSOA[\s\S]*Identificador\s+ana[\s\S]*ERRO: Recusado: ID já cadastrado: ana/);
   assert.match(c.tela(), /Nome \*\s+Outra/);
   assert.equal(fronteira.escritas().length, 1);
 });
@@ -404,7 +404,7 @@ test('terminal pequeno mostra aviso, ignora ações e preserva o formulário ao 
   assert.doesNotMatch(c.tela(), /CADASTRAR/);
   await c.teclas('z', ENTER, ESC);
   redimensionar(c.app, 100, 40);
-  await c.ver(/> Identificador \*\s+bia_/);
+  await c.ver(/> Identificador\s+bia_/);
   assert.deepEqual(fronteira.escritas(), []);
 });
 
@@ -534,7 +534,7 @@ test('cadastro de equipamento escolhe a função de áudio, mostra erros por cam
   await c.teclas(ENTER);
   await c.ver(/CADASTRAR EQUIPAMENTO/);
   await c.teclas(...descer(9), ENTER);
-  await c.ver(/Identificador \*\s+_[\s\S]*?ERRO: Obrigatório\.[\s\S]*Função de áudio \*\s+< escolha >[\s\S]*?ERRO: Obrigatório\./);
+  await c.ver(/Identificador\s+_[\s\S]*?ERRO: Obrigatório\.[\s\S]*Função de áudio \*\s+< escolha >[\s\S]*?ERRO: Obrigatório\./);
   assert.deepEqual(fronteira.escritas(), [['equipamento_cadastrar', {}]]);
   await c.teclas('mic1', ENTER, 'microfone', ENTER, 'Voz 1', ENTER, 'xlr', ENTER, 'z', ESQUERDA);
   await c.ver(/Função de áudio \*\s+< ambas >/);
@@ -555,7 +555,7 @@ test('recusa do cadastro de equipamento preserva o digitado e não repete o pedi
   await c.ver(/CADASTRAR EQUIPAMENTO/);
   await c.teclas('ui24r', ENTER, 'mesa', ENTER, 'Outra', ENTER, 'lan', ENTER, DIREITA, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER);
   await c.ver(/Recusado: ID já cadastrado: ui24r/);
-  assert.match(c.tela(), /Identificador \*\s+ui24r[\s\S]*Nome \*\s+Outra/);
+  assert.match(c.tela(), /Identificador\s+ui24r[\s\S]*Nome \*\s+Outra/);
   assert.equal(fronteira.escritas().length, 1);
 });
 
@@ -787,7 +787,7 @@ test('a fachada devolve erros por campo sem autorizar nem executar', async (t) =
   const antes = readFileSync(arquivo, 'utf8');
   const resposta = await fronteiraReal(banco, 'admin').despachar('pessoa_cadastrar', { nome: '   ', extra: 'x' });
   assert.deepEqual(resposta, { estado: 'invalido', erros: [
-    { campo: 'id', codigo: 'obrigatorio' }, { campo: 'nome', codigo: 'invalido' }, { campo: 'extra', codigo: 'desconhecido' },
+    { campo: 'nome', codigo: 'invalido' }, { campo: 'extra', codigo: 'desconhecido' },
   ] });
   assert.equal(readFileSync(arquivo, 'utf8'), antes);
 });

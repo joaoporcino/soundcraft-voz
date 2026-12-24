@@ -165,9 +165,9 @@ test('carregando, vazio e erro têm apresentações distintas e o erro permite t
 
 test('o formulário marca o obrigatório, mostra a ajuda do foco e a recusa em caixa sem perder o digitado', async (t) => {
   const c = await abrirPessoas(t);
-  await c.ir(/CADASTRAR PESSOA[\s\S]*> Identificador \*\s+_[\s\S]*Identificador da pessoa\.[\s\S]*\* obrigatório/, ENTER);
+  await c.ir(/CADASTRAR PESSOA[\s\S]*> Identificador\s+_[\s\S]*Identificador da pessoa\.[\s\S]*\* obrigatório/, ENTER);
   await c.ir(/│ ERRO: Recusado: ID já cadastrado: joao\s+│[\s\S]*\[Salvar\]/, 'joao', ENTER, 'Outro', ENTER, ENTER);
-  assert.match(c.tela(), /Identificador \*\s+joao[\s\S]*Nome \*\s+Outro/);
+  assert.match(c.tela(), /Identificador\s+joao[\s\S]*Nome \*\s+Outro/);
 });
 
 test('sem cor não há código de cor e o negrito e os prefixos continuam', async (t) => {

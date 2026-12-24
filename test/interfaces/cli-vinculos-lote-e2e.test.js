@@ -81,6 +81,31 @@ test("pessoa e evento gravam no mesmo lugar pelos dois lados, com papel habitual
     assert.deepEqual(c.banco().eventos.consultarEvento("culto").participantes.map(({ pessoa }) => pessoa), ["caio", "bia"]);
   });
 
+test("sem --id o cadastro deriva o ID do nome, o código o segue e a colisão é recusada sem gravar",
+  { timeout: LIMITE_TRAVAMENTO_MS }, async (t) => {
+    const c = preparar(t);
+    const criar = async (comando, opcoes) => {
+      const r = await c.cli(comando, opcoes);
+      assert.equal(r.codigo, 0, `${comando}: ${JSON.stringify(r.resultado)} ${r.stderr}`);
+      return r.resultado;
+    };
+    assert.equal((await criar("pessoa cadastrar", { nome: "João d'Ávila" })).pessoa.id, "joao-d-avila");
+    assert.deepEqual((await criar("papel cadastrar", { nome: "Técnico de Som" })).papel,
+      { id: "tecnico-de-som", codigo: "tecnico-de-som", nome: "Técnico de Som" });
+    const equipe = (await criar("equipe criar", { nome: "Mídia" })).equipe;
+    assert.deepEqual([equipe.id, equipe.codigo], ["midia", "midia"]);
+    assert.equal((await criar("evento criar", { nome: "Vigília" })).evento.id, "vigilia");
+    assert.equal((await criar("equipamento cadastrar", { nome: "Violão", tipo: "instrumento", porta: "p10",
+      "funcao-audio": "saida" })).equipamento.id, "violao");
+    for (const [comando, nome, motivo] of [["pessoa cadastrar", "ANA", "id_duplicado"],
+      ["evento criar", "!!!", "nome_invalido"], ["papel cadastrar", "Administrador", "privilegio_protegido"]]) {
+      const antes = c.texto();
+      const r = await c.cli(comando, { nome });
+      assert.deepEqual([r.codigo, r.resultado.motivo], [1, comando === "papel cadastrar" ? "id_duplicado" : motivo]);
+      assert.equal(c.texto(), antes);
+    }
+  });
+
 test("lote com ID inexistente, inativo ou protegido não grava nada e aponta o ID",
   { timeout: LIMITE_TRAVAMENTO_MS }, async (t) => {
     const c = preparar(t);

@@ -12951,6 +12951,7 @@
         "src/aplicacao/casos-de-uso/instalacao/consultar-vinculos.js",
         "src/dominio/instalacao/lote-vinculos.js",
         "src/aplicacao/casos-de-uso/pessoas/index.js",
+        "src/dominio/instalacao/identificador-cadastro.js",
         "src/aplicacao/casos-de-uso/eventos/vincular-participantes.js",
         "src/aplicacao/casos-de-uso/eventos/definir-papeis.js",
         "src/aplicacao/casos-de-uso/pessoas/vincular-equipamentos.js",
@@ -12995,6 +12996,19 @@
             {
               "arquivo": "test/interfaces/cli-fichas-vinculos-e2e.test.js",
               "cenario": "CLI mostra cada vínculo pelos dois lados com nomes, a Passagem de som e sem gravar"
+            }
+          ]
+        },
+        {
+          "id": "VINCULOS-ID-DERIVADO",
+          "secao": "docs/especificacoes/aplicacao/vinculos-cadastro.md#identificador-derivado-do-nome",
+          "codigo": [
+            "src/dominio/instalacao/identificador-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "sem --id o cadastro deriva o ID do nome, o código o segue e a colisão é recusada sem gravar"
             }
           ]
         },

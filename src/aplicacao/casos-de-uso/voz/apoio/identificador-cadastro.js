@@ -4,6 +4,4 @@ import { normalizarNome } from "../../../../dominio/instalacao/configuracao-pilo
 export const mesmoNome = (a, b) => typeof a === "string" && typeof b === "string"
   && normalizarNome(a).replace(/\s+/gu, " ") === normalizarNome(b).replace(/\s+/gu, " ");
 
-/** Sem acentos, em minúsculas e com hífens; vazio quando o nome não tem letra nem número. */
-export const identificadorDoNome = (nome) => normalizarNome(nome)
-  .replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
+export { identificadorDoNome } from "../../../../dominio/instalacao/identificador-cadastro.js";
