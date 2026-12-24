@@ -57,9 +57,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
-| [CADASTRO-EQUIPAMENTOS](#cadastro-equipamentos) | Cadastro local e exclusão de equipamentos | contrato | pausado |
+| [CADASTRO-EQUIPAMENTOS](#cadastro-equipamentos) | Cadastro local e exclusão de equipamentos | contrato | descartado |
 | [CADASTRO-EVENTOS](#cadastro-eventos) | Cadastro local de eventos e participantes | ci | proximo |
-| [CADASTRO-PESSOAS-EQUIPES](#cadastro-pessoas-equipes) | Cadastro local de pessoas e equipes | contrato | pausado |
+| [CADASTRO-PESSOAS-EQUIPES](#cadastro-pessoas-equipes) | Cadastro local de pessoas e equipes | contrato | descartado |
 | [DOMINIO-CALENDARIO](#dominio-calendario) | Domínio de calendário dos eventos: ocorrências com início e fim | simulado | proximo |
 | [DOMINIO-EQUIPAMENTOS](#dominio-equipamentos) | Domínio de equipamentos, funções de áudio e portas | ci | pausado |
 | [DOMINIO-EVENTOS](#dominio-eventos) | Domínio de participante e uso de equipamento no evento | ci | pausado |
@@ -379,7 +379,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
 - **Limitações:**
   - Viabilidade depende do teste T1 (USB continua com o canal mutado)
-- **Próximo passo:** Decidir acionamento e supressão após medir o vazamento. Se houver mute e watchdog, fechar recuperação e limites de T4/T11 antes de implementar (PU-17, PU-18, PU-20).
+  - Fora do M1 desde 23/12/2026, por decisão do usuário: só volta ao plano se o pedal ou o mute durante a fala for adotado.
+  - Mutar o canal durante a fala muda o som do PA. Antes de implementar, confirmar com o usuário se isso é compatível com a regra de não mexer na mesa para a transcrição.
+- **Próximo passo:** Decidir acionamento e supressão após medir o vazamento. Se houver mute e watchdog, fechar recuperação e limites de T4/T11 antes de implementar (PU-21, PU-18, PU-20).
 
 ### PILOTO-TRAVAS
 
@@ -572,6 +574,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-29 — fisico: Mute do envio canal 17/AUX 03 ligado e restaurado, observado por outra conexão (fachada da biblioteca; adapter inexistente)
 - **Limitações:**
   - Mute de envio é separado do mute principal e vincula-se com o canal na visão AUX (manual v1.0)
+  - Fora do M1 desde 23/12/2026, por decisão do usuário: só volta ao plano se o pedal ou o mute durante a fala for adotado.
 - **Próximo passo:** Se a solução de supressão exigir mute de envio, confirmar o escopo observado e fechar o contrato do adapter antes de implementá-lo (PU-20).
 
 ### SOUNDCRAFT-OBSERVACOES
@@ -748,7 +751,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### CADASTRO-EQUIPAMENTOS
 
 - **Título:** Cadastro local e exclusão de equipamentos
-- **Nível/andamento:** contrato / pausado
+- **Nível/andamento:** contrato / descartado
 - **Depende de:** DOMINIO-EQUIPAMENTOS
 - **Especificação:** [docs/especificacoes/aplicacao/casos-uso-equipamentos.md](../especificacoes/aplicacao/casos-uso-equipamentos.md)
 - **Evidências:**
@@ -757,7 +760,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-23 — documental: Decisão do usuário: remover protótipos usados só por testes. Removido o cadastro em memória de equipamentos, ligação de portas e exclusão transacional de equipamento. Nível volta a contrato.
 - **Limitações:**
   - Sem implementação desde 2026-12-23: cadastro em memória de equipamentos, ligação de portas e exclusão transacional de equipamento eram protótipos usados só por testes e foram removidos; o que provavam (inclusive a CI de 2026-11-29) não vale para o código atual
-- **Próximo passo:** Reimplementar sobre o banco da aplicação se um marco exigir; senão descartar
+  - Descartada em 23/12/2026, por decisão do usuário: os cadastros em uso são os de GESTAO-CADASTROS-CLI.
+- **Próximo passo:** Nenhum
 
 ### CADASTRO-EVENTOS
 
@@ -784,7 +788,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### CADASTRO-PESSOAS-EQUIPES
 
 - **Título:** Cadastro local de pessoas e equipes
-- **Nível/andamento:** contrato / pausado
+- **Nível/andamento:** contrato / descartado
 - **Depende de:** DOMINIO-PESSOAS
 - **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md)
 - **Evidências:**
@@ -793,7 +797,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - Sem implementação desde 2026-12-23: cadastro em memória de pessoas e equipes eram protótipos usados só por testes e foram removidos; o que provavam (inclusive a CI de 2026-11-29) não vale para o código atual
   - Lacunas de identidade, duplicidade, cardinalidade e elegibilidade
-- **Próximo passo:** Reimplementar sobre o banco da aplicação se um marco exigir; senão descartar
+  - Descartada em 23/12/2026, por decisão do usuário: os cadastros em uso são os de GESTAO-CADASTROS-CLI.
+- **Próximo passo:** Nenhum
 
 ### DOMINIO-CALENDARIO
 
@@ -823,6 +828,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - A TUI não exibe a falha ao gravar a troca; a pendência fica para o pedido seguinte
   - Guardam-se no máximo 200 trocas pendentes; sem SOUNDCRAFT_REGISTRO as mais antigas se perdem
   - No evento padrão a troca só é consultável pelo outro evento citado (PU-33)
+  - Fora dos marcos em 23/12/2026: a tela depende de INTERFACE-TUI (M5), e o que falta é a voz, que está no M4 em VOZ-CADASTROS.
 - **Critério de promoção:** CI verde da revisão em Windows e Linux; TUI e voz com as mesmas operações e recusas (CAL-09 e CAL-13) e a troca no registro operacional.
 - **Próximo passo:** (1) Voz: exposição das operações e permissões gestao_<id> (src/aplicacao/perfis-iniciais.js e atualização das concessões já semeadas), depois de VOZ-EVENTO-PADRAO e VOZ-LOOP-HARNESS; marcador do serviço na composição residente; aceite: CAL-09, CAL-11 e CAL-13. Decisões em aberto que seguram partes: proteção de encerrar (PU-37); trava de acesso ao agendar (PU-35); histórico do padrão (PU-33); equipe por ocorrência (PU-42).
 
@@ -1084,7 +1090,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - A CLI aceita somente listas de texto e não expõe objeto
   - Cobertura de objetos e listas aguarda CI em Windows e Linux
 - **Critério de promoção:** CI em Windows e Linux no commit desta mudança; avaliação com cenários repetíveis (HARNESS-AVALIACAO) e consumo pelo fluxo de M3
-- **Próximo passo:** Avaliar o preflight nos cenários de HARNESS-AVALIACAO e registrar o consumo pelo fluxo de M3
+- **Próximo passo:** Conferir a promoção para ci: HARNESS-AVALIACAO já executa 29 cenários fictícios contra o preflight; falta confirmar o consumo pelo fluxo de M3.
 
 ### HARNESS-PROPOSTA-MUTE
 
@@ -1140,7 +1146,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Subconjunto fechado de JSON Schema; não valida os envelopes do harness
   - Cobertura de objetos e listas aguarda CI em Windows e Linux
 - **Critério de promoção:** CI em Windows e Linux no commit desta mudança e avaliação em HARNESS-AVALIACAO
-- **Próximo passo:** Avaliar a validação semântica em HARNESS-AVALIACAO
+- **Próximo passo:** Conferir a promoção para ci: HARNESS-AVALIACAO já executa 29 cenários fictícios contra a validação semântica.
 
 ### JEV-CHOICE-ACOES
 
@@ -1217,7 +1223,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - O catálogo não sai pela porta sobre o retrato e nenhuma interface a usa; o retorno por texto segue na fronteira comum com projeção própria
   - Autorização de envio e registro de uso são funções injetadas, sem persistência nem revogação gravada; não há preço, teto nem bloqueio de gasto
 - **Critério de promoção:** receber um provedor real com política de contexto e custo definidas e ser avaliado em HARNESS-AVALIACAO
-- **Próximo passo:** Especificar a projeção autorizada do catálogo e o controle de gasto antes de ligar um provedor real (PU-04)
+- **Próximo passo:** Fechar o controle de gasto antes de ligar um provedor real (PU-04). A projeção autorizada do catálogo já existe desde a E3 de VOZ-LOOP-HARNESS.
 
 ### LLM-PROVEDOR-REAL
 
@@ -1410,13 +1416,17 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** contrato / pausado
 - **Depende de:** PILOTO-DIAG-USB, PILOTO-DIAG-PEDAL, TRANSCRICAO-MOTOR-REAL
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
-- **Próximo passo:** Se pedal for escolhido (PU-18), validar acionamento junto à captura USB antes de integrá-lo à transcrição (PU-17).
+- **Limitações:**
+  - Fora do M1 desde 23/12/2026, por decisão do usuário: só volta ao plano se o pedal ou o mute durante a fala for adotado.
+- **Próximo passo:** Se pedal for escolhido (PU-18), validar acionamento junto à captura USB antes de integrá-lo à transcrição (PU-21).
 
 ### PILOTO-DIAG-PEDAL
 
 - **Título:** Diagnóstico de identificação dos pedais
 - **Nível/andamento:** contrato / pausado
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
+- **Limitações:**
+  - Fora do M1 desde 23/12/2026, por decisão do usuário: só volta ao plano se o pedal ou o mute durante a fala for adotado.
 - **Próximo passo:** Se pedal for escolhido (PU-18), autorizar e executar identificação e confiabilidade em T7.
 
 ### PILOTO-DIAG-USB
@@ -1437,8 +1447,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - T2 mediu apenas as entradas 19 e 20.
   - WASAPI apresentou níveis iguais no par USB 29/30 durante a rodada de identificação.
-- **Critério de promoção:** Confirmar em T2 a correspondência da entrada de cada músico ao canal USB e registrar as medidas de captura das vias usadas no piloto (PU-17, PU-21).
-- **Próximo passo:** Listar entradas ASIO e executar o diagnóstico T2 para os pares de entrada e via dos músicos. Validar origem e latência na captura autorizada (PU-17, PU-21).
+- **Critério de promoção:** Confirmar em T2 a correspondência da entrada de cada músico ao canal USB e registrar as medidas de captura das vias usadas no piloto (PU-21).
+- **Próximo passo:** Listar entradas ASIO e executar o diagnóstico T2 para os pares de entrada e via dos músicos. Validar origem e latência na captura autorizada (PU-21).
 
 ### PILOTO-INTERPRETADOR
 
@@ -1559,8 +1569,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - Na CLI, o Whisper carrega o modelo a cada chamada. A CLI recebe WAV PCM16 mono de até 30 s a 16 ou 48 kHz.
   - A mediana de 5,23 s com processo novo excedeu a proposta T8 de 2 s para o fluxo todo. Mesmo com modelo pré-carregado, houve dois desvios de texto em cinco frases sintéticas.
-- **Critério de promoção:** Medir captura e transcrição com o modelo escolhido no cenário T2 autorizado. Registrar latência e qualidade por etapa (PU-02, PU-17, PU-21).
-- **Próximo passo:** Usar a base de latência do Parakeet pré-carregado para preparar a rodada T2 autorizada. Confirmar canal USB, trechos e latência da captura à transcrição (PU-02, PU-17, PU-21).
+- **Critério de promoção:** Medir captura e transcrição com o modelo escolhido no cenário T2 autorizado. Registrar latência e qualidade por etapa (PU-21).
+- **Próximo passo:** Usar a base de latência do Parakeet pré-carregado para preparar a rodada T2 autorizada. Confirmar canal USB, trechos e latência da captura à transcrição (PU-21).
 
 ### TRANSCRICAO-PORTA
 
@@ -1580,8 +1590,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - **PORTA-T2-USB-SIMULADO** · 2026-12-12 — teste_local: O WAV mono da fonte USB simulada passou pela porta com consentimento explícito. Perda, via divergente e WAV inválido foram barrados antes do motor. (`test/scripts/diagnostico-t2.test.js`)
 - **Limitações:**
   - Valida presença do áudio, não formato nem qualidade; cancelamento não garante interromper o motor
-- **Critério de promoção:** Validar a rota do piloto com Whisper e consentimento por pedido no CI; medir captura e transcrição no cenário T2 autorizado conforme PU-02.
-- **Próximo passo:** Validar em T2 a origem da captura e a latência do trecho na rota exercitada com duas vias simuladas, com consentimento registrado (PU-02, PU-17, PU-21).
+- **Critério de promoção:** Validar a rota do piloto com Whisper e consentimento por pedido no CI; medir captura e transcrição no cenário T2 autorizado conforme PU-21.
+- **Próximo passo:** Validar em T2 a origem da captura e a latência do trecho na rota exercitada com duas vias simuladas, com consentimento registrado (PU-21).
 
 ### VOZ-CADASTROS
 
@@ -1714,7 +1724,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI
 - **Nível/andamento:** ci / concluido
 - **Depende de:** INTERFACE-DISPATCH, BANCO-LOCAL-ARQUIVO
-- **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md), [docs/especificacoes/aplicacao/cadastro-instalacao.md](../especificacoes/aplicacao/cadastro-instalacao.md), [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md), [docs/especificacoes/dominio/equipamentos/equipamento.md](../especificacoes/dominio/equipamentos/equipamento.md), [docs/especificacoes/dominio/analise/registro-operacional.md](../especificacoes/dominio/analise/registro-operacional.md)
+- **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md), [docs/especificacoes/aplicacao/cadastro-instalacao.md](../especificacoes/aplicacao/cadastro-instalacao.md), [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md), [docs/especificacoes/dominio/equipamentos/equipamento.md](../especificacoes/dominio/equipamentos/equipamento.md), [docs/especificacoes/dominio/analise/registro-operacional.md](../especificacoes/dominio/analise/registro-operacional.md), [docs/especificacoes/aplicacao/casos-uso-equipamentos.md](../especificacoes/aplicacao/casos-uso-equipamentos.md)
 - **Código:** [src/aplicacao/catalogo-gestao-cadastros.js](../../src/aplicacao/catalogo-gestao-cadastros.js), [src/integracoes/exclusao-cadastros-sqlite.js](../../src/integracoes/exclusao-cadastros-sqlite.js), [src/integracoes/inativos-sqlite.js](../../src/integracoes/inativos-sqlite.js), [src/integracoes/banco-local-json.js](../../src/integracoes/banco-local-json.js), [src/integracoes/cadastros-json.js](../../src/integracoes/cadastros-json.js), [src/integracoes/eventos-json.js](../../src/integracoes/eventos-json.js), [src/integracoes/acesso-mesa-json.js](../../src/integracoes/acesso-mesa-json.js)
 - **Testes:** [test/interfaces/cli-gestao-cadastros-e2e.test.js](../../test/interfaces/cli-gestao-cadastros-e2e.test.js), [test/interfaces/cli-gestao-executavel-e2e.test.js](../../test/interfaces/cli-gestao-executavel-e2e.test.js), [test/interfaces/cli-gestao-acl-e2e.test.js](../../test/interfaces/cli-gestao-acl-e2e.test.js), [test/aplicacao/perfis-iniciais.test.js](../../test/aplicacao/perfis-iniciais.test.js), [test/interfaces/cli-conexao-mesa-e2e.test.js](../../test/interfaces/cli-conexao-mesa-e2e.test.js), [test/interfaces/cli-administracao-acl-e2e.test.js](../../test/interfaces/cli-administracao-acl-e2e.test.js), [test/interfaces/cli-etapas-evento-e2e.test.js](../../test/interfaces/cli-etapas-evento-e2e.test.js), [test/interfaces/cli-observacao-patch-e2e.test.js](../../test/interfaces/cli-observacao-patch-e2e.test.js), [test/integracoes/banco-local-json-descritivos.test.js](../../test/integracoes/banco-local-json-descritivos.test.js), [test/integracoes/registro-troca-evento.test.js](../../test/integracoes/registro-troca-evento.test.js)
 - **Critérios rastreados:** [ADMINISTRACAO-DA-CONEXAO-DA-MESA](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [ADMINISTRACAO-DE-CONCESSOES-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [CADASTRO-DE-ETAPAS-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [CONSULTA-DE-PATCH-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [CADASTROS-E-ACL-NO-JSON](../especificacoes/aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json), [NOME-DO-EVENTO-NO-CATALOGO-E-NO-JSON](../especificacoes/dominio/eventos/evento.md#nome-do-evento), [ATRIBUTOS-DO-EQUIPAMENTO-NO-CATALOGO-E-NO-JSON](../especificacoes/dominio/equipamentos/equipamento.md#atributos-descritivos), [EXCLUSAO-DE-EVENTO-ANOTA-TROCA](../especificacoes/dominio/analise/registro-operacional.md#troca-do-evento-atual)
