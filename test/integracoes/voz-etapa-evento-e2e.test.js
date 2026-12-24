@@ -1,0 +1,184 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { SoundcraftUI } from "soundcraft-ui-fork";
+import { criarComposicaoOperacoesMesa } from "../../src/aplicacao/composicao-operacoes-mesa.js";
+import { criarLacoVozPiloto } from "../../src/aplicacao/composicao-teste-voz-piloto.js";
+import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
+import { criarBancoLocalSQLite } from "../../src/integracoes/banco-local-sqlite.js";
+import { criarMesaOperacoesSimulada } from "../../src/integracoes/mesa-operacoes-simulada.js";
+import { executarCli } from "../../src/interfaces/cli-leitura.js";
+import { TERMINAL } from "../fixtures/terminal.js";
+import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";
+import { criarPortaMesaPontos } from "../fixtures/porta-mesa-pontos.js";
+import { criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
+import { ajuste, criarFala, operacao } from "../fixtures/fala-pelo-laco.js";
+
+const ENDERECO = "mesa.invalid";
+const AUX_BIA = "i.3.aux.9.value";
+const MASTER = "i.3.mix";
+const CONFIG = {
+  mesa: { endereco: ENDERECO, biblioteca: "fork-fixado" },
+  pessoas: [
+    { id: "bia", nome: "Bia Fictícia", aux_retorno: 10, canal_microfone: 20, canal_usb: 30 },
+    { id: "caio", nome: "Caio Fictício", aux_retorno: 9, canal_microfone: 19, canal_usb: 29 },
+  ],
+  fontes: [{ canal: 4, nomes: ["violão"] }],
+  travas: { passo: 5, passo_maximo: 5, teto: 70, comandos_por_minuto: 6, duracao_maxima_fala_ms: 8000 },
+  registro: { guardar_texto: false },
+};
+const ENVIO_BIA = { mesa: ENDERECO, canal: "canal-4", saida: "aux-10" };
+const NO_AUX = [operacao("ajustar_nivel"), ajuste(), operacao("fim")];
+const NA_MASTER = [operacao("ajustar_nivel"), ajuste({ destino: "d3" }), operacao("fim")];
+
+const ARMAZENAMENTOS = {
+  JSON: {
+    criar: (pasta) => criarBancoJsonTeste(path.join(pasta, "banco.json")),
+    dadosDoEvento: { nome: "Culto" },
+    selecionar: (banco, id) => banco.calendario.selecionar(id),
+    acl: (banco) => banco.acesso.revisaoAtual(),
+  },
+  SQLite: {
+    criar: (pasta) => criarBancoLocalSQLite(path.join(pasta, "banco.sqlite"), { criar: true }),
+    selecionar: (banco, id) => banco.eventos.registrarUltimoEvento(id),
+    acl: (banco) => banco.acesso.revisaoAtual(),
+  },
+};
+
+const revisaoDe = (banco) => {
+  const { revisao } = banco.etapas.executar("listar", { evento: "ev" }, () => true);
+  return { encarnacao: revisao.encarnacao, revisao: revisao.contador };
+};
+const trocar = (banco, id) => banco.etapas.executar("trocar", { id }, () => true).estado;
+
+/** `bia` é música com o próprio AUX; `caio` é o operador de mesa do evento. */
+async function preparar(t, armazenamento, { envolverMesa = (porta) => porta, envolverBanco = (banco) => banco } = {}) {
+  const pasta = mkdtempSync(path.join(os.tmpdir(), "soundcraft-voz-etapa-"));
+  const banco = armazenamento.criar(pasta);
+  t.after(() => {
+    banco.fechar?.();
+    try { rmSync(pasta, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* Windows */ }
+  });
+  banco.pessoas.cadastrarPapel({ id: "musico-bia", codigo: "musico-bia", nome: "musico-bia" });
+  for (const { id, nome } of CONFIG.pessoas) banco.pessoas.cadastrarPessoa({ id, nome });
+  semearPerfisIniciais({
+    banco, contexto: "ev", envios: [ENVIO_BIA], canais: [],
+    retornosDosMusicos: [{ papel: "musico-bia", alvos: [ENVIO_BIA] }],
+  });
+  banco.eventos.criarEvento({ id: "ev", ...armazenamento.dadosDoEvento, participantes: [
+    { id: "p-bia", evento: "ev", pessoa: "bia", papeis: ["musico-bia"] },
+    { id: "p-caio", evento: "ev", pessoa: "caio", papeis: ["administrador"] },
+  ] });
+  armazenamento.selecionar(banco, "ev");
+  assert.equal(banco.etapas.executar("criar", {
+    evento: "ev", id: "coral", nome: "Coral", acesso: "restrito", ...revisaoDe(banco),
+  }, () => true).estado, "alterada");
+
+  const simulador = criarMesaUiSimulada({ sobrescritas: { [AUX_BIA]: 0.5, [MASTER]: 0.4 } });
+  const porta = await simulador.listen();
+  t.after(() => simulador.close());
+  const ui = new SoundcraftUI({ targetIP: `127.0.0.1:${porta}` });
+  await ui.connect();
+  t.after(() => ui.disconnect());
+  const mesa = envolverMesa(criarPortaMesaPontos({ simulador, ui, chamadas: [] }), banco);
+  const laco = criarLacoVozPiloto({
+    banco: envolverBanco(banco), mesa, registrarUso: () => {}, limiteBytes: 65536, maximoAcoes: 3,
+  });
+  const falar = criarFala({ arquivo: path.join(pasta, "piloto.json"), laco, config: CONFIG });
+  return { banco, pasta, simulador, falar };
+}
+
+/** Troca a etapa depois da interpretação e antes do primeiro efeito. */
+const antesDoEfeito = (acao) => (laco) => ({
+  interpretar: laco.interpretar,
+  executar(comando, sinal) { acao(); return laco.executar(comando, sinal); },
+});
+
+const recusadaPelaEtapa = (resultado) => {
+  assert.equal(resultado.motivo, "etapa_restrita");
+  assert.match(resultado.explicacao, /etapa atual \(Coral\) é restrita/);
+};
+
+for (const [nome, armazenamento] of Object.entries(ARMAZENAMENTOS)) {
+  test(`${nome}: etapa restrita nega o próprio retorno, aceita o operador e voltar libera`, async (t) => {
+    const c = await preparar(t, armazenamento);
+    const revisaoAcl = armazenamento.acl(c.banco);
+
+    assert.equal((await c.falar(NO_AUX)).resultado.estado, "aplicado_simulado");
+    assert.equal(c.simulador.comandos.length, 1);
+
+    assert.equal(trocar(c.banco, "coral"), "etapa_trocada");
+    const negado = await c.falar(NO_AUX);
+    assert.equal(negado.resultado.estado, "recusado");
+    recusadaPelaEtapa(negado.resultado);
+    assert.equal(negado.corpos.length, 0);
+    assert.equal(c.simulador.comandos.length, 1);
+
+    assert.equal((await c.falar(NA_MASTER, { pessoa: "caio" })).resultado.estado, "aplicado_simulado");
+    assert.equal(c.simulador.comandos.length, 2);
+
+    assert.equal(trocar(c.banco, "passagem-de-som"), "etapa_trocada");
+    assert.equal((await c.falar(NO_AUX)).resultado.estado, "aplicado_simulado");
+    assert.equal(c.simulador.comandos.length, 3);
+    assert.equal(armazenamento.acl(c.banco), revisaoAcl);
+  });
+
+  test(`${nome}: etapa restringida no meio do pedido recusa sem escrever na mesa`, async (t) => {
+    let restringirNaLeitura = false;
+    const c = await preparar(t, armazenamento, { envolverMesa: (porta, banco) => ({
+      ...porta,
+      async observar(alvo) {
+        if (restringirNaLeitura) trocar(banco, "coral");
+        return porta.observar(alvo);
+      },
+    }) });
+
+    const antes = await c.falar(NO_AUX, { intervir: antesDoEfeito(() => trocar(c.banco, "coral")) });
+    assert.equal(antes.resultado.estado, "negado");
+    recusadaPelaEtapa(antes.resultado);
+
+    trocar(c.banco, "passagem-de-som");
+    restringirNaLeitura = true;
+    const entre = await c.falar(NO_AUX);
+    assert.equal(entre.resultado.estado, "negado");
+    recusadaPelaEtapa(entre.resultado);
+    assert.deepEqual(c.simulador.comandos, []);
+  });
+
+  test(`${nome}: falha ao ler a etapa recusa inclusive o operador de mesa`, async (t) => {
+    let falhar = false;
+    const c = await preparar(t, armazenamento, { envolverBanco: (banco) => ({
+      db: banco.db, pessoas: banco.pessoas, eventos: banco.eventos, acesso: banco.acesso, calendario: banco.calendario,
+      etapas: { atual: (evento) => { if (falhar) throw new Error("falha simulada"); return banco.etapas.atual(evento); } },
+    }) });
+    falhar = true;
+    for (const pessoa of ["bia", "caio"]) {
+      const { resultado } = await c.falar(pessoa === "bia" ? NO_AUX : NA_MASTER, { pessoa });
+      assert.equal(resultado.estado, "recusado");
+    }
+    assert.deepEqual(c.simulador.comandos, []);
+  });
+}
+
+test("o terminal local não é limitado pela etapa restrita", async (t) => {
+  const c = await preparar(t, ARMAZENAMENTOS.JSON);
+  trocar(c.banco, "coral");
+  const alvo = { mesa: "mesa-1", canal: "canal-1", saida: "aux-1" };
+  const mesa = criarMesaOperacoesSimulada([
+    { alvo, mute: false, nivel: { valor: 0, unidade: "db" }, capacidade: { unidade: "db", minimo: -60, maximo: 10 } },
+  ]);
+  let stdout = "";
+  const codigo = await executarCli(
+    ["mesa", "envio", "mute", "--mesa", "mesa-1", "--canal", "canal-1", "--saida", "aux-1", "--mute", "true", "--json"],
+    {
+      operacoesMesa: criarComposicaoOperacoesMesa({ banco: c.banco, mesa, terminal: TERMINAL }),
+      terminal: TERMINAL,
+      stdout: { write: (parte) => { stdout += parte; } }, stderr: { write: (parte) => { stdout += parte; } },
+    },
+  );
+  assert.deepEqual([codigo, JSON.parse(stdout)], [0, { estado: "aplicado_simulado" }]);
+  assert.equal(mesa.consultarParaTeste(alvo).mute, true);
+  assert.ok(readFileSync(path.join(c.pasta, "banco.json"), "utf8").includes('"etapa": "coral"'));
+});

@@ -1,3 +1,6 @@
+import {
+  efeitoDaEtapa, etapaComAcesso, etapasDoEvento, ID_ETAPA_PASSAGEM, pedidoDeEtapaValido, recusaNaPassagem,
+} from "../dominio/eventos/etapa.js";
 import { exigirNomeEventoUnico } from "../dominio/eventos/nome-evento.js";
 import { adicionarPapelParticipante, criarParticipanteEvento } from "../dominio/eventos/participante-evento.js";
 import { resolverEventoAtual } from "../dominio/eventos/resolver-evento-atual.js";
@@ -6,7 +9,6 @@ import { validarId } from "../dominio/eventos/validacao.js";
 import { acrescentar, buscar, catalogoEquipamentos, exigir, exigirAtivo, incrementar } from "./cadastros-json.js";
 
 const recusar = (motivo) => ({ estado: "recusado", motivo });
-const texto = (valor) => typeof valor === "string" && valor.trim() !== "" && valor.trim() === valor;
 
 function publico({ id, nome, participantes, usosEquipamento }) {
   return { id, ...(nome === undefined ? {} : { nome }), participantes, usosEquipamento };
@@ -155,30 +157,84 @@ export function criarEventosJson(ler, alterar, calendario) {
     }),
   };
 
+  /** Etapa atual do evento atual; sem troca vigente, a passagem de som. */
+  const idDaAtual = (banco) => calendario.etapaVigente(banco)?.etapa ?? ID_ETAPA_PASSAGEM;
+  const comEfeito = (etapa) => ({ etapa, efeito: efeitoDaEtapa(etapa) });
+
+  function consultarEtapas(banco, acao, pedido) {
+    const atualDoCalendario = calendario.eventoAtual(banco);
+    const evento = pedido.evento ?? atualDoCalendario;
+    if (evento === undefined) return recusar("sem_evento_atual");
+    const alvo = buscar(banco.eventos, evento);
+    if (!alvo) return recusar("evento_nao_encontrado");
+    const { revisao } = alvo;
+    const todas = etapasDoEvento(evento, alvo.etapas);
+    const etapaAtual = evento === atualDoCalendario ? idDaAtual(banco) : undefined;
+    if (acao === "listar") {
+      return { estado: "lido", revisao, etapas: todas, ...(etapaAtual === undefined ? {} : { etapaAtual }) };
+    }
+    if (acao === "atual" && etapaAtual === undefined) return recusar("evento_nao_e_o_atual");
+    const etapa = buscar(todas, acao === "atual" ? etapaAtual : pedido.id);
+    if (!etapa) return recusar("etapa_nao_encontrada");
+    return { estado: "lido", ...comEfeito(etapa), evento, revisao, atual: etapa.id === etapaAtual };
+  }
+
+  function trocarEtapa(banco, { evento: informado, id }) {
+    const atual = calendario.eventoAtual(banco);
+    if (atual === undefined) return recusar("sem_evento_atual");
+    if (informado !== undefined && informado !== atual) return recusar("evento_nao_e_o_atual");
+    const alvo = buscar(banco.eventos, atual);
+    const etapa = alvo && buscar(etapasDoEvento(atual, alvo.etapas), id);
+    if (!etapa) return recusar(alvo ? "etapa_nao_encontrada" : "evento_nao_encontrado");
+    if (idDaAtual(banco) === id) return { estado: "inalterada", ...comEfeito(etapa) };
+    calendario.registrarEtapa(banco, id === ID_ETAPA_PASSAGEM ? undefined : { evento: atual, etapa: id });
+    return { estado: "etapa_trocada", ...comEfeito(etapa) };
+  }
+
+  function alterarEtapa(banco, acao, { evento, id, nome, acesso, encarnacao, revisao: contador }) {
+    const alvo = buscar(banco.eventos, evento);
+    if (!alvo) return recusar("evento_nao_encontrado");
+    const { revisao } = alvo;
+    if (encarnacao !== revisao.encarnacao || contador !== revisao.contador) return recusar("conflito_revisao");
+    const fixa = recusaNaPassagem(acao, { id, acesso });
+    if (fixa) return recusar(fixa);
+    const etapa = buscar(alvo.etapas, id);
+    const publica = (item) => etapaComAcesso(evento, item);
+    if (acao === "definir_acesso" && id === ID_ETAPA_PASSAGEM) {
+      return { estado: "inalterada", etapa: publica(etapa ?? buscar(etapasDoEvento(evento, []), id)), revisao };
+    }
+    if (acao === "criar" && etapa) return recusar("etapa_ja_existe");
+    if (acao !== "criar" && !etapa) return recusar("etapa_nao_encontrada");
+    if ((acao === "renomear" && etapa.nome === nome) || (acao === "definir_acesso" && etapa.acesso === acesso)) {
+      return { estado: "inalterada", etapa: publica(etapa), revisao };
+    }
+    let alterada = etapa;
+    if (acao === "criar") alterada = acrescentar(alvo.etapas, { id, evento, nome, acesso });
+    else if (acao === "renomear") etapa.nome = nome;
+    else if (acao === "definir_acesso") etapa.acesso = acesso;
+    else if (acao === "excluir") {
+      if (calendario.eventoAtual(banco) === evento && idDaAtual(banco) === id) return recusar("etapa_atual_em_uso");
+      alvo.etapas = alvo.etapas.filter((item) => item.id !== id);
+    } else throw new TypeError("operação de etapa inválida");
+    revisao.contador = incrementar(revisao.contador);
+    return { estado: "alterada", etapa: publica(alterada), revisao };
+  }
+
   const etapas = {
-    executar(acao, { evento, id, nome, encarnacao, revisao: contador }, autorizar) {
-      const leitura = acao === "listar" || acao === "consultar";
-      if (!texto(evento) || (acao !== "listar" && !texto(id))
-        || (["criar", "renomear"].includes(acao) && !texto(nome))) return recusar("dados_invalidos");
+    listar: (evento) => ler((banco) => etapasDoEvento(evento, exigir(banco.eventos, evento, "evento").etapas)),
+    /** Lida pela ACL a cada efeito: lança quando não dá para afirmar qual é, e o pedido é recusado. */
+    atual: (evento) => ler((banco) => {
+      const resposta = consultarEtapas(banco, "atual", { evento });
+      if (resposta.estado !== "lido") throw new Error(resposta.motivo);
+      return resposta.etapa;
+    }),
+    executar(acao, pedido, autorizar) {
+      if (!pedidoDeEtapaValido(acao, pedido)) return recusar("dados_invalidos");
+      const leitura = ["listar", "consultar", "atual"].includes(acao);
       return (leitura ? ler : alterar)((banco) => {
         if (!autorizar()) return recusar("acesso_negado");
-        const alvo = buscar(banco.eventos, evento);
-        if (!alvo) return recusar("evento_nao_encontrado");
-        const { revisao } = alvo;
-        if (acao === "listar") return { estado: "lido", revisao, etapas: [...alvo.etapas].sort((a, b) => a.id < b.id ? -1 : Number(a.id > b.id)) };
-        const etapa = buscar(alvo.etapas, id);
-        if (acao === "consultar") return etapa ? { estado: "lido", etapa, revisao } : recusar("etapa_nao_encontrada");
-        if (encarnacao !== revisao.encarnacao || contador !== revisao.contador) return recusar("conflito_revisao");
-        if (acao === "criar" && etapa) return recusar("etapa_ja_existe");
-        if (acao !== "criar" && !etapa) return recusar("etapa_nao_encontrada");
-        if (acao === "renomear" && etapa.nome === nome) return { estado: "inalterada", etapa, revisao };
-        let alterada = etapa;
-        if (acao === "criar") alterada = acrescentar(alvo.etapas, { id, evento, nome });
-        else if (acao === "renomear") etapa.nome = nome;
-        else if (acao === "excluir") alvo.etapas = alvo.etapas.filter((item) => item.id !== id);
-        else throw new TypeError("operação de etapa inválida");
-        revisao.contador = incrementar(revisao.contador);
-        return { estado: "alterada", etapa: alterada, revisao };
+        if (leitura) return consultarEtapas(banco, acao, pedido);
+        return acao === "trocar" ? trocarEtapa(banco, pedido) : alterarEtapa(banco, acao, pedido);
       });
     },
   };

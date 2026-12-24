@@ -2,8 +2,6 @@ import { createElement as h } from "react";
 import { DetalheAcoes, FormularioOperacao, ListaCadastro } from "./componentes.js";
 import { classificar, limpar } from "./desfechos.js";
 
-export const ETAPA_ATIVA = ["Etapa ativa", "desconhecida (não há operação que a informe)"];
-
 const ORIGENS = { padrao: "padrão", ocorrencia: "ocorrência", manual: "seleção manual" };
 const SITUACOES = { futura: "futura", em_andamento: "em andamento", encerrada: "encerrada" };
 /** Período que cobre todas as ocorrências: a tela não lê o relógio para escolher um. */
@@ -45,12 +43,12 @@ function detalheAtual({ origem, evento, ocorrencia, selecionadoEm, expiraEm }) {
       ...(ocorrencia ? [["Ocorrência", ocorrencia.id], ["Início", horario(ocorrencia.inicio)], ["Fim", horario(ocorrencia.fim)]] : []),
       ...(selecionadoEm ? [["Selecionado em", instante(selecionadoEm)]] : []),
       ...(expiraEm ? [["Expira sem pedido", instante(expiraEm)]] : []),
-      ["Participantes", String(participantes.length)], ["Equipamentos atribuídos", String(usosEquipamento.length)],
-      ETAPA_ATIVA],
+      ["Participantes", String(participantes.length)], ["Equipamentos atribuídos", String(usosEquipamento.length)]],
     itens: [
       { chave: "abrir", rotulo: "Abrir evento", tela: "evento", params: { id } },
       { chave: "encerrar", rotulo: "Encerrar evento atual", operacao: "evento_encerrar", parametros: { evento: id },
         aviso: ({ estado }) => (estado === "inalterado" ? "Nada mudou: não havia evento a encerrar." : "Evento encerrado.") },
+      { chave: "etapa", rotulo: "Etapa atual", tela: "etapa-atual" },
     ],
   };
 }

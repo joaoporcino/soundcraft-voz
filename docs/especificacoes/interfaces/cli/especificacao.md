@@ -79,7 +79,7 @@ O terminal usa `evento atual` para a [resolução do evento atual](../../dominio
 
 O [calendário](../../dominio/eventos/calendario.md#operações-de-catálogo) usa `evento ocorrencia criar --evento ID --id ID --inicio AAAA-MM-DDTHH:MM --fim AAAA-MM-DDTHH:MM`, `evento ocorrencia alterar --id ID --revisao N [--inicio] [--fim]`, `evento ocorrencia remover --id ID --revisao N`, `evento ocorrencia listar --de AAAA-MM-DD --ate AAAA-MM-DD [--evento ID]` e `evento encerrar [--evento ID]`. O limite por inatividade usa `instalacao limite-evento consultar` (`lido`, com `limite` `{horas, revisao, origem}`) e `instalacao limite-evento definir --horas N --revisao N` (`limite_salvo` ou `inalterado`). Sucesso conclui com 0; recusa traz `estado: recusado` com `motivo` e conclui com 1.
 
-O terminal pode usar `evento etapa listar`, `consultar`, `criar`, `renomear` e `excluir` para o [cadastro de etapas](../../dominio/eventos/etapa.md#cadastro-local-da-etapa). O comando `evento etapa simular-troca` exercita a ativação com um cenário fictício.
+O terminal pode usar `evento etapa listar`, `consultar`, `atual`, `trocar`, `criar`, `renomear`, `definir-acesso` e `excluir` para o [cadastro de etapas](../../dominio/eventos/etapa.md#cadastro-local-da-etapa). O comando `evento etapa simular-troca` exercita a ativação com um cenário fictício.
 
 `evento criar` exige `--nome`, e `evento atualizar --id ID --nome NOME` define ou troca o [nome do evento](../../dominio/eventos/evento.md#nome-do-evento). `evento listar` devolve identificador e nome. `equipamento cadastrar` e `equipamento atualizar` aceitam os [atributos descritivos](../../dominio/equipamentos/equipamento.md#atributos-descritivos) `--cor`, `--conexao`, `--modelo` e `--fabricante`.
 

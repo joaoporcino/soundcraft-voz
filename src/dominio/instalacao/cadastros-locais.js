@@ -5,6 +5,7 @@ import { criarEquipe } from "../pessoas/equipe.js";
 import { exigirNomeEventoUnico } from "../eventos/nome-evento.js";
 import { criarParticipanteEvento } from "../eventos/participante-evento.js";
 import { substituirUsosEquipamentoEvento } from "../eventos/uso-equipamento-evento.js";
+import { ACESSOS_ETAPA } from "../eventos/etapa.js";
 import { dataHoraLocalValida } from "../eventos/ocorrencia.js";
 import { vinculosComputadorValidos } from "../voz/vinculo-entrada-computador.js";
 import { limiteValido } from "./limite-evento.js";
@@ -54,7 +55,8 @@ function eventoValido(evento, banco, pessoas, papeis, equipamentos) {
     if (participante.evento !== id || (dados.retornoDigital !== undefined && !positivo(dados.retornoDigital))) return false;
   }
   ids(etapas);
-  if (!etapas.every((etapa) => etapa.evento === id && texto(etapa.nome))) return false;
+  if (!etapas.every((etapa) => etapa.evento === id && texto(etapa.nome)
+    && (etapa.acesso === undefined || ACESSOS_ETAPA.includes(etapa.acesso)))) return false;
   for (const uso of substituirUsosEquipamentoEvento(id, usosEquipamento)) {
     referencias([uso.equipamento], equipamentos);
     if (uso.participante !== undefined) referencias([uso.participante], idsParticipantes);
@@ -78,7 +80,7 @@ function trocasValidas(trocas) {
 
 /** Campos do calendário são opcionais: documento anterior segue válido. */
 function calendarioValido(banco, eventos) {
-  const { ocorrencias = [], selecaoEvento, sessaoServico, limiteInatividadeEventoSemData: limite } = banco;
+  const { ocorrencias = [], selecaoEvento, sessaoServico, etapaAtual, limiteInatividadeEventoSemData: limite } = banco;
   ids(ocorrencias);
   const ocorrenciaValida = ({ evento, inicio, fim, vigenteDesde, encerradaEm, revisao }) => eventos.has(evento)
     && dataHoraLocalValida(inicio) && dataHoraLocalValida(fim) && inicio < fim && instante(vigenteDesde)
@@ -88,6 +90,7 @@ function calendarioValido(banco, eventos) {
       && instante(selecaoEvento.ultimoPedidoEm)
       && (selecaoEvento.ocorrencia === undefined || texto(selecaoEvento.ocorrencia))))
     && (!sessaoServico || instante(sessaoServico.iniciadaEm))
+    && (!etapaAtual || (eventos.has(etapaAtual.evento) && texto(etapaAtual.etapa) && instante(etapaAtual.desde)))
     && trocasValidas(banco.trocasEvento)
     && (limite === undefined || (limiteValido(limite?.horas) && positivo(limite.revisao)));
 }

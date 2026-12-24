@@ -2,7 +2,7 @@
 nome: "Plano de execução"
 resumo: "Marcos, frentes em andamento, bloqueios e próximos passos da reconstrução, gerados a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-24"
 links_referencia: ["estado/estado.json","estado/README.md","estado/entregas.md","suas-pendencias.md","arquitetura.md","historico/README.md"]
 ---
 
@@ -17,7 +17,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 | M1 | 27 | 25 | 4 | 0 | 25 | 1 | 0/6 |
 | M2 | 12 | 12 | 2 | 0 | 9 | 6 | 3/5 |
 | M3 | 10 | 10 | 0 | 0 | 10 | 0 | 0/5 |
-| M4 | 8 | 3 | 0 | 0 | 5 | 0 | 0/4 |
+| M4 | 8 | 4 | 0 | 0 | 6 | 0 | 0/4 |
 | M5 | 1 | 1 | 0 | 0 | 1 | 0 | 0/4 |
 | M6 | 8 | 2 | 0 | 0 | 2 | 0 | 0/7 |
 
@@ -163,7 +163,7 @@ Estender o piloto aos músicos do evento com captura pela porta comum, origem de
 | [VOZ-LOOP-HARNESS](estado/entregas.md#voz-loop-harness) | Voz no mesmo loop do texto, com operações genéricas e contexto pela ACL | contrato | proximo |
 | [VOZ-EVENTO-PADRAO](estado/entregas.md#voz-evento-padrao) | Evento padrão sem evento definido: todos os canais como operador de mesa | contrato | proximo |
 | [VOZ-CADASTROS](estado/entregas.md#voz-cadastros) | Cadastros, vínculos e eventos por voz no loop do Jev | simulado | proximo |
-| [EVENTO-ETAPA-ATUAL](estado/entregas.md#evento-etapa-atual) | Etapa atual do evento, com início em passagem de som e acesso por etapa | contrato | proximo |
+| [EVENTO-ETAPA-ATUAL](estado/entregas.md#evento-etapa-atual) | Etapa atual do evento, com início em passagem de som e acesso por etapa | simulado | proximo |
 | [VOZ-PALAVRA-DE-AVISO](estado/entregas.md#voz-palavra-de-aviso) | Escuta contínua dos microfones com palavra de aviso configurável | contrato | proximo |
 
 ### M5 — Terminal administrativo em Ink (proximo)

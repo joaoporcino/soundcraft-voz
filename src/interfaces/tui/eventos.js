@@ -2,7 +2,7 @@ import { createElement as h } from "react";
 import {
   DetalheAcoes, FormularioOperacao, indisponivel, ListaCadastro, TelaMenu,
 } from "./componentes.js";
-import { ETAPA_ATIVA, TELAS_CALENDARIO } from "./calendario.js";
+import { TELAS_CALENDARIO } from "./calendario.js";
 import { limpar } from "./desfechos.js";
 
 /** Partes de EVT-01 a EVT-05 ainda sem operação no catálogo comum. */
@@ -14,7 +14,8 @@ const SEM_PARTICIPANTE = [
   indisponivel("participante-papeis", "Alterar papéis do participante"),
   indisponivel("participante-substituir", "Substituir participante"),
 ];
-const SEM_TROCA = indisponivel("etapa-trocar", "Trocar etapa");
+/** A passagem de som faz parte de todo evento: não é renomeada, restringida nem excluída. */
+const PASSAGEM = "passagem-de-som";
 
 const nomes = (lista) => lista.length ? lista.join(", ") : "nenhum";
 
@@ -49,7 +50,7 @@ function Detalhe(props) {
   const { id } = props.params;
   return consultar(props, "EVENTO", ({ nome, participantes, usosEquipamento }) => ({
     dados: [["Identificador", id], ["Nome", nome ?? "não informado"], ["Participantes", String(participantes.length)],
-      ["Equipamentos atribuídos", String(usosEquipamento.length)], ETAPA_ATIVA],
+      ["Equipamentos atribuídos", String(usosEquipamento.length)]],
     itens: [
       { chave: "participantes", rotulo: "Participantes e papéis", tela: "evento-participantes", params: { id } },
       { chave: "usos", rotulo: "Equipamentos atribuídos", tela: "evento-usos", params: { id } },
@@ -143,26 +144,40 @@ function Etapas(props) {
     vazio: "Nenhuma etapa cadastrada neste evento.",
     criacao: { operacao: "evento_etapa_criar", rotulo: "+ Cadastrar etapa", tela: "etapa-cadastro",
       params: (resposta) => ({ evento, ...revisaoDe(resposta) }) },
-    item: ({ id, nome }) => ({ chave: `t:${id}`, colunas: [nome, id], tela: "etapa", params: { evento, id } }),
-    rodape: [SEM_TROCA],
+    item: ({ id, nome, acesso }, _indice, { etapaAtual }) => ({
+      chave: `t:${id}`, colunas: [nome, id, acesso, id === etapaAtual ? "atual" : ""],
+      tela: "etapa", params: { evento, id },
+    }),
   });
 }
+
+const trocar = (evento, id) => ({ chave: "trocar", rotulo: "Tornar etapa atual", operacao: "evento_etapa_trocar",
+  parametros: { evento, id }, aviso: "Etapa atual definida." });
 
 function Etapa(props) {
   const { evento, id } = props.params;
   return h(DetalheAcoes, {
     ...props, titulo: "ETAPA", consulta: "evento_etapa_consultar", parametros: { evento, id },
     montar: (resposta) => {
-      const { etapa } = resposta;
+      const { etapa, atual, efeito } = resposta;
       const revisao = revisaoDe(resposta);
+      const novo = etapa.acesso === "liberado" ? "restrito" : "liberado";
       return {
-        dados: [["Evento", evento], ["Identificador", etapa.id], ["Nome", etapa.nome], ETAPA_ATIVA],
+        dados: [["Evento", evento], ["Identificador", etapa.id], ["Nome", etapa.nome], ["Acesso", etapa.acesso],
+          ["Etapa atual", atual ? "sim" : "não"], ...(efeito ? [efeito] : [])],
         itens: [
-          { chave: "renomear", rotulo: "Renomear", operacao: "evento_etapa_renomear", tela: "etapa-alteracao",
-            params: { evento, id, nome: etapa.nome, ...revisao } },
-          { chave: "excluir", rotulo: "Excluir etapa", operacao: "evento_etapa_excluir",
-            parametros: { evento, id, ...revisao }, aviso: "Etapa excluída." },
-          SEM_TROCA,
+          ...(id === PASSAGEM ? [] : [
+            { chave: "renomear", rotulo: "Renomear", operacao: "evento_etapa_renomear", tela: "etapa-alteracao",
+              params: { evento, id, nome: etapa.nome, ...revisao } },
+            { chave: "excluir", rotulo: "Excluir etapa", operacao: "evento_etapa_excluir",
+              parametros: { evento, id, ...revisao }, aviso: "Etapa excluída." },
+          ]),
+          ...(atual ? [] : [trocar(evento, id)]),
+          ...(id === PASSAGEM ? [] : [
+            { chave: "acesso", rotulo: novo === "restrito" ? "Restringir comandos" : "Liberar comandos",
+              operacao: "evento_etapa_definir_acesso", parametros: { evento, id, acesso: novo, ...revisao },
+              aviso: "Acesso da etapa definido." },
+          ]),
         ],
       };
     },
@@ -202,11 +217,19 @@ function AlteracaoEtapa(props) {
     { fixos: { evento, id, encarnacao, revisao }, iniciais: { nome: limpar(nome) } });
 }
 
+const EtapaAtual = (props) => h(DetalheAcoes, {
+  ...props, titulo: "ETAPA ATUAL", consulta: "evento_etapa_atual",
+  montar: ({ evento, etapa, efeito }) => ({
+    dados: [["Evento", evento], ["Etapa", etapa.nome], ["Acesso", etapa.acesso], efeito],
+    itens: [{ chave: "trocar", rotulo: "Trocar etapa", tela: "etapas", params: { evento } }],
+  }),
+});
+
 /** TUI-04: eventos, participantes, equipamentos atribuídos, etapas e as telas do calendário. */
 export const TELAS_EVENTOS = Object.freeze({
   equipes: Areas, eventos: Lista, evento: Detalhe, 
   "evento-cadastro": Cadastro, "evento-alteracao": Alteracao, "evento-participantes": Participantes, "evento-participante": Participante,
   "evento-participante-inclusao": InclusaoParticipante, "evento-usos": Usos, "evento-uso": Uso,
   "evento-uso-inclusao": InclusaoUso, etapas: Etapas, etapa: Etapa, "etapa-cadastro": CadastroEtapa,
-  "etapa-alteracao": AlteracaoEtapa, ...TELAS_CALENDARIO,
+  "etapa-alteracao": AlteracaoEtapa, "etapa-atual": EtapaAtual, ...TELAS_CALENDARIO,
 });

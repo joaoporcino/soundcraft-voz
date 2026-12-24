@@ -20,7 +20,7 @@ const NOMES = {
   ocorrencias: "Ocorrências", ocorrencia: ({ id }) => id, "ocorrencia-cadastro": "Cadastrar", "ocorrencia-alteracao": "Alterar",
   "evento-cadastro": "Cadastrar", "evento-participantes": "Participantes",
   "evento-participante": ({ pessoa }) => pessoa, "evento-participante-inclusao": "Adicionar",
-  "evento-usos": "Equipamentos", "evento-uso": "Atribuição", "evento-uso-inclusao": "Atribuir", etapas: "Etapas",
+  "evento-usos": "Equipamentos", "evento-uso": "Atribuição", "evento-uso-inclusao": "Atribuir", etapas: "Etapas", "etapa-atual": "Etapa atual",
   etapa: ({ id }) => id, "etapa-cadastro": "Cadastrar", "etapa-alteracao": "Renomear", acessos: "Perfis e acessos",
   "papeis-lista": "Perfis", papel: ({ id }) => id, "papel-cadastro": "Cadastrar", "papel-alteracao": "Alterar",
   "concessoes-papeis": "Concessões", concessoes: ({ papel }) => papel, concessao: "Concessão",

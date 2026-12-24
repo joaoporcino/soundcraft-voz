@@ -10,6 +10,7 @@ import {
 import {
   encerrarEventoAtual, encerrarSessaoServico, iniciarSessaoServico, marcarPedido, resolverEventoAtual, selecionarEvento,
 } from "../dominio/eventos/resolver-evento-atual.js";
+import { registroDaEtapaVigente } from "../dominio/eventos/etapa.js";
 import { estadoDaTroca, trocaPorPedido, trocasAutomaticas } from "../dominio/eventos/troca-evento.js";
 import { LIMITE_PADRAO_HORAS, limiteValido } from "../dominio/instalacao/limite-evento.js";
 import { buscar, incrementar } from "./cadastros-json.js";
@@ -39,6 +40,13 @@ function guardarTrocas(banco, trocas, agora, fuso) {
   };
 }
 
+/** A etapa trocada não sobrevive à saída do evento dela: ao voltar a ser o atual, vale a passagem de som. */
+function descartarEtapaVencida(banco, agora, fuso) {
+  if (banco.etapaAtual && !registroDaEtapaVigente(banco.etapaAtual, dadosDe(banco), agora, fuso)) {
+    delete banco.etapaAtual;
+  }
+}
+
 /** Transições por horário desde a última observação; só altera o documento quando há alguma. */
 function observarAutomaticas(banco, agora, fuso) {
   const trocas = trocasAutomaticas(banco.trocasEvento?.observado, dadosDe(banco), agora, fuso);
@@ -51,8 +59,10 @@ export function criarCalendarioJson(ler, alterar, relogio) {
   /** Anota, na mesma gravação, a transição que a mudança pedida produz. */
   function aplicar(banco, causa, agora, fuso, mudar) {
     observarAutomaticas(banco, agora, fuso);
+    descartarEtapaVencida(banco, agora, fuso);
     const antes = JSON.stringify(banco);
     const valor = mudar();
+    descartarEtapaVencida(banco, agora, fuso);
     const mudouDados = JSON.stringify(banco) !== antes;
     if (mudouDados) {
       const troca = trocaPorPedido(banco.trocasEvento?.observado, dadosDe(banco), causa, agora, fuso);
@@ -76,6 +86,19 @@ export function criarCalendarioJson(ler, alterar, relogio) {
 
   return Object.freeze({
     ler: () => ler((banco) => ({ ...dadosDe(banco), ...momento() })),
+    /** Portas do adapter de eventos sobre o documento já aberto por ele. */
+    eventoAtual(banco) {
+      const { agora, fuso } = momento();
+      return resolverEventoAtual(dadosDe(banco), agora, fuso).evento;
+    },
+    etapaVigente(banco) {
+      const { agora, fuso } = momento();
+      return registroDaEtapaVigente(banco.etapaAtual, dadosDe(banco), agora, fuso);
+    },
+    registrarEtapa(banco, registro) {
+      if (!registro) delete banco.etapaAtual;
+      else banco.etapaAtual = { ...registro, desde: new Date(momento().agora).toISOString() };
+    },
     criarOcorrencia: (dados) => gravar("inicio_ocorrencia", (banco, estado) => {
       const ocorrencia = novaOcorrencia(dados, { ...estado, eventoExiste: Boolean(buscar(banco.eventos, dados.evento)) });
       banco.ocorrencias = [...estado.ocorrencias, ocorrencia];

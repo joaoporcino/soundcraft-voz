@@ -247,7 +247,7 @@ Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descriçõ
 
 ## TUI-04 Equipes e eventos
 
-- **Estado do contrato:** especificado para as operações do catálogo comum. A troca de etapa (EVT-05) e as demais partes sem operação aparecem como indisponíveis.
+- **Estado do contrato:** especificado para as operações do catálogo comum. As partes sem operação aparecem como indisponíveis.
 - **Finalidade:** gerir equipes e integrantes, eventos, participantes com seus papéis, equipamentos atribuídos e etapas, consultar o evento atual, selecioná-lo explicitamente e encerrá-lo, gerir as ocorrências de cada evento e o limite de horas sem pedido da instalação.
 - **Fonte:** [casos de uso de pessoas, equipes e eventos](../../aplicacao/casos-uso-pessoas-eventos.md), [equipamentos EQ-08](../../aplicacao/casos-uso-equipamentos.md), [evento](../../dominio/eventos/evento.md), [etapa](../../dominio/eventos/etapa.md), [participante](../../dominio/eventos/participante-evento.md), [calendário](../../dominio/eventos/calendario.md), [uso de equipamento](../../dominio/eventos/uso-equipamento-evento.md) e [catálogo de gestão](../../../../src/aplicacao/catalogo-gestao-cadastros.js).
 - **Navegação:** início → Equipes e eventos → Equipes, Eventos, Evento atual ou Limite sem pedido; `a` no início também abre Evento atual. Evento → ocorrências → ocorrência → alteração. Equipe → integrantes → integrante. Evento → participantes → participante; equipamentos atribuídos → atribuição; etapas → etapa. Esc volta um nível. Após salvar, remover ou excluir, volta ao nível anterior com o aviso e consulta de novo.
@@ -282,9 +282,12 @@ Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descriçõ
 | Equipamentos atribuídos e atribuição | equipamento, pessoa ou uso coletivo e canal | consultar: `evento_consultar` | `id` |
 | Atribuição de equipamento | equipamento, pessoa e canal opcionais | Salvar: `evento_adicionar_equipamento` | `id`, `equipamento`, `pessoa`, `canal` |
 | Atribuição | | Remover: `evento_remover_equipamento` | `id`, `equipamento`, `canal` quando houver |
-| Etapas | nome e identificador | abrir ou `r`: `evento_etapa_listar` | `evento` |
-| Etapa | evento, identificador e nome | abrir ou `r`: `evento_etapa_consultar` | `evento`, `id` |
-| Cadastro de etapa | identificador, nome, encarnação e revisão fixas | Salvar: `evento_etapa_criar` | `evento`, `id`, `nome`, `encarnacao`, `revisao` |
+| Etapas | nome, identificador, acesso e a marca da atual | abrir ou `r`: `evento_etapa_listar` | `evento` |
+| Etapa atual (de Evento atual) | evento, etapa, acesso e efeito | abrir ou `r`: `evento_etapa_atual` | nenhum |
+| Etapa | | Tornar etapa atual: `evento_etapa_trocar` | `evento`, `id` |
+| Etapa | | Restringir ou liberar: `evento_etapa_definir_acesso` | `evento`, `id`, `acesso`, `encarnacao`, `revisao` |
+| Etapa | evento, identificador, nome, acesso, se é a atual e o efeito | abrir ou `r`: `evento_etapa_consultar` | `evento`, `id` |
+| Cadastro de etapa | identificador, nome, acesso, encarnação e revisão fixas | Salvar: `evento_etapa_criar` | `evento`, `id`, `nome`, `acesso`, `encarnacao`, `revisao` |
 | Renomeação de etapa | nome | Salvar: `evento_etapa_renomear` | os mesmos |
 | Etapa | | Excluir: `evento_etapa_excluir` | `evento`, `id`, `encarnacao`, `revisao` |
 
@@ -293,7 +296,7 @@ Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descriçõ
 - **Encerrar:** é a própria solicitação, sem confirmação adicional, e envia o evento que a tela mostrou; se o atual mudou, `evento_divergente` mantém a tela. Encerra a seleção manual e a ocorrência em andamento. Depois, volta ao nível anterior com o aviso.
 - **Ocorrências:** `inicio` e `fim` são digitados no formato `AAAA-MM-DDTHH:MM`, no horário local da instalação, e exibidos com espaço no lugar do `T`. O fim pode cair em outro dia. A lista pede o período inteiro, traz as futuras, a em andamento e as encerradas e usa a busca `/`. As regras são da aplicação: a tela não calcula situação, sobreposição ou relógio. Cada [recusa do calendário](../../dominio/eventos/calendario.md#operações-de-catálogo) é explicada em texto e preserva o digitado; `ocorrencia_sobreposta` diz que o horário cruza o de outra ocorrência, deste ou de outro evento. Remover é a própria solicitação, sem confirmação adicional.
 - **Limite:** vale para a instalação inteira e encerra o evento selecionado sem pedido depois das horas informadas; sem valor gravado, a consulta devolve o padrão, com revisão 0.
-- **Troca de etapa:** não há operação no catálogo comum. O item `Trocar etapa (indisponível)` aparece na lista e no detalhe da etapa, explica o motivo e não faz pedido. `evento etapa simular-troca` é um comando do piloto, exclusivo da CLI, com cenário em arquivo, e não é exposto no terminal. A etapa ativa aparece como `desconhecida`. Quando houver operação, a troca será uma ação explícita.
+- **Etapa atual e acesso:** trocar a etapa atual e restringir ou liberar são pedidos explícitos, sem confirmação adicional, e voltam à lista com o aviso. A passagem de som não oferece renomear, excluir nem restringir. A [etapa](../../dominio/eventos/etapa.md#etapa-inicial-e-acesso) não limita o terminal. `evento etapa simular-troca` continua exclusivo da CLI.
 - **Indisponível:** Associar equipe e Estado do evento (EVT-01 a EVT-03); Alterar papéis do participante e Substituir participante (EVT-02); Alterar papéis habituais do integrante (PES-05).
 - **Estados:** `Carregando…`; lista ou coleção vazia, com a opção de incluir; falha ou recusa da consulta (`Não foi possível listar.` ou `Não foi possível consultar.` e o motivo), sem itens nem ações de escrita; origem `padrao` (sem ações sobre evento) e seleção apontando para evento não encontrado, distintas de falha de leitura; `Nenhuma ocorrência cadastrada neste evento.`; `Salvando…` e `Enviando…`.
 - **Exclusões e remoções:** são a própria solicitação, sem confirmação adicional. A aplicação recusa excluir evento com etapas e remover o último administrador, e a tela mantém o detalhe.

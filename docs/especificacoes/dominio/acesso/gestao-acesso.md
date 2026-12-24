@@ -7,7 +7,7 @@ links_referencia: ["permissao.md", "regra-acesso.md", "../eventos/evento.md", ".
 ---
 ## Situação atual
 
-- Entregas: VOZ-EVENTO-PADRAO, VOZ-CADASTROS, VOZ-LOOP-HARNESS, ACL-CONCESSOES, PERSIST-ACESSO, ACL-CAMPOS
+- Entregas: VOZ-EVENTO-PADRAO, VOZ-CADASTROS, VOZ-LOOP-HARNESS, ACL-CONCESSOES, PERSIST-ACESSO, ACL-CAMPOS, EVENTO-ETAPA-ATUAL
 
 Uma integração experimental de teste poderá compor um vínculo explícito de principal a pessoa, papéis efetivos persistidos de um participante único no evento, concessões ACL SQLite e mesa simulada. O vínculo de identidade é fixture, não autenticação ou vínculo real de microfone; ausência, ambiguidade ou falha de resolução devem negar. Papéis habituais da equipe não são papéis ativos por inferência. Esta composição não comprova transação comum entre evento, ACL e mesa, nem autoriza operação real.
 

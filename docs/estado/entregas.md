@@ -2,7 +2,7 @@
 nome: "Entregas"
 resumo: "Todas as entregas com nível, evidências, limitações e próximos passos, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-24"
 links_referencia: ["estado.json","README.md","../plano-de-execucao.md"]
 ---
 
@@ -51,7 +51,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | --- | --- | --- | --- |
 | [ACL-CAMPOS](#acl-campos) | Projeção de campos autorizados | ci | pausado |
 | [ACL-CONCESSOES](#acl-concessoes) | Concessões de acesso e administração | ci | pausado |
-| [EVENTO-ETAPA-ATUAL](#evento-etapa-atual) | Etapa atual do evento, com início em passagem de som e acesso por etapa | contrato | proximo |
+| [EVENTO-ETAPA-ATUAL](#evento-etapa-atual) | Etapa atual do evento, com início em passagem de som e acesso por etapa | simulado | proximo |
 | [VOZ-EVENTO-PADRAO](#voz-evento-padrao) | Evento padrão sem evento definido: todos os canais como operador de mesa | contrato | proximo |
 
 ### Área cadastros
@@ -733,15 +733,23 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### EVENTO-ETAPA-ATUAL
 
 - **Título:** Etapa atual do evento, com início em passagem de som e acesso por etapa
-- **Nível/andamento:** contrato / proximo
+- **Nível/andamento:** simulado / proximo
 - **Depende de:** PERSIST-EVENTOS, ACL-CONCESSOES
-- **Especificação:** [docs/especificacoes/dominio/eventos/etapa.md](../especificacoes/dominio/eventos/etapa.md), [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md)
+- **Especificação:** [docs/especificacoes/dominio/eventos/etapa.md](../especificacoes/dominio/eventos/etapa.md), [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md), [docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md](../especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md), [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
+- **Código:** [src/dominio/eventos/etapa.js](../../src/dominio/eventos/etapa.js)
+- **Testes:** [test/integracoes/voz-etapa-evento-e2e.test.js](../../test/integracoes/voz-etapa-evento-e2e.test.js), [test/interfaces/cli-etapa-atual-e2e.test.js](../../test/interfaces/cli-etapa-atual-e2e.test.js), [test/interfaces/cli-voz-etapa-e2e.test.js](../../test/interfaces/cli-voz-etapa-e2e.test.js), [test/interfaces/tui.test.js](../../test/interfaces/tui.test.js), [test/interfaces/cli-etapas-evento-e2e.test.js](../../test/interfaces/cli-etapas-evento-e2e.test.js)
+- **Critérios rastreados:** [ETAPA-NASCE-EM-PASSAGEM](../especificacoes/dominio/eventos/etapa.md#etapa-inicial-e-acesso), [ETAPA-RESTRITA-VOZ](../especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md#crit%C3%A9rios-de-aceite), [ETAPA-TROCA-VOZ](../especificacoes/harness-interpretacao.md#trocar-de-etapa-por-voz), [ETAPA-TERMINAL](../especificacoes/dominio/eventos/etapa.md#opera%C3%A7%C3%B5es)
 - **Evidências:**
   - 2026-12-23 — documental: Decisão do usuário: "todo evento deve iniciar com etapa de passagem de som, que permite envio de comandos, mas outras etapas podem ter o acesso mais restrito". Substitui a regra anterior, em que a etapa não mudava o acesso. (`docs/especificacoes/dominio/eventos/etapa.md`)
+  - 2026-12-24 — teste_local: Em simulação, sobre banco JSON e SQLite temporários, transporte Jev falso e mesa Ui simulada: evento em passagem de som, troca e acesso pela CLI, pela TUI e por voz, etapa restrita negando a música sem escrita e aceitando o operador, troca no meio do pedido, falha de leitura e terminal sem limite; nenhuma chamada ao provedor nem à mesa física (`test/integracoes/voz-etapa-evento-e2e.test.js`)
 - **Limitações:**
-  - Não implementada: hoje a etapa tem só cadastro e uma troca simulada, e não influencia a ACL
-- **Critério de promoção:** Evento novo nasce em passagem de som; troca só por pedido autorizado; em etapa restrita, pedido de voz de quem não é operador de mesa é negado sem escrita; voltar à passagem devolve o alcance; falha ao ler a etapa recusa.
-- **Próximo passo:** Implementar a etapa atual junto da resolução do evento atual e aplicá-la na avaliação da ACL, com a CLI, a TUI e a voz pelo mesmo registro do catálogo.
+  - Até a PU-49, etapa restrita deixa só o operador de mesa com efeito pela voz, inclusive na gestão e na troca de etapa: quem tem só gestão precisa do operador, da CLI ou da TUI para liberar
+  - O testar-voz sem --cadastro usa a sessão simulada sem ACL e não consulta a etapa; a restrição vale nos laços compostos com a ACL
+  - Concessão de gestao_evento_etapa_trocar de evento semeado antes não é criada retroativamente
+  - A troca de etapa não aplica cue nem snapshot, e a simulação de troca continua separada
+  - Sem avaliação com fala real nem com a mesa física
+- **Critério de promoção:** CI verde em Windows e Linux sobre a revisão integrada.
+- **Próximo passo:** Conferir a CI da revisão integrada e levar ao usuário a PU-49.
 
 ### VOZ-EVENTO-PADRAO
 

@@ -68,9 +68,9 @@ test('o terminal cadastra etapa em evento com escala vazia', { timeout: LIMITE_T
   const listar = ['evento', 'etapa', 'listar', '--evento', 'culto'];
   const inicial = await soundcraft(t, listar, ambiente);
   assert.equal(inicial.codigo, 0);
-  assert.deepEqual(inicial.resultado.etapas, []);
+  assert.deepEqual(inicial.resultado.etapas.map(({ id }) => id), ['passagem-de-som']);
   const { encarnacao, contador } = inicial.resultado.revisao;
-  const criar = ['evento', 'etapa', 'criar', '--id', 'passagem', '--nome', 'Passagem de som',
+  const criar = ['evento', 'etapa', 'criar', '--id', 'passagem', '--nome', 'Passagem de som', '--acesso', 'liberado',
     '--encarnacao', String(encarnacao), '--revisao', String(contador), '--evento'];
 
   const semEvento = await soundcraft(t, [...criar, 'ausente'], ambiente);
@@ -81,5 +81,6 @@ test('o terminal cadastra etapa em evento com escala vazia', { timeout: LIMITE_T
   assert.deepEqual(etapa.resultado.revisao, { encarnacao, contador: contador + 1 });
   const final = await soundcraft(t, listar, ambiente);
   assert.equal(final.codigo, 0);
-  assert.deepEqual(final.resultado.etapas, [{ id: 'passagem', evento: 'culto', nome: 'Passagem de som' }]);
+  assert.deepEqual(final.resultado.etapas.find(({ id }) => id === 'passagem'),
+    { id: 'passagem', evento: 'culto', nome: 'Passagem de som', acesso: 'liberado' });
 });

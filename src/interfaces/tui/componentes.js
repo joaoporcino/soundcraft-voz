@@ -211,7 +211,7 @@ export function ListaCadastro({
   const buscando = visao.busca !== undefined;
   const procurado = comparavel(visao.busca ?? "");
   // `item` devolve null para o registro que não entra na lista.
-  const todos = lida ? resposta[colecao].map(item).filter(Boolean) : [];
+  const todos = lida ? resposta[colecao].map((registro, indice) => item(registro, indice, resposta)).filter(Boolean) : [];
   const registros = procurado
     ? todos.filter(({ colunas }) => comparavel(colunas.map(limpar).join(" ")).includes(procurado)) : todos;
   const criar = lida && criacao && operacao(criacao.operacao)

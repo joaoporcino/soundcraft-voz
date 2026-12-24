@@ -33,7 +33,7 @@ async function preparar(t, legado = false) {
     });
     banco.acesso.conceder(regra);
     // Equivale ao esquema anterior da reconstrução, com o cadastro e a ACL já preenchidos.
-    if (legado) banco.db.exec("DROP TABLE conexao_mesa_local; DROP TABLE evento_etapa_local; DROP TABLE patch_mesa_local; UPDATE _soundcraft_identidade SET identidade = 'soundcraft-banco-local-v2', versao = 2; PRAGMA user_version = 2;");
+    if (legado) banco.db.exec("DROP TABLE evento_etapa_acesso_local; DROP TABLE evento_etapa_atual_local; DROP TABLE conexao_mesa_local; DROP TABLE evento_etapa_local; DROP TABLE patch_mesa_local; UPDATE _soundcraft_identidade SET identidade = 'soundcraft-banco-local-v2', versao = 2; PRAGMA user_version = 2;");
   } finally {
     banco.fechar?.();
   }
