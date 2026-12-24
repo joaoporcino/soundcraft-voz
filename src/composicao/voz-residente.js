@@ -89,11 +89,14 @@ function portasDoLaco({ config, laco, prazoMs, autorizarJev, fetchImpl, obterCre
   };
 }
 
-/** O pedido pode ser de som ou de cadastro: uma pergunta fechada, antes de tudo, escolhe o laço. */
+/** O pedido pode ser de som ou de cadastro: uma pergunta fechada escolhe o laço, só se o cadastro puder atender. */
 function comCadastro({ som, cadastro, confiancaMinima }) {
   return rotearPedidoPorTipo({
     lacos: { som, cadastro },
-    escolherTipo({ texto, autorizarJev, prazoMs, sinal }, { fetchImpl, obterCredencial }) {
+    async escolherTipo(pedido, { fetchImpl, obterCredencial }) {
+      const { texto, autorizarJev, prazoMs, sinal } = pedido;
+      // Sem cadastro possível o texto não vai a mais uma pergunta: vale o laço de som, como sem a opção.
+      if (!await cadastro.podeAtender(pedido)) return "som";
       if (autorizarJev !== true) throw new Error("provedor_nao_autorizado");
       const transportar = criarTransporteJev({
         fetchImpl, obterCredencial, endpoint: ENDPOINT, model: MODELO, maxBytes: 65536,

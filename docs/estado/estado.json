@@ -14388,7 +14388,7 @@
         "O laço recebe 65536 bytes por chamada e não aplica passo máximo, teto nem cota, como no teste de voz",
         "A transposição do vínculo para a configuração do piloto repete, na composição do residente, a do teste de voz",
         "Parakeet e Jev reais não foram executados pelo residente",
-        "Com --cadastro true, o texto do pedido (inclusive o negado) vai ao Jev na pergunta do tipo antes de se conferir o que a pessoa alcança",
+        "Com --cadastro true, o texto do pedido de quem pode cadastrar vai ao Jev uma vez a mais, na pergunta do tipo; sem concessão, com negação ou em etapa restrita a pergunta não é feita",
         "O cadastro pelo residente grava no banco local mesmo na simulação; uma pessoa criada ou um vínculo novo só é escutado ao reiniciar o residente"
       ],
       "criterio_promocao": "CI verde em Windows e Linux; para uso, com autorização, compor o residente com o dispositivo real e executar o roteiro T9.",
@@ -14602,7 +14602,11 @@
             },
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
-              "cenario": "PALAVRA-CADASTRO: sem concessão nada é gravado e o laço de som não é tentado"
+              "cenario": "PALAVRA-CADASTRO: sem concessão, com negação ou em etapa restrita, a pergunta do tipo não é feita e nada é gravado"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-CADASTRO: a recusa do laço escolhido não tenta o outro"
             },
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",

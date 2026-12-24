@@ -205,19 +205,38 @@ test("PALAVRA-CADASTRO: o cadastro dito grava com o ator da via e um só desfech
   assert.deepEqual(c.simulador.comandos, []);
 });
 
-test("PALAVRA-CADASTRO: sem concessão nada é gravado e o laço de som não é tentado", async (t) => {
-  const c = await preparar(t);
+test("PALAVRA-CADASTRO: sem concessão, com negação ou em etapa restrita, a pergunta do tipo não é feita e nada é gravado", async (t) => {
+  // Sem cadastro possível, o pedido segue o laço de som como sem a opção, com as mesmas chamadas.
+  for (const [preparo, frase, roteiro, estado, motivo] of [
+    [{}, "cadastra a Maria Souza", [operacao("duvida")], "duvida"],
+    [{ papelBia: "administrador" }, "não cadastra a Maria Souza", [operacao("duvida")], "duvida"],
+    [{ etapaRestrita: true }, "cadastra a Maria Souza", [], "recusado", "etapa_restrita"],
+  ]) {
+    const c = await preparar(t, preparo);
+    const antes = await gravado(c);
+    const { corpos, saida, linhas } = await c.rodar(porVoz({ frases: frases(frase), roteiro }));
+    assert.equal(linhas[1].estado, estado, saida.stdout);
+    if (motivo) assert.equal(linhas[1].motivo, motivo);
+    assert.equal(corpos.length, roteiro.length, saida.stdout);
+    assert.equal(corpos.some(({ questions }) => "tipo" in questions), false);
+    assert.deepEqual(await gravado(c), antes);
+    assert.deepEqual((await desfechos(c)).map(({ resultado }) => resultado), [estado]);
+    assert.deepEqual(c.simulador.comandos, []);
+  }
+});
+
+test("PALAVRA-CADASTRO: a recusa do laço escolhido não tenta o outro", async (t) => {
+  const c = await preparar(t, { papelBia: "administrador" });
   const antes = await gravado(c);
-  const { corpos, linhas } = await c.rodar(porVoz({ frases: frases("cadastra a Maria Souza"), roteiro: ["cadastro"] }));
-  assert.deepEqual([linhas[1].estado, linhas[1].motivo, corpos.length], ["recusado", "nada_concedido", 1]);
-  assert.deepEqual(await gravado(c), antes);
-  assert.deepEqual((await desfechos(c)).map(({ resultado, motivo }) => [resultado, motivo]),
-    [["recusado", "nada_concedido"]]);
-  assert.deepEqual(c.simulador.comandos, []);
+  const { corpos, linhas } = await c.rodar(porVoz({
+    frases: frases("cadastra a Maria Souza"), roteiro: ["som", operacao("duvida")],
+  }));
+  assert.deepEqual([linhas[1].estado, corpos.length], ["duvida", 2]);
+  assert.deepEqual([await gravado(c), c.simulador.comandos], [antes, []]);
 });
 
 test("PALAVRA-TIPO-DE-PEDIDO: com cadastro ligado o pedido de som continua chegando à mesa simulada", async (t) => {
-  const c = await preparar(t);
+  const c = await preparar(t, { papelBia: "administrador" });
   const { codigo, saida, linhas } = await c.rodar(porVoz({
     roteiro: ["som", operacao("ajustar_nivel"), ajuste(), operacao("fim")],
   }));

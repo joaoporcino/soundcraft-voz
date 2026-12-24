@@ -23,7 +23,7 @@ O pedido no formato do [laço](executar-pedido-pelo-laco.md) e o transporte do i
 
 ## Fluxo
 
-1. Faz a [pergunta do tipo](../../../integracoes/adapters/jev.md#pergunta-do-tipo-do-pedido), só com o texto depois da palavra de aviso.
+1. A porta `escolherTipo` confere no computador se o pedido pode virar cadastro: a pessoa tem alguma operação de cadastro concedida agora e a frase não tem negação. Se não puder, escolhe `som` sem perguntar, e o pedido segue como sem `--cadastro`. Se puder, faz a [pergunta do tipo](../../../integracoes/adapters/jev.md#pergunta-do-tipo-do-pedido), só com o texto depois da palavra de aviso.
 2. Fora de `som` e `cadastro`, encerra em `duvida` (`tipo_do_pedido_indefinido`). Resposta inválida ou sem resposta encerra em `falha_provedor` (`tipo_do_pedido_sem_resposta`); cancelamento, em `cancelado`.
 3. Entrega o pedido somente ao laço escolhido. A recusa dele é o desfecho: o outro laço não é tentado.
 4. Na execução, devolve o comando ao mesmo laço. O desfecho que o cadastro já gravou é marcado com `desfechoGravado`, para o chamador não gravar outro.
@@ -34,7 +34,7 @@ A escolha do tipo não concede permissão nem substitui a projeção, a conferê
 
 ## Resultado e falhas
 
-O do laço escolhido ou os estados do passo 2, todos sem efeito. O texto vai ao provedor antes de se saber o que a pessoa alcança; nomes cadastrados, IDs e endereço não vão nesta pergunta.
+O do laço escolhido ou os estados do passo 2, todos sem efeito. Nomes cadastrados, IDs e endereço não vão na pergunta do tipo.
 
 ## Casos de uso usados
 
