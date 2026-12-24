@@ -70,6 +70,9 @@ export function criarCatalogoOperacoesPiloto({
       minimo: 250, maximo: 30_000, formato: inteiroCanonico,
     }),
   ];
+  const doVinculo = " Informe --dispositivo e --api juntos, ou omita os dois para usar a entrada salva da pessoa.";
+  const capturaVozDoVinculo = capturaVoz.map((item) => (["dispositivo", "api"].includes(item.nome)
+    ? { ...item, obrigatorio: false, descricao: item.descricao + doVinculo } : item));
   const consentimentosVoz = [
     parametro("autorizar-local", "booleano", "Autoriza capturar a fala nesta invocação."),
     parametro("autorizar-jev", "booleano", "Autoriza enviar a transcrição desta invocação ao Jev."),
@@ -116,8 +119,8 @@ export function criarCatalogoOperacoesPiloto({
       nivelSimulado,
     ], simularSessao, SAIDA_LEGADA),
     operacaoPiloto("testar_voz_retorno_piloto", ["retorno", "testar-voz"],
-      "Captura uma frase por USB e testa o ajuste em mesa simulada.", [
-        ...capturaVoz, nivelSimulado, prazoVoz, ...consentimentosVoz,
+      "Captura uma frase da entrada de áudio e testa o ajuste em mesa simulada.", [
+        ...capturaVozDoVinculo, nivelSimulado, prazoVoz, ...consentimentosVoz,
         parametro("cadastro", "booleano", "true para a frase pedir um cadastro em vez de um ajuste. O cadastro é gravado de verdade; só a mesa é simulada.", opcional),
       ], testarVoz),
     {

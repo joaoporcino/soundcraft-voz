@@ -5,3 +5,4 @@ export { executarCadastroVoz } from "./executar-cadastro-voz.js";
 export { executarPlanoDoLaco, interpretarPedidoNoLaco } from "./executar-pedido-pelo-laco.js";
 export { consultarEntradasComputador } from "./consultar-entradas-computador.js";
 export { listarEntradasComputador } from "./listar-entradas-computador.js";
+export { resolverEntradaDaPessoa } from "./resolver-entrada-da-pessoa.js";

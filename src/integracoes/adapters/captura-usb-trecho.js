@@ -13,7 +13,12 @@ const motivosCaptura = new Set([
 ]);
 const falha = (motivo) => ({ estado: "falha", motivo });
 
-async function capturar({ pythonCaptura, dispositivo, api, canal, taxa, duracao }, avisarInicio, sinal, executarProcesso) {
+/** Índice do identificador `indice|api|nome` da descoberta, válido só com a mesma habilitação de ASIO. */
+export const indiceDaDescoberta = (identificador) => /^(\d+)\|/.exec(identificador)?.[1];
+
+async function capturar(
+  { pythonCaptura, dispositivo, api, canal, taxa, duracao, habilitarAsio }, avisarInicio, sinal, executarProcesso,
+) {
   const args = [
     capturador, "--wav-para-transcricao", "--dispositivo", dispositivo, "--api", api,
     "--canal", String(canal), "--amostragem", String(taxa), "--duracao-ms", String(duracao),
@@ -22,7 +27,7 @@ async function capturar({ pythonCaptura, dispositivo, api, canal, taxa, duracao 
     const execucao = executarProcesso(pythonCaptura, args, {
       encoding: "utf8", shell: false, windowsHide: true, signal: sinal, timeout: duracao + 15_000,
       maxBuffer: Math.ceil(LIMITE_AUDIO_PARAKEET / 3) * 4 + 16_384,
-      env: { ...process.env, ...(api.toUpperCase() === "ASIO" ? { SD_ENABLE_ASIO: "1" } : {}) },
+      env: { ...process.env, ...(habilitarAsio || api.toUpperCase() === "ASIO" ? { SD_ENABLE_ASIO: "1" } : {}) },
     });
     let fimDoDiagnostico = "";
     function confirmarAbertura(parte) {
