@@ -4422,7 +4422,8 @@
         "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
         "test/interfaces/cli-comissionamento-envio-e2e.test.js",
         "test/aplicacao/comissionar-envio.test.js",
-        "test/interfaces/cli-voz-piloto-e2e.test.js"
+        "test/interfaces/cli-voz-piloto-e2e.test.js",
+        "test/aplicacao/executar-ajustes-supervisionados.test.js"
       ],
       "evidencias": [
         {
@@ -4566,6 +4567,12 @@
           "data": "2026-12-23",
           "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
           "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Com sessão simulada, os ajustes seguem a ordem numa só sessão, param na primeira interrupção e encerram após falha",
+          "ref": "test/aplicacao/executar-ajustes-supervisionados.test.js"
         }
       ],
       "criterio_promocao": "Identificar firmware e fonte verificável de capacidade (PU-01). Registrar T5 e T6 autorizados com restauração observada por outra conexão e nova observação após queda (PU-19).",
@@ -4711,6 +4718,19 @@
             {
               "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
               "cenario": "comissionar-voz mantém zero conexões quando o Jev escolhe outra intenção"
+            }
+          ]
+        },
+        {
+          "id": "AJUSTES-NUMA-SO-SESSAO",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#sessão-de-ajuste-simulado",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/mesa/executar-ajustes-supervisionados.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/executar-ajustes-supervisionados.test.js",
+              "cenario": "ajustes supervisionados usam uma sessão, seguem a ordem, param na primeira interrupção e sempre encerram"
             }
           ]
         }
