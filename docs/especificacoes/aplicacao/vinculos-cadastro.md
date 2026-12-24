@@ -32,7 +32,7 @@ A [tabela do domínio](../../../src/dominio/instalacao/relacoes-cadastro.js) dec
 | `pessoa-entrada-computador` | `cadastros.vinculosEntradaComputador` | Entrada de áudio do computador; Pessoas nesta entrada | formulario; leitura |
 | `equipamento-equipamento` | `conexoesPortas` | Conexões entre portas, nos dois lados | formulario; formulario |
 
-Todo campo do cadastro que guarda ID de outro cadastro está em uma relação ou em `EXCECOES_RELACAO`, com o motivo. A verificação é um teste sobre um documento de referência que preenche esses campos; um campo novo em um registro precisa entrar também nesse documento.
+Todo campo do cadastro que guarda ID de outro cadastro está em uma relação ou em `EXCECOES_RELACAO`, com o motivo. O teste exige que cada campo lido pela validação do documento de referência esteja preenchido ou conste na lista de ausências com o motivo pelo qual não guarda um ID de outro cadastro. A lista deve corresponder exatamente às ausências observadas. Toda lista do documento tem item em pelo menos um registro. Para os IDs de outros cadastros presentes no documento, o teste confere a declaração da relação nos dois sentidos ou a exceção. Um campo que a validação não lê fica fora do alcance da verificação de ausências.
 
 ## Referência, embutida e identidade
 

@@ -20,7 +20,7 @@ function documento() {
     papeis: [{ id: "#papel", codigo: "p", nome: "Papel" }, { id: "#perfil", codigo: "f", nome: "Perfil" }],
     equipes: [{ id: "#equipe", codigo: "e", nome: "Equipe", integrantes: [{ pessoa: "#pessoa", papeis: ["#papel"] }] }],
     eventos: [{ id: "#evento", nome: "Evento", revisao: { encarnacao: 1, contador: 0 },
-      participantes: [{ id: "#participante", evento: "#evento", pessoa: "#pessoa", papeis: ["#papel"] }],
+      participantes: [{ id: "#participante", evento: "#evento", pessoa: "#pessoa", papeis: ["#papel"], retornoDigital: 1 }],
       etapas: [{ id: "#etapa", evento: "#evento", nome: "Etapa", acesso: "liberado",
         perfis: [{ papel: "#papel", perfil: "#perfil" }],
         configuracoes: [{ posicao: 1, mesa: "#mesa", tipo: "cue", show: "Culto", nome: "Abertura" }] }],
@@ -28,7 +28,10 @@ function documento() {
     pessoasInativas: ["#fora"], equipamentosInativos: ["#velho"], ultimoEvento: "#evento", ultimaEncarnacao: 1,
     ocorrencias: [{ id: "data-1", evento: "#evento", inicio: "2026-12-27T18:00", fim: "2026-12-27T20:00",
       vigenteDesde: EM, revisao: 1 }],
-    selecaoEvento: { evento: "#evento", selecionadoEm: EM, ultimoPedidoEm: EM },
+    selecaoEvento: { evento: "#evento", ocorrencia: "data-1", selecionadoEm: EM, ultimoPedidoEm: EM },
+    sessaoServico: { iniciadaEm: EM },
+    limiteInatividadeEventoSemData: { horas: 3, revisao: 1 },
+    palavraDeAviso: { texto: "mesa de som", revisao: 1 },
     etapaAtual: { evento: "#evento", etapa: "#etapa", desde: EM },
     trocasEvento: { observado: { origem: "manual", evento: "#evento", em: EM }, pendentes: [{ id: "troca-1",
       anterior: { origem: "manual", evento: "#evento" }, novo: { origem: "ocorrencia", evento: "#evento" },
@@ -36,24 +39,26 @@ function documento() {
     acl: { revisao: 1, regras: [{ papel: "#papel", permissao: "mute_envio_mesa", contexto: "#evento",
       escopo: { mesa: "#mesa", canal: "ch.0", saida: "aux.0" } }] },
     conexoesMesa: [{ mesa: "#mesa", endereco: "127.0.0.1", adapter: "fork-fixado", revisao: 1 }],
-    patchesMesa: [{ mesa: "#mesa", revisao: 1, rotas: [] }],
-    vinculosEntradaComputador: [{ pessoa: "#pessoa", dispositivo: "Interface", api: "ASIO", via: 1 }],
+    patchesMesa: [{ mesa: "#mesa", revisao: 1, rotas: [{ tipo: "entrada", destino: 1, origem: 1 }] }],
+    revisaoEntradasComputador: 1,
+    vinculosEntradaComputador: [{ pessoa: "#pessoa", dispositivo: "Interface", api: "ASIO", via: 1, canalMesa: 2 }],
   };
   return {
-    formato: "soundcraft.cadastro_instalacao.v1", estado: "levantamento",
+    formato: "soundcraft.cadastro_instalacao.v1", estado: "levantamento", revisaoVinculos: 1,
+    referencias: {}, pendencias: [{ assunto: "Palco", confirmar: "Posição do microfone" }],
     mesa: { id: "#mesa", tipo: "mesa_digital", marca: "A", modelo: "B",
-      portas: [{ id: "in-1", tipo: "entrada" }], saidasLogicas: [] },
+      portas: [{ id: "in-1", tipo: "entrada" }], saidasLogicas: [{ id: "aux-1", tipo: "auxiliar" }] },
     equipamentos: [
-      { id: "#mic", tipo: "microfone", nome: "Mic", portas: [{ id: "xlr" }] },
-      { id: "#velho", tipo: "microfone", nome: "Velho", portas: [{ id: "xlr" }] },
+      { id: "#mic", tipo: "microfone", nome: "Mic", portas: [{ id: "xlr" }], vias: [] },
+      { id: "#velho", tipo: "microfone", nome: "Velho", portas: [{ id: "xlr" }], vias: [] },
       { id: "#medusa", tipo: "medusa", nome: "Medusa", portas: [{ id: "p" }, { id: "m" }],
         vias: [{ numero: 1, pontoPalco: "p", pontoLadoMesa: "m" }] },
     ],
-    conexoesPortas: [{ extremidadeA: { equipamento: "#mic", porta: "xlr" },
+    conexoesPortas: [{ sentidoSinal: "A_para_B", extremidadeA: { equipamento: "#mic", porta: "xlr" },
       extremidadeB: { equipamento: "#medusa", porta: "p" } }],
     fontesNoMixer: [{ equipamento: "#mic", porta: "xlr", entradaFisica: 1, canaisMesaInformados: [1] }],
     retornosDeOuvido: [{ medusa: "#medusa", via: 1, saidaLogicaMesa: null, portaFisicaMesa: null }],
-    musicos: [{ id: "musico", nome: "Músico" }],
+    musicos: [{ id: "musico", nome: "Músico", papeis: ["#papel"], equipamentos: ["#mic"] }],
     escolhasRetorno: [{ musico: "musico", equipamento: "#mic", medusa: "#medusa", via: 1 }],
     cadastros,
   };
@@ -73,9 +78,48 @@ function camposDeReferencia(valor, caminho = "", achados = new Set()) {
   return achados;
 }
 
+const AUSENTES_SEM_ID = {
+  "mesa.vias": "lista de vias internas da medusa, ausente na mesa",
+  "cadastros.ocorrencias[].encerradaEm": "data e hora de encerramento",
+};
+
+function caminhoDoCampo(caminho, chave) {
+  return caminho ? `${caminho}.${chave}` : chave;
+}
+
+function observarLeituras(valor, ausentes, caminho = "") {
+  if (Array.isArray(valor)) return valor.map((item) => observarLeituras(item, ausentes, `${caminho}[]`));
+  if (valor === null || typeof valor !== "object") return valor;
+  const campos = Object.fromEntries(Object.entries(valor).map(([chave, item]) => {
+    const campo = caminhoDoCampo(caminho, chave);
+    return [chave, observarLeituras(item, ausentes, campo)];
+  }));
+  return new Proxy(campos, {
+    get(alvo, chave) {
+      const item = alvo[chave];
+      if (item === undefined && typeof chave === "string") ausentes.add(caminhoDoCampo(caminho, chave));
+      return item;
+    },
+  });
+}
+
+/** Listas do documento que não têm item em nenhum registro: os campos delas não seriam vistos. */
+function listasSemItem(valor, caminho = "", tamanhos = new Map()) {
+  if (valor === null || typeof valor !== "object") return tamanhos;
+  if (Array.isArray(valor)) tamanhos.set(caminho, (tamanhos.get(caminho) ?? 0) + valor.length);
+  for (const [chave, item] of Object.entries(valor)) {
+    listasSemItem(item, Array.isArray(valor) ? `${caminho}[]` : caminhoDoCampo(caminho, chave), tamanhos);
+  }
+  return tamanhos;
+}
+
 test("o documento de referência é válido e cobre todas as coleções do cadastro", () => {
   const dados = documento();
-  assert.equal(campoInvalidoCadastroInstalacao(dados), null);
+  const ausentes = new Set();
+  assert.equal(campoInvalidoCadastroInstalacao(observarLeituras(dados, ausentes)), null);
+  assert.deepEqual(ausentes, new Set(Object.keys(AUSENTES_SEM_ID)));
+  assert.ok(Object.values(AUSENTES_SEM_ID).every((motivo) => motivo.trim()));
+  assert.deepEqual([...listasSemItem(dados)].filter(([, tamanho]) => !tamanho).map(([caminho]) => caminho), []);
   for (const chave of Object.keys(criarCadastrosLocais())) assert.ok(chave in dados.cadastros, chave);
   for (const [chave, valor] of Object.entries(dados.cadastros)) {
     if (Array.isArray(valor)) assert.ok(valor.length, `coleção sem exemplo: ${chave}`);

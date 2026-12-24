@@ -111,7 +111,7 @@ function loteDoCadastro({ pedidoId, texto, via, contexto, acoes, geradoEm }) {
 /** Candidatos locais pelos cadastros do banco, com o evento atual no rótulo dos equipamentos. */
 export function listaDeCandidatos(banco) {
   return listarCandidatosCadastro({
-    pessoas: banco.pessoas, equipamentos: banco.equipamentos, eventos: banco.eventos,
+    pessoas: banco.pessoas, equipes: banco.equipes, equipamentos: banco.equipamentos, eventos: banco.eventos,
     mesa: () => banco.vinculosEntrada.mesa(), eventoAtual: () => idEventoAtual(banco),
     etapas: (evento) => banco.etapas.listar(evento),
   });
@@ -123,9 +123,12 @@ export function listaDeCandidatos(banco) {
  */
 function vigencia(banco, revisoesAcl, interpretadas, config) {
   let revisoes = interpretadas;
-  const vigente = () => revisoesAcl.revalidarEfeito(revisoes);
+  const vigente = (escala) => escala ? revisoesAcl.revalidar(revisoes) : revisoesAcl.revalidarEfeito(revisoes);
   return {
     vigente,
+    atualizarRevisaoDaEscala(id) {
+      if (id === idEventoAtual(banco)) revisoes = revisoesAcl.lerRevisoes();
+    },
     aplicarPerfis(evento) {
       const valia = vigente();
       semearPerfisIniciais({ banco, contexto: evento, ...alvosDosPerfisDoPiloto(config) });
@@ -135,11 +138,11 @@ function vigencia(banco, revisoesAcl, interpretadas, config) {
 }
 
 /** Portas de uma execução: vigência, concessão, consultas locais e a operação do catálogo comum. */
-function portasDeExecucao({ banco, registros, permitir, vigente, aplicarPerfis }) {
+function portasDeExecucao({ banco, registros, permitir, vigente, aplicarPerfis, atualizarRevisaoDaEscala }) {
   const registroDe = (id) => registros.find((registro) => registro.id === id);
   const permitido = (id) => permitir(registroDe(id));
   return {
-    vigente, permitido, aplicarPerfis,
+    vigente, permitido, aplicarPerfis, atualizarRevisaoDaEscala,
     motivoDaNegacao: () => permitir.recusaPelaEtapa()?.motivo ?? "negado",
     etapas: (evento) => banco.etapas.listar(evento),
     existentes: (tipo) => ({
@@ -268,7 +271,7 @@ export function criarLacoCadastroVoz({
 
       let plano;
       const motivoDaGuarda = escolha.comando && motivoDaDuvidaNoCadastro(texto, escolha.comando.acoes,
-        rotulosCitados(contexto, escolha.comando.acoes));
+        rotulosCitados(contexto, escolha.comando.acoes), contexto.projecao.candidatos["modelo.evento"]);
       if (motivoDaGuarda) return duvida(motivoDaGuarda, ciclos);
       if (escolha.comando) {
         const acoes = traduzirReferenciasCadastro(escolha.comando.acoes, contexto);

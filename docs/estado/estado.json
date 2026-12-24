@@ -13500,7 +13500,7 @@
         "PU-59",
         "PU-60"
       ],
-      "proximo_passo": "C6 e C7 implementadas em simulação. C9 onda 3 (PU-35). C10 avaliação de trechos, nomes e da guarda em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor. Pontos abertos: PU-30, PU-35, PU-37, PU-39 e PU-42.",
+      "proximo_passo": "C6 e C7 implementadas em simulação. C9 onda 3 (PU-35). C10 avaliação de trechos, nomes e da guarda em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor. Pontos abertos: PU-30, PU-35, PU-37, PU-39, PU-42 e PU-59.",
       "codigo": [
         "src/harness/candidatos-trecho.js",
         "src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js",
@@ -13849,6 +13849,51 @@
               "cenario": "voz não troca para etapa com configurações da mesa, que ela ainda não carrega"
             }
           ]
+        },
+        {
+          "id": "VOZ-ESCALA-E-VINCULOS",
+          "secao": "docs/especificacoes/harness-interpretacao.md#escala-de-evento-por-voz",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/apoio/parametros-locais-cadastro.js",
+            "src/aplicacao/casos-de-uso/voz/executar-acao-cadastro.js",
+            "src/aplicacao/casos-de-uso/voz/apoio/guarda-cadastro.js",
+            "src/composicao/voz-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C6: escala existente grava e retira pessoa e uso no evento dito ou atual"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C6: escala recusa sem escrita e só retira o canal indicado"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C6: contexto obsoleto impede a escrita da escala"
+            }
+          ]
+        },
+        {
+          "id": "VOZ-VINCULOS-PESSOA-EQUIPE",
+          "secao": "docs/especificacoes/harness-interpretacao.md#vínculos-por-voz",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/apoio/parametros-locais-cadastro.js",
+            "src/aplicacao/casos-de-uso/voz/executar-acao-cadastro.js",
+            "src/aplicacao/casos-de-uso/voz/apoio/guarda-cadastro.js",
+            "src/composicao/voz-cadastro.js",
+            "src/aplicacao/casos-de-uso/voz/listar-candidatos-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C7: vínculos de pessoa e equipe seguem a CLI sem duplicar"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C7: vínculos protegem administrador e respeitam a concessão por operação"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -13911,6 +13956,18 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
           "descricao": "Residente pela CLI com --cadastro true sobre arquivos WAV, motor e Jev falsos, JSON temporário e mesa simulada: cadastro gravado com o ator da via, recusa sem concessão, dúvida, confiança baixa e resposta inválida sem efeito, pedido de som na mesa e trecho na fila invalidado por troca de evento ou inativação; Windows"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-evento-e2e.test.js",
+          "descricao": "PU-59 em simulação pela CLI e pelo laço, com Jev falso e JSON temporário. Escala e usos no evento dito ou atual, inclusive IDs próprios, com recusa sem escrita por ACL, perfil administrador, pessoa ou uso ausente, uso ambíguo, falta de evento atual e contexto obsoleto. Cantata com 23 chamadas antes e depois, de 16 para 24 opções de operação por rodada e de 3491 para 3587 opções somadas."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+          "descricao": "Vínculos individuais em simulação pela CLI, com Jev falso e JSON temporário. As seis operações gravam e retiram os vínculos esperados. Repetição e perfil administrador são recusados sem escrita. A ACL oferece somente a operação concedida ao músico."
         }
       ],
       "limitacoes": [
@@ -13928,12 +13985,12 @@
         "O ator vem da via da configuração do piloto; o vínculo de entrada gravado não muda quem fala; a trava de escalada da PU-35 não existe e precisa existir antes de o ator vir dos vínculos",
         "A exposição em catalogo-gestao-cadastros, o parâmetro cadastro em catalogo-operacoes-piloto e cli-piloto, lerRevisoes em composicao-contexto-acl e o ID da mesa em acesso-mesa-json são rastreados nas entregas donas dos arquivos",
         "No evento padrão o cadastro por voz é registrado no contexto evento-padrao (PU-33); os ajustes de mesa e os comandos do piloto continuam sem registro sem evento",
-        "Por voz, pela CLI (retorno testar-voz --cadastro true): cadastrar, alterar e inativar pessoa e equipamento; definir e remover vínculo de entrada; criar evento com escala e usos; selecionar e encerrar evento. Um pedido é de ajuste ou de cadastro, não dos dois. Reativar, papéis, equipes, opções da pessoa, portas, etapas, ocorrências e a onda 3 não existem. A vista de pedidos no terminal (C8) é só leitura e foi provada em teste local (test/interfaces/tui-pedidos-voz.test.js)",
+        "Por voz, pela CLI (retorno testar-voz --cadastro true): cadastrar, alterar e inativar pessoa e equipamento; definir e remover vínculo de entrada; criar evento, alterar escala e usos de evento cadastrado, associar e remover papel e equipamento da pessoa, adicionar e remover integrante de equipe; selecionar e encerrar evento. Um pedido é de ajuste ou de cadastro, não dos dois. Ficam fora da voz a reativação, a edição de papéis, equipes e portas, os vínculos em lote, evento_definir_papeis, ocorrências e a onda 3. A vista de pedidos no terminal (C8) é só leitura e foi provada em teste local (test/interfaces/tui-pedidos-voz.test.js)",
         "Candidatos limitados a 254 trechos: frase longa encurta os trechos até 4 palavras, e acima de cerca de 65 palavras distintas é recusada",
-        "Participante e uso de equipamento só no evento criado pelo próprio pedido (PU-35); um papel por participante no pedido; operador de mesa não é atribuído (PU-37) e evento sem operador não é selecionado por voz; equipe do evento não existe (PU-42)",
+        "Um papel por participante no pedido (PU-59); operador de mesa não é atribuído (PU-37) e evento sem operador não é selecionado por voz; equipe do evento não existe (PU-42)",
         "O canal da medusa não é representado: o canal dito fica só no uso do equipamento, e nada impede o provedor de propor um vínculo com esse número",
         "A guarda de negação, número e verbo é uma lista local de palavras em pt-BR, não avaliada com fala real; número escrito junto a letras não conta",
-        "Plano longo: a cantata usa 23 chamadas ao provedor, sem prazo total nem custo definidos (PU-30), e a captura continua limitada pela duração máxima da configuração",
+        "Plano longo: a cantata usa 23 chamadas ao provedor com 24 opções de operação por rodada e 3587 opções somadas, sem prazo total nem custo definidos (PU-30), e a captura continua limitada pela duração máxima da configuração",
         "No residente, o cadastro depende da escolha fechada do tipo do pedido, não avaliada com o provedor real"
       ],
       "criterio_promocao": "Para ci: execução verde em Windows e Linux com os cenários de C1 a C7. Antes de uso real: avaliação de trechos e nomes em pt-BR (C10), PU-30 e autorização para a chamada ao provedor."
@@ -17178,7 +17235,7 @@
       "id": "PU-59",
       "tipo": "decisao",
       "titulo": "Alteração de eventos existentes por voz",
-      "descricao": "A voz pode alterar um evento já cadastrado ou só criar e selecionar? Hoje ela recusa selecionar qualquer evento sem operador de mesa, inclusive os já cadastrados: confirmar. Quem canta e toca recebe os dois papéis no mesmo pedido? E o músico de um evento criado por voz já recebe o alcance do próprio retorno?",
+      "descricao": "Em 24/12/2026, à pergunta \"Por voz, o operador pode mudar a escala de um evento já cadastrado?\", o usuário respondeu \"Pode mudar\". Hoje ela recusa selecionar qualquer evento sem operador de mesa, inclusive os já cadastrados: confirmar. Quem canta e toca recebe os dois papéis no mesmo pedido? E o músico de um evento criado por voz já recebe o alcance do próprio retorno?",
       "estado": "aberta"
     },
     {
