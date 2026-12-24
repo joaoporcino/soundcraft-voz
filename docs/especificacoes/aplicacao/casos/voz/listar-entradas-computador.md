@@ -33,7 +33,7 @@ Terminal local, conferido pelo catálogo.
 
 ## Resultado e falhas
 
-`lido` com `entradas`, inclusive vazia. `falha` com `motivo` (`python_nao_configurado`, `backend_indisponivel` ou o da porta) e `orientacao`.
+`lido` com `entradas`, inclusive vazia. `falha` com `motivo` (`python_nao_configurado`, `backend_indisponivel` ou o da porta) e `orientacao`. Nos dois primeiros motivos, a orientação traz em linhas próprias os `comandos` de instalação que a porta informar; sem eles, o comando genérico de instalação.
 
 ## Casos de uso usados
 
@@ -41,4 +41,4 @@ Nenhum.
 
 ## Critérios de aceite
 
-- `ENTRADA-COMPUTADOR-DESCOBERTA`: lista sem índice, marca repetidos e orienta quando o backend não responde.
+- `ENTRADA-COMPUTADOR-DESCOBERTA`: lista sem índice, marca repetidos e orienta quando o backend não responde, com o comando de instalação pronto para copiar.
