@@ -7,7 +7,7 @@ const PERSISTIDOS = new Set(["pessoa_cadastrada", "pessoa_atualizada", "pessoa_i
   "integrante_removido", "equipe_excluida", "evento_criado", "participante_adicionado", "participante_removido",
   "equipamento_adicionado", "equipamento_removido", "evento_selecionado", "etapa_trocada", "evento_excluido", "evento_atualizado",
   "papel_cadastrado", "papel_atualizado", "papel_excluido", "papel_associado", "papel_removido",
-  "vinculo_salvo", "vinculo_removido",
+  "vinculo_salvo", "vinculo_removido", "portas_conectadas", "portas_desconectadas",
   "ocorrencia_criada", "ocorrencia_alterada", "ocorrencia_removida", "evento_encerrado", "limite_salvo", "palavra_salva",
   // Etapas, ACL e vínculo: repetir o que já vale responde `inalterada` ou `inalterado`.
   "alterada", "inalterada", "inalterado"]);
@@ -30,6 +30,19 @@ const RECUSAS_VINCULO = {
   alteracao_invalida: () => "informe a entrada (1 a 20), o canal (1 a 24) ou os dois.",
   fonte_ambigua: () => "há mais de um registro sem porta para este equipamento; o vínculo não foi escolhido.",
   vinculo_em_uso: () => "vínculo em uso. O equipamento está numa escolha de retorno e este é o último registro dele.",
+};
+
+/** Recusas da conexão entre portas; nenhuma grava. */
+const nomeDaPorta = ({ equipamento, porta }) => `${limpar(equipamento)}, porta ${limpar(porta)}`;
+const RECUSAS_CONEXAO = {
+  porta_ja_conectada: (resposta) =>
+    `porta já conectada: ${nomeDaPorta(resposta)} está ligada a ${nomeDaPorta(resposta.conectadaA)}. Desconecte antes.`,
+  conexao_ja_existe: () => "estas duas portas já estão conectadas entre si.",
+  extremidades_iguais: () => "a porta não pode ser conectada a ela mesma.",
+  equipamento_inativo: ({ equipamento }) => `equipamento inativo: ${limpar(equipamento)}.`,
+  equipamento_inexistente: ({ equipamento }) => `equipamento não encontrado: ${limpar(equipamento)}.`,
+  porta_inexistente: (resposta) => `porta não encontrada: ${nomeDaPorta(resposta)}.`,
+  conexao_inexistente: () => "esta conexão não existe mais. Recarregue.",
 };
 
 /** Recusas do calendário e do limite, explicadas ao operador; nenhuma grava. */
@@ -88,6 +101,9 @@ export function classificar(resposta, { mutacao = false } = {}) {
   }
   if (estado === "recusado" && Object.hasOwn(RECUSAS_VINCULO, motivo)) {
     return { tipo: "recusado", mensagem: `Recusado: ${RECUSAS_VINCULO[motivo](resposta)}` };
+  }
+  if (estado === "recusado" && Object.hasOwn(RECUSAS_CONEXAO, motivo)) {
+    return { tipo: "recusado", mensagem: `Recusado: ${RECUSAS_CONEXAO[motivo](resposta)}` };
   }
   if (estado === "recusado" && Object.hasOwn(RECUSAS_CALENDARIO, motivo)) {
     return { tipo: "recusado", mensagem: `Recusado: ${RECUSAS_CALENDARIO[motivo]}` };

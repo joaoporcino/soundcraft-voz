@@ -1,5 +1,6 @@
 import { criarPessoa } from "../pessoas/pessoa.js";
 import { cadastrosLocaisInvalidos } from "./cadastros-locais.js";
+import { SENTIDOS_SINAL } from "./conexao-portas.js";
 import { canalMesaValido, entradaFisicaValida } from "./vinculo-entrada.js";
 
 const objeto = (valor) => valor !== null && typeof valor === "object" && !Array.isArray(valor);
@@ -59,7 +60,7 @@ function conexaoInvalida(conexoes, equipamentos) {
     if (pares.has(par)) return `conexoesPortas[${i}]`;
     pares.add(par);
     if (conexao.sentidoSinal !== undefined
-      && !["A_para_B", "B_para_A", "bidirecional", "desconhecido"].includes(conexao.sentidoSinal)) {
+      && !SENTIDOS_SINAL.includes(conexao.sentidoSinal)) {
       return `conexoesPortas[${i}].sentidoSinal`;
     }
   }

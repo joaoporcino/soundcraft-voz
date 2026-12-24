@@ -10323,7 +10323,8 @@
         "docs/especificacoes/dominio/eventos/evento.md",
         "docs/especificacoes/dominio/equipamentos/equipamento.md",
         "docs/especificacoes/dominio/analise/registro-operacional.md",
-        "docs/especificacoes/aplicacao/casos-uso-equipamentos.md"
+        "docs/especificacoes/aplicacao/casos-uso-equipamentos.md",
+        "docs/especificacoes/dominio/instalacao/conexao-portas.md"
       ],
       "codigo": [
         "src/aplicacao/operacoes/catalogo-gestao-cadastros.js",
@@ -10344,7 +10345,8 @@
         "test/interfaces/cli-etapas-evento-e2e.test.js",
         "test/interfaces/cli-observacao-patch-e2e.test.js",
         "test/integracoes/banco-local-json-descritivos.test.js",
-        "test/integracoes/registro-troca-evento.test.js"
+        "test/integracoes/registro-troca-evento.test.js",
+        "test/interfaces/cli-conexao-portas-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -10612,6 +10614,24 @@
             {
               "arquivo": "test/integracoes/registro-troca-evento.test.js",
               "cenario": "CAL-10: troca durante ocorrência, fim da seleção com ela e exclusão do evento atual"
+            }
+          ]
+        },
+        {
+          "id": "CONEXAO-PORTAS-NO-CATALOGO",
+          "secao": "docs/especificacoes/dominio/instalacao/conexao-portas.md#operações",
+          "codigo": [
+            "src/aplicacao/operacoes/catalogo-gestao-cadastros.js",
+            "src/integracoes/banco-local-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-conexao-portas-e2e.test.js",
+              "cenario": "CLI conecta, consulta em novo processo e desconecta, mantendo a extremidade inativa na consulta"
+            },
+            {
+              "arquivo": "test/interfaces/cli-conexao-portas-e2e.test.js",
+              "cenario": "CLI recusa porta ocupada, par repetido, porta, equipamento e sentido inválidos sem alterar o arquivo"
             }
           ]
         }
@@ -10949,7 +10969,8 @@
         "test/interfaces/tui-audio-voz.test.js",
         "test/interfaces/cli-entrada-computador-e2e.test.js",
         "test/interfaces/tui-mesa.test.js",
-        "test/interfaces/tui-pedidos-voz.test.js"
+        "test/interfaces/tui-pedidos-voz.test.js",
+        "test/interfaces/tui-conexao-portas.test.js"
       ],
       "rastreabilidade": [
         {
@@ -11736,6 +11757,30 @@
             {
               "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
               "cenario": "histórico grande mostra os mais recentes e diz quantos ficaram de fora; linha vencida não aparece"
+            }
+          ]
+        },
+        {
+          "id": "TUI-CONEXOES-ENTRE-PORTAS",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#tui-03-equipamentos-e-conexões",
+          "codigo": [
+            "src/interfaces/tui/equipamentos.js",
+            "src/interfaces/tui/componentes.js",
+            "src/interfaces/tui/desfechos.js",
+            "src/interfaces/tui/navegacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-conexao-portas.test.js",
+              "cenario": "conexões entre portas: escolhe destino por lista, conecta, mostra e desconecta"
+            },
+            {
+              "arquivo": "test/interfaces/tui-conexao-portas.test.js",
+              "cenario": "conexões entre portas: porta ocupada é explicada com a outra extremidade e não altera o arquivo"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "a fronteira usa o catálogo comum: a projeção é fechada e o efeito é visto pela CLI"
             }
           ]
         }
@@ -12724,6 +12769,119 @@
         "V2 altera src/interfaces/tui/equipamentos.js, componentes.js, desfechos.js e navegacao.js e test/interfaces/tui.test.js, que seguem registrados em INTERFACE-TUI (rastreabilidade TUI-ENTRADA-NA-MESA)"
       ],
       "criterio_promocao": "Conferir a vista Entrada na mesa em terminal real, fora da simulação; a voz e o canal da medusa ficam fora deste nível"
+    },
+    {
+      "id": "INSTALACAO-CONEXAO-PORTAS",
+      "titulo": "Conexão entre portas de equipamentos na CLI e no terminal",
+      "area": "instalacao",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "depende_de": [
+        "CADASTRO-INSTALACAO-JSON",
+        "GESTAO-CADASTROS-CLI",
+        "INTERFACE-TUI"
+      ],
+      "spec": [
+        "docs/especificacoes/dominio/instalacao/conexao-portas.md",
+        "docs/especificacoes/aplicacao/casos/equipamentos/conectar-portas.md",
+        "docs/especificacoes/aplicacao/casos/equipamentos/consultar-conexoes-portas.md",
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/interfaces/tui/especificacao.md"
+      ],
+      "justificativa_fora_marco": "Pedido explícito do usuário em 24/12/2026: faltavam os casos de uso para vincular equipamentos uns aos outros.",
+      "proximo_passo": "Conferir a vista de conexões em terminal real e rodar o CI em Windows e Linux. A voz fica para depois.",
+      "codigo": [
+        "src/dominio/instalacao/conexao-portas.js",
+        "src/aplicacao/casos-de-uso/equipamentos/conectar-portas.js",
+        "src/aplicacao/casos-de-uso/equipamentos/consultar-conexoes-portas.js",
+        "src/integracoes/conexoes-portas-json.js"
+      ],
+      "testes": [
+        "test/aplicacao/casos-de-uso/conexao-portas.test.js",
+        "test/interfaces/cli-conexao-portas-e2e.test.js",
+        "test/interfaces/tui-conexao-portas.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "CONEXAO-PORTAS-REGRAS",
+          "secao": "docs/especificacoes/dominio/instalacao/conexao-portas.md#regras-de-registro",
+          "codigo": [
+            "src/dominio/instalacao/conexao-portas.js",
+            "src/aplicacao/casos-de-uso/equipamentos/conectar-portas.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/conexao-portas.test.js",
+              "cenario": "conectar grava o par com sentido desconhecido quando omitido e conserva o sentido informado"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/conexao-portas.test.js",
+              "cenario": "conectar recusa porta ocupada, par repetido, extremidades iguais, inexistentes e inativas sem gravar"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/conexao-portas.test.js",
+              "cenario": "levantamento com porta repetida é lido e a porta continua ocupada"
+            }
+          ]
+        },
+        {
+          "id": "CONEXAO-PORTAS-DESCONECTAR",
+          "secao": "docs/especificacoes/aplicacao/casos/equipamentos/conectar-portas.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/equipamentos/conectar-portas.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/conexao-portas.test.js",
+              "cenario": "desconectar aceita o par em qualquer ordem, mesmo com equipamento inativo, e recusa o par ausente"
+            }
+          ]
+        },
+        {
+          "id": "CONEXAO-PORTAS-CONSULTA",
+          "secao": "docs/especificacoes/aplicacao/casos/equipamentos/consultar-conexoes-portas.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/equipamentos/consultar-conexoes-portas.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/conexao-portas.test.js",
+              "cenario": "consultar mostra as duas extremidades com nomes, sentido e inatividade, e não acha equipamento desconhecido"
+            }
+          ]
+        },
+        {
+          "id": "CONEXAO-PORTAS-CLI",
+          "secao": "docs/especificacoes/dominio/instalacao/conexao-portas.md#operações",
+          "codigo": [
+            "src/integracoes/conexoes-portas-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-conexao-portas-e2e.test.js",
+              "cenario": "CLI conecta, consulta em novo processo e desconecta, mantendo a extremidade inativa na consulta"
+            },
+            {
+              "arquivo": "test/interfaces/cli-conexao-portas-e2e.test.js",
+              "cenario": "CLI recusa porta ocupada, par repetido, porta, equipamento e sentido inválidos sem alterar o arquivo"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "Casos de uso com porta em memória, CLI em processos separados sobre JSON temporário (recusas sem alterar o arquivo) e terminal em ink-testing-library; Windows, Node 24",
+          "ref": "test/interfaces/cli-conexao-portas-e2e.test.js"
+        }
+      ],
+      "limitacoes": [
+        "Somente no documento JSON; o adapter SQLite não grava conexões, como o vínculo com a entrada",
+        "Derivação em Y não é representada pelas operações: uma porta ocupada é recusada",
+        "Sem voz, sem conferência em terminal real e sem comprovação física"
+      ],
+      "criterio_promocao": "CI verde em Windows e Linux e conferência da vista em terminal real"
     },
     {
       "id": "VOZ-EVENTO-PADRAO",

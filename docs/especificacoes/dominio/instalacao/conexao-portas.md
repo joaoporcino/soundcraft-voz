@@ -1,19 +1,20 @@
 ---
 nome: "Conexão externa entre portas"
-resumo: "Contrato proposto de conexão externa entre portas."
+resumo: "Contrato do registro de conexões entre portas de equipamentos: conectar, desconectar e consultar."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
-links_referencia: ["../equipamentos/equipamento.md", "via-interna.md"]
+ultima_alteracao: "2026-12-24"
+links_referencia: ["../equipamentos/equipamento.md", "via-interna.md", "vinculo-entrada.md"]
 ---
 ## Situação atual
 
-- Estado: Modelo proposto; classe e persistência não implementadas.
-- Integração: Relacionado aos contratos indicados; não comprova mudança no sistema existente.
-- Validação: Conferência documental das decisões do usuário e fontes referenciadas; sem teste físico, driver ou verificação funcional.
+- Entregas: INSTALACAO-CONEXAO-PORTAS, GESTAO-CADASTROS-CLI
+- Estado: conectar, desconectar e consultar implementados no documento JSON da instalação, na CLI e no terminal. A avaliação do sentido do sinal continua proposta.
+- Integração: registro local; não comanda a mesa nem comprova cabo ou sinal.
+- Validação: testes locais com porta em memória, CLI com JSON temporário e terminal em quadros simulados; sem teste físico.
 
 # Conexão externa entre portas
 
-Relação proposta entre duas portas pertencentes a equipamentos; não cria uma porta independente de seu equipamento.
+Relação entre duas portas pertencentes a equipamentos; não cria uma porta independente de seu equipamento. É gravada em `conexoesPortas` do [cadastro da instalação](../../aplicacao/cadastro-instalacao.md).
 
 ## Contrato estruturado
 
@@ -21,47 +22,47 @@ Relação proposta entre duas portas pertencentes a equipamentos; não cria uma 
 {
   "formato": "soundcraft.entidade.v1",
   "id": "modelo.conexao_portas",
-  "estado": "proposto",
+  "estado": "implementado_json",
   "fonte": "docs/especificacoes/dominio/instalacao/conexao-portas.md",
   "campos": [
     {
       "nome": "extremidadeA",
       "tipo": "objeto de referencia a porta embutida",
-      "restricoes": "equipamento e porta identificados localmente; formato e obrigatoriedade pendentes; Classificação: vínculo de instalação configurado explicitamente; fonte: associação cadastrada de equipamentos/portas; preservar entre sessões; decisão proposta: reter vínculo entre sessões; identidade, mecanismo/esquema e regra de exclusão pendentes.",
+      "restricoes": "obrigatorio",
       "campos": [
         {
           "nome": "equipamento",
           "tipo": "referencia a modelo.equipamento",
-          "restricoes": "proprietario da porta; formato pendente; Classificação: vínculo de instalação configurado explicitamente; fonte: associação cadastrada de equipamentos/portas; preservar entre sessões; decisão proposta: reter vínculo entre sessões; identidade, mecanismo/esquema e regra de exclusão pendentes."
+          "restricoes": "equipamento cadastrado, inclusive a mesa; ativo para conectar"
         },
         {
           "nome": "porta",
           "tipo": "identificador local",
-          "restricoes": "identifica porta pertencente ao equipamento; formato e unicidade pendentes; Classificação: vínculo de instalação configurado explicitamente; fonte: associação cadastrada de equipamentos/portas; preservar entre sessões; decisão proposta: reter vínculo entre sessões; identidade, mecanismo/esquema e regra de exclusão pendentes."
+          "restricoes": "porta embutida do equipamento"
         }
       ]
     },
     {
       "nome": "extremidadeB",
       "tipo": "objeto de referencia a porta embutida",
-      "restricoes": "equipamento e porta identificados localmente; formato e obrigatoriedade pendentes; Classificação: vínculo de instalação configurado explicitamente; fonte: associação cadastrada de equipamentos/portas; preservar entre sessões; decisão proposta: reter vínculo entre sessões; identidade, mecanismo/esquema e regra de exclusão pendentes.",
+      "restricoes": "obrigatorio; diferente de extremidadeA",
       "campos": [
         {
           "nome": "equipamento",
           "tipo": "referencia a modelo.equipamento",
-          "restricoes": "proprietario da porta; formato pendente; Classificação: vínculo de instalação configurado explicitamente; fonte: associação cadastrada de equipamentos/portas; preservar entre sessões; decisão proposta: reter vínculo entre sessões; identidade, mecanismo/esquema e regra de exclusão pendentes."
+          "restricoes": "equipamento cadastrado, inclusive a mesa; ativo para conectar"
         },
         {
           "nome": "porta",
           "tipo": "identificador local",
-          "restricoes": "identifica porta pertencente ao equipamento; formato e unicidade pendentes; Classificação: vínculo de instalação configurado explicitamente; fonte: associação cadastrada de equipamentos/portas; preservar entre sessões; decisão proposta: reter vínculo entre sessões; identidade, mecanismo/esquema e regra de exclusão pendentes."
+          "restricoes": "porta embutida do equipamento"
         }
       ]
     },
     {
       "nome": "sentidoSinal",
-      "tipo": "valor de sentido a definir",
-      "restricoes": "sentido efetivo permitido ou desconhecido; representacao e regras pendentes; Classificação: sentido permitido/desconhecido ainda não definido; fonte: regra/evidência específica do equipamento; não presumir valor; validade e atualização pendentes."
+      "tipo": "A_para_B, B_para_A, bidirecional ou desconhecido",
+      "restricoes": "desconhecido quando omitido; nunca deduzido"
     }
   ],
   "referencias_entidades": [
@@ -69,21 +70,35 @@ Relação proposta entre duas portas pertencentes a equipamentos; não cria uma 
   ],
   "operacoes": [
     {
-      "nome": "consultarOutraExtremidade",
-      "estado": "proposto_incompleto",
-      "entrada": "referência de uma extremidade",
-      "saida": "outra extremidade ou ausência",
-      "regras": "Consulta a topologia nos dois sentidos; isso não comprova fluxo de sinal bidirecional."
+      "nome": "conectar",
+      "estado": "implementado",
+      "entrada": "duas extremidades e sentido opcional",
+      "saida": "portas_conectadas ou recusado",
+      "regras": "Portas de equipamentos ativos; porta ocupada e par repetido sao recusados."
+    },
+    {
+      "nome": "desconectar",
+      "estado": "implementado",
+      "entrada": "duas extremidades em qualquer ordem",
+      "saida": "portas_desconectadas ou recusado",
+      "regras": "Remove somente o registro do par."
+    },
+    {
+      "nome": "consultar",
+      "estado": "implementado",
+      "entrada": "equipamento opcional",
+      "saida": "conexoes com nomes e atividade das extremidades",
+      "regras": "Consulta nos dois sentidos; nao comprova sinal."
     },
     {
       "nome": "avaliarSentidoSinal",
       "estado": "proposto_incompleto",
       "entrada": "extremidades de origem e destino; sentido registrado",
-      "saida": "permitido, não permitido ou desconhecido",
-      "regras": "Considerar somente o sentido registrado para a relação e as extremidades informadas; ausência de sentido resulta em desconhecido. Formato, regras de compatibilidade e verificação física pendentes."
+      "saida": "permitido, nao permitido ou desconhecido",
+      "regras": "Nao implementado."
     }
   ],
-  "limitacoes": "Modelo proposto; compatibilidade, identificacao de portas, ocupacao, direcao e verificacao fisica pendentes. Metodos propostos incompletos: tipos executaveis, erros e exposicao pendentes; nao implementados."
+  "limitacoes": "Somente no documento JSON da instalacao; derivacao em Y, compatibilidade de sinal e verificacao fisica nao representadas."
 }
 ```
 
@@ -91,22 +106,34 @@ Relação proposta entre duas portas pertencentes a equipamentos; não cria uma 
 
 | Campo | Tipo | Regra |
 | --- | --- | --- |
-| `extremidadeA` | objeto de referencia a porta embutida | equipamento e porta identificados localmente; formato e obrigatoriedade pendentes |
-| `extremidadeB` | objeto de referencia a porta embutida | equipamento e porta identificados localmente; formato e obrigatoriedade pendentes |
-| `sentidoSinal` | valor de sentido a definir | sentido efetivo permitido ou desconhecido; representacao e regras pendentes |
+| `extremidadeA` | `{equipamento, porta}` | equipamento cadastrado, inclusive a mesa, e porta dele |
+| `extremidadeB` | `{equipamento, porta}` | o mesmo; diferente de `extremidadeA` |
+| `sentidoSinal` | `A_para_B`, `B_para_A`, `bidirecional` ou `desconhecido` | vale `desconhecido` quando omitido; nunca é deduzido |
 
-## Regras e pendências
+## Regras de registro
 
-Cada extremidade identifica o equipamento e a porta nele embutida. Consulta topológica pode partir de qualquer ponta; isso não comprova sinal bidirecional nem compatibilidade. Múltiplas ligações são possíveis no modelo somente onde a porta e a instalação permitirem; compartilhamento e ocupação devem ser definidos. Ligação cadastrada não comprova conexão física.
+- As duas portas existem e pertencem a equipamentos ativos.
+- As extremidades são diferentes. O par não se repete, em nenhuma ordem.
+- Uma porta já conectada é recusada com `porta_ja_conectada`, informando a outra extremidade: a pessoa desconecta antes. É a opção mais restritiva.
+- Um levantamento que já tenha uma porta em mais de uma conexão continua válido na leitura; nessa porta nada novo é conectado até que ela fique livre.
+- Inativar um equipamento não apaga as conexões dele: a consulta mostra a extremidade como inativa, e desconectar continua permitido.
+- Conectar portas é registro da instalação: não muda a mesa nem comprova conexão física, compatibilidade ou sinal.
 
-As extremidades A e B são descritores embutidos de equipamento e porta, sem ciclo de vida ou método próprio definido nesta revisão. As operações de comparação, percurso e avaliação do sentido pertencem à conexão; resolução da referência e verificação física exigem outras dependências e ainda não estão especificadas.
+## Operações
 
-Tipos são conceituais: identidade, obrigatoriedade, nulidade, operações, mecanismo/esquema de persistência e transações não estão prontos para implementação. Ausência de informação não comprova estado, permissão ou ligação.
+| Operação | Catálogo e CLI | Resultado |
+| --- | --- | --- |
+| Consultar | `conexao_portas_consultar`; `instalacao portas consultar [--equipamento ID]` | `lido` com `conexoes`; equipamento desconhecido responde `nao_encontrado` |
+| Conectar | `conexao_portas_conectar`; `instalacao portas conectar --equipamento-a ID --porta-a CODIGO --equipamento-b ID --porta-b CODIGO [--sentido VALOR]` | `portas_conectadas` |
+| Desconectar | `conexao_portas_desconectar`; `instalacao portas desconectar --equipamento-a ID --porta-a CODIGO --equipamento-b ID --porta-b CODIGO` | `portas_desconectadas` |
 
-## Ciclo de vida comum
+Recusas, sem gravação: `equipamento_inexistente`, `equipamento_inativo`, `porta_inexistente`, `sentido_invalido`, `extremidades_iguais`, `conexao_ja_existe`, `porta_ja_conectada` (com `equipamento`, `porta` e `conectadaA`), `conexao_inexistente` e as falhas do arquivo (`repositorio_ocupado`, `falha_gravacao`, `cadastro_invalido`).
 
-Decisão proposta: reter vínculos de instalação explicitamente configurados entre sessões; mecanismo e esquema de persistência não estão implementados. Alterações em equipamento ou porta exigem revalidar referências; estado físico atual e direção efetiva não são inferidos nem atribuídos por padrão.
+A escrita é única e sob a trava do documento, com validação antes e depois, como nas [edições pontuais do levantamento](../../aplicacao/cadastro-instalacao.md#edições-pontuais-pelo-operador). Não há revisão própria das conexões: conectar confere a ocupação no momento da escrita, e desconectar identifica o par exato.
 
-## Métodos de domínio propostos
+## Limites
 
-Os métodos no contrato estruturado descrevem responsabilidades independentes de CRUD. São propostas incompletas: tipos executáveis, erros, valores desconhecidos e validação permanecem pendentes. Não executam persistência, autorização, captura nem comandos externos; casos de uso coordenam esses efeitos. Nenhuma operação foi implementada ou liberada por este registro.
+- Derivação em Y, em que uma porta liga a mais de uma, não é representada pelas operações.
+- O adapter SQLite não grava conexões, como já acontece com o [vínculo com a entrada](vinculo-entrada.md).
+- Somente o terminal local edita. Não há operação por voz.
+- Compatibilidade entre portas, percurso do sinal e verificação física não estão especificados. As [vias internas](via-interna.md) são outra relação.
