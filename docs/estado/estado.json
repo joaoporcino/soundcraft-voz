@@ -3998,7 +3998,8 @@
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/interfaces/indice.md",
         "docs/especificacoes/interfaces/cli/especificacao.md",
-        "docs/especificacoes/harness-interpretacao.md"
+        "docs/especificacoes/harness-interpretacao.md",
+        "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md"
       ],
       "limitacoes": [
         "Em observar, código zero confirma encerramento; o JSON informa se cada campo foi observado",
@@ -4043,7 +4044,8 @@
         "test/interfaces/tui-executavel-e2e.test.js",
         "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
         "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
-        "test/scripts/fronteiras-arquitetura.test.js"
+        "test/scripts/fronteiras-arquitetura.test.js",
+        "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -4205,6 +4207,12 @@
           "data": "2026-12-23",
           "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
           "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+          "descricao": "retorno comissionar-voz com o vínculo salvo, vínculo ausente, dispositivo ambíguo e opções explícitas, com descoberta, captura, motor, Jev e mesa simulados; nenhum dispositivo ou mesa física; Windows"
         }
       ],
       "criterio_promocao": "Confirmar no CI os testes dos prazos separados. Confirmar leitura, recuperação e encerramento da composição atual na mesa, além de T5/T6/T10 autorizados (PU-01, PU-19).",
@@ -4553,6 +4561,28 @@
             {
               "arquivo": "test/scripts/fronteiras-arquitetura.test.js",
               "cenario": "lint trata src/composicao como composição que só a interface importa"
+            }
+          ]
+        },
+        {
+          "id": "ENTRADA-COMPUTADOR-COMISSIONAMENTO",
+          "secao": "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md#critérios-de-aceite",
+          "codigo": [
+            "src/interfaces/cli-piloto.js",
+            "src/aplicacao/catalogo-operacoes-piloto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-COMISSIONAMENTO: sem dispositivo e API usa o vínculo e comprova o ajuste"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-COMISSIONAMENTO: vínculo ausente ou dispositivo ambíguo não captura nem conecta"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-COMISSIONAMENTO: com dispositivo e API o vínculo não é lido"
             }
           ]
         }
@@ -14114,28 +14144,6 @@
             {
               "arquivo": "test/interfaces/cli-voz-cadastro-e2e.test.js",
               "cenario": "ENTRADA-COMPUTADOR-VOZ: no cadastro por voz o ator é a pessoa do vínculo, não o operador do terminal"
-            }
-          ]
-        },
-        {
-          "id": "ENTRADA-COMPUTADOR-COMISSIONAMENTO",
-          "secao": "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md#critérios-de-aceite",
-          "codigo": [
-            "src/interfaces/cli-piloto.js",
-            "src/aplicacao/catalogo-operacoes-piloto.js"
-          ],
-          "testes": [
-            {
-              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
-              "cenario": "ENTRADA-COMPUTADOR-COMISSIONAMENTO: sem dispositivo e API usa o vínculo e comprova o ajuste"
-            },
-            {
-              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
-              "cenario": "ENTRADA-COMPUTADOR-COMISSIONAMENTO: vínculo ausente ou dispositivo ambíguo não captura nem conecta"
-            },
-            {
-              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
-              "cenario": "ENTRADA-COMPUTADOR-COMISSIONAMENTO: com dispositivo e API o vínculo não é lido"
             }
           ]
         }

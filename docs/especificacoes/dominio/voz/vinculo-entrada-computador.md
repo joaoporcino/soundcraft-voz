@@ -7,7 +7,7 @@ links_referencia: ["entrada-audio.md", "canal-captura.md", "origem-voz.md", "ori
 ---
 ## Situação atual
 
-- Entregas: VOZ-VINCULO-ENTRADA-COMPUTADOR, INTERFACE-TUI
+- Entregas: VOZ-VINCULO-ENTRADA-COMPUTADOR, INTERFACE-TUI, INTERFACE-CLI, PILOTO-VOZ-CLI
 - Estado: domínio, persistência JSON, CLI, uso por `retorno testar-voz` e [tela da TUI](../../interfaces/tui/especificacao.md#tui-07-áudio-e-voz), com descoberta e captura simuladas.
 
 # Vínculo de pessoa com a entrada de áudio do computador
