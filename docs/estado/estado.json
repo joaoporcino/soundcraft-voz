@@ -16615,6 +16615,18 @@
             {
               "arquivo": "test/interfaces/tui-instalacao.test.js",
               "cenario": "a ficha da instalação consulta os quatro valores e abre as edições correspondentes"
+            },
+            {
+              "arquivo": "test/interfaces/cli-servico-voz.test.js",
+              "cenario": "a ACL recusa as três operações da instalação e o cadastro reabre com uma concessão antiga"
+            },
+            {
+              "arquivo": "test/interfaces/tui-instalacao.test.js",
+              "cenario": "a ficha distingue mesas homônimas e grava a conexão da segunda pelo ID"
+            },
+            {
+              "arquivo": "test/interfaces/tui-instalacao.test.js",
+              "cenario": "a ficha permite editar só o modelo com confiança mínima de 1e-7 salva pela CLI"
             }
           ]
         }

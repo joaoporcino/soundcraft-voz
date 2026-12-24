@@ -86,6 +86,10 @@ function recusa(erro) {
  * operações expostas a ela, a composição entrega em `permitirCadastro` a concessão já conferida da pessoa.
  * O resultado `nao_encontrado` e as recusas do domínio concluem com 1; sucesso conclui com 0.
  */
+function autorizarGestao({ operacao }, contexto) {
+  return ehTerminalLocal(contexto?.terminal) || contexto?.permitirCadastro?.(operacao) === true;
+}
+
 function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
   const estados = [].concat(estadoSucesso);
   return {
@@ -93,8 +97,7 @@ function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
     descricao,
     parametros,
     exposicao: { cli: { caminho } },
-    autorizar: (_solicitacao, contexto) => ehTerminalLocal(contexto?.terminal)
-      || contexto?.permitirCadastro?.(id) === true,
+    autorizar: autorizarGestao,
     async executar(valores, contexto) {
       const banco = contexto.cadastros;
       if (!banco) {
@@ -149,6 +152,13 @@ export const criarConsultaTopologiaInstalacao = ({ modoLocal }) => ({
 });
 
 /** Casos de uso de gestão de papéis, pessoas, equipes, equipamentos e eventos expostos na CLI. */
+function listarEquipamentos(banco, incluirInativos = false) {
+  // O mesmo rótulo de identidade das fichas, comparado entre todos, inclusive os inativos.
+  const retrato = banco.relacoesCadastro.ler();
+  return banco.equipamentos.listarEquipamentos({ incluirInativos })
+    .map((item) => ({ ...item, rotulo: linkDoCadastro(retrato, 'equipamento', item.id).rotulo }));
+}
+
 export function criarCatalogoGestaoCadastros() {
   const mesa = parametro('mesa', 'texto', 'Identificador da mesa cadastrada.');
   const papel = parametro('papel', 'texto', 'Identificador do papel alvo.');
@@ -344,12 +354,7 @@ export function criarCatalogoGestaoCadastros() {
       }))),
     naTui(operacao('equipamento_listar', ['equipamento', 'listar'], 'Lista os equipamentos ativos; com --inativos inclui os inativos.',
       [opcional(parametro('inativos', 'booleano', 'true para incluir os equipamentos inativos.'))],
-      'lido', (b, v) => {
-        // O mesmo rótulo de identidade das fichas, comparado entre todos, inclusive os inativos.
-        const retrato = b.relacoesCadastro.ler();
-        return { equipamentos: b.equipamentos.listarEquipamentos({ incluirInativos: v.inativos === true })
-          .map((item) => ({ ...item, rotulo: linkDoCadastro(retrato, 'equipamento', item.id).rotulo })) };
-      })),
+      'lido', (b, v) => ({ equipamentos: listarEquipamentos(b, v.inativos === true) }))),
     naVoz(naTui(operacao('equipamento_inativar', ['equipamento', 'inativar'], 'Inativa o equipamento: deixa de ser oferecido em novos eventos e associações; eventos existentes não mudam.',
       [ID('Identificador do equipamento.')],
       'equipamento_inativado', (b, v) => b.equipamentos.inativarEquipamento(v.id))),
@@ -471,7 +476,7 @@ export function criarCatalogoGestaoCadastros() {
       [ID('Identificador do evento.')],
       'evento_excluido', (b, v) => (b.eventos.excluirEvento(v.id) ? { id: v.id } : undefined))),
   ];
-  const permissoes = permissoesDaAcl(registros);
+  const permissoes = permissoesDaAcl(registros.filter(({ autorizar }) => autorizar === autorizarGestao));
   const alvoAcl = [
     papel, parametro('permissao', 'enum', 'Permissão da ACL.', { valores: permissoes.map(item => item.permissao) }),
     parametro('alcance', 'texto', 'proprio_retorno, proprio_canal, qualquer ou fixo.'),
@@ -681,8 +686,8 @@ function consultarServico(banco, { credencialJev = 'ausente' }) {
 function consultarConfiguracoes(banco, contexto) {
   const servico = consultarServico(banco, contexto);
   const consultas = {
-    conexoes: () => banco.equipamentos.listarEquipamentos().filter(ehEquipamentoMesa)
-      .map(({ id, nome }) => ({ mesa: id, nome, conexao: banco.conexaoMesa.consultar(id) ?? null })),
+    conexoes: () => listarEquipamentos(banco).filter(ehEquipamentoMesa)
+      .map(({ id, nome, rotulo }) => ({ mesa: id, nome, rotulo, conexao: banco.conexaoMesa.consultar(id) ?? null })),
     aviso: () => banco.palavraDeAviso.consultar(),
     limite: () => banco.calendario.consultarLimite(),
     servico: () => servico,

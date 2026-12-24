@@ -208,9 +208,15 @@ const ServicoVoz = (props) => h(DetalheAcoes, {
   }),
 });
 
+function valorInicial(valor) {
+  if (typeof valor !== "number") return limpar(valor ?? "");
+  return String(valor).replace(/^(\d)(?:\.(\d+))?e-(\d+)$/, (_, inteiro, fracao = "", expoente) =>
+    "0." + "0".repeat(Number(expoente) - 1) + inteiro + fracao);
+}
+
 function AlteracaoServico({ ativo, voltar, params: { servico } }) {
   const valores = valoresServico(servico);
-  const iniciais = Object.fromEntries(Object.entries(valores).map(([nome, valor]) => [nome, limpar(valor ?? "")]));
+  const iniciais = Object.fromEntries(Object.entries(valores).map(([nome, valor]) => [nome, valorInicial(valor)]));
   return h(FormularioOperacao, {
     titulo: "ALTERAR SERVIÇO DE VOZ", id: "instalacao_servico_voz_definir", ativo, iniciais,
     fixos: { revisao: servico.revisao }, somente: Object.keys(valores), rotulos: ROTULOS_SERVICO,

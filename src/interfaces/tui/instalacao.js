@@ -88,13 +88,13 @@ function Configuracoes(props) {
       const resumo = dadosServico(servico).map(([rotulo, valor]) => `${rotulo} ${valor}`).join(" · ");
       return {
         dados: [
-          ...conexoes.map(({ nome, conexao }) => [`Rede de ${nome}`, conexao?.endereco ?? "não cadastrada"]),
+          ...conexoes.map(({ rotulo, conexao }) => [`Rede de ${rotulo}`, conexao?.endereco ?? "não cadastrada"]),
           ...(!conexoes.length ? [["Rede", "nenhuma mesa ativa"]] : []),
           ["Palavra de aviso", aviso.palavra], ["Limite sem pedido", `${limite.horas} h`],
           ["Serviço de voz", resumo], ["Credencial Jev", servico.credencialJev],
         ],
         itens: [
-          ...conexoes.map(({ mesa, nome }) => ({ chave: `rede:${mesa}`, rotulo: `Conexão de rede da mesa · ${nome}`,
+          ...conexoes.map(({ mesa, nome, rotulo }) => ({ chave: `rede:${mesa}`, rotulo: `Conexão de rede da mesa · ${rotulo}`,
             operacao: "conexao_mesa_salvar", tela: "equipamento-conexao-alteracao", params: { equipamento: { id: mesa, nome } } })),
           { chave: "aviso", rotulo: "Palavra de aviso", operacao: "instalacao_palavra_aviso_definir",
             tela: "palavra-aviso-alteracao", params: aviso },

@@ -107,7 +107,10 @@ test("a ficha da instalação consulta os quatro valores e abre as edições cor
   const c = await abrir(t, fronteira(arquivo));
   await c.ir(/mesa\.local[\s\S]*atenção[\s\S]*7 h[\s\S]*python-ficticio/, "8");
   await c.ir(/SALVAR CONEXÃO DA MESA[\s\S]*mesa\.local/, ENTER);
-  await c.ir(/CONFIGURAÇÕES DA INSTALAÇÃO/, ESC);
+  await c.ir(/Conexão salva/, ".br", ENTER, ENTER, ENTER);
+  assert.deepEqual(banco.conexaoMesa.consultar("mesa-ficticia"), {
+    mesa: "mesa-ficticia", endereco: "mesa.local.br", adapter: "fork-fixado", revisao: 2,
+  });
   await c.ir(/ALTERAR PALAVRA[\s\S]*atenção/, SETA_BAIXO, ENTER);
   await c.ir(/CONFIGURAÇÕES DA INSTALAÇÃO/, ESC);
   await c.ir(/ALTERAR LIMITE[\s\S]*Horas sem pedido.*7/, SETA_BAIXO, SETA_BAIXO, ENTER);
@@ -118,6 +121,41 @@ test("a ficha da instalação consulta os quatro valores e abre as edições cor
     revisao: 2, transcricao: { adapter: "parakeet-local", python: "python-ficticio", modelo: "modelo-ficticio" },
     interpretacao: { adapter: "jev", confiancaMinima: 0.4 },
   });
+});
+
+test("a ficha distingue mesas homônimas e grava a conexão da segunda pelo ID", async (t) => {
+  const arquivo = gravar(t, VAZIO);
+  const { banco } = criarComposicaoInstalacao({ caminhoPadrao: arquivo });
+  banco.equipamentos.cadastrarEquipamento({
+    id: "mesa-dois", tipo: "mesa", nome: "Console X", modelo: "Ui24R",
+    portas: [{ codigo: "lan", nome: "LAN", funcaoAudio: "ambas" }],
+  });
+  const c = await abrir(t, fronteira(arquivo));
+  await c.ir(/CONFIGURAÇÕES DA INSTALAÇÃO/, "8");
+  await c.ver(/Rede de Console X \(Ui24R\)/);
+  assert.match(c.tela(), /Rede de Console X \(Console X\)/);
+  assert.match(c.tela(), /> Conexão de rede da mesa · Console X \(Ui24R\)/);
+  await c.ir(/> Conexão de rede da mesa · Console X \(Console X\)/, SETA_BAIXO);
+  await c.ir(/SALVAR CONEXÃO DA MESA/, ENTER);
+  await c.ir(/Conexão salva/, "segunda.local", ENTER, "\x1b[C", ENTER, ENTER);
+  assert.equal(banco.conexaoMesa.consultar("mesa-ficticia")?.endereco, "segunda.local");
+  assert.equal(banco.conexaoMesa.consultar("mesa-dois"), undefined);
+});
+
+test("a ficha permite editar só o modelo com confiança mínima de 1e-7 salva pela CLI", async (t) => {
+  const arquivo = gravar(t, VAZIO);
+  const { banco } = criarComposicaoInstalacao({ caminhoPadrao: arquivo });
+  const { terminal } = criarComposicaoTerminal({ ambiente: { SOUNDCRAFT_BANCO: arquivo } });
+  assert.equal(await executarCli(["instalacao", "servico-voz", "definir", "--revisao", "0", "--confianca-minima", "1e-7"], {
+    ambiente: {}, cadastros: banco, terminal, stdout: { write() {} }, stderr: { write() {} },
+  }), 0);
+  const c = await abrir(t, fronteira(arquivo));
+  await c.ir(/CONFIGURAÇÕES DA INSTALAÇÃO/, "8");
+  await c.ir(/ALTERAR SERVIÇO DE VOZ[\s\S]*0\.0000001/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
+  await c.ir(/Serviço de voz salvo/, ENTER, "novo-modelo", ENTER, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER);
+  const { transcricao, interpretacao } = banco.servicoVoz.consultar();
+  assert.equal(transcricao.modelo, "novo-modelo");
+  assert.equal(interpretacao.confiancaMinima, 1e-7);
 });
 
 test("instalação: resumo e seções mostram o levantamento com nomes legíveis e sem endereço de rede", async (t) => {
