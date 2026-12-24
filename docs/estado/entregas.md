@@ -1733,17 +1733,19 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Escuta contínua dos microfones com palavra de aviso configurável
 - **Nível/andamento:** contrato / proximo
 - **Depende de:** CAPTURA-AUDIO, VOZ-VINCULO-ENTRADA-COMPUTADOR, VOZ-LOOP-HARNESS
-- **Especificação:** [docs/especificacoes/dominio/voz/origem-voz.md](../especificacoes/dominio/voz/origem-voz.md), [docs/avaliacoes.md](../avaliacoes.md)
-- **Código:** [src/dominio/voz/palavra-de-aviso.js](../../src/dominio/voz/palavra-de-aviso.js), [src/integracoes/palavra-aviso-json.js](../../src/integracoes/palavra-aviso-json.js)
-- **Testes:** [test/dominio/voz/palavra-de-aviso.test.js](../../test/dominio/voz/palavra-de-aviso.test.js), [test/interfaces/cli-palavra-aviso-e2e.test.js](../../test/interfaces/cli-palavra-aviso-e2e.test.js), [test/interfaces/tui-audio-voz.test.js](../../test/interfaces/tui-audio-voz.test.js)
-- **Critérios rastreados:** [PALAVRA-CONFIGURACAO](../especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso), [PALAVRA-DETECCAO](../especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso)
+- **Especificação:** [docs/especificacoes/dominio/voz/origem-voz.md](../especificacoes/dominio/voz/origem-voz.md), [docs/avaliacoes.md](../avaliacoes.md), [docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md](../especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md)
+- **Código:** [src/dominio/voz/palavra-de-aviso.js](../../src/dominio/voz/palavra-de-aviso.js), [src/integracoes/palavra-aviso-json.js](../../src/integracoes/palavra-aviso-json.js), [src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js](../../src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js), [src/dominio/voz/detector-de-fala.js](../../src/dominio/voz/detector-de-fala.js)
+- **Testes:** [test/dominio/voz/palavra-de-aviso.test.js](../../test/dominio/voz/palavra-de-aviso.test.js), [test/interfaces/cli-palavra-aviso-e2e.test.js](../../test/interfaces/cli-palavra-aviso-e2e.test.js), [test/interfaces/tui-audio-voz.test.js](../../test/interfaces/tui-audio-voz.test.js), [test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js](../../test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js), [test/dominio/voz/detector-de-fala.test.js](../../test/dominio/voz/detector-de-fala.test.js)
+- **Critérios rastreados:** [PALAVRA-CONFIGURACAO](../especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso), [PALAVRA-DETECCAO](../especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso), [PALAVRA-RESIDENTE](../especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#crit%C3%A9rios-de-aceite), [PALAVRA-DESCARTE](../especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#crit%C3%A9rios-de-aceite), [PALAVRA-INVALIDACAO](../especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#crit%C3%A9rios-de-aceite), [PALAVRA-FILA](../especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#crit%C3%A9rios-de-aceite), [PALAVRA-DETECTOR-FALA](../especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso)
 - **Evidências:**
   - 2026-12-23 — documental: Decisão do usuário: escutar o tempo todo as entradas de áudio do tipo microfone e só iniciar o comando depois de uma palavra de aviso, configurável por instalação, com "mesa de som" como primeira escolha. Substitui a proposta de habilitar a palavra apenas na passagem de som. (`docs/especificacoes/dominio/voz/origem-voz.md`)
 - **Limitações:**
   - A palavra não é alterada por voz
   - Persistência só no documento JSON; o SQLite não tem o campo, como o limite de horas do calendário
-  - Sem residente de voz: hoje a voz funciona por comando de teste, um trecho por vez
-  - A capacidade do computador para transcrever vários microfones ao mesmo tempo não foi medida
+  - Nenhum dispositivo real é aberto: não há composição do residente com o backend do sounddevice
+  - O detector separa trechos só pelo nível do sinal, com valores não medidos; música conta como fala e trecho acima de 15 s é descartado
+  - Entrada que cai não é reaberta, e vínculo criado ou alterado só passa a ser escutado ao reiniciar o residente
+  - A capacidade do computador para transcrever vários microfones ao mesmo tempo não foi medida; fila de 8 trechos e espera de 10 s são valores provisórios
 - **Critério de promoção:** Em simulação, trecho sem a palavra não chega ao provedor, ao histórico nem ao log; trecho com a palavra envia só o que vem depois; duas vias simultâneas não se misturam; vínculo alterado durante a escuta invalida o trecho em andamento.
 - **Próximo passo:** Implementar a configuração da palavra e a detecção no texto transcrito e, depois, o residente que escuta as entradas vinculadas pela porta comum de captura, com fonte simulada.
 

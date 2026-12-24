@@ -1,0 +1,58 @@
+---
+nome: "Escutar os microfones até a palavra de aviso"
+resumo: "Residente de voz que escuta as entradas vinculadas e entrega ao laço só o pedido dito depois da palavra de aviso, com a pessoa do vínculo como ator."
+status: "em_construcao"
+ultima_alteracao: "2026-12-24"
+links_referencia: ["../../../dominio/voz/origem-voz.md", "resolver-entrada-da-pessoa.md", "executar-pedido-pelo-laco.md", "../../../integracoes/capturador-audio.md"]
+---
+## Situação atual
+
+- Entregas: VOZ-PALAVRA-DE-AVISO
+
+# Escutar os microfones até a palavra de aviso
+
+Código: [escutar-palavra-de-aviso.js](../../../../../src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js). Sem ID de catálogo: a CLI o alcança por `voz_residente_simular`.
+
+## Objetivo
+
+Escutar ao mesmo tempo as entradas com vínculo de pessoa ativa e tratar como pedido somente o que foi dito depois da [palavra de aviso](../../../dominio/voz/origem-voz.md#palavra-de-aviso). Nível: orquestrador.
+
+## Entrada
+
+`autorizarLocal` e `autorizarJev`, `maximoNaFila` (trechos), `esperaMaximaMs` e `origem` do histórico. Portas: `vinculos`, `descoberta`, `criarCapturador` (uma [captura](../../../integracoes/capturador-audio.md) por dispositivo), `criarDetector`, `declarado` (via e canal de outra fonte, ou `null` quando a pessoa está fora dela), `palavra`, `eventoAtual`, `transcrever`, `interpretar` e `executar` (o [laço](executar-pedido-pelo-laco.md)), `abrirHistorico`, `marcarPedido`, `novoId`, `agora` e `aoEvento`.
+
+## Fluxo
+
+1. Resolve a [entrada de cada pessoa](resolver-entrada-da-pessoa.md) ativa e abre uma captura por dispositivo, em 16 kHz, com as vias dos vínculos.
+2. O detector separa os trechos de cada via pelo nível do sinal. No início da fala, anota o vínculo, o evento e a palavra vigentes.
+3. Os trechos entram numa fila única e limitada. Um por vez é transcrito neste computador; o que esperou além do limite é descartado.
+4. Antes e depois da transcrição, confere que vínculo, pessoa, evento e palavra são os do início do trecho.
+5. Procura a palavra no início do texto. Sem ela, descarta áudio e texto.
+6. Entrega o restante ao laço, com a pessoa do vínculo como ator, e confere de novo a origem entre a interpretação e a execução.
+7. Grava o desfecho no histórico, sem o texto, e publica o evento do pedido.
+
+Encerrar cancela o que está em andamento, descarta a fila e fecha todas as capturas.
+
+## Autorização
+
+A palavra não concede permissão. A concessão da pessoa é conferida pelo laço na interpretação e, pelo executor, em cada efeito. Vínculo removido ou alterado, pessoa inativada, evento ou palavra trocados durante o trecho o invalidam.
+
+## Resultado e falhas
+
+`iniciar` devolve `escutando`, com a situação de cada via, ou `recusado` (`consentimento_local_obrigatorio`, `provedor_nao_autorizado`, `cadastros_indisponiveis`, `nenhuma_via_escutada`). A queda de uma entrada é publicada como `via_encerrada`, descarta os trechos pendentes dela e não derruba as outras; não há reabertura. `encerrar` devolve os contadores dos descartes (`sem_palavra`, `sem_fala`, `falha_transcricao`, `fila_cheia`, `espera_excedida`, `invalidado`, `trecho_longo`, `trecho_curto`, `falha`) e dos `pedidos`, sem conteúdo. Histórico indisponível recusa o pedido antes do intérprete (`registro_indisponivel`).
+
+## Casos de uso usados
+
+[Resolver a entrada do computador da pessoa](resolver-entrada-da-pessoa.md) e o registro do desfecho do piloto ([registrar-desfecho-piloto](registrar-desfecho-piloto.md)). O laço chega por porta.
+
+## Simulação na CLI
+
+`voz residente simular --config PILOTO --audios pessoa=arquivo.wav,... --prazo-ms N --autorizar-local true --autorizar-jev true [--passo N] [--maximo-na-fila 8] [--espera-maxima-ms 10000]` roda o caso de uso sobre arquivos WAV (PCM de 16 bits, mono, 16 kHz), em tempo real, com cada arquivo na via do vínculo da pessoa; via sem arquivo fica em silêncio. Nenhum dispositivo é aberto. A mesa do piloto precisa estar em `127.0.0.1` (simulador); outro endereço é recusado. A transcrição usa o Parakeet local (`SOUNDCRAFT_PYTHON`, `SOUNDCRAFT_PARAKEET_MODELO`) e o intérprete exige `TYPESAFE_API_KEY`, `SOUNDCRAFT_VOZ_MAXIMO_ACOES` e `SOUNDCRAFT_VOZ_CONFIANCA_MINIMA`, sem padrão. O comando publica uma linha por evento e conclui com `concluido` e os contadores; `cancelado` quando interrompido.
+
+## Critérios de aceite
+
+- `PALAVRA-RESIDENTE`: as vias são escutadas ao mesmo tempo sem se misturar, um pedido por vez, e a queda ou o encerramento não deixa captura aberta.
+- `PALAVRA-DESCARTE`: sem a palavra nada chega ao intérprete, ao histórico, à saída nem aos eventos.
+- `PALAVRA-INVALIDACAO`: origem mudada durante o trecho não é entregue nem produz efeito.
+- `PALAVRA-FILA`: fila cheia e espera excedida descartam, com contagem.
+- `PALAVRA-SIMULACAO`: na mesa simulada, o pedido altera só o retorno da pessoa daquela via; mesa fora do loopback é recusada.

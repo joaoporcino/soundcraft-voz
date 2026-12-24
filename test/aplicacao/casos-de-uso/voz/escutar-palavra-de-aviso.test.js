@@ -1,0 +1,239 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { setTimeout as esperar } from "node:timers/promises";
+import { escutarPalavraDeAviso } from "../../../../src/aplicacao/casos-de-uso/voz/index.js";
+import { criarDetectorDeFala } from "../../../../src/dominio/voz/detector-de-fala.js";
+import { criarCapturadorAudio } from "../../../../src/integracoes/captura-porta.js";
+import { amplitudeDe, fala, pcm } from "../../../fixtures/audio-sintetico.js";
+
+const BLOCO = 3200;
+const FRASES = {
+  1000: "mesa de som, aumenta meu retorno", 2000: "Mesa de som! abaixa o violão", 3000: "o violão está alto demais",
+  4000: "atenção equipe, muta o baixo", 5000: "mesa de som",
+};
+const ENTRADAS = [
+  { identificador: "d1", nome: "Interface", api: "ASIO", canais: 2 },
+  { identificador: "d2", nome: "Headset", api: "WASAPI", canais: 1 },
+];
+const VINCULOS = [
+  { pessoa: "bia", dispositivo: "Interface", api: "ASIO", via: 1, pessoaAtiva: true },
+  { pessoa: "caio", dispositivo: "Interface", api: "ASIO", via: 2, pessoaAtiva: true },
+  { pessoa: "duda", dispositivo: "Headset", api: "WASAPI", via: 1, pessoaAtiva: true },
+  { pessoa: "inativa", dispositivo: "Headset", api: "WASAPI", via: 1, pessoaAtiva: false },
+];
+
+/** Capturador real sobre um backend em que o teste entrega os blocos à mão. */
+function preparar({ ajustes, portas, vinculos = VINCULOS } = {}) {
+  const estado = {
+    vinculos: structuredClone(vinculos), palavra: "mesa de som", evento: "culto", relogio: 0,
+    transcricoes: [], interpretados: [], executados: [], historico: [], eventos: [], marcas: 0,
+    abertos: [], fechados: [], simultaneos: 0, maximoSimultaneo: 0,
+  };
+  const fluxos = new Map();
+  const backend = {
+    async listar() { return ENTRADAS; },
+    async abrir({ entrada, canais, formato }, { aoQuadros, aoFalha }) {
+      estado.abertos.push([entrada, canais]);
+      fluxos.set(entrada, { canais, aoQuadros, aoFalha, sequencia: 0 });
+      return {
+        formato: { ...formato, canais: canais.length }, iniciar() {},
+        async fechar() { estado.fechados.push(entrada); },
+      };
+    },
+  };
+  const residente = escutarPalavraDeAviso(
+    { autorizarLocal: true, autorizarJev: true, maximoNaFila: 8, esperaMaximaMs: 1000, origem: "simulacao", ...ajustes },
+    {
+      vinculos: { consultar: () => ({ revisao: 1, vinculos: structuredClone(estado.vinculos) }) },
+      descoberta: { listar: () => criarCapturadorAudio({ backend }).listarEntradas() },
+      criarCapturador: () => criarCapturadorAudio({ backend }),
+      criarDetector: criarDetectorDeFala,
+      declarado: () => ({}),
+      palavra: () => estado.palavra,
+      eventoAtual: () => estado.evento,
+      async transcrever({ pcm: audio }) {
+        const texto = FRASES[amplitudeDe(audio)];
+        estado.transcricoes.push(texto);
+        return texto ? { estado: "transcrito", texto } : { estado: "sem_fala" };
+      },
+      async interpretar({ pessoa, texto }) {
+        estado.maximoSimultaneo = Math.max(estado.maximoSimultaneo, estado.simultaneos += 1);
+        await esperar(5);
+        estado.interpretados.push([pessoa, texto]);
+        return { estado: "comando", comando: { pessoa, texto } };
+      },
+      async executar(comando) {
+        estado.executados.push([comando.pessoa, comando.texto]);
+        estado.simultaneos -= 1;
+        return { estado: "aplicado_simulado" };
+      },
+      abrirHistorico: async () => (dados) => { estado.historico.push(dados); },
+      marcarPedido: () => ({ confirmar: () => { estado.marcas += 1; } }),
+      novoId: () => `pedido-${estado.eventos.length + 1}`,
+      agora: () => estado.relogio,
+      aoEvento: (evento) => estado.eventos.push(evento),
+      ...portas,
+    },
+  );
+
+  /** `audios`: `{via: pcm}` do dispositivo; as vias são entregues intercaladas, ao mesmo tempo. */
+  function falar(entrada, audios) {
+    const fluxo = fluxos.get(entrada);
+    const total = Math.max(...Object.values(audios).map((audio) => audio.length));
+    for (let inicio = 0; inicio < total; inicio += BLOCO) {
+      const dados = Buffer.alloc(BLOCO * fluxo.canais.length);
+      fluxo.canais.forEach((via, posicao) => {
+        for (let i = 0; i < BLOCO; i += 2) {
+          const amostra = (audios[via]?.length ?? 0) > inicio + i ? audios[via].readInt16LE(inicio + i) : 0;
+          dados.writeInt16LE(amostra, i * fluxo.canais.length + posicao * 2);
+        }
+      });
+      fluxo.aoQuadros({ sequencia: fluxo.sequencia += 1, perda: false, dados });
+    }
+  }
+
+  return { estado, residente, falar, derrubar: (entrada) => fluxos.get(entrada).aoFalha("desconexao") };
+}
+
+async function escutando(t, opcoes) {
+  const c = preparar(opcoes);
+  t.after(() => c.residente.encerrar());
+  assert.equal((await c.residente.iniciar()).estado, "escutando");
+  return c;
+}
+
+/** Começo de uma fala sem o silêncio que a encerra, e o restante. */
+const partida = (amplitude) => [pcm(400, amplitude), pcm(800)];
+
+test("PALAVRA-RESIDENTE: escuta as entradas de pessoas ativas e não mistura vias simultâneas", async (t) => {
+  const c = preparar();
+  t.after(() => c.residente.encerrar());
+  assert.deepEqual(await c.residente.iniciar(), { estado: "escutando", vias: [
+    { pessoa: "bia", via: 1, estado: "escutando" }, { pessoa: "caio", via: 2, estado: "escutando" },
+    { pessoa: "duda", via: 1, estado: "escutando" },
+  ] });
+  assert.deepEqual(c.estado.abertos, [["d1", [1, 2]], ["d2", [1]]]);
+
+  c.falar("d1", { 1: fala(1000), 2: fala(2000) });
+  await c.residente.ocioso();
+  assert.deepEqual(c.estado.executados, [["bia", "aumenta meu retorno"], ["caio", "abaixa o violão"]]);
+  assert.equal(c.estado.maximoSimultaneo, 1);
+  assert.deepEqual(c.estado.historico.map(({ pessoa_id, resultado, origem }) => [pessoa_id, resultado, origem]),
+    [["bia", "aplicado_simulado", "simulacao"], ["caio", "aplicado_simulado", "simulacao"]]);
+  assert.equal(c.estado.marcas, 2);
+  assert.deepEqual(await c.residente.encerrar(), { estado: "encerrado", contadores: c.residente.contadores() });
+  assert.deepEqual(c.estado.fechados.sort(), ["d1", "d2"]);
+});
+
+test("PALAVRA-DESCARTE: sem a palavra nada chega ao intérprete, ao histórico nem aos eventos", async (t) => {
+  const c = await escutando(t);
+  c.falar("d1", { 1: fala(3000), 2: fala(5000) });
+  c.falar("d2", { 1: fala(4000) });
+  await c.residente.ocioso();
+  assert.equal(c.estado.transcricoes.length, 3);
+  assert.deepEqual([c.estado.interpretados, c.estado.historico, c.estado.eventos, c.estado.marcas], [[], [], [], 0]);
+  const encerrado = await c.residente.encerrar();
+  assert.equal(encerrado.contadores.sem_palavra, 3);
+  assert.doesNotMatch(JSON.stringify(encerrado), /violão|baixo/);
+});
+
+test("PALAVRA-RESIDENTE: a palavra alterada durante a escuta vale do trecho seguinte em diante", async (t) => {
+  const c = await escutando(t);
+  const [comeco, fim] = partida(4000);
+  c.falar("d2", { 1: comeco });
+  c.estado.palavra = "atenção equipe";
+  c.falar("d2", { 1: fim });
+  c.falar("d2", { 1: fala(4000) });
+  c.falar("d2", { 1: fala(1000) });
+  await c.residente.ocioso();
+  assert.deepEqual(c.estado.executados, [["duda", "muta o baixo"]]);
+  assert.equal(c.residente.contadores().invalidado, 1);
+  assert.equal(c.residente.contadores().sem_palavra, 1);
+});
+
+test("PALAVRA-INVALIDACAO: vínculo, pessoa ou evento mudado no meio do trecho o invalida antes da transcrição", async (t) => {
+  for (const mudar of [
+    (estado) => { estado.vinculos = estado.vinculos.filter(({ pessoa }) => pessoa !== "duda"); },
+    (estado) => { estado.vinculos[2].via = 2; },
+    (estado) => { estado.vinculos[2].pessoaAtiva = false; },
+    (estado) => { estado.evento = "ensaio"; },
+  ]) {
+    const c = await escutando(t);
+    const [comeco, fim] = partida(1000);
+    c.falar("d2", { 1: comeco });
+    mudar(c.estado);
+    c.falar("d2", { 1: fim });
+    await c.residente.ocioso();
+    assert.deepEqual([c.estado.transcricoes, c.estado.executados, c.residente.contadores().invalidado], [[], [], 1]);
+  }
+});
+
+test("PALAVRA-INVALIDACAO: mudança durante a transcrição ou a interpretação impede a entrega e o efeito", async (t) => {
+  let c;
+  c = await escutando(t, { portas: { async transcrever() {
+    c.estado.vinculos = [];
+    return { estado: "transcrito", texto: FRASES[1000] };
+  } } });
+  c.falar("d2", { 1: fala(1000) });
+  await c.residente.ocioso();
+  assert.deepEqual([c.estado.interpretados, c.residente.contadores().invalidado], [[], 1]);
+
+  let d;
+  d = await escutando(t, { portas: { async interpretar() {
+    d.estado.evento = "ensaio";
+    return { estado: "comando", comando: {} };
+  } } });
+  d.falar("d2", { 1: fala(1000) });
+  await d.residente.ocioso();
+  assert.deepEqual(d.estado.executados, []);
+  assert.deepEqual(d.estado.eventos.map(({ estado, motivo }) => [estado, motivo]), [["recusado", "origem_alterada"]]);
+  assert.equal(d.estado.marcas, 0);
+});
+
+test("PALAVRA-FILA: fila cheia e espera excedida descartam com contagem e sem conteúdo", async (t) => {
+  let liberar;
+  const presa = new Promise((resolver) => { liberar = resolver; });
+  const transcritos = [];
+  const c = await escutando(t, { ajustes: { maximoNaFila: 1 }, portas: { async transcrever({ pcm: audio }) {
+    transcritos.push(amplitudeDe(audio));
+    await presa;
+    return { estado: "transcrito", texto: FRASES[amplitudeDe(audio)] };
+  } } });
+  c.falar("d2", { 1: fala(1000) });
+  c.falar("d2", { 1: fala(2000) });
+  c.falar("d2", { 1: fala(4000) });
+  assert.equal(c.residente.contadores().fila_cheia, 1);
+  c.estado.relogio = 1001;
+  liberar();
+  await c.residente.ocioso();
+  assert.deepEqual(transcritos, [1000]);
+  assert.equal(c.residente.contadores().espera_excedida, 1);
+  assert.deepEqual(c.estado.executados, [["duda", "aumenta meu retorno"]]);
+});
+
+test("PALAVRA-RESIDENTE: a queda de uma entrada não derruba as outras e o encerramento fecha as capturas", async (t) => {
+  const c = await escutando(t);
+  c.derrubar("d1");
+  await esperar(5);
+  c.falar("d2", { 1: fala(1000) });
+  await c.residente.ocioso();
+  assert.deepEqual(c.estado.executados, [["duda", "aumenta meu retorno"]]);
+  assert.deepEqual(c.estado.eventos.filter(({ tipo }) => tipo === "via_encerrada").map(({ pessoa, motivo }) =>
+    [pessoa, motivo]), [["bia", "desconexao"], ["caio", "desconexao"]]);
+  await c.residente.encerrar();
+  assert.deepEqual(c.estado.fechados.sort(), ["d1", "d2"]);
+});
+
+test("PALAVRA-RESIDENTE: sem autorização ou sem via disponível nenhuma captura é aberta", async (t) => {
+  for (const [opcoes, motivo] of [
+    [{ ajustes: { autorizarLocal: false } }, "consentimento_local_obrigatorio"],
+    [{ ajustes: { autorizarJev: false } }, "provedor_nao_autorizado"],
+    [{ vinculos: [VINCULOS[3]] }, "nenhuma_via_escutada"],
+    [{ portas: { declarado: () => null } }, "nenhuma_via_escutada"],
+  ]) {
+    const c = preparar(opcoes);
+    t.after(() => c.residente.encerrar());
+    assert.equal((await c.residente.iniciar()).motivo, motivo);
+    assert.deepEqual(c.estado.abertos, []);
+  }
+});

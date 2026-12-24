@@ -1,0 +1,81 @@
+/**
+ * Separa trechos de fala de uma via pelo nível do sinal, em PCM de 16 bits little-endian mono. Não reconhece
+ * voz: qualquer som acima do limiar, inclusive música, conta como fala. Os valores não foram medidos no local.
+ */
+export const AJUSTES_DETECTOR_DE_FALA = Object.freeze({
+  limiarDbfs: -45, minimoFalaMs: 200, silencioMs: 700, maximoMs: 15_000, margemMs: 300,
+});
+
+const QUADRO_MS = 20;
+
+function juntar(quadros) {
+  const pcm = new Uint8Array(quadros.reduce((total, quadro) => total + quadro.length, 0));
+  let posicao = 0;
+  for (const quadro of quadros) {
+    pcm.set(quadro, posicao);
+    posicao += quadro.length;
+  }
+  return pcm;
+}
+
+function potencia(quadro) {
+  const amostras = new DataView(quadro.buffer, quadro.byteOffset, quadro.byteLength);
+  let soma = 0;
+  for (let i = 0; i < quadro.byteLength; i += 2) soma += (amostras.getInt16(i, true) / 32768) ** 2;
+  return soma / (quadro.byteLength / 2);
+}
+
+/**
+ * `receber` devolve, na ordem, `inicio` quando a fala começa e `trecho` (com `pcm`) ou `descartado` (com
+ * `motivo`) quando ela termina. Trecho acima do máximo é descartado inteiro, sem cortar o pedido ao meio.
+ */
+export function criarDetectorDeFala({ taxa, ...ajustes }) {
+  const { limiarDbfs, minimoFalaMs, silencioMs, maximoMs, margemMs } = { ...AJUSTES_DETECTOR_DE_FALA, ...ajustes };
+  const bytesDoQuadro = Math.round((taxa * QUADRO_MS) / 1000) * 2;
+  const limiar = 10 ** (limiarDbfs / 10);
+  let resto = new Uint8Array(0);
+  let margem = [];
+  let trecho = null;
+
+  function processar(quadro, eventos) {
+    const fala = potencia(quadro) >= limiar;
+    if (!trecho) {
+      if (!fala) {
+        margem.push(quadro);
+        if (margem.length * QUADRO_MS > margemMs) margem.shift();
+        return;
+      }
+      trecho = { quadros: margem, falaMs: 0, silencioMs: 0, duracaoMs: margem.length * QUADRO_MS, longo: false };
+      margem = [];
+      eventos.push({ tipo: "inicio" });
+    }
+    trecho.duracaoMs += QUADRO_MS;
+    trecho.silencioMs = fala ? 0 : trecho.silencioMs + QUADRO_MS;
+    if (fala) trecho.falaMs += QUADRO_MS;
+    if (!trecho.longo) trecho.quadros.push(quadro);
+    if (!trecho.longo && trecho.duracaoMs > maximoMs) {
+      trecho.longo = true;
+      trecho.quadros = [];
+      eventos.push({ tipo: "descartado", motivo: "trecho_longo" });
+    }
+    if (trecho.silencioMs < silencioMs) return;
+    if (!trecho.longo) {
+      eventos.push(trecho.falaMs < minimoFalaMs ? { tipo: "descartado", motivo: "trecho_curto" }
+        : { tipo: "trecho", pcm: juntar(trecho.quadros) });
+    }
+    trecho = null;
+  }
+
+  return Object.freeze({
+    receber(dados) {
+      const eventos = [];
+      const entrada = juntar([resto, dados]);
+      let posicao = 0;
+      for (; posicao + bytesDoQuadro <= entrada.length; posicao += bytesDoQuadro) {
+        processar(entrada.subarray(posicao, posicao + bytesDoQuadro), eventos);
+      }
+      resto = entrada.slice(posicao);
+      return eventos;
+    },
+  });
+}

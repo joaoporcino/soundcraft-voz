@@ -1,0 +1,222 @@
+/**
+ * Residente de voz: escuta as entradas com vínculo de pessoa ativa e entrega ao laço só o pedido dito depois
+ * da palavra de aviso. Contrato: docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md.
+ */
+import { camposVinculoComputador } from "../../../dominio/voz/vinculo-entrada-computador.js";
+import { pedidoDepoisDaPalavra } from "../../../dominio/voz/palavra-de-aviso.js";
+import { resolverEntradaDaPessoa } from "./resolver-entrada-da-pessoa.js";
+import { iniciarCiclosDoPedido, registrarDesfechoPiloto } from "./registrar-desfecho-piloto.js";
+
+const FORMATO = Object.freeze({ taxa: 16_000, representacao: "int16", quadrosPorBloco: 1600 });
+/** Desfechos que renovam a seleção do evento: recusa e falha não contam como pedido. */
+const ACEITOS = new Set(["aplicado_simulado", "sem_alteracao", "resultado_desconhecido", "duvida"]);
+const recusado = (motivo, dados) => ({ estado: "recusado", motivo, ...dados });
+const assinaturaDe = (vinculo) => JSON.stringify(camposVinculoComputador(vinculo));
+
+export function escutarPalavraDeAviso(
+  { autorizarLocal, autorizarJev, maximoNaFila, esperaMaximaMs, origem },
+  {
+    vinculos, descoberta, criarCapturador, criarDetector, declarado, palavra, eventoAtual, transcrever,
+    interpretar, executar, abrirHistorico, marcarPedido, novoId, agora, aoEvento = () => {},
+  },
+) {
+  const controle = new AbortController();
+  const fila = [];
+  const capturas = [];
+  const contadores = {
+    sem_palavra: 0, sem_fala: 0, falha_transcricao: 0, fila_cheia: 0, espera_excedida: 0,
+    invalidado: 0, trecho_longo: 0, trecho_curto: 0, falha: 0, pedidos: 0,
+  };
+  let consumo = Promise.resolve();
+  let consumindo = false;
+  let iniciado = false;
+
+  const contar = (motivo) => { contadores[motivo] += 1; };
+  /** O observador não pode derrubar a captura nem a fila. */
+  const avisar = (evento) => { try { aoEvento(evento); } catch { /* só observação */ } };
+
+  /** Vínculo, pessoa, evento e palavra vigentes para a via; `undefined` quando ela não vale mais. */
+  function retrato(via) {
+    try {
+      const salvo = vinculos.consultar().vinculos.find(({ pessoa }) => pessoa === via.pessoa);
+      if (!salvo || salvo.pessoaAtiva !== true || assinaturaDe(salvo) !== via.assinatura) return undefined;
+      const dita = palavra();
+      return { chave: JSON.stringify([eventoAtual() ?? null, dita]), palavra: dita };
+    } catch {
+      return undefined;
+    }
+  }
+
+  const vigente = (item) => !controle.signal.aborted && !item.via.caida && retrato(item.via)?.chave === item.chave;
+
+  async function atender(item, pedido) {
+    const { pessoa, via } = item.via.vinculo;
+    const pedidoId = novoId();
+    const historico = iniciarCiclosDoPedido(pedidoId);
+    const concluir = (resultado) => {
+      contar("pedidos");
+      avisar({ tipo: "pedido", pessoa, via, pedido_id: pedidoId, ...resultado });
+    };
+    let gravar;
+    let marca;
+    try {
+      gravar = await abrirHistorico?.();
+    } catch {
+      return concluir(recusado("registro_indisponivel"));
+    }
+    let resultado;
+    try {
+      marca = marcarPedido?.();
+      const escolha = await interpretar({
+        pessoa, vinculo: item.via.vinculo, texto: pedido, sinal: controle.signal, pedidoId,
+      });
+      historico.anotar("interpretacao", escolha);
+      if (!escolha.comando) {
+        resultado = { estado: escolha.estado, ...(escolha.motivo && { motivo: escolha.motivo }) };
+      } else if (!vigente(item)) {
+        // A interpretação demora: a origem é conferida de novo antes de qualquer efeito.
+        resultado = recusado("origem_alterada");
+      } else {
+        resultado = await executar(escolha.comando, controle.signal, pedidoId);
+        historico.anotar("execucao", resultado);
+      }
+    } catch {
+      resultado = { estado: "falha_execucao" };
+    }
+    if (ACEITOS.has(resultado.estado)) {
+      try { marca?.confirmar(); } catch { /* a marca não nega o pedido */ }
+    }
+    concluir(await registrarDesfechoPiloto({
+      data: historico.data, ciclos: historico.ciclos, origem, pessoa, pedidoId, resultado,
+    }, gravar));
+  }
+
+  async function tratar(item) {
+    if (agora() - item.chegou > esperaMaximaMs) return contar("espera_excedida");
+    if (!vigente(item)) return contar("invalidado");
+    const { pcm } = item;
+    item.pcm = undefined;
+    const transcricao = await transcrever({ pcm, taxa: FORMATO.taxa, sinal: controle.signal });
+    if (transcricao?.estado !== "transcrito") {
+      return contar(transcricao?.estado === "sem_fala" ? "sem_fala" : "falha_transcricao");
+    }
+    if (!vigente(item)) return contar("invalidado");
+    const pedido = pedidoDepoisDaPalavra(transcricao.texto, item.palavra);
+    if (pedido === undefined) return contar("sem_palavra");
+    await atender(item, pedido);
+  }
+
+  /** Um trecho por vez: transcrição e laço nunca se sobrepõem entre as vias. */
+  async function consumir() {
+    consumindo = true;
+    try {
+      while (fila.length && !controle.signal.aborted) {
+        await tratar(fila.shift()).catch(() => contar("falha"));
+      }
+    } finally {
+      consumindo = false;
+    }
+  }
+
+  function enfileirar(item) {
+    if (fila.length >= maximoNaFila) return contar("fila_cheia");
+    fila.push(item);
+    if (!consumindo) consumo = consumir();
+  }
+
+  function receber(via, dados) {
+    if (via.caida || controle.signal.aborted) return;
+    try {
+      for (const evento of via.detector.receber(dados)) {
+        if (evento.tipo === "inicio") via.aberto = retrato(via);
+        else if (evento.tipo === "descartado") contar(evento.motivo);
+        else if (via.aberto) enfileirar({ via, ...via.aberto, pcm: evento.pcm, chegou: agora() });
+        else contar("invalidado");
+      }
+    } catch {
+      // Falha no tratamento de uma via não pode encerrar a captura das outras.
+      contar("falha");
+    }
+  }
+
+  function cair(vias, motivo) {
+    if (controle.signal.aborted) return;
+    for (const via of vias) {
+      via.caida = true;
+      avisar({ tipo: "via_encerrada", pessoa: via.pessoa, via: via.vinculo.via, motivo });
+    }
+  }
+
+  /** Vínculos de pessoas ativas cuja entrada está disponível agora, agrupados por dispositivo. */
+  async function resolverVias() {
+    const grupos = new Map();
+    const situacoes = [];
+    for (const salvo of vinculos.consultar().vinculos.filter(({ pessoaAtiva }) => pessoaAtiva === true)) {
+      const { pessoa, via: numero } = salvo;
+      const informado = declarado(pessoa);
+      const resolvida = informado === null ? recusado("pessoa_fora_do_piloto")
+        : await resolverEntradaDaPessoa({ pessoa, declarado: informado }, { vinculos, descoberta });
+      if (resolvida.estado !== "disponivel") {
+        situacoes.push({ pessoa, via: numero, estado: "recusada", motivo: resolvida.motivo });
+        continue;
+      }
+      const { vinculo, entrada } = resolvida;
+      const via = {
+        pessoa, vinculo, assinatura: assinaturaDe(vinculo), detector: criarDetector({ taxa: FORMATO.taxa }),
+      };
+      if (!grupos.has(entrada.identificador)) grupos.set(entrada.identificador, []);
+      grupos.get(entrada.identificador).push(via);
+    }
+    return { grupos, situacoes };
+  }
+
+  async function abrir(entrada, vias, situacoes) {
+    const porNumero = new Map(vias.map((via) => [via.vinculo.via, via]));
+    const capturador = criarCapturador();
+    const resposta = await capturador.iniciarCaptura({ entrada, canais: [...porNumero.keys()], formato: FORMATO }, {
+      sinal: controle.signal,
+      aoBloco: ({ canal, dados }) => receber(porNumero.get(canal), dados),
+      aoEncerrar: ({ motivo }) => cair(vias, motivo),
+    });
+    const escutando = resposta.estado === "capturando";
+    if (escutando) capturas.push({ capturador, execucao: resposta.execucao });
+    for (const { pessoa, vinculo } of vias) {
+      situacoes.push({
+        pessoa, via: vinculo.via, estado: escutando ? "escutando" : "recusada",
+        ...(!escutando && { motivo: resposta.motivo ?? resposta.estado }),
+      });
+    }
+  }
+
+  return Object.freeze({
+    async iniciar() {
+      if (autorizarLocal !== true) return recusado("consentimento_local_obrigatorio");
+      if (autorizarJev !== true) return recusado("provedor_nao_autorizado");
+      if (iniciado || controle.signal.aborted) return recusado("residente_ja_iniciado");
+      iniciado = true;
+      let resolvidas;
+      try {
+        resolvidas = await resolverVias();
+      } catch {
+        return recusado("cadastros_indisponiveis");
+      }
+      const { grupos, situacoes } = resolvidas;
+      for (const [entrada, vias] of grupos) await abrir(entrada, vias, situacoes);
+      return capturas.length ? { estado: "escutando", vias: situacoes }
+        : recusado("nenhuma_via_escutada", { vias: situacoes });
+    },
+    /** Resolve quando não há trecho na fila nem em tratamento. */
+    async ocioso() {
+      do { await consumo; } while (consumindo);
+    },
+    contadores: () => ({ ...contadores }),
+    /** Cancela o que está em andamento, descarta a fila e fecha todas as capturas. */
+    async encerrar() {
+      controle.abort();
+      fila.length = 0;
+      await Promise.allSettled(capturas.map(({ capturador, execucao }) => capturador.encerrarCaptura(execucao)));
+      await consumo;
+      return { estado: "encerrado", contadores: { ...contadores } };
+    },
+  });
+}

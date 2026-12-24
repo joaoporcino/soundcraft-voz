@@ -14059,7 +14059,8 @@
       ],
       "spec": [
         "docs/especificacoes/dominio/voz/origem-voz.md",
-        "docs/avaliacoes.md"
+        "docs/avaliacoes.md",
+        "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md"
       ],
       "evidencias": [
         {
@@ -14072,8 +14073,10 @@
       "limitacoes": [
         "A palavra não é alterada por voz",
         "Persistência só no documento JSON; o SQLite não tem o campo, como o limite de horas do calendário",
-        "Sem residente de voz: hoje a voz funciona por comando de teste, um trecho por vez",
-        "A capacidade do computador para transcrever vários microfones ao mesmo tempo não foi medida"
+        "Nenhum dispositivo real é aberto: não há composição do residente com o backend do sounddevice",
+        "O detector separa trechos só pelo nível do sinal, com valores não medidos; música conta como fala e trecho acima de 15 s é descartado",
+        "Entrada que cai não é reaberta, e vínculo criado ou alterado só passa a ser escutado ao reiniciar o residente",
+        "A capacidade do computador para transcrever vários microfones ao mesmo tempo não foi medida; fila de 8 trechos e espera de 10 s são valores provisórios"
       ],
       "criterio_promocao": "Em simulação, trecho sem a palavra não chega ao provedor, ao histórico nem ao log; trecho com a palavra envia só o que vem depois; duas vias simultâneas não se misturam; vínculo alterado durante a escuta invalida o trecho em andamento.",
       "proximo_passo": "Implementar a configuração da palavra e a detecção no texto transcrito e, depois, o residente que escuta as entradas vinculadas pela porta comum de captura, com fonte simulada.",
@@ -14082,12 +14085,16 @@
       ],
       "codigo": [
         "src/dominio/voz/palavra-de-aviso.js",
-        "src/integracoes/palavra-aviso-json.js"
+        "src/integracoes/palavra-aviso-json.js",
+        "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js",
+        "src/dominio/voz/detector-de-fala.js"
       ],
       "testes": [
         "test/dominio/voz/palavra-de-aviso.test.js",
         "test/interfaces/cli-palavra-aviso-e2e.test.js",
-        "test/interfaces/tui-audio-voz.test.js"
+        "test/interfaces/tui-audio-voz.test.js",
+        "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+        "test/dominio/voz/detector-de-fala.test.js"
       ],
       "rastreabilidade": [
         {
@@ -14126,6 +14133,91 @@
             {
               "arquivo": "test/dominio/voz/palavra-de-aviso.test.js",
               "cenario": "palavra parecida, no meio ou sozinha não gera pedido"
+            }
+          ]
+        },
+        {
+          "id": "PALAVRA-RESIDENTE",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-RESIDENTE: escuta as entradas de pessoas ativas e não mistura vias simultâneas"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-RESIDENTE: a palavra alterada durante a escuta vale do trecho seguinte em diante"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-RESIDENTE: a queda de uma entrada não derruba as outras e o encerramento fecha as capturas"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-RESIDENTE: sem autorização ou sem via disponível nenhuma captura é aberta"
+            }
+          ]
+        },
+        {
+          "id": "PALAVRA-DESCARTE",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-DESCARTE: sem a palavra nada chega ao intérprete, ao histórico nem aos eventos"
+            }
+          ]
+        },
+        {
+          "id": "PALAVRA-INVALIDACAO",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-INVALIDACAO: vínculo, pessoa ou evento mudado no meio do trecho o invalida antes da transcrição"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-INVALIDACAO: mudança durante a transcrição ou a interpretação impede a entrega e o efeito"
+            }
+          ]
+        },
+        {
+          "id": "PALAVRA-FILA",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-FILA: fila cheia e espera excedida descartam com contagem e sem conteúdo"
+            }
+          ]
+        },
+        {
+          "id": "PALAVRA-DETECTOR-FALA",
+          "secao": "docs/especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso",
+          "codigo": [
+            "src/dominio/voz/detector-de-fala.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/voz/detector-de-fala.test.js",
+              "cenario": "o detector separa as falas por silêncio, com qualquer tamanho de bloco"
+            },
+            {
+              "arquivo": "test/dominio/voz/detector-de-fala.test.js",
+              "cenario": "som curto e fala acima do máximo são descartados inteiros, e a fala seguinte vale"
             }
           ]
         }
