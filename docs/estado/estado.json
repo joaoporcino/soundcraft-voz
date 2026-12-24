@@ -11789,7 +11789,8 @@
         "docs/especificacoes/aplicacao/casos/voz/executar-cadastro-voz.md",
         "docs/especificacoes/aplicacao/casos/voz/selecionar-candidatos-cadastro.md",
         "docs/especificacoes/aplicacao/casos/voz/executar-acao-cadastro.md",
-        "docs/especificacoes/interfaces/cli/especificacao.md"
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/aplicacao/casos/voz/listar-candidatos-cadastro.md"
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: o Jev deve fazer o que a CLI e o terminal fazem.",
       "pendencias_usuario": [
@@ -11804,7 +11805,7 @@
         "PU-42",
         "PU-33"
       ],
-      "proximo_passo": "Ordem decidida pelo usuário em 23/12/2026: primeiro a voz alcança a CLI e a TUI, depois os métodos do fork nas três interfaces. C6 onda 1 eventos (depende de P2): evento_criar, evento_adicionar_participante, evento_adicionar_equipamento e evento_selecionar, pela declaração em catalogo-gestao-cadastros.js e uma entrada por operação em executar-acao-cadastro.js; aceite: o cenário de referência da cantata (harness-interpretacao.md) produz, nesta ordem, evento, equipamentos, vínculos, participantes e papéis, usos e seleção como atual. Antes de C6: aplicar os perfis ao evento criado, permitir a atribuição do operador de mesa (PU-37), usar como candidatos o nome do evento e os atributos do equipamento, e representar o canal da medusa. Pontos abertos: PU-30, PU-37, PU-39 e PU-42. C7 onda 2 de manutenção; aceite por operação: parâmetros exatos e uma recusa. C8 vista de pedidos de voz no terminal pela consulta ao histórico; test/interfaces/tui.test.js. C9 onda 3 (PU-35). C10 avaliação de trechos e nomes em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor.",
+      "proximo_passo": "Selecionar e encerrar evento implementados em simulação. Falta criar evento por voz (C6) e a manutenção (C7).",
       "codigo": [
         "src/harness/candidatos-trecho.js",
         "src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js",
@@ -11813,14 +11814,18 @@
         "src/aplicacao/casos-de-uso/voz/selecionar-candidatos-cadastro.js",
         "src/aplicacao/casos-de-uso/voz/executar-acao-cadastro.js",
         "src/aplicacao/casos-de-uso/voz/apoio/identificador-cadastro.js",
-        "src/composicao/voz-cadastro.js"
+        "src/composicao/voz-cadastro.js",
+        "src/aplicacao/casos-de-uso/voz/listar-candidatos-cadastro.js",
+        "src/aplicacao/casos-de-uso/voz/apoio/guarda-cadastro.js",
+        "src/aplicacao/casos-de-uso/voz/apoio/parametros-locais-cadastro.js"
       ],
       "testes": [
         "test/harness/declaracao-cadastro.test.js",
         "test/aplicacao/executar-cadastro-voz.test.js",
         "test/harness/cadastro-perguntas.test.js",
         "test/aplicacao/selecionar-candidatos-cadastro.test.js",
-        "test/interfaces/cli-voz-cadastro-e2e.test.js"
+        "test/interfaces/cli-voz-cadastro-e2e.test.js",
+        "test/interfaces/cli-voz-evento-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -11953,7 +11958,8 @@
           "secao": "docs/especificacoes/harness-interpretacao.md#ator-e-candidatos-por-voz",
           "codigo": [
             "src/aplicacao/casos-de-uso/voz/selecionar-candidatos-cadastro.js",
-            "src/composicao/voz-cadastro.js"
+            "src/composicao/voz-cadastro.js",
+            "src/aplicacao/casos-de-uso/voz/listar-candidatos-cadastro.js"
           ],
           "testes": [
             {
@@ -12028,6 +12034,38 @@
               "cenario": "VOZ-CADASTROS PU-33: falha ao ler o evento, evento não encontrado e histórico sem escrita negam"
             }
           ]
+        },
+        {
+          "id": "VOZ-EVENTO-SELECIONAR-ENCERRAR",
+          "secao": "docs/especificacoes/harness-interpretacao.md#selecionar-e-encerrar-evento-por-voz",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/apoio/parametros-locais-cadastro.js",
+            "src/aplicacao/casos-de-uso/voz/executar-acao-cadastro.js",
+            "src/composicao/voz-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C6: selecionar pelo nome vira o evento atual e passa a valer o perfil dele"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C6: encerrar o evento atual volta ao padrão, com o ID exato"
+            }
+          ]
+        },
+        {
+          "id": "VOZ-CADASTRO-GUARDA",
+          "secao": "docs/especificacoes/harness-interpretacao.md#guarda-da-frase-do-cadastro",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/apoio/guarda-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C6: seleção ambígua, sem pedido explícito, negada, sem ACL ou sem operador não grava"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -12066,6 +12104,12 @@
           "data": "2026-12-23",
           "ref": "test/interfaces/cli-voz-cadastro-e2e.test.js",
           "descricao": "PU-33 em simulação: sem evento o cadastro grava, registra o contexto evento-padrao com pessoa e canal, sem evento na lista; falha de leitura, evento não encontrado e histórico sem escrita negam antes da captura"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/cli-voz-evento-e2e.test.js",
+          "descricao": "C6 em simulação, pela CLI com captura, transcrição e Jev falsos e JSON temporário: selecionar e encerrar evento com IDs exatos; ambiguidade, falta de verbo, negação, número não usado, ACL e evento sem operador não gravam"
         }
       ],
       "limitacoes": [

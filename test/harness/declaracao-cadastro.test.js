@@ -78,7 +78,11 @@ test("candidatos são cópias da transcrição, sem pontuação nas bordas e sem
 test("acima do limite recusa sem truncar e opção inválida recusa", () => {
   const palavras = (quantas) => Array.from({ length: quantas }, (_, indice) => `p${indice}`).join(" ");
   assert.equal(gerarCandidatosTrecho(palavras(44)).trechos.length, 249);
-  assert.deepEqual(gerarCandidatosTrecho(palavras(45)), { valido: false, erro: "limite" });
+  // Acima de 44 palavras os trechos encurtam, até 4 palavras; além disso, recusa.
+  assert.equal(gerarCandidatosTrecho(palavras(45)).trechos.length, 215);
+  assert.equal(gerarCandidatosTrecho(palavras(65)).trechos.length, 254);
+  assert.deepEqual(gerarCandidatosTrecho(palavras(66)), { valido: false, erro: "limite" });
+  assert.deepEqual(gerarCandidatosTrecho(palavras(45), { maximoPalavras: 6 }), { valido: false, erro: "limite" });
   assert.deepEqual(gerarCandidatosTrecho("um dois", { maximoTrechos: 2 }), { valido: false, erro: "limite" });
   for (const [texto, opcoes] of [["  "], [null], ["um", { maximoTrechos: 255 }], ["um", { maximoPalavras: 0 }]]) {
     assert.deepEqual(gerarCandidatosTrecho(texto, opcoes), { valido: false, erro: "entrada_invalida" });

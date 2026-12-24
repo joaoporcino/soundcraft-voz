@@ -5,7 +5,8 @@
 import { criarAcessoPeloEventoAtual } from "../aplicacao/casos-de-uso/acesso/index.js";
 import { idEventoAtual } from "../aplicacao/casos-de-uso/eventos/index.js";
 import {
-  executarAcaoCadastro, executarCadastroVoz, interpretarPedidoNoLaco, selecionarCandidatosCadastro,
+  executarAcaoCadastro, executarCadastroVoz, interpretarPedidoNoLaco, listarCandidatosCadastro,
+  motivoDaDuvidaNoCadastro, selecionarCandidatosCadastro, temNegacao,
 } from "../aplicacao/casos-de-uso/voz/index.js";
 import { criarCatalogoGestaoCadastros } from "../aplicacao/catalogo-gestao-cadastros.js";
 import { ENDPOINT, MODELO } from "../aplicacao/composicao-escolha-comando-jev.js";
@@ -20,6 +21,7 @@ import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
 import { errosDeParametros } from "../aplicacao/validacao-parametros.js";
 import { criarComposicaoOperacoesMesa } from "../aplicacao/composicao-operacoes-mesa.js";
 import { concessoesIniciais } from "../aplicacao/perfis-iniciais.js";
+import { ID_PAPEL_ADMINISTRADOR } from "../dominio/acesso/perfis.js";
 
 /** Origem atual do ator: a pessoa ligada à via de captura na configuração do piloto. */
 export function atorDaEntradaDoPiloto(config, pessoa) {
@@ -37,30 +39,6 @@ export function criarPermissaoCadastroVoz({ banco, pessoa }) {
   return async (registro) => await acessoDaOperacao().permite({
     ator: pessoa, operacao: `gestao_${registro.id}`, alvo: { cadastro: registro.exposicao.cli.caminho[0] },
   }) === true;
-}
-
-/** Nomes de quem tem o equipamento como opção ou o usa no evento atual, para o rótulo local. */
-function quemUsa(banco, equipamento) {
-  const evento = idEventoAtual(banco);
-  const { participantes = [], usosEquipamento = [] } = (evento && banco.eventos.consultarEvento(evento)) || {};
-  const noEvento = new Set(usosEquipamento.filter((uso) => uso.equipamento === equipamento)
-    .map((uso) => participantes.find(({ id }) => id === uso.participante)?.pessoa));
-  return banco.pessoas.listarPessoas()
-    .filter(({ id }) => noEvento.has(id) || banco.pessoas.consultarPessoa(id).equipamentos?.includes(equipamento))
-    .map(({ nome }) => nome);
-}
-
-/** Candidatos ativos de um tipo de referência; a mesa não é candidata. */
-export function criarListaCandidatosVoz({ banco }) {
-  return (tipo) => {
-    if (tipo === "modelo.pessoa") {
-      return banco.pessoas.listarPessoas().map(({ id, nome }) => ({ id, rotulo: nome }));
-    }
-    if (tipo !== "modelo.equipamento") return [];
-    const mesa = banco.vinculosEntrada.mesa();
-    return banco.equipamentos.listarEquipamentos().filter(({ id }) => id !== mesa)
-      .map(({ id, nome }) => ({ id, rotulo: [nome, ...quemUsa(banco, id)].join(" ") }));
-  };
 }
 
 /** Estados da interpretação que viram linha no histórico; os demais não chegaram a ser um pedido de cadastro. */
@@ -92,6 +70,12 @@ export function limitesDeVozDoAmbiente(ambiente) {
   };
 }
 
+/** Rótulos dos candidatos que o plano referencia: um número do nome de um item já cadastrado está usado. */
+function rotulosCitados({ projecao }, acoes) {
+  const usados = new Set(acoes.flatMap(({ parametros }) => Object.values(parametros)));
+  return Object.values(projecao.candidatos).flat().filter(({ id }) => usados.has(id)).map(({ rotulo }) => rotulo);
+}
+
 /** Lote do cadastro para o preflight: os candidatos locais são as únicas entidades referenciáveis. */
 function loteDoCadastro({ pedidoId, texto, via, contexto, acoes, geradoEm }) {
   const comum = { versao: "harness.v1", pedido_id: pedidoId, retrato_id: `voz-${pedidoId}`,
@@ -108,6 +92,24 @@ function loteDoCadastro({ pedidoId, texto, via, contexto, acoes, geradoEm }) {
   };
 }
 
+/** Há alguém ativo como operador de mesa na escala, com o perfil dele concedido no evento. */
+function temOperador(banco, evento) {
+  const ativas = new Set(banco.pessoas.listarPessoas().map(({ id }) => id));
+  const escalado = banco.eventos.consultarEvento(evento)?.participantes
+    .some(({ pessoa, papeis }) => ativas.has(pessoa) && papeis.includes(ID_PAPEL_ADMINISTRADOR));
+  if (!escalado) return false;
+  const filtro = { papeis: [ID_PAPEL_ADMINISTRADOR], contexto: evento };
+  return banco.acesso.listarComRevisao(filtro).regras.length > 0;
+}
+
+/** Candidatos locais pelos cadastros do banco, com o evento atual no rótulo dos equipamentos. */
+export function listaDeCandidatos(banco) {
+  return listarCandidatosCadastro({
+    pessoas: banco.pessoas, equipamentos: banco.equipamentos, eventos: banco.eventos,
+    mesa: () => banco.vinculosEntrada.mesa(), eventoAtual: () => idEventoAtual(banco),
+  });
+}
+
 /** Portas de uma execução: vigência, concessão, consultas locais e a operação do catálogo comum. */
 function portasDeExecucao({ banco, registros, permitir, vigente }) {
   const registroDe = (id) => registros.find((registro) => registro.id === id);
@@ -117,6 +119,9 @@ function portasDeExecucao({ banco, registros, permitir, vigente }) {
     existentes: (tipo) => (tipo === "modelo.pessoa"
       ? banco.pessoas.listarPessoas({ incluirInativas: true })
       : banco.equipamentos.listarEquipamentos({ incluirInativos: true })),
+    eventoAtual: () => idEventoAtual(banco),
+    evento: (id) => banco.eventos.consultarEvento(id),
+    temOperador: (id) => temOperador(banco, id),
     mesa: () => banco.vinculosEntrada.mesa(),
     portasDeSaida: (id) => (banco.equipamentos.consultarEquipamento(id)?.portas ?? [])
       .filter(({ funcaoAudio }) => funcaoAudio === undefined || ["saida", "ambas"].includes(funcaoAudio))
@@ -149,7 +154,7 @@ export function criarLacoCadastroVoz({
   }
   const registros = criarCatalogoGestaoCadastros().filter(({ exposicao }) => exposicao.harness);
   const operacoes = projetarOperacoesHarness(registros);
-  const listar = criarListaCandidatosVoz({ banco });
+  const listar = listaDeCandidatos(banco);
   const recusado = (motivo) => ({ estado: "recusado", motivo });
 
   return Object.freeze({
@@ -176,6 +181,13 @@ export function criarLacoCadastroVoz({
         permitido: (id) => permitir(registros.find((registro) => registro.id === id)), listar,
       });
       if (selecao.estado !== "selecionado") return selecao;
+
+      const duvida = (motivoDaDuvida, ciclos = []) => ({ estado: "comando", comando: {
+        plano: { estado: "duvida", motivo: motivoDaDuvida }, pedidoId, iniciadoEm, ator,
+        canal: vinculo?.canal_microfone, ciclos, permitir, vigente: () => true,
+      } });
+      // Pedido negado não sai do computador.
+      if (temNegacao(texto)) return duvida("negacao_na_frase");
 
       const ciclos = [];
       const porta = criarPortaInterpretacaoAcl({
@@ -213,6 +225,9 @@ export function criarLacoCadastroVoz({
       });
 
       let plano;
+      const motivoDaGuarda = escolha.comando && motivoDaDuvidaNoCadastro(texto, escolha.comando.acoes,
+        rotulosCitados(contexto, escolha.comando.acoes));
+      if (motivoDaGuarda) return duvida(motivoDaGuarda, ciclos);
       if (escolha.comando) {
         const acoes = traduzirReferenciasCadastro(escolha.comando.acoes, contexto);
         const lote = preflightLoteProposto(loteDoCadastro({

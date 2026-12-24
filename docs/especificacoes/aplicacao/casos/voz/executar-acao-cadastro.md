@@ -11,7 +11,7 @@ links_referencia: ["../../../harness-interpretacao.md", "../../executor-operacoe
 
 # Executar ação de cadastro por voz
 
-Código: [executar-acao-cadastro.js](../../../../../src/aplicacao/casos-de-uso/voz/executar-acao-cadastro.js). IDs de catálogo: `pessoa_cadastrar`, `equipamento_cadastrar`, `vinculo_entrada_definir`. Contrato: [execução do cadastro por voz](../../../harness-interpretacao.md#execução-do-cadastro-por-voz).
+Código: [executar-acao-cadastro.js](../../../../../src/aplicacao/casos-de-uso/voz/executar-acao-cadastro.js). IDs de catálogo: `pessoa_cadastrar`, `equipamento_cadastrar`, `vinculo_entrada_definir`, `evento_selecionar`, `evento_encerrar`. Contrato: [execução do cadastro por voz](../../../harness-interpretacao.md#execução-do-cadastro-por-voz).
 
 ## Objetivo
 
@@ -19,13 +19,13 @@ Código: [executar-acao-cadastro.js](../../../../../src/aplicacao/casos-de-uso/v
 
 ## Entrada
 
-`acao` (`posicao`, `operacao_id`, `parametros` com trechos, escolhas fechadas e referências) e `criados`, o ID criado por posição. Portas: `vigente`, `permitido`, `existentes`, `mesa`, `portasDeSaida`, `revisaoVinculos` e `despachar`.
+`acao` (`posicao`, `operacao_id`, `parametros` com trechos, escolhas fechadas e referências) e `criados`, o ID criado por posição. Portas: `vigente`, `permitido`, `existentes`, `mesa`, `portasDeSaida`, `revisaoVinculos`, `evento`, `eventoAtual`, `temOperador` e `despachar`.
 
 ## Fluxo
 
 1. Recusa operação sem preenchimento local, contexto obsoleto ou concessão ausente.
 2. Troca as referências pelos IDs, inclusive o criado por ação anterior.
-3. Preenche os parâmetros locais e recusa nome ou ID já existente.
+3. Preenche os parâmetros locais e recusa nome ou ID já existente, evento a selecionar sem operador de mesa e encerramento que não é do evento atual.
 4. Despacha uma única vez pela operação do catálogo e classifica a resposta.
 
 ## Autorização

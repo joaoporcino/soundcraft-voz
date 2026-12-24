@@ -436,7 +436,7 @@ A declaração de um cadastro em `exposicao.harness` usa `escopo: "cadastro"` e 
 
 No `harness.v1`, o parâmetro projetado leva a origem em `restricoes.origem` (`referencia`, `trecho` ou `fechado`), e as opções de `valores` em `restricoes.enum`. A validação semântica recusa origem incoerente com o tipo.
 
-`gerarCandidatosTrecho(transcricao, { maximoPalavras?, maximoTrechos? })`, em `src/harness/candidatos-trecho.js`, devolve `{ valido: true, trechos }` com os trechos contíguos de até 6 palavras, sem repetição. Palavra é o que há entre espaços, da primeira à última letra ou número; o que não tem letra nem número é ignorado. Cada trecho é o segmento original da transcrição entre a primeira e a última palavra, inclusive a pontuação interna. `maximoTrechos` vai até 254. Excedê-lo recusa com `limite`, sem truncar, e texto vazio ou opção inválida recusa com `entrada_invalida`. Com 6 palavras por trecho, pedidos de mais de 44 palavras distintas excedem o limite, o que inclui o [cenário de referência](#cenário-de-referência-evento-novo-por-voz).
+`gerarCandidatosTrecho(transcricao, { maximoPalavras?, maximoTrechos? })`, em `src/harness/candidatos-trecho.js`, devolve `{ valido: true, trechos }` com os trechos contíguos de até 6 palavras, sem repetição. Sem `maximoPalavras`, uma frase que excede o limite usa trechos de até 5 e depois de até 4 palavras; além disso, recusa. Palavra é o que há entre espaços, da primeira à última letra ou número; o que não tem letra nem número é ignorado. Cada trecho é o segmento original da transcrição entre a primeira e a última palavra, inclusive a pontuação interna. `maximoTrechos` vai até 254. Excedê-lo recusa com `limite`, sem truncar, e texto vazio ou opção inválida recusa com `entrada_invalida`. Pedidos de mais de 44 palavras distintas encurtam os trechos, e acima de 65 são recusados.
 
 O [laço](#ações-do-plano) recebe os `trechos` junto com `catalogo` e `opcoes`. Valor de parâmetro `trecho` fora dessa lista, ou sem lista, resulta em `interpretacao_invalida`, e o plano não sai do laço.
 
@@ -506,7 +506,22 @@ O ator é a pessoa vinculada à entrada de áudio capturada. A composição o re
 - O rótulo local do equipamento junta o nome dele e o nome de quem o tem como opção ou o usa no evento atual. Saem somente as palavras ditas.
 - A concessão é conferida de novo antes de cada efeito, e a revisão do evento e da ACL precisa ser a interpretada.
 
-Caso de uso: [selecionar candidatos do cadastro](aplicacao/casos/voz/selecionar-candidatos-cadastro.md).
+Casos de uso: [selecionar candidatos do cadastro](aplicacao/casos/voz/selecionar-candidatos-cadastro.md) e [listar candidatos](aplicacao/casos/voz/listar-candidatos-cadastro.md).
+
+### Guarda da frase do cadastro
+
+Conferência determinística, além do julgamento do provedor. Qualquer falha resulta em `duvida`, sem gravação.
+
+- `não`, `nem`, `nunca` ou `jamais` na frase: `negacao_na_frase`, antes de chamar o provedor.
+- Número dito, em algarismos ou por extenso a partir de dois, que nenhum parâmetro do plano usa: `numero_nao_usado`. Vale o número dentro de um nome escolhido ou citado.
+- `evento_selecionar`, `evento_encerrar`, `pessoa_inativar`, `equipamento_inativar` e `vinculo_entrada_remover` exigem um verbo explícito na frase (para a seleção, também "agora"): `pedido_sem_verbo_explicito`.
+
+### Selecionar e encerrar evento por voz
+
+- `evento_selecionar` escolhe entre os eventos citados pelo nome. A seleção passa a aplicar as concessões do evento (PU-34). Nomes que casam as mesmas palavras resultam em `duvida`.
+- A voz recusa selecionar um evento sem operador de mesa ativo na escala ou sem as concessões dele (`evento_sem_operador`), para ninguém ficar sem controle. É a opção restritiva enquanto a PU-37 está aberta. A CLI e o terminal não mudam.
+- `evento_encerrar` encerra somente o evento atual e volta ao padrão. Sem evento resulta em `sem_evento_atual`; nome de outro evento, em `evento_nao_e_o_atual`. Exige `gestao_evento_encerrar` no evento atual.
+- A associação entre evento e equipe (PU-42) não existe: a frase precisa citar o nome do evento.
 
 ### Execução do cadastro por voz
 
