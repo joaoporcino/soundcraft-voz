@@ -1292,23 +1292,25 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 - **Título:** Aviso de microfonia por detector clássico (etapa 4)
 - **Nível/andamento:** simulado / proximo
-- **Depende de:** EQ-COLETA-MEDICAO
+- **Depende de:** EQ-COLETA-MEDICAO, EQ-SUGESTAO-CURVA-ALVO
 - **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.
-- **Especificação:** [docs/referencias/pesquisa-eq-assistida.md](../referencias/pesquisa-eq-assistida.md), [docs/especificacoes/dominio/analise/aviso-microfonia.md](../especificacoes/dominio/analise/aviso-microfonia.md)
+- **Especificação:** [docs/referencias/pesquisa-eq-assistida.md](../referencias/pesquisa-eq-assistida.md), [docs/especificacoes/dominio/analise/aviso-microfonia.md](../especificacoes/dominio/analise/aviso-microfonia.md), [docs/especificacoes/integracoes/analisador-espectral.md](../especificacoes/integracoes/analisador-espectral.md)
 - **Código:** [src/dominio/analise/aviso-microfonia.js](../../src/dominio/analise/aviso-microfonia.js)
-- **Testes:** [test/dominio/analise/aviso-microfonia.test.js](../../test/dominio/analise/aviso-microfonia.test.js)
-- **Critérios rastreados:** [MICROFONIA-CRITERIO](../especificacoes/dominio/analise/aviso-microfonia.md#crit%C3%A9rio), [MICROFONIA-ENTRADA](../especificacoes/dominio/analise/aviso-microfonia.md#entrada), [MICROFONIA-FALSO-ALARME](../especificacoes/dominio/analise/aviso-microfonia.md#falsos-alarmes)
+- **Testes:** [test/dominio/analise/aviso-microfonia.test.js](../../test/dominio/analise/aviso-microfonia.test.js), [test/integracoes/test_analisador_espectral_worker.py](../../test/integracoes/test_analisador_espectral_worker.py)
+- **Critérios rastreados:** [MICROFONIA-CRITERIO](../especificacoes/dominio/analise/aviso-microfonia.md#crit%C3%A9rio), [MICROFONIA-ENTRADA](../especificacoes/dominio/analise/aviso-microfonia.md#entrada), [MICROFONIA-FALSO-ALARME](../especificacoes/dominio/analise/aviso-microfonia.md#falsos-alarmes), [ANALISE-QUADROS](../especificacoes/integracoes/analisador-espectral.md#quadros)
 - **Evidências:**
   - **EQ-MICROFONIA-TESTE-LOCAL** · 2026-12-23 — teste_local: node --test com quadros sintéticos: uivo crescente, pico estável, pico curto, nota com harmônicos, ruído e uma hora com semente fixa dentro de 1 falso alarme por hora
+  - **EQ-MICROFONIA-ANALISE-TESTE-LOCAL** · 2026-12-23 — teste_local: WAV sintético, worker, adapter e domínio (pytest e node --test). Uivo de 160 Hz a 11 kHz subindo 6, 8 e 15 dB/s: um aviso a 1,84 s, frequência a no máximo 0,041 oitava e crescimento com erro de até 0,01 dB/s. Nota sustentada e voz sintética não dispararam
 - **Limitações:**
-  - Sem validação com áudio real nem com a mesa; só quadros sintéticos
+  - Sem validação com áudio real nem com a mesa; só quadros e WAVs sintéticos
   - Só avisa; não escreve na mesa, não entra no caminho do áudio e o AFS2 continua ativo
   - Limite de 1 falso alarme por hora é proposta; janela e crescimento foram escolhidos com sinais sintéticos
   - Não detecta uivo já estável ou que cresce abaixo de 5 dB/s; tom puro em crescendo pode gerar falso alarme
-  - Ainda não tem porta, adapter, worker nem consumidor
   - A taxa de falsos alarmes varia com a semente: em 6 sementes de 1 h houve 3 no total e uma delas teve 2/h, acima do limite proposto. O teste fixa a semente 2026, que dá 1/h. A calibração do limite depende de áudio real.
+  - Ainda não tem caso de uso nem consumidor: exige um módulo de análise não aprovado; a porta mede arquivo gravado, sem leitura contínua
+  - Nota de 110 Hz com 10 harmônicos subindo 6 dB/s gerou falso alarme no harmônico de ordem alta, no WAV sintético
 - **Critério de promoção:** Subir para ci com execução verde em Windows e Linux. A etapa só se completa com o worker de análise sobre WAV e com detecções corretas, falsos alarmes por hora de culto e tempo até o aviso medidos em gravações anotadas (PU-01).
-- **Próximo passo:** Produzir os quadros do contrato no worker de análise a partir de WAV sintético com uivo e com nota sustentada e ligar um consumidor que só apresente o aviso. Depois da coleta (PU-01), medir nas gravações anotadas e ajustar os limiares.
+- **Próximo passo:** Decidir com o usuário o módulo de análise para o caso de uso e o consumidor que só apresente o aviso. Depois da coleta (PU-01), medir nas gravações anotadas e ajustar os limiares.
 
 ### EQ-CONFERENCIA-FONTE
 
@@ -1341,20 +1343,22 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** simulado / proximo
 - **Depende de:** EQ-COLETA-MEDICAO, SOUNDCRAFT-PROCESSAMENTOS
 - **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.
-- **Especificação:** [docs/referencias/pesquisa-eq-assistida.md](../referencias/pesquisa-eq-assistida.md), [docs/especificacoes/dominio/analise/sugestao-equalizacao.md](../especificacoes/dominio/analise/sugestao-equalizacao.md)
-- **Código:** [src/dominio/analise/sugestao-equalizacao.js](../../src/dominio/analise/sugestao-equalizacao.js)
-- **Testes:** [test/dominio/analise/sugestao-equalizacao.test.js](../../test/dominio/analise/sugestao-equalizacao.test.js)
-- **Critérios rastreados:** [SUGESTAO-AJUSTE](../especificacoes/dominio/analise/sugestao-equalizacao.md#ajuste), [SUGESTAO-RECUSA](../especificacoes/dominio/analise/sugestao-equalizacao.md#medi%C3%A7%C3%A3o-insuficiente), [SUGESTAO-ENTRADA](../especificacoes/dominio/analise/sugestao-equalizacao.md#entrada)
+- **Especificação:** [docs/referencias/pesquisa-eq-assistida.md](../referencias/pesquisa-eq-assistida.md), [docs/especificacoes/dominio/analise/sugestao-equalizacao.md](../especificacoes/dominio/analise/sugestao-equalizacao.md), [docs/especificacoes/integracoes/analisador-espectral.md](../especificacoes/integracoes/analisador-espectral.md)
+- **Código:** [src/dominio/analise/sugestao-equalizacao.js](../../src/dominio/analise/sugestao-equalizacao.js), [src/integracoes/adapters/analisador-espectral-local.js](../../src/integracoes/adapters/analisador-espectral-local.js), [src/integracoes/adapters/analisador-espectral-worker.py](../../src/integracoes/adapters/analisador-espectral-worker.py)
+- **Testes:** [test/dominio/analise/sugestao-equalizacao.test.js](../../test/dominio/analise/sugestao-equalizacao.test.js), [test/integracoes/test_analisador_espectral_worker.py](../../test/integracoes/test_analisador_espectral_worker.py), [test/integracoes/adapters/analisador-espectral-local.test.js](../../test/integracoes/adapters/analisador-espectral-local.test.js)
+- **Critérios rastreados:** [SUGESTAO-AJUSTE](../especificacoes/dominio/analise/sugestao-equalizacao.md#ajuste), [SUGESTAO-RECUSA](../especificacoes/dominio/analise/sugestao-equalizacao.md#medi%C3%A7%C3%A3o-insuficiente), [SUGESTAO-ENTRADA](../especificacoes/dominio/analise/sugestao-equalizacao.md#entrada), [ANALISE-ESPECTRO](../especificacoes/integracoes/analisador-espectral.md#espectro-m%C3%A9dio), [ANALISE-QUADROS-PORTA](../especificacoes/integracoes/analisador-espectral.md#quadros), [ANALISE-ENTRADA](../especificacoes/integracoes/analisador-espectral.md#entrada), [ANALISE-SEM-MEDICAO](../especificacoes/integracoes/analisador-espectral.md#resultados-sem-medi%C3%A7%C3%A3o), [ANALISE-PROCESSO](../especificacoes/integracoes/analisador-espectral.md#processo)
 - **Evidências:**
   - **EQ-SUGESTAO-TESTE-LOCAL** · 2026-12-23 — teste_local: node --test com espectros sintéticos: curva plana, realce em uma banda, excesso de graves, limites saturados, medição insuficiente e dados malformados
+  - **EQ-SUGESTAO-ANALISE-TESTE-LOCAL** · 2026-12-23 — teste_local: WAV sintético, worker, adapter e domínio (pytest e node --test). Ruído rosa com realce de 6 e 9 dB (Q 2) de 125 Hz a 8 kHz: corte a no máximo 0,02 oitava do centro, de -4,75 a -5,00 dB para +6 dB e de -7,12 a -7,44 dB para +9 dB
 - **Limitações:**
-  - Sem validação com áudio real nem com a mesa; só espectros sintéticos
-  - Só sugere; não escreve na mesa e ainda não tem porta, adapter, worker nem consumidor
-  - Resposta real dos filtros e tipos das bandas 1 e 4 não medidos; o ajuste trata todas como pico
+  - Sem validação com áudio real nem com a mesa; só espectros e WAVs sintéticos
+  - Só sugere; não escreve na mesa e ainda não tem caso de uso nem consumidor: exige um módulo de análise não aprovado
+  - Nos WAVs sintéticos o corte fica de 1,0 a 1,9 dB menor que o realce de 6 e 9 dB, efeito esperado da suavização de meia oitava
+  - O corte de -60 dBFS para sinal ativo não distingue voz de ruído de palco acima desse nível
   - O USB não mostra a EQ aplicada: a sugestão é a EQ completa desejada, não um acréscimo sobre a atual
   - O PA e a sala mudam o resultado percebido (PU-46); os limites de aplicação estão na PU-48
 - **Critério de promoção:** Subir para ci com execução verde em Windows e Linux. A etapa só se completa com porta, adapter e worker de análise sobre WAV e com erro contra a curva aprovada, variação entre trechos e aceitação do operador medidos nas gravações (PU-01).
-- **Próximo passo:** Implementar a porta analisadorEspectral, o adapter e o worker Python no padrão de src/integracoes/adapters/parakeet-worker.py, produzindo a medição do contrato a partir de WAV sintético, e um consumidor somente de apresentação. Depois da coleta (PU-01), medir o erro contra a curva aprovada. A etapa de EQ do sistema depende da PU-46.
+- **Próximo passo:** Decidir com o usuário o módulo de análise para o caso de uso e o consumidor somente de apresentação sobre a porta analisadorEspectral. Depois da coleta (PU-01), medir o erro contra a curva aprovada. A etapa de EQ do sistema depende da PU-46.
 
 ### PILOTO-AVALIACAO-ENSAIO
 
