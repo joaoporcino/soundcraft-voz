@@ -2,7 +2,7 @@
 nome: "Uso de equipamento no evento"
 resumo: "Contrato proposto para uso de equipamento no evento."
 status: "em_construcao"
-ultima_alteracao: "2026-11-30"
+ultima_alteracao: "2026-12-24"
 links_referencia: ["evento.md", "../../../historico/sistema-anterior/dominio/pessoas/pessoa.md", "../../../historico/sistema-anterior/dominio/pessoas/papel.md", "../equipamentos/equipamento.md"]
 ---
 ## Situação atual
@@ -88,6 +88,10 @@ Representa o uso atual de um equipamento em um evento, com participante individu
   "limitacoes": "Funções locais para representar/substituir usos atuais estão implementadas; referências globais, persistência, integração com a entidade Evento, ACL, exclusividade e simultaneidade seguem pendentes. Não inferir presença, conexão, roteamento ou habilitação de voz."
 }
 ```
+
+## Remoção de um uso
+
+O pedido aponta um uso gravado no evento, e nunca um identificador montado a partir do par. Com `uso` (o ID gravado; a TUI envia o da linha aberta), o equipamento e o canal informados têm de ser os dele. Sem `uso`, valem equipamento e canal, e canal omitido casa apenas com o uso sem canal. Nenhum uso é `uso_nao_encontrado`; mais de um, `uso_ambiguo`. A procura e a remoção ocorrem na mesma transação. Na voz, `uso` é parâmetro local e o provedor não o recebe.
 
 ## Persistência e ciclo de vida dos campos
 

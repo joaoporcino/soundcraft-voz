@@ -28,7 +28,7 @@ function mesaDoEndereco(banco, endereco) {
 }
 
 /**
- * Devolve `{ laco, config, portas, encerrar }` ou `{ falha }`, que é o resultado a publicar. Nenhuma porta conecta antes
+ * Devolve `{ laco, config, portas, historico, encerrar }` ou `{ falha }`, que é o resultado a publicar. Nenhuma porta conecta antes
  * de uma operação a usar.
  */
 export async function criarLacoVozMesa({ arquivo, banco, ambiente, passo, registrarUso = () => {} } = {}) {
@@ -48,9 +48,10 @@ export async function criarLacoVozMesa({ arquivo, banco, ambiente, passo, regist
   const conexoes = { consultarConexao: (id) => (id === mesa ? { endereco } : banco.conexaoMesa?.consultar(id)) };
   const portas = criarComposicaoPortasMesa(conexoes);
   const { mesaOperacoes: operacoes, processamentos } = portas;
+  const historico = new Map();
   const laco = criarLacoVozPiloto({
     banco, mesa: operacoes, processamentos, registrarUso, limiteBytes: LIMITE_BYTES,
-    maximoAcoes: limites.maximoAcoes, confiancaMinima: limites.confiancaMinima, passo, mesaId: mesa,
+    maximoAcoes: limites.maximoAcoes, confiancaMinima: limites.confiancaMinima, passo, mesaId: mesa, historico,
   });
   return {
     config,
@@ -61,7 +62,7 @@ export async function criarLacoVozMesa({ arquivo, banco, ambiente, passo, regist
         : { estado: "recusado", motivo: "configuracao_alterada" }),
       executar: laco.executar,
     }),
-    portas,
+    portas, historico,
     encerrar: portas.encerrar,
   };
 }

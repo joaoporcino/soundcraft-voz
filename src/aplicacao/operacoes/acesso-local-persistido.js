@@ -1,6 +1,7 @@
 import { criarAcessoPorContexto } from './acesso-concessoes.js';
 
 export function papeisDoAtor(banco, ator, contexto) {
+  if (!banco.pessoas.estaAtiva(ator)) return [];
   const evento = banco.eventos.consultarEvento(contexto);
   if (!evento) return [];
   const papeis = evento.participantes.filter((participante) => participante.pessoa === ator)
@@ -23,6 +24,7 @@ export function criarFabricaAcessoPersistido({ banco, contextoConfiavel, resolve
     function politica({ ator, contexto }, vigentes) {
       const chave = JSON.stringify([ator, contexto]);
       let fixado = fixados.get(chave);
+      if (fixado && !banco.pessoas.estaAtiva(ator)) return { papeis: [], regras: [] };
       if (!fixado) {
         const papeis = papeisDoAtor(banco, ator, contexto)
           .filter((papel) => papelObrigatorio === undefined || papel === papelObrigatorio);

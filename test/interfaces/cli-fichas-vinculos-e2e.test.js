@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { consultarVinculos } from "../../src/aplicacao/casos-de-uso/instalacao/index.js";
 import { criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 import { LIMITE_TRAVAMENTO_MS } from "../fixtures/limite-travamento.js";
 
@@ -50,7 +51,7 @@ function preparar(t) {
     delete documento.cadastros.selecaoEvento.ultimoPedidoEm;
     return documento;
   };
-  return { cli, ler };
+  return { cli, ler, banco };
 }
 
 const nomes = (lista) => lista.map(({ rotulo }) => rotulo);
@@ -120,3 +121,24 @@ test("CLI mostra cada vínculo pelos dois lados com nomes, a Passagem de som e s
     assert.deepEqual([ausente.codigo, ausente.resultado.estado], [1, "nao_encontrado"]);
     assert.deepEqual(c.ler(), antes);
   });
+
+test("ficha do evento usa o mesmo documento para seções, etapa atual e revisão", (t) => {
+  const { banco } = preparar(t);
+  const revisao = banco.eventos.consultarEventoComRevisao("culto").revisao;
+  const retrato = { ler: (...args) => {
+    const lido = banco.relacoesCadastro.ler(...args);
+    banco.eventos.adicionarParticipante("culto", { id: "p-bia", pessoa: "bia", papeis: [] });
+    banco.calendario.encerrar({});
+    return lido;
+  } };
+  banco.pessoas.cadastrarPessoa({ id: "bia", nome: "Bia" });
+  const ficha = consultarVinculos({
+    retrato, eventoAtual: () => banco.calendario.ler().selecaoEvento?.evento,
+    etapas: (evento) => banco.etapas.executar("listar", { evento }, () => true),
+  }, { tipo: "evento", id: "culto" });
+  assert.deepEqual(ficha.revisao, revisao);
+  assert.equal(ficha.atual, true);
+  assert.equal(ficha.etapas[0].atual, true);
+  assert.equal(ficha.secoes.find(({ chave }) => chave === "participantes").itens.length, 1);
+  assert.equal(banco.eventos.consultarEvento("culto").participantes.length, 2);
+});

@@ -24,7 +24,10 @@ export async function trocarEtapaComConfiguracoes({ evento, id }, { etapas, carr
   const destino = etapas("consultar", { evento: atual.evento, id });
   if (destino.estado !== "lido") return destino;
   const configuracoes = emOrdem(destino.etapa.configuracoes ?? []);
-  if (destino.atual || !configuracoes.length) return etapas("trocar", { ...informado, id });
+  // O cadastro confere, na própria gravação, se as configurações do destino ainda são as carregadas.
+  if (destino.atual || !configuracoes.length) {
+    return etapas("trocar", { ...informado, id, configuracoesCarregadas: [] });
+  }
   if (!carregar) return { estado: "recusado", motivo: "mesa_indisponivel" };
   for (const configuracao of configuracoes) {
     if (await podeCarregar(configuracao) !== true) return { estado: "recusado", motivo: "negado" };
@@ -45,6 +48,6 @@ export async function trocarEtapaComConfiguracoes({ evento, id }, { etapas, carr
   if (!confirmada) return naoConfirmada("carregamento_nao_confirmado");
   let trocada;
   // O evento vai junto: se deixou de ser o atual durante os carregamentos, a etapa não é gravada.
-  try { trocada = etapas("trocar", { evento: atual.evento, id }); } catch { return naoConfirmada("falha_persistencia"); }
+  try { trocada = etapas("trocar", { evento: atual.evento, id, configuracoesCarregadas: configuracoes }); } catch { return naoConfirmada("falha_persistencia"); }
   return trocada.estado === "etapa_trocada" ? { ...trocada, ...relato } : naoConfirmada(trocada.motivo);
 }

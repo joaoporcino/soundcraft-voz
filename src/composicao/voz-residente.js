@@ -170,7 +170,9 @@ export async function simularResidenteVoz({
   if (mesa.falha) return mesa.falha;
   // O cadastro grava de verdade no banco local: só é atendido com a opção explícita.
   const doCadastro = cadastro === true
-    ? montarLacoCadastroVoz({ banco, ambiente, registro, portas: mesa.portas }) : undefined;
+    ? montarLacoCadastroVoz({
+      banco, ambiente, registro, portas: mesa.portas, historicoAjustes: mesa.historico,
+    }) : undefined;
   if (doCadastro?.falha) return doCadastro.falha;
   const laco = doCadastro ? comCadastro({
     som: mesa.laco, cadastro: doCadastro.laco, confiancaMinima: doCadastro.limites.confiancaMinima,

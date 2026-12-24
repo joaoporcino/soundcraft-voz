@@ -220,7 +220,7 @@ Regras para todo cadastro, novo ou alterado:
 - **Identidade.** Cada cadastro declara, no domínio, os campos que formam o nome do link, como `nome`. Interfaces mostram esse nome. O ID aparece só quando a identidade não distingue duas instâncias. A identidade serve para exibir; a gravação usa o ID.
 - **Um dono.** O vínculo é gravado em um lugar só. O outro sentido é obtido por consulta e nunca é uma segunda cópia.
 - **Dois sentidos.** Os dois lados mostram o vínculo e permitem alterá-lo. Cada vínculo é declarado uma vez, e um teste recusa vínculo sem os dois lados declarados.
-- **Exclusão.** Excluir o pai exclui as embutidas e retira as referências a ele, sem excluir a instância referenciada. As recusas de cada contrato continuam, como a do [evento com etapas](especificacoes/dominio/eventos/calendario.md).
+- **Exclusão.** Excluir o pai exclui as embutidas e retira as referências a ele, sem excluir a instância referenciada. As recusas de cada contrato continuam, como a do [evento com etapas](especificacoes/dominio/eventos/calendario.md) e a da [etapa com perfis ou configurações](especificacoes/dominio/eventos/etapa.md#cadastro-local-da-etapa).
 - **Exibição.** Referência aparece como link para a outra ficha. Embutida múltipla aparece como tabela na ficha do pai, e embutida única, como formulário dentro da ficha.
 - **Acesso.** Ver ou alterar pelo lado inverso exige a mesma permissão e produz o mesmo efeito que pelo lado do dono.
 

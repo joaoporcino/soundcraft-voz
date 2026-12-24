@@ -6,7 +6,7 @@ import {
   abrirFicha, comCanal, marcaDeInativo, nomeDe, nomesDe, papeisDoParticipante, secoesDaFicha, seletorDoLote,
 } from "./relacoes.js";
 import { horario, periodoDe, SITUACOES, TELAS_CALENDARIO } from "./calendario.js";
-import { limpar } from "./desfechos.js";
+import { avisoDaTroca, limpar } from "./desfechos.js";
 
 /** Partes de EVT-01 a EVT-05 ainda sem operação no catálogo comum. */
 const SEM_EVENTO = [
@@ -77,10 +77,12 @@ const tabelaDeUsos = (evento, usos) => ({
 
 const tabelaDeEtapas = (evento, revisao, etapas) => ({
   chave: "etapas", rotulo: "ETAPAS", total: etapas.length, vazio: "Nenhuma etapa.",
-  cabecalho: ["Etapa", "Acesso", "Origem", "Atual"],
-  itens: etapas.map(({ id, nome, acesso, atual, padrao }) => ({
+  mostrarRestantes: true, cabecalho: ["Etapa", "Acesso", "Origem", "Atual", "Perfis", "Mesa"],
+  itens: etapas.map(({ id, nome, acesso, atual, padrao, perfis = [], configuracoes = [] }) => ({
     chave: id, colunas: [limpar(nome), ACESSOS[acesso] ?? acesso,
-      padrao ?? id === PASSAGEM ? "padrão do evento" : "", atual ? "atual" : ""],
+      padrao ?? id === PASSAGEM ? "padrão do evento" : "", atual ? "atual" : "",
+      perfis.map(({ papel, perfil }) => `${nomeDe(papel)} → ${nomeDe(perfil)}`).join("; ") || "-",
+      configuracoes.map(({ posicao, tipo, nome }) => limpar(`${posicao}. ${tipo} ${nome}`)).join("; ") || "-"],
     acao: { tela: "etapa", requer: "evento_etapa_consultar", params: { evento, id }, verbo: "abrir" },
   })),
   adicionar: { rotulo: "+ Adicionar etapa", acao: revisao
@@ -125,7 +127,7 @@ function Detalhe(props) {
             participantes: tabelaDeParticipantes(id, nome ?? id, resposta.participantes),
             usos: tabelaDeUsos(id, resposta.usos),
             // Os papéis exercidos já são uma coluna da tabela de pessoas.
-            papeis: null,
+            papeis: null, perfisEtapa: null, papeisEtapa: null, configuracoesEtapa: null,
             etapas: tabelaDeEtapas(id, resposta.revisao, resposta.etapas),
             ocorrencias: tabelaDeOcorrencias(id, ocorrencias, falha),
           } }),
@@ -198,7 +200,7 @@ function Uso(props) {
           { rotulo: "Canal", valor: String(canal ?? "não informado") },
         ],
         acoes: [{ chave: "remover", rotulo: "Remover atribuição", operacao: "evento_remover_equipamento",
-          parametros: { id, equipamento: equipamento.id, ...(canal === undefined ? {} : { canal }) },
+          parametros: { id, equipamento: equipamento.id, ...(canal === undefined ? {} : { canal }), uso: idUso },
           aviso: "Atribuição removida." }],
       };
     },
@@ -223,7 +225,7 @@ function Etapas(props) {
 }
 
 const trocar = (evento, id) => ({ chave: "trocar", rotulo: "Tornar etapa atual", operacao: "evento_etapa_trocar",
-  parametros: { evento, id }, aviso: "Etapa atual definida." });
+  parametros: { evento, id }, aviso: avisoDaTroca });
 
 /** O que uma pessoa alcança pela voz, em dados; a consulta decide, a tela só escreve. */
 function descreverAlcance(alcance) {
@@ -236,13 +238,20 @@ function descreverAlcance(alcance) {
 }
 
 /** Seções da etapa: só existem quando a consulta as traz. Pessoas, papéis, perfis e mesas chegam como links. */
-function secoesDaEtapa({ perfis, pessoas, configuracoes }) {
+function secoesDaEtapa({ perfis, pessoas, configuracoes }, fixos) {
+  const definir = (papel, perfil) => ({ tela: "etapa-perfil", requer: "evento_etapa_definir_perfil",
+    verbo: "trocar perfil", params: { fixos, papel, perfil } });
+  const remover = (operacao, parametros, legenda, aviso) => ({
+    operacao, parametros: { ...fixos, ...parametros }, legenda, aviso, permanece: true,
+  });
   return [
-    ...(perfis ? [{ chave: "perfis", rotulo: "PERFIL DE CADA PAPEL NESTA ETAPA", total: perfis.length,
-      vazio: "Cada papel vale o próprio perfil.",
+    ...(perfis ? [{ chave: "perfis", rotulo: "PERFIL DE CADA PAPEL", total: perfis.length,
+      mostrarRestantes: true, cabecalho: ["Papel", "Vale como"], vazio: "Nenhum perfil indicado.",
       itens: perfis.map(({ papel, perfil }) => ({
-        chave: papel.id, colunas: [nomesDe([papel]), `vale ${nomesDe([perfil])}`],
-      })) }] : []),
+        chave: papel.id, colunas: [nomeDe(papel), nomeDe(perfil)], acao: definir(papel, perfil),
+        teclas: { x: remover("evento_etapa_remover_perfil", { papel: papel.id }, "remover perfil", "Perfil removido.") },
+      })),
+      adicionar: { rotulo: "+ Definir perfil", acao: definir() } }] : []),
     ...(pessoas ? [{ chave: "pessoas", rotulo: "QUEM PODE O QUÊ NESTA ETAPA", total: pessoas.length,
       vazio: "Nenhuma pessoa no evento.",
       itens: pessoas.map((item) => ({
@@ -252,10 +261,15 @@ function secoesDaEtapa({ perfis, pessoas, configuracoes }) {
         acao: abrirFicha("pessoa", item.pessoa),
       })) }] : []),
     ...(configuracoes ? [{ chave: "configuracoes", rotulo: "CONFIGURAÇÃO DA MESA", total: configuracoes.length,
-      vazio: "Nenhuma cue ou snapshot vinculado.",
+      orientacao: "Vincular não carrega nada. A troca de etapa carrega na ordem das posições.",
+      mostrarRestantes: true, cabecalho: ["Posição", "Tipo", "Show", "Nome", "Mesa"], vazio: "Nenhuma cue ou snapshot vinculado.",
       itens: configuracoes.map(({ posicao, mesa, tipo, show, nome }) => ({
-        chave: String(posicao), colunas: [String(posicao), tipo, limpar(`${show} / ${nome}`), nomesDe([mesa])],
-      })) }] : []),
+        chave: String(posicao), colunas: [String(posicao), tipo, limpar(show), limpar(nome), nomeDe(mesa)],
+        teclas: { x: remover("evento_etapa_desvincular_configuracao", { posicao }, "desvincular",
+          "Configuração desvinculada.") },
+      })),
+      adicionar: { rotulo: "+ Vincular cue ou snapshot", acao: { tela: "etapa-configuracao",
+        requer: "evento_etapa_vincular_configuracao", params: { fixos } } } }] : []),
   ];
 }
 
@@ -282,7 +296,7 @@ function Etapa(props) {
           ...(padrao ? [{ texto: "Padrão do evento: a passagem de som nasce com ele e é sempre liberada." }] : []),
           ...(efeito ? [{ texto: efeito }] : []),
         ],
-        secoes: secoesDaEtapa(resposta),
+        secoes: secoesDaEtapa(resposta, { evento, id, ...revisao }),
         acoes: [
           ...(atual ? [] : [trocar(evento, id)]),
           ...(padrao ? [] : [
@@ -333,17 +347,33 @@ const InclusaoUso = (props) => formulario(props, "ATRIBUIR EQUIPAMENTO", "evento
   "Equipamento atribuído.", { fixos: { id: props.params.id }, rotulos: { id: "Evento" },
     referencias: { pessoa: participantesDo(props.params.id) } });
 
+const revisaoOculta = ["encarnacao", "revisao"];
+
 function CadastroEtapa(props) {
-  const { evento, encarnacao, revisao } = props.params;
   return formulario(props, "CADASTRAR ETAPA", "evento_etapa_criar", "Etapa cadastrada.",
-    { fixos: { evento, encarnacao, revisao } });
+    { fixos: props.params, fixosOcultos: revisaoOculta, somente: ["nome", "acesso"], rotulos: { acesso: "Acesso" } });
 }
 
 function AlteracaoEtapa(props) {
-  const { evento, id, nome, encarnacao, revisao } = props.params;
+  const { nome, ...fixos } = props.params;
   return formulario(props, "RENOMEAR ETAPA", "evento_etapa_renomear", "Etapa renomeada.",
-    { fixos: { evento, id, encarnacao, revisao }, iniciais: { nome: limpar(nome) } });
+    { fixos, fixosOcultos: revisaoOculta, iniciais: { nome: limpar(nome) } });
 }
+
+function PerfilDaEtapa(props) {
+  const { fixos, papel, perfil } = props.params;
+  const titulo = papel ? `TROCAR PERFIL: ${nomeDe(papel)}` : "DEFINIR PERFIL";
+  return formulario(props, titulo, "evento_etapa_definir_perfil", "Perfil definido.", {
+    fixos: papel ? { ...fixos, papel: papel.id } : fixos,
+    fixosOcultos: [...revisaoOculta, "papel"], rotulos: { perfil: "Vale como" },
+    orientacao: perfil ? `Perfil atual: ${nomeDe(perfil)}` : undefined,
+  });
+}
+
+const ConfiguracaoDaEtapa = (props) => formulario(props, "VINCULAR CUE OU SNAPSHOT",
+  "evento_etapa_vincular_configuracao", "Configuração vinculada.", {
+    fixos: props.params.fixos, fixosOcultos: revisaoOculta, rotulos: { posicao: "Posição", show: "Show" },
+  });
 
 const EtapaAtual = (props) => h(DetalheAcoes, {
   ...props, titulo: "ETAPA ATUAL", consulta: "evento_etapa_atual",
@@ -359,5 +389,6 @@ export const TELAS_EVENTOS = Object.freeze({
   "evento-cadastro": Cadastro, "evento-alteracao": Alteracao, "evento-participante": Participante,
   "evento-participante-inclusao": InclusaoParticipante, "evento-uso": Uso,
   "evento-uso-inclusao": InclusaoUso, etapas: Etapas, etapa: Etapa, "etapa-cadastro": CadastroEtapa,
-  "etapa-alteracao": AlteracaoEtapa, "etapa-atual": EtapaAtual, ...TELAS_CALENDARIO,
+  "etapa-alteracao": AlteracaoEtapa, "etapa-perfil": PerfilDaEtapa, "etapa-configuracao": ConfiguracaoDaEtapa,
+  "etapa-atual": EtapaAtual, ...TELAS_CALENDARIO,
 });

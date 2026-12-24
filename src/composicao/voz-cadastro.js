@@ -22,8 +22,8 @@ import { errosDeParametros } from "../aplicacao/operacoes/validacao-parametros.j
 import { criarComposicaoOperacoesMesa } from "../aplicacao/operacoes/acesso-operacoes-mesa.js";
 import { concessoesIniciais, semearPerfisIniciais } from "../aplicacao/operacoes/perfis-iniciais.js";
 import { ehEquipamentoMesa } from "../dominio/instalacao/conexao-mesa.js";
+import { alvosDosPerfisDoPiloto } from "../aplicacao/casos-de-uso/voz/index.js";
 import { criarComposicaoPortasMesa } from "./portas-mesa.js";
-import { alvosDosPerfisDoPiloto } from "./voz-piloto.js";
 
 /** Origem atual do ator: a pessoa ligada à via de captura na configuração do piloto. */
 export function atorDaEntradaDoPiloto(config, pessoa) {
@@ -94,9 +94,9 @@ export function limitesDeVozDoAmbiente(ambiente) {
 /**
  * Laço do cadastro com os limites do ambiente e o histórico, para os executáveis; ou `{ falha }`. `portas`
  * são as de mesa que o chamador já tem e encerra; sem elas, o laço monta as suas, que `encerrar` fecha.
- * Nenhuma conecta antes de uma troca de etapa com configurações.
+ * Nenhuma conecta antes de uma troca de etapa com configurações. `historicoAjustes` é o do laço de som.
  */
-export function montarLacoCadastroVoz({ banco, ambiente, registro, portas }) {
+export function montarLacoCadastroVoz({ banco, ambiente, registro, portas, historicoAjustes }) {
   const limites = limitesDeVozDoAmbiente(ambiente);
   const motivo = banco ? motivoDosLimitesDeVoz(limites) : "cadastros_indisponiveis";
   if (motivo) return { falha: { estado: "recusado", motivo } };
@@ -105,7 +105,7 @@ export function montarLacoCadastroVoz({ banco, ambiente, registro, portas }) {
   return {
     limites,
     laco: criarLacoCadastroVoz({
-      banco, limites, limiteBytes: 65536, processamentos: usadas.processamentos,
+      banco, limites, limiteBytes: 65536, processamentos: usadas.processamentos, historicoAjustes,
       abrirRegistro: () => registro?.iniciarGravacaoCadastro() ?? Promise.reject(new Error("sem_registro")),
     }),
     encerrar: portas ? async () => {} : usadas.encerrar,
@@ -213,7 +213,7 @@ function portasDeExecucao({
  */
 export function criarLacoCadastroVoz({
   banco, abrirRegistro, limites, limiteBytes, resolverAtor = atorDaEntradaDoPiloto, registrarUso = () => {},
-  processamentos,
+  processamentos, historicoAjustes,
 } = {}) {
   if (!banco || typeof abrirRegistro !== "function" || !inteiro(limiteBytes)) {
     throw new TypeError("laco_de_voz_invalido");
@@ -326,7 +326,7 @@ export function criarLacoCadastroVoz({
 
     async executar({ plano, pedidoId, iniciadoEm, ator, canal, ciclos, permitir, ...vigenciaDoPedido }, sinal) {
       const carregamento = processamentos && {
-        processamentos, operador: ator, sinalAbortar: sinal,
+        processamentos, operador: ator, sinalAbortar: sinal, historicoAjustes,
         fabricaAcesso: acessoDeCarregamento({ banco, pessoa: ator }),
       };
       const portas = portasDeExecucao({ banco, registros, permitir, carregamento, ...vigenciaDoPedido });

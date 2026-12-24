@@ -26,7 +26,8 @@ Quem troca a etapa leva a mesa ao que a etapa vinculou. Nível: composto.
 1. Ler a etapa atual e a de destino. Destino já atual ou sem configurações segue a troca comum, sem usar a mesa.
 2. Sem porta de mesa, recusar. Conferir a permissão de carregar de todas antes de emitir.
 3. Carregar na ordem das posições, mesmo após falha, sem reenviar.
-4. Tornar a etapa atual só quando todas forem observadas.
+4. Na mesma transação da troca, comparar a lista ordenada do destino (posição, mesa, tipo, show e nome) com a lida, inclusive quando vazia. A comparação é interna e independe da revisão do evento. Confirmar só com a mesma lista e todos os carregamentos observados.
+5. Se a lista mudou, devolver `conflito_revisao` sem gravar. Com carregamentos, o estado é `nao_confirmada` e preserva o relato. Sem carregamentos, é `recusado`.
 
 ## Autorização
 

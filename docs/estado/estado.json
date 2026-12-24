@@ -2186,7 +2186,8 @@
         "test/integracoes/voz-evento-padrao-e2e.test.js",
         "test/interfaces/tui.test.js",
         "test/integracoes/persistencia-eventos-sqlite.test.js",
-        "test/integracoes/voz-etapa-evento-e2e.test.js"
+        "test/integracoes/voz-etapa-evento-e2e.test.js",
+        "test/interfaces/cli-voz-etapa-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -2249,6 +2250,12 @@
           "tipo": "teste_local",
           "data": "2026-12-24",
           "descricao": "Semeadura em lote nos bancos JSON e SQLite em arquivo; com 24 canais e 10 auxiliares (2766 concessões novas) levou 0,2 s no JSON e 0,06 s no SQLite"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-etapa-e2e.test.js",
+          "descricao": "Pessoa inativada não usa os papéis da escala, inclusive no meio da operação. Os testes falharam sem a correção."
         }
       ],
       "limitacoes": [
@@ -2467,6 +2474,14 @@
             {
               "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
               "cenario": "o perfil indicado na etapa amplia ou restringe o alcance, e voltar de etapa o devolve"
+            },
+            {
+              "arquivo": "test/aplicacao/acesso-local-persistido.test.js",
+              "cenario": "inativação durante a operação nega o efeito antes de aplicar"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
+              "cenario": "músico inativo não troca para o coral por voz nem grava a etapa"
             }
           ]
         }
@@ -3129,7 +3144,8 @@
         }
       ],
       "criterio_promocao": "CI verde em Windows e Linux com as operações de atualização e exclusão",
-      "proximo_passo": "Nenhuma ação imediata"
+      "proximo_passo": "Nenhuma ação imediata",
+      "limitacoes": []
     },
     {
       "id": "PERSIST-EQUIPAMENTOS",
@@ -3632,7 +3648,8 @@
         }
       ],
       "criterio_promocao": "ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir",
-      "proximo_passo": "Nenhuma ação imediata"
+      "proximo_passo": "Nenhuma ação imediata",
+      "limitacoes": []
     },
     {
       "id": "DOMINIO-EQUIPAMENTOS",
@@ -3724,7 +3741,9 @@
       "testes": [
         "test/dominio/eventos/participante-evento.test.js",
         "test/dominio/eventos/uso-equipamento-evento.test.js",
-        "test/dominio/eventos/nome-evento.test.js"
+        "test/dominio/eventos/nome-evento.test.js",
+        "test/interfaces/cli-gestao-cadastros-e2e.test.js",
+        "test/interfaces/tui-fichas.test.js"
       ],
       "evidencias": [
         {
@@ -3737,6 +3756,12 @@
           "tipo": "teste_local",
           "data": "2026-12-23",
           "descricao": "Nome do evento: formato, obrigatoriedade e unicidade sem acentos, caixa e espaços repetidos"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-gestao-cadastros-e2e.test.js",
+          "descricao": "Remoção de uso pela CLI e pela ficha sobre JSON temporário, conferindo os usos restantes após reabrir; a ficha apagava o uso de outro equipamento antes da correção; Windows, Node 24"
         }
       ],
       "criterio_promocao": "ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir",
@@ -3756,6 +3781,23 @@
             {
               "arquivo": "test/dominio/eventos/nome-evento.test.js",
               "cenario": "a unicidade do nome ignora acentos, caixa e espaços repetidos"
+            }
+          ]
+        },
+        {
+          "id": "DOMINIO-REMOCAO-DE-USO",
+          "secao": "docs/especificacoes/dominio/eventos/uso-equipamento-evento.md#remoção-de-um-uso",
+          "codigo": [
+            "src/dominio/eventos/uso-equipamento-evento.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-gestao-cadastros-e2e.test.js",
+              "cenario": "remover-equipamento tira o uso gravado, pelo identificador ou pelo par único"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "a ficha remove o uso da linha aberta, e não o de identificador parecido"
             }
           ]
         }
@@ -4820,7 +4862,8 @@
       "spec": [
         "docs/especificacoes/interfaces/indice.md"
       ],
-      "proximo_passo": "Ao priorizar a interface web, definir operações, fluxos de tela e integração autenticada com a fronteira comum"
+      "proximo_passo": "Ao priorizar a interface web, definir operações, fluxos de tela e integração autenticada com a fronteira comum",
+      "limitacoes": []
     },
     {
       "id": "APP-COMPOSICAO",
@@ -7073,7 +7116,8 @@
           "descricao": "Os cenários do hook verificam eventos, entradas ignoradas e privacidade. O diagnóstico de planejamento é exercitado apenas pelo teste de estado.",
           "ref": "test/goal-review-hook.test.js"
         }
-      ]
+      ],
+      "limitacoes": []
     },
     {
       "id": "INFRA-GOVERNANCA-P1-SKILLS",
@@ -7109,7 +7153,8 @@
           "descricao": "Seis cabeçalhos YAML válidos e seis skills carregadas no catálogo observado com codex debug prompt-input no cliente 0.178.0-alpha.5.",
           "ref": ".agents/skills"
         }
-      ]
+      ],
+      "limitacoes": []
     },
     {
       "id": "INFRA-GOVERNANCA-P1-VALIDACAO",
@@ -7501,7 +7546,8 @@
             }
           ]
         }
-      ]
+      ],
+      "limitacoes": []
     },
     {
       "id": "INFRA-DOCS-CHECK",
@@ -8001,7 +8047,8 @@
         }
       ],
       "criterio_promocao": "Próximo nível (liberado): andamento concluido, revisão de aderência registrada e dispensa_validacao_real justificada, pois a entrega não depende de equipamento nem de serviço externo",
-      "proximo_passo": "Registrar a revisão de aderência e a dispensa de validação real para liberar a entrega"
+      "proximo_passo": "Registrar a revisão de aderência e a dispensa de validação real para liberar a entrega",
+      "limitacoes": []
     },
     {
       "id": "INFRA-ADERENCIA",
@@ -8662,7 +8709,8 @@
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50110007631",
           "revisao": "81af94ef1a801eba2bf2fe4de72bcda225a42a61"
         }
-      ]
+      ],
+      "limitacoes": []
     },
     {
       "id": "INFRA-LINT",
@@ -8703,7 +8751,8 @@
       ],
       "testes": [
         ".github/workflows/ci.yml"
-      ]
+      ],
+      "limitacoes": []
     },
     {
       "id": "PILOTO-DIAG-USB",
@@ -8908,7 +8957,8 @@
             }
           ]
         }
-      ]
+      ],
+      "limitacoes": []
     },
     {
       "id": "PILOTO-TRAVAS",
@@ -9814,7 +9864,8 @@
           "ref": "test/interfaces/tui-pedidos-voz.test.js",
           "descricao": "A mesma operação historico_consultar_piloto atende CLI e TUI; a opção somente-leitura não altera o arquivo, conta linhas ilegíveis e omite as vencidas; Windows, Node 24"
         }
-      ]
+      ],
+      "limitacoes": []
     },
     {
       "id": "PILOTO-PARAKEET-SIMULADO",
@@ -10099,7 +10150,9 @@
         "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
         "test/interfaces/cli-voz-cadastro-e2e.test.js",
         "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
-        "test/interfaces/cli-voz-residente-e2e.test.js"
+        "test/interfaces/cli-voz-residente-e2e.test.js",
+        "test/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.test.js",
+        "test/aplicacao/casos-de-uso/voz/testar-voz-piloto.test.js"
       ],
       "rastreabilidade": [
         {
@@ -10187,6 +10240,14 @@
             {
               "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
               "cenario": "comissionar-voz mantém zero conexões quando o Jev escolhe outra intenção"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/testar-voz-piloto.test.js",
+              "cenario": "comissionamento exige vínculo, fonte única e travas de um ponto antes de capturar"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/testar-voz-piloto.test.js",
+              "cenario": "só a escolha de aumentar da pessoa e do canal combinados comissiona o alvo autorizado"
             }
           ]
         },
@@ -10230,6 +10291,10 @@
             {
               "arquivo": "test/integracoes/adapters/captura-usb-trecho.test.js",
               "cenario": "captura pelo índice da descoberta habilita ASIO como na descoberta"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/testar-voz-piloto.test.js",
+              "cenario": "a entrada vinculada sem índice verificado recusa antes da captura"
             }
           ]
         },
@@ -10255,6 +10320,10 @@
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "PALAVRA-SIMULACAO: sem evento definido o residente recusa ganho, grupo de mute e filtro antes do Jev"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.test.js",
+              "cenario": "controle ou processamento que exige evento recusa o pedido antes da montagem e da leitura"
             }
           ]
         }
@@ -10303,6 +10372,12 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
           "descricao": "retorno comissionar-voz com o vínculo salvo, vínculo ausente, dispositivo ambíguo e opções explícitas, com descoberta, captura, motor, Jev e mesa simulados; nenhum dispositivo ou mesa física; Windows"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/aplicacao/casos-de-uso/voz/testar-voz-piloto.test.js",
+          "descricao": "Portas falsas no teste de voz confirmaram o alvo autorizado, a recusa de escolhas divergentes e a ausência de captura com configuração inválida ou índice ausente."
         }
       ],
       "limitacoes": [
@@ -11535,7 +11610,14 @@
             "src/interfaces/tui/componentes.js",
             "src/interfaces/tui/desfechos.js",
             "src/interfaces/tui/inicio.js",
-            "src/interfaces/tui/aplicativo.js"
+            "src/interfaces/tui/aplicativo.js",
+            "src/interfaces/tui/ficha.js",
+            "src/interfaces/tui/formulario.js",
+            "src/interfaces/tui/navegacao.js",
+            "src/interfaces/tui/referencia.js",
+            "src/interfaces/tui/relacoes.js",
+            "src/interfaces/tui/acessos.js",
+            "src/interfaces/tui/equipamentos.js"
           ],
           "testes": [
             {
@@ -11573,6 +11655,26 @@
             {
               "arquivo": "test/interfaces/tui.test.js",
               "cenario": "o terminal encerra com Ctrl+C na área de eventos e devolve o modo de entrada"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "etapa no JSON: define, troca, remove, vincula e desvincula pela ficha"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "troca de etapa relata as tentativas e mantém a etapa anterior sem reenvio"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "a ficha do papel distingue as etapas e mostra a recusa da exclusão"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "etapa em 50 colunas: a colisão revela o ID e preserva nome e acesso"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "a ficha da mesa mostra as configurações de duas etapas do mesmo evento"
             }
           ]
         },
@@ -12233,6 +12335,30 @@
             {
               "arquivo": "test/interfaces/tui-fichas.test.js",
               "cenario": "identificador derivado repetido faz o campo aparecer, sem perder o nome"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "a ficha remove o uso da linha aberta, e não o de identificador parecido"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "seletor de papéis: o administrador já atribuído é protegido e o aviso conta o que foi gravado"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "seletor: marca de registro que sumiu ou voltou com outro nome não é gravada sem revisão"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "seletor: vínculo cujo registro foi excluído sai na revisão, sem pedido de remoção"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "etapa restrita em 40x12: a rolagem alcança todas as linhas e o texto conta os perfis"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "equipamentos homônimos têm no seletor e no campo o mesmo rótulo da ficha"
             }
           ]
         }
@@ -12354,6 +12480,18 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/tui-fichas.test.js",
           "descricao": "Fichas, tabelas embutidas, seletor múltiplo e campo de referência com porta simulada em ink-testing-library e consultas de ficha reais sobre retrato fictício; suíte tui*.test.js com concorrência 1; Windows, Node 24"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/tui.test.js",
+          "descricao": "TUI-04 em Ink, Windows, Node 24.21.0. Perfil definido, substituído e removido, cue vinculada e desvinculada, recusa sem mesa e troca conferidas no JSON temporário. Porta falsa para os desfechos da carga, a recusa de exclusão do papel, as referências inversas e a colisão de ID. Quadros a 50 colunas."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/tui-fichas.test.js",
+          "descricao": "Cinco correções das fichas e seletores, cada uma reproduzida por teste antes do código: uso removido, administrador protegido, marca vencida, ficha de etapa em 40x12 e rótulo de homônimos; suíte tui*.test.js com concorrência 1; Windows, Node 24"
         }
       ],
       "limitacoes": [
@@ -12375,9 +12513,10 @@
         "TUI-06 não atualiza sozinha o valor atual: ele é lido ao escolher mesa e canal e depois de cada envio. Sem verificação em terminal real",
         "Pedidos de voz: só as ações tentadas existem no histórico, sem as planejadas depois da falha; no máximo 200 pedidos, de um evento por vez, sem filtro de data; evento excluído não pode ser escolhido; ocorrência, uso e etapa aparecem pelo ID; sem verificação em terminal real",
         "Fichas e seletores provados com porta simulada: as consultas de ficha usam a leitura real sobre retrato fictício, mas as operações de vínculo em lote não foram exercitadas pela tela sobre JSON real; sem terminal real nem leitor de tela",
-        "As seções da etapa (perfil por papel, quem pode o quê e configuração da mesa) seguem o formato de vinculos-etapas-telas, provado só com porta simulada; não há tela para editar perfil nem configuração da etapa",
-        "O identificador é derivado do nome pela aplicação e o campo só aparece quando a resposta o aponta; o rótulo de homônimos do seletor é calculado na TUI pela mesma regra das fichas",
-        "papel-habitual começa desligado e é ligado pela tecla h; a tabela omite o código da porta e mostra o nome"
+        "A troca com carga foi exercitada com respostas simuladas. A fronteira real sobre JSON temporário recusou a carga sem porta de mesa e confirmou a troca depois de desvincular a cue.",
+        "O identificador é derivado do nome pela aplicação e o campo só aparece quando a resposta o aponta; o rótulo de identidade do equipamento vem de equipamento_listar, e nos demais cadastros o seletor acrescenta o ID aos homônimos",
+        "papel-habitual começa desligado e é ligado pela tecla h; a tabela omite o código da porta e mostra o nome",
+        "A marca vencida do seletor compara nome, código, cor e modelo: registro recriado com os mesmos valores não é distinguível; na ficha da etapa, a tabela de pessoas ainda omite colunas em terminal estreito"
       ],
       "criterio_promocao": "CI verde em Windows e Linux com os testes do terminal e aceite do marco M5.",
       "proximo_passo": "Conferir as fichas em terminal real com cadastro fictício, rodar o CI verde em Windows e Linux e obter o aceite do marco M5.",
@@ -12482,6 +12621,12 @@
           "data": "2026-12-24",
           "descricao": "PU-62 pela CLI, pelo residente e pelo laço, com mesa Ui simulada e Jev falso: no evento padrão ganho, grupo de mute, EQ gráfico e os quatro processamentos são recusados sem chamada ao provedor nem escrita, inclusive em pedido misto, após o fim do evento e no desfaz; com evento definido chegam à mesa",
           "ref": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.test.js",
+          "descricao": "Portas falsas no caso de uso conferiram a leitura autorizada de listas, a ordem das conferências do plano, a recusa por etapa e os alvos do perfil padrão."
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
@@ -12520,7 +12665,8 @@
         "test/interfaces/cli-voz-transporte-e2e.test.js",
         "test/interfaces/cli-voz-sem-volta-e2e.test.js",
         "test/interfaces/cli-voz-residente-e2e.test.js",
-        "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js"
+        "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
+        "test/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.test.js"
       ],
       "limitacoes": [
         "Somente as etapas E1 a E5, em simulação; o nível permanece contrato até a voz ter o loop na sessão real",
@@ -12687,6 +12833,14 @@
             {
               "arquivo": "test/integracoes/voz-laco-piloto-e2e.test.js",
               "cenario": "comissionar-voz ignora o laço e mantém o catálogo da pessoa"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.test.js",
+              "cenario": "a etapa só explica a recusa quando negou uma concessão"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.test.js",
+              "cenario": "o perfil padrão recebe os canais e os AUX únicos da mesa, sem envio para a principal"
             }
           ]
         },
@@ -12879,7 +13033,8 @@
           "secao": "docs/especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md#critérios-de-aceite",
           "codigo": [
             "src/harness/valores-controle.js",
-            "src/integracoes/adapters/jev-controle.js"
+            "src/integracoes/adapters/jev-controle.js",
+            "src/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.js"
           ],
           "testes": [
             {
@@ -12925,6 +13080,10 @@
             {
               "arquivo": "test/harness/valores-controle.test.js",
               "cenario": "o catálogo só expõe à voz os controles que a análise da fala reconhece"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.test.js",
+              "cenario": "o plano misto confere o controle antes do processamento e recusa qualquer divergência"
             }
           ]
         },
@@ -12988,7 +13147,8 @@
           "codigo": [
             "src/harness/formas-controle-transporte.js",
             "src/harness/nomes-ditos.js",
-            "src/harness/valores-controle.js"
+            "src/harness/valores-controle.js",
+            "src/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.js"
           ],
           "testes": [
             {
@@ -13014,6 +13174,10 @@
             {
               "arquivo": "test/interfaces/cli-voz-transporte-e2e.test.js",
               "cenario": "nome fora da lista, pedido composto e pessoa sem concessão não chegam ao provedor nem à mesa"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.test.js",
+              "cenario": "a playlist só é lida com permissão e duas coincidências impedem o plano"
             }
           ]
         },
@@ -13822,6 +13986,10 @@
             {
               "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
               "cenario": "voz troca para etapa sem configurações sem abrir conexão com a mesa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-CADASTRO: carregar a etapa descarta o desfaz de quem trocou"
             }
           ]
         },
@@ -15254,6 +15422,12 @@
         {
           "tipo": "teste_local",
           "data": "2026-12-24",
+          "ref": "test/interfaces/cli-etapa-troca-e2e.test.js",
+          "descricao": "CLI sobre JSON temporário e simulador em loopback: lista de configurações conferida na gravação da troca e exclusão de etapa com perfis ou configurações recusada. Os testes falharam sem a correção."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
           "ref": "test/interfaces/cli-voz-etapa-e2e.test.js",
           "descricao": "Troca de etapa por voz (testar-voz e residente) com Jev falso e mesa Ui simulada em loopback: cue e snapshot em ordem, permissão de carregar negada, confirmação ausente sem reenvio, carga parcial, fora do loopback, etapa sem configurações sem conexão e, no residente, a mesma conexão do pedido de som"
         }
@@ -15271,9 +15445,7 @@
         "Vincular cue ou snapshot é cadastro e não comprova que o show ou o item existem na mesa",
         "O SQLite experimental não grava configurações por etapa (armazenamento_sem_suporte)",
         "A cue da etapa seguinte sobrescreve inclusive os volumes de retorno ajustados; o sistema não os reaplica (PU-63)",
-        "O carregamento na troca de etapa só foi provado no simulador em loopback; não houve verificação na mesa física",
-        "A TUI não tem apresentação própria para nao_confirmada nem telas de vínculo de perfil e configuração na etapa",
-        "No residente, o carregamento da etapa por voz não descarta o último ajuste guardado para o desfaz do laço de som"
+        "O carregamento na troca de etapa só foi provado no simulador em loopback; não houve verificação na mesa física"
       ],
       "criterio_promocao": "CI verde em Windows e Linux sobre a revisão integrada.",
       "proximo_passo": "Entregar as telas de etapa na TUI e descartar o desfaz do residente após o carregamento; depois, decidir a PU-63 e o conteúdo dos perfis de cantor (PU-49)",
@@ -15413,6 +15585,26 @@
             {
               "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
               "cenario": "definir perfil substitui só o do papel, com uma revisão e sem gravar se repetido ou vencido"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "etapa restrita em 40x12: a rolagem alcança todas as linhas e o texto conta os perfis"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "excluir etapa com perfis ou configurações recusa com as quantidades sem gravar"
+            },
+            {
+              "arquivo": "test/dominio/eventos/etapa.test.js",
+              "cenario": "transição do perfil da etapa: recusa, repetição, troca e retirada"
+            },
+            {
+              "arquivo": "test/dominio/eventos/etapa.test.js",
+              "cenario": "a passagem de som só fica gravada enquanto tiver perfil ou configuração"
+            },
+            {
+              "arquivo": "test/dominio/eventos/etapa.test.js",
+              "cenario": "exclusão com vínculos é recusada e a troca compara a lista carregada"
             }
           ]
         },
@@ -15448,6 +15640,18 @@
             {
               "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
               "cenario": "o SQLite experimental recusa a configuração por etapa sem gravar"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "excluir etapa com perfis ou configurações recusa com as quantidades sem gravar"
+            },
+            {
+              "arquivo": "test/dominio/eventos/etapa.test.js",
+              "cenario": "transição da configuração da etapa: mesa inativa, posição ocupada e ordem"
+            },
+            {
+              "arquivo": "test/dominio/eventos/etapa.test.js",
+              "cenario": "a passagem de som só fica gravada enquanto tiver perfil ou configuração"
             }
           ]
         },
@@ -15479,6 +15683,18 @@
             {
               "arquivo": "test/interfaces/cli-etapa-troca-e2e.test.js",
               "cenario": "quem pode trocar mas não pode carregar é recusado sem enviar nem trocar"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-troca-e2e.test.js",
+              "cenario": "configuração vinculada durante a carga impede confirmar a etapa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-troca-e2e.test.js",
+              "cenario": "configuração surgida antes da troca sem carga recusa a gravação"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-troca-e2e.test.js",
+              "cenario": "mudança na escala durante a carga permite confirmar a etapa"
             }
           ]
         }
@@ -15498,7 +15714,9 @@
         "test/interfaces/cli-etapas-evento-e2e.test.js",
         "test/integracoes/calendario-json.test.js",
         "test/interfaces/cli-etapa-perfis-e2e.test.js",
-        "test/interfaces/cli-etapa-troca-e2e.test.js"
+        "test/interfaces/cli-etapa-troca-e2e.test.js",
+        "test/interfaces/tui-fichas.test.js",
+        "test/dominio/eventos/etapa.test.js"
       ]
     },
     {
@@ -16633,7 +16851,8 @@
       "testes": [
         "test/dominio/instalacao/relacoes-cadastro.test.js",
         "test/interfaces/cli-fichas-vinculos-e2e.test.js",
-        "test/interfaces/cli-vinculos-lote-e2e.test.js"
+        "test/interfaces/cli-vinculos-lote-e2e.test.js",
+        "test/interfaces/tui-fichas.test.js"
       ],
       "rastreabilidade": [
         {
@@ -16669,6 +16888,18 @@
             {
               "arquivo": "test/interfaces/cli-fichas-vinculos-e2e.test.js",
               "cenario": "CLI mostra cada vínculo pelos dois lados com nomes, a Passagem de som e sem gravar"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "seletor de papéis: o administrador já atribuído é protegido e o aviso conta o que foi gravado"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "equipamentos homônimos têm no seletor e no campo o mesmo rótulo da ficha"
+            },
+            {
+              "arquivo": "test/interfaces/cli-fichas-vinculos-e2e.test.js",
+              "cenario": "ficha do evento usa o mesmo documento para seções, etapa atual e revisão"
             }
           ]
         },
@@ -16700,6 +16931,10 @@
             {
               "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
               "cenario": "lote com ID inexistente, inativo ou protegido não grava nada e aponta o ID"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "lote recusa vínculo repetido com inativo nos dois sentidos e permite retirar"
             }
           ]
         },
@@ -16717,6 +16952,10 @@
             {
               "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
               "cenario": "equipamento, papel e equipe gravam pelos dois lados e os papéis do evento preservam o administrador"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "definir papéis de pessoa inativa permite retirar e recusa acrescentar sem gravar"
             }
           ]
         },
@@ -16735,6 +16974,10 @@
             {
               "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
               "cenario": "equipamento, papel e equipe gravam pelos dois lados e os papéis do evento preservam o administrador"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "lote recusa vínculo repetido com inativo nos dois sentidos e permite retirar"
             }
           ]
         },
@@ -16752,6 +16995,10 @@
             {
               "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
               "cenario": "equipamento, papel e equipe gravam pelos dois lados e os papéis do evento preservam o administrador"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "lote recusa vínculo repetido com inativo nos dois sentidos e permite retirar"
             }
           ]
         },
@@ -16769,6 +17016,10 @@
             {
               "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
               "cenario": "equipamento, papel e equipe gravam pelos dois lados e os papéis do evento preservam o administrador"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "lote recusa vínculo repetido com inativo nos dois sentidos e permite retirar"
             }
           ]
         }
@@ -16785,6 +17036,18 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/cli-fichas-vinculos-e2e.test.js",
           "descricao": "CLI em processos separados sobre JSON temporário com perfis e configurações nas fichas dos dois lados. O teste detectou a inversão do perfil e a troca do nome da etapa pelo ID do evento."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/tui-fichas.test.js",
+          "descricao": "Administrador protegido no seletor de papéis do evento e rótulo de identidade em equipamento_listar, sobre JSON temporário pelo catálogo comum; Windows, Node 24"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+          "descricao": "Lotes e papéis recusam registro inativo mesmo com o vínculo repetido, e a ficha do evento sai de um só documento. Os testes falharam sem a correção."
         }
       ],
       "limitacoes": [

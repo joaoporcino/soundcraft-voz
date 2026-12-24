@@ -46,8 +46,71 @@ export function recusaDoPerfil({ papel, perfil }) {
 }
 
 /** Perfis da etapa depois de acrescentar ou retirar o de um papel, em ordem de papel. */
-export function perfisOrdenados(perfis) {
+function perfisOrdenados(perfis) {
   return [...perfis].sort((a, b) => (a.papel < b.papel ? -1 : Number(a.papel > b.papel)));
+}
+
+/** Perfis novos da etapa em `valor`, ou o motivo da recusa. */
+function perfisAlterados(acao, atuais, { papel, perfil }, papeisExistem) {
+  const existente = atuais.find((item) => item.papel === papel);
+  if (acao === "remover_perfil") {
+    return existente ? { valor: atuais.filter((item) => item !== existente) } : { motivo: "perfil_nao_encontrado" };
+  }
+  const motivo = recusaDoPerfil({ papel, perfil });
+  if (motivo) return { motivo };
+  if (!papeisExistem) return { motivo: "papel_nao_encontrado" };
+  if (existente?.perfil === perfil) return { valor: atuais };
+  if (existente) return { valor: atuais.map((item) => item === existente ? { papel, perfil } : item) };
+  return { valor: perfisOrdenados([...atuais, { papel, perfil }]) };
+}
+
+/** Configurações novas da etapa em `valor`, ou o motivo. Vincular é cadastro: nada é carregado na mesa. */
+function configuracoesAlteradas(acao, atuais, { posicao, mesa, tipo, show, nome }, mesaAtiva) {
+  const existente = atuais.find((item) => item.posicao === posicao);
+  if (acao === "desvincular_configuracao") {
+    return existente ? { valor: atuais.filter((item) => item !== existente) } : { motivo: "configuracao_nao_encontrada" };
+  }
+  if (!mesaAtiva) return { motivo: "mesa_nao_encontrada_ou_inativa" };
+  if (existente) {
+    const igual = existente.mesa === mesa && existente.tipo === tipo && existente.show === show
+      && existente.nome === nome;
+    return igual ? { valor: atuais } : { motivo: "posicao_ocupada" };
+  }
+  return { valor: configuracoesOrdenadas([...atuais, { posicao, mesa, tipo, show, nome }]) };
+}
+
+/**
+ * Transição dos perfis ou das configurações de uma etapa. `gravada` é o que o armazenamento tem, se tiver.
+ * Devolve `motivo` na recusa ou `etapa` como fica; com `alterada`, `gravar` é o que passa a ser gravado, e a
+ * passagem de som sem nada próprio deixa de ser.
+ */
+export function transicaoDosProprios(acao, gravada, pedido, { papeisExistem = false, mesaAtiva = false } = {}) {
+  const { evento, id } = pedido;
+  const passagem = id === ID_ETAPA_PASSAGEM;
+  const etapa = gravada ?? (passagem ? { id, evento, nome: NOME_ETAPA_PASSAGEM } : undefined);
+  if (!etapa) return { motivo: "etapa_nao_encontrada" };
+  const campo = acao.endsWith("perfil") ? "perfis" : "configuracoes";
+  const atuais = etapa[campo] ?? [];
+  const { valor, motivo } = campo === "perfis"
+    ? perfisAlterados(acao, atuais, pedido, papeisExistem) : configuracoesAlteradas(acao, atuais, pedido, mesaAtiva);
+  if (motivo) return { motivo };
+  if (valor === atuais) return { alterada: false, etapa };
+  const nova = { ...etapa, [campo]: valor };
+  if (!valor.length) delete nova[campo];
+  const semNadaProprio = passagem && !nova.perfis && !nova.configuracoes;
+  return { alterada: true, etapa: nova, gravar: semNadaProprio ? undefined : nova };
+}
+
+/** Recusa de excluir etapa que ainda tem perfis ou configurações (PU-24), ou `undefined`. */
+export function recusaDaExclusao({ perfis = [], configuracoes = [] }) {
+  if (!perfis.length && !configuracoes.length) return undefined;
+  return { motivo: "etapa_com_vinculos", perfis: perfis.length, configuracoes: configuracoes.length };
+}
+
+/** A troca só vale sobre as configurações que foram carregadas, na mesma ordem (PU-08). */
+export function mesmasConfiguracoes(atuais = [], carregadas = []) {
+  const chave = (lista) => JSON.stringify(configuracoesOrdenadas(lista));
+  return chave(atuais) === chave(carregadas);
 }
 
 /**
@@ -72,7 +135,13 @@ export function etapasDoEvento(evento, gravadas) {
 
 const EFEITO_DOS_PERFIS = " Nesta etapa, quem tem perfil indicado vale pelo perfil.";
 
-export const efeitoDaEtapa = ({ acesso, perfis }) => EFEITOS[acesso] + (perfis?.length ? EFEITO_DOS_PERFIS : "");
+const RESTRITA_COM_PERFIS = "Etapa restrita: pela voz, comandam o operador de mesa e quem tem perfil indicado, "
+  + "que vale pelo perfil. O terminal não é limitado pela etapa.";
+
+export function efeitoDaEtapa({ acesso, perfis }) {
+  if (!perfis?.length) return EFEITOS[acesso];
+  return acesso === "restrito" ? RESTRITA_COM_PERFIS : EFEITOS.liberado + EFEITO_DOS_PERFIS;
+}
 
 export const explicarRecusaDaEtapa = ({ nome, perfis }) => (perfis?.length
   ? `Na etapa atual (${nome}), o perfil que vale para você não permite isso. Nada foi alterado. `

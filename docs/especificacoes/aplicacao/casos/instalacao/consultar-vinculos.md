@@ -19,13 +19,13 @@ Ver, em uma consulta, a que um cadastro está ligado. Nível: básico.
 
 ## Entrada
 
-`tipo` e `id`. Portas: `retrato.ler()`, `eventoAtual()` e, para o evento, `etapas(evento)`, todas somente leitura.
+`tipo` e `id`. Portas: `retrato.ler(consultar)`, `eventoAtual()` e, para o evento, `etapas(evento)`, todas somente leitura. `ler` entrega o retrato a `consultar`, e o que este lê pelas outras portas sai do mesmo documento: evento atual, revisão, etapas e seções não misturam dois momentos.
 
 ## Fluxo
 
 1. Ler o retrato e recusar registro inexistente.
 2. Ler cada relação do tipo pela [tabela](../../vinculos-cadastro.md#tabela-de-relações), no sentido direto ou inverso.
-3. Formar cada link pela identidade, com situação e evento atual, e montar as coleções, as coleções embutidas e `secoes`.
+3. Formar cada link pela identidade, com situação e evento atual, e montar as coleções, as coleções embutidas e `secoes`. Nos papéis exercidos num evento, o link do administrador leva `protegido`.
 
 ## Autorização
 

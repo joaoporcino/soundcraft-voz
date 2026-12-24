@@ -9,7 +9,8 @@ export function criarVinculosCadastroJson(ler, alterar, calendario) {
       const nesta = (editar) => editar(cadastros, documento);
       return executar({ ...criarCadastrosJson(ler, nesta), ...criarEventosJson(ler, nesta, calendario) });
     }),
-    ler: () => ler((cadastros, documento) => ({
+    /** O que `consultar` ler por outras portas deste banco sai do mesmo documento do retrato. */
+    ler: (consultar = (retrato) => retrato) => ler((cadastros, documento) => consultar({
       mesa: documento.mesa.id, equipamentos: [documento.mesa, ...documento.equipamentos],
       conexoesPortas: documento.conexoesPortas, fontesNoMixer: documento.fontesNoMixer, cadastros,
     })),

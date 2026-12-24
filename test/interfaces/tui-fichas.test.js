@@ -2,12 +2,22 @@
 // saem da leitura real (`consultarVinculos`) sobre um retrato fictício.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import { createElement as h } from 'react';
 import { render, cleanup } from 'ink-testing-library';
 import { Aplicativo } from '../../src/interfaces/tui/aplicativo.js';
 import { criarFachadaPiloto } from '../../src/interfaces/cli-leitura.js';
 import { consultarVinculos } from '../../src/aplicacao/casos-de-uso/instalacao/index.js';
+import { criarFronteiraTui } from '../../src/interfaces/tui/fronteira.js';
+import { criarFachadaOperacoes } from '../../src/interfaces/dispatch-operacoes.js';
+import { criarOperacoesComuns } from '../../src/composicao/terminal.js';
+import { contextoOperadorPiloto } from '../../src/aplicacao/operacoes/catalogo-operacoes-piloto.js';
+import { efeitoDaEtapa } from '../../src/dominio/eventos/etapa.js';
+import { criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
+import { TERMINAL } from '../fixtures/terminal.js';
 
 const SETA_BAIXO = '\x1b[B';
 const ENTER = '\r';
@@ -53,7 +63,7 @@ function retrato({ pessoas = PESSOAS, eventos = [CULTO], equipes = [], conexoesP
 /** Consultas de ficha dos cinco tipos sobre o retrato. */
 function fichas(dados = retrato(), etapas = ETAPAS) {
   return Object.fromEntries(['pessoa', 'equipamento', 'evento', 'equipe', 'papel'].map((tipo) => [
-    `${tipo}_vinculos_consultar`, ({ id }) => consultarVinculos({ retrato: { ler: () => dados },
+    `${tipo}_vinculos_consultar`, ({ id }) => consultarVinculos({ retrato: { ler: (consultar) => consultar(dados) },
       eventoAtual: () => 'culto',
       etapas: () => ({ revisao: { encarnacao: 1, contador: 0 }, etapas, etapaAtual: PASSAGEM.id }),
     }, { tipo, id })]));
@@ -153,7 +163,8 @@ test('seletor: marcados primeiro, inativo só quando vinculado e homônimos com 
 });
 
 test('seletor: marcar e desmarcar com e sem busca grava uma vez só, no Enter', async (t) => {
-  const fronteira = porta({ evento_vincular_pessoas: { estado: 'vinculado' } });
+  const fronteira = porta({
+    evento_vincular_pessoas: { estado: 'vinculado', adicionados: ['eva-1'], removidos: ['ana'] } });
   const c = await abrir(t, fronteira);
   await abrirEvento(c);
   await c.ir(/\[x\] Ana/, ...ADICIONAR_PESSOA);
@@ -197,7 +208,7 @@ test('seletor: a recusa mantém as marcas e não reenvia', async (t) => {
 });
 
 test('seletor de eventos da pessoa só pede o papel habitual quando o operador marca', async (t) => {
-  const fronteira = porta({ pessoa_vincular_eventos: { estado: 'vinculado' },
+  const fronteira = porta({ pessoa_vincular_eventos: { estado: 'vinculado', adicionados: ['ensaio'], removidos: [] },
     ...fichas(retrato({ eventos: [{ ...CULTO, participantes: [], usosEquipamento: [] }] })) });
   const c = await abrir(t, fronteira);
   await abrirAna(c);
@@ -210,7 +221,7 @@ test('seletor de eventos da pessoa só pede o papel habitual quando o operador m
 });
 
 test('p no participante escolhe os papéis no evento e grava o conjunto', async (t) => {
-  const fronteira = porta({ evento_definir_papeis: { estado: 'vinculado' } });
+  const fronteira = porta({ evento_definir_papeis: { estado: 'vinculado', adicionados: ['violao'], removidos: [] } });
   const c = await abrir(t, fronteira);
   await abrirEvento(c);
   await c.ir(/>\s+Ana/, TAB);
@@ -334,10 +345,10 @@ test('a ficha da etapa mostra quem pode o quê e a configuração só quando a c
     configuracoes: [{ posicao: 1, mesa: link('ui24r', 'Mesa da sala'), tipo: 'snapshot', show: 'Domingo',
       nome: 'Louvor' }] };
   await c.ir(/QUEM PODE O QUÊ NESTA ETAPA \(2\)[\s\S]*CONFIGURAÇÃO DA MESA \(1\)/, 'r');
-  assert.match(c.tela(), /Cantor\s+vale Cantor na passagem/);
+  assert.match(c.tela(), /Papel\s+Vale como[\s\S]*Cantor\s+Cantor na passagem/);
   assert.match(c.tela(), /Ana\s+Cantor\s+vale Cantor\s+aux-3: nivel_envio_mesa: 24 canais/);
   assert.match(c.tela(), /Bia\s+sem papel\s+vale nenhum perfil\s+sem alcance/);
-  assert.match(c.tela(), /1\s+snapshot\s+Domingo \/ Louvor\s+Mesa da sala/);
+  assert.match(c.tela(), /Posição\s+Tipo\s+Show\s+Nome\s+Mesa[\s\S]*1\s+snapshot\s+Domingo\s+Louvor\s+Mesa da sala/);
 });
 
 test('em 50 colunas e 16 linhas a ficha e o seletor cabem e a janela acompanha o foco', async (t) => {
@@ -379,7 +390,7 @@ test('a linha de uso abre o formulário e remove a atribuição daquele canal', 
   await c.ir(/EQUIPAMENTO ATRIBUÍDO[\s\S]*Participante\s+Ana[\s\S]*Canal\s+3/, TAB, TAB, SETA_BAIXO, ENTER);
   await c.ir(/EVENTO: Culto de domingo/, TAB, ENTER);
   assert.deepEqual(fronteira.escritas(),
-    [['evento_remover_equipamento', { id: 'culto', equipamento: 'mic-azul', canal: 3 }]]);
+    [['evento_remover_equipamento', { id: 'culto', equipamento: 'mic-azul', canal: 3, uso: 'u2' }]]);
 });
 
 test('a equipe mostra os integrantes em tabela e o item remove só aquele integrante', async (t) => {
@@ -438,4 +449,248 @@ test('homônimos levam o identificador no mesmo rótulo na ficha e no seletor', 
   await abrirEvento(c);
   assert.match(c.tela(), /Eva · eva-1[\s\S]*Eva · eva-2/);
   await c.ir(/\[x\] Eva · eva-1[\s\S]*\[x\] Eva · eva-2/, ...ADICIONAR_PESSOA);
+});
+
+test('troca de etapa relata as tentativas e mantém a etapa anterior sem reenvio', async (t) => {
+  const cue = { posicao: 1, tipo: 'cue', show: 'Domingo', nome: 'Abertura', mesa: 'ui24r' };
+  const carregada = { ...cue, estado: 'observado' };
+  const falha = { ...cue, posicao: 2, tipo: 'snapshot', nome: 'Louvor', estado: 'falhou',
+    motivo: 'mesa_fora_da_simulacao' };
+  const incerta = { ...cue, posicao: 3, nome: 'Final', estado: 'indeterminado' };
+  const respostas = [
+    { estado: 'etapa_trocada', tentativas: [carregada], efeitosObservados: [cue] },
+    { estado: 'etapa_trocada', tentativas: [carregada, falha], efeitosObservados: [cue] },
+    { estado: 'nao_confirmada', etapaConfirmada: 'passagem-de-som', motivo: 'carregamento_nao_confirmado',
+      tentativas: [carregada, falha, incerta], efeitosObservados: [cue] },
+  ];
+  const fronteira = porta({
+    evento_etapa_consultar: { estado: 'lido', revisao: { encarnacao: 2, contador: 5 }, etapa: ETAPAS[1] },
+    evento_etapa_trocar: () => respostas.shift(),
+  });
+  const c = await abrir(t, fronteira);
+  await abrirEvento(c);
+  const trocar = async (esperado) => {
+    await c.ir(/ETAPA: Louvor/, ENTER);
+    await c.ir(/> Tornar etapa atual/, TAB);
+    await c.ir(esperado, ENTER);
+  };
+  await c.ir(/>\s+Louvor\s+restrita/, TAB, TAB, TAB, SETA_BAIXO);
+  await trocar(/OK: Etapa atual definida\.\s+1\. cue Abertura .*carregado/);
+  await trocar(/AVISO: Etapa trocada com falhas[\s\S]*Abertura .*carregado[\s\S]*Louvor .*falhou: .*simulador/);
+  await trocar(/AVISO: Troca não confirmada.*passagem-de-som continua atual.*Nada foi reenviado/);
+  assert.match(c.tela(), /1\. cue Abertura .*carregado\n2\. snapshot Louvor .*falhou: .*simulador.*\n3\. cue Final .*sem confirmação/);
+  assert.doesNotMatch(c.tela(), /OK:|Etapa atual definida|Etapa trocada/);
+  if (process.env.MOSTRAR_QUADROS) console.log('QUADRO TROCA\n' + c.tela());
+  assert.deepEqual(fronteira.escritas(), Array(3).fill(['evento_etapa_trocar', { evento: 'culto', id: 'louvor' }]));
+});
+
+test('a ficha do papel distingue as etapas e mostra a recusa da exclusão', async (t) => {
+  const etapas = ETAPAS.map((item, i) => ({ ...item, perfis: [
+    { papel: 'cantor', perfil: i ? 'violao' : 'voz' }, { papel: i ? 'voz' : 'violao', perfil: 'cantor' },
+  ] }));
+  const dados = retrato({ eventos: [{ ...CULTO, etapas }] });
+  dados.cadastros.papeis = [...PAPEIS, { id: 'voz', nome: 'Voz', codigo: 'vz' }];
+  const fronteira = porta({ ...fichas(dados, etapas),
+    papel_consultar: { estado: 'lido', papel: PAPEIS[0] },
+    papel_excluir: { estado: 'recusado', motivo: 'papel_em_uso_na_etapa',
+      etapas: etapas.map(({ id }) => ({ evento: 'culto', etapa: id })) } });
+  const c = await abrir(t, fronteira);
+  await c.ir(/PERFIS E ACESSOS/, '4');
+  await c.ir(/PERFIS[\s\S]*Cantor/, ENTER);
+  await c.ir(/PERFIL: Cantor[\s\S]*PERFIS POR ETAPA/, SETA_BAIXO, ENTER);
+  assert.match(c.tela(), /Culto de domingo\s+Louvor, Violão[^\n]*\n.*Culto de domingo\s+Passagem de som, Voz/);
+  assert.match(c.tela(), /PAPÉIS POR ETAPA.*\n.*Culto de domingo\s+Louvor, Voz[^\n]*\n.*Culto de domingo\s+Passagem de som, Violão/);
+  await c.ir(/> Excluir perfil/, '\x1b[A');
+  await c.ir(/Este papel está em uso nas etapas abaixo, como papel ou perfil\. Remova ou altere os vínculos\s+antes de excluí-lo\.\s+culto \/ passagem-de-som\s+culto \/ louvor/, ENTER);
+  assert.deepEqual(fronteira.escritas(), [['papel_excluir', { id: 'cantor' }]]);
+});
+
+test('etapa em 50 colunas: a colisão revela o ID e preserva nome e acesso', async (t) => {
+  const fronteira = porta({ evento_etapa_criar: ({ id }) => id ? { estado: 'alterada' }
+    : { estado: 'recusado', motivo: 'id_duplicado' } });
+  const c = await abrir(t, fronteira, { colunas: 50, linhas: 24 });
+  await abrirEvento(c);
+  await c.ir(/CADASTRAR ETAPA/, TAB, TAB, TAB, SETA_BAIXO, SETA_BAIXO, ENTER);
+  assert.doesNotMatch(c.tela(), /Identificador|Encarnação|Revisão/);
+  await c.ir(/> Identificador\s+_/, 'Louvor', ENTER, ' ', ENTER, ENTER);
+  assert.match(c.tela(), /Nome \*\s+Louvor[\s\S]*Acesso \*\s+< liberado >/);
+  assert.ok(c.tela().split('\n').every((linha) => [...linha].length <= 50));
+  await c.ir(/Etapa cadastrada\./, 'louvor-2', ENTER, ENTER, ENTER, ENTER);
+  const pedido = { evento: 'culto', nome: 'Louvor', acesso: 'liberado', encarnacao: 1, revisao: 0 };
+  assert.deepEqual(fronteira.escritas(), [
+    ['evento_etapa_criar', pedido], ['evento_etapa_criar', { ...pedido, id: 'louvor-2' }],
+  ]);
+});
+
+test('a ficha da mesa mostra as configurações de duas etapas do mesmo evento', async (t) => {
+  const mesa = { id: 'ui24r', nome: 'Mesa', tipo: 'mesa_digital', portas: [] };
+  const etapas = ETAPAS.map((item, i) => ({ ...item, configuracoes: [
+    { mesa: mesa.id, posicao: 1, tipo: 'cue', show: 'Culto', nome: i ? 'Final' : 'Abertura' },
+  ] }));
+  const dados = { ...retrato({ eventos: [{ ...CULTO, etapas }] }), equipamentos: [...EQUIPAMENTOS, mesa] };
+  const c = await abrir(t, porta({ ...fichas(dados, etapas),
+    equipamento_listar: { estado: 'lido', equipamentos: [mesa] },
+    equipamento_consultar: { estado: 'lido', equipamento: mesa } }));
+  await c.ir(/EQUIPAMENTOS E CONEXÕES[\s\S]*Mesa/, '2');
+  await c.ir(/CONFIGURAÇÕES POR ETAPA/, SETA_BAIXO, ENTER);
+  assert.match(c.tela(), /Culto de domingo\s+Louvor, 1, cue, Culto, Final[^\n]*\n.*Culto de domingo\s+Passagem de som, 1, cue, Culto, Abertura/);
+  assert.deepEqual(c.fronteira.escritas(), []);
+});
+
+/** Banco JSON real e catálogo comum atrás da porta da tela. */
+async function real(t) {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'soundcraft-fichas-'));
+  t.after(() => { try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* handles do Windows */ } });
+  const banco = criarBancoJsonTeste(path.join(dir, 'banco.json'));
+  const fronteira = criarFronteiraTui({
+    fachada: criarFachadaOperacoes(criarOperacoesComuns()),
+    ator: contextoOperadorPiloto,
+    contexto: { cadastros: banco, terminal: TERMINAL, ator: contextoOperadorPiloto },
+  });
+  const gravar = async (id, parametros) => {
+    const resposta = await fronteira.despachar(id, parametros);
+    assert.ok(!['recusado', 'negado', 'falha', 'invalido'].includes(resposta.estado), `${id}: ${JSON.stringify(resposta)}`);
+    return resposta;
+  };
+  const microfone = (id, cor, nome = 'Microfone') => gravar('equipamento_cadastrar',
+    { id, tipo: 'microfone', nome, porta: 'xlr', 'funcao-audio': 'saida', ...(cor ? { cor } : {}) });
+  await gravar('evento_criar', { id: 'culto', nome: 'Culto de domingo' });
+  return { banco, fronteira, gravar, microfone };
+}
+
+test('a ficha remove o uso da linha aberta, e não o de identificador parecido', async (t) => {
+  const { banco, fronteira, gravar, microfone } = await real(t);
+  await microfone('mic', undefined, 'Mic de mão');
+  await microfone('mic-3', undefined, 'Mic do coral');
+  await gravar('evento_adicionar_equipamento', { id: 'culto', equipamento: 'mic-3' });
+  banco.eventos.adicionarUsoEquipamento('culto', { id: 'u2', equipamento: 'mic', canal: 3 });
+  const usos = () => banco.eventos.consultarEvento('culto').usosEquipamento.map(({ id }) => id);
+  assert.deepEqual(usos(), ['culto-mic-3', 'u2']);
+  const c = await abrir(t, fronteira);
+  await c.ir(/EQUIPES E EVENTOS/, '3');
+  await c.ir(/EVENTOS[\s\S]*Culto de domingo/, SETA_BAIXO, ENTER);
+  await c.ir(/EVENTO: Culto de domingo[\s\S]*EQUIPAMENTOS \(2\)/, SETA_BAIXO, ENTER);
+  await c.ir(/>\s+Mic de mão\s+uso coletivo\s+canal 3/, TAB, TAB, SETA_BAIXO);
+  await c.ir(/EQUIPAMENTO ATRIBUÍDO[\s\S]*Canal\s+3/, ENTER);
+  await c.ir(/> Remover atribuição/, TAB);
+  await c.ir(/Atribuição removida\./, ENTER);
+  assert.deepEqual(usos(), ['culto-mic-3']);
+});
+
+test('seletor de papéis: o administrador já atribuído é protegido e o aviso conta o que foi gravado', async (t) => {
+  const { banco, fronteira, gravar } = await real(t);
+  await gravar('pessoa_cadastrar', { id: 'caio', nome: 'Caio' });
+  await gravar('papel_cadastrar', { id: 'cantor', nome: 'Cantor', codigo: 'ca' });
+  await gravar('evento_adicionar_participante', { id: 'culto', pessoa: 'caio', papel: 'administrador' });
+  const c = await abrir(t, fronteira);
+  await c.ir(/EQUIPES E EVENTOS/, '3');
+  await c.ir(/EVENTOS[\s\S]*Culto de domingo/, SETA_BAIXO, ENTER);
+  await c.ir(/EVENTO: Culto de domingo[\s\S]*PESSOAS \(1\)/, SETA_BAIXO, ENTER);
+  await c.ir(/>\s+Caio/, TAB);
+  await c.ir(/PAPÉIS DE CAIO/, 'p');
+  await c.ir(/> \[x\] .*\[protegido\]/);
+  await c.ir(/Protegido: não é retirado por aqui\./, ' ');
+  assert.match(c.tela(), /\[x\] .*\[protegido\]/);
+  await c.ir(/> \[x\] Cantor/, SETA_BAIXO, ' ');
+  if (process.env.MOSTRAR_QUADROS) console.log('QUADRO PAPEIS\n' + c.tela());
+  await c.ir(/Lista salva: \+1 -0\./, ENTER);
+  assert.deepEqual(banco.eventos.consultarEvento('culto').participantes[0].papeis.sort(), ['administrador', 'cantor']);
+});
+
+const abrirPapeisDaAna = async (c) => {
+  await abrirAna(c);
+  await c.ir(/PAPÉIS DE|PAPÉIS HABITUAIS[\s\S]*\[ \] Violão/, TAB, ENTER);
+};
+
+test('seletor: marca de registro que sumiu ou voltou com outro nome não é gravada sem revisão', async (t) => {
+  let papeis = PAPEIS;
+  const fronteira = porta({ papel_listar: () => ({ estado: 'lido', papeis }),
+    pessoa_vincular_papeis: { estado: 'vinculado', adicionados: ['violao'], removidos: [] } });
+  const c = await abrir(t, fronteira);
+  await abrirPapeisDaAna(c);
+  await c.ir(/> \[x\] Violão/, SETA_BAIXO, ' ');
+  papeis = [PAPEIS[0]];
+  await c.ir(/1 marca sumiu ou mudou/, 'r');
+  papeis = [PAPEIS[0], { ...PAPEIS[1], nome: 'Baixo' }];
+  await c.ir(/\[x\] Baixo/, 'r');
+  assert.match(c.tela(), /1 marca sumiu ou mudou/);
+  // O primeiro Enter só revê: a marca sai e nada é enviado.
+  await c.ir(/\[ \] Baixo/, ENTER);
+  assert.doesNotMatch(c.tela(), /sumiu ou mudou/);
+  assert.deepEqual(fronteira.escritas(), []);
+  await c.ir(/> \[x\] Baixo/, ' ');
+  await c.ir(/Lista salva: \+1 -0\./, ENTER);
+  assert.deepEqual(fronteira.escritas(), [['pessoa_vincular_papeis', { id: 'ana', adicionar: ['violao'] }]]);
+});
+
+test('seletor: vínculo cujo registro foi excluído sai na revisão, sem pedido de remoção', async (t) => {
+  let papeis = PAPEIS;
+  const c = await abrir(t, porta({ papel_listar: () => ({ estado: 'lido', papeis }) }));
+  await abrirPapeisDaAna(c);
+  papeis = [PAPEIS[1]];
+  await c.ir(/1 marca sumiu ou mudou/, 'r');
+  await c.ir(/0 marcados · \+0 -0/, ENTER);
+  assert.doesNotMatch(c.tela(), /Cantor/);
+  await c.ir(/PESSOA: Ana[\s\S]*Nada mudou\./, ENTER);
+  assert.deepEqual(c.fronteira.escritas(), []);
+});
+
+test('etapa restrita em 40x12: a rolagem alcança todas as linhas e o texto conta os perfis', async (t) => {
+  const link = (id, rotulo) => ({ id, rotulo, ativo: true });
+  const etapa = { id: 'louvor', nome: 'Louvor', acesso: 'restrito', perfis: [{ papel: 'cantor', perfil: 'tecnico' }] };
+  const configuracoes = Array.from({ length: 12 }, (_, i) => ({ posicao: i + 1, tipo: 'cue', show: 'Domingo de manhã',
+    nome: `Cena ${String(i + 1).padStart(2, '0')}`, mesa: link('ui24r', 'Mesa') }));
+  const c = await abrir(t, porta({ evento_etapa_consultar: { estado: 'lido', atual: false,
+    revisao: { encarnacao: 1, contador: 0 }, etapa, efeito: efeitoDaEtapa(etapa),
+    perfis: [{ papel: link('cantor', 'Cantor'), perfil: link('tecnico', 'Técnico') }],
+    pessoas: [{ pessoa: link('ana', 'Ana'), papeis: [link('cantor', 'Cantor')], perfis: [link('tecnico', 'Técnico')],
+      alcance: [] }], configuracoes } }), { colunas: 40, linhas: 12 });
+  await c.ir(/EQUIPES E EVENTOS/, '3');
+  await c.ir(/Culto de domingo/, SETA_BAIXO, ENTER);
+  await c.ir(/EVENTO: Culto/, SETA_BAIXO, ENTER);
+  await c.ir(/>\s+Louvor/, TAB, TAB, TAB, SETA_BAIXO);
+  await c.ir(/ETAPA: Louvor/, ENTER);
+  const quadros = [c.tela()];
+  for (let i = 0; i < 90; i += 1) {
+    c.app.stdin.write(SETA_BAIXO);
+    await pausa();
+    quadros.push(c.tela());
+  }
+  const visto = quadros.join('\n').replace(/\s+/g, ' ');
+  for (const { nome } of configuracoes) assert.ok(visto.includes(`Nome: ${nome}`), nome);
+  for (const trecho of ['Identificador louvor', 'Evento culto', 'Acesso restrito', 'Etapa atual não', 'Cantor Técnico',
+    'CONFIGURAÇÃO DA MESA (12)', 'Vincular não carrega nada.', 'Tornar etapa atual', 'Excluir etapa']) {
+    assert.ok(visto.includes(trecho), trecho);
+  }
+  assert.match(visto, /quem tem perfil indicado/);
+  assert.doesNotMatch(visto, /só o operador de mesa/);
+  assert.ok(quadros.every((quadro) => quadro.split('\n').length <= 12), quadros.find((q) => q.split('\n').length > 12));
+  if (process.env.MOSTRAR_QUADROS) {
+    console.log('QUADRO ETAPA\n' + quadros.find((q) => /> +.*(Cantor|Vale como)/.test(q)));
+    console.log('QUADRO ETAPA CENA\n' + quadros.find((q) => q.includes('Nome: Cena 06')));
+  }
+});
+
+test('equipamentos homônimos têm no seletor e no campo o mesmo rótulo da ficha', async (t) => {
+  const { fronteira, gravar, microfone } = await real(t);
+  await microfone('m1', 'azul');
+  await microfone('m2', 'vermelha');
+  await gravar('pessoa_cadastrar', { id: 'ana', nome: 'Ana' });
+  await gravar('pessoa_vincular_equipamentos', { id: 'ana', adicionar: ['m1'] });
+  const listados = (await fronteira.despachar('equipamento_listar')).equipamentos;
+  assert.deepEqual(listados.filter(({ tipo }) => tipo === 'microfone').map(({ rotulo }) => rotulo),
+    ['Microfone (azul)', 'Microfone (vermelha)']);
+  const c = await abrir(t, fronteira);
+  await c.ir(/PESSOAS[\s\S]*Ana/, '1');
+  await c.ir(/PESSOA: Ana[\s\S]*Microfone \(azul\)/, SETA_BAIXO, ENTER);
+  await c.ir(/\[x\] Microfone[\s\S]*\[ \] Microfone/, TAB, TAB, ENTER);
+  assert.match(c.tela(), /\[x\] Microfone \(azul\)[\s\S]*\[ \] Microfone \(vermelha\)/);
+  await c.ir(/PESSOA: Ana/, ESC);
+  await c.ir(/PESSOAS/, ESC);
+  await c.ir(/SOUNDCRAFT/, ESC);
+  await c.ir(/EQUIPES E EVENTOS/, '3');
+  await c.ir(/EVENTOS[\s\S]*Culto de domingo/, SETA_BAIXO, ENTER);
+  await c.ir(/EVENTO: Culto de domingo/, SETA_BAIXO, ENTER);
+  await c.ir(/ATRIBUIR EQUIPAMENTO/, TAB, TAB, ENTER);
+  await c.ir(/ESCOLHER: EQUIPAMENTO[\s\S]*Microfone \(azul\)[\s\S]*Microfone \(vermelha\)/, ENTER);
 });

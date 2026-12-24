@@ -24,7 +24,8 @@ Marcar o que a pessoa faz naquele evento. Nível: básico.
 ## Fluxo
 
 1. Exigir uma única participação da pessoa.
-2. Retirar os papéis fora da lista, menos o `administrador`, e acrescentar os novos.
+2. Exigir pessoa ativa para acrescentar qualquer papel. Para pessoa inativa, recusar com o ID da pessoa e permitir somente manter ou retirar papéis.
+3. Retirar os papéis fora da lista, menos o `administrador`, e acrescentar os novos.
 
 ## Autorização
 

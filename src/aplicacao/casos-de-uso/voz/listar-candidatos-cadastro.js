@@ -19,9 +19,12 @@ function quemUsa(equipamento, { pessoas, eventos, eventoAtual }) {
 function equipamentos(portas) {
   const mesa = portas.mesa();
   return portas.equipamentos.listarEquipamentos().filter(({ id }) => id !== mesa)
-    .map(({ id, nome, cor, conexao, modelo, fabricante }) => ({
-      id, rotulo: [nome, cor, CONEXOES[conexao], modelo, fabricante, ...quemUsa(id, portas)].filter(Boolean).join(" "),
-    }));
+    .map(({ id, nome }) => {
+      // A listagem é resumida; a cor e a conexão ditas na frase estão no cadastro completo.
+      const { cor, conexao, modelo, fabricante } = portas.equipamentos.consultarEquipamento(id);
+      return { id, rotulo: [nome, cor, CONEXOES[conexao], modelo, fabricante, ...quemUsa(id, portas)]
+        .filter(Boolean).join(" ") };
+    });
 }
 
 const porNome = (itens) => itens.filter(({ nome }) => nome !== undefined).map(({ id, nome }) => ({ id, rotulo: nome }));

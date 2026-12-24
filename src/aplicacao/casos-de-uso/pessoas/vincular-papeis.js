@@ -4,7 +4,7 @@
  * Porta: `emLote(executar)`, que entrega `{pessoas}` numa única transação.
  */
 import { ID_PAPEL_ADMINISTRADOR } from "../../../dominio/acesso/perfis.js";
-import { aplicarLote, emLote, existente, paraId, respostaDoLote } from "../../../dominio/instalacao/lote-vinculos.js";
+import { aplicarLote, emLote, exigirAtivo, existente, paraId, respostaDoLote } from "../../../dominio/instalacao/lote-vinculos.js";
 
 function regra({ pessoas }) {
   const papel = (id) => {
@@ -14,6 +14,10 @@ function regra({ pessoas }) {
   const pessoa = (id) => existente(pessoas.consultarPessoa(id), "pessoa", id);
   return {
     papel, pessoa,
+    ativa: (idPessoa) => {
+      pessoa(idPessoa);
+      exigirAtivo(pessoas.estaAtiva(idPessoa), "pessoa", idPessoa);
+    },
     ligado: (idPessoa, idPapel) => pessoa(idPessoa).papeis.includes(idPapel),
     // A porta recusa pessoa inativa.
     vincular: (idPessoa, idPapel) => pessoas.associarOpcaoPapel(idPessoa, idPapel),
@@ -26,6 +30,7 @@ export function vincularPapeisAPessoa(portas, { id, adicionar, remover }) {
     const r = regra(transacao);
     paraId(id, () => r.pessoa(id));
     const alteracao = aplicarLote({ adicionar, remover }, {
+      conferirAdicao: (outro) => { r.papel(outro); r.ativa(id); },
       ligado: (outro) => { r.papel(outro); return r.ligado(id, outro); },
       vincular: (outro) => r.vincular(id, outro),
       desvincular: (outro) => r.desvincular(id, outro),
@@ -39,6 +44,7 @@ export function vincularPessoasAoPapel(portas, { id, adicionar, remover }) {
     const r = regra(transacao);
     paraId(id, () => r.papel(id));
     const alteracao = aplicarLote({ adicionar, remover }, {
+      conferirAdicao: (outro) => r.ativa(outro),
       ligado: (outro) => r.ligado(outro, id),
       vincular: (outro) => r.vincular(outro, id),
       desvincular: (outro) => r.desvincular(outro, id),

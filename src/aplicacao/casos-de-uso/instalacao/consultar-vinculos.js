@@ -1,8 +1,9 @@
 /**
  * Ficha de um cadastro com os vínculos nos dois sentidos, com nomes. Contrato:
  * docs/especificacoes/aplicacao/casos/instalacao/consultar-vinculos.md.
- * Portas: `retrato.ler()`, `eventoAtual()` e, só para a ficha do evento, `etapas(evento)`.
+ * Portas: `retrato.ler(consultar)`, `eventoAtual()` e, só para a ficha do evento, `etapas(evento)`.
  */
+import { ID_PAPEL_ADMINISTRADOR } from "../../../dominio/acesso/perfis.js";
 import { ID_ETAPA_PASSAGEM } from "../../../dominio/eventos/etapa.js";
 import {
   EMBUTIDAS, linkDoCadastro, registroDoCadastro, rotuloDoCanal, vinculosDaEtapa, vinculosDoRegistro,
@@ -58,6 +59,10 @@ function porEvento(vinculos, evento, detalhe) {
   }));
 }
 
+/** Papéis exercidos num evento: o administrador não é retirado pela lista de papéis, e o link o diz. */
+const daEscala = (links) => links.map((item) => (item.id === ID_PAPEL_ADMINISTRADOR
+  ? { ...item, protegido: true } : item));
+
 const FICHAS = {
   pessoa({ retrato, link, links, secao, evento }) {
     return {
@@ -66,7 +71,7 @@ const FICHAS = {
         ...link("equipamento", id), tipo: registroDoCadastro(retrato, "equipamento", id).tipo,
       })),
       equipes: secao("equipes").map(({ id, papeis }) => ({ ...link("equipe", id), papeis: links("papel", papeis) })),
-      eventos: secao("eventos").map(({ id, papeis }) => ({ ...evento(id), papeis: links("papel", papeis) })),
+      eventos: secao("eventos").map(({ id, papeis }) => ({ ...evento(id), papeis: daEscala(links("papel", papeis)) })),
     };
   },
   equipamento({ links, link, secao, evento }) {
@@ -86,7 +91,7 @@ const FICHAS = {
       atual: id === atual,
       revisao: lidas.revisao,
       participantes: secao("participantes").map(({ id: pessoa, papeis, retornoDigital }) => ({
-        pessoa: link("pessoa", pessoa), papeis: links("papel", papeis),
+        pessoa: link("pessoa", pessoa), papeis: daEscala(links("papel", papeis)),
         ...(retornoDigital === undefined ? {} : { retornoDigital }),
         equipamentos: usos.filter((uso) => uso.pessoa === pessoa)
           .map(({ id: equipamento, canal }) => semVazios({ ...link("equipamento", equipamento), canal })),
@@ -121,7 +126,11 @@ const FICHAS = {
 
 /** `undefined` quando o registro não existe. */
 export function consultarVinculos({ retrato: porta, eventoAtual, etapas }, { tipo, id }) {
-  const retrato = porta.ler();
+  // Tudo é lido dentro do retrato: uma gravação no meio não mistura seções antigas com revisão nova.
+  return porta.ler((retrato) => ficha(retrato, { eventoAtual, etapas }, { tipo, id }));
+}
+
+function ficha(retrato, { eventoAtual, etapas }, { tipo, id }) {
   const registro = registroDoCadastro(retrato, tipo, id);
   if (!registro) return undefined;
   const atual = eventoAtual();

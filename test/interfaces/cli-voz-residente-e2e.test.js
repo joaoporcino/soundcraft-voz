@@ -327,7 +327,8 @@ test("PALAVRA-CADASTRO: sem os limites do cadastro a opção é recusada antes d
   assert.deepEqual([corpos, transcritos, c.simulador.comandos], [[], [], []]);
 });
 
-test("PALAVRA-CADASTRO: a troca de etapa dita carrega cue e snapshot pela mesma conexão do pedido de som", async (t) => {
+/** Etapa `louvor` com uma cue e um snapshot, na mesma mesa do pedido de som. */
+async function comEtapaComCue(t) {
   const c = await preparar(t, {
     papelBia: "administrador", mesaCadastrada: true,
     listas: { shows: { Culto: { snapshots: ["Louvor"], cues: ["Palavra"] } } },
@@ -344,6 +345,11 @@ test("PALAVRA-CADASTRO: a troca de etapa dita carrega cue e snapshot pela mesma 
     }, () => true);
     assert.equal(vinculada.estado, "alterada", JSON.stringify(vinculada));
   }
+  return c;
+}
+
+test("PALAVRA-CADASTRO: a troca de etapa dita carrega cue e snapshot pela mesma conexão do pedido de som", async (t) => {
+  const c = await comEtapaComCue(t);
   const { codigo, saida, linhas } = await c.rodar(porVoz({
     frases: frases("troca para o louvor", "Mesa de som, aumenta meu retorno"),
     roteiro: {
@@ -361,6 +367,23 @@ test("PALAVRA-CADASTRO: a troca de etapa dita carrega cue e snapshot pela mesma 
   assert.equal(c.simulador.conexoes, 2);
   await esperar(100);
   assert.equal(c.simulador.clientes, 0);
+});
+
+test("PALAVRA-CADASTRO: carregar a etapa descarta o desfaz de quem trocou", async (t) => {
+  const c = await comEtapaComCue(t);
+  await writeFile(c.arquivo("bia.wav"), wav(Buffer.concat([fala(1000), fala(3000), fala(4000)])));
+  const { saida, linhas } = await c.rodar(porVoz({
+    frases: { ...FRASES, 3000: "Mesa de som, troca para o louvor", 4000: "Mesa de som, desfaz" },
+    roteiro: {
+      "aumenta meu retorno": ["som", operacao("ajustar_nivel"), ajuste(), operacao("fim")],
+      "troca para o louvor": ["cadastro", "evento_etapa_trocar", { id: "louvor" }, "fim"],
+      desfaz: ["som", operacao("desfazer_ajuste"), operacao("fim")],
+    },
+  }));
+  assert.deepEqual(linhas.filter(({ tipo }) => tipo === "pedido").map(({ estado }) => estado),
+    ["aplicado_simulado", "concluido", "sem_ajuste_para_desfazer"], saida.stdout + saida.stderr);
+  assert.deepEqual(c.simulador.comandos,
+    [`3:::SETD^${NIVEL_BIA}^0.55`, "3:::LOADCUE^Culto^Palavra", "3:::LOADSNAPSHOT^Culto^Louvor"]);
 });
 
 test("PALAVRA-SIMULACAO: um pedido dos controles de mesa passa pelo laço do residente", async (t) => {

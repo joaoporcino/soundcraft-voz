@@ -2,7 +2,7 @@
 nome: "Pedido de voz pelo laço do harness"
 resumo: "Interpretação da transcrição pelo laço, com contexto pela ACL, e execução do plano pelo executor, somente em simulação."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-24"
 links_referencia: ["../../../harness-interpretacao.md", "../../piloto-voz-retorno.md", "../../executor-operacoes.md", "../../formato-caso-uso.md"]
 ---
 
@@ -28,12 +28,12 @@ A pessoa vinculada à via pede ajustes por voz e o [mesmo laço do texto](../../
 ## Fluxo
 
 1. O [teste de voz](../../piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli) recusa a via sem vínculo antes de capturar. O ator é a pessoa vinculada; o texto e o provedor não o informam.
-2. Depois da transcrição, a ACL projeta o [contexto](../../../harness-interpretacao.md#contexto-projetado-pela-acl). Os canais são as `fontes` da configuração, os destinos são os AUX das pessoas e a principal, e a mesa, os canais e as saídas usam os IDs `endereço`, `canal-N`, `aux-N` e `principal`.
-3. O laço chama a [porta pela ACL](../../../harness-interpretacao.md#porta-de-interpretação-pela-acl) com o adapter Jev até `fim`.
-4. Com a porta de processamentos, a projeção e a fila incluem os [processamentos de canal](../../../harness-interpretacao.md#processamentos-de-canal-por-voz), e o plano passa antes pela conferência local. Quando essa porta também lê os controles, entram os [controles por voz](../../../harness-interpretacao.md#controles-por-voz), com conferência própria. O plano em IDs opacos vira referências locais, passa pelo preflight e pela semântica e segue para a [fila com o executor](../../../harness-interpretacao.md#fila-com-o-executor-de-operações).
+2. A aplicação analisa os controles e os processamentos no restante da frase. Se alguma operação exige evento definido e ele está ausente, recusa com `evento_nao_definido` antes do provedor e da leitura da mesa. A ACL projeta o [contexto](../../../harness-interpretacao.md#contexto-projetado-pela-acl). Os canais são as `fontes` da configuração, os destinos são os AUX das pessoas e a principal, e a mesa, os canais e as saídas usam os IDs `endereço`, `canal-N`, `aux-N` e `principal`.
+3. Para resolver nomes de listas, o caso consulta a mesa somente com a operação no catálogo autorizado. Sem coincidência única, devolve `duvida` antes do provedor. O laço chama a [porta pela ACL](../../../harness-interpretacao.md#porta-de-interpretação-pela-acl) com o adapter Jev até `fim`.
+4. Com a porta de processamentos, a projeção e a fila incluem os [processamentos de canal](../../../harness-interpretacao.md#processamentos-de-canal-por-voz), e o plano passa antes pela conferência local. Quando essa porta também lê os controles, entram os [controles por voz](../../../harness-interpretacao.md#controles-por-voz), com conferência própria. O caso confere primeiro os controles e depois os processamentos. Qualquer divergência resulta em `duvida`. O plano em IDs opacos vira referências locais, passa pelo preflight e pela semântica e segue para a [fila com o executor](../../../harness-interpretacao.md#fila-com-o-executor-de-operações).
 5. Antes de cada ação, o evento atual é resolvido de novo e, no mesmo evento, as revisões do evento e da ACL são conferidas. Se o evento mudou, o executor avalia a ação somente no contexto novo. Ele autoriza o destino antes de ler e antes de escrever.
 
-Sem evento definido, os passos 2 e 5 usam o [acesso do evento padrão](../acesso/avaliar-acesso-pelo-evento-atual.md).
+Para operações permitidas sem evento definido, os passos 2 e 5 usam o [acesso do evento padrão](../acesso/avaliar-acesso-pelo-evento-atual.md).
 
 ## Autorização
 

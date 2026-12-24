@@ -42,7 +42,7 @@ export const papeisDoParticipante = (evento, pessoa, nome, papeis) => ({
   tela: "seletor", requer: "evento_definir_papeis", legenda: "papéis", verbo: "escolher os papéis",
   params: { titulo: `PAPÉIS DE ${limpar(nome).toUpperCase()} NO EVENTO`, operacao: "evento_definir_papeis",
     fonte: "papel", fixos: { evento, pessoa }, conjunto: "papeis",
-    vinculados: (papeis ?? []).map(({ id, rotulo, ativo }) => ({ id, nome: rotulo, ativo })) },
+    vinculados: (papeis ?? []).map(({ id, rotulo, ativo, protegido }) => ({ id, nome: rotulo, ativo, protegido })) },
 });
 
 /** Seletor múltiplo de uma relação editável em lote; `lado` diz o que escolher. */
@@ -77,13 +77,14 @@ const textoDosAtributos = (vinculos) => vinculos.map(({ atributos }) => atributo
 
 /** Itens de uma referência: o link, o tipo, os dados do vínculo e a situação. */
 function itensDaLista(secao, resposta, registro) {
-  return agrupar(secao.itens).map((vinculos) => {
+  const grupos = secao.edicao === "leitura" ? secao.itens.map((item) => [item]) : agrupar(secao.itens);
+  return grupos.map((vinculos, i) => {
     const [item] = vinculos;
     const atributos = textoDosAtributos(vinculos);
     const participacao = secao.relacao === "pessoa-evento";
     const proprios = participacao ? resposta[secao.chave]?.find(({ id }) => id === item.id) : undefined;
     return {
-      chave: item.id,
+      chave: secao.edicao === "leitura" ? `${item.id}:${i}` : item.id,
       colunas: [nomeDe(item), ...(item.tipo === undefined ? [] : [item.tipo]),
         ...(participacao ? [atributos || "sem papel"] : atributos ? [atributos] : []),
         ...(item.atual ? ["atual"] : [])],

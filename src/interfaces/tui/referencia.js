@@ -13,7 +13,6 @@ export const FONTES = Object.freeze({
   pessoa: { consulta: "pessoa_listar", colecao: "pessoas", todos: { inativas: true }, ativo: "ativa", feminino: true,
     plural: "PESSOAS", criar: { operacao: "pessoa_cadastrar", tela: "pessoa-cadastro", rotulo: "+ Cadastrar nova pessoa" } },
   equipamento: { consulta: "equipamento_listar", colecao: "equipamentos", todos: { inativos: true }, ativo: "ativo",
-    identidade: ["cor", "modelo"],
     plural: "EQUIPAMENTOS", criar: { operacao: "equipamento_cadastrar", tela: "equipamento-cadastro",
       rotulo: "+ Cadastrar novo equipamento" } },
   papel: { consulta: "papel_listar", colecao: "papeis", plural: "PAPÉIS",
@@ -26,26 +25,22 @@ export const FONTES = Object.freeze({
 });
 
 /** Parâmetros que guardam o ID de outro cadastro: o formulário os oferece em lista, pelo nome. */
-export const fonteDoCampo = (nome) => (["pessoa", "equipamento", "papel", "evento", "mesa"].includes(nome)
+export const fonteDoCampo = (nome) => (nome === "perfil" ? FONTES.papel
+  : ["pessoa", "equipamento", "papel", "evento", "mesa"].includes(nome)
   ? FONTES[nome] : undefined);
 
-/** Rótulo de cada registro: o nome, com o ID só quando há homônimos ou não há nome. */
-export function rotularRegistros(registros, identidade = []) {
+/**
+ * Rótulo de cada registro: o que a consulta já entrega (identidade, como na ficha) ou o nome, com o ID só
+ * quando há homônimos ou não há nome.
+ */
+export function rotularRegistros(registros) {
   const vezes = new Map();
   const chave = (registro) => comparavel(limpar(registro.nome ?? registro.id));
   for (const registro of registros) vezes.set(chave(registro), (vezes.get(chave(registro)) ?? 0) + 1);
-  // Mesma regra do link das fichas: os campos de desempate e, se ainda não distinguirem, o ID.
-  const detalhado = (registro) => {
-    const detalhes = identidade.map((campo) => registro[campo]).filter(Boolean);
-    return detalhes.length ? `${registro.nome} (${detalhes.join(", ")})` : registro.nome;
-  };
   const rotulo = (registro) => {
+    if (registro.rotulo !== undefined) return registro.rotulo;
     if (registro.nome === undefined) return registro.id;
-    if (vezes.get(chave(registro)) === 1) return registro.nome;
-    const meu = detalhado(registro);
-    const iguais = registros.filter((outro) => chave(outro) === chave(registro) && chave({ nome: detalhado(outro) })
-      === chave({ nome: meu }));
-    return iguais.length > 1 ? `${meu} · ${registro.id}` : meu;
+    return vezes.get(chave(registro)) === 1 ? registro.nome : `${registro.nome} · ${registro.id}`;
   };
   return registros.map((registro) => ({ ...registro, rotulo: limpar(rotulo(registro)) }));
 }
@@ -72,7 +67,7 @@ export function SeletorUm({ ativo, titulo, fonte, opcional, atual, escolher, can
   const desfecho = resposta && classificar(resposta);
   const lida = desfecho?.tipo === "dados" || desfecho?.tipo === "vazio";
 
-  const registros = lida ? rotularRegistros(registrosDaFonte(fonte, resposta), fonte.identidade) : [];
+  const registros = lida ? rotularRegistros(registrosDaFonte(fonte, resposta)) : [];
   const procurado = comparavel(busca ?? "");
   const achados = registros.filter(({ rotulo }) => comparavel(rotulo).includes(procurado));
   const nenhum = lida && opcional && !procurado ? [{ chave: "", rotulo: "(nenhum)", nome: "" }] : [];
