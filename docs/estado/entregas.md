@@ -2,7 +2,7 @@
 nome: "Entregas"
 resumo: "Todas as entregas com nível, evidências, limitações e próximos passos, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-24"
 links_referencia: ["estado.json","README.md","../plano-de-execucao.md"]
 ---
 
@@ -43,6 +43,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [SOUNDCRAFT-OBSERVACOES](#soundcraft-observacoes) | Observação de mute e fader recebidos com geração de conexão | fisico | proximo |
 | [SOUNDCRAFT-PAN](#soundcraft-pan) | Pan de canal e de envio AUX | proposto | pausado |
 | [SOUNDCRAFT-PONTOS-ENVIO](#soundcraft-pontos-envio) | Pré/pós-fader e pré/pós-processamento de envio AUX | ci | pausado |
+| [SOUNDCRAFT-PORTA-OPERACOES](#soundcraft-porta-operacoes) | Porta de nível e mute sobre a mesa simulada, na CLI e no terminal | simulado | proximo |
 | [SOUNDCRAFT-PROCESSAMENTOS](#soundcraft-processamentos) | EQ, filtros, gate, compressor e demais processamentos | simulado | pausado |
 | [SOUNDCRAFT-TOPOLOGIA](#soundcraft-topologia) | Fonte de topologia por vínculos e modo matriz | ci | pausado |
 
@@ -503,12 +504,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-29 — teste_local: 12 testes direcionados, inclusive biblioteca 7.0.3 com WebSocket falso
   - 2026-11-29 — fisico: Fader do canal 17 alterado e restaurado por protocolo direto (não o adapter; sessão anterior registrada na matriz)
   - 2026-12-08 — teste_local: Composição na CLI com capacidade observada, ACL persistida e escopo por topologia sobre porta simulada (nivel_canal_mesa); a parte com a mesa real segue bloqueada
+  - 2026-12-24 — teste_local: Fader principal escrito pela porta de nível e mute na CLI e no terminal, com vínculo estéreo recusado e confirmação pela mesa simulada. (`test/interfaces/cli-mesa-niveis-e2e.test.js`)
 - **Limitações:**
-  - Capacidade injetada; canais vinculados não resolvidos
+  - Capacidade declarada pela porta só para a mesa simulada; canais vinculados são recusados
   - Escala do fader não validada fisicamente
-  - Composição na CLI feita só com porta simulada; adapter real aguarda PU-01 e PU-12
+  - Composta só em loopback; a mesa física aguarda PU-01 e PU-12
 - **Critério de promoção:** fader de canal pelo adapter com o fork fixado e vínculos resolvidos; exige PU-01 e uma mudança por vez com restauração observada por outra conexão
-- **Próximo passo:** Resolver vínculos do canal e compor com capacidade e ACL reais
+- **Próximo passo:** Conferir escala e vínculos do canal na mesa real em sessão autorizada (PU-01, PU-12).
 - **Bloqueio:** O que resta (vínculos do canal, capacidade e escala do fader com a mesa real) depende de mesa disponível para teste físico (PU-01) e da decisão sobre a escala do fader (PU-12); a parte independente foi composta com ACL na CLI sobre porta simulada (EXECUTOR-MUTE-ENVIO, INTERFACE-DISPATCH).
 
 ### SOUNDCRAFT-FADER-ENVIO
@@ -578,14 +580,16 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** SOUNDCRAFT-OBSERVACOES, MESA-CAPACIDADE
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/integracoes/porta-mesa.md](../especificacoes/integracoes/porta-mesa.md)
 - **Código:** [src/integracoes/adapters/soundcraft-ui-mute.js](../../src/integracoes/adapters/soundcraft-ui-mute.js)
-- **Testes:** [test/integracoes/adapters/soundcraft-ui-mute.test.js](../../test/integracoes/adapters/soundcraft-ui-mute.test.js), [test/integracoes/adapters/soundcraft-fila-e2e.test.js](../../test/integracoes/adapters/soundcraft-fila-e2e.test.js)
-- **Critérios rastreados:** [MUTE-CANAL-SETTER-EXPLICITO](../especificacoes/integracoes/adapters/soundcraft-ui.md#mapeamento-experimental-isolado-de-mute-de-canal), [MUTE-CANAL-REVALIDACAO](../especificacoes/integracoes/adapters/soundcraft-ui.md#mapeamento-experimental-isolado-de-mute-de-canal), [MUTE-CANAL-FILA-INTERROMPIDA](../especificacoes/integracoes/porta-mesa.md#ciclo-de-vida-resultados-e-falhas)
+- **Testes:** [test/integracoes/adapters/soundcraft-ui-mute.test.js](../../test/integracoes/adapters/soundcraft-ui-mute.test.js), [test/integracoes/adapters/soundcraft-fila-e2e.test.js](../../test/integracoes/adapters/soundcraft-fila-e2e.test.js), [test/interfaces/cli-mesa-niveis-e2e.test.js](../../test/interfaces/cli-mesa-niveis-e2e.test.js)
+- **Critérios rastreados:** [MUTE-CANAL-SETTER-EXPLICITO](../especificacoes/integracoes/adapters/soundcraft-ui.md#mapeamento-experimental-isolado-de-mute-de-canal), [MUTE-CANAL-REVALIDACAO](../especificacoes/integracoes/adapters/soundcraft-ui.md#mapeamento-experimental-isolado-de-mute-de-canal), [MUTE-CANAL-FILA-INTERROMPIDA](../especificacoes/integracoes/porta-mesa.md#ciclo-de-vida-resultados-e-falhas), [MUTE-DE-ENVIO](../especificacoes/integracoes/adapters/soundcraft-ui.md#mute-de-envio)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — teste_local: Adapter com fachada injetada; resultado desconhecido interrompe a fila; conexão indisponível e ACL negada não invocam o setter
   - 2026-11-29 — fisico: Mute do canal 17 alterado e restaurado, observado por outra conexão (fachada da biblioteca, não o adapter; sessão anterior registrada na matriz)
+  - 2026-12-24 — teste_local: O mesmo arquivo passou a mapear o mute de envio AUX, com recusa sem setter e prova na mesa simulada pela porta de nível e mute. (`test/integracoes/adapters/soundcraft-ui-mute.test.js`)
 - **Limitações:**
   - Resultado do setter desconhecido; vínculos estéreo do canal não resolvidos
+  - O mapeamento de mute de envio é posterior às evidências de CI e física desta entrega; só tem prova local
 - **Critério de promoção:** mute de canal pelo adapter com o fork fixado, com leitura inicial e restauração observadas; exige PU-01 e uma mudança por vez com restauração observada por outra conexão
 - **Próximo passo:** Se a solução exigir mute de canal, validar capacidade e observar alvo, efeito e restauração em sessão autorizada (PU-01, PU-20).
 
@@ -597,9 +601,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/dominio/mesa/envio.md](../especificacoes/dominio/mesa/envio.md)
 - **Evidências:**
   - 2026-11-29 — fisico: Mute do envio canal 17/AUX 03 ligado e restaurado, observado por outra conexão (fachada da biblioteca; adapter inexistente)
+  - 2026-12-24 — teste_local: O mapeamento do mute de envio foi criado com a porta de nível e mute (SOUNDCRAFT-PORTA-OPERACOES) e provado na mesa simulada. (`test/interfaces/cli-mesa-niveis-e2e.test.js`)
 - **Limitações:**
   - Mute de envio é separado do mute principal e vincula-se com o canal na visão AUX (manual v1.0)
   - Fora do M1 desde 23/12/2026, por decisão do usuário: só volta ao plano se o pedal ou o mute durante a fala for adotado.
+  - O mapeamento usado pelas operações de mesa fica em soundcraft-ui-mute.js (SOUNDCRAFT-MUTE-CANAL), só na mesa simulada; o uso para supressão durante a fala continua fora
 - **Próximo passo:** Se a solução de supressão exigir mute de envio, confirmar o escopo observado e fechar o contrato do adapter antes de implementá-lo (PU-20).
 
 ### SOUNDCRAFT-OBSERVACOES
@@ -657,6 +663,25 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Critério de promoção:** ser exigido por um marco ou descartado; para promover, repetir a prova física pelo adapter com o fork fixado (PU-01)
 - **Próximo passo:** Aguardar demanda de marco; nenhuma ação imediata
 
+### SOUNDCRAFT-PORTA-OPERACOES
+
+- **Título:** Porta de nível e mute sobre a mesa simulada, na CLI e no terminal
+- **Nível/andamento:** simulado / proximo
+- **Depende de:** SOUNDCRAFT-TOPOLOGIA, SOUNDCRAFT-FADER-CANAL, EXECUTOR-MUTE-ENVIO, SOUNDCRAFT-MUTE-ENVIO-ADAPTER
+- **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/aplicacao/executor-operacoes.md](../especificacoes/aplicacao/executor-operacoes.md)
+- **Código:** [src/integracoes/adapters/soundcraft-ui-operacoes-mesa.js](../../src/integracoes/adapters/soundcraft-ui-operacoes-mesa.js), [src/composicao/mesa-operacoes.js](../../src/composicao/mesa-operacoes.js)
+- **Testes:** [test/interfaces/cli-mesa-niveis-e2e.test.js](../../test/interfaces/cli-mesa-niveis-e2e.test.js), [test/interfaces/tui-mesa.test.js](../../test/interfaces/tui-mesa.test.js), [test/integracoes/operacoes-genericas-mesa-e2e.test.js](../../test/integracoes/operacoes-genericas-mesa-e2e.test.js)
+- **Critérios rastreados:** [QUADRO-UNICO-POR-OPERACAO](../especificacoes/integracoes/adapters/soundcraft-ui.md#porta-das-opera%C3%A7%C3%B5es-de-n%C3%ADvel-e-mute), [CONFLITO-E-DESCONHECIDO-SEM-REENVIO](../especificacoes/integracoes/adapters/soundcraft-ui.md#porta-das-opera%C3%A7%C3%B5es-de-n%C3%ADvel-e-mute), [SO-LOOPBACK](../especificacoes/integracoes/adapters/soundcraft-ui.md#porta-das-opera%C3%A7%C3%B5es-de-n%C3%ADvel-e-mute)
+- **Evidências:**
+  - **PORTA-OPERACOES-TOPOLOGIA-LOCAL** · 2026-12-24 — teste_local: CLI sobre a mesa Ui simulada: par estéreo de canal e de AUX, AUX em matriz e topologia não informada são recusados sem quadro; topologia ou conexão que muda entre leitura e escrita dá conflito sem quadro. (`test/interfaces/cli-mesa-niveis-e2e.test.js`)
+- **Limitações:**
+  - Só mesa simulada em loopback; escala linear, repasse do valor a outro cliente e propagação de vínculos não conferidos em mesa física (PU-01, PU-10, PU-12)
+  - Pedido igual ao observado responde aplicado_simulado, não sem_alteracao, e substitui o ajuste que podia ser desfeito
+  - A porta de nível e mute e a de processamento abrem conexões próprias (quatro por mesa quando ambas são usadas) e repetem o socket que descarta quadros não esperados
+  - A leitura vale o que a mesa já repassou: mudança externa ainda em trânsito não é vista; a revisão não é atômica com a mesa
+- **Critério de promoção:** CI verde em Windows e Linux; o uso com a mesa física exige PU-01, PU-10 e PU-12 e uma mudança por vez com restauração observada
+- **Próximo passo:** Rodar o CI e registrar o aceite de TOPOLOGIA-OBSERVADA do marco M2 com a evidência da execução.
+
 ### SOUNDCRAFT-PROCESSAMENTOS
 
 - **Título:** EQ, filtros, gate, compressor e demais processamentos
@@ -687,14 +712,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-OBSERVACOES
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
 - **Código:** [src/integracoes/adapters/soundcraft-ui-topologia.js](../../src/integracoes/adapters/soundcraft-ui-topologia.js)
-- **Testes:** [test/integracoes/adapters/soundcraft-ui-topologia.test.js](../../test/integracoes/adapters/soundcraft-ui-topologia.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js)
-- **Critérios rastreados:** [GERACAO-SEQUENCIAL-SEM-HISTORICO](../especificacoes/aplicacao/piloto-voz-retorno.md#verifica%C3%A7%C3%A3o-de-capacidade-com-mesa-simulada)
+- **Testes:** [test/integracoes/adapters/soundcraft-ui-topologia.test.js](../../test/integracoes/adapters/soundcraft-ui-topologia.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js), [test/interfaces/cli-mesa-niveis-e2e.test.js](../../test/interfaces/cli-mesa-niveis-e2e.test.js)
+- **Critérios rastreados:** [GERACAO-SEQUENCIAL-SEM-HISTORICO](../especificacoes/aplicacao/piloto-voz-retorno.md#verifica%C3%A7%C3%A3o-de-capacidade-com-mesa-simulada), [ESCOPO-PELA-TOPOLOGIA-OBSERVADA](../especificacoes/integracoes/adapters/soundcraft-ui.md#porta-das-opera%C3%A7%C3%B5es-de-n%C3%ADvel-e-mute)
 - **Evidências:**
   - 2026-12-02 — teste_local: Fonte de topologia observa só inbound$ (vínculos de entrada/AUX e modo matriz) por geração de transporte; 8 testes com streams simulados cobrem alteração, desconexão, reconexão, dados incompletos, callbacks tardios, status reentrante e composição com o resolvedor. npm test: 503 passam. (`test/integracoes/adapters/soundcraft-ui-topologia.test.js`)
   - 2026-12-02 — ci: Suíte com os testes de topologia do commit e23fc05 executada no CI de main em Windows e Linux (ba59fa9) ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46882900477](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46882900477))
   - 2026-12-06 — teste_local: A sessão local comparou o vínculo do canal, o vínculo do AUX e o modo matriz observados com o store da fachada do fork. Modo matriz, vínculo com mais de um par e divergência do store impediram escrita. (`test/interfaces/cli-controle-e2e.test.js`)
   - 2026-12-07 — teste_local: A consulta distinguiu os quatro motivos do escopo negado. Após reconectar, exigiu vínculo e modo da nova geração antes de liberar a consulta do nível. (`test/interfaces/cli-controle-e2e.test.js`)
   - 2026-12-10 — teste_local: O registro sequencial manteve só a maior geração e rejeitou regressão e reuso além do limite do inteiro seguro. (`test/integracoes/adapters/soundcraft-ui-topologia.test.js`)
+  - 2026-12-24 — teste_local: A porta de nível e mute da CLI resolve vínculos e modo matriz pela fonte de topologia na conexão de leitura. (`test/interfaces/cli-mesa-niveis-e2e.test.js`)
 - **Limitações:**
   - A conferência com o store cobre apenas os campos do par solicitado no recorte do piloto.
   - Fontes que recebem IDs opacos ainda retêm o histórico da sessão para impedir reuso.
@@ -1774,12 +1800,13 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-09 — ci: CI em Windows e Linux (suíte completa, lint, docs e estado) no commit 522ac8c ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572](https://github.com/joaoporcino/soundcraft-voz/actions/runs/48224745572))
   - 2026-12-09 — teste_local: O executor autoriza antes da leitura, revalida a intenção preparada e entrega à porta apenas o alvo, o mute e a revisão. (`test/aplicacao/executar-mute-envio.test.js`)
   - 2026-12-23 — teste_local: Correção de segurança: nivel_envio_mesa e mute_envio_mesa com saida principal são recusados sem chamar a mesa. Antes da correção, o teste obtinha aplicado_simulado na master. (`test/interfaces/cli-mesa-acl-e2e.test.js`)
+  - 2026-12-24 — teste_local: As operações genéricas passaram a ser provadas com a porta real sobre a mesa simulada, no lugar da porta de teste. (`test/integracoes/operacoes-genericas-mesa-e2e.test.js`)
 - **Limitações:**
-  - Autorização por ACL persistida; a mesa é dublê em memória e a corrida entre a última verificação e o efeito continua aberta
+  - Autorização por ACL persistida; a porta composta opera só a mesa simulada e a corrida entre a última verificação e o efeito continua aberta
   - O ajuste de nível de canal ainda usa a saída fixa 'principal' como decisão provisória
 - **Critério de promoção:** validação física autorizada (PU-01) com restauração observada
-- **Próximo passo:** Compor a porta real do adapter na composição da CLI quando houver mesa autorizada
-- **Bloqueio:** Executor pronto e verde no CI; compor a porta real do adapter exige mesa autorizada para teste físico (PU-01).
+- **Próximo passo:** Validar a porta de nível e mute na mesa real em sessão autorizada (PU-01).
+- **Bloqueio:** Executor e porta sobre a mesa simulada prontos; a mesa física exige autorização para teste (PU-01).
 
 ### GESTAO-CADASTROS-CLI
 
@@ -1917,6 +1944,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-23 — teste_local: Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas (`test/interfaces/cli-terminal-administrador-e2e.test.js`)
   - 2026-12-23 — teste_local: TUI-07 (áudio e voz) com porta simulada em ink-testing-library e fronteira real sobre JSON temporário com descoberta simulada; resolução do Python do .venv com pasta temporária; nenhum dispositivo real enumerado; Windows (`test/interfaces/tui-audio-voz.test.js`)
   - 2026-12-23 — teste_local: TUI-06 (tela Mesa) com a composição real do terminal, JSON temporário e mesa Ui simulada em loopback: gate ajustado e desfeito com os quadros conferidos, recusas sem escrita, resultado desconhecido sem reenvio e operação fictícia montada pela declaração; Windows, Node 24 (`test/interfaces/tui-mesa.test.js`)
+  - 2026-12-24 — teste_local: Nível da principal ajustado e desfeito pela tela Mesa sobre a porta real e a mesa simulada. (`test/interfaces/tui-mesa.test.js`)
   - 2026-12-24 — teste_local: Tela Mesa com os controles de canal, envio, efeito e grupo de mute, montada pela declaração do catálogo; quadros exatos na mesa simulada para pan, ganho em entrada compartilhada, phantom, envio de efeito, parâmetro de efeito e grupo de mute
 - **Limitações:**
   - TUI-01 a TUI-05 estão implementadas e provadas só com fronteira simulada e JSON temporário; falta CI e o aceite do marco M5
@@ -1932,11 +1960,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - A tela Instalação é somente leitura: não edita a topologia nem mostra vias, caminho do sinal ou conexão de rede. A ocultação de endereço de rede cobre só IPv4 em texto livre
   - TUI-07 só com descoberta simulada: nenhum dispositivo real foi listado e a tela não foi vista em terminal real
   - Sair de uma tela da TUI-07 descarta a resposta, mas não interrompe o processo Python da descoberta, que termina sozinho ou no prazo de 15 s
-  - TUI-06 opera só a mesa simulada em loopback. Nível e mute aparecem, mas respondem mesa_indisponivel: nenhum executável, nem a CLI, compõe porta de mesa para eles; só gate, compressor, de-esser e equalizador escrevem
+  - TUI-06 opera só a mesa simulada em loopback: nível, mute e processamentos
   - TUI-06 reconhece os alvos pelo nome do parâmetro (mesa, canal, destino, saida, saidas); outro parâmetro é digitado. Canais 1 a 24 e AUX 1 a 10 são fixos na tela; o nome do AUX depende de o levantamento citar o AUX na saída do retorno
   - TUI-06 não atualiza sozinha o valor atual: ele é lido ao escolher mesa e canal e depois de cada envio. Sem verificação em terminal real
 - **Critério de promoção:** CI verde em Windows e Linux com os testes do terminal e aceite do marco M5.
-- **Próximo passo:** Conferir a tela Instalação em terminal real com o arquivo do usuário, rodar o CI verde em Windows e Linux e obter o aceite do marco M5. Compor a porta de mesa de nível e mute, para a tela Mesa e a CLI, e conferir a tela Mesa em terminal real com o simulador.
+- **Próximo passo:** Conferir a tela Instalação em terminal real com o arquivo do usuário, rodar o CI verde em Windows e Linux e obter o aceite do marco M5. Conferir a tela Mesa em terminal real com o simulador.
 
 ### INTERFACE-WEB
 
