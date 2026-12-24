@@ -89,7 +89,9 @@ test("ajuste simulado exige alvo, teto, passo, escopo e observação válidos", 
     aplicarNivel: () => { escrita = true; },
   };
   assert.equal((await ajustarRetornoSimulado({ ...pedido(), mesa, revisaoEsperada: "2" })).estado, "conflito");
-  assert.equal((await ajustarRetornoSimulado({ ...pedido(), mesa })).estado, "indisponivel");
+  assert.equal((await ajustarRetornoSimulado({ ...pedido(), mesa })).estado, "conflito");
+  const semRevisao = { ...mesa, observar: () => null };
+  assert.equal((await ajustarRetornoSimulado({ ...pedido(), mesa: semRevisao })).estado, "indisponivel");
   assert.equal(escrita, false);
 });
 
