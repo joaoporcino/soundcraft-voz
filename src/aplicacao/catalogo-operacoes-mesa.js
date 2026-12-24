@@ -66,7 +66,10 @@ function operacao(id, caminho, descricao, parametros, harness, regra, portas = [
   };
 }
 
-/** Processamentos de canal de entrada, só pela CLI. Faixa e passo vêm do adapter na leitura. */
+/**
+ * Processamentos de canal de entrada. Os ajustes vão à CLI e ao harness; a consulta, só à CLI.
+ * Faixa e passo vêm do adapter na leitura.
+ */
 function operacoesProcessamento() {
   const portas = ['processamentos'];
   return [
@@ -77,7 +80,7 @@ function operacoesProcessamento() {
       id, ['mesa', 'canal', comando], descricao,
       [MESA, CANAL, ...Object.entries(campos).map(([nome, { tipo, descricao: texto }]) =>
         parametro(nome, tipo, texto, { obrigatorio: false }))],
-      undefined, undefined, portas,
+      exposicaoMesa(id, { canal: REFERENCIAS.canal }), undefined, portas,
     )),
   ];
 }
