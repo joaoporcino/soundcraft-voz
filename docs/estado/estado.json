@@ -10099,7 +10099,9 @@
         "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
         "test/interfaces/cli-voz-cadastro-e2e.test.js",
         "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
-        "test/interfaces/cli-voz-residente-e2e.test.js"
+        "test/interfaces/cli-voz-residente-e2e.test.js",
+        "test/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.test.js",
+        "test/aplicacao/casos-de-uso/voz/testar-voz-piloto.test.js"
       ],
       "rastreabilidade": [
         {
@@ -10187,6 +10189,14 @@
             {
               "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
               "cenario": "comissionar-voz mantém zero conexões quando o Jev escolhe outra intenção"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/testar-voz-piloto.test.js",
+              "cenario": "comissionamento exige vínculo, fonte única e travas de um ponto antes de capturar"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/testar-voz-piloto.test.js",
+              "cenario": "só a escolha de aumentar da pessoa e do canal combinados comissiona o alvo autorizado"
             }
           ]
         },
@@ -10230,6 +10240,10 @@
             {
               "arquivo": "test/integracoes/adapters/captura-usb-trecho.test.js",
               "cenario": "captura pelo índice da descoberta habilita ASIO como na descoberta"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/testar-voz-piloto.test.js",
+              "cenario": "a entrada vinculada sem índice verificado recusa antes da captura"
             }
           ]
         },
@@ -10255,6 +10269,10 @@
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "PALAVRA-SIMULACAO: sem evento definido o residente recusa ganho, grupo de mute e filtro antes do Jev"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.test.js",
+              "cenario": "controle ou processamento que exige evento recusa o pedido antes da montagem e da leitura"
             }
           ]
         }
@@ -10303,6 +10321,12 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
           "descricao": "retorno comissionar-voz com o vínculo salvo, vínculo ausente, dispositivo ambíguo e opções explícitas, com descoberta, captura, motor, Jev e mesa simulados; nenhum dispositivo ou mesa física; Windows"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/aplicacao/casos-de-uso/voz/testar-voz-piloto.test.js",
+          "descricao": "Portas falsas no teste de voz confirmaram o alvo autorizado, a recusa de escolhas divergentes e a ausência de captura com configuração inválida ou índice ausente."
         }
       ],
       "limitacoes": [
@@ -12515,6 +12539,12 @@
           "data": "2026-12-24",
           "descricao": "PU-62 pela CLI, pelo residente e pelo laço, com mesa Ui simulada e Jev falso: no evento padrão ganho, grupo de mute, EQ gráfico e os quatro processamentos são recusados sem chamada ao provedor nem escrita, inclusive em pedido misto, após o fim do evento e no desfaz; com evento definido chegam à mesa",
           "ref": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.test.js",
+          "descricao": "Portas falsas no caso de uso conferiram a leitura autorizada de listas, a ordem das conferências do plano, a recusa por etapa e os alvos do perfil padrão."
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
@@ -12553,7 +12583,8 @@
         "test/interfaces/cli-voz-transporte-e2e.test.js",
         "test/interfaces/cli-voz-sem-volta-e2e.test.js",
         "test/interfaces/cli-voz-residente-e2e.test.js",
-        "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js"
+        "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
+        "test/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.test.js"
       ],
       "limitacoes": [
         "Somente as etapas E1 a E5, em simulação; o nível permanece contrato até a voz ter o loop na sessão real",
@@ -12720,6 +12751,14 @@
             {
               "arquivo": "test/integracoes/voz-laco-piloto-e2e.test.js",
               "cenario": "comissionar-voz ignora o laço e mantém o catálogo da pessoa"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.test.js",
+              "cenario": "a etapa só explica a recusa quando negou uma concessão"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.test.js",
+              "cenario": "o perfil padrão recebe os canais e os AUX únicos da mesa, sem envio para a principal"
             }
           ]
         },
@@ -12912,7 +12951,8 @@
           "secao": "docs/especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md#critérios-de-aceite",
           "codigo": [
             "src/harness/valores-controle.js",
-            "src/integracoes/adapters/jev-controle.js"
+            "src/integracoes/adapters/jev-controle.js",
+            "src/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.js"
           ],
           "testes": [
             {
@@ -12958,6 +12998,10 @@
             {
               "arquivo": "test/harness/valores-controle.test.js",
               "cenario": "o catálogo só expõe à voz os controles que a análise da fala reconhece"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.test.js",
+              "cenario": "o plano misto confere o controle antes do processamento e recusa qualquer divergência"
             }
           ]
         },
@@ -13021,7 +13065,8 @@
           "codigo": [
             "src/harness/formas-controle-transporte.js",
             "src/harness/nomes-ditos.js",
-            "src/harness/valores-controle.js"
+            "src/harness/valores-controle.js",
+            "src/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.js"
           ],
           "testes": [
             {
@@ -13047,6 +13092,10 @@
             {
               "arquivo": "test/interfaces/cli-voz-transporte-e2e.test.js",
               "cenario": "nome fora da lista, pedido composto e pessoa sem concessão não chegam ao provedor nem à mesa"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.test.js",
+              "cenario": "a playlist só é lida com permissão e duas coincidências impedem o plano"
             }
           ]
         },

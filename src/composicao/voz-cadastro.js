@@ -21,7 +21,7 @@ import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
 import { errosDeParametros } from "../aplicacao/operacoes/validacao-parametros.js";
 import { criarComposicaoOperacoesMesa } from "../aplicacao/operacoes/acesso-operacoes-mesa.js";
 import { concessoesIniciais, semearPerfisIniciais } from "../aplicacao/operacoes/perfis-iniciais.js";
-import { alvosDosPerfisDoPiloto } from "./voz-piloto.js";
+import { alvosDosPerfisDoPiloto } from "../aplicacao/casos-de-uso/voz/index.js";
 
 /** Origem atual do ator: a pessoa ligada à via de captura na configuração do piloto. */
 export function atorDaEntradaDoPiloto(config, pessoa) {
