@@ -37,17 +37,33 @@ function usuarioDoMicrofone(microfone, evento, inativas) {
   return { pessoa: pessoas.values().next().value, situacao: "disponivel" };
 }
 
-export function origensDoMomento({ equipamentos, fontesNoMixer, cadastros }, evento, patch) {
+function canalDoMicrofone(fontes, rotas, entradaFisica) {
+  const informados = new Set(fontes.flatMap(({ canaisMesaInformados }) => canaisMesaInformados ?? []));
+  const canais = rotas.filter(({ origem }) => origem === entradaFisica).map(({ destino }) => destino);
+  if (!rotas.length && informados.size === 1) return informados.values().next().value;
+  if (canais.length === 1 && (!informados.size || informados.has(canais[0]))) return canais[0];
+}
+
+export function origensDoMomento({ mesa: mesaDaInstalacao, equipamentos, fontesNoMixer, cadastros }, evento, patch) {
   const { entradaUsbMesa, equipamentosInativos, pessoasInativas } = cadastros;
+  if (entradaUsbMesa?.mesa !== mesaDaInstalacao) return [];
   const mesa = equipamentos.find(({ id }) => id === entradaUsbMesa?.mesa);
   if (!ehEquipamentoMesa(mesa) || equipamentosInativos.includes(mesa.id)) return [];
   const rotas = patch?.revisao > 0 ? rotasDeEntrada(patch.rotas) : [];
-  return equipamentos.filter(({ id, tipo }) => tipo.startsWith("microfone") && !equipamentosInativos.includes(id))
+  const origens = equipamentos.filter(({ id, tipo }) => tipo.startsWith("microfone") && !equipamentosInativos.includes(id))
     .map(({ id: microfone }) => {
       const fontes = fontesNoMixer.filter(({ equipamento }) => equipamento === microfone);
       const entradaFisica = entradaDoMicrofone(fontes, rotas);
       const via = viaUsbMesa(mesa.modelo, entradaFisica);
       if (via === undefined) return { microfone, situacao: "entrada_fisica_nao_definida" };
-      return { microfone, entradaFisica, via, ...usuarioDoMicrofone(microfone, evento, pessoasInativas) };
+      const canalMesa = canalDoMicrofone(fontes, rotas, entradaFisica);
+      return { microfone, entradaFisica, via, ...(canalMesa !== undefined && { canalMesa }),
+        ...usuarioDoMicrofone(microfone, evento, pessoasInativas) };
     });
+  for (const origem of origens) {
+    if (origem.via !== undefined && origens.some((outra) => outra !== origem && outra.via === origem.via)) {
+      origem.situacao = "via_repetida";
+    }
+  }
+  return origens;
 }

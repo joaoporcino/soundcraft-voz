@@ -34,6 +34,7 @@ export function criarEntradasComputadorJson(ler, alterar) {
       if (!entradaUsbMesaValida(pedido)) return recusado("alteracao_invalida");
       const { mesa, dispositivo, api } = pedido;
       if (!mesaAtiva(banco, documento, mesa)) return recusado("mesa_nao_encontrada_ou_inativa");
+      if (documento.mesa.id !== mesa) return recusado("mesa_sem_vinculos");
       const entradaUsbMesa = { mesa, dispositivo: dispositivo.trim(), api: api.trim() };
       if (JSON.stringify(banco.entradaUsbMesa) === JSON.stringify(entradaUsbMesa)) {
         return { estado: "inalterado", revisao, entradaUsbMesa };

@@ -68,7 +68,7 @@ function criarTranscricao({ criarSessao, python, modelo }) {
   };
 }
 
-/** Portas do laço: o ator é a pessoa do vínculo, com a via e o canal dele no lugar dos da configuração. */
+/** A via declarada no piloto é conferida antes de entregar o pedido ao laço. */
 function portasDoLaco({ config, laco, prazoMs, autorizarJev, fetchImpl, obterCredencial }) {
   return {
     declarado(pessoa) {
@@ -80,11 +80,7 @@ function portasDoLaco({ config, laco, prazoMs, autorizarJev, fetchImpl, obterCre
       const pedido = { pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId, conferirOrigem };
       const transporte = { fetchImpl, obterCredencial };
       if (!config) return laco.interpretar({ ...pedido, vinculo }, transporte);
-      const pessoas = config.pessoas.map((item) => (item.id !== pessoa ? item : {
-        ...item, canal_usb: vinculo.via,
-        ...(vinculo.canalMesa === undefined ? {} : { canal_microfone: vinculo.canalMesa }),
-      }));
-      return laco.interpretar({ ...pedido, config: { ...config, pessoas } }, transporte);
+      return laco.interpretar({ ...pedido, config }, transporte);
     },
     executar: (comando, sinal, pedidoId) => laco.executar(comando, sinal, pedidoId),
   };
@@ -119,7 +115,9 @@ async function dispositivosSimulados(vinculos, audios) {
       simulado = { identificador: `wav-${dispositivos.length + 1}`, nome: dispositivo, api, audios: new Map() };
       dispositivos.push(simulado);
     }
-    simulado.audios.set(via, audios.has(pessoa) ? await lerPcmWav(audios.get(pessoa), TAXA) : Buffer.alloc(0));
+    const audio = audios.has(pessoa) ? await lerPcmWav(audios.get(pessoa), TAXA) : Buffer.alloc(0);
+    audios.delete(pessoa);
+    if (!simulado.audios.has(via)) simulado.audios.set(via, audio);
   }
   return dispositivos;
 }
@@ -158,10 +156,11 @@ export async function simularResidenteVoz({
 
   const vinculos = { consultar: () => lerOrigens(banco, () => eventoEmUso(banco)) };
   const { vinculos: fixos, origens, entradaUsbMesa } = vinculos.consultar();
-  const salvos = fixos.filter(({ pessoaAtiva, situacao }) => pessoaAtiva && situacao !== "substituido_pelo_microfone");
+  const salvos = [];
   for (const { pessoa, via } of origens) {
     if (via !== undefined) salvos.push({ ...entradaUsbMesa, pessoa, via });
   }
+  salvos.push(...fixos.filter(({ pessoaAtiva, situacao }) => pessoaAtiva && situacao !== "substituido_pelo_microfone"));
   const semVinculo = [...porPessoa.keys()].find((pessoa) => !salvos.some((salvo) => salvo.pessoa === pessoa));
   if (semVinculo) return recusado("entrada_computador_nao_definida", { pessoa: semVinculo });
   let dispositivos;

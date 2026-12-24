@@ -13,6 +13,7 @@ const SITUACOES = {
   substituido_pelo_microfone: "substituído pelo microfone",
   entrada_fisica_nao_definida: "entrada física não definida",
   sem_pessoa: "sem pessoa",
+  via_repetida: "via repetida",
   pessoa_ambigua: "pessoa ambígua",
   ausente: "dispositivo ausente",
   ambiguo: "nome repetido",

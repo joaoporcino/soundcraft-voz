@@ -7,7 +7,7 @@ const ORIENTAR_DEFINICAO = "Defina o vínculo com audio entrada-computador defin
 const recusado = (motivo, dados) => ({ estado: "recusado", motivo, ...dados });
 
 /** Outra fonte que afirme via ou canal da mesa diferentes para a mesma pessoa: nenhuma das duas é escolhida. */
-const diverge = (vinculo, { via, canalMesa }) => (via !== undefined && via !== vinculo.via)
+export const diverge = (vinculo, { via, canalMesa }) => (via !== undefined && via !== vinculo.via)
   || (canalMesa !== undefined && canalMesa !== vinculo.canalMesa);
 
 /**
