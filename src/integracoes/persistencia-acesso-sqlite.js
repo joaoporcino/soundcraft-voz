@@ -132,6 +132,19 @@ export function criarPersistenciaAcessoSQLite(db) {
       return transacao(db, 'BEGIN IMMEDIATE', () => alterar('conceder', regra));
     },
 
+    concederLote(regras) {
+      if (!Array.isArray(regras)) throw new TypeError('regras deve ser lista');
+      const validadas = regras.map(validarRegra);
+      return transacao(db, 'BEGIN IMMEDIATE', () => {
+        let novas = 0;
+        for (const { papel, permissao, contexto, escopo } of validadas) {
+          novas += Number(inserir.run(papel, permissao, contexto, JSON.stringify(escopo)).changes);
+        }
+        if (novas > 0) avancarRevisao();
+        return novas;
+      });
+    },
+
     revogar(regra) {
       return transacao(db, 'BEGIN IMMEDIATE', () => alterar('revogar', regra));
     },

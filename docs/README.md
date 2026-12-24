@@ -31,7 +31,7 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 76,9% (83/108) · 285 critérios declarados
+**Total em docs/** — 76,9% (83/108) · 287 critérios declarados
 
 O percentual conta entregas vinculadas no nível `simulado` ou superior. A contagem de critérios indica onde há rastreabilidade declarada.
 
@@ -45,7 +45,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 79% (83/105) · 278 critérios declarados</summary>
+<summary>especificacoes/ — 79% (83/105) · 280 critérios declarados</summary>
 
 - [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 82,4% (14/17) · 38 critérios declarados
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
@@ -86,13 +86,13 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
       - [selecionar-candidatos-cadastro.md](especificacoes/aplicacao/casos/voz/selecionar-candidatos-cadastro.md) — 100% (1/1) · 0 critérios declarados
   - **mesa/** — 100% (1/1) · 1 critério declarado
     - [mute-contribuicoes.md](especificacoes/aplicacao/mesa/mute-contribuicoes.md) — 100% (1/1) · 1 critério declarado
-- **dominio/** — 86,5% (32/37) · 56 critérios declarados
+- **dominio/** — 86,5% (32/37) · 58 critérios declarados
   - [formato.md](especificacoes/dominio/formato.md) — 100% (1/1) · 0 critérios declarados
   - [indice.md](especificacoes/dominio/indice.md) — Sem entrega vinculada
   - [inventario-metodos.md](especificacoes/dominio/inventario-metodos.md) — Sem entrega vinculada
   - [mapa-gerado.md](especificacoes/dominio/mapa-gerado.md) — Sem entrega vinculada
-  - **acesso/** — 75% (6/8) · 8 critérios declarados
-    - [gestao-acesso.md](especificacoes/dominio/acesso/gestao-acesso.md) — 75% (6/8) · 8 critérios declarados
+  - **acesso/** — 75% (6/8) · 10 critérios declarados
+    - [gestao-acesso.md](especificacoes/dominio/acesso/gestao-acesso.md) — 75% (6/8) · 10 critérios declarados
     - [permissao.md](especificacoes/dominio/acesso/permissao.md) — 100% (2/2) · 0 critérios declarados
     - [regra-acesso.md](especificacoes/dominio/acesso/regra-acesso.md) — 100% (1/1) · 0 critérios declarados
   - **analise/** — 100% (9/9) · 16 critérios declarados

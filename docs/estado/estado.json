@@ -2323,6 +2323,11 @@
           "data": "2026-12-23",
           "descricao": "Terminal local administrador na CLI: gestão, ACL e sem_evento_atual sem pessoa na escala; identidade copiada negada; contexto do Jev, fila do harness e CLI de voz com o laço continuam negando, sem chamada à mesa (simulados)",
           "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "Semeadura em lote nos bancos JSON e SQLite em arquivo; com 24 canais e 10 auxiliares (2766 concessões novas) levou 0,2 s no JSON e 0,06 s no SQLite"
         }
       ],
       "limitacoes": [
@@ -2431,6 +2436,23 @@
               "cenario": "pela CLI de voz, pessoa sem concessão continua negada no terminal, sem chamar o Jev nem a mesa"
             }
           ]
+        },
+        {
+          "id": "SEMEADURA-EM-LOTE",
+          "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#concessão-em-lote",
+          "codigo": [
+            "src/aplicacao/perfis-iniciais.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/perfis-iniciais.test.js",
+              "cenario": "a semeadura em JSON grava o lote com uma só revisão e nada quando uma regra é inválida"
+            },
+            {
+              "arquivo": "test/aplicacao/perfis-iniciais.test.js",
+              "cenario": "a semeadura em SQLite grava o lote com uma só revisão e nada quando uma regra é inválida"
+            }
+          ]
         }
       ]
     },
@@ -2528,6 +2550,11 @@
           "descricao": "Os testes persistiram concessões em SQLite em arquivo e usaram a ACL pela composição da CLI. No mute e no fader simulados, a revogação entre a leitura e a revalidação impediu a escrita seguinte. A revisão da ACL aplicada no lote e a persistência das concessões passaram em Windows e Ubuntu.",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50302479522/attempts/1",
           "revisao": "be49ce7dffb38e9a19d8c2998dc32b5f38a94fb8"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "Concessão em lote numa transação, com uma revisão por lote e nenhuma gravação em lote inválido ou com falha injetada"
         }
       ],
       "limitacoes": [
@@ -2551,6 +2578,20 @@
             {
               "arquivo": "test/integracoes/persistencia-acesso-sqlite.test.js",
               "cenario": "falha ao avançar revisão desfaz concessão na mesma transação"
+            }
+          ]
+        },
+        {
+          "id": "ACL-CONCESSAO-EM-LOTE",
+          "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#concessão-em-lote",
+          "codigo": [
+            "src/integracoes/persistencia-acesso-sqlite.js",
+            "src/dominio/acesso/regras-acl.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/persistencia-acesso-sqlite.test.js",
+              "cenario": "o lote grava tudo com uma revisão, ou nada"
             }
           ]
         }

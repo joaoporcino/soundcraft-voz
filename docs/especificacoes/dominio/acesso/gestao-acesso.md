@@ -173,6 +173,10 @@ O spike mantém uma revisão inteira local em `acl_estado(recurso, revisao)`, co
 
 Essa revisão só detecta mutações feitas pela mesma base e pelo adapter, desde que o consumidor compare o snapshot antes do efeito. Não evita escrita SQL externa que ignore a revisão nem torna comparação e comando de mesa atômicos. Uma revogação ainda pode ocorrer depois de `estaAtualizada` e antes do efeito físico; não há garantia de cancelamento ou rollback da mesa. Uma versão local é evidência de atualidade do conjunto ACL no instante da leitura, não prova de identidade, autorização válida durante toda a operação ou resultado físico.
 
+### Concessão em lote
+
+`concederLote(regras)` é oferecida pelos dois repositórios (JSON e SQLite) a código interno já autorizado, como a semeadura dos perfis iniciais. Recebe uma lista de regras, valida cada uma pelas mesmas regras de `conceder` antes de gravar e aplica todas numa só transação: uma regra inválida ou uma falha de gravação não deixa nenhuma. Devolve quantas concessões novas gravou; regra repetida no lote ou já presente não conta. A revisão da ACL avança uma única vez quando ao menos uma regra é nova, e não muda quando nenhuma é.
+
 ## Projeção pura de campos autorizados
 
 `src/aplicacao/acesso-campos.js` define `filtrarCamposAutorizados({ dados, campos, contextoConfiavel, avaliarCampo })`. `dados` é um objeto plano já obtido pelo caso de uso; `campos` é a lista explícita de nomes de campos próprios de nível superior; `contextoConfiavel` é fornecido pela composição confiável da aplicação, não pelo registro nem pela solicitação da LLM; `avaliarCampo` é um avaliador síncrono injetado, chamado com `{ contextoConfiavel, campo, acao: "ler" }`.

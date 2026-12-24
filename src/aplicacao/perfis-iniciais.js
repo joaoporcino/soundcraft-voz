@@ -111,12 +111,11 @@ export function semearPerfisIniciais({ banco, ...dados }) {
   for (const papel of [PAPEL_ADMINISTRADOR, PAPEL_DIRIGENTE]) {
     if (banco.pessoas.consultarPapel(papel.id) === undefined) banco.pessoas.cadastrarPapel({ ...papel });
   }
-  for (const regra of regras) {
-    if (banco.pessoas.consultarPapel(regra.papel) === undefined) throw new ReferenceError(`papel não cadastrado: ${regra.papel}`);
+  // Uma consulta por papel: cada uma abre o documento, e há milhares de regras.
+  for (const papel of new Set(regras.map((regra) => regra.papel))) {
+    if (banco.pessoas.consultarPapel(papel) === undefined) throw new ReferenceError(`papel não cadastrado: ${papel}`);
   }
-  let novas = 0;
-  for (const regra of regras) if (banco.acesso.conceder(regra)) novas += 1;
-  return novas;
+  return banco.acesso.concederLote(regras);
 }
 
 /** Chamado apenas pela composição local do instalador após validar a identidade de recuperação. */

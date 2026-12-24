@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
 import { criarBancoLocalSQLite } from '../../src/integracoes/banco-local-sqlite.js';
 import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/composicao-operacoes-mesa.js';
 import { concessoesIniciais, semearPerfisIniciais } from '../../src/aplicacao/perfis-iniciais.js';
@@ -49,6 +50,32 @@ test('a semeadura cria os papéis administrador e dirigente e é idempotente', (
   assert.equal(semearPerfisIniciais({ banco, ...dados }), 0);
   assert.throws(() => semearPerfisIniciais({ banco, ...dados, retornosDosMusicos: [{ papel: 'inexistente', alvos: [aux1] }] }), /papel não cadastrado/);
 });
+
+for (const [formato, abrir] of [
+  ['JSON', (dir) => criarBancoJsonTeste(path.join(dir, 'instalacao.json'))],
+  ['SQLite', (dir) => criarBancoLocalSQLite(path.join(dir, 'banco.sqlite'), { criar: true })],
+]) {
+  test(`a semeadura em ${formato} grava o lote com uma só revisão e nada quando uma regra é inválida`, (t) => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'soundcraft-lote-'));
+    const banco = abrir(dir);
+    t.after(() => {
+      banco.fechar?.();
+      try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* handles do Windows */ }
+    });
+    banco.pessoas.cadastrarPapel({ id: 'musico-bia', codigo: 'mb', nome: 'Músico da Bia' });
+    const antes = banco.acesso.revisaoAtual();
+    const regra = { papel: 'musico-bia', permissao: 'x', contexto: 'ev', escopo: aux1 };
+    assert.throws(() => banco.acesso.concederLote([regra, { ...regra, escopo: {} }]), TypeError);
+    assert.equal(banco.acesso.revisaoAtual(), antes);
+    assert.deepEqual(banco.acesso.listar({ papeis: ['musico-bia'], contexto: 'ev' }), []);
+
+    const unicas = new Set(concessoesIniciais(dados).map((item) => JSON.stringify(item))).size;
+    assert.equal(semearPerfisIniciais({ banco, ...dados }), unicas);
+    assert.equal(banco.acesso.revisaoAtual(), antes + 1);
+    assert.equal(semearPerfisIniciais({ banco, ...dados }), 0);
+    assert.equal(banco.acesso.revisaoAtual(), antes + 1);
+  });
+}
 
 test('músico ajusta volume e mute somente do seu auxiliar', async (t) => {
   const { permite } = preparar(t);

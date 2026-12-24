@@ -136,3 +136,22 @@ test('revisão inválida nunca é considerada atual', () => comBanco((_db, repos
     assert.equal(repositorio.estaAtualizada(revisao), false);
   }
 }));
+
+test('o lote grava tudo com uma revisão, ou nada', () => comBanco((db, repositorio) => {
+  const outra = regra({ permissao: 'fixture:outra-permissao' });
+  repositorio.conceder(regra());
+  assert.equal(repositorio.concederLote([regra(), outra, outra]), 1);
+  assert.equal(repositorio.revisaoAtual(), 2);
+  assert.equal(repositorio.concederLote([regra(), outra]), 0);
+  assert.equal(repositorio.concederLote([]), 0);
+  assert.equal(repositorio.revisaoAtual(), 2);
+
+  const nova = regra({ permissao: 'fixture:terceira' });
+  assert.throws(() => repositorio.concederLote([nova, { ...nova, escopo: {} }]), TypeError);
+  assert.throws(() => repositorio.concederLote(nova), TypeError);
+  db.exec(`CREATE TRIGGER falhar_revisao_acl BEFORE UPDATE ON acl_estado
+    BEGIN SELECT RAISE(ABORT, 'falha injetada'); END`);
+  assert.throws(() => repositorio.concederLote([nova]), /falha injetada/);
+  assert.equal(repositorio.revisaoAtual(), 2);
+  assert.equal(repositorio.listar({ papeis: ['papel-fixture'], contexto: 'evento-fixture' }).length, 2);
+}));

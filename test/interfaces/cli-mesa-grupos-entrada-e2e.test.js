@@ -74,7 +74,7 @@ test('mudança de outro grupo antes do efeito é conflito sem escrever', async (
   assert.deepEqual(await c.escritas(), quadros('mgmask^5'));
 });
 
-test('acionamento de grupo sem confirmação fica desconhecido sem reenvio', { timeout: 240000 }, async (t) => {
+test('acionamento de grupo sem confirmação fica desconhecido sem reenvio', { timeout: 60000 }, async (t) => {
   await conferirSemEco(t, GRUPOS.map(([comando, campos], i) => [comando, campos, QUADROS_GRUPOS[i]]), SEM_GRUPOS);
 });
 
@@ -181,7 +181,7 @@ test('mudança no patch antes do efeito é conflito e o phantom não é escrito'
   assert.deepEqual(await c.escritas(), []);
 });
 
-test('ajustes de entrada sem confirmação ficam desconhecidos sem reenvio', { timeout: 240000 }, async (t) => {
+test('ajustes de entrada sem confirmação ficam desconhecidos sem reenvio', { timeout: 90000 }, async (t) => {
   await conferirSemEco(t, ENTRADA.map(([comando, campos], i) => [comando, campos, QUADROS_ENTRADA[i]]));
 });
 

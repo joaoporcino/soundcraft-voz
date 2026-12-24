@@ -110,7 +110,7 @@ test('mudança na mesa entre a leitura e o efeito é conflito sem escrever o con
   assert.deepEqual(await c.escritas(), []);
 });
 
-test('pan e pré/pós sem confirmação ficam desconhecidos sem reenvio', { timeout: 240000 }, async (t) => {
+test('pan e pré/pós sem confirmação ficam desconhecidos sem reenvio', { timeout: 40000 }, async (t) => {
   await conferirSemEco(t, [
     ['canal pan', { ...ALVO, posicao: 0 }, ['i.0.pan^0.5']],
     ['envio pan', { ...ENVIO, posicao: -50 }, ['i.0.aux.0.pan^0.25', 'i.0.aux.1.pan^0.25']],
@@ -135,7 +135,7 @@ test('mesa cadastrada fora do loopback não é aberta pelos controles', async (t
   assert.deepEqual(await c.escritas(), []);
 });
 
-test('o executável ajusta o pan do canal na mesa simulada com a conexão cadastrada', { timeout: 60000 }, async (t) => {
+test('o executável ajusta o pan do canal na mesa simulada com a conexão cadastrada', { timeout: 20000 }, async (t) => {
   const c = await preparar(t);
   const filho = spawn(process.execPath, [CLI, 'mesa', 'canal', 'pan', '--mesa', 'mesa-1', '--canal', 'canal-1',
     '--posicao', '0', '--json'], {
@@ -235,7 +235,7 @@ test('faixa, algoritmo divergente, BPM sem delay e algoritmo desconhecido recusa
   assert.deepEqual(await semAlgoritmo.escritas(), []);
 });
 
-test('escritas de efeito sem confirmação ficam desconhecidas sem reenvio', { timeout: 240000 }, async (t) => {
+test('escritas de efeito sem confirmação ficam desconhecidas sem reenvio', { timeout: 90000 }, async (t) => {
   await conferirSemEco(t, EFEITOS.map(([comando, campos], i) => [comando, campos, QUADROS_EFEITOS[i]]), COM_DELAY);
 });
 
