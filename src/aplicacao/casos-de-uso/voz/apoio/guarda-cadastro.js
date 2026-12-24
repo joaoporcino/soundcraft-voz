@@ -53,6 +53,7 @@ const VERBOS = Object.freeze({
   pessoa_inativar: INATIVAR,
   equipamento_inativar: INATIVAR,
   vinculo_entrada_remover: REMOVER,
+  vinculo_retorno_remover: REMOVER,
   evento_remover_participante: REMOVER,
   evento_remover_equipamento: REMOVER,
   pessoa_remover_papel: REMOVER,

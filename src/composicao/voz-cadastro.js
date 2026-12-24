@@ -189,6 +189,8 @@ function portasDeExecucao({
     revisaoVinculos: (mesa) => banco.vinculosEntrada.consultar(mesa).revisao,
     vinculosDe: (mesa, equipamento) => (banco.vinculosEntrada.consultar(mesa).vinculos ?? [])
       .filter((vinculo) => vinculo.equipamento === equipamento),
+    retornosDe: (mesa, equipamento) => (banco.vinculosRetorno.consultar(mesa).vinculos ?? [])
+      .filter((vinculo) => vinculo.equipamento === equipamento),
     async despachar(id, parametros) {
       const registro = registroDe(id);
       if (errosDeParametros(registro.parametros, parametros).length) return { motivo: "parametro_invalido" };

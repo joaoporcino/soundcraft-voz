@@ -48,6 +48,7 @@ const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar
   'papel_cadastrar', 'papel_consultar', 'papel_listar', 'papel_atualizar', 'papel_excluir',
   'pessoa_associar_papel', 'pessoa_remover_papel', 'acl_permissoes', 'acl_consultar', 'acl_conceder', 'acl_revogar',
   'vinculo_entrada_consultar', 'vinculo_entrada_definir', 'vinculo_entrada_remover', 'instalacao_topologia_consultar',
+  'vinculo_retorno_consultar', 'vinculo_retorno_definir', 'vinculo_retorno_remover',
   'conexao_portas_consultar', 'conexao_portas_conectar', 'conexao_portas_desconectar',
   'pessoa_vinculos_consultar', 'equipamento_vinculos_consultar', 'evento_vinculos_consultar', 'papel_vinculos_consultar',
   'equipe_vinculos_consultar',
@@ -72,6 +73,7 @@ const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar
 const CONSULTAS = ['papel_listar', 'papel_consultar', 'acl_permissoes', 'acl_consultar', 'equipe_listar', 'equipe_consultar', 'evento_listar', 'evento_consultar', 'evento_atual',
   'evento_etapa_listar', 'evento_etapa_consultar', 'evento_etapa_atual', 'pessoa_listar', 'pessoa_consultar', 'equipamento_listar', 'equipamento_consultar',
   'conexao_mesa_consultar', 'vinculo_entrada_consultar', 'evento_ocorrencia_listar', 'conexao_portas_consultar',
+  'vinculo_retorno_consultar',
   'pessoa_vinculos_consultar', 'equipamento_vinculos_consultar', 'evento_vinculos_consultar', 'papel_vinculos_consultar',
   'equipe_vinculos_consultar',
   'instalacao_limite_evento_consultar', 'instalacao_topologia_consultar', 'instalacao_palavra_aviso_consultar',
@@ -156,6 +158,9 @@ const respostasPadrao = {
   vinculo_entrada_consultar: { estado: 'lido', mesa: 'ui24r', revisao: 2, vinculos: [] },
   vinculo_entrada_definir: { estado: 'vinculo_salvo', revisao: 3 },
   vinculo_entrada_remover: { estado: 'vinculo_removido', revisao: 3 },
+  vinculo_retorno_consultar: { estado: 'consultado', mesa: 'ui24r', revisao: 2, vinculos: [] },
+  vinculo_retorno_definir: { estado: 'vinculo_salvo', revisao: 3 },
+  vinculo_retorno_remover: { estado: 'vinculo_removido', revisao: 3 },
   conexao_portas_consultar: { estado: 'lido', conexoes: [] },
   conexao_portas_conectar: { estado: 'portas_conectadas' },
   conexao_portas_desconectar: { estado: 'portas_desconectadas' },
@@ -825,6 +830,38 @@ test('entrada na mesa: com duas mesas o operador escolhe; sem mesa nada é consu
   await c.teclas(ENTER);
   await c.ver(/Nenhuma mesa ativa cadastrada\./);
   assert.equal(fronteira.pedidos.filter(([id]) => id === 'vinculo_entrada_consultar').length, antes);
+});
+
+test('RETORNO-VINCULO: a ficha do equipamento define e remove o retorno com os parâmetros da CLI', async (t) => {
+  let resposta = { estado: 'recusado', motivo: 'equipamento_invalido' };
+  let itens = [];
+  const fronteira = fronteiraSimulada({
+    equipamento_listar: { estado: 'lido', equipamentos: [MIC, MESA] },
+    equipamento_consultar: { estado: 'lido', equipamento: { ...MIC, portas: [XLR] } },
+    vinculo_retorno_consultar: () => ({ estado: 'consultado', mesa: 'ui24r', revisao: 2, vinculos: itens }),
+    vinculo_retorno_definir: () => resposta,
+  });
+  const c = await abrirEquipamento(t, fronteira);
+  await escolher(c, />\s+RETORNO NA MESA/);
+  await c.ver(/RETORNO NA MESA[\s\S]*Auxiliares\s+sem vínculo/);
+  assert.doesNotMatch(c.tela(), /Remover vínculo de retorno/);
+  await pausa(30);
+  await c.teclas(ENTER);
+  await c.ver(/VÍNCULO DE RETORNO/);
+  await c.teclas('3', ENTER, '4', ENTER, ENTER);
+  await c.ver(/este equipamento não recebe retorno/);
+  resposta = { estado: 'vinculo_salvo', revisao: 3 };
+  itens = [{ equipamento: 'mic', auxiliares: [3, 4] }];
+  await c.teclas(ENTER);
+  await c.ver(/OK: Vínculo salvo\./);
+  await c.ver(/Auxiliares\s+3, 4[\s\S]*Alterar vínculo de retorno[\s\S]*Remover vínculo de retorno/);
+  await pausa(30);
+  await c.teclas(SETA_BAIXO, ENTER);
+  await c.ver(/OK: Vínculo removido\./);
+  const definir = ['vinculo_retorno_definir',
+    { mesa: 'ui24r', equipamento: 'mic', revisao: 2, auxiliar: 3, 'auxiliar-direito': 4 }];
+  assert.deepEqual(fronteira.escritas(), [definir, definir,
+    ['vinculo_retorno_remover', { mesa: 'ui24r', equipamento: 'mic', revisao: 2 }]]);
 });
 
 function cadastrosTemporarios(t) {

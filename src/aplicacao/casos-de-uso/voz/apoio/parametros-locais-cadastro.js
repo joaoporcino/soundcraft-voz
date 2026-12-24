@@ -37,6 +37,19 @@ function removerVinculo({ equipamento }, { mesa, vinculosDe, revisaoVinculos }) 
   return { parametros: { mesa: id, equipamento, porta: vinculos[0].porta, revisao: revisaoVinculos(id) } };
 }
 
+function definirRetorno(parametros, { mesa, revisaoVinculos }) {
+  const id = mesa();
+  const revisao = revisaoVinculos(id);
+  if (revisao === undefined) return recusado("mesa_nao_encontrada_ou_inativa");
+  return { parametros: { mesa: id, ...parametros, revisao } };
+}
+
+function removerRetorno({ equipamento }, { mesa, retornosDe, revisaoVinculos }) {
+  const id = mesa();
+  if (!retornosDe(id, equipamento).length) return recusado("vinculo_nao_encontrado");
+  return { parametros: { mesa: id, equipamento, revisao: revisaoVinculos(id) } };
+}
+
 function naEscala(conferir) {
   return (ditos, portas) => {
     const id = ditos.id ?? portas.eventoAtual();
@@ -139,6 +152,8 @@ export const PARAMETROS_LOCAIS = Object.freeze({
   equipamento_atualizar: atualizarEquipamento,
   equipamento_inativar: (parametros) => ({ parametros }),
   vinculo_entrada_remover: removerVinculo,
+  vinculo_retorno_definir: definirRetorno,
+  vinculo_retorno_remover: removerRetorno,
   evento_criar: (parametros, portas) => itemNovo("modelo.evento", parametros, portas),
   evento_adicionar_participante: naEscala(adicionarParticipante),
   evento_remover_participante: naEscala(removerParticipante),

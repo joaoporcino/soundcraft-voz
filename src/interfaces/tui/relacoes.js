@@ -15,7 +15,7 @@ const VAZIOS = { pessoa: "Nenhuma pessoa.", equipamento: "Nenhum equipamento.", 
   papel: "Nenhum papel.", equipe: "Nenhuma equipe." };
 /** Como uma célula do vínculo é escrita na lista; as demais saem só com o valor. */
 const ATRIBUTOS = { canal: "canal", canais: "canais", retornoDigital: "retorno", porta: "porta",
-  portaDestino: "destino", entrada: "entrada", via: "via" };
+  portaDestino: "destino", entrada: "entrada", auxiliares: "AUX", via: "via" };
 
 export const nomeDe = (item) => limpar(item.rotulo ?? item.nome ?? item.id);
 /** Lista de links ou de textos. */
@@ -60,6 +60,8 @@ const FORMULARIOS = {
     params: { equipamento } }),
   "equipamento-entrada-mesa": ({ equipamento }) => ({ tela: "equipamento-vinculos",
     requer: "vinculo_entrada_consultar", params: { equipamento } }),
+  "equipamento-retorno-mesa": ({ equipamento }) => ({ tela: "equipamento-retornos",
+    requer: "vinculo_retorno_consultar", params: { equipamento } }),
   "pessoa-entrada-computador": ({ pessoa }) => ({ tela: "voz-pessoa", requer: "entrada_computador_consultar",
     params: { pessoa } }),
 };

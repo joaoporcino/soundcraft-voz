@@ -20,7 +20,7 @@ Diz qual AUX da mesa chega a um equipamento de retorno. É o par do [vínculo de
 - O equipamento precisa existir, estar ativo e receber áudio: tem ao menos uma porta com função de áudio `entrada` ou `ambas`, ou sem função cadastrada. Senão, `equipamento_invalido`.
 - O mesmo AUX pode alimentar mais de um equipamento, como dois fones em um amplificador. As pessoas que os usam alcançam o mesmo retorno.
 - Vincular é cadastro: nada é enviado à mesa e o sinal não é comprovado.
-- Excluir o equipamento com vínculo é recusado como nos demais vínculos (`vinculo_em_uso`).
+- Equipamento não é excluído, só inativado (PU-22). Inativo, conserva o vínculo, que deixa de valer para o alcance da pessoa.
 
 ## Operações
 

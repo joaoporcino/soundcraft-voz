@@ -2,6 +2,7 @@ import { criarPessoa } from "../pessoas/pessoa.js";
 import { cadastrosLocaisInvalidos } from "./cadastros-locais.js";
 import { SENTIDOS_SINAL } from "./conexao-portas.js";
 import { canalMesaValido, entradaFisicaValida } from "./vinculo-entrada.js";
+import { auxiliaresValidos } from "./vinculo-retorno.js";
 
 const objeto = (valor) => valor !== null && typeof valor === "object" && !Array.isArray(valor);
 const texto = (valor) => typeof valor === "string" && valor.trim().length > 0;
@@ -149,6 +150,19 @@ function escolhaInvalida(cadastro) {
   return conflito < 0 ? null : `escolhasRetorno[${conflito}]`;
 }
 
+/** Coleção ausente em arquivo anterior. */
+function retornoNoMixerInvalido(retornos = [], equipamentos) {
+  if (!Array.isArray(retornos)) return "retornosNoMixer";
+  const vinculados = new Set();
+  for (const [i, retorno] of retornos.entries()) {
+    const campo = `retornosNoMixer[${i}]`;
+    if (!objeto(retorno) || !equipamentos.has(retorno.equipamento) || vinculados.has(retorno.equipamento)) return campo;
+    vinculados.add(retorno.equipamento);
+    if (!auxiliaresValidos(retorno.auxiliares)) return `${campo}.auxiliares`;
+  }
+  return null;
+}
+
 export function campoInvalidoCadastroInstalacao(cadastro) {
   if (!objeto(cadastro)) return "$";
   if (cadastro.formato !== "soundcraft.cadastro_instalacao.v1") return "formato";
@@ -173,5 +187,6 @@ export function campoInvalidoCadastroInstalacao(cadastro) {
     ?? fonteInvalida(cadastro.fontesNoMixer, indice)
     ?? retornoInvalido(cadastro.retornosDeOuvido, indice, portasMesa, saidasLogicas)
     ?? escolhaInvalida(cadastro)
+    ?? retornoNoMixerInvalido(cadastro.retornosNoMixer, indice)
     ?? (cadastrosLocaisInvalidos(cadastro.cadastros, indice) ? "cadastros" : null);
 }

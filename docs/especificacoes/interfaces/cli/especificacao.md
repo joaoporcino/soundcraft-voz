@@ -73,6 +73,8 @@ Os comandos `instalacao conexao consultar` e `instalacao conexao salvar` usam o 
 
 Os comandos `instalacao vinculo consultar --mesa ID`, `instalacao vinculo definir --mesa ID --equipamento ID --porta CODIGO [--entrada N] [--canal N] --revisao N` e `instalacao vinculo remover --mesa ID --equipamento ID --porta CODIGO --revisao N` usam o [vínculo com a entrada da mesa](../../dominio/instalacao/vinculo-entrada.md#operações).
 
+Os comandos `instalacao retorno consultar --mesa ID`, `instalacao retorno definir --mesa ID --equipamento ID --auxiliar N [--auxiliar-direito N] --revisao N` e `instalacao retorno remover --mesa ID --equipamento ID --revisao N` usam o [vínculo de retorno](../../dominio/instalacao/vinculo-retorno.md#operações), com a mesma revisão do vínculo de entrada.
+
 Os comandos `instalacao portas consultar [--equipamento ID]`, `instalacao portas conectar --equipamento-a ID --porta-a CODIGO --equipamento-b ID --porta-b CODIGO [--sentido VALOR]` e `instalacao portas desconectar --equipamento-a ID --porta-a CODIGO --equipamento-b ID --porta-b CODIGO` usam a [conexão entre portas](../../dominio/instalacao/conexao-portas.md#operações).
 
 Os comandos `pessoa|equipamento|evento|papel|equipe vinculos --id ID` mostram a [ficha com os vínculos nos dois sentidos](../../aplicacao/vinculos-cadastro.md#consultas-de-ficha), e os comandos `vincular-*` e `evento definir-papeis` são os da [tabela de operações](../../aplicacao/vinculos-cadastro.md#operações-de-vínculo).
