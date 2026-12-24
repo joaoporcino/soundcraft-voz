@@ -1,4 +1,4 @@
-import { chaveRotaPatch, destinoPatchValido, indicePatch, LIMITES_PATCH, rotaPatchValida } from "../dominio/mesa/patch-mesa.js";
+import { chaveRotaPatch, destinoPatchValido, indicePatch, LIMITES_PATCH, rotaPatchValida } from "../../../dominio/mesa/patch-mesa.js";
 
 const campos = ["mute", "fader"];
 const chaveControle = ({ campo, canal }) => campo + ":" + canal;

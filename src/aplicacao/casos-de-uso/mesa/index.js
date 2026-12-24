@@ -10,3 +10,4 @@ export { criarSessaoRetorno, nivelPilotoValido } from './sessao-retorno.js';
 export { aplicarMuteContribuicao, normalizarMuteContribuicao, prepararMuteContribuicao } from './definir-mute-contribuicao.js';
 export { executarFaderEnvioSimulado } from './fader-envio-simulado.js';
 export { definirMuteContribuicoes } from './definir-mute-contribuicao.js';
+export { criarSessaoEstadoMesa } from './sessao-estado-mesa.js';

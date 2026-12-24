@@ -1,5 +1,5 @@
-import { campoInvalidoCadastroInstalacao, localizarRetornoCadastrado } from "../dominio/instalacao/cadastro-instalacao.js";
-import { proximaRevisaoVinculos } from "../dominio/instalacao/vinculo-entrada.js";
+import { campoInvalidoCadastroInstalacao, localizarRetornoCadastrado } from "../../../dominio/instalacao/cadastro-instalacao.js";
+import { proximaRevisaoVinculos } from "../../../dominio/instalacao/vinculo-entrada.js";
 
 export function situacaoRetorno({ saidaLogicaMesa, portaFisicaMesa }) {
   return saidaLogicaMesa !== null && portaFisicaMesa !== null ? "mapeado" : "mapeamento_pendente";

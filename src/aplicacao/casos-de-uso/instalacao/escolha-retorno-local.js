@@ -1,8 +1,8 @@
 import { consultarCadastroInstalacao, situacaoRetorno } from "./cadastro-instalacao.js";
 import {
   campoInvalidoCadastroInstalacao, localizarRetornoCadastrado, retornoEmUso,
-} from "../dominio/instalacao/cadastro-instalacao.js";
-import { criarPessoa } from "../dominio/pessoas/pessoa.js";
+} from "../../../dominio/instalacao/cadastro-instalacao.js";
+import { criarPessoa } from "../../../dominio/pessoas/pessoa.js";
 
 function atualizarCadastro(repositorio, transformar) {
   return repositorio.atualizar((cadastro) => {

@@ -322,8 +322,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Sessão contínua de observação Soundcraft
 - **Nível/andamento:** ci / concluido
 - **Depende de:** MESA-CONEXAO-CADASTRO, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-TOPOLOGIA
-- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
-- **Código:** [src/aplicacao/sessao-estado-mesa.js](../../src/aplicacao/sessao-estado-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacao-continua.js](../../src/integracoes/adapters/soundcraft-ui-observacao-continua.js), [src/interfaces/cli-observacao-continua-worker.js](../../src/interfaces/cli-observacao-continua-worker.js), [src/interfaces/cli-observacao-continua.js](../../src/interfaces/cli-observacao-continua.js)
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md), [docs/especificacoes/aplicacao/casos/mesa/sessao-estado-mesa.md](../especificacoes/aplicacao/casos/mesa/sessao-estado-mesa.md)
+- **Código:** [src/aplicacao/casos-de-uso/mesa/sessao-estado-mesa.js](../../src/aplicacao/casos-de-uso/mesa/sessao-estado-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacao-continua.js](../../src/integracoes/adapters/soundcraft-ui-observacao-continua.js), [src/interfaces/cli-observacao-continua-worker.js](../../src/interfaces/cli-observacao-continua-worker.js), [src/interfaces/cli-observacao-continua.js](../../src/interfaces/cli-observacao-continua.js)
 - **Testes:** [test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js](../../test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js), [test/interfaces/cli-observacao-patch-e2e.test.js](../../test/interfaces/cli-observacao-patch-e2e.test.js)
 - **Critérios rastreados:** [SESSAO-CONTINUA-COM-RECONEXAO](../especificacoes/aplicacao/piloto-voz-retorno.md#sess%C3%A3o-cont%C3%ADnua-de-observa%C3%A7%C3%A3o)
 - **Evidências:**
@@ -879,8 +879,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Cadastro local de eventos e participantes
 - **Nível/andamento:** ci / proximo
 - **Depende de:** DOMINIO-EVENTOS
-- **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md), [docs/especificacoes/dominio/eventos/etapa.md](../especificacoes/dominio/eventos/etapa.md)
-- **Código:** [src/aplicacao/simular-troca-etapa.js](../../src/aplicacao/simular-troca-etapa.js)
+- **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md), [docs/especificacoes/dominio/eventos/etapa.md](../especificacoes/dominio/eventos/etapa.md), [docs/especificacoes/aplicacao/casos/eventos/simular-troca-etapa.md](../especificacoes/aplicacao/casos/eventos/simular-troca-etapa.md)
+- **Código:** [src/aplicacao/casos-de-uso/eventos/simular-troca-etapa.js](../../src/aplicacao/casos-de-uso/eventos/simular-troca-etapa.js)
 - **Testes:** [test/interfaces/cli-etapas-evento-e2e.test.js](../../test/interfaces/cli-etapas-evento-e2e.test.js)
 - **Critérios rastreados:** [TROCA-SIMULADA-APOS-FALHA](../especificacoes/dominio/eventos/etapa.md#troca-de-etapa-em-simula%C3%A7%C3%A3o)
 - **Evidências:**
@@ -1139,7 +1139,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** simulado / pausado
 - **Depende de:** HARNESS-SEMANTICA
 - **Especificação:** [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/arquitetura.md](../arquitetura.md)
-- **Código:** [src/aplicacao/avaliar-interpretacao.js](../../src/aplicacao/avaliar-interpretacao.js), [src/harness/avaliar-lotes-propostos.js](../../src/harness/avaliar-lotes-propostos.js)
+- **Código:** [src/harness/avaliar-interpretacao.js](../../src/harness/avaliar-interpretacao.js), [src/harness/avaliar-lotes-propostos.js](../../src/harness/avaliar-lotes-propostos.js)
 - **Testes:** [test/aplicacao/avaliar-interpretacao.test.js](../../test/aplicacao/avaliar-interpretacao.test.js), [test/fixtures/interpretacao-rotulada.js](../../test/fixtures/interpretacao-rotulada.js), [test/harness/avaliar-lotes-propostos.test.js](../../test/harness/avaliar-lotes-propostos.test.js), [test/fixtures/lotes-propostos-rotulados.js](../../test/fixtures/lotes-propostos-rotulados.js)
 - **Critérios rastreados:** [FRASES-ROTULADAS](../especificacoes/harness-interpretacao.md#avalia%C3%A7%C3%A3o-local-de-interpreta%C3%A7%C3%A3o-com-frases-rotuladas), [LOTES-DECISAO-ESPERADA](../especificacoes/harness-interpretacao.md#avalia%C3%A7%C3%A3o-local-de-lotes-propostos), [LOTES-MEDIDAS-SOBRE-A-INTENCAO](../especificacoes/harness-interpretacao.md#avalia%C3%A7%C3%A3o-local-de-lotes-propostos), [LOTES-PROVEDOR-ISOLADO](../especificacoes/harness-interpretacao.md#avalia%C3%A7%C3%A3o-local-de-lotes-propostos)
 - **Evidências:**
@@ -1881,8 +1881,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Cadastro de músicos e escolha local de retorno
 - **Nível/andamento:** simulado / bloqueado
 - **Depende de:** CADASTRO-INSTALACAO-JSON, INTERFACE-CLI
-- **Especificação:** [docs/especificacoes/aplicacao/escolha-retorno-local.md](../especificacoes/aplicacao/escolha-retorno-local.md)
-- **Código:** [src/aplicacao/escolha-retorno-local.js](../../src/aplicacao/escolha-retorno-local.js)
+- **Especificação:** [docs/especificacoes/aplicacao/escolha-retorno-local.md](../especificacoes/aplicacao/escolha-retorno-local.md), [docs/especificacoes/aplicacao/casos/instalacao/escolha-retorno-local.md](../especificacoes/aplicacao/casos/instalacao/escolha-retorno-local.md)
+- **Código:** [src/aplicacao/casos-de-uso/instalacao/escolha-retorno-local.js](../../src/aplicacao/casos-de-uso/instalacao/escolha-retorno-local.js)
 - **Testes:** [test/interfaces/cli-instalacao-e2e.test.js](../../test/interfaces/cli-instalacao-e2e.test.js)
 - **Evidências:**
   - 2026-12-07 — teste_local: O comando soundcraft registrou e recuperou escolhas em arquivo temporário. Dois músicos fictícios conservaram retornos independentes, com recusa de via e AUX já atribuídos, fonte inexistente e trava de escrita ocupada. (`test/interfaces/cli-instalacao-e2e.test.js`)
@@ -2129,8 +2129,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 - **Título:** Cadastro, consulta e edição da instalação em JSON
 - **Nível/andamento:** simulado / bloqueado
-- **Especificação:** [docs/especificacoes/aplicacao/cadastro-instalacao.md](../especificacoes/aplicacao/cadastro-instalacao.md), [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md), [docs/especificacoes/dominio/analise/registro-operacional.md](../especificacoes/dominio/analise/registro-operacional.md)
-- **Código:** [src/dominio/instalacao/cadastro-instalacao.js](../../src/dominio/instalacao/cadastro-instalacao.js), [src/aplicacao/cadastro-instalacao.js](../../src/aplicacao/cadastro-instalacao.js), [src/composicao/instalacao.js](../../src/composicao/instalacao.js), [src/integracoes/repositorio-instalacao-json.js](../../src/integracoes/repositorio-instalacao-json.js), [src/interfaces/cli-instalacao.js](../../src/interfaces/cli-instalacao.js), [src/dominio/instalacao/cadastros-locais.js](../../src/dominio/instalacao/cadastros-locais.js)
+- **Especificação:** [docs/especificacoes/aplicacao/cadastro-instalacao.md](../especificacoes/aplicacao/cadastro-instalacao.md), [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md), [docs/especificacoes/dominio/analise/registro-operacional.md](../especificacoes/dominio/analise/registro-operacional.md), [docs/especificacoes/aplicacao/casos/instalacao/cadastro-instalacao.md](../especificacoes/aplicacao/casos/instalacao/cadastro-instalacao.md)
+- **Código:** [src/dominio/instalacao/cadastro-instalacao.js](../../src/dominio/instalacao/cadastro-instalacao.js), [src/aplicacao/casos-de-uso/instalacao/cadastro-instalacao.js](../../src/aplicacao/casos-de-uso/instalacao/cadastro-instalacao.js), [src/composicao/instalacao.js](../../src/composicao/instalacao.js), [src/integracoes/repositorio-instalacao-json.js](../../src/integracoes/repositorio-instalacao-json.js), [src/interfaces/cli-instalacao.js](../../src/interfaces/cli-instalacao.js), [src/dominio/instalacao/cadastros-locais.js](../../src/dominio/instalacao/cadastros-locais.js), [src/aplicacao/casos-de-uso/instalacao/index.js](../../src/aplicacao/casos-de-uso/instalacao/index.js)
 - **Testes:** [test/interfaces/cli-instalacao-e2e.test.js](../../test/interfaces/cli-instalacao-e2e.test.js), [test/interfaces/cli-gestao-executavel-e2e.test.js](../../test/interfaces/cli-gestao-executavel-e2e.test.js), [test/integracoes/repositorio-instalacao-json.test.js](../../test/integracoes/repositorio-instalacao-json.test.js), [test/integracoes/banco-local-json-descritivos.test.js](../../test/integracoes/banco-local-json-descritivos.test.js), [test/interfaces/tui-instalacao.test.js](../../test/interfaces/tui-instalacao.test.js), [test/integracoes/registro-troca-evento.test.js](../../test/integracoes/registro-troca-evento.test.js)
 - **Critérios rastreados:** [TOPOLOGIA-JSON-PELO-OPERADOR](../especificacoes/aplicacao/cadastro-instalacao.md#edi%C3%A7%C3%B5es-pontuais-pelo-operador), [REGISTRO-E-LEITURA-DA-INSTALACAO](../especificacoes/aplicacao/cadastro-instalacao.md#opera%C3%A7%C3%B5es-locais), [DOCUMENTO-COM-CADASTROS-LOCAIS](../especificacoes/aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json), [SUBSTITUICAO-JSON-EPERM-NO-WINDOWS](../especificacoes/aplicacao/cadastro-instalacao.md#edi%C3%A7%C3%B5es-pontuais-pelo-operador), [NOME-DE-EVENTO-CONFERIDO-NO-DOCUMENTO](../especificacoes/dominio/eventos/evento.md#nome-do-evento), [TOPOLOGIA-LEGIVEL-E-FALHA-DO-ARQUIVO](../especificacoes/aplicacao/cadastro-instalacao.md#consulta-da-topologia), [TROCAS-PENDENTES-NO-DOCUMENTO](../especificacoes/dominio/analise/registro-operacional.md#entrega-sem-duplicata)
 - **Evidências:**
@@ -2164,7 +2164,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-23 — ci: CI em Windows e Linux (suíte completa, job Node) na execução 51420306904: testes de domínio, adapter JSON e e2e da CLI do vínculo de entrada ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904](https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904)) · revisão `0ab8ab8a87304e0e81c5fc52cc8739dd642d358a`
   - 2026-12-23 — teste_local: Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas (`test/interfaces/cli-terminal-administrador-e2e.test.js`)
 - **Limitações:**
-  - V1 também altera src/dominio/instalacao/cadastro-instalacao.js, src/aplicacao/cadastro-instalacao.js, src/integracoes/acesso-mesa-json.js, src/aplicacao/operacoes/catalogo-gestao-cadastros.js, que seguem registrados em CADASTRO-INSTALACAO-JSON e GESTAO-CADASTROS-CLI; a rastreabilidade desta entrega só pode citar o módulo novo
+  - V1 também altera src/dominio/instalacao/cadastro-instalacao.js, src/aplicacao/casos-de-uso/instalacao/cadastro-instalacao.js, src/integracoes/acesso-mesa-json.js, src/aplicacao/operacoes/catalogo-gestao-cadastros.js, que seguem registrados em CADASTRO-INSTALACAO-JSON e GESTAO-CADASTROS-CLI; a rastreabilidade desta entrega só pode citar o módulo novo
   - Operações expostas na CLI e no terminal; voz pendente. A vista do terminal só foi observada em quadros simulados
   - O canal informado pela medusa não é representado: falta definir como o canal da medusa chega à entrada física da mesa
   - Uma versão anterior da aplicação recusa item com entradaFisica e sem canais
@@ -2207,8 +2207,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Cadastro confirmado do patch observado
 - **Nível/andamento:** ci / proximo
 - **Depende de:** MESA-SESSAO-CONTINUA, BANCO-LOCAL-ARQUIVO
-- **Especificação:** [docs/especificacoes/dominio/mesa/roteamento-mesa.md](../especificacoes/dominio/mesa/roteamento-mesa.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
-- **Código:** [src/dominio/mesa/patch-mesa.js](../../src/dominio/mesa/patch-mesa.js), [src/integracoes/repositorio-patch-mesa-sqlite.js](../../src/integracoes/repositorio-patch-mesa-sqlite.js), [src/aplicacao/cadastrar-patch-observado.js](../../src/aplicacao/cadastrar-patch-observado.js)
+- **Especificação:** [docs/especificacoes/dominio/mesa/roteamento-mesa.md](../especificacoes/dominio/mesa/roteamento-mesa.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md), [docs/especificacoes/aplicacao/casos/equipamentos/cadastrar-patch-observado.md](../especificacoes/aplicacao/casos/equipamentos/cadastrar-patch-observado.md)
+- **Código:** [src/dominio/mesa/patch-mesa.js](../../src/dominio/mesa/patch-mesa.js), [src/integracoes/repositorio-patch-mesa-sqlite.js](../../src/integracoes/repositorio-patch-mesa-sqlite.js), [src/aplicacao/casos-de-uso/equipamentos/cadastrar-patch-observado.js](../../src/aplicacao/casos-de-uso/equipamentos/cadastrar-patch-observado.js), [src/aplicacao/casos-de-uso/equipamentos/index.js](../../src/aplicacao/casos-de-uso/equipamentos/index.js)
 - **Testes:** [test/interfaces/cli-observacao-patch-e2e.test.js](../../test/interfaces/cli-observacao-patch-e2e.test.js), [test/integracoes/banco-local-sqlite.test.js](../../test/integracoes/banco-local-sqlite.test.js)
 - **Critérios rastreados:** [CONFIRMACAO-DO-PATCH-OBSERVADO](../especificacoes/dominio/mesa/roteamento-mesa.md#cadastro-do-patch-observado)
 - **Evidências:**
@@ -2521,6 +2521,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-23 — teste_local: Arquivos falsos com violações plantadas recusaram solto novo, reexportação, cadeia de 4, documento ausente e linha de base que cresceu. No código atual, organizacao:check passou com 36 violações conhecidas, 36 arquivos soltos e 13 casos de uso sem documento. (`test/scripts/verificar-organizacao.test.js`)
   - 2026-12-24 — teste_local: Lote 1 da organização: 11 composições saíram de src/aplicacao para src/composicao (composicao-teste-voz-piloto virou voz-piloto), com imports de caso de uso pelo index.js. organizacao:check passou com 25 arquivos soltos e 18 violações conhecidas. (`test/scripts/verificar-organizacao.test.js`)
   - 2026-12-24 — teste_local: Lote 2 da organização: 14 arquivos da fachada passaram a src/aplicacao/operacoes (quatro sem o prefixo composicao-: contexto-acl, fila-harness, acesso-operacoes-mesa e retrato-evento), com imports de caso de uso pelo index.js. organizacao:check passou com 11 arquivos soltos. (`test/scripts/verificar-organizacao.test.js`)
+  - 2026-12-24 — teste_local: Lote 3 da organização: cinco casos de uso passaram aos módulos instalacao, equipamentos, mesa e eventos, com documento próprio e exportação pelo index.js (instalacao e equipamentos criados); avaliar-interpretacao passou a src/harness. organizacao:check passou com 5 arquivos soltos. (`test/scripts/verificar-organizacao.test.js`)
 - **Limitações:**
   - A verificação é estática: chamada por porta injetada não entra na profundidade, e função que só repassa a chamada na composição fica para a revisão.
   - As composições movidas em 24/12/2026 mantêm regra que não é montagem: voz-piloto (roteiro do piloto de voz e conferências do comissionamento), retorno-simulado (ciclo da sessão simulada), registro-piloto (evento padrão, recusa e filtros da consulta), terminal e acesso-restauracao-piloto (evento atual da restauração). Extrair para casos de uso ou operações fica para o trabalho das entregas donas.

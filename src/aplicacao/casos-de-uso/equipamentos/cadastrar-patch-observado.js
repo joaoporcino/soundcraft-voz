@@ -1,4 +1,4 @@
-import { chaveRotaPatch, normalizarRotasPatch } from "../dominio/mesa/patch-mesa.js";
+import { chaveRotaPatch, normalizarRotasPatch } from "../../../dominio/mesa/patch-mesa.js";
 
 const recusar = (motivo) => ({ estado: "recusado", motivo });
 

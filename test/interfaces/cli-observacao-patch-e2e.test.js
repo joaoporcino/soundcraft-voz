@@ -8,7 +8,7 @@ import { createInterface } from "node:readline";
 import { setTimeout as esperar } from "node:timers/promises";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { criarSessaoEstadoMesa } from "../../src/aplicacao/sessao-estado-mesa.js";
+import { criarSessaoEstadoMesa } from "../../src/aplicacao/casos-de-uso/mesa/sessao-estado-mesa.js";
 import { abrirBancoJsonTeste, criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 import { criarMesaUiSimulada, ESTADO_BASE } from "../fixtures/mesa-ui-simulada.js";
 

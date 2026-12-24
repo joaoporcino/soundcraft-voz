@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
-import { criarSessaoEstadoMesa } from "../aplicacao/sessao-estado-mesa.js";
-import { criarCadastroPatchObservado } from "../aplicacao/cadastrar-patch-observado.js";
+import { criarSessaoEstadoMesa } from "../aplicacao/casos-de-uso/mesa/index.js";
+import { criarCadastroPatchObservado } from "../aplicacao/casos-de-uso/equipamentos/index.js";
 import { ehTerminalLocal } from "../aplicacao/casos-de-uso/acesso/index.js";
 
 const WORKER = fileURLToPath(new URL("./cli-observacao-continua-worker.js", import.meta.url));
