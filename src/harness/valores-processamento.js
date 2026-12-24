@@ -177,6 +177,9 @@ const comCampo = (processamentos, campo) => processamentos.filter((nome) =>
 
 const citados = (texto) => Object.keys(NOMES).filter((nome) => NOMES[nome].test(texto));
 
+/** Operações dos processamentos que a fala cita pelo nome, mesmo sem valor ou com forma não reconhecida. */
+export const operacoesCitadas = (analise) => analise.nomeados.map((nome) => PROCESSAMENTOS_CANAL[nome].operacao);
+
 /** Marca como lidos os números de "canal N" e "banda N". */
 function lerIndices(palavras, lidos) {
   const canais = [];

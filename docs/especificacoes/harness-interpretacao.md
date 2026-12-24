@@ -196,7 +196,7 @@ A fixture usa frases e retratos fictícios, com o catálogo derivado dos registr
 
 - A voz do piloto usa o mesmo fluxo do texto: JSON estruturado enviado ao Jev, [loop](#loop-de-interpretação-com-jev) que escolhe a operação do catálogo `harness.v1` e depois resolve os argumentos de cada ação, `fim` e `duvida`, e executor que revalida a ACL.
 - As operações são simples e genéricas. Uma mesma operação serve para auxiliar e master e para as duas direções.
-- A aplicação [identifica quem fala](dominio/acesso/gestao-acesso.md#identidade-na-voz) pelo vínculo da entrada de áudio com a pessoa. Sem evento definido, vale o [evento padrão](dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido), em que todos os canais têm o perfil de operador de mesa, e a projeção traz a mesa inteira, a master e os cadastros.
+- A aplicação [identifica quem fala](dominio/acesso/gestao-acesso.md#identidade-na-voz) pelo vínculo da entrada de áudio com a pessoa. Sem evento definido, vale o [evento padrão](dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido), em que todos os canais têm o perfil de operador de mesa, e a projeção traz a mesa inteira, a master e os cadastros, menos as [operações que exigem evento definido](#operações-que-exigem-evento-definido).
 - O contexto enviado mostra só o que a ACL concede à pessoa. O escopo é configuração da ACL, sem regra fixa por perfil no código.
 - **Só o perfil de operador de mesa mexe na master.** A regra é configurada na ACL. Para os outros perfis, a master fica fora do contexto enviado ao Jev e o executor recusa qualquer pedido que a envolva.
 
@@ -265,7 +265,7 @@ Pedido do usuário em 23/12/2026: a voz segue a CLI e o terminal. Os [processame
 
 **Ativação.** As operações só existem onde a composição recebe a porta de processamentos: sem ela, a projeção e a fila não mudam, assim como o retorno por texto. Hoje só o [pedido de voz pelo laço](aplicacao/casos/voz/executar-pedido-pelo-laco.md) a recebe, com a [montagem](../../src/composicao/processamentos.js) que só abre mesa em loopback.
 
-**Autorização.** A projeção oferece a operação somente no canal em que a ACL concede a permissão dela, em `permitidosNoCanal` (`canais` e `operacoes`), separado dos pares (destino, canal). Esses canais levam também `numero`, o número do canal na mesa, para a pessoa poder dizer "canal 3". `desfazer_ajuste` acompanha o canal com processamento concedido. O executor confere a ACL de novo antes da leitura e da escrita, e exige os dois lados de um par vinculado. Os perfis não são testados por nome.
+**Autorização.** A projeção oferece a operação somente no canal em que a ACL concede a permissão dela, em `permitidosNoCanal` (`canais` e `operacoes`), separado dos pares (destino, canal). Esses canais levam também `numero`, o número do canal na mesa, para a pessoa poder dizer "canal 3". `desfazer_ajuste` acompanha o canal com processamento concedido. O executor confere a ACL de novo antes da leitura e da escrita, e exige os dois lados de um par vinculado. Os perfis não são testados por nome. No evento padrão, os processamentos [não são oferecidos](#operações-que-exigem-evento-definido).
 
 **Valores.** Saem somente da transcrição, por [análise local](../../src/harness/valores-processamento.js): cada valor dito vira um candidato com campo, valor e os processamentos possíveis. O Jev escolhe o canal e, para cada campo com candidato, um deles ou `nao_informado`; nunca escreve número.
 
@@ -305,7 +305,7 @@ Pedido do usuário em 24/12/2026: os [controles de canal, envio, efeito e grupo 
 
 **Ativação.** Como nos processamentos, e somente quando a porta composta também lê os controles. Hoje, o [pedido de voz pelo laço](aplicacao/casos/voz/executar-pedido-pelo-laco.md), na CLI com `retorno testar-voz --laco true`, em loopback.
 
-**Autorização.** Só a ACL decide o alcance. A projeção oferece o controle de canal em `permitidosNoCanal`, o de envio AUX nos pares (destino, canal), sem `principal`, e o de efeito e grupo em `permitidosSemCanal`, quando há concessão para algum efeito ou grupo. O executor confere o alvo exato e tudo o que a escrita alcança, antes da leitura e do efeito. Hoje apenas o perfil do operador de mesa tem essas permissões; no evento padrão, todo pedido tem esse perfil, inclusive para phantom e grupo de mute.
+**Autorização.** Só a ACL decide o alcance. A projeção oferece o controle de canal em `permitidosNoCanal`, o de envio AUX nos pares (destino, canal), sem `principal`, e o de efeito e grupo em `permitidosSemCanal`, quando há concessão para algum efeito ou grupo. O executor confere o alvo exato e tudo o que a escrita alcança, antes da leitura e do efeito. Hoje apenas o perfil do operador de mesa tem essas permissões; no evento padrão, todo pedido tem esse perfil, inclusive para phantom e grupo de mute. No evento padrão vale ainda a [exigência de evento](#operações-que-exigem-evento-definido).
 
 **Sentido, alvo e valor.** Uma [análise local](../../src/harness/valores-controle.js) exige que cada oração de um controle case por inteiro com uma forma conhecida. O Jev só escolhe entre opções oferecidas e entre os valores que saíram da transcrição. O pedido é separado em orações pela pontuação e por "e" ou "depois" seguidos de verbo.
 
@@ -378,8 +378,29 @@ Sem volta. Valem as regras acima e, além delas, as desta seção.
 
 - O comando é o único pedido da frase. Snapshot e cue só aceitam "carregar".
 - Nome de snapshot e cue segue a regra de playlist e faixa. Sem show dito, só vale o nome que existe em exatamente um show.
-- **Evento definido (regra provisória).** No [evento padrão](dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido), em que qualquer pessoa tem o perfil de operador de mesa, a voz não aceita estes quatro comandos nem o phantom, que põe 48 V na entrada física: o pedido é `recusado` com `evento_nao_definido`, sem chamar o Jev, ler a mesa ou escrever. A operação declara `exigeEvento` na exposição ao harness, e o [acesso](aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md) a nega no evento padrão, também quando o evento é encerrado antes do efeito. CLI e tela Mesa não mudam. É a opção mais restritiva enquanto a PU-52 está aberta; não a resolve.
+- Os quatro comandos e o phantom [exigem evento definido](#operações-que-exigem-evento-definido).
 - Um comando aplicado, ou de resultado desconhecido, descarta o histórico: "desfaz" em seguida não escreve nada.
+
+### Operações que exigem evento definido
+
+**Decisão do usuário (24/12/2026, PU-52 e PU-62).** Por voz, as operações abaixo só valem com evento definido, nunca no [evento padrão](dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido), em que qualquer pessoa tem o perfil de operador de mesa. Esta é a lista única; as demais operações continuam valendo sem evento.
+
+| Operação | Controle ou processamento |
+| --- | --- |
+| `carregar_snapshot_mesa`, `carregar_cue_mesa`, `soundcheck_mesa`, `modo_matriz_mesa` | trocam a mesa inteira ou o roteamento |
+| `phantom_canal_mesa` | 48 V na entrada física |
+| `ganho_canal_mesa` | ganho de entrada |
+| `grupo_mute_mesa` | grupos de mute, inclusive todos e efeitos |
+| `eq_grafico_mesa` | equalizador gráfico de saída |
+| `gate_canal_mesa`, `compressor_canal_mesa`, `deesser_canal_mesa`, `eq_canal_mesa` | processamentos de canal |
+
+O equalizador gráfico de saída não foi citado na pergunta feita ao usuário; entra por ser equalizador.
+
+- O catálogo declara `exigeEvento` na exposição ao harness, e só essa declaração é consultada.
+- O pedido em que a análise local reconhece um desses controles, ou que cita pelo nome um processamento, é `recusado` com `evento_nao_definido`, sem chamar o Jev, ler a mesa ou escrever. Vale para `testar-voz` e para o residente. Um pedido que mistura um comando permitido com um destes é recusado inteiro.
+- Forma de controle que a análise não reconhece continua `duvida`, sem escrita. A projeção ao provedor não oferece estas operações.
+- O [acesso](aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md) as nega no evento padrão antes de cada efeito, também quando o evento é encerrado depois da interpretação. Por isso "desfaz" no evento padrão não reverte um ajuste delas feito quando havia evento: o desfecho é `negado`, sem escrita.
+- CLI e tela Mesa não mudam.
 - Limite: no residente com `--cadastro`, a pergunta sobre o tipo do pedido pode ir ao Jev antes desta recusa.
 
 **Autorização.** O EQ gráfico é oferecido por saída (`permitidosNaSaida`); automix da mesa, dim, player e matriz, em `permitidosSemCanal`. A matriz só entra na projeção quando o pedido diz "matriz".

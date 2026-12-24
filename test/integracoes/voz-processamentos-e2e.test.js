@@ -47,6 +47,7 @@ const EQ = acao("eq_canal_mesa", { canal: "c2", "banda2-frequencia-hz": "v2", "b
 
 async function preparar(t, {
   envolver = (porta) => porta, atrasoMs, prazoConfirmacaoMs = 2000, comProcessamentos = true,
+  semEvento = false,
 } = {}) {
   const pasta = mkdtempSync(path.join(os.tmpdir(), "soundcraft-voz-processamentos-"));
   const banco = criarBancoLocalSQLite(path.join(pasta, "banco.sqlite"), { criar: true });
@@ -73,7 +74,7 @@ async function preparar(t, {
     id: "ev", participantes: [participante("bia", "tecnico"), participante("caio", "dirigente"),
       participante("davi", "musico-davi")],
   });
-  banco.eventos.registrarUltimoEvento("ev");
+  if (!semEvento) banco.eventos.registrarUltimoEvento("ev");
 
   const simulador = criarMesaUiSimulada({ atrasoMs });
   const porta = await simulador.listen();
@@ -102,6 +103,15 @@ async function preparar(t, {
 }
 
 const semValores = ({ estado, motivo }) => ({ estado, ...(motivo && { motivo }) });
+
+test("sem evento definido o pedido de processamento é recusado sem ler nem escrever a mesa", async (t) => {
+  const c = await preparar(t, { semEvento: true });
+  for (const frase of [FRASE_GATE, FRASE_COMPRESSOR, FRASE_EQ, "liga o de-esser da voz guia em 6 quilohertz"]) {
+    const { resultado, corpos } = await c.dizer(frase, []);
+    assert.deepEqual(semValores(resultado), { estado: "recusado", motivo: "evento_nao_definido" }, frase);
+    assert.deepEqual([corpos, c.chamadas, await c.escritas()], [[], [], []], frase);
+  }
+});
 
 test("cada processamento leva à mesa somente o canal, o campo e o valor ditos, e desfaz uma vez", async (t) => {
   const c = await preparar(t);

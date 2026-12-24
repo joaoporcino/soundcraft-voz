@@ -14,7 +14,9 @@ import { criarEtapasInterpretacao, criarPortaInterpretacaoAcl } from "../harness
 import {
   analisarPedidoControle, conferirPlanoControle, ehAcaoDeControle, listaPendente, resolverListas, revelarNomes,
 } from "../harness/valores-controle.js";
-import { analisarPedidoProcessamento, conferirPlanoProcessamento } from "../harness/valores-processamento.js";
+import {
+  analisarPedidoProcessamento, conferirPlanoProcessamento, operacoesCitadas,
+} from "../harness/valores-processamento.js";
 import { preflightLoteProposto } from "../harness/preflight-lote-proposto.js";
 import { criarAdapterJevInterpretacao } from "../integracoes/adapters/jev-interpretacao.js";
 import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
@@ -80,9 +82,14 @@ async function comListasDaMesa(analise, { catalogo, processamentos, mesa }) {
   return resolvida.incerto ? null : resolvida;
 }
 
-/** Há, entre o que foi dito, comando que o evento padrão não aceita por voz. */
-const pedeEvento = (analise, exigemEvento) => analise.intencoes
-  .some(({ controle }) => exigemEvento.has(CONTROLES_MESA[controle].operacao));
+/** Os processamentos leem só o que não é oração de controle. */
+const restoDosControles = (controle, texto) => (controle?.temControle ? controle.restante : texto);
+
+/** Há, entre os controles ditos e os processamentos citados, operação que o evento padrão não aceita por voz. */
+const pedeEvento = ({ controle, processamento }, exigemEvento) => [
+  ...(controle?.intencoes.map((intencao) => CONTROLES_MESA[intencao.controle].operacao) ?? []),
+  ...(processamento ? operacoesCitadas(processamento) : []),
+].some((operacao) => exigemEvento.has(operacao));
 
 /** Alvos de mesa da configuração do piloto, para os perfis de um evento criado por voz. */
 export const alvosDosPerfisDoPiloto = (config) => alvosDosPerfis(candidatosDoPiloto(config, config.pessoas[0]));
@@ -138,7 +145,9 @@ export function criarLacoVozPiloto({
       const analisarControles = () => analisarPedidoControle(texto,
         { canais: candidatos.canais, proprio: vinculo.aux_retorno });
       // Recusa antes do provedor e de qualquer leitura da mesa.
-      if (controles && pedeEvento(analisarControles(), exigemEvento) && idEventoAtual(banco) === undefined) {
+      const dito = controles ? analisarControles() : undefined;
+      const citado = processamentos && analisarPedidoProcessamento(restoDosControles(dito, texto));
+      if (pedeEvento({ controle: dito, processamento: citado }, exigemEvento) && idEventoAtual(banco) === undefined) {
         return { estado: "recusado", motivo: "evento_nao_definido" };
       }
 
@@ -170,8 +179,7 @@ export function criarLacoVozPiloto({
             if (!controle) return { estado: "duvida" };
           }
           // As orações de controle têm conferência própria; os processamentos leem só o resto do pedido.
-          const analise = processamentos
-            && analisarPedidoProcessamento(controle?.temControle ? controle.restante : texto);
+          const analise = processamentos && analisarPedidoProcessamento(restoDosControles(controle, texto));
           const ditos = {
             ...(analise?.ditos.length ? { valoresDitos: analise.ditos } : {}),
             ...(controle?.ditos.length ? { controlesDitos: controle.ditos } : {}),
