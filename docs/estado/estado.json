@@ -11838,6 +11838,12 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/cli-voz-saidas-e2e.test.js",
           "descricao": "Automix, dim, EQ gráfico, matriz, nome do canal, DigiTech, seleção do multipista e modo do player por voz pela entrada da CLI, com Jev e transcrição falsos, ACL persistida e mesa Ui simulada: quadro conferido, corpos sem ID local e recusas sem escrita. Sem fala real, provedor nem mesa física"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-transporte-e2e.test.js",
+          "descricao": "Player, gravadores, playlist e faixa por voz pela entrada da CLI, com Jev e transcrição falsos, ACL persistida e mesa Ui simulada: mensagem conferida, listas fora dos corpos do provedor e recusas sem quadro. Sem fala real, provedor nem mesa física"
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
@@ -11871,7 +11877,9 @@
         "test/interfaces/cli-voz-controles-e2e.test.js",
         "test/harness/valores-controle.test.js",
         "test/harness/valores-controle-saidas.test.js",
-        "test/interfaces/cli-voz-saidas-e2e.test.js"
+        "test/interfaces/cli-voz-saidas-e2e.test.js",
+        "test/harness/valores-controle-transporte.test.js",
+        "test/interfaces/cli-voz-transporte-e2e.test.js"
       ],
       "limitacoes": [
         "Somente as etapas E1 a E5, em simulação; o nível permanece contrato até a voz ter o loop na sessão real",
@@ -12329,6 +12337,41 @@
             {
               "arquivo": "test/interfaces/cli-voz-saidas-e2e.test.js",
               "cenario": "forma recusada, plano diferente do dito e pessoa sem concessão não escrevem nas saídas"
+            }
+          ]
+        },
+        {
+          "id": "LACO-CONTROLES-TRANSPORTE",
+          "secao": "docs/especificacoes/harness-interpretacao.md#player-e-gravação",
+          "codigo": [
+            "src/harness/formas-controle-transporte.js",
+            "src/harness/nomes-ditos.js",
+            "src/harness/valores-controle.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/valores-controle-transporte.test.js",
+              "cenario": "player e multipista têm um verbo por estado e o alvo dito"
+            },
+            {
+              "arquivo": "test/harness/valores-controle-transporte.test.js",
+              "cenario": "cada gravador tem de ser dito, para iniciar e para parar"
+            },
+            {
+              "arquivo": "test/harness/valores-controle-transporte.test.js",
+              "cenario": "o nome de playlist e faixa precisa coincidir com exatamente um item, sem acento e sem caixa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-transporte-e2e.test.js",
+              "cenario": "player e gravadores por voz enviam somente a mensagem do estado dito"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-transporte-e2e.test.js",
+              "cenario": "playlist e faixa ditas são resolvidas localmente e as listas não vão ao provedor"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-transporte-e2e.test.js",
+              "cenario": "nome fora da lista, pedido composto e pessoa sem concessão não chegam ao provedor nem à mesa"
             }
           ]
         }

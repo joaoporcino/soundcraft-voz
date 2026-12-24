@@ -1,6 +1,8 @@
 /**
  * Pedidos que levam um nome dito pela pessoa. O nome é o trecho literal da transcrição, separado do comando por
- * uma forma que começa com o verbo, e só vale como o único pedido da frase.
+ * uma forma que começa com o verbo, e só vale como o único pedido da frase. Nome de playlist ou faixa precisa
+ * coincidir, sem acento e sem caixa, com exatamente um item da lista que a mesa informa; esses nomes não vão ao
+ * provedor.
  * Contrato: docs/especificacoes/harness-interpretacao.md#controles-por-voz
  */
 
@@ -14,6 +16,7 @@ function comparavelPorPonto(pontos) {
 
 const INICIO = "^\\s*(?:(?:por favor|agora|entao)\\b[, ]*)?";
 const FIM = /(?:\s*[.!]+|,?\s+por favor\b[.!]*)+\s*$/;
+const BOTAR = "(?:carrega|carregue|carregar|coloca|coloque|colocar|bota|bote|botar)";
 const POR_NOME = "(?:muda|mude|mudar|troca|troque|trocar|define|defina|definir|coloca|coloque|colocar|bota|bote|botar|poe|ponha|altera|altere|alterar)";
 
 /** `alvo` é o trecho do canal; o resto da frase é o nome. */
@@ -22,6 +25,9 @@ const COMANDOS = [
     padrao: new RegExp(`${INICIO}${POR_NOME} o nome (?:do|da|no|na) (?<alvo>.+?) (?:para|pra|como) `, "d") },
   { controle: "nome_canal", campo: "nome",
     padrao: new RegExp(`${INICIO}(?:renomeia|renomeie|renomear) (?:o |a )?(?<alvo>.+?) (?:para|pra|como) `, "d") },
+  { controle: "carregar_playlist", lista: true,
+    padrao: new RegExp(`${INICIO}(?:${BOTAR}|troca|troque|trocar) (?:a )?playlist (?:do player )?`) },
+  { controle: "carregar_faixa", lista: true, padrao: new RegExp(`${INICIO}${BOTAR} (?:a )?faixa `) },
 ];
 
 /**
@@ -31,12 +37,12 @@ const COMANDOS = [
 export function comandoComNome(pedido) {
   const pontos = [...String(pedido).normalize("NFC")];
   const comparavel = comparavelPorPonto(pontos);
-  for (const { controle, campo, padrao } of COMANDOS) {
+  for (const { controle, campo, padrao, lista } of COMANDOS) {
     const casou = padrao.exec(comparavel);
     if (!casou) continue;
     // Os índices são em unidades UTF-16 e o texto comparável preserva o tamanho de cada ponto.
     const resto = pontos.join("").slice(casou[0].length).replace(FIM, "").trim();
-    return { controle, campo, alvo: casou.groups.alvo, comando: comparavel.slice(0, casou[0].length), resto };
+    return { controle, campo, lista, alvo: casou.groups?.alvo, comando: comparavel.slice(0, casou[0].length), resto };
   }
   return null;
 }
@@ -48,3 +54,29 @@ const SEPARADOR = /[.,;:!?|^\n\r]|(?:^|\s)(?:e|depois) (?:liga|ligue|desliga|des
 export function nomeLiteral(resto) {
   return resto && !SEPARADOR.test(resto.normalize("NFD").replace(/\p{M}/gu, "")) ? resto : null;
 }
+
+const chaveDoNome = (nome) => nome.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+const coincidentes = (itens, dito) => itens.filter((item) => chaveDoNome(item) === chaveDoNome(dito));
+/** Só há escolha quando exatamente um candidato coincide. */
+const unico = (candidatos) => (candidatos.length === 1 ? candidatos[0] : null);
+/** O trecho dito, também sem a preposição que o liga ao comando ("troca a playlist para X"). */
+const alternativas = (dito) => [...new Set([dito, dito.replace(/^(?:para|pra) (?:a )?/i, "")])];
+/** Todas as formas de partir o trecho em dois nomes por um separador. */
+function partes(dito, separador) {
+  return [...dito.matchAll(separador)].map((casou) =>
+    [dito.slice(0, casou.index), dito.slice(casou.index + casou[0].length)]);
+}
+
+const ESCOLHAS = {
+  carregar_playlist: (resto, { playlist }) => unico(alternativas(resto)
+    .flatMap((dito) => coincidentes(playlist.limite.opcoes, dito).map((nome) => ({ playlist: nome })))),
+  carregar_faixa: (resto, { playlist, faixa }) => unico(partes(resto, /\s+da playlist\s+/gi)
+    .flatMap(([ditoDaFaixa, ditoDaPlaylist]) => {
+      const nome = unico(coincidentes(playlist.limite.opcoes, ditoDaPlaylist));
+      return nome === null ? [] : coincidentes(faixa.limite.opcoes[nome] ?? [], ditoDaFaixa)
+        .map((item) => ({ playlist: nome, faixa: item }));
+    })),
+};
+
+/** Os campos do controle com os itens da lista que o trecho dito nomeia, ou `null`. `campos` vêm da leitura. */
+export const escolherNasListas = (controle, resto, campos) => ESCOLHAS[controle](resto, campos);

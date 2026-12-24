@@ -354,6 +354,18 @@ Pedido do usuário em 24/12/2026: os controles da [segunda leva](aplicacao/execu
 
 **Nome dito.** O pedido inteiro é o comando: o que vem depois de "para" ou "como" é gravado como trecho literal da fala, sem a pontuação final e o "por favor"; a mesa o grava em maiúsculas. Pontuação no meio, `^`, um segundo verbo, outro canal, negação ou pergunta recusam. O provedor recebe o nome somente como parte do texto do pedido: a opção e o plano levam o rótulo `k1`, trocado de volta depois da conferência local.
 
+#### Player e gravação
+
+| Controle | Forma aceita |
+| --- | --- |
+| player e sessão do multipista | "toca o player", "dá play no player", "pausa o player", "para o player"; o mesmo com "multipista" |
+| gravação em 2 pistas e multipista | "inicia a gravação em 2 pistas", "grava em duas pistas", "começa a gravar em multipista", "para a gravação multipista", "encerra a gravação em 2 pistas", "para de gravar em 2 pistas" |
+| playlist e faixa | "carrega a playlist Entrada", "troca a playlist do player para Entrada", "carrega a faixa hino.mp3 da playlist Entrada" |
+
+O alvo é sempre dito: "toca a música" e "para a gravação" são recusados. "Para" é verbo somente diante do player, do multipista ou da gravação.
+
+**Playlist e faixa.** O pedido inteiro é o comando. O trecho dito é comparado com as listas que a mesa informa naquele pedido, sem acento, sem caixa e sem espaço repetido; a extensão faz parte do nome. A playlist precisa coincidir com exatamente uma, e a faixa, com exatamente um item dela. A lista só é lida para quem tem a permissão da operação. Sem permissão, sem lista ou sem coincidência única, o desfecho é `duvida` sem chamar o Jev. O provedor recebe o nome somente dentro do texto do pedido; a lista nunca.
+
 **Autorização.** O EQ gráfico é oferecido por saída (`permitidosNaSaida`); automix da mesa, dim, player e matriz, em `permitidosSemCanal`. A matriz só entra na projeção quando o pedido diz "matriz".
 
 ### Contexto projetado pela ACL

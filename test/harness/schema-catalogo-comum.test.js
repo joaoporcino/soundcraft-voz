@@ -69,8 +69,9 @@ test("projeção do harness deriva os parâmetros do catálogo comum sem registr
     "solo_canal_mesa", "delay_canal_mesa", "inversao_canal_mesa", "nivel_envio_fx_mesa", "mute_envio_fx_mesa",
     "prepos_envio_fx_mesa", "nivel_retorno_fx_mesa", "mute_retorno_fx_mesa", "parametros_fx_mesa", "bpm_fx_mesa",
     "grupo_mute_mesa", "automix_canal_mesa", "automix_mesa", "eq_grafico_mesa", "nome_canal_mesa", "dim_mesa",
-    "envio_matriz_mesa", "pan_matriz_mesa", "aleatorio_player_mesa", "modo_player_mesa",
-    "selecao_multipista_mesa", "digitech_canal_mesa",
+    "envio_matriz_mesa", "pan_matriz_mesa", "player_mesa", "playlist_player_mesa", "faixa_player_mesa",
+    "aleatorio_player_mesa", "modo_player_mesa", "gravacao_estereo_mesa", "multipista_mesa",
+    "gravacao_multipista_mesa", "selecao_multipista_mesa", "digitech_canal_mesa",
   ]);
   assert.equal(operacao.id, MUTE);
   assert.deepEqual(operacao.parametros, [

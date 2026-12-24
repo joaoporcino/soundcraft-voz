@@ -173,8 +173,7 @@ function exposicaoDoControle(id, alvo) {
 }
 
 /** Sem contrato de voz: a análise da fala ainda não reconhece estes controles. */
-const SEM_VOZ = new Set(['carregar_snapshot', 'carregar_cue', 'player', 'carregar_playlist', 'carregar_faixa',
-  'gravacao_estereo', 'multipista', 'gravacao_multipista', 'soundcheck', 'modo_matriz']);
+const SEM_VOZ = new Set(['carregar_snapshot', 'carregar_cue', 'soundcheck', 'modo_matriz']);
 
 /** Os ajustes vão à CLI, à tela Mesa e, fora os de `SEM_VOZ`, ao harness; as consultas, à CLI e à tela Mesa. */
 function operacoesControle() {

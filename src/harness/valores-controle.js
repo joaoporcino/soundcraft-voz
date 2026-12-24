@@ -11,17 +11,21 @@ import {
 } from "./formas-controle.js";
 import "./formas-controle-saidas.js";
 import "./formas-controle-transporte.js";
-import { comandoComNome, nomeLiteral } from "./nomes-ditos.js";
+import { comandoComNome, escolherNasListas, nomeLiteral } from "./nomes-ditos.js";
 import { converterNumeros, NEGACAO, normalizarFala, separar } from "./valores-processamento.js";
 
 const INVERTER = "(?:inverte|inverta|inverter)";
 const RESTAURAR = "(?:desinverte|desinverta|desinverter|restaura|restaure|restaurar)";
 const VERBOS = [LIGAR, DESLIGAR, POR, RELATIVO, SILENCIAR, LIBERAR, MOVER, INVERTER, RESTAURAR, CENTRALIZAR,
   "(?:abre|abra|fecha|feche|corta|corte|refor\\w+|realc\\w+|desfaz|desfaca|volta|volte)",
-  "(?:inclui|inclua|seleciona|selecione|marca|marque|desmarca|desmarque|renomeia|renomeie)"].join("|");
+  "(?:inclui|inclua|seleciona|selecione|marca|marque|desmarca|desmarque|renomeia|renomeie)",
+  "(?:toca|toque|pausa|pause|grava|gravar|inicia|inicie|comeca|comece|encerra|encerre|carrega|carregue|troca|troque)",
+].join("|");
 const VERBO = new RegExp(`^(?:${VERBOS})$`);
 
-const PALAVRA_DE_CONTROLE = /\b(phantom|fantasma|solo|pan|panorama|polaridade|fase|inversao|inverte|inverta|inverter|desinvert\w*|ganho|atraso|delay|efeitos?|fx|grupo|bpm|parametros?|pre-fader|pos-fader|reverb|chorus|room|centraliz\w*)\b|\b(automix|dim|grafico|nome|renomei\w*|matriz|aleatori\w*|shuffle|player|multipista|digitech|pre-processamento|pos-processamento)\b|@grupo|@fx/;
+/** "para" é preposição: só é verbo de parar diante do que se para. */
+const PARADA = /^(?:para|pare) (?:(?:o|a) )?(?:player|multipista|gravacao|de gravar)\b/;
+const PALAVRA_DE_CONTROLE = /\b(phantom|fantasma|solo|pan|panorama|polaridade|fase|inversao|inverte|inverta|inverter|desinvert\w*|ganho|atraso|delay|efeitos?|fx|grupo|bpm|parametros?|pre-fader|pos-fader|reverb|chorus|room|centraliz\w*)\b|\b(automix|dim|grafico|nome|renomei\w*|matriz|aleatori\w*|shuffle|player|multipista|digitech|pre-processamento|pos-processamento|playlist|faixa|gravacao|gravar|grava|2 pistas)\b|@grupo|@fx/;
 const PROCESSAMENTO = /\b(gate|porta de ruido|compressor|compressao|de-?ess?er|de esser|equalizador|equalizacao|eq|banda|passa[- ]?altas?|hpf|low[- ]?cut|razao|limiar|threshold)\b/;
 
 const FX = de("@fx");
@@ -94,11 +98,13 @@ function oracoes(pedido) {
     const palavra = convertidas[indice];
     let salto = indice + 1;
     if (convertidas[salto] === "depois") salto += 1;
-    if (["|", ","].includes(palavra) || (["e", "depois"].includes(palavra) && VERBO.test(convertidas[salto] ?? ""))) {
+    const novoVerbo = () => VERBO.test(convertidas[salto] ?? "")
+      || PARADA.test(convertidas.slice(salto, salto + 3).join(" "));
+    if (["|", ","].includes(palavra) || (["e", "depois"].includes(palavra) && novoVerbo())) {
       saida.push([]);
     } else saida.at(-1).push(palavra);
   }
-  const enfeite = /^(?:(?:e|depois|agora|entao|tambem|por favor) ?)+| (?:por favor|agora|tambem)$/g;
+  const enfeite = /^(?:(?:e|depois|agora|entao|tambem|por favor)\b ?)+| (?:por favor|agora|tambem)$/g;
   return saida.map((partes) => partes.join(" ").replace(enfeite, "").trim()).filter(Boolean);
 }
 
@@ -194,14 +200,26 @@ const desfecho = (dados) => ({
 function analisarComNome(pedido, comando, referencias) {
   const incerto = desfecho({ incerto: true });
   if (pedido.includes("?") || NEGACAO.test(normalizarFala(pedido))) return incerto;
+  const frase = { controle: comando.controle, unica: true, trecho: comando.comando.trim() };
+  // O item da lista só é conhecido depois de a mesa ser lida: até lá, nenhum plano passa.
+  if (comando.lista) {
+    return comando.resto ? desfecho({ intencoes: [{ ...frase, campos: {}, lista: comando.resto }] }) : incerto;
+  }
   const [oracao] = oracoes(comando.alvo);
   const { texto, achados } = alvosDaOracao(oracao ?? "", referencias);
   const nome = nomeLiteral(comando.resto);
   if (!nome || texto !== "@canal" || achados.canal.length !== 1) return incerto;
-  return desfecho({ intencoes: [{
-    controle: comando.controle, campos: { [comando.campo]: nome }, unica: true, trecho: comando.comando.trim(),
-    canal: achados.canal[0],
-  }] });
+  return desfecho({ intencoes: [{ ...frase, campos: { [comando.campo]: nome }, canal: achados.canal[0] }] });
+}
+
+/** A intenção que ainda depende das listas da mesa. */
+export const listaPendente = (analise) => analise.intencoes.find(({ lista }) => lista !== undefined);
+
+/** Troca o nome dito pelos itens da lista; sem exatamente uma coincidência, o pedido é incerto. */
+export function resolverListas(analise, camposDaMesa) {
+  const { lista, ...intencao } = listaPendente(analise);
+  const campos = camposDaMesa && escolherNasListas(intencao.controle, lista, camposDaMesa);
+  return campos ? desfecho({ intencoes: [{ ...intencao, campos }] }) : desfecho({ incerto: true });
 }
 
 /**
@@ -261,7 +279,7 @@ const ordenado = (objeto) => JSON.stringify(Object.entries(objeto).sort(([a], [b
 export function conferirPlanoControle({ analise, acoes, mapa }) {
   const doControle = acoes.filter(ehAcaoDeControle);
   if (!analise.temControle) return doControle.length === 0;
-  if (analise.incerto || doControle.length !== analise.intencoes.length) return false;
+  if (analise.incerto || listaPendente(analise) || doControle.length !== analise.intencoes.length) return false;
   // Phantom, nome dito e comando sem volta são o único efeito e a única oração do pedido.
   if (analise.intencoes.some(({ unica }) => unica) && (acoes.length !== 1 || analise.restante !== "")) return false;
   // Oração que não é controle e não gerou ação pode ser uma condição ou uma ressalva.

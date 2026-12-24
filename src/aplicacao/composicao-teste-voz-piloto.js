@@ -7,11 +7,12 @@ import {
 import { criarAcessoPeloEventoAtual } from "./casos-de-uso/acesso/index.js";
 import { idEventoAtual } from "./casos-de-uso/eventos/index.js";
 import { concessoesIniciais } from "./perfis-iniciais.js";
+import { CONTROLES_MESA } from "../dominio/mesa/controle-mesa.js";
 import { alvoRestauracaoPiloto } from "../dominio/mesa/restauracao-retorno.js";
 import { planejarRetornoTexto } from "../harness/planejar-retorno-texto.js";
 import { criarEtapasInterpretacao, criarPortaInterpretacaoAcl } from "../harness/porta-interpretacao-acl.js";
 import {
-  analisarPedidoControle, conferirPlanoControle, ehAcaoDeControle, revelarNomes,
+  analisarPedidoControle, conferirPlanoControle, ehAcaoDeControle, listaPendente, resolverListas, revelarNomes,
 } from "../harness/valores-controle.js";
 import { analisarPedidoProcessamento, conferirPlanoProcessamento } from "../harness/valores-processamento.js";
 import { preflightLoteProposto } from "../harness/preflight-lote-proposto.js";
@@ -65,6 +66,18 @@ function alvosDosPerfis({ mesa, destinos, canais }) {
       .flatMap(({ id: saida }) => canais.map(({ id: canal }) => ({ mesa, canal, saida }))),
     canais: canais.map(({ id: canal }) => ({ mesa, canal })),
   };
+}
+
+/**
+ * O nome dito de playlist ou faixa é comparado com as listas que a mesa informa agora, só para quem tem a
+ * permissão da operação. Sem permissão, leitura ou coincidência única, devolve `null`.
+ */
+async function comListasDaMesa(analise, { catalogo, processamentos, mesa }) {
+  const { controle } = listaPendente(analise);
+  if (!catalogo.some(({ id }) => id === CONTROLES_MESA[controle].operacao)) return null;
+  const retrato = await processamentos.observarControles({ itens: [{ nome: controle, controle, alvo: { mesa } }] });
+  const resolvida = resolverListas(analise, retrato.itens?.[controle]?.campos);
+  return resolvida.incerto ? null : resolvida;
 }
 
 /** Alvos de mesa da configuração do piloto, para os perfis de um evento criado por voz. */
@@ -137,8 +150,14 @@ export function criarLacoVozPiloto({
       const escolha = await interpretarPedidoNoLaco({ texto, sinal }, {
         projetar: (pedido) => acl.projetar({ pedido, ...candidatos }),
         async planejar(contexto) {
-          const controle = controles
+          let controle = controles
             ? analisarPedidoControle(texto, { canais: candidatos.canais, proprio: vinculo.aux_retorno }) : undefined;
+          if (controle && listaPendente(controle)) {
+            controle = await comListasDaMesa(controle, {
+              catalogo: contexto.catalogo, processamentos, mesa: candidatos.mesa,
+            });
+            if (!controle) return { estado: "duvida" };
+          }
           // As orações de controle têm conferência própria; os processamentos leem só o resto do pedido.
           const analise = processamentos
             && analisarPedidoProcessamento(controle?.temControle ? controle.restante : texto);
