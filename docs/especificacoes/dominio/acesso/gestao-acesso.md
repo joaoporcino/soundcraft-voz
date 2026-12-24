@@ -35,7 +35,7 @@ Uma integração experimental de teste poderá compor um vínculo explícito de 
 
 ## Evento padrão sem evento definido
 
-**Decisão do usuário (23/12/2026):** "Todos os canais". Enquanto nenhum evento estiver definido, vale um evento padrão em que todos os canais têm o perfil de operador de mesa. A regra deixa de valer quando um evento é selecionado, e a partir daí vale a ACL desse evento. Contrato proposto, sem código.
+**Decisão do usuário (23/12/2026):** "Todos os canais". Enquanto nenhum evento estiver definido, vale um evento padrão em que todos os canais têm o perfil de operador de mesa. A regra deixa de valer quando um evento é selecionado, e a partir daí vale a ACL desse evento. Tem código somente no [pedido de voz pelo laço](../../aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md), em simulação; nas demais interfaces, o contrato segue proposto.
 
 **Risco apresentado e aceito:** enquanto não houver evento, qualquer microfone pode mexer na master, nos cadastros e na ACL. Isso inclui microfone de pregador, de público ou aberto perto de uma caixa de som, e uma frase dita sem intenção de comando. Foram apresentadas como alternativas o operador só no canal administrador, sem acesso nos demais, e essa mesma regra com os músicos no próprio AUX.
 
@@ -47,7 +47,7 @@ Uma integração experimental de teste poderá compor um vínculo explícito de 
 
 **Do geral para o restrito (decisão do usuário, 23/12/2026, PU-34):** no evento padrão, qualquer microfone pode selecionar um evento cadastrado, e a seleção aplica os perfis e as concessões dele. Um evento novo é pedido numa única frase, com participantes, papéis, equipamentos, vínculos e canais. Criar o evento não o torna ativo: a ativação exige um pedido explícito de seleção por voz, CLI ou TUI (PU-38, resolvida em 23/12/2026). O plano esperado está no [cenário de referência](../../harness-interpretacao.md#cenário-de-referência-evento-novo-por-voz).
 
-Evento definido é o que o [calendário](../eventos/calendario.md#resolução-do-evento-atual) resolve como atual, por ocorrência ou por pedido explícito (PU-32, resolvida). Os pontos ainda abertos são a presença do evento padrão no histórico (PU-33), o operador de mesa do evento novo e a ativação sem operador (PU-37) e a falha no meio do plano (PU-39). A resolução já define o contexto da ACL; o evento padrão sem evento definido ainda não está implementado, e os pedidos nessa situação são negados.
+Evento definido é o que o [calendário](../eventos/calendario.md#resolução-do-evento-atual) resolve como atual, por ocorrência ou por pedido explícito (PU-32, resolvida). Os pontos ainda abertos são a presença do evento padrão no histórico (PU-33), o operador de mesa do evento novo e a ativação sem operador (PU-37) e a falha no meio do plano (PU-39). A resolução já define o contexto da ACL. O evento padrão está implementado somente no pedido de voz pelo laço, em simulação; nos demais caminhos, os pedidos sem evento definido são negados.
 
 Proposta em aberto, sem decisão do usuário (PU-37): sempre haver uma operação para encerrar o evento atual e voltar ao evento padrão. Ver [PU-37](../../../estado/estado.json).
 

@@ -343,8 +343,9 @@ A filtragem da projeção não substitui a revalidação: o executor avalia cada
 - Os candidatos vêm do chamador. O filtro de canal em uso (PU-31) entra na escolha de `canais`, antes desta chamada.
 - O sucesso separa `projecao`, o único conteúdo que pode sair, de `mapa` (IDs opacos para locais), `catalogo` (operações com ao menos um par) e `revisoes` do evento e da ACL.
 - IDs opacos são numerados só entre os itens incluídos. `desfazer_ajuste` aparece no par com concessão de nível ou de mute.
-- Recusas, sem projeção: `entrada_invalida`, `nada_concedido`, `rotulo_ambiguo` (desfecho `duvida`), `conflito` de revisão e `indisponivel`, inclusive sem evento registrado.
-- Capacidade da mesa e sessão ainda não filtram o catálogo, e o evento padrão pertence à VOZ-EVENTO-PADRAO.
+- Recusas, sem projeção: `entrada_invalida`, `nada_concedido`, `rotulo_ambiguo` (desfecho `duvida`), `conflito` de revisão e `indisponivel`, inclusive sem evento definido quando a composição não habilita o evento padrão.
+- Com `eventoPadrao`, habilitado pelo pedido de voz pelo laço, a ausência de evento lida com sucesso projeta pelo [acesso do evento padrão](aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md). `revalidar` vale durante a interpretação; `revalidarEfeito`, antes de cada efeito, deixa a troca de evento para a avaliação do executor.
+- Capacidade da mesa e sessão ainda não filtram o catálogo.
 
 #### Porta de interpretação pela ACL
 
