@@ -11650,6 +11650,26 @@
             {
               "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
               "cenario": "perda de confirmação para o plano com uma única emissão, sem reenvio nem desfazer"
+            },
+            {
+              "arquivo": "test/harness/valores-processamento.test.js",
+              "cenario": "tirar, desligar ou negar o bypass nunca vira bypass ligado"
+            },
+            {
+              "arquivo": "test/harness/valores-processamento.test.js",
+              "cenario": "pôr em bypass ou desligado desliga o processamento, e ligado o liga"
+            },
+            {
+              "arquivo": "test/harness/valores-processamento.test.js",
+              "cenario": "forma de chave ou de joelho não reconhecida é incerta"
+            },
+            {
+              "arquivo": "test/harness/valores-processamento.test.js",
+              "cenario": "o joelho suave tirado é falso e o afirmado é verdadeiro"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "desligar o bypass escreve o processamento ligado, e pôr em bypass o desliga"
             }
           ]
         },

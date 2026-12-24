@@ -36,7 +36,31 @@ const NOMES = {
 };
 const PASSA_ALTAS = /\bpassa[- ]?altas?\b|\bhpf\b|\blow[- ]?cut\b/;
 const ALVO = "(?:gate|compressor|de-?ess?er|de esser|equalizador|equalizacao|eq)";
-const LISTA = `(?:(?:o|a|no|do) )?${ALVO}(?: e (?:(?:o|a) )?${ALVO})*`;
+const LISTA = `(?:(?:o|a|no|do) )?${ALVO}(?: e (?:(?:o|a|no|do) )?${ALVO})*`;
+
+// Ligar e desligar só valem nas formas abaixo: polaridade nunca é deduzida do que sobrou da frase.
+const DESLIGAR = "(?:tira|tire|tirar|retira|retire|retirar|remove|remova|remover|desliga|desligue|desligar|desativa|desative|desativar)";
+const LIGAR = "(?:liga|ligue|ligar|ativa|ative|ativar)";
+const POR = "(?:coloca|coloque|colocar|bota|bote|botar|poe|ponha|por|deixa|deixe|deixar)";
+const INICIO = "^(?:(?:e|agora|entao|por favor|no canal \\d+|,|\\.) )*";
+/** Palavras entre o processamento e o estado dele ("do canal 3"), sem verbo que mude ou descreva o estado. */
+const COMPLEMENTO = `(?: (?!(?:esta|ta|estava|ficou|continua|parece|foi|ja|sai|saia|sair|sem|joelho|${DESLIGAR}|${LIGAR})\\b)\\S+)*?`;
+const BYPASS_DESLIGADO = [
+  `\\b${DESLIGAR} (?:o )?bypass\\b`,
+  "\\b(?:sai|saia|sair) d[oe] bypass\\b",
+  "\\bsem (?:o )?bypass\\b",
+  `\\b${DESLIGAR} (?:o )?${ALVO}${COMPLEMENTO} d[oe] bypass\\b`,
+];
+const BYPASS_LIGADO = [
+  `\\b${LIGAR} (?:o )?bypass\\b`,
+  `${INICIO}bypass(?:a|e|ar)? (?:(?:o|no|do) )?(?=${ALVO}\\b)`,
+  `${INICIO}(?:${POR} )?(?:(?:o|no) )?${ALVO}${COMPLEMENTO} em bypass\\b`,
+];
+const ESTADO = new RegExp(`${INICIO}(?:${POR} )?(?:(?:o|no) )?(${ALVO})\\b${COMPLEMENTO} (desligad[oa]|desativad[oa]|ligad[oa]|ativad[oa])(?: [.,])*$`);
+const ADJETIVO = /\b(desligad|desativad|ligad|ativad)\w*/;
+const VERBO_DE_CHAVE = new RegExp(`\\b(?:${DESLIGAR}|${LIGAR})\\b`);
+/** Parte do equalizador que não tem chave própria. */
+const SEM_CHAVE = new RegExp(`\\b(?:${DESLIGAR}|${LIGAR}) (?:(?:o|a) )?(?:passa[- ]?altas?|hpf|low[- ]?cut|banda)\\b`);
 
 /** Palavra que indica o campo, por classe de unidade. */
 const PALAVRAS_CHAVE = {
@@ -46,17 +70,17 @@ const PALAVRAS_CHAVE = {
     release: "liberacao", soltura: "liberacao" },
 };
 /** Chaves que só existem em processamento: bastam para o pedido ser conferido mesmo sem o nome dele. */
-const SO_DE_PROCESSAMENTO = /\b(limiar|threshold|atenuacao|inclinacao|ataque|retencao|liberacao|razao)\b|\bdb por oitava\b|\bq (de )?\d/;
+const SO_DE_PROCESSAMENTO = /\b(limiar|threshold|atenuacao|inclinacao|ataque|retencao|liberacao|razao|joelho)\b|\bbypass|\bdb por oitava\b|\bq (de )?\d/;
 
 /** Timbre não é nível: só um processamento pode atender. */
 const TIMBRE = /^(graves?|medios?|agudos?)$/;
 const VAGO = /\b(um pouco|um pouquinho|um tanto|um tiquinho|bastante|mais ou menos|levemente)\b/;
-const NEGACAO = /\bnao\b|\bnem\b|\bsem (cortar|mexer|alterar)\b/;
+const NEGACAO = /\b(nao|nem|nunca|evita|evite)\b|\b(sem|deixa de|deixe de|para de|pare de) (cortar|mexer|alterar|ligar|desligar|ativar|desativar)\b/;
 const RELATIVO = /\b(aument\w*|diminu\w*|abaix\w*|reduz\w*|acrescent\w*|sobe|suba|subir|some|somar|soma|baixa|baixe|baixar|tira|tire|tirar|mais)\b/;
 const CORTE = /\b(corta|corte|cortar)\b/;
 const REFORCO = /\b(reforc\w*|realc\w*)\b/;
 const VERBOS = "corta|corte|reforc\\w+|realc\\w+|desliga|liga|abre|fecha|ajusta|coloca|poe|bota|deixa|muda|define|"
-  + "ativa|desativa|aumenta|abaixa|diminui|sobe|baixa|tira|no canal|na banda|no compressor|no gate|no de-?ess?er|"
+  + "ativa|desativa|remove|retira|sai|coloque|deixe|desligue|aumenta|abaixa|diminui|sobe|baixa|tira|no canal|na banda|no compressor|no gate|no de-?ess?er|"
   + "no equalizador|no eq\\b";
 
 export function normalizarFala(texto) {
@@ -234,28 +258,70 @@ function campoDoValor({ unidade, chave, escopo, banda, texto }) {
   }
 }
 
-/** Chaves de ligar, desligar e tipo de joelho ditas num trecho. */
-function chavesDoTrecho(texto) {
-  const ditos = [];
-  const ligar = (nome, ligado) => ditos.push(nome === "deesser"
-    ? { campo: "ativo", valor: ligado, processamentos: [nome] }
-    : { campo: "bypass", valor: !ligado, processamentos: [nome] });
+/** Casa as formas no texto e devolve o que sobra dele. */
+function colher(texto, padroes) {
   let resto = texto;
-  const colher = (padrao, ligado) => {
-    resto = resto.replace(new RegExp(padrao, "g"), (achado) => {
-      citados(achado).forEach((nome) => ligar(nome, ligado));
-      return " ";
-    });
-  };
-  colher(`\\btir\\w+ o bypass ${LISTA}`, true);
-  colher(`\\bbypass\\w* ${LISTA}`, false);
-  colher(`\\b(?:desliga\\w*|desligue|desativ\\w+) ${LISTA}`, false);
-  colher(`\\b(?:liga|ligue|ligar|ativa|ative|ativar) ${LISTA}`, true);
-  const joelho = /(\b(?:desliga|desativa|tira|sem) (?:o )?)?\bjoelho (suave|macio|duro)\b/.exec(texto);
-  if (joelho) {
-    ditos.push({ campo: "joelho-suave", valor: joelho[2] !== "duro" && !joelho[1], processamentos: ["compressor"] });
+  let achou = false;
+  for (const padrao of padroes) {
+    resto = resto.replace(new RegExp(padrao, "g"), () => { achou = true; return " "; });
   }
-  return ditos;
+  return { achou, resto };
+}
+
+const chaveDe = (nome, ligado) => (nome === "deesser"
+  ? { campo: "ativo", valor: ligado, processamentos: [nome] }
+  : { campo: "bypass", valor: !ligado, processamentos: [nome] });
+
+/** Em bypass o processamento fica desligado; no de-esser isso é `ativo` falso. */
+function chaveDeBypass(texto, escopo) {
+  const tirar = colher(texto, BYPASS_DESLIGADO);
+  const { achou, resto } = tirar.achou ? tirar : colher(texto, BYPASS_LIGADO);
+  if (!achou || /\bbypass/.test(resto) || VERBO_DE_CHAVE.test(resto) || PASSA_ALTAS.test(texto) || /\bbanda \d/.test(texto)) {
+    return { ditos: [], incerto: true };
+  }
+  let alvos = citados(texto);
+  if (!alvos.length) alvos = escopo.length === 1 ? escopo : [];
+  // Vários processamentos só valem como lista seguida ("do gate e do compressor").
+  else if (alvos.length > 1 && citados(new RegExp(LISTA).exec(texto)?.[0] ?? "").length !== alvos.length) alvos = [];
+  return alvos.length
+    ? { ditos: alvos.map((nome) => chaveDe(nome, tirar.achou)), incerto: false } : { ditos: [], incerto: true };
+}
+
+function chaveDeEstado(texto) {
+  if (SEM_CHAVE.test(texto)) return { ditos: [], incerto: true };
+  const ditos = [];
+  const colherLista = (verbos, ligado) => texto.replace(new RegExp(`\\b${verbos} ${LISTA}`, "g"), (achado) => {
+    citados(achado).forEach((nome) => ditos.push(chaveDe(nome, ligado)));
+    return achado;
+  });
+  colherLista("(?:desliga|desligar|desligue|desativa|desativar|desative)", false);
+  colherLista(LIGAR, true);
+  if (!ADJETIVO.test(texto)) return { ditos, incerto: false };
+  const estado = ESTADO.exec(texto);
+  if (!estado || ditos.length || citados(texto).length !== 1) return { ditos, incerto: true };
+  return { ditos: citados(estado[1]).map((nome) => chaveDe(nome, /^(ligad|ativad)/.test(estado[2]))), incerto: false };
+}
+
+/** `joelho-suave`: só as formas listadas têm sentido certo. */
+function chaveDoJoelho(texto) {
+  if (!/\bjoelho\b/.test(texto)) return { ditos: [], incerto: false };
+  const dito = (valor) => ({ ditos: [{ campo: "joelho-suave", valor, processamentos: ["compressor"] }], incerto: false });
+  const incerto = { ditos: [], incerto: true };
+  if (texto.split(/\bjoelho\b/).length > 2 || ADJETIVO.test(texto) || /\bbypass/.test(texto)) return incerto;
+  if (new RegExp(`\\b(?:${DESLIGAR}|sem) (?:o )?joelho (?:suave|macio)\\b`).test(texto)) return dito(false);
+  const afirmado = new RegExp(`(?:${INICIO}|\\b(?:${LIGAR}|${POR}|usa|use|usar|com) (?:(?:o|um) )?|, )joelho (suave|macio|duro)\\b`)
+    .exec(texto);
+  if (afirmado) return dito(afirmado[1] !== "duro");
+  // Depois de "e", só quando nada no trecho tira ou desliga.
+  const somado = /\be joelho (suave|macio|duro)\b/.exec(texto);
+  return somado && !new RegExp(`\\b(?:${DESLIGAR}|sem)\\b`).test(texto) ? dito(somado[1] !== "duro") : incerto;
+}
+
+/** Chaves de ligar, desligar e tipo de joelho ditas num trecho. */
+function chavesDoTrecho(texto, escopo) {
+  const chave = /\bbypass/.test(texto) ? chaveDeBypass(texto, escopo) : chaveDeEstado(texto);
+  const joelho = chaveDoJoelho(texto);
+  return { ditos: [...chave.ditos, ...joelho.ditos], incerto: chave.incerto || joelho.incerto };
 }
 
 /**
@@ -265,7 +331,7 @@ function chavesDoTrecho(texto) {
 export function analisarPedidoProcessamento(pedido) {
   const cortado = normalizarFala(pedido)
     .replace(/[;!?]|\.(?!\d)/g, " | ")
-    .replace(new RegExp(`(,|\\be depois\\b|\\bdepois\\b|\\be\\b)(?= +(?:${VERBOS}))`, "g"), " | ");
+    .replace(new RegExp(`(,|\\be depois\\b|\\bdepois\\b|\\be\\b)(?= +(?:${VERBOS})\\b)`, "g"), " | ");
   const palavras = converterNumeros(separar(cortado));
   const texto = palavras.join(" ");
   const lidos = new Set();
@@ -350,7 +416,9 @@ export function analisarPedidoProcessamento(pedido) {
       ditos.push({ ...achado, valor, trecho: trecho.texto });
     }
     if ((CORTE.test(trecho.texto) || REFORCO.test(trecho.texto)) && !sinalUsado) incerto = true;
-    ditos.push(...chavesDoTrecho(trecho.texto).map((dito) => ({ ...dito, trecho: trecho.texto })));
+    const chaves = chavesDoTrecho(trecho.texto, escopo);
+    incerto ||= chaves.incerto;
+    ditos.push(...chaves.ditos.map((dito) => ({ ...dito, trecho: trecho.texto })));
   }
 
   const unicos = new Map(ditos.map((dito) => [JSON.stringify([dito.campo, dito.valor, dito.processamentos]), dito]));

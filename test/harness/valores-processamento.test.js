@@ -38,6 +38,57 @@ test("vago, negado, relativo ou sem campo único é incerto", () => {
   }
 });
 
+const chaves = (frase) => {
+  const { ditos: achados, incerto } = analisarPedidoProcessamento(frase);
+  return { incerto, ditos: achados.map(({ campo, valor, processamentos }) => [campo, valor, processamentos[0]]) };
+};
+
+test("tirar, desligar ou negar o bypass nunca vira bypass ligado", () => {
+  for (const [frase, processamento] of [
+    ["desliga o bypass do gate no canal 3", "gate"], ["desativa o bypass do compressor do canal 3", "compressor"],
+    ["sem bypass no gate do canal 3", "gate"], ["tira o bypass do gate do canal 3", "gate"],
+    ["remove o bypass do equalizador", "eq"], ["sai do bypass no gate", "gate"],
+    ["tira o gate do canal 3 do bypass", "gate"], ["no gate do canal 3, tira o bypass", "gate"],
+    ["retirar o bypass do compressor", "compressor"],
+  ]) assert.deepEqual(chaves(frase), { incerto: false, ditos: [["bypass", false, processamento]] }, frase);
+  assert.deepEqual(chaves("desligar o bypass do de-esser"), { incerto: false, ditos: [["ativo", true, "deesser"]] });
+});
+
+test("pôr em bypass ou desligado desliga o processamento, e ligado o liga", () => {
+  for (const [frase, ditos] of [
+    ["coloca o gate do canal 3 em bypass", [["bypass", true, "gate"]]],
+    ["no canal 3 coloca o compressor em bypass", [["bypass", true, "compressor"]]],
+    ["gate do canal 3 desligado", [["bypass", true, "gate"]]],
+    ["bypass no compressor do violão", [["bypass", true, "compressor"]]],
+    ["liga o bypass do gate", [["bypass", true, "gate"]]],
+    ["ativa o bypass do gate e do compressor", [["bypass", true, "gate"], ["bypass", true, "compressor"]]],
+    ["deixa o gate do violão ligado", [["bypass", false, "gate"]]],
+    ["coloca o de-esser em bypass", [["ativo", false, "deesser"]]],
+    ["o de-esser da voz guia desligado", [["ativo", false, "deesser"]]],
+  ]) assert.deepEqual(chaves(frase), { incerto: false, ditos }, frase);
+});
+
+test("forma de chave ou de joelho não reconhecida é incerta", () => {
+  for (const frase of [
+    "cancela o bypass do gate", "o gate do canal 3 está desligado", "volta o gate do bypass", "bypass",
+    "não quero bypass no gate", "para de desligar o gate", "sem ligar o gate", "tira o bypass do passa-altas",
+    "desliga o passa-altas", "gate do canal 3 desligado com limiar -40 dB", "tira o joelho duro",
+    "cancela o joelho suave", "joelho suave desligado no compressor", "tira o limiar e o joelho suave",
+  ]) assert.equal(analisarPedidoProcessamento(frase).incerto, true, frase);
+});
+
+test("o joelho suave tirado é falso e o afirmado é verdadeiro", () => {
+  for (const [frase, valor] of [
+    ["joelho suave no compressor do violão", true], ["compressor do violão com razão 4 para 1 e joelho suave", true],
+    ["joelho duro no compressor", false], ["desligar o joelho suave do compressor", false],
+    ["tira o joelho suave do compressor", false], ["compressor sem joelho suave", false],
+  ]) {
+    const { incerto, ditos } = chaves(frase);
+    assert.deepEqual([incerto, ditos.filter(([campo]) => campo === "joelho-suave")],
+      [false, [["joelho-suave", valor, "compressor"]]], frase);
+  }
+});
+
 const CANAIS = [{ id: "c1", rotulo: "violão", numero: 3 }, { id: "c2", rotulo: "violão 2", numero: 4 }];
 const conferir = (frase, acoes) =>
   conferirPlanoProcessamento({ analise: analisarPedidoProcessamento(frase), acoes, canais: CANAIS });
