@@ -33,9 +33,11 @@ test("VOZ-CADASTROS C6: selecionar pelo nome vira o evento atual e passa a valer
   const c = await preparado(t);
   c.banco.calendario.encerrar({});
   descartarTrocasPreparo(c.banco);
-  // Sem evento, qualquer microfone seleciona: quem fala é o músico.
-  const { codigo, resultado } = await c.falar(SELECIONAR("culto de domingo"),
-    { frase: "agora é o culto de domingo", pessoa: "musico" });
+  // No evento padrão vale o perfil habitual: o músico não tem nenhum, o operador tem o de administrador.
+  const semPerfil = await c.falar(SELECIONAR("culto de domingo"), { frase: "agora é o culto de domingo", pessoa: "musico" });
+  assert.deepEqual([semPerfil.resultado.motivo, semPerfil.corpos.length], ["nada_concedido", 0]);
+  assert.equal((await c.atual()).origem, "padrao");
+  const { codigo, resultado } = await c.falar(SELECIONAR("culto de domingo"), { frase: "agora é o culto de domingo" });
 
   assert.equal(codigo, 0, JSON.stringify(resultado));
   assert.deepEqual(acoes(resultado), [["evento_selecionar", "concluido", undefined, { id: "culto-domingo" }]]);
@@ -47,7 +49,7 @@ test("VOZ-CADASTROS C6: selecionar pelo nome vira o evento atual e passa a valer
   assert.equal((await c.atual()).evento.id, "culto-domingo");
 });
 
-test("VOZ-CADASTROS C6: seleção ambígua, sem pedido explícito, negada, sem ACL ou sem operador não grava", async (t) => {
+test("VOZ-CADASTROS C6: seleção ambígua, sem pedido explícito, negada ou sem ACL não grava", async (t) => {
   const c = await preparado(t);
   const antes = await c.conteudo();
   for (const [roteiro, opcoes, esperado] of [
@@ -55,13 +57,17 @@ test("VOZ-CADASTROS C6: seleção ambígua, sem pedido explícito, negada, sem A
     [SELECIONAR("culto de domingo"), { frase: "o culto de domingo foi bom" }, ["duvida", "pedido_sem_verbo_explicito"]],
     [[], { frase: "não seleciona o culto de domingo" }, ["duvida", "negacao_na_frase"]],
     [SELECIONAR("culto de domingo"), { frase: "seleciona o culto de domingo às 9" }, ["duvida", "numero_nao_usado"]],
-    [SELECIONAR("Ensaio geral"), { frase: "seleciona o Ensaio geral" }, ["recusado", "evento_sem_operador"]],
     [[], { frase: "seleciona o culto de domingo", pessoa: "musico" }, ["recusado", "nada_concedido"]],
   ]) {
     const { codigo, resultado } = await c.falar(roteiro, opcoes);
     assert.deepEqual([codigo, resultado.estado, resultado.motivo], [1, ...esperado], opcoes.frase);
   }
   assert.deepEqual(await c.conteudo(), antes);
+
+  // Quem seleciona é decidido só pela ACL: não ter operador na escala não impede.
+  const { resultado } = await c.falar(SELECIONAR("Ensaio geral"), { frase: "seleciona o Ensaio geral" });
+  assert.equal(resultado.estado, "concluido", JSON.stringify(resultado));
+  assert.equal((await c.atual()).evento.id, "ensaio");
 });
 
 test("VOZ-CADASTROS C6: encerrar o evento atual volta ao padrão, com o ID exato", async (t) => {
@@ -84,8 +90,12 @@ test("VOZ-CADASTROS C6: encerrar o evento atual volta ao padrão, com o ID exato
   assert.deepEqual(acoes(resultado), [["evento_encerrar", "concluido", undefined, { evento: "ev-voz" }]]);
   assert.equal((await c.atual()).origem, "padrao");
 
-  const semEvento = await c.falar(ENCERRAR(), { frase: "encerra o evento atual" });
-  assert.deepEqual([semEvento.resultado.estado, semEvento.resultado.motivo], ["recusado", "sem_evento_atual"]);
+  // No evento padrão, encerrar esvazia o próprio padrão, e só para quem tem perfil habitual.
+  const musico = await c.falar([], { frase: "encerra o evento atual", pessoa: "musico" });
+  assert.deepEqual([musico.resultado.motivo, musico.corpos.length], ["nada_concedido", 0]);
+  const noPadrao = await c.falar(ENCERRAR(), { frase: "encerra o evento atual" });
+  assert.deepEqual(acoes(noPadrao.resultado),
+    [["evento_encerrar", "concluido", undefined, { evento: "evento-padrao" }]]);
 });
 
 test("VOZ-CADASTROS C6: escala existente grava e retira pessoa e uso no evento dito ou atual", async (t) => {
@@ -148,14 +158,15 @@ test("VOZ-CADASTROS C6: escala recusa sem escrita e só retira o canal indicado"
   };
   await recusar([], "tira o Violão do culto de domingo", "nada_concedido", "musico");
   await recusar(tirar({ id: "culto de domingo", pessoa: "Operador" }), "tira o Operador do culto de domingo",
-    "privilegio_protegido");
+    "acesso_negado");
   await recusar(tirar({ pessoa: "Felipe" }), "tira Felipe da escala", "participante_nao_encontrado");
   await recusar(tirar({ pessoa: "Felipe" }), "tira Felipe do culto de domingo", "duvida");
   await recusar(uso(), "tira o Violão do culto de domingo", "uso_ambiguo");
   await recusar(uso("9"), "tira o Violão do canal 9 do culto de domingo", "uso_nao_encontrado");
   c.banco.calendario.encerrar({});
   descartarTrocasPreparo(c.banco);
-  await recusar(tirar({ pessoa: "Felipe" }), "tira Felipe da escala", "sem_evento_atual");
+  // Sem evento, a escala é a do evento padrão, em que o Felipe não está.
+  await recusar(tirar({ pessoa: "Felipe" }), "tira Felipe da escala", "participante_nao_encontrado");
   const { resultado } = await c.falar(uso("8"), { frase: "tira o Violão do canal 8 do culto de domingo" });
   assert.deepEqual(acoes(resultado), [["evento_remover_equipamento", "concluido", undefined,
     { id, equipamento: "violao", canal: 8 }]]);
@@ -224,12 +235,15 @@ async function cantata(t) {
 
 test("VOZ-CADASTROS C6: a cantata grava evento, equipamentos, vínculo, escala e usos, sem selecionar", async (t) => {
   const c = await cantata(t);
+  const concessoes = async () => (await c.conteudo()).cadastros.acl;
+  const acl = await concessoes();
   const { codigo, resultado, corpos } = await c.falarCantata(PLANO_CANTATA);
   assert.equal(corpos.length, 23);
   const opcoes = corpos.flatMap(({ questions }) => Object.values(questions))
     .map(({ criteria }) => Object.keys(criteria).length);
-  assert.equal(opcoes[0], 24);
-  assert.equal(opcoes.reduce((soma, total) => soma + total, 0), 3587);
+  // Inclui definir e remover o vínculo de retorno.
+  assert.equal(opcoes[0], 26);
+  assert.equal(opcoes.reduce((soma, total) => soma + total, 0), 3611);
 
   assert.equal(codigo, 0, JSON.stringify(resultado));
   assert.deepEqual(resultado.acoes.map(({ operacao }) => operacao), ORDEM);
@@ -246,25 +260,21 @@ test("VOZ-CADASTROS C6: a cantata grava evento, equipamentos, vínculo, escala e
   assert.deepEqual([equipamento.cor, equipamento.conexao], ["azul", "sem_fio"]);
   const vinculos = await consultar(c.documento, ["instalacao", "vinculo", "consultar", "--mesa", "mesa-topologia"]);
   assert.deepEqual(vinculos.vinculos.map(({ equipamento: id, entradaFisica }) => [id, entradaFisica]), [["microfone-preto", 4]]);
-  // Os perfis dos papéis nascem no evento novo, com os alvos de mesa da configuração.
-  const { regras } = c.banco.acesso.listarComRevisao({ papeis: ["dirigente"], contexto: "cantata-de-natal" });
-  assert.ok(regras.some(({ permissao }) => permissao === "nivel_envio_mesa"));
-  assert.ok(regras.some(({ permissao }) => permissao === "gestao_evento_encerrar"));
+  // Criar o evento não grava concessões: os perfis são cadastrados uma vez e valem em todos.
+  assert.deepEqual(await concessoes(), acl);
   assert.equal((await c.atual()).evento.id, "ev-voz");
 });
 
-test("VOZ-CADASTROS C6: pedir para ativar o evento sem operador grava o resto e explica a recusa", async (t) => {
+test("VOZ-CADASTROS C6: pedir para ativar o evento criado grava tudo e o torna atual, sem operador na escala", async (t) => {
   const c = await cantata(t);
   const { codigo, resultado } = await c.falarCantata(
     [...PLANO_CANTATA, "evento_selecionar", { id: { chave: "a1" } }], `${CANTATA}, já ativa o evento`);
 
-  assert.equal(codigo, 1);
-  assert.deepEqual([resultado.estado, resultado.motivo], ["recusado", "evento_sem_operador"]);
-  assert.match(resultado.explicacao, /operador de mesa/);
+  assert.equal(codigo, 0, JSON.stringify(resultado));
   assert.deepEqual(resultado.acoes.map(({ resultado: desfecho }) => desfecho),
-    [...ORDEM.map(() => "concluido"), "recusado"]);
+    [...ORDEM, "evento_selecionar"].map(() => "concluido"));
   assert.ok((await c.eventos()).includes("cantata-de-natal"));
-  assert.equal((await c.atual()).evento.id, "ev-voz");
+  assert.equal((await c.atual()).evento.id, "cantata-de-natal");
 });
 
 test("VOZ-CADASTROS C6: falha numa ação do meio mantém o gravado e não tenta o resto", async (t) => {
@@ -312,10 +322,11 @@ test("VOZ-CADASTROS C6: operador de mesa, número sem uso, homônimo, evento exi
   }
   assert.deepEqual(await c.conteudo(), antes);
 
-  // Atribuir o operador de mesa é recusado na ação; o evento criado antes dela permanece.
+  // Sem a permissão própria, a voz não dá o perfil de administrador; o evento criado antes permanece.
   const { resultado } = await c.falar([...EVENTO, ...participante("Felipe", "Administrador"), "fim"],
     { frase: "cria a cantata de natal com o Felipe de Administrador" });
-  assert.deepEqual([resultado.estado, resultado.motivo], ["recusado", "privilegio_protegido"]);
+  assert.deepEqual([resultado.estado, resultado.motivo, resultado.permissao],
+    ["recusado", "acesso_negado", "atribuir_perfil_administrador"]);
   const { evento } = await consultar(c.documento, ["evento", "consultar", "--id", "cantata-de-natal"]);
   assert.deepEqual(evento.participantes, []);
 });

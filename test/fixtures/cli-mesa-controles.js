@@ -76,6 +76,22 @@ export async function preparar(t, {
   return { dir, arquivo, banco, simulador, porta, processamentos, composicao, cli, mesa, escritas };
 }
 
+/**
+ * Pessoa da escala só com as concessões informadas, para as recusas de quem não alcança tudo: o administrador
+ * do preparo tem `todas`. Devolve o operador a passar ao comando.
+ */
+export function operadorRestrito(c, concessoes, id = 'restrito') {
+  if (!c.banco.pessoas.consultarPapel(id)) {
+    c.banco.pessoas.cadastrarPapel({ id, codigo: id, nome: id });
+    c.banco.pessoas.cadastrarPessoa({ id, nome: id });
+    c.banco.eventos.adicionarParticipante('ev-1', { id: `p-${id}`, pessoa: id, papeis: [id] });
+  }
+  for (const [permissao, escopo] of concessoes) {
+    c.banco.acesso.conceder({ papel: id, permissao, contexto: 'ev-1', escopo });
+  }
+  return id;
+}
+
 export const APLICADO = { codigo: 0, resultado: { estado: 'aplicado_simulado' }, stderr: '' };
 export const SEM_ALTERACAO = { codigo: 0, resultado: { estado: 'sem_alteracao' }, stderr: '' };
 export const recusa = (resultado) => ({ codigo: 1, resultado, stderr: '' });

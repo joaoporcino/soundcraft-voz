@@ -20,7 +20,7 @@ const ALVO = { mesa: 'mesa-1', canal: 'canal-1' };
 const PAR = { 'i.0.stereoIndex': 0, 'i.1.stereoIndex': 1 };
 
 async function preparar(t, {
-  sobrescritas = {}, atrasoMs, prazoConfirmacaoMs = 2000, canais = ['canal-1', 'canal-2'], endereco,
+  sobrescritas = {}, atrasoMs, prazoConfirmacaoMs = 2000, endereco,
 } = {}) {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'soundcraft-processamentos-'));
   const arquivo = path.join(dir, 'instalacao.json');

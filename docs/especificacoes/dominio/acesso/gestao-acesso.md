@@ -101,7 +101,7 @@ A regra é configuração da ACL, e no [evento padrão](#evento-padrão-sem-even
 - A proteção do terminal passa a ser o acesso ao computador. Quem consegue abrir o terminal administra a instalação.
 - A voz e o harness não recebem essa identidade. Quem fala continua limitado pela ACL da própria pessoa no evento.
 - Ser administrador não dispensa as autorizações explícitas, as travas de passo e de teto, a conferência do estado inicial nem a restrição a loopback dos comandos que alcançam uma mesa.
-- A definição do papel `administrador` e as concessões dele continuam reservadas: o cadastro de papel e a ACL recusam com `privilegio_protegido`. Somente o terminal local [dá e retira o perfil de uma pessoa](#perfil-administrador-de-pessoas).
+- Dar ou retirar o perfil `administrador` de uma pessoa segue o [perfil de administrador e última proteção](#perfil-de-administrador-e-última-proteção). O papel não é excluído enquanto alguma participação o tiver (`ultimo_administrador`).
 - Alvo, revisão, trava do documento e conflito continuam validados.
 
 ## Perfil Administrador de pessoas
@@ -218,7 +218,7 @@ Essa revisão só detecta mutações feitas pela mesma base e pelo adapter, desd
 
 ### Concessão em lote
 
-`concederLote(regras)` é oferecida pelos dois repositórios (JSON e SQLite) a código interno já autorizado, como a semeadura dos perfis iniciais. Recebe uma lista de regras, valida cada uma pelas mesmas regras de `conceder` antes de gravar e aplica todas numa só transação: uma regra inválida ou uma falha de gravação não deixa nenhuma. Devolve quantas concessões novas gravou; regra repetida no lote ou já presente não conta. A revisão da ACL avança uma única vez quando ao menos uma regra é nova, e não muda quando nenhuma é.
+`concederLote(regras)` é oferecida pelos dois repositórios (JSON e SQLite) a código interno já autorizado, como a gravação das regras iniciais. Recebe uma lista de regras, valida cada uma pelas mesmas regras de `conceder` antes de gravar e aplica todas numa só transação: uma regra inválida ou uma falha de gravação não deixa nenhuma. Devolve quantas concessões novas gravou; regra repetida no lote ou já presente não conta. A revisão da ACL avança uma única vez quando ao menos uma regra é nova, e não muda quando nenhuma é.
 
 ## Projeção pura de campos autorizados
 

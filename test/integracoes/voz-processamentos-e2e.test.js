@@ -106,10 +106,11 @@ async function preparar(t, {
 const semValores = ({ estado, motivo }) => ({ estado, ...(motivo && { motivo }) });
 
 test("sem evento definido o pedido de processamento é recusado sem ler nem escrever a mesa", async (t) => {
+  // O SQLite experimental não grava o evento padrão: sem evento o acesso não pode ser lido e nada segue.
   const c = await preparar(t, { semEvento: true });
   for (const frase of [FRASE_GATE, FRASE_COMPRESSOR, FRASE_EQ, "liga o de-esser da voz guia em 6 quilohertz"]) {
     const { resultado, corpos } = await c.dizer(frase, []);
-    assert.deepEqual(semValores(resultado), { estado: "recusado", motivo: "nada_concedido" }, frase);
+    assert.deepEqual(semValores(resultado), { estado: "recusado", motivo: "indisponivel" }, frase);
     assert.deepEqual([corpos, c.chamadas, await c.escritas()], [[], [], []], frase);
   }
 });

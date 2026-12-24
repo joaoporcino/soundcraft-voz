@@ -340,13 +340,13 @@ test('a ficha da etapa mostra quem pode o quê e a configuração só quando a c
   resposta = { ...etapa,
     perfis: [{ papel: link('cantor', 'Cantor'), perfil: link('cantor-som', 'Cantor na passagem') }],
     pessoas: [{ pessoa: link('ana', 'Ana'), papeis: [link('cantor', 'Cantor')], perfis: [link('cantor-som', 'Cantor na passagem')],
-      alcance: [{ saida: 'aux-3', permissoes: ['nivel_envio_mesa'], canais: 24 }] },
+      alcance: [{ onde: 'proprio_retorno', permissoes: ['nivel_envio_mesa'], alvos: [{ saida: 'aux-3' }] }] },
     { pessoa: link('bia', 'Bia'), papeis: [], perfis: [], alcance: [] }],
     configuracoes: [{ posicao: 1, mesa: link('ui24r', 'Mesa da sala'), tipo: 'snapshot', show: 'Domingo',
       nome: 'Louvor' }] };
   await c.ir(/QUEM PODE O QUÊ NESTA ETAPA \(2\)[\s\S]*CONFIGURAÇÃO DA MESA \(1\)/, 'r');
   assert.match(c.tela(), /Papel\s+Vale como[\s\S]*Cantor\s+Cantor na passagem/);
-  assert.match(c.tela(), /Ana\s+Cantor\s+vale Cantor na passagem \(do papel\)\s+aux-3: nivel_envio_mesa: 24 canais/);
+  assert.match(c.tela(), /Ana\s+Cantor\s+vale Cantor na passagem \(do papel\)\s+aux-3: nivel_envio_mesa/);
   assert.match(c.tela(), /Bia\s+sem papel\s+vale nenhum perfil \(da participação\)\s+sem alcance/);
   assert.match(c.tela(), /Posição\s+Tipo\s+Show\s+Nome\s+Mesa[\s\S]*1\s+snapshot\s+Domingo\s+Louvor\s+Mesa da sala/);
 });

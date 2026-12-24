@@ -50,6 +50,8 @@ Nenhum.
 ## Critérios de aceite
 
 - `ACL-SO-REGRAS`: cada acesso muda somente pela regra gravada; retirar a regra nega, e nenhum papel tem acesso sem regra.
+- `ACL-RETRATO-UNICO`: a projeção lê o cadastro um número fixo de vezes, que não cresce com operações, canais ou regras; cada efeito lê um retrato novo, e a retirada no meio do pedido vale no efeito seguinte.
+- `ACL-VOZ-MESA`: o alcance próprio de um vínculo não vale para o pedido identificado por outra mesa.
 - `ACL-ALCANCE-PROPRIO`: duas pessoas com o mesmo perfil ajustam cada uma só o próprio retorno; trocar o fone muda o alcance no pedido seguinte; sem vínculo, nega e diz o que falta.
 - `ETAPA-PERFIL-VOZ`: o perfil indicado na etapa, para o papel ou para a pessoa, amplia ou restringe o alcance; voltar de etapa o devolve; a troca no meio do pedido nega e a falha de leitura recusa.
 - `EVENTO-PADRAO-PERFIS`: sem evento definido, comanda quem tem perfil habitual ou está na escala do evento padrão; quem não tem perfil e a via sem vínculo são negados sem escrita.

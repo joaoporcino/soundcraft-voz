@@ -60,9 +60,9 @@ test("o terminal administra sem pessoa na escala e sem evento recusa por falta d
   assert.deepEqual((await cli(banco, TERMINAL, ...concessao("conceder", 1))).resultado, { estado: "inalterada", revisao: 1 });
   assert.equal((await cli(banco, TERMINAL, ...concessao("conceder", 0))).resultado.motivo, "conflito_revisao");
   assert.deepEqual((await cli(banco, TERMINAL, ...concessao("revogar", 1))).resultado, { estado: "alterada", revisao: 2 });
-  // A definição do papel segue reservada; o terminal dá o perfil a uma pessoa.
+  // O terminal tem a permissão do perfil de administrador: cadastra o papel e o dá a uma pessoa.
   assert.equal((await cli(banco, TERMINAL, "papel", "cadastrar", "--id", "administrador", "--codigo", "adm", "--nome",
-    "Administrador")).resultado.motivo, "privilegio_protegido");
+    "Administrador")).resultado.estado, "papel_cadastrado");
   assert.equal((await cli(banco, TERMINAL, "evento", "adicionar-participante", "--id", "ev", "--pessoa", "bia",
     "--papel", "administrador")).resultado.estado, "participante_adicionado");
 });

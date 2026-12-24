@@ -9,6 +9,6 @@ export const ATRIBUIR_PERFIL_ADMINISTRADOR = 'atribuir_perfil_administrador';
 
 export function exigirPermissaoDoPerfil(papel, podeAtribuirAdministrador) {
   if (papel === ID_PAPEL_ADMINISTRADOR && podeAtribuirAdministrador?.() !== true) {
-    throw new RangeError('negado', { cause: ATRIBUIR_PERFIL_ADMINISTRADOR });
+    throw new RangeError('acesso_negado', { cause: ATRIBUIR_PERFIL_ADMINISTRADOR });
   }
 }

@@ -4,11 +4,15 @@ import { ID_EVENTO_PADRAO } from '../../dominio/eventos/evento-padrao.js';
 import { tokenRevisaoEvento } from '../../dominio/eventos/revisao-evento.js';
 import { papeisDaPessoa } from './acesso-local-persistido.js';
 
-function revisoesDoCadastro(banco, evento, etapa, retrato) {
+/**
+ * A etapa não entra: trocar de etapa no meio do pedido não invalida o que foi interpretado, e o efeito é
+ * avaliado com os perfis da etapa nova. Mudar os perfis de uma etapa avança a revisão do evento.
+ */
+function revisoesDoCadastro(banco, evento, retrato) {
   const fonte = tokenRevisaoEvento(banco.eventos.consultarEventoComRevisao(evento)?.revisao);
-  if (!retrato) return [fonte, etapa.id];
+  if (!retrato) return [fonte];
   const { pessoas, pessoasInativas, papeis, equipamentosInativos } = retrato.cadastros;
-  return [fonte, etapa.id, retrato.revisaoVinculos, pessoas, pessoasInativas, papeis, equipamentosInativos,
+  return [fonte, retrato.revisaoVinculos, pessoas, pessoasInativas, papeis, equipamentosInativos,
     retrato.fontesNoMixer, banco.entradasComputador.consultar().revisao];
 }
 
@@ -30,7 +34,7 @@ export function criarComposicaoOperacoesMesa({ banco, mesa, operador, terminal, 
     alvosDaPessoa: (evento, pessoa) => banco.relacoesCadastro ? alvosDaPessoa(banco, { evento, pessoa })
       : { canais: [], saidas: [] },
     nomeDoPerfil: (id) => banco.pessoas.consultarPapel(id)?.nome ?? id,
-    revisoes: (evento, etapa, retrato) => revisoesDoCadastro(banco, evento, etapa, retrato),
+    revisoes: (evento, etapa, retrato) => revisoesDoCadastro(banco, evento, retrato),
   });
   return Object.freeze({ operador, mesa, fabricaAcesso, historico });
 }

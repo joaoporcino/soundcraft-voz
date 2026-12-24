@@ -4,7 +4,7 @@ import { AJUSTES_PROCESSAMENTO } from '../../dominio/mesa/processamento-canal.js
 import { projetarContextoPelaAcl } from '../../harness/projetar-contexto-acl.js';
 import { projetarOperacoesHarness } from '../../harness/projetar-catalogo.js';
 import { criarCatalogoOperacoesMesa } from './catalogo-operacoes-mesa.js';
-import { contextoPermiteSeguir, revisoesDoContexto } from '../casos-de-uso/acesso/index.js';
+import { contextoPermiteSeguir } from '../casos-de-uso/acesso/index.js';
 import {
   concessoesDaOperacaoGenerica, DESFAZER_AJUSTE, OPERACOES_GENERICAS, SAIDA_CANAL,
 } from './executor-operacoes-mesa.js';

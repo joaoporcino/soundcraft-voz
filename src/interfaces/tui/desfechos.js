@@ -69,7 +69,6 @@ const RECUSAS_ETAPA = {
   perfil_nao_encontrado: "não há perfil indicado nesta etapa para este papel ou pessoa.",
   pessoa_nao_encontrada: "pessoa não encontrada. Volte e consulte de novo.",
   pessoa_fora_da_escala: "a pessoa não está na escala deste evento. Adicione-a antes de dar um perfil.",
-  negado: "falta permissão para esta alteração.",
   mesa_nao_encontrada_ou_inativa: "mesa não encontrada ou inativa. Escolha uma mesa ativa.",
   posicao_ocupada: "já há uma configuração nesta posição. Desvincule-a antes ou escolha outra posição.",
   configuracao_nao_encontrada: "não há configuração nesta posição. Recarregue a etapa.",
@@ -153,6 +152,9 @@ export function classificar(resposta, { mutacao = false } = {}) {
   }
   if (estado === "recusado" && Object.hasOwn(RECUSAS_CALENDARIO, motivo)) {
     return { tipo: "recusado", mensagem: `Recusado: ${RECUSAS_CALENDARIO[motivo]}` };
+  }
+  if (estado === "recusado" && resposta.permissao === "atribuir_perfil_administrador") {
+    return { tipo: "recusado", mensagem: "Recusado: falta a permissão para dar ou retirar o perfil de administrador." };
   }
   if (estado === "recusado" && Object.hasOwn(RECUSAS_ETAPA, motivo)) {
     return { tipo: "recusado", mensagem: `Recusado: ${RECUSAS_ETAPA[motivo]}` };

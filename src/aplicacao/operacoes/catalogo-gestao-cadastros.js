@@ -19,8 +19,7 @@ import { exigirPermissaoDoPerfil, ID_PAPEL_ADMINISTRADOR } from '../../dominio/a
 import { TIPOS_CONFIGURACAO } from '../../dominio/eventos/etapa.js';
 import { detalhesDaEtapa } from './etapa-pessoas.js';
 import {
-  CONTEXTO_EVENTO_PADRAO, darPerfilAdministrador, ehTerminalLocal,
-  prepararPerfilAdministrador, retirarPerfilAdministrador,
+  CONTEXTO_EVENTO_PADRAO, darPerfil, ehTerminalLocal, prepararPerfilAdministrador, retirarPerfil,
 } from '../casos-de-uso/acesso/index.js';
 
 function parametro(nome, tipo, descricao, extras = {}) {
@@ -32,7 +31,7 @@ const ID = (descricao) => parametro('id', 'texto', descricao);
 const NOME = (descricao) => parametro('nome', 'texto', descricao);
 /** Sem `--id`, o ID sai do nome. */
 const ID_DERIVAVEL = (descricao) => opcional(ID(descricao + ' Sem ele, sai do nome.'));
-const eventoDoPerfil = opcional(parametro('evento', 'texto', 'Evento; somente para o perfil administrador.'));
+const eventoDoPerfil = opcional(parametro('evento', 'texto', 'Evento cuja participação recebe ou perde o papel; sem ele, o perfil habitual.'));
 /** Canais que a voz pode informar num uso de equipamento; a CLI aceita qualquer inteiro positivo. */
 const CANAIS_DE_USO = Array.from({ length: 24 }, (_, indice) => indice + 1);
 const canalUso = opcional(parametro('canal', 'inteiro', 'Canal informado para este uso.', { minimo: 1 }));
@@ -47,12 +46,6 @@ const ATRIBUTOS_EQUIPAMENTO = [
 function atributosInformados(valores) {
   return Object.fromEntries(ATRIBUTOS_DESCRITIVOS.filter((campo) => valores[campo] !== undefined)
     .map((campo) => [campo, valores[campo]]));
-}
-
-function alterarPapelDaPessoa(v, portas, { reservado, comum }) {
-  if (v.papel === ID_PAPEL_ADMINISTRADOR) return reservado({ pessoa: v.id, evento: v.evento }, portas);
-  if (v.evento !== undefined) throw new RangeError('evento_somente_para_administrador');
-  return { pessoa: comum(v.id, v.papel) };
 }
 
 function idParticipante(banco, { id, pessoa }, terminal) {
@@ -81,7 +74,7 @@ function salvarConexao(banco, valores) {
 
 function recusa(erro) {
   return { estado: 'recusado', motivo: erro instanceof Error ? erro.message : 'falha',
-    ...(erro.message === 'negado' && { permissao: erro.cause }) };
+    ...(erro.message === 'acesso_negado' && { permissao: erro.cause }) };
 }
 
 /**
@@ -237,9 +230,8 @@ export function criarCatalogoGestaoCadastros() {
       'pessoa_reativada', (b, v) => b.pessoas.reativarPessoa(v.id))),
     naVoz(naTui(operacao('pessoa_remover_papel', ['pessoa', 'remover-papel'], 'Remove um papel das opções da pessoa.',
       [ID('Identificador da pessoa.'), parametro('papel', 'texto', 'Identificador do papel associado.'), eventoDoPerfil],
-      'papel_removido', (b, v, { podeAtribuirAdministrador }) => alterarPapelDaPessoa(v, { ...b, podeAtribuirAdministrador }, {
-        reservado: retirarPerfilAdministrador, comum: (id, papel) => b.pessoas.removerOpcaoPapel(id, papel),
-      }))), {
+      'papel_removido', (b, v, { podeAtribuirAdministrador }) => retirarPerfil(
+        { pessoa: v.id, papel: v.papel, evento: v.evento }, { ...b, podeAtribuirAdministrador }))), {
       origens: { id: 'referencia', papel: 'referencia', evento: 'local' },
       referencias: { id: 'modelo.pessoa', papel: 'modelo.papel' },
     }),
@@ -251,9 +243,8 @@ export function criarCatalogoGestaoCadastros() {
     }),
     naVoz(naTui(operacao('pessoa_associar_papel', ['pessoa', 'associar-papel'], 'Acrescenta um papel às opções da pessoa.',
       [ID('Identificador da pessoa.'), parametro('papel', 'texto', 'Identificador do papel cadastrado.'), eventoDoPerfil],
-      'papel_associado', (b, v, { podeAtribuirAdministrador }) => alterarPapelDaPessoa(v, { ...b, podeAtribuirAdministrador }, {
-        reservado: darPerfilAdministrador, comum: (id, papel) => b.pessoas.associarOpcaoPapel(id, papel),
-      }))), {
+      'papel_associado', (b, v, { podeAtribuirAdministrador }) => darPerfil(
+        { pessoa: v.id, papel: v.papel, evento: v.evento }, { ...b, podeAtribuirAdministrador }))), {
       origens: { id: 'referencia', papel: 'referencia', evento: 'local' },
       referencias: { id: 'modelo.pessoa', papel: 'modelo.papel' },
     }),

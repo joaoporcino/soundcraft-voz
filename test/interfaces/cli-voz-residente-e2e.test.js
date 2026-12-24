@@ -169,7 +169,7 @@ test("PALAVRA-SIMULACAO: os filtros e os controles do laço também valem, e o p
   assert.deepEqual([corpos, musico.simulador.comandos], [[], []]);
 });
 
-test("PALAVRA-SIMULACAO: sem evento definido o residente recusa ganho, grupo de mute e filtro antes do Jev", async (t) => {
+test("PALAVRA-SIMULACAO: sem evento definido e sem perfil habitual o residente recusa ganho, grupo de mute e filtro antes do Jev", async (t) => {
   for (const frase of [
     "coloca o ganho do canal 4 em 20 dB", "liga o grupo de mute 2", "desliga o compressor do violão",
   ]) {
@@ -177,9 +177,18 @@ test("PALAVRA-SIMULACAO: sem evento definido o residente recusa ganho, grupo de 
     c.banco.calendario.encerrar({});
     descartarTrocasPreparo(c.banco);
     const { corpos, linhas } = await c.rodar({ frases: { ...FRASES, 1000: `Mesa de som, ${frase}` }, roteiro: [] });
-    assert.deepEqual([linhas[1].estado, linhas[1].motivo], ["recusado", "evento_nao_definido"], frase);
+    assert.deepEqual([linhas[1].estado, linhas[1].motivo], ["recusado", "nada_concedido"], frase);
     assert.deepEqual([corpos, c.simulador.comandos], [[], []], frase);
   }
+});
+
+test("ACL-VOZ: o residente esvazia o evento padrão ao iniciar o serviço", async (t) => {
+  const c = await preparar(t);
+  c.banco.eventos.adicionarParticipante("evento-padrao", { id: "evento-padrao-bia", pessoa: "bia", papeis: ["musico"] });
+  assert.equal(c.banco.eventos.consultarEvento("evento-padrao").participantes.length, 1);
+  const { codigo, saida } = await c.rodar();
+  assert.equal(codigo, 0, saida.stdout + saida.stderr);
+  assert.deepEqual(c.banco.eventos.consultarEvento("evento-padrao").participantes, []);
 });
 
 test("PALAVRA-SIMULACAO: mesa fora do loopback, áudio inválido e falta de autorização não produzem efeito", async (t) => {

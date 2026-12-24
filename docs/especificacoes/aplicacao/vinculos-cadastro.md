@@ -89,13 +89,13 @@ Uma relação nova na tabela aparece em `secoes` das duas fichas sem código por
 | `pessoa_vincular_equipes` | `pessoa vincular-equipes` | pessoa e equipes |
 
 - Parâmetros: `id` (o registro de partida), `adicionar` e `remover` (listas de IDs do outro lado, ao menos uma). O mesmo ID nas duas é `alteracao_invalida`.
-- **Tudo ou nada, uma gravação.** Um ID inexistente, inativo ou protegido recusa o lote, com o `id` na recusa, sem alterar o arquivo. Vincular exige os dois registros ativos, conferidos antes de olhar se o vínculo já existe: repetir o vínculo de um inativo também é recusado. Desvincular exige só que existam.
+- **Tudo ou nada, uma gravação.** Um ID inexistente, inativo ou sem permissão recusa o lote, com o `id` na recusa, sem alterar o arquivo. Vincular exige os dois registros ativos, conferidos antes de olhar se o vínculo já existe: repetir o vínculo de um inativo também é recusado. Desvincular exige só que existam.
 - Repetir não duplica: o que já está como pedido é ignorado; sem mudança, `inalterado`, sem gravar.
 - Resposta: `{estado: "vinculado"|"inalterado", adicionados, removidos}` mais o registro de partida na chave do seu tipo (`pessoa`, `equipamento`, `evento`, `papel` ou `equipe`); `evento_definir_papeis` devolve `evento`.
 - Recusa: `{estado: "recusado", motivo, id}`; `alteracao_invalida` vem sem `id`.
-- O papel `administrador` não entra em lote (`privilegio_protegido`). O último administrador do evento e a saída dos usos do participante removido seguem as regras atuais.
-- `evento_vincular_pessoas` e `pessoa_vincular_eventos` aceitam `papel-habitual`: quem tem exatamente um papel habitual, diferente de `administrador`, entra com ele; os demais entram sem papel. A resposta traz `papeis[{id,papeis}]` dos adicionados.
-- `evento_definir_papeis` substitui os papéis do participante; sem `papeis`, ficam só os protegidos. O `administrador` já atribuído é preservado e não pode ser dado por aqui.
+- Dar ou retirar o papel `administrador` em lote exige a permissão `atribuir_perfil_administrador` (`acesso_negado`). O último administrador do evento e a saída dos usos do participante removido seguem as regras atuais.
+- `evento_vincular_pessoas` e `pessoa_vincular_eventos` aceitam `papel-habitual`: quem tem exatamente um papel habitual entra com ele (o de `administrador` exige a permissão própria); os demais entram sem papel. A resposta traz `papeis[{id,papeis}]` dos adicionados.
+- `evento_definir_papeis` substitui os papéis do participante; sem `papeis`, ficam nenhum. Dar ou retirar o `administrador` por aqui exige a permissão própria. No seletor da TUI, o administrador já atribuído aparece protegido e segue marcado na lista enviada.
 - As operações unitárias continuam com os mesmos IDs, estados e mensagens, sobre as mesmas portas. `pessoa_associar_equipamento` e `pessoa_associar_papel` passam a recusar pessoa inativa, como os lotes.
 - Fora da voz e do adapter SQLite.
 

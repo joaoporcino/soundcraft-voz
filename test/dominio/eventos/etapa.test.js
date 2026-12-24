@@ -61,7 +61,7 @@ test("dar ou retirar o perfil de administrador por etapa exige a permissão pró
     ["remover_perfil", doAdministrador, { pessoa: "ana" }, { pessoaAdministradora: true }],
   ]) {
     for (const podeAtribuirAdministrador of [undefined, () => false]) {
-      assert.deepEqual(acao(nome, etapa, dados, { ...extra, podeAtribuirAdministrador }), { motivo: "acesso_negado" });
+      assert.deepEqual(acao(nome, etapa, dados, { ...extra, podeAtribuirAdministrador }), { motivo: "acesso_negado", permissao: "atribuir_perfil_administrador" });
     }
     assert.equal(acao(nome, etapa, dados, { ...extra, podeAtribuirAdministrador: () => true }).alterada, true);
   }

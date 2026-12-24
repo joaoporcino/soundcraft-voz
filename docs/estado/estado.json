@@ -2188,7 +2188,8 @@
         "test/interfaces/tui.test.js",
         "test/integracoes/persistencia-eventos-sqlite.test.js",
         "test/integracoes/voz-etapa-evento-e2e.test.js",
-        "test/interfaces/cli-voz-etapa-e2e.test.js"
+        "test/interfaces/cli-voz-etapa-e2e.test.js",
+        "test/interfaces/cli-voz-manutencao-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -2261,13 +2262,10 @@
       ],
       "limitacoes": [
         "Os alvos do auxiliar de cada músico vêm do cadastro da instalação (PU-21); sem eles só administrador e dirigente têm concessões",
-        "A semeadura é por evento e materializa a herança; mudar um perfil exige semear de novo",
         "Removidos em 2026-12-23 o experimento de administração por callback e o teste de revogação no fluxo de proposta: a corrida entre a verificação final e o efeito deixou de ser caracterizada por teste; a administração provada é a administração local pela CLI",
         "O terminal local é administrador (decisão do usuário sobre a TUI em 23/12/2026; a extensão à CLI é proposta informada). A proteção é o acesso ao computador",
-        "As concessões de histórico e de restauração dos perfis iniciais deixaram de ter consumidor no terminal",
         "`retorno testar-voz` sem o laço do harness não consulta a ACL (só a configuração do piloto); a recusa por ACL na CLI de voz está provada com o laço injetado",
         "O perfil Administrador concede acesso somente pela participação no evento; o perfil habitual da pessoa não é herdado por evento novo ou existente. Falta a decisão do usuário sobre essa herança",
-        "Ao dar o perfil num evento, o terminal grava só as concessões de gestão e histórico do administrador; envios, canais e principal são avaliados em memória sobre os alvos do pedido de voz e não aparecem na consulta de concessões. Provado em simulação",
         "Pela voz não há comando que dê ou retire o perfil; o script de instalação não existe"
       ],
       "criterio_promocao": "Rodar no CI os cenários da administração local de concessões. Derivar os alvos dos músicos da instalação após PU-21.",
@@ -2411,6 +2409,10 @@
             {
               "arquivo": "test/interfaces/cli-perfil-administrador-e2e.test.js",
               "cenario": "a voz, mesmo com a gestão concedida, não dá nem retira o perfil e nada é gravado"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "ACL-VOZ: com a permissão própria concedida, a voz dá o perfil de administrador"
             }
           ]
         },
@@ -2504,6 +2506,19 @@
             {
               "arquivo": "test/dominio/acesso/avaliar-concessao.test.js",
               "cenario": "alcance próprio confere mesa, canal e saída e explica só a falta de vínculo"
+            }
+          ]
+        },
+        {
+          "id": "PERFIL-POR-EVENTO",
+          "secao": "docs/especificacoes/aplicacao/casos/acesso/atribuir-perfil-administrador.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/acesso/atribuir-perfil-administrador.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-perfil-administrador-e2e.test.js",
+              "cenario": "CLI dá e retira qualquer perfil na participação do evento, sem mexer no habitual"
             }
           ]
         }
@@ -4192,7 +4207,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
-              "cenario": "no evento padrão o provedor não recebe essas operações, e a forma não reconhecida não escreve"
+              "cenario": "no evento padrão cada uma dessas operações chega à mesa para quem tem o perfil habitual"
             }
           ]
         }
@@ -10343,7 +10358,7 @@
           "testes": [
             {
               "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
-              "cenario": "no evento padrão ganho, grupo de mute, EQ gráfico e os quatro processamentos são recusados sem chamar o provedor nem escrever"
+              "cenario": "no evento padrão sem perfil, ganho, grupo de mute, EQ gráfico e os processamentos são recusados sem chamar o provedor nem escrever"
             },
             {
               "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
@@ -10355,7 +10370,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
-              "cenario": "PALAVRA-SIMULACAO: sem evento definido o residente recusa ganho, grupo de mute e filtro antes do Jev"
+              "cenario": "PALAVRA-SIMULACAO: sem evento definido e sem perfil habitual o residente recusa ganho, grupo de mute e filtro antes do Jev"
             },
             {
               "arquivo": "test/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.test.js",
@@ -10643,7 +10658,8 @@
         "docs/especificacoes/aplicacao/casos-uso-equipamentos.md",
         "docs/especificacoes/dominio/eventos/etapa.md",
         "docs/especificacoes/dominio/instalacao/conexao-portas.md",
-        "docs/especificacoes/aplicacao/vinculos-cadastro.md"
+        "docs/especificacoes/aplicacao/vinculos-cadastro.md",
+        "docs/especificacoes/dominio/acesso/gestao-acesso.md"
       ],
       "codigo": [
         "src/aplicacao/operacoes/catalogo-gestao-cadastros.js",
@@ -10669,7 +10685,8 @@
         "test/interfaces/cli-etapa-troca-e2e.test.js",
         "test/interfaces/cli-conexao-portas-e2e.test.js",
         "test/interfaces/cli-fichas-vinculos-e2e.test.js",
-        "test/interfaces/cli-vinculos-lote-e2e.test.js"
+        "test/interfaces/cli-vinculos-lote-e2e.test.js",
+        "test/integracoes/persistencia-gestao-cadastros.test.js"
       ],
       "evidencias": [
         {
@@ -11076,6 +11093,24 @@
             {
               "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
               "cenario": "o ID da etapa sai do nome e só colide no mesmo evento"
+            }
+          ]
+        },
+        {
+          "id": "PAPEL-ADMIN-EM-USO",
+          "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#perfil-de-administrador-e-última-proteção",
+          "codigo": [
+            "src/integracoes/exclusao-cadastros-sqlite.js",
+            "src/integracoes/cadastros-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/persistencia-gestao-cadastros.test.js",
+              "cenario": "o papel de administrador não é excluído enquanto uma participação o tiver"
+            },
+            {
+              "arquivo": "test/interfaces/cli-administracao-acl-e2e.test.js",
+              "cenario": "CLI protege a autoridade administrativa e o instalador recupera o evento sem administrador ativo"
             }
           ]
         }
@@ -12729,12 +12764,11 @@
         "Processamentos por voz só com a porta composta, em loopback",
         "Os valores ditos vêm de regras locais de pt-BR sem avaliação com fala ou transcrição real; frase fora delas vira duvida, e a associação de dois valores do mesmo campo a dois canais é escolha do modelo",
         "Sem consulta de processamentos por voz; master e barramentos fora; os canais oferecidos são as fontes da configuração (PU-31)",
-        "No evento padrão, quem fala recebe o perfil de operador de mesa e, com ele, os controles que não exigem evento; ganho, phantom, grupo de mute, EQ gráfico, processamentos de canal, snapshot, cue, soundcheck e modo matriz exigem evento definido (PU-52 e PU-62)",
+        "No evento padrão valem os perfis da participação e os habituais, como em qualquer evento; a exigência de evento definido (PU-52 e PU-62) saiu com a ACL única.",
         "Faixa e passo são conferidos na vez de cada ação: a recusa de uma ação posterior conserva as anteriores",
         "Controles por voz só nas formas de frase do contrato, sem avaliação com fala, transcrição real ou provedor; consultas dos controles não vão à voz",
         "Na opção --laco, evento criado por voz concede pelo endereço da configuração: com mesa cadastrada de outro ID, o resultado é nada_concedido",
-        "As frequências do EQ gráfico por voz são as centrais ISO de 1/3 de oitava, suposição não conferida na mesa; o EQ gráfico por voz só alcança os retornos das pessoas e a master",
-        "No residente com --cadastro, a pergunta do tipo de pedido pode ir ao Jev antes da recusa por falta de evento definido"
+        "As frequências do EQ gráfico por voz são as centrais ISO de 1/3 de oitava, suposição não conferida na mesa; o EQ gráfico por voz só alcança os retornos das pessoas e a master"
       ],
       "rastreabilidade": [
         {
@@ -13252,7 +13286,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-voz-sem-volta-e2e.test.js",
-              "cenario": "no evento padrão o comando sem volta e o phantom são recusados sem chamar o provedor nem escrever"
+              "cenario": "no evento padrão o comando sem volta e o phantom dependem só do perfil habitual"
             },
             {
               "arquivo": "test/interfaces/cli-voz-sem-volta-e2e.test.js",
@@ -13281,7 +13315,7 @@
           "testes": [
             {
               "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
-              "cenario": "no evento padrão ganho, grupo de mute, EQ gráfico e os quatro processamentos são recusados sem chamar o provedor nem escrever"
+              "cenario": "no evento padrão sem perfil, ganho, grupo de mute, EQ gráfico e os processamentos são recusados sem chamar o provedor nem escrever"
             },
             {
               "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
@@ -13289,7 +13323,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
-              "cenario": "no evento padrão o provedor não recebe essas operações, e a forma não reconhecida não escreve"
+              "cenario": "no evento padrão cada uma dessas operações chega à mesa para quem tem o perfil habitual"
             }
           ]
         }
@@ -13613,11 +13647,11 @@
             },
             {
               "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
-              "cenario": "desfaz no evento padrão não reverte ganho, grupo de mute, EQ gráfico nem processamento feito com evento"
+              "cenario": "desfaz no evento padrão sem perfil habitual não reverte ganho, grupo de mute, EQ gráfico nem processamento feito com evento"
             },
             {
               "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
-              "cenario": "no evento padrão o provedor não recebe essas operações, e a forma não reconhecida não escreve"
+              "cenario": "no evento padrão cada uma dessas operações chega à mesa para quem tem o perfil habitual"
             }
           ]
         }
@@ -13631,7 +13665,7 @@
         "Nada específico do evento padrão é registrado no histórico (PU-33)",
         "A composição fica em src/composicao/voz-piloto.js e src/aplicacao/operacoes/contexto-acl.js, rastreadas nas entregas PILOTO-VOZ-CLI e VOZ-LOOP-HARNESS",
         "No evento padrão só o cadastro por voz é registrado no histórico (VOZ-CADASTROS); os ajustes de mesa não são",
-        "P2: por voz o operador de mesa não é atribuído (PU-37), e um evento sem operador ativo não pode ser selecionado por voz; os perfis do evento novo cobrem os alvos da configuração do piloto"
+        "P2: por voz o papel de administrador só é dado ou retirado por quem tem a permissão atribuir_perfil_administrador."
       ]
     },
     {
@@ -13936,7 +13970,7 @@
           "testes": [
             {
               "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
-              "cenario": "VOZ-CADASTROS C6: seleção ambígua, sem pedido explícito, negada, sem ACL ou sem operador não grava"
+              "cenario": "VOZ-CADASTROS C6: seleção ambígua, sem pedido explícito, negada ou sem ACL não grava"
             }
           ]
         },
@@ -13956,7 +13990,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
-              "cenario": "VOZ-CADASTROS C6: pedir para ativar o evento sem operador grava o resto e explica a recusa"
+              "cenario": "VOZ-CADASTROS C6: pedir para ativar o evento criado grava tudo e o torna atual, sem operador na escala"
             },
             {
               "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
@@ -14187,7 +14221,7 @@
         "No evento padrão o cadastro por voz é registrado no contexto evento-padrao (PU-33); os ajustes de mesa e os comandos do piloto continuam sem registro sem evento",
         "Por voz, pela CLI (retorno testar-voz --cadastro true): cadastrar, alterar e inativar pessoa e equipamento; definir e remover vínculo de entrada; criar evento, alterar escala e usos de evento cadastrado, associar e remover papel e equipamento da pessoa, adicionar e remover integrante de equipe; selecionar e encerrar evento. Um pedido é de ajuste ou de cadastro, não dos dois. Ficam fora da voz a reativação, a edição de papéis, equipes e portas, os vínculos em lote, evento_definir_papeis, ocorrências e a onda 3. A vista de pedidos no terminal (C8) é só leitura e foi provada em teste local (test/interfaces/tui-pedidos-voz.test.js)",
         "Candidatos limitados a 254 trechos: frase longa encurta os trechos até 4 palavras, e acima de cerca de 65 palavras distintas é recusada",
-        "Um papel por participante no pedido (PU-59); operador de mesa não é atribuído (PU-37) e evento sem operador não é selecionado por voz; equipe do evento não existe (PU-42)",
+        "Um papel por participante no pedido (PU-59); o papel de administrador exige a permissão própria; equipe do evento não existe (PU-42).",
         "O canal da medusa não é representado: o canal dito fica só no uso do equipamento, e nada impede o provedor de propor um vínculo com esse número",
         "A guarda de negação, número e verbo é uma lista local de palavras em pt-BR, não avaliada com fala real; número escrito junto a letras não conta",
         "Plano longo: a cantata usa 23 chamadas ao provedor com 24 opções de operação por rodada e 3587 opções somadas, sem prazo total nem custo definidos (PU-30), e a captura continua limitada pela duração máxima da configuração",
@@ -14513,7 +14547,6 @@
         "A voz não expõe ocorrências, encerrar nem o limite; a CLI e a TUI expõem.",
         "O marcador de sessão do serviço existe só como regra de domínio; nenhum residente o grava, e a seleção termina por pedido, fim da ocorrência, nova ocorrência ou inatividade (CAL-09 parcial).",
         "A marca do pedido só é gravada quando a operação conclui com sucesso; um pedido aceito pela ACL e recusado pelo domínio não renova a seleção.",
-        "Eventos com ACL semeada antes não recebem as permissões gestao_<id> novas; a atualização das concessões fica para a etapa de voz.",
         "O SQLite experimental não tem calendário; com ele a resolução usa a seleção registrada.",
         "A troca é percebida no despacho e nas escritas do calendário; uma sessão longa que só resolve o evento pela ACL grava a linha no despacho seguinte",
         "A causa encerramento_servico existe na porta de sessão do adapter, sem executável que a componha",
@@ -15486,7 +15519,6 @@
       ],
       "limitacoes": [
         "O testar-voz sem --cadastro usa a sessão simulada sem ACL e não consulta a etapa; a restrição vale nos laços compostos com a ACL",
-        "Concessão de gestao_evento_etapa_trocar de evento semeado antes não é criada retroativamente",
         "Sem avaliação com fala real nem com a mesa física",
         "O SQLite experimental não grava perfis por etapa (armazenamento_sem_suporte)",
         "O alcance de evento etapa consultar sai das concessões gravadas no evento e do papel de operador; não confere se o alvo existe na mesa nem se há entrada de áudio vinculada à pessoa",
@@ -15798,7 +15830,8 @@
         "src/dominio/acesso/acl-inicial.js",
         "src/dominio/instalacao/vinculo-retorno.js",
         "src/aplicacao/casos-de-uso/acesso/alvos-da-pessoa.js",
-        "src/dominio/eventos/perfil-da-etapa.js"
+        "src/dominio/eventos/perfil-da-etapa.js",
+        "src/composicao/acesso-pessoa.js"
       ],
       "testes": [
         "test/integracoes/calendario-json.test.js",
@@ -15821,7 +15854,10 @@
         "test/dominio/instalacao/relacoes-cadastro.test.js",
         "test/dominio/eventos/etapa.test.js",
         "test/interfaces/cli-etapa-perfis-e2e.test.js",
-        "test/integracoes/voz-etapa-evento-e2e.test.js"
+        "test/integracoes/voz-etapa-evento-e2e.test.js",
+        "test/integracoes/voz-acl-unica-e2e.test.js",
+        "test/aplicacao/retrato-acesso.test.js",
+        "test/interfaces/cli-voz-residente-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -15859,11 +15895,22 @@
           "data": "2026-12-24",
           "ref": "test/integracoes/voz-etapa-evento-e2e.test.js",
           "descricao": "Perfil por pessoa na etapa sobre banco JSON temporário, pelo domínio, CLI, TUI e voz (Jev falso e mesa Ui simulada): prevalece sobre o do papel, volta à participação, troca no meio do pedido nega, sai com a pessoa da escala e o acesso liberado ou restrito antigo é ignorado; SQLite experimental recusa o perfil sem gravar"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/aplicacao/retrato-acesso.test.js",
+          "descricao": "Leituras contadas sobre JSON temporário: a projeção lê o cadastro duas vezes (retrato e revalidação) com 1 ou 20 canais e 2 ou 40 regras; cada consulta de efeito lê uma vez. Node 24 no Windows."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/integracoes/voz-acl-unica-e2e.test.js",
+          "descricao": "Voz pelo laço com Jev falso e mesa Ui simulada: dirigente prepara a pessoa no evento padrão, ela ajusta só o próprio retorno, a troca do vínculo muda o AUX, master, administrador e phantom ficam fora, a retirada do uso vale no efeito seguinte e outra mesa não concede. Sem fala real, provedor nem mesa física."
         }
       ],
       "limitacoes": [
-        "A voz ainda usa o acesso antigo: operador de mesa em memória, lista de operações com evento definido e recusas privilegio_protegido decidem fora da ACL, e os alvos próprios da pessoa ainda não chegam à avaliação.",
-        "A permissão atribuir_perfil_administrador é uma função injetada na etapa: o terminal responde sim e os demais não, sem consulta à ACL.",
+        "Sem mesa cadastrada no endereço, o teste de voz identifica a mesa pelo endereço, e o alcance próprio, que vem dos vínculos da mesa cadastrada, é negado.",
         "A TUI lê as regras gerais e por evento; a edição de alcances está disponível na CLI.",
         "O SQLite experimental não grava o evento padrão, os perfis por etapa nem os vínculos de entrada e de retorno (armazenamento_sem_suporte).",
         "Com patch confirmado, vínculo de entrada sem entrada física ou sem rota não resolve canal, mesmo com canal informado.",
@@ -15871,7 +15918,7 @@
         "Sem avaliação com fala real nem com a mesa física."
       ],
       "criterio_promocao": "Os critérios do acesso pelo evento atual e do vínculo de retorno passam pelas três interfaces com a mesa simulada.",
-      "proximo_passo": "Ligar o evento em uso, os papéis e os alvos da pessoa à voz, retirar as regras de acesso dos scripts, consultar a permissão de administrador pela ACL e entregar as telas de perfil.",
+      "proximo_passo": "Entregar na TUI as telas de perfil e de alcance e, com autorização, provar os pedidos por voz com fala real e a mesa física.",
       "rastreabilidade": [
         {
           "id": "EVENTO-PADRAO-GRAVADO",
@@ -15895,6 +15942,10 @@
             {
               "arquivo": "test/interfaces/tui.test.js",
               "cenario": "TUI abre a ficha do evento padrão com escala, usos e etapas e oculta ações fixas"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "ACL-VOZ: o residente esvazia o evento padrão ao iniciar o serviço"
             }
           ]
         },
@@ -15908,6 +15959,10 @@
             {
               "arquivo": "test/dominio/acesso/avaliar-concessao.test.js",
               "cenario": "regras gerais acumulam perfis e todas excetua a atribuição de administrador"
+            },
+            {
+              "arquivo": "test/integracoes/voz-acl-unica-e2e.test.js",
+              "cenario": "ACL-VOZ: músico e dirigente não alcançam a master, o perfil de administrador nem o phantom"
             }
           ]
         },
@@ -15921,6 +15976,10 @@
             {
               "arquivo": "test/dominio/acesso/avaliar-concessao.test.js",
               "cenario": "alcance próprio confere mesa, canal e saída e explica só a falta de vínculo"
+            },
+            {
+              "arquivo": "test/integracoes/voz-acl-unica-e2e.test.js",
+              "cenario": "ACL-VOZ: o dirigente prepara a pessoa no evento padrão e ela passa a ajustar só o próprio retorno"
             }
           ]
         },
@@ -16107,6 +16166,40 @@
             {
               "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
               "cenario": "o perfil da pessoa prevalece sobre o do papel, voltar de etapa o devolve e a troca no meio nega"
+            }
+          ]
+        },
+        {
+          "id": "ACL-RETRATO-UNICO",
+          "secao": "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md#critérios-de-aceite",
+          "codigo": [
+            "src/composicao/acesso-pessoa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/retrato-acesso.test.js",
+              "cenario": "ACL-RETRATO-UNICO: a projeção lê o banco um número fixo de vezes, que não cresce com canais, operações ou regras"
+            },
+            {
+              "arquivo": "test/aplicacao/retrato-acesso.test.js",
+              "cenario": "ACL-RETRATO-UNICO: cada efeito lê um retrato novo, e nenhum sobrevive ao pedido"
+            },
+            {
+              "arquivo": "test/integracoes/voz-acl-unica-e2e.test.js",
+              "cenario": "ACL-VOZ: retirar o uso do fone depois da interpretação vale no efeito seguinte"
+            }
+          ]
+        },
+        {
+          "id": "ACL-VOZ-MESA",
+          "secao": "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md#critérios-de-aceite",
+          "codigo": [
+            "src/composicao/acesso-pessoa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/voz-acl-unica-e2e.test.js",
+              "cenario": "ACL-VOZ: vínculo de retorno de uma mesa não vale para o pedido identificado por outra"
             }
           ]
         }
@@ -16609,7 +16702,7 @@
         "Somente canais de entrada 1 a 24 e AUX 1 a 10",
         "A composição só abre mesa em loopback (simulada); a confirmação depende de a mesa repassar o SETD a outra conexão, o que não foi conferido na mesa física",
         "CLI, tela Mesa (provada em INTERFACE-TUI, critério TUI-06) e, para os 16 ajustes, a voz pelo laço (provada em VOZ-LOOP-HARNESS, critério LACO-CONTROLES); as consultas não vão à voz; a tela não foi conferida em terminal real",
-        "Só o perfil inicial do operador de mesa recebe as permissões; a administração manual de concessões não as oferece e instalações já semeadas precisam ser semeadas de novo",
+        "Nas regras iniciais, só o perfil de administrador alcança essas operações, pela permissão todas",
         "Desfazer só dentro do mesmo processo e quando os locais alcançados tinham o mesmo valor; o valor volta com o passo da leitura",
         "O fork não diz o significado dos parâmetros de efeito por algoritmo: o valor é linear, sem unidade; BPM só com delay observado; o algoritmo não é trocado",
         "Grupos de mute só são acionados; o fork não altera membros. O retrato de base do simulador não traz `mgmask`: os testes a injetam, e a mesa sem a máscara observada recusa",
@@ -16849,7 +16942,7 @@
       ],
       "limitacoes": [
         "Chaves, escalas e alcance vêm do fork 7.1.0 instalado; nada foi conferido no firmware, no áudio ou em mesa física, e a composição só abre mesa em loopback",
-        "Por voz, só os ajustes com forma de fala no contrato do harness; as consultas não vão à voz. Só o perfil inicial do operador de mesa recebe as permissões e instalações já semeadas precisam ser semeadas de novo",
+        "Por voz, só os ajustes com forma de fala no contrato do harness; as consultas não vão à voz. Nas regras iniciais, só o perfil de administrador alcança essas operações, pela permissão todas",
         "O desfazer volta o valor com o passo da leitura; o tempo de resposta do automix usa uma curva do fork reproduzida no adapter, que o fork não exporta",
         "Filtros passa-altas e passa-baixas do EQ gráfico e o vínculo das curvas da principal não são ajustados",
         "O modo matriz muda o roteamento e não tem desfazer; o que a mesa física faz com os envios na troca de modo não foi observado",

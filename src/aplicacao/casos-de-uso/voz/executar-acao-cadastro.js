@@ -9,7 +9,9 @@ import { PARAMETROS_LOCAIS } from "./apoio/parametros-locais-cadastro.js";
 /** Recusas que o domínio levanta antes de gravar. Qualquer outro motivo deixa o efeito desconhecido. */
 const RECUSAS = new Set([
   "alteracao_invalida", "conflito_revisao", "entrada_ocupada", "equipamento_invalido", "fonte_ambigua",
-  "id_reservado", "limite_revisao", "mesa_nao_encontrada_ou_inativa", "negado", "nome_duplicado",
+  "id_reservado", "limite_revisao", "mesa_nao_encontrada_ou_inativa", "negado", "nome_duplicado", "acesso_negado",
+  "evento_nao_encontrado", "pessoa_fora_do_evento", "pessoa_ausente_ou_inativa", "perfil_ja_atribuido",
+  "perfil_nao_atribuido",
   "nome_invalido", "parametro_invalido", "porta_invalida", "repositorio_ocupado",
   "ultimo_administrador", "vinculo_em_uso", "participacao_ambigua", "uso_nao_encontrado",
   "etapa_nao_encontrada", "evento_nao_e_o_atual", "sem_evento_atual",

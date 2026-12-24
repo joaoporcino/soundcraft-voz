@@ -33,7 +33,7 @@ Catálogo de gestão: somente o [terminal local](../acesso/identificar-terminal-
 
 ## Resultado e falhas
 
-`vinculado` ou `inalterado`, com `adicionados` e `removidos`, conforme o [contrato](../../vinculos-cadastro.md#operações-de-vínculo). Recusa registro inexistente, pessoa inativa e o papel `administrador` (`privilegio_protegido`). Qualquer recusa desfaz o lote inteiro, sem gravar.
+`vinculado` ou `inalterado`, com `adicionados` e `removidos`, conforme o [contrato](../../vinculos-cadastro.md#operações-de-vínculo). Recusa registro inexistente, pessoa inativa e, sem a permissão `atribuir_perfil_administrador`, o papel `administrador` (`acesso_negado`). Qualquer recusa desfaz o lote inteiro, sem gravar.
 
 ## Casos de uso usados
 

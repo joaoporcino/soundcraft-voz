@@ -77,11 +77,12 @@ test('matriz em par estéreo escreve e autoriza os dois lados, e o pan só exist
 test('sem permissão, alvo inexistente, nome inválido, fora da matriz e fora do loopback não escrevem', async (t) => {
   const c = await preparar(t, { sobrescritas: MATRIZ });
   await conferirAcl(c, [...PEDIDOS, ...CONSULTAS, MODO]);
-  for (const [comando, campos] of [
-    ['canal nome', { ...ALVO, canal: 'canal-25', nome: 'x' }],
-    ['matriz modo', { ...SAIDA, saida: 'aux-99', matriz: true }],
-    ['matriz-envio definir', { ...SAIDA, saida: 'principal', fonte: 'principal', mute: true }],
-  ]) assert.deepEqual(await c.mesa(comando, campos), recusa({ estado: 'negado' }), comando);
+  // O administrador tem `todas`: alvo que não existe é recusado pela resolução do alvo, sem escrever.
+  for (const [comando, campos, motivo] of [
+    ['canal nome', { ...ALVO, canal: 'canal-25', nome: 'x' }, 'canal_nao_resolvido'],
+    ['matriz modo', { ...SAIDA, saida: 'aux-99', matriz: true }, 'saida_nao_resolvida'],
+    ['matriz-envio definir', { ...SAIDA, saida: 'principal', fonte: 'principal', mute: true }, 'saida_nao_resolvida'],
+  ]) assert.deepEqual(await c.mesa(comando, campos), recusa({ estado: 'indisponivel', motivo }), comando);
   await conferirLimites(c, [
     ['canal nome', { ...ALVO, nome: 'A^B' }, 'nome_invalido'],
     ['canal nome', { ...ALVO, nome: 'linha\nnova' }, 'nome_invalido'],
