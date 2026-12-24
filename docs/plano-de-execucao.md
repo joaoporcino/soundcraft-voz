@@ -17,7 +17,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 | M1 | 27 | 25 | 4 | 0 | 25 | 1 | 0/6 |
 | M2 | 12 | 12 | 2 | 0 | 9 | 6 | 3/5 |
 | M3 | 11 | 11 | 0 | 0 | 10 | 0 | 0/5 |
-| M4 | 5 | 1 | 0 | 0 | 4 | 0 | 0/4 |
+| M4 | 6 | 2 | 0 | 0 | 5 | 0 | 0/4 |
 | M5 | 1 | 1 | 0 | 0 | 1 | 0 | 0/4 |
 | M6 | 8 | 2 | 0 | 0 | 2 | 0 | 0/7 |
 
@@ -159,10 +159,11 @@ Estender o piloto aos músicos do evento com captura pela porta comum, origem de
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
 | [CAPTURA-AUDIO](estado/entregas.md#captura-audio) | Captura de áudio | simulado | proximo |
+| [VOZ-VINCULO-ENTRADA-COMPUTADOR](estado/entregas.md#voz-vinculo-entrada-computador) | Vínculo da pessoa com a entrada de áudio do computador | simulado | proximo |
+| [VOZ-ORIGEM](estado/entregas.md#voz-origem) | Origem de voz por microfone da mesa | proposto | proximo |
 | [VOZ-LOOP-HARNESS](estado/entregas.md#voz-loop-harness) | Voz no mesmo loop do texto, com operações genéricas e contexto pela ACL | contrato | proximo |
 | [VOZ-EVENTO-PADRAO](estado/entregas.md#voz-evento-padrao) | Evento padrão sem evento definido: todos os canais como operador de mesa | contrato | proximo |
 | [VOZ-CADASTROS](estado/entregas.md#voz-cadastros) | Cadastros, vínculos e eventos por voz no loop do Jev | contrato | proximo |
-| [VOZ-ORIGEM](estado/entregas.md#voz-origem) | Origem de voz por microfone da mesa | proposto | proximo |
 
 ### M5 — Terminal administrativo em Ink (proximo)
 
