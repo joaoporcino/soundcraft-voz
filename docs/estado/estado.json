@@ -14552,6 +14552,93 @@
           "descricao": "node --test test/interfaces/cli-mesa-controles-e2e.test.js e cli-mesa-grupos-entrada-e2e.test.js: CLI, ACL persistida, fork b644662 e mesa Ui simulada com duas conexões; destino e valor de cada SETD, alcance em par, recusas sem escrita, conflito, perda de confirmação sem reenvio e desfazer. Sem mesa física."
         }
       ]
+    },
+    {
+      "id": "SOUNDCRAFT-CONTROLES-MESA",
+      "titulo": "Automix, saídas, shows, reprodução e gravação sobre o fork (segunda leva)",
+      "area": "mesa",
+      "nivel": "simulado",
+      "andamento": "pausado",
+      "spec": [
+        "docs/especificacoes/aplicacao/executor-operacoes.md",
+        "docs/especificacoes/integracoes/adapters/soundcraft-ui.md",
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/aplicacao/casos/mesa/consultar-controles.md",
+        "docs/especificacoes/aplicacao/casos/mesa/ajustar-controle.md"
+      ],
+      "limitacoes": [
+        "Chaves, escalas e alcance vêm do fork 7.1.0 instalado; nada foi conferido no firmware, no áudio ou em mesa física, e a composição só abre mesa em loopback",
+        "O harness e a voz não recebem estas operações; só o perfil inicial do operador de mesa recebe as permissões e instalações já semeadas precisam ser semeadas de novo",
+        "O desfazer volta o valor com o passo da leitura; o tempo de resposta do automix usa uma curva do fork reproduzida no adapter, que o fork não exporta",
+        "Filtros passa-altas e passa-baixas do EQ gráfico e o vínculo das curvas da principal não são ajustados"
+      ],
+      "proximo_passo": "Conferir chaves, escalas, mensagens e repasse de confirmação em mesa física autorizada; expor na voz em outra frente",
+      "codigo": [
+        "src/dominio/mesa/controle-definicao.js",
+        "src/dominio/mesa/controle-mesa-saidas.js",
+        "src/integracoes/adapters/soundcraft-ui-controles-escalas.js",
+        "src/integracoes/adapters/soundcraft-ui-controles-saidas.js"
+      ],
+      "testes": [
+        "test/fixtures/cli-mesa-controles.js",
+        "test/interfaces/cli-mesa-automix-eq-e2e.test.js",
+        "test/interfaces/tui-mesa.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "SAIDAS-AUTOMIX-EQ",
+          "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#segunda-leva-saídas-mesa-inteira-e-transporte",
+          "codigo": [
+            "src/dominio/mesa/controle-definicao.js",
+            "src/dominio/mesa/controle-mesa-saidas.js",
+            "src/integracoes/adapters/soundcraft-ui-controles-escalas.js",
+            "src/integracoes/adapters/soundcraft-ui-controles-saidas.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-automix-eq-e2e.test.js",
+              "cenario": "consultas mostram automix e EQ gráfico com o valor atual e o limite, sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-automix-eq-e2e.test.js",
+              "cenario": "automix e EQ gráfico escrevem somente o destino e o valor pedidos"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-automix-eq-e2e.test.js",
+              "cenario": "par de canais e de AUX recebem o automix e o EQ gráfico nos dois lados"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-automix-eq-e2e.test.js",
+              "cenario": "sem permissão, com alvo inexistente ou fora do loopback, automix e EQ gráfico não escrevem"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-automix-eq-e2e.test.js",
+              "cenario": "mudança entre a leitura e o efeito no automix ou no EQ gráfico é conflito sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-automix-eq-e2e.test.js",
+              "cenario": "automix e EQ gráfico sem confirmação ficam desconhecidos sem reenvio"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-automix-eq-e2e.test.js",
+              "cenario": "desfazer restaura automix e EQ gráfico"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "automix e EQ gráfico aparecem na tela com o valor atual e chegam à mesa simulada"
+            }
+          ]
+        }
+      ],
+      "criterio_promocao": "Conferência em mesa física autorizada de cada chave, escala, alcance e repasse de confirmação, com restauração observada",
+      "evidencias": [
+        {
+          "id": "CONTROLES-MESA-SIMULADA",
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "Testes e2e de CLI e tela Mesa com ACL persistida, fork instalado e mesa Ui simulada em duas conexões: destino e valor de cada quadro, recusas sem escrita, conflito, perda de confirmação sem reenvio e desfazer. Sem mesa física."
+        }
+      ]
     }
   ],
   "pendencias": [

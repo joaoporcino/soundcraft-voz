@@ -8,7 +8,8 @@ import { faixaDe, linhasDaLeitura, motivoLegivel, resultadoDaMesa, valorLido } f
 import { useTema } from "./tema.js";
 
 const GRUPOS = [["nivel", "NÍVEL E MUTE"], ["processamentos", "PROCESSAMENTOS"], ["canal", "CANAL"],
-  ["envios", "ENVIOS AUX"], ["efeitos", "EFEITOS"], ["grupos-mute", "GRUPOS DE MUTE"], ["demais", "DEMAIS"]];
+  ["envios", "ENVIOS AUX"], ["saidas", "SAÍDAS"], ["efeitos", "EFEITOS"], ["grupos-mute", "GRUPOS DE MUTE"],
+  ["mesa", "MESA INTEIRA"], ["demais", "DEMAIS"]];
 const NOMES = {
   ...ROTULOS, destino: "Destino", saidas: "Mixagens", mute: "Mute", nivel: "Nível", unidade: "Unidade",
   variacao: "Variação (pontos)", valor: "Valor (pontos)", efeito: "Efeito", grupo: "Grupo",

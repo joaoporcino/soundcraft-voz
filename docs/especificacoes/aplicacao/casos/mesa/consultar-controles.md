@@ -7,7 +7,7 @@ links_referencia: ["../../executor-operacoes.md"]
 ---
 ## Situação atual
 
-- Entregas: SOUNDCRAFT-CONTROLES
+- Entregas: SOUNDCRAFT-CONTROLES, SOUNDCRAFT-CONTROLES-MESA
 
 # Consultar controles da mesa
 

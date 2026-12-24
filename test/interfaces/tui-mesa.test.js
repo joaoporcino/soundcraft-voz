@@ -364,3 +364,17 @@ test('controle sem valor na mesa diz o motivo em linguagem simples, no formulár
   assert.deepEqual(await c.escritas(), []);
 });
 
+
+test('automix e EQ gráfico aparecem na tela com o valor atual e chegam à mesa simulada', async (t) => {
+  const c = await preparar(t);
+  const app = await abrir(c.porta);
+  await operacao(app, 'saida eq-grafico', /SAIDA EQ-GRAFICO/);
+  await escolherMesa(app);
+  await app.ir(/ESCOLHER DESTINO/, ENTER);
+  await app.ir(/Destino \*\s+Principal · master/, ENTER);
+  await app.ver(/bypass\s+< manter >\s+atual: não/);
+  await app.ir(/> banda1-ganho-db\s+-3_/, SETA_BAIXO, '-3');
+  await app.ir(/> \[Enviar\]/, ...Array(31).fill(SETA_BAIXO));
+  await app.ir(/OK: Aplicado na mesa simulada\./, ENTER);
+  assert.deepEqual(await c.escritas(), ['3:::SETD^m.eq.peak.l.0^0.4', '3:::SETD^m.eq.peak.r.0^0.4']);
+});

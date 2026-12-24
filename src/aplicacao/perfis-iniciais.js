@@ -22,6 +22,7 @@ export const PAPEL_DIRIGENTE = Object.freeze({ id: 'dirigente', codigo: 'dirigen
 const OPERACOES_ENVIO = Object.freeze(['mute_envio_mesa', 'nivel_envio_mesa']);
 const OPERACOES_CANAL = Object.freeze(['mute_canal_mesa', 'nivel_canal_mesa']);
 const EFEITOS = Object.freeze(['fx-1', 'fx-2', 'fx-3', 'fx-4']);
+const MIXAGENS = Object.freeze(['principal', ...Array.from({ length: 10 }, (_, i) => `aux-${i + 1}`)]);
 const GRUPOS_DIRIGENTE = Object.freeze(['evento', 'pessoa', 'equipamento']);
 
 function texto(valor) {
@@ -84,6 +85,8 @@ export function concessoesIniciais({ contexto, envios, canais, retornosDosMusico
       .flatMap((alvo) => permissoesDeControle('efeito').map((permissao) => ({ permissao, escopo: alvo }))),
     ...todasMesas.flatMap((mesa) => GRUPOS_MUTE.map((grupo) => ({ mesa, grupo })))
       .flatMap((alvo) => permissoesDeControle('grupo').map((permissao) => ({ permissao, escopo: alvo }))),
+    ...todasMesas.flatMap((mesa) => MIXAGENS.map((destino) => ({ mesa, destino })))
+      .flatMap((alvo) => permissoesDeControle('mixagem').map((permissao) => ({ permissao, escopo: alvo }))),
     ...todasMesas.flatMap((mesa) => permissoesDeControle('mesa').map((permissao) => ({ permissao, escopo: { mesa } }))),
     ...permissoesGestao(null),
     { permissao: CONSULTAR_HISTORICO, escopo: ALVO_HISTORICO },

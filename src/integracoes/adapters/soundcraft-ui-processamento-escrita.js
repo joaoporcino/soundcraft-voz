@@ -251,6 +251,20 @@ const EMISSORES = Object.freeze({
   // O setter do atraso recebe milissegundos e envia segundos.
   delay: (ui, { numero }, destino, valor) => ui.master.input(numero).setDelay(valor),
   inversao: (ui, { numero }, destino) => ui.master.input(numero).setInvert(Boolean(destino)),
+  automix_grupo: (ui, { numero }, destino, valor) =>
+    ui.master.input(numero).automixAssignGroup(valor === "nenhum" ? "none" : valor),
+  automix_peso: (ui, { numero }, destino, valor) => ui.master.input(numero).automixSetWeightDB(valor),
+  automix_ligado: (ui, { grupo }, destino) => ui.automix.groups[grupo][destino ? "enable" : "disable"](),
+  automix_tempo: (ui, emissor, destino, valor) => ui.automix.setResponseTimeMs(valor),
+  eq_grafico_bypass: (ui, { aux }, destino) =>
+    (aux ? ui.master.aux(aux) : ui.master).graphicEq.setBypass(Boolean(destino)),
+  eq_grafico_banda: (ui, { aux, banda, unidas }, destino) => {
+    if (aux) return ui.master.aux(aux).graphicEq.band(banda).setGain(destino);
+    // Curvas unidas: o lado esquerdo já escreve nos dois.
+    ui.master.graphicEq.left.band(banda).setGain(destino);
+    if (!unidas) ui.master.graphicEq.right.band(banda).setGain(destino);
+    return undefined;
+  },
   grupo_mute: (ui, { grupo }, destino, valor) => {
     const alvo = ui.muteGroup(grupo);
     if (valor) alvo.mute();

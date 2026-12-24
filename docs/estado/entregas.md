@@ -32,6 +32,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [PILOTO-TRAVAS](#piloto-travas) | Travas de passo, teto, frequência e desfazer | ci | proximo |
 | [SOUNDCRAFT-CONEXAO](#soundcraft-conexao) | Cancelamento e encerramento da conexão no fork | contrato | proximo |
 | [SOUNDCRAFT-CONTROLES](#soundcraft-controles) | Controles de canal, envio, efeito e grupo de mute sobre o fork | simulado | pausado |
+| [SOUNDCRAFT-CONTROLES-MESA](#soundcraft-controles-mesa) | Automix, saídas, shows, reprodução e gravação sobre o fork (segunda leva) | simulado | pausado |
 | [SOUNDCRAFT-DIAGNOSTICO-LEITURA](#soundcraft-diagnostico-leitura) | Diagnóstico de leitura da mesa por script | fisico | pausado |
 | [SOUNDCRAFT-ESCOPO-ENVIO](#soundcraft-escopo-envio) | Resolução do conjunto de envios afetados por vínculos | ci | proximo |
 | [SOUNDCRAFT-FADER-CANAL](#soundcraft-fader-canal) | Fader principal de canal pelo adapter | ci | bloqueado |
@@ -454,6 +455,24 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Ganho e phantom só nos canais cuja origem é `hw.0` a `hw.19`; a faixa de ganho -6 a 57 dB é a do fork e o manual cita +58 dB; o efeito elétrico do phantom não foi observado
 - **Critério de promoção:** Conferência em mesa física autorizada de cada chave, escala, alcance e repasse de confirmação, com restauração observada
 - **Próximo passo:** Conferir chaves, escalas e repasse de confirmação em mesa física autorizada; expor na voz; decidir se o operador pode conceder estas permissões a outros papéis
+
+### SOUNDCRAFT-CONTROLES-MESA
+
+- **Título:** Automix, saídas, shows, reprodução e gravação sobre o fork (segunda leva)
+- **Nível/andamento:** simulado / pausado
+- **Especificação:** [docs/especificacoes/aplicacao/executor-operacoes.md](../especificacoes/aplicacao/executor-operacoes.md), [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md), [docs/especificacoes/aplicacao/casos/mesa/consultar-controles.md](../especificacoes/aplicacao/casos/mesa/consultar-controles.md), [docs/especificacoes/aplicacao/casos/mesa/ajustar-controle.md](../especificacoes/aplicacao/casos/mesa/ajustar-controle.md)
+- **Código:** [src/dominio/mesa/controle-definicao.js](../../src/dominio/mesa/controle-definicao.js), [src/dominio/mesa/controle-mesa-saidas.js](../../src/dominio/mesa/controle-mesa-saidas.js), [src/integracoes/adapters/soundcraft-ui-controles-escalas.js](../../src/integracoes/adapters/soundcraft-ui-controles-escalas.js), [src/integracoes/adapters/soundcraft-ui-controles-saidas.js](../../src/integracoes/adapters/soundcraft-ui-controles-saidas.js)
+- **Testes:** [test/fixtures/cli-mesa-controles.js](../../test/fixtures/cli-mesa-controles.js), [test/interfaces/cli-mesa-automix-eq-e2e.test.js](../../test/interfaces/cli-mesa-automix-eq-e2e.test.js), [test/interfaces/tui-mesa.test.js](../../test/interfaces/tui-mesa.test.js)
+- **Critérios rastreados:** [SAIDAS-AUTOMIX-EQ](../especificacoes/aplicacao/executor-operacoes.md#segunda-leva-sa%C3%ADdas-mesa-inteira-e-transporte)
+- **Evidências:**
+  - **CONTROLES-MESA-SIMULADA** · 2026-12-24 — teste_local: Testes e2e de CLI e tela Mesa com ACL persistida, fork instalado e mesa Ui simulada em duas conexões: destino e valor de cada quadro, recusas sem escrita, conflito, perda de confirmação sem reenvio e desfazer. Sem mesa física.
+- **Limitações:**
+  - Chaves, escalas e alcance vêm do fork 7.1.0 instalado; nada foi conferido no firmware, no áudio ou em mesa física, e a composição só abre mesa em loopback
+  - O harness e a voz não recebem estas operações; só o perfil inicial do operador de mesa recebe as permissões e instalações já semeadas precisam ser semeadas de novo
+  - O desfazer volta o valor com o passo da leitura; o tempo de resposta do automix usa uma curva do fork reproduzida no adapter, que o fork não exporta
+  - Filtros passa-altas e passa-baixas do EQ gráfico e o vínculo das curvas da principal não são ajustados
+- **Critério de promoção:** Conferência em mesa física autorizada de cada chave, escala, alcance e repasse de confirmação, com restauração observada
+- **Próximo passo:** Conferir chaves, escalas, mensagens e repasse de confirmação em mesa física autorizada; expor na voz em outra frente
 
 ### SOUNDCRAFT-DIAGNOSTICO-LEITURA
 

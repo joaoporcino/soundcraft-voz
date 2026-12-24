@@ -7,7 +7,7 @@ links_referencia: ["../../executor-operacoes.md", "../../../integracoes/adapters
 ---
 ## Situação atual
 
-- Entregas: SOUNDCRAFT-CONTROLES
+- Entregas: SOUNDCRAFT-CONTROLES, SOUNDCRAFT-CONTROLES-MESA
 
 # Ajustar controle da mesa
 

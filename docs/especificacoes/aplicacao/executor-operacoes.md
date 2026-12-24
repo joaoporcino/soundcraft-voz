@@ -7,7 +7,7 @@ links_referencia: ["../dominio/acesso/gestao-acesso.md", "../dominio/acesso/perm
 ---
 ## Situação atual
 
-- Entregas: EXECUTOR-MUTE-ENVIO, HARNESS-FILA, MESA-MUTE-CONTRIBUICOES, SOUNDCRAFT-PROCESSAMENTOS, SOUNDCRAFT-CONTROLES, SOUNDCRAFT-PORTA-OPERACOES
+- Entregas: EXECUTOR-MUTE-ENVIO, HARNESS-FILA, MESA-MUTE-CONTRIBUICOES, SOUNDCRAFT-PROCESSAMENTOS, SOUNDCRAFT-CONTROLES, SOUNDCRAFT-PORTA-OPERACOES, SOUNDCRAFT-CONTROLES-MESA
 
 # Executor de operações autorizadas
 
@@ -142,6 +142,20 @@ Vínculo desconhecido recusa com `escopo_negado` e `vinculo_desconhecido`. Pan d
 **Perfis e concessão.** Só o perfil inicial do operador de mesa recebe estas permissões. A administração manual de concessões ainda não as oferece. Instalações já semeadas precisam ser semeadas de novo.
 
 **Composição.** A porta e a [montagem](../../../src/composicao/processamentos.js) são as dos processamentos: só abrem a mesa em loopback. Casos de uso: [consultar](casos/mesa/consultar-controles.md) e [ajustar](casos/mesa/ajustar-controle.md).
+
+#### Segunda leva: saídas, mesa inteira e transporte
+
+Entrega SOUNDCRAFT-CONTROLES-MESA, para CLI e tela Mesa; o harness e a voz não recebem. Segue o mesmo fluxo, a mesma autorização por operação e alvo e a mesma confirmação dos controles acima. Os alvos novos são a mixagem (`destino`: `principal` ou `aux-1` a `aux-10`) e a mesa inteira (`mesa`). Só o perfil inicial do operador de mesa recebe as permissões.
+
+| Operação e permissão | Comando | Alvo | Campos do pedido |
+| --- | --- | --- | --- |
+| `automix_canal_mesa` | `mesa canal automix` | mesa, canal | `grupo-automix` (`a`, `b` ou `nenhum`), `peso-db` de -12 a 12 |
+| `controles_gerais_mesa` | `mesa geral controles` | mesa | nenhum: consulta |
+| `automix_mesa` | `mesa automix definir` | mesa | `grupo-a-ligado`, `grupo-b-ligado`, `tempo-resposta-ms` de 20 a 4000 |
+| `controles_saida_mesa` | `mesa saida controles` | mesa, destino | nenhum: consulta |
+| `eq_grafico_mesa` | `mesa saida eq-grafico` | mesa, destino | `bypass`, `banda1-ganho-db` a `banda31-ganho-db` de -15 a 15, passo 0,1 |
+
+O automix do canal alcança o par estéreo. O EQ gráfico de um AUX alcança o par do AUX; o da principal escreve os lados esquerdo e direito. A consulta do canal passa a devolver também o automix.
 
 ## Contrato estruturado
 

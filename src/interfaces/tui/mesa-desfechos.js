@@ -117,7 +117,8 @@ export function valorLido(valor, limite) {
 /** Faixa aceita de um campo, como a mesa a informou. */
 export function faixaDe(limite) {
   if (!limite || limite.tipo === "booleano") return undefined;
-  const aceitos = limite.valores ? `aceita ${limite.valores.join(", ")}`
+  const lista = limite.valores ?? limite.opcoes;
+  const aceitos = lista ? `aceita ${lista.join(", ")}`
     : `faixa ${limite.minimo} a ${limite.maximo}, passo ${limite.passo}`;
   return `${aceitos}${unidadeDe(limite)}`;
 }

@@ -1,5 +1,5 @@
 import {
-  ALVOS_CONTROLE, CONSULTAS_CONTROLE, CONTROLES_MESA, GRUPOS_MUTE,
+  ALVOS_CONTROLE, CONSULTAS_CONTROLE, consultaDoControle, CONTROLES_MESA, GRUPOS_MUTE,
 } from '../dominio/mesa/controle-mesa.js';
 import { CONSULTAR_PROCESSAMENTOS, PROCESSAMENTOS_CANAL } from '../dominio/mesa/processamento-canal.js';
 import {
@@ -97,16 +97,19 @@ function operacoesProcessamento() {
 const EFEITO = parametro('efeito', 'texto', 'Identificador do efeito, de fx-1 a fx-4.');
 const GRUPO = parametro('grupo', 'enum', 'Grupo de mute: 1 a 6, todos (MUTE ALL) ou efeitos (MUTE FX).',
   { valores: [...GRUPOS_MUTE] });
-const PARAMETROS_DO_ALVO = Object.freeze({ mesa: MESA, canal: CANAL, saida: SAIDA, efeito: EFEITO, grupo: GRUPO });
+const PARAMETROS_DO_ALVO = Object.freeze({
+  mesa: MESA, canal: CANAL, saida: SAIDA, efeito: EFEITO, grupo: GRUPO, destino: DESTINO,
+});
 
-/** Grupo da tela Mesa e consulta do valor atual de cada tipo de alvo. */
-const TUI_DO_ALVO = Object.freeze({
-  canal: { grupo: 'canal', consulta: 'canal' },
-  envio: { grupo: 'envios', consulta: 'envio' },
-  envio_fx: { grupo: 'efeitos', consulta: 'envio_fx' },
-  efeito: { grupo: 'efeitos', consulta: 'efeito' },
-  grupo: { grupo: 'grupos-mute', consulta: 'grupos' },
-  mesa: { grupo: 'grupos-mute' },
+/** Grupo da tela Mesa em que ficam a consulta e os controles dela. */
+const TUI_DA_CONSULTA = Object.freeze({
+  canal: 'canal',
+  envio: 'envios',
+  envio_fx: 'efeitos',
+  efeito: 'efeitos',
+  grupos: 'grupos-mute',
+  geral: 'mesa',
+  mixagem: 'saidas',
 });
 const PROCESSADOR = 'Vale para todos os canais que usam o efeito.';
 /** Avisos que a tela mostra sempre, antes do envio. */
@@ -118,14 +121,18 @@ const AJUDA_NA_TUI = Object.freeze({
   nivel_retorno_fx: PROCESSADOR,
   mute_retorno_fx: PROCESSADOR,
   grupo_mute: 'Atenção: todos silencia a mesa inteira e efeitos, todos os efeitos.',
+  automix_canal: 'O grupo e o peso valem também para o par estéreo do canal. Informe ao menos um dos dois.',
+  eq_grafico: 'Vale para o AUX e o seu par estéreo, ou para a principal. Preencha só o que for mudar.',
 });
 
 /**
  * Valor atual de um controle na tela: a consulta do alvo devolve `controles`, por controle; a dos grupos, por
  * grupo escolhido. As condições do pedido são lidas do próprio resultado.
  */
-function tuiDoControle(nome, { alvo, campos }) {
-  const { grupo, consulta } = TUI_DO_ALVO[alvo];
+function tuiDoControle(nome, definicao) {
+  const { alvo, campos } = definicao;
+  const consulta = consultaDoControle(definicao);
+  const grupo = TUI_DA_CONSULTA[consulta];
   const contexto = Object.keys(campos).filter((campo) => campos[campo].condicao);
   return {
     grupo,
@@ -144,9 +151,9 @@ function operacoesControle() {
   const portas = ['processamentos'];
   const doAlvo = (tipo) => ALVOS_CONTROLE[tipo].map((chave) => PARAMETROS_DO_ALVO[chave]);
   return [
-    ...Object.values(CONSULTAS_CONTROLE).map(({ operacao: id, alvo, comando, descricao }) =>
+    ...Object.entries(CONSULTAS_CONTROLE).map(([chave, { operacao: id, alvo, comando, descricao }]) =>
       operacao(id, [...comando], descricao, doAlvo(alvo), undefined, undefined, portas,
-        { grupo: TUI_DO_ALVO[alvo].grupo })),
+        { grupo: TUI_DA_CONSULTA[chave] })),
     ...Object.entries(CONTROLES_MESA).map(([nome, controle]) => {
       const { operacao: id, alvo, comando, descricao, campos } = controle;
       return operacao(

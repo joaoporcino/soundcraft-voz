@@ -1,15 +1,10 @@
 // Vocabulário dos controles de canal, envio, efeito e grupo de mute oferecidos sobre o fork, e as regras de um pedido.
 // Contrato: docs/especificacoes/aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute
 // Faixa e passo de cada campo vêm do adapter, junto com o retrato observado.
+import { booleano, condicao, controle, numero, opcional } from './controle-definicao.js';
+import { CONTROLES_SAIDAS } from './controle-mesa-saidas.js';
 import { motivoForaDoLimite } from './processamento-canal.js';
 
-const numero = (descricao) => Object.freeze({ tipo: 'numero', descricao });
-const booleano = (descricao) => Object.freeze({ tipo: 'booleano', descricao });
-const opcional = (definicao) => Object.freeze({ ...definicao, opcional: true });
-/** Não é escrito: precisa coincidir com o que a mesa mostra para o pedido valer. */
-const condicao = (valores, descricao) => Object.freeze({
-  tipo: 'enum', valores: Object.freeze(valores), descricao, condicao: true,
-});
 export const ALGORITMOS_FX = Object.freeze(['reverb', 'delay', 'chorus', 'room']);
 const PARAMETROS_FX = Object.fromEntries([1, 2, 3, 4, 5, 6].map((posicao) => [`parametro${posicao}`,
   opcional(numero(`Parâmetro ${posicao} do algoritmo, de 0 a 1; o significado depende do algoritmo.`))]));
@@ -18,10 +13,6 @@ const NIVEL_DB = numero('Nível em dB, de -90 a 10.');
 /** `todos` e `efeitos` são os agrupamentos MUTE ALL e MUTE FX da mesa. */
 export const GRUPOS_MUTE = Object.freeze(['1', '2', '3', '4', '5', '6', 'todos', 'efeitos']);
 
-const controle = (operacao, alvo, comando, descricao, campos, extras = {}) => Object.freeze({
-  operacao, alvo, comando: Object.freeze(comando), descricao, campos: Object.freeze(campos), ...extras,
-});
-
 /** Parâmetros que identificam cada tipo de alvo, na ordem em que a interface os pede. */
 export const ALVOS_CONTROLE = Object.freeze({
   canal: Object.freeze(['mesa', 'canal']),
@@ -29,6 +20,7 @@ export const ALVOS_CONTROLE = Object.freeze({
   envio_fx: Object.freeze(['mesa', 'canal', 'efeito']),
   efeito: Object.freeze(['mesa', 'efeito']),
   grupo: Object.freeze(['mesa', 'grupo']),
+  mixagem: Object.freeze(['mesa', 'destino']),
   mesa: Object.freeze(['mesa']),
 });
 
@@ -93,29 +85,37 @@ export const CONTROLES_MESA = Object.freeze({
   grupo_mute: controle('grupo_mute_mesa', 'grupo', ['mesa', 'grupo-mute', 'definir'],
     'Liga ou desliga um grupo de mute; todos silencia a mesa inteira e efeitos, todos os efeitos.', {
       mute: booleano('true liga o grupo e silencia os membros, false desliga.'),
-    }),
+    }, { consulta: 'grupos' }),
+  ...CONTROLES_SAIDAS,
 });
+
+/** Consulta em que o controle aparece. */
+export const consultaDoControle = ({ consulta: chave, alvo }) => chave ?? alvo;
 
 const consulta = (operacao, alvo, comando, descricao, itens) => Object.freeze({
   operacao, alvo, comando: Object.freeze(comando), descricao, itens,
 });
-const controlesDoAlvo = (tipo) => (alvo) => Object.keys(CONTROLES_MESA)
-  .filter((nome) => CONTROLES_MESA[nome].alvo === tipo)
+const controlesDaConsulta = (chave) => (alvo) => Object.keys(CONTROLES_MESA)
+  .filter((nome) => consultaDoControle(CONTROLES_MESA[nome]) === chave)
   .map((nome) => ({ nome, controle: nome, alvo: { ...alvo } }));
 const todosOsGrupos = ({ mesa }) => GRUPOS_MUTE.map((grupo) => ({ nome: grupo, controle: 'grupo_mute', alvo: { mesa, grupo } }));
 
 /** Consultas: cada uma lê, num só pedido, os controles de um alvo. */
 export const CONSULTAS_CONTROLE = Object.freeze({
   canal: consulta('controles_canal_mesa', 'canal', ['mesa', 'canal', 'controles'],
-    'Consulta os controles de um canal de entrada.', controlesDoAlvo('canal')),
+    'Consulta os controles de um canal de entrada.', controlesDaConsulta('canal')),
   envio: consulta('controles_envio_mesa', 'envio', ['mesa', 'envio', 'controles'],
-    'Consulta os controles do envio AUX de um canal.', controlesDoAlvo('envio')),
+    'Consulta os controles do envio AUX de um canal.', controlesDaConsulta('envio')),
   envio_fx: consulta('controles_envio_fx_mesa', 'envio_fx', ['mesa', 'envio-fx', 'controles'],
-    'Consulta o envio de um canal para um efeito.', controlesDoAlvo('envio_fx')),
+    'Consulta o envio de um canal para um efeito.', controlesDaConsulta('envio_fx')),
   efeito: consulta('controles_fx_mesa', 'efeito', ['mesa', 'efeito', 'controles'],
-    'Consulta algoritmo, parâmetros, BPM e retorno de um efeito.', controlesDoAlvo('efeito')),
+    'Consulta algoritmo, parâmetros, BPM e retorno de um efeito.', controlesDaConsulta('efeito')),
   grupos: consulta('controles_grupo_mute_mesa', 'mesa', ['mesa', 'grupo-mute', 'controles'],
     'Consulta quais grupos de mute estão ligados.', todosOsGrupos),
+  geral: consulta('controles_gerais_mesa', 'mesa', ['mesa', 'geral', 'controles'],
+    'Consulta os controles gerais da mesa, como o automix.', controlesDaConsulta('geral')),
+  mixagem: consulta('controles_saida_mesa', 'mixagem', ['mesa', 'saida', 'controles'],
+    'Consulta os controles de um AUX ou da principal.', controlesDaConsulta('mixagem')),
 });
 
 export const AJUSTES_CONTROLE = Object.freeze(Object.values(CONTROLES_MESA).map(({ operacao }) => operacao));
@@ -151,5 +151,6 @@ export function motivoControleInvalido(nome, valores) {
 /** O silêncio (`-infinito`) só existe onde o adapter o declara; o resto segue a faixa e o passo. */
 export function motivoForaDoControle(valor, limite) {
   if (valor === '-infinito' && limite.silencio === true) return null;
+  if (limite.tipo === 'enum') return limite.opcoes.includes(valor) ? null : 'valor_invalido';
   return motivoForaDoLimite(valor, limite);
 }

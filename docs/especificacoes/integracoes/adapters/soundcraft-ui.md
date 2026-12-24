@@ -7,7 +7,7 @@ links_referencia: ["README.md", "../../../arquitetura.md", "../../../plano-de-ex
 ---
 ## Situação atual
 
-- Entregas: SOUNDCRAFT-FORK-EMPACOTAMENTO, SOUNDCRAFT-CONEXAO, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-DIAGNOSTICO-LEITURA, SOUNDCRAFT-MUTE-CANAL, SOUNDCRAFT-FADER-CANAL, SOUNDCRAFT-FADER-ENVIO, SOUNDCRAFT-PONTOS-ENVIO, SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA, SOUNDCRAFT-MUTE-ENVIO-ADAPTER, SOUNDCRAFT-PORTA-OPERACOES, SOUNDCRAFT-PAN, SOUNDCRAFT-PROCESSAMENTOS, SOUNDCRAFT-FX-PATCH-MATRIZ, EQ-COLETA-MEDICAO, EQ-RTA-MESA, EQ-AFS2-CATALOGO, EQ-APLICACAO-ASSISTIDA
+- Entregas: SOUNDCRAFT-FORK-EMPACOTAMENTO, SOUNDCRAFT-CONEXAO, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-DIAGNOSTICO-LEITURA, SOUNDCRAFT-MUTE-CANAL, SOUNDCRAFT-FADER-CANAL, SOUNDCRAFT-FADER-ENVIO, SOUNDCRAFT-PONTOS-ENVIO, SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA, SOUNDCRAFT-MUTE-ENVIO-ADAPTER, SOUNDCRAFT-PORTA-OPERACOES, SOUNDCRAFT-PAN, SOUNDCRAFT-PROCESSAMENTOS, SOUNDCRAFT-FX-PATCH-MATRIZ, EQ-COLETA-MEDICAO, EQ-RTA-MESA, EQ-AFS2-CATALOGO, EQ-APLICACAO-ASSISTIDA, SOUNDCRAFT-CONTROLES-MESA
 
 ## Fonte experimental de observações de canal — contrato da rodada
 
@@ -385,6 +385,12 @@ A [porta de processamento](#porta-de-processamento-do-canal) também atende os [
 | grupo de mute | `mgmask` | `muteGroup(id).mute`, `unmute` | bits 0 a 5 são os grupos 1 a 6; 23 é MUTE ALL e 22 é MUTE FX |
 
 O fork calcula a máscara nova pelo estado da conexão de escrita; quando ele diverge do observado, o grupo fica indisponível com `estado_divergente`.
+
+| grupo e peso de automix | `i.N.amixgroup`, `i.N.amix` | `master.input(n).automixAssignGroup`, `automixSetWeightDB` | -1 nenhum, 0 A, 1 B; (dB + 12) / 24; nos dois lados do par |
+| automix ligado | `automix.a.on`, `automix.b.on` | `automix.groups.a/b.enable`, `disable` | 0 ou 1 |
+| tempo do automix | `automix.time` | `automix.setResponseTimeMs` | curva do fork: ms = 3980 × v^3,0517 + 20 |
+| EQ gráfico do AUX | `a.M.eq.peak.B`, `a.M.eq.bypass` | `master.aux(m).graphicEq` | (dB + 15) / 30; banda 1 é a chave 0; AUX em par: os dois |
+| EQ gráfico da principal | `m.eq.peak.l.B`, `.r.B`, `m.eq.bypass`; `m.eq.linked` (só leitura) | `master.graphicEq` | idem; o adapter escreve os dois lados, unidos ou não |
 
 O vínculo do AUX vem de `a.M.stereoIndex`, com par recíproco, e o modo matriz de `a.M.matrix`. Nenhuma chave foi conferida em mesa física.
 

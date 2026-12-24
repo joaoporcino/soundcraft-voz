@@ -3,29 +3,14 @@
 // Contrato: docs/especificacoes/integracoes/adapters/soundcraft-ui.md#porta-de-controles
 import { DBToFaderValue, faderValueToDB } from "soundcraft-ui-fork";
 import { ALGORITMOS_FX, CONTROLES_MESA } from "../../dominio/mesa/controle-mesa.js";
+import {
+  arredondar, campo, CHAVE, ENTRADAS, numeroDoAux, numeroDoCanal, numeroDoEfeito, recusa, tresCasas,
+} from "./soundcraft-ui-controles-escalas.js";
+import { CAMPOS_SAIDAS } from "./soundcraft-ui-controles-saidas.js";
 
-const ENTRADAS = 24;
-const AUXILIARES = 10;
 // Entradas físicas com pré-amplificador da Ui24R (`hw.0` a `hw.19`).
 const ENTRADAS_FISICAS = 20;
 
-const indiceDe = (prefixo, maximo) => valor => {
-  const numero = Number(new RegExp(`^${prefixo}-([1-9]\\d?)$`).exec(valor ?? "")?.[1]);
-  return numero <= maximo ? numero : null;
-};
-const numeroDoCanal = indiceDe("canal", ENTRADAS);
-const numeroDoAux = indiceDe("aux", AUXILIARES);
-const numeroDoEfeito = indiceDe("fx", 4);
-
-const arredondar = (valor, casas) => Number(valor.toFixed(casas)) + 0;
-const tresCasas = valor => Math.round((valor + 2 ** -52) * 1000) / 1000;
-
-// Cada escala diz como o valor físico vira o número enviado e como o número lido volta.
-const CHAVE = Object.freeze({
-  limite: { tipo: "booleano" },
-  ler: bruto => bruto === 0 ? false : bruto === 1 ? true : undefined,
-  bruto: Number,
-});
 const PAN = Object.freeze({
   limite: { tipo: "numero", unidade: "posição", minimo: -100, maximo: 100, passo: 0.2 },
   ler: bruto => bruto >= 0 && bruto <= 1 ? arredondar(tresCasas(bruto) * 200 - 100, 1) : undefined,
@@ -72,11 +57,6 @@ const ATRASO = Object.freeze({
   ler: bruto => bruto >= 0 && bruto <= 0.25 ? arredondar(bruto * 1000, 1) : undefined,
   bruto: valor => valor / 1000,
 });
-
-const campo = (escala, locais, emissor, contexto) => ({
-  ...escala, limite: { ...escala.limite }, locais, emissor, contexto,
-});
-const recusa = motivo => ({ motivo });
 
 /** Envio AUX: exige aux fora do modo matriz e vínculo conhecido do aux; devolve os auxiliares do par. */
 function auxiliaresDe(numero, leitura) {
@@ -160,6 +140,7 @@ const naEntradaFisica = (escala, parametro, tipo) => (alvo, leitura) => {
 };
 
 const CAMPOS = Object.freeze({
+  ...CAMPOS_SAIDAS,
   ganho_canal: { "ganho-db": naEntradaFisica(GANHO, "gain", "ganho") },
   phantom_canal: { ligado: naEntradaFisica(CHAVE, "phantom", "phantom") },
   delay_canal: { "atraso-ms": soNoCanal(ATRASO, "delay", "delay") },
