@@ -258,7 +258,7 @@ test('desfazer recusa mesa alterada por fora e porta ausente sem escrever', asyn
   const composicao = c.composicao('operador');
   const { criarCatalogoOperacoesMesa } = await import('../../src/aplicacao/catalogo-operacoes-mesa.js');
   const desfazer = criarCatalogoOperacoesMesa().find(({ id }) => id === 'desfazer_ajuste');
-  // O harness não recebe a porta de processamentos: a fila não alcança o ajuste.
+  // Sem a porta de processamentos composta, a fila do harness não registra nem alcança o ajuste.
   assert.ok(criarComposicaoFilaHarness({ operacoesMesa: composicao, revalidarContexto: () => ({ valido: true }) })
     .operacoes.every(({ id }) => !/processamentos|gate|compressor|deesser|eq_canal/.test(id)));
   assert.deepEqual(await desfazer.executar({}, {
