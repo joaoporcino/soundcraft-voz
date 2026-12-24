@@ -11,7 +11,7 @@ links_referencia: ["../../../harness-interpretacao.md", "../../executor-operacoe
 
 # Executar ação de cadastro por voz
 
-Código: [executar-acao-cadastro.js](../../../../../src/aplicacao/casos-de-uso/voz/executar-acao-cadastro.js). IDs de catálogo: `pessoa_cadastrar`, `equipamento_cadastrar`, `vinculo_entrada_definir`, `evento_criar`, `evento_adicionar_participante`, `evento_adicionar_equipamento`, `evento_selecionar`, `evento_encerrar`. Contrato: [execução do cadastro por voz](../../../harness-interpretacao.md#execução-do-cadastro-por-voz).
+Código: [executar-acao-cadastro.js](../../../../../src/aplicacao/casos-de-uso/voz/executar-acao-cadastro.js). IDs de catálogo: `pessoa_cadastrar`, `equipamento_cadastrar`, `vinculo_entrada_definir`, `evento_criar`, `evento_adicionar_participante`, `evento_adicionar_equipamento`, `evento_selecionar`, `evento_encerrar`, `pessoa_atualizar`, `pessoa_inativar`, `equipamento_atualizar`, `equipamento_inativar`, `vinculo_entrada_remover`. Contrato: [execução do cadastro por voz](../../../harness-interpretacao.md#execução-do-cadastro-por-voz).
 
 ## Objetivo
 
@@ -19,7 +19,7 @@ Código: [executar-acao-cadastro.js](../../../../../src/aplicacao/casos-de-uso/v
 
 ## Entrada
 
-`acao` (`posicao`, `operacao_id`, `parametros` com trechos, escolhas fechadas e referências) e `criados`, o ID criado por posição. Portas: `vigente`, `permitido`, `existentes`, `mesa`, `portasDeSaida`, `revisaoVinculos`, `evento`, `eventoAtual`, `temOperador`, `aplicarPerfis` e `despachar`.
+`acao` (`posicao`, `operacao_id`, `parametros` com trechos, escolhas fechadas e referências) e `criados`, o ID criado por posição. Portas: `vigente`, `permitido`, `existentes`, `mesa`, `portasDeSaida`, `revisaoVinculos`, `evento`, `eventoAtual`, `temOperador`, `aplicarPerfis`, `vinculosDe` e `despachar`.
 
 ## Fluxo
 

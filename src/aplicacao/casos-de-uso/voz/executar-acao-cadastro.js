@@ -10,7 +10,7 @@ const RECUSAS = new Set([
   "alteracao_invalida", "conflito_revisao", "entrada_ocupada", "equipamento_invalido", "fonte_ambigua",
   "id_reservado", "limite_revisao", "mesa_nao_encontrada_ou_inativa", "negado", "nome_duplicado",
   "nome_invalido", "parametro_invalido", "porta_invalida", "privilegio_protegido", "repositorio_ocupado",
-  "vinculo_em_uso",
+  "ultimo_administrador", "vinculo_em_uso",
 ]);
 /** Por voz, a escala e os usos só mudam no evento que o próprio pedido cria (PU-35 aberta). */
 const SO_NO_EVENTO_DO_PEDIDO = new Set(["evento_adicionar_participante", "evento_adicionar_equipamento"]);

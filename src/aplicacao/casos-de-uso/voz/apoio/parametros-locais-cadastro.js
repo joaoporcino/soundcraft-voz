@@ -16,6 +16,26 @@ function itemNovo(tipo, parametros, { existentes }) {
   return { parametros: { id, ...parametros } };
 }
 
+/** Novo nome de um cadastro existente: recusa o que já é de outro, ativo ou inativo. O ID não muda. */
+function renomear(tipo, parametros, { existentes }) {
+  const { id, nome } = parametros;
+  if (!identificadorDoNome(nome)) return recusado("nome_invalido");
+  return existentes(tipo).some((item) => item.id !== id && mesmoNome(item.nome, nome))
+    ? recusado("nome_duplicado") : { parametros };
+}
+
+function atualizarEquipamento(parametros, portas) {
+  if (Object.keys(parametros).length < 2) return recusado("alteracao_invalida");
+  return parametros.nome === undefined ? { parametros } : renomear("modelo.equipamento", parametros, portas);
+}
+
+function removerVinculo({ equipamento }, { mesa, vinculosDe, revisaoVinculos }) {
+  const id = mesa();
+  const vinculos = vinculosDe(id, equipamento);
+  if (vinculos.length !== 1) return recusado(vinculos.length ? "porta_ambigua" : "vinculo_nao_encontrado");
+  return { parametros: { mesa: id, equipamento, porta: vinculos[0].porta, revisao: revisaoVinculos(id) } };
+}
+
 /** `participante` segue o ID que a operação do catálogo monta a partir do evento e da pessoa. */
 function participante({ id, pessoa }, { evento }) {
   return evento(id)?.participantes.find((item) => item.id === `${id}-${pessoa}`);
@@ -65,6 +85,11 @@ export const PARAMETROS_LOCAIS = Object.freeze({
     if (revisao === undefined) return recusado("mesa_nao_encontrada_ou_inativa");
     return { parametros: { mesa: id, ...parametros, porta: portas[0], revisao } };
   },
+  pessoa_atualizar: (parametros, portas) => renomear("modelo.pessoa", parametros, portas),
+  pessoa_inativar: (parametros) => ({ parametros }),
+  equipamento_atualizar: atualizarEquipamento,
+  equipamento_inativar: (parametros) => ({ parametros }),
+  vinculo_entrada_remover: removerVinculo,
   evento_criar: (parametros, portas) => itemNovo("modelo.evento", parametros, portas),
   evento_adicionar_participante: adicionarParticipante,
   evento_adicionar_equipamento: adicionarEquipamento,

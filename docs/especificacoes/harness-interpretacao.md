@@ -376,7 +376,7 @@ A filtragem da projeção não substitui a revalidação: o executor avalia cada
 
 ## Cadastros por voz
 
-**Pedido do usuário (23/12/2026):** o Jev deve fazer o que a CLI e o terminal fazem, como cadastrar pessoas e equipamentos, criar os vínculos e criar evento por voz. Contrato proposto. Têm código, em simulação, a [declaração no harness e os candidatos de trecho](#declaração-no-harness-e-candidatos-de-trecho), as [perguntas fechadas](#contexto-local-do-cadastro) e a [execução](#execução-do-cadastro-por-voz) de `pessoa_cadastrar`, `equipamento_cadastrar` e `vinculo_entrada_definir`. Usa o mesmo [loop](#loop-de-interpretação-com-jev), [catálogo comum](#fonte-dos-schemas-de-parâmetros) e executor dos ajustes de mesa. Entrega: VOZ-CADASTROS.
+**Pedido do usuário (23/12/2026):** o Jev deve fazer o que a CLI e o terminal fazem, como cadastrar pessoas e equipamentos, criar os vínculos e criar evento por voz. Contrato proposto. Têm código, em simulação, a [declaração no harness e os candidatos de trecho](#declaração-no-harness-e-candidatos-de-trecho), as [perguntas fechadas](#contexto-local-do-cadastro) e a [execução](#execução-do-cadastro-por-voz) de `pessoa_cadastrar`, `equipamento_cadastrar` e `vinculo_entrada_definir`, além de [criar](#criar-evento-por-voz), [selecionar e encerrar evento](#selecionar-e-encerrar-evento-por-voz) e da [manutenção](#manutenção-por-voz). Usa o mesmo [loop](#loop-de-interpretação-com-jev), [catálogo comum](#fonte-dos-schemas-de-parâmetros) e executor dos ajustes de mesa. Entrega: VOZ-CADASTROS.
 
 Exemplo: "cadastra a Maria Souza, cadastra o microfone dela, um SM58, e põe na entrada 5" gera três ações em ordem: `pessoa_cadastrar`, `equipamento_cadastrar` e `vinculo_entrada_definir`.
 
@@ -527,6 +527,21 @@ Conferência determinística, além do julgamento do provedor. Qualquer falha re
 - Uma pessoa tem um papel por pedido, o dito em `evento_adicionar_participante`.
 - Criar não torna o evento atual (PU-38). Se o mesmo pedido mandar selecioná-lo e ele não tiver operador de mesa, a seleção é recusada com `evento_sem_operador` e a resposta explica o motivo.
 - A falha de uma ação interrompe o plano: o que já foi gravado fica, é informado por posição, e o evento não é selecionado (PU-39).
+
+### Manutenção por voz
+
+Alterar e inativar pessoa e equipamento, e trocar ou remover o vínculo de entrada. O alvo é sempre um candidato citado; homônimo resulta em `duvida`.
+
+| Operação | Parâmetros por voz | Recusas locais |
+| --- | --- | --- |
+| `pessoa_atualizar` | pessoa e o nome novo dito | `nome_duplicado`, `nome_invalido` |
+| `pessoa_inativar` | pessoa | `ultimo_administrador`, do domínio |
+| `equipamento_atualizar` | equipamento e ao menos um de nome, cor, conexão, modelo e fabricante. O tipo não muda. | `alteracao_invalida`, `nome_duplicado` |
+| `equipamento_inativar` | equipamento | do domínio |
+| `vinculo_entrada_definir` | troca o vínculo da única porta de saída | `entrada_ocupada`, `porta_ambigua` |
+| `vinculo_entrada_remover` | equipamento; mesa, porta e revisão são locais | `vinculo_nao_encontrado`, `porta_ambigua`, `vinculo_em_uso` |
+
+O ID não muda ao renomear. Inativar e remover exigem o verbo na frase. Reativar, papéis, opções da pessoa, portas e equipes ficam fora deste recorte.
 
 ### Selecionar e encerrar evento por voz
 

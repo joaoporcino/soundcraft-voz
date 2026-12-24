@@ -11812,7 +11812,7 @@
         "PU-42",
         "PU-33"
       ],
-      "proximo_passo": "Eventos por voz implementados em simulação. Falta a manutenção (C7).",
+      "proximo_passo": "C6 e C7 implementadas em simulação. C8 vista de pedidos de voz no terminal pela consulta ao histórico; test/interfaces/tui.test.js. C9 onda 3 (PU-35). C10 avaliação de trechos, nomes e da guarda em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor. Pontos abertos: PU-30, PU-35, PU-37, PU-39 e PU-42.",
       "codigo": [
         "src/harness/candidatos-trecho.js",
         "src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js",
@@ -11832,7 +11832,8 @@
         "test/harness/cadastro-perguntas.test.js",
         "test/aplicacao/selecionar-candidatos-cadastro.test.js",
         "test/interfaces/cli-voz-cadastro-e2e.test.js",
-        "test/interfaces/cli-voz-evento-e2e.test.js"
+        "test/interfaces/cli-voz-evento-e2e.test.js",
+        "test/interfaces/cli-voz-manutencao-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -12101,6 +12102,37 @@
               "cenario": "VOZ-CADASTROS C6: operador de mesa, número sem uso, homônimo, evento existente e falta de ACL são recusados"
             }
           ]
+        },
+        {
+          "id": "VOZ-MANUTENCAO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#manutenção-por-voz",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/apoio/parametros-locais-cadastro.js",
+            "src/aplicacao/casos-de-uso/voz/executar-acao-cadastro.js",
+            "src/composicao/voz-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C7: alterar o nome de uma pessoa muda só o nome, com o mesmo ID"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C7: inativar pessoa pede o verbo, um alvo só e a concessão"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C7: alterar equipamento grava só o que foi dito"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C7: inativar equipamento retira só o citado"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C7: trocar e remover o vínculo usam a porta e a revisão locais"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -12151,28 +12183,37 @@
           "data": "2026-12-23",
           "ref": "test/interfaces/cli-voz-evento-e2e.test.js",
           "descricao": "C6 em simulação: a cantata grava em ordem evento, equipamentos, vínculo, pessoa, participantes e usos, com perfis no evento novo e sem selecionar; seleção sem operador recusada com explicação; falha no meio mantém o gravado; operador de mesa, evento existente, homônimo e ACL recusados"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+          "descricao": "C7 em simulação, pela CLI com captura, transcrição e Jev falsos: alterar e inativar pessoa e equipamento, trocar e remover vínculo, com estado exato; por operação, recusa por ACL e por ambiguidade sem gravação"
         }
       ],
       "limitacoes": [
         "A declaração e a conferência de trechos em projetar-catalogo, schema-parametro, validar-semantica-lote e planejar-retorno-texto são rastreadas nas entregas donas dos arquivos: HARNESS-PREFLIGHT, HARNESS-SEMANTICA e JEV-CHOICE-ACOES",
-        "Candidatos limitados a 254 trechos de até 6 palavras: pedidos com mais de 44 palavras distintas são recusados por limite, o que inclui a frase do cenário da cantata (C6)",
         "A disponibilidade é conferida antes de executar; uma falha posterior de gravação mantém o efeito e informa falha_registro",
         "As mudanças de C3 em porta, adapter, transporte, preflight, laço e projeção são rastreadas nas entregas donas dos arquivos: VOZ-LOOP-HARNESS, JEV-TRANSPORTE, HARNESS-PREFLIGHT e JEV-CHOICE-ACOES",
-        "Somente as etapas C1 e C3; o nível permanece contrato até a voz gravar um cadastro",
         "Nenhum executável compõe o contexto de cadastro; a consulta e o filtro dos cadastros por ACL, o rótulo do equipamento com o nome de quem o usa e o nome duplicado são das etapas C2 e C5",
         "A referência ao item de uma ação anterior chega ao preflight como posição; a troca pelo ID criado na execução é da C5",
         "Os limiares do Noul e a confiança mínima não têm valor definido (PU-30); sem limiares, todo parâmetro de trecho resulta em duvida",
         "Parâmetro opcional de trecho é omitido quando Noul e Choice concordam que não foi informado",
         "O preflight gera os trechos com os limites padrão; um laço configurado com mais de 6 palavras por trecho teria o excedente recusado",
-        "Por voz só pessoa_cadastrar, equipamento_cadastrar e vinculo_entrada_definir, pela CLI (retorno testar-voz --cadastro true); um pedido é de ajuste ou de cadastro, não dos dois; eventos (C6), manutenção (C7), vista no terminal (C8) e onda 3 não existem",
         "A CLI usa o JSON; vínculo de entrada não existe no banco SQLite",
         "Os limites da PU-30 vêm de SOUNDCRAFT_VOZ_NOUL_SIM, SOUNDCRAFT_VOZ_NOUL_NAO, SOUNDCRAFT_VOZ_CONFIANCA_MINIMA e SOUNDCRAFT_VOZ_MAXIMO_ACOES, sem padrão; prazo por chamada 5000 ms (--prazo-ms) e 64 KiB por requisição",
         "tipo de equipamento por voz só microfone e instrumento; porta e função de áudio de fone, mesa e tipos cadastrados sem regra definida",
         "O ator vem da via da configuração do piloto; o vínculo de entrada gravado não muda quem fala; a trava de escalada da PU-35 não existe e precisa existir antes de o ator vir dos vínculos",
         "A exposição em catalogo-gestao-cadastros, o parâmetro cadastro em catalogo-operacoes-piloto e cli-piloto, lerRevisoes em composicao-contexto-acl e o ID da mesa em acesso-mesa-json são rastreados nas entregas donas dos arquivos",
-        "No evento padrão o cadastro por voz é registrado no contexto evento-padrao (PU-33); os ajustes de mesa e os comandos do piloto continuam sem registro sem evento"
+        "No evento padrão o cadastro por voz é registrado no contexto evento-padrao (PU-33); os ajustes de mesa e os comandos do piloto continuam sem registro sem evento",
+        "Por voz, pela CLI (retorno testar-voz --cadastro true): cadastrar, alterar e inativar pessoa e equipamento; definir e remover vínculo de entrada; criar evento com escala e usos; selecionar e encerrar evento. Um pedido é de ajuste ou de cadastro, não dos dois. Reativar, papéis, equipes, opções da pessoa, portas, etapas, ocorrências, a vista no terminal (C8) e a onda 3 não existem",
+        "Candidatos limitados a 254 trechos: frase longa encurta os trechos até 4 palavras, e acima de cerca de 65 palavras distintas é recusada",
+        "Participante e uso de equipamento só no evento criado pelo próprio pedido (PU-35); um papel por participante no pedido; operador de mesa não é atribuído (PU-37) e evento sem operador não é selecionado por voz; equipe do evento não existe (PU-42)",
+        "O canal da medusa não é representado: o canal dito fica só no uso do equipamento, e nada impede o provedor de propor um vínculo com esse número",
+        "A guarda de negação, número e verbo é uma lista local de palavras em pt-BR, não avaliada com fala real; número escrito junto a letras não conta",
+        "Plano longo: a cantata usa 23 chamadas ao provedor, sem prazo total nem custo definidos (PU-30), e a captura continua limitada pela duração máxima da configuração"
       ],
-      "criterio_promocao": "Para ci: execução verde em Windows e Linux com os cenários de C1 a C5. Antes de uso real: avaliação de trechos e nomes em pt-BR (C10), PU-30 e autorização para a chamada ao provedor."
+      "criterio_promocao": "Para ci: execução verde em Windows e Linux com os cenários de C1 a C7. Antes de uso real: avaliação de trechos e nomes em pt-BR (C10), PU-30 e autorização para a chamada ao provedor."
     },
     {
       "id": "DOMINIO-CALENDARIO",
