@@ -8798,7 +8798,8 @@
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/aplicacao/casos/mesa/ajustar-retorno-simulado.md",
-        "docs/especificacoes/aplicacao/casos/mesa/sessao-retorno.md"
+        "docs/especificacoes/aplicacao/casos/mesa/sessao-retorno.md",
+        "docs/especificacoes/aplicacao/casos/acesso/permitir-restauracao-local.md"
       ],
       "proximo_passo": "No T10 autorizado, confirmar frequência, alvo, escala, escopo e restauração pelo operador observada por outra conexão (PU-12, PU-19).",
       "pendencias_usuario": [
@@ -8810,7 +8811,8 @@
         "src/composicao/retorno-simulado.js",
         "src/aplicacao/casos-de-uso/mesa/sessao-retorno.js",
         "src/dominio/mesa/restauracao-retorno.js",
-        "src/composicao/acesso-restauracao-piloto.js"
+        "src/composicao/acesso-restauracao-piloto.js",
+        "src/aplicacao/casos-de-uso/acesso/permitir-restauracao-local.js"
       ],
       "testes": [
         "test/aplicacao/ajustar-retorno-simulado.test.js",
@@ -8818,7 +8820,8 @@
         "test/aplicacao/composicao-escolha-comando-jev.test.js",
         "test/interfaces/cli-registro-piloto-e2e.test.js",
         "test/interfaces/cli-restauracao-piloto-e2e.test.js",
-        "test/interfaces/piloto-parakeet-simulado-e2e.test.js"
+        "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
+        "test/aplicacao/permitir-restauracao-local.test.js"
       ],
       "rastreabilidade": [
         {
@@ -8919,7 +8922,8 @@
             "src/aplicacao/casos-de-uso/mesa/sessao-retorno.js",
             "src/composicao/retorno-simulado.js",
             "src/dominio/mesa/restauracao-retorno.js",
-            "src/composicao/acesso-restauracao-piloto.js"
+            "src/composicao/acesso-restauracao-piloto.js",
+            "src/aplicacao/casos-de-uso/acesso/permitir-restauracao-local.js"
           ],
           "testes": [
             {
@@ -8929,6 +8933,10 @@
             {
               "arquivo": "test/interfaces/cli-restauracao-piloto-e2e.test.js",
               "cenario": "restauração recusa revisão, geração, escopo e revogação antes de aplicar"
+            },
+            {
+              "arquivo": "test/aplicacao/permitir-restauracao-local.test.js",
+              "cenario": "restauração local nega sem terminal ou evento e quando o evento atual muda"
             }
           ]
         },
@@ -14307,7 +14315,7 @@
       ],
       "limitacoes": [
         "A verificação é estática: chamada por porta injetada não entra na profundidade, e função que só repassa a chamada na composição fica para a revisão.",
-        "As composições movidas em 24/12/2026 mantêm regra que não é montagem: voz-piloto (roteiro do piloto de voz e conferências do comissionamento), retorno-simulado (ciclo da sessão simulada), registro-piloto (evento padrão, recusa e filtros da consulta), terminal e acesso-restauracao-piloto (evento atual da restauração). Extrair para casos de uso ou operações fica para o trabalho das entregas donas.",
+        "As composições movidas em 24/12/2026 mantêm regra que não é montagem: voz-piloto (roteiro do piloto de voz e conferências do comissionamento), retorno-simulado (ciclo da sessão simulada), registro-piloto (evento padrão, recusa e filtros da consulta), terminal (semeadura do perfil de administrador). Extrair para casos de uso ou operações fica para o trabalho das entregas donas.",
         "A composição controle-retorno mantém regra que não é montagem: forma da sessão, limites de prazo e conferência de capacidade do envio simulado."
       ],
       "criterio_promocao": "Observar o check obrigatório verde em Windows e Ubuntu com organizacao:check na revisão integrada.",

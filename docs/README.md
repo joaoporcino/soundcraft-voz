@@ -65,10 +65,11 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
   - [retorno-texto-acl.md](especificacoes/aplicacao/retorno-texto-acl.md) — 100% (2/2) · 1 critério declarado
   - **casos/** — 92,3% (24/26) · 17 critérios declarados
     - [MODELO.md](especificacoes/aplicacao/casos/MODELO.md) — 100% (1/1) · 0 critérios declarados
-    - **acesso/** — 66,7% (2/3) · 5 critérios declarados
+    - **acesso/** — 75% (3/4) · 5 critérios declarados
       - [atribuir-perfil-administrador.md](especificacoes/aplicacao/casos/acesso/atribuir-perfil-administrador.md) — 100% (1/1) · 0 critérios declarados
       - [avaliar-acesso-pelo-evento-atual.md](especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md) — 50% (1/2) · 5 critérios declarados
       - [identificar-terminal-local.md](especificacoes/aplicacao/casos/acesso/identificar-terminal-local.md) — 100% (1/1) · 0 critérios declarados
+      - [permitir-restauracao-local.md](especificacoes/aplicacao/casos/acesso/permitir-restauracao-local.md) — 100% (1/1) · 0 critérios declarados
     - **equipamentos/** — 100% (1/1) · 0 critérios declarados
       - [cadastrar-patch-observado.md](especificacoes/aplicacao/casos/equipamentos/cadastrar-patch-observado.md) — 100% (1/1) · 0 critérios declarados
     - **eventos/** — 100% (3/3) · 0 critérios declarados
