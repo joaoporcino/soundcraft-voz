@@ -93,8 +93,9 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
       - [fader-envio-simulado.md](especificacoes/aplicacao/casos/mesa/fader-envio-simulado.md) — 100% (1/1) · 0 critérios declarados
       - [sessao-controle-retorno.md](especificacoes/aplicacao/casos/mesa/sessao-controle-retorno.md) — 100% (1/1) · 0 critérios declarados
       - [sessao-estado-mesa.md](especificacoes/aplicacao/casos/mesa/sessao-estado-mesa.md) — 100% (1/1) · 0 critérios declarados
+      - [sessao-retorno-simulado.md](especificacoes/aplicacao/casos/mesa/sessao-retorno-simulado.md) — 100% (1/1) · 0 critérios declarados
       - [sessao-retorno.md](especificacoes/aplicacao/casos/mesa/sessao-retorno.md) — 100% (1/1) · 0 critérios declarados
-    - **voz/** — 87,5% (7/8) · 12 critérios declarados
+    - **voz/** — 88,9% (8/9) · 12 critérios declarados
       - [consultar-entradas-computador.md](especificacoes/aplicacao/casos/voz/consultar-entradas-computador.md) — 100% (1/1) · 1 critério declarado
       - [escolher-comando-pessoa.md](especificacoes/aplicacao/casos/voz/escolher-comando-pessoa.md) — 100% (1/1) · 0 critérios declarados
       - [escutar-palavra-de-aviso.md](especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md) — 100% (1/1) · 6 critérios declarados
@@ -103,11 +104,13 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
       - [executar-pedido-pelo-laco.md](especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md) — 0% (0/1) · 3 critérios declarados
       - [listar-candidatos-cadastro.md](especificacoes/aplicacao/casos/voz/listar-candidatos-cadastro.md) — 100% (1/1) · 0 critérios declarados
       - [listar-entradas-computador.md](especificacoes/aplicacao/casos/voz/listar-entradas-computador.md) — 100% (1/1) · 1 critério declarado
+      - [piloto-retorno-simulado.md](especificacoes/aplicacao/casos/voz/piloto-retorno-simulado.md) — 100% (1/1) · 0 critérios declarados
       - [registrar-desfecho-piloto.md](especificacoes/aplicacao/casos/voz/registrar-desfecho-piloto.md) — 100% (1/1) · 0 critérios declarados
       - [registrar-pedido-simulado.md](especificacoes/aplicacao/casos/voz/registrar-pedido-simulado.md) — 100% (1/1) · 0 critérios declarados
       - [resolver-entrada-da-pessoa.md](especificacoes/aplicacao/casos/voz/resolver-entrada-da-pessoa.md) — 100% (1/1) · 0 critérios declarados
       - [rotear-pedido-por-tipo.md](especificacoes/aplicacao/casos/voz/rotear-pedido-por-tipo.md) — 100% (2/2) · 1 critério declarado
       - [selecionar-candidatos-cadastro.md](especificacoes/aplicacao/casos/voz/selecionar-candidatos-cadastro.md) — 100% (1/1) · 0 critérios declarados
+      - [sessao-piloto-voz.md](especificacoes/aplicacao/casos/voz/sessao-piloto-voz.md) — 100% (1/1) · 0 critérios declarados
       - [testar-voz-piloto.md](especificacoes/aplicacao/casos/voz/testar-voz-piloto.md) — 100% (1/1) · 0 critérios declarados
       - [transcrever-arquivo-local.md](especificacoes/aplicacao/casos/voz/transcrever-arquivo-local.md) — 100% (1/1) · 0 critérios declarados
   - **mesa/** — 100% (1/1) · 1 critério declarado

@@ -8821,7 +8821,10 @@
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/aplicacao/casos/mesa/ajustar-retorno-simulado.md",
         "docs/especificacoes/aplicacao/casos/mesa/sessao-retorno.md",
-        "docs/especificacoes/aplicacao/casos/acesso/permitir-restauracao-local.md"
+        "docs/especificacoes/aplicacao/casos/acesso/permitir-restauracao-local.md",
+        "docs/especificacoes/aplicacao/casos/mesa/sessao-retorno-simulado.md",
+        "docs/especificacoes/aplicacao/casos/voz/piloto-retorno-simulado.md",
+        "docs/especificacoes/aplicacao/casos/voz/sessao-piloto-voz.md"
       ],
       "proximo_passo": "No T10 autorizado, confirmar frequência, alvo, escala, escopo e restauração pelo operador observada por outra conexão (PU-12, PU-19).",
       "pendencias_usuario": [
@@ -8834,7 +8837,10 @@
         "src/aplicacao/casos-de-uso/mesa/sessao-retorno.js",
         "src/dominio/mesa/restauracao-retorno.js",
         "src/composicao/acesso-restauracao-piloto.js",
-        "src/aplicacao/casos-de-uso/acesso/permitir-restauracao-local.js"
+        "src/aplicacao/casos-de-uso/acesso/permitir-restauracao-local.js",
+        "src/aplicacao/casos-de-uso/mesa/sessao-retorno-simulado.js",
+        "src/aplicacao/casos-de-uso/voz/piloto-retorno-simulado.js",
+        "src/aplicacao/casos-de-uso/voz/sessao-piloto-voz.js"
       ],
       "testes": [
         "test/aplicacao/ajustar-retorno-simulado.test.js",
@@ -8843,7 +8849,8 @@
         "test/interfaces/cli-registro-piloto-e2e.test.js",
         "test/interfaces/cli-restauracao-piloto-e2e.test.js",
         "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
-        "test/aplicacao/permitir-restauracao-local.test.js"
+        "test/aplicacao/permitir-restauracao-local.test.js",
+        "test/aplicacao/sessao-piloto-voz.test.js"
       ],
       "rastreabilidade": [
         {
@@ -8903,7 +8910,9 @@
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#integração-simulada-da-frase-à-sessão",
           "codigo": [
             "src/aplicacao/casos-de-uso/mesa/sessao-retorno.js",
-            "src/composicao/retorno-simulado.js"
+            "src/composicao/retorno-simulado.js",
+            "src/aplicacao/casos-de-uso/mesa/sessao-retorno-simulado.js",
+            "src/aplicacao/casos-de-uso/voz/piloto-retorno-simulado.js"
           ],
           "testes": [
             {
@@ -8928,7 +8937,8 @@
           "id": "CICLOS-DA-VOZ-SIMULADA",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#registro-por-pedido-simulado",
           "codigo": [
-            "src/composicao/retorno-simulado.js"
+            "src/composicao/retorno-simulado.js",
+            "src/aplicacao/casos-de-uso/voz/piloto-retorno-simulado.js"
           ],
           "testes": [
             {
@@ -8945,7 +8955,9 @@
             "src/composicao/retorno-simulado.js",
             "src/dominio/mesa/restauracao-retorno.js",
             "src/composicao/acesso-restauracao-piloto.js",
-            "src/aplicacao/casos-de-uso/acesso/permitir-restauracao-local.js"
+            "src/aplicacao/casos-de-uso/acesso/permitir-restauracao-local.js",
+            "src/aplicacao/casos-de-uso/mesa/sessao-retorno-simulado.js",
+            "src/aplicacao/casos-de-uso/voz/piloto-retorno-simulado.js"
           ],
           "testes": [
             {
@@ -8966,7 +8978,10 @@
           "id": "VOZ-PARAKEET-SOBRE-WEBSOCKET",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local",
           "codigo": [
-            "src/composicao/retorno-simulado.js"
+            "src/composicao/retorno-simulado.js",
+            "src/aplicacao/casos-de-uso/mesa/sessao-retorno-simulado.js",
+            "src/aplicacao/casos-de-uso/voz/piloto-retorno-simulado.js",
+            "src/aplicacao/casos-de-uso/voz/sessao-piloto-voz.js"
           ],
           "testes": [
             {
@@ -8980,6 +8995,14 @@
             {
               "arquivo": "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
               "cenario": "encerramento concorrente durante pré-carga não inicia mesa nem aceita novos pedidos"
+            },
+            {
+              "arquivo": "test/aplicacao/sessao-piloto-voz.test.js",
+              "cenario": "sessão do piloto de voz só atende iniciada e encerra uma vez as duas partes"
+            },
+            {
+              "arquivo": "test/aplicacao/sessao-piloto-voz.test.js",
+              "cenario": "sessão do piloto de voz não conecta a mesa sem a transcrição pronta"
             }
           ]
         },
@@ -8987,7 +9010,9 @@
           "id": "CAPTURA-REVALIDADA-ANTES-DA-ESCRITA",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local",
           "codigo": [
-            "src/composicao/retorno-simulado.js"
+            "src/composicao/retorno-simulado.js",
+            "src/aplicacao/casos-de-uso/voz/piloto-retorno-simulado.js",
+            "src/aplicacao/casos-de-uso/voz/sessao-piloto-voz.js"
           ],
           "testes": [
             {
@@ -9085,6 +9110,12 @@
           "data": "2026-12-23",
           "descricao": "Revisão que muda entre a leitura e a escrita retorna conflito sem escrita, e o ajuste lê o envio pela porta de observação",
           "ref": "test/aplicacao/ajustar-retorno-simulado.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "Regras de cinco composições foram para casos de uso e operações, sem mudar comportamento; os testes afetados passaram com simuladores e sem mesa física.",
+          "ref": "test/aplicacao/sessao-piloto-voz.test.js"
         }
       ],
       "limitacoes": [
@@ -14348,7 +14379,7 @@
       ],
       "limitacoes": [
         "A verificação é estática: chamada por porta injetada não entra na profundidade, e função que só repassa a chamada na composição fica para a revisão.",
-        "As composições movidas em 24/12/2026 mantêm regra que não é montagem: voz-piloto (roteiro do piloto de voz e conferências do comissionamento), retorno-simulado (ciclo da sessão simulada). Extrair para casos de uso ou operações fica para o trabalho das entregas donas."
+        "As composições movidas em 24/12/2026 mantêm regra que não é montagem: voz-piloto (roteiro do piloto de voz e conferências do comissionamento). Extrair para casos de uso ou operações fica para o trabalho das entregas donas."
       ],
       "criterio_promocao": "Observar o check obrigatório verde em Windows e Ubuntu com organizacao:check na revisão integrada.",
       "proximo_passo": "Observar o check obrigatório verde em Windows e Ubuntu na revisão integrada e, no trabalho das entregas donas, extrair as regras que ainda moram na composição."

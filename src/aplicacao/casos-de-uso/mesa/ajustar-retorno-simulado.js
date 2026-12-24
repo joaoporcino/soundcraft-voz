@@ -19,7 +19,7 @@ export function envioInicial(fonte, aux, nivel) {
 
 export async function ajustarRetornoSimulado({
   config, pessoa, fonte, nivel, nivelSimulado, sinal, revisaoEsperada,
-} = {}, { escopoUnico, prepararMesa }) {
+} = {}, { resolverEscopo, prepararMesa }) {
   if (!validarConfigPiloto(config)) return { estado: "configuracao_invalida" };
   const participante = config.pessoas.find((item) => item.id === pessoa);
   const fonteConfigurada = config.fontes.some((item) => item.canal === fonte);
@@ -29,7 +29,10 @@ export async function ajustarRetornoSimulado({
 
   const { aux_retorno: aux } = participante;
   const { teto, passo_maximo: passoMaximo } = config.travas;
-  if (!escopoUnico(fonte, aux)) return { estado: "escopo_negado" };
+  // Só vale o escopo que resolve exatamente o par pedido: estéreo ou AUX em matriz alcançaria outro envio.
+  const escopo = resolverEscopo(fonte, aux);
+  const par = escopo?.pares[0];
+  if (escopo?.pares.length !== 1 || par.canal !== fonte || par.aux !== aux) return { estado: "escopo_negado" };
 
   const alvo = alvoEnvio(fonte, aux);
   const mesa = prepararMesa(fonte, aux, nivelSimulado);

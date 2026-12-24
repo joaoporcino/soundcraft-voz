@@ -15,3 +15,4 @@ export { executarAjusteSupervisionado } from './executar-ajustes-supervisionados
 export { executarAjustesSupervisionados } from './executar-ajustes-supervisionados.js';
 export { criarSessaoControleRetorno } from './sessao-controle-retorno.js';
 export { criarConferenciaNivelSimulado } from './conferir-capacidade-envio.js';
+export { criarSessaoSobreMesaSimulada } from './sessao-retorno-simulado.js';
