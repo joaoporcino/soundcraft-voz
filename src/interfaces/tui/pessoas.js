@@ -1,5 +1,8 @@
 import { createElement as h } from "react";
-import { DetalheAcoes, FormularioOperacao, ListaCadastro } from "./componentes.js";
+import { ListaCadastro } from "./componentes.js";
+import { Ficha, useSituacao } from "./ficha.js";
+import { depoisDeCadastrar, FormularioOperacao } from "./formulario.js";
+import { secoesDaResposta } from "./relacoes.js";
 import { limpar } from "./desfechos.js";
 
 function Lista(props) {
@@ -15,32 +18,47 @@ function Lista(props) {
   });
 }
 
-const nomes = (valores) => valores?.length ? valores.join(", ") : "nenhum";
+const SITUACAO = { consulta: "pessoa_listar", parametros: { inativas: true }, colecao: "pessoas", campo: "ativa" };
 
 function Detalhe(props) {
   const { pessoa } = props.params;
   const { id } = pessoa;
-  const atividade = pessoa.ativa
-    ? { chave: "situacao", rotulo: "Remover (inativar)", operacao: "pessoa_inativar", aviso: "Pessoa inativada." }
-    : { chave: "situacao", rotulo: "Reativar", operacao: "pessoa_reativar", aviso: "Pessoa reativada." };
-  return h(DetalheAcoes, {
-    ...props, titulo: "PESSOA", consulta: "pessoa_consultar", parametros: { id },
-    montar: ({ pessoa: lida }) => ({
-      dados: [["Identificador", lida.id], ["Nome", lida.nome], ["Situação", pessoa.ativa ? "ativa" : "inativa"],
-        ["Papéis", nomes(lida.papeis)], ["Equipamentos", nomes(lida.equipamentos)]],
-      itens: [
-        { chave: "alterar", rotulo: "Alterar nome", operacao: "pessoa_atualizar", tela: "pessoa-alteracao",
-          params: { pessoa: { ...pessoa, nome: lida.nome } } },
-        { ...atividade, parametros: { id } },
+  const ativa = useSituacao(pessoa.ativa, SITUACAO, id);
+  const situacao = ativa === undefined ? undefined : ativa
+    ? { chave: "situacao", rotulo: "Remover (inativar)", operacao: "pessoa_inativar", parametros: { id },
+      aviso: "Pessoa inativada." }
+    : { chave: "situacao", rotulo: "Reativar", operacao: "pessoa_reativar", parametros: { id }, aviso: "Pessoa reativada." };
+  return h(Ficha, {
+    ...props,
+    consultas: [["pessoa_consultar", { id }], ["pessoa_vinculos_consultar", { id }]],
+    montar: ({ pessoa: lida }, vinculos, falha) => ({
+      titulo: `PESSOA: ${limpar(lida.nome)}`,
+      dados: [
+        { rotulo: "Nome", valor: lida.nome, acao: { tela: "pessoa-alteracao", requer: "pessoa_atualizar",
+          params: { pessoa: { ...pessoa, nome: lida.nome, ativa } } } },
+        { rotulo: "Identificador", valor: lida.id },
+        { rotulo: "Situação", valor: ativa === undefined ? "não informada" : ativa ? "ativa" : "inativa" },
+      ],
+      secoes: falha ? [{ chave: "vinculos", rotulo: "VÍNCULOS", erro: falha, itens: [] }]
+        : secoesDaResposta("pessoa", vinculos, { id, nome: lida.nome }),
+      acoes: [
+        { chave: "perfis", rotulo: "Perfis, inclusive Administrador por evento", tela: "pessoa-perfis",
+          requer: "pessoa_associar_papel", params: { id } },
+        ...(situacao ? [situacao] : []),
       ],
     }),
   });
 }
 
-function Cadastro({ ativo, voltar }) {
+function Cadastro(props) {
+  const { ativo, voltar } = props;
   return h(FormularioOperacao, {
-    titulo: "CADASTRAR PESSOA", id: "pessoa_cadastrar", ativo,
-    concluir: () => voltar({ aviso: "Pessoa cadastrada." }),
+    titulo: "CADASTRAR PESSOA", id: "pessoa_cadastrar", ativo, somente: ["nome"],
+    concluir: (resposta, enviados) => {
+      const id = resposta.pessoa?.id ?? enviados.id;
+      depoisDeCadastrar(props, "Pessoa cadastrada.", id,
+        { tela: "pessoa", params: { pessoa: { id, nome: resposta.pessoa?.nome ?? enviados.nome, ativa: true } } });
+    },
     cancelar: () => voltar(),
   });
 }

@@ -7,8 +7,8 @@ import { useTema } from "./tema.js";
 export const ROTULOS = {
   id: "Identificador", nome: "Nome", tipo: "Tipo", porta: "Código da porta", "funcao-audio": "Função de áudio",
   mesa: "Mesa", endereco: "Endereço", adapter: "Adapter", revisao: "Revisão", codigo: "Código",
-  evento: "Evento", encarnacao: "Encarnação", pessoa: "Pessoa (identificador)", papel: "Papel (identificador)",
-  equipamento: "Equipamento (identificador)", canal: "Canal", "retorno-digital": "Retorno digital",
+  evento: "Evento", encarnacao: "Encarnação", pessoa: "Pessoa", papel: "Papel",
+  equipamento: "Equipamento", canal: "Canal", "retorno-digital": "Retorno digital",
   permissao: "Permissão", saida: "Saída", cor: "Cor", conexao: "Conexão", modelo: "Modelo",
   fabricante: "Fabricante", entrada: "Entrada na mesa", via: "Via do dispositivo", "canal-mesa": "Canal da mesa",
   dispositivo: "Dispositivo", api: "API de áudio", sentido: "Sentido do sinal",
@@ -83,10 +83,10 @@ export function Tela({ cabecalho, mensagens = [], teclas, children }) {
     h(Text, null, teclas));
 }
 
-const comprimento = (texto) => [...texto.normalize("NFC")].length;
+export const comprimento = (texto) => [...texto.normalize("NFC")].length;
 
 /** Largura fixa de cada coluna da lista; o que não couber é truncado a partir da coluna mais larga. */
-function larguras(itens, disponivel) {
+export function larguras(itens, disponivel) {
   const comColunas = itens.filter(({ colunas }) => colunas);
   const total = Math.max(0, ...comColunas.map(({ colunas }) => colunas.length));
   const marca = Math.max(0, ...comColunas.map((item) => comprimento(item.marca ?? "")));
@@ -100,7 +100,7 @@ function larguras(itens, disponivel) {
 }
 
 /** Primeiro item da janela que mantém o foco visível. */
-const inicioDaJanela = (cursor, total, linhas) => Math.max(0, Math.min(cursor - Math.floor(linhas / 2), total - linhas));
+export const inicioDaJanela = (cursor, total, linhas) => Math.max(0, Math.min(cursor - Math.floor(linhas / 2), total - linhas));
 
 /** Lista com cursor textual; mostra uma janela quando há mais itens que linhas. */
 export function Menu({ itens, cursor, linhas = itens.length, numerado = false }) {
@@ -190,7 +190,7 @@ export function TelaMenu({ titulo, itens, orientacao, ativo, aviso, abrir, volta
 }
 
 /** Texto para a busca: sem acentos e sem diferença entre maiúsculas e minúsculas. */
-const comparavel = (texto) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+export const comparavel = (texto) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /**
  * Lista de um cadastro: consulta ao entrar, filtro de inativos quando houver, busca com `/`, recarga e item de criação.
@@ -283,6 +283,35 @@ export function ListaCadastro({
 }
 
 /**
+ * Executa a ação de um detalhe ou ficha: um envio por vez, sem reenvio. Persistido, volta com o aviso ou,
+ * com `permanece`, o mostra na própria tela e a relê.
+ */
+export function useAcao({ abrir, voltar, recarregar }) {
+  const [mensagem, setMensagem] = useState();
+  const { enviando, emVoo, enviar } = useMutacao();
+
+  async function executar(acao) {
+    const resposta = await enviar(acao.operacao, acao.parametros);
+    const recebido = classificar(resposta, { mutacao: true });
+    // O aviso pode depender da resposta, como em `inalterada`.
+    if (recebido.tipo !== "persistido") return setMensagem(mensagemDoDesfecho(recebido));
+    const feito = typeof acao.aviso === "function" ? acao.aviso(resposta) : acao.aviso;
+    if (!acao.permanece) return voltar({ aviso: feito });
+    setMensagem(comoMensagem(feito));
+    recarregar?.();
+  }
+
+  function acionar(acao) {
+    setMensagem(undefined);
+    if (acao.motivo) return setMensagem({ tipo: "aviso", texto: acao.motivo });
+    if (acao.tela) return abrir(acao.tela, acao.params);
+    executar(acao);
+  }
+
+  return { mensagem, limparMensagem: () => setMensagem(undefined), enviando, emVoo, acionar };
+}
+
+/**
  * Detalhe de um registro: consulta ao entrar, mostra os dados e as ações montadas a partir da resposta.
  * Ação com `operacao` envia um pedido e, se persistido, volta com o aviso (ou, com `permanece`, o mostra aqui);
  * `tela` navega; `motivo` só explica.
@@ -294,43 +323,27 @@ export function DetalheAcoes({
   const { linhas, moldura, compacto } = useLayout();
   const { resposta, recarregar } = useConsulta(consulta, parametros);
   const [cursor, setCursor] = useState(0);
-  const [mensagem, setMensagem] = useState();
-  const { enviando, emVoo, enviar } = useMutacao();
+  const { mensagem, limparMensagem, enviando, emVoo, acionar } = useAcao({ abrir, voltar });
 
   const desfecho = resposta && classificar(resposta);
   const montado = desfecho && (desfecho.tipo === "dados" || desfecho.tipo === "vazio") ? montar(resposta) : undefined;
   const itens = (montado?.itens ?? []).filter((item) => !item.operacao || operacao(item.operacao));
   const atual = Math.min(cursor, itens.length - 1);
 
-  async function executar(item) {
-    const resposta = await enviar(item.operacao, item.parametros);
-    const recebido = classificar(resposta, { mutacao: true });
-    // O aviso pode depender da resposta, como em `inalterada`.
-    if (recebido.tipo !== "persistido") return setMensagem(mensagemDoDesfecho(recebido));
-    const feito = typeof item.aviso === "function" ? item.aviso(resposta) : item.aviso;
-    if (item.permanece) return setMensagem(comoMensagem(feito));
-    voltar({ aviso: feito });
-  }
-
   useInput((entrada, tecla) => {
     if (emVoo.current) return;
     if (tecla.escape) return voltar();
     if (entrada === "r") {
-      setMensagem(undefined);
+      limparMensagem();
       return recarregar();
     }
     if (!itens.length) return;
     const passo = passoDeFoco(tecla);
     if (passo) {
-      setMensagem(undefined);
+      limparMensagem();
       return setCursor(mover(atual, passo, itens.length));
     }
-    if (!tecla.return) return;
-    const item = itens[atual];
-    setMensagem(undefined);
-    if (item.motivo) return setMensagem({ tipo: "aviso", texto: item.motivo });
-    if (item.tela) return abrir(item.tela, item.params);
-    executar(item);
+    if (tecla.return) acionar(itens[atual]);
   }, { isActive: ativo });
 
   const falhou = desfecho && !montado && desfecho.tipo !== "ausente";
@@ -348,94 +361,4 @@ export function DetalheAcoes({
   itens.length ? h(Box, { flexDirection: "column" },
     compacto ? null : h(Text, { bold: true }, "AÇÕES"),
     h(Menu, { itens, cursor: atual, linhas: Math.max(3, linhas - (moldura ? 10 : 7) - dados.length) })) : null);
-}
-
-/**
- * Formulário derivado dos parâmetros da operação no catálogo. Enter avança e, em Salvar, envia.
- * A validação é da fachada; os erros por campo exibidos são os que ela devolve.
- */
-export function FormularioOperacao({
-  titulo, id, fixos = {}, iniciais = {}, rotulos = {}, orientacao, ativo, concluir, cancelar, opcoes = {}, explicar,
-}) {
-  const nomes = { ...ROTULOS, ...rotulos };
-  const { operacao } = useOperacoes();
-  const tema = useTema();
-  const { compacto, moldura, largura } = useLayout();
-  const campos = operacao(id).parametros.filter(({ nome }) => !Object.hasOwn(fixos, nome));
-  const [valores, setValores] = useState(() => Object.fromEntries(campos.map(({ nome }) => [nome, iniciais[nome] ?? ""])));
-  const [foco, setFoco] = useState(0);
-  const [desfecho, setDesfecho] = useState();
-  const { enviando, emVoo, enviar } = useMutacao();
-  const errosDeCampo = desfecho?.campos ?? {};
-
-  async function salvar() {
-    setDesfecho(undefined);
-    // Inteiro segue como número; outro texto segue como foi digitado, para a fachada apontar o campo.
-    const digitados = campos.filter(({ nome }) => valores[nome] !== "").map(({ nome, tipo }) => [nome,
-      tipo === "inteiro" && /^\d+$/.test(valores[nome]) ? Number(valores[nome]) : valores[nome]]);
-    const resposta = await enviar(id, { ...fixos, ...Object.fromEntries(digitados) });
-    const recebido = classificar(resposta, { mutacao: true });
-    if (recebido.tipo === "persistido") return concluir(resposta);
-    // A tela pode explicar uma recusa própria; o tipo do desfecho não muda.
-    const explicada = explicar?.(resposta);
-    setDesfecho(explicada ? { ...recebido, mensagem: explicada } : recebido);
-    const comErro = campos.findIndex(({ nome }) => recebido.campos?.[nome]);
-    if (comErro >= 0) setFoco(comErro);
-  }
-
-  useInput((entrada, tecla) => {
-    if (emVoo.current) return;
-    if (tecla.escape) return cancelar();
-    const passo = passoDeFoco(tecla);
-    if (passo) return setFoco((atual) => mover(atual, passo, campos.length + 1));
-    if (tecla.return) return foco === campos.length ? salvar() : setFoco(foco + 1);
-    if (foco === campos.length || tecla.ctrl || tecla.meta) return;
-    const { nome, tipo, valores: doCatalogo } = campos[foco];
-    const lista = opcoes[nome] ?? (tipo === "enum" ? doCatalogo : undefined);
-    if (lista) {
-      const passoDeOpcao = tecla.leftArrow ? -1 : tecla.rightArrow || entrada === " " ? 1 : 0;
-      if (!passoDeOpcao) return;
-      return setValores((atual) => {
-        const indice = lista.indexOf(atual[nome]);
-        const proximo = indice < 0 ? (passoDeOpcao > 0 ? 0 : lista.length - 1) : mover(indice, passoDeOpcao, lista.length);
-        return { ...atual, [nome]: lista[proximo] };
-      });
-    }
-    if (tecla.backspace || tecla.delete) {
-      return setValores((atual) => ({ ...atual, [nome]: [...atual[nome]].slice(0, -1).join("") }));
-    }
-    const texto = limpar(entrada);
-    if (texto) setValores((atual) => ({ ...atual, [nome]: atual[nome] + texto }));
-  }, { isActive: ativo });
-
-  const rotuloDe = (nome, obrigatorio) => `${nomes[nome] ?? nome}${obrigatorio ? " *" : ""}`;
-  const coluna = Math.min(Math.floor(largura * 0.6), Math.max(
-    ...campos.map(({ nome, obrigatorio }) => comprimento(rotuloDe(nome, obrigatorio))),
-    ...Object.keys(fixos).map((nome) => comprimento(nomes[nome] ?? nome))) + 4);
-  const linha = (chave, rotulo, valor, focado) => h(Box, { key: chave },
-    h(Box, { width: coluna, flexShrink: 0, paddingRight: 1 },
-      h(Text, { bold: focado, color: focado ? tema.foco : undefined,
-        "aria-label": focado ? `selecionado: ${rotulo}` : undefined }, `${focado ? ">" : " "} ${rotulo}`)),
-    h(Text, { bold: focado }, valor));
-
-  const deEscolha = ({ nome, tipo }) => tipo === "enum" || Object.hasOwn(opcoes, nome);
-  const escolhe = campos.some(deEscolha) ? " · ←/→: escolher" : "";
-  const salvando = foco === campos.length;
-  return h(Tela, {
-    teclas: `Setas/Tab: campo${escolhe} · Enter: avançar ou salvar · Esc: descartar`,
-    mensagens: [enviando && { tipo: "info", texto: "Salvando…" }],
-  }, h(Quadro, { titulo },
-    orientacao ? h(Text, null, orientacao) : null,
-    Object.entries(fixos).map(([nome, valor]) => linha(nome, nomes[nome] ?? nome, limpar(valor), false)),
-    campos.map(({ nome, tipo, obrigatorio, descricao }, i) => h(Box, { key: nome, flexDirection: "column" },
-      linha(nome, rotuloDe(nome, obrigatorio),
-        deEscolha({ nome, tipo }) ? `< ${valores[nome] || "escolha"} >` : `${valores[nome]}${foco === i ? "_" : ""}`, foco === i),
-      errosDeCampo[nome] ? h(Box, { paddingLeft: 2 }, h(Mensagem, { tipo: "erro", texto: errosDeCampo[nome] })) : null,
-      foco === i && !compacto && !tema.linear && descricao ? h(Box, { paddingLeft: 2 }, h(Text, null, descricao)) : null)),
-    desfecho ? h(Box, moldura ? {
-      borderStyle: "single", borderColor: mensagemDoDesfecho(desfecho).tipo === "erro" ? tema.erro : tema.aviso, paddingX: 1,
-    } : {}, h(Mensagem, mensagemDoDesfecho(desfecho))) : null,
-    h(Text, { bold: salvando, color: salvando ? tema.foco : undefined,
-      "aria-label": salvando ? "selecionado: Salvar" : undefined }, `${salvando ? ">" : " "} [Salvar]`)),
-  !compacto && campos.some(({ obrigatorio }) => obrigatorio) ? h(Text, null, "* obrigatório") : null);
 }

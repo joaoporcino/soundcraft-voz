@@ -10,7 +10,9 @@ const PERSISTIDOS = new Set(["pessoa_cadastrada", "pessoa_atualizada", "pessoa_i
   "vinculo_salvo", "vinculo_removido", "portas_conectadas", "portas_desconectadas",
   "ocorrencia_criada", "ocorrencia_alterada", "ocorrencia_removida", "evento_encerrado", "limite_salvo", "palavra_salva",
   // Etapas, ACL e vínculo: repetir o que já vale responde `inalterada` ou `inalterado`.
-  "alterada", "inalterada", "inalterado"]);
+  "alterada", "inalterada", "inalterado",
+  // Vínculos em lote e papéis no evento.
+  "vinculado", "papeis_definidos"]);
 const NEGADOS = new Set(["negado", "acesso_negado", "escopo_negado"]);
 const INDISPONIVEIS = new Set(["cadastros_indisponiveis", "indisponivel"]);
 const CONFLITOS = new Set(["conflito", "conflito_revisao"]);

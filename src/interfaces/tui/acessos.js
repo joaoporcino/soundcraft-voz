@@ -1,5 +1,8 @@
 import { createElement as h } from "react";
-import { DetalheAcoes, FormularioOperacao, indisponivel, ListaCadastro, TelaMenu } from "./componentes.js";
+import { DetalheAcoes, indisponivel, ListaCadastro, TelaMenu } from "./componentes.js";
+import { Ficha } from "./ficha.js";
+import { depoisDeCadastrar, FormularioOperacao } from "./formulario.js";
+import { secoesDaResposta } from "./relacoes.js";
 import { useOperacoes } from "./contexto.js";
 import { limpar } from "./desfechos.js";
 
@@ -36,19 +39,26 @@ const EscolhaDoPerfil = (props) => lista(props, "CONCESSÕES: ESCOLHA O PERFIL",
 
 function Perfil(props) {
   const { id } = props.params;
-  return h(DetalheAcoes, {
-    ...props, titulo: "PERFIL", consulta: "papel_consultar", parametros: { id },
-    montar: ({ papel }) => ({
-      dados: [["Identificador", papel.id], ["Código", papel.codigo], ["Nome", papel.nome],
-        "Excluir retira o perfil de pessoas, equipes e eventos."],
-      itens: [
-        { chave: "concessoes", rotulo: "Concessões no evento atual", tela: "concessoes", params: { papel: id } },
-        { chave: "alterar", rotulo: "Alterar código e nome", tela: "papel-alteracao",
-          params: { id, codigo: papel.codigo, nome: papel.nome } },
-        { chave: "excluir", rotulo: "Excluir perfil", operacao: "papel_excluir", parametros: { id },
-          aviso: "Perfil excluído." },
-      ],
-    }),
+  return h(Ficha, {
+    ...props,
+    consultas: [["papel_consultar", { id }], ["papel_vinculos_consultar", { id }]],
+    montar: ({ papel }, vinculos, falha) => {
+      const alterar = { tela: "papel-alteracao", requer: "papel_atualizar",
+        params: { id, codigo: papel.codigo, nome: papel.nome } };
+      return {
+        titulo: `PERFIL: ${limpar(papel.nome)}`,
+        dados: [{ rotulo: "Nome", valor: papel.nome, acao: alterar }, { rotulo: "Código", valor: papel.codigo, acao: alterar },
+          { rotulo: "Identificador", valor: papel.id },
+          { texto: "Excluir retira o perfil de pessoas, equipes e eventos." }],
+        secoes: falha ? [{ chave: "vinculos", rotulo: "VÍNCULOS", erro: falha, itens: [] }]
+          : secoesDaResposta("papel", vinculos, { id, nome: papel.nome }),
+        acoes: [
+          { chave: "concessoes", rotulo: "Concessões no evento atual", tela: "concessoes", params: { papel: id } },
+          { chave: "excluir", rotulo: "Excluir perfil", operacao: "papel_excluir", parametros: { id },
+            aviso: "Perfil excluído." },
+        ],
+      };
+    },
   });
 }
 
@@ -145,7 +155,18 @@ const formulario = (props, titulo, id, aviso, extras) => h(FormularioOperacao, {
   cancelar: () => props.voltar(),
 });
 
-const Cadastro = (props) => formulario(props, "CADASTRAR PERFIL", "papel_cadastrar", "Perfil cadastrado.");
+function Cadastro(props) {
+  const { ativo, voltar } = props;
+  return h(FormularioOperacao, {
+    titulo: "CADASTRAR PERFIL", id: "papel_cadastrar", ativo,
+    concluir: (resposta, enviados) => {
+      const id = resposta.papel?.id ?? enviados.id;
+      depoisDeCadastrar(props, "Perfil cadastrado.", id,
+        { tela: "papel", params: { id, nome: resposta.papel?.nome ?? enviados.nome } });
+    },
+    cancelar: () => voltar(),
+  });
+}
 
 const Alteracao = (props) => formulario(props, "ALTERAR PERFIL", "papel_atualizar", "Perfil alterado.", {
   fixos: { id: props.params.id }, iniciais: { codigo: limpar(props.params.codigo), nome: limpar(props.params.nome) },

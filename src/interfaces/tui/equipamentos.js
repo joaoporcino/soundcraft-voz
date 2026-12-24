@@ -1,9 +1,11 @@
 import { createElement as h, useState } from "react";
 import { Text, useInput } from "ink";
 import {
-  Dados, DetalheAcoes, FormularioOperacao, indisponivel, ListaCadastro, Menu, Mensagem, mensagemDoDesfecho, mover,
-  passoDeFoco, Quadro, Tela, useLayout,
+  Dados, DetalheAcoes, indisponivel, ListaCadastro, Menu, Mensagem, mensagemDoDesfecho, mover, passoDeFoco, Quadro, Tela, useLayout,
 } from "./componentes.js";
+import { Ficha, useSituacao } from "./ficha.js";
+import { depoisDeCadastrar, FormularioOperacao } from "./formulario.js";
+import { secoesDaResposta } from "./relacoes.js";
 import { useConsulta, useOperacoes } from "./contexto.js";
 import { classificar, limpar } from "./desfechos.js";
 
@@ -32,43 +34,77 @@ function Lista(props) {
   });
 }
 
+const SITUACAO = { consulta: "equipamento_listar", parametros: { inativos: true }, colecao: "equipamentos",
+  campo: "ativo" };
+
+/** Portas do próprio equipamento e as telas de ligação, que partem da ficha. */
+const secaoDePortas = (equipamento, portas) => ({
+  chave: "portas", rotulo: "PORTAS", total: portas.length, vazio: "Nenhuma porta.",
+  itens: portas.map((porta) => ({
+    chave: porta.codigo, colunas: [porta.codigo, porta.nome, porta.funcaoAudio ?? "função não informada"],
+    acao: { tela: "equipamento-porta", requer: "equipamento_atualizar_porta", verbo: "alterar",
+      params: { equipamento, porta } },
+  })),
+});
+
+function secaoDeLigacoes(equipamento, portas) {
+  const params = { equipamento: { ...equipamento, portas } };
+  const ligacao = (chave, rotulo, tela, requer, destino = params) => ({
+    chave, colunas: [rotulo], acao: { tela, requer, params: destino },
+  });
+  return { chave: "ligacoes", rotulo: "LIGAÇÕES", itens: [
+    ligacao("portas", "Conexões entre portas", "equipamento-portas", "conexao_portas_consultar"),
+    ligacao("entrada", "Entrada na mesa", "equipamento-vinculos", "vinculo_entrada_consultar"),
+    ligacao("conexao", "Conexão de rede (mesa)", "equipamento-conexao", "conexao_mesa_consultar", { equipamento }),
+  ] };
+}
+
 function Detalhe(props) {
   const { equipamento } = props.params;
   const { id } = equipamento;
-  const situacao = equipamento.ativo
-    ? { chave: "situacao", rotulo: "Inativar", operacao: "equipamento_inativar", aviso: "Equipamento inativado." }
-    : { chave: "situacao", rotulo: "Reativar", operacao: "equipamento_reativar", aviso: "Equipamento reativado." };
-  return h(DetalheAcoes, {
-    ...props, titulo: "EQUIPAMENTO", consulta: "equipamento_consultar", parametros: { id },
-    montar: ({ equipamento: lido }) => ({
-      dados: [["Identificador", lido.id], ["Nome", lido.nome], ["Tipo", lido.tipo],
-        ...descritivos(lido).map(([campo, rotulo]) => [rotulo, lido[campo]]),
-        ["Situação", equipamento.ativo ? "ativo" : "inativo"],
-        ...lido.portas.map((porta) => [`Porta ${porta.codigo}`, `${porta.nome} (${porta.funcaoAudio})`])],
-      itens: [
-        { chave: "alterar", rotulo: "Alterar dados", operacao: "equipamento_atualizar",
-          tela: "equipamento-alteracao", params: { equipamento: { ...equipamento, ...lido } } },
-        ...lido.portas.map((porta) => ({
-          chave: `porta:${porta.codigo}`, rotulo: `Alterar porta ${porta.codigo}`, operacao: "equipamento_atualizar_porta",
-          tela: "equipamento-porta", params: { equipamento, porta },
-        })),
-        { chave: "conexao", rotulo: "Conexão de rede (mesa)", operacao: "conexao_mesa_consultar",
-          tela: "equipamento-conexao", params: { equipamento } },
-        { chave: "vinculos", rotulo: "Entrada na mesa", operacao: "vinculo_entrada_consultar",
-          tela: "equipamento-vinculos", params: { equipamento: { ...equipamento, portas: lido.portas } } },
-        { ...situacao, parametros: { id } },
-        { chave: "portas", rotulo: "Conexões entre portas", operacao: "conexao_portas_consultar",
-          tela: "equipamento-portas", params: { equipamento: { ...equipamento, portas: lido.portas } } },
-        ...SEM_PORTAS, ...SEM_RELACOES,
-      ],
-    }),
+  const ativo = useSituacao(equipamento.ativo, SITUACAO, id);
+  const situacao = ativo === undefined ? undefined : ativo
+    ? { chave: "situacao", rotulo: "Inativar", operacao: "equipamento_inativar", parametros: { id },
+      aviso: "Equipamento inativado." }
+    : { chave: "situacao", rotulo: "Reativar", operacao: "equipamento_reativar", parametros: { id },
+      aviso: "Equipamento reativado." };
+  return h(Ficha, {
+    ...props,
+    consultas: [["equipamento_consultar", { id }], ["equipamento_vinculos_consultar", { id }]],
+    montar: ({ equipamento: lido }, vinculos, falha) => {
+      const atual = { ...equipamento, ...lido, ativo };
+      const alterar = { tela: "equipamento-alteracao", requer: "equipamento_atualizar", params: { equipamento: atual } };
+      return {
+        titulo: `EQUIPAMENTO: ${limpar(lido.nome)}`,
+        dados: [
+          { rotulo: "Nome", valor: lido.nome, acao: alterar },
+          { rotulo: "Tipo", valor: lido.tipo, acao: alterar },
+          ...descritivos(lido).map(([campo, rotulo]) => ({ rotulo, valor: lido[campo], acao: alterar })),
+          { rotulo: "Identificador", valor: lido.id },
+          { rotulo: "Situação", valor: ativo === undefined ? "não informada" : ativo ? "ativo" : "inativo" },
+        ],
+        secoes: [
+          ...(falha ? [{ chave: "vinculos", rotulo: "VÍNCULOS", erro: falha, itens: [] }]
+            : secoesDaResposta("equipamento", vinculos, { id, nome: lido.nome })),
+          secaoDePortas(atual, lido.portas),
+          secaoDeLigacoes(atual, lido.portas),
+        ],
+        acoes: [...(situacao ? [situacao] : []), ...SEM_PORTAS, ...SEM_RELACOES],
+      };
+    },
   });
 }
 
-function Cadastro({ ativo, voltar }) {
+function Cadastro(props) {
+  const { ativo, voltar } = props;
   return h(FormularioOperacao, {
     titulo: "CADASTRAR EQUIPAMENTO", id: "equipamento_cadastrar", ativo,
-    concluir: () => voltar({ aviso: "Equipamento cadastrado." }),
+    somente: ["tipo", "nome", "porta", "funcao-audio"],
+    concluir: (resposta, enviados) => {
+      const id = resposta.equipamento?.id ?? enviados.id;
+      depoisDeCadastrar(props, "Equipamento cadastrado.", id, { tela: "equipamento", params: { equipamento: {
+        id, nome: resposta.equipamento?.nome ?? enviados.nome, tipo: enviados.tipo, ativo: true } } });
+    },
     cancelar: () => voltar(),
   });
 }
