@@ -1764,6 +1764,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - O laço recebe 65536 bytes por chamada e não aplica passo máximo, teto nem cota, como no teste de voz
   - A transposição do vínculo para a configuração do piloto repete, na composição do residente, a do teste de voz
   - Parakeet e Jev reais não foram executados pelo residente
+  - O residente usa o laço do pedido de som (nível, mute, filtros e controles); os pedidos de cadastro por voz ainda não chegam por ele
 - **Critério de promoção:** CI verde em Windows e Linux; para uso, com autorização, compor o residente com o dispositivo real e executar o roteiro T9.
 - **Próximo passo:** Medir o detector e a transcrição com vários microfones e, com autorização, compor o residente com o backend contínuo do sounddevice, com os efeitos desligados, para o roteiro T9. Alteração da palavra por voz e posição da palavra (PU-50) dependem de decisão.
 
