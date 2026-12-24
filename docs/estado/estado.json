@@ -1373,7 +1373,7 @@
       "limitacoes": [
         "Pan de envio exige AUX estéreo; não criar vínculo automaticamente"
       ],
-      "proximo_passo": "Especificar o contrato e validar em AUX estéreo quando houver mesa",
+      "proximo_passo": "Pan do canal e do envio em AUX estéreo estão em SOUNDCRAFT-CONTROLES, só em simulador; validar em AUX estéreo quando houver mesa autorizada",
       "pendencias_usuario": [
         "PU-09"
       ]
@@ -1419,7 +1419,8 @@
         "test/integracoes/adapters/soundcraft-ui-processamentos.test.js",
         "test/integracoes/adapters/soundcraft-ui-processamento-escrita.test.js",
         "test/interfaces/cli-mesa-processamentos-e2e.test.js",
-        "test/integracoes/voz-processamentos-e2e.test.js"
+        "test/integracoes/voz-processamentos-e2e.test.js",
+        "test/integracoes/portas-mesa-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -1635,6 +1636,36 @@
               "cenario": "desfazer recusa mesa alterada por fora e porta ausente sem escrever"
             }
           ]
+        },
+        {
+          "id": "PROCESSAMENTO-NO-PAR-COMPARTILHADO",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#conexões-compartilhadas",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-processamento-escrita.js",
+            "src/composicao/processamentos.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/portas-mesa-e2e.test.js",
+              "cenario": "as duas portas usam no máximo um par de conexões por mesa"
+            },
+            {
+              "arquivo": "test/integracoes/portas-mesa-e2e.test.js",
+              "cenario": "nível e filtro pedidos juntos saem em dois quadros e cada um confirma o seu"
+            },
+            {
+              "arquivo": "test/integracoes/portas-mesa-e2e.test.js",
+              "cenario": "o repasse de uma emissão não confirma a outra"
+            },
+            {
+              "arquivo": "test/integracoes/portas-mesa-e2e.test.js",
+              "cenario": "chave com emissão em andamento recusa outro pedido com conflito sem quadro"
+            },
+            {
+              "arquivo": "test/integracoes/portas-mesa-e2e.test.js",
+              "cenario": "queda durante cada tipo de emissão fica desconhecida sem reenvio"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -1655,9 +1686,20 @@
           "tipo": "teste_local",
           "data": "2026-12-23",
           "descricao": "node --test test/interfaces/cli-mesa-processamentos-e2e.test.js: CLI, ACL persistida, fork b644662 e mesa Ui simulada com duas conexões; canal, campo e valor de cada SETD, par vinculado, recusas sem escrita, conflito, perda de confirmação sem reenvio, desfazer e execução pelo executável. Sem mesa física."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/integracoes/portas-mesa-e2e.test.js",
+          "descricao": "A porta de processamentos e controles passa a usar o par de conexões compartilhado com a de nível e mute, com o mesmo socket restrito."
         }
       ],
-      "criterio_promocao": "Aprovar a suíte no CI em Windows e Linux para subir a ci; para fisico, conferir em mesa autorizada o valor exibido para cada campo escrito, com restauração observada"
+      "criterio_promocao": "Aprovar a suíte no CI em Windows e Linux para subir a ci; para fisico, conferir em mesa autorizada o valor exibido para cada campo escrito, com restauração observada",
+      "pendencias_usuario": [
+        "PU-51",
+        "PU-54",
+        "PU-55"
+      ]
     },
     {
       "id": "SOUNDCRAFT-FX-PATCH-MATRIZ",
@@ -1673,7 +1715,7 @@
       "limitacoes": [
         "Sem fachada geral de patch; mudança de modo matriz pode afetar outros sinais"
       ],
-      "proximo_passo": "Especificar o contrato e o plano de recuperação por variante",
+      "proximo_passo": "Envio, retorno, parâmetros e BPM dos efeitos estão em SOUNDCRAFT-CONTROLES; aqui restam patch físico e AUX como matriz: especificar o contrato e o plano de recuperação por variante",
       "pendencias_usuario": [
         "PU-11"
       ]
@@ -2194,6 +2236,11 @@
           "data": "2026-12-24",
           "descricao": "Perfil Administrador dado e retirado pela CLI e pela TUI; voz recusada sem gravação; com evento ativo, a pessoa com o perfil ajusta a principal em mesa simulada e sem ele nada é enviado",
           "ref": "test/interfaces/cli-perfil-administrador-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "Semeadura em lote nos bancos JSON e SQLite em arquivo; com 24 canais e 10 auxiliares (2766 concessões novas) levou 0,2 s no JSON e 0,06 s no SQLite"
         }
       ],
       "limitacoes": [
@@ -2214,7 +2261,8 @@
         "PU-06",
         "PU-23",
         "PU-16",
-        "PU-24"
+        "PU-24",
+        "PU-57"
       ],
       "rastreabilidade": [
         {
@@ -2358,6 +2406,23 @@
               "cenario": "com evento, o perfil Administrador dado pelo terminal abre a principal e sem ele nada é enviado"
             }
           ]
+        },
+        {
+          "id": "SEMEADURA-EM-LOTE",
+          "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#concessão-em-lote",
+          "codigo": [
+            "src/aplicacao/perfis-iniciais.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/perfis-iniciais.test.js",
+              "cenario": "a semeadura em JSON grava o lote com uma só revisão e nada quando uma regra é inválida"
+            },
+            {
+              "arquivo": "test/aplicacao/perfis-iniciais.test.js",
+              "cenario": "a semeadura em SQLite grava o lote com uma só revisão e nada quando uma regra é inválida"
+            }
+          ]
         }
       ]
     },
@@ -2455,6 +2520,11 @@
           "descricao": "Os testes persistiram concessões em SQLite em arquivo e usaram a ACL pela composição da CLI. No mute e no fader simulados, a revogação entre a leitura e a revalidação impediu a escrita seguinte. A revisão da ACL aplicada no lote e a persistência das concessões passaram em Windows e Ubuntu.",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50302479522/attempts/1",
           "revisao": "be49ce7dffb38e9a19d8c2998dc32b5f38a94fb8"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "Concessão em lote numa transação, com uma revisão por lote e nenhuma gravação em lote inválido ou com falha injetada"
         }
       ],
       "limitacoes": [
@@ -2478,6 +2548,20 @@
             {
               "arquivo": "test/integracoes/persistencia-acesso-sqlite.test.js",
               "cenario": "falha ao avançar revisão desfaz concessão na mesma transação"
+            }
+          ]
+        },
+        {
+          "id": "ACL-CONCESSAO-EM-LOTE",
+          "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#concessão-em-lote",
+          "codigo": [
+            "src/integracoes/persistencia-acesso-sqlite.js",
+            "src/dominio/acesso/regras-acl.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/persistencia-acesso-sqlite.test.js",
+              "cenario": "o lote grava tudo com uma revisão, ou nada"
             }
           ]
         }
@@ -3584,7 +3668,8 @@
       "testes": [
         "test/aplicacao/executar-mute-envio.test.js",
         "test/interfaces/cli-mesa-acl-e2e.test.js",
-        "test/integracoes/operacoes-genericas-mesa-e2e.test.js"
+        "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
+        "test/interfaces/cli-mesa-controles-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -3640,6 +3725,23 @@
               "cenario": "desfazer recusa mesa alterada por fora e concessão revogada sem escrever"
             }
           ]
+        },
+        {
+          "id": "DESFAZER-SO-APOS-EMISSAO",
+          "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#o-que-encerra-o-desfazer",
+          "codigo": [
+            "src/aplicacao/executor-operacoes-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
+              "cenario": "pedido que não emitiu nada não muda o que desfazer desfaz"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "controle e processamento sem emissão não mudam o desfazer"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -3693,6 +3795,12 @@
           "data": "2026-12-24",
           "ref": "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
           "descricao": "As operações genéricas passaram a ser provadas com a porta real sobre a mesa simulada, no lugar da porta de teste."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
+          "descricao": "Nível ou mute já no valor atual deixa de substituir o ajuste a desfazer. Antes da correção, o desfazer respondia aplicado_simulado sem escrever e o ajuste anterior ficava na mesa."
         }
       ],
       "limitacoes": [
@@ -3972,7 +4080,8 @@
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/interfaces/indice.md",
         "docs/especificacoes/interfaces/cli/especificacao.md",
-        "docs/especificacoes/harness-interpretacao.md"
+        "docs/especificacoes/harness-interpretacao.md",
+        "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md"
       ],
       "limitacoes": [
         "Em observar, código zero confirma encerramento; o JSON informa se cada campo foi observado",
@@ -4017,7 +4126,8 @@
         "test/interfaces/tui-executavel-e2e.test.js",
         "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
         "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
-        "test/scripts/fronteiras-arquitetura.test.js"
+        "test/scripts/fronteiras-arquitetura.test.js",
+        "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -4179,6 +4289,12 @@
           "data": "2026-12-23",
           "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
           "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+          "descricao": "retorno comissionar-voz com o vínculo salvo, vínculo ausente, dispositivo ambíguo e opções explícitas, com descoberta, captura, motor, Jev e mesa simulados; nenhum dispositivo ou mesa física; Windows"
         }
       ],
       "criterio_promocao": "Confirmar no CI os testes dos prazos separados. Confirmar leitura, recuperação e encerramento da composição atual na mesa, além de T5/T6/T10 autorizados (PU-01, PU-19).",
@@ -4527,6 +4643,28 @@
             {
               "arquivo": "test/scripts/fronteiras-arquitetura.test.js",
               "cenario": "lint trata src/composicao como composição que só a interface importa"
+            }
+          ]
+        },
+        {
+          "id": "ENTRADA-COMPUTADOR-COMISSIONAMENTO",
+          "secao": "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md#critérios-de-aceite",
+          "codigo": [
+            "src/interfaces/cli-piloto.js",
+            "src/aplicacao/catalogo-operacoes-piloto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-COMISSIONAMENTO: sem dispositivo e API usa o vínculo e comprova o ajuste"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-COMISSIONAMENTO: vínculo ausente ou dispositivo ambíguo não captura nem conecta"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-COMISSIONAMENTO: com dispositivo e API o vínculo não é lido"
             }
           ]
         }
@@ -9156,7 +9294,8 @@
         "src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js",
         "src/aplicacao/composicao-registro-piloto.js",
         "src/dominio/analise/registro-operacional.js",
-        "src/integracoes/registro-piloto-jsonl.js"
+        "src/integracoes/registro-piloto-jsonl.js",
+        "src/aplicacao/operacoes/catalogo-historico.js"
       ],
       "testes": [
         "test/aplicacao/composicao-escolha-comando-jev.test.js",
@@ -9166,7 +9305,8 @@
         "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
         "test/interfaces/cli-voz-piloto-e2e.test.js",
         "test/aplicacao/executar-cadastro-voz.test.js",
-        "test/integracoes/registro-troca-evento.test.js"
+        "test/integracoes/registro-troca-evento.test.js",
+        "test/interfaces/tui-pedidos-voz.test.js"
       ],
       "rastreabilidade": [
         {
@@ -9358,6 +9498,29 @@
               "cenario": "CAL-10: dois processos percebendo a mesma transição gravam uma única linha"
             }
           ]
+        },
+        {
+          "id": "HISTORICO-SOMENTE-LEITURA",
+          "secao": "docs/especificacoes/dominio/analise/registro-operacional.md#consulta-e-análise",
+          "codigo": [
+            "src/aplicacao/operacoes/catalogo-historico.js",
+            "src/aplicacao/composicao-registro-piloto.js",
+            "src/integracoes/registro-piloto-jsonl.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "lista os três tipos do mais recente ao mais antigo e detalha cada um sem gravar nada"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "linha inválida, de versão desconhecida ou incompleta é contada, sem derrubar a tela nem mudar o arquivo"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "a consulta sem a opção de somente leitura continua recusando arquivo com linha ilegível"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -9433,6 +9596,12 @@
           "data": "2026-12-23",
           "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
           "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/tui-pedidos-voz.test.js",
+          "descricao": "A mesma operação historico_consultar_piloto atende CLI e TUI; a opção somente-leitura não altera o arquivo, conta linhas ilegíveis e omite as vencidas; Windows, Node 24"
         }
       ]
     },
@@ -9703,7 +9872,8 @@
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/interfaces/cli/especificacao.md",
-        "docs/especificacoes/aplicacao/casos/voz/testar-voz-piloto.md"
+        "docs/especificacoes/aplicacao/casos/voz/testar-voz-piloto.md",
+        "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md"
       ],
       "codigo": [
         "src/aplicacao/composicao-teste-voz-piloto.js",
@@ -9837,7 +10007,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
-              "cenario": "ENTRADA-COMPUTADOR-VOZ: a ajuda mostra dispositivo e API opcionais só no teste de voz"
+              "cenario": "ENTRADA-COMPUTADOR-VOZ: a ajuda mostra dispositivo e API opcionais no teste e no comissionamento"
             },
             {
               "arquivo": "test/interfaces/cli-voz-cadastro-e2e.test.js",
@@ -9888,6 +10058,12 @@
           "data": "2026-12-23",
           "descricao": "Sem --dispositivo e --api, testar-voz usou a entrada salva da pessoa com descoberta, captura, motor e Jev simulados; com os dois, a captura pedida ficou igual à anterior; Windows",
           "ref": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+          "descricao": "retorno comissionar-voz com o vínculo salvo, vínculo ausente, dispositivo ambíguo e opções explícitas, com descoberta, captura, motor, Jev e mesa simulados; nenhum dispositivo ou mesa física; Windows"
         }
       ],
       "limitacoes": [
@@ -10723,7 +10899,8 @@
         "src/interfaces/tui/audio-voz.js",
         "src/interfaces/tui/mesa.js",
         "src/interfaces/tui/mesa-alvos.js",
-        "src/interfaces/tui/mesa-desfechos.js"
+        "src/interfaces/tui/mesa-desfechos.js",
+        "src/interfaces/tui/pedidos-voz.js"
       ],
       "testes": [
         "test/interfaces/tui.test.js",
@@ -10734,7 +10911,8 @@
         "test/interfaces/tui-instalacao.test.js",
         "test/interfaces/tui-audio-voz.test.js",
         "test/interfaces/cli-entrada-computador-e2e.test.js",
-        "test/interfaces/tui-mesa.test.js"
+        "test/interfaces/tui-mesa.test.js",
+        "test/interfaces/tui-pedidos-voz.test.js"
       ],
       "rastreabilidade": [
         {
@@ -10993,7 +11171,7 @@
             },
             {
               "arquivo": "test/interfaces/tui.test.js",
-              "cenario": "troca de etapa aparece indisponível, explica o motivo e não faz pedido"
+              "cenario": "etapas: trocar a etapa atual e restringir enviam um pedido explícito cada"
             },
             {
               "arquivo": "test/interfaces/tui.test.js",
@@ -11454,6 +11632,73 @@
             {
               "arquivo": "test/interfaces/tui-mesa.test.js",
               "cenario": "resultado em linguagem simples separa recusa, parcial e desconhecido"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "o pan do canal é lido, enviado pela tela e desfeito por uma tecla"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "o ganho de entrada compartilhada escreve uma vez e a tela diz os canais que mudaram"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "o aviso do phantom aparece antes do envio, também em tela baixa, sem confirmação extra"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "o envio para efeito é escolhido em lista e enviado pela tela"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "parâmetro de efeito com algoritmo divergente é recusado e com o da mesa é aplicado"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "o grupo de mute mostra o estado do grupo escolhido e envia só o seu bit"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "controle sem valor na mesa diz o motivo em linguagem simples, no formulário e na consulta"
+            }
+          ]
+        },
+        {
+          "id": "TUI-PEDIDOS-VOZ",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#pedidos-de-voz",
+          "codigo": [
+            "src/interfaces/tui/pedidos-voz.js",
+            "src/interfaces/tui/audio-voz.js",
+            "src/interfaces/tui/navegacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "lista os três tipos do mais recente ao mais antigo e detalha cada um sem gravar nada"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "a busca filtra por pessoa e tipo"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "sem histórico configurado a tela explica como ligar, sem marcar erro"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "histórico vazio não cria o arquivo"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "sem evento atual, a lista mostra o evento padrão sem repetir a linha do teste de voz"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "linha inválida, de versão desconhecida ou incompleta é contada, sem derrubar a tela nem mudar o arquivo"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "histórico grande mostra os mais recentes e diz quantos ficaram de fora; linha vencida não aparece"
             }
           ]
         }
@@ -11558,6 +11803,17 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/tui-mesa.test.js",
           "descricao": "Nível da principal ajustado e desfeito pela tela Mesa sobre a porta real e a mesa simulada."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/tui-pedidos-voz.test.js",
+          "descricao": "Pedidos de voz na TUI com a composição e a fachada reais, JSON e JSONL temporários e ink-testing-library; banco e histórico idênticos após a navegação; Windows, Node 24"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "Tela Mesa com os controles de canal, envio, efeito e grupo de mute, montada pela declaração do catálogo; quadros exatos na mesa simulada para pan, ganho em entrada compartilhada, phantom, envio de efeito, parâmetro de efeito e grupo de mute"
         }
       ],
       "limitacoes": [
@@ -11576,11 +11832,15 @@
         "Sair de uma tela da TUI-07 descarta a resposta, mas não interrompe o processo Python da descoberta, que termina sozinho ou no prazo de 15 s",
         "TUI-06 opera só a mesa simulada em loopback: nível, mute e processamentos",
         "TUI-06 reconhece os alvos pelo nome do parâmetro (mesa, canal, destino, saida, saidas); outro parâmetro é digitado. Canais 1 a 24 e AUX 1 a 10 são fixos na tela; o nome do AUX depende de o levantamento citar o AUX na saída do retorno",
-        "TUI-06 não atualiza sozinha o valor atual: ele é lido ao escolher mesa e canal e depois de cada envio. Sem verificação em terminal real"
+        "TUI-06 não atualiza sozinha o valor atual: ele é lido ao escolher mesa e canal e depois de cada envio. Sem verificação em terminal real",
+        "Pedidos de voz: só as ações tentadas existem no histórico, sem as planejadas depois da falha; no máximo 200 pedidos, de um evento por vez, sem filtro de data; evento excluído não pode ser escolhido; ocorrência, uso e etapa aparecem pelo ID; sem verificação em terminal real"
       ],
       "criterio_promocao": "CI verde em Windows e Linux com os testes do terminal e aceite do marco M5.",
       "proximo_passo": "Conferir a tela Instalação em terminal real com o arquivo do usuário, rodar o CI verde em Windows e Linux e obter o aceite do marco M5. Conferir a tela Mesa em terminal real com o simulador.",
-      "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para iniciar o terminal administrativo."
+      "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para iniciar o terminal administrativo.",
+      "pendencias_usuario": [
+        "PU-57"
+      ]
     },
     {
       "id": "VOZ-LOOP-HARNESS",
@@ -11642,6 +11902,36 @@
           "data": "2026-12-23",
           "descricao": "E8 em simulação: gate, compressor, de-esser e equalizador de canal pelo laço com ACL persistida, fork b644662, mesa Ui simulada em loopback e transporte Jev falso: canal, campo e valor de cada SETD, duas ações em ordem, desfazer único, recusas sem escrita, conflito e perda de confirmação sem reenvio. Sem fala real, provedor nem mesa física",
           "ref": "test/integracoes/voz-processamentos-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-laco-e2e.test.js",
+          "descricao": "retorno testar-voz --laco pela entrada da CLI, com captura, transcrição e Jev falsos, ACL persistida e mesa Ui simulada em loopback: nível, mute e filtro com quadro conferido, recusa fora do loopback e sem limites antes da captura, e o comando sem a opção inalterado. Sem fala real, provedor nem mesa física"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-controles-e2e.test.js",
+          "descricao": "Controles por voz pela entrada da CLI (retorno testar-voz --laco), com transcrição e Jev falsos, ACL persistida e mesa Ui simulada: quadro conferido por controle, recusas sem escrita, permissão retirada e confirmação perdida sem reenvio. Sem fala real, provedor nem mesa física"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-saidas-e2e.test.js",
+          "descricao": "Automix, dim, EQ gráfico, matriz, nome do canal, DigiTech, seleção do multipista e modo do player por voz pela entrada da CLI, com Jev e transcrição falsos, ACL persistida e mesa Ui simulada: quadro conferido, corpos sem ID local e recusas sem escrita. Sem fala real, provedor nem mesa física"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-transporte-e2e.test.js",
+          "descricao": "Player, gravadores, playlist e faixa por voz pela entrada da CLI, com Jev e transcrição falsos, ACL persistida e mesa Ui simulada: mensagem conferida, listas fora dos corpos do provedor e recusas sem quadro. Sem fala real, provedor nem mesa física"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-sem-volta-e2e.test.js",
+          "descricao": "Snapshot, cue, soundcheck e modo matriz por voz, com Jev falso e mesa Ui simulada: recusa no evento padrão sem chamada nem quadro, evento encerrado antes do efeito e desfazer sem efeito depois de comando sem volta. Sem fala real, provedor nem mesa física"
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
@@ -11655,7 +11945,9 @@
         "PU-28",
         "PU-29",
         "PU-30",
-        "PU-31"
+        "PU-31",
+        "PU-51",
+        "PU-53"
       ],
       "testes": [
         "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
@@ -11668,7 +11960,16 @@
         "test/integracoes/voz-laco-piloto-e2e.test.js",
         "test/harness/cadastro-perguntas.test.js",
         "test/harness/valores-processamento.test.js",
-        "test/integracoes/voz-processamentos-e2e.test.js"
+        "test/integracoes/voz-processamentos-e2e.test.js",
+        "test/interfaces/cli-voz-laco-e2e.test.js",
+        "test/interfaces/cli-voz-controles-e2e.test.js",
+        "test/harness/valores-controle.test.js",
+        "test/harness/valores-controle-saidas.test.js",
+        "test/interfaces/cli-voz-saidas-e2e.test.js",
+        "test/harness/valores-controle-transporte.test.js",
+        "test/interfaces/cli-voz-transporte-e2e.test.js",
+        "test/interfaces/cli-voz-sem-volta-e2e.test.js",
+        "test/interfaces/cli-voz-residente-e2e.test.js"
       ],
       "limitacoes": [
         "Somente as etapas E1 a E5, em simulação; o nível permanece contrato até a voz ter o loop na sessão real",
@@ -11681,14 +11982,18 @@
         "O passo sem quantidade (PU-28) e a confiança mínima (PU-30) são parâmetros do adapter sem valor padrão; prazo por rodada, limite de bytes e máximo de ações são injetados",
         "A porta de mesa em pontos sobre o simulador existe só em test/fixtures; nenhum executável a compõe",
         "A projeção não filtra capacidade da mesa nem sessão e não há envio ao provedor real; no teste de voz os canais em uso são as fontes da configuração (PU-31)",
-        "O laço da voz é selecionado só pela composição, sem argumento de CLI; limites, passo, confiança e registro de uso são injetados",
+        "Na CLI o laço só vale com `retorno testar-voz --laco true` e mesa em loopback; não é o padrão (a E7 não foi feita) e a TUI não o oferece; o registro de uso do provedor não entra no histórico",
         "O caminho da voz pelo laço não aplica passo máximo, teto nem cota e o histórico não guarda o plano nem o resultado por ação",
         "A composição do laço da voz fica em composicao-teste-voz-piloto.js, rastreada na entrega PILOTO-VOZ-CLI",
-        "Processamentos por voz só com a porta composta, em loopback; nenhum executável compõe a porta nem o laço",
+        "Processamentos por voz só com a porta composta, em loopback",
         "Os valores ditos vêm de regras locais de pt-BR sem avaliação com fala ou transcrição real; frase fora delas vira duvida, e a associação de dois valores do mesmo campo a dois canais é escolha do modelo",
         "Sem consulta de processamentos por voz; master e barramentos fora; os canais oferecidos são as fontes da configuração (PU-31)",
-        "No evento padrão, quem fala recebe o perfil de operador de mesa e, com ele, os processamentos dos canais em uso",
-        "Faixa e passo são conferidos na vez de cada ação: a recusa de uma ação posterior conserva as anteriores"
+        "No evento padrão, quem fala recebe o perfil de operador de mesa e, com ele, os processamentos e os controles, inclusive ganho, phantom e grupo de mute",
+        "Faixa e passo são conferidos na vez de cada ação: a recusa de uma ação posterior conserva as anteriores",
+        "Controles por voz só nas formas de frase do contrato, sem avaliação com fala, transcrição real ou provedor; consultas dos controles não vão à voz",
+        "Na opção --laco, evento criado por voz concede pelo endereço da configuração: com mesa cadastrada de outro ID, o resultado é nada_concedido",
+        "As frequências do EQ gráfico por voz são as centrais ISO de 1/3 de oitava, suposição não conferida na mesa; o EQ gráfico por voz só alcança os retornos das pessoas e a master",
+        "Por voz, snapshot, cue, soundcheck e modo matriz exigem evento definido (regra provisória, PU-52 aberta); no residente com --cadastro, a pergunta do tipo de pedido pode ir ao Jev antes da recusa"
       ],
       "rastreabilidade": [
         {
@@ -11988,6 +12293,225 @@
               "cenario": "pedido vago, variação, canal trocado, valor omitido ou inventado não leem nem escrevem"
             }
           ]
+        },
+        {
+          "id": "LACO-OPCAO-CLI",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md#critérios-de-aceite",
+          "codigo": [
+            "src/composicao/voz-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-laco-e2e.test.js",
+              "cenario": "com --laco, nível, mute e filtro chegam à mesa simulada pelo catálogo comum"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-laco-e2e.test.js",
+              "cenario": "sem --laco o teste de voz mantém o catálogo do piloto e não escreve na mesa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-laco-e2e.test.js",
+              "cenario": "com --laco, mesa fora do loopback é recusada antes da captura e do provedor"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-laco-e2e.test.js",
+              "cenario": "o executável recusa o laço fora do loopback e com --cadastro junto"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-laco-e2e.test.js",
+              "cenario": "com --laco, limites de voz ausentes ou inválidos recusam antes da captura"
+            }
+          ]
+        },
+        {
+          "id": "LACO-CONTROLES",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md#critérios-de-aceite",
+          "codigo": [
+            "src/harness/valores-controle.js",
+            "src/integracoes/adapters/jev-controle.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-controles-e2e.test.js",
+              "cenario": "controles por voz chegam à mesa com a ferramenta, o destino e o valor ditos"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-controles-e2e.test.js",
+              "cenario": "duas ações do mesmo pedido escrevem na ordem dita"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-controles-e2e.test.js",
+              "cenario": "frase de sentido duvidoso ou plano diferente do dito não escreve"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-controles-e2e.test.js",
+              "cenario": "músico não recebe os controles e a resposta forçada do provedor não escreve"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-controles-e2e.test.js",
+              "cenario": "permissão retirada entre a interpretação e o efeito não escreve"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-controles-e2e.test.js",
+              "cenario": "confirmação perdida vira resultado desconhecido, sem reenvio nem a ação seguinte"
+            },
+            {
+              "arquivo": "test/harness/valores-controle.test.js",
+              "cenario": "cada chave tem um verbo para cada sentido"
+            },
+            {
+              "arquivo": "test/harness/valores-controle.test.js",
+              "cenario": "valores ditos com unidade ou direção"
+            },
+            {
+              "arquivo": "test/harness/valores-controle.test.js",
+              "cenario": "negação, forma sem verbo, valor ausente e alvo duplo são incertos"
+            },
+            {
+              "arquivo": "test/harness/valores-controle.test.js",
+              "cenario": "o plano precisa repetir as intenções na ordem, e o phantom é o único efeito do pedido"
+            },
+            {
+              "arquivo": "test/harness/valores-controle.test.js",
+              "cenario": "o catálogo só expõe à voz os controles que a análise da fala reconhece"
+            }
+          ]
+        },
+        {
+          "id": "LACO-CONTROLES-SAIDAS",
+          "secao": "docs/especificacoes/harness-interpretacao.md#saídas-matriz-nome-e-opções",
+          "codigo": [
+            "src/harness/formas-controle.js",
+            "src/harness/formas-controle-saidas.js",
+            "src/harness/formas-controle-transporte.js",
+            "src/harness/nomes-ditos.js",
+            "src/harness/valores-controle.js",
+            "src/integracoes/adapters/jev-controle.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/valores-controle-saidas.test.js",
+              "cenario": "automix do canal e da mesa nos dois sentidos"
+            },
+            {
+              "arquivo": "test/harness/valores-controle-saidas.test.js",
+              "cenario": "dim nos dois sentidos"
+            },
+            {
+              "arquivo": "test/harness/valores-controle-saidas.test.js",
+              "cenario": "EQ gráfico só com a frequência de uma banda e o valor final"
+            },
+            {
+              "arquivo": "test/harness/valores-controle-saidas.test.js",
+              "cenario": "matriz pede a matriz do AUX e a fonte"
+            },
+            {
+              "arquivo": "test/harness/valores-controle-saidas.test.js",
+              "cenario": "DigiTech, ordem aleatória, modo do player e seleção do multipista"
+            },
+            {
+              "arquivo": "test/harness/valores-controle-saidas.test.js",
+              "cenario": "o nome novo do canal é o trecho literal da fala e é o único pedido da frase"
+            },
+            {
+              "arquivo": "test/harness/valores-controle-saidas.test.js",
+              "cenario": "o provedor só vê um rótulo no lugar do nome, que volta depois da conferência"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-saidas-e2e.test.js",
+              "cenario": "saídas, matriz e DigiTech por voz chegam à mesa com a ferramenta, o destino e o valor ditos"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-saidas-e2e.test.js",
+              "cenario": "o nome dito é gravado como foi falado e não volta ao provedor como valor"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-saidas-e2e.test.js",
+              "cenario": "forma recusada, plano diferente do dito e pessoa sem concessão não escrevem nas saídas"
+            }
+          ]
+        },
+        {
+          "id": "LACO-CONTROLES-TRANSPORTE",
+          "secao": "docs/especificacoes/harness-interpretacao.md#player-e-gravação",
+          "codigo": [
+            "src/harness/formas-controle-transporte.js",
+            "src/harness/nomes-ditos.js",
+            "src/harness/valores-controle.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/valores-controle-transporte.test.js",
+              "cenario": "player e multipista têm um verbo por estado e o alvo dito"
+            },
+            {
+              "arquivo": "test/harness/valores-controle-transporte.test.js",
+              "cenario": "cada gravador tem de ser dito, para iniciar e para parar"
+            },
+            {
+              "arquivo": "test/harness/valores-controle-transporte.test.js",
+              "cenario": "o nome de playlist e faixa precisa coincidir com exatamente um item, sem acento e sem caixa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-transporte-e2e.test.js",
+              "cenario": "player e gravadores por voz enviam somente a mensagem do estado dito"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-transporte-e2e.test.js",
+              "cenario": "playlist e faixa ditas são resolvidas localmente e as listas não vão ao provedor"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-transporte-e2e.test.js",
+              "cenario": "nome fora da lista, pedido composto e pessoa sem concessão não chegam ao provedor nem à mesa"
+            }
+          ]
+        },
+        {
+          "id": "LACO-CONTROLES-SEM-VOLTA",
+          "secao": "docs/especificacoes/harness-interpretacao.md#comandos-que-trocam-a-mesa-inteira-ou-o-roteamento",
+          "codigo": [
+            "src/harness/formas-controle-transporte.js",
+            "src/harness/nomes-ditos.js",
+            "src/harness/valores-controle.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/valores-controle-transporte.test.js",
+              "cenario": "snapshot, cue, soundcheck e modo matriz pedem verbo explícito e são o único pedido"
+            },
+            {
+              "arquivo": "test/harness/valores-controle-transporte.test.js",
+              "cenario": "sem show dito, snapshot e cue só valem com o nome em exatamente um show"
+            },
+            {
+              "arquivo": "test/harness/valores-controle.test.js",
+              "cenario": "o catálogo só expõe à voz os controles que a análise da fala reconhece"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-sem-volta-e2e.test.js",
+              "cenario": "com evento definido, o comando sem volta dito sozinho chega à mesa sem as listas no provedor"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-sem-volta-e2e.test.js",
+              "cenario": "no evento padrão o comando sem volta e o phantom são recusados sem chamar o provedor nem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-sem-volta-e2e.test.js",
+              "cenario": "evento encerrado entre a interpretação e o efeito não escreve o comando sem volta"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-sem-volta-e2e.test.js",
+              "cenario": "forma recusada, nome fora dos shows, pedido composto e pessoa sem concessão não escrevem"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-sem-volta-e2e.test.js",
+              "cenario": "desfaz depois de um comando sem volta não desfaz nada"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-SIMULACAO: um pedido dos controles de mesa passa pelo laço do residente"
+            }
+          ]
         }
       ],
       "codigo": [
@@ -11999,7 +12523,14 @@
         "src/aplicacao/casos-de-uso/voz/apoio/lote-do-laco.js",
         "src/aplicacao/casos-de-uso/voz/index.js",
         "src/harness/valores-processamento.js",
-        "src/integracoes/adapters/jev-processamento.js"
+        "src/integracoes/adapters/jev-processamento.js",
+        "src/composicao/voz-mesa.js",
+        "src/harness/valores-controle.js",
+        "src/integracoes/adapters/jev-controle.js",
+        "src/harness/formas-controle.js",
+        "src/harness/formas-controle-saidas.js",
+        "src/harness/formas-controle-transporte.js",
+        "src/harness/nomes-ditos.js"
       ]
     },
     {
@@ -12198,7 +12729,8 @@
         "PU-33",
         "PU-34",
         "PU-37",
-        "PU-38"
+        "PU-38",
+        "PU-52"
       ],
       "proximo_passo": "P1 e P2 implementadas em simulação. Pendem a PU-37 (operador de mesa no evento novo por voz) e a avaliação com fala real antes do uso.",
       "codigo": [
@@ -12300,7 +12832,8 @@
         "docs/especificacoes/aplicacao/casos/voz/selecionar-candidatos-cadastro.md",
         "docs/especificacoes/aplicacao/casos/voz/executar-acao-cadastro.md",
         "docs/especificacoes/interfaces/cli/especificacao.md",
-        "docs/especificacoes/aplicacao/casos/voz/listar-candidatos-cadastro.md"
+        "docs/especificacoes/aplicacao/casos/voz/listar-candidatos-cadastro.md",
+        "docs/especificacoes/aplicacao/casos/voz/rotear-pedido-por-tipo.md"
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: o Jev deve fazer o que a CLI e o terminal fazem.",
       "pendencias_usuario": [
@@ -12313,9 +12846,11 @@
         "PU-37",
         "PU-39",
         "PU-42",
-        "PU-33"
+        "PU-33",
+        "PU-59",
+        "PU-60"
       ],
-      "proximo_passo": "C6 e C7 implementadas em simulação. C8 vista de pedidos de voz no terminal pela consulta ao histórico; test/interfaces/tui.test.js. C9 onda 3 (PU-35). C10 avaliação de trechos, nomes e da guarda em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor. Pontos abertos: PU-30, PU-35, PU-37, PU-39 e PU-42.",
+      "proximo_passo": "C6 e C7 implementadas em simulação. C9 onda 3 (PU-35). C10 avaliação de trechos, nomes e da guarda em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor. Pontos abertos: PU-30, PU-35, PU-37, PU-39 e PU-42.",
       "codigo": [
         "src/harness/candidatos-trecho.js",
         "src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js",
@@ -12336,7 +12871,8 @@
         "test/aplicacao/selecionar-candidatos-cadastro.test.js",
         "test/interfaces/cli-voz-cadastro-e2e.test.js",
         "test/interfaces/cli-voz-evento-e2e.test.js",
-        "test/interfaces/cli-voz-manutencao-e2e.test.js"
+        "test/interfaces/cli-voz-manutencao-e2e.test.js",
+        "test/interfaces/cli-voz-residente-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -12692,6 +13228,12 @@
           "data": "2026-12-23",
           "ref": "test/interfaces/cli-voz-manutencao-e2e.test.js",
           "descricao": "C7 em simulação, pela CLI com captura, transcrição e Jev falsos: alterar e inativar pessoa e equipamento, trocar e remover vínculo, com estado exato; por operação, recusa por ACL e por ambiguidade sem gravação"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
+          "descricao": "Residente pela CLI com --cadastro true sobre arquivos WAV, motor e Jev falsos, JSON temporário e mesa simulada: cadastro gravado com o ator da via, recusa sem concessão, dúvida, confiança baixa e resposta inválida sem efeito, pedido de som na mesa e trecho na fila invalidado por troca de evento ou inativação; Windows"
         }
       ],
       "limitacoes": [
@@ -12709,12 +13251,13 @@
         "O ator vem da via da configuração do piloto; o vínculo de entrada gravado não muda quem fala; a trava de escalada da PU-35 não existe e precisa existir antes de o ator vir dos vínculos",
         "A exposição em catalogo-gestao-cadastros, o parâmetro cadastro em catalogo-operacoes-piloto e cli-piloto, lerRevisoes em composicao-contexto-acl e o ID da mesa em acesso-mesa-json são rastreados nas entregas donas dos arquivos",
         "No evento padrão o cadastro por voz é registrado no contexto evento-padrao (PU-33); os ajustes de mesa e os comandos do piloto continuam sem registro sem evento",
-        "Por voz, pela CLI (retorno testar-voz --cadastro true): cadastrar, alterar e inativar pessoa e equipamento; definir e remover vínculo de entrada; criar evento com escala e usos; selecionar e encerrar evento. Um pedido é de ajuste ou de cadastro, não dos dois. Reativar, papéis, equipes, opções da pessoa, portas, etapas, ocorrências, a vista no terminal (C8) e a onda 3 não existem",
+        "Por voz, pela CLI (retorno testar-voz --cadastro true): cadastrar, alterar e inativar pessoa e equipamento; definir e remover vínculo de entrada; criar evento com escala e usos; selecionar e encerrar evento. Um pedido é de ajuste ou de cadastro, não dos dois. Reativar, papéis, equipes, opções da pessoa, portas, etapas, ocorrências e a onda 3 não existem. A vista de pedidos no terminal (C8) é só leitura e foi provada em teste local (test/interfaces/tui-pedidos-voz.test.js)",
         "Candidatos limitados a 254 trechos: frase longa encurta os trechos até 4 palavras, e acima de cerca de 65 palavras distintas é recusada",
         "Participante e uso de equipamento só no evento criado pelo próprio pedido (PU-35); um papel por participante no pedido; operador de mesa não é atribuído (PU-37) e evento sem operador não é selecionado por voz; equipe do evento não existe (PU-42)",
         "O canal da medusa não é representado: o canal dito fica só no uso do equipamento, e nada impede o provedor de propor um vínculo com esse número",
         "A guarda de negação, número e verbo é uma lista local de palavras em pt-BR, não avaliada com fala real; número escrito junto a letras não conta",
-        "Plano longo: a cantata usa 23 chamadas ao provedor, sem prazo total nem custo definidos (PU-30), e a captura continua limitada pela duração máxima da configuração"
+        "Plano longo: a cantata usa 23 chamadas ao provedor, sem prazo total nem custo definidos (PU-30), e a captura continua limitada pela duração máxima da configuração",
+        "No residente, o cadastro depende da escolha fechada do tipo do pedido, não avaliada com o provedor real"
       ],
       "criterio_promocao": "Para ci: execução verde em Windows e Linux com os cenários de C1 a C7. Antes de uso real: avaliação de trechos e nomes em pt-BR (C10), PU-30 e autorização para a chamada ao provedor."
     },
@@ -13869,6 +14412,12 @@
           "data": "2026-12-23",
           "descricao": "testar-voz sem --dispositivo e --api capturou na entrada do vínculo com descoberta, capturador, motor e Jev simulados; recusas sem captura nem Jev; troca detectada na captura sem transcrição; cadastro por voz atribuído à pessoa do vínculo; nenhum dispositivo real listado ou aberto; Windows",
           "ref": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+          "descricao": "retorno comissionar-voz com o vínculo salvo, vínculo ausente, dispositivo ambíguo e opções explícitas, com descoberta, captura, motor, Jev e mesa simulados; nenhum dispositivo ou mesa física; Windows"
         }
       ],
       "limitacoes": [
@@ -13877,17 +14426,20 @@
         "Pessoa inativada conserva o vínculo e o par ocupado até a remoção",
         "Persistência só no documento JSON; o SQLite não tem o campo",
         "A composição da descoberta ficou em src/aplicacao/composicao-terminal.js, que não pode importar src/composicao/; a entrega também altera banco-local-json.js, cadastros-locais.js, cli-leitura.js e voz/index.js, registrados em outras entregas",
-        "O uso pela voz alcança só retorno testar-voz; retorno comissionar-voz continua exigindo --dispositivo e --api e a via do arquivo do piloto",
+        "O vínculo alcança retorno testar-voz, retorno comissionar-voz e o residente simulado; o comissionamento pelo vínculo só foi exercitado com captura e mesa simuladas",
         "Sem dispositivo real: a correspondência entre o índice da descoberta e o da captura, com ASIO habilitado nos dois processos, só foi exercitada com simulação",
-        "retorno testar-voz ainda exige no arquivo do piloto a pessoa e o AUX; outra pessoa do arquivo com o mesmo canal da mesa do vínculo não é tratada como divergência"
+        "retorno testar-voz e comissionar-voz ainda exigem no arquivo do piloto a pessoa e o AUX; outra pessoa do arquivo com o mesmo canal da mesa do vínculo não é tratada como divergência"
       ],
-      "criterio_promocao": "CI verde em Windows e Linux; para uso, com autorização, listar os dispositivos reais e conferir nome, API, vias e o índice usado na captura"
+      "criterio_promocao": "CI verde em Windows e Linux; para uso, com autorização, listar os dispositivos reais e conferir nome, API, vias e o índice usado na captura",
+      "pendencias_usuario": [
+        "PU-56"
+      ]
     },
     {
       "id": "EVENTO-ETAPA-ATUAL",
       "titulo": "Etapa atual do evento, com início em passagem de som e acesso por etapa",
       "area": "acesso",
-      "nivel": "contrato",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "PERSIST-EVENTOS",
@@ -13895,7 +14447,9 @@
       ],
       "spec": [
         "docs/especificacoes/dominio/eventos/etapa.md",
-        "docs/especificacoes/dominio/acesso/gestao-acesso.md"
+        "docs/especificacoes/dominio/acesso/gestao-acesso.md",
+        "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md",
+        "docs/especificacoes/harness-interpretacao.md"
       ],
       "evidencias": [
         {
@@ -13903,22 +14457,145 @@
           "data": "2026-12-23",
           "descricao": "Decisão do usuário: \"todo evento deve iniciar com etapa de passagem de som, que permite envio de comandos, mas outras etapas podem ter o acesso mais restrito\". Substitui a regra anterior, em que a etapa não mudava o acesso.",
           "ref": "docs/especificacoes/dominio/eventos/etapa.md"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/integracoes/voz-etapa-evento-e2e.test.js",
+          "descricao": "Em simulação, sobre banco JSON e SQLite temporários, transporte Jev falso e mesa Ui simulada: evento em passagem de som, troca e acesso pela CLI, pela TUI e por voz, etapa restrita negando a música sem escrita e aceitando o operador, troca no meio do pedido, falha de leitura e terminal sem limite; nenhuma chamada ao provedor nem à mesa física"
         }
       ],
       "limitacoes": [
-        "Não implementada: hoje a etapa tem só cadastro e uma troca simulada, e não influencia a ACL"
+        "Até a PU-49, etapa restrita deixa só o operador de mesa com efeito pela voz, inclusive na gestão e na troca de etapa: quem tem só gestão precisa do operador, da CLI ou da TUI para liberar",
+        "O testar-voz sem --cadastro usa a sessão simulada sem ACL e não consulta a etapa; a restrição vale nos laços compostos com a ACL",
+        "Concessão de gestao_evento_etapa_trocar de evento semeado antes não é criada retroativamente",
+        "A troca de etapa não aplica cue nem snapshot, e a simulação de troca continua separada",
+        "Sem avaliação com fala real nem com a mesa física"
       ],
-      "criterio_promocao": "Evento novo nasce em passagem de som; troca só por pedido autorizado; em etapa restrita, pedido de voz de quem não é operador de mesa é negado sem escrita; voltar à passagem devolve o alcance; falha ao ler a etapa recusa.",
-      "proximo_passo": "Implementar a etapa atual junto da resolução do evento atual e aplicá-la na avaliação da ACL, com a CLI, a TUI e a voz pelo mesmo registro do catálogo.",
+      "criterio_promocao": "CI verde em Windows e Linux sobre a revisão integrada.",
+      "proximo_passo": "Conferir a CI da revisão integrada e levar ao usuário a PU-49.",
       "pendencias_usuario": [
         "PU-49"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "ETAPA-NASCE-EM-PASSAGEM",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#etapa-inicial-e-acesso",
+          "codigo": [
+            "src/dominio/eventos/etapa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapa-atual-e2e.test.js",
+              "cenario": "JSON: evento nasce em passagem de som e a etapa atual segue só o pedido explícito"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-atual-e2e.test.js",
+              "cenario": "SQLite: evento nasce em passagem de som e a etapa atual segue só o pedido explícito"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-atual-e2e.test.js",
+              "cenario": "JSON: evento encerrado, ocorrência seguinte e etapa gravada sem acesso"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
+              "cenario": "evento criado e selecionado por voz começa em passagem de som"
+            },
+            {
+              "arquivo": "test/integracoes/calendario-json.test.js",
+              "cenario": "evento com etapa trocada e seleção vencida ainda pode ser excluído"
+            }
+          ]
+        },
+        {
+          "id": "ETAPA-RESTRITA-VOZ",
+          "secao": "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md#critérios-de-aceite",
+          "codigo": [
+            "src/dominio/eventos/etapa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "JSON: etapa restrita nega o próprio retorno, aceita o operador e voltar libera"
+            },
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "SQLite: etapa restrita nega o próprio retorno, aceita o operador e voltar libera"
+            },
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "JSON: etapa restringida no meio do pedido recusa sem escrever na mesa"
+            },
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "JSON: falha ao ler a etapa recusa inclusive o operador de mesa"
+            },
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "o terminal local não é limitado pela etapa restrita"
+            },
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "a etapa restrita também recusa o filtro que a concessão permite"
+            }
+          ]
+        },
+        {
+          "id": "ETAPA-TROCA-VOZ",
+          "secao": "docs/especificacoes/harness-interpretacao.md#trocar-de-etapa-por-voz",
+          "codigo": [
+            "src/dominio/eventos/etapa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
+              "cenario": "voz troca a etapa pelo nome e a etapa restrita recusa quem não é operador"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
+              "cenario": "troca de etapa com dúvida, negação, sem verbo ou sem concessão não grava"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
+              "cenario": "com o evento encerrado a voz não troca etapa e nada é gravado"
+            }
+          ]
+        },
+        {
+          "id": "ETAPA-TERMINAL",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#operações",
+          "codigo": [
+            "src/dominio/eventos/etapa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "etapas: trocar a etapa atual e restringir enviam um pedido explícito cada"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "eventos pela fronteira real: a CLI vê o efeito e a revisão antiga da etapa conflita"
+            }
+          ]
+        }
+      ],
+      "codigo": [
+        "src/dominio/eventos/etapa.js"
+      ],
+      "testes": [
+        "test/integracoes/voz-etapa-evento-e2e.test.js",
+        "test/interfaces/cli-etapa-atual-e2e.test.js",
+        "test/interfaces/cli-voz-etapa-e2e.test.js",
+        "test/interfaces/tui.test.js",
+        "test/interfaces/cli-etapas-evento-e2e.test.js",
+        "test/integracoes/calendario-json.test.js"
       ]
     },
     {
       "id": "VOZ-PALAVRA-DE-AVISO",
       "titulo": "Escuta contínua dos microfones com palavra de aviso configurável",
       "area": "voz",
-      "nivel": "contrato",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "CAPTURA-AUDIO",
@@ -13927,7 +14604,10 @@
       ],
       "spec": [
         "docs/especificacoes/dominio/voz/origem-voz.md",
-        "docs/avaliacoes.md"
+        "docs/avaliacoes.md",
+        "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md",
+        "docs/especificacoes/aplicacao/casos/voz/rotear-pedido-por-tipo.md",
+        "docs/especificacoes/integracoes/adapters/jev.md"
       ],
       "evidencias": [
         {
@@ -13935,16 +14615,261 @@
           "data": "2026-12-23",
           "descricao": "Decisão do usuário: escutar o tempo todo as entradas de áudio do tipo microfone e só iniciar o comando depois de uma palavra de aviso, configurável por instalação, com \"mesa de som\" como primeira escolha. Substitui a proposta de habilitar a palavra apenas na passagem de som.",
           "ref": "docs/especificacoes/dominio/voz/origem-voz.md"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "Residente com capturador sobre fonte simulada, arquivos WAV, motor e Jev falsos e mesa simulada em loopback: duas vias simultâneas, descarte sem a palavra, invalidação, fila, queda de entrada e ajuste só no retorno da pessoa da via; nenhum dispositivo, mesa física ou provedor real; Windows",
+          "ref": "test/interfaces/cli-voz-residente-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
+          "descricao": "Residente pela CLI com --cadastro true sobre arquivos WAV, motor e Jev falsos, JSON temporário e mesa simulada: cadastro gravado com o ator da via, recusa sem concessão, dúvida, confiança baixa e resposta inválida sem efeito, pedido de som na mesa e trecho na fila invalidado por troca de evento ou inativação; Windows"
         }
       ],
       "limitacoes": [
-        "Não implementada: hoje a voz funciona por comando de teste, um trecho por vez",
-        "A capacidade do computador para transcrever vários microfones ao mesmo tempo não foi medida"
+        "A palavra não é alterada por voz",
+        "Persistência só no documento JSON; o SQLite não tem o campo, como o limite de horas do calendário",
+        "Nenhum dispositivo real é aberto: não há composição do residente com o backend do sounddevice",
+        "O detector separa trechos só pelo nível do sinal, com valores não medidos; música conta como fala e trecho acima de 15 s é descartado",
+        "Entrada que cai não é reaberta, e vínculo criado ou alterado só passa a ser escutado ao reiniciar o residente",
+        "A capacidade do computador para transcrever vários microfones ao mesmo tempo não foi medida; fila de 8 trechos e espera de 10 s são valores provisórios",
+        "O residente só é composto pela simulação: não inicia nem encerra a sessão de serviço do calendário (PU-44) e exige a pessoa e o AUX no arquivo do piloto",
+        "O laço recebe 65536 bytes por chamada e não aplica passo máximo, teto nem cota, como no teste de voz",
+        "A transposição do vínculo para a configuração do piloto repete, na composição do residente, a do teste de voz",
+        "Parakeet e Jev reais não foram executados pelo residente",
+        "Com --cadastro true, o texto do pedido de quem pode cadastrar vai ao Jev uma vez a mais, na pergunta do tipo; sem concessão, com negação ou em etapa restrita a pergunta não é feita",
+        "O cadastro pelo residente grava no banco local mesmo na simulação; uma pessoa criada ou um vínculo novo só é escutado ao reiniciar o residente"
       ],
-      "criterio_promocao": "Em simulação, trecho sem a palavra não chega ao provedor, ao histórico nem ao log; trecho com a palavra envia só o que vem depois; duas vias simultâneas não se misturam; vínculo alterado durante a escuta invalida o trecho em andamento.",
-      "proximo_passo": "Implementar a configuração da palavra e a detecção no texto transcrito e, depois, o residente que escuta as entradas vinculadas pela porta comum de captura, com fonte simulada.",
+      "criterio_promocao": "CI verde em Windows e Linux; para uso, com autorização, compor o residente com o dispositivo real e executar o roteiro T9.",
+      "proximo_passo": "Medir o detector e a transcrição com vários microfones e, com autorização, compor o residente com o backend contínuo do sounddevice, com os efeitos desligados, para o roteiro T9. Alteração da palavra por voz e posição da palavra (PU-50) dependem de decisão.",
       "pendencias_usuario": [
-        "PU-50"
+        "PU-50",
+        "PU-61"
+      ],
+      "codigo": [
+        "src/dominio/voz/palavra-de-aviso.js",
+        "src/integracoes/palavra-aviso-json.js",
+        "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js",
+        "src/dominio/voz/detector-de-fala.js",
+        "src/composicao/voz-residente.js",
+        "src/integracoes/captura-arquivos-wav.js",
+        "src/aplicacao/operacoes/catalogo-voz-residente.js",
+        "src/interfaces/cli-voz-residente.js",
+        "src/aplicacao/casos-de-uso/voz/rotear-pedido-por-tipo.js",
+        "src/integracoes/adapters/jev-tipo-pedido.js"
+      ],
+      "testes": [
+        "test/dominio/voz/palavra-de-aviso.test.js",
+        "test/interfaces/cli-palavra-aviso-e2e.test.js",
+        "test/interfaces/tui-audio-voz.test.js",
+        "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+        "test/dominio/voz/detector-de-fala.test.js",
+        "test/interfaces/cli-voz-residente-e2e.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "PALAVRA-CONFIGURACAO",
+          "secao": "docs/especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso",
+          "codigo": [
+            "src/dominio/voz/palavra-de-aviso.js",
+            "src/integracoes/palavra-aviso-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/voz/palavra-de-aviso.test.js",
+              "cenario": "a palavra de aviso tem de uma a cinco palavras e o padrão é mesa de som"
+            },
+            {
+              "arquivo": "test/interfaces/cli-palavra-aviso-e2e.test.js",
+              "cenario": "a palavra de aviso é consultada e alterada pela CLI, com padrão sem reescrever o arquivo"
+            },
+            {
+              "arquivo": "test/interfaces/tui-audio-voz.test.js",
+              "cenario": "a palavra de aviso mostra o padrão e é alterada com a revisão consultada"
+            }
+          ]
+        },
+        {
+          "id": "PALAVRA-DETECCAO",
+          "secao": "docs/especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso",
+          "codigo": [
+            "src/dominio/voz/palavra-de-aviso.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/voz/palavra-de-aviso.test.js",
+              "cenario": "o pedido é o que vem depois da palavra no início do trecho, como foi transcrito"
+            },
+            {
+              "arquivo": "test/dominio/voz/palavra-de-aviso.test.js",
+              "cenario": "palavra parecida, no meio ou sozinha não gera pedido"
+            }
+          ]
+        },
+        {
+          "id": "PALAVRA-RESIDENTE",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-RESIDENTE: escuta as entradas de pessoas ativas e não mistura vias simultâneas"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-RESIDENTE: a palavra alterada durante a escuta vale do trecho seguinte em diante"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-RESIDENTE: a queda de uma entrada não derruba as outras e o encerramento fecha as capturas"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-RESIDENTE: sem autorização ou sem via disponível nenhuma captura é aberta"
+            }
+          ]
+        },
+        {
+          "id": "PALAVRA-DESCARTE",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-DESCARTE: sem a palavra nada chega ao intérprete, ao histórico nem aos eventos"
+            }
+          ]
+        },
+        {
+          "id": "PALAVRA-INVALIDACAO",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-INVALIDACAO: vínculo, pessoa ou evento mudado no meio do trecho o invalida antes da transcrição"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-INVALIDACAO: mudança durante a transcrição ou a interpretação impede a entrega e o efeito"
+            }
+          ]
+        },
+        {
+          "id": "PALAVRA-FILA",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-FILA: fila cheia e espera excedida descartam com contagem e sem conteúdo"
+            }
+          ]
+        },
+        {
+          "id": "PALAVRA-DETECTOR-FALA",
+          "secao": "docs/especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso",
+          "codigo": [
+            "src/dominio/voz/detector-de-fala.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/voz/detector-de-fala.test.js",
+              "cenario": "o detector separa as falas por silêncio, com qualquer tamanho de bloco"
+            },
+            {
+              "arquivo": "test/dominio/voz/detector-de-fala.test.js",
+              "cenario": "som curto e fala acima do máximo são descartados inteiros, e a fala seguinte vale"
+            }
+          ]
+        },
+        {
+          "id": "PALAVRA-SIMULACAO",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/composicao/voz-residente.js",
+            "src/integracoes/captura-arquivos-wav.js",
+            "src/aplicacao/operacoes/catalogo-voz-residente.js",
+            "src/interfaces/cli-voz-residente.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-SIMULACAO: o pedido com a palavra altera só o retorno da pessoa daquela via"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-SIMULACAO: mesa fora do loopback, áudio inválido e falta de autorização não produzem efeito"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-SIMULACAO: os filtros e os controles do laço também valem, e a etapa restrita só aceita o operador"
+            }
+          ]
+        },
+        {
+          "id": "PALAVRA-TIPO-DE-PEDIDO",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/rotear-pedido-por-tipo.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/rotear-pedido-por-tipo.js",
+            "src/integracoes/adapters/jev-tipo-pedido.js",
+            "src/composicao/voz-residente.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-TIPO-DE-PEDIDO: com cadastro ligado o pedido de som continua chegando à mesa simulada"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-TIPO-DE-PEDIDO: dúvida, confiança baixa e resposta fora das opções não gravam nem enviam"
+            }
+          ]
+        },
+        {
+          "id": "PALAVRA-CADASTRO",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/rotear-pedido-por-tipo.js",
+            "src/composicao/voz-residente.js",
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js",
+            "src/aplicacao/operacoes/catalogo-voz-residente.js",
+            "src/interfaces/cli-voz-residente.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-CADASTRO: o cadastro dito grava com o ator da via e um só desfecho no histórico"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-CADASTRO: sem concessão, com negação ou em etapa restrita, a pergunta do tipo não é feita e nada é gravado"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-CADASTRO: a recusa do laço escolhido não tenta o outro"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-CADASTRO: evento ou pessoa mudados por voz invalidam o trecho que já estava na fila"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-CADASTRO: sem os limites do cadastro a opção é recusada antes de capturar e do Jev"
+            }
+          ]
+        }
       ]
     },
     {
@@ -13965,12 +14890,15 @@
       ],
       "codigo": [
         "src/integracoes/adapters/soundcraft-ui-operacoes-mesa.js",
-        "src/composicao/mesa-operacoes.js"
+        "src/composicao/mesa-operacoes.js",
+        "src/integracoes/adapters/soundcraft-ui-conexoes.js",
+        "src/composicao/portas-mesa.js"
       ],
       "testes": [
         "test/interfaces/cli-mesa-niveis-e2e.test.js",
         "test/interfaces/tui-mesa.test.js",
-        "test/integracoes/operacoes-genericas-mesa-e2e.test.js"
+        "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
+        "test/integracoes/portas-mesa-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -14040,6 +14968,66 @@
               "cenario": "o executável ajusta o envio na mesa simulada e encerra o processo"
             }
           ]
+        },
+        {
+          "id": "UM-PAR-DE-CONEXOES-POR-MESA",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#conexões-compartilhadas",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-conexoes.js",
+            "src/composicao/portas-mesa.js",
+            "src/integracoes/adapters/soundcraft-ui-operacoes-mesa.js",
+            "src/composicao/mesa-operacoes.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/portas-mesa-e2e.test.js",
+              "cenario": "as duas portas usam no máximo um par de conexões por mesa"
+            },
+            {
+              "arquivo": "test/integracoes/portas-mesa-e2e.test.js",
+              "cenario": "encerrar uma porta mantém a outra e encerrar a composição fecha tudo"
+            },
+            {
+              "arquivo": "test/integracoes/portas-mesa-e2e.test.js",
+              "cenario": "o processo do terminal com as duas portas usadas termina sem conexão pendente"
+            }
+          ]
+        },
+        {
+          "id": "EMISSOES-SEM-MISTURA-ENTRE-PORTAS",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#conexões-compartilhadas",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-conexoes.js",
+            "src/integracoes/adapters/soundcraft-ui-operacoes-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/portas-mesa-e2e.test.js",
+              "cenario": "nível e filtro pedidos juntos saem em dois quadros e cada um confirma o seu"
+            },
+            {
+              "arquivo": "test/integracoes/portas-mesa-e2e.test.js",
+              "cenario": "o repasse de uma emissão não confirma a outra"
+            },
+            {
+              "arquivo": "test/integracoes/portas-mesa-e2e.test.js",
+              "cenario": "chave com emissão em andamento recusa outro pedido com conflito sem quadro"
+            }
+          ]
+        },
+        {
+          "id": "QUEDA-SEM-REENVIO-NAS-DUAS-PORTAS",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#conexões-compartilhadas",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-conexoes.js",
+            "src/integracoes/adapters/soundcraft-ui-operacoes-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/portas-mesa-e2e.test.js",
+              "cenario": "queda durante cada tipo de emissão fica desconhecida sem reenvio"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -14049,13 +15037,18 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/cli-mesa-niveis-e2e.test.js",
           "descricao": "CLI sobre a mesa Ui simulada: par estéreo de canal e de AUX, AUX em matriz e topologia não informada são recusados sem quadro; topologia ou conexão que muda entre leitura e escrita dá conflito sem quadro."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/integracoes/portas-mesa-e2e.test.js",
+          "descricao": "Um par de conexões por mesa para as duas portas (antes da mudança o simulador contava quatro clientes), emissões sem mistura de confirmação, queda sem reenvio em cada tipo de emissão e processo que termina sozinho."
         }
       ],
       "limitacoes": [
         "Só mesa simulada em loopback; escala linear, repasse do valor a outro cliente e propagação de vínculos não conferidos em mesa física (PU-01, PU-10, PU-12)",
-        "Pedido igual ao observado responde aplicado_simulado, não sem_alteracao, e substitui o ajuste que podia ser desfeito",
-        "A porta de nível e mute e a de processamento abrem conexões próprias (quatro por mesa quando ambas são usadas) e repetem o socket que descarta quadros não esperados",
-        "A leitura vale o que a mesa já repassou: mudança externa ainda em trânsito não é vista; a revisão não é atômica com a mesa"
+        "A leitura vale o que a mesa já repassou: mudança externa ainda em trânsito não é vista; a revisão não é atômica com a mesa",
+        "Pedido sobre chave com confirmação pendente recebe conflito e não espera em fila; o repasse não identifica o comando, e um repasse atrasado depois do prazo não se distingue do de um pedido novo com o mesmo valor"
       ],
       "criterio_promocao": "CI verde em Windows e Linux; o uso com a mesa física exige PU-01, PU-10 e PU-12 e uma mudança por vez com restauração observada",
       "proximo_passo": "Rodar o CI e registrar o aceite de TOPOLOGIA-OBSERVADA do marco M2 com a evidência da execução.",
@@ -14063,6 +15056,507 @@
         "PU-01",
         "PU-10",
         "PU-12"
+      ]
+    },
+    {
+      "id": "SOUNDCRAFT-CONTROLES",
+      "titulo": "Controles de canal, envio, efeito e grupo de mute sobre o fork",
+      "area": "mesa",
+      "nivel": "simulado",
+      "andamento": "pausado",
+      "spec": [
+        "docs/especificacoes/aplicacao/executor-operacoes.md",
+        "docs/especificacoes/integracoes/adapters/soundcraft-ui.md",
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/aplicacao/casos/mesa/consultar-controles.md",
+        "docs/especificacoes/aplicacao/casos/mesa/ajustar-controle.md"
+      ],
+      "limitacoes": [
+        "Chaves, escalas e alcance vêm do fork b644662; nada foi conferido no firmware, no áudio ou em mesa física",
+        "Somente canais de entrada 1 a 24 e AUX 1 a 10",
+        "A composição só abre mesa em loopback (simulada); a confirmação depende de a mesa repassar o SETD a outra conexão, o que não foi conferido na mesa física",
+        "CLI, tela Mesa (provada em INTERFACE-TUI, critério TUI-06) e, para os 16 ajustes, a voz pelo laço (provada em VOZ-LOOP-HARNESS, critério LACO-CONTROLES); as consultas não vão à voz; a tela não foi conferida em terminal real",
+        "Só o perfil inicial do operador de mesa recebe as permissões; a administração manual de concessões não as oferece e instalações já semeadas precisam ser semeadas de novo",
+        "Desfazer só dentro do mesmo processo e quando os locais alcançados tinham o mesmo valor; o valor volta com o passo da leitura",
+        "O fork não diz o significado dos parâmetros de efeito por algoritmo: o valor é linear, sem unidade; BPM só com delay observado; o algoritmo não é trocado",
+        "Grupos de mute só são acionados; o fork não altera membros. O retrato de base do simulador não traz `mgmask`: os testes a injetam, e a mesa sem a máscara observada recusa",
+        "Ganho e phantom só nos canais cuja origem é `hw.0` a `hw.19`; a faixa de ganho -6 a 57 dB é a do fork e o manual cita +58 dB; o efeito elétrico do phantom não foi observado"
+      ],
+      "proximo_passo": "Conferir chaves, escalas e repasse de confirmação em mesa física autorizada; avaliar as frases dos controles com fala e provedor reais; decidir se o operador pode conceder estas permissões a outros papéis",
+      "codigo": [
+        "src/dominio/mesa/controle-mesa.js",
+        "src/integracoes/adapters/soundcraft-ui-controles.js",
+        "src/aplicacao/casos-de-uso/mesa/apoio/ajuste-confirmado.js",
+        "src/aplicacao/casos-de-uso/mesa/ajustar-controle.js",
+        "src/aplicacao/casos-de-uso/mesa/consultar-controles.js"
+      ],
+      "testes": [
+        "test/interfaces/cli-mesa-controles-e2e.test.js",
+        "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+        "test/fixtures/cli-mesa-controles.js",
+        "test/interfaces/cli-voz-controles-e2e.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "CONTROLE-ESCRITA-CONFIRMADA",
+          "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute",
+          "codigo": [
+            "src/dominio/mesa/controle-mesa.js",
+            "src/integracoes/adapters/soundcraft-ui-controles.js",
+            "src/aplicacao/casos-de-uso/mesa/ajustar-controle.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "pan do canal e pré/pós do envio escrevem somente o destino e o valor pedidos"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "AUX em par estéreo recebe o pan do envio nos dois lados e o pré/pós alcança o par de canais"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "o executável ajusta o pan do canal na mesa simulada com a conexão cadastrada"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "envio, retorno, parâmetro e BPM de efeito escrevem somente o destino e o valor pedidos"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "o envio para efeito de canal em par escreve e autoriza os dois lados"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "cada acionamento de grupo muda somente o seu bit da máscara"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "ganho, phantom, solo, atraso e polaridade escrevem somente o destino e o valor pedidos"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "ganho e phantom seguem a entrada do patch e alcançam todos os canais ligados a ela"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "em par estéreo o solo alcança os dois canais e atraso, polaridade e phantom ficam no pedido"
+            }
+          ]
+        },
+        {
+          "id": "CONTROLE-RECUSA",
+          "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute",
+          "codigo": [
+            "src/dominio/mesa/controle-mesa.js",
+            "src/integracoes/adapters/soundcraft-ui-controles.js",
+            "src/aplicacao/casos-de-uso/mesa/ajustar-controle.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "músico e dirigente não alteram nem consultam pan e pré/pós, e a mesa não é lida"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "par sem permissão em algum lado alcançado é negado sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "pan fora da faixa ou do passo e envio sem suporte recusam sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "vínculo desconhecido e AUX em modo matriz recusam o envio sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "mesa cadastrada fora do loopback não é aberta pelos controles"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "músico e dirigente não alteram nem consultam efeitos, e a mesa não é lida"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "faixa, algoritmo divergente, BPM sem delay e algoritmo desconhecido recusam sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "músico e dirigente não acionam nem consultam grupos de mute, e a mesa não é lida"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "grupo inexistente, valor omitido e máscara não observada não escrevem"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "músico e dirigente não alteram a entrada do canal, e a mesa não é lida"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "faixa, passo, valor omitido e canal sem entrada física recusam sem escrever"
+            }
+          ]
+        },
+        {
+          "id": "CONTROLE-CONCORRENCIA",
+          "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/mesa/apoio/ajuste-confirmado.js",
+            "src/aplicacao/casos-de-uso/mesa/ajustar-controle.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "mudança na mesa entre a leitura e o efeito é conflito sem escrever o controle"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "pan e pré/pós sem confirmação ficam desconhecidos sem reenvio"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "desfazer restaura pan do canal, pan do envio e pré/pós"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "escritas de efeito sem confirmação ficam desconhecidas sem reenvio"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "desfazer restaura envio, retorno, parâmetro e BPM de efeito"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "mudança de outro grupo antes do efeito é conflito sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "acionamento de grupo sem confirmação fica desconhecido sem reenvio"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "desfazer restaura o grupo de mute acionado"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "mudança no patch antes do efeito é conflito e o phantom não é escrito"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "ajustes de entrada sem confirmação ficam desconhecidos sem reenvio"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "desfazer restaura ganho, phantom, solo, atraso e polaridade"
+            }
+          ]
+        },
+        {
+          "id": "CONTROLE-CONSULTA",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#porta-de-controles",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/mesa/consultar-controles.js",
+            "src/integracoes/adapters/soundcraft-ui-controles.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "operador consulta pan do canal e pan e pré/pós do envio sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "operador consulta o envio para efeito e o algoritmo, parâmetros e retorno do efeito"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "operador consulta os seis grupos de mute, todos e efeitos sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "operador consulta ganho, phantom, solo, atraso e polaridade do canal"
+            }
+          ]
+        }
+      ],
+      "criterio_promocao": "Conferência em mesa física autorizada de cada chave, escala, alcance e repasse de confirmação, com restauração observada",
+      "evidencias": [
+        {
+          "id": "CONTROLES-CLI-SIMULADA",
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "node --test test/interfaces/cli-mesa-controles-e2e.test.js e cli-mesa-grupos-entrada-e2e.test.js: CLI, ACL persistida, fork b644662 e mesa Ui simulada com duas conexões; destino e valor de cada SETD, alcance em par, recusas sem escrita, conflito, perda de confirmação sem reenvio e desfazer. Sem mesa física."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-controles-e2e.test.js",
+          "descricao": "Controles por voz pela entrada da CLI (retorno testar-voz --laco), com transcrição e Jev falsos, ACL persistida e mesa Ui simulada: quadro conferido por controle, recusas sem escrita, permissão retirada e confirmação perdida sem reenvio. Sem fala real, provedor nem mesa física"
+        }
+      ],
+      "pendencias_usuario": [
+        "PU-52",
+        "PU-58"
+      ]
+    },
+    {
+      "id": "SOUNDCRAFT-CONTROLES-MESA",
+      "titulo": "Automix, saídas, shows, reprodução e gravação sobre o fork (segunda leva)",
+      "area": "mesa",
+      "nivel": "simulado",
+      "andamento": "pausado",
+      "spec": [
+        "docs/especificacoes/aplicacao/executor-operacoes.md",
+        "docs/especificacoes/integracoes/adapters/soundcraft-ui.md",
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/aplicacao/casos/mesa/consultar-controles.md",
+        "docs/especificacoes/aplicacao/casos/mesa/ajustar-controle.md"
+      ],
+      "limitacoes": [
+        "Chaves, escalas e alcance vêm do fork 7.1.0 instalado; nada foi conferido no firmware, no áudio ou em mesa física, e a composição só abre mesa em loopback",
+        "Por voz, só os ajustes com forma de fala no contrato do harness; as consultas não vão à voz. Só o perfil inicial do operador de mesa recebe as permissões e instalações já semeadas precisam ser semeadas de novo",
+        "O desfazer volta o valor com o passo da leitura; o tempo de resposta do automix usa uma curva do fork reproduzida no adapter, que o fork não exporta",
+        "Filtros passa-altas e passa-baixas do EQ gráfico e o vínculo das curvas da principal não são ajustados",
+        "O modo matriz muda o roteamento e não tem desfazer; o que a mesa física faz com os envios na troca de modo não foi observado",
+        "Nome somente das entradas 1 a 24; a mensagem SETS do nome, o dim e as chaves mtx não foram conferidos em mesa física",
+        "Salvar e sobrescrever snapshot ou cue e carregar um show ficam fora; carregar não tem desfazer nem cópia do estado anterior",
+        "Listas, LOADSNAPSHOT, LOADCUE e o repasse do snapshot atual seguem o formato do fork e a mesa simulada foi estendida por ele; não conferido em mesa física",
+        "Próxima e anterior do player, shuffle por faixa e gravação de snapshot ficam fora por falta de valor esperado ou pedido",
+        "Player, gravadores e soundcheck seguem os formatos do fork e a mesa simulada foi estendida por eles; não conferido em mesa física",
+        "Modelos de amplificador e caixa do DigiTech ficam fora porque a mesa não informa a lista",
+        "As chaves digitech vêm do estado capturado e os formatos do fork; o efeito sonoro e o repasse não foram conferidos em mesa física"
+      ],
+      "proximo_passo": "Conferir chaves, escalas, frequências do EQ gráfico, mensagens e repasse de confirmação em mesa física autorizada e avaliar as formas de voz com fala real",
+      "codigo": [
+        "src/dominio/mesa/controle-definicao.js",
+        "src/dominio/mesa/controle-mesa-saidas.js",
+        "src/integracoes/adapters/soundcraft-ui-controles-escalas.js",
+        "src/integracoes/adapters/soundcraft-ui-controles-saidas.js",
+        "src/dominio/mesa/controle-mesa-transporte.js",
+        "src/integracoes/adapters/soundcraft-ui-controles-acoes.js",
+        "src/dominio/mesa/controle-mesa-digitech.js",
+        "src/integracoes/adapters/soundcraft-ui-controles-digitech.js"
+      ],
+      "testes": [
+        "test/fixtures/cli-mesa-controles.js",
+        "test/interfaces/cli-mesa-automix-eq-e2e.test.js",
+        "test/interfaces/tui-mesa.test.js",
+        "test/interfaces/cli-mesa-nome-dim-matriz-e2e.test.js",
+        "test/interfaces/cli-mesa-shows-e2e.test.js",
+        "test/interfaces/cli-mesa-transporte-e2e.test.js",
+        "test/interfaces/cli-mesa-digitech-e2e.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "SAIDAS-AUTOMIX-EQ",
+          "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#segunda-leva-saídas-mesa-inteira-e-transporte",
+          "codigo": [
+            "src/dominio/mesa/controle-definicao.js",
+            "src/dominio/mesa/controle-mesa-saidas.js",
+            "src/integracoes/adapters/soundcraft-ui-controles-escalas.js",
+            "src/integracoes/adapters/soundcraft-ui-controles-saidas.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-automix-eq-e2e.test.js",
+              "cenario": "consultas mostram automix e EQ gráfico com o valor atual e o limite, sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-automix-eq-e2e.test.js",
+              "cenario": "automix e EQ gráfico escrevem somente o destino e o valor pedidos"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-automix-eq-e2e.test.js",
+              "cenario": "par de canais e de AUX recebem o automix e o EQ gráfico nos dois lados"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-automix-eq-e2e.test.js",
+              "cenario": "sem permissão, com alvo inexistente ou fora do loopback, automix e EQ gráfico não escrevem"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-automix-eq-e2e.test.js",
+              "cenario": "mudança entre a leitura e o efeito no automix ou no EQ gráfico é conflito sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-automix-eq-e2e.test.js",
+              "cenario": "automix e EQ gráfico sem confirmação ficam desconhecidos sem reenvio"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-automix-eq-e2e.test.js",
+              "cenario": "desfazer restaura automix e EQ gráfico"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "automix e EQ gráfico aparecem na tela com o valor atual e chegam à mesa simulada"
+            }
+          ]
+        },
+        {
+          "id": "SAIDAS-NOME-DIM-MATRIZ",
+          "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#segunda-leva-saídas-mesa-inteira-e-transporte",
+          "codigo": [
+            "src/dominio/mesa/controle-mesa-saidas.js",
+            "src/integracoes/adapters/soundcraft-ui-controles-saidas.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-nome-dim-matriz-e2e.test.js",
+              "cenario": "consultas mostram o nome, o dim e a matriz com o valor atual e o limite, sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-nome-dim-matriz-e2e.test.js",
+              "cenario": "nome, dim, envios e modo da matriz escrevem somente o quadro pedido"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-nome-dim-matriz-e2e.test.js",
+              "cenario": "matriz em par estéreo escreve e autoriza os dois lados, e o pan só existe em par"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-nome-dim-matriz-e2e.test.js",
+              "cenario": "sem permissão, alvo inexistente, nome inválido, fora da matriz e fora do loopback não escrevem"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-nome-dim-matriz-e2e.test.js",
+              "cenario": "mudança entre a leitura e o efeito no nome, no dim ou na matriz é conflito sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-nome-dim-matriz-e2e.test.js",
+              "cenario": "nome, dim e matriz sem confirmação ficam desconhecidos sem reenvio"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-nome-dim-matriz-e2e.test.js",
+              "cenario": "desfazer restaura o dim e os envios da matriz"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "o nome, o dim e o modo matriz chegam à mesa simulada pela tela, com o aviso antes do envio"
+            }
+          ]
+        },
+        {
+          "id": "SHOWS-CARREGAR",
+          "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#segunda-leva-saídas-mesa-inteira-e-transporte",
+          "codigo": [
+            "src/dominio/mesa/controle-mesa-transporte.js",
+            "src/integracoes/adapters/soundcraft-ui-controles-acoes.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-shows-e2e.test.js",
+              "cenario": "a consulta lista shows, snapshots e cues e mostra o atual, sem enviar comando"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-shows-e2e.test.js",
+              "cenario": "carregar snapshot e cue envia uma única mensagem, avisa que não há desfazer e sempre reenvia a pedido"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-shows-e2e.test.js",
+              "cenario": "carregar um snapshot encerra o desfazer do ajuste anterior"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-shows-e2e.test.js",
+              "cenario": "a ajuda da CLI avisa que carregar troca o estado da mesa e não tem desfazer"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-shows-e2e.test.js",
+              "cenario": "nome fora da lista ou com delimitador, sem permissão e fora do loopback não enviam comando"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-shows-e2e.test.js",
+              "cenario": "mudança do snapshot atual entre a leitura e o efeito é conflito sem enviar o comando"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-shows-e2e.test.js",
+              "cenario": "carregamento sem confirmação fica desconhecido sem reenvio"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "o snapshot é escolhido da lista da mesa, com o aviso antes do envio e sem desfazer depois"
+            }
+          ]
+        },
+        {
+          "id": "TRANSPORTE-PLAYER-GRAVACAO",
+          "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#segunda-leva-saídas-mesa-inteira-e-transporte",
+          "codigo": [
+            "src/dominio/mesa/controle-mesa-transporte.js",
+            "src/integracoes/adapters/soundcraft-ui-controles-acoes.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-transporte-e2e.test.js",
+              "cenario": "consultas mostram o player, as listas e os gravadores, sem enviar comando"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-transporte-e2e.test.js",
+              "cenario": "player, gravadores e soundcheck enviam uma única mensagem e não oferecem desfazer"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-transporte-e2e.test.js",
+              "cenario": "ordem aleatória, modo do player e seleção do multipista escrevem o valor pedido e são desfeitos"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-transporte-e2e.test.js",
+              "cenario": "sem permissão, nome fora da lista, gravador ocupado e fora do loopback não enviam comando"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-transporte-e2e.test.js",
+              "cenario": "mudança do estado do gravador entre a leitura e o efeito é conflito sem alternar"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-transporte-e2e.test.js",
+              "cenario": "transporte e gravação sem confirmação ficam desconhecidos sem reenvio"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "o player e o soundcheck são comandados pela tela, com o aviso do soundcheck antes do envio"
+            }
+          ]
+        },
+        {
+          "id": "DIGITECH-CANAL",
+          "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#segunda-leva-saídas-mesa-inteira-e-transporte",
+          "codigo": [
+            "src/dominio/mesa/controle-mesa-digitech.js",
+            "src/integracoes/adapters/soundcraft-ui-controles-digitech.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-digitech-e2e.test.js",
+              "cenario": "a consulta do canal mostra o DigiTech nas entradas 1 e 2 e o declara indisponível nas demais"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-digitech-e2e.test.js",
+              "cenario": "o DigiTech escreve somente os campos pedidos e é desfeito"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-digitech-e2e.test.js",
+              "cenario": "o DigiTech de entradas em par estéreo alcança os dois lados"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-digitech-e2e.test.js",
+              "cenario": "DigiTech sem permissão, fora da faixa, em outra entrada e fora do loopback não envia comando"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-digitech-e2e.test.js",
+              "cenario": "mudança do DigiTech entre a leitura e o efeito é conflito e sem confirmação não há reenvio"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "o DigiTech é ligado pela tela no canal 1"
+            }
+          ]
+        }
+      ],
+      "criterio_promocao": "Conferência em mesa física autorizada de cada chave, escala, alcance e repasse de confirmação, com restauração observada",
+      "evidencias": [
+        {
+          "id": "CONTROLES-MESA-SIMULADA",
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "Testes e2e de CLI e tela Mesa com ACL persistida, fork instalado e mesa Ui simulada em duas conexões: destino e valor de cada quadro, recusas sem escrita, conflito, perda de confirmação sem reenvio e desfazer. Sem mesa física."
+        }
       ]
     }
   ],
@@ -14432,7 +15926,7 @@
       "id": "PU-49",
       "tipo": "decisao",
       "titulo": "O que uma etapa restrita ainda permite",
-      "descricao": "O usuário decidiu em 23/12/2026 que todo evento começa em passagem de som, com comandos liberados, e que outras etapas podem ter acesso mais restrito. Falta definir o que continua permitido numa etapa restrita. Recomendação: operador de mesa com tudo e as demais pessoas só com o próprio retorno. Até a decisão, só o operador de mesa envia comandos em etapa restrita.",
+      "descricao": "O usuário decidiu em 23/12/2026 que todo evento começa em passagem de som, com comandos liberados, e que outras etapas podem ter acesso mais restrito. Falta definir o que continua permitido numa etapa restrita. Recomendação: operador de mesa com tudo e as demais pessoas só com o próprio retorno. Até a decisão, só o operador de mesa envia comandos em etapa restrita. A mesma restrição vale para a gestão por voz: quem não é operador de mesa também não troca a etapa nem encerra o evento. Confirmar se deve ser assim.",
       "estado": "aberta"
     },
     {
@@ -14440,6 +15934,83 @@
       "tipo": "decisao",
       "titulo": "Posição da palavra de aviso e pausa antes do pedido",
       "descricao": "Definir se a palavra de aviso vale no meio da frase e se o pedido pode vir num trecho seguinte, depois de uma pausa, e por quanto tempo. Até a decisão, a palavra precisa iniciar a fala e o pedido precisa vir na mesma fala.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-51",
+      "tipo": "decisao",
+      "titulo": "Valor absoluto ou variação no pedido de filtro",
+      "descricao": "Em \"corta 3 dB na banda 2\", o valor dito é o ganho final da banda ou uma mudança sobre o valor atual? Até a decisão, vale como valor final, e um pedido claro de variação (\"aumenta 3 dB\") é recusado.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-52",
+      "tipo": "decisao",
+      "titulo": "Comandos de risco por voz sem evento definido",
+      "descricao": "Sem evento definido, todo canal vinculado tem o perfil de operador de mesa. Assim, qualquer microfone vinculado alcança por voz também filtros, ganho, phantom e grupos de mute, por enquanto só na mesa simulada. Confirmar, ou limitar esses comandos a quem é operador de mesa num evento definido. Até a decisão, sem evento definido a voz recusa phantom, snapshot, cue, soundcheck e modo matriz; nos demais comandos vale a regra geral do evento padrão.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-53",
+      "tipo": "decisao",
+      "titulo": "Pedido de voz atendido em parte",
+      "descricao": "Num pedido com duas ações, a primeira pode ficar aplicada se a segunda for recusada? E quando a pessoa nega só uma parte (\"aumenta o violão, mas não mexe na guitarra\")? Até a decisão, a fila para na recusa, o que já foi aplicado permanece e é informado, e a frase negada não gera pedido.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-54",
+      "tipo": "decisao",
+      "titulo": "Número do canal enviado ao Jev",
+      "descricao": "Para resolver \"canal 3\", o número do canal vai ao Jev junto do nome da fonte. Confirmar que pode, já que IDs internos, endereço da mesa e nomes de pessoas continuam fora do envio.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-55",
+      "tipo": "decisao",
+      "titulo": "Frase sem verbo e unidade do valor",
+      "descricao": "\"Gate do canal 3 em menos 40 dB\", sem verbo, conta como comando? E a unidade precisa ser dita? Até a decisão, a frase com parâmetro e valor claros conta, e o valor sem unidade é recusado, salvo na razão e no Q.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-56",
+      "tipo": "decisao",
+      "titulo": "Vínculo da entrada de áudio e arquivo do piloto",
+      "descricao": "Quando o vínculo salvo não informa o canal da mesa e o arquivo do piloto informa outro, ou quando duas pessoas ficam com o mesmo canal, qual vale? Definir também se inativar uma pessoa libera a entrada dela e se um dispositivo desligado pode ser vinculado. Até a decisão, conflito é recusado, a entrada segue ocupada e só dispositivo presente é aceito.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-57",
+      "tipo": "decisao",
+      "titulo": "Alcance do perfil dado a uma pessoa",
+      "descricao": "O perfil Administrador dado a uma pessoa vale em todos os eventos de que ela participa ou só no evento informado? Hoje vale por evento. Definir também se a CLI, como a TUI, age sempre como administrador; essa extensão à CLI foi proposta do agente e está em uso.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-58",
+      "tipo": "decisao",
+      "titulo": "Repasse das permissões do fork e volta do phantom",
+      "descricao": "O operador de mesa pode conceder a outros papéis os controles novos (ganho, phantom, efeitos, grupos de mute)? E desfazer o desligamento do phantom pode religar os 48 V sem outro pedido? Hoje não pode conceder. Desfazer religa pela CLI e pela TUI; por voz, nunca.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-59",
+      "tipo": "decisao",
+      "titulo": "Alteração de eventos existentes por voz",
+      "descricao": "A voz pode alterar um evento já cadastrado ou só criar e selecionar? Hoje ela recusa selecionar qualquer evento sem operador de mesa, inclusive os já cadastrados: confirmar. Quem canta e toca recebe os dois papéis no mesmo pedido? E o músico de um evento criado por voz já recebe o alcance do próprio retorno?",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-60",
+      "tipo": "decisao",
+      "titulo": "Porta e função de áudio no cadastro por voz",
+      "descricao": "Ao cadastrar por voz um fone, um mixer ou um tipo próprio, a porta e a função de áudio devem ser perguntadas, deduzidas do tipo ou ficar para completar na CLI ou na TUI? E um canal da medusa pode ser ligado por voz à entrada da mesa?",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-61",
+      "tipo": "decisao",
+      "titulo": "Mudança da palavra de aviso por voz",
+      "descricao": "A palavra de aviso muda pela CLI e pela TUI. Deve mudar também por voz? Nesse caso o texto novo viria da transcrição, com risco de gravar uma palavra errada. Até a decisão, não muda por voz.",
       "estado": "aberta"
     }
   ]

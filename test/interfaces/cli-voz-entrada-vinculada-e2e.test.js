@@ -6,6 +6,7 @@ import test from "node:test";
 import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { criarBancoJsonTeste, descartarTrocasPreparo } from "../fixtures/banco-local-json.js";
+import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";
 import { TERMINAL } from "../fixtures/terminal.js";
 
 const FRASE = "Mais violão no meu retorno";
@@ -61,17 +62,18 @@ async function preparar(t, { canalMesa = 20, vinculo = true } = {}) {
 
   async function falar({
     configuracao = PILOTO, respostas = [lido(ENTRADA)], opcoes = {}, aberta = {}, aoCarregar, descoberta,
-    cadastros = banco,
+    cadastros = banco, comando = "testar-voz", escolha = "aumentar_4",
   } = {}) {
     await writeFile(arquivo, JSON.stringify(configuracao));
     const chamadas = { descobertas: 0, capturas: [], transcricoes: 0, jev: 0 };
     let saida = "";
     const args = {
-      config: arquivo, pessoa: "operador", "duracao-ms": 1000, "nivel-simulado": 50,
+      config: arquivo, pessoa: "operador", "duracao-ms": 1000,
+      ...(comando === "testar-voz" ? { "nivel-simulado": 50 } : {}),
       "autorizar-local": true, "autorizar-jev": true, ...opcoes,
     };
     const codigo = await executarCli([
-      "retorno", "testar-voz", ...Object.entries(args).flatMap(([k, v]) => ["--" + k, String(v)]), "--json",
+      "retorno", comando, ...Object.entries(args).flatMap(([k, v]) => ["--" + k, String(v)]), "--json",
     ], {
       cadastros, terminal: TERMINAL,
       entradasComputador: descoberta === null ? undefined : {
@@ -99,7 +101,7 @@ async function preparar(t, { canalMesa = 20, vinculo = true } = {}) {
       },
       async fetchJev() {
         chamadas.jev++;
-        return Response.json({ answers: { comando: { type: "choice", choice: "aumentar_4" } }, model: "jev-latest", usage: {} });
+        return Response.json({ answers: { comando: { type: "choice", choice: escolha } }, model: "jev-latest", usage: {} });
       },
     });
     return { codigo, resultado: JSON.parse(saida), chamadas };
@@ -211,7 +213,7 @@ test("ENTRADA-COMPUTADOR-VOZ: com dispositivo e API o vínculo não é lido e a 
   assert.deepEqual(resultado.origem, { canal_microfone: 19, canal_usb: 30, aux_retorno: 10 });
 });
 
-test("ENTRADA-COMPUTADOR-VOZ: a ajuda mostra dispositivo e API opcionais só no teste de voz", async () => {
+test("ENTRADA-COMPUTADOR-VOZ: a ajuda mostra dispositivo e API opcionais no teste e no comissionamento", async () => {
   const ajuda = async (comando) => {
     let saida = "";
     await executarCli(["retorno", comando, "--help"], {
@@ -223,6 +225,68 @@ test("ENTRADA-COMPUTADOR-VOZ: a ajuda mostra dispositivo e API opcionais só no 
   const teste = linhas(await ajuda("testar-voz"));
   const comissionamento = linhas(await ajuda("comissionar-voz"));
   assert.deepEqual([teste.length, comissionamento.length], [2, 2]);
-  for (const linha of teste) assert.match(linha, /omita os dois.+\(texto\)/);
-  for (const linha of comissionamento) assert.match(linha, /\(texto, obrigatório\)/);
+  for (const linha of [...teste, ...comissionamento]) assert.match(linha, /omita os dois.+\(texto\)/);
+});
+
+/** Comissionamento de voz sobre a mesa simulada: canal 20 para o AUX 10, um ponto, ida e volta. */
+async function prepararComissionamento(t, opcoes) {
+  const c = await preparar(t, opcoes);
+  const campo = "i.19.aux.9.value";
+  const mesa = criarMesaUiSimulada({ sobrescritas: { model: "ui24", firmware: "3.4.8318", [campo]: 0 }, eco: true });
+  t.after(() => mesa.close());
+  c.banco.conexaoMesa.salvar({
+    mesa: "mesa-topologia", endereco: `127.0.0.1:${await mesa.listen()}`, adapter: "fork-fixado", revisao: 0,
+  });
+  const configuracao = {
+    ...PILOTO, fontes: [{ canal: 20, nomes: ["meu microfone"] }],
+    travas: { ...PILOTO.travas, passo: 1, passo_maximo: 1, teto: 1 },
+  };
+  const rodar = ({ opcoes: extras, ...demais } = {}) => c.falar({
+    comando: "comissionar-voz", escolha: "aumentar_20", configuracao, ...demais,
+    opcoes: {
+      mesa: "mesa-topologia", "revisao-conexao": 1, canal: 20, aux: 10, firmware: "3.4.8318-ui24",
+      "autorizar-teste": true, "prazo-ms": 5000, ...extras,
+    },
+  });
+  return { ...c, campo, mesa, rodar, configuracao };
+}
+
+test("ENTRADA-COMPUTADOR-COMISSIONAMENTO: sem dispositivo e API usa o vínculo e comprova o ajuste", async (t) => {
+  const c = await prepararComissionamento(t);
+  const { codigo, resultado, chamadas } = await c.rodar();
+  assert.equal(codigo, 0, JSON.stringify(resultado));
+  assert.equal(resultado.estado, "comprovado");
+  assert.deepEqual(chamadas.capturas, [PEDIDO]);
+  assert.deepEqual(resultado.origem,
+    { vinculo: "entrada_computador", dispositivo: NOME, api: "WASAPI", via: 2, canal_microfone: 20, aux_retorno: 10 });
+  assert.deepEqual(c.mesa.comandos, [`3:::SETD^${c.campo}^0.01`, `3:::SETD^${c.campo}^0`]);
+});
+
+test("ENTRADA-COMPUTADOR-COMISSIONAMENTO: vínculo ausente ou dispositivo ambíguo não captura nem conecta", async (t) => {
+  for (const [preparo, extras, motivo] of [
+    [{ vinculo: false }, {}, "entrada_computador_nao_definida"],
+    [{}, { respostas: [lido(ENTRADA, { ...ENTRADA, identificador: `8|Windows WASAPI|${NOME}` })] },
+      "entrada_computador_ambiguo"],
+    [{}, { opcoes: { api: "ASIO" } }, "informe_dispositivo_e_api_ou_nenhum"],
+  ]) {
+    const c = await prepararComissionamento(t, preparo);
+    const { codigo, resultado, chamadas } = await c.rodar(extras);
+    assert.deepEqual([codigo, resultado.motivo], [1, motivo]);
+    assert.deepEqual([chamadas.capturas, chamadas.transcricoes, chamadas.jev, c.mesa.ws.upgradeCount], [[], 0, 0, 0]);
+    assert.deepEqual(c.mesa.comandos, []);
+  }
+});
+
+test("ENTRADA-COMPUTADOR-COMISSIONAMENTO: com dispositivo e API o vínculo não é lido", async (t) => {
+  const c = await prepararComissionamento(t);
+  const semLeitura = { ...c.banco, entradasComputador: { consultar() { assert.fail("vínculo lido"); } } };
+  const { codigo, resultado, chamadas } = await c.rodar({
+    cadastros: semLeitura, opcoes: { dispositivo: "Driver USB", api: "ASIO" },
+    configuracao: { ...c.configuracao, pessoas: [{ ...PILOTO.pessoas[0], canal_usb: 30, canal_microfone: 20 }] },
+  });
+  assert.equal(codigo, 0, JSON.stringify(resultado));
+  assert.deepEqual([chamadas.descobertas, chamadas.capturas], [0, [{
+    pythonCaptura: "python-captura", dispositivo: "Driver USB", api: "ASIO", canal: 30, taxa: 48000, duracao: 1000,
+  }]]);
+  assert.deepEqual(resultado.origem, { canal_microfone: 20, canal_usb: 30, aux_retorno: 10 });
 });

@@ -2,7 +2,7 @@
 nome: "Registro operacional e análise de dados"
 resumo: "Domínio do histórico de pedidos do Soundcraft, com consulta e análise sujeitas à ACL."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-24"
 links_referencia: ["../../../arquitetura.md", "../../aplicacao/piloto-voz-retorno.md", "../../harness-interpretacao.md", "../acesso/gestao-acesso.md"]
 ---
 
@@ -211,7 +211,9 @@ Entram `pessoa_id`, os IDs de papéis e os IDs e números listados em `referenci
 
 ## Consulta e análise
 
-A consulta do piloto restringe a saída a um evento por vez. O evento informado ou o último evento registrado define o contexto. Filtros opcionais incluem pedido, resultado e limites inclusivos de data e hora UTC. Intervalo invertido ou data inválida gera recusa. O caso de uso recebe o ator de um contexto confiável, usa a [ACL comum](../acesso/gestao-acesso.md) para autorizar escopo e campos e consulta a porta de persistência. A autorização dos campos também vale para filtros e agrupamentos. Na CLI, o [terminal local](../acesso/gestao-acesso.md#terminal-local-é-administrador) lê todos os campos do formato do piloto, que exclui texto e áudio. A concessão `historico_consultar_piloto`, com escopo `{recurso: "historico"}`, continua nos perfis iniciais para pessoas em interfaces futuras, que ainda precisam de contrato. Agregações futuras usarão a mesma política.
+A consulta do piloto restringe a saída a um evento por vez. O evento informado, o [evento atual](../eventos/calendario.md#resolução-do-evento-atual) ou, sem ele, o evento padrão define o contexto. Filtros opcionais incluem pedido, resultado e limites inclusivos de data e hora UTC. Intervalo invertido ou data inválida gera recusa. O caso de uso recebe o ator de um contexto confiável, usa a [ACL comum](../acesso/gestao-acesso.md) para autorizar escopo e campos e consulta a porta de persistência. A autorização dos campos também vale para filtros e agrupamentos. Na CLI, o [terminal local](../acesso/gestao-acesso.md#terminal-local-é-administrador) lê todos os campos do formato do piloto, que exclui texto e áudio. A concessão `historico_consultar_piloto`, com escopo `{recurso: "historico"}`, continua nos perfis iniciais para pessoas em interfaces futuras, que ainda precisam de contrato. Agregações futuras usarão a mesma política.
+
+A opção `somente-leitura` da mesma operação (usada pela [tela de pedidos de voz](../../interfaces/tui/especificacao.md#pedidos-de-voz) e aceita na CLI) lê sem criar, expurgar ou travar o arquivo. Linhas além da retenção de 30 dias ficam de fora da resposta. Linha inválida, incompleta ou de versão desconhecida não recusa a consulta: a resposta traz `linhas_ignoradas`, a contagem no arquivo inteiro, além de `evento`, o evento consultado. Sem histórico configurado, responde `historico_desligado`. Sem a opção, o comportamento não muda: arquivo com linha ilegível é `falha_registro` e é preservado.
 
 O registro de uma ação do terminal não a atribui a uma pessoa; pedido de voz mantém a pessoa que fala. Concessões para perfis de outras interfaces ficam para a definição de cada interface. O expurgo automático ocorre na inicialização do repositório, segundo a política do piloto.
 

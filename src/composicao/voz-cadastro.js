@@ -37,10 +37,13 @@ export function criarPermissaoCadastroVoz({ banco, pessoa }) {
     papeisNoEvento: (evento, ator) => (banco.pessoas.listarPessoas().some(({ id }) => id === ator)
       ? banco.eventos.papeisDaPessoaNoEvento(evento, ator) : []),
     concessoesPadrao: (contexto) => concessoesIniciais({ contexto, envios: [], canais: [] }),
+    etapaAtual: (evento) => banco.etapas.atual(evento),
   });
-  return async (registro) => await acessoDaOperacao().permite({
+  const permitir = async (registro) => await acessoDaOperacao().permite({
     ator: pessoa, operacao: `gestao_${registro.id}`, alvo: { cadastro: registro.exposicao.cli.caminho[0] },
   }) === true;
+  permitir.recusaPelaEtapa = acessoDaOperacao.recusaPelaEtapa;
+  return permitir;
 }
 
 /** Estados da interpretação que viram linha no histórico; os demais não chegaram a ser um pedido de cadastro. */
@@ -72,6 +75,17 @@ export function limitesDeVozDoAmbiente(ambiente) {
   };
 }
 
+/** Laço do cadastro com os limites do ambiente e o histórico, para os executáveis; ou `{ falha }`. */
+export function montarLacoCadastroVoz({ banco, ambiente, registro }) {
+  const limites = limitesDeVozDoAmbiente(ambiente);
+  const motivo = banco ? motivoDosLimitesDeVoz(limites) : "cadastros_indisponiveis";
+  if (motivo) return { falha: { estado: "recusado", motivo } };
+  return { limites, laco: criarLacoCadastroVoz({
+    banco, limites, limiteBytes: 65536,
+    abrirRegistro: () => registro?.iniciarGravacaoCadastro() ?? Promise.reject(new Error("sem_registro")),
+  }) };
+}
+
 /** Rótulos dos candidatos que o plano referencia: um número do nome de um item já cadastrado está usado. */
 function rotulosCitados({ projecao }, acoes) {
   const usados = new Set(acoes.flatMap(({ parametros }) => Object.values(parametros)));
@@ -99,6 +113,7 @@ export function listaDeCandidatos(banco) {
   return listarCandidatosCadastro({
     pessoas: banco.pessoas, equipamentos: banco.equipamentos, eventos: banco.eventos,
     mesa: () => banco.vinculosEntrada.mesa(), eventoAtual: () => idEventoAtual(banco),
+    etapas: (evento) => banco.etapas.listar(evento),
   });
 }
 
@@ -125,6 +140,8 @@ function portasDeExecucao({ banco, registros, permitir, vigente, aplicarPerfis }
   const permitido = (id) => permitir(registroDe(id));
   return {
     vigente, permitido, aplicarPerfis,
+    motivoDaNegacao: () => permitir.recusaPelaEtapa()?.motivo ?? "negado",
+    etapas: (evento) => banco.etapas.listar(evento),
     existentes: (tipo) => ({
       "modelo.pessoa": () => banco.pessoas.listarPessoas({ incluirInativas: true }),
       "modelo.equipamento": () => banco.equipamentos.listarEquipamentos({ incluirInativos: true }),
@@ -172,6 +189,14 @@ export function criarLacoCadastroVoz({
   const recusado = (motivo) => ({ estado: "recusado", motivo });
 
   return Object.freeze({
+    /** Se este pedido pode virar cadastro: sem negação e com alguma operação concedida agora. Não consulta provedor. */
+    async podeAtender({ config, pessoa, texto }) {
+      const ator = resolverAtor(config, pessoa);
+      if (!ator || temNegacao(texto)) return false;
+      const permitir = criarPermissaoCadastroVoz({ banco, pessoa: ator });
+      for (const registro of registros) if (await permitir(registro)) return true;
+      return false;
+    },
     async interpretar(
       { config, pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId },
       { fetchImpl, obterCredencial },
@@ -194,7 +219,10 @@ export function criarLacoCadastroVoz({
       const selecao = await selecionarCandidatosCadastro({ operacoes }, {
         permitido: (id) => permitir(registros.find((registro) => registro.id === id)), listar,
       });
-      if (selecao.estado !== "selecionado") return selecao;
+      if (selecao.estado !== "selecionado") {
+        const pelaEtapa = permitir.recusaPelaEtapa();
+        return pelaEtapa ? { ...selecao, ...pelaEtapa } : selecao;
+      }
 
       const duvida = (motivoDaDuvida, ciclos = []) => ({ estado: "comando", comando: {
         plano: { estado: "duvida", motivo: motivoDaDuvida }, pedidoId, iniciadoEm, ator,

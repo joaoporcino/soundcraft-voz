@@ -7,7 +7,7 @@ links_referencia: ["../arquitetura.md", "../plano-de-execucao.md", "dominio/even
 ---
 ## Situação atual
 
-- Entregas: VOZ-LOOP-HARNESS, VOZ-CADASTROS, VOZ-EVENTO-PADRAO, HARNESS-PREFLIGHT, HARNESS-SEMANTICA, HARNESS-FILA, HARNESS-RETRATO, LLM-PORTA, LLM-PROVEDOR-REAL, HARNESS-AVALIACAO, HARNESS-PROPOSTA-MUTE, RETORNO-TEXTO-ACL, JEV-CHOICE-ACOES, PILOTO-REGISTRO, INTERFACE-DISPATCH, EXECUTOR-MUTE-ENVIO, MESA-FADER-ENVIO-SIMULADO, INTERFACE-CLI
+- Entregas: VOZ-LOOP-HARNESS, VOZ-CADASTROS, VOZ-EVENTO-PADRAO, EVENTO-ETAPA-ATUAL, HARNESS-PREFLIGHT, HARNESS-SEMANTICA, HARNESS-FILA, HARNESS-RETRATO, LLM-PORTA, LLM-PROVEDOR-REAL, HARNESS-AVALIACAO, HARNESS-PROPOSTA-MUTE, RETORNO-TEXTO-ACL, JEV-CHOICE-ACOES, PILOTO-REGISTRO, INTERFACE-DISPATCH, EXECUTOR-MUTE-ENVIO, MESA-FADER-ENVIO-SIMULADO, INTERFACE-CLI
 
 # Harness comum de interpretação
 
@@ -255,7 +255,7 @@ As operações entram no [catálogo comum](#fonte-dos-schemas-de-parâmetros), c
 - A master é o destino `principal`. A permissão é a de canal, e a recusa acontece antes de ler a mesa.
 - A regra entre `variacao` e `valor` e o escopo das referências são conferidos em todas as ações do lote antes do primeiro despacho. O executor repete a regra.
 - A porta de mesa declara capacidade na unidade `pontos` e informa `nivel` e `mute` observados. A conversão para a escala do equipamento é do adapter da porta. A variação soma ao nível observado e a escrita usa a revisão dessa observação. Resultado fora da capacidade retorna `invalido`, sem cortar.
-- O desfazer vale por operador, na memória do processo, com um nível. Só é guardado quando o nível ou mute anterior foi observado e uma nova leitura confirma o efeito. Qualquer outra tentativa de escrita do operador, salvo conflito, o descarta. Revisão alterada retorna `conflito`, e sem ajuste guardado retorna `sem_ajuste_para_desfazer`. Cada invocação da CLI é um processo, portanto ela não desfaz ajustes de invocações anteriores.
+- O desfazer vale por operador, na memória do processo, com um nível. Só é guardado quando o nível ou mute anterior foi observado e uma nova leitura confirma o efeito. O que o encerra está no [contrato do executor](aplicacao/executor-operacoes.md#o-que-encerra-o-desfazer): um pedido que não emitiu nada o mantém. Revisão alterada retorna `conflito`, e sem ajuste guardado retorna `sem_ajuste_para_desfazer`. Cada invocação da CLI é um processo, portanto ela não desfaz ajustes de invocações anteriores.
 - Passo máximo, teto, cota e o passo dos pedidos sem quantidade (PU-28 e PU-29) não têm valor definido e não são aplicados. Sem `variacao` nem `valor` o pedido é recusado. Os limites atuais são a escala e a capacidade informada pela porta.
 - A CLI e o terminal compõem a [porta de nível e mute](integracoes/adapters/soundcraft-ui.md#porta-das-operações-de-nível-e-mute) só sobre a mesa simulada em loopback. Não há porta composta para a mesa física.
 
@@ -298,6 +298,91 @@ O número precisa da unidade (dB, Hz ou kHz, ms ou segundos), salvo razão e Q. 
 **Efeito.** Cada ação passa por preflight, semântica e fila, com a porta de processamentos. Faixa, passo e revisão são conferidos pelo caso de uso na vez de cada ação: a recusa de uma ação posterior conserva as anteriores. Perda de confirmação é `resultado_desconhecido`, sem reenvio. Ação com os valores já na mesa retorna `sem_alteracao` e a fila segue; o pedido só retorna `sem_alteracao` se todas retornarem. `desfazer_ajuste` alcança o último ajuste do mesmo operador na sessão do laço; a fala "desfaz" não deve nomear o processamento.
 
 **Limites.** A associação entre dois valores do mesmo campo e dois canais é escolha do modelo, como nos demais argumentos. Nenhuma fala real, mesa física ou provedor foi avaliado.
+
+### Controles por voz
+
+Pedido do usuário em 24/12/2026: os [controles de canal, envio, efeito e grupo de mute](aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute) ficam disponíveis também à voz. Os 16 ajustes são os mesmos registros do catálogo comum, com a exposição `harness`: mesmo ID, parâmetros, executor e permissão. `canal` é referência `modelo.canal`, `saida` é referência `modelo.saida_digital`, `efeito` vai de `fx-1` a `fx-4` e `mesa` é preenchida localmente. As consultas ficam fora enquanto não houver resposta a quem falou.
+
+**Ativação.** Como nos processamentos, e somente quando a porta composta também lê os controles. Hoje, o [pedido de voz pelo laço](aplicacao/casos/voz/executar-pedido-pelo-laco.md), na CLI com `retorno testar-voz --laco true`, em loopback.
+
+**Autorização.** Só a ACL decide o alcance. A projeção oferece o controle de canal em `permitidosNoCanal`, o de envio AUX nos pares (destino, canal), sem `principal`, e o de efeito e grupo em `permitidosSemCanal`, quando há concessão para algum efeito ou grupo. O executor confere o alvo exato e tudo o que a escrita alcança, antes da leitura e do efeito. Hoje apenas o perfil do operador de mesa tem essas permissões; no evento padrão, todo pedido tem esse perfil, inclusive para phantom e grupo de mute.
+
+**Sentido, alvo e valor.** Uma [análise local](../../src/harness/valores-controle.js) exige que cada oração de um controle case por inteiro com uma forma conhecida. O Jev só escolhe entre opções oferecidas e entre os valores que saíram da transcrição. O pedido é separado em orações pela pontuação e por "e" ou "depois" seguidos de verbo.
+
+| Controle | Forma aceita (exemplos) |
+| --- | --- |
+| phantom | "liga o phantom do canal 3"; "tira", "desliga" ou "deixa o phantom do canal 3 desligado". Só liga com "liga" ou "ativa" |
+| solo | "liga o solo do canal 3", "coloca o canal 3 em solo"; "desliga o solo", "tira o canal 3 do solo" |
+| polaridade | "inverte a polaridade do violão"; "desinverte a fase", "restaura a polaridade" |
+| pan | "coloca o pan do canal 3 no centro", "joga o pan do violão 30 para a esquerda", "tudo para a direita". Envio: com "no aux 1" ou "no meu retorno" |
+| pré/pós | "coloca o envio do canal 3 no aux 2 em pós-fader"; o mesmo com "para o efeito 1" |
+| envio e retorno de efeito | "manda o canal 3 no efeito 1 em menos 6 dB"; "silencia o retorno do efeito 1"; "libera" |
+| grupo de mute | "liga o grupo de mute 2"; "desliga o grupo de mute dois". `todos` e `efeitos` só como "grupo de mute todos", "grupo de mute dos efeitos", "mute all" ou "mute fx" |
+| ganho e atraso | "coloca o ganho do canal 3 em 20 dB"; "coloca o atraso do canal 3 em 10 milissegundos". Verbo de variar exige "para" |
+| BPM e parâmetro | "coloca o bpm do efeito 2 em 120"; "coloca o parâmetro 1 do reverb no efeito 1 em zero vírgula três" |
+
+O algoritmo de um parâmetro é o dito na fala, e o executor o confere contra o que a mesa mostra; o modelo não o escolhe.
+
+**Incerto, e por isso sem escrita.** Negação ou pergunta em qualquer parte de um pedido com controle; oração que não é controle e não gera ação, como uma condição; frase sem verbo; número sem unidade ou direção; variação ("em 3 dB" com verbo de variar); dois canais, saídas, efeitos ou grupos na mesma oração; "ganho" em forma de controle num pedido que cita um processamento.
+
+**Conferência local do plano.** As ações de controle precisam ser as intenções ditas, uma a uma e na ordem, com o mesmo alvo e os mesmos valores. Um pedido com phantom não tem nenhuma outra ação nem outra oração. Outra ação do mesmo pedido só alcança canal citado fora das orações de controle. Ação de controle sem fala de controle é `duvida`.
+
+**Efeito.** Preflight, semântica, fila e executor, como nos processamentos. Depois de um phantom aplicado por voz o operador fica sem ajuste a desfazer: "desfaz" nunca religa os 48 V.
+
+**Limites.** Nenhuma fala real, mesa física ou provedor foi avaliado. As formas são um recorte: fala fora delas é recusada, não adivinhada.
+
+#### Saídas, matriz, nome e opções
+
+Pedido do usuário em 24/12/2026: os controles da [segunda leva](aplicacao/executor-operacoes.md#segunda-leva-saídas-mesa-inteira-e-transporte) ficam nas três interfaces. Valem as regras acima. As consultas continuam fora.
+
+| Controle | Forma aceita (exemplos) |
+| --- | --- |
+| automix do canal | "coloca o canal 3 no grupo A do automix", "tira o canal 3 do automix"; "coloca o peso do canal 3 no automix em menos 3 dB" |
+| automix da mesa | "liga o automix do grupo A", "desliga o grupo B do automix"; "coloca o tempo de resposta do automix em 500 milissegundos" |
+| dim | "liga o dim", "desliga o dim", "deixa o dim ligado" |
+| EQ gráfico | "sobe 1 kHz do gráfico do meu retorno para mais 3 dB", "coloca 31,5 hertz do gráfico da master em menos 6 dB"; "liga o bypass do gráfico do retorno 9" |
+| nome do canal | "muda o nome do canal 3 para Violão do Zé", "renomeia o violão para Viola" |
+| envio de matriz | "manda o principal na matriz do aux 3 em menos 6 dB", "silencia o aux 1 na matriz do aux 3", "coloca o subgrupo 2 na matriz do aux 3 em pós-processamento" |
+| pan de matriz | "joga o pan do principal na matriz do aux 3 30 para a esquerda" |
+| ordem aleatória e modo do player | "liga a ordem aleatória", "coloca o player em modo automático" |
+| seleção do multipista | "inclui o canal 3 na gravação multipista", "tira o canal 3 do multipista" |
+| DigiTech | "liga o digitech do canal 1", "coloca os graves do digitech do canal 1 em menos 20" |
+
+**EQ gráfico.** A frequência dita, com unidade, precisa coincidir com uma das 31 bandas, e o valor é o final: "em 3 dB" com verbo de variar é recusado. O fork não publica as frequências; valem as centrais ISO de 1/3 de oitava, de 20 Hz a 20 kHz, **suposição não conferida na mesa**. A saída é um dos retornos das pessoas ou a master; AUX sem pessoa não tem forma por voz.
+
+**Matriz.** A saída é sempre "matriz do aux N"; "matriz 3" é recusada, por não dizer se é a terceira matriz ou o AUX 3. As opções de saída e fonte vão ao provedor por chaves próprias (`m1`, `f1`), e o plano devolvido a ele também.
+
+**Nome dito.** O pedido inteiro é o comando: o que vem depois de "para" ou "como" é gravado como trecho literal da fala, sem a pontuação final e o "por favor"; a mesa o grava em maiúsculas. Pontuação no meio, `^`, um segundo verbo, outro canal, negação ou pergunta recusam. O provedor recebe o nome somente como parte do texto do pedido: a opção e o plano levam o rótulo `k1`, trocado de volta depois da conferência local.
+
+#### Player e gravação
+
+| Controle | Forma aceita |
+| --- | --- |
+| player e sessão do multipista | "toca o player", "dá play no player", "pausa o player", "para o player"; o mesmo com "multipista" |
+| gravação em 2 pistas e multipista | "inicia a gravação em 2 pistas", "grava em duas pistas", "começa a gravar em multipista", "para a gravação multipista", "encerra a gravação em 2 pistas", "para de gravar em 2 pistas" |
+| playlist e faixa | "carrega a playlist Entrada", "troca a playlist do player para Entrada", "carrega a faixa hino.mp3 da playlist Entrada" |
+
+O alvo é sempre dito: "toca a música" e "para a gravação" são recusados. "Para" é verbo somente diante do player, do multipista ou da gravação.
+
+**Playlist e faixa.** O pedido inteiro é o comando. O trecho dito é comparado com as listas que a mesa informa naquele pedido, sem acento, sem caixa e sem espaço repetido. Só a faixa também aceita o nome sem a extensão do arquivo, quando nenhuma coincide por inteiro. A playlist precisa coincidir com exatamente uma, e a faixa, com exatamente um item dela. A lista só é lida para quem tem a permissão da operação. Sem permissão, sem lista ou sem coincidência única, o desfecho é `duvida` sem chamar o Jev. O provedor recebe o nome somente dentro do texto do pedido; a lista nunca.
+
+#### Comandos que trocam a mesa inteira ou o roteamento
+
+Sem volta. Valem as regras acima e, além delas, as desta seção.
+
+| Controle | Forma aceita |
+| --- | --- |
+| snapshot e cue | "carrega o snapshot Abertura", "carrega o cue Um do show Domingo" |
+| soundcheck | "liga o soundcheck", "ativa o soundcheck", "desliga o soundcheck", "desativa o soundcheck" |
+| modo matriz | "coloca o aux 3 em modo matriz", "tira o aux 3 do modo matriz" |
+
+- O comando é o único pedido da frase. Snapshot e cue só aceitam "carregar".
+- Nome de snapshot e cue segue a regra de playlist e faixa. Sem show dito, só vale o nome que existe em exatamente um show.
+- **Evento definido (regra provisória).** No [evento padrão](dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido), em que qualquer pessoa tem o perfil de operador de mesa, a voz não aceita estes quatro comandos nem o phantom, que põe 48 V na entrada física: o pedido é `recusado` com `evento_nao_definido`, sem chamar o Jev, ler a mesa ou escrever. A operação declara `exigeEvento` na exposição ao harness, e o [acesso](aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md) a nega no evento padrão, também quando o evento é encerrado antes do efeito. CLI e tela Mesa não mudam. É a opção mais restritiva enquanto a PU-52 está aberta; não a resolve.
+- Um comando aplicado, ou de resultado desconhecido, descarta o histórico: "desfaz" em seguida não escreve nada.
+- Limite: no residente com `--cadastro`, a pergunta sobre o tipo do pedido pode ir ao Jev antes desta recusa.
+
+**Autorização.** O EQ gráfico é oferecido por saída (`permitidosNaSaida`); automix da mesa, dim, player e matriz, em `permitidosSemCanal`. A matriz só entra na projeção quando o pedido diz "matriz".
 
 ### Contexto projetado pela ACL
 
@@ -433,7 +518,7 @@ Cada operação exposta declara `exposicao.harness` com `escopo: "cadastro"`, `e
 
 | Onda | Operações | Observações |
 | --- | --- | --- |
-| 1: o pedido do usuário | `pessoa_cadastrar`, `equipamento_cadastrar`, `vinculo_entrada_definir`, `evento_criar`, `evento_adicionar_participante`, `evento_adicionar_equipamento`, `evento_selecionar` | `tipo` do equipamento é escolha entre os tipos do cadastro e a lista inicial (microfone, instrumento, fone, mesa). Porta e função de áudio são locais para microfone e instrumento. O [nome do evento](dominio/eventos/evento.md#nome-do-evento) é o trecho dito, e o `id` é derivado dele. |
+| 1: o pedido do usuário | `pessoa_cadastrar`, `equipamento_cadastrar`, `vinculo_entrada_definir`, `evento_criar`, `evento_adicionar_participante`, `evento_adicionar_equipamento`, `evento_selecionar`, `evento_etapa_trocar` | `tipo` do equipamento é escolha entre os tipos do cadastro e a lista inicial (microfone, instrumento, fone, mesa). Porta e função de áudio são locais para microfone e instrumento. O [nome do evento](dominio/eventos/evento.md#nome-do-evento) é o trecho dito, e o `id` é derivado dele. |
 | 2: manutenção | `pessoa_atualizar`, `pessoa_inativar`, `pessoa_reativar`, `pessoa_associar_papel`, `pessoa_remover_papel`, `pessoa_associar_equipamento`, `pessoa_remover_equipamento`, `equipamento_atualizar`, `equipamento_atualizar_porta`, `equipamento_inativar`, `equipamento_reativar`, `vinculo_entrada_remover`, `papel_cadastrar`, `papel_atualizar`, `evento_atualizar`, `equipe_criar`, `equipe_atualizar`, `equipe_adicionar_integrante`, `equipe_remover_integrante`, `evento_remover_participante`, `evento_remover_equipamento`, `evento_etapa_criar`, `evento_etapa_renomear` | Mesmas regras da CLI, incluindo a proteção do papel administrador e do último administrador. |
 | 3: depois da PU-35 | `papel_excluir`, `equipe_excluir`, `evento_excluir`, `evento_etapa_excluir`, `acl_conceder`, `acl_revogar` | Exclusão não tem volta, e um erro de transcrição troca o alvo. A ACL exige administrador do evento e continua recusando o papel administrador. |
 | Quando houver canal de resposta | `*_consultar`, `*_listar`, `evento_atual`, `patch_mesa_consultar`, `conexao_mesa_consultar`, `vinculo_entrada_consultar`, `acl_consultar`, consulta ao histórico | Sem resposta audível, a consulta não entrega nada a quem falou. Os candidatos das outras operações são consultados localmente, fora do catálogo. |
@@ -590,9 +675,16 @@ O ID não muda ao renomear. Inativar e remover exigem o verbo na frase. Reativar
 - `evento_encerrar` encerra somente o evento atual e volta ao padrão. Sem evento resulta em `sem_evento_atual`; nome de outro evento, em `evento_nao_e_o_atual`. Exige `gestao_evento_encerrar` no evento atual.
 - A associação entre evento e equipe (PU-42) não existe: a frase precisa citar o nome do evento.
 
+### Trocar de etapa por voz
+
+- `evento_etapa_trocar` escolhe pelo nome entre as [etapas](dominio/eventos/etapa.md#etapa-inicial-e-acesso) do evento atual, que vai como parâmetro local. Exige `gestao_evento_etapa_trocar`.
+- A frase precisa de verbo de troca (trocar, mudar, passar, vamos, começar, iniciar, voltar ou "agora"). Negação, número não usado e nomes indistinguíveis resultam em `duvida`, sem gravar.
+- Em etapa restrita, quem não é operador de mesa recebe `etapa_restrita` com a explicação, sem envio ao Jev quando nada lhe resta.
+- O acesso de uma etapa não é oferecido por voz.
+
 ### Execução do cadastro por voz
 
-`retorno testar-voz --cadastro true` usa a mesma captura e transcrição do teste de voz e troca o ajuste pelo laço de cadastro. Um pedido é de ajuste ou de cadastro, não dos dois. O preflight confere o plano antes da primeira gravação, e cada ação executa por [executar ação de cadastro](aplicacao/casos/voz/executar-acao-cadastro.md), pela operação do catálogo comum, dentro de [executar cadastro por voz](aplicacao/casos/voz/executar-cadastro-voz.md).
+`retorno testar-voz --cadastro true` usa a mesma captura e transcrição do teste de voz e troca o ajuste pelo laço de cadastro. Um pedido é de ajuste ou de cadastro, não dos dois. No [residente](aplicacao/casos/voz/escutar-palavra-de-aviso.md#simulação-na-cli) com `--cadastro true`, uma [pergunta fechada anterior](aplicacao/casos/voz/rotear-pedido-por-tipo.md) escolhe o laço: `som`, `cadastro` ou `duvida`. Ela envia somente o texto do pedido, inclusive o negado, antes da conferência de permissão; a regra de não enviar candidatos de pedido negado continua valendo no laço de cadastro. O preflight confere o plano antes da primeira gravação, e cada ação executa por [executar ação de cadastro](aplicacao/casos/voz/executar-acao-cadastro.md), pela operação do catálogo comum, dentro de [executar cadastro por voz](aplicacao/casos/voz/executar-cadastro-voz.md).
 
 **Limites (PU-30), sem valor padrão.** A composição os recebe por configuração explícita; na CLI, pelo ambiente. Sem algum deles o pedido é `recusado` com `limites_de_voz_ausentes`, e fora da faixa com `limites_de_voz_invalidos`, antes da captura.
 

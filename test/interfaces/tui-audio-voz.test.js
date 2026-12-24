@@ -237,3 +237,17 @@ test('com a fronteira real, a tela define e remove sobre o JSON sem enumerar dis
   assert.deepEqual(banco.entradasComputador.consultar(),
     { revisao: 1, vinculos: [{ pessoa: 'ana', dispositivo: 'Interface Fictícia', api: 'ASIO', via: 1, pessoaAtiva: true }] });
 });
+
+test('a palavra de aviso mostra o padrão e é alterada com a revisão consultada', async (t) => {
+  const c = await abrir(t, porta({
+    instalacao_palavra_aviso_consultar: { estado: 'lido', aviso: { palavra: 'mesa de som', revisao: 0, origem: 'padrao' } },
+    instalacao_palavra_aviso_definir: { estado: 'palavra_salva' },
+  }));
+  await c.ir(/> Ana Souza/);
+  await c.ir(/> Palavra de aviso/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO);
+  await c.ir(/Palavra\s+mesa de som[\s\S]*Origem\s+padrão/, ENTER);
+  await c.ir(/ALTERAR PALAVRA/, ENTER);
+  await c.ir(/Palavra salva\./, ' aí', ENTER, ENTER);
+  assert.deepEqual(c.fronteira.escritas(),
+    [['instalacao_palavra_aviso_definir', { revisao: 0, palavra: 'mesa de som aí' }]]);
+});

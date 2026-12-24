@@ -49,26 +49,46 @@ function dependenciasVoz({ vozPiloto, fetchJev, ambiente, stderr }) {
 
 /** Laço do cadastro por voz, com os limites explícitos do ambiente; recusa antes de abrir a captura. */
 async function lacoDeCadastro({ publicar, ambiente, registro, cadastros }) {
-  const voz = await import("../composicao/voz-cadastro.js");
-  const limites = voz.limitesDeVozDoAmbiente(ambiente);
-  const motivo = cadastros ? voz.motivoDosLimitesDeVoz(limites) : "cadastros_indisponiveis";
-  if (motivo) {
-    publicar({ estado: "recusado", motivo });
+  const { montarLacoCadastroVoz } = await import("../composicao/voz-cadastro.js");
+  const { laco, falha } = montarLacoCadastroVoz({ banco: cadastros, ambiente, registro });
+  if (falha) {
+    publicar(falha);
     return null;
   }
-  return voz.criarLacoCadastroVoz({
-    banco: cadastros, limites, limiteBytes: 65536,
-    abrirRegistro: () => registro?.iniciarGravacaoCadastro() ?? Promise.reject(new Error("sem_registro")),
-  });
+  return laco;
+}
+
+/** Laço do pedido de som sobre a mesa simulada; recusa antes de abrir a captura. */
+async function lacoDeMesa({ config: arquivo }, { publicar, ambiente, cadastros }) {
+  const { criarLacoVozMesa } = await import("../composicao/voz-mesa.js");
+  const montado = await criarLacoVozMesa({ arquivo, banco: cadastros, ambiente });
+  if (montado.falha) {
+    publicar(montado.falha);
+    return null;
+  }
+  return montado;
 }
 
 export async function executarCliTesteVoz(args, contexto) {
+  if (args.laco !== true) return testarVozPelaCli(args, contexto);
+  if (args.cadastro === true) {
+    contexto.publicar({ estado: "recusado", motivo: "escolha_laco_ou_cadastro" });
+    return 1;
+  }
+  const montado = await lacoDeMesa(args, contexto);
+  if (!montado) return 1;
+  try { return await testarVozPelaCli(args, contexto, montado.laco); }
+  finally { await montado.encerrar(); }
+}
+
+async function testarVozPelaCli(args, contexto, lacoDaMesa) {
   const { publicar, ambiente, sinalAbortar, registro } = contexto;
-  const laco = args.cadastro === true ? await lacoDeCadastro(contexto) : undefined;
-  if (laco === null) return 1;
+  const cadastro = args.cadastro === true ? await lacoDeCadastro(contexto) : undefined;
+  if (cadastro === null) return 1;
   // O cadastro por voz também é registrado sem evento atual, no contexto do evento padrão.
-  const abertura = laco ? await abrirRegistroCadastro(registro, publicar) : await abrirRegistro(registro, publicar);
+  const abertura = cadastro ? await abrirRegistroCadastro(registro, publicar) : await abrirRegistro(registro, publicar);
   if (!abertura) return 1;
+  const laco = cadastro ?? lacoDaMesa;
   const { testarVozPiloto } = await import("../aplicacao/composicao-teste-voz-piloto.js");
   const resultado = await testarVozPiloto(parametrosVoz(args, ambiente, sinalAbortar), {
     ...dependenciasVoz(contexto), gravarHistorico: abertura.gravar, ...(laco ? { laco } : {}),
@@ -76,8 +96,9 @@ export async function executarCliTesteVoz(args, contexto) {
     entradaVinculada: { vinculos: contexto.cadastros?.entradasComputador, descoberta: contexto.entradasComputador },
   });
   publicar(resultado);
-  return !resultado.registro && ["aplicado_simulado", "concluido", "sem_fala", "sem_comando"].includes(resultado.estado)
-    ? 0 : 1;
+  // Como nos comandos de mesa, pelo laço um valor que já estava na mesa também é sucesso.
+  const sucesso = ["aplicado_simulado", "concluido", "sem_fala", "sem_comando", ...(lacoDaMesa ? ["sem_alteracao"] : [])];
+  return !resultado.registro && sucesso.includes(resultado.estado) ? 0 : 1;
 }
 
 export async function executarCliRetornoTexto({
@@ -109,12 +130,6 @@ export async function executarCliSimulacao({
   }
   publicar(resultado);
   return resultado.estado === "aplicado_simulado" ? 0 : 1;
-}
-
-export async function executarCliConsultarRegistro(filtros, { publicar, registro }) {
-  const resultado = registro ? await registro.consultar(filtros) : { estado: "falha_registro" };
-  publicar(resultado);
-  return resultado.estado === "consultado" ? 0 : 1;
 }
 
 async function abrirRegistroCadastro(registro, publicar) {
@@ -190,7 +205,11 @@ export async function executarCliComissionamentoVoz(args, contexto) {
   const resultado = await comissionarVozPiloto({
     ...parametrosVoz(args, ambiente, sinalAbortar),
     alvo: { mesa, revisao, canal, aux, firmware, autorizarTeste, prazoMs },
-  }, { ...dependenciasVoz(contexto), cadastros, terminal });
+  }, {
+    ...dependenciasVoz(contexto), cadastros, terminal,
+    // Só é lido quando --dispositivo e --api são omitidos.
+    entradaVinculada: { vinculos: cadastros?.entradasComputador, descoberta: contexto.entradasComputador },
+  });
   publicar(resultado);
   return resultado.estado === "comprovado" ? 0 : 1;
 }

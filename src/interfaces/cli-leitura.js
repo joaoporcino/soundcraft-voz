@@ -2,7 +2,7 @@ import { fork } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  executarCliComissionamento, executarCliComissionamentoVoz, executarCliConsultarRegistro, executarCliControle, executarCliRetornoTexto,
+  executarCliComissionamento, executarCliComissionamentoVoz, executarCliControle, executarCliRetornoTexto,
   executarCliSessao, executarCliSimulacao, executarCliTesteVoz, executarCliValidacao,
 } from "./cli-piloto.js";
 import { criarCliCatalogo } from "./cli-catalogo.js";
@@ -13,8 +13,9 @@ import {
   executarCliOpcoesRetorno, executarCliRegistrarMusico, executarCliRegistroInstalacao,
 } from "./cli-instalacao.js";
 import { criarFachadaOperacoes } from "./dispatch-operacoes.js";
-import { criarComposicaoMesaOperacoes } from "../composicao/mesa-operacoes.js";
-import { criarComposicaoProcessamentos } from "../composicao/processamentos.js";
+import { executarCliResidenteVoz } from "./cli-voz-residente.js";
+import { criarCatalogoVozResidente } from "../aplicacao/operacoes/catalogo-voz-residente.js";
+import { criarComposicaoPortasMesa } from "../composicao/portas-mesa.js";
 import { criarComposicaoInstalacao } from "../aplicacao/composicao-instalacao.js";
 import { transcreverAudioLocal } from "../aplicacao/composicao-transcricao-local.js";
 import {
@@ -42,11 +43,13 @@ const catalogoPiloto = criarCatalogoOperacoesPiloto({
   registrarMusico: executarCliRegistrarMusico, escolherRetorno: executarCliEscolherRetorno,
   consultarEscolha: executarCliConsultarEscolha,
   transcreverAudio: executarCliTranscricao,
-  consultarRegistro: executarCliConsultarRegistro,
   erroUsoObservacao: { codigo: 1, resultado: envelopeFalha("argumentos_invalidos") },
 });
 export function criarFachadaPiloto(registrosAdicionais = []) {
-  return criarFachadaOperacoes([...catalogoPiloto, ...criarOperacoesComuns(), ...registrosAdicionais]);
+  return criarFachadaOperacoes([
+    ...catalogoPiloto, ...criarCatalogoVozResidente({ simular: executarCliResidenteVoz }),
+    ...criarOperacoesComuns(), ...registrosAdicionais,
+  ]);
 }
 
 export const fachadaPiloto = criarFachadaPiloto();
@@ -301,6 +304,7 @@ export async function executarCli(argv, {
   entradasComputador,
   whisper,
   vozPiloto,
+  vozResidente,
   criarSessaoControle,
   registro = criarRegistroDoAmbiente({
     ambiente, banco: cadastros, terminal,
@@ -315,7 +319,7 @@ export async function executarCli(argv, {
     stderr,
     despachar(pedido, publicar) {
       const contexto = {
-        stdin, stderr, publicar, forkProcess, workerPath, ambiente, fetchJev, instalacao, whisper, vozPiloto, criarSessaoControle, registro,
+        stdin, stderr, publicar, forkProcess, workerPath, ambiente, fetchJev, instalacao, whisper, vozPiloto, vozResidente, criarSessaoControle, registro,
         cadastros, terminal, entradasComputador, operador: operacoesMesa?.operador, mesaOperacoes: operacoesMesa?.mesa, fabricaAcesso: operacoesMesa?.fabricaAcesso,
         historicoAjustes: operacoesMesa?.historico, processamentos, sinalAbortar, solicitarSaidaAposPublicar, fachada, ator: contextoOperadorPiloto,
       };
@@ -336,14 +340,13 @@ export async function iniciarCli(argv, { nomePublico = false, criarSessaoControl
   process.once("SIGINT", abortarPorSinal);
   process.once("SIGTERM", abortarPorSinal);
   let saidaAposPublicar = false;
-  let processamentos;
-  let mesaOperacoes;
+  let portas;
   try {
     const { instalacao, cadastros, operacoesMesa, terminal, entradasComputador } = criarComposicaoTerminal({ ambiente: process.env });
     // As portas só conectam quando um comando as usa.
     const consultarConexao = (mesa) => cadastros.conexaoMesa.consultar(mesa);
-    processamentos = criarComposicaoProcessamentos({ consultarConexao });
-    mesaOperacoes = criarComposicaoMesaOperacoes({ consultarConexao });
+    portas = criarComposicaoPortasMesa({ consultarConexao });
+    const { processamentos, mesaOperacoes } = portas;
     const codigo = await executarCli(argv, {
       instalacao,
       cadastros,
@@ -360,7 +363,7 @@ export async function iniciarCli(argv, { nomePublico = false, criarSessaoControl
     // Confirma a saída antes de eliminar temporizadores de reconexão do fork.
     if (saidaAposPublicar) process.stdout.write("", () => process.exit(codigo));
   } finally {
-    await Promise.all([processamentos?.encerrar(), mesaOperacoes?.encerrar()]);
+    await portas?.encerrar();
     process.removeListener("SIGINT", abortarPorSinal);
     process.removeListener("SIGTERM", abortarPorSinal);
   }

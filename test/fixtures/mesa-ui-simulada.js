@@ -8,6 +8,38 @@ export const ESTADO_BASE = fileURLToPath(new URL("./mesa-ui-estado-base.json", i
 const LIMITE_FRAME = 60_000;
 const COMANDO = /^3:::(SETD|SETS)\^([A-Za-z0-9_.]+)\^(.*)$/s;
 
+/** Resposta a um pedido de lista, ou `null`. */
+function responderLista(listas, mensagem) {
+  const [tipo, nome] = mensagem.slice(4).split("^");
+  const shows = listas.shows ?? {};
+  const playlists = listas.playlists ?? {};
+  if (tipo === "SHOWLIST") return ["SHOWLIST", ...Object.keys(shows)];
+  if (tipo === "SNAPSHOTLIST") return [tipo, nome, ...shows[nome]?.snapshots ?? []];
+  if (tipo === "CUELIST") return [tipo, nome, ...shows[nome]?.cues ?? []];
+  if (tipo === "MEDIA_GET_PLISTS") return ["PLISTS", ...Object.keys(playlists)];
+  if (tipo === "MEDIA_GET_PLIST_TRACKS") return ["PLIST_TRACKS", nome, ...playlists[nome] ?? []];
+  return null;
+}
+
+/** Estado que um comando de ação deixa na mesa, pelo que o fork lê depois dele; `null` se não é ação. */
+function efeitoDaAcao(mensagem, valores) {
+  const [tipo, primeiro, segundo] = mensagem.slice(4).split("^");
+  const alternar = chave => ({ [chave]: valores.get(chave) === 1 ? 0 : 1 });
+  const transporte = {
+    MEDIA_PLAY: ["var.currentState", 2], MEDIA_PAUSE: ["var.currentState", 3], MEDIA_STOP: ["var.currentState", 0],
+    MTK_PLAY: ["var.mtk.currentState", 2], MTK_PAUSE: ["var.mtk.currentState", 1],
+    MTK_STOP: ["var.mtk.currentState", 0],
+  }[tipo];
+  if (transporte) return { [transporte[0]]: transporte[1] };
+  if (tipo === "RECTOGGLE") return alternar("var.isRecording");
+  if (tipo === "MTK_REC_TOGGLE") return alternar("var.mtk.rec.currentState");
+  if (tipo === "MEDIA_SWITCH_PLIST") return { "var.currentPlaylist": primeiro };
+  if (tipo === "MEDIA_SWITCH_TRACK") return { "var.currentPlaylist": primeiro, "var.currentTrack": segundo };
+  if (tipo === "LOADSNAPSHOT") return { "var.currentShow": primeiro, "var.currentSnapshot": segundo };
+  if (tipo === "LOADCUE") return { "var.currentShow": primeiro, "var.currentCue": segundo };
+  return null;
+}
+
 function numero(texto) {
   return /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(texto) ? Number(texto) : null;
 }
@@ -21,12 +53,14 @@ function linha(chave, valor) {
  * Dump inicial na conexão; SETD/SETS gravam no estado e são repassados aos outros clientes
  * (sem eco ao emissor, salvo `eco: true`). Hipótese de simulador, não contrato da mesa.
  *
- * Opções: estado (objeto ou caminho JSON), sobrescritas (chaves trocadas sobre o estado), eco, atrasoMs, derrubarAposComandos,
+ * `listas` responde os pedidos de shows e playlists; os comandos de ação mudam o estado e avisam todos os
+ * clientes. São formatos do fork, não conferidos na mesa.
+ * Opções: estado (objeto ou caminho JSON), sobrescritas (chaves trocadas sobre o estado), eco, atrasoMs, derrubarAposComandos, semRepasse (grava o comando sem repassá-lo, e o cliente não o confirma),
  * registro (caminho JSONL com cada frame), persistirEm (caminho JSON gravado a cada mudança).
  */
 export function criarMesaUiSimulada({
   estado = ESTADO_BASE, sobrescritas = {}, eco = false, atrasoMs = 0, derrubarAposComandos = null,
-  registro = null, persistirEm = null, traco = null,
+  registro = null, persistirEm = null, traco = null, listas = null, semRepasse = false,
 } = {}) {
   const roteiro = traco === null ? null : carregarReproducao(traco);
   if (roteiro && (eco || atrasoMs !== 0 || derrubarAposComandos !== null || registro || persistirEm
@@ -112,6 +146,18 @@ export function criarMesaUiSimulada({
       anotar("entrada", peer, mensagem);
       if (mensagem === "3:::ALIVE") ativo.resolve();
       if (roteiro) return;
+      const lista = listas && responderLista(listas, mensagem);
+      if (lista) {
+        enviar(peer, [lista.join("^")]);
+        return;
+      }
+      const efeito = efeitoDaAcao(mensagem, valores);
+      if (efeito) {
+        comandos.push(mensagem);
+        for (const [chave, valor] of Object.entries(efeito)) gravar(chave, valor);
+        for (const outro of peers) if (!semRepasse) enviar(outro, Object.entries(efeito).map(([chave, valor]) => linha(chave, valor)));
+        return;
+      }
       const partes = COMANDO.exec(mensagem);
       if (!partes) return;
       const [, tipo, chave, texto] = partes;
@@ -120,7 +166,7 @@ export function criarMesaUiSimulada({
       comandos.push(mensagem);
       gravar(chave, valor);
       const repasse = [linha(chave, valor)];
-      for (const outro of peers) if (eco || outro !== peer) enviar(outro, repasse);
+      for (const outro of peers) if (!semRepasse && (eco || outro !== peer)) enviar(outro, repasse);
       recebidos += 1;
       if (derrubarApos !== null && recebidos >= derrubarApos) {
         derrubarApos = null;

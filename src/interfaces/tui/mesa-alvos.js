@@ -1,6 +1,6 @@
 /**
  * Alvos que a tela Mesa oferece em lista e os nomes conhecidos de cada um. Puro.
- * Os identificadores são os que a porta de mesa aceita: `canal-N`, `aux-N` e `principal`.
+ * Os identificadores são os que a porta de mesa aceita: `canal-N`, `aux-N`, `fx-N` e `principal`.
  */
 
 const TOTAL_CANAIS = 24;
@@ -16,6 +16,7 @@ export const LISTAS = Object.freeze({
   canal: { titulo: "ESCOLHER CANAL", opcoes: numerados(TOTAL_CANAIS).map((n) => ({ id: `canal-${n}`, numero: `canal ${n}` })) },
   destino: { titulo: "ESCOLHER DESTINO", opcoes: DESTINOS },
   saida: { titulo: "ESCOLHER SAÍDA", opcoes: AUXES },
+  efeito: { titulo: "ESCOLHER EFEITO", opcoes: numerados(4).map((n) => ({ id: `fx-${n}`, numero: `FX ${n}` })) },
   saidas: { titulo: "ESCOLHER MIXAGENS", opcoes: DESTINOS, varias: true },
 });
 

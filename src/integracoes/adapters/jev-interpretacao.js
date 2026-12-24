@@ -4,6 +4,7 @@
  */
 import { ehOperacaoCadastro, perguntasCadastro, traduzirCadastro } from "./jev-cadastro.js";
 import { validarRespostaJevChoice } from "./jev-choice-validacao.js";
+import { ehOperacaoControle, perguntasControle, planoParaOProvedor, traduzirControle } from "./jev-controle.js";
 import { ehOperacaoProcessamento, perguntasProcessamento, traduzirProcessamento } from "./jev-processamento.js";
 
 const MAXIMO_OPCOES = 255;
@@ -110,16 +111,20 @@ export function criarAdapterJevInterpretacao({ transportar, passo, confiancaMini
       if (operacao === undefined) questions = perguntasDaEscolha(catalogo);
       else if (ehOperacaoCadastro(cadastro)) questions = perguntasCadastro(cadastro, { projecao, catalogo, plano });
       else if (ehOperacaoProcessamento(operacao)) questions = perguntasProcessamento(operacao, projecao);
+      else if (ehOperacaoControle(operacao)) questions = perguntasControle(operacao, projecao);
       else if (Object.hasOwn(PERGUNTAS, operacao)) questions = PERGUNTAS[operacao](projecao);
       else return { erro: "interpretacao_invalida" };
+      // Controle sem alvo a escolher e sem valor dito não tem o que perguntar.
+      if (!Object.keys(questions).length) return { erro: "duvida" };
       const expectativas = Object.entries(questions).map(([id, pergunta]) => (pergunta.type === "noul"
         ? { id, tipo: "noul" } : { id, opcoes: Object.keys(pergunta.criteria) }));
       if (expectativas.some(({ opcoes }) => opcoes?.length > MAXIMO_OPCOES)) return { erro: "limite" };
       // Os candidatos dos cadastros seguem só como opções das perguntas, não repetidos no `state`.
       const base = Object.fromEntries(Object.entries(projecao)
-        .filter(([chave]) => chave !== "trechos" && chave !== "candidatos" && chave !== "valoresDitos"));
+        .filter(([chave]) => chave !== "trechos" && chave !== "candidatos" && chave !== "valoresDitos"
+          && chave !== "controlesDitos"));
       const state = {
-        ...base, plano, ...(operacao === undefined ? {} : { operacao, posicao: plano.length + 1 }),
+        ...base, plano: planoParaOProvedor(plano), ...(operacao === undefined ? {} : { operacao, posicao: plano.length + 1 }),
       };
       return { state, questions, expectativas };
     },
@@ -144,6 +149,7 @@ export function criarAdapterJevInterpretacao({ transportar, passo, confiancaMini
         return traduzirCadastro(cadastro, { projecao, catalogo, plano }, answers, limiaresNoul);
       }
       if (ehOperacaoProcessamento(operacao)) return traduzirProcessamento(operacao, projecao, escolhas);
+      if (ehOperacaoControle(operacao)) return traduzirControle(operacao, projecao, escolhas);
       // Cobre também destino ou canal indefinido, que nunca figuram em `permitidos`.
       if (!permitido(projecao, operacao, escolhas.destino, escolhas.canal)) return DUVIDA;
       const parametros = argumentos(operacao, escolhas, passo);

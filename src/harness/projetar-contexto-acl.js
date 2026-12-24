@@ -40,6 +40,16 @@ function agrupar(pares, idDestino, idCanal) {
   return [...grupos.values()];
 }
 
+function agruparNaSaida(naSaida, idDestino) {
+  const grupos = new Map();
+  for (const { destino, operacoes } of naSaida) {
+    const chave = JSON.stringify(operacoes);
+    if (!grupos.has(chave)) grupos.set(chave, { destinos: [], operacoes: [...operacoes] });
+    grupos.get(chave).destinos.push(idDestino.get(destino.id));
+  }
+  return [...grupos.values()];
+}
+
 function agruparNoCanal(noCanal, idCanal) {
   const grupos = new Map();
   for (const { canal, operacoes } of noCanal) {
@@ -55,11 +65,12 @@ function agruparNoCanal(noCanal, idCanal) {
  * função não filtra uso. `proprio` é o ID do retorno da pessoa conforme o cadastro e não concede acesso.
  * `permite({ operacao, destino, canal })` precisa devolver literalmente `true`.
  * `operacoesDeCanal` não têm destino: `permite` as recebe sem ele, e elas saem em `permitidosNoCanal`, com o
- * `numero` do canal.
+ * `numero` do canal. `operacoesDeDestino` não têm canal: `permite` as recebe sem ele, e elas saem em
+ * `permitidosNaSaida`. `operacoesDeMesa` não têm destino nem canal e saem em `permitidosSemCanal`.
  * O `mapa` e as `revisoes` ficam locais; somente `projecao` pode sair.
  */
 export async function projetarContextoPelaAcl(entrada = {}) {
-  let pedido, destinos, canais, operacoes, deCanal, proprio, permite, lerRevisoes;
+  let pedido, destinos, canais, operacoes, deCanal, deMesa, deDestino, proprio, permite, lerRevisoes;
   try {
     ({ pedido, proprio, permite, lerRevisoes } = entrada);
     destinos = itens(entrada.destinos);
@@ -67,7 +78,11 @@ export async function projetarContextoPelaAcl(entrada = {}) {
     operacoes = textos(entrada.operacoes) ? [...entrada.operacoes] : null;
     const informadas = entrada.operacoesDeCanal ?? [];
     deCanal = textos(informadas) ? [...informadas] : null;
-    if (!texto(pedido) || !destinos || !canais || !operacoes || !deCanal || (proprio !== undefined && !texto(proprio))
+    const semCanal = entrada.operacoesDeMesa ?? [];
+    deMesa = textos(semCanal) ? [...semCanal] : null;
+    const naSaidaSemCanal = entrada.operacoesDeDestino ?? [];
+    deDestino = textos(naSaidaSemCanal) ? [...naSaidaSemCanal] : null;
+    if (!texto(pedido) || !destinos || !canais || !operacoes || !deCanal || !deMesa || !deDestino || (proprio !== undefined && !texto(proprio))
       || typeof permite !== 'function' || typeof lerRevisoes !== 'function') return recusado('entrada_invalida');
   } catch { return recusado('entrada_invalida'); }
 
@@ -92,12 +107,24 @@ export async function projetarContextoPelaAcl(entrada = {}) {
       }
       if (concedidas.length) noCanal.push({ canal, operacoes: concedidas });
     }
+    const naSaida = [];
+    for (const destino of destinos) {
+      const concedidas = [];
+      for (const operacao of deDestino) {
+        if (await permite({ operacao, destino: destino.id }) === true) concedidas.push(operacao);
+      }
+      if (concedidas.length) naSaida.push({ destino, operacoes: concedidas });
+    }
+    const naMesa = [];
+    for (const operacao of deMesa) {
+      if (await permite({ operacao }) === true) naMesa.push(operacao);
+    }
     const depois = await revisoes(lerRevisoes);
     if (!depois) return recusado('indisponivel');
     if (antes.fonte !== depois.fonte || antes.acl !== depois.acl) return recusado('conflito');
-    if (!pares.length && !noCanal.length) return recusado('nada_concedido');
+    if (!pares.length && !noCanal.length && !naMesa.length && !naSaida.length) return recusado('nada_concedido');
 
-    const visiveis = destinos.filter((destino) => pares.some((par) => par.destino === destino));
+    const visiveis = destinos.filter((destino) => [...pares, ...naSaida].some((par) => par.destino === destino));
     const numerados = new Set(noCanal.map(({ canal }) => canal));
     const usados = canais.filter((canal) => numerados.has(canal) || pares.some((par) => par.canal === canal));
     if (repetido(visiveis) || repetido(usados)) return recusado('rotulo_ambiguo');
@@ -117,11 +144,14 @@ export async function projetarContextoPelaAcl(entrada = {}) {
         })),
         permitidos: agrupar(pares, idDestino, idCanal),
         ...(noCanal.length ? { permitidosNoCanal: agruparNoCanal(noCanal, idCanal) } : {}),
+        ...(naSaida.length ? { permitidosNaSaida: agruparNaSaida(naSaida, idDestino) } : {}),
+        ...(naMesa.length ? { permitidosSemCanal: naMesa } : {}),
         plano: [],
       },
       mapa: { destinos: inverter(idDestino), canais: inverter(idCanal) },
-      operacoes: [...new Set([...operacoes, ...deCanal])]
-        .filter((operacao) => [...pares, ...noCanal].some((par) => par.operacoes.includes(operacao))),
+      operacoes: [...new Set([...operacoes, ...deCanal, ...deMesa, ...deDestino])]
+        .filter((operacao) => naMesa.includes(operacao)
+          || [...pares, ...noCanal, ...naSaida].some((par) => par.operacoes.includes(operacao))),
       revisoes: depois,
     };
   } catch {

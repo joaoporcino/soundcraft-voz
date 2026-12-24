@@ -1,8 +1,8 @@
 ---
 nome: "Etapa do evento"
-resumo: "Contrato proposto de etapa do evento."
+resumo: "Contrato da etapa do evento: cadastro, etapa atual e acesso."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-24"
 links_referencia: ["evento.md", "../mesa/configuracao-salva.md", "../acesso/gestao-acesso.md"]
 ---
 ## Situação atual
@@ -17,24 +17,37 @@ Etapa identificável de um evento, como passagem de som, coral ou banda convidad
 
 O cadastro inicial aprovado na PU-24 registra `id`, `evento` e `nome`. O ID é estável e único dentro do evento. O evento deve existir. ID e nome são textos não vazios. O nome pode ser alterado. As associações e os campos de ativação do modelo futuro abaixo seguem seus próprios contratos.
 
-Na fachada da CLI, `evento etapa listar --evento ID` e `evento etapa consultar --evento ID --id ETAPA` informam a revisão do evento e os dados da etapa. `criar` e `renomear` exigem `--id`, `--nome`, `--encarnacao` e `--revisao`. `excluir` recebe os mesmos parâmetros sem `--nome`. Essas operações exigem o operador local configurado, que pode administrar etapas desde a criação do evento, inclusive com a escala vazia. Se `--evento` indicar um ID ausente, a CLI retorna `evento_nao_encontrado`. A lista sai por ID, para consulta. A ordenação de aplicação tem contrato próprio.
+Na fachada da CLI, `evento etapa listar --evento ID` e `evento etapa consultar --evento ID --id ETAPA` informam a revisão do evento e os dados da etapa. `criar` exige `--id`, `--nome`, `--acesso`, `--encarnacao` e `--revisao`; `renomear` não recebe `--acesso`, e `excluir` também não recebe `--nome`. Essas operações exigem o operador local configurado, que pode administrar etapas desde a criação do evento, inclusive com a escala vazia. Se `--evento` indicar um ID ausente, a CLI retorna `evento_nao_encontrado`. A lista sai por ID, para consulta. A ordenação de aplicação tem contrato próprio.
 
 Criação, renomeação e exclusão comparam a encarnação e o contador do evento em uma transação. Uma alteração efetiva incrementa o contador. Revisão vencida, etapa de outro evento ou erro de persistência impedem a alteração. Excluir exige etapa sem vínculo ou uso. No cadastro inicial, toda etapa persistida contém apenas metadados e não tem referências nem marca de uso. A exclusão de um evento com etapas é recusada até que as etapas sejam removidas de forma explícita.
 
-O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json) guarda as etapas no evento e avança sua revisão na mesma escrita. Após reabrir, o cadastro da etapa e a revisão refletem a última gravação confirmada. A persistência experimental SQLite usa o schema v4 e migra v2 ou v3 na primeira escrita válida de etapa.
+O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json) guarda as etapas no evento e avança sua revisão na mesma escrita. Após reabrir, o cadastro da etapa e a revisão refletem a última gravação confirmada. A persistência experimental SQLite guarda o cadastro no schema v4 e o acesso e a etapa atual em tabelas do v6, e migra na primeira escrita válida que precise delas.
 
 ## Etapa inicial e acesso
 
-**Decisão de 23/12/2026 (usuário):** todo evento começa na etapa de passagem de som, que permite o envio de comandos. As outras etapas podem ter acesso mais restrito. Esta regra substitui a anterior, em que a etapa nunca mudava o acesso. Ainda não está implementada (entrega EVENTO-ETAPA-ATUAL).
+**Decisão de 23/12/2026 (usuário):** todo evento começa na etapa de passagem de som, que permite o envio de comandos. As outras etapas podem ter acesso mais restrito. Esta regra substitui a anterior, em que a etapa nunca mudava o acesso. Implementada em simulação (entrega EVENTO-ETAPA-ATUAL).
 
-- O evento nasce com a etapa `passagem-de-som`, de nome "Passagem de som". Um evento sem etapa cadastrada vale como em passagem de som.
-- Quando o evento passa a ser o atual, a etapa atual é a passagem de som. As demais só começam por pedido explícito de quem tem a permissão de trocar etapa.
-- Cada etapa declara o acesso `liberado` ou `restrito`. A passagem de som é sempre `liberado`. Nas outras, o valor é informado ao criar a etapa, sem padrão presumido.
+- O evento nasce com a etapa `passagem-de-som`, de nome "Passagem de som". Ela faz parte de todo evento e **não é gravada**: aparece na lista e evento gravado antes vale como em passagem de som, sem reescrita do arquivo. É sempre `liberado`, não é criada de novo (`etapa_ja_existe`), renomeada nem excluída (`etapa_inicial_fixa`) e não aceita restrição (`passagem_sempre_liberada`).
+- Cada etapa declara o acesso `liberado` ou `restrito`, informado ao criar, sem padrão presumido. Etapa gravada antes, sem acesso, vale como `restrito` até `definir-acesso`.
+- A etapa atual é a do evento atual. Quando um evento passa a ser o atual, começa em passagem de som; as demais só por pedido explícito. Selecionar de novo o evento atual, ou a ocorrência dele assumir a seleção manual, não muda a etapa. Depois de o evento deixar de ser o atual (seleção de outro, encerramento, fim de ocorrência ou inatividade), a troca anterior não volta, mesmo sem pedido nesse intervalo.
 - A etapa restringe, mas não concede. O acesso efetivo exige a concessão da ACL e a permissão da etapa atual. As concessões não são reescritas, e voltar a uma etapa liberada devolve o alcance anterior.
-- O que uma etapa restrita ainda permite está em aberto na PU-49. Até a decisão, só o operador de mesa (papel `administrador`) envia comandos em etapa restrita.
+- O que uma etapa restrita ainda permite está em aberto na PU-49. Até a decisão, só o operador de mesa (participante com o papel `administrador`) tem efeito pela voz em etapa restrita. Isso alcança os comandos de mesa e, por ser a opção mais restritiva, também a gestão por voz, inclusive trocar de etapa.
 - Quem opera pela CLI ou pela TUI local age como administrador e não é limitado pela etapa.
 - Sem evento atual vale o [evento padrão](../acesso/gestao-acesso.md), que não tem etapa.
-- A etapa atual é reavaliada antes de cada efeito, junto com a ACL. Se a etapa não puder ser lida, o pedido é recusado.
+- A etapa atual é reavaliada antes de cada efeito, junto com a ACL, no [acesso pelo evento atual](../../aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md). Se a etapa não puder ser lida, o pedido é recusado, inclusive o do operador.
+- Recusa causada pela etapa tem o motivo `etapa_restrita` e uma explicação em linguagem simples.
+
+### Operações
+
+As três interfaces usam as operações do catálogo comum. A voz tem somente `evento_etapa_trocar`; o acesso de uma etapa não muda por voz.
+
+| Operação | CLI | Resultado |
+| --- | --- | --- |
+| `evento_etapa_atual` | `evento etapa atual [--evento ID]` | etapa atual, acesso e efeito |
+| `evento_etapa_trocar` | `evento etapa trocar --id ETAPA [--evento ID]` | `etapa_trocada` ou `inalterada` |
+| `evento_etapa_definir_acesso` | `evento etapa definir-acesso --evento ID --id ETAPA --acesso liberado\|restrito --encarnacao N --revisao N` | `alterada` ou `inalterada` |
+
+`--evento` em `atual` e `trocar` é o evento que se espera ser o atual: outro resulta em `evento_nao_e_o_atual`, e sem evento atual, em `sem_evento_atual`. A etapa atual não pode ser excluída (`etapa_atual_em_uso`). Trocar a etapa atual não muda a revisão do evento; definir o acesso muda. `listar` devolve `etapaAtual` no evento atual.
 
 ## Troca de etapa em simulação
 
@@ -71,7 +84,7 @@ A saída contém `tentativas` na ordem executada, `etapaConfirmada` e `efeitosOb
     {
       "nome": "acesso",
       "tipo": "enum",
-      "restricoes": "Proposto, não implementado. liberado ou restrito. A passagem de som é liberado. Obrigatório ao criar as demais. Restringe o alcance das concessões e nunca concede. O alcance de restrito depende da PU-49."
+      "restricoes": "Persistido. liberado ou restrito. A passagem de som é liberado. Obrigatório ao criar as demais. Restringe o alcance das concessões e nunca concede. O alcance de restrito depende da PU-49."
     },
     {
       "nome": "participantes",
@@ -98,7 +111,7 @@ A saída contém `tentativas` na ordem executada, `etapaConfirmada` e `efeitosOb
       "regras": "Predicado sobre a associação registrada na etapa; não adiciona participante, não infere presença, acesso ou aplicação de configuração da mesa. A identidade do participante e a relação de participantes por etapa ainda precisam ser definidas."
     }
   ],
-  "limitacoes": "O cadastro inicial persiste ID, evento e nome. Transições, autorização para troca e associações continuam pendentes. As alterações de ACL passam por suas próprias operações autorizadas; o acesso da etapa apenas as limita."
+  "limitacoes": "O cadastro inicial persiste ID, evento e nome. A etapa atual e o acesso seguem a seção de etapa inicial. Associações e aplicação de configurações continuam pendentes. As alterações de ACL passam por suas próprias operações autorizadas; o acesso da etapa apenas as limita."
 }
 ```
 
@@ -113,7 +126,7 @@ A persistência proposta abrange os dados da etapa e suas associações, não os
 | `evento` | referencia a modelo.evento | ID obrigatório de evento existente |
 | `id` | texto | ID estável e único dentro do evento |
 | `nome` | texto | Nome obrigatório, alterável com revisão |
-| `acesso` | enum | `liberado` ou `restrito`; proposto pela [decisão de 23/12/2026](#etapa-inicial-e-acesso) |
+| `acesso` | enum | `liberado` ou `restrito`, pela [decisão de 23/12/2026](#etapa-inicial-e-acesso) |
 | `participantes` | colecao de referencias a modelo.participante_evento | proposta de participantes por etapa; cardinalidade, efeito e presenca pendentes |
 | `configuracoesMesa` | colecao de referencias a modelo.configuracao_salva_mesa | configurações vinculadas para aplicação na troca explícita, com a posição e o comportamento de falha aprovados na PU-08 |
 

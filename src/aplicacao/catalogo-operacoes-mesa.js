@@ -1,3 +1,7 @@
+import {
+  ALVOS_CONTROLE, CONSULTAS_CONTROLE, consultaDoControle, CONTROLES_MESA, GRUPOS_MUTE,
+} from '../dominio/mesa/controle-mesa.js';
+import { FONTES_MATRIZ } from '../dominio/mesa/controle-mesa-saidas.js';
 import { CONSULTAR_PROCESSAMENTOS, PROCESSAMENTOS_CANAL } from '../dominio/mesa/processamento-canal.js';
 import {
   ajusteNivelValido, AJUSTAR_NIVEL, DEFINIR_MUTE, DESFAZER_AJUSTE, executarOperacaoMesa, MUTE_CONTRIBUICOES,
@@ -90,6 +94,112 @@ function operacoesProcessamento() {
   ];
 }
 
+/** Parâmetros que identificam o alvo de um controle. */
+const EFEITO = parametro('efeito', 'texto', 'Identificador do efeito, de fx-1 a fx-4.');
+const GRUPO = parametro('grupo', 'enum', 'Grupo de mute: 1 a 6, todos (MUTE ALL) ou efeitos (MUTE FX).',
+  { valores: [...GRUPOS_MUTE] });
+const FONTE = parametro('fonte', 'enum', 'Fonte da matriz: principal, aux-1 a aux-10 ou sub-1 a sub-6.',
+  { valores: [...FONTES_MATRIZ] });
+const PARAMETROS_DO_ALVO = Object.freeze({
+  fonte: FONTE,
+  mesa: MESA, canal: CANAL, saida: SAIDA, efeito: EFEITO, grupo: GRUPO, destino: DESTINO,
+});
+
+/** Grupo da tela Mesa em que ficam a consulta e os controles dela. */
+const TUI_DA_CONSULTA = Object.freeze({
+  canal: 'canal',
+  envio: 'envios',
+  envio_fx: 'efeitos',
+  efeito: 'efeitos',
+  grupos: 'grupos-mute',
+  geral: 'mesa',
+  mixagem: 'saidas',
+  saida_matriz: 'matriz',
+  envio_matriz: 'matriz',
+  shows: 'shows',
+  player: 'reproducao',
+  gravacao: 'gravacao',
+});
+const PROCESSADOR = 'Vale para todos os canais que usam o efeito.';
+/** Avisos que a tela mostra sempre, antes do envio. */
+const AJUDA_NA_TUI = Object.freeze({
+  ganho_canal: 'O ganho é da entrada física: vale para todos os canais ligados a ela.',
+  phantom_canal: 'Atenção: 48 V na entrada física, em todos os canais ligados a ela; pode estalar e danificar equipamento.',
+  parametros_fx: `${PROCESSADOR} Informe o algoritmo que a mesa mostra e ao menos um parâmetro.`,
+  bpm_fx: PROCESSADOR,
+  nivel_retorno_fx: PROCESSADOR,
+  mute_retorno_fx: PROCESSADOR,
+  grupo_mute: 'Atenção: todos silencia a mesa inteira e efeitos, todos os efeitos.',
+  automix_canal: 'O grupo e o peso valem também para o par estéreo do canal. Informe ao menos um dos dois.',
+  eq_grafico: 'Vale para o AUX e o seu par estéreo, ou para a principal. Preencha só o que for mudar.',
+  modo_matriz: 'Atenção: trocar o modo muda o que sai nesta saída e no par estéreo, e não há desfazer.',
+  envio_matriz: 'A saída precisa estar em modo matriz. Preencha só o que for mudar.',
+  pan_matriz: 'A saída precisa estar em modo matriz e em par estéreo.',
+  carregar_snapshot: 'Atenção: carregar troca o estado da mesa inteira e não há desfazer.',
+  carregar_cue: 'Atenção: carregar troca o estado da mesa inteira e não há desfazer.',
+  soundcheck: 'Atenção: o soundcheck troca a fonte dos canais da mesa inteira e não há desfazer.',
+});
+
+/**
+ * Valor atual de um controle na tela: a consulta do alvo devolve `controles`, por controle; a dos grupos, por
+ * grupo escolhido. As condições do pedido são lidas do próprio resultado.
+ */
+function tuiDoControle(nome, definicao) {
+  const { alvo, campos } = definicao;
+  const consulta = consultaDoControle(definicao);
+  const grupo = TUI_DA_CONSULTA[consulta];
+  const contexto = Object.keys(campos).filter((campo) => campos[campo].condicao);
+  return {
+    grupo,
+    ...(definicao.listados ? { listados: [...definicao.listados] } : {}),
+    ...(AJUDA_NA_TUI[nome] ? { ajuda: AJUDA_NA_TUI[nome] } : {}),
+    consulta: {
+      operacao: CONSULTAS_CONTROLE[consulta].operacao,
+      em: 'controles',
+      ...(alvo === 'grupo' ? { secaoDe: 'grupo' } : { secao: nome }),
+      ...(contexto.length ? { contexto } : {}),
+    },
+  };
+}
+
+/** Exposição de um controle ao harness: canal e saída saem das opções da projeção pela ACL. */
+function exposicaoDoControle(id, alvo, exigeEvento) {
+  const referencias = {
+    ...(ALVOS_CONTROLE[alvo].includes('canal') ? { canal: REFERENCIAS.canal } : {}),
+    ...(alvo === 'envio' ? { saida: REFERENCIAS.destino } : {}),
+    ...(alvo === 'mixagem' ? { destino: REFERENCIAS.destino } : {}),
+  };
+  return { ...exposicaoMesa(id, referencias), ...(exigeEvento ? { exigeEvento } : {}) };
+}
+
+/**
+ * Trocam a mesa inteira ou o roteamento, sem volta, ou põem 48 V na entrada: por voz só valem com evento
+ * definido, nunca no evento padrão. Regra provisória enquanto a PU-52 está aberta; CLI e tela Mesa não mudam.
+ */
+const EXIGEM_EVENTO_NA_VOZ = new Set(['carregar_snapshot', 'carregar_cue', 'soundcheck', 'modo_matriz', 'phantom_canal']);
+
+/** Os ajustes vão à CLI, à tela Mesa e ao harness; as consultas, à CLI e à tela Mesa. */
+function operacoesControle() {
+  const portas = ['processamentos'];
+  const doAlvo = (tipo) => ALVOS_CONTROLE[tipo].map((chave) => PARAMETROS_DO_ALVO[chave]);
+  return [
+    ...Object.entries(CONSULTAS_CONTROLE).map(([chave, { operacao: id, alvo, comando, descricao }]) =>
+      operacao(id, [...comando], descricao, doAlvo(alvo), undefined, undefined, portas,
+        { grupo: TUI_DA_CONSULTA[chave] })),
+    ...Object.entries(CONTROLES_MESA).map(([nome, controle]) => {
+      const { operacao: id, alvo, comando, descricao, campos } = controle;
+      return operacao(
+        id, [...comando], descricao,
+        [...doAlvo(alvo), ...Object.entries(campos).map(([campo, { tipo, descricao: texto, valores, opcional }]) =>
+          // O nome da lista chega como texto; o caso de uso o confere contra a lista da mesa.
+          parametro(campo, tipo === 'nome' ? 'texto' : tipo, texto,
+            { ...(valores ? { valores: [...valores] } : {}), obrigatorio: !opcional }))],
+        exposicaoDoControle(id, alvo, EXIGEM_EVENTO_NA_VOZ.has(nome)), undefined, portas, tuiDoControle(nome, controle),
+      );
+    }),
+  ];
+}
+
 /** Operações de mesa expostas por interface. Exigem o terminal local ou uma pessoa com ACL persistida. */
 export function criarCatalogoOperacoesMesa() {
   return [
@@ -107,5 +217,6 @@ export function criarCatalogoOperacoesMesa() {
     operacao('mute_canal_mesa', ['mesa', 'canal', 'mute'], 'Silencia ou reativa a contribuição na mixagem principal.', [MESA, CANAL, MUTE]),
     operacao('nivel_canal_mesa', ['mesa', 'canal', 'nivel'], 'Ajusta o nível absoluto de um canal.', [MESA, CANAL, NIVEL, UNIDADE]),
     ...operacoesProcessamento(),
+    ...operacoesControle(),
   ];
 }

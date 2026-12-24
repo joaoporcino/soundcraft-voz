@@ -23,6 +23,23 @@ function alterarRegra(acl, acao, regra) {
   return true;
 }
 
+/** Tudo ou nada: valida o lote inteiro antes de mudar o documento; uma revisão para o lote. */
+function concederRegras(acl, regras) {
+  if (!Array.isArray(regras)) throw new TypeError("regras deve ser lista");
+  const validadas = regras.map(validarRegra);
+  const presentes = new Set(acl.regras.map((item) => JSON.stringify(validarRegra(item))));
+  let novas = 0;
+  for (const regra of validadas) {
+    const chave = JSON.stringify(regra);
+    if (presentes.has(chave)) continue;
+    presentes.add(chave);
+    acl.regras.push(regra);
+    novas += 1;
+  }
+  if (novas > 0) acl.revisao = incrementar(acl.revisao);
+  return novas;
+}
+
 function mesaAtiva(banco, documento, mesa) {
   return !banco.equipamentosInativos.includes(mesa) && ehEquipamentoMesa(buscar(catalogoEquipamentos(documento), mesa));
 }
@@ -110,6 +127,7 @@ export function criarAcessoEMesaJson(ler, alterar) {
       });
     },
     conceder: (regra) => alterar(({ acl }) => alterarRegra(acl, "conceder", regra)),
+    concederLote: (regras) => alterar(({ acl }) => concederRegras(acl, regras)),
     revogar: (regra) => alterar(({ acl }) => alterarRegra(acl, "revogar", regra)),
     listar: (filtro) => ler(({ acl }) => regrasDoFiltro(acl, filtro)),
     listarComRevisao: (filtro) => ler(({ acl }) => ({ revisao: acl.revisao, regras: regrasDoFiltro(acl, filtro) })),

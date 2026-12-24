@@ -1,6 +1,5 @@
 import { criarComposicaoTerminal } from "../aplicacao/composicao-terminal.js";
-import { criarComposicaoMesaOperacoes } from "../composicao/mesa-operacoes.js";
-import { criarComposicaoProcessamentos } from "../composicao/processamentos.js";
+import { criarComposicaoPortasMesa } from "../composicao/portas-mesa.js";
 import { criarFachadaOperacoes } from "./dispatch-operacoes.js";
 import { criarFronteiraTui } from "./tui/fronteira.js";
 
@@ -16,8 +15,7 @@ export function comporPortaTerminal({ ambiente, registrosAdicionais = [], prazoO
   const conexoes = {
     consultarConexao: (mesa) => cadastros.conexaoMesa.consultar(mesa), prazoObservacaoMs, prazoConfirmacaoMs,
   };
-  const processamentos = criarComposicaoProcessamentos(conexoes);
-  const mesaOperacoes = criarComposicaoMesaOperacoes(conexoes);
+  const { processamentos, mesaOperacoes, encerrar } = criarComposicaoPortasMesa(conexoes);
   const porta = criarFronteiraTui({
     fachada: criarFachadaOperacoes([...registros, ...registrosAdicionais]),
     ator,
@@ -26,7 +24,6 @@ export function comporPortaTerminal({ ambiente, registrosAdicionais = [], prazoO
       historicoAjustes: operacoesMesa.historico,
     },
   });
-  const encerrar = async () => { await Promise.all([processamentos.encerrar(), mesaOperacoes.encerrar()]); };
   return Object.freeze({ porta, encerrar });
 }
 

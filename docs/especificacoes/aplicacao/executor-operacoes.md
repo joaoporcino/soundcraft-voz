@@ -7,7 +7,7 @@ links_referencia: ["../dominio/acesso/gestao-acesso.md", "../dominio/acesso/perm
 ---
 ## Situação atual
 
-- Entregas: EXECUTOR-MUTE-ENVIO, HARNESS-FILA, MESA-MUTE-CONTRIBUICOES, SOUNDCRAFT-PROCESSAMENTOS, SOUNDCRAFT-PORTA-OPERACOES
+- Entregas: EXECUTOR-MUTE-ENVIO, HARNESS-FILA, MESA-MUTE-CONTRIBUICOES, SOUNDCRAFT-PROCESSAMENTOS, SOUNDCRAFT-CONTROLES, SOUNDCRAFT-PORTA-OPERACOES, SOUNDCRAFT-CONTROLES-MESA
 
 # Executor de operações autorizadas
 
@@ -47,6 +47,14 @@ Só a concessão de canal alcança a principal (master). `mute_envio_mesa` e `ni
 
 `ajustar_nivel`, `definir_mute` e `desfazer_ajuste` seguem o [contrato de execução do harness](../harness-interpretacao.md#execução-das-operações-genéricas). O executor escolhe a permissão de envio para AUX e a de canal para `principal`.
 
+### O que encerra o desfazer
+
+A regra vale igual para nível, mute, processamentos e controles, por qualquer operação do catálogo. Cada operador tem um só ajuste a desfazer.
+
+- **Um pedido que não emitiu nada não muda o que `desfazer_ajuste` desfaz.** É o caso do valor igual ao atual, inclusive quando o nível ou o mute respondem `aplicado_simulado` sem escrever, e de toda recusa anterior à emissão: `invalido`, `negado`, `escopo_negado`, `indisponivel`, `cancelado` e `conflito`.
+- Um ajuste emitido e confirmado substitui o desfazer anterior. Quando não admite volta (snapshot, cue, soundcheck, modo matriz, transporte, ou anterior que não pode ser pedido de volta), ele o encerra. O phantom ligado ou desligado por voz também o encerra.
+- `resultado_desconhecido` encerra o desfazer anterior e não oferece outro.
+
 ### Autorização do mute por destino
 
 O executor normaliza o pedido, autoriza a leitura e solicita ao caso a preparação da intenção com a revisão observada. Uma nova consulta de acesso antecede a aplicação. Recusa ou cancelamento nessa etapa devolve o resultado do executor e preserva o estado da mesa. O caso seleciona o efeito técnico a partir do [contrato da porta de mute](mesa/mute-contribuicoes.md#fronteira-da-porta-de-mute).
@@ -76,6 +84,115 @@ Todo pedido leva `mesa` e `canal` (`canal-1` a `canal-24`). O ajuste exige ao me
 **Desfazer.** `desfazer_ajuste` alcança o último ajuste de processamento do operador na mesma sessão do processo, com a mesma permissão, revisão e confirmação. Só há desfazer quando cada campo alterado tinha o mesmo valor nos lados afetados e esse valor pode ser pedido de volta; razão infinita não pode. `-infinito` volta como o mínimo da faixa. O valor volta com o passo da leitura. Sem a porta de processamentos composta, o resultado é `mesa_indisponivel` e nada é escrito; a fila do harness só a tem quando a composição a entrega, e só então registra os ajustes.
 
 **Composição.** A [montagem](../../../src/composicao/processamentos.js) só abre mesa cadastrada em loopback (`127.0.0.1:porta`), ou seja, a simulada. Outro endereço resulta em `indisponivel` com `mesa_fora_da_simulacao`. Casos de uso: [consultar](casos/mesa/consultar-processamentos.md) e [ajustar](casos/mesa/ajustar-processamento.md).
+
+### Controles de canal, envio, efeito e grupo de mute
+
+Operações do catálogo comum sobre métodos do fork, expostas na CLI e na [tela Mesa](../interfaces/tui/especificacao.md#tui-06-mesa). Os ajustes vão também ao harness e à [voz pelo laço](../harness-interpretacao.md#controles-por-voz); as consultas não. Cada operação é uma permissão própria, e cada tipo de alvo tem uma consulta. Canal é `canal-1` a `canal-24`, saída é `aux-1` a `aux-10` e efeito é `fx-1` a `fx-4`.
+
+| Operação e permissão | Comando | Alvo | Campos do pedido |
+| --- | --- | --- | --- |
+| `controles_canal_mesa` | `mesa canal controles` | mesa, canal | nenhum: consulta |
+| `pan_canal_mesa` | `mesa canal pan` | mesa, canal | `posicao` |
+| `ganho_canal_mesa` | `mesa canal ganho` | mesa, canal | `ganho-db` |
+| `phantom_canal_mesa` | `mesa canal phantom` | mesa, canal | `ligado` |
+| `solo_canal_mesa` | `mesa canal solo` | mesa, canal | `solo` |
+| `delay_canal_mesa` | `mesa canal delay` | mesa, canal | `atraso-ms` |
+| `inversao_canal_mesa` | `mesa canal inversao` | mesa, canal | `invertido` |
+| `controles_envio_mesa` | `mesa envio controles` | mesa, canal, saida | nenhum: consulta |
+| `pan_envio_mesa` | `mesa envio pan` | mesa, canal, saida | `posicao` |
+| `prepos_envio_mesa` | `mesa envio pre-pos` | mesa, canal, saida | `pos`: `true` é pós-fader, `false` é pré-fader |
+| `controles_envio_fx_mesa` | `mesa envio-fx controles` | mesa, canal, efeito | nenhum: consulta |
+| `nivel_envio_fx_mesa` | `mesa envio-fx nivel` | mesa, canal, efeito | `nivel-db` |
+| `mute_envio_fx_mesa` | `mesa envio-fx mute` | mesa, canal, efeito | `mute` |
+| `prepos_envio_fx_mesa` | `mesa envio-fx pre-pos` | mesa, canal, efeito | `pos` |
+| `controles_fx_mesa` | `mesa efeito controles` | mesa, efeito | nenhum: consulta; devolve `algoritmo` |
+| `nivel_retorno_fx_mesa` | `mesa efeito nivel` | mesa, efeito | `nivel-db` |
+| `mute_retorno_fx_mesa` | `mesa efeito mute` | mesa, efeito | `mute` |
+| `parametros_fx_mesa` | `mesa efeito parametro` | mesa, efeito | `algoritmo` (`reverb`, `delay`, `chorus` ou `room`) e `parametro1` a `parametro6` |
+| `bpm_fx_mesa` | `mesa efeito bpm` | mesa, efeito | `bpm` |
+| `controles_grupo_mute_mesa` | `mesa grupo-mute controles` | mesa | nenhum: consulta os oito agrupamentos |
+| `grupo_mute_mesa` | `mesa grupo-mute definir` | mesa, grupo | `mute` |
+
+| Campo | Faixa | Passo |
+| --- | --- | --- |
+| `posicao` | -100 (esquerda) a 100 (direita) | 0,2: o fork envia o pan com três casas |
+| `nivel-db` | -90 a 10 dB; o silêncio é lido como `-infinito` e não pode ser pedido | 0,1 |
+| `parametro1` a `parametro6` | 0 a 1, linear | 0,001 |
+| `bpm` | 20 a 400 | 1 |
+| `ganho-db` | -6 a 57 dB | 0,1 |
+| `atraso-ms` | 0 a 250 ms | 0,1 |
+
+**Entrada física e phantom.** Ganho e phantom são do pré-amplificador, e não do canal digital. A entrada é a que o patch da mesa liga ao canal (`hw.0` a `hw.19`); outra origem recusa com `sem_entrada_fisica`, e patch incompleto, com `roteamento_desconhecido`. A escrita alcança **todo canal ligado à mesma entrada**: a ACL é exigida em cada um e o resultado os lista em `afetados`. `phantom` liga ou desliga os 48 V com valor explícito, sem alternância: pode produzir estalo nas saídas e danificar equipamento não preparado. O desfazer de um phantom volta a aplicá-lo ou retirá-lo, pelo mesmo caminho e com a mesma permissão.
+
+**Processador de efeito.** O retorno, os parâmetros e o BPM valem para todos os canais que usam o efeito. O pedido de parâmetro leva o `algoritmo` esperado e é recusado com `algoritmo_divergente` quando a mesa mostra outro, ou `algoritmo_desconhecido` quando não mostra nenhum dos quatro. O fork não diz o que cada parâmetro significa em cada algoritmo, e por isso o valor é o número linear, sem unidade. O BPM só é aceito com `delay` observado; nos demais, `algoritmo_sem_bpm`. O algoritmo não é trocado por nenhuma operação.
+
+**Grupos de mute.** `grupo` é `1` a `6`, `todos` (MUTE ALL) ou `efeitos` (MUTE FX). `todos` com `mute` verdadeiro silencia a mesa inteira, e `efeitos`, todos os efeitos: o valor é sempre explícito, sem alternância. A operação só aciona; os membros de cada grupo são os configurados na mesa e não são lidos nem alterados, e por isso a ACL não se desdobra por membro. Só o bit do grupo pedido muda. Mudança em qualquer grupo entre a leitura e o efeito é `conflito`.
+
+**Fluxo.** Como nos [processamentos](#processamentos-de-canal): ler, conferir faixa e passo sem arredondar o pedido, autorizar tudo o que a escrita alcança, escrever uma vez e confirmar pela conexão que só lê. Mudança no que a leitura usou é `conflito`. Todos os locais já no valor pedido dão `sem_alteracao`. Sem confirmação o resultado é `resultado_desconhecido`, sem reenvio. A consulta devolve `consultado` com `controles`, `limites` e `indisponiveis` (controle e motivo), do alvo pedido.
+
+**Autorização e alcance.** A ACL é consultada no alvo pedido antes da leitura e em cada alvo alcançado antes da escrita. Quando a escrita alcança mais de um alvo, o resultado lista `afetados`. O alcance segue o que o fork escreve:
+
+| Controle | Par estéreo de canal | AUX |
+| --- | --- | --- |
+| Pan principal, atraso e polaridade | só o canal pedido | — |
+| Solo | os dois canais | — |
+| Ganho e phantom | os canais ligados à mesma entrada física; o par só quando usa a mesma | — |
+| Pan do envio | só o canal pedido | exige AUX em par; escreve nos dois lados do par |
+| Pré/pós do envio | os dois canais | AUX em par: os dois lados |
+| Nível, mute e pré/pós para efeito | os dois canais | — |
+| Retorno, parâmetros e BPM | não se aplica: o efeito inteiro | — |
+| Grupo de mute | os membros configurados na mesa | idem |
+
+Vínculo desconhecido recusa com `escopo_negado` e `vinculo_desconhecido`. Pan de envio em AUX mono recusa com `aux_sem_par_estereo`, porque o fork escreveria um valor sem efeito. AUX em modo matriz recusa o envio com `aux_em_modo_matriz`.
+
+**Desfazer.** `desfazer_ajuste` alcança o último controle alterado pelo operador na mesma sessão do processo, com a mesma permissão, revisão e confirmação. Só há desfazer quando todos os locais alcançados tinham o mesmo valor. O valor volta com o passo da leitura.
+
+**Perfis e concessão.** Só o perfil inicial do operador de mesa recebe estas permissões. A administração manual de concessões ainda não as oferece. Instalações já semeadas precisam ser semeadas de novo.
+
+**Composição.** A porta e a [montagem](../../../src/composicao/processamentos.js) são as dos processamentos: só abrem a mesa em loopback. Casos de uso: [consultar](casos/mesa/consultar-controles.md) e [ajustar](casos/mesa/ajustar-controle.md).
+
+#### Segunda leva: saídas, mesa inteira e transporte
+
+Entrega SOUNDCRAFT-CONTROLES-MESA, para CLI e tela Mesa. Os ajustes vão também ao harness e à voz, pelas [formas de fala](../harness-interpretacao.md#saídas-matriz-nome-e-opções); os que trocam a mesa inteira ou o roteamento, [só com evento definido](../harness-interpretacao.md#comandos-que-trocam-a-mesa-inteira-ou-o-roteamento). Segue o mesmo fluxo, a mesma autorização por operação e alvo e a mesma confirmação dos controles acima. Os alvos novos são a mixagem (`destino`: `principal` ou `aux-1` a `aux-10`) e a mesa inteira (`mesa`). Só o perfil inicial do operador de mesa recebe as permissões.
+
+| Operação e permissão | Comando | Alvo | Campos do pedido |
+| --- | --- | --- | --- |
+| `automix_canal_mesa` | `mesa canal automix` | mesa, canal | `grupo-automix` (`a`, `b` ou `nenhum`), `peso-db` de -12 a 12 |
+| `controles_gerais_mesa` | `mesa geral controles` | mesa | nenhum: consulta |
+| `automix_mesa` | `mesa automix definir` | mesa | `grupo-a-ligado`, `grupo-b-ligado`, `tempo-resposta-ms` de 20 a 4000 |
+| `controles_saida_mesa` | `mesa saida controles` | mesa, destino | nenhum: consulta |
+| `eq_grafico_mesa` | `mesa saida eq-grafico` | mesa, destino | `bypass`, `banda1-ganho-db` a `banda31-ganho-db` de -15 a 15, passo 0,1 |
+| `nome_canal_mesa` | `mesa canal nome` | mesa, canal | `nome` |
+| `dim_mesa` | `mesa dim definir` | mesa | `ligado` |
+| `controles_matriz_mesa` | `mesa matriz controles` | mesa, saida | nenhum: consulta |
+| `modo_matriz_mesa` | `mesa matriz modo` | mesa, saida | `matriz` |
+| `controles_envio_matriz_mesa` | `mesa matriz-envio controles` | mesa, saida, fonte | nenhum: consulta |
+| `envio_matriz_mesa` | `mesa matriz-envio definir` | mesa, saida, fonte | `nivel-db` de -90 a 10, `mute`, `pos-processamento` |
+| `pan_matriz_mesa` | `mesa matriz-envio pan` | mesa, saida, fonte | `posicao` |
+| `controles_shows_mesa` | `mesa shows controles` | mesa | nenhum: consulta as listas e o atual |
+| `carregar_snapshot_mesa` | `mesa shows snapshot` | mesa | `show`, `snapshot` |
+| `carregar_cue_mesa` | `mesa shows cue` | mesa | `show`, `cue` |
+| `controles_player_mesa`, `controles_gravacao_mesa` | `mesa player controles`, `mesa gravacao controles` | mesa | nenhum |
+| `player_mesa` | `mesa player estado` | mesa | `estado` (`tocando`, `pausado`, `parado`) |
+| `playlist_player_mesa`, `faixa_player_mesa` | `mesa player playlist`, `mesa player faixa` | mesa | `playlist`; `playlist` e `faixa` |
+| `aleatorio_player_mesa`, `modo_player_mesa` | `mesa player aleatorio`, `mesa player modo` | mesa | `ligado`; `modo` (`manual`, `automatico`) |
+| `gravacao_estereo_mesa`, `gravacao_multipista_mesa` | `mesa gravacao estereo`, `mesa gravacao multipista-gravar` | mesa | `gravando` |
+| `multipista_mesa` | `mesa gravacao multipista` | mesa | `estado` |
+| `soundcheck_mesa` | `mesa gravacao soundcheck` | mesa | `ligado` |
+| `selecao_multipista_mesa` | `mesa canal multipista` | mesa, canal | `selecionado` |
+| `digitech_canal_mesa` | `mesa canal digitech` | mesa, canal | `ligado`, `ganho`, `nivel`, `graves`, `medios`, `agudos` (opcionais) |
+
+O automix do canal alcança o par estéreo. O EQ gráfico de um AUX alcança o par do AUX; o da principal escreve os lados esquerdo e direito. A consulta do canal passa a devolver também o automix e o nome.
+
+**Nome.** Até 20 caracteres, sem `^`, quebra de linha ou outro caractere de controle, porque o nome viaja entre delimitadores; o pedido fora disso é `nome_invalido`. A mesa grava em maiúsculas, e o adapter envia assim. Só o canal pedido muda, mesmo em par. O desfazer só existe quando o nome anterior pode ser regravado igual.
+
+**Matriz.** `saida` é o AUX que vira bus de matriz e `fonte` é `principal`, `aux-1` a `aux-10` ou `sub-1` a `sub-6`. Os envios exigem a saída em modo matriz (`aux_fora_do_modo_matriz`), a fonte AUX fora dele (`fonte_em_modo_matriz`) e diferente do próprio bus (`fonte_invalida`). Nível, mute e pós-processamento alcançam o par da fonte e o par do bus; o pan, só o par do bus, e exige bus em par. A troca de modo alcança o par, muda o que sai na saída e não tem desfazer: o resultado traz `sem_desfazer`.
+
+**Shows, snapshots e cues.** Carregar troca o estado da mesa inteira: o aviso está na descrição do comando e na tela antes do envio, não há desfazer, a resposta traz `sem_desfazer` e o desfazer anterior da sessão é encerrado. `show`, `snapshot` e `cue` são escolhidos na lista que a mesa informa na própria leitura; fora dela o pedido é `nome_fora_da_lista`, e nome com `^`, quebra de linha ou caractere de controle é `nome_invalido`, porque a mensagem usa `^` como delimitador. Na tela não há texto livre nesses campos. Carregar o que já é o atual envia de novo, porque repõe o que mudou depois. Salvar, sobrescrever e carregar show ficam fora.
+
+**Player e gravação.** Cada pedido envia no máximo uma mensagem, pedir o estado que já vale é `sem_alteracao`, e a confirmação é o estado repassado pela mesa. Iniciar, parar, carregar playlist ou faixa e o soundcheck não têm desfazer e respondem `sem_desfazer`; ordem aleatória, modo do player e a seleção do canal no multipista são desfeitos como os demais controles. A mensagem de gravação é uma alternância: só sai quando o estado lido difere do pedido, e gravador ocupado é `gravador_ocupado`. O soundcheck troca a fonte dos canais, com aviso na descrição e na tela. Playlist e faixa vêm da lista da mesa, como os nomes de show. A seleção do multipista escreve só no canal pedido, mesmo em par estéreo. Próxima e anterior ficam fora, porque não há valor esperado para confirmar.
+
+**DigiTech.** Só as entradas 1 e 2 têm; nas demais a consulta o lista em `indisponiveis` e o ajuste responde `canal_sem_digitech`. Com as duas em par estéreo, o pedido alcança os dois lados e exige permissão nos dois. Os modelos de amplificador e de caixa ficam fora, porque a mesa não informa a lista deles.
 
 ## Contrato estruturado
 

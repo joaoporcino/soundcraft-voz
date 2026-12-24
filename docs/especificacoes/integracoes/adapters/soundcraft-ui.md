@@ -7,7 +7,7 @@ links_referencia: ["README.md", "../../../arquitetura.md", "../../../plano-de-ex
 ---
 ## Situação atual
 
-- Entregas: SOUNDCRAFT-FORK-EMPACOTAMENTO, SOUNDCRAFT-CONEXAO, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-DIAGNOSTICO-LEITURA, SOUNDCRAFT-MUTE-CANAL, SOUNDCRAFT-FADER-CANAL, SOUNDCRAFT-FADER-ENVIO, SOUNDCRAFT-PONTOS-ENVIO, SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA, SOUNDCRAFT-MUTE-ENVIO-ADAPTER, SOUNDCRAFT-PORTA-OPERACOES, SOUNDCRAFT-PAN, SOUNDCRAFT-PROCESSAMENTOS, SOUNDCRAFT-FX-PATCH-MATRIZ, EQ-COLETA-MEDICAO, EQ-RTA-MESA, EQ-AFS2-CATALOGO, EQ-APLICACAO-ASSISTIDA
+- Entregas: SOUNDCRAFT-FORK-EMPACOTAMENTO, SOUNDCRAFT-CONEXAO, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-DIAGNOSTICO-LEITURA, SOUNDCRAFT-MUTE-CANAL, SOUNDCRAFT-FADER-CANAL, SOUNDCRAFT-FADER-ENVIO, SOUNDCRAFT-PONTOS-ENVIO, SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA, SOUNDCRAFT-MUTE-ENVIO-ADAPTER, SOUNDCRAFT-PORTA-OPERACOES, SOUNDCRAFT-PAN, SOUNDCRAFT-PROCESSAMENTOS, SOUNDCRAFT-FX-PATCH-MATRIZ, EQ-COLETA-MEDICAO, EQ-RTA-MESA, EQ-AFS2-CATALOGO, EQ-APLICACAO-ASSISTIDA, SOUNDCRAFT-CONTROLES-MESA
 
 ## Fonte experimental de observações de canal — contrato da rodada
 
@@ -330,15 +330,24 @@ Escopo, capacidade e conexão são avaliados antes de acessar a fachada e reaval
 
 `escopoCompleto` precisa considerar todos os alvos afetados. O fork escreve no par estéreo vinculado em EQ, gate, compressor, de-esser, DigiTech e GEQ. No master, escreve nos dois lados quando `dyn.linked` ou `eq.linked` estão ativos. A inversão de fase atinge só o canal pedido. O adapter não resolve vínculos, não concede ACL e não garante atomicidade entre a verificação e a emissão. A restrição do master ao operador de mesa pertence à ACL.
 
+### Conexões compartilhadas
+
+`criarConexoesSoundcraft()`, em `src/integracoes/adapters/soundcraft-ui-conexoes.js`, mantém no máximo **um par de conexões por endereço**, usado pela [porta de nível e mute](#porta-das-operações-de-nível-e-mute) e pela [porta de processamento](#porta-de-processamento-do-canal). A [montagem das duas portas](../../../../src/composicao/portas-mesa.js) cria um registro e o entrega a ambas; CLI, terminal e voz a usam. Porta criada sem registro abre o próprio par.
+
+- **Leitura e escrita.** A conexão de leitura nunca escreve e mantém apenas o que a mesa envia, num só retrato que as duas portas consultam. A de escrita é do fork. O fork aplica o próprio comando ao seu estado sem eco da mesa, e por isso o estado de quem escreveu não serve de confirmação.
+- **Socket restrito.** Na conexão de escrita, todo comando é descartado fora de uma emissão; só `ALIVE` e os pedidos de lista passam sempre. Durante a emissão passa uma vez cada quadro esperado. Isso descarta a fila que o fork reenviaria ao reconectar.
+- **Emissões.** A emissão não tem intervalo assíncrono, e por isso nunca há duas ao mesmo tempo no socket. As chaves do pedido ficam reservadas até o fim da confirmação: outro pedido sobre alguma delas, por qualquer das portas, recebe `conflito` sem escrever, e não espera na fila, para não afastar o efeito da autorização já conferida. Pedidos sobre chaves diferentes seguem juntos, e cada confirmação vale só pelas próprias chaves. A mesa não identifica o comando no repasse: depois do prazo de um `resultado_desconhecido`, um repasse atrasado não se distingue do de um pedido novo com o mesmo valor.
+- **Encerramento.** Cada porta solta o par ao encerrar. Ele só fecha quando nenhuma porta o usa; encerrar a montagem fecha tudo.
+
 ### Porta de processamento do canal
 
 `criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservacaoMs, prazoConfirmacaoMs })`, no mesmo arquivo do adapter de escrita, atende as [operações de processamento](../../aplicacao/executor-operacoes.md#processamentos-de-canal) das entradas `canal-1` a `canal-24`. A composição só a abre em loopback.
 
-Usa **duas conexões**. A de leitura nunca escreve e mantém apenas o que a mesa envia; a de escrita é do fork. O fork aplica o próprio comando ao seu estado sem eco da mesa, e por isso o estado de quem escreveu não serve de confirmação. A conexão de escrita só deixa passar um `SETD` esperado durante a própria emissão, o que descarta a fila que o fork reenviaria ao reconectar.
+Usa o par de [conexões compartilhadas](#conexões-compartilhadas) da mesa.
 
 - `observar({ canal })` devolve valores físicos, limites, vínculo, canais alcançados e uma revisão por processamento, que inclui a geração da conexão e os índices de vínculo. O vínculo só é conhecido quando o par confirma o índice recíproco nas duas conexões.
 - `aplicar({ alvo, canais, processamento, valores, revisao })` compara a revisão sem intervalo assíncrono até a última emissão e devolve `aplicado_simulado`, `sem_alteracao`, `conflito`, `recusado` ou `resultado_desconhecido`.
-- `encerrar()` fecha as duas conexões.
+- `encerrar()` solta o par de conexões.
 
 | Campo | Unidade | Faixa | Passo |
 | --- | --- | --- | --- |
@@ -358,6 +367,90 @@ Usa **duas conexões**. A de leitura nunca escreve e mantém apenas o que a mesa
 
 No gate, limiar e atenuação no mínimo aparecem como `-infinito`; no compressor e no de-esser, a razão infinita aparece como `infinito` e não pode ser pedida. As escalas não foram conferidas em mesa física.
 
+### Porta de controles
+
+A [porta de processamento](#porta-de-processamento-do-canal) também atende os [controles](../../aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute), com as mesmas [conexões compartilhadas](#conexões-compartilhadas). O mapeamento de cada campo fica em `src/integracoes/adapters/soundcraft-ui-controles.js`, sem escrita; a emissão, no adapter de escrita.
+
+- `observarControles({ itens })`, com `itens` de `{ nome, controle, alvo }`, devolve por item os campos, com limite, alvos alcançados e valor lido em cada um, ou o motivo que o torna indisponível. A revisão inclui a geração da conexão e toda chave consultada.
+- `aplicarControle({ item, valores, revisao })` compara a revisão e emite pelo setter do fork, sem intervalo assíncrono; devolve os mesmos estados da porta de processamento. O pedido já igual ao lido não emite.
+
+| Campo | Chave da mesa | Setter do fork | Conversão |
+| --- | --- | --- | --- |
+| pan principal | `i.N.pan` | `master.input(n).setPan` | (posição + 100) / 200, três casas |
+| origem do canal (só leitura) | `i.N.src` | — | `hw.M` é uma entrada física |
+| ganho | `hw.M.gain` | `hw(m).setGain` | (dB + 6) / 63 |
+| phantom | `hw.M.phantom` | `hw(m).setPhantom` | 0 ou 1 |
+| solo | `i.N.solo` | `master.input(n).setSolo` | 0 ou 1, nos dois lados do par |
+| atraso | `i.N.delay` | `master.input(n).setDelay` | segundos |
+| polaridade | `i.N.invert` | `master.input(n).setInvert` | 0 ou 1 |
+| pan do envio | `i.N.aux.M.pan` | `aux(m).input(n).setPan` | idem |
+| pré/pós do envio | `i.N.aux.M.post` | `aux(m).input(n).setPost` | 1 é pós-fader |
+| nível para efeito | `i.N.fx.F.value` | `fx(f).input(n).setFaderLevel` | `DBToFaderValue` |
+| mute e pré/pós para efeito | `i.N.fx.F.mute`, `.post` | `fx(f).input(n).setMute`, `setPost` | 0 ou 1 |
+| retorno do efeito | `f.F.mix`, `f.F.mute` | `master.fx(f).setFaderLevel`, `setMute` | `DBToFaderValue`; 0 ou 1 |
+| algoritmo (só leitura) | `f.F.fxtype` | — | 0 reverb, 1 delay, 2 chorus, 3 room |
+| parâmetros | `f.F.par1` a `par6` | `fx(f).setParam` | linear |
+| BPM | `f.F.bpm` | `fx(f).setBpm` | inteiro |
+| grupo de mute | `mgmask` | `muteGroup(id).mute`, `unmute` | bits 0 a 5 são os grupos 1 a 6; 23 é MUTE ALL e 22 é MUTE FX |
+
+O fork calcula a máscara nova pelo estado da conexão de escrita; quando ele diverge do observado, o grupo fica indisponível com `estado_divergente`.
+
+| grupo e peso de automix | `i.N.amixgroup`, `i.N.amix` | `master.input(n).automixAssignGroup`, `automixSetWeightDB` | -1 nenhum, 0 A, 1 B; (dB + 12) / 24; nos dois lados do par |
+| automix ligado | `automix.a.on`, `automix.b.on` | `automix.groups.a/b.enable`, `disable` | 0 ou 1 |
+| tempo do automix | `automix.time` | `automix.setResponseTimeMs` | curva do fork: ms = 3980 × v^3,0517 + 20 |
+| EQ gráfico do AUX | `a.M.eq.peak.B`, `a.M.eq.bypass` | `master.aux(m).graphicEq` | (dB + 15) / 30; banda 1 é a chave 0; AUX em par: os dois |
+| EQ gráfico da principal | `m.eq.peak.l.B`, `.r.B`, `m.eq.bypass`; `m.eq.linked` (só leitura) | `master.graphicEq` | idem; o adapter escreve os dois lados, unidos ou não |
+| nome do canal | `i.N.name` (`SETS`) | `master.input(n).setName` | maiúsculas, até 20 |
+| dim | `m.dim` | `master.setDim` | 0 ou 1 |
+| modo matriz | `a.M.matrix` | `aux(m).switchToMatrix`, `mtx(m).switchToAux` | 0 ou 1, no AUX e no par |
+| envio para matriz | `a.S.mtx.B.*`, `s.S.mtx.B.*`, `m.mtx.B.*`: `value`, `mute`, `postproc`, `pan` | `mtx(b).aux/sub/master` | como nível, mute e pan |
+| listas (só leitura) | `SHOWLIST`, `SNAPSHOTLIST^show`, `CUELIST^show` | pedido pela conexão de leitura | resposta com `^` entre os nomes |
+| snapshot e cue | `var.currentShow`, `var.currentSnapshot`, `var.currentCue` | `shows.loadSnapshot`, `loadCue` | mensagem `LOADSNAPSHOT^show^nome` ou `LOADCUE^show^nome` |
+| playlists (só leitura) | `MEDIA_GET_PLISTS`, `MEDIA_GET_PLIST_TRACKS^p` | pedido pela conexão de leitura | `PLISTS`, `PLIST_TRACKS` |
+| player | `var.currentState` (0 parado, 2 tocando, 3 pausado), `var.currentPlaylist`, `var.currentTrack`, `settings.shuffle`, `settings.playMode` (0 manual, 3 automático) | `player.play`, `pause`, `stop`, `loadPlaylist`, `loadTrack`, `setShuffle`, `setPlayMode` | `MEDIA_PLAY`, `MEDIA_SWITCH_PLIST^p`, `MEDIA_SWITCH_TRACK^p^t` ou `SETD` |
+| 2 pistas | `var.isRecording`, `var.recBusy` | `recorderDualTrack.recordToggle` | `RECTOGGLE` |
+| multipista | `var.mtk.currentState` (0 parado, 1 pausado, 2 tocando), `var.mtk.rec.currentState`, `var.mtk.rec.busy`, `var.mtk.soundcheck`, `i.N.mtkrec` | `recorderMultiTrack.play`, `pause`, `stop`, `recordToggle`, `setSoundcheck`; `master.input(N).multiTrackSelect` | `MTK_PLAY`, `MTK_REC_TOGGLE` ou `SETD` |
+| DigiTech (entradas 1 e 2) | `i.N.digitech.enabled`, `gain`, `level`, `bass`, `mid`, `treble` | `master.input(N).digitech.setEnabled`, `setGain`, `setLevel`, `setTone` | `SETD`; tom de -100..100 vai como 0..1 |
+
+A mesa simulada responde as listas e muda o estado nas mensagens de ação pelo formato que o fork usa. Nem os formatos nem o repasse foram conferidos em mesa física.
+
+As listas são descartadas e pedidas de novo a cada leitura. Os comandos de ação seguem a mesma regra dos `SETD`: o socket de escrita só deixa passar a mensagem esperada durante a emissão, e libera apenas os pedidos de lista e o `ALIVE`. A confirmação exige que a mesa repasse o atual novo à conexão de leitura. Esse repasse não foi conferido em mesa física.
+
+O vínculo do AUX vem de `a.M.stereoIndex`, com par recíproco, e o modo matriz de `a.M.matrix`. Nenhuma chave foi conferida em mesa física.
+
+### Inventário dos métodos do fork sem operação
+
+Levantado em 24/12/2026 pelas declarações e pelo código de `soundcraft-ui-fork` 7.1.0 instalado. Cobre os métodos públicos que escrevem ou pedem algo à mesa e não tinham operação no catálogo depois dos [processamentos](#porta-de-processamento-do-canal) e da primeira leva de [controles](#porta-de-controles). "Leva 2" é a entrega SOUNDCRAFT-CONTROLES-MESA, para CLI e TUI.
+
+| Método do fork | Chave ou mensagem da mesa | Leva 2 | Motivo quando não entra |
+| --- | --- | --- | --- |
+| `master.input(n).automixAssignGroup`, `automixSetWeightDB` | `i.N.amixgroup`, `i.N.amix` | sim | — |
+| `automix.groups.a/b.enable`, `disable`; `setResponseTimeMs` | `automix.a.on`, `automix.b.on`, `automix.time` | sim | — |
+| `master.aux(n).graphicEq` e `master.graphicEq`: `band().setGainDB`, `setBypass` | `a.N.eq.peak.B`, `a.N.eq.bypass`, `m.eq.peak.l/r.B`, `m.eq.bypass` | sim | — |
+| `graphicEq.setHighPass`, `setLowPass`, `master.graphicEq.setLinked` | `*.eq.hpf`, `*.eq.lpf`, `m.eq.linked` | não | o fork não publica conversão para os filtros; o vínculo da curva principal só é lido |
+| `master.input(n).setName` | `i.N.name` (`SETS`) | sim | — |
+| `setName` de linha, player, FX, sub, VCA, AUX e matriz | `l`, `p`, `f`, `s`, `v`, `a` | não | fora do pedido, que é o nome do canal |
+| `master.setDim` | `m.dim` | sim | — |
+| `aux(n).switchToMatrix`, `mtx(n).switchToAux` | `a.N.matrix` | sim | — |
+| `mtx(n).aux/sub/master`: `setFaderLevel`, `setMute`, `setPan`, `setPostProc` | `a.S.mtx.B.*`, `s.S.mtx.B.*`, `m.mtx.B.*` | sim | — |
+| `shows.loadSnapshot`, `loadCue`; listas e atual | `LOADSNAPSHOT`, `LOADCUE`, `SHOWLIST`, `SNAPSHOTLIST`, `CUELIST`, `var.current*` | sim | — |
+| `shows.saveSnapshot`, `saveCue`, `updateCurrentSnapshot`, `updateCurrentCue` | `SAVESNAPSHOT`, `SAVECUE` | não | sobrescrevem arquivos da mesa, sem leitura do conteúdo nem restauração |
+| `shows.loadShow` | `LOADSHOW` | não | o pedido cobre snapshot e cue, e o fork não diz o que o carregamento do show aplica |
+| `player.play`, `pause`, `stop`, `loadPlaylist`, `loadTrack`, `setShuffle`, `setPlayMode` | `MEDIA_*`, `settings.shuffle`, `settings.playMode` | sim | — |
+| `player.next`, `prev` | `MEDIA_NEXT`, `MEDIA_PREV` | não | relativos: não há valor esperado para confirmar; use a faixa pelo nome |
+| `recorderDualTrack.recordStart`, `recordStop` | `RECTOGGLE`, `var.isRecording` | sim | — |
+| `recorderMultiTrack.play`, `pause`, `stop`, `recordStart`, `recordStop`, `setSoundcheck` | `MTK_*`, `var.mtk.*` | sim | — |
+| `master.input(n).multiTrackSelect`, `multiTrackUnselect` | `i.N.mtkrec` | sim | — |
+| `multiTrackSelect` das linhas | `l.N.mtkrec` | não | as operações de canal cobrem só as entradas 1 a 24 |
+| `master.input(1..2).digitech`: `setEnabled`, `setGain`, `setLevel`, `setTonePercent` | `i.N.digitech.*` | sim | — |
+| `digitech.setAmp`, `setCab` | `i.N.digitech.amp`, `.cab` | não | o fork aceita qualquer inteiro e não lista os modelos: não há limite a conferir |
+| `volume.solo`, `volume.headphone(n)` | `settings.solovol`, `settings.hpvol.N` | não | volumes de escuta do operador, fora desta leva |
+| `master.setPan`, `setDelayL`, `setDelayR`, `setInvertL`, `setInvertR`, `compressor` | `m.pan`, `m.delayL/R`, `m.l/r.invert`, `m.dyn.*` | não | processamento e ajustes da principal ficam para outra leva |
+| pan, solo, atraso e polaridade de linha, player, FX, sub, AUX e VCA; `aux(n).line/player/fx`, `fx(n).line/player/sub` | várias | não | fora desta leva; o nível de saídas tem contrato próprio |
+| `aux(n).input(n).setPostProc` | `i.N.aux.M.postproc` | não | fora do pedido |
+| `hw(n)` de entradas sem canal, `clearMuteGroups`, `channelSync.selectChannel` | `hw.*`, `mgmask`, `BMSG^SYNC` | não | `clearMuteGroups` é o desligamento de cada grupo, já oferecido; a seleção de canal é da tela da mesa |
+| `toggle*`, `change*`, `fadeTo*` | várias | não | alternância, variação relativa ou rampa sem valor confirmado |
+
 ### Mute de envio
 
 `enviarMuteEnvioSoundcraft(solicitacao, dependencias)`, em `src/integracoes/adapters/soundcraft-ui-mute.js`, silencia ou libera a contribuição de um canal num AUX por `aux(numeroAux).input(numeroCanal).setMute(mute)`. O fork envia `SETD^i.<canal>.aux.<aux>.mute^0|1` e, com vínculo estéreo no próprio estado, repete o quadro nos pares.
@@ -368,13 +461,13 @@ A solicitação tem `solicitacaoId`, `tentativaId`, `alvo` (`{ tipo: "modelo.env
 
 `criarPortaOperacoesMesaSoundcraft({ endereco, escritas, prazoObservacaoMs, prazoConfirmacaoMs })`, em `src/integracoes/adapters/soundcraft-ui-operacoes-mesa.js`, atende as [operações de mesa de nível e mute](../../aplicacao/executor-operacoes.md#operações-de-mesa-de-m2-pela-cli-simulado) nas entradas `canal-1` a `canal-24`, na `principal` e nos envios `aux-1` a `aux-10`. A composição (`src/composicao/mesa-operacoes.js`) só a abre em loopback, com o endereço cadastrado para a mesa; fora dele responde `mesa_fora_da_simulacao` sem abrir conexão.
 
-Usa duas conexões, como a [porta de processamento](#porta-de-processamento-do-canal): a de leitura nunca escreve; a de escrita é do fork e só deixa passar o `SETD` esperado durante a própria emissão. As conexões abrem na primeira observação. A porta não importa adapters de escrita: a composição injeta em `escritas` os mapeamentos de fader de canal, fader de envio, mute de canal e mute de envio.
+Usa o par de [conexões compartilhadas](#conexões-compartilhadas) da mesa, o mesmo da [porta de processamento](#porta-de-processamento-do-canal). As conexões abrem na primeira observação. A porta não importa adapters de escrita: a composição injeta em `escritas` os mapeamentos de fader de canal, fader de envio, mute de canal e mute de envio.
 
 - **Topologia observada.** Vínculo estéreo do canal e do AUX e modo matriz vêm da [fonte de topologia](../../../../src/integracoes/adapters/soundcraft-ui-topologia.js) sobre a conexão de leitura, e a conexão de escrita precisa concordar com eles. Na principal só o canal é exigido. Observação incompleta, inválida ou de outra geração, inclusive de nível ou mute, dá `topologia.estado = indisponivel`.
 - `observar(alvo)` devolve nível em `pontos` (0 a 100, fader linear vezes 100), mute, topologia e uma revisão opaca, que inclui geração, destino, vínculos, modo matriz, nível e mute.
 - `aplicarNivel` e `aplicarMute` comparam a revisão sem intervalo assíncrono até a emissão. Revisão diferente, queda, nova geração, vínculo ou matriz dão `conflito`, sem quadro. Valor igual ao observado devolve `aplicado_simulado` sem escrever.
 - A escrita é um único quadro. `aplicado_simulado` exige que a mesa repasse o valor emitido à conexão de leitura, na mesma geração. Sem isso no prazo, `resultado_desconhecido`, sem reenvio.
-- `encerrar()` fecha as conexões.
+- `encerrar()` solta o par de conexões.
 
 O executor repassa o motivo da composição quando a conexão falta (`conexao_mesa_indisponivel`), não pôde ser lida (`falha_consulta_conexao`) ou está fora do loopback (`mesa_fora_da_simulacao`). Nos demais casos sem topologia, publica `topologia_indisponivel`. A escala linear, o repasse entre clientes e a propagação dos vínculos não foram conferidos em mesa física.
 

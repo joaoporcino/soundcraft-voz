@@ -9,7 +9,7 @@ links_referencia: ["../../../harness-interpretacao.md", "../../piloto-voz-retorn
 ## Situação atual
 
 - Entregas: VOZ-LOOP-HARNESS, VOZ-EVENTO-PADRAO
-- Estado: código com mesa e transporte Jev simulados. Selecionado somente pela composição; nenhum argumento de CLI o habilita.
+- Estado: código com mesa e transporte Jev simulados. Na CLI, só com `retorno testar-voz --laco true`, sobre mesa em loopback; o padrão do comando não mudou.
 
 # Pedido de voz pelo laço do harness
 
@@ -21,7 +21,7 @@ A pessoa vinculada à via pede ajustes por voz e o [mesmo laço do texto](../../
 
 ## Entrada
 
-- Seleção explícita: a composição do teste de voz recebe o laço criado por `criarLacoVozPiloto`. Sem ele, vale o catálogo da pessoa. `comissionar-voz` o ignora.
+- Seleção explícita: a composição do teste de voz recebe o laço criado por `criarLacoVozPiloto`; na CLI, a [montagem do laço](../../../../../src/composicao/voz-mesa.js) da opção [`--laco`](../../../interfaces/cli/especificacao.md). Sem ele, vale o catálogo da pessoa. `comissionar-voz` o ignora.
 - Do pedido: pessoa e vias da configuração do piloto, transcrição, autorizações local e do Jev, prazo por rodada e sinal.
 - Da composição: banco com ACL e evento, porta de mesa em pontos, opcionalmente a porta de processamentos, registro de uso, limite de bytes, máximo de ações e, opcionalmente, passo sem quantidade e confiança mínima. Nenhum tem valor padrão (PU-28 e PU-30).
 
@@ -30,7 +30,7 @@ A pessoa vinculada à via pede ajustes por voz e o [mesmo laço do texto](../../
 1. O [teste de voz](../../piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli) recusa a via sem vínculo antes de capturar. O ator é a pessoa vinculada; o texto e o provedor não o informam.
 2. Depois da transcrição, a ACL projeta o [contexto](../../../harness-interpretacao.md#contexto-projetado-pela-acl). Os canais são as `fontes` da configuração, os destinos são os AUX das pessoas e a principal, e a mesa, os canais e as saídas usam os IDs `endereço`, `canal-N`, `aux-N` e `principal`.
 3. O laço chama a [porta pela ACL](../../../harness-interpretacao.md#porta-de-interpretação-pela-acl) com o adapter Jev até `fim`.
-4. Com a porta de processamentos, a projeção e a fila incluem os [processamentos de canal](../../../harness-interpretacao.md#processamentos-de-canal-por-voz), e o plano passa antes pela conferência local. O plano em IDs opacos vira referências locais, passa pelo preflight e pela semântica e segue para a [fila com o executor](../../../harness-interpretacao.md#fila-com-o-executor-de-operações).
+4. Com a porta de processamentos, a projeção e a fila incluem os [processamentos de canal](../../../harness-interpretacao.md#processamentos-de-canal-por-voz), e o plano passa antes pela conferência local. Quando essa porta também lê os controles, entram os [controles por voz](../../../harness-interpretacao.md#controles-por-voz), com conferência própria. O plano em IDs opacos vira referências locais, passa pelo preflight e pela semântica e segue para a [fila com o executor](../../../harness-interpretacao.md#fila-com-o-executor-de-operações).
 5. Antes de cada ação, o evento atual é resolvido de novo e, no mesmo evento, as revisões do evento e da ACL são conferidas. Se o evento mudou, o executor avalia a ação somente no contexto novo. Ele autoriza o destino antes de ler e antes de escrever.
 
 Sem evento definido, os passos 2 e 5 usam o [acesso do evento padrão](../acesso/avaliar-acesso-pelo-evento-atual.md).
@@ -44,6 +44,7 @@ O envio exige `autorizar-jev` para o pedido. Cada efeito exige a concessão do d
 - `sem_alteracao` quando todas as ações já tinham os valores pedidos.
 - `aplicado_simulado` com `acoes` (`posicao`, `operacao_id`, `estado`).
 - Sem chamada ao Jev: via sem vínculo, falta de autorização, `recusado` com `nada_concedido` (inclui pessoa fora do evento), `conflito` ou `indisponivel`, e `duvida` com `rotulo_ambiguo`.
+- Também sem chamada ao Jev: `recusado` com `evento_nao_definido`, para [comando sem volta no evento padrão](../../../harness-interpretacao.md#comandos-que-trocam-a-mesa-inteira-ou-o-roteamento), e `duvida` quando o nome dito de playlist, faixa, snapshot ou cue não tem coincidência única.
 - Sem escrita: `sem_comando`, `duvida`, falha ou recusa da porta, `contexto_obsoleto` e lote inválido.
 - Uma ação que não conclui interrompe a fila e dá o estado do pedido, como `negado`, `conflito` ou `resultado_desconhecido`. Nada é reenviado, as ações anteriores permanecem e não há rollback.
 - O desfazer vale por pessoa enquanto o mesmo laço existir.
@@ -62,4 +63,6 @@ Passo máximo, teto e cota do piloto não são aplicados (PU-29). Por isso o cam
 - Dúvida na segunda ação, resposta inválida e concessão revogada durante a interpretação não escrevem.
 - Perda de confirmação para o plano com uma única emissão.
 - Cada processamento chega à mesa simulada com canal, campo e valor conferidos; perfil sem permissão, pedido vago ou fora da faixa não escrevem.
+- `LACO-CONTROLES`: cada ajuste de canal, envio, efeito e grupo de mute exposto chega à mesa simulada com alvo e valor ditos; frase de sentido duvidoso, plano diferente do dito, pessoa sem concessão e concessão retirada antes do efeito não escrevem; perda de confirmação não reenvia.
 - Sem o laço, o teste de voz e o `comissionar-voz` mantêm o catálogo da pessoa.
+- `LACO-OPCAO-CLI`: com `--laco`, o pedido chega à mesa simulada pelo catálogo comum; fora do loopback, sem limites ou junto de `--cadastro`, a recusa vem antes da captura e do provedor.

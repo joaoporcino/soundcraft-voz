@@ -13,6 +13,7 @@ import { criarComposicaoInstalacao } from "./composicao-instalacao.js";
 import { criarComposicaoOperacoesMesa } from "./composicao-operacoes-mesa.js";
 import { criarComposicaoRegistroPiloto } from "./composicao-registro-piloto.js";
 import { criarCatalogoEntradasComputador } from "./operacoes/catalogo-entradas-computador.js";
+import { criarCatalogoHistorico } from "./operacoes/catalogo-historico.js";
 
 /** Registros do catálogo comum que não dependem de uma interface; a CLI e o terminal partem deles. */
 export function criarOperacoesComuns() {
@@ -21,7 +22,7 @@ export function criarOperacoesComuns() {
     banco, contexto: evento, envios: [], canais: [], somente: [ID_PAPEL_ADMINISTRADOR],
   });
   return [...criarCatalogoOperacoesMesa(), ...criarCatalogoGestaoCadastros({ semearPerfilAdministrador }),
-    ...criarCatalogoEntradasComputador(),
+    ...criarCatalogoEntradasComputador(), ...criarCatalogoHistorico(),
     criarConsultaTopologiaInstalacao({ modoLocal: contextoOperadorPiloto.modo })];
 }
 

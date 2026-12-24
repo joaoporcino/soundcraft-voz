@@ -61,7 +61,7 @@ test('falha ao gravar patch desfaz a migração SQLite e preserva a conexão', (
     banco.equipamentos.cadastrarEquipamento({ id: 'mesa', tipo: 'mesa', nome: 'Mesa de teste',
       portas: [{ codigo: 'p1', nome: 'Porta 1', funcaoAudio: 'entrada' }] });
     banco.conexaoMesa.salvar(conexao);
-    banco.db.exec("DROP TABLE patch_mesa_local; PRAGMA user_version = 4; "
+    banco.db.exec("DROP TABLE evento_etapa_acesso_local; DROP TABLE evento_etapa_atual_local; DROP TABLE patch_mesa_local; PRAGMA user_version = 4; "
       + "UPDATE _soundcraft_identidade SET versao = 4, identidade = 'soundcraft-banco-local-v4'");
   } finally { banco.fechar(); }
   const legado = criarBancoLocalSQLite(arquivo);

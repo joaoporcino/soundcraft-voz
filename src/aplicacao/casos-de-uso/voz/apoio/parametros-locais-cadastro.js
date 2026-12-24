@@ -78,6 +78,14 @@ function encerrarEvento({ evento }, { eventoAtual }) {
     : recusado("evento_nao_e_o_atual");
 }
 
+/** Só a etapa do evento atual, citada pelo nome. */
+function trocarEtapa({ id }, { eventoAtual, etapas }) {
+  const atual = eventoAtual();
+  if (atual === undefined) return recusado("sem_evento_atual");
+  return etapas(atual).some((etapa) => etapa.id === id)
+    ? { parametros: { evento: atual, id } } : recusado("etapa_nao_encontrada");
+}
+
 export const PARAMETROS_LOCAIS = Object.freeze({
   pessoa_cadastrar: (parametros, portas) => itemNovo("modelo.pessoa", parametros, portas),
   equipamento_cadastrar(parametros, portas) {
@@ -104,4 +112,5 @@ export const PARAMETROS_LOCAIS = Object.freeze({
   evento_adicionar_equipamento: adicionarEquipamento,
   evento_selecionar: selecionarEvento,
   evento_encerrar: encerrarEvento,
+  evento_etapa_trocar: trocarEtapa,
 });

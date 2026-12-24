@@ -4,15 +4,20 @@ import { ListaCadastro, Mensagem, mover, passoDeFoco, Quadro, ROTULOS, Tela, use
 import { useConsulta, useMutacao, useOperacoes } from "./contexto.js";
 import { limpar } from "./desfechos.js";
 import { LISTAS, mesasDe, nomesDasSaidas, nomesDosCanais, rotuloDoAlvo } from "./mesa-alvos.js";
-import { faixaDe, linhasDaLeitura, resultadoDaMesa, valorLido } from "./mesa-desfechos.js";
+import { faixaDe, linhasDaLeitura, motivoLegivel, resultadoDaMesa, valorLido } from "./mesa-desfechos.js";
 import { useTema } from "./tema.js";
 
-const GRUPOS = [["nivel", "NÍVEL E MUTE"], ["processamentos", "PROCESSAMENTOS"], ["demais", "DEMAIS"]];
+const GRUPOS = [["nivel", "NÍVEL E MUTE"], ["processamentos", "PROCESSAMENTOS"], ["canal", "CANAL"],
+  ["envios", "ENVIOS AUX"], ["saidas", "SAÍDAS"], ["matriz", "MATRIZ"], ["shows", "SHOWS E SNAPSHOTS"],
+  ["reproducao", "PLAYER"], ["gravacao", "GRAVAÇÃO E SOUNDCHECK"], ["efeitos", "EFEITOS"], ["grupos-mute", "GRUPOS DE MUTE"],
+  ["mesa", "MESA INTEIRA"], ["demais", "DEMAIS"]];
 const NOMES = {
   ...ROTULOS, destino: "Destino", saidas: "Mixagens", mute: "Mute", nivel: "Nível", unidade: "Unidade",
-  variacao: "Variação (pontos)", valor: "Valor (pontos)",
+  variacao: "Variação (pontos)", valor: "Valor (pontos)", efeito: "Efeito", grupo: "Grupo", fonte: "Fonte", show: "Show", snapshot: "Snapshot", cue: "Cue",
+  graves: "Graves", medios: "Médios", agudos: "Agudos",
+  estado: "Estado", playlist: "Playlist", faixa: "Faixa",
 };
-const LEMBRADOS = ["mesa", "canal", "destino", "saida"];
+const LEMBRADOS = ["mesa", "canal", "destino", "saida", "efeito"];
 const CARREGANDO = "lendo o valor atual…";
 
 /** Operações que o catálogo declara para esta tela. */
@@ -161,7 +166,7 @@ function Operacao({ ativo, params, voltar }) {
   const tema = useTema();
   const { linhas, compacto, moldura, largura } = useLayout();
   const registro = operacao(params.id);
-  const { ajuda, consulta } = declaracao(registro);
+  const { ajuda, consulta, listados } = declaracao(registro);
   const campos = registro.parametros;
   const [valores, setValores] = useState(() => Object.fromEntries(campos
     .filter(({ nome }) => LEMBRADOS.includes(nome) && params.alvo?.[nome])
@@ -177,11 +182,16 @@ function Operacao({ ativo, params, voltar }) {
   const atalhos = useAtalhos(operacoesDaMesa(porta));
   const nomes = useNomes(valores.mesa, escolhendo === "canal");
 
-  const temAtual = Boolean(consulta && operacao(consulta.operacao) && valores.mesa && valores.canal);
-  const atual = useConsulta(temAtual ? consulta.operacao : undefined, { mesa: valores.mesa, canal: valores.canal });
+  // A consulta declarada diz o seu alvo; só é feita com o alvo inteiro escolhido.
+  const alvoDaConsulta = consulta && operacao(consulta.operacao)?.parametros.map(({ nome }) => nome);
+  const temAtual = Boolean(alvoDaConsulta?.every((nome) => valores[nome]));
+  const atual = useConsulta(temAtual ? consulta.operacao : undefined,
+    Object.fromEntries((alvoDaConsulta ?? []).map((nome) => [nome, valores[nome]])));
   const lido = atual.resposta?.estado === "consultado" ? atual.resposta : undefined;
-  const valoresAtuais = lido?.processamentos?.[consulta.secao];
-  const limites = lido?.limites?.[consulta.secao];
+  const secao = consulta && (consulta.secao ?? valores[consulta.secaoDe]);
+  const valoresAtuais = lido?.[consulta.em ?? "processamentos"]?.[secao];
+  const limites = lido?.limites?.[secao];
+  const semValor = lido?.indisponiveis?.[secao];
 
   // A única mesa cadastrada vem preenchida, e o foco passa ao próximo alvo.
   const unica = nomes.mesas?.length === 1 ? nomes.mesas[0].id : undefined;
@@ -195,8 +205,14 @@ function Operacao({ ativo, params, voltar }) {
     if (nome === "mesa") return nomes.mesas?.length ? nomes.mesas : undefined;
     return LISTAS[nome]?.opcoes;
   };
-  const escolhas = ({ tipo, valores: doCatalogo, obrigatorio }) => {
-    const lista = tipo === "enum" ? doCatalogo : tipo === "booleano" ? ["sim", "não"] : undefined;
+  // Campo listado nunca é digitado: as opções são as que a consulta trouxe da mesa.
+  const daMesa = (nome) => {
+    const limite = limites?.[nome];
+    return (limite?.opcoesPor ? limite.opcoes?.[valores[limite.opcoesPor]] : limite?.opcoes) ?? [];
+  };
+  const escolhas = ({ nome, tipo, valores: doCatalogo, obrigatorio }) => {
+    const lista = listados?.includes(nome) ? daMesa(nome)
+      : tipo === "enum" ? doCatalogo : tipo === "booleano" ? ["sim", "não"] : undefined;
     return lista && (obrigatorio ? lista : ["", ...lista]);
   };
   const enviarPosicao = campos.length;
@@ -246,7 +262,9 @@ function Operacao({ ativo, params, voltar }) {
       return setValores((antes) => {
         const indice = lista.indexOf(antes[nome] ?? "");
         const proximo = indice < 0 ? (giro > 0 ? 0 : lista.length - 1) : mover(indice, giro, lista.length);
-        return { ...antes, [nome]: lista[proximo] };
+        const dependentes = campos.filter((campo) => limites?.[campo.nome]?.opcoesPor === nome)
+          .map((campo) => [campo.nome, undefined]);
+        return { ...antes, ...Object.fromEntries(dependentes), [nome]: lista[proximo] };
       });
     }
     if (tecla.backspace || tecla.delete) {
@@ -286,8 +304,10 @@ function Operacao({ ativo, params, voltar }) {
     return `${valor ?? ""}${focado ? "_" : ""}`;
   }
 
-  const valorAtual = (nome) => (valoresAtuais?.[nome] === undefined ? undefined
-    : valorLido(valoresAtuais[nome], limites?.[nome]));
+  const valorAtual = (nome) => {
+    const valor = valoresAtuais?.[nome] ?? (consulta?.contexto?.includes(nome) ? lido?.[nome] : undefined);
+    return valor === undefined ? undefined : valorLido(valor, limites?.[nome]);
+  };
   const janela = Math.max(3, linhas - (moldura ? 16 : 13));
   const inicio = Math.max(0, Math.min(foco - Math.floor(janela / 2), campos.length - janela));
   const visiveis = campos.slice(inicio, inicio + janela);
@@ -327,6 +347,7 @@ function Operacao({ ativo, params, voltar }) {
     falhaNoAtual ? h(Mensagem, {
       tipo: "aviso", texto: `Valor atual indisponível. ${falhaNoAtual.texto.replace(" Nada foi escrito.", "")}`,
     }) : null,
+    semValor ? h(Mensagem, { tipo: "aviso", texto: `Valor atual indisponível: ${motivoLegivel(semValor)}` }) : null,
     lido?.canais?.length > 1
       ? h(Text, null, `Par estéreo: o ajuste vale para ${lido.canais.map(limpar).join(" e ")}.`) : null,
     inicio > 0 ? h(Text, null, `  … ${inicio} acima`) : null,

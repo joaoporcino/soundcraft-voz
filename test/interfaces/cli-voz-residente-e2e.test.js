@@ -1,0 +1,315 @@
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { setTimeout as esperar } from "node:timers/promises";
+import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
+import { executarCli } from "../../src/interfaces/cli-leitura.js";
+import { amplitudeDe, fala, wav } from "../fixtures/audio-sintetico.js";
+import { criarBancoJsonTeste, descartarTrocasPreparo } from "../fixtures/banco-local-json.js";
+import { ajuste, operacao, resposta } from "../fixtures/fala-pelo-laco.js";
+import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";
+import { TERMINAL } from "../fixtures/terminal.js";
+import { PESSOA, responder } from "../fixtures/voz-cadastro-cli.js";
+
+const NIVEL_BIA = "i.3.aux.9.value";
+const NIVEL_CAIO = "i.3.aux.8.value";
+const FRASES = { 1000: "Mesa de som, aumenta meu retorno", 2000: "o violão do caio está alto demais" };
+
+/** O residente exige confiança mínima: cada escolha falsa informa a sua. */
+const comConfianca = (resposta) => resposta && {
+  ...resposta, answers: Object.fromEntries(Object.entries(resposta.answers)
+    .map(([id, escolha]) => [id, { confidence: 1, ...escolha }])),
+};
+
+async function preparar(t, { endereco, papelBia = "musico", etapaRestrita = false, sobrescritas = {} } = {}) {
+  const pasta = await mkdtemp(join(tmpdir(), "soundcraft-residente-"));
+  t.after(() => rm(pasta, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  const arquivo = (nome) => join(pasta, nome);
+  const simulador = criarMesaUiSimulada({ sobrescritas: { [NIVEL_BIA]: 0.5, [NIVEL_CAIO]: 0.5, ...sobrescritas } });
+  const porta = await simulador.listen();
+  t.after(() => simulador.close());
+  const mesa = endereco ?? `127.0.0.1:${porta}`;
+  await writeFile(arquivo("piloto.json"), JSON.stringify({
+    mesa: { endereco: mesa, biblioteca: "fork-fixado" },
+    pessoas: [{ id: "bia", nome: "Bia Fictícia", aux_retorno: 10 }, { id: "caio", nome: "Caio Fictício", aux_retorno: 9 }],
+    fontes: [{ canal: 4, nomes: ["violão"] }],
+    travas: { passo: 5, passo_maximo: 5, teto: 70, comandos_por_minuto: 6, duracao_maxima_fala_ms: 8000 },
+    registro: { guardar_texto: false },
+  }));
+  await writeFile(arquivo("bia.wav"), wav(fala(1000)));
+  await writeFile(arquivo("caio.wav"), wav(fala(2000)));
+
+  const banco = criarBancoJsonTeste(arquivo("cadastro.json"));
+  banco.pessoas.cadastrarPapel({ id: "musico", codigo: "musico", nome: "musico" });
+  banco.pessoas.cadastrarPessoa({ id: "bia", nome: "Bia Fictícia" });
+  banco.pessoas.cadastrarPessoa({ id: "caio", nome: "Caio Fictício" });
+  const envio = (saida) => [{ mesa, canal: "canal-4", saida }];
+  semearPerfisIniciais({
+    banco, contexto: "ev", envios: [...envio("aux-10"), ...envio("aux-9")], canais: [{ mesa, canal: "canal-4" }],
+    retornosDosMusicos: [{ papel: "musico", alvos: [...envio("aux-10"), ...envio("aux-9")] }],
+  });
+  banco.eventos.criarEvento({ id: "ev", nome: "Culto", participantes: ["bia", "caio"].map((pessoa) => (
+    { id: `p-${pessoa}`, evento: "ev", pessoa, papeis: [pessoa === "bia" ? papelBia : "musico"] })) });
+  banco.eventos.registrarUltimoEvento("ev");
+  for (const [via, pessoa] of [[1, "bia"], [2, "caio"]]) {
+    banco.entradasComputador.definir({ pessoa, dispositivo: "Interface Fictícia", api: "ASIO", via,
+      revisao: banco.entradasComputador.consultar().revisao });
+  }
+  if (etapaRestrita) {
+    const { encarnacao, contador: revisao } = banco.etapas.executar("listar", { evento: "ev" }, () => true).revisao;
+    banco.etapas.executar("criar", { evento: "ev", id: "coral", nome: "Coral", acesso: "restrito", encarnacao, revisao }, () => true);
+    assert.equal(banco.etapas.executar("trocar", { id: "coral" }, () => true).estado, "etapa_trocada");
+  }
+  descartarTrocasPreparo(banco);
+
+  async function rodar({
+    audios, extras = [], autorizarJev = "true", frases = FRASES, ambiente = {}, roteiro = [operacao("ajustar_nivel"), ajuste(), operacao("fim")],
+  } = {}) {
+    const corpos = [];
+    const transcritos = [];
+    const saida = { stdout: "", stderr: "" };
+    const codigo = await executarCli(["voz", "residente", "simular", "--config", arquivo("piloto.json"),
+      "--audios", audios ?? `bia=${arquivo("bia.wav")},caio=${arquivo("caio.wav")}`, "--prazo-ms", "5000",
+      "--autorizar-local", "true", "--autorizar-jev", autorizarJev, ...extras, "--json"], {
+      cadastros: banco, terminal: TERMINAL,
+      stdout: { write: (parte) => { saida.stdout += parte; } },
+      stderr: { write: (parte) => { saida.stderr += parte; } },
+      ambiente: {
+        SOUNDCRAFT_PYTHON: "python-modelo", SOUNDCRAFT_PARAKEET_MODELO: "modelo-local",
+        TYPESAFE_API_KEY: "credencial-falsa", SOUNDCRAFT_VOZ_MAXIMO_ACOES: "3",
+        SOUNDCRAFT_VOZ_CONFIANCA_MINIMA: "0", SOUNDCRAFT_REGISTRO: arquivo("historico.jsonl"), ...ambiente,
+      },
+      async fetchJev(_url, { body }) {
+        corpos.push(JSON.parse(body));
+        const rodada = roteiro[corpos.length - 1];
+        if (rodada === undefined) throw new Error("chamada além do roteiro");
+        // Uma resposta pronta vem com `answers`; as demais rodadas são as do cadastro por voz.
+        return Response.json(rodada.answers ? comConfianca(rodada) : responder(corpos.at(-1), rodada));
+      },
+      vozResidente: {
+        intervaloMs: 1,
+        criarSessao: () => ({
+          iniciar: async () => ({ estado: "pronto" }),
+          encerrar: async () => {},
+          async motor({ audio }) {
+            const texto = frases[amplitudeDe(audio.subarray(44))];
+            transcritos.push(texto);
+            return texto ? { estado: "transcrito", texto } : { estado: "sem_fala" };
+          },
+        }),
+      },
+    });
+    // Um comando ainda em trânsito apareceria aqui antes da conferência.
+    await esperar(50);
+    const linhas = saida.stdout.trim().split("\n").filter(Boolean).map((linha) => JSON.parse(linha));
+    return { codigo, corpos, transcritos, saida, linhas };
+  }
+  return { rodar, simulador, arquivo, banco };
+}
+
+test("PALAVRA-SIMULACAO: o pedido com a palavra altera só o retorno da pessoa daquela via", async (t) => {
+  const c = await preparar(t);
+  const { codigo, corpos, transcritos, saida, linhas } = await c.rodar();
+  assert.equal(codigo, 0, saida.stdout + saida.stderr);
+  assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
+  assert.deepEqual(transcritos.sort(), Object.values(FRASES).sort());
+  assert.equal(corpos.length, 3);
+  for (const corpo of corpos) assert.equal(corpo.state.pedido, "aumenta meu retorno");
+  // Sem --cadastro a pergunta do tipo não existe: as chamadas são só as do laço de som.
+  assert.equal(corpos.some(({ questions }) => "tipo" in questions), false);
+
+  assert.deepEqual(linhas.map(({ tipo, estado, pessoa }) => [tipo, estado, pessoa]), [
+    ["escutando", undefined, undefined], ["pedido", "aplicado_simulado", "bia"], [undefined, "concluido", undefined],
+  ]);
+  assert.equal(linhas.at(-1).contadores.pedidos, 1);
+  assert.equal(linhas.at(-1).contadores.sem_palavra, 1);
+
+  const historico = await readFile(c.arquivo("historico.jsonl"), "utf8");
+  assert.equal(historico.trim().split("\n").length, 1);
+  assert.match(historico, /"bia"/);
+  for (const onde of [saida.stdout, saida.stderr, historico, JSON.stringify(corpos)]) {
+    assert.doesNotMatch(onde, /alto demais|do caio/);
+  }
+});
+
+test("PALAVRA-SIMULACAO: os filtros e os controles do laço também valem, e a etapa restrita só aceita o operador", async (t) => {
+  const pedidos = [
+    ["liga o solo do canal 4", [operacao("solo_canal_mesa"), resposta({ canal: "c1", solo: "k1" }), operacao("fim")], "solo^1"],
+    ["desliga o compressor do violão",
+      [operacao("compressor_canal_mesa"), resposta({ canal: "c1", bypass: "v1" }), operacao("fim")], "dyn.bypass^1"],
+  ];
+  for (const [frase, roteiro, quadro] of pedidos) {
+    const c = await preparar(t, { papelBia: "administrador", etapaRestrita: true });
+    const { linhas } = await c.rodar({ frases: { ...FRASES, 1000: `Mesa de som, ${frase}` }, roteiro });
+    assert.deepEqual([linhas[1].estado, c.simulador.comandos], ["aplicado_simulado", [`3:::SETD^i.3.${quadro}`]], frase);
+  }
+  const musico = await preparar(t, { etapaRestrita: true });
+  const { corpos, linhas } = await musico.rodar();
+  assert.deepEqual([linhas[1].estado, linhas[1].motivo], ["recusado", "etapa_restrita"]);
+  assert.deepEqual([corpos, musico.simulador.comandos], [[], []]);
+});
+
+test("PALAVRA-SIMULACAO: mesa fora do loopback, áudio inválido e falta de autorização não produzem efeito", async (t) => {
+  for (const [preparo, opcoes, esperado] of [
+    [{}, { autorizarJev: "false" }, { estado: "recusado", motivo: "provedor_nao_autorizado" }],
+    [{}, { audios: "ana=nada.wav" }, { estado: "recusado", motivo: "entrada_computador_nao_definida", pessoa: "ana" }],
+    [{}, { audios: "bia=nada.wav" }, { estado: "recusado", motivo: "audio_simulado_ilegivel" }],
+    [{}, { audios: "sem-igual" }, { estado: "recusado", motivo: "audios_invalidos" }],
+  ]) {
+    const c = await preparar(t, preparo);
+    const { codigo, corpos, transcritos, linhas } = await c.rodar(opcoes);
+    assert.equal(codigo, 1);
+    assert.deepEqual(linhas, [esperado]);
+    assert.deepEqual([corpos, transcritos, c.simulador.comandos], [[], [], []]);
+    assert.equal(existsSync(c.arquivo("historico.jsonl")), false);
+  }
+  const fisica = await preparar(t, { endereco: "192.168.0.10" });
+  const { corpos, transcritos, linhas } = await fisica.rodar();
+  assert.deepEqual(linhas, [{ estado: "recusado", motivo: "mesa_fora_da_simulacao" }]);
+  assert.deepEqual([corpos, transcritos, fisica.simulador.comandos], [[], [], []]);
+});
+
+const LIMITES_NOUL = { SOUNDCRAFT_VOZ_NOUL_SIM: "0.7", SOUNDCRAFT_VOZ_NOUL_NAO: "0.3" };
+const COM_CADASTRO = ["--cadastro", "true"];
+const frases = (bia, caio = FRASES[2000]) => ({ 1000: `Mesa de som, ${bia}`, 2000: caio });
+const porVoz = (extras) => ({ extras: COM_CADASTRO, ambiente: LIMITES_NOUL, ...extras });
+const documento = async (c) => JSON.parse(await readFile(c.arquivo("cadastro.json"), "utf8"));
+/** O que foi cadastrado, sem a marca de uso do evento, que o próprio comando renova. */
+const gravado = async (c) => {
+  const { pessoas, papeis, equipes, eventos, acl } = (await documento(c)).cadastros;
+  return { pessoas, papeis, equipes, eventos, acl };
+};
+/** Desfechos de pedido do histórico, sem os registros de troca de evento. */
+const desfechos = async (c) => (await readFile(c.arquivo("historico.jsonl"), "utf8")).trim().split("\n")
+  .map((linha) => JSON.parse(linha)).filter(({ tipo }) => tipo !== "troca_evento");
+
+test("PALAVRA-CADASTRO: o cadastro dito grava com o ator da via e um só desfecho no histórico", async (t) => {
+  const c = await preparar(t, { papelBia: "administrador" });
+  const { codigo, corpos, saida, linhas } = await c.rodar(porVoz({
+    frases: frases("cadastra a Maria Souza"), roteiro: ["cadastro", ...PESSOA, "fim"],
+  }));
+  assert.equal(codigo, 0, saida.stdout + saida.stderr);
+  assert.deepEqual([linhas[1].pessoa, linhas[1].estado], ["bia", "concluido"], saida.stdout);
+  assert.equal("desfechoGravado" in linhas[1], false);
+  assert.ok((await documento(c)).cadastros.pessoas.some(({ nome }) => nome === "Maria Souza"));
+  assert.deepEqual(corpos[0].state, { pedido: "cadastra a Maria Souza" });
+  assert.deepEqual(Object.keys(corpos[0].questions), ["tipo"]);
+  assert.doesNotMatch(JSON.stringify(corpos[0]), /Bia|Caio|127\.0\.0\.1/);
+  const registrados = await desfechos(c);
+  assert.deepEqual(registrados.map(({ tipo, pessoa_id, resultado, pedido_id }) => [tipo, pessoa_id, resultado, pedido_id]),
+    [["cadastro_voz", "bia", "concluido", linhas[1].pedido_id]]);
+  assert.doesNotMatch(await readFile(c.arquivo("historico.jsonl"), "utf8"), /cadastra a/);
+  assert.deepEqual(c.simulador.comandos, []);
+});
+
+test("PALAVRA-CADASTRO: sem concessão, com negação ou em etapa restrita, a pergunta do tipo não é feita e nada é gravado", async (t) => {
+  // Sem cadastro possível, o pedido segue o laço de som como sem a opção, com as mesmas chamadas.
+  for (const [preparo, frase, roteiro, estado, motivo] of [
+    [{}, "cadastra a Maria Souza", [operacao("duvida")], "duvida"],
+    [{ papelBia: "administrador" }, "não cadastra a Maria Souza", [operacao("duvida")], "duvida"],
+    [{ etapaRestrita: true }, "cadastra a Maria Souza", [], "recusado", "etapa_restrita"],
+  ]) {
+    const c = await preparar(t, preparo);
+    const antes = await gravado(c);
+    const { corpos, saida, linhas } = await c.rodar(porVoz({ frases: frases(frase), roteiro }));
+    assert.equal(linhas[1].estado, estado, saida.stdout);
+    if (motivo) assert.equal(linhas[1].motivo, motivo);
+    assert.equal(corpos.length, roteiro.length, saida.stdout);
+    assert.equal(corpos.some(({ questions }) => "tipo" in questions), false);
+    assert.deepEqual(await gravado(c), antes);
+    assert.deepEqual((await desfechos(c)).map(({ resultado }) => resultado), [estado]);
+    assert.deepEqual(c.simulador.comandos, []);
+  }
+});
+
+test("PALAVRA-CADASTRO: a recusa do laço escolhido não tenta o outro", async (t) => {
+  const c = await preparar(t, { papelBia: "administrador" });
+  const antes = await gravado(c);
+  const { corpos, linhas } = await c.rodar(porVoz({
+    frases: frases("cadastra a Maria Souza"), roteiro: ["som", operacao("duvida")],
+  }));
+  assert.deepEqual([linhas[1].estado, corpos.length], ["duvida", 2]);
+  assert.deepEqual([await gravado(c), c.simulador.comandos], [antes, []]);
+});
+
+test("PALAVRA-TIPO-DE-PEDIDO: com cadastro ligado o pedido de som continua chegando à mesa simulada", async (t) => {
+  const c = await preparar(t, { papelBia: "administrador" });
+  const { codigo, saida, linhas } = await c.rodar(porVoz({
+    roteiro: ["som", operacao("ajustar_nivel"), ajuste(), operacao("fim")],
+  }));
+  assert.equal(codigo, 0, saida.stdout + saida.stderr);
+  assert.equal(linhas[1].estado, "aplicado_simulado", saida.stdout);
+  assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
+  assert.equal((await desfechos(c)).length, 1);
+});
+
+test("PALAVRA-TIPO-DE-PEDIDO: dúvida, confiança baixa e resposta fora das opções não gravam nem enviam", async (t) => {
+  const tipo = (choice, confidence) => ({ model: "jev-fixture", answers: { tipo: { type: "choice", choice, confidence } } });
+  for (const [rodada, estado, motivo] of [
+    ["duvida", "duvida", "tipo_do_pedido_indefinido"],
+    [tipo("cadastro", 0.2), "duvida", "tipo_do_pedido_indefinido"],
+    ["qualquer", "falha_provedor", "tipo_do_pedido_sem_resposta"],
+  ]) {
+    const c = await preparar(t, { papelBia: "administrador" });
+    const antes = await gravado(c);
+    const { corpos, saida, linhas } = await c.rodar(porVoz({
+      frases: frases("cadastra a Maria Souza e aumenta meu retorno"), roteiro: [rodada],
+      ambiente: { ...LIMITES_NOUL, SOUNDCRAFT_VOZ_CONFIANCA_MINIMA: "0.5" },
+    }));
+    assert.deepEqual([linhas[1].estado, linhas[1].motivo, corpos.length], [estado, motivo, 1], saida.stdout);
+    assert.deepEqual(await gravado(c), antes);
+    assert.deepEqual((await desfechos(c)).map(({ resultado }) => resultado), [estado]);
+    assert.deepEqual(c.simulador.comandos, []);
+  }
+});
+
+test("PALAVRA-CADASTRO: evento ou pessoa mudados por voz invalidam o trecho que já estava na fila", async (t) => {
+  for (const [frase, roteiro, confere] of [
+    ["seleciona o Ensaio geral", ["cadastro", "evento_selecionar", { id: "Ensaio geral" }, "fim"],
+      (dados) => assert.equal(dados.cadastros.selecaoEvento.evento, "ensaio")],
+    ["inativa o Caio Fictício", ["cadastro", "pessoa_inativar", { id: "Caio Fictício" }, "fim"],
+      (dados) => assert.deepEqual(dados.cadastros.pessoasInativas, ["caio"])],
+  ]) {
+    const c = await preparar(t, { papelBia: "administrador" });
+    semearPerfisIniciais({ banco: c.banco, contexto: "ensaio", envios: [], canais: [] });
+    c.banco.eventos.criarEvento({ id: "ensaio", nome: "Ensaio geral", participantes: [
+      { id: "ensaio-bia", evento: "ensaio", pessoa: "bia", papeis: ["administrador"] },
+    ] });
+    descartarTrocasPreparo(c.banco);
+    const { codigo, saida, linhas, transcritos } = await c.rodar(porVoz({
+      frases: frases(frase, "Mesa de som, aumenta meu retorno"), roteiro,
+    }));
+    assert.equal(codigo, 0, saida.stdout + saida.stderr);
+    assert.deepEqual(linhas.map(({ tipo, estado, pessoa }) => [tipo, estado, pessoa]), [
+      ["escutando", undefined, undefined], ["pedido", "concluido", "bia"], [undefined, "concluido", undefined],
+    ], saida.stdout);
+    assert.deepEqual([linhas.at(-1).contadores.invalidado, linhas.at(-1).contadores.pedidos, transcritos.length], [1, 1, 1]);
+    confere(await documento(c));
+    assert.deepEqual((await desfechos(c)).map(({ tipo, pessoa_id, resultado }) => [tipo, pessoa_id, resultado]),
+      [["cadastro_voz", "bia", "concluido"]]);
+    assert.deepEqual(c.simulador.comandos, []);
+  }
+});
+
+test("PALAVRA-CADASTRO: sem os limites do cadastro a opção é recusada antes de capturar e do Jev", async (t) => {
+  const c = await preparar(t);
+  const { codigo, corpos, transcritos, linhas } = await c.rodar({ extras: COM_CADASTRO });
+  assert.deepEqual([codigo, linhas], [1, [{ estado: "recusado", motivo: "limites_de_voz_ausentes" }]]);
+  assert.deepEqual([corpos, transcritos, c.simulador.comandos], [[], [], []]);
+});
+
+test("PALAVRA-SIMULACAO: um pedido dos controles de mesa passa pelo laço do residente", async (t) => {
+  const c = await preparar(t, { papelBia: "administrador", sobrescritas: { "var.currentState": 0 } });
+  const { codigo, saida, linhas, corpos } = await c.rodar({
+    audios: `bia=${c.arquivo("bia.wav")}`, frases: { 1000: "Mesa de som, toca o player" },
+    roteiro: [operacao("player_mesa"), resposta({ estado: "k1" }), operacao("fim")],
+  });
+  assert.equal(codigo, 0, saida.stdout + saida.stderr);
+  assert.deepEqual(linhas.filter(({ tipo }) => tipo === "pedido").map(({ estado, pessoa }) => [estado, pessoa]),
+    [["aplicado_simulado", "bia"]]);
+  assert.deepEqual(c.simulador.comandos, ["3:::MEDIA_PLAY"]);
+  assert.equal(corpos.length, 3);
+});

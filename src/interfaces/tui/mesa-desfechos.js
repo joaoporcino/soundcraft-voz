@@ -25,9 +25,31 @@ const MOTIVOS = {
   valor_invalido: "valor inválido.",
   fora_da_faixa: "valor fora da faixa.",
   fora_do_passo: "valor fora do passo aceito.",
+  condicao_ausente: "informe o algoritmo que o efeito está usando.",
+  conexao_indisponivel: "não foi possível conectar à mesa.",
+  saida_nao_resolvida: "a saída não existe na mesa.",
+  efeito_nao_resolvido: "o efeito não existe na mesa.",
+  grupo_nao_resolvido: "o grupo de mute não existe na mesa.",
+  controle_desconhecido: "a aplicação não conhece este controle.",
+  consulta_desconhecida: "a aplicação não conhece esta consulta.",
+  aux_sem_par_estereo: "o AUX não está em par estéreo, e o pan do envio só existe em par.",
+  roteamento_desconhecido: "a mesa ainda não informou a que entrada cada canal está ligado.",
+  sem_entrada_fisica: "o canal não está ligado a uma entrada física com pré-amplificador.",
+  estado_divergente: "as duas leituras da mesa não coincidem; tente de novo.",
+  algoritmo_desconhecido: "o algoritmo do efeito não é conhecido.",
+  algoritmo_divergente: "o efeito está usando outro algoritmo.",
+  algoritmo_sem_bpm: "o BPM só existe quando o efeito é um delay.",
+  nome_invalido: "o nome aceita até 20 caracteres, sem ^ nem caractere de controle.",
+  canal_sem_digitech: "só as entradas 1 e 2 têm DigiTech.",
+  gravador_ocupado: "o gravador está ocupado; tente de novo.",
+  lista_desconhecida: "a mesa não informou a lista.",
+  nome_fora_da_lista: "o nome não está na lista que a mesa informou.",
+  aux_fora_do_modo_matriz: "a saída não está em modo matriz.",
+  fonte_invalida: "a fonte não pode alimentar esta matriz.",
+  fonte_em_modo_matriz: "o AUX de origem está em modo matriz.",
 };
 
-const motivoLegivel = (motivo) => (Object.hasOwn(MOTIVOS, motivo ?? "") ? MOTIVOS[motivo]
+export const motivoLegivel = (motivo) => (Object.hasOwn(MOTIVOS, motivo ?? "") ? MOTIVOS[motivo]
   : /^[a-z_]+$/.test(motivo ?? "") ? `${motivo}.` : "a aplicação recusou o pedido.");
 
 const RECUSADOS = new Set(["invalido", "negado", "escopo_negado", "indisponivel", "conflito", "cancelado",
@@ -43,10 +65,20 @@ const ERROS_DE_CAMPO = { obrigatorio: "Obrigatório.", invalido: "Valor inválid
 
 const comPar = (canais) => (canais?.length > 1 ? ` Vale para o par ${canais.map(limpar).join(" e ")}.` : "");
 
+const nomeDoAlvo = ({ mesa: _mesa, ...partes }) => Object.values(partes).map(limpar).join(" ");
+
+/** Quando a escrita alcança mais de um alvo, a tela diz quais. */
+const comAfetados = (afetados, verbo) => (afetados?.length > 1
+  ? ` ${verbo}: ${afetados.map(nomeDoAlvo).join(", ")}.` : "");
+
 /** `{tipo, texto, campos?}`; `tipo` é o da mensagem na tela: ok, info, aviso ou erro. */
 function simples(resposta) {
   const { estado, motivo, campo, erros } = resposta ?? {};
-  if (estado === "aplicado_simulado") return { tipo: "ok", texto: `Aplicado na mesa simulada.${comPar(resposta.canais)}` };
+  if (estado === "aplicado_simulado") {
+    const semVolta = resposta.sem_desfazer ? " Não há desfazer." : "";
+    return { tipo: "ok",
+      texto: `Aplicado na mesa simulada.${comPar(resposta.canais)}${comAfetados(resposta.afetados, "Mudaram")}${semVolta}` };
+  }
   if (estado === "sem_alteracao") return { tipo: "info", texto: "Sem alteração: a mesa já estava assim." };
   if (estado === "consultado") return { tipo: "ok", texto: "Consultado na mesa simulada." };
   if (estado === "sem_ajuste_para_desfazer") {
@@ -66,7 +98,7 @@ function simples(resposta) {
       ...(campo ? { campos: { [campo]: explicacao } } : {}),
     };
   }
-  return { tipo: "aviso", texto: `${CONFERIR}${comPar(resposta?.canais)}` };
+  return { tipo: "aviso", texto: `${CONFERIR}${comPar(resposta?.canais)}${comAfetados(resposta?.afetados, "Podem ter mudado")}` };
 }
 
 /** Com várias mixagens, cada uma tem o seu resultado, e uma recusa pode vir depois de outra já aplicada. */
@@ -94,13 +126,17 @@ export function valorLido(valor, limite) {
 
 /** Faixa aceita de um campo, como a mesa a informou. */
 export function faixaDe(limite) {
-  if (!limite || limite.tipo === "booleano") return undefined;
-  const aceitos = limite.valores ? `aceita ${limite.valores.join(", ")}`
+  if (!limite || ["booleano", "texto", "nome"].includes(limite.tipo)) return undefined;
+  const lista = limite.valores ?? limite.opcoes;
+  const aceitos = lista ? `aceita ${lista.join(", ")}`
     : `faixa ${limite.minimo} a ${limite.maximo}, passo ${limite.passo}`;
   return `${aceitos}${unidadeDe(limite)}`;
 }
 
-/** Linhas de uma leitura: os processamentos em seções; outra resposta, campo a campo. */
+/** Partes da resposta que vêm divididas em seções, cada uma com os seus limites. */
+const EM_SECOES = new Set(["processamentos", "controles"]);
+
+/** Linhas de uma leitura: processamentos e controles em seções; outra resposta, campo a campo. */
 export function linhasDaLeitura({ estado: _estado, limites = {}, ...resposta }) {
   const linhas = [];
   function percorrer(chave, valor, recuo, limite) {
@@ -113,8 +149,13 @@ export function linhasDaLeitura({ estado: _estado, limites = {}, ...resposta }) 
     linhas.push(`${recuo}${limpar(chave)}: ${texto}`);
   }
   for (const [chave, valor] of Object.entries(resposta)) {
-    if (chave !== "processamentos") percorrer(chave, chave === "vinculo" ? VINCULOS[valor] ?? valor : valor, "");
-    else for (const [secao, campos] of Object.entries(valor)) percorrer(secao, campos, "", limites[secao]);
+    if (EM_SECOES.has(chave)) {
+      for (const [secao, campos] of Object.entries(valor)) percorrer(secao, campos, "", limites[secao]);
+    } else if (chave === "indisponiveis") {
+      for (const [secao, motivo] of Object.entries(valor)) {
+        linhas.push(`${limpar(secao)}: indisponível, ${motivoLegivel(motivo)}`);
+      }
+    } else percorrer(chave, chave === "vinculo" ? VINCULOS[valor] ?? valor : valor, "");
   }
   return linhas;
 }

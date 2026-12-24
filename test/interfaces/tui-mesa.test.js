@@ -6,6 +6,7 @@ import path from 'node:path';
 import { setTimeout as esperar } from 'node:timers/promises';
 import { stripVTControlCharacters } from 'node:util';
 import { createElement as h } from 'react';
+import { DBToFaderValue } from 'soundcraft-ui-fork';
 import { render, cleanup } from 'ink-testing-library';
 import { Aplicativo } from '../../src/interfaces/tui/aplicativo.js';
 import { nomesDasSaidas, nomesDosCanais } from '../../src/interfaces/tui/mesa-alvos.js';
@@ -17,18 +18,19 @@ import { criarMesaUiSimulada } from '../fixtures/mesa-ui-simulada.js';
 
 const SETA_BAIXO = '\x1b[B';
 const DIREITA = '\x1b[C';
+const ESQUERDA = '\x1b[D';
 const SETA_CIMA = '\x1b[A';
 const ENTER = '\r';
 const ESC = '\x1b';
 
 /** Banco temporário, mesa simulada e a mesma composição de porta que o `soundcraft tui` usa. */
 async function preparar(t, {
-  atrasoMs, sobrescritas, prazoConfirmacaoMs = 2000, endereco, registrosAdicionais,
+  atrasoMs, sobrescritas, listas, prazoConfirmacaoMs = 2000, endereco, registrosAdicionais,
 } = {}) {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'soundcraft-tui-mesa-'));
   const arquivo = path.join(dir, 'instalacao.json');
   const banco = criarBancoJsonTeste(arquivo);
-  const simulador = criarMesaUiSimulada({ atrasoMs, sobrescritas });
+  const simulador = criarMesaUiSimulada({ atrasoMs, sobrescritas, listas });
   const porta = await simulador.listen();
   banco.pessoas.cadastrarPessoa({ id: 'ana', nome: 'Ana' });
   banco.equipamentos.cadastrarEquipamento({
@@ -216,8 +218,8 @@ test('uma operação nova do catálogo aparece com o formulário certo sem mudan
   };
   const c = await preparar(t, { registrosAdicionais: [ficticia] });
   const app = await abrir(c.porta);
-  await app.ir(/DEMAIS[\s\S]*canal panorama/, '7');
-  await app.ir(/Buscar: panorama_/, '/', 'panorama');
+  await app.ir(/NÍVEL E MUTE/, '7');
+  await app.ir(/Buscar: panorama_[\s\S]*DEMAIS[\s\S]*canal panorama/, '/', 'panorama');
   await app.ir(/CANAL PANORAMA[\s\S]*Operação fictícia de panorama\./, ENTER);
   await escolherCanal1(app);
   await app.ver(/Mixagens|saidas/);
@@ -257,4 +259,181 @@ test('resultado em linguagem simples separa recusa, parcial e desconhecido', () 
   for (const resposta of [{ estado: 'falha' }, { estado: 'novidade' }, undefined]) {
     assert.match(resultadoDaMesa(resposta).texto, /Resultado desconhecido.*nada foi reenviado/);
   }
+});
+
+/** Abre a operação pelo nome e escolhe a mesa e o canal 1. */
+async function noCanal1(c, nome, titulo) {
+  const app = await abrir(c.porta);
+  await operacao(app, nome, titulo);
+  await escolherCanal1(app);
+  return app;
+}
+const baixo = (vezes) => Array(vezes).fill(SETA_BAIXO);
+
+test('o pan do canal é lido, enviado pela tela e desfeito por uma tecla', async (t) => {
+  const c = await preparar(t, { sobrescritas: { 'i.0.pan': 0.5 } });
+  const app = await noCanal1(c, 'canal pan', /CANAL PAN/);
+  await app.ver(/posicao \*\s+_?\s+atual: 0 posição/);
+  await app.ir(/> \[Enviar\]/, '-20', SETA_BAIXO);
+  await app.ir(/OK: Aplicado na mesa simulada\./, ENTER);
+  assert.deepEqual(await c.escritas(), ['3:::SETD^i.0.pan^0.4']);
+  await app.ver(/atual: -20 posição/);
+  await app.ir(/atual: 0 posição/, 'd');
+  assert.deepEqual(await c.escritas(), ['3:::SETD^i.0.pan^0.4', '3:::SETD^i.0.pan^0.5']);
+});
+
+test('o ganho de entrada compartilhada escreve uma vez e a tela diz os canais que mudaram', async (t) => {
+  const c = await preparar(t, { sobrescritas: { 'i.0.src': 'hw.5', 'i.1.src': 'hw.5' } });
+  const app = await noCanal1(c, 'canal ganho', /CANAL GANHO/);
+  await app.ver(/O ganho é da entrada física[\s\S]*atual: 0 dB/);
+  await app.ir(/> \[Enviar\]/, '12', SETA_BAIXO);
+  await app.ir(/OK: Aplicado na mesa simulada\. Mudaram: canal-1, canal-2\./, ENTER);
+  assert.deepEqual(await c.escritas(), [`3:::SETD^hw.5.gain^${18 / 63}`]);
+});
+
+test('o aviso do phantom aparece antes do envio, também em tela baixa, sem confirmação extra', async (t) => {
+  const c = await preparar(t);
+  const app = await abrir(c.porta, { linhas: 24 });
+  await app.ir(/Início > Mesa/, '7');
+  await app.ir(/Buscar: canal phantom_/, '/', 'canal phantom');
+  await app.ir(/CANAL PHANTOM[\s\S]*Atenção: 48 V na entrada física/, ENTER);
+  await escolherCanal1(app);
+  await app.ver(/Atenção: 48 V[\s\S]*atual: não/);
+  await app.ir(/< sim >/, DIREITA);
+  await app.ir(/> \[Enviar\]/, SETA_BAIXO);
+  assert.deepEqual(await c.escritas(), []);
+  await app.ir(/OK: Aplicado na mesa simulada\./, ENTER);
+  assert.deepEqual(await c.escritas(), ['3:::SETD^hw.0.phantom^1']);
+});
+
+test('o envio para efeito é escolhido em lista e enviado pela tela', async (t) => {
+  const c = await preparar(t);
+  const app = await noCanal1(c, 'envio-fx nivel', /ENVIO-FX NIVEL/);
+  await app.ir(/ESCOLHER EFEITO[\s\S]*FX 1[\s\S]*FX 4/, ENTER);
+  await app.ir(/Efeito \*\s+FX 1/, ENTER);
+  await app.ver(/nivel-db \*[\s\S]*atual: /);
+  await app.ir(/> \[Enviar\]/, '-10', SETA_BAIXO);
+  await app.ir(/OK: Aplicado na mesa simulada\./, ENTER);
+  assert.deepEqual(await c.escritas(), [`3:::SETD^i.0.fx.0.value^${DBToFaderValue(-10)}`]);
+});
+
+test('parâmetro de efeito com algoritmo divergente é recusado e com o da mesa é aplicado', async (t) => {
+  const c = await preparar(t);
+  const app = await abrir(c.porta);
+  await operacao(app, 'efeito parametro', /EFEITO PARAMETRO/);
+  await escolherMesa(app);
+  await app.ir(/ESCOLHER EFEITO/, ENTER);
+  await app.ir(/Efeito \*\s+FX 1/, ENTER);
+  await app.ver(/algoritmo \*[\s\S]*atual: reverb[\s\S]*parametro1[\s\S]*atual: 0\.5 linear/);
+  // O segundo algoritmo da lista é delay, e o efeito usa reverb.
+  await app.ir(/< delay >/, DIREITA, DIREITA);
+  await app.ir(/> parametro1\s+0\.25_/, SETA_BAIXO, '0.25');
+  await app.ir(/> \[Enviar\]/, ...baixo(6));
+  await app.ir(/Recusado: algoritmo: o efeito está usando outro algoritmo\. Nada foi escrito\./, ENTER);
+  assert.deepEqual(await c.escritas(), []);
+  // O foco volta ao campo recusado.
+  await app.ir(/< reverb >/, ESQUERDA);
+  await app.ir(/> \[Enviar\]/, ...baixo(7));
+  await app.ir(/OK: Aplicado na mesa simulada\./, ENTER);
+  assert.deepEqual(await c.escritas(), ['3:::SETD^f.0.par1^0.25']);
+});
+
+test('o grupo de mute mostra o estado do grupo escolhido e envia só o seu bit', async (t) => {
+  const c = await preparar(t, { sobrescritas: { mgmask: 2 } });
+  const app = await abrir(c.porta);
+  await operacao(app, 'grupo-mute definir', /GRUPO-MUTE DEFINIR[\s\S]*todos silencia a mesa inteira/);
+  await escolherMesa(app);
+  await app.ir(/< 1 >/, DIREITA);
+  await app.ver(/Mute \*[\s\S]*atual: não/);
+  await app.ir(/< sim >/, SETA_BAIXO, DIREITA);
+  await app.ir(/> \[Enviar\]/, SETA_BAIXO);
+  await app.ir(/OK: Aplicado na mesa simulada\./, ENTER);
+  assert.deepEqual(await c.escritas(), ['3:::SETD^mgmask^3']);
+});
+
+test('controle sem valor na mesa diz o motivo em linguagem simples, no formulário e na consulta', async (t) => {
+  const c = await preparar(t, { sobrescritas: { 'i.0.src': 'ub.13' } });
+  const app = await noCanal1(c, 'canal ganho', /CANAL GANHO/);
+  await app.ver(/Valor atual indisponível: o canal não está ligado a uma entrada física/);
+  await app.ir(/NÍVEL E MUTE|Início > Mesa/, ESC);
+  await app.ir(/Buscar: canal controles_/, ESC, '/', 'canal controles');
+  await app.ir(/CANAL CONTROLES/, ENTER);
+  // Mesa e canal vêm lembrados da operação anterior.
+  await app.ir(/> \[Enviar\]/, SETA_BAIXO, SETA_BAIXO);
+  await app.ir(/pan_canal[\s\S]*ganho_canal: indisponível, o canal não está ligado[\s\S]*phantom_canal: indisponível/, ENTER);
+  assert.deepEqual(await c.escritas(), []);
+});
+
+
+test('automix e EQ gráfico aparecem na tela com o valor atual e chegam à mesa simulada', async (t) => {
+  const c = await preparar(t);
+  const app = await abrir(c.porta);
+  await operacao(app, 'saida eq-grafico', /SAIDA EQ-GRAFICO/);
+  await escolherMesa(app);
+  await app.ir(/ESCOLHER DESTINO/, ENTER);
+  await app.ir(/Destino \*\s+Principal · master/, ENTER);
+  await app.ver(/bypass\s+< manter >\s+atual: não/);
+  await app.ir(/> banda1-ganho-db\s+-3_/, SETA_BAIXO, '-3');
+  await app.ir(/> \[Enviar\]/, ...Array(31).fill(SETA_BAIXO));
+  await app.ir(/OK: Aplicado na mesa simulada\./, ENTER);
+  assert.deepEqual(await c.escritas(), ['3:::SETD^m.eq.peak.l.0^0.4', '3:::SETD^m.eq.peak.r.0^0.4']);
+});
+
+test('o nome, o dim e o modo matriz chegam à mesa simulada pela tela, com o aviso antes do envio', async (t) => {
+  const c = await preparar(t);
+  const app = await abrir(c.porta);
+  await operacao(app, 'matriz modo', /MATRIZ MODO[\s\S]*Atenção: trocar o modo[\s\S]*não há desfazer/);
+  await escolherMesa(app);
+  await app.ir(/ESCOLHER SAÍDA/, ENTER);
+  await app.ir(/> matriz \*\s+< manter >/, ENTER);
+  await app.ir(/> matriz \*\s+< sim >/, DIREITA);
+  await app.ir(/> \[Enviar\]/, SETA_BAIXO);
+  await app.ir(/OK: Aplicado na mesa simulada\. Não há desfazer\./, ENTER);
+  assert.deepEqual(await c.escritas(), ['3:::SETD^a.0.matrix^1']);
+});
+
+test('o snapshot é escolhido da lista da mesa, com o aviso antes do envio e sem desfazer depois', async (t) => {
+  const c = await preparar(t, { listas: { shows: { Culto: { snapshots: ['Abertura', 'Louvor'], cues: [] } } } });
+  const app = await abrir(c.porta);
+  await operacao(app, 'shows snapshot', /SHOWS SNAPSHOT[\s\S]*Atenção: carregar troca o estado da mesa inteira/);
+  await escolherMesa(app);
+  // A lista só existe depois da leitura da mesa, que também traz o valor atual.
+  await app.ver(/Show \*\s+< escolha >\s+atual:/);
+  await app.ir(/> Show \*\s+< Culto >/, DIREITA);
+  await app.ir(/> Snapshot \*\s+< Louvor >/, SETA_BAIXO, DIREITA, DIREITA);
+  await app.ir(/> \[Enviar\]/, SETA_BAIXO);
+  await app.ir(/OK: Aplicado na mesa simulada\. Não há desfazer\./, ENTER);
+  assert.deepEqual(await c.escritas(), ['3:::LOADSNAPSHOT^Culto^Louvor']);
+  await app.ir(/Não há ajuste desta sessão para desfazer\./, 'd');
+  assert.deepEqual(await c.escritas(), ['3:::LOADSNAPSHOT^Culto^Louvor']);
+});
+
+test('o player e o soundcheck são comandados pela tela, com o aviso do soundcheck antes do envio', async (t) => {
+  const c = await preparar(t, { sobrescritas: {
+    'var.currentState': 0, 'var.mtk.soundcheck': 0, 'settings.shuffle': 0, 'settings.playMode': 0,
+  }, listas: { playlists: {} } });
+  const app = await abrir(c.porta);
+  await operacao(app, 'player estado', /PLAYER ESTADO/);
+  await escolherMesa(app);
+  await app.ver(/Estado \*\s+< escolha >\s+atual: parado/);
+  await app.ir(/> Estado \*\s+< tocando >/, DIREITA);
+  await app.ir(/> \[Enviar\]/, SETA_BAIXO);
+  await app.ir(/OK: Aplicado na mesa simulada\. Não há desfazer\./, ENTER);
+  assert.deepEqual(await c.escritas(), ['3:::MEDIA_PLAY']);
+  // O primeiro Esc volta à lista com a busca anterior e o segundo a limpa.
+  await app.ir(/Buscar: player estado_/, ESC);
+  await app.ir(/Buscar: gravacao soundcheck_/, ESC, '/', 'gravacao soundcheck');
+  await app.ir(/GRAVACAO SOUNDCHECK[\s\S]*Atenção: o soundcheck troca a fonte dos canais/, ENTER);
+});
+
+test('o DigiTech é ligado pela tela no canal 1', async (t) => {
+  const c = await preparar(t);
+  const app = await abrir(c.porta);
+  await operacao(app, 'canal digitech', /CANAL DIGITECH/);
+  await escolherCanal1(app);
+  await app.ver(/ligado[^\n]*atual: não/);
+  await app.ir(/> ligado\s+< sim >/, DIREITA);
+  await app.ir(/> \[Enviar\]/, ...Array(6).fill(SETA_BAIXO));
+  await app.ir(/OK: Aplicado na mesa simulada\./, ENTER);
+  assert.deepEqual(await c.escritas(), ['3:::SETD^i.0.digitech.enabled^1']);
 });

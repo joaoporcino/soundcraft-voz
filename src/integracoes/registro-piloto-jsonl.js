@@ -53,13 +53,17 @@ export function criarRepositorioRegistroJsonl({ caminho, agora = Date.now }) {
     }
   }
 
-  async function ler() {
+  async function lerLinhas() {
     const texto = await readFile(arquivo, "utf8").catch((erro) => {
       if (erro.code !== "ENOENT") throw erro;
       return "";
     });
     const partes = texto.split("\n");
-    const final = partes.pop();
+    return { partes, final: partes.pop() };
+  }
+
+  async function ler() {
+    const { partes, final } = await lerLinhas();
     const registros = partes.map((linha) => lerRegistroOperacional(JSON.parse(linha)));
     return { registros, final };
   }
@@ -121,6 +125,14 @@ export function criarRepositorioRegistroJsonl({ caminho, agora = Date.now }) {
     });
   }
 
+  const corresponde = ({ evento, pedido, resultado, de, ate }) => (registro) => {
+    const inicio = instanteUtc(registro.iniciado_em);
+    return registroDoEvento(registro, evento)
+      && (pedido === undefined || registro.pedido_id === pedido)
+      && (resultado === undefined || registro.resultado === resultado)
+      && inicio >= de && inicio <= ate;
+  };
+
   return Object.freeze({
     iniciar,
     registrar: (dados) => gravar(dados),
@@ -131,18 +143,34 @@ export function criarRepositorioRegistroJsonl({ caminho, agora = Date.now }) {
       await iniciar();
       await comTrava(async () => { await (await open(arquivo, "a", 0o600)).close(); });
     },
-    async consultar({ evento, pedido, resultado, de, ate }) {
+    /**
+     * Leitura sem trava, expurgo ou criação de arquivo: a substituição é atômica, e uma linha ainda em escrita
+     * entra na contagem das ignoradas. A retenção vale sobre a resposta.
+     */
+    async consultarSemGravar(filtros) {
+      const { partes, final } = await lerLinhas();
+      const limite = agora() - RETENCAO_MS;
+      const registros = [];
+      let ignoradas = final ? 1 : 0;
+      for (const linha of partes) {
+        try {
+          registros.push(lerRegistroOperacional(JSON.parse(linha)));
+        } catch {
+          ignoradas += 1;
+        }
+      }
+      const aceita = corresponde(filtros);
+      return {
+        registros: registros.filter((registro) => instanteUtc(registro.iniciado_em) >= limite && aceita(registro)),
+        ignoradas,
+      };
+    },
+    async consultar(filtros) {
       await iniciar();
       return comTrava(async () => {
         const { registros, final } = await ler();
         if (final) throw new Error("escrita_anterior_incompleta");
-        return registros.filter((registro) => {
-          const inicio = instanteUtc(registro.iniciado_em);
-          return registroDoEvento(registro, evento)
-            && (pedido === undefined || registro.pedido_id === pedido)
-            && (resultado === undefined || registro.resultado === resultado)
-            && inicio >= de && inicio <= ate;
-        });
+        return registros.filter(corresponde(filtros));
       });
     },
   });

@@ -45,7 +45,7 @@ export function criarCatalogoOperacoesPiloto({
   observar, acompanharMesa, validarConfig, simularAjuste, simularSessao, controlarRetorno, erroUsoObservacao,
   registrarInstalacao, lerInstalacao, opcoesRetorno, simularTrocaEtapa,
   registrarMusico, escolherRetorno, consultarEscolha,
-  transcreverAudio, interpretarRetorno, consultarRegistro, testarVoz, comissionarEnvio, comissionarVoz,
+  transcreverAudio, interpretarRetorno, testarVoz, comissionarEnvio, comissionarVoz,
 }) {
   const inteiroCanonico = /^(?:0|[1-9]\d*)(?![\s\S])/.source;
   const nivel = { minimo: 0, maximo: 100, formato: inteiroCanonico };
@@ -122,6 +122,7 @@ export function criarCatalogoOperacoesPiloto({
       "Captura uma frase da entrada de áudio e testa o ajuste em mesa simulada.", [
         ...capturaVozDoVinculo, nivelSimulado, prazoVoz, ...consentimentosVoz,
         parametro("cadastro", "booleano", "true para a frase pedir um cadastro em vez de um ajuste. O cadastro é gravado de verdade; só a mesa é simulada.", opcional),
+        parametro("laco", "booleano", "true para o pedido de som passar pelo laço com o catálogo comum da CLI e do terminal, somente em mesa simulada em loopback.", opcional),
       ], testarVoz),
     {
       ...operacaoPiloto("comissionar_envio_piloto", ["retorno", "comissionar-envio"],
@@ -134,7 +135,7 @@ export function criarCatalogoOperacoesPiloto({
     {
       ...operacaoPiloto("comissionar_voz_piloto", ["retorno", "comissionar-voz"],
         "Testa uma frase com o Jev, ajusta um envio de 0 para 1 e restaura a 0.", [
-          ...capturaVoz, ...alvoComissionamento, prazoVoz, ...consentimentosVoz,
+          ...capturaVozDoVinculo, ...alvoComissionamento, prazoVoz, ...consentimentosVoz,
         ], comissionarVoz),
       autorizar: doTerminal,
     },
@@ -221,14 +222,6 @@ export function criarCatalogoOperacoesPiloto({
           ...prazo, obrigatorio: false, valorPadrao: 3000,
         }),
       ], interpretarRetorno),
-    operacaoPiloto("historico_consultar_piloto", ["registro", "consultar"],
-      "Consulta o histórico local autorizado do piloto.", [
-        parametro("evento", "texto", "Evento a consultar. Padrão: último evento registrado.", { obrigatorio: false }),
-        parametro("pedido", "texto", "Identificador do pedido.", { obrigatorio: false }),
-        parametro("resultado", "texto", "Estado final do pedido.", { obrigatorio: false }),
-        parametro("de", "texto", "Início inclusivo em ISO 8601 UTC.", { obrigatorio: false }),
-        parametro("ate", "texto", "Fim inclusivo em ISO 8601 UTC.", { obrigatorio: false }),
-      ], consultarRegistro),
     operacaoPiloto("transcrever_audio_local", ["audio", "transcrever"],
       "Transcreve um trecho WAV com Whisper local.", [
         parametro("arquivo", "texto", "Caminho do trecho WAV local."),

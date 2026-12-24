@@ -19,13 +19,14 @@ Código: [listar-candidatos-cadastro.js](../../../../../src/aplicacao/casos-de-u
 
 ## Entrada
 
-Portas `pessoas`, `equipamentos`, `eventos`, `mesa()` e `eventoAtual()`. `listar(tipo)` aceita `modelo.pessoa`, `modelo.equipamento`, `modelo.evento` e `modelo.papel`.
+Portas `pessoas`, `equipamentos`, `eventos`, `mesa()` e `eventoAtual()` e `etapas(evento)`. `listar(tipo)` aceita `modelo.pessoa`, `modelo.equipamento`, `modelo.evento`, `modelo.papel` e `modelo.etapa_evento`.
 
 ## Fluxo
 
 1. Pessoas, eventos e papéis usam o nome.
 2. Equipamento junta nome, `cor`, `conexao` ("sem fio" ou "com fio"), `modelo`, `fabricante` e o nome de quem o tem como opção ou o usa no evento atual. A mesa não é candidata.
-3. Outro tipo devolve lista vazia.
+3. Etapa usa o nome e só lista as do evento atual, inclusive a passagem de som; sem evento atual a lista é vazia.
+4. Outro tipo devolve lista vazia.
 
 ## Autorização
 
