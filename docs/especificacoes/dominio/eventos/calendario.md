@@ -21,7 +21,7 @@ Decisões do usuário de 23/12/2026 (PU-32, PU-40, PU-41, PU-43, PU-44 e PU-45, 
 - o pedido explícito (voz, CLI ou TUI) troca o evento atual durante a ocorrência, com origem `manual`. A seleção vale até o fim da ocorrência em curso ou até um pedido de encerrar, o que vier primeiro. No fim da ocorrência, volta o evento padrão, ou a próxima ocorrência se houver. O registro mostra a troca (PU-45);
 - sem evento definido vale o [evento padrão](../acesso/gestao-acesso.md#evento-padrão-sem-evento-definido).
 
-Os trechos marcados com uma PU aberta (PU-33, PU-35, PU-37 e PU-42) dependem de decisão do usuário. A parte marcada é proposta, com as opções indicadas, e não está liberada para implementação. Os trechos marcados com uma PU resolvida trazem a regra decidida.
+Os trechos marcados com uma PU aberta (PU-35, PU-37 e PU-42) dependem de decisão do usuário. A parte marcada é proposta, com as opções indicadas, e não está liberada para implementação. Os trechos marcados com uma PU resolvida trazem a regra decidida.
 
 ## Contrato estruturado
 

@@ -5,8 +5,11 @@
 import { avaliarConcessao } from "../../../dominio/acesso/avaliar-concessao.js";
 import { ID_PAPEL_ADMINISTRADOR } from "../../../dominio/acesso/perfis.js";
 
-/** Contexto reservado das concessões em memória; nunca é o ID de um evento persistido. */
-const CONTEXTO_EVENTO_PADRAO = "evento-padrao";
+/**
+ * Contexto reservado das concessões em memória e do histórico do cadastro por voz sem evento; nunca é o ID de
+ * um evento persistido.
+ */
+export const CONTEXTO_EVENTO_PADRAO = "evento-padrao";
 
 /**
  * `eventoAtual()` devolve o ID do evento atual, `undefined` somente no evento padrão lido com sucesso, e

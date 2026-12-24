@@ -68,6 +68,8 @@ function criarVinculosJson(ler, alterar) {
   }
 
   return {
+    /** ID da única mesa do documento, preenchida localmente pela voz. */
+    mesa: () => ler((_banco, documento) => documento.mesa.id),
     consultar: (mesa) => ler((banco, documento) => {
       if (!mesaDosVinculos(banco, documento, mesa)) return recusado("mesa_nao_encontrada_ou_inativa");
       const rotas = rotasConfirmadas(banco, mesa);
