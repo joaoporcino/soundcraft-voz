@@ -186,8 +186,7 @@
         "HARNESS-FILA",
         "HARNESS-AVALIACAO",
         "RETORNO-TEXTO-ACL",
-        "JEV-CHOICE-ACOES",
-        "JEV-RETORNO-EXPERIMENTAL"
+        "JEV-CHOICE-ACOES"
       ]
     },
     {
@@ -5621,29 +5620,23 @@
       "id": "JEV-RETORNO-EXPERIMENTAL",
       "titulo": "Ensaio de texto com Jev e retorno simulado",
       "area": "harness",
-      "nivel": "ci",
-      "andamento": "proximo",
+      "nivel": "contrato",
+      "andamento": "descartado",
       "depende_de": [
         "JEV-TRANSPORTE",
         "APP-COMPOSICAO",
         "INTERFACE-CLI"
       ],
       "spec": [
-        "docs/especificacoes/aplicacao/jev-retorno-experimental.md"
+        "docs/especificacoes/aplicacao/retorno-texto-acl.md"
       ],
-      "codigo": [
-        "src/aplicacao/jev-retorno-experimental.js"
-      ],
-      "testes": [
-        "test/interfaces/cli-jev-retorno-e2e.test.js",
-        "test/interfaces/cli-catalogo.test.js"
-      ],
+      "codigo": [],
+      "testes": [],
       "evidencias": [
         {
           "tipo": "teste_local",
           "data": "2026-12-07",
-          "descricao": "A entrada da CLI usou o adapter Jev com fetch simulado. O peer local recebeu uma escrita de 55 para cada pedido autorizado com nível inicial 50. Sem nova leitura, a escrita retornou resultado desconhecido. Comentário, frase incompatível, Choice inválida, falha do Jev e travas de nível deixaram o peer sem escritas.",
-          "ref": "test/interfaces/cli-jev-retorno-e2e.test.js"
+          "descricao": "A entrada da CLI usou o adapter Jev com fetch simulado. O peer local recebeu uma escrita de 55 para cada pedido autorizado com nível inicial 50. Sem nova leitura, a escrita retornou resultado desconhecido. Comentário, frase incompatível, Choice inválida, falha do Jev e travas de nível deixaram o peer sem escritas."
         },
         {
           "tipo": "ci",
@@ -5651,13 +5644,17 @@
           "descricao": "Os testes do executável Jev experimental cobrem ajuda pelo catálogo, validação de argumentos, recusa de intenção incompatível, falha antes de conectar e as travas de teto, passo e nova leitura antes de escrita, e passaram na matriz Node e Python em Windows e Ubuntu.",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1",
           "revisao": "b65ca00b6bd5aee84c0f2d0178fa8534e259735a"
+        },
+        {
+          "tipo": "documental",
+          "data": "2026-12-23",
+          "descricao": "Decisão do usuário: remover o comando testar-jev-retorno, que ajustava a mesa simulada sem preflight, validação semântica nem ACL. O retorno por texto (RETORNO-TEXTO-ACL) faz o mesmo ajuste com as três validações."
         }
       ],
       "limitacoes": [
-        "A verificação local reconhece somente a frase de ajuste para 55 documentada no experimento."
+        "Descartada em 2026-12-23: código, testes e especificação foram removidos; as evidências anteriores valem só para o código daquelas revisões"
       ],
-      "criterio_promocao": "Definir o protocolo do ensaio com transcrição local e uma fonte; antes de ampliar as frases, verificar falsos positivos e cobertura de intenções em uma avaliação repetível.",
-      "proximo_passo": "Definir o protocolo do ensaio com transcrição local e uma fonte."
+      "proximo_passo": "Nenhum"
     },
     {
       "id": "RETORNO-TEXTO-ACL",
