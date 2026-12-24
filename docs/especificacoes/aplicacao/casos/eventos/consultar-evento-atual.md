@@ -35,7 +35,7 @@ O caso não decide acesso. A consulta chega pelo despacho do catálogo, que trat
 
 ## Resultado e falhas
 
-`consultarEventoAtual` devolve `recuperado` com `origem` (e `evento`, fora do padrão), `selecao_necessaria` com `referencia_invalida` ou `falha_leitura`, sem o erro do adapter. `idEventoAtual` devolve `undefined` no padrão e **lança** em falha de leitura, para que quem chama negue.
+`consultarEventoAtual` devolve `recuperado` com `origem` (e `evento`, fora do padrão), `selecao_necessaria` com motivo `referencia_invalida`, ou o estado `falha_leitura`, sem o erro do adapter. `idEventoAtual` devolve `undefined` no padrão e **lança** em falha de leitura, para que quem chama negue.
 
 ## Casos de uso usados
 
