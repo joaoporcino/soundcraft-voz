@@ -135,7 +135,7 @@ export function criarCatalogoOperacoesPiloto({
     {
       ...operacaoPiloto("comissionar_voz_piloto", ["retorno", "comissionar-voz"],
         "Testa uma frase com o Jev, ajusta um envio de 0 para 1 e restaura a 0.", [
-          ...capturaVoz, ...alvoComissionamento, prazoVoz, ...consentimentosVoz,
+          ...capturaVozDoVinculo, ...alvoComissionamento, prazoVoz, ...consentimentosVoz,
         ], comissionarVoz),
       autorizar: doTerminal,
     },

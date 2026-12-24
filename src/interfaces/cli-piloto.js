@@ -205,7 +205,11 @@ export async function executarCliComissionamentoVoz(args, contexto) {
   const resultado = await comissionarVozPiloto({
     ...parametrosVoz(args, ambiente, sinalAbortar),
     alvo: { mesa, revisao, canal, aux, firmware, autorizarTeste, prazoMs },
-  }, { ...dependenciasVoz(contexto), cadastros, terminal });
+  }, {
+    ...dependenciasVoz(contexto), cadastros, terminal,
+    // Só é lido quando --dispositivo e --api são omitidos.
+    entradaVinculada: { vinculos: cadastros?.entradasComputador, descoberta: contexto.entradasComputador },
+  });
   publicar(resultado);
   return resultado.estado === "comprovado" ? 0 : 1;
 }

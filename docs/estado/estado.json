@@ -9760,7 +9760,8 @@
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/interfaces/cli/especificacao.md",
-        "docs/especificacoes/aplicacao/casos/voz/testar-voz-piloto.md"
+        "docs/especificacoes/aplicacao/casos/voz/testar-voz-piloto.md",
+        "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md"
       ],
       "codigo": [
         "src/aplicacao/composicao-teste-voz-piloto.js",
@@ -9894,7 +9895,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
-              "cenario": "ENTRADA-COMPUTADOR-VOZ: a ajuda mostra dispositivo e API opcionais só no teste de voz"
+              "cenario": "ENTRADA-COMPUTADOR-VOZ: a ajuda mostra dispositivo e API opcionais no teste e no comissionamento"
             },
             {
               "arquivo": "test/interfaces/cli-voz-cadastro-e2e.test.js",
@@ -9945,6 +9946,12 @@
           "data": "2026-12-23",
           "descricao": "Sem --dispositivo e --api, testar-voz usou a entrada salva da pessoa com descoberta, captura, motor e Jev simulados; com os dois, a captura pedida ficou igual à anterior; Windows",
           "ref": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+          "descricao": "retorno comissionar-voz com o vínculo salvo, vínculo ausente, dispositivo ambíguo e opções explícitas, com descoberta, captura, motor, Jev e mesa simulados; nenhum dispositivo ou mesa física; Windows"
         }
       ],
       "limitacoes": [
@@ -12543,7 +12550,8 @@
         "docs/especificacoes/aplicacao/casos/voz/selecionar-candidatos-cadastro.md",
         "docs/especificacoes/aplicacao/casos/voz/executar-acao-cadastro.md",
         "docs/especificacoes/interfaces/cli/especificacao.md",
-        "docs/especificacoes/aplicacao/casos/voz/listar-candidatos-cadastro.md"
+        "docs/especificacoes/aplicacao/casos/voz/listar-candidatos-cadastro.md",
+        "docs/especificacoes/aplicacao/casos/voz/rotear-pedido-por-tipo.md"
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: o Jev deve fazer o que a CLI e o terminal fazem.",
       "pendencias_usuario": [
@@ -14108,6 +14116,28 @@
               "cenario": "ENTRADA-COMPUTADOR-VOZ: no cadastro por voz o ator é a pessoa do vínculo, não o operador do terminal"
             }
           ]
+        },
+        {
+          "id": "ENTRADA-COMPUTADOR-COMISSIONAMENTO",
+          "secao": "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md#critérios-de-aceite",
+          "codigo": [
+            "src/interfaces/cli-piloto.js",
+            "src/aplicacao/catalogo-operacoes-piloto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-COMISSIONAMENTO: sem dispositivo e API usa o vínculo e comprova o ajuste"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-COMISSIONAMENTO: vínculo ausente ou dispositivo ambíguo não captura nem conecta"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-COMISSIONAMENTO: com dispositivo e API o vínculo não é lido"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -14122,6 +14152,12 @@
           "data": "2026-12-23",
           "descricao": "testar-voz sem --dispositivo e --api capturou na entrada do vínculo com descoberta, capturador, motor e Jev simulados; recusas sem captura nem Jev; troca detectada na captura sem transcrição; cadastro por voz atribuído à pessoa do vínculo; nenhum dispositivo real listado ou aberto; Windows",
           "ref": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+          "descricao": "retorno comissionar-voz com o vínculo salvo, vínculo ausente, dispositivo ambíguo e opções explícitas, com descoberta, captura, motor, Jev e mesa simulados; nenhum dispositivo ou mesa física; Windows"
         }
       ],
       "limitacoes": [
@@ -14130,9 +14166,9 @@
         "Pessoa inativada conserva o vínculo e o par ocupado até a remoção",
         "Persistência só no documento JSON; o SQLite não tem o campo",
         "A composição da descoberta ficou em src/aplicacao/composicao-terminal.js, que não pode importar src/composicao/; a entrega também altera banco-local-json.js, cadastros-locais.js, cli-leitura.js e voz/index.js, registrados em outras entregas",
-        "O uso pela voz alcança só retorno testar-voz; retorno comissionar-voz continua exigindo --dispositivo e --api e a via do arquivo do piloto",
+        "O vínculo alcança retorno testar-voz, retorno comissionar-voz e o residente simulado; o comissionamento pelo vínculo só foi exercitado com captura e mesa simuladas",
         "Sem dispositivo real: a correspondência entre o índice da descoberta e o da captura, com ASIO habilitado nos dois processos, só foi exercitada com simulação",
-        "retorno testar-voz ainda exige no arquivo do piloto a pessoa e o AUX; outra pessoa do arquivo com o mesmo canal da mesa do vínculo não é tratada como divergência"
+        "retorno testar-voz e comissionar-voz ainda exigem no arquivo do piloto a pessoa e o AUX; outra pessoa do arquivo com o mesmo canal da mesa do vínculo não é tratada como divergência"
       ],
       "criterio_promocao": "CI verde em Windows e Linux; para uso, com autorização, listar os dispositivos reais e conferir nome, API, vias e o índice usado na captura",
       "pendencias_usuario": [
