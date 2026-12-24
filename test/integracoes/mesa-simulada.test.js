@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { criarMesaSimulada } from '../../src/integracoes/mesa-simulada.js';
-import { executarMuteEnvio } from '../../src/aplicacao/executar-mute-envio.js';
+import { executarMuteEnvio } from '../../src/aplicacao/operacoes/executar-mute-envio.js';
 import { avaliarConcessao } from '../../src/dominio/acesso/avaliar-concessao.js';
 
 const alvo = { mesa: 'mesa', canal: 'canal', saida: 'aux' };

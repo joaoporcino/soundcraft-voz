@@ -40,7 +40,7 @@ Cada variante de criar, consultar, listar, alterar ou remover é uma operação 
 
 ## Recorte experimental local: pessoa e equipe
 
-O protótipo em memória `pessoas-equipes-memoria.js` foi removido por ser usado só por testes; este recorte ficou sem implementação na `main` e permanece como contrato pendente. O cadastro real de pessoas e equipes está em `src/aplicacao/catalogo-gestao-cadastros.js` e `src/integracoes/cadastros-json.js`, sobre o domínio `src/dominio/pessoas/`. O recorte não altera o estado das variantes PES-01 a PES-05, que continuam `proposto_incompleto`.
+O protótipo em memória `pessoas-equipes-memoria.js` foi removido por ser usado só por testes; este recorte ficou sem implementação na `main` e permanece como contrato pendente. O cadastro real de pessoas e equipes está em `src/aplicacao/operacoes/catalogo-gestao-cadastros.js` e `src/integracoes/cadastros-json.js`, sobre o domínio `src/dominio/pessoas/`. O recorte não altera o estado das variantes PES-01 a PES-05, que continuam `proposto_incompleto`.
 
 **Representação técnica:** IDs são strings não vazias opacas, preservadas e comparadas exatamente, sensíveis a maiúsculas/minúsculas. IDs de pessoa e equipe devem ser únicos nos respectivos mapas do repositório. `codigo` da equipe não recebe restrição de unicidade, pois isso permanece pendente. Os IDs de papéis e equipamentos conhecidos são sementes explícitas de referência ao construir o repositório; uma referência fora dessas listas gera `ReferenceError` neste experimento. Isso não afirma a inexistência em outro armazenamento.
 
@@ -119,7 +119,7 @@ A CLI expõe, no catálogo comum, os grupos `papel`, `pessoa`, `equipe`, `equipa
 - **Excluir (PU-14):** papel, equipe e evento. A exclusão esvazia os vínculos e não apaga outras entidades. Papel: sai das opções, dos integrantes de equipe e dos participantes de evento. Equipe e evento removem apenas o que possuem.
 - Recusas do domínio (duplicidade, referência inexistente, valor inválido, pessoa ou equipamento inativo) concluem com 1 sem alterar dados; consulta ou exclusão ausente devolve `nao_encontrado`.
 
-**Sem ACL na gestão pela CLI.** A CLI local é o canal administrativo (administração por CMD, PU-16): basta a identidade do [terminal local](../dominio/acesso/gestao-acesso.md#terminal-local-é-administrador), e as operações de gestão não passam pela ACL de perfis. O primeiro administrador nasce no script de instalação (ver [gestão de acesso](../dominio/acesso/gestao-acesso.md)). As operações de mesa seguem sempre pela ACL persistida. Não há autenticação administrativa. Código: [catálogo de gestão](../../../src/aplicacao/catalogo-gestao-cadastros.js).
+**Sem ACL na gestão pela CLI.** A CLI local é o canal administrativo (administração por CMD, PU-16): basta a identidade do [terminal local](../dominio/acesso/gestao-acesso.md#terminal-local-é-administrador), e as operações de gestão não passam pela ACL de perfis. O primeiro administrador nasce no script de instalação (ver [gestão de acesso](../dominio/acesso/gestao-acesso.md)). As operações de mesa seguem sempre pela ACL persistida. Não há autenticação administrativa. Código: [catálogo de gestão](../../../src/aplicacao/operacoes/catalogo-gestao-cadastros.js).
 
 ## Inventário de variantes e contratos pendentes
 

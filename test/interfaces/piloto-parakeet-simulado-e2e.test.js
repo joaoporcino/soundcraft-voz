@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { criarPilotoVozParakeetSimulado } from "../../src/aplicacao/composicao-retorno-simulado.js";
+import { criarPilotoVozParakeetSimulado } from "../../src/composicao/retorno-simulado.js";
 import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";
 import { criarRepositorioRegistroJsonl } from "../../src/integracoes/registro-piloto-jsonl.js";
 

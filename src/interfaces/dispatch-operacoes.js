@@ -1,4 +1,4 @@
-import { errosDeParametros } from "../aplicacao/validacao-parametros.js";
+import { errosDeParametros } from "../aplicacao/operacoes/validacao-parametros.js";
 import { ehTerminalLocal } from "../aplicacao/casos-de-uso/acesso/index.js";
 
 function objeto(valor, nome) {

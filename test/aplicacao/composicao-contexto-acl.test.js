@@ -4,9 +4,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { criarBancoLocalSQLite } from '../../src/integracoes/banco-local-sqlite.js';
-import { criarComposicaoContextoAcl } from '../../src/aplicacao/composicao-contexto-acl.js';
-import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/composicao-operacoes-mesa.js';
-import { semearPerfisIniciais } from '../../src/aplicacao/perfis-iniciais.js';
+import { criarComposicaoContextoAcl } from '../../src/aplicacao/operacoes/contexto-acl.js';
+import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/operacoes/acesso-operacoes-mesa.js';
+import { semearPerfisIniciais } from '../../src/aplicacao/operacoes/perfis-iniciais.js';
 
 const MESA = 'mesa-x';
 const destinos = [

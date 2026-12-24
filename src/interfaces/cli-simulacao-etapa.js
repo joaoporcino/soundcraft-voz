@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { ehTerminalLocal } from "../aplicacao/casos-de-uso/acesso/index.js";
-import { simularTrocaEtapa } from "../aplicacao/simular-troca-etapa.js";
+import { simularTrocaEtapa } from "../aplicacao/casos-de-uso/eventos/index.js";
 
 export async function executarCliSimulacaoEtapa({ evento, id, anterior, arquivo }, { cadastros, terminal, publicar }) {
   const recusar = (motivo) => {

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { criarFabricaAcessoPersistido } from '../../src/aplicacao/acesso-local-persistido.js';
-import { executarMuteEnvio } from '../../src/aplicacao/executar-mute-envio.js';
+import { criarFabricaAcessoPersistido } from '../../src/aplicacao/operacoes/acesso-local-persistido.js';
+import { executarMuteEnvio } from '../../src/aplicacao/operacoes/executar-mute-envio.js';
 import { criarBancoLocalSQLite } from '../../src/integracoes/banco-local-sqlite.js';
 import { criarMesaSimulada } from '../../src/integracoes/mesa-simulada.js';
 

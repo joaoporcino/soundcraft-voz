@@ -1,4 +1,4 @@
-import { consultarLeituraSoundcraft } from "../aplicacao/composicao-consulta-leitura.js";
+import { consultarLeituraSoundcraft } from "../composicao/consulta-leitura.js";
 
 let executado = false;
 

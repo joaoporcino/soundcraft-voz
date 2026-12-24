@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { executarMuteEnvio } from '../../src/aplicacao/executar-mute-envio.js';
+import { executarMuteEnvio } from '../../src/aplicacao/operacoes/executar-mute-envio.js';
 
 const alvo = Object.freeze({ mesa: 'm1', canal: 'c1', saida: 'a1' });
 

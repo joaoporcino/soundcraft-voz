@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { criarCatalogoGestaoCadastros } from "../../src/aplicacao/catalogo-gestao-cadastros.js";
+import { criarCatalogoGestaoCadastros } from "../../src/aplicacao/operacoes/catalogo-gestao-cadastros.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { abrirBancoJsonTeste, criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 import { TERMINAL } from "../fixtures/terminal.js";

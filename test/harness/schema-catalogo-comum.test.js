@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { criarCatalogoOperacoesMesa } from "../../src/aplicacao/catalogo-operacoes-mesa.js";
-import { criarCatalogoOperacoesPiloto } from "../../src/aplicacao/catalogo-operacoes-piloto.js";
+import { criarCatalogoOperacoesMesa } from "../../src/aplicacao/operacoes/catalogo-operacoes-mesa.js";
+import { criarCatalogoOperacoesPiloto } from "../../src/aplicacao/operacoes/catalogo-operacoes-piloto.js";
 import { preflightLoteProposto } from "../../src/harness/preflight-lote-proposto.js";
 import { projetarOperacoesHarness } from "../../src/harness/projetar-catalogo.js";
 import {

@@ -79,7 +79,7 @@ As páginas foram lidas como texto em 23/12/2026; nenhuma captura de tela foi vi
 
 | Nível | Módulo | Conhece |
 | --- | --- | --- |
-| Composição | [composicao-terminal.js](../../../../src/aplicacao/composicao-terminal.js) | banco, identidade do terminal e registros do catálogo |
+| Composição | [composicao/terminal.js](../../../../src/composicao/terminal.js) | banco, identidade do terminal e registros do catálogo |
 | Entrada | [tui-entrada.js](../../../../src/interfaces/tui-entrada.js) | composição, fachada, Ink e fluxos do processo |
 | Telas | [src/interfaces/tui](../../../../src/interfaces/tui/aplicativo.js) | a porta `{listar, despachar}`, Ink e React |
 
@@ -107,7 +107,7 @@ Quando o arquivo de cadastro não é encontrado (`cadastro_ausente`), não pode 
 
 ### Validação e erros por campo
 
-A fachada valida os parâmetros quando a exposição declara `validarParametros`, como as do terminal. A regra fica em [validacao-parametros.js](../../../../src/aplicacao/validacao-parametros.js), a mesma do parser da CLI. O pedido inválido retorna `{estado: "invalido", erros: [{campo, codigo}]}`, com `obrigatorio`, `invalido` ou `desconhecido`, sem autorizar nem executar. A tela só mostra esses erros no campo. Recusas do domínio chegam como texto, sem campo, e aparecem no rodapé do formulário, preservando o que foi digitado. O comportamento da CLI é o mesmo.
+A fachada valida os parâmetros quando a exposição declara `validarParametros`, como as do terminal. A regra fica em [validacao-parametros.js](../../../../src/aplicacao/operacoes/validacao-parametros.js), a mesma do parser da CLI. O pedido inválido retorna `{estado: "invalido", erros: [{campo, codigo}]}`, com `obrigatorio`, `invalido` ou `desconhecido`, sem autorizar nem executar. A tela só mostra esses erros no campo. Recusas do domínio chegam como texto, sem campo, e aparecem no rodapé do formulário, preservando o que foi digitado. O comportamento da CLI é o mesmo.
 
 ## Interação comum
 
@@ -195,7 +195,7 @@ Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descriçõ
 
 - **Estado do contrato:** especificado.
 - **Finalidade:** listar, consultar, cadastrar, alterar e remover pessoas.
-- **Fonte:** [casos de uso de pessoas](../../aplicacao/casos-uso-pessoas-eventos.md) e [catálogo de gestão](../../../../src/aplicacao/catalogo-gestao-cadastros.js).
+- **Fonte:** [casos de uso de pessoas](../../aplicacao/casos-uso-pessoas-eventos.md) e [catálogo de gestão](../../../../src/aplicacao/operacoes/catalogo-gestao-cadastros.js).
 - **Navegação:** início → lista → detalhe → alteração; lista → cadastro. Esc volta um nível. Após salvar, remover ou reativar, volta ao nível anterior com o aviso e consulta de novo.
 
 | Vista | Campos | Ação e operação | Parâmetros |
@@ -219,7 +219,7 @@ Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descriçõ
 
 - **Estado do contrato:** especificado para as operações do catálogo comum; EQ-04, EQ-06 e EQ-07 e a inclusão e remoção de portas de EQ-05 não têm operação e aparecem como indisponíveis.
 - **Finalidade:** listar, consultar, cadastrar, alterar, inativar e reativar equipamentos, alterar suas portas e consultar e salvar a conexão de rede cadastrada para a mesa.
-- **Fonte:** [casos de uso de equipamentos](../../aplicacao/casos-uso-equipamentos.md), [conexão da mesa](../../dominio/instalacao/conexao-mesa.md) e [catálogo de gestão](../../../../src/aplicacao/catalogo-gestao-cadastros.js).
+- **Fonte:** [casos de uso de equipamentos](../../aplicacao/casos-uso-equipamentos.md), [conexão da mesa](../../dominio/instalacao/conexao-mesa.md) e [catálogo de gestão](../../../../src/aplicacao/operacoes/catalogo-gestao-cadastros.js).
 - **Navegação:** início → lista → detalhe → alteração, porta ou conexão da mesa → formulário da conexão; lista → cadastro. Esc volta um nível. Após salvar, volta ao nível anterior com o aviso e consulta de novo; inativar e reativar voltam à lista.
 
 | Vista | Campos | Ação e operação | Parâmetros |
@@ -249,7 +249,7 @@ Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descriçõ
 
 - **Estado do contrato:** especificado para as operações do catálogo comum. As partes sem operação aparecem como indisponíveis.
 - **Finalidade:** gerir equipes e integrantes, eventos, participantes com seus papéis, equipamentos atribuídos e etapas, consultar o evento atual, selecioná-lo explicitamente e encerrá-lo, gerir as ocorrências de cada evento e o limite de horas sem pedido da instalação.
-- **Fonte:** [casos de uso de pessoas, equipes e eventos](../../aplicacao/casos-uso-pessoas-eventos.md), [equipamentos EQ-08](../../aplicacao/casos-uso-equipamentos.md), [evento](../../dominio/eventos/evento.md), [etapa](../../dominio/eventos/etapa.md), [participante](../../dominio/eventos/participante-evento.md), [calendário](../../dominio/eventos/calendario.md), [uso de equipamento](../../dominio/eventos/uso-equipamento-evento.md) e [catálogo de gestão](../../../../src/aplicacao/catalogo-gestao-cadastros.js).
+- **Fonte:** [casos de uso de pessoas, equipes e eventos](../../aplicacao/casos-uso-pessoas-eventos.md), [equipamentos EQ-08](../../aplicacao/casos-uso-equipamentos.md), [evento](../../dominio/eventos/evento.md), [etapa](../../dominio/eventos/etapa.md), [participante](../../dominio/eventos/participante-evento.md), [calendário](../../dominio/eventos/calendario.md), [uso de equipamento](../../dominio/eventos/uso-equipamento-evento.md) e [catálogo de gestão](../../../../src/aplicacao/operacoes/catalogo-gestao-cadastros.js).
 - **Navegação:** início → Equipes e eventos → Equipes, Eventos, Evento atual ou Limite sem pedido; `a` no início também abre Evento atual. Evento → ocorrências → ocorrência → alteração. Equipe → integrantes → integrante. Evento → participantes → participante; equipamentos atribuídos → atribuição; etapas → etapa. Esc volta um nível. Após salvar, remover ou excluir, volta ao nível anterior com o aviso e consulta de novo.
 
 | Vista | Campos | Ação e operação | Parâmetros |
@@ -309,7 +309,7 @@ Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descriçõ
 
 - **Estado do contrato:** especificado para as operações de papéis e concessões do catálogo comum. Concessões por campo, o catálogo de permissões e as concessões fora das permissões operacionais aparecem como indisponíveis.
 - **Finalidade:** consultar e ajustar os perfis (papéis), os perfis habituais das pessoas e as concessões operacionais de um perfil no evento atual, por operação e escopo.
-- **Fonte:** [gestão de acesso](../../dominio/acesso/gestao-acesso.md#administração-local-de-concessões), [papel](../../dominio/pessoas/papel.md), [casos de uso de pessoas, equipes e eventos](../../aplicacao/casos-uso-pessoas-eventos.md) (PES-03 e AC-01) e [catálogo de gestão](../../../../src/aplicacao/catalogo-gestao-cadastros.js).
+- **Fonte:** [gestão de acesso](../../dominio/acesso/gestao-acesso.md#administração-local-de-concessões), [papel](../../dominio/pessoas/papel.md), [casos de uso de pessoas, equipes e eventos](../../aplicacao/casos-uso-pessoas-eventos.md) (PES-03 e AC-01) e [catálogo de gestão](../../../../src/aplicacao/operacoes/catalogo-gestao-cadastros.js).
 - **Navegação:** início → Perfis e acessos → Perfis, Concessões no evento atual ou Perfis das pessoas. Perfil → alteração ou concessões. Concessões → conceder ou concessão → revogar. Pessoa → associar perfil ou perfil da pessoa → remover. Esc volta um nível. Após salvar, excluir, revogar ou remover, volta ao nível anterior com o aviso e consulta de novo.
 
 | Vista | Campos | Ação e operação | Parâmetros |
@@ -342,7 +342,7 @@ Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descriçõ
 
 - **Estado do contrato:** especificado para as operações de mesa do catálogo comum, somente na mesa simulada. Patch, roteamento e mesa física ficam fora.
 - **Finalidade:** ajustar a mesa pelo terminal: nível e mute, processamentos de canal, [controles de canal, envio, efeito e grupo de mute](../../aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute) e as demais operações de mesa que o catálogo declarar.
-- **Fonte:** [catálogo de operações de mesa](../../../../src/aplicacao/catalogo-operacoes-mesa.js) e [executor](../../aplicacao/executor-operacoes.md).
+- **Fonte:** [catálogo de operações de mesa](../../../../src/aplicacao/operacoes/catalogo-operacoes-mesa.js) e [executor](../../aplicacao/executor-operacoes.md).
 - **Navegação:** início → Mesa (lista de operações) → formulário da operação → lista de escolha. Esc volta um nível.
 
 ### Declaração do catálogo

@@ -16,14 +16,15 @@ import { criarFachadaOperacoes } from "./dispatch-operacoes.js";
 import { executarCliResidenteVoz } from "./cli-voz-residente.js";
 import { criarCatalogoVozResidente } from "../aplicacao/operacoes/catalogo-voz-residente.js";
 import { criarComposicaoPortasMesa } from "../composicao/portas-mesa.js";
-import { criarComposicaoInstalacao } from "../aplicacao/composicao-instalacao.js";
-import { transcreverAudioLocal } from "../aplicacao/composicao-transcricao-local.js";
+import { criarComposicaoInstalacao } from "../composicao/instalacao.js";
+import { transcreverAudioLocal } from "../composicao/transcricao-local.js";
+import { criarExecutorNivelEnvio } from "../composicao/retorno-texto.js";
 import {
   contextoOperadorPiloto, criarCatalogoOperacoesPiloto, OBSERVAR_MESA_PILOTO,
-} from "../aplicacao/catalogo-operacoes-piloto.js";
+} from "../aplicacao/operacoes/catalogo-operacoes-piloto.js";
 import {
   criarComposicaoTerminal, criarOperacoesComuns, criarRegistroDoAmbiente,
-} from "../aplicacao/composicao-terminal.js";
+} from "../composicao/terminal.js";
 import { ehTerminalLocal } from "../aplicacao/casos-de-uso/acesso/index.js";
 
 const WORKER_PATH = fileURLToPath(new URL("./cli-leitura-worker.js", import.meta.url));
@@ -37,7 +38,7 @@ const catalogoPiloto = criarCatalogoOperacoesPiloto({
   observar: observarMesa, acompanharMesa: executarCliObservacaoContinua, validarConfig: executarCliValidacao, simularAjuste: executarCliSimulacao,
   simularSessao: executarCliSessao, controlarRetorno: executarCliControle, comissionarEnvio: executarCliComissionamento,
   testarVoz: executarCliTesteVoz, comissionarVoz: executarCliComissionamentoVoz,
-  interpretarRetorno: executarCliRetornoTexto,
+  interpretarRetorno: executarCliRetornoTexto, executarNivelEnvio: criarExecutorNivelEnvio(),
   registrarInstalacao: executarCliRegistroInstalacao, lerInstalacao: executarCliConsultaInstalacao,
   opcoesRetorno: executarCliOpcoesRetorno, simularTrocaEtapa: executarCliSimulacaoEtapa,
   registrarMusico: executarCliRegistrarMusico, escolherRetorno: executarCliEscolherRetorno,

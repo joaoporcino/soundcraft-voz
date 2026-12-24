@@ -15,9 +15,9 @@ import { navegar, inicial } from '../../src/interfaces/tui/navegacao.js';
 import { classificar } from '../../src/interfaces/tui/desfechos.js';
 import { iniciarTui } from '../../src/interfaces/tui-entrada.js';
 import { criarFachadaOperacoes } from '../../src/interfaces/dispatch-operacoes.js';
-import { criarOperacoesComuns } from '../../src/aplicacao/composicao-terminal.js';
+import { criarOperacoesComuns } from '../../src/composicao/terminal.js';
 import { criarFachadaPiloto, executarCli } from '../../src/interfaces/cli-leitura.js';
-import { contextoOperadorPiloto } from '../../src/aplicacao/catalogo-operacoes-piloto.js';
+import { contextoOperadorPiloto } from '../../src/aplicacao/operacoes/catalogo-operacoes-piloto.js';
 import { criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
 import { instanteLocal } from '../../src/dominio/eventos/ocorrencia.js';
 import { TERMINAL } from "../fixtures/terminal.js";
@@ -420,7 +420,7 @@ test('o lint de fronteiras recusa tela que importa aplicação, integração, m�
   const eslint = new ESLint({ cwd: fileURLToPath(new URL('../../', import.meta.url)) });
   const analisar = async (codigo) => (await eslint.lintText(codigo, { filePath: 'src/interfaces/tui/exemplo.js' }))[0]
     .messages.map(({ ruleId }) => ruleId);
-  for (const origem of ['../../aplicacao/composicao-terminal.js', '../../integracoes/banco-local-json.js',
+  for (const origem of ['../../composicao/terminal.js', '../../integracoes/banco-local-json.js',
     '../cli-leitura.js', 'node:fs', 'soundcraft-ui-fork']) {
     assert.deepEqual(await analisar(`import "${origem}";\n`), ['arquitetura/dependencias-entre-camadas'], origem);
   }

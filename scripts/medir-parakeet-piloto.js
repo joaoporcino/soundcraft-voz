@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
 import { criarRepositorioRegistroJsonl } from "../src/integracoes/registro-piloto-jsonl.js";
 import { criarMesaUiSimulada, ESTADO_BASE } from "../test/fixtures/mesa-ui-simulada.js";
-import { criarPilotoVozParakeetSimulado } from "../src/aplicacao/composicao-retorno-simulado.js";
+import { criarPilotoVozParakeetSimulado } from "../src/composicao/retorno-simulado.js";
 
 const TAMANHO_MAXIMO_AUDIO = 3 * 1024 * 1024;
 const PRAZO_CARGA_MS = 60_000;

@@ -2,7 +2,7 @@
  * Composição do pedido de som por voz pelo laço, para o teste de voz e o residente. Somente mesa simulada em loopback: a
  * recusa acontece antes de abrir a captura e de chamar o provedor. O ator é a pessoa da entrada de áudio.
  */
-import { criarLacoVozPiloto } from "../aplicacao/composicao-teste-voz-piloto.js";
+import { criarLacoVozPiloto } from "./voz-piloto.js";
 import { lerConfigPiloto } from "../integracoes/configuracao-piloto.js";
 import { enderecoSimulado } from "./mesa-operacoes.js";
 import { criarComposicaoPortasMesa } from "./portas-mesa.js";

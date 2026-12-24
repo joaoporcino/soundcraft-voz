@@ -2163,10 +2163,10 @@
       ],
       "codigo": [
         "src/dominio/acesso/avaliar-concessao.js",
-        "src/aplicacao/acesso-concessoes.js",
-        "src/aplicacao/acesso-local-persistido.js",
-        "src/aplicacao/perfis-iniciais.js",
-        "src/aplicacao/administracao-acl-local.js",
+        "src/aplicacao/operacoes/acesso-concessoes.js",
+        "src/aplicacao/operacoes/acesso-local-persistido.js",
+        "src/aplicacao/operacoes/perfis-iniciais.js",
+        "src/aplicacao/operacoes/administracao-acl-local.js",
         "src/dominio/acesso/perfis.js",
         "src/aplicacao/casos-de-uso/acesso/identificar-terminal-local.js",
         "src/aplicacao/casos-de-uso/acesso/index.js",
@@ -2275,8 +2275,8 @@
           "id": "PERFIS-ACL-DO-HISTORICO",
           "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#perfis-iniciais-pu-05",
           "codigo": [
-            "src/aplicacao/acesso-local-persistido.js",
-            "src/aplicacao/perfis-iniciais.js"
+            "src/aplicacao/operacoes/acesso-local-persistido.js",
+            "src/aplicacao/operacoes/perfis-iniciais.js"
           ],
           "testes": [
             {
@@ -2294,7 +2294,7 @@
           "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#terminal-local-é-administrador",
           "codigo": [
             "src/aplicacao/casos-de-uso/acesso/identificar-terminal-local.js",
-            "src/aplicacao/perfis-iniciais.js"
+            "src/aplicacao/operacoes/perfis-iniciais.js"
           ],
           "testes": [
             {
@@ -2307,9 +2307,9 @@
           "id": "AUTORIDADE-ADMINISTRATIVA-DO-EVENTO",
           "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#administração-local-de-concessões",
           "codigo": [
-            "src/aplicacao/administracao-acl-local.js",
+            "src/aplicacao/operacoes/administracao-acl-local.js",
             "src/dominio/acesso/perfis.js",
-            "src/aplicacao/perfis-iniciais.js"
+            "src/aplicacao/operacoes/perfis-iniciais.js"
           ],
           "testes": [
             {
@@ -2404,7 +2404,7 @@
           "id": "PERFIL-ADMIN-VOZ",
           "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#perfil-administrador-de-pessoas",
           "codigo": [
-            "src/aplicacao/perfis-iniciais.js"
+            "src/aplicacao/operacoes/perfis-iniciais.js"
           ],
           "testes": [
             {
@@ -2417,7 +2417,7 @@
           "id": "SEMEADURA-EM-LOTE",
           "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#concessão-em-lote",
           "codigo": [
-            "src/aplicacao/perfis-iniciais.js"
+            "src/aplicacao/operacoes/perfis-iniciais.js"
           ],
           "testes": [
             {
@@ -2427,6 +2427,27 @@
             {
               "arquivo": "test/aplicacao/perfis-iniciais.test.js",
               "cenario": "a semeadura em SQLite grava o lote com uma só revisão e nada quando uma regra é inválida"
+            }
+          ]
+        },
+        {
+          "id": "DECISAO-POR-CONCESSAO",
+          "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#adaptador-simulado-para-o-executor",
+          "codigo": [
+            "src/aplicacao/operacoes/acesso-concessoes.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/acesso-concessoes.test.js",
+              "cenario": "identidade ausente nega e não consulta política nem mesa"
+            },
+            {
+              "arquivo": "test/aplicacao/acesso-concessoes.test.js",
+              "cenario": "mapeamento desconhecido nega antes de resolver identidade ou ler a mesa"
+            },
+            {
+              "arquivo": "test/aplicacao/acesso-concessoes.test.js",
+              "cenario": "revogação observada na segunda consulta impede escrita"
             }
           ]
         }
@@ -2446,7 +2467,7 @@
         "docs/especificacoes/dominio/acesso/permissao.md"
       ],
       "codigo": [
-        "src/aplicacao/acesso-campos.js"
+        "src/aplicacao/operacoes/acesso-campos.js"
       ],
       "testes": [
         "test/aplicacao/acesso-campos.test.js"
@@ -2582,15 +2603,17 @@
       "spec": [
         "docs/especificacoes/aplicacao/cadastro-instalacao.md",
         "docs/especificacoes/dominio/eventos/evento.md",
-        "docs/especificacoes/dominio/analise/registro-operacional.md"
+        "docs/especificacoes/dominio/analise/registro-operacional.md",
+        "docs/especificacoes/aplicacao/casos/instalacao/cadastro-instalacao.md"
       ],
       "codigo": [
         "src/dominio/instalacao/cadastro-instalacao.js",
-        "src/aplicacao/cadastro-instalacao.js",
-        "src/aplicacao/composicao-instalacao.js",
+        "src/aplicacao/casos-de-uso/instalacao/cadastro-instalacao.js",
+        "src/composicao/instalacao.js",
         "src/integracoes/repositorio-instalacao-json.js",
         "src/interfaces/cli-instalacao.js",
-        "src/dominio/instalacao/cadastros-locais.js"
+        "src/dominio/instalacao/cadastros-locais.js",
+        "src/aplicacao/casos-de-uso/instalacao/index.js"
       ],
       "testes": [
         "test/interfaces/cli-instalacao-e2e.test.js",
@@ -2664,8 +2687,8 @@
           "secao": "docs/especificacoes/aplicacao/cadastro-instalacao.md#edições-pontuais-pelo-operador",
           "codigo": [
             "src/dominio/instalacao/cadastro-instalacao.js",
-            "src/aplicacao/cadastro-instalacao.js",
-            "src/aplicacao/composicao-instalacao.js",
+            "src/aplicacao/casos-de-uso/instalacao/cadastro-instalacao.js",
+            "src/composicao/instalacao.js",
             "src/integracoes/repositorio-instalacao-json.js"
           ],
           "testes": [
@@ -2684,10 +2707,11 @@
           "secao": "docs/especificacoes/aplicacao/cadastro-instalacao.md#operações-locais",
           "codigo": [
             "src/dominio/instalacao/cadastro-instalacao.js",
-            "src/aplicacao/cadastro-instalacao.js",
-            "src/aplicacao/composicao-instalacao.js",
+            "src/aplicacao/casos-de-uso/instalacao/cadastro-instalacao.js",
+            "src/composicao/instalacao.js",
             "src/integracoes/repositorio-instalacao-json.js",
-            "src/interfaces/cli-instalacao.js"
+            "src/interfaces/cli-instalacao.js",
+            "src/aplicacao/casos-de-uso/instalacao/index.js"
           ],
           "testes": [
             {
@@ -2702,7 +2726,7 @@
           "codigo": [
             "src/dominio/instalacao/cadastro-instalacao.js",
             "src/dominio/instalacao/cadastros-locais.js",
-            "src/aplicacao/composicao-instalacao.js",
+            "src/composicao/instalacao.js",
             "src/integracoes/repositorio-instalacao-json.js"
           ],
           "testes": [
@@ -2754,8 +2778,8 @@
           "id": "TOPOLOGIA-LEGIVEL-E-FALHA-DO-ARQUIVO",
           "secao": "docs/especificacoes/aplicacao/cadastro-instalacao.md#consulta-da-topologia",
           "codigo": [
-            "src/aplicacao/cadastro-instalacao.js",
-            "src/aplicacao/composicao-instalacao.js"
+            "src/aplicacao/casos-de-uso/instalacao/cadastro-instalacao.js",
+            "src/composicao/instalacao.js"
           ],
           "testes": [
             {
@@ -2794,10 +2818,11 @@
         "INTERFACE-CLI"
       ],
       "spec": [
-        "docs/especificacoes/aplicacao/escolha-retorno-local.md"
+        "docs/especificacoes/aplicacao/escolha-retorno-local.md",
+        "docs/especificacoes/aplicacao/casos/instalacao/escolha-retorno-local.md"
       ],
       "codigo": [
-        "src/aplicacao/escolha-retorno-local.js"
+        "src/aplicacao/casos-de-uso/instalacao/escolha-retorno-local.js"
       ],
       "testes": [
         "test/interfaces/cli-instalacao-e2e.test.js"
@@ -3420,10 +3445,11 @@
       ],
       "spec": [
         "docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md",
-        "docs/especificacoes/dominio/eventos/etapa.md"
+        "docs/especificacoes/dominio/eventos/etapa.md",
+        "docs/especificacoes/aplicacao/casos/eventos/simular-troca-etapa.md"
       ],
       "codigo": [
-        "src/aplicacao/simular-troca-etapa.js"
+        "src/aplicacao/casos-de-uso/eventos/simular-troca-etapa.js"
       ],
       "testes": [
         "test/interfaces/cli-etapas-evento-e2e.test.js"
@@ -3477,7 +3503,7 @@
           "id": "TROCA-SIMULADA-APOS-FALHA",
           "secao": "docs/especificacoes/dominio/eventos/etapa.md#troca-de-etapa-em-simulação",
           "codigo": [
-            "src/aplicacao/simular-troca-etapa.js"
+            "src/aplicacao/casos-de-uso/eventos/simular-troca-etapa.js"
           ],
           "testes": [
             {
@@ -3667,8 +3693,8 @@
         "docs/especificacoes/harness-interpretacao.md"
       ],
       "codigo": [
-        "src/aplicacao/executar-mute-envio.js",
-        "src/aplicacao/executor-operacoes-mesa.js",
+        "src/aplicacao/operacoes/executar-mute-envio.js",
+        "src/aplicacao/operacoes/executor-operacoes-mesa.js",
         "src/integracoes/mesa-operacoes-simulada.js"
       ],
       "testes": [
@@ -3682,8 +3708,8 @@
           "id": "ACL-MUTE-NO-EXECUTOR",
           "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#autorização-do-mute-por-destino",
           "codigo": [
-            "src/aplicacao/executar-mute-envio.js",
-            "src/aplicacao/executor-operacoes-mesa.js",
+            "src/aplicacao/operacoes/executar-mute-envio.js",
+            "src/aplicacao/operacoes/executor-operacoes-mesa.js",
             "src/integracoes/mesa-operacoes-simulada.js"
           ],
           "testes": [
@@ -3701,7 +3727,7 @@
           "id": "MASTER-FORA-DO-ENVIO",
           "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#master-fora-das-operações-de-envio",
           "codigo": [
-            "src/aplicacao/executor-operacoes-mesa.js"
+            "src/aplicacao/operacoes/executor-operacoes-mesa.js"
           ],
           "testes": [
             {
@@ -3714,7 +3740,7 @@
           "id": "GENERICAS-PERMISSAO-POR-DESTINO",
           "secao": "docs/especificacoes/harness-interpretacao.md#execução-das-operações-genéricas",
           "codigo": [
-            "src/aplicacao/executor-operacoes-mesa.js",
+            "src/aplicacao/operacoes/executor-operacoes-mesa.js",
             "src/integracoes/mesa-operacoes-simulada.js"
           ],
           "testes": [
@@ -3736,7 +3762,7 @@
           "id": "DESFAZER-SO-APOS-EMISSAO",
           "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#o-que-encerra-o-desfazer",
           "codigo": [
-            "src/aplicacao/executor-operacoes-mesa.js"
+            "src/aplicacao/operacoes/executor-operacoes-mesa.js"
           ],
           "testes": [
             {
@@ -3913,8 +3939,8 @@
       ],
       "codigo": [
         "src/interfaces/dispatch-operacoes.js",
-        "src/aplicacao/catalogo-operacoes-mesa.js",
-        "src/aplicacao/composicao-operacoes-mesa.js"
+        "src/aplicacao/operacoes/catalogo-operacoes-mesa.js",
+        "src/aplicacao/operacoes/acesso-operacoes-mesa.js"
       ],
       "testes": [
         "test/interfaces/dispatch-operacoes.test.js",
@@ -3944,7 +3970,7 @@
           "id": "EXPOSICAO-HARNESS-DO-MUTE",
           "secao": "docs/especificacoes/interfaces/indice.md#critério-de-aceite-da-integração-com-o-catálogo",
           "codigo": [
-            "src/aplicacao/catalogo-operacoes-mesa.js"
+            "src/aplicacao/operacoes/catalogo-operacoes-mesa.js"
           ],
           "testes": [
             {
@@ -3961,8 +3987,8 @@
           "id": "GENERICAS-NO-CATALOGO",
           "secao": "docs/especificacoes/harness-interpretacao.md#execução-das-operações-genéricas",
           "codigo": [
-            "src/aplicacao/catalogo-operacoes-mesa.js",
-            "src/aplicacao/composicao-operacoes-mesa.js"
+            "src/aplicacao/operacoes/catalogo-operacoes-mesa.js",
+            "src/aplicacao/operacoes/acesso-operacoes-mesa.js"
           ],
           "testes": [
             {
@@ -4105,7 +4131,7 @@
         "src/interfaces/cli-leitura-worker.js",
         "src/interfaces/cli-piloto.js",
         "src/interfaces/cli-catalogo.js",
-        "src/aplicacao/catalogo-operacoes-piloto.js",
+        "src/aplicacao/operacoes/catalogo-operacoes-piloto.js",
         "scripts/coletar-leitura-m1.js",
         "src/interfaces/cli-simulacao-etapa.js",
         "scripts/validar-leitura-m1.js",
@@ -4365,7 +4391,7 @@
           "codigo": [
             "src/interfaces/cli-leitura.js",
             "src/interfaces/cli-piloto.js",
-            "src/aplicacao/catalogo-operacoes-piloto.js"
+            "src/aplicacao/operacoes/catalogo-operacoes-piloto.js"
           ],
           "testes": [
             {
@@ -4418,7 +4444,7 @@
           "codigo": [
             "src/interfaces/cli-leitura.js",
             "src/interfaces/cli-leitura-worker.js",
-            "src/aplicacao/catalogo-operacoes-piloto.js"
+            "src/aplicacao/operacoes/catalogo-operacoes-piloto.js"
           ],
           "testes": [
             {
@@ -4435,7 +4461,7 @@
           "id": "EDICAO-INSTALACAO-PELA-CLI",
           "secao": "docs/especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial",
           "codigo": [
-            "src/aplicacao/catalogo-operacoes-piloto.js"
+            "src/aplicacao/operacoes/catalogo-operacoes-piloto.js"
           ],
           "testes": [
             {
@@ -4454,7 +4480,7 @@
           "codigo": [
             "src/interfaces/cli-simulacao-etapa.js",
             "src/interfaces/cli-leitura.js",
-            "src/aplicacao/catalogo-operacoes-piloto.js"
+            "src/aplicacao/operacoes/catalogo-operacoes-piloto.js"
           ],
           "testes": [
             {
@@ -4468,7 +4494,7 @@
           "secao": "docs/especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial",
           "codigo": [
             "src/interfaces/cli-leitura.js",
-            "src/aplicacao/catalogo-operacoes-piloto.js"
+            "src/aplicacao/operacoes/catalogo-operacoes-piloto.js"
           ],
           "testes": [
             {
@@ -4548,7 +4574,7 @@
           "id": "CLI-COMISSIONAMENTO-AUTORIZADO",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#comissionamento-de-nível-de-envio-no-t5",
           "codigo": [
-            "src/aplicacao/catalogo-operacoes-piloto.js",
+            "src/aplicacao/operacoes/catalogo-operacoes-piloto.js",
             "src/interfaces/cli-leitura.js",
             "src/interfaces/cli-piloto.js"
           ],
@@ -4567,7 +4593,7 @@
           "id": "CLI-COMISSIONAMENTO-VOZ",
           "secao": "docs/especificacoes/interfaces/cli/especificacao.md#comissionamento-de-voz-no-piloto",
           "codigo": [
-            "src/aplicacao/catalogo-operacoes-piloto.js",
+            "src/aplicacao/operacoes/catalogo-operacoes-piloto.js",
             "src/interfaces/cli-leitura.js",
             "src/interfaces/cli-piloto.js"
           ],
@@ -4657,7 +4683,7 @@
           "secao": "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md#critérios-de-aceite",
           "codigo": [
             "src/interfaces/cli-piloto.js",
-            "src/aplicacao/catalogo-operacoes-piloto.js"
+            "src/aplicacao/operacoes/catalogo-operacoes-piloto.js"
           ],
           "testes": [
             {
@@ -4719,9 +4745,9 @@
         "src/aplicacao/casos-de-uso/mesa/consulta-limitada-mesa.js",
         "src/aplicacao/casos-de-uso/mesa/executar-ajustes-supervisionados.js",
         "src/integracoes/adapters/soundcraft-ui-sessao-leitura.js",
-        "src/aplicacao/composicao-controle-retorno.js",
-        "src/aplicacao/composicao-consulta-leitura.js",
-        "src/aplicacao/composicao-comissionamento-envio.js",
+        "src/composicao/controle-retorno.js",
+        "src/composicao/consulta-leitura.js",
+        "src/composicao/comissionamento-envio.js",
         "src/aplicacao/casos-de-uso/mesa/comissionar-envio.js"
       ],
       "testes": [
@@ -4898,7 +4924,7 @@
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#composição-inicial-de-leitura",
           "codigo": [
             "src/aplicacao/casos-de-uso/mesa/consulta-limitada-mesa.js",
-            "src/aplicacao/composicao-consulta-leitura.js"
+            "src/composicao/consulta-leitura.js"
           ],
           "testes": [
             {
@@ -4919,7 +4945,7 @@
           "id": "CAPACIDADE-NA-COMPOSICAO-SIMULADA",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#verificação-de-capacidade-com-mesa-simulada",
           "codigo": [
-            "src/aplicacao/composicao-controle-retorno.js"
+            "src/composicao/controle-retorno.js"
           ],
           "testes": [
             {
@@ -4951,7 +4977,7 @@
           "id": "COMPOSICAO-RECUSA-CAPACIDADE-AUSENTE",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#verificação-de-capacidade-com-mesa-simulada",
           "codigo": [
-            "src/aplicacao/composicao-controle-retorno.js"
+            "src/composicao/controle-retorno.js"
           ],
           "testes": [
             {
@@ -4964,7 +4990,7 @@
           "id": "CAPACIDADE-VIGENTE-NA-RESTAURACAO",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#restauração-administrativa",
           "codigo": [
-            "src/aplicacao/composicao-controle-retorno.js"
+            "src/composicao/controle-retorno.js"
           ],
           "testes": [
             {
@@ -4977,7 +5003,7 @@
           "id": "CONTROLE-DE-VOZ-SO-LOOPBACK",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local",
           "codigo": [
-            "src/aplicacao/composicao-controle-retorno.js"
+            "src/composicao/controle-retorno.js"
           ],
           "testes": [
             {
@@ -4994,7 +5020,7 @@
           "id": "COMISSIONAMENTO-POR-DUAS-CONEXOES",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#comissionamento-de-nível-de-envio-no-t5",
           "codigo": [
-            "src/aplicacao/composicao-comissionamento-envio.js",
+            "src/composicao/comissionamento-envio.js",
             "src/aplicacao/casos-de-uso/mesa/comissionar-envio.js"
           ],
           "testes": [
@@ -5016,7 +5042,7 @@
           "id": "APP-COMISSIONAMENTO-VOZ",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#comissionamento-de-voz-de-um-envio",
           "codigo": [
-            "src/aplicacao/composicao-comissionamento-envio.js"
+            "src/composicao/comissionamento-envio.js"
           ],
           "testes": [
             {
@@ -5302,7 +5328,7 @@
       ],
       "codigo": [
         "src/harness/executar-fila-simulada.js",
-        "src/aplicacao/composicao-fila-harness.js"
+        "src/aplicacao/operacoes/fila-harness.js"
       ],
       "testes": [
         "test/harness/executar-fila-simulada.test.js",
@@ -5352,7 +5378,7 @@
           "id": "FILA-DESPACHA-PELO-EXECUTOR",
           "secao": "docs/especificacoes/harness-interpretacao.md#fila-com-o-executor-de-operações",
           "codigo": [
-            "src/aplicacao/composicao-fila-harness.js",
+            "src/aplicacao/operacoes/fila-harness.js",
             "src/harness/executar-fila-simulada.js"
           ],
           "testes": [
@@ -5378,7 +5404,7 @@
           "id": "FILA-REVALIDA-ACL-E-REVISAO",
           "secao": "docs/especificacoes/harness-interpretacao.md#fila-com-o-executor-de-operações",
           "codigo": [
-            "src/aplicacao/composicao-fila-harness.js",
+            "src/aplicacao/operacoes/fila-harness.js",
             "src/harness/executar-fila-simulada.js"
           ],
           "testes": [
@@ -5400,7 +5426,7 @@
           "id": "FILA-RECUSA-SEM-DESPACHO",
           "secao": "docs/especificacoes/harness-interpretacao.md#fila-com-o-executor-de-operações",
           "codigo": [
-            "src/aplicacao/composicao-fila-harness.js"
+            "src/aplicacao/operacoes/fila-harness.js"
           ],
           "testes": [
             {
@@ -5421,7 +5447,7 @@
           "id": "FILA-OPERACOES-GENERICAS",
           "secao": "docs/especificacoes/harness-interpretacao.md#execução-das-operações-genéricas",
           "codigo": [
-            "src/aplicacao/composicao-fila-harness.js"
+            "src/aplicacao/operacoes/fila-harness.js"
           ],
           "testes": [
             {
@@ -5459,7 +5485,7 @@
       ],
       "codigo": [
         "src/harness/retrato-evento.js",
-        "src/aplicacao/composicao-retrato-evento.js"
+        "src/aplicacao/operacoes/retrato-evento.js"
       ],
       "testes": [
         "test/harness/retrato-evento.test.js",
@@ -5471,7 +5497,7 @@
           "secao": "docs/especificacoes/harness-interpretacao.md#revalidação-do-retrato-de-evento",
           "codigo": [
             "src/harness/retrato-evento.js",
-            "src/aplicacao/composicao-retrato-evento.js"
+            "src/aplicacao/operacoes/retrato-evento.js"
           ],
           "testes": [
             {
@@ -5485,7 +5511,7 @@
           "secao": "docs/especificacoes/harness-interpretacao.md#revalidação-do-retrato-de-evento",
           "codigo": [
             "src/harness/retrato-evento.js",
-            "src/aplicacao/composicao-retrato-evento.js"
+            "src/aplicacao/operacoes/retrato-evento.js"
           ],
           "testes": [
             {
@@ -5705,7 +5731,7 @@
       ],
       "proximo_passo": "Definir limiares e o corpus real do piloto e ligar ao adapter Jev após a liberação da conta e da bateria (PU-04)",
       "codigo": [
-        "src/aplicacao/avaliar-interpretacao.js",
+        "src/harness/avaliar-interpretacao.js",
         "src/harness/avaliar-lotes-propostos.js"
       ],
       "testes": [
@@ -5743,7 +5769,7 @@
           "id": "FRASES-ROTULADAS",
           "secao": "docs/especificacoes/harness-interpretacao.md#avaliação-local-de-interpretação-com-frases-rotuladas",
           "codigo": [
-            "src/aplicacao/avaliar-interpretacao.js"
+            "src/harness/avaliar-interpretacao.js"
           ],
           "testes": [
             {
@@ -6017,9 +6043,9 @@
         "docs/especificacoes/harness-interpretacao.md"
       ],
       "codigo": [
-        "src/aplicacao/acesso-retorno-texto.js",
-        "src/aplicacao/nivel-envio-retorno.js",
-        "src/aplicacao/retorno-texto-acl.js",
+        "src/aplicacao/operacoes/acesso-retorno-texto.js",
+        "src/aplicacao/operacoes/nivel-envio-retorno.js",
+        "src/aplicacao/operacoes/retorno-texto-acl.js",
         "src/harness/retorno-texto.js",
         "src/integracoes/adapters/jev-retorno-texto.js"
       ],
@@ -6032,9 +6058,9 @@
           "id": "REVOGACAO-ANTES-DA-ESCRITA",
           "secao": "docs/especificacoes/aplicacao/retorno-texto-acl.md#operação-compartilhada",
           "codigo": [
-            "src/aplicacao/acesso-retorno-texto.js",
-            "src/aplicacao/nivel-envio-retorno.js",
-            "src/aplicacao/retorno-texto-acl.js"
+            "src/aplicacao/operacoes/acesso-retorno-texto.js",
+            "src/aplicacao/operacoes/nivel-envio-retorno.js",
+            "src/aplicacao/operacoes/retorno-texto-acl.js"
           ],
           "testes": [
             {
@@ -6378,7 +6404,7 @@
       "codigo": [
         "requirements-whisper.txt",
         "src/aplicacao/casos-de-uso/voz/transcrever-arquivo-local.js",
-        "src/aplicacao/composicao-transcricao-local.js",
+        "src/composicao/transcricao-local.js",
         "src/integracoes/adapters/whisper-local.js",
         "src/integracoes/adapters/whisper-worker.py"
       ],
@@ -6421,12 +6447,12 @@
           "tipo": "teste_local",
           "data": "2026-12-10",
           "descricao": "Um segundo ensaio local com o modelo já instalado retornou sem_fala para um WAV mono sintético de silêncio a 16 kHz. A chamada levou cerca de 16,5 s incluindo a abertura do processo e o carregamento do modelo.",
-          "ref": "src/aplicacao/composicao-transcricao-local.js"
+          "ref": "src/composicao/transcricao-local.js"
         },
         {
           "tipo": "teste_local",
           "data": "2026-12-11",
-          "ref": "src/aplicacao/composicao-transcricao-local.js",
+          "ref": "src/composicao/transcricao-local.js",
           "descricao": "Whisper base local retornou transcrito em 11,291 s incluindo abertura e carregamento para uma frase sintética mono de 16 kHz. A saída distorceu a palavra violão. A amostra usa voz sintética inglesa lendo uma frase em português."
         },
         {
@@ -6477,7 +6503,7 @@
           "secao": "docs/especificacoes/integracoes/adapters/whisper.md#comando-operacional",
           "codigo": [
             "src/aplicacao/casos-de-uso/voz/transcrever-arquivo-local.js",
-            "src/aplicacao/composicao-transcricao-local.js",
+            "src/composicao/transcricao-local.js",
             "src/integracoes/adapters/whisper-local.js"
           ],
           "testes": [
@@ -8781,10 +8807,10 @@
       ],
       "codigo": [
         "src/aplicacao/casos-de-uso/mesa/ajustar-retorno-simulado.js",
-        "src/aplicacao/composicao-retorno-simulado.js",
+        "src/composicao/retorno-simulado.js",
         "src/aplicacao/casos-de-uso/mesa/sessao-retorno.js",
         "src/dominio/mesa/restauracao-retorno.js",
-        "src/aplicacao/composicao-acesso-restauracao-piloto.js"
+        "src/composicao/acesso-restauracao-piloto.js"
       ],
       "testes": [
         "test/aplicacao/ajustar-retorno-simulado.test.js",
@@ -8817,7 +8843,7 @@
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#primeiro-ajuste-simulado-de-envio",
           "codigo": [
             "src/aplicacao/casos-de-uso/mesa/ajustar-retorno-simulado.js",
-            "src/aplicacao/composicao-retorno-simulado.js"
+            "src/composicao/retorno-simulado.js"
           ],
           "testes": [
             {
@@ -8852,7 +8878,7 @@
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#integração-simulada-da-frase-à-sessão",
           "codigo": [
             "src/aplicacao/casos-de-uso/mesa/sessao-retorno.js",
-            "src/aplicacao/composicao-retorno-simulado.js"
+            "src/composicao/retorno-simulado.js"
           ],
           "testes": [
             {
@@ -8877,7 +8903,7 @@
           "id": "CICLOS-DA-VOZ-SIMULADA",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#registro-por-pedido-simulado",
           "codigo": [
-            "src/aplicacao/composicao-retorno-simulado.js"
+            "src/composicao/retorno-simulado.js"
           ],
           "testes": [
             {
@@ -8891,9 +8917,9 @@
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#restauração-administrativa",
           "codigo": [
             "src/aplicacao/casos-de-uso/mesa/sessao-retorno.js",
-            "src/aplicacao/composicao-retorno-simulado.js",
+            "src/composicao/retorno-simulado.js",
             "src/dominio/mesa/restauracao-retorno.js",
-            "src/aplicacao/composicao-acesso-restauracao-piloto.js"
+            "src/composicao/acesso-restauracao-piloto.js"
           ],
           "testes": [
             {
@@ -8910,7 +8936,7 @@
           "id": "VOZ-PARAKEET-SOBRE-WEBSOCKET",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local",
           "codigo": [
-            "src/aplicacao/composicao-retorno-simulado.js"
+            "src/composicao/retorno-simulado.js"
           ],
           "testes": [
             {
@@ -8931,7 +8957,7 @@
           "id": "CAPTURA-REVALIDADA-ANTES-DA-ESCRITA",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local",
           "codigo": [
-            "src/aplicacao/composicao-retorno-simulado.js"
+            "src/composicao/retorno-simulado.js"
           ],
           "testes": [
             {
@@ -9061,7 +9087,7 @@
       ],
       "codigo": [
         "src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js",
-        "src/aplicacao/composicao-escolha-comando-jev.js",
+        "src/composicao/escolha-comando-jev.js",
         "src/integracoes/adapters/jev-escolha-comando.js",
         "src/aplicacao/casos-de-uso/voz/apoio/guarda-frase.js"
       ],
@@ -9078,7 +9104,7 @@
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#catálogo-da-pessoa-e-escolha-pelo-jev",
           "codigo": [
             "src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js",
-            "src/aplicacao/composicao-escolha-comando-jev.js",
+            "src/composicao/escolha-comando-jev.js",
             "src/integracoes/adapters/jev-escolha-comando.js"
           ],
           "testes": [
@@ -9112,7 +9138,7 @@
           "id": "ESCOLHA-DO-PARAKEET-EM-LOOPBACK",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local",
           "codigo": [
-            "src/aplicacao/composicao-escolha-comando-jev.js"
+            "src/composicao/escolha-comando-jev.js"
           ],
           "testes": [
             {
@@ -9299,7 +9325,7 @@
       "codigo": [
         "src/aplicacao/casos-de-uso/voz/registrar-pedido-simulado.js",
         "src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js",
-        "src/aplicacao/composicao-registro-piloto.js",
+        "src/composicao/registro-piloto.js",
         "src/dominio/analise/registro-operacional.js",
         "src/integracoes/registro-piloto-jsonl.js",
         "src/aplicacao/operacoes/catalogo-historico.js"
@@ -9387,7 +9413,7 @@
           "id": "HISTORICO-DO-OPERADOR",
           "secao": "docs/especificacoes/dominio/analise/registro-operacional.md#consulta-e-análise",
           "codigo": [
-            "src/aplicacao/composicao-registro-piloto.js",
+            "src/composicao/registro-piloto.js",
             "src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js"
           ],
           "testes": [
@@ -9414,7 +9440,7 @@
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#restauração-administrativa",
           "codigo": [
             "src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js",
-            "src/aplicacao/composicao-registro-piloto.js"
+            "src/composicao/registro-piloto.js"
           ],
           "testes": [
             {
@@ -9462,7 +9488,7 @@
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#histórico-da-invocação-de-voz",
           "codigo": [
             "src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js",
-            "src/aplicacao/composicao-registro-piloto.js"
+            "src/composicao/registro-piloto.js"
           ],
           "testes": [
             {
@@ -9485,7 +9511,7 @@
           "codigo": [
             "src/dominio/analise/registro-operacional.js",
             "src/integracoes/registro-piloto-jsonl.js",
-            "src/aplicacao/composicao-registro-piloto.js"
+            "src/composicao/registro-piloto.js"
           ],
           "testes": [
             {
@@ -9511,7 +9537,7 @@
           "secao": "docs/especificacoes/dominio/analise/registro-operacional.md#consulta-e-análise",
           "codigo": [
             "src/aplicacao/operacoes/catalogo-historico.js",
-            "src/aplicacao/composicao-registro-piloto.js",
+            "src/composicao/registro-piloto.js",
             "src/integracoes/registro-piloto-jsonl.js"
           ],
           "testes": [
@@ -9883,7 +9909,7 @@
         "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md"
       ],
       "codigo": [
-        "src/aplicacao/composicao-teste-voz-piloto.js",
+        "src/composicao/voz-piloto.js",
         "src/integracoes/adapters/captura-usb-trecho.js",
         "src/aplicacao/casos-de-uso/voz/testar-voz-piloto.js"
       ],
@@ -9899,7 +9925,7 @@
           "id": "VOZ-CLI-CAPTURA-AJUSTE",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli",
           "codigo": [
-            "src/aplicacao/composicao-teste-voz-piloto.js",
+            "src/composicao/voz-piloto.js",
             "src/integracoes/adapters/captura-usb-trecho.js",
             "src/aplicacao/casos-de-uso/voz/testar-voz-piloto.js"
           ],
@@ -9947,7 +9973,7 @@
           "id": "DESFECHO-DE-VOZ-CORRELACIONADO",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#histórico-da-invocação-de-voz",
           "codigo": [
-            "src/aplicacao/composicao-teste-voz-piloto.js",
+            "src/composicao/voz-piloto.js",
             "src/aplicacao/casos-de-uso/voz/testar-voz-piloto.js"
           ],
           "testes": [
@@ -9965,7 +9991,7 @@
           "id": "VOZ-CLI-COMISSIONAMENTO",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#comissionamento-de-voz-de-um-envio",
           "codigo": [
-            "src/aplicacao/composicao-teste-voz-piloto.js",
+            "src/composicao/voz-piloto.js",
             "src/aplicacao/casos-de-uso/voz/testar-voz-piloto.js"
           ],
           "testes": [
@@ -9988,7 +10014,7 @@
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli",
           "codigo": [
             "src/aplicacao/casos-de-uso/voz/testar-voz-piloto.js",
-            "src/aplicacao/composicao-teste-voz-piloto.js",
+            "src/composicao/voz-piloto.js",
             "src/integracoes/adapters/captura-usb-trecho.js"
           ],
           "testes": [
@@ -10300,7 +10326,7 @@
         "docs/especificacoes/aplicacao/casos-uso-equipamentos.md"
       ],
       "codigo": [
-        "src/aplicacao/catalogo-gestao-cadastros.js",
+        "src/aplicacao/operacoes/catalogo-gestao-cadastros.js",
         "src/integracoes/exclusao-cadastros-sqlite.js",
         "src/integracoes/inativos-sqlite.js",
         "src/integracoes/banco-local-json.js",
@@ -10423,7 +10449,7 @@
           "id": "ADMINISTRACAO-DA-CONEXAO-DA-MESA",
           "secao": "docs/especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial",
           "codigo": [
-            "src/aplicacao/catalogo-gestao-cadastros.js"
+            "src/aplicacao/operacoes/catalogo-gestao-cadastros.js"
           ],
           "testes": [
             {
@@ -10440,7 +10466,7 @@
           "id": "ADMINISTRACAO-DE-CONCESSOES-PELA-CLI",
           "secao": "docs/especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial",
           "codigo": [
-            "src/aplicacao/catalogo-gestao-cadastros.js"
+            "src/aplicacao/operacoes/catalogo-gestao-cadastros.js"
           ],
           "testes": [
             {
@@ -10457,7 +10483,7 @@
           "id": "CADASTRO-DE-ETAPAS-PELA-CLI",
           "secao": "docs/especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial",
           "codigo": [
-            "src/aplicacao/catalogo-gestao-cadastros.js"
+            "src/aplicacao/operacoes/catalogo-gestao-cadastros.js"
           ],
           "testes": [
             {
@@ -10478,7 +10504,7 @@
           "id": "CONSULTA-DE-PATCH-PELA-CLI",
           "secao": "docs/especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial",
           "codigo": [
-            "src/aplicacao/catalogo-gestao-cadastros.js"
+            "src/aplicacao/operacoes/catalogo-gestao-cadastros.js"
           ],
           "testes": [
             {
@@ -10491,7 +10517,7 @@
           "id": "CADASTROS-E-ACL-NO-JSON",
           "secao": "docs/especificacoes/aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json",
           "codigo": [
-            "src/aplicacao/catalogo-gestao-cadastros.js",
+            "src/aplicacao/operacoes/catalogo-gestao-cadastros.js",
             "src/integracoes/banco-local-json.js",
             "src/integracoes/cadastros-json.js",
             "src/integracoes/eventos-json.js",
@@ -10532,7 +10558,7 @@
           "id": "NOME-DO-EVENTO-NO-CATALOGO-E-NO-JSON",
           "secao": "docs/especificacoes/dominio/eventos/evento.md#nome-do-evento",
           "codigo": [
-            "src/aplicacao/catalogo-gestao-cadastros.js",
+            "src/aplicacao/operacoes/catalogo-gestao-cadastros.js",
             "src/integracoes/eventos-json.js"
           ],
           "testes": [
@@ -10554,7 +10580,7 @@
           "id": "ATRIBUTOS-DO-EQUIPAMENTO-NO-CATALOGO-E-NO-JSON",
           "secao": "docs/especificacoes/dominio/equipamentos/equipamento.md#atributos-descritivos",
           "codigo": [
-            "src/aplicacao/catalogo-gestao-cadastros.js",
+            "src/aplicacao/operacoes/catalogo-gestao-cadastros.js",
             "src/integracoes/cadastros-json.js"
           ],
           "testes": [
@@ -10704,11 +10730,12 @@
       ],
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
-        "docs/especificacoes/interfaces/cli/especificacao.md"
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/aplicacao/casos/mesa/sessao-estado-mesa.md"
       ],
       "proximo_passo": "Usar a sessão contínua como observação complementar no ensaio. A coleta de M1-LEITURA segue em INTERFACE-CLI.",
       "codigo": [
-        "src/aplicacao/sessao-estado-mesa.js",
+        "src/aplicacao/casos-de-uso/mesa/sessao-estado-mesa.js",
         "src/integracoes/adapters/soundcraft-ui-observacao-continua.js",
         "src/interfaces/cli-observacao-continua-worker.js",
         "src/interfaces/cli-observacao-continua.js"
@@ -10753,7 +10780,7 @@
           "id": "SESSAO-CONTINUA-COM-RECONEXAO",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#sessão-contínua-de-observação",
           "codigo": [
-            "src/aplicacao/sessao-estado-mesa.js",
+            "src/aplicacao/casos-de-uso/mesa/sessao-estado-mesa.js",
             "src/integracoes/adapters/soundcraft-ui-observacao-continua.js",
             "src/interfaces/cli-observacao-continua-worker.js",
             "src/interfaces/cli-observacao-continua.js"
@@ -10791,13 +10818,15 @@
       ],
       "spec": [
         "docs/especificacoes/dominio/mesa/roteamento-mesa.md",
-        "docs/especificacoes/interfaces/cli/especificacao.md"
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/aplicacao/casos/equipamentos/cadastrar-patch-observado.md"
       ],
       "proximo_passo": "Conferir a leitura do patch em sessão autorizada (PU-01).",
       "codigo": [
         "src/dominio/mesa/patch-mesa.js",
         "src/integracoes/repositorio-patch-mesa-sqlite.js",
-        "src/aplicacao/cadastrar-patch-observado.js"
+        "src/aplicacao/casos-de-uso/equipamentos/cadastrar-patch-observado.js",
+        "src/aplicacao/casos-de-uso/equipamentos/index.js"
       ],
       "evidencias": [
         {
@@ -10841,7 +10870,8 @@
           "codigo": [
             "src/dominio/mesa/patch-mesa.js",
             "src/integracoes/repositorio-patch-mesa-sqlite.js",
-            "src/aplicacao/cadastrar-patch-observado.js"
+            "src/aplicacao/casos-de-uso/equipamentos/cadastrar-patch-observado.js",
+            "src/aplicacao/casos-de-uso/equipamentos/index.js"
           ],
           "testes": [
             {
@@ -10886,8 +10916,8 @@
         "docs/especificacoes/aplicacao/executor-operacoes.md"
       ],
       "codigo": [
-        "src/aplicacao/composicao-terminal.js",
-        "src/aplicacao/validacao-parametros.js",
+        "src/composicao/terminal.js",
+        "src/aplicacao/operacoes/validacao-parametros.js",
         "src/interfaces/tui-entrada.js",
         "src/interfaces/tui/aplicativo.js",
         "src/interfaces/tui/componentes.js",
@@ -10947,7 +10977,7 @@
           "id": "CATALOGO-COMUM",
           "secao": "docs/especificacoes/interfaces/tui/especificacao.md#composição-e-fronteiras",
           "codigo": [
-            "src/aplicacao/composicao-terminal.js",
+            "src/composicao/terminal.js",
             "src/interfaces/tui/fronteira.js"
           ],
           "testes": [
@@ -11004,7 +11034,7 @@
           "id": "ERROS-POR-CAMPO",
           "secao": "docs/especificacoes/interfaces/tui/especificacao.md#validação-e-erros-por-campo",
           "codigo": [
-            "src/aplicacao/validacao-parametros.js",
+            "src/aplicacao/operacoes/validacao-parametros.js",
             "src/interfaces/tui/componentes.js"
           ],
           "testes": [
@@ -11376,7 +11406,7 @@
           "id": "ARMAZENAMENTO-NA-COMPOSICAO",
           "secao": "docs/especificacoes/interfaces/tui/especificacao.md#composição-e-fronteiras",
           "codigo": [
-            "src/aplicacao/composicao-terminal.js",
+            "src/composicao/terminal.js",
             "src/interfaces/tui-entrada.js"
           ],
           "testes": [
@@ -11484,7 +11514,7 @@
             "src/interfaces/tui/fronteira.js",
             "src/interfaces/tui/desfechos.js",
             "src/interfaces/tui/inicio.js",
-            "src/aplicacao/composicao-terminal.js"
+            "src/composicao/terminal.js"
           ],
           "testes": [
             {
@@ -11501,7 +11531,7 @@
           "id": "REGISTRO-NO-CONTEXTO-DO-TERMINAL",
           "secao": "docs/especificacoes/dominio/analise/registro-operacional.md#entrega-sem-duplicata",
           "codigo": [
-            "src/aplicacao/composicao-terminal.js"
+            "src/composicao/terminal.js"
           ],
           "testes": [
             {
@@ -11571,7 +11601,7 @@
           "id": "TUI-PYTHON-DA-DESCOBERTA",
           "secao": "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md#operações",
           "codigo": [
-            "src/aplicacao/composicao-terminal.js"
+            "src/composicao/terminal.js"
           ],
           "testes": [
             {
@@ -11942,7 +11972,7 @@
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
-      "proximo_passo": "E1 a E5 implementadas em simulação; seguir com E6, depois da visita. E2 operações ajustar_nivel, definir_mute e desfazer_ajuste: src/aplicacao/catalogo-operacoes-mesa.js, executor-operacoes-mesa.js e src/harness/projetar-catalogo.js, com mesa simulada; testes em test/aplicacao e test/harness; aceite: exatamente um entre variacao e valor, permissão por destino, saida principal avaliada como canal, dirigente e músico negados na master sem escrita. E6 sessão real (depois da visita): casos-de-uso/mesa/sessao-retorno.js aceita variação relativa e desfazer despachados pelo catálogo; testes de sessão e controle e2e; aceite: travas, cota e entrega incerta sem reenvio no caminho real. E7 virada (depois da visita, de E5, E6 e da bateria da PU-04): loop como padrão de testar-voz e comissionar-voz (um plano de uma ação +1), texto em ajustar_nivel, corpus test/fixtures/piloto-jev-corpus.json por operação e parâmetros, roteiro de docs/avaliacoes.md e remoção de escolher-comando-pessoa.js, composicao-escolha-comando-jev.js, jev-escolha-comando.js e da exposição harness de nivel_envio e mute_contribuicoes_mesa; aceite: nenhuma referência ao catálogo antigo e suíte verde. Decisões: PU-28 a PU-31, PU-04, PU-12, PU-19, PU-21 e PU-27. Os cadastros por voz (VOZ-CADASTROS) e o evento padrão sem evento definido (VOZ-EVENTO-PADRAO) reaproveitam E1, E3, E4 e E5.",
+      "proximo_passo": "E1 a E5 implementadas em simulação; seguir com E6, depois da visita. E2 operações ajustar_nivel, definir_mute e desfazer_ajuste: src/aplicacao/operacoes/catalogo-operacoes-mesa.js, executor-operacoes-mesa.js e src/harness/projetar-catalogo.js, com mesa simulada; testes em test/aplicacao e test/harness; aceite: exatamente um entre variacao e valor, permissão por destino, saida principal avaliada como canal, dirigente e músico negados na master sem escrita. E6 sessão real (depois da visita): casos-de-uso/mesa/sessao-retorno.js aceita variação relativa e desfazer despachados pelo catálogo; testes de sessão e controle e2e; aceite: travas, cota e entrega incerta sem reenvio no caminho real. E7 virada (depois da visita, de E5, E6 e da bateria da PU-04): loop como padrão de testar-voz e comissionar-voz (um plano de uma ação +1), texto em ajustar_nivel, corpus test/fixtures/piloto-jev-corpus.json por operação e parâmetros, roteiro de docs/avaliacoes.md e remoção de escolher-comando-pessoa.js, src/composicao/escolha-comando-jev.js, jev-escolha-comando.js e da exposição harness de nivel_envio e mute_contribuicoes_mesa; aceite: nenhuma referência ao catálogo antigo e suíte verde. Decisões: PU-28 a PU-31, PU-04, PU-12, PU-19, PU-21 e PU-27. Os cadastros por voz (VOZ-CADASTROS) e o evento padrão sem evento definido (VOZ-EVENTO-PADRAO) reaproveitam E1, E3, E4 e E5.",
       "pendencias_usuario": [
         "PU-04",
         "PU-12",
@@ -11991,7 +12021,7 @@
         "A projeção não filtra capacidade da mesa nem sessão e não há envio ao provedor real; no teste de voz os canais em uso são as fontes da configuração (PU-31)",
         "Na CLI o laço só vale com `retorno testar-voz --laco true` e mesa em loopback; não é o padrão (a E7 não foi feita) e a TUI não o oferece; o registro de uso do provedor não entra no histórico",
         "O caminho da voz pelo laço não aplica passo máximo, teto nem cota e o histórico não guarda o plano nem o resultado por ação",
-        "A composição do laço da voz fica em composicao-teste-voz-piloto.js, rastreada na entrega PILOTO-VOZ-CLI",
+        "A composição do laço da voz fica em src/composicao/voz-piloto.js, rastreada na entrega PILOTO-VOZ-CLI",
         "Processamentos por voz só com a porta composta, em loopback",
         "Os valores ditos vêm de regras locais de pt-BR sem avaliação com fala ou transcrição real; frase fora delas vira duvida, e a associação de dois valores do mesmo campo a dois canais é escolha do modelo",
         "Sem consulta de processamentos por voz; master e barramentos fora; os canais oferecidos são as fontes da configuração (PU-31)",
@@ -12000,14 +12030,14 @@
         "Controles por voz só nas formas de frase do contrato, sem avaliação com fala, transcrição real ou provedor; consultas dos controles não vão à voz",
         "Na opção --laco, evento criado por voz concede pelo endereço da configuração: com mesa cadastrada de outro ID, o resultado é nada_concedido",
         "As frequências do EQ gráfico por voz são as centrais ISO de 1/3 de oitava, suposição não conferida na mesa; o EQ gráfico por voz só alcança os retornos das pessoas e a master",
-        "Por voz, snapshot, cue, soundcheck e modo matriz exigem evento definido (regra provisória, PU-52 aberta); no residente com --cadastro, a pergunta do tipo de pedido pode ir ao Jev antes da recusa"
+        "Por voz, phantom, snapshot, cue, soundcheck e modo matriz exigem evento definido (PU-52); no residente com --cadastro, a pergunta do tipo de pedido pode ir ao Jev antes da recusa"
       ],
       "rastreabilidade": [
         {
           "id": "E3-PROJECAO-PELA-ACL",
           "secao": "docs/especificacoes/harness-interpretacao.md#implementação-da-projeção",
           "codigo": [
-            "src/aplicacao/composicao-contexto-acl.js"
+            "src/aplicacao/operacoes/contexto-acl.js"
           ],
           "testes": [
             {
@@ -12206,7 +12236,7 @@
           "codigo": [
             "src/harness/valores-processamento.js",
             "src/harness/projetar-contexto-acl.js",
-            "src/aplicacao/composicao-contexto-acl.js"
+            "src/aplicacao/operacoes/contexto-acl.js"
           ],
           "testes": [
             {
@@ -12522,7 +12552,7 @@
         }
       ],
       "codigo": [
-        "src/aplicacao/composicao-contexto-acl.js",
+        "src/aplicacao/operacoes/contexto-acl.js",
         "src/harness/projetar-contexto-acl.js",
         "src/harness/porta-interpretacao-acl.js",
         "src/integracoes/adapters/jev-interpretacao.js",
@@ -12687,7 +12717,7 @@
         }
       ],
       "limitacoes": [
-        "V1 também altera src/dominio/instalacao/cadastro-instalacao.js, src/aplicacao/cadastro-instalacao.js, src/integracoes/acesso-mesa-json.js, src/aplicacao/catalogo-gestao-cadastros.js, que seguem registrados em CADASTRO-INSTALACAO-JSON e GESTAO-CADASTROS-CLI; a rastreabilidade desta entrega só pode citar o módulo novo",
+        "V1 também altera src/dominio/instalacao/cadastro-instalacao.js, src/aplicacao/casos-de-uso/instalacao/cadastro-instalacao.js, src/integracoes/acesso-mesa-json.js, src/aplicacao/operacoes/catalogo-gestao-cadastros.js, que seguem registrados em CADASTRO-INSTALACAO-JSON e GESTAO-CADASTROS-CLI; a rastreabilidade desta entrega só pode citar o módulo novo",
         "Operações expostas na CLI e no terminal; voz pendente. A vista do terminal só foi observada em quadros simulados",
         "O canal informado pela medusa não é representado: falta definir como o canal da medusa chega à entrada física da mesa",
         "Uma versão anterior da aplicação recusa item com entradaFisica e sem canais",
@@ -12737,7 +12767,8 @@
         "PU-34",
         "PU-37",
         "PU-38",
-        "PU-52"
+        "PU-52",
+        "PU-62"
       ],
       "proximo_passo": "P1 e P2 implementadas em simulação. Pendem a PU-37 (operador de mesa no evento novo por voz) e a avaliação com fala real antes do uso.",
       "codigo": [
@@ -12812,7 +12843,7 @@
         "Na troca de evento, a ação é avaliada pela ACL do contexto novo; se o evento termina e volta o padrão antes do efeito, a ação já interpretada segue no padrão",
         "Não há atomicidade entre a resolução do evento e a emissão na mesa",
         "Nada específico do evento padrão é registrado no histórico (PU-33)",
-        "A composição fica em composicao-teste-voz-piloto.js e composicao-contexto-acl.js, rastreadas nas entregas PILOTO-VOZ-CLI e VOZ-LOOP-HARNESS",
+        "A composição fica em src/composicao/voz-piloto.js e src/aplicacao/operacoes/contexto-acl.js, rastreadas nas entregas PILOTO-VOZ-CLI e VOZ-LOOP-HARNESS",
         "No evento padrão só o cadastro por voz é registrado no histórico (VOZ-CADASTROS); os ajustes de mesa não são",
         "P2: por voz o operador de mesa não é atribuído (PU-37), e um evento sem operador ativo não pode ser selecionado por voz; os perfis do evento novo cobrem os alvos da configuração do piloto"
       ]
@@ -13295,7 +13326,7 @@
         "PU-37",
         "PU-42"
       ],
-      "proximo_passo": "(1) Voz: exposição das operações e permissões gestao_<id> (src/aplicacao/perfis-iniciais.js e atualização das concessões já semeadas), depois de VOZ-EVENTO-PADRAO e VOZ-LOOP-HARNESS; marcador do serviço na composição residente; aceite: CAL-09, CAL-11 e CAL-13. Decisões em aberto que seguram partes: proteção de encerrar (PU-37); trava de acesso ao agendar (PU-35); equipe por ocorrência (PU-42).",
+      "proximo_passo": "(1) Voz: exposição das operações e permissões gestao_<id> (src/aplicacao/operacoes/perfis-iniciais.js e atualização das concessões já semeadas), depois de VOZ-EVENTO-PADRAO e VOZ-LOOP-HARNESS; marcador do serviço na composição residente; aceite: CAL-09, CAL-11 e CAL-13. Decisões em aberto que seguram partes: proteção de encerrar (PU-37); trava de acesso ao agendar (PU-35); equipe por ocorrência (PU-42).",
       "evidencias": [
         {
           "tipo": "documental",
@@ -13648,7 +13679,7 @@
         "Limpar filtros durante o culto pode trazer a microfonia de volta; bypass não é limpeza e nenhum dos dois restaura o estado anterior",
         "A mesa não guarda o AFS2 em show nem snapshot na versão do manual"
       ],
-      "proximo_passo": "Capturar os campos afs.* na visita (item 8 de docs/avaliacoes.md, PU-01) e especificar o contrato do processador em docs/especificacoes/integracoes/adapters/soundcraft-ui.md (MESA-32). Depois, setters no fork joaoporcino/soundcraft-ui (modo fixed, live e lock, sensibilidade, limpar filtros e bypass), pacote novo em vendor/soundcraft-ui/, adapter em src/integracoes/adapters/, operações genéricas em src/aplicacao/catalogo-operacoes-mesa.js e executor-operacoes-mesa.js e exposição ao Jev por src/harness/projetar-catalogo.js. Limpar filtros só entra após a PU-47. Aceite: testes com mesa simulada conferem chave e valor de cada setter; perfis sem permissão de operador de mesa são recusados sem escrita; confirmação perdida resulta em resultado desconhecido sem reenvio.",
+      "proximo_passo": "Capturar os campos afs.* na visita (item 8 de docs/avaliacoes.md, PU-01) e especificar o contrato do processador em docs/especificacoes/integracoes/adapters/soundcraft-ui.md (MESA-32). Depois, setters no fork joaoporcino/soundcraft-ui (modo fixed, live e lock, sensibilidade, limpar filtros e bypass), pacote novo em vendor/soundcraft-ui/, adapter em src/integracoes/adapters/, operações genéricas em src/aplicacao/operacoes/catalogo-operacoes-mesa.js e executor-operacoes-mesa.js e exposição ao Jev por src/harness/projetar-catalogo.js. Limpar filtros só entra após a PU-47. Aceite: testes com mesa simulada conferem chave e valor de cada setter; perfis sem permissão de operador de mesa são recusados sem escrita; confirmação perdida resulta em resultado desconhecido sem reenvio.",
       "pendencias_usuario": [
         "PU-01",
         "PU-47"
@@ -14249,14 +14280,39 @@
           "data": "2026-12-23",
           "descricao": "Arquivos falsos com violações plantadas recusaram solto novo, reexportação, cadeia de 4, documento ausente e linha de base que cresceu. No código atual, organizacao:check passou com 36 violações conhecidas, 36 arquivos soltos e 13 casos de uso sem documento.",
           "ref": "test/scripts/verificar-organizacao.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "Lote 1 da organização: 11 composições saíram de src/aplicacao para src/composicao (composicao-teste-voz-piloto virou voz-piloto), com imports de caso de uso pelo index.js. organizacao:check passou com 25 arquivos soltos e 18 violações conhecidas.",
+          "ref": "test/scripts/verificar-organizacao.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "Lote 2 da organização: 14 arquivos da fachada passaram a src/aplicacao/operacoes (quatro sem o prefixo composicao-: contexto-acl, fila-harness, acesso-operacoes-mesa e retrato-evento), com imports de caso de uso pelo index.js. organizacao:check passou com 11 arquivos soltos.",
+          "ref": "test/scripts/verificar-organizacao.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "Lote 3 da organização: cinco casos de uso passaram aos módulos instalacao, equipamentos, mesa e eventos, com documento próprio e exportação pelo index.js (instalacao e equipamentos criados); avaliar-interpretacao passou a src/harness. organizacao:check passou com 5 arquivos soltos.",
+          "ref": "test/scripts/verificar-organizacao.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/scripts/verificar-organizacao.test.js",
+          "descricao": "Lote 4 da organização: as quatro operações que dependiam de integração passaram a src/aplicacao/operacoes com sessão de controle, leitura da configuração e adapter do Jev injetados pela composição, e composicao-controle-retorno passou a src/composicao. organizacao:check passou com 0 arquivos soltos, 0 violações conhecidas e 0 casos de uso sem documento; NAO_CLASSIFICADOS ficou vazio."
         }
       ],
       "limitacoes": [
         "A verificação é estática: chamada por porta injetada não entra na profundidade, e função que só repassa a chamada na composição fica para a revisão.",
-        "Nenhum arquivo foi movido. As violações existentes seguem em linha de base."
+        "As composições movidas em 24/12/2026 mantêm regra que não é montagem: voz-piloto (roteiro do piloto de voz e conferências do comissionamento), retorno-simulado (ciclo da sessão simulada), registro-piloto (evento padrão, recusa e filtros da consulta), terminal e acesso-restauracao-piloto (evento atual da restauração). Extrair para casos de uso ou operações fica para o trabalho das entregas donas.",
+        "A composição controle-retorno mantém regra que não é montagem: forma da sessão, limites de prazo e conferência de capacidade do envio simulado."
       ],
       "criterio_promocao": "Observar o check obrigatório verde em Windows e Ubuntu com organizacao:check na revisão integrada.",
-      "proximo_passo": "Migrar em lotes, um por vez. (1) Os PRs 49 a 54 já estão na main. (2) src/composicao/ já existe, criada pelo PR 50. (3) Documentar consultar-evento-atual, do PR 53. (4) Mover os composicao-* para src/composicao/. (5) Mover cadastrar-patch-observado, acesso-campos e acesso-concessoes, com index.js e documento. (6) Instalação, eventos e o restante de acesso. (7) Injetar a sessão em nivel-envio e o harness em retorno-texto-acl, zerando a escrita indireta. (8) Criar operacoes/ e extrair os casos de equipamentos e pessoas. (9) Revisar o piloto de voz depois da visita e da E7."
+      "proximo_passo": "Observar o check obrigatório verde em Windows e Ubuntu na revisão integrada e, no trabalho das entregas donas, extrair as regras que ainda moram na composição."
     },
     {
       "id": "VOZ-VINCULO-ENTRADA-COMPUTADOR",
@@ -14432,7 +14488,7 @@
         "definir grava o que foi declarado, sem exigir o dispositivo ligado; um nome digitado errado aparece como ausente na consulta",
         "Pessoa inativada conserva o vínculo e o par ocupado até a remoção",
         "Persistência só no documento JSON; o SQLite não tem o campo",
-        "A composição da descoberta ficou em src/aplicacao/composicao-terminal.js, que não pode importar src/composicao/; a entrega também altera banco-local-json.js, cadastros-locais.js, cli-leitura.js e voz/index.js, registrados em outras entregas",
+        "A composição da descoberta ficou em src/composicao/terminal.js, que não pode importar src/composicao/; a entrega também altera banco-local-json.js, cadastros-locais.js, cli-leitura.js e voz/index.js, registrados em outras entregas",
         "O vínculo alcança retorno testar-voz, retorno comissionar-voz e o residente simulado; o comissionamento pelo vínculo só foi exercitado com captura e mesa simuladas",
         "Sem dispositivo real: a correspondência entre o índice da descoberta e o da captura, com ASIO habilitado nos dois processos, só foi exercitada com simulação",
         "retorno testar-voz e comissionar-voz ainda exigem no arquivo do piloto a pessoa e o AUX; outra pessoa do arquivo com o mesmo canal da mesa do vínculo não é tratada como divergência"
@@ -15312,7 +15368,8 @@
       ],
       "pendencias_usuario": [
         "PU-52",
-        "PU-58"
+        "PU-58",
+        "PU-62"
       ]
     },
     {
@@ -15963,7 +16020,8 @@
       "tipo": "decisao",
       "titulo": "Comandos de risco por voz sem evento definido",
       "descricao": "Sem evento definido, todo canal vinculado tem o perfil de operador de mesa. Assim, qualquer microfone vinculado alcança por voz também filtros, ganho, phantom e grupos de mute, por enquanto só na mesa simulada. Confirmar, ou limitar esses comandos a quem é operador de mesa num evento definido. Até a decisão, sem evento definido a voz recusa phantom, snapshot, cue, soundcheck e modo matriz; nos demais comandos vale a regra geral do evento padrão.",
-      "estado": "aberta"
+      "estado": "resolvida",
+      "resolucao": "Em 24/12/2026, confirmado pelo usuário (\"Só com evento\"): por voz, phantom, snapshot, cue, soundcheck e modo matriz só valem com evento definido. A pergunta tratou desses cinco comandos; ganho, filtros e grupos de mute seguem na PU-62. CLI e TUI não mudam."
     },
     {
       "id": "PU-53",
@@ -16026,6 +16084,13 @@
       "tipo": "decisao",
       "titulo": "Mudança da palavra de aviso por voz",
       "descricao": "A palavra de aviso muda pela CLI e pela TUI. Deve mudar também por voz? Nesse caso o texto novo viria da transcrição, com risco de gravar uma palavra errada. Até a decisão, não muda por voz.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-62",
+      "tipo": "decisao",
+      "titulo": "Ganho, filtros e grupos de mute por voz sem evento definido",
+      "descricao": "A PU-52 limitou phantom, snapshot, cue, soundcheck e modo matriz a evento definido. Sem evento definido, qualquer microfone vinculado ainda alcança por voz ganho de entrada, filtros e grupos de mute, porque todos têm o perfil de operador de mesa. Confirmar, ou exigir evento definido também para eles. Até a decisão, vale a regra geral do evento padrão.",
       "estado": "aberta"
     }
   ]

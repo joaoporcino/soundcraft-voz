@@ -5,7 +5,7 @@
 import { randomUUID } from "node:crypto";
 import { idEventoAtual } from "../aplicacao/casos-de-uso/eventos/index.js";
 import { escutarPalavraDeAviso, rotearPedidoPorTipo } from "../aplicacao/casos-de-uso/voz/index.js";
-import { ENDPOINT, MODELO } from "../aplicacao/composicao-escolha-comando-jev.js";
+import { ENDPOINT, MODELO } from "./escolha-comando-jev.js";
 import { criarDetectorDeFala } from "../dominio/voz/detector-de-fala.js";
 import { mesmoDispositivo } from "../dominio/voz/vinculo-entrada-computador.js";
 import { criarBackendArquivosWav, lerPcmWav } from "../integracoes/captura-arquivos-wav.js";

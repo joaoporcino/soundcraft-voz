@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { setTimeout as esperar } from "node:timers/promises";
-import { testarVozPiloto } from "../../src/aplicacao/composicao-teste-voz-piloto.js";
+import { testarVozPiloto } from "../../src/composicao/voz-piloto.js";
 
 /** Respostas do transporte Jev falso, uma por rodada do laço. */
 export const resposta = (escolhas) => ({

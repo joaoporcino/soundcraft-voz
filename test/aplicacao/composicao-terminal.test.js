@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { criarComposicaoTerminal, criarRegistroDoAmbiente } from "../../src/aplicacao/composicao-terminal.js";
+import { criarComposicaoTerminal, criarRegistroDoAmbiente } from "../../src/composicao/terminal.js";
 import { ehTerminalLocal } from "../../src/aplicacao/casos-de-uso/acesso/index.js";
 import { criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 

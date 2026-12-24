@@ -9,9 +9,9 @@ import { render, cleanup } from 'ink-testing-library';
 import { Aplicativo } from '../../src/interfaces/tui/aplicativo.js';
 import { criarFronteiraTui } from '../../src/interfaces/tui/fronteira.js';
 import { criarFachadaOperacoes } from '../../src/interfaces/dispatch-operacoes.js';
-import { criarOperacoesComuns } from '../../src/aplicacao/composicao-terminal.js';
+import { criarOperacoesComuns } from '../../src/composicao/terminal.js';
 import { criarFachadaPiloto } from '../../src/interfaces/cli-leitura.js';
-import { contextoOperadorPiloto } from '../../src/aplicacao/catalogo-operacoes-piloto.js';
+import { contextoOperadorPiloto } from '../../src/aplicacao/operacoes/catalogo-operacoes-piloto.js';
 import { criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
 import { TERMINAL } from '../fixtures/terminal.js';
 

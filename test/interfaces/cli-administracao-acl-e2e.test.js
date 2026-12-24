@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { recuperarAdministradorDoEvento } from "../../src/aplicacao/perfis-iniciais.js";
+import { recuperarAdministradorDoEvento } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
 import { abrirBancoJsonTeste, criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { TERMINAL } from "../fixtures/terminal.js";

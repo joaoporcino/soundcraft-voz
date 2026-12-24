@@ -7,12 +7,12 @@ import { fileURLToPath } from "node:url";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { criarFachadaOperacoes } from "../../src/interfaces/dispatch-operacoes.js";
 import { ehTerminalLocal } from "../../src/aplicacao/casos-de-uso/acesso/index.js";
-import { contextoOperadorPiloto } from "../../src/aplicacao/catalogo-operacoes-piloto.js";
-import { criarComposicaoContextoAcl } from "../../src/aplicacao/composicao-contexto-acl.js";
-import { criarComposicaoOperacoesMesa } from "../../src/aplicacao/composicao-operacoes-mesa.js";
-import { criarOperacoesComuns } from "../../src/aplicacao/composicao-terminal.js";
-import { criarLacoVozPiloto } from "../../src/aplicacao/composicao-teste-voz-piloto.js";
-import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
+import { contextoOperadorPiloto } from "../../src/aplicacao/operacoes/catalogo-operacoes-piloto.js";
+import { criarComposicaoContextoAcl } from "../../src/aplicacao/operacoes/contexto-acl.js";
+import { criarComposicaoOperacoesMesa } from "../../src/aplicacao/operacoes/acesso-operacoes-mesa.js";
+import { criarOperacoesComuns } from "../../src/composicao/terminal.js";
+import { criarLacoVozPiloto } from "../../src/composicao/voz-piloto.js";
+import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
 import { criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 import { TERMINAL } from "../fixtures/terminal.js";
 
@@ -108,7 +108,7 @@ test("a identidade do terminal não alcança o contexto do Jev nem o executor do
     .map((nome) => [nome.replaceAll("\\", "/"), readFileSync(path.join(RAIZ, nome), "utf8")]);
   assert.deepEqual(arquivos.filter(([, texto]) => texto.includes("criarIdentidadeTerminal")).map(([nome]) => nome).sort(), [
     "aplicacao/casos-de-uso/acesso/identificar-terminal-local.js", "aplicacao/casos-de-uso/acesso/index.js",
-    "aplicacao/composicao-terminal.js",
+    "composicao/terminal.js",
   ]);
   assert.deepEqual(arquivos.filter(([nome, texto]) => /(^harness\/|casos-de-uso\/voz\/|composicao-(fila|contexto|teste-voz)|^composicao\/voz-)/.test(nome)
     && IDENTIDADE_TERMINAL.test(texto)).map(([nome]) => nome), []);

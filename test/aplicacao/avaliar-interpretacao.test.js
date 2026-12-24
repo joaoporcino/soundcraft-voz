@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { avaliarInterpretacao } from '../../src/aplicacao/avaliar-interpretacao.js';
+import { avaliarInterpretacao } from '../../src/harness/avaliar-interpretacao.js';
 import { CASOS_INTERPRETACAO } from '../fixtures/interpretacao-rotulada.js';
 
 const porId = new Map(CASOS_INTERPRETACAO.map((c) => [c.id, c]));

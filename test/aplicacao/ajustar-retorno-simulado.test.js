@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { ajustarRetornoSimulado, criarSessaoRetornoSimulado } from "../../src/aplicacao/composicao-retorno-simulado.js";
+import { ajustarRetornoSimulado, criarSessaoRetornoSimulado } from "../../src/composicao/retorno-simulado.js";
 import { criarSessaoRetorno } from "../../src/aplicacao/casos-de-uso/mesa/sessao-retorno.js";
 import { validarConfigPiloto } from "../../src/integracoes/configuracao-piloto.js";
 import { LIMITE_TRAVAMENTO_MS } from "../fixtures/limite-travamento.js";

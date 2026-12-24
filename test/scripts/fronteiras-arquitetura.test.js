@@ -38,7 +38,7 @@ test("lint aceita métodos de domínio, casos do mesmo nível e composição ext
 
 const harness = "src/harness/fixture.js";
 const aplicacao = "src/aplicacao/fixture.js";
-const composicao = "src/aplicacao/composicao-fixture.js";
+const composicao = "src/composicao/fixture-montagem.js";
 const interfaceCli = "src/interfaces/fixture.js";
 
 test("lint aplica a direção das dependências ao harness, às integrações e à aplicação", async () => {
@@ -64,10 +64,10 @@ test("lint aceita as dependências previstas fora do domínio e dos casos de uso
 test("lint trata src/composicao como composição que só a interface importa", async () => {
   const montagem = "src/composicao/fixture.js";
   const importaComposicao = 'export * from "../composicao/configuracao-piloto.js"';
-  assert.deepEqual(await erros(montagem, 'export * from "../dominio/mesa/envio.js"; export * from "../aplicacao/retorno-texto-acl.js"; export * from "../harness/retorno-texto.js"; export * from "../integracoes/adapters/soundcraft-ui-mute.js"; export * from "rxjs"'), []);
+  assert.deepEqual(await erros(montagem, 'export * from "../dominio/mesa/envio.js"; export * from "../aplicacao/operacoes/retorno-texto-acl.js"; export * from "../harness/retorno-texto.js"; export * from "../integracoes/adapters/soundcraft-ui-mute.js"; export * from "rxjs"'), []);
   assert.deepEqual(await erros(montagem, 'export * from "../interfaces/cli-leitura.js"'), [regra]);
   assert.deepEqual(await erros(interfaceCli, importaComposicao), []);
-  for (const origem of [aplicacao, composicao, integracao, harness, "src/fixture.js"]) {
+  for (const origem of [aplicacao, "src/aplicacao/composicao-fixture.js", integracao, harness, "src/fixture.js"]) {
     const fonte = origem === "src/fixture.js" ? 'export * from "./composicao/configuracao-piloto.js"' : importaComposicao;
     assert.deepEqual(await erros(origem, fonte), [regra], origem);
   }
@@ -122,7 +122,7 @@ test("adapter de escrita na mesa só é importado por outro adapter de escrita o
   assert.deepEqual(await erros("src/integracoes/adapters/soundcraft-ui-controle-retorno.js", 'export * from "./soundcraft-ui-fader-envio.js"'), []);
   assert.deepEqual(await erros(interfaceCli, `export * from "${mute}"`), [regra]);
   assert.deepEqual(await erros(interfaceCli, `export { enviarMuteCanalSoundcraft as outroNome } from "${mute}"`), [regra]);
-  assert.deepEqual(await erros(`src/${NAO_CLASSIFICADOS[0]}`, `export * from "${mute}"`), [regra]);
+  assert.deepEqual(await erros(aplicacao, `export * from "${mute}"`), [regra]);
   assert.deepEqual(await erros("src/aplicacao/casos-de-uso/mesa/fixture.js", 'export * from "../../../integracoes/adapters/soundcraft-ui-mute.js"'), [regra]);
   assert.deepEqual(await erros("src/integracoes/adapters/soundcraft-ui-topologia.js", 'export * from "./soundcraft-ui-mute.js"'), [regra]);
 });

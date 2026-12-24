@@ -183,7 +183,7 @@ def test_wav_sintetico_passa_pela_composicao_ate_o_worker_real(tmp_path, dados, 
     caminho = tmp_path / "trecho.wav"
     caminho.write_bytes(dados)
     codigo = """
-import { transcreverAudioLocal } from "./src/aplicacao/composicao-transcricao-local.js";
+import { transcreverAudioLocal } from "./src/composicao/transcricao-local.js";
 const [python, arquivo, modelo] = process.argv.slice(1);
 const resultado = await transcreverAudioLocal(
   { arquivo, modelo, consentimento: true, prazoMs: 15_000 }, { python },

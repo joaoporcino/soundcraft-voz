@@ -1,5 +1,5 @@
 import { iniciarCli } from "../../src/interfaces/cli-leitura.js";
-import { criarSessaoRetornoSoundcraftSimulada } from "../../src/aplicacao/composicao-controle-retorno.js";
+import { criarSessaoRetornoSoundcraftSimulada } from "../../src/composicao/controle-retorno.js";
 
 await iniciarCli(process.argv.slice(2), {
   criarSessaoControle({ config, prazoMs }) {

@@ -17,44 +17,8 @@ const MODULOS = {
 /** Quantos casos de uso podem se chamar em cadeia (simples, composto, orquestrador). */
 const PROFUNDIDADE_MAXIMA = 3;
 
-/** Arquivos ainda fora da estrutura. A lista só diminui: retire o item ao mover ou remover o arquivo. */
-const SOLTOS = [
-  'src/aplicacao/acesso-campos.js',
-  'src/aplicacao/acesso-concessoes.js',
-  'src/aplicacao/acesso-local-persistido.js',
-  'src/aplicacao/acesso-retorno-texto.js',
-  'src/aplicacao/administracao-acl-local.js',
-  'src/aplicacao/avaliar-interpretacao.js',
-  'src/aplicacao/cadastrar-patch-observado.js',
-  'src/aplicacao/cadastro-instalacao.js',
-  'src/aplicacao/catalogo-gestao-cadastros.js',
-  'src/aplicacao/catalogo-operacoes-mesa.js',
-  'src/aplicacao/catalogo-operacoes-piloto.js',
-  'src/aplicacao/composicao-acesso-restauracao-piloto.js',
-  'src/aplicacao/composicao-comissionamento-envio.js',
-  'src/aplicacao/composicao-consulta-leitura.js',
-  'src/aplicacao/composicao-contexto-acl.js',
-  'src/aplicacao/composicao-controle-retorno.js',
-  'src/aplicacao/composicao-escolha-comando-jev.js',
-  'src/aplicacao/composicao-fila-harness.js',
-  'src/aplicacao/composicao-instalacao.js',
-  'src/aplicacao/composicao-operacoes-mesa.js',
-  'src/aplicacao/composicao-registro-piloto.js',
-  'src/aplicacao/composicao-retorno-simulado.js',
-  'src/aplicacao/composicao-retrato-evento.js',
-  'src/aplicacao/composicao-terminal.js',
-  'src/aplicacao/composicao-teste-voz-piloto.js',
-  'src/aplicacao/composicao-transcricao-local.js',
-  'src/aplicacao/escolha-retorno-local.js',
-  'src/aplicacao/executar-mute-envio.js',
-  'src/aplicacao/executor-operacoes-mesa.js',
-  'src/aplicacao/nivel-envio-retorno.js',
-  'src/aplicacao/perfis-iniciais.js',
-  'src/aplicacao/retorno-texto-acl.js',
-  'src/aplicacao/sessao-estado-mesa.js',
-  'src/aplicacao/simular-troca-etapa.js',
-  'src/aplicacao/validacao-parametros.js',
-];
+/** Arquivos fora da estrutura: nenhum. A lista só diminui, então arquivo solto novo é sempre erro. */
+const SOLTOS = [];
 
 /** Casos de uso ainda sem documento próprio. A lista só diminui. */
 const SEM_DOCUMENTO = [];

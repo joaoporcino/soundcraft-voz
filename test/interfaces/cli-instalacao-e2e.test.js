@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { criarComposicaoInstalacao } from "../../src/aplicacao/composicao-instalacao.js";
+import { criarComposicaoInstalacao } from "../../src/composicao/instalacao.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { TERMINAL } from "../fixtures/terminal.js";
 

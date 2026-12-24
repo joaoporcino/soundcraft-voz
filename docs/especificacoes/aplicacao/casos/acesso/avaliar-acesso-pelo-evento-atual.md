@@ -26,7 +26,7 @@ Portas injetadas pela composição:
 - `acessoDoEvento()`: a fábrica da ACL persistida.
 - `papeisNoEvento(evento, ator)`: os papéis do ator na participação do evento; vazio para pessoa inativa, ausente ou fora dele.
 - `etapaAtual(evento)`: a [etapa atual](../../../dominio/eventos/etapa.md#etapa-inicial-e-acesso) `{ nome, acesso }`; lança quando não dá para afirmá-la, inclusive se o evento deixou de ser o atual.
-- `exigeEventoDefinido(operacao)`: opcional; marca o que o evento padrão não concede. Na voz, são as operações cuja exposição ao harness declara `exigeEvento` (regra provisória, PU-52 aberta).
+- `exigeEventoDefinido(operacao)`: opcional; marca o que o evento padrão não concede. Na voz, são as operações cuja exposição ao harness declara `exigeEvento` (decisão do usuário de 24/12/2026, PU-52).
 - `concessoesPadrao(contexto)`: o [perfil de operador de mesa](../../../dominio/acesso/gestao-acesso.md#perfis-iniciais-pu-05) sobre os alvos candidatos do pedido. Na voz, são as `fontes` da configuração nos AUX das pessoas configuradas e na principal.
 
 ## Fluxo

@@ -12,7 +12,7 @@ import { Aplicativo } from '../../src/interfaces/tui/aplicativo.js';
 import { nomesDasSaidas, nomesDosCanais } from '../../src/interfaces/tui/mesa-alvos.js';
 import { resultadoDaMesa } from '../../src/interfaces/tui/mesa-desfechos.js';
 import { comporPortaTerminal } from '../../src/interfaces/tui-entrada.js';
-import { criarCatalogoOperacoesMesa } from '../../src/aplicacao/catalogo-operacoes-mesa.js';
+import { criarCatalogoOperacoesMesa } from '../../src/aplicacao/operacoes/catalogo-operacoes-mesa.js';
 import { criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
 import { criarMesaUiSimulada } from '../fixtures/mesa-ui-simulada.js';
 

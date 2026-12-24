@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { criarPilotoVozSimulado } from "../../src/aplicacao/composicao-retorno-simulado.js";
-import { escolherComandoPessoaJev } from "../../src/aplicacao/composicao-escolha-comando-jev.js";
+import { criarPilotoVozSimulado } from "../../src/composicao/retorno-simulado.js";
+import { escolherComandoPessoaJev } from "../../src/composicao/escolha-comando-jev.js";
 
 function config(fontes = [{ canal: 4, nomes: ["violão"] }]) {
   return {

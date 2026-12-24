@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filtrarCamposAutorizados } from '../../src/aplicacao/acesso-campos.js';
+import { filtrarCamposAutorizados } from '../../src/aplicacao/operacoes/acesso-campos.js';
 
 const contextoConfiavel = Object.freeze({ atorResolvido: 'ator-fixture', eventoResolvido: 'evento-fixture' });
 

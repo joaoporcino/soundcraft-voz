@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { criarAcessoPorContexto } from '../../src/aplicacao/acesso-concessoes.js';
-import { executarMuteEnvio } from '../../src/aplicacao/executar-mute-envio.js';
+import { criarAcessoPorContexto } from '../../src/aplicacao/operacoes/acesso-concessoes.js';
+import { executarMuteEnvio } from '../../src/aplicacao/operacoes/executar-mute-envio.js';
 
 const contextoConfiavel = Object.freeze({ origem: 'fixture-interno' });
 const alvo = Object.freeze({ mesa: 'mesa-fixture', canal: 'canal-fixture', saida: 'saida-fixture' });

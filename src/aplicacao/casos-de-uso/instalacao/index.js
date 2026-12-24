@@ -1,0 +1,5 @@
+/** API pública do módulo instalacao. Quem está fora do módulo importa daqui. */
+export {
+  atualizarCanaisFonteInstalacao, atualizarMapeamentoRetornoInstalacao, atualizarPortaInstalacao, consultarCadastroInstalacao, consultarOpcoesRetorno, consultarTopologiaInstalacao, explicarFalhaCadastro, registrarCadastroInstalacao,
+} from './cadastro-instalacao.js';
+export { consultarEscolhaRetornoLocal, escolherRetornoLocal, registrarMusicoLocal } from './escolha-retorno-local.js';

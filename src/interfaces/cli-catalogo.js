@@ -1,5 +1,5 @@
 import { inspect } from "node:util";
-import { valorValido } from "../aplicacao/validacao-parametros.js";
+import { valorValido } from "../aplicacao/operacoes/validacao-parametros.js";
 
 const NOME = /^[a-z0-9]+(?:-[a-z0-9]+)*(?![\s\S])/;
 const TIPOS = new Set(["texto", "lista", "inteiro", "numero", "booleano", "enum"]);

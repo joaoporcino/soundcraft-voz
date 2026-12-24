@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { criarAcessoPorContexto } from "../../src/aplicacao/acesso-concessoes.js";
+import { criarAcessoPorContexto } from "../../src/aplicacao/operacoes/acesso-concessoes.js";
 import { executarFaderEnvioSimulado } from "../../src/aplicacao/casos-de-uso/mesa/fader-envio-simulado.js";
-import { executarMuteEnvio } from "../../src/aplicacao/executar-mute-envio.js";
+import { executarMuteEnvio } from "../../src/aplicacao/operacoes/executar-mute-envio.js";
 import { executarFilaSimulada } from "../../src/harness/executar-fila-simulada.js";
 import { preflightLoteProposto } from "../../src/harness/preflight-lote-proposto.js";
 import { criarFaderSimulado } from "../../src/integracoes/fader-simulada.js";
