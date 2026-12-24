@@ -2,6 +2,7 @@
  * Conferências e parâmetros de origem local de cada operação de cadastro por voz. Operação sem entrada aqui
  * não é executada por voz. Cada entrada devolve `{ parametros }` ou uma recusa, sem gravar.
  */
+import { ID_PAPEL_ADMINISTRADOR } from "../../../../dominio/acesso/perfis.js";
 import { identificadorDoNome, mesmoNome } from "./identificador-cadastro.js";
 
 const recusado = (motivo) => ({ estado: "recusado", motivo });
@@ -55,10 +56,18 @@ function adicionarEquipamento(parametros, portas) {
   return evento.usosEquipamento.some((item) => item.id === uso) ? recusado("uso_duplicado") : { parametros };
 }
 
+/** Alguém ativo como operador de mesa na escala, com o perfil dele concedido no evento. */
+function temOperador({ id, participantes }, { pessoasAtivas, concessoes }) {
+  const ativas = new Set(pessoasAtivas());
+  return participantes.some(({ pessoa, papeis }) => ativas.has(pessoa) && papeis.includes(ID_PAPEL_ADMINISTRADOR))
+    && concessoes(ID_PAPEL_ADMINISTRADOR, id).length > 0;
+}
+
 /** O evento só vira o atual se alguém puder comandá-lo depois. */
 function selecionarEvento({ id }, portas) {
-  if (!portas.evento(id)) return recusado("evento_nao_encontrado");
-  return portas.temOperador(id) === true ? { parametros: { id } } : recusado("evento_sem_operador");
+  const evento = portas.evento(id);
+  if (!evento) return recusado("evento_nao_encontrado");
+  return temOperador(evento, portas) ? { parametros: { id } } : recusado("evento_sem_operador");
 }
 
 /** Só o evento atual; o nome dito, quando houver, precisa ser o dele. */

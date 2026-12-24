@@ -22,7 +22,6 @@ import { errosDeParametros } from "../aplicacao/validacao-parametros.js";
 import { criarComposicaoOperacoesMesa } from "../aplicacao/composicao-operacoes-mesa.js";
 import { concessoesIniciais, semearPerfisIniciais } from "../aplicacao/perfis-iniciais.js";
 import { alvosDosPerfisDoPiloto } from "../aplicacao/composicao-teste-voz-piloto.js";
-import { ID_PAPEL_ADMINISTRADOR } from "../dominio/acesso/perfis.js";
 
 /** Origem atual do ator: a pessoa ligada à via de captura na configuração do piloto. */
 export function atorDaEntradaDoPiloto(config, pessoa) {
@@ -93,16 +92,6 @@ function loteDoCadastro({ pedidoId, texto, via, contexto, acoes, geradoEm }) {
   };
 }
 
-/** Há alguém ativo como operador de mesa na escala, com o perfil dele concedido no evento. */
-function temOperador(banco, evento) {
-  const ativas = new Set(banco.pessoas.listarPessoas().map(({ id }) => id));
-  const escalado = banco.eventos.consultarEvento(evento)?.participantes
-    .some(({ pessoa, papeis }) => ativas.has(pessoa) && papeis.includes(ID_PAPEL_ADMINISTRADOR));
-  if (!escalado) return false;
-  const filtro = { papeis: [ID_PAPEL_ADMINISTRADOR], contexto: evento };
-  return banco.acesso.listarComRevisao(filtro).regras.length > 0;
-}
-
 /** Candidatos locais pelos cadastros do banco, com o evento atual no rótulo dos equipamentos. */
 export function listaDeCandidatos(banco) {
   return listarCandidatosCadastro({
@@ -141,7 +130,8 @@ function portasDeExecucao({ banco, registros, permitir, vigente, aplicarPerfis }
     })[tipo](),
     eventoAtual: () => idEventoAtual(banco),
     evento: (id) => banco.eventos.consultarEvento(id),
-    temOperador: (id) => temOperador(banco, id),
+    pessoasAtivas: () => banco.pessoas.listarPessoas().map(({ id }) => id),
+    concessoes: (papel, contexto) => banco.acesso.listarComRevisao({ papeis: [papel], contexto }).regras,
     mesa: () => banco.vinculosEntrada.mesa(),
     portasDeSaida: (id) => (banco.equipamentos.consultarEquipamento(id)?.portas ?? [])
       .filter(({ funcaoAudio }) => funcaoAudio === undefined || ["saida", "ambas"].includes(funcaoAudio))

@@ -19,7 +19,7 @@ Código: [executar-acao-cadastro.js](../../../../../src/aplicacao/casos-de-uso/v
 
 ## Entrada
 
-`acao` (`posicao`, `operacao_id`, `parametros` com trechos, escolhas fechadas e referências) e `criados`, o ID criado por posição. Portas: `vigente`, `permitido`, `existentes`, `mesa`, `portasDeSaida`, `revisaoVinculos`, `evento`, `eventoAtual`, `temOperador`, `aplicarPerfis`, `vinculosDe` e `despachar`.
+`acao` (`posicao`, `operacao_id`, `parametros` com trechos, escolhas fechadas e referências) e `criados`, o ID criado por posição. Portas: `vigente`, `permitido`, `existentes`, `mesa`, `portasDeSaida`, `revisaoVinculos`, `evento`, `eventoAtual`, `pessoasAtivas`, `concessoes`, `aplicarPerfis`, `vinculosDe` e `despachar`.
 
 ## Fluxo
 
