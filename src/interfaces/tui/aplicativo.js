@@ -9,6 +9,7 @@ import { TELAS_EQUIPES } from "./equipes.js";
 import { TELAS_EVENTOS } from "./eventos.js";
 import { TelaInicio } from "./inicio.js";
 import { TELAS_INSTALACAO } from "./instalacao.js";
+import { TELAS_MESA } from "./mesa.js";
 import { caminho, inicial, navegar } from "./navegacao.js";
 import { TELAS_PESSOAS } from "./pessoas.js";
 import { ContextoTema, criarTema } from "./tema.js";
@@ -17,7 +18,7 @@ export const TAMANHO_MINIMO = Object.freeze({ colunas: 40, linhas: 12 });
 
 const TELAS = { inicio: TelaInicio, ...TELAS_PESSOAS, ...TELAS_EQUIPAMENTOS,
   ...TELAS_EQUIPES, ...TELAS_EVENTOS, ...TELAS_ACESSOS, ...TELAS_INSTALACAO,
-  ...TELAS_AUDIO_VOZ };
+  ...TELAS_AUDIO_VOZ, ...TELAS_MESA };
 
 export function Aplicativo({ porta, cor = true, linear = false }) {
   const tema = useMemo(() => criarTema({ cor, linear }), [cor, linear]);

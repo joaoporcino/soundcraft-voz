@@ -1857,6 +1857,27 @@
               "cenario": "variação que sai da escala é recusada sem cortar o valor"
             }
           ]
+        },
+        {
+          "id": "OBSERVACAO-REVISADA-FADER-SIMULADO",
+          "secao": "docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md#mesa-03--ajustar-nível-de-envio",
+          "codigo": [
+            "src/integracoes/fader-simulada.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/fader-simulada.test.js",
+              "cenario": "lê capacidade e aplica nível absoluto com revisão nova"
+            },
+            {
+              "arquivo": "test/integracoes/fader-simulada.test.js",
+              "cenario": "limites inclusivos aplicam e valores incompatíveis não alteram estado"
+            },
+            {
+              "arquivo": "test/integracoes/fader-simulada.test.js",
+              "cenario": "revisão otimista impede sobrescrita concorrente"
+            }
+          ]
         }
       ]
     },
@@ -4496,7 +4517,8 @@
         "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
         "test/interfaces/cli-comissionamento-envio-e2e.test.js",
         "test/aplicacao/comissionar-envio.test.js",
-        "test/interfaces/cli-voz-piloto-e2e.test.js"
+        "test/interfaces/cli-voz-piloto-e2e.test.js",
+        "test/aplicacao/executar-ajustes-supervisionados.test.js"
       ],
       "evidencias": [
         {
@@ -4640,6 +4662,12 @@
           "data": "2026-12-23",
           "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
           "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Com sessão simulada, os ajustes seguem a ordem numa só sessão, param na primeira interrupção e encerram após falha",
+          "ref": "test/aplicacao/executar-ajustes-supervisionados.test.js"
         }
       ],
       "criterio_promocao": "Identificar firmware e fonte verificável de capacidade (PU-01). Registrar T5 e T6 autorizados com restauração observada por outra conexão e nova observação após queda (PU-19).",
@@ -4785,6 +4813,19 @@
             {
               "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
               "cenario": "comissionar-voz mantém zero conexões quando o Jev escolhe outra intenção"
+            }
+          ]
+        },
+        {
+          "id": "AJUSTES-NUMA-SO-SESSAO",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#sessão-de-ajuste-simulado",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/mesa/executar-ajustes-supervisionados.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/executar-ajustes-supervisionados.test.js",
+              "cenario": "ajustes supervisionados usam uma sessão, seguem a ordem, param na primeira interrupção e sempre encerram"
             }
           ]
         }
@@ -8764,6 +8805,12 @@
           "data": "2026-12-23",
           "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
           "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Revisão que muda entre a leitura e a escrita retorna conflito sem escrita, e o ajuste lê o envio pela porta de observação",
+          "ref": "test/aplicacao/ajustar-retorno-simulado.test.js"
         }
       ],
       "limitacoes": [
@@ -8786,8 +8833,7 @@
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/integracoes/adapters/jev.md",
-        "docs/especificacoes/aplicacao/casos/voz/escolher-comando-pessoa.md",
-        "docs/especificacoes/aplicacao/casos/voz/guarda-frase.md"
+        "docs/especificacoes/aplicacao/casos/voz/escolher-comando-pessoa.md"
       ],
       "proximo_passo": "Executar a bateria rotulada já validada com transporte simulado quando houver autorização para o Jev real (PU-04). Para a sessão supervisionada, confirmar capacidade e escala da mesa (PU-01, PU-12). Manter o catálogo atual até a virada (E7 de VOZ-LOOP-HARNESS), sem novas opções por intenção e fonte.",
       "pendencias_usuario": [
@@ -8799,7 +8845,7 @@
         "src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js",
         "src/aplicacao/composicao-escolha-comando-jev.js",
         "src/integracoes/adapters/jev-escolha-comando.js",
-        "src/aplicacao/casos-de-uso/voz/guarda-frase.js"
+        "src/aplicacao/casos-de-uso/voz/apoio/guarda-frase.js"
       ],
       "testes": [
         "test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js",
@@ -8865,7 +8911,7 @@
           "id": "GUARDA-LOCAL-DA-FRASE",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#guarda-local-da-frase",
           "codigo": [
-            "src/aplicacao/casos-de-uso/voz/guarda-frase.js",
+            "src/aplicacao/casos-de-uso/voz/apoio/guarda-frase.js",
             "src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js"
           ],
           "testes": [
@@ -8947,6 +8993,12 @@
           "data": "2026-12-23",
           "ref": "test/interfaces/cli-voz-piloto-e2e.test.js",
           "descricao": "Com o Jev simulado devolvendo aumentar_20 para uma frase negada e outra composta, o comissionamento de voz respondeu duvida com o motivo, sem conexão nem escrita na mesa simulada. A guarda não barrou as frases de comando do corpus fictício."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Guarda da frase movida para apoio do módulo voz, sem mudança de comportamento",
+          "ref": "test/aplicacao/casos-de-uso/voz/guarda-frase.test.js"
         }
       ],
       "limitacoes": [
@@ -10369,6 +10421,12 @@
           "data": "2026-12-23",
           "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
           "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Teste intermitente. Ocorrência: aderência local com a primeira leitura saindo com código 1 em vez de 0, sem o relatório da CLI. Não reproduzido em 20 rodadas com concorrência 2 junto de outro arquivo e2e, 10 delas presas a 2 núcleos. Demonstrado: a janela de 700 ms é fixa e uma abertura atrasada em 800 ms dá código 1 com prazo_sem_open. O teste passou a usar janela de 5000 ms e a publicar o relatório na falha. Não comprovado que a janela foi a causa da ocorrência: a supervisão do processo e o prazo de 500 ms de desconexão também dão código 1.",
+          "ref": "test/interfaces/cli-conexao-mesa-e2e.test.js"
         }
       ],
       "criterio_promocao": "Executar o CI em Windows e Linux e conferir cadastro e leitura pelo ID na Ui24R autorizada (PU-01).",
@@ -10568,7 +10626,8 @@
         "docs/especificacoes/dominio/eventos/calendario.md",
         "docs/especificacoes/aplicacao/cadastro-instalacao.md",
         "docs/especificacoes/dominio/analise/registro-operacional.md",
-        "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md"
+        "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md",
+        "docs/especificacoes/aplicacao/executor-operacoes.md"
       ],
       "codigo": [
         "src/aplicacao/composicao-terminal.js",
@@ -10588,7 +10647,10 @@
         "src/interfaces/tui/acessos.js",
         "src/interfaces/tui/tema.js",
         "src/interfaces/tui/instalacao.js",
-        "src/interfaces/tui/audio-voz.js"
+        "src/interfaces/tui/audio-voz.js",
+        "src/interfaces/tui/mesa.js",
+        "src/interfaces/tui/mesa-alvos.js",
+        "src/interfaces/tui/mesa-desfechos.js"
       ],
       "testes": [
         "test/interfaces/tui.test.js",
@@ -10598,7 +10660,8 @@
         "test/scripts/fronteiras-arquitetura.test.js",
         "test/interfaces/tui-instalacao.test.js",
         "test/interfaces/tui-audio-voz.test.js",
-        "test/interfaces/cli-entrada-computador-e2e.test.js"
+        "test/interfaces/cli-entrada-computador-e2e.test.js",
+        "test/interfaces/tui-mesa.test.js"
       ],
       "rastreabilidade": [
         {
@@ -11262,6 +11325,64 @@
               "cenario": "sem a biblioteca, a orientação traz o comando de instalação do Python usado"
             }
           ]
+        },
+        {
+          "id": "TUI-06",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#tui-06-mesa",
+          "codigo": [
+            "src/interfaces/tui/mesa.js",
+            "src/interfaces/tui/mesa-alvos.js",
+            "src/interfaces/tui/mesa-desfechos.js",
+            "src/interfaces/tui-entrada.js",
+            "src/interfaces/tui/componentes.js",
+            "src/interfaces/tui/contexto.js",
+            "src/interfaces/tui/fronteira.js",
+            "src/interfaces/tui/inicio.js",
+            "src/interfaces/tui/aplicativo.js",
+            "src/interfaces/tui/navegacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "a tela Mesa lista as operações do catálogo agrupadas por assunto"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "o gate ajustado pela tela chega à mesa simulada com o quadro pedido e é desfeito por uma tecla"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "a consulta de processamentos mostra os valores com unidade numa leitura rolável"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "pedido recusado pela tela não escreve na mesa"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "mesa fora do loopback é dita na tela e nada é escrito"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "sem confirmação da mesa o resultado é desconhecido e nada é reenviado"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "nível e mute sem porta composta dizem o motivo e não escrevem"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "uma operação nova do catálogo aparece com o formulário certo sem mudança na tela"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "nomes dos alvos juntam equipamento e pessoa e mantêm o número"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "resultado em linguagem simples separa recusa, parcial e desconhecido"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -11352,6 +11473,12 @@
           "data": "2026-12-23",
           "ref": "test/interfaces/tui-audio-voz.test.js",
           "descricao": "TUI-07 (áudio e voz) com porta simulada em ink-testing-library e fronteira real sobre JSON temporário com descoberta simulada; resolução do Python do .venv com pasta temporária; nenhum dispositivo real enumerado; Windows"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/tui-mesa.test.js",
+          "descricao": "TUI-06 (tela Mesa) com a composição real do terminal, JSON temporário e mesa Ui simulada em loopback: gate ajustado e desfeito com os quadros conferidos, recusas sem escrita, resultado desconhecido sem reenvio e operação fictícia montada pela declaração; Windows, Node 24"
         }
       ],
       "limitacoes": [
@@ -11367,10 +11494,13 @@
         "A origem do evento atual não se atualiza sozinha: vale o momento da consulta. A lista de ocorrências é por evento e traz o período inteiro, sem escolha de datas",
         "A tela Instalação é somente leitura: não edita a topologia nem mostra vias, caminho do sinal ou conexão de rede. A ocultação de endereço de rede cobre só IPv4 em texto livre",
         "TUI-07 só com descoberta simulada: nenhum dispositivo real foi listado e a tela não foi vista em terminal real",
-        "Sair de uma tela da TUI-07 descarta a resposta, mas não interrompe o processo Python da descoberta, que termina sozinho ou no prazo de 15 s"
+        "Sair de uma tela da TUI-07 descarta a resposta, mas não interrompe o processo Python da descoberta, que termina sozinho ou no prazo de 15 s",
+        "TUI-06 opera só a mesa simulada em loopback. Nível e mute aparecem, mas respondem mesa_indisponivel: nenhum executável, nem a CLI, compõe porta de mesa para eles; só gate, compressor, de-esser e equalizador escrevem",
+        "TUI-06 reconhece os alvos pelo nome do parâmetro (mesa, canal, destino, saida, saidas); outro parâmetro é digitado. Canais 1 a 24 e AUX 1 a 10 são fixos na tela; o nome do AUX depende de o levantamento citar o AUX na saída do retorno",
+        "TUI-06 não atualiza sozinha o valor atual: ele é lido ao escolher mesa e canal e depois de cada envio. Sem verificação em terminal real"
       ],
       "criterio_promocao": "CI verde em Windows e Linux com os testes do terminal e aceite do marco M5.",
-      "proximo_passo": "Conferir a tela Instalação em terminal real com o arquivo do usuário, rodar o CI verde em Windows e Linux e obter o aceite do marco M5.",
+      "proximo_passo": "Conferir a tela Instalação em terminal real com o arquivo do usuário, rodar o CI verde em Windows e Linux e obter o aceite do marco M5. Compor a porta de mesa de nível e mute, para a tela Mesa e a CLI, e conferir a tela Mesa em terminal real com o simulador.",
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para iniciar o terminal administrativo."
     },
     {

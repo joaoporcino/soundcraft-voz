@@ -9,7 +9,10 @@ export function useOperacoes() {
   return { porta, operacao: listar };
 }
 
-/** Consulta ao entrar na tela e a pedido. A resposta de uma carga substituída ou fechada é descartada. */
+/**
+ * Consulta ao entrar na tela e a pedido. A resposta de uma carga substituída ou fechada é descartada.
+ * Sem `id`, não há pedido.
+ */
 export function useConsulta(id, parametros) {
   const { porta } = useOperacoes();
   const [resposta, setResposta] = useState();
@@ -20,6 +23,7 @@ export function useConsulta(id, parametros) {
     const abortar = new AbortController();
     let ignorar = false;
     setResposta(undefined);
+    if (!id) return undefined;
     porta.despachar(id, JSON.parse(chave), { sinal: abortar.signal, carregamentoDeTela: true }).then((recebida) => {
       if (!ignorar) setResposta(recebida);
     });
