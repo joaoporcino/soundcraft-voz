@@ -14080,6 +14080,10 @@
             {
               "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
               "cenario": "evento criado e selecionado por voz começa em passagem de som"
+            },
+            {
+              "arquivo": "test/integracoes/calendario-json.test.js",
+              "cenario": "evento com etapa trocada e seleção vencida ainda pode ser excluído"
             }
           ]
         },
@@ -14109,6 +14113,10 @@
             {
               "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
               "cenario": "o terminal local não é limitado pela etapa restrita"
+            },
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "a etapa restrita também recusa o filtro que a concessão permite"
             }
           ]
         },
@@ -14159,7 +14167,8 @@
         "test/interfaces/cli-etapa-atual-e2e.test.js",
         "test/interfaces/cli-voz-etapa-e2e.test.js",
         "test/interfaces/tui.test.js",
-        "test/interfaces/cli-etapas-evento-e2e.test.js"
+        "test/interfaces/cli-etapas-evento-e2e.test.js",
+        "test/integracoes/calendario-json.test.js"
       ]
     },
     {
