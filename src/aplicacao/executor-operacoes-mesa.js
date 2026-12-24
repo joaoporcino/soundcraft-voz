@@ -1,7 +1,12 @@
 import {
   CONSULTAR_PROCESSAMENTOS, PROCESSAMENTOS_CANAL,
 } from '../dominio/mesa/processamento-canal.js';
-import { ajustarProcessamento, consultarProcessamentos } from './casos-de-uso/mesa/index.js';
+import {
+  ALVOS_CONTROLE, CONSULTAS_CONTROLE, CONTROLES_MESA,
+} from '../dominio/mesa/controle-mesa.js';
+import {
+  ajustarControle, ajustarProcessamento, consultarControles, consultarProcessamentos,
+} from './casos-de-uso/mesa/index.js';
 import { executarMuteEnvio } from './executar-mute-envio.js';
 import { executarFaderEnvioSimulado } from './casos-de-uso/mesa/fader-envio-simulado.js';
 import { definirMuteContribuicoes } from './casos-de-uso/mesa/definir-mute-contribuicao.js';
@@ -24,8 +29,9 @@ export const OPERACOES_MESA = Object.freeze({
 });
 
 /** O alvo só é aceito com a topologia observada e resolvida: sem vínculo estéreo e, em envio, fora do modo matriz. */
-function motivoEscopo(topologia, envio) {
-  if (!topologia || topologia.estado !== 'resolvida') return 'topologia_indisponivel';
+function motivoEscopo(retrato, envio) {
+  const topologia = retrato?.topologia;
+  if (!topologia || topologia.estado !== 'resolvida') return retrato?.motivo ?? 'topologia_indisponivel';
   if (envio && topologia.modo_matriz) return 'aux_em_modo_matriz';
   if (topologia.vinculo_estereo) return 'vinculo_estereo';
   return null;
@@ -93,7 +99,7 @@ async function executarDestino({
   const mesaComEscopo = {
     async observar(destino) {
       const retrato = await mesa.observar(destino);
-      const motivo = motivoEscopo(retrato?.topologia, envio);
+      const motivo = motivoEscopo(retrato, envio);
       if (motivo) {
         recusaEscopo = motivo;
         return { suportado: false };
@@ -187,6 +193,49 @@ async function executarOperacaoProcessamento(operacao, parametros, dependencias)
   return executarProcessamento({ ...dependencias, processamento: porProcessamento(operacao), alvo, valores });
 }
 
+const nomePorOperacao = (registro, operacao) => Object.entries(registro)
+  .find(([, definicao]) => definicao.operacao === operacao)?.[0];
+const porControle = (operacao) => nomePorOperacao(CONTROLES_MESA, operacao);
+const porConsulta = (operacao) => nomePorOperacao(CONSULTAS_CONTROLE, operacao);
+
+/** Como no processamento: permissão própria, revalidada em tudo o que a escrita alcança. */
+async function executarControle({
+  controle, alvo, valores, revisaoEsperada, ator, sinal, acesso, processamentos, historico,
+}) {
+  const { operacao } = CONTROLES_MESA[controle];
+  const resultado = await ajustarControle({ alvo, controle, valores, revisaoEsperada, sinal }, {
+    mesa: processamentos,
+    permite: (destino) => acesso.permite({ ator, operacao, alvo: destino }),
+  });
+  const { desfazer, ...publico } = resultado;
+  if (['aplicado_simulado', 'resultado_desconhecido'].includes(resultado.estado)) historico?.delete(ator);
+  if (desfazer && revisaoEsperada === undefined) {
+    historico?.set(ator, { tipo: 'controle', controle, alvo, anterior: desfazer.valores, revisao: desfazer.revisao });
+  }
+  return publico;
+}
+
+/** Separa do pedido os parâmetros do alvo; o resto são os campos do controle. */
+async function executarOperacaoControle(operacao, parametros, dependencias) {
+  const controle = porControle(operacao);
+  const consulta = porConsulta(operacao);
+  const tipo = controle ? CONTROLES_MESA[controle].alvo : CONSULTAS_CONTROLE[consulta].alvo;
+  const alvo = {};
+  const valores = { ...parametros };
+  for (const chave of ALVOS_CONTROLE[tipo]) {
+    if (!texto(valores[chave])) return { estado: 'invalido' };
+    alvo[chave] = valores[chave];
+    delete valores[chave];
+  }
+  if (controle) return executarControle({ ...dependencias, controle, alvo, valores });
+  const { ator, sinal, acesso, processamentos } = dependencias;
+  if (Object.keys(valores).length) return { estado: 'invalido' };
+  return consultarControles({ consulta, alvo, sinal }, {
+    mesa: processamentos,
+    permite: (destino) => acesso.permite({ ator, operacao, alvo: destino }),
+  });
+}
+
 async function executarGenerica(operacao, parametros, dependencias) {
   if (!parametrosGenericos(operacao, parametros)) return { estado: 'invalido' };
   if (operacao === DESFAZER_AJUSTE) {
@@ -198,6 +247,12 @@ async function executarGenerica(operacao, parametros, dependencias) {
       if (!dependencias.processamentos) return { estado: 'mesa_indisponivel' };
       return executarProcessamento({
         ...dependencias, processamento: ultimo.processamento, alvo, valores: anterior, revisaoEsperada: revisao,
+      });
+    }
+    if (tipo === 'controle') {
+      if (!dependencias.processamentos) return { estado: 'mesa_indisponivel' };
+      return executarControle({
+        ...dependencias, controle: ultimo.controle, alvo, valores: anterior, revisaoEsperada: revisao,
       });
     }
     const envio = alvo.saida !== SAIDA_CANAL;
@@ -220,6 +275,9 @@ export async function executarOperacaoMesa({
   const dependencias = { ator, sinal, acesso, mesa, processamentos, historico };
   if (operacao === CONSULTAR_PROCESSAMENTOS || porProcessamento(operacao)) {
     return executarOperacaoProcessamento(operacao, parametros, dependencias);
+  }
+  if (porControle(operacao) || porConsulta(operacao)) {
+    return executarOperacaoControle(operacao, parametros, dependencias);
   }
   if (OPERACOES_GENERICAS.includes(operacao)) {
     return executarGenerica(operacao, parametros, dependencias);

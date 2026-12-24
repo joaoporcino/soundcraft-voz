@@ -193,25 +193,28 @@ const comparavel = (texto) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLo
 
 /**
  * Lista de um cadastro: consulta ao entrar, filtro de inativos quando houver, busca com `/`, recarga e item de criação.
+ * Com `registros`, os itens vêm prontos, sem consulta nem recarga.
  * Só mostra itens quando a consulta respondeu com sucesso, para que falha não pareça lista vazia.
  */
 export function ListaCadastro({
   titulo, consulta, parametros = {}, colecao, filtro, rotuloFiltro, vazio, criacao, item, teclaFiltro = "i",
   ativo, visao, aviso, lembrar, abrir, voltar, rodape = [], carregando = "Carregando…", explicarFalha, aoRecarregar,
-  complemento,
+  complemento, registros: locais, atalhos = {}, legenda = "",
 }) {
   const { operacao } = useOperacoes();
   const { linhas, moldura } = useLayout();
   const comInativos = visao.inativos === true;
-  const { resposta, recarregar } = useConsulta(consulta, { ...parametros, ...(comInativos ? { [filtro]: true } : {}) });
+  const { resposta, recarregar } = useConsulta(locais ? undefined : consulta,
+    { ...parametros, ...(comInativos ? { [filtro]: true } : {}) });
   const desfecho = resposta && classificar(resposta);
-  const lida = desfecho?.tipo === "dados" || desfecho?.tipo === "vazio";
+  const lida = Boolean(locais) || desfecho?.tipo === "dados" || desfecho?.tipo === "vazio";
   const [erro, setErro] = useState("");
 
   const buscando = visao.busca !== undefined;
   const procurado = comparavel(visao.busca ?? "");
   // `item` devolve null para o registro que não entra na lista.
-  const todos = lida ? resposta[colecao].map((registro, indice) => item(registro, indice, resposta)).filter(Boolean) : [];
+  const todos = locais
+    ?? (lida ? resposta[colecao].map((registro, indice) => item(registro, indice, resposta)).filter(Boolean) : []);
   const registros = procurado
     ? todos.filter(({ colunas }) => comparavel(colunas.map(limpar).join(" ")).includes(procurado)) : todos;
   const criar = lida && criacao && operacao(criacao.operacao)
@@ -242,7 +245,8 @@ export function ListaCadastro({
         busca: apagar ? [...atual.busca].slice(0, -1).join("") : atual.busca + texto, selecionado: undefined,
       }));
     }
-    if (entrada === "r") {
+    if (atalhos[entrada]) return atalhos[entrada]();
+    if (entrada === "r" && !locais) {
       aoRecarregar?.();
       return recarregar();
     }
@@ -253,7 +257,7 @@ export function ListaCadastro({
   const atalhoFiltro = filtro ? `${teclaFiltro}: ${rotuloFiltro.tecla} · ` : "";
   const teclas = buscando ? "Digite para buscar · Setas/Tab: mover · Enter: abrir · Esc: limpar a busca"
     : desfecho && !lida ? "r: tentar de novo · Esc: voltar"
-      : `Setas/Tab: mover · Enter: abrir · /: buscar · ${atalhoFiltro}r: recarregar · Esc: voltar`;
+      : `Setas/Tab: mover · Enter: abrir · /: buscar · ${atalhoFiltro}${legenda}${locais ? "" : "r: recarregar · "}Esc: voltar`;
   const janela = Math.max(3, linhas - (moldura ? 11 : 9));
   const inicio = inicioDaJanela(cursor, itens.length, janela);
   const naJanela = itens.slice(inicio, inicio + janela).filter((visivel) => registros.includes(visivel));
@@ -265,7 +269,7 @@ export function ListaCadastro({
         `${comInativos ? rotuloFiltro.todos : rotuloFiltro.ativos}${lida ? ` (${todos.length})` : ""}`) : null,
       buscando ? h(Text, { bold: true }, `Buscar: ${visao.busca}_`) : null) : null,
     h(Quadro, { titulo },
-      !desfecho ? h(Text, null, carregando) : null,
+      !desfecho && !locais ? h(Text, null, carregando) : null,
       desfecho && !lida ? h(Mensagem, { tipo: "erro", texto: `Não foi possível listar. ${desfecho.mensagem}` }) : null,
       desfecho && !lida ? explicarFalha?.(resposta) : null,
       lida && !todos.length && !procurado

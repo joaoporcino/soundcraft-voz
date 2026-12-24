@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { SoundcraftUI } from "soundcraft-ui-fork";
 import { criarComposicaoOperacoesMesa } from "../../src/aplicacao/composicao-operacoes-mesa.js";
 import { criarLacoVozPiloto } from "../../src/aplicacao/composicao-teste-voz-piloto.js";
 import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
+import { criarComposicaoProcessamentos } from "../../src/composicao/processamentos.js";
 import { criarBancoLocalSQLite } from "../../src/integracoes/banco-local-sqlite.js";
 import { criarMesaOperacoesSimulada } from "../../src/integracoes/mesa-operacoes-simulada.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
@@ -14,7 +14,7 @@ import { TERMINAL } from "../fixtures/terminal.js";
 import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";
 import { criarPortaMesaPontos } from "../fixtures/porta-mesa-pontos.js";
 import { criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
-import { ajuste, criarFala, operacao } from "../fixtures/fala-pelo-laco.js";
+import { ajuste, criarFala, operacao, resposta } from "../fixtures/fala-pelo-laco.js";
 
 const ENDERECO = "mesa.invalid";
 const AUX_BIA = "i.3.aux.9.value";
@@ -78,13 +78,18 @@ async function preparar(t, armazenamento, { envolverMesa = (porta) => porta, env
 
   const simulador = criarMesaUiSimulada({ sobrescritas: { [AUX_BIA]: 0.5, [MASTER]: 0.4 } });
   const porta = await simulador.listen();
-  t.after(() => simulador.close());
-  const ui = new SoundcraftUI({ targetIP: `127.0.0.1:${porta}` });
-  await ui.connect();
-  t.after(() => ui.disconnect());
-  const mesa = envolverMesa(criarPortaMesaPontos({ simulador, ui, chamadas: [] }), banco);
+  const portaMesa = criarPortaMesaPontos({ porta, chamadas: [] });
+  const processamentos = criarComposicaoProcessamentos({
+    consultarConexao: () => ({ endereco: `127.0.0.1:${porta}` }), prazoObservacaoMs: 2000, prazoConfirmacaoMs: 2000,
+  });
+  t.after(async () => {
+    await portaMesa.encerrar();
+    await processamentos.encerrar();
+    await simulador.close();
+  });
+  const mesa = envolverMesa(portaMesa, banco);
   const laco = criarLacoVozPiloto({
-    banco: envolverBanco(banco), mesa, registrarUso: () => {}, limiteBytes: 65536, maximoAcoes: 3,
+    banco: envolverBanco(banco), mesa, processamentos, registrarUso: () => {}, limiteBytes: 65536, maximoAcoes: 3,
   });
   const falar = criarFala({ arquivo: path.join(pasta, "piloto.json"), laco, config: CONFIG });
   return { banco, pasta, simulador, falar };
@@ -161,6 +166,27 @@ for (const [nome, armazenamento] of Object.entries(ARMAZENAMENTOS)) {
     assert.deepEqual(c.simulador.comandos, []);
   });
 }
+
+test("a etapa restrita também recusa o filtro que a concessão permite", async (t) => {
+  const c = await preparar(t, ARMAZENAMENTOS.JSON);
+  const escopo = { mesa: ENDERECO, canal: "canal-4" };
+  c.banco.acesso.conceder({ papel: "musico-bia", permissao: "gate_canal_mesa", contexto: "ev", escopo });
+  const pedir = (limiar) => c.falar(
+    [operacao("gate_canal_mesa"), resposta({ canal: "c1", "limiar-db": "v1" }), operacao("fim")],
+    { frase: `abre o gate do canal 4 com limiar de menos ${limiar} dB` },
+  );
+
+  assert.equal((await pedir(40)).resultado.estado, "aplicado_simulado");
+  assert.equal(c.simulador.comandos.length, 1);
+  assert.match(c.simulador.comandos[0], /SETD\^i\.3\.gate\.thresh\^/);
+
+  assert.equal(trocar(c.banco, "coral"), "etapa_trocada");
+  const negado = await pedir(30);
+  assert.equal(negado.resultado.estado, "recusado");
+  recusadaPelaEtapa(negado.resultado);
+  assert.equal(negado.corpos.length, 0);
+  assert.equal(c.simulador.comandos.length, 1);
+});
 
 test("o terminal local não é limitado pela etapa restrita", async (t) => {
   const c = await preparar(t, ARMAZENAMENTOS.JSON);

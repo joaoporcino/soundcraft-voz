@@ -7,7 +7,7 @@ links_referencia: ["../dominio/acesso/gestao-acesso.md", "../dominio/acesso/perm
 ---
 ## Situação atual
 
-- Entregas: EXECUTOR-MUTE-ENVIO, HARNESS-FILA, MESA-MUTE-CONTRIBUICOES, SOUNDCRAFT-PROCESSAMENTOS
+- Entregas: EXECUTOR-MUTE-ENVIO, HARNESS-FILA, MESA-MUTE-CONTRIBUICOES, SOUNDCRAFT-PROCESSAMENTOS, SOUNDCRAFT-CONTROLES, SOUNDCRAFT-PORTA-OPERACOES
 
 # Executor de operações autorizadas
 
@@ -31,13 +31,13 @@ Removido em 2026-12-23 por decisão do usuário (protótipo usado só por testes
 
 O ator vem do contexto confiável da composição, nunca dos argumentos. O [terminal local](../dominio/acesso/gestao-acesso.md#terminal-local-é-administrador) não passa pela ACL de perfis; o que segue vale para a pessoa que fala. A composição resolve o contexto da ACL como o último evento registrado e os papéis do operador como os papéis dele nesse evento. Cada invocação cria um acesso próprio: a primeira consulta fixa a revisão da ACL persistida e as seguintes só valem se ela não mudou; mudança no meio da operação nega o efeito. Sem operador, mesa ou ACL compostos, a operação é recusada sem efeito. A [fila do harness](../harness-interpretacao.md#fila-com-o-executor-de-operações) despacha os mesmos registros, com a mesma composição. Resultados e códigos de saída seguem a [especificação da CLI](../interfaces/cli/especificacao.md): `aplicado_simulado` conclui com 0; qualquer outro resultado conclui com 1.
 
-A porta de mesa é um dublê em memória. O mute e o nível reais dependem de capacidade e escala da Ui24R (PU-01, PU-12). A corrida entre a última verificação de revisão e o efeito na mesa continua aberta. Código: [catálogo](../../../src/aplicacao/catalogo-operacoes-mesa.js), [executor](../../../src/aplicacao/executor-operacoes-mesa.js), [composição](../../../src/aplicacao/composicao-operacoes-mesa.js) e [fábrica de acesso](../../../src/aplicacao/acesso-local-persistido.js).
+A CLI e o terminal compõem a [porta de nível e mute](../integracoes/adapters/soundcraft-ui.md#porta-das-operações-de-nível-e-mute) sobre a mesa simulada em loopback; a voz e o harness recebem a porta pela própria composição. O mute e o nível reais dependem de capacidade e escala da Ui24R (PU-01, PU-12). A corrida entre a última verificação de revisão e o efeito na mesa continua aberta. Código: [catálogo](../../../src/aplicacao/catalogo-operacoes-mesa.js), [executor](../../../src/aplicacao/executor-operacoes-mesa.js), [composição](../../../src/aplicacao/composicao-operacoes-mesa.js) e [fábrica de acesso](../../../src/aplicacao/acesso-local-persistido.js).
 
 Componente de aplicação que envolve operações expostas por CMD, API, MCP, interface gráfica, voz ou ferramentas de LLM. Ele coordena autorização e despacho; entidades e casos de uso preservam suas regras próprias. Os campos abaixo representam **dependências conceituais do componente**, não dados de uma entidade ou tabela SQLite.
 
 **Decisão atual:** não solicitar confirmação adicional para executar comandos. Solicitações completas e entendidas seguem diretamente para validação, autorização e despacho; dúvidas ou parâmetros ausentes não produzem efeito e a interação de esclarecimento fica para evolução futura. As estruturas de confirmação abaixo são preservadas como histórico documental e não integram o fluxo futuro. O serviço atualmente implementado tem proteções próprias, que não foram alteradas por esta decisão.
 
-**Escopo por topologia observada.** Além da ACL, o alvo só é aceito quando a observação da mesa traz `topologia.estado = resolvida`. Sem topologia resolvida (`topologia_indisponivel`), com vínculo estéreo (`vinculo_estereo`) ou, em envio, com o AUX em modo matriz (`aux_em_modo_matriz`), a operação conclui com `escopo_negado` e código 1, sem aplicar. Na mesa simulada a topologia é injetada; a observação da mesa real depende de PU-10.
+**Escopo por topologia observada.** Além da ACL, o alvo só é aceito quando a observação da mesa traz `topologia.estado = resolvida`. Sem topologia resolvida (`topologia_indisponivel`, ou o motivo que a porta informar, como `mesa_fora_da_simulacao` e `conexao_mesa_indisponivel`), com vínculo estéreo (`vinculo_estereo`) ou, em envio, com o AUX em modo matriz (`aux_em_modo_matriz`), a operação conclui com `escopo_negado` e código 1, sem aplicar. Na mesa simulada a topologia é injetada; a CLI e o terminal observam a mesa simulada pela [porta de nível e mute](../integracoes/adapters/soundcraft-ui.md#porta-das-operações-de-nível-e-mute), e a observação da mesa real depende de PU-10.
 
 ### Master fora das operações de envio
 
@@ -53,7 +53,7 @@ O executor normaliza o pedido, autoriza a leitura e solicita ao caso a preparaç
 
 ### Processamentos de canal
 
-Gate, compressor, de-esser e equalizador com passa-altas de um **canal de entrada** são operações do catálogo comum, expostas somente na CLI. O harness, a voz e a TUI não as recebem. Barramentos, master, passa-baixas e os demais canais ficam fora deste recorte.
+Gate, compressor, de-esser e equalizador com passa-altas de um **canal de entrada** são operações do catálogo comum, expostas na CLI, na [tela Mesa do terminal](../interfaces/tui/especificacao.md#tui-06-mesa) e, os quatro ajustes, no harness para a [voz](../harness-interpretacao.md#processamentos-de-canal-por-voz). A consulta não é exposta ao harness. Barramentos, master, passa-baixas e os demais canais ficam fora deste recorte.
 
 | Operação e permissão | Campos do pedido |
 | --- | --- |
@@ -73,9 +73,75 @@ Todo pedido leva `mesa` e `canal` (`canal-1` a `canal-24`). O ajuste exige ao me
 
 **Resultados.** `consultado`, `aplicado_simulado` e `sem_alteracao` concluem com 0. `invalido` (`sem_campos`, `campo_sem_mapeamento`, `valor_invalido`, `fora_da_faixa`, `fora_do_passo`), `negado`, `escopo_negado`, `indisponivel`, `conflito`, `cancelado` e `resultado_desconhecido` concluem com 1.
 
-**Desfazer.** `desfazer_ajuste` alcança o último ajuste de processamento do operador na mesma sessão do processo, com a mesma permissão, revisão e confirmação. Só há desfazer quando cada campo alterado tinha o mesmo valor nos lados afetados e esse valor pode ser pedido de volta; razão infinita não pode. `-infinito` volta como o mínimo da faixa. O valor volta com o passo da leitura. Sem a porta de processamentos composta, como na fila do harness, o resultado é `mesa_indisponivel` e nada é escrito.
+**Desfazer.** `desfazer_ajuste` alcança o último ajuste de processamento do operador na mesma sessão do processo, com a mesma permissão, revisão e confirmação. Só há desfazer quando cada campo alterado tinha o mesmo valor nos lados afetados e esse valor pode ser pedido de volta; razão infinita não pode. `-infinito` volta como o mínimo da faixa. O valor volta com o passo da leitura. Sem a porta de processamentos composta, o resultado é `mesa_indisponivel` e nada é escrito; a fila do harness só a tem quando a composição a entrega, e só então registra os ajustes.
 
 **Composição.** A [montagem](../../../src/composicao/processamentos.js) só abre mesa cadastrada em loopback (`127.0.0.1:porta`), ou seja, a simulada. Outro endereço resulta em `indisponivel` com `mesa_fora_da_simulacao`. Casos de uso: [consultar](casos/mesa/consultar-processamentos.md) e [ajustar](casos/mesa/ajustar-processamento.md).
+
+### Controles de canal, envio, efeito e grupo de mute
+
+Operações do catálogo comum sobre métodos do fork, expostas na CLI e na [tela Mesa](../interfaces/tui/especificacao.md#tui-06-mesa). O harness e a voz não as recebem neste recorte. Cada operação é uma permissão própria, e cada tipo de alvo tem uma consulta. Canal é `canal-1` a `canal-24`, saída é `aux-1` a `aux-10` e efeito é `fx-1` a `fx-4`.
+
+| Operação e permissão | Comando | Alvo | Campos do pedido |
+| --- | --- | --- | --- |
+| `controles_canal_mesa` | `mesa canal controles` | mesa, canal | nenhum: consulta |
+| `pan_canal_mesa` | `mesa canal pan` | mesa, canal | `posicao` |
+| `ganho_canal_mesa` | `mesa canal ganho` | mesa, canal | `ganho-db` |
+| `phantom_canal_mesa` | `mesa canal phantom` | mesa, canal | `ligado` |
+| `solo_canal_mesa` | `mesa canal solo` | mesa, canal | `solo` |
+| `delay_canal_mesa` | `mesa canal delay` | mesa, canal | `atraso-ms` |
+| `inversao_canal_mesa` | `mesa canal inversao` | mesa, canal | `invertido` |
+| `controles_envio_mesa` | `mesa envio controles` | mesa, canal, saida | nenhum: consulta |
+| `pan_envio_mesa` | `mesa envio pan` | mesa, canal, saida | `posicao` |
+| `prepos_envio_mesa` | `mesa envio pre-pos` | mesa, canal, saida | `pos`: `true` é pós-fader, `false` é pré-fader |
+| `controles_envio_fx_mesa` | `mesa envio-fx controles` | mesa, canal, efeito | nenhum: consulta |
+| `nivel_envio_fx_mesa` | `mesa envio-fx nivel` | mesa, canal, efeito | `nivel-db` |
+| `mute_envio_fx_mesa` | `mesa envio-fx mute` | mesa, canal, efeito | `mute` |
+| `prepos_envio_fx_mesa` | `mesa envio-fx pre-pos` | mesa, canal, efeito | `pos` |
+| `controles_fx_mesa` | `mesa efeito controles` | mesa, efeito | nenhum: consulta; devolve `algoritmo` |
+| `nivel_retorno_fx_mesa` | `mesa efeito nivel` | mesa, efeito | `nivel-db` |
+| `mute_retorno_fx_mesa` | `mesa efeito mute` | mesa, efeito | `mute` |
+| `parametros_fx_mesa` | `mesa efeito parametro` | mesa, efeito | `algoritmo` (`reverb`, `delay`, `chorus` ou `room`) e `parametro1` a `parametro6` |
+| `bpm_fx_mesa` | `mesa efeito bpm` | mesa, efeito | `bpm` |
+| `controles_grupo_mute_mesa` | `mesa grupo-mute controles` | mesa | nenhum: consulta os oito agrupamentos |
+| `grupo_mute_mesa` | `mesa grupo-mute definir` | mesa, grupo | `mute` |
+
+| Campo | Faixa | Passo |
+| --- | --- | --- |
+| `posicao` | -100 (esquerda) a 100 (direita) | 0,2: o fork envia o pan com três casas |
+| `nivel-db` | -90 a 10 dB; o silêncio é lido como `-infinito` e não pode ser pedido | 0,1 |
+| `parametro1` a `parametro6` | 0 a 1, linear | 0,001 |
+| `bpm` | 20 a 400 | 1 |
+| `ganho-db` | -6 a 57 dB | 0,1 |
+| `atraso-ms` | 0 a 250 ms | 0,1 |
+
+**Entrada física e phantom.** Ganho e phantom são do pré-amplificador, e não do canal digital. A entrada é a que o patch da mesa liga ao canal (`hw.0` a `hw.19`); outra origem recusa com `sem_entrada_fisica`, e patch incompleto, com `roteamento_desconhecido`. A escrita alcança **todo canal ligado à mesma entrada**: a ACL é exigida em cada um e o resultado os lista em `afetados`. `phantom` liga ou desliga os 48 V com valor explícito, sem alternância: pode produzir estalo nas saídas e danificar equipamento não preparado. O desfazer de um phantom volta a aplicá-lo ou retirá-lo, pelo mesmo caminho e com a mesma permissão.
+
+**Processador de efeito.** O retorno, os parâmetros e o BPM valem para todos os canais que usam o efeito. O pedido de parâmetro leva o `algoritmo` esperado e é recusado com `algoritmo_divergente` quando a mesa mostra outro, ou `algoritmo_desconhecido` quando não mostra nenhum dos quatro. O fork não diz o que cada parâmetro significa em cada algoritmo, e por isso o valor é o número linear, sem unidade. O BPM só é aceito com `delay` observado; nos demais, `algoritmo_sem_bpm`. O algoritmo não é trocado por nenhuma operação.
+
+**Grupos de mute.** `grupo` é `1` a `6`, `todos` (MUTE ALL) ou `efeitos` (MUTE FX). `todos` com `mute` verdadeiro silencia a mesa inteira, e `efeitos`, todos os efeitos: o valor é sempre explícito, sem alternância. A operação só aciona; os membros de cada grupo são os configurados na mesa e não são lidos nem alterados, e por isso a ACL não se desdobra por membro. Só o bit do grupo pedido muda. Mudança em qualquer grupo entre a leitura e o efeito é `conflito`.
+
+**Fluxo.** Como nos [processamentos](#processamentos-de-canal): ler, conferir faixa e passo sem arredondar o pedido, autorizar tudo o que a escrita alcança, escrever uma vez e confirmar pela conexão que só lê. Mudança no que a leitura usou é `conflito`. Todos os locais já no valor pedido dão `sem_alteracao`. Sem confirmação o resultado é `resultado_desconhecido`, sem reenvio. A consulta devolve `consultado` com `controles`, `limites` e `indisponiveis` (controle e motivo), do alvo pedido.
+
+**Autorização e alcance.** A ACL é consultada no alvo pedido antes da leitura e em cada alvo alcançado antes da escrita. Quando a escrita alcança mais de um alvo, o resultado lista `afetados`. O alcance segue o que o fork escreve:
+
+| Controle | Par estéreo de canal | AUX |
+| --- | --- | --- |
+| Pan principal, atraso e polaridade | só o canal pedido | — |
+| Solo | os dois canais | — |
+| Ganho e phantom | os canais ligados à mesma entrada física; o par só quando usa a mesma | — |
+| Pan do envio | só o canal pedido | exige AUX em par; escreve nos dois lados do par |
+| Pré/pós do envio | os dois canais | AUX em par: os dois lados |
+| Nível, mute e pré/pós para efeito | os dois canais | — |
+| Retorno, parâmetros e BPM | não se aplica: o efeito inteiro | — |
+| Grupo de mute | os membros configurados na mesa | idem |
+
+Vínculo desconhecido recusa com `escopo_negado` e `vinculo_desconhecido`. Pan de envio em AUX mono recusa com `aux_sem_par_estereo`, porque o fork escreveria um valor sem efeito. AUX em modo matriz recusa o envio com `aux_em_modo_matriz`.
+
+**Desfazer.** `desfazer_ajuste` alcança o último controle alterado pelo operador na mesma sessão do processo, com a mesma permissão, revisão e confirmação. Só há desfazer quando todos os locais alcançados tinham o mesmo valor. O valor volta com o passo da leitura.
+
+**Perfis e concessão.** Só o perfil inicial do operador de mesa recebe estas permissões. A administração manual de concessões ainda não as oferece. Instalações já semeadas precisam ser semeadas de novo.
+
+**Composição.** A porta e a [montagem](../../../src/composicao/processamentos.js) são as dos processamentos: só abrem a mesa em loopback. Casos de uso: [consultar](casos/mesa/consultar-controles.md) e [ajustar](casos/mesa/ajustar-controle.md).
 
 ## Contrato estruturado
 

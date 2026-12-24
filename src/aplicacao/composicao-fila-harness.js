@@ -1,3 +1,4 @@
+import { AJUSTES_PROCESSAMENTO } from '../dominio/mesa/processamento-canal.js';
 import { executarFilaSimulada } from '../harness/executar-fila-simulada.js';
 import { projetarOperacoesHarness } from '../harness/projetar-catalogo.js';
 import { validarSemanticaLote } from '../harness/validar-semantica-lote.js';
@@ -25,18 +26,23 @@ function parametrosDoExecutor(registro, parametros) {
   return registro.regra && registro.regra(reduzidos) !== true ? null : reduzidos;
 }
 
-function respostaDaFila(resultado) {
-  if (resultado?.estado === 'aplicado_simulado') return { estado: 'concluido', retorno: resultado };
+function respostaDaFila(operacao, resultado) {
+  // Processamento já no valor pedido não interrompe as ações seguintes.
+  const concluido = resultado?.estado === 'aplicado_simulado'
+    || (resultado?.estado === 'sem_alteracao' && AJUSTES_PROCESSAMENTO.includes(operacao));
+  if (concluido) return { estado: 'concluido', retorno: resultado };
   return { estado: Object.hasOwn(ESTADOS_DA_FILA, resultado?.estado) ? ESTADOS_DA_FILA[resultado.estado] : 'falha' };
 }
 
 /**
  * Compõe a fila do harness com os registros do catálogo comum que despacham pelo executor de operações.
  * Operador, porta de mesa e ACL vêm da composição de mesa; o lote só fornece operação e parâmetros.
+ * Os processamentos de canal só são registrados quando a porta deles é entregue.
  */
-export function criarComposicaoFilaHarness({ operacoesMesa, revalidarContexto } = {}) {
+export function criarComposicaoFilaHarness({ operacoesMesa, revalidarContexto, processamentos } = {}) {
   if (typeof revalidarContexto !== 'function') throw new TypeError('revalidarContexto deve ser função');
-  const registros = criarCatalogoOperacoesMesa().filter(({ exposicao }) => exposicao.harness);
+  const registros = criarCatalogoOperacoesMesa().filter(({ id, exposicao }) => exposicao.harness
+    && (processamentos || !AJUSTES_PROCESSAMENTO.includes(id)));
   const operacoes = projetarOperacoesHarness(registros);
 
   async function executar({ preflight, signal } = {}) {
@@ -58,6 +64,7 @@ export function criarComposicaoFilaHarness({ operacoesMesa, revalidarContexto } 
         mesaOperacoes: operacoesMesa?.mesa,
         fabricaAcesso: operacoesMesa?.fabricaAcesso,
         historicoAjustes: operacoesMesa?.historico,
+        processamentos,
         sinalAbortar: sinal,
       };
       const parametros = preparados.get(acao.posicao);
@@ -65,7 +72,7 @@ export function criarComposicaoFilaHarness({ operacoesMesa, revalidarContexto } 
       if (await registro.autorizar(solicitacao, contexto) !== true) return { estado: 'negado' };
       const resultado = await registro.executar(parametros, contexto);
       execucoes.push({ posicao: acao.posicao, operacao_id: registro.id, resultado });
-      return respostaDaFila(resultado);
+      return respostaDaFila(registro.id, resultado);
     }]));
     const fila = await executarFilaSimulada(preflight, {
       despachantes,

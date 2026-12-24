@@ -92,7 +92,7 @@ Decididos pelo usuário em 2026-12-09 e oferecidos pelo instalador. A hierarquia
 | --- | --- |
 | Músico | Volume e mute somente do seu auxiliar. |
 | Dirigente | O do músico para todos os auxiliares; acessa eventos, pessoas e equipamentos. |
-| Administrador (o operador de som, ou operador de mesa) | O do dirigente, volume e mute de canal (a [master](#master), exclusiva deste perfil), os [processamentos de canal](../../aplicacao/executor-operacoes.md#processamentos-de-canal), toda a gestão, consulta ao histórico do evento e restauração administrativa nos envios concedidos. |
+| Administrador (o operador de som, ou operador de mesa) | O do dirigente, volume e mute de canal (a [master](#master), exclusiva deste perfil), os [processamentos de canal](../../aplicacao/executor-operacoes.md#processamentos-de-canal), os [controles de canal, envio, efeito e grupo de mute](../../aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute), toda a gestão, consulta ao histórico do evento e restauração administrativa nos envios concedidos. |
 
 A ACL casa o escopo por igualdade; por isso a herança é materializada no momento da semeadura, alvo a alvo (`src/aplicacao/perfis-iniciais.js`). O músico recebe concessões por papel próprio, com os alvos do seu auxiliar vindos do cadastro da instalação (PU-21). O primeiro administrador é criado pelo script de instalação, ainda inexistente; a escolha do canal associado ao administrador ocorre no instalador. A CLI e a TUI não dependem desses perfis: o [terminal local é administrador](#terminal-local-é-administrador).
 
@@ -183,6 +183,10 @@ O spike mantém uma revisão inteira local em `acl_estado(recurso, revisao)`, co
 `listarComRevisao(filtro)` captura regras e revisão na mesma transação de leitura e retorna um snapshot local. `revisaoAtual()` e `estaAtualizada(revisao)` permitem detectar se uma mudança local ocorreu após o snapshot. Erro de banco ou comparação inválida não deve ser interpretado como política atual. Escritores concorrentes são serializados pelo bloqueio SQLite; erro de bloqueio é propagado para o consumidor falhar fechado. A conexão é propriedade exclusiva do adapter enquanto suas transações são executadas; transações aninhadas não são suportadas.
 
 Essa revisão só detecta mutações feitas pela mesma base e pelo adapter, desde que o consumidor compare o snapshot antes do efeito. Não evita escrita SQL externa que ignore a revisão nem torna comparação e comando de mesa atômicos. Uma revogação ainda pode ocorrer depois de `estaAtualizada` e antes do efeito físico; não há garantia de cancelamento ou rollback da mesa. Uma versão local é evidência de atualidade do conjunto ACL no instante da leitura, não prova de identidade, autorização válida durante toda a operação ou resultado físico.
+
+### Concessão em lote
+
+`concederLote(regras)` é oferecida pelos dois repositórios (JSON e SQLite) a código interno já autorizado, como a semeadura dos perfis iniciais. Recebe uma lista de regras, valida cada uma pelas mesmas regras de `conceder` antes de gravar e aplica todas numa só transação: uma regra inválida ou uma falha de gravação não deixa nenhuma. Devolve quantas concessões novas gravou; regra repetida no lote ou já presente não conta. A revisão da ACL avança uma única vez quando ao menos uma regra é nova, e não muda quando nenhuma é.
 
 ## Projeção pura de campos autorizados
 

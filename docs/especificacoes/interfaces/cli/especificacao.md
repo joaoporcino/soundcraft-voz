@@ -2,7 +2,7 @@
 nome: "Interface de linha de comando"
 resumo: "Especificação proposta da CLI por catálogo de operações, com descoberta, execução e saída para automação."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-24"
 links_referencia: ["../indice.md", "../../aplicacao/piloto-voz-retorno.md", "../../aplicacao/executor-operacoes.md", "../../../arquitetura.md", "https://clig.dev/", "https://azure.github.io/aaz-dev-tools/pages/usage/cli-generator/", "https://github.com/tj/commander.js/blob/master/docs/help-in-depth.md"]
 ---
 
@@ -65,7 +65,9 @@ A primeira invocação mostra a descrição, os parâmetros obrigatórios, os ti
 
 Quem usa a CLI é administrador: a composição cria a identidade do [terminal local](../../dominio/acesso/gestao-acesso.md#terminal-local-é-administrador), sem pessoa, sem argumento e sem variável de ambiente. A regra para a TUI é decisão do usuário; a aplicação dela à CLI é proposta informada ao usuário. A proteção é o acesso ao computador.
 
-O comando `registro consultar [--evento ID] [--pedido ID] [--resultado ESTADO] [--de UTC] [--ate UTC] [--json]` usa o arquivo indicado por `SOUNDCRAFT_REGISTRO` e a configuração local do banco. Sem `--evento`, usa o último evento registrado. `--de` e `--ate` usam ISO 8601 em UTC com `Z`. A consulta retorna `{estado: "consultado", registros: [...]}` com código 0, inclusive sem registros. Sem `--evento` e sem evento atual, consulta o contexto do [evento padrão](../../dominio/analise/registro-operacional.md#cadastro-sem-evento-atual), `evento-padrao`. Recusa retorna `acesso_negado`. Falha de arquivo retorna `falha_registro`. Um intervalo inválido retorna `filtros_invalidos`. Recusa e falhas concluem com código 1. O [contrato do piloto](../../aplicacao/piloto-voz-retorno.md#registro-local) descreve a gravação e o expurgo.
+O comando `registro consultar [--evento ID] [--pedido ID] [--resultado ESTADO] [--de UTC] [--ate UTC] [--somente-leitura] [--json]` usa o arquivo indicado por `SOUNDCRAFT_REGISTRO` e a configuração local do banco. Sem `--evento`, usa o último evento registrado. `--de` e `--ate` usam ISO 8601 em UTC com `Z`. A consulta retorna `{estado: "consultado", registros: [...]}` com código 0, inclusive sem registros. Sem `--evento` e sem evento atual, consulta o contexto do [evento padrão](../../dominio/analise/registro-operacional.md#cadastro-sem-evento-atual), `evento-padrao`. Recusa retorna `acesso_negado`. Falha de arquivo retorna `falha_registro`. Um intervalo inválido retorna `filtros_invalidos`. Recusa e falhas concluem com código 1. O [contrato do piloto](../../aplicacao/piloto-voz-retorno.md#registro-local) descreve a gravação e o expurgo.
+
+Com `--somente-leitura`, a consulta não altera o arquivo e responde conforme a [leitura sem escrita](../../dominio/analise/registro-operacional.md#consulta-e-análise), a mesma da [tela de pedidos de voz](../tui/especificacao.md#pedidos-de-voz).
 
 Os comandos `instalacao conexao consultar` e `instalacao conexao salvar` usam o [cadastro de conexão](../../dominio/instalacao/conexao-mesa.md#administração-e-leitura-pela-cli). A leitura `observar --mesa ID` resolve o endereço pelo cadastro.
 
@@ -104,6 +106,30 @@ soundcraft mesa canal eq --mesa ui --canal canal-1 [--bypass] [--hpf-frequencia-
 ```
 
 Cada ajuste exige ao menos um campo. A composição resolve `--mesa` pela [conexão cadastrada](../../dominio/instalacao/conexao-mesa.md#administração-e-leitura-pela-cli) e, neste recorte, só abre endereço em loopback, como o do `npm run mesa-simulada`. O pedido usa a identidade do [terminal local](../../dominio/acesso/gestao-acesso.md#terminal-local-é-administrador). `consultado`, `aplicado_simulado` e `sem_alteracao` concluem com 0; os demais resultados, com 1. `mesa desfazer` só alcança ajustes feitos pelo mesmo processo, então uma invocação nova responde `sem_ajuste_para_desfazer`.
+
+Os [controles de canal, envio, efeito e grupo de mute](../../aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute) seguem as mesmas regras de identidade, composição, códigos de saída e desfazer:
+
+```sh
+soundcraft mesa canal controles --mesa ui --canal canal-1
+soundcraft mesa canal pan --mesa ui --canal canal-1 --posicao -20
+soundcraft mesa canal ganho --mesa ui --canal canal-1 --ganho-db 12
+soundcraft mesa canal phantom --mesa ui --canal canal-1 --ligado false
+soundcraft mesa canal solo --mesa ui --canal canal-1 --solo true
+soundcraft mesa canal delay --mesa ui --canal canal-1 --atraso-ms 2.5
+soundcraft mesa canal inversao --mesa ui --canal canal-1 --invertido true
+soundcraft mesa envio pan --mesa ui --canal canal-1 --saida aux-3 --posicao 0
+soundcraft mesa envio pre-pos --mesa ui --canal canal-1 --saida aux-3 --pos true
+soundcraft mesa envio-fx nivel --mesa ui --canal canal-1 --efeito fx-1 --nivel-db -10
+soundcraft mesa envio-fx mute --mesa ui --canal canal-1 --efeito fx-1 --mute true
+soundcraft mesa envio-fx pre-pos --mesa ui --canal canal-1 --efeito fx-1 --pos true
+soundcraft mesa efeito controles --mesa ui --efeito fx-1
+soundcraft mesa efeito nivel --mesa ui --efeito fx-1 --nivel-db -6
+soundcraft mesa efeito mute --mesa ui --efeito fx-1 --mute false
+soundcraft mesa efeito parametro --mesa ui --efeito fx-1 --algoritmo reverb --parametro1 0.5
+soundcraft mesa efeito bpm --mesa ui --efeito fx-2 --bpm 96
+soundcraft mesa grupo-mute controles --mesa ui
+soundcraft mesa grupo-mute definir --mesa ui --grupo 1 --mute true
+```
 
 ### Compatibilidade do piloto
 

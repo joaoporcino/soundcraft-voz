@@ -257,7 +257,47 @@ As operações entram no [catálogo comum](#fonte-dos-schemas-de-parâmetros), c
 - A porta de mesa declara capacidade na unidade `pontos` e informa `nivel` e `mute` observados. A conversão para a escala do equipamento é do adapter da porta. A variação soma ao nível observado e a escrita usa a revisão dessa observação. Resultado fora da capacidade retorna `invalido`, sem cortar.
 - O desfazer vale por operador, na memória do processo, com um nível. Só é guardado quando o nível ou mute anterior foi observado e uma nova leitura confirma o efeito. Qualquer outra tentativa de escrita do operador, salvo conflito, o descarta. Revisão alterada retorna `conflito`, e sem ajuste guardado retorna `sem_ajuste_para_desfazer`. Cada invocação da CLI é um processo, portanto ela não desfaz ajustes de invocações anteriores.
 - Passo máximo, teto, cota e o passo dos pedidos sem quantidade (PU-28 e PU-29) não têm valor definido e não são aplicados. Sem `variacao` nem `valor` o pedido é recusado. Os limites atuais são a escala e a capacidade informada pela porta.
-- Não há porta de mesa real composta para essas operações.
+- A CLI e o terminal compõem a [porta de nível e mute](integracoes/adapters/soundcraft-ui.md#porta-das-operações-de-nível-e-mute) só sobre a mesa simulada em loopback. Não há porta composta para a mesa física.
+
+### Processamentos de canal por voz
+
+Pedido do usuário em 23/12/2026: a voz segue a CLI e o terminal. Os [processamentos de canal](aplicacao/executor-operacoes.md#processamentos-de-canal) `gate_canal_mesa`, `compressor_canal_mesa`, `deesser_canal_mesa` e `eq_canal_mesa` são os mesmos registros do catálogo comum, com a exposição `harness` declarada: mesmo ID, parâmetros, executor, permissão e regras de unidade, faixa e passo. `canal` é uma referência `modelo.canal`, `mesa` é preenchida localmente e não há `destino`. `processamentos_canal_mesa` é consulta e fica fora enquanto não houver resposta a quem falou. Master e barramentos ficam fora.
+
+**Ativação.** As operações só existem onde a composição recebe a porta de processamentos: sem ela, a projeção e a fila não mudam, assim como o retorno por texto. Hoje só o [pedido de voz pelo laço](aplicacao/casos/voz/executar-pedido-pelo-laco.md) a recebe, com a [montagem](../../src/composicao/processamentos.js) que só abre mesa em loopback.
+
+**Autorização.** A projeção oferece a operação somente no canal em que a ACL concede a permissão dela, em `permitidosNoCanal` (`canais` e `operacoes`), separado dos pares (destino, canal). Esses canais levam também `numero`, o número do canal na mesa, para a pessoa poder dizer "canal 3". `desfazer_ajuste` acompanha o canal com processamento concedido. O executor confere a ACL de novo antes da leitura e da escrita, e exige os dois lados de um par vinculado. Os perfis não são testados por nome.
+
+**Valores.** Saem somente da transcrição, por [análise local](../../src/harness/valores-processamento.js): cada valor dito vira um candidato com campo, valor e os processamentos possíveis. O Jev escolhe o canal e, para cada campo com candidato, um deles ou `nao_informado`; nunca escreve número.
+
+| Fala | Campo e valor |
+| --- | --- |
+| "limiar de menos 40 dB" | `limiar-db` = -40 |
+| "atenuação", "ganho" e "inclinação" com dB, ou "dB por oitava" | `atenuacao-db`, ganho e `hpf-inclinacao-db` |
+| "ataque", "retenção" ou "liberação" com ms ou segundos | `ataque-ms`, `retencao-ms`, `liberacao-ms` |
+| "razão 4 para 1" | `razao` = 4 |
+| "passa-altas em 100 hertz" | `hpf-frequencia-hz` = 100 |
+| "400 hertz na banda 2", "Q 2 na banda 2" | `banda2-frequencia-hz`, `banda2-q` |
+| "corta 3 dB na banda 2", "reforça 3 dB na banda 2" | `banda2-ganho-db` = -3 ou 3, valor absoluto do ganho da banda |
+| "liga", "ativa" ou "deixa ... ligado"; "desliga", "desativa" ou "... desligado" | `bypass` falso; verdadeiro (no de-esser, `ativo` verdadeiro; falso) |
+| "coloca ... em bypass", "bypass no ...", "liga o bypass" | `bypass` verdadeiro (no de-esser, `ativo` falso) |
+| "tira", "desliga", "desativa" ou "remove o bypass", "sai do bypass", "sem bypass" | `bypass` falso (no de-esser, `ativo` verdadeiro) |
+| "joelho suave" ou "joelho duro"; "desliga", "tira" ou "sem joelho suave" | `joelho-suave` verdadeiro ou falso; falso |
+
+A polaridade de uma chave só vem de uma forma reconhecida. Fala com bypass, joelho ou estado ("desligado") fora dessas formas é incerta, assim como desligar o passa-altas ou uma banda, que não têm chave própria.
+
+O número precisa da unidade (dB, Hz ou kHz, ms ou segundos), salvo razão e Q. Sem palavra que indique o campo, só vale quando a unidade serve a um único campo dos processamentos citados.
+
+**Conferência local do plano**, antes de qualquer leitura ou escrita. Ela vale quando o plano tem um processamento ou a fala cita um processamento, um de seus valores ou o timbre (grave, médio ou agudo), mesmo para quem não tem a permissão. Resulta em `duvida`, sem escrita, se:
+
+- o timbre foi citado e nenhuma ação é um processamento;
+- o processamento de uma ação não foi citado, ou um processamento citado ficou sem ação (assim "desliga o compressor" não vira mute);
+- o canal de uma ação não foi dito por número ou nome, ou um "canal N" dito ficou sem ação;
+- um valor dito ficou sem uso, sobrou número que não é a quantidade de um ajuste de nível do plano, ou um campo não veio de um valor dito;
+- o pedido é vago ("um pouco", "bastante"), tem negação, pede variação ("aumenta em 3 dB", sem "para") ou o campo não é único.
+
+**Efeito.** Cada ação passa por preflight, semântica e fila, com a porta de processamentos. Faixa, passo e revisão são conferidos pelo caso de uso na vez de cada ação: a recusa de uma ação posterior conserva as anteriores. Perda de confirmação é `resultado_desconhecido`, sem reenvio. Ação com os valores já na mesa retorna `sem_alteracao` e a fila segue; o pedido só retorna `sem_alteracao` se todas retornarem. `desfazer_ajuste` alcança o último ajuste do mesmo operador na sessão do laço; a fala "desfaz" não deve nomear o processamento.
+
+**Limites.** A associação entre dois valores do mesmo campo e dois canais é escolha do modelo, como nos demais argumentos. Nenhuma fala real, mesa física ou provedor foi avaliado.
 
 ### Contexto projetado pela ACL
 

@@ -1,5 +1,6 @@
 import { ID_PAPEL_ADMINISTRADOR, PAPEL_ADMINISTRADOR } from '../dominio/acesso/perfis.js';
 import { ALVO_HISTORICO, CONSULTAR_HISTORICO } from "../dominio/analise/registro-operacional.js";
+import { GRUPOS_MUTE, permissoesDeControle } from "../dominio/mesa/controle-mesa.js";
 import { PERMISSOES_PROCESSAMENTO } from "../dominio/mesa/processamento-canal.js";
 import { RESTAURAR_ENVIO_PILOTO } from "../dominio/mesa/restauracao-retorno.js";
 import { criarCatalogoGestaoCadastros } from './catalogo-gestao-cadastros.js';
@@ -12,14 +13,15 @@ import { criarCatalogoGestaoCadastros } from './catalogo-gestao-cadastros.js';
  * - músico: volume e mute somente do seu auxiliar (alvos informados por músico);
  * - dirigente: herda do músico e acrescenta volume e mute de todos os auxiliares e a gestão de
  *   eventos, pessoas e equipamentos;
- * - administrador (o operador de som): herda do dirigente e acrescenta volume, mute e processamentos de canal
- *   e toda a gestão.
+ * - administrador (o operador de som): herda do dirigente e acrescenta volume, mute, processamentos e controles
+ *   de canal, envio, efeito e grupo de mute, e toda a gestão.
  */
 export { PAPEL_ADMINISTRADOR };
 export const PAPEL_DIRIGENTE = Object.freeze({ id: 'dirigente', codigo: 'dirigente', nome: 'Dirigente' });
 
 const OPERACOES_ENVIO = Object.freeze(['mute_envio_mesa', 'nivel_envio_mesa']);
 const OPERACOES_CANAL = Object.freeze(['mute_canal_mesa', 'nivel_canal_mesa']);
+const EFEITOS = Object.freeze(['fx-1', 'fx-2', 'fx-3', 'fx-4']);
 const GRUPOS_DIRIGENTE = Object.freeze(['evento', 'pessoa', 'equipamento']);
 
 function texto(valor) {
@@ -61,6 +63,9 @@ export function concessoesIniciais({ contexto, envios, canais, retornosDosMusico
   if (!texto(contexto)) throw new TypeError('contexto deve ser informado');
   const todosEnvios = lista(envios, 'envios').map(alvoEnvio);
   const todosCanais = lista(canais, 'canais').map(alvoCanal);
+  // Efeitos não têm canal nem saída: o alvo é materializado por mesa citada.
+  const todasMesas = [...new Set([...todosCanais, ...todosEnvios].map(({ mesa }) => mesa))];
+  const porEfeito = (alvo) => EFEITOS.map((efeito) => ({ ...alvo, efeito }));
   const regras = [];
   const conceder = (papel, permissao, escopo) => regras.push({ papel, permissao, contexto, escopo });
 
@@ -70,8 +75,16 @@ export function concessoesIniciais({ contexto, envios, canais, retornosDosMusico
   ];
   const doAdministrador = [
     ...doDirigente,
-    ...todosCanais.flatMap((alvo) => [...OPERACOES_CANAL, ...PERMISSOES_PROCESSAMENTO]
+    ...todosCanais.flatMap((alvo) => [...OPERACOES_CANAL, ...PERMISSOES_PROCESSAMENTO, ...permissoesDeControle('canal')]
       .map((permissao) => ({ permissao, escopo: alvo }))),
+    ...todosEnvios.flatMap((alvo) => permissoesDeControle('envio').map((permissao) => ({ permissao, escopo: alvo }))),
+    ...todosCanais.flatMap(porEfeito)
+      .flatMap((alvo) => permissoesDeControle('envio_fx').map((permissao) => ({ permissao, escopo: alvo }))),
+    ...todasMesas.flatMap((mesa) => porEfeito({ mesa }))
+      .flatMap((alvo) => permissoesDeControle('efeito').map((permissao) => ({ permissao, escopo: alvo }))),
+    ...todasMesas.flatMap((mesa) => GRUPOS_MUTE.map((grupo) => ({ mesa, grupo })))
+      .flatMap((alvo) => permissoesDeControle('grupo').map((permissao) => ({ permissao, escopo: alvo }))),
+    ...todasMesas.flatMap((mesa) => permissoesDeControle('mesa').map((permissao) => ({ permissao, escopo: { mesa } }))),
     ...permissoesGestao(null),
     { permissao: CONSULTAR_HISTORICO, escopo: ALVO_HISTORICO },
     ...todosEnvios.map((alvo) => ({ permissao: RESTAURAR_ENVIO_PILOTO, escopo: alvo })),
@@ -100,12 +113,11 @@ export function semearPerfisIniciais({ banco, somente, ...dados }) {
   for (const papel of [PAPEL_ADMINISTRADOR, PAPEL_DIRIGENTE].filter(({ id }) => escolhido(id))) {
     if (banco.pessoas.consultarPapel(papel.id) === undefined) banco.pessoas.cadastrarPapel({ ...papel });
   }
-  for (const regra of regras) {
-    if (banco.pessoas.consultarPapel(regra.papel) === undefined) throw new ReferenceError(`papel não cadastrado: ${regra.papel}`);
+  // Uma consulta por papel: cada uma abre o documento, e há milhares de regras.
+  for (const papel of new Set(regras.map((regra) => regra.papel))) {
+    if (banco.pessoas.consultarPapel(papel) === undefined) throw new ReferenceError(`papel não cadastrado: ${papel}`);
   }
-  let novas = 0;
-  for (const regra of regras) if (banco.acesso.conceder(regra)) novas += 1;
-  return novas;
+  return banco.acesso.concederLote(regras);
 }
 
 /** Chamado apenas pela composição local do instalador após validar a identidade de recuperação. */

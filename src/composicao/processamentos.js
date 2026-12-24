@@ -3,7 +3,7 @@ import { criarPortaProcessamentoCanalSoundcraft } from "../integracoes/adapters/
 // Mesa física exige autorização por execução: a montagem só abre a mesa simulada em loopback.
 const LOOPBACK = /^127\.0\.0\.1:([1-9]\d{0,4})$/;
 
-/** Monta a porta dos processamentos a partir da conexão cadastrada de cada mesa. */
+/** Monta a porta dos processamentos e controles a partir da conexão cadastrada de cada mesa. */
 export function criarComposicaoProcessamentos({ consultarConexao, prazoObservacaoMs, prazoConfirmacaoMs }) {
   const portas = new Map();
 
@@ -26,6 +26,14 @@ export function criarComposicaoProcessamentos({ consultarConexao, prazoObservaca
     async aplicar(pedido) {
       const { porta, motivo } = portaDe(pedido?.alvo?.mesa);
       return porta ? porta.aplicar(pedido) : { estado: "recusado", motivo };
+    },
+    async observarControles(pedido) {
+      const { porta, motivo } = portaDe(pedido?.itens?.[0]?.alvo?.mesa);
+      return porta ? porta.observarControles(pedido) : { estado: "indisponivel", motivo };
+    },
+    async aplicarControle(pedido) {
+      const { porta, motivo } = portaDe(pedido?.item?.alvo?.mesa);
+      return porta ? porta.aplicarControle(pedido) : { estado: "recusado", motivo };
     },
     async encerrar() {
       await Promise.allSettled([...portas.values()].map((porta) => porta.encerrar()));

@@ -1,8 +1,8 @@
 ---
 nome: "Terminal administrativo em Ink"
-resumo: "Decisões técnicas, telas TUI-01 (início e diagnóstico), TUI-02 (pessoas), TUI-03 (equipamentos e conexões), TUI-04 (equipes e eventos), TUI-05 (perfis e acessos), TUI-07 (áudio e voz) e a tela Instalação e testes do terminal administrativo."
+resumo: "Decisões técnicas, telas TUI-01 (início e diagnóstico), TUI-02 (pessoas), TUI-03 (equipamentos e conexões), TUI-04 (equipes e eventos), TUI-05 (perfis e acessos), TUI-06 (mesa), TUI-07 (áudio e voz) e a tela Instalação e testes do terminal administrativo."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-24"
 links_referencia: ["../indice.md", "../cli/especificacao.md", "../../aplicacao/executor-operacoes.md", "../../aplicacao/casos-uso-pessoas-eventos.md", "../../aplicacao/casos-uso-equipamentos.md", "../../dominio/instalacao/conexao-mesa.md", "../../dominio/eventos/evento.md", "../../dominio/eventos/etapa.md", "../../dominio/eventos/calendario.md", "../../dominio/eventos/participante-evento.md", "../../dominio/eventos/uso-equipamento-evento.md", "../../dominio/acesso/gestao-acesso.md", "../../dominio/pessoas/papel.md", "../../../arquitetura.md", "https://github.com/vadimdemedes/ink", "https://github.com/vadimdemedes/ink-testing-library", "https://react.dev/learn/synchronizing-with-effects", "https://react.dev/learn/extracting-state-logic-into-a-reducer"]
 ---
 
@@ -14,7 +14,7 @@ links_referencia: ["../indice.md", "../cli/especificacao.md", "../../aplicacao/e
 
 ## Objetivo e escopo
 
-Operar os cadastros por um terminal interativo, pela mesma [fronteira e catálogo comum](../indice.md#catálogo-comum-e-exposição-por-interface) que a CLI usa. Este documento detalha TUI-01 a TUI-05, a parte de [TUI-07](#tui-07-áudio-e-voz) que vincula a entrada do computador a cada pessoa e a consulta do [levantamento da instalação](#instalação-levantamento-cadastrado). TUI-06, TUI-08 e o restante de TUI-07 dependem da mesa física, da voz e de identidade e recuperação.
+Operar os cadastros por um terminal interativo, pela mesma [fronteira e catálogo comum](../indice.md#catálogo-comum-e-exposição-por-interface) que a CLI usa. Este documento detalha TUI-01 a TUI-06, a parte de [TUI-07](#tui-07-áudio-e-voz) que vincula a entrada do computador a cada pessoa e a consulta do [levantamento da instalação](#instalação-levantamento-cadastrado). TUI-06 opera só a mesa simulada. A mesa física, TUI-08 e o restante de TUI-07 dependem de autorização, da voz e de identidade e recuperação.
 
 ## Decisões técnicas
 
@@ -85,7 +85,7 @@ As páginas foram lidas como texto em 23/12/2026; nenhuma captura de tela foi vi
 
 - A interface não escolhe adapter nem armazenamento; a composição escolhe. `criarComposicaoTerminal` recebe o ambiente e é a mesma da CLI, de modo que trocar o banco altera somente a composição.
 - `criarOperacoesComuns()` devolve os registros de mesa e de gestão. A CLI e o terminal partem dessa lista. Os comandos do piloto continuam presos aos handlers da CLI e ficam fora do terminal.
-- Uma operação aparece no terminal somente com `exposicao.tui`. Hoje: `pessoa_listar`, `pessoa_consultar`, `pessoa_cadastrar`, `pessoa_atualizar`, `pessoa_inativar`, `pessoa_reativar`, `equipamento_listar`, `equipamento_consultar`, `equipamento_cadastrar`, `equipamento_atualizar`, `equipamento_atualizar_porta`, `equipamento_inativar`, `equipamento_reativar`, `conexao_mesa_consultar`, `conexao_mesa_salvar`, `equipe_criar`, `equipe_consultar`, `equipe_listar`, `equipe_atualizar`, `equipe_adicionar_integrante`, `equipe_remover_integrante`, `equipe_excluir`, `evento_criar`, `evento_atualizar`, `evento_consultar`, `evento_listar`, `evento_adicionar_participante`, `evento_remover_participante`, `evento_adicionar_equipamento`, `evento_remover_equipamento`, `evento_selecionar`, `evento_atual`, `evento_encerrar`, `evento_ocorrencia_criar`, `evento_ocorrencia_alterar`, `evento_ocorrencia_remover`, `evento_ocorrencia_listar`, `instalacao_limite_evento_consultar`, `instalacao_limite_evento_definir`, `evento_excluir`, `evento_etapa_listar`, `evento_etapa_consultar`, `evento_etapa_criar`, `evento_etapa_renomear`, `evento_etapa_excluir`, `papel_cadastrar`, `papel_consultar`, `papel_listar`, `papel_atualizar`, `papel_excluir`, `pessoa_associar_papel`, `pessoa_remover_papel`, `acl_consultar`, `acl_conceder`, `acl_revogar`, `vinculo_entrada_consultar`, `vinculo_entrada_definir`, `vinculo_entrada_remover`, `entrada_computador_listar`, `entrada_computador_consultar`, `entrada_computador_definir` e `entrada_computador_remover`, com os mesmos IDs, contratos e execução da CLI. A tela Instalação acrescenta `instalacao_topologia_consultar`, consulta do catálogo comum exposta só no terminal (na CLI, o documento completo sai em `instalacao ler`).
+- Uma operação aparece no terminal somente com `exposicao.tui`. Hoje: `pessoa_listar`, `pessoa_consultar`, `pessoa_cadastrar`, `pessoa_atualizar`, `pessoa_inativar`, `pessoa_reativar`, `equipamento_listar`, `equipamento_consultar`, `equipamento_cadastrar`, `equipamento_atualizar`, `equipamento_atualizar_porta`, `equipamento_inativar`, `equipamento_reativar`, `conexao_mesa_consultar`, `conexao_mesa_salvar`, `equipe_criar`, `equipe_consultar`, `equipe_listar`, `equipe_atualizar`, `equipe_adicionar_integrante`, `equipe_remover_integrante`, `equipe_excluir`, `evento_criar`, `evento_atualizar`, `evento_consultar`, `evento_listar`, `evento_adicionar_participante`, `evento_remover_participante`, `evento_adicionar_equipamento`, `evento_remover_equipamento`, `evento_selecionar`, `evento_atual`, `evento_encerrar`, `evento_ocorrencia_criar`, `evento_ocorrencia_alterar`, `evento_ocorrencia_remover`, `evento_ocorrencia_listar`, `instalacao_limite_evento_consultar`, `instalacao_limite_evento_definir`, `evento_excluir`, `evento_etapa_listar`, `evento_etapa_consultar`, `evento_etapa_criar`, `evento_etapa_renomear`, `evento_etapa_excluir`, `papel_cadastrar`, `papel_consultar`, `papel_listar`, `papel_atualizar`, `papel_excluir`, `pessoa_associar_papel`, `pessoa_remover_papel`, `acl_consultar`, `acl_conceder`, `acl_revogar`, `vinculo_entrada_consultar`, `vinculo_entrada_definir`, `vinculo_entrada_remover`, `entrada_computador_listar`, `entrada_computador_consultar`, `entrada_computador_definir`, `entrada_computador_remover` e `historico_consultar_piloto`, além das [operações de mesa](#tui-06-mesa), com os mesmos IDs, contratos e execução da CLI. A tela Instalação acrescenta `instalacao_topologia_consultar`, consulta do catálogo comum exposta só no terminal (na CLI, o documento completo sai em `instalacao ler`).
 - [fronteira.js](../../../../src/interfaces/tui/fronteira.js) cria um contexto por pedido e devolve o resultado publicado pela operação. A porta chega às telas por um único contexto React.
 - A [regra de fronteiras](../../infra/aderencia.md#dependências-entre-camadas) permite em `src/interfaces/tui/` somente módulos do próprio diretório, `ink` e `react`, e recusa `process`, `fetch` e `WebSocket`.
 
@@ -99,7 +99,7 @@ As páginas foram lidas como texto em 23/12/2026; nenhuma captura de tela foi vi
 
 ### Carregamento de tela
 
-São carregamento de tela todas as consultas que a TUI faz para montar uma vista, ao entrar, ao voltar ou ao recarregar com `r` e `i`: `pessoa_listar`, `pessoa_consultar`, `equipamento_listar`, `equipamento_consultar`, `conexao_mesa_consultar`, `vinculo_entrada_consultar`, `equipe_listar`, `equipe_consultar`, `evento_listar`, `evento_consultar`, `evento_atual`, `evento_etapa_listar`, `evento_etapa_consultar`, `evento_ocorrencia_listar`, `instalacao_limite_evento_consultar`, `papel_listar`, `papel_consultar`, `acl_consultar`, `instalacao_topologia_consultar`, `entrada_computador_listar` e `entrada_computador_consultar`. O pedido à porta leva `carregamentoDeTela: true`, separado dos parâmetros, e não [conta como pedido](../../dominio/eventos/calendario.md#limite-de-inatividade-pu-40) para o limite de inatividade (confirmado pelo usuário em 23/12/2026, "Não renovar"). As alterações disparadas pelo operador não levam a declaração e contam.
+São carregamento de tela todas as consultas que a TUI faz para montar uma vista, ao entrar, ao voltar ou ao recarregar com `r` e `i`: `pessoa_listar`, `pessoa_consultar`, `equipamento_listar`, `equipamento_consultar`, `conexao_mesa_consultar`, `vinculo_entrada_consultar`, `equipe_listar`, `equipe_consultar`, `evento_listar`, `evento_consultar`, `evento_atual`, `evento_etapa_listar`, `evento_etapa_consultar`, `evento_ocorrencia_listar`, `instalacao_limite_evento_consultar`, `papel_listar`, `papel_consultar`, `acl_consultar`, `instalacao_topologia_consultar`, `entrada_computador_listar`, `entrada_computador_consultar`, `historico_consultar_piloto` e `processamentos_canal_mesa` (o valor atual na tela Mesa). O pedido à porta leva `carregamentoDeTela: true`, separado dos parâmetros, e não [conta como pedido](../../dominio/eventos/calendario.md#limite-de-inatividade-pu-40) para o limite de inatividade (confirmado pelo usuário em 23/12/2026, "Não renovar"). As alterações disparadas pelo operador não levam a declaração e contam.
 
 ### Arquivo de cadastro ausente ou ilegível
 
@@ -126,7 +126,7 @@ O foco é marcado por `>` e negrito, sem depender de cor. Cada tela mostra seus 
 
 ## Apresentação
 
-Vale para TUI-01 a TUI-05 e TUI-07. Não muda operações, parâmetros, desfechos nem a regra de que a ação é a própria solicitação.
+Vale para TUI-01 a TUI-07. Não muda operações, parâmetros, desfechos nem a regra de que a ação é a própria solicitação.
 
 ### Faixas
 
@@ -184,10 +184,10 @@ Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descriçõ
 
 - **Estado do contrato:** especificado.
 - **Finalidade:** escolher a área e ver a disponibilidade conhecida.
-- **Navegação:** é a tela de entrada. Enter em Pessoas abre TUI-02, em Equipamentos e conexões, TUI-03, em Equipes e eventos, TUI-04, em Perfis e acessos, TUI-05, em Áudio e voz, [TUI-07](#tui-07-áudio-e-voz) e, em Instalação, o [levantamento cadastrado](#instalação-levantamento-cadastrado). `a` abre o [evento atual](#tui-04-equipes-e-eventos), onde se encerra o evento; a volta mostra o aviso e consulta de novo. `Sair`, Esc ou `q` encerram.
+- **Navegação:** é a tela de entrada. Enter em Pessoas abre TUI-02, em Equipamentos e conexões, TUI-03, em Equipes e eventos, TUI-04, em Perfis e acessos, TUI-05, em Mesa, [TUI-06](#tui-06-mesa), em Áudio e voz, [TUI-07](#tui-07-áudio-e-voz) e, em Instalação, o [levantamento cadastrado](#instalação-levantamento-cadastrado). `a` abre o [evento atual](#tui-04-equipes-e-eventos), onde se encerra o evento; a volta mostra o aviso e consulta de novo. `Sair`, Esc ou `q` encerram.
 - **Dados:** situação dos cadastros, pela consulta `pessoa_listar` feita ao entrar. Mesa e áudio e voz não têm fonte e aparecem como `desconhecido`. Evento atual e [origem](../../dominio/eventos/calendario.md#resolução-do-evento-atual), pela consulta `evento_atual` feita ao entrar: `ocorrência:` ou `seleção manual:` seguido do nome (ou do identificador) do evento, ou `nenhum (padrão)`. A origem vem antes para não ser cortada em tela estreita. Negação, falha e referência inválida têm texto próprio e não aparecem como padrão.
 - **Estados dos cadastros:** `consultando…`; `OK: disponível`, quando a consulta respondeu; `ERRO: indisponível` com o motivo; `AVISO: desconhecido` quando a consulta é negada ou falha. Nada aparece como conectado.
-- **Áreas:** Pessoas, Equipamentos e conexões, Equipes e eventos, Perfis e acessos, Instalação, Áudio e voz, Mesa, Configuração e recuperação. As que não têm tela aparecem como `(indisponível)`, e Enter explica o motivo sem sair do início.
+- **Áreas:** Pessoas, Equipamentos e conexões, Equipes e eventos, Perfis e acessos, Instalação, Áudio e voz, Mesa, Configuração e recuperação. A área Mesa exige ao menos uma operação de mesa no catálogo. As que não têm tela aparecem como `(indisponível)`, e Enter explica o motivo sem sair do início.
 - **Autorização:** a tela não concede acesso; a fachada e a operação decidem.
 - **Fora:** atualização periódica, estado da mesa e dos serviços, login. A tela não se atualiza sozinha na troca de evento pelo relógio: a origem é a do momento da consulta.
 
@@ -338,6 +338,60 @@ Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descriçõ
 - **Concorrência:** `acl_conceder` e `acl_revogar` enviam o evento e a revisão consultados. `conflito_revisao` mostra o conflito, preserva o formulário e não reenvia; voltar ou `r` consultam de novo. As operações de papel e de pessoa não têm revisão: a última alteração prevalece.
 - **Fora:** opções de equipamento da pessoa, demais papéis do participante no evento e do integrante da equipe (TUI-04), hierarquia entre perfis, perfis iniciais e recuperação do administrador (instalador), identidade e autenticação.
 
+## TUI-06 Mesa
+
+- **Estado do contrato:** especificado para as operações de mesa do catálogo comum, somente na mesa simulada. Patch, roteamento e mesa física ficam fora.
+- **Finalidade:** ajustar a mesa pelo terminal: nível e mute, processamentos de canal, [controles de canal, envio, efeito e grupo de mute](../../aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute) e as demais operações de mesa que o catálogo declarar.
+- **Fonte:** [catálogo de operações de mesa](../../../../src/aplicacao/catalogo-operacoes-mesa.js) e [executor](../../aplicacao/executor-operacoes.md).
+- **Navegação:** início → Mesa (lista de operações) → formulário da operação → lista de escolha. Esc volta um nível.
+
+### Declaração do catálogo
+
+A tela não tem uma vista por operação. Ela mostra todo registro com `exposicao.tui.mesa` e monta o formulário com `parametros` (nome, tipo, descrição, obrigatório, valores e limites). Uma operação nova aparece sem mudar a tela.
+
+| Campo de `exposicao.tui.mesa` | Uso na tela |
+| --- | --- |
+| `caminho` | o mesmo caminho da CLI, sem o `mesa` inicial, é o nome da operação |
+| `grupo` | `processamentos`, `canal`, `envios` (Envios AUX), `efeitos` ou `grupos-mute` agrupam; sem ele, caminho com `mute`, `nivel` ou `desfazer` vai para Nível e mute e o resto para Demais |
+| `consulta` | valor atual, faixa e passo de cada campo antes do pedido. `operacao` é a consulta, feita quando todos os parâmetros dela estão escolhidos; o valor vem de `resposta[em][secao]` (`em` ausente é `processamentos`) e os limites, de `resposta.limites[secao]`. `secaoDe` toma a seção do valor de um parâmetro (o grupo de mute); `contexto` lista campos lidos do próprio resultado (o `algoritmo` do efeito). Quando a consulta diz a seção em `indisponiveis`, o formulário mostra o motivo |
+| `atalho` | tecla que envia a operação sem parâmetros (desfazer: `d`) |
+| `ajuda` | regra entre parâmetros, em texto |
+
+### Escolha do alvo
+
+Os parâmetros são reconhecidos pelo nome e escolhidos em lista, com busca `/`. Os demais são digitados conforme o tipo: número com sinal e decimal (ponto ou vírgula), inteiro, texto, ou escolha com ←, → ou espaço (booleano e enum; em campo opcional, `manter` não envia).
+
+| Parâmetro | Opções | Nome mostrado, quando houver vínculo |
+| --- | --- | --- |
+| `mesa` | equipamentos ativos `mesa` ou `mesa_digital`; a única vem preenchida; sem cadastro, o ID é digitado | nome do equipamento |
+| `canal` | `canal-1` a `canal-24`, com o número sempre visível | equipamento ([vínculo com a entrada](../../dominio/instalacao/vinculo-entrada.md) ou uso no evento atual) e pessoa (uso no evento ou [entrada do computador](../../dominio/voz/vinculo-entrada-computador.md)) |
+| `destino` | `principal` e `aux-1` a `aux-10` | retorno de ouvido do levantamento |
+| `saida` | `aux-1` a `aux-10` | o mesmo |
+| `saidas` | `principal` e `aux-1` a `aux-10`, várias, na ordem em que forem marcadas | o mesmo |
+| `efeito` | `fx-1` a `fx-4` | nenhum |
+
+A falta de um nome não impede a escolha. As consultas de nomes são carregamento de tela; a das entradas do computador só ocorre com a lista de canais aberta, porque consulta os dispositivos. Mesa, canal, destino, saída e efeito escolhidos são lembrados ao voltar para a lista de operações. O grupo de mute é escolha do próprio catálogo (`enum`).
+
+### Envio e resultado
+
+O envio é a própria solicitação, um por vez, sem confirmação e sem reenvio. A tela permanece no formulário, mostra o resultado e consulta o valor atual de novo.
+
+| Resultado | Apresentação |
+| --- | --- |
+| `aplicado_simulado` | `OK:` aplicado na mesa simulada, com os canais do par quando houver e, quando a resposta traz `afetados`, os alvos que mudaram |
+| `sem_alteracao` | sem alteração: a mesa já estava assim |
+| `consultado` | os valores lidos, com unidade; o que estiver indisponível, com o motivo |
+| `invalido`, `negado`, `escopo_negado`, `indisponivel`, `conflito` e `mesa_indisponivel` | `Recusado:` com o motivo em português; nada foi escrito. Erro de campo aparece no campo |
+| `sem_ajuste_para_desfazer` | não há ajuste desta sessão para desfazer |
+| `resultado_desconhecido`, exceção ou estado não reconhecido | `AVISO:` resultado desconhecido: conferir na mesa antes de repetir. Nada é reenviado |
+
+- **Mesa simulada:** a [composição](../../aplicacao/executor-operacoes.md#processamentos-de-canal) só abre mesa em loopback. Com outro endereço, o motivo `mesa_fora_da_simulacao` é dito na tela.
+- **Nível e mute:** usam a [porta de nível e mute](../../integracoes/adapters/soundcraft-ui.md#porta-das-operações-de-nível-e-mute), também só em loopback. Par estéreo, AUX em modo matriz e topologia não informada são recusados com o motivo, sem escrita. Fora do loopback ou sem conexão cadastrada, a recusa diz que a mesa não informou o estado.
+- **Desfazer:** `d` na lista de operações, ou no formulário com o foco fora de um campo digitado, envia `desfazer_ajuste`. Vale para o último ajuste desta sessão do terminal.
+- **Avisos antes do envio:** a `ajuda` é mostrada em qualquer tamanho de tela. O phantom (48 V) e o grupo de mute `todos` têm o efeito amplo dito ali, sem confirmação adicional.
+- **Autorização:** terminal local, como na CLI.
+- **Fora:** mesa física, atualização automática do valor atual, medidores, patch e origem de voz.
+
 ## TUI-07 Áudio e voz
 
 - **Estado do contrato:** especificado para o [vínculo de pessoa com a entrada de áudio do computador](../../dominio/voz/vinculo-entrada-computador.md). Origem de voz por evento, captura e identidade de quem fala ficam fora.
@@ -362,6 +416,28 @@ Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descriçõ
 - **Exclusões:** remover é a própria solicitação, sem confirmação adicional.
 - **Autorização:** terminal local, como na CLI.
 - **Fora:** uso do vínculo pela voz, teste de sinal, escolha de dispositivo por índice e cadastro por voz.
+
+### Pedidos de voz
+
+- **Estado do contrato:** especificado, somente leitura.
+- **Finalidade:** ver os pedidos já feitos, lidos do [registro operacional](../../dominio/analise/registro-operacional.md): o que foi pedido, em que ordem as ações rodaram e como cada uma terminou.
+- **Fonte:** `historico_consultar_piloto`, a mesma operação de `registro consultar` na CLI, sempre com `somente-leitura`. Os nomes vêm de `pessoa_listar`, `equipamento_listar`, `evento_listar`, `equipe_listar` e `papel_listar`.
+- **Navegação:** início → Áudio e voz → `Pedidos de voz` (último item da lista, ou a tecla `p`) → lista → pedido. `e` escolhe o evento. Esc volta um nível.
+
+| Vista | Campos | Ação e operação | Parâmetros |
+| --- | --- | --- | --- |
+| Lista | hora local, pessoa, tipo e resultado | abrir ou `r`: `historico_consultar_piloto` | `somente-leitura: true` e o `evento` escolhido; sem escolha, o evento atual |
+| Escolha do evento | nome e identificador | Enter volta à lista com o evento | nenhum |
+| Pedido | dados do pedido e, no cadastro por voz, as ações em ordem, com alvo, resultado e motivo | nenhuma; mostra o que a lista trouxe | nenhum |
+
+- **Lista:** do mais recente para o mais antigo, no máximo 200; havendo mais, a tela diz quantos ficaram de fora. A busca `/` vale sobre os mostrados. O tipo é texto: `Cadastro por voz`, `Ajuste de som` (linha sem `tipo` com intenção ou alvo), `Pedido de voz` (linha sem `tipo` sem os dois) ou `Troca de evento`. A linha sem `tipo` com o mesmo `pedido_id` de um cadastro é o mesmo pedido e não se repete.
+- **Nomes:** o ID que não está mais no cadastro aparece como `ID (não está mais no cadastro)`. Ocorrência, uso e etapa aparecem pelo ID.
+- **Ações:** o histórico guarda só as tentadas. Quando o pedido não conclui, a tela diz em que ação parou e que as seguintes, se havia, não foram tentadas e não ficam no histórico. Códigos conhecidos de resultado e motivo saem em palavras; os demais, com os sublinhados trocados por espaços.
+- **Histórico desligado:** sem `SOUNDCRAFT_REGISTRO`, a tela explica que nenhum histórico está ligado e como ligar, sem marcar erro.
+- **Sem evento:** sem evento atual, a lista mostra o [evento padrão](../../dominio/analise/registro-operacional.md#cadastro-sem-evento-atual), e a escolha de evento o oferece como `Sem evento (evento padrão)`. O pedido feito nele mostra o canal do microfone. Evento excluído não aparece na escolha.
+- **Linhas ilegíveis:** linha inválida, incompleta ou de versão desconhecida não impede a lista; a tela informa quantas há no arquivo, de qualquer evento.
+- **Somente leitura:** a consulta não cria, não expurga nem trava o arquivo e não mostra linhas com mais de 30 dias. O despacho comum ainda entrega [trocas de evento pendentes](../../dominio/analise/registro-operacional.md#entrega-sem-duplicata), como em qualquer tela.
+- **Privacidade:** só o que o registro guarda; não há transcrição nem áudio.
 
 ## Instalação: levantamento cadastrado
 
@@ -391,6 +467,8 @@ Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descriçõ
 Os testes usam `node:test` e uma porta simulada com os contratos reais do catálogo, sem mesa, rede ou credenciais.
 
 - [tui.test.js](../../../../test/interfaces/tui.test.js): navegação por setas, Tab, Enter e Esc; foco; formulário com erro por campo; recusa; envio único; lista vazia, falha e negação; resposta tardia; terminal pequeno; caracteres de controle; caminho, busca, atalhos numéricos, estados, modo sem cor, texto linear e caracteres do conjunto WGL4; fronteiras de importação; pilha; desfechos; encerramento; equivalência com a CLI sobre banco temporário; equipamentos, portas, indisponíveis e conexão da mesa, com recusa e conflito de revisão; entrada na mesa, com os parâmetros da CLI, recusas que preservam o formulário, remoção sem confirmação e escolha da mesa; equipes, eventos, participantes, usos, etapas, seleção do evento em um único pedido e troca de etapa indisponível; evento atual e origem no início, encerramento, ocorrências e limite, com as recusas do calendário; perfis, perfis das pessoas e concessões, com revogação, recusa, conflito de revisão e permissões sem operação.
+- [tui-mesa.test.js](../../../../test/interfaces/tui-mesa.test.js): quadros da tela Mesa, ajuste na mesa simulada com conferência do quadro enviado, recusa sem escrita, resultado desconhecido sem reenvio, desfazer e operação fictícia montada pela declaração.
+- [tui-pedidos-voz.test.js](../../../../test/interfaces/tui-pedidos-voz.test.js): lista e detalhe dos três tipos pela composição real, histórico desligado, vazio, evento padrão, linha ilegível, ID fora do cadastro, limite de itens e arquivos idênticos depois da navegação.
 - [tui-instalacao.test.js](../../../../test/interfaces/tui-instalacao.test.js): o levantamento pela fronteira real, seções vazias, arquivo ausente, ilegível ou sem JSON, área sem operador no ambiente, arquivo idêntico depois da navegação e terminal estreito.
 - [tui-executavel-e2e.test.js](../../../../test/interfaces/tui-executavel-e2e.test.js): o executável sem TTY, a ajuda e o erro de uso.
 

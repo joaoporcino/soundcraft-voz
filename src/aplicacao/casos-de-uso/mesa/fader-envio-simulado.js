@@ -9,7 +9,7 @@ function alvoValido(alvo) {
     && ["mesa", "canal", "saida"].every((campo) => texto(alvo[campo]));
 }
 
-// Experimento isolado: capacidade, acesso e mesa são fornecidos por fixtures de teste.
+// Acesso e mesa chegam por portas injetadas. Consumidores: o executor de operações e o ajuste do retorno simulado.
 export async function executarFaderEnvioSimulado({ ator, alvo, nivel, sinal, acesso, mesa } = {}) {
   const relativo = nivel?.variacao !== undefined;
   if (!texto(ator) || !alvoValido(alvo) || nivel === null || typeof nivel !== "object"
