@@ -376,7 +376,7 @@ A filtragem da projeção não substitui a revalidação: o executor avalia cada
 
 ## Cadastros por voz
 
-**Pedido do usuário (23/12/2026):** o Jev deve fazer o que a CLI e o terminal fazem, como cadastrar pessoas e equipamentos, criar os vínculos e criar evento por voz. Contrato proposto. Têm código a [declaração no harness e os candidatos de trecho](#declaração-no-harness-e-candidatos-de-trecho) e as [perguntas fechadas](#contexto-local-do-cadastro), com transporte falso, sem operação exposta. Usa o mesmo [loop](#loop-de-interpretação-com-jev), [catálogo comum](#fonte-dos-schemas-de-parâmetros) e executor dos ajustes de mesa. Entrega: VOZ-CADASTROS.
+**Pedido do usuário (23/12/2026):** o Jev deve fazer o que a CLI e o terminal fazem, como cadastrar pessoas e equipamentos, criar os vínculos e criar evento por voz. Contrato proposto. Têm código, em simulação, a [declaração no harness e os candidatos de trecho](#declaração-no-harness-e-candidatos-de-trecho), as [perguntas fechadas](#contexto-local-do-cadastro) e a [execução](#execução-do-cadastro-por-voz) de `pessoa_cadastrar`, `equipamento_cadastrar` e `vinculo_entrada_definir`. Usa o mesmo [loop](#loop-de-interpretação-com-jev), [catálogo comum](#fonte-dos-schemas-de-parâmetros) e executor dos ajustes de mesa. Entrega: VOZ-CADASTROS.
 
 Exemplo: "cadastra a Maria Souza, cadastra o microfone dela, um SM58, e põe na entrada 5" gera três ações em ordem: `pessoa_cadastrar`, `equipamento_cadastrar` e `vinculo_entrada_definir`.
 
@@ -507,6 +507,27 @@ O ator é a pessoa vinculada à entrada de áudio capturada. A composição o re
 - A concessão é conferida de novo antes de cada efeito, e a revisão do evento e da ACL precisa ser a interpretada.
 
 Caso de uso: [selecionar candidatos do cadastro](aplicacao/casos/voz/selecionar-candidatos-cadastro.md).
+
+### Execução do cadastro por voz
+
+`retorno testar-voz --cadastro true` usa a mesma captura e transcrição do teste de voz e troca o ajuste pelo laço de cadastro. Um pedido é de ajuste ou de cadastro, não dos dois. O preflight confere o plano antes da primeira gravação, e cada ação executa por [executar ação de cadastro](aplicacao/casos/voz/executar-acao-cadastro.md), pela operação do catálogo comum, dentro de [executar cadastro por voz](aplicacao/casos/voz/executar-cadastro-voz.md).
+
+**Limites (PU-30), sem valor padrão.** A composição os recebe por configuração explícita; na CLI, pelo ambiente. Sem algum deles o pedido é `recusado` com `limites_de_voz_ausentes`, e fora da faixa com `limites_de_voz_invalidos`, antes da captura.
+
+| Variável | Valor |
+| --- | --- |
+| `SOUNDCRAFT_VOZ_NOUL_SIM` | 0 a 1, maior que o limiar de não. |
+| `SOUNDCRAFT_VOZ_NOUL_NAO` | 0 a 1. |
+| `SOUNDCRAFT_VOZ_CONFIANCA_MINIMA` | 0 a 1 para as escolhas; 0 não recusa nenhuma. |
+| `SOUNDCRAFT_VOZ_MAXIMO_ACOES` | Inteiro a partir de 1. |
+
+Recorte atual dos parâmetros locais e fechados:
+
+- `tipo` do equipamento é escolha somente entre `microfone` e `instrumento`, com a porta `saida` e a função de áudio `saida`. A porta e a função de áudio de `fone`, `mesa` e dos tipos cadastrados não têm regra definida.
+- `id` é derivado do nome. ID já usado por outro nome resulta em `id_duplicado`.
+- `vinculo_entrada_definir` usa a única porta de saída do equipamento (`porta_ambigua` ou `porta_invalida` nos outros casos), a mesa do documento e a revisão lida antes de gravar.
+- Sem histórico disponível o pedido é `recusado` com `registro_indisponivel`, antes de consultar cadastros ou chamar o Jev. No evento padrão o teste de voz com histórico configurado já recusa com `sem_evento_atual`.
+- O vínculo de entrada gravado não muda quem fala: o ator vem da configuração do piloto. A trava de escalada da PU-35 precisa existir antes de o ator passar a vir dos vínculos.
 
 ### Retorno ao usuário
 

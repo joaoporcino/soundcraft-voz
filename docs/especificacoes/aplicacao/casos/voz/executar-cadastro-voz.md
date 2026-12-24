@@ -11,7 +11,7 @@ links_referencia: ["../../executor-operacoes.md", "../../../dominio/analise/regi
 
 # Executar cadastro por voz
 
-Código: [executar-cadastro-voz.js](../../../../../src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js). Nenhuma operação de catálogo é exposta à voz por este caso.
+Código: [executar-cadastro-voz.js](../../../../../src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js). A composição do cadastro por voz o usa com a porta [executar ação de cadastro](executar-acao-cadastro.md).
 
 ## Objetivo
 

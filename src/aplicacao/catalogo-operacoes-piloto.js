@@ -118,6 +118,7 @@ export function criarCatalogoOperacoesPiloto({
     operacaoPiloto("testar_voz_retorno_piloto", ["retorno", "testar-voz"],
       "Captura uma frase por USB e testa o ajuste em mesa simulada.", [
         ...capturaVoz, nivelSimulado, prazoVoz, ...consentimentosVoz,
+        parametro("cadastro", "booleano", "true para a frase pedir um cadastro em vez de um ajuste.", opcional),
       ], testarVoz),
     {
       ...operacaoPiloto("comissionar_envio_piloto", ["retorno", "comissionar-envio"],

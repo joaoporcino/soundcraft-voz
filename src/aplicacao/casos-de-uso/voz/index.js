@@ -1,4 +1,5 @@
 /** API pública do módulo voz. Quem está fora do módulo importa daqui; cada caso entra ao ser criado ou migrado. */
 export { selecionarCandidatosCadastro } from "./selecionar-candidatos-cadastro.js";
+export { executarAcaoCadastro } from "./executar-acao-cadastro.js";
 export { executarCadastroVoz } from "./executar-cadastro-voz.js";
 export { executarPlanoDoLaco, interpretarPedidoNoLaco } from "./executar-pedido-pelo-laco.js";
