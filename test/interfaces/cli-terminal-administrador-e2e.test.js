@@ -60,12 +60,11 @@ test("o terminal administra sem pessoa na escala e sem evento recusa por falta d
   assert.deepEqual((await cli(banco, TERMINAL, ...concessao("conceder", 0))).resultado, { estado: "alterada", revisao: 1 });
   assert.equal((await cli(banco, TERMINAL, ...concessao("conceder", 0))).resultado.motivo, "conflito_revisao");
   assert.deepEqual((await cli(banco, TERMINAL, ...concessao("revogar", 1))).resultado, { estado: "alterada", revisao: 2 });
-  // O papel administrador de pessoas continua reservado.
-  for (const argv of [["papel", "cadastrar", "--id", "administrador", "--codigo", "adm", "--nome", "Administrador"],
-    ["evento", "adicionar-participante", "--id", "ev", "--pessoa", "bia", "--papel", "administrador"]]) {
-    assert.equal((await cli(banco, TERMINAL, ...argv)).resultado.motivo, "privilegio_protegido");
-  }
-  assert.deepEqual(banco.eventos.consultarEvento("ev").participantes, []);
+  // A definição do papel segue reservada; o terminal dá o perfil a uma pessoa.
+  assert.equal((await cli(banco, TERMINAL, "papel", "cadastrar", "--id", "administrador", "--codigo", "adm", "--nome",
+    "Administrador")).resultado.motivo, "privilegio_protegido");
+  assert.equal((await cli(banco, TERMINAL, "evento", "adicionar-participante", "--id", "ev", "--pessoa", "bia",
+    "--papel", "administrador")).resultado.estado, "participante_adicionado");
 });
 
 test("só a identidade criada pela composição do terminal é aceita, por interface nenhuma outra", async (t) => {

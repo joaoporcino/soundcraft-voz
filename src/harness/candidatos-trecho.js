@@ -5,14 +5,26 @@
 import { MAXIMO_OPCOES_FECHADAS } from "./schema-parametro.js";
 
 const MAXIMO_PALAVRAS = 6;
+const MINIMO_PALAVRAS = 4;
 /** Da primeira à última letra ou número de cada sequência sem espaços. */
 const PALAVRA = /[\p{L}\p{N}](?:\S*[\p{L}\p{M}\p{N}])?/gu;
 
 const inteiroPositivo = (valor) => Number.isSafeInteger(valor) && valor >= 1;
 
+/** Frase longa: trechos mais curtos, até o mínimo que ainda cobre um nome de quatro palavras. */
+function comReducao(transcricao, maximoTrechos) {
+  let resultado;
+  for (let maximoPalavras = MAXIMO_PALAVRAS; maximoPalavras >= MINIMO_PALAVRAS; maximoPalavras -= 1) {
+    resultado = gerarCandidatosTrecho(transcricao, { maximoPalavras, maximoTrechos });
+    if (resultado.erro !== "limite") return resultado;
+  }
+  return resultado;
+}
+
 export function gerarCandidatosTrecho(transcricao, {
-  maximoPalavras = MAXIMO_PALAVRAS, maximoTrechos = MAXIMO_OPCOES_FECHADAS,
+  maximoPalavras, maximoTrechos = MAXIMO_OPCOES_FECHADAS,
 } = {}) {
+  if (maximoPalavras === undefined) return comReducao(transcricao, maximoTrechos);
   if (typeof transcricao !== "string" || transcricao.trim() === "" || !inteiroPositivo(maximoPalavras)
     || !inteiroPositivo(maximoTrechos) || maximoTrechos > MAXIMO_OPCOES_FECHADAS) {
     return { valido: false, erro: "entrada_invalida" };

@@ -42,7 +42,7 @@ function operacaoEdicaoInstalacao(id, caminho, descricao, parametros, editar) {
 }
 
 export function criarCatalogoOperacoesPiloto({
-  observar, acompanharMesa, validarConfig, simularAjuste, simularSessao, controlarRetorno, testarJevRetorno, erroUsoObservacao,
+  observar, acompanharMesa, validarConfig, simularAjuste, simularSessao, controlarRetorno, erroUsoObservacao,
   registrarInstalacao, lerInstalacao, opcoesRetorno, simularTrocaEtapa,
   registrarMusico, escolherRetorno, consultarEscolha,
   transcreverAudio, interpretarRetorno, testarVoz, comissionarEnvio, comissionarVoz,
@@ -70,6 +70,9 @@ export function criarCatalogoOperacoesPiloto({
       minimo: 250, maximo: 30_000, formato: inteiroCanonico,
     }),
   ];
+  const doVinculo = " Informe --dispositivo e --api juntos, ou omita os dois para usar a entrada salva da pessoa.";
+  const capturaVozDoVinculo = capturaVoz.map((item) => (["dispositivo", "api"].includes(item.nome)
+    ? { ...item, obrigatorio: false, descricao: item.descricao + doVinculo } : item));
   const consentimentosVoz = [
     parametro("autorizar-local", "booleano", "Autoriza capturar a fala nesta invocação."),
     parametro("autorizar-jev", "booleano", "Autoriza enviar a transcrição desta invocação ao Jev."),
@@ -116,8 +119,8 @@ export function criarCatalogoOperacoesPiloto({
       nivelSimulado,
     ], simularSessao, SAIDA_LEGADA),
     operacaoPiloto("testar_voz_retorno_piloto", ["retorno", "testar-voz"],
-      "Captura uma frase por USB e testa o ajuste em mesa simulada.", [
-        ...capturaVoz, nivelSimulado, prazoVoz, ...consentimentosVoz,
+      "Captura uma frase da entrada de áudio e testa o ajuste em mesa simulada.", [
+        ...capturaVozDoVinculo, nivelSimulado, prazoVoz, ...consentimentosVoz,
         parametro("cadastro", "booleano", "true para a frase pedir um cadastro em vez de um ajuste. O cadastro é gravado de verdade; só a mesa é simulada.", opcional),
       ], testarVoz),
     {
@@ -141,15 +144,6 @@ export function criarCatalogoOperacoesPiloto({
         ...prazo, formato: inteiroCanonico,
       }),
     ], controlarRetorno, SAIDA_LEGADA),
-    operacaoPiloto("testar_jev_retorno", "testar-jev-retorno",
-      "Ensaia um pedido fictício com Jev e mesa simulada em loopback.", [
-        config,
-        parametro("texto-pedido", "texto", "Frase fictícia em uma linha de até 200 caracteres.", {
-          formato: /^[^\r\n\u2028\u2029]{1,200}(?![\s\S])/.source,
-        }),
-        parametro("prazo-ms", "inteiro", "Prazo para cada etapa em milissegundos.", prazo),
-        parametro("autorizar-jev", "booleano", "Autoriza uma chamada Jev com a frase desta invocação."),
-      ], testarJevRetorno),
     operacaoPiloto("simular_troca_etapa", ["evento", "etapa", "simular-troca"],
       "Exercita a troca de etapa com configurações fictícias.", [
         parametro("evento", "texto", "Identificador do evento das etapas."),

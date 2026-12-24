@@ -15,7 +15,7 @@ Uma integração experimental de teste poderá compor um vínculo explícito de 
 
 ## Decisões acordadas
 
-- Os acessos atribuídos permanecem até alteração explicitamente solicitada por alguém com perfil superior autorizado; não mudam automaticamente pela etapa. A relação de superioridade, quem pode alterá-la e a forma de solicitar e aplicar alterações ainda precisam ser definidos.
+- Os acessos atribuídos permanecem até alteração explicitamente solicitada por alguém com perfil superior autorizado; a etapa não os reescreve, mas a etapa atual pode [limitar o que eles alcançam](../eventos/etapa.md#etapa-inicial-e-acesso) (decisão do usuário, 23/12/2026). A relação de superioridade, quem pode alterá-la e a forma de solicitar e aplicar alterações ainda precisam ser definidos.
 - Uma pessoa pode exercer mais de um papel no evento. Ela reúne os acessos permitidos pelos papéis aplicáveis. Esse acúmulo não remove limites ou validações da operação; não se solicita confirmação adicional.
 - O papel efetivo no evento pode ser diferente do papel habitual na equipe, sem alterar o cadastro da equipe.
 - O mesmo modelo de gestão deve controlar acesso a campos e execução de comandos. Leitura e alteração de campo são ações distintas; executar comando é uma terceira ação sobre um comando tipado.
@@ -70,8 +70,19 @@ A regra é configuração da ACL, e no [evento padrão](#evento-padrão-sem-even
 - A proteção do terminal passa a ser o acesso ao computador. Quem consegue abrir o terminal administra a instalação.
 - A voz e o harness não recebem essa identidade. Quem fala continua limitado pela ACL da própria pessoa no evento.
 - Ser administrador não dispensa as autorizações explícitas, as travas de passo e de teto, a conferência do estado inicial nem a restrição a loopback dos comandos que alcançam uma mesa.
-- O papel `administrador` de pessoas continua reservado: o cadastro de papel, a participação em evento e a ACL recusam com `privilegio_protegido`. A atribuição a pessoas serve à voz e ainda não tem comando.
+- A definição do papel `administrador` e as concessões dele continuam reservadas: o cadastro de papel e a ACL recusam com `privilegio_protegido`. Somente o terminal local [dá e retira o perfil de uma pessoa](#perfil-administrador-de-pessoas).
 - Alvo, revisão, trava do documento e conflito continuam validados.
+
+## Perfil Administrador de pessoas
+
+**Pedido do usuário (23/12/2026):** dar o perfil Administrador (o operador de mesa) a pessoas cadastradas. O caso de uso é [atribuir o perfil Administrador](../../aplicacao/casos/acesso/atribuir-perfil-administrador.md).
+
+- Somente o [terminal local](#terminal-local-é-administrador) (CLI e TUI) dá e retira o perfil. Qualquer outro ator, inclusive a voz de quem já é administrador, é recusado com `privilegio_protegido`, sem gravação.
+- O papel que concede acesso é o da **participação no evento**. Com evento, o perfil vale para a pessoa ativa que participa dele com o papel `administrador`.
+- O perfil associado à pessoa, sem evento, é o registro habitual e não concede acesso, como os demais perfis habituais. Sem evento definido vale o [evento padrão](#evento-padrão-sem-evento-definido).
+- Ao dar o perfil num evento, o terminal grava na ACL dele as concessões do papel `administrador` que não dependem de alvo de mesa (gestão e histórico), pela mesma semeadura dos [perfis iniciais](#perfis-iniciais-pu-05). O dirigente não é semeado. Assim o evento passa a ter operador com perfil concedido.
+- Os alvos de mesa (envios, canais e principal) não são conhecidos pelo terminal. A participação com o perfil os recebe na avaliação de cada pedido, em memória, sobre os alvos candidatos. Esse papel não é editável pela ACL, então não há configuração do evento a preservar. Retirar o perfil não apaga as concessões gravadas, que sem a participação não concedem nada.
+- A retirada da escala e a inativação da pessoa continuam recusadas com `ultimo_administrador`, e o mesmo vale para retirar o perfil do último administrador ativo do evento.
 
 ## Perfis iniciais (PU-05)
 
@@ -91,13 +102,13 @@ A [TUI-05](../../interfaces/tui/especificacao.md#tui-05-perfis-e-acessos) usa as
 
 - `acl consultar --papel ID` devolve o evento atual, as regras do papel e a revisão da ACL. Cada alteração exige o ID desse evento e a revisão em `--revisao N`. Repetir uma alteração com a revisão atual retorna `inalterada` e conserva a revisão.
 - `acl conceder` e `acl revogar` aceitam `--evento ID --papel ID --permissao OPERACAO --mesa ID --canal ID --revisao N`. Para `mute_envio_mesa` e `nivel_envio_mesa`, exigir também `--saida ID`. Para `mute_canal_mesa`, `nivel_canal_mesa` e as permissões de [processamento de canal](../../aplicacao/executor-operacoes.md#processamentos-de-canal), recusar `--saida`. A concessão exige uma mesa ativa vinculada ao evento. A revogação remove a variante exata, inclusive quando o alvo deixou de participar do evento.
-- O papel `administrador` no evento é reservado ao instalador. A CLI de ACL não altera concessões desse papel nem delega permissões administrativas, de histórico ou de restauração. Os comandos gerais de cadastro protegem a definição do papel reservado e sua atribuição. Também recusam inativar ou retirar da escala o último administrador ativo.
+- A CLI de ACL não altera concessões do papel `administrador` nem delega permissões administrativas, de histórico ou de restauração. Os comandos gerais de cadastro protegem a definição do papel reservado; a atribuição dele é [do terminal local](#perfil-administrador-de-pessoas). Também recusam inativar ou retirar da escala o último administrador ativo.
 - O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json) confere a seleção do evento, a revisão e as referências na mesma leitura. A escrita guarda a regra e a revisão no mesmo documento sob a trava. Recusa, conflito ou erro preservam a revisão anterior.
 - A recuperação é uma operação do instalador sobre pessoa ativa e evento existente sem administrador ativo. Ela recompõe o papel na escala do evento. A recuperação é chamada pela porta de instalação local; a integração com o script e as credenciais de instalação depende da PU-06.
 
 ## Acesso às operações de cadastro pela voz
 
-Proposta (23/12/2026). O ator e a permissão `gestao_<id>` têm código, em simulação, para os [cadastros da onda 1](../../harness-interpretacao.md#ator-e-candidatos-por-voz); a trava de escalada não tem. Na CLI e no terminal, a gestão é do [terminal local](#terminal-local-é-administrador). A voz não herda essa identidade: o ator é o da entrada de áudio, e cada operação exige a permissão `gestao_<id>` no escopo `{cadastro: <grupo>}` no evento atual, como os perfis iniciais já materializam. `acl_conceder` e `acl_revogar` mantêm a exigência de administrador do evento.
+Proposta (23/12/2026). O ator e a permissão `gestao_<id>` têm código, em simulação, para os [cadastros, eventos e manutenção](../../harness-interpretacao.md#ator-e-candidatos-por-voz); a trava de escalada não tem. No lugar dela, a voz só grava escala e uso no evento que o próprio pedido cria e só [seleciona evento com operador de mesa](../../harness-interpretacao.md#selecionar-e-encerrar-evento-por-voz). Na CLI e no terminal, a gestão é do [terminal local](#terminal-local-é-administrador). A voz não herda essa identidade: o ator é o da entrada de áudio, e cada operação exige a permissão `gestao_<id>` no escopo `{cadastro: <grupo>}` no evento atual, como os perfis iniciais já materializam. `acl_conceder` e `acl_revogar` mantêm a exigência de administrador do evento.
 
 Operações que mudam a identidade de uma entrada (vínculo de entrada, participante, uso de equipamento e seleção do evento) podem dar a um microfone os acessos de outra pessoa. A proposta é que, com evento definido, elas não atribuam uma entrada a quem tenha concessão que o ator não tem (`escalada_recusada`). A confirmação dessa trava está na PU-35.
 
