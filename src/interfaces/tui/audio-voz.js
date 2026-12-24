@@ -1,6 +1,7 @@
 import { createElement as h, useState } from "react";
 import { Box, Text } from "ink";
-import { DetalheAcoes, FormularioOperacao, ListaCadastro, useLayout } from "./componentes.js";
+import { DetalheAcoes, ListaCadastro, useLayout } from "./componentes.js";
+import { FormularioOperacao } from "./formulario.js";
 import { useConsulta } from "./contexto.js";
 import { classificar, limpar } from "./desfechos.js";
 import { TELAS_PEDIDOS_VOZ } from "./pedidos-voz.js";

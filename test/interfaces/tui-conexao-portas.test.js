@@ -61,10 +61,10 @@ async function preparar(t, portasExtras = []) {
 }
 
 /** Do início ao detalhe do microfone e à vista das conexões. */
-async function abrirConexoes(c, padrao = /CONEXÕES ENTRE PORTAS[\s\S]*sem conexão/) {
+async function abrirConexoes(c, padrao = /Conectar a porta xlr/) {
   await c.ir(/EQUIPAMENTOS E CONEXÕES[\s\S]*Microfone/, "2");
-  await c.acionar("Microfone", /EQUIPAMENTO[\s\S]*Conexões entre portas/);
-  await c.acionar("Conexões entre portas", padrao);
+  await c.acionar("Microfone", /EQUIPAMENTO: Microfone[\s\S]*CONEXÕES ENTRE PORTAS/);
+  await c.acionar("CONEXÕES ENTRE PORTAS", padrao);
 }
 
 test("conexões entre portas: escolhe destino por lista, conecta, mostra e desconecta", async (t) => {

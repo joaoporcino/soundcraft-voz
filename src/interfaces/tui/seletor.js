@@ -1,0 +1,139 @@
+import { createElement as h, useEffect, useState } from "react";
+import { Text, useInput } from "ink";
+import { Menu, Mensagem, mensagemDoDesfecho, mover, passoDeFoco, Quadro, Tela, useLayout } from "./componentes.js";
+import { useConsulta, useMutacao, useOperacoes } from "./contexto.js";
+import { classificar } from "./desfechos.js";
+import { FONTES, registrosDaFonte, rotularRegistros, semAcento, textoDaBusca } from "./referencia.js";
+
+/** Opções na ordem da abertura: marcadas primeiro, inativas só quando já vinculadas. */
+function opcoesOrdenadas(fonte, resposta, vinculados) {
+  const vinculadas = new Set(vinculados.map(({ id }) => id));
+  const listadas = registrosDaFonte(fonte, resposta)
+    .map((registro) => ({ ...registro, inativo: Boolean(fonte.ativo) && registro[fonte.ativo] === false }))
+    .filter(({ id, inativo }) => !inativo || vinculadas.has(id));
+  const conhecidas = new Set(listadas.map(({ id }) => id));
+  const rotuladas = rotularRegistros([...listadas, ...vinculados.filter(({ id }) => !conhecidas.has(id))],
+    fonte.identidade);
+  return [...rotuladas.filter(({ id }) => vinculadas.has(id)), ...rotuladas.filter(({ id }) => !vinculadas.has(id))];
+}
+
+const diferenca = (de, para) => de.filter((id) => !para.includes(id));
+
+/**
+ * Seletor múltiplo: marca e desmarca sem gravar; o Enter grava tudo numa operação só.
+ * Com `conjunto`, a operação recebe a lista completa; sem ele, o que entrou e o que saiu.
+ * As marcas ficam em `visao`, para sobreviver à ida ao cadastro de um item novo.
+ */
+function Seletor({ ativo, params, visao, aviso, lembrar, abrir, voltar }) {
+  const { titulo, operacao: idOperacao, fonte: nomeDaFonte, fixos, vinculados, conjunto, habitual, criado } = params;
+  const fonte = FONTES[nomeDaFonte];
+  const { operacao } = useOperacoes();
+  const { resposta, recarregar } = useConsulta(fonte.consulta, fonte.todos ?? {});
+  const { linhas, moldura } = useLayout();
+  const { enviando, emVoo, enviar } = useMutacao();
+  const [desfecho, setDesfecho] = useState();
+
+  const iniciais = vinculados.map(({ id }) => id);
+  const marcas = visao.marcas ?? iniciais;
+  const comHabitual = visao.habitual === true;
+
+  // O item cadastrado a partir daqui volta marcado, sem perder as marcas anteriores.
+  useEffect(() => {
+    if (criado === undefined || visao.incluido === criado) return;
+    lembrar((atual) => ({
+      marcas: [...new Set([...(atual.marcas ?? iniciais), criado])], incluido: criado, selecionado: criado,
+      busca: undefined,
+    }));
+  }, [criado]);
+
+  const consulta = resposta && classificar(resposta);
+  const lida = consulta?.tipo === "dados" || consulta?.tipo === "vazio";
+  const opcoes = lida ? opcoesOrdenadas(fonte, resposta, vinculados) : [];
+  const buscando = visao.busca !== undefined;
+  const procurado = semAcento(visao.busca ?? "");
+  const achadas = opcoes.filter(({ rotulo }) => semAcento(rotulo).includes(procurado));
+  const criar = lida && !buscando && fonte.criar && operacao(fonte.criar.operacao)
+    ? [{ chave: "+", rotulo: fonte.criar.rotulo }] : [];
+  const itens = [...achadas.map(({ id, rotulo, inativo }) => ({
+    chave: id, rotulo: `${marcas.includes(id) ? "[x]" : "[ ]"} ${rotulo}${inativo ? " [inativo]" : ""}`,
+  })), ...criar];
+  const cursor = Math.max(0, itens.findIndex(({ chave }) => chave === visao.selecionado));
+  const adicionar = diferenca(marcas, iniciais);
+  const remover = diferenca(iniciais, marcas);
+
+  function marcar() {
+    if (!itens.length) return;
+    const { chave } = itens[cursor];
+    if (chave === "+") return abrir(fonte.criar.tela, { retornar: true });
+    setDesfecho(undefined);
+    lembrar((atual) => {
+      const antes = atual.marcas ?? iniciais;
+      return { selecionado: chave,
+        marcas: antes.includes(chave) ? antes.filter((id) => id !== chave) : [...antes, chave] };
+    });
+  }
+
+  async function salvar() {
+    if (!adicionar.length && !remover.length) return voltar({ aviso: { tipo: "info", texto: "Nada mudou." } });
+    setDesfecho(undefined);
+    const lista = (nome, valores) => (valores.length ? { [nome]: valores } : {});
+    const resposta = await enviar(idOperacao, { ...fixos,
+      ...(conjunto ? lista(conjunto, marcas) : { ...lista("adicionar", adicionar), ...lista("remover", remover) }),
+      ...(habitual && comHabitual && adicionar.length ? { "papel-habitual": true } : {}) });
+    const recebido = classificar(resposta, { mutacao: true });
+    if (recebido.tipo !== "persistido") {
+      // A recusa de um lote aponta o registro que a causou; o operador o vê pelo rótulo.
+      const causa = recebido.tipo === "recusado" && opcoes.find(({ id }) => id === resposta.id);
+      return setDesfecho(causa && !recebido.mensagem.includes(resposta.id)
+        ? { ...recebido, mensagem: `${recebido.mensagem} (${causa.rotulo})` } : recebido);
+    }
+    voltar({ aviso: resposta.estado === "inalterado" ? { tipo: "info", texto: "Nada mudou." }
+      : `Lista salva: +${adicionar.length} -${remover.length}.` });
+  }
+
+  useInput((entrada, tecla) => {
+    if (emVoo.current) return undefined;
+    if (tecla.escape) return buscando ? lembrar({ busca: undefined }) : voltar();
+    // Na busca o espaço é texto, e o Tab é quem marca.
+    if (buscando && tecla.tab && !tecla.shift) return marcar();
+    const passo = passoDeFoco(tecla);
+    if (passo) return itens.length ? lembrar({ selecionado: itens[mover(cursor, passo, itens.length)].chave }) : undefined;
+    if (tecla.return) {
+      if (buscando) return lembrar({ busca: undefined, selecionado: itens[cursor]?.chave });
+      if (!lida) return undefined;
+      return itens[cursor]?.chave === "+" ? marcar() : salvar();
+    }
+    if (buscando) {
+      const texto = textoDaBusca(visao.busca, entrada, tecla);
+      return texto === undefined ? undefined : lembrar({ busca: texto, selecionado: undefined });
+    }
+    if (entrada === " ") return marcar();
+    if (entrada === "r") return recarregar();
+    if (entrada === "/" && lida) return lembrar({ busca: "" });
+    if (entrada === "h" && habitual) return lembrar({ habitual: !comHabitual });
+    return undefined;
+  }, { isActive: ativo });
+
+  const teclas = buscando ? "Digite para buscar · Tab: marcar · Setas: mover · Enter: encerrar a busca · Esc: limpar"
+    : consulta && !lida ? "r: tentar de novo · Esc: voltar"
+      : `Espaço: marcar · Enter: salvar · /: buscar · ${habitual ? "h: papel habitual · " : ""}Esc: descartar`;
+  const marcadas = `${marcas.length} ${fonte.feminino ? "marcada" : "marcado"}${marcas.length === 1 ? "" : "s"}`;
+  const janela = Math.max(3, linhas - (moldura ? 10 : 7) - (habitual ? 1 : 0) - (buscando ? 1 : 0));
+
+  return h(Tela, {
+    teclas,
+    mensagens: [aviso, enviando && { tipo: "info", texto: "Salvando…" }, desfecho && mensagemDoDesfecho(desfecho)],
+  },
+  buscando ? h(Text, { bold: true }, `Buscar: ${visao.busca}_`) : null,
+  h(Quadro, { titulo },
+    !consulta ? h(Text, null, "Carregando…") : null,
+    consulta && !lida ? h(Mensagem, { tipo: "erro", texto: `Não foi possível listar. ${consulta.mensagem}` }) : null,
+    lida && !opcoes.length ? h(Text, null, "Nenhum registro cadastrado.") : null,
+    procurado && opcoes.length && !achadas.length
+      ? h(Text, null, `Nada encontrado para "${visao.busca}". Esc limpa a busca.`) : null,
+    itens.length ? h(Menu, { itens, cursor, linhas: janela }) : null),
+  habitual ? h(Text, null, `Quem entrar usa o único papel habitual: ${comHabitual ? "sim" : "não"}`) : null,
+  lida ? h(Text, null, `${marcadas} · +${adicionar.length} -${remover.length} para salvar`) : null);
+}
+
+export const TELAS_SELETOR = Object.freeze({ seletor: Seletor });

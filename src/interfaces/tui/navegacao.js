@@ -11,19 +11,19 @@ const NOMES = {
   "pessoa-alteracao": "Alterar", equipamentos: "Equipamentos e conexões",
   equipamento: ({ equipamento }) => equipamento.nome, "equipamento-cadastro": "Cadastrar",
   "equipamento-alteracao": "Alterar", "equipamento-porta": ({ porta }) => `Porta ${porta.codigo}`,
-  "equipamento-conexao": "Conexão da mesa", "equipamento-conexao-alteracao": "Salvar",
+  "equipamento-conexao-alteracao": "Conexão da mesa",
   "equipamento-vinculos": "Entrada na mesa", "equipamento-vinculo": ({ porta }) => `Porta ${porta.codigo}`,
   "equipamento-portas": "Conexões entre portas", "equipamento-ligar": ({ porta }) => `Conectar ${porta.codigo}`,
-  equipes: "Equipes e eventos", "equipes-lista": "Equipes", equipe: ({ id }) => id, "equipe-cadastro": "Cadastrar",
-  "equipe-alteracao": "Alterar", "equipe-integrantes": "Integrantes", "equipe-integrante": ({ pessoa }) => pessoa,
-  "equipe-integrante-inclusao": "Adicionar", eventos: "Eventos", evento: ({ id }) => id,
+  equipes: "Equipes e eventos", "equipes-lista": "Equipes", equipe: ({ id, nome }) => nome ?? id, "equipe-cadastro": "Cadastrar",
+  "equipe-alteracao": "Alterar", "equipe-integrante": ({ nome }) => nome,
+  "equipe-integrante-inclusao": "Adicionar", eventos: "Eventos", evento: ({ id, nome }) => nome ?? id,
   "evento-atual": "Evento atual", "evento-limite": "Limite sem pedido", "evento-limite-alteracao": "Alterar",
   ocorrencias: "Ocorrências", ocorrencia: ({ id }) => id, "ocorrencia-cadastro": "Cadastrar", "ocorrencia-alteracao": "Alterar",
-  "evento-cadastro": "Cadastrar", "evento-participantes": "Participantes",
-  "evento-participante": ({ pessoa }) => pessoa, "evento-participante-inclusao": "Adicionar",
-  "evento-usos": "Equipamentos", "evento-uso": "Atribuição", "evento-uso-inclusao": "Atribuir", etapas: "Etapas", "etapa-atual": "Etapa atual",
+  "evento-cadastro": "Cadastrar", "evento-participante-inclusao": "Adicionar", seletor: "Escolher",
+  "evento-participante": ({ nome }) => nome,
+  "evento-uso": "Atribuição", "evento-uso-inclusao": "Atribuir", etapas: "Etapas", "etapa-atual": "Etapa atual",
   etapa: ({ id }) => id, "etapa-cadastro": "Cadastrar", "etapa-alteracao": "Renomear", acessos: "Perfis e acessos",
-  "papeis-lista": "Perfis", papel: ({ id }) => id, "papel-cadastro": "Cadastrar", "papel-alteracao": "Alterar",
+  "papeis-lista": "Perfis", papel: ({ id, nome }) => nome ?? id, "papel-cadastro": "Cadastrar", "papel-alteracao": "Alterar",
   "concessoes-papeis": "Concessões", concessoes: ({ papel }) => papel, concessao: "Concessão",
   "concessao-inclusao": "Conceder", "perfis-pessoas": "Perfis das pessoas", "pessoa-perfis": ({ id }) => id,
   "pessoa-perfil": ({ papel }) => papel, "pessoa-perfil-inclusao": "Associar",
@@ -50,6 +50,10 @@ export function navegar(estado, acao) {
           { chave: proxima, tela: acao.tela, params: acao.params ?? {}, visao: {} }],
         proxima: proxima + 1,
       };
+    case "substituir":
+      // O cadastro dá lugar à ficha do que foi criado: Esc nela volta à tela de onde o cadastro partiu.
+      return { pilha: topoCom(pilha, () => ({ chave: proxima, tela: acao.tela, params: acao.params ?? {}, visao: {},
+        aviso: acao.aviso })), proxima: proxima + 1 };
     case "voltar":
       if (pilha.length === 1) return estado;
       return {

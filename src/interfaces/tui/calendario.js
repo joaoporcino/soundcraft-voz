@@ -1,15 +1,16 @@
 import { createElement as h } from "react";
-import { DetalheAcoes, FormularioOperacao, ListaCadastro } from "./componentes.js";
+import { DetalheAcoes, ListaCadastro } from "./componentes.js";
+import { FormularioOperacao } from "./formulario.js";
 import { classificar, limpar } from "./desfechos.js";
 
 const ORIGENS = { padrao: "padrão", ocorrencia: "ocorrência", manual: "seleção manual" };
-const SITUACOES = { futura: "futura", em_andamento: "em andamento", encerrada: "encerrada" };
+export const SITUACOES = { futura: "futura", em_andamento: "em andamento", encerrada: "encerrada" };
 /** Período que cobre todas as ocorrências: a tela não lê o relógio para escolher um. */
 const TODO_O_PERIODO = { de: "1000-01-01", ate: "9999-12-31" };
 const FORMATO = "AAAA-MM-DDTHH:MM";
 const ROTULOS_PERIODO = { inicio: `Início (${FORMATO})`, fim: `Fim (${FORMATO})`, evento: "Evento" };
 
-const horario = (local) => local.replace("T", " ");
+export const horario = (local) => local.replace("T", " ");
 
 /** Instante UTC da aplicação no horário local do computador. */
 function instante(utc) {
@@ -56,7 +57,7 @@ function detalheAtual({ origem, evento, ocorrencia, selecionadoEm, expiraEm }) {
 const Atual = (props) => h(DetalheAcoes, { ...props, titulo: "EVENTO ATUAL", consulta: "evento_atual", montar: detalheAtual });
 
 /** A lista e o detalhe partem da mesma consulta; não há operação que leia uma ocorrência só. */
-const periodoDe = (evento) => ({ ...TODO_O_PERIODO, evento });
+export const periodoDe = (evento) => ({ ...TODO_O_PERIODO, evento });
 
 function Ocorrencias(props) {
   const { evento } = props.params;
