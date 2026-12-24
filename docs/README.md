@@ -50,7 +50,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 76,5% (13/17) · 34 critérios declarados
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
 - [verificacao-documental.md](especificacoes/verificacao-documental.md) — 100% (4/4) · 4 critérios declarados
-- **aplicacao/** — 78,7% (37/47) · 73 critérios declarados
+- **aplicacao/** — 79,6% (39/49) · 73 critérios declarados
   - [cadastro-instalacao.md](especificacoes/aplicacao/cadastro-instalacao.md) — 100% (4/4) · 6 critérios declarados
   - [casos-uso-equipamentos.md](especificacoes/aplicacao/casos-uso-equipamentos.md) — 0% (0/1) · 0 critérios declarados
   - [casos-uso-mesa-detalhados.md](especificacoes/aplicacao/casos-uso-mesa-detalhados.md) — 100% (4/4) · 2 critérios declarados
@@ -64,22 +64,35 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
   - [matriz-funcoes-ui24r.md](especificacoes/aplicacao/matriz-funcoes-ui24r.md) — Sem entrega vinculada
   - [piloto-voz-retorno.md](especificacoes/aplicacao/piloto-voz-retorno.md) — 73,9% (17/23) · 50 critérios declarados
   - [retorno-texto-acl.md](especificacoes/aplicacao/retorno-texto-acl.md) — 100% (2/2) · 1 critério declarado
-  - **casos/** — 66,7% (6/9) · 7 critérios declarados
+  - **casos/** — 82,4% (14/17) · 7 critérios declarados
     - [MODELO.md](especificacoes/aplicacao/casos/MODELO.md) — 100% (1/1) · 0 critérios declarados
     - **acesso/** — 50% (1/2) · 4 critérios declarados
       - [avaliar-acesso-pelo-evento-atual.md](especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md) — 0% (0/1) · 4 critérios declarados
       - [identificar-terminal-local.md](especificacoes/aplicacao/casos/acesso/identificar-terminal-local.md) — 100% (1/1) · 0 critérios declarados
-    - **eventos/** — 100% (1/1) · 0 critérios declarados
+    - **eventos/** — 100% (2/2) · 0 critérios declarados
+      - [consultar-evento-atual.md](especificacoes/aplicacao/casos/eventos/consultar-evento-atual.md) — 100% (1/1) · 0 critérios declarados
       - [registrar-trocas-evento.md](especificacoes/aplicacao/casos/eventos/registrar-trocas-evento.md) — 100% (1/1) · 0 critérios declarados
-    - **mesa/** — 100% (2/2) · 0 critérios declarados
+    - **mesa/** — 100% (5/5) · 0 critérios declarados
       - [ajustar-processamento.md](especificacoes/aplicacao/casos/mesa/ajustar-processamento.md) — 100% (1/1) · 0 critérios declarados
+      - [ajustar-retorno-simulado.md](especificacoes/aplicacao/casos/mesa/ajustar-retorno-simulado.md) — 100% (1/1) · 0 critérios declarados
+      - [comissionar-envio.md](especificacoes/aplicacao/casos/mesa/comissionar-envio.md) — 100% (1/1) · 0 critérios declarados
+      - [consulta-limitada-mesa.md](especificacoes/aplicacao/casos/mesa/consulta-limitada-mesa.md) — 100% (1/1) · 0 critérios declarados
       - [consultar-processamentos.md](especificacoes/aplicacao/casos/mesa/consultar-processamentos.md) — 100% (1/1) · 0 critérios declarados
       - [definir-mute-contribuicao.md](especificacoes/aplicacao/casos/mesa/definir-mute-contribuicao.md) — 100% (1/1) · 0 critérios declarados
-    - **voz/** — 33,3% (1/3) · 3 critérios declarados
+      - [executar-ajustes-supervisionados.md](especificacoes/aplicacao/casos/mesa/executar-ajustes-supervisionados.md) — 100% (1/1) · 0 critérios declarados
+      - [fader-envio-simulado.md](especificacoes/aplicacao/casos/mesa/fader-envio-simulado.md) — 100% (1/1) · 0 critérios declarados
+      - [sessao-retorno.md](especificacoes/aplicacao/casos/mesa/sessao-retorno.md) — 100% (1/1) · 0 critérios declarados
+    - **voz/** — 71,4% (5/7) · 3 critérios declarados
       - [consultar-entradas-computador.md](especificacoes/aplicacao/casos/voz/consultar-entradas-computador.md) — 100% (1/1) · 1 critério declarado
+      - [escolher-comando-pessoa.md](especificacoes/aplicacao/casos/voz/escolher-comando-pessoa.md) — 100% (1/1) · 0 critérios declarados
       - [executar-cadastro-voz.md](especificacoes/aplicacao/casos/voz/executar-cadastro-voz.md) — 0% (0/1) · 0 critérios declarados
       - [executar-pedido-pelo-laco.md](especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md) — 0% (0/1) · 1 critério declarado
+      - [guarda-frase.md](especificacoes/aplicacao/casos/voz/guarda-frase.md) — 100% (1/1) · 0 critérios declarados
       - [listar-entradas-computador.md](especificacoes/aplicacao/casos/voz/listar-entradas-computador.md) — 100% (1/1) · 1 critério declarado
+      - [registrar-desfecho-piloto.md](especificacoes/aplicacao/casos/voz/registrar-desfecho-piloto.md) — 100% (1/1) · 0 critérios declarados
+      - [registrar-pedido-simulado.md](especificacoes/aplicacao/casos/voz/registrar-pedido-simulado.md) — 100% (1/1) · 0 critérios declarados
+      - [testar-voz-piloto.md](especificacoes/aplicacao/casos/voz/testar-voz-piloto.md) — 100% (1/1) · 0 critérios declarados
+      - [transcrever-arquivo-local.md](especificacoes/aplicacao/casos/voz/transcrever-arquivo-local.md) — 100% (1/1) · 0 critérios declarados
   - **mesa/** — 100% (1/1) · 1 critério declarado
     - [mute-contribuicoes.md](especificacoes/aplicacao/mesa/mute-contribuicoes.md) — 100% (1/1) · 1 critério declarado
 - **dominio/** — 83,8% (31/37) · 55 critérios declarados

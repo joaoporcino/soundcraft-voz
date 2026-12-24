@@ -1778,7 +1778,8 @@
       "spec": [
         "docs/especificacoes/dominio/mesa/envio.md",
         "docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md",
-        "docs/especificacoes/harness-interpretacao.md"
+        "docs/especificacoes/harness-interpretacao.md",
+        "docs/especificacoes/aplicacao/casos/mesa/fader-envio-simulado.md"
       ],
       "codigo": [
         "src/integracoes/fader-simulada.js",
@@ -2879,7 +2880,8 @@
         "docs/especificacoes/dominio/eventos/participante-evento.md",
         "docs/especificacoes/dominio/eventos/uso-equipamento-evento.md",
         "docs/especificacoes/dominio/eventos/etapa.md",
-        "docs/especificacoes/dominio/acesso/gestao-acesso.md"
+        "docs/especificacoes/dominio/acesso/gestao-acesso.md",
+        "docs/especificacoes/aplicacao/casos/eventos/consultar-evento-atual.md"
       ],
       "codigo": [
         "src/integracoes/persistencia-eventos-sqlite.js",
@@ -4386,7 +4388,10 @@
       ],
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
-        "docs/arquitetura.md"
+        "docs/arquitetura.md",
+        "docs/especificacoes/aplicacao/casos/mesa/comissionar-envio.md",
+        "docs/especificacoes/aplicacao/casos/mesa/consulta-limitada-mesa.md",
+        "docs/especificacoes/aplicacao/casos/mesa/executar-ajustes-supervisionados.md"
       ],
       "limitacoes": [
         "Fontes de canal e envio têm ciclos de assinatura separados; consolidar sem perder isolamento e testes",
@@ -6036,7 +6041,8 @@
       "spec": [
         "docs/especificacoes/integracoes/transcritor-audio.md",
         "docs/especificacoes/integracoes/adapters/whisper.md",
-        "docs/especificacoes/integracoes/adapters/parakeet.md"
+        "docs/especificacoes/integracoes/adapters/parakeet.md",
+        "docs/especificacoes/aplicacao/casos/voz/transcrever-arquivo-local.md"
       ],
       "codigo": [
         "requirements-whisper.txt",
@@ -8433,7 +8439,9 @@
         "PILOTO-CONFIG"
       ],
       "spec": [
-        "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
+        "docs/especificacoes/aplicacao/casos/mesa/ajustar-retorno-simulado.md",
+        "docs/especificacoes/aplicacao/casos/mesa/sessao-retorno.md"
       ],
       "proximo_passo": "No T10 autorizado, confirmar frequência, alvo, escala, escopo e restauração pelo operador observada por outra conexão (PU-12, PU-19).",
       "pendencias_usuario": [
@@ -8705,7 +8713,9 @@
       ],
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
-        "docs/especificacoes/integracoes/adapters/jev.md"
+        "docs/especificacoes/integracoes/adapters/jev.md",
+        "docs/especificacoes/aplicacao/casos/voz/escolher-comando-pessoa.md",
+        "docs/especificacoes/aplicacao/casos/voz/guarda-frase.md"
       ],
       "proximo_passo": "Executar a bateria rotulada já validada com transporte simulado quando houver autorização para o Jev real (PU-04). Para a sessão supervisionada, confirmar capacidade e escala da mesa (PU-01, PU-12). Manter o catálogo atual até a virada (E7 de VOZ-LOOP-HARNESS), sem novas opções por intenção e fonte.",
       "pendencias_usuario": [
@@ -8930,7 +8940,9 @@
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/harness-interpretacao.md",
-        "docs/especificacoes/dominio/analise/registro-operacional.md"
+        "docs/especificacoes/dominio/analise/registro-operacional.md",
+        "docs/especificacoes/aplicacao/casos/voz/registrar-desfecho-piloto.md",
+        "docs/especificacoes/aplicacao/casos/voz/registrar-pedido-simulado.md"
       ],
       "proximo_passo": "Conferir na execução autorizada a correlação entre acionamento, voz, desfecho e histórico, consultando o pedido pelo operador do evento.",
       "pendencias_usuario": [
@@ -9488,7 +9500,8 @@
       ],
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
-        "docs/especificacoes/interfaces/cli/especificacao.md"
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/aplicacao/casos/voz/testar-voz-piloto.md"
       ],
       "codigo": [
         "src/aplicacao/composicao-teste-voz-piloto.js",
