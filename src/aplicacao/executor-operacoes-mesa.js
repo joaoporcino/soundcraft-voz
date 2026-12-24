@@ -24,8 +24,9 @@ export const OPERACOES_MESA = Object.freeze({
 });
 
 /** O alvo só é aceito com a topologia observada e resolvida: sem vínculo estéreo e, em envio, fora do modo matriz. */
-function motivoEscopo(topologia, envio) {
-  if (!topologia || topologia.estado !== 'resolvida') return 'topologia_indisponivel';
+function motivoEscopo(retrato, envio) {
+  const topologia = retrato?.topologia;
+  if (!topologia || topologia.estado !== 'resolvida') return retrato?.motivo ?? 'topologia_indisponivel';
   if (envio && topologia.modo_matriz) return 'aux_em_modo_matriz';
   if (topologia.vinculo_estereo) return 'vinculo_estereo';
   return null;
@@ -93,7 +94,7 @@ async function executarDestino({
   const mesaComEscopo = {
     async observar(destino) {
       const retrato = await mesa.observar(destino);
-      const motivo = motivoEscopo(retrato?.topologia, envio);
+      const motivo = motivoEscopo(retrato, envio);
       if (motivo) {
         recusaEscopo = motivo;
         return { suportado: false };

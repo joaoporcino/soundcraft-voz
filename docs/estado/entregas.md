@@ -652,7 +652,6 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - **PORTA-OPERACOES-TOPOLOGIA-LOCAL** · 2026-12-24 — teste_local: CLI sobre a mesa Ui simulada: par estéreo de canal e de AUX, AUX em matriz e topologia não informada são recusados sem quadro; topologia ou conexão que muda entre leitura e escrita dá conflito sem quadro. (`test/interfaces/cli-mesa-niveis-e2e.test.js`)
 - **Limitações:**
   - Só mesa simulada em loopback; escala linear, repasse do valor a outro cliente e propagação de vínculos não conferidos em mesa física (PU-01, PU-10, PU-12)
-  - O executor não repassa o motivo da porta: conexão ausente ou fora do loopback aparece como escopo_negado com topologia_indisponivel
   - Pedido igual ao observado responde aplicado_simulado, não sem_alteracao, e substitui o ajuste que podia ser desfeito
   - A porta de nível e mute e a de processamento abrem conexões próprias (quatro por mesa quando ambas são usadas) e repetem o socket que descarta quadros não esperados
   - A leitura vale o que a mesa já repassou: mudança externa ainda em trânsito não é vista; a revisão não é atômica com a mesa

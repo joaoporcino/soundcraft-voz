@@ -376,7 +376,7 @@ Usa duas conexões, como a [porta de processamento](#porta-de-processamento-do-c
 - A escrita é um único quadro. `aplicado_simulado` exige que a mesa repasse o valor emitido à conexão de leitura, na mesma geração. Sem isso no prazo, `resultado_desconhecido`, sem reenvio.
 - `encerrar()` fecha as conexões.
 
-O executor publica `topologia_indisponivel` também quando a conexão falta ou está fora do loopback, porque não repassa o motivo da porta. A escala linear, o repasse entre clientes e a propagação dos vínculos não foram conferidos em mesa física.
+O executor repassa o motivo da composição quando a conexão falta (`conexao_mesa_indisponivel`), não pôde ser lida (`falha_consulta_conexao`) ou está fora do loopback (`mesa_fora_da_simulacao`). Nos demais casos sem topologia, publica `topologia_indisponivel`. A escala linear, o repasse entre clientes e a propagação dos vínculos não foram conferidos em mesa física.
 
 ## Fronteira prática com a biblioteca
 

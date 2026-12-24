@@ -219,7 +219,7 @@ test('sem o valor repassado pela mesa o resultado é desconhecido e nada é reen
 test('mesa cadastrada fora do loopback não é aberta por nível nem mute', async (t) => {
   const c = await preparar(t, { endereco: '192.168.0.10' });
   for (const [comando, pedido] of OPERACOES) {
-    assert.deepEqual(await c.cli(comando, pedido), escopo('topologia_indisponivel'), comando);
+    assert.deepEqual(await c.cli(comando, pedido), escopo('mesa_fora_da_simulacao'), comando);
   }
   const composta = criarComposicaoMesaOperacoes({ consultarConexao: (id) => c.banco.conexaoMesa.consultar(id) });
   assert.equal((await composta.observar(ENVIO)).motivo, 'mesa_fora_da_simulacao');
