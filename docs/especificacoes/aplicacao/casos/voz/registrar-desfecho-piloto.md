@@ -27,7 +27,7 @@ Deixar cada pedido consultável. Nível: básico. `iniciarCiclosDoPedido(pedidoI
 2. Montar a linha só com campos fixos; intenção fora da lista conhecida é omitida.
 3. Gravar e devolver o resultado recebido.
 
-Os papéis vigentes da pessoa no evento não passam por este caso: a porta `gravar`, montada pela composição do registro, os consulta e acrescenta quando há `pessoa_id`.
+Os papéis vigentes da pessoa no evento não passam por este caso: a porta `gravar`, do [histórico local](../../../../../src/aplicacao/operacoes/historico-piloto-local.js), os consulta e acrescenta quando há `pessoa_id`.
 
 ## Autorização
 

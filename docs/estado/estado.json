@@ -9336,7 +9336,8 @@
         "src/composicao/registro-piloto.js",
         "src/dominio/analise/registro-operacional.js",
         "src/integracoes/registro-piloto-jsonl.js",
-        "src/aplicacao/operacoes/catalogo-historico.js"
+        "src/aplicacao/operacoes/catalogo-historico.js",
+        "src/aplicacao/operacoes/historico-piloto-local.js"
       ],
       "testes": [
         "test/aplicacao/composicao-escolha-comando-jev.test.js",
@@ -9347,7 +9348,8 @@
         "test/interfaces/cli-voz-piloto-e2e.test.js",
         "test/aplicacao/executar-cadastro-voz.test.js",
         "test/integracoes/registro-troca-evento.test.js",
-        "test/interfaces/tui-pedidos-voz.test.js"
+        "test/interfaces/tui-pedidos-voz.test.js",
+        "test/aplicacao/historico-piloto-local.test.js"
       ],
       "rastreabilidade": [
         {
@@ -9422,7 +9424,8 @@
           "secao": "docs/especificacoes/dominio/analise/registro-operacional.md#consulta-e-análise",
           "codigo": [
             "src/composicao/registro-piloto.js",
-            "src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js"
+            "src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js",
+            "src/aplicacao/operacoes/historico-piloto-local.js"
           ],
           "testes": [
             {
@@ -9440,6 +9443,10 @@
             {
               "arquivo": "test/interfaces/cli-registro-piloto-e2e.test.js",
               "cenario": "falha de escrita é publicada sem perder resultado nem repetir o ajuste"
+            },
+            {
+              "arquivo": "test/aplicacao/historico-piloto-local.test.js",
+              "cenario": "histórico local recusa sem terminal ou filtros válidos sem abrir o repositório"
             }
           ]
         },
@@ -9448,7 +9455,8 @@
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#restauração-administrativa",
           "codigo": [
             "src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js",
-            "src/composicao/registro-piloto.js"
+            "src/composicao/registro-piloto.js",
+            "src/aplicacao/operacoes/historico-piloto-local.js"
           ],
           "testes": [
             {
@@ -9496,7 +9504,8 @@
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#histórico-da-invocação-de-voz",
           "codigo": [
             "src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js",
-            "src/composicao/registro-piloto.js"
+            "src/composicao/registro-piloto.js",
+            "src/aplicacao/operacoes/historico-piloto-local.js"
           ],
           "testes": [
             {
@@ -9519,7 +9528,8 @@
           "codigo": [
             "src/dominio/analise/registro-operacional.js",
             "src/integracoes/registro-piloto-jsonl.js",
-            "src/composicao/registro-piloto.js"
+            "src/composicao/registro-piloto.js",
+            "src/aplicacao/operacoes/historico-piloto-local.js"
           ],
           "testes": [
             {
@@ -9546,7 +9556,8 @@
           "codigo": [
             "src/aplicacao/operacoes/catalogo-historico.js",
             "src/composicao/registro-piloto.js",
-            "src/integracoes/registro-piloto-jsonl.js"
+            "src/integracoes/registro-piloto-jsonl.js",
+            "src/aplicacao/operacoes/historico-piloto-local.js"
           ],
           "testes": [
             {
@@ -14315,7 +14326,7 @@
       ],
       "limitacoes": [
         "A verificação é estática: chamada por porta injetada não entra na profundidade, e função que só repassa a chamada na composição fica para a revisão.",
-        "As composições movidas em 24/12/2026 mantêm regra que não é montagem: voz-piloto (roteiro do piloto de voz e conferências do comissionamento), retorno-simulado (ciclo da sessão simulada), registro-piloto (evento padrão, recusa e filtros da consulta), terminal (semeadura do perfil de administrador). Extrair para casos de uso ou operações fica para o trabalho das entregas donas.",
+        "As composições movidas em 24/12/2026 mantêm regra que não é montagem: voz-piloto (roteiro do piloto de voz e conferências do comissionamento), retorno-simulado (ciclo da sessão simulada), terminal (semeadura do perfil de administrador). Extrair para casos de uso ou operações fica para o trabalho das entregas donas.",
         "A composição controle-retorno mantém regra que não é montagem: forma da sessão, limites de prazo e conferência de capacidade do envio simulado."
       ],
       "criterio_promocao": "Observar o check obrigatório verde em Windows e Ubuntu com organizacao:check na revisão integrada.",
