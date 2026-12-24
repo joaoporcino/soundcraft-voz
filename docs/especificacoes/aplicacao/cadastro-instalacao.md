@@ -102,7 +102,9 @@ O executável usa o adapter JSON para instalações, pessoas, papéis, equipes, 
     {"nome": "ultimoEvento", "tipo": "texto ou nulo", "restricoes": "ID do último evento selecionado ou nulo."},
     {"nome": "acl", "tipo": "objeto", "restricoes": "Revisão não negativa e regras com papel, contexto, permissão e escopo."},
     {"nome": "conexoesMesa", "tipo": "lista", "restricoes": "Obrigatória. Conexões revisionadas por ID de mesa único."},
-    {"nome": "patchesMesa", "tipo": "lista", "restricoes": "Obrigatória. Patches revisionados por ID de mesa único."}
+    {"nome": "patchesMesa", "tipo": "lista", "restricoes": "Obrigatória. Patches revisionados por ID de mesa único."},
+    {"nome": "vinculosEntradaComputador", "tipo": "lista", "restricoes": "Opcional. Vínculos de pessoa com dispositivo, API e via do computador, conforme dominio/voz/vinculo-entrada-computador.md."},
+    {"nome": "revisaoEntradasComputador", "tipo": "inteiro", "restricoes": "Opcional. Revisão não negativa desses vínculos."}
   ],
   "referencias_entidades": ["modelo.cadastro_instalacao", "modelo.evento"]
 }

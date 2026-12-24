@@ -298,6 +298,7 @@ export async function executarCli(argv, {
   processamentos,
   cadastros,
   terminal,
+  entradasComputador,
   whisper,
   vozPiloto,
   criarSessaoControle,
@@ -315,7 +316,7 @@ export async function executarCli(argv, {
     despachar(pedido, publicar) {
       const contexto = {
         stdin, stderr, publicar, forkProcess, workerPath, ambiente, fetchJev, instalacao, whisper, vozPiloto, criarSessaoControle, registro,
-        cadastros, terminal, operador: operacoesMesa?.operador, mesaOperacoes: operacoesMesa?.mesa, fabricaAcesso: operacoesMesa?.fabricaAcesso,
+        cadastros, terminal, entradasComputador, operador: operacoesMesa?.operador, mesaOperacoes: operacoesMesa?.mesa, fabricaAcesso: operacoesMesa?.fabricaAcesso,
         historicoAjustes: operacoesMesa?.historico, processamentos, sinalAbortar, solicitarSaidaAposPublicar, fachada, ator: contextoOperadorPiloto,
       };
       // A falha do arquivo de cadastro ganha texto legível no stderr; o resultado publicado não muda.
@@ -337,7 +338,7 @@ export async function iniciarCli(argv, { nomePublico = false, criarSessaoControl
   let saidaAposPublicar = false;
   let processamentos;
   try {
-    const { instalacao, cadastros, operacoesMesa, terminal } = criarComposicaoTerminal({ ambiente: process.env });
+    const { instalacao, cadastros, operacoesMesa, terminal, entradasComputador } = criarComposicaoTerminal({ ambiente: process.env });
     // A porta só conecta quando um comando de processamento a usa.
     processamentos = criarComposicaoProcessamentos({
       consultarConexao: (mesa) => cadastros.conexaoMesa.consultar(mesa),
@@ -347,6 +348,7 @@ export async function iniciarCli(argv, { nomePublico = false, criarSessaoControl
       cadastros,
       operacoesMesa,
       terminal,
+      entradasComputador,
       processamentos,
       entrada: nomePublico ? cliSoundcraft : cli,
       criarSessaoControle,

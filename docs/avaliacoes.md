@@ -193,7 +193,15 @@ node scripts/diagnostico-t2.js @captura --entrada-mesa 20 --canal 30 --salvar "$
 
 Fale apenas no microfone da entrada selecionada, ao aparecer `Captura aberta`. O padrão é 5 s a 48 kHz. Confira `origem_observada`, número de quadros, `estado` e `etapas_ms`. A relação para T2 combina a entrada física conferida pelo operador e a via observada no relatório. Carga do modelo, captura até entrega e transcrição são medições distintas. Para usar runtimes separados, forneça `--python-captura` ao T2 e use esse interpretador também em `--listar`.
 
-No Windows, o ambiente de captura usa o pacote `sounddevice` instalado por wheel com suporte a ASIO e NumPy para o diagnóstico anterior. Consulte a [instalação do sounddevice](https://python-sounddevice.readthedocs.io/en/0.5.6/installation.html#asio-support) e o [contrato de captura](especificacoes/integracoes/capturador-audio.md#diagnóstico-t2-até-a-transcrição).
+No Windows, o ambiente de captura usa o pacote `sounddevice` instalado por wheel com suporte a ASIO e NumPy para o diagnóstico anterior. Consulte a [instalação do sounddevice](https://python-sounddevice.readthedocs.io/en/0.5.6/installation.html#asio-support) e o [contrato de captura](especificacoes/integracoes/capturador-audio.md#diagnóstico-t2-até-a-transcrição). As versões estão em [requirements-captura.txt](../requirements-captura.txt). No `.venv` do projeto:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-captura.txt
+$env:SOUNDCRAFT_PYTHON_CAPTURA = (Resolve-Path .venv\Scripts\python.exe).Path
+```
+
+Com essa variável, `npm run soundcraft -- audio entrada-computador listar` mostra os dispositivos que podem ser [vinculados a uma pessoa](especificacoes/dominio/voz/vinculo-entrada-computador.md), sem abrir nenhum.
 
 ### Prova de voz supervisionada
 
