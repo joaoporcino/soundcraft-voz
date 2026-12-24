@@ -3,3 +3,5 @@ export { selecionarCandidatosCadastro } from "./selecionar-candidatos-cadastro.j
 export { executarAcaoCadastro } from "./executar-acao-cadastro.js";
 export { executarCadastroVoz } from "./executar-cadastro-voz.js";
 export { executarPlanoDoLaco, interpretarPedidoNoLaco } from "./executar-pedido-pelo-laco.js";
+export { consultarEntradasComputador } from "./consultar-entradas-computador.js";
+export { listarEntradasComputador } from "./listar-entradas-computador.js";
