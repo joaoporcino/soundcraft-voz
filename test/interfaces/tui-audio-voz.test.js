@@ -290,7 +290,7 @@ test('Áudio e voz mostra as faltas e envia a limpeza e os limites pela ficha do
     instalacao_servico_voz_consultar: { estado: 'lido', servico },
     instalacao_servico_voz_definir: { estado: 'servico_salvo' },
   }));
-  await c.ir(/> Serviço de voz/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO);
+  await c.ir(/> Serviço de voz/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO);
   await c.ir(/Credencial Jev\s+ausente[\s\S]*Faltam para escutar.*Passo[\s\S]*Faltam para cadastrar.*Limiar de não/, ENTER);
   await c.ir(/ALTERAR SERVIÇO DE VOZ/, ENTER);
   await c.ir(/Serviço de voz salvo/, APAGAR, ENTER, 'modelo-ficticio', ENTER, '0.5', ENTER, ENTER, ENTER, ENTER, ENTER, ENTER);
