@@ -3,11 +3,13 @@ import { Box, Text, useApp, useInput } from "ink";
 import { Menu, mover, passoDeFoco, posicaoDigitada, Quadro, Tela, Titulo, useLayout } from "./componentes.js";
 import { useConsulta, useOperacoes } from "./contexto.js";
 import { situacaoEventoAtual } from "./calendario.js";
+import { operacoesDaMesa } from "./mesa.js";
 import { classificar, limpar } from "./desfechos.js";
 import { useTema } from "./tema.js";
 
 const CADASTROS = "CADASTROS";
 const PENDENTES = "AINDA NÃO DISPONÍVEL";
+const OPERACAO_DA_MESA = "MESA";
 const AREAS = [
   { chave: "pessoas", rotulo: "Pessoas", operacao: "pessoa_listar", grupo: CADASTROS,
     descricao: "Quem participa: cadastrar, alterar e inativar pessoas." },
@@ -21,7 +23,8 @@ const AREAS = [
     descricao: "Mesa, conexões entre portas, fontes, retornos e pendências do levantamento." },
   { chave: "voz", rotulo: "Áudio e voz", operacao: "entrada_computador_consultar", grupo: CADASTROS,
     descricao: "De qual entrada de áudio do computador vem a voz de cada pessoa." },
-  { chave: "mesa", rotulo: "Mesa", grupo: PENDENTES },
+  { chave: "mesa", rotulo: "Mesa", grupo: OPERACAO_DA_MESA,
+    descricao: "Nível, mute e processamentos na mesa simulada." },
   { chave: "configuracao", rotulo: "Configuração e recuperação", grupo: PENDENTES },
 ];
 
@@ -39,7 +42,7 @@ function situacaoCadastros(resposta) {
 /** TUI-01: diagnóstico conhecido e menu de áreas. */
 export function TelaInicio({ ativo, aviso: recebido, abrir }) {
   const { exit } = useApp();
-  const { operacao } = useOperacoes();
+  const { porta, operacao } = useOperacoes();
   const { resposta } = useConsulta("pessoa_listar", {});
   const atual = useConsulta("evento_atual", {}).resposta;
   const tema = useTema();
@@ -48,7 +51,9 @@ export function TelaInicio({ ativo, aviso: recebido, abrir }) {
   const [aviso, setAviso] = useState("");
 
   const motivoIndisponivel = (area) => {
-    return area.operacao && operacao(area.operacao) ? undefined : "ainda não está disponível neste terminal";
+    const disponivel = area.chave === "mesa" ? operacoesDaMesa(porta).length > 0
+      : area.operacao && operacao(area.operacao);
+    return disponivel ? undefined : "ainda não está disponível neste terminal";
   };
   const itens = [
     ...AREAS.map((area, i) => {
