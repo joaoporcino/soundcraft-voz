@@ -7141,24 +7141,71 @@
     },
     {
       "id": "INSTALADOR",
-      "titulo": "Instalador e banco inicial vazio",
+      "titulo": "Instalador no terminal",
       "area": "instalacao",
-      "nivel": "proposto",
+      "nivel": "simulado",
       "andamento": "pausado",
       "depende_de": [
-        "BANCO-LOCAL-ARQUIVO"
+        "CADASTRO-INSTALACAO-JSON"
       ],
       "spec": [
-        "docs/arquitetura.md"
+        "docs/arquitetura.md",
+        "docs/especificacoes/interfaces/instalador.md",
+        "docs/especificacoes/aplicacao/casos/instalacao/credencial-jev.md",
+        "docs/especificacoes/dominio/voz/configuracao-servico-voz.md",
+        "docs/especificacoes/interfaces/tui/especificacao.md"
       ],
       "limitacoes": [
-        "Banco novo vazio; sem migração nem remoção do banco anterior"
+        "A voz ainda usa a variável de ambiente. A ligação à porta de segredos fica para a frente de voz.",
+        "O assistente e os demais passos ficam para outras fatias."
       ],
-      "proximo_passo": "Definir o contrato de entradas, segredos e recuperação",
+      "proximo_passo": "Reusar a consulta e a gravação no assistente. Ligar a porta à voz antes de retirar a variável do ambiente.",
       "pendencias_usuario": [
         "PU-06",
         "PU-07"
-      ]
+      ],
+      "codigo": [
+        "src/aplicacao/casos-de-uso/instalacao/credencial-jev.js",
+        "src/composicao/segredos.js",
+        "src/integracoes/adapters/cofre-windows.js"
+      ],
+      "testes": [
+        "test/composicao/segredos.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "SEGREDO-NO-COFRE",
+          "secao": "docs/especificacoes/aplicacao/casos/instalacao/credencial-jev.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/instalacao/credencial-jev.js",
+            "src/composicao/segredos.js",
+            "src/integracoes/adapters/cofre-windows.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/composicao/segredos.test.js",
+              "cenario": "a composição de teste não abre o cofre sem injeção e recusa identidade copiada"
+            },
+            {
+              "arquivo": "test/composicao/segredos.test.js",
+              "cenario": "o adapter isola entradas por provedor e o cofre prevalece até a remoção"
+            },
+            {
+              "arquivo": "test/composicao/segredos.test.js",
+              "cenario": "cofre inacessível impede fallback e oculta a mensagem do driver"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/composicao/segredos.test.js",
+          "descricao": "Node 24.21.0 no Windows. Entrada simulada e porta em memória. Os testes detectaram abertura automática, identidade copiada, provedor errado, precedência invertida, fallback em falha, erro exposto, chave visível e gravação vazia. Após restaurar o código, passaram 3 testes de composição e 13 da TUI."
+        }
+      ],
+      "criterio_promocao": "CI verde em Windows e Linux com portas simuladas. Para uso, verificar com autorização a gravação e a leitura no cofre do usuário do Windows."
     },
     {
       "id": "INFRA-GOVERNANCA",
@@ -11508,7 +11555,10 @@
         "docs/especificacoes/aplicacao/cadastro-instalacao.md",
         "docs/especificacoes/dominio/analise/registro-operacional.md",
         "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md",
-        "docs/especificacoes/aplicacao/executor-operacoes.md"
+        "docs/especificacoes/aplicacao/executor-operacoes.md",
+        "docs/especificacoes/dominio/instalacao/configuracoes-instalacao.md",
+        "docs/especificacoes/interfaces/instalador.md",
+        "docs/especificacoes/aplicacao/casos/instalacao/credencial-jev.md"
       ],
       "codigo": [
         "src/composicao/terminal.js",
@@ -12575,6 +12625,50 @@
               "cenario": "USB-MESA-CADASTRO: a TUI define, consulta as origens e remove o USB pela fronteira real"
             }
           ]
+        },
+        {
+          "id": "TUI-CONFIGURACOES-INSTALACAO",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#configurações-da-instalação",
+          "codigo": [
+            "src/interfaces/tui/instalacao.js",
+            "src/interfaces/tui/inicio.js",
+            "src/interfaces/tui/navegacao.js",
+            "src/interfaces/tui/audio-voz.js",
+            "src/interfaces/tui/formulario.js",
+            "src/interfaces/tui/desfechos.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-instalacao.test.js",
+              "cenario": "a ficha da instalação consulta os quatro valores e abre as edições correspondentes"
+            },
+            {
+              "arquivo": "test/interfaces/tui-audio-voz.test.js",
+              "cenario": "Áudio e voz mostra as faltas e envia a limpeza e os limites pela ficha do serviço"
+            }
+          ]
+        },
+        {
+          "id": "TUI-SEGREDO-NO-COFRE",
+          "secao": "docs/especificacoes/interfaces/instalador.md#credencial-do-jev",
+          "codigo": [
+            "src/composicao/terminal.js",
+            "src/interfaces/tui-entrada.js",
+            "src/interfaces/tui/fronteira.js",
+            "src/interfaces/tui/instalacao.js",
+            "src/interfaces/tui/navegacao.js",
+            "src/interfaces/tui/audio-voz.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-instalacao.test.js",
+              "cenario": "a ficha guarda a chave oculta no Jev e mantém a variável e o cadastro"
+            },
+            {
+              "arquivo": "test/interfaces/tui-instalacao.test.js",
+              "cenario": "a ficha mostra ausência e limpa a chave após falha do cofre"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -12712,6 +12806,12 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/tui.test.js",
           "descricao": "TUI-PERFIL-ALCANCE em Ink com fachada real e JSON temporário reaberto, Windows, Node 24.21.0. Alcances comuns, concessão e retirada múltiplas, cópia de regras gerais e por evento e conflito após a primeira concessão."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/tui-instalacao.test.js",
+          "descricao": "TUI-CONFIGURACOES-INSTALACAO em Ink com fachada real e JSON temporário, Windows, Node 24.21.0. Consulta conjunta, abertura das quatro edições e gravação da configuração de voz. A ficha de Áudio e voz mostra as faltas e envia a limpeza."
         }
       ],
       "limitacoes": [
@@ -16454,7 +16554,11 @@
         "docs/avaliacoes.md",
         "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md",
         "docs/especificacoes/aplicacao/casos/voz/rotear-pedido-por-tipo.md",
-        "docs/especificacoes/integracoes/adapters/jev.md"
+        "docs/especificacoes/integracoes/adapters/jev.md",
+        "docs/especificacoes/dominio/voz/configuracao-servico-voz.md",
+        "docs/especificacoes/dominio/instalacao/configuracoes-instalacao.md",
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/interfaces/tui/especificacao.md"
       ],
       "evidencias": [
         {
@@ -16474,6 +16578,12 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
           "descricao": "Residente pela CLI com --cadastro true sobre arquivos WAV, motor e Jev falsos, JSON temporário e mesa simulada: cadastro gravado com o ator da via, recusa sem concessão, dúvida, confiança baixa e resposta inválida sem efeito, pedido de som na mesa e trecho na fila invalidado por troca de evento ou inativação; Windows"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-servico-voz.test.js",
+          "descricao": "VOZ-CONFIGURACAO-SALVA em Node 24.21.0, Windows. CLI e JSON temporário com gravação parcial, limpeza, conflitos, recusas de acesso, limites e SQLite. Composição com ambiente fictício e getter que falha se a chave for lida."
         }
       ],
       "limitacoes": [
@@ -16488,10 +16598,11 @@
         "A transposição do vínculo para a configuração do piloto repete, na composição do residente, a do teste de voz",
         "Parakeet e Jev reais não foram executados pelo residente",
         "Com --cadastro true, o texto do pedido de quem pode cadastrar vai ao Jev uma vez a mais, na pergunta do tipo; sem concessão, com negação ou em etapa restrita a pergunta não é feita",
-        "O cadastro pelo residente grava no banco local mesmo na simulação; uma pessoa criada ou um vínculo novo só é escutado ao reiniciar o residente"
+        "O cadastro pelo residente grava no banco local mesmo na simulação; uma pessoa criada ou um vínculo novo só é escutado ao reiniciar o residente",
+        "A configuração do serviço de voz é salva no JSON. A função de composição está disponível para a próxima fatia, que fará a ligação à escuta."
       ],
       "criterio_promocao": "CI verde em Windows e Linux; para uso, com autorização, compor o residente com o dispositivo real e executar o roteiro T9.",
-      "proximo_passo": "Medir o detector e a transcrição com vários microfones e, com autorização, compor o residente com o backend contínuo do sounddevice, com os efeitos desligados, para o roteiro T9. Alteração da palavra por voz e posição da palavra (PU-50) dependem de decisão.",
+      "proximo_passo": "Ligar a configuração efetiva ao comando de escuta. Medir o detector e a transcrição com vários microfones e, com autorização, compor o residente com o backend contínuo do sounddevice, com os efeitos desligados, para o roteiro T9. Alteração da palavra por voz e posição da palavra (PU-50) dependem de decisão.",
       "pendencias_usuario": [
         "PU-50",
         "PU-61"
@@ -16506,7 +16617,10 @@
         "src/aplicacao/operacoes/catalogo-voz-residente.js",
         "src/interfaces/cli-voz-residente.js",
         "src/aplicacao/casos-de-uso/voz/rotear-pedido-por-tipo.js",
-        "src/integracoes/adapters/jev-tipo-pedido.js"
+        "src/integracoes/adapters/jev-tipo-pedido.js",
+        "src/dominio/voz/configuracao-servico-voz.js",
+        "src/composicao/configuracao-servico-voz.js",
+        "src/dominio/instalacao/configuracoes-instalacao.js"
       ],
       "testes": [
         "test/dominio/voz/palavra-de-aviso.test.js",
@@ -16514,7 +16628,12 @@
         "test/interfaces/tui-audio-voz.test.js",
         "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
         "test/dominio/voz/detector-de-fala.test.js",
-        "test/interfaces/cli-voz-residente-e2e.test.js"
+        "test/interfaces/cli-voz-residente-e2e.test.js",
+        "test/dominio/voz/configuracao-servico-voz.test.js",
+        "test/integracoes/servico-voz-json.test.js",
+        "test/composicao/configuracao-servico-voz.test.js",
+        "test/interfaces/cli-servico-voz.test.js",
+        "test/interfaces/tui-instalacao.test.js"
       ],
       "rastreabilidade": [
         {
@@ -16763,6 +16882,54 @@
             {
               "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
               "cenario": "ORIGEM-FIXA: microfone do evento, notebook e headset coexistem e a troca de evento vale no trecho seguinte"
+            }
+          ]
+        },
+        {
+          "id": "VOZ-CONFIGURACAO-SALVA",
+          "secao": "docs/especificacoes/dominio/voz/configuracao-servico-voz.md#registro-e-operações",
+          "codigo": [
+            "src/dominio/voz/configuracao-servico-voz.js",
+            "src/dominio/instalacao/configuracoes-instalacao.js",
+            "src/composicao/configuracao-servico-voz.js",
+            "src/integracoes/palavra-aviso-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/voz/configuracao-servico-voz.test.js",
+              "cenario": "o serviço de voz valida os caminhos, adapters e limites da configuração parcial"
+            },
+            {
+              "arquivo": "test/integracoes/servico-voz-json.test.js",
+              "cenario": "o JSON antigo aceita alterações parciais, limpeza e conflito sem perder a revisão"
+            },
+            {
+              "arquivo": "test/composicao/configuracao-servico-voz.test.js",
+              "cenario": "o ambiente prevalece por campo e a presença do Jev não lê a chave"
+            },
+            {
+              "arquivo": "test/interfaces/cli-servico-voz.test.js",
+              "cenario": "a CLI consulta a instalação, define e limpa o serviço de voz e recusa quem não administra"
+            },
+            {
+              "arquivo": "test/interfaces/tui-audio-voz.test.js",
+              "cenario": "Áudio e voz mostra as faltas e envia a limpeza e os limites pela ficha do serviço"
+            },
+            {
+              "arquivo": "test/interfaces/tui-instalacao.test.js",
+              "cenario": "a ficha da instalação consulta os quatro valores e abre as edições correspondentes"
+            },
+            {
+              "arquivo": "test/interfaces/cli-servico-voz.test.js",
+              "cenario": "a ACL recusa as três operações da instalação e o cadastro reabre com uma concessão antiga"
+            },
+            {
+              "arquivo": "test/interfaces/tui-instalacao.test.js",
+              "cenario": "a ficha distingue mesas homônimas e grava a conexão da segunda pelo ID"
+            },
+            {
+              "arquivo": "test/interfaces/tui-instalacao.test.js",
+              "cenario": "a ficha permite editar só o modelo com confiança mínima de 1e-7 salva pela CLI"
             }
           ]
         }

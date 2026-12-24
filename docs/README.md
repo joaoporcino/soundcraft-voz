@@ -83,9 +83,10 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
       - [simular-troca-etapa.md](especificacoes/aplicacao/casos/eventos/simular-troca-etapa.md) — 100% (1/1) · 0 critérios declarados
       - [trocar-etapa-com-configuracoes.md](especificacoes/aplicacao/casos/eventos/trocar-etapa-com-configuracoes.md) — 100% (1/1) · 1 critério declarado
       - [vincular-participantes.md](especificacoes/aplicacao/casos/eventos/vincular-participantes.md) — 100% (1/1) · 1 critério declarado
-    - **instalacao/** — 100% (3/3) · 1 critério declarado
+    - **instalacao/** — 100% (5/5) · 2 critérios declarados
       - [cadastro-instalacao.md](especificacoes/aplicacao/casos/instalacao/cadastro-instalacao.md) — 100% (1/1) · 0 critérios declarados
       - [consultar-vinculos.md](especificacoes/aplicacao/casos/instalacao/consultar-vinculos.md) — 100% (1/1) · 1 critério declarado
+      - [credencial-jev.md](especificacoes/aplicacao/casos/instalacao/credencial-jev.md) — 100% (2/2) · 1 critério declarado
       - [escolha-retorno-local.md](especificacoes/aplicacao/casos/instalacao/escolha-retorno-local.md) — 100% (1/1) · 0 critérios declarados
     - **mesa/** — 100% (8/8) · 0 critérios declarados
       - [ajustar-controle.md](especificacoes/aplicacao/casos/mesa/ajustar-controle.md) — 100% (2/2) · 0 critérios declarados
@@ -152,9 +153,10 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [evento.md](especificacoes/dominio/eventos/evento.md) — 100% (7/7) · 7 critérios declarados
     - [participante-evento.md](especificacoes/dominio/eventos/participante-evento.md) — 100% (2/2) · 0 critérios declarados
     - [uso-equipamento-evento.md](especificacoes/dominio/eventos/uso-equipamento-evento.md) — 100% (2/2) · 1 critério declarado
-  - **instalacao/** — 100% (7/7) · 11 critérios declarados
+  - **instalacao/** — 100% (8/8) · 11 critérios declarados
     - [conexao-mesa.md](especificacoes/dominio/instalacao/conexao-mesa.md) — 100% (1/1) · 1 critério declarado
     - [conexao-portas.md](especificacoes/dominio/instalacao/conexao-portas.md) — 100% (2/2) · 3 critérios declarados
+    - [configuracoes-instalacao.md](especificacoes/dominio/instalacao/configuracoes-instalacao.md) — 100% (2/2) · 0 critérios declarados
     - [via-interna.md](especificacoes/dominio/instalacao/via-interna.md) — Sem entrega vinculada
     - [vinculo-entrada.md](especificacoes/dominio/instalacao/vinculo-entrada.md) — 100% (3/3) · 5 critérios declarados
     - [vinculo-retorno.md](especificacoes/dominio/instalacao/vinculo-retorno.md) — 100% (1/1) · 2 critérios declarados
@@ -194,6 +196,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [vinculo-pessoa-preset.md](especificacoes/dominio/pessoas/vinculo-pessoa-preset.md) — Sem entrega vinculada
   - **voz/** — 100% (7/7) · 19 critérios declarados
     - [canal-captura.md](especificacoes/dominio/voz/canal-captura.md) — 100% (1/1) · 0 critérios declarados
+    - [configuracao-servico-voz.md](especificacoes/dominio/voz/configuracao-servico-voz.md) — 100% (2/2) · 1 critério declarado
     - [entrada-audio.md](especificacoes/dominio/voz/entrada-audio.md) — 100% (1/1) · 0 critérios declarados
     - [entrada-usb-mesa.md](especificacoes/dominio/voz/entrada-usb-mesa.md) — 100% (1/1) · 2 critérios declarados
     - [origem-microfone-mesa.md](especificacoes/dominio/voz/origem-microfone-mesa.md) — 100% (1/1) · 3 critérios declarados
@@ -219,6 +222,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [whisper.md](especificacoes/integracoes/adapters/whisper.md) — 100% (2/2) · 1 critério declarado
 - **interfaces/** — 85,7% (18/21) · 37 critérios declarados
   - [indice.md](especificacoes/interfaces/indice.md) — 75% (3/4) · 2 critérios declarados
+  - [instalador.md](especificacoes/interfaces/instalador.md) — 100% (2/2) · 1 critério declarado
   - **api-local/** — 0% (0/2) · 0 critérios declarados
     - [especificacao.md](especificacoes/interfaces/api-local/especificacao.md) — 0% (0/2) · 0 critérios declarados
   - **cli/** — 100% (15/15) · 11 critérios declarados

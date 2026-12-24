@@ -4,3 +4,4 @@ export {
 } from './cadastro-instalacao.js';
 export { consultarEscolhaRetornoLocal, escolherRetornoLocal, registrarMusicoLocal } from './escolha-retorno-local.js';
 export { consultarVinculos } from './consultar-vinculos.js';
+export { consultarCredencialJev, guardarCredencialJev } from './credencial-jev.js';

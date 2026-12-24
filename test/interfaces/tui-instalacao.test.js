@@ -63,8 +63,8 @@ function gravar(t, documento, nome = "instalacao.json") {
 }
 
 /** A mesma composição e fachada do `soundcraft tui`. */
-function fronteira(arquivo) {
-  const { registros, ator, contexto } = criarComposicaoTerminal({ ambiente: { SOUNDCRAFT_BANCO: arquivo } });
+function fronteira(arquivo, { ambiente, segredos } = {}) {
+  const { registros, ator, contexto } = criarComposicaoTerminal({ ambiente: { SOUNDCRAFT_BANCO: arquivo, ...ambiente }, segredos });
   return criarFronteiraTui({ fachada: criarFachadaOperacoes(registros), ator, contexto });
 }
 
@@ -96,6 +96,113 @@ async function abrir(t, porta, { colunas = 120, linhas = 40 } = {}) {
   await pausa(30);
   return { app, tela, ver, ir };
 }
+
+test("a ficha guarda a chave oculta no Jev e mantém a variável e o cadastro", async (t) => {
+  const arquivo = gravar(t, VAZIO);
+  const antes = readFileSync(arquivo);
+  const ambiente = { TYPESAFE_API_KEY: "ambiente-ficticio" };
+  const entradas = new Map();
+  const segredos = {
+    presente: (nome) => entradas.has(nome),
+    gravar: (nome, valor) => entradas.set(nome, valor),
+  };
+  const c = await abrir(t, fronteira(arquivo, { ambiente, segredos }));
+  const abrirCampo = () => c.ir(/CHAVE DO JEV/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
+  await c.ir(/presente · variável de ambiente[\s\S]*Guardar no cofre/, "8");
+  await abrirCampo();
+  await c.ir(/Chave: \*+_/, "descartada");
+  await c.ir(/Guardar no cofre/, ESC);
+  assert.equal(entradas.size, 0);
+  await abrirCampo();
+  await c.ir(/Chave: \*+_/, "chave-ficticia");
+  await c.ir(/presente · cofre do Windows[\s\S]*Substituir chave do Jev/, ENTER);
+  assert.match(c.tela(), /retirar a variável TYPESAFE_API_KEY/);
+  assert.deepEqual([...entradas], [["jev", "chave-ficticia"]]);
+  assert.equal(ambiente.TYPESAFE_API_KEY, "ambiente-ficticio");
+  assert.doesNotMatch(c.app.frames.join(""), /descartada|chave-ficticia|ambiente-ficticio/);
+  assert.deepEqual(readFileSync(arquivo), antes);
+});
+
+test("a ficha mostra ausência e limpa a chave após falha do cofre", async (t) => {
+  const arquivo = gravar(t, VAZIO);
+  const antes = readFileSync(arquivo);
+  const chamadas = [];
+  const segredos = {
+    presente: () => false,
+    gravar: (nome, valor) => { chamadas.push([nome, valor]); throw new Error(valor); },
+  };
+  const c = await abrir(t, fronteira(arquivo, { segredos }));
+  await c.ir(/Credencial Jev\s+ausente[\s\S]*Guardar no cofre/, "8");
+  await c.ir(/CHAVE DO JEV/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
+  await c.ir(/Digite uma chave válida/, ENTER);
+  assert.deepEqual(chamadas, []);
+  await c.ir(/Cofre indisponível/, "chave-ficticia", ENTER);
+  assert.match(c.tela(), /Chave: _/);
+  assert.deepEqual(chamadas, [["jev", "chave-ficticia"]]);
+  assert.doesNotMatch(c.app.frames.join(""), /chave-ficticia/);
+  assert.deepEqual(readFileSync(arquivo), antes);
+});
+
+test("a ficha da instalação consulta os quatro valores e abre as edições correspondentes", async (t) => {
+  const arquivo = gravar(t, VAZIO);
+  const { banco } = criarComposicaoInstalacao({ caminhoPadrao: arquivo });
+  banco.conexaoMesa.salvar({ mesa: "mesa-ficticia", endereco: "mesa.local", adapter: "fork-fixado", revisao: 0 });
+  banco.palavraDeAviso.definir({ palavra: "atenção", revisao: 0 });
+  banco.calendario.definirLimite({ horas: 7, revisao: 0 });
+  banco.servicoVoz.definir({ python: "python-ficticio", revisao: 0 });
+  const c = await abrir(t, fronteira(arquivo));
+  await c.ir(/mesa\.local[\s\S]*atenção[\s\S]*7 h[\s\S]*python-ficticio/, "8");
+  await c.ir(/SALVAR CONEXÃO DA MESA[\s\S]*mesa\.local/, ENTER);
+  await c.ir(/Conexão salva/, ".br", ENTER, ENTER, ENTER);
+  assert.deepEqual(banco.conexaoMesa.consultar("mesa-ficticia"), {
+    mesa: "mesa-ficticia", endereco: "mesa.local.br", adapter: "fork-fixado", revisao: 2,
+  });
+  await c.ir(/ALTERAR PALAVRA[\s\S]*atenção/, SETA_BAIXO, ENTER);
+  await c.ir(/CONFIGURAÇÕES DA INSTALAÇÃO/, ESC);
+  await c.ir(/ALTERAR LIMITE[\s\S]*Horas sem pedido.*7/, SETA_BAIXO, SETA_BAIXO, ENTER);
+  await c.ir(/CONFIGURAÇÕES DA INSTALAÇÃO/, ESC);
+  await c.ir(/ALTERAR SERVIÇO DE VOZ[\s\S]*python-ficticio/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
+  await c.ir(/Serviço de voz salvo/, ENTER, "modelo-ficticio", ENTER, "0.4", ENTER, ENTER, ENTER, ENTER, ENTER, ENTER);
+  assert.deepEqual(banco.servicoVoz.consultar(), {
+    revisao: 2, transcricao: { adapter: "parakeet-local", python: "python-ficticio", modelo: "modelo-ficticio" },
+    interpretacao: { adapter: "jev", confiancaMinima: 0.4 },
+  });
+});
+
+test("a ficha distingue mesas homônimas e grava a conexão da segunda pelo ID", async (t) => {
+  const arquivo = gravar(t, VAZIO);
+  const { banco } = criarComposicaoInstalacao({ caminhoPadrao: arquivo });
+  banco.equipamentos.cadastrarEquipamento({
+    id: "mesa-dois", tipo: "mesa", nome: "Console X", modelo: "Ui24R",
+    portas: [{ codigo: "lan", nome: "LAN", funcaoAudio: "ambas" }],
+  });
+  const c = await abrir(t, fronteira(arquivo));
+  await c.ir(/CONFIGURAÇÕES DA INSTALAÇÃO/, "8");
+  await c.ver(/Rede de Console X \(Ui24R\)/);
+  assert.match(c.tela(), /Rede de Console X \(Console X\)/);
+  assert.match(c.tela(), /> Conexão de rede da mesa · Console X \(Ui24R\)/);
+  await c.ir(/> Conexão de rede da mesa · Console X \(Console X\)/, SETA_BAIXO);
+  await c.ir(/SALVAR CONEXÃO DA MESA/, ENTER);
+  await c.ir(/Conexão salva/, "segunda.local", ENTER, "\x1b[C", ENTER, ENTER);
+  assert.equal(banco.conexaoMesa.consultar("mesa-ficticia")?.endereco, "segunda.local");
+  assert.equal(banco.conexaoMesa.consultar("mesa-dois"), undefined);
+});
+
+test("a ficha permite editar só o modelo com confiança mínima de 1e-7 salva pela CLI", async (t) => {
+  const arquivo = gravar(t, VAZIO);
+  const { banco } = criarComposicaoInstalacao({ caminhoPadrao: arquivo });
+  const { terminal } = criarComposicaoTerminal({ ambiente: { SOUNDCRAFT_BANCO: arquivo } });
+  assert.equal(await executarCli(["instalacao", "servico-voz", "definir", "--revisao", "0", "--confianca-minima", "1e-7"], {
+    ambiente: {}, cadastros: banco, terminal, stdout: { write() {} }, stderr: { write() {} },
+  }), 0);
+  const c = await abrir(t, fronteira(arquivo));
+  await c.ir(/CONFIGURAÇÕES DA INSTALAÇÃO/, "8");
+  await c.ir(/ALTERAR SERVIÇO DE VOZ[\s\S]*0\.0000001/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
+  await c.ir(/Serviço de voz salvo/, ENTER, "novo-modelo", ENTER, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER);
+  const { transcricao, interpretacao } = banco.servicoVoz.consultar();
+  assert.equal(transcricao.modelo, "novo-modelo");
+  assert.equal(interpretacao.confiancaMinima, 1e-7);
+});
 
 test("instalação: resumo e seções mostram o levantamento com nomes legíveis e sem endereço de rede", async (t) => {
   const arquivo = gravar(t, DOCUMENTO);

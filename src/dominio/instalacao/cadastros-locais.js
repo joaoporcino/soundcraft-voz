@@ -10,6 +10,7 @@ import { configuracaoDeEtapaValida } from "../eventos/etapa.js";
 import { ID_EVENTO_PADRAO, NOME_EVENTO_PADRAO, temConteudo } from "../eventos/evento-padrao.js";
 import { dataHoraLocalValida } from "../eventos/ocorrencia.js";
 import { vinculosComputadorValidos } from "../voz/vinculo-entrada-computador.js";
+import { servicoVozValido } from "../voz/configuracao-servico-voz.js";
 import { palavraValida } from "../voz/palavra-de-aviso.js";
 import { limiteValido } from "./limite-evento.js";
 import { normalizarRotasPatch } from "../mesa/patch-mesa.js";
@@ -147,6 +148,7 @@ export function cadastrosLocaisInvalidos(banco, equipamentos) {
     if (banco.ultimoEvento !== null && !eventos.has(banco.ultimoEvento)) return true;
     if (!calendarioValido(banco, eventos) || !entradasComputadorValidas(banco, pessoas, equipamentos)) return true;
     if (!palavraDeAvisoValida(banco)) return true;
+    if (banco.servicoVoz !== undefined && !servicoVozValido(banco.servicoVoz)) return true;
     referencias(banco.pessoasInativas, pessoas);
     referencias(banco.equipamentosInativos, equipamentos);
     banco.papeis.forEach(criarPapel);

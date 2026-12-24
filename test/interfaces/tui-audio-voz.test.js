@@ -278,3 +278,23 @@ test('a palavra de aviso mostra o padrão e é alterada com a revisão consultad
   assert.deepEqual(c.fronteira.escritas(),
     [['instalacao_palavra_aviso_definir', { revisao: 0, palavra: 'mesa de som aí' }]]);
 });
+
+test('Áudio e voz mostra as faltas e envia a limpeza e os limites pela ficha do serviço', async (t) => {
+  const servico = {
+    revisao: 2, transcricao: { adapter: 'parakeet-local', python: 'p' },
+    interpretacao: { adapter: 'jev', maximoAcoes: 3 }, credencialJev: 'ausente',
+    faltam: { escutar: ['modelo', 'confiancaMinima', 'credencialJev', 'passo'],
+      cadastrar: ['modelo', 'confiancaMinima', 'credencialJev', 'limiarSim', 'limiarNao'] },
+  };
+  const c = await abrir(t, porta({
+    instalacao_servico_voz_consultar: { estado: 'lido', servico },
+    instalacao_servico_voz_definir: { estado: 'servico_salvo' },
+  }));
+  await c.ir(/> Serviço de voz/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO);
+  await c.ir(/Credencial Jev\s+ausente[\s\S]*Faltam para escutar.*Passo[\s\S]*Faltam para cadastrar.*Limiar de não/, ENTER);
+  await c.ir(/ALTERAR SERVIÇO DE VOZ/, ENTER);
+  await c.ir(/Serviço de voz salvo/, APAGAR, ENTER, 'modelo-ficticio', ENTER, '0.5', ENTER, ENTER, ENTER, ENTER, ENTER, ENTER);
+  assert.deepEqual(c.fronteira.escritas(), [['instalacao_servico_voz_definir', {
+    revisao: 2, limpar: ['python'], modelo: 'modelo-ficticio', 'confianca-minima': 0.5, 'maximo-acoes': 3,
+  }]]);
+});

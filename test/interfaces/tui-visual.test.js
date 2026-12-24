@@ -138,9 +138,11 @@ test('Enter abre o registro encontrado e a busca é lembrada ao voltar', async (
 });
 
 test('atalhos numéricos abrem itens dos menus, explicam o indisponível e não executam ações', async (t) => {
-  const c = await abrir(t);
+  const fronteira = porta();
+  fronteira.listar = () => catalogo.filter(({ id }) => id !== 'instalacao_configuracoes_consultar');
+  const c = await abrir(t, fronteira);
   await c.ver(/CADASTROS[\s\S]*> 1\. Pessoas[\s\S]*Quem participa[\s\S]*|> 1\. Pessoas/);
-  await c.ir(/AVISO: Configuração e recuperação: ainda não está disponível/, '8');
+  await c.ir(/AVISO: Configurações da instalação: ainda não está disponível/, '8');
   await c.ir(/EQUIPES E EVENTOS[\s\S]*1\. Equipes[\s\S]*2\. Eventos/, '3');
   await c.ir(/Nenhuma equipe cadastrada\. Enter em “\+ Cadastrar equipe” começa o cadastro\./, '1');
   await c.ir(/EQUIPES E EVENTOS/, ESC);

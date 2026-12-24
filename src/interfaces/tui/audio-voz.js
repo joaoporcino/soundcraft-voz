@@ -64,7 +64,8 @@ function Lista(props) {
     rodape: [{ chave: "pedidos", rotulo: "Pedidos de voz já feitos", tela: "pedidos" },
       { chave: "palavra", rotulo: "Palavra de aviso", tela: "palavra-aviso" },
       { chave: "usb", tela: "voz-usb", rotulo: resposta?.entradaUsbMesa
-        ? "USB da mesa · " + resposta.entradaUsbMesa.dispositivo : "USB da mesa" }],
+        ? "USB da mesa · " + resposta.entradaUsbMesa.dispositivo : "USB da mesa" },
+      { chave: "servico", rotulo: "Serviço de voz", tela: "servico-voz" }],
     atalhos: { p: () => props.abrir("pedidos") }, legenda: "p: pedidos de voz · ",
     item: (pessoa) => (pessoa.ativa === false && !porPessoa.has(pessoa.id) ? null : {
       chave: `p:${pessoa.id}`, tela: "voz-pessoa", params: { pessoa },
@@ -212,9 +213,74 @@ function AlteracaoPalavra({ ativo, voltar, params: { palavra, revisao } }) {
   });
 }
 
+const ROTULOS_SERVICO = {
+  python: "Python", modelo: "Modelo", "confianca-minima": "Confiança mínima", "maximo-acoes": "Máximo de ações",
+  "limiar-sim": "Limiar de sim", "limiar-nao": "Limiar de não", passo: "Passo (pontos)",
+};
+
+function valoresServico({ transcricao, interpretacao }) {
+  return {
+    python: transcricao.python, modelo: transcricao.modelo, "confianca-minima": interpretacao.confiancaMinima,
+    "maximo-acoes": interpretacao.maximoAcoes, "limiar-sim": interpretacao.limiarSim,
+    "limiar-nao": interpretacao.limiarNao, passo: interpretacao.passo,
+  };
+}
+
+export const dadosServico = (servico) => Object.entries(valoresServico(servico))
+  .map(([nome, valor]) => [ROTULOS_SERVICO[nome], limpar(valor ?? "ausente")]);
+
+const faltantes = (campos) => campos.map((nome) => {
+  if (nome === "credencialJev") return "Credencial Jev";
+  return ROTULOS_SERVICO[nome.replace(/[A-Z]/g, (letra) => "-" + letra.toLowerCase())];
+}).join(", ") || "nenhum";
+
+export function situacaoCredencialJev({ credencialJev, origemCredencialJev }) {
+  if (credencialJev === "indisponivel") return "Cofre indisponível. Confira o acesso ao cofre do Windows.";
+  if (origemCredencialJev === "cofre") return "presente · cofre do Windows";
+  if (origemCredencialJev === "ambiente") return "presente · variável de ambiente";
+  return credencialJev;
+}
+
+const ServicoVoz = (props) => h(DetalheAcoes, {
+  ...props, titulo: "SERVIÇO DE VOZ", consulta: "instalacao_servico_voz_consultar",
+  montar: ({ servico }) => ({
+    dados: [
+      ...dadosServico(servico),
+      ["Credencial Jev", situacaoCredencialJev(servico)], ["Faltam para escutar", faltantes(servico.faltam.escutar)],
+      ["Faltam para cadastrar", faltantes(servico.faltam.cadastrar)],
+    ],
+    itens: [{ chave: "alterar", rotulo: "Alterar serviço", operacao: "instalacao_servico_voz_definir",
+      tela: "servico-voz-alteracao", params: { servico } }],
+  }),
+});
+
+function valorInicial(valor) {
+  if (typeof valor !== "number") return limpar(valor ?? "");
+  return String(valor).replace(/^(\d)(?:\.(\d+))?e-(\d+)$/, (_, inteiro, fracao = "", expoente) =>
+    "0." + "0".repeat(Number(expoente) - 1) + inteiro + fracao);
+}
+
+function AlteracaoServico({ ativo, voltar, params: { servico } }) {
+  const valores = valoresServico(servico);
+  const iniciais = Object.fromEntries(Object.entries(valores).map(([nome, valor]) => [nome, valorInicial(valor)]));
+  return h(FormularioOperacao, {
+    titulo: "ALTERAR SERVIÇO DE VOZ", id: "instalacao_servico_voz_definir", ativo, iniciais,
+    fixos: { revisao: servico.revisao }, somente: Object.keys(valores), rotulos: ROTULOS_SERVICO,
+    orientacao: "Apague um valor para limpá-lo. Use ponto nas frações.",
+    executar: (despachar, parametros) => {
+      const limpar = Object.keys(valores).filter((nome) => valores[nome] !== undefined && !Object.hasOwn(parametros, nome));
+      return despachar("instalacao_servico_voz_definir", { ...parametros, ...(limpar.length && { limpar }) });
+    },
+    explicar: ({ motivo }) => motivo === "configuracao_voz_invalida" ? "Confira os caminhos e os limites. Sim deve superar não." : undefined,
+    concluir: ({ estado }) => voltar({ aviso: estado === "inalterado" ? "Nada mudou." : "Serviço de voz salvo." }),
+    cancelar: () => voltar(),
+  });
+}
+
 /** TUI-07: vínculo de cada pessoa com a entrada de áudio do computador. */
 export const TELAS_AUDIO_VOZ = Object.freeze({
   "voz-usb": UsbMesa, "voz-usb-definir": DefinirUsbMesa,
   voz: Lista, "voz-pessoa": Pessoa, "voz-definir": Definir, ...TELAS_PEDIDOS_VOZ,
+  "servico-voz": ServicoVoz, "servico-voz-alteracao": AlteracaoServico,
   "palavra-aviso": PalavraAviso, "palavra-aviso-alteracao": AlteracaoPalavra,
 });

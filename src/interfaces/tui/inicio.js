@@ -8,7 +8,6 @@ import { classificar, limpar } from "./desfechos.js";
 import { useTema } from "./tema.js";
 
 const CADASTROS = "CADASTROS";
-const PENDENTES = "AINDA NÃO DISPONÍVEL";
 const OPERACAO_DA_MESA = "MESA";
 const AREAS = [
   { chave: "pessoas", rotulo: "Pessoas", operacao: "pessoa_listar", grupo: CADASTROS,
@@ -25,7 +24,7 @@ const AREAS = [
     descricao: "De qual entrada de áudio do computador vem a voz de cada pessoa." },
   { chave: "mesa", rotulo: "Mesa", grupo: OPERACAO_DA_MESA,
     descricao: "Nível, mute e processamentos na mesa simulada." },
-  { chave: "configuracao", rotulo: "Configuração e recuperação", grupo: PENDENTES },
+  { chave: "configuracao", rotulo: "Configurações da instalação", operacao: "instalacao_configuracoes_consultar", grupo: CADASTROS },
 ];
 
 function situacaoCadastros(resposta) {

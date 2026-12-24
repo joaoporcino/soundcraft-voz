@@ -56,6 +56,7 @@ const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar
   'pessoa_vincular_papeis', 'papel_vincular_pessoas', 'equipe_vincular_pessoas', 'pessoa_vincular_equipes',
   'evento_definir_papeis',
   'instalacao_palavra_aviso_consultar', 'instalacao_palavra_aviso_definir',
+  'instalacao_configuracoes_consultar', 'instalacao_servico_voz_consultar', 'instalacao_servico_voz_definir',
   'entrada_computador_listar', 'entrada_computador_consultar', 'entrada_computador_definir', 'entrada_computador_remover', 'entrada_usb_mesa_consultar',
   'entrada_usb_mesa_definir', 'entrada_usb_mesa_remover', 'historico_consultar_piloto',
   'mute_contribuicoes_mesa', 'ajustar_nivel', 'definir_mute', 'desfazer_ajuste', 'mute_envio_mesa', 'nivel_envio_mesa',
@@ -78,6 +79,7 @@ const CONSULTAS = ['papel_listar', 'papel_consultar', 'acl_permissoes', 'acl_con
   'pessoa_vinculos_consultar', 'equipamento_vinculos_consultar', 'evento_vinculos_consultar', 'papel_vinculos_consultar',
   'equipe_vinculos_consultar',
   'instalacao_limite_evento_consultar', 'instalacao_topologia_consultar', 'instalacao_palavra_aviso_consultar',
+  'instalacao_configuracoes_consultar', 'instalacao_servico_voz_consultar',
   'entrada_computador_listar', 'entrada_computador_consultar', 'entrada_usb_mesa_consultar', 'historico_consultar_piloto'];
 const catalogo = new Map(criarFachadaPiloto().listar('tui').map((r) => [r.id, r]));
 
@@ -282,6 +284,7 @@ async function abrirPessoas(t, fronteira) {
 
 test('início mostra estado desconhecido sem afirmar conexão e recusa áreas indisponíveis', async (t) => {
   const fronteira = fronteiraSimulada();
+  fronteira.listar = () => [...catalogo.values()].filter(({ id }) => id !== 'instalacao_configuracoes_consultar');
   const c = await abrir(t, fronteira);
   await c.ver(/Cadastros\s+OK: disponível/);
   assert.match(c.tela(), /Terminal local: acesso administrativo/);
@@ -293,9 +296,9 @@ test('início mostra estado desconhecido sem afirmar conexão e recusa áreas in
   assert.doesNotMatch(c.tela(), /Perfis e acessos \(indisponível\)/);
   assert.doesNotMatch(c.tela(), /Áudio e voz \(indisponível\)/);
   assert.doesNotMatch(c.tela(), /Mesa \(indisponível\)/);
-  assert.match(c.tela(), /Configuração e recuperação \(indisponível\)/);
+  assert.match(c.tela(), /Configurações da instalação \(indisponível\)/);
   await c.teclas(SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
-  await c.ver(/Configuração e recuperação: ainda não está disponível/);
+  await c.ver(/Configurações da instalação: ainda não está disponível/);
   assert.deepEqual(fronteira.pedidos, [['pessoa_listar', {}], ['evento_atual', {}]]);
 });
 
