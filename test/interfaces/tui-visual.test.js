@@ -40,6 +40,8 @@ const respostasPadrao = {
   pessoa_consultar: { estado: 'lido', pessoa: { id: 'joao', nome: 'João Conceição', papeis: [], equipamentos: [] } },
   pessoa_cadastrar: { estado: 'recusado', motivo: 'ID já cadastrado: joao' },
   equipe_listar: { estado: 'lido', equipes: [] },
+  pessoa_vinculos_consultar: { estado: 'lido', ativo: true, papeis: [], equipamentos: [], equipes: [], eventos: [],
+    secoes: [] },
 };
 
 function porta(respostas = {}) {
@@ -130,7 +132,8 @@ test('Enter abre o registro encontrado e a busca é lembrada ao voltar', async (
   await c.ir(/Buscar: davila|Buscar: d'av_/, '/', "d'av");
   assert.match(c.tela(), /> Joana D'Ávila/);
   await c.ir(/PESSOA\b[\s\S]*Identificador/, ENTER);
-  assert.deepEqual(c.fronteira.pedidos.at(-1), ['pessoa_consultar', { id: 'joana' }]);
+  assert.deepEqual(c.fronteira.pedidos.slice(-2),
+    [['pessoa_consultar', { id: 'joana' }], ['pessoa_vinculos_consultar', { id: 'joana' }]]);
   await c.ir(/Buscar: d'av_[\s\S]*> Joana D'Ávila/, ESC);
 });
 
