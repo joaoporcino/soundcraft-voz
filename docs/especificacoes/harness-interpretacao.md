@@ -7,7 +7,7 @@ links_referencia: ["../arquitetura.md", "../plano-de-execucao.md", "dominio/even
 ---
 ## Situação atual
 
-- Entregas: VOZ-LOOP-HARNESS, VOZ-CADASTROS, VOZ-EVENTO-PADRAO, HARNESS-PREFLIGHT, HARNESS-SEMANTICA, HARNESS-FILA, HARNESS-RETRATO, LLM-PORTA, LLM-PROVEDOR-REAL, HARNESS-AVALIACAO, HARNESS-PROPOSTA-MUTE, RETORNO-TEXTO-ACL, JEV-CHOICE-ACOES, PILOTO-REGISTRO, INTERFACE-DISPATCH, EXECUTOR-MUTE-ENVIO, MESA-FADER-ENVIO-SIMULADO, INTERFACE-CLI
+- Entregas: VOZ-LOOP-HARNESS, VOZ-CADASTROS, VOZ-EVENTO-PADRAO, EVENTO-ETAPA-ATUAL, HARNESS-PREFLIGHT, HARNESS-SEMANTICA, HARNESS-FILA, HARNESS-RETRATO, LLM-PORTA, LLM-PROVEDOR-REAL, HARNESS-AVALIACAO, HARNESS-PROPOSTA-MUTE, RETORNO-TEXTO-ACL, JEV-CHOICE-ACOES, PILOTO-REGISTRO, INTERFACE-DISPATCH, EXECUTOR-MUTE-ENVIO, MESA-FADER-ENVIO-SIMULADO, INTERFACE-CLI
 
 # Harness comum de interpretação
 
@@ -433,7 +433,7 @@ Cada operação exposta declara `exposicao.harness` com `escopo: "cadastro"`, `e
 
 | Onda | Operações | Observações |
 | --- | --- | --- |
-| 1: o pedido do usuário | `pessoa_cadastrar`, `equipamento_cadastrar`, `vinculo_entrada_definir`, `evento_criar`, `evento_adicionar_participante`, `evento_adicionar_equipamento`, `evento_selecionar` | `tipo` do equipamento é escolha entre os tipos do cadastro e a lista inicial (microfone, instrumento, fone, mesa). Porta e função de áudio são locais para microfone e instrumento. O [nome do evento](dominio/eventos/evento.md#nome-do-evento) é o trecho dito, e o `id` é derivado dele. |
+| 1: o pedido do usuário | `pessoa_cadastrar`, `equipamento_cadastrar`, `vinculo_entrada_definir`, `evento_criar`, `evento_adicionar_participante`, `evento_adicionar_equipamento`, `evento_selecionar`, `evento_etapa_trocar` | `tipo` do equipamento é escolha entre os tipos do cadastro e a lista inicial (microfone, instrumento, fone, mesa). Porta e função de áudio são locais para microfone e instrumento. O [nome do evento](dominio/eventos/evento.md#nome-do-evento) é o trecho dito, e o `id` é derivado dele. |
 | 2: manutenção | `pessoa_atualizar`, `pessoa_inativar`, `pessoa_reativar`, `pessoa_associar_papel`, `pessoa_remover_papel`, `pessoa_associar_equipamento`, `pessoa_remover_equipamento`, `equipamento_atualizar`, `equipamento_atualizar_porta`, `equipamento_inativar`, `equipamento_reativar`, `vinculo_entrada_remover`, `papel_cadastrar`, `papel_atualizar`, `evento_atualizar`, `equipe_criar`, `equipe_atualizar`, `equipe_adicionar_integrante`, `equipe_remover_integrante`, `evento_remover_participante`, `evento_remover_equipamento`, `evento_etapa_criar`, `evento_etapa_renomear` | Mesmas regras da CLI, incluindo a proteção do papel administrador e do último administrador. |
 | 3: depois da PU-35 | `papel_excluir`, `equipe_excluir`, `evento_excluir`, `evento_etapa_excluir`, `acl_conceder`, `acl_revogar` | Exclusão não tem volta, e um erro de transcrição troca o alvo. A ACL exige administrador do evento e continua recusando o papel administrador. |
 | Quando houver canal de resposta | `*_consultar`, `*_listar`, `evento_atual`, `patch_mesa_consultar`, `conexao_mesa_consultar`, `vinculo_entrada_consultar`, `acl_consultar`, consulta ao histórico | Sem resposta audível, a consulta não entrega nada a quem falou. Os candidatos das outras operações são consultados localmente, fora do catálogo. |
@@ -589,6 +589,13 @@ O ID não muda ao renomear. Inativar e remover exigem o verbo na frase. Reativar
 - A voz recusa selecionar um evento sem operador de mesa ativo na escala ou sem as concessões dele (`evento_sem_operador`), para ninguém ficar sem controle. É a opção restritiva enquanto a PU-37 está aberta. A CLI e o terminal não mudam.
 - `evento_encerrar` encerra somente o evento atual e volta ao padrão. Sem evento resulta em `sem_evento_atual`; nome de outro evento, em `evento_nao_e_o_atual`. Exige `gestao_evento_encerrar` no evento atual.
 - A associação entre evento e equipe (PU-42) não existe: a frase precisa citar o nome do evento.
+
+### Trocar de etapa por voz
+
+- `evento_etapa_trocar` escolhe pelo nome entre as [etapas](dominio/eventos/etapa.md#etapa-inicial-e-acesso) do evento atual, que vai como parâmetro local. Exige `gestao_evento_etapa_trocar`.
+- A frase precisa de verbo de troca (trocar, mudar, passar, vamos, começar, iniciar, voltar ou "agora"). Negação, número não usado e nomes indistinguíveis resultam em `duvida`, sem gravar.
+- Em etapa restrita, quem não é operador de mesa recebe `etapa_restrita` com a explicação, sem envio ao Jev quando nada lhe resta.
+- O acesso de uma etapa não é oferecido por voz.
 
 ### Execução do cadastro por voz
 

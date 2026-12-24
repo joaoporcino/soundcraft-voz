@@ -31,11 +31,15 @@ const LISTAS = Object.freeze({
   "modelo.equipamento": equipamentos,
   "modelo.evento": ({ eventos }) => porNome(eventos.listarEventos()),
   "modelo.papel": ({ pessoas }) => porNome(pessoas.listarPapeis()),
+  "modelo.etapa_evento": ({ eventoAtual, etapas }) => {
+    const evento = eventoAtual();
+    return evento === undefined ? [] : porNome(etapas(evento));
+  },
 });
 
 /**
  * Devolve `listar(tipo)`, só com cadastros ativos. Portas: `pessoas`, `equipamentos`, `eventos`, `mesa()` com o
- * ID da mesa da instalação e `eventoAtual()`.
+ * ID da mesa da instalação, `eventoAtual()` e `etapas(evento)`.
  */
 export function listarCandidatosCadastro(portas) {
   return (tipo) => (Object.hasOwn(LISTAS, tipo) ? LISTAS[tipo](portas) : []);

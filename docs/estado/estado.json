@@ -11046,7 +11046,7 @@
             },
             {
               "arquivo": "test/interfaces/tui.test.js",
-              "cenario": "troca de etapa aparece indisponível, explica o motivo e não faz pedido"
+              "cenario": "etapas: trocar a etapa atual e restringir enviam um pedido explícito cada"
             },
             {
               "arquivo": "test/interfaces/tui.test.js",
@@ -14019,7 +14019,7 @@
       "id": "EVENTO-ETAPA-ATUAL",
       "titulo": "Etapa atual do evento, com início em passagem de som e acesso por etapa",
       "area": "acesso",
-      "nivel": "contrato",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "PERSIST-EVENTOS",
@@ -14027,7 +14027,9 @@
       ],
       "spec": [
         "docs/especificacoes/dominio/eventos/etapa.md",
-        "docs/especificacoes/dominio/acesso/gestao-acesso.md"
+        "docs/especificacoes/dominio/acesso/gestao-acesso.md",
+        "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md",
+        "docs/especificacoes/harness-interpretacao.md"
       ],
       "evidencias": [
         {
@@ -14035,15 +14037,138 @@
           "data": "2026-12-23",
           "descricao": "Decisão do usuário: \"todo evento deve iniciar com etapa de passagem de som, que permite envio de comandos, mas outras etapas podem ter o acesso mais restrito\". Substitui a regra anterior, em que a etapa não mudava o acesso.",
           "ref": "docs/especificacoes/dominio/eventos/etapa.md"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/integracoes/voz-etapa-evento-e2e.test.js",
+          "descricao": "Em simulação, sobre banco JSON e SQLite temporários, transporte Jev falso e mesa Ui simulada: evento em passagem de som, troca e acesso pela CLI, pela TUI e por voz, etapa restrita negando a música sem escrita e aceitando o operador, troca no meio do pedido, falha de leitura e terminal sem limite; nenhuma chamada ao provedor nem à mesa física"
         }
       ],
       "limitacoes": [
-        "Não implementada: hoje a etapa tem só cadastro e uma troca simulada, e não influencia a ACL"
+        "Até a PU-49, etapa restrita deixa só o operador de mesa com efeito pela voz, inclusive na gestão e na troca de etapa: quem tem só gestão precisa do operador, da CLI ou da TUI para liberar",
+        "O testar-voz sem --cadastro usa a sessão simulada sem ACL e não consulta a etapa; a restrição vale nos laços compostos com a ACL",
+        "Concessão de gestao_evento_etapa_trocar de evento semeado antes não é criada retroativamente",
+        "A troca de etapa não aplica cue nem snapshot, e a simulação de troca continua separada",
+        "Sem avaliação com fala real nem com a mesa física"
       ],
-      "criterio_promocao": "Evento novo nasce em passagem de som; troca só por pedido autorizado; em etapa restrita, pedido de voz de quem não é operador de mesa é negado sem escrita; voltar à passagem devolve o alcance; falha ao ler a etapa recusa.",
-      "proximo_passo": "Implementar a etapa atual junto da resolução do evento atual e aplicá-la na avaliação da ACL, com a CLI, a TUI e a voz pelo mesmo registro do catálogo.",
+      "criterio_promocao": "CI verde em Windows e Linux sobre a revisão integrada.",
+      "proximo_passo": "Conferir a CI da revisão integrada e levar ao usuário a PU-49.",
       "pendencias_usuario": [
         "PU-49"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "ETAPA-NASCE-EM-PASSAGEM",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#etapa-inicial-e-acesso",
+          "codigo": [
+            "src/dominio/eventos/etapa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapa-atual-e2e.test.js",
+              "cenario": "JSON: evento nasce em passagem de som e a etapa atual segue só o pedido explícito"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-atual-e2e.test.js",
+              "cenario": "SQLite: evento nasce em passagem de som e a etapa atual segue só o pedido explícito"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-atual-e2e.test.js",
+              "cenario": "JSON: evento encerrado, ocorrência seguinte e etapa gravada sem acesso"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
+              "cenario": "evento criado e selecionado por voz começa em passagem de som"
+            },
+            {
+              "arquivo": "test/integracoes/calendario-json.test.js",
+              "cenario": "evento com etapa trocada e seleção vencida ainda pode ser excluído"
+            }
+          ]
+        },
+        {
+          "id": "ETAPA-RESTRITA-VOZ",
+          "secao": "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md#critérios-de-aceite",
+          "codigo": [
+            "src/dominio/eventos/etapa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "JSON: etapa restrita nega o próprio retorno, aceita o operador e voltar libera"
+            },
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "SQLite: etapa restrita nega o próprio retorno, aceita o operador e voltar libera"
+            },
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "JSON: etapa restringida no meio do pedido recusa sem escrever na mesa"
+            },
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "JSON: falha ao ler a etapa recusa inclusive o operador de mesa"
+            },
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "o terminal local não é limitado pela etapa restrita"
+            },
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "a etapa restrita também recusa o filtro que a concessão permite"
+            }
+          ]
+        },
+        {
+          "id": "ETAPA-TROCA-VOZ",
+          "secao": "docs/especificacoes/harness-interpretacao.md#trocar-de-etapa-por-voz",
+          "codigo": [
+            "src/dominio/eventos/etapa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
+              "cenario": "voz troca a etapa pelo nome e a etapa restrita recusa quem não é operador"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
+              "cenario": "troca de etapa com dúvida, negação, sem verbo ou sem concessão não grava"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
+              "cenario": "com o evento encerrado a voz não troca etapa e nada é gravado"
+            }
+          ]
+        },
+        {
+          "id": "ETAPA-TERMINAL",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#operações",
+          "codigo": [
+            "src/dominio/eventos/etapa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "etapas: trocar a etapa atual e restringir enviam um pedido explícito cada"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "eventos pela fronteira real: a CLI vê o efeito e a revisão antiga da etapa conflita"
+            }
+          ]
+        }
+      ],
+      "codigo": [
+        "src/dominio/eventos/etapa.js"
+      ],
+      "testes": [
+        "test/integracoes/voz-etapa-evento-e2e.test.js",
+        "test/interfaces/cli-etapa-atual-e2e.test.js",
+        "test/interfaces/cli-voz-etapa-e2e.test.js",
+        "test/interfaces/tui.test.js",
+        "test/interfaces/cli-etapas-evento-e2e.test.js",
+        "test/integracoes/calendario-json.test.js"
       ]
     },
     {

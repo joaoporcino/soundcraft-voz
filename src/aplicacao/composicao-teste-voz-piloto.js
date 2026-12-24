@@ -107,8 +107,11 @@ export function criarLacoVozPiloto({
           papeisNoEvento: (evento, ator) => (banco.pessoas.listarPessoas().some(({ id }) => id === ator)
             ? banco.eventos.papeisDaPessoaNoEvento(evento, ator) : []),
           concessoesPadrao: (contexto) => concessoesDoEventoPadrao(candidatos, contexto),
+          etapaAtual: (evento) => banco.etapas.atual(evento),
         }),
       });
+      // Só troca o motivo quando foi a etapa que negou o que a concessão permitia.
+      const pelaEtapa = () => operacoesMesa.fabricaAcesso.recusaPelaEtapa();
       const acl = criarComposicaoContextoAcl({
         banco, operacoesMesa, eventoPadrao: true, processamentos: processamentos !== undefined,
       });
@@ -141,20 +144,26 @@ export function criarLacoVozPiloto({
           return conferirPlanoProcessamento({ analise, acoes: plano.acoes, canais }) ? plano : { estado: "duvida" };
         },
       });
-      if (!escolha.comando) return escolha;
+      if (!escolha.comando) {
+        return escolha.motivo === "nada_concedido" ? { ...escolha, ...pelaEtapa() } : escolha;
+      }
       return { ...escolha, comando: {
-        ...escolha.comando, pedidoId, consentimentoId, via: `usb-${vinculo.canal_usb}`, operacoesMesa, acl,
+        ...escolha.comando, pedidoId, consentimentoId, via: `usb-${vinculo.canal_usb}`, operacoesMesa, acl, pelaEtapa,
       } };
     },
-    executar({ operacoesMesa, acl, ...comando }, sinal) {
+    async executar({ operacoesMesa, acl, pelaEtapa, ...comando }, sinal) {
       const fila = criarComposicaoFilaHarness({
         operacoesMesa, processamentos,
         revalidarContexto: () => ({ valido: acl.revalidarEfeito(comando.contexto.revisoes) }),
       });
-      return executarPlanoDoLaco({ ...comando, provedor: "jev", geradoEm: new Date().toISOString(), sinal }, {
-        validar: preflightLoteProposto,
-        despachar: (preflight, signal) => fila.executar({ preflight, signal }),
-      });
+      const resultado = await executarPlanoDoLaco(
+        { ...comando, provedor: "jev", geradoEm: new Date().toISOString(), sinal },
+        {
+          validar: preflightLoteProposto,
+          despachar: (preflight, signal) => fila.executar({ preflight, signal }),
+        },
+      );
+      return resultado.estado === "negado" ? { ...resultado, ...pelaEtapa?.() } : resultado;
     },
   });
 }

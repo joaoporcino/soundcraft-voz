@@ -39,6 +39,7 @@ const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar
   'equipe_criar', 'equipe_consultar', 'equipe_listar', 'equipe_atualizar', 'equipe_adicionar_integrante',
   'equipe_remover_integrante', 'equipe_excluir',
   'evento_etapa_listar', 'evento_etapa_consultar', 'evento_etapa_criar', 'evento_etapa_renomear', 'evento_etapa_excluir',
+  'evento_etapa_atual', 'evento_etapa_trocar', 'evento_etapa_definir_acesso',
   'evento_criar', 'evento_atualizar', 'evento_consultar', 'evento_listar', 'evento_adicionar_participante', 'evento_adicionar_equipamento',
   'evento_remover_participante', 'evento_remover_equipamento', 'evento_selecionar', 'evento_atual', 'evento_excluir',
   'evento_encerrar', 'evento_ocorrencia_criar', 'evento_ocorrencia_alterar', 'evento_ocorrencia_remover',
@@ -56,7 +57,7 @@ const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar
   'pan_envio_mesa', 'prepos_envio_mesa', 'nivel_envio_fx_mesa', 'mute_envio_fx_mesa', 'prepos_envio_fx_mesa',
   'nivel_retorno_fx_mesa', 'mute_retorno_fx_mesa', 'parametros_fx_mesa', 'bpm_fx_mesa', 'grupo_mute_mesa'];
 const CONSULTAS = ['papel_listar', 'papel_consultar', 'acl_consultar', 'equipe_listar', 'equipe_consultar', 'evento_listar', 'evento_consultar', 'evento_atual',
-  'evento_etapa_listar', 'evento_etapa_consultar', 'pessoa_listar', 'pessoa_consultar', 'equipamento_listar', 'equipamento_consultar',
+  'evento_etapa_listar', 'evento_etapa_consultar', 'evento_etapa_atual', 'pessoa_listar', 'pessoa_consultar', 'equipamento_listar', 'equipamento_consultar',
   'conexao_mesa_consultar', 'vinculo_entrada_consultar', 'evento_ocorrencia_listar',
   'instalacao_limite_evento_consultar', 'instalacao_topologia_consultar', 'instalacao_palavra_aviso_consultar',
   'entrada_computador_listar', 'entrada_computador_consultar', 'historico_consultar_piloto'];
@@ -73,7 +74,7 @@ const EVENTO = {
   usosEquipamento: [{ id: 'culto-mic-2', evento: 'culto', equipamento: 'mic', participante: 'culto-ana', canal: 2 }],
 };
 const REVISAO = { encarnacao: 4, contador: 7 };
-const ETAPA = { id: 'passagem', evento: 'culto', nome: 'Passagem' };
+const ETAPA = { id: 'passagem', evento: 'culto', nome: 'Passagem', acesso: 'liberado' };
 const OCORRENCIA = { id: 'natal', evento: 'culto', inicio: '2026-12-27T18:00', fim: '2026-12-27T20:00',
   revisao: 2, situacao: 'futura' };
 const PAPEL = { id: 'baixo', codigo: 'bx', nome: 'Baixo' };
@@ -122,6 +123,9 @@ const respostasPadrao = {
   evento_etapa_criar: { estado: 'alterada' },
   evento_etapa_renomear: { estado: 'alterada' },
   evento_etapa_excluir: { estado: 'alterada' },
+  evento_etapa_atual: { estado: 'lido', evento: 'culto', etapa: ETAPA, efeito: 'Etapa liberada.' },
+  evento_etapa_trocar: { estado: 'etapa_trocada' },
+  evento_etapa_definir_acesso: { estado: 'alterada' },
   equipamento_listar: { estado: 'lido', equipamentos: [MESA] },
   equipamento_consultar: { estado: 'lido', equipamento: { id: 'ui24r', nome: 'Mesa', tipo: 'mesa', portas: [PORTA] } },
   equipamento_cadastrar: { estado: 'equipamento_cadastrado' },
@@ -1005,7 +1009,7 @@ test('etapas: consulta, criação, renomeação e exclusão levam a revisão con
   await c.ir(/Passagem\s+passagem/, SETA_BAIXO, SETA_BAIXO, ENTER);
   assert.deepEqual(fronteira.pedidos.at(-1), ['evento_etapa_listar', { evento: 'culto' }]);
   await c.ir(/CADASTRAR ETAPA[\s\S]*Revisão\s+7/, ENTER);
-  await c.ir(/Etapa cadastrada\./, 'coral', ENTER, 'Coral', ENTER, ENTER);
+  await c.ir(/Etapa cadastrada\./, 'coral', ENTER, 'Coral', ENTER, ' ', ENTER, ENTER);
   await c.ir(/Nome\s+Passagem/, SETA_BAIXO, ENTER);
   assert.deepEqual(fronteira.pedidos.at(-1), ['evento_etapa_consultar', { evento: 'culto', id: 'passagem' }]);
   await c.ir(/RENOMEAR ETAPA/, ENTER);
@@ -1017,21 +1021,25 @@ test('etapas: consulta, criação, renomeação e exclusão levam a revisão con
   const base = { evento: 'culto', encarnacao: 4, revisao: 7 };
   const renomeada = ['evento_etapa_renomear', { ...base, id: 'passagem', nome: 'Passagem 2' }];
   assert.deepEqual(fronteira.escritas(), [
-    ['evento_etapa_criar', { ...base, id: 'coral', nome: 'Coral' }],
+    ['evento_etapa_criar', { ...base, id: 'coral', nome: 'Coral', acesso: 'liberado' }],
     renomeada, renomeada,
     ['evento_etapa_excluir', { ...base, id: 'passagem' }],
   ]);
 });
 
-test('troca de etapa aparece indisponível, explica o motivo e não faz pedido', async (t) => {
+test('etapas: trocar a etapa atual e restringir enviam um pedido explícito cada', async (t) => {
   const fronteira = fronteiraSimulada();
   const c = await abrirEvento(t, fronteira);
-  await c.ir(/Trocar etapa \(indisponível\)/, SETA_BAIXO, SETA_BAIXO, ENTER);
-  await c.ir(/Trocar etapa: não há operação no catálogo comum\./, SETA_CIMA, ENTER);
-  await c.ir(/Nome\s+Passagem[\s\S]*Trocar etapa \(indisponível\)/, SETA_CIMA, ENTER);
-  assert.match(c.tela(), /Etapa ativa\s+desconhecida/);
-  await c.ir(/Trocar etapa: não há operação/, SETA_CIMA, ENTER);
-  assert.deepEqual(fronteira.escritas(), []);
+  await c.ir(/Passagem\s+passagem\s+liberado/, SETA_BAIXO, SETA_BAIXO, ENTER);
+  await c.ir(/Nome\s+Passagem[\s\S]*Tornar etapa atual/, SETA_BAIXO, ENTER);
+  assert.match(c.tela(), /Acesso\s+liberado[\s\S]*Etapa atual\s+não/);
+  await c.ir(/Etapa atual definida\./, SETA_BAIXO, SETA_BAIXO, ENTER);
+  await c.ir(/Nome\s+Passagem[\s\S]*Restringir comandos/, ENTER);
+  await c.ir(/Acesso da etapa definido\./, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
+  assert.deepEqual(fronteira.escritas(), [
+    ['evento_etapa_trocar', { evento: 'culto', id: 'passagem' }],
+    ['evento_etapa_definir_acesso', { evento: 'culto', id: 'passagem', acesso: 'restrito', encarnacao: 4, revisao: 7 }],
+  ]);
 });
 
 test('eventos pela fronteira real: a CLI vê o efeito e a revisão antiga da etapa conflita', async (t) => {
@@ -1042,12 +1050,18 @@ test('eventos pela fronteira real: a CLI vê o efeito e a revisão antiga da eta
   assert.equal(await enviar('evento_criar', { id: 'culto', nome: 'Culto' }), 'evento_criado');
   assert.equal(await enviar('equipe_criar', { id: 'louvor', codigo: 'lv', nome: 'Louvor' }), 'equipe_criada');
   const { revisao } = await fronteira.despachar('evento_etapa_listar', { evento: 'culto' });
-  const etapa = { evento: 'culto', id: 'coral', nome: 'Coral', encarnacao: revisao.encarnacao, revisao: revisao.contador };
+  const etapa = { evento: 'culto', id: 'coral', nome: 'Coral', acesso: 'restrito',
+    encarnacao: revisao.encarnacao, revisao: revisao.contador };
   assert.equal(await enviar('evento_etapa_criar', etapa), 'alterada');
   assert.equal(classificar(await fronteira.despachar('evento_etapa_criar', etapa), { mutacao: true }).tipo, 'conflito');
   assert.equal(classificar(await fronteira.despachar('evento_excluir', { id: 'culto' }), { mutacao: true }).mensagem,
     'Recusado: evento tem etapas cadastradas');
   assert.equal(await enviar('evento_selecionar', { id: 'culto' }), 'evento_selecionado');
+  const nascida = await fronteira.despachar('evento_etapa_atual');
+  assert.deepEqual([nascida.etapa.id, nascida.etapa.acesso], ['passagem-de-som', 'liberado']);
+  assert.equal(await enviar('evento_etapa_trocar', { id: 'coral' }), 'etapa_trocada');
+  assert.equal(classificar(await fronteira.despachar('evento_etapa_trocar', { id: 'passagem-de-som' }),
+    { mutacao: true }).tipo, 'persistido');
   let stdout = '';
   await executarCli(['evento', 'atual', '--json'], {
     cadastros: banco, terminal: TERMINAL, stdout: { write: (x) => { stdout += x; } }, stderr: { write() {} },

@@ -37,10 +37,13 @@ export function criarPermissaoCadastroVoz({ banco, pessoa }) {
     papeisNoEvento: (evento, ator) => (banco.pessoas.listarPessoas().some(({ id }) => id === ator)
       ? banco.eventos.papeisDaPessoaNoEvento(evento, ator) : []),
     concessoesPadrao: (contexto) => concessoesIniciais({ contexto, envios: [], canais: [] }),
+    etapaAtual: (evento) => banco.etapas.atual(evento),
   });
-  return async (registro) => await acessoDaOperacao().permite({
+  const permitir = async (registro) => await acessoDaOperacao().permite({
     ator: pessoa, operacao: `gestao_${registro.id}`, alvo: { cadastro: registro.exposicao.cli.caminho[0] },
   }) === true;
+  permitir.recusaPelaEtapa = acessoDaOperacao.recusaPelaEtapa;
+  return permitir;
 }
 
 /** Estados da interpretação que viram linha no histórico; os demais não chegaram a ser um pedido de cadastro. */
@@ -99,6 +102,7 @@ export function listaDeCandidatos(banco) {
   return listarCandidatosCadastro({
     pessoas: banco.pessoas, equipamentos: banco.equipamentos, eventos: banco.eventos,
     mesa: () => banco.vinculosEntrada.mesa(), eventoAtual: () => idEventoAtual(banco),
+    etapas: (evento) => banco.etapas.listar(evento),
   });
 }
 
@@ -125,6 +129,8 @@ function portasDeExecucao({ banco, registros, permitir, vigente, aplicarPerfis }
   const permitido = (id) => permitir(registroDe(id));
   return {
     vigente, permitido, aplicarPerfis,
+    motivoDaNegacao: () => permitir.recusaPelaEtapa()?.motivo ?? "negado",
+    etapas: (evento) => banco.etapas.listar(evento),
     existentes: (tipo) => ({
       "modelo.pessoa": () => banco.pessoas.listarPessoas({ incluirInativas: true }),
       "modelo.equipamento": () => banco.equipamentos.listarEquipamentos({ incluirInativos: true }),
@@ -194,7 +200,10 @@ export function criarLacoCadastroVoz({
       const selecao = await selecionarCandidatosCadastro({ operacoes }, {
         permitido: (id) => permitir(registros.find((registro) => registro.id === id)), listar,
       });
-      if (selecao.estado !== "selecionado") return selecao;
+      if (selecao.estado !== "selecionado") {
+        const pelaEtapa = permitir.recusaPelaEtapa();
+        return pelaEtapa ? { ...selecao, ...pelaEtapa } : selecao;
+      }
 
       const duvida = (motivoDaDuvida, ciclos = []) => ({ estado: "comando", comando: {
         plano: { estado: "duvida", motivo: motivoDaDuvida }, pedidoId, iniciadoEm, ator,

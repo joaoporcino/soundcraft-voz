@@ -152,3 +152,20 @@ test('excluir o evento remove as ocorrências e a seleção na mesma escrita', (
   const { ocorrencias, selecaoEvento } = c.documento().cadastros;
   assert.deepEqual([ocorrencias, selecaoEvento], [[], null]);
 });
+
+test('evento com etapa trocada e seleção vencida ainda pode ser excluído', (t) => {
+  const c = preparar(t);
+  const { etapas, eventos, calendario } = c.banco;
+  const executar = (acao, dados) => {
+    const { encarnacao, contador: revisao } = etapas.executar('listar', { evento: 'ensaio' }, () => true).revisao;
+    return etapas.executar(acao, { evento: 'ensaio', id: 'coral', encarnacao, revisao, ...dados }, () => true).estado;
+  };
+  calendario.selecionar('ensaio');
+  assert.equal(executar('criar', { nome: 'Coral', acesso: 'restrito' }), 'alterada');
+  assert.equal(etapas.executar('trocar', { id: 'coral' }, () => true).estado, 'etapa_trocada');
+  c.ir('2026-12-26T14:00');
+  assert.equal(executar('excluir'), 'alterada');
+  assert.equal(eventos.excluirEvento('ensaio'), true);
+  const { etapaAtual, eventos: restantes } = c.documento().cadastros;
+  assert.deepEqual([etapaAtual, restantes.map(({ id }) => id)], [undefined, ['culto']]);
+});

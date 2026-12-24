@@ -2,6 +2,7 @@ import { administrarConcessoesLocais, PERMISSOES_OPERACIONAIS_ACL } from './admi
 import { consultarEventoAtual } from './casos-de-uso/eventos/consultar-evento-atual.js';
 import { ATRIBUTOS_DESCRITIVOS, CONEXOES_EQUIPAMENTO } from '../dominio/equipamentos/atributos-descritivos.js';
 import { ID_PAPEL_ADMINISTRADOR } from '../dominio/acesso/perfis.js';
+import { ACESSOS_ETAPA } from '../dominio/eventos/etapa.js';
 import {
   CONTEXTO_EVENTO_PADRAO, darPerfilAdministrador, ehTerminalLocal, exigirTerminalParaPerfil,
   prepararPerfilAdministrador, retirarPerfilAdministrador,
@@ -501,24 +502,39 @@ function catalogoPalavraAviso() {
 
 function catalogoEtapasEvento() {
   const evento = parametro('evento', 'texto', 'Identificador do evento da etapa.');
+  const atual = opcional(parametro('evento', 'texto', 'Evento que se espera ser o atual.'));
   const id = ID('Identificador estável da etapa no evento.');
   const nome = NOME('Nome da etapa.');
+  const acesso = parametro('acesso', 'enum', 'liberado ou restrito; restrito deixa a voz só com o operador de mesa.',
+    { valores: [...ACESSOS_ETAPA] });
   const revisao = [
     parametro('encarnacao', 'inteiro', 'Encarnação do evento retornada pela consulta.', { minimo: 1 }),
     parametro('revisao', 'inteiro', 'Contador da revisão retornada pela consulta.', { minimo: 0 }),
   ];
-  return [
-    ['listar', 'Lista as etapas do evento.', [evento], 'lido'],
-    ['consultar', 'Consulta uma etapa do evento.', [evento, id], 'lido'],
-    ['criar', 'Cadastra uma etapa no evento.', [evento, id, nome, ...revisao], 'alterada'],
-    ['renomear', 'Altera o nome da etapa.', [evento, id, nome, ...revisao], ['alterada', 'inalterada']],
-    ['excluir', 'Exclui uma etapa sem vínculos ou uso.', [evento, id, ...revisao], 'alterada'],
-  ].map(([acao, descricao, parametros, sucesso]) => naTui(operacao('evento_etapa_' + acao, ['evento', 'etapa', acao],
-    descricao, parametros, sucesso, (banco, valores, contexto) => {
+  const registrar = ([acao, descricao, parametros, sucesso]) => naTui(operacao('evento_etapa_' + acao,
+    ['evento', 'etapa', acao.replace('_', '-')], descricao, parametros, sucesso, (banco, valores, contexto) => {
+      // A voz chega sem identidade de terminal: nela vale a concessão que a composição conferiu.
+      const autorizado = () => ehTerminalLocal(contexto.terminal)
+        || contexto.permitirCadastro?.('evento_etapa_' + acao) === true;
       try {
-        return banco.etapas.executar(acao, valores, () => ehTerminalLocal(contexto.terminal));
+        return banco.etapas.executar(acao, valores, autorizado);
       } catch {
         return { estado: 'recusado', motivo: 'falha_persistencia' };
       }
-    })));
+    }));
+  const trocar = registrar(['trocar', 'Troca a etapa atual do evento atual, escolhida pelo nome.',
+    [atual, id], ['etapa_trocada', 'inalterada']]);
+  return [
+    ...[
+      ['listar', 'Lista as etapas do evento e indica a atual.', [evento], 'lido'],
+      ['consultar', 'Consulta uma etapa do evento.', [evento, id], 'lido'],
+      ['atual', 'Consulta a etapa atual do evento atual e o que ela permite.', [atual], 'lido'],
+      ['criar', 'Cadastra uma etapa no evento.', [evento, id, nome, acesso, ...revisao], 'alterada'],
+      ['renomear', 'Altera o nome da etapa.', [evento, id, nome, ...revisao], ['alterada', 'inalterada']],
+      ['definir_acesso', 'Libera ou restringe os comandos de uma etapa.', [evento, id, acesso, ...revisao],
+        ['alterada', 'inalterada']],
+      ['excluir', 'Exclui uma etapa sem vínculos ou uso.', [evento, id, ...revisao], 'alterada'],
+    ].map(registrar),
+    naVoz(trocar, { origens: { evento: 'local', id: 'referencia' }, referencias: { id: 'modelo.etapa_evento' } }),
+  ];
 }

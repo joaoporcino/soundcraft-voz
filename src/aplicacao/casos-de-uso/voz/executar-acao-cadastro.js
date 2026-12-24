@@ -11,6 +11,7 @@ const RECUSAS = new Set([
   "id_reservado", "limite_revisao", "mesa_nao_encontrada_ou_inativa", "negado", "nome_duplicado",
   "nome_invalido", "parametro_invalido", "porta_invalida", "privilegio_protegido", "repositorio_ocupado",
   "ultimo_administrador", "vinculo_em_uso",
+  "etapa_nao_encontrada", "evento_nao_e_o_atual", "sem_evento_atual",
 ]);
 /** Por voz, a escala e os usos só mudam no evento que o próprio pedido cria (PU-35 aberta). */
 const SO_NO_EVENTO_DO_PEDIDO = new Set(["evento_adicionar_participante", "evento_adicionar_equipamento"]);
@@ -41,7 +42,7 @@ export async function executarAcaoCadastro({ acao, criados }, portas) {
   const { operacao_id: operacao, posicao } = acao;
   if (!Object.hasOwn(PARAMETROS_LOCAIS, operacao)) return recusado("operacao_sem_voz");
   if (await portas.vigente() !== true) return recusado("contexto_obsoleto");
-  if (await portas.permitido(operacao) !== true) return recusado("negado");
+  if (await portas.permitido(operacao) !== true) return recusado(portas.motivoDaNegacao?.() ?? "negado");
   if (SO_NO_EVENTO_DO_PEDIDO.has(operacao) && acao.parametros.id?.acao === undefined) {
     return recusado("evento_fora_do_pedido");
   }

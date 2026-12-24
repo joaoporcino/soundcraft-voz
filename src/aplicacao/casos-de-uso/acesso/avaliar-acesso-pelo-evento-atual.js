@@ -4,6 +4,7 @@
  */
 import { avaliarConcessao } from "../../../dominio/acesso/avaliar-concessao.js";
 import { ID_PAPEL_ADMINISTRADOR } from "../../../dominio/acesso/perfis.js";
+import { explicarEtapaRestrita } from "../../../dominio/eventos/etapa.js";
 
 /**
  * Contexto reservado das concessões em memória e do histórico do cadastro por voz sem evento; nunca é o ID de
@@ -15,25 +16,36 @@ export const CONTEXTO_EVENTO_PADRAO = "evento-padrao";
  * `eventoAtual()` devolve o ID do evento atual, `undefined` somente no evento padrão lido com sucesso, e
  * lança em falha de leitura. `acessoDoEvento()` é a fábrica da ACL persistida e `concessoesPadrao(contexto)`
  * devolve as concessões do perfil de operador de mesa. `papeisNoEvento(evento, ator)` devolve os papéis da
- * participação; quem tem o de administrador recebe o mesmo perfil no evento. Devolve a fábrica de um acesso
- * por operação.
+ * participação; quem tem o de administrador recebe o mesmo perfil no evento. `etapaAtual(evento)` devolve a
+ * etapa atual `{ nome, acesso }` e lança em falha: a etapa restringe a concessão e nunca concede. Devolve a
+ * fábrica de um acesso por operação; `recusaPelaEtapa()` dela diz se a etapa negou algo que a ACL concedia.
  */
-export function criarAcessoPeloEventoAtual({ eventoAtual, acessoDoEvento, concessoesPadrao, papeisNoEvento }) {
+export function criarAcessoPeloEventoAtual({
+  eventoAtual, acessoDoEvento, concessoesPadrao, papeisNoEvento, etapaAtual,
+}) {
+  let restritiva;
   const operadorDeMesa = (contexto, { operacao, alvo }) => avaliarConcessao({
     papeis: [ID_PAPEL_ADMINISTRADOR], regras: concessoesPadrao(contexto), permissao: operacao, contexto, alvo,
   });
-  return function acessoDaOperacao() {
+  async function noEvento(doEvento, evento, solicitacao) {
+    // Lidos de novo a cada efeito: retirar o perfil ou restringir a etapa no meio do pedido nega o seguinte.
+    const operador = () => papeisNoEvento?.(evento, solicitacao.ator)?.includes(ID_PAPEL_ADMINISTRADOR) === true;
+    const concedido = await doEvento.permite(solicitacao) === true
+      || (operador() && operadorDeMesa(evento, solicitacao));
+    if (!concedido) return false;
+    // A etapa é a última leitura antes do efeito; até a PU-49, restrita é só do operador de mesa.
+    const etapa = etapaAtual(evento);
+    if (etapa.acesso === "liberado" || operador()) return true;
+    restritiva = etapa;
+    return false;
+  }
+  function acessoDaOperacao() {
     const doEvento = acessoDoEvento();
     return Object.freeze({
       async permite(solicitacao) {
         try {
           const evento = eventoAtual();
-          if (evento !== undefined) {
-            if (await doEvento.permite(solicitacao) === true) return true;
-            // Lido de novo a cada efeito: retirar o perfil no meio do pedido nega o seguinte.
-            return papeisNoEvento?.(evento, solicitacao.ator)?.includes(ID_PAPEL_ADMINISTRADOR) === true
-              && operadorDeMesa(evento, solicitacao);
-          }
+          if (evento !== undefined) return await noEvento(doEvento, evento, solicitacao);
           // No evento padrão a origem é o canal: todos têm o perfil, com ou sem pessoa vinculada.
           return operadorDeMesa(CONTEXTO_EVENTO_PADRAO, solicitacao);
         } catch {
@@ -41,7 +53,10 @@ export function criarAcessoPeloEventoAtual({ eventoAtual, acessoDoEvento, conces
         }
       },
     });
-  };
+  }
+  acessoDaOperacao.recusaPelaEtapa = () => (restritiva
+    ? { motivo: "etapa_restrita", explicacao: explicarEtapaRestrita(restritiva) } : undefined);
+  return acessoDaOperacao;
 }
 
 /** Tokens locais do contexto interpretado; `evento` indefinido é o evento padrão. */

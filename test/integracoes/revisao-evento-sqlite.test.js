@@ -176,7 +176,7 @@ test('banco v1 é recusado antes de DDL e preservado byte a byte', () => tempora
   const db = new DatabaseSync(arquivo);
   db.prepare("SELECT name FROM sqlite_schema WHERE type='trigger'").all()
     .forEach(({ name }) => db.exec(`DROP TRIGGER "${name}"`));
-  db.exec('DROP TABLE evento_revisao_experimental; DROP TABLE conexao_mesa_local; DROP TABLE evento_etapa_local; DROP TABLE patch_mesa_local');
+  db.exec('DROP TABLE evento_etapa_acesso_local; DROP TABLE evento_etapa_atual_local; DROP TABLE evento_revisao_experimental; DROP TABLE conexao_mesa_local; DROP TABLE evento_etapa_local; DROP TABLE patch_mesa_local');
   db.prepare('UPDATE _soundcraft_identidade SET identidade=?, versao=1').run('soundcraft-banco-local-v1');
   db.exec('PRAGMA user_version=1');
   db.close();
