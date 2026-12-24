@@ -29,17 +29,28 @@ test("a sessão do controle recusa biblioteca e prazo antes de criar a mesa", ()
 });
 
 test("a conferência do envio simulado só existe em loopback e exige faixa linear candidata", () => {
+  let pedidoRecebido;
   const portas = (restricoes, estado = "candidata") => ({
-    resolverCapacidade: (pedido) => ({ pedido, capacidade: { restricoes } }),
+    resolverCapacidade: (pedido) => {
+      pedidoRecebido = pedido;
+      return { pedido, capacidade: { restricoes } };
+    },
     avaliarCapacidade: () => ({ estado }),
   });
   for (const endereco of ["192.0.2.1:1234", "localhost:1234", "127.0.0.1:65536", "127.0.0.1:0"]) {
     assert.equal(criarConferenciaNivelSimulado({ config: config(endereco) }, portas({})), null);
   }
   const faixa = { unidade: "linear", minimo: 0, maximo: 0.6 };
-  const conferir = (restricoes, estado) => criarConferenciaNivelSimulado({ config: config() }, portas(restricoes, estado))(
+  const conferir = (restricoes, estado) => criarConferenciaNivelSimulado({ config: config(), adapter: "soundcraft-ui-fork" }, portas(restricoes, estado))(
     { canal: 4, aux: 3, geracao: "1", valor: 0.55 });
   assert.equal(conferir(faixa), true);
+  assert.deepEqual(pedidoRecebido, {
+    capacidades: [],
+    mesa: { tipo: "modelo.equipamento_mesa", id: "127.0.0.1:5000", escopo: "simulacao" },
+    recurso: "envio:4:3",
+    operacao: { id: "nivel_envio", direcao: "escrita" },
+    contextoAvaliacao: { adapter: "soundcraft-ui-fork", geracao: "1" },
+  });
   assert.equal(conferir(faixa, "recusada"), false);
   assert.equal(conferir({ ...faixa, maximo: 0.5 }), false);
   assert.equal(conferir({ ...faixa, unidade: "dB" }), false);

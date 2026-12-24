@@ -20,14 +20,14 @@ const ESC = "\x1b";
 const pausa = (ms = 15) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 /** A mesma composição e fachada do `soundcraft tui`, sobre JSON temporário. */
-async function preparar(t) {
+async function preparar(t, portasExtras = []) {
   const dir = mkdtempSync(path.join(os.tmpdir(), "soundcraft-portas-tui-"));
   t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
   const arquivo = path.join(dir, "banco.json");
   const banco = criarBancoJsonTeste(arquivo);
   for (const [id, nome] of [["cabo", "Cabo"], ["mic", "Microfone"]]) {
     banco.equipamentos.cadastrarEquipamento({ id, tipo: "equipamento", nome,
-      portas: [{ codigo: "xlr", nome: "XLR", funcaoAudio: "ambas" }] });
+      portas: [{ codigo: "xlr", nome: "XLR", funcaoAudio: "ambas" }, ...portasExtras] });
   }
   const { registros, ator, contexto } = criarComposicaoTerminal({ ambiente: { SOUNDCRAFT_BANCO: arquivo } });
   const app = render(h(Aplicativo, { porta: criarFronteiraTui({ fachada: criarFachadaOperacoes(registros), ator, contexto }) }));
@@ -61,10 +61,10 @@ async function preparar(t) {
 }
 
 /** Do início ao detalhe do microfone e à vista das conexões. */
-async function abrirConexoes(c) {
+async function abrirConexoes(c, padrao = /CONEXÕES ENTRE PORTAS[\s\S]*sem conexão/) {
   await c.ir(/EQUIPAMENTOS E CONEXÕES[\s\S]*Microfone/, "2");
   await c.acionar("Microfone", /EQUIPAMENTO[\s\S]*Conexões entre portas/);
-  await c.acionar("Conexões entre portas", /CONEXÕES ENTRE PORTAS[\s\S]*sem conexão/);
+  await c.acionar("Conexões entre portas", padrao);
 }
 
 test("conexões entre portas: escolhe destino por lista, conecta, mostra e desconecta", async (t) => {
@@ -84,6 +84,25 @@ test("conexões entre portas: escolhe destino por lista, conecta, mostra e desco
   await c.ir(/Cabo \(cabo\) · XLR · sentido de A para B/);
   await c.acionar("Desconectar a porta xlr de cabo", /Portas desconectadas\./);
   assert.deepEqual(c.banco.conexoesPortas.ler().conexoes, []);
+});
+
+test("conexões entre portas: recarregar uma lista menor permite escolher o último destino visível", async (t) => {
+  const c = await preparar(t);
+  await abrirConexoes(c);
+  await c.acionar("Conectar a porta xlr", /Escolha o equipamento de destino/);
+  await c.ir(/> Microfone \(mic\)/, SETA_BAIXO, SETA_BAIXO);
+  c.banco.equipamentos.inativarEquipamento("mic");
+  await c.ir(/> Mesa base \(mesa-topologia\)/, "r");
+  await c.ir(/Escolha a porta de mesa-topologia/, ENTER);
+});
+
+test("conexões entre portas: identifica a porta A no mesmo equipamento", async (t) => {
+  const c = await preparar(t, [{ codigo: "out", nome: "Saída", funcaoAudio: "saida" }]);
+  c.banco.conexoesPortas.alterar(() => ({ resultado: {}, conexoes: [{
+    extremidadeA: { equipamento: "mic", porta: "out" }, extremidadeB: { equipamento: "mic", porta: "xlr" },
+    sentidoSinal: "A_para_B" }] }));
+  await abrirConexoes(c, /CONEXÕES ENTRE PORTAS[\s\S]*sentido de A para B/);
+  assert.match(c.tela(), /XLR · sentido de A para B \(A é mic · out\)/);
 });
 
 test("conexões entre portas: porta ocupada é explicada com a outra extremidade e não altera o arquivo", async (t) => {

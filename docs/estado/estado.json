@@ -9022,6 +9022,10 @@
             {
               "arquivo": "test/aplicacao/sessao-piloto-voz.test.js",
               "cenario": "sessão do piloto de voz não conecta a mesa sem a transcrição pronta"
+            },
+            {
+              "arquivo": "test/aplicacao/sessao-piloto-voz.test.js",
+              "cenario": "sessão do piloto de voz encerra a mesa mesmo com falha síncrona da transcrição"
             }
           ]
         },
@@ -11896,6 +11900,14 @@
             {
               "arquivo": "test/interfaces/tui-conexao-portas.test.js",
               "cenario": "conexões entre portas: porta ocupada é explicada com a outra extremidade e não altera o arquivo"
+            },
+            {
+              "arquivo": "test/interfaces/tui-conexao-portas.test.js",
+              "cenario": "conexões entre portas: recarregar uma lista menor permite escolher o último destino visível"
+            },
+            {
+              "arquivo": "test/interfaces/tui-conexao-portas.test.js",
+              "cenario": "conexões entre portas: identifica a porta A no mesmo equipamento"
             },
             {
               "arquivo": "test/interfaces/tui.test.js",

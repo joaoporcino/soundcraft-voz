@@ -267,7 +267,7 @@ function Portas(props) {
       return {
         dados: [["Equipamento", id], ...portas.flatMap(({ porta, ligadas }) => (ligadas.length
           ? ligadas.map(({ conexao, outra }) => [`Porta ${porta.codigo}`,
-            `${rotuloDaPonta(outra)} · sentido ${SENTIDOS[conexao.sentidoSinal]} (A é ${conexao.extremidadeA.equipamento})`])
+            `${rotuloDaPonta(outra)} · sentido ${SENTIDOS[conexao.sentidoSinal]} (A é ${conexao.extremidadeA.equipamento} · ${conexao.extremidadeA.porta})`])
           : [[`Porta ${porta.codigo}`, "sem conexão"]])),
         "Registro da instalação: não comprova cabo, sinal nem muda a mesa."],
         itens: portas.flatMap(({ porta, ligadas }) => (ligadas.length
@@ -292,14 +292,15 @@ function Escolha({ ativo, consulta, parametros, montar, orientacao, voltar, esco
   const [cursor, setCursor] = useState(0);
   const desfecho = resposta && classificar(resposta);
   const itens = desfecho?.tipo === "dados" || desfecho?.tipo === "vazio" ? montar(resposta) : undefined;
+  const atual = Math.min(cursor, (itens?.length ?? 0) - 1);
 
   useInput((entrada, tecla) => {
     if (tecla.escape) return voltar();
     if (entrada === "r") return recarregar();
     if (!itens?.length) return;
     const passo = passoDeFoco(tecla);
-    if (passo) return setCursor((atual) => mover(atual, passo, itens.length));
-    if (tecla.return) escolher(itens[cursor].chave);
+    if (passo) return setCursor(mover(atual, passo, itens.length));
+    if (tecla.return) escolher(itens[atual].chave);
   }, { isActive: ativo });
 
   return h(Tela, { teclas: "Setas/Tab: mover · Enter: escolher · r: recarregar · Esc: voltar" },
@@ -307,7 +308,7 @@ function Escolha({ ativo, consulta, parametros, montar, orientacao, voltar, esco
       h(Text, null, orientacao),
       !desfecho ? h(Text, null, "Carregando…") : null,
       desfecho && !itens ? h(Mensagem, { tipo: "erro", texto: `Não foi possível consultar. ${desfecho.mensagem}` }) : null),
-    itens?.length ? h(Menu, { itens, cursor, linhas: Math.max(3, linhas - 10) }) : null);
+    itens?.length ? h(Menu, { itens, cursor: atual, linhas: Math.max(3, linhas - 10) }) : null);
 }
 
 /** Origem fixa; o destino sai de listas: equipamento, porta e, por fim, o sentido opcional. */
