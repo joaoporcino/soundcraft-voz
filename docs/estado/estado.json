@@ -7024,7 +7024,7 @@
       "id": "VOZ-ORIGEM",
       "titulo": "Voz pelo USB da mesa segue quem usa o microfone no evento",
       "area": "voz",
-      "nivel": "contrato",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "CAPTURA-AUDIO",
@@ -7038,17 +7038,105 @@
         "docs/especificacoes/dominio/voz/origem-microfone-mesa.md",
         "docs/avaliacoes.md",
         "docs/especificacoes/dominio/voz/entrada-usb-mesa.md",
-        "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md"
+        "docs/especificacoes/aplicacao/casos/voz/consultar-entrada-usb-mesa.md"
       ],
       "limitacoes": [
         "A atribuição do microfone não autentica quem fala",
         "Só as entradas 19 e 20 tiveram a via USB medida (T2); as demais seguem o manual",
         "A mesma fala captada por dois microfones vizinhos pode gerar dois pedidos, um por pessoa; a medição e a regra ficam para o ensaio"
       ],
-      "proximo_passo": "Implementar depois da ACL na voz e dos canais vindos dos cadastros: USB da mesa, via pela entrada física e pessoa pelo uso no evento atual",
+      "proximo_passo": "Conferir o dispositivo e as vias da Ui24R no ensaio autorizado, incluindo a troca de uso durante a escuta.",
       "pendencias_usuario": [
         "PU-21",
         "PU-35"
+      ],
+      "codigo": [
+        "src/dominio/voz/entrada-usb-mesa.js",
+        "src/aplicacao/casos-de-uso/voz/consultar-entrada-usb-mesa.js"
+      ],
+      "testes": [
+        "test/dominio/voz/entrada-usb-mesa.test.js",
+        "test/aplicacao/casos-de-uso/voz/consultar-entrada-usb-mesa.test.js"
+      ],
+      "criterio_promocao": "Executar os critérios do USB da mesa e das origens no CI da revisão e medir o comportamento na instalação.",
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "Com captura e interpretação simuladas, a troca de usuário durante o pedido descartou o efeito antigo. Na mesma captura a mesa simulada recebeu apenas a escrita no AUX da pessoa nova.",
+          "ref": "test/interfaces/cli-voz-residente-e2e.test.js"
+        }
+      ],
+      "rastreabilidade": [
+        {
+          "id": "USB-MESA-CADASTRO",
+          "secao": "docs/especificacoes/dominio/voz/entrada-usb-mesa.md#critérios-de-aceite",
+          "codigo": [
+            "src/dominio/voz/entrada-usb-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/voz/entrada-usb-mesa.test.js",
+              "cenario": "USB-MESA-CADASTRO: exige mesa, dispositivo e API sem índice persistido"
+            }
+          ]
+        },
+        {
+          "id": "USB-MESA-VIA",
+          "secao": "docs/especificacoes/dominio/voz/entrada-usb-mesa.md#critérios-de-aceite",
+          "codigo": [
+            "src/dominio/voz/entrada-usb-mesa.js",
+            "src/aplicacao/casos-de-uso/voz/consultar-entrada-usb-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/voz/entrada-usb-mesa.test.js",
+              "cenario": "USB-MESA-VIA: entrada física ou rota única confirmada, nunca o canal"
+            }
+          ]
+        },
+        {
+          "id": "ORIGEM-SEM-PESSOA",
+          "secao": "docs/especificacoes/dominio/voz/origem-microfone-mesa.md#critérios-de-aceite",
+          "codigo": [
+            "src/dominio/voz/entrada-usb-mesa.js",
+            "src/aplicacao/casos-de-uso/voz/consultar-entrada-usb-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/voz/entrada-usb-mesa.test.js",
+              "cenario": "ORIGEM-SEM-PESSOA: só uso individual de pessoa ativa e microfone ativo"
+            }
+          ]
+        },
+        {
+          "id": "ORIGEM-SEGUE-MICROFONE",
+          "secao": "docs/especificacoes/dominio/voz/origem-microfone-mesa.md#critérios-de-aceite",
+          "codigo": [
+            "src/dominio/voz/entrada-usb-mesa.js",
+            "src/aplicacao/casos-de-uso/voz/consultar-entrada-usb-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/consultar-entrada-usb-mesa.test.js",
+              "cenario": "ORIGEM-SEGUE-MICROFONE: a consulta lê um documento e segue o uso do evento padrão e do selecionado"
+            }
+          ]
+        },
+        {
+          "id": "ORIGEM-FIXA",
+          "secao": "docs/especificacoes/dominio/voz/origem-microfone-mesa.md#critérios-de-aceite",
+          "codigo": [
+            "src/dominio/voz/entrada-usb-mesa.js",
+            "src/aplicacao/casos-de-uso/voz/consultar-entrada-usb-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/consultar-entrada-usb-mesa.test.js",
+              "cenario": "ORIGEM-FIXA: a entrada substituída é recusada antes da descoberta e volta após a remoção"
+            }
+          ]
+        }
       ]
     },
     {
@@ -12473,6 +12561,20 @@
               "cenario": "TUI-PERFIL-ALCANCE: a cópia preserva regras gerais e de evento e o conflito interrompe a segunda cópia"
             }
           ]
+        },
+        {
+          "id": "USB-MESA-CADASTRO",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#tui-07-áudio-e-voz",
+          "codigo": [
+            "src/interfaces/tui/audio-voz.js",
+            "src/interfaces/tui/navegacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-audio-voz.test.js",
+              "cenario": "USB-MESA-CADASTRO: a TUI define, consulta as origens e remove o USB pela fronteira real"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -15496,6 +15598,36 @@
               "cenario": "ENTRADA-COMPUTADOR-VOZ: no cadastro por voz o ator é a pessoa do vínculo, não o operador do terminal"
             }
           ]
+        },
+        {
+          "id": "USB-MESA-CADASTRO",
+          "secao": "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md#operações",
+          "codigo": [
+            "src/integracoes/entradas-computador-json.js",
+            "src/aplicacao/operacoes/catalogo-entradas-computador.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-entrada-computador-e2e.test.js",
+              "cenario": "USB-MESA-CADASTRO: CLI preserva o documento antigo, valida a mesa e compartilha a revisão"
+            }
+          ]
+        },
+        {
+          "id": "ORIGEM-FIXA",
+          "secao": "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md#operações",
+          "codigo": [
+            "src/integracoes/entradas-computador-json.js",
+            "src/aplicacao/casos-de-uso/voz/consultar-entradas-computador.js",
+            "src/aplicacao/casos-de-uso/voz/resolver-entrada-da-pessoa.js",
+            "src/aplicacao/operacoes/catalogo-entradas-computador.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-entrada-computador-e2e.test.js",
+              "cenario": "ORIGEM-FIXA: USB substitui o vínculo sem apagá-lo e recusa outra via do mesmo dispositivo"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -16586,6 +16718,51 @@
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "PALAVRA-CADASTRO: a troca de etapa dita carrega cue e snapshot pela mesma conexão do pedido de som"
+            }
+          ]
+        },
+        {
+          "id": "ORIGEM-SEGUE-MICROFONE",
+          "secao": "docs/especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js",
+            "src/composicao/voz-residente.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "ORIGEM-SEGUE-MICROFONE: a troca durante a interpretação cancela o efeito e o próximo trecho usa o novo AUX"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "ORIGEM-SEGUE-MICROFONE: a via aberta não muda de microfone nem reaproveita um pedido antigo"
+            }
+          ]
+        },
+        {
+          "id": "ORIGEM-SEM-PESSOA",
+          "secao": "docs/especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "ORIGEM-SEM-PESSOA: vias ociosas e ambíguas são descartadas antes da transcrição"
+            }
+          ]
+        },
+        {
+          "id": "ORIGEM-FIXA",
+          "secao": "docs/especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js",
+            "src/composicao/voz-residente.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "ORIGEM-FIXA: microfone do evento, notebook e headset coexistem e a troca de evento vale no trecho seguinte"
             }
           ]
         }

@@ -23,6 +23,7 @@ export async function resolverEntradaDaPessoa({ pessoa, declarado = {} }, { vinc
     return recusado("cadastros_indisponiveis");
   }
   if (!salvo) return recusado("entrada_computador_nao_definida", { orientacao: ORIENTAR_DEFINICAO });
+  if (salvo.situacao === "substituido_pelo_microfone") return recusado("dispositivo_da_mesa");
   if (salvo.pessoaAtiva !== true) return recusado("pessoa_inativa");
   const vinculo = camposVinculoComputador(salvo);
   if (diverge(vinculo, declarado)) return recusado("entrada_computador_divergente_do_piloto");

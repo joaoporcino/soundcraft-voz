@@ -30,11 +30,11 @@ function preparar(t) {
   banco.pessoas.inativarPessoa("carlos");
 
   // Cada chamada é um processo novo do executável público, sem Python: nenhum dispositivo é enumerado.
-  function cli(argumentos, ambienteExtra = {}) {
+  function cli(argumentos, ambienteExtra = {}, grupo = "entrada-computador") {
     const ambiente = { ...process.env, SOUNDCRAFT_BANCO: arquivo, SOUNDCRAFT_REGISTRO: "",
       SOUNDCRAFT_PYTHON_CAPTURA: "", SOUNDCRAFT_PYTHON: "", ...ambienteExtra };
     return new Promise((resolver) => {
-      execFile(process.execPath, [soundcraft, "audio", "entrada-computador", ...argumentos, "--json"],
+      execFile(process.execPath, [soundcraft, "audio", grupo, ...argumentos, "--json"],
         { encoding: "utf8", env: ambiente, signal: t.signal }, (erro, stdout, stderr) => {
           resolver({ codigo: erro ? erro.code : 0, resultado: stdout ? JSON.parse(stdout) : null, stderr });
         });
@@ -42,7 +42,7 @@ function preparar(t) {
   }
   const definir = (pessoa, revisao, via, extras = []) => cli(["definir", "--pessoa", pessoa,
     "--dispositivo", "Interface Fictícia", "--api", "WASAPI", "--via", String(via), ...extras, "--revisao", String(revisao)]);
-  return { banco, cli, definir, ler: () => readFileSync(arquivo, "utf8") };
+  return { banco, cli, definir, usb: (...args) => cli(args, {}, "entrada-usb-mesa"), ler: () => readFileSync(arquivo, "utf8") };
 }
 
 /** CLI em processo, com a descoberta injetada. */
@@ -55,6 +55,53 @@ async function comDescoberta(banco, entradasComputador, ...argumentos) {
   return { codigo, resultado: JSON.parse(stdout) };
 }
 const descoberta = (resposta) => ({ listar: async () => resposta });
+
+test("USB-MESA-CADASTRO: CLI preserva o documento antigo, valida a mesa e compartilha a revisão", opcoes, async (t) => {
+  const c = preparar(t);
+  const antes = c.ler();
+  assert.deepEqual((await c.usb("consultar")).resultado, { estado: "lido", revisao: 0, entradaUsbMesa: null, origens: [] });
+  assert.equal(c.ler(), antes);
+  const definir = (mesa, revisao) => c.usb("definir", "--mesa", mesa, "--dispositivo", "Interface Fictícia",
+    "--api", "Windows WASAPI", "--revisao", String(revisao));
+  c.banco.equipamentos.cadastrarEquipamento({ id: "mic", tipo: "microfone", nome: "Mic", portas: [{ codigo: "p", nome: "p", funcaoAudio: "saida" }] });
+  c.banco.equipamentos.cadastrarEquipamento({ id: "outra", tipo: "mesa", nome: "Outra", portas: [{ codigo: "p", nome: "p", funcaoAudio: "saida" }] });
+  c.banco.equipamentos.inativarEquipamento("outra");
+  const inicial = c.ler();
+  for (const mesa of ["ausente", "mic", "outra"]) {
+    const { codigo, resultado } = await definir(mesa, 0);
+    assert.deepEqual([codigo, resultado.motivo], [1, "mesa_nao_encontrada_ou_inativa"]);
+    assert.equal(c.ler(), inicial);
+  }
+  const mesa = "mesa-topologia";
+  assert.equal((await definir(mesa, 0)).resultado.estado, "vinculo_salvo");
+  const salvo = c.ler();
+  const { resultado } = await c.usb("consultar");
+  assert.deepEqual(resultado.entradaUsbMesa, { mesa, dispositivo: "Interface Fictícia", api: "Windows WASAPI" });
+  assert.equal(resultado.situacao, "nao_verificado");
+  assert.deepEqual(resultado.origens, [{ microfone: "mic", situacao: "entrada_fisica_nao_definida" }]);
+  assert.equal((await definir(mesa, 1)).resultado.estado, "inalterado");
+  assert.equal((await definir(mesa, 0)).resultado.motivo, "conflito_revisao");
+  assert.equal((await c.definir("ana", 0, 1)).resultado.motivo, "conflito_revisao");
+  assert.equal((await c.usb("remover", "--mesa", mesa, "--revisao", "0")).resultado.motivo, "conflito_revisao");
+  assert.equal(c.ler(), salvo);
+  assert.deepEqual((await c.usb("remover", "--mesa", mesa, "--revisao", "1")).resultado,
+    { estado: "vinculo_removido", revisao: 2 });
+  assert.equal((await c.usb("consultar")).resultado.entradaUsbMesa, null);
+});
+
+test("ORIGEM-FIXA: USB substitui o vínculo sem apagá-lo e recusa outra via do mesmo dispositivo", opcoes, async (t) => {
+  const c = preparar(t);
+  await c.definir("ana", 0, 1);
+  const mesa = "mesa-topologia";
+  await c.usb("definir", "--mesa", mesa, "--dispositivo", "interface fictícia", "--api", "Windows WASAPI", "--revisao", "1");
+  const salvo = c.ler();
+  const consultar = () => comDescoberta(c.banco, descoberta({ estado: "ok", entradas: [ENTRADA] }), "consultar");
+  assert.equal((await consultar()).resultado.vinculos[0].situacao, "substituido_pelo_microfone");
+  assert.equal((await c.definir("bia", 2, 2)).resultado.motivo, "dispositivo_da_mesa");
+  assert.equal(c.ler(), salvo);
+  await c.usb("remover", "--mesa", mesa, "--revisao", "2");
+  assert.equal((await consultar()).resultado.vinculos[0].situacao, "disponivel");
+});
 
 test("CLI define, consulta em novo processo sem Python e remove o vínculo da entrada do computador", opcoes, async (t) => {
   const c = preparar(t);
@@ -193,14 +240,15 @@ test("sem a biblioteca, a orientação traz o comando de instalação do Python 
 test("somente o terminal local executa as operações, fora da voz e do harness", opcoes, async (t) => {
   const c = preparar(t);
   const antes = c.ler();
-  const operacoes = criarOperacoesComuns().filter(({ id }) => id.startsWith("entrada_computador_"));
-  assert.deepEqual(operacoes.map(({ exposicao }) => Object.keys(exposicao)), Array(4).fill(["cli", "tui"]));
+  const operacoes = criarOperacoesComuns().filter(({ id }) => id.startsWith("entrada_computador_") || id.startsWith("entrada_usb_mesa_"));
+  assert.deepEqual(operacoes.map(({ exposicao }) => Object.keys(exposicao)), Array(7).fill(["cli", "tui"]));
   const fachada = criarFachadaOperacoes(operacoes);
   const contexto = { cadastros: c.banco, publicar: () => assert.fail("sem autorização não há resultado") };
   for (const terminal of [undefined, { ...TERMINAL }]) {
     for (const { id } of operacoes) {
       const resposta = await fachada.despachar("cli", { operacao: id, ator: { modo: "local" },
-        parametros: id.endsWith("definir") ? { pessoa: "ana", dispositivo: "d", api: "MME", via: 1, revisao: 0 }
+        parametros: id === "entrada_usb_mesa_definir" ? { mesa: "m", dispositivo: "d", api: "MME", revisao: 0 }
+          : id === "entrada_usb_mesa_remover" ? { mesa: "m", revisao: 0 } : id.endsWith("definir") ? { pessoa: "ana", dispositivo: "d", api: "MME", via: 1, revisao: 0 }
           : id.endsWith("remover") ? { pessoa: "ana", revisao: 0 } : {} }, { ...contexto, terminal });
       assert.deepEqual(resposta, { estado: "negado" });
     }

@@ -10,12 +10,17 @@ const PROCURANDO = "procurando dispositivos…";
 const VIAS_MAXIMAS = 64;
 const SITUACOES = {
   disponivel: "disponível",
+  substituido_pelo_microfone: "substituído pelo microfone",
+  entrada_fisica_nao_definida: "entrada física não definida",
+  sem_pessoa: "sem pessoa",
+  pessoa_ambigua: "pessoa ambígua",
   ausente: "dispositivo ausente",
   ambiguo: "nome repetido",
   via_indisponivel: "via indisponível",
   nao_verificado: "não verificado",
 };
 const RECUSAS = {
+  dispositivo_da_mesa: "neste dispositivo a voz segue o microfone do evento.",
   pessoa_nao_encontrada_ou_inativa: "a pessoa não existe ou está inativa.",
   alteracao_invalida: "dispositivo, via ou canal da mesa inválido.",
   repositorio_ocupado: "o cadastro está ocupado por outra gravação. Tente de novo.",
@@ -56,7 +61,9 @@ function Lista(props) {
     ...props, titulo: "ÁUDIO E VOZ", consulta: "pessoa_listar", parametros: { inativas: true }, colecao: "pessoas",
     vazio: "Nenhuma pessoa cadastrada.", aoRecarregar: recarregar,
     rodape: [{ chave: "pedidos", rotulo: "Pedidos de voz já feitos", tela: "pedidos" },
-      { chave: "palavra", rotulo: "Palavra de aviso", tela: "palavra-aviso" }],
+      { chave: "palavra", rotulo: "Palavra de aviso", tela: "palavra-aviso" },
+      { chave: "usb", tela: "voz-usb", rotulo: resposta?.entradaUsbMesa
+        ? "USB da mesa · " + resposta.entradaUsbMesa.dispositivo : "USB da mesa" }],
     atalhos: { p: () => props.abrir("pedidos") }, legenda: "p: pedidos de voz · ",
     item: (pessoa) => (pessoa.ativa === false && !porPessoa.has(pessoa.id) ? null : {
       chave: `p:${pessoa.id}`, tela: "voz-pessoa", params: { pessoa },
@@ -152,6 +159,37 @@ function Definir(props) {
   });
 }
 
+const UsbMesa = (props) => h(DetalheAcoes, {
+  ...props, titulo: "USB DA MESA", consulta: "entrada_usb_mesa_consultar", carregando: PROCURANDO,
+  montar: ({ revisao, entradaUsbMesa, situacao, origens }) => ({
+    dados: [
+      ["USB da mesa", entradaUsbMesa
+        ? `${entradaUsbMesa.mesa} · ${entradaUsbMesa.dispositivo} (${entradaUsbMesa.api}) · ${situacaoDe({ situacao })}`
+        : "sem vínculo"],
+      ...origens.map((item) => [item.microfone, [
+        item.via ? `via ${item.via}` : "sem via", item.pessoa ?? "—", situacaoDe(item),
+        item.situacaoDispositivo && item.situacaoDispositivo !== "disponivel"
+          ? situacaoDe({ situacao: item.situacaoDispositivo }) : undefined,
+      ].filter(Boolean).join(" · ")]),
+    ],
+    itens: [
+      { chave: "definir", rotulo: "Definir USB da mesa", operacao: "entrada_usb_mesa_definir",
+        tela: "voz-usb-definir", params: { revisao, entradaUsbMesa } },
+      ...(entradaUsbMesa ? [{ chave: "remover", rotulo: "Remover USB da mesa", operacao: "entrada_usb_mesa_remover",
+        parametros: { mesa: entradaUsbMesa.mesa, revisao }, aviso: "USB da mesa removido." }] : []),
+    ],
+  }),
+});
+
+function DefinirUsbMesa({ ativo, voltar, params: { revisao, entradaUsbMesa } }) {
+  return h(FormularioOperacao, {
+    titulo: "DEFINIR USB DA MESA", id: "entrada_usb_mesa_definir", ativo,
+    fixos: { revisao }, iniciais: entradaUsbMesa ?? {},
+    rotulos: { mesa: "Mesa", dispositivo: "Dispositivo", api: "API de áudio" },
+    concluir: () => voltar({ aviso: "USB da mesa salvo." }), cancelar: () => voltar(),
+  });
+}
+
 const PalavraAviso = (props) => h(DetalheAcoes, {
   ...props, titulo: "PALAVRA DE AVISO", consulta: "instalacao_palavra_aviso_consultar",
   montar: ({ aviso: { palavra, revisao, origem } }) => ({
@@ -175,6 +213,7 @@ function AlteracaoPalavra({ ativo, voltar, params: { palavra, revisao } }) {
 
 /** TUI-07: vínculo de cada pessoa com a entrada de áudio do computador. */
 export const TELAS_AUDIO_VOZ = Object.freeze({
+  "voz-usb": UsbMesa, "voz-usb-definir": DefinirUsbMesa,
   voz: Lista, "voz-pessoa": Pessoa, "voz-definir": Definir, ...TELAS_PEDIDOS_VOZ,
   "palavra-aviso": PalavraAviso, "palavra-aviso-alteracao": AlteracaoPalavra,
 });

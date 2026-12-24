@@ -1,3 +1,4 @@
+import { entradaUsbMesaValida } from "../voz/entrada-usb-mesa.js";
 import { validarRegra } from "../acesso/regras-acl.js";
 import { criarPapel } from "../pessoas/papel.js";
 import { criarPessoa } from "../pessoas/pessoa.js";
@@ -12,7 +13,7 @@ import { vinculosComputadorValidos } from "../voz/vinculo-entrada-computador.js"
 import { palavraValida } from "../voz/palavra-de-aviso.js";
 import { limiteValido } from "./limite-evento.js";
 import { normalizarRotasPatch } from "../mesa/patch-mesa.js";
-import { validarParametrosConexaoMesa } from "./conexao-mesa.js";
+import { ehEquipamentoMesa, validarParametrosConexaoMesa } from "./conexao-mesa.js";
 
 const FORMATO = "soundcraft.cadastros_locais.v1";
 const natural = (numero) => Number.isSafeInteger(numero) && numero >= 0;
@@ -120,7 +121,9 @@ function calendarioValido(banco, eventos) {
 }
 
 /** Campos opcionais: documento anterior segue válido. */
-function entradasComputadorValidas({ vinculosEntradaComputador = [], revisaoEntradasComputador = 0 }, pessoas) {
+function entradasComputadorValidas({ vinculosEntradaComputador = [], revisaoEntradasComputador = 0, entradaUsbMesa }, pessoas, equipamentos) {
+  if (entradaUsbMesa !== undefined && (!entradaUsbMesaValida(entradaUsbMesa)
+    || !ehEquipamentoMesa(equipamentos.get(entradaUsbMesa.mesa)))) return false;
   return natural(revisaoEntradasComputador) && vinculosComputadorValidos(vinculosEntradaComputador)
     && vinculosEntradaComputador.every(({ pessoa }) => pessoas.has(pessoa));
 }
@@ -142,7 +145,7 @@ export function cadastrosLocaisInvalidos(banco, equipamentos) {
     eventos.delete(ID_EVENTO_PADRAO);
     conferirNomes(banco.eventos);
     if (banco.ultimoEvento !== null && !eventos.has(banco.ultimoEvento)) return true;
-    if (!calendarioValido(banco, eventos) || !entradasComputadorValidas(banco, pessoas)) return true;
+    if (!calendarioValido(banco, eventos) || !entradasComputadorValidas(banco, pessoas, equipamentos)) return true;
     if (!palavraDeAvisoValida(banco)) return true;
     referencias(banco.pessoasInativas, pessoas);
     referencias(banco.equipamentosInativos, equipamentos);

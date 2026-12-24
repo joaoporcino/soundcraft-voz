@@ -4,16 +4,17 @@
  * Contrato: docs/especificacoes/dominio/voz/vinculo-entrada-computador.md#operações.
  */
 import { ehTerminalLocal } from "../casos-de-uso/acesso/index.js";
-import { consultarEntradasComputador, listarEntradasComputador } from "../casos-de-uso/voz/index.js";
+import { eventoEmUso } from "../casos-de-uso/eventos/index.js";
+import { consultarEntradaUsbMesa, consultarEntradasComputador, listarEntradasComputador } from "../casos-de-uso/voz/index.js";
 
 const parametro = (nome, tipo, descricao, extras = {}) => ({ nome, tipo, descricao, obrigatorio: true, ...extras });
 
-function operacao(acao, descricao, parametros, sucesso, executar) {
+function operacao(acao, descricao, parametros, sucesso, executar, grupo = "entrada-computador") {
   return {
-    id: `entrada_computador_${acao}`,
+    id: `${grupo.replaceAll("-", "_")}_${acao}`,
     descricao,
     parametros,
-    exposicao: { cli: { caminho: ["audio", "entrada-computador", acao] }, tui: { validarParametros: true } },
+    exposicao: { cli: { caminho: ["audio", grupo, acao] }, tui: { validarParametros: true } },
     autorizar: (_solicitacao, contexto) => ehTerminalLocal(contexto?.terminal),
     async executar(valores, contexto) {
       let resultado;
@@ -41,7 +42,19 @@ function sobreVinculos(sucesso, executar) {
 export function criarCatalogoEntradasComputador() {
   const pessoa = parametro("pessoa", "texto", "Identificador da pessoa cadastrada.");
   const revisao = parametro("revisao", "inteiro", "Revisão devolvida pela consulta, zero antes do primeiro vínculo.", { minimo: 0 });
+  const mesa = parametro("mesa", "texto", "Identificador da mesa cadastrada.");
+  const dispositivo = parametro("dispositivo", "texto", "Nome do dispositivo como aparece na listagem.");
+  const api = parametro("api", "texto", "API de áudio do dispositivo, como ASIO, WASAPI ou MME.");
+  const usb = "entrada-usb-mesa";
   return [
+    operacao("consultar", "Consulta o USB da mesa e as origens de voz do evento atual.", [], ["lido"],
+      (_valores, { cadastros: banco, entradasComputador: descoberta }) => banco?.entradasComputador
+        ? consultarEntradaUsbMesa({ banco, eventoAtual: () => eventoEmUso(banco), descoberta })
+        : { estado: "cadastros_indisponiveis" }, usb),
+    operacao("definir", "Define o dispositivo USB da mesa.", [mesa, dispositivo, api, revisao],
+      ["vinculo_salvo", "inalterado"], sobreVinculos("vinculo_salvo", (v, pedido) => v.definirUsbMesa(pedido)), usb),
+    operacao("remover", "Remove o dispositivo USB da mesa.", [mesa, revisao], ["vinculo_removido"],
+      sobreVinculos("vinculo_removido", (v, pedido) => v.removerUsbMesa(pedido)), usb),
     operacao("listar", "Lista os dispositivos de entrada de áudio do computador, sem abrir nenhum.", [], ["lido"],
       (_valores, { entradasComputador }) => listarEntradasComputador({ descoberta: entradasComputador })),
     operacao("consultar", "Consulta de qual entrada do computador vem a voz de cada pessoa.", [], ["lido"],
@@ -50,8 +63,7 @@ export function criarCatalogoEntradasComputador() {
         : { estado: "cadastros_indisponiveis" }),
     operacao("definir", "Define o dispositivo, a API e a via do computador de uma pessoa; substitui o vínculo anterior.",
       [pessoa,
-        parametro("dispositivo", "texto", "Nome do dispositivo como aparece na listagem."),
-        parametro("api", "texto", "API de áudio do dispositivo, como ASIO, WASAPI ou MME."),
+        dispositivo, api,
         parametro("via", "inteiro", "Via do dispositivo.", { minimo: 1, maximo: 64 }),
         parametro("canal-mesa", "inteiro", "Canal da mesa que a via representa; omita se não passa pela mesa.",
           { obrigatorio: false, minimo: 1, maximo: 24 }),

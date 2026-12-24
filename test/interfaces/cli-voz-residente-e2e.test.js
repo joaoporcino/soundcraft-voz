@@ -82,7 +82,7 @@ async function preparar(t, {
   descartarTrocasPreparo(banco);
 
   async function rodar({
-    aoTranscrever, audios, extras = [], autorizarJev = "true", frases = FRASES, ambiente = {}, roteiro = [operacao("ajustar_nivel"), ajuste(), operacao("fim")],
+    aoTranscrever, aoInterpretar, audios, extras = [], autorizarJev = "true", frases = FRASES, ambiente = {}, roteiro = [operacao("ajustar_nivel"), ajuste(), operacao("fim")],
   } = {}) {
     const corpos = [];
     const transcritos = [];
@@ -102,6 +102,7 @@ async function preparar(t, {
       },
       async fetchJev(_url, { body }) {
         corpos.push(JSON.parse(body));
+        await aoInterpretar?.(corpos.length);
         // Pedidos sobrepostos chamam o provedor em qualquer ordem: aí o roteiro é separado pela frase.
         const rodada = Array.isArray(roteiro) ? roteiro[corpos.length - 1] : roteiro[corpos.at(-1).state.pedido]?.shift();
         if (rodada === undefined) throw new Error("chamada além do roteiro");
@@ -245,6 +246,36 @@ async function comVinculos(t, { semRetorno = false, ...opcoes } = {}) {
   usar("azul", "caio");
   return { ...c, usar, equipamento };
 }
+
+test("ORIGEM-SEGUE-MICROFONE: a troca durante a interpretação cancela o efeito e o próximo trecho usa o novo AUX", async (t) => {
+  const c = await comVinculos(t);
+  const { banco, simulador } = c;
+  const arquivo = c.arquivo("cadastro.json");
+  const documento = JSON.parse(await readFile(arquivo, "utf8"));
+  documento.mesa.modelo = "Ui24R";
+  await writeFile(arquivo, JSON.stringify(documento));
+  banco.equipamentos.cadastrarEquipamento({
+    id: "mic", nome: "Microfone", tipo: "microfone_sem_fio", portas: [{ codigo: "p", nome: "p", funcaoAudio: "saida" }],
+  });
+  banco.vinculosEntrada.definir({ mesa: MESA, equipamento: "mic", porta: "p", entrada: 19,
+    revisao: banco.vinculosEntrada.consultar(MESA).revisao });
+  c.usar("mic", "bia");
+  banco.entradasComputador.definirUsbMesa({ mesa: MESA, dispositivo: "Microfone do notebook", api: "ASIO", revisao: 2 });
+  await writeFile(c.arquivo("bia.wav"), wav(Buffer.concat([fala(1000), Buffer.alloc(160000), fala(1000)])));
+  const { linhas, cargas, saida } = await c.rodar({
+    audios: "bia=" + c.arquivo("bia.wav"), roteiro: [...AUMENTAR, ...AUMENTAR],
+    aoInterpretar(n) {
+      if (n !== 3) return;
+      banco.eventos.removerUsoEquipamento("ev", "uso-mic");
+      c.usar("mic", "caio");
+    },
+  });
+  assert.equal(cargas, 1);
+  assert.deepEqual(linhas[0].vias, [{ pessoa: "bia", microfone: "mic", via: 29, estado: "escutando" }]);
+  assert.deepEqual(linhas.slice(1, -1).map(({ pessoa, estado, motivo }) => [pessoa, estado, motivo]),
+    [["bia", "recusado", "origem_alterada"], ["caio", "aplicado_simulado", undefined]], saida.stdout);
+  assert.deepEqual(simulador.comandos, [`3:::SETD^${NIVEL_CAIO}^0.55`]);
+});
 
 test("VOZ-CADASTRO: duas vias do notebook ajustam cada uma o próprio AUX sem piloto nem canal de origem", async (t) => {
   const c = await comVinculos(t);

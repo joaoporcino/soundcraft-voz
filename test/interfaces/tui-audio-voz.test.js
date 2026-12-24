@@ -238,6 +238,33 @@ test('com a fronteira real, a tela define e remove sobre o JSON sem enumerar dis
     { revisao: 1, vinculos: [{ pessoa: 'ana', dispositivo: 'Interface Fictícia', api: 'ASIO', via: 1, pessoaAtiva: true }] });
 });
 
+test('USB-MESA-CADASTRO: a TUI define, consulta as origens e remove o USB pela fronteira real', async (t) => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'soundcraft-tui-usb-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const banco = criarBancoJsonTeste(path.join(dir, 'banco.json'));
+  banco.equipamentos.cadastrarEquipamento({
+    id: 'mic', nome: 'Mic', tipo: 'microfone', portas: [{ codigo: 'p', nome: 'p', funcaoAudio: 'saida' }],
+  });
+  const fronteira = criarFronteiraTui({
+    fachada: criarFachadaOperacoes(criarOperacoesComuns()), ator: contextoOperadorPiloto,
+    contexto: { cadastros: banco, terminal: TERMINAL, ator: contextoOperadorPiloto,
+      entradasComputador: { listar: async () => ({ estado: 'ok', entradas: ENTRADAS }) } },
+  });
+  const c = await abrir(t, fronteira);
+  await c.ir(/> Pedidos de voz/);
+  await c.ir(/> USB da mesa/, SETA_BAIXO, SETA_BAIXO);
+  await c.ir(/sem vínculo[\s\S]*> Definir USB da mesa/, ENTER);
+  await c.ir(/DEFINIR USB DA MESA/, ENTER);
+  await c.ir(/> Mesa base/, ENTER);
+  await c.ir(/> Dispositivo/, ENTER);
+  await c.ir(/USB da mesa salvo/, 'Interface Fictícia', ENTER, 'ASIO', ENTER, ENTER);
+  await c.ir(/mesa-topologia · Interface Fictícia \(ASIO\) · disponível[\s\S]*mic\s+sem via · — · entrada física não definida/);
+  assert.equal(banco.entradasComputador.consultar().revisao, 1);
+  await c.ir(/> Remover USB da mesa/, SETA_BAIXO);
+  await c.ir(/USB da mesa removido/, ENTER);
+  assert.deepEqual(banco.entradasComputador.consultar(), { revisao: 2, vinculos: [] });
+});
+
 test('a palavra de aviso mostra o padrão e é alterada com a revisão consultada', async (t) => {
   const c = await abrir(t, porta({
     instalacao_palavra_aviso_consultar: { estado: 'lido', aviso: { palavra: 'mesa de som', revisao: 0, origem: 'padrao' } },

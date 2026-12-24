@@ -23,7 +23,7 @@ const VINCULOS = [
 ];
 
 /** Capturador real sobre um backend em que o teste entrega os blocos à mão. */
-function preparar({ ajustes, portas, vinculos = VINCULOS } = {}) {
+function preparar({ ajustes, portas, vinculos = VINCULOS, entradas = ENTRADAS } = {}) {
   const estado = {
     vinculos: structuredClone(vinculos), palavra: "mesa de som", evento: "culto", relogio: 0,
     transcricoes: [], interpretados: [], executados: [], historico: [], eventos: [], marcas: 0,
@@ -31,7 +31,7 @@ function preparar({ ajustes, portas, vinculos = VINCULOS } = {}) {
   };
   const fluxos = new Map();
   const backend = {
-    async listar() { return ENTRADAS; },
+    async listar() { return entradas; },
     async abrir({ entrada, canais, formato }, { aoQuadros, aoFalha }) {
       estado.abertos.push([entrada, canais]);
       fluxos.set(entrada, { canais, aoQuadros, aoFalha, sequencia: 0 });
@@ -104,6 +104,89 @@ async function escutando(t, opcoes) {
 
 /** Começo de uma fala sem o silêncio que a encerra, e o restante. */
 const partida = (amplitude) => [pcm(400, amplitude), pcm(800)];
+
+test("ORIGEM-SEM-PESSOA: vias ociosas e ambíguas são descartadas antes da transcrição", async (t) => {
+  const origens = [
+    { microfone: "verde", via: 11, situacao: "sem_pessoa" },
+    { microfone: "azul", via: 12, situacao: "sem_pessoa" },
+    { microfone: "rosa", via: 13, situacao: "pessoa_ambigua" },
+    { microfone: "preto", situacao: "entrada_fisica_nao_definida" },
+  ];
+  const entradaUsbMesa = { mesa: "ui", dispositivo: "Interface", api: "ASIO" };
+  const c = await escutando(t, {
+    entradas: [{ ...ENTRADAS[0], canais: 30 }],
+    portas: { vinculos: { consultar: () => ({ vinculos: [], entradaUsbMesa, origens }) } },
+  });
+  assert.deepEqual(c.estado.abertos, [["d1", [11, 12, 13]]]);
+  c.falar("d1", { 11: fala(1000), 12: fala(1000), 13: fala(1000) });
+  await c.residente.ocioso();
+  assert.equal(c.residente.contadores().sem_pessoa, 3);
+  assert.deepEqual([c.estado.transcricoes, c.estado.interpretados, c.estado.historico, c.estado.eventos], [[], [], [], []]);
+});
+
+test("ORIGEM-FIXA: microfone do evento, notebook e headset coexistem e a troca de evento vale no trecho seguinte", async (t) => {
+  const entradaUsbMesa = { mesa: "ui", dispositivo: "Mesa", api: "ASIO" };
+  const origens = [{ microfone: "verde", via: 29, pessoa: "bia" }, { microfone: "azul", via: 30 }];
+  const vinculos = [...structuredClone(VINCULOS), { ...entradaUsbMesa, pessoa: "outro", via: 1, pessoaAtiva: true,
+    situacao: "substituido_pelo_microfone" }];
+  const c = await escutando(t, {
+    entradas: [...ENTRADAS, { identificador: "usb", nome: "Mesa", api: "ASIO", canais: 30 }],
+    portas: { vinculos: { consultar: () => ({ vinculos, entradaUsbMesa, origens }) } },
+  });
+  assert.deepEqual(c.estado.abertos, [["d1", [1, 2]], ["d2", [1]], ["usb", [29, 30]]]);
+  c.falar("d1", { 1: fala(1000) });
+  c.falar("d2", { 1: fala(1000) });
+  c.falar("usb", { 29: fala(1000) });
+  await c.residente.ocioso();
+  assert.deepEqual(c.estado.executados.map(([pessoa]) => pessoa), ["bia", "duda", "bia"]);
+  const [inicio, fim] = partida(1000);
+  c.falar("usb", { 29: inicio });
+  c.estado.evento = "ensaio";
+  origens[0].pessoa = "caio";
+  c.falar("usb", { 29: fim });
+  c.falar("usb", { 29: fala(1000) });
+  await c.residente.ocioso();
+  assert.equal(c.residente.contadores().invalidado, 1);
+  assert.deepEqual(c.estado.executados.map(([pessoa]) => pessoa), ["bia", "duda", "bia", "caio"]);
+  assert.equal(c.estado.transcricoes.length, 4);
+  vinculos[0].situacao = "substituido_pelo_microfone";
+  c.falar("d1", { 1: fala(1000) });
+  await c.residente.ocioso();
+  assert.equal(c.estado.transcricoes.length, 4);
+  assert.equal(c.residente.contadores().invalidado, 2);
+});
+
+test("ORIGEM-SEGUE-MICROFONE: a via aberta não muda de microfone nem reaproveita um pedido antigo", async (t) => {
+  const entradaUsbMesa = { mesa: "ui", dispositivo: "Interface", api: "ASIO" };
+  const origem = { microfone: "verde", via: 29, pessoa: "bia" };
+  const executados = [];
+  const c = await escutando(t, {
+    entradas: [{ ...ENTRADAS[0], canais: 30 }],
+    portas: {
+      vinculos: { consultar: () => ({ vinculos: [], entradaUsbMesa, origens: [origem] }) },
+      async interpretar({ pessoa }) {
+        origem.pessoa = "caio";
+        return { estado: "comando", comando: { pessoa } };
+      },
+      async executar({ pessoa }) {
+        executados.push(pessoa);
+        return { estado: "aplicado_simulado" };
+      },
+    },
+  });
+  c.falar("d1", { 29: fala(1000) });
+  await c.residente.ocioso();
+  assert.deepEqual(executados, []);
+  assert.equal(c.estado.eventos[0].motivo, "origem_alterada");
+  c.falar("d1", { 29: fala(1000) });
+  await c.residente.ocioso();
+  assert.deepEqual(executados, ["caio"]);
+  origem.via = 30;
+  c.falar("d1", { 29: fala(1000) });
+  await c.residente.ocioso();
+  assert.equal(c.estado.transcricoes.length, 2);
+  assert.deepEqual(c.estado.abertos, [["d1", [29]]]);
+});
 
 test("PALAVRA-RESIDENTE: escuta as entradas de pessoas ativas e não mistura vias simultâneas", async (t) => {
   const c = preparar();

@@ -4,7 +4,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { eventoEmUso } from "../aplicacao/casos-de-uso/eventos/index.js";
-import { escutarPalavraDeAviso, rotearPedidoPorTipo } from "../aplicacao/casos-de-uso/voz/index.js";
+import { escutarPalavraDeAviso, lerOrigens, rotearPedidoPorTipo } from "../aplicacao/casos-de-uso/voz/index.js";
 import { ENDPOINT, MODELO } from "./escolha-comando-jev.js";
 import { criarDetectorDeFala } from "../dominio/voz/detector-de-fala.js";
 import { mesmoDispositivo } from "../dominio/voz/vinculo-entrada-computador.js";
@@ -76,8 +76,8 @@ function portasDoLaco({ config, laco, prazoMs, autorizarJev, fetchImpl, obterCre
       const declarada = config.pessoas.find(({ id }) => id === pessoa);
       return declarada ? { via: declarada.canal_usb, canalMesa: declarada.canal_microfone } : null;
     },
-    interpretar({ pessoa, vinculo, texto, sinal, pedidoId }) {
-      const pedido = { pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId };
+    interpretar({ pessoa, vinculo, texto, sinal, pedidoId, conferirOrigem }) {
+      const pedido = { pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId, conferirOrigem };
       const transporte = { fetchImpl, obterCredencial };
       if (!config) return laco.interpretar({ ...pedido, vinculo }, transporte);
       const pessoas = config.pessoas.map((item) => (item.id !== pessoa ? item : {
@@ -156,8 +156,12 @@ export async function simularResidenteVoz({
   const credencial = ambiente.TYPESAFE_API_KEY;
   if (!credencial?.trim()) return recusado("credencial_jev_ausente");
 
-  const vinculos = banco.entradasComputador;
-  const salvos = vinculos.consultar().vinculos.filter(({ pessoaAtiva }) => pessoaAtiva === true);
+  const vinculos = { consultar: () => lerOrigens(banco, () => eventoEmUso(banco)) };
+  const { vinculos: fixos, origens, entradaUsbMesa } = vinculos.consultar();
+  const salvos = fixos.filter(({ pessoaAtiva, situacao }) => pessoaAtiva && situacao !== "substituido_pelo_microfone");
+  for (const { pessoa, via } of origens) {
+    if (via !== undefined) salvos.push({ ...entradaUsbMesa, pessoa, via });
+  }
   const semVinculo = [...porPessoa.keys()].find((pessoa) => !salvos.some((salvo) => salvo.pessoa === pessoa));
   if (semVinculo) return recusado("entrada_computador_nao_definida", { pessoa: semVinculo });
   let dispositivos;
@@ -190,8 +194,6 @@ export async function simularResidenteVoz({
       ...portasDoLaco({
         config: mesa.config, laco, prazoMs, autorizarJev, fetchImpl, obterCredencial: () => credencial,
       }),
-      palavra: () => banco.palavraDeAviso.consultar().palavra,
-      eventoAtual: () => eventoEmUso(banco),
       transcrever: transcricao.transcrever,
       abrirHistorico: registro && (() => registro.iniciarGravacaoCadastro()),
       marcarPedido: () => banco.calendario?.iniciarPedido(),

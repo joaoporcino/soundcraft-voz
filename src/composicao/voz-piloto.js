@@ -60,6 +60,7 @@ export function criarLacoVozPiloto({
     const { fetchImpl, obterCredencial } = transporte;
     const { operacoesMesa, acl } = comporAcessoPessoa({
       banco, mesa, operador, historico, processamentos: processamentos !== undefined, controles,
+      conferirOrigem: pedido.conferirOrigem,
     });
     const porta = criarPortaInterpretacaoAcl({
       provedores: { jev: criarAdapterJevInterpretacao({

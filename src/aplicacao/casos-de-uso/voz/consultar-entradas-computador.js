@@ -13,7 +13,8 @@ export async function consultarEntradasComputador({ vinculos, descoberta }) {
   return {
     estado: "lido",
     revisao: salvos.revisao,
-    vinculos: salvos.vinculos.map((item) => ({ ...item, situacao: situacaoEntradaComputador(item, entradas) })),
+    ...(salvos.entradaUsbMesa && { entradaUsbMesa: salvos.entradaUsbMesa }),
+    vinculos: salvos.vinculos.map((item) => ({ ...item, situacao: item.situacao ?? situacaoEntradaComputador(item, entradas) })),
     ...(entradas ? {} : { descoberta: { motivo: listagem.motivo, orientacao: listagem.orientacao } }),
   };
 }

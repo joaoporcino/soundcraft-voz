@@ -26,8 +26,8 @@ export function atorDaEntradaDoPiloto(config, pessoa, vinculo) {
   return config.pessoas.find(({ id, canal_usb }) => id === pessoa && canal_usb !== undefined)?.id;
 }
 
-export function criarPermissaoCadastroVoz({ banco, pessoa }) {
-  const { operacoesMesa, acl, podeAtribuirAdministrador } = comporAcessoPessoa({ banco, operador: pessoa });
+export function criarPermissaoCadastroVoz({ banco, pessoa, conferirOrigem }) {
+  const { operacoesMesa, acl, podeAtribuirAdministrador } = comporAcessoPessoa({ banco, operador: pessoa, conferirOrigem });
   const { fabricaAcesso } = operacoesMesa;
   const consultar = (acesso, registro) => acesso.permite({
     ator: pessoa, operacao: "gestao_" + registro.id, alvo: { cadastro: registro.exposicao.cli.caminho[0] },
@@ -196,10 +196,10 @@ export function criarLacoCadastroVoz({
 
   return Object.freeze({
     /** Se este pedido pode virar cadastro: sem negação e com alguma operação concedida agora. Não consulta provedor. */
-    async podeAtender({ config, pessoa, texto, vinculo }) {
+    async podeAtender({ config, pessoa, texto, vinculo, conferirOrigem }) {
       const ator = resolverAtor(config, pessoa, vinculo);
       if (!ator || temNegacao(texto)) return false;
-      const permitir = criarPermissaoCadastroVoz({ banco, pessoa: ator });
+      const permitir = criarPermissaoCadastroVoz({ banco, pessoa: ator, conferirOrigem });
       try {
         return registros.some(permitir.projetar().permitido);
       } catch {
@@ -207,7 +207,7 @@ export function criarLacoCadastroVoz({
       }
     },
     async interpretar(
-      { config, pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId, vinculo: entrada },
+      { config, pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId, vinculo: entrada, conferirOrigem },
       { fetchImpl, obterCredencial },
     ) {
       const iniciadoEm = new Date().toISOString();
@@ -218,7 +218,7 @@ export function criarLacoCadastroVoz({
       // Conferido antes de consultar cadastros e de enviar nomes; o caso de uso confere de novo ao executar.
       try { await abrirRegistro(); } catch { return recusado("registro_indisponivel"); }
 
-      const permitir = criarPermissaoCadastroVoz({ banco, pessoa: ator });
+      const permitir = criarPermissaoCadastroVoz({ banco, pessoa: ator, conferirOrigem });
       let projecao;
       try {
         projecao = permitir.projetar();

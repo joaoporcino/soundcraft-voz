@@ -17,14 +17,18 @@ function revisoesDoCadastro(banco, evento, retrato) {
 }
 
 /** A identidade vem da composição. O SQLite experimental não tem vínculos de instalação. */
-export function criarComposicaoOperacoesMesa({ banco, mesa, operador, terminal, historico = new Map() }) {
+export function criarComposicaoOperacoesMesa({ banco, mesa, operador, terminal, conferirOrigem, historico = new Map() }) {
   if (terminal !== undefined) {
     const acesso = acessoDoTerminal(terminal);
     return Object.freeze({ terminal, mesa, fabricaAcesso: () => acesso, historico });
   }
   if (typeof operador !== 'string' || operador.trim() === '') throw new TypeError('operador deve ser informado');
   const fabricaAcesso = criarAcessoPeloEventoAtual({
-    ler: banco.relacoesCadastro?.ler,
+    ler: conferirOrigem ? (consultar) => banco.relacoesCadastro.ler((retrato) => {
+      // A origem e a ACL precisam ler o mesmo documento, inclusive entre ações do lote.
+      if (!conferirOrigem()) throw new Error('origem_alterada');
+      return consultar(retrato);
+    }) : banco.relacoesCadastro?.ler,
     eventoAtual: () => eventoEmUso(banco),
     etapaAtual: (evento) => banco.etapas.atual(evento),
     papeisDaPessoa: (evento, pessoa) => papeisDaPessoa(banco, { evento, pessoa }),
