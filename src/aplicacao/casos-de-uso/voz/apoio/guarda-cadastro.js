@@ -37,6 +37,8 @@ function numerosDe(texto) {
 }
 
 const formas = (...verbos) => new Set(verbos);
+const REMOVER = formas("remove", "remova", "remover", "tira", "tire", "tirar", "retira", "retire",
+  "retirar", "desvincula", "desvincule", "desvincular", "desfaz", "desfaca", "desfazer");
 const INATIVAR = formas("inativa", "inative", "inativar", "desativa", "desative", "desativar");
 /** Sem o verbo na frase, a operação escolhida não é um pedido explícito. */
 const VERBOS = Object.freeze({
@@ -50,9 +52,15 @@ const VERBOS = Object.freeze({
     "agora"),
   pessoa_inativar: INATIVAR,
   equipamento_inativar: INATIVAR,
-  vinculo_entrada_remover: formas("remove", "remova", "remover", "tira", "tire", "tirar", "retira", "retire",
-    "retirar", "desvincula", "desvincule", "desvincular", "desfaz", "desfaca", "desfazer"),
+  vinculo_entrada_remover: REMOVER,
+  evento_remover_participante: REMOVER,
+  evento_remover_equipamento: REMOVER,
+  pessoa_remover_papel: REMOVER,
+  pessoa_remover_equipamento: REMOVER,
+  equipe_remover_integrante: REMOVER,
 });
+
+export const ehEscala = (id) => /^evento_(adicionar|remover)_(participante|equipamento)$/.test(id);
 
 export const temNegacao = (texto) => palavrasDe(texto).some((palavra) => NEGACOES.has(palavra));
 
@@ -60,7 +68,11 @@ export const temNegacao = (texto) => palavrasDe(texto).some((palavra) => NEGACOE
  * `acoes` traz os parâmetros como o laço os devolveu e `rotulos` os dos candidatos referenciados. Devolve o
  * motivo da dúvida ou `null`.
  */
-export function motivoDaDuvidaNoCadastro(texto, acoes, rotulos = []) {
+export function motivoDaDuvidaNoCadastro(texto, acoes, rotulos = [], eventos = []) {
+  if (eventos.length && acoes.some(({ operacao_id, parametros }) =>
+    ehEscala(operacao_id) && parametros.id === undefined)) {
+    return "duvida";
+  }
   const palavras = new Set(palavrasDe(texto));
   const semVerbo = acoes.some(({ operacao_id: id }) => Object.hasOwn(VERBOS, id)
     && ![...VERBOS[id]].some((verbo) => palavras.has(verbo)));

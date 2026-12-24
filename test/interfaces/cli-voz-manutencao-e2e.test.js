@@ -42,6 +42,79 @@ async function preparado(t) {
   return { ...c, vinculos, feito, recusas, semAcesso, duvida };
 }
 
+test("VOZ-CADASTROS C7: vínculos de pessoa e equipe seguem a CLI sem duplicar", async (t) => {
+  const c = await preparado(t);
+  c.banco.equipes.criarEquipe({ id: "coral", codigo: "cor", nome: "Coral" });
+  const ler = async () => {
+    const { cadastros } = JSON.parse(await readFile(c.documento, "utf8"));
+    return [cadastros.pessoas.find(({ id }) => id === "maria-souza"), cadastros.equipes.find(({ id }) => id === "coral")];
+  };
+  const antes = await ler();
+  const pessoa = { id: "Maria Souza" };
+  const equipe = { id: "Coral", pessoa: "Maria Souza" };
+  const associar = [
+    "pessoa_associar_papel", { ...pessoa, papel: "Tocador" },
+    "pessoa_associar_equipamento", { ...pessoa, equipamento: "Microfone azul" },
+    "equipe_adicionar_integrante", { ...equipe, papel: "Tocador" },
+  ];
+  const frase = "associa Tocador e Microfone azul à Maria Souza e põe Maria Souza no Coral como Tocador";
+  assert.deepEqual(await c.feito(associar, frase), [
+    ["pessoa_associar_papel", { id: "maria-souza", papel: "tocador" }],
+    ["pessoa_associar_equipamento", { id: "maria-souza", equipamento: "mic-azul" }],
+    ["equipe_adicionar_integrante", { id: "coral", pessoa: "maria-souza", papel: "tocador" }],
+  ]);
+  assert.deepEqual(await ler(), [
+    { ...antes[0], papeis: ["tocador"], equipamentos: ["mic-azul"] },
+    { ...antes[1], integrantes: [{ pessoa: "maria-souza", papeis: ["tocador"] }] },
+  ]);
+  associar[3].equipamento = "Microfone azul Maria Souza";
+  const gravado = await readFile(c.documento, "utf8");
+  for (const [indice, motivo] of [[0, "papel_duplicado"], [2, "equipamento_duplicado"], [4, "integrante_duplicado"]]) {
+    const { resultado } = await c.falar([...associar.slice(indice, indice + 2), "fim"],
+      { frase: indice === 2 ? "associa Microfone azul à Maria Souza" : frase });
+    assert.deepEqual([resultado.estado, resultado.motivo], ["recusado", motivo]);
+    assert.equal(await readFile(c.documento, "utf8"), gravado);
+  }
+  assert.deepEqual(await c.feito([
+    "pessoa_remover_papel", { ...pessoa, papel: "Tocador" },
+    "pessoa_remover_equipamento", { ...pessoa, equipamento: "Microfone azul Maria Souza" },
+    "equipe_remover_integrante", equipe,
+  ], "tira o papel Tocador e o Microfone azul da Maria Souza e tira Maria Souza do Coral"), [
+    ["pessoa_remover_papel", { id: "maria-souza", papel: "tocador" }],
+    ["pessoa_remover_equipamento", { id: "maria-souza", equipamento: "mic-azul" }],
+    ["equipe_remover_integrante", { id: "coral", pessoa: "maria-souza" }],
+  ]);
+  assert.deepEqual(await ler(), antes);
+});
+
+test("VOZ-CADASTROS C7: vínculos protegem administrador e respeitam a concessão por operação", async (t) => {
+  const c = await preparado(t);
+  c.banco.equipes.criarEquipe({ id: "coral", codigo: "cor", nome: "Coral",
+    integrantes: [{ pessoa: "operador", papeis: ["administrador"] }] });
+  c.banco.acesso.conceder({
+    papel: "tocador", permissao: "gestao_pessoa_associar_papel", contexto: "ev-voz", escopo: { cadastro: "pessoa" },
+  });
+  const antes = await readFile(c.documento, "utf8");
+  const papel = { id: "Maria Souza", papel: "Administrador" };
+  for (const [operacao, parametros, frase] of [
+    ["equipe_remover_integrante", { id: "Coral", pessoa: "Operador" }, "tira o Operador do Coral"],
+    ["pessoa_associar_papel", papel, "associa Administrador à Maria Souza"],
+    ["pessoa_remover_papel", papel, "tira Administrador da Maria Souza"],
+    ["equipe_adicionar_integrante", { id: "Coral", pessoa: "Maria Souza", papel: "Administrador" },
+      "põe Maria Souza no Coral como Administrador"],
+  ]) {
+    const { resultado } = await c.falar([operacao, parametros, "fim"], { frase });
+    assert.deepEqual([resultado.estado, resultado.motivo], ["recusado", "privilegio_protegido"]);
+    assert.equal(await readFile(c.documento, "utf8"), antes);
+  }
+  const { resultado, corpos } = await c.falar(["pessoa_associar_papel", { id: "Maria Souza", papel: "Tocador" }, "fim"],
+    { pessoa: "musico", frase: "associa Tocador à Maria Souza" });
+  assert.deepEqual(resultado.acoes[0].referencias, { id: "maria-souza", papel: "tocador" });
+  assert.deepEqual(Object.values(corpos[0].questions).flatMap(({ criteria }) => Object.keys(criteria)).sort(),
+    ["duvida", "fim", "pessoa_associar_papel"]);
+  assert.deepEqual((await c.cadastrado()).pessoas.find(({ id }) => id === "maria-souza").papeis, ["tocador"]);
+});
+
 test("VOZ-CADASTROS C7: alterar o nome de uma pessoa muda só o nome, com o mesmo ID", async (t) => {
   const c = await preparado(t);
   await c.recusas([

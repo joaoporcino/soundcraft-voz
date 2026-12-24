@@ -2,7 +2,7 @@
 nome: "Gestão de acesso"
 resumo: "Decisões e limites do modelo proposto de permissões por papéis e contexto de evento."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-24"
 links_referencia: ["permissao.md", "regra-acesso.md", "../eventos/evento.md", "../eventos/participante-evento.md", "../pessoas/papel.md"]
 ---
 ## Situação atual
@@ -109,7 +109,7 @@ A [TUI-05](../../interfaces/tui/especificacao.md#tui-05-perfis-e-acessos) usa as
 
 ## Acesso às operações de cadastro pela voz
 
-Proposta (23/12/2026). O ator e a permissão `gestao_<id>` têm código, em simulação, para os [cadastros, eventos e manutenção](../../harness-interpretacao.md#ator-e-candidatos-por-voz); a trava de escalada não tem. No lugar dela, a voz só grava escala e uso no evento que o próprio pedido cria e só [seleciona evento com operador de mesa](../../harness-interpretacao.md#selecionar-e-encerrar-evento-por-voz). Na CLI e no terminal, a gestão é do [terminal local](#terminal-local-é-administrador). A voz não herda essa identidade: o ator é o da entrada de áudio, e cada operação exige a permissão `gestao_<id>` no escopo `{cadastro: <grupo>}` no evento atual, como os perfis iniciais já materializam. `acl_conceder` e `acl_revogar` mantêm a exigência de administrador do evento.
+Proposta (23/12/2026). O ator e a permissão `gestao_<id>` têm código, em simulação, para os [cadastros, eventos e manutenção](../../harness-interpretacao.md#ator-e-candidatos-por-voz); a trava de escalada não tem. Em 24/12/2026 o usuário autorizou a alteração da [escala de evento cadastrado](../../harness-interpretacao.md#escala-de-evento-por-voz) pela voz (PU-59). A voz só [seleciona evento com operador de mesa](../../harness-interpretacao.md#selecionar-e-encerrar-evento-por-voz). Na CLI e no terminal, a gestão é do [terminal local](#terminal-local-é-administrador). A voz não herda essa identidade: o ator é o da entrada de áudio, e cada operação exige a permissão `gestao_<id>` no escopo `{cadastro: <grupo>}` no evento atual, como os perfis iniciais já materializam. `acl_conceder` e `acl_revogar` mantêm a exigência de administrador do evento.
 
 Operações que mudam a identidade de uma entrada (vínculo de entrada, participante, uso de equipamento e seleção do evento) podem dar a um microfone os acessos de outra pessoa. A proposta é que, com evento definido, elas não atribuam uma entrada a quem tenha concessão que o ator não tem (`escalada_recusada`). A confirmação dessa trava está na PU-35.
 
