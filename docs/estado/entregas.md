@@ -51,6 +51,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | --- | --- | --- | --- |
 | [ACL-CAMPOS](#acl-campos) | Projeção de campos autorizados | ci | pausado |
 | [ACL-CONCESSOES](#acl-concessoes) | Concessões de acesso e administração | ci | pausado |
+| [EVENTO-ETAPA-ATUAL](#evento-etapa-atual) | Etapa atual do evento, com início em passagem de som e acesso por etapa | contrato | proximo |
 | [VOZ-EVENTO-PADRAO](#voz-evento-padrao) | Evento padrão sem evento definido: todos os canais como operador de mesa | contrato | proximo |
 
 ### Área cadastros
@@ -117,6 +118,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [TRANSCRICAO-PORTA](#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo |
 | [VOZ-CADASTROS](#voz-cadastros) | Cadastros, vínculos e eventos por voz no loop do Jev | contrato | proximo |
 | [VOZ-ORIGEM](#voz-origem) | Origem de voz por microfone da mesa | proposto | proximo |
+| [VOZ-PALAVRA-DE-AVISO](#voz-palavra-de-aviso) | Escuta contínua dos microfones com palavra de aviso configurável | contrato | proximo |
 | [VOZ-VINCULO-ENTRADA-COMPUTADOR](#voz-vinculo-entrada-computador) | Vínculo da pessoa com a entrada de áudio do computador | simulado | proximo |
 
 ### Área interfaces
@@ -725,6 +727,19 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - `pessoa associar-papel` aceita o papel administrador como opção habitual, sem conceder acesso (comportamento anterior a esta entrega)
 - **Critério de promoção:** Rodar no CI os cenários da administração local de concessões. Derivar os alvos dos músicos da instalação após PU-21.
 - **Próximo passo:** Definir como o papel administrador é atribuído à pessoa que fala, para a voz. Receber os dados do piloto (PU-21) para derivar as concessões dos músicos.
+
+### EVENTO-ETAPA-ATUAL
+
+- **Título:** Etapa atual do evento, com início em passagem de som e acesso por etapa
+- **Nível/andamento:** contrato / proximo
+- **Depende de:** PERSIST-EVENTOS, ACL-CONCESSOES
+- **Especificação:** [docs/especificacoes/dominio/eventos/etapa.md](../especificacoes/dominio/eventos/etapa.md), [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md)
+- **Evidências:**
+  - 2026-12-23 — documental: Decisão do usuário: "todo evento deve iniciar com etapa de passagem de som, que permite envio de comandos, mas outras etapas podem ter o acesso mais restrito". Substitui a regra anterior, em que a etapa não mudava o acesso. (`docs/especificacoes/dominio/eventos/etapa.md`)
+- **Limitações:**
+  - Não implementada: hoje a etapa tem só cadastro e uma troca simulada, e não influencia a ACL
+- **Critério de promoção:** Evento novo nasce em passagem de som; troca só por pedido autorizado; em etapa restrita, pedido de voz de quem não é operador de mesa é negado sem escrita; voltar à passagem devolve o alcance; falha ao ler a etapa recusa.
+- **Próximo passo:** Implementar a etapa atual junto da resolução do evento atual e aplicá-la na avaliação da ACL, com a CLI, a TUI e a voz pelo mesmo registro do catálogo.
 
 ### VOZ-EVENTO-PADRAO
 
@@ -1634,7 +1649,21 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/dominio/voz/origem-voz.md](../especificacoes/dominio/voz/origem-voz.md), [docs/especificacoes/dominio/voz/origem-microfone-mesa.md](../especificacoes/dominio/voz/origem-microfone-mesa.md), [docs/avaliacoes.md](../avaliacoes.md)
 - **Limitações:**
   - A atribuição do microfone não autentica quem fala
-- **Próximo passo:** Validar o caminho microfone, mesa, driver e canal e definir como a aplicação identifica a etapa de passagem para habilitar e avaliar a palavra de comando (T9)
+- **Próximo passo:** Validar o caminho microfone, mesa, driver e canal. A palavra de aviso e a escuta contínua ficaram em VOZ-PALAVRA-DE-AVISO, e a etapa atual, em EVENTO-ETAPA-ATUAL.
+
+### VOZ-PALAVRA-DE-AVISO
+
+- **Título:** Escuta contínua dos microfones com palavra de aviso configurável
+- **Nível/andamento:** contrato / proximo
+- **Depende de:** CAPTURA-AUDIO, VOZ-VINCULO-ENTRADA-COMPUTADOR, VOZ-LOOP-HARNESS
+- **Especificação:** [docs/especificacoes/dominio/voz/origem-voz.md](../especificacoes/dominio/voz/origem-voz.md), [docs/avaliacoes.md](../avaliacoes.md)
+- **Evidências:**
+  - 2026-12-23 — documental: Decisão do usuário: escutar o tempo todo as entradas de áudio do tipo microfone e só iniciar o comando depois de uma palavra de aviso, configurável por instalação, com "mesa de som" como primeira escolha. Substitui a proposta de habilitar a palavra apenas na passagem de som. (`docs/especificacoes/dominio/voz/origem-voz.md`)
+- **Limitações:**
+  - Não implementada: hoje a voz funciona por comando de teste, um trecho por vez
+  - A capacidade do computador para transcrever vários microfones ao mesmo tempo não foi medida
+- **Critério de promoção:** Em simulação, trecho sem a palavra não chega ao provedor, ao histórico nem ao log; trecho com a palavra envia só o que vem depois; duas vias simultâneas não se misturam; vínculo alterado durante a escuta invalida o trecho em andamento.
+- **Próximo passo:** Implementar a configuração da palavra e a detecção no texto transcrito e, depois, o residente que escuta as entradas vinculadas pela porta comum de captura, com fonte simulada.
 
 ### VOZ-VINCULO-ENTRADA-COMPUTADOR
 
