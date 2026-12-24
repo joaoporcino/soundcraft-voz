@@ -15,7 +15,7 @@ Uma integração experimental de teste poderá compor um vínculo explícito de 
 
 ## Decisões acordadas
 
-- Os acessos atribuídos permanecem até alteração explicitamente solicitada por alguém com perfil superior autorizado; não mudam automaticamente pela etapa. A relação de superioridade, quem pode alterá-la e a forma de solicitar e aplicar alterações ainda precisam ser definidos.
+- Os acessos atribuídos permanecem até alteração explicitamente solicitada por alguém com perfil superior autorizado; a etapa não os reescreve, mas a etapa atual pode [limitar o que eles alcançam](../eventos/etapa.md#etapa-inicial-e-acesso) (decisão do usuário, 23/12/2026). A relação de superioridade, quem pode alterá-la e a forma de solicitar e aplicar alterações ainda precisam ser definidos.
 - Uma pessoa pode exercer mais de um papel no evento. Ela reúne os acessos permitidos pelos papéis aplicáveis. Esse acúmulo não remove limites ou validações da operação; não se solicita confirmação adicional.
 - O papel efetivo no evento pode ser diferente do papel habitual na equipe, sem alterar o cadastro da equipe.
 - O mesmo modelo de gestão deve controlar acesso a campos e execução de comandos. Leitura e alteração de campo são ações distintas; executar comando é uma terceira ação sobre um comando tipado.

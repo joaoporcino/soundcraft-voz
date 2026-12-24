@@ -188,7 +188,7 @@
     {
       "id": "M4",
       "titulo": "Voz para toda a equipe",
-      "objetivo": "Estender o piloto aos músicos do evento com captura pela porta comum, origem de voz modelada e palavra de comando na passagem de som. A solicitação transcrita usa o fluxo autorizado de M3.",
+      "objetivo": "Estender o piloto aos músicos do evento com captura pela porta comum, origem de voz modelada, escuta contínua dos microfones e palavra de aviso. A solicitação transcrita usa o fluxo autorizado de M3, dentro do que a etapa do evento permite.",
       "criterio_saida": [
         {
           "id": "ORIGEM-RESOLVIDA",
@@ -196,7 +196,7 @@
         },
         {
           "id": "PALAVRA-DE-COMANDO",
-          "descricao": "Palavra de comando ativa apenas na passagem, sem disparos falsos em 15 min com música (T9), conforme o roteiro de VOZ-ORIGEM",
+          "descricao": "O comando só começa depois da palavra de aviso configurada, sem disparos falsos em 15 min com música e 15 min de conversa (T9), conforme o roteiro de VOZ-PALAVRA-DE-AVISO",
           "exige": [
             "fisico"
           ]
@@ -223,7 +223,9 @@
         "VOZ-ORIGEM",
         "VOZ-LOOP-HARNESS",
         "VOZ-EVENTO-PADRAO",
-        "VOZ-CADASTROS"
+        "VOZ-CADASTROS",
+        "EVENTO-ETAPA-ATUAL",
+        "VOZ-PALAVRA-DE-AVISO"
       ]
     },
     {
@@ -6460,7 +6462,7 @@
       "limitacoes": [
         "A atribuição do microfone não autentica quem fala"
       ],
-      "proximo_passo": "Validar o caminho microfone, mesa, driver e canal e definir como a aplicação identifica a etapa de passagem para habilitar e avaliar a palavra de comando (T9)",
+      "proximo_passo": "Validar o caminho microfone, mesa, driver e canal. A palavra de aviso e a escuta contínua ficaram em VOZ-PALAVRA-DE-AVISO, e a etapa atual, em EVENTO-ETAPA-ATUAL.",
       "pendencias_usuario": [
         "PU-21"
       ]
@@ -13355,6 +13357,70 @@
         "retorno testar-voz ainda exige no arquivo do piloto a pessoa e o AUX; outra pessoa do arquivo com o mesmo canal da mesa do vínculo não é tratada como divergência"
       ],
       "criterio_promocao": "CI verde em Windows e Linux; para uso, com autorização, listar os dispositivos reais e conferir nome, API, vias e o índice usado na captura"
+    },
+    {
+      "id": "EVENTO-ETAPA-ATUAL",
+      "titulo": "Etapa atual do evento, com início em passagem de som e acesso por etapa",
+      "area": "acesso",
+      "nivel": "contrato",
+      "andamento": "proximo",
+      "depende_de": [
+        "PERSIST-EVENTOS",
+        "ACL-CONCESSOES"
+      ],
+      "spec": [
+        "docs/especificacoes/dominio/eventos/etapa.md",
+        "docs/especificacoes/dominio/acesso/gestao-acesso.md"
+      ],
+      "evidencias": [
+        {
+          "tipo": "documental",
+          "data": "2026-12-23",
+          "descricao": "Decisão do usuário: \"todo evento deve iniciar com etapa de passagem de som, que permite envio de comandos, mas outras etapas podem ter o acesso mais restrito\". Substitui a regra anterior, em que a etapa não mudava o acesso.",
+          "ref": "docs/especificacoes/dominio/eventos/etapa.md"
+        }
+      ],
+      "limitacoes": [
+        "Não implementada: hoje a etapa tem só cadastro e uma troca simulada, e não influencia a ACL"
+      ],
+      "criterio_promocao": "Evento novo nasce em passagem de som; troca só por pedido autorizado; em etapa restrita, pedido de voz de quem não é operador de mesa é negado sem escrita; voltar à passagem devolve o alcance; falha ao ler a etapa recusa.",
+      "proximo_passo": "Implementar a etapa atual junto da resolução do evento atual e aplicá-la na avaliação da ACL, com a CLI, a TUI e a voz pelo mesmo registro do catálogo.",
+      "pendencias_usuario": [
+        "PU-49"
+      ]
+    },
+    {
+      "id": "VOZ-PALAVRA-DE-AVISO",
+      "titulo": "Escuta contínua dos microfones com palavra de aviso configurável",
+      "area": "voz",
+      "nivel": "contrato",
+      "andamento": "proximo",
+      "depende_de": [
+        "CAPTURA-AUDIO",
+        "VOZ-VINCULO-ENTRADA-COMPUTADOR",
+        "VOZ-LOOP-HARNESS"
+      ],
+      "spec": [
+        "docs/especificacoes/dominio/voz/origem-voz.md",
+        "docs/avaliacoes.md"
+      ],
+      "evidencias": [
+        {
+          "tipo": "documental",
+          "data": "2026-12-23",
+          "descricao": "Decisão do usuário: escutar o tempo todo as entradas de áudio do tipo microfone e só iniciar o comando depois de uma palavra de aviso, configurável por instalação, com \"mesa de som\" como primeira escolha. Substitui a proposta de habilitar a palavra apenas na passagem de som.",
+          "ref": "docs/especificacoes/dominio/voz/origem-voz.md"
+        }
+      ],
+      "limitacoes": [
+        "Não implementada: hoje a voz funciona por comando de teste, um trecho por vez",
+        "A capacidade do computador para transcrever vários microfones ao mesmo tempo não foi medida"
+      ],
+      "criterio_promocao": "Em simulação, trecho sem a palavra não chega ao provedor, ao histórico nem ao log; trecho com a palavra envia só o que vem depois; duas vias simultâneas não se misturam; vínculo alterado durante a escuta invalida o trecho em andamento.",
+      "proximo_passo": "Implementar a configuração da palavra e a detecção no texto transcrito e, depois, o residente que escuta as entradas vinculadas pela porta comum de captura, com fonte simulada.",
+      "pendencias_usuario": [
+        "PU-50"
+      ]
     }
   ],
   "pendencias": [
@@ -13717,6 +13783,20 @@
       "tipo": "decisao",
       "titulo": "Limites da aplicação assistida de EQ",
       "descricao": "Definir o corte máximo (a pesquisa sugere até 6 dB no início) e se a aplicação é de um canal por vez.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-49",
+      "tipo": "decisao",
+      "titulo": "O que uma etapa restrita ainda permite",
+      "descricao": "O usuário decidiu em 23/12/2026 que todo evento começa em passagem de som, com comandos liberados, e que outras etapas podem ter acesso mais restrito. Falta definir o que continua permitido numa etapa restrita. Recomendação: operador de mesa com tudo e as demais pessoas só com o próprio retorno. Até a decisão, só o operador de mesa envia comandos em etapa restrita.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-50",
+      "tipo": "decisao",
+      "titulo": "Posição da palavra de aviso e pausa antes do pedido",
+      "descricao": "Definir se a palavra de aviso vale no meio da frase e se o pedido pode vir num trecho seguinte, depois de uma pausa, e por quanto tempo. Até a decisão, a palavra precisa iniciar a fala e o pedido precisa vir na mesma fala.",
       "estado": "aberta"
     }
   ]

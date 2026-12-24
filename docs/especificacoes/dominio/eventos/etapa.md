@@ -2,12 +2,12 @@
 nome: "Etapa do evento"
 resumo: "Contrato proposto de etapa do evento."
 status: "em_construcao"
-ultima_alteracao: "2026-12-13"
+ultima_alteracao: "2026-12-23"
 links_referencia: ["evento.md", "../mesa/configuracao-salva.md", "../acesso/gestao-acesso.md"]
 ---
 ## Situação atual
 
-- Entregas: CADASTRO-EVENTOS, PERSIST-EVENTOS
+- Entregas: CADASTRO-EVENTOS, PERSIST-EVENTOS, EVENTO-ETAPA-ATUAL
 
 # Etapa do evento
 
@@ -22,6 +22,19 @@ Na fachada da CLI, `evento etapa listar --evento ID` e `evento etapa consultar -
 Criação, renomeação e exclusão comparam a encarnação e o contador do evento em uma transação. Uma alteração efetiva incrementa o contador. Revisão vencida, etapa de outro evento ou erro de persistência impedem a alteração. Excluir exige etapa sem vínculo ou uso. No cadastro inicial, toda etapa persistida contém apenas metadados e não tem referências nem marca de uso. A exclusão de um evento com etapas é recusada até que as etapas sejam removidas de forma explícita.
 
 O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json) guarda as etapas no evento e avança sua revisão na mesma escrita. Após reabrir, o cadastro da etapa e a revisão refletem a última gravação confirmada. A persistência experimental SQLite usa o schema v4 e migra v2 ou v3 na primeira escrita válida de etapa.
+
+## Etapa inicial e acesso
+
+**Decisão de 23/12/2026 (usuário):** todo evento começa na etapa de passagem de som, que permite o envio de comandos. As outras etapas podem ter acesso mais restrito. Esta regra substitui a anterior, em que a etapa nunca mudava o acesso. Ainda não está implementada (entrega EVENTO-ETAPA-ATUAL).
+
+- O evento nasce com a etapa `passagem-de-som`, de nome "Passagem de som". Um evento sem etapa cadastrada vale como em passagem de som.
+- Quando o evento passa a ser o atual, a etapa atual é a passagem de som. As demais só começam por pedido explícito de quem tem a permissão de trocar etapa.
+- Cada etapa declara o acesso `liberado` ou `restrito`. A passagem de som é sempre `liberado`. Nas outras, o valor é informado ao criar a etapa, sem padrão presumido.
+- A etapa restringe, mas não concede. O acesso efetivo exige a concessão da ACL e a permissão da etapa atual. As concessões não são reescritas, e voltar a uma etapa liberada devolve o alcance anterior.
+- O que uma etapa restrita ainda permite está em aberto na PU-49. Até a decisão, só o operador de mesa (papel `administrador`) envia comandos em etapa restrita.
+- Quem opera pela CLI ou pela TUI local age como administrador e não é limitado pela etapa.
+- Sem evento atual vale o [evento padrão](../acesso/gestao-acesso.md), que não tem etapa.
+- A etapa atual é reavaliada antes de cada efeito, junto com a ACL. Se a etapa não puder ser lida, o pedido é recusado.
 
 ## Troca de etapa em simulação
 
@@ -56,6 +69,11 @@ A saída contém `tentativas` na ordem executada, `etapaConfirmada` e `efeitosOb
       "restricoes": "Obrigatório no cadastro inicial. Texto não vazio; pode ser alterado com revisão."
     },
     {
+      "nome": "acesso",
+      "tipo": "enum",
+      "restricoes": "Proposto, não implementado. liberado ou restrito. A passagem de som é liberado. Obrigatório ao criar as demais. Restringe o alcance das concessões e nunca concede. O alcance de restrito depende da PU-49."
+    },
+    {
       "nome": "participantes",
       "tipo": "colecao de referencias a modelo.participante_evento",
       "restricoes": "proposta de participantes por etapa; cardinalidade, efeito e presenca pendentes; Classificação: persistido (proposto), associação configurada; não altera os participantes referenciados."
@@ -80,7 +98,7 @@ A saída contém `tentativas` na ordem executada, `etapaConfirmada` e `efeitosOb
       "regras": "Predicado sobre a associação registrada na etapa; não adiciona participante, não infere presença, acesso ou aplicação de configuração da mesa. A identidade do participante e a relação de participantes por etapa ainda precisam ser definidas."
     }
   ],
-  "limitacoes": "O cadastro inicial persiste ID, evento e nome. Transições, autorização para troca e associações continuam pendentes. As alterações de ACL passam por suas próprias operações autorizadas."
+  "limitacoes": "O cadastro inicial persiste ID, evento e nome. Transições, autorização para troca e associações continuam pendentes. As alterações de ACL passam por suas próprias operações autorizadas; o acesso da etapa apenas as limita."
 }
 ```
 
@@ -95,12 +113,13 @@ A persistência proposta abrange os dados da etapa e suas associações, não os
 | `evento` | referencia a modelo.evento | ID obrigatório de evento existente |
 | `id` | texto | ID estável e único dentro do evento |
 | `nome` | texto | Nome obrigatório, alterável com revisão |
+| `acesso` | enum | `liberado` ou `restrito`; proposto pela [decisão de 23/12/2026](#etapa-inicial-e-acesso) |
 | `participantes` | colecao de referencias a modelo.participante_evento | proposta de participantes por etapa; cardinalidade, efeito e presenca pendentes |
 | `configuracoesMesa` | colecao de referencias a modelo.configuracao_salva_mesa | configurações vinculadas para aplicação na troca explícita, com a posição e o comportamento de falha aprovados na PU-08 |
 
 ## Regras e pendências
 
-A troca de etapa é solicitada explicitamente por pessoa autorizada e aciona a aplicação das configurações vinculadas, como cue ou snapshot quando a mesa e o adapter oferecerem suporte. A etapa pode não ter configuração vinculada; não escolher configuração por suposição. Não há confirmação posterior. A troca não altera automaticamente acessos: eles permanecem até alteração explícita autorizada. A política de ordenação, falha e confirmação está definida na seção de simulação. A integração com configurações reais depende de capacidade e efeito observado no adapter. Ordenação de etapas e equipamentos por etapa também seguem pendentes.
+A troca de etapa é solicitada explicitamente por pessoa autorizada e aciona a aplicação das configurações vinculadas, como cue ou snapshot quando a mesa e o adapter oferecerem suporte. A etapa pode não ter configuração vinculada; não escolher configuração por suposição. Não há confirmação posterior. A troca não reescreve concessões, mas o [acesso da etapa](#etapa-inicial-e-acesso) limita o que elas alcançam. A política de ordenação, falha e confirmação está definida na seção de simulação. A integração com configurações reais depende de capacidade e efeito observado no adapter. Ordenação de etapas e equipamentos por etapa também seguem pendentes.
 
 A modelagem de participantes, configurações e transições continua em proposta. Ausência de informação não comprova estado, permissão ou ligação.
 
