@@ -1336,9 +1336,9 @@
         "A composição só abre mesa em loopback (simulada); a confirmação depende de a mesa repassar o SETD a outra conexão, o que não foi conferido na mesa física",
         "Vários campos são emitidos em sequência, sem transação; resultado desconhecido pode ter aplicação parcial",
         "Desfazer só dentro do mesmo processo: a CLI encerra a cada comando. Não há desfazer quando os lados do par divergiam ou o valor anterior não pode ser pedido",
-        "Sem exposição ao harness, à voz e à TUI; a TUI só lista as novas permissões na concessão"
+        "Os ajustes chegam ao harness e à voz pelo laço, rastreados em VOZ-LOOP-HARNESS; a TUI não tem as operações e só lista as permissões na concessão"
       ],
-      "proximo_passo": "Conferir escalas, passo e repasse de confirmação em mesa física autorizada; decidir a exposição ao harness, à voz e à TUI e os processamentos das saídas e da master",
+      "proximo_passo": "Conferir escalas, passo e repasse de confirmação em mesa física autorizada; avaliar as frases por voz com transcrição real; decidir a exposição à TUI e os processamentos das saídas e da master",
       "codigo": [
         "src/integracoes/adapters/soundcraft-ui-processamentos.js",
         "src/integracoes/adapters/soundcraft-ui-processamento-escrita.js",
@@ -1351,7 +1351,8 @@
       "testes": [
         "test/integracoes/adapters/soundcraft-ui-processamentos.test.js",
         "test/integracoes/adapters/soundcraft-ui-processamento-escrita.test.js",
-        "test/interfaces/cli-mesa-processamentos-e2e.test.js"
+        "test/interfaces/cli-mesa-processamentos-e2e.test.js",
+        "test/integracoes/voz-processamentos-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -1531,6 +1532,10 @@
             {
               "arquivo": "test/interfaces/cli-mesa-processamentos-e2e.test.js",
               "cenario": "mesa cadastrada fora do loopback não é aberta"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "músico, dirigente e canal sem concessão não recebem a operação nem leem ou escrevem a mesa"
             }
           ]
         },
@@ -1850,6 +1855,27 @@
             {
               "arquivo": "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
               "cenario": "variação que sai da escala é recusada sem cortar o valor"
+            }
+          ]
+        },
+        {
+          "id": "OBSERVACAO-REVISADA-FADER-SIMULADO",
+          "secao": "docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md#mesa-03--ajustar-nível-de-envio",
+          "codigo": [
+            "src/integracoes/fader-simulada.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/fader-simulada.test.js",
+              "cenario": "lê capacidade e aplica nível absoluto com revisão nova"
+            },
+            {
+              "arquivo": "test/integracoes/fader-simulada.test.js",
+              "cenario": "limites inclusivos aplicam e valores incompatíveis não alteram estado"
+            },
+            {
+              "arquivo": "test/integracoes/fader-simulada.test.js",
+              "cenario": "revisão otimista impede sobrescrita concorrente"
             }
           ]
         }
@@ -4423,7 +4449,8 @@
         "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
         "test/interfaces/cli-comissionamento-envio-e2e.test.js",
         "test/aplicacao/comissionar-envio.test.js",
-        "test/interfaces/cli-voz-piloto-e2e.test.js"
+        "test/interfaces/cli-voz-piloto-e2e.test.js",
+        "test/aplicacao/executar-ajustes-supervisionados.test.js"
       ],
       "evidencias": [
         {
@@ -4567,6 +4594,12 @@
           "data": "2026-12-23",
           "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
           "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Com sessão simulada, os ajustes seguem a ordem numa só sessão, param na primeira interrupção e encerram após falha",
+          "ref": "test/aplicacao/executar-ajustes-supervisionados.test.js"
         }
       ],
       "criterio_promocao": "Identificar firmware e fonte verificável de capacidade (PU-01). Registrar T5 e T6 autorizados com restauração observada por outra conexão e nova observação após queda (PU-19).",
@@ -4712,6 +4745,19 @@
             {
               "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
               "cenario": "comissionar-voz mantém zero conexões quando o Jev escolhe outra intenção"
+            }
+          ]
+        },
+        {
+          "id": "AJUSTES-NUMA-SO-SESSAO",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#sessão-de-ajuste-simulado",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/mesa/executar-ajustes-supervisionados.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/executar-ajustes-supervisionados.test.js",
+              "cenario": "ajustes supervisionados usam uma sessão, seguem a ordem, param na primeira interrupção e sempre encerram"
             }
           ]
         }
@@ -8691,6 +8737,12 @@
           "data": "2026-12-23",
           "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
           "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Revisão que muda entre a leitura e a escrita retorna conflito sem escrita, e o ajuste lê o envio pela porta de observação",
+          "ref": "test/aplicacao/ajustar-retorno-simulado.test.js"
         }
       ],
       "limitacoes": [
@@ -8713,8 +8765,7 @@
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/integracoes/adapters/jev.md",
-        "docs/especificacoes/aplicacao/casos/voz/escolher-comando-pessoa.md",
-        "docs/especificacoes/aplicacao/casos/voz/guarda-frase.md"
+        "docs/especificacoes/aplicacao/casos/voz/escolher-comando-pessoa.md"
       ],
       "proximo_passo": "Executar a bateria rotulada já validada com transporte simulado quando houver autorização para o Jev real (PU-04). Para a sessão supervisionada, confirmar capacidade e escala da mesa (PU-01, PU-12). Manter o catálogo atual até a virada (E7 de VOZ-LOOP-HARNESS), sem novas opções por intenção e fonte.",
       "pendencias_usuario": [
@@ -8726,7 +8777,7 @@
         "src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js",
         "src/aplicacao/composicao-escolha-comando-jev.js",
         "src/integracoes/adapters/jev-escolha-comando.js",
-        "src/aplicacao/casos-de-uso/voz/guarda-frase.js"
+        "src/aplicacao/casos-de-uso/voz/apoio/guarda-frase.js"
       ],
       "testes": [
         "test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js",
@@ -8792,7 +8843,7 @@
           "id": "GUARDA-LOCAL-DA-FRASE",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#guarda-local-da-frase",
           "codigo": [
-            "src/aplicacao/casos-de-uso/voz/guarda-frase.js",
+            "src/aplicacao/casos-de-uso/voz/apoio/guarda-frase.js",
             "src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js"
           ],
           "testes": [
@@ -8874,6 +8925,12 @@
           "data": "2026-12-23",
           "ref": "test/interfaces/cli-voz-piloto-e2e.test.js",
           "descricao": "Com o Jev simulado devolvendo aumentar_20 para uma frase negada e outra composta, o comissionamento de voz respondeu duvida com o motivo, sem conexão nem escrita na mesa simulada. A guarda não barrou as frases de comando do corpus fictício."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Guarda da frase movida para apoio do módulo voz, sem mudança de comportamento",
+          "ref": "test/aplicacao/casos-de-uso/voz/guarda-frase.test.js"
         }
       ],
       "limitacoes": [
@@ -10296,6 +10353,12 @@
           "data": "2026-12-23",
           "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
           "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Teste intermitente. Ocorrência: aderência local com a primeira leitura saindo com código 1 em vez de 0, sem o relatório da CLI. Não reproduzido em 20 rodadas com concorrência 2 junto de outro arquivo e2e, 10 delas presas a 2 núcleos. Demonstrado: a janela de 700 ms é fixa e uma abertura atrasada em 800 ms dá código 1 com prazo_sem_open. O teste passou a usar janela de 5000 ms e a publicar o relatório na falha. Não comprovado que a janela foi a causa da ocorrência: a supervisão do processo e o prazo de 500 ms de desconexão também dão código 1.",
+          "ref": "test/interfaces/cli-conexao-mesa-e2e.test.js"
         }
       ],
       "criterio_promocao": "Executar o CI em Windows e Linux e conferir cadastro e leitura pelo ID na Ui24R autorizada (PU-01).",
@@ -10495,7 +10558,8 @@
         "docs/especificacoes/dominio/eventos/calendario.md",
         "docs/especificacoes/aplicacao/cadastro-instalacao.md",
         "docs/especificacoes/dominio/analise/registro-operacional.md",
-        "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md"
+        "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md",
+        "docs/especificacoes/aplicacao/executor-operacoes.md"
       ],
       "codigo": [
         "src/aplicacao/composicao-terminal.js",
@@ -10515,7 +10579,10 @@
         "src/interfaces/tui/acessos.js",
         "src/interfaces/tui/tema.js",
         "src/interfaces/tui/instalacao.js",
-        "src/interfaces/tui/audio-voz.js"
+        "src/interfaces/tui/audio-voz.js",
+        "src/interfaces/tui/mesa.js",
+        "src/interfaces/tui/mesa-alvos.js",
+        "src/interfaces/tui/mesa-desfechos.js"
       ],
       "testes": [
         "test/interfaces/tui.test.js",
@@ -10525,7 +10592,8 @@
         "test/scripts/fronteiras-arquitetura.test.js",
         "test/interfaces/tui-instalacao.test.js",
         "test/interfaces/tui-audio-voz.test.js",
-        "test/interfaces/cli-entrada-computador-e2e.test.js"
+        "test/interfaces/cli-entrada-computador-e2e.test.js",
+        "test/interfaces/tui-mesa.test.js"
       ],
       "rastreabilidade": [
         {
@@ -11189,6 +11257,64 @@
               "cenario": "sem a biblioteca, a orientação traz o comando de instalação do Python usado"
             }
           ]
+        },
+        {
+          "id": "TUI-06",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#tui-06-mesa",
+          "codigo": [
+            "src/interfaces/tui/mesa.js",
+            "src/interfaces/tui/mesa-alvos.js",
+            "src/interfaces/tui/mesa-desfechos.js",
+            "src/interfaces/tui-entrada.js",
+            "src/interfaces/tui/componentes.js",
+            "src/interfaces/tui/contexto.js",
+            "src/interfaces/tui/fronteira.js",
+            "src/interfaces/tui/inicio.js",
+            "src/interfaces/tui/aplicativo.js",
+            "src/interfaces/tui/navegacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "a tela Mesa lista as operações do catálogo agrupadas por assunto"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "o gate ajustado pela tela chega à mesa simulada com o quadro pedido e é desfeito por uma tecla"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "a consulta de processamentos mostra os valores com unidade numa leitura rolável"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "pedido recusado pela tela não escreve na mesa"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "mesa fora do loopback é dita na tela e nada é escrito"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "sem confirmação da mesa o resultado é desconhecido e nada é reenviado"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "nível e mute sem porta composta dizem o motivo e não escrevem"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "uma operação nova do catálogo aparece com o formulário certo sem mudança na tela"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "nomes dos alvos juntam equipamento e pessoa e mantêm o número"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "resultado em linguagem simples separa recusa, parcial e desconhecido"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -11279,6 +11405,12 @@
           "data": "2026-12-23",
           "ref": "test/interfaces/tui-audio-voz.test.js",
           "descricao": "TUI-07 (áudio e voz) com porta simulada em ink-testing-library e fronteira real sobre JSON temporário com descoberta simulada; resolução do Python do .venv com pasta temporária; nenhum dispositivo real enumerado; Windows"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/tui-mesa.test.js",
+          "descricao": "TUI-06 (tela Mesa) com a composição real do terminal, JSON temporário e mesa Ui simulada em loopback: gate ajustado e desfeito com os quadros conferidos, recusas sem escrita, resultado desconhecido sem reenvio e operação fictícia montada pela declaração; Windows, Node 24"
         }
       ],
       "limitacoes": [
@@ -11294,10 +11426,13 @@
         "A origem do evento atual não se atualiza sozinha: vale o momento da consulta. A lista de ocorrências é por evento e traz o período inteiro, sem escolha de datas",
         "A tela Instalação é somente leitura: não edita a topologia nem mostra vias, caminho do sinal ou conexão de rede. A ocultação de endereço de rede cobre só IPv4 em texto livre",
         "TUI-07 só com descoberta simulada: nenhum dispositivo real foi listado e a tela não foi vista em terminal real",
-        "Sair de uma tela da TUI-07 descarta a resposta, mas não interrompe o processo Python da descoberta, que termina sozinho ou no prazo de 15 s"
+        "Sair de uma tela da TUI-07 descarta a resposta, mas não interrompe o processo Python da descoberta, que termina sozinho ou no prazo de 15 s",
+        "TUI-06 opera só a mesa simulada em loopback. Nível e mute aparecem, mas respondem mesa_indisponivel: nenhum executável, nem a CLI, compõe porta de mesa para eles; só gate, compressor, de-esser e equalizador escrevem",
+        "TUI-06 reconhece os alvos pelo nome do parâmetro (mesa, canal, destino, saida, saidas); outro parâmetro é digitado. Canais 1 a 24 e AUX 1 a 10 são fixos na tela; o nome do AUX depende de o levantamento citar o AUX na saída do retorno",
+        "TUI-06 não atualiza sozinha o valor atual: ele é lido ao escolher mesa e canal e depois de cada envio. Sem verificação em terminal real"
       ],
       "criterio_promocao": "CI verde em Windows e Linux com os testes do terminal e aceite do marco M5.",
-      "proximo_passo": "Conferir a tela Instalação em terminal real com o arquivo do usuário, rodar o CI verde em Windows e Linux e obter o aceite do marco M5.",
+      "proximo_passo": "Conferir a tela Instalação em terminal real com o arquivo do usuário, rodar o CI verde em Windows e Linux e obter o aceite do marco M5. Compor a porta de mesa de nível e mute, para a tela Mesa e a CLI, e conferir a tela Mesa em terminal real com o simulador.",
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para iniciar o terminal administrativo."
     },
     {
@@ -11354,6 +11489,12 @@
           "data": "2026-12-23",
           "descricao": "E5 em simulação: teste de voz pelo laço com ACL persistida, porta, preflight, fila e executor, transporte Jev falso e mesa Ui simulada: ajuste, mute e desfazer com destino e valor conferidos, via sem vínculo e pessoa sem concessão sem chamada, dúvida, resposta inválida e revogação sem escrita, perda de confirmação com uma única emissão e comissionar-voz sem o laço; nenhuma chamada ao provedor",
           "ref": "test/integracoes/voz-laco-piloto-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "E8 em simulação: gate, compressor, de-esser e equalizador de canal pelo laço com ACL persistida, fork b644662, mesa Ui simulada em loopback e transporte Jev falso: canal, campo e valor de cada SETD, duas ações em ordem, desfazer único, recusas sem escrita, conflito e perda de confirmação sem reenvio. Sem fala real, provedor nem mesa física",
+          "ref": "test/integracoes/voz-processamentos-e2e.test.js"
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
@@ -11378,7 +11519,9 @@
         "test/integracoes/adapters/jev-interpretacao.test.js",
         "test/integracoes/porta-jev-interpretacao.test.js",
         "test/integracoes/voz-laco-piloto-e2e.test.js",
-        "test/harness/cadastro-perguntas.test.js"
+        "test/harness/cadastro-perguntas.test.js",
+        "test/harness/valores-processamento.test.js",
+        "test/integracoes/voz-processamentos-e2e.test.js"
       ],
       "limitacoes": [
         "Somente as etapas E1 a E5, em simulação; o nível permanece contrato até a voz ter o loop na sessão real",
@@ -11393,7 +11536,12 @@
         "A projeção não filtra capacidade da mesa nem sessão e não há envio ao provedor real; no teste de voz os canais em uso são as fontes da configuração (PU-31)",
         "O laço da voz é selecionado só pela composição, sem argumento de CLI; limites, passo, confiança e registro de uso são injetados",
         "O caminho da voz pelo laço não aplica passo máximo, teto nem cota e o histórico não guarda o plano nem o resultado por ação",
-        "A composição do laço da voz fica em composicao-teste-voz-piloto.js, rastreada na entrega PILOTO-VOZ-CLI"
+        "A composição do laço da voz fica em composicao-teste-voz-piloto.js, rastreada na entrega PILOTO-VOZ-CLI",
+        "Processamentos por voz só com a porta composta, em loopback; nenhum executável compõe a porta nem o laço",
+        "Os valores ditos vêm de regras locais de pt-BR sem avaliação com fala ou transcrição real; frase fora delas vira duvida, e a associação de dois valores do mesmo campo a dois canais é escolha do modelo",
+        "Sem consulta de processamentos por voz; master e barramentos fora; os canais oferecidos são as fontes da configuração (PU-31)",
+        "No evento padrão, quem fala recebe o perfil de operador de mesa e, com ele, os processamentos dos canais em uso",
+        "Faixa e passo são conferidos na vez de cada ação: a recusa de uma ação posterior conserva as anteriores"
       ],
       "rastreabilidade": [
         {
@@ -11592,6 +11740,107 @@
               "cenario": "sem limiares configurados o trecho não é aceito"
             }
           ]
+        },
+        {
+          "id": "E8-PROCESSAMENTOS-POR-VOZ",
+          "secao": "docs/especificacoes/harness-interpretacao.md#processamentos-de-canal-por-voz",
+          "codigo": [
+            "src/harness/valores-processamento.js",
+            "src/harness/projetar-contexto-acl.js",
+            "src/aplicacao/composicao-contexto-acl.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/valores-processamento.test.js",
+              "cenario": "os valores ditos viram campo e número, por algarismo ou por extenso"
+            },
+            {
+              "arquivo": "test/harness/valores-processamento.test.js",
+              "cenario": "vago, negado, relativo ou sem campo único é incerto"
+            },
+            {
+              "arquivo": "test/harness/valores-processamento.test.js",
+              "cenario": "a conferência exige processamento, canal e valores ditos, sem tocar em plano só de nível"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "cada processamento leva à mesa somente o canal, o campo e o valor ditos, e desfaz uma vez"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "desfaz logo depois restaura o processamento uma única vez"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "duas ações do mesmo pedido executam na ordem, inclusive com ajuste de nível"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "músico, dirigente e canal sem concessão não recebem a operação nem leem ou escrevem a mesa"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "sem a porta de processamentos o laço não oferece nem executa as operações"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "pedido vago, variação, canal trocado, valor omitido ou inventado não leem nem escrevem"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "valor fora da faixa ou do passo é recusado pelo adapter sem escrita"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "revogação entre a interpretação e o efeito ou durante a leitura não escreve"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "mudança na mesa entre a leitura e o efeito é conflito sem escrita"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "perda de confirmação para o plano com uma única emissão, sem reenvio nem desfazer"
+            },
+            {
+              "arquivo": "test/harness/valores-processamento.test.js",
+              "cenario": "tirar, desligar ou negar o bypass nunca vira bypass ligado"
+            },
+            {
+              "arquivo": "test/harness/valores-processamento.test.js",
+              "cenario": "pôr em bypass ou desligado desliga o processamento, e ligado o liga"
+            },
+            {
+              "arquivo": "test/harness/valores-processamento.test.js",
+              "cenario": "forma de chave ou de joelho não reconhecida é incerta"
+            },
+            {
+              "arquivo": "test/harness/valores-processamento.test.js",
+              "cenario": "o joelho suave tirado é falso e o afirmado é verdadeiro"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "desligar o bypass escreve o processamento ligado, e pôr em bypass o desliga"
+            }
+          ]
+        },
+        {
+          "id": "E8-PERGUNTAS-DOS-PROCESSAMENTOS",
+          "secao": "docs/especificacoes/integracoes/adapters/jev.md#perguntas-dos-processamentos-de-canal",
+          "codigo": [
+            "src/integracoes/adapters/jev-processamento.js",
+            "src/integracoes/adapters/jev-interpretacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "cada processamento leva à mesa somente o canal, o campo e o valor ditos, e desfaz uma vez"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "pedido vago, variação, canal trocado, valor omitido ou inventado não leem nem escrevem"
+            }
+          ]
         }
       ],
       "codigo": [
@@ -11601,7 +11850,9 @@
         "src/integracoes/adapters/jev-interpretacao.js",
         "src/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.js",
         "src/aplicacao/casos-de-uso/voz/apoio/lote-do-laco.js",
-        "src/aplicacao/casos-de-uso/voz/index.js"
+        "src/aplicacao/casos-de-uso/voz/index.js",
+        "src/harness/valores-processamento.js",
+        "src/integracoes/adapters/jev-processamento.js"
       ]
     },
     {

@@ -306,6 +306,17 @@ A tradução é local:
 
 Um plano de N ações com argumentos usa 2N + 1 requisições. O prazo total e o custo por pedido consideram todas (PU-30).
 
+### Perguntas dos processamentos de canal
+
+Para os [processamentos por voz](../../harness-interpretacao.md#processamentos-de-canal-por-voz). Implementadas em `src/integracoes/adapters/jev-processamento.js`, com transporte falso nos testes. A rodada de argumentos de `gate_canal_mesa`, `compressor_canal_mesa`, `deesser_canal_mesa` e `eq_canal_mesa` faz:
+
+| Pergunta `Choice` | Opções |
+| --- | --- |
+| `canal` | Canais de `permitidosNoCanal` para a operação, com rótulo e número, e `indefinido`. |
+| Uma por campo com valor dito compatível | Os valores ditos (`v1`), `nao_informado` e `indefinido`. |
+
+Os candidatos vão somente como opções, não no `state`. A tradução copia o valor da tabela local. `indefinido`, canal fora de `permitidosNoCanal` ou nenhum campo escolhido resultam em `duvida`.
+
 ### Perguntas dos cadastros por voz
 
 Para os [cadastros por voz](../../harness-interpretacao.md#cadastros-por-voz). Implementadas em `src/integracoes/adapters/jev-cadastro.js`, com transporte falso nos testes e sem operação real exposta. A escolha da operação é a mesma do loop. Uma operação é de cadastro quando seus parâmetros têm `restricoes.origem`. A rodada de argumentos faz uma pergunta por parâmetro que o provedor precisa resolver:

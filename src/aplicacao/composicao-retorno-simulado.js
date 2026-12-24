@@ -43,8 +43,8 @@ export function criarSessaoRetornoSimulado({ config, nivelSimulado, agora = () =
   return criarSessaoRetorno({ config: configuracao, agora, autorizarAjuste, criarAcessoRestauracao, mesa: {
     geracaoAtual: () => GERACAO,
     observar({ canal, aux }) {
-      const { nivel, revisao } = mesa.consultarParaTeste(alvoEnvio(canal, aux));
-      return { estado: "observado", valor: nivel.valor / 100, revisao };
+      const { nivel, revisao } = mesa.lerObservacao(alvoEnvio(canal, aux));
+      return { estado: "observado", valor: nivel / 100, revisao };
     },
     async aplicar({ destino, valor, observado, sinal }) {
       const { pessoa, canal, aux } = destino;
@@ -53,7 +53,7 @@ export function criarSessaoRetornoSimulado({ config, nivelSimulado, agora = () =
         nivel: Math.round(valor * 100), revisaoEsperada: observado.revisao,
       });
       return resultado.estado === "aplicado_simulado"
-        ? { estado: resultado.estado, revisao: mesa.consultarParaTeste(alvoEnvio(canal, aux)).revisao }
+        ? { estado: resultado.estado, revisao: mesa.lerObservacao(alvoEnvio(canal, aux)).revisao }
         : resultado;
     },
   } });

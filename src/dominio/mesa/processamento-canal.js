@@ -49,6 +49,9 @@ export const PROCESSAMENTOS_CANAL = Object.freeze({
   }),
 });
 
+/** Operações que escrevem na mesa, sem a consulta. */
+export const AJUSTES_PROCESSAMENTO = Object.freeze(Object.values(PROCESSAMENTOS_CANAL).map(({ operacao }) => operacao));
+
 export const PERMISSOES_PROCESSAMENTO = Object.freeze([
   CONSULTAR_PROCESSAMENTOS, ...Object.values(PROCESSAMENTOS_CANAL).map(({ operacao }) => operacao),
 ]);

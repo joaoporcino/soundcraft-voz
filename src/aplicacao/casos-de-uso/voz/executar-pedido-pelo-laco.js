@@ -24,7 +24,9 @@ export async function interpretarPedidoNoLaco({ texto, sinal }, { projetar, plan
 
 /** O estado do pedido é o da primeira ação que não concluiu; nenhuma ação é repetida. */
 function desfecho(fila, acoes) {
-  if (fila.estado === "concluido") return { estado: APLICADO };
+  if (fila.estado === "concluido") {
+    return { estado: acoes.every(({ estado }) => estado === "sem_alteracao") ? "sem_alteracao" : APLICADO };
+  }
   const parada = fila.parou_em;
   const falha = acoes.find((acao) => acao.posicao === parada?.posicao && acao.estado !== APLICADO);
   if (falha) return { estado: falha.estado, ...(falha.motivo && { motivo: falha.motivo }) };
