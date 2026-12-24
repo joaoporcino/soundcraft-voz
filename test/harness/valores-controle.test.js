@@ -96,14 +96,7 @@ test("o plano precisa repetir as intenções na ordem, e o phantom é o único e
 test("o catálogo só expõe à voz os controles que a análise da fala reconhece", () => {
   const porVoz = criarCatalogoOperacoesMesa()
     .filter(({ id, exposicao }) => AJUSTES_CONTROLE.includes(id) && exposicao.harness).map(({ id }) => id);
-  // O que troca a mesa inteira ou o roteamento, os 48 V, o ganho, os grupos de mute e os filtros declaram que
-  // não valem no evento padrão.
-  assert.deepEqual(criarCatalogoOperacoesMesa().filter(({ exposicao }) => exposicao.harness?.exigeEvento)
-    .map(({ id }) => id).toSorted(), [
-    "carregar_cue_mesa", "carregar_snapshot_mesa", "compressor_canal_mesa", "deesser_canal_mesa", "eq_canal_mesa",
-    "eq_grafico_mesa", "ganho_canal_mesa", "gate_canal_mesa", "grupo_mute_mesa", "modo_matriz_mesa",
-    "phantom_canal_mesa", "soundcheck_mesa",
-  ]);
+  assert.ok(criarCatalogoOperacoesMesa().every(({ exposicao }) => !exposicao.harness?.exigeEvento));
   assert.deepEqual(porVoz.toSorted(), [
     "aleatorio_player_mesa", "automix_canal_mesa", "automix_mesa", "bpm_fx_mesa", "carregar_cue_mesa",
     "carregar_snapshot_mesa", "delay_canal_mesa", "digitech_canal_mesa", "dim_mesa", "envio_matriz_mesa",

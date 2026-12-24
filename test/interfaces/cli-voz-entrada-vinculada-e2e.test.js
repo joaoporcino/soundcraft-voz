@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
+import { cadastrarPerfis } from "../fixtures/perfis.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { criarBancoJsonTeste, descartarTrocasPreparo } from "../fixtures/banco-local-json.js";
 import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";
@@ -47,7 +47,7 @@ async function preparar(t, { canalMesa = 20, vinculo = true } = {}) {
   const historico = join(pasta, "historico.jsonl");
   const banco = criarBancoJsonTeste(join(pasta, "cadastro.json"));
   for (const id of ["administrador-local", "operador"]) banco.pessoas.cadastrarPessoa({ id, nome: id });
-  semearPerfisIniciais({ banco, contexto: "ev-voz", envios: [], canais: [] });
+  cadastrarPerfis(banco);
   banco.eventos.criarEvento({ id: "ev-voz", nome: "Evento ev-voz", participantes: [
     { id: "p-admin", evento: "ev-voz", pessoa: "administrador-local", papeis: ["administrador"] },
     { id: "p-musico", evento: "ev-voz", pessoa: "operador", papeis: ["dirigente"] },

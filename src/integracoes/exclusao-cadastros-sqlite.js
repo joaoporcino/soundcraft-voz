@@ -1,3 +1,4 @@
+import { ID_PAPEL_ADMINISTRADOR } from '../dominio/acesso/perfis.js';
 const T_PAPEL = 'papel_local_experimental';
 const T_OPCAO_PAPEL = 'pessoa_opcao_papel_experimental';
 const T_INTEGRANTE_PAPEL = 'equipe_integrante_papel_experimental';
@@ -57,6 +58,10 @@ export function criarExclusaoCadastrosSQLite(db) {
       const id = texto(papelId, 'id do papel');
       return transacionar(db, () => {
         if (db.prepare(`SELECT id FROM ${T_PAPEL} WHERE id = ?`).get(id) === undefined) return false;
+        if (id === ID_PAPEL_ADMINISTRADOR
+          && db.prepare(`SELECT 1 FROM ${T_PARTICIPANTE_PAPEL} WHERE papel_id = ? LIMIT 1`).get(id) !== undefined) {
+          return { estado: 'recusado', motivo: 'ultimo_administrador' };
+        }
         db.prepare(`DELETE FROM ${T_OPCAO_PAPEL} WHERE papel_id = ?`).run(id);
         db.prepare(`DELETE FROM ${T_INTEGRANTE_PAPEL} WHERE papel_id = ?`).run(id);
         db.prepare(`DELETE FROM ${T_PARTICIPANTE_PAPEL} WHERE papel_id = ?`).run(id);

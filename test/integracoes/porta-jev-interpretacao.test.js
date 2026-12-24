@@ -6,7 +6,7 @@ import path from "node:path";
 import { criarCatalogoOperacoesMesa } from "../../src/aplicacao/operacoes/catalogo-operacoes-mesa.js";
 import { criarComposicaoContextoAcl } from "../../src/aplicacao/operacoes/contexto-acl.js";
 import { criarComposicaoOperacoesMesa } from "../../src/aplicacao/operacoes/acesso-operacoes-mesa.js";
-import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
+import { cadastrarPerfis, concederEnvios } from "../fixtures/perfis.js";
 import { planejarRetornoTexto } from "../../src/harness/planejar-retorno-texto.js";
 import { criarEtapasInterpretacao, criarPortaInterpretacaoAcl } from "../../src/harness/porta-interpretacao-acl.js";
 import { criarAdapterJevInterpretacao } from "../../src/integracoes/adapters/jev-interpretacao.js";
@@ -28,10 +28,8 @@ async function contextoDoMusico(t) {
   banco.pessoas.cadastrarPapel({ id: "musico-bia", codigo: "musico-bia", nome: "musico-bia" });
   banco.pessoas.cadastrarPessoa({ id: "bia", nome: "bia" });
   const envios = ["ch-violao", "ch-voz"].map((canal) => ({ mesa: MESA, canal, saida: "aux-baixo" }));
-  semearPerfisIniciais({
-    banco, contexto: "ev", envios, canais: envios.map(({ canal }) => ({ mesa: MESA, canal })),
-    retornosDosMusicos: [{ papel: "musico-bia", alvos: envios }],
-  });
+  cadastrarPerfis(banco);
+  concederEnvios(banco, "ev", "musico-bia", envios);
   banco.eventos.criarEvento({
     id: "ev", participantes: [{ id: "p-bia", evento: "ev", pessoa: "bia", papeis: ["musico-bia"] }],
   });

@@ -2,7 +2,7 @@
 nome: "Vínculo de pessoa com a entrada de áudio do computador"
 resumo: "Contrato para guardar de qual dispositivo, API e via do computador vem a voz de cada pessoa."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-24"
 links_referencia: ["entrada-audio.md", "canal-captura.md", "origem-voz.md", "origem-microfone-mesa.md", "../instalacao/vinculo-entrada.md", "../../integracoes/capturador-audio.md", "../../aplicacao/cadastro-instalacao.md"]
 ---
 ## Situação atual
@@ -18,7 +18,7 @@ Guardar de onde vem, no computador, a voz de uma pessoa: o microfone ou a interf
 
 Este não é o [vínculo de equipamento com a entrada da mesa](../instalacao/vinculo-entrada.md): aquele diz em que entrada **física da mesa** está a porta de um equipamento; este diz em que **dispositivo do computador** está a voz de uma pessoa. Nenhum dos dois cria, altera ou comprova o outro. As operações deste usam o prefixo `entrada_computador_`; as daquele, `vinculo_entrada_`.
 
-É um cadastro da instalação, sem relação com um evento. A [origem de voz](origem-voz.md) e a [origem por microfone da mesa](origem-microfone-mesa.md) continuam sendo vínculos por evento, ainda não implementados.
+É um cadastro da instalação, sem relação com um evento. Pela decisão de 24/12/2026, ele serve ao que não passa pela mesa. No [USB da mesa](entrada-usb-mesa.md), depois de cadastrado, a voz [segue quem usa o microfone no evento](origem-microfone-mesa.md#origens-do-momento) e o vínculo fixo não vale. Essa parte ainda não está implementada.
 
 ## Contrato
 

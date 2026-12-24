@@ -5,7 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import { setTimeout as esperar } from "node:timers/promises";
 import { criarLacoVozPiloto } from "../../src/composicao/voz-piloto.js";
-import { concessoesIniciais, semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
+import { PERMISSOES_PROCESSAMENTO } from "../../src/dominio/mesa/processamento-canal.js";
+import { cadastrarPerfis, concederEnvios } from "../fixtures/perfis.js";
 import { criarComposicaoProcessamentos } from "../../src/composicao/processamentos.js";
 import { converterParametroProcessamento } from "../../src/integracoes/adapters/soundcraft-ui-processamentos.js";
 import { criarBancoLocalSQLite } from "../../src/integracoes/banco-local-sqlite.js";
@@ -60,15 +61,15 @@ async function preparar(t, {
   for (const { id, nome } of PESSOAS) banco.pessoas.cadastrarPessoa({ id, nome });
   const canais = ["canal-3", "canal-5"].map((canal) => ({ mesa: ENDERECO, canal }));
   const envios = ["aux-8", "aux-9"].flatMap((saida) => canais.map((alvo) => ({ ...alvo, saida })));
-  semearPerfisIniciais({
-    banco, contexto: "ev", envios, canais,
-    retornosDosMusicos: [{ papel: "musico-davi", alvos: envios.filter(({ saida }) => saida === "aux-8") }],
-  });
-  // O administrador do evento alcança a mesa toda; o técnico, só o que foi concedido, e pode ser revogado.
+  cadastrarPerfis(banco);
+  concederEnvios(banco, "ev", "musico-davi", envios.filter(({ saida }) => saida === "aux-8"));
   banco.pessoas.cadastrarPapel({ id: "tecnico", codigo: "tecnico", nome: "tecnico" });
-  for (const regra of concessoesIniciais({ contexto: "ev", envios, canais })) {
-    if (regra.papel === "administrador" && regra.escopo.mesa) banco.acesso.conceder({ ...regra, papel: "tecnico" });
-  }
+  banco.acesso.concederLote(canais.flatMap(escopo => PERMISSOES_PROCESSAMENTO.map(permissao => ({
+    papel: "tecnico", permissao, contexto: "ev", escopo,
+  }))));
+  banco.acesso.concederLote(envios.map(escopo => ({
+    papel: "tecnico", permissao: "nivel_envio_mesa", contexto: "ev", escopo,
+  })));
   const participante = (pessoa, papel) => ({ id: `p-${pessoa}`, evento: "ev", pessoa, papeis: [papel] });
   banco.eventos.criarEvento({
     id: "ev", participantes: [participante("bia", "tecnico"), participante("caio", "dirigente"),
@@ -105,10 +106,11 @@ async function preparar(t, {
 const semValores = ({ estado, motivo }) => ({ estado, ...(motivo && { motivo }) });
 
 test("sem evento definido o pedido de processamento é recusado sem ler nem escrever a mesa", async (t) => {
+  // O SQLite experimental não grava o evento padrão: sem evento o acesso não pode ser lido e nada segue.
   const c = await preparar(t, { semEvento: true });
   for (const frase of [FRASE_GATE, FRASE_COMPRESSOR, FRASE_EQ, "liga o de-esser da voz guia em 6 quilohertz"]) {
     const { resultado, corpos } = await c.dizer(frase, []);
-    assert.deepEqual(semValores(resultado), { estado: "recusado", motivo: "evento_nao_definido" }, frase);
+    assert.deepEqual(semValores(resultado), { estado: "recusado", motivo: "indisponivel" }, frase);
     assert.deepEqual([corpos, c.chamadas, await c.escritas()], [[], [], []], frase);
   }
 });

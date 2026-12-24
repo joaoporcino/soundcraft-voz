@@ -75,6 +75,7 @@ test('revogação após última autorização pode preceder escrita: janela não
   };
 
   assert.equal((await executarFaderEnvioSimulado(pedido)).estado, 'aplicado_simulado');
-  assert.equal(repo.listar({ papeis: ['musico'], contexto: 'evento' }).length, 0);
+  // As regras gerais iniciais do músico continuam; a do evento, que autorizou o pedido, saiu.
+  assert.deepEqual(repo.listar({ papeis: ['musico'], contexto: 'evento' }).filter(({ contexto }) => contexto === 'evento'), []);
   assert.equal(mesa.consultarParaTeste(alvo).nivel.valor, 3);
 });

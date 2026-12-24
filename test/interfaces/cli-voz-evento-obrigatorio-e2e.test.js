@@ -13,7 +13,7 @@ const SOBRESCRITAS = {
   mgmask: 0, "settings.playMode": 0, "var.currentState": 0, "var.isRecording": 0, "var.recBusy": 0, "var.mtk.currentState": 0,
   "a.2.matrix": 0, "i.0.stereoIndex": -1, "a.9.stereoIndex": -1, "m.eq.linked": 1,
 };
-/** Um ajuste de cada operação que o evento padrão não aceita além dos comandos sem volta. */
+/** Um ajuste de cada operação que já exigiu evento definido, além dos comandos sem volta. */
 const COM_EVENTO = [
   ["coloca o ganho do canal 3 em 20 dB", "ganho_canal_mesa", { canal: "c2", "ganho-db": "k1" }],
   ["liga o grupo de mute 2", "grupo_mute_mesa", { grupo: "2", mute: "k1" }],
@@ -36,7 +36,6 @@ const ESCRITAS = {
   eq_canal_mesa: { "i.2.eq.b2.freq": normalizar("eq.b2.freq", 400), "i.2.eq.b2.gain": normalizar("eq.b2.gain", -3) },
 };
 const setd = (chave, valor) => `3:::SETD^${chave}^${valor}`;
-const FORA_DO_PADRAO = new RegExp(COM_EVENTO.map(([, ferramenta]) => ferramenta).join("|"));
 const roteiro = (ferramenta, campos) => [...acao(ferramenta, campos), ...FIM];
 const preparado = (t, opcoes) => preparar(t, { sobrescritas: SOBRESCRITAS, ...opcoes });
 
@@ -46,50 +45,26 @@ async function pedir(c, frase, respostas, opcoes) {
   return { ...dito, novos: (await c.escritas()).slice(antes) };
 }
 
-test("no evento padrão ganho, grupo de mute, EQ gráfico e os quatro processamentos são recusados sem chamar o provedor nem escrever", async (t) => {
+// Sem evento, o operador da fixture comanda pelo perfil habitual; o músico não tem perfil habitual.
+test("no evento padrão sem perfil, ganho, grupo de mute, EQ gráfico e os processamentos são recusados sem chamar o provedor nem escrever", async (t) => {
   const pasta = mkdtempSync(join(tmpdir(), "soundcraft-recusa-"));
   t.after(() => rmSync(pasta, { recursive: true, force: true }));
   const registro = join(pasta, "mesa.jsonl");
   const c = await preparado(t, { semEvento: true, simulacao: { registro } });
-  const frases = [
-    ...COM_EVENTO.map(([frase]) => frase),
-    "desliga o grupo de mute 2", "liga o bypass do equalizador gráfico do meu retorno",
-    // Citar o processamento basta, mesmo com a forma não reconhecida.
-    "o compressor do violão está desligado?", "não abre o gate do canal 3",
-    // Pedido misto é recusado inteiro.
-    "liga o solo do canal 3 e coloca o ganho do canal 3 em 20 dB",
-    "aumenta cinco no violão no meu retorno e abre o gate do canal 3 com limiar de menos 40 dB",
-  ];
-  for (const pessoa of ["operador", "musico"]) {
-    for (const frase of frases) {
-      const { resultado, novos, corpos } = await pedir(c, frase, [], { pessoa });
-      assert.deepEqual([resultado.estado, resultado.motivo], ["recusado", "evento_nao_definido"], `${pessoa}: ${frase}`);
-      assert.deepEqual([novos, corpos], [[], []], `${pessoa}: ${frase}`);
-      assert.equal(existsSync(registro), false, `${pessoa}: ${frase}`);
-    }
+  for (const [frase] of COM_EVENTO) {
+    const { resultado, novos, corpos } = await pedir(c, frase, [], { pessoa: "musico" });
+    assert.deepEqual([resultado.estado, resultado.motivo], ["recusado", "nada_concedido"], frase);
+    assert.deepEqual([novos, corpos], [[], []], frase);
+    assert.equal(existsSync(registro), false, frase);
   }
 });
 
-test("no evento padrão o provedor não recebe essas operações, e a forma não reconhecida não escreve", async (t) => {
+test("no evento padrão cada uma dessas operações chega à mesa para quem tem o perfil habitual", async (t) => {
   const c = await preparado(t, { semEvento: true });
-  for (const frase of [
-    "aumenta o ganho do canal 3", "sobe 1 kHz do gráfico do meu retorno em 3 dB", "grupo de mute 2",
-  ]) {
-    const { resultado, novos, corpos } = await pedir(c, frase, [operacao("duvida")]);
-    assert.equal(resultado.estado, "duvida", `${frase}: ${JSON.stringify(resultado)}`);
-    assert.deepEqual(novos, [], frase);
-    assert.equal(corpos.length, 1, frase);
-    assert.doesNotMatch(JSON.stringify(corpos), FORA_DO_PADRAO, frase);
-  }
-  // Resposta forçada com a operação que não foi oferecida, ou que troca o ganho pelo nível.
-  for (const [frase, ferramenta, campos] of [
-    ["aumenta o ganho do canal 3", "ganho_canal_mesa", { canal: "c2", "ganho-db": "k1" }],
-    ["aumenta o ganho do canal 3", "ajustar_nivel", { destino: "d1", canal: "c2", direcao: "aumentar", quantidade: "5" }],
-    ["grupo de mute 2", "grupo_mute_mesa", { grupo: "2", mute: "indefinido" }],
-  ]) {
-    const { resultado, novos } = await pedir(c, frase, roteiro(ferramenta, campos));
-    assert.notEqual(resultado.estado, "aplicado_simulado", `${frase}: ${JSON.stringify(resultado)}`);
-    assert.deepEqual(novos, [], frase);
+  for (const [frase, ferramenta, campos] of COM_EVENTO) {
+    const { codigo, resultado, novos } = await pedir(c, frase, roteiro(ferramenta, campos));
+    assert.deepEqual([codigo, resultado.estado], [0, "aplicado_simulado"], `${frase}: ${JSON.stringify(resultado)}`);
+    assert.deepEqual(novos, Object.entries(ESCRITAS[ferramenta]).map(([chave, valor]) => setd(chave, valor)), frase);
   }
 });
 
@@ -109,10 +84,9 @@ test("no evento padrão nível, mute, solo, pan, inversão, delay, efeitos, auto
     ["toca o player", "player_mesa", { estado: "k1" }],
     ["grava em duas pistas", "gravacao_estereo_mesa", { gravando: "k1" }],
   ]) {
-    const { codigo, resultado, novos, corpos } = await pedir(c, frase, roteiro(ferramenta, campos));
+    const { codigo, resultado, novos } = await pedir(c, frase, roteiro(ferramenta, campos));
     assert.deepEqual([codigo, resultado.estado], [0, "aplicado_simulado"], `${frase}: ${JSON.stringify(resultado)}`);
     assert.equal(novos.length, 1, frase);
-    assert.doesNotMatch(JSON.stringify(corpos), FORA_DO_PADRAO, frase);
   }
 });
 
@@ -138,7 +112,7 @@ test("evento encerrado entre a interpretação e o efeito não escreve ganho, gr
   }
 });
 
-test("desfaz no evento padrão não reverte ganho, grupo de mute, EQ gráfico nem processamento feito com evento", async (t) => {
+test("desfaz no evento padrão sem perfil habitual não reverte ganho, grupo de mute, EQ gráfico nem processamento feito com evento", async (t) => {
   for (const [frase, ferramenta, campos] of COM_EVENTO) {
     const c = await preparado(t);
     const { laco, config, falha, encerrar } = await criarLacoVozMesa({ arquivo: c.config, banco: c.banco, ambiente: LIMITES });
@@ -163,7 +137,7 @@ test("desfaz no evento padrão não reverte ganho, grupo de mute, EQ gráfico ne
     assert.ok((await dizer(frase, ajuste)).novos.length > 0, frase);
     c.banco.calendario.encerrar({});
     const { resultado, novos } = await dizer("desfaz", desfaz);
-    assert.equal(resultado.estado, "negado", `${frase}: ${JSON.stringify(resultado)}`);
+    assert.deepEqual([resultado.estado, resultado.motivo], ["recusado", "nada_concedido"], frase);
     assert.deepEqual(novos, [], frase);
   }
 });

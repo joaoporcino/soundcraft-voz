@@ -36,7 +36,7 @@ function Lista(props) {
 
 const ehMesa = ({ tipo }) => tipo === "mesa" || tipo === "mesa_digital";
 
-const LIGACOES = ["entradaMesa", "fontesDaMesa", "conexoes"];
+const LIGACOES = ["entradaMesa", "fontesDaMesa", "retornoMesa", "retornosDaMesa", "conexoes"];
 const embutidaDe = (vinculos, chave) => vinculos?.secoes.find((secao) => secao.chave === chave);
 
 /** Portas: instâncias embutidas do equipamento; a porta ligada é uma referência a outro equipamento. */
@@ -89,10 +89,13 @@ function Detalhe(props) {
       const rede = embutidaDe(vinculos, "conexaoRede");
       // Só a mesa tem equipamentos ligados a ela; nos demais a lista vazia não diz nada.
       const semFontes = !embutidaDe(vinculos, "fontesDaMesa")?.itens.length;
+      const semRetornos = !embutidaDe(vinculos, "retornosDaMesa")?.itens.length;
       const secoes = falha ? [secaoDeFalha(falha)] : secoesDaFicha(vinculos, { id, nome: lido.nome }, {
         contexto: { equipamento: atual },
         proprias: { portas: null, ...(rede ? { conexaoRede: redeDaMesa(atual, rede) } : {}),
-          ...(!ehMesa(lido) && semFontes ? { fontesDaMesa: null } : {}) },
+          ...(!ehMesa(lido) && semFontes ? { fontesDaMesa: null } : {}),
+          // A mesa não é equipamento de retorno.
+          ...(ehMesa(lido) ? { retornoMesa: null } : {}), ...(semRetornos ? { retornosDaMesa: null } : {}) },
       });
       return {
         titulo: `EQUIPAMENTO: ${limpar(lido.nome)}`,
@@ -200,11 +203,11 @@ function linhasDoVinculo(porta, vinculo) {
 }
 
 /**
- * Vista "Entrada na mesa": a mesa sai da lista de equipamentos; com mais de uma, o operador escolhe.
- * A aplicação decide qual mesa e qual porta valem.
+ * Vistas "Entrada na mesa" e "Retorno na mesa": a mesa sai da lista de equipamentos; com mais de uma, o
+ * operador escolhe. A aplicação decide qual mesa e qual porta valem.
  */
-function Vinculos(props) {
-  const { ativo, aviso, visao, lembrar, voltar } = props;
+function VistaDaMesa(props) {
+  const { ativo, aviso, visao, lembrar, voltar, titulo, Conteudo } = props;
   const { resposta, recarregar } = useConsulta("equipamento_listar", {});
   const desfecho = resposta && classificar(resposta);
   const mesas = desfecho?.tipo === "dados" ? resposta.equipamentos.filter(ehMesa) : [];
@@ -220,13 +223,13 @@ function Vinculos(props) {
     if (tecla.return) lembrar({ mesa: mesas[cursor].id });
   }, { isActive: ativo && !mesa });
 
-  if (mesa) return h(VinculosDaMesa, { ...props, mesa });
+  if (mesa) return h(Conteudo, { ...props, mesa });
   const lida = desfecho?.tipo === "dados" || desfecho?.tipo === "vazio";
   return h(Tela, {
     teclas: mesas.length ? "Setas/Tab: mover · Enter: escolher · r: recarregar · Esc: voltar"
       : "r: tentar de novo · Esc: voltar",
     mensagens: [aviso],
-  }, h(Quadro, { titulo: "ENTRADA NA MESA" },
+  }, h(Quadro, { titulo },
     !desfecho ? h(Text, null, "Carregando…") : null,
     desfecho && !lida ? h(Mensagem, { tipo: "erro", texto: `Não foi possível consultar. ${desfecho.mensagem}` }) : null,
     lida && !mesas.length ? h(Text, null, "Nenhuma mesa ativa cadastrada.") : null,
@@ -276,6 +279,52 @@ function Vinculo({ ativo, params, voltar }) {
     orientacao: informados.length > 1
       ? `Informe a entrada, o canal ou os dois. Os canais atuais (${canais(informados)}) serão substituídos.`
       : "Informe a entrada, o canal ou os dois.",
+    concluir: ({ estado }) => voltar({ aviso: estado === "inalterado" ? "Nada mudou no vínculo." : "Vínculo salvo." }),
+    cancelar: () => voltar(),
+  });
+}
+
+const Vinculos = (props) => h(VistaDaMesa, { ...props, titulo: "ENTRADA NA MESA", Conteudo: VinculosDaMesa });
+
+function RetornoDaMesa(props) {
+  const { mesa, params: { equipamento } } = props;
+  return h(DetalheAcoes, {
+    ...props, titulo: "RETORNO NA MESA", consulta: "vinculo_retorno_consultar", parametros: { mesa },
+    montar: ({ revisao, vinculos }) => {
+      const vinculo = vinculos.find((item) => item.equipamento === equipamento.id);
+      return {
+        dados: [["Equipamento", equipamento.id], ["Mesa", mesa], ["Revisão", String(revisao)],
+          ["Auxiliares", vinculo ? vinculo.auxiliares.join(", ") : "sem vínculo"],
+          "Declaração de cadastro: não comprova cabo, sinal ou roteamento."],
+        itens: [
+          { chave: "definir", operacao: "vinculo_retorno_definir",
+            rotulo: vinculo ? "Alterar vínculo de retorno" : "Definir retorno",
+            tela: "equipamento-retorno", params: { equipamento, mesa, vinculo, revisao } },
+          ...(vinculo ? [{ chave: "remover", rotulo: "Remover vínculo de retorno", operacao: "vinculo_retorno_remover",
+            aviso: "Vínculo removido.", parametros: { mesa, equipamento: equipamento.id, revisao } }] : []),
+        ],
+      };
+    },
+  });
+}
+
+const Retornos = (props) => h(VistaDaMesa, { ...props, titulo: "RETORNO NA MESA", Conteudo: RetornoDaMesa });
+
+const RECUSAS_DO_RETORNO = {
+  equipamento_invalido: "Recusado: este equipamento não recebe retorno: ele precisa estar ativo e ter porta de entrada, "
+    + "de entrada e saída ou sem função cadastrada.",
+  alteracao_invalida: "Recusado: informe um auxiliar de 1 a 10 e, no estéreo, outro diferente.",
+};
+
+function Retorno({ ativo, params, voltar }) {
+  const { equipamento, mesa, vinculo, revisao } = params;
+  const [primeiro, segundo] = vinculo?.auxiliares ?? [];
+  return h(FormularioOperacao, {
+    titulo: "VÍNCULO DE RETORNO", id: "vinculo_retorno_definir", ativo,
+    fixos: { mesa, equipamento: equipamento.id, revisao },
+    iniciais: { auxiliar: String(primeiro ?? ""), "auxiliar-direito": String(segundo ?? "") },
+    orientacao: "Informe o auxiliar da mesa. O segundo é só do retorno estéreo.",
+    explicar: ({ motivo } = {}) => RECUSAS_DO_RETORNO[motivo],
     concluir: ({ estado }) => voltar({ aviso: estado === "inalterado" ? "Nada mudou no vínculo." : "Vínculo salvo." }),
     cancelar: () => voltar(),
   });
@@ -380,10 +429,11 @@ function Ligar(props) {
   });
 }
 
-/** TUI-03: equipamentos, suas portas e conexões, a rede da mesa e o vínculo com as entradas. */
+/** TUI-03: equipamentos, suas portas e conexões, a rede da mesa e os vínculos de entrada e retorno. */
 export const TELAS_EQUIPAMENTOS = Object.freeze({
   equipamentos: Lista, equipamento: Detalhe, "equipamento-cadastro": Cadastro, "equipamento-alteracao": Alteracao,
   "equipamento-porta": Porta, "equipamento-conexao-alteracao": AlteracaoConexao,
   "equipamento-vinculos": Vinculos, "equipamento-vinculo": Vinculo,
+  "equipamento-retornos": Retornos, "equipamento-retorno": Retorno,
   "equipamento-portas": Portas, "equipamento-ligar": Ligar,
 });

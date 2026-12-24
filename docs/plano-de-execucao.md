@@ -17,7 +17,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 | M1 | 27 | 25 | 4 | 0 | 25 | 1 | 0/6 |
 | M2 | 13 | 13 | 2 | 0 | 10 | 6 | 4/5 |
 | M3 | 10 | 10 | 0 | 0 | 10 | 0 | 1/5 |
-| M4 | 8 | 5 | 0 | 0 | 7 | 0 | 0/4 |
+| M4 | 9 | 6 | 0 | 0 | 8 | 0 | 0/4 |
 | M5 | 1 | 1 | 0 | 0 | 1 | 0 | 0/4 |
 | M6 | 8 | 2 | 0 | 0 | 2 | 0 | 0/7 |
 
@@ -160,12 +160,13 @@ Estender o piloto aos músicos do evento com captura pela porta comum, origem de
 | --- | --- | --- | --- |
 | [CAPTURA-AUDIO](estado/entregas.md#captura-audio) | Captura de áudio | simulado | proximo |
 | [VOZ-VINCULO-ENTRADA-COMPUTADOR](estado/entregas.md#voz-vinculo-entrada-computador) | Vínculo da pessoa com a entrada de áudio do computador | simulado | proximo |
-| [VOZ-ORIGEM](estado/entregas.md#voz-origem) | Origem de voz por microfone da mesa | proposto | proximo |
 | [VOZ-LOOP-HARNESS](estado/entregas.md#voz-loop-harness) | Voz no mesmo loop do texto, com operações genéricas e contexto pela ACL | contrato | proximo |
 | [VOZ-EVENTO-PADRAO](estado/entregas.md#voz-evento-padrao) | Evento padrão sem evento definido: todos os canais como operador de mesa | contrato | proximo |
 | [VOZ-CADASTROS](estado/entregas.md#voz-cadastros) | Cadastros, vínculos e eventos por voz no loop do Jev | simulado | proximo |
 | [EVENTO-ETAPA-ATUAL](estado/entregas.md#evento-etapa-atual) | Etapa atual do evento, com início em passagem de som e acesso por etapa | simulado | proximo |
+| [ACL-UNICA](estado/entregas.md#acl-unica) | ACL como única regra de acesso, com alcance resolvido pelos cadastros | simulado | proximo |
 | [VOZ-PALAVRA-DE-AVISO](estado/entregas.md#voz-palavra-de-aviso) | Escuta contínua dos microfones com palavra de aviso configurável | simulado | proximo |
+| [VOZ-ORIGEM](estado/entregas.md#voz-origem) | Voz pelo USB da mesa segue quem usa o microfone no evento | contrato | proximo |
 
 ### M5 — Terminal administrativo em Ink (proximo)
 
@@ -211,9 +212,11 @@ Ajudar o operador a equalizar os canais em modo sugestão, com aprovação e des
 
 | ID | Título | Nível | Depende de |
 | --- | --- | --- | --- |
+| [API-LOCAL](estado/entregas.md#api-local) | API local para programas externos pedirem operações do catálogo | proposto | ACL-UNICA, INTERFACE-DISPATCH, EVENTO-ETAPA-ATUAL |
 | [CADASTRO-EVENTOS](estado/entregas.md#cadastro-eventos) | Cadastro local de eventos e participantes | ci | DOMINIO-EVENTOS |
 | [CADASTRO-VINCULOS](estado/entregas.md#cadastro-vinculos) | Vínculos entre cadastros nos dois sentidos e consultas de ficha | simulado | GESTAO-CADASTROS-CLI, INSTALACAO-CONEXAO-PORTAS |
 | [DOMINIO-CALENDARIO](estado/entregas.md#dominio-calendario) | Domínio de calendário dos eventos: ocorrências com início e fim | simulado | DOMINIO-EVENTOS, CADASTRO-INSTALACAO-JSON, GESTAO-CADASTROS-CLI, INTERFACE-TUI, VOZ-EVENTO-PADRAO |
+| [HOLYRICS-MODULO](estado/entregas.md#holyrics-modulo) | Módulo do Holyrics para trocar etapa e mutar pela API local | proposto | API-LOCAL |
 | [INFRA-ADERENCIA](estado/entregas.md#infra-aderencia) | Verificação de aderência entre contrato, código e testes | ci | INFRA-ESTADO, JEV-TRANSPORTE |
 | [INFRA-CI](estado/entregas.md#infra-ci) | Integração contínua em Windows e Linux | ci |  |
 | [INFRA-EAP-DOCS](estado/entregas.md#infra-eap-docs) | EAP de implementação por documento | ci | INFRA-ESTADO |

@@ -14,7 +14,7 @@ import { useTema } from "./tema.js";
  */
 export function FormularioOperacao({
   titulo, id, fixos = {}, iniciais = {}, rotulos = {}, orientacao, ativo, concluir, cancelar, opcoes = {}, explicar,
-  somente, referencias = {}, fixosOcultos = [],
+  somente, referencias = {}, fixosOcultos = [], executar,
 }) {
   const nomes = { ...ROTULOS, ...rotulos };
   const { operacao } = useOperacoes();
@@ -36,7 +36,7 @@ export function FormularioOperacao({
     .map(({ nome }) => [nome, iniciais[nome] ?? ""])));
   const [foco, setFoco] = useState(0);
   const [desfecho, setDesfecho] = useState();
-  const { enviando, emVoo, enviar } = useMutacao();
+  const { enviando, emVoo, enviar } = useMutacao(executar);
   const errosDeCampo = desfecho?.campos ?? {};
 
   /** Traz à tela o campo oculto que a resposta apontou e leva o foco ao primeiro apontado. */

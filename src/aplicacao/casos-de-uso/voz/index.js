@@ -4,7 +4,7 @@ export { executarAcaoCadastro } from "./executar-acao-cadastro.js";
 export { listarCandidatosCadastro } from "./listar-candidatos-cadastro.js";
 export { motivoDaDuvidaNoCadastro, temNegacao } from "./apoio/guarda-cadastro.js";
 export { executarCadastroVoz } from "./executar-cadastro-voz.js";
-export { alvosDosPerfisDoPiloto, executarPlanoDoLaco, interpretarPedidoNoLaco, interpretarPedidoPiloto } from "./executar-pedido-pelo-laco.js";
+export { executarPlanoDoLaco, interpretarPedidoNoLaco, interpretarPedidoPiloto } from "./executar-pedido-pelo-laco.js";
 export { consultarEntradasComputador } from "./consultar-entradas-computador.js";
 export { listarEntradasComputador } from "./listar-entradas-computador.js";
 export { resolverEntradaDaPessoa } from "./resolver-entrada-da-pessoa.js";

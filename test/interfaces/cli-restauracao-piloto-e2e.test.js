@@ -10,7 +10,7 @@ import { criarComposicaoRegistroPiloto } from "../../src/composicao/registro-pil
 import { criarPilotoVozSimulado } from "../../src/composicao/retorno-simulado.js";
 import { criarSessaoRetorno } from "../../src/aplicacao/casos-de-uso/mesa/sessao-retorno.js";
 import { criarFabricaAcessoPersistido } from "../../src/aplicacao/operacoes/acesso-local-persistido.js";
-import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
+import { cadastrarPerfis, concederEnvios } from "../fixtures/perfis.js";
 import { RESTAURAR_ENVIO_PILOTO, alvoRestauracaoPiloto } from "../../src/dominio/mesa/restauracao-retorno.js";
 import { criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 import { TERMINAL } from "../fixtures/terminal.js";
@@ -42,9 +42,8 @@ function preparar(t) {
   });
   banco.pessoas.cadastrarPapel({ id: "musico", codigo: "mus", nome: "Músico" });
   for (const id of ["ana", "op", "dir"]) banco.pessoas.cadastrarPessoa({ id, nome: id });
-  semearPerfisIniciais({ banco, contexto: evento, canais: [], envios: [alvo],
-    retornosDosMusicos: [{ papel: "musico", alvos: [alvo] }],
-  });
+  cadastrarPerfis(banco);
+  concederEnvios(banco, evento, "musico", [alvo]);
   banco.eventos.criarEvento({ id: evento, nome: `Evento ${evento}`, participantes: [
     { id: "p-ana", evento, pessoa: "ana", papeis: ["musico"] },
     { id: "p-op", evento, pessoa: "op", papeis: ["administrador"] },
@@ -116,17 +115,17 @@ test("restauração sem evento atual recusa por falta de evento, sem aplicar", a
   const pasta = mkdtempSync(join(tmpdir(), "soundcraft-restaurar-sem-evento-"));
   t.after(() => rmSync(pasta, { recursive: true, force: true }));
   const banco = criarBancoJsonTeste(join(pasta, "acl.json"));
-  let escritas = 0;
+  const escritas = [];
   const sessao = criarSessaoRetorno({
     config, criarAcessoRestauracao: criarAcessoRestauracaoPiloto({ banco, terminal: TERMINAL }), mesa: {
       geracaoAtual: () => "g1",
-      observar: () => ({ estado: "observado", valor: escritas ? 0.55 : 0.5, revisao: "r" + escritas }),
-      aplicar() { escritas += 1; return { estado: "aplicado_simulado", revisao: "r" + escritas }; },
+      observar: () => ({ estado: "observado", valor: escritas.at(-1) ?? 0.5, revisao: "r" + escritas.length }),
+      aplicar({ valor }) { escritas.push(valor); return { estado: "aplicado_simulado", revisao: "r" + escritas.length }; },
     },
   });
   assert.equal((await sessao.executar(ajustar)).posterior, 55);
-  assert.equal((await sessao.executar(restaurar)).estado, "sem_evento_atual");
-  assert.equal(escritas, 1);
+  assert.equal((await sessao.executar(restaurar)).estado, "aplicado_simulado");
+  assert.deepEqual(escritas, [0.55, 0.5]);
 });
 
 test("restauração recusa revisão, geração, escopo e revogação antes de aplicar", async (t) => {

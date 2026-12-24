@@ -5,7 +5,8 @@ import { criarEquipe } from "../pessoas/equipe.js";
 import { exigirNomeEventoUnico } from "../eventos/nome-evento.js";
 import { criarParticipanteEvento } from "../eventos/participante-evento.js";
 import { substituirUsosEquipamentoEvento } from "../eventos/uso-equipamento-evento.js";
-import { ACESSOS_ETAPA, configuracaoDeEtapaValida, recusaDoPerfil } from "../eventos/etapa.js";
+import { configuracaoDeEtapaValida } from "../eventos/etapa.js";
+import { ID_EVENTO_PADRAO, NOME_EVENTO_PADRAO, temConteudo } from "../eventos/evento-padrao.js";
 import { dataHoraLocalValida } from "../eventos/ocorrencia.js";
 import { vinculosComputadorValidos } from "../voz/vinculo-entrada-computador.js";
 import { palavraValida } from "../voz/palavra-de-aviso.js";
@@ -40,16 +41,22 @@ function referencias(valores, indice) {
 
 /** Evento gravado antes do nome segue válido; nome presente precisa ser válido e único. */
 function conferirNomes(eventos) {
-  eventos.forEach((evento, indice) => {
-    if (evento.nome !== undefined) exigirNomeEventoUnico(evento.nome, eventos.slice(0, indice));
+  const definidos = eventos.filter(({ id }) => id !== ID_EVENTO_PADRAO);
+  definidos.forEach((evento, indice) => {
+    if (evento.nome !== undefined) exigirNomeEventoUnico(evento.nome, definidos.slice(0, indice));
   });
 }
 
-function perfisValidos(perfis = [], papeis) {
-  referencias(perfis.flatMap(({ papel, perfil }) => [papel, perfil]).filter((item, i, todos) => todos.indexOf(item) === i),
-    papeis);
-  return new Set(perfis.map(({ papel }) => papel)).size === perfis.length
-    && !perfis.some((item) => recusaDoPerfil(item));
+/** Cada item é de um papel ou de uma pessoa, um por alvo, e o perfil difere do papel que troca. */
+function perfisValidos(perfis = [], papeis, pessoas) {
+  const alvos = new Set();
+  for (const { papel, pessoa, perfil } of perfis) {
+    if ((papel === undefined) === (pessoa === undefined) || papel === perfil) return false;
+    referencias(papel === undefined ? [perfil] : [papel, perfil], papeis);
+    if (pessoa !== undefined) referencias([pessoa], pessoas);
+    alvos.add(JSON.stringify([papel ?? null, pessoa ?? null]));
+  }
+  return alvos.size === perfis.length;
 }
 
 function configuracoesValidas(configuracoes = [], equipamentos) {
@@ -61,6 +68,7 @@ function configuracoesValidas(configuracoes = [], equipamentos) {
 function eventoValido(evento, banco, pessoas, papeis, equipamentos) {
   const { id, revisao, participantes, etapas, usosEquipamento } = evento;
   if (!positivo(revisao?.encarnacao) || revisao.encarnacao > banco.ultimaEncarnacao || !natural(revisao.contador)) return false;
+  if (id === ID_EVENTO_PADRAO && (evento.nome !== NOME_EVENTO_PADRAO || !temConteudo(evento))) return false;
   const idsParticipantes = ids(participantes);
   for (const dados of participantes) {
     const participante = criarParticipanteEvento(dados);
@@ -70,8 +78,7 @@ function eventoValido(evento, banco, pessoas, papeis, equipamentos) {
   }
   ids(etapas);
   if (!etapas.every((etapa) => etapa.evento === id && texto(etapa.nome)
-    && (etapa.acesso === undefined || ACESSOS_ETAPA.includes(etapa.acesso))
-    && perfisValidos(etapa.perfis, papeis) && configuracoesValidas(etapa.configuracoes, equipamentos))) return false;
+    && perfisValidos(etapa.perfis, papeis, pessoas) && configuracoesValidas(etapa.configuracoes, equipamentos))) return false;
   for (const uso of substituirUsosEquipamentoEvento(id, usosEquipamento)) {
     referencias([uso.equipamento], equipamentos);
     if (uso.participante !== undefined) referencias([uso.participante], idsParticipantes);
@@ -105,7 +112,9 @@ function calendarioValido(banco, eventos) {
       && instante(selecaoEvento.ultimoPedidoEm)
       && (selecaoEvento.ocorrencia === undefined || texto(selecaoEvento.ocorrencia))))
     && (!sessaoServico || instante(sessaoServico.iniciadaEm))
-    && (!etapaAtual || (eventos.has(etapaAtual.evento) && texto(etapaAtual.etapa) && instante(etapaAtual.desde)))
+    && (!etapaAtual || (texto(etapaAtual.etapa) && instante(etapaAtual.desde)
+      && (eventos.has(etapaAtual.evento) || (etapaAtual.evento === ID_EVENTO_PADRAO
+        && banco.eventos.some(({ id, etapas }) => id === ID_EVENTO_PADRAO && etapas.some(({ id }) => id === etapaAtual.etapa))))))
     && trocasValidas(banco.trocasEvento)
     && (limite === undefined || (limiteValido(limite?.horas) && positivo(limite.revisao)));
 }
@@ -126,6 +135,11 @@ export function cadastrosLocaisInvalidos(banco, equipamentos) {
     const pessoas = ids(banco.pessoas);
     const papeis = ids(banco.papeis);
     const eventos = ids(banco.eventos);
+    const revisao = banco.revisaoEventoPadrao;
+    if (revisao !== undefined && (eventos.has(ID_EVENTO_PADRAO) || !positivo(revisao?.encarnacao)
+      || revisao.encarnacao > banco.ultimaEncarnacao || !positivo(revisao.contador)
+      || banco.eventos.some((evento) => evento.revisao.encarnacao === revisao.encarnacao))) return true;
+    eventos.delete(ID_EVENTO_PADRAO);
     conferirNomes(banco.eventos);
     if (banco.ultimoEvento !== null && !eventos.has(banco.ultimoEvento)) return true;
     if (!calendarioValido(banco, eventos) || !entradasComputadorValidas(banco, pessoas)) return true;
@@ -146,8 +160,9 @@ export function cadastrosLocaisInvalidos(banco, equipamentos) {
       }
     }
     if (!banco.eventos.every((evento) => eventoValido(evento, banco, pessoas, papeis, equipamentos))
-      || new Set(banco.eventos.map(({ revisao }) => revisao.encarnacao)).size !== eventos.size) return true;
+      || new Set(banco.eventos.map(({ revisao }) => revisao.encarnacao)).size !== banco.eventos.length) return true;
 
+    if (banco.acl.inicializada !== undefined && banco.acl.inicializada !== true) return true;
     const regras = banco.acl.regras.map((regra) => JSON.stringify(validarRegra(regra)));
     if (new Set(regras).size !== regras.length) return true;
     referencias([...ids(banco.conexoesMesa, "mesa"), ...ids(banco.patchesMesa, "mesa")], equipamentos);

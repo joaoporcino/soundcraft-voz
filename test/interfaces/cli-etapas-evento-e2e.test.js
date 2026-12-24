@@ -61,14 +61,14 @@ test("CLI cadastra, renomeia e exclui etapa pelo ID do evento com revisão e per
   const legado = criarBancoLocalSQLite(arquivo);
   try {
     const inicial = await etapa(legado, "ensaio", "listar");
-    assert.deepEqual(inicial.etapas.map(({ id, acesso }) => [id, acesso]), [["passagem-de-som", "liberado"]]);
+    assert.deepEqual(inicial.etapas.map(({ id }) => id), ["passagem-de-som"]);
     assert.equal(legado.db.prepare("PRAGMA user_version").get().user_version, 3);
     const passagem = ["--id", "passagem"];
     const criada = await etapa(legado, "ensaio", "criar", ...passagem, "--nome", "Passagem",
-      "--acesso", "liberado", ...comRevisao(inicial));
+      ...comRevisao(inicial));
     assert.equal(criada.estado, "alterada");
     assert.equal(criada.revisao.contador, inicial.revisao.contador + 1);
-    assert.equal(legado.db.prepare("PRAGMA user_version").get().user_version, 6);
+    assert.equal(legado.db.prepare("PRAGMA user_version").get().user_version, 4);
     assert.equal((await etapa(legado, "outro", "consultar", ...passagem)).motivo, "etapa_nao_encontrada");
     assert.equal((await etapa(legado, "ensaio", "renomear", ...passagem, "--nome", "Teste",
       ...comRevisao(inicial))).motivo, "conflito_revisao");
@@ -84,7 +84,7 @@ test("CLI cadastra, renomeia e exclui etapa pelo ID do evento com revisão e per
   try {
     const cadastrada = await etapa(reaberto, "ensaio", "consultar", "--id", "passagem");
     assert.deepEqual(cadastrada.etapa,
-      { id: "passagem", evento: "ensaio", nome: "Passagem de som", acesso: "liberado" });
+      { id: "passagem", evento: "ensaio", nome: "Passagem de som" });
     assert.equal((await etapa(reaberto, "ensaio", "excluir", "--id", "passagem", ...comRevisao(cadastrada))).estado, "alterada");
     assert.deepEqual((await etapa(reaberto, "ensaio", "listar")).etapas.map(({ id }) => id), ["passagem-de-som"]);
   } finally { reaberto.fechar(); }
@@ -99,8 +99,7 @@ test("falha na revisão da etapa desfaz migração e escrita do cadastro", async
     const inicial = await etapa(legado, "ensaio", "listar");
     legado.db.exec(`CREATE TRIGGER falhar_revisao_etapa BEFORE UPDATE ON evento_revisao_experimental
       BEGIN SELECT RAISE(ABORT, 'falha simulada'); END`);
-    const falha = await etapa(legado, "ensaio", "criar", "--id", "passagem", "--nome", "Passagem", "--acesso", "liberado",
-      ...comRevisao(inicial));
+    const falha = await etapa(legado, "ensaio", "criar", "--id", "passagem", "--nome", "Passagem", ...comRevisao(inicial));
     assert.deepEqual(falha, { estado: "recusado", motivo: "falha_persistencia" });
     assert.equal(legado.db.prepare("PRAGMA user_version").get().user_version, 3);
     assert.equal(legado.db.prepare("SELECT name FROM sqlite_schema WHERE name = ?").get("evento_etapa_local"), undefined);
@@ -111,10 +110,8 @@ test("falha na revisão da etapa desfaz migração e escrita do cadastro", async
 test("troca simulada usa posições explícitas, tenta após falha e mantém a última etapa confirmada", async (t) => {
   const { banco, arquivo } = preparar(t);
   const inicial = await etapa(banco, "ensaio", "listar");
-  const anterior = await etapa(banco, "ensaio", "criar", "--id", "passagem", "--nome", "Passagem", "--acesso", "liberado",
-    ...comRevisao(inicial));
-  const destino = await etapa(banco, "ensaio", "criar", "--id", "show", "--nome", "Show", "--acesso", "restrito",
-    ...comRevisao(anterior));
+  const anterior = await etapa(banco, "ensaio", "criar", "--id", "passagem", "--nome", "Passagem", ...comRevisao(inicial));
+  const destino = await etapa(banco, "ensaio", "criar", "--id", "show", "--nome", "Show", ...comRevisao(anterior));
   const cenario = join(dirname(arquivo), "cenario.json");
   const configuracoes = [
     { posicao: 30, mesa: "mesa", tipo: "snapshot", referencia: "final", resultado: "observado" },

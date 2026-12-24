@@ -27,18 +27,6 @@ function candidatosDoPiloto({ mesa, pessoas, fontes }, vinculo, mesaId = mesa.en
   };
 }
 
-/** Envios e canais dos candidatos, na forma que os perfis iniciais recebem. */
-function alvosDosPerfis({ mesa, destinos, canais }) {
-  return {
-    envios: destinos.filter(({ id }) => id !== SAIDA_CANAL)
-      .flatMap(({ id: saida }) => canais.map(({ id: canal }) => ({ mesa, canal, saida }))),
-    canais: canais.map(({ id: canal }) => ({ mesa, canal })),
-  };
-}
-
-/** Alvos de mesa da configuração do piloto, para os perfis de um evento criado por voz. */
-export const alvosDosPerfisDoPiloto = (config) => alvosDosPerfis(candidatosDoPiloto(config, config.pessoas[0]));
-
 /**
  * O nome dito de playlist ou faixa é comparado com as listas que a mesa informa agora, só para quem tem a
  * permissão da operação. Sem permissão, leitura ou coincidência única, devolve `null`.
@@ -52,12 +40,6 @@ async function comListasDaMesa(analise, { controle, catalogo, processamentos, me
 
 /** Os processamentos leem só o que não é oração de controle. */
 const restoDosControles = (controle, texto) => (controle?.temControle ? controle.restante : texto);
-
-/** Há, entre os controles ditos e os processamentos citados, operação que o evento padrão não aceita por voz. */
-const pedeEvento = ({ controle, processamento }, exigemEvento, operacoesCitadas) => [
-  ...(controle?.intencoes.map((intencao) => CONTROLES_MESA[intencao.controle].operacao) ?? []),
-  ...(processamento ? operacoesCitadas(processamento) : []),
-].some((operacao) => exigemEvento.has(operacao));
 
 async function planejarPiloto(contexto, { candidatos, processamentos, dito, citado, planejar, harness }) {
   const {
@@ -91,27 +73,19 @@ async function planejarPiloto(contexto, { candidatos, processamentos, dito, cita
 }
 
 export async function interpretarPedidoPiloto({ config, pessoa, texto, sinal, pedidoId, mesaId, autorizarJev }, {
-  eventoAtual, exigemEvento, processamentos, harness, concessoesIniciais, montarContexto,
-  listarPessoas, papeisDaPessoaNoEvento,
+  processamentos, harness, montarContexto,
 }) {
   const vinculo = config.pessoas.find(({ id }) => id === pessoa);
+  if (!vinculo?.canal_usb) return { estado: "recusado", motivo: "vinculo_microfone_usb_ausente" };
   const candidatos = candidatosDoPiloto(config, vinculo, mesaId);
   const controles = typeof processamentos?.observarControles === "function";
   const dito = controles ? harness.analisarPedidoControle(texto,
     { canais: candidatos.canais, proprio: vinculo.aux_retorno }) : undefined;
   const citado = processamentos && harness.analisarPedidoProcessamento(restoDosControles(dito, texto));
-  if (pedeEvento({ controle: dito, processamento: citado }, exigemEvento, harness.operacoesCitadas)
-    && eventoAtual() === undefined) {
-    return { estado: "recusado", motivo: "evento_nao_definido" };
-  }
-
   const consentimentoId = `autorizar-jev:${pedidoId}`;
   const { projetar, planejar, pelaEtapa, operacoesMesa, acl } = montarContexto({
     operador: vinculo.id, controles, consentimentoId,
     autorizarEnvio: (envio) => autorizarJev === true && envio.pedidoId === pedidoId,
-    papeisNoEvento: (evento, ator) => (listarPessoas().some(({ id }) => id === ator)
-      ? papeisDaPessoaNoEvento(evento, ator) : []),
-    concessoesPadrao: (contexto) => concessoesIniciais({ contexto, ...alvosDosPerfis(candidatos) }),
   });
   const escolha = await interpretarPedidoNoLaco({ texto, sinal }, {
     projetar: (pedido) => projetar({ pedido, ...candidatos }),

@@ -49,3 +49,14 @@ test('excluirEquipe remove equipe e vínculos de integrantes, preserva pessoas e
   b.equipes.criarEquipe({ id: 'e1', codigo: 'E', nome: 'Nova', integrantes: [{ pessoa: 'ana', papeis: ['p1'] }] });
   assert.equal(b.equipes.consultarEquipe('e1').nome, 'Nova');
 });
+
+test('o papel de administrador não é excluído enquanto uma participação o tiver', (t) => {
+  const b = banco(t);
+  b.pessoas.cadastrarPapel({ id: 'administrador', codigo: 'administrador', nome: 'Administrador' });
+  b.eventos.criarEvento({ id: 'ev', participantes: [
+    { id: 'p-ana', evento: 'ev', pessoa: 'ana', papeis: ['administrador'] },
+  ] });
+  assert.deepEqual(b.exclusoes.excluirPapel('administrador'), { estado: 'recusado', motivo: 'ultimo_administrador' });
+  assert.deepEqual(b.eventos.consultarEvento('ev').participantes[0].papeis, ['administrador']);
+  assert.equal(b.pessoas.consultarPapel('administrador').nome, 'Administrador');
+});

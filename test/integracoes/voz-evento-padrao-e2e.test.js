@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { criarLacoVozPiloto } from "../../src/composicao/voz-piloto.js";
-import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
+import { cadastrarPerfis, concederEnvios } from "../fixtures/perfis.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { TERMINAL } from "../fixtures/terminal.js";
 import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";
@@ -14,7 +14,6 @@ import { ajuste, criarFala, operacao } from "../fixtures/fala-pelo-laco.js";
 
 const ENDERECO = "mesa.invalid";
 const AUX_BIA = "i.3.aux.9.value";
-const AUX_CAIO = "i.3.aux.8.value";
 const MASTER = "i.3.mix";
 // Bia é pessoa cadastrada na instalação; a via do Caio não tem pessoa vinculada no cadastro.
 const CONFIG = {
@@ -41,11 +40,13 @@ async function preparar(t, { envolverMesa = (porta) => porta, envolverBanco = (b
   const banco = criarBancoJsonTeste(arquivoBanco);
   banco.pessoas.cadastrarPessoa({ id: "bia", nome: "Bia Fictícia" });
   banco.pessoas.cadastrarPapel({ id: "musico-bia", codigo: "musico-bia", nome: "musico-bia" });
+  cadastrarPerfis(banco);
+  banco.pessoas.associarOpcaoPapel("bia", "administrador");
   banco.eventos.criarEvento({
     id: "ev", nome: "Culto", participantes: [{ id: "p-bia", evento: "ev", pessoa: "bia", papeis: ["musico-bia"] }],
   });
 
-  const simulador = criarMesaUiSimulada({ sobrescritas: { [AUX_BIA]: 0.5, [AUX_CAIO]: 0.3, [MASTER]: 0.4 } });
+  const simulador = criarMesaUiSimulada({ sobrescritas: { [AUX_BIA]: 0.5, [MASTER]: 0.4 } });
   const porta = await simulador.listen();
   t.after(() => simulador.close());
   const chamadas = [];
@@ -58,10 +59,7 @@ async function preparar(t, { envolverMesa = (porta) => porta, envolverBanco = (b
   const falar = criarFala({ arquivo: path.join(pasta, "piloto.json"), laco, config: CONFIG });
   const escritas = () => chamadas.filter(([nome]) => nome !== "observar");
   const documento = () => readFileSync(arquivoBanco, "utf8");
-  const concederAoMusico = () => semearPerfisIniciais({
-    banco, contexto: "ev", envios: [ENVIO_BIA], canais: [],
-    retornosDosMusicos: [{ papel: "musico-bia", alvos: [ENVIO_BIA] }],
-  });
+  const concederAoMusico = () => concederEnvios(banco, "ev", "musico-bia", [ENVIO_BIA]);
   return { banco, simulador, chamadas, escritas, falar, arquivoBanco, documento, concederAoMusico };
 }
 
@@ -87,14 +85,9 @@ test("sem seleção, via com e sem pessoa vinculada ajusta o envio e a master se
   const semPessoa = await c.falar([
     operacao("ajustar_nivel"), ajuste({ destino: "d2" }), ...NA_MASTER, ...FIM,
   ], { pessoa: "caio" });
-  assert.equal(semPessoa.resultado.estado, "aplicado_simulado");
-  assert.deepEqual(c.escritas().slice(2), [
-    ["aplicarNivel", { ...ENVIO_BIA, saida: "aux-9" }, { valor: 35, unidade: "pontos" }],
-    ["aplicarNivel", MASTER_BIA, { valor: 50, unidade: "pontos" }],
-  ]);
-  assert.deepEqual(c.simulador.comandos, [
-    `3:::SETD^${AUX_BIA}^0.55`, `3:::SETD^${MASTER}^0.45`, `3:::SETD^${AUX_CAIO}^0.35`, `3:::SETD^${MASTER}^0.5`,
-  ]);
+  assert.equal(semPessoa.resultado.motivo, "nada_concedido");
+  assert.deepEqual(semPessoa.corpos, []);
+  assert.deepEqual(c.simulador.comandos, ["3:::SETD^" + AUX_BIA + "^0.55", "3:::SETD^" + MASTER + "^0.45"]);
   assert.equal(c.documento(), antes);
 });
 
@@ -161,6 +154,8 @@ test("evento selecionado entre a interpretação e o efeito reavalia cada ação
   assert.deepEqual(c.escritas(), []);
 
   c.banco.calendario.encerrar({});
+  c.banco.pessoas.cadastrarPessoa({ id: "caio", nome: "Caio" });
+  c.banco.pessoas.associarOpcaoPapel("caio", "administrador");
   const semVinculo = await c.falar([...NA_MASTER, ...FIM], { pessoa: "caio", intervir: trocar });
   assert.equal(semVinculo.resultado.estado, "negado");
   assert.deepEqual(c.escritas(), []);
@@ -210,7 +205,7 @@ test("com evento, o perfil Administrador dado pelo terminal abre a principal e s
   assert.equal(comPerfil.resultado.estado, "aplicado_simulado");
   assert.deepEqual(c.escritas(), [["aplicarNivel", MASTER_BIA, { valor: 45, unidade: "pontos" }]]);
   assert.deepEqual(c.simulador.comandos, [`3:::SETD^${MASTER}^0.45`]);
-  // O pedido não grava nada: os alvos de mesa do perfil são avaliados em memória.
+  // A consulta não grava concessões.
   assert.equal(c.documento(), antes);
 
   c.banco.pessoas.cadastrarPessoa({ id: "dora", nome: "Dora Fictícia" });

@@ -22,7 +22,7 @@ function comBanco(teste) {
       { codigo: 'p1', nome: 'Porta 1', funcaoAudio: 'saida' },
     ] });
     const eventos = criarPersistenciaEventosSQLite(db);
-    return teste({ db, eventos });
+    return teste({ db, eventos, pessoas });
   } finally {
     db.close();
   }
@@ -298,7 +298,8 @@ test('consulta falha fechado ao reidratar ordens inválidas em schema sem CHECK'
   assert.throws(() => eventos.consultarEvento('evento-ordem'), /ordem persistida inválida/);
 }));
 
-test('acrescenta e retira papel da participação preservando ordem, revisão e o último administrador', () => comBanco(({ eventos }) => {
+test('acrescenta e retira papel da participação preservando ordem, revisão e o último administrador', () => comBanco(({ eventos, pessoas }) => {
+  pessoas.cadastrarPapel({ id: 'administrador', codigo: 'adm', nome: 'Administrador' });
   eventos.criarEvento({ id: 'evento-1', participantes: [participante('part-1', 'pessoa-1', ['papel-1'])] });
   const revisao = () => JSON.stringify(eventos.consultarEventoComRevisao('evento-1').revisao);
   const antes = revisao();
@@ -307,9 +308,14 @@ test('acrescenta e retira papel da participação preservando ordem, revisão e 
   assert.notEqual(revisao(), antes);
   assert.throws(() => eventos.adicionarPapelParticipante('evento-1', 'part-1', 'papel-2'), /já atribuído/);
   assert.throws(() => eventos.adicionarPapelParticipante('evento-1', 'part-1', 'ausente'), ReferenceError);
-  assert.throws(() => eventos.removerPapelParticipante('evento-1', 'part-1', 'papel-1', { proteger: true }),
+  eventos.adicionarPapelParticipante('evento-1', 'part-1', 'administrador');
+  // Sem pedir: o último administrador ativo fica, e retirar a participação dele exige a permissão.
+  assert.throws(() => eventos.removerPapelParticipante('evento-1', 'part-1', 'administrador'), /ultimo_administrador/);
+  assert.throws(() => eventos.removerParticipante('evento-1', 'part-1'),
+    { message: 'acesso_negado', cause: 'atribuir_perfil_administrador' });
+  assert.throws(() => eventos.removerParticipante('evento-1', 'part-1', { podeAtribuirAdministrador: () => true }),
     /ultimo_administrador/);
   const sem = eventos.removerPapelParticipante('evento-1', 'part-1', 'papel-1');
-  assert.deepEqual(sem.participantes[0].papeis, ['papel-2']);
+  assert.deepEqual(sem.participantes[0].papeis, ['papel-2', 'administrador']);
   assert.throws(() => eventos.removerPapelParticipante('evento-1', 'part-1', 'papel-1'), /não atribuído/);
 }));

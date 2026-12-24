@@ -12,7 +12,8 @@ export function criarVinculosCadastroJson(ler, alterar, calendario) {
     /** O que `consultar` ler por outras portas deste banco sai do mesmo documento do retrato. */
     ler: (consultar = (retrato) => retrato) => ler((cadastros, documento) => consultar({
       mesa: documento.mesa.id, equipamentos: [documento.mesa, ...documento.equipamentos],
-      conexoesPortas: documento.conexoesPortas, fontesNoMixer: documento.fontesNoMixer, cadastros,
+      conexoesPortas: documento.conexoesPortas, fontesNoMixer: documento.fontesNoMixer,
+      retornosNoMixer: documento.retornosNoMixer ?? [], revisaoVinculos: documento.revisaoVinculos ?? 0, cadastros,
     })),
   });
 }

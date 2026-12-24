@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { criarComposicaoOperacoesMesa } from "../../src/aplicacao/operacoes/acesso-operacoes-mesa.js";
 import { criarLacoVozPiloto } from "../../src/composicao/voz-piloto.js";
-import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
+import { cadastrarPerfis, concederEnvios } from "../fixtures/perfis.js";
 import { criarComposicaoProcessamentos } from "../../src/composicao/processamentos.js";
 import { criarBancoLocalSQLite } from "../../src/integracoes/banco-local-sqlite.js";
 import { criarMesaOperacoesSimulada } from "../../src/integracoes/mesa-operacoes-simulada.js";
@@ -35,6 +35,7 @@ const NA_MASTER = [operacao("ajustar_nivel"), ajuste({ destino: "d3" }), operaca
 
 const ARMAZENAMENTOS = {
   JSON: {
+    perfis: true,
     criar: (pasta) => criarBancoJsonTeste(path.join(pasta, "banco.json")),
     dadosDoEvento: { nome: "Culto" },
     selecionar: (banco, id) => banco.calendario.selecionar(id),
@@ -52,8 +53,13 @@ const revisaoDe = (banco) => {
   return { encarnacao: revisao.encarnacao, revisao: revisao.contador };
 };
 const trocar = (banco, id) => banco.etapas.executar("trocar", { id }, () => true).estado;
+const definirPerfil = (banco, etapa, alvo) => banco.etapas.executar("definir_perfil",
+  { evento: "ev", id: etapa, ...alvo, ...revisaoDe(banco) }, () => true).estado;
 
-/** `bia` é música com o próprio AUX; `caio` é o operador de mesa do evento. */
+/**
+ * `bia` é música com o próprio AUX; `caio` é o operador de mesa do evento. No JSON, o coral indica para a
+ * música o perfil `ouvinte`, sem concessão; o SQLite experimental não grava perfil por etapa.
+ */
 async function preparar(t, armazenamento, { envolverMesa = (porta) => porta, envolverBanco = (banco) => banco } = {}) {
   const pasta = mkdtempSync(path.join(os.tmpdir(), "soundcraft-voz-etapa-"));
   const banco = armazenamento.criar(pasta);
@@ -61,20 +67,21 @@ async function preparar(t, armazenamento, { envolverMesa = (porta) => porta, env
     banco.fechar?.();
     try { rmSync(pasta, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* Windows */ }
   });
-  banco.pessoas.cadastrarPapel({ id: "musico-bia", codigo: "musico-bia", nome: "musico-bia" });
+  for (const id of ["musico-bia", "ouvinte"]) banco.pessoas.cadastrarPapel({ id, codigo: id, nome: id });
   for (const { id, nome } of CONFIG.pessoas) banco.pessoas.cadastrarPessoa({ id, nome });
-  semearPerfisIniciais({
-    banco, contexto: "ev", envios: [ENVIO_BIA], canais: [],
-    retornosDosMusicos: [{ papel: "musico-bia", alvos: [ENVIO_BIA] }],
-  });
+  cadastrarPerfis(banco);
+  concederEnvios(banco, "ev", "musico-bia", [ENVIO_BIA]);
   banco.eventos.criarEvento({ id: "ev", ...armazenamento.dadosDoEvento, participantes: [
     { id: "p-bia", evento: "ev", pessoa: "bia", papeis: ["musico-bia"] },
     { id: "p-caio", evento: "ev", pessoa: "caio", papeis: ["administrador"] },
   ] });
   armazenamento.selecionar(banco, "ev");
   assert.equal(banco.etapas.executar("criar", {
-    evento: "ev", id: "coral", nome: "Coral", acesso: "restrito", ...revisaoDe(banco),
+    evento: "ev", id: "coral", nome: "Coral", ...revisaoDe(banco),
   }, () => true).estado, "alterada");
+  if (armazenamento.perfis) {
+    assert.equal(definirPerfil(banco, "coral", { papel: "musico-bia", perfil: "ouvinte" }), "alterada");
+  }
 
   const simulador = criarMesaUiSimulada({ sobrescritas: { [AUX_BIA]: 0.5, [MASTER]: 0.4 } });
   const porta = await simulador.listen();
@@ -102,12 +109,36 @@ const antesDoEfeito = (acao) => (laco) => ({
 });
 
 const recusadaPelaEtapa = (resultado) => {
-  assert.equal(resultado.motivo, "etapa_restrita");
-  assert.match(resultado.explicacao, /etapa atual \(Coral\) é restrita/);
+  assert.equal(resultado.motivo, "perfil_da_etapa");
+  assert.match(resultado.explicacao, /etapa atual \(Coral\), vale para você o perfil ouvinte/);
 };
 
+test("SQLite: sem perfil por etapa, trocar de etapa mantém o alcance da participação", async (t) => {
+  const c = await preparar(t, ARMAZENAMENTOS.SQLite);
+  assert.equal(definirPerfil(c.banco, "coral", { papel: "musico-bia", perfil: "ouvinte" }), "recusado");
+  assert.equal(trocar(c.banco, "coral"), "etapa_trocada");
+  assert.equal((await c.falar(NO_AUX)).resultado.estado, "aplicado_simulado");
+  assert.equal(c.simulador.comandos.length, 1);
+});
+
 for (const [nome, armazenamento] of Object.entries(ARMAZENAMENTOS)) {
-  test(`${nome}: etapa restrita nega o próprio retorno, aceita o operador e voltar libera`, async (t) => {
+  test(`${nome}: falha ao ler a etapa recusa inclusive o operador de mesa`, async (t) => {
+    let falhar = false;
+    const c = await preparar(t, armazenamento, { envolverBanco: (banco) => ({
+      db: banco.db, pessoas: banco.pessoas, eventos: banco.eventos, acesso: banco.acesso, calendario: banco.calendario,
+      etapas: { atual: (evento) => { if (falhar) throw new Error("falha simulada"); return banco.etapas.atual(evento); } },
+    }) });
+    falhar = true;
+    for (const pessoa of ["bia", "caio"]) {
+      const { resultado } = await c.falar(pessoa === "bia" ? NO_AUX : NA_MASTER, { pessoa });
+      assert.equal(resultado.estado, "recusado");
+    }
+    assert.deepEqual(c.simulador.comandos, []);
+  });
+}
+
+for (const [nome, armazenamento] of Object.entries({ JSON: ARMAZENAMENTOS.JSON })) {
+  test(`${nome}: o perfil mais restrito da etapa nega o próprio retorno, aceita o operador e voltar devolve`, async (t) => {
     const c = await preparar(t, armazenamento);
     const revisaoAcl = armazenamento.acl(c.banco);
 
@@ -130,7 +161,7 @@ for (const [nome, armazenamento] of Object.entries(ARMAZENAMENTOS)) {
     assert.equal(armazenamento.acl(c.banco), revisaoAcl);
   });
 
-  test(`${nome}: etapa restringida no meio do pedido recusa sem escrever na mesa`, async (t) => {
+  test(`${nome}: perfil mais restrito trocado no meio do pedido recusa sem escrever na mesa`, async (t) => {
     let restringirNaLeitura = false;
     const c = await preparar(t, armazenamento, { envolverMesa: (porta, banco) => ({
       ...porta,
@@ -151,23 +182,9 @@ for (const [nome, armazenamento] of Object.entries(ARMAZENAMENTOS)) {
     recusadaPelaEtapa(entre.resultado);
     assert.deepEqual(c.simulador.comandos, []);
   });
-
-  test(`${nome}: falha ao ler a etapa recusa inclusive o operador de mesa`, async (t) => {
-    let falhar = false;
-    const c = await preparar(t, armazenamento, { envolverBanco: (banco) => ({
-      db: banco.db, pessoas: banco.pessoas, eventos: banco.eventos, acesso: banco.acesso, calendario: banco.calendario,
-      etapas: { atual: (evento) => { if (falhar) throw new Error("falha simulada"); return banco.etapas.atual(evento); } },
-    }) });
-    falhar = true;
-    for (const pessoa of ["bia", "caio"]) {
-      const { resultado } = await c.falar(pessoa === "bia" ? NO_AUX : NA_MASTER, { pessoa });
-      assert.equal(resultado.estado, "recusado");
-    }
-    assert.deepEqual(c.simulador.comandos, []);
-  });
 }
 
-test("a etapa restrita também recusa o filtro que a concessão permite", async (t) => {
+test("o perfil da etapa também recusa o filtro que a concessão permite", async (t) => {
   const c = await preparar(t, ARMAZENAMENTOS.JSON);
   const escopo = { mesa: ENDERECO, canal: "canal-4" };
   c.banco.acesso.conceder({ papel: "musico-bia", permissao: "gate_canal_mesa", contexto: "ev", escopo });
@@ -188,7 +205,7 @@ test("a etapa restrita também recusa o filtro que a concessão permite", async 
   assert.equal(c.simulador.comandos.length, 1);
 });
 
-test("o terminal local não é limitado pela etapa restrita", async (t) => {
+test("o terminal local não é limitado pelo perfil da etapa", async (t) => {
   const c = await preparar(t, ARMAZENAMENTOS.JSON);
   trocar(c.banco, "coral");
   const alvo = { mesa: "mesa-1", canal: "canal-1", saida: "aux-1" };
@@ -218,7 +235,7 @@ test("o perfil indicado na etapa amplia ou restringe o alcance, e voltar de etap
   conceder("nivel_envio_mesa", ENVIO_BIA);
   conceder("nivel_canal_mesa", { mesa: ENDERECO, canal: "canal-4" });
   assert.equal(c.banco.etapas.executar("criar",
-    { evento: "ev", id: "louvor", nome: "Louvor", acesso: "liberado", ...revisaoDe(c.banco) }, () => true).estado, "alterada");
+    { evento: "ev", id: "louvor", nome: "Louvor", ...revisaoDe(c.banco) }, () => true).estado, "alterada");
 
   // Passagem de som: o perfil indicado vale no lugar do papel e, aqui, alcança mais que ele.
   assert.equal((await c.falar(NO_AUX)).resultado.estado, "aplicado_simulado");
@@ -229,16 +246,16 @@ test("o perfil indicado na etapa amplia ou restringe o alcance, e voltar de etap
   assert.equal(amplo.resultado.estado, "aplicado_simulado", JSON.stringify(amplo.resultado));
   assert.deepEqual(c.simulador.comandos.slice(1), [`3:::SETD^${MASTER}^0.45`]);
 
-  // Etapa liberada com um perfil sem concessão: o papel de base não vale nela.
+  // Um perfil sem concessão: o papel de base não vale nela.
   assert.equal(definir("louvor", "bia-sem-alcance"), "alterada");
   assert.equal(trocar(c.banco, "louvor"), "etapa_trocada");
   const negado = await c.falar(NO_AUX);
   assert.equal(negado.resultado.estado, "recusado");
-  assert.equal(negado.resultado.motivo, "etapa_restrita");
-  assert.match(negado.resultado.explicacao, /etapa atual \(Louvor\), o perfil que vale para você não permite/);
+  assert.equal(negado.resultado.motivo, "perfil_da_etapa");
+  assert.match(negado.resultado.explicacao, /etapa atual \(Louvor\), vale para você o perfil bia-sem-alcance/);
   assert.equal(c.simulador.comandos.length, 2);
 
-  // Etapa restrita com perfil indicado: vale o perfil, sem precisar do operador.
+  // Outra etapa com perfil que alcança: vale o perfil, sem precisar do operador.
   assert.equal(definir("coral", "bia-passagem"), "alterada");
   assert.equal(trocar(c.banco, "coral"), "etapa_trocada");
   assert.equal((await c.falar(NO_AUX)).resultado.estado, "aplicado_simulado");
@@ -247,4 +264,25 @@ test("o perfil indicado na etapa amplia ou restringe o alcance, e voltar de etap
   assert.equal(trocar(c.banco, "passagem-de-som"), "etapa_trocada");
   assert.equal((await c.falar(naMaster)).resultado.estado, "aplicado_simulado");
   assert.equal(c.simulador.comandos.length, 4);
+});
+
+test("o perfil da pessoa prevalece sobre o do papel, voltar de etapa o devolve e a troca no meio nega", async (t) => {
+  const c = await preparar(t, ARMAZENAMENTOS.JSON);
+  c.banco.pessoas.cadastrarPapel({ id: "bia-solo", codigo: "bia-solo", nome: "bia-solo" });
+  c.banco.acesso.conceder({ papel: "bia-solo", permissao: "nivel_envio_mesa", contexto: "ev", escopo: ENVIO_BIA });
+  // No coral o papel dela vale como ouvinte, mas o perfil próprio a mantém no retorno.
+  assert.equal(definirPerfil(c.banco, "coral", { pessoa: "bia", perfil: "bia-solo" }), "alterada");
+  assert.equal(trocar(c.banco, "coral"), "etapa_trocada");
+  assert.equal((await c.falar(NO_AUX)).resultado.estado, "aplicado_simulado");
+  assert.equal(c.simulador.comandos.length, 1);
+
+  // Na passagem de som o perfil próprio é sem concessão: só o dela muda, e voltar de etapa devolve.
+  assert.equal(definirPerfil(c.banco, "passagem-de-som", { pessoa: "bia", perfil: "ouvinte" }), "alterada");
+  const meio = await c.falar(NO_AUX, { intervir: antesDoEfeito(() => trocar(c.banco, "passagem-de-som")) });
+  assert.equal(meio.resultado.estado, "negado");
+  assert.equal(meio.resultado.motivo, "perfil_da_etapa");
+  assert.equal(c.simulador.comandos.length, 1);
+  assert.equal(trocar(c.banco, "coral"), "etapa_trocada");
+  assert.equal((await c.falar(NO_AUX)).resultado.estado, "aplicado_simulado");
+  assert.equal(c.simulador.comandos.length, 2);
 });

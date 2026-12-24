@@ -98,10 +98,10 @@ test("sem --id o cadastro deriva o ID do nome, o código o segue e a colisão é
     assert.equal((await criar("equipamento cadastrar", { nome: "Violão", tipo: "instrumento", porta: "p10",
       "funcao-audio": "saida" })).equipamento.id, "violao");
     for (const [comando, nome, motivo] of [["pessoa cadastrar", "ANA", "id_duplicado"],
-      ["evento criar", "!!!", "nome_invalido"], ["papel cadastrar", "Administrador", "privilegio_protegido"]]) {
+      ["evento criar", "!!!", "nome_invalido"], ["papel cadastrar", "Administrador", "id_duplicado"]]) {
       const antes = c.texto();
       const r = await c.cli(comando, { nome });
-      assert.deepEqual([r.codigo, r.resultado.motivo], [1, comando === "papel cadastrar" ? "id_duplicado" : motivo]);
+      assert.deepEqual([r.codigo, r.resultado.motivo], [1, motivo]);
       assert.equal(c.texto(), antes);
     }
   });
@@ -115,10 +115,6 @@ test("lote com ID inexistente, inativo ou protegido não grava nada e aponta o I
     await recusado(c, "pessoa vincular-eventos", { id: "ana", adicionar: "ensaio,fantasma" }, /não encontrado/u, "fantasma");
     await recusado(c, "pessoa vincular-equipamentos", { id: "ana", adicionar: "mic,velho" }, /inativo/u, "velho");
     await recusado(c, "equipamento vincular-pessoas", { id: "mic", adicionar: "ana,ivo" }, /inativo/u, "ivo");
-    await recusado(c, "pessoa vincular-papeis", { id: "ana", adicionar: "baixista,administrador" },
-      /privilegio_protegido/u, "administrador");
-    await recusado(c, "papel vincular-pessoas", { id: "administrador", adicionar: "ana" },
-      /privilegio_protegido/u, "administrador");
     await recusado(c, "equipe vincular-pessoas", { id: "louvor", adicionar: "ana,fantasma" }, /não encontrado/u, "fantasma");
     await recusado(c, "pessoa vincular-equipes", { id: "ivo", adicionar: "louvor" }, /inativo/u, "louvor");
     await recusado(c, "evento definir-papeis", { evento: "culto", pessoa: "caio", papeis: "cantor,fantasma" },
@@ -142,11 +138,15 @@ test("equipamento, papel e equipe gravam pelos dois lados e os papéis do evento
     await vinculado(c, "pessoa vincular-equipes", { id: "ana", remover: "louvor" }, [], ["louvor"]);
     assert.deepEqual(c.banco().equipes.consultarEquipe("louvor").integrantes, [{ pessoa: "bia", papeis: [] }]);
     const papeis = () => c.banco().eventos.consultarEvento("culto").participantes[0].papeis;
-    await vinculado(c, "evento definir-papeis", { evento: "culto", pessoa: "caio", papeis: "cantor,baixista" },
-      ["cantor", "baixista"]);
-    await vinculado(c, "evento definir-papeis", { evento: "culto", pessoa: "caio", papeis: "cantor" }, [], ["baixista"]);
-    await vinculado(c, "evento definir-papeis", { evento: "culto", pessoa: "caio" }, [], ["cantor"]);
-    assert.deepEqual(papeis(), ["administrador"]);
+    await vinculado(c, "evento definir-papeis",
+      { evento: "culto", pessoa: "caio", papeis: "administrador,cantor,baixista" }, ["cantor", "baixista"]);
+    await vinculado(c, "evento definir-papeis",
+      { evento: "culto", pessoa: "caio", papeis: "administrador,cantor" }, [], ["baixista"]);
+    // O terminal tem a permissão do perfil; retirar o último administrador continua recusado.
+    await recusado(c, "evento definir-papeis", { evento: "culto", pessoa: "caio" }, /ultimo_administrador/u,
+      "administrador");
+    assert.deepEqual(papeis(), ["administrador", "cantor"]);
+    await vinculado(c, "pessoa vincular-papeis", { id: "ana", adicionar: "administrador" }, ["administrador"]);
   });
 
 test("lote recusa vínculo repetido com inativo nos dois sentidos e permite retirar",

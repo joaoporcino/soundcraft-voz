@@ -73,13 +73,21 @@ Os comandos `instalacao conexao consultar` e `instalacao conexao salvar` usam o 
 
 Os comandos `instalacao vinculo consultar --mesa ID`, `instalacao vinculo definir --mesa ID --equipamento ID --porta CODIGO [--entrada N] [--canal N] --revisao N` e `instalacao vinculo remover --mesa ID --equipamento ID --porta CODIGO --revisao N` usam o [vínculo com a entrada da mesa](../../dominio/instalacao/vinculo-entrada.md#operações).
 
+Os comandos `instalacao retorno consultar --mesa ID`, `instalacao retorno definir --mesa ID --equipamento ID --auxiliar N [--auxiliar-direito N] --revisao N` e `instalacao retorno remover --mesa ID --equipamento ID --revisao N` usam o [vínculo de retorno](../../dominio/instalacao/vinculo-retorno.md#operações), com a mesma revisão do vínculo de entrada.
+
 Os comandos `instalacao portas consultar [--equipamento ID]`, `instalacao portas conectar --equipamento-a ID --porta-a CODIGO --equipamento-b ID --porta-b CODIGO [--sentido VALOR]` e `instalacao portas desconectar --equipamento-a ID --porta-a CODIGO --equipamento-b ID --porta-b CODIGO` usam a [conexão entre portas](../../dominio/instalacao/conexao-portas.md#operações).
 
 Os comandos `pessoa|equipamento|evento|papel|equipe vinculos --id ID` mostram a [ficha com os vínculos nos dois sentidos](../../aplicacao/vinculos-cadastro.md#consultas-de-ficha), e os comandos `vincular-*` e `evento definir-papeis` são os da [tabela de operações](../../aplicacao/vinculos-cadastro.md#operações-de-vínculo).
 
 Os comandos `audio entrada-computador listar`, `consultar`, `definir --pessoa ID --dispositivo NOME --api API --via N [--canal-mesa N] --revisao N` e `remover --pessoa ID --revisao N` usam o [vínculo com a entrada do computador](../../dominio/voz/vinculo-entrada-computador.md#operações), que é outro cadastro: liga uma pessoa a um dispositivo de áudio do computador.
 
-A [administração de concessões](../../dominio/acesso/gestao-acesso.md#administração-local-de-concessões) usa `acl consultar`, `acl conceder` e `acl revogar`. A operação usa a identidade do terminal e exige um evento atual; sem ele, recusa com `sem_evento_atual`.
+A [administração de concessões](../../dominio/acesso/gestao-acesso.md#administração-local-de-concessões) usa a identidade do terminal, inclusive sem evento atual.
+
+- `acl permissoes` lista a permissão, o caso de uso, a descrição, os alcances e os campos do alvo fixo, quando houver.
+- `acl consultar --papel ID` devolve a revisão e as regras do perfil. Cada regra traz `permissao`, `alcance`, os campos do alvo fixo e `evento` quando restrita a um evento.
+- `acl conceder` e `acl revogar` exigem `--papel ID --permissao OPERACAO --alcance ALCANCE --revisao N`. Sem `--evento ID`, a regra vale em todos os eventos. Para `fixo`, informe os campos do alvo, como `--mesa M --canal C --saida S` no envio.
+- `qualquer` vale para todo alvo aceito. `proprio_retorno` exige saída e `proprio_canal` exige canal. `todas` só aceita `qualquer` e exclui `atribuir_perfil_administrador`.
+- Alcance incompatível retorna `alcance_invalido`. Revisão vencida retorna `conflito_revisao`. Repetir uma alteração com a revisão atual retorna `inalterada` e conserva a revisão.
 
 O terminal usa `evento atual` para a [resolução do evento atual](../../dominio/eventos/calendario.md#resolução-do-evento-atual), sem parâmetros. `recuperado` traz a `origem` (`padrao`, `ocorrencia` ou `manual`) e conclui com 0, inclusive sem evento definido; `selecao_necessaria` (`referencia_invalida`) e `falha_leitura` concluem com 1.
 
@@ -87,7 +95,7 @@ O [calendário](../../dominio/eventos/calendario.md#operações-de-catálogo) us
 
 A [palavra de aviso](../../dominio/voz/origem-voz.md#palavra-de-aviso) usa `instalacao palavra-aviso consultar` (`lido`, com `aviso` `{palavra, revisao, origem}`) e `instalacao palavra-aviso definir --palavra TEXTO --revisao N` (`palavra_salva` ou `inalterado`). As recusas são `palavra_invalida` e `conflito_revisao`. `voz residente simular` roda o [residente de voz](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#simulação-na-cli) sobre arquivos WAV e a mesa simulada; com `--cadastro true`, o pedido também pode ser um cadastro, gravado de verdade no banco local.
 
-O terminal pode usar `evento etapa listar`, `consultar`, `atual`, `trocar`, `criar`, `renomear`, `definir-acesso`, `definir-perfil`, `remover-perfil`, `vincular-configuracao`, `desvincular-configuracao` e `excluir` para o [cadastro de etapas](../../dominio/eventos/etapa.md#cadastro-local-da-etapa) e o [perfil por etapa](../../dominio/eventos/etapa.md#perfil-por-etapa). Em `evento etapa criar`, omitir `--id` deriva o identificador do nome dentro do evento. O comando `evento etapa simular-troca` exercita a ativação com um cenário fictício.
+O terminal pode usar `evento etapa listar`, `consultar`, `atual`, `trocar`, `criar`, `renomear`, `definir-perfil`, `remover-perfil`, `vincular-configuracao`, `desvincular-configuracao` e `excluir` para o [cadastro de etapas](../../dominio/eventos/etapa.md#cadastro-local-da-etapa) e o [perfil por etapa](../../dominio/eventos/etapa.md#perfil-por-etapa). Em `evento etapa criar`, omitir `--id` deriva o identificador do nome dentro do evento. `definir-perfil` e `remover-perfil` recebem `--papel ID` ou `--pessoa ID`, exatamente um; o perfil de administrador exige a permissão `atribuir_perfil_administrador`, que o terminal tem. A etapa não tem acesso liberado ou restrito. O comando `evento etapa simular-troca` exercita a ativação com um cenário fictício.
 
 `evento criar` exige `--nome`, e `evento atualizar --id ID --nome NOME` define ou troca o [nome do evento](../../dominio/eventos/evento.md#nome-do-evento). `evento listar` devolve identificador e nome. `equipamento cadastrar` e `equipamento atualizar` aceitam os [atributos descritivos](../../dominio/equipamentos/equipamento.md#atributos-descritivos) `--cor`, `--conexao`, `--modelo` e `--fabricante`. `equipamento listar` devolve também `rotulo`, o [link de identidade](../../aplicacao/vinculos-cadastro.md#referência-embutida-e-identidade) do equipamento, calculado entre todos os cadastrados.
 

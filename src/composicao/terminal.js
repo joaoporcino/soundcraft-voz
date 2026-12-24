@@ -3,7 +3,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { criarCapturadorAudio } from "../integracoes/captura-porta.js";
 import { criarBackendSounddevice } from "../integracoes/adapters/captura-continua-sounddevice.js";
-import { semearPerfilAdministrador } from "../aplicacao/operacoes/perfis-iniciais.js";
 import { criarIdentidadeTerminal } from "../aplicacao/casos-de-uso/acesso/index.js";
 import { criarCatalogoGestaoCadastros, criarConsultaTopologiaInstalacao } from "../aplicacao/operacoes/catalogo-gestao-cadastros.js";
 import { criarCatalogoOperacoesMesa } from "../aplicacao/operacoes/catalogo-operacoes-mesa.js";
@@ -16,7 +15,7 @@ import { criarCatalogoHistorico } from "../aplicacao/operacoes/catalogo-historic
 
 /** Registros do catálogo comum que não dependem de uma interface; a CLI e o terminal partem deles. */
 export function criarOperacoesComuns() {
-  return [...criarCatalogoOperacoesMesa(), ...criarCatalogoGestaoCadastros({ semearPerfilAdministrador }),
+  return [...criarCatalogoOperacoesMesa(), ...criarCatalogoGestaoCadastros(),
     ...criarCatalogoEntradasComputador(), ...criarCatalogoHistorico(),
     criarConsultaTopologiaInstalacao({ modoLocal: contextoOperadorPiloto.modo })];
 }

@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { criarComposicaoRegistroPiloto } from "../../src/composicao/registro-piloto.js";
-import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
+import { cadastrarPerfis } from "./perfis.js";
 import { instanteLocal } from "../../src/dominio/eventos/ocorrencia.js";
 import { criarBancoJsonTeste } from "./banco-local-json.js";
 import { TERMINAL } from "./terminal.js";
@@ -20,8 +20,8 @@ export function prepararRegistroEvento(t) {
   ir("2026-12-26T10:00");
   const banco = criarBancoJsonTeste(arquivo, { relogio: { agora: () => agora, fuso: () => FUSO } });
   banco.pessoas.cadastrarPessoa({ id: "ana", nome: "Ana" });
+  cadastrarPerfis(banco);
   for (const id of ["culto", "ensaio"]) {
-    semearPerfisIniciais({ banco, contexto: id, envios: [], canais: [] });
     banco.eventos.criarEvento({ id, nome: id, participantes: [
       { id: `${id}-ana`, evento: id, pessoa: "ana", papeis: ["administrador"] },
     ] });

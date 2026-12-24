@@ -87,6 +87,16 @@ test("VOZ-CADASTROS C7: vínculos de pessoa e equipe seguem a CLI sem duplicar",
   assert.deepEqual(await ler(), antes);
 });
 
+test("ACL-VOZ: com a permissão própria concedida, a voz dá o perfil de administrador", async (t) => {
+  const c = await preparado(t);
+  c.banco.acesso.conceder({ papel: "administrador", permissao: "atribuir_perfil_administrador",
+    contexto: "ev-voz", escopo: { cadastro: "pessoa" } });
+  const { resultado } = await c.falar(["pessoa_associar_papel", { id: "Maria Souza", papel: "Administrador" }, "fim"],
+    { frase: "associa Administrador à Maria Souza" });
+  assert.equal(resultado.estado, "concluido", JSON.stringify(resultado));
+  assert.deepEqual(c.banco.pessoas.consultarPessoa("maria-souza").papeis.includes("administrador"), true);
+});
+
 test("VOZ-CADASTROS C7: vínculos protegem administrador e respeitam a concessão por operação", async (t) => {
   const c = await preparado(t);
   c.banco.equipes.criarEquipe({ id: "coral", codigo: "cor", nome: "Coral",
@@ -104,7 +114,8 @@ test("VOZ-CADASTROS C7: vínculos protegem administrador e respeitam a concessã
       "põe Maria Souza no Coral como Administrador"],
   ]) {
     const { resultado } = await c.falar([operacao, parametros, "fim"], { frase });
-    assert.deepEqual([resultado.estado, resultado.motivo], ["recusado", "privilegio_protegido"]);
+    assert.deepEqual([resultado.estado, resultado.motivo, resultado.permissao],
+      ["recusado", "acesso_negado", "atribuir_perfil_administrador"]);
     assert.equal(await readFile(c.documento, "utf8"), antes);
   }
   const { resultado, corpos } = await c.falar(["pessoa_associar_papel", { id: "Maria Souza", papel: "Tocador" }, "fim"],
@@ -172,6 +183,29 @@ test("VOZ-CADASTROS C7: inativar equipamento retira só o citado", async (t) => 
     [["equipamento_inativar", { id: "mic-preto" }]]);
   const { equipamentos } = await consultar(c.documento, ["equipamento", "listar"]);
   assert.deepEqual(equipamentos.filter(({ id }) => id.startsWith("mic-")).map(({ id }) => id), ["mic-azul"]);
+});
+
+test("RETORNO-VINCULO: voz define e remove o retorno do fone citado, com a mesa e a revisão locais", async (t) => {
+  const c = await preparado(t);
+  c.banco.equipamentos.cadastrarEquipamento({
+    id: "fone-verde", tipo: "fone", nome: "Fone verde", portas: [{ codigo: "p10", nome: "p10", funcaoAudio: "entrada" }],
+  });
+  descartarTrocasPreparo(c.banco);
+  const definir = (equipamento, auxiliar) => ["vinculo_retorno_definir", { equipamento, auxiliar }];
+  const remover = (equipamento) => ["vinculo_retorno_remover", { equipamento }];
+  const retornos = async () => (await consultar(c.documento,
+    ["instalacao", "retorno", "consultar", "--mesa", "mesa-topologia"])).vinculos;
+  await c.recusas([
+    c.semAcesso("o Fone verde está no auxiliar três"),
+    [definir("azul", "5"), { frase: "o azul está no auxiliar 5" }, ["recusado", "equipamento_invalido"]],
+    [remover("Fone verde"), { frase: "tira o Fone verde do auxiliar" }, ["recusado", "vinculo_nao_encontrado"]],
+  ]);
+  assert.deepEqual(await c.feito(definir("Fone verde", "3"), "o Fone verde está no auxiliar três"),
+    [["vinculo_retorno_definir", { mesa: "mesa-topologia", equipamento: "fone-verde" }]]);
+  assert.deepEqual(await retornos(), [{ equipamento: "fone-verde", auxiliares: [3] }]);
+  assert.deepEqual(await c.feito(remover("Fone verde"), "tira o Fone verde do auxiliar"),
+    [["vinculo_retorno_remover", { mesa: "mesa-topologia", equipamento: "fone-verde" }]]);
+  assert.deepEqual(await retornos(), []);
 });
 
 test("VOZ-CADASTROS C7: trocar e remover o vínculo usam a porta e a revisão locais", async (t) => {

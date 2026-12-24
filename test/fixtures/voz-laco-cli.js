@@ -7,7 +7,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as esperar } from "node:timers/promises";
-import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
+import { cadastrarPerfis, concederEnvios } from "./perfis.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { criarBancoJsonTeste, descartarTrocasPreparo } from "./banco-local-json.js";
 import { criarMesaUiSimulada } from "./mesa-ui-simulada.js";
@@ -76,22 +76,20 @@ export async function preparar(t, {
   }
   const canais = fontes.map(({ canal }) => ({ mesa, canal: `canal-${canal}` }));
   const envios = canais.flatMap((alvo) => ["aux-9", "aux-10"].map((saida) => ({ ...alvo, saida })));
-  semearPerfisIniciais({
-    banco, contexto: "ev-voz", canais, envios,
-    retornosDosMusicos: [{ papel: "tocador", alvos: envios.filter(({ saida }) => saida === "aux-9") }],
-  });
-  // Quem tem o papel administrador no evento recebe o perfil em memória; um papel próprio, com as mesmas
-  // concessões persistidas, permite retirar uma delas durante o pedido.
+  cadastrarPerfis(banco);
+  concederEnvios(banco, "ev-voz", "tocador", envios.filter(({ saida }) => saida === "aux-9"));
   if (papelOperador !== "administrador") {
     banco.pessoas.cadastrarPapel({ id: papelOperador, codigo: papelOperador, nome: papelOperador });
-    banco.acesso.concederLote(banco.acesso.listarComRevisao({ papeis: ["administrador"], contexto: "ev-voz" }).regras
-      .map((regra) => ({ ...regra, papel: papelOperador })));
+    banco.acesso.concederLote(canais.map(escopo => ({
+      papel: papelOperador, permissao: "solo_canal_mesa", contexto: "ev-voz", escopo,
+    })));
   }
   banco.eventos.criarEvento({ id: "ev-voz", nome: "Evento de voz", participantes: [
     { id: "p-operador", evento: "ev-voz", pessoa: "operador", papeis: [papelOperador] },
     { id: "p-musico", evento: "ev-voz", pessoa: "musico", papeis: ["tocador"] },
   ] });
-  if (!semEvento) banco.eventos.registrarUltimoEvento("ev-voz");
+  if (semEvento) banco.pessoas.associarOpcaoPapel("operador", papelOperador);
+  else banco.eventos.registrarUltimoEvento("ev-voz");
   descartarTrocasPreparo(banco);
 
   const config = join(pasta, "piloto.json");

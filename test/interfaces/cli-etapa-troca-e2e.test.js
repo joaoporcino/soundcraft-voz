@@ -30,7 +30,7 @@ async function preparado(t, opcoes) {
     const { revisao: atual } = await etapa(["listar", "--evento", "ev-1"]);
     return ["--encarnacao", String(atual.encarnacao), "--revisao", String(atual.contador)];
   };
-  await etapa(["criar", "--evento", "ev-1", "--id", "louvor", "--nome", "Louvor", "--acesso", "liberado",
+  await etapa(["criar", "--evento", "ev-1", "--id", "louvor", "--nome", "Louvor",
     ...await revisao()]);
   const vincular = async (posicao, tipo, nome) => {
     const resposta = await etapa(["vincular-configuracao", "--evento", "ev-1", "--id", "louvor",

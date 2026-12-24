@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { criarComposicaoFilaHarness } from '../../src/aplicacao/operacoes/fila-harness.js';
 import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/operacoes/acesso-operacoes-mesa.js';
-import { semearPerfisIniciais } from '../../src/aplicacao/operacoes/perfis-iniciais.js';
+import { cadastrarPerfis, concederEnvios } from '../fixtures/perfis.js';
 import { preflightLoteProposto } from '../../src/harness/preflight-lote-proposto.js';
 import { criarBancoLocalSQLite } from '../../src/integracoes/banco-local-sqlite.js';
 import { executarCli } from '../../src/interfaces/cli-leitura.js';
@@ -34,12 +34,8 @@ async function preparar(t) {
   });
   banco.eventos.registrarUltimoEvento('ev-1');
   const canais = [{ mesa: MESA, canal: 'canal-1' }];
-  // A principal entre os envios cobre um cadastro que a liste como saída: a concessão de envio não vale para a master.
-  semearPerfisIniciais({
-    banco, contexto: 'ev-1', canais,
-    envios: ['aux-1', 'aux-2', 'principal'].map((saida) => ({ ...canais[0], saida })),
-    retornosDosMusicos: [{ papel: 'musico', alvos: [{ ...canais[0], saida: 'aux-1' }] }],
-  });
+  cadastrarPerfis(banco);
+  concederEnvios(banco, 'ev-1', 'musico', [{ ...canais[0], saida: 'aux-1' }]);
   for (const [pessoa, papel] of [['operador', 'administrador'], ['dirigente', 'dirigente'], ['musico', 'musico']]) {
     banco.eventos.restaurarPapelOperador('ev-1', pessoa, papel);
   }
@@ -161,7 +157,7 @@ test('pedido que não emitiu nada não muda o que desfazer desfaz', async (t) =>
   // Recusas: inválido, fora da escala e sem permissão no alvo.
   assert.equal((await c.cli('operador', 'ajustar-nivel', { ...AUX, variacao: 0 })).resultado.estado, 'invalido');
   assert.equal((await c.cli('operador', 'ajustar-nivel', { ...AUX, variacao: 60 })).resultado.estado, 'invalido');
-  assert.deepEqual(await c.cli('operador', 'ajustar-nivel', { ...AUX, canal: 'canal-2', valor: 10 }), NEGADO);
+  assert.deepEqual(await c.cli('musico', 'ajustar-nivel', { ...AUX, canal: 'canal-2', valor: 10 }), NEGADO);
   assert.deepEqual(await c.mensagens(), emitidos);
   assert.deepEqual(await c.cli('operador', 'desfazer'), APLICADO);
   assert.deepEqual(await c.mensagens(), [...emitidos, `3:::SETD^${NIVEL_MASTER}^0.6`]);
@@ -175,9 +171,9 @@ test('desfazer recusa mesa alterada por fora e concessão revogada sem escrever'
   await esperar(100);
   assert.deepEqual(await c.cli('operador', 'desfazer'), { codigo: 1, resultado: { estado: 'conflito' } });
   await c.cli('operador', 'ajustar-nivel', { ...MASTER, variacao: 10 });
-  c.banco.acesso.revogar({
-    papel: 'administrador', permissao: 'nivel_canal_mesa', contexto: 'ev-1', escopo: { mesa: MESA, canal: 'canal-1' },
-  });
+  assert.equal(c.banco.acesso.revogar({
+    papel: 'administrador', permissao: 'todas', contexto: 'todos-os-eventos', escopo: { alcance: 'qualquer' },
+  }), true);
   c.chamadas.length = 0;
   assert.deepEqual(await c.cli('operador', 'desfazer'), NEGADO);
   assert.deepEqual(c.chamadas, []);

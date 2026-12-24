@@ -9,7 +9,7 @@ import { setTimeout as esperar } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { criarComposicaoFilaHarness } from '../../src/aplicacao/operacoes/fila-harness.js';
 import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/operacoes/acesso-operacoes-mesa.js';
-import { semearPerfisIniciais } from '../../src/aplicacao/operacoes/perfis-iniciais.js';
+import { cadastrarPerfis, concederEnvios } from '../fixtures/perfis.js';
 import { criarComposicaoProcessamentos } from '../../src/composicao/processamentos.js';
 import { executarCli, fachadaPiloto } from '../../src/interfaces/cli-leitura.js';
 import { criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
@@ -20,7 +20,7 @@ const ALVO = { mesa: 'mesa-1', canal: 'canal-1' };
 const PAR = { 'i.0.stereoIndex': 0, 'i.1.stereoIndex': 1 };
 
 async function preparar(t, {
-  sobrescritas = {}, atrasoMs, prazoConfirmacaoMs = 2000, canais = ['canal-1', 'canal-2'], endereco,
+  sobrescritas = {}, atrasoMs, prazoConfirmacaoMs = 2000, endereco,
 } = {}) {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'soundcraft-processamentos-'));
   const arquivo = path.join(dir, 'instalacao.json');
@@ -42,11 +42,8 @@ async function preparar(t, {
       .map((pessoa) => ({ id: `p-${pessoa}`, evento: 'ev-1', pessoa, papeis: [] })),
   });
   banco.eventos.registrarUltimoEvento('ev-1');
-  semearPerfisIniciais({
-    banco, contexto: 'ev-1', canais: canais.map((canal) => ({ mesa: 'mesa-1', canal })),
-    envios: [{ ...ALVO, saida: 'aux-1' }],
-    retornosDosMusicos: [{ papel: 'musico', alvos: [{ ...ALVO, saida: 'aux-1' }] }],
-  });
+  cadastrarPerfis(banco);
+  concederEnvios(banco, 'ev-1', 'musico', [{ ...ALVO, saida: 'aux-1' }]);
   for (const [pessoa, papel] of [['operador', 'administrador'], ['dirigente', 'dirigente'], ['musico', 'musico']]) {
     banco.eventos.restaurarPapelOperador('ev-1', pessoa, papel);
   }
@@ -144,8 +141,15 @@ test('músico e dirigente são negados sem leitura nem escrita', async (t) => {
   assert.deepEqual(await c.escritas(), []);
 });
 
+function limitarGate(acesso) {
+  assert.equal(acesso.revogar({ papel: 'administrador', permissao: 'todas', contexto: 'todos-os-eventos',
+    escopo: { alcance: 'qualquer' } }), true);
+  acesso.conceder({ papel: 'administrador', permissao: 'gate_canal_mesa', contexto: 'ev-1', escopo: ALVO });
+}
+
 test('a permissão é do canal: sem concessão nele nada é escrito', async (t) => {
   const c = await preparar(t);
+  limitarGate(c.banco.acesso);
   assert.deepEqual(await c.ajustar('gate', { 'limiar-db': -20 }, undefined, { ...ALVO, canal: 'canal-3' }),
     recusa({ estado: 'negado' }));
   assert.deepEqual(await c.escritas(), []);
@@ -197,7 +201,8 @@ test('par vinculado escreve e confirma os dois lados', async (t) => {
 });
 
 test('par vinculado sem permissão nos dois canais é negado sem escrever', async (t) => {
-  const c = await preparar(t, { sobrescritas: PAR, canais: ['canal-1'] });
+  const c = await preparar(t, { sobrescritas: PAR });
+  limitarGate(c.banco.acesso);
   assert.deepEqual(await c.ajustar('gate', { 'limiar-db': -42 }), recusa({ estado: 'negado' }));
   assert.deepEqual(await c.escritas(), []);
 });
@@ -223,7 +228,8 @@ test('revogação entre a leitura e o efeito nega sem escrever', async (t) => {
   const porta = {
     async observar(alvo) {
       const retrato = await c.processamentos.observar(alvo);
-      c.banco.acesso.revogar({ papel: 'administrador', permissao: 'gate_canal_mesa', contexto: 'ev-1', escopo: ALVO });
+      c.banco.acesso.revogar({ papel: 'administrador', permissao: 'todas', contexto: 'todos-os-eventos',
+        escopo: { alcance: 'qualquer' } });
       return retrato;
     },
     aplicar: c.processamentos.aplicar,

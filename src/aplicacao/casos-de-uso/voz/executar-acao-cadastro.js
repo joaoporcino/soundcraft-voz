@@ -9,8 +9,10 @@ import { PARAMETROS_LOCAIS } from "./apoio/parametros-locais-cadastro.js";
 /** Recusas que o domínio levanta antes de gravar. Qualquer outro motivo deixa o efeito desconhecido. */
 const RECUSAS = new Set([
   "alteracao_invalida", "conflito_revisao", "entrada_ocupada", "equipamento_invalido", "fonte_ambigua",
-  "id_reservado", "limite_revisao", "mesa_nao_encontrada_ou_inativa", "negado", "nome_duplicado",
-  "nome_invalido", "parametro_invalido", "porta_invalida", "privilegio_protegido", "repositorio_ocupado",
+  "id_reservado", "limite_revisao", "mesa_nao_encontrada_ou_inativa", "negado", "nome_duplicado", "acesso_negado",
+  "evento_nao_encontrado", "pessoa_fora_do_evento", "pessoa_ausente_ou_inativa", "perfil_ja_atribuido",
+  "perfil_nao_atribuido",
+  "nome_invalido", "parametro_invalido", "porta_invalida", "repositorio_ocupado",
   "ultimo_administrador", "vinculo_em_uso", "participacao_ambigua", "uso_nao_encontrado",
   "etapa_nao_encontrada", "evento_nao_e_o_atual", "sem_evento_atual",
   // Etapa com configurações sem porta de mesa composta: nada é trocado.
@@ -60,19 +62,22 @@ export async function executarAcaoCadastro({ acao, criados }, portas) {
   if (!Object.hasOwn(PARAMETROS_LOCAIS, operacao)) return recusado("operacao_sem_voz");
   const escala = ehEscala(operacao);
   if (await portas.vigente(escala) !== true) return recusado("contexto_obsoleto");
-  if (await portas.permitido(operacao) !== true) return recusado(portas.motivoDaNegacao?.() ?? "negado");
+  if (await portas.permitido(operacao) !== true) {
+    const recusa = portas.motivoDaNegacao?.();
+    return typeof recusa === "object" ? { estado: "recusado", ...recusa } : recusado(recusa ?? "negado");
+  }
   const ditos = resolverReferencias(acao.parametros, criados);
   if (!ditos) return { estado: "falha", motivo: "referencia_invalida" };
   const preparado = PARAMETROS_LOCAIS[operacao](ditos, portas);
   if (preparado.estado) return preparado;
 
   const { parametros } = preparado;
-  const resposta = classificar(await portas.despachar(operacao, parametros));
+  const publicado = await portas.despachar(operacao, parametros);
+  const resposta = classificar(publicado);
+  if (publicado?.permissao) return { ...resposta, permissao: publicado.permissao };
   if (resposta.estado !== "concluido") return resposta;
-  if (escala) portas.atualizarRevisaoDaEscala?.(parametros.id);
+  portas.atualizarRevisao?.();
   // O plano só aceita referência à ação que cria; guardar o ID das demais não tem efeito.
   if (parametros.id !== undefined) criados.set(posicao, parametros.id);
-  // O evento novo nasce com os perfis dos papéis, ou ninguém o comandaria depois de selecionado.
-  if (operacao === "evento_criar") await portas.aplicarPerfis(parametros.id);
   return { ...resposta, referencias: parametros };
 }

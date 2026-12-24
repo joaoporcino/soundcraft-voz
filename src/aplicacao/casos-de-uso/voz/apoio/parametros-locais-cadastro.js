@@ -2,7 +2,6 @@
  * Conferências e parâmetros de origem local de cada operação de cadastro por voz. Operação sem entrada aqui
  * não é executada por voz. Cada entrada devolve `{ parametros }` ou uma recusa, sem gravar.
  */
-import { ID_PAPEL_ADMINISTRADOR } from "../../../../dominio/acesso/perfis.js";
 import { identificadorDoNome, mesmoNome } from "./identificador-cadastro.js";
 
 const recusado = (motivo) => ({ estado: "recusado", motivo });
@@ -37,6 +36,19 @@ function removerVinculo({ equipamento }, { mesa, vinculosDe, revisaoVinculos }) 
   return { parametros: { mesa: id, equipamento, porta: vinculos[0].porta, revisao: revisaoVinculos(id) } };
 }
 
+function definirRetorno(parametros, { mesa, revisaoVinculos }) {
+  const id = mesa();
+  const revisao = revisaoVinculos(id);
+  if (revisao === undefined) return recusado("mesa_nao_encontrada_ou_inativa");
+  return { parametros: { mesa: id, ...parametros, revisao } };
+}
+
+function removerRetorno({ equipamento }, { mesa, retornosDe, revisaoVinculos }) {
+  const id = mesa();
+  if (!retornosDe(id, equipamento).length) return recusado("vinculo_nao_encontrado");
+  return { parametros: { mesa: id, equipamento, revisao: revisaoVinculos(id) } };
+}
+
 function naEscala(conferir) {
   return (ditos, portas) => {
     const id = ditos.id ?? portas.eventoAtual();
@@ -55,7 +67,6 @@ function adicionarParticipante(parametros, evento) {
 function removerParticipante(parametros, evento) {
   const alvos = evento.participantes.filter(({ pessoa }) => pessoa === parametros.pessoa);
   if (!alvos.length) return recusado("participante_nao_encontrado");
-  if (alvos.some(({ papeis }) => papeis.includes(ID_PAPEL_ADMINISTRADOR))) return recusado("privilegio_protegido");
   if (alvos.length > 1) return recusado("participacao_ambigua");
   return { parametros };
 }
@@ -78,22 +89,10 @@ function removerEquipamento(parametros, evento) {
   return { parametros: usos[0].canal === undefined ? parametros : { ...parametros, canal: usos[0].canal } };
 }
 
-function vinculo(parametros) {
-  return parametros.papel === ID_PAPEL_ADMINISTRADOR ? recusado("privilegio_protegido") : { parametros };
-}
+const vinculo = (parametros) => ({ parametros });
 
-/** Alguém ativo como operador de mesa na escala, com o perfil dele concedido no evento. */
-function temOperador({ id, participantes }, { pessoasAtivas, concessoes }) {
-  const ativas = new Set(pessoasAtivas());
-  return participantes.some(({ pessoa, papeis }) => ativas.has(pessoa) && papeis.includes(ID_PAPEL_ADMINISTRADOR))
-    && concessoes(ID_PAPEL_ADMINISTRADOR, id).length > 0;
-}
-
-/** O evento só vira o atual se alguém puder comandá-lo depois. */
 function selecionarEvento({ id }, portas) {
-  const evento = portas.evento(id);
-  if (!evento) return recusado("evento_nao_encontrado");
-  return temOperador(evento, portas) ? { parametros: { id } } : recusado("evento_sem_operador");
+  return portas.evento(id) ? { parametros: { id } } : recusado("evento_nao_encontrado");
 }
 
 /** Só o evento atual; o nome dito, quando houver, precisa ser o dele. */
@@ -139,6 +138,8 @@ export const PARAMETROS_LOCAIS = Object.freeze({
   equipamento_atualizar: atualizarEquipamento,
   equipamento_inativar: (parametros) => ({ parametros }),
   vinculo_entrada_remover: removerVinculo,
+  vinculo_retorno_definir: definirRetorno,
+  vinculo_retorno_remover: removerRetorno,
   evento_criar: (parametros, portas) => itemNovo("modelo.evento", parametros, portas),
   evento_adicionar_participante: naEscala(adicionarParticipante),
   evento_remover_participante: naEscala(removerParticipante),

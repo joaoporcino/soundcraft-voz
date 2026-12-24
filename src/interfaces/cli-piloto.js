@@ -148,7 +148,7 @@ async function abrirRegistroCadastro(registro, publicar) {
 async function abrirRegistro(registro, publicar) {
   try { return { gravar: await registro?.iniciarGravacao() }; }
   catch (erro) {
-    publicar({ estado: ["acesso_negado", "sem_evento_atual"].includes(erro.message) ? erro.message : "falha_registro" });
+    publicar({ estado: ["acesso_negado", "cadastros_indisponiveis"].includes(erro.message) ? erro.message : "falha_registro" });
     return null;
   }
 }

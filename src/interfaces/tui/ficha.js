@@ -142,7 +142,7 @@ function legenda(linha) {
  * Ficha de um registro: dados, seções com os itens à vista e, no fim, as ações. A primeira consulta é a do
  * registro; se outra falhar, `montar` a recebe `undefined` e a seção diz o erro, nunca uma lista vazia.
  */
-export function Ficha({ consultas, montar, ativo, aviso, visao, lembrar, abrir, voltar }) {
+export function Ficha({ consultas, montar, aoRecarregar, ativo, aviso, visao, lembrar, abrir, voltar }) {
   const [[consulta, parametros], segunda = []] = consultas;
   const primeira = useConsulta(consulta, parametros);
   const extra = useConsulta(segunda[0], segunda[1] ?? {});
@@ -152,6 +152,7 @@ export function Ficha({ consultas, montar, ativo, aviso, visao, lembrar, abrir, 
   const recarregar = () => {
     primeira.recarregar();
     extra.recarregar();
+    aoRecarregar?.();
   };
   const { mensagem, limparMensagem, enviando, emVoo, acionar } = useAcao({ abrir, voltar, recarregar });
 

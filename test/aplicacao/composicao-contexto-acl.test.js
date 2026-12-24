@@ -6,7 +6,7 @@ import path from 'node:path';
 import { criarBancoLocalSQLite } from '../../src/integracoes/banco-local-sqlite.js';
 import { criarComposicaoContextoAcl } from '../../src/aplicacao/operacoes/contexto-acl.js';
 import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/operacoes/acesso-operacoes-mesa.js';
-import { semearPerfisIniciais } from '../../src/aplicacao/operacoes/perfis-iniciais.js';
+import { cadastrarPerfis, concederEnvios } from '../fixtures/perfis.js';
 
 const MESA = 'mesa-x';
 const destinos = [
@@ -32,11 +32,8 @@ function preparar(t) {
   });
   for (const id of ['musico-bia', 'so-mute']) banco.pessoas.cadastrarPapel({ id, codigo: id, nome: id });
   for (const id of ['ana', 'carla', 'bia', 'davi', 'eva']) banco.pessoas.cadastrarPessoa({ id, nome: id });
-  semearPerfisIniciais({
-    banco, contexto: 'ev', envios,
-    canais: concedidos.map(({ id }) => ({ mesa: MESA, canal: id })),
-    retornosDosMusicos: [{ papel: 'musico-bia', alvos: envios.filter(({ saida }) => saida === 'aux-baixo') }],
-  });
+  cadastrarPerfis(banco);
+  concederEnvios(banco, 'ev', 'musico-bia', envios.filter(({ saida }) => saida === 'aux-baixo'));
   banco.acesso.conceder({
     papel: 'so-mute', permissao: 'mute_envio_mesa', contexto: 'ev',
     escopo: { mesa: MESA, canal: 'ch-voz', saida: 'aux-canto' },
@@ -51,7 +48,7 @@ function preparar(t) {
   });
   banco.eventos.registrarUltimoEvento('ev');
   const projetar = (operador, extras = {}, bancoUsado = banco) => {
-    const operacoesMesa = criarComposicaoOperacoesMesa({ banco, mesa: undefined, operador });
+    const operacoesMesa = criarComposicaoOperacoesMesa({ banco: bancoUsado, mesa: undefined, operador });
     return criarComposicaoContextoAcl({ banco: bancoUsado, operacoesMesa })
       .projetar({ pedido: 'aumenta um pouco o violão', mesa: MESA, destinos, canais, ...extras });
   };
@@ -91,16 +88,18 @@ test('operador de mesa vê os auxiliares e a master', async (t) => {
     { id: 'd3', rotulo: 'master' },
   ]);
   assert.deepEqual(resultado.projecao.permitidos,
-    ['d1', 'd2', 'd3'].map((destino) => ({ destino, canais: ['c1', 'c2'], operacoes: CATALOGO })));
+    ['d1', 'd2', 'd3'].map((destino) => ({ destino, canais: ['c1', 'c2', 'c3'], operacoes: CATALOGO })));
   assert.equal(resultado.mapa.destinos.d3, 'principal');
-  semVazamento(resultado.projecao, ['bumbo']);
+  assert.equal(resultado.mapa.canais.c3, 'ch-bumbo');
+  semVazamento(resultado.projecao, []);
 });
 
 test('dirigente vê todos os auxiliares sem a master', async (t) => {
   const { projetar } = preparar(t);
   const resultado = await projetar('carla');
   assert.deepEqual(resultado.projecao.destinos.map(({ rotulo }) => rotulo), ['retorno do baixista', 'retorno da cantora']);
-  semVazamento(resultado.projecao, ['master', 'bumbo']);
+  assert.equal(resultado.mapa.canais.c3, 'ch-bumbo');
+  semVazamento(resultado.projecao, ['master']);
 });
 
 test('concessão parcial limita o par e as operações e a marca de retorno próprio não concede', async (t) => {
@@ -119,7 +118,7 @@ test('sem concessão, sem papel ou sem evento nada é projetado', async (t) => {
   const nada = { valido: false, erro: 'nada_concedido' };
   assert.deepEqual(await projetar('davi'), nada);
   assert.deepEqual(await projetar('desconhecido'), nada);
-  assert.deepEqual(await projetar('ana', { mesa: 'outra' }), nada);
+  assert.deepEqual(await projetar('bia', { mesa: 'outra' }), nada);
   const semEvento = { acesso: banco.acesso, eventos: { consultarUltimoEvento: () => undefined } };
   assert.deepEqual(await projetar('ana', {}, semEvento), { valido: false, erro: 'indisponivel' });
   assert.deepEqual(await projetar('ana', { mesa: '' }), { valido: false, erro: 'entrada_invalida' });
@@ -128,6 +127,8 @@ test('sem concessão, sem papel ou sem evento nada é projetado', async (t) => {
 test('mudança da ACL durante a projeção recusa o contexto', async (t) => {
   const { banco, projetar } = preparar(t);
   let leituras = 0;
-  const acesso = { revisaoAtual: () => banco.acesso.revisaoAtual() + leituras++ };
-  assert.deepEqual(await projetar('ana', {}, { acesso, eventos: banco.eventos }), { valido: false, erro: 'conflito' });
+  const acesso = { listarComRevisao: (filtro) => ({
+    ...banco.acesso.listarComRevisao(filtro), revisao: banco.acesso.revisaoAtual() + leituras++,
+  }) };
+  assert.deepEqual(await projetar('ana', {}, { ...banco, acesso }), { valido: false, erro: 'conflito' });
 });

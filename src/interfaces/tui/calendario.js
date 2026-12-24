@@ -26,7 +26,6 @@ export function situacaoEventoAtual(resposta) {
   const { tipo, mensagem } = classificar(resposta);
   if (tipo === "dados") {
     const { origem, evento } = resposta;
-    if (origem === "padrao") return { texto: "nenhum (padrão)" };
     // A origem vem antes do nome para não ser cortada em tela estreita.
     if (evento) return { funcao: "sucesso", texto: `${ORIGENS[origem] ?? "origem desconhecida"}: ${limpar(evento.nome ?? evento.id)}` };
   }
@@ -37,7 +36,7 @@ export function situacaoEventoAtual(resposta) {
 
 function detalheAtual({ origem, evento, ocorrencia, selecionadoEm, expiraEm }) {
   const rotuloOrigem = ["Origem", ORIGENS[origem] ?? "desconhecida"];
-  if (!evento) return { dados: [rotuloOrigem, "Nenhum evento em vigor: vale o evento padrão."], itens: [] };
+  if (!evento) return { dados: [rotuloOrigem, "Evento desconhecido."], itens: [] };
   const { id, nome, participantes, usosEquipamento } = evento;
   return {
     dados: [rotuloOrigem, ["Identificador", id], ["Nome", nome ?? "não informado"],
@@ -48,7 +47,7 @@ function detalheAtual({ origem, evento, ocorrencia, selecionadoEm, expiraEm }) {
     itens: [
       { chave: "abrir", rotulo: "Abrir evento", tela: "evento", params: { id } },
       { chave: "encerrar", rotulo: "Encerrar evento atual", operacao: "evento_encerrar", parametros: { evento: id },
-        aviso: ({ estado }) => (estado === "inalterado" ? "Nada mudou: não havia evento a encerrar." : "Evento encerrado.") },
+        aviso: ({ estado }) => (estado === "inalterado" ? "Nada mudou: o evento já estava vazio." : "Evento encerrado.") },
       { chave: "etapa", rotulo: "Etapa atual", tela: "etapa-atual" },
     ],
   };

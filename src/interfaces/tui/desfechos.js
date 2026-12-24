@@ -66,8 +66,9 @@ const RECUSAS_CALENDARIO = {
 const RECUSAS_ETAPA = {
   perfil_igual_ao_papel: "escolha um perfil diferente do papel.",
   papel_nao_encontrado: "papel ou perfil não encontrado. Recarregue a lista.",
-  perfil_nao_encontrado: "este papel já está sem indicação de perfil nesta etapa.",
-  privilegio_protegido: "o papel de administrador é protegido.",
+  perfil_nao_encontrado: "não há perfil indicado nesta etapa para este papel ou pessoa.",
+  pessoa_nao_encontrada: "pessoa não encontrada. Volte e consulte de novo.",
+  pessoa_fora_da_escala: "a pessoa não está na escala deste evento. Adicione-a antes de dar um perfil.",
   mesa_nao_encontrada_ou_inativa: "mesa não encontrada ou inativa. Escolha uma mesa ativa.",
   posicao_ocupada: "já há uma configuração nesta posição. Desvincule-a antes ou escolha outra posição.",
   configuracao_nao_encontrada: "não há configuração nesta posição. Recarregue a etapa.",
@@ -75,14 +76,13 @@ const RECUSAS_ETAPA = {
   mesa_indisponivel: "a mesa simulada está indisponível para a troca de etapa.",
   mesa_fora_da_simulacao: "a carga só é permitida no simulador em loopback.",
   falha_persistencia: "falha ao gravar a etapa.",
-  passagem_sempre_liberada: "a passagem de som é sempre liberada.",
   etapa_inicial_fixa: "a passagem de som faz parte de todo evento: não é renomeada nem excluída.",
   etapa_atual_em_uso: "esta é a etapa atual. Troque de etapa antes de excluir.",
   etapa_com_vinculos: "remova antes os perfis e as configurações da mesa desta etapa.",
   conflito_revisao: "as configurações desta etapa mudaram durante a troca. Recarregue antes de repetir.",
   etapa_nao_encontrada: "etapa não encontrada. Volte e consulte de novo.",
   etapa_ja_existe: "já existe uma etapa com este identificador.",
-  sem_evento_atual: "não há evento atual. Selecione o evento antes de trocar de etapa.",
+  evento_padrao_fixo: "o evento padrão tem nome fixo e não pode ser selecionado, excluído ou agendado.",
   evento_nao_e_o_atual: "a etapa só pode ser trocada no evento atual. Selecione este evento primeiro.",
 };
 
@@ -152,6 +152,9 @@ export function classificar(resposta, { mutacao = false } = {}) {
   }
   if (estado === "recusado" && Object.hasOwn(RECUSAS_CALENDARIO, motivo)) {
     return { tipo: "recusado", mensagem: `Recusado: ${RECUSAS_CALENDARIO[motivo]}` };
+  }
+  if (estado === "recusado" && resposta.permissao === "atribuir_perfil_administrador") {
+    return { tipo: "recusado", mensagem: "Recusado: falta a permissão para dar ou retirar o perfil de administrador." };
   }
   if (estado === "recusado" && Object.hasOwn(RECUSAS_ETAPA, motivo)) {
     return { tipo: "recusado", mensagem: `Recusado: ${RECUSAS_ETAPA[motivo]}` };

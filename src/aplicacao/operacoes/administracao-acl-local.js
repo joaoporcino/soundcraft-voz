@@ -1,41 +1,64 @@
-import { idEventoAtual } from '../casos-de-uso/eventos/index.js';
-import { ID_PAPEL_ADMINISTRADOR } from '../../dominio/acesso/perfis.js';
+import { alcancesDoAlvo, TODOS_OS_EVENTOS } from '../../dominio/acesso/alcances.js';
 import { ehEquipamentoMesa } from '../../dominio/instalacao/conexao-mesa.js';
+import { ALVOS_CONTROLE } from '../../dominio/mesa/controle-mesa.js';
 import { ehTerminalLocal } from '../casos-de-uso/acesso/index.js';
-import { PERMISSOES_PROCESSAMENTO } from '../../dominio/mesa/processamento-canal.js';
-
-const ENVIOS = ['mute_envio_mesa', 'nivel_envio_mesa'];
-export const PERMISSOES_OPERACIONAIS_ACL = Object.freeze([
-  ...ENVIOS, ...PERMISSOES_PROCESSAMENTO, 'mute_canal_mesa', 'nivel_canal_mesa',
-]);
+import { criarCatalogoOperacoesMesa } from './catalogo-operacoes-mesa.js';
 
 const texto = (valor) => typeof valor === 'string' && valor.trim() !== '' && valor === valor.trim();
 const recusar = (motivo) => ({ estado: 'recusado', motivo });
 
-export function administrarConcessoesLocais(banco, terminal, acao, parametros) {
+function permissaoDeMesa({ id, descricao, alvoAcl }) {
+  const alvo = ALVOS_CONTROLE[alvoAcl];
+  return { permissao: id, casoDeUso: id, descricao, alcances: alcancesDoAlvo(alvo), alvo };
+}
+
+export function permissoesDaAcl(cadastros) {
+  return [
+    ...criarCatalogoOperacoesMesa().filter(item => item.alvoAcl).map(permissaoDeMesa),
+    ...cadastros.map(({ id, descricao }) => ({
+      permissao: 'gestao_' + id, casoDeUso: id, descricao, alcances: ['qualquer'],
+    })),
+    { permissao: 'todas', casoDeUso: 'todas', descricao: 'Todas as operações, exceto atribuir ou retirar o perfil administrador.',
+      alcances: ['qualquer'] },
+    { permissao: 'atribuir_perfil_administrador', casoDeUso: 'atribuir_perfil_administrador',
+      descricao: 'Atribui ou retira o perfil administrador.', alcances: ['qualquer'] },
+  ];
+}
+
+function apresentar({ permissao, contexto, escopo }) {
+  return { permissao, alcance: escopo.alcance ?? 'fixo', ...(escopo.alcance ? {} : escopo), ...(contexto === TODOS_OS_EVENTOS ? {} : { evento: contexto }) };
+}
+
+function resolverAlteracao(banco, acao, parametros, permissoes) {
+  const { papel, permissao, alcance, revisao, evento, ...alvo } = parametros;
+  const definicao = permissoes.find(item => item.permissao === permissao);
+  if (!definicao?.alcances.includes(alcance)) return recusar('alcance_invalido');
+  if (!Number.isSafeInteger(revisao) || revisao < 0) return recusar('revisao_invalida');
+  if (evento !== undefined && (!texto(evento) || evento === TODOS_OS_EVENTOS
+    || (acao === 'conceder' && evento !== 'evento-padrao' && !banco.eventos.consultarEvento(evento)))) {
+    return recusar('evento_invalido');
+  }
+  const campos = alcance === 'fixo' ? definicao.alvo : [];
+  if (Object.keys(alvo).length !== campos.length || campos.some(campo => !texto(alvo[campo]))) {
+    return recusar('escopo_invalido');
+  }
+  if (acao === 'conceder' && alcance === 'fixo' && (!ehEquipamentoMesa(banco.equipamentos.consultarEquipamento(alvo.mesa))
+    || !banco.equipamentos.estaAtivo(alvo.mesa))) return recusar('escopo_invalido');
+  const escopo = alcance === 'fixo' ? alvo : { alcance };
+  return { regra: { papel, permissao, contexto: evento ?? TODOS_OS_EVENTOS, escopo }, revisao };
+}
+
+export function administrarConcessoesLocais(banco, terminal, acao, parametros, permissoes) {
+  if (!ehTerminalLocal(terminal)) return recusar('acesso_negado');
   try {
-    return banco.acesso.administrar(acao, () => {
-      if (!ehTerminalLocal(terminal)) return recusar('acesso_negado');
-      const contexto = idEventoAtual(banco);
-      if (!contexto) return recusar('sem_evento_atual');
-      const { papel, permissao, mesa, canal, saida, revisao, evento } = parametros;
+    const resultado = banco.acesso.administrar(acao, () => {
+      const { papel } = parametros;
       if (!texto(papel) || !banco.pessoas.consultarPapel(papel)) return recusar('papel_invalido');
-      if (acao === 'consultar') return { filtro: { papeis: [papel], contexto } };
-      if (evento !== contexto) return recusar('evento_divergente');
-      if (papel === ID_PAPEL_ADMINISTRADOR || !PERMISSOES_OPERACIONAIS_ACL.includes(permissao)) {
-        return recusar('privilegio_protegido');
-      }
-      if (!Number.isSafeInteger(revisao) || revisao < 0) return recusar('revisao_invalida');
-      if (!texto(mesa) || !texto(canal) || (ENVIOS.includes(permissao) ? !texto(saida) : saida !== undefined)) {
-        return recusar('escopo_invalido');
-      }
-      if (acao === 'conceder' && (!ehEquipamentoMesa(banco.equipamentos.consultarEquipamento(mesa))
-        || !banco.equipamentos.estaAtivo(mesa) || !banco.eventos.usaEquipamento(contexto, mesa))) {
-        return recusar('escopo_invalido');
-      }
-      const escopo = saida === undefined ? { mesa, canal } : { mesa, canal, saida };
-      return { regra: { papel, permissao, contexto, escopo }, revisao };
+      if (acao === 'consultar') return { filtro: { papeis: [papel] } };
+      return resolverAlteracao(banco, acao, parametros, permissoes);
     });
+    if (resultado.estado === 'consultado') return { ...resultado, regras: resultado.regras.map(apresentar) };
+    return resultado;
   } catch {
     return recusar('falha_persistencia');
   }

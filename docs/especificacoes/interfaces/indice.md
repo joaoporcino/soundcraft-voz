@@ -2,8 +2,8 @@
 nome: "Interfaces de operação e terminal administrativo"
 resumo: "Fronteiras comuns de operação, evolução da CLI, telas em Ink e interface web futura."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
-links_referencia: ["cli/especificacao.md", "tui/especificacao.md", "../../arquitetura.md", "../aplicacao/executor-operacoes.md", "../aplicacao/piloto-voz-retorno.md", "../aplicacao/casos-uso-pessoas-eventos.md", "../aplicacao/casos-uso-equipamentos.md", "../aplicacao/casos-uso-mesa.md", "../dominio/acesso/gestao-acesso.md", "https://github.com/vadimdemedes/ink", "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"]
+ultima_alteracao: "2026-12-24"
+links_referencia: ["cli/especificacao.md", "tui/especificacao.md", "api-local/especificacao.md", "../../arquitetura.md", "../aplicacao/executor-operacoes.md", "../aplicacao/piloto-voz-retorno.md", "../aplicacao/casos-uso-pessoas-eventos.md", "../aplicacao/casos-uso-equipamentos.md", "../aplicacao/casos-uso-mesa.md", "../dominio/acesso/gestao-acesso.md", "https://github.com/vadimdemedes/ink", "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"]
 ---
 ## Situação atual
 
@@ -33,6 +33,7 @@ As setas representam responsabilidades, não processos ou protocolo de implanta�
 
 - [Linha de comando (CLI)](cli/especificacao.md) descreve a descoberta de comandos, a execução, a saída e a evolução por marco.
 - [Terminal administrativo (TUI)](tui/especificacao.md) descreve as decisões técnicas, as telas detalhadas e os testes.
+- [API local para programas externos](api-local/especificacao.md) propõe a API HTTP local e o módulo do Holyrics. Não está implementada.
 - Cada interface tem um diretório próprio com `especificacao.md` como ponto de entrada. Este índice concentra as decisões compartilhadas.
 
 ## Catálogo comum e exposição por interface

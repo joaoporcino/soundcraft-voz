@@ -26,22 +26,10 @@ const VALOR = parametro('valor', 'inteiro', 'Nível desejado em pontos; não com
   { obrigatorio: false, minimo: 0, maximo: 100 });
 const REFERENCIAS = Object.freeze({ destino: 'modelo.saida_digital', canal: 'modelo.canal' });
 
-/**
- * Por voz só valem com evento definido, nunca no evento padrão (PU-52 e PU-62): o que troca a mesa inteira ou
- * o roteamento, os 48 V, o ganho de entrada, os grupos de mute e os filtros. Os nomes são os dos controles e os
- * das seções de processamento do domínio. CLI e tela Mesa não mudam.
- */
-const EXIGEM_EVENTO_NA_VOZ = new Set([
-  'carregar_snapshot', 'carregar_cue', 'soundcheck', 'modo_matriz', 'phantom_canal',
-  'ganho_canal', 'grupo_mute', 'eq_grafico', 'gate', 'compressor', 'deesser', 'eq',
-]);
-
-/** `nome` é o do controle ou da seção de processamento; só o que ele declara leva `exigeEvento`. */
-function exposicaoMesa(capacidade, referencias, nome) {
+function exposicaoMesa(capacidade, referencias) {
   return {
     escopo: 'mesa', efeito: 'mesa', capacidade, confirmacao: 'politica_local', revisao_exigida: true,
     ...(referencias ? { referencias } : {}),
-    ...(EXIGEM_EVENTO_NA_VOZ.has(nome) ? { exigeEvento: true } : {}),
   };
 }
 
@@ -49,9 +37,10 @@ function exposicaoMesa(capacidade, referencias, nome) {
  * `regra` declara a condição entre parâmetros que os tipos não expressam. `tui` completa o que a tela Mesa lê:
  * grupo, consulta do valor atual, atalho e a regra em texto (interfaces/tui/especificacao.md#tui-06-mesa).
  */
-function operacao(id, caminho, descricao, parametros, harness, regra, portas = ['mesaOperacoes'], tui = {}) {
+function operacao(id, caminho, descricao, parametros, harness, regra, portas = ['mesaOperacoes'], tui = {}, alvoAcl) {
   return {
     ...(regra ? { regra } : {}),
+    ...(alvoAcl ? { alvoAcl } : {}),
     id,
     descricao,
     parametros,
@@ -95,13 +84,13 @@ function operacoesProcessamento() {
   return [
     operacao(CONSULTAR_PROCESSAMENTOS, ['mesa', 'canal', 'processamentos'],
       'Consulta gate, compressor, de-esser e equalizador de um canal de entrada.',
-      [MESA, CANAL], undefined, undefined, portas, { grupo: 'processamentos' }),
+      [MESA, CANAL], undefined, undefined, portas, { grupo: 'processamentos' }, 'canal'),
     ...Object.entries(PROCESSAMENTOS_CANAL).map(([secao, { operacao: id, comando, descricao, campos }]) => operacao(
       id, ['mesa', 'canal', comando], descricao,
       [MESA, CANAL, ...Object.entries(campos).map(([nome, { tipo, descricao: texto }]) =>
         parametro(nome, tipo, texto, { obrigatorio: false }))],
-      exposicaoMesa(id, { canal: REFERENCIAS.canal }, secao), undefined, portas,
-      { grupo: 'processamentos', consulta: { operacao: CONSULTAR_PROCESSAMENTOS, secao } },
+      exposicaoMesa(id, { canal: REFERENCIAS.canal }), undefined, portas,
+      { grupo: 'processamentos', consulta: { operacao: CONSULTAR_PROCESSAMENTOS, secao } }, 'canal',
     )),
   ];
 }
@@ -175,13 +164,13 @@ function tuiDoControle(nome, definicao) {
 }
 
 /** Exposição de um controle ao harness: canal e saída saem das opções da projeção pela ACL. */
-function exposicaoDoControle(id, alvo, nome) {
+function exposicaoDoControle(id, alvo) {
   const referencias = {
     ...(ALVOS_CONTROLE[alvo].includes('canal') ? { canal: REFERENCIAS.canal } : {}),
     ...(alvo === 'envio' ? { saida: REFERENCIAS.destino } : {}),
     ...(alvo === 'mixagem' ? { destino: REFERENCIAS.destino } : {}),
   };
-  return exposicaoMesa(id, referencias, nome);
+  return exposicaoMesa(id, referencias);
 }
 
 /** Os ajustes vão à CLI, à tela Mesa e ao harness; as consultas, à CLI e à tela Mesa. */
@@ -191,7 +180,7 @@ function operacoesControle() {
   return [
     ...Object.entries(CONSULTAS_CONTROLE).map(([chave, { operacao: id, alvo, comando, descricao }]) =>
       operacao(id, [...comando], descricao, doAlvo(alvo), undefined, undefined, portas,
-        { grupo: TUI_DA_CONSULTA[chave] })),
+        { grupo: TUI_DA_CONSULTA[chave] }, alvo)),
     ...Object.entries(CONTROLES_MESA).map(([nome, controle]) => {
       const { operacao: id, alvo, comando, descricao, campos } = controle;
       return operacao(
@@ -200,7 +189,7 @@ function operacoesControle() {
           // O nome da lista chega como texto; o caso de uso o confere contra a lista da mesa.
           parametro(campo, tipo === 'nome' ? 'texto' : tipo, texto,
             { ...(valores ? { valores: [...valores] } : {}), obrigatorio: !opcional }))],
-        exposicaoDoControle(id, alvo, nome), undefined, portas, tuiDoControle(nome, controle),
+        exposicaoDoControle(id, alvo), undefined, portas, tuiDoControle(nome, controle), alvo,
       );
     }),
   ];
@@ -218,10 +207,10 @@ export function criarCatalogoOperacoesMesa() {
       [MESA, DESTINO, CANAL, MUTE], exposicaoMesa(DEFINIR_MUTE, REFERENCIAS)),
     operacao(DESFAZER_AJUSTE, ['mesa', 'desfazer'], 'Desfaz o último ajuste genérico observado do operador.',
       [], exposicaoMesa(DESFAZER_AJUSTE), undefined, ['mesaOperacoes', 'processamentos'], { atalho: 'd' }),
-    operacao('mute_envio_mesa', ['mesa', 'envio', 'mute'], 'Silencia ou libera o envio de um canal.', [MESA, CANAL, SAIDA, MUTE]),
-    operacao('nivel_envio_mesa', ['mesa', 'envio', 'nivel'], 'Ajusta o nível absoluto do envio de um canal.', [MESA, CANAL, SAIDA, NIVEL, UNIDADE]),
-    operacao('mute_canal_mesa', ['mesa', 'canal', 'mute'], 'Silencia ou reativa a contribuição na mixagem principal.', [MESA, CANAL, MUTE]),
-    operacao('nivel_canal_mesa', ['mesa', 'canal', 'nivel'], 'Ajusta o nível absoluto de um canal.', [MESA, CANAL, NIVEL, UNIDADE]),
+    operacao('mute_envio_mesa', ['mesa', 'envio', 'mute'], 'Silencia ou libera o envio de um canal.', [MESA, CANAL, SAIDA, MUTE], undefined, undefined, undefined, undefined, 'envio'),
+    operacao('nivel_envio_mesa', ['mesa', 'envio', 'nivel'], 'Ajusta o nível absoluto do envio de um canal.', [MESA, CANAL, SAIDA, NIVEL, UNIDADE], undefined, undefined, undefined, undefined, 'envio'),
+    operacao('mute_canal_mesa', ['mesa', 'canal', 'mute'], 'Silencia ou reativa a contribuição na mixagem principal.', [MESA, CANAL, MUTE], undefined, undefined, undefined, undefined, 'canal'),
+    operacao('nivel_canal_mesa', ['mesa', 'canal', 'nivel'], 'Ajusta o nível absoluto de um canal.', [MESA, CANAL, NIVEL, UNIDADE], undefined, undefined, undefined, undefined, 'canal'),
     ...operacoesProcessamento(),
     ...operacoesControle(),
   ];

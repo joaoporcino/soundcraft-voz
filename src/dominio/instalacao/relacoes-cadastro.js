@@ -3,7 +3,8 @@
  * campos que guardam os IDs e os dois lados de cada relação; as consultas de ficha leem daqui nos dois sentidos.
  * Cada relação é `referencia` ou `embutida` (só existe dentro do pai, o lado com `dono`); as coleções embutidas
  * que não ligam dois cadastros ficam em `EMBUTIDAS`. O nome de cada link sai dos campos de `IDENTIDADE`.
- * Funções puras sobre o retrato `{ mesa, equipamentos, conexoesPortas, fontesNoMixer, cadastros }`. A tabela não
+ * Funções puras sobre o retrato `{ mesa, equipamentos, conexoesPortas, fontesNoMixer,
+ * retornosNoMixer, cadastros }`. A tabela não
  * decide permissão nem regra de negócio: a gravação continua nos casos de uso de cada relação.
  */
 
@@ -92,16 +93,25 @@ export const RELACOES = Object.freeze([
     lados: [lado("papel", "perfisPorEtapa", "Perfis por etapa", "leitura"),
       lado("evento", "perfisEtapa", "Perfis das etapas", "formulario", "evento_etapa_definir_perfil", DONO)],
     pares: (retrato) => vinculosDasEtapas(retrato, "perfis", ({ papel, perfil }, evento, etapa) =>
-      par(papel, evento, { etapa, perfil })),
+      papel === undefined ? undefined : par(papel, evento, { etapa, perfil })).filter(Boolean),
   }),
   relacao({
     id: "perfil-etapa", dono: "evento.etapas[].perfis",
-    colunas: [coluna("etapa", "Etapa"), coluna("papel", "Papel", "papel")],
+    colunas: [coluna("etapa", "Etapa"), coluna("papel", "Papel", "papel"), coluna("pessoa", "Pessoa", "pessoa")],
     campos: ["cadastros.eventos[].etapas[].perfis[].perfil"],
     lados: [lado("papel", "papeisPorEtapa", "Papéis por etapa", "leitura"),
       lado("evento", "papeisEtapa", "Papéis das etapas", "formulario", "evento_etapa_definir_perfil", DONO)],
-    pares: (retrato) => vinculosDasEtapas(retrato, "perfis", ({ papel, perfil }, evento, etapa) =>
-      par(perfil, evento, { etapa, papel })),
+    pares: (retrato) => vinculosDasEtapas(retrato, "perfis", ({ papel, pessoa, perfil }, evento, etapa) =>
+      par(perfil, evento, { etapa, papel, pessoa })),
+  }),
+  relacao({
+    id: "pessoa-etapa", dono: "evento.etapas[].perfis",
+    colunas: [coluna("etapa", "Etapa"), coluna("perfil", "Perfil", "papel")],
+    campos: ["cadastros.eventos[].etapas[].perfis[].pessoa"],
+    lados: [lado("pessoa", "perfisProprios", "Perfis próprios por etapa", "leitura"),
+      lado("evento", "perfisDasPessoas", "Perfis próprios das pessoas", "formulario", "evento_etapa_definir_perfil", DONO)],
+    pares: (retrato) => vinculosDasEtapas(retrato, "perfis", ({ pessoa, perfil }, evento, etapa) =>
+      pessoa === undefined ? undefined : par(pessoa, evento, { etapa, perfil })).filter(Boolean),
   }),
   relacao({
     id: "mesa-etapa", dono: "evento.etapas[].configuracoes",
@@ -122,6 +132,15 @@ export const RELACOES = Object.freeze([
       lado("equipamento", "fontesDaMesa", "Equipamentos ligados à mesa", "leitura")],
     pares: ({ mesa, fontesNoMixer }) => fontesNoMixer.map(({ equipamento, porta, entradaFisica, canaisMesaInformados }) =>
       par(equipamento, mesa, { porta, entrada: entradaFisica, canais: canaisMesaInformados })),
+  }),
+  relacao({
+    id: "equipamento-retorno-mesa", dono: "retornosNoMixer",
+    colunas: [coluna("auxiliares", "Auxiliares")],
+    campos: ["retornosNoMixer[].equipamento"],
+    lados: [lado("equipamento", "retornoMesa", "Retorno na mesa", "formulario", "vinculo_retorno_definir", DONO),
+      lado("equipamento", "retornosDaMesa", "Retornos alimentados pela mesa", "leitura")],
+    pares: ({ mesa, retornosNoMixer = [] }) => retornosNoMixer.map(({ equipamento, auxiliares }) =>
+      par(equipamento, mesa, { auxiliares })),
   }),
   relacao({
     id: "pessoa-entrada-computador", dono: "cadastros.vinculosEntradaComputador",
@@ -180,9 +199,9 @@ const equipamentoDe = ({ equipamentos }, id) => equipamentos.find((item) => item
  */
 export const EMBUTIDAS = Object.freeze([
   embutida({ id: "evento-etapa", pai: "evento", chave: "etapas", rotulo: "Etapas", registro: "etapa",
-    operacao: "evento_etapa_criar", colunas: [coluna("acesso", "Acesso"), coluna("atual", "Atual")],
+    operacao: "evento_etapa_criar", colunas: [coluna("atual", "Atual")],
     linhas: ({ cadastros }, id) => etapasDoEvento(id, cadastros.eventos.find((item) => item.id === id).etapas ?? [])
-      .map(({ id: etapa, nome, acesso }) => ({ id: etapa, rotulo: nome, acesso })) }),
+      .map(({ id: etapa, nome }) => ({ id: etapa, rotulo: nome })) }),
   embutida({ id: "evento-ocorrencia", pai: "evento", chave: "ocorrencias", rotulo: "Datas", registro: "ocorrencia",
     operacao: "evento_ocorrencia_criar", colunas: [coluna("inicio", "Início"), coluna("fim", "Fim")],
     linhas: ({ cadastros }, id) => (cadastros.ocorrencias ?? []).filter(({ evento }) => evento === id)
@@ -240,8 +259,10 @@ export function linkDoCadastro(retrato, tipo, id) {
 /** As mesmas referências da etapa na consulta e na ficha do evento. */
 export function vinculosDaEtapa(retrato, etapa) {
   return {
-    perfis: (etapa.perfis ?? []).map(({ papel, perfil }) => ({
-      papel: linkDoCadastro(retrato, "papel", papel), perfil: linkDoCadastro(retrato, "papel", perfil),
+    perfis: (etapa.perfis ?? []).map(({ papel, pessoa, perfil }) => ({
+      ...(pessoa === undefined ? { papel: linkDoCadastro(retrato, "papel", papel) }
+        : { pessoa: linkDoCadastro(retrato, "pessoa", pessoa) }),
+      perfil: linkDoCadastro(retrato, "papel", perfil),
     })),
     configuracoes: (etapa.configuracoes ?? []).map((item) => ({
       ...item, mesa: linkDoCadastro(retrato, "equipamento", item.mesa),

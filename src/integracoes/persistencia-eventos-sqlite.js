@@ -1,8 +1,14 @@
+import { exigirPermissaoDoPerfil, ID_PAPEL_ADMINISTRADOR } from '../dominio/acesso/perfis.js';
+import { exigirEventoEditavel, ID_EVENTO_PADRAO } from '../dominio/eventos/evento-padrao.js';
 import { criarParticipanteEvento } from '../dominio/eventos/participante-evento.js';
 import { substituirUsosEquipamentoEvento } from '../dominio/eventos/uso-equipamento-evento.js';
 import { criarPersistenciaEquipesSQLite } from './persistencia-equipes-sqlite.js';
 import { verificarIndicesUnicos } from './sqlite-indices-unicos.js';
 import { conexaoAprovada } from './conexoes-sqlite-aprovadas.js';
+
+function exigirSuporte(id) {
+  if (id === ID_EVENTO_PADRAO) throw new RangeError('armazenamento_sem_suporte');
+}
 
 const T_EVENTO = 'evento_local_experimental';
 const T_PARTICIPANTE = 'evento_participante_experimental';
@@ -383,8 +389,16 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
     return { id, participantes, usosEquipamento };
   }
 
+  /** Se `alvo` tem o perfil e nenhuma outra pessoa ativa do evento o tem. */
+  function ultimoAdministrador(evento, alvo) {
+    return alvo.papeis.includes(ID_PAPEL_ADMINISTRADOR) && !evento.participantes.some((item) =>
+      item.pessoa !== alvo.pessoa && item.papeis.includes(ID_PAPEL_ADMINISTRADOR)
+      && !estaInativo(db, 'pessoa', item.pessoa));
+  }
+
   return Object.freeze({
     criarEvento(dados) {
+      if (dados?.id === ID_EVENTO_PADRAO) throw new RangeError('id_reservado');
       chaves(dados, ['id', 'participantes', 'usosEquipamento'], 'dados do evento');
       const id = texto(dados.id, 'id do evento');
       const participantesRaw = dados.participantes === undefined ? [] : dados.participantes;
@@ -445,6 +459,7 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
     },
 
     consultarEvento(eventoId) {
+      exigirSuporte(eventoId);
       const id = texto(eventoId, 'id do evento');
       const retrato = emSnapshot(db, () => {
         if (db.prepare('PRAGMA foreign_key_check').all().length) {
@@ -458,6 +473,7 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
     },
 
     consultarEventoComRevisao(eventoId) {
+      exigirSuporte(eventoId);
       const id = texto(eventoId, 'id do evento');
       const retrato = emSnapshot(db, () => {
         if (db.prepare('PRAGMA foreign_key_check').all().length) {
@@ -471,6 +487,7 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
     },
 
     papeisDaPessoaNoEvento(evento, pessoa) {
+      exigirSuporte(evento);
       const papeis = db.prepare(`SELECT DISTINCT papel_id FROM ${T_PAPEL} AS atribuicao
         JOIN ${T_PARTICIPANTE} AS participante
         ON participante.evento_id = atribuicao.evento_id AND participante.id = atribuicao.participante_id
@@ -479,6 +496,7 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
     },
 
     usaEquipamento(evento, equipamento) {
+      exigirSuporte(evento);
       return db.prepare(`SELECT 1 FROM ${T_USO} WHERE evento_id = ? AND equipamento_id = ?`)
         .get(evento, equipamento) !== undefined;
     },
@@ -493,6 +511,7 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
     },
 
     restaurarPapelOperador(evento, pessoa, papel) {
+      exigirSuporte(evento);
       return transacionar(db, () => {
         const atual = consultar(evento);
         if (!atual) throw new RangeError("evento não encontrado");
@@ -517,6 +536,7 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
     },
 
     adicionarParticipante(eventoId, dados) {
+      exigirSuporte(eventoId);
       const id = texto(eventoId, 'id do evento');
       chaves(dados, ['id', 'pessoa', 'papeis'], 'participante');
       const participante = criarParticipanteEvento({
@@ -543,7 +563,8 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
       });
     },
 
-    removerParticipante(eventoId, participanteId, { protegerPapel } = {}) {
+    removerParticipante(eventoId, participanteId, { podeAtribuirAdministrador } = {}) {
+      exigirSuporte(eventoId);
       const id = texto(eventoId, 'id do evento');
       const participante = texto(participanteId, 'id do participante');
       return transacionar(db, () => {
@@ -551,10 +572,8 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
         if (atual === undefined) throw new RangeError('evento não encontrado');
         const alvo = atual.participantes.find((item) => item.id === participante);
         if (!alvo) throw new RangeError("participante não encontrado");
-        if (protegerPapel && alvo.papeis.includes(protegerPapel) && !atual.participantes.some((item) =>
-          item.id !== participante && item.papeis.includes(protegerPapel) && !estaInativo(db, "pessoa", item.pessoa))) {
-          throw new RangeError("ultimo_administrador");
-        }
+        for (const papel of alvo.papeis) exigirPermissaoDoPerfil(papel, podeAtribuirAdministrador);
+        if (ultimoAdministrador(atual, alvo)) throw new RangeError("ultimo_administrador");
         db.prepare(`UPDATE ${T_USO} SET participante_id = NULL WHERE evento_id = ? AND participante_id = ?`).run(id, participante);
         db.prepare(`DELETE FROM ${T_PAPEL} WHERE evento_id = ? AND participante_id = ?`).run(id, participante);
         db.prepare(`DELETE FROM ${T_PARTICIPANTE} WHERE evento_id = ? AND id = ?`).run(id, participante);
@@ -569,6 +588,7 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
     },
 
     adicionarPapelParticipante(eventoId, participanteId, papel) {
+      exigirSuporte(eventoId);
       return transacionar(db, () => {
         const atual = consultar(eventoId);
         const alvo = atual?.participantes.find((item) => item.id === participanteId);
@@ -582,13 +602,13 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
       });
     },
 
-    removerPapelParticipante(eventoId, participanteId, papel, { proteger } = {}) {
+    removerPapelParticipante(eventoId, participanteId, papel) {
+      exigirSuporte(eventoId);
       return transacionar(db, () => {
         const atual = consultar(eventoId);
         const alvo = atual?.participantes.find((item) => item.id === participanteId);
         if (!alvo?.papeis.includes(papel)) throw new RangeError('papel não atribuído no evento');
-        if (proteger && !atual.participantes.some((item) =>
-          item.id !== participanteId && item.papeis.includes(papel) && !estaInativo(db, 'pessoa', item.pessoa))) {
+        if (papel === ID_PAPEL_ADMINISTRADOR && ultimoAdministrador(atual, alvo)) {
           throw new RangeError('ultimo_administrador');
         }
         db.prepare(`DELETE FROM ${T_PAPEL} WHERE evento_id = ? AND participante_id = ?`).run(eventoId, participanteId);
@@ -599,6 +619,7 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
     },
 
     removerUsoEquipamento(eventoId, usoId) {
+      exigirSuporte(eventoId);
       const id = texto(eventoId, 'id do evento');
       const uso = texto(usoId, 'id do uso de equipamento');
       return transacionar(db, () => {
@@ -614,6 +635,7 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
     },
 
     adicionarUsoEquipamento(eventoId, dados) {
+      exigirSuporte(eventoId);
       const id = texto(eventoId, 'id do evento');
       chaves(dados, ['id', 'equipamento', 'participante'], 'uso de equipamento');
       return transacionar(db, () => {
@@ -637,6 +659,7 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
     },
 
     excluirEvento(eventoId) {
+      exigirEventoEditavel(eventoId);
       const id = texto(eventoId, 'id do evento');
       return transacionar(db, () => {
         if (acharEvento.get(id) === undefined) return false;
@@ -654,6 +677,7 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
     },
 
     registrarUltimoEvento(eventoId) {
+      exigirEventoEditavel(eventoId);
       const id = texto(eventoId, 'id do último evento');
       return transacionar(db, () => {
         if (db.prepare('PRAGMA foreign_key_check').all().length) {

@@ -196,7 +196,7 @@ A fixture usa frases e retratos fictícios, com o catálogo derivado dos registr
 
 - A voz do piloto usa o mesmo fluxo do texto: JSON estruturado enviado ao Jev, [loop](#loop-de-interpretação-com-jev) que escolhe a operação do catálogo `harness.v1` e depois resolve os argumentos de cada ação, `fim` e `duvida`, e executor que revalida a ACL.
 - As operações são simples e genéricas. Uma mesma operação serve para auxiliar e master e para as duas direções.
-- A aplicação [identifica quem fala](dominio/acesso/gestao-acesso.md#identidade-na-voz) pelo vínculo da entrada de áudio com a pessoa. Sem evento definido, vale o [evento padrão](dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido), em que todos os canais têm o perfil de operador de mesa, e a projeção traz a mesa inteira, a master e os cadastros, menos as [operações que exigem evento definido](#operações-que-exigem-evento-definido).
+- A aplicação [identifica quem fala](dominio/acesso/gestao-acesso.md#identidade-na-voz) pelo vínculo da entrada de áudio com a pessoa. Sem evento definido, vale o [evento padrão](dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido), e a projeção traz só o que os perfis de quem fala alcançam: os da participação nele e os habituais.
 - O contexto enviado mostra só o que a ACL concede à pessoa. O escopo é configuração da ACL, sem regra fixa por perfil no código.
 - **Só o perfil de operador de mesa mexe na master.** A regra é configurada na ACL. Para os outros perfis, a master fica fora do contexto enviado ao Jev e o executor recusa qualquer pedido que a envolva.
 
@@ -265,7 +265,7 @@ Pedido do usuário em 23/12/2026: a voz segue a CLI e o terminal. Os [processame
 
 **Ativação.** As operações só existem onde a composição recebe a porta de processamentos: sem ela, a projeção e a fila não mudam, assim como o retorno por texto. Hoje só o [pedido de voz pelo laço](aplicacao/casos/voz/executar-pedido-pelo-laco.md) a recebe, com a [montagem](../../src/composicao/processamentos.js) que só abre mesa em loopback.
 
-**Autorização.** A projeção oferece a operação somente no canal em que a ACL concede a permissão dela, em `permitidosNoCanal` (`canais` e `operacoes`), separado dos pares (destino, canal). Esses canais levam também `numero`, o número do canal na mesa, para a pessoa poder dizer "canal 3". `desfazer_ajuste` acompanha o canal com processamento concedido. O executor confere a ACL de novo antes da leitura e da escrita, e exige os dois lados de um par vinculado. Os perfis não são testados por nome. No evento padrão, os processamentos [não são oferecidos](#operações-que-exigem-evento-definido).
+**Autorização.** A projeção oferece a operação somente no canal em que a ACL concede a permissão dela, em `permitidosNoCanal` (`canais` e `operacoes`), separado dos pares (destino, canal). Esses canais levam também `numero`, o número do canal na mesa, para a pessoa poder dizer "canal 3". `desfazer_ajuste` acompanha o canal com processamento concedido. O executor confere a ACL de novo antes da leitura e da escrita, e exige os dois lados de um par vinculado. Os perfis não são testados por nome. No evento padrão valem as mesmas regras, sobre os perfis da participação e os habituais.
 
 **Valores.** Saem somente da transcrição, por [análise local](../../src/harness/valores-processamento.js): cada valor dito vira um candidato com campo, valor e os processamentos possíveis. O Jev escolhe o canal e, para cada campo com candidato, um deles ou `nao_informado`; nunca escreve número.
 
@@ -305,7 +305,7 @@ Pedido do usuário em 24/12/2026: os [controles de canal, envio, efeito e grupo 
 
 **Ativação.** Como nos processamentos, e somente quando a porta composta também lê os controles. Hoje, o [pedido de voz pelo laço](aplicacao/casos/voz/executar-pedido-pelo-laco.md), na CLI com `retorno testar-voz --laco true`, em loopback.
 
-**Autorização.** Só a ACL decide o alcance. A projeção oferece o controle de canal em `permitidosNoCanal`, o de envio AUX nos pares (destino, canal), sem `principal`, e o de efeito e grupo em `permitidosSemCanal`, quando há concessão para algum efeito ou grupo. O executor confere o alvo exato e tudo o que a escrita alcança, antes da leitura e do efeito. Hoje apenas o perfil do operador de mesa tem essas permissões; no evento padrão, todo pedido tem esse perfil, inclusive para phantom e grupo de mute. No evento padrão vale ainda a [exigência de evento](#operações-que-exigem-evento-definido).
+**Autorização.** Só a ACL decide o alcance. A projeção oferece o controle de canal em `permitidosNoCanal`, o de envio AUX nos pares (destino, canal), sem `principal`, e o de efeito e grupo em `permitidosSemCanal`, quando há concessão para algum efeito ou grupo. O executor confere o alvo exato e tudo o que a escrita alcança, antes da leitura e do efeito. Nas regras iniciais, só o perfil de administrador tem essas permissões, pela permissão `todas`, com ou sem evento definido.
 
 **Sentido, alvo e valor.** Uma [análise local](../../src/harness/valores-controle.js) exige que cada oração de um controle case por inteiro com uma forma conhecida. O Jev só escolhe entre opções oferecidas e entre os valores que saíram da transcrição. O pedido é separado em orações pela pontuação e por "e" ou "depois" seguidos de verbo.
 
@@ -378,32 +378,12 @@ Sem volta. Valem as regras acima e, além delas, as desta seção.
 
 - O comando é o único pedido da frase. Snapshot e cue só aceitam "carregar".
 - Nome de snapshot e cue segue a regra de playlist e faixa. Sem show dito, só vale o nome que existe em exatamente um show.
-- Os quatro comandos e o phantom [exigem evento definido](#operações-que-exigem-evento-definido).
+- Os quatro comandos e o phantom dependem só do perfil de quem pede, com ou sem evento definido.
 - Um comando aplicado, ou de resultado desconhecido, descarta o histórico: "desfaz" em seguida não escreve nada.
 
 ### Operações que exigem evento definido
 
-**Decisão do usuário (24/12/2026, PU-52 e PU-62).** Por voz, as operações abaixo só valem com evento definido, nunca no [evento padrão](dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido), em que qualquer pessoa tem o perfil de operador de mesa. Esta é a lista única; as demais operações continuam valendo sem evento.
-
-| Operação | Controle ou processamento |
-| --- | --- |
-| `carregar_snapshot_mesa`, `carregar_cue_mesa`, `soundcheck_mesa`, `modo_matriz_mesa` | trocam a mesa inteira ou o roteamento |
-| `phantom_canal_mesa` | 48 V na entrada física |
-| `ganho_canal_mesa` | ganho de entrada |
-| `grupo_mute_mesa` | grupos de mute, inclusive todos e efeitos |
-| `eq_grafico_mesa` | equalizador gráfico de saída |
-| `gate_canal_mesa`, `compressor_canal_mesa`, `deesser_canal_mesa`, `eq_canal_mesa` | processamentos de canal |
-
-O equalizador gráfico de saída não foi citado na pergunta feita ao usuário; entra por ser equalizador.
-
-- O catálogo declara `exigeEvento` na exposição ao harness, e só essa declaração é consultada.
-- O pedido em que a análise local reconhece um desses controles, ou que cita pelo nome um processamento, é `recusado` com `evento_nao_definido`, sem chamar o Jev, ler a mesa ou escrever. Vale para `testar-voz` e para o residente. Um pedido que mistura um comando permitido com um destes é recusado inteiro.
-- Forma de controle que a análise não reconhece continua `duvida`, sem escrita. A projeção ao provedor não oferece estas operações.
-- O [acesso](aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md) as nega no evento padrão antes de cada efeito, também quando o evento é encerrado depois da interpretação. Por isso "desfaz" no evento padrão não reverte um ajuste delas feito quando havia evento: o desfecho é `negado`, sem escrita.
-- CLI e tela Mesa não mudam.
-- Limite: no residente com `--cadastro`, a pergunta sobre o tipo do pedido pode ir ao Jev antes desta recusa.
-
-**Autorização.** O EQ gráfico é oferecido por saída (`permitidosNaSaida`); automix da mesa, dim, player e matriz, em `permitidosSemCanal`. A matriz só entra na projeção quando o pedido diz "matriz".
+**Retirada em 24/12/2026.** A lista de operações que só valiam com evento definido (PU-52 e PU-62) saiu do código pela decisão da [ACL única](dominio/acesso/gestao-acesso.md#acl-única). Phantom, ganho, filtros, cue e as demais dependem só do perfil de quem pede, com ou sem evento definido. O catálogo deixa de declarar `exigeEvento`, e o motivo `evento_nao_definido` deixa de existir.
 
 ### Contexto projetado pela ACL
 
@@ -540,9 +520,9 @@ Cada operação exposta declara `exposicao.harness` com `escopo: "cadastro"`, `e
 | Onda | Operações | Observações |
 | --- | --- | --- |
 | 1: o pedido do usuário | `pessoa_cadastrar`, `equipamento_cadastrar`, `vinculo_entrada_definir`, `evento_criar`, `evento_adicionar_participante`, `evento_adicionar_equipamento`, `evento_selecionar`, `evento_etapa_trocar` | `tipo` do equipamento é escolha entre os tipos do cadastro e a lista inicial (microfone, instrumento, fone, mesa). Porta e função de áudio são locais para microfone e instrumento. O [nome do evento](dominio/eventos/evento.md#nome-do-evento) é o trecho dito, e o `id` é derivado dele. |
-| 2: manutenção | `pessoa_atualizar`, `pessoa_inativar`, `pessoa_reativar`, `pessoa_associar_papel`, `pessoa_remover_papel`, `pessoa_associar_equipamento`, `pessoa_remover_equipamento`, `equipamento_atualizar`, `equipamento_atualizar_porta`, `equipamento_inativar`, `equipamento_reativar`, `vinculo_entrada_remover`, `papel_cadastrar`, `papel_atualizar`, `evento_atualizar`, `equipe_criar`, `equipe_atualizar`, `equipe_adicionar_integrante`, `equipe_remover_integrante`, `evento_remover_participante`, `evento_remover_equipamento`, `evento_etapa_criar`, `evento_etapa_renomear` | Mesmas regras da CLI, incluindo a proteção do papel administrador e do último administrador. |
+| 2: manutenção | `pessoa_atualizar`, `pessoa_inativar`, `pessoa_reativar`, `pessoa_associar_papel`, `pessoa_remover_papel`, `pessoa_associar_equipamento`, `pessoa_remover_equipamento`, `equipamento_atualizar`, `equipamento_atualizar_porta`, `equipamento_inativar`, `equipamento_reativar`, `vinculo_entrada_remover`, `vinculo_retorno_definir`, `vinculo_retorno_remover`, `papel_cadastrar`, `papel_atualizar`, `evento_atualizar`, `equipe_criar`, `equipe_atualizar`, `equipe_adicionar_integrante`, `equipe_remover_integrante`, `evento_remover_participante`, `evento_remover_equipamento`, `evento_etapa_criar`, `evento_etapa_renomear` | Mesmas regras da CLI, incluindo a proteção do papel administrador e do último administrador. |
 | 3: depois da PU-35 | `papel_excluir`, `equipe_excluir`, `evento_excluir`, `evento_etapa_excluir`, `acl_conceder`, `acl_revogar` | Exclusão não tem volta, e um erro de transcrição troca o alvo. A ACL exige administrador do evento e continua recusando o papel administrador. |
-| Quando houver canal de resposta | `*_consultar`, `*_listar`, `evento_atual`, `patch_mesa_consultar`, `conexao_mesa_consultar`, `vinculo_entrada_consultar`, `acl_consultar`, consulta ao histórico | Sem resposta audível, a consulta não entrega nada a quem falou. Os candidatos das outras operações são consultados localmente, fora do catálogo. |
+| Quando houver canal de resposta | `*_consultar`, `*_listar`, `evento_atual`, `patch_mesa_consultar`, `conexao_mesa_consultar`, `vinculo_entrada_consultar`, `vinculo_retorno_consultar`, `acl_consultar`, consulta ao histórico | Sem resposta audível, a consulta não entrega nada a quem falou. Os candidatos das outras operações são consultados localmente, fora do catálogo. |
 
 As operações de mesa da CLI ficam cobertas por `ajustar_nivel`, `definir_mute` e `desfazer_ajuste`. `nivel_envio` e `mute_contribuicoes_mesa`, hoje expostas, saem conforme as operações genéricas.
 
@@ -648,7 +628,7 @@ Continuam abertos: o operador não informado e a ativação sem operador (PU-37)
 
 O ator é a pessoa vinculada à entrada de áudio capturada. A composição o resolve por uma porta; hoje a origem é o vínculo de `canal_usb` da configuração do piloto. A identidade do terminal não participa.
 
-- Cada operação exposta é oferecida somente com `gestao_<id>` no escopo `{cadastro: <grupo>}`, pela ACL do evento atual ou, sem evento, pelo perfil de operador de mesa. Sem nenhuma, o pedido é `recusado` com `nada_concedido`, sem chamada ao Jev.
+- Cada operação exposta é oferecida somente com `gestao_<id>` no escopo `{cadastro: <grupo>}`, pela ACL do evento atual, que sem evento definido é o evento padrão. Sem nenhuma, o pedido é `recusado` com `nada_concedido`, sem chamada ao Jev.
 - Os candidatos são consultados somente para os tipos que uma operação concedida referencia. Itens inativos e a própria mesa não entram.
 - O rótulo local do equipamento junta o nome dele e o nome de quem o tem como opção ou o usa no evento atual. Saem somente as palavras ditas.
 - A concessão é conferida de novo antes de cada efeito, e a revisão do evento e da ACL precisa ser a interpretada.
@@ -668,23 +648,23 @@ Conferência determinística, além do julgamento do provedor. Qualquer falha re
 `evento_criar`, `evento_adicionar_participante` e `evento_adicionar_equipamento` seguem a ordem do [cenário de referência](#cenário-de-referência-evento-novo-por-voz).
 
 - `evento_criar` recebe só o nome dito; o ID é derivado dele e participantes entram por ação própria. Nome repetido resulta em `nome_duplicado`.
-- Ao criar, a aplicação grava no evento novo os [perfis iniciais](dominio/acesso/gestao-acesso.md#perfis-iniciais-pu-05) de operador de mesa e dirigente sobre os envios e canais da configuração do piloto. Perfil sem participante no papel não dá acesso a ninguém.
-- O papel `administrador` continua recusado (`privilegio_protegido`, PU-37). O retorno digital não é informado por voz. O canal do uso vai de 1 a 24 e é só a informação dita: não descreve o caminho pela medusa.
+- Criar não grava concessões: as regras gerais da [ACL única](dominio/acesso/gestao-acesso.md#acl-única) valem em todo evento.
+- Dar o papel `administrador` exige a permissão `atribuir_perfil_administrador` (`acesso_negado`). O retorno digital não é informado por voz. O canal do uso vai de 1 a 24 e é só a informação dita: não descreve o caminho pela medusa.
 - Uma pessoa tem um papel por pedido, o dito em `evento_adicionar_participante`.
-- Criar não torna o evento atual (PU-38). Se o mesmo pedido mandar selecioná-lo e ele não tiver operador de mesa, a seleção é recusada com `evento_sem_operador` e a resposta explica o motivo.
+- Criar não torna o evento atual (PU-38). O mesmo pedido pode mandar selecioná-lo, mesmo sem ninguém na escala dele.
 - A falha de uma ação interrompe o plano: o que já foi gravado fica, é informado por posição, e o evento não é selecionado (PU-39).
 
 ### Escala de evento por voz
 
 Em 24/12/2026 o usuário confirmou que o operador pode mudar a escala de evento já cadastrado (PU-59). A ACL do contexto vigente decide cada `gestao_<id>`.
 
-- `evento_adicionar_participante`, `evento_remover_participante`, `evento_adicionar_equipamento` e `evento_remover_equipamento` usam o evento citado ou criado no pedido. Sem nome, a voz preenche o ID do evento atual ou recusa com `sem_evento_atual`. Se houver candidato de evento citado e a escala omitir o ID, resulta em `duvida`. CLI e TUI exigem ID. A escala recusa com `contexto_obsoleto` quando mudam o evento atual ou as revisões da interpretação. Uma alteração da própria escala no evento atual atualiza a revisão para as ações seguintes do pedido.
+- `evento_adicionar_participante`, `evento_remover_participante`, `evento_adicionar_equipamento` e `evento_remover_equipamento` usam o evento citado ou criado no pedido. Sem nome, a voz preenche o ID do evento atual, que pode ser o evento padrão. Se houver candidato de evento citado e a escala omitir o ID, resulta em `duvida`. CLI e TUI exigem ID. A escala recusa com `contexto_obsoleto` quando mudam o evento atual ou as revisões da interpretação. Uma alteração da própria escala no evento atual atualiza a revisão para as ações seguintes do pedido.
 - A remoção exige a pessoa na escala (`participante_nao_encontrado`). Os usos dela ficam sem participante. Mais de uma participação da pessoa resulta em `participacao_ambigua`. A voz usa o ID gravado da participação ou do uso, inclusive em eventos com IDs próprios. A voz recusa retirar da escala quem tem o perfil administrador (`privilegio_protegido`).
 - A remoção de equipamento exige um uso do equipamento no canal dito, se houver (`uso_nao_encontrado`). Sem canal, só um uso único pode ser retirado. Mais de um resulta em `uso_ambiguo`.
 
 ### Manutenção por voz
 
-Alterar e inativar pessoa e equipamento, e trocar ou remover o vínculo de entrada. O alvo é sempre um candidato citado; homônimo resulta em `duvida`.
+Alterar e inativar pessoa e equipamento, trocar ou remover o vínculo de entrada, e definir ou remover o [vínculo de retorno](dominio/instalacao/vinculo-retorno.md). O alvo é sempre um candidato citado; homônimo resulta em `duvida`.
 
 | Operação | Parâmetros por voz | Recusas locais |
 | --- | --- | --- |
@@ -694,6 +674,8 @@ Alterar e inativar pessoa e equipamento, e trocar ou remover o vínculo de entra
 | `equipamento_inativar` | equipamento | do domínio |
 | `vinculo_entrada_definir` | troca o vínculo da única porta de saída | `entrada_ocupada`, `porta_ambigua` |
 | `vinculo_entrada_remover` | equipamento; mesa, porta e revisão são locais | `vinculo_nao_encontrado`, `porta_ambigua`, `vinculo_em_uso` |
+| `vinculo_retorno_definir` | equipamento, auxiliar e, no estéreo, o direito ("o fone verde está no auxiliar três"); mesa e revisão são locais | `equipamento_invalido`, `alteracao_invalida` |
+| `vinculo_retorno_remover` | equipamento; mesa e revisão são locais | `vinculo_nao_encontrado` |
 
 O ID não muda ao renomear. Inativar e remover exigem o verbo na frase. Reativar, editar portas, cadastrar ou editar papéis e equipes ficam fora deste recorte.
 
@@ -706,15 +688,14 @@ O ID não muda ao renomear. Inativar e remover exigem o verbo na frase. Reativar
 ### Selecionar e encerrar evento por voz
 
 - `evento_selecionar` escolhe entre os eventos citados pelo nome. A seleção passa a aplicar as concessões do evento (PU-34). Nomes que casam as mesmas palavras resultam em `duvida`.
-- A voz recusa selecionar um evento sem operador de mesa ativo na escala ou sem as concessões dele (`evento_sem_operador`), para ninguém ficar sem controle. É a opção restritiva enquanto a PU-37 está aberta. A CLI e o terminal não mudam.
-- `evento_encerrar` encerra somente o evento atual e volta ao padrão. Sem evento resulta em `sem_evento_atual`; nome de outro evento, em `evento_nao_e_o_atual`. Exige `gestao_evento_encerrar` no evento atual.
+- `evento_encerrar` encerra somente o evento atual e volta ao padrão. No evento padrão, encerrar esvazia o próprio padrão. Nome de outro evento resulta em `evento_nao_e_o_atual`. Exige `gestao_evento_encerrar` no evento atual.
 - A associação entre evento e equipe (PU-42) não existe: a frase precisa citar o nome do evento.
 
 ### Trocar de etapa por voz
 
 - `evento_etapa_trocar` escolhe pelo nome entre as [etapas](dominio/eventos/etapa.md#etapa-inicial-e-acesso) do evento atual, que vai como parâmetro local. Exige `gestao_evento_etapa_trocar`.
 - A frase precisa de verbo de troca (trocar, mudar, passar, vamos, começar, iniciar, voltar ou "agora"). Negação, número não usado e nomes indistinguíveis resultam em `duvida`, sem gravar.
-- Em etapa restrita, quem não é operador de mesa recebe `etapa_restrita` com a explicação, sem envio ao Jev quando nada lhe resta.
+- Quando o perfil da etapa não concede algo que os da participação concederiam, a recusa é `perfil_da_etapa`, com a etapa e o perfil na explicação, sem envio ao Jev quando nada resta.
 - Etapa com [configurações da mesa](dominio/eventos/etapa.md#configurações-da-mesa-na-etapa) as carrega na mesa simulada antes de ser confirmada. Além da permissão de trocar, cada carga exige `carregar_cue_mesa` ou `carregar_snapshot_mesa`, que não valem sem evento definido. Troca sem confirmação não é sucesso e encerra o pedido.
 - O acesso de uma etapa não é oferecido por voz.
 

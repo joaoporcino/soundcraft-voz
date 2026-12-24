@@ -8,7 +8,7 @@ import path from 'node:path';
 import { setTimeout as esperar } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/operacoes/acesso-operacoes-mesa.js';
-import { semearPerfisIniciais } from '../../src/aplicacao/operacoes/perfis-iniciais.js';
+import { cadastrarPerfis, concederEnvios } from '../fixtures/perfis.js';
 import { criarComposicaoMesaOperacoes } from '../../src/composicao/mesa-operacoes.js';
 import { executarCli } from '../../src/interfaces/cli-leitura.js';
 import { criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
@@ -46,11 +46,8 @@ async function preparar(t, {
     participantes: ['operador', 'musico'].map((pessoa) => ({ id: `p-${pessoa}`, evento: 'ev-1', pessoa, papeis: [] })),
   });
   banco.eventos.registrarUltimoEvento('ev-1');
-  semearPerfisIniciais({
-    banco, contexto: 'ev-1', canais: [CANAL],
-    envios: ['aux-1', 'aux-2'].map((saida) => ({ ...CANAL, saida })),
-    retornosDosMusicos: [{ papel: 'musico', alvos: [ENVIO] }],
-  });
+  cadastrarPerfis(banco);
+  concederEnvios(banco, 'ev-1', 'musico', [ENVIO]);
   for (const [pessoa, papel] of [['operador', 'administrador'], ['musico', 'musico']]) {
     banco.eventos.restaurarPapelOperador('ev-1', pessoa, papel);
   }

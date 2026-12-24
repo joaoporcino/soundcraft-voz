@@ -28,23 +28,23 @@ A pessoa vinculada à via pede ajustes por voz e o [mesmo laço do texto](../../
 ## Fluxo
 
 1. O [teste de voz](../../piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli) recusa a via sem vínculo antes de capturar. O ator é a pessoa vinculada; o texto e o provedor não o informam.
-2. A aplicação analisa os controles e os processamentos no restante da frase. Se alguma operação exige evento definido e ele está ausente, recusa com `evento_nao_definido` antes do provedor e da leitura da mesa. A ACL projeta o [contexto](../../../harness-interpretacao.md#contexto-projetado-pela-acl). Os canais são as `fontes` da configuração, os destinos são os AUX das pessoas e a principal, e a mesa, os canais e as saídas usam os IDs `endereço`, `canal-N`, `aux-N` e `principal`.
+2. A aplicação analisa os controles e os processamentos no restante da frase. A ACL projeta o [contexto](../../../harness-interpretacao.md#contexto-projetado-pela-acl). Os canais são as `fontes` da configuração, os destinos são os AUX das pessoas e a principal, e a mesa, os canais e as saídas usam os IDs `endereço`, `canal-N`, `aux-N` e `principal`.
 3. Para resolver nomes de listas, o caso consulta a mesa somente com a operação no catálogo autorizado. Sem coincidência única, devolve `duvida` antes do provedor. O laço chama a [porta pela ACL](../../../harness-interpretacao.md#porta-de-interpretação-pela-acl) com o adapter Jev até `fim`.
 4. Com a porta de processamentos, a projeção e a fila incluem os [processamentos de canal](../../../harness-interpretacao.md#processamentos-de-canal-por-voz), e o plano passa antes pela conferência local. Quando essa porta também lê os controles, entram os [controles por voz](../../../harness-interpretacao.md#controles-por-voz), com conferência própria. O caso confere primeiro os controles e depois os processamentos. Qualquer divergência resulta em `duvida`. O plano em IDs opacos vira referências locais, passa pelo preflight e pela semântica e segue para a [fila com o executor](../../../harness-interpretacao.md#fila-com-o-executor-de-operações).
 5. Antes de cada ação, o evento atual é resolvido de novo e, no mesmo evento, as revisões do evento e da ACL são conferidas. Se o evento mudou, o executor avalia a ação somente no contexto novo. Ele autoriza o destino antes de ler e antes de escrever.
 
-Para operações permitidas sem evento definido, os passos 2 e 5 usam o [acesso do evento padrão](../acesso/avaliar-acesso-pelo-evento-atual.md).
+Sem evento definido, os passos 2 e 5 usam o [evento padrão](../../../dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido). Uma decisão usa um único retrato do cadastro; antes de cada efeito o executor lê outro e compara as revisões.
 
 ## Autorização
 
-O envio exige `autorizar-jev` para o pedido. Cada efeito exige a concessão do destino na ACL persistida, ou, no evento padrão, no perfil em memória: canal para a principal e envio para os AUX. Não há confirmação adicional.
+O envio exige `autorizar-jev` para o pedido. Cada efeito exige uma [regra da ACL](../../../dominio/acesso/gestao-acesso.md#acl-única) que alcance o destino pelos perfis da pessoa: canal para a principal e envio para os AUX. Não há confirmação adicional.
 
 ## Resultado e falhas
 
 - `sem_alteracao` quando todas as ações já tinham os valores pedidos.
 - `aplicado_simulado` com `acoes` (`posicao`, `operacao_id`, `estado`).
 - Sem chamada ao Jev: via sem vínculo, falta de autorização, `recusado` com `nada_concedido` (inclui pessoa fora do evento), `conflito` ou `indisponivel`, e `duvida` com `rotulo_ambiguo`.
-- Também sem chamada ao Jev: `recusado` com `evento_nao_definido`, para [operação que exige evento definido](../../../harness-interpretacao.md#operações-que-exigem-evento-definido) pedida no evento padrão, e `duvida` quando o nome dito de playlist, faixa, snapshot ou cue não tem coincidência única.
+- Também sem chamada ao Jev: `duvida` quando o nome dito de playlist, faixa, snapshot ou cue não tem coincidência única.
 - Sem escrita: `sem_comando`, `duvida`, falha ou recusa da porta, `contexto_obsoleto` e lote inválido.
 - Uma ação que não conclui interrompe a fila e dá o estado do pedido, como `negado`, `conflito` ou `resultado_desconhecido`. Nada é reenviado, as ações anteriores permanecem e não há rollback.
 - O desfazer vale por pessoa enquanto o mesmo laço existir.
