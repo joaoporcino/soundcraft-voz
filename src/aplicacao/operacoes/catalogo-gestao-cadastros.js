@@ -1,6 +1,7 @@
 import { administrarConcessoesLocais, PERMISSOES_OPERACIONAIS_ACL } from './administracao-acl-local.js';
 import {
-  consultarEventoAtual, definirPapeisNoEvento, idEventoAtual, vincularEventosAPessoa, vincularPessoasAoEvento,
+  consultarEventoAtual, definirPapeisNoEvento, idEventoAtual, trocarEtapaComConfiguracoes, vincularEventosAPessoa,
+  vincularPessoasAoEvento,
 } from '../casos-de-uso/eventos/index.js';
 import {
   vincularEquipamentosAPessoa, vincularEquipesAPessoa, vincularPapeisAPessoa, vincularPessoasAEquipe,
@@ -10,9 +11,11 @@ import { consultarVinculos } from '../casos-de-uso/instalacao/index.js';
 import { conectarPortas, consultarConexoesPortas, desconectarPortas } from '../casos-de-uso/equipamentos/index.js';
 import { idDoCadastro } from '../../dominio/instalacao/identificador-cadastro.js';
 import { SENTIDOS_SINAL } from '../../dominio/instalacao/conexao-portas.js';
+import { portasDeCarregamento } from './etapa-carregamento.js';
 import { ATRIBUTOS_DESCRITIVOS, CONEXOES_EQUIPAMENTO } from '../../dominio/equipamentos/atributos-descritivos.js';
 import { ID_PAPEL_ADMINISTRADOR } from '../../dominio/acesso/perfis.js';
-import { ACESSOS_ETAPA } from '../../dominio/eventos/etapa.js';
+import { ACESSOS_ETAPA, TIPOS_CONFIGURACAO } from '../../dominio/eventos/etapa.js';
+import { pessoasDaEtapa } from './etapa-pessoas.js';
 import {
   CONTEXTO_EVENTO_PADRAO, darPerfilAdministrador, ehTerminalLocal, exigirTerminalParaPerfil,
   prepararPerfilAdministrador, retirarPerfilAdministrador,
@@ -107,7 +110,7 @@ function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
       }
       let resultado;
       try {
-        const dados = executar(banco, valores, contexto);
+        const dados = await executar(banco, valores, contexto);
         resultado = dados === undefined ? { estado: 'nao_encontrado' } : { estado: estados[0], ...dados };
       } catch (erro) {
         resultado = recusa(erro);
@@ -163,7 +166,7 @@ export function criarCatalogoGestaoCadastros({ semearPerfilAdministrador } = {})
     opcional(parametro('saida', 'texto', 'Identificador da saída, para operações de envio.')),
     parametro('revisao', 'inteiro', 'Revisão retornada pela consulta da ACL.', { minimo: 0 }),
   ];
-  return [
+  const registros = [
     naTui(operacao('acl_consultar', ['acl', 'consultar'], 'Consulta as concessões do papel no evento atual.',
       [papel], 'consultado', (b, v, { terminal }) => administrarConcessoesLocais(b, terminal, 'consultar', v))),
     naTui(operacao('acl_conceder', ['acl', 'conceder'], 'Concede uma permissão operacional no evento atual.',
@@ -350,7 +353,7 @@ export function criarCatalogoGestaoCadastros({ semearPerfilAdministrador } = {})
     ...catalogoFichas(),
     ...catalogoVinculosEmLote(),
 
-    ...catalogoEtapasEvento(),
+    ...catalogoEtapasEvento(() => new Set(registros.filter(({ exposicao }) => exposicao.harness).map(({ id }) => id))),
     naVoz(naTui(operacao('evento_criar', ['evento', 'criar'], 'Cria um evento, com um participante opcional.',
       [ID_DERIVAVEL('Identificador do evento.'), NOME('Nome do evento, único.'),
         opcional(parametro('pessoa', 'texto', 'Pessoa participante cadastrada.')),
@@ -442,6 +445,7 @@ export function criarCatalogoGestaoCadastros({ semearPerfilAdministrador } = {})
       [ID('Identificador do evento.')],
       'evento_excluido', (b, v) => (b.eventos.excluirEvento(v.id) ? { id: v.id } : undefined))),
   ];
+  return registros;
 }
 
 /** Vínculo equipamento e entrada da mesa, na CLI e no terminal; não comanda a mesa. */
@@ -585,11 +589,18 @@ function catalogoPalavraAviso() {
   ];
 }
 
-function catalogoEtapasEvento() {
+function catalogoEtapasEvento(operacoesDaVoz) {
   const evento = parametro('evento', 'texto', 'Identificador do evento da etapa.');
   const atual = opcional(parametro('evento', 'texto', 'Evento que se espera ser o atual.'));
   const id = ID('Identificador estável da etapa no evento.');
   const nome = NOME('Nome da etapa.');
+  const posicao = parametro('posicao', 'inteiro', 'Ordem de carregamento na etapa; a menor primeiro.', { minimo: 1 });
+  const mesa = parametro('mesa', 'texto', 'Identificador da mesa cadastrada.');
+  const tipo = parametro('tipo', 'enum', 'cue ou snapshot.', { valores: [...TIPOS_CONFIGURACAO] });
+  const show = parametro('show', 'texto', 'Nome do show na mesa.');
+  const item = parametro('nome', 'texto', 'Nome da cue ou do snapshot na mesa.');
+  const papel = parametro('papel', 'texto', 'Identificador do papel da participação no evento.');
+  const perfil = parametro('perfil', 'texto', 'Identificador do papel pelo qual ele vale nesta etapa.');
   const acesso = parametro('acesso', 'enum', 'liberado ou restrito; restrito deixa a voz só com o operador de mesa.',
     { valores: [...ACESSOS_ETAPA] });
   const revisao = [
@@ -601,10 +612,18 @@ function catalogoEtapasEvento() {
       // A voz chega sem identidade de terminal: nela vale a concessão que a composição conferiu.
       const autorizado = () => ehTerminalLocal(contexto.terminal)
         || contexto.permitirCadastro?.('evento_etapa_' + acao) === true;
+      const falha = () => ({ estado: 'recusado', motivo: 'falha_persistencia' });
+      const etapas = (nome, pedido) => banco.etapas.executar(nome, pedido, autorizado);
       try {
-        return banco.etapas.executar(acao, valores, autorizado);
+        // A troca carrega na mesa o que a etapa vinculou; é a única ação de etapa que espera.
+        if (acao === 'trocar') {
+          return trocarEtapaComConfiguracoes(valores, { etapas, ...portasDeCarregamento(contexto) }).catch(falha);
+        }
+        const resposta = etapas(acao, valores);
+        if (acao !== 'consultar' || resposta.estado !== 'lido') return resposta;
+        return { ...resposta, pessoas: pessoasDaEtapa(banco, resposta.etapa, operacoesDaVoz()) };
       } catch {
-        return { estado: 'recusado', motivo: 'falha_persistencia' };
+        return falha();
       }
     }));
   const trocar = registrar(['trocar', 'Troca a etapa atual do evento atual, escolhida pelo nome.',
@@ -619,6 +638,14 @@ function catalogoEtapasEvento() {
       ['definir_acesso', 'Libera ou restringe os comandos de uma etapa.', [evento, id, acesso, ...revisao],
         ['alterada', 'inalterada']],
       ['excluir', 'Exclui uma etapa sem vínculos ou uso.', [evento, id, ...revisao], 'alterada'],
+      ['definir_perfil', 'Na etapa, quem está no evento com o papel passa a valer pelo perfil.',
+        [evento, id, papel, perfil, ...revisao], ['alterada', 'inalterada']],
+      ['remover_perfil', 'Retira da etapa o perfil indicado para um papel.', [evento, id, papel, ...revisao],
+        'alterada'],
+      ['vincular_configuracao', 'Vincula uma cue ou snapshot da mesa à etapa; não carrega nada.',
+        [evento, id, posicao, mesa, tipo, show, item, ...revisao], ['alterada', 'inalterada']],
+      ['desvincular_configuracao', 'Retira da etapa a configuração de uma posição.', [evento, id, posicao, ...revisao],
+        'alterada'],
     ].map(registrar),
     naVoz(trocar, { origens: { evento: 'local', id: 'referencia' }, referencias: { id: 'modelo.etapa_evento' } }),
   ];

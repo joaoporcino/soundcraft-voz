@@ -208,3 +208,43 @@ test("o terminal local não é limitado pela etapa restrita", async (t) => {
   assert.equal(mesa.consultarParaTeste(alvo).mute, true);
   assert.ok(readFileSync(path.join(c.pasta, "banco.json"), "utf8").includes('"etapa": "coral"'));
 });
+
+test("o perfil indicado na etapa amplia ou restringe o alcance, e voltar de etapa o devolve", async (t) => {
+  const c = await preparar(t, ARMAZENAMENTOS.JSON);
+  const definir = (etapa, perfil) => c.banco.etapas.executar("definir_perfil",
+    { evento: "ev", id: etapa, papel: "musico-bia", perfil, ...revisaoDe(c.banco) }, () => true).estado;
+  for (const id of ["bia-passagem", "bia-sem-alcance"]) c.banco.pessoas.cadastrarPapel({ id, codigo: id, nome: id });
+  const conceder = (permissao, escopo) => c.banco.acesso.conceder({ papel: "bia-passagem", permissao, contexto: "ev", escopo });
+  conceder("nivel_envio_mesa", ENVIO_BIA);
+  conceder("nivel_canal_mesa", { mesa: ENDERECO, canal: "canal-4" });
+  assert.equal(c.banco.etapas.executar("criar",
+    { evento: "ev", id: "louvor", nome: "Louvor", acesso: "liberado", ...revisaoDe(c.banco) }, () => true).estado, "alterada");
+
+  // Passagem de som: o perfil indicado vale no lugar do papel e, aqui, alcança mais que ele.
+  assert.equal((await c.falar(NO_AUX)).resultado.estado, "aplicado_simulado");
+  assert.equal(definir("passagem-de-som", "bia-passagem"), "alterada");
+  // Para a bia, a master é o segundo destino da projeção.
+  const naMaster = [operacao("ajustar_nivel"), ajuste({ destino: "d2" }), operacao("fim")];
+  const amplo = await c.falar(naMaster);
+  assert.equal(amplo.resultado.estado, "aplicado_simulado", JSON.stringify(amplo.resultado));
+  assert.equal(c.simulador.comandos.length, 2);
+
+  // Etapa liberada com um perfil sem concessão: o papel de base não vale nela.
+  assert.equal(definir("louvor", "bia-sem-alcance"), "alterada");
+  assert.equal(trocar(c.banco, "louvor"), "etapa_trocada");
+  const negado = await c.falar(NO_AUX);
+  assert.equal(negado.resultado.estado, "recusado");
+  assert.equal(negado.resultado.motivo, "etapa_restrita");
+  assert.match(negado.resultado.explicacao, /etapa atual \(Louvor\), o perfil que vale para você não permite/);
+  assert.equal(c.simulador.comandos.length, 2);
+
+  // Etapa restrita com perfil indicado: vale o perfil, sem precisar do operador.
+  assert.equal(definir("coral", "bia-passagem"), "alterada");
+  assert.equal(trocar(c.banco, "coral"), "etapa_trocada");
+  assert.equal((await c.falar(NO_AUX)).resultado.estado, "aplicado_simulado");
+  assert.equal(c.simulador.comandos.length, 3);
+
+  assert.equal(trocar(c.banco, "passagem-de-som"), "etapa_trocada");
+  assert.equal((await c.falar(naMaster)).resultado.estado, "aplicado_simulado");
+  assert.equal(c.simulador.comandos.length, 4);
+});

@@ -1,11 +1,13 @@
 import {
-  efeitoDaEtapa, etapaComAcesso, etapasDoEvento, ID_ETAPA_PASSAGEM, pedidoDeEtapaValido, recusaNaPassagem,
+  configuracoesOrdenadas, efeitoDaEtapa, etapaComAcesso, etapasDoEvento, ID_ETAPA_PASSAGEM, NOME_ETAPA_PASSAGEM, pedidoDeEtapaValido,
+  perfisOrdenados, recusaDoPerfil, recusaNaPassagem,
 } from "../dominio/eventos/etapa.js";
 import { exigirNomeEventoUnico } from "../dominio/eventos/nome-evento.js";
 import { adicionarPapelParticipante, criarParticipanteEvento } from "../dominio/eventos/participante-evento.js";
 import { resolverEventoAtual } from "../dominio/eventos/resolver-evento-atual.js";
 import { substituirUsosEquipamentoEvento } from "../dominio/eventos/uso-equipamento-evento.js";
 import { validarId } from "../dominio/eventos/validacao.js";
+import { mesaAtiva } from "./acesso-mesa-json.js";
 import { acrescentar, buscar, catalogoEquipamentos, exigir, exigirAtivo, incrementar } from "./cadastros-json.js";
 
 const recusar = (motivo) => ({ estado: "recusado", motivo });
@@ -121,7 +123,8 @@ export function criarEventosJson(ler, alterar, calendario) {
     excluirEvento: (id) => alterar((banco) => {
       const evento = buscar(banco.eventos, id);
       if (!evento) return false;
-      if (evento.etapas.length) throw new RangeError("evento tem etapas cadastradas");
+      // A passagem de som só é gravada quando tem algo próprio, e sai junto com o evento.
+      if (evento.etapas.some((etapa) => etapa.id !== ID_ETAPA_PASSAGEM)) throw new RangeError("evento tem etapas cadastradas");
       calendario.anotandoTroca(banco, () => {
         banco.eventos = banco.eventos.filter((item) => item.id !== id);
         if (banco.ultimoEvento === id) banco.ultimoEvento = null;
@@ -191,13 +194,64 @@ export function criarEventosJson(ler, alterar, calendario) {
     return { estado: "etapa_trocada", ...comEfeito(etapa) };
   }
 
-  function alterarEtapa(banco, acao, { evento, id, nome, acesso, encarnacao, revisao: contador }) {
+  /** Perfis novos da etapa em `valor`, ou a recusa. */
+  function perfisAlterados(banco, acao, atuais, { papel, perfil }) {
+    const existente = atuais.find((item) => item.papel === papel);
+    if (acao === "remover_perfil") {
+      return existente ? { valor: atuais.filter((item) => item !== existente) } : { motivo: "perfil_nao_encontrado" };
+    }
+    const motivo = recusaDoPerfil({ papel, perfil });
+    if (motivo) return { motivo };
+    if (!buscar(banco.papeis, papel) || !buscar(banco.papeis, perfil)) return { motivo: "papel_nao_encontrado" };
+    if (existente && existente.perfil !== perfil) return { motivo: "papel_ja_tem_perfil" };
+    return { valor: existente ? atuais : perfisOrdenados([...atuais, { papel, perfil }]) };
+  }
+
+  /** `configuracoes` novas da etapa, ou a recusa. Vincular é cadastro: nada é carregado nem conferido na mesa. */
+  function configuracoesAlteradas(banco, documento, acao, atuais, { posicao, mesa, tipo, show, nome }) {
+    const existente = atuais.find((item) => item.posicao === posicao);
+    if (acao === "desvincular_configuracao") {
+      return existente ? { valor: atuais.filter((item) => item !== existente) } : { motivo: "configuracao_nao_encontrada" };
+    }
+    if (!mesaAtiva(banco, documento, mesa)) return { motivo: "mesa_nao_encontrada_ou_inativa" };
+    if (existente) {
+      const igual = existente.mesa === mesa && existente.tipo === tipo && existente.show === show
+        && existente.nome === nome;
+      return igual ? { valor: atuais } : { motivo: "posicao_ocupada" };
+    }
+    return { valor: configuracoesOrdenadas([...atuais, { posicao, mesa, tipo, show, nome }]) };
+  }
+
+  /** Perfis e configurações da etapa; a passagem de som só fica gravada enquanto tiver algo próprio. */
+  function alterarProprios(banco, documento, alvo, acao, pedido) {
+    const { evento, id } = pedido;
+    const { revisao } = alvo;
+    const gravada = buscar(alvo.etapas, id);
+    const etapa = gravada ?? (id === ID_ETAPA_PASSAGEM ? { id, evento, nome: NOME_ETAPA_PASSAGEM } : undefined);
+    if (!etapa) return recusar("etapa_nao_encontrada");
+    const campo = acao.endsWith("perfil") ? "perfis" : "configuracoes";
+    const atuais = etapa[campo] ?? [];
+    const { valor, motivo } = campo === "perfis"
+      ? perfisAlterados(banco, acao, atuais, pedido) : configuracoesAlteradas(banco, documento, acao, atuais, pedido);
+    if (motivo) return recusar(motivo);
+    if (valor === atuais) return { estado: "inalterada", etapa: etapaComAcesso(evento, etapa), revisao };
+    const nova = { ...etapa, [campo]: valor };
+    if (!valor.length) delete nova[campo];
+    const semNadaProprio = id === ID_ETAPA_PASSAGEM && !nova.perfis && !nova.configuracoes;
+    alvo.etapas = [...alvo.etapas.filter((item) => item.id !== id), ...(semNadaProprio ? [] : [nova])];
+    revisao.contador = incrementar(revisao.contador);
+    return { estado: "alterada", etapa: etapaComAcesso(evento, nova), revisao };
+  }
+
+  function alterarEtapa(banco, documento, acao, pedido) {
+    const { evento, id, nome, acesso, encarnacao, revisao: contador } = pedido;
     const alvo = buscar(banco.eventos, evento);
     if (!alvo) return recusar("evento_nao_encontrado");
     const { revisao } = alvo;
     if (encarnacao !== revisao.encarnacao || contador !== revisao.contador) return recusar("conflito_revisao");
     const fixa = recusaNaPassagem(acao, { id, acesso });
     if (fixa) return recusar(fixa);
+    if (/_(perfil|configuracao)$/.test(acao)) return alterarProprios(banco, documento, alvo, acao, pedido);
     const etapa = buscar(alvo.etapas, id);
     const publica = (item) => etapaComAcesso(evento, item);
     if (acao === "definir_acesso" && id === ID_ETAPA_PASSAGEM) {
@@ -231,10 +285,10 @@ export function criarEventosJson(ler, alterar, calendario) {
     executar(acao, pedido, autorizar) {
       if (!pedidoDeEtapaValido(acao, pedido)) return recusar("dados_invalidos");
       const leitura = ["listar", "consultar", "atual"].includes(acao);
-      return (leitura ? ler : alterar)((banco) => {
+      return (leitura ? ler : alterar)((banco, documento) => {
         if (!autorizar()) return recusar("acesso_negado");
         if (leitura) return consultarEtapas(banco, acao, pedido);
-        return acao === "trocar" ? trocarEtapa(banco, pedido) : alterarEtapa(banco, acao, pedido);
+        return acao === "trocar" ? trocarEtapa(banco, pedido) : alterarEtapa(banco, documento, acao, pedido);
       });
     },
   };

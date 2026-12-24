@@ -17,6 +17,8 @@ function desfecho(resposta) {
 const EXPLICACOES = Object.freeze({
   etapa_restrita: "A etapa atual é restrita: agora só o operador de mesa envia comandos. "
     + "Peça ao operador ou aguarde a troca para uma etapa liberada.",
+  mesa_indisponivel: "A etapa carrega configurações da mesa, e a voz ainda não as carrega. "
+    + "Troque a etapa pela CLI ou pela TUI.",
   evento_sem_operador: "O evento não tem operador de mesa: selecioná-lo deixaria a mesa sem quem a comande. "
     + "O que veio antes no pedido ficou gravado.",
 });

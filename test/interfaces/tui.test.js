@@ -39,7 +39,7 @@ const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar
   'equipe_criar', 'equipe_consultar', 'equipe_listar', 'equipe_atualizar', 'equipe_adicionar_integrante',
   'equipe_remover_integrante', 'equipe_excluir',
   'evento_etapa_listar', 'evento_etapa_consultar', 'evento_etapa_criar', 'evento_etapa_renomear', 'evento_etapa_excluir',
-  'evento_etapa_atual', 'evento_etapa_trocar', 'evento_etapa_definir_acesso',
+  'evento_etapa_atual', 'evento_etapa_trocar', 'evento_etapa_definir_acesso', 'evento_etapa_definir_perfil', 'evento_etapa_remover_perfil', 'evento_etapa_vincular_configuracao', 'evento_etapa_desvincular_configuracao',
   'evento_criar', 'evento_atualizar', 'evento_consultar', 'evento_listar', 'evento_adicionar_participante', 'evento_adicionar_equipamento',
   'evento_remover_participante', 'evento_remover_equipamento', 'evento_selecionar', 'evento_atual', 'evento_excluir',
   'evento_encerrar', 'evento_ocorrencia_criar', 'evento_ocorrencia_alterar', 'evento_ocorrencia_remover',

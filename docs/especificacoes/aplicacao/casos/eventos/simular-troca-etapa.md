@@ -27,6 +27,8 @@ O operador exercita a troca de etapa sem efeito na mesa. Nível: básico.
 2. Tentar as configurações na ordem das posições, mesmo após falha.
 3. Confirmar o destino só quando todas forem observadas.
 
+A ordem e a confirmação (passos 2 e 3) ficam em [conclusao-troca.js](../../../../../src/aplicacao/casos-de-uso/eventos/apoio/conclusao-troca.js), partilhadas com a [troca que carrega na mesa](trocar-etapa-com-configuracoes.md).
+
 ## Autorização
 
 O caso não decide acesso. Quem chama confere o terminal local e as etapas cadastradas.

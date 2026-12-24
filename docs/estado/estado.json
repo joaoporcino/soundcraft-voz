@@ -2159,7 +2159,8 @@
         "docs/especificacoes/dominio/acesso/permissao.md",
         "docs/especificacoes/dominio/acesso/regra-acesso.md",
         "docs/especificacoes/aplicacao/casos/acesso/identificar-terminal-local.md",
-        "docs/especificacoes/aplicacao/casos/acesso/atribuir-perfil-administrador.md"
+        "docs/especificacoes/aplicacao/casos/acesso/atribuir-perfil-administrador.md",
+        "docs/especificacoes/dominio/eventos/etapa.md"
       ],
       "codigo": [
         "src/dominio/acesso/avaliar-concessao.js",
@@ -2184,7 +2185,8 @@
         "test/interfaces/cli-perfil-administrador-e2e.test.js",
         "test/integracoes/voz-evento-padrao-e2e.test.js",
         "test/interfaces/tui.test.js",
-        "test/integracoes/persistencia-eventos-sqlite.test.js"
+        "test/integracoes/persistencia-eventos-sqlite.test.js",
+        "test/integracoes/voz-etapa-evento-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -2454,6 +2456,19 @@
               "cenario": "revogação observada na segunda consulta impede escrita"
             }
           ]
+        },
+        {
+          "id": "ACL-PAPEIS-DA-ETAPA",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#perfil-por-etapa",
+          "codigo": [
+            "src/aplicacao/operacoes/acesso-local-persistido.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "o perfil indicado na etapa amplia ou restringe o alcance, e voltar de etapa o devolve"
+            }
+          ]
         }
       ]
     },
@@ -2608,7 +2623,8 @@
         "docs/especificacoes/aplicacao/cadastro-instalacao.md",
         "docs/especificacoes/dominio/eventos/evento.md",
         "docs/especificacoes/dominio/analise/registro-operacional.md",
-        "docs/especificacoes/aplicacao/casos/instalacao/cadastro-instalacao.md"
+        "docs/especificacoes/aplicacao/casos/instalacao/cadastro-instalacao.md",
+        "docs/especificacoes/dominio/eventos/etapa.md"
       ],
       "codigo": [
         "src/dominio/instalacao/cadastro-instalacao.js",
@@ -2625,7 +2641,8 @@
         "test/integracoes/repositorio-instalacao-json.test.js",
         "test/integracoes/banco-local-json-descritivos.test.js",
         "test/interfaces/tui-instalacao.test.js",
-        "test/integracoes/registro-troca-evento.test.js"
+        "test/integracoes/registro-troca-evento.test.js",
+        "test/interfaces/cli-etapa-perfis-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -2806,6 +2823,32 @@
             {
               "arquivo": "test/integracoes/registro-troca-evento.test.js",
               "cenario": "CAL-10: pendências no documento são opcionais e, malformadas, falham a leitura"
+            }
+          ]
+        },
+        {
+          "id": "PERFIS-DE-ETAPA-GRAVADOS",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#perfil-por-etapa",
+          "codigo": [
+            "src/dominio/instalacao/cadastros-locais.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "a etapa indica o perfil de um papel e a consulta diz o alcance de cada pessoa"
+            }
+          ]
+        },
+        {
+          "id": "CONFIGURACOES-DE-ETAPA-GRAVADAS",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#configurações-da-mesa-na-etapa",
+          "codigo": [
+            "src/dominio/instalacao/cadastros-locais.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "a etapa vincula cues e snapshots em ordem, sem carregar nada"
             }
           ]
         }
@@ -3173,7 +3216,8 @@
         "test/integracoes/persistencia-eventos-sqlite.test.js",
         "test/interfaces/cli-etapas-evento-e2e.test.js",
         "test/interfaces/cli-administracao-acl-e2e.test.js",
-        "test/interfaces/cli-evento-atual-e2e.test.js"
+        "test/interfaces/cli-evento-atual-e2e.test.js",
+        "test/interfaces/cli-etapa-perfis-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -3291,6 +3335,32 @@
             {
               "arquivo": "test/interfaces/cli-evento-atual-e2e.test.js",
               "cenario": "SOUNDCRAFT_OPERADOR não é lida: a consulta do evento atual responde com qualquer valor"
+            }
+          ]
+        },
+        {
+          "id": "SQLITE-SEM-PERFIL-DE-ETAPA",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#perfil-por-etapa",
+          "codigo": [
+            "src/integracoes/repositorio-etapas-evento-sqlite.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "o SQLite experimental recusa o perfil por etapa sem gravar"
+            }
+          ]
+        },
+        {
+          "id": "SQLITE-SEM-CONFIGURACAO-DE-ETAPA",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#configurações-da-mesa-na-etapa",
+          "codigo": [
+            "src/integracoes/repositorio-etapas-evento-sqlite.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "o SQLite experimental recusa a configuração por etapa sem gravar"
             }
           ]
         }
@@ -3506,6 +3576,19 @@
         {
           "id": "TROCA-SIMULADA-APOS-FALHA",
           "secao": "docs/especificacoes/dominio/eventos/etapa.md#troca-de-etapa-em-simulação",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/eventos/simular-troca-etapa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapas-evento-e2e.test.js",
+              "cenario": "troca simulada usa posições explícitas, tenta após falha e mantém a última etapa confirmada"
+            }
+          ]
+        },
+        {
+          "id": "REGRA-DE-CONCLUSAO-DA-TROCA",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#configurações-da-mesa-na-etapa",
           "codigo": [
             "src/aplicacao/casos-de-uso/eventos/simular-troca-etapa.js"
           ],
@@ -10447,6 +10530,7 @@
         "docs/especificacoes/dominio/equipamentos/equipamento.md",
         "docs/especificacoes/dominio/analise/registro-operacional.md",
         "docs/especificacoes/aplicacao/casos-uso-equipamentos.md",
+        "docs/especificacoes/dominio/eventos/etapa.md",
         "docs/especificacoes/dominio/instalacao/conexao-portas.md",
         "docs/especificacoes/aplicacao/vinculos-cadastro.md"
       ],
@@ -10470,6 +10554,8 @@
         "test/interfaces/cli-observacao-patch-e2e.test.js",
         "test/integracoes/banco-local-json-descritivos.test.js",
         "test/integracoes/registro-troca-evento.test.js",
+        "test/interfaces/cli-etapa-perfis-e2e.test.js",
+        "test/interfaces/cli-etapa-troca-e2e.test.js",
         "test/interfaces/cli-conexao-portas-e2e.test.js",
         "test/interfaces/cli-fichas-vinculos-e2e.test.js",
         "test/interfaces/cli-vinculos-lote-e2e.test.js"
@@ -10740,6 +10826,73 @@
             {
               "arquivo": "test/integracoes/registro-troca-evento.test.js",
               "cenario": "CAL-10: troca durante ocorrência, fim da seleção com ela e exclusão do evento atual"
+            }
+          ]
+        },
+        {
+          "id": "CADASTRO-DO-PERFIL-POR-ETAPA",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#perfil-por-etapa",
+          "codigo": [
+            "src/aplicacao/operacoes/catalogo-gestao-cadastros.js",
+            "src/integracoes/cadastros-json.js",
+            "src/integracoes/eventos-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "a etapa indica o perfil de um papel e a consulta diz o alcance de cada pessoa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "perfil recusado não altera o arquivo e papel usado em etapa não é excluído"
+            }
+          ]
+        },
+        {
+          "id": "CADASTRO-DAS-CONFIGURACOES-DE-ETAPA",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#configurações-da-mesa-na-etapa",
+          "codigo": [
+            "src/aplicacao/operacoes/catalogo-gestao-cadastros.js",
+            "src/integracoes/eventos-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "a etapa vincula cues e snapshots em ordem, sem carregar nada"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "o evento com configuração só na passagem de som continua podendo ser excluído"
+            }
+          ]
+        },
+        {
+          "id": "MESA-DO-VINCULO-DE-ETAPA",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#configurações-da-mesa-na-etapa",
+          "codigo": [
+            "src/integracoes/acesso-mesa-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "a etapa vincula cues e snapshots em ordem, sem carregar nada"
+            }
+          ]
+        },
+        {
+          "id": "TROCA-DE-ETAPA-CARREGA-NO-CATALOGO",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#configurações-da-mesa-na-etapa",
+          "codigo": [
+            "src/aplicacao/operacoes/catalogo-gestao-cadastros.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapa-troca-e2e.test.js",
+              "cenario": "a troca carrega as configurações na ordem das posições e não recarrega a etapa atual"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-troca-e2e.test.js",
+              "cenario": "quem pode trocar mas não pode carregar é recusado sem enviar nem trocar"
             }
           ]
         },
@@ -12970,311 +13123,6 @@
       "criterio_promocao": "Conferir a vista Entrada na mesa em terminal real, fora da simulação; a voz e o canal da medusa ficam fora deste nível"
     },
     {
-      "id": "INSTALACAO-CONEXAO-PORTAS",
-      "titulo": "Conexão entre portas de equipamentos na CLI e no terminal",
-      "area": "instalacao",
-      "nivel": "simulado",
-      "andamento": "proximo",
-      "depende_de": [
-        "CADASTRO-INSTALACAO-JSON",
-        "GESTAO-CADASTROS-CLI",
-        "INTERFACE-TUI"
-      ],
-      "spec": [
-        "docs/especificacoes/dominio/instalacao/conexao-portas.md",
-        "docs/especificacoes/aplicacao/casos/equipamentos/conectar-portas.md",
-        "docs/especificacoes/aplicacao/casos/equipamentos/consultar-conexoes-portas.md",
-        "docs/especificacoes/interfaces/cli/especificacao.md",
-        "docs/especificacoes/interfaces/tui/especificacao.md"
-      ],
-      "justificativa_fora_marco": "Pedido explícito do usuário em 24/12/2026: faltavam os casos de uso para vincular equipamentos uns aos outros.",
-      "proximo_passo": "Conferir a vista de conexões em terminal real e rodar o CI em Windows e Linux. A voz fica para depois.",
-      "codigo": [
-        "src/dominio/instalacao/conexao-portas.js",
-        "src/aplicacao/casos-de-uso/equipamentos/conectar-portas.js",
-        "src/aplicacao/casos-de-uso/equipamentos/consultar-conexoes-portas.js",
-        "src/integracoes/conexoes-portas-json.js"
-      ],
-      "testes": [
-        "test/aplicacao/casos-de-uso/conexao-portas.test.js",
-        "test/interfaces/cli-conexao-portas-e2e.test.js",
-        "test/interfaces/tui-conexao-portas.test.js"
-      ],
-      "rastreabilidade": [
-        {
-          "id": "CONEXAO-PORTAS-REGRAS",
-          "secao": "docs/especificacoes/dominio/instalacao/conexao-portas.md#regras-de-registro",
-          "codigo": [
-            "src/dominio/instalacao/conexao-portas.js",
-            "src/aplicacao/casos-de-uso/equipamentos/conectar-portas.js"
-          ],
-          "testes": [
-            {
-              "arquivo": "test/aplicacao/casos-de-uso/conexao-portas.test.js",
-              "cenario": "conectar grava o par com sentido desconhecido quando omitido e conserva o sentido informado"
-            },
-            {
-              "arquivo": "test/aplicacao/casos-de-uso/conexao-portas.test.js",
-              "cenario": "conectar recusa porta ocupada, par repetido, extremidades iguais, inexistentes e inativas sem gravar"
-            },
-            {
-              "arquivo": "test/aplicacao/casos-de-uso/conexao-portas.test.js",
-              "cenario": "levantamento com porta repetida é lido e a porta continua ocupada"
-            }
-          ]
-        },
-        {
-          "id": "CONEXAO-PORTAS-DESCONECTAR",
-          "secao": "docs/especificacoes/aplicacao/casos/equipamentos/conectar-portas.md#critérios-de-aceite",
-          "codigo": [
-            "src/aplicacao/casos-de-uso/equipamentos/conectar-portas.js"
-          ],
-          "testes": [
-            {
-              "arquivo": "test/aplicacao/casos-de-uso/conexao-portas.test.js",
-              "cenario": "desconectar aceita o par em qualquer ordem, mesmo com equipamento inativo, e recusa o par ausente"
-            }
-          ]
-        },
-        {
-          "id": "CONEXAO-PORTAS-CONSULTA",
-          "secao": "docs/especificacoes/aplicacao/casos/equipamentos/consultar-conexoes-portas.md#critérios-de-aceite",
-          "codigo": [
-            "src/aplicacao/casos-de-uso/equipamentos/consultar-conexoes-portas.js"
-          ],
-          "testes": [
-            {
-              "arquivo": "test/aplicacao/casos-de-uso/conexao-portas.test.js",
-              "cenario": "consultar mostra as duas extremidades com nomes, sentido e inatividade, e não acha equipamento desconhecido"
-            }
-          ]
-        },
-        {
-          "id": "CONEXAO-PORTAS-CLI",
-          "secao": "docs/especificacoes/dominio/instalacao/conexao-portas.md#operações",
-          "codigo": [
-            "src/integracoes/conexoes-portas-json.js"
-          ],
-          "testes": [
-            {
-              "arquivo": "test/interfaces/cli-conexao-portas-e2e.test.js",
-              "cenario": "CLI conecta, consulta em novo processo e desconecta, mantendo a extremidade inativa na consulta"
-            },
-            {
-              "arquivo": "test/interfaces/cli-conexao-portas-e2e.test.js",
-              "cenario": "CLI recusa porta ocupada, par repetido, porta, equipamento e sentido inválidos sem alterar o arquivo"
-            }
-          ]
-        }
-      ],
-      "evidencias": [
-        {
-          "tipo": "teste_local",
-          "data": "2026-12-24",
-          "descricao": "Casos de uso com porta em memória, CLI em processos separados sobre JSON temporário (recusas sem alterar o arquivo) e terminal em ink-testing-library; Windows, Node 24",
-          "ref": "test/interfaces/cli-conexao-portas-e2e.test.js"
-        }
-      ],
-      "limitacoes": [
-        "Somente no documento JSON; o adapter SQLite não grava conexões, como o vínculo com a entrada",
-        "Derivação em Y não é representada pelas operações: uma porta ocupada é recusada",
-        "Sem voz, sem conferência em terminal real e sem comprovação física"
-      ],
-      "criterio_promocao": "CI verde em Windows e Linux e conferência da vista em terminal real"
-    },
-    {
-      "id": "CADASTRO-VINCULOS",
-      "titulo": "Vínculos entre cadastros nos dois sentidos e consultas de ficha",
-      "area": "cadastros",
-      "nivel": "simulado",
-      "andamento": "proximo",
-      "depende_de": [
-        "GESTAO-CADASTROS-CLI",
-        "INSTALACAO-CONEXAO-PORTAS"
-      ],
-      "spec": [
-        "docs/especificacoes/aplicacao/vinculos-cadastro.md",
-        "docs/especificacoes/aplicacao/casos/instalacao/consultar-vinculos.md",
-        "docs/especificacoes/interfaces/cli/especificacao.md",
-        "docs/especificacoes/aplicacao/casos/eventos/vincular-participantes.md",
-        "docs/especificacoes/aplicacao/casos/eventos/definir-papeis.md",
-        "docs/especificacoes/aplicacao/casos/pessoas/vincular-equipamentos.md",
-        "docs/especificacoes/aplicacao/casos/pessoas/vincular-papeis.md",
-        "docs/especificacoes/aplicacao/casos/pessoas/vincular-equipes.md"
-      ],
-      "justificativa_fora_marco": "Pedido explícito do usuário em 24/12/2026: ver e gravar os vínculos pelos dois lados.",
-      "proximo_passo": "Ligar as fichas do terminal às consultas, rodar o CI em Windows e Linux e conferir em terminal real.",
-      "codigo": [
-        "src/dominio/instalacao/relacoes-cadastro.js",
-        "src/integracoes/vinculos-cadastro-json.js",
-        "src/aplicacao/casos-de-uso/instalacao/consultar-vinculos.js",
-        "src/dominio/instalacao/lote-vinculos.js",
-        "src/aplicacao/casos-de-uso/pessoas/index.js",
-        "src/dominio/instalacao/identificador-cadastro.js",
-        "src/aplicacao/casos-de-uso/eventos/vincular-participantes.js",
-        "src/aplicacao/casos-de-uso/eventos/definir-papeis.js",
-        "src/aplicacao/casos-de-uso/pessoas/vincular-equipamentos.js",
-        "src/aplicacao/casos-de-uso/pessoas/vincular-papeis.js",
-        "src/aplicacao/casos-de-uso/pessoas/vincular-equipes.js"
-      ],
-      "testes": [
-        "test/dominio/instalacao/relacoes-cadastro.test.js",
-        "test/interfaces/cli-fichas-vinculos-e2e.test.js",
-        "test/interfaces/cli-vinculos-lote-e2e.test.js"
-      ],
-      "rastreabilidade": [
-        {
-          "id": "VINCULOS-TABELA-COMPLETA",
-          "secao": "docs/especificacoes/aplicacao/vinculos-cadastro.md#tabela-de-relações",
-          "codigo": [
-            "src/dominio/instalacao/relacoes-cadastro.js"
-          ],
-          "testes": [
-            {
-              "arquivo": "test/dominio/instalacao/relacoes-cadastro.test.js",
-              "cenario": "o documento de referência é válido e cobre todas as coleções do cadastro"
-            },
-            {
-              "arquivo": "test/dominio/instalacao/relacoes-cadastro.test.js",
-              "cenario": "todo campo que guarda ID de outro cadastro está na tabela de relações ou em exceção com motivo"
-            },
-            {
-              "arquivo": "test/dominio/instalacao/relacoes-cadastro.test.js",
-              "cenario": "cada relação declara os dois lados e é lida nos dois sentidos pela mesma função"
-            }
-          ]
-        },
-        {
-          "id": "VINCULOS-FICHAS",
-          "secao": "docs/especificacoes/aplicacao/casos/instalacao/consultar-vinculos.md#critérios-de-aceite",
-          "codigo": [
-            "src/integracoes/vinculos-cadastro-json.js",
-            "src/aplicacao/casos-de-uso/instalacao/consultar-vinculos.js"
-          ],
-          "testes": [
-            {
-              "arquivo": "test/interfaces/cli-fichas-vinculos-e2e.test.js",
-              "cenario": "CLI mostra cada vínculo pelos dois lados com nomes, a Passagem de som e sem gravar"
-            }
-          ]
-        },
-        {
-          "id": "VINCULOS-ID-DERIVADO",
-          "secao": "docs/especificacoes/aplicacao/vinculos-cadastro.md#identificador-derivado-do-nome",
-          "codigo": [
-            "src/dominio/instalacao/identificador-cadastro.js"
-          ],
-          "testes": [
-            {
-              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
-              "cenario": "sem --id o cadastro deriva o ID do nome, o código o segue e a colisão é recusada sem gravar"
-            }
-          ]
-        },
-        {
-          "id": "VINCULOS-PESSOA-EVENTO",
-          "secao": "docs/especificacoes/aplicacao/casos/eventos/vincular-participantes.md#critérios-de-aceite",
-          "codigo": [
-            "src/aplicacao/casos-de-uso/eventos/vincular-participantes.js",
-            "src/dominio/instalacao/lote-vinculos.js"
-          ],
-          "testes": [
-            {
-              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
-              "cenario": "pessoa e evento gravam no mesmo lugar pelos dois lados, com papel habitual e sem repetir"
-            },
-            {
-              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
-              "cenario": "lote com ID inexistente, inativo ou protegido não grava nada e aponta o ID"
-            }
-          ]
-        },
-        {
-          "id": "VINCULOS-PAPEIS-NO-EVENTO",
-          "secao": "docs/especificacoes/aplicacao/casos/eventos/definir-papeis.md#critérios-de-aceite",
-          "codigo": [
-            "src/aplicacao/casos-de-uso/eventos/definir-papeis.js"
-          ],
-          "testes": [
-            {
-              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
-              "cenario": "lote com ID inexistente, inativo ou protegido não grava nada e aponta o ID"
-            },
-            {
-              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
-              "cenario": "equipamento, papel e equipe gravam pelos dois lados e os papéis do evento preservam o administrador"
-            }
-          ]
-        },
-        {
-          "id": "VINCULOS-PESSOA-EQUIPAMENTO",
-          "secao": "docs/especificacoes/aplicacao/casos/pessoas/vincular-equipamentos.md#critérios-de-aceite",
-          "codigo": [
-            "src/aplicacao/casos-de-uso/pessoas/vincular-equipamentos.js",
-            "src/aplicacao/casos-de-uso/pessoas/index.js"
-          ],
-          "testes": [
-            {
-              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
-              "cenario": "lote com ID inexistente, inativo ou protegido não grava nada e aponta o ID"
-            },
-            {
-              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
-              "cenario": "equipamento, papel e equipe gravam pelos dois lados e os papéis do evento preservam o administrador"
-            }
-          ]
-        },
-        {
-          "id": "VINCULOS-PESSOA-PAPEL",
-          "secao": "docs/especificacoes/aplicacao/casos/pessoas/vincular-papeis.md#critérios-de-aceite",
-          "codigo": [
-            "src/aplicacao/casos-de-uso/pessoas/vincular-papeis.js"
-          ],
-          "testes": [
-            {
-              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
-              "cenario": "lote com ID inexistente, inativo ou protegido não grava nada e aponta o ID"
-            },
-            {
-              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
-              "cenario": "equipamento, papel e equipe gravam pelos dois lados e os papéis do evento preservam o administrador"
-            }
-          ]
-        },
-        {
-          "id": "VINCULOS-PESSOA-EQUIPE",
-          "secao": "docs/especificacoes/aplicacao/casos/pessoas/vincular-equipes.md#critérios-de-aceite",
-          "codigo": [
-            "src/aplicacao/casos-de-uso/pessoas/vincular-equipes.js"
-          ],
-          "testes": [
-            {
-              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
-              "cenario": "lote com ID inexistente, inativo ou protegido não grava nada e aponta o ID"
-            },
-            {
-              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
-              "cenario": "equipamento, papel e equipe gravam pelos dois lados e os papéis do evento preservam o administrador"
-            }
-          ]
-        }
-      ],
-      "evidencias": [
-        {
-          "tipo": "teste_local",
-          "data": "2026-12-24",
-          "descricao": "Tabela de relações conferida contra documento de referência e CLI em processos separados sobre JSON temporário; Windows, Node 24; lotes pelos dois sentidos, com recusa sem gravação",
-          "ref": "test/interfaces/cli-fichas-vinculos-e2e.test.js"
-        }
-      ],
-      "limitacoes": [
-        "Somente no documento JSON; o adapter SQLite não atende as consultas nem os lotes",
-        "A conferência da tabela depende do documento de referência preencher cada campo de cada registro",
-        "Sem voz; id derivado em evento_etapa_criar e relações de etapa ficam com a frente das etapas"
-      ],
-      "criterio_promocao": "CI verde em Windows e Linux e uso das fichas no terminal"
-    },
-    {
       "id": "VOZ-EVENTO-PADRAO",
       "titulo": "Evento padrão sem evento definido: todos os canais como operador de mesa",
       "area": "acesso",
@@ -13287,7 +13135,8 @@
       "spec": [
         "docs/especificacoes/dominio/acesso/gestao-acesso.md",
         "docs/especificacoes/harness-interpretacao.md",
-        "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md"
+        "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md",
+        "docs/especificacoes/dominio/eventos/etapa.md"
       ],
       "evidencias": [
         {
@@ -13332,6 +13181,7 @@
       "testes": [
         "test/integracoes/voz-evento-padrao-e2e.test.js",
         "test/interfaces/cli-perfil-administrador-e2e.test.js",
+        "test/integracoes/voz-etapa-evento-e2e.test.js",
         "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js"
       ],
       "rastreabilidade": [
@@ -13392,6 +13242,19 @@
           ]
         },
         {
+          "id": "PERFIL-DA-ETAPA-NO-ACESSO",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#perfil-por-etapa",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/acesso/avaliar-acesso-pelo-evento-atual.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "o perfil indicado na etapa amplia ou restringe o alcance, e voltar de etapa o devolve"
+            }
+          ]
+        },
+        {
           "id": "EVENTO-PADRAO-EXIGE-EVENTO",
           "secao": "docs/especificacoes/harness-interpretacao.md#operações-que-exigem-evento-definido",
           "codigo": [
@@ -13448,7 +13311,8 @@
         "docs/especificacoes/aplicacao/casos/voz/executar-acao-cadastro.md",
         "docs/especificacoes/interfaces/cli/especificacao.md",
         "docs/especificacoes/aplicacao/casos/voz/listar-candidatos-cadastro.md",
-        "docs/especificacoes/aplicacao/casos/voz/rotear-pedido-por-tipo.md"
+        "docs/especificacoes/aplicacao/casos/voz/rotear-pedido-por-tipo.md",
+        "docs/especificacoes/dominio/eventos/etapa.md"
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: o Jev deve fazer o que a CLI e o terminal fazem.",
       "pendencias_usuario": [
@@ -13487,7 +13351,8 @@
         "test/interfaces/cli-voz-cadastro-e2e.test.js",
         "test/interfaces/cli-voz-evento-e2e.test.js",
         "test/interfaces/cli-voz-manutencao-e2e.test.js",
-        "test/interfaces/cli-voz-residente-e2e.test.js"
+        "test/interfaces/cli-voz-residente-e2e.test.js",
+        "test/interfaces/cli-voz-etapa-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -13787,6 +13652,32 @@
               "cenario": "VOZ-CADASTROS C7: trocar e remover o vínculo usam a porta e a revisão locais"
             }
           ]
+        },
+        {
+          "id": "VOZ-SEM-CARREGAMENTO-DE-ETAPA",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#configurações-da-mesa-na-etapa",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/executar-acao-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
+              "cenario": "voz não troca para etapa com configurações da mesa, que ela ainda não carrega"
+            }
+          ]
+        },
+        {
+          "id": "VOZ-EXPLICA-ETAPA-COM-CONFIGURACOES",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#configurações-da-mesa-na-etapa",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
+              "cenario": "voz não troca para etapa com configurações da mesa, que ela ainda não carrega"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -13894,7 +13785,8 @@
         "docs/especificacoes/dominio/eventos/evento.md",
         "docs/especificacoes/interfaces/tui/especificacao.md",
         "docs/especificacoes/dominio/analise/registro-operacional.md",
-        "docs/especificacoes/aplicacao/casos/eventos/registrar-trocas-evento.md"
+        "docs/especificacoes/aplicacao/casos/eventos/registrar-trocas-evento.md",
+        "docs/especificacoes/dominio/eventos/etapa.md"
       ],
       "justificativa_fora_marco": "Decisão do usuário de 23/12/2026 (PU-32): o domínio entra antes da migração para SQLite.",
       "pendencias_usuario": [
@@ -13953,7 +13845,8 @@
         "test/interfaces/cli-evento-atual-e2e.test.js",
         "test/integracoes/relogio-sistema.test.js",
         "test/interfaces/tui.test.js",
-        "test/integracoes/registro-troca-evento.test.js"
+        "test/integracoes/registro-troca-evento.test.js",
+        "test/interfaces/cli-etapa-troca-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -14163,6 +14056,19 @@
             {
               "arquivo": "test/integracoes/registro-troca-evento.test.js",
               "cenario": "CAL-10: pendências no documento são opcionais e, malformadas, falham a leitura"
+            }
+          ]
+        },
+        {
+          "id": "TROCA-EXPORTADA-PELO-MODULO",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#configurações-da-mesa-na-etapa",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/eventos/index.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapa-troca-e2e.test.js",
+              "cenario": "a troca carrega as configurações na ordem das posições e não recarrega a etapa atual"
             }
           ]
         }
@@ -15088,7 +14994,9 @@
         "docs/especificacoes/dominio/eventos/etapa.md",
         "docs/especificacoes/dominio/acesso/gestao-acesso.md",
         "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md",
-        "docs/especificacoes/harness-interpretacao.md"
+        "docs/especificacoes/harness-interpretacao.md",
+        "docs/especificacoes/dominio/mesa/configuracao-salva.md",
+        "docs/especificacoes/aplicacao/casos/eventos/trocar-etapa-com-configuracoes.md"
       ],
       "evidencias": [
         {
@@ -15102,6 +15010,24 @@
           "data": "2026-12-24",
           "ref": "test/integracoes/voz-etapa-evento-e2e.test.js",
           "descricao": "Em simulação, sobre banco JSON e SQLite temporários, transporte Jev falso e mesa Ui simulada: evento em passagem de som, troca e acesso pela CLI, pela TUI e por voz, etapa restrita negando a música sem escrita e aceitando o operador, troca no meio do pedido, falha de leitura e terminal sem limite; nenhuma chamada ao provedor nem à mesa física"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+          "descricao": "Perfil por etapa sobre banco JSON temporário, pela CLI e pela voz (Jev falso e mesa Ui simulada): indicação, recusas sem alterar o arquivo, alcance de cada pessoa, perfil que amplia e que restringe, e volta de etapa devolvendo o alcance"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+          "descricao": "Cue e snapshot vinculados a etapas pela CLI sobre JSON temporário, em ordem, com recusas sem alterar o arquivo; nada é enviado à mesa"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-etapa-troca-e2e.test.js",
+          "descricao": "Troca de etapa pela CLI carrega cue e snapshot na mesa Ui simulada em loopback: ordem, falha parcial, confirmação perdida sem reenvio, permissão negada e fora do loopback"
         }
       ],
       "limitacoes": [
@@ -15109,12 +15035,24 @@
         "O testar-voz sem --cadastro usa a sessão simulada sem ACL e não consulta a etapa; a restrição vale nos laços compostos com a ACL",
         "Concessão de gestao_evento_etapa_trocar de evento semeado antes não é criada retroativamente",
         "A troca de etapa não aplica cue nem snapshot, e a simulação de troca continua separada",
-        "Sem avaliação com fala real nem com a mesa física"
+        "Sem avaliação com fala real nem com a mesa física",
+        "O SQLite experimental não grava perfis por etapa (armazenamento_sem_suporte)",
+        "Os perfis por etapa não têm tela própria no terminal; a CLI cadastra",
+        "No cadastro por voz, a explicação da recusa por etapa é o texto fixo de etapa restrita, mesmo quando foi o perfil indicado que negou",
+        "O alcance de evento etapa consultar sai das concessões gravadas no evento e do papel de operador; não confere se o alvo existe na mesa nem se há entrada de áudio vinculada à pessoa",
+        "Preset não se vincula a etapa: o fork não carrega preset identificado (soundcraft-ui.md, UI-V049)",
+        "Vincular cue ou snapshot é cadastro e não comprova que o show ou o item existem na mesa",
+        "O SQLite experimental não grava configurações por etapa (armazenamento_sem_suporte)",
+        "A cue da etapa seguinte sobrescreve inclusive os volumes de retorno ajustados; o sistema não os reaplica (PU-63)",
+        "O carregamento na troca de etapa só foi provado no simulador em loopback; não houve verificação na mesa física",
+        "A voz não carrega configurações de etapa: responde mesa_indisponivel (falta entregar a porta de mesa em src/composicao/voz-piloto.js e no residente)",
+        "A TUI não tem apresentação própria para nao_confirmada nem telas de vínculo de perfil e configuração na etapa"
       ],
       "criterio_promocao": "CI verde em Windows e Linux sobre a revisão integrada.",
-      "proximo_passo": "Conferir a CI da revisão integrada e levar ao usuário a PU-49.",
+      "proximo_passo": "Entregar a porta de mesa à voz e as telas de etapa na TUI; depois, decidir a PU-63 e o conteúdo dos perfis de cantor (PU-49)",
       "pendencias_usuario": [
-        "PU-49"
+        "PU-49",
+        "PU-63"
       ],
       "rastreabilidade": [
         {
@@ -15216,10 +15154,109 @@
               "cenario": "eventos pela fronteira real: a CLI vê o efeito e a revisão antiga da etapa conflita"
             }
           ]
+        },
+        {
+          "id": "ETAPA-PERFIL",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#perfil-por-etapa",
+          "codigo": [
+            "src/dominio/eventos/etapa.js",
+            "src/aplicacao/operacoes/etapa-pessoas.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "a etapa indica o perfil de um papel e a consulta diz o alcance de cada pessoa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "etapa restrita vale pelo perfil indicado e, sem ele, só o operador alcança"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "perfil recusado não altera o arquivo e papel usado em etapa não é excluído"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "o evento com perfil só na passagem de som continua podendo ser excluído"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "o SQLite experimental recusa o perfil por etapa sem gravar"
+            }
+          ]
+        },
+        {
+          "id": "ETAPA-PERFIL-VOZ",
+          "secao": "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md#critérios-de-aceite",
+          "codigo": [
+            "src/dominio/eventos/etapa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "o perfil indicado na etapa amplia ou restringe o alcance, e voltar de etapa o devolve"
+            }
+          ]
+        },
+        {
+          "id": "ETAPA-CONFIGURACOES",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#configurações-da-mesa-na-etapa",
+          "codigo": [
+            "src/dominio/eventos/etapa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "a etapa vincula cues e snapshots em ordem, sem carregar nada"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "o evento com configuração só na passagem de som continua podendo ser excluído"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "o SQLite experimental recusa a configuração por etapa sem gravar"
+            }
+          ]
+        },
+        {
+          "id": "ETAPA-TROCA-CARREGA",
+          "secao": "docs/especificacoes/aplicacao/casos/eventos/trocar-etapa-com-configuracoes.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/eventos/trocar-etapa-com-configuracoes.js",
+            "src/aplicacao/casos-de-uso/eventos/apoio/conclusao-troca.js",
+            "src/aplicacao/operacoes/etapa-carregamento.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapa-troca-e2e.test.js",
+              "cenario": "a troca carrega as configurações na ordem das posições e não recarrega a etapa atual"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-troca-e2e.test.js",
+              "cenario": "falha parcial tenta os demais, preserva o que entrou e mantém a etapa confirmada"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-troca-e2e.test.js",
+              "cenario": "confirmação perdida é indeterminada, sem reenvio, e a etapa não muda"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-troca-e2e.test.js",
+              "cenario": "sem porta de mesa ou fora do loopback a etapa com configurações não é trocada nem envia"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-troca-e2e.test.js",
+              "cenario": "quem pode trocar mas não pode carregar é recusado sem enviar nem trocar"
+            }
+          ]
         }
       ],
       "codigo": [
-        "src/dominio/eventos/etapa.js"
+        "src/dominio/eventos/etapa.js",
+        "src/aplicacao/operacoes/etapa-pessoas.js",
+        "src/aplicacao/casos-de-uso/eventos/trocar-etapa-com-configuracoes.js",
+        "src/aplicacao/casos-de-uso/eventos/apoio/conclusao-troca.js",
+        "src/aplicacao/operacoes/etapa-carregamento.js"
       ],
       "testes": [
         "test/integracoes/voz-etapa-evento-e2e.test.js",
@@ -15227,7 +15264,9 @@
         "test/interfaces/cli-voz-etapa-e2e.test.js",
         "test/interfaces/tui.test.js",
         "test/interfaces/cli-etapas-evento-e2e.test.js",
-        "test/integracoes/calendario-json.test.js"
+        "test/integracoes/calendario-json.test.js",
+        "test/interfaces/cli-etapa-perfis-e2e.test.js",
+        "test/interfaces/cli-etapa-troca-e2e.test.js"
       ]
     },
     {
@@ -16206,6 +16245,311 @@
           "descricao": "Testes e2e de CLI e tela Mesa com ACL persistida, fork instalado e mesa Ui simulada em duas conexões: destino e valor de cada quadro, recusas sem escrita, conflito, perda de confirmação sem reenvio e desfazer. Sem mesa física."
         }
       ]
+    },
+    {
+      "id": "INSTALACAO-CONEXAO-PORTAS",
+      "titulo": "Conexão entre portas de equipamentos na CLI e no terminal",
+      "area": "instalacao",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "depende_de": [
+        "CADASTRO-INSTALACAO-JSON",
+        "GESTAO-CADASTROS-CLI",
+        "INTERFACE-TUI"
+      ],
+      "spec": [
+        "docs/especificacoes/dominio/instalacao/conexao-portas.md",
+        "docs/especificacoes/aplicacao/casos/equipamentos/conectar-portas.md",
+        "docs/especificacoes/aplicacao/casos/equipamentos/consultar-conexoes-portas.md",
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/interfaces/tui/especificacao.md"
+      ],
+      "justificativa_fora_marco": "Pedido explícito do usuário em 24/12/2026: faltavam os casos de uso para vincular equipamentos uns aos outros.",
+      "proximo_passo": "Conferir a vista de conexões em terminal real e rodar o CI em Windows e Linux. A voz fica para depois.",
+      "codigo": [
+        "src/dominio/instalacao/conexao-portas.js",
+        "src/aplicacao/casos-de-uso/equipamentos/conectar-portas.js",
+        "src/aplicacao/casos-de-uso/equipamentos/consultar-conexoes-portas.js",
+        "src/integracoes/conexoes-portas-json.js"
+      ],
+      "testes": [
+        "test/aplicacao/casos-de-uso/conexao-portas.test.js",
+        "test/interfaces/cli-conexao-portas-e2e.test.js",
+        "test/interfaces/tui-conexao-portas.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "CONEXAO-PORTAS-REGRAS",
+          "secao": "docs/especificacoes/dominio/instalacao/conexao-portas.md#regras-de-registro",
+          "codigo": [
+            "src/dominio/instalacao/conexao-portas.js",
+            "src/aplicacao/casos-de-uso/equipamentos/conectar-portas.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/conexao-portas.test.js",
+              "cenario": "conectar grava o par com sentido desconhecido quando omitido e conserva o sentido informado"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/conexao-portas.test.js",
+              "cenario": "conectar recusa porta ocupada, par repetido, extremidades iguais, inexistentes e inativas sem gravar"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/conexao-portas.test.js",
+              "cenario": "levantamento com porta repetida é lido e a porta continua ocupada"
+            }
+          ]
+        },
+        {
+          "id": "CONEXAO-PORTAS-DESCONECTAR",
+          "secao": "docs/especificacoes/aplicacao/casos/equipamentos/conectar-portas.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/equipamentos/conectar-portas.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/conexao-portas.test.js",
+              "cenario": "desconectar aceita o par em qualquer ordem, mesmo com equipamento inativo, e recusa o par ausente"
+            }
+          ]
+        },
+        {
+          "id": "CONEXAO-PORTAS-CONSULTA",
+          "secao": "docs/especificacoes/aplicacao/casos/equipamentos/consultar-conexoes-portas.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/equipamentos/consultar-conexoes-portas.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/conexao-portas.test.js",
+              "cenario": "consultar mostra as duas extremidades com nomes, sentido e inatividade, e não acha equipamento desconhecido"
+            }
+          ]
+        },
+        {
+          "id": "CONEXAO-PORTAS-CLI",
+          "secao": "docs/especificacoes/dominio/instalacao/conexao-portas.md#operações",
+          "codigo": [
+            "src/integracoes/conexoes-portas-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-conexao-portas-e2e.test.js",
+              "cenario": "CLI conecta, consulta em novo processo e desconecta, mantendo a extremidade inativa na consulta"
+            },
+            {
+              "arquivo": "test/interfaces/cli-conexao-portas-e2e.test.js",
+              "cenario": "CLI recusa porta ocupada, par repetido, porta, equipamento e sentido inválidos sem alterar o arquivo"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "Casos de uso com porta em memória, CLI em processos separados sobre JSON temporário (recusas sem alterar o arquivo) e terminal em ink-testing-library; Windows, Node 24",
+          "ref": "test/interfaces/cli-conexao-portas-e2e.test.js"
+        }
+      ],
+      "limitacoes": [
+        "Somente no documento JSON; o adapter SQLite não grava conexões, como o vínculo com a entrada",
+        "Derivação em Y não é representada pelas operações: uma porta ocupada é recusada",
+        "Sem voz, sem conferência em terminal real e sem comprovação física"
+      ],
+      "criterio_promocao": "CI verde em Windows e Linux e conferência da vista em terminal real"
+    },
+    {
+      "id": "CADASTRO-VINCULOS",
+      "titulo": "Vínculos entre cadastros nos dois sentidos e consultas de ficha",
+      "area": "cadastros",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "depende_de": [
+        "GESTAO-CADASTROS-CLI",
+        "INSTALACAO-CONEXAO-PORTAS"
+      ],
+      "spec": [
+        "docs/especificacoes/aplicacao/vinculos-cadastro.md",
+        "docs/especificacoes/aplicacao/casos/instalacao/consultar-vinculos.md",
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/aplicacao/casos/eventos/vincular-participantes.md",
+        "docs/especificacoes/aplicacao/casos/eventos/definir-papeis.md",
+        "docs/especificacoes/aplicacao/casos/pessoas/vincular-equipamentos.md",
+        "docs/especificacoes/aplicacao/casos/pessoas/vincular-papeis.md",
+        "docs/especificacoes/aplicacao/casos/pessoas/vincular-equipes.md"
+      ],
+      "justificativa_fora_marco": "Pedido explícito do usuário em 24/12/2026: ver e gravar os vínculos pelos dois lados.",
+      "proximo_passo": "Ligar as fichas do terminal às consultas, rodar o CI em Windows e Linux e conferir em terminal real.",
+      "codigo": [
+        "src/dominio/instalacao/relacoes-cadastro.js",
+        "src/integracoes/vinculos-cadastro-json.js",
+        "src/aplicacao/casos-de-uso/instalacao/consultar-vinculos.js",
+        "src/dominio/instalacao/lote-vinculos.js",
+        "src/aplicacao/casos-de-uso/pessoas/index.js",
+        "src/dominio/instalacao/identificador-cadastro.js",
+        "src/aplicacao/casos-de-uso/eventos/vincular-participantes.js",
+        "src/aplicacao/casos-de-uso/eventos/definir-papeis.js",
+        "src/aplicacao/casos-de-uso/pessoas/vincular-equipamentos.js",
+        "src/aplicacao/casos-de-uso/pessoas/vincular-papeis.js",
+        "src/aplicacao/casos-de-uso/pessoas/vincular-equipes.js"
+      ],
+      "testes": [
+        "test/dominio/instalacao/relacoes-cadastro.test.js",
+        "test/interfaces/cli-fichas-vinculos-e2e.test.js",
+        "test/interfaces/cli-vinculos-lote-e2e.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "VINCULOS-TABELA-COMPLETA",
+          "secao": "docs/especificacoes/aplicacao/vinculos-cadastro.md#tabela-de-relações",
+          "codigo": [
+            "src/dominio/instalacao/relacoes-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/instalacao/relacoes-cadastro.test.js",
+              "cenario": "o documento de referência é válido e cobre todas as coleções do cadastro"
+            },
+            {
+              "arquivo": "test/dominio/instalacao/relacoes-cadastro.test.js",
+              "cenario": "todo campo que guarda ID de outro cadastro está na tabela de relações ou em exceção com motivo"
+            },
+            {
+              "arquivo": "test/dominio/instalacao/relacoes-cadastro.test.js",
+              "cenario": "cada relação declara os dois lados e é lida nos dois sentidos pela mesma função"
+            }
+          ]
+        },
+        {
+          "id": "VINCULOS-FICHAS",
+          "secao": "docs/especificacoes/aplicacao/casos/instalacao/consultar-vinculos.md#critérios-de-aceite",
+          "codigo": [
+            "src/integracoes/vinculos-cadastro-json.js",
+            "src/aplicacao/casos-de-uso/instalacao/consultar-vinculos.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-fichas-vinculos-e2e.test.js",
+              "cenario": "CLI mostra cada vínculo pelos dois lados com nomes, a Passagem de som e sem gravar"
+            }
+          ]
+        },
+        {
+          "id": "VINCULOS-ID-DERIVADO",
+          "secao": "docs/especificacoes/aplicacao/vinculos-cadastro.md#identificador-derivado-do-nome",
+          "codigo": [
+            "src/dominio/instalacao/identificador-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "sem --id o cadastro deriva o ID do nome, o código o segue e a colisão é recusada sem gravar"
+            }
+          ]
+        },
+        {
+          "id": "VINCULOS-PESSOA-EVENTO",
+          "secao": "docs/especificacoes/aplicacao/casos/eventos/vincular-participantes.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/eventos/vincular-participantes.js",
+            "src/dominio/instalacao/lote-vinculos.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "pessoa e evento gravam no mesmo lugar pelos dois lados, com papel habitual e sem repetir"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "lote com ID inexistente, inativo ou protegido não grava nada e aponta o ID"
+            }
+          ]
+        },
+        {
+          "id": "VINCULOS-PAPEIS-NO-EVENTO",
+          "secao": "docs/especificacoes/aplicacao/casos/eventos/definir-papeis.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/eventos/definir-papeis.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "lote com ID inexistente, inativo ou protegido não grava nada e aponta o ID"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "equipamento, papel e equipe gravam pelos dois lados e os papéis do evento preservam o administrador"
+            }
+          ]
+        },
+        {
+          "id": "VINCULOS-PESSOA-EQUIPAMENTO",
+          "secao": "docs/especificacoes/aplicacao/casos/pessoas/vincular-equipamentos.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/pessoas/vincular-equipamentos.js",
+            "src/aplicacao/casos-de-uso/pessoas/index.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "lote com ID inexistente, inativo ou protegido não grava nada e aponta o ID"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "equipamento, papel e equipe gravam pelos dois lados e os papéis do evento preservam o administrador"
+            }
+          ]
+        },
+        {
+          "id": "VINCULOS-PESSOA-PAPEL",
+          "secao": "docs/especificacoes/aplicacao/casos/pessoas/vincular-papeis.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/pessoas/vincular-papeis.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "lote com ID inexistente, inativo ou protegido não grava nada e aponta o ID"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "equipamento, papel e equipe gravam pelos dois lados e os papéis do evento preservam o administrador"
+            }
+          ]
+        },
+        {
+          "id": "VINCULOS-PESSOA-EQUIPE",
+          "secao": "docs/especificacoes/aplicacao/casos/pessoas/vincular-equipes.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/pessoas/vincular-equipes.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "lote com ID inexistente, inativo ou protegido não grava nada e aponta o ID"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "equipamento, papel e equipe gravam pelos dois lados e os papéis do evento preservam o administrador"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "Tabela de relações conferida contra documento de referência e CLI em processos separados sobre JSON temporário; Windows, Node 24; lotes pelos dois sentidos, com recusa sem gravação",
+          "ref": "test/interfaces/cli-fichas-vinculos-e2e.test.js"
+        }
+      ],
+      "limitacoes": [
+        "Somente no documento JSON; o adapter SQLite não atende as consultas nem os lotes",
+        "A conferência da tabela depende do documento de referência preencher cada campo de cada registro",
+        "Sem voz; id derivado em evento_etapa_criar e relações de etapa ficam com a frente das etapas"
+      ],
+      "criterio_promocao": "CI verde em Windows e Linux e uso das fichas no terminal"
     }
   ],
   "pendencias": [
@@ -16573,8 +16917,8 @@
     {
       "id": "PU-49",
       "tipo": "decisao",
-      "titulo": "O que uma etapa restrita ainda permite",
-      "descricao": "O usuário decidiu em 23/12/2026 que todo evento começa em passagem de som, com comandos liberados, e que outras etapas podem ter acesso mais restrito. Falta definir o que continua permitido numa etapa restrita. Recomendação: operador de mesa com tudo e as demais pessoas só com o próprio retorno. Até a decisão, só o operador de mesa envia comandos em etapa restrita. A mesma restrição vale para a gestão por voz: quem não é operador de mesa também não troca a etapa nem encerra o evento. Confirmar se deve ser assim.",
+      "titulo": "Conteúdo dos perfis iniciais de cantor por etapa",
+      "descricao": "Direção dada pelo usuário em 24/12/2026: o que cada pessoa pode numa etapa vem do perfil indicado nela (por exemplo, um perfil de cantor para a passagem de som e um perfil de cantor mais restrito para o restante). Implementado em simulação: a etapa indica o perfil de cada papel. Falta definir o que cada perfil inicial de cantor concede; eles não são criados até a decisão. Sem perfil indicado, etapa restrita continua só com o operador de mesa, inclusive na gestão e na troca de etapa por voz.",
       "estado": "aberta"
     },
     {
@@ -16669,6 +17013,13 @@
       "descricao": "A PU-52 limitou phantom, snapshot, cue, soundcheck e modo matriz a evento definido. Sem evento definido, qualquer microfone vinculado ainda alcança por voz ganho de entrada, filtros e grupos de mute, porque todos têm o perfil de operador de mesa. Confirmar, ou exigir evento definido também para eles. Até a decisão, vale a regra geral do evento padrão.",
       "estado": "resolvida",
       "resolucao": "Em 24/12/2026, confirmado pelo usuário (\"Também só com evento\"): por voz, ganho de entrada, filtros e grupos de mute só valem com evento definido, como os comandos da PU-52. As operações são ganho_canal_mesa, grupo_mute_mesa, gate_canal_mesa, compressor_canal_mesa, deesser_canal_mesa, eq_canal_mesa e eq_grafico_mesa. O equalizador gráfico de saída não foi citado na pergunta feita ao usuário; entra por ser equalizador. CLI e TUI não mudam."
+    },
+    {
+      "id": "PU-63",
+      "tipo": "decisao",
+      "titulo": "Ajuste de retorno ao trocar de etapa",
+      "descricao": "Cada pessoa ajusta o próprio retorno durante a etapa, conforme o perfil. A cue da etapa seguinte sobrescreve os volumes de retorno que ela ajustou. Confirmar, ou definir como preservá-los. Até a decisão, a cue vale e nada é reaplicado.",
+      "estado": "aberta"
     }
   ]
 }

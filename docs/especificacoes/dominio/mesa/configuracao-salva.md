@@ -2,7 +2,7 @@
 nome: "Configuração salva da mesa"
 resumo: "Modelo neutro proposto para identificar configurações salvas e descrever diferenças entre mesas."
 status: "em_construcao"
-ultima_alteracao: "2026-11-27"
+ultima_alteracao: "2026-12-24"
 links_referencia: ["equipamento-mesa.md", "../eventos/evento.md", "https://adn.harmanpro.com/product_documents/documents/7495_1548346954/Ui24R_addendum_V3_original.pdf", "https://support.allen-heath.com/hc/en-gb/articles/45946971277201-SQ-Saving-and-Recalling-Shows-Scenes-Libraries", "https://manual.yamaha.com/pa/mixers/dm3/rm/en-US/6296221195.html", "https://cdn-media.empowertribe.com/2f4ea7e0bddc49fcb0880c598930ae2f/X32_M_EN.pdf"]
 ---
 ## Situação atual
@@ -14,6 +14,15 @@ links_referencia: ["equipamento-mesa.md", "../eventos/evento.md", "https://adn.h
 # Configuração salva da mesa
 
 Representa uma configuração identificável na própria mesa que pode ser salva ou chamada conforme o equipamento. Seu nome é neutro; não iguala recursos de fabricantes diferentes e não indica que o sistema possua uma cópia de seus valores.
+
+## O que a Ui24R recupera em cue e snapshot
+
+Fonte: [complemento do firmware v3 da Ui24R](https://adn.harmanpro.com/product_documents/documents/7495_1548346954/Ui24R_addendum_V3_original.pdf), p. 13.
+
+- **Cue:** recupera somente nível, pan e mute da mixagem; nível, pan, mute e pré/pós dos envios de AUX; nível, mute e pré/pós dos envios de FX; e níveis e balanço do HOST. "No DSP process type or routing changes are recalled."
+- **Snapshot:** registra todas as configurações, menos os canais em Channel Safes (manual base, seção 8).
+
+Isto descreve os manuais; não houve verificação com a mesa física. O uso na etapa do evento está em [configurações da mesa na etapa](../eventos/etapa.md#configurações-da-mesa-na-etapa).
 
 ## Contrato estruturado
 
