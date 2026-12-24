@@ -376,7 +376,7 @@ A filtragem da projeção não substitui a revalidação: o executor avalia cada
 
 ## Cadastros por voz
 
-**Pedido do usuário (23/12/2026):** o Jev deve fazer o que a CLI e o terminal fazem, como cadastrar pessoas e equipamentos, criar os vínculos e criar evento por voz. Contrato proposto. Têm código a [declaração no harness e os candidatos de trecho](#declaração-no-harness-e-candidatos-de-trecho) e as [perguntas fechadas](#contexto-local-do-cadastro), com transporte falso, sem operação exposta. Usa o mesmo [loop](#loop-de-interpretação-com-jev), [catálogo comum](#fonte-dos-schemas-de-parâmetros) e executor dos ajustes de mesa. Entrega: VOZ-CADASTROS.
+**Pedido do usuário (23/12/2026):** o Jev deve fazer o que a CLI e o terminal fazem, como cadastrar pessoas e equipamentos, criar os vínculos e criar evento por voz. Contrato proposto. Têm código, em simulação, a [declaração no harness e os candidatos de trecho](#declaração-no-harness-e-candidatos-de-trecho), as [perguntas fechadas](#contexto-local-do-cadastro) e a [execução](#execução-do-cadastro-por-voz) de `pessoa_cadastrar`, `equipamento_cadastrar` e `vinculo_entrada_definir`. Usa o mesmo [loop](#loop-de-interpretação-com-jev), [catálogo comum](#fonte-dos-schemas-de-parâmetros) e executor dos ajustes de mesa. Entrega: VOZ-CADASTROS.
 
 Exemplo: "cadastra a Maria Souza, cadastra o microfone dela, um SM58, e põe na entrada 5" gera três ações em ordem: `pessoa_cadastrar`, `equipamento_cadastrar` e `vinculo_entrada_definir`.
 
@@ -492,6 +492,43 @@ Lacunas já resolvidas no cadastro, ainda sem exposição ao harness:
 - **Evento citado por nome.** O evento tem [nome](dominio/eventos/evento.md#nome-do-evento) obrigatório e único, como "Cantata de Natal".
 
 Continuam abertos: o operador não informado e a ativação sem operador (PU-37), e a falha no meio do plano (PU-39). As datas e o término do evento seguem o [calendário](dominio/eventos/calendario.md).
+
+### Ordem das entregas
+
+**Decisão do usuário (23/12/2026):** "quero atualizar o voz para seguir junto com a cli e tui, e depois implementar para as 3 os metodos que faltam do fork". A ordem é: primeiro a voz alcança a CLI e a TUI; depois os métodos que faltam do fork entram nas três interfaces.
+
+### Ator e candidatos por voz
+
+O ator é a pessoa vinculada à entrada de áudio capturada. A composição o resolve por uma porta; hoje a origem é o vínculo de `canal_usb` da configuração do piloto. A identidade do terminal não participa.
+
+- Cada operação exposta é oferecida somente com `gestao_<id>` no escopo `{cadastro: <grupo>}`, pela ACL do evento atual ou, sem evento, pelo perfil de operador de mesa. Sem nenhuma, o pedido é `recusado` com `nada_concedido`, sem chamada ao Jev.
+- Os candidatos são consultados somente para os tipos que uma operação concedida referencia. Itens inativos e a própria mesa não entram.
+- O rótulo local do equipamento junta o nome dele e o nome de quem o tem como opção ou o usa no evento atual. Saem somente as palavras ditas.
+- A concessão é conferida de novo antes de cada efeito, e a revisão do evento e da ACL precisa ser a interpretada.
+
+Caso de uso: [selecionar candidatos do cadastro](aplicacao/casos/voz/selecionar-candidatos-cadastro.md).
+
+### Execução do cadastro por voz
+
+`retorno testar-voz --cadastro true` usa a mesma captura e transcrição do teste de voz e troca o ajuste pelo laço de cadastro. Um pedido é de ajuste ou de cadastro, não dos dois. O preflight confere o plano antes da primeira gravação, e cada ação executa por [executar ação de cadastro](aplicacao/casos/voz/executar-acao-cadastro.md), pela operação do catálogo comum, dentro de [executar cadastro por voz](aplicacao/casos/voz/executar-cadastro-voz.md).
+
+**Limites (PU-30), sem valor padrão.** A composição os recebe por configuração explícita; na CLI, pelo ambiente. Sem algum deles o pedido é `recusado` com `limites_de_voz_ausentes`, e fora da faixa com `limites_de_voz_invalidos`, antes da captura.
+
+| Variável | Valor |
+| --- | --- |
+| `SOUNDCRAFT_VOZ_NOUL_SIM` | 0 a 1, maior que o limiar de não. |
+| `SOUNDCRAFT_VOZ_NOUL_NAO` | 0 a 1. |
+| `SOUNDCRAFT_VOZ_CONFIANCA_MINIMA` | 0 a 1 para as escolhas; 0 não recusa nenhuma. |
+| `SOUNDCRAFT_VOZ_MAXIMO_ACOES` | Inteiro a partir de 1. |
+
+Recorte atual dos parâmetros locais e fechados:
+
+- `tipo` do equipamento é escolha somente entre `microfone` e `instrumento`, com a porta `saida` e a função de áudio `saida`. A porta e a função de áudio de `fone`, `mesa` e dos tipos cadastrados não têm regra definida.
+- `id` é derivado do nome. ID já usado por outro nome resulta em `id_duplicado`.
+- `vinculo_entrada_definir` usa a única porta de saída do equipamento (`porta_ambigua` ou `porta_invalida` nos outros casos), a mesa do documento e a revisão lida antes de gravar.
+- Sem histórico disponível o pedido é `recusado` com `registro_indisponivel`, antes de capturar, consultar cadastros ou chamar o Jev.
+- Sem evento atual o cadastro é feito e [registrado como evento padrão](dominio/analise/registro-operacional.md#cadastro-sem-evento-atual) (PU-33).
+- O vínculo de entrada gravado não muda quem fala: o ator vem da configuração do piloto. A trava de escalada da PU-35 precisa existir antes de o ator passar a vir dos vínculos.
 
 ### Retorno ao usuário
 

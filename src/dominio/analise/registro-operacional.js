@@ -72,7 +72,9 @@ function cadastroVoz(dados) {
   exigir(DESFECHOS_CADASTRO.includes(resultado) && Array.isArray(acoes) && Array.isArray(ciclos)
     && (resultado !== "recusado" || codigo(dados.motivo)));
   return {
-    resultado, ...projetar(dados, { evento_id: texto, pessoa_id: texto, motivo: codigo }),
+    resultado, ...projetar(dados, {
+      evento_id: texto, pessoa_id: texto, motivo: codigo, canal_origem: inteiroPositivo,
+    }),
     ...listaDePapeis(dados.papeis),
     acoes: acoes.map((acao) => {
       exigir(acao && inteiroPositivo(acao.posicao) && codigo(acao.operacao) && DESFECHOS_CADASTRO.includes(acao.resultado));
@@ -101,7 +103,7 @@ function trocaEvento(dados) {
 
 const TIPOS = Object.freeze({ cadastro_voz: cadastroVoz, troca_evento: trocaEvento });
 
-/** O evento padrão não tem histórico próprio (PU-33): a troca aparece nos eventos que ela cita. */
+/** A troca do ou para o evento padrão aparece na consulta do evento que ela cita, e não na do padrão. */
 export function registroDoEvento(registro, evento) {
   return registro.tipo === "troca_evento"
     ? registro.evento_anterior === evento || registro.evento_novo === evento
