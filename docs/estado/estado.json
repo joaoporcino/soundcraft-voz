@@ -10444,7 +10444,8 @@
         "docs/especificacoes/dominio/instalacao/vinculo-entrada.md",
         "docs/especificacoes/dominio/eventos/calendario.md",
         "docs/especificacoes/aplicacao/cadastro-instalacao.md",
-        "docs/especificacoes/dominio/analise/registro-operacional.md"
+        "docs/especificacoes/dominio/analise/registro-operacional.md",
+        "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md"
       ],
       "codigo": [
         "src/aplicacao/composicao-terminal.js",
@@ -10463,7 +10464,8 @@
         "src/interfaces/tui/eventos.js",
         "src/interfaces/tui/acessos.js",
         "src/interfaces/tui/tema.js",
-        "src/interfaces/tui/instalacao.js"
+        "src/interfaces/tui/instalacao.js",
+        "src/interfaces/tui/audio-voz.js"
       ],
       "testes": [
         "test/interfaces/tui.test.js",
@@ -10471,7 +10473,9 @@
         "test/interfaces/tui-visual.test.js",
         "test/aplicacao/composicao-terminal.test.js",
         "test/scripts/fronteiras-arquitetura.test.js",
-        "test/interfaces/tui-instalacao.test.js"
+        "test/interfaces/tui-instalacao.test.js",
+        "test/interfaces/tui-audio-voz.test.js",
+        "test/interfaces/cli-entrada-computador-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -11061,6 +11065,80 @@
               "cenario": "o terminal leva o registro ao despacho somente quando o ambiente o habilita"
             }
           ]
+        },
+        {
+          "id": "TUI-07",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#tui-07-áudio-e-voz",
+          "codigo": [
+            "src/interfaces/tui/audio-voz.js",
+            "src/interfaces/tui/componentes.js",
+            "src/interfaces/tui/inicio.js",
+            "src/interfaces/tui/aplicativo.js",
+            "src/interfaces/tui/navegacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-audio-voz.test.js",
+              "cenario": "lista mostra de qual entrada vem cada voz, as pessoas sem vínculo e a busca"
+            },
+            {
+              "arquivo": "test/interfaces/tui-audio-voz.test.js",
+              "cenario": "lista traduz cada situação e mantém a pessoa inativa vinculada, sem passar pela mesa"
+            },
+            {
+              "arquivo": "test/interfaces/tui-audio-voz.test.js",
+              "cenario": "definir escolhe o dispositivo da descoberta, a via dentro da quantidade e o canal opcional"
+            },
+            {
+              "arquivo": "test/interfaces/tui-audio-voz.test.js",
+              "cenario": "trocar parte da via e do canal declarados e apagar o canal o retira"
+            },
+            {
+              "arquivo": "test/interfaces/tui-audio-voz.test.js",
+              "cenario": "remover envia um único pedido sem confirmação e volta à lista"
+            },
+            {
+              "arquivo": "test/interfaces/tui-audio-voz.test.js",
+              "cenario": "via ocupada mostra o nome de quem ocupa e preserva o formulário sem reenviar"
+            },
+            {
+              "arquivo": "test/interfaces/tui-audio-voz.test.js",
+              "cenario": "dispositivo com nome repetido aparece e não pode ser escolhido; uma via só já vem preenchida"
+            },
+            {
+              "arquivo": "test/interfaces/tui-audio-voz.test.js",
+              "cenario": "descoberta com falha mostra motivo e comando, sem travar consulta nem remoção"
+            },
+            {
+              "arquivo": "test/interfaces/tui-audio-voz.test.js",
+              "cenario": "a espera da descoberta não bloqueia a navegação e a resposta tardia é descartada"
+            },
+            {
+              "arquivo": "test/interfaces/tui-audio-voz.test.js",
+              "cenario": "terminal pequeno e sem cor mantém nome e situação, sem cor, e avisa abaixo do mínimo"
+            },
+            {
+              "arquivo": "test/interfaces/tui-audio-voz.test.js",
+              "cenario": "com a fronteira real, a tela define e remove sobre o JSON sem enumerar dispositivo real"
+            }
+          ]
+        },
+        {
+          "id": "TUI-PYTHON-DA-DESCOBERTA",
+          "secao": "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md#operações",
+          "codigo": [
+            "src/aplicacao/composicao-terminal.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-entrada-computador-e2e.test.js",
+              "cenario": "sem variável, a composição usa o Python do .venv do projeto e a variável continua tendo preferência"
+            },
+            {
+              "arquivo": "test/interfaces/cli-entrada-computador-e2e.test.js",
+              "cenario": "sem a biblioteca, a orientação traz o comando de instalação do Python usado"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -11145,6 +11223,12 @@
           "data": "2026-12-23",
           "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
           "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/tui-audio-voz.test.js",
+          "descricao": "TUI-07 (áudio e voz) com porta simulada em ink-testing-library e fronteira real sobre JSON temporário com descoberta simulada; resolução do Python do .venv com pasta temporária; nenhum dispositivo real enumerado; Windows"
         }
       ],
       "limitacoes": [
@@ -11158,7 +11242,9 @@
         "TUI-04 sem troca de etapa nem etapa ativa (não há operação no catálogo comum; a simulação segue só na CLI), alteração de evento restrita ao nome, sem equipe do evento, estado, papéis de participante ou integrante e substituição; identificadores digitados, sem seletor; só as etapas comparam revisão",
         "Teste intermitente sob carga: \"terminal pequeno mostra aviso, ignora ações e preserva o formulário ao voltar ao tamanho\" estourou a espera (cerca de 10 s) em 23/12/2026, antes da união com a apresentação nova, ao rodar junto de outros arquivos; isolado passa",
         "A origem do evento atual não se atualiza sozinha: vale o momento da consulta. A lista de ocorrências é por evento e traz o período inteiro, sem escolha de datas",
-        "A tela Instalação é somente leitura: não edita a topologia nem mostra vias, caminho do sinal ou conexão de rede. A ocultação de endereço de rede cobre só IPv4 em texto livre"
+        "A tela Instalação é somente leitura: não edita a topologia nem mostra vias, caminho do sinal ou conexão de rede. A ocultação de endereço de rede cobre só IPv4 em texto livre",
+        "TUI-07 só com descoberta simulada: nenhum dispositivo real foi listado e a tela não foi vista em terminal real",
+        "Sair de uma tela da TUI-07 descarta a resposta, mas não interrompe o processo Python da descoberta, que termina sozinho ou no prazo de 15 s"
       ],
       "criterio_promocao": "CI verde em Windows e Linux com os testes do terminal e aceite do marco M5.",
       "proximo_passo": "Conferir a tela Instalação em terminal real com o arquivo do usuário, rodar o CI verde em Windows e Linux e obter o aceite do marco M5.",
@@ -12951,7 +13037,7 @@
         "docs/especificacoes/aplicacao/casos/voz/consultar-entradas-computador.md"
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: apontar a entrada de áudio do computador de cada pessoa para outro microfone, pela CLI e pela TUI.",
-      "proximo_passo": "Fase 2: tela \"Áudio e voz\" na TUI com as operações entrada_computador_* (acrescentar a exposição tui em catalogo-entradas-computador.js e os IDs na projeção fechada da TUI), e uso do vínculo por retorno testar-voz quando --dispositivo e --api forem omitidos (hoje a via vem de canal_usb no arquivo do piloto). O consumo precisa recusar pessoa inativa e situação diferente de disponivel.",
+      "proximo_passo": "Uso do vínculo por retorno testar-voz quando --dispositivo e --api forem omitidos (hoje a via vem de canal_usb no arquivo do piloto). O consumo precisa recusar pessoa inativa e situação diferente de disponivel. A tela \"Áudio e voz\" está na INTERFACE-TUI (TUI-07).",
       "codigo": [
         "src/dominio/voz/vinculo-entrada-computador.js",
         "src/integracoes/entradas-computador-json.js",
@@ -13015,6 +13101,10 @@
             {
               "arquivo": "test/interfaces/cli-entrada-computador-e2e.test.js",
               "cenario": "a composição prefere o Python da captura, habilita ASIO e não abre fluxo"
+            },
+            {
+              "arquivo": "test/interfaces/cli-entrada-computador-e2e.test.js",
+              "cenario": "sem a biblioteca, a orientação traz o comando de instalação do Python usado"
             }
           ]
         },
@@ -13060,13 +13150,13 @@
       ],
       "limitacoes": [
         "Nenhum dispositivo real foi listado: a descoberta com sounddevice e ASIO só foi exercitada com backend simulado",
-        "O vínculo não é consumido pela voz e as operações ainda não são expostas na TUI, que tem projeção fechada e não tem tela para elas; o piloto segue com --dispositivo, --api e canal_usb",
+        "O vínculo não é consumido pela voz; o piloto segue com --dispositivo, --api, canal_usb e o Python das variáveis (o .venv só vale para a descoberta)",
         "definir grava o que foi declarado, sem exigir o dispositivo ligado; um nome digitado errado aparece como ausente na consulta",
         "Pessoa inativada conserva o vínculo e o par ocupado até a remoção",
         "Persistência só no documento JSON; o SQLite não tem o campo",
         "A composição da descoberta ficou em src/aplicacao/composicao-terminal.js, que não pode importar src/composicao/; a entrega também altera banco-local-json.js, cadastros-locais.js, cli-leitura.js e voz/index.js, registrados em outras entregas"
       ],
-      "criterio_promocao": "CI verde em Windows e Linux; para uso, a fase 2 (TUI e testar-voz) e, com autorização, listar os dispositivos reais e conferir nome, API e vias da Ui24R"
+      "criterio_promocao": "CI verde em Windows e Linux; para uso, o consumo por testar-voz e, com autorização, listar os dispositivos reais e conferir nome, API e vias da Ui24R"
     }
   ],
   "pendencias": [

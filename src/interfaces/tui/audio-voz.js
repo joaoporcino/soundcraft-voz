@@ -1,0 +1,151 @@
+import { createElement as h, useState } from "react";
+import { Box, Text } from "ink";
+import { DetalheAcoes, FormularioOperacao, ListaCadastro, useLayout } from "./componentes.js";
+import { useConsulta } from "./contexto.js";
+import { classificar, limpar } from "./desfechos.js";
+
+const PROCURANDO = "procurando dispositivos…";
+const VIAS_MAXIMAS = 64;
+const SITUACOES = {
+  disponivel: "disponível",
+  ausente: "dispositivo ausente",
+  ambiguo: "nome repetido",
+  via_indisponivel: "via indisponível",
+  nao_verificado: "não verificado",
+};
+const RECUSAS = {
+  pessoa_nao_encontrada_ou_inativa: "a pessoa não existe ou está inativa.",
+  alteracao_invalida: "dispositivo, via ou canal da mesa inválido.",
+  repositorio_ocupado: "o cadastro está ocupado por outra gravação. Tente de novo.",
+  falha_gravacao: "não foi possível gravar o cadastro.",
+};
+
+const canalDaMesa = ({ canalMesa }) => (canalMesa === undefined ? "não passa pela mesa" : `canal ${canalMesa}`);
+const situacaoDe = ({ situacao }) => SITUACOES[situacao] ?? situacao;
+const vinculosLidos = (resposta) => (resposta && classificar(resposta).tipo !== "falha" ? resposta.vinculos : undefined);
+
+/** Motivo e orientação que a operação devolve, uma linha por comando. */
+function Orientacao({ falha }) {
+  if (!falha?.motivo) return null;
+  return h(Box, { flexDirection: "column" },
+    h(Text, null, `Motivo: ${limpar(falha.motivo)}`),
+    String(falha.orientacao ?? "").split("\n").map((linha, i) => h(Text, { key: i }, limpar(linha))));
+}
+
+/** De qual entrada vem a voz de cada pessoa. As pessoas aparecem antes de a descoberta responder. */
+function Lista(props) {
+  const { largura } = useLayout();
+  const { resposta, recarregar } = useConsulta("entrada_computador_consultar", {});
+  const vinculos = vinculosLidos(resposta);
+  const porPessoa = new Map((vinculos ?? []).map((vinculo) => [vinculo.pessoa, vinculo]));
+  const falhou = resposta && !vinculos;
+
+  function entrada(pessoa) {
+    if (!resposta) return [PROCURANDO];
+    if (falhou) return ["não consultado"];
+    const vinculo = porPessoa.get(pessoa.id);
+    if (!vinculo) return ["sem vínculo"];
+    const { dispositivo, api, via } = vinculo;
+    return largura < 70 ? [situacaoDe(vinculo)]
+      : [`${dispositivo} (${api}) via ${via}`, situacaoDe(vinculo), canalDaMesa(vinculo)];
+  }
+
+  return h(ListaCadastro, {
+    ...props, titulo: "ÁUDIO E VOZ", consulta: "pessoa_listar", parametros: { inativas: true }, colecao: "pessoas",
+    vazio: "Nenhuma pessoa cadastrada.", aoRecarregar: recarregar,
+    item: (pessoa) => (pessoa.ativa === false && !porPessoa.has(pessoa.id) ? null : {
+      chave: `p:${pessoa.id}`, tela: "voz-pessoa", params: { pessoa },
+      colunas: [pessoa.nome, ...entrada(pessoa)], marca: pessoa.ativa === false ? "[inativa]" : undefined,
+    }),
+    complemento: falhou
+      ? h(Text, null, `AVISO: não foi possível consultar os vínculos. ${classificar(resposta).mensagem}`)
+      : resposta?.descoberta ? h(Box, { flexDirection: "column" },
+        h(Text, null, "AVISO: entradas não verificadas."), h(Orientacao, { falha: resposta.descoberta })) : null,
+  });
+}
+
+/** Entrada de uma pessoa: consulta de novo a cada visita, para agir sobre a revisão atual. */
+function Pessoa(props) {
+  const { pessoa } = props.params;
+  const inativa = pessoa.ativa === false;
+  return h(DetalheAcoes, {
+    ...props, titulo: "ENTRADA DE ÁUDIO", consulta: "entrada_computador_consultar", carregando: PROCURANDO,
+    montar: ({ revisao, vinculos, descoberta }) => {
+      const vinculo = vinculos.find((item) => item.pessoa === pessoa.id);
+      return {
+        dados: [["Pessoa", `${pessoa.nome} (${pessoa.id})${inativa ? " [inativa]" : ""}`],
+          ...(vinculo ? [["Dispositivo", vinculo.dispositivo], ["API de áudio", vinculo.api], ["Via", String(vinculo.via)],
+            ["Canal da mesa", canalDaMesa(vinculo)], ["Situação", situacaoDe(vinculo)]] : [["Entrada", "sem vínculo"]]),
+          ...(descoberta ? [`Motivo: ${descoberta.motivo}`, ...String(descoberta.orientacao ?? "").split("\n")] : [])],
+        itens: [
+          ...(inativa ? [] : [{
+            chave: "definir", operacao: "entrada_computador_definir", tela: "voz-definir",
+            rotulo: vinculo ? "Trocar entrada" : "Definir entrada", params: { pessoa, vinculo, revisao },
+          }]),
+          ...(vinculo ? [{
+            chave: "remover", operacao: "entrada_computador_remover", rotulo: "Remover vínculo",
+            parametros: { pessoa: pessoa.id, revisao }, aviso: "Vínculo removido.",
+          }] : []),
+        ],
+      };
+    },
+  });
+}
+
+/** Dispositivo observado como item escolhível; nome repetido e entrada sem vias só aparecem. */
+function dispositivo(entrada, indice) {
+  const { nome, api, canais, ambigua } = entrada;
+  const motivo = ambigua ? "Nome repetido: há mais de um dispositivo com este nome e API, e nenhum pode ser escolhido."
+    : canais === 0 ? "Este dispositivo não tem vias de entrada." : undefined;
+  return {
+    chave: `d:${indice}`, params: { entrada }, motivo,
+    colunas: [nome, api, canais === null ? "vias ?" : `${canais} ${canais === 1 ? "via" : "vias"}`],
+    marca: ambigua ? "[nome repetido]" : undefined,
+  };
+}
+
+/** Passo 1: dispositivo da descoberta. Passo 2: via e canal da mesa. */
+function Definir(props) {
+  const { ativo, params: { pessoa, vinculo, revisao }, voltar } = props;
+  const [entrada, setEntrada] = useState();
+  const pessoas = useConsulta("pessoa_listar", { inativas: true }).resposta?.pessoas;
+
+  if (!entrada) {
+    return h(ListaCadastro, {
+      ...props, titulo: "ESCOLHER DISPOSITIVO", consulta: "entrada_computador_listar", colecao: "entradas",
+      item: dispositivo, carregando: PROCURANDO, vazio: "Nenhum dispositivo de entrada encontrado.",
+      abrir: (_tela, escolha) => setEntrada(escolha.entrada),
+      explicarFalha: (falha) => h(Orientacao, { falha }),
+    });
+  }
+
+  const vias = entrada.canais === null ? undefined
+    : Array.from({ length: Math.min(entrada.canais, VIAS_MAXIMAS) }, (_, i) => String(i + 1));
+  // Parte do que já está declarado: a via, só no mesmo dispositivo; o canal, sempre.
+  const mesmo = vinculo?.dispositivo === entrada.nome && vinculo.api === entrada.api;
+  const via = mesmo ? String(vinculo.via) : "";
+
+  function explicar({ motivo, pessoa: ocupante }) {
+    if (motivo === "via_ocupada") {
+      const nome = pessoas?.find(({ id }) => id === ocupante)?.nome ?? ocupante;
+      return `Recusado: via ocupada por ${limpar(nome)}. Nada foi deslocado; escolha outra via.`;
+    }
+    return Object.hasOwn(RECUSAS, motivo ?? "") ? `Recusado: ${RECUSAS[motivo]}` : undefined;
+  }
+
+  return h(FormularioOperacao, {
+    titulo: "VIA E CANAL", id: "entrada_computador_definir", ativo, explicar,
+    // A revisão é a da consulta: se os vínculos mudarem nesse intervalo, a aplicação responde conflito.
+    fixos: { pessoa: pessoa.id, dispositivo: entrada.nome, api: entrada.api, revisao },
+    rotulos: { pessoa: "Pessoa" },
+    iniciais: { via: vias ? (vias.includes(via) ? via : vias.length === 1 ? "1" : "") : via,
+      "canal-mesa": String(vinculo?.canalMesa ?? "") },
+    opcoes: vias ? { via: vias } : {},
+    orientacao: vias ? `Vias deste dispositivo: 1 a ${vias.length}.` : `Informe a via, de 1 a ${VIAS_MAXIMAS}.`,
+    concluir: ({ estado }) => voltar({ aviso: estado === "inalterado" ? "Nada mudou no vínculo." : "Vínculo salvo." }),
+    cancelar: () => setEntrada(undefined),
+  });
+}
+
+/** TUI-07: vínculo de cada pessoa com a entrada de áudio do computador. */
+export const TELAS_AUDIO_VOZ = Object.freeze({ voz: Lista, "voz-pessoa": Pessoa, "voz-definir": Definir });
