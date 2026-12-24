@@ -5,38 +5,26 @@
  * Contrato: docs/especificacoes/harness-interpretacao.md#controles-por-voz
  */
 import { ALGORITMOS_FX, CONTROLES_MESA } from "../dominio/mesa/controle-mesa.js";
+import {
+  absoluto, ARTIGO, AUX, CANAL, chave, COLOCAR, CENTRALIZAR, de, DECIBEIS, DEIXAR, DESLIGAR, dentro, EM, fixo, forma,
+  formas, formasDePan, LIBERAR, LIGAR, lido, MOVER, NUMERO, par, PASSAR, POR, RELATIVO, SILENCIAR,
+} from "./formas-controle.js";
+import "./formas-controle-saidas.js";
+import "./formas-controle-transporte.js";
+import { comandoComNome, nomeLiteral } from "./nomes-ditos.js";
 import { converterNumeros, NEGACAO, normalizarFala, separar } from "./valores-processamento.js";
 
-const LIGAR = "(?:liga|ligue|ligar|ativa|ative|ativar)";
-const DESLIGAR = "(?:tira|tire|tirar|retira|retire|retirar|remove|remova|remover|desliga|desligue|desligar|desativa|desative|desativar)";
-const COLOCAR = "(?:coloca|coloque|colocar|bota|bote|botar|poe|ponha|por)";
-const DEIXAR = "(?:deixa|deixe|deixar)";
-const POR = `(?:${COLOCAR}|${DEIXAR}|define|defina|definir|ajusta|ajuste|ajustar|muda|mude|mudar)`;
-const RELATIVO = "(?:sobe|suba|subir|baixa|baixe|baixar|abaixa|abaixe|abaixar|aumenta|aumente|aumentar|diminui|diminua|diminuir|reduz|reduza|reduzir)";
-const SILENCIAR = "(?:silencia|silencie|silenciar|muta|mute|mutar)";
-const LIBERAR = "(?:libera|libere|liberar|desmuta|desmute|desmutar|reativa|reative|reativar)";
-const MOVER = `(?:${POR}|joga|jogue|jogar|move|mova|mover|manda|mande|mandar|passa|passe|passar)`;
 const INVERTER = "(?:inverte|inverta|inverter)";
 const RESTAURAR = "(?:desinverte|desinverta|desinverter|restaura|restaure|restaurar)";
-const CENTRALIZAR = "(?:centraliza|centralize|centralizar)";
 const VERBOS = [LIGAR, DESLIGAR, POR, RELATIVO, SILENCIAR, LIBERAR, MOVER, INVERTER, RESTAURAR, CENTRALIZAR,
-  "(?:abre|abra|fecha|feche|corta|corte|refor\\w+|realc\\w+|desfaz|desfaca|volta|volte)"].join("|");
+  "(?:abre|abra|fecha|feche|corta|corte|refor\\w+|realc\\w+|desfaz|desfaca|volta|volte)",
+  "(?:inclui|inclua|seleciona|selecione|marca|marque|desmarca|desmarque|renomeia|renomeie)"].join("|");
 const VERBO = new RegExp(`^(?:${VERBOS})$`);
 
-const PALAVRA_DE_CONTROLE = /\b(phantom|fantasma|solo|pan|panorama|polaridade|fase|inversao|inverte|inverta|inverter|desinvert\w*|ganho|atraso|delay|efeitos?|fx|grupo|bpm|parametros?|pre-fader|pos-fader|reverb|chorus|room|centraliz\w*)\b|@grupo|@fx/;
+const PALAVRA_DE_CONTROLE = /\b(phantom|fantasma|solo|pan|panorama|polaridade|fase|inversao|inverte|inverta|inverter|desinvert\w*|ganho|atraso|delay|efeitos?|fx|grupo|bpm|parametros?|pre-fader|pos-fader|reverb|chorus|room|centraliz\w*)\b|\b(automix|dim|grafico|nome|renomei\w*|matriz|aleatori\w*|shuffle|player|multipista|digitech|pre-processamento|pos-processamento)\b|@grupo|@fx/;
 const PROCESSAMENTO = /\b(gate|porta de ruido|compressor|compressao|de-?ess?er|de esser|equalizador|equalizacao|eq|banda|passa[- ]?altas?|hpf|low[- ]?cut|razao|limiar|threshold)\b/;
 
-const PREPOSICAO = "(?:do|no|da|na|de|para o|para a|pro|pra|para|ao|em)";
-const de = (alvo) => `(?:${PREPOSICAO} )?${alvo}`;
-const ARTIGO = "(?:(?:o|a) )?";
-const CANAL = de("@canal");
-const AUX = de("@aux");
 const FX = de("@fx");
-/** Os dois alvos, ditos em qualquer ordem. */
-const par = (a, b) => `(?:${a} ${b}|${b} ${a})`;
-const NUMERO = "(-?\\d+(?:\\.\\d+)?|menos \\d+(?:\\.\\d+)?)";
-const EM = "(?:em|para|pra)";
-const PARA = "(?:para|pra)";
 const PHANTOM = `${ARTIGO}phantom(?: power)?(?: (?:de )?48(?: (?:v|volts))?)? ${CANAL}`;
 const SOLO = `${ARTIGO}solo ${CANAL}`;
 const PAN = `${ARTIGO}pan ${CANAL}`;
@@ -46,30 +34,9 @@ const ENVIO_FX = `${ARTIGO}(?:envio )?${par(CANAL, FX)}`;
 const RETORNO_FX = `${ARTIGO}retorno ${FX}`;
 const PRE_POS = "(?:(?:em|como|para|pra) )?(pre|pos)-fader";
 
-const numero = (dito) => Number(dito.replace("menos ", "-"));
-const dentro = (valor, minimo, maximo) => (valor >= minimo && valor <= maximo ? valor : undefined);
-const formas = [];
-/** `ler` recebe os grupos da forma e devolve os campos, ou `null` quando o valor não serve. */
-const forma = (controle, padrao, ler) => formas.push({ controle, padrao: new RegExp(`^${padrao}$`), ler });
-const fixo = (campo, valor) => () => ({ [campo]: valor });
-const lido = (campo, converter = numero) => ([dito]) => {
-  const valor = converter(dito);
-  return valor === undefined ? null : { [campo]: valor };
-};
-/** Verbo de definir aceita "em" ou "para"; de variar, só "para", que é valor absoluto. */
-function absoluto(controle, alvo, unidade, ler) {
-  forma(controle, `${POR} ${alvo} ${EM} ${NUMERO}${unidade}`, ler);
-  forma(controle, `${RELATIVO} ${alvo} ${PARA} ${NUMERO}${unidade}`, ler);
-}
-/** Chave de duas posições com um verbo para cada sentido. */
-function chave(controle, campo, ligado, desligado) {
-  forma(controle, ligado, fixo(campo, true));
-  forma(controle, desligado, fixo(campo, false));
-}
-
 // Phantom só liga com o verbo de ligar.
-chave("phantom_canal", "ligado", `${LIGAR} ${PHANTOM}`, `${DESLIGAR} ${PHANTOM}`);
-forma("phantom_canal", `${DEIXAR} ${PHANTOM} (?:desligado|desativado)`, fixo("ligado", false));
+chave("phantom_canal", "ligado", `${LIGAR} ${PHANTOM}`, `${DESLIGAR} ${PHANTOM}`, { unica: true });
+forma("phantom_canal", `${DEIXAR} ${PHANTOM} (?:desligado|desativado)`, fixo("ligado", false), { unica: true });
 
 chave("solo_canal", "solo", `(?:${LIGAR}|${COLOCAR}) ${SOLO}`, `${DESLIGAR} ${SOLO}`);
 chave("solo_canal", "solo", `(?:${DEIXAR}|${COLOCAR}) ${SOLO} (?:ligado|ativado)`,
@@ -81,27 +48,17 @@ chave("inversao_canal", "invertido", `${INVERTER} ${ARTIGO}(?:polaridade|fase) $
 chave("inversao_canal", "invertido", `${LIGAR} ${ARTIGO}inversao(?: de (?:polaridade|fase))? ${CANAL}`,
   `${DESLIGAR} ${ARTIGO}inversao(?: de (?:polaridade|fase))? ${CANAL}`);
 
-const lado = (dito, sentido) => {
-  const valor = dentro(Number(dito), 0, 100);
-  return valor === undefined ? undefined : (sentido === "esquerda" && valor ? -valor : valor);
-};
-for (const [controle, alvo] of [["pan_canal", PAN], ["pan_envio", PAN_ENVIO]]) {
-  forma(controle, `${MOVER} ${alvo} (?:no|para o|pro|ao|em) (?:centro|meio)`, fixo("posicao", 0));
-  forma(controle, `${CENTRALIZAR} ${alvo}`, fixo("posicao", 0));
-  forma(controle, `${MOVER} ${alvo} (?:tudo|todo|totalmente) (?:(?:para|pra) )?(?:a )?(esquerda|direita)`,
-    ([sentido]) => ({ posicao: lado(100, sentido) }));
-  forma(controle, `${MOVER} ${alvo} (?:${EM} )?(\\d+(?:\\.\\d+)?)(?: por cento)? (?:para a|para|pra|a|na) (esquerda|direita)`,
-    ([dito, sentido]) => (lado(dito, sentido) === undefined ? null : { posicao: lado(dito, sentido) }));
-}
+formasDePan("pan_canal", PAN);
+formasDePan("pan_envio", PAN_ENVIO);
 
-forma("prepos_envio", `(?:${POR}|passa|passe|passar) ${ENVIO} ${PRE_POS}`, ([ponto]) => ({ pos: ponto === "pos" }));
-forma("prepos_envio_fx", `(?:${POR}|passa|passe|passar) ${ENVIO_FX} ${PRE_POS}`, ([ponto]) => ({ pos: ponto === "pos" }));
+forma("prepos_envio", `${PASSAR} ${ENVIO} ${PRE_POS}`, ([ponto]) => ({ pos: ponto === "pos" }));
+forma("prepos_envio_fx", `${PASSAR} ${ENVIO_FX} ${PRE_POS}`, ([ponto]) => ({ pos: ponto === "pos" }));
 
-absoluto("nivel_envio_fx", ENVIO_FX, " (?:db|decibeis|decibel)", lido("nivel-db"));
+absoluto("nivel_envio_fx", ENVIO_FX, DECIBEIS, lido("nivel-db"));
 forma("nivel_envio_fx", `(?:manda|mande|mandar) ${ENVIO_FX} (?:em|com) ${NUMERO} (?:db|decibeis|decibel)`, lido("nivel-db"));
 chave("mute_envio_fx", "mute", `${SILENCIAR} ${ENVIO_FX}`, `${LIBERAR} ${ENVIO_FX}`);
 chave("mute_envio_fx", "mute", `${LIGAR} ${ARTIGO}mute (?:do )?${ENVIO_FX}`, `${DESLIGAR} ${ARTIGO}mute (?:do )?${ENVIO_FX}`);
-absoluto("nivel_retorno_fx", RETORNO_FX, " (?:db|decibeis|decibel)", lido("nivel-db"));
+absoluto("nivel_retorno_fx", RETORNO_FX, DECIBEIS, lido("nivel-db"));
 chave("mute_retorno_fx", "mute", `${SILENCIAR} ${RETORNO_FX}`, `${LIBERAR} ${RETORNO_FX}`);
 chave("mute_retorno_fx", "mute", `${LIGAR} ${ARTIGO}mute (?:do )?${RETORNO_FX}`,
   `${DESLIGAR} ${ARTIGO}mute (?:do )?${RETORNO_FX}`);
@@ -111,7 +68,7 @@ forma("parametros_fx", `${POR} ${ARTIGO}parametro ([1-6]) (?:do|no|de) (${ALGORI
   ([posicao, algoritmo, dito]) => (dentro(Number(dito), 0, 1) === undefined
     ? null : { algoritmo, [`parametro${posicao}`]: Number(dito) }));
 
-absoluto("ganho_canal", `${ARTIGO}ganho ${CANAL}`, " (?:db|decibeis|decibel)", lido("ganho-db"));
+absoluto("ganho_canal", `${ARTIGO}ganho ${CANAL}`, DECIBEIS, lido("ganho-db"));
 absoluto("delay_canal", `${ARTIGO}(?:atraso|delay) ${CANAL}`, " (?:ms|milissegundos|milissegundo)", lido("atraso-ms"));
 
 chave("grupo_mute", "mute", `(?:${LIGAR}|${SILENCIAR}) ${ARTIGO}@grupo`, `(?:${DESLIGAR}|${LIBERAR}) ${ARTIGO}@grupo`);
@@ -121,13 +78,13 @@ chave("grupo_mute", "mute", `${LIGAR} ${ARTIGO}mute ${de("@grupo")}`, `${DESLIGA
 function oracoes(pedido) {
   const texto = normalizarFala(pedido)
     .replace(/%/g, " por cento ")
-    .replace(/\b(pre|pos)[ -]?fader\b/g, "$1-fader")
+    .replace(/\b(pre|pos)[ -]?(fader|processamento)\b/g, "$1-$2")
     .replace(/[;!?]|\.(?!\d)/g, " | ");
   const palavras = separar(texto);
   // "um" depois de um identificador é o número 1, não artigo.
   for (let indice = 1; indice < palavras.length; indice += 1) {
     if (["um", "uma"].includes(palavras[indice])
-      && ["efeito", "fx", "grupo", "mute", "aux", "retorno", "parametro", "canal"].includes(palavras[indice - 1])) {
+      && ["efeito", "fx", "grupo", "mute", "aux", "retorno", "parametro", "canal", "sub", "subgrupo", "matriz"].includes(palavras[indice - 1])) {
       palavras[indice] = "1";
     }
   }
@@ -147,7 +104,7 @@ function oracoes(pedido) {
 
 /** Troca cada alvo dito por um marcador e devolve os alvos; alvo repetido do mesmo tipo é incerto. */
 function alvosDaOracao(oracao, { nomes, porNumero, proprio }) {
-  const achados = { canal: [], aux: [], fx: [], grupo: [] };
+  const achados = { canal: [], aux: [], fx: [], grupo: [], matriz: [], principal: [], sub: [] };
   const marcar = (tipo, valor) => {
     achados[tipo].push(valor);
     return `@${tipo}`;
@@ -162,6 +119,11 @@ function alvosDaOracao(oracao, { nomes, porNumero, proprio }) {
     .replace(/(?<!@)\bgrupo (\d+)\b/g, (_, grupo) => marcar("grupo", grupo))
     .replace(/\bmute (all|fx)\b/g, (_, nome) => marcar("grupo", nome === "all" ? "todos" : "efeitos"))
     .replace(/(?<!@)\b(?:efeito|fx) (\d+)\b/g, (_, efeito) => marcar("fx", Number(efeito)))
+    // A saída em "matriz do aux 3" é a da matriz; as demais menções de AUX são a fonte.
+    .replace(/\bmatriz (?:(?:do|da|no|na|de) )?(?:meu retorno|(?:aux|retorno) (\d+))\b/g,
+      (_, aux) => `matriz ${marcar("matriz", aux === undefined ? proprio : Number(aux))}`)
+    .replace(/(?<!@)\b(?:principal|master)\b/g, () => marcar("principal", "principal"))
+    .replace(/(?<!@)\b(?:subgrupo|sub) (\d+)\b/g, (_, sub) => marcar("sub", Number(sub)))
     .replace(/\bmeu retorno\b/g, () => marcar("aux", proprio))
     .replace(/(?<!@)\b(?:aux|retorno) (\d+)\b/g, (_, aux) => marcar("aux", Number(aux)));
   return { texto, achados };
@@ -178,27 +140,68 @@ function nomesDosCanais(canais) {
     .map(({ id, fala }) => ({ id, padrao: new RegExp(`(?<![\\w@])${escapar(fala)}(?![\\w-])`, "g") }));
 }
 
+/** Parâmetros que identificam o alvo, tirados dos marcadores da oração. */
+function alvoDaIntencao(tipo, { canal: [canal], aux: [aux], fx: [efeito], grupo: [grupo], matriz: [matriz],
+  principal: [principal], sub: [sub] }) {
+  const doCanal = canal === undefined ? {} : { canal };
+  const saidaDaMatriz = matriz ?? aux;
+  const fonte = principal ?? (sub === undefined ? `aux-${aux}` : `sub-${sub}`);
+  return {
+    canal: doCanal,
+    envio: { ...doCanal, saida: `aux-${aux}` },
+    envio_fx: { ...doCanal, efeito: `fx-${efeito}` },
+    efeito: { efeito: `fx-${efeito}` },
+    grupo: { grupo },
+    mixagem: { destino: principal ?? `aux-${aux}` },
+    saida_matriz: { saida: `aux-${saidaDaMatriz}` },
+    envio_matriz: { saida: `aux-${matriz}`, fonte },
+    mesa: {},
+  }[tipo];
+}
+
 /** A intenção de uma oração, ou `null` quando ela não casa com uma única forma. */
 function intencaoDe({ texto, achados }, trecho) {
   if (Object.values(achados).some((lista) => lista.length > 1)) return null;
-  const casadas = formas.flatMap(({ controle, padrao, ler }) => {
+  const casadas = formas.flatMap(({ controle, padrao, ler, unica }) => {
     const casou = padrao.exec(texto);
-    return casou ? [{ controle, campos: ler(casou.slice(1).filter((grupo) => grupo !== undefined)) }] : [];
+    return casou ? [{ controle, unica, campos: ler(casou.slice(1).filter((grupo) => grupo !== undefined)) }] : [];
   });
   if (casadas.length !== 1 || !casadas[0].campos) return null;
-  const [{ controle, campos }] = casadas;
-  const [canal] = achados.canal;
-  const [aux] = achados.aux;
-  const [efeito] = achados.fx;
-  const [grupo] = achados.grupo;
-  const { alvo } = CONTROLES_MESA[controle];
+  const [{ controle, campos, unica }] = casadas;
   return {
-    controle, campos, trecho,
-    ...(canal === undefined ? {} : { canal }),
-    ...(alvo === "envio" ? { saida: `aux-${aux}` } : {}),
-    ...(efeito === undefined ? {} : { efeito: `fx-${efeito}` }),
-    ...(grupo === undefined ? {} : { grupo }),
+    controle, campos, trecho, ...(unica ? { unica } : {}),
+    ...alvoDaIntencao(CONTROLES_MESA[controle].alvo, achados),
   };
+}
+
+/** Campo cujo valor é um nome: o provedor só vê um rótulo opaco. */
+export const campoDeNome = (controle, campo) => ["nome", "texto"].includes(CONTROLES_MESA[controle].campos[campo].tipo);
+
+/** Os valores ditos, um por controle, campo e valor, com o ID que o provedor escolhe. */
+function ditosDe(intencoes) {
+  const ditos = intencoes.flatMap(({ controle, campos, trecho }) => Object.entries(campos)
+    .map(([campo, valor]) => ({ controle, campo, valor, ...(campoDeNome(controle, campo) ? { opaco: true } : { trecho }) })));
+  const unicos = new Map(ditos.map((dito) => [JSON.stringify([dito.controle, dito.campo, dito.valor]), dito]));
+  return [...unicos.values()].map((dito, indice) => ({ id: `k${indice + 1}`, ...dito }));
+}
+
+const desfecho = (dados) => ({
+  temControle: true, incerto: false, intencoes: [], restante: "", canaisRestantes: [], ...dados,
+  ditos: ditosDe(dados.intencoes ?? []),
+});
+
+/** Pedido com nome dito: a frase inteira é um comando só. */
+function analisarComNome(pedido, comando, referencias) {
+  const incerto = desfecho({ incerto: true });
+  if (pedido.includes("?") || NEGACAO.test(normalizarFala(pedido))) return incerto;
+  const [oracao] = oracoes(comando.alvo);
+  const { texto, achados } = alvosDaOracao(oracao ?? "", referencias);
+  const nome = nomeLiteral(comando.resto);
+  if (!nome || texto !== "@canal" || achados.canal.length !== 1) return incerto;
+  return desfecho({ intencoes: [{
+    controle: comando.controle, campos: { [comando.campo]: nome }, unica: true, trecho: comando.comando.trim(),
+    canal: achados.canal[0],
+  }] });
 }
 
 /**
@@ -209,6 +212,8 @@ export function analisarPedidoControle(pedido, { canais, proprio }) {
   const referencias = {
     nomes: nomesDosCanais(canais), porNumero: new Map(canais.map(({ id, numero }) => [numero, id])), proprio,
   };
+  const comando = comandoComNome(pedido);
+  if (comando) return analisarComNome(pedido, comando, referencias);
   const todas = oracoes(pedido);
   const citaProcessamento = PROCESSAMENTO.test(todas.join(" . "));
   const intencoes = [];
@@ -238,12 +243,9 @@ export function analisarPedidoControle(pedido, { canais, proprio }) {
   // Negação ou pergunta em qualquer parte do pedido com controle deixam o sentido em dúvida.
   if (temControle && (pedido.includes("?") || NEGACAO.test(todas.join(" . ")))) incerto = true;
 
-  const ditos = intencoes.flatMap(({ controle, campos, trecho }) => Object.entries(campos)
-    .map(([campo, valor]) => ({ controle, campo, valor, trecho })));
-  const unicos = new Map(ditos.map((dito) => [JSON.stringify([dito.controle, dito.campo, dito.valor]), dito]));
   return {
     temControle, incerto, intencoes, restante: restantes.join(" . "), canaisRestantes: [...canaisRestantes],
-    ditos: [...unicos.values()].map((dito, indice) => ({ id: `k${indice + 1}`, ...dito })),
+    ditos: ditosDe(intencoes),
   };
 }
 
@@ -260,9 +262,8 @@ export function conferirPlanoControle({ analise, acoes, mapa }) {
   const doControle = acoes.filter(ehAcaoDeControle);
   if (!analise.temControle) return doControle.length === 0;
   if (analise.incerto || doControle.length !== analise.intencoes.length) return false;
-  // O phantom é o único efeito e a única oração do pedido em que aparece.
-  if (analise.intencoes.some(({ controle }) => controle === "phantom_canal")
-    && (acoes.length !== 1 || analise.restante !== "")) return false;
+  // Phantom, nome dito e comando sem volta são o único efeito e a única oração do pedido.
+  if (analise.intencoes.some(({ unica }) => unica) && (acoes.length !== 1 || analise.restante !== "")) return false;
   // Oração que não é controle e não gerou ação pode ser uma condição ou uma ressalva.
   if (analise.restante !== "" && doControle.length === acoes.length) return false;
 
@@ -271,13 +272,33 @@ export function conferirPlanoControle({ analise, acoes, mapa }) {
     if (PORCONTROLE.get(acao.operacao_id) !== intencao.controle) return false;
     const parametros = { ...acao.parametros };
     delete parametros.mesa;
+    const { alvo } = CONTROLES_MESA[intencao.controle];
     if (parametros.canal !== undefined) parametros.canal = mapa.canais[parametros.canal];
-    if (parametros.saida !== undefined) parametros.saida = mapa.destinos[parametros.saida];
-    const esperado = Object.fromEntries(["canal", "saida", "efeito", "grupo"]
+    if (alvo === "envio") parametros.saida = mapa.destinos[parametros.saida];
+    if (alvo === "mixagem") parametros.destino = mapa.destinos[parametros.destino];
+    const esperado = Object.fromEntries(["canal", "saida", "efeito", "grupo", "destino", "fonte"]
       .filter((chave) => intencao[chave] !== undefined).map((chave) => [chave, intencao[chave]]));
-    return ordenado(parametros) === ordenado({ ...esperado, ...intencao.campos });
+    // O nome chega do provedor como o ID do dito.
+    const campos = Object.fromEntries(Object.entries(intencao.campos).map(([campo, valor]) => [campo,
+      analise.ditos.find((dito) => dito.opaco && dito.controle === intencao.controle && dito.campo === campo
+        && dito.valor === valor)?.id ?? valor]));
+    return ordenado(parametros) === ordenado({ ...esperado, ...campos });
   });
   // Outra ação do mesmo pedido só alcança canal citado fora das orações de controle.
   return iguais && acoes.filter((acao) => !ehAcaoDeControle(acao)).every(({ parametros }) => analise.restante !== ""
     && (parametros.canal === undefined || analise.canaisRestantes.includes(mapa.canais[parametros.canal])));
+}
+
+/**
+ * Depois de conferido o plano, devolve às ações os nomes que o provedor só viu como rótulo. As ações de
+ * controle estão na ordem das intenções.
+ */
+export function revelarNomes(analise, acoes) {
+  let indice = 0;
+  return acoes.map((acao) => {
+    if (!ehAcaoDeControle(acao)) return acao;
+    const { controle, campos } = analise.intencoes[indice++];
+    const nomes = Object.fromEntries(Object.entries(campos).filter(([campo]) => campoDeNome(controle, campo)));
+    return { ...acao, parametros: { ...acao.parametros, ...nomes } };
+  });
 }

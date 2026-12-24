@@ -1,4 +1,5 @@
 import { CONTROLES_MESA, GRUPOS_MUTE } from '../dominio/mesa/controle-mesa.js';
+import { FONTES_MATRIZ } from '../dominio/mesa/controle-mesa-saidas.js';
 import { AJUSTES_PROCESSAMENTO } from '../dominio/mesa/processamento-canal.js';
 import { tokenRevisaoEvento } from '../dominio/eventos/revisao-evento.js';
 import { projetarContextoPelaAcl } from '../harness/projetar-contexto-acl.js';
@@ -11,6 +12,8 @@ import {
 } from './executor-operacoes-mesa.js';
 
 const EFEITOS = Object.freeze(['fx-1', 'fx-2', 'fx-3', 'fx-4']);
+const AUXES = Object.freeze(Array.from({ length: 10 }, (_, indice) => `aux-${indice + 1}`));
+const DA_MATRIZ = Object.freeze(['saida_matriz', 'envio_matriz']);
 const controlesDe = (...tipos) => Object.values(CONTROLES_MESA)
   .filter(({ alvo }) => tipos.includes(alvo)).map(({ operacao }) => operacao);
 const tipoDoControle = (id) => Object.values(CONTROLES_MESA).find(({ operacao }) => operacao === id)?.alvo;
@@ -24,9 +27,11 @@ export function criarComposicaoContextoAcl({ banco, operacoesMesa, eventoPadrao 
   if (typeof operacoesMesa?.fabricaAcesso !== 'function') throw new TypeError('composição de mesa deve ser fornecida');
   // Os processamentos só entram quando a composição também leva a porta deles à fila.
   const ajustes = processamentos ? AJUSTES_PROCESSAMENTO : [];
-  const deControle = controles ? controlesDe('canal', 'envio', 'envio_fx', 'efeito', 'grupo') : [];
+  const deControle = controles
+    ? controlesDe('canal', 'envio', 'envio_fx', 'efeito', 'grupo', 'mixagem', 'mesa', ...DA_MATRIZ) : [];
   const deCanal = controles ? [...ajustes, ...controlesDe('canal', 'envio_fx')] : ajustes;
-  const deMesa = controles ? controlesDe('efeito', 'grupo') : [];
+  const deMesa = controles ? controlesDe('efeito', 'grupo', 'mesa', ...DA_MATRIZ) : [];
+  const deDestino = controles ? controlesDe('mixagem') : [];
   const registros = criarCatalogoOperacoesMesa().filter(({ id, exposicao }) => exposicao.harness
     && (OPERACOES_GENERICAS.includes(id) || ajustes.includes(id) || deControle.includes(id)));
   const catalogo = projetarOperacoesHarness(registros);
@@ -54,6 +59,12 @@ export function criarComposicaoContextoAcl({ banco, operacoesMesa, eventoPadrao 
     if (tipo === 'envio_fx') return EFEITOS.flatMap((efeito) => com({ mesa, canal, efeito }));
     if (tipo === 'efeito') return EFEITOS.flatMap((efeito) => com({ mesa, efeito }));
     if (tipo === 'grupo') return GRUPOS_MUTE.flatMap((grupo) => com({ mesa, grupo }));
+    if (tipo === 'mesa') return com({ mesa });
+    if (tipo === 'mixagem') return destino === undefined ? [] : com({ mesa, destino });
+    if (tipo === 'saida_matriz') return AUXES.flatMap((saida) => com({ mesa, saida }));
+    if (tipo === 'envio_matriz') {
+      return AUXES.flatMap((saida) => FONTES_MATRIZ.flatMap((fonte) => com({ mesa, saida, fonte })));
+    }
     if (destino !== undefined) return concessoesDaOperacaoGenerica(operacao, { mesa, canal, saida: destino });
     // Sem destino é operação de canal: a permissão é a própria, e o desfazer acompanha qualquer uma.
     return (operacao === DESFAZER_AJUSTE ? deCanal.filter((id) => tipoDoControle(id) !== 'envio_fx') : [operacao])
@@ -67,11 +78,16 @@ export function criarComposicaoContextoAcl({ banco, operacoesMesa, eventoPadrao 
   async function projetar({ pedido, mesa, destinos, canais, proprio } = {}) {
     if (typeof mesa !== 'string' || mesa.trim() === '') return { valido: false, erro: 'entrada_invalida' };
     const acesso = operacoesMesa.fabricaAcesso();
+    // A matriz tem muitos alvos para conferir na ACL: só entra quando o pedido fala nela.
+    const daMesa = /matriz/i.test(String(pedido)) ? deMesa
+      : deMesa.filter((id) => !DA_MATRIZ.includes(tipoDoControle(id)));
     const resultado = await projetarContextoPelaAcl({
       pedido, destinos, canais, proprio, lerRevisoes,
-      operacoes: catalogo.map(({ id }) => id).filter((id) => !deCanal.includes(id) && !deMesa.includes(id)),
+      operacoes: catalogo.map(({ id }) => id)
+        .filter((id) => !deCanal.includes(id) && !deMesa.includes(id) && !deDestino.includes(id)),
       operacoesDeCanal: deCanal.length ? [...deCanal, DESFAZER_AJUSTE] : [],
-      operacoesDeMesa: deMesa,
+      operacoesDeDestino: deDestino,
+      operacoesDeMesa: daMesa,
       async permite({ operacao, destino, canal }) {
         const concessoes = concessoesExigidas({ operacao, destino, canal }, mesa);
         for (const concessao of concessoes) {

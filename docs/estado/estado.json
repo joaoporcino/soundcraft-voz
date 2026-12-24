@@ -11832,6 +11832,12 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/cli-voz-controles-e2e.test.js",
           "descricao": "Controles por voz pela entrada da CLI (retorno testar-voz --laco), com transcrição e Jev falsos, ACL persistida e mesa Ui simulada: quadro conferido por controle, recusas sem escrita, permissão retirada e confirmação perdida sem reenvio. Sem fala real, provedor nem mesa física"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-saidas-e2e.test.js",
+          "descricao": "Automix, dim, EQ gráfico, matriz, nome do canal, DigiTech, seleção do multipista e modo do player por voz pela entrada da CLI, com Jev e transcrição falsos, ACL persistida e mesa Ui simulada: quadro conferido, corpos sem ID local e recusas sem escrita. Sem fala real, provedor nem mesa física"
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
@@ -11863,7 +11869,9 @@
         "test/integracoes/voz-processamentos-e2e.test.js",
         "test/interfaces/cli-voz-laco-e2e.test.js",
         "test/interfaces/cli-voz-controles-e2e.test.js",
-        "test/harness/valores-controle.test.js"
+        "test/harness/valores-controle.test.js",
+        "test/harness/valores-controle-saidas.test.js",
+        "test/interfaces/cli-voz-saidas-e2e.test.js"
       ],
       "limitacoes": [
         "Somente as etapas E1 a E5, em simulação; o nível permanece contrato até a voz ter o loop na sessão real",
@@ -11885,7 +11893,8 @@
         "No evento padrão, quem fala recebe o perfil de operador de mesa e, com ele, os processamentos e os controles, inclusive ganho, phantom e grupo de mute",
         "Faixa e passo são conferidos na vez de cada ação: a recusa de uma ação posterior conserva as anteriores",
         "Controles por voz só nas formas de frase do contrato, sem avaliação com fala, transcrição real ou provedor; consultas dos controles não vão à voz",
-        "Na opção --laco, evento criado por voz concede pelo endereço da configuração: com mesa cadastrada de outro ID, o resultado é nada_concedido"
+        "Na opção --laco, evento criado por voz concede pelo endereço da configuração: com mesa cadastrada de outro ID, o resultado é nada_concedido",
+        "As frequências do EQ gráfico por voz são as centrais ISO de 1/3 de oitava, suposição não conferida na mesa; o EQ gráfico por voz só alcança os retornos das pessoas e a master"
       ],
       "rastreabilidade": [
         {
@@ -12268,6 +12277,60 @@
               "cenario": "o catálogo só expõe à voz os controles que a análise da fala reconhece"
             }
           ]
+        },
+        {
+          "id": "LACO-CONTROLES-SAIDAS",
+          "secao": "docs/especificacoes/harness-interpretacao.md#saídas-matriz-nome-e-opções",
+          "codigo": [
+            "src/harness/formas-controle.js",
+            "src/harness/formas-controle-saidas.js",
+            "src/harness/formas-controle-transporte.js",
+            "src/harness/nomes-ditos.js",
+            "src/harness/valores-controle.js",
+            "src/integracoes/adapters/jev-controle.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/valores-controle-saidas.test.js",
+              "cenario": "automix do canal e da mesa nos dois sentidos"
+            },
+            {
+              "arquivo": "test/harness/valores-controle-saidas.test.js",
+              "cenario": "dim nos dois sentidos"
+            },
+            {
+              "arquivo": "test/harness/valores-controle-saidas.test.js",
+              "cenario": "EQ gráfico só com a frequência de uma banda e o valor final"
+            },
+            {
+              "arquivo": "test/harness/valores-controle-saidas.test.js",
+              "cenario": "matriz pede a matriz do AUX e a fonte"
+            },
+            {
+              "arquivo": "test/harness/valores-controle-saidas.test.js",
+              "cenario": "DigiTech, ordem aleatória, modo do player e seleção do multipista"
+            },
+            {
+              "arquivo": "test/harness/valores-controle-saidas.test.js",
+              "cenario": "o nome novo do canal é o trecho literal da fala e é o único pedido da frase"
+            },
+            {
+              "arquivo": "test/harness/valores-controle-saidas.test.js",
+              "cenario": "o provedor só vê um rótulo no lugar do nome, que volta depois da conferência"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-saidas-e2e.test.js",
+              "cenario": "saídas, matriz e DigiTech por voz chegam à mesa com a ferramenta, o destino e o valor ditos"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-saidas-e2e.test.js",
+              "cenario": "o nome dito é gravado como foi falado e não volta ao provedor como valor"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-saidas-e2e.test.js",
+              "cenario": "forma recusada, plano diferente do dito e pessoa sem concessão não escrevem nas saídas"
+            }
+          ]
         }
       ],
       "codigo": [
@@ -12282,7 +12345,11 @@
         "src/integracoes/adapters/jev-processamento.js",
         "src/composicao/voz-mesa.js",
         "src/harness/valores-controle.js",
-        "src/integracoes/adapters/jev-controle.js"
+        "src/integracoes/adapters/jev-controle.js",
+        "src/harness/formas-controle.js",
+        "src/harness/formas-controle-saidas.js",
+        "src/harness/formas-controle-transporte.js",
+        "src/harness/nomes-ditos.js"
       ]
     },
     {
@@ -14999,7 +15066,7 @@
       ],
       "limitacoes": [
         "Chaves, escalas e alcance vêm do fork 7.1.0 instalado; nada foi conferido no firmware, no áudio ou em mesa física, e a composição só abre mesa em loopback",
-        "O harness e a voz não recebem estas operações; só o perfil inicial do operador de mesa recebe as permissões e instalações já semeadas precisam ser semeadas de novo",
+        "Por voz, só os ajustes com forma de fala no contrato do harness; as consultas não vão à voz. Só o perfil inicial do operador de mesa recebe as permissões e instalações já semeadas precisam ser semeadas de novo",
         "O desfazer volta o valor com o passo da leitura; o tempo de resposta do automix usa uma curva do fork reproduzida no adapter, que o fork não exporta",
         "Filtros passa-altas e passa-baixas do EQ gráfico e o vínculo das curvas da principal não são ajustados",
         "O modo matriz muda o roteamento e não tem desfazer; o que a mesa física faz com os envios na troca de modo não foi observado",
@@ -15011,7 +15078,7 @@
         "Modelos de amplificador e caixa do DigiTech ficam fora porque a mesa não informa a lista",
         "As chaves digitech vêm do estado capturado e os formatos do fork; o efeito sonoro e o repasse não foram conferidos em mesa física"
       ],
-      "proximo_passo": "Conferir chaves, escalas, mensagens e repasse de confirmação em mesa física autorizada; expor na voz em outra frente",
+      "proximo_passo": "Conferir chaves, escalas, frequências do EQ gráfico, mensagens e repasse de confirmação em mesa física autorizada e avaliar as formas de voz com fala real",
       "codigo": [
         "src/dominio/mesa/controle-definicao.js",
         "src/dominio/mesa/controle-mesa-saidas.js",

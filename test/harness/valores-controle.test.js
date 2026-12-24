@@ -6,7 +6,7 @@ import { AJUSTES_CONTROLE } from "../../src/dominio/mesa/controle-mesa.js";
 
 const canais = [{ id: "canal-1", rotulo: "violão", numero: 1 }, { id: "canal-3", rotulo: "voz guia", numero: 3 }];
 const analisar = (frase) => analisarPedidoControle(frase, { canais, proprio: 10 });
-const intencoes = (frase) => analisar(frase).intencoes.map(({ trecho: _trecho, ...resto }) => resto);
+const intencoes = (frase) => analisar(frase).intencoes.map(({ trecho: _trecho, unica: _unica, ...resto }) => resto);
 
 const CANAL = { canal: "canal-3" };
 const ENVIO = { canal: "canal-3", efeito: "fx-1" };
@@ -97,9 +97,11 @@ test("o catálogo só expõe à voz os controles que a análise da fala reconhec
   const porVoz = criarCatalogoOperacoesMesa()
     .filter(({ id, exposicao }) => AJUSTES_CONTROLE.includes(id) && exposicao.harness).map(({ id }) => id);
   assert.deepEqual(porVoz.toSorted(), [
-    "bpm_fx_mesa", "delay_canal_mesa", "ganho_canal_mesa", "grupo_mute_mesa", "inversao_canal_mesa",
-    "mute_envio_fx_mesa", "mute_retorno_fx_mesa", "nivel_envio_fx_mesa", "nivel_retorno_fx_mesa", "pan_canal_mesa",
-    "pan_envio_mesa", "parametros_fx_mesa", "phantom_canal_mesa", "prepos_envio_fx_mesa", "prepos_envio_mesa",
-    "solo_canal_mesa",
+    "aleatorio_player_mesa", "automix_canal_mesa", "automix_mesa", "bpm_fx_mesa", "delay_canal_mesa",
+    "digitech_canal_mesa", "dim_mesa", "envio_matriz_mesa", "eq_grafico_mesa", "ganho_canal_mesa", "grupo_mute_mesa",
+    "inversao_canal_mesa", "modo_player_mesa", "mute_envio_fx_mesa", "mute_retorno_fx_mesa",
+    "nivel_envio_fx_mesa", "nivel_retorno_fx_mesa", "nome_canal_mesa", "pan_canal_mesa", "pan_envio_mesa",
+    "pan_matriz_mesa", "parametros_fx_mesa", "phantom_canal_mesa", "prepos_envio_fx_mesa", "prepos_envio_mesa",
+    "selecao_multipista_mesa", "solo_canal_mesa",
   ]);
 });

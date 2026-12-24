@@ -16,8 +16,11 @@ export function montarLoteDoLaco({ pedidoId, provedor, consentimentoId, texto, v
   const convertidas = [];
   for (const { posicao, operacao_id, parametros } of acoes) {
     const locais = { ...parametros };
+    const declarados = contexto.catalogo.find(({ id }) => id === operacao_id)?.parametros;
     for (const [nome, tipo] of Object.entries(TIPOS)) {
-      if (!Object.hasOwn(locais, nome)) continue;
+      // Na matriz, a saída não é referência da projeção: segue como veio.
+      if (!Object.hasOwn(locais, nome)
+        || declarados?.some((item) => item.nome === nome && item.tipo !== "referencia")) continue;
       const tabela = contexto.mapa[TABELAS[nome]];
       if (!Object.hasOwn(tabela, locais[nome])) return null;
       const ref = { tipo, id: tabela[locais[nome]], escopo: mesa };

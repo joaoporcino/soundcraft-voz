@@ -301,7 +301,7 @@ O número precisa da unidade (dB, Hz ou kHz, ms ou segundos), salvo razão e Q. 
 
 ### Controles por voz
 
-Pedido do usuário em 24/12/2026: os [controles de canal, envio, efeito e grupo de mute](aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute) ficam disponíveis também à voz. Os 16 ajustes são os mesmos registros do catálogo comum, com a exposição `harness`: mesmo ID, parâmetros, executor e permissão. `canal` é referência `modelo.canal`, `saida` é referência `modelo.saida_digital`, `efeito` vai de `fx-1` a `fx-4` e `mesa` é preenchida localmente. As cinco consultas ficam fora enquanto não houver resposta a quem falou.
+Pedido do usuário em 24/12/2026: os [controles de canal, envio, efeito e grupo de mute](aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute) ficam disponíveis também à voz. Os 16 ajustes são os mesmos registros do catálogo comum, com a exposição `harness`: mesmo ID, parâmetros, executor e permissão. `canal` é referência `modelo.canal`, `saida` é referência `modelo.saida_digital`, `efeito` vai de `fx-1` a `fx-4` e `mesa` é preenchida localmente. As consultas ficam fora enquanto não houver resposta a quem falou.
 
 **Ativação.** Como nos processamentos, e somente quando a porta composta também lê os controles. Hoje, o [pedido de voz pelo laço](aplicacao/casos/voz/executar-pedido-pelo-laco.md), na CLI com `retorno testar-voz --laco true`, em loopback.
 
@@ -330,6 +330,31 @@ O algoritmo de um parâmetro é o dito na fala, e o executor o confere contra o 
 **Efeito.** Preflight, semântica, fila e executor, como nos processamentos. Depois de um phantom aplicado por voz o operador fica sem ajuste a desfazer: "desfaz" nunca religa os 48 V.
 
 **Limites.** Nenhuma fala real, mesa física ou provedor foi avaliado. As formas são um recorte: fala fora delas é recusada, não adivinhada.
+
+#### Saídas, matriz, nome e opções
+
+Pedido do usuário em 24/12/2026: os controles da [segunda leva](aplicacao/executor-operacoes.md#segunda-leva-saídas-mesa-inteira-e-transporte) ficam nas três interfaces. Valem as regras acima. As consultas continuam fora.
+
+| Controle | Forma aceita (exemplos) |
+| --- | --- |
+| automix do canal | "coloca o canal 3 no grupo A do automix", "tira o canal 3 do automix"; "coloca o peso do canal 3 no automix em menos 3 dB" |
+| automix da mesa | "liga o automix do grupo A", "desliga o grupo B do automix"; "coloca o tempo de resposta do automix em 500 milissegundos" |
+| dim | "liga o dim", "desliga o dim", "deixa o dim ligado" |
+| EQ gráfico | "sobe 1 kHz do gráfico do meu retorno para mais 3 dB", "coloca 31,5 hertz do gráfico da master em menos 6 dB"; "liga o bypass do gráfico do retorno 9" |
+| nome do canal | "muda o nome do canal 3 para Violão do Zé", "renomeia o violão para Viola" |
+| envio de matriz | "manda o principal na matriz do aux 3 em menos 6 dB", "silencia o aux 1 na matriz do aux 3", "coloca o subgrupo 2 na matriz do aux 3 em pós-processamento" |
+| pan de matriz | "joga o pan do principal na matriz do aux 3 30 para a esquerda" |
+| ordem aleatória e modo do player | "liga a ordem aleatória", "coloca o player em modo automático" |
+| seleção do multipista | "inclui o canal 3 na gravação multipista", "tira o canal 3 do multipista" |
+| DigiTech | "liga o digitech do canal 1", "coloca os graves do digitech do canal 1 em menos 20" |
+
+**EQ gráfico.** A frequência dita, com unidade, precisa coincidir com uma das 31 bandas, e o valor é o final: "em 3 dB" com verbo de variar é recusado. O fork não publica as frequências; valem as centrais ISO de 1/3 de oitava, de 20 Hz a 20 kHz, **suposição não conferida na mesa**. A saída é um dos retornos das pessoas ou a master; AUX sem pessoa não tem forma por voz.
+
+**Matriz.** A saída é sempre "matriz do aux N"; "matriz 3" é recusada, por não dizer se é a terceira matriz ou o AUX 3. As opções de saída e fonte vão ao provedor por chaves próprias (`m1`, `f1`), e o plano devolvido a ele também.
+
+**Nome dito.** O pedido inteiro é o comando: o que vem depois de "para" ou "como" é gravado como trecho literal da fala, sem a pontuação final e o "por favor"; a mesa o grava em maiúsculas. Pontuação no meio, `^`, um segundo verbo, outro canal, negação ou pergunta recusam. O provedor recebe o nome somente como parte do texto do pedido: a opção e o plano levam o rótulo `k1`, trocado de volta depois da conferência local.
+
+**Autorização.** O EQ gráfico é oferecido por saída (`permitidosNaSaida`); automix da mesa, dim, player e matriz, em `permitidosSemCanal`. A matriz só entra na projeção quando o pedido diz "matriz".
 
 ### Contexto projetado pela ACL
 

@@ -145,7 +145,7 @@ Vínculo desconhecido recusa com `escopo_negado` e `vinculo_desconhecido`. Pan d
 
 #### Segunda leva: saídas, mesa inteira e transporte
 
-Entrega SOUNDCRAFT-CONTROLES-MESA, para CLI e tela Mesa; o harness e a voz não recebem. Segue o mesmo fluxo, a mesma autorização por operação e alvo e a mesma confirmação dos controles acima. Os alvos novos são a mixagem (`destino`: `principal` ou `aux-1` a `aux-10`) e a mesa inteira (`mesa`). Só o perfil inicial do operador de mesa recebe as permissões.
+Entrega SOUNDCRAFT-CONTROLES-MESA, para CLI e tela Mesa. Os ajustes com [forma de fala](../harness-interpretacao.md#saídas-matriz-nome-e-opções) vão também ao harness e à voz. Segue o mesmo fluxo, a mesma autorização por operação e alvo e a mesma confirmação dos controles acima. Os alvos novos são a mixagem (`destino`: `principal` ou `aux-1` a `aux-10`) e a mesa inteira (`mesa`). Só o perfil inicial do operador de mesa recebe as permissões.
 
 | Operação e permissão | Comando | Alvo | Campos do pedido |
 | --- | --- | --- | --- |

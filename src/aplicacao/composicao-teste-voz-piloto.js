@@ -10,7 +10,9 @@ import { concessoesIniciais } from "./perfis-iniciais.js";
 import { alvoRestauracaoPiloto } from "../dominio/mesa/restauracao-retorno.js";
 import { planejarRetornoTexto } from "../harness/planejar-retorno-texto.js";
 import { criarEtapasInterpretacao, criarPortaInterpretacaoAcl } from "../harness/porta-interpretacao-acl.js";
-import { analisarPedidoControle, conferirPlanoControle, ehAcaoDeControle } from "../harness/valores-controle.js";
+import {
+  analisarPedidoControle, conferirPlanoControle, ehAcaoDeControle, revelarNomes,
+} from "../harness/valores-controle.js";
 import { analisarPedidoProcessamento, conferirPlanoProcessamento } from "../harness/valores-processamento.js";
 import { preflightLoteProposto } from "../harness/preflight-lote-proposto.js";
 import { criarAdapterJevInterpretacao } from "../integracoes/adapters/jev-interpretacao.js";
@@ -157,7 +159,8 @@ export function criarLacoVozPiloto({
             return { estado: "duvida" };
           }
           const acoes = plano.acoes.filter((acao) => !ehAcaoDeControle(acao));
-          return conferirPlanoProcessamento({ analise, acoes, canais }) ? plano : { estado: "duvida" };
+          if (!conferirPlanoProcessamento({ analise, acoes, canais })) return { estado: "duvida" };
+          return controle ? { ...plano, acoes: revelarNomes(controle, plano.acoes) } : plano;
         },
       });
       if (!escolha.comando) {

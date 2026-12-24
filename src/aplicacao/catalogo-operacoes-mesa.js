@@ -1,9 +1,7 @@
 import {
   ALVOS_CONTROLE, CONSULTAS_CONTROLE, consultaDoControle, CONTROLES_MESA, GRUPOS_MUTE,
 } from '../dominio/mesa/controle-mesa.js';
-import { CONTROLES_DIGITECH } from '../dominio/mesa/controle-mesa-digitech.js';
-import { CONTROLES_SAIDAS, FONTES_MATRIZ } from '../dominio/mesa/controle-mesa-saidas.js';
-import { CONTROLES_TRANSPORTE } from '../dominio/mesa/controle-mesa-transporte.js';
+import { FONTES_MATRIZ } from '../dominio/mesa/controle-mesa-saidas.js';
 import { CONSULTAR_PROCESSAMENTOS, PROCESSAMENTOS_CANAL } from '../dominio/mesa/processamento-canal.js';
 import {
   ajusteNivelValido, AJUSTAR_NIVEL, DEFINIR_MUTE, DESFAZER_AJUSTE, executarOperacaoMesa, MUTE_CONTRIBUICOES,
@@ -168,13 +166,15 @@ function tuiDoControle(nome, definicao) {
 function exposicaoDoControle(id, alvo) {
   const referencias = {
     ...(ALVOS_CONTROLE[alvo].includes('canal') ? { canal: REFERENCIAS.canal } : {}),
-    ...(ALVOS_CONTROLE[alvo].includes('saida') ? { saida: REFERENCIAS.destino } : {}),
+    ...(alvo === 'envio' ? { saida: REFERENCIAS.destino } : {}),
+    ...(alvo === 'mixagem' ? { destino: REFERENCIAS.destino } : {}),
   };
   return exposicaoMesa(id, referencias);
 }
 
 /** Sem contrato de voz: a análise da fala ainda não reconhece estes controles. */
-const SEM_VOZ = new Set(Object.keys({ ...CONTROLES_SAIDAS, ...CONTROLES_TRANSPORTE, ...CONTROLES_DIGITECH }));
+const SEM_VOZ = new Set(['carregar_snapshot', 'carregar_cue', 'player', 'carregar_playlist', 'carregar_faixa',
+  'gravacao_estereo', 'multipista', 'gravacao_multipista', 'soundcheck', 'modo_matriz']);
 
 /** Os ajustes vão à CLI, à tela Mesa e, fora os de `SEM_VOZ`, ao harness; as consultas, à CLI e à tela Mesa. */
 function operacoesControle() {

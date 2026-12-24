@@ -325,9 +325,11 @@ Para os [controles por voz](../../harness-interpretacao.md#controles-por-voz). I
 | --- | --- |
 | `canal`, `saida` | Canais e destinos concedidos para a operação, e `indefinido`. |
 | `efeito`, `grupo` | `fx-1` a `fx-4`; `1` a `6`, `todos` e `efeitos`; e `indefinido`. |
-| Uma por campo com valor dito | Os valores que a análise local tirou da fala (`k1`), `nao_informado` e `indefinido`. |
+| `destino` (EQ gráfico) | Saídas concedidas para a operação, e `indefinido`. |
+| `saida`, `fonte` (matriz) | Chaves `m1` a `m10` e `f1` a `f17`, com o rótulo do AUX, da principal ou do subgrupo, e `indefinido`. No `plano` do `state` seguem pelas mesmas chaves. |
+| Uma por campo com valor dito | Os valores que a análise local tirou da fala (`k1`), `nao_informado` e `indefinido`. Nome dito não é repetido: a opção diz só que é o que o pedido nomeia. |
 
-Os candidatos vão somente como opções, não no `state`. Sentido e número são copiados da tabela local. Alvo não oferecido, envio fora de um par concedido, campo obrigatório sem valor ou nenhum campo resultam em `duvida`.
+Os candidatos vão somente como opções, não no `state`. Controle sem pergunta alguma é `duvida`, sem chamada. Sentido e número são copiados da tabela local. Alvo não oferecido, envio fora de um par concedido, campo obrigatório sem valor ou nenhum campo resultam em `duvida`.
 
 ### Pergunta do tipo do pedido
 

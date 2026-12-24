@@ -4,7 +4,7 @@
  */
 import { ehOperacaoCadastro, perguntasCadastro, traduzirCadastro } from "./jev-cadastro.js";
 import { validarRespostaJevChoice } from "./jev-choice-validacao.js";
-import { ehOperacaoControle, perguntasControle, traduzirControle } from "./jev-controle.js";
+import { ehOperacaoControle, perguntasControle, planoParaOProvedor, traduzirControle } from "./jev-controle.js";
 import { ehOperacaoProcessamento, perguntasProcessamento, traduzirProcessamento } from "./jev-processamento.js";
 
 const MAXIMO_OPCOES = 255;
@@ -114,6 +114,8 @@ export function criarAdapterJevInterpretacao({ transportar, passo, confiancaMini
       else if (ehOperacaoControle(operacao)) questions = perguntasControle(operacao, projecao);
       else if (Object.hasOwn(PERGUNTAS, operacao)) questions = PERGUNTAS[operacao](projecao);
       else return { erro: "interpretacao_invalida" };
+      // Controle sem alvo a escolher e sem valor dito não tem o que perguntar.
+      if (!Object.keys(questions).length) return { erro: "duvida" };
       const expectativas = Object.entries(questions).map(([id, pergunta]) => (pergunta.type === "noul"
         ? { id, tipo: "noul" } : { id, opcoes: Object.keys(pergunta.criteria) }));
       if (expectativas.some(({ opcoes }) => opcoes?.length > MAXIMO_OPCOES)) return { erro: "limite" };
@@ -122,7 +124,7 @@ export function criarAdapterJevInterpretacao({ transportar, passo, confiancaMini
         .filter(([chave]) => chave !== "trechos" && chave !== "candidatos" && chave !== "valoresDitos"
           && chave !== "controlesDitos"));
       const state = {
-        ...base, plano, ...(operacao === undefined ? {} : { operacao, posicao: plano.length + 1 }),
+        ...base, plano: planoParaOProvedor(plano), ...(operacao === undefined ? {} : { operacao, posicao: plano.length + 1 }),
       };
       return { state, questions, expectativas };
     },
