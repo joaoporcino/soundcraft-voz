@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { setTimeout as esperar } from "node:timers/promises";
 import { SoundcraftUI } from "soundcraft-ui-fork";
 import { PROCESSAMENTOS_CANAL } from "../../dominio/mesa/processamento-canal.js";
+import { resolverControle } from "./soundcraft-ui-controles.js";
 import { converterParametroProcessamento, descreverParametroProcessamento } from "./soundcraft-ui-processamentos.js";
 
 // Contrato: docs/especificacoes/integracoes/adapters/soundcraft-ui.md#escrita-de-processamento
@@ -227,10 +228,17 @@ export function configurarProcessamentoSoundcraft(solicitacao, dependencias) {
 }
 
 // ---------------------------------------------------------------------------
-// Porta dos processamentos de canal de entrada: leitura tipada, escrita e confirmação.
+// Porta dos ajustes confirmados (processamentos de canal e controles): leitura tipada, escrita e confirmação.
 // Contrato: docs/especificacoes/integracoes/adapters/soundcraft-ui.md#porta-de-processamento-do-canal
 
 const ENTRADAS = 24;
+const AUXILIARES = 10;
+// Setters do fork para os controles; o destino já vem na escala que o setter envia.
+const EMISSORES = Object.freeze({
+  pan_canal: (ui, { numero }, destino) => ui.master.input(numero).setPan(destino),
+  pan_envio: (ui, { numero, aux }, destino) => ui.aux(aux).input(numero).setPan(destino),
+  post_envio: (ui, { numero, aux }, destino) => ui.aux(aux).input(numero).setPost(Boolean(destino)),
+});
 const CAMPOS_DA_MESA = Object.freeze({
   gate: {
     bypass: "gate.bypass", "limiar-db": "gate.thresh", "ataque-ms": "gate.attack", "retencao-ms": "gate.hold",
@@ -307,15 +315,18 @@ export function criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservac
   const escritor = new SoundcraftUI({ targetIP: endereco, webSocketCtor: socket.construtor });
   const leitor = new SoundcraftUI({ targetIP: endereco });
   const valores = new Map();
+  const textos = new Map();
   let geracao = 0;
   let sequencia = 0;
   let estadoEscritor = {};
   let iniciada = false;
   const assinaturas = [
     leitor.conn.status$.subscribe(({ type }) => {
-      if (type !== "OPEN") { valores.clear(); geracao += 1; }
+      if (type !== "OPEN") { valores.clear(); textos.clear(); geracao += 1; }
     }),
     leitor.conn.inbound$.subscribe(mensagem => {
+      const texto = /^SETS\^([^^]+)\^(.*)$/.exec(mensagem);
+      if (texto) { textos.set(texto[1], texto[2]); return; }
       const partes = /^SETD\^([^^]+)\^(.*)$/.exec(mensagem);
       if (!partes) return;
       const valor = partes[2].trim() === "" ? NaN : Number(partes[2]);
@@ -344,18 +355,19 @@ export function criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservac
     return true;
   }
 
-  /** Canais que a escrita alcança. O vínculo só é conhecido se os dois lados e o escritor concordarem. */
-  function vinculoDe(numero) {
+  /** Lados que a escrita alcança. O vínculo só é conhecido se os dois lados e o escritor concordarem. */
+  function vinculoEstereo(numero, total, chave, obter = ler) {
     const desconhecido = { vinculo: "desconhecido", numeros: [numero] };
-    const indice = ler(chaveVinculo(numero));
-    if (![-1, 0, 1].includes(indice) || estadoEscritor[chaveVinculo(numero)] !== indice) return desconhecido;
+    const indice = obter(chave(numero));
+    if (![-1, 0, 1].includes(indice) || estadoEscritor[chave(numero)] !== indice) return desconhecido;
     if (indice === -1) return { vinculo: "sem_vinculo", numeros: [numero] };
     const par = indice === 0 ? numero + 1 : numero - 1;
     const reciproco = indice === 0 ? 1 : 0;
-    if (par < 1 || par > ENTRADAS || ler(chaveVinculo(par)) !== reciproco
-      || estadoEscritor[chaveVinculo(par)] !== reciproco) return desconhecido;
+    if (par < 1 || par > total || obter(chave(par)) !== reciproco
+      || estadoEscritor[chave(par)] !== reciproco) return desconhecido;
     return { vinculo: "vinculado", numeros: [numero, par] };
   }
+  const vinculoDe = numero => vinculoEstereo(numero, ENTRADAS, chaveVinculo);
 
   function retratar(numero) {
     if (!conectada()) return { estado: "indisponivel", motivo: "conexao_indisponivel" };
@@ -443,13 +455,109 @@ export function criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservac
     if (!numero) return { estado: "recusado", motivo: "canal_nao_resolvido" };
     const emissao = emitir(numero, pedido);
     if (emissao.estado !== "emitido") return emissao;
+    if (!await confirmar(emissao)) return { estado: "resultado_desconhecido" };
+    return { estado: "aplicado_simulado", revisao: retratar(numero).revisoes[pedido.processamento] };
+  }
+
+  /** A mesa precisa repassar à conexão de leitura cada valor emitido, na mesma geração. */
+  function confirmar(emissao) {
     const geracaoDaEmissao = geracao;
-    const confirmado = () => geracao === geracaoDaEmissao && emissao.esperados.every(([chave, valor]) => {
+    return aguardar(() => geracao === geracaoDaEmissao && emissao.esperados.every(([chave, valor]) => {
       const recebido = valores.get(chave);
       return recebido?.sequencia > emissao.antes && recebido.valor === valor;
-    });
-    if (!await aguardar(confirmado, prazoConfirmacaoMs)) return { estado: "resultado_desconhecido" };
-    return { estado: "aplicado_simulado", revisao: retratar(numero).revisoes[pedido.processamento] };
+    }), prazoConfirmacaoMs);
+  }
+
+  /** Lê os controles pedidos e registra cada chave consultada, que compõe a revisão do retrato. */
+  function lerControles(itens) {
+    const lidas = new Map();
+    let faltando = false;
+    const obter = (origem, chave) => {
+      const valor = origem(chave);
+      lidas.set(chave, valor ?? null);
+      if (valor === undefined) faltando = true;
+      return valor;
+    };
+    const vinculo = (numero, total, chave) => {
+      const lido = vinculoEstereo(numero, total, chave, destino => obter(ler, destino));
+      if (lido.vinculo === "desconhecido") faltando = true;
+      return lido;
+    };
+    const leitura = {
+      numero: chave => obter(ler, chave),
+      texto: chave => obter(destino => textos.get(destino), chave),
+      vinculoCanal: numero => vinculo(numero, ENTRADAS, chaveVinculo),
+      vinculoAux: numero => vinculo(numero, AUXILIARES, lado => `a.${lado - 1}.stereoIndex`),
+    };
+    const publicos = {};
+    const internos = {};
+    for (const item of itens) {
+      const resolvido = resolverControle(item, leitura);
+      if (resolvido.motivo) { publicos[item.nome] = { motivo: resolvido.motivo }; continue; }
+      internos[item.nome] = resolvido.campos;
+      publicos[item.nome] = { campos: Object.fromEntries(Object.entries(resolvido.campos).map(([nome, campo]) => [nome, {
+        limite: campo.limite,
+        alvos: campo.locais.map(({ alvo }) => ({ ...alvo })),
+        lidos: campo.locais.map(({ chave }) => {
+          const bruto = leitura.numero(chave);
+          return bruto === undefined ? undefined : campo.ler(bruto);
+        }),
+      }])) };
+    }
+    return {
+      faltando, internos,
+      retrato: { estado: "observado", revisao: JSON.stringify([geracao, [...lidas]]), itens: publicos },
+    };
+  }
+
+  async function observarControles({ itens } = {}) {
+    iniciar();
+    await aguardar(() => conectada() && !lerControles(itens).faltando, prazoObservacaoMs);
+    return conectada() ? lerControles(itens).retrato : { estado: "indisponivel", motivo: "conexao_indisponivel" };
+  }
+
+  /** Sem `await` entre a comparação da revisão e a última emissão. */
+  function emitirControle({ item, valores: pedido, revisao }) {
+    const recusar = motivo => ({ estado: "recusado", motivo });
+    if (!conectada()) return recusar("conexao_indisponivel");
+    const { retrato, internos } = lerControles([item]);
+    const campos = internos[item.nome];
+    if (!campos) return recusar(retrato.itens[item.nome].motivo);
+    if (retrato.revisao !== revisao) return { estado: "conflito" };
+
+    const alteracoes = [];
+    for (const [nome, valor] of Object.entries(pedido)) {
+      const campo = campos[nome];
+      if (!campo) return recusar("campo_sem_mapeamento");
+      if (campo.locais.every(({ chave }) => campo.ler(ler(chave)) === valor)) continue;
+      alteracoes.push({ campo, valor, destino: campo.bruto(valor, ler(campo.locais[0].chave)) });
+    }
+    if (!alteracoes.length) return { estado: "sem_alteracao" };
+
+    const antes = sequencia;
+    const esperados = [];
+    for (const { campo, valor, destino } of alteracoes) {
+      const chaves = campo.locais.map(({ chave }) => chave);
+      const quadros = [...new Set(chaves.map(chave => `3:::SETD^${chave}^${destino}`))];
+      let falhou = false;
+      const restantes = socket.emitir(quadros, () => {
+        try { EMISSORES[campo.emissor.tipo](escritor, campo.emissor, destino, valor); }
+        catch { falhou = true; }
+      });
+      if (restantes.size || falhou) {
+        return esperados.length || restantes.size < quadros.length
+          ? { estado: "resultado_desconhecido" } : recusar(falhou ? "mapeamento_falhou" : "emissao_nao_confirmada");
+      }
+      esperados.push(...chaves.map(chave => [chave, destino]));
+    }
+    return { estado: "emitido", antes, esperados };
+  }
+
+  async function aplicarControle(pedido) {
+    const emissao = emitirControle(pedido);
+    if (emissao.estado !== "emitido") return emissao;
+    if (!await confirmar(emissao)) return { estado: "resultado_desconhecido" };
+    return { estado: "aplicado_simulado", revisao: lerControles([pedido.item]).retrato.revisao };
   }
 
   async function encerrar() {
@@ -457,5 +565,5 @@ export function criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservac
     if (iniciada) await Promise.allSettled([leitor.conn.disconnect(), escritor.conn.disconnect()]);
   }
 
-  return Object.freeze({ observar, aplicar, encerrar });
+  return Object.freeze({ observar, aplicar, observarControles, aplicarControle, encerrar });
 }

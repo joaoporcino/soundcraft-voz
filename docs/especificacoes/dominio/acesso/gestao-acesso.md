@@ -81,7 +81,7 @@ Decididos pelo usuário em 2026-12-09 e oferecidos pelo instalador. A hierarquia
 | --- | --- |
 | Músico | Volume e mute somente do seu auxiliar. |
 | Dirigente | O do músico para todos os auxiliares; acessa eventos, pessoas e equipamentos. |
-| Administrador (o operador de som, ou operador de mesa) | O do dirigente, volume e mute de canal (a [master](#master), exclusiva deste perfil), os [processamentos de canal](../../aplicacao/executor-operacoes.md#processamentos-de-canal), toda a gestão, consulta ao histórico do evento e restauração administrativa nos envios concedidos. |
+| Administrador (o operador de som, ou operador de mesa) | O do dirigente, volume e mute de canal (a [master](#master), exclusiva deste perfil), os [processamentos de canal](../../aplicacao/executor-operacoes.md#processamentos-de-canal), os [controles de canal, envio, efeito e grupo de mute](../../aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute), toda a gestão, consulta ao histórico do evento e restauração administrativa nos envios concedidos. |
 
 A ACL casa o escopo por igualdade; por isso a herança é materializada no momento da semeadura, alvo a alvo (`src/aplicacao/perfis-iniciais.js`). O músico recebe concessões por papel próprio, com os alvos do seu auxiliar vindos do cadastro da instalação (PU-21). O primeiro administrador é criado pelo script de instalação, ainda inexistente; a escolha do canal associado ao administrador ocorre no instalador. A CLI e a TUI não dependem desses perfis: o [terminal local é administrador](#terminal-local-é-administrador).
 

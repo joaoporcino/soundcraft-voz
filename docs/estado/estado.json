@@ -1592,6 +1592,140 @@
       "criterio_promocao": "Aprovar a suíte no CI em Windows e Linux para subir a ci; para fisico, conferir em mesa autorizada o valor exibido para cada campo escrito, com restauração observada"
     },
     {
+      "id": "SOUNDCRAFT-CONTROLES",
+      "titulo": "Controles de canal, envio, efeito e grupo de mute sobre o fork",
+      "area": "mesa",
+      "nivel": "simulado",
+      "andamento": "pausado",
+      "spec": [
+        "docs/especificacoes/aplicacao/executor-operacoes.md",
+        "docs/especificacoes/integracoes/adapters/soundcraft-ui.md",
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/aplicacao/casos/mesa/consultar-controles.md",
+        "docs/especificacoes/aplicacao/casos/mesa/ajustar-controle.md"
+      ],
+      "limitacoes": [
+        "Chaves, escalas e alcance vêm do fork b644662; nada foi conferido no firmware, no áudio ou em mesa física",
+        "Somente canais de entrada 1 a 24 e AUX 1 a 10",
+        "A composição só abre mesa em loopback (simulada); a confirmação depende de a mesa repassar o SETD a outra conexão, o que não foi conferido na mesa física",
+        "Somente CLI: o harness e a voz não recebem estas operações, e a TUI não foi alterada",
+        "Só o perfil inicial do operador de mesa recebe as permissões; a administração manual de concessões não as oferece e instalações já semeadas precisam ser semeadas de novo",
+        "Desfazer só dentro do mesmo processo e quando os locais alcançados tinham o mesmo valor; o valor volta com o passo da leitura"
+      ],
+      "proximo_passo": "Conferir chaves, escalas e repasse de confirmação em mesa física autorizada; expor na TUI e na voz; decidir se o operador pode conceder estas permissões a outros papéis",
+      "codigo": [
+        "src/dominio/mesa/controle-mesa.js",
+        "src/integracoes/adapters/soundcraft-ui-controles.js",
+        "src/aplicacao/casos-de-uso/mesa/apoio/ajuste-confirmado.js",
+        "src/aplicacao/casos-de-uso/mesa/ajustar-controle.js",
+        "src/aplicacao/casos-de-uso/mesa/consultar-controles.js"
+      ],
+      "testes": [
+        "test/interfaces/cli-mesa-controles-e2e.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "CONTROLE-ESCRITA-CONFIRMADA",
+          "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute",
+          "codigo": [
+            "src/dominio/mesa/controle-mesa.js",
+            "src/integracoes/adapters/soundcraft-ui-controles.js",
+            "src/aplicacao/casos-de-uso/mesa/ajustar-controle.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "pan do canal e pré/pós do envio escrevem somente o destino e o valor pedidos"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "AUX em par estéreo recebe o pan do envio nos dois lados e o pré/pós alcança o par de canais"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "o executável ajusta o pan do canal na mesa simulada com a conexão cadastrada"
+            }
+          ]
+        },
+        {
+          "id": "CONTROLE-RECUSA",
+          "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute",
+          "codigo": [
+            "src/dominio/mesa/controle-mesa.js",
+            "src/integracoes/adapters/soundcraft-ui-controles.js",
+            "src/aplicacao/casos-de-uso/mesa/ajustar-controle.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "músico e dirigente não alteram nem consultam pan e pré/pós, e a mesa não é lida"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "par sem permissão em algum lado alcançado é negado sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "pan fora da faixa ou do passo e envio sem suporte recusam sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "vínculo desconhecido e AUX em modo matriz recusam o envio sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "mesa cadastrada fora do loopback não é aberta pelos controles"
+            }
+          ]
+        },
+        {
+          "id": "CONTROLE-CONCORRENCIA",
+          "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/mesa/apoio/ajuste-confirmado.js",
+            "src/aplicacao/casos-de-uso/mesa/ajustar-controle.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "mudança na mesa entre a leitura e o efeito é conflito sem escrever o controle"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "pan e pré/pós sem confirmação ficam desconhecidos sem reenvio"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "desfazer restaura pan do canal, pan do envio e pré/pós"
+            }
+          ]
+        },
+        {
+          "id": "CONTROLE-CONSULTA",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#porta-de-controles",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/mesa/consultar-controles.js",
+            "src/integracoes/adapters/soundcraft-ui-controles.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "operador consulta pan do canal e pan e pré/pós do envio sem escrever"
+            }
+          ]
+        }
+      ],
+      "criterio_promocao": "Conferência em mesa física autorizada de cada chave, escala, alcance e repasse de confirmação, com restauração observada",
+      "evidencias": [
+        {
+          "id": "CONTROLES-CLI-SIMULADA",
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "node --test test/interfaces/cli-mesa-controles-e2e.test.js: CLI, ACL persistida, fork b644662 e mesa Ui simulada com duas conexões; destino e valor de cada SETD, alcance em par, recusas sem escrita, conflito, perda de confirmação sem reenvio e desfazer. Sem mesa física."
+        }
+      ]
+    },
+    {
       "id": "SOUNDCRAFT-FX-PATCH-MATRIZ",
       "titulo": "Efeitos, roteamento físico e AUX como matriz",
       "area": "mesa",

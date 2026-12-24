@@ -7,7 +7,7 @@ links_referencia: ["../dominio/acesso/gestao-acesso.md", "../dominio/acesso/perm
 ---
 ## Situação atual
 
-- Entregas: EXECUTOR-MUTE-ENVIO, HARNESS-FILA, MESA-MUTE-CONTRIBUICOES, SOUNDCRAFT-PROCESSAMENTOS
+- Entregas: EXECUTOR-MUTE-ENVIO, HARNESS-FILA, MESA-MUTE-CONTRIBUICOES, SOUNDCRAFT-PROCESSAMENTOS, SOUNDCRAFT-CONTROLES
 
 # Executor de operações autorizadas
 
@@ -76,6 +76,38 @@ Todo pedido leva `mesa` e `canal` (`canal-1` a `canal-24`). O ajuste exige ao me
 **Desfazer.** `desfazer_ajuste` alcança o último ajuste de processamento do operador na mesma sessão do processo, com a mesma permissão, revisão e confirmação. Só há desfazer quando cada campo alterado tinha o mesmo valor nos lados afetados e esse valor pode ser pedido de volta; razão infinita não pode. `-infinito` volta como o mínimo da faixa. O valor volta com o passo da leitura. Sem a porta de processamentos composta, o resultado é `mesa_indisponivel` e nada é escrito; a fila do harness só a tem quando a composição a entrega, e só então registra os ajustes.
 
 **Composição.** A [montagem](../../../src/composicao/processamentos.js) só abre mesa cadastrada em loopback (`127.0.0.1:porta`), ou seja, a simulada. Outro endereço resulta em `indisponivel` com `mesa_fora_da_simulacao`. Casos de uso: [consultar](casos/mesa/consultar-processamentos.md) e [ajustar](casos/mesa/ajustar-processamento.md).
+
+### Controles de canal, envio, efeito e grupo de mute
+
+Operações do catálogo comum sobre métodos do fork, expostas só na CLI. O harness e a voz não as recebem neste recorte. Cada operação é uma permissão própria, e cada tipo de alvo tem uma consulta. Canal é `canal-1` a `canal-24` e saída é `aux-1` a `aux-10`.
+
+| Operação e permissão | Comando | Alvo | Campos do pedido |
+| --- | --- | --- | --- |
+| `controles_canal_mesa` | `mesa canal controles` | mesa, canal | nenhum: consulta |
+| `pan_canal_mesa` | `mesa canal pan` | mesa, canal | `posicao` |
+| `controles_envio_mesa` | `mesa envio controles` | mesa, canal, saida | nenhum: consulta |
+| `pan_envio_mesa` | `mesa envio pan` | mesa, canal, saida | `posicao` |
+| `prepos_envio_mesa` | `mesa envio pre-pos` | mesa, canal, saida | `pos`: `true` é pós-fader, `false` é pré-fader |
+
+`posicao` vai de -100 (esquerda) a 100 (direita), em passos de 0,2: o fork envia o pan com três casas.
+
+**Fluxo.** Como nos [processamentos](#processamentos-de-canal): ler, conferir faixa e passo sem arredondar o pedido, autorizar tudo o que a escrita alcança, escrever uma vez e confirmar pela conexão que só lê. Mudança no que a leitura usou é `conflito`. Todos os locais já no valor pedido dão `sem_alteracao`. Sem confirmação o resultado é `resultado_desconhecido`, sem reenvio. A consulta devolve `consultado` com `controles`, `limites` e `indisponiveis` (controle e motivo), do alvo pedido.
+
+**Autorização e alcance.** A ACL é consultada no alvo pedido antes da leitura e em cada alvo alcançado antes da escrita. Quando a escrita alcança mais de um alvo, o resultado lista `afetados`. O alcance segue o que o fork escreve:
+
+| Controle | Par estéreo de canal | AUX |
+| --- | --- | --- |
+| Pan principal | só o canal pedido | — |
+| Pan do envio | só o canal pedido | exige AUX em par; escreve nos dois lados do par |
+| Pré/pós do envio | os dois canais | AUX em par: os dois lados |
+
+Vínculo desconhecido recusa com `escopo_negado` e `vinculo_desconhecido`. Pan de envio em AUX mono recusa com `aux_sem_par_estereo`, porque o fork escreveria um valor sem efeito. AUX em modo matriz recusa o envio com `aux_em_modo_matriz`.
+
+**Desfazer.** `desfazer_ajuste` alcança o último controle alterado pelo operador na mesma sessão do processo, com a mesma permissão, revisão e confirmação. Só há desfazer quando todos os locais alcançados tinham o mesmo valor. O valor volta com o passo da leitura.
+
+**Perfis e concessão.** Só o perfil inicial do operador de mesa recebe estas permissões. A administração manual de concessões ainda não as oferece. Instalações já semeadas precisam ser semeadas de novo.
+
+**Composição.** A porta e a [montagem](../../../src/composicao/processamentos.js) são as dos processamentos: só abrem a mesa em loopback. Casos de uso: [consultar](casos/mesa/consultar-controles.md) e [ajustar](casos/mesa/ajustar-controle.md).
 
 ## Contrato estruturado
 

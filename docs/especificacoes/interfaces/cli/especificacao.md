@@ -105,6 +105,15 @@ soundcraft mesa canal eq --mesa ui --canal canal-1 [--bypass] [--hpf-frequencia-
 
 Cada ajuste exige ao menos um campo. A composição resolve `--mesa` pela [conexão cadastrada](../../dominio/instalacao/conexao-mesa.md#administração-e-leitura-pela-cli) e, neste recorte, só abre endereço em loopback, como o do `npm run mesa-simulada`. O pedido usa a identidade do [terminal local](../../dominio/acesso/gestao-acesso.md#terminal-local-é-administrador). `consultado`, `aplicado_simulado` e `sem_alteracao` concluem com 0; os demais resultados, com 1. `mesa desfazer` só alcança ajustes feitos pelo mesmo processo, então uma invocação nova responde `sem_ajuste_para_desfazer`.
 
+Os [controles de canal, envio, efeito e grupo de mute](../../aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute) seguem as mesmas regras de identidade, composição, códigos de saída e desfazer:
+
+```sh
+soundcraft mesa canal controles --mesa ui --canal canal-1
+soundcraft mesa canal pan --mesa ui --canal canal-1 --posicao -20
+soundcraft mesa envio pan --mesa ui --canal canal-1 --saida aux-3 --posicao 0
+soundcraft mesa envio pre-pos --mesa ui --canal canal-1 --saida aux-3 --pos true
+```
+
 ### Compatibilidade do piloto
 
 O pacote expõe `soundcraft` como executável. No repositório, `npm run soundcraft -- COMANDO` invoca a mesma CLI. `soundcraft tui` é um nome reservado que abre o [terminal administrativo](../tui/especificacao.md#entrada-e-terminal), fora do catálogo; a ajuda da raiz o menciona. A entrada `node src/interfaces/cli-leitura.js` permanece disponível. Os caminhos `observar`, `simular-ajuste`, `simular-sessao` e `controlar-retorno` são registrados no catálogo. Eles preservam as opções existentes e usam JSON ou JSONL por padrão. `--json` explicita esse formato e `--texto` seleciona saída legível. Comandos novos usam texto por padrão, salvo contrato de compatibilidade. As opções globais de ajuda e formato pertencem à CLI e não entram no pedido tipado.

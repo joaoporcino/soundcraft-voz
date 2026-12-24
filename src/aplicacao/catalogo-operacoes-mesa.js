@@ -1,3 +1,6 @@
+import {
+  ALVOS_CONTROLE, CONSULTAS_CONTROLE, CONTROLES_MESA,
+} from '../dominio/mesa/controle-mesa.js';
 import { CONSULTAR_PROCESSAMENTOS, PROCESSAMENTOS_CANAL } from '../dominio/mesa/processamento-canal.js';
 import {
   ajusteNivelValido, AJUSTAR_NIVEL, DEFINIR_MUTE, DESFAZER_AJUSTE, executarOperacaoMesa, MUTE_CONTRIBUICOES,
@@ -85,6 +88,25 @@ function operacoesProcessamento() {
   ];
 }
 
+/** Parâmetros que identificam o alvo de um controle. */
+const PARAMETROS_DO_ALVO = Object.freeze({ mesa: MESA, canal: CANAL, saida: SAIDA });
+
+/** Controles e suas consultas vão somente à CLI; a voz os recebe depois. */
+function operacoesControle() {
+  const portas = ['processamentos'];
+  const doAlvo = (tipo) => ALVOS_CONTROLE[tipo].map((chave) => PARAMETROS_DO_ALVO[chave]);
+  return [
+    ...Object.values(CONSULTAS_CONTROLE).map(({ operacao: id, alvo, comando, descricao }) =>
+      operacao(id, [...comando], descricao, doAlvo(alvo), undefined, undefined, portas)),
+    ...Object.values(CONTROLES_MESA).map(({ operacao: id, alvo, comando, descricao, campos }) => operacao(
+      id, [...comando], descricao,
+      [...doAlvo(alvo), ...Object.entries(campos).map(([nome, { tipo, descricao: texto, valores, opcional }]) =>
+        parametro(nome, tipo, texto, { ...(valores ? { valores: [...valores] } : {}), obrigatorio: !opcional }))],
+      undefined, undefined, portas,
+    )),
+  ];
+}
+
 /** Operações de mesa expostas por interface. Exigem o terminal local ou uma pessoa com ACL persistida. */
 export function criarCatalogoOperacoesMesa() {
   return [
@@ -101,5 +123,6 @@ export function criarCatalogoOperacoesMesa() {
     operacao('mute_canal_mesa', ['mesa', 'canal', 'mute'], 'Silencia ou reativa a contribuição na mixagem principal.', [MESA, CANAL, MUTE]),
     operacao('nivel_canal_mesa', ['mesa', 'canal', 'nivel'], 'Ajusta o nível absoluto de um canal.', [MESA, CANAL, NIVEL, UNIDADE]),
     ...operacoesProcessamento(),
+    ...operacoesControle(),
   ];
 }

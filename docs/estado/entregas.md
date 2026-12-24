@@ -31,6 +31,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [PILOTO-MUTE-FALA](#piloto-mute-fala) | Mute enquanto fala, com watchdog | proposto | pausado |
 | [PILOTO-TRAVAS](#piloto-travas) | Travas de passo, teto, frequência e desfazer | ci | proximo |
 | [SOUNDCRAFT-CONEXAO](#soundcraft-conexao) | Cancelamento e encerramento da conexão no fork | contrato | proximo |
+| [SOUNDCRAFT-CONTROLES](#soundcraft-controles) | Controles de canal, envio, efeito e grupo de mute sobre o fork | simulado | pausado |
 | [SOUNDCRAFT-DIAGNOSTICO-LEITURA](#soundcraft-diagnostico-leitura) | Diagnóstico de leitura da mesa por script | fisico | pausado |
 | [SOUNDCRAFT-ESCOPO-ENVIO](#soundcraft-escopo-envio) | Resolução do conjunto de envios afetados por vínculos | ci | proximo |
 | [SOUNDCRAFT-FADER-CANAL](#soundcraft-fader-canal) | Fader principal de canal pelo adapter | ci | bloqueado |
@@ -424,6 +425,26 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - A porta de leitura usa o tarball corrigido. A leitura limitada na CLI preserva o encerramento do worker por prazo quando a abertura não termina.
 - **Próximo passo:** Manter a regressão pela porta do Soundcraft quando mudar o pacote ou o ciclo de conexão.
+
+### SOUNDCRAFT-CONTROLES
+
+- **Título:** Controles de canal, envio, efeito e grupo de mute sobre o fork
+- **Nível/andamento:** simulado / pausado
+- **Especificação:** [docs/especificacoes/aplicacao/executor-operacoes.md](../especificacoes/aplicacao/executor-operacoes.md), [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md), [docs/especificacoes/aplicacao/casos/mesa/consultar-controles.md](../especificacoes/aplicacao/casos/mesa/consultar-controles.md), [docs/especificacoes/aplicacao/casos/mesa/ajustar-controle.md](../especificacoes/aplicacao/casos/mesa/ajustar-controle.md)
+- **Código:** [src/dominio/mesa/controle-mesa.js](../../src/dominio/mesa/controle-mesa.js), [src/integracoes/adapters/soundcraft-ui-controles.js](../../src/integracoes/adapters/soundcraft-ui-controles.js), [src/aplicacao/casos-de-uso/mesa/apoio/ajuste-confirmado.js](../../src/aplicacao/casos-de-uso/mesa/apoio/ajuste-confirmado.js), [src/aplicacao/casos-de-uso/mesa/ajustar-controle.js](../../src/aplicacao/casos-de-uso/mesa/ajustar-controle.js), [src/aplicacao/casos-de-uso/mesa/consultar-controles.js](../../src/aplicacao/casos-de-uso/mesa/consultar-controles.js)
+- **Testes:** [test/interfaces/cli-mesa-controles-e2e.test.js](../../test/interfaces/cli-mesa-controles-e2e.test.js)
+- **Critérios rastreados:** [CONTROLE-ESCRITA-CONFIRMADA](../especificacoes/aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute), [CONTROLE-RECUSA](../especificacoes/aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute), [CONTROLE-CONCORRENCIA](../especificacoes/aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute), [CONTROLE-CONSULTA](../especificacoes/integracoes/adapters/soundcraft-ui.md#porta-de-controles)
+- **Evidências:**
+  - **CONTROLES-CLI-SIMULADA** · 2026-12-23 — teste_local: node --test test/interfaces/cli-mesa-controles-e2e.test.js: CLI, ACL persistida, fork b644662 e mesa Ui simulada com duas conexões; destino e valor de cada SETD, alcance em par, recusas sem escrita, conflito, perda de confirmação sem reenvio e desfazer. Sem mesa física.
+- **Limitações:**
+  - Chaves, escalas e alcance vêm do fork b644662; nada foi conferido no firmware, no áudio ou em mesa física
+  - Somente canais de entrada 1 a 24 e AUX 1 a 10
+  - A composição só abre mesa em loopback (simulada); a confirmação depende de a mesa repassar o SETD a outra conexão, o que não foi conferido na mesa física
+  - Somente CLI: o harness e a voz não recebem estas operações, e a TUI não foi alterada
+  - Só o perfil inicial do operador de mesa recebe as permissões; a administração manual de concessões não as oferece e instalações já semeadas precisam ser semeadas de novo
+  - Desfazer só dentro do mesmo processo e quando os locais alcançados tinham o mesmo valor; o valor volta com o passo da leitura
+- **Critério de promoção:** Conferência em mesa física autorizada de cada chave, escala, alcance e repasse de confirmação, com restauração observada
+- **Próximo passo:** Conferir chaves, escalas e repasse de confirmação em mesa física autorizada; expor na TUI e na voz; decidir se o operador pode conceder estas permissões a outros papéis
 
 ### SOUNDCRAFT-DIAGNOSTICO-LEITURA
 

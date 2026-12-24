@@ -358,6 +358,21 @@ Usa **duas conexões**. A de leitura nunca escreve e mantém apenas o que a mesa
 
 No gate, limiar e atenuação no mínimo aparecem como `-infinito`; no compressor e no de-esser, a razão infinita aparece como `infinito` e não pode ser pedida. As escalas não foram conferidas em mesa física.
 
+### Porta de controles
+
+A [porta de processamento](#porta-de-processamento-do-canal) também atende os [controles](../../aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute), com as mesmas duas conexões e o mesmo socket restrito. O mapeamento de cada campo fica em `src/integracoes/adapters/soundcraft-ui-controles.js`, sem escrita; a emissão, no adapter de escrita.
+
+- `observarControles({ itens })`, com `itens` de `{ nome, controle, alvo }`, devolve por item os campos, com limite, alvos alcançados e valor lido em cada um, ou o motivo que o torna indisponível. A revisão inclui a geração da conexão e toda chave consultada.
+- `aplicarControle({ item, valores, revisao })` compara a revisão e emite pelo setter do fork, sem intervalo assíncrono; devolve os mesmos estados da porta de processamento. O pedido já igual ao lido não emite.
+
+| Campo | Chave da mesa | Setter do fork | Conversão |
+| --- | --- | --- | --- |
+| pan principal | `i.N.pan` | `master.input(n).setPan` | (posição + 100) / 200, três casas |
+| pan do envio | `i.N.aux.M.pan` | `aux(m).input(n).setPan` | idem |
+| pré/pós do envio | `i.N.aux.M.post` | `aux(m).input(n).setPost` | 1 é pós-fader |
+
+O vínculo do AUX vem de `a.M.stereoIndex`, com par recíproco, e o modo matriz de `a.M.matrix`. Nenhuma chave foi conferida em mesa física.
+
 ## Fronteira prática com a biblioteca
 
 - A aplicação resolve referências estáveis e autorizadas para alvos conhecidos. O adapter valida a espécie de alvo e o mapeamento específico antes de chamar a biblioteca; índices numéricos não são identificadores universais nem se deve supor equivalência entre entrada física e canal digital após patch.
