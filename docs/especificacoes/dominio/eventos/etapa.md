@@ -7,7 +7,7 @@ links_referencia: ["evento.md", "../mesa/configuracao-salva.md", "../acesso/gest
 ---
 ## Situação atual
 
-- Entregas: CADASTRO-EVENTOS, PERSIST-EVENTOS, EVENTO-ETAPA-ATUAL
+- Entregas: CADASTRO-EVENTOS, PERSIST-EVENTOS, EVENTO-ETAPA-ATUAL, VOZ-EVENTO-PADRAO, ACL-CONCESSOES, GESTAO-CADASTROS-CLI, CADASTRO-INSTALACAO-JSON
 
 # Etapa do evento
 
@@ -27,15 +27,30 @@ O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json)
 
 **Decisão de 23/12/2026 (usuário):** todo evento começa na etapa de passagem de som, que permite o envio de comandos. As outras etapas podem ter acesso mais restrito. Esta regra substitui a anterior, em que a etapa nunca mudava o acesso. Implementada em simulação (entrega EVENTO-ETAPA-ATUAL).
 
-- O evento nasce com a etapa `passagem-de-som`, de nome "Passagem de som". Ela faz parte de todo evento e **não é gravada**: aparece na lista e evento gravado antes vale como em passagem de som, sem reescrita do arquivo. É sempre `liberado`, não é criada de novo (`etapa_ja_existe`), renomeada nem excluída (`etapa_inicial_fixa`) e não aceita restrição (`passagem_sempre_liberada`).
+- O evento nasce com a etapa `passagem-de-som`, de nome "Passagem de som". Ela faz parte de todo evento e **não é gravada enquanto não tiver nada próprio** (os [perfis por etapa](#perfil-por-etapa)): aparece na lista e evento gravado antes vale como em passagem de som, sem reescrita do arquivo. Retirado o último item próprio, deixa de ser gravada, e ela nunca impede excluir o evento. É sempre `liberado`, não é criada de novo (`etapa_ja_existe`), renomeada nem excluída (`etapa_inicial_fixa`) e não aceita restrição (`passagem_sempre_liberada`).
 - Cada etapa declara o acesso `liberado` ou `restrito`, informado ao criar, sem padrão presumido. Etapa gravada antes, sem acesso, vale como `restrito` até `definir-acesso`.
 - A etapa atual é a do evento atual. Quando um evento passa a ser o atual, começa em passagem de som; as demais só por pedido explícito. Selecionar de novo o evento atual, ou a ocorrência dele assumir a seleção manual, não muda a etapa. Depois de o evento deixar de ser o atual (seleção de outro, encerramento, fim de ocorrência ou inatividade), a troca anterior não volta, mesmo sem pedido nesse intervalo.
-- A etapa restringe, mas não concede. O acesso efetivo exige a concessão da ACL e a permissão da etapa atual. As concessões não são reescritas, e voltar a uma etapa liberada devolve o alcance anterior.
-- O que uma etapa restrita ainda permite está em aberto na PU-49. Até a decisão, só o operador de mesa (participante com o papel `administrador`) tem efeito pela voz em etapa restrita. Isso alcança os comandos de mesa e, por ser a opção mais restritiva, também a gestão por voz, inclusive trocar de etapa.
+- A etapa não concede: ela diz qual perfil vale, e o que o perfil pode continua só na ACL do evento. O acesso efetivo exige a concessão da ACL para um [papel efetivo na etapa atual](#perfil-por-etapa). As concessões não são reescritas, e voltar de etapa devolve o alcance anterior.
+- **Mudança de 24/12/2026:** a regra anterior era "a etapa restringe, mas não concede". Com o perfil indicado por etapa, uma etapa pode indicar um perfil **mais amplo** que o papel de base; o alcance continua limitado pelas concessões desse perfil.
+- O que cada pessoa pode numa etapa restrita vem do perfil indicado nela (direção dada pelo usuário; o conteúdo dos perfis iniciais de cantor segue na PU-49). Sem perfil indicado, só o operador de mesa (participante com o papel `administrador`) tem efeito pela voz em etapa restrita. Isso alcança os comandos de mesa e, por ser a opção mais restritiva, também a gestão por voz, inclusive trocar de etapa.
 - Quem opera pela CLI ou pela TUI local age como administrador e não é limitado pela etapa.
 - Sem evento atual vale o [evento padrão](../acesso/gestao-acesso.md), que não tem etapa.
 - A etapa atual é reavaliada antes de cada efeito, junto com a ACL, no [acesso pelo evento atual](../../aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md). Se a etapa não puder ser lida, o pedido é recusado, inclusive o do operador.
 - Recusa causada pela etapa tem o motivo `etapa_restrita` e uma explicação em linguagem simples.
+
+### Perfil por etapa
+
+**Pedido do usuário (24/12/2026):** ter, por exemplo, um perfil de cantor para a passagem de som e um perfil só de cantor, mais restrito, para o restante.
+
+- A etapa pode ter `perfis`: lista de `{ papel, perfil }`, ambos IDs de papéis cadastrados. Lê-se "quem está no evento como `papel` vale como `perfil` nesta etapa". Há no máximo um por papel.
+- Papéis efetivos na etapa atual: com troca definida, o perfil; sem troca, em etapa liberada, o próprio papel; sem troca, em etapa restrita, nada, salvo o operador de mesa, que mantém os seus. A participação e as concessões não mudam.
+- A passagem de som aceita `perfis`.
+- Recusas, todas sem gravar: `privilegio_protegido` (`administrador` como papel trocado ou como perfil), `papel_nao_encontrado`, `perfil_igual_ao_papel`, `papel_ja_tem_perfil` (o papel já vale como outro perfil; remova antes), `perfil_nao_encontrado` ao remover o que não existe. Repetir a mesma indicação responde `inalterada`.
+- Excluir um papel usado em `perfis` de qualquer etapa é recusado com `vinculo_em_uso`.
+- Os papéis efetivos são lidos a cada efeito, junto com a etapa. Falha de leitura recusa.
+- O SQLite experimental não grava perfis por etapa: as duas operações respondem `armazenamento_sem_suporte`.
+
+`evento etapa consultar` devolve também `pessoas`: `{ pessoa, nome, papeis, perfis, alcance }` para cada pessoa da escala, com os papéis da participação, os que valem nesta etapa e o resumo do que alcança pela voz. `alcance` é lista de dados, sem texto pronto: `{ operadorDeMesa: true }` para o operador de mesa; para os demais, um item por alvo sem o canal (por exemplo `{ mesa, saida: "aux-3", permissoes: ["nivel_envio_mesa"], canais: 24 }` ou `{ cadastro: "evento", permissoes: [...] }`), só com o que a voz alcança. Sem concessão, a lista é vazia.
 
 ### Operações
 
@@ -46,6 +61,8 @@ As três interfaces usam as operações do catálogo comum. A voz tem somente `e
 | `evento_etapa_atual` | `evento etapa atual [--evento ID]` | etapa atual, acesso e efeito |
 | `evento_etapa_trocar` | `evento etapa trocar --id ETAPA [--evento ID]` | `etapa_trocada` ou `inalterada` |
 | `evento_etapa_definir_acesso` | `evento etapa definir-acesso --evento ID --id ETAPA --acesso liberado\|restrito --encarnacao N --revisao N` | `alterada` ou `inalterada` |
+| `evento_etapa_definir_perfil` | `evento etapa definir-perfil --evento ID --id ETAPA --papel ID --perfil ID --encarnacao N --revisao N` | `alterada` ou `inalterada` |
+| `evento_etapa_remover_perfil` | `evento etapa remover-perfil --evento ID --id ETAPA --papel ID --encarnacao N --revisao N` | `alterada` |
 
 `--evento` em `atual` e `trocar` é o evento que se espera ser o atual: outro resulta em `evento_nao_e_o_atual`, e sem evento atual, em `sem_evento_atual`. A etapa atual não pode ser excluída (`etapa_atual_em_uso`). Trocar a etapa atual não muda a revisão do evento; definir o acesso muda. `listar` devolve `etapaAtual` no evento atual.
 
@@ -84,7 +101,12 @@ A saída contém `tentativas` na ordem executada, `etapaConfirmada` e `efeitosOb
     {
       "nome": "acesso",
       "tipo": "enum",
-      "restricoes": "Persistido. liberado ou restrito. A passagem de som é liberado. Obrigatório ao criar as demais. Restringe o alcance das concessões e nunca concede. O alcance de restrito depende da PU-49."
+      "restricoes": "Persistido. liberado ou restrito. A passagem de som é liberado. Obrigatório ao criar as demais. Em etapa restrita, papel sem perfil indicado não vale, salvo o operador de mesa. Não concede."
+    },
+    {
+      "nome": "perfis",
+      "tipo": "colecao de pares de referencias a modelo.papel",
+      "restricoes": "Persistido no JSON. { papel, perfil }: quem está no evento como papel vale como perfil nesta etapa. No máximo um por papel, papel e perfil diferentes, nenhum administrador. Pode estar vazia. Não concede."
     },
     {
       "nome": "participantes",
@@ -127,12 +149,13 @@ A persistência proposta abrange os dados da etapa e suas associações, não os
 | `id` | texto | ID estável e único dentro do evento |
 | `nome` | texto | Nome obrigatório, alterável com revisão |
 | `acesso` | enum | `liberado` ou `restrito`, pela [decisão de 23/12/2026](#etapa-inicial-e-acesso) |
+| `perfis` | lista de `{ papel, perfil }` | [perfil por etapa](#perfil-por-etapa); pode estar vazia |
 | `participantes` | colecao de referencias a modelo.participante_evento | proposta de participantes por etapa; cardinalidade, efeito e presenca pendentes |
 | `configuracoesMesa` | colecao de referencias a modelo.configuracao_salva_mesa | configurações vinculadas para aplicação na troca explícita, com a posição e o comportamento de falha aprovados na PU-08 |
 
 ## Regras e pendências
 
-A troca de etapa é solicitada explicitamente por pessoa autorizada e aciona a aplicação das configurações vinculadas, como cue ou snapshot quando a mesa e o adapter oferecerem suporte. A etapa pode não ter configuração vinculada; não escolher configuração por suposição. Não há confirmação posterior. A troca não reescreve concessões, mas o [acesso da etapa](#etapa-inicial-e-acesso) limita o que elas alcançam. A política de ordenação, falha e confirmação está definida na seção de simulação. A integração com configurações reais depende de capacidade e efeito observado no adapter. Ordenação de etapas e equipamentos por etapa também seguem pendentes.
+A troca de etapa é solicitada explicitamente por pessoa autorizada e aciona a aplicação das configurações vinculadas, como cue ou snapshot quando a mesa e o adapter oferecerem suporte. A etapa pode não ter configuração vinculada; não escolher configuração por suposição. Não há confirmação posterior. A troca não reescreve concessões; o [acesso da etapa](#etapa-inicial-e-acesso) e os [perfis](#perfil-por-etapa) dizem quais delas valem. A política de ordenação, falha e confirmação está definida na seção de simulação. A integração com configurações reais depende de capacidade e efeito observado no adapter. Ordenação de etapas e equipamentos por etapa também seguem pendentes.
 
 A modelagem de participantes, configurações e transições continua em proposta. Ausência de informação não comprova estado, permissão ou ligação.
 

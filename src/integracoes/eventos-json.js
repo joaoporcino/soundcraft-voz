@@ -1,5 +1,6 @@
 import {
-  efeitoDaEtapa, etapaComAcesso, etapasDoEvento, ID_ETAPA_PASSAGEM, pedidoDeEtapaValido, recusaNaPassagem,
+  efeitoDaEtapa, etapaComAcesso, etapasDoEvento, ID_ETAPA_PASSAGEM, NOME_ETAPA_PASSAGEM, pedidoDeEtapaValido,
+  perfisOrdenados, recusaDoPerfil, recusaNaPassagem,
 } from "../dominio/eventos/etapa.js";
 import { exigirNomeEventoUnico } from "../dominio/eventos/nome-evento.js";
 import { adicionarPapelParticipante, criarParticipanteEvento } from "../dominio/eventos/participante-evento.js";
@@ -121,7 +122,8 @@ export function criarEventosJson(ler, alterar, calendario) {
     excluirEvento: (id) => alterar((banco) => {
       const evento = buscar(banco.eventos, id);
       if (!evento) return false;
-      if (evento.etapas.length) throw new RangeError("evento tem etapas cadastradas");
+      // A passagem de som só é gravada quando tem algo próprio, e sai junto com o evento.
+      if (evento.etapas.some((etapa) => etapa.id !== ID_ETAPA_PASSAGEM)) throw new RangeError("evento tem etapas cadastradas");
       calendario.anotandoTroca(banco, () => {
         banco.eventos = banco.eventos.filter((item) => item.id !== id);
         if (banco.ultimoEvento === id) banco.ultimoEvento = null;
@@ -191,13 +193,47 @@ export function criarEventosJson(ler, alterar, calendario) {
     return { estado: "etapa_trocada", ...comEfeito(etapa) };
   }
 
-  function alterarEtapa(banco, acao, { evento, id, nome, acesso, encarnacao, revisao: contador }) {
+  /** `perfis` novos da etapa, ou a recusa. */
+  function perfisAlterados(banco, acao, atuais, { papel, perfil }) {
+    const existente = atuais.find((item) => item.papel === papel);
+    if (acao === "remover_perfil") {
+      return existente ? { perfis: atuais.filter((item) => item !== existente) } : { motivo: "perfil_nao_encontrado" };
+    }
+    const motivo = recusaDoPerfil({ papel, perfil });
+    if (motivo) return { motivo };
+    if (!buscar(banco.papeis, papel) || !buscar(banco.papeis, perfil)) return { motivo: "papel_nao_encontrado" };
+    if (existente && existente.perfil !== perfil) return { motivo: "papel_ja_tem_perfil" };
+    return { perfis: existente ? atuais : perfisOrdenados([...atuais, { papel, perfil }]) };
+  }
+
+  /** Perfis e configurações da etapa; a passagem de som só fica gravada enquanto tiver algo próprio. */
+  function alterarProprios(banco, alvo, acao, pedido) {
+    const { evento, id } = pedido;
+    const { revisao } = alvo;
+    const gravada = buscar(alvo.etapas, id);
+    const etapa = gravada ?? (id === ID_ETAPA_PASSAGEM ? { id, evento, nome: NOME_ETAPA_PASSAGEM } : undefined);
+    if (!etapa) return recusar("etapa_nao_encontrada");
+    const atuais = etapa.perfis ?? [];
+    const { perfis, motivo } = perfisAlterados(banco, acao, atuais, pedido);
+    if (motivo) return recusar(motivo);
+    if (perfis === atuais) return { estado: "inalterada", etapa: etapaComAcesso(evento, etapa), revisao };
+    const nova = { ...etapa, perfis };
+    if (!perfis.length) delete nova.perfis;
+    const semNadaProprio = id === ID_ETAPA_PASSAGEM && !nova.perfis;
+    alvo.etapas = [...alvo.etapas.filter((item) => item.id !== id), ...(semNadaProprio ? [] : [nova])];
+    revisao.contador = incrementar(revisao.contador);
+    return { estado: "alterada", etapa: etapaComAcesso(evento, nova), revisao };
+  }
+
+  function alterarEtapa(banco, acao, pedido) {
+    const { evento, id, nome, acesso, encarnacao, revisao: contador } = pedido;
     const alvo = buscar(banco.eventos, evento);
     if (!alvo) return recusar("evento_nao_encontrado");
     const { revisao } = alvo;
     if (encarnacao !== revisao.encarnacao || contador !== revisao.contador) return recusar("conflito_revisao");
     const fixa = recusaNaPassagem(acao, { id, acesso });
     if (fixa) return recusar(fixa);
+    if (acao === "definir_perfil" || acao === "remover_perfil") return alterarProprios(banco, alvo, acao, pedido);
     const etapa = buscar(alvo.etapas, id);
     const publica = (item) => etapaComAcesso(evento, item);
     if (acao === "definir_acesso" && id === ID_ETAPA_PASSAGEM) {

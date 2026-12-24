@@ -167,6 +167,8 @@ export function criarRepositorioEtapasEvento({
     },
     executar(acao, pedido, autorizar) {
       if (!pedidoDeEtapaValido(acao, pedido)) return recusar("dados_invalidos");
+      // O SQLite experimental não grava perfis por etapa; entram na migração.
+      if (["definir_perfil", "remover_perfil"].includes(acao)) return recusar("armazenamento_sem_suporte");
       const leitura = ["listar", "consultar", "atual"].includes(acao);
       // Fora da transação: a consulta da seleção usa a própria conferência do adapter de eventos.
       const registrado = eventoAtual();

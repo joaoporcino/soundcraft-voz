@@ -2159,7 +2159,8 @@
         "docs/especificacoes/dominio/acesso/permissao.md",
         "docs/especificacoes/dominio/acesso/regra-acesso.md",
         "docs/especificacoes/aplicacao/casos/acesso/identificar-terminal-local.md",
-        "docs/especificacoes/aplicacao/casos/acesso/atribuir-perfil-administrador.md"
+        "docs/especificacoes/aplicacao/casos/acesso/atribuir-perfil-administrador.md",
+        "docs/especificacoes/dominio/eventos/etapa.md"
       ],
       "codigo": [
         "src/dominio/acesso/avaliar-concessao.js",
@@ -2184,7 +2185,8 @@
         "test/interfaces/cli-perfil-administrador-e2e.test.js",
         "test/integracoes/voz-evento-padrao-e2e.test.js",
         "test/interfaces/tui.test.js",
-        "test/integracoes/persistencia-eventos-sqlite.test.js"
+        "test/integracoes/persistencia-eventos-sqlite.test.js",
+        "test/integracoes/voz-etapa-evento-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -2450,6 +2452,19 @@
               "cenario": "revogação observada na segunda consulta impede escrita"
             }
           ]
+        },
+        {
+          "id": "ACL-PAPEIS-DA-ETAPA",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#perfil-por-etapa",
+          "codigo": [
+            "src/aplicacao/operacoes/acesso-local-persistido.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "o perfil indicado na etapa amplia ou restringe o alcance, e voltar de etapa o devolve"
+            }
+          ]
         }
       ]
     },
@@ -2604,7 +2619,8 @@
         "docs/especificacoes/aplicacao/cadastro-instalacao.md",
         "docs/especificacoes/dominio/eventos/evento.md",
         "docs/especificacoes/dominio/analise/registro-operacional.md",
-        "docs/especificacoes/aplicacao/casos/instalacao/cadastro-instalacao.md"
+        "docs/especificacoes/aplicacao/casos/instalacao/cadastro-instalacao.md",
+        "docs/especificacoes/dominio/eventos/etapa.md"
       ],
       "codigo": [
         "src/dominio/instalacao/cadastro-instalacao.js",
@@ -2621,7 +2637,8 @@
         "test/integracoes/repositorio-instalacao-json.test.js",
         "test/integracoes/banco-local-json-descritivos.test.js",
         "test/interfaces/tui-instalacao.test.js",
-        "test/integracoes/registro-troca-evento.test.js"
+        "test/integracoes/registro-troca-evento.test.js",
+        "test/interfaces/cli-etapa-perfis-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -2802,6 +2819,19 @@
             {
               "arquivo": "test/integracoes/registro-troca-evento.test.js",
               "cenario": "CAL-10: pendências no documento são opcionais e, malformadas, falham a leitura"
+            }
+          ]
+        },
+        {
+          "id": "PERFIS-DE-ETAPA-GRAVADOS",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#perfil-por-etapa",
+          "codigo": [
+            "src/dominio/instalacao/cadastros-locais.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "a etapa indica o perfil de um papel e a consulta diz o alcance de cada pessoa"
             }
           ]
         }
@@ -3169,7 +3199,8 @@
         "test/integracoes/persistencia-eventos-sqlite.test.js",
         "test/interfaces/cli-etapas-evento-e2e.test.js",
         "test/interfaces/cli-administracao-acl-e2e.test.js",
-        "test/interfaces/cli-evento-atual-e2e.test.js"
+        "test/interfaces/cli-evento-atual-e2e.test.js",
+        "test/interfaces/cli-etapa-perfis-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -3287,6 +3318,19 @@
             {
               "arquivo": "test/interfaces/cli-evento-atual-e2e.test.js",
               "cenario": "SOUNDCRAFT_OPERADOR não é lida: a consulta do evento atual responde com qualquer valor"
+            }
+          ]
+        },
+        {
+          "id": "SQLITE-SEM-PERFIL-DE-ETAPA",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#perfil-por-etapa",
+          "codigo": [
+            "src/integracoes/repositorio-etapas-evento-sqlite.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "o SQLite experimental recusa o perfil por etapa sem gravar"
             }
           ]
         }
@@ -10323,7 +10367,8 @@
         "docs/especificacoes/dominio/eventos/evento.md",
         "docs/especificacoes/dominio/equipamentos/equipamento.md",
         "docs/especificacoes/dominio/analise/registro-operacional.md",
-        "docs/especificacoes/aplicacao/casos-uso-equipamentos.md"
+        "docs/especificacoes/aplicacao/casos-uso-equipamentos.md",
+        "docs/especificacoes/dominio/eventos/etapa.md"
       ],
       "codigo": [
         "src/aplicacao/operacoes/catalogo-gestao-cadastros.js",
@@ -10344,7 +10389,8 @@
         "test/interfaces/cli-etapas-evento-e2e.test.js",
         "test/interfaces/cli-observacao-patch-e2e.test.js",
         "test/integracoes/banco-local-json-descritivos.test.js",
-        "test/integracoes/registro-troca-evento.test.js"
+        "test/integracoes/registro-troca-evento.test.js",
+        "test/interfaces/cli-etapa-perfis-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -10612,6 +10658,25 @@
             {
               "arquivo": "test/integracoes/registro-troca-evento.test.js",
               "cenario": "CAL-10: troca durante ocorrência, fim da seleção com ela e exclusão do evento atual"
+            }
+          ]
+        },
+        {
+          "id": "CADASTRO-DO-PERFIL-POR-ETAPA",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#perfil-por-etapa",
+          "codigo": [
+            "src/aplicacao/operacoes/catalogo-gestao-cadastros.js",
+            "src/integracoes/cadastros-json.js",
+            "src/integracoes/eventos-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "a etapa indica o perfil de um papel e a consulta diz o alcance de cada pessoa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "perfil recusado não altera o arquivo e papel usado em etapa não é excluído"
             }
           ]
         }
@@ -12738,7 +12803,8 @@
       "spec": [
         "docs/especificacoes/dominio/acesso/gestao-acesso.md",
         "docs/especificacoes/harness-interpretacao.md",
-        "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md"
+        "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md",
+        "docs/especificacoes/dominio/eventos/etapa.md"
       ],
       "evidencias": [
         {
@@ -12776,7 +12842,8 @@
       ],
       "testes": [
         "test/integracoes/voz-evento-padrao-e2e.test.js",
-        "test/interfaces/cli-perfil-administrador-e2e.test.js"
+        "test/interfaces/cli-perfil-administrador-e2e.test.js",
+        "test/integracoes/voz-etapa-evento-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -12832,6 +12899,19 @@
             {
               "arquivo": "test/integracoes/voz-evento-padrao-e2e.test.js",
               "cenario": "troca de evento entre a leitura da mesa e a escrita nega sem emitir"
+            }
+          ]
+        },
+        {
+          "id": "PERFIL-DA-ETAPA-NO-ACESSO",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#perfil-por-etapa",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/acesso/avaliar-acesso-pelo-evento-atual.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "o perfil indicado na etapa amplia ou restringe o alcance, e voltar de etapa o devolve"
             }
           ]
         }
@@ -14526,6 +14606,12 @@
           "data": "2026-12-24",
           "ref": "test/integracoes/voz-etapa-evento-e2e.test.js",
           "descricao": "Em simulação, sobre banco JSON e SQLite temporários, transporte Jev falso e mesa Ui simulada: evento em passagem de som, troca e acesso pela CLI, pela TUI e por voz, etapa restrita negando a música sem escrita e aceitando o operador, troca no meio do pedido, falha de leitura e terminal sem limite; nenhuma chamada ao provedor nem à mesa física"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+          "descricao": "Perfil por etapa sobre banco JSON temporário, pela CLI e pela voz (Jev falso e mesa Ui simulada): indicação, recusas sem alterar o arquivo, alcance de cada pessoa, perfil que amplia e que restringe, e volta de etapa devolvendo o alcance"
         }
       ],
       "limitacoes": [
@@ -14533,10 +14619,14 @@
         "O testar-voz sem --cadastro usa a sessão simulada sem ACL e não consulta a etapa; a restrição vale nos laços compostos com a ACL",
         "Concessão de gestao_evento_etapa_trocar de evento semeado antes não é criada retroativamente",
         "A troca de etapa não aplica cue nem snapshot, e a simulação de troca continua separada",
-        "Sem avaliação com fala real nem com a mesa física"
+        "Sem avaliação com fala real nem com a mesa física",
+        "O SQLite experimental não grava perfis por etapa (armazenamento_sem_suporte)",
+        "Os perfis por etapa não têm tela própria no terminal; a CLI cadastra",
+        "No cadastro por voz, a explicação da recusa por etapa é o texto fixo de etapa restrita, mesmo quando foi o perfil indicado que negou",
+        "O alcance de evento etapa consultar sai das concessões gravadas no evento e do papel de operador; não confere se o alvo existe na mesa nem se há entrada de áudio vinculada à pessoa"
       ],
       "criterio_promocao": "CI verde em Windows e Linux sobre a revisão integrada.",
-      "proximo_passo": "Conferir a CI da revisão integrada e levar ao usuário a PU-49.",
+      "proximo_passo": "Conferir a CI da revisão integrada e levar ao usuário o conteúdo dos perfis iniciais de cantor (PU-49).",
       "pendencias_usuario": [
         "PU-49"
       ],
@@ -14640,10 +14730,54 @@
               "cenario": "eventos pela fronteira real: a CLI vê o efeito e a revisão antiga da etapa conflita"
             }
           ]
+        },
+        {
+          "id": "ETAPA-PERFIL",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#perfil-por-etapa",
+          "codigo": [
+            "src/dominio/eventos/etapa.js",
+            "src/aplicacao/operacoes/etapa-pessoas.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "a etapa indica o perfil de um papel e a consulta diz o alcance de cada pessoa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "etapa restrita vale pelo perfil indicado e, sem ele, só o operador alcança"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "perfil recusado não altera o arquivo e papel usado em etapa não é excluído"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "o evento com perfil só na passagem de som continua podendo ser excluído"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "o SQLite experimental recusa o perfil por etapa sem gravar"
+            }
+          ]
+        },
+        {
+          "id": "ETAPA-PERFIL-VOZ",
+          "secao": "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md#critérios-de-aceite",
+          "codigo": [
+            "src/dominio/eventos/etapa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "o perfil indicado na etapa amplia ou restringe o alcance, e voltar de etapa o devolve"
+            }
+          ]
         }
       ],
       "codigo": [
-        "src/dominio/eventos/etapa.js"
+        "src/dominio/eventos/etapa.js",
+        "src/aplicacao/operacoes/etapa-pessoas.js"
       ],
       "testes": [
         "test/integracoes/voz-etapa-evento-e2e.test.js",
@@ -14651,7 +14785,8 @@
         "test/interfaces/cli-voz-etapa-e2e.test.js",
         "test/interfaces/tui.test.js",
         "test/interfaces/cli-etapas-evento-e2e.test.js",
-        "test/integracoes/calendario-json.test.js"
+        "test/integracoes/calendario-json.test.js",
+        "test/interfaces/cli-etapa-perfis-e2e.test.js"
       ]
     },
     {
@@ -15997,8 +16132,8 @@
     {
       "id": "PU-49",
       "tipo": "decisao",
-      "titulo": "O que uma etapa restrita ainda permite",
-      "descricao": "O usuário decidiu em 23/12/2026 que todo evento começa em passagem de som, com comandos liberados, e que outras etapas podem ter acesso mais restrito. Falta definir o que continua permitido numa etapa restrita. Recomendação: operador de mesa com tudo e as demais pessoas só com o próprio retorno. Até a decisão, só o operador de mesa envia comandos em etapa restrita. A mesma restrição vale para a gestão por voz: quem não é operador de mesa também não troca a etapa nem encerra o evento. Confirmar se deve ser assim.",
+      "titulo": "Conteúdo dos perfis iniciais de cantor por etapa",
+      "descricao": "Direção dada pelo usuário em 24/12/2026: o que cada pessoa pode numa etapa vem do perfil indicado nela (por exemplo, um perfil de cantor para a passagem de som e um perfil de cantor mais restrito para o restante). Implementado em simulação: a etapa indica o perfil de cada papel. Falta definir o que cada perfil inicial de cantor concede; eles não são criados até a decisão. Sem perfil indicado, etapa restrita continua só com o operador de mesa, inclusive na gestão e na troca de etapa por voz.",
       "estado": "aberta"
     },
     {

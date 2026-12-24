@@ -83,7 +83,7 @@ O [calendário](../../dominio/eventos/calendario.md#operações-de-catálogo) us
 
 A [palavra de aviso](../../dominio/voz/origem-voz.md#palavra-de-aviso) usa `instalacao palavra-aviso consultar` (`lido`, com `aviso` `{palavra, revisao, origem}`) e `instalacao palavra-aviso definir --palavra TEXTO --revisao N` (`palavra_salva` ou `inalterado`). As recusas são `palavra_invalida` e `conflito_revisao`. `voz residente simular` roda o [residente de voz](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#simulação-na-cli) sobre arquivos WAV e a mesa simulada; com `--cadastro true`, o pedido também pode ser um cadastro, gravado de verdade no banco local.
 
-O terminal pode usar `evento etapa listar`, `consultar`, `atual`, `trocar`, `criar`, `renomear`, `definir-acesso` e `excluir` para o [cadastro de etapas](../../dominio/eventos/etapa.md#cadastro-local-da-etapa). O comando `evento etapa simular-troca` exercita a ativação com um cenário fictício.
+O terminal pode usar `evento etapa listar`, `consultar`, `atual`, `trocar`, `criar`, `renomear`, `definir-acesso`, `definir-perfil`, `remover-perfil` e `excluir` para o [cadastro de etapas](../../dominio/eventos/etapa.md#cadastro-local-da-etapa) e o [perfil por etapa](../../dominio/eventos/etapa.md#perfil-por-etapa). O comando `evento etapa simular-troca` exercita a ativação com um cenário fictício.
 
 `evento criar` exige `--nome`, e `evento atualizar --id ID --nome NOME` define ou troca o [nome do evento](../../dominio/eventos/evento.md#nome-do-evento). `evento listar` devolve identificador e nome. `equipamento cadastrar` e `equipamento atualizar` aceitam os [atributos descritivos](../../dominio/equipamentos/equipamento.md#atributos-descritivos) `--cor`, `--conexao`, `--modelo` e `--fabricante`.
 

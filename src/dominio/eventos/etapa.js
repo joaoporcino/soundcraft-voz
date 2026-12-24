@@ -1,7 +1,9 @@
 /**
  * Etapa do evento (etapa.md#etapa-inicial-e-acesso). Todo evento tem a passagem de som, sempre liberada, que
- * não é gravada: evento anterior vale como em passagem de som sem ser reescrito. A etapa só restringe.
+ * não é gravada enquanto não tiver nada próprio: evento anterior vale como em passagem de som sem ser
+ * reescrito. A etapa não concede nada: diz qual perfil vale, e as concessões continuam só na ACL.
  */
+import { ID_PAPEL_ADMINISTRADOR } from "../acesso/perfis.js";
 import { trocasAutomaticas } from "./troca-evento.js";
 import { resolverEventoAtual } from "./resolver-evento-atual.js";
 
@@ -15,9 +17,36 @@ const EFEITOS = Object.freeze({
 });
 
 /** Etapa gravada sem acesso vale como restrita: não há padrão presumido para liberar. */
-export function etapaComAcesso(evento, { id, nome, acesso }) {
+export function etapaComAcesso(evento, { id, nome, acesso, perfis }) {
   const liberada = id === ID_ETAPA_PASSAGEM || acesso === "liberado";
-  return { id, evento, nome, acesso: liberada ? "liberado" : "restrito" };
+  return {
+    id, evento, nome, acesso: liberada ? "liberado" : "restrito",
+    ...(perfis?.length ? { perfis: perfis.map((item) => ({ papel: item.papel, perfil: item.perfil })) } : {}),
+  };
+}
+
+/** Motivo para a etapa não poder dizer que `papel` vale como `perfil`, ou `undefined`. */
+export function recusaDoPerfil({ papel, perfil }) {
+  if (papel === ID_PAPEL_ADMINISTRADOR || perfil === ID_PAPEL_ADMINISTRADOR) return "privilegio_protegido";
+  return papel === perfil ? "perfil_igual_ao_papel" : undefined;
+}
+
+/** Perfis da etapa depois de acrescentar ou retirar o de um papel, em ordem de papel. */
+export function perfisOrdenados(perfis) {
+  return [...perfis].sort((a, b) => (a.papel < b.papel ? -1 : Number(a.papel > b.papel)));
+}
+
+/**
+ * Papéis que valem na etapa, a partir dos da participação. Com perfil indicado, o papel vale como o perfil;
+ * sem ele, o próprio papel em etapa liberada ou para o operador de mesa, e nada em etapa restrita.
+ */
+export function papeisEfetivos(papeis, etapa, operador = false) {
+  const trocas = new Map((etapa.perfis ?? []).map(({ papel, perfil }) => [papel, perfil]));
+  const mantem = operador || etapa.acesso === "liberado";
+  return [...new Set(papeis.flatMap((papel) => {
+    if (trocas.has(papel)) return [trocas.get(papel)];
+    return mantem ? [papel] : [];
+  }))].sort();
 }
 
 /** Etapas gravadas mais a passagem de som, ordenadas por ID. */
@@ -27,20 +56,27 @@ export function etapasDoEvento(evento, gravadas) {
   return todas.map((etapa) => etapaComAcesso(evento, etapa)).sort((a, b) => (a.id < b.id ? -1 : Number(a.id > b.id)));
 }
 
-export const efeitoDaEtapa = ({ acesso }) => EFEITOS[acesso];
+const EFEITO_DOS_PERFIS = " Nesta etapa, quem tem perfil indicado vale pelo perfil.";
 
-export const explicarEtapaRestrita = ({ nome }) => `A etapa atual (${nome}) é restrita: agora só o operador de mesa `
-  + `envia comandos. Nada foi alterado. Peça ao operador ou aguarde a troca para uma etapa liberada.`;
+export const efeitoDaEtapa = ({ acesso, perfis }) => EFEITOS[acesso] + (perfis?.length ? EFEITO_DOS_PERFIS : "");
+
+export const explicarRecusaDaEtapa = ({ nome, perfis }) => (perfis?.length
+  ? `Na etapa atual (${nome}), o perfil que vale para você não permite isso. Nada foi alterado. `
+    + `Peça ao operador ou aguarde a troca de etapa.`
+  : `A etapa atual (${nome}) é restrita: agora só o operador de mesa envia comandos. `
+    + `Nada foi alterado. Peça ao operador ou aguarde a troca para uma etapa liberada.`);
 
 const textoExato = (valor) => typeof valor === "string" && valor.trim() !== "" && valor.trim() === valor;
 
 /** Forma do pedido de cada ação de etapa, igual nos dois armazenamentos. */
-export function pedidoDeEtapaValido(acao, { evento, id, nome, acesso }) {
+export function pedidoDeEtapaValido(acao, { evento, id, nome, acesso, papel, perfil }) {
   const eventoOpcional = acao === "atual" || acao === "trocar";
   return (textoExato(evento) || (eventoOpcional && evento === undefined))
     && (acao === "listar" || acao === "atual" || textoExato(id))
     && (!["criar", "renomear"].includes(acao) || textoExato(nome))
-    && (!["criar", "definir_acesso"].includes(acao) || ACESSOS_ETAPA.includes(acesso));
+    && (!["criar", "definir_acesso"].includes(acao) || ACESSOS_ETAPA.includes(acesso))
+    && (!["definir_perfil", "remover_perfil"].includes(acao) || textoExato(papel))
+    && (acao !== "definir_perfil" || textoExato(perfil));
 }
 
 /** Motivo para não criar, renomear, excluir ou restringir a passagem de som, ou `undefined`. */
