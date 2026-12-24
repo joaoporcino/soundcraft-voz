@@ -34,17 +34,20 @@ export function rotularRegistros(registros, identidade = []) {
   const vezes = new Map();
   const chave = (registro) => comparavel(limpar(registro.nome ?? registro.id));
   for (const registro of registros) vezes.set(chave(registro), (vezes.get(chave(registro)) ?? 0) + 1);
-  const complemento = (registro) => identidade.map((campo) => registro[campo]).filter(Boolean).join(", ");
-  const distinto = (registro) => {
-    const meu = complemento(registro);
-    const igual = registros.filter((outro) => chave(outro) === chave(registro) && complemento(outro) === meu);
-    return meu && igual.length === 1 ? meu : registro.id;
+  // Mesma regra do link das fichas: os campos de desempate e, se ainda não distinguirem, o ID.
+  const detalhado = (registro) => {
+    const detalhes = identidade.map((campo) => registro[campo]).filter(Boolean);
+    return detalhes.length ? `${registro.nome} (${detalhes.join(", ")})` : registro.nome;
   };
-  return registros.map((registro) => ({
-    ...registro,
-    rotulo: limpar(registro.nome === undefined ? registro.id
-      : vezes.get(chave(registro)) > 1 ? `${registro.nome} (${distinto(registro)})` : registro.nome),
-  }));
+  const rotulo = (registro) => {
+    if (registro.nome === undefined) return registro.id;
+    if (vezes.get(chave(registro)) === 1) return registro.nome;
+    const meu = detalhado(registro);
+    const iguais = registros.filter((outro) => chave(outro) === chave(registro) && chave({ nome: detalhado(outro) })
+      === chave({ nome: meu }));
+    return iguais.length > 1 ? `${meu} · ${registro.id}` : meu;
+  };
+  return registros.map((registro) => ({ ...registro, rotulo: limpar(rotulo(registro)) }));
 }
 
 export const registrosDaFonte = (fonte, resposta) => resposta[fonte.colecao]

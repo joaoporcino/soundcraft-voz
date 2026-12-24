@@ -100,29 +100,24 @@ const VERBOS = { dado: "alterar", titulo: "alterar lista", item: "abrir", acao: 
  * registro; se outra falhar, `montar` a recebe `undefined` e a seção diz o erro, nunca uma lista vazia.
  */
 export function Ficha({ consultas, montar, ativo, aviso, visao, lembrar, abrir, voltar }) {
-  const [[consulta, parametros], segunda = [], terceira] = consultas;
+  const [[consulta, parametros], segunda = []] = consultas;
   const primeira = useConsulta(consulta, parametros);
   const extra = useConsulta(segunda[0], segunda[1] ?? {});
-  // A terceira depende do que a primeira respondeu (a rede só existe na mesa).
-  const [idDaTerceira, parametrosDaTerceira] = (lida(primeira.resposta) && terceira?.(primeira.resposta)) || [];
-  const outra = useConsulta(idDaTerceira, parametrosDaTerceira ?? {});
   const { operacao } = useOperacoes();
   const { linhas: altura, moldura, compacto, largura } = useLayout();
   const tema = useTema();
   const recarregar = () => {
     primeira.recarregar();
     extra.recarregar();
-    outra.recarregar();
   };
   const { mensagem, limparMensagem, enviando, emVoo, acionar } = useAcao({ abrir, voltar, recarregar });
 
   const desfecho = primeira.resposta && classificar(primeira.resposta);
-  const pronta = lida(primeira.resposta) && (!segunda[0] || extra.resposta !== undefined)
-    && (!idDaTerceira || outra.resposta !== undefined);
+  const pronta = lida(primeira.resposta) && (!segunda[0] || extra.resposta !== undefined);
   const falhaExtra = segunda[0] && extra.resposta && !lida(extra.resposta)
     ? `Não foi possível consultar. ${classificar(extra.resposta).mensagem}` : undefined;
   const montada = pronta
-    ? montar(primeira.resposta, falhaExtra ? undefined : extra.resposta, falhaExtra, outra.resposta) : undefined;
+    ? montar(primeira.resposta, falhaExtra ? undefined : extra.resposta, falhaExtra) : undefined;
   // Ação sem a operação no catálogo não é oferecida.
   const permitida = (acao) => {
     if (!acao) return undefined;

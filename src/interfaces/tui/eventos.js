@@ -47,25 +47,26 @@ const tabelaDeParticipantes = (evento, nomeDoEvento, participantes) => ({
   chave: "participantes", rotulo: "PESSOAS", total: participantes.length, vazio: "Nenhuma pessoa.",
   cabecalho: ["Pessoa", "Papéis", "Equipamentos",
     ...(participantes.some(({ retornoDigital }) => retornoDigital !== undefined) ? ["Retorno digital"] : [])],
-  itens: participantes.map((item) => ({
-    chave: item.pessoa,
-    colunas: [nomeDe(item), nomesDe(item.papeis) || "sem papel",
+  itens: participantes.map(({ pessoa, ...item }) => ({
+    chave: pessoa.id,
+    colunas: [nomeDe(pessoa), nomesDe(item.papeis) || "sem papel",
       item.equipamentos.map((uso) => comCanal(nomeDe(uso), uso.canal)).join("; ") || "-",
       String(item.retornoDigital ?? "")],
-    marca: marcaDeInativo(item, "pessoa"),
-    acao: participanteDe(evento, item.pessoa, nomeDe(item)),
-    teclas: { p: papeisDoParticipante(evento, item.pessoa, nomeDe(item), item.papeis) },
+    marca: marcaDeInativo(pessoa, "pessoa"),
+    acao: participanteDe(evento, pessoa.id, nomeDe(pessoa)),
+    teclas: { p: papeisDoParticipante(evento, pessoa.id, nomeDe(pessoa), item.papeis) },
   })),
   adicionar: { rotulo: "+ Adicionar participante", acao: seletorDoLote({ operacao: "evento_vincular_pessoas",
-    fonte: "pessoa", id: evento, titulo: `PESSOAS: ${limpar(nomeDoEvento)}`, itens: participantes }) },
+    fonte: "pessoa", id: evento, titulo: `PESSOAS: ${limpar(nomeDoEvento)}`,
+    itens: participantes.map(({ pessoa }) => pessoa) }) },
 });
 
 const tabelaDeUsos = (evento, usos) => ({
   chave: "usos", rotulo: "EQUIPAMENTOS", total: usos.length, vazio: "Nenhum equipamento.",
   cabecalho: ["Equipamento", "Participante", "Canal"],
-  itens: usos.map(({ uso, equipamento, nome, pessoa, nomePessoa, canal }) => ({
+  itens: usos.map(({ uso, equipamento, pessoa, canal }) => ({
     chave: uso,
-    colunas: [limpar(nome ?? equipamento), pessoa === undefined ? "uso coletivo" : limpar(nomePessoa ?? pessoa),
+    colunas: [nomeDe(equipamento), pessoa === undefined ? "uso coletivo" : nomeDe(pessoa),
       canal === undefined ? "" : `canal ${canal}`],
     acao: { tela: "evento-uso", verbo: "abrir", params: { id: evento, uso } },
   })),
@@ -123,9 +124,9 @@ function Detalhe(props) {
             usos: tabelaDeUsos(id, resposta.usos),
             // Os papéis exercidos já são uma coluna da tabela de pessoas.
             papeis: null,
+            etapas: tabelaDeEtapas(id, resposta.revisao, resposta.etapas),
+            ocorrencias: tabelaDeOcorrencias(id, ocorrencias, falha),
           } }),
-          tabelaDeEtapas(id, resposta.revisao, resposta.etapas),
-          tabelaDeOcorrencias(id, ocorrencias, falha),
         ],
         acoes: [
           { chave: "selecionar", rotulo: "Selecionar como evento atual", operacao: "evento_selecionar",
@@ -148,14 +149,14 @@ function Participante(props) {
     ...props,
     consultas: [["evento_vinculos_consultar", { id }]],
     montar: ({ participantes }) => {
-      const item = participantes.find((outro) => outro.pessoa === pessoa);
+      const item = participantes.find((outro) => outro.pessoa.id === pessoa);
       if (!item) return { titulo: "PARTICIPANTE", dados: [{ texto: "Participante não encontrado neste evento." }] };
       const { papeis, retornoDigital, equipamentos } = item;
-      const nome = nomeDe(item);
+      const nome = nomeDe(item.pessoa);
       return {
         titulo: `PARTICIPANTE: ${nome}`,
         dados: [
-          { rotulo: "Pessoa", valor: nome, acao: { ...abrirFicha("pessoa", item), verbo: "abrir a ficha" } },
+          { rotulo: "Pessoa", valor: nome, acao: { ...abrirFicha("pessoa", item.pessoa), verbo: "abrir a ficha" } },
           { rotulo: "Papéis no evento", valor: nomesDe(papeis) || "nenhum",
             acao: papeisDoParticipante(id, pessoa, nome, papeis) },
           ...(retornoDigital === undefined ? [] : [{ rotulo: "Retorno digital", valor: String(retornoDigital) }]),
@@ -184,19 +185,19 @@ function Uso(props) {
       const uso = usos.find((item) => item.uso === idUso);
       const titulo = "EQUIPAMENTO ATRIBUÍDO";
       if (!uso) return { titulo, dados: [{ texto: "Uso de equipamento não encontrado neste evento." }] };
-      const { equipamento, nome, pessoa, nomePessoa, canal } = uso;
+      const { equipamento, pessoa, canal } = uso;
       return {
         titulo,
         dados: [
-          { rotulo: "Equipamento", valor: nome ?? equipamento,
-            acao: { ...abrirFicha("equipamento", { id: equipamento, nome }), verbo: "abrir a ficha" } },
-          { rotulo: "Participante", valor: pessoa === undefined ? "uso coletivo" : nomePessoa ?? pessoa,
-            acao: pessoa === undefined ? undefined
-              : { ...abrirFicha("pessoa", { id: pessoa, nome: nomePessoa }), verbo: "abrir a ficha" } },
+          { rotulo: "Equipamento", valor: nomeDe(equipamento),
+            acao: { ...abrirFicha("equipamento", equipamento), verbo: "abrir a ficha" } },
+          { rotulo: "Participante", valor: pessoa === undefined ? "uso coletivo" : nomeDe(pessoa),
+            acao: pessoa === undefined ? undefined : { ...abrirFicha("pessoa", pessoa), verbo: "abrir a ficha" } },
           { rotulo: "Canal", valor: String(canal ?? "não informado") },
         ],
         acoes: [{ chave: "remover", rotulo: "Remover atribuição", operacao: "evento_remover_equipamento",
-          parametros: { id, equipamento, ...(canal === undefined ? {} : { canal }) }, aviso: "Atribuição removida." }],
+          parametros: { id, equipamento: equipamento.id, ...(canal === undefined ? {} : { canal }) },
+          aviso: "Atribuição removida." }],
       };
     },
   });
@@ -318,7 +319,7 @@ const InclusaoParticipante = (props) => formulario(props, "ADICIONAR PARTICIPANT
 
 /** A pessoa de um uso é escolhida entre as que participam do evento. */
 const participantesDo = (id) => ({ consulta: "evento_vinculos_consultar", parametros: { id }, colecao: "participantes",
-  mapear: ({ pessoa, nome }) => ({ id: pessoa, nome }) });
+  mapear: ({ pessoa }) => ({ id: pessoa.id, nome: pessoa.rotulo }) });
 
 const InclusaoUso = (props) => formulario(props, "ATRIBUIR EQUIPAMENTO", "evento_adicionar_equipamento",
   "Equipamento atribuído.", { fixos: { id: props.params.id }, rotulos: { id: "Evento" },

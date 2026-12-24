@@ -1,10 +1,10 @@
 import { limpar } from "./desfechos.js";
-import { rotularRegistros } from "./referencia.js";
 
 /**
- * Vínculos das fichas. A consulta de ficha traz em `secoes` um bloco por lado de relação: rótulo, tipo do outro
- * cadastro, modo de edição, operação e itens. A tela os desenha sem conhecer a relação, de modo que uma relação
- * nova aparece sozinha. Aqui fica só o que é da interface: que tela edita cada modo.
+ * Vínculos das fichas. A consulta de ficha traz em `secoes` um bloco por lado de relação e por coleção embutida:
+ * rótulo, tipo do outro cadastro, referência ou embutida, modo de edição, colunas e itens já com o rótulo de
+ * identidade. A tela os desenha sem conhecer a relação, de modo que uma relação nova aparece sozinha. Aqui fica
+ * só o que é da interface: que tela edita cada modo.
  */
 
 /** Ficha que abre cada tipo de registro; o que não está aqui não tem ficha. */
@@ -13,31 +13,28 @@ const FICHAS = new Set(["pessoa", "equipamento", "evento", "papel", "equipe"]);
 const COM_PAPEL_HABITUAL = new Set(["pessoa_vincular_eventos", "evento_vincular_pessoas"]);
 const VAZIOS = { pessoa: "Nenhuma pessoa.", equipamento: "Nenhum equipamento.", evento: "Nenhum evento.",
   papel: "Nenhum papel.", equipe: "Nenhuma equipe." };
-/** Como um atributo do vínculo é escrito na coluna; os demais saem só com o valor. */
-const ATRIBUTOS = { Canal: "canal", "Retorno digital": "retorno", Porta: "porta", "Porta de destino": "destino",
-  "Entrada física": "entrada", Via: "via" };
+/** Como uma célula do vínculo é escrita na lista; as demais saem só com o valor. */
+const ATRIBUTOS = { canal: "canal", canais: "canais", retornoDigital: "retorno", porta: "porta",
+  portaDestino: "destino", entrada: "entrada", via: "via" };
 
-export const idDoItem = (item) => item.id ?? item.pessoa ?? item.equipamento;
-export const nomeDe = (item) => limpar(item.rotulo ?? item.nome ?? idDoItem(item));
+export const nomeDe = (item) => limpar(item.rotulo ?? item.nome ?? item.id);
+/** Lista de links ou de textos. */
 export const nomesDe = (lista) => [].concat(lista ?? [])
-  .map((valor) => (typeof valor === "string" ? valor : nomeDe(valor))).join(", ");
+  .map((valor) => (typeof valor === "string" ? limpar(valor) : nomeDe(valor))).join(", ");
 export const comCanal = (texto, canal) => (canal === undefined || canal === null ? texto : `${texto}, canal ${canal}`);
+export const celula = (item, chave) => item.atributos.find((atributo) => atributo.chave === chave)?.valor ?? "";
 
 export function marcaDeInativo(item, tipo) {
-  if ((item.ativo ?? item.ativa) !== false) return undefined;
+  if (item.ativo !== false) return undefined;
   return tipo === "pessoa" ? "[inativa]" : "[inativo]";
 }
 
-/** A ficha que abre o registro, com o que já se sabe dele. */
-export function abrirFicha(tipo, item) {
-  const id = idDoItem(item);
-  const nome = item.rotulo ?? item.nome;
-  const ativo = item.ativo ?? item.ativa;
-  if (tipo === "pessoa") return { tela: "pessoa", params: { pessoa: { id, nome: nome ?? id, ativa: ativo } } };
-  if (tipo === "equipamento") {
-    return { tela: "equipamento", params: { equipamento: { id, nome: nome ?? id, tipo: item.tipo, ativo } } };
-  }
-  return { tela: tipo, params: { id, nome } };
+/** A ficha que abre o registro de um link `{id, rotulo, ativo}`. */
+export function abrirFicha(tipo, { id, rotulo, ativo, tipo: especie }) {
+  const nome = rotulo ?? id;
+  if (tipo === "pessoa") return { tela: "pessoa", params: { pessoa: { id, nome, ativa: ativo } } };
+  if (tipo === "equipamento") return { tela: "equipamento", params: { equipamento: { id, nome, tipo: especie, ativo } } };
+  return { tela: tipo, params: { id, nome: rotulo } };
 }
 
 /** Seletor dos papéis de uma pessoa num evento. */
@@ -45,7 +42,7 @@ export const papeisDoParticipante = (evento, pessoa, nome, papeis) => ({
   tela: "seletor", requer: "evento_definir_papeis", legenda: "papéis", verbo: "escolher os papéis",
   params: { titulo: `PAPÉIS DE ${limpar(nome).toUpperCase()} NO EVENTO`, operacao: "evento_definir_papeis",
     fonte: "papel", fixos: { evento, pessoa }, conjunto: "papeis",
-    vinculados: (papeis ?? []).map((papel) => ({ id: papel.id ?? papel, nome: papel.nome })) },
+    vinculados: (papeis ?? []).map(({ id, rotulo, ativo }) => ({ id, nome: rotulo, ativo })) },
 });
 
 /** Seletor múltiplo de uma relação editável em lote; `lado` diz o que escolher. */
@@ -53,7 +50,7 @@ export function seletorDoLote({ operacao, fonte, titulo, id, itens }) {
   return {
     tela: "seletor", requer: operacao, verbo: "alterar a lista",
     params: { titulo, operacao, fonte, fixos: { id }, habitual: COM_PAPEL_HABITUAL.has(operacao),
-      vinculados: itens.map((item) => ({ id: idDoItem(item), nome: item.nome, ativo: item.ativo ?? item.ativa })) },
+      vinculados: itens.map(({ id, rotulo, ativo }) => ({ id, nome: rotulo, ativo })) },
   };
 }
 
@@ -74,34 +71,36 @@ function agrupar(itens) {
   return [...grupos.values()];
 }
 
-function textoDosAtributos(vinculos) {
-  return vinculos.map(({ atributos = [] }) => atributos
-    .map(({ rotulo, valor }) => (ATRIBUTOS[rotulo] ? `${ATRIBUTOS[rotulo]} ${valor}` : valor)).join(", "))
-    .filter(Boolean).join("; ");
-}
+const textoDosAtributos = (vinculos) => vinculos.map(({ atributos }) => atributos
+  .map(({ chave, valor }) => (ATRIBUTOS[chave] ? `${ATRIBUTOS[chave]} ${valor}` : valor)).join(", "))
+  .filter(Boolean).join("; ");
 
-/** Itens de uma seção genérica: identidade, tipo, dados do vínculo e situação. */
-function itensDaSecao(secao, resposta, registro) {
-  const grupos = agrupar(secao.itens);
-  const rotulados = rotularRegistros(grupos.map(([item]) => ({ id: item.id, nome: item.rotulo ?? item.nome })));
-  return grupos.map((vinculos, i) => {
+/** Itens de uma referência: o link, o tipo, os dados do vínculo e a situação. */
+function itensDaLista(secao, resposta, registro) {
+  return agrupar(secao.itens).map((vinculos) => {
     const [item] = vinculos;
-    const { rotulo } = rotulados[i];
     const atributos = textoDosAtributos(vinculos);
     const participacao = secao.relacao === "pessoa-evento";
     const proprios = participacao ? resposta[secao.chave]?.find(({ id }) => id === item.id) : undefined;
     return {
       chave: item.id,
-      colunas: [rotulo, ...(item.tipo === undefined ? [] : [item.tipo]),
+      colunas: [nomeDe(item), ...(item.tipo === undefined ? [] : [item.tipo]),
         ...(participacao ? [atributos || "sem papel"] : atributos ? [atributos] : []),
         ...(item.atual ? ["atual"] : [])],
       marca: marcaDeInativo(item, secao.registro),
-      acao: FICHAS.has(secao.registro) ? abrirFicha(secao.registro, { ...item, nome: rotulo, rotulo: undefined }) : undefined,
-      teclas: participacao && proprios
-        ? { p: papeisDoParticipante(item.id, registro.id, registro.nome, proprios.papeis) } : undefined,
+      acao: FICHAS.has(secao.registro) ? abrirFicha(secao.registro, item) : undefined,
+      teclas: proprios ? { p: papeisDoParticipante(item.id, registro.id, registro.nome, proprios.papeis) } : undefined,
     };
   });
 }
+
+/** Coleção embutida sem tela própria: tabela com a identidade e as colunas declaradas. */
+const itensDaTabela = (secao) => secao.itens.map((item) => ({
+  chave: item.linha ?? item.id,
+  colunas: [nomeDe(item), ...secao.colunas.map(({ chave }) => limpar(celula(item, chave)))],
+  marca: marcaDeInativo(item, secao.registro),
+  acao: FICHAS.has(secao.registro) ? abrirFicha(secao.registro, item) : undefined,
+}));
 
 function secaoGenerica(secao, resposta, registro, contexto) {
   const editavel = secao.edicao === "seletor" && secao.operacao;
@@ -109,11 +108,14 @@ function secaoGenerica(secao, resposta, registro, contexto) {
   const acao = editavel ? seletorDoLote({ operacao: secao.operacao, fonte: secao.registro, id: registro.id,
     titulo: `${secao.rotulo.toUpperCase()}: ${limpar(registro.nome)}`, itens: secao.itens })
     : formulario && { ...formulario, verbo: "abrir" };
-  const itens = itensDaSecao(secao, resposta, registro);
+  const tabela = secao.tipo === "embutida" && secao.dono && secao.multipla;
+  const itens = tabela ? itensDaTabela(secao) : itensDaLista(secao, resposta, registro);
   return {
     chave: secao.chave, rotulo: secao.rotulo.toUpperCase(), total: itens.length, acao,
     nota: editavel ? "Enter: alterar lista" : "Enter: abrir",
-    vazio: editavel ? VAZIOS[secao.registro] ?? "Nenhum registro." : "Nenhum vínculo.", convite: editavel ? "Enter para escolher." : undefined, itens,
+    cabecalho: tabela ? ["Nome", ...secao.colunas.map(({ rotulo }) => rotulo)] : undefined,
+    vazio: editavel ? VAZIOS[secao.registro] ?? "Nenhum registro." : "Nenhum vínculo.",
+    convite: editavel ? "Enter para escolher." : undefined, itens,
   };
 }
 

@@ -15,19 +15,7 @@ const ESC = '\x1b';
 const TAB = '\t';
 const APAGAR = '\x7f';
 
-const texto = (nome, obrigatorio = true) => ({ nome, tipo: 'texto', obrigatorio });
-const lista = (nome) => ({ nome, tipo: 'lista', obrigatorio: false });
-const LOTES = ['evento_vincular_pessoas', 'pessoa_vincular_eventos', 'pessoa_vincular_equipamentos',
-  'equipamento_vincular_pessoas', 'pessoa_vincular_papeis', 'papel_vincular_pessoas', 'equipe_vincular_pessoas',
-  'pessoa_vincular_equipes'];
-// Operações de vínculo do contrato que o catálogo ainda não publica.
-const NOVAS = [
-  ...LOTES.map((id) => ({ id, parametros: [texto('id'), lista('adicionar'), lista('remover'),
-    { nome: 'papel-habitual', tipo: 'booleano', obrigatorio: false }] })),
-  { id: 'evento_definir_papeis', parametros: [texto('evento'), texto('pessoa'), lista('papeis')] },
-];
-const catalogo = [...new Map([...criarFachadaPiloto().listar('tui'),
-  ...NOVAS.map((op) => ({ ...op, exposicao: { tui: {} } }))].map((op) => [op.id, op])).values()];
+const catalogo = criarFachadaPiloto().listar('tui');
 
 const PESSOAS = [
   { id: 'ana', nome: 'Ana', ativa: true },
@@ -38,7 +26,8 @@ const PESSOAS = [
   { id: 'eva-2', nome: 'Eva', ativa: true },
 ];
 const PAPEIS = [{ id: 'cantor', nome: 'Cantor', codigo: 'ca' }, { id: 'violao', nome: 'Violão', codigo: 'vi' }];
-const EQUIPAMENTOS = [{ id: 'mic-azul', nome: 'Microfone azul', tipo: 'microfone' },
+const EQUIPAMENTOS = [{ id: 'mic-azul', nome: 'Microfone azul', tipo: 'microfone',
+  portas: [{ codigo: 'xlr', nome: 'Saída', funcaoAudio: 'saida' }] },
   { id: 'violao', nome: 'Violão', tipo: 'instrumento' }, { id: 'teclado', nome: 'Teclado', tipo: 'instrumento' }];
 const participante = (pessoa, papeis = []) => ({ id: `culto-${pessoa}`, evento: 'culto', pessoa, papeis });
 const CULTO = {
@@ -76,8 +65,7 @@ const padrao = {
   papel_listar: () => ({ estado: 'lido', papeis: PAPEIS }),
   equipamento_listar: () => ({ estado: 'lido',
     equipamentos: EQUIPAMENTOS.slice(0, 2).map((item) => ({ ...item, ativo: true })) }),
-  equipamento_consultar: () => ({ estado: 'lido', equipamento: { ...EQUIPAMENTOS[0],
-    portas: [{ codigo: 'xlr', nome: 'Saída', funcaoAudio: 'saida' }] } }),
+  equipamento_consultar: () => ({ estado: 'lido', equipamento: EQUIPAMENTOS[0] }),
   evento_listar: () => ({ estado: 'lido', eventos: [{ id: 'culto', nome: 'Culto de domingo' }] }),
   evento_ocorrencia_listar: () => ({ estado: 'lido', ocorrencias: [] }),
   evento_atual: () => ({ estado: 'recuperado', origem: 'padrao' }),
@@ -159,7 +147,7 @@ test('seletor: marcados primeiro, inativo só quando vinculado e homônimos com 
   const c = await abrir(t);
   await abrirEvento(c);
   await c.ir(/\[x\] Ana/, ...ADICIONAR_PESSOA);
-  assert.match(c.tela(), /\[x\] Ana[\s\S]*\[x\] Bia[\s\S]*\[x\] Caio \[inativo\][\s\S]*\[ \] Eva \(eva-1\)[\s\S]*\[ \] Eva \(eva-2\)/);
+  assert.match(c.tela(), /\[x\] Ana[\s\S]*\[x\] Bia[\s\S]*\[x\] Caio \[inativo\][\s\S]*\[ \] Eva · eva-1[\s\S]*\[ \] Eva · eva-2/);
   assert.doesNotMatch(c.tela(), /Davi/);
   assert.match(c.tela(), /3 marcadas · \+0 -0 para salvar/);
 });
@@ -174,7 +162,7 @@ test('seletor: marcar e desmarcar com e sem busca grava uma vez só, no Enter', 
   await c.ir(/> \[ \] Ana/, ' ');
   // Na busca, o espaço é texto e o Tab marca.
   await c.ir(/Buscar: eva _[\s\S]*Nada|Buscar: eva _/, '/', 'eva', ' ');
-  await c.ir(/> \[x\] Eva \(eva-1\)/, APAGAR, TAB);
+  await c.ir(/> \[x\] Eva · eva-1/, APAGAR, TAB);
   await c.ir(/3 marcadas · \+1 -1 para salvar/, ENTER);
   assert.doesNotMatch(c.tela(), /Buscar:/);
   assert.deepEqual(fronteira.escritas(), []);
@@ -222,7 +210,7 @@ test('seletor de eventos da pessoa só pede o papel habitual quando o operador m
 });
 
 test('p no participante escolhe os papéis no evento e grava o conjunto', async (t) => {
-  const fronteira = porta({ evento_definir_papeis: { estado: 'papeis_definidos' } });
+  const fronteira = porta({ evento_definir_papeis: { estado: 'vinculado' } });
   const c = await abrir(t, fronteira);
   await abrirEvento(c);
   await c.ir(/>\s+Ana/, TAB);
@@ -393,10 +381,10 @@ test('a equipe mostra os integrantes em tabela e o item remove só aquele integr
 test('a conexão de rede da mesa aparece como campos na ficha do equipamento', async (t) => {
   const mesa = { id: 'ui24r', nome: 'Mesa', tipo: 'mesa_digital', portas: [] };
   const dados = { ...retrato(), equipamentos: [...EQUIPAMENTOS, mesa] };
+  dados.cadastros.conexoesMesa = [{ mesa: 'ui24r', endereco: '10.0.0.2', adapter: 'soundcraft' }];
   const c = await abrir(t, porta({ ...fichas(dados),
     equipamento_listar: { estado: 'lido', equipamentos: [{ ...mesa, ativo: true }] },
-    equipamento_consultar: { estado: 'lido', equipamento: mesa },
-    conexao_mesa_consultar: { estado: 'lido', conexao: { mesa: 'ui24r', endereco: '10.0.0.2', adapter: 'soundcraft' } } }));
+    equipamento_consultar: { estado: 'lido', equipamento: mesa } }));
   await c.ir(/EQUIPAMENTOS E CONEXÕES[\s\S]*Mesa/, '2');
   await c.ir(/EQUIPAMENTO: Mesa[\s\S]*CONEXÃO DE REDE DA MESA[\s\S]*Endereço\s+10\.0\.0\.2[\s\S]*Adapter\s+soundcraft/,
     SETA_BAIXO, ENTER);
@@ -411,4 +399,22 @@ test('em 50 colunas a tabela perde colunas da direita e mantém a identidade', a
   assert.match(c.tela(), /Pessoa\s+Papéis\s*\n[\s\S]*Ana\s+Cantor\s*\n/);
   assert.doesNotMatch(c.tela(), /Equipamentos\s*\n\s*Ana/);
   assert.ok(c.tela().split('\n').every((linha) => [...linha].length <= 50), c.tela());
+});
+
+test('relação nova na resposta aparece como tabela ou lista, sem código por relação', async (t) => {
+  const nova = { relacao: 'pessoa-turno', chave: 'turnos', rotulo: 'Turnos', registro: 'turno', tipo: 'embutida',
+    multipla: true, dono: true, edicao: 'leitura', colunas: [{ chave: 'dia', rotulo: 'Dia' }],
+    itens: [{ id: 't1', rotulo: 'Abertura', ativo: true, atributos: [{ chave: 'dia', rotulo: 'Dia', valor: 'domingo' }] }] };
+  const real = fichas().pessoa_vinculos_consultar;
+  const c = await abrir(t, porta({ pessoa_vinculos_consultar: (p) => ({ ...real(p), secoes: [...real(p).secoes, nova] }) }));
+  await abrirAna(c);
+  assert.match(c.tela(), /TURNOS \(1\)[\s\S]*Nome\s+Dia[\s\S]*Abertura\s+domingo/);
+});
+
+test('homônimos levam o identificador no mesmo rótulo na ficha e no seletor', async (t) => {
+  const c = await abrir(t, porta(fichas(retrato({ eventos: [{ ...CULTO, usosEquipamento: [],
+    participantes: [participante('eva-1'), participante('eva-2')] }] }))));
+  await abrirEvento(c);
+  assert.match(c.tela(), /Eva · eva-1[\s\S]*Eva · eva-2/);
+  await c.ir(/\[x\] Eva · eva-1[\s\S]*\[x\] Eva · eva-2/, ...ADICIONAR_PESSOA);
 });

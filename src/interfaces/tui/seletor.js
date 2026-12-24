@@ -81,7 +81,12 @@ function Seletor({ ativo, params, visao, aviso, lembrar, abrir, voltar }) {
       ...(conjunto ? lista(conjunto, marcas) : { ...lista("adicionar", adicionar), ...lista("remover", remover) }),
       ...(habitual && comHabitual && adicionar.length ? { "papel-habitual": true } : {}) });
     const recebido = classificar(resposta, { mutacao: true });
-    if (recebido.tipo !== "persistido") return setDesfecho(recebido);
+    if (recebido.tipo !== "persistido") {
+      // A recusa de um lote aponta o registro que a causou; o operador o vê pelo rótulo.
+      const causa = recebido.tipo === "recusado" && opcoes.find(({ id }) => id === resposta.id);
+      return setDesfecho(causa && !recebido.mensagem.includes(resposta.id)
+        ? { ...recebido, mensagem: `${recebido.mensagem} (${causa.rotulo})` } : recebido);
+    }
     voltar({ aviso: resposta.estado === "inalterado" ? { tipo: "info", texto: "Nada mudou." }
       : `Lista salva: +${adicionar.length} -${remover.length}.` });
   }

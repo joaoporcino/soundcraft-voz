@@ -5,7 +5,7 @@ import {
 } from "./componentes.js";
 import { Ficha } from "./ficha.js";
 import { depoisDeCadastrar, FormularioOperacao } from "./formulario.js";
-import { nomeDe, secaoDeFalha, secoesDaFicha } from "./relacoes.js";
+import { celula, secaoDeFalha, secoesDaFicha } from "./relacoes.js";
 import { useConsulta, } from "./contexto.js";
 import { classificar, limpar } from "./desfechos.js";
 
@@ -36,19 +36,21 @@ function Lista(props) {
 
 const ehMesa = ({ tipo }) => tipo === "mesa" || tipo === "mesa_digital";
 
+const embutidaDe = (vinculos, chave) => vinculos?.secoes.find((secao) => secao.chave === chave);
+
 /** Portas: instâncias embutidas do equipamento; a porta ligada é uma referência a outro equipamento. */
 function tabelaDePortas(equipamento, portas, vinculos) {
-  const conexoes = vinculos?.secoes.find(({ relacao }) => relacao === "equipamento-equipamento")?.itens ?? [];
-  const valor = (item, rotulo) => item.atributos.find((atributo) => atributo.rotulo === rotulo)?.valor;
-  const ligada = (codigo) => conexoes.filter((item) => valor(item, "Porta") === codigo)
-    .map((item) => `${nomeDe(item)} · ${valor(item, "Porta de destino")}`).join("; ");
+  const lidas = embutidaDe(vinculos, "portas");
+  const ligada = (codigo) => {
+    const item = lidas?.itens.find(({ id }) => id === codigo);
+    return lidas ? (item && limpar(celula(item, "ligada"))) || "sem conexão" : "não consultada";
+  };
   return {
     chave: "portas", rotulo: "PORTAS", total: portas.length, vazio: "Nenhuma porta.",
     cabecalho: ["Nome", "Função", "Porta ligada"],
     itens: portas.map((porta) => ({
       chave: porta.codigo,
-      colunas: [porta.nome, porta.funcaoAudio ?? "função não informada",
-        vinculos ? ligada(porta.codigo) || "sem conexão" : "não consultada"],
+      colunas: [porta.nome, porta.funcaoAudio ?? "função não informada", ligada(porta.codigo)],
       acao: { tela: "equipamento-porta", requer: "equipamento_atualizar_porta", verbo: "alterar",
         params: { equipamento, porta } },
     })),
@@ -57,20 +59,16 @@ function tabelaDePortas(equipamento, portas, vinculos) {
 }
 
 /** Conexão de rede da mesa: instância embutida única, com os campos à vista. Cadastro não comprova presença. */
-function redeDaMesa(equipamento, resposta) {
-  if (!resposta) return [];
-  const desfecho = classificar(resposta);
-  const conexao = desfecho.tipo === "dados" ? resposta.conexao : undefined;
-  const secao = { chave: "rede", rotulo: "CONEXÃO DE REDE DA MESA" };
-  if (!conexao && desfecho.tipo !== "ausente") {
-    return [{ ...secao, erro: `Não foi possível consultar. ${desfecho.mensagem}` }];
-  }
+function redeDaMesa(equipamento, secao) {
+  const [item] = secao.itens;
+  const conexao = item && { mesa: equipamento.id, endereco: celula(item, "endereco"),
+    adapter: celula(item, "adapter") };
   const editar = { tela: "equipamento-conexao-alteracao", requer: "conexao_mesa_salvar", verbo: "alterar",
     params: { equipamento, conexao } };
-  return [{ ...secao, campos: [
+  return { chave: secao.chave, rotulo: "CONEXÃO DE REDE DA MESA", campos: [
     { rotulo: "Endereço", valor: conexao?.endereco ?? "não cadastrado", acao: editar },
     { rotulo: "Adapter", valor: conexao?.adapter ?? "não cadastrado", acao: editar },
-  ] }];
+  ] };
 }
 
 function Detalhe(props) {
@@ -78,9 +76,8 @@ function Detalhe(props) {
   const { id } = equipamento;
   return h(Ficha, {
     ...props,
-    consultas: [["equipamento_consultar", { id }], ["equipamento_vinculos_consultar", { id }],
-      ({ equipamento: lido }) => (ehMesa(lido) ? ["conexao_mesa_consultar", { mesa: id }] : undefined)],
-    montar: ({ equipamento: lido }, vinculos, falha, rede) => {
+    consultas: [["equipamento_consultar", { id }], ["equipamento_vinculos_consultar", { id }]],
+    montar: ({ equipamento: lido }, vinculos, falha) => {
       const ativo = vinculos?.ativo ?? equipamento.ativo;
       const atual = { ...equipamento, ...lido, ativo };
       const alterar = { tela: "equipamento-alteracao", requer: "equipamento_atualizar", params: { equipamento: atual } };
@@ -89,12 +86,15 @@ function Detalhe(props) {
           aviso: "Equipamento inativado." }
         : { chave: "situacao", rotulo: "Reativar", operacao: "equipamento_reativar", parametros: { id },
           aviso: "Equipamento reativado." }];
+      const portas = tabelaDePortas(atual, lido.portas, vinculos);
+      const rede = embutidaDe(vinculos, "conexaoRede");
       // Só a mesa tem equipamentos ligados a ela; nos demais a lista vazia não diz nada.
-      const semFontes = !vinculos?.secoes.find(({ chave }) => chave === "fontesDaMesa")?.itens.length;
-      const secoes = falha ? [secaoDeFalha(falha)] : secoesDaFicha(vinculos, { id, nome: lido.nome }, {
-        contexto: { equipamento: atual }, proprias: !ehMesa(lido) && semFontes ? { fontesDaMesa: null } : {},
+      const semFontes = !embutidaDe(vinculos, "fontesDaMesa")?.itens.length;
+      const secoes = falha ? [secaoDeFalha(falha), portas] : secoesDaFicha(vinculos, { id, nome: lido.nome }, {
+        contexto: { equipamento: atual },
+        proprias: { portas, ...(rede ? { conexaoRede: redeDaMesa(atual, rede) } : {}),
+          ...(!ehMesa(lido) && semFontes ? { fontesDaMesa: null } : {}) },
       });
-      const depois = ["conexoes", "entradaMesa", "fontesDaMesa"];
       return {
         titulo: `EQUIPAMENTO: ${limpar(lido.nome)}`,
         dados: [
@@ -104,12 +104,7 @@ function Detalhe(props) {
           { rotulo: "Identificador", valor: lido.id },
           { rotulo: "Situação", valor: ativo === undefined ? "não informada" : ativo ? "ativo" : "inativo" },
         ],
-        secoes: [
-          ...secoes.filter(({ chave }) => !depois.includes(chave)),
-          tabelaDePortas(atual, lido.portas, vinculos),
-          ...secoes.filter(({ chave }) => depois.includes(chave)),
-          ...redeDaMesa(atual, rede),
-        ],
+        secoes,
         acoes: [...situacao, ...SEM_PORTAS.slice(1), ...SEM_RELACOES],
       };
     },
