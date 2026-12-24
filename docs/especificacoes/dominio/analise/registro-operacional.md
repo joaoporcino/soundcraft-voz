@@ -130,9 +130,10 @@ Nos dois tipos, `pedido_id` identifica o registro e é aceito pelo filtro `--ped
     {"nome": "iniciado_em", "tipo": "texto", "restricoes": "obrigatório; UTC ISO 8601"},
     {"nome": "resultado", "tipo": "texto", "restricoes": "obrigatório; concluido, recusado, duvida ou falha"},
     {"nome": "motivo", "tipo": "texto", "restricoes": "código estruturado; obrigatório em recusado"},
-    {"nome": "evento_id", "tipo": "referencia", "restricoes": "evento atual no início do pedido", "referencia": "modelo.evento"},
+    {"nome": "evento_id", "tipo": "referencia", "restricoes": "evento atual no início do pedido ou o contexto reservado evento-padrao", "referencia": "modelo.evento"},
     {"nome": "pessoa_id", "tipo": "referencia", "restricoes": "opcional; ator do pedido", "referencia": "modelo.pessoa"},
-    {"nome": "papeis", "tipo": "lista", "restricoes": "opcional; IDs dos papéis do ator no evento"},
+    {"nome": "papeis", "tipo": "lista", "restricoes": "opcional; IDs dos papéis do ator no evento; ausente no evento padrão"},
+    {"nome": "canal_origem", "tipo": "inteiro", "restricoes": "somente no evento padrão; canal do microfone do pedido"},
     {"nome": "acoes", "tipo": "lista", "restricoes": "obrigatória, pode estar vazia; por posição: operacao (ID do catálogo), resultado, motivo e referencias"},
     {"nome": "ciclos", "tipo": "lista", "restricoes": "obrigatória, pode estar vazia; mesmo formato do registro de pedido"}
   ]
@@ -150,7 +151,19 @@ As ações seguem a ordem e param na primeira não concluída. O `resultado` do 
 
 `referencias` guarda somente `id`, `evento`, `pessoa`, `equipamento`, `participante`, `papel`, `equipe`, `uso`, `ocorrencia`, `mesa` e `dono` (IDs) e `canal` e `entrada` (números). Qualquer outro parâmetro é descartado.
 
-Sem registro disponível o pedido é `recusado` com `registro_indisponivel`, sem executar nada e sem linha. Disponível significa: histórico configurado, evento atual definido, terminal local (a mesma condição de gravação do piloto) e arquivo e trava que aceitam escrita. No evento padrão o registro ficaria sem evento consultável (PU-33), por isso o cadastro por voz é recusado. Falha ao gravar depois da execução mantém o resultado, acrescenta `registro: falha_registro` e não repete a ação. A gestão local pela CLI e pela TUI não depende do registro. O caso de uso é [executar cadastro por voz](../../aplicacao/casos/voz/executar-cadastro-voz.md).
+Sem registro disponível o pedido é `recusado` com `registro_indisponivel`, sem executar nada e sem linha. Disponível significa: histórico configurado, evento atual lido com sucesso, terminal local (a mesma condição de gravação do piloto) e arquivo e trava que aceitam escrita. Falha ao gravar depois da execução mantém o resultado, acrescenta `registro: falha_registro` e não repete a ação. A gestão local pela CLI e pela TUI não depende do registro. O caso de uso é [executar cadastro por voz](../../aplicacao/casos/voz/executar-cadastro-voz.md).
+
+#### Cadastro sem evento atual
+
+**Decisão do usuário (23/12/2026, PU-33).** À pergunta "Sem evento ativo, a voz pode cadastrar e registrar o pedido como "padrão" no histórico?", o usuário respondeu "Pode". A explicação que acompanhava a pergunta: o pedido fica registrado como "padrão", sem aparecer na lista de eventos, e continua valendo a permissão de quem fala.
+
+- A linha usa como `evento_id` o contexto reservado `evento-padrao`, o mesmo das concessões em memória, com `pessoa_id` e `canal_origem`. `evento_criar` recusa esse ID (`id_reservado`), e ele não aparece em `evento_listar`.
+- Sem evento significa leitura bem-sucedida sem seleção. Falha de leitura, documento ausente ou evento selecionado não encontrado recusam sem escrita.
+- A permissão é a do [evento padrão](../acesso/gestao-acesso.md#evento-padrão-sem-evento-definido): sem evento, todo microfone vinculado tem o perfil de operador de mesa e pode cadastrar. Essa consequência foi explicada ao usuário depois da resposta. Nenhum canal passa a ser atendido por causa do registro.
+- O pedido de cadastro tem também a linha do próprio teste de voz, com o mesmo `pedido_id` e o mesmo contexto.
+- O terminal consulta essas linhas com `registro consultar` sem `--evento` enquanto não há evento, ou com `--evento evento-padrao`.
+
+A resposta foi dada sobre cadastros. Os ajustes de mesa por voz e os comandos do piloto continuam exigindo evento para gravar. Registrá-los do mesmo modo é a recomendação da PU-33, sem decisão sobre eles.
 
 ### Troca do evento atual
 
@@ -175,7 +188,7 @@ Sem registro disponível o pedido é `recusado` com `registro_indisponivel`, sem
 }
 ```
 
-Há troca quando muda o par origem e evento. Renovar a mesma seleção não é troca; a ocorrência do mesmo evento que assume uma seleção manual é. A troca de ou para o evento padrão é registrada, mas o padrão não tem histórico próprio (PU-33): a linha aparece na consulta do evento anterior e na do novo, cada uma autorizada pela ACL do evento consultado, e por isso cita o ID do outro. Uma troca de evento excluído fica sem consulta por esse ID, cuja ACL deixou de existir.
+Há troca quando muda o par origem e evento. Renovar a mesma seleção não é troca; a ocorrência do mesmo evento que assume uma seleção manual é. A troca de ou para o evento padrão é registrada, mas a linha de troca não entra no contexto do padrão: ela aparece na consulta do evento anterior e na do novo, cada uma autorizada pela ACL do evento consultado, e por isso cita o ID do outro. Uma troca de evento excluído fica sem consulta por esse ID, cuja ACL deixou de existir.
 
 | Causa | Origem da percepção |
 | --- | --- |

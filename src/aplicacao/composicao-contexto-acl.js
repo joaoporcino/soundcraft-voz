@@ -1,20 +1,23 @@
+import { AJUSTES_PROCESSAMENTO } from '../dominio/mesa/processamento-canal.js';
 import { tokenRevisaoEvento } from '../dominio/eventos/revisao-evento.js';
 import { projetarContextoPelaAcl } from '../harness/projetar-contexto-acl.js';
 import { projetarOperacoesHarness } from '../harness/projetar-catalogo.js';
 import { criarCatalogoOperacoesMesa } from './catalogo-operacoes-mesa.js';
 import { contextoPermiteSeguir, revisoesDoContexto } from './casos-de-uso/acesso/index.js';
 import { idEventoAtual } from './casos-de-uso/eventos/consultar-evento-atual.js';
-import { concessoesDaOperacaoGenerica, OPERACOES_GENERICAS } from './executor-operacoes-mesa.js';
+import { concessoesDaOperacaoGenerica, DESFAZER_AJUSTE, OPERACOES_GENERICAS } from './executor-operacoes-mesa.js';
 
 /**
  * Liga a projeção do contexto ao autor, à ACL persistida e ao catálogo comum da composição de mesa,
  * os mesmos usados pelo executor. O autor é o operador confiável da composição: o pedido não o informa.
  */
-export function criarComposicaoContextoAcl({ banco, operacoesMesa, eventoPadrao = false } = {}) {
+export function criarComposicaoContextoAcl({ banco, operacoesMesa, eventoPadrao = false, processamentos = false } = {}) {
   if (!banco?.acesso || !banco?.eventos) throw new TypeError('banco local com acesso e eventos deve ser fornecido');
   if (typeof operacoesMesa?.fabricaAcesso !== 'function') throw new TypeError('composição de mesa deve ser fornecida');
+  // Os processamentos só entram quando a composição também leva a porta deles à fila.
+  const ajustes = processamentos ? AJUSTES_PROCESSAMENTO : [];
   const registros = criarCatalogoOperacoesMesa()
-    .filter(({ id, exposicao }) => exposicao.harness && OPERACOES_GENERICAS.includes(id));
+    .filter(({ id, exposicao }) => exposicao.harness && (OPERACOES_GENERICAS.includes(id) || ajustes.includes(id)));
   const catalogo = projetarOperacoesHarness(registros);
 
   function lerRevisoes() {
@@ -36,9 +39,15 @@ export function criarComposicaoContextoAcl({ banco, operacoesMesa, eventoPadrao 
     const acesso = operacoesMesa.fabricaAcesso();
     const resultado = await projetarContextoPelaAcl({
       pedido, destinos, canais, proprio, lerRevisoes,
-      operacoes: catalogo.map(({ id }) => id),
+      operacoes: catalogo.map(({ id }) => id).filter((id) => !ajustes.includes(id)),
+      operacoesDeCanal: ajustes.length ? [...ajustes, DESFAZER_AJUSTE] : [],
       async permite({ operacao, destino, canal }) {
-        for (const concessao of concessoesDaOperacaoGenerica(operacao, { mesa, canal, saida: destino })) {
+        // Sem destino é operação de canal: a permissão é a própria, e o desfazer acompanha qualquer uma.
+        const concessoes = destino === undefined
+          ? (operacao === DESFAZER_AJUSTE ? ajustes : [operacao])
+            .map((permissao) => ({ operacao: permissao, alvo: { mesa, canal } }))
+          : concessoesDaOperacaoGenerica(operacao, { mesa, canal, saida: destino });
+        for (const concessao of concessoes) {
           if (await acesso.permite({ ator: operacoesMesa.operador, ...concessao }) === true) return true;
         }
         return false;
@@ -65,5 +74,5 @@ export function criarComposicaoContextoAcl({ banco, operacoesMesa, eventoPadrao 
     return atuais !== null && contextoPermiteSeguir(revisoes, atuais);
   }
 
-  return Object.freeze({ projetar, revalidar, revalidarEfeito });
+  return Object.freeze({ projetar, revalidar, revalidarEfeito, lerRevisoes });
 }

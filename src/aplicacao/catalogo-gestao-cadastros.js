@@ -2,7 +2,7 @@ import { administrarConcessoesLocais, PERMISSOES_OPERACIONAIS_ACL } from './admi
 import { consultarEventoAtual } from './casos-de-uso/eventos/consultar-evento-atual.js';
 import { ATRIBUTOS_DESCRITIVOS, CONEXOES_EQUIPAMENTO } from '../dominio/equipamentos/atributos-descritivos.js';
 import { ID_PAPEL_ADMINISTRADOR } from '../dominio/acesso/perfis.js';
-import { ehTerminalLocal } from './casos-de-uso/acesso/index.js';
+import { CONTEXTO_EVENTO_PADRAO, ehTerminalLocal } from './casos-de-uso/acesso/index.js';
 
 function parametro(nome, tipo, descricao, extras = {}) {
   return { nome, tipo, descricao, obrigatorio: true, ...extras };
@@ -52,9 +52,10 @@ function recusa(erro) {
 }
 
 /**
- * Operação administrativa local: a gestão pela CLI é o canal administrativo (PU-16) e não passa pela ACL de
- * perfis; basta a identidade do terminal criada pela composição. O resultado `nao_encontrado` e as recusas do domínio
- * concluem com 1; sucesso conclui com 0.
+ * Operação administrativa: a gestão pela CLI e pelo terminal é o canal administrativo (PU-16) e não passa pela
+ * ACL de perfis; basta a identidade do terminal criada pela composição. A voz não tem essa identidade: nas
+ * operações expostas a ela, a composição entrega em `permitirCadastro` a concessão já conferida da pessoa.
+ * O resultado `nao_encontrado` e as recusas do domínio concluem com 1; sucesso conclui com 0.
  */
 function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
   const estados = [].concat(estadoSucesso);
@@ -63,7 +64,8 @@ function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
     descricao,
     parametros,
     exposicao: { cli: { caminho } },
-    autorizar: (_solicitacao, contexto) => ehTerminalLocal(contexto?.terminal),
+    autorizar: (_solicitacao, contexto) => ehTerminalLocal(contexto?.terminal)
+      || contexto?.permitirCadastro?.(id) === true,
     async executar(valores, contexto) {
       const banco = contexto.cadastros;
       if (!banco) {
@@ -85,6 +87,18 @@ function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
 
 /** Publica a operação também no terminal administrativo, com o mesmo ID, contrato e execução. */
 const naTui = (registro) => ({ ...registro, exposicao: { ...registro.exposicao, tui: { validarParametros: true } } });
+
+/**
+ * Publica a operação também para a voz. `origens` diz quem produz cada parâmetro; o parâmetro `local` é
+ * preenchido pela aplicação e não vai ao provedor. Contrato: harness-interpretacao.md#cadastros-por-voz.
+ */
+const naVoz = (registro, { revisao = false, ...declaracao }) => ({ ...registro, exposicao: { ...registro.exposicao, harness: {
+  escopo: 'cadastro', efeito: 'cadastro', capacidade: registro.id, confirmacao: 'politica_local',
+  revisao_exigida: revisao, ...declaracao,
+} } });
+
+/** Tipos que a voz cadastra: os dois cuja porta e função de áudio o contrato preenche localmente. */
+export const TIPOS_EQUIPAMENTO_VOZ = Object.freeze(['microfone', 'instrumento']);
 
 /**
  * Consulta do levantamento para o terminal, com a mesma autorização de `instalacao ler` (execução local).
@@ -171,9 +185,10 @@ export function criarCatalogoGestaoCadastros() {
         return b.exclusoes.excluirPapel(v.id) ? { id: v.id } : undefined;
       })),
 
-    naTui(operacao('pessoa_cadastrar', ['pessoa', 'cadastrar'], 'Cadastra uma pessoa.',
+    naVoz(naTui(operacao('pessoa_cadastrar', ['pessoa', 'cadastrar'], 'Cadastra uma pessoa.',
       [ID('Identificador da pessoa.'), NOME('Nome da pessoa.')],
       'pessoa_cadastrada', (b, v) => ({ pessoa: b.pessoas.cadastrarPessoa({ id: v.id, nome: v.nome }) }))),
+    { origens: { id: 'local', nome: 'trecho' }, cria: 'modelo.pessoa' }),
     naTui(operacao('pessoa_consultar', ['pessoa', 'consultar'], 'Consulta uma pessoa, seus papéis e equipamentos.',
       [ID('Identificador da pessoa.')],
       'lido', (b, v) => { const pessoa = b.pessoas.consultarPessoa(v.id); return pessoa && { pessoa }; })),
@@ -230,7 +245,7 @@ export function criarCatalogoGestaoCadastros() {
       [ID('Identificador da equipe.')],
       'equipe_excluida', (b, v) => (b.equipes.excluirEquipe(v.id) ? { id: v.id } : undefined))),
 
-    naTui(operacao('equipamento_cadastrar', ['equipamento', 'cadastrar'], 'Cadastra um equipamento com uma porta embutida.',
+    naVoz(naTui(operacao('equipamento_cadastrar', ['equipamento', 'cadastrar'], 'Cadastra um equipamento com uma porta embutida.',
       [ID('Identificador do equipamento.'), parametro('tipo', 'texto', 'Tipo do equipamento.'), NOME('Nome do equipamento.'),
         parametro('porta', 'texto', 'Código da porta embutida.'),
         parametro('funcao-audio', 'enum', 'Função de áudio da porta.', { valores: ['entrada', 'saida', 'ambas'] }),
@@ -240,7 +255,11 @@ export function criarCatalogoGestaoCadastros() {
           id: v.id, tipo: v.tipo, nome: v.nome, portas: [{ codigo: v.porta, nome: v.porta, funcaoAudio: v['funcao-audio'] }],
           ...atributosInformados(v),
         }),
-      }))),
+      }))), {
+      origens: { id: 'local', tipo: 'fechado', nome: 'trecho', porta: 'local', 'funcao-audio': 'local',
+        cor: 'trecho', conexao: 'fechado', modelo: 'trecho', fabricante: 'trecho' },
+      valores: { tipo: [...TIPOS_EQUIPAMENTO_VOZ] }, cria: 'modelo.equipamento',
+    }),
     naTui(operacao('equipamento_consultar', ['equipamento', 'consultar'], 'Consulta um equipamento e suas portas.',
       [ID('Identificador do equipamento.')],
       'lido', (b, v) => { const equipamento = b.equipamentos.consultarEquipamento(v.id); return equipamento && { equipamento }; })),
@@ -280,6 +299,8 @@ export function criarCatalogoGestaoCadastros() {
         opcional(parametro('pessoa', 'texto', 'Pessoa participante cadastrada.')),
         opcional(parametro('papel', 'texto', 'Papel do participante no evento.'))],
       'evento_criado', (b, v) => {
+        // O contexto do evento padrão no histórico não pode ser um evento real.
+        if (v.id === CONTEXTO_EVENTO_PADRAO) throw new RangeError('id_reservado');
         exigirPapelEditavel(v.papel);
         return { evento: b.eventos.criarEvento({
           id: v.id,
@@ -350,13 +371,17 @@ function catalogoVinculosEntrada(mesa) {
     naTui(operacao('vinculo_entrada_consultar', ['instalacao', 'vinculo', 'consultar'],
       'Consulta os vínculos com a entrada da mesa e a relação com o patch observado.',
       [mesa], 'lido', (b, v) => b.vinculosEntrada.consultar(v.mesa))),
-    naTui(operacao('vinculo_entrada_definir', ['instalacao', 'vinculo', 'definir'],
+    naVoz(naTui(operacao('vinculo_entrada_definir', ['instalacao', 'vinculo', 'definir'],
       'Declara a entrada física e/ou o canal da porta de um equipamento; substitui o vínculo anterior.',
       [...item,
         opcional(parametro('entrada', 'inteiro', 'Entrada física da mesa.', { minimo: 1, maximo: 20 })),
         opcional(parametro('canal', 'inteiro', 'Canal da mesa informado.', { minimo: 1, maximo: 24 })),
         revisao],
-      ['vinculo_salvo', 'inalterado'], (b, v) => b.vinculosEntrada.definir(v))),
+      ['vinculo_salvo', 'inalterado'], (b, v) => b.vinculosEntrada.definir(v))), {
+      origens: { mesa: 'local', equipamento: 'referencia', porta: 'local', entrada: 'fechado', canal: 'fechado',
+        revisao: 'local' },
+      referencias: { equipamento: 'modelo.equipamento' }, revisao: true,
+    }),
     naTui(operacao('vinculo_entrada_remover', ['instalacao', 'vinculo', 'remover'], 'Remove o vínculo da porta de um equipamento.',
       [...item, revisao], 'vinculo_removido', (b, v) => b.vinculosEntrada.remover(v))),
   ];

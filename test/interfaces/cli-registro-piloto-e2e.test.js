@@ -98,7 +98,7 @@ test("CLI grava ajuste e recusa em JSONL e restringe a consulta ao administrador
   assert.equal(executar("ana", consulta).linhas[0].estado, "consultado");
 });
 
-test("consulta sem a identidade do terminal é negada sem ler, e sem evento recusa por falta de evento", async (t) => {
+test("consulta sem a identidade do terminal é negada sem ler, e sem evento o piloto não grava", async (t) => {
   const { banco } = preparar(t);
   const base = abrirBancoJsonTeste(banco);
   let leituras = 0;
@@ -109,10 +109,12 @@ test("consulta sem a identidade do terminal é negada sem ler, e sem evento recu
     await assert.rejects(registro.iniciarGravacao(), /acesso_negado/);
   }
   const registro = criarComposicaoRegistroPiloto({ banco: criarBancoVazio(t), terminal: TERMINAL, repositorio });
-  assert.deepEqual(await registro.consultar({}), { estado: "sem_evento_atual" });
   await assert.rejects(registro.iniciarGravacao(), /sem_evento_atual/);
   assert.deepEqual(await registro.consultar({ de: "2026-02-31T00:00:00Z" }), { estado: "filtros_invalidos" });
   assert.equal(leituras, 0);
+  // Sem evento atual, a consulta lê o contexto do evento padrão.
+  assert.deepEqual(await registro.consultar({}), { estado: "consultado", registros: [] });
+  assert.equal(leituras, 1);
 });
 
 test("voz simulada persiste os ciclos de áudio em ordem sem guardar conteúdo", async (t) => {
