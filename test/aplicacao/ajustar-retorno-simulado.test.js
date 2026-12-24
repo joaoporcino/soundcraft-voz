@@ -75,7 +75,7 @@ test("ajuste simulado exige alvo, teto, passo, escopo e observação válidos", 
     [{ topologia: null }, "escopo_negado"],
     [{ topologia: { canais: [], auxs: [] } }, "escopo_negado"],
     [{ topologia: topologiaVinculada }, "escopo_negado"],
-    [{ mesa: { consultarParaTeste: () => { throw new Error(); } } }, "observacao_indisponivel"],
+    [{ mesa: { observar: () => { throw new Error(); } } }, "observacao_indisponivel"],
     [{ sinal: AbortSignal.abort() }, "cancelado"],
   ];
   for (const [variacao, estado] of casos) {
@@ -83,14 +83,18 @@ test("ajuste simulado exige alvo, teto, passo, escopo e observação válidos", 
   }
 
   let escrita = false;
+  const lida = { nivel: 50, unidade: "normalizada", revisao: "1" };
+  let leituras = [];
   const mesa = {
-    consultarParaTeste: () => ({ nivel: { valor: 50, unidade: "normalizada" }, revisao: "1" }),
-    observar: () => ({ revisao: "2" }),
+    observar: () => leituras.shift() ?? { ...lida, revisao: "2" },
     aplicarNivel: () => { escrita = true; },
   };
+  leituras = [lida];
   assert.equal((await ajustarRetornoSimulado({ ...pedido(), mesa, revisaoEsperada: "2" })).estado, "conflito");
+  leituras = [lida];
   assert.equal((await ajustarRetornoSimulado({ ...pedido(), mesa })).estado, "conflito");
-  const semRevisao = { ...mesa, observar: () => null };
+  leituras = [lida];
+  const semRevisao = { ...mesa, observar: () => leituras.shift() ?? null };
   assert.equal((await ajustarRetornoSimulado({ ...pedido(), mesa: semRevisao })).estado, "indisponivel");
   assert.equal(escrita, false);
 });

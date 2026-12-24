@@ -36,13 +36,13 @@ export async function ajustarRetornoSimulado({
 
   let observacao;
   try {
-    observacao = await mesa.consultarParaTeste(alvo);
+    observacao = await mesa.observar(alvo);
   } catch {
     return { estado: "observacao_indisponivel" };
   }
-  const anterior = observacao?.nivel?.valor;
+  const anterior = observacao?.nivel;
   const revisao = observacao?.revisao;
-  if (!nivelValido(anterior) || observacao.nivel.unidade !== UNIDADE
+  if (!nivelValido(anterior) || observacao.unidade !== UNIDADE
     || typeof revisao !== "string" || revisao.trim() === "") return { estado: "observacao_indisponivel" };
   if (revisaoEsperada !== undefined && revisao !== revisaoEsperada) return { estado: "conflito" };
   if (nivel > teto) return { estado: "teto_excedido" };

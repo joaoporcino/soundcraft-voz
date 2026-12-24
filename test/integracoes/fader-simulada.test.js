@@ -17,7 +17,8 @@ function criarMesa(overrides = {}) {
 test("lê capacidade e aplica nível absoluto com revisão nova", async () => {
   const mesa = criarMesa();
   const observado = await mesa.observar(alvo);
-  assert.deepEqual(observado, { ...capacidade, revisao: "1" });
+  assert.deepEqual(observado, { ...capacidade, nivel: 0, revisao: "1" });
+  assert.deepEqual(mesa.lerObservacao(alvo), observado);
   assert.equal(await mesa.aplicarNivel({ alvo, nivel: { valor: -10, unidade: capacidade.unidade }, revisao: "1" }), "aplicado_simulado");
   assert.deepEqual(mesa.consultarParaTeste(alvo), {
     alvo,
