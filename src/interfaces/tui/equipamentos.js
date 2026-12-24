@@ -1,7 +1,7 @@
 import { createElement as h, useState } from "react";
 import { Text, useInput } from "ink";
 import {
-  DetalheAcoes, indisponivel, ListaCadastro, Menu, Mensagem, mover, passoDeFoco, Quadro, Tela, useLayout,
+  DetalheAcoes, indisponivel, ListaCadastro, Menu, Mensagem, mensagemDoDesfecho, mover, passoDeFoco, Quadro, Tela, useLayout,
 } from "./componentes.js";
 import { Ficha } from "./ficha.js";
 import { depoisDeCadastrar, FormularioOperacao } from "./formulario.js";
@@ -36,6 +36,7 @@ function Lista(props) {
 
 const ehMesa = ({ tipo }) => tipo === "mesa" || tipo === "mesa_digital";
 
+const LIGACOES = ["entradaMesa", "fontesDaMesa", "conexoes"];
 const embutidaDe = (vinculos, chave) => vinculos?.secoes.find((secao) => secao.chave === chave);
 
 /** Portas: instâncias embutidas do equipamento; a porta ligada é uma referência a outro equipamento. */
@@ -61,13 +62,11 @@ function tabelaDePortas(equipamento, portas, vinculos) {
 /** Conexão de rede da mesa: instância embutida única, com os campos à vista. Cadastro não comprova presença. */
 function redeDaMesa(equipamento, secao) {
   const [item] = secao.itens;
-  const conexao = item && { mesa: equipamento.id, endereco: celula(item, "endereco"),
-    adapter: celula(item, "adapter") };
   const editar = { tela: "equipamento-conexao-alteracao", requer: "conexao_mesa_salvar", verbo: "alterar",
-    params: { equipamento, conexao } };
+    params: { equipamento } };
   return { chave: secao.chave, rotulo: "CONEXÃO DE REDE DA MESA", campos: [
-    { rotulo: "Endereço", valor: conexao?.endereco ?? "não cadastrado", acao: editar },
-    { rotulo: "Adapter", valor: conexao?.adapter ?? "não cadastrado", acao: editar },
+    { rotulo: "Endereço", valor: item ? celula(item, "endereco") : "não cadastrado", acao: editar },
+    { rotulo: "Adapter", valor: item ? celula(item, "adapter") : "não cadastrado", acao: editar },
   ] };
 }
 
@@ -90,9 +89,9 @@ function Detalhe(props) {
       const rede = embutidaDe(vinculos, "conexaoRede");
       // Só a mesa tem equipamentos ligados a ela; nos demais a lista vazia não diz nada.
       const semFontes = !embutidaDe(vinculos, "fontesDaMesa")?.itens.length;
-      const secoes = falha ? [secaoDeFalha(falha), portas] : secoesDaFicha(vinculos, { id, nome: lido.nome }, {
+      const secoes = falha ? [secaoDeFalha(falha)] : secoesDaFicha(vinculos, { id, nome: lido.nome }, {
         contexto: { equipamento: atual },
-        proprias: { portas, ...(rede ? { conexaoRede: redeDaMesa(atual, rede) } : {}),
+        proprias: { portas: null, ...(rede ? { conexaoRede: redeDaMesa(atual, rede) } : {}),
           ...(!ehMesa(lido) && semFontes ? { fontesDaMesa: null } : {}) },
       });
       return {
@@ -104,7 +103,9 @@ function Detalhe(props) {
           { rotulo: "Identificador", valor: lido.id },
           { rotulo: "Situação", valor: ativo === undefined ? "não informada" : ativo ? "ativo" : "inativo" },
         ],
-        secoes,
+        // As portas vêm antes das ligações e da rede.
+        secoes: [...secoes.filter(({ chave }) => !LIGACOES.includes(chave) && chave !== "conexaoRede"), portas,
+          ...secoes.filter(({ chave }) => LIGACOES.includes(chave) || chave === "conexaoRede")],
         acoes: [...situacao, ...SEM_PORTAS.slice(1), ...SEM_RELACOES],
       };
     },
@@ -148,9 +149,26 @@ function Porta({ ativo, params, voltar }) {
   });
 }
 
-/** Configuração de rede cadastrada para a mesa. */
+/** Configuração de rede cadastrada para a mesa. A ficha não traz a revisão: o formulário a consulta. */
 function AlteracaoConexao({ ativo, params, voltar }) {
-  const { equipamento, conexao } = params;
+  const { equipamento } = params;
+  const { resposta, recarregar } = useConsulta("conexao_mesa_consultar", { mesa: equipamento.id });
+  const desfecho = resposta && classificar(resposta);
+  const conexao = desfecho?.tipo === "dados" ? resposta.conexao : undefined;
+  const pronta = Boolean(conexao) || desfecho?.tipo === "ausente";
+
+  useInput((entrada, tecla) => {
+    if (tecla.escape) return voltar();
+    if (entrada === "r") return recarregar();
+    return undefined;
+  }, { isActive: ativo && !pronta });
+
+  if (!pronta) {
+    return h(Tela, { teclas: desfecho ? "r: tentar de novo · Esc: voltar" : "Esc: voltar" },
+      h(Quadro, { titulo: "SALVAR CONEXÃO DA MESA" }, desfecho
+        ? h(Mensagem, { ...mensagemDoDesfecho(desfecho), texto: `Não foi possível consultar. ${desfecho.mensagem}` })
+        : h(Text, null, "Carregando…")));
+  }
   return h(FormularioOperacao, {
     titulo: "SALVAR CONEXÃO DA MESA", id: "conexao_mesa_salvar", ativo,
     // A revisão é a da consulta: se o cadastro mudar nesse intervalo, a aplicação responde conflito.

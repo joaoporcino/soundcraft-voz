@@ -90,7 +90,9 @@ const tabelaDeEtapas = (evento, revisao, etapas) => ({
 });
 
 function tabelaDeOcorrencias(evento, resposta, falha) {
-  const secao = { chave: "ocorrencias", rotulo: "OCORRÊNCIAS" };
+  // O título abre a lista própria das ocorrências, que tem busca.
+  const secao = { chave: "ocorrencias", rotulo: "OCORRÊNCIAS", nota: "Enter: ver a lista",
+    acao: { tela: "ocorrencias", requer: "evento_ocorrencia_listar", params: { evento }, verbo: "ver a lista" } };
   if (falha) return { ...secao, erro: falha };
   const { ocorrencias } = resposta;
   return {
