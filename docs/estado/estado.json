@@ -4735,7 +4735,9 @@
         "docs/arquitetura.md",
         "docs/especificacoes/aplicacao/casos/mesa/comissionar-envio.md",
         "docs/especificacoes/aplicacao/casos/mesa/consulta-limitada-mesa.md",
-        "docs/especificacoes/aplicacao/casos/mesa/executar-ajustes-supervisionados.md"
+        "docs/especificacoes/aplicacao/casos/mesa/executar-ajustes-supervisionados.md",
+        "docs/especificacoes/aplicacao/casos/mesa/sessao-controle-retorno.md",
+        "docs/especificacoes/aplicacao/casos/mesa/conferir-capacidade-envio.md"
       ],
       "limitacoes": [
         "Fontes de canal e envio têm ciclos de assinatura separados; consolidar sem perder isolamento e testes",
@@ -4752,7 +4754,9 @@
         "src/composicao/controle-retorno.js",
         "src/composicao/consulta-leitura.js",
         "src/composicao/comissionamento-envio.js",
-        "src/aplicacao/casos-de-uso/mesa/comissionar-envio.js"
+        "src/aplicacao/casos-de-uso/mesa/comissionar-envio.js",
+        "src/aplicacao/casos-de-uso/mesa/sessao-controle-retorno.js",
+        "src/aplicacao/casos-de-uso/mesa/conferir-capacidade-envio.js"
       ],
       "testes": [
         "test/integracoes/adapters/soundcraft-ui-leitura-mesa.test.js",
@@ -4765,7 +4769,8 @@
         "test/interfaces/cli-comissionamento-envio-e2e.test.js",
         "test/aplicacao/comissionar-envio.test.js",
         "test/interfaces/cli-voz-piloto-e2e.test.js",
-        "test/aplicacao/executar-ajustes-supervisionados.test.js"
+        "test/aplicacao/executar-ajustes-supervisionados.test.js",
+        "test/aplicacao/sessao-controle-retorno.test.js"
       ],
       "evidencias": [
         {
@@ -4949,7 +4954,8 @@
           "id": "CAPACIDADE-NA-COMPOSICAO-SIMULADA",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#verificação-de-capacidade-com-mesa-simulada",
           "codigo": [
-            "src/composicao/controle-retorno.js"
+            "src/composicao/controle-retorno.js",
+            "src/aplicacao/casos-de-uso/mesa/conferir-capacidade-envio.js"
           ],
           "testes": [
             {
@@ -4959,6 +4965,10 @@
             {
               "arquivo": "test/aplicacao/composicao-controle-capacidade.test.js",
               "cenario": "controle simulado emite um quadro por ajuste ou desfazer com capacidade e efeito observado"
+            },
+            {
+              "arquivo": "test/aplicacao/sessao-controle-retorno.test.js",
+              "cenario": "a conferência do envio simulado só existe em loopback e exige faixa linear candidata"
             }
           ]
         },
@@ -4981,12 +4991,17 @@
           "id": "COMPOSICAO-RECUSA-CAPACIDADE-AUSENTE",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#verificação-de-capacidade-com-mesa-simulada",
           "codigo": [
-            "src/composicao/controle-retorno.js"
+            "src/composicao/controle-retorno.js",
+            "src/aplicacao/casos-de-uso/mesa/sessao-controle-retorno.js"
           ],
           "testes": [
             {
               "arquivo": "test/interfaces/cli-controle-e2e.test.js",
               "cenario": "a CLI supervisionada lê o nível e impede escrita sem capacidade declarada"
+            },
+            {
+              "arquivo": "test/aplicacao/sessao-controle-retorno.test.js",
+              "cenario": "a sessão do controle recusa biblioteca e prazo antes de criar a mesa"
             }
           ]
         },
@@ -4994,7 +5009,8 @@
           "id": "CAPACIDADE-VIGENTE-NA-RESTAURACAO",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#restauração-administrativa",
           "codigo": [
-            "src/composicao/controle-retorno.js"
+            "src/composicao/controle-retorno.js",
+            "src/aplicacao/casos-de-uso/mesa/conferir-capacidade-envio.js"
           ],
           "testes": [
             {
@@ -5007,7 +5023,9 @@
           "id": "CONTROLE-DE-VOZ-SO-LOOPBACK",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local",
           "codigo": [
-            "src/composicao/controle-retorno.js"
+            "src/composicao/controle-retorno.js",
+            "src/aplicacao/casos-de-uso/mesa/conferir-capacidade-envio.js",
+            "src/aplicacao/casos-de-uso/mesa/sessao-controle-retorno.js"
           ],
           "testes": [
             {
@@ -14330,8 +14348,7 @@
       ],
       "limitacoes": [
         "A verificação é estática: chamada por porta injetada não entra na profundidade, e função que só repassa a chamada na composição fica para a revisão.",
-        "As composições movidas em 24/12/2026 mantêm regra que não é montagem: voz-piloto (roteiro do piloto de voz e conferências do comissionamento), retorno-simulado (ciclo da sessão simulada). Extrair para casos de uso ou operações fica para o trabalho das entregas donas.",
-        "A composição controle-retorno mantém regra que não é montagem: forma da sessão, limites de prazo e conferência de capacidade do envio simulado."
+        "As composições movidas em 24/12/2026 mantêm regra que não é montagem: voz-piloto (roteiro do piloto de voz e conferências do comissionamento), retorno-simulado (ciclo da sessão simulada). Extrair para casos de uso ou operações fica para o trabalho das entregas donas."
       ],
       "criterio_promocao": "Observar o check obrigatório verde em Windows e Ubuntu com organizacao:check na revisão integrada.",
       "proximo_passo": "Observar o check obrigatório verde em Windows e Ubuntu na revisão integrada e, no trabalho das entregas donas, extrair as regras que ainda moram na composição."

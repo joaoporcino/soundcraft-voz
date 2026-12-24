@@ -84,12 +84,14 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
       - [ajustar-processamento.md](especificacoes/aplicacao/casos/mesa/ajustar-processamento.md) — 100% (1/1) · 0 critérios declarados
       - [ajustar-retorno-simulado.md](especificacoes/aplicacao/casos/mesa/ajustar-retorno-simulado.md) — 100% (1/1) · 0 critérios declarados
       - [comissionar-envio.md](especificacoes/aplicacao/casos/mesa/comissionar-envio.md) — 100% (1/1) · 0 critérios declarados
+      - [conferir-capacidade-envio.md](especificacoes/aplicacao/casos/mesa/conferir-capacidade-envio.md) — 100% (1/1) · 0 critérios declarados
       - [consulta-limitada-mesa.md](especificacoes/aplicacao/casos/mesa/consulta-limitada-mesa.md) — 100% (1/1) · 0 critérios declarados
       - [consultar-controles.md](especificacoes/aplicacao/casos/mesa/consultar-controles.md) — 100% (2/2) · 0 critérios declarados
       - [consultar-processamentos.md](especificacoes/aplicacao/casos/mesa/consultar-processamentos.md) — 100% (1/1) · 0 critérios declarados
       - [definir-mute-contribuicao.md](especificacoes/aplicacao/casos/mesa/definir-mute-contribuicao.md) — 100% (1/1) · 0 critérios declarados
       - [executar-ajustes-supervisionados.md](especificacoes/aplicacao/casos/mesa/executar-ajustes-supervisionados.md) — 100% (1/1) · 0 critérios declarados
       - [fader-envio-simulado.md](especificacoes/aplicacao/casos/mesa/fader-envio-simulado.md) — 100% (1/1) · 0 critérios declarados
+      - [sessao-controle-retorno.md](especificacoes/aplicacao/casos/mesa/sessao-controle-retorno.md) — 100% (1/1) · 0 critérios declarados
       - [sessao-estado-mesa.md](especificacoes/aplicacao/casos/mesa/sessao-estado-mesa.md) — 100% (1/1) · 0 critérios declarados
       - [sessao-retorno.md](especificacoes/aplicacao/casos/mesa/sessao-retorno.md) — 100% (1/1) · 0 critérios declarados
     - **voz/** — 87,5% (7/8) · 12 critérios declarados
