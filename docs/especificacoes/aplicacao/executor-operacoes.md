@@ -172,6 +172,7 @@ Entrega SOUNDCRAFT-CONTROLES-MESA, para CLI e tela Mesa; o harness e a voz não 
 | `multipista_mesa` | `mesa gravacao multipista` | mesa | `estado` |
 | `soundcheck_mesa` | `mesa gravacao soundcheck` | mesa | `ligado` |
 | `selecao_multipista_mesa` | `mesa canal multipista` | mesa, canal | `selecionado` |
+| `digitech_canal_mesa` | `mesa canal digitech` | mesa, canal | `ligado`, `ganho`, `nivel`, `graves`, `medios`, `agudos` (opcionais) |
 
 O automix do canal alcança o par estéreo. O EQ gráfico de um AUX alcança o par do AUX; o da principal escreve os lados esquerdo e direito. A consulta do canal passa a devolver também o automix e o nome.
 
@@ -182,6 +183,8 @@ O automix do canal alcança o par estéreo. O EQ gráfico de um AUX alcança o p
 **Shows, snapshots e cues.** Carregar troca o estado da mesa inteira: o aviso está na descrição do comando e na tela antes do envio, não há desfazer, a resposta traz `sem_desfazer` e o desfazer anterior da sessão é encerrado. `show`, `snapshot` e `cue` são escolhidos na lista que a mesa informa na própria leitura; fora dela o pedido é `nome_fora_da_lista`, e nome com `^`, quebra de linha ou caractere de controle é `nome_invalido`, porque a mensagem usa `^` como delimitador. Na tela não há texto livre nesses campos. Carregar o que já é o atual envia de novo, porque repõe o que mudou depois. Salvar, sobrescrever e carregar show ficam fora.
 
 **Player e gravação.** Cada pedido envia no máximo uma mensagem, pedir o estado que já vale é `sem_alteracao`, e a confirmação é o estado repassado pela mesa. Iniciar, parar, carregar playlist ou faixa e o soundcheck não têm desfazer e respondem `sem_desfazer`; ordem aleatória, modo do player e a seleção do canal no multipista são desfeitos como os demais controles. A mensagem de gravação é uma alternância: só sai quando o estado lido difere do pedido, e gravador ocupado é `gravador_ocupado`. O soundcheck troca a fonte dos canais, com aviso na descrição e na tela. Playlist e faixa vêm da lista da mesa, como os nomes de show. A seleção do multipista escreve só no canal pedido, mesmo em par estéreo. Próxima e anterior ficam fora, porque não há valor esperado para confirmar.
+
+**DigiTech.** Só as entradas 1 e 2 têm; nas demais a consulta o lista em `indisponiveis` e o ajuste responde `canal_sem_digitech`. Com as duas em par estéreo, o pedido alcança os dois lados e exige permissão nos dois. Os modelos de amplificador e de caixa ficam fora, porque a mesa não informa a lista deles.
 
 ## Contrato estruturado
 

@@ -14576,7 +14576,9 @@
         "Salvar e sobrescrever snapshot ou cue e carregar um show ficam fora; carregar não tem desfazer nem cópia do estado anterior",
         "Listas, LOADSNAPSHOT, LOADCUE e o repasse do snapshot atual seguem o formato do fork e a mesa simulada foi estendida por ele; não conferido em mesa física",
         "Próxima e anterior do player, shuffle por faixa e gravação de snapshot ficam fora por falta de valor esperado ou pedido",
-        "Player, gravadores e soundcheck seguem os formatos do fork e a mesa simulada foi estendida por eles; não conferido em mesa física"
+        "Player, gravadores e soundcheck seguem os formatos do fork e a mesa simulada foi estendida por eles; não conferido em mesa física",
+        "Modelos de amplificador e caixa do DigiTech ficam fora porque a mesa não informa a lista",
+        "As chaves digitech vêm do estado capturado e os formatos do fork; o efeito sonoro e o repasse não foram conferidos em mesa física"
       ],
       "proximo_passo": "Conferir chaves, escalas, mensagens e repasse de confirmação em mesa física autorizada; expor na voz em outra frente",
       "codigo": [
@@ -14585,7 +14587,9 @@
         "src/integracoes/adapters/soundcraft-ui-controles-escalas.js",
         "src/integracoes/adapters/soundcraft-ui-controles-saidas.js",
         "src/dominio/mesa/controle-mesa-transporte.js",
-        "src/integracoes/adapters/soundcraft-ui-controles-acoes.js"
+        "src/integracoes/adapters/soundcraft-ui-controles-acoes.js",
+        "src/dominio/mesa/controle-mesa-digitech.js",
+        "src/integracoes/adapters/soundcraft-ui-controles-digitech.js"
       ],
       "testes": [
         "test/fixtures/cli-mesa-controles.js",
@@ -14593,7 +14597,8 @@
         "test/interfaces/tui-mesa.test.js",
         "test/interfaces/cli-mesa-nome-dim-matriz-e2e.test.js",
         "test/interfaces/cli-mesa-shows-e2e.test.js",
-        "test/interfaces/cli-mesa-transporte-e2e.test.js"
+        "test/interfaces/cli-mesa-transporte-e2e.test.js",
+        "test/interfaces/cli-mesa-digitech-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -14759,6 +14764,40 @@
             {
               "arquivo": "test/interfaces/tui-mesa.test.js",
               "cenario": "o player e o soundcheck são comandados pela tela, com o aviso do soundcheck antes do envio"
+            }
+          ]
+        },
+        {
+          "id": "DIGITECH-CANAL",
+          "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#segunda-leva-saídas-mesa-inteira-e-transporte",
+          "codigo": [
+            "src/dominio/mesa/controle-mesa-digitech.js",
+            "src/integracoes/adapters/soundcraft-ui-controles-digitech.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-digitech-e2e.test.js",
+              "cenario": "a consulta do canal mostra o DigiTech nas entradas 1 e 2 e o declara indisponível nas demais"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-digitech-e2e.test.js",
+              "cenario": "o DigiTech escreve somente os campos pedidos e é desfeito"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-digitech-e2e.test.js",
+              "cenario": "o DigiTech de entradas em par estéreo alcança os dois lados"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-digitech-e2e.test.js",
+              "cenario": "DigiTech sem permissão, fora da faixa, em outra entrada e fora do loopback não envia comando"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-digitech-e2e.test.js",
+              "cenario": "mudança do DigiTech entre a leitura e o efeito é conflito e sem confirmação não há reenvio"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "o DigiTech é ligado pela tela no canal 1"
             }
           ]
         }

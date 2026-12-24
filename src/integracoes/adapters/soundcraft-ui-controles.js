@@ -6,6 +6,7 @@ import {
   arredondar, campo, CHAVE, ENTRADAS, NIVEL, numeroDoAux, numeroDoCanal, numeroDoEfeito, PAN, recusa,
 } from "./soundcraft-ui-controles-escalas.js";
 import { ACOES, CAMPOS_ACOES } from "./soundcraft-ui-controles-acoes.js";
+import { CAMPOS_DIGITECH } from "./soundcraft-ui-controles-digitech.js";
 import { CAMPOS_SAIDAS } from "./soundcraft-ui-controles-saidas.js";
 
 // Entradas físicas com pré-amplificador da Ui24R (`hw.0` a `hw.19`).
@@ -126,6 +127,7 @@ const naEntradaFisica = (escala, parametro, tipo) => (alvo, leitura) => {
 const CAMPOS = Object.freeze({
   ...CAMPOS_SAIDAS,
   ...CAMPOS_ACOES,
+  ...CAMPOS_DIGITECH,
   ganho_canal: { "ganho-db": naEntradaFisica(GANHO, "gain", "ganho") },
   phantom_canal: { ligado: naEntradaFisica(CHAVE, "phantom", "phantom") },
   delay_canal: { "atraso-ms": soNoCanal(ATRASO, "delay", "delay") },

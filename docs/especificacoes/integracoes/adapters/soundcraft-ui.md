@@ -401,6 +401,7 @@ O fork calcula a máscara nova pelo estado da conexão de escrita; quando ele di
 | player | `var.currentState` (0 parado, 2 tocando, 3 pausado), `var.currentPlaylist`, `var.currentTrack`, `settings.shuffle`, `settings.playMode` (0 manual, 3 automático) | `player.play`, `pause`, `stop`, `loadPlaylist`, `loadTrack`, `setShuffle`, `setPlayMode` | `MEDIA_PLAY`, `MEDIA_SWITCH_PLIST^p`, `MEDIA_SWITCH_TRACK^p^t` ou `SETD` |
 | 2 pistas | `var.isRecording`, `var.recBusy` | `recorderDualTrack.recordToggle` | `RECTOGGLE` |
 | multipista | `var.mtk.currentState` (0 parado, 1 pausado, 2 tocando), `var.mtk.rec.currentState`, `var.mtk.rec.busy`, `var.mtk.soundcheck`, `i.N.mtkrec` | `recorderMultiTrack.play`, `pause`, `stop`, `recordToggle`, `setSoundcheck`; `master.input(N).multiTrackSelect` | `MTK_PLAY`, `MTK_REC_TOGGLE` ou `SETD` |
+| DigiTech (entradas 1 e 2) | `i.N.digitech.enabled`, `gain`, `level`, `bass`, `mid`, `treble` | `master.input(N).digitech.setEnabled`, `setGain`, `setLevel`, `setTone` | `SETD`; tom de -100..100 vai como 0..1 |
 
 A mesa simulada responde as listas e muda o estado nas mensagens de ação pelo formato que o fork usa. Nem os formatos nem o repasse foram conferidos em mesa física.
 

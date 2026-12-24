@@ -291,6 +291,13 @@ const EMISSORES = Object.freeze({
   soundcheck: (ui, emissor, destino) => ui.recorderMultiTrack.setSoundcheck(Boolean(destino)),
   selecao_multipista: (ui, { numero }, destino) =>
     ui.master.input(numero)[destino ? "multiTrackSelect" : "multiTrackUnselect"](),
+  digitech: (ui, { numero, parametro }, destino) => {
+    const { digitech } = ui.master.input(numero);
+    if (parametro === "enabled") digitech.setEnabled(Boolean(destino));
+    else if (parametro === "gain") digitech.setGain(destino);
+    else if (parametro === "level") digitech.setLevel(destino);
+    else digitech.setTone(parametro, destino);
+  },
   grupo_mute: (ui, { grupo }, destino, valor) => {
     const alvo = ui.muteGroup(grupo);
     if (valor) alvo.mute();

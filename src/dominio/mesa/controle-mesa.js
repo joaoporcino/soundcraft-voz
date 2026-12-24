@@ -2,6 +2,7 @@
 // Contrato: docs/especificacoes/aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute
 // Faixa e passo de cada campo vêm do adapter, junto com o retrato observado.
 import { booleano, condicao, controle, numero, opcional } from './controle-definicao.js';
+import { CONTROLES_DIGITECH } from './controle-mesa-digitech.js';
 import { CONTROLES_SAIDAS } from './controle-mesa-saidas.js';
 import { CONTROLES_TRANSPORTE } from './controle-mesa-transporte.js';
 import { motivoForaDoLimite } from './processamento-canal.js';
@@ -91,6 +92,7 @@ export const CONTROLES_MESA = Object.freeze({
     }, { consulta: 'grupos' }),
   ...CONTROLES_SAIDAS,
   ...CONTROLES_TRANSPORTE,
+  ...CONTROLES_DIGITECH,
 });
 
 /** Consulta em que o controle aparece. */

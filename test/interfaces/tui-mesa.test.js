@@ -425,3 +425,15 @@ test('o player e o soundcheck são comandados pela tela, com o aviso do soundche
   await app.ir(/Buscar: gravacao soundcheck_/, ESC, '/', 'gravacao soundcheck');
   await app.ir(/GRAVACAO SOUNDCHECK[\s\S]*Atenção: o soundcheck troca a fonte dos canais/, ENTER);
 });
+
+test('o DigiTech é ligado pela tela no canal 1', async (t) => {
+  const c = await preparar(t);
+  const app = await abrir(c.porta);
+  await operacao(app, 'canal digitech', /CANAL DIGITECH/);
+  await escolherCanal1(app);
+  await app.ver(/ligado[^\n]*atual: não/);
+  await app.ir(/> ligado\s+< sim >/, DIREITA);
+  await app.ir(/> \[Enviar\]/, ...Array(6).fill(SETA_BAIXO));
+  await app.ir(/OK: Aplicado na mesa simulada\./, ENTER);
+  assert.deepEqual(await c.escritas(), ['3:::SETD^i.0.digitech.enabled^1']);
+});

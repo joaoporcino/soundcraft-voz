@@ -14,6 +14,7 @@ const GRUPOS = [["nivel", "NÍVEL E MUTE"], ["processamentos", "PROCESSAMENTOS"]
 const NOMES = {
   ...ROTULOS, destino: "Destino", saidas: "Mixagens", mute: "Mute", nivel: "Nível", unidade: "Unidade",
   variacao: "Variação (pontos)", valor: "Valor (pontos)", efeito: "Efeito", grupo: "Grupo", fonte: "Fonte", show: "Show", snapshot: "Snapshot", cue: "Cue",
+  graves: "Graves", medios: "Médios", agudos: "Agudos",
   estado: "Estado", playlist: "Playlist", faixa: "Faixa",
 };
 const LEMBRADOS = ["mesa", "canal", "destino", "saida", "efeito"];
