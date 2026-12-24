@@ -278,8 +278,12 @@ Pedido do usuário em 23/12/2026: a voz segue a CLI e o terminal. Os [processame
 | "passa-altas em 100 hertz" | `hpf-frequencia-hz` = 100 |
 | "400 hertz na banda 2", "Q 2 na banda 2" | `banda2-frequencia-hz`, `banda2-q` |
 | "corta 3 dB na banda 2", "reforça 3 dB na banda 2" | `banda2-ganho-db` = -3 ou 3, valor absoluto do ganho da banda |
-| "liga" ou "desliga" o gate, o compressor, o equalizador ou o de-esser | `bypass` (no de-esser, `ativo`) |
-| "joelho suave" ou "joelho duro" | `joelho-suave` |
+| "liga", "ativa" ou "deixa ... ligado"; "desliga", "desativa" ou "... desligado" | `bypass` falso; verdadeiro (no de-esser, `ativo` verdadeiro; falso) |
+| "coloca ... em bypass", "bypass no ...", "liga o bypass" | `bypass` verdadeiro (no de-esser, `ativo` falso) |
+| "tira", "desliga", "desativa" ou "remove o bypass", "sai do bypass", "sem bypass" | `bypass` falso (no de-esser, `ativo` verdadeiro) |
+| "joelho suave" ou "joelho duro"; "desliga", "tira" ou "sem joelho suave" | `joelho-suave` verdadeiro ou falso; falso |
+
+A polaridade de uma chave só vem de uma forma reconhecida. Fala com bypass, joelho ou estado ("desligado") fora dessas formas é incerta, assim como desligar o passa-altas ou uma banda, que não têm chave própria.
 
 O número precisa da unidade (dB, Hz ou kHz, ms ou segundos), salvo razão e Q. Sem palavra que indique o campo, só vale quando a unidade serve a um único campo dos processamentos citados.
 

@@ -152,6 +152,26 @@ test("desfaz logo depois restaura o processamento uma única vez", async (t) => 
   assert.notEqual(escritas[1], escritas[0]);
 });
 
+test("desligar o bypass escreve o processamento ligado, e pôr em bypass o desliga", async (t) => {
+  const c = await preparar(t);
+  const gate = acao("gate_canal_mesa", { canal: "c1", bypass: "v1" });
+  const casos = [
+    ["coloca o gate do canal 3 em bypass", true], ["desliga o bypass do gate no canal 3", false],
+    ["gate do canal 3 desligado", true], ["sem bypass no gate do canal 3", false],
+  ];
+  for (const [frase] of casos) {
+    const { resultado } = await c.dizer(frase, [...gate, ...FIM]);
+    assert.equal(resultado.estado, "aplicado_simulado", `${frase}: ${JSON.stringify(resultado)}`);
+  }
+  assert.deepEqual(await c.escritas(), casos.map(([, bypass]) => setd(3, "gate.bypass", bypass)));
+  assert.notEqual(setd(3, "gate.bypass", true), setd(3, "gate.bypass", false));
+
+  // Forma não reconhecida não escreve, qualquer que seja a opção que o modelo escolha.
+  const recusada = await c.dizer("cancela o bypass do gate no canal 3", [...gate, ...FIM]);
+  assert.equal(recusada.resultado.acoes, undefined);
+  assert.equal((await c.escritas()).length, casos.length);
+});
+
 test("duas ações do mesmo pedido executam na ordem, inclusive com ajuste de nível", async (t) => {
   const c = await preparar(t);
   const dois = await c.dizer("abre o gate do canal 3 com limiar de menos 40 dB e desliga o compressor da voz guia", [
