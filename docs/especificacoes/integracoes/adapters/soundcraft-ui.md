@@ -397,6 +397,12 @@ O fork calcula a máscara nova pelo estado da conexão de escrita; quando ele di
 | envio para matriz | `a.S.mtx.B.*`, `s.S.mtx.B.*`, `m.mtx.B.*`: `value`, `mute`, `postproc`, `pan` | `mtx(b).aux/sub/master` | como nível, mute e pan |
 | listas (só leitura) | `SHOWLIST`, `SNAPSHOTLIST^show`, `CUELIST^show` | pedido pela conexão de leitura | resposta com `^` entre os nomes |
 | snapshot e cue | `var.currentShow`, `var.currentSnapshot`, `var.currentCue` | `shows.loadSnapshot`, `loadCue` | mensagem `LOADSNAPSHOT^show^nome` ou `LOADCUE^show^nome` |
+| playlists (só leitura) | `MEDIA_GET_PLISTS`, `MEDIA_GET_PLIST_TRACKS^p` | pedido pela conexão de leitura | `PLISTS`, `PLIST_TRACKS` |
+| player | `var.currentState` (0 parado, 2 tocando, 3 pausado), `var.currentPlaylist`, `var.currentTrack`, `settings.shuffle`, `settings.playMode` (0 manual, 3 automático) | `player.play`, `pause`, `stop`, `loadPlaylist`, `loadTrack`, `setShuffle`, `setPlayMode` | `MEDIA_PLAY`, `MEDIA_SWITCH_PLIST^p`, `MEDIA_SWITCH_TRACK^p^t` ou `SETD` |
+| 2 pistas | `var.isRecording`, `var.recBusy` | `recorderDualTrack.recordToggle` | `RECTOGGLE` |
+| multipista | `var.mtk.currentState` (0 parado, 1 pausado, 2 tocando), `var.mtk.rec.currentState`, `var.mtk.rec.busy`, `var.mtk.soundcheck`, `i.N.mtkrec` | `recorderMultiTrack.play`, `pause`, `stop`, `recordToggle`, `setSoundcheck`; `master.input(N).multiTrackSelect` | `MTK_PLAY`, `MTK_REC_TOGGLE` ou `SETD` |
+
+A mesa simulada responde as listas e muda o estado nas mensagens de ação pelo formato que o fork usa. Nem os formatos nem o repasse foram conferidos em mesa física.
 
 As listas são descartadas e pedidas de novo a cada leitura. Os comandos de ação seguem a mesma regra dos `SETD`: o socket de escrita só deixa passar a mensagem esperada durante a emissão, e libera apenas os pedidos de lista e o `ALIVE`. A confirmação exige que a mesa repasse o atual novo à conexão de leitura. Esse repasse não foi conferido em mesa física.
 

@@ -352,7 +352,8 @@ A tela não tem uma vista por operação. Ela mostra todo registro com `exposica
 | Campo de `exposicao.tui.mesa` | Uso na tela |
 | --- | --- |
 | `caminho` | o mesmo caminho da CLI, sem o `mesa` inicial, é o nome da operação |
-| `grupo` | `processamentos`, `canal`, `envios` (Envios AUX), `efeitos`, `grupos-mute`, `saidas` (Saídas) ou `mesa` (Mesa inteira) agrupam; sem ele, caminho com `mute`, `nivel` ou `desfazer` vai para Nível e mute e o resto para Demais |
+| `grupo` | `processamentos`, `canal`, `envios` (Envios AUX), `efeitos`, `grupos-mute`, `saidas` (Saídas), `matriz` (Matriz), `mesa` (Mesa inteira), `shows` (Shows e snapshots), `reproducao` (Player) ou `gravacao` (Gravação e soundcheck) agrupam; sem ele, caminho com `mute`, `nivel` ou `desfazer` vai para Nível e mute e o resto para Demais |
+| `listados` | campos cujo valor vem da lista que a consulta trouxe da mesa; nunca são digitados, e trocar o campo de que dependem limpa a escolha |
 | `consulta` | valor atual, faixa e passo de cada campo antes do pedido. `operacao` é a consulta, feita quando todos os parâmetros dela estão escolhidos; o valor vem de `resposta[em][secao]` (`em` ausente é `processamentos`) e os limites, de `resposta.limites[secao]`. `secaoDe` toma a seção do valor de um parâmetro (o grupo de mute); `contexto` lista campos lidos do próprio resultado (o `algoritmo` do efeito). Quando a consulta diz a seção em `indisponiveis`, o formulário mostra o motivo |
 | `atalho` | tecla que envia a operação sem parâmetros (desfazer: `d`) |
 | `ajuda` | regra entre parâmetros, em texto |

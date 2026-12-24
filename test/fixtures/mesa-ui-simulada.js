@@ -22,8 +22,19 @@ function responderLista(listas, mensagem) {
 }
 
 /** Estado que um comando de ação deixa na mesa, pelo que o fork lê depois dele; `null` se não é ação. */
-function efeitoDaAcao(mensagem) {
+function efeitoDaAcao(mensagem, valores) {
   const [tipo, primeiro, segundo] = mensagem.slice(4).split("^");
+  const alternar = chave => ({ [chave]: valores.get(chave) === 1 ? 0 : 1 });
+  const transporte = {
+    MEDIA_PLAY: ["var.currentState", 2], MEDIA_PAUSE: ["var.currentState", 3], MEDIA_STOP: ["var.currentState", 0],
+    MTK_PLAY: ["var.mtk.currentState", 2], MTK_PAUSE: ["var.mtk.currentState", 1],
+    MTK_STOP: ["var.mtk.currentState", 0],
+  }[tipo];
+  if (transporte) return { [transporte[0]]: transporte[1] };
+  if (tipo === "RECTOGGLE") return alternar("var.isRecording");
+  if (tipo === "MTK_REC_TOGGLE") return alternar("var.mtk.rec.currentState");
+  if (tipo === "MEDIA_SWITCH_PLIST") return { "var.currentPlaylist": primeiro };
+  if (tipo === "MEDIA_SWITCH_TRACK") return { "var.currentPlaylist": primeiro, "var.currentTrack": segundo };
   if (tipo === "LOADSNAPSHOT") return { "var.currentShow": primeiro, "var.currentSnapshot": segundo };
   if (tipo === "LOADCUE") return { "var.currentShow": primeiro, "var.currentCue": segundo };
   return null;
@@ -140,7 +151,7 @@ export function criarMesaUiSimulada({
         enviar(peer, [lista.join("^")]);
         return;
       }
-      const efeito = efeitoDaAcao(mensagem);
+      const efeito = efeitoDaAcao(mensagem, valores);
       if (efeito) {
         comandos.push(mensagem);
         for (const [chave, valor] of Object.entries(efeito)) gravar(chave, valor);

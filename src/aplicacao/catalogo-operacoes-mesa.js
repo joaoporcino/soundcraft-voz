@@ -117,6 +117,8 @@ const TUI_DA_CONSULTA = Object.freeze({
   saida_matriz: 'matriz',
   envio_matriz: 'matriz',
   shows: 'shows',
+  player: 'reproducao',
+  gravacao: 'gravacao',
 });
 const PROCESSADOR = 'Vale para todos os canais que usam o efeito.';
 /** Avisos que a tela mostra sempre, antes do envio. */
@@ -135,6 +137,7 @@ const AJUDA_NA_TUI = Object.freeze({
   pan_matriz: 'A saída precisa estar em modo matriz e em par estéreo.',
   carregar_snapshot: 'Atenção: carregar troca o estado da mesa inteira e não há desfazer.',
   carregar_cue: 'Atenção: carregar troca o estado da mesa inteira e não há desfazer.',
+  soundcheck: 'Atenção: o soundcheck troca a fonte dos canais da mesa inteira e não há desfazer.',
 });
 
 /**

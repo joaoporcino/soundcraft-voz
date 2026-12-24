@@ -57,7 +57,10 @@ const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar
   'nivel_retorno_fx_mesa', 'mute_retorno_fx_mesa', 'parametros_fx_mesa', 'bpm_fx_mesa', 'grupo_mute_mesa',
   'controles_gerais_mesa', 'controles_saida_mesa', 'automix_canal_mesa', 'automix_mesa', 'eq_grafico_mesa', 'controles_matriz_mesa', 'controles_envio_matriz_mesa',
   'nome_canal_mesa', 'dim_mesa', 'modo_matriz_mesa', 'envio_matriz_mesa', 'pan_matriz_mesa',
-  'controles_shows_mesa', 'carregar_snapshot_mesa', 'carregar_cue_mesa'];
+  'controles_shows_mesa', 'carregar_snapshot_mesa', 'carregar_cue_mesa', 'controles_player_mesa', 'player_mesa',
+  'playlist_player_mesa', 'faixa_player_mesa', 'aleatorio_player_mesa', 'modo_player_mesa',
+  'controles_gravacao_mesa', 'gravacao_estereo_mesa', 'multipista_mesa', 'gravacao_multipista_mesa',
+  'soundcheck_mesa', 'selecao_multipista_mesa'];
 const CONSULTAS = ['papel_listar', 'papel_consultar', 'acl_consultar', 'equipe_listar', 'equipe_consultar', 'evento_listar', 'evento_consultar', 'evento_atual',
   'evento_etapa_listar', 'evento_etapa_consultar', 'evento_etapa_atual', 'pessoa_listar', 'pessoa_consultar', 'equipamento_listar', 'equipamento_consultar',
   'conexao_mesa_consultar', 'vinculo_entrada_consultar', 'evento_ocorrencia_listar',

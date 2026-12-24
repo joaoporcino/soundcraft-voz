@@ -8,11 +8,13 @@ import { faixaDe, linhasDaLeitura, motivoLegivel, resultadoDaMesa, valorLido } f
 import { useTema } from "./tema.js";
 
 const GRUPOS = [["nivel", "NÍVEL E MUTE"], ["processamentos", "PROCESSAMENTOS"], ["canal", "CANAL"],
-  ["envios", "ENVIOS AUX"], ["saidas", "SAÍDAS"], ["matriz", "MATRIZ"], ["shows", "SHOWS E SNAPSHOTS"], ["efeitos", "EFEITOS"], ["grupos-mute", "GRUPOS DE MUTE"],
+  ["envios", "ENVIOS AUX"], ["saidas", "SAÍDAS"], ["matriz", "MATRIZ"], ["shows", "SHOWS E SNAPSHOTS"],
+  ["reproducao", "PLAYER"], ["gravacao", "GRAVAÇÃO E SOUNDCHECK"], ["efeitos", "EFEITOS"], ["grupos-mute", "GRUPOS DE MUTE"],
   ["mesa", "MESA INTEIRA"], ["demais", "DEMAIS"]];
 const NOMES = {
   ...ROTULOS, destino: "Destino", saidas: "Mixagens", mute: "Mute", nivel: "Nível", unidade: "Unidade",
   variacao: "Variação (pontos)", valor: "Valor (pontos)", efeito: "Efeito", grupo: "Grupo", fonte: "Fonte", show: "Show", snapshot: "Snapshot", cue: "Cue",
+  estado: "Estado", playlist: "Playlist", faixa: "Faixa",
 };
 const LEMBRADOS = ["mesa", "canal", "destino", "saida", "efeito"];
 const CARREGANDO = "lendo o valor atual…";

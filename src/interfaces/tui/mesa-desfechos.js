@@ -40,6 +40,7 @@ const MOTIVOS = {
   algoritmo_divergente: "o efeito está usando outro algoritmo.",
   algoritmo_sem_bpm: "o BPM só existe quando o efeito é um delay.",
   nome_invalido: "o nome aceita até 20 caracteres, sem ^ nem caractere de controle.",
+  gravador_ocupado: "o gravador está ocupado; tente de novo.",
   lista_desconhecida: "a mesa não informou a lista.",
   nome_fora_da_lista: "o nome não está na lista que a mesa informou.",
   aux_fora_do_modo_matriz: "a saída não está em modo matriz.",

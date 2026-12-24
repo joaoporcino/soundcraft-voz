@@ -276,6 +276,21 @@ const EMISSORES = Object.freeze({
   },
   LOADSNAPSHOT: (ui, { show, nome }) => ui.shows.loadSnapshot(show, nome),
   LOADCUE: (ui, { show, nome }) => ui.shows.loadCue(show, nome),
+  MEDIA_PLAY: (ui) => ui.player.play(),
+  MEDIA_PAUSE: (ui) => ui.player.pause(),
+  MEDIA_STOP: (ui) => ui.player.stop(),
+  MEDIA_SWITCH_PLIST: (ui, { playlist }) => ui.player.loadPlaylist(playlist),
+  MEDIA_SWITCH_TRACK: (ui, { playlist, faixa }) => ui.player.loadTrack(playlist, faixa),
+  aleatorio: (ui, emissor, destino) => ui.player.setShuffle(Boolean(destino)),
+  modo_player: (ui, emissor, destino) => ui.player.setPlayMode(destino),
+  RECTOGGLE: (ui) => ui.recorderDualTrack.recordToggle(),
+  MTK_PLAY: (ui) => ui.recorderMultiTrack.play(),
+  MTK_PAUSE: (ui) => ui.recorderMultiTrack.pause(),
+  MTK_STOP: (ui) => ui.recorderMultiTrack.stop(),
+  MTK_REC_TOGGLE: (ui) => ui.recorderMultiTrack.recordToggle(),
+  soundcheck: (ui, emissor, destino) => ui.recorderMultiTrack.setSoundcheck(Boolean(destino)),
+  selecao_multipista: (ui, { numero }, destino) =>
+    ui.master.input(numero)[destino ? "multiTrackSelect" : "multiTrackUnselect"](),
   grupo_mute: (ui, { grupo }, destino, valor) => {
     const alvo = ui.muteGroup(grupo);
     if (valor) alvo.mute();
@@ -323,6 +338,8 @@ function guardarLista(listas, mensagem) {
 const PEDIDOS_DE_LISTA = Object.freeze({
   shows: { raiz: "SHOWLIST", pedido: "SHOWLIST", porItem: ["SNAPSHOTLIST", "CUELIST"],
     itens: ["SNAPSHOTLIST", "CUELIST"] },
+  playlists: { raiz: "PLISTS", pedido: "MEDIA_GET_PLISTS", porItem: ["MEDIA_GET_PLIST_TRACKS"],
+    itens: ["PLIST_TRACKS"] },
 });
 
 /**
@@ -602,7 +619,7 @@ export function criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservac
 
   async function observarControles({ itens } = {}) {
     iniciar();
-    const familias = new Set(itens.map(({ controle }) => CONTROLES_MESA[controle].listados && "shows").filter(Boolean));
+    const familias = new Set(itens.map(({ controle }) => CONTROLES_MESA[controle].listas).filter(Boolean));
     const passos = [...familias].map(familia => pedirListas(familia, leitor.conn, listas));
     await aguardar(() => {
       for (const passo of passos) passo();
@@ -659,7 +676,7 @@ export function criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservac
       return campo.ler(lerDoCampo(campo)(campo.locais[0].chave)) === valor;
     });
     if (!acao.sempre && jaEsta) return { estado: "sem_alteracao" };
-    const preparada = acao.preparar(pedido);
+    const preparada = acao.preparar(pedido, campos);
     if (preparada.motivo) return recusar(preparada.motivo);
     const { emissor, quadros, esperados } = preparada;
     const antes = sequencia;

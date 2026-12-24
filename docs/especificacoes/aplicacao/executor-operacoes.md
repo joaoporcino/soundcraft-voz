@@ -164,6 +164,14 @@ Entrega SOUNDCRAFT-CONTROLES-MESA, para CLI e tela Mesa; o harness e a voz não 
 | `controles_shows_mesa` | `mesa shows controles` | mesa | nenhum: consulta as listas e o atual |
 | `carregar_snapshot_mesa` | `mesa shows snapshot` | mesa | `show`, `snapshot` |
 | `carregar_cue_mesa` | `mesa shows cue` | mesa | `show`, `cue` |
+| `controles_player_mesa`, `controles_gravacao_mesa` | `mesa player controles`, `mesa gravacao controles` | mesa | nenhum |
+| `player_mesa` | `mesa player estado` | mesa | `estado` (`tocando`, `pausado`, `parado`) |
+| `playlist_player_mesa`, `faixa_player_mesa` | `mesa player playlist`, `mesa player faixa` | mesa | `playlist`; `playlist` e `faixa` |
+| `aleatorio_player_mesa`, `modo_player_mesa` | `mesa player aleatorio`, `mesa player modo` | mesa | `ligado`; `modo` (`manual`, `automatico`) |
+| `gravacao_estereo_mesa`, `gravacao_multipista_mesa` | `mesa gravacao estereo`, `mesa gravacao multipista-gravar` | mesa | `gravando` |
+| `multipista_mesa` | `mesa gravacao multipista` | mesa | `estado` |
+| `soundcheck_mesa` | `mesa gravacao soundcheck` | mesa | `ligado` |
+| `selecao_multipista_mesa` | `mesa canal multipista` | mesa, canal | `selecionado` |
 
 O automix do canal alcança o par estéreo. O EQ gráfico de um AUX alcança o par do AUX; o da principal escreve os lados esquerdo e direito. A consulta do canal passa a devolver também o automix e o nome.
 
@@ -172,6 +180,8 @@ O automix do canal alcança o par estéreo. O EQ gráfico de um AUX alcança o p
 **Matriz.** `saida` é o AUX que vira bus de matriz e `fonte` é `principal`, `aux-1` a `aux-10` ou `sub-1` a `sub-6`. Os envios exigem a saída em modo matriz (`aux_fora_do_modo_matriz`), a fonte AUX fora dele (`fonte_em_modo_matriz`) e diferente do próprio bus (`fonte_invalida`). Nível, mute e pós-processamento alcançam o par da fonte e o par do bus; o pan, só o par do bus, e exige bus em par. A troca de modo alcança o par, muda o que sai na saída e não tem desfazer: o resultado traz `sem_desfazer`.
 
 **Shows, snapshots e cues.** Carregar troca o estado da mesa inteira: o aviso está na descrição do comando e na tela antes do envio, não há desfazer, a resposta traz `sem_desfazer` e o desfazer anterior da sessão é encerrado. `show`, `snapshot` e `cue` são escolhidos na lista que a mesa informa na própria leitura; fora dela o pedido é `nome_fora_da_lista`, e nome com `^`, quebra de linha ou caractere de controle é `nome_invalido`, porque a mensagem usa `^` como delimitador. Na tela não há texto livre nesses campos. Carregar o que já é o atual envia de novo, porque repõe o que mudou depois. Salvar, sobrescrever e carregar show ficam fora.
+
+**Player e gravação.** Cada pedido envia no máximo uma mensagem, pedir o estado que já vale é `sem_alteracao`, e a confirmação é o estado repassado pela mesa. Iniciar, parar, carregar playlist ou faixa e o soundcheck não têm desfazer e respondem `sem_desfazer`; ordem aleatória, modo do player e a seleção do canal no multipista são desfeitos como os demais controles. A mensagem de gravação é uma alternância: só sai quando o estado lido difere do pedido, e gravador ocupado é `gravador_ocupado`. O soundcheck troca a fonte dos canais, com aviso na descrição e na tela. Playlist e faixa vêm da lista da mesa, como os nomes de show. A seleção do multipista escreve só no canal pedido, mesmo em par estéreo. Próxima e anterior ficam fora, porque não há valor esperado para confirmar.
 
 ## Contrato estruturado
 

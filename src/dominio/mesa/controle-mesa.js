@@ -126,6 +126,10 @@ export const CONSULTAS_CONTROLE = Object.freeze({
     'Consulta o que uma fonte manda para uma matriz.', controlesDaConsulta('envio_matriz')),
   shows: consulta('controles_shows_mesa', 'mesa', ['mesa', 'shows', 'controles'],
     'Lista os shows, snapshots e cues e consulta o atual.', controlesDaConsulta('shows')),
+  player: consulta('controles_player_mesa', 'mesa', ['mesa', 'player', 'controles'],
+    'Consulta o player e lista as playlists e faixas.', controlesDaConsulta('player')),
+  gravacao: consulta('controles_gravacao_mesa', 'mesa', ['mesa', 'gravacao', 'controles'],
+    'Consulta os gravadores de 2 pistas e multipista e o soundcheck.', controlesDaConsulta('gravacao')),
 });
 
 export const AJUSTES_CONTROLE = Object.freeze(Object.values(CONTROLES_MESA).map(({ operacao }) => operacao));

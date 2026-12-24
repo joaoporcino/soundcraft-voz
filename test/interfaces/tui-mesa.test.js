@@ -407,3 +407,21 @@ test('o snapshot é escolhido da lista da mesa, com o aviso antes do envio e sem
   await app.ir(/Não há ajuste desta sessão para desfazer\./, 'd');
   assert.deepEqual(await c.escritas(), ['3:::LOADSNAPSHOT^Culto^Louvor']);
 });
+
+test('o player e o soundcheck são comandados pela tela, com o aviso do soundcheck antes do envio', async (t) => {
+  const c = await preparar(t, { sobrescritas: {
+    'var.currentState': 0, 'var.mtk.soundcheck': 0, 'settings.shuffle': 0, 'settings.playMode': 0,
+  }, listas: { playlists: {} } });
+  const app = await abrir(c.porta);
+  await operacao(app, 'player estado', /PLAYER ESTADO/);
+  await escolherMesa(app);
+  await app.ver(/Estado \*\s+< escolha >\s+atual: parado/);
+  await app.ir(/> Estado \*\s+< tocando >/, DIREITA);
+  await app.ir(/> \[Enviar\]/, SETA_BAIXO);
+  await app.ir(/OK: Aplicado na mesa simulada\. Não há desfazer\./, ENTER);
+  assert.deepEqual(await c.escritas(), ['3:::MEDIA_PLAY']);
+  // O primeiro Esc volta à lista com a busca anterior e o segundo a limpa.
+  await app.ir(/Buscar: player estado_/, ESC);
+  await app.ir(/Buscar: gravacao soundcheck_/, ESC, '/', 'gravacao soundcheck');
+  await app.ir(/GRAVACAO SOUNDCHECK[\s\S]*Atenção: o soundcheck troca a fonte dos canais/, ENTER);
+});

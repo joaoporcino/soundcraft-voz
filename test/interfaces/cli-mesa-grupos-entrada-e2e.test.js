@@ -99,8 +99,8 @@ test('operador consulta ganho, phantom, solo, atraso e polaridade do canal', asy
   const c = await preparar(t);
   const { codigo, resultado } = await c.mesa('canal controles', ALVO);
   assert.equal(codigo, 0);
-  const { pan_canal: pan, automix_canal: automix, nome_canal: nome, ...entrada } = resultado.controles;
-  assert.ok(pan && automix && nome);
+  const { pan_canal: pan, automix_canal: automix, nome_canal: nome, selecao_multipista: multipista, ...entrada } = resultado.controles;
+  assert.ok(pan && automix && nome && multipista);
   assert.deepEqual(entrada, {
     ganho_canal: { 'ganho-db': 0 }, phantom_canal: { ligado: false }, solo_canal: { solo: false },
     delay_canal: { 'atraso-ms': 0 }, inversao_canal: { invertido: false },
