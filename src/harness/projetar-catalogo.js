@@ -69,13 +69,14 @@ function projetarParametro(definicao, referencia) {
 
 /** Confere a declaração de origens. Só o escopo `cadastro` as tem; devolve `null` nos demais. */
 function origensDeCadastro(id, parametros, harness) {
-  const { escopo, efeito, capacidade, confirmacao, referencias = {}, origens, valores = {} } = harness;
+  const { escopo, efeito, capacidade, confirmacao, referencias = {}, origens, valores = {}, cria } = harness;
   if (escopo !== "cadastro") {
-    if (origens !== undefined || harness.valores !== undefined) falha(id);
+    if (origens !== undefined || harness.valores !== undefined || cria !== undefined) falha(id);
     return null;
   }
   const nomes = new Set(parametros.map(({ nome }) => nome));
   if (efeito !== "cadastro" || capacidade !== id || confirmacao !== "politica_local"
+    || (cria !== undefined && !(typeof cria === "string" && cria.trim() !== ""))
     || !objetoPlano(origens) || !objetoPlano(valores) || Object.keys(origens).length !== nomes.size
     || [...nomes].some((nome) => !Object.hasOwn(origens, nome))
     || Object.keys(referencias).some((nome) => origens[nome] !== "referencia")
@@ -102,11 +103,11 @@ function projetarComOrigem(definicao, origem, referencia, valores) {
  */
 export function projetarOperacoesHarness(registros) {
   return registros.map(({ id, descricao, parametros, exposicao }) => {
-    const { referencias = {}, valores = {}, efeito, capacidade, confirmacao, revisao_exigida } = exposicao.harness;
+    const { referencias = {}, valores = {}, efeito, capacidade, confirmacao, revisao_exigida, cria } = exposicao.harness;
     const origens = origensDeCadastro(id, parametros, exposicao.harness);
     const proprio = (objeto, nome) => (Object.hasOwn(objeto, nome) ? objeto[nome] : undefined);
     return {
-      id, descricao, efeito, capacidade, confirmacao, revisao_exigida,
+      id, descricao, efeito, capacidade, confirmacao, revisao_exigida, ...(cria === undefined ? {} : { cria }),
       parametros: parametros.filter(({ nome }) => origens?.[nome] !== "local").map((parametro) => {
         const referencia = proprio(referencias, parametro.nome);
         return origens

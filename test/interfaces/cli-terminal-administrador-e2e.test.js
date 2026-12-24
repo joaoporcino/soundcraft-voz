@@ -91,6 +91,9 @@ test("só a identidade criada pela composição do terminal é aceita, por inter
   assert.equal(documento(), antes);
 });
 
+// Voz e harness podem usar outras funções do módulo acesso, mas por nome e nunca as da identidade do terminal.
+const IDENTIDADE_TERMINAL = /acessoDoTerminal|criarIdentidadeTerminal|identificar-terminal-local|\*\s+(as\s+\w+\s+)?from[^;]*\/acesso\/|[Tt]erminal(Local|\b\.)/;
+
 test("a identidade do terminal não alcança o contexto do Jev nem o executor do harness", async (t) => {
   const { banco } = preparar(t);
   banco.eventos.registrarUltimoEvento("ev");
@@ -109,7 +112,7 @@ test("a identidade do terminal não alcança o contexto do Jev nem o executor do
     "aplicacao/composicao-terminal.js",
   ]);
   assert.deepEqual(arquivos.filter(([nome, texto]) => /(^harness\/|casos-de-uso\/voz\/|composicao-(fila|contexto|teste-voz))/.test(nome)
-    && /casos-de-uso\/acesso|\.\.\/acesso\/|[Tt]erminal(Local|\b\.)/.test(texto)).map(([nome]) => nome), []);
+    && IDENTIDADE_TERMINAL.test(texto)).map(([nome]) => nome), []);
 });
 
 test("pela CLI de voz, pessoa sem concessão continua negada no terminal, sem chamar o Jev nem a mesa", async (t) => {

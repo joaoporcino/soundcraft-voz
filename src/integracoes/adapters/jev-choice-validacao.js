@@ -25,7 +25,22 @@ function numeroProbabilidadeValido(valor) {
   return typeof valor === "number" && Number.isFinite(valor) && valor >= 0 && valor <= 1;
 }
 
-/** Valida somente a estrutura de respostas Choice contra perguntas/opções explícitas. */
+/** Lê as opções de uma expectativa Choice; a expectativa `noul` não tem opções e devolve `null`. */
+function opcoesEsperadas(pergunta) {
+  if (Object.hasOwn(pergunta, "tipo")) {
+    if (lerPropriedade(pergunta, "tipo") !== "noul" || Object.hasOwn(pergunta, "opcoes")) {
+      throw new TypeError("expectativas_invalidas");
+    }
+    return null;
+  }
+  const opcoes = lerLista(lerPropriedade(pergunta, "opcoes"));
+  if (opcoes.length === 0 || opcoes.some((opcao) => !textoNaoVazio(opcao)) || new Set(opcoes).size !== opcoes.length) {
+    throw new TypeError("expectativas_invalidas");
+  }
+  return new Set(opcoes);
+}
+
+/** Valida somente a estrutura de respostas Choice e Noul contra perguntas/opções explícitas. */
 export function validarRespostaJevChoice(entrada) {
   const erros = [];
   try {
@@ -40,13 +55,9 @@ export function validarRespostaJevChoice(entrada) {
     for (const pergunta of perguntas) {
       if (!ehObjeto(pergunta)) throw new TypeError("pergunta_invalida");
       const id = lerPropriedade(pergunta, "id");
-      const opcoes = lerLista(lerPropriedade(pergunta, "opcoes"));
-      if (!textoNaoVazio(id) || esperadas.has(id) || opcoes.length === 0
-        || opcoes.some((opcao) => !textoNaoVazio(opcao))
-        || new Set(opcoes).size !== opcoes.length) {
-        throw new TypeError("expectativas_invalidas");
-      }
-      esperadas.set(id, new Set(opcoes));
+      const opcoes = opcoesEsperadas(pergunta);
+      if (!textoNaoVazio(id) || esperadas.has(id)) throw new TypeError("expectativas_invalidas");
+      esperadas.set(id, opcoes);
     }
 
     const idsResposta = Reflect.ownKeys(answers);
@@ -60,6 +71,12 @@ export function validarRespostaJevChoice(entrada) {
       const item = lerPropriedade(answers, id);
       if (!ehObjeto(item)) {
         erros.push(`resposta_invalida:${id}`);
+        continue;
+      }
+      if (opcoes === null) {
+        if (lerPropriedade(item, "type") !== "noul" || !numeroProbabilidadeValido(lerPropriedade(item, "noul"))) {
+          erros.push(`noul_invalido:${id}`);
+        }
         continue;
       }
       if (lerPropriedade(item, "type") !== "choice" || !opcoes.has(lerPropriedade(item, "choice"))) {

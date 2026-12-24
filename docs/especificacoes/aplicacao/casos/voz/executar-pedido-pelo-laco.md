@@ -8,7 +8,7 @@ links_referencia: ["../../../harness-interpretacao.md", "../../piloto-voz-retorn
 
 ## Situação atual
 
-- Entregas: VOZ-LOOP-HARNESS
+- Entregas: VOZ-LOOP-HARNESS, VOZ-EVENTO-PADRAO
 - Estado: código com mesa e transporte Jev simulados. Selecionado somente pela composição; nenhum argumento de CLI o habilita.
 
 # Pedido de voz pelo laço do harness
@@ -31,11 +31,13 @@ A pessoa vinculada à via pede ajustes por voz e o [mesmo laço do texto](../../
 2. Depois da transcrição, a ACL projeta o [contexto](../../../harness-interpretacao.md#contexto-projetado-pela-acl). Os canais são as `fontes` da configuração, os destinos são os AUX das pessoas e a principal, e a mesa, os canais e as saídas usam os IDs `endereço`, `canal-N`, `aux-N` e `principal`.
 3. O laço chama a [porta pela ACL](../../../harness-interpretacao.md#porta-de-interpretação-pela-acl) com o adapter Jev até `fim`.
 4. O plano em IDs opacos vira referências locais, passa pelo preflight e pela semântica e segue para a [fila com o executor](../../../harness-interpretacao.md#fila-com-o-executor-de-operações).
-5. Antes de cada ação, as revisões do evento e da ACL são conferidas, e o executor autoriza o destino antes de ler e antes de escrever.
+5. Antes de cada ação, o evento atual é resolvido de novo e, no mesmo evento, as revisões do evento e da ACL são conferidas. Se o evento mudou, o executor avalia a ação somente no contexto novo. Ele autoriza o destino antes de ler e antes de escrever.
+
+Sem evento definido, os passos 2 e 5 usam o [acesso do evento padrão](../acesso/avaliar-acesso-pelo-evento-atual.md).
 
 ## Autorização
 
-O envio exige `autorizar-jev` para o pedido. Cada efeito exige a concessão do destino na ACL persistida: canal para a principal e envio para os AUX. Não há confirmação adicional.
+O envio exige `autorizar-jev` para o pedido. Cada efeito exige a concessão do destino na ACL persistida, ou, no evento padrão, no perfil em memória: canal para a principal e envio para os AUX. Não há confirmação adicional.
 
 ## Resultado e falhas
 
