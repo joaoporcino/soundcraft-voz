@@ -2,7 +2,9 @@ import { createElement as h } from "react";
 import { DetalheAcoes, indisponivel, ListaCadastro, TelaMenu } from "./componentes.js";
 import { Ficha } from "./ficha.js";
 import { depoisDeCadastrar, FormularioOperacao } from "./formulario.js";
-import { abrirFicha, secoesDaResposta } from "./relacoes.js";
+import {
+  abrirFicha, comCanal, marcaDeInativo, nomeDe, nomesDe, papeisDoParticipante, secoesDaFicha, seletorDoLote,
+} from "./relacoes.js";
 import { horario, periodoDe, SITUACOES, TELAS_CALENDARIO } from "./calendario.js";
 import { limpar } from "./desfechos.js";
 
@@ -11,6 +13,7 @@ const SEM_EVENTO = [
   indisponivel("evento-equipe", "Associar equipe"),
   indisponivel("evento-estado", "Estado do evento"),
 ];
+const SEM_PARTICIPANTE = [indisponivel("participante-substituir", "Substituir participante")];
 /** A passagem de som faz parte de todo evento: não é renomeada, restringida nem excluída. */
 const PASSAGEM = "passagem-de-som";
 
@@ -32,56 +35,71 @@ function Lista(props) {
   });
 }
 
-/** As vistas de usos partem da mesma consulta do evento. */
-const consultar = (props, titulo, montar) => h(DetalheAcoes, {
-  ...props, titulo, consulta: "evento_consultar", parametros: { id: props.params.id },
-  montar: ({ evento }) => montar(evento),
-});
-
 const avisoDaSelecao = ({ estado }) => (estado === "inalterado"
   ? "Nada mudou: este já é o evento atual, pela ocorrência em andamento." : "Evento selecionado.");
 
 const ACESSOS = { liberado: "liberada", restrito: "restrita" };
+const participanteDe = (id, pessoa, nome) => ({ tela: "evento-participante", verbo: "abrir",
+  params: { id, pessoa, nome } });
 
-/** Usos sem pessoa; os de cada participante aparecem na linha dele. */
-const secaoDeUsoColetivo = (evento) => (usos) => {
-  const coletivos = usos.filter(({ pessoa }) => pessoa === undefined);
-  return {
-    chave: "usos", rotulo: "EQUIPAMENTOS DE USO COLETIVO", total: coletivos.length,
-    vazio: "Nenhum equipamento de uso coletivo.", convite: "Enter para atribuir.", nota: "Enter: atribuir",
+/* Instâncias embutidas do evento: cada uma é uma tabela, com o formulário do item no Enter. */
+const tabelaDeParticipantes = (evento, nomeDoEvento, participantes) => ({
+  chave: "participantes", rotulo: "PESSOAS", total: participantes.length, vazio: "Nenhuma pessoa.",
+  cabecalho: ["Pessoa", "Papéis", "Equipamentos",
+    ...(participantes.some(({ retornoDigital }) => retornoDigital !== undefined) ? ["Retorno digital"] : [])],
+  itens: participantes.map((item) => ({
+    chave: item.pessoa,
+    colunas: [nomeDe(item), nomesDe(item.papeis) || "sem papel",
+      item.equipamentos.map((uso) => comCanal(nomeDe(uso), uso.canal)).join("; ") || "-",
+      String(item.retornoDigital ?? "")],
+    marca: marcaDeInativo(item, "pessoa"),
+    acao: participanteDe(evento, item.pessoa, nomeDe(item)),
+    teclas: { p: papeisDoParticipante(evento, item.pessoa, nomeDe(item), item.papeis) },
+  })),
+  adicionar: { rotulo: "+ Adicionar participante", acao: seletorDoLote({ operacao: "evento_vincular_pessoas",
+    fonte: "pessoa", id: evento, titulo: `PESSOAS: ${limpar(nomeDoEvento)}`, itens: participantes }) },
+});
+
+const tabelaDeUsos = (evento, usos) => ({
+  chave: "usos", rotulo: "EQUIPAMENTOS", total: usos.length, vazio: "Nenhum equipamento.",
+  cabecalho: ["Equipamento", "Participante", "Canal"],
+  itens: usos.map(({ uso, equipamento, nome, pessoa, nomePessoa, canal }) => ({
+    chave: uso,
+    colunas: [limpar(nome ?? equipamento), pessoa === undefined ? "uso coletivo" : limpar(nomePessoa ?? pessoa),
+      canal === undefined ? "" : `canal ${canal}`],
+    acao: { tela: "evento-uso", verbo: "abrir", params: { id: evento, uso } },
+  })),
+  adicionar: { rotulo: "+ Adicionar equipamento",
     acao: { tela: "evento-uso-inclusao", requer: "evento_adicionar_equipamento", params: { id: evento },
-      verbo: "atribuir" },
-    itens: coletivos.map(({ uso, equipamento, nome, canal }) => ({
-      chave: uso, colunas: [limpar(nome ?? equipamento), canal === undefined ? "" : `canal ${canal}`],
-      acao: abrirFicha("equipamento", { id: equipamento, nome }),
-    })),
-  };
-};
+      verbo: "atribuir" } },
+});
 
-const secaoDeEtapas = (evento, revisao) => (etapas) => ({
+const tabelaDeEtapas = (evento, revisao, etapas) => ({
   chave: "etapas", rotulo: "ETAPAS", total: etapas.length, vazio: "Nenhuma etapa.",
-  nota: "Enter: cadastrar etapa",
-  acao: revisao ? { tela: "etapa-cadastro", requer: "evento_etapa_criar", verbo: "cadastrar",
-    params: { evento, encarnacao: revisao.encarnacao, revisao: revisao.contador } }
-    : { tela: "etapas", requer: "evento_etapa_listar", params: { evento }, verbo: "ver a lista" },
+  cabecalho: ["Etapa", "Acesso", "Origem", "Atual"],
   itens: etapas.map(({ id, nome, acesso, atual, padrao }) => ({
     chave: id, colunas: [limpar(nome), ACESSOS[acesso] ?? acesso,
       padrao ?? id === PASSAGEM ? "padrão do evento" : "", atual ? "atual" : ""],
-    acao: { tela: "etapa", requer: "evento_etapa_consultar", params: { evento, id } },
+    acao: { tela: "etapa", requer: "evento_etapa_consultar", params: { evento, id }, verbo: "abrir" },
   })),
+  adicionar: { rotulo: "+ Adicionar etapa", acao: revisao
+    ? { tela: "etapa-cadastro", requer: "evento_etapa_criar", verbo: "cadastrar",
+      params: { evento, encarnacao: revisao.encarnacao, revisao: revisao.contador } }
+    : { tela: "etapas", requer: "evento_etapa_listar", params: { evento }, verbo: "ver a lista" } },
 });
 
-function secaoDeOcorrencias(evento, resposta, falha) {
-  const ocorrencias = resposta?.ocorrencias ?? [];
+function tabelaDeOcorrencias(evento, resposta, falha) {
+  const secao = { chave: "ocorrencias", rotulo: "OCORRÊNCIAS" };
+  if (falha) return { ...secao, erro: falha };
+  const { ocorrencias } = resposta;
   return {
-    chave: "ocorrencias", rotulo: "OCORRÊNCIAS", total: falha ? undefined : ocorrencias.length, erro: falha,
-    vazio: "Nenhuma ocorrência.", convite: "Enter para marcar uma data.", nota: "Enter: cadastrar",
-    acao: falha ? undefined : { tela: "ocorrencia-cadastro", requer: "evento_ocorrencia_criar", params: { evento },
-      verbo: "cadastrar" },
+    ...secao, total: ocorrencias.length, vazio: "Nenhuma ocorrência.", cabecalho: ["Início", "Fim", "Situação"],
     itens: ocorrencias.map(({ id, inicio, fim, situacao }) => ({
       chave: id, colunas: [horario(inicio), horario(fim), SITUACOES[situacao] ?? situacao],
-      acao: { tela: "ocorrencia", params: { evento, id } },
+      acao: { tela: "ocorrencia", params: { evento, id }, verbo: "abrir" },
     })),
+    adicionar: { rotulo: "+ Adicionar ocorrência",
+      acao: { tela: "ocorrencia-cadastro", requer: "evento_ocorrencia_criar", params: { evento }, verbo: "cadastrar" } },
   };
 }
 
@@ -91,7 +109,7 @@ function Detalhe(props) {
     ...props,
     consultas: [["evento_vinculos_consultar", { id }], ["evento_ocorrencia_listar", periodoDe(id)]],
     montar: (resposta, ocorrencias, falha) => {
-      const nome = resposta.nome ?? undefined;
+      const { nome } = resposta;
       return {
         titulo: `EVENTO: ${limpar(nome ?? id)}${resposta.atual ? " · atual" : ""}`,
         dados: [
@@ -100,17 +118,20 @@ function Detalhe(props) {
           { rotulo: "Identificador", valor: id },
         ],
         secoes: [
-          ...secoesDaResposta("evento", resposta, { id, nome: nome ?? id },
-            { usos: secaoDeUsoColetivo(id), etapas: secaoDeEtapas(id, resposta.revisao) }),
-          secaoDeOcorrencias(id, ocorrencias, falha),
+          ...secoesDaFicha(resposta, { id, nome: nome ?? id }, { proprias: {
+            participantes: tabelaDeParticipantes(id, nome ?? id, resposta.participantes),
+            usos: tabelaDeUsos(id, resposta.usos),
+            // Os papéis exercidos já são uma coluna da tabela de pessoas.
+            papeis: null,
+          } }),
+          tabelaDeEtapas(id, resposta.revisao, resposta.etapas),
+          tabelaDeOcorrencias(id, ocorrencias, falha),
         ],
         acoes: [
           { chave: "selecionar", rotulo: "Selecionar como evento atual", operacao: "evento_selecionar",
             parametros: { id }, aviso: avisoDaSelecao, permanece: true },
           { chave: "participante", rotulo: "Adicionar pessoa com papel e retorno digital",
             tela: "evento-participante-inclusao", requer: "evento_adicionar_participante", params: { id } },
-          { chave: "usos", rotulo: "Atribuições de equipamento, por pessoa e coletivas", tela: "evento-usos",
-            params: { id } },
           { chave: "excluir", rotulo: "Excluir evento", operacao: "evento_excluir", parametros: { id },
             aviso: "Evento excluído." },
           ...SEM_EVENTO,
@@ -120,37 +141,64 @@ function Detalhe(props) {
   });
 }
 
-function partesDoUso({ equipamento, participante, canal }, participantes) {
-  const pessoa = participante === undefined
-    ? "uso coletivo" : participantes.find((item) => item.id === participante)?.pessoa ?? participante;
-  return [equipamento, pessoa, canal === undefined ? "" : `canal ${canal}`];
+/** Formulário do participante: as referências abrem a ficha; os papéis saem do seletor. */
+function Participante(props) {
+  const { id, pessoa } = props.params;
+  return h(Ficha, {
+    ...props,
+    consultas: [["evento_vinculos_consultar", { id }]],
+    montar: ({ participantes }) => {
+      const item = participantes.find((outro) => outro.pessoa === pessoa);
+      if (!item) return { titulo: "PARTICIPANTE", dados: [{ texto: "Participante não encontrado neste evento." }] };
+      const { papeis, retornoDigital, equipamentos } = item;
+      const nome = nomeDe(item);
+      return {
+        titulo: `PARTICIPANTE: ${nome}`,
+        dados: [
+          { rotulo: "Pessoa", valor: nome, acao: { ...abrirFicha("pessoa", item), verbo: "abrir a ficha" } },
+          { rotulo: "Papéis no evento", valor: nomesDe(papeis) || "nenhum",
+            acao: papeisDoParticipante(id, pessoa, nome, papeis) },
+          ...(retornoDigital === undefined ? [] : [{ rotulo: "Retorno digital", valor: String(retornoDigital) }]),
+        ],
+        secoes: [{ chave: "equipamentos", rotulo: "EQUIPAMENTOS NO EVENTO", total: equipamentos.length,
+          vazio: "Nenhum equipamento.",
+          itens: equipamentos.map((uso, i) => ({ chave: `${uso.id}:${i}`, colunas: [comCanal(nomeDe(uso), uso.canal)],
+            acao: abrirFicha("equipamento", uso) })) }],
+        acoes: [
+          { chave: "remover", rotulo: "Remover do evento", operacao: "evento_remover_participante",
+            parametros: { id, pessoa }, aviso: "Participante removido." },
+          ...SEM_PARTICIPANTE,
+        ],
+      };
+    },
+  });
 }
 
-function Usos(props) {
-  const { id } = props.params;
-  return consultar(props, "EQUIPAMENTOS DO EVENTO", ({ participantes, usosEquipamento }) => ({
-    dados: [["Evento", id], ...(usosEquipamento.length ? [] : ["Nenhum equipamento atribuído neste evento."])],
-    itens: [
-      { chave: "+", rotulo: "+ Atribuir equipamento", operacao: "evento_adicionar_equipamento",
-        tela: "evento-uso-inclusao", params: { id } },
-      ...usosEquipamento.map((uso) => ({
-        chave: `u:${uso.id}`, colunas: partesDoUso(uso, participantes), tela: "evento-uso", params: { id, uso: uso.id },
-      })),
-    ],
-  }));
-}
-
+/** Formulário de um uso de equipamento no evento. */
 function Uso(props) {
   const { id, uso: idUso } = props.params;
-  return consultar(props, "EQUIPAMENTO ATRIBUÍDO", ({ participantes, usosEquipamento }) => {
-    const uso = usosEquipamento.find((item) => item.id === idUso);
-    if (!uso) return { dados: ["Uso de equipamento não encontrado neste evento."], itens: [] };
-    const { equipamento, canal } = uso;
-    return {
-      dados: [["Evento", id], ["Uso", partesDoUso(uso, participantes).filter(Boolean).join(" - ")]],
-      itens: [{ chave: "remover", rotulo: "Remover atribuição", operacao: "evento_remover_equipamento",
-        parametros: { id, equipamento, ...(canal === undefined ? {} : { canal }) }, aviso: "Atribuição removida." }],
-    };
+  return h(Ficha, {
+    ...props,
+    consultas: [["evento_vinculos_consultar", { id }]],
+    montar: ({ usos }) => {
+      const uso = usos.find((item) => item.uso === idUso);
+      const titulo = "EQUIPAMENTO ATRIBUÍDO";
+      if (!uso) return { titulo, dados: [{ texto: "Uso de equipamento não encontrado neste evento." }] };
+      const { equipamento, nome, pessoa, nomePessoa, canal } = uso;
+      return {
+        titulo,
+        dados: [
+          { rotulo: "Equipamento", valor: nome ?? equipamento,
+            acao: { ...abrirFicha("equipamento", { id: equipamento, nome }), verbo: "abrir a ficha" } },
+          { rotulo: "Participante", valor: pessoa === undefined ? "uso coletivo" : nomePessoa ?? pessoa,
+            acao: pessoa === undefined ? undefined
+              : { ...abrirFicha("pessoa", { id: pessoa, nome: nomePessoa }), verbo: "abrir a ficha" } },
+          { rotulo: "Canal", valor: String(canal ?? "não informado") },
+        ],
+        acoes: [{ chave: "remover", rotulo: "Remover atribuição", operacao: "evento_remover_equipamento",
+          parametros: { id, equipamento, ...(canal === undefined ? {} : { canal }) }, aviso: "Atribuição removida." }],
+      };
+    },
   });
 }
 
@@ -182,7 +230,6 @@ function descreverAlcance(alcance) {
   return partes.filter(Boolean).join("; ") || "sem alcance";
 }
 
-const nomesDe = (lista) => [].concat(lista ?? []).map((valor) => valor.nome ?? valor.id ?? valor).join(", ");
 
 /** Seções da etapa: só existem quando a consulta as traz. */
 function secoesDaEtapa({ pessoas, configuracoes }) {
@@ -300,8 +347,8 @@ const EtapaAtual = (props) => h(DetalheAcoes, {
 /** TUI-04: eventos, participantes, equipamentos atribuídos, etapas e as telas do calendário. */
 export const TELAS_EVENTOS = Object.freeze({
   equipes: Areas, eventos: Lista, evento: Detalhe, 
-  "evento-cadastro": Cadastro, "evento-alteracao": Alteracao,
-  "evento-participante-inclusao": InclusaoParticipante, "evento-usos": Usos, "evento-uso": Uso,
+  "evento-cadastro": Cadastro, "evento-alteracao": Alteracao, "evento-participante": Participante,
+  "evento-participante-inclusao": InclusaoParticipante, "evento-uso": Uso,
   "evento-uso-inclusao": InclusaoUso, etapas: Etapas, etapa: Etapa, "etapa-cadastro": CadastroEtapa,
   "etapa-alteracao": AlteracaoEtapa, "etapa-atual": EtapaAtual, ...TELAS_CALENDARIO,
 });

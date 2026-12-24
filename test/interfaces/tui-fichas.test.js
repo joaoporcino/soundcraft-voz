@@ -1,4 +1,5 @@
-// Fichas, seletor múltiplo e campo de referência, com fachada falsa no formato do contrato de vínculos.
+// Fichas, tabelas embutidas, seletor múltiplo e campo de referência. A fachada é falsa; as consultas de ficha
+// saem da leitura real (`consultarVinculos`) sobre um retrato fictício.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { stripVTControlCharacters } from 'node:util';
@@ -6,6 +7,7 @@ import { createElement as h } from 'react';
 import { render, cleanup } from 'ink-testing-library';
 import { Aplicativo } from '../../src/interfaces/tui/aplicativo.js';
 import { criarFachadaPiloto } from '../../src/interfaces/cli-leitura.js';
+import { consultarVinculos } from '../../src/aplicacao/casos-de-uso/instalacao/index.js';
 
 const SETA_BAIXO = '\x1b[B';
 const ENTER = '\r';
@@ -18,12 +20,11 @@ const lista = (nome) => ({ nome, tipo: 'lista', obrigatorio: false });
 const LOTES = ['evento_vincular_pessoas', 'pessoa_vincular_eventos', 'pessoa_vincular_equipamentos',
   'equipamento_vincular_pessoas', 'pessoa_vincular_papeis', 'papel_vincular_pessoas', 'equipe_vincular_pessoas',
   'pessoa_vincular_equipes'];
+// Operações de vínculo do contrato que o catálogo ainda não publica.
 const NOVAS = [
   ...LOTES.map((id) => ({ id, parametros: [texto('id'), lista('adicionar'), lista('remover'),
     { nome: 'papel-habitual', tipo: 'booleano', obrigatorio: false }] })),
   { id: 'evento_definir_papeis', parametros: [texto('evento'), texto('pessoa'), lista('papeis')] },
-  ...['pessoa', 'equipamento', 'evento', 'equipe', 'papel']
-    .map((tipo) => ({ id: `${tipo}_vinculos_consultar`, parametros: [texto('id')] })),
 ];
 const catalogo = [...new Map([...criarFachadaPiloto().listar('tui'),
   ...NOVAS.map((op) => ({ ...op, exposicao: { tui: {} } }))].map((op) => [op.id, op])).values()];
@@ -37,36 +38,47 @@ const PESSOAS = [
   { id: 'eva-2', nome: 'Eva', ativa: true },
 ];
 const PAPEIS = [{ id: 'cantor', nome: 'Cantor', codigo: 'ca' }, { id: 'violao', nome: 'Violão', codigo: 'vi' }];
-const PARTICIPANTES = [
-  { pessoa: 'ana', nome: 'Ana', ativa: true, papeis: [{ id: 'cantor', nome: 'Cantor' }],
-    equipamentos: [{ id: 'mic-azul', nome: 'Microfone azul' }] },
-  { pessoa: 'bia', nome: 'Bia', ativa: true, papeis: [{ id: 'violao', nome: 'Violão' }],
-    equipamentos: [{ id: 'violao', nome: 'Violão', canal: 7 }] },
-  { pessoa: 'caio', nome: 'Caio', ativa: false, papeis: [], equipamentos: [] },
-];
-const EVENTO = {
-  estado: 'lido', nome: 'Culto de domingo', atual: true, revisao: { encarnacao: 1, contador: 0 },
-  participantes: PARTICIPANTES,
-  usos: [{ uso: 'u1', equipamento: 'teclado', nome: 'Teclado', canal: 9 }],
-  etapas: [{ id: 'passagem-de-som', nome: 'Passagem de som', acesso: 'liberado', atual: true, padrao: true },
-    { id: 'louvor', nome: 'Louvor', acesso: 'restrito', atual: false, padrao: false }],
+const EQUIPAMENTOS = [{ id: 'mic-azul', nome: 'Microfone azul', tipo: 'microfone' },
+  { id: 'violao', nome: 'Violão', tipo: 'instrumento' }, { id: 'teclado', nome: 'Teclado', tipo: 'instrumento' }];
+const participante = (pessoa, papeis = []) => ({ id: `culto-${pessoa}`, evento: 'culto', pessoa, papeis });
+const CULTO = {
+  id: 'culto', nome: 'Culto de domingo',
+  participantes: [participante('ana', ['cantor']), participante('bia', ['violao']), participante('caio')],
+  usosEquipamento: [{ id: 'u1', equipamento: 'teclado', canal: 9 },
+    { id: 'u2', equipamento: 'mic-azul', participante: 'culto-ana', canal: 3 },
+    { id: 'u3', equipamento: 'violao', participante: 'culto-bia', canal: 7 }],
 };
+const PASSAGEM = { id: 'passagem-de-som', nome: 'Passagem de som', acesso: 'liberado' };
+const ETAPAS = [PASSAGEM, { id: 'louvor', nome: 'Louvor', acesso: 'restrito' }];
+function retrato({ pessoas = PESSOAS, eventos = [CULTO], equipes = [], conexoesPortas = [] } = {}) {
+  return {
+    mesa: 'ui24r', equipamentos: EQUIPAMENTOS, conexoesPortas, fontesNoMixer: [],
+    cadastros: {
+      pessoas: pessoas.map(({ id, nome }) => ({ id, nome, papeis: id === 'ana' ? ['cantor'] : [],
+        equipamentos: id === 'ana' ? ['mic-azul'] : [] })),
+      pessoasInativas: pessoas.filter(({ ativa }) => !ativa).map(({ id }) => id),
+      equipamentosInativos: [], eventos, equipes, papeis: PAPEIS,
+    },
+  };
+}
+/** Consultas de ficha dos cinco tipos sobre o retrato. */
+function fichas(dados = retrato(), etapas = ETAPAS) {
+  return Object.fromEntries(['pessoa', 'equipamento', 'evento', 'equipe', 'papel'].map((tipo) => [
+    `${tipo}_vinculos_consultar`, ({ id }) => consultarVinculos({ retrato: { ler: () => dados },
+      eventoAtual: () => 'culto',
+      etapas: () => ({ revisao: { encarnacao: 1, contador: 0 }, etapas, etapaAtual: PASSAGEM.id }),
+    }, { tipo, id })]));
+}
 const padrao = {
+  ...fichas(),
   pessoa_listar: ({ inativas }) => ({ estado: 'lido', pessoas: PESSOAS.filter((p) => inativas || p.ativa) }),
   pessoa_consultar: ({ id }) => ({ estado: 'lido', pessoa: { id, nome: PESSOAS.find((p) => p.id === id).nome } }),
-  pessoa_vinculos_consultar: () => ({ estado: 'lido', papeis: [{ id: 'cantor', nome: 'Cantor' }],
-    equipamentos: [{ id: 'mic-azul', nome: 'Microfone azul', tipo: 'microfone', ativo: true }], equipes: [],
-    eventos: [{ id: 'culto', nome: 'Culto de domingo', atual: true, papeis: [{ id: 'cantor', nome: 'Cantor' }] }] }),
   papel_listar: () => ({ estado: 'lido', papeis: PAPEIS }),
-  equipamento_listar: () => ({ estado: 'lido', equipamentos: [{ id: 'mic-azul', nome: 'Microfone azul',
-    tipo: 'microfone', ativo: true }, { id: 'violao', nome: 'Violão', tipo: 'instrumento', ativo: true }] }),
-  equipamento_consultar: () => ({ estado: 'lido', equipamento: { id: 'mic-azul', nome: 'Microfone azul',
-    tipo: 'microfone', portas: [{ codigo: 'xlr', nome: 'Saída', funcaoAudio: 'saida' }] } }),
-  equipamento_vinculos_consultar: () => ({ estado: 'lido', pessoas: [{ id: 'ana', nome: 'Ana', ativa: true }],
-    eventos: [{ id: 'culto', nome: 'Culto de domingo', atual: true,
-      usos: [{ uso: 'u2', pessoa: 'ana', nome: 'Ana', canal: 3 }] }] }),
+  equipamento_listar: () => ({ estado: 'lido',
+    equipamentos: EQUIPAMENTOS.slice(0, 2).map((item) => ({ ...item, ativo: true })) }),
+  equipamento_consultar: () => ({ estado: 'lido', equipamento: { ...EQUIPAMENTOS[0],
+    portas: [{ codigo: 'xlr', nome: 'Saída', funcaoAudio: 'saida' }] } }),
   evento_listar: () => ({ estado: 'lido', eventos: [{ id: 'culto', nome: 'Culto de domingo' }] }),
-  evento_vinculos_consultar: () => EVENTO,
   evento_ocorrencia_listar: () => ({ estado: 'lido', ocorrencias: [] }),
   evento_atual: () => ({ estado: 'recuperado', origem: 'padrao' }),
 };
@@ -111,6 +123,8 @@ const abrirAna = async (c) => {
   await c.ir(/PESSOAS[\s\S]*Ana/, '1');
   await c.ir(/PESSOA: Ana[\s\S]*EVENTOS DE QUE PARTICIPA/, SETA_BAIXO, ENTER);
 };
+// Tab leva ao bloco seguinte; um passo acima é a linha "+ Adicionar" da tabela de pessoas.
+const ADICIONAR_PESSOA = [TAB, TAB, '\x1b[A', ENTER];
 const abrirEvento = async (c) => {
   await c.ir(/EQUIPES E EVENTOS/, '3');
   await c.ir(/EVENTOS[\s\S]*Culto de domingo/, SETA_BAIXO, ENTER);
@@ -131,10 +145,12 @@ test('a ficha do evento mostra pessoas, uso coletivo, etapas com a padrão e oco
   await abrirEvento(c);
   const quadro = c.tela();
   assert.match(quadro, /EVENTO: Culto de domingo · atual/);
-  assert.match(quadro, /PESSOAS \(3\)[\s\S]*Ana\s+Cantor\s+Microfone azul/);
+  assert.match(quadro, /PESSOAS \(3\)[\s\S]*Pessoa\s+Papéis\s+Equipamentos[\s\S]*Ana\s+Cantor\s+Microfone azul, canal 3/);
   assert.match(quadro, /Bia\s+Violão\s+Violão, canal 7/);
   assert.match(quadro, /Caio\s+sem papel\s+-\s+\[inativa\]/);
-  assert.match(quadro, /EQUIPAMENTOS DE USO COLETIVO \(1\)[\s\S]*Teclado\s+canal 9/);
+  assert.match(quadro, /\+ Adicionar participante[\s\S]*EQUIPAMENTOS \(3\)[\s\S]*Equipamento\s+Participante\s+Canal/);
+  assert.match(quadro, /Teclado\s+uso coletivo\s+canal 9[\s\S]*Microfone azul\s+Ana\s+canal 3/);
+  assert.match(quadro, /Etapa\s+Acesso\s+Origem\s+Atual/);
   assert.match(quadro, /Passagem de som\s+liberada\s+padrão do evento\s+atual/);
   assert.match(quadro, /Louvor\s+restrita[\s\S]*OCORRÊNCIAS \(0\)[\s\S]*Nenhuma ocorrência\./);
 });
@@ -142,7 +158,7 @@ test('a ficha do evento mostra pessoas, uso coletivo, etapas com a padrão e oco
 test('seletor: marcados primeiro, inativo só quando vinculado e homônimos com o identificador', async (t) => {
   const c = await abrir(t);
   await abrirEvento(c);
-  await c.ir(/\[x\] Ana/, TAB, ENTER);
+  await c.ir(/\[x\] Ana/, ...ADICIONAR_PESSOA);
   assert.match(c.tela(), /\[x\] Ana[\s\S]*\[x\] Bia[\s\S]*\[x\] Caio \[inativo\][\s\S]*\[ \] Eva \(eva-1\)[\s\S]*\[ \] Eva \(eva-2\)/);
   assert.doesNotMatch(c.tela(), /Davi/);
   assert.match(c.tela(), /3 marcadas · \+0 -0 para salvar/);
@@ -152,7 +168,7 @@ test('seletor: marcar e desmarcar com e sem busca grava uma vez só, no Enter', 
   const fronteira = porta({ evento_vincular_pessoas: { estado: 'vinculado' } });
   const c = await abrir(t, fronteira);
   await abrirEvento(c);
-  await c.ir(/\[x\] Ana/, TAB, ENTER);
+  await c.ir(/\[x\] Ana/, ...ADICIONAR_PESSOA);
   await c.ir(/> \[ \] Ana/, ' ');
   await c.ir(/> \[x\] Ana/, ' ');
   await c.ir(/> \[ \] Ana/, ' ');
@@ -171,7 +187,7 @@ test('seletor: marcar e desmarcar com e sem busca grava uma vez só, no Enter', 
 test('seletor: Esc limpa a busca e depois descarta, sem gravar', async (t) => {
   const c = await abrir(t);
   await abrirEvento(c);
-  await c.ir(/\[x\] Ana/, TAB, ENTER);
+  await c.ir(/\[x\] Ana/, ...ADICIONAR_PESSOA);
   await c.ir(/> \[ \] Ana/, ' ');
   await c.ir(/Buscar: bi_/, '/', 'bi');
   await c.ir(/\[ \] Ana[\s\S]*\[x\] Bia/, ESC);
@@ -194,7 +210,7 @@ test('seletor: a recusa mantém as marcas e não reenvia', async (t) => {
 
 test('seletor de eventos da pessoa só pede o papel habitual quando o operador marca', async (t) => {
   const fronteira = porta({ pessoa_vincular_eventos: { estado: 'vinculado' },
-    pessoa_vinculos_consultar: { estado: 'lido', papeis: [], equipamentos: [], equipes: [], eventos: [] } });
+    ...fichas(retrato({ eventos: [{ ...CULTO, participantes: [], usosEquipamento: [] }] })) });
   const c = await abrir(t, fronteira);
   await abrirAna(c);
   await c.ir(/Quem entrar usa o único papel habitual: não/, TAB, TAB, TAB, TAB, ENTER);
@@ -209,7 +225,7 @@ test('p no participante escolhe os papéis no evento e grava o conjunto', async 
   const fronteira = porta({ evento_definir_papeis: { estado: 'papeis_definidos' } });
   const c = await abrir(t, fronteira);
   await abrirEvento(c);
-  await c.ir(/>\s+Ana/, TAB, SETA_BAIXO);
+  await c.ir(/>\s+Ana/, TAB);
   assert.match(c.tela(), /Enter: abrir · p: papéis/);
   await c.ir(/PAPÉIS DE ANA NO EVENTO[\s\S]*\[x\] Cantor[\s\S]*\[ \] Violão/, 'p');
   await c.ir(/\[x\] Violão/, SETA_BAIXO, ' ');
@@ -232,7 +248,8 @@ test('equipamento mostra quem pode usar e onde é usado, e abre a pessoa', async
   await c.ir(/EQUIPAMENTOS E CONEXÕES[\s\S]*Microfone azul/, '2');
   await c.ir(/EQUIPAMENTO: Microfone azul[\s\S]*PESSOAS QUE PODEM USAR \(1\)/, SETA_BAIXO, ENTER);
   assert.match(c.tela(), /EVENTOS EM QUE É USADO \(1\)[\s\S]*Culto de domingo\s+Ana, canal 3\s+atual/);
-  assert.match(c.tela(), /PORTAS \(1\)[\s\S]*xlr\s+Saída\s+saida[\s\S]*Conexões entre portas[\s\S]*Entrada na mesa/);
+  assert.match(c.tela(), /PORTAS \(1\)[\s\S]*Nome\s+Função\s+Porta ligada[\s\S]*Saída\s+saida\s+sem conexão/);
+  assert.match(c.tela(), /ENTRADA NA MESA \(0\)[\s\S]*CONEXÕES ENTRE PORTAS \(0\)/);
   await c.ir(/PESSOA: Ana/, TAB, SETA_BAIXO, ENTER);
   await c.ir(/EQUIPAMENTO: Microfone azul/, ESC);
 });
@@ -248,7 +265,7 @@ test('cadastrar nova no seletor volta com o item marcado sem perder as marcas', 
   });
   const c = await abrir(t, fronteira);
   await abrirEvento(c);
-  await c.ir(/\[x\] Ana/, TAB, ENTER);
+  await c.ir(/\[x\] Ana/, ...ADICIONAR_PESSOA);
   await c.ir(/> \[ \] Ana/, ' ');
   await c.ir(/> \+ Cadastrar nova pessoa/, '\x1b[A');
   await c.ir(/CADASTRAR PESSOA/, ENTER);
@@ -260,15 +277,15 @@ test('cadastrar nova no seletor volta com o item marcado sem perder as marcas', 
 });
 
 test('criar um evento pede o nome e abre a ficha com a Passagem de som padrão', async (t) => {
+  const vigilia = { id: 'vigilia', nome: 'Vigília', participantes: [], usosEquipamento: [] };
   const fronteira = porta({ evento_criar: { estado: 'evento_criado', evento: { id: 'vigilia', nome: 'Vigília' } },
-    evento_vinculos_consultar: { ...EVENTO, nome: 'Vigília', atual: false, participantes: [], usos: [],
-      etapas: [EVENTO.etapas[0]] } });
+    ...fichas(retrato({ eventos: [CULTO, vigilia] }), [PASSAGEM]) });
   const c = await abrir(t, fronteira);
   await c.ir(/EQUIPES E EVENTOS/, '3');
   await c.ir(/EVENTOS[\s\S]*Cadastrar evento/, SETA_BAIXO, ENTER);
   await c.ir(/CADASTRAR EVENTO/, ENTER);
   assert.doesNotMatch(c.tela(), /Pessoa|Papel/);
-  await c.ir(/EVENTO: Vigília[\s\S]*Nenhuma pessoa\. Enter para escolher\.[\s\S]*padrão do evento/,
+  await c.ir(/EVENTO: Vigília[\s\S]*Nenhuma pessoa\.[\s\S]*\+ Adicionar participante[\s\S]*padrão do evento/,
     'vigilia', ENTER, 'Vigília', ENTER, ENTER);
   await c.ir(/EVENTOS[\s\S]*Culto de domingo/, ESC);
 });
@@ -277,7 +294,7 @@ test('campo de referência escolhe pelo nome, com busca, e envia o identificador
   const fronteira = porta({ evento_adicionar_equipamento: { estado: 'equipamento_adicionado' } });
   const c = await abrir(t, fronteira);
   await abrirEvento(c);
-  await c.ir(/ATRIBUIR EQUIPAMENTO/, TAB, TAB, ENTER);
+  await c.ir(/ATRIBUIR EQUIPAMENTO/, TAB, TAB, TAB, '\x1b[A', ENTER);
   await c.ir(/ESCOLHER: EQUIPAMENTO[\s\S]*Microfone azul[\s\S]*Violão/, ENTER);
   await c.ir(/Buscar: viol_[\s\S]*> Violão/, '/', 'viol');
   await c.ir(/Equipamento \*\s+\[ Violão \]/, ENTER);
@@ -301,7 +318,7 @@ test('a ficha da etapa mostra quem pode o quê e a configuração só quando a c
   let resposta = etapa;
   const c = await abrir(t, porta({ evento_etapa_consultar: () => resposta }));
   await abrirEvento(c);
-  await c.ir(/ETAPA: Louvor/, TAB, TAB, TAB, SETA_BAIXO, SETA_BAIXO, ENTER);
+  await c.ir(/ETAPA: Louvor/, TAB, TAB, TAB, SETA_BAIXO, ENTER);
   assert.doesNotMatch(c.tela(), /QUEM PODE|CONFIGURAÇÃO DA MESA/);
   resposta = { ...etapa,
     pessoas: [{ pessoa: 'ana', nome: 'Ana', papeis: ['cantor'], perfis: ['cantor'],
@@ -318,19 +335,80 @@ test('em 50 colunas e 16 linhas a ficha e o seletor cabem e a janela acompanha o
   const muitas = Array.from({ length: 40 }, (_, i) => ({ id: `p${i}`, nome: `Pessoa ${String(i).padStart(2, '0')}`,
     ativa: true }));
   const fronteira = porta({ pessoa_listar: { estado: 'lido', pessoas: muitas },
-    evento_vinculos_consultar: { ...EVENTO,
-      participantes: muitas.map((p) => ({ pessoa: p.id, nome: p.nome, ativa: true, papeis: [], equipamentos: [] })) } });
+    ...fichas(retrato({ pessoas: muitas, eventos: [{ ...CULTO, usosEquipamento: [],
+      participantes: muitas.map(({ id }) => participante(id)) }] })) });
   const c = await abrir(t, fronteira, { colunas: 50, linhas: 16 });
   await c.ir(/EQUIPES E EVENTOS/, '3');
   await c.ir(/Culto de domingo/, SETA_BAIXO, ENTER);
   await c.ir(/EVENTO: Culto[\s\S]*abaixo/, SETA_BAIXO, ENTER);
   const cabe = () => assert.ok(c.tela().split('\n').length <= 16, c.tela());
   cabe();
-  await c.ir(/>\s+Pessoa 20/, TAB, ...Array(21).fill(SETA_BAIXO));
+  await c.ir(/>\s+Pessoa 20/, TAB, ...Array(20).fill(SETA_BAIXO));
   assert.match(c.tela(), /acima[\s\S]*abaixo/);
   cabe();
-  await c.ir(/\[x\] Pessoa 00/, TAB, TAB, '\x1b[Z', '\x1b[Z', ENTER);
+  // Do fim do bloco seguinte, um passo acima é o "+ Adicionar participante", depois das 40 linhas.
+  await c.ir(/\[x\] Pessoa 00/, TAB, '\x1b[A', ENTER);
   cabe();
   await c.ir(/> \[x\] Pessoa 30/, ...Array(30).fill(SETA_BAIXO));
   cabe();
+});
+
+test('tabela de participantes abre o formulário do item, segue a referência e volta à tabela', async (t) => {
+  const c = await abrir(t);
+  await abrirEvento(c);
+  await c.ir(/PARTICIPANTE: Ana[\s\S]*Papéis no evento\s+Cantor[\s\S]*Microfone azul, canal 3/, TAB, ENTER);
+  await c.ir(/PESSOA: Ana/, ENTER);
+  await c.ir(/PARTICIPANTE: Ana/, ESC);
+  await c.ir(/EVENTO: Culto de domingo[\s\S]*>\s+Ana/, ESC);
+  assert.deepEqual(c.fronteira.escritas(), []);
+});
+
+test('a linha de uso abre o formulário e remove a atribuição daquele canal', async (t) => {
+  const fronteira = porta({ evento_remover_equipamento: { estado: 'equipamento_removido' } });
+  const c = await abrir(t, fronteira);
+  await abrirEvento(c);
+  await c.ir(/EQUIPAMENTO ATRIBUÍDO[\s\S]*Participante\s+Ana[\s\S]*Canal\s+3/, TAB, TAB, SETA_BAIXO, ENTER);
+  await c.ir(/EVENTO: Culto de domingo/, TAB, ENTER);
+  assert.deepEqual(fronteira.escritas(),
+    [['evento_remover_equipamento', { id: 'culto', equipamento: 'mic-azul', canal: 3 }]]);
+});
+
+test('a equipe mostra os integrantes em tabela e o item remove só aquele integrante', async (t) => {
+  const equipes = [{ id: 'louvor', codigo: 'lv', nome: 'Louvor',
+    integrantes: [{ pessoa: 'ana', papeis: ['cantor'] }, { pessoa: 'bia', papeis: [] }] }];
+  const fronteira = porta({ ...fichas(retrato({ equipes })),
+    equipe_listar: { estado: 'lido', equipes: [{ id: 'louvor', nome: 'Louvor' }] },
+    equipe_consultar: { estado: 'lido', equipe: equipes[0] },
+    equipe_remover_integrante: { estado: 'integrante_removido' } });
+  const c = await abrir(t, fronteira);
+  await c.ir(/EQUIPES E EVENTOS/, '3');
+  await c.ir(/EQUIPES[\s\S]*Louvor/, ENTER);
+  await c.ir(/EQUIPE: Louvor[\s\S]*INTEGRANTES \(2\)[\s\S]*Pessoa\s+Papel habitual[\s\S]*Ana\s+Cantor[\s\S]*Bia\s+sem papel[\s\S]*\+ Adicionar integrante/,
+    SETA_BAIXO, ENTER);
+  await c.ir(/INTEGRANTE: Ana/, TAB, ENTER);
+  await c.ir(/EQUIPE: Louvor/, TAB, ENTER);
+  assert.deepEqual(fronteira.escritas(), [['equipe_remover_integrante', { id: 'louvor', pessoa: 'ana' }]]);
+});
+
+test('a conexão de rede da mesa aparece como campos na ficha do equipamento', async (t) => {
+  const mesa = { id: 'ui24r', nome: 'Mesa', tipo: 'mesa_digital', portas: [] };
+  const dados = { ...retrato(), equipamentos: [...EQUIPAMENTOS, mesa] };
+  const c = await abrir(t, porta({ ...fichas(dados),
+    equipamento_listar: { estado: 'lido', equipamentos: [{ ...mesa, ativo: true }] },
+    equipamento_consultar: { estado: 'lido', equipamento: mesa },
+    conexao_mesa_consultar: { estado: 'lido', conexao: { mesa: 'ui24r', endereco: '10.0.0.2', adapter: 'soundcraft' } } }));
+  await c.ir(/EQUIPAMENTOS E CONEXÕES[\s\S]*Mesa/, '2');
+  await c.ir(/EQUIPAMENTO: Mesa[\s\S]*CONEXÃO DE REDE DA MESA[\s\S]*Endereço\s+10\.0\.0\.2[\s\S]*Adapter\s+soundcraft/,
+    SETA_BAIXO, ENTER);
+  assert.deepEqual(c.fronteira.escritas(), []);
+});
+
+test('em 50 colunas a tabela perde colunas da direita e mantém a identidade', async (t) => {
+  const c = await abrir(t, porta(), { colunas: 50, linhas: 40 });
+  await c.ir(/EQUIPES E EVENTOS/, '3');
+  await c.ir(/Culto de domingo/, SETA_BAIXO, ENTER);
+  await c.ir(/EVENTO: Culto/, SETA_BAIXO, ENTER);
+  assert.match(c.tela(), /Pessoa\s+Papéis\s*\n[\s\S]*Ana\s+Cantor\s*\n/);
+  assert.doesNotMatch(c.tela(), /Equipamentos\s*\n\s*Ana/);
+  assert.ok(c.tela().split('\n').every((linha) => [...linha].length <= 50), c.tela());
 });

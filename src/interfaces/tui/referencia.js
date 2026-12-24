@@ -13,6 +13,7 @@ export const FONTES = Object.freeze({
   pessoa: { consulta: "pessoa_listar", colecao: "pessoas", todos: { inativas: true }, ativo: "ativa", feminino: true,
     plural: "PESSOAS", criar: { operacao: "pessoa_cadastrar", tela: "pessoa-cadastro", rotulo: "+ Cadastrar nova pessoa" } },
   equipamento: { consulta: "equipamento_listar", colecao: "equipamentos", todos: { inativos: true }, ativo: "ativo",
+    identidade: ["cor", "modelo"],
     plural: "EQUIPAMENTOS", criar: { operacao: "equipamento_cadastrar", tela: "equipamento-cadastro",
       rotulo: "+ Cadastrar novo equipamento" } },
   papel: { consulta: "papel_listar", colecao: "papeis", plural: "PAPÉIS",
@@ -29,14 +30,20 @@ export const fonteDoCampo = (nome) => (["pessoa", "equipamento", "papel", "event
   ? FONTES[nome] : undefined);
 
 /** Rótulo de cada registro: o nome, com o ID só quando há homônimos ou não há nome. */
-export function rotularRegistros(registros) {
+export function rotularRegistros(registros, identidade = []) {
   const vezes = new Map();
   const chave = (registro) => comparavel(limpar(registro.nome ?? registro.id));
   for (const registro of registros) vezes.set(chave(registro), (vezes.get(chave(registro)) ?? 0) + 1);
+  const complemento = (registro) => identidade.map((campo) => registro[campo]).filter(Boolean).join(", ");
+  const distinto = (registro) => {
+    const meu = complemento(registro);
+    const igual = registros.filter((outro) => chave(outro) === chave(registro) && complemento(outro) === meu);
+    return meu && igual.length === 1 ? meu : registro.id;
+  };
   return registros.map((registro) => ({
     ...registro,
     rotulo: limpar(registro.nome === undefined ? registro.id
-      : vezes.get(chave(registro)) > 1 ? `${registro.nome} (${registro.id})` : registro.nome),
+      : vezes.get(chave(registro)) > 1 ? `${registro.nome} (${distinto(registro)})` : registro.nome),
   }));
 }
 
@@ -62,7 +69,7 @@ export function SeletorUm({ ativo, titulo, fonte, opcional, atual, escolher, can
   const desfecho = resposta && classificar(resposta);
   const lida = desfecho?.tipo === "dados" || desfecho?.tipo === "vazio";
 
-  const registros = lida ? rotularRegistros(registrosDaFonte(fonte, resposta)) : [];
+  const registros = lida ? rotularRegistros(registrosDaFonte(fonte, resposta), fonte.identidade) : [];
   const procurado = comparavel(busca ?? "");
   const achados = registros.filter(({ rotulo }) => comparavel(rotulo).includes(procurado));
   const nenhum = lida && opcional && !procurado ? [{ chave: "", rotulo: "(nenhum)", nome: "" }] : [];

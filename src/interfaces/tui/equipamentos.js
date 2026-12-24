@@ -1,12 +1,12 @@
 import { createElement as h, useState } from "react";
 import { Text, useInput } from "ink";
 import {
-  Dados, DetalheAcoes, indisponivel, ListaCadastro, Menu, Mensagem, mensagemDoDesfecho, mover, passoDeFoco, Quadro, Tela, useLayout,
+  DetalheAcoes, indisponivel, ListaCadastro, Menu, Mensagem, mover, passoDeFoco, Quadro, Tela, useLayout,
 } from "./componentes.js";
-import { Ficha, useSituacao } from "./ficha.js";
+import { Ficha } from "./ficha.js";
 import { depoisDeCadastrar, FormularioOperacao } from "./formulario.js";
-import { secoesDaResposta } from "./relacoes.js";
-import { useConsulta, useOperacoes } from "./contexto.js";
+import { nomeDe, secaoDeFalha, secoesDaFicha } from "./relacoes.js";
+import { useConsulta, } from "./contexto.js";
 import { classificar, limpar } from "./desfechos.js";
 
 const DESCRITIVOS = [["cor", "Cor"], ["conexao", "Conexão"], ["modelo", "Modelo"], ["fabricante", "Fabricante"]];
@@ -34,46 +34,67 @@ function Lista(props) {
   });
 }
 
-const SITUACAO = { consulta: "equipamento_listar", parametros: { inativos: true }, colecao: "equipamentos",
-  campo: "ativo" };
+const ehMesa = ({ tipo }) => tipo === "mesa" || tipo === "mesa_digital";
 
-/** Portas do próprio equipamento e as telas de ligação, que partem da ficha. */
-const secaoDePortas = (equipamento, portas) => ({
-  chave: "portas", rotulo: "PORTAS", total: portas.length, vazio: "Nenhuma porta.",
-  itens: portas.map((porta) => ({
-    chave: porta.codigo, colunas: [porta.codigo, porta.nome, porta.funcaoAudio ?? "função não informada"],
-    acao: { tela: "equipamento-porta", requer: "equipamento_atualizar_porta", verbo: "alterar",
-      params: { equipamento, porta } },
-  })),
-});
+/** Portas: instâncias embutidas do equipamento; a porta ligada é uma referência a outro equipamento. */
+function tabelaDePortas(equipamento, portas, vinculos) {
+  const conexoes = vinculos?.secoes.find(({ relacao }) => relacao === "equipamento-equipamento")?.itens ?? [];
+  const valor = (item, rotulo) => item.atributos.find((atributo) => atributo.rotulo === rotulo)?.valor;
+  const ligada = (codigo) => conexoes.filter((item) => valor(item, "Porta") === codigo)
+    .map((item) => `${nomeDe(item)} · ${valor(item, "Porta de destino")}`).join("; ");
+  return {
+    chave: "portas", rotulo: "PORTAS", total: portas.length, vazio: "Nenhuma porta.",
+    cabecalho: ["Nome", "Função", "Porta ligada"],
+    itens: portas.map((porta) => ({
+      chave: porta.codigo,
+      colunas: [porta.nome, porta.funcaoAudio ?? "função não informada",
+        vinculos ? ligada(porta.codigo) || "sem conexão" : "não consultada"],
+      acao: { tela: "equipamento-porta", requer: "equipamento_atualizar_porta", verbo: "alterar",
+        params: { equipamento, porta } },
+    })),
+    adicionar: { rotulo: "+ Adicionar porta (indisponível)", acao: SEM_PORTAS[0] },
+  };
+}
 
-function secaoDeLigacoes(equipamento, portas) {
-  const params = { equipamento: { ...equipamento, portas } };
-  const ligacao = (chave, rotulo, tela, requer, destino = params) => ({
-    chave, colunas: [rotulo], acao: { tela, requer, params: destino },
-  });
-  return { chave: "ligacoes", rotulo: "LIGAÇÕES", itens: [
-    ligacao("portas", "Conexões entre portas", "equipamento-portas", "conexao_portas_consultar"),
-    ligacao("entrada", "Entrada na mesa", "equipamento-vinculos", "vinculo_entrada_consultar"),
-    ligacao("conexao", "Conexão de rede (mesa)", "equipamento-conexao", "conexao_mesa_consultar", { equipamento }),
-  ] };
+/** Conexão de rede da mesa: instância embutida única, com os campos à vista. Cadastro não comprova presença. */
+function redeDaMesa(equipamento, resposta) {
+  if (!resposta) return [];
+  const desfecho = classificar(resposta);
+  const conexao = desfecho.tipo === "dados" ? resposta.conexao : undefined;
+  const secao = { chave: "rede", rotulo: "CONEXÃO DE REDE DA MESA" };
+  if (!conexao && desfecho.tipo !== "ausente") {
+    return [{ ...secao, erro: `Não foi possível consultar. ${desfecho.mensagem}` }];
+  }
+  const editar = { tela: "equipamento-conexao-alteracao", requer: "conexao_mesa_salvar", verbo: "alterar",
+    params: { equipamento, conexao } };
+  return [{ ...secao, campos: [
+    { rotulo: "Endereço", valor: conexao?.endereco ?? "não cadastrado", acao: editar },
+    { rotulo: "Adapter", valor: conexao?.adapter ?? "não cadastrado", acao: editar },
+  ] }];
 }
 
 function Detalhe(props) {
   const { equipamento } = props.params;
   const { id } = equipamento;
-  const ativo = useSituacao(equipamento.ativo, SITUACAO, id);
-  const situacao = ativo === undefined ? undefined : ativo
-    ? { chave: "situacao", rotulo: "Inativar", operacao: "equipamento_inativar", parametros: { id },
-      aviso: "Equipamento inativado." }
-    : { chave: "situacao", rotulo: "Reativar", operacao: "equipamento_reativar", parametros: { id },
-      aviso: "Equipamento reativado." };
   return h(Ficha, {
     ...props,
-    consultas: [["equipamento_consultar", { id }], ["equipamento_vinculos_consultar", { id }]],
-    montar: ({ equipamento: lido }, vinculos, falha) => {
+    consultas: [["equipamento_consultar", { id }], ["equipamento_vinculos_consultar", { id }],
+      ({ equipamento: lido }) => (ehMesa(lido) ? ["conexao_mesa_consultar", { mesa: id }] : undefined)],
+    montar: ({ equipamento: lido }, vinculos, falha, rede) => {
+      const ativo = vinculos?.ativo ?? equipamento.ativo;
       const atual = { ...equipamento, ...lido, ativo };
       const alterar = { tela: "equipamento-alteracao", requer: "equipamento_atualizar", params: { equipamento: atual } };
+      const situacao = ativo === undefined ? [] : [ativo
+        ? { chave: "situacao", rotulo: "Inativar", operacao: "equipamento_inativar", parametros: { id },
+          aviso: "Equipamento inativado." }
+        : { chave: "situacao", rotulo: "Reativar", operacao: "equipamento_reativar", parametros: { id },
+          aviso: "Equipamento reativado." }];
+      // Só a mesa tem equipamentos ligados a ela; nos demais a lista vazia não diz nada.
+      const semFontes = !vinculos?.secoes.find(({ chave }) => chave === "fontesDaMesa")?.itens.length;
+      const secoes = falha ? [secaoDeFalha(falha)] : secoesDaFicha(vinculos, { id, nome: lido.nome }, {
+        contexto: { equipamento: atual }, proprias: !ehMesa(lido) && semFontes ? { fontesDaMesa: null } : {},
+      });
+      const depois = ["conexoes", "entradaMesa", "fontesDaMesa"];
       return {
         titulo: `EQUIPAMENTO: ${limpar(lido.nome)}`,
         dados: [
@@ -84,12 +105,12 @@ function Detalhe(props) {
           { rotulo: "Situação", valor: ativo === undefined ? "não informada" : ativo ? "ativo" : "inativo" },
         ],
         secoes: [
-          ...(falha ? [{ chave: "vinculos", rotulo: "VÍNCULOS", erro: falha, itens: [] }]
-            : secoesDaResposta("equipamento", vinculos, { id, nome: lido.nome })),
-          secaoDePortas(atual, lido.portas),
-          secaoDeLigacoes(atual, lido.portas),
+          ...secoes.filter(({ chave }) => !depois.includes(chave)),
+          tabelaDePortas(atual, lido.portas, vinculos),
+          ...secoes.filter(({ chave }) => depois.includes(chave)),
+          ...redeDaMesa(atual, rede),
         ],
-        acoes: [...(situacao ? [situacao] : []), ...SEM_PORTAS, ...SEM_RELACOES],
+        acoes: [...situacao, ...SEM_PORTAS.slice(1), ...SEM_RELACOES],
       };
     },
   });
@@ -132,39 +153,7 @@ function Porta({ ativo, params, voltar }) {
   });
 }
 
-/** Configuração de rede cadastrada para a mesa. Cadastro não comprova presença nem ligação. */
-function Conexao({ ativo, params, aviso, abrir, voltar }) {
-  const { equipamento } = params;
-  const { operacao } = useOperacoes();
-  const { resposta, recarregar } = useConsulta("conexao_mesa_consultar", { mesa: equipamento.id });
-  const desfecho = resposta && classificar(resposta);
-  const conexao = desfecho?.tipo === "dados" ? resposta.conexao : undefined;
-  const ausente = desfecho?.tipo === "ausente";
-  const acao = (conexao || ausente) && operacao("conexao_mesa_salvar")
-    ? { chave: "salvar", rotulo: conexao ? "Alterar conexão" : "+ Cadastrar conexão" }
-    : undefined;
-
-  useInput((entrada, tecla) => {
-    if (tecla.escape) return voltar();
-    if (entrada === "r") return recarregar();
-    if (tecla.return && acao) abrir("equipamento-conexao-alteracao", { equipamento, conexao });
-  }, { isActive: ativo });
-
-  const falhou = desfecho && !conexao && !ausente;
-  return h(Tela, {
-    teclas: falhou ? "r: tentar de novo · Esc: voltar" : "Enter: executar · r: recarregar · Esc: voltar",
-    mensagens: [aviso],
-  },
-  h(Quadro, { titulo: "CONEXÃO DE REDE DA MESA" },
-    h(Dados, { linhas: [["Equipamento", equipamento.id], ...(conexao ? [["Endereço", conexao.endereco],
-      ["Adapter", conexao.adapter], ["Revisão", String(conexao.revisao)]] : [])] }),
-    !desfecho ? h(Text, null, "Carregando…") : null,
-    ausente ? h(Text, null,
-      "Nenhuma conexão cadastrada. A aplicação só aceita equipamento ativo do tipo mesa ou mesa_digital.") : null,
-    falhou ? h(Mensagem, { ...mensagemDoDesfecho(desfecho), texto: `Não foi possível consultar. ${desfecho.mensagem}` }) : null),
-  acao ? h(Menu, { itens: [acao], cursor: 0 }) : null);
-}
-
+/** Configuração de rede cadastrada para a mesa. */
 function AlteracaoConexao({ ativo, params, voltar }) {
   const { equipamento, conexao } = params;
   return h(FormularioOperacao, {
@@ -185,7 +174,6 @@ const SITUACOES = {
   divergente: "diverge do patch",
 };
 const canais = (lista) => (lista?.length ? lista.join(", ") : "nenhum");
-const ehMesa = ({ tipo }) => tipo === "mesa" || tipo === "mesa_digital";
 
 /** Vínculo de uma porta em pares de rótulo e valor. */
 function linhasDoVinculo(porta, vinculo) {
@@ -381,7 +369,7 @@ function Ligar(props) {
 /** TUI-03: equipamentos, suas portas e conexões, a rede da mesa e o vínculo com as entradas. */
 export const TELAS_EQUIPAMENTOS = Object.freeze({
   equipamentos: Lista, equipamento: Detalhe, "equipamento-cadastro": Cadastro, "equipamento-alteracao": Alteracao,
-  "equipamento-porta": Porta, "equipamento-conexao": Conexao, "equipamento-conexao-alteracao": AlteracaoConexao,
+  "equipamento-porta": Porta, "equipamento-conexao-alteracao": AlteracaoConexao,
   "equipamento-vinculos": Vinculos, "equipamento-vinculo": Vinculo,
   "equipamento-portas": Portas, "equipamento-ligar": Ligar,
 });

@@ -9,10 +9,11 @@ import { FONTES, registrosDaFonte, rotularRegistros, semAcento, textoDaBusca } f
 function opcoesOrdenadas(fonte, resposta, vinculados) {
   const vinculadas = new Set(vinculados.map(({ id }) => id));
   const listadas = registrosDaFonte(fonte, resposta)
-    .map((registro) => ({ id: registro.id, nome: registro.nome, inativo: fonte.ativo && registro[fonte.ativo] === false }))
+    .map((registro) => ({ ...registro, inativo: Boolean(fonte.ativo) && registro[fonte.ativo] === false }))
     .filter(({ id, inativo }) => !inativo || vinculadas.has(id));
   const conhecidas = new Set(listadas.map(({ id }) => id));
-  const rotuladas = rotularRegistros([...listadas, ...vinculados.filter(({ id }) => !conhecidas.has(id))]);
+  const rotuladas = rotularRegistros([...listadas, ...vinculados.filter(({ id }) => !conhecidas.has(id))],
+    fonte.identidade);
   return [...rotuladas.filter(({ id }) => vinculadas.has(id)), ...rotuladas.filter(({ id }) => !vinculadas.has(id))];
 }
 

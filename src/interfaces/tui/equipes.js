@@ -1,9 +1,13 @@
 import { createElement as h } from "react";
-import { ListaCadastro } from "./componentes.js";
+import { indisponivel, ListaCadastro } from "./componentes.js";
 import { Ficha } from "./ficha.js";
 import { depoisDeCadastrar, FormularioOperacao } from "./formulario.js";
-import { secoesDaResposta } from "./relacoes.js";
+import {
+  abrirFicha, marcaDeInativo, nomeDe, nomesDe, secaoDeFalha, secoesDaFicha, seletorDoLote,
+} from "./relacoes.js";
 import { limpar } from "./desfechos.js";
+
+const SEM_PAPEIS = indisponivel("papeis", "Alterar papéis habituais");
 
 function Lista(props) {
   return h(ListaCadastro, {
@@ -15,6 +19,21 @@ function Lista(props) {
       colunas: [equipe.nome, equipe.id, equipe.codigo],
     }),
   });
+}
+
+/** Integrantes: instâncias embutidas da equipe, cada uma com a referência à pessoa e o papel habitual. */
+function tabelaDeIntegrantes(equipe, pessoas) {
+  return {
+    chave: "pessoas", rotulo: "INTEGRANTES", total: pessoas.length, vazio: "Nenhuma pessoa.",
+    cabecalho: ["Pessoa", "Papel habitual"],
+    itens: pessoas.map((item) => ({
+      chave: item.id, colunas: [nomeDe(item), nomesDe(item.papeis) || "sem papel"],
+      marca: marcaDeInativo(item, "pessoa"),
+      acao: { tela: "equipe-integrante", verbo: "abrir", params: { id: equipe.id, pessoa: item.id, nome: nomeDe(item) } },
+    })),
+    adicionar: { rotulo: "+ Adicionar integrante", acao: seletorDoLote({ operacao: "equipe_vincular_pessoas",
+      fonte: "pessoa", id: equipe.id, titulo: `INTEGRANTES: ${limpar(equipe.nome)}`, itens: pessoas }) },
+  };
 }
 
 function Detalhe(props) {
@@ -29,13 +48,38 @@ function Detalhe(props) {
         titulo: `EQUIPE: ${limpar(equipe.nome)}`,
         dados: [{ rotulo: "Nome", valor: equipe.nome, acao: alterar },
           { rotulo: "Código", valor: equipe.codigo, acao: alterar }, { rotulo: "Identificador", valor: equipe.id }],
-        secoes: falha ? [{ chave: "vinculos", rotulo: "VÍNCULOS", erro: falha, itens: [] }]
-          : secoesDaResposta("equipe", vinculos, { id, nome: equipe.nome }),
+        secoes: falha ? [secaoDeFalha(falha)] : secoesDaFicha(vinculos, { id, nome: equipe.nome },
+          { proprias: { pessoas: tabelaDeIntegrantes(equipe, vinculos.pessoas) } }),
         acoes: [
           { chave: "com-papel", rotulo: "Adicionar integrante com papel habitual", tela: "equipe-integrante-inclusao",
             requer: "equipe_adicionar_integrante", params: { id } },
           { chave: "excluir", rotulo: "Excluir equipe", operacao: "equipe_excluir", parametros: { id },
             aviso: "Equipe excluída." },
+        ],
+      };
+    },
+  });
+}
+
+/** Formulário do item embutido: volta à tabela da equipe. */
+function Integrante(props) {
+  const { id, pessoa } = props.params;
+  return h(Ficha, {
+    ...props,
+    consultas: [["equipe_vinculos_consultar", { id }]],
+    montar: ({ pessoas }) => {
+      const item = pessoas.find((outro) => outro.id === pessoa);
+      if (!item) return { titulo: "INTEGRANTE DA EQUIPE", dados: [{ texto: "Integrante não encontrado nesta equipe." }] };
+      return {
+        titulo: `INTEGRANTE: ${nomeDe(item)}`,
+        dados: [
+          { rotulo: "Pessoa", valor: nomeDe(item), acao: { ...abrirFicha("pessoa", item), verbo: "abrir a ficha" } },
+          { rotulo: "Papéis habituais", valor: nomesDe(item.papeis) || "nenhum" },
+        ],
+        acoes: [
+          { chave: "remover", rotulo: "Remover da equipe", operacao: "equipe_remover_integrante",
+            parametros: { id, pessoa }, aviso: "Integrante removido." },
+          SEM_PAPEIS,
         ],
       };
     },
@@ -70,5 +114,5 @@ const Inclusao = (props) => formulario(props, "ADICIONAR INTEGRANTE", "equipe_ad
 /** TUI-04: equipes e seus integrantes. */
 export const TELAS_EQUIPES = Object.freeze({
   "equipes-lista": Lista, equipe: Detalhe, "equipe-cadastro": Cadastro, "equipe-alteracao": Alteracao,
-  "equipe-integrante-inclusao": Inclusao,
+  "equipe-integrante": Integrante, "equipe-integrante-inclusao": Inclusao,
 });

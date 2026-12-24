@@ -1,8 +1,8 @@
 import { createElement as h } from "react";
 import { ListaCadastro } from "./componentes.js";
-import { Ficha, useSituacao } from "./ficha.js";
+import { Ficha } from "./ficha.js";
 import { depoisDeCadastrar, FormularioOperacao } from "./formulario.js";
-import { secoesDaResposta } from "./relacoes.js";
+import { secaoDeFalha, secoesDaFicha } from "./relacoes.js";
 import { limpar } from "./desfechos.js";
 
 function Lista(props) {
@@ -18,35 +18,37 @@ function Lista(props) {
   });
 }
 
-const SITUACAO = { consulta: "pessoa_listar", parametros: { inativas: true }, colecao: "pessoas", campo: "ativa" };
-
 function Detalhe(props) {
   const { pessoa } = props.params;
   const { id } = pessoa;
-  const ativa = useSituacao(pessoa.ativa, SITUACAO, id);
-  const situacao = ativa === undefined ? undefined : ativa
-    ? { chave: "situacao", rotulo: "Remover (inativar)", operacao: "pessoa_inativar", parametros: { id },
-      aviso: "Pessoa inativada." }
-    : { chave: "situacao", rotulo: "Reativar", operacao: "pessoa_reativar", parametros: { id }, aviso: "Pessoa reativada." };
   return h(Ficha, {
     ...props,
     consultas: [["pessoa_consultar", { id }], ["pessoa_vinculos_consultar", { id }]],
-    montar: ({ pessoa: lida }, vinculos, falha) => ({
-      titulo: `PESSOA: ${limpar(lida.nome)}`,
-      dados: [
-        { rotulo: "Nome", valor: lida.nome, acao: { tela: "pessoa-alteracao", requer: "pessoa_atualizar",
-          params: { pessoa: { ...pessoa, nome: lida.nome, ativa } } } },
-        { rotulo: "Identificador", valor: lida.id },
-        { rotulo: "Situação", valor: ativa === undefined ? "não informada" : ativa ? "ativa" : "inativa" },
-      ],
-      secoes: falha ? [{ chave: "vinculos", rotulo: "VÍNCULOS", erro: falha, itens: [] }]
-        : secoesDaResposta("pessoa", vinculos, { id, nome: lida.nome }),
-      acoes: [
-        { chave: "perfis", rotulo: "Perfis, inclusive Administrador por evento", tela: "pessoa-perfis",
-          requer: "pessoa_associar_papel", params: { id } },
-        ...(situacao ? [situacao] : []),
-      ],
-    }),
+    montar: ({ pessoa: lida }, vinculos, falha) => {
+      const ativa = vinculos?.ativo ?? pessoa.ativa;
+      const registro = { id, nome: lida.nome, ativa };
+      const situacao = ativa === undefined ? [] : [ativa
+        ? { chave: "situacao", rotulo: "Remover (inativar)", operacao: "pessoa_inativar", parametros: { id },
+          aviso: "Pessoa inativada." }
+        : { chave: "situacao", rotulo: "Reativar", operacao: "pessoa_reativar", parametros: { id },
+          aviso: "Pessoa reativada." }];
+      return {
+        titulo: `PESSOA: ${limpar(lida.nome)}`,
+        dados: [
+          { rotulo: "Nome", valor: lida.nome, acao: { tela: "pessoa-alteracao", requer: "pessoa_atualizar",
+            params: { pessoa: registro } } },
+          { rotulo: "Identificador", valor: lida.id },
+          { rotulo: "Situação", valor: ativa === undefined ? "não informada" : ativa ? "ativa" : "inativa" },
+        ],
+        secoes: falha ? [secaoDeFalha(falha)]
+          : secoesDaFicha(vinculos, registro, { contexto: { pessoa: registro } }),
+        acoes: [
+          { chave: "perfis", rotulo: "Perfis, inclusive Administrador por evento", tela: "pessoa-perfis",
+            requer: "pessoa_associar_papel", params: { id } },
+          ...situacao,
+        ],
+      };
+    },
   });
 }
 

@@ -2,7 +2,7 @@ import { createElement as h } from "react";
 import { DetalheAcoes, indisponivel, ListaCadastro, TelaMenu } from "./componentes.js";
 import { Ficha } from "./ficha.js";
 import { depoisDeCadastrar, FormularioOperacao } from "./formulario.js";
-import { secoesDaResposta } from "./relacoes.js";
+import { secaoDeFalha, secoesDaFicha } from "./relacoes.js";
 import { useOperacoes } from "./contexto.js";
 import { limpar } from "./desfechos.js";
 
@@ -50,8 +50,7 @@ function Perfil(props) {
         dados: [{ rotulo: "Nome", valor: papel.nome, acao: alterar }, { rotulo: "Código", valor: papel.codigo, acao: alterar },
           { rotulo: "Identificador", valor: papel.id },
           { texto: "Excluir retira o perfil de pessoas, equipes e eventos." }],
-        secoes: falha ? [{ chave: "vinculos", rotulo: "VÍNCULOS", erro: falha, itens: [] }]
-          : secoesDaResposta("papel", vinculos, { id, nome: papel.nome }),
+        secoes: falha ? [secaoDeFalha(falha)] : secoesDaFicha(vinculos, { id, nome: papel.nome }),
         acoes: [
           { chave: "concessoes", rotulo: "Concessões no evento atual", tela: "concessoes", params: { papel: id } },
           { chave: "excluir", rotulo: "Excluir perfil", operacao: "papel_excluir", parametros: { id },

@@ -31,16 +31,28 @@ function linhasDaFicha({ dados = [], secoes = [], acoes = [] }, permitida, compa
       rotulo: secao.total === undefined ? secao.rotulo : `${secao.rotulo} (${secao.total})`,
       nota: acao ? secao.nota : undefined });
     if (secao.erro) linhas.push({ tipo: "erro", chave: `x:${secao.chave}`, texto: secao.erro });
-    else if (!secao.itens.length && secao.vazio) {
+    else if (secao.itens && !secao.itens.length && secao.vazio) {
       linhas.push({ tipo: "texto", chave: `v:${secao.chave}`,
         texto: `  ${secao.vazio}${acao && secao.convite ? ` ${secao.convite}` : ""}` });
     }
-    const medidas = secao.itens;
-    for (const item of secao.itens) {
+    for (const [i, campo] of (secao.campos ?? []).entries()) {
+      linhas.push({ tipo: "dado", bloco: secao.chave, chave: `${secao.chave}:${i}`,
+        coluna: Math.max(...secao.campos.map(({ rotulo }) => comprimento(rotulo))) + 2, ...campo,
+        acao: permitida(campo.acao) });
+    }
+    if (secao.cabecalho && secao.itens.length) {
+      linhas.push({ tipo: "cabecalho", chave: `h:${secao.chave}`, tabela: secao });
+    }
+    for (const item of secao.itens ?? []) {
       const teclas = Object.fromEntries(Object.entries(item.teclas ?? {})
         .map(([tecla, valor]) => [tecla, permitida(valor)]).filter(([, valor]) => valor));
-      linhas.push({ tipo: "item", bloco: secao.chave, ...item, chave: `${secao.chave}:${item.chave}`, medidas,
+      linhas.push({ tipo: "item", bloco: secao.chave, ...item, chave: `${secao.chave}:${item.chave}`, tabela: secao,
         acao: permitida(item.acao), teclas });
+    }
+    const adicionar = secao.adicionar;
+    if (adicionar && permitida(adicionar.acao)) {
+      linhas.push({ tipo: "acao", bloco: secao.chave, chave: `${secao.chave}:+`, rotulo: adicionar.rotulo,
+        motivo: adicionar.acao.motivo, acao: adicionar.acao, recuo: true });
     }
   }
   const possiveis = acoes.filter((item) => permitida(item));
@@ -53,6 +65,24 @@ function linhasDaFicha({ dados = [], secoes = [], acoes = [] }, permitida, compa
   }
   return linhas;
 }
+
+/**
+ * Larguras da tabela embutida. Sem espaço, saem colunas da direita para a esquerda; a identidade, a primeira,
+ * fica sempre e só então é truncada.
+ */
+function colunasDaTabela({ cabecalho, itens }, disponivel) {
+  const marca = Math.max(0, ...itens.map((item) => comprimento(item.marca ?? "")));
+  const colunas = cabecalho.map((titulo, i) => Math.max(comprimento(titulo),
+    ...itens.map((item) => comprimento(limpar(item.colunas[i] ?? "")))) + 2);
+  const teto = disponivel - marca;
+  while (colunas.length > 1 && colunas.reduce((soma, largura) => soma + largura, 0) > teto) colunas.pop();
+  colunas[0] = Math.min(colunas[0], teto);
+  return { colunas, marca };
+}
+
+/** Lista solta trunca a coluna mais larga; tabela perde colunas. */
+const medidasDe = (tabela, disponivel) => (tabela.cabecalho
+  ? colunasDaTabela(tabela, disponivel) : larguras(tabela.itens, disponivel + 2));
 
 const focavel = (linha) => Boolean(linha.acao) || Boolean(linha.teclas && Object.keys(linha.teclas).length);
 
@@ -70,24 +100,29 @@ const VERBOS = { dado: "alterar", titulo: "alterar lista", item: "abrir", acao: 
  * registro; se outra falhar, `montar` a recebe `undefined` e a seção diz o erro, nunca uma lista vazia.
  */
 export function Ficha({ consultas, montar, ativo, aviso, visao, lembrar, abrir, voltar }) {
-  const [[consulta, parametros], segunda = []] = consultas;
+  const [[consulta, parametros], segunda = [], terceira] = consultas;
   const primeira = useConsulta(consulta, parametros);
   const extra = useConsulta(segunda[0], segunda[1] ?? {});
+  // A terceira depende do que a primeira respondeu (a rede só existe na mesa).
+  const [idDaTerceira, parametrosDaTerceira] = (lida(primeira.resposta) && terceira?.(primeira.resposta)) || [];
+  const outra = useConsulta(idDaTerceira, parametrosDaTerceira ?? {});
   const { operacao } = useOperacoes();
   const { linhas: altura, moldura, compacto, largura } = useLayout();
   const tema = useTema();
   const recarregar = () => {
     primeira.recarregar();
     extra.recarregar();
+    outra.recarregar();
   };
   const { mensagem, limparMensagem, enviando, emVoo, acionar } = useAcao({ abrir, voltar, recarregar });
 
   const desfecho = primeira.resposta && classificar(primeira.resposta);
-  const pronta = lida(primeira.resposta) && (!segunda[0] || extra.resposta !== undefined);
+  const pronta = lida(primeira.resposta) && (!segunda[0] || extra.resposta !== undefined)
+    && (!idDaTerceira || outra.resposta !== undefined);
   const falhaExtra = segunda[0] && extra.resposta && !lida(extra.resposta)
     ? `Não foi possível consultar. ${classificar(extra.resposta).mensagem}` : undefined;
   const montada = pronta
-    ? montar(primeira.resposta, falhaExtra ? undefined : extra.resposta, falhaExtra) : undefined;
+    ? montar(primeira.resposta, falhaExtra ? undefined : extra.resposta, falhaExtra, outra.resposta) : undefined;
   // Ação sem a operação no catálogo não é oferecida.
   const permitida = (acao) => {
     if (!acao) return undefined;
@@ -145,8 +180,14 @@ export function Ficha({ consultas, montar, ativo, aviso, visao, lembrar, abrir, 
           "aria-label": anuncio(linha.rotulo) }, `${marcador} ${linha.rotulo}`),
         linha.nota && !compacto ? h(Text, { wrap: "truncate-end" }, linha.nota) : null);
     }
+    if (linha.tipo === "cabecalho") {
+      const medidas = medidasDe(linha.tabela, largura - 4);
+      return h(Box, { key: linha.chave, paddingLeft: 4 }, medidas.colunas.map((coluna, i) => h(Box,
+        { key: i, width: coluna, flexShrink: 0, paddingRight: 1 },
+        h(Text, { underline: true, wrap: "truncate-end" }, linha.tabela.cabecalho[i]))));
+    }
     if (linha.tipo === "item") {
-      const medidas = larguras(linha.medidas, largura - 2);
+      const medidas = medidasDe(linha.tabela, largura - 4);
       return h(Box, { key: linha.chave },
         h(Box, { width: 4, flexShrink: 0 },
           h(Text, { ...estilo, "aria-label": anuncio("") }, `${marcador} `)),
@@ -155,7 +196,7 @@ export function Ficha({ consultas, montar, ativo, aviso, visao, lembrar, abrir, 
         linha.marca ? h(Box, { width: medidas.marca, flexShrink: 0 }, h(Text, estilo, linha.marca)) : null);
     }
     return h(Text, { key: linha.chave, ...estilo, "aria-label": anuncio(linha.rotulo) },
-      `${marcador} ${limpar(linha.rotulo)}`);
+      `${marcador} ${linha.recuo ? "  " : ""}${limpar(linha.rotulo)}`);
   }
 
   const falhou = desfecho && !lida(primeira.resposta) && desfecho.tipo !== "ausente";
@@ -173,14 +214,4 @@ export function Ficha({ consultas, montar, ativo, aviso, visao, lembrar, abrir, 
     inicio > 0 ? h(Text, null, `  … ${inicio} acima`) : null,
     linhas.slice(inicio, inicio + janela).map(desenhar),
     inicio + janela < linhas.length ? h(Text, null, `  … ${linhas.length - inicio - janela} abaixo`) : null));
-}
-
-/**
- * Situação do registro quando a ficha de origem não a trouxe: vem da lista com os inativos. `undefined`
- * enquanto não se sabe.
- */
-export function useSituacao(conhecida, { consulta, parametros, colecao, campo }, id) {
-  const { resposta } = useConsulta(conhecida === undefined ? consulta : undefined, parametros);
-  if (conhecida !== undefined) return conhecida;
-  return lida(resposta) ? resposta[colecao].find((registro) => registro.id === id)?.[campo] : undefined;
 }
