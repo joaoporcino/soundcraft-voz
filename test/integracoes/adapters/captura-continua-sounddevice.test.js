@@ -14,10 +14,14 @@ const pedido = {
 };
 const amostras = (dados) => Array.from({ length: dados.length / 2 }, (_, indice) => dados.readInt16LE(indice * 2));
 
+// Sob carga, o Python leva segundos para abrir e sair: aqui o prazo só evita travamento.
+// O cenário que prova o prazo de encerramento informa o próprio.
+const SEM_PRAZO = { prazoListagemMs: 600_000, prazoEncerramentoMs: 600_000 };
+
 function cenario(t, nome, opcoes = {}) {
   const processos = [];
   const backend = criarBackendSounddevice({
-    python, script, ambiente: { ...process.env, CENARIO_CAPTURA: nome }, ...opcoes,
+    python, script, ambiente: { ...process.env, CENARIO_CAPTURA: nome }, ...SEM_PRAZO, ...opcoes,
     spawn: (...args) => {
       const processo = spawn(...args);
       processos.push({ processo, saiu: new Promise((resolver) => processo.once("close", resolver)) });
