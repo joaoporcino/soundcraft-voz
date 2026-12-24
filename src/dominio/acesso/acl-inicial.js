@@ -12,7 +12,6 @@ const GESTAO_DIRIGENTE = [
   'evento_etapa_atual',
   'evento_etapa_criar',
   'evento_etapa_renomear',
-  'evento_etapa_definir_acesso',
   'evento_etapa_excluir',
   'evento_etapa_definir_perfil',
   'evento_etapa_remover_perfil',

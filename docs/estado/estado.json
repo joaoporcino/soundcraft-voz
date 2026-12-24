@@ -11686,7 +11686,7 @@
             },
             {
               "arquivo": "test/interfaces/tui.test.js",
-              "cenario": "etapas: trocar a etapa atual e restringir enviam um pedido explícito cada"
+              "cenario": "etapas: trocar a etapa atual envia um pedido explícito e a ficha não fala de acesso"
             },
             {
               "arquivo": "test/interfaces/tui.test.js",
@@ -11710,7 +11710,7 @@
             },
             {
               "arquivo": "test/interfaces/tui-fichas.test.js",
-              "cenario": "etapa em 50 colunas: a colisão revela o ID e preserva nome e acesso"
+              "cenario": "etapa em 50 colunas: a colisão revela o ID e preserva o nome"
             },
             {
               "arquivo": "test/interfaces/tui-fichas.test.js",
@@ -12398,7 +12398,7 @@
             },
             {
               "arquivo": "test/interfaces/tui-fichas.test.js",
-              "cenario": "etapa restrita em 40x12: a rolagem alcança todas as linhas e o texto conta os perfis"
+              "cenario": "etapa com perfil indicado em 40x12: a rolagem alcança todas as linhas e o texto conta os perfis"
             },
             {
               "arquivo": "test/interfaces/tui-fichas.test.js",
@@ -15445,7 +15445,7 @@
           "tipo": "teste_local",
           "data": "2026-12-24",
           "ref": "test/integracoes/voz-etapa-evento-e2e.test.js",
-          "descricao": "Em simulação, sobre banco JSON e SQLite temporários, transporte Jev falso e mesa Ui simulada: evento em passagem de som, troca e acesso pela CLI, pela TUI e por voz, etapa restrita negando a música sem escrita e aceitando o operador, troca no meio do pedido, falha de leitura e terminal sem limite; nenhuma chamada ao provedor nem à mesa física"
+          "descricao": "Em simulação, sobre banco JSON e SQLite temporários, transporte Jev falso e mesa Ui simulada: evento em passagem de som, troca e acesso pela CLI, pela TUI e por voz, perfil mais restrito na etapa negando a música sem escrita e aceitando o operador, troca no meio do pedido, falha de leitura e terminal sem limite; nenhuma chamada ao provedor nem à mesa física"
         },
         {
           "tipo": "teste_local",
@@ -15485,22 +15485,20 @@
         }
       ],
       "limitacoes": [
-        "Até a PU-49, etapa restrita deixa só o operador de mesa com efeito pela voz, inclusive na gestão e na troca de etapa: quem tem só gestão precisa do operador, da CLI ou da TUI para liberar",
         "O testar-voz sem --cadastro usa a sessão simulada sem ACL e não consulta a etapa; a restrição vale nos laços compostos com a ACL",
         "Concessão de gestao_evento_etapa_trocar de evento semeado antes não é criada retroativamente",
         "Sem avaliação com fala real nem com a mesa física",
         "O SQLite experimental não grava perfis por etapa (armazenamento_sem_suporte)",
-        "Os perfis por etapa não têm tela própria no terminal; a CLI cadastra",
-        "No cadastro por voz, a explicação da recusa por etapa é o texto fixo de etapa restrita, mesmo quando foi o perfil indicado que negou",
         "O alcance de evento etapa consultar sai das concessões gravadas no evento e do papel de operador; não confere se o alvo existe na mesa nem se há entrada de áudio vinculada à pessoa",
         "Preset não se vincula a etapa: o fork não carrega preset identificado (soundcraft-ui.md, UI-V049)",
         "Vincular cue ou snapshot é cadastro e não comprova que o show ou o item existem na mesa",
         "O SQLite experimental não grava configurações por etapa (armazenamento_sem_suporte)",
         "A cue da etapa seguinte sobrescreve inclusive os volumes de retorno ajustados; o sistema não os reaplica (PU-63)",
-        "O carregamento na troca de etapa só foi provado no simulador em loopback; não houve verificação na mesa física"
+        "O carregamento na troca de etapa só foi provado no simulador em loopback; não houve verificação na mesa física",
+        "No cadastro por voz, a explicação da recusa de uma ação é um texto fixo, sem o nome da etapa nem o do perfil; a recusa da seleção e a do pedido de som dizem os dois"
       ],
       "criterio_promocao": "CI verde em Windows e Linux sobre a revisão integrada.",
-      "proximo_passo": "Retirar o acesso liberado ou restrito e aceitar perfil por pessoa, pela entrega ACL-UNICA; depois, decidir a PU-63",
+      "proximo_passo": "Decidir a PU-63; o perfil por pessoa e o fim do acesso liberado ou restrito estão na entrega ACL-UNICA",
       "pendencias_usuario": [
         "PU-63"
       ],
@@ -15521,10 +15519,6 @@
               "cenario": "SQLite: evento nasce em passagem de som e a etapa atual segue só o pedido explícito"
             },
             {
-              "arquivo": "test/interfaces/cli-etapa-atual-e2e.test.js",
-              "cenario": "JSON: evento encerrado, ocorrência seguinte e etapa gravada sem acesso"
-            },
-            {
               "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
               "cenario": "evento criado e selecionado por voz começa em passagem de som"
             },
@@ -15535,6 +15529,10 @@
             {
               "arquivo": "test/interfaces/cli-etapa-atual-e2e.test.js",
               "cenario": "CLI grava escala, uso e etapa no padrão, recusa ações fixas sem escrita e encerra o conteúdo"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-atual-e2e.test.js",
+              "cenario": "JSON: evento encerrado, ocorrência seguinte e acesso antigo ignorado e retirado"
             }
           ]
         },
@@ -15547,15 +15545,15 @@
           "testes": [
             {
               "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
-              "cenario": "JSON: etapa restrita nega o próprio retorno, aceita o operador e voltar libera"
+              "cenario": "JSON: o perfil mais restrito da etapa nega o próprio retorno, aceita o operador e voltar devolve"
             },
             {
               "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
-              "cenario": "SQLite: etapa restrita nega o próprio retorno, aceita o operador e voltar libera"
+              "cenario": "SQLite: sem perfil por etapa, trocar de etapa mantém o alcance da participação"
             },
             {
               "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
-              "cenario": "JSON: etapa restringida no meio do pedido recusa sem escrever na mesa"
+              "cenario": "JSON: perfil mais restrito trocado no meio do pedido recusa sem escrever na mesa"
             },
             {
               "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
@@ -15563,11 +15561,11 @@
             },
             {
               "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
-              "cenario": "o terminal local não é limitado pela etapa restrita"
+              "cenario": "o terminal local não é limitado pelo perfil da etapa"
             },
             {
               "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
-              "cenario": "a etapa restrita também recusa o filtro que a concessão permite"
+              "cenario": "o perfil da etapa também recusa o filtro que a concessão permite"
             }
           ]
         },
@@ -15580,7 +15578,7 @@
           "testes": [
             {
               "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
-              "cenario": "voz troca a etapa pelo nome e a etapa restrita recusa quem não é operador"
+              "cenario": "voz troca a etapa pelo nome e o perfil da etapa recusa quem ele não concede"
             },
             {
               "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
@@ -15601,7 +15599,7 @@
           "testes": [
             {
               "arquivo": "test/interfaces/tui.test.js",
-              "cenario": "etapas: trocar a etapa atual e restringir enviam um pedido explícito cada"
+              "cenario": "etapas: trocar a etapa atual envia um pedido explícito e a ficha não fala de acesso"
             },
             {
               "arquivo": "test/interfaces/tui.test.js",
@@ -15623,7 +15621,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
-              "cenario": "etapa restrita vale pelo perfil indicado e, sem ele, só o operador alcança"
+              "cenario": "sem perfil indicado valem os da participação e a etapa não restringe"
             },
             {
               "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
@@ -15643,7 +15641,7 @@
             },
             {
               "arquivo": "test/interfaces/tui-fichas.test.js",
-              "cenario": "etapa restrita em 40x12: a rolagem alcança todas as linhas e o texto conta os perfis"
+              "cenario": "etapa com perfil indicado em 40x12: a rolagem alcança todas as linhas e o texto conta os perfis"
             },
             {
               "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
@@ -15799,7 +15797,8 @@
         "src/dominio/acesso/alcances.js",
         "src/dominio/acesso/acl-inicial.js",
         "src/dominio/instalacao/vinculo-retorno.js",
-        "src/aplicacao/casos-de-uso/acesso/alvos-da-pessoa.js"
+        "src/aplicacao/casos-de-uso/acesso/alvos-da-pessoa.js",
+        "src/dominio/eventos/perfil-da-etapa.js"
       ],
       "testes": [
         "test/integracoes/calendario-json.test.js",
@@ -15819,7 +15818,10 @@
         "test/interfaces/cli-vinculo-retorno-e2e.test.js",
         "test/interfaces/cli-voz-manutencao-e2e.test.js",
         "test/aplicacao/alvos-da-pessoa.test.js",
-        "test/dominio/instalacao/relacoes-cadastro.test.js"
+        "test/dominio/instalacao/relacoes-cadastro.test.js",
+        "test/dominio/eventos/etapa.test.js",
+        "test/interfaces/cli-etapa-perfis-e2e.test.js",
+        "test/integracoes/voz-etapa-evento-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -15851,22 +15853,25 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/cli-vinculo-retorno-e2e.test.js",
           "descricao": "Vínculo de retorno pelo domínio, JSON, CLI, TUI e voz com captura, transcrição e Jev falsos, e alvos da pessoa sobre JSON temporário. Sem mesa física, áudio real ou provedor."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/integracoes/voz-etapa-evento-e2e.test.js",
+          "descricao": "Perfil por pessoa na etapa sobre banco JSON temporário, pelo domínio, CLI, TUI e voz (Jev falso e mesa Ui simulada): prevalece sobre o do papel, volta à participação, troca no meio do pedido nega, sai com a pessoa da escala e o acesso liberado ou restrito antigo é ignorado; SQLite experimental recusa o perfil sem gravar"
         }
       ],
       "limitacoes": [
-        "O JSON grava o evento padrão com conteúdo e conserva a revisão ao esvaziar. O SQLite experimental retorna armazenamento_sem_suporte para o cadastro e as etapas do padrão, pois o schema não conserva a revisão do agregado ausente.",
-        "Faltam a avaliação pela ACL, o vínculo de retorno, o perfil por pessoa na etapa e a ligação na voz. A porta iniciarSessaoServico foi exercitada diretamente no JSON.",
-        "A avaliação aceita alvos próprios fornecidos pelo chamador. A resolução dos vínculos e a integração com a voz ainda estão pendentes.",
-        "A TUI lê as regras gerais e por evento. A edição de novos alcances está disponível na CLI.",
-        "O evento padrão em memória, as restrições de etapa e as verificações de acesso da voz seguem para as demais fatias.",
-        "A ACL ainda casa alvo fixo por evento: o vínculo de retorno e os alvos da pessoa não decidem acesso enquanto a avaliação não os consumir. O evento padrão só existe em memória e a etapa restrita, a lista de operações com evento definido e as recusas privilegio_protegido decidem fora da ACL.",
-        "Não há operação de exclusão de equipamento em nenhuma interface (PU-22): a recusa vinculo_em_uso do vínculo de retorno não tem caminho para acontecer.",
+        "A voz ainda usa o acesso antigo: operador de mesa em memória, lista de operações com evento definido e recusas privilegio_protegido decidem fora da ACL, e os alvos próprios da pessoa ainda não chegam à avaliação.",
+        "A permissão atribuir_perfil_administrador é uma função injetada na etapa: o terminal responde sim e os demais não, sem consulta à ACL.",
+        "A TUI lê as regras gerais e por evento; a edição de alcances está disponível na CLI.",
+        "O SQLite experimental não grava o evento padrão, os perfis por etapa nem os vínculos de entrada e de retorno (armazenamento_sem_suporte).",
         "Com patch confirmado, vínculo de entrada sem entrada física ou sem rota não resolve canal, mesmo com canal informado.",
-        "O banco SQLite experimental não tem vínculos de entrada nem de retorno.",
-        "A tela Instalação da TUI não edita vínculos: o retorno é definido pela ficha do equipamento, como o vínculo de entrada."
+        "No evento padrão, o perfil próprio de quem só está cadastrado aparece no terminal apenas na lista de perfis; a tabela de pessoas traz a escala.",
+        "Sem avaliação com fala real nem com a mesa física."
       ],
       "criterio_promocao": "Os critérios do acesso pelo evento atual e do vínculo de retorno passam pelas três interfaces com a mesa simulada.",
-      "proximo_passo": "Juntar o vínculo de retorno e o perfil por pessoa na etapa. Ligar o evento em uso, os papéis e os alvos da pessoa à voz, retirar as regras de acesso dos scripts e entregar as telas.",
+      "proximo_passo": "Ligar o evento em uso, os papéis e os alvos da pessoa à voz, retirar as regras de acesso dos scripts, consultar a permissão de administrador pela ACL e entregar as telas de perfil.",
       "rastreabilidade": [
         {
           "id": "EVENTO-PADRAO-GRAVADO",
@@ -16053,6 +16058,55 @@
             {
               "arquivo": "test/aplicacao/alvos-da-pessoa.test.js",
               "cenario": "ACL-ALVOS-DA-PESSOA: falha de leitura lança"
+            }
+          ]
+        },
+        {
+          "id": "ETAPA-PERFIL-PESSOA",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#perfil-por-etapa",
+          "codigo": [
+            "src/dominio/eventos/perfil-da-etapa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/eventos/etapa.test.js",
+              "cenario": "o perfil da pessoa prevalece sobre o do papel e sai quando ela sai da escala"
+            },
+            {
+              "arquivo": "test/dominio/eventos/etapa.test.js",
+              "cenario": "dar ou retirar o perfil de administrador por etapa exige a permissão própria"
+            },
+            {
+              "arquivo": "test/dominio/eventos/etapa.test.js",
+              "cenario": "o acesso gravado antes é ignorado e não volta a ser gravado"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-atual-e2e.test.js",
+              "cenario": "JSON: evento encerrado, ocorrência seguinte e acesso antigo ignorado e retirado"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "o perfil da pessoa prevalece sobre o do papel, é consultado com o link dela e volta à participação"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "perfil próprio recusado não grava: fora da escala, inexistente, com papel e pessoa ou sem nenhum"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "retirar a pessoa da escala retira os perfis dela nas etapas na mesma gravação"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "o terminal dá o perfil de administrador pela etapa e quem não tem a permissão é recusado"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "etapa no JSON: a pessoa ganha perfil próprio pela linha dela e volta ao da participação"
+            },
+            {
+              "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
+              "cenario": "o perfil da pessoa prevalece sobre o do papel, voltar de etapa o devolve e a troca no meio nega"
             }
           ]
         }
@@ -16281,7 +16335,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
-              "cenario": "PALAVRA-SIMULACAO: os filtros e os controles do laço também valem, e a etapa restrita só aceita o operador"
+              "cenario": "PALAVRA-SIMULACAO: os filtros e os controles do laço também valem, e o perfil da etapa não limita o operador"
             }
           ]
         },
@@ -16321,7 +16375,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
-              "cenario": "PALAVRA-CADASTRO: sem concessão, com negação ou em etapa restrita, a pergunta do tipo não é feita e nada é gravado"
+              "cenario": "PALAVRA-CADASTRO: sem concessão, com negação ou com perfil de etapa que não concede, a pergunta do tipo não é feita e nada é gravado"
             },
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",

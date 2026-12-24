@@ -20,6 +20,13 @@ export function papeisDaPessoa(banco, { evento, pessoa }) {
   return [...new Set([...papeis, ...banco.pessoas.consultarPessoa(pessoa).papeis])];
 }
 
+/** O perfil da etapa só vale para quem está ativo e na escala; no evento padrão basta estar ativo. */
+function podeTerPerfilNaEtapa(banco, ator, contexto) {
+  if (!banco.pessoas.estaAtiva(ator)) return false;
+  return contexto === ID_EVENTO_PADRAO
+    || banco.eventos.consultarEvento(contexto)?.participantes.some(({ pessoa }) => pessoa === ator) === true;
+}
+
 /**
  * Fábrica de acesso sobre o banco local: papéis vêm dos participantes do evento (contexto) e as
  * regras da ACL persistida. Cada acesso criado serve a UMA operação: a primeira consulta fixa a
@@ -45,6 +52,7 @@ export function criarFabricaAcessoPersistido({ banco, contextoConfiavel, resolve
       if ((papelObrigatorio !== undefined && !papeisDoAtor(banco, ator, contexto).includes(papelObrigatorio))
         || !banco.acesso.estaAtualizada(fixado.revisao)) return { papeis: [], regras: [] };
       if (!vigentes) return { papeis: fixado.papeis, regras: fixado.regras };
+      if (!podeTerPerfilNaEtapa(banco, ator, contexto)) return { papeis: [], regras: [] };
       const papeis = vigentes(fixado.papeis);
       if (!papeis.length) return { papeis, regras: [] };
       const atual = banco.acesso.listarComRevisao({ papeis, contexto });

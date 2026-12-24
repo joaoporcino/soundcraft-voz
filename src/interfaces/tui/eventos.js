@@ -17,7 +17,7 @@ const SEM_EVENTO = [
 const SEM_PARTICIPANTE = [indisponivel("participante-substituir", "Substituir participante")];
 /** Vale quando não há evento definido: não é renomeado, selecionado, agendado nem excluído. */
 const EVENTO_PADRAO = "evento-padrao";
-/** A passagem de som faz parte de todo evento: não é renomeada, restringida nem excluída. */
+/** A passagem de som faz parte de todo evento: não é renomeada nem excluída. */
 const PASSAGEM = "passagem-de-som";
 
 const AREAS = [
@@ -45,7 +45,6 @@ function Lista(props) {
 const avisoDaSelecao = ({ estado }) => (estado === "inalterado"
   ? "Nada mudou: este já é o evento atual, pela ocorrência em andamento." : "Evento selecionado.");
 
-const ACESSOS = { liberado: "liberada", restrito: "restrita" };
 const participanteDe = (id, pessoa, nome) => ({ tela: "evento-participante", verbo: "abrir",
   params: { id, pessoa, nome } });
 
@@ -84,11 +83,11 @@ const tabelaDeUsos = (evento, usos) => ({
 
 const tabelaDeEtapas = (evento, revisao, etapas) => ({
   chave: "etapas", rotulo: "ETAPAS", total: etapas.length, vazio: "Nenhuma etapa.",
-  mostrarRestantes: true, cabecalho: ["Etapa", "Acesso", "Origem", "Atual", "Perfis", "Mesa"],
-  itens: etapas.map(({ id, nome, acesso, atual, padrao, perfis = [], configuracoes = [] }) => ({
-    chave: id, colunas: [limpar(nome), ACESSOS[acesso] ?? acesso,
+  mostrarRestantes: true, cabecalho: ["Etapa", "Origem", "Atual", "Perfis", "Mesa"],
+  itens: etapas.map(({ id, nome, atual, padrao, perfis = [], configuracoes = [] }) => ({
+    chave: id, colunas: [limpar(nome),
       padrao ?? id === PASSAGEM ? "padrão do evento" : "", atual ? "atual" : "",
-      perfis.map(({ papel, perfil }) => `${nomeDe(papel)} → ${nomeDe(perfil)}`).join("; ") || "-",
+      perfis.map(({ papel, pessoa, perfil }) => `${nomeDe(papel ?? pessoa)} → ${nomeDe(perfil)}`).join("; ") || "-",
       configuracoes.map(({ posicao, tipo, nome }) => limpar(`${posicao}. ${tipo} ${nome}`)).join("; ") || "-"],
     acao: { tela: "etapa", requer: "evento_etapa_consultar", params: { evento, id }, verbo: "abrir" },
   })),
@@ -135,7 +134,7 @@ function Detalhe(props) {
             participantes: tabelaDeParticipantes(id, nome ?? id, resposta.participantes),
             usos: tabelaDeUsos(id, resposta.usos),
             // Os papéis exercidos já são uma coluna da tabela de pessoas.
-            papeis: null, perfisEtapa: null, papeisEtapa: null, configuracoesEtapa: null,
+            papeis: null, perfisEtapa: null, papeisEtapa: null, perfisDasPessoas: null, configuracoesEtapa: null,
             etapas: tabelaDeEtapas(id, resposta.revisao, resposta.etapas),
             ocorrencias: padrao ? null : tabelaDeOcorrencias(id, ocorrencias, falha),
           } }),
@@ -225,8 +224,8 @@ function Etapas(props) {
     vazio: "Nenhuma etapa cadastrada neste evento.",
     criacao: { operacao: "evento_etapa_criar", rotulo: "+ Cadastrar etapa", tela: "etapa-cadastro",
       params: (resposta) => ({ evento, ...revisaoDe(resposta) }) },
-    item: ({ id, nome, acesso }, _indice, { etapaAtual }) => ({
-      chave: `t:${id}`, colunas: [nome, id, acesso, id === etapaAtual ? "atual" : ""],
+    item: ({ id, nome }, _indice, { etapaAtual }) => ({
+      chave: `t:${id}`, colunas: [nome, id, id === etapaAtual ? "atual" : ""],
       tela: "etapa", params: { evento, id },
     }),
   });
@@ -245,6 +244,13 @@ function descreverAlcance(alcance) {
   return partes.filter(Boolean).join("; ") || "sem alcance";
 }
 
+/** De onde vem o perfil que vale para a pessoa: dela, do papel trocado ou da participação. */
+function origemDoPerfil({ pessoa, papeis }, perfis) {
+  if (perfis.some((item) => item.pessoa?.id === pessoa.id)) return "da pessoa";
+  const trocados = new Set(perfis.map((item) => item.papel?.id));
+  return papeis.some(({ id }) => trocados.has(id)) ? "do papel" : "da participação";
+}
+
 /** Seções da etapa: só existem quando a consulta as traz. Pessoas, papéis, perfis e mesas chegam como links. */
 function secoesDaEtapa({ perfis, pessoas, configuracoes }, fixos) {
   const definir = (papel, perfil) => ({ tela: "etapa-perfil", requer: "evento_etapa_definir_perfil",
@@ -252,21 +258,30 @@ function secoesDaEtapa({ perfis, pessoas, configuracoes }, fixos) {
   const remover = (operacao, parametros, legenda, aviso) => ({
     operacao, parametros: { ...fixos, ...parametros }, legenda, aviso, permanece: true,
   });
+  const proprio = (pessoa) => perfis?.find((item) => item.pessoa?.id === pessoa.id);
+  const teclasDaPessoa = ({ pessoa }) => ({
+    p: { tela: "etapa-perfil", requer: "evento_etapa_definir_perfil", legenda: "perfil próprio",
+      verbo: "dar perfil próprio", params: { fixos, pessoa, perfil: proprio(pessoa)?.perfil } },
+    ...(proprio(pessoa) ? { x: remover("evento_etapa_remover_perfil", { pessoa: pessoa.id },
+      "voltar à participação", "Perfil próprio removido.") } : {}),
+  });
+  const dosPapeis = perfis?.filter((item) => item.papel);
   return [
-    ...(perfis ? [{ chave: "perfis", rotulo: "PERFIL DE CADA PAPEL", total: perfis.length,
+    ...(perfis ? [{ chave: "perfis", rotulo: "PERFIL DE CADA PAPEL", total: dosPapeis.length,
       mostrarRestantes: true, cabecalho: ["Papel", "Vale como"], vazio: "Nenhum perfil indicado.",
-      itens: perfis.map(({ papel, perfil }) => ({
+      itens: dosPapeis.map(({ papel, perfil }) => ({
         chave: papel.id, colunas: [nomeDe(papel), nomeDe(perfil)], acao: definir(papel, perfil),
         teclas: { x: remover("evento_etapa_remover_perfil", { papel: papel.id }, "remover perfil", "Perfil removido.") },
       })),
       adicionar: { rotulo: "+ Definir perfil", acao: definir() } }] : []),
     ...(pessoas ? [{ chave: "pessoas", rotulo: "QUEM PODE O QUÊ NESTA ETAPA", total: pessoas.length,
-      vazio: "Nenhuma pessoa no evento.",
+      vazio: "Nenhuma pessoa no evento.", orientacao: "p: perfil próprio · x: voltar ao da participação.",
       itens: pessoas.map((item) => ({
         chave: item.pessoa.id,
         colunas: [nomesDe([item.pessoa]), nomesDe(item.papeis) || "sem papel",
-          `vale ${nomesDe(item.perfis) || "nenhum perfil"}`, descreverAlcance(item.alcance)],
-        acao: abrirFicha("pessoa", item.pessoa),
+          `vale ${nomesDe(item.perfis) || "nenhum perfil"} (${origemDoPerfil(item, perfis ?? [])})`,
+          descreverAlcance(item.alcance)],
+        acao: abrirFicha("pessoa", item.pessoa), teclas: teclasDaPessoa(item),
       })) }] : []),
     ...(configuracoes ? [{ chave: "configuracoes", rotulo: "CONFIGURAÇÃO DA MESA", total: configuracoes.length,
       orientacao: "Vincular não carrega nada. A troca de etapa carrega na ordem das posições.",
@@ -289,7 +304,6 @@ function Etapa(props) {
     montar: (resposta) => {
       const { etapa, atual, efeito } = resposta;
       const revisao = revisaoDe(resposta);
-      const novo = etapa.acesso === "liberado" ? "restrito" : "liberado";
       const padrao = id === PASSAGEM;
       const renomear = padrao ? undefined : { tela: "etapa-alteracao", requer: "evento_etapa_renomear",
         params: { evento, id, nome: etapa.nome, ...revisao } };
@@ -299,18 +313,14 @@ function Etapa(props) {
           { rotulo: "Nome", valor: etapa.nome, acao: renomear },
           { rotulo: "Identificador", valor: etapa.id },
           { rotulo: "Evento", valor: evento },
-          { rotulo: "Acesso", valor: etapa.acesso },
           { rotulo: "Etapa atual", valor: atual ? "sim" : "não" },
-          ...(padrao ? [{ texto: "Padrão do evento: a passagem de som nasce com ele e é sempre liberada." }] : []),
+          ...(padrao ? [{ texto: "Padrão do evento: a passagem de som nasce com ele." }] : []),
           ...(efeito ? [{ texto: efeito }] : []),
         ],
         secoes: secoesDaEtapa(resposta, { evento, id, ...revisao }),
         acoes: [
           ...(atual ? [] : [trocar(evento, id)]),
           ...(padrao ? [] : [
-            { chave: "acesso", rotulo: novo === "restrito" ? "Restringir comandos" : "Liberar comandos",
-              operacao: "evento_etapa_definir_acesso", parametros: { evento, id, acesso: novo, ...revisao },
-              aviso: "Acesso da etapa definido." },
             { chave: "excluir", rotulo: "Excluir etapa", operacao: "evento_etapa_excluir",
               parametros: { evento, id, ...revisao }, aviso: "Etapa excluída." },
           ]),
@@ -359,7 +369,7 @@ const revisaoOculta = ["encarnacao", "revisao"];
 
 function CadastroEtapa(props) {
   return formulario(props, "CADASTRAR ETAPA", "evento_etapa_criar", "Etapa cadastrada.",
-    { fixos: props.params, fixosOcultos: revisaoOculta, somente: ["nome", "acesso"], rotulos: { acesso: "Acesso" } });
+    { fixos: props.params, fixosOcultos: revisaoOculta, somente: ["nome"] });
 }
 
 function AlteracaoEtapa(props) {
@@ -368,12 +378,15 @@ function AlteracaoEtapa(props) {
     { fixos, fixosOcultos: revisaoOculta, iniciais: { nome: limpar(nome) } });
 }
 
+/** Perfil de um papel ou, a partir da linha da pessoa, o perfil próprio dela. */
 function PerfilDaEtapa(props) {
-  const { fixos, papel, perfil } = props.params;
-  const titulo = papel ? `TROCAR PERFIL: ${nomeDe(papel)}` : "DEFINIR PERFIL";
+  const { fixos, papel, pessoa, perfil } = props.params;
+  const alvo = pessoa ? { pessoa: pessoa.id } : papel ? { papel: papel.id } : {};
+  const titulo = pessoa ? `PERFIL DE ${nomeDe(pessoa).toUpperCase()} NESTA ETAPA`
+    : papel ? `TROCAR PERFIL: ${nomeDe(papel)}` : "DEFINIR PERFIL";
   return formulario(props, titulo, "evento_etapa_definir_perfil", "Perfil definido.", {
-    fixos: papel ? { ...fixos, papel: papel.id } : fixos,
-    fixosOcultos: [...revisaoOculta, "papel"], rotulos: { perfil: "Vale como" },
+    fixos: { ...fixos, ...alvo }, somente: pessoa || papel ? ["perfil"] : ["papel", "perfil"],
+    fixosOcultos: [...revisaoOculta, "papel", "pessoa"], rotulos: { perfil: "Vale como", papel: "Papel" },
     orientacao: perfil ? `Perfil atual: ${nomeDe(perfil)}` : undefined,
   });
 }
@@ -386,7 +399,7 @@ const ConfiguracaoDaEtapa = (props) => formulario(props, "VINCULAR CUE OU SNAPSH
 const EtapaAtual = (props) => h(DetalheAcoes, {
   ...props, titulo: "ETAPA ATUAL", consulta: "evento_etapa_atual",
   montar: ({ evento, etapa, efeito }) => ({
-    dados: [["Evento", evento], ["Etapa", etapa.nome], ["Acesso", etapa.acesso], efeito],
+    dados: [["Evento", evento], ["Etapa", etapa.nome], efeito],
     itens: [{ chave: "trocar", rotulo: "Trocar etapa", tela: "etapas", params: { evento } }],
   }),
 });

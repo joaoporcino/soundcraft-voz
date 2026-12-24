@@ -166,7 +166,7 @@ test('evento com etapa trocada e seleção vencida ainda pode ser excluído', (t
     return etapas.executar(acao, { evento: 'ensaio', id: 'coral', encarnacao, revisao, ...dados }, () => true).estado;
   };
   calendario.selecionar('ensaio');
-  assert.equal(executar('criar', { nome: 'Coral', acesso: 'restrito' }), 'alterada');
+  assert.equal(executar('criar', { nome: 'Coral' }), 'alterada');
   assert.equal(etapas.executar('trocar', { id: 'coral' }, () => true).estado, 'etapa_trocada');
   c.ir('2026-12-26T14:00');
   assert.equal(executar('excluir'), 'alterada');
@@ -186,7 +186,7 @@ test('evento padrão conserva a revisão ao esvaziar e ao reabrir, inclusive na 
   assert.equal(idEventoAtual(c.banco), undefined);
   assert.equal(c.texto(), antes);
   const etapas = (acao, dados) => c.banco.etapas.executar(acao, { evento, id: 'coral', ...dados }, () => true);
-  const criar = ({ encarnacao, contador }) => etapas('criar', { nome: 'Coral', acesso: 'liberado',
+  const criar = ({ encarnacao, contador }) => etapas('criar', { nome: 'Coral',
     encarnacao, revisao: contador });
   assert.deepEqual(criar(revisao).revisao, { ...revisao, contador: revisao.contador + 1 });
   const { eventos, calendario } = c.banco;

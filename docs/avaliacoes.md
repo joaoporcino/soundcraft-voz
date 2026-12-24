@@ -255,6 +255,6 @@ A entrega VOZ-PALAVRA-DE-AVISO avalia em M4 o início do comando pela [palavra d
 1. Pronunciar a palavra seguida de um pedido e verificar que o acionamento é observado.
 2. Executar 15 minutos com música sem pronunciar a palavra. Contar toda ativação que iniciaria o tratamento de um comando. O critério registrado no M4 é zero acionamentos falsos nesse intervalo.
 3. Conversar 15 minutos ao microfone, com frases parecidas com a palavra, e contar as ativações pelo mesmo critério.
-4. Em etapa restrita, repetir a palavra e um pedido. Verificar que a escuta continua e que o pedido fora do alcance da etapa é negado sem efeito.
+4. Em etapa com um perfil mais restrito para a pessoa, repetir a palavra e um pedido. Verificar que a escuta continua e que o pedido fora do alcance da etapa é negado sem efeito.
 
 Registrar os resultados por cenário e usar um observador de ativações com o despacho de efeitos desligado. Testes com áudio real dependem da autorização prevista nas regras do projeto.

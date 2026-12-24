@@ -59,5 +59,5 @@ Com `--cadastro true`, desligado por padrão, o pedido também pode ser um [cada
 - `PALAVRA-DESCARTE`: sem a palavra nada chega ao intérprete, ao histórico, à saída nem aos eventos.
 - `PALAVRA-INVALIDACAO`: origem mudada durante o trecho não é entregue nem produz efeito.
 - `PALAVRA-FILA`: fila cheia e espera excedida descartam, com contagem.
-- `PALAVRA-CADASTRO`: com `--cadastro true`, o cadastro dito grava com o ator da via e um só desfecho; sem concessão, com negação ou em etapa restrita a pergunta do tipo não é feita e nada é gravado; a recusa do laço escolhido não tenta o outro; o que estava na fila com a origem antiga é invalidado.
+- `PALAVRA-CADASTRO`: com `--cadastro true`, o cadastro dito grava com o ator da via e um só desfecho; sem concessão, com negação ou com perfil de etapa que não concede a pergunta do tipo não é feita e nada é gravado; a recusa do laço escolhido não tenta o outro; o que estava na fila com a origem antiga é invalidado.
 - `PALAVRA-SIMULACAO`: na mesa simulada, o pedido altera só o retorno da pessoa daquela via; mesa fora do loopback é recusada.

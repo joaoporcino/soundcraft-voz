@@ -40,7 +40,7 @@ const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar
   'equipe_criar', 'equipe_consultar', 'equipe_listar', 'equipe_atualizar', 'equipe_adicionar_integrante',
   'equipe_remover_integrante', 'equipe_excluir',
   'evento_etapa_listar', 'evento_etapa_consultar', 'evento_etapa_criar', 'evento_etapa_renomear', 'evento_etapa_excluir',
-  'evento_etapa_atual', 'evento_etapa_trocar', 'evento_etapa_definir_acesso', 'evento_etapa_definir_perfil', 'evento_etapa_remover_perfil', 'evento_etapa_vincular_configuracao', 'evento_etapa_desvincular_configuracao',
+  'evento_etapa_atual', 'evento_etapa_trocar', 'evento_etapa_definir_perfil', 'evento_etapa_remover_perfil', 'evento_etapa_vincular_configuracao', 'evento_etapa_desvincular_configuracao',
   'evento_criar', 'evento_atualizar', 'evento_consultar', 'evento_listar', 'evento_adicionar_participante', 'evento_adicionar_equipamento',
   'evento_remover_participante', 'evento_remover_equipamento', 'evento_selecionar', 'evento_atual', 'evento_excluir',
   'evento_encerrar', 'evento_ocorrencia_criar', 'evento_ocorrencia_alterar', 'evento_ocorrencia_remover',
@@ -94,7 +94,7 @@ const PADRAO = { estado: 'recuperado', origem: 'padrao', evento: {
   id: 'evento-padrao', nome: 'Evento sem nome', participantes: [], usosEquipamento: [],
 } };
 const REVISAO = { encarnacao: 4, contador: 7 };
-const ETAPA = { id: 'passagem', evento: 'culto', nome: 'Passagem', acesso: 'liberado' };
+const ETAPA = { id: 'passagem', evento: 'culto', nome: 'Passagem' };
 const OCORRENCIA = { id: 'natal', evento: 'culto', inicio: '2026-12-27T18:00', fim: '2026-12-27T20:00',
   revisao: 2, situacao: 'futura' };
 const PAPEL = { id: 'baixo', codigo: 'bx', nome: 'Baixo' };
@@ -143,9 +143,8 @@ const respostasPadrao = {
   evento_etapa_criar: { estado: 'alterada' },
   evento_etapa_renomear: { estado: 'alterada' },
   evento_etapa_excluir: { estado: 'alterada' },
-  evento_etapa_atual: { estado: 'lido', evento: 'culto', etapa: ETAPA, efeito: 'Etapa liberada.' },
+  evento_etapa_atual: { estado: 'lido', evento: 'culto', etapa: ETAPA, efeito: 'Valem os perfis da participação.' },
   evento_etapa_trocar: { estado: 'etapa_trocada' },
-  evento_etapa_definir_acesso: { estado: 'alterada' },
   equipamento_listar: { estado: 'lido', equipamentos: [MESA] },
   equipamento_consultar: { estado: 'lido', equipamento: { id: 'ui24r', nome: 'Mesa', tipo: 'mesa', portas: [PORTA] } },
   equipamento_cadastrar: { estado: 'equipamento_cadastrado' },
@@ -1159,11 +1158,12 @@ test('etapas: consulta, criação, renomeação e exclusão levam a revisão con
   let renomear = { estado: 'recusado', motivo: 'conflito_revisao' };
   const fronteira = fronteiraSimulada({ evento_etapa_renomear: () => renomear });
   const c = await abrirEvento(t, fronteira);
-  assert.match(c.tela(), /ETAPAS \(1\)[\s\S]*Passagem\s+liberada/);
+  assert.match(c.tela(), /ETAPAS \(1\)[\s\S]*Passagem\s/);
+  assert.doesNotMatch(c.tela(), /liberada|restrita|Acesso/);
   await escolher(c, />\s+\+ Adicionar etapa/);
   await c.ir(/CADASTRAR ETAPA[\s\S]*Nome \*/, '');
   assert.doesNotMatch(c.tela(), /Identificador|Revisão|Encarnação/);
-  await c.ir(/Etapa cadastrada\./, 'Coral', ENTER, ' ', ENTER, ENTER);
+  await c.ir(/Etapa cadastrada\./, 'Coral', ENTER, ENTER);
   await escolher(c, />\s+Passagem\s/);
   await c.ir(/ETAPA: Passagem/, '');
   assert.deepEqual(fronteira.pedidos.at(-1), ['evento_etapa_consultar', { evento: 'culto', id: 'passagem' }]);
@@ -1177,28 +1177,22 @@ test('etapas: consulta, criação, renomeação e exclusão levam a revisão con
   const base = { evento: 'culto', encarnacao: 4, revisao: 7 };
   const renomeada = ['evento_etapa_renomear', { ...base, id: 'passagem', nome: 'Passagem 2' }];
   assert.deepEqual(fronteira.escritas(), [
-    ['evento_etapa_criar', { ...base, nome: 'Coral', acesso: 'liberado' }],
+    ['evento_etapa_criar', { ...base, nome: 'Coral' }],
     renomeada, renomeada,
     ['evento_etapa_excluir', { ...base, id: 'passagem' }],
   ]);
 });
 
-test('etapas: trocar a etapa atual e restringir enviam um pedido explícito cada', async (t) => {
+test('etapas: trocar a etapa atual envia um pedido explícito e a ficha não fala de acesso', async (t) => {
   const fronteira = fronteiraSimulada();
   const c = await abrirEvento(t, fronteira);
-  await escolher(c, />\s+Passagem\s+liberada/);
+  await escolher(c, />\s+Passagem\s/);
   await c.ir(/Nome\s+Passagem[\s\S]*Tornar etapa atual/, '');
-  assert.match(c.tela(), /Acesso\s+liberado[\s\S]*Etapa atual\s+não/);
+  assert.match(c.tela(), /Etapa atual\s+não/);
+  assert.doesNotMatch(c.tela(), /Acesso|Restringir|Liberar/);
   await escolher(c, /> Tornar etapa atual/);
   await c.ir(/Etapa atual definida\./, '');
-  if (!/ETAPA: Passagem/.test(c.tela())) await escolher(c, />\s+Passagem\s/);
-  await c.ir(/Nome\s+Passagem[\s\S]*Restringir comandos/, '');
-  await escolher(c, /> Restringir comandos/);
-  await c.ir(/Acesso da etapa definido\./, '');
-  assert.deepEqual(fronteira.escritas(), [
-    ['evento_etapa_trocar', { evento: 'culto', id: 'passagem' }],
-    ['evento_etapa_definir_acesso', { evento: 'culto', id: 'passagem', acesso: 'restrito', encarnacao: 4, revisao: 7 }],
-  ]);
+  assert.deepEqual(fronteira.escritas(), [['evento_etapa_trocar', { evento: 'culto', id: 'passagem' }]]);
 });
 
 test('eventos pela fronteira real: a CLI vê o efeito e a revisão antiga da etapa conflita', async (t) => {
@@ -1209,7 +1203,7 @@ test('eventos pela fronteira real: a CLI vê o efeito e a revisão antiga da eta
   assert.equal(await enviar('evento_criar', { id: 'culto', nome: 'Culto' }), 'evento_criado');
   assert.equal(await enviar('equipe_criar', { id: 'louvor', codigo: 'lv', nome: 'Louvor' }), 'equipe_criada');
   const { revisao } = await fronteira.despachar('evento_etapa_listar', { evento: 'culto' });
-  const etapa = { evento: 'culto', id: 'coral', nome: 'Coral', acesso: 'restrito',
+  const etapa = { evento: 'culto', id: 'coral', nome: 'Coral',
     encarnacao: revisao.encarnacao, revisao: revisao.contador };
   assert.equal(await enviar('evento_etapa_criar', etapa), 'alterada');
   assert.equal(classificar(await fronteira.despachar('evento_etapa_criar', etapa), { mutacao: true }).tipo, 'conflito');
@@ -1217,7 +1211,7 @@ test('eventos pela fronteira real: a CLI vê o efeito e a revisão antiga da eta
     'Recusado: evento tem etapas cadastradas');
   assert.equal(await enviar('evento_selecionar', { id: 'culto' }), 'evento_selecionado');
   const nascida = await fronteira.despachar('evento_etapa_atual');
-  assert.deepEqual([nascida.etapa.id, nascida.etapa.acesso], ['passagem-de-som', 'liberado']);
+  assert.equal(nascida.etapa.id, 'passagem-de-som');
   assert.equal(await enviar('evento_etapa_trocar', { id: 'coral' }), 'etapa_trocada');
   assert.equal(classificar(await fronteira.despachar('evento_etapa_trocar', { id: 'passagem-de-som' }),
     { mutacao: true }).tipo, 'persistido');
@@ -1698,7 +1692,7 @@ test('etapa no JSON: define, troca, remove, vincula e desvincula pela ficha', as
   const c = await abrirEvento(t, fronteira);
   await escolher(c, />\s+\+ Adicionar etapa/);
   await c.ir(/CADASTRAR ETAPA/, '');
-  await c.ir(/Etapa cadastrada\./, 'Louvor', ENTER, ' ', ENTER, ENTER);
+  await c.ir(/Etapa cadastrada\./, 'Louvor', ENTER, ENTER);
   await escolher(c, />\s+Louvor\s/);
   await c.ir(/ETAPA: Louvor[\s\S]*\+ Definir perfil/, '');
   await escolher(c, />\s+\+ Definir perfil/);
@@ -1767,10 +1761,10 @@ test('TUI abre a ficha do evento padrão com escala, usos e etapas e oculta aç�
   assert.equal((await enviar('adicionar_equipamento', { id, pessoa: 'ana', equipamento: 'mesa-topologia' })).estado,
     'equipamento_adicionado');
   const { revisao } = await enviar('etapa_listar', { evento: id });
-  assert.equal((await enviar('etapa_criar', { evento: id, id: 'coral', nome: 'Coral', acesso: 'liberado',
+  assert.equal((await enviar('etapa_criar', { evento: id, id: 'coral', nome: 'Coral',
     encarnacao: revisao.encarnacao, revisao: revisao.contador })).estado, 'alterada');
   assert.equal((await enviar('etapa_trocar', { id: 'coral' })).estado, 'etapa_trocada');
-  await c.ir(/Ana[\s\S]*EQUIPAMENTOS \(1\)[\s\S]*Coral\s+liberada\s+atual/, 'r');
+  await c.ir(/Ana[\s\S]*EQUIPAMENTOS \(1\)[\s\S]*Coral\s+atual/, 'r');
   const gravado = readFileSync(arquivo, 'utf8');
   await c.ir(/EVENTOS[\s\S]*Evento sem nome · atual/, ESC);
   await c.ir(/EQUIPES E EVENTOS/, ESC);
@@ -1778,4 +1772,32 @@ test('TUI abre a ficha do evento padrão com escala, usos e etapas e oculta aç�
   assert.deepEqual((await enviar('listar', {})).eventos, []);
   assert.equal((await enviar('encerrar', { evento: id })).estado, 'evento_encerrado');
   assert.deepEqual((await enviar('atual', {})).evento, PADRAO.evento);
+});
+
+test('etapa no JSON: a pessoa ganha perfil próprio pela linha dela e volta ao da participação', async (t) => {
+  const { banco, arquivo } = cadastrosTemporarios(t);
+  const fronteira = fronteiraReal(banco, 'admin');
+  const enviar = (id, parametros) => fronteira.despachar(id, parametros);
+  await enviar('evento_criar', { nome: 'Culto' });
+  await enviar('evento_selecionar', { id: 'culto' });
+  for (const nome of ['Cantor', 'Solista']) await enviar('papel_cadastrar', { nome });
+  await enviar('pessoa_cadastrar', { id: 'ana', nome: 'Ana Fictícia' });
+  await enviar('evento_adicionar_participante', { id: 'culto', pessoa: 'ana', papel: 'cantor' });
+  const etapas = () => JSON.parse(readFileSync(arquivo, 'utf8')).cadastros.eventos
+    .find(({ id }) => id === 'culto').etapas;
+  const c = await abrirEvento(t, fronteira);
+  await escolher(c, />\s+Passagem de som\s/);
+  await c.ir(/ETAPA: Passagem de som[\s\S]*vale Cantor \(da participação\)/, '');
+  await focar(c, />\s+Ana Fictícia\s/);
+  assert.match(c.tela(), /p: perfil próprio/);
+  await c.ir(/PERFIL DE ANA FICTÍCIA NESTA ETAPA/, 'p');
+  await referencia(c, 'Solista');
+  await c.ir(/Perfil definido\./, ENTER);
+  assert.deepEqual(etapas()[0].perfis, [{ pessoa: 'ana', perfil: 'solista' }]);
+  await c.ir(/vale Solista \(da pessoa\)/, '');
+  await focar(c, />\s+Ana Fictícia\s/);
+  assert.match(c.tela(), /x: voltar à participação/);
+  await c.ir(/Perfil próprio removido\./, 'x');
+  assert.deepEqual(etapas(), []);
+  await c.ir(/vale Cantor \(da participação\)/, '');
 });

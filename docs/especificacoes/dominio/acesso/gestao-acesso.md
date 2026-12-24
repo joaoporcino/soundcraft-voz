@@ -41,12 +41,12 @@ Uma integração experimental de teste poderá compor um vínculo explícito de 
 
 ### Perfil de administrador e última proteção
 
-- Dar ou retirar o perfil `administrador`, inclusive por etapa ou no evento padrão, exige a permissão `atribuir_perfil_administrador`. Ela é concedida à parte: a permissão `todas` não a inclui, e nenhum perfil inicial a recebe. Substitui as recusas fixas `privilegio_protegido`. O terminal local a tem.
+- Dar ou retirar o perfil `administrador`, inclusive por etapa ou no evento padrão, exige a permissão `atribuir_perfil_administrador`. Ela é concedida à parte: a permissão `todas` não a inclui, e nenhum perfil inicial a recebe. Substitui as recusas fixas `privilegio_protegido`. O terminal local a tem. Sem ela, a recusa é `acesso_negado`, sem gravar.
 - Retirar ou inativar o último administrador ativo continua recusado (`ultimo_administrador`). É integridade do cadastro, não acesso.
 
 ## Decisões acordadas
 
-- Os acessos atribuídos permanecem até alteração explicitamente solicitada por alguém com perfil superior autorizado; a etapa não os reescreve. A etapa atual diz qual [perfil vale para cada papel](../eventos/etapa.md#perfil-por-etapa) e, se restrita, deixa sem efeito o papel sem perfil indicado (pedidos do usuário de 23 e 24/12/2026). Por isso uma etapa pode indicar um perfil mais amplo que o papel de base; o que o perfil pode continua só na ACL do evento. A proteção do perfil Administrador vale também aqui: ele não é indicado nem trocado por etapa. A relação de superioridade, quem pode alterá-la e a forma de solicitar e aplicar alterações ainda precisam ser definidos.
+- Os acessos atribuídos permanecem até alteração explicitamente solicitada por quem tem permissão para isso; a etapa não os reescreve. A etapa atual só diz qual [perfil vale para cada papel ou pessoa](../eventos/etapa.md#perfil-por-etapa) (pedidos do usuário de 23 e 24/12/2026), e pode indicar um perfil mais amplo ou mais restrito que o da participação.
 - Uma pessoa pode exercer mais de um papel no evento. Ela reúne os acessos permitidos pelos papéis aplicáveis. Esse acúmulo não remove limites ou validações da operação; não se solicita confirmação adicional.
 - O papel efetivo no evento pode ser diferente do papel habitual na equipe, sem alterar o cadastro da equipe.
 - O mesmo modelo de gestão deve controlar acesso a campos e execução de comandos. Leitura e alteração de campo são ações distintas; executar comando é uma terceira ação sobre um comando tipado.

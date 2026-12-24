@@ -62,23 +62,24 @@ for (const [nome, armazenamento] of Object.entries(ARMAZENAMENTOS)) {
     }
     await selecionar("ensaio");
     const inicial = await etapa(banco, "atual");
-    assert.deepEqual(inicial.etapa, { id: PASSAGEM, evento: "ensaio", nome: "Passagem de som", acesso: "liberado" });
-    assert.match(inicial.efeito, /liberada/);
+    assert.deepEqual(inicial.etapa, { id: PASSAGEM, evento: "ensaio", nome: "Passagem de som" });
+    assert.match(inicial.efeito, /perfis da participação/);
 
-    const semAcesso = await executarCli(["evento", "etapa", "criar", "--evento", "ensaio", "--id", "coral",
-      "--nome", "Coral", ...await revisao(banco, "ensaio")], {
+    // A opção antiga não existe mais: o pedido é recusado sem gravar.
+    const comAcesso = await executarCli(["evento", "etapa", "criar", "--evento", "ensaio", "--id", "coral",
+      "--nome", "Coral", "--acesso", "restrito", ...await revisao(banco, "ensaio")], {
       cadastros: banco, terminal: TERMINAL, stdout: { write() {} }, stderr: { write() {} },
     });
-    assert.equal(semAcesso, 2);
+    assert.equal(comAcesso, 2);
     const criada = await etapa(banco, "criar", "--evento", "ensaio", "--id", "coral", "--nome", "Coral",
-      "--acesso", "restrito", ...await revisao(banco, "ensaio"));
-    assert.equal(criada.etapa.acesso, "restrito");
+      ...await revisao(banco, "ensaio"));
+    assert.deepEqual(criada.etapa, { id: "coral", evento: "ensaio", nome: "Coral" });
     assert.equal((await etapa(banco, "atual")).etapa.id, PASSAGEM);
     assert.equal((await etapa(banco, "trocar", "--id", "banda")).motivo, "etapa_nao_encontrada");
     assert.equal((await etapa(banco, "trocar", "--id", "coral", "--evento", "culto")).motivo, "evento_nao_e_o_atual");
     const trocada = await etapa(banco, "trocar", "--id", "coral");
     assert.equal(trocada.estado, "etapa_trocada");
-    assert.match(trocada.efeito, /só o operador de mesa/);
+    assert.match(trocada.efeito, /perfis da participação/);
     assert.equal((await etapa(banco, "trocar", "--id", "coral")).estado, "inalterada");
 
     banco.fechar?.();
@@ -88,20 +89,14 @@ for (const [nome, armazenamento] of Object.entries(ARMAZENAMENTOS)) {
     assert.equal((await etapa(banco, "excluir", "--evento", "ensaio", "--id", "coral",
       ...await revisao(banco, "ensaio"))).motivo, "etapa_atual_em_uso");
     for (const [acao, extras, motivo] of [
-      ["criar", ["--nome", "Outra", "--acesso", "liberado"], "etapa_ja_existe"],
+      ["criar", ["--nome", "Outra"], "etapa_ja_existe"],
       ["renomear", ["--nome", "Outra"], "etapa_inicial_fixa"],
       ["excluir", [], "etapa_inicial_fixa"],
-      ["definir-acesso", ["--acesso", "restrito"], "passagem_sempre_liberada"],
     ]) {
       const resposta = await etapa(banco, acao, "--evento", "ensaio", "--id", PASSAGEM, ...extras,
         ...await revisao(banco, "ensaio"));
       assert.deepEqual([resposta.codigo, resposta.motivo], [1, motivo], acao);
     }
-    const liberada = await etapa(banco, "definir-acesso", "--evento", "ensaio", "--id", "coral", "--acesso", "liberado",
-      ...await revisao(banco, "ensaio"));
-    assert.deepEqual([liberada.estado, liberada.etapa.acesso], ["alterada", "liberado"]);
-    assert.equal((await etapa(banco, "atual")).etapa.acesso, "liberado");
-
     // Selecionar de novo o evento atual não muda a etapa; sair dele e voltar começa em passagem de som.
     await selecionar("ensaio");
     assert.equal((await etapa(banco, "atual")).etapa.id, "coral");
@@ -111,7 +106,7 @@ for (const [nome, armazenamento] of Object.entries(ARMAZENAMENTOS)) {
   });
 }
 
-test("JSON: evento encerrado, ocorrência seguinte e etapa gravada sem acesso", async (t) => {
+test("JSON: evento encerrado, ocorrência seguinte e acesso antigo ignorado e retirado", async (t) => {
   const pasta = mkdtempSync(join(tmpdir(), "soundcraft-etapa-hora-"));
   t.after(() => rmSync(pasta, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
   let agora = Date.parse("2026-12-24T10:00:00Z");
@@ -122,8 +117,7 @@ test("JSON: evento encerrado, ocorrência seguinte e etapa gravada sem acesso", 
   for (const [id, inicio, fim] of [["manha", "10:00", "11:00"], ["noite", "19:00", "20:00"]]) {
     banco.calendario.criarOcorrencia({ id, evento: "culto", inicio: `2026-12-24T${inicio}`, fim: `2026-12-24T${fim}` });
   }
-  await etapa(banco, "criar", "--evento", "culto", "--id", "coral", "--nome", "Coral", "--acesso", "restrito",
-    ...await revisao(banco, "culto"));
+  await etapa(banco, "criar", "--evento", "culto", "--id", "coral", "--nome", "Coral", ...await revisao(banco, "culto"));
   const trocar = () => etapa(banco, "trocar", "--id", "coral");
 
   assert.equal((await trocar()).estado, "etapa_trocada");
@@ -142,9 +136,16 @@ test("JSON: evento encerrado, ocorrência seguinte e etapa gravada sem acesso", 
   assert.equal((await etapa(banco, "atual")).etapa.id, PASSAGEM);
 
   const documento = JSON.parse(readFileSync(arquivo, "utf8"));
-  delete documento.cadastros.eventos[0].etapas[0].acesso;
+  documento.cadastros.eventos[0].etapas[0].acesso = "restrito";
   writeFileSync(arquivo, JSON.stringify(documento));
-  assert.equal((await etapa(banco, "consultar", "--evento", "culto", "--id", "coral")).etapa.acesso, "restrito");
+  const antiga = await etapa(banco, "consultar", "--evento", "culto", "--id", "coral");
+  assert.deepEqual(antiga.etapa, { id: "coral", evento: "culto", nome: "Coral" });
+  assert.match(antiga.efeito, /perfis da participação/);
+  assert.match(readFileSync(arquivo, "utf8"), /"acesso": *"restrito"/);
+  const renomeada = await etapa(banco, "renomear", "--evento", "culto", "--id", "coral", "--nome", "Coro",
+    ...await revisao(banco, "culto"));
+  assert.equal(renomeada.estado, "alterada");
+  assert.doesNotMatch(readFileSync(arquivo, "utf8"), /"acesso": *"restrito"/);
 });
 
 test("CLI grava escala, uso e etapa no padrão, recusa ações fixas sem escrita e encerra o conteúdo", async (t) => {
@@ -163,7 +164,7 @@ test("CLI grava escala, uso e etapa no padrão, recusa ações fixas sem escrita
   const id = ["--id", evento];
   const pessoa = ["--pessoa", "ana"];
   const uso = ["--equipamento", "mesa-topologia"];
-  const criar = ["etapa", "criar", "--evento", evento, "--id", "coral", "--nome", "Coral", "--acesso", "liberado"];
+  const criar = ["etapa", "criar", "--evento", evento, "--id", "coral", "--nome", "Coral"];
   const consulta = await pedir("consultar", ...id);
   assert.deepEqual(consulta.evento, inicial.evento);
   const { encarnacao, contador } = consulta.revisao;

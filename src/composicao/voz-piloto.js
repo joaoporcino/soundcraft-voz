@@ -74,6 +74,7 @@ export function criarLacoVozPiloto({
         papeisNoEvento,
         concessoesPadrao,
         etapaAtual: (evento) => banco.etapas.atual(evento),
+        nomeDoPerfil: (id) => banco.pessoas.consultarPapel(id)?.nome ?? id,
         exigeEventoDefinido: (operacao) => exigemEvento.has(operacao),
       }),
     });

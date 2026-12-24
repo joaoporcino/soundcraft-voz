@@ -4,7 +4,7 @@
  */
 import { ID_PAPEL_ADMINISTRADOR } from '../../dominio/acesso/perfis.js';
 import { CONSULTAR_HISTORICO } from '../../dominio/analise/registro-operacional.js';
-import { papeisEfetivos } from '../../dominio/eventos/etapa.js';
+import { papeisEfetivos } from '../../dominio/eventos/perfil-da-etapa.js';
 import { linkDoCadastro, vinculosDaEtapa } from '../../dominio/instalacao/relacoes-cadastro.js';
 import { RESTAURAR_ENVIO_PILOTO } from '../../dominio/mesa/restauracao-retorno.js';
 
@@ -49,7 +49,7 @@ export function detalhesDaEtapa(banco, etapa, operacoesDaVoz) {
     const link = linkDoCadastro(retrato, 'pessoa', pessoa);
     const papeis = ordenar(new Set(porPessoa.get(pessoa)));
     const operador = link.ativo && papeis.includes(ID_PAPEL_ADMINISTRADOR);
-    const perfis = papeisEfetivos(papeis, etapa, operador);
+    const perfis = papeisEfetivos(papeis, etapa, pessoa);
     let alcance = [];
     if (operador) alcance = [{ operadorDeMesa: true }];
     else if (link.ativo && perfis.length) {

@@ -27,6 +27,7 @@ A [tabela do domínio](../../../src/dominio/instalacao/relacoes-cadastro.js) dec
 | `papel-evento` | `evento.participantes[].papeis` | Quem exerce em cada evento; Papéis no evento | leitura; formulario |
 | `papel-etapa` | `evento.etapas[].perfis` | Perfis por etapa; Perfis das etapas | leitura; formulario |
 | `perfil-etapa` | `evento.etapas[].perfis` | Papéis por etapa; Papéis das etapas | leitura; formulario |
+| `pessoa-etapa` | `evento.etapas[].perfis` | Perfis próprios por etapa; Perfis próprios das pessoas | leitura; formulario |
 | `mesa-etapa` | `evento.etapas[].configuracoes` | Configurações por etapa; Configurações das etapas | leitura; formulario |
 | `equipamento-entrada-mesa` | `fontesNoMixer` | Entrada na mesa; Equipamentos ligados à mesa | formulario; leitura |
 | `equipamento-retorno-mesa` | `retornosNoMixer` | Retorno na mesa; Retornos alimentados pela mesa | formulario; leitura |
@@ -39,7 +40,7 @@ Todo campo do cadastro que guarda ID de outro cadastro está em uma relação ou
 
 Cada relação é `referencia` (link para um cadastro que existe sozinho) ou `embutida` (só existe dentro do pai, o lado com `dono`). São embutidas `pessoa-evento` (participante, no evento), `pessoa-equipe` (integrante, na equipe) e `equipamento-evento` (uso, no evento). As coleções que só existem no pai e não ligam dois cadastros ficam em `EMBUTIDAS`: etapas e datas do evento, portas do equipamento e conexão de rede da mesa (única).
 
-As três referências da etapa ligam o cadastro ao evento. A coluna `etapa` traz o nome da etapa. Em `papel-etapa`, a outra coluna é o perfil. Em `perfil-etapa`, é o papel. As duas seções do evento usam `evento_etapa_definir_perfil` sobre a mesma indicação. Em `mesa-etapa`, as colunas seguintes são posição, tipo, show e nome. A seção do evento usa `evento_etapa_vincular_configuracao`.
+As quatro referências da etapa ligam o cadastro ao evento. A coluna `etapa` traz o nome da etapa. Em `papel-etapa` e `pessoa-etapa`, a outra coluna é o perfil. Em `perfil-etapa`, é o papel ou a pessoa. As três seções do evento usam `evento_etapa_definir_perfil` sobre a mesma indicação. Em `mesa-etapa`, as colunas seguintes são posição, tipo, show e nome. A seção do evento usa `evento_etapa_vincular_configuracao`.
 
 O nome do link sai dos campos de identidade, declarados em `IDENTIDADE`: `nome` para pessoa, papel, equipe, evento e etapa; `nome` para equipamento, com `cor` e `modelo` quando há homônimo; número e nome da fonte para canal. O ID só entra quando a identidade não distingue. Um link é `{id, rotulo, ativo}`, o mesmo em seletor, campo de referência e tabela.
 
@@ -51,15 +52,15 @@ Resposta comum: `estado: "lido"`, `id`, `rotulo`, `nome`, `ativo`, `tipo` (equip
 
 | Ficha | Coleções |
 | --- | --- |
-| pessoa | `papeis[link]`, `equipamentos[link+tipo]`, `equipes[link+{papeis[link]}]`, `eventos[link+{atual,papeis[link]}]` |
+| pessoa | `papeis[link]`, `equipamentos[link+tipo]`, `equipes[link+{papeis[link]}]`, `eventos[link+{atual,papeis[link]}]`, `perfisProprios[{evento: link,etapa,perfil: link}]` |
 | equipamento | `pessoas[link]`, `eventos[link+{atual,usos[{uso,pessoa: link,canal}]}]` |
-| evento | `atual`, `revisao`, `participantes[{pessoa: link,papeis[link],retornoDigital,equipamentos[link+{canal}]}]`, `usos[{uso,equipamento: link,pessoa: link,canal}]`, `etapas[link+{nome,acesso,atual,padrao,perfis,configuracoes}]` |
+| evento | `atual`, `revisao`, `participantes[{pessoa: link,papeis[link],retornoDigital,equipamentos[link+{canal}]}]`, `usos[{uso,equipamento: link,pessoa: link,canal}]`, `etapas[link+{nome,atual,padrao,perfis,configuracoes}]` |
 | papel | `pessoas[link]`, `eventos[link+{atual,pessoas[link]}]` |
 | equipe | `pessoas[link+{papeis[link]}]` |
 
 `pessoa`, `canal` e `retornoDigital` ausentes ficam fora do objeto. `padrao` marca a Passagem de som, presente em todo evento.
 
-Cada etapa da ficha do evento traz as duas listas com links de [evento_etapa_consultar](../dominio/eventos/etapa.md#perfil-por-etapa). Na ficha do papel, `perfisPorEtapa` traz `{ evento: link, etapa, perfil: link }` e `papeisPorEtapa` traz `{ evento: link, etapa, papel: link }`. Na ficha de equipamento, `configuracoesPorEtapa` traz `{ evento: link, etapa, posicao, tipo, show, nome }`. Nessas listas, `etapa` é o nome e cada linha corresponde a um vínculo.
+Cada etapa da ficha do evento traz as duas listas com links de [evento_etapa_consultar](../dominio/eventos/etapa.md#perfil-por-etapa). Na ficha do papel, `perfisPorEtapa` traz `{ evento: link, etapa, perfil: link }` e `papeisPorEtapa` traz `{ evento: link, etapa, papel: link }` ou, no perfil próprio, `{ evento: link, etapa, pessoa: link }`. Na ficha de equipamento, `configuracoesPorEtapa` traz `{ evento: link, etapa, posicao, tipo, show, nome }`. Nessas listas, `etapa` é o nome e cada linha corresponde a um vínculo.
 
 `secoes` é a mesma informação em forma genérica, inclusive vazia: primeiro um item por lado de relação do tipo consultado, na ordem da tabela, depois as coleções embutidas do registro.
 

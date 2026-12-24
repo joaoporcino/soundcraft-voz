@@ -16,7 +16,7 @@ import { SENTIDOS_SINAL } from '../../dominio/instalacao/conexao-portas.js';
 import { portasDeCarregamento } from './etapa-carregamento.js';
 import { ATRIBUTOS_DESCRITIVOS, CONEXOES_EQUIPAMENTO } from '../../dominio/equipamentos/atributos-descritivos.js';
 import { ID_PAPEL_ADMINISTRADOR } from '../../dominio/acesso/perfis.js';
-import { ACESSOS_ETAPA, TIPOS_CONFIGURACAO } from '../../dominio/eventos/etapa.js';
+import { TIPOS_CONFIGURACAO } from '../../dominio/eventos/etapa.js';
 import { detalhesDaEtapa } from './etapa-pessoas.js';
 import {
   CONTEXTO_EVENTO_PADRAO, darPerfilAdministrador, ehTerminalLocal, exigirTerminalParaPerfil,
@@ -703,10 +703,9 @@ function catalogoEtapasEvento(operacoesDaVoz) {
   const tipo = parametro('tipo', 'enum', 'cue ou snapshot.', { valores: [...TIPOS_CONFIGURACAO] });
   const show = parametro('show', 'texto', 'Nome do show na mesa.');
   const item = parametro('nome', 'texto', 'Nome da cue ou do snapshot na mesa.');
-  const papel = parametro('papel', 'texto', 'Identificador do papel da participação no evento.');
-  const perfil = parametro('perfil', 'texto', 'Identificador do papel pelo qual ele vale nesta etapa.');
-  const acesso = parametro('acesso', 'enum', 'liberado ou restrito; restrito deixa a voz só com o operador de mesa.',
-    { valores: [...ACESSOS_ETAPA] });
+  const papel = opcional(parametro('papel', 'texto', 'Papel da participação; informe este ou a pessoa.'));
+  const pessoa = opcional(parametro('pessoa', 'texto', 'Pessoa da escala; informe esta ou o papel.'));
+  const perfil = parametro('perfil', 'texto', 'Identificador do papel pelo qual se vale nesta etapa.');
   const revisao = [
     parametro('encarnacao', 'inteiro', 'Encarnação do evento retornada pela consulta.', { minimo: 1 }),
     parametro('revisao', 'inteiro', 'Contador da revisão retornada pela consulta.', { minimo: 0 }),
@@ -717,7 +716,9 @@ function catalogoEtapasEvento(operacoesDaVoz) {
       const autorizado = () => ehTerminalLocal(contexto.terminal)
         || contexto.permitirCadastro?.('evento_etapa_' + acao) === true;
       const falha = () => ({ estado: 'recusado', motivo: 'falha_persistencia' });
-      const etapas = (nome, pedido) => banco.etapas.executar(nome, pedido, autorizado);
+      // Só o terminal mexe no perfil de administrador; a voz passa a consultar a ACL na próxima entrega.
+      const permissoes = { podeAtribuirAdministrador: () => ehTerminalLocal(contexto.terminal) };
+      const etapas = (nome, pedido) => banco.etapas.executar(nome, pedido, autorizado, permissoes);
       try {
         // A troca carrega na mesa o que a etapa vinculou; é a única ação de etapa que espera.
         if (acao === 'trocar') {
@@ -744,15 +745,13 @@ function catalogoEtapasEvento(operacoesDaVoz) {
       ['listar', 'Lista as etapas do evento e indica a atual.', [evento], 'lido'],
       ['consultar', 'Consulta uma etapa do evento.', [evento, id], 'lido'],
       ['atual', 'Consulta a etapa atual do evento atual e o que ela permite.', [atual], 'lido'],
-      ['criar', 'Cadastra uma etapa no evento.', [evento, ID_DERIVAVEL(id.descricao), nome, acesso, ...revisao], 'alterada'],
+      ['criar', 'Cadastra uma etapa no evento.', [evento, ID_DERIVAVEL(id.descricao), nome, ...revisao], 'alterada'],
       ['renomear', 'Altera o nome da etapa.', [evento, id, nome, ...revisao], ['alterada', 'inalterada']],
-      ['definir_acesso', 'Libera ou restringe os comandos de uma etapa.', [evento, id, acesso, ...revisao],
-        ['alterada', 'inalterada']],
       ['excluir', 'Exclui uma etapa sem vínculos ou uso.', [evento, id, ...revisao], 'alterada'],
-      ['definir_perfil', 'Na etapa, quem está no evento com o papel passa a valer pelo perfil.',
-        [evento, id, papel, perfil, ...revisao], ['alterada', 'inalterada']],
-      ['remover_perfil', 'Retira da etapa o perfil indicado para um papel.', [evento, id, papel, ...revisao],
-        'alterada'],
+      ['definir_perfil', 'Na etapa, o papel ou a pessoa passa a valer pelo perfil.',
+        [evento, id, papel, pessoa, perfil, ...revisao], ['alterada', 'inalterada']],
+      ['remover_perfil', 'Retira da etapa o perfil indicado para um papel ou uma pessoa.',
+        [evento, id, papel, pessoa, ...revisao], 'alterada'],
       ['vincular_configuracao', 'Vincula uma cue ou snapshot da mesa à etapa; não carrega nada.',
         [evento, id, posicao, mesa, tipo, show, item, ...revisao], ['alterada', 'inalterada']],
       ['desvincular_configuracao', 'Retira da etapa a configuração de uma posição.', [evento, id, posicao, ...revisao],

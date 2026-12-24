@@ -11,18 +11,20 @@ const CUE = "3:::LOADCUE^Culto^Palavra";
 const SNAPSHOT = "3:::LOADSNAPSHOT^Culto^Louvor";
 const TROCAR = (nome) => ["evento_etapa_trocar", { id: nome }, "fim"];
 
-/** `ev-voz` é o atual, com o coral restrito; o músico recebe a gestão de trocar etapa. */
+/** `ev-voz` é o atual; no coral o tocador vale como `ouvinte`, sem concessão. Ele pode trocar de etapa. */
 async function preparado(t) {
   const c = await preparar(t);
-  const criar = (id, nome, acesso) => {
+  const executar = (acao, pedido) => {
     const { revisao } = c.banco.etapas.executar("listar", { evento: "ev-voz" }, () => true);
-    c.banco.etapas.executar("criar", {
-      evento: "ev-voz", id, nome, acesso, encarnacao: revisao.encarnacao, revisao: revisao.contador,
+    return c.banco.etapas.executar(acao, {
+      evento: "ev-voz", ...pedido, encarnacao: revisao.encarnacao, revisao: revisao.contador,
     }, () => true);
   };
-  criar("coral", "Coral", "restrito");
-  criar("banda-jovem", "Banda jovem", "liberado");
-  criar("banda-visitante", "Banda visitante", "liberado");
+  executar("criar", { id: "coral", nome: "Coral" });
+  executar("criar", { id: "banda-jovem", nome: "Banda jovem" });
+  executar("criar", { id: "banda-visitante", nome: "Banda visitante" });
+  c.banco.pessoas.cadastrarPapel({ id: "ouvinte", codigo: "ouv", nome: "Ouvinte" });
+  executar("definir_perfil", { id: "coral", papel: "tocador", perfil: "ouvinte" });
   c.banco.acesso.conceder({
     papel: "tocador", permissao: "gestao_evento_etapa_trocar", contexto: "ev-voz", escopo: { cadastro: "evento" },
   });
@@ -32,7 +34,7 @@ async function preparado(t) {
   return { ...c, atual, conteudo };
 }
 
-test("voz troca a etapa pelo nome e a etapa restrita recusa quem não é operador", async (t) => {
+test("voz troca a etapa pelo nome e o perfil da etapa recusa quem ele não concede", async (t) => {
   const c = await preparado(t);
   assert.equal(await c.atual(), "passagem-de-som");
 
@@ -42,15 +44,15 @@ test("voz troca a etapa pelo nome e a etapa restrita recusa quem não é operado
   assert.deepEqual(resultado.acoes.map(({ operacao, resultado: desfecho, referencias }) =>
     [operacao, desfecho, referencias]), [["evento_etapa_trocar", "concluido", { id: "coral", evento: "ev-voz" }]]);
   assert.equal(await c.atual(), "coral");
-  // A voz não muda o acesso de etapa: a operação nem é oferecida.
-  assert.doesNotMatch(JSON.stringify(corpos), /definir_acesso|Libera ou restringe/);
+  // A voz não muda o perfil de etapa: a operação nem é oferecida.
+  assert.doesNotMatch(JSON.stringify(corpos), /definir_perfil|passa a valer pelo perfil/);
 
   const antes = await c.conteudo();
   const recusado = await c.falar(TROCAR("passagem de som"),
     { frase: "volta para a passagem de som", pessoa: "musico" });
   assert.deepEqual([recusado.resultado.estado, recusado.resultado.motivo, recusado.corpos.length],
-    ["recusado", "etapa_restrita", 0]);
-  assert.match(recusado.resultado.explicacao, /restrita: agora só o operador de mesa/);
+    ["recusado", "perfil_da_etapa", 0]);
+  assert.match(recusado.resultado.explicacao, /etapa atual \(Coral\), vale para você o perfil Ouvinte/);
   assert.deepEqual(await c.conteudo(), antes);
 
   const operador = await c.falar(TROCAR("passagem de som"), { frase: "volta para a passagem de som" });

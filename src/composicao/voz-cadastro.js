@@ -41,6 +41,7 @@ function acessoDaPessoa({ banco, pessoa, mesas = () => [], exigeEventoDefinido }
       ? banco.eventos.papeisDaPessoaNoEvento(evento, ator) : []),
     concessoesPadrao: (contexto) => concessoesIniciais({ contexto, envios: [], canais: [], mesas: mesas() }),
     etapaAtual: (evento) => banco.etapas.atual(evento),
+    nomeDoPerfil: (id) => banco.pessoas.consultarPapel(id)?.nome ?? id,
   });
 }
 

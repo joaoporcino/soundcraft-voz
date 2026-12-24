@@ -72,6 +72,9 @@ const FICHAS = {
       })),
       equipes: secao("equipes").map(({ id, papeis }) => ({ ...link("equipe", id), papeis: links("papel", papeis) })),
       eventos: secao("eventos").map(({ id, papeis }) => ({ ...evento(id), papeis: daEscala(links("papel", papeis)) })),
+      perfisProprios: secao("perfisProprios").map(({ id, etapa, perfil }) => ({
+        evento: link("evento", id), etapa, perfil: link("papel", perfil),
+      })),
     };
   },
   equipamento({ links, link, secao, evento }) {
@@ -101,7 +104,7 @@ const FICHAS = {
         pessoa: pessoa === undefined ? undefined : link("pessoa", pessoa), canal,
       })),
       etapas: lidas.etapas.map((etapa) => ({ id: etapa.id, rotulo: etapa.nome, ativo: true, nome: etapa.nome,
-        acesso: etapa.acesso, atual: etapa.id === lidas.etapaAtual, padrao: etapa.id === ID_ETAPA_PASSAGEM,
+        atual: etapa.id === lidas.etapaAtual, padrao: etapa.id === ID_ETAPA_PASSAGEM,
         ...vinculosDaEtapa(retrato, etapa) })),
     };
   },
@@ -111,8 +114,9 @@ const FICHAS = {
       perfisPorEtapa: secao("perfisPorEtapa").map(({ id, etapa, perfil }) => ({
         evento: link("evento", id), etapa, perfil: link("papel", perfil),
       })),
-      papeisPorEtapa: secao("papeisPorEtapa").map(({ id, etapa, papel }) => ({
-        evento: link("evento", id), etapa, papel: link("papel", papel),
+      papeisPorEtapa: secao("papeisPorEtapa").map(({ id, etapa, papel, pessoa }) => ({
+        evento: link("evento", id), etapa,
+        ...(pessoa === undefined ? { papel: link("papel", papel) } : { pessoa: link("pessoa", pessoa) }),
       })),
       eventos: porEvento(secao("eventos"), evento, (vinculos) => ({
         pessoas: vinculos.map(({ pessoa }) => link("pessoa", pessoa)),

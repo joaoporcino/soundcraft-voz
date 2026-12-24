@@ -90,7 +90,7 @@ test("CLI mostra cada vínculo pelos dois lados com nomes, a Passagem de som e s
     const etapa = "Passagem de som";
     const configuracao = { posicao: 1, tipo: "cue", show: "Culto", nome: "Abertura" };
     assert.deepEqual(evento.etapas, [{ id: "passagem-de-som", rotulo: "Passagem de som", ativo: true,
-      nome: "Passagem de som", acesso: "liberado", atual: true, padrao: true, perfis: [{ papel, perfil }],
+      nome: "Passagem de som", atual: true, padrao: true, perfis: [{ papel, perfil }],
       configuracoes: [{ mesa, ...configuracao }] }]);
     const cantor = await ficha("papel", "cantor");
     const ensaio = await ficha("papel", "perfil");
