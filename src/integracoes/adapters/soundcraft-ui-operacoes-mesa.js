@@ -1,7 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { setTimeout as esperar } from "node:timers/promises";
-import { SoundcraftUI } from "soundcraft-ui-fork";
-import { criarFonteTopologiaSoundcraft } from "./soundcraft-ui-topologia.js";
+import { criarConexoesSoundcraft } from "./soundcraft-ui-conexoes.js";
 
 // Contrato: docs/especificacoes/integracoes/adapters/soundcraft-ui.md#porta-das-operações-de-nível-e-mute
 
@@ -30,40 +28,6 @@ function destinoDe(alvo) {
   };
 }
 
-/**
- * O fork enfileira o que não pode enviar e reenviaria ao reconectar. Este socket não origina quadros: de
- * escrita, só deixa passar o da chave e valor esperados, durante a própria emissão; o resto é descartado.
- */
-function criarSocketDeOperacoes() {
-  let ativo;
-  let esperado = null;
-  class SocketDeOperacoes extends WebSocket {
-    constructor(...args) {
-      super(...args);
-      ativo = this;
-    }
-
-    send(quadro) {
-      if (!/^3:::SET[DS]\^/.test(quadro)) return super.send(quadro);
-      const pedido = quadro.slice(quadro.indexOf("^") + 1);
-      if (this === ativo && this.readyState === WebSocket.OPEN && pedido === esperado) {
-        esperado = null;
-        super.send(quadro);
-      }
-    }
-  }
-  return {
-    construtor: SocketDeOperacoes,
-    aberto: () => ativo?.readyState === WebSocket.OPEN,
-    /** Devolve se o quadro de `chave` com `valor` saiu. */
-    emitir(chave, valor, acao) {
-      esperado = `${chave}^${valor}`;
-      try { acao(); return esperado === null; }
-      finally { esperado = null; }
-    },
-  };
-}
-
 /** Uma escrita pela fachada do fork, no adapter do destino. */
 function emitirNoAdapter(destino, campo, valor, escritas, { mixer, conexaoPronta, escopoCompleto }) {
   const ids = { solicitacaoId: randomUUID(), tentativaId: randomUUID() };
@@ -89,44 +53,21 @@ function emitirNoAdapter(destino, campo, valor, escritas, { mixer, conexaoPronta
 }
 
 /**
- * Porta de mesa em pontos (0 a 100) sobre duas conexões: uma escreve e a outra só lê. A topologia e a
- * confirmação vêm somente do que a mesa envia à conexão de leitura. Os mapeamentos de escrita são injetados
- * pela composição (`escritas`): sem eles a porta não altera a mesa.
+ * Porta de mesa em pontos (0 a 100) sobre o par de conexões da mesa: uma escreve e a outra só lê. A topologia
+ * e a confirmação vêm somente do que a mesa envia à conexão de leitura. Os mapeamentos de escrita são
+ * injetados pela composição (`escritas`): sem eles a porta não altera a mesa.
  */
 export function criarPortaOperacoesMesaSoundcraft({
   endereco, escritas, prazoObservacaoMs = 3000, prazoConfirmacaoMs = 3000,
+  conexoes = criarConexoesSoundcraft(),
 }) {
   const nomes = ["nivelCanal", "nivelEnvio", "muteCanal", "muteEnvio"];
   if (nomes.some(nome => typeof escritas?.[nome] !== "function")) throw new TypeError("escritas_invalidas");
-  const socket = criarSocketDeOperacoes();
-  const escritor = new SoundcraftUI({ targetIP: endereco, webSocketCtor: socket.construtor });
-  const leitor = new SoundcraftUI({ targetIP: endereco });
-  const valores = new Map();
-  let sequencia = 0;
-  let estadoEscritor = {};
-  let iniciada = false;
-  const topologia = criarFonteTopologiaSoundcraft({
-    status$: leitor.conn.status$, inbound$: leitor.conn.inbound$, gerarGeracao: randomUUID,
-    limites: { maxCanal: ENTRADAS, maxAux: AUXES },
-  });
-  topologia.iniciar();
-  const assinaturas = [
-    leitor.conn.status$.subscribe(({ type }) => { if (type !== "OPEN") valores.clear(); }),
-    leitor.conn.inbound$.subscribe(mensagem => {
-      const partes = /^SETD\^([^^]+)\^(.*)$/.exec(mensagem);
-      if (!partes) return;
-      const valor = partes[2].trim() === "" ? NaN : Number(partes[2]);
-      sequencia += 1;
-      if (Number.isFinite(valor)) valores.set(partes[1], { valor, sequencia });
-      else valores.delete(partes[1]);
-    }),
-    escritor.store.state$.subscribe(estado => { estadoEscritor = estado; }),
-  ];
-
-  const conectada = () => leitor.conn.status === "OPEN" && escritor.conn.status === "OPEN" && socket.aberto();
+  const { conexao, soltar } = conexoes.usar(endereco);
+  const { escritor, valores, topologia, conectada, aguardar } = conexao;
 
   /** O fork escolhe os lados de um par pelo próprio estado; ele precisa coincidir com o que a mesa informou. */
-  const escritorConcorda = (chave, valor) => estadoEscritor[chave] === valor;
+  const escritorConcorda = (chave, valor) => conexao.estadoEscritor()[chave] === valor;
 
   /** Vínculos e modo matriz da geração atual, ou `null` enquanto a observação não estiver completa. */
   function observarTopologia({ canal, aux, envio }) {
@@ -167,25 +108,10 @@ export function criarPortaOperacoesMesaSoundcraft({
     };
   }
 
-  function iniciar() {
-    if (iniciada) return;
-    iniciada = true;
-    for (const ui of [leitor, escritor]) ui.conn.connect().catch(() => {});
-  }
-
-  async function aguardar(condicao, prazoMs) {
-    const limite = performance.now() + prazoMs;
-    while (!condicao()) {
-      if (performance.now() >= limite) return false;
-      await esperar(5);
-    }
-    return true;
-  }
-
   async function observar(alvo) {
     const destino = destinoDe(alvo);
     if (!destino) return { suportado: false, topologia: { estado: "indisponivel" } };
-    iniciar();
+    conexao.iniciar();
     await aguardar(() => retratar(destino).suportado, prazoObservacaoMs);
     return retratar(destino);
   }
@@ -198,27 +124,34 @@ export function criarPortaOperacoesMesaSoundcraft({
     const atual = retratar(destino);
     if (atual.revisao !== revisao || !semVinculoNemMatriz(atual)) return "conflito";
     const chave = campo === "nivel" ? destino.chaveNivel : destino.chaveMute;
-    const valor = campo === "nivel" ? Number((pedido / 100).toPrecision(15)) : pedido;
-    const numero = Number(valor);
-    // O valor já observado não é reescrito.
-    if (Math.abs(valores.get(chave).valor - numero) < 1e-9) return "aplicado_simulado";
+    const reserva = conexao.reserva();
+    // Outra emissão sobre a mesma chave ainda espera a mesa.
+    if (!reserva.tomar([chave])) return "conflito";
+    try {
+      const valor = campo === "nivel" ? Number((pedido / 100).toPrecision(15)) : pedido;
+      const numero = Number(valor);
+      // O valor já observado não é reescrito.
+      if (Math.abs(valores.get(chave).valor - numero) < 1e-9) return "aplicado_simulado";
 
-    const antes = sequencia;
-    const [geracao] = JSON.parse(revisao);
-    let resposta;
-    const saiu = socket.emitir(chave, numero, () => {
-      resposta = emitirNoAdapter(destino, campo, valor, escritas, {
-        mixer: escritor, conexaoPronta: conectada,
-        escopoCompleto: () => semVinculoNemMatriz(retratar(destino)),
+      const antes = conexao.sequencia();
+      const [geracao] = JSON.parse(revisao);
+      let resposta;
+      const restantes = conexao.emitir([`SETD^${chave}^${numero}`], () => {
+        resposta = emitirNoAdapter(destino, campo, valor, escritas, {
+          mixer: escritor, conexaoPronta: conectada,
+          escopoCompleto: () => semVinculoNemMatriz(retratar(destino)),
+        });
       });
-    });
-    if (!saiu) return resposta.estado === "resultado_desconhecido" ? "resultado_desconhecido" : "conflito";
-    const confirmado = () => {
-      const recebido = valores.get(chave);
-      return topologia.snapshot()?.geracaoAtiva === geracao
-        && recebido?.sequencia > antes && recebido.valor === numero;
-    };
-    return await aguardar(confirmado, prazoConfirmacaoMs) ? "aplicado_simulado" : "resultado_desconhecido";
+      if (restantes.size) return resposta.estado === "resultado_desconhecido" ? "resultado_desconhecido" : "conflito";
+      const confirmado = () => {
+        const recebido = valores.get(chave);
+        return topologia.snapshot()?.geracaoAtiva === geracao
+          && recebido?.sequencia > antes && recebido.valor === numero;
+      };
+      return await aguardar(confirmado, prazoConfirmacaoMs) ? "aplicado_simulado" : "resultado_desconhecido";
+    } finally {
+      reserva.liberar();
+    }
   }
 
   return Object.freeze({
@@ -233,10 +166,6 @@ export function criarPortaOperacoesMesaSoundcraft({
       if (!destino || typeof mute !== "boolean") return "conflito";
       return aplicar(destino, "mute", mute, revisao);
     },
-    async encerrar() {
-      topologia.parar();
-      for (const assinatura of assinaturas) assinatura.unsubscribe();
-      if (iniciada) await Promise.allSettled([leitor.conn.disconnect(), escritor.conn.disconnect()]);
-    },
+    encerrar: soltar,
   });
 }

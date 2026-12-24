@@ -57,6 +57,13 @@ test("o nome de playlist e faixa precisa coincidir com exatamente um item, sem a
   }
   assert.deepEqual(escolhidos("carrega a faixa dois.mp3 da playlist entrada ação"),
     [{ playlist: "Entrada Ação", faixa: "Dois.mp3" }]);
+  // A faixa também vale sem a extensão, desde que só um arquivo tenha o nome.
+  assert.deepEqual(escolhidos("carrega a faixa dois da playlist entrada ação"),
+    [{ playlist: "Entrada Ação", faixa: "Dois.mp3" }]);
+  const repetidas = { playlist: lista(["Coral"]), faixa: lista({ Coral: ["Hino.mp3", "Hino.wav", "Fim", "Fim.mp3"] }) };
+  const doCoral = (frase) => resolverListas(analisar(frase), repetidas);
+  assert.equal(doCoral("carrega a faixa hino da playlist coral").incerto, true);
+  assert.deepEqual(doCoral("carrega a faixa fim da playlist coral").intencoes[0].campos, { playlist: "Coral", faixa: "Fim" });
   for (const frase of [
     "carrega a playlist Outra", "carrega a playlist saida", "carrega a playlist Entrada",
     "carrega a faixa um.mp3 da playlist Saída", "carrega a faixa três.mp3 da playlist Entrada Ação",

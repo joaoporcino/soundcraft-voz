@@ -47,6 +47,14 @@ Só a concessão de canal alcança a principal (master). `mute_envio_mesa` e `ni
 
 `ajustar_nivel`, `definir_mute` e `desfazer_ajuste` seguem o [contrato de execução do harness](../harness-interpretacao.md#execução-das-operações-genéricas). O executor escolhe a permissão de envio para AUX e a de canal para `principal`.
 
+### O que encerra o desfazer
+
+A regra vale igual para nível, mute, processamentos e controles, por qualquer operação do catálogo. Cada operador tem um só ajuste a desfazer.
+
+- **Um pedido que não emitiu nada não muda o que `desfazer_ajuste` desfaz.** É o caso do valor igual ao atual, inclusive quando o nível ou o mute respondem `aplicado_simulado` sem escrever, e de toda recusa anterior à emissão: `invalido`, `negado`, `escopo_negado`, `indisponivel`, `cancelado` e `conflito`.
+- Um ajuste emitido e confirmado substitui o desfazer anterior. Quando não admite volta (snapshot, cue, soundcheck, modo matriz, transporte, ou anterior que não pode ser pedido de volta), ele o encerra. O phantom ligado ou desligado por voz também o encerra.
+- `resultado_desconhecido` encerra o desfazer anterior e não oferece outro.
+
 ### Autorização do mute por destino
 
 O executor normaliza o pedido, autoriza a leitura e solicita ao caso a preparação da intenção com a revisão observada. Uma nova consulta de acesso antecede a aplicação. Recusa ou cancelamento nessa etapa devolve o resultado do executor e preserva o estado da mesa. O caso seleciona o efeito técnico a partir do [contrato da porta de mute](mesa/mute-contribuicoes.md#fronteira-da-porta-de-mute).

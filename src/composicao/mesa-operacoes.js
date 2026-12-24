@@ -12,7 +12,7 @@ const ESCRITAS = Object.freeze({
 });
 
 /** Monta a porta das operações de nível e mute a partir da conexão cadastrada de cada mesa. */
-export function criarComposicaoMesaOperacoes({ consultarConexao, prazoObservacaoMs, prazoConfirmacaoMs }) {
+export function criarComposicaoMesaOperacoes({ consultarConexao, prazoObservacaoMs, prazoConfirmacaoMs, conexoes }) {
   const portas = new Map();
 
   function portaDe(mesa) {
@@ -22,7 +22,7 @@ export function criarComposicaoMesaOperacoes({ consultarConexao, prazoObservacao
     if (!enderecoSimulado(endereco)) return { motivo: "mesa_fora_da_simulacao" };
     if (!portas.has(endereco)) {
       portas.set(endereco, criarPortaOperacoesMesaSoundcraft({
-        endereco, escritas: ESCRITAS, prazoObservacaoMs, prazoConfirmacaoMs,
+        endereco, escritas: ESCRITAS, prazoObservacaoMs, prazoConfirmacaoMs, conexoes,
       }));
     }
     return { porta: portas.get(endereco) };

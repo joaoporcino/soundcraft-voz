@@ -4,7 +4,7 @@ import { criarPortaProcessamentoCanalSoundcraft } from "../integracoes/adapters/
 const LOOPBACK = /^127\.0\.0\.1:([1-9]\d{0,4})$/;
 
 /** Monta a porta dos processamentos e controles a partir da conexão cadastrada de cada mesa. */
-export function criarComposicaoProcessamentos({ consultarConexao, prazoObservacaoMs, prazoConfirmacaoMs }) {
+export function criarComposicaoProcessamentos({ consultarConexao, prazoObservacaoMs, prazoConfirmacaoMs, conexoes }) {
   const portas = new Map();
 
   function portaDe(mesa) {
@@ -13,7 +13,9 @@ export function criarComposicaoProcessamentos({ consultarConexao, prazoObservaca
     if (!endereco) return { motivo: "conexao_mesa_indisponivel" };
     if (!(Number(LOOPBACK.exec(endereco)?.[1]) <= 65535)) return { motivo: "mesa_fora_da_simulacao" };
     if (!portas.has(endereco)) {
-      portas.set(endereco, criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservacaoMs, prazoConfirmacaoMs }));
+      portas.set(endereco, criarPortaProcessamentoCanalSoundcraft({
+        endereco, prazoObservacaoMs, prazoConfirmacaoMs, conexoes,
+      }));
     }
     return { porta: portas.get(endereco) };
   }

@@ -51,7 +51,14 @@ export function comandoComNome(pedido) {
 }
 
 // Pontuação ou um segundo verbo no nome indicam mais de um pedido; o delimitador da mesa nunca entra.
-const SEPARADOR = /[.,;:!?|^\n\r]|(?:^|\s)(?:e|depois) (?:liga|ligue|desliga|desligue|muta|mute|coloca|coloque|aumenta|abaixa|tira|toca|carrega|grava|pausa|para|abre|fecha|deixa|poe|bota)\b/i;
+const OUTRO_VERBO = ["liga", "ligue", "desliga", "desligue", "ativa", "ative", "desativa", "desative", "muta", "mute", "desmuta",
+  "coloca", "coloque", "bota", "bote", "poe", "ponha", "deixa", "deixe", "passa", "passe", "manda", "mande", "joga", "jogue",
+  "aumenta", "aumente", "abaixa", "abaixe", "diminui", "diminua", "sobe", "suba", "desce", "desca", "baixa", "baixe", "reduz",
+  "reduza", "silencia", "silencie", "libera", "libere", "tira", "tire", "retira", "retire", "toca", "toque", "carrega",
+  "carregue", "grava", "grave", "pausa", "pause", "para", "pare", "abre", "abra", "fecha", "feche", "muda", "mude", "troca",
+  "troque", "renomeia", "renomeie", "inclui", "inclua", "centraliza", "centralize", "seleciona", "selecione", "cadastra",
+  "cadastre", "ajusta", "ajuste", "desfaz", "desfaca"].join("|");
+const SEPARADOR = new RegExp(`[.,;:!?|^\\n\\r]|(?:^|\\s)(?:e|depois) (?:depois )?(?:${OUTRO_VERBO})\\b`, "i");
 
 /** O nome novo de um canal, literal, ou `null` quando ele não se separa do resto da frase. */
 export function nomeLiteral(resto) {
@@ -60,6 +67,12 @@ export function nomeLiteral(resto) {
 
 const chaveDoNome = (nome) => nome.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
 const coincidentes = (itens, dito) => itens.filter((item) => chaveDoNome(item) === chaveDoNome(dito));
+const semExtensao = (nome) => nome.replace(/\.[a-z0-9]{2,4}$/i, "");
+/** A faixa é um arquivo: sem coincidência exata, vale o nome dito sem a extensão. */
+function faixasCoincidentes(itens, dito) {
+  const exatas = coincidentes(itens, dito);
+  return exatas.length ? exatas : itens.filter((item) => chaveDoNome(semExtensao(item)) === chaveDoNome(dito));
+}
 /** Só há escolha quando exatamente um candidato coincide. */
 const unico = (candidatos) => (candidatos.length === 1 ? candidatos[0] : null);
 /** O trecho dito, também sem a preposição que o liga ao comando ("troca a playlist para X"). */
@@ -91,7 +104,7 @@ const ESCOLHAS = {
   carregar_faixa: (resto, { playlist, faixa }) => unico(partes(resto, /\s+da playlist\s+/gi)
     .flatMap(([ditoDaFaixa, ditoDaPlaylist]) => {
       const nome = unico(coincidentes(playlist.limite.opcoes, ditoDaPlaylist));
-      return nome === null ? [] : coincidentes(faixa.limite.opcoes[nome] ?? [], ditoDaFaixa)
+      return nome === null ? [] : faixasCoincidentes(faixa.limite.opcoes[nome] ?? [], ditoDaFaixa)
         .map((item) => ({ playlist: nome, faixa: item }));
     })),
 };

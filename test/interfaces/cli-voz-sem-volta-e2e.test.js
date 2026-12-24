@@ -40,9 +40,9 @@ test("com evento definido, o comando sem volta dito sozinho chega à mesa sem as
   }
 });
 
-test("no evento padrão o comando sem volta é recusado sem chamar o provedor nem escrever", async (t) => {
+test("no evento padrão o comando sem volta e o phantom são recusados sem chamar o provedor nem escrever", async (t) => {
   const c = await preparado(t, { semEvento: true });
-  for (const [frase] of PEDIDOS) {
+  for (const [frase] of [...PEDIDOS, ["liga o phantom do canal 3"], ["desliga o phantom do canal 3"]]) {
     const { resultado, novos, corpos } = await pedir(c, frase, []);
     assert.deepEqual([resultado.estado, resultado.motivo], ["recusado", "evento_nao_definido"], frase);
     assert.deepEqual([novos, corpos], [[], []], frase);
@@ -51,7 +51,7 @@ test("no evento padrão o comando sem volta é recusado sem chamar o provedor ne
   const { resultado, novos, corpos } = await pedir(c, "toca o player", roteiro("player_mesa", { estado: "k1" }));
   assert.equal(resultado.estado, "aplicado_simulado", JSON.stringify(resultado));
   assert.deepEqual(novos, ["3:::MEDIA_PLAY"]);
-  assert.doesNotMatch(JSON.stringify(corpos), /soundcheck_mesa|carregar_snapshot_mesa|carregar_cue_mesa/);
+  assert.doesNotMatch(JSON.stringify(corpos), /soundcheck_mesa|carregar_snapshot_mesa|carregar_cue_mesa|phantom_canal_mesa/);
 });
 
 test("evento encerrado entre a interpretação e o efeito não escreve o comando sem volta", async (t) => {

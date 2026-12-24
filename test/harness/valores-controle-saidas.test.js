@@ -107,7 +107,8 @@ test("o nome novo do canal é o trecho literal da fala e é o único pedido da f
   recusa("não muda o nome do canal 3 para Viola", "muda o nome do canal 3 para Viola e liga o solo do canal 3",
     "muda o nome do canal 3 para Viola, liga o dim", "muda o nome do canal 3 para Viola^2",
     "muda o nome para Viola", "muda o nome do canal 3 e do canal 1 para Viola", "muda o nome do canal 3",
-    "muda o nome do canal 3 para Viola?", "liga o dim e muda o nome do canal 3 para Viola");
+    "muda o nome do canal 3 para Viola?", "liga o dim e muda o nome do canal 3 para Viola",
+    "muda o nome do canal 3 para Viola e silencia o canal 1", "muda o nome do canal 3 para Viola e depois sobe o canal 1");
 });
 
 test("o provedor só vê um rótulo no lugar do nome, que volta depois da conferência", () => {

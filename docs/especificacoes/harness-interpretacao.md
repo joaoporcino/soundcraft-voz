@@ -255,7 +255,7 @@ As operações entram no [catálogo comum](#fonte-dos-schemas-de-parâmetros), c
 - A master é o destino `principal`. A permissão é a de canal, e a recusa acontece antes de ler a mesa.
 - A regra entre `variacao` e `valor` e o escopo das referências são conferidos em todas as ações do lote antes do primeiro despacho. O executor repete a regra.
 - A porta de mesa declara capacidade na unidade `pontos` e informa `nivel` e `mute` observados. A conversão para a escala do equipamento é do adapter da porta. A variação soma ao nível observado e a escrita usa a revisão dessa observação. Resultado fora da capacidade retorna `invalido`, sem cortar.
-- O desfazer vale por operador, na memória do processo, com um nível. Só é guardado quando o nível ou mute anterior foi observado e uma nova leitura confirma o efeito. Qualquer outra tentativa de escrita do operador, salvo conflito, o descarta. Revisão alterada retorna `conflito`, e sem ajuste guardado retorna `sem_ajuste_para_desfazer`. Cada invocação da CLI é um processo, portanto ela não desfaz ajustes de invocações anteriores.
+- O desfazer vale por operador, na memória do processo, com um nível. Só é guardado quando o nível ou mute anterior foi observado e uma nova leitura confirma o efeito. O que o encerra está no [contrato do executor](aplicacao/executor-operacoes.md#o-que-encerra-o-desfazer): um pedido que não emitiu nada o mantém. Revisão alterada retorna `conflito`, e sem ajuste guardado retorna `sem_ajuste_para_desfazer`. Cada invocação da CLI é um processo, portanto ela não desfaz ajustes de invocações anteriores.
 - Passo máximo, teto, cota e o passo dos pedidos sem quantidade (PU-28 e PU-29) não têm valor definido e não são aplicados. Sem `variacao` nem `valor` o pedido é recusado. Os limites atuais são a escala e a capacidade informada pela porta.
 - A CLI e o terminal compõem a [porta de nível e mute](integracoes/adapters/soundcraft-ui.md#porta-das-operações-de-nível-e-mute) só sobre a mesa simulada em loopback. Não há porta composta para a mesa física.
 
@@ -364,7 +364,7 @@ Pedido do usuário em 24/12/2026: os controles da [segunda leva](aplicacao/execu
 
 O alvo é sempre dito: "toca a música" e "para a gravação" são recusados. "Para" é verbo somente diante do player, do multipista ou da gravação.
 
-**Playlist e faixa.** O pedido inteiro é o comando. O trecho dito é comparado com as listas que a mesa informa naquele pedido, sem acento, sem caixa e sem espaço repetido; a extensão faz parte do nome. A playlist precisa coincidir com exatamente uma, e a faixa, com exatamente um item dela. A lista só é lida para quem tem a permissão da operação. Sem permissão, sem lista ou sem coincidência única, o desfecho é `duvida` sem chamar o Jev. O provedor recebe o nome somente dentro do texto do pedido; a lista nunca.
+**Playlist e faixa.** O pedido inteiro é o comando. O trecho dito é comparado com as listas que a mesa informa naquele pedido, sem acento, sem caixa e sem espaço repetido. Só a faixa também aceita o nome sem a extensão do arquivo, quando nenhuma coincide por inteiro. A playlist precisa coincidir com exatamente uma, e a faixa, com exatamente um item dela. A lista só é lida para quem tem a permissão da operação. Sem permissão, sem lista ou sem coincidência única, o desfecho é `duvida` sem chamar o Jev. O provedor recebe o nome somente dentro do texto do pedido; a lista nunca.
 
 #### Comandos que trocam a mesa inteira ou o roteamento
 
@@ -378,7 +378,7 @@ Sem volta. Valem as regras acima e, além delas, as desta seção.
 
 - O comando é o único pedido da frase. Snapshot e cue só aceitam "carregar".
 - Nome de snapshot e cue segue a regra de playlist e faixa. Sem show dito, só vale o nome que existe em exatamente um show.
-- **Evento definido (regra provisória).** No [evento padrão](dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido), em que qualquer pessoa tem o perfil de operador de mesa, a voz não aceita estes quatro comandos: o pedido é `recusado` com `evento_nao_definido`, sem chamar o Jev, ler a mesa ou escrever. A operação declara `exigeEvento` na exposição ao harness, e o [acesso](aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md) a nega no evento padrão, também quando o evento é encerrado antes do efeito. CLI e tela Mesa não mudam. É a opção mais restritiva enquanto a PU-52 está aberta; não a resolve.
+- **Evento definido (regra provisória).** No [evento padrão](dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido), em que qualquer pessoa tem o perfil de operador de mesa, a voz não aceita estes quatro comandos nem o phantom, que põe 48 V na entrada física: o pedido é `recusado` com `evento_nao_definido`, sem chamar o Jev, ler a mesa ou escrever. A operação declara `exigeEvento` na exposição ao harness, e o [acesso](aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md) a nega no evento padrão, também quando o evento é encerrado antes do efeito. CLI e tela Mesa não mudam. É a opção mais restritiva enquanto a PU-52 está aberta; não a resolve.
 - Um comando aplicado, ou de resultado desconhecido, descarta o histórico: "desfaz" em seguida não escreve nada.
 - Limite: no residente com `--cadastro`, a pergunta sobre o tipo do pedido pode ir ao Jev antes desta recusa.
 

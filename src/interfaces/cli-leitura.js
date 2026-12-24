@@ -15,8 +15,7 @@ import {
 import { criarFachadaOperacoes } from "./dispatch-operacoes.js";
 import { executarCliResidenteVoz } from "./cli-voz-residente.js";
 import { criarCatalogoVozResidente } from "../aplicacao/operacoes/catalogo-voz-residente.js";
-import { criarComposicaoMesaOperacoes } from "../composicao/mesa-operacoes.js";
-import { criarComposicaoProcessamentos } from "../composicao/processamentos.js";
+import { criarComposicaoPortasMesa } from "../composicao/portas-mesa.js";
 import { criarComposicaoInstalacao } from "../aplicacao/composicao-instalacao.js";
 import { transcreverAudioLocal } from "../aplicacao/composicao-transcricao-local.js";
 import {
@@ -341,14 +340,13 @@ export async function iniciarCli(argv, { nomePublico = false, criarSessaoControl
   process.once("SIGINT", abortarPorSinal);
   process.once("SIGTERM", abortarPorSinal);
   let saidaAposPublicar = false;
-  let processamentos;
-  let mesaOperacoes;
+  let portas;
   try {
     const { instalacao, cadastros, operacoesMesa, terminal, entradasComputador } = criarComposicaoTerminal({ ambiente: process.env });
     // As portas só conectam quando um comando as usa.
     const consultarConexao = (mesa) => cadastros.conexaoMesa.consultar(mesa);
-    processamentos = criarComposicaoProcessamentos({ consultarConexao });
-    mesaOperacoes = criarComposicaoMesaOperacoes({ consultarConexao });
+    portas = criarComposicaoPortasMesa({ consultarConexao });
+    const { processamentos, mesaOperacoes } = portas;
     const codigo = await executarCli(argv, {
       instalacao,
       cadastros,
@@ -365,7 +363,7 @@ export async function iniciarCli(argv, { nomePublico = false, criarSessaoControl
     // Confirma a saída antes de eliminar temporizadores de reconexão do fork.
     if (saidaAposPublicar) process.stdout.write("", () => process.exit(codigo));
   } finally {
-    await Promise.all([processamentos?.encerrar(), mesaOperacoes?.encerrar()]);
+    await portas?.encerrar();
     process.removeListener("SIGINT", abortarPorSinal);
     process.removeListener("SIGTERM", abortarPorSinal);
   }
