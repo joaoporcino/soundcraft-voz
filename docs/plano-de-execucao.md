@@ -16,8 +16,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | M1 | 27 | 25 | 4 | 0 | 25 | 1 | 0/6 |
 | M2 | 12 | 12 | 2 | 0 | 9 | 6 | 3/5 |
-| M3 | 11 | 11 | 0 | 0 | 10 | 0 | 0/5 |
-| M4 | 8 | 2 | 0 | 0 | 5 | 0 | 0/4 |
+| M3 | 10 | 10 | 0 | 0 | 10 | 0 | 0/5 |
+| M4 | 8 | 3 | 0 | 0 | 5 | 0 | 0/4 |
 | M5 | 1 | 1 | 0 | 0 | 1 | 0 | 0/4 |
 | M6 | 8 | 2 | 0 | 0 | 2 | 0 | 0/7 |
 
@@ -143,7 +143,6 @@ Texto livre é interpretado por um provedor LLM real configurado no harness e ex
 | [HARNESS-AVALIACAO](estado/entregas.md#harness-avaliacao) | Avaliação repetível de interpretação | simulado | pausado |
 | [RETORNO-TEXTO-ACL](estado/entregas.md#retorno-texto-acl) | Ajuste de retorno por texto com concessões | ci | proximo |
 | [JEV-CHOICE-ACOES](estado/entregas.md#jev-choice-acoes) | Loop de interpretação com Jev Choice | ci | proximo |
-| [JEV-RETORNO-EXPERIMENTAL](estado/entregas.md#jev-retorno-experimental) | Ensaio de texto com Jev e retorno simulado | ci | proximo |
 
 ### M4 — Voz para toda a equipe (proximo)
 
@@ -163,7 +162,7 @@ Estender o piloto aos músicos do evento com captura pela porta comum, origem de
 | [VOZ-ORIGEM](estado/entregas.md#voz-origem) | Origem de voz por microfone da mesa | proposto | proximo |
 | [VOZ-LOOP-HARNESS](estado/entregas.md#voz-loop-harness) | Voz no mesmo loop do texto, com operações genéricas e contexto pela ACL | contrato | proximo |
 | [VOZ-EVENTO-PADRAO](estado/entregas.md#voz-evento-padrao) | Evento padrão sem evento definido: todos os canais como operador de mesa | contrato | proximo |
-| [VOZ-CADASTROS](estado/entregas.md#voz-cadastros) | Cadastros, vínculos e eventos por voz no loop do Jev | contrato | proximo |
+| [VOZ-CADASTROS](estado/entregas.md#voz-cadastros) | Cadastros, vínculos e eventos por voz no loop do Jev | simulado | proximo |
 | [EVENTO-ETAPA-ATUAL](estado/entregas.md#evento-etapa-atual) | Etapa atual do evento, com início em passagem de som e acesso por etapa | contrato | proximo |
 | [VOZ-PALAVRA-DE-AVISO](estado/entregas.md#voz-palavra-de-aviso) | Escuta contínua dos microfones com palavra de aviso configurável | contrato | proximo |
 
