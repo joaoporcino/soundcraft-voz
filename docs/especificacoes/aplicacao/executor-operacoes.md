@@ -97,6 +97,8 @@ Operações do catálogo comum sobre métodos do fork, expostas só na CLI. O ha
 | `mute_retorno_fx_mesa` | `mesa efeito mute` | mesa, efeito | `mute` |
 | `parametros_fx_mesa` | `mesa efeito parametro` | mesa, efeito | `algoritmo` (`reverb`, `delay`, `chorus` ou `room`) e `parametro1` a `parametro6` |
 | `bpm_fx_mesa` | `mesa efeito bpm` | mesa, efeito | `bpm` |
+| `controles_grupo_mute_mesa` | `mesa grupo-mute controles` | mesa | nenhum: consulta os oito agrupamentos |
+| `grupo_mute_mesa` | `mesa grupo-mute definir` | mesa, grupo | `mute` |
 
 | Campo | Faixa | Passo |
 | --- | --- | --- |
@@ -106,6 +108,8 @@ Operações do catálogo comum sobre métodos do fork, expostas só na CLI. O ha
 | `bpm` | 20 a 400 | 1 |
 
 **Processador de efeito.** O retorno, os parâmetros e o BPM valem para todos os canais que usam o efeito. O pedido de parâmetro leva o `algoritmo` esperado e é recusado com `algoritmo_divergente` quando a mesa mostra outro, ou `algoritmo_desconhecido` quando não mostra nenhum dos quatro. O fork não diz o que cada parâmetro significa em cada algoritmo, e por isso o valor é o número linear, sem unidade. O BPM só é aceito com `delay` observado; nos demais, `algoritmo_sem_bpm`. O algoritmo não é trocado por nenhuma operação.
+
+**Grupos de mute.** `grupo` é `1` a `6`, `todos` (MUTE ALL) ou `efeitos` (MUTE FX). `todos` com `mute` verdadeiro silencia a mesa inteira, e `efeitos`, todos os efeitos: o valor é sempre explícito, sem alternância. A operação só aciona; os membros de cada grupo são os configurados na mesa e não são lidos nem alterados, e por isso a ACL não se desdobra por membro. Só o bit do grupo pedido muda. Mudança em qualquer grupo entre a leitura e o efeito é `conflito`.
 
 **Fluxo.** Como nos [processamentos](#processamentos-de-canal): ler, conferir faixa e passo sem arredondar o pedido, autorizar tudo o que a escrita alcança, escrever uma vez e confirmar pela conexão que só lê. Mudança no que a leitura usou é `conflito`. Todos os locais já no valor pedido dão `sem_alteracao`. Sem confirmação o resultado é `resultado_desconhecido`, sem reenvio. A consulta devolve `consultado` com `controles`, `limites` e `indisponiveis` (controle e motivo), do alvo pedido.
 
@@ -118,6 +122,7 @@ Operações do catálogo comum sobre métodos do fork, expostas só na CLI. O ha
 | Pré/pós do envio | os dois canais | AUX em par: os dois lados |
 | Nível, mute e pré/pós para efeito | os dois canais | — |
 | Retorno, parâmetros e BPM | não se aplica: o efeito inteiro | — |
+| Grupo de mute | os membros configurados na mesa | idem |
 
 Vínculo desconhecido recusa com `escopo_negado` e `vinculo_desconhecido`. Pan de envio em AUX mono recusa com `aux_sem_par_estereo`, porque o fork escreveria um valor sem efeito. AUX em modo matriz recusa o envio com `aux_em_modo_matriz`.
 

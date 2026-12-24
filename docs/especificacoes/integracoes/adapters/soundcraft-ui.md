@@ -376,6 +376,9 @@ A [porta de processamento](#porta-de-processamento-do-canal) também atende os [
 | algoritmo (só leitura) | `f.F.fxtype` | — | 0 reverb, 1 delay, 2 chorus, 3 room |
 | parâmetros | `f.F.par1` a `par6` | `fx(f).setParam` | linear |
 | BPM | `f.F.bpm` | `fx(f).setBpm` | inteiro |
+| grupo de mute | `mgmask` | `muteGroup(id).mute`, `unmute` | bits 0 a 5 são os grupos 1 a 6; 23 é MUTE ALL e 22 é MUTE FX |
+
+O fork calcula a máscara nova pelo estado da conexão de escrita; quando ele diverge do observado, o grupo fica indisponível com `estado_divergente`.
 
 O vínculo do AUX vem de `a.M.stereoIndex`, com par recíproco, e o modo matriz de `a.M.matrix`. Nenhuma chave foi conferida em mesa física.
 

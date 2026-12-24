@@ -1611,7 +1611,8 @@
         "Somente CLI: o harness e a voz não recebem estas operações, e a TUI não foi alterada",
         "Só o perfil inicial do operador de mesa recebe as permissões; a administração manual de concessões não as oferece e instalações já semeadas precisam ser semeadas de novo",
         "Desfazer só dentro do mesmo processo e quando os locais alcançados tinham o mesmo valor; o valor volta com o passo da leitura",
-        "O fork não diz o significado dos parâmetros de efeito por algoritmo: o valor é linear, sem unidade; BPM só com delay observado; o algoritmo não é trocado"
+        "O fork não diz o significado dos parâmetros de efeito por algoritmo: o valor é linear, sem unidade; BPM só com delay observado; o algoritmo não é trocado",
+        "Grupos de mute só são acionados; o fork não altera membros. O retrato de base do simulador não traz `mgmask`: os testes a injetam, e a mesa sem a máscara observada recusa"
       ],
       "proximo_passo": "Conferir chaves, escalas e repasse de confirmação em mesa física autorizada; expor na TUI e na voz; decidir se o operador pode conceder estas permissões a outros papéis",
       "codigo": [
@@ -1622,7 +1623,9 @@
         "src/aplicacao/casos-de-uso/mesa/consultar-controles.js"
       ],
       "testes": [
-        "test/interfaces/cli-mesa-controles-e2e.test.js"
+        "test/interfaces/cli-mesa-controles-e2e.test.js",
+        "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+        "test/fixtures/cli-mesa-controles.js"
       ],
       "rastreabilidade": [
         {
@@ -1653,6 +1656,10 @@
             {
               "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
               "cenario": "o envio para efeito de canal em par escreve e autoriza os dois lados"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "cada acionamento de grupo muda somente o seu bit da máscara"
             }
           ]
         },
@@ -1692,6 +1699,14 @@
             {
               "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
               "cenario": "faixa, algoritmo divergente, BPM sem delay e algoritmo desconhecido recusam sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "músico e dirigente não acionam nem consultam grupos de mute, e a mesa não é lida"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "grupo inexistente, valor omitido e máscara não observada não escrevem"
             }
           ]
         },
@@ -1722,6 +1737,18 @@
             {
               "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
               "cenario": "desfazer restaura envio, retorno, parâmetro e BPM de efeito"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "mudança de outro grupo antes do efeito é conflito sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "acionamento de grupo sem confirmação fica desconhecido sem reenvio"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "desfazer restaura o grupo de mute acionado"
             }
           ]
         },
@@ -1740,6 +1767,10 @@
             {
               "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
               "cenario": "operador consulta o envio para efeito e o algoritmo, parâmetros e retorno do efeito"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "operador consulta os seis grupos de mute, todos e efeitos sem escrever"
             }
           ]
         }
@@ -1750,7 +1781,7 @@
           "id": "CONTROLES-CLI-SIMULADA",
           "tipo": "teste_local",
           "data": "2026-12-23",
-          "descricao": "node --test test/interfaces/cli-mesa-controles-e2e.test.js: CLI, ACL persistida, fork b644662 e mesa Ui simulada com duas conexões; destino e valor de cada SETD, alcance em par, recusas sem escrita, conflito, perda de confirmação sem reenvio e desfazer. Sem mesa física."
+          "descricao": "node --test test/interfaces/cli-mesa-controles-e2e.test.js e cli-mesa-grupos-entrada-e2e.test.js: CLI, ACL persistida, fork b644662 e mesa Ui simulada com duas conexões; destino e valor de cada SETD, alcance em par, recusas sem escrita, conflito, perda de confirmação sem reenvio e desfazer. Sem mesa física."
         }
       ]
     },

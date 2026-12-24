@@ -51,6 +51,15 @@ const BPM = Object.freeze({
   bruto: valor => Math.round(valor),
 });
 
+// Bit de cada grupo na máscara `mgmask`; 23 e 22 são MUTE ALL e MUTE FX.
+const BIT_DO_GRUPO = Object.freeze({ 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, todos: 23, efeitos: 22 });
+const grupoNaMascara = bit => ({
+  limite: { tipo: "booleano" },
+  ler: mascara => Number.isSafeInteger(mascara) && mascara >= 0 ? (mascara & 1 << bit) !== 0 : undefined,
+  // Só o bit do grupo muda; os demais saem como foram lidos.
+  bruto: (valor, mascara) => valor ? mascara | 1 << bit : mascara & ~(1 << bit),
+});
+
 const campo = (escala, locais, emissor, contexto) => ({
   ...escala, limite: { ...escala.limite }, locais, emissor, contexto,
 });
@@ -112,6 +121,16 @@ const PARAMETROS_DO_PROCESSADOR = Object.fromEntries([1, 2, 3, 4, 5, 6].map(posi
   })]));
 
 const CAMPOS = Object.freeze({
+  grupo_mute: {
+    mute(alvo, leitura) {
+      if (!Object.hasOwn(BIT_DO_GRUPO, alvo.grupo)) return recusa("grupo_nao_resolvido");
+      // O fork calcula a máscara nova pelo próprio estado; ele precisa coincidir com o observado.
+      if (!leitura.coincide("mgmask")) return recusa("estado_divergente");
+      const grupo = { todos: "all", efeitos: "fx" }[alvo.grupo] ?? Number(alvo.grupo);
+      return campo(grupoNaMascara(BIT_DO_GRUPO[alvo.grupo]),
+        [{ chave: "mgmask", alvo: { mesa: alvo.mesa, grupo: alvo.grupo } }], { tipo: "grupo_mute", grupo });
+    },
+  },
   nivel_envio_fx: { "nivel-db": envioParaEfeito(NIVEL, "value", "nivel_envio_fx") },
   mute_envio_fx: { mute: envioParaEfeito(CHAVE, "mute", "mute_envio_fx") },
   prepos_envio_fx: { pos: envioParaEfeito(CHAVE, "post", "post_envio_fx") },

@@ -1,5 +1,5 @@
 import {
-  ALVOS_CONTROLE, CONSULTAS_CONTROLE, CONTROLES_MESA,
+  ALVOS_CONTROLE, CONSULTAS_CONTROLE, CONTROLES_MESA, GRUPOS_MUTE,
 } from '../dominio/mesa/controle-mesa.js';
 import { CONSULTAR_PROCESSAMENTOS, PROCESSAMENTOS_CANAL } from '../dominio/mesa/processamento-canal.js';
 import {
@@ -90,7 +90,9 @@ function operacoesProcessamento() {
 
 /** Parâmetros que identificam o alvo de um controle. */
 const EFEITO = parametro('efeito', 'texto', 'Identificador do efeito, de fx-1 a fx-4.');
-const PARAMETROS_DO_ALVO = Object.freeze({ mesa: MESA, canal: CANAL, saida: SAIDA, efeito: EFEITO });
+const GRUPO = parametro('grupo', 'enum', 'Grupo de mute: 1 a 6, todos (MUTE ALL) ou efeitos (MUTE FX).',
+  { valores: [...GRUPOS_MUTE] });
+const PARAMETROS_DO_ALVO = Object.freeze({ mesa: MESA, canal: CANAL, saida: SAIDA, efeito: EFEITO, grupo: GRUPO });
 
 /** Controles e suas consultas vão somente à CLI; a voz os recebe depois. */
 function operacoesControle() {

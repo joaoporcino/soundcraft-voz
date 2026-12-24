@@ -245,6 +245,11 @@ const EMISSORES = Object.freeze({
   mute_retorno_fx: (ui, { efeito }, destino) => ui.master.fx(efeito).setMute(Boolean(destino)),
   parametro_fx: (ui, { efeito, posicao }, destino) => ui.fx(efeito).setParam(posicao, destino),
   bpm_fx: (ui, { efeito }, destino) => ui.fx(efeito).setBpm(destino),
+  grupo_mute: (ui, { grupo }, destino, valor) => {
+    const alvo = ui.muteGroup(grupo);
+    if (valor) alvo.mute();
+    else alvo.unmute();
+  },
 });
 const CAMPOS_DA_MESA = Object.freeze({
   gate: {
@@ -495,6 +500,11 @@ export function criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservac
       texto: chave => obter(destino => textos.get(destino), chave),
       vinculoCanal: numero => vinculo(numero, ENTRADAS, chaveVinculo),
       vinculoAux: numero => vinculo(numero, AUXILIARES, lado => `a.${lado - 1}.stereoIndex`),
+      coincide: chave => {
+        const igual = estadoEscritor[chave] === ler(chave);
+        if (!igual) faltando = true;
+        return igual;
+      },
     };
     const publicos = {};
     const internos = {};

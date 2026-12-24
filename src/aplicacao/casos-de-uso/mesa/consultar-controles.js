@@ -1,4 +1,4 @@
-import { ALVOS_CONTROLE, CONSULTAS_CONTROLE, itensDaConsulta } from '../../../dominio/mesa/controle-mesa.js';
+import { ALVOS_CONTROLE, CONSULTAS_CONTROLE } from '../../../dominio/mesa/controle-mesa.js';
 import { observarRetrato, recusaDeAcesso, textoNaoVazio } from './apoio/ajuste-confirmado.js';
 
 /** Lê pela porta os controles de um alvo, revalidando o acesso antes de devolver. */
@@ -11,7 +11,7 @@ export async function consultarControles({ consulta, alvo, sinal } = {}, { permi
   const antes = await recusaDeAcesso([destino], { permite, sinal });
   if (antes) return { estado: antes };
   const { retrato, resultado } = await observarRetrato(() => mesa.observarControles({
-    itens: itensDaConsulta(consulta, destino),
+    itens: CONSULTAS_CONTROLE[consulta].itens(destino),
   }));
   if (resultado) return resultado;
   const depois = await recusaDeAcesso([destino], { permite, sinal });

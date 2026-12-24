@@ -120,6 +120,8 @@ soundcraft mesa efeito nivel --mesa ui --efeito fx-1 --nivel-db -6
 soundcraft mesa efeito mute --mesa ui --efeito fx-1 --mute false
 soundcraft mesa efeito parametro --mesa ui --efeito fx-1 --algoritmo reverb --parametro1 0.5
 soundcraft mesa efeito bpm --mesa ui --efeito fx-2 --bpm 96
+soundcraft mesa grupo-mute controles --mesa ui
+soundcraft mesa grupo-mute definir --mesa ui --grupo 1 --mute true
 ```
 
 ### Compatibilidade do piloto
