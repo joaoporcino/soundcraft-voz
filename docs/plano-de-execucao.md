@@ -17,7 +17,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 | M1 | 27 | 25 | 4 | 0 | 25 | 1 | 0/6 |
 | M2 | 12 | 12 | 2 | 0 | 9 | 6 | 3/5 |
 | M3 | 10 | 10 | 0 | 0 | 10 | 0 | 0/5 |
-| M4 | 6 | 3 | 0 | 0 | 5 | 0 | 0/4 |
+| M4 | 8 | 3 | 0 | 0 | 5 | 0 | 0/4 |
 | M5 | 1 | 1 | 0 | 0 | 1 | 0 | 0/4 |
 | M6 | 8 | 2 | 0 | 0 | 2 | 0 | 0/7 |
 
@@ -146,12 +146,12 @@ Texto livre é interpretado por um provedor LLM real configurado no harness e ex
 
 ### M4 — Voz para toda a equipe (proximo)
 
-Estender o piloto aos músicos do evento com captura pela porta comum, origem de voz modelada e palavra de comando na passagem de som. A solicitação transcrita usa o fluxo autorizado de M3.
+Estender o piloto aos músicos do evento com captura pela porta comum, origem de voz modelada, escuta contínua dos microfones e palavra de aviso. A solicitação transcrita usa o fluxo autorizado de M3, dentro do que a etapa do evento permite.
 
 **Critérios de saída:**
 
 - [ ] **ORIGEM-RESOLVIDA** — Origem de voz resolvida pelo uso do microfone no evento
-- [ ] **PALAVRA-DE-COMANDO** — Palavra de comando ativa apenas na passagem, sem disparos falsos em 15 min com música (T9), conforme o roteiro de VOZ-ORIGEM (Evidência exigida — fisico)
+- [ ] **PALAVRA-DE-COMANDO** — O comando só começa depois da palavra de aviso configurada, sem disparos falsos em 15 min com música e 15 min de conversa (T9), conforme o roteiro de VOZ-PALAVRA-DE-AVISO (Evidência exigida — fisico)
 - [ ] **CAPTURA-MULTICANAL** — Captura pela porta comum para vários canais com detector de voz (Evidência exigida — fisico)
 - [ ] **LATENCIA-MEDIDA** — Medição de latência registrada (Evidência exigida — fisico)
 
@@ -163,6 +163,8 @@ Estender o piloto aos músicos do evento com captura pela porta comum, origem de
 | [VOZ-LOOP-HARNESS](estado/entregas.md#voz-loop-harness) | Voz no mesmo loop do texto, com operações genéricas e contexto pela ACL | contrato | proximo |
 | [VOZ-EVENTO-PADRAO](estado/entregas.md#voz-evento-padrao) | Evento padrão sem evento definido: todos os canais como operador de mesa | contrato | proximo |
 | [VOZ-CADASTROS](estado/entregas.md#voz-cadastros) | Cadastros, vínculos e eventos por voz no loop do Jev | simulado | proximo |
+| [EVENTO-ETAPA-ATUAL](estado/entregas.md#evento-etapa-atual) | Etapa atual do evento, com início em passagem de som e acesso por etapa | contrato | proximo |
+| [VOZ-PALAVRA-DE-AVISO](estado/entregas.md#voz-palavra-de-aviso) | Escuta contínua dos microfones com palavra de aviso configurável | contrato | proximo |
 
 ### M5 — Terminal administrativo em Ink (proximo)
 
