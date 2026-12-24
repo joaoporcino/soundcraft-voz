@@ -48,6 +48,11 @@ const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar
   'pessoa_associar_papel', 'pessoa_remover_papel', 'acl_consultar', 'acl_conceder', 'acl_revogar',
   'vinculo_entrada_consultar', 'vinculo_entrada_definir', 'vinculo_entrada_remover', 'instalacao_topologia_consultar',
   'conexao_portas_consultar', 'conexao_portas_conectar', 'conexao_portas_desconectar',
+  'pessoa_vinculos_consultar', 'equipamento_vinculos_consultar', 'evento_vinculos_consultar', 'papel_vinculos_consultar',
+  'equipe_vinculos_consultar',
+  'evento_vincular_pessoas', 'pessoa_vincular_eventos', 'pessoa_vincular_equipamentos', 'equipamento_vincular_pessoas',
+  'pessoa_vincular_papeis', 'papel_vincular_pessoas', 'equipe_vincular_pessoas', 'pessoa_vincular_equipes',
+  'evento_definir_papeis',
   'instalacao_palavra_aviso_consultar', 'instalacao_palavra_aviso_definir',
   'entrada_computador_listar', 'entrada_computador_consultar', 'entrada_computador_definir', 'entrada_computador_remover', 'historico_consultar_piloto',
   'mute_contribuicoes_mesa', 'ajustar_nivel', 'definir_mute', 'desfazer_ajuste', 'mute_envio_mesa', 'nivel_envio_mesa',
@@ -66,6 +71,8 @@ const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar
 const CONSULTAS = ['papel_listar', 'papel_consultar', 'acl_consultar', 'equipe_listar', 'equipe_consultar', 'evento_listar', 'evento_consultar', 'evento_atual',
   'evento_etapa_listar', 'evento_etapa_consultar', 'evento_etapa_atual', 'pessoa_listar', 'pessoa_consultar', 'equipamento_listar', 'equipamento_consultar',
   'conexao_mesa_consultar', 'vinculo_entrada_consultar', 'evento_ocorrencia_listar', 'conexao_portas_consultar',
+  'pessoa_vinculos_consultar', 'equipamento_vinculos_consultar', 'evento_vinculos_consultar', 'papel_vinculos_consultar',
+  'equipe_vinculos_consultar',
   'instalacao_limite_evento_consultar', 'instalacao_topologia_consultar', 'instalacao_palavra_aviso_consultar',
   'entrada_computador_listar', 'entrada_computador_consultar', 'historico_consultar_piloto'];
 const catalogo = new Map(criarFachadaPiloto().listar('tui').map((r) => [r.id, r]));
@@ -284,11 +291,11 @@ test('cadastro mostra no campo os erros devolvidos pela fronteira e envia os val
   await c.teclas(ENTER);
   await c.ver(/CADASTRAR PESSOA/);
   await c.teclas(ENTER, ENTER, ENTER);
-  await c.ver(/> Identificador \*\s+_[\s\S]*?ERRO: Obrigatório\.[\s\S]*Nome \*[\s\S]*?ERRO: Valor inválido\./);
+  await c.ver(/> Identificador\s+_[\s\S]*?ERRO: Obrigatório\.[\s\S]*Nome \*[\s\S]*?ERRO: Valor inválido\./);
   assert.deepEqual(fronteira.escritas(), [['pessoa_cadastrar', {}]]);
 
   await c.teclas('b', 'i', 'x', APAGAR, 'a');
-  await c.ver(/Identificador \*\s+bia_/);
+  await c.ver(/Identificador\s+bia_/);
   await c.teclas(ENTER, 'Bia Conceição q', APAGAR, APAGAR);
   await c.ver(/Nome \*\s+Bia Conceição_/);
   await c.teclas(ENTER, ENTER);
@@ -302,7 +309,7 @@ test('recusa do cadastro aparece no campo e preserva o que foi digitado', async 
   await c.teclas(ENTER);
   await c.ver(/CADASTRAR PESSOA/);
   await c.teclas('ana', ENTER, 'Outra', ENTER, ENTER);
-  await c.ver(/CADASTRAR PESSOA[\s\S]*Identificador \*\s+ana[\s\S]*ERRO: Recusado: ID já cadastrado: ana/);
+  await c.ver(/CADASTRAR PESSOA[\s\S]*Identificador\s+ana[\s\S]*ERRO: Recusado: ID já cadastrado: ana/);
   assert.match(c.tela(), /Nome \*\s+Outra/);
   assert.equal(fronteira.escritas().length, 1);
 });
@@ -397,7 +404,7 @@ test('terminal pequeno mostra aviso, ignora ações e preserva o formulário ao 
   assert.doesNotMatch(c.tela(), /CADASTRAR/);
   await c.teclas('z', ENTER, ESC);
   redimensionar(c.app, 100, 40);
-  await c.ver(/> Identificador \*\s+bia_/);
+  await c.ver(/> Identificador\s+bia_/);
   assert.deepEqual(fronteira.escritas(), []);
 });
 
@@ -527,7 +534,7 @@ test('cadastro de equipamento escolhe a função de áudio, mostra erros por cam
   await c.teclas(ENTER);
   await c.ver(/CADASTRAR EQUIPAMENTO/);
   await c.teclas(...descer(9), ENTER);
-  await c.ver(/Identificador \*\s+_[\s\S]*?ERRO: Obrigatório\.[\s\S]*Função de áudio \*\s+< escolha >[\s\S]*?ERRO: Obrigatório\./);
+  await c.ver(/Identificador\s+_[\s\S]*?ERRO: Obrigatório\.[\s\S]*Função de áudio \*\s+< escolha >[\s\S]*?ERRO: Obrigatório\./);
   assert.deepEqual(fronteira.escritas(), [['equipamento_cadastrar', {}]]);
   await c.teclas('mic1', ENTER, 'microfone', ENTER, 'Voz 1', ENTER, 'xlr', ENTER, 'z', ESQUERDA);
   await c.ver(/Função de áudio \*\s+< ambas >/);
@@ -548,7 +555,7 @@ test('recusa do cadastro de equipamento preserva o digitado e não repete o pedi
   await c.ver(/CADASTRAR EQUIPAMENTO/);
   await c.teclas('ui24r', ENTER, 'mesa', ENTER, 'Outra', ENTER, 'lan', ENTER, DIREITA, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER);
   await c.ver(/Recusado: ID já cadastrado: ui24r/);
-  assert.match(c.tela(), /Identificador \*\s+ui24r[\s\S]*Nome \*\s+Outra/);
+  assert.match(c.tela(), /Identificador\s+ui24r[\s\S]*Nome \*\s+Outra/);
   assert.equal(fronteira.escritas().length, 1);
 });
 
@@ -780,7 +787,7 @@ test('a fachada devolve erros por campo sem autorizar nem executar', async (t) =
   const antes = readFileSync(arquivo, 'utf8');
   const resposta = await fronteiraReal(banco, 'admin').despachar('pessoa_cadastrar', { nome: '   ', extra: 'x' });
   assert.deepEqual(resposta, { estado: 'invalido', erros: [
-    { campo: 'id', codigo: 'obrigatorio' }, { campo: 'nome', codigo: 'invalido' }, { campo: 'extra', codigo: 'desconhecido' },
+    { campo: 'nome', codigo: 'invalido' }, { campo: 'extra', codigo: 'desconhecido' },
   ] });
   assert.equal(readFileSync(arquivo, 'utf8'), antes);
 });

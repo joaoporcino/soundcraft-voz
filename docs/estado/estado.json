@@ -10447,7 +10447,8 @@
         "docs/especificacoes/dominio/equipamentos/equipamento.md",
         "docs/especificacoes/dominio/analise/registro-operacional.md",
         "docs/especificacoes/aplicacao/casos-uso-equipamentos.md",
-        "docs/especificacoes/dominio/instalacao/conexao-portas.md"
+        "docs/especificacoes/dominio/instalacao/conexao-portas.md",
+        "docs/especificacoes/aplicacao/vinculos-cadastro.md"
       ],
       "codigo": [
         "src/aplicacao/operacoes/catalogo-gestao-cadastros.js",
@@ -10469,7 +10470,9 @@
         "test/interfaces/cli-observacao-patch-e2e.test.js",
         "test/integracoes/banco-local-json-descritivos.test.js",
         "test/integracoes/registro-troca-evento.test.js",
-        "test/interfaces/cli-conexao-portas-e2e.test.js"
+        "test/interfaces/cli-conexao-portas-e2e.test.js",
+        "test/interfaces/cli-fichas-vinculos-e2e.test.js",
+        "test/interfaces/cli-vinculos-lote-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -10755,6 +10758,43 @@
             {
               "arquivo": "test/interfaces/cli-conexao-portas-e2e.test.js",
               "cenario": "CLI recusa porta ocupada, par repetido, porta, equipamento e sentido inválidos sem alterar o arquivo"
+            }
+          ]
+        },
+        {
+          "id": "VINCULOS-NO-CATALOGO",
+          "secao": "docs/especificacoes/aplicacao/vinculos-cadastro.md#consultas-de-ficha",
+          "codigo": [
+            "src/aplicacao/operacoes/catalogo-gestao-cadastros.js",
+            "src/integracoes/banco-local-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-fichas-vinculos-e2e.test.js",
+              "cenario": "CLI mostra cada vínculo pelos dois lados com nomes, a Passagem de som e sem gravar"
+            }
+          ]
+        },
+        {
+          "id": "VINCULOS-PORTAS-DOS-LOTES",
+          "secao": "docs/especificacoes/aplicacao/vinculos-cadastro.md#operações-de-vínculo",
+          "codigo": [
+            "src/integracoes/cadastros-json.js",
+            "src/integracoes/banco-local-json.js",
+            "src/aplicacao/operacoes/catalogo-gestao-cadastros.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "pessoa e evento gravam no mesmo lugar pelos dois lados, com papel habitual e sem repetir"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "lote com ID inexistente, inativo ou protegido não grava nada e aponta o ID"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "equipamento, papel e equipe gravam pelos dois lados e os papéis do evento preservam o administrador"
             }
           ]
         }
@@ -13041,6 +13081,198 @@
         "Sem voz, sem conferência em terminal real e sem comprovação física"
       ],
       "criterio_promocao": "CI verde em Windows e Linux e conferência da vista em terminal real"
+    },
+    {
+      "id": "CADASTRO-VINCULOS",
+      "titulo": "Vínculos entre cadastros nos dois sentidos e consultas de ficha",
+      "area": "cadastros",
+      "nivel": "simulado",
+      "andamento": "proximo",
+      "depende_de": [
+        "GESTAO-CADASTROS-CLI",
+        "INSTALACAO-CONEXAO-PORTAS"
+      ],
+      "spec": [
+        "docs/especificacoes/aplicacao/vinculos-cadastro.md",
+        "docs/especificacoes/aplicacao/casos/instalacao/consultar-vinculos.md",
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/aplicacao/casos/eventos/vincular-participantes.md",
+        "docs/especificacoes/aplicacao/casos/eventos/definir-papeis.md",
+        "docs/especificacoes/aplicacao/casos/pessoas/vincular-equipamentos.md",
+        "docs/especificacoes/aplicacao/casos/pessoas/vincular-papeis.md",
+        "docs/especificacoes/aplicacao/casos/pessoas/vincular-equipes.md"
+      ],
+      "justificativa_fora_marco": "Pedido explícito do usuário em 24/12/2026: ver e gravar os vínculos pelos dois lados.",
+      "proximo_passo": "Ligar as fichas do terminal às consultas, rodar o CI em Windows e Linux e conferir em terminal real.",
+      "codigo": [
+        "src/dominio/instalacao/relacoes-cadastro.js",
+        "src/integracoes/vinculos-cadastro-json.js",
+        "src/aplicacao/casos-de-uso/instalacao/consultar-vinculos.js",
+        "src/dominio/instalacao/lote-vinculos.js",
+        "src/aplicacao/casos-de-uso/pessoas/index.js",
+        "src/dominio/instalacao/identificador-cadastro.js",
+        "src/aplicacao/casos-de-uso/eventos/vincular-participantes.js",
+        "src/aplicacao/casos-de-uso/eventos/definir-papeis.js",
+        "src/aplicacao/casos-de-uso/pessoas/vincular-equipamentos.js",
+        "src/aplicacao/casos-de-uso/pessoas/vincular-papeis.js",
+        "src/aplicacao/casos-de-uso/pessoas/vincular-equipes.js"
+      ],
+      "testes": [
+        "test/dominio/instalacao/relacoes-cadastro.test.js",
+        "test/interfaces/cli-fichas-vinculos-e2e.test.js",
+        "test/interfaces/cli-vinculos-lote-e2e.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "VINCULOS-TABELA-COMPLETA",
+          "secao": "docs/especificacoes/aplicacao/vinculos-cadastro.md#tabela-de-relações",
+          "codigo": [
+            "src/dominio/instalacao/relacoes-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/instalacao/relacoes-cadastro.test.js",
+              "cenario": "o documento de referência é válido e cobre todas as coleções do cadastro"
+            },
+            {
+              "arquivo": "test/dominio/instalacao/relacoes-cadastro.test.js",
+              "cenario": "todo campo que guarda ID de outro cadastro está na tabela de relações ou em exceção com motivo"
+            },
+            {
+              "arquivo": "test/dominio/instalacao/relacoes-cadastro.test.js",
+              "cenario": "cada relação declara os dois lados e é lida nos dois sentidos pela mesma função"
+            }
+          ]
+        },
+        {
+          "id": "VINCULOS-FICHAS",
+          "secao": "docs/especificacoes/aplicacao/casos/instalacao/consultar-vinculos.md#critérios-de-aceite",
+          "codigo": [
+            "src/integracoes/vinculos-cadastro-json.js",
+            "src/aplicacao/casos-de-uso/instalacao/consultar-vinculos.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-fichas-vinculos-e2e.test.js",
+              "cenario": "CLI mostra cada vínculo pelos dois lados com nomes, a Passagem de som e sem gravar"
+            }
+          ]
+        },
+        {
+          "id": "VINCULOS-ID-DERIVADO",
+          "secao": "docs/especificacoes/aplicacao/vinculos-cadastro.md#identificador-derivado-do-nome",
+          "codigo": [
+            "src/dominio/instalacao/identificador-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "sem --id o cadastro deriva o ID do nome, o código o segue e a colisão é recusada sem gravar"
+            }
+          ]
+        },
+        {
+          "id": "VINCULOS-PESSOA-EVENTO",
+          "secao": "docs/especificacoes/aplicacao/casos/eventos/vincular-participantes.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/eventos/vincular-participantes.js",
+            "src/dominio/instalacao/lote-vinculos.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "pessoa e evento gravam no mesmo lugar pelos dois lados, com papel habitual e sem repetir"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "lote com ID inexistente, inativo ou protegido não grava nada e aponta o ID"
+            }
+          ]
+        },
+        {
+          "id": "VINCULOS-PAPEIS-NO-EVENTO",
+          "secao": "docs/especificacoes/aplicacao/casos/eventos/definir-papeis.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/eventos/definir-papeis.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "lote com ID inexistente, inativo ou protegido não grava nada e aponta o ID"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "equipamento, papel e equipe gravam pelos dois lados e os papéis do evento preservam o administrador"
+            }
+          ]
+        },
+        {
+          "id": "VINCULOS-PESSOA-EQUIPAMENTO",
+          "secao": "docs/especificacoes/aplicacao/casos/pessoas/vincular-equipamentos.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/pessoas/vincular-equipamentos.js",
+            "src/aplicacao/casos-de-uso/pessoas/index.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "lote com ID inexistente, inativo ou protegido não grava nada e aponta o ID"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "equipamento, papel e equipe gravam pelos dois lados e os papéis do evento preservam o administrador"
+            }
+          ]
+        },
+        {
+          "id": "VINCULOS-PESSOA-PAPEL",
+          "secao": "docs/especificacoes/aplicacao/casos/pessoas/vincular-papeis.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/pessoas/vincular-papeis.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "lote com ID inexistente, inativo ou protegido não grava nada e aponta o ID"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "equipamento, papel e equipe gravam pelos dois lados e os papéis do evento preservam o administrador"
+            }
+          ]
+        },
+        {
+          "id": "VINCULOS-PESSOA-EQUIPE",
+          "secao": "docs/especificacoes/aplicacao/casos/pessoas/vincular-equipes.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/pessoas/vincular-equipes.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "lote com ID inexistente, inativo ou protegido não grava nada e aponta o ID"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "equipamento, papel e equipe gravam pelos dois lados e os papéis do evento preservam o administrador"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "Tabela de relações conferida contra documento de referência e CLI em processos separados sobre JSON temporário; Windows, Node 24; lotes pelos dois sentidos, com recusa sem gravação",
+          "ref": "test/interfaces/cli-fichas-vinculos-e2e.test.js"
+        }
+      ],
+      "limitacoes": [
+        "Somente no documento JSON; o adapter SQLite não atende as consultas nem os lotes",
+        "A conferência da tabela depende do documento de referência preencher cada campo de cada registro",
+        "Sem voz; id derivado em evento_etapa_criar e relações de etapa ficam com a frente das etapas"
+      ],
+      "criterio_promocao": "CI verde em Windows e Linux e uso das fichas no terminal"
     },
     {
       "id": "VOZ-EVENTO-PADRAO",

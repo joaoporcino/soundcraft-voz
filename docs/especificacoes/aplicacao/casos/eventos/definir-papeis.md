@@ -1,0 +1,43 @@
+---
+nome: "Definir os papéis no evento"
+resumo: "Substitui os papéis de um participante do evento."
+status: "em_construcao"
+ultima_alteracao: "2026-12-24"
+links_referencia: ["../../vinculos-cadastro.md"]
+---
+## Situação atual
+
+- Entregas: CADASTRO-VINCULOS
+
+# Definir os papéis no evento
+
+Código: [definir-papeis.js](../../../../../src/aplicacao/casos-de-uso/eventos/definir-papeis.js). IDs de catálogo: `evento_definir_papeis`.
+
+## Objetivo
+
+Marcar o que a pessoa faz naquele evento. Nível: básico.
+
+## Entrada
+
+`evento`, `pessoa` e `papeis`. Porta: `emLote(executar)`, que entrega as portas do cadastro numa única transação.
+
+## Fluxo
+
+1. Exigir uma única participação da pessoa.
+2. Retirar os papéis fora da lista, menos o `administrador`, e acrescentar os novos.
+
+## Autorização
+
+Catálogo de gestão: somente o [terminal local](../acesso/identificar-terminal-local.md).
+
+## Resultado e falhas
+
+`vinculado` ou `inalterado`, com `adicionados` e `removidos`, conforme o [contrato](../../vinculos-cadastro.md#operações-de-vínculo). Recusa `pessoa_fora_do_evento`, `participacao_ambigua`, papel inexistente e dar o `administrador` (`privilegio_protegido`). Qualquer recusa desfaz o lote inteiro, sem gravar.
+
+## Casos de uso usados
+
+Nenhum.
+
+## Critérios de aceite
+
+- `VINCULOS-PAPEIS-NO-EVENTO`: substitui os papéis e preserva o administrador.

@@ -3,3 +3,4 @@ export {
   atualizarCanaisFonteInstalacao, atualizarMapeamentoRetornoInstalacao, atualizarPortaInstalacao, consultarCadastroInstalacao, consultarOpcoesRetorno, consultarTopologiaInstalacao, explicarFalhaCadastro, registrarCadastroInstalacao,
 } from './cadastro-instalacao.js';
 export { consultarEscolhaRetornoLocal, escolherRetornoLocal, registrarMusicoLocal } from './escolha-retorno-local.js';
+export { consultarVinculos } from './consultar-vinculos.js';
