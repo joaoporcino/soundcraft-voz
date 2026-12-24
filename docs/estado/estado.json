@@ -1857,6 +1857,27 @@
               "cenario": "variação que sai da escala é recusada sem cortar o valor"
             }
           ]
+        },
+        {
+          "id": "OBSERVACAO-REVISADA-FADER-SIMULADO",
+          "secao": "docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md#mesa-03--ajustar-nível-de-envio",
+          "codigo": [
+            "src/integracoes/fader-simulada.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/fader-simulada.test.js",
+              "cenario": "lê capacidade e aplica nível absoluto com revisão nova"
+            },
+            {
+              "arquivo": "test/integracoes/fader-simulada.test.js",
+              "cenario": "limites inclusivos aplicam e valores incompatíveis não alteram estado"
+            },
+            {
+              "arquivo": "test/integracoes/fader-simulada.test.js",
+              "cenario": "revisão otimista impede sobrescrita concorrente"
+            }
+          ]
         }
       ]
     },
@@ -4428,7 +4449,8 @@
         "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
         "test/interfaces/cli-comissionamento-envio-e2e.test.js",
         "test/aplicacao/comissionar-envio.test.js",
-        "test/interfaces/cli-voz-piloto-e2e.test.js"
+        "test/interfaces/cli-voz-piloto-e2e.test.js",
+        "test/aplicacao/executar-ajustes-supervisionados.test.js"
       ],
       "evidencias": [
         {
@@ -4572,6 +4594,12 @@
           "data": "2026-12-23",
           "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
           "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Com sessão simulada, os ajustes seguem a ordem numa só sessão, param na primeira interrupção e encerram após falha",
+          "ref": "test/aplicacao/executar-ajustes-supervisionados.test.js"
         }
       ],
       "criterio_promocao": "Identificar firmware e fonte verificável de capacidade (PU-01). Registrar T5 e T6 autorizados com restauração observada por outra conexão e nova observação após queda (PU-19).",
@@ -4717,6 +4745,19 @@
             {
               "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
               "cenario": "comissionar-voz mantém zero conexões quando o Jev escolhe outra intenção"
+            }
+          ]
+        },
+        {
+          "id": "AJUSTES-NUMA-SO-SESSAO",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#sessão-de-ajuste-simulado",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/mesa/executar-ajustes-supervisionados.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/executar-ajustes-supervisionados.test.js",
+              "cenario": "ajustes supervisionados usam uma sessão, seguem a ordem, param na primeira interrupção e sempre encerram"
             }
           ]
         }
@@ -8696,6 +8737,12 @@
           "data": "2026-12-23",
           "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
           "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Revisão que muda entre a leitura e a escrita retorna conflito sem escrita, e o ajuste lê o envio pela porta de observação",
+          "ref": "test/aplicacao/ajustar-retorno-simulado.test.js"
         }
       ],
       "limitacoes": [
@@ -8718,8 +8765,7 @@
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/integracoes/adapters/jev.md",
-        "docs/especificacoes/aplicacao/casos/voz/escolher-comando-pessoa.md",
-        "docs/especificacoes/aplicacao/casos/voz/guarda-frase.md"
+        "docs/especificacoes/aplicacao/casos/voz/escolher-comando-pessoa.md"
       ],
       "proximo_passo": "Executar a bateria rotulada já validada com transporte simulado quando houver autorização para o Jev real (PU-04). Para a sessão supervisionada, confirmar capacidade e escala da mesa (PU-01, PU-12). Manter o catálogo atual até a virada (E7 de VOZ-LOOP-HARNESS), sem novas opções por intenção e fonte.",
       "pendencias_usuario": [
@@ -8731,7 +8777,7 @@
         "src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js",
         "src/aplicacao/composicao-escolha-comando-jev.js",
         "src/integracoes/adapters/jev-escolha-comando.js",
-        "src/aplicacao/casos-de-uso/voz/guarda-frase.js"
+        "src/aplicacao/casos-de-uso/voz/apoio/guarda-frase.js"
       ],
       "testes": [
         "test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js",
@@ -8797,7 +8843,7 @@
           "id": "GUARDA-LOCAL-DA-FRASE",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#guarda-local-da-frase",
           "codigo": [
-            "src/aplicacao/casos-de-uso/voz/guarda-frase.js",
+            "src/aplicacao/casos-de-uso/voz/apoio/guarda-frase.js",
             "src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js"
           ],
           "testes": [
@@ -8879,6 +8925,12 @@
           "data": "2026-12-23",
           "ref": "test/interfaces/cli-voz-piloto-e2e.test.js",
           "descricao": "Com o Jev simulado devolvendo aumentar_20 para uma frase negada e outra composta, o comissionamento de voz respondeu duvida com o motivo, sem conexão nem escrita na mesa simulada. A guarda não barrou as frases de comando do corpus fictício."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Guarda da frase movida para apoio do módulo voz, sem mudança de comportamento",
+          "ref": "test/aplicacao/casos-de-uso/voz/guarda-frase.test.js"
         }
       ],
       "limitacoes": [
@@ -10301,6 +10353,12 @@
           "data": "2026-12-23",
           "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
           "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Teste intermitente. Ocorrência: aderência local com a primeira leitura saindo com código 1 em vez de 0, sem o relatório da CLI. Não reproduzido em 20 rodadas com concorrência 2 junto de outro arquivo e2e, 10 delas presas a 2 núcleos. Demonstrado: a janela de 700 ms é fixa e uma abertura atrasada em 800 ms dá código 1 com prazo_sem_open. O teste passou a usar janela de 5000 ms e a publicar o relatório na falha. Não comprovado que a janela foi a causa da ocorrência: a supervisão do processo e o prazo de 500 ms de desconexão também dão código 1.",
+          "ref": "test/interfaces/cli-conexao-mesa-e2e.test.js"
         }
       ],
       "criterio_promocao": "Executar o CI em Windows e Linux e conferir cadastro e leitura pelo ID na Ui24R autorizada (PU-01).",

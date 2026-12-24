@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { escolherComandoPessoa } from "../../../../src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js";
-import { avaliarGuardaFrase } from "../../../../src/aplicacao/casos-de-uso/voz/guarda-frase.js";
+import { avaliarGuardaFrase } from "../../../../src/aplicacao/casos-de-uso/voz/apoio/guarda-frase.js";
 
 const corpus = JSON.parse(readFileSync(new URL("../../../fixtures/piloto-jev-corpus.json", import.meta.url), "utf8"));
 const FONTES = corpus.fontes;

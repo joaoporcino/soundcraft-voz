@@ -3,7 +3,7 @@
  * Contrato: docs/especificacoes/aplicacao/piloto-voz-retorno.md#catálogo-da-pessoa-e-escolha-pelo-jev (PILOTO-INTERPRETADOR).
  */
 
-import { avaliarGuardaFrase } from "./guarda-frase.js";
+import { avaliarGuardaFrase } from "./apoio/guarda-frase.js";
 
 const INTENCOES_FONTE = Object.freeze({
   aumentar: "Aumentar",
