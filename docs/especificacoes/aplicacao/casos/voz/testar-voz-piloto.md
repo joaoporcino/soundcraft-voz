@@ -2,7 +2,7 @@
 nome: "Testar a voz do piloto"
 resumo: "Captura um trecho, transcreve, escolhe o comando e o entrega à execução selecionada pela composição."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-24"
 links_referencia: ["../../piloto-voz-retorno.md", "../../../interfaces/cli/especificacao.md"]
 ---
 ## Situação atual
@@ -23,21 +23,21 @@ Arquivo de configuração, `pessoa`, `dispositivo`, `api`, `taxa`, `duracao`, `p
 
 ## Fluxo
 
-1. Exigir as duas autorizações e conferir o cancelamento.
-2. Ler a configuração e exigir a pessoa com canal de microfone e via USB.
+1. No comissionamento, validar o alvo autorizado pela porta de envio. Exigir as duas autorizações e conferir o cancelamento.
+2. Ler a configuração e conferir a pessoa e a via USB. Na entrada vinculada, exigir o índice da descoberta antes de capturar.
 3. Validar a captura e a duração máxima de fala.
-4. Preparar a escolha (credencial) e a execução.
+4. Preparar a escolha (credencial) e a execução. No comissionamento, conferir canal e AUX do vínculo, fonte única no mesmo canal e travas de um ponto.
 5. Carregar a transcrição, capturar um trecho e transcrever.
-6. Escolher o comando e executá-lo.
+6. Escolher o comando e executá-lo. Só a escolha de aumentar da pessoa vinculada para o canal combinado aciona o comissionamento.
 7. Encerrar a transcrição, também no cancelamento.
 
 ## Autorização
 
-Exige `autorizarLocal` e `autorizarJev` antes de ler a configuração. O efeito é autorizado pela execução recebida, restrita pela composição à pessoa e ao AUX vinculados.
+Exige `autorizarLocal` e `autorizarJev` antes de ler a configuração. A aplicação restringe o ajuste simulado à pessoa e ao AUX vinculados. A execução recebida autoriza o efeito.
 
 ## Resultado e falhas
 
-`recusado` com `consentimento_local_obrigatorio`, `provedor_nao_autorizado`, `vinculo_microfone_usb_ausente`, `configuracao_captura_ou_modelo_invalida`, `duracao_acima_do_limite` ou `credencial_jev_ausente`; `configuracao_invalida`; `cancelado`; ou o estado da leitura, carga, captura, transcrição, escolha ou execução. Depois da transcrição, a saída leva a `origem` (`canal_microfone`, `canal_usb`, `aux_retorno`). Texto e áudio não saem.
+`recusado` com `consentimento_local_obrigatorio`, `provedor_nao_autorizado`, `vinculo_microfone_usb_ausente`, `configuracao_captura_ou_modelo_invalida`, `duracao_acima_do_limite`, `credencial_jev_ausente`, `entrada_computador_nao_verificado` ou `escolha_fora_do_comissionamento`; `configuracao_invalida`; `cancelado`; ou o estado da leitura, carga, captura, transcrição, escolha ou execução. Depois da transcrição, a saída leva a `origem` (`canal_microfone`, `canal_usb`, `aux_retorno`). Texto e áudio não saem.
 
 ## Casos de uso usados
 

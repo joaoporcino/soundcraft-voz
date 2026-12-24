@@ -3,7 +3,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
 import { descartarTrocasPreparo } from "../fixtures/banco-local-json.js";
-import { consultar, preparar } from "../fixtures/voz-cadastro-cli.js";
+import { criarLacoCadastroVoz, limitesDeVozDoAmbiente } from "../../src/composicao/voz-cadastro.js";
+import { CONFIG, consultar, LIMITES, preparar, responder } from "../fixtures/voz-cadastro-cli.js";
 
 const SELECIONAR = (nome) => ["evento_selecionar", { id: nome }, "fim"];
 const ENCERRAR = (dados = {}) => ["evento_encerrar", dados, "fim"];
@@ -89,6 +90,101 @@ test("VOZ-CADASTROS C6: encerrar o evento atual volta ao padrão, com o ID exato
   assert.deepEqual([semEvento.resultado.estado, semEvento.resultado.motivo], ["recusado", "sem_evento_atual"]);
 });
 
+test("VOZ-CADASTROS C6: escala existente grava e retira pessoa e uso no evento dito ou atual", async (t) => {
+  const c = await cantata(t);
+  c.banco.equipamentos.cadastrarEquipamento({ id: "violao", nome: "Violão", tipo: "instrumento",
+    portas: [{ codigo: "saida", nome: "saida", funcaoAudio: "saida" }] });
+  const id = "culto-domingo";
+  const antes = (await c.conteudo()).cadastros.eventos;
+  const evento = async () => (await c.conteudo()).cadastros.eventos.find((item) => item.id === id);
+  const falar = async (operacao, parametros, frase, referencias) => {
+    const { resultado } = await c.falar([operacao, parametros, "fim"], { frase });
+    assert.deepEqual(acoes(resultado), [[operacao, "concluido", undefined, referencias]]);
+  };
+  await falar("evento_adicionar_participante", { id: "culto de domingo", pessoa: "Felipe", papel: "Tocador" },
+    "põe Felipe como Tocador no culto de domingo", { id, pessoa: "felipe", papel: "tocador" });
+  assert.deepEqual((await evento()).participantes, [...antes.find((item) => item.id === id).participantes,
+    { id: "culto-domingo-felipe", evento: id, pessoa: "felipe", papeis: ["tocador"] }]);
+
+  c.banco.eventos.registrarUltimoEvento(id);
+  descartarTrocasPreparo(c.banco);
+  await falar("evento_adicionar_equipamento", { equipamento: "Violão", pessoa: "Felipe", canal: "7" },
+    "põe o Violão de Felipe no canal 7", { id, equipamento: "violao", pessoa: "felipe", canal: 7 });
+  assert.deepEqual((await evento()).usosEquipamento, [
+    { id: "culto-domingo-violao-7", evento: id, equipamento: "violao", participante: "culto-domingo-felipe", canal: 7 },
+  ]);
+  await falar("evento_remover_participante", { pessoa: "Felipe" }, "tira Felipe da escala", { id, pessoa: "felipe" });
+  assert.deepEqual((await evento()).participantes, antes.find((item) => item.id === id).participantes);
+  assert.deepEqual((await evento()).usosEquipamento, [
+    { id: "culto-domingo-violao-7", evento: id, equipamento: "violao", canal: 7 },
+  ]);
+  await falar("evento_remover_equipamento", { id: "culto de domingo", equipamento: "Violão" },
+    "tira o Violão do culto de domingo", { id, equipamento: "violao", canal: 7 });
+  const depois = (await c.conteudo()).cadastros.eventos;
+  assert.deepEqual(depois, antes.map((item) => item.id === id
+    ? { ...item, revisao: { ...item.revisao, contador: item.revisao.contador + 4 } } : item));
+
+  await falar("evento_remover_participante", { id: "Evento", pessoa: "Músico" },
+    "tira o Músico do Evento", { id: "ev-voz", pessoa: "musico" });
+  assert.deepEqual((await c.conteudo()).cadastros.eventos.find((item) => item.id === "ev-voz").participantes,
+    antes.find((item) => item.id === "ev-voz").participantes.filter(({ pessoa }) => pessoa !== "musico"));
+});
+
+test("VOZ-CADASTROS C6: escala recusa sem escrita e só retira o canal indicado", async (t) => {
+  const c = await cantata(t);
+  c.banco.equipamentos.cadastrarEquipamento({ id: "violao", nome: "Violão", tipo: "instrumento",
+    portas: [{ codigo: "saida", nome: "saida", funcaoAudio: "saida" }] });
+  const id = "culto-domingo";
+  for (const canal of [7, 8]) {
+    c.banco.eventos.adicionarUsoEquipamento(id, { id: `uso-${canal}`, equipamento: "violao", canal });
+  }
+  const tirar = (parametros) => ["evento_remover_participante", parametros, "fim"];
+  const uso = (canal) => ["evento_remover_equipamento", { id: "culto de domingo", equipamento: "Violão",
+    ...(canal ? { canal } : {}) }, "fim"];
+  const recusar = async (roteiro, frase, motivo, pessoa) => {
+    const antes = await readFile(c.documento, "utf8");
+    const { resultado, corpos } = await c.falar(roteiro, { frase, pessoa });
+    assert.deepEqual([resultado.estado, resultado.motivo], [motivo === "duvida" ? "duvida" : "recusado", motivo], frase);
+    if (pessoa) assert.equal(corpos.length, 0);
+    assert.equal(await readFile(c.documento, "utf8"), antes, frase);
+  };
+  await recusar([], "tira o Violão do culto de domingo", "nada_concedido", "musico");
+  await recusar(tirar({ id: "culto de domingo", pessoa: "Operador" }), "tira o Operador do culto de domingo",
+    "privilegio_protegido");
+  await recusar(tirar({ pessoa: "Felipe" }), "tira Felipe da escala", "participante_nao_encontrado");
+  await recusar(tirar({ pessoa: "Felipe" }), "tira Felipe do culto de domingo", "duvida");
+  await recusar(uso(), "tira o Violão do culto de domingo", "uso_ambiguo");
+  await recusar(uso("9"), "tira o Violão do canal 9 do culto de domingo", "uso_nao_encontrado");
+  c.banco.calendario.encerrar({});
+  descartarTrocasPreparo(c.banco);
+  await recusar(tirar({ pessoa: "Felipe" }), "tira Felipe da escala", "sem_evento_atual");
+  const { resultado } = await c.falar(uso("8"), { frase: "tira o Violão do canal 8 do culto de domingo" });
+  assert.deepEqual(acoes(resultado), [["evento_remover_equipamento", "concluido", undefined,
+    { id, equipamento: "violao", canal: 8 }]]);
+  assert.deepEqual((await c.conteudo()).cadastros.eventos.find((item) => item.id === id).usosEquipamento,
+    [{ id: "uso-7", evento: id, equipamento: "violao", canal: 7 }]);
+});
+
+test("VOZ-CADASTROS C6: contexto obsoleto impede a escrita da escala", async (t) => {
+  const c = await cantata(t);
+  const laco = criarLacoCadastroVoz({ banco: c.banco, abrirRegistro: async () => () => {},
+    limites: limitesDeVozDoAmbiente(LIMITES), limiteBytes: 65536 });
+  const roteiro = ["evento_adicionar_participante", { pessoa: "Felipe" }, "fim"];
+  const { comando } = await laco.interpretar({
+    config: CONFIG, pessoa: "operador", texto: "põe Felipe na escala", autorizarJev: true, prazoMs: 5000, pedidoId: "escala",
+  }, {
+    obterCredencial: () => "credencial-de-teste",
+    fetchImpl: async (_url, { body }) => Response.json(responder(JSON.parse(body), roteiro.shift())),
+  });
+  assert.equal(comando.plano.estado, "proposta");
+  c.banco.eventos.registrarUltimoEvento("culto-domingo");
+  descartarTrocasPreparo(c.banco);
+  const antes = await readFile(c.documento, "utf8");
+  const resultado = await laco.executar(comando);
+  assert.deepEqual([resultado.estado, resultado.motivo], ["recusado", "contexto_obsoleto"]);
+  assert.equal(await readFile(c.documento, "utf8"), antes);
+});
+
 const CANTATA = "teremos um novo evento, será a cantata de natal, usaremos o microfone azul sem fio para a Michele, "
   + "violão no canal 7 da medusa e quem vai tocar é o Felipe, o Felipe vai cantar no microfone preto com fio "
   + "na entrada 4 e ele será o dirigente";
@@ -130,7 +226,12 @@ async function cantata(t) {
 
 test("VOZ-CADASTROS C6: a cantata grava evento, equipamentos, vínculo, escala e usos, sem selecionar", async (t) => {
   const c = await cantata(t);
-  const { codigo, resultado } = await c.falarCantata(PLANO_CANTATA);
+  const { codigo, resultado, corpos } = await c.falarCantata(PLANO_CANTATA);
+  assert.equal(corpos.length, 23);
+  const opcoes = corpos.flatMap(({ questions }) => Object.values(questions))
+    .map(({ criteria }) => Object.keys(criteria).length);
+  assert.equal(opcoes[0], 24);
+  assert.equal(opcoes.reduce((soma, total) => soma + total, 0), 3587);
 
   assert.equal(codigo, 0, JSON.stringify(resultado));
   assert.deepEqual(resultado.acoes.map(({ operacao }) => operacao), ORDEM);
@@ -197,8 +298,8 @@ test("VOZ-CADASTROS C6: operador de mesa, número sem uso, homônimo, evento exi
       ["duvida", "numero_nao_usado"]],
     [existente("evento_adicionar_participante", { pessoa: "Maria" }), { frase: "põe a Maria no culto de domingo" },
       ["duvida", "duvida"]],
-    [existente("evento_adicionar_participante", { pessoa: "Felipe" }), { frase: "põe o Felipe no culto de domingo" },
-      ["recusado", "evento_fora_do_pedido"]],
+    [existente("evento_adicionar_participante", { pessoa: "Operador" }), { frase: "põe o Operador no culto de domingo" },
+      ["recusado", "participante_duplicado"]],
     [existente("evento_adicionar_equipamento", { equipamento: { chave: "nao_informado" } }),
       { frase: "põe no culto de domingo" }, ["duvida", "duvida"]],
     [[...EVENTO, "evento_adicionar_equipamento", { id: { chave: "a1" }, equipamento: "microfone" }],

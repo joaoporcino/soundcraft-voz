@@ -19,6 +19,7 @@ import { criarOperacoesComuns } from '../../src/composicao/terminal.js';
 import { criarFachadaPiloto, executarCli } from '../../src/interfaces/cli-leitura.js';
 import { contextoOperadorPiloto } from '../../src/aplicacao/operacoes/catalogo-operacoes-piloto.js';
 import { criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
+import { consultarVinculos } from '../../src/aplicacao/casos-de-uso/instalacao/index.js';
 import { instanteLocal } from '../../src/dominio/eventos/ocorrencia.js';
 import { TERMINAL } from "../fixtures/terminal.js";
 
@@ -39,7 +40,7 @@ const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar
   'equipe_criar', 'equipe_consultar', 'equipe_listar', 'equipe_atualizar', 'equipe_adicionar_integrante',
   'equipe_remover_integrante', 'equipe_excluir',
   'evento_etapa_listar', 'evento_etapa_consultar', 'evento_etapa_criar', 'evento_etapa_renomear', 'evento_etapa_excluir',
-  'evento_etapa_atual', 'evento_etapa_trocar', 'evento_etapa_definir_acesso',
+  'evento_etapa_atual', 'evento_etapa_trocar', 'evento_etapa_definir_acesso', 'evento_etapa_definir_perfil', 'evento_etapa_remover_perfil', 'evento_etapa_vincular_configuracao', 'evento_etapa_desvincular_configuracao',
   'evento_criar', 'evento_atualizar', 'evento_consultar', 'evento_listar', 'evento_adicionar_participante', 'evento_adicionar_equipamento',
   'evento_remover_participante', 'evento_remover_equipamento', 'evento_selecionar', 'evento_atual', 'evento_excluir',
   'evento_encerrar', 'evento_ocorrencia_criar', 'evento_ocorrencia_alterar', 'evento_ocorrencia_remover',
@@ -48,6 +49,11 @@ const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar
   'pessoa_associar_papel', 'pessoa_remover_papel', 'acl_consultar', 'acl_conceder', 'acl_revogar',
   'vinculo_entrada_consultar', 'vinculo_entrada_definir', 'vinculo_entrada_remover', 'instalacao_topologia_consultar',
   'conexao_portas_consultar', 'conexao_portas_conectar', 'conexao_portas_desconectar',
+  'pessoa_vinculos_consultar', 'equipamento_vinculos_consultar', 'evento_vinculos_consultar', 'papel_vinculos_consultar',
+  'equipe_vinculos_consultar',
+  'evento_vincular_pessoas', 'pessoa_vincular_eventos', 'pessoa_vincular_equipamentos', 'equipamento_vincular_pessoas',
+  'pessoa_vincular_papeis', 'papel_vincular_pessoas', 'equipe_vincular_pessoas', 'pessoa_vincular_equipes',
+  'evento_definir_papeis',
   'instalacao_palavra_aviso_consultar', 'instalacao_palavra_aviso_definir',
   'entrada_computador_listar', 'entrada_computador_consultar', 'entrada_computador_definir', 'entrada_computador_remover', 'historico_consultar_piloto',
   'mute_contribuicoes_mesa', 'ajustar_nivel', 'definir_mute', 'desfazer_ajuste', 'mute_envio_mesa', 'nivel_envio_mesa',
@@ -66,6 +72,8 @@ const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar
 const CONSULTAS = ['papel_listar', 'papel_consultar', 'acl_consultar', 'equipe_listar', 'equipe_consultar', 'evento_listar', 'evento_consultar', 'evento_atual',
   'evento_etapa_listar', 'evento_etapa_consultar', 'evento_etapa_atual', 'pessoa_listar', 'pessoa_consultar', 'equipamento_listar', 'equipamento_consultar',
   'conexao_mesa_consultar', 'vinculo_entrada_consultar', 'evento_ocorrencia_listar', 'conexao_portas_consultar',
+  'pessoa_vinculos_consultar', 'equipamento_vinculos_consultar', 'evento_vinculos_consultar', 'papel_vinculos_consultar',
+  'equipe_vinculos_consultar',
   'instalacao_limite_evento_consultar', 'instalacao_topologia_consultar', 'instalacao_palavra_aviso_consultar',
   'entrada_computador_listar', 'entrada_computador_consultar', 'historico_consultar_piloto'];
 const catalogo = new Map(criarFachadaPiloto().listar('tui').map((r) => [r.id, r]));
@@ -156,6 +164,27 @@ const respostasPadrao = {
   pessoa_reativar: { estado: 'pessoa_reativada', id: 'ana', ativa: true },
 };
 
+/** Consultas de ficha pela leitura real, sobre um retrato fictício coerente com as respostas padrão. */
+function ficha(tipo, id, mudancas = {}) {
+  const retrato = {
+    mesa: 'ui24r', conexoesPortas: [], fontesNoMixer: [],
+    equipamentos: [{ ...MESA, portas: [PORTA] },
+      { id: 'mic', nome: 'Microfone', tipo: 'microfone', portas: [{ codigo: 'xlr', nome: 'Saída', funcaoAudio: 'saida' }] }],
+    cadastros: {
+      pessoas: [{ id: 'ana', nome: 'Ana', papeis: ['baixo'], equipamentos: [] }], pessoasInativas: [],
+      equipamentosInativos: [], papeis: [PAPEL], equipes: [{ ...EQUIPE }], conexoesMesa: [CONEXAO],
+      eventos: [{ ...EVENTO, nome: 'Culto de domingo' }],
+      ...mudancas,
+    },
+  };
+  return consultarVinculos({ retrato: { ler: (consultar) => consultar(retrato) }, eventoAtual: () => 'culto',
+    etapas: () => ({ revisao: REVISAO, etapas: [ETAPA], etapaAtual: undefined }) }, { tipo, id })
+    ?? { estado: 'nao_encontrado' };
+}
+for (const tipo of ['pessoa', 'equipamento', 'evento', 'equipe', 'papel']) {
+  respostasPadrao[`${tipo}_vinculos_consultar`] = ({ id }) => ficha(tipo, id);
+}
+
 /** Fronteira simulada com o contrato real do catálogo; cada resposta pode ser um valor ou uma função. */
 function fronteiraSimulada(respostas = {}) {
   const pedidos = [];
@@ -205,6 +234,30 @@ async function abrir(t, fronteira) {
   return { app, tela, ver, teclas };
 }
 
+/** Desce até o item cuja linha focada casa com o padrão; a ficha mostra o foco com `>`. */
+async function focar(c, padrao) {
+  for (let i = 0; i < 60; i += 1) {
+    if (padrao.test(c.tela())) return;
+    await c.teclas(SETA_BAIXO);
+    await pausa(15);
+  }
+  assert.fail(`foco ${padrao} não alcançado em:\n${c.tela()}`);
+}
+/** Foca e confirma. */
+async function escolher(c, padrao) {
+  await focar(c, padrao);
+  await c.teclas(ENTER);
+}
+/** No campo de referência em foco, abre a lista, busca o nome e escolhe. */
+async function referencia(c, nome) {
+  await c.teclas(ENTER);
+  await c.ver(/ESCOLHER: /);
+  await pausa(30);
+  if (nome) await c.teclas('/', nome);
+  await c.teclas(ENTER);
+  await pausa(30);
+}
+
 async function abrirPessoas(t, fronteira) {
   const c = await abrir(t, fronteira);
   await c.teclas(ENTER);
@@ -247,10 +300,10 @@ test('navegação por setas, Tab, Enter e Esc leva da lista ao detalhe e volta a
   await c.teclas(SETA_CIMA);
   await c.ver(/> \+ Cadastrar pessoa/);
   await c.teclas('\t', ENTER);
-  await c.ver(/Papéis\s+baixo/);
+  await c.ver(/PAPÉIS HABITUAIS \(1\)[\s\S]*Baixo/);
   assert.match(c.tela(), /Situação\s+ativa/);
-  assert.match(c.tela(), /Equipamentos\s+nenhum/);
-  assert.deepEqual(fronteira.pedidos.at(-1), ['pessoa_consultar', { id: 'ana' }]);
+  assert.match(c.tela(), /EQUIPAMENTOS QUE PODE USAR \(0\)[\s\S]*Nenhum equipamento\./);
+  assert.deepEqual(fronteira.pedidos.slice(-2), [['pessoa_consultar', { id: 'ana' }], ['pessoa_vinculos_consultar', { id: 'ana' }]]);
   await c.teclas(ESC);
   await c.ver(/Somente ativas[\s\S]*Ana\s+ana/);
   await c.teclas(ESC);
@@ -283,12 +336,12 @@ test('cadastro mostra no campo os erros devolvidos pela fronteira e envia os val
   const c = await abrirPessoas(t, fronteira);
   await c.teclas(ENTER);
   await c.ver(/CADASTRAR PESSOA/);
-  await c.teclas(ENTER, ENTER, ENTER);
-  await c.ver(/> Identificador \*\s+_[\s\S]*?ERRO: Obrigatório\.[\s\S]*Nome \*[\s\S]*?ERRO: Valor inválido\./);
+  await c.teclas(ENTER, ENTER);
+  await c.ver(/> Identificador\s+_[\s\S]*?ERRO: Obrigatório\.[\s\S]*Nome \*[\s\S]*?ERRO: Valor inválido\./);
   assert.deepEqual(fronteira.escritas(), [['pessoa_cadastrar', {}]]);
 
   await c.teclas('b', 'i', 'x', APAGAR, 'a');
-  await c.ver(/Identificador \*\s+bia_/);
+  await c.ver(/Identificador\s+bia_/);
   await c.teclas(ENTER, 'Bia Conceição q', APAGAR, APAGAR);
   await c.ver(/Nome \*\s+Bia Conceição_/);
   await c.teclas(ENTER, ENTER);
@@ -301,8 +354,10 @@ test('recusa do cadastro aparece no campo e preserva o que foi digitado', async 
   const c = await abrirPessoas(t, fronteira);
   await c.teclas(ENTER);
   await c.ver(/CADASTRAR PESSOA/);
-  await c.teclas('ana', ENTER, 'Outra', ENTER, ENTER);
-  await c.ver(/CADASTRAR PESSOA[\s\S]*Identificador \*\s+ana[\s\S]*ERRO: Recusado: ID já cadastrado: ana/);
+  await c.teclas('Outra', ENTER, ENTER);
+  await c.ver(/CADASTRAR PESSOA[\s\S]*> Identificador[\s\S]*ERRO: Recusado: ID já cadastrado: ana/);
+  await c.teclas('ana');
+  await c.ver(/Identificador\s+ana_/);
   assert.match(c.tela(), /Nome \*\s+Outra/);
   assert.equal(fronteira.escritas().length, 1);
 });
@@ -327,11 +382,11 @@ test('alteração envia o ID fixo com o novo nome e Esc descarta sem pedido', as
   const fronteira = fronteiraSimulada();
   const c = await abrirPessoas(t, fronteira);
   await c.teclas(SETA_BAIXO, ENTER);
-  await c.ver(/> Alterar nome/);
+  await c.ver(/> Nome\s+Ana/);
   await c.teclas(ENTER);
   await c.ver(/ALTERAR PESSOA[\s\S]*Identificador\s+ana[\s\S]*Nome \*\s+Ana_/);
   await c.teclas('x', ESC);
-  await c.ver(/> Alterar nome/);
+  await c.ver(/> Nome\s+Ana/);
   assert.deepEqual(fronteira.escritas(), []);
   await c.teclas(ENTER);
   await c.ver(/Nome \*\s+Ana_/);
@@ -346,7 +401,7 @@ test('remover inativa a pessoa e a recusa da aplicação mantém o detalhe', asy
   const c = await abrirPessoas(t, fronteira);
   await c.teclas(SETA_BAIXO, ENTER);
   await c.ver(/Remover \(inativar\)/);
-  await c.teclas(SETA_BAIXO, ENTER);
+  await escolher(c, /> Remover \(inativar\)/);
   await c.ver(/Recusado: ultimo_administrador/);
   assert.match(c.tela(), /Identificador\s+ana/);
   resposta = respostasPadrao.pessoa_inativar;
@@ -358,6 +413,7 @@ test('remover inativa a pessoa e a recusa da aplicação mantém o detalhe', asy
 test('a tecla i inclui inativas e a pessoa inativa pode ser reativada', async (t) => {
   const fronteira = fronteiraSimulada({
     pessoa_listar: ({ inativas }) => ({ estado: 'lido', pessoas: inativas ? [{ ...ANA, ativa: false }] : [] }),
+    pessoa_vinculos_consultar: ({ id }) => ficha('pessoa', id, { pessoasInativas: ['ana'] }),
   });
   const c = await abrirPessoas(t, fronteira);
   await c.teclas('i');
@@ -365,7 +421,7 @@ test('a tecla i inclui inativas e a pessoa inativa pode ser reativada', async (t
   assert.deepEqual(fronteira.pedidos.at(-1), ['pessoa_listar', { inativas: true }]);
   await c.teclas(SETA_BAIXO, ENTER);
   await c.ver(/Reativar/);
-  await c.teclas(SETA_BAIXO, ENTER);
+  await escolher(c, /> Reativar/);
   await c.ver(/Pessoa reativada\./);
   assert.deepEqual(fronteira.escritas(), [['pessoa_reativar', { id: 'ana' }]]);
 });
@@ -390,6 +446,7 @@ test('terminal pequeno mostra aviso, ignora ações e preserva o formulário ao 
   await c.teclas(ENTER);
   await c.ver(/CADASTRAR PESSOA/);
   await c.teclas('bia');
+  await c.ver(/Nome \*\s+bia_/);
   redimensionar(c.app, 30, 10);
   await c.ver(/Terminal pequeno/);
   // O manipulador de teclas só é desativado no efeito que segue o quadro.
@@ -397,7 +454,7 @@ test('terminal pequeno mostra aviso, ignora ações e preserva o formulário ao 
   assert.doesNotMatch(c.tela(), /CADASTRAR/);
   await c.teclas('z', ENTER, ESC);
   redimensionar(c.app, 100, 40);
-  await c.ver(/> Identificador \*\s+bia_/);
+  await c.ver(/> Nome \*\s+bia_/);
   assert.deepEqual(fronteira.escritas(), []);
 });
 
@@ -455,6 +512,10 @@ test('os desfechos separam vazio, ausência, recusa, conflito, falha e efeito de
   assert.equal(tipo({ estado: 'falha' }, true), 'efeito_desconhecido');
   assert.equal(tipo({ estado: 'algo_novo' }, true), 'efeito_desconhecido');
   assert.equal(tipo({ estado: 'algo_novo' }), 'falha');
+  assert.match(classificar({ estado: 'recusado', motivo: 'etapa_com_vinculos', perfis: 1, configuracoes: 2 },
+    { mutacao: true }).mensagem, /remova antes os perfis e as configurações da mesa/);
+  assert.match(classificar({ estado: 'nao_confirmada', motivo: 'conflito_revisao', etapaConfirmada: 'coral', tentativas: [] },
+    { mutacao: true }).mensagem, /coral continua atual.*as configurações desta etapa mudaram durante a troca/s);
   assert.equal(classificar({ estado: 'recusado', motivo: "ENOENT: open 'C:/segredo'" }).mensagem,
     'Recusado: a aplicação recusou o pedido');
 });
@@ -470,7 +531,7 @@ async function abrirEquipamentos(t, fronteira) {
 async function abrirEquipamento(t, fronteira) {
   const c = await abrirEquipamentos(t, fronteira);
   await c.teclas(SETA_BAIXO, ENTER);
-  await c.ver(/> Alterar dados/);
+  await c.ver(/EQUIPAMENTO: [\s\S]*PORTAS/);
   await pausa(30);
   return c;
 }
@@ -480,8 +541,9 @@ const descer = (vezes) => Array(vezes).fill(SETA_BAIXO);
 test('equipamentos: lista, detalhe com portas e volta, sem escrita', async (t) => {
   const fronteira = fronteiraSimulada();
   const c = await abrirEquipamento(t, fronteira);
-  assert.match(c.tela(), /Tipo\s+mesa[\s\S]*Situação\s+ativo[\s\S]*Porta lan\s+Rede \(ambas\)/);
-  assert.deepEqual(fronteira.pedidos.slice(2), [['equipamento_listar', {}], ['equipamento_consultar', { id: 'ui24r' }]]);
+  assert.match(c.tela(), /Tipo\s+mesa[\s\S]*Situação\s+ativo[\s\S]*PORTAS \(1\)[\s\S]*Rede\s+ambas\s+sem conexão/);
+  assert.deepEqual(fronteira.pedidos.slice(2), [['equipamento_listar', {}], ['equipamento_consultar', { id: 'ui24r' }],
+    ['equipamento_vinculos_consultar', { id: 'ui24r' }]]);
   await c.teclas(ESC);
   await c.ver(/Somente ativos[\s\S]*> Mesa\s+ui24r\s+mesa/);
   await c.teclas(ESC);
@@ -492,12 +554,14 @@ test('equipamentos: lista, detalhe com portas e volta, sem escrita', async (t) =
 test('ações sem operação no catálogo aparecem indisponíveis, explicam o motivo e não fazem pedido', async (t) => {
   const fronteira = fronteiraSimulada();
   const c = await abrirEquipamento(t, fronteira);
-  for (const rotulo of ['Adicionar porta', 'Remover porta', 'Excluir equipamento', 'Vias internas',
-    'Caminho de instalação']) assert.match(c.tela(), new RegExp(`${rotulo} \\(indisponível\\)`));
   const pedidos = fronteira.pedidos.length;
-  await c.teclas(...descer(6), ENTER);
+  await focar(c, />\s+\+ Adicionar porta \(indisponível\)/);
+  await c.teclas(ENTER);
   await c.ver(/Adicionar porta: não há operação no catálogo comum\./);
-  await c.teclas(...descer(4), ENTER);
+  for (const rotulo of ['Remover porta', 'Excluir equipamento', 'Vias internas', 'Caminho de instalação']) {
+    await focar(c, new RegExp(`> ${rotulo} \\(indisponível\\)`));
+  }
+  await c.teclas(ENTER);
   await c.ver(/Caminho de instalação: não há operação no catálogo comum\./);
   assert.equal(fronteira.pedidos.length, pedidos);
 });
@@ -526,14 +590,14 @@ test('cadastro de equipamento escolhe a função de áudio, mostra erros por cam
   const c = await abrirEquipamentos(t, fronteira);
   await c.teclas(ENTER);
   await c.ver(/CADASTRAR EQUIPAMENTO/);
-  await c.teclas(...descer(9), ENTER);
-  await c.ver(/Identificador \*\s+_[\s\S]*?ERRO: Obrigatório\.[\s\S]*Função de áudio \*\s+< escolha >[\s\S]*?ERRO: Obrigatório\./);
+  await c.teclas(...descer(4), ENTER);
+  await c.ver(/Identificador\s+_[\s\S]*?ERRO: Obrigatório\.[\s\S]*Função de áudio \*\s+< escolha >[\s\S]*?ERRO: Obrigatório\./);
   assert.deepEqual(fronteira.escritas(), [['equipamento_cadastrar', {}]]);
   await c.teclas('mic1', ENTER, 'microfone', ENTER, 'Voz 1', ENTER, 'xlr', ENTER, 'z', ESQUERDA);
   await c.ver(/Função de áudio \*\s+< ambas >/);
   await c.teclas(DIREITA, DIREITA);
   await c.ver(/Função de áudio \*\s+< saida >/);
-  await c.teclas(ENTER, ENTER, ENTER, ENTER, ENTER, ENTER);
+  await c.teclas(ENTER, ENTER);
   await c.ver(/Equipamento cadastrado\./);
   assert.deepEqual(fronteira.escritas().at(-1),
     ['equipamento_cadastrar', { id: 'mic1', tipo: 'microfone', nome: 'Voz 1', porta: 'xlr', 'funcao-audio': 'saida' }]);
@@ -546,9 +610,10 @@ test('recusa do cadastro de equipamento preserva o digitado e não repete o pedi
   const c = await abrirEquipamentos(t, fronteira);
   await c.teclas(ENTER);
   await c.ver(/CADASTRAR EQUIPAMENTO/);
-  await c.teclas('ui24r', ENTER, 'mesa', ENTER, 'Outra', ENTER, 'lan', ENTER, DIREITA, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER);
+  await c.teclas('mesa', ENTER, 'Outra', ENTER, 'lan', ENTER, DIREITA, ENTER, ENTER);
   await c.ver(/Recusado: ID já cadastrado: ui24r/);
-  assert.match(c.tela(), /Identificador \*\s+ui24r[\s\S]*Nome \*\s+Outra/);
+  await c.teclas('ui24r');
+  await c.ver(/Identificador\s+ui24r_[\s\S]*Nome \*\s+Outra/);
   assert.equal(fronteira.escritas().length, 1);
 });
 
@@ -558,16 +623,16 @@ test('alteração do equipamento e da porta envia os identificadores fixos e Esc
   await c.teclas(ENTER);
   await c.ver(/ALTERAR EQUIPAMENTO[\s\S]*Identificador\s+ui24r[\s\S]*Nome\s+Mesa_/);
   await c.teclas('x', ESC);
-  await c.ver(/> Alterar dados/);
+  await c.ver(/> Nome\s+Mesa/);
   assert.deepEqual(fronteira.escritas(), []);
   await c.teclas(ENTER);
   await c.ver(/Nome\s+Mesa_/);
   await c.teclas(' A', ENTER, '_digital', ENTER, ENTER, ENTER, ENTER, ENTER, ENTER);
   await c.ver(/Equipamento alterado\./);
   assert.deepEqual(fronteira.escritas().at(-1), ['equipamento_atualizar', { id: 'ui24r', nome: 'Mesa A', tipo: 'mesa_digital' }]);
-  await c.ver(/> Alterar dados/);
+  await c.ver(/EQUIPAMENTO: Mesa[\s\S]*PORTAS/);
   await pausa(30);
-  await c.teclas(SETA_BAIXO, ENTER);
+  await escolher(c, />\s+Rede/);
   await c.ver(/ALTERAR PORTA[\s\S]*Código da porta\s+lan[\s\S]*Função de áudio\s+< ambas >/);
   await c.teclas(' 1', ENTER, DIREITA, ENTER, ENTER);
   await c.ver(/Porta alterada\./);
@@ -583,11 +648,12 @@ test('inativar e reativar equipamento, com recusa mantendo o detalhe', async (t)
       estado: 'lido', equipamentos: ativo || inativos ? [{ ...MESA, ativo }] : [],
     }),
     equipamento_inativar: () => resposta,
+    equipamento_vinculos_consultar: ({ id }) => ficha('equipamento', id, { equipamentosInativos: ativo ? [] : ['ui24r'] }),
   });
   const c = await abrirEquipamento(t, fronteira);
-  await c.teclas(...descer(4), ENTER);
+  await escolher(c, /> Inativar/);
   await c.ver(/Recusado: equipamento não encontrado: ui24r/);
-  assert.match(c.tela(), /Identificador\s+ui24r/);
+  assert.match(c.tela(), /EQUIPAMENTO: Mesa[\s\S]*> Inativar/);
   resposta = respostasPadrao.equipamento_inativar;
   ativo = false;
   await c.teclas(ENTER);
@@ -597,9 +663,9 @@ test('inativar e reativar equipamento, com recusa mantendo o detalhe', async (t)
   await c.ver(/Mesa\s+ui24r\s+mesa\s+\[inativo\]/);
   assert.deepEqual(fronteira.pedidos.at(-1), ['equipamento_listar', { inativos: true }]);
   await c.teclas(SETA_BAIXO, ENTER);
-  await c.ver(/Reativar/);
+  await c.ver(/Situação\s+inativo/);
   await pausa(30);
-  await c.teclas(...descer(4), ENTER);
+  await escolher(c, /> Reativar/);
   await c.ver(/Equipamento reativado\./);
   assert.deepEqual(fronteira.escritas(), [['equipamento_inativar', { id: 'ui24r' }],
     ['equipamento_inativar', { id: 'ui24r' }], ['equipamento_reativar', { id: 'ui24r' }]]);
@@ -607,20 +673,25 @@ test('inativar e reativar equipamento, com recusa mantendo o detalhe', async (t)
 
 test('conexão da mesa: ausência permite cadastrar com revisão zero e falha não vira ausência', async (t) => {
   let resposta = { estado: 'nao_encontrado' };
-  const fronteira = fronteiraSimulada({ conexao_mesa_consultar: () => resposta });
+  const fronteira = fronteiraSimulada({ conexao_mesa_consultar: () => resposta,
+    equipamento_vinculos_consultar: ({ id }) => ficha('equipamento', id, { conexoesMesa: [] }) });
   const c = await abrirEquipamento(t, fronteira);
-  await c.teclas(...descer(2), ENTER);
-  await c.ver(/Nenhuma conexão cadastrada\.[\s\S]*\+ Cadastrar conexão/);
-  assert.deepEqual(fronteira.pedidos.at(-1), ['conexao_mesa_consultar', { mesa: 'ui24r' }]);
-  resposta = { estado: 'recusado', motivo: 'falha_consulta' };
-  await c.teclas('r');
-  await c.ver(/Não foi possível consultar\. Recusado: falha_consulta/);
-  assert.doesNotMatch(c.tela(), /Nenhuma conexão|Cadastrar conexão/);
-  resposta = { estado: 'nao_encontrado' };
-  await c.teclas('r');
-  await c.ver(/\+ Cadastrar conexão/);
-  await c.teclas(ENTER);
+  assert.match(c.tela(), /CONEXÃO DE REDE DA MESA[\s\S]*Endereço\s+não cadastrado/);
+  await escolher(c, /> Endereço/);
   await c.ver(/SALVAR CONEXÃO DA MESA[\s\S]*Revisão\s+0/);
+  assert.deepEqual(fronteira.pedidos.at(-1), ['conexao_mesa_consultar', { mesa: 'ui24r' }]);
+  await c.teclas(ESC);
+  await c.ver(/EQUIPAMENTO: Mesa/);
+  await pausa(30);
+  resposta = { estado: 'recusado', motivo: 'falha_consulta' };
+  await c.teclas(ENTER);
+  await c.ver(/Não foi possível consultar\. Recusado: falha_consulta/);
+  assert.doesNotMatch(c.tela(), /Revisão|Salvar\]/);
+  resposta = { estado: 'nao_encontrado' };
+  await pausa(30);
+  await c.teclas('r');
+  await c.ver(/SALVAR CONEXÃO DA MESA[\s\S]*Revisão\s+0/);
+  await pausa(30);
   await c.teclas('10.0.0.9', ENTER, DIREITA, ENTER, ENTER);
   await c.ver(/Conexão salva\./);
   assert.deepEqual(fronteira.escritas(),
@@ -631,23 +702,27 @@ test('conexão da mesa: conflito de revisão e recusa preservam o digitado e vol
   let resposta = { estado: 'recusado', motivo: 'conflito_revisao' };
   const fronteira = fronteiraSimulada({ conexao_mesa_salvar: () => resposta });
   const c = await abrirEquipamento(t, fronteira);
-  await c.teclas(...descer(2), ENTER);
-  await c.ver(/Endereço\s+10\.0\.0\.2[\s\S]*Revisão\s+3/);
-  await c.teclas(ENTER);
-  await c.ver(/SALVAR CONEXÃO DA MESA/);
+  assert.match(c.tela(), /Endereço\s+10\.0\.0\.2[\s\S]*Adapter\s+fork-fixado/);
+  await escolher(c, /> Endereço/);
+  await c.ver(/SALVAR CONEXÃO DA MESA[\s\S]*Revisão\s+3/);
+  await pausa(30);
   await c.teclas('5', ENTER, ENTER, ENTER);
   await c.ver(/Conflito de revisão\. Recarregue antes de repetir\./);
   assert.match(c.tela(), /Endereço \*\s+10\.0\.0\.25/);
   resposta = { estado: 'recusado', motivo: 'mesa_nao_encontrada_ou_inativa' };
   await c.teclas(ENTER);
-  await c.ver(/Recusado: mesa_nao_encontrada_ou_inativa/);
+  await c.ver(/Recusado: mesa não encontrada ou inativa/);
   const esperado = ['conexao_mesa_salvar', { mesa: 'ui24r', revisao: 3, endereco: '10.0.0.25', adapter: 'fork-fixado' }];
   assert.deepEqual(fronteira.escritas(), [esperado, esperado]);
-  const consultas = () => fronteira.pedidos.filter(([id]) => id === 'conexao_mesa_consultar').length;
-  const antes = consultas();
+  const consultas = (nome) => fronteira.pedidos.filter(([id]) => id === nome).length;
+  const [fichas, rede] = ['equipamento_vinculos_consultar', 'conexao_mesa_consultar'].map(consultas);
   await c.teclas(ESC);
-  await c.ver(/CONEXÃO DE REDE DA MESA[\s\S]*Revisão\s+3/);
-  assert.equal(consultas(), antes + 1);
+  await c.ver(/CONEXÃO DE REDE DA MESA[\s\S]*Endereço\s+10\.0\.0\.2/);
+  assert.equal(consultas('equipamento_vinculos_consultar'), fichas + 1);
+  await pausa(30);
+  await c.teclas(ENTER);
+  await c.ver(/SALVAR CONEXÃO DA MESA[\s\S]*Revisão\s+3/);
+  assert.equal(consultas('conexao_mesa_consultar'), rede + 1);
 });
 
 const MIC = { id: 'mic', nome: 'Microfone', tipo: 'microfone', ativo: true };
@@ -663,7 +738,7 @@ async function abrirVinculos(t, respostas = {}) {
     ...respostas,
   });
   const c = await abrirEquipamento(t, fronteira);
-  await c.teclas(...descer(3), ENTER);
+  await escolher(c, />\s+ENTRADA NA MESA/);
   await c.ver(/ENTRADA NA MESA[\s\S]*Revisão\s+\d/);
   await pausa(30);
   return { ...c, fronteira };
@@ -734,16 +809,17 @@ test('entrada na mesa: com duas mesas o operador escolhe; sem mesa nada é consu
     equipamento_consultar: { estado: 'lido', equipamento: { ...MIC, portas: [XLR] } },
   });
   const c = await abrirEquipamento(t, fronteira);
-  await c.teclas(...descer(3), ENTER);
+  await escolher(c, />\s+ENTRADA NA MESA/);
   await c.ver(/Escolha a mesa[\s\S]*> Mesa \(ui24r\)[\s\S]*Reserva \(mesa2\)/);
   await c.teclas(SETA_BAIXO, ENTER);
   await c.ver(/Mesa\s+mesa2/);
   assert.deepEqual(fronteira.pedidos.at(-1), ['vinculo_entrada_consultar', { mesa: 'mesa2' }]);
   await c.teclas(ESC);
-  await c.ver(/> Alterar dados/);
+  await c.ver(/>\s+ENTRADA NA MESA/);
+  await pausa(30);
   equipamentos = [MIC];
   const antes = fronteira.pedidos.filter(([id]) => id === 'vinculo_entrada_consultar').length;
-  await c.teclas(...descer(3), ENTER);
+  await c.teclas(ENTER);
   await c.ver(/Nenhuma mesa ativa cadastrada\./);
   assert.equal(fronteira.pedidos.filter(([id]) => id === 'vinculo_entrada_consultar').length, antes);
 });
@@ -780,7 +856,7 @@ test('a fachada devolve erros por campo sem autorizar nem executar', async (t) =
   const antes = readFileSync(arquivo, 'utf8');
   const resposta = await fronteiraReal(banco, 'admin').despachar('pessoa_cadastrar', { nome: '   ', extra: 'x' });
   assert.deepEqual(resposta, { estado: 'invalido', erros: [
-    { campo: 'id', codigo: 'obrigatorio' }, { campo: 'nome', codigo: 'invalido' }, { campo: 'extra', codigo: 'desconhecido' },
+    { campo: 'nome', codigo: 'invalido' }, { campo: 'extra', codigo: 'desconhecido' },
   ] });
   assert.equal(readFileSync(arquivo, 'utf8'), antes);
 });
@@ -900,31 +976,41 @@ async function abrirAreaEventos(t, fronteira) {
 async function abrirEvento(t, fronteira) {
   const c = await abrirAreaEventos(t, fronteira);
   await c.ir(/EVENTOS[\s\S]*\+ Cadastrar evento/, SETA_BAIXO, ENTER);
-  await c.ir(/Participantes e papéis/, SETA_BAIXO, ENTER);
+  await c.ir(/EVENTO: [\s\S]*PESSOAS/, SETA_BAIXO, ENTER);
   return c;
 }
 
 test('equipes: consulta, cadastro, alteração e integrantes enviam o ID e os parâmetros de cada operação', async (t) => {
-  const fronteira = fronteiraSimulada();
+  const fronteira = fronteiraSimulada({ pessoa_listar: { estado: 'lido',
+    pessoas: [ANA, { id: 'bia', nome: 'Bia', ativa: true }] },
+  equipe_criar: { estado: 'equipe_criada', equipe: { id: 'coral', nome: 'Coral' } } });
   const c = await abrirAreaEventos(t, fronteira);
   await c.ir(/Louvor\s+louvor\s+lv/, ENTER);
   assert.deepEqual(fronteira.pedidos.at(-1), ['equipe_listar', {}]);
   await c.ir(/CADASTRAR EQUIPE/, ENTER);
-  await c.ir(/Equipe cadastrada\./, 'coral', ENTER, 'cr', ENTER, 'Coral', ENTER, ENTER);
-  await c.ir(/Integrantes\s+1/, SETA_BAIXO, ENTER);
-  assert.deepEqual(fronteira.pedidos.at(-1), ['equipe_consultar', { id: 'louvor' }]);
-  await c.ir(/ALTERAR EQUIPE/, SETA_BAIXO, ENTER);
+  await c.ir(/Equipe cadastrada\./, 'Coral', ENTER, ENTER);
+  await c.ir(/EQUIPE: /, '');
+  await c.ir(/EQUIPES[\s\S]*Louvor\s+louvor/, ESC);
+  await c.ir(/EQUIPE: Louvor[\s\S]*INTEGRANTES \(1\)[\s\S]*Ana\s+Baixo/, SETA_BAIXO, ENTER);
+  assert.deepEqual(fronteira.pedidos.slice(-2),
+    [['equipe_consultar', { id: 'louvor' }], ['equipe_vinculos_consultar', { id: 'louvor' }]]);
+  await c.ir(/ALTERAR EQUIPE/, ENTER);
   await c.ir(/Equipe alterada\./, ENTER, ' Novo', ENTER, ENTER);
-  await c.ir(/ana\s+papéis: baixo/, ENTER);
-  await c.ir(/ADICIONAR INTEGRANTE/, ENTER);
-  await c.ir(/Integrante adicionado\./, 'bia', ENTER, ENTER, ENTER);
-  await c.ir(/Papéis habituais\s+baixo/, SETA_BAIXO, ENTER);
-  await c.ir(/Alterar papéis habituais: não há operação no catálogo comum\./, SETA_BAIXO, ENTER);
-  await c.ir(/Integrante removido\./, SETA_CIMA, ENTER);
-  await c.ir(/Excluir equipe/, ESC);
-  await c.ir(/Equipe excluída\./, SETA_BAIXO, SETA_BAIXO, ENTER);
+  await escolher(c, /> Adicionar integrante com papel habitual/);
+  await c.ir(/ADICIONAR INTEGRANTE/, '');
+  await referencia(c, 'Bia');
+  await referencia(c);
+  await c.ir(/Integrante adicionado\./, ENTER);
+  await escolher(c, />\s+Ana/);
+  await c.ir(/INTEGRANTE: Ana[\s\S]*Papéis habituais\s+Baixo/, '');
+  await escolher(c, /> Alterar papéis habituais/);
+  await c.ir(/Alterar papéis habituais: não há operação no catálogo comum\./, '');
+  await escolher(c, /> Remover da equipe/);
+  await c.ir(/Integrante removido\./, '');
+  await escolher(c, /> Excluir equipe/);
+  await c.ir(/Equipe excluída\./, '');
   assert.deepEqual(fronteira.escritas(), [
-    ['equipe_criar', { id: 'coral', codigo: 'cr', nome: 'Coral' }],
+    ['equipe_criar', { nome: 'Coral' }],
     ['equipe_atualizar', { id: 'louvor', codigo: 'lv', nome: 'Louvor Novo' }],
     ['equipe_adicionar_integrante', { id: 'louvor', pessoa: 'bia' }],
     ['equipe_remover_integrante', { id: 'louvor', pessoa: 'ana' }],
@@ -947,9 +1033,9 @@ test('eventos: vazio, falha, negação e recusa têm mensagens diferentes e não
   resposta = { estado: 'lido', eventos: [] };
   await c.ir(/\+ Cadastrar evento/, 'r');
   await c.ir(/CADASTRAR EVENTO/, ENTER);
-  await c.ir(/Recusado: ID já cadastrado: culto/, 'culto', ENTER, 'Culto', ENTER, ENTER, ENTER, ENTER);
-  assert.match(c.tela(), /Identificador(?: \*)?\s+culto/);
-  assert.deepEqual(fronteira.escritas(), [['evento_criar', { id: 'culto', nome: 'Culto' }]]);
+  await c.ir(/Recusado: ID já cadastrado: culto/, 'Culto', ENTER, ENTER);
+  assert.match(c.tela(), /> Identificador[\s\S]*Nome \*\s+Culto/);
+  assert.deepEqual(fronteira.escritas(), [['evento_criar', { nome: 'Culto' }]]);
   await c.ir(/Cadastrar evento/, ESC);
   await c.ir(/EQUIPES E EVENTOS/, ESC);
   await c.ir(/EVENTO ATUAL[\s\S]*Não foi possível consultar\. Falha na consulta/, SETA_BAIXO, SETA_BAIXO, ENTER);
@@ -960,23 +1046,27 @@ test('eventos: vazio, falha, negação e recusa têm mensagens diferentes e não
   await c.ir(/não foi encontrado/, 'r');
   atual = { estado: 'recuperado', origem: 'manual', evento: EVENTO };
   await c.ir(/Identificador\s+culto[\s\S]*Abrir evento/, 'r');
-  await c.ir(/Participantes e papéis/, ENTER);
+  await c.ir(/EVENTO: [\s\S]*PESSOAS/, ENTER);
 });
 
 test('seleção do evento envia um único pedido com o ID, sem etapa intermediária', async (t) => {
   const fronteira = fronteiraSimulada();
   const c = await abrirEvento(t, fronteira);
   const antes = fronteira.pedidos.length;
-  await c.ir(/Evento selecionado\./, ...descer(4), ENTER);
+  await escolher(c, /> Selecionar como evento atual/);
+  await c.ir(/Evento selecionado\./, '');
   assert.match(c.tela(), /Identificador\s+culto[\s\S]*> Selecionar como evento atual/);
-  assert.deepEqual(fronteira.pedidos.slice(antes), [['evento_selecionar', { id: 'culto' }]]);
+  // Depois do único pedido de escrita, a ficha só consulta de novo.
+  assert.deepEqual(fronteira.pedidos[antes], ['evento_selecionar', { id: 'culto' }]);
+  assert.deepEqual(fronteira.escritas(), [['evento_selecionar', { id: 'culto' }]]);
 });
 
 test('seleção recusada mantém o evento na tela sem reenviar', async (t) => {
   const fronteira = fronteiraSimulada({
     evento_selecionar: { estado: 'recusado', motivo: 'evento não encontrado: culto' } });
   const c = await abrirEvento(t, fronteira);
-  await c.ir(/Recusado: evento não encontrado: culto/, ...descer(4), ENTER);
+  await escolher(c, /> Selecionar como evento atual/);
+  await c.ir(/Recusado: evento não encontrado: culto/, '');
   assert.match(c.tela(), /Identificador(?: \*)?\s+culto/);
   assert.deepEqual(fronteira.escritas(), [['evento_selecionar', { id: 'culto' }]]);
 });
@@ -986,29 +1076,42 @@ test('participantes e equipamentos do evento: inclusão com inteiros, remoção 
   const fronteira = fronteiraSimulada({ evento_adicionar_participante: (parametros) => (
     typeof parametros['retorno-digital'] === 'string'
       ? { estado: 'invalido', erros: [{ campo: 'retorno-digital', codigo: 'invalido' }] }
-      : respostasPadrao.evento_adicionar_participante) });
+      : respostasPadrao.evento_adicionar_participante),
+  pessoa_listar: { estado: 'lido', pessoas: [ANA, { id: 'bia', nome: 'Bia', ativa: true }] },
+  papel_listar: { estado: 'lido', papeis: [PAPEL, { id: 'voz', nome: 'Voz', codigo: 'vz' }] },
+  equipamento_listar: { estado: 'lido', equipamentos: [{ id: 'fone', nome: 'Fone', tipo: 'fone', ativo: true }] } });
   const c = await abrirEvento(t, fronteira);
-  await c.ir(/ana\s+papéis: baixo/, ENTER);
-  await c.ir(/ADICIONAR PARTICIPANTE/, ENTER);
-  await c.ir(/Retorno digital[\s\S]*ERRO: Valor inválido/, 'bia', ENTER, 'voz', ENTER, 'x', ENTER, ENTER);
+  assert.match(c.tela(), /PESSOAS \(1\)[\s\S]*Ana\s+Baixo\s+Microfone, canal 2/);
+  await escolher(c, /> Adicionar pessoa com papel e retorno digital/);
+  await c.ir(/ADICIONAR PARTICIPANTE/, '');
+  await referencia(c, 'Bia');
+  await referencia(c, 'Voz');
+  await c.ir(/Retorno digital[\s\S]*ERRO: Valor inválido/, 'x', ENTER, ENTER);
   assert.deepEqual(fronteira.escritas(),
     [['evento_adicionar_participante', { id: 'culto', pessoa: 'bia', papel: 'voz', 'retorno-digital': 'x' }]]);
   await c.ir(/Retorno digital\s+_/, APAGAR);
   await c.ir(/Participante adicionado\./, '3', ENTER, ENTER);
-  await c.ir(/Substituir participante \(indisponível\)/, SETA_BAIXO, ENTER);
-  await c.ir(/Alterar papéis do participante: não há operação/, SETA_BAIXO, ENTER);
-  await c.ir(/Participante removido\./, SETA_CIMA, ENTER);
-  await c.ir(/Participantes e papéis/, ESC);
-  await c.ir(/mic\s+ana\s+canal 2/, SETA_BAIXO, ENTER);
-  await c.ir(/ATRIBUIR EQUIPAMENTO/, ENTER);
-  await c.ir(/Equipamento atribuído\./, 'fone', ENTER, ENTER, '4', ENTER, ENTER);
-  await c.ir(/Remover atribuição/, SETA_BAIXO, ENTER);
-  await c.ir(/Atribuição removida\./, ENTER);
+  await escolher(c, />\s+Ana/);
+  await c.ir(/PARTICIPANTE: Ana[\s\S]*Papéis no evento\s+Baixo/, '');
+  await escolher(c, /> Substituir participante \(indisponível\)/);
+  await c.ir(/Substituir participante: não há operação/, '');
+  await escolher(c, /> Remover do evento/);
+  await c.ir(/Participante removido\./, '');
+  await escolher(c, />\s+\+ Adicionar equipamento/);
+  await c.ir(/ATRIBUIR EQUIPAMENTO/, '');
+  await referencia(c, 'Fone');
+  await referencia(c);
+  await c.ir(/Equipamento atribuído\./, '4', ENTER, ENTER);
+  assert.match(c.tela(), /Microfone\s+Ana\s+canal 2/);
+  await escolher(c, />\s+Microfone\s/);
+  await c.ir(/EQUIPAMENTO ATRIBUÍDO/, '');
+  await escolher(c, /> Remover atribuição/);
+  await c.ir(/Atribuição removida\./, '');
   assert.deepEqual(fronteira.escritas().slice(1), [
     ['evento_adicionar_participante', { id: 'culto', pessoa: 'bia', papel: 'voz', 'retorno-digital': 3 }],
     ['evento_remover_participante', { id: 'culto', pessoa: 'ana' }],
     ['evento_adicionar_equipamento', { id: 'culto', equipamento: 'fone', canal: 4 }],
-    ['evento_remover_equipamento', { id: 'culto', equipamento: 'mic', canal: 2 }],
+    ['evento_remover_equipamento', { id: 'culto', equipamento: 'mic', canal: 2, uso: 'culto-mic-2' }],
   ]);
 });
 
@@ -1016,22 +1119,25 @@ test('etapas: consulta, criação, renomeação e exclusão levam a revisão con
   let renomear = { estado: 'recusado', motivo: 'conflito_revisao' };
   const fronteira = fronteiraSimulada({ evento_etapa_renomear: () => renomear });
   const c = await abrirEvento(t, fronteira);
-  await c.ir(/Passagem\s+passagem/, SETA_BAIXO, SETA_BAIXO, ENTER);
-  assert.deepEqual(fronteira.pedidos.at(-1), ['evento_etapa_listar', { evento: 'culto' }]);
-  await c.ir(/CADASTRAR ETAPA[\s\S]*Revisão\s+7/, ENTER);
-  await c.ir(/Etapa cadastrada\./, 'coral', ENTER, 'Coral', ENTER, ' ', ENTER, ENTER);
-  await c.ir(/Nome\s+Passagem/, SETA_BAIXO, ENTER);
+  assert.match(c.tela(), /ETAPAS \(1\)[\s\S]*Passagem\s+liberada/);
+  await escolher(c, />\s+\+ Adicionar etapa/);
+  await c.ir(/CADASTRAR ETAPA[\s\S]*Nome \*/, '');
+  assert.doesNotMatch(c.tela(), /Identificador|Revisão|Encarnação/);
+  await c.ir(/Etapa cadastrada\./, 'Coral', ENTER, ' ', ENTER, ENTER);
+  await escolher(c, />\s+Passagem\s/);
+  await c.ir(/ETAPA: Passagem/, '');
   assert.deepEqual(fronteira.pedidos.at(-1), ['evento_etapa_consultar', { evento: 'culto', id: 'passagem' }]);
   await c.ir(/RENOMEAR ETAPA/, ENTER);
   await c.ir(/Conflito de revisão\./, ' 2', ENTER, ENTER);
   assert.match(c.tela(), /Nome \*\s+Passagem 2/);
   renomear = { estado: 'inalterada' };
   await c.ir(/Etapa renomeada\./, ENTER);
-  await c.ir(/Etapa excluída\./, SETA_BAIXO, ENTER);
+  await escolher(c, /> Excluir etapa/);
+  await c.ir(/Etapa excluída\./, '');
   const base = { evento: 'culto', encarnacao: 4, revisao: 7 };
   const renomeada = ['evento_etapa_renomear', { ...base, id: 'passagem', nome: 'Passagem 2' }];
   assert.deepEqual(fronteira.escritas(), [
-    ['evento_etapa_criar', { ...base, id: 'coral', nome: 'Coral', acesso: 'liberado' }],
+    ['evento_etapa_criar', { ...base, nome: 'Coral', acesso: 'liberado' }],
     renomeada, renomeada,
     ['evento_etapa_excluir', { ...base, id: 'passagem' }],
   ]);
@@ -1040,12 +1146,15 @@ test('etapas: consulta, criação, renomeação e exclusão levam a revisão con
 test('etapas: trocar a etapa atual e restringir enviam um pedido explícito cada', async (t) => {
   const fronteira = fronteiraSimulada();
   const c = await abrirEvento(t, fronteira);
-  await c.ir(/Passagem\s+passagem\s+liberado/, SETA_BAIXO, SETA_BAIXO, ENTER);
-  await c.ir(/Nome\s+Passagem[\s\S]*Tornar etapa atual/, SETA_BAIXO, ENTER);
+  await escolher(c, />\s+Passagem\s+liberada/);
+  await c.ir(/Nome\s+Passagem[\s\S]*Tornar etapa atual/, '');
   assert.match(c.tela(), /Acesso\s+liberado[\s\S]*Etapa atual\s+não/);
-  await c.ir(/Etapa atual definida\./, SETA_BAIXO, SETA_BAIXO, ENTER);
-  await c.ir(/Nome\s+Passagem[\s\S]*Restringir comandos/, ENTER);
-  await c.ir(/Acesso da etapa definido\./, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
+  await escolher(c, /> Tornar etapa atual/);
+  await c.ir(/Etapa atual definida\./, '');
+  if (!/ETAPA: Passagem/.test(c.tela())) await escolher(c, />\s+Passagem\s/);
+  await c.ir(/Nome\s+Passagem[\s\S]*Restringir comandos/, '');
+  await escolher(c, /> Restringir comandos/);
+  await c.ir(/Acesso da etapa definido\./, '');
   assert.deepEqual(fronteira.escritas(), [
     ['evento_etapa_trocar', { evento: 'culto', id: 'passagem' }],
     ['evento_etapa_definir_acesso', { evento: 'culto', id: 'passagem', acesso: 'restrito', encarnacao: 4, revisao: 7 }],
@@ -1125,12 +1234,14 @@ test('perfis: consulta, cadastro, alteração e exclusão enviam o ID e os parâ
   assert.deepEqual(fronteira.pedidos.at(-1), ['papel_listar', {}]);
   await c.ir(/CADASTRAR PERFIL/, ENTER);
   await c.ir(/Perfil cadastrado\./, 'voz', ENTER, 'vz', ENTER, 'Voz', ENTER, ENTER);
-  await c.ir(/Código\s+bx/, SETA_BAIXO, ENTER);
-  assert.deepEqual(fronteira.pedidos.at(-1), ['papel_consultar', { id: 'baixo' }]);
-  await c.ir(/ALTERAR PERFIL/, SETA_BAIXO, ENTER);
+  await c.ir(/Baixo\s+baixo\s+bx/, ESC);
+  await c.ir(/PERFIL: Baixo[\s\S]*Código\s+bx/, SETA_BAIXO, ENTER);
+  assert.deepEqual(fronteira.pedidos.slice(-2),
+    [['papel_consultar', { id: 'baixo' }], ['papel_vinculos_consultar', { id: 'baixo' }]]);
+  await c.ir(/ALTERAR PERFIL/, ENTER);
   await c.ir(/Perfil alterado\./, ENTER, ' B', ENTER, ENTER);
-  await c.ir(/Excluir perfil/, '');
-  await c.ir(/Perfil excluído\./, SETA_BAIXO, SETA_BAIXO, ENTER);
+  await escolher(c, /> Excluir perfil/);
+  await c.ir(/Perfil excluído\./, '');
   assert.deepEqual(fronteira.escritas(), [
     ['papel_cadastrar', { id: 'voz', codigo: 'vz', nome: 'Voz' }],
     ['papel_atualizar', { id: 'baixo', codigo: 'bx', nome: 'Baixo B' }],
@@ -1139,13 +1250,16 @@ test('perfis: consulta, cadastro, alteração e exclusão enviam o ID e os parâ
 });
 
 test('perfis das pessoas: associar e remover levam a pessoa e o perfil, sem confirmação adicional', async (t) => {
-  const fronteira = fronteiraSimulada();
+  const fronteira = fronteiraSimulada({ papel_listar: { estado: 'lido',
+    papeis: [PAPEL, { id: 'voz', nome: 'Voz', codigo: 'vz' }] } });
   const c = await abrirAcessos(t, fronteira, 2);
   await c.ir(/Ana\s+ana/, '');
   await c.ir(/PERFIS DA PESSOA[\s\S]*\+ Associar perfil/, ENTER);
   assert.deepEqual(fronteira.pedidos.at(-1), ['pessoa_consultar', { id: 'ana' }]);
   await c.ir(/ASSOCIAR PERFIL/, ENTER);
-  await c.ir(/Perfil associado\./, 'voz', ENTER, ENTER, ENTER);
+  await referencia(c, 'Voz');
+  await referencia(c);
+  await c.ir(/Perfil associado\./, ENTER);
   await c.ir(/Remover da pessoa/, SETA_BAIXO, ENTER);
   await c.ir(/Perfil removido da pessoa\./, ENTER);
   assert.deepEqual(fronteira.escritas(), [
@@ -1162,10 +1276,10 @@ test('concessões: conceder e revogar levam evento, escopo e a revisão consulta
   assert.match(c.tela(), /Evento\s+culto/);
   assert.match(c.tela(), /mute_envio_mesa\s+mesa ui24r, canal ch\.0, saida aux\.0/);
   await c.ir(/CONCEDER PERMISSÃO[\s\S]*Revisão\s+5/, ENTER);
-  await c.ir(/Permissão concedida\./, DIREITA, ENTER, 'ui24r', ENTER, 'ch.1', ENTER, 'aux.1', ENTER, ENTER);
+  await c.ir(/Permissão concedida\./, DIREITA, ENTER, ENTER, ENTER, 'ch.1', ENTER, 'aux.1', ENTER, ENTER);
   conceder = { estado: 'inalterada', revisao: 5 };
   await c.ir(/CONCEDER PERMISSÃO/, ENTER);
-  await c.ir(/a concessão já existia/, ESQUERDA, ENTER, 'ui24r', ENTER, 'ch.1', ENTER, ENTER, ENTER);
+  await c.ir(/a concessão já existia/, ESQUERDA, ENTER, ENTER, ENTER, 'ch.1', ENTER, ENTER, ENTER);
   await c.ir(/CONCESSÃO\s*│?\n[\s\S]*Escopo\s+mesa ui24r[\s\S]*Revogar concessão/, SETA_BAIXO, ENTER);
   await c.ir(/Concessão revogada\./, ENTER);
   const base = { evento: 'culto', papel: 'baixo', revisao: 5 };
@@ -1182,11 +1296,11 @@ test('concessões: recusa e conflito de revisão preservam a tela e não reenvia
     acl_conceder: { estado: 'recusado', motivo: 'conflito_revisao' } });
   const c = await abrirConcessoes(t, fronteira);
   await c.ir(/CONCEDER PERMISSÃO/, ENTER);
-  await c.ir(/Conflito de revisão\./, DIREITA, ENTER, 'ui24r', ENTER, 'ch.1', ENTER, ENTER, ENTER);
+  await c.ir(/Conflito de revisão\./, DIREITA, ENTER, ENTER, ENTER, 'ch.1', ENTER, ENTER, ENTER);
   assert.match(c.tela(), /Canal \(identificador\) \*\s+ch\.1/);
   await c.ir(/CONCESSÕES DO PERFIL[\s\S]*Revisão\s+5/, ESC);
   await c.ir(/CONCESSÃO\s*│?\n[\s\S]*Revogar concessão/, SETA_BAIXO, ENTER);
-  await c.ir(/Recusado: privilegio_protegido/, ENTER);
+  await c.ir(/Recusado: o papel de administrador é protegido/, ENTER);
   revogar = { estado: 'recusado', motivo: 'evento_divergente' };
   await c.ir(/Recusado: o evento atual mudou/, ENTER);
   assert.match(c.tela(), /Permissão\s+mute_envio_mesa/);
@@ -1251,7 +1365,7 @@ test('acessos pela fronteira real: a CLI vê a concessão e a revisão antiga co
   assert.deepEqual(JSON.parse(stdout).regras.map((r) => r.permissao), ['mute_envio_mesa']);
   assert.equal((await fronteira.despachar('acl_revogar', { ...alvo, revisao: JSON.parse(stdout).revisao })).estado, 'alterada');
   assert.equal(classificar(await fronteira.despachar('papel_excluir', { id: 'administrador' }), { mutacao: true }).mensagem,
-    'Recusado: privilegio_protegido');
+    'Recusado: o papel de administrador é protegido.');
   assert.equal(classificar(await fronteira.despachar('pessoa_remover_papel', { id: 'admin', papel: 'baixo' }),
     { mutacao: true }).mensagem, 'Recusado: papel não associado à pessoa');
   assert.deepEqual(await fronteiraReal(banco, undefined).despachar('acl_conceder', alvo), { estado: 'negado' });
@@ -1274,11 +1388,11 @@ test('o terminal encerra com Ctrl+C na área de acessos e devolve o modo de entr
 });
 
 test('evento: a lista e o detalhe mostram o nome, e a alteração envia o ID fixo com o novo nome', async (t) => {
-  const fronteira = fronteiraSimulada({ evento_consultar: { estado: 'lido', evento: { ...EVENTO, nome: 'Culto' } } });
+  const fronteira = fronteiraSimulada({ evento_vinculos_consultar: ({ id }) => ficha('evento', id, { eventos: [{ ...EVENTO, nome: 'Culto' }] }) });
   const c = await abrirAreaEventos(t, fronteira);
   await c.ir(/Culto de domingo\s+culto/, SETA_BAIXO, ENTER);
-  await c.ir(/Nome\s+Culto[\s\S]*Alterar nome/, SETA_BAIXO, ENTER);
-  await c.ir(/ALTERAR EVENTO[\s\S]*Identificador\s+culto[\s\S]*Nome \*\s+Culto_/, ...descer(5), ENTER);
+  await c.ir(/> Nome\s+Culto/, SETA_BAIXO, ENTER);
+  await c.ir(/ALTERAR EVENTO[\s\S]*Identificador\s+culto[\s\S]*Nome \*\s+Culto_/, ENTER);
   await c.ir(/Evento alterado\./, ' de Natal', ENTER, ENTER);
   assert.deepEqual(fronteira.escritas(), [['evento_atualizar', { id: 'culto', nome: 'Culto de Natal' }]]);
 });
@@ -1347,7 +1461,9 @@ test('ocorrências: listar, buscar, criar, alterar e remover com os parâmetros 
   let criar = { estado: 'recusado', motivo: 'ocorrencia_sobreposta' };
   const fronteira = fronteiraSimulada({ evento_ocorrencia_criar: () => criar });
   const c = await abrirEvento(t, fronteira);
-  await c.ir(/2026-12-27 18:00\s+2026-12-27 20:00\s+natal\s+futura/, ...descer(3), ENTER);
+  assert.match(c.tela(), /OCORRÊNCIAS \(1\)[\s\S]*2026-12-27 18:00\s+2026-12-27 20:00\s+futura/);
+  await escolher(c, />\s+OCORRÊNCIAS/);
+  await c.ir(/2026-12-27 18:00\s+2026-12-27 20:00\s+natal\s+futura/, '');
   assert.deepEqual(fronteira.pedidos.at(-1),
     ['evento_ocorrencia_listar', { de: '1000-01-01', ate: '9999-12-31', evento: 'culto' }]);
   await c.ir(/CADASTRAR OCORRÊNCIA[\s\S]*Início \(AAAA-MM-DDTHH:MM\)/, ENTER);
@@ -1371,7 +1487,9 @@ test('ocorrências: lista vazia, recusa e falha são diferentes', async (t) => {
   let resposta = { estado: 'lido', ocorrencias: [] };
   const fronteira = fronteiraSimulada({ evento_ocorrencia_listar: () => resposta });
   const c = await abrirEvento(t, fronteira);
-  await c.ir(/Nenhuma ocorrência cadastrada neste evento\./, ...descer(3), ENTER);
+  assert.match(c.tela(), /OCORRÊNCIAS \(0\)[\s\S]*Nenhuma ocorrência\./);
+  await escolher(c, />\s+OCORRÊNCIAS/);
+  await c.ir(/Nenhuma ocorrência cadastrada neste evento\./, '');
   resposta = { estado: 'recusado', motivo: 'evento_nao_encontrado' };
   await c.ir(/Não foi possível listar\. Recusado: evento não encontrado\./, 'r');
   assert.doesNotMatch(c.tela(), /Nenhuma ocorrência|Cadastrar ocorrência/);
@@ -1513,11 +1631,80 @@ test('perfil Administrador pela TUI: associa no evento e retira, pela fronteira 
   const c = await abrirAcessos(t, fronteira, 2);
   await c.ir(/PERFIS DA PESSOA[\s\S]*\+ Associar perfil/, ENTER);
   await c.ir(/ASSOCIAR PERFIL/, ENTER);
-  await c.ir(/Perfil associado\./, 'administrador', ENTER, 'culto', ENTER, ENTER);
+  await referencia(c, 'Administrador');
+  await referencia(c, 'Culto');
+  await c.ir(/Perfil associado\./, ENTER);
   assert.deepEqual(papeis('ana'), ['administrador']);
   await c.ir(/RETIRAR ADMINISTRADOR DO EVENTO/, SETA_BAIXO, ENTER);
-  await c.ir(/Perfil retirado\./, 'culto', ENTER, ENTER);
+  await c.ir(/RETIRAR/, '');
+  await referencia(c, 'Culto');
+  await c.ir(/Perfil retirado\./, ENTER);
   assert.deepEqual(papeis('ana'), []);
   assert.deepEqual(papeis('bia'), ['administrador']);
 });
 
+
+test('etapa no JSON: define, troca, remove, vincula e desvincula pela ficha', async (t) => {
+  const { banco, arquivo } = cadastrosTemporarios(t);
+  const fronteira = fronteiraReal(banco, 'admin');
+  const enviar = (id, parametros) => fronteira.despachar(id, parametros);
+  await enviar('evento_criar', { nome: 'Culto' });
+  await enviar('evento_selecionar', { id: 'culto' });
+  for (const nome of ['Cantor', 'Cantor passagem de som', 'Voz']) await enviar('papel_cadastrar', { nome });
+  await enviar('equipamento_cadastrar', { id: 'ui24r', nome: 'Mesa da sala', tipo: 'mesa', porta: 'lan',
+    'funcao-audio': 'ambas' });
+  const dados = () => JSON.parse(readFileSync(arquivo, 'utf8')).cadastros;
+  const etapa = () => dados().eventos.find(({ id }) => id === 'culto').etapas.find(({ id }) => id === 'louvor');
+  const c = await abrirEvento(t, fronteira);
+  await escolher(c, />\s+\+ Adicionar etapa/);
+  await c.ir(/CADASTRAR ETAPA/, '');
+  await c.ir(/Etapa cadastrada\./, 'Louvor', ENTER, ' ', ENTER, ENTER);
+  await escolher(c, />\s+Louvor\s/);
+  await c.ir(/ETAPA: Louvor[\s\S]*\+ Definir perfil/, '');
+  await escolher(c, />\s+\+ Definir perfil/);
+  await c.ir(/DEFINIR PERFIL/, '');
+  assert.doesNotMatch(c.tela(), /Encarnação|Revisão/);
+  await referencia(c, 'Cantor');
+  await referencia(c, 'passagem');
+  await c.ir(/Perfil definido\./, ENTER);
+  assert.deepEqual(etapa().perfis, [{ papel: 'cantor', perfil: 'cantor-passagem-de-som' }]);
+  await escolher(c, />\s+\+ Vincular cue ou snapshot/);
+  await c.ir(/VINCULAR CUE OU SNAPSHOT/, '');
+  await c.ir(/> Mesa \*/, '1', ENTER);
+  await referencia(c, 'sala');
+  await c.ir(/< cue >/, ' ');
+  await c.ir(/Configuração vinculada\./, ENTER, 'Domingo', ENTER, 'Abertura', ENTER, ENTER);
+  assert.deepEqual(etapa().configuracoes, [{ posicao: 1, mesa: 'ui24r', tipo: 'cue', show: 'Domingo', nome: 'Abertura' }]);
+  assert.equal(dados().etapaAtual, undefined);
+  redimensionar(c.app, 120, 40);
+  await c.ir(/EVENTO: Culto[\s\S]*Cantor → Cantor passagem de som\s+1\. cue Abertura/, ESC);
+  assert.doesNotMatch(c.tela(), /PERFIS DAS ETAPAS|PAPÉIS DAS ETAPAS|CONFIGURAÇÕES DAS ETAPAS/);
+  if (process.env.MOSTRAR_QUADROS) console.log('QUADRO EVENTO\n' + c.tela());
+  redimensionar(c.app, 50, 40);
+  await c.ir(/Perfis: Cantor → Cantor passagem de som\s+Mesa: 1\. cue Abertura/, '');
+  await c.ir(/ETAPA: Louvor[\s\S]*Abertura\s+Mesa da sala/, ENTER);
+  assert.ok(c.tela().split('\n').every((linha) => [...linha].length <= 50));
+  if (process.env.MOSTRAR_QUADROS) console.log('QUADRO ETAPA\n' + c.tela());
+  redimensionar(c.app, 100, 40);
+  await c.ir(/Posição\s+Tipo\s+Show\s+Nome\s+Mesa/, '');
+  await escolher(c, /> Tornar etapa atual/);
+  await c.ir(/Recusado: a mesa simulada está indisponível/, '');
+  assert.equal(dados().etapaAtual, undefined);
+  await focar(c, />\s+1\s+cue/);
+  assert.match(c.tela(), /x: desvincular/);
+  await c.ir(/Configuração desvinculada\./, 'x');
+  assert.equal(etapa().configuracoes, undefined);
+  await escolher(c, /> Tornar etapa atual/);
+  await c.ir(/Etapa atual definida\./, '');
+  assert.equal(dados().etapaAtual.etapa, 'louvor');
+  await c.ir(/ETAPA: Louvor[\s\S]*Etapa atual\s+sim/, ENTER);
+  await escolher(c, />\s+Cantor\s+Cantor passagem de som/);
+  await c.ir(/TROCAR PERFIL: Cantor/, '');
+  await referencia(c, 'Voz');
+  await c.ir(/Perfil definido\./, ENTER);
+  assert.deepEqual(etapa().perfis, [{ papel: 'cantor', perfil: 'voz' }]);
+  await focar(c, />\s+Cantor\s+Voz/);
+  assert.match(c.tela(), /x: remover perfil/);
+  await c.ir(/Perfil removido\./, 'x');
+  assert.equal(etapa().perfis, undefined);
+});

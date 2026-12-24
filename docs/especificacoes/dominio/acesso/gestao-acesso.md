@@ -2,7 +2,7 @@
 nome: "Gestão de acesso"
 resumo: "Decisões e limites do modelo proposto de permissões por papéis e contexto de evento."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-24"
 links_referencia: ["permissao.md", "regra-acesso.md", "../eventos/evento.md", "../eventos/participante-evento.md", "../pessoas/papel.md"]
 ---
 ## Situação atual
@@ -15,7 +15,7 @@ Uma integração experimental de teste poderá compor um vínculo explícito de 
 
 ## Decisões acordadas
 
-- Os acessos atribuídos permanecem até alteração explicitamente solicitada por alguém com perfil superior autorizado; a etapa não os reescreve, mas a etapa atual pode [limitar o que eles alcançam](../eventos/etapa.md#etapa-inicial-e-acesso) (decisão do usuário, 23/12/2026). A relação de superioridade, quem pode alterá-la e a forma de solicitar e aplicar alterações ainda precisam ser definidos.
+- Os acessos atribuídos permanecem até alteração explicitamente solicitada por alguém com perfil superior autorizado; a etapa não os reescreve. A etapa atual diz qual [perfil vale para cada papel](../eventos/etapa.md#perfil-por-etapa) e, se restrita, deixa sem efeito o papel sem perfil indicado (pedidos do usuário de 23 e 24/12/2026). Por isso uma etapa pode indicar um perfil mais amplo que o papel de base; o que o perfil pode continua só na ACL do evento. A proteção do perfil Administrador vale também aqui: ele não é indicado nem trocado por etapa. A relação de superioridade, quem pode alterá-la e a forma de solicitar e aplicar alterações ainda precisam ser definidos.
 - Uma pessoa pode exercer mais de um papel no evento. Ela reúne os acessos permitidos pelos papéis aplicáveis. Esse acúmulo não remove limites ou validações da operação; não se solicita confirmação adicional.
 - O papel efetivo no evento pode ser diferente do papel habitual na equipe, sem alterar o cadastro da equipe.
 - O mesmo modelo de gestão deve controlar acesso a campos e execução de comandos. Leitura e alteração de campo são ações distintas; executar comando é uma terceira ação sobre um comando tipado.
@@ -109,7 +109,7 @@ A [TUI-05](../../interfaces/tui/especificacao.md#tui-05-perfis-e-acessos) usa as
 
 ## Acesso às operações de cadastro pela voz
 
-Proposta (23/12/2026). O ator e a permissão `gestao_<id>` têm código, em simulação, para os [cadastros, eventos e manutenção](../../harness-interpretacao.md#ator-e-candidatos-por-voz); a trava de escalada não tem. No lugar dela, a voz só grava escala e uso no evento que o próprio pedido cria e só [seleciona evento com operador de mesa](../../harness-interpretacao.md#selecionar-e-encerrar-evento-por-voz). Na CLI e no terminal, a gestão é do [terminal local](#terminal-local-é-administrador). A voz não herda essa identidade: o ator é o da entrada de áudio, e cada operação exige a permissão `gestao_<id>` no escopo `{cadastro: <grupo>}` no evento atual, como os perfis iniciais já materializam. `acl_conceder` e `acl_revogar` mantêm a exigência de administrador do evento.
+Proposta (23/12/2026). O ator e a permissão `gestao_<id>` têm código, em simulação, para os [cadastros, eventos e manutenção](../../harness-interpretacao.md#ator-e-candidatos-por-voz); a trava de escalada não tem. Em 24/12/2026 o usuário autorizou a alteração da [escala de evento cadastrado](../../harness-interpretacao.md#escala-de-evento-por-voz) pela voz (PU-59). A voz só [seleciona evento com operador de mesa](../../harness-interpretacao.md#selecionar-e-encerrar-evento-por-voz). Na CLI e no terminal, a gestão é do [terminal local](#terminal-local-é-administrador). A voz não herda essa identidade: o ator é o da entrada de áudio, e cada operação exige a permissão `gestao_<id>` no escopo `{cadastro: <grupo>}` no evento atual, como os perfis iniciais já materializam. `acl_conceder` e `acl_revogar` mantêm a exigência de administrador do evento.
 
 Operações que mudam a identidade de uma entrada (vínculo de entrada, participante, uso de equipamento e seleção do evento) podem dar a um microfone os acessos de outra pessoa. A proposta é que, com evento definido, elas não atribuam uma entrada a quem tenha concessão que o ator não tem (`escalada_recusada`). A confirmação dessa trava está na PU-35.
 

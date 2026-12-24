@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { converterParametroProcessamento } from "../../src/integracoes/adapters/soundcraft-ui-processamentos.js";
 import { criarLacoVozMesa } from "../../src/composicao/voz-mesa.js";
 import { acao, FIM, LIMITES, operacao, preparar } from "../fixtures/voz-laco-cli.js";
 
 // c1 é o violão (canal 1), c2 a voz guia (canal 3); d1 é o retorno da pessoa (AUX 10).
 const SOBRESCRITAS = {
+  "hw.2.gain": 6 / 63, "i.2.deesser.freq": 0.7733099818,
   mgmask: 0, "settings.playMode": 0, "var.currentState": 0, "var.isRecording": 0, "var.recBusy": 0, "var.mtk.currentState": 0,
   "a.2.matrix": 0, "i.0.stereoIndex": -1, "a.9.stereoIndex": -1, "m.eq.linked": 1,
 };
@@ -20,6 +25,17 @@ const COM_EVENTO = [
   ["no canal 3, corta 3 dB em 400 hertz na banda 2", "eq_canal_mesa",
     { canal: "c2", "banda2-frequencia-hz": "v2", "banda2-ganho-db": "v1" }],
 ];
+const normalizar = (campo, valor) => converterParametroProcessamento({ variante: "i", campo, valor }).valorNormalizado;
+const ESCRITAS = {
+  ganho_canal_mesa: { "hw.2.gain": 26 / 63 },
+  grupo_mute_mesa: { mgmask: 2 },
+  eq_grafico_mesa: { "a.9.eq.peak.17": 0.6 },
+  gate_canal_mesa: { "i.2.gate.thresh": normalizar("gate.thresh", -40) },
+  compressor_canal_mesa: { "i.0.dyn.bypass": 1 },
+  deesser_canal_mesa: { "i.2.deesser.freq": normalizar("deesser.freq", 6000), "i.2.deesser.enabled": 1 },
+  eq_canal_mesa: { "i.2.eq.b2.freq": normalizar("eq.b2.freq", 400), "i.2.eq.b2.gain": normalizar("eq.b2.gain", -3) },
+};
+const setd = (chave, valor) => `3:::SETD^${chave}^${valor}`;
 const FORA_DO_PADRAO = new RegExp(COM_EVENTO.map(([, ferramenta]) => ferramenta).join("|"));
 const roteiro = (ferramenta, campos) => [...acao(ferramenta, campos), ...FIM];
 const preparado = (t, opcoes) => preparar(t, { sobrescritas: SOBRESCRITAS, ...opcoes });
@@ -31,7 +47,10 @@ async function pedir(c, frase, respostas, opcoes) {
 }
 
 test("no evento padrão ganho, grupo de mute, EQ gráfico e os quatro processamentos são recusados sem chamar o provedor nem escrever", async (t) => {
-  const c = await preparado(t, { semEvento: true });
+  const pasta = mkdtempSync(join(tmpdir(), "soundcraft-recusa-"));
+  t.after(() => rmSync(pasta, { recursive: true, force: true }));
+  const registro = join(pasta, "mesa.jsonl");
+  const c = await preparado(t, { semEvento: true, simulacao: { registro } });
   const frases = [
     ...COM_EVENTO.map(([frase]) => frase),
     "desliga o grupo de mute 2", "liga o bypass do equalizador gráfico do meu retorno",
@@ -46,6 +65,7 @@ test("no evento padrão ganho, grupo de mute, EQ gráfico e os quatro processame
       const { resultado, novos, corpos } = await pedir(c, frase, [], { pessoa });
       assert.deepEqual([resultado.estado, resultado.motivo], ["recusado", "evento_nao_definido"], `${pessoa}: ${frase}`);
       assert.deepEqual([novos, corpos], [[], []], `${pessoa}: ${frase}`);
+      assert.equal(existsSync(registro), false, `${pessoa}: ${frase}`);
     }
   }
 });
@@ -101,7 +121,7 @@ test("com evento definido cada uma dessas operações chega à mesa", async (t) 
   for (const [frase, ferramenta, campos] of COM_EVENTO) {
     const { codigo, resultado, novos } = await pedir(c, frase, roteiro(ferramenta, campos));
     assert.deepEqual([codigo, resultado.estado], [0, "aplicado_simulado"], `${frase}: ${JSON.stringify(resultado)}`);
-    assert.ok(novos.length > 0, frase);
+    assert.deepEqual(novos, Object.entries(ESCRITAS[ferramenta]).map(([chave, valor]) => setd(chave, valor)), frase);
   }
 });
 
@@ -137,9 +157,9 @@ test("desfaz no evento padrão não reverte ganho, grupo de mute, EQ gráfico ne
     };
     const desfaz = [operacao("desfazer_ajuste"), ...FIM];
     const ajuste = roteiro(ferramenta, campos);
-    // Com evento o desfaz devolve o ajuste.
+    const anteriores = Object.keys(ESCRITAS[ferramenta]).map((chave) => setd(chave, c.simulador.ler(chave)));
     assert.ok((await dizer(frase, ajuste)).novos.length > 0, frase);
-    assert.ok((await dizer("desfaz", desfaz)).novos.length > 0, frase);
+    assert.deepEqual((await dizer("desfaz", desfaz)).novos, anteriores, frase);
     assert.ok((await dizer(frase, ajuste)).novos.length > 0, frase);
     c.banco.calendario.encerrar({});
     const { resultado, novos } = await dizer("desfaz", desfaz);

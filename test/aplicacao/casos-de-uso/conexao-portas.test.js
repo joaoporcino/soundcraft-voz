@@ -36,7 +36,10 @@ test("conectar grava o par com sentido desconhecido quando omitido e conserva o 
   assert.deepEqual(conectar(porta, MIC, MEDUSA_1), { estado: "portas_conectadas",
     conexao: { extremidadeA: MIC, extremidadeB: MEDUSA_1, sentidoSinal: "desconhecido" } });
   assert.equal(conectar(porta, ponta("cabo", "a"), MEDUSA_2, { sentidoSinal: "B_para_A" }).conexao.sentidoSinal, "B_para_A");
-  assert.equal(porta.estado.conexoes.length, 2);
+  assert.deepEqual(porta.estado.conexoes, [
+    { extremidadeA: MIC, extremidadeB: MEDUSA_1, sentidoSinal: "desconhecido" },
+    { extremidadeA: ponta("cabo", "a"), extremidadeB: MEDUSA_2, sentidoSinal: "B_para_A" },
+  ]);
 });
 
 test("conectar recusa porta ocupada, par repetido, extremidades iguais, inexistentes e inativas sem gravar", () => {
@@ -75,9 +78,12 @@ test("desconectar aceita o par em qualquer ordem, mesmo com equipamento inativo,
   porta.estado.inativos.push("mic");
   assert.deepEqual(desconectarPortas(porta, { extremidadeA: MIC, extremidadeB: MEDUSA_2 }),
     { estado: "recusado", motivo: "conexao_inexistente" });
+  const outra = { extremidadeA: MEDUSA_2, extremidadeB: ponta("cabo", "a"), sentidoSinal: "A_para_B" };
+  conectar(porta, MEDUSA_2, ponta("cabo", "a"), { sentidoSinal: "A_para_B" });
+  assert.deepEqual(porta.estado.conexoes[1], outra);
   assert.equal(desconectarPortas(porta, { extremidadeA: MEDUSA_1, extremidadeB: MIC }).estado, "portas_desconectadas");
-  assert.deepEqual(porta.estado.conexoes, []);
-  assert.equal(porta.estado.gravacoes, 2);
+  assert.deepEqual(porta.estado.conexoes, [outra]);
+  assert.equal(porta.estado.gravacoes, 3);
 });
 
 test("consultar mostra as duas extremidades com nomes, sentido e inatividade, e não acha equipamento desconhecido", () => {

@@ -110,12 +110,12 @@ export function criarCadastrosJson(ler, alterar) {
     removerOpcaoEquipamento: (id, equipamento) => removerOpcao(id, "equipamentos", equipamento),
     associarOpcaoPapel: (id, papel) => alterar((banco) => {
       exigir(banco.papeis, papel, "papel");
-      const pessoa = exigir(banco.pessoas, id, "pessoa");
+      const pessoa = exigirAtivo(banco.pessoas, banco.pessoasInativas, id, "pessoa");
       return Object.assign(pessoa, adicionarOpcaoPapel(pessoa, papel));
     }),
     associarOpcaoEquipamento: (id, equipamento) => alterar((banco, documento) => {
       exigirAtivo(catalogoEquipamentos(documento), banco.equipamentosInativos, equipamento, "equipamento");
-      const pessoa = exigir(banco.pessoas, id, "pessoa");
+      const pessoa = exigirAtivo(banco.pessoas, banco.pessoasInativas, id, "pessoa");
       return Object.assign(pessoa, adicionarOpcaoEquipamento(pessoa, equipamento));
     }),
   };
@@ -194,6 +194,10 @@ export function criarCadastrosJson(ler, alterar) {
   const exclusoes = {
     excluirPapel: (id) => alterar((banco) => {
       if (!buscar(banco.papeis, id)) return false;
+      const etapas = banco.eventos.flatMap((evento) => evento.etapas
+        .filter((etapa) => etapa.perfis?.some(({ papel, perfil }) => papel === id || perfil === id))
+        .map((etapa) => ({ evento: evento.id, etapa: etapa.id })));
+      if (etapas.length) return { estado: "recusado", motivo: "papel_em_uso_na_etapa", etapas };
       banco.papeis = banco.papeis.filter((papel) => papel.id !== id);
       for (const pessoa of banco.pessoas) pessoa.papeis = retirar(pessoa.papeis, id);
       for (const equipe of banco.equipes) {

@@ -50,12 +50,12 @@ function dependenciasVoz({ vozPiloto, fetchJev, ambiente, stderr }) {
 /** Laço do cadastro por voz, com os limites explícitos do ambiente; recusa antes de abrir a captura. */
 async function lacoDeCadastro({ publicar, ambiente, registro, cadastros }) {
   const { montarLacoCadastroVoz } = await import("../composicao/voz-cadastro.js");
-  const { laco, falha } = montarLacoCadastroVoz({ banco: cadastros, ambiente, registro });
-  if (falha) {
-    publicar(falha);
+  const montado = montarLacoCadastroVoz({ banco: cadastros, ambiente, registro });
+  if (montado.falha) {
+    publicar(montado.falha);
     return null;
   }
-  return laco;
+  return montado;
 }
 
 /** Laço do pedido de som sobre a mesa simulada; recusa antes de abrir a captura. */
@@ -82,9 +82,14 @@ export async function executarCliTesteVoz(args, contexto) {
 }
 
 async function testarVozPelaCli(args, contexto, lacoDaMesa) {
-  const { publicar, ambiente, sinalAbortar, registro } = contexto;
   const cadastro = args.cadastro === true ? await lacoDeCadastro(contexto) : undefined;
   if (cadastro === null) return 1;
+  try { return await testarComLaco(args, contexto, cadastro?.laco, lacoDaMesa); }
+  finally { await cadastro?.encerrar(); }
+}
+
+async function testarComLaco(args, contexto, cadastro, lacoDaMesa) {
+  const { publicar, ambiente, sinalAbortar, registro } = contexto;
   // O cadastro por voz também é registrado sem evento atual, no contexto do evento padrão.
   const abertura = cadastro ? await abrirRegistroCadastro(registro, publicar) : await abrirRegistro(registro, publicar);
   if (!abertura) return 1;

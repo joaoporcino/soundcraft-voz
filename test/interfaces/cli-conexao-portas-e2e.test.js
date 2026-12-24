@@ -59,6 +59,7 @@ test("CLI recusa porta ocupada, par repetido, porta, equipamento e sentido invá
   const c = preparar(t);
   await c.cli("conectar", ...c.par("mic", "xlr", "cabo", "xlr"), "--sentido", "A_para_B");
   const antes = c.ler();
+  assert.equal(JSON.parse(antes).conexoesPortas[0].sentidoSinal, "A_para_B");
   const recusas = [
     [["conectar", ...c.par("cabo", "xlr", "mic", "xlr")], "conexao_ja_existe"],
     [["conectar", ...c.par("mic", "xlr", "mesa-topologia", "entrada-1")], "porta_ja_conectada"],

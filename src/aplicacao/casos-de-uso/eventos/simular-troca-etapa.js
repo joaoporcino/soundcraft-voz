@@ -1,3 +1,5 @@
+import { concluirTroca, emOrdem } from "./apoio/conclusao-troca.js";
+
 const tipos = new Set(["cue", "snapshot"]);
 const resultados = new Set(["observado", "falhou", "indeterminado"]);
 const texto = (valor) => typeof valor === "string" && valor.trim() !== "" && valor.trim() === valor;
@@ -16,13 +18,9 @@ export function simularTrocaEtapa({ anterior = null, destino, cenario }) {
     return { estado: "recusado", motivo: "cenario_invalido" };
   }
 
-  const tentativas = [];
-  const efeitosObservados = [];
-  for (const { resultado, ...alvo } of configuracoes.toSorted((a, b) => a.posicao - b.posicao)) {
-    tentativas.push({ ...alvo, estado: resultado });
-    if (resultado === "observado") efeitosObservados.push(alvo);
-  }
-  const confirmada = efeitosObservados.length === tentativas.length;
+  const { confirmada, tentativas, efeitosObservados } = concluirTroca(
+    emOrdem(configuracoes).map(({ resultado, ...alvo }) => ({ alvo, estado: resultado })),
+  );
   return {
     estado: confirmada ? "simulada" : "nao_confirmada",
     etapaConfirmada: confirmada ? destino : anterior,

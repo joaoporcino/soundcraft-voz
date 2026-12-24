@@ -45,7 +45,8 @@ export function criarSessaoPilotoVoz({ transcricao, mesa, roteiro }) {
       encerrado = true;
       encerrarPromise = (async () => {
         const [resultadoTranscricao, resultadoMesa] = await Promise.allSettled([
-          transcricao.encerrar(), mesa.encerrar(),
+          Promise.resolve().then(() => transcricao.encerrar()),
+          Promise.resolve().then(() => mesa.encerrar()),
         ]);
         return {
           transcricao: resultadoTranscricao.status === "fulfilled" ? resultadoTranscricao.value : "incerto",

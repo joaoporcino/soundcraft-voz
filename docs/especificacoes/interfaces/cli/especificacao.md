@@ -8,7 +8,7 @@ links_referencia: ["../indice.md", "../../aplicacao/piloto-voz-retorno.md", "../
 
 ## Situação atual
 
-- Entregas: INTERFACE-CLI, INTERFACE-DISPATCH, PILOTO-VOZ-CLI, INSTALACAO-VINCULO-ENTRADA, SOUNDCRAFT-PROCESSAMENTOS, VOZ-CADASTROS, SOUNDCRAFT-CONTROLES-MESA, INSTALACAO-CONEXAO-PORTAS
+- Entregas: INTERFACE-CLI, INTERFACE-DISPATCH, PILOTO-VOZ-CLI, INSTALACAO-VINCULO-ENTRADA, SOUNDCRAFT-PROCESSAMENTOS, VOZ-CADASTROS, SOUNDCRAFT-CONTROLES-MESA, INSTALACAO-CONEXAO-PORTAS, CADASTRO-VINCULOS
 
 # Interface de linha de comando
 
@@ -75,6 +75,8 @@ Os comandos `instalacao vinculo consultar --mesa ID`, `instalacao vinculo defini
 
 Os comandos `instalacao portas consultar [--equipamento ID]`, `instalacao portas conectar --equipamento-a ID --porta-a CODIGO --equipamento-b ID --porta-b CODIGO [--sentido VALOR]` e `instalacao portas desconectar --equipamento-a ID --porta-a CODIGO --equipamento-b ID --porta-b CODIGO` usam a [conexão entre portas](../../dominio/instalacao/conexao-portas.md#operações).
 
+Os comandos `pessoa|equipamento|evento|papel|equipe vinculos --id ID` mostram a [ficha com os vínculos nos dois sentidos](../../aplicacao/vinculos-cadastro.md#consultas-de-ficha), e os comandos `vincular-*` e `evento definir-papeis` são os da [tabela de operações](../../aplicacao/vinculos-cadastro.md#operações-de-vínculo).
+
 Os comandos `audio entrada-computador listar`, `consultar`, `definir --pessoa ID --dispositivo NOME --api API --via N [--canal-mesa N] --revisao N` e `remover --pessoa ID --revisao N` usam o [vínculo com a entrada do computador](../../dominio/voz/vinculo-entrada-computador.md#operações), que é outro cadastro: liga uma pessoa a um dispositivo de áudio do computador.
 
 A [administração de concessões](../../dominio/acesso/gestao-acesso.md#administração-local-de-concessões) usa `acl consultar`, `acl conceder` e `acl revogar`. A operação usa a identidade do terminal e exige um evento atual; sem ele, recusa com `sem_evento_atual`.
@@ -85,9 +87,11 @@ O [calendário](../../dominio/eventos/calendario.md#operações-de-catálogo) us
 
 A [palavra de aviso](../../dominio/voz/origem-voz.md#palavra-de-aviso) usa `instalacao palavra-aviso consultar` (`lido`, com `aviso` `{palavra, revisao, origem}`) e `instalacao palavra-aviso definir --palavra TEXTO --revisao N` (`palavra_salva` ou `inalterado`). As recusas são `palavra_invalida` e `conflito_revisao`. `voz residente simular` roda o [residente de voz](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#simulação-na-cli) sobre arquivos WAV e a mesa simulada; com `--cadastro true`, o pedido também pode ser um cadastro, gravado de verdade no banco local.
 
-O terminal pode usar `evento etapa listar`, `consultar`, `atual`, `trocar`, `criar`, `renomear`, `definir-acesso` e `excluir` para o [cadastro de etapas](../../dominio/eventos/etapa.md#cadastro-local-da-etapa). O comando `evento etapa simular-troca` exercita a ativação com um cenário fictício.
+O terminal pode usar `evento etapa listar`, `consultar`, `atual`, `trocar`, `criar`, `renomear`, `definir-acesso`, `definir-perfil`, `remover-perfil`, `vincular-configuracao`, `desvincular-configuracao` e `excluir` para o [cadastro de etapas](../../dominio/eventos/etapa.md#cadastro-local-da-etapa) e o [perfil por etapa](../../dominio/eventos/etapa.md#perfil-por-etapa). Em `evento etapa criar`, omitir `--id` deriva o identificador do nome dentro do evento. O comando `evento etapa simular-troca` exercita a ativação com um cenário fictício.
 
-`evento criar` exige `--nome`, e `evento atualizar --id ID --nome NOME` define ou troca o [nome do evento](../../dominio/eventos/evento.md#nome-do-evento). `evento listar` devolve identificador e nome. `equipamento cadastrar` e `equipamento atualizar` aceitam os [atributos descritivos](../../dominio/equipamentos/equipamento.md#atributos-descritivos) `--cor`, `--conexao`, `--modelo` e `--fabricante`.
+`evento criar` exige `--nome`, e `evento atualizar --id ID --nome NOME` define ou troca o [nome do evento](../../dominio/eventos/evento.md#nome-do-evento). `evento listar` devolve identificador e nome. `equipamento cadastrar` e `equipamento atualizar` aceitam os [atributos descritivos](../../dominio/equipamentos/equipamento.md#atributos-descritivos) `--cor`, `--conexao`, `--modelo` e `--fabricante`. `equipamento listar` devolve também `rotulo`, o [link de identidade](../../aplicacao/vinculos-cadastro.md#referência-embutida-e-identidade) do equipamento, calculado entre todos os cadastrados.
+
+`evento remover-equipamento --id EVENTO --equipamento ID [--canal N] [--uso ID]` [remove um uso gravado](../../dominio/eventos/uso-equipamento-evento.md#remoção-de-um-uso); as recusas são `uso_nao_encontrado` e `uso_ambiguo`.
 
 Os grupos de gestão e de ACL usam o [adapter JSON da instalação](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json), incluindo eventos, participantes, usos de equipamento e etapas.
 

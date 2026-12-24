@@ -13,8 +13,10 @@ test("restauração local nega sem terminal ou evento e quando o evento atual mu
   assert.equal(semEvento({})(), false);
 
   let evento = "ensaio";
-  const permite = permitirRestauracaoLocal({ terminal, eventoAtual: () => evento })({});
+  const autorizar = permitirRestauracaoLocal({ terminal, eventoAtual: () => evento });
+  const permite = autorizar({});
   assert.equal(permite(), true);
   evento = "culto";
+  assert.equal(autorizar({})(), false);
   assert.equal(permite(), false);
 });

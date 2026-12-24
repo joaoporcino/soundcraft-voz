@@ -165,12 +165,15 @@ export async function simularResidenteVoz({
   } catch (erro) {
     return recusado(erro.message);
   }
-  // O cadastro grava de verdade no banco local: só é atendido com a opção explícita.
-  const doCadastro = cadastro === true ? montarLacoCadastroVoz({ banco, ambiente, registro }) : undefined;
-  if (doCadastro?.falha) return doCadastro.falha;
   // O mesmo laço do teste de voz: nível, mute, filtros e controles, só com a mesa em loopback.
   const mesa = await criarLacoVozMesa({ arquivo, banco, ambiente, passo });
   if (mesa.falha) return mesa.falha;
+  // O cadastro grava de verdade no banco local: só é atendido com a opção explícita.
+  const doCadastro = cadastro === true
+    ? montarLacoCadastroVoz({
+      banco, ambiente, registro, portas: mesa.portas, historicoAjustes: mesa.historico,
+    }) : undefined;
+  if (doCadastro?.falha) return doCadastro.falha;
   const laco = doCadastro ? comCadastro({
     som: mesa.laco, cadastro: doCadastro.laco, confiancaMinima: doCadastro.limites.confiancaMinima,
   }) : mesa.laco;

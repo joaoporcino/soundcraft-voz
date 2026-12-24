@@ -12,13 +12,14 @@ import { TELAS_INSTALACAO } from "./instalacao.js";
 import { TELAS_MESA } from "./mesa.js";
 import { caminho, inicial, navegar } from "./navegacao.js";
 import { TELAS_PESSOAS } from "./pessoas.js";
+import { TELAS_SELETOR } from "./seletor.js";
 import { ContextoTema, criarTema } from "./tema.js";
 
 export const TAMANHO_MINIMO = Object.freeze({ colunas: 40, linhas: 12 });
 
 const TELAS = { inicio: TelaInicio, ...TELAS_PESSOAS, ...TELAS_EQUIPAMENTOS,
   ...TELAS_EQUIPES, ...TELAS_EVENTOS, ...TELAS_ACESSOS, ...TELAS_INSTALACAO,
-  ...TELAS_AUDIO_VOZ, ...TELAS_MESA };
+  ...TELAS_AUDIO_VOZ, ...TELAS_MESA, ...TELAS_SELETOR };
 
 export function Aplicativo({ porta, cor = true, linear = false }) {
   const tema = useMemo(() => criarTema({ cor, linear }), [cor, linear]);
@@ -46,6 +47,7 @@ export function Aplicativo({ porta, cor = true, linear = false }) {
             params: topo.params, visao: topo.visao, aviso: topo.aviso,
             abrir: (tela, params) => enviar({ tipo: "abrir", tela, params }),
             voltar: (dados) => enviar({ tipo: "voltar", ...dados }),
+            substituir: (tela, params, aviso) => enviar({ tipo: "substituir", tela, params, aviso }),
             lembrar: (visao) => enviar({ tipo: "lembrar", visao }),
           })))));
 }

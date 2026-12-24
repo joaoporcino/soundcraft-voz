@@ -73,6 +73,20 @@ test('revogação durante a operação nega o efeito antes de aplicar', async (t
   assert.equal(aplicou, false);
 });
 
+test('inativação durante a operação nega o efeito antes de aplicar', async (t) => {
+  const c = preparar(t);
+  const mesa = novaMesa();
+  const observar = mesa.observar.bind(mesa);
+  mesa.observar = async (d) => {
+    const r = await observar(d);
+    c.banco.pessoas.inativarPessoa('ana');
+    return r;
+  };
+  const resultado = await executarMuteEnvio({ ator: 'ana', alvo, mute: true, acesso: c.fabrica('ana')(), mesa });
+  assert.deepEqual(resultado, { estado: 'negado' });
+  assert.equal(mesa.consultarParaTeste(alvo).mute, false);
+});
+
 test('uma nova operação lê a ACL atual: após a revogação a primeira consulta já nega', async (t) => {
   const c = preparar(t);
   c.banco.acesso.revogar(regra);

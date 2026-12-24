@@ -40,6 +40,8 @@ const respostasPadrao = {
   pessoa_consultar: { estado: 'lido', pessoa: { id: 'joao', nome: 'João Conceição', papeis: [], equipamentos: [] } },
   pessoa_cadastrar: { estado: 'recusado', motivo: 'ID já cadastrado: joao' },
   equipe_listar: { estado: 'lido', equipes: [] },
+  pessoa_vinculos_consultar: { estado: 'lido', ativo: true, papeis: [], equipamentos: [], equipes: [], eventos: [],
+    secoes: [] },
 };
 
 function porta(respostas = {}) {
@@ -130,7 +132,8 @@ test('Enter abre o registro encontrado e a busca é lembrada ao voltar', async (
   await c.ir(/Buscar: davila|Buscar: d'av_/, '/', "d'av");
   assert.match(c.tela(), /> Joana D'Ávila/);
   await c.ir(/PESSOA\b[\s\S]*Identificador/, ENTER);
-  assert.deepEqual(c.fronteira.pedidos.at(-1), ['pessoa_consultar', { id: 'joana' }]);
+  assert.deepEqual(c.fronteira.pedidos.slice(-2),
+    [['pessoa_consultar', { id: 'joana' }], ['pessoa_vinculos_consultar', { id: 'joana' }]]);
   await c.ir(/Buscar: d'av_[\s\S]*> Joana D'Ávila/, ESC);
 });
 
@@ -165,9 +168,9 @@ test('carregando, vazio e erro têm apresentações distintas e o erro permite t
 
 test('o formulário marca o obrigatório, mostra a ajuda do foco e a recusa em caixa sem perder o digitado', async (t) => {
   const c = await abrirPessoas(t);
-  await c.ir(/CADASTRAR PESSOA[\s\S]*> Identificador \*\s+_[\s\S]*Identificador da pessoa\.[\s\S]*\* obrigatório/, ENTER);
-  await c.ir(/│ ERRO: Recusado: ID já cadastrado: joao\s+│[\s\S]*\[Salvar\]/, 'joao', ENTER, 'Outro', ENTER, ENTER);
-  assert.match(c.tela(), /Identificador \*\s+joao[\s\S]*Nome \*\s+Outro/);
+  await c.ir(/CADASTRAR PESSOA[\s\S]*> Nome \*\s+_[\s\S]*Nome da pessoa\.[\s\S]*\* obrigatório/, ENTER);
+  await c.ir(/│ ERRO: Recusado: ID já cadastrado: joao\s+│[\s\S]*\[Salvar\]/, 'Outro', ENTER, ENTER);
+  assert.match(c.tela(), /> Identificador[\s\S]*Nome \*\s+Outro/);
 });
 
 test('sem cor não há código de cor e o negrito e os prefixos continuam', async (t) => {

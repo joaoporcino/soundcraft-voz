@@ -24,9 +24,9 @@ function preparar(t) {
   for (const [id, nome] of [["ana", "Ana Lima"], ["davi", "Davi Reis"], ["bia", "Bia Dias"]]) {
     banco.pessoas.cadastrarPessoa({ id, nome });
   }
-  for (const [id, nome] of [["mic", "Microfone azul"], ["velho", "Microfone velho"]]) {
+  for (const [id, dados] of [["mic", { nome: "Microfone", cor: "azul", conexao: "sem_fio" }], ["velho", { nome: "Microfone velho" }]]) {
     banco.equipamentos.cadastrarEquipamento({
-      id, tipo: "microfone", nome, portas: [{ codigo: "saida", nome: "saida", funcaoAudio: "saida" }],
+      id, tipo: "microfone", ...dados, portas: [{ codigo: "saida", nome: "saida", funcaoAudio: "saida" }],
     });
   }
   banco.equipamentos.inativarEquipamento("velho");
@@ -65,7 +65,7 @@ test("VOZ-CADASTROS C2: a ACL do evento decide operações e candidatos pelos pe
   assert.deepEqual(administrador.resultado.operacoes.map(({ id }) => id), OPERACOES);
   // Só o ativo, sem a mesa, com o nome de quem o usa no rótulo local.
   assert.deepEqual(administrador.resultado.cadastros,
-    { "modelo.equipamento": [{ id: "mic", rotulo: "Microfone azul Bia Dias" }] });
+    { "modelo.equipamento": [{ id: "mic", rotulo: "Microfone azul sem fio Bia Dias" }] });
 
   for (const pessoa of ["davi", "bia"]) {
     const { resultado, consultados } = await selecionar(banco, pessoa);

@@ -1,10 +1,23 @@
 import { administrarConcessoesLocais, PERMISSOES_OPERACIONAIS_ACL } from './administracao-acl-local.js';
-import { consultarEventoAtual } from '../casos-de-uso/eventos/index.js';
+import {
+  consultarEventoAtual, definirPapeisNoEvento, idEventoAtual, trocarEtapaComConfiguracoes, vincularEventosAPessoa,
+  vincularPessoasAoEvento,
+} from '../casos-de-uso/eventos/index.js';
+import {
+  vincularEquipamentosAPessoa, vincularEquipesAPessoa, vincularPapeisAPessoa, vincularPessoasAEquipe,
+  vincularPessoasAoEquipamento, vincularPessoasAoPapel,
+} from '../casos-de-uso/pessoas/index.js';
+import { consultarVinculos } from '../casos-de-uso/instalacao/index.js';
 import { conectarPortas, consultarConexoesPortas, desconectarPortas } from '../casos-de-uso/equipamentos/index.js';
+import { idDoCadastro } from '../../dominio/instalacao/identificador-cadastro.js';
+import { linkDoCadastro } from '../../dominio/instalacao/relacoes-cadastro.js';
+import { usoARemover } from '../../dominio/eventos/uso-equipamento-evento.js';
 import { SENTIDOS_SINAL } from '../../dominio/instalacao/conexao-portas.js';
+import { portasDeCarregamento } from './etapa-carregamento.js';
 import { ATRIBUTOS_DESCRITIVOS, CONEXOES_EQUIPAMENTO } from '../../dominio/equipamentos/atributos-descritivos.js';
 import { ID_PAPEL_ADMINISTRADOR } from '../../dominio/acesso/perfis.js';
-import { ACESSOS_ETAPA } from '../../dominio/eventos/etapa.js';
+import { ACESSOS_ETAPA, TIPOS_CONFIGURACAO } from '../../dominio/eventos/etapa.js';
+import { detalhesDaEtapa } from './etapa-pessoas.js';
 import {
   CONTEXTO_EVENTO_PADRAO, darPerfilAdministrador, ehTerminalLocal, exigirTerminalParaPerfil,
   prepararPerfilAdministrador, retirarPerfilAdministrador,
@@ -17,6 +30,8 @@ function parametro(nome, tipo, descricao, extras = {}) {
 const opcional = (definicao) => ({ ...definicao, obrigatorio: false });
 const ID = (descricao) => parametro('id', 'texto', descricao);
 const NOME = (descricao) => parametro('nome', 'texto', descricao);
+/** Sem `--id`, o ID sai do nome. */
+const ID_DERIVAVEL = (descricao) => opcional(ID(descricao + ' Sem ele, sai do nome.'));
 const eventoDoPerfil = opcional(parametro('evento', 'texto', 'Evento; somente para o perfil administrador.'));
 /** Canais que a voz pode informar num uso de equipamento; a CLI aceita qualquer inteiro positivo. */
 const CANAIS_DE_USO = Array.from({ length: 24 }, (_, indice) => indice + 1);
@@ -46,6 +61,13 @@ function alterarPapelDaPessoa(v, terminal, portas, { reservado, comum }) {
 /** Portas do perfil; a semeadura das concessões no evento vem da composição do terminal. */
 function portasDoPerfil({ pessoas, eventos }, banco, semear) {
   return { pessoas, eventos, semearPerfil: semear && ((evento) => semear(banco, evento)) };
+}
+
+function idParticipante(banco, { id, pessoa }, terminal) {
+  if (ehTerminalLocal(terminal)) return id + '-' + pessoa;
+  const participantes = banco.eventos.consultarEvento(id).participantes.filter((item) => item.pessoa === pessoa);
+  if (participantes.length !== 1) throw new RangeError('participacao_ambigua');
+  return participantes[0].id;
 }
 
 function idUso({ id, equipamento, canal }) {
@@ -97,7 +119,7 @@ function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
       }
       let resultado;
       try {
-        const dados = executar(banco, valores, contexto);
+        const dados = await executar(banco, valores, contexto);
         resultado = dados === undefined ? { estado: 'nao_encontrado' } : { estado: estados[0], ...dados };
       } catch (erro) {
         resultado = recusa(erro);
@@ -153,7 +175,7 @@ export function criarCatalogoGestaoCadastros({ semearPerfilAdministrador } = {})
     opcional(parametro('saida', 'texto', 'Identificador da saída, para operações de envio.')),
     parametro('revisao', 'inteiro', 'Revisão retornada pela consulta da ACL.', { minimo: 0 }),
   ];
-  return [
+  const registros = [
     naTui(operacao('acl_consultar', ['acl', 'consultar'], 'Consulta as concessões do papel no evento atual.',
       [papel], 'consultado', (b, v, { terminal }) => administrarConcessoesLocais(b, terminal, 'consultar', v))),
     naTui(operacao('acl_conceder', ['acl', 'conceder'], 'Concede uma permissão operacional no evento atual.',
@@ -181,11 +203,14 @@ export function criarCatalogoGestaoCadastros({ semearPerfilAdministrador } = {})
       'conexao_salva', salvarConexao)),
 
     naTui(operacao('papel_cadastrar', ['papel', 'cadastrar'], 'Cadastra um papel.',
-      [ID('Identificador do papel.'), parametro('codigo', 'texto', 'Código curto do papel.'), NOME('Nome do papel.')],
+      [ID_DERIVAVEL('Identificador do papel.'), opcional(parametro('codigo', 'texto', 'Código curto do papel; sem ele, o ID.')),
+        NOME('Nome do papel.')],
       'papel_cadastrado', (b, v) => {
-        exigirPapelEditavel(v.id);
-        exigirPapelEditavel(v.codigo);
-        return { papel: b.pessoas.cadastrarPapel({ id: v.id, codigo: v.codigo, nome: v.nome }) };
+        const id = idDoCadastro(v, (candidato) => b.pessoas.consultarPapel(candidato));
+        const codigo = v.codigo ?? id;
+        exigirPapelEditavel(id);
+        exigirPapelEditavel(codigo);
+        return { papel: b.pessoas.cadastrarPapel({ id, codigo, nome: v.nome }) };
       })),
 
     naTui(operacao('papel_consultar', ['papel', 'consultar'], 'Consulta um papel.',
@@ -206,12 +231,16 @@ export function criarCatalogoGestaoCadastros({ semearPerfilAdministrador } = {})
       [ID('Identificador do papel.')],
       'papel_excluido', (b, v) => {
         exigirPapelEditavel(v.id);
-        return b.exclusoes.excluirPapel(v.id) ? { id: v.id } : undefined;
+        const resultado = b.exclusoes.excluirPapel(v.id);
+        if (resultado?.estado === 'recusado') return resultado;
+        return resultado ? { id: v.id } : undefined;
       })),
 
     naVoz(naTui(operacao('pessoa_cadastrar', ['pessoa', 'cadastrar'], 'Cadastra uma pessoa.',
-      [ID('Identificador da pessoa.'), NOME('Nome da pessoa.')],
-      'pessoa_cadastrada', (b, v) => ({ pessoa: b.pessoas.cadastrarPessoa({ id: v.id, nome: v.nome }) }))),
+      [ID_DERIVAVEL('Identificador da pessoa.'), NOME('Nome da pessoa.')],
+      'pessoa_cadastrada', (b, v) => ({ pessoa: b.pessoas.cadastrarPessoa({
+        id: idDoCadastro(v, (id) => b.pessoas.consultarPessoa(id)), nome: v.nome,
+      }) }))),
     { origens: { id: 'local', nome: 'trecho' }, cria: 'modelo.pessoa' }),
     naTui(operacao('pessoa_consultar', ['pessoa', 'consultar'], 'Consulta uma pessoa, seus papéis e equipamentos.',
       [ID('Identificador da pessoa.')],
@@ -231,33 +260,55 @@ export function criarCatalogoGestaoCadastros({ semearPerfilAdministrador } = {})
     naTui(operacao('pessoa_reativar', ['pessoa', 'reativar'], 'Reativa uma pessoa inativa.',
       [ID('Identificador da pessoa.')],
       'pessoa_reativada', (b, v) => b.pessoas.reativarPessoa(v.id))),
-    naTui(operacao('pessoa_remover_papel', ['pessoa', 'remover-papel'], 'Remove um papel das opções da pessoa.',
+    naVoz(naTui(operacao('pessoa_remover_papel', ['pessoa', 'remover-papel'], 'Remove um papel das opções da pessoa.',
       [ID('Identificador da pessoa.'), parametro('papel', 'texto', 'Identificador do papel associado.'), eventoDoPerfil],
       'papel_removido', (b, v, { terminal }) => alterarPapelDaPessoa(v, terminal, perfil(b), {
         reservado: retirarPerfilAdministrador, comum: (id, papel) => b.pessoas.removerOpcaoPapel(id, papel),
-      }))),
-    operacao('pessoa_remover_equipamento', ['pessoa', 'remover-equipamento'], 'Remove um equipamento das opções da pessoa.',
+      }))), {
+      origens: { id: 'referencia', papel: 'referencia', evento: 'local' },
+      referencias: { id: 'modelo.pessoa', papel: 'modelo.papel' },
+    }),
+    naVoz(operacao('pessoa_remover_equipamento', ['pessoa', 'remover-equipamento'], 'Remove um equipamento das opções da pessoa.',
       [ID('Identificador da pessoa.'), parametro('equipamento', 'texto', 'Identificador do equipamento associado.')],
-      'equipamento_removido', (b, v) => ({ pessoa: b.pessoas.removerOpcaoEquipamento(v.id, v.equipamento) })),
-    naTui(operacao('pessoa_associar_papel', ['pessoa', 'associar-papel'], 'Acrescenta um papel às opções da pessoa.',
+      'equipamento_removido', (b, v) => ({ pessoa: b.pessoas.removerOpcaoEquipamento(v.id, v.equipamento) })), {
+      origens: { id: 'referencia', equipamento: 'referencia' },
+      referencias: { id: 'modelo.pessoa', equipamento: 'modelo.equipamento' },
+    }),
+    naVoz(naTui(operacao('pessoa_associar_papel', ['pessoa', 'associar-papel'], 'Acrescenta um papel às opções da pessoa.',
       [ID('Identificador da pessoa.'), parametro('papel', 'texto', 'Identificador do papel cadastrado.'), eventoDoPerfil],
       'papel_associado', (b, v, { terminal }) => alterarPapelDaPessoa(v, terminal, perfil(b), {
         reservado: darPerfilAdministrador, comum: (id, papel) => b.pessoas.associarOpcaoPapel(id, papel),
-      }))),
-    operacao('pessoa_associar_equipamento', ['pessoa', 'associar-equipamento'], 'Acrescenta um equipamento às opções da pessoa.',
+      }))), {
+      origens: { id: 'referencia', papel: 'referencia', evento: 'local' },
+      referencias: { id: 'modelo.pessoa', papel: 'modelo.papel' },
+    }),
+    naVoz(operacao('pessoa_associar_equipamento', ['pessoa', 'associar-equipamento'], 'Acrescenta um equipamento às opções da pessoa.',
       [ID('Identificador da pessoa.'), parametro('equipamento', 'texto', 'Identificador do equipamento cadastrado.')],
-      'equipamento_associado', (b, v) => ({ pessoa: b.pessoas.associarOpcaoEquipamento(v.id, v.equipamento) })),
+      'equipamento_associado', (b, v) => ({ pessoa: b.pessoas.associarOpcaoEquipamento(v.id, v.equipamento) })), {
+      origens: { id: 'referencia', equipamento: 'referencia' },
+      referencias: { id: 'modelo.pessoa', equipamento: 'modelo.equipamento' },
+    }),
 
     naTui(operacao('equipe_criar', ['equipe', 'criar'], 'Cria uma equipe sem integrantes.',
-      [ID('Identificador da equipe.'), parametro('codigo', 'texto', 'Código curto da equipe.'), NOME('Nome da equipe.')],
-      'equipe_criada', (b, v) => ({ equipe: b.equipes.criarEquipe({ id: v.id, codigo: v.codigo, nome: v.nome, integrantes: [] }) }))),
+      [ID_DERIVAVEL('Identificador da equipe.'), opcional(parametro('codigo', 'texto', 'Código curto da equipe; sem ele, o ID.')),
+        NOME('Nome da equipe.')],
+      'equipe_criada', (b, v) => {
+        const id = idDoCadastro(v, (candidato) => b.equipes.consultarEquipe(candidato));
+        return { equipe: b.equipes.criarEquipe({ id, codigo: v.codigo ?? id, nome: v.nome, integrantes: [] }) };
+      })),
     naTui(operacao('equipe_consultar', ['equipe', 'consultar'], 'Consulta uma equipe e seus integrantes.',
       [ID('Identificador da equipe.')],
       'lido', (b, v) => { const equipe = b.equipes.consultarEquipe(v.id); return equipe && { equipe }; })),
-    naTui(operacao('equipe_adicionar_integrante', ['equipe', 'adicionar-integrante'], 'Adiciona uma pessoa à equipe, com um papel habitual opcional.',
+    naVoz(naTui(operacao('equipe_adicionar_integrante', ['equipe', 'adicionar-integrante'], 'Adiciona uma pessoa à equipe, com um papel habitual opcional.',
       [ID('Identificador da equipe.'), parametro('pessoa', 'texto', 'Identificador da pessoa cadastrada.'),
         opcional(parametro('papel', 'texto', 'Papel habitual do integrante na equipe.'))],
-      'integrante_adicionado', (b, v) => ({ equipe: b.equipes.adicionarIntegrante(v.id, v.pessoa, v.papel ? [v.papel] : []) }))),
+      'integrante_adicionado', (b, v, { terminal }) => {
+        exigirTerminalParaPerfil(v.papel, terminal);
+        return { equipe: b.equipes.adicionarIntegrante(v.id, v.pessoa, v.papel ? [v.papel] : []) };
+      })), {
+      origens: { id: 'referencia', pessoa: 'referencia', papel: 'referencia' },
+      referencias: { id: 'modelo.equipe', pessoa: 'modelo.pessoa', papel: 'modelo.papel' },
+    }),
     naTui(operacao('equipe_listar', ['equipe', 'listar'], 'Lista as equipes cadastradas.', [],
       'lido', (b) => ({ equipes: b.equipes.listarEquipes() }))),
     naTui(operacao('equipe_atualizar', ['equipe', 'atualizar'], 'Altera o código e/ou o nome de uma equipe.',
@@ -267,21 +318,30 @@ export function criarCatalogoGestaoCadastros({ semearPerfilAdministrador } = {})
           ...(v.codigo === undefined ? {} : { codigo: v.codigo }), ...(v.nome === undefined ? {} : { nome: v.nome }),
         }),
       }))),
-    naTui(operacao('equipe_remover_integrante', ['equipe', 'remover-integrante'], 'Remove um integrante da equipe, sem excluir a pessoa.',
+    naVoz(naTui(operacao('equipe_remover_integrante', ['equipe', 'remover-integrante'], 'Remove um integrante da equipe, sem excluir a pessoa.',
       [ID('Identificador da equipe.'), parametro('pessoa', 'texto', 'Identificador do integrante.')],
-      'integrante_removido', (b, v) => ({ equipe: b.equipes.removerIntegrante(v.id, v.pessoa) }))),
+      'integrante_removido', (b, v, { terminal }) => {
+        if (!ehTerminalLocal(terminal)) {
+          const integrante = b.equipes.consultarEquipe(v.id).integrantes.find(({ pessoa }) => pessoa === v.pessoa);
+          if (integrante?.papeis.includes(ID_PAPEL_ADMINISTRADOR)) throw new RangeError('privilegio_protegido');
+        }
+        return { equipe: b.equipes.removerIntegrante(v.id, v.pessoa) };
+      })), {
+      origens: { id: 'referencia', pessoa: 'referencia' },
+      referencias: { id: 'modelo.equipe', pessoa: 'modelo.pessoa' },
+    }),
     naTui(operacao('equipe_excluir', ['equipe', 'excluir'], 'Exclui a equipe e seus vínculos de integrantes, sem excluir pessoas.',
       [ID('Identificador da equipe.')],
       'equipe_excluida', (b, v) => (b.equipes.excluirEquipe(v.id) ? { id: v.id } : undefined))),
 
     naVoz(naTui(operacao('equipamento_cadastrar', ['equipamento', 'cadastrar'], 'Cadastra um equipamento com uma porta embutida.',
-      [ID('Identificador do equipamento.'), parametro('tipo', 'texto', 'Tipo do equipamento.'), NOME('Nome do equipamento.'),
+      [ID_DERIVAVEL('Identificador do equipamento.'), parametro('tipo', 'texto', 'Tipo do equipamento.'), NOME('Nome do equipamento.'),
         parametro('porta', 'texto', 'Código da porta embutida.'),
         parametro('funcao-audio', 'enum', 'Função de áudio da porta.', { valores: ['entrada', 'saida', 'ambas'] }),
         ...ATRIBUTOS_EQUIPAMENTO],
       'equipamento_cadastrado', (b, v) => ({
         equipamento: b.equipamentos.cadastrarEquipamento({
-          id: v.id, tipo: v.tipo, nome: v.nome, portas: [{ codigo: v.porta, nome: v.porta, funcaoAudio: v['funcao-audio'] }],
+          id: idDoCadastro(v, (id) => b.equipamentos.consultarEquipamento(id)), tipo: v.tipo, nome: v.nome, portas: [{ codigo: v.porta, nome: v.porta, funcaoAudio: v['funcao-audio'] }],
           ...atributosInformados(v),
         }),
       }))), {
@@ -317,7 +377,12 @@ export function criarCatalogoGestaoCadastros({ semearPerfilAdministrador } = {})
       }))),
     naTui(operacao('equipamento_listar', ['equipamento', 'listar'], 'Lista os equipamentos ativos; com --inativos inclui os inativos.',
       [opcional(parametro('inativos', 'booleano', 'true para incluir os equipamentos inativos.'))],
-      'lido', (b, v) => ({ equipamentos: b.equipamentos.listarEquipamentos({ incluirInativos: v.inativos === true }) }))),
+      'lido', (b, v) => {
+        // O mesmo rótulo de identidade das fichas, comparado entre todos, inclusive os inativos.
+        const retrato = b.relacoesCadastro.ler();
+        return { equipamentos: b.equipamentos.listarEquipamentos({ incluirInativos: v.inativos === true })
+          .map((item) => ({ ...item, rotulo: linkDoCadastro(retrato, 'equipamento', item.id).rotulo })) };
+      })),
     naVoz(naTui(operacao('equipamento_inativar', ['equipamento', 'inativar'], 'Inativa o equipamento: deixa de ser oferecido em novos eventos e associações; eventos existentes não mudam.',
       [ID('Identificador do equipamento.')],
       'equipamento_inativado', (b, v) => b.equipamentos.inativarEquipamento(v.id))),
@@ -328,13 +393,16 @@ export function criarCatalogoGestaoCadastros({ semearPerfilAdministrador } = {})
 
     ...catalogoVinculosEntrada(mesa),
     ...catalogoConexoesPortas(),
+    ...catalogoFichas(),
+    ...catalogoVinculosEmLote(),
 
-    ...catalogoEtapasEvento(),
+    ...catalogoEtapasEvento(() => new Set(registros.filter(({ exposicao }) => exposicao.harness).map(({ id }) => id))),
     naVoz(naTui(operacao('evento_criar', ['evento', 'criar'], 'Cria um evento, com um participante opcional.',
-      [ID('Identificador do evento.'), NOME('Nome do evento, único.'),
+      [ID_DERIVAVEL('Identificador do evento.'), NOME('Nome do evento, único.'),
         opcional(parametro('pessoa', 'texto', 'Pessoa participante cadastrada.')),
         opcional(parametro('papel', 'texto', 'Papel do participante no evento.'))],
-      'evento_criado', (b, v, { terminal }) => {
+      'evento_criado', (b, informado, { terminal }) => {
+        const v = { ...informado, id: idDoCadastro(informado, (id) => b.eventos.consultarEvento(id)) };
         // O contexto do evento padrão no histórico não pode ser um evento real.
         if (v.id === CONTEXTO_EVENTO_PADRAO) throw new RangeError('id_reservado');
         exigirTerminalParaPerfil(v.papel, terminal);
@@ -379,30 +447,46 @@ export function criarCatalogoGestaoCadastros({ semearPerfilAdministrador } = {})
         if (comPerfil) portas.semearPerfil(v.id);
         return { evento };
       })), {
+      referenciaOpcional: 'id',
       origens: { id: 'referencia', pessoa: 'referencia', papel: 'referencia', 'retorno-digital': 'local' },
       referencias: { id: 'modelo.evento', pessoa: 'modelo.pessoa', papel: 'modelo.papel' },
     }),
     naVoz(naTui(operacao('evento_adicionar_equipamento', ['evento', 'adicionar-equipamento'], 'Registra o uso de um equipamento no evento.',
       [ID('Identificador do evento.'), parametro('equipamento', 'texto', 'Equipamento cadastrado.'),
         opcional(parametro('pessoa', 'texto', 'Pessoa da escala que usa o equipamento.')), canalUso],
-      'equipamento_adicionado', (b, v) => ({
+      'equipamento_adicionado', (b, v, { terminal }) => ({
         evento: b.eventos.adicionarUsoEquipamento(v.id, {
-          id: idUso(v), equipamento: v.equipamento, ...(v.pessoa ? { participante: `${v.id}-${v.pessoa}` } : {}),
+          id: idUso(v), equipamento: v.equipamento, ...(v.pessoa ? { participante: idParticipante(b, v, terminal) } : {}),
           ...(v.canal === undefined ? {} : { canal: v.canal }),
         }),
       }))), {
+      referenciaOpcional: 'id',
       origens: { id: 'referencia', equipamento: 'referencia', pessoa: 'referencia', canal: 'fechado' },
       referencias: { id: 'modelo.evento', equipamento: 'modelo.equipamento', pessoa: 'modelo.pessoa' },
       valores: { canal: CANAIS_DE_USO },
     }),
-    naTui(operacao('evento_remover_participante', ['evento', 'remover-participante'], 'Remove um participante da escala; os usos que o citavam ficam sem participante.',
+    naVoz(naTui(operacao('evento_remover_participante', ['evento', 'remover-participante'], 'Remove um participante da escala; os usos que o citavam ficam sem participante.',
       [ID('Identificador do evento.'), parametro('pessoa', 'texto', 'Pessoa participante.')],
-      'participante_removido', (b, v) => ({ evento: b.eventos.removerParticipante(v.id, v.id + '-' + v.pessoa, {
+      'participante_removido', (b, v, { terminal }) => ({ evento: b.eventos.removerParticipante(v.id, idParticipante(b, v, terminal), {
         protegerPapel: ID_PAPEL_ADMINISTRADOR,
-      }) }))),
-    naTui(operacao('evento_remover_equipamento', ['evento', 'remover-equipamento'], 'Remove o uso de um equipamento do evento.',
-      [ID('Identificador do evento.'), parametro('equipamento', 'texto', 'Equipamento em uso.'), canalUso],
-      'equipamento_removido', (b, v) => ({ evento: b.eventos.removerUsoEquipamento(v.id, idUso(v)) }))),
+      }) }))), {
+      referenciaOpcional: 'id',
+      origens: { id: 'referencia', pessoa: 'referencia' },
+      referencias: { id: 'modelo.evento', pessoa: 'modelo.pessoa' },
+    }),
+    naVoz(naTui(operacao('evento_remover_equipamento', ['evento', 'remover-equipamento'], 'Remove o uso de um equipamento do evento.',
+      [ID('Identificador do evento.'), parametro('equipamento', 'texto', 'Equipamento em uso.'), canalUso,
+        opcional(parametro('uso', 'texto', 'Identificador gravado do uso; sem ele, valem o equipamento e o canal.'))],
+      // O alvo é procurado entre os usos gravados e removido na mesma transação.
+      'equipamento_removido', (b, v) => b.relacoesCadastro.emLote(({ eventos }) => {
+        const evento = eventos.consultarEvento(v.id);
+        return evento && { evento: eventos.removerUsoEquipamento(v.id, usoARemover(evento.usosEquipamento, v)) };
+      }))), {
+      referenciaOpcional: 'id',
+      origens: { id: 'referencia', equipamento: 'referencia', canal: 'fechado', uso: 'local' },
+      referencias: { id: 'modelo.evento', equipamento: 'modelo.equipamento' },
+      valores: { canal: CANAIS_DE_USO },
+    }),
     naVoz(naTui(operacao('evento_selecionar', ['evento', 'selecionar'], 'Define o evento atual, usado como contexto da ACL.',
       [ID('Identificador do evento.')],
       ['evento_selecionado', 'inalterado'], (b, v) => b.calendario.selecionar(v.id))),
@@ -420,6 +504,7 @@ export function criarCatalogoGestaoCadastros({ semearPerfilAdministrador } = {})
       [ID('Identificador do evento.')],
       'evento_excluido', (b, v) => (b.eventos.excluirEvento(v.id) ? { id: v.id } : undefined))),
   ];
+  return registros;
 }
 
 /** Vínculo equipamento e entrada da mesa, na CLI e no terminal; não comanda a mesa. */
@@ -447,6 +532,42 @@ function catalogoVinculosEntrada(mesa) {
       origens: { mesa: 'local', equipamento: 'referencia', porta: 'local', revisao: 'local' },
       referencias: { equipamento: 'modelo.equipamento' }, revisao: true,
     }),
+  ];
+}
+
+/** Fichas com os vínculos nos dois sentidos, lidas da tabela de relações; fora da voz. */
+function catalogoFichas() {
+  return ['pessoa', 'equipamento', 'evento', 'papel', 'equipe'].map((tipo) => naTui(operacao(tipo + '_vinculos_consultar',
+    [tipo, 'vinculos'], `Consulta a ficha de ${tipo} com os vínculos nos dois sentidos.`, [ID(`Identificador de ${tipo}.`)],
+    'lido', (b, v) => consultarVinculos({
+      retrato: b.relacoesCadastro, eventoAtual: () => idEventoAtual(b),
+      etapas: (evento) => b.etapas.executar('listar', { evento }, () => true),
+    }, { tipo, id: v.id }))));
+}
+
+/** Vínculos em lote, um par de sentidos por relação; fora da voz. */
+function catalogoVinculosEmLote() {
+  const lista = (nome, descricao) => opcional(parametro(nome, 'lista', descricao));
+  const habitual = opcional(parametro('papel-habitual', 'booleano', 'Entrar com o único papel habitual da pessoa.'));
+  const vinculo = (tipo, outro, plural, caso, extras = []) => naTui(operacao(
+    `${tipo}_vincular_${plural}`, [tipo, `vincular-${plural}`], `Vincula e desvincula ${plural} no cadastro de ${tipo}.`,
+    [ID(`Identificador de ${tipo}.`), lista('adicionar', `IDs de ${outro} a vincular.`),
+      lista('remover', `IDs de ${outro} a desvincular.`), ...extras],
+    ['vinculado', 'inalterado'], (b, v) => caso(b.relacoesCadastro,
+      { id: v.id, adicionar: v.adicionar, remover: v.remover, papelHabitual: v['papel-habitual'] })));
+  return [
+    vinculo('evento', 'pessoa', 'pessoas', vincularPessoasAoEvento, [habitual]),
+    vinculo('pessoa', 'evento', 'eventos', vincularEventosAPessoa, [habitual]),
+    vinculo('pessoa', 'equipamento', 'equipamentos', vincularEquipamentosAPessoa),
+    vinculo('equipamento', 'pessoa', 'pessoas', vincularPessoasAoEquipamento),
+    vinculo('pessoa', 'papel', 'papeis', vincularPapeisAPessoa),
+    vinculo('papel', 'pessoa', 'pessoas', vincularPessoasAoPapel),
+    vinculo('equipe', 'pessoa', 'pessoas', vincularPessoasAEquipe),
+    vinculo('pessoa', 'equipe', 'equipes', vincularEquipesAPessoa),
+    naTui(operacao('evento_definir_papeis', ['evento', 'definir-papeis'], 'Substitui os papéis de um participante.',
+      [parametro('evento', 'texto', 'Identificador do evento.'), parametro('pessoa', 'texto', 'Pessoa participante.'),
+        lista('papeis', 'IDs dos papéis; sem eles, ficam só os protegidos.')],
+      ['vinculado', 'inalterado'], (b, v) => definirPapeisNoEvento(b.relacoesCadastro, v))),
   ];
 }
 
@@ -527,11 +648,18 @@ function catalogoPalavraAviso() {
   ];
 }
 
-function catalogoEtapasEvento() {
+function catalogoEtapasEvento(operacoesDaVoz) {
   const evento = parametro('evento', 'texto', 'Identificador do evento da etapa.');
   const atual = opcional(parametro('evento', 'texto', 'Evento que se espera ser o atual.'));
   const id = ID('Identificador estável da etapa no evento.');
   const nome = NOME('Nome da etapa.');
+  const posicao = parametro('posicao', 'inteiro', 'Ordem de carregamento na etapa; a menor primeiro.', { minimo: 1 });
+  const mesa = parametro('mesa', 'texto', 'Identificador da mesa cadastrada.');
+  const tipo = parametro('tipo', 'enum', 'cue ou snapshot.', { valores: [...TIPOS_CONFIGURACAO] });
+  const show = parametro('show', 'texto', 'Nome do show na mesa.');
+  const item = parametro('nome', 'texto', 'Nome da cue ou do snapshot na mesa.');
+  const papel = parametro('papel', 'texto', 'Identificador do papel da participação no evento.');
+  const perfil = parametro('perfil', 'texto', 'Identificador do papel pelo qual ele vale nesta etapa.');
   const acesso = parametro('acesso', 'enum', 'liberado ou restrito; restrito deixa a voz só com o operador de mesa.',
     { valores: [...ACESSOS_ETAPA] });
   const revisao = [
@@ -543,10 +671,25 @@ function catalogoEtapasEvento() {
       // A voz chega sem identidade de terminal: nela vale a concessão que a composição conferiu.
       const autorizado = () => ehTerminalLocal(contexto.terminal)
         || contexto.permitirCadastro?.('evento_etapa_' + acao) === true;
+      const falha = () => ({ estado: 'recusado', motivo: 'falha_persistencia' });
+      const etapas = (nome, pedido) => banco.etapas.executar(nome, pedido, autorizado);
       try {
-        return banco.etapas.executar(acao, valores, autorizado);
-      } catch {
-        return { estado: 'recusado', motivo: 'falha_persistencia' };
+        // A troca carrega na mesa o que a etapa vinculou; é a única ação de etapa que espera.
+        if (acao === 'trocar') {
+          return trocarEtapaComConfiguracoes(valores, { etapas, ...portasDeCarregamento(contexto) }).catch(falha);
+        }
+        if (acao === 'criar' && valores.id === undefined) {
+          const lista = etapas('listar', { evento: valores.evento });
+          if (lista.estado !== 'lido') return lista;
+          const derivado = idDoCadastro(valores, (id) => lista.etapas.some((etapa) => etapa.id === id));
+          return etapas(acao, { ...valores, id: derivado });
+        }
+        const resposta = etapas(acao, valores);
+        if (acao !== 'consultar' || resposta.estado !== 'lido') return resposta;
+        return { ...resposta, ...detalhesDaEtapa(banco, resposta.etapa, operacoesDaVoz()) };
+      } catch (erro) {
+        if (erro instanceof RangeError && ['nome_invalido', 'id_duplicado'].includes(erro.message)) return recusa(erro);
+        return falha();
       }
     }));
   const trocar = registrar(['trocar', 'Troca a etapa atual do evento atual, escolhida pelo nome.',
@@ -556,11 +699,19 @@ function catalogoEtapasEvento() {
       ['listar', 'Lista as etapas do evento e indica a atual.', [evento], 'lido'],
       ['consultar', 'Consulta uma etapa do evento.', [evento, id], 'lido'],
       ['atual', 'Consulta a etapa atual do evento atual e o que ela permite.', [atual], 'lido'],
-      ['criar', 'Cadastra uma etapa no evento.', [evento, id, nome, acesso, ...revisao], 'alterada'],
+      ['criar', 'Cadastra uma etapa no evento.', [evento, ID_DERIVAVEL(id.descricao), nome, acesso, ...revisao], 'alterada'],
       ['renomear', 'Altera o nome da etapa.', [evento, id, nome, ...revisao], ['alterada', 'inalterada']],
       ['definir_acesso', 'Libera ou restringe os comandos de uma etapa.', [evento, id, acesso, ...revisao],
         ['alterada', 'inalterada']],
       ['excluir', 'Exclui uma etapa sem vínculos ou uso.', [evento, id, ...revisao], 'alterada'],
+      ['definir_perfil', 'Na etapa, quem está no evento com o papel passa a valer pelo perfil.',
+        [evento, id, papel, perfil, ...revisao], ['alterada', 'inalterada']],
+      ['remover_perfil', 'Retira da etapa o perfil indicado para um papel.', [evento, id, papel, ...revisao],
+        'alterada'],
+      ['vincular_configuracao', 'Vincula uma cue ou snapshot da mesa à etapa; não carrega nada.',
+        [evento, id, posicao, mesa, tipo, show, item, ...revisao], ['alterada', 'inalterada']],
+      ['desvincular_configuracao', 'Retira da etapa a configuração de uma posição.', [evento, id, posicao, ...revisao],
+        'alterada'],
     ].map(registrar),
     naVoz(trocar, { origens: { evento: 'local', id: 'referencia' }, referencias: { id: 'modelo.etapa_evento' } }),
   ];

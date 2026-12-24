@@ -2,12 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { criarSessaoPilotoVoz } from "../../src/aplicacao/casos-de-uso/voz/index.js";
 
-function portas({ carga = { estado: "pronto" }, conecta = true } = {}) {
+function portas({ carga = { estado: "pronto" }, conecta = true, falhaSincrona = false } = {}) {
   const chamadas = [];
+  const falhar = () => { chamadas.push("transcricao.encerrar"); throw new Error("falha"); };
   const sessao = criarSessaoPilotoVoz({
     transcricao: {
       iniciar: async () => { chamadas.push("transcricao.iniciar"); return carga; },
-      encerrar: async () => { chamadas.push("transcricao.encerrar"); throw new Error("falha"); },
+      encerrar: falhaSincrona ? falhar : async () => falhar(),
     },
     mesa: {
       iniciar: () => { chamadas.push("mesa.iniciar"); return conecta; },
@@ -30,6 +31,13 @@ test("sessão do piloto de voz só atende iniciada e encerra uma vez as duas par
   assert.deepEqual(await sessao.processarAudio({}), { estado: "sessao_encerrada" });
   assert.deepEqual(await sessao.iniciar(), { estado: "falha", motivo: "sessao_encerrada" });
   assert.deepEqual(chamadas, ["transcricao.iniciar", "mesa.iniciar", "audio", "transcricao.encerrar", "mesa.encerrar"]);
+});
+
+test("sessão do piloto de voz encerra a mesa mesmo com falha síncrona da transcrição", async () => {
+  const { sessao, chamadas } = portas({ falhaSincrona: true });
+  await sessao.iniciar();
+  assert.deepEqual(await sessao.encerrar(), { transcricao: "incerto", mesa: "encerrada" });
+  assert.deepEqual(chamadas, ["transcricao.iniciar", "mesa.iniciar", "transcricao.encerrar", "mesa.encerrar"]);
 });
 
 test("sessão do piloto de voz não conecta a mesa sem a transcrição pronta", async () => {

@@ -192,6 +192,40 @@ Essa organização é proposta e não afirma que o sistema atual já tenha `Data
 - **Voz:** entrada de áudio e canal de captura representam dados; uma origem de captura é configurada para um evento. Um equipamento pode constar no evento sem participante individual, como um microfone de coral, sem habilitar comandos. A habilitação é separada: para microfone no escopo inicial, requer uso atribuído a um único participante e caminho verificável; ausência ou ambiguidade impede processar comandos por essa origem. **Decisão de 23/12/2026:** a aplicação [identifica quem fala](especificacoes/dominio/acesso/gestao-acesso.md#identidade-na-voz) por esse vínculo, sem autenticação biométrica nem confirmação adicional. O vínculo sozinho não concede autorização, que vem da ACL. A origem de comando é uma interface de domínio proposta, com implementação inicial para microfone da mesa: essa implementação referencia o uso do equipamento e o canal de captura. Equipamento e participante são obtidos do uso, não duplicados; a via é o canal de captura e o mapeamento para a mesa precisa de evidência. A decisão substitui os campos propostos anteriormente sem criar implementação nem migração. Veja [origem de voz](especificacoes/dominio/voz/origem-voz.md).
 - **Acesso:** ACL proposta apenas com concessões, acumuladas por papéis, e leitura filtrada por campo. Os acessos persistem até solicitação explícita de alteração por perfil superior autorizado, e a etapa atual pode limitar o que eles alcançam, sem reescrevê-los. Voz usa atribuição persistida do microfone sem autenticação do falante; o instalador deve permitir escolher canal administrador. Quem falar nele poderá usar os acessos correspondentes. Só o perfil de operador de mesa mexe na [master](especificacoes/dominio/acesso/gestao-acesso.md#master), por concessão da ACL (23/12/2026). Hierarquia, escopos, implantação e recuperação administrativa ainda exigem especificação. Veja [gestão de acesso](especificacoes/dominio/acesso/gestao-acesso.md).
 
+### Referência e instância embutida
+
+**Decisão de 24/12/2026.** Os cadastros seguem o modelo que o usuário descreveu de uma plataforma low code, com classes referenciadas e classes embutidas. Todo vínculo entre dois cadastros é de um destes tipos:
+
+| Tipo | O que é | Nomes equivalentes |
+| --- | --- | --- |
+| **Referência** | Um link. A outra instância existe sozinha e continua existindo se o link for removido. | Associação (UML), referência entre agregados (DDD) |
+| **Embutida** | A instância só existe dentro da instância pai e é alterada por meio dela. | Composição (UML), entidade interna do agregado (DDD) |
+
+Uma embutida pode ter referências. O participante só existe dentro do evento e aponta para a pessoa, que existe sozinha.
+
+| Pai | Embutida | Múltipla | Referências que ela guarda |
+| --- | --- | --- | --- |
+| Evento | [participante](especificacoes/dominio/eventos/participante-evento.md) | sim | pessoa, papéis |
+| Evento | [uso de equipamento](especificacoes/dominio/eventos/uso-equipamento-evento.md) | sim | equipamento, participante |
+| Evento | [etapa](especificacoes/dominio/eventos/etapa.md) | sim | papel, perfil (papel) e mesa |
+| Evento | [ocorrência](especificacoes/dominio/eventos/calendario.md) | sim | — |
+| Equipe | [integrante](especificacoes/dominio/pessoas/equipe.md) | sim | pessoa, papéis habituais |
+| Equipamento | [porta](especificacoes/dominio/equipamentos/equipamento.md) | sim | — |
+
+Os papéis habituais e os equipamentos que a pessoa pode usar são referências simples: não guardam dados próprios do vínculo.
+
+Regras para todo cadastro, novo ou alterado:
+
+- **Escolha do tipo.** Se a instância faz sentido sem o pai ou é usada por mais de um, é referência. Se não existe fora do pai, é embutida. O contrato do domínio declara o tipo antes do código.
+- **Identidade.** Cada cadastro declara, no domínio, os campos que formam o nome do link, como `nome`. Interfaces mostram esse nome. O ID aparece só quando a identidade não distingue duas instâncias. A identidade serve para exibir; a gravação usa o ID.
+- **Um dono.** O vínculo é gravado em um lugar só. O outro sentido é obtido por consulta e nunca é uma segunda cópia.
+- **Dois sentidos.** Os dois lados mostram o vínculo e permitem alterá-lo. Cada vínculo é declarado uma vez, e um teste recusa vínculo sem os dois lados declarados.
+- **Exclusão.** Excluir o pai exclui as embutidas e retira as referências a ele, sem excluir a instância referenciada. As recusas de cada contrato continuam, como a do [evento com etapas](especificacoes/dominio/eventos/calendario.md) e a da [etapa com perfis ou configurações](especificacoes/dominio/eventos/etapa.md#cadastro-local-da-etapa).
+- **Exibição.** Referência aparece como link para a outra ficha. Embutida múltipla aparece como tabela na ficha do pai, e embutida única, como formulário dentro da ficha.
+- **Acesso.** Ver ou alterar pelo lado inverso exige a mesma permissão e produz o mesmo efeito que pelo lado do dono.
+
+A regra vale para os cadastros da instalação. O estado da mesa não é cadastro: canais, envios e cenas são observados na mesa e referenciados pelo identificador dela.
+
 ## Aplicação e autorização
 
 ### Decisões posteriores: operação direta e cadastros

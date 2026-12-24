@@ -85,7 +85,7 @@ As páginas foram lidas como texto em 23/12/2026; nenhuma captura de tela foi vi
 
 - A interface não escolhe adapter nem armazenamento; a composição escolhe. `criarComposicaoTerminal` recebe o ambiente e é a mesma da CLI, de modo que trocar o banco altera somente a composição.
 - `criarOperacoesComuns()` devolve os registros de mesa e de gestão. A CLI e o terminal partem dessa lista. Os comandos do piloto continuam presos aos handlers da CLI e ficam fora do terminal.
-- Uma operação aparece no terminal somente com `exposicao.tui`. Hoje: `pessoa_listar`, `pessoa_consultar`, `pessoa_cadastrar`, `pessoa_atualizar`, `pessoa_inativar`, `pessoa_reativar`, `equipamento_listar`, `equipamento_consultar`, `equipamento_cadastrar`, `equipamento_atualizar`, `equipamento_atualizar_porta`, `equipamento_inativar`, `equipamento_reativar`, `conexao_mesa_consultar`, `conexao_mesa_salvar`, `equipe_criar`, `equipe_consultar`, `equipe_listar`, `equipe_atualizar`, `equipe_adicionar_integrante`, `equipe_remover_integrante`, `equipe_excluir`, `evento_criar`, `evento_atualizar`, `evento_consultar`, `evento_listar`, `evento_adicionar_participante`, `evento_remover_participante`, `evento_adicionar_equipamento`, `evento_remover_equipamento`, `evento_selecionar`, `evento_atual`, `evento_encerrar`, `evento_ocorrencia_criar`, `evento_ocorrencia_alterar`, `evento_ocorrencia_remover`, `evento_ocorrencia_listar`, `instalacao_limite_evento_consultar`, `instalacao_limite_evento_definir`, `evento_excluir`, `evento_etapa_listar`, `evento_etapa_consultar`, `evento_etapa_criar`, `evento_etapa_renomear`, `evento_etapa_excluir`, `papel_cadastrar`, `papel_consultar`, `papel_listar`, `papel_atualizar`, `papel_excluir`, `pessoa_associar_papel`, `pessoa_remover_papel`, `acl_consultar`, `acl_conceder`, `acl_revogar`, `vinculo_entrada_consultar`, `vinculo_entrada_definir`, `vinculo_entrada_remover`, `entrada_computador_listar`, `entrada_computador_consultar`, `entrada_computador_definir`, `entrada_computador_remover`, `instalacao_palavra_aviso_consultar`, `instalacao_palavra_aviso_definir` e `historico_consultar_piloto`, além das [operações de mesa](#tui-06-mesa), com os mesmos IDs, contratos e execução da CLI. A tela Instalação acrescenta `instalacao_topologia_consultar`, consulta do catálogo comum exposta só no terminal (na CLI, o documento completo sai em `instalacao ler`).
+- Uma operação aparece no terminal somente com `exposicao.tui`. Hoje: `pessoa_listar`, `pessoa_consultar`, `pessoa_cadastrar`, `pessoa_atualizar`, `pessoa_inativar`, `pessoa_reativar`, `equipamento_listar`, `equipamento_consultar`, `equipamento_cadastrar`, `equipamento_atualizar`, `equipamento_atualizar_porta`, `equipamento_inativar`, `equipamento_reativar`, `conexao_mesa_consultar`, `conexao_mesa_salvar`, `equipe_criar`, `equipe_consultar`, `equipe_listar`, `equipe_atualizar`, `equipe_adicionar_integrante`, `equipe_remover_integrante`, `equipe_excluir`, `evento_criar`, `evento_atualizar`, `evento_consultar`, `evento_listar`, `evento_adicionar_participante`, `evento_remover_participante`, `evento_adicionar_equipamento`, `evento_remover_equipamento`, `evento_selecionar`, `evento_atual`, `evento_encerrar`, `evento_ocorrencia_criar`, `evento_ocorrencia_alterar`, `evento_ocorrencia_remover`, `evento_ocorrencia_listar`, `instalacao_limite_evento_consultar`, `instalacao_limite_evento_definir`, `evento_excluir`, `evento_etapa_listar`, `evento_etapa_consultar`, `evento_etapa_criar`, `evento_etapa_renomear`, `evento_etapa_excluir`, `evento_etapa_definir_perfil`, `evento_etapa_remover_perfil`, `evento_etapa_vincular_configuracao`, `evento_etapa_desvincular_configuracao`, `evento_etapa_atual`, `evento_etapa_trocar`, `evento_etapa_definir_acesso`, `papel_cadastrar`, `papel_consultar`, `papel_listar`, `papel_atualizar`, `papel_excluir`, `pessoa_associar_papel`, `pessoa_remover_papel`, `acl_consultar`, `acl_conceder`, `acl_revogar`, `vinculo_entrada_consultar`, `vinculo_entrada_definir`, `vinculo_entrada_remover`, `entrada_computador_listar`, `entrada_computador_consultar`, `entrada_computador_definir`, `entrada_computador_remover`, `instalacao_palavra_aviso_consultar`, `instalacao_palavra_aviso_definir` e `historico_consultar_piloto`, além das [operações de mesa](#tui-06-mesa), com os mesmos IDs, contratos e execução da CLI. A tela Instalação acrescenta `instalacao_topologia_consultar`, consulta do catálogo comum exposta só no terminal (na CLI, o documento completo sai em `instalacao ler`).
 - [fronteira.js](../../../../src/interfaces/tui/fronteira.js) cria um contexto por pedido e devolve o resultado publicado pela operação. A porta chega às telas por um único contexto React.
 - A [regra de fronteiras](../../infra/aderencia.md#dependências-entre-camadas) permite em `src/interfaces/tui/` somente módulos do próprio diretório, `ink` e `react`, e recusa `process`, `fetch` e `WebSocket`.
 
@@ -180,6 +180,22 @@ Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descriçõ
 - **Sem cor:** com `NO_COLOR` não vazio, a entrada passa `cor: false` às telas, porque o Ink 8 não lê a variável. Nenhuma cor é emitida; negrito e os equivalentes em texto permanecem.
 - **Leitor de tela:** com `INK_SCREEN_READER=true`, a entrada liga o modo de leitor de tela do Ink, não usa a tela alternativa e pede texto linear às telas, sem molduras nem descrições. O item em foco é anunciado como `selecionado`. Não foi verificado com um leitor de tela real.
 
+## Fichas, tabelas e seletores
+
+Vale para pessoa, equipamento, evento, etapa, equipe e perfil. A [tabela de relações](../../aplicacao/vinculos-cadastro.md) é a fonte dos vínculos: a ficha desenha as `secoes` da consulta, com os rótulos de identidade que ela traz, sem código por relação. Uma coleção embutida sem tela própria aparece como tabela, e uma referência nova, como lista.
+
+- **Ficha:** título, dados, seções com os itens à vista e, no fim, `AÇÕES`. Setas movem, Tab e Shift+Tab saltam de bloco, Enter altera o dado, abre o item ou o seletor do título da seção. O foco é lembrado ao voltar. Falha da consulta de vínculos aparece como `ERRO:`, nunca como seção vazia. A janela acompanha o foco com `… n acima` e `… n abaixo`. Toda linha é alcançável: quando uma linha só de leitura não aparece em nenhuma janela em volta das linhas com ação, as setas param nela também; Tab continua indo aos blocos com ação. Os textos corridos são quebrados na largura da tela.
+- **Referência:** é um link com o rótulo de identidade; Enter abre a ficha do outro cadastro, e Esc volta ao item de origem.
+- **Instância embutida múltipla** (participantes, equipamentos em uso, etapas, ocorrências, portas e integrantes): tabela com cabeçalho na ficha do pai. Enter na linha abre o formulário do item, que volta à tabela; a última linha é `+ Adicionar ...`. O lado inverso mostra o pai em lista, com os dados do vínculo.
+- **Instância embutida única** (conexão de rede da mesa): campos na própria ficha.
+- **Seletor múltiplo:** `[x]` e `[ ]`, marcados primeiro na abertura, ordem estável, inativo só quando já vinculado (`[inativo]`). Espaço marca; `/` busca, e na busca o espaço é texto e o Tab marca; Enter encerra a busca ou grava tudo em uma operação; Esc limpa a busca ou descarta. A recusa mantém as marcas, aponta o registro e não reenvia. `+ Cadastrar ...` abre o cadastro e volta com o item marcado. Nos eventos, `h` liga `papel-habitual`, desligado por padrão. O aviso de lista salva conta os IDs devolvidos pela operação (`adicionados` e `removidos`), não as marcas. No seletor de papéis do evento, o administrador já atribuído aparece como `[protegido]` e não é desmarcado.\n- **Marca vencida:** se, ao recarregar (`r` ou voltar de um cadastro), um registro marcado ou a desmarcar sumiu ou mudou de identidade (nome, código, cor ou modelo) sob o mesmo ID, a tela diz quantas marcas são, e o Enter só as revê, sem gravar: a do excluído sai, sem nenhum pedido sobre ele; a que mudou volta ao que a ficha mostrava, exceto na lista completa (papéis do evento), em que fica desmarcada. O Enter seguinte grava o que a tela mostra. Um registro recriado com a mesma identidade não é distinguível.
+- **Campo de referência:** nos formulários, pessoa, equipamento, papel, evento e mesa são escolhidos pelo nome, com busca; o identificador é o que se envia. Nada é digitado.
+- **Identidade:** o mesmo rótulo na ficha, no seletor e no campo; o identificador só entra quando os campos de identidade não distinguem os homônimos. No equipamento, o rótulo (com cor e modelo) vem pronto de `equipamento_listar`.
+- **Cadastro:** pede só o que o catálogo exige (no equipamento, também tipo e porta) e abre a ficha, onde o resto é preenchido. O identificador é [derivado do nome](../../aplicacao/vinculos-cadastro.md#identificador-derivado-do-nome); o campo só aparece quando a resposta o aponta, como na recusa `id_duplicado`.
+- **Tela estreita:** a tabela perde colunas da direita para a esquerda, nunca a de identidade. Nas tabelas de etapas, perfis e configurações, os valores que não cabem continuam abaixo da linha com o nome da coluna.
+
+Fontes indicadas no contrato (não relidas nesta revisão): [DWP, Add another thing](https://design-system.dwp.gov.uk/patterns/add-another-thing/how-it-works), [Monospace Design, padrões de TUI](https://coreyt.github.io/monospace-design-tui/patterns/), [Primer, SelectPanel](https://primer.style/product/components/select-panel/), [Smashing, combobox e listbox](https://smashingmagazine.com/2026/02/combobox-vs-multiselect-vs-listbox/) e [Microsoft, muitos para muitos](https://learn.microsoft.com/en-us/training/modules/reduce-complexity-dataverse-table/3-many-to-many-relationships). O DWP confirma remoções; o usuário decidiu manter sem confirmação.
+
 ## TUI-01 Início e diagnóstico
 
 - **Estado do contrato:** especificado.
@@ -196,44 +212,46 @@ Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descriçõ
 - **Estado do contrato:** especificado.
 - **Finalidade:** listar, consultar, cadastrar, alterar e remover pessoas.
 - **Fonte:** [casos de uso de pessoas](../../aplicacao/casos-uso-pessoas-eventos.md) e [catálogo de gestão](../../../../src/aplicacao/operacoes/catalogo-gestao-cadastros.js).
-- **Navegação:** início → lista → detalhe → alteração; lista → cadastro. Esc volta um nível. Após salvar, remover ou reativar, volta ao nível anterior com o aviso e consulta de novo.
+- **Navegação:** início → lista → [ficha](#fichas-tabelas-e-seletores) → alteração, seletor ou ficha de outro cadastro; lista → cadastro → ficha. Esc volta um nível.
 
 | Vista | Campos | Ação e operação | Parâmetros |
 | --- | --- | --- | --- |
 | Lista | nome, identificador e marca `[inativa]` | abrir: `pessoa_listar` | nenhum, ou `inativas: true` após `i` |
 | Lista | | `r` recarrega: `pessoa_listar` | os mesmos |
-| Detalhe | identificador, nome, situação, papéis e equipamentos (identificadores) | abrir: `pessoa_consultar` | `id` |
+| Ficha | nome, identificador, situação, papéis habituais, equipamentos que pode usar, equipes, eventos com os papéis e entrada de áudio | abrir: `pessoa_consultar` e `pessoa_vinculos_consultar` | `id` |
+| Ficha | | listas de marcar: `pessoa_vincular_papeis`, `pessoa_vincular_equipamentos`, `pessoa_vincular_equipes`, `pessoa_vincular_eventos` | `id`, `adicionar`, `remover`, `papel-habitual` |
 | Detalhe | | Remover (inativar): `pessoa_inativar` | `id` |
 | Detalhe de inativa | | Reativar: `pessoa_reativar` | `id` |
-| Cadastro | identificador e nome | Salvar: `pessoa_cadastrar` | `id`, `nome` |
+| Cadastro | nome | Salvar: `pessoa_cadastrar` | `nome` |
 | Alteração | identificador fixo e nome | Salvar: `pessoa_atualizar` | `id`, `nome` |
 
-- **Remover é inativar**, conforme o contrato de pessoas: não há exclusão no catálogo. A situação vem da lista, porque a consulta não a devolve.
+- **Remover é inativar**, conforme o contrato de pessoas: não há exclusão no catálogo. A situação vem da consulta de vínculos.
 - **Estados:** `Carregando…`; lista vazia (`Nenhuma pessoa cadastrada nesta lista.`), com a opção de cadastrar; falha ou recusa da lista (`Não foi possível listar.` e o motivo), sem itens; registro ausente; `Salvando…` e `Enviando…`.
 - **Erros:** por campo quando a fachada devolve `invalido`; recusa do domínio, como ID repetido ou `ultimo_administrador`, na própria tela, sem perder o digitado.
 - **Concorrência:** o contrato de pessoas não tem revisão; a última alteração prevalece. A tela não fabrica revisão.
 - **Autorização:** terminal local, como na CLI. Não há ACL por campo na gestão, e todos os campos devolvidos são mostrados.
-- **Fora:** opções de papéis e equipamentos da pessoa, ordenação escolhida, cursor dentro do texto e exclusão definitiva.
+- **Fora:** ordenação escolhida, cursor dentro do texto e exclusão definitiva.
 
 ## TUI-03 Equipamentos e conexões
 
 - **Estado do contrato:** especificado para as operações do catálogo comum; EQ-04, as vias internas de EQ-06, EQ-07 e a inclusão e remoção de portas de EQ-05 não têm operação e aparecem como indisponíveis.
 - **Finalidade:** listar, consultar, cadastrar, alterar, inativar e reativar equipamentos, alterar suas portas consultar, conectar e desconectar as portas entre equipamentos e consultar e salvar a conexão de rede cadastrada para a mesa.
 - **Fonte:** [casos de uso de equipamentos](../../aplicacao/casos-uso-equipamentos.md), [conexão da mesa](../../dominio/instalacao/conexao-mesa.md) e [catálogo de gestão](../../../../src/aplicacao/operacoes/catalogo-gestao-cadastros.js).
-- **Navegação:** início → lista → detalhe → alteração, porta ou conexão da mesa → formulário da conexão; lista → cadastro. Esc volta um nível. Após salvar, volta ao nível anterior com o aviso e consulta de novo; inativar e reativar voltam à lista.
+- **Navegação:** início → lista → [ficha](#fichas-tabelas-e-seletores) → alteração, porta, conexões, entrada na mesa ou ficha de outro cadastro; lista → cadastro → ficha. Esc volta um nível. Após salvar, volta ao nível anterior com o aviso e consulta de novo.
 
 | Vista | Campos | Ação e operação | Parâmetros |
 | --- | --- | --- | --- |
 | Lista | nome, identificador, tipo e marca `[inativo]` | abrir: `equipamento_listar` | nenhum, ou `inativos: true` após `i` |
 | Lista | | `r` recarrega: `equipamento_listar` | os mesmos |
-| Detalhe | identificador, nome, tipo, situação, [atributos descritivos](../../dominio/equipamentos/equipamento.md#atributos-descritivos) informados e portas (código, nome e função de áudio) | abrir: `equipamento_consultar` | `id` |
+| Ficha | nome, tipo, atributos descritivos, identificador, situação, pessoas que podem usar, eventos em que é usado, tabela de portas, entrada na mesa, conexões e conexão de rede da mesa | abrir: `equipamento_consultar` e `equipamento_vinculos_consultar` | `id` |
+| Ficha | | lista de marcar: `equipamento_vincular_pessoas` | `id`, `adicionar`, `remover` |
 | Detalhe | | Inativar: `equipamento_inativar` | `id` |
 | Detalhe de inativo | | Reativar: `equipamento_reativar` | `id` |
-| Cadastro | identificador, tipo, nome, código da porta, função de áudio e, opcionais, cor, conexão, modelo e fabricante | Salvar: `equipamento_cadastrar` | `id`, `tipo`, `nome`, `porta`, `funcao-audio`, `cor`, `conexao`, `modelo`, `fabricante` |
+| Cadastro | tipo, nome, código da porta e função de áudio | Salvar: `equipamento_cadastrar` | `tipo`, `nome`, `porta`, `funcao-audio` |
 | Alteração | identificador fixo, nome, tipo, cor, conexão, modelo e fabricante | Salvar: `equipamento_atualizar` | `id`, `nome`, `tipo`, `cor`, `conexao`, `modelo`, `fabricante` |
 | Porta | identificador e código fixos, nome e função de áudio | Salvar: `equipamento_atualizar_porta` | `id`, `porta`, `nome`, `funcao-audio` |
-| Conexão da mesa | endereço, adapter e revisão | abrir ou `r`: `conexao_mesa_consultar` | `mesa` |
-| Formulário da conexão | mesa e revisão fixas, endereço e adapter | Salvar: `conexao_mesa_salvar` | `mesa`, `endereco`, `adapter`, `revisao` |
+| Conexão da mesa (na ficha) | endereço e adapter | abrir ou `r`: `equipamento_vinculos_consultar` | `id` |
+| Formulário da conexão | mesa fixa, endereço, adapter e revisão consultada | abrir: `conexao_mesa_consultar`; Salvar: `conexao_mesa_salvar` | `mesa`, `endereco`, `adapter`, `revisao` |
 
 - **Teclas:** as da [interação comum](#interação-comum); na lista, `i` inclui inativos e `r` recarrega; na conexão, `r` consulta de novo; em campo de opções (função de áudio, conexão e adapter), ←, → ou espaço escolhem o valor, e a digitação é ignorada.
 - **Entrada na mesa:** o detalhe do equipamento abre a vista (`Entrada na mesa`), que mostra por porta o [vínculo](../../dominio/instalacao/vinculo-entrada.md): entrada física, canais informados, canais do patch e situação, por `vinculo_entrada_consultar` (`mesa`). A mesa é o equipamento ativo do tipo `mesa` ou `mesa_digital` de `equipamento_listar`; com mais de um, o operador escolhe, e a aplicação recusa a que não for a da instalação. Definir ou alterar abre o formulário (entrada e canal, opcionais, com os valores já declarados) e envia `vinculo_entrada_definir` (`mesa`, `equipamento`, `porta`, `entrada` e `canal` quando informados, `revisao`). Remover envia `vinculo_entrada_remover` (`mesa`, `equipamento`, `porta`, `revisao`), sem confirmação adicional, e volta ao detalhe. `entrada_ocupada`, `porta_invalida` e `conflito_revisao` preservam o formulário, sem reenvio, e `vinculo_em_uso` mantém a vista; as recusas são explicadas em texto. A tela não repete as regras de porta ou de mesa. Não é a conexão entre portas de EQ-06.
@@ -251,21 +269,24 @@ Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descriçõ
 - **Estado do contrato:** especificado para as operações do catálogo comum. As partes sem operação aparecem como indisponíveis.
 - **Finalidade:** gerir equipes e integrantes, eventos, participantes com seus papéis, equipamentos atribuídos e etapas, consultar o evento atual, selecioná-lo explicitamente e encerrá-lo, gerir as ocorrências de cada evento e o limite de horas sem pedido da instalação.
 - **Fonte:** [casos de uso de pessoas, equipes e eventos](../../aplicacao/casos-uso-pessoas-eventos.md), [equipamentos EQ-08](../../aplicacao/casos-uso-equipamentos.md), [evento](../../dominio/eventos/evento.md), [etapa](../../dominio/eventos/etapa.md), [participante](../../dominio/eventos/participante-evento.md), [calendário](../../dominio/eventos/calendario.md), [uso de equipamento](../../dominio/eventos/uso-equipamento-evento.md) e [catálogo de gestão](../../../../src/aplicacao/operacoes/catalogo-gestao-cadastros.js).
-- **Navegação:** início → Equipes e eventos → Equipes, Eventos, Evento atual ou Limite sem pedido; `a` no início também abre Evento atual. Evento → ocorrências → ocorrência → alteração. Equipe → integrantes → integrante. Evento → participantes → participante; equipamentos atribuídos → atribuição; etapas → etapa. Esc volta um nível. Após salvar, remover ou excluir, volta ao nível anterior com o aviso e consulta de novo.
+- **Navegação:** início → Equipes e eventos → Equipes, Eventos, Evento atual ou Limite sem pedido; `a` no início também abre Evento atual. Evento → ocorrências → ocorrência → alteração. Equipe → integrante. Evento → participante, atribuição, etapa ou ocorrência, pelas tabelas da [ficha](#fichas-tabelas-e-seletores). Cadastro de evento ou equipe → ficha. Esc volta um nível. Após salvar, remover ou excluir, volta ao nível anterior com o aviso e consulta de novo.
 
 | Vista | Campos | Ação e operação | Parâmetros |
 | --- | --- | --- | --- |
 | Equipes | nome, identificador e código | abrir ou `r`: `equipe_listar` | nenhum |
-| Equipe | identificador, código, nome e número de integrantes | abrir: `equipe_consultar` | `id` |
+| Equipe | nome, código, identificador e tabela de integrantes com o papel habitual | abrir: `equipe_consultar` e `equipe_vinculos_consultar` | `id` |
+| Equipe | | lista de marcar: `equipe_vincular_pessoas` | `id`, `adicionar`, `remover` |
 | Equipe | | Excluir: `equipe_excluir` | `id` |
-| Cadastro e alteração de equipe | identificador (fixo na alteração), código e nome | Salvar: `equipe_criar` ou `equipe_atualizar` | `id`, `codigo`, `nome` |
-| Integrantes e integrante | pessoa (identificador) e papéis habituais | consultar: `equipe_consultar` | `id` |
+| Cadastro de equipe | nome | Salvar: `equipe_criar` | `nome` |
+| Alteração de equipe | identificador fixo, código e nome | Salvar: `equipe_atualizar` | `id`, `codigo`, `nome` |
+| Integrante | pessoa (link) e papéis habituais | abrir: `equipe_vinculos_consultar` | `id` |
 | Inclusão de integrante | pessoa e papel opcional | Salvar: `equipe_adicionar_integrante` | `id`, `pessoa`, `papel` |
 | Integrante | | Remover: `equipe_remover_integrante` | `id`, `pessoa` |
 | Eventos | [nome](../../dominio/eventos/evento.md#nome-do-evento) e identificador; só o identificador no evento sem nome | abrir ou `r`: `evento_listar` | nenhum |
-| Cadastro de evento | identificador, nome, participante inicial e papel opcionais | Salvar: `evento_criar` | `id`, `nome`, `pessoa`, `papel` |
+| Cadastro de evento | nome | Salvar: `evento_criar` | `nome` |
 | Alteração de evento | identificador fixo e nome | Salvar: `evento_atualizar` | `id`, `nome` |
-| Evento | identificador, nome (`não informado` no evento sem nome) e números de participantes e de equipamentos atribuídos | abrir: `evento_consultar` | `id` |
+| Evento | nome, identificador e as tabelas de participantes, equipamentos, etapas (com `padrão do evento`, Perfis e Mesa) e ocorrências | abrir: `evento_vinculos_consultar` e `evento_ocorrencia_listar` | `id` |
+| Evento | | listas de marcar: `evento_vincular_pessoas`; `p` na linha: `evento_definir_papeis` | `id`, `adicionar`, `remover`, `papel-habitual`; `evento`, `pessoa`, `papeis` |
 | Evento | | Selecionar como evento atual: `evento_selecionar` | `id` |
 | Evento | | Excluir: `evento_excluir` | `id` |
 | Evento atual | origem, identificador, nome e os mesmos números; na origem `ocorrencia`, a ocorrência com início e fim; na `manual`, quando foi selecionado e quando expira | abrir ou `r`: `evento_atual` | nenhum |
@@ -277,34 +298,42 @@ Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descriçõ
 | Ocorrência | | Remover: `evento_ocorrencia_remover` | `id`, `revisao` |
 | Limite sem pedido | horas, origem (padrão ou configurado) e revisão | abrir ou `r`: `instalacao_limite_evento_consultar` | nenhum |
 | Alteração do limite | revisão fixa e horas | Salvar: `instalacao_limite_evento_definir` | `horas`, `revisao` |
-| Participantes e participante | pessoa, papéis no evento e retorno digital informado | consultar: `evento_consultar` | `id` |
+| Participante | pessoa (link), papéis no evento, retorno digital e equipamentos | abrir: `evento_vinculos_consultar` | `id` |
 | Inclusão de participante | pessoa, papel e retorno digital opcionais | Salvar: `evento_adicionar_participante` | `id`, `pessoa`, `papel`, `retorno-digital` |
 | Participante | | Remover: `evento_remover_participante` | `id`, `pessoa` |
-| Equipamentos atribuídos e atribuição | equipamento, pessoa ou uso coletivo e canal | consultar: `evento_consultar` | `id` |
+| Atribuição | equipamento e participante (links) ou uso coletivo, e canal | abrir: `evento_vinculos_consultar` | `id` |
 | Atribuição de equipamento | equipamento, pessoa e canal opcionais | Salvar: `evento_adicionar_equipamento` | `id`, `equipamento`, `pessoa`, `canal` |
-| Atribuição | | Remover: `evento_remover_equipamento` | `id`, `equipamento`, `canal` quando houver |
+| Atribuição | | Remover: `evento_remover_equipamento` | `id`, `equipamento`, `canal` quando houver, `uso` da linha aberta |
 | Etapas | nome, identificador, acesso e a marca da atual | abrir ou `r`: `evento_etapa_listar` | `evento` |
 | Etapa atual (de Evento atual) | evento, etapa, acesso e efeito | abrir ou `r`: `evento_etapa_atual` | nenhum |
 | Etapa | | Tornar etapa atual: `evento_etapa_trocar` | `evento`, `id` |
 | Etapa | | Restringir ou liberar: `evento_etapa_definir_acesso` | `evento`, `id`, `acesso`, `encarnacao`, `revisao` |
 | Etapa | evento, identificador, nome, acesso, se é a atual e o efeito | abrir ou `r`: `evento_etapa_consultar` | `evento`, `id` |
-| Cadastro de etapa | identificador, nome, acesso, encarnação e revisão fixas | Salvar: `evento_etapa_criar` | `evento`, `id`, `nome`, `acesso`, `encarnacao`, `revisao` |
-| Renomeação de etapa | nome | Salvar: `evento_etapa_renomear` | os mesmos |
+| Cadastro de etapa | nome e acesso, identificador só após `id_duplicado` | Salvar: `evento_etapa_criar` | `evento`, `id` opcional, `nome`, `acesso`, `encarnacao`, `revisao` |
+| Renomeação de etapa | nome | Salvar: `evento_etapa_renomear` | `evento`, `id`, `nome`, `encarnacao`, `revisao` |
+| Perfil de cada papel | Papel, Vale como | Enter ou + Definir perfil: `evento_etapa_definir_perfil` | `evento`, `id`, `papel`, `perfil`, `encarnacao`, `revisao` |
+| Perfil de cada papel | | x: `evento_etapa_remover_perfil` | `evento`, `id`, `papel`, `encarnacao`, `revisao` |
+| Configuração da mesa | Posição, Tipo, Show, Nome, Mesa | + Vincular cue ou snapshot: `evento_etapa_vincular_configuracao` | `evento`, `id`, `posicao`, `mesa`, `tipo`, `show`, `nome`, `encarnacao`, `revisao` |
+| Configuração da mesa | | x: `evento_etapa_desvincular_configuracao` | `evento`, `id`, `posicao`, `encarnacao`, `revisao` |
 | Etapa | | Excluir: `evento_etapa_excluir` | `evento`, `id`, `encarnacao`, `revisao` |
 
-- **Identificadores:** pessoas, papéis e equipamentos são digitados e exibidos por identificador; não há seletor nem consulta de nomes nessas telas. O papel do participante é o perfil usado pela ACL. Cadastrar e alterar papéis e conceder acessos ficam para a TUI-05. Campo inteiro (`canal` e `retorno-digital`) segue como número; outro texto recebe `invalido` da fachada.
+- **Referências:** pessoas, papéis e equipamentos são escolhidos e exibidos pelo nome.
+- **Listas próprias:** o título `OCORRÊNCIAS` abre a lista de ocorrências, que tem busca; `Etapa atual` e a troca de etapa usam a lista de etapas. O papel do participante é o perfil usado pela ACL. Cadastrar e alterar papéis e conceder acessos ficam para a TUI-05. Campo inteiro (`canal` e `retorno-digital`) segue como número; outro texto recebe `invalido` da fachada.
 - **Seleção do evento:** é uma ação explícita, separada da abertura do evento, e é a própria solicitação, sem confirmação adicional. A tela permanece no evento com o aviso ou a recusa. A seleção define o contexto da ACL e não aplica nada à mesa. Quando o evento já é o da ocorrência em andamento, a resposta é `inalterado` e o aviso diz que nada mudou.
 - **Encerrar:** é a própria solicitação, sem confirmação adicional, e envia o evento que a tela mostrou; se o atual mudou, `evento_divergente` mantém a tela. Encerra a seleção manual e a ocorrência em andamento. Depois, volta ao nível anterior com o aviso.
 - **Ocorrências:** `inicio` e `fim` são digitados no formato `AAAA-MM-DDTHH:MM`, no horário local da instalação, e exibidos com espaço no lugar do `T`. O fim pode cair em outro dia. A lista pede o período inteiro, traz as futuras, a em andamento e as encerradas e usa a busca `/`. As regras são da aplicação: a tela não calcula situação, sobreposição ou relógio. Cada [recusa do calendário](../../dominio/eventos/calendario.md#operações-de-catálogo) é explicada em texto e preserva o digitado; `ocorrencia_sobreposta` diz que o horário cruza o de outra ocorrência, deste ou de outro evento. Remover é a própria solicitação, sem confirmação adicional.
 - **Limite:** vale para a instalação inteira e encerra o evento selecionado sem pedido depois das horas informadas; sem valor gravado, a consulta devolve o padrão, com revisão 0.
-- **Etapa atual e acesso:** trocar a etapa atual e restringir ou liberar são pedidos explícitos, sem confirmação adicional, e voltam à lista com o aviso. A passagem de som não oferece renomear, excluir nem restringir. A [etapa](../../dominio/eventos/etapa.md#etapa-inicial-e-acesso) não limita o terminal. `evento etapa simular-troca` continua exclusivo da CLI.
-- **Indisponível:** Associar equipe e Estado do evento (EVT-01 a EVT-03); Alterar papéis do participante e Substituir participante (EVT-02); Alterar papéis habituais do integrante (PES-05).
+- **Etapa atual e acesso:** trocar a etapa atual e restringir ou liberar são pedidos explícitos, sem confirmação adicional. Quando a operação é concluída, a tela volta à ficha do evento ou à lista de etapas com o aviso. A passagem de som não oferece renomear, excluir nem restringir. A [etapa](../../dominio/eventos/etapa.md#etapa-inicial-e-acesso) não limita o terminal. `evento etapa simular-troca` continua exclusivo da CLI.
+- **Indisponível:** Associar equipe e Estado do evento (EVT-01 a EVT-03); Substituir participante (EVT-02); Alterar papéis habituais do integrante (PES-05). Não há operação para alterar o retorno digital de quem já participa.
+- **Etapa:** a ficha mostra `Perfil de cada papel`, `Quem pode o quê nesta etapa` e `Configuração da mesa` quando a consulta trouxer as listas. Papel, perfil e mesa são escolhidos por nome. Enter no perfil conserva o papel e permite substituir o perfil. A tecla `x` remove a indicação ou o vínculo da linha, sem confirmação. A encarnação e a revisão da consulta seguem ocultas nos formulários. Vincular só cadastra. A carga ocorre na troca, em ordem de posição.
+- **Evento:** as colunas Perfis e Mesa resumem os vínculos por etapa. A ficha omite `perfisEtapa`, `papeisEtapa` e `configuracoesEtapa`. Nas fichas do papel e da mesa, as seções inversas mostram cada etapa com seus próprios dados. Quando um link de leitura se repete, cada vínculo ocupa uma linha. A recusa `papel_em_uso_na_etapa` lista os eventos e etapas na ficha do papel.
+- **Troca:** a tela descreve as tentativas na ordem recebida, com as cargas observadas, as falhas e os itens sem confirmação. A aplicação [confirma só com tudo observado](../../aplicacao/casos/eventos/trocar-etapa-com-configuracoes.md). Se a resposta indicar troca com falhas, a tela destaca as falhas em aviso. Em `nao_confirmada`, mostra a etapa anterior e informa que nada foi reenviado. A carga é restrita ao simulador em loopback.
 - **Estados:** `Carregando…`; lista ou coleção vazia, com a opção de incluir; falha ou recusa da consulta (`Não foi possível listar.` ou `Não foi possível consultar.` e o motivo), sem itens nem ações de escrita; origem `padrao` (sem ações sobre evento) e seleção apontando para evento não encontrado, distintas de falha de leitura; `Nenhuma ocorrência cadastrada neste evento.`; `Salvando…` e `Enviando…`.
-- **Exclusões e remoções:** são a própria solicitação, sem confirmação adicional. A aplicação recusa excluir evento com etapas e remover o último administrador, e a tela mantém o detalhe.
+- **Exclusões e remoções:** são a própria solicitação, sem confirmação adicional. A aplicação recusa excluir evento com etapas, excluir etapa com perfis ou configurações e remover o último administrador, e a tela mantém o detalhe.
 - **Erros:** por campo quando a fachada devolve `invalido`; recusa do domínio na própria tela, sem perder o digitado.
 - **Concorrência:** as etapas enviam a encarnação e o contador da consulta; `conflito_revisao` mostra o conflito, preserva o formulário e não reenvia, e voltar ou `r` consultam de novo. A alteração e a remoção de ocorrência enviam a revisão consultada, e a definição do limite, a revisão dele; `conflito_revisao` segue a mesma regra. Equipes, eventos, participantes e usos não recebem revisão nas operações: a última alteração prevalece.
 - **Autorização:** terminal local, como na CLI. Não há ACL por campo na gestão.
-- **Fora:** perfis e concessões (TUI-05), patch e controles da mesa (TUI-06), origem de voz (TUI-07), configurações vinculadas a etapas, escolha do período da lista de ocorrências, lista de ocorrências de todos os eventos e ordenação escolhida.
+- **Fora:** perfis e concessões (TUI-05), patch e controles da mesa (TUI-06), origem de voz (TUI-07), escolha do período da lista de ocorrências, lista de ocorrências de todos os eventos e ordenação escolhida.
 
 ## TUI-05 Perfis e acessos
 
@@ -316,7 +345,8 @@ Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descriçõ
 | Vista | Campos | Ação e operação | Parâmetros |
 | --- | --- | --- | --- |
 | Perfis | nome, identificador e código | abrir ou `r`: `papel_listar` | nenhum |
-| Perfil | identificador, código e nome | abrir ou `r`: `papel_consultar` | `id` |
+| Perfil | nome, código, identificador, pessoas com o papel habitual e quem exerce em cada evento | abrir ou `r`: `papel_consultar` e `papel_vinculos_consultar` | `id` |
+| Perfil | | lista de marcar: `papel_vincular_pessoas` | `id`, `adicionar`, `remover` |
 | Perfil | | Excluir: `papel_excluir` | `id` |
 | Cadastro e alteração de perfil | identificador (fixo na alteração), código e nome | Salvar: `papel_cadastrar` ou `papel_atualizar` | `id`, `codigo`, `nome` |
 | Escolha do perfil para concessões | os perfis | abrir ou `r`: `papel_listar` | nenhum |
@@ -337,7 +367,7 @@ Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descriçõ
 - **Exclusões, revogações e remoções:** são a própria solicitação, sem confirmação adicional.
 - **Erros:** por campo quando a fachada devolve `invalido`; recusa do domínio na própria tela, sem perder o digitado.
 - **Concorrência:** `acl_conceder` e `acl_revogar` enviam o evento e a revisão consultados. `conflito_revisao` mostra o conflito, preserva o formulário e não reenvia; voltar ou `r` consultam de novo. As operações de papel e de pessoa não têm revisão: a última alteração prevalece.
-- **Fora:** opções de equipamento da pessoa, demais papéis do participante no evento e do integrante da equipe (TUI-04), hierarquia entre perfis, perfis iniciais e recuperação do administrador (instalador), identidade e autenticação.
+- **Fora:** demais papéis do participante no evento e do integrante da equipe (TUI-04), hierarquia entre perfis, perfis iniciais e recuperação do administrador (instalador), identidade e autenticação.
 
 ## TUI-06 Mesa
 
@@ -471,6 +501,7 @@ O envio é a própria solicitação, um por vez, sem confirmação e sem reenvio
 Os testes usam `node:test` e uma porta simulada com os contratos reais do catálogo, sem mesa, rede ou credenciais.
 
 - [tui.test.js](../../../../test/interfaces/tui.test.js): navegação por setas, Tab, Enter e Esc; foco; formulário com erro por campo; recusa; envio único; lista vazia, falha e negação; resposta tardia; terminal pequeno; caracteres de controle; caminho, busca, atalhos numéricos, estados, modo sem cor, texto linear e caracteres do conjunto WGL4; fronteiras de importação; pilha; desfechos; encerramento; equivalência com a CLI sobre banco temporário; equipamentos, portas, indisponíveis e conexão da mesa, com recusa e conflito de revisão; entrada na mesa, com os parâmetros da CLI, recusas que preservam o formulário, remoção sem confirmação e escolha da mesa; equipes, eventos, participantes, usos, etapas, seleção do evento em um único pedido e troca de etapa indisponível; evento atual e origem no início, encerramento, ocorrências e limite, com as recusas do calendário; perfis, perfis das pessoas e concessões, com revogação, recusa, conflito de revisão e permissões sem operação.
+- [tui-fichas.test.js](../../../../test/interfaces/tui-fichas.test.js): fichas, tabelas embutidas, seletor múltiplo, campo de referência, homônimos, recusa de lote, 50 colunas e janela de rolagem, com as consultas de ficha reais sobre um retrato fictício.
 - [tui-mesa.test.js](../../../../test/interfaces/tui-mesa.test.js): quadros da tela Mesa, ajuste na mesa simulada com conferência do quadro enviado, recusa sem escrita, resultado desconhecido sem reenvio, desfazer e operação fictícia montada pela declaração.
 - [tui-pedidos-voz.test.js](../../../../test/interfaces/tui-pedidos-voz.test.js): lista e detalhe dos três tipos pela composição real, histórico desligado, vazio, evento padrão, linha ilegível, ID fora do cadastro, limite de itens e arquivos idênticos depois da navegação.
 - [tui-instalacao.test.js](../../../../test/interfaces/tui-instalacao.test.js): o levantamento pela fronteira real, seções vazias, arquivo ausente, ilegível ou sem JSON, área sem operador no ambiente, arquivo idêntico depois da navegação e terminal estreito.

@@ -60,13 +60,14 @@ function permissoesGestao(grupos) {
  * @param {{contexto: string, envios: object[], canais: object[], retornosDosMusicos?: {papel: string, alvos: object[]}[]}} dados
  *   `envios`: todos os alvos de envio (mesa, canal, saída); `canais`: os canais (mesa, canal);
  *   `retornosDosMusicos`: o papel de cada músico e os alvos de envio do seu auxiliar.
+ *   `mesas`: mesas sem canal informado, que recebem só o que se concede por mesa.
  */
-export function concessoesIniciais({ contexto, envios, canais, retornosDosMusicos = [] }) {
+export function concessoesIniciais({ contexto, envios, canais, mesas = [], retornosDosMusicos = [] }) {
   if (!texto(contexto)) throw new TypeError('contexto deve ser informado');
   const todosEnvios = lista(envios, 'envios').map(alvoEnvio);
   const todosCanais = lista(canais, 'canais').map(alvoCanal);
   // Efeitos não têm canal nem saída: o alvo é materializado por mesa citada.
-  const todasMesas = [...new Set([...todosCanais, ...todosEnvios].map(({ mesa }) => mesa))];
+  const todasMesas = [...new Set([...lista(mesas, 'mesas'), ...[...todosCanais, ...todosEnvios].map(({ mesa }) => mesa)])];
   const porEfeito = (alvo) => EFEITOS.map((efeito) => ({ ...alvo, efeito }));
   const regras = [];
   const conceder = (papel, permissao, escopo) => regras.push({ papel, permissao, contexto, escopo });

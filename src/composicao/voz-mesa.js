@@ -28,8 +28,8 @@ function mesaDoEndereco(banco, endereco) {
 }
 
 /**
- * Devolve `{ laco, config, encerrar }` ou `{ falha }`, que é o resultado a publicar. Nenhuma porta conecta antes de
- * uma operação a usar.
+ * Devolve `{ laco, config, portas, historico, encerrar }` ou `{ falha }`, que é o resultado a publicar. Nenhuma porta conecta antes
+ * de uma operação a usar.
  */
 export async function criarLacoVozMesa({ arquivo, banco, ambiente, passo, registrarUso = () => {} } = {}) {
   if (!banco) return recusa("cadastros_indisponiveis");
@@ -43,13 +43,15 @@ export async function criarLacoVozMesa({ arquivo, banco, ambiente, passo, regist
   const { mesa, falha: semMesa } = mesaDoEndereco(banco, endereco);
   if (semMesa) return { falha: semMesa };
 
-  // As portas só conhecem a mesa do piloto, no endereço conferido acima.
-  const conexoes = { consultarConexao: (id) => (id === mesa ? { endereco } : undefined) };
+  // A mesa do piloto vale no endereço conferido acima. As demais só são pedidas pela troca de etapa do cadastro, que
+  // divide estas portas, e usam a conexão cadastrada; a porta recusa fora do loopback.
+  const conexoes = { consultarConexao: (id) => (id === mesa ? { endereco } : banco.conexaoMesa?.consultar(id)) };
   const portas = criarComposicaoPortasMesa(conexoes);
   const { mesaOperacoes: operacoes, processamentos } = portas;
+  const historico = new Map();
   const laco = criarLacoVozPiloto({
     banco, mesa: operacoes, processamentos, registrarUso, limiteBytes: LIMITE_BYTES,
-    maximoAcoes: limites.maximoAcoes, confiancaMinima: limites.confiancaMinima, passo, mesaId: mesa,
+    maximoAcoes: limites.maximoAcoes, confiancaMinima: limites.confiancaMinima, passo, mesaId: mesa, historico,
   });
   return {
     config,
@@ -60,6 +62,7 @@ export async function criarLacoVozMesa({ arquivo, banco, ambiente, passo, regist
         : { estado: "recusado", motivo: "configuracao_alterada" }),
       executar: laco.executar,
     }),
+    portas, historico,
     encerrar: portas.encerrar,
   };
 }
