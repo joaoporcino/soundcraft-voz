@@ -1107,7 +1107,7 @@ test('participantes e equipamentos do evento: inclusão com inteiros, remoção 
     ['evento_adicionar_participante', { id: 'culto', pessoa: 'bia', papel: 'voz', 'retorno-digital': 3 }],
     ['evento_remover_participante', { id: 'culto', pessoa: 'ana' }],
     ['evento_adicionar_equipamento', { id: 'culto', equipamento: 'fone', canal: 4 }],
-    ['evento_remover_equipamento', { id: 'culto', equipamento: 'mic', canal: 2 }],
+    ['evento_remover_equipamento', { id: 'culto', equipamento: 'mic', canal: 2, uso: 'culto-mic-2' }],
   ]);
 });
 

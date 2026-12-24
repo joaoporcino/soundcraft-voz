@@ -89,7 +89,9 @@ A [palavra de aviso](../../dominio/voz/origem-voz.md#palavra-de-aviso) usa `inst
 
 O terminal pode usar `evento etapa listar`, `consultar`, `atual`, `trocar`, `criar`, `renomear`, `definir-acesso`, `definir-perfil`, `remover-perfil`, `vincular-configuracao`, `desvincular-configuracao` e `excluir` para o [cadastro de etapas](../../dominio/eventos/etapa.md#cadastro-local-da-etapa) e o [perfil por etapa](../../dominio/eventos/etapa.md#perfil-por-etapa). Em `evento etapa criar`, omitir `--id` deriva o identificador do nome dentro do evento. O comando `evento etapa simular-troca` exercita a ativação com um cenário fictício.
 
-`evento criar` exige `--nome`, e `evento atualizar --id ID --nome NOME` define ou troca o [nome do evento](../../dominio/eventos/evento.md#nome-do-evento). `evento listar` devolve identificador e nome. `equipamento cadastrar` e `equipamento atualizar` aceitam os [atributos descritivos](../../dominio/equipamentos/equipamento.md#atributos-descritivos) `--cor`, `--conexao`, `--modelo` e `--fabricante`.
+`evento criar` exige `--nome`, e `evento atualizar --id ID --nome NOME` define ou troca o [nome do evento](../../dominio/eventos/evento.md#nome-do-evento). `evento listar` devolve identificador e nome. `equipamento cadastrar` e `equipamento atualizar` aceitam os [atributos descritivos](../../dominio/equipamentos/equipamento.md#atributos-descritivos) `--cor`, `--conexao`, `--modelo` e `--fabricante`. `equipamento listar` devolve também `rotulo`, o [link de identidade](../../aplicacao/vinculos-cadastro.md#referência-embutida-e-identidade) do equipamento, calculado entre todos os cadastrados.
+
+`evento remover-equipamento --id EVENTO --equipamento ID [--canal N] [--uso ID]` [remove um uso gravado](../../dominio/eventos/uso-equipamento-evento.md#remoção-de-um-uso); as recusas são `uso_nao_encontrado` e `uso_ambiguo`.
 
 Os grupos de gestão e de ACL usam o [adapter JSON da instalação](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json), incluindo eventos, participantes, usos de equipamento e etapas.
 

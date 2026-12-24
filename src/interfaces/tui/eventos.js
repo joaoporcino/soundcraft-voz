@@ -200,7 +200,7 @@ function Uso(props) {
           { rotulo: "Canal", valor: String(canal ?? "não informado") },
         ],
         acoes: [{ chave: "remover", rotulo: "Remover atribuição", operacao: "evento_remover_equipamento",
-          parametros: { id, equipamento: equipamento.id, ...(canal === undefined ? {} : { canal }) },
+          parametros: { id, equipamento: equipamento.id, ...(canal === undefined ? {} : { canal }), uso: idUso },
           aviso: "Atribuição removida." }],
       };
     },

@@ -25,7 +25,7 @@ Ver, em uma consulta, a que um cadastro está ligado. Nível: básico.
 
 1. Ler o retrato e recusar registro inexistente.
 2. Ler cada relação do tipo pela [tabela](../../vinculos-cadastro.md#tabela-de-relações), no sentido direto ou inverso.
-3. Formar cada link pela identidade, com situação e evento atual, e montar as coleções, as coleções embutidas e `secoes`.
+3. Formar cada link pela identidade, com situação e evento atual, e montar as coleções, as coleções embutidas e `secoes`. Nos papéis exercidos num evento, o link do administrador leva `protegido`.
 
 ## Autorização
 

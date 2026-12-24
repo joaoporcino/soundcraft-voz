@@ -245,3 +245,37 @@ test('nome do evento e atributos do equipamento: cadastrar, atualizar, exibir e 
   assert.equal((await c.cli('evento', 'consultar', '--id', 'natal')).resultado.evento.nome, 'Cantata 2026');
   assert.deepEqual((await c.cli('evento', 'listar')).resultado.eventos, [{ id: 'natal', nome: 'Cantata 2026' }]);
 });
+
+test('remover-equipamento tira o uso gravado, pelo identificador ou pelo par único', async (t) => {
+  const c = preparar(t);
+  for (const id of ['mic', 'mic-3']) {
+    await c.cli('equipamento', 'cadastrar', '--id', id, '--tipo', 'entrada', '--nome', id, '--porta', 'p', '--funcao-audio', 'entrada');
+  }
+  await c.cli('evento', 'criar', '--id', 'ev', '--nome', 'Evento ev');
+  const usar = (id, equipamento, canal) => c.banco.eventos.adicionarUsoEquipamento('ev',
+    { id, equipamento, ...(canal ? { canal } : {}) });
+  const remover = (...argv) => c.cli('evento', 'remover-equipamento', '--id', 'ev', ...argv);
+  const restantes = () => { c.reabrir(); return c.banco.eventos.consultarEvento('ev').usosEquipamento.map(({ id }) => id); };
+  usar('ev-mic-3', 'mic-3');
+  usar('u2', 'mic', 3);
+  for (const argv of [['--equipamento', 'mic-3', '--canal', '3', '--uso', 'u2'],
+    ['--equipamento', 'mic', '--canal', '3', '--uso', 'sumiu'],
+    ['--equipamento', 'mic']]) {
+    const r = await remover(...argv);
+    assert.deepEqual([r.codigo, r.resultado], [1, { estado: 'recusado', motivo: 'uso_nao_encontrado' }], argv.join(' '));
+  }
+  assert.deepEqual(restantes(), ['ev-mic-3', 'u2']);
+  // O identificador que se montaria para o par pertence ao uso de outro equipamento.
+  assert.equal((await remover('--equipamento', 'mic', '--canal', '3')).codigo, 0);
+  assert.deepEqual(restantes(), ['ev-mic-3']);
+  usar('u3', 'mic', 3);
+  usar('u4', 'mic', 3);
+  assert.deepEqual((await remover('--equipamento', 'mic', '--canal', '3')).resultado,
+    { estado: 'recusado', motivo: 'uso_ambiguo' });
+  assert.equal((await remover('--equipamento', 'mic', '--canal', '3', '--uso', 'u4')).codigo, 0);
+  usar('u5', 'mic');
+  assert.equal((await remover('--equipamento', 'mic')).codigo, 0);
+  assert.deepEqual(restantes(), ['ev-mic-3', 'u3']);
+  assert.equal((await c.cli('evento', 'remover-equipamento', '--id', 'nada', '--equipamento', 'mic')).resultado.estado,
+    'nao_encontrado');
+});

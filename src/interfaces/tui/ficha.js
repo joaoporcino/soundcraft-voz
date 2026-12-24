@@ -13,6 +13,13 @@ const lida = (resposta) => {
   return desfecho?.tipo === "dados" || desfecho?.tipo === "vazio";
 };
 
+/** Quebra o texto em linhas da largura dada, para cada linha da ficha ocupar uma da tela. */
+const quebrar = (texto, largura) => limpar(texto).split(" ").reduce((partes, palavra) => {
+  const ultima = partes.at(-1);
+  if (ultima === undefined || comprimento(`${ultima} ${palavra}`) > largura) return [...partes, palavra];
+  return [...partes.slice(0, -1), `${ultima} ${palavra}`];
+}, []);
+
 /**
  * Achata a ficha em linhas, na ordem da tela. `bloco` agrupa o que o Tab salta; a linha com `acao` ou
  * `teclas` recebe foco.
@@ -21,20 +28,21 @@ function linhasDaFicha({ dados = [], secoes = [], acoes = [] }, permitida, compa
   const linhas = [];
   const espaco = (chave) => { if (!compacto) linhas.push({ tipo: "texto", chave, texto: " " }); };
   const coluna = Math.max(0, ...dados.map(({ rotulo }) => comprimento(rotulo ?? ""))) + 2;
-  dados.forEach((dado, i) => linhas.push(dado.rotulo === undefined
-    ? { tipo: "texto", chave: `n:${i}`, texto: dado.texto }
-    : { tipo: "dado", chave: `d:${dado.rotulo}`, bloco: "dados", coluna, ...dado, acao: permitida(dado.acao) }));
+  const texto = (chave, bloco, valor) => linhas.push(...quebrar(valor, largura - 2)
+    .map((parte, i) => ({ tipo: "texto", chave: i ? `${chave}~${i}` : chave, bloco, texto: parte })));
+  dados.forEach((dado, i) => (dado.rotulo === undefined ? texto(`n:${i}`, "dados", dado.texto)
+    : linhas.push({ tipo: "dado", chave: `d:${dado.rotulo}`, bloco: "dados", coluna, ...dado,
+      acao: permitida(dado.acao) })));
   for (const secao of secoes) {
     espaco(`e:${secao.chave}`);
     const acao = permitida(secao.acao);
     linhas.push({ tipo: "titulo", chave: `s:${secao.chave}`, bloco: secao.chave, acao,
       rotulo: secao.total === undefined ? secao.rotulo : `${secao.rotulo} (${secao.total})`,
       nota: acao ? secao.nota : undefined });
-    if (secao.erro) linhas.push({ tipo: "erro", chave: `x:${secao.chave}`, texto: secao.erro });
-    else if (secao.orientacao) linhas.push({ tipo: "texto", chave: `o:${secao.chave}`, texto: secao.orientacao });
+    if (secao.erro) linhas.push({ tipo: "erro", bloco: secao.chave, chave: `x:${secao.chave}`, texto: secao.erro });
+    else if (secao.orientacao) texto(`o:${secao.chave}`, secao.chave, secao.orientacao);
     if (!secao.erro && secao.itens && !secao.itens.length && secao.vazio) {
-      linhas.push({ tipo: "texto", chave: `v:${secao.chave}`,
-        texto: `  ${secao.vazio}${acao && secao.convite ? ` ${secao.convite}` : ""}` });
+      texto(`v:${secao.chave}`, secao.chave, `  ${secao.vazio}${acao && secao.convite ? ` ${secao.convite}` : ""}`);
     }
     for (const [i, campo] of (secao.campos ?? []).entries()) {
       linhas.push({ tipo: "dado", bloco: secao.chave, chave: `${secao.chave}:${i}`,
@@ -42,7 +50,7 @@ function linhasDaFicha({ dados = [], secoes = [], acoes = [] }, permitida, compa
         acao: permitida(campo.acao) });
     }
     if (secao.cabecalho && secao.itens.length) {
-      linhas.push({ tipo: "cabecalho", chave: `h:${secao.chave}`, tabela: secao });
+      linhas.push({ tipo: "cabecalho", bloco: secao.chave, chave: `h:${secao.chave}`, tabela: secao });
     }
     const visiveis = secao.mostrarRestantes && secao.itens.length
       ? colunasDaTabela(secao, largura - 4).colunas.length : undefined;
@@ -54,8 +62,7 @@ function linhasDaFicha({ dados = [], secoes = [], acoes = [] }, permitida, compa
       if (visiveis) {
         for (const [i, valor] of item.colunas.entries()) {
           if (i < visiveis || !valor || valor === "-") continue;
-          linhas.push({ tipo: "texto", chave: `${secao.chave}:${item.chave}:${i}`,
-            texto: `    ${secao.cabecalho[i]}: ${valor}` });
+          texto(`${secao.chave}:${item.chave}:${i}`, secao.chave, `    ${secao.cabecalho[i]}: ${valor}`);
         }
       }
     }
@@ -99,14 +106,37 @@ const medidasDe = (tabela, disponivel) => (tabela.cabecalho
 
 const focavel = (linha) => Boolean(linha.acao) || Boolean(linha.teclas && Object.keys(linha.teclas).length);
 
-/** Primeira linha focável do bloco seguinte ou anterior. */
-function saltar(focaveis, atual, passo) {
-  const blocos = [...new Set(focaveis.map(({ bloco }) => bloco))];
-  const destino = blocos[mover(blocos.indexOf(focaveis[atual].bloco), passo, blocos.length)];
-  return focaveis.findIndex(({ bloco }) => bloco === destino);
+/**
+ * Onde o cursor para: as linhas com ação e, das só de leitura, as que nenhuma janela em volta daquelas mostra.
+ */
+function paradasDe(linhas, janela) {
+  const mostradas = new Set();
+  linhas.forEach((linha, i) => {
+    if (!focavel(linha)) return;
+    const inicio = inicioDaJanela(i, linhas.length, janela);
+    for (let j = inicio; j < inicio + janela; j += 1) mostradas.add(j);
+  });
+  return linhas.filter((linha, i) => focavel(linha) || (!mostradas.has(i) && linha.texto?.trim() !== ""));
+}
+
+/** Primeira linha com ação do bloco seguinte ou anterior ao da linha em foco. */
+function saltar(linhas, focada, passo) {
+  const posicao = linhas.indexOf(focada);
+  const outras = linhas.filter((linha) => focavel(linha) && linha.bloco !== focada.bloco);
+  const alem = outras.filter((linha) => (linhas.indexOf(linha) - posicao) * passo > 0);
+  const volta = alem.length ? alem : outras;
+  const { bloco } = volta.at(passo > 0 ? 0 : -1) ?? focada;
+  return linhas.find((linha) => focavel(linha) && linha.bloco === bloco) ?? focada;
 }
 
 const VERBOS = { dado: "alterar", titulo: "alterar lista", item: "abrir", acao: "executar" };
+
+/** A linha de teclas com o cursor em `linha`. */
+function legenda(linha) {
+  const atalhos = Object.entries(linha?.teclas ?? {}).map(([tecla, { legenda: texto }]) => `${tecla}: ${texto} · `).join("");
+  const verbo = linha?.acao ? `Enter: ${linha.acao.verbo ?? VERBOS[linha.tipo]} · ` : "";
+  return `Setas: mover · Tab: seção · ${verbo}${atalhos}r: recarregar · Esc: voltar`;
+}
 
 /**
  * Ficha de um registro: dados, seções com os itens à vista e, no fim, as ações. A primeira consulta é a do
@@ -138,13 +168,18 @@ export function Ficha({ consultas, montar, ativo, aviso, visao, lembrar, abrir, 
     return exigida && !operacao(exigida) ? undefined : acao;
   };
   const linhas = montada ? linhasDaFicha(montada, permitida, compacto, largura) : [];
-  const focaveis = linhas.filter(focavel);
-  const lembrado = focaveis.findIndex(({ chave }) => chave === visao.foco);
-  const atual = lembrado >= 0 ? lembrado : Math.max(0, Math.min(visao.posicao ?? 0, focaveis.length - 1));
-  const focada = focaveis[atual];
+  // A conta da tela reserva duas linhas de teclas; em terminal estreito elas podem pedir mais.
+  const teclasAMais = Math.max(0, ...linhas.filter(focavel)
+    .map((linha) => quebrar(legenda(linha), largura).length - 2));
+  const janela = Math.max(3, altura - (moldura ? 9 : 6) - (aviso ? 1 : 0) - teclasAMais);
+  const paradas = paradasDe(linhas, janela);
+  const lembrado = paradas.findIndex(({ chave }) => chave === visao.foco);
+  const padrao = visao.posicao ?? paradas.findIndex(focavel);
+  const atual = lembrado >= 0 ? lembrado : Math.max(0, Math.min(padrao, paradas.length - 1));
+  const focada = paradas[atual];
   const focar = (indice) => {
     limparMensagem();
-    lembrar({ foco: focaveis[indice].chave, posicao: indice });
+    lembrar({ foco: paradas[indice].chave, posicao: indice });
   };
 
   useInput((entrada, tecla) => {
@@ -155,16 +190,15 @@ export function Ficha({ consultas, montar, ativo, aviso, visao, lembrar, abrir, 
       return recarregar();
     }
     if (!focada) return undefined;
-    if (tecla.tab) return focar(saltar(focaveis, atual, tecla.shift ? -1 : 1));
+    if (tecla.tab) return focar(paradas.indexOf(saltar(linhas, focada, tecla.shift ? -1 : 1)));
     const passo = passoDeFoco(tecla);
-    if (passo) return focar(mover(atual, passo, focaveis.length));
+    if (passo) return focar(mover(atual, passo, paradas.length));
     const acao = tecla.return ? focada.acao : focada.teclas?.[entrada];
     if (!acao) return undefined;
     lembrar({ foco: focada.chave, posicao: atual });
     return acionar(acao);
   }, { isActive: ativo });
 
-  const janela = Math.max(3, altura - (moldura ? 9 : 6) - (aviso ? 1 : 0));
   const inicio = inicioDaJanela(Math.max(0, linhas.indexOf(focada)), linhas.length, janela);
 
   function desenhar(linha) {
@@ -173,9 +207,14 @@ export function Ficha({ consultas, montar, ativo, aviso, visao, lembrar, abrir, 
     const anuncio = (texto) => (focado ? `selecionado: ${texto}` : undefined);
     const marcador = focado ? ">" : " ";
     if (linha.tipo === "texto") {
-      return h(Text, { key: linha.chave, bold: linha.forte, wrap: "wrap" }, limpar(linha.texto));
+      const texto = limpar(linha.texto);
+      return h(Text, { key: linha.chave, ...(focado ? estilo : { bold: linha.forte }), wrap: "wrap",
+        "aria-label": anuncio(texto) }, focado ? `> ${texto.trimStart()}` : texto);
     }
-    if (linha.tipo === "erro") return h(Mensagem, { key: linha.chave, tipo: "erro", texto: linha.texto });
+    if (linha.tipo === "erro") {
+      return h(Box, { key: linha.chave }, focado ? h(Text, estilo, "> ") : null,
+        h(Mensagem, { tipo: "erro", texto: linha.texto }));
+    }
     if (linha.tipo === "dado") {
       return h(Box, { key: linha.chave },
         h(Box, { width: 2, flexShrink: 0 }, h(Text, { ...estilo, "aria-label": anuncio("") }, marcador)),
@@ -190,9 +229,9 @@ export function Ficha({ consultas, montar, ativo, aviso, visao, lembrar, abrir, 
     }
     if (linha.tipo === "cabecalho") {
       const medidas = medidasDe(linha.tabela, largura - 4);
-      return h(Box, { key: linha.chave, paddingLeft: 4 }, medidas.colunas.map((coluna, i) => h(Box,
-        { key: i, width: coluna, flexShrink: 0, paddingRight: 1 },
-        h(Text, { underline: true, wrap: "truncate-end" }, linha.tabela.cabecalho[i]))));
+      return h(Box, { key: linha.chave }, h(Box, { width: 4, flexShrink: 0 }, h(Text, estilo, focado ? "> " : "")),
+        medidas.colunas.map((coluna, i) => h(Box, { key: i, width: coluna, flexShrink: 0, paddingRight: 1 },
+          h(Text, { underline: true, wrap: "truncate-end" }, linha.tabela.cabecalho[i]))));
     }
     if (linha.tipo === "item") {
       const medidas = medidasDe(linha.tabela, largura - 4);
@@ -208,11 +247,8 @@ export function Ficha({ consultas, montar, ativo, aviso, visao, lembrar, abrir, 
   }
 
   const falhou = desfecho && !lida(primeira.resposta) && desfecho.tipo !== "ausente";
-  const atalhos = Object.entries(focada?.teclas ?? {}).map(([tecla, { legenda }]) => `${tecla}: ${legenda} · `).join("");
-  const verbo = focada?.acao ? `Enter: ${focada.acao.verbo ?? VERBOS[focada.tipo]} · ` : "";
   return h(Tela, {
-    teclas: falhou ? "r: tentar de novo · Esc: voltar"
-      : `Setas: mover · Tab: seção · ${verbo}${atalhos}r: recarregar · Esc: voltar`,
+    teclas: falhou ? "r: tentar de novo · Esc: voltar" : legenda(focada),
     mensagens: [aviso, enviando && { tipo: "info", texto: "Enviando…" }, mensagem],
   },
   h(Quadro, { titulo: montada?.titulo },

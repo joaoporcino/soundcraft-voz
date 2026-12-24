@@ -10,6 +10,8 @@ import {
 import { consultarVinculos } from '../casos-de-uso/instalacao/index.js';
 import { conectarPortas, consultarConexoesPortas, desconectarPortas } from '../casos-de-uso/equipamentos/index.js';
 import { idDoCadastro } from '../../dominio/instalacao/identificador-cadastro.js';
+import { linkDoCadastro } from '../../dominio/instalacao/relacoes-cadastro.js';
+import { usoARemover } from '../../dominio/eventos/uso-equipamento-evento.js';
 import { SENTIDOS_SINAL } from '../../dominio/instalacao/conexao-portas.js';
 import { portasDeCarregamento } from './etapa-carregamento.js';
 import { ATRIBUTOS_DESCRITIVOS, CONEXOES_EQUIPAMENTO } from '../../dominio/equipamentos/atributos-descritivos.js';
@@ -375,7 +377,12 @@ export function criarCatalogoGestaoCadastros({ semearPerfilAdministrador } = {})
       }))),
     naTui(operacao('equipamento_listar', ['equipamento', 'listar'], 'Lista os equipamentos ativos; com --inativos inclui os inativos.',
       [opcional(parametro('inativos', 'booleano', 'true para incluir os equipamentos inativos.'))],
-      'lido', (b, v) => ({ equipamentos: b.equipamentos.listarEquipamentos({ incluirInativos: v.inativos === true }) }))),
+      'lido', (b, v) => {
+        // O mesmo rótulo de identidade das fichas, comparado entre todos, inclusive os inativos.
+        const retrato = b.relacoesCadastro.ler();
+        return { equipamentos: b.equipamentos.listarEquipamentos({ incluirInativos: v.inativos === true })
+          .map((item) => ({ ...item, rotulo: linkDoCadastro(retrato, 'equipamento', item.id).rotulo })) };
+      })),
     naVoz(naTui(operacao('equipamento_inativar', ['equipamento', 'inativar'], 'Inativa o equipamento: deixa de ser oferecido em novos eventos e associações; eventos existentes não mudam.',
       [ID('Identificador do equipamento.')],
       'equipamento_inativado', (b, v) => b.equipamentos.inativarEquipamento(v.id))),
@@ -468,15 +475,15 @@ export function criarCatalogoGestaoCadastros({ semearPerfilAdministrador } = {})
       referencias: { id: 'modelo.evento', pessoa: 'modelo.pessoa' },
     }),
     naVoz(naTui(operacao('evento_remover_equipamento', ['evento', 'remover-equipamento'], 'Remove o uso de um equipamento do evento.',
-      [ID('Identificador do evento.'), parametro('equipamento', 'texto', 'Equipamento em uso.'), canalUso],
-      'equipamento_removido', (b, v, { terminal }) => {
-        const uso = ehTerminalLocal(terminal) ? idUso(v) : b.eventos.consultarEvento(v.id).usosEquipamento
-          .find((item) => item.equipamento === v.equipamento && item.canal === v.canal)?.id;
-        if (!uso) throw new RangeError('uso_nao_encontrado');
-        return { evento: b.eventos.removerUsoEquipamento(v.id, uso) };
-      })), {
+      [ID('Identificador do evento.'), parametro('equipamento', 'texto', 'Equipamento em uso.'), canalUso,
+        opcional(parametro('uso', 'texto', 'Identificador gravado do uso; sem ele, valem o equipamento e o canal.'))],
+      // O alvo é procurado entre os usos gravados e removido na mesma transação.
+      'equipamento_removido', (b, v) => b.relacoesCadastro.emLote(({ eventos }) => {
+        const evento = eventos.consultarEvento(v.id);
+        return evento && { evento: eventos.removerUsoEquipamento(v.id, usoARemover(evento.usosEquipamento, v)) };
+      }))), {
       referenciaOpcional: 'id',
-      origens: { id: 'referencia', equipamento: 'referencia', canal: 'fechado' },
+      origens: { id: 'referencia', equipamento: 'referencia', canal: 'fechado', uso: 'local' },
       referencias: { id: 'modelo.evento', equipamento: 'modelo.equipamento' },
       valores: { canal: CANAIS_DE_USO },
     }),

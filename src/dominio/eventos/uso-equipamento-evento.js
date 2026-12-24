@@ -61,3 +61,15 @@ export function usosDoParticipante(eventoId, usos, participanteId) {
   return substituirUsosEquipamentoEvento(evento, usos)
     .filter((uso) => uso.participante === participante);
 }
+
+/**
+ * O uso gravado que um pedido de remoção aponta. Com `uso`, é ele, e o equipamento e o canal informados têm de
+ * ser os dele. Sem `uso`, o par precisa apontar um só; canal omitido casa apenas com o uso sem canal.
+ */
+export function usoARemover(usos, { uso, equipamento, canal }) {
+  const achados = usos.filter((item) => item.equipamento === equipamento && (uso === undefined
+    ? item.canal === canal : item.id === uso && (canal === undefined || item.canal === canal)));
+  if (!achados.length) throw new RangeError('uso_nao_encontrado');
+  if (achados.length > 1) throw new RangeError('uso_ambiguo');
+  return achados[0].id;
+}
