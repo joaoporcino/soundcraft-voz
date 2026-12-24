@@ -49,7 +49,11 @@ const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar
   'entrada_computador_listar', 'entrada_computador_consultar', 'entrada_computador_definir', 'entrada_computador_remover',
   'mute_contribuicoes_mesa', 'ajustar_nivel', 'definir_mute', 'desfazer_ajuste', 'mute_envio_mesa', 'nivel_envio_mesa',
   'mute_canal_mesa', 'nivel_canal_mesa', 'processamentos_canal_mesa', 'gate_canal_mesa', 'compressor_canal_mesa',
-  'deesser_canal_mesa', 'eq_canal_mesa'];
+  'deesser_canal_mesa', 'eq_canal_mesa',
+  'controles_canal_mesa', 'controles_envio_mesa', 'controles_envio_fx_mesa', 'controles_fx_mesa', 'controles_grupo_mute_mesa',
+  'pan_canal_mesa', 'ganho_canal_mesa', 'phantom_canal_mesa', 'solo_canal_mesa', 'delay_canal_mesa', 'inversao_canal_mesa',
+  'pan_envio_mesa', 'prepos_envio_mesa', 'nivel_envio_fx_mesa', 'mute_envio_fx_mesa', 'prepos_envio_fx_mesa',
+  'nivel_retorno_fx_mesa', 'mute_retorno_fx_mesa', 'parametros_fx_mesa', 'bpm_fx_mesa', 'grupo_mute_mesa'];
 const CONSULTAS = ['papel_listar', 'papel_consultar', 'acl_consultar', 'equipe_listar', 'equipe_consultar', 'evento_listar', 'evento_consultar', 'evento_atual',
   'evento_etapa_listar', 'evento_etapa_consultar', 'pessoa_listar', 'pessoa_consultar', 'equipamento_listar', 'equipamento_consultar',
   'conexao_mesa_consultar', 'vinculo_entrada_consultar', 'evento_ocorrencia_listar',

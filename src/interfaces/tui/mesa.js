@@ -4,15 +4,16 @@ import { ListaCadastro, Mensagem, mover, passoDeFoco, Quadro, ROTULOS, Tela, use
 import { useConsulta, useMutacao, useOperacoes } from "./contexto.js";
 import { limpar } from "./desfechos.js";
 import { LISTAS, mesasDe, nomesDasSaidas, nomesDosCanais, rotuloDoAlvo } from "./mesa-alvos.js";
-import { faixaDe, linhasDaLeitura, resultadoDaMesa, valorLido } from "./mesa-desfechos.js";
+import { faixaDe, linhasDaLeitura, motivoLegivel, resultadoDaMesa, valorLido } from "./mesa-desfechos.js";
 import { useTema } from "./tema.js";
 
-const GRUPOS = [["nivel", "NÍVEL E MUTE"], ["processamentos", "PROCESSAMENTOS"], ["demais", "DEMAIS"]];
+const GRUPOS = [["nivel", "NÍVEL E MUTE"], ["processamentos", "PROCESSAMENTOS"], ["canal", "CANAL"],
+  ["envios", "ENVIOS AUX"], ["efeitos", "EFEITOS"], ["grupos-mute", "GRUPOS DE MUTE"], ["demais", "DEMAIS"]];
 const NOMES = {
   ...ROTULOS, destino: "Destino", saidas: "Mixagens", mute: "Mute", nivel: "Nível", unidade: "Unidade",
-  variacao: "Variação (pontos)", valor: "Valor (pontos)",
+  variacao: "Variação (pontos)", valor: "Valor (pontos)", efeito: "Efeito", grupo: "Grupo",
 };
-const LEMBRADOS = ["mesa", "canal", "destino", "saida"];
+const LEMBRADOS = ["mesa", "canal", "destino", "saida", "efeito"];
 const CARREGANDO = "lendo o valor atual…";
 
 /** Operações que o catálogo declara para esta tela. */
@@ -177,11 +178,16 @@ function Operacao({ ativo, params, voltar }) {
   const atalhos = useAtalhos(operacoesDaMesa(porta));
   const nomes = useNomes(valores.mesa, escolhendo === "canal");
 
-  const temAtual = Boolean(consulta && operacao(consulta.operacao) && valores.mesa && valores.canal);
-  const atual = useConsulta(temAtual ? consulta.operacao : undefined, { mesa: valores.mesa, canal: valores.canal });
+  // A consulta declarada diz o seu alvo; só é feita com o alvo inteiro escolhido.
+  const alvoDaConsulta = consulta && operacao(consulta.operacao)?.parametros.map(({ nome }) => nome);
+  const temAtual = Boolean(alvoDaConsulta?.every((nome) => valores[nome]));
+  const atual = useConsulta(temAtual ? consulta.operacao : undefined,
+    Object.fromEntries((alvoDaConsulta ?? []).map((nome) => [nome, valores[nome]])));
   const lido = atual.resposta?.estado === "consultado" ? atual.resposta : undefined;
-  const valoresAtuais = lido?.processamentos?.[consulta.secao];
-  const limites = lido?.limites?.[consulta.secao];
+  const secao = consulta && (consulta.secao ?? valores[consulta.secaoDe]);
+  const valoresAtuais = lido?.[consulta.em ?? "processamentos"]?.[secao];
+  const limites = lido?.limites?.[secao];
+  const semValor = lido?.indisponiveis?.[secao];
 
   // A única mesa cadastrada vem preenchida, e o foco passa ao próximo alvo.
   const unica = nomes.mesas?.length === 1 ? nomes.mesas[0].id : undefined;
@@ -286,8 +292,10 @@ function Operacao({ ativo, params, voltar }) {
     return `${valor ?? ""}${focado ? "_" : ""}`;
   }
 
-  const valorAtual = (nome) => (valoresAtuais?.[nome] === undefined ? undefined
-    : valorLido(valoresAtuais[nome], limites?.[nome]));
+  const valorAtual = (nome) => {
+    const valor = valoresAtuais?.[nome] ?? (consulta?.contexto?.includes(nome) ? lido?.[nome] : undefined);
+    return valor === undefined ? undefined : valorLido(valor, limites?.[nome]);
+  };
   const janela = Math.max(3, linhas - (moldura ? 16 : 13));
   const inicio = Math.max(0, Math.min(foco - Math.floor(janela / 2), campos.length - janela));
   const visiveis = campos.slice(inicio, inicio + janela);
@@ -327,6 +335,7 @@ function Operacao({ ativo, params, voltar }) {
     falhaNoAtual ? h(Mensagem, {
       tipo: "aviso", texto: `Valor atual indisponível. ${falhaNoAtual.texto.replace(" Nada foi escrito.", "")}`,
     }) : null,
+    semValor ? h(Mensagem, { tipo: "aviso", texto: `Valor atual indisponível: ${motivoLegivel(semValor)}` }) : null,
     lido?.canais?.length > 1
       ? h(Text, null, `Par estéreo: o ajuste vale para ${lido.canais.map(limpar).join(" e ")}.`) : null,
     inicio > 0 ? h(Text, null, `  … ${inicio} acima`) : null,

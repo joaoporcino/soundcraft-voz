@@ -442,14 +442,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Chaves, escalas e alcance vêm do fork b644662; nada foi conferido no firmware, no áudio ou em mesa física
   - Somente canais de entrada 1 a 24 e AUX 1 a 10
   - A composição só abre mesa em loopback (simulada); a confirmação depende de a mesa repassar o SETD a outra conexão, o que não foi conferido na mesa física
-  - Somente CLI: o harness e a voz não recebem estas operações, e a TUI não foi alterada
+  - CLI e tela Mesa (provada em INTERFACE-TUI, critério TUI-06): o harness e a voz não recebem estas operações; a tela não foi conferida em terminal real
   - Só o perfil inicial do operador de mesa recebe as permissões; a administração manual de concessões não as oferece e instalações já semeadas precisam ser semeadas de novo
   - Desfazer só dentro do mesmo processo e quando os locais alcançados tinham o mesmo valor; o valor volta com o passo da leitura
   - O fork não diz o significado dos parâmetros de efeito por algoritmo: o valor é linear, sem unidade; BPM só com delay observado; o algoritmo não é trocado
   - Grupos de mute só são acionados; o fork não altera membros. O retrato de base do simulador não traz `mgmask`: os testes a injetam, e a mesa sem a máscara observada recusa
   - Ganho e phantom só nos canais cuja origem é `hw.0` a `hw.19`; a faixa de ganho -6 a 57 dB é a do fork e o manual cita +58 dB; o efeito elétrico do phantom não foi observado
 - **Critério de promoção:** Conferência em mesa física autorizada de cada chave, escala, alcance e repasse de confirmação, com restauração observada
-- **Próximo passo:** Conferir chaves, escalas e repasse de confirmação em mesa física autorizada; expor na TUI e na voz; decidir se o operador pode conceder estas permissões a outros papéis
+- **Próximo passo:** Conferir chaves, escalas e repasse de confirmação em mesa física autorizada; expor na voz; decidir se o operador pode conceder estas permissões a outros papéis
 
 ### SOUNDCRAFT-DIAGNOSTICO-LEITURA
 
@@ -1917,6 +1917,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-23 — teste_local: Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas (`test/interfaces/cli-terminal-administrador-e2e.test.js`)
   - 2026-12-23 — teste_local: TUI-07 (áudio e voz) com porta simulada em ink-testing-library e fronteira real sobre JSON temporário com descoberta simulada; resolução do Python do .venv com pasta temporária; nenhum dispositivo real enumerado; Windows (`test/interfaces/tui-audio-voz.test.js`)
   - 2026-12-23 — teste_local: TUI-06 (tela Mesa) com a composição real do terminal, JSON temporário e mesa Ui simulada em loopback: gate ajustado e desfeito com os quadros conferidos, recusas sem escrita, resultado desconhecido sem reenvio e operação fictícia montada pela declaração; Windows, Node 24 (`test/interfaces/tui-mesa.test.js`)
+  - 2026-12-24 — teste_local: Tela Mesa com os controles de canal, envio, efeito e grupo de mute, montada pela declaração do catálogo; quadros exatos na mesa simulada para pan, ganho em entrada compartilhada, phantom, envio de efeito, parâmetro de efeito e grupo de mute
 - **Limitações:**
   - TUI-01 a TUI-05 estão implementadas e provadas só com fronteira simulada e JSON temporário; falta CI e o aceite do marco M5
   - Sem autenticação nem ACL por operação ou campo na gestão: quem usa o terminal é administrador e a proteção é o acesso ao computador

@@ -79,7 +79,7 @@ Todo pedido leva `mesa` e `canal` (`canal-1` a `canal-24`). O ajuste exige ao me
 
 ### Controles de canal, envio, efeito e grupo de mute
 
-Operações do catálogo comum sobre métodos do fork, expostas só na CLI. O harness e a voz não as recebem neste recorte. Cada operação é uma permissão própria, e cada tipo de alvo tem uma consulta. Canal é `canal-1` a `canal-24`, saída é `aux-1` a `aux-10` e efeito é `fx-1` a `fx-4`.
+Operações do catálogo comum sobre métodos do fork, expostas na CLI e na [tela Mesa](../interfaces/tui/especificacao.md#tui-06-mesa). O harness e a voz não as recebem neste recorte. Cada operação é uma permissão própria, e cada tipo de alvo tem uma consulta. Canal é `canal-1` a `canal-24`, saída é `aux-1` a `aux-10` e efeito é `fx-1` a `fx-4`.
 
 | Operação e permissão | Comando | Alvo | Campos do pedido |
 | --- | --- | --- | --- |

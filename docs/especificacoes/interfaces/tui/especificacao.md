@@ -2,7 +2,7 @@
 nome: "Terminal administrativo em Ink"
 resumo: "Decisões técnicas, telas TUI-01 (início e diagnóstico), TUI-02 (pessoas), TUI-03 (equipamentos e conexões), TUI-04 (equipes e eventos), TUI-05 (perfis e acessos), TUI-06 (mesa), TUI-07 (áudio e voz) e a tela Instalação e testes do terminal administrativo."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-24"
 links_referencia: ["../indice.md", "../cli/especificacao.md", "../../aplicacao/executor-operacoes.md", "../../aplicacao/casos-uso-pessoas-eventos.md", "../../aplicacao/casos-uso-equipamentos.md", "../../dominio/instalacao/conexao-mesa.md", "../../dominio/eventos/evento.md", "../../dominio/eventos/etapa.md", "../../dominio/eventos/calendario.md", "../../dominio/eventos/participante-evento.md", "../../dominio/eventos/uso-equipamento-evento.md", "../../dominio/acesso/gestao-acesso.md", "../../dominio/pessoas/papel.md", "../../../arquitetura.md", "https://github.com/vadimdemedes/ink", "https://github.com/vadimdemedes/ink-testing-library", "https://react.dev/learn/synchronizing-with-effects", "https://react.dev/learn/extracting-state-logic-into-a-reducer"]
 ---
 
@@ -337,7 +337,7 @@ Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descriçõ
 ## TUI-06 Mesa
 
 - **Estado do contrato:** especificado para as operações de mesa do catálogo comum, somente na mesa simulada. Patch, roteamento e mesa física ficam fora.
-- **Finalidade:** ajustar a mesa pelo terminal: nível e mute, processamentos de canal e as demais operações de mesa que o catálogo declarar.
+- **Finalidade:** ajustar a mesa pelo terminal: nível e mute, processamentos de canal, [controles de canal, envio, efeito e grupo de mute](../../aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute) e as demais operações de mesa que o catálogo declarar.
 - **Fonte:** [catálogo de operações de mesa](../../../../src/aplicacao/catalogo-operacoes-mesa.js) e [executor](../../aplicacao/executor-operacoes.md).
 - **Navegação:** início → Mesa (lista de operações) → formulário da operação → lista de escolha. Esc volta um nível.
 
@@ -348,8 +348,8 @@ A tela não tem uma vista por operação. Ela mostra todo registro com `exposica
 | Campo de `exposicao.tui.mesa` | Uso na tela |
 | --- | --- |
 | `caminho` | o mesmo caminho da CLI, sem o `mesa` inicial, é o nome da operação |
-| `grupo` | `processamentos` agrupa; sem ele, caminho com `mute`, `nivel` ou `desfazer` vai para Nível e mute e o resto para Demais |
-| `consulta` | `{operacao, secao}`: valor atual, faixa e passo de cada campo antes do pedido |
+| `grupo` | `processamentos`, `canal`, `envios` (Envios AUX), `efeitos` ou `grupos-mute` agrupam; sem ele, caminho com `mute`, `nivel` ou `desfazer` vai para Nível e mute e o resto para Demais |
+| `consulta` | valor atual, faixa e passo de cada campo antes do pedido. `operacao` é a consulta, feita quando todos os parâmetros dela estão escolhidos; o valor vem de `resposta[em][secao]` (`em` ausente é `processamentos`) e os limites, de `resposta.limites[secao]`. `secaoDe` toma a seção do valor de um parâmetro (o grupo de mute); `contexto` lista campos lidos do próprio resultado (o `algoritmo` do efeito). Quando a consulta diz a seção em `indisponiveis`, o formulário mostra o motivo |
 | `atalho` | tecla que envia a operação sem parâmetros (desfazer: `d`) |
 | `ajuda` | regra entre parâmetros, em texto |
 
@@ -364,8 +364,9 @@ Os parâmetros são reconhecidos pelo nome e escolhidos em lista, com busca `/`.
 | `destino` | `principal` e `aux-1` a `aux-10` | retorno de ouvido do levantamento |
 | `saida` | `aux-1` a `aux-10` | o mesmo |
 | `saidas` | `principal` e `aux-1` a `aux-10`, várias, na ordem em que forem marcadas | o mesmo |
+| `efeito` | `fx-1` a `fx-4` | nenhum |
 
-A falta de um nome não impede a escolha. As consultas de nomes são carregamento de tela; a das entradas do computador só ocorre com a lista de canais aberta, porque consulta os dispositivos. Mesa, canal e destino escolhidos são lembrados ao voltar para a lista de operações.
+A falta de um nome não impede a escolha. As consultas de nomes são carregamento de tela; a das entradas do computador só ocorre com a lista de canais aberta, porque consulta os dispositivos. Mesa, canal, destino, saída e efeito escolhidos são lembrados ao voltar para a lista de operações. O grupo de mute é escolha do próprio catálogo (`enum`).
 
 ### Envio e resultado
 
@@ -373,9 +374,9 @@ O envio é a própria solicitação, um por vez, sem confirmação e sem reenvio
 
 | Resultado | Apresentação |
 | --- | --- |
-| `aplicado_simulado` | `OK:` aplicado na mesa simulada, com os canais do par quando houver |
+| `aplicado_simulado` | `OK:` aplicado na mesa simulada, com os canais do par quando houver e, quando a resposta traz `afetados`, os alvos que mudaram |
 | `sem_alteracao` | sem alteração: a mesa já estava assim |
-| `consultado` | os valores lidos, com unidade |
+| `consultado` | os valores lidos, com unidade; o que estiver indisponível, com o motivo |
 | `invalido`, `negado`, `escopo_negado`, `indisponivel`, `conflito` e `mesa_indisponivel` | `Recusado:` com o motivo em português; nada foi escrito. Erro de campo aparece no campo |
 | `sem_ajuste_para_desfazer` | não há ajuste desta sessão para desfazer |
 | `resultado_desconhecido`, exceção ou estado não reconhecido | `AVISO:` resultado desconhecido: conferir na mesa antes de repetir. Nada é reenviado |
@@ -383,6 +384,7 @@ O envio é a própria solicitação, um por vez, sem confirmação e sem reenvio
 - **Mesa simulada:** a [composição](../../aplicacao/executor-operacoes.md#processamentos-de-canal) só abre mesa em loopback. Com outro endereço, o motivo `mesa_fora_da_simulacao` é dito na tela.
 - **Nível e mute:** não há porta de mesa composta para eles em nenhum executável. A tela os mostra e envia, e a resposta é `mesa_indisponivel`, explicada, sem escrita.
 - **Desfazer:** `d` na lista de operações, ou no formulário com o foco fora de um campo digitado, envia `desfazer_ajuste`. Vale para o último ajuste desta sessão do terminal.
+- **Avisos antes do envio:** a `ajuda` é mostrada em qualquer tamanho de tela. O phantom (48 V) e o grupo de mute `todos` têm o efeito amplo dito ali, sem confirmação adicional.
 - **Autorização:** terminal local, como na CLI.
 - **Fora:** mesa física, atualização automática do valor atual, medidores, patch e origem de voz.
 

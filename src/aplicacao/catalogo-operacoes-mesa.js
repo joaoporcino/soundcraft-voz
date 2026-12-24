@@ -99,19 +99,63 @@ const GRUPO = parametro('grupo', 'enum', 'Grupo de mute: 1 a 6, todos (MUTE ALL)
   { valores: [...GRUPOS_MUTE] });
 const PARAMETROS_DO_ALVO = Object.freeze({ mesa: MESA, canal: CANAL, saida: SAIDA, efeito: EFEITO, grupo: GRUPO });
 
-/** Controles e suas consultas vão somente à CLI; a voz os recebe depois. */
+/** Grupo da tela Mesa e consulta do valor atual de cada tipo de alvo. */
+const TUI_DO_ALVO = Object.freeze({
+  canal: { grupo: 'canal', consulta: 'canal' },
+  envio: { grupo: 'envios', consulta: 'envio' },
+  envio_fx: { grupo: 'efeitos', consulta: 'envio_fx' },
+  efeito: { grupo: 'efeitos', consulta: 'efeito' },
+  grupo: { grupo: 'grupos-mute', consulta: 'grupos' },
+  mesa: { grupo: 'grupos-mute' },
+});
+const PROCESSADOR = 'Vale para todos os canais que usam o efeito.';
+/** Avisos que a tela mostra sempre, antes do envio. */
+const AJUDA_NA_TUI = Object.freeze({
+  ganho_canal: 'O ganho é da entrada física: vale para todos os canais ligados a ela.',
+  phantom_canal: 'Atenção: 48 V na entrada física, em todos os canais ligados a ela; pode estalar e danificar equipamento.',
+  parametros_fx: `${PROCESSADOR} Informe o algoritmo que a mesa mostra e ao menos um parâmetro.`,
+  bpm_fx: PROCESSADOR,
+  nivel_retorno_fx: PROCESSADOR,
+  mute_retorno_fx: PROCESSADOR,
+  grupo_mute: 'Atenção: todos silencia a mesa inteira e efeitos, todos os efeitos.',
+});
+
+/**
+ * Valor atual de um controle na tela: a consulta do alvo devolve `controles`, por controle; a dos grupos, por
+ * grupo escolhido. As condições do pedido são lidas do próprio resultado.
+ */
+function tuiDoControle(nome, { alvo, campos }) {
+  const { grupo, consulta } = TUI_DO_ALVO[alvo];
+  const contexto = Object.keys(campos).filter((campo) => campos[campo].condicao);
+  return {
+    grupo,
+    ...(AJUDA_NA_TUI[nome] ? { ajuda: AJUDA_NA_TUI[nome] } : {}),
+    consulta: {
+      operacao: CONSULTAS_CONTROLE[consulta].operacao,
+      em: 'controles',
+      ...(alvo === 'grupo' ? { secaoDe: 'grupo' } : { secao: nome }),
+      ...(contexto.length ? { contexto } : {}),
+    },
+  };
+}
+
+/** Controles e suas consultas vão à CLI e à tela Mesa; a voz os recebe depois. */
 function operacoesControle() {
   const portas = ['processamentos'];
   const doAlvo = (tipo) => ALVOS_CONTROLE[tipo].map((chave) => PARAMETROS_DO_ALVO[chave]);
   return [
     ...Object.values(CONSULTAS_CONTROLE).map(({ operacao: id, alvo, comando, descricao }) =>
-      operacao(id, [...comando], descricao, doAlvo(alvo), undefined, undefined, portas)),
-    ...Object.values(CONTROLES_MESA).map(({ operacao: id, alvo, comando, descricao, campos }) => operacao(
-      id, [...comando], descricao,
-      [...doAlvo(alvo), ...Object.entries(campos).map(([nome, { tipo, descricao: texto, valores, opcional }]) =>
-        parametro(nome, tipo, texto, { ...(valores ? { valores: [...valores] } : {}), obrigatorio: !opcional }))],
-      undefined, undefined, portas,
-    )),
+      operacao(id, [...comando], descricao, doAlvo(alvo), undefined, undefined, portas,
+        { grupo: TUI_DO_ALVO[alvo].grupo })),
+    ...Object.entries(CONTROLES_MESA).map(([nome, controle]) => {
+      const { operacao: id, alvo, comando, descricao, campos } = controle;
+      return operacao(
+        id, [...comando], descricao,
+        [...doAlvo(alvo), ...Object.entries(campos).map(([campo, { tipo, descricao: texto, valores, opcional }]) =>
+          parametro(campo, tipo, texto, { ...(valores ? { valores: [...valores] } : {}), obrigatorio: !opcional }))],
+        undefined, undefined, portas, tuiDoControle(nome, controle),
+      );
+    }),
   ];
 }
 
