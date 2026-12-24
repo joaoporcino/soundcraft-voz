@@ -152,6 +152,19 @@ test("PALAVRA-SIMULACAO: os filtros e os controles do laço também valem, e a e
   assert.deepEqual([corpos, musico.simulador.comandos], [[], []]);
 });
 
+test("PALAVRA-SIMULACAO: sem evento definido o residente recusa ganho, grupo de mute e filtro antes do Jev", async (t) => {
+  for (const frase of [
+    "coloca o ganho do canal 4 em 20 dB", "liga o grupo de mute 2", "desliga o compressor do violão",
+  ]) {
+    const c = await preparar(t, { papelBia: "administrador" });
+    c.banco.calendario.encerrar({});
+    descartarTrocasPreparo(c.banco);
+    const { corpos, linhas } = await c.rodar({ frases: { ...FRASES, 1000: `Mesa de som, ${frase}` }, roteiro: [] });
+    assert.deepEqual([linhas[1].estado, linhas[1].motivo], ["recusado", "evento_nao_definido"], frase);
+    assert.deepEqual([corpos, c.simulador.comandos], [[], []], frase);
+  }
+});
+
 test("PALAVRA-SIMULACAO: mesa fora do loopback, áudio inválido e falta de autorização não produzem efeito", async (t) => {
   for (const [preparo, opcoes, esperado] of [
     [{}, { autorizarJev: "false" }, { estado: "recusado", motivo: "provedor_nao_autorizado" }],
