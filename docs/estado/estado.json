@@ -13087,7 +13087,7 @@
       "titulo": "Evento padrão no histórico",
       "descricao": "Definir se o contexto do evento padrão aparece no registro e nas consultas. Recomendação: registrar cada pedido com o contexto reservado \"padrao\" e o canal de origem, consultável pelo histórico, sem aparecer como evento na lista.",
       "estado": "resolvida",
-      "resolucao": "Em 23/12/2026, à pergunta \"Sem evento ativo, a voz pode cadastrar e registrar o pedido como \"padrão\" no histórico?\", o usuário respondeu \"Pode\". A explicação que acompanhava a pergunta: o pedido fica registrado como \"padrão\", sem aparecer na lista de eventos, e continua valendo a permissão de quem fala. A resposta foi dada sobre cadastros; os ajustes de mesa por voz no evento padrão seguem sem registro."
+      "resolucao": "Em 23/12/2026, à pergunta \"Sem evento ativo, a voz pode cadastrar e registrar o pedido como \"padrão\" no histórico?\", o usuário respondeu \"Pode\". A explicação que acompanhava a pergunta: o pedido fica registrado como \"padrão\", sem aparecer na lista de eventos, e continua valendo a permissão de quem fala. A resposta foi dada sobre cadastros; os ajustes de mesa por voz no evento padrão seguem sem registro. Depois da resposta, foi explicado ao usuário que, sem evento, todo microfone vinculado tem o perfil de operador de mesa e, por isso, pode cadastrar."
     },
     {
       "id": "PU-34",

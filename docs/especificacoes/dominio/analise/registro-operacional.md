@@ -159,7 +159,7 @@ Sem registro disponível o pedido é `recusado` com `registro_indisponivel`, sem
 
 - A linha usa como `evento_id` o contexto reservado `evento-padrao`, o mesmo das concessões em memória, com `pessoa_id` e `canal_origem`. `evento_criar` recusa esse ID (`id_reservado`), e ele não aparece em `evento_listar`.
 - Sem evento significa leitura bem-sucedida sem seleção. Falha de leitura, documento ausente ou evento selecionado não encontrado recusam sem escrita.
-- A permissão é a do [evento padrão](../acesso/gestao-acesso.md#evento-padrão-sem-evento-definido). Nenhum canal passa a ser atendido por causa do registro.
+- A permissão é a do [evento padrão](../acesso/gestao-acesso.md#evento-padrão-sem-evento-definido): sem evento, todo microfone vinculado tem o perfil de operador de mesa e pode cadastrar. Essa consequência foi explicada ao usuário depois da resposta. Nenhum canal passa a ser atendido por causa do registro.
 - O pedido de cadastro tem também a linha do próprio teste de voz, com o mesmo `pedido_id` e o mesmo contexto.
 - O terminal consulta essas linhas com `registro consultar` sem `--evento` enquanto não há evento, ou com `--evento evento-padrao`.
 
