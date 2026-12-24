@@ -12,12 +12,14 @@ function opcoesOrdenadas(fonte, resposta, vinculados) {
     .map((registro) => ({ ...registro, inativo: Boolean(fonte.ativo) && registro[fonte.ativo] === false }))
     .filter(({ id, inativo }) => !inativo || vinculadas.has(id));
   const conhecidas = new Set(listadas.map(({ id }) => id));
-  const rotuladas = rotularRegistros([...listadas, ...vinculados.filter(({ id }) => !conhecidas.has(id))],
-    fonte.identidade);
+  const rotuladas = rotularRegistros([...listadas, ...vinculados.filter(({ id }) => !conhecidas.has(id))]);
   return [...rotuladas.filter(({ id }) => vinculadas.has(id)), ...rotuladas.filter(({ id }) => !vinculadas.has(id))];
 }
 
 const diferenca = (de, para) => de.filter((id) => !para.includes(id));
+
+/** O que identifica o registro: se mudar sob o mesmo ID, a marca feita antes deixa de valer. */
+const identidadeDe = ({ nome, codigo, cor, modelo }) => JSON.stringify([nome, codigo, cor, modelo]);
 
 /**
  * Seletor múltiplo: marca e desmarca sem gravar; o Enter grava tudo numa operação só.
@@ -32,8 +34,12 @@ function Seletor({ ativo, params, visao, aviso, lembrar, abrir, voltar }) {
   const { linhas, moldura } = useLayout();
   const { enviando, emVoo, enviar } = useMutacao();
   const [desfecho, setDesfecho] = useState();
+  const [recado, setRecado] = useState();
 
-  const iniciais = vinculados.map(({ id }) => id);
+  // Sai dos vinculados o que a revisão deu como excluído: nada é pedido sobre ele.
+  const presentes = vinculados.filter(({ id }) => !visao.esquecidas?.includes(id));
+  const protegidos = new Set(presentes.filter(({ protegido }) => protegido).map(({ id }) => id));
+  const iniciais = presentes.map(({ id }) => id);
   const marcas = visao.marcas ?? iniciais;
   const comHabitual = visao.habitual === true;
 
@@ -48,14 +54,24 @@ function Seletor({ ativo, params, visao, aviso, lembrar, abrir, voltar }) {
 
   const consulta = resposta && classificar(resposta);
   const lida = consulta?.tipo === "dados" || consulta?.tipo === "vazio";
-  const opcoes = lida ? opcoesOrdenadas(fonte, resposta, vinculados) : [];
+  const opcoes = lida ? opcoesOrdenadas(fonte, resposta, presentes) : [];
+  const listados = lida ? Object.fromEntries(registrosDaFonte(fonte, resposta)
+    .map((registro) => [registro.id, identidadeDe(registro)])) : undefined;
+  // `vistas` guarda a identidade que a tela mostrou; marca de registro que sumiu ou mudou espera revisão.
+  const vistas = visao.vistas ?? {};
+  const vencidas = listados ? [...new Set([...marcas, ...iniciais])]
+    .filter((id) => !protegidos.has(id) && Object.hasOwn(vistas, id) && vistas[id] !== listados[id]) : [];
+  useEffect(() => {
+    if (listados) lembrar((atual) => ({ vistas: { ...listados, ...atual.vistas } }));
+  }, [resposta]);
   const buscando = visao.busca !== undefined;
   const procurado = semAcento(visao.busca ?? "");
   const achadas = opcoes.filter(({ rotulo }) => semAcento(rotulo).includes(procurado));
   const criar = lida && !buscando && fonte.criar && operacao(fonte.criar.operacao)
     ? [{ chave: "+", rotulo: fonte.criar.rotulo }] : [];
   const itens = [...achadas.map(({ id, rotulo, inativo }) => ({
-    chave: id, rotulo: `${marcas.includes(id) ? "[x]" : "[ ]"} ${rotulo}${inativo ? " [inativo]" : ""}`,
+    chave: id, rotulo: `${marcas.includes(id) ? "[x]" : "[ ]"} ${rotulo}${inativo ? " [inativo]" : ""}${
+      protegidos.has(id) ? " [protegido]" : ""}`,
   })), ...criar];
   const cursor = Math.max(0, itens.findIndex(({ chave }) => chave === visao.selecionado));
   const adicionar = diferenca(marcas, iniciais);
@@ -66,11 +82,25 @@ function Seletor({ ativo, params, visao, aviso, lembrar, abrir, voltar }) {
     const { chave } = itens[cursor];
     if (chave === "+") return abrir(fonte.criar.tela, { retornar: true });
     setDesfecho(undefined);
+    if (protegidos.has(chave)) {
+      lembrar({ selecionado: chave });
+      return setRecado({ tipo: "aviso", texto: "Protegido: não é retirado por aqui." });
+    }
+    setRecado(undefined);
     lembrar((atual) => {
       const antes = atual.marcas ?? iniciais;
       return { selecionado: chave,
         marcas: antes.includes(chave) ? antes.filter((id) => id !== chave) : [...antes, chave] };
     });
+  }
+
+  /** Ajusta as marcas vencidas sem gravar; o operador confere o resultado antes do Enter seguinte. */
+  function rever() {
+    const sumidas = vencidas.filter((id) => !Object.hasOwn(listados, id));
+    // Na lista completa, o ID cuja identidade mudou nunca vai; nas outras, a marca volta ao que a ficha mostrava.
+    const voltam = conjunto ? [] : vencidas.filter((id) => iniciais.includes(id) && !sumidas.includes(id));
+    lembrar({ marcas: [...marcas.filter((id) => !vencidas.includes(id)), ...voltam],
+      esquecidas: [...(visao.esquecidas ?? []), ...sumidas], vistas: listados });
   }
 
   async function salvar() {
@@ -88,7 +118,7 @@ function Seletor({ ativo, params, visao, aviso, lembrar, abrir, voltar }) {
         ? { ...recebido, mensagem: `${recebido.mensagem} (${causa.rotulo})` } : recebido);
     }
     voltar({ aviso: resposta.estado === "inalterado" ? { tipo: "info", texto: "Nada mudou." }
-      : `Lista salva: +${adicionar.length} -${remover.length}.` });
+      : `Lista salva: +${resposta.adicionados.length} -${resposta.removidos.length}.` });
   }
 
   useInput((entrada, tecla) => {
@@ -101,7 +131,8 @@ function Seletor({ ativo, params, visao, aviso, lembrar, abrir, voltar }) {
     if (tecla.return) {
       if (buscando) return lembrar({ busca: undefined, selecionado: itens[cursor]?.chave });
       if (!lida) return undefined;
-      return itens[cursor]?.chave === "+" ? marcar() : salvar();
+      if (itens[cursor]?.chave === "+") return marcar();
+      return vencidas.length ? rever() : salvar();
     }
     if (buscando) {
       const texto = textoDaBusca(visao.busca, entrada, tecla);
@@ -122,7 +153,9 @@ function Seletor({ ativo, params, visao, aviso, lembrar, abrir, voltar }) {
 
   return h(Tela, {
     teclas,
-    mensagens: [aviso, enviando && { tipo: "info", texto: "Salvando…" }, desfecho && mensagemDoDesfecho(desfecho)],
+    mensagens: [aviso, enviando && { tipo: "info", texto: "Salvando…" }, desfecho && mensagemDoDesfecho(desfecho),
+      recado, vencidas.length > 0 && { tipo: "aviso", texto: `${vencidas.length === 1 ? "1 marca sumiu ou mudou"
+        : `${vencidas.length} marcas sumiram ou mudaram`} na lista. Enter: rever, sem gravar.` }],
   },
   buscando ? h(Text, { bold: true }, `Buscar: ${visao.busca}_`) : null,
   h(Quadro, { titulo },

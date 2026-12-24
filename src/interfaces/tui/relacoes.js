@@ -42,7 +42,7 @@ export const papeisDoParticipante = (evento, pessoa, nome, papeis) => ({
   tela: "seletor", requer: "evento_definir_papeis", legenda: "papéis", verbo: "escolher os papéis",
   params: { titulo: `PAPÉIS DE ${limpar(nome).toUpperCase()} NO EVENTO`, operacao: "evento_definir_papeis",
     fonte: "papel", fixos: { evento, pessoa }, conjunto: "papeis",
-    vinculados: (papeis ?? []).map(({ id, rotulo, ativo }) => ({ id, nome: rotulo, ativo })) },
+    vinculados: (papeis ?? []).map(({ id, rotulo, ativo, protegido }) => ({ id, nome: rotulo, ativo, protegido })) },
 });
 
 /** Seletor múltiplo de uma relação editável em lote; `lado` diz o que escolher. */

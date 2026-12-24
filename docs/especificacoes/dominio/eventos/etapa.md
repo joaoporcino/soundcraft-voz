@@ -37,6 +37,7 @@ O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json)
 - Sem evento atual vale o [evento padrão](../acesso/gestao-acesso.md), que não tem etapa.
 - A etapa atual é reavaliada antes de cada efeito, junto com a ACL, no [acesso pelo evento atual](../../aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md). Se a etapa não puder ser lida, o pedido é recusado, inclusive o do operador.
 - Recusa causada pela etapa tem o motivo `etapa_restrita` e uma explicação em linguagem simples.
+- O `efeito` devolvido pelas consultas só diz que apenas o operador de mesa comanda quando a etapa restrita não tem perfil indicado; com perfil, diz que comandam o operador e quem tem perfil indicado.
 
 ### Perfil por etapa
 

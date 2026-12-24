@@ -3739,7 +3739,9 @@
       "testes": [
         "test/dominio/eventos/participante-evento.test.js",
         "test/dominio/eventos/uso-equipamento-evento.test.js",
-        "test/dominio/eventos/nome-evento.test.js"
+        "test/dominio/eventos/nome-evento.test.js",
+        "test/interfaces/cli-gestao-cadastros-e2e.test.js",
+        "test/interfaces/tui-fichas.test.js"
       ],
       "evidencias": [
         {
@@ -3752,6 +3754,12 @@
           "tipo": "teste_local",
           "data": "2026-12-23",
           "descricao": "Nome do evento: formato, obrigatoriedade e unicidade sem acentos, caixa e espaços repetidos"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-gestao-cadastros-e2e.test.js",
+          "descricao": "Remoção de uso pela CLI e pela ficha sobre JSON temporário, conferindo os usos restantes após reabrir; a ficha apagava o uso de outro equipamento antes da correção; Windows, Node 24"
         }
       ],
       "criterio_promocao": "ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir",
@@ -3771,6 +3779,23 @@
             {
               "arquivo": "test/dominio/eventos/nome-evento.test.js",
               "cenario": "a unicidade do nome ignora acentos, caixa e espaços repetidos"
+            }
+          ]
+        },
+        {
+          "id": "DOMINIO-REMOCAO-DE-USO",
+          "secao": "docs/especificacoes/dominio/eventos/uso-equipamento-evento.md#remoção-de-um-uso",
+          "codigo": [
+            "src/dominio/eventos/uso-equipamento-evento.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-gestao-cadastros-e2e.test.js",
+              "cenario": "remover-equipamento tira o uso gravado, pelo identificador ou pelo par único"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "a ficha remove o uso da linha aberta, e não o de identificador parecido"
             }
           ]
         }
@@ -12299,6 +12324,30 @@
             {
               "arquivo": "test/interfaces/tui-fichas.test.js",
               "cenario": "identificador derivado repetido faz o campo aparecer, sem perder o nome"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "a ficha remove o uso da linha aberta, e não o de identificador parecido"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "seletor de papéis: o administrador já atribuído é protegido e o aviso conta o que foi gravado"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "seletor: marca de registro que sumiu ou voltou com outro nome não é gravada sem revisão"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "seletor: vínculo cujo registro foi excluído sai na revisão, sem pedido de remoção"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "etapa restrita em 40x12: a rolagem alcança todas as linhas e o texto conta os perfis"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "equipamentos homônimos têm no seletor e no campo o mesmo rótulo da ficha"
             }
           ]
         }
@@ -12426,6 +12475,12 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/tui.test.js",
           "descricao": "TUI-04 em Ink, Windows, Node 24.21.0. Perfil definido, substituído e removido, cue vinculada e desvinculada, recusa sem mesa e troca conferidas no JSON temporário. Porta falsa para os desfechos da carga, a recusa de exclusão do papel, as referências inversas e a colisão de ID. Quadros a 50 colunas."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/tui-fichas.test.js",
+          "descricao": "Cinco correções das fichas e seletores, cada uma reproduzida por teste antes do código: uso removido, administrador protegido, marca vencida, ficha de etapa em 40x12 e rótulo de homônimos; suíte tui*.test.js com concorrência 1; Windows, Node 24"
         }
       ],
       "limitacoes": [
@@ -12448,8 +12503,9 @@
         "Pedidos de voz: só as ações tentadas existem no histórico, sem as planejadas depois da falha; no máximo 200 pedidos, de um evento por vez, sem filtro de data; evento excluído não pode ser escolhido; ocorrência, uso e etapa aparecem pelo ID; sem verificação em terminal real",
         "Fichas e seletores provados com porta simulada: as consultas de ficha usam a leitura real sobre retrato fictício, mas as operações de vínculo em lote não foram exercitadas pela tela sobre JSON real; sem terminal real nem leitor de tela",
         "A troca com carga foi exercitada com respostas simuladas. A fronteira real sobre JSON temporário recusou a carga sem porta de mesa e confirmou a troca depois de desvincular a cue.",
-        "O identificador é derivado do nome pela aplicação e o campo só aparece quando a resposta o aponta; o rótulo de homônimos do seletor é calculado na TUI pela mesma regra das fichas",
-        "papel-habitual começa desligado e é ligado pela tecla h; a tabela omite o código da porta e mostra o nome"
+        "O identificador é derivado do nome pela aplicação e o campo só aparece quando a resposta o aponta; o rótulo de identidade do equipamento vem de equipamento_listar, e nos demais cadastros o seletor acrescenta o ID aos homônimos",
+        "papel-habitual começa desligado e é ligado pela tecla h; a tabela omite o código da porta e mostra o nome",
+        "A marca vencida do seletor compara nome, código, cor e modelo: registro recriado com os mesmos valores não é distinguível; na ficha da etapa, a tabela de pessoas ainda omite colunas em terminal estreito"
       ],
       "criterio_promocao": "CI verde em Windows e Linux com os testes do terminal e aceite do marco M5.",
       "proximo_passo": "Conferir as fichas em terminal real com cadastro fictício, rodar o CI verde em Windows e Linux e obter o aceite do marco M5.",
@@ -15492,6 +15548,10 @@
               "cenario": "definir perfil substitui só o do papel, com uma revisão e sem gravar se repetido ou vencido"
             },
             {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "etapa restrita em 40x12: a rolagem alcança todas as linhas e o texto conta os perfis"
+            },
+            {
               "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
               "cenario": "excluir etapa com perfis ou configurações recusa com as quantidades sem gravar"
             },
@@ -15616,6 +15676,7 @@
         "test/integracoes/calendario-json.test.js",
         "test/interfaces/cli-etapa-perfis-e2e.test.js",
         "test/interfaces/cli-etapa-troca-e2e.test.js",
+        "test/interfaces/tui-fichas.test.js",
         "test/dominio/eventos/etapa.test.js"
       ]
     },
@@ -16747,7 +16808,8 @@
       "testes": [
         "test/dominio/instalacao/relacoes-cadastro.test.js",
         "test/interfaces/cli-fichas-vinculos-e2e.test.js",
-        "test/interfaces/cli-vinculos-lote-e2e.test.js"
+        "test/interfaces/cli-vinculos-lote-e2e.test.js",
+        "test/interfaces/tui-fichas.test.js"
       ],
       "rastreabilidade": [
         {
@@ -16783,6 +16845,14 @@
             {
               "arquivo": "test/interfaces/cli-fichas-vinculos-e2e.test.js",
               "cenario": "CLI mostra cada vínculo pelos dois lados com nomes, a Passagem de som e sem gravar"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "seletor de papéis: o administrador já atribuído é protegido e o aviso conta o que foi gravado"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "equipamentos homônimos têm no seletor e no campo o mesmo rótulo da ficha"
             },
             {
               "arquivo": "test/interfaces/cli-fichas-vinculos-e2e.test.js",
@@ -16923,6 +16993,12 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/cli-fichas-vinculos-e2e.test.js",
           "descricao": "CLI em processos separados sobre JSON temporário com perfis e configurações nas fichas dos dois lados. O teste detectou a inversão do perfil e a troca do nome da etapa pelo ID do evento."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/tui-fichas.test.js",
+          "descricao": "Administrador protegido no seletor de papéis do evento e rótulo de identidade em equipamento_listar, sobre JSON temporário pelo catálogo comum; Windows, Node 24"
         },
         {
           "tipo": "teste_local",

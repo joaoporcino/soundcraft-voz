@@ -135,7 +135,13 @@ export function etapasDoEvento(evento, gravadas) {
 
 const EFEITO_DOS_PERFIS = " Nesta etapa, quem tem perfil indicado vale pelo perfil.";
 
-export const efeitoDaEtapa = ({ acesso, perfis }) => EFEITOS[acesso] + (perfis?.length ? EFEITO_DOS_PERFIS : "");
+const RESTRITA_COM_PERFIS = "Etapa restrita: pela voz, comandam o operador de mesa e quem tem perfil indicado, "
+  + "que vale pelo perfil. O terminal não é limitado pela etapa.";
+
+export function efeitoDaEtapa({ acesso, perfis }) {
+  if (!perfis?.length) return EFEITOS[acesso];
+  return acesso === "restrito" ? RESTRITA_COM_PERFIS : EFEITOS.liberado + EFEITO_DOS_PERFIS;
+}
 
 export const explicarRecusaDaEtapa = ({ nome, perfis }) => (perfis?.length
   ? `Na etapa atual (${nome}), o perfil que vale para você não permite isso. Nada foi alterado. `
