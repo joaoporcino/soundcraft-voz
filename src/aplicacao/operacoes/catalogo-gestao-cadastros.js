@@ -1,5 +1,6 @@
 import { administrarConcessoesLocais, PERMISSOES_OPERACIONAIS_ACL } from './administracao-acl-local.js';
-import { consultarEventoAtual } from '../casos-de-uso/eventos/index.js';
+import { consultarEventoAtual, trocarEtapaComConfiguracoes } from '../casos-de-uso/eventos/index.js';
+import { portasDeCarregamento } from './etapa-carregamento.js';
 import { ATRIBUTOS_DESCRITIVOS, CONEXOES_EQUIPAMENTO } from '../../dominio/equipamentos/atributos-descritivos.js';
 import { ID_PAPEL_ADMINISTRADOR } from '../../dominio/acesso/perfis.js';
 import { ACESSOS_ETAPA, TIPOS_CONFIGURACAO } from '../../dominio/eventos/etapa.js';
@@ -96,7 +97,7 @@ function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
       }
       let resultado;
       try {
-        const dados = executar(banco, valores, contexto);
+        const dados = await executar(banco, valores, contexto);
         resultado = dados === undefined ? { estado: 'nao_encontrado' } : { estado: estados[0], ...dados };
       } catch (erro) {
         resultado = recusa(erro);
@@ -525,12 +526,18 @@ function catalogoEtapasEvento(operacoesDaVoz) {
       // A voz chega sem identidade de terminal: nela vale a concessão que a composição conferiu.
       const autorizado = () => ehTerminalLocal(contexto.terminal)
         || contexto.permitirCadastro?.('evento_etapa_' + acao) === true;
+      const falha = () => ({ estado: 'recusado', motivo: 'falha_persistencia' });
+      const etapas = (nome, pedido) => banco.etapas.executar(nome, pedido, autorizado);
       try {
-        const resposta = banco.etapas.executar(acao, valores, autorizado);
+        // A troca carrega na mesa o que a etapa vinculou; é a única ação de etapa que espera.
+        if (acao === 'trocar') {
+          return trocarEtapaComConfiguracoes(valores, { etapas, ...portasDeCarregamento(contexto) }).catch(falha);
+        }
+        const resposta = etapas(acao, valores);
         if (acao !== 'consultar' || resposta.estado !== 'lido') return resposta;
         return { ...resposta, pessoas: pessoasDaEtapa(banco, resposta.etapa, operacoesDaVoz()) };
       } catch {
-        return { estado: 'recusado', motivo: 'falha_persistencia' };
+        return falha();
       }
     }));
   const trocar = registrar(['trocar', 'Troca a etapa atual do evento atual, escolhida pelo nome.',

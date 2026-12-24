@@ -90,3 +90,21 @@ test("evento criado e selecionado por voz começa em passagem de som", async (t)
   await consultar(c.documento, ["evento", "selecionar", "--id", "vigilia"]);
   assert.equal(await c.atual(), "passagem-de-som");
 });
+
+test("voz não troca para etapa com configurações da mesa, que ela ainda não carrega", async (t) => {
+  const c = await preparado(t);
+  c.banco.equipamentos.cadastrarEquipamento({
+    id: "mesa-voz", nome: "Mesa", tipo: "mesa_digital", portas: [{ codigo: "AUX1", nome: "AUX1", funcaoAudio: "saida" }],
+  });
+  const { revisao } = c.banco.etapas.executar("listar", { evento: "ev-voz" }, () => true);
+  c.banco.etapas.executar("vincular_configuracao", {
+    evento: "ev-voz", id: "coral", posicao: 1, mesa: "mesa-voz", tipo: "cue", show: "Culto", nome: "Palavra",
+    encarnacao: revisao.encarnacao, revisao: revisao.contador,
+  }, () => true);
+  const antes = await c.conteudo();
+  const { codigo, resultado } = await c.falar(TROCAR("coral"), { frase: "troca para o coral" });
+  assert.deepEqual([codigo, resultado.estado, resultado.motivo], [1, "recusado", "mesa_indisponivel"],
+    JSON.stringify(resultado));
+  assert.match(resultado.explicacao, /a voz ainda não as carrega/);
+  assert.deepEqual(await c.conteudo(), antes);
+});

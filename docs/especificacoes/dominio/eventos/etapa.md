@@ -62,6 +62,9 @@ O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json)
 - O que cada tipo recupera está em [configuração salva](../mesa/configuracao-salva.md#o-que-a-ui24r-recupera-em-cue-e-snapshot).
 - **Consequência:** durante a etapa, cada pessoa ajusta o que o perfil dela permite, sem precisar de cue. O ajuste vale até o próximo carregamento que cubra aquele parâmetro: a cue da etapa seguinte sobrescreve inclusive os volumes de retorno. O sistema não reaplica ajustes sozinho (PU-63).
 - O SQLite experimental não grava configurações por etapa: as duas operações respondem `armazenamento_sem_suporte`.
+- **Carregamento na troca (somente simulação em loopback):** trocar para uma etapa com configurações as carrega na ordem das posições, pela mesma porta e permissão de `carregar_cue_mesa` e `carregar_snapshot_mesa`, pelo caso de uso [trocar etapa com configurações](../../aplicacao/casos/eventos/trocar-etapa-com-configuracoes.md). Segue a PU-08: tenta os demais após uma falha, preserva o que entrou e mantém a última etapa confirmada se algum item ficar sem confirmação. Nunca há reenvio. Etapa sem configurações, ou que já é a atual, não usa a mesa.
+- Quem troca precisa também da permissão de carregar; sem ela, `negado` antes de qualquer envio.
+- **Limite:** a voz não tem a porta da mesa e responde `mesa_indisponivel` para etapa com configurações. A TUI envia o pedido, mas não tem apresentação própria para `nao_confirmada`.
 
 ### Operações
 
@@ -70,7 +73,7 @@ As três interfaces usam as operações do catálogo comum. A voz tem somente `e
 | Operação | CLI | Resultado |
 | --- | --- | --- |
 | `evento_etapa_atual` | `evento etapa atual [--evento ID]` | etapa atual, acesso e efeito |
-| `evento_etapa_trocar` | `evento etapa trocar --id ETAPA [--evento ID]` | `etapa_trocada` ou `inalterada` |
+| `evento_etapa_trocar` | `evento etapa trocar --id ETAPA [--evento ID]` | `etapa_trocada` ou `inalterada`; com [configurações](#configurações-da-mesa-na-etapa), também `nao_confirmada` |
 | `evento_etapa_definir_acesso` | `evento etapa definir-acesso --evento ID --id ETAPA --acesso liberado\|restrito --encarnacao N --revisao N` | `alterada` ou `inalterada` |
 | `evento_etapa_definir_perfil` | `evento etapa definir-perfil --evento ID --id ETAPA --papel ID --perfil ID --encarnacao N --revisao N` | `alterada` ou `inalterada` |
 | `evento_etapa_remover_perfil` | `evento etapa remover-perfil --evento ID --id ETAPA --papel ID --encarnacao N --revisao N` | `alterada` |

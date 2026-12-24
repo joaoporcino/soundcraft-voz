@@ -3581,6 +3581,19 @@
               "cenario": "troca simulada usa posições explícitas, tenta após falha e mantém a última etapa confirmada"
             }
           ]
+        },
+        {
+          "id": "REGRA-DE-CONCLUSAO-DA-TROCA",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#configurações-da-mesa-na-etapa",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/eventos/simular-troca-etapa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapas-evento-e2e.test.js",
+              "cenario": "troca simulada usa posições explícitas, tenta após falha e mantém a última etapa confirmada"
+            }
+          ]
         }
       ]
     },
@@ -10416,7 +10429,8 @@
         "test/interfaces/cli-observacao-patch-e2e.test.js",
         "test/integracoes/banco-local-json-descritivos.test.js",
         "test/integracoes/registro-troca-evento.test.js",
-        "test/interfaces/cli-etapa-perfis-e2e.test.js"
+        "test/interfaces/cli-etapa-perfis-e2e.test.js",
+        "test/interfaces/cli-etapa-troca-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -10734,6 +10748,23 @@
             {
               "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
               "cenario": "a etapa vincula cues e snapshots em ordem, sem carregar nada"
+            }
+          ]
+        },
+        {
+          "id": "TROCA-DE-ETAPA-CARREGA-NO-CATALOGO",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#configurações-da-mesa-na-etapa",
+          "codigo": [
+            "src/aplicacao/operacoes/catalogo-gestao-cadastros.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapa-troca-e2e.test.js",
+              "cenario": "a troca carrega as configurações na ordem das posições e não recarrega a etapa atual"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-troca-e2e.test.js",
+              "cenario": "quem pode trocar mas não pode carregar é recusado sem enviar nem trocar"
             }
           ]
         }
@@ -13008,7 +13039,8 @@
         "docs/especificacoes/aplicacao/casos/voz/executar-acao-cadastro.md",
         "docs/especificacoes/interfaces/cli/especificacao.md",
         "docs/especificacoes/aplicacao/casos/voz/listar-candidatos-cadastro.md",
-        "docs/especificacoes/aplicacao/casos/voz/rotear-pedido-por-tipo.md"
+        "docs/especificacoes/aplicacao/casos/voz/rotear-pedido-por-tipo.md",
+        "docs/especificacoes/dominio/eventos/etapa.md"
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: o Jev deve fazer o que a CLI e o terminal fazem.",
       "pendencias_usuario": [
@@ -13047,7 +13079,8 @@
         "test/interfaces/cli-voz-cadastro-e2e.test.js",
         "test/interfaces/cli-voz-evento-e2e.test.js",
         "test/interfaces/cli-voz-manutencao-e2e.test.js",
-        "test/interfaces/cli-voz-residente-e2e.test.js"
+        "test/interfaces/cli-voz-residente-e2e.test.js",
+        "test/interfaces/cli-voz-etapa-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -13347,6 +13380,32 @@
               "cenario": "VOZ-CADASTROS C7: trocar e remover o vínculo usam a porta e a revisão locais"
             }
           ]
+        },
+        {
+          "id": "VOZ-SEM-CARREGAMENTO-DE-ETAPA",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#configurações-da-mesa-na-etapa",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/executar-acao-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
+              "cenario": "voz não troca para etapa com configurações da mesa, que ela ainda não carrega"
+            }
+          ]
+        },
+        {
+          "id": "VOZ-EXPLICA-ETAPA-COM-CONFIGURACOES",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#configurações-da-mesa-na-etapa",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
+              "cenario": "voz não troca para etapa com configurações da mesa, que ela ainda não carrega"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -13454,7 +13513,8 @@
         "docs/especificacoes/dominio/eventos/evento.md",
         "docs/especificacoes/interfaces/tui/especificacao.md",
         "docs/especificacoes/dominio/analise/registro-operacional.md",
-        "docs/especificacoes/aplicacao/casos/eventos/registrar-trocas-evento.md"
+        "docs/especificacoes/aplicacao/casos/eventos/registrar-trocas-evento.md",
+        "docs/especificacoes/dominio/eventos/etapa.md"
       ],
       "justificativa_fora_marco": "Decisão do usuário de 23/12/2026 (PU-32): o domínio entra antes da migração para SQLite.",
       "pendencias_usuario": [
@@ -13513,7 +13573,8 @@
         "test/interfaces/cli-evento-atual-e2e.test.js",
         "test/integracoes/relogio-sistema.test.js",
         "test/interfaces/tui.test.js",
-        "test/integracoes/registro-troca-evento.test.js"
+        "test/integracoes/registro-troca-evento.test.js",
+        "test/interfaces/cli-etapa-troca-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -13723,6 +13784,19 @@
             {
               "arquivo": "test/integracoes/registro-troca-evento.test.js",
               "cenario": "CAL-10: pendências no documento são opcionais e, malformadas, falham a leitura"
+            }
+          ]
+        },
+        {
+          "id": "TROCA-EXPORTADA-PELO-MODULO",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#configurações-da-mesa-na-etapa",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/eventos/index.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapa-troca-e2e.test.js",
+              "cenario": "a troca carrega as configurações na ordem das posições e não recarrega a etapa atual"
             }
           ]
         }
@@ -14650,7 +14724,8 @@
         "docs/especificacoes/dominio/acesso/gestao-acesso.md",
         "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md",
         "docs/especificacoes/harness-interpretacao.md",
-        "docs/especificacoes/dominio/mesa/configuracao-salva.md"
+        "docs/especificacoes/dominio/mesa/configuracao-salva.md",
+        "docs/especificacoes/aplicacao/casos/eventos/trocar-etapa-com-configuracoes.md"
       ],
       "evidencias": [
         {
@@ -14676,6 +14751,12 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/cli-etapa-perfis-e2e.test.js",
           "descricao": "Cue e snapshot vinculados a etapas pela CLI sobre JSON temporário, em ordem, com recusas sem alterar o arquivo; nada é enviado à mesa"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-etapa-troca-e2e.test.js",
+          "descricao": "Troca de etapa pela CLI carrega cue e snapshot na mesa Ui simulada em loopback: ordem, falha parcial, confirmação perdida sem reenvio, permissão negada e fora do loopback"
         }
       ],
       "limitacoes": [
@@ -14691,10 +14772,13 @@
         "Preset não se vincula a etapa: o fork não carrega preset identificado (soundcraft-ui.md, UI-V049)",
         "Vincular cue ou snapshot é cadastro e não comprova que o show ou o item existem na mesa",
         "O SQLite experimental não grava configurações por etapa (armazenamento_sem_suporte)",
-        "A cue da etapa seguinte sobrescreve inclusive os volumes de retorno ajustados; o sistema não os reaplica (PU-63)"
+        "A cue da etapa seguinte sobrescreve inclusive os volumes de retorno ajustados; o sistema não os reaplica (PU-63)",
+        "O carregamento na troca de etapa só foi provado no simulador em loopback; não houve verificação na mesa física",
+        "A voz não carrega configurações de etapa: responde mesa_indisponivel (falta entregar a porta de mesa em src/composicao/voz-piloto.js e no residente)",
+        "A TUI não tem apresentação própria para nao_confirmada nem telas de vínculo de perfil e configuração na etapa"
       ],
       "criterio_promocao": "CI verde em Windows e Linux sobre a revisão integrada.",
-      "proximo_passo": "Conferir a CI da revisão integrada e levar ao usuário o conteúdo dos perfis iniciais de cantor (PU-49).",
+      "proximo_passo": "Entregar a porta de mesa à voz e as telas de etapa na TUI; depois, decidir a PU-63 e o conteúdo dos perfis de cantor (PU-49)",
       "pendencias_usuario": [
         "PU-49",
         "PU-63"
@@ -14863,11 +14947,45 @@
               "cenario": "o SQLite experimental recusa a configuração por etapa sem gravar"
             }
           ]
+        },
+        {
+          "id": "ETAPA-TROCA-CARREGA",
+          "secao": "docs/especificacoes/aplicacao/casos/eventos/trocar-etapa-com-configuracoes.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/eventos/trocar-etapa-com-configuracoes.js",
+            "src/aplicacao/casos-de-uso/eventos/apoio/conclusao-troca.js",
+            "src/aplicacao/operacoes/etapa-carregamento.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapa-troca-e2e.test.js",
+              "cenario": "a troca carrega as configurações na ordem das posições e não recarrega a etapa atual"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-troca-e2e.test.js",
+              "cenario": "falha parcial tenta os demais, preserva o que entrou e mantém a etapa confirmada"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-troca-e2e.test.js",
+              "cenario": "confirmação perdida é indeterminada, sem reenvio, e a etapa não muda"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-troca-e2e.test.js",
+              "cenario": "sem porta de mesa ou fora do loopback a etapa com configurações não é trocada nem envia"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-troca-e2e.test.js",
+              "cenario": "quem pode trocar mas não pode carregar é recusado sem enviar nem trocar"
+            }
+          ]
         }
       ],
       "codigo": [
         "src/dominio/eventos/etapa.js",
-        "src/aplicacao/operacoes/etapa-pessoas.js"
+        "src/aplicacao/operacoes/etapa-pessoas.js",
+        "src/aplicacao/casos-de-uso/eventos/trocar-etapa-com-configuracoes.js",
+        "src/aplicacao/casos-de-uso/eventos/apoio/conclusao-troca.js",
+        "src/aplicacao/operacoes/etapa-carregamento.js"
       ],
       "testes": [
         "test/integracoes/voz-etapa-evento-e2e.test.js",
@@ -14876,7 +14994,8 @@
         "test/interfaces/tui.test.js",
         "test/interfaces/cli-etapas-evento-e2e.test.js",
         "test/integracoes/calendario-json.test.js",
-        "test/interfaces/cli-etapa-perfis-e2e.test.js"
+        "test/interfaces/cli-etapa-perfis-e2e.test.js",
+        "test/interfaces/cli-etapa-troca-e2e.test.js"
       ]
     },
     {

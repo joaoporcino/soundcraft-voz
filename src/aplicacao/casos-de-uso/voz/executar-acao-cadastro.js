@@ -12,6 +12,8 @@ const RECUSAS = new Set([
   "nome_invalido", "parametro_invalido", "porta_invalida", "privilegio_protegido", "repositorio_ocupado",
   "ultimo_administrador", "vinculo_em_uso",
   "etapa_nao_encontrada", "evento_nao_e_o_atual", "sem_evento_atual",
+  // Etapa com configurações: a voz não tem a porta da mesa, e nada é trocado.
+  "mesa_indisponivel",
 ]);
 /** Por voz, a escala e os usos só mudam no evento que o próprio pedido cria (PU-35 aberta). */
 const SO_NO_EVENTO_DO_PEDIDO = new Set(["evento_adicionar_participante", "evento_adicionar_equipamento"]);
