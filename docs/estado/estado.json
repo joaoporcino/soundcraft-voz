@@ -2329,6 +2329,10 @@
             {
               "arquivo": "test/interfaces/cli-administracao-acl-e2e.test.js",
               "cenario": "CLI protege a autoridade administrativa e o instalador recupera o evento sem administrador ativo"
+            },
+            {
+              "arquivo": "test/interfaces/cli-administracao-acl-e2e.test.js",
+              "cenario": "CLI lista alcances do catálogo e recusa combinações inválidas sem gravar"
             }
           ]
         },
@@ -2485,6 +2489,23 @@
               "cenario": "músico inativo não troca para o coral por voz nem grava a etapa"
             }
           ]
+        },
+        {
+          "id": "AVALIACAO-DE-ALCANCE",
+          "secao": "docs/especificacoes/dominio/acesso/regra-acesso.md#avaliação",
+          "codigo": [
+            "src/dominio/acesso/avaliar-concessao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/acesso/avaliar-concessao.test.js",
+              "cenario": "regras gerais acumulam perfis e todas excetua a atribuição de administrador"
+            },
+            {
+              "arquivo": "test/dominio/acesso/avaliar-concessao.test.js",
+              "cenario": "alcance próprio confere mesa, canal e saída e explica só a falta de vínculo"
+            }
+          ]
         }
       ]
     },
@@ -2610,6 +2631,14 @@
             {
               "arquivo": "test/integracoes/persistencia-acesso-sqlite.test.js",
               "cenario": "falha ao avançar revisão desfaz concessão na mesma transação"
+            },
+            {
+              "arquivo": "test/integracoes/persistencia-acesso-sqlite.test.js",
+              "cenario": "SQLite antigo materializa as iniciais uma vez e preserva a retirada de todas"
+            },
+            {
+              "arquivo": "test/integracoes/persistencia-acesso-sqlite.test.js",
+              "cenario": "armazenamento rejeita alcance misturado ao alvo fixo e valores desconhecidos"
             }
           ]
         },
@@ -10772,6 +10801,10 @@
             {
               "arquivo": "test/interfaces/cli-administracao-acl-e2e.test.js",
               "cenario": "CLI protege a autoridade administrativa e o instalador recupera o evento sem administrador ativo"
+            },
+            {
+              "arquivo": "test/interfaces/cli-administracao-acl-e2e.test.js",
+              "cenario": "CLI lista alcances do catálogo e recusa combinações inválidas sem gravar"
             }
           ]
         },
@@ -15729,7 +15762,7 @@
       "id": "ACL-UNICA",
       "titulo": "ACL como única regra de acesso, com alcance resolvido pelos cadastros",
       "area": "acesso",
-      "nivel": "contrato",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "ACL-CONCESSOES",
@@ -15744,15 +15777,131 @@
         "docs/especificacoes/dominio/eventos/etapa.md",
         "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md"
       ],
-      "codigo": [],
-      "testes": [],
-      "evidencias": [],
+      "codigo": [
+        "src/dominio/acesso/alcances.js",
+        "src/dominio/acesso/acl-inicial.js"
+      ],
+      "testes": [
+        "test/dominio/acesso/avaliar-concessao.test.js",
+        "test/aplicacao/perfis-iniciais.test.js",
+        "test/integracoes/persistencia-acesso-sqlite.test.js",
+        "test/interfaces/cli-administracao-acl-e2e.test.js",
+        "test/interfaces/cli-terminal-administrador-e2e.test.js"
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/dominio/acesso/avaliar-concessao.test.js",
+          "descricao": "Avaliação de regras gerais e por evento, alcance próprio por mesa, canal e saída, ausência de vínculo e exceção de todas em Node 24 no Windows."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/aplicacao/perfis-iniciais.test.js",
+          "descricao": "Cadastro JSON anterior, primeira escrita, revisão e reabertura após retirada da última regra. SQLite em memória com a mesma política e conflito de revisão."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-administracao-acl-e2e.test.js",
+          "descricao": "CLI com terminal local e JSON temporário, sem evento selecionado, consulta do catálogo, alteração do administrador, revogação e recusas sem gravação."
+        }
+      ],
       "limitacoes": [
-        "O contrato ainda não tem código: hoje a ACL casa alvo fixo por evento, o evento padrão só existe em memória e a etapa restrita, a lista de operações com evento definido e as recusas privilegio_protegido decidem fora da ACL."
+        "A avaliação aceita alvos próprios fornecidos pelo chamador. A resolução dos vínculos e a integração com a voz ainda estão pendentes.",
+        "A TUI lê as regras gerais e por evento. A edição de novos alcances está disponível na CLI.",
+        "O evento padrão em memória, as restrições de etapa e as verificações de acesso da voz seguem para as demais fatias."
       ],
       "criterio_promocao": "Os critérios do acesso pelo evento atual e do vínculo de retorno passam pelas três interfaces com a mesa simulada.",
-      "proximo_passo": "Implementar a avaliação com alcance, o vínculo de retorno, o evento padrão gravado e o perfil por pessoa na etapa; depois retirar as regras de acesso do código e entregar as telas.",
-      "rastreabilidade": []
+      "proximo_passo": "Integrar os vínculos de retorno, o evento padrão gravado e os perfis por pessoa na etapa. Depois ligar a ACL à voz e concluir a tela de perfis.",
+      "rastreabilidade": [
+        {
+          "id": "ACL-SO-REGRAS",
+          "secao": "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md#critérios-de-aceite",
+          "codigo": [
+            "src/dominio/acesso/alcances.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/acesso/avaliar-concessao.test.js",
+              "cenario": "regras gerais acumulam perfis e todas excetua a atribuição de administrador"
+            }
+          ]
+        },
+        {
+          "id": "ACL-ALCANCE-PROPRIO",
+          "secao": "docs/especificacoes/dominio/acesso/regra-acesso.md#avaliação",
+          "codigo": [
+            "src/dominio/acesso/alcances.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/acesso/avaliar-concessao.test.js",
+              "cenario": "alcance próprio confere mesa, canal e saída e explica só a falta de vínculo"
+            }
+          ]
+        },
+        {
+          "id": "ACL-PERFIS-INICIAIS",
+          "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#perfis-iniciais-pu-05",
+          "codigo": [
+            "src/dominio/acesso/acl-inicial.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/perfis-iniciais.test.js",
+              "cenario": "JSON antigo reúne regras gerais e do evento e a última retirada sobrevive à reabertura"
+            },
+            {
+              "arquivo": "test/aplicacao/perfis-iniciais.test.js",
+              "cenario": "o perfil de administrador do terminal semeia só as concessões desse papel"
+            },
+            {
+              "arquivo": "test/aplicacao/perfis-iniciais.test.js",
+              "cenario": "dirigente herda e ajusta volume e mute de todos os auxiliares e gere eventos, pessoas e equipamentos"
+            },
+            {
+              "arquivo": "test/aplicacao/perfis-iniciais.test.js",
+              "cenario": "músico ajusta volume e mute somente do seu auxiliar"
+            },
+            {
+              "arquivo": "test/integracoes/persistencia-acesso-sqlite.test.js",
+              "cenario": "SQLite antigo materializa as iniciais uma vez e preserva a retirada de todas"
+            }
+          ]
+        },
+        {
+          "id": "ACL-ADMINISTRACAO",
+          "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#administração-local-de-concessões",
+          "codigo": [
+            "src/dominio/acesso/alcances.js",
+            "src/dominio/acesso/acl-inicial.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-administracao-acl-e2e.test.js",
+              "cenario": "CLI lista alcances do catálogo e recusa combinações inválidas sem gravar"
+            },
+            {
+              "arquivo": "test/interfaces/cli-administracao-acl-e2e.test.js",
+              "cenario": "CLI administra concessão no evento atual e preserva revisão, escopo e revogação após reabrir"
+            },
+            {
+              "arquivo": "test/interfaces/cli-administracao-acl-e2e.test.js",
+              "cenario": "CLI protege a autoridade administrativa e o instalador recupera o evento sem administrador ativo"
+            },
+            {
+              "arquivo": "test/interfaces/cli-terminal-administrador-e2e.test.js",
+              "cenario": "o terminal administra sem pessoa na escala e sem evento recusa por falta de evento"
+            },
+            {
+              "arquivo": "test/integracoes/persistencia-acesso-sqlite.test.js",
+              "cenario": "armazenamento rejeita alcance misturado ao alvo fixo e valores desconhecidos"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "VOZ-PALAVRA-DE-AVISO",

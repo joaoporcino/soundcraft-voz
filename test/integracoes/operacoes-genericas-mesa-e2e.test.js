@@ -161,7 +161,7 @@ test('pedido que não emitiu nada não muda o que desfazer desfaz', async (t) =>
   // Recusas: inválido, fora da escala e sem permissão no alvo.
   assert.equal((await c.cli('operador', 'ajustar-nivel', { ...AUX, variacao: 0 })).resultado.estado, 'invalido');
   assert.equal((await c.cli('operador', 'ajustar-nivel', { ...AUX, variacao: 60 })).resultado.estado, 'invalido');
-  assert.deepEqual(await c.cli('operador', 'ajustar-nivel', { ...AUX, canal: 'canal-2', valor: 10 }), NEGADO);
+  assert.deepEqual(await c.cli('musico', 'ajustar-nivel', { ...AUX, canal: 'canal-2', valor: 10 }), NEGADO);
   assert.deepEqual(await c.mensagens(), emitidos);
   assert.deepEqual(await c.cli('operador', 'desfazer'), APLICADO);
   assert.deepEqual(await c.mensagens(), [...emitidos, `3:::SETD^${NIVEL_MASTER}^0.6`]);
@@ -175,9 +175,9 @@ test('desfazer recusa mesa alterada por fora e concessão revogada sem escrever'
   await esperar(100);
   assert.deepEqual(await c.cli('operador', 'desfazer'), { codigo: 1, resultado: { estado: 'conflito' } });
   await c.cli('operador', 'ajustar-nivel', { ...MASTER, variacao: 10 });
-  c.banco.acesso.revogar({
-    papel: 'administrador', permissao: 'nivel_canal_mesa', contexto: 'ev-1', escopo: { mesa: MESA, canal: 'canal-1' },
-  });
+  assert.equal(c.banco.acesso.revogar({
+    papel: 'administrador', permissao: 'todas', contexto: 'todos-os-eventos', escopo: { alcance: 'qualquer' },
+  }), true);
   c.chamadas.length = 0;
   assert.deepEqual(await c.cli('operador', 'desfazer'), NEGADO);
   assert.deepEqual(c.chamadas, []);

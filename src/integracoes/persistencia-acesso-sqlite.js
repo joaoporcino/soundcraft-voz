@@ -1,3 +1,5 @@
+import { iniciaisPendentes } from '../dominio/acesso/acl-inicial.js';
+import { TODOS_OS_EVENTOS } from '../dominio/acesso/alcances.js';
 import { validarFiltro, validarRegra } from '../dominio/acesso/regras-acl.js';
 
 const TABELA = 'acl_regra_acesso';
@@ -89,30 +91,52 @@ export function criarPersistenciaAcessoSQLite(db) {
     }
   }
 
-  function listarLinhas(filtro) {
-    const { papeis, contexto } = validarFiltro(filtro);
-    if (papeis.length === 0) return [];
-    const placeholders = papeis.map(() => '?').join(', ');
-    const linhas = db.prepare(`SELECT papel, permissao, contexto, escopo_json FROM ${TABELA}
-      WHERE contexto = ? AND papel IN (${placeholders})
-      ORDER BY papel, permissao, contexto, escopo_json`).all(contexto, ...papeis);
-    return linhas.map(linha => {
-      const escopo = JSON.parse(linha.escopo_json);
-      return validarRegra({
-        papel: linha.papel,
-        permissao: linha.permissao,
-        contexto: linha.contexto,
-        escopo,
-      });
-    });
+  // Contexto vazio é reservado à marca de inicialização. Nenhuma regra válida pode usá-lo.
+  const marca = ['', 'inicializada', '', '{}'];
+  const estadoInicial = db.prepare(`SELECT contexto FROM ${TABELA} WHERE contexto IN ('', ?) LIMIT 1`);
+
+  function pendentes() {
+    return iniciaisPendentes([], Boolean(estadoInicial.get(TODOS_OS_EVENTOS)));
   }
 
-  function alterar(acao, regra) {
-    const { papel, permissao, contexto, escopo } = validarRegra(regra);
-    const comando = acao === "conceder" ? inserir : remover;
-    const mudou = comando.run(papel, permissao, contexto, JSON.stringify(escopo)).changes === 1;
-    if (mudou) avancarRevisao();
-    return mudou;
+  function listarLinhas(filtro, todos = false) {
+    const { papeis, contexto } = validarFiltro(todos ? { ...filtro, contexto: TODOS_OS_EVENTOS } : filtro);
+    if (papeis.length === 0) return [];
+    const placeholders = papeis.map(() => '?').join(', ');
+    const condicao = todos ? "contexto <> ''" : 'contexto IN (?, ?)';
+    const contextos = todos ? [] : [contexto, TODOS_OS_EVENTOS];
+    const linhas = db.prepare(`SELECT papel, permissao, contexto, escopo_json FROM ${TABELA}
+      WHERE ${condicao} AND papel IN (${placeholders})
+      ORDER BY papel, permissao, contexto, escopo_json`).all(...contextos, ...papeis);
+    const regras = linhas.map(({ papel, permissao, contexto, escopo_json }) =>
+      validarRegra({ papel, permissao, contexto, escopo: JSON.parse(escopo_json) }));
+    return [...regras, ...pendentes().filter(regra => papeis.includes(regra.papel))];
+  }
+
+  function aplicar(comando, { papel, permissao, contexto, escopo }) {
+    return comando.run(papel, permissao, contexto, JSON.stringify(escopo)).changes;
+  }
+
+  function alterar(acao, regras) {
+    const iniciais = pendentes();
+    const chaves = new Set(iniciais.map(regra => JSON.stringify(regra)));
+    let mudancas = 0;
+    for (const regra of regras) {
+      const inicial = chaves.has(JSON.stringify(regra));
+      if (acao === 'conceder' && !inicial) mudancas += aplicar(inserir, regra);
+      if (acao === 'revogar') {
+        if (inicial) mudancas += 1;
+        else mudancas += aplicar(remover, regra);
+      }
+    }
+    if (mudancas) {
+      inserir.run(...marca);
+      for (const regra of iniciais) {
+        if (acao === 'conceder' || JSON.stringify(regra) !== JSON.stringify(regras[0])) aplicar(inserir, regra);
+      }
+      avancarRevisao();
+    }
+    return mudancas;
   }
 
   return Object.freeze({
@@ -122,35 +146,28 @@ export function criarPersistenciaAcessoSQLite(db) {
         const pedido = resolverPedido();
         if (pedido.estado) return pedido;
         const revisao = lerRevisao();
-        if (acao === "consultar") return { estado: "consultado", evento: pedido.filtro.contexto, revisao, regras: listarLinhas(pedido.filtro) };
+        if (acao === "consultar") return { estado: "consultado", revisao, regras: listarLinhas(pedido.filtro, true) };
         if (pedido.revisao !== revisao) return { estado: "recusado", motivo: "conflito_revisao" };
-        const mudou = alterar(acao, pedido.regra);
+        const mudou = alterar(acao, [validarRegra(pedido.regra)]);
         return { estado: mudou ? "alterada" : "inalterada", revisao: lerRevisao() };
       });
     },
     conceder(regra) {
-      return transacao(db, 'BEGIN IMMEDIATE', () => alterar('conceder', regra));
+      return transacao(db, 'BEGIN IMMEDIATE', () => alterar('conceder', [validarRegra(regra)]) === 1);
     },
 
     concederLote(regras) {
       if (!Array.isArray(regras)) throw new TypeError('regras deve ser lista');
       const validadas = regras.map(validarRegra);
-      return transacao(db, 'BEGIN IMMEDIATE', () => {
-        let novas = 0;
-        for (const { papel, permissao, contexto, escopo } of validadas) {
-          novas += Number(inserir.run(papel, permissao, contexto, JSON.stringify(escopo)).changes);
-        }
-        if (novas > 0) avancarRevisao();
-        return novas;
-      });
+      return transacao(db, 'BEGIN IMMEDIATE', () => alterar('conceder', validadas));
     },
 
     revogar(regra) {
-      return transacao(db, 'BEGIN IMMEDIATE', () => alterar('revogar', regra));
+      return transacao(db, 'BEGIN IMMEDIATE', () => alterar('revogar', [validarRegra(regra)]) === 1);
     },
 
     listar(filtro) {
-      return listarLinhas(filtro);
+      return transacao(db, 'BEGIN', () => listarLinhas(filtro));
     },
 
     listarComRevisao(filtro) {

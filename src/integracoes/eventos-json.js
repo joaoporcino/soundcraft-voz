@@ -7,7 +7,7 @@ import { adicionarPapelParticipante, criarParticipanteEvento } from "../dominio/
 import { resolverEventoAtual } from "../dominio/eventos/resolver-evento-atual.js";
 import { substituirUsosEquipamentoEvento } from "../dominio/eventos/uso-equipamento-evento.js";
 import { validarId } from "../dominio/eventos/validacao.js";
-import { mesaAtiva } from "./acesso-mesa-json.js";
+import { gravarAcl, mesaAtiva, regrasVigentes } from "./acesso-mesa-json.js";
 import { acrescentar, buscar, catalogoEquipamentos, exigir, exigirAtivo, incrementar } from "./cadastros-json.js";
 
 const recusar = (motivo) => ({ estado: "recusado", motivo });
@@ -131,9 +131,8 @@ export function criarEventosJson(ler, alterar, calendario) {
         if (banco.ocorrencias) banco.ocorrencias = banco.ocorrencias.filter((item) => item.evento !== id);
         if (banco.selecaoEvento?.evento === id) banco.selecaoEvento = null;
       });
-      const regras = banco.acl.regras.filter((regra) => regra.contexto !== id);
-      if (regras.length !== banco.acl.regras.length) {
-        banco.acl = { regras, revisao: incrementar(banco.acl.revisao) };
+      if (banco.acl.regras.some((regra) => regra.contexto === id)) {
+        gravarAcl(banco.acl, regrasVigentes(banco.acl).filter((regra) => regra.contexto !== id));
       }
       return true;
     }),

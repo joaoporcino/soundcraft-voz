@@ -1,4 +1,4 @@
-import { administrarConcessoesLocais, PERMISSOES_OPERACIONAIS_ACL } from './administracao-acl-local.js';
+import { administrarConcessoesLocais, permissoesDaAcl } from './administracao-acl-local.js';
 import {
   consultarEventoAtual, definirPapeisNoEvento, idEventoAtual, trocarEtapaComConfiguracoes, vincularEventosAPessoa,
   vincularPessoasAoEvento,
@@ -168,20 +168,7 @@ export function criarCatalogoGestaoCadastros({ semearPerfilAdministrador } = {})
   const perfil = (b) => portasDoPerfil(b, b, semearPerfilAdministrador);
   const mesa = parametro('mesa', 'texto', 'Identificador da mesa cadastrada.');
   const papel = parametro('papel', 'texto', 'Identificador do papel alvo.');
-  const alvoAcl = [
-    parametro('evento', 'texto', 'Evento devolvido pela consulta da ACL.'),
-    papel, parametro('permissao', 'enum', 'Permissão operacional.', { valores: PERMISSOES_OPERACIONAIS_ACL }), mesa,
-    parametro('canal', 'texto', 'Identificador do canal.'),
-    opcional(parametro('saida', 'texto', 'Identificador da saída, para operações de envio.')),
-    parametro('revisao', 'inteiro', 'Revisão retornada pela consulta da ACL.', { minimo: 0 }),
-  ];
   const registros = [
-    naTui(operacao('acl_consultar', ['acl', 'consultar'], 'Consulta as concessões do papel no evento atual.',
-      [papel], 'consultado', (b, v, { terminal }) => administrarConcessoesLocais(b, terminal, 'consultar', v))),
-    naTui(operacao('acl_conceder', ['acl', 'conceder'], 'Concede uma permissão operacional no evento atual.',
-      alvoAcl, ['alterada', 'inalterada'], (b, v, { terminal }) => administrarConcessoesLocais(b, terminal, 'conceder', v))),
-    naTui(operacao('acl_revogar', ['acl', 'revogar'], 'Revoga uma concessão exata no evento atual.',
-      alvoAcl, ['alterada', 'inalterada'], (b, v, { terminal }) => administrarConcessoesLocais(b, terminal, 'revogar', v))),
     operacao('patch_mesa_consultar', ['instalacao', 'patch', 'consultar'], 'Consulta o patch persistido da mesa.',
       [mesa], 'lido', (b, v) => {
         try {
@@ -504,7 +491,28 @@ export function criarCatalogoGestaoCadastros({ semearPerfilAdministrador } = {})
       [ID('Identificador do evento.')],
       'evento_excluido', (b, v) => (b.eventos.excluirEvento(v.id) ? { id: v.id } : undefined))),
   ];
-  return registros;
+  const permissoes = permissoesDaAcl(registros);
+  const alvoAcl = [
+    papel, parametro('permissao', 'enum', 'Permissão da ACL.', { valores: permissoes.map(item => item.permissao) }),
+    parametro('alcance', 'texto', 'proprio_retorno, proprio_canal, qualquer ou fixo.'),
+    opcional(parametro('evento', 'texto', 'Evento da regra. Sem evento, vale em todos.')),
+    opcional(mesa),
+    ...['canal', 'saida', 'destino', 'efeito', 'grupo', 'fonte'].map(nome =>
+      opcional(parametro(nome, 'texto', 'Identificador do alvo fixo.'))),
+    parametro('revisao', 'inteiro', 'Revisão retornada pela consulta da ACL.', { minimo: 0 }),
+  ];
+  const administrar = (acao) => (b, v, { terminal }) => administrarConcessoesLocais(b, terminal, acao, v, permissoes);
+  return [
+    naTui(operacao('acl_permissoes', ['acl', 'permissoes'], 'Lista as permissões e seus alcances.', [], 'consultado',
+      () => ({ permissoes }))),
+    naTui(operacao('acl_consultar', ['acl', 'consultar'], 'Consulta as concessões do papel em todos os eventos.',
+      [papel], 'consultado', administrar('consultar'))),
+    naTui(operacao('acl_conceder', ['acl', 'conceder'], 'Concede uma permissão ao perfil.',
+      alvoAcl, ['alterada', 'inalterada'], administrar('conceder'))),
+    naTui(operacao('acl_revogar', ['acl', 'revogar'], 'Revoga uma concessão exata do perfil.',
+      alvoAcl, ['alterada', 'inalterada'], administrar('revogar'))),
+    ...registros,
+  ];
 }
 
 /** Vínculo equipamento e entrada da mesa, na CLI e no terminal; não comanda a mesa. */

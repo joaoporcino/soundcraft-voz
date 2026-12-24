@@ -1,3 +1,5 @@
+import { ALCANCES } from './alcances.js';
+
 function objetoPlano(valor) {
   if (valor === null || typeof valor !== 'object' || Array.isArray(valor)) return false;
   const prototipo = Object.getPrototypeOf(valor);
@@ -12,7 +14,7 @@ function chaveEscopoValida(chave) {
   return typeof chave === 'string' && chave.trim().length > 0 && chave.trim() === chave;
 }
 
-function validarEscopo(escopo) {
+export function validarEscopo(escopo) {
   if (!objetoPlano(escopo)) throw new TypeError('escopo deve ser objeto plano');
   const chaves = Reflect.ownKeys(escopo);
   if (chaves.length === 0 || chaves.some(chave => !chaveEscopoValida(chave))) {
@@ -25,7 +27,11 @@ function validarEscopo(escopo) {
     }
     return [chave, descritor.value];
   }).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
-  return Object.fromEntries(entradas);
+  const validado = Object.fromEntries(entradas);
+  if (chaves.includes('alcance') && (chaves.length !== 1 || !ALCANCES.includes(validado.alcance))) {
+    throw new TypeError('alcance inválido');
+  }
+  return validado;
 }
 
 export function validarRegra(regra) {
@@ -44,6 +50,9 @@ export function validarRegra(regra) {
     valores[chave] = descritor.value;
   }
   valores.escopo = validarEscopo(Object.getOwnPropertyDescriptor(regra, 'escopo').value);
+  if (valores.permissao === 'todas' && valores.escopo.alcance !== 'qualquer') {
+    throw new TypeError('todas exige alcance qualquer');
+  }
   return valores;
 }
 

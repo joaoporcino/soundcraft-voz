@@ -45,12 +45,12 @@ test("CLI dá e retira o perfil Administrador, com e sem evento, e preserva o ú
 
   const regras = (papel) => abrirBancoJsonTeste(c.arquivo).acesso
     .listarComRevisao({ papeis: [papel], contexto: "culto" }).regras;
-  assert.deepEqual(regras("administrador"), []);
+  assert.deepEqual(regras("administrador").map(item => item.permissao), ["todas"]);
   assert.equal((await c.cli(...dar("ana", ...NO_CULTO))).estado, "papel_associado");
   assert.deepEqual(c.papeisNoEvento("ana"), ["administrador", "musico"]);
   // O evento passa a ter operador com perfil concedido; o dirigente não é semeado.
-  assert.ok(regras("administrador").some(({ permissao }) => permissao === "gestao_evento_selecionar"));
-  assert.deepEqual(regras("dirigente"), []);
+  assert.ok(regras("administrador").some(({ permissao }) => permissao === "todas"));
+  assert.ok(regras("dirigente").every(item => item.contexto === "todos-os-eventos"));
   assert.equal((await c.cli(...dar("ana", ...NO_CULTO))).motivo, "perfil_ja_atribuido");
   assert.equal((await c.cli(...tirar("ana", ...NO_CULTO))).motivo, "ultimo_administrador");
   assert.equal((await c.cli("pessoa", "inativar", "--id", "ana")).motivo, "ultimo_administrador");

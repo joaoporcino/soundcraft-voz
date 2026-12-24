@@ -80,12 +80,11 @@ export async function preparar(t, {
     banco, contexto: "ev-voz", canais, envios,
     retornosDosMusicos: [{ papel: "tocador", alvos: envios.filter(({ saida }) => saida === "aux-9") }],
   });
-  // Quem tem o papel administrador no evento recebe o perfil em memória; um papel próprio, com as mesmas
-  // concessões persistidas, permite retirar uma delas durante o pedido.
   if (papelOperador !== "administrador") {
     banco.pessoas.cadastrarPapel({ id: papelOperador, codigo: papelOperador, nome: papelOperador });
-    banco.acesso.concederLote(banco.acesso.listarComRevisao({ papeis: ["administrador"], contexto: "ev-voz" }).regras
-      .map((regra) => ({ ...regra, papel: papelOperador })));
+    banco.acesso.concederLote(canais.map(escopo => ({
+      papel: papelOperador, permissao: "solo_canal_mesa", contexto: "ev-voz", escopo,
+    })));
   }
   banco.eventos.criarEvento({ id: "ev-voz", nome: "Evento de voz", participantes: [
     { id: "p-operador", evento: "ev-voz", pessoa: "operador", papeis: [papelOperador] },

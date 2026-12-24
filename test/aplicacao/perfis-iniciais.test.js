@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
+import { abrirBancoJsonTeste, criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
 import { criarBancoLocalSQLite } from '../../src/integracoes/banco-local-sqlite.js';
 import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/operacoes/acesso-operacoes-mesa.js';
 import { concessoesIniciais, semearPerfilAdministrador, semearPerfisIniciais } from '../../src/aplicacao/operacoes/perfis-iniciais.js';
@@ -69,7 +69,7 @@ for (const [formato, abrir] of [
     assert.equal(banco.acesso.revisaoAtual(), antes);
     assert.deepEqual(banco.acesso.listar({ papeis: ['musico-bia'], contexto: 'ev' }), []);
 
-    const unicas = new Set(concessoesIniciais(dados).map((item) => JSON.stringify(item))).size;
+    const unicas = new Set(concessoesIniciais(dados).filter(item => item.contexto === 'ev').map((item) => JSON.stringify(item))).size;
     assert.equal(semearPerfisIniciais({ banco, ...dados }), unicas);
     assert.equal(banco.acesso.revisaoAtual(), antes + 1);
     assert.equal(semearPerfisIniciais({ banco, ...dados }), 0);
@@ -113,7 +113,8 @@ test('administrador herda do dirigente e acrescenta canal e toda a gestão', asy
 test('pessoa sem perfil no evento ou fora do alvo concedido é negada', async (t) => {
   const { permite } = preparar(t);
   assert.equal(await permite('davi', 'nivel_envio_mesa', aux1), false);
-  assert.equal(await permite('ana', 'nivel_envio_mesa', { mesa: 'm', canal: 'c9', saida: 'aux-1' }), false);
+  assert.equal(await permite('ana', 'nivel_envio_mesa', { mesa: 'm', canal: 'c9', saida: 'aux-1' }), true);
+  assert.equal(await permite('bia', 'nivel_envio_mesa', { mesa: 'm', canal: 'c9', saida: 'aux-1' }), false);
 });
 
 test('dados inválidos são recusados', () => {
@@ -126,9 +127,43 @@ test('dados inválidos são recusados', () => {
 test('o perfil de administrador do terminal semeia só as concessões desse papel', (t) => {
   const { banco } = preparar(t);
   const regras = (papel) => banco.acesso.listarComRevisao({ papeis: [papel], contexto: 'outro' }).regras;
-  assert.ok(semearPerfilAdministrador(banco, 'outro') > 0);
-  assert.ok(regras('administrador').length > 0);
-  assert.deepEqual(regras('dirigente'), []);
+  assert.equal(semearPerfilAdministrador(banco, 'outro'), 0);
+  assert.deepEqual(regras('administrador'), [{ papel: 'administrador', contexto: 'todos-os-eventos',
+    permissao: 'todas', escopo: { alcance: 'qualquer' } }]);
+  assert.ok(regras('dirigente').every(item => item.contexto === 'todos-os-eventos'));
+  assert.ok(regras('dirigente').some(item => item.permissao === 'gestao_evento_listar'));
   assert.deepEqual(regras('musico-bia'), []);
   assert.equal(semearPerfilAdministrador(banco, 'outro'), 0);
+});
+
+test('JSON antigo reúne regras gerais e do evento e a última retirada sobrevive à reabertura', (t) => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'soundcraft-acl-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const arquivo = path.join(dir, 'instalacao.json');
+  criarBancoJsonTeste(arquivo).pessoas.cadastrarPapel({ id: 'musico', codigo: 'm', nome: 'Músico' });
+  const documento = JSON.parse(readFileSync(arquivo, 'utf8'));
+  const antiga = { papel: 'musico', permissao: 'mute_envio_mesa', contexto: 'ev', escopo: aux1 };
+  documento.cadastros.acl = { revisao: 4, regras: [antiga] };
+  writeFileSync(arquivo, JSON.stringify(documento));
+  const antes = readFileSync(arquivo, 'utf8');
+  const { acesso } = abrirBancoJsonTeste(arquivo);
+  const consultar = (contexto) => acesso.listar({ papeis: ['musico'], contexto });
+  const gerais = consultar('outro');
+  assert.equal(gerais.length, 2);
+  assert.deepEqual(consultar('ev').filter(r => r.contexto === 'ev'), [antiga]);
+  assert.equal(consultar('ev').length, 3);
+  assert.equal(acesso.conceder(antiga), false);
+  assert.equal(readFileSync(arquivo, 'utf8'), antes);
+  assert.equal(acesso.revogar(gerais[0]), true);
+  const gravada = JSON.parse(readFileSync(arquivo, 'utf8')).cadastros.acl;
+  assert.equal(gravada.revisao, 5);
+  assert.ok(gravada.regras.some(r => r.permissao === 'todas'));
+  assert.deepEqual(consultar('outro'), [gerais[1]]);
+  const parcial = JSON.parse(readFileSync(arquivo, 'utf8'));
+  parcial.cadastros.acl.regras = [gerais[1]];
+  writeFileSync(arquivo, JSON.stringify(parcial));
+  assert.equal(acesso.revogar(gerais[1]), true);
+  const reaberto = abrirBancoJsonTeste(arquivo).acesso;
+  assert.deepEqual(reaberto.listar({ papeis: ['musico', 'dirigente', 'administrador'], contexto: 'ev' }), []);
+  assert.equal(reaberto.revisaoAtual(), 6);
 });

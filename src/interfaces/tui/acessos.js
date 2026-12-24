@@ -8,7 +8,7 @@ import { limpar } from "./desfechos.js";
 
 const AREAS = [
   { chave: "papeis-lista", rotulo: "Perfis" },
-  { chave: "concessoes-papeis", rotulo: "Concessões no evento atual" },
+  { chave: "concessoes-papeis", rotulo: "Concessões do perfil" },
   { chave: "perfis-pessoas", rotulo: "Perfis das pessoas" },
   indisponivel("campos", "Concessões por campo"),
   indisponivel("permissoes", "Catálogo de permissões"),
@@ -16,7 +16,7 @@ const AREAS = [
 
 const Areas = (props) => h(TelaMenu, {
   ...props, titulo: "PERFIS E ACESSOS", itens: AREAS,
-  orientacao: "Concessões exigem um evento atual.",
+  orientacao: "Sem evento, a concessão vale em todos.",
 });
 
 const lista = (props, titulo, extras) => h(ListaCadastro, {
@@ -52,7 +52,7 @@ function Perfil(props) {
           { texto: "Excluir retira o perfil de pessoas, equipes e eventos." }],
         secoes: falha ? [secaoDeFalha(falha)] : secoesDaFicha(vinculos, { id, nome: papel.nome }),
         acoes: [
-          { chave: "concessoes", rotulo: "Concessões no evento atual", tela: "concessoes", params: { papel: id } },
+          { chave: "concessoes", rotulo: "Concessões do perfil", tela: "concessoes", params: { papel: id } },
           { chave: "excluir", rotulo: "Excluir perfil", operacao: "papel_excluir", parametros: { id },
             aviso: "Perfil excluído." },
         ],
@@ -61,25 +61,25 @@ function Perfil(props) {
   });
 }
 
-const chaveDaRegra = ({ permissao, escopo }) =>
-  JSON.stringify([permissao, Object.entries(escopo).sort(([a], [b]) => a.localeCompare(b))]);
-const descreverEscopo = (escopo) => Object.entries(escopo).map(([nome, valor]) => `${nome} ${valor}`).join(", ");
+const chaveDaRegra = ({ permissao, evento, ...escopo }) =>
+  JSON.stringify([permissao, evento, Object.entries(escopo).sort(([a], [b]) => a.localeCompare(b))]);
+const descreverEscopo = ({ permissao: _permissao, evento: _evento, alcance, ...alvo }) => alcance !== "fixo" ? alcance
+  : Object.entries(alvo).map(([nome, valor]) => `${nome} ${valor}`).join(", ");
 
-/** Lista e concessão partem da mesma consulta, que traz o evento e a revisão exigidos pelas alterações. */
 const consultarAcl = (props, titulo, montar) => h(DetalheAcoes, {
   ...props, titulo, consulta: "acl_consultar", parametros: { papel: props.params.papel }, montar,
 });
 
 function Concessoes(props) {
   const { papel } = props.params;
-  return consultarAcl(props, "CONCESSÕES DO PERFIL", ({ evento, revisao, regras }) => ({
-    dados: [["Perfil", papel], ["Evento", evento], ["Revisão", String(revisao)],
-      ...(regras.length ? [] : ["Nenhuma concessão deste perfil neste evento."])],
+  return consultarAcl(props, "CONCESSÕES DO PERFIL", ({ revisao, regras }) => ({
+    dados: [["Perfil", papel], ["Revisão", String(revisao)],
+      ...(regras.length ? [] : ["Nenhuma concessão deste perfil."])],
     itens: [
       { chave: "+", rotulo: "+ Conceder permissão", operacao: "acl_conceder", tela: "concessao-inclusao",
-        params: { papel, evento, revisao } },
+        params: { papel, revisao } },
       ...regras.map((regra) => ({
-        chave: chaveDaRegra(regra), colunas: [regra.permissao, descreverEscopo(regra.escopo)],
+        chave: chaveDaRegra(regra), colunas: [regra.permissao, descreverEscopo(regra), regra.evento ?? "Todos os eventos"],
         tela: "concessao", params: { papel, regra: chaveDaRegra(regra) },
       })),
     ],
@@ -91,15 +91,15 @@ function Concessao(props) {
   const { operacao } = useOperacoes();
   // As permissões revogáveis são as do contrato da operação; a tela não mantém outra lista.
   const revogaveis = operacao("acl_revogar")?.parametros.find(({ nome }) => nome === "permissao").valores ?? [];
-  return consultarAcl(props, "CONCESSÃO", ({ evento, revisao, regras }) => {
+  return consultarAcl(props, "CONCESSÃO", ({ revisao, regras }) => {
     const regra = regras.find((item) => chaveDaRegra(item) === chave);
-    if (!regra) return { dados: ["Concessão não encontrada neste evento."], itens: [] };
-    const { permissao, escopo } = regra;
+    if (!regra) return { dados: ["Concessão não encontrada."], itens: [] };
+    const { permissao, evento } = regra;
     return {
-      dados: [["Perfil", papel], ["Evento", evento], ["Permissão", permissao], ["Escopo", descreverEscopo(escopo)]],
+      dados: [["Perfil", papel], ["Evento", evento ?? "Todos os eventos"], ["Permissão", permissao], ["Escopo", descreverEscopo(regra)]],
       itens: [revogaveis.includes(permissao)
         ? { chave: "revogar", rotulo: "Revogar concessão", operacao: "acl_revogar",
-          parametros: { evento, papel, permissao, ...escopo, revisao },
+          parametros: { papel, ...regra, revisao },
           aviso: ({ estado }) => estado === "inalterada"
             ? { tipo: "aviso", texto: "Nada mudou: a concessão já não existia." } : "Concessão revogada." }
         : indisponivel("revogar", "Revogar concessão fora das permissões operacionais")],
@@ -172,11 +172,15 @@ const Alteracao = (props) => formulario(props, "ALTERAR PERFIL", "papel_atualiza
 });
 
 function Conceder(props) {
-  const { papel, evento, revisao } = props.params;
+  const { papel, revisao } = props.params;
+  const { operacao } = useOperacoes();
+  const permissoes = operacao("acl_conceder").parametros.find(({ nome }) => nome === "permissao").valores;
+  const opcoes = permissoes.filter(id => /_(envio|canal)_mesa$/.test(id));
   return formulario(props, "CONCEDER PERMISSÃO", "acl_conceder",
     ({ estado }) => estado === "inalterada"
       ? { tipo: "aviso", texto: "Nada mudou: a concessão já existia." } : "Permissão concedida.",
-    { fixos: { evento, papel, revisao }, rotulos: { canal: "Canal (identificador)", saida: "Saída (só nos envios)" } });
+    { fixos: { papel, revisao, alcance: "fixo" }, somente: ["evento", "mesa", "canal", "saida"], opcoes: { permissao: opcoes },
+      rotulos: { canal: "Canal (identificador)", saida: "Saída (só nos envios)" } });
 }
 
 const AssociarPerfil = (props) => formulario(props, "ASSOCIAR PERFIL", "pessoa_associar_papel", "Perfil associado.",
@@ -185,7 +189,7 @@ const AssociarPerfil = (props) => formulario(props, "ASSOCIAR PERFIL", "pessoa_a
 const RetirarDoEvento = (props) => formulario(props, "RETIRAR ADMINISTRADOR DO EVENTO", "pessoa_remover_papel",
   "Perfil retirado.", { fixos: { id: props.params.id, papel: "administrador" }, rotulos: { id: "Pessoa" } });
 
-/** TUI-05: perfis, concessões no evento atual e perfis habituais das pessoas. */
+/** TUI-05: perfis, concessões e perfis habituais das pessoas. */
 export const TELAS_ACESSOS = Object.freeze({
   acessos: Areas, "papeis-lista": Perfis, papel: Perfil, "papel-cadastro": Cadastro, "papel-alteracao": Alteracao,
   "concessoes-papeis": EscolhaDoPerfil, concessoes: Concessoes, concessao: Concessao, "concessao-inclusao": Conceder,

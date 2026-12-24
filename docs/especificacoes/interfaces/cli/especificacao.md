@@ -79,7 +79,13 @@ Os comandos `pessoa|equipamento|evento|papel|equipe vinculos --id ID` mostram a 
 
 Os comandos `audio entrada-computador listar`, `consultar`, `definir --pessoa ID --dispositivo NOME --api API --via N [--canal-mesa N] --revisao N` e `remover --pessoa ID --revisao N` usam o [vínculo com a entrada do computador](../../dominio/voz/vinculo-entrada-computador.md#operações), que é outro cadastro: liga uma pessoa a um dispositivo de áudio do computador.
 
-A [administração de concessões](../../dominio/acesso/gestao-acesso.md#administração-local-de-concessões) usa `acl consultar`, `acl conceder` e `acl revogar`. A operação usa a identidade do terminal e exige um evento atual; sem ele, recusa com `sem_evento_atual`.
+A [administração de concessões](../../dominio/acesso/gestao-acesso.md#administração-local-de-concessões) usa a identidade do terminal, inclusive sem evento atual.
+
+- `acl permissoes` lista a permissão, o caso de uso, a descrição, os alcances e os campos do alvo fixo, quando houver.
+- `acl consultar --papel ID` devolve a revisão e as regras do perfil. Cada regra traz `permissao`, `alcance`, os campos do alvo fixo e `evento` quando restrita a um evento.
+- `acl conceder` e `acl revogar` exigem `--papel ID --permissao OPERACAO --alcance ALCANCE --revisao N`. Sem `--evento ID`, a regra vale em todos os eventos. Para `fixo`, informe os campos do alvo, como `--mesa M --canal C --saida S` no envio.
+- `qualquer` vale para todo alvo aceito. `proprio_retorno` exige saída e `proprio_canal` exige canal. `todas` só aceita `qualquer` e exclui `atribuir_perfil_administrador`.
+- Alcance incompatível retorna `alcance_invalido`. Revisão vencida retorna `conflito_revisao`. Repetir uma alteração com a revisão atual retorna `inalterada` e conserva a revisão.
 
 O terminal usa `evento atual` para a [resolução do evento atual](../../dominio/eventos/calendario.md#resolução-do-evento-atual), sem parâmetros. `recuperado` traz a `origem` (`padrao`, `ocorrencia` ou `manual`) e conclui com 0, inclusive sem evento definido; `selecao_necessaria` (`referencia_invalida`) e `falha_leitura` concluem com 1.
 
