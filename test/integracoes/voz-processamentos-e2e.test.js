@@ -5,7 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import { setTimeout as esperar } from "node:timers/promises";
 import { criarLacoVozPiloto } from "../../src/composicao/voz-piloto.js";
-import { concessoesIniciais, semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
+import { PERMISSOES_PROCESSAMENTO } from "../../src/dominio/mesa/processamento-canal.js";
+import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
 import { criarComposicaoProcessamentos } from "../../src/composicao/processamentos.js";
 import { converterParametroProcessamento } from "../../src/integracoes/adapters/soundcraft-ui-processamentos.js";
 import { criarBancoLocalSQLite } from "../../src/integracoes/banco-local-sqlite.js";
@@ -64,11 +65,13 @@ async function preparar(t, {
     banco, contexto: "ev", envios, canais,
     retornosDosMusicos: [{ papel: "musico-davi", alvos: envios.filter(({ saida }) => saida === "aux-8") }],
   });
-  // O administrador do evento alcança a mesa toda; o técnico, só o que foi concedido, e pode ser revogado.
   banco.pessoas.cadastrarPapel({ id: "tecnico", codigo: "tecnico", nome: "tecnico" });
-  for (const regra of concessoesIniciais({ contexto: "ev", envios, canais })) {
-    if (regra.papel === "administrador" && regra.escopo.mesa) banco.acesso.conceder({ ...regra, papel: "tecnico" });
-  }
+  banco.acesso.concederLote(canais.flatMap(escopo => PERMISSOES_PROCESSAMENTO.map(permissao => ({
+    papel: "tecnico", permissao, contexto: "ev", escopo,
+  }))));
+  banco.acesso.concederLote(envios.map(escopo => ({
+    papel: "tecnico", permissao: "nivel_envio_mesa", contexto: "ev", escopo,
+  })));
   const participante = (pessoa, papel) => ({ id: `p-${pessoa}`, evento: "ev", pessoa, papeis: [papel] });
   banco.eventos.criarEvento({
     id: "ev", participantes: [participante("bia", "tecnico"), participante("caio", "dirigente"),

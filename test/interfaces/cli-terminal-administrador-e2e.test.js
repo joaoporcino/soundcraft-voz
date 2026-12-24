@@ -45,19 +45,20 @@ async function cli(banco, terminal, ...argv) {
 }
 
 const concessao = (acao, revisao) => ["acl", acao, "--evento", "ev", "--papel", "musico",
-  "--permissao", "mute_envio_mesa", "--mesa", MESA, "--canal", "canal-1", "--saida", "aux-1", "--revisao", String(revisao)];
+  "--permissao", "mute_envio_mesa", "--alcance", "fixo", "--mesa", MESA, "--canal", "canal-1", "--saida", "aux-1", "--revisao", String(revisao)];
 
 test("o terminal administra sem pessoa na escala e sem evento recusa por falta de evento", async (t) => {
   const { banco, documento } = preparar(t);
   const antes = documento();
   const semEvento = await cli(banco, TERMINAL, "acl", "consultar", "--papel", "musico");
-  assert.deepEqual([semEvento.codigo, semEvento.resultado], [1, { estado: "recusado", motivo: "sem_evento_atual" }]);
-  assert.equal((await cli(banco, TERMINAL, ...concessao("conceder", 0))).resultado.motivo, "sem_evento_atual");
+  assert.equal(semEvento.codigo, 0);
+  assert.equal(semEvento.resultado.regras.length, 2);
   assert.equal(documento(), antes);
+  assert.deepEqual((await cli(banco, TERMINAL, ...concessao("conceder", 0))).resultado, { estado: "alterada", revisao: 1 });
 
   banco.eventos.registrarUltimoEvento("ev");
   assert.equal((await cli(banco, TERMINAL, "acl", "consultar", "--papel", "musico")).resultado.estado, "consultado");
-  assert.deepEqual((await cli(banco, TERMINAL, ...concessao("conceder", 0))).resultado, { estado: "alterada", revisao: 1 });
+  assert.deepEqual((await cli(banco, TERMINAL, ...concessao("conceder", 1))).resultado, { estado: "inalterada", revisao: 1 });
   assert.equal((await cli(banco, TERMINAL, ...concessao("conceder", 0))).resultado.motivo, "conflito_revisao");
   assert.deepEqual((await cli(banco, TERMINAL, ...concessao("revogar", 1))).resultado, { estado: "alterada", revisao: 2 });
   // A definição do papel segue reservada; o terminal dá o perfil a uma pessoa.

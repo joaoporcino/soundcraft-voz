@@ -91,16 +91,18 @@ test('operador de mesa vê os auxiliares e a master', async (t) => {
     { id: 'd3', rotulo: 'master' },
   ]);
   assert.deepEqual(resultado.projecao.permitidos,
-    ['d1', 'd2', 'd3'].map((destino) => ({ destino, canais: ['c1', 'c2'], operacoes: CATALOGO })));
+    ['d1', 'd2', 'd3'].map((destino) => ({ destino, canais: ['c1', 'c2', 'c3'], operacoes: CATALOGO })));
   assert.equal(resultado.mapa.destinos.d3, 'principal');
-  semVazamento(resultado.projecao, ['bumbo']);
+  assert.equal(resultado.mapa.canais.c3, 'ch-bumbo');
+  semVazamento(resultado.projecao, []);
 });
 
 test('dirigente vê todos os auxiliares sem a master', async (t) => {
   const { projetar } = preparar(t);
   const resultado = await projetar('carla');
   assert.deepEqual(resultado.projecao.destinos.map(({ rotulo }) => rotulo), ['retorno do baixista', 'retorno da cantora']);
-  semVazamento(resultado.projecao, ['master', 'bumbo']);
+  assert.equal(resultado.mapa.canais.c3, 'ch-bumbo');
+  semVazamento(resultado.projecao, ['master']);
 });
 
 test('concessão parcial limita o par e as operações e a marca de retorno próprio não concede', async (t) => {
@@ -119,7 +121,7 @@ test('sem concessão, sem papel ou sem evento nada é projetado', async (t) => {
   const nada = { valido: false, erro: 'nada_concedido' };
   assert.deepEqual(await projetar('davi'), nada);
   assert.deepEqual(await projetar('desconhecido'), nada);
-  assert.deepEqual(await projetar('ana', { mesa: 'outra' }), nada);
+  assert.deepEqual(await projetar('bia', { mesa: 'outra' }), nada);
   const semEvento = { acesso: banco.acesso, eventos: { consultarUltimoEvento: () => undefined } };
   assert.deepEqual(await projetar('ana', {}, semEvento), { valido: false, erro: 'indisponivel' });
   assert.deepEqual(await projetar('ana', { mesa: '' }), { valido: false, erro: 'entrada_invalida' });

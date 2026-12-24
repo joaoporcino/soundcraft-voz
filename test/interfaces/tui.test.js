@@ -46,7 +46,7 @@ const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar
   'evento_encerrar', 'evento_ocorrencia_criar', 'evento_ocorrencia_alterar', 'evento_ocorrencia_remover',
   'evento_ocorrencia_listar', 'instalacao_limite_evento_consultar', 'instalacao_limite_evento_definir',
   'papel_cadastrar', 'papel_consultar', 'papel_listar', 'papel_atualizar', 'papel_excluir',
-  'pessoa_associar_papel', 'pessoa_remover_papel', 'acl_consultar', 'acl_conceder', 'acl_revogar',
+  'pessoa_associar_papel', 'pessoa_remover_papel', 'acl_permissoes', 'acl_consultar', 'acl_conceder', 'acl_revogar',
   'vinculo_entrada_consultar', 'vinculo_entrada_definir', 'vinculo_entrada_remover', 'instalacao_topologia_consultar',
   'conexao_portas_consultar', 'conexao_portas_conectar', 'conexao_portas_desconectar',
   'pessoa_vinculos_consultar', 'equipamento_vinculos_consultar', 'evento_vinculos_consultar', 'papel_vinculos_consultar',
@@ -69,7 +69,7 @@ const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar
   'playlist_player_mesa', 'faixa_player_mesa', 'aleatorio_player_mesa', 'modo_player_mesa',
   'controles_gravacao_mesa', 'gravacao_estereo_mesa', 'multipista_mesa', 'gravacao_multipista_mesa',
   'soundcheck_mesa', 'selecao_multipista_mesa', 'digitech_canal_mesa'];
-const CONSULTAS = ['papel_listar', 'papel_consultar', 'acl_consultar', 'equipe_listar', 'equipe_consultar', 'evento_listar', 'evento_consultar', 'evento_atual',
+const CONSULTAS = ['papel_listar', 'papel_consultar', 'acl_permissoes', 'acl_consultar', 'equipe_listar', 'equipe_consultar', 'evento_listar', 'evento_consultar', 'evento_atual',
   'evento_etapa_listar', 'evento_etapa_consultar', 'evento_etapa_atual', 'pessoa_listar', 'pessoa_consultar', 'equipamento_listar', 'equipamento_consultar',
   'conexao_mesa_consultar', 'vinculo_entrada_consultar', 'evento_ocorrencia_listar', 'conexao_portas_consultar',
   'pessoa_vinculos_consultar', 'equipamento_vinculos_consultar', 'evento_vinculos_consultar', 'papel_vinculos_consultar',
@@ -97,9 +97,9 @@ const OCORRENCIA = { id: 'natal', evento: 'culto', inicio: '2026-12-27T18:00', f
   revisao: 2, situacao: 'futura' };
 const PAPEL = { id: 'baixo', codigo: 'bx', nome: 'Baixo' };
 const ESCOPO = { mesa: 'ui24r', canal: 'ch.0', saida: 'aux.0' };
-const REGRA = { contexto: 'culto', papel: 'baixo', permissao: 'mute_envio_mesa', escopo: ESCOPO };
-const REGRA_GESTAO = { contexto: 'culto', papel: 'baixo', permissao: 'gestao_evento_listar', escopo: { cadastro: 'evento' } };
-const ACL = { estado: 'consultado', evento: 'culto', revisao: 5, regras: [REGRA, REGRA_GESTAO] };
+const REGRA = { evento: 'culto', permissao: 'mute_envio_mesa', alcance: 'fixo', ...ESCOPO };
+const REGRA_GESTAO = { permissao: 'gestao_antiga', alcance: 'qualquer' };
+const ACL = { estado: 'consultado', revisao: 5, regras: [REGRA, REGRA_GESTAO] };
 const respostasPadrao = {
   papel_listar: { estado: 'lido', papeis: [PAPEL] },
   papel_consultar: { estado: 'lido', papel: PAPEL },
@@ -1276,20 +1276,20 @@ test('concessões: conceder e revogar levam evento, escopo e a revisão consulta
   const fronteira = fronteiraSimulada({ acl_conceder: () => conceder });
   const c = await abrirConcessoes(t, fronteira);
   assert.deepEqual(fronteira.pedidos.at(-1), ['acl_consultar', { papel: 'baixo' }]);
-  assert.match(c.tela(), /Evento\s+culto/);
+  assert.match(c.tela(), /culto/);
   assert.match(c.tela(), /mute_envio_mesa\s+mesa ui24r, canal ch\.0, saida aux\.0/);
   await c.ir(/CONCEDER PERMISSÃO[\s\S]*Revisão\s+5/, ENTER);
-  await c.ir(/Permissão concedida\./, DIREITA, ENTER, ENTER, ENTER, 'ch.1', ENTER, 'aux.1', ENTER, ENTER);
+  await c.ir(/Permissão concedida\./, DIREITA, ENTER, ENTER, SETA_BAIXO, ENTER, ENTER, SETA_BAIXO, ENTER, 'ch.1', ENTER, 'aux.1', ENTER, ENTER);
   conceder = { estado: 'inalterada', revisao: 5 };
   await c.ir(/CONCEDER PERMISSÃO/, ENTER);
-  await c.ir(/a concessão já existia/, ESQUERDA, ENTER, ENTER, ENTER, 'ch.1', ENTER, ENTER, ENTER);
+  await c.ir(/a concessão já existia/, DIREITA, DIREITA, DIREITA, DIREITA, ENTER, ENTER, SETA_BAIXO, ENTER, ENTER, SETA_BAIXO, ENTER, 'ch.1', ENTER, ENTER, ENTER);
   await c.ir(/CONCESSÃO\s*│?\n[\s\S]*Escopo\s+mesa ui24r[\s\S]*Revogar concessão/, SETA_BAIXO, ENTER);
   await c.ir(/Concessão revogada\./, ENTER);
-  const base = { evento: 'culto', papel: 'baixo', revisao: 5 };
+  const base = { evento: 'culto', papel: 'baixo', revisao: 5, alcance: 'fixo' };
   assert.deepEqual(fronteira.escritas(), [
     ['acl_conceder', { ...base, permissao: 'mute_envio_mesa', mesa: 'ui24r', canal: 'ch.1', saida: 'aux.1' }],
     ['acl_conceder', { ...base, permissao: 'nivel_canal_mesa', mesa: 'ui24r', canal: 'ch.1' }],
-    ['acl_revogar', { ...base, permissao: 'mute_envio_mesa', ...ESCOPO }],
+    ['acl_revogar', { ...base, ...REGRA }],
   ]);
 });
 
@@ -1299,8 +1299,8 @@ test('concessões: recusa e conflito de revisão preservam a tela e não reenvia
     acl_conceder: { estado: 'recusado', motivo: 'conflito_revisao' } });
   const c = await abrirConcessoes(t, fronteira);
   await c.ir(/CONCEDER PERMISSÃO/, ENTER);
-  await c.ir(/Conflito de revisão\./, DIREITA, ENTER, ENTER, ENTER, 'ch.1', ENTER, ENTER, ENTER);
-  assert.match(c.tela(), /Canal \(identificador\) \*\s+ch\.1/);
+  await c.ir(/Conflito de revisão\./, DIREITA, ENTER, ENTER, SETA_BAIXO, ENTER, ENTER, SETA_BAIXO, ENTER, 'ch.1', ENTER, ENTER, ENTER);
+  assert.match(c.tela(), /Canal \(identificador\)\s+ch\.1/);
   await c.ir(/CONCESSÕES DO PERFIL[\s\S]*Revisão\s+5/, ESC);
   await c.ir(/CONCESSÃO\s*│?\n[\s\S]*Revogar concessão/, SETA_BAIXO, ENTER);
   await c.ir(/Recusado: o papel de administrador é protegido/, ENTER);
@@ -1322,7 +1322,7 @@ test('acessos: vazio, falha e recusa da consulta são diferentes e só o sucesso
   await c.ir(/Não foi possível consultar\. Falha na consulta/, 'r');
   assert.doesNotMatch(c.tela(), /Conceder|Nenhuma concessão/);
   acl = { ...ACL, regras: [] };
-  await c.ir(/Nenhuma concessão deste perfil neste evento\.[\s\S]*\+ Conceder permissão/, 'r');
+  await c.ir(/Nenhuma concessão deste perfil\.[\s\S]*\+ Conceder permissão/, 'r');
   papeis = { estado: 'falha' };
   await c.ir(/Não foi possível listar\. Falha na consulta/, ESC);
   assert.doesNotMatch(c.tela(), /Nenhum perfil/);
@@ -1338,7 +1338,7 @@ test('acessos sem operação aparecem indisponíveis, explicam o motivo e não f
   assert.match(c.tela(), /Catálogo de permissões \(indisponível\)/);
   await c.ir(/Concessões por campo: não há operação no catálogo comum\./, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
   await c.ir(/CONCESSÕES: ESCOLHA O PERFIL[\s\S]*Baixo/, SETA_CIMA, SETA_CIMA, ENTER);
-  await c.ir(/CONCESSÕES DO PERFIL[\s\S]*gestao_evento_listar\s+cadastro evento/, ENTER);
+  await c.ir(/CONCESSÕES DO PERFIL[\s\S]*gestao_antiga\s+qualquer/, ENTER);
   await c.ir(/fora das permissões operacionais \(indisponível\)/, SETA_BAIXO, SETA_BAIXO, ENTER);
   await c.ir(/permissões operacionais: não há operação/, ENTER);
   assert.deepEqual(fronteira.escritas(), []);
@@ -1355,10 +1355,10 @@ test('acessos pela fronteira real: a CLI vê a concessão e a revisão antiga co
   assert.equal(await enviar('evento_criar', { id: 'culto', nome: 'Culto' }), 'evento_criado');
   assert.equal(await enviar('evento_adicionar_equipamento', { id: 'culto', equipamento: 'ui24r' }), 'equipamento_adicionado');
   assert.deepEqual(await fronteira.despachar('acl_consultar', { papel: 'baixo' }),
-    { estado: 'recusado', motivo: 'sem_evento_atual' });
+    { estado: 'consultado', revisao: 0, regras: [] });
   assert.equal(await enviar('evento_selecionar', { id: 'culto' }), 'evento_selecionado');
   const { revisao } = await fronteira.despachar('acl_consultar', { papel: 'baixo' });
-  const alvo = { evento: 'culto', papel: 'baixo', permissao: 'mute_envio_mesa', ...ESCOPO, revisao };
+  const alvo = { papel: 'baixo', ...REGRA, revisao };
   assert.equal(await enviar('acl_conceder', alvo), 'alterada');
   assert.equal(classificar(await fronteira.despachar('acl_revogar', alvo), { mutacao: true }).tipo, 'conflito');
   let stdout = '';

@@ -144,8 +144,15 @@ test('músico e dirigente são negados sem leitura nem escrita', async (t) => {
   assert.deepEqual(await c.escritas(), []);
 });
 
+function limitarGate(acesso) {
+  assert.equal(acesso.revogar({ papel: 'administrador', permissao: 'todas', contexto: 'todos-os-eventos',
+    escopo: { alcance: 'qualquer' } }), true);
+  acesso.conceder({ papel: 'administrador', permissao: 'gate_canal_mesa', contexto: 'ev-1', escopo: ALVO });
+}
+
 test('a permissão é do canal: sem concessão nele nada é escrito', async (t) => {
   const c = await preparar(t);
+  limitarGate(c.banco.acesso);
   assert.deepEqual(await c.ajustar('gate', { 'limiar-db': -20 }, undefined, { ...ALVO, canal: 'canal-3' }),
     recusa({ estado: 'negado' }));
   assert.deepEqual(await c.escritas(), []);
@@ -197,7 +204,8 @@ test('par vinculado escreve e confirma os dois lados', async (t) => {
 });
 
 test('par vinculado sem permissão nos dois canais é negado sem escrever', async (t) => {
-  const c = await preparar(t, { sobrescritas: PAR, canais: ['canal-1'] });
+  const c = await preparar(t, { sobrescritas: PAR });
+  limitarGate(c.banco.acesso);
   assert.deepEqual(await c.ajustar('gate', { 'limiar-db': -42 }), recusa({ estado: 'negado' }));
   assert.deepEqual(await c.escritas(), []);
 });
@@ -223,7 +231,8 @@ test('revogação entre a leitura e o efeito nega sem escrever', async (t) => {
   const porta = {
     async observar(alvo) {
       const retrato = await c.processamentos.observar(alvo);
-      c.banco.acesso.revogar({ papel: 'administrador', permissao: 'gate_canal_mesa', contexto: 'ev-1', escopo: ALVO });
+      c.banco.acesso.revogar({ papel: 'administrador', permissao: 'todas', contexto: 'todos-os-eventos',
+        escopo: { alcance: 'qualquer' } });
       return retrato;
     },
     aplicar: c.processamentos.aplicar,

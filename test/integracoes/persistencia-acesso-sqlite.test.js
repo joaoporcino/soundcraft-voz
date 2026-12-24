@@ -155,3 +155,33 @@ test('o lote grava tudo com uma revisão, ou nada', () => comBanco((db, reposito
   assert.equal(repositorio.revisaoAtual(), 2);
   assert.equal(repositorio.listar({ papeis: ['papel-fixture'], contexto: 'evento-fixture' }).length, 2);
 }));
+
+test('SQLite antigo materializa as iniciais uma vez e preserva a retirada de todas', () => comBanco((db, acesso) => {
+  const inserir = db.prepare('INSERT INTO acl_regra_acesso VALUES (?, ?, ?, ?)');
+  const antiga = regra({ papel: 'musico', escopo: { canal: 'c', mesa: 'm' } });
+  inserir.run(antiga.papel, antiga.permissao, antiga.contexto, JSON.stringify(antiga.escopo));
+  const filtro = { papeis: ['musico', 'dirigente', 'administrador'], contexto: antiga.contexto };
+  const { regras } = acesso.listarComRevisao(filtro);
+  assert.deepEqual(regras.filter(r => r.contexto === antiga.contexto), [antiga]);
+  assert.equal(regras.filter(r => r.papel === 'musico').length, 3);
+  assert.equal(acesso.listar({ ...filtro, contexto: 'outro' }).length, regras.length - 1);
+  const admin = regras.find(r => r.permissao === 'todas');
+  assert.equal(acesso.conceder(admin), false);
+  assert.equal(db.prepare('SELECT count(*) AS total FROM acl_regra_acesso').get().total, 1);
+  assert.equal(acesso.revogar(admin), true);
+  assert.equal(acesso.revisaoAtual(), 1);
+  assert.equal(db.prepare('SELECT count(*) AS total FROM acl_regra_acesso WHERE contexto = ?')
+    .get('todos-os-eventos').total, regras.length - 2);
+  assert.deepEqual(acesso.administrar('conceder', () => ({ regra: admin, revisao: 0 })),
+    { estado: 'recusado', motivo: 'conflito_revisao' });
+  assert.equal(acesso.listar(filtro).some(r => r.permissao === 'todas'), false);
+  for (const item of acesso.listar(filtro)) assert.equal(acesso.revogar(item), true);
+  assert.deepEqual(criarPersistenciaAcessoSQLite(db).listar(filtro), []);
+}));
+
+test('armazenamento rejeita alcance misturado ao alvo fixo e valores desconhecidos', () => comBanco((_db, acesso) => {
+  for (const escopo of [{ alcance: 'fixo' }, { alcance: 'qualquer', mesa: 'm' }, { alcance: 'outro' }]) {
+    assert.throws(() => acesso.conceder(regra({ escopo })), TypeError);
+  }
+  assert.equal(acesso.revisaoAtual(), 0);
+}));

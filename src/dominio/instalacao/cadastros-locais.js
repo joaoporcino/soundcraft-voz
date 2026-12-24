@@ -158,6 +158,7 @@ export function cadastrosLocaisInvalidos(banco, equipamentos) {
     if (!banco.eventos.every((evento) => eventoValido(evento, banco, pessoas, papeis, equipamentos))
       || new Set(banco.eventos.map(({ revisao }) => revisao.encarnacao)).size !== banco.eventos.length) return true;
 
+    if (banco.acl.inicializada !== undefined && banco.acl.inicializada !== true) return true;
     const regras = banco.acl.regras.map((regra) => JSON.stringify(validarRegra(regra)));
     if (new Set(regras).size !== regras.length) return true;
     referencias([...ids(banco.conexoesMesa, "mesa"), ...ids(banco.patchesMesa, "mesa")], equipamentos);

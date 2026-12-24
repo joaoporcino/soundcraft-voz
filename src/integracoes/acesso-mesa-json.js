@@ -3,23 +3,36 @@ import {
   camposVinculo, definirVinculo, portaVinculavel, proximaRevisaoVinculos, removerVinculo, situacaoVinculo,
 } from "../dominio/instalacao/vinculo-entrada.js";
 import { normalizarRotasPatch } from "../dominio/mesa/patch-mesa.js";
+import { iniciaisPendentes } from "../dominio/acesso/acl-inicial.js";
+import { TODOS_OS_EVENTOS } from "../dominio/acesso/alcances.js";
 import { validarFiltro, validarRegra } from "../dominio/acesso/regras-acl.js";
 import { buscar, catalogoEquipamentos, incrementar } from "./cadastros-json.js";
 
+export function regrasVigentes(acl) {
+  return [...acl.regras.map(validarRegra), ...iniciaisPendentes(acl.regras, acl.inicializada)];
+}
+
 function regrasDoFiltro(acl, filtro) {
   const { papeis, contexto } = validarFiltro(filtro);
-  return acl.regras.map(validarRegra).filter((regra) => regra.contexto === contexto && papeis.includes(regra.papel))
+  return regrasVigentes(acl).filter((regra) => papeis.includes(regra.papel)
+    && (regra.contexto === contexto || regra.contexto === TODOS_OS_EVENTOS))
     .sort((a, b) => JSON.stringify(a) < JSON.stringify(b) ? -1 : Number(JSON.stringify(a) > JSON.stringify(b)));
+}
+
+export function gravarAcl(acl, regras) {
+  acl.inicializada = true;
+  acl.regras = regras;
+  acl.revisao = incrementar(acl.revisao);
 }
 
 function alterarRegra(acl, acao, regra) {
   const validada = validarRegra(regra);
   const chave = JSON.stringify(validada);
-  const presente = acl.regras.some((item) => JSON.stringify(validarRegra(item)) === chave);
-  if (acao === "conceder" && !presente) acl.regras.push(validada);
-  else if (acao === "revogar" && presente) acl.regras = acl.regras.filter((item) => JSON.stringify(validarRegra(item)) !== chave);
+  const regras = regrasVigentes(acl);
+  const presente = regras.some((item) => JSON.stringify(item) === chave);
+  if (acao === "conceder" && !presente) gravarAcl(acl, [...regras, validada]);
+  else if (acao === "revogar" && presente) gravarAcl(acl, regras.filter((item) => JSON.stringify(item) !== chave));
   else return false;
-  acl.revisao = incrementar(acl.revisao);
   return true;
 }
 
@@ -27,16 +40,17 @@ function alterarRegra(acl, acao, regra) {
 function concederRegras(acl, regras) {
   if (!Array.isArray(regras)) throw new TypeError("regras deve ser lista");
   const validadas = regras.map(validarRegra);
-  const presentes = new Set(acl.regras.map((item) => JSON.stringify(validarRegra(item))));
+  const vigentes = regrasVigentes(acl);
+  const presentes = new Set(vigentes.map((item) => JSON.stringify(item)));
   let novas = 0;
   for (const regra of validadas) {
     const chave = JSON.stringify(regra);
     if (presentes.has(chave)) continue;
     presentes.add(chave);
-    acl.regras.push(regra);
+    vigentes.push(regra);
     novas += 1;
   }
-  if (novas > 0) acl.revisao = incrementar(acl.revisao);
+  if (novas > 0) gravarAcl(acl, vigentes);
   return novas;
 }
 
@@ -119,8 +133,11 @@ export function criarAcessoEMesaJson(ler, alterar) {
       return (acao === "consultar" ? ler : alterar)(({ acl }) => {
         const pedido = resolverPedido();
         if (pedido.estado) return pedido;
-        if (acao === "consultar") return { estado: "consultado", evento: pedido.filtro.contexto,
-          revisao: acl.revisao, regras: regrasDoFiltro(acl, pedido.filtro) };
+        if (acao === "consultar") {
+          const { papeis } = pedido.filtro;
+          return { estado: "consultado", revisao: acl.revisao,
+            regras: regrasVigentes(acl).filter((regra) => papeis.includes(regra.papel)) };
+        }
         if (pedido.revisao !== acl.revisao) return { estado: "recusado", motivo: "conflito_revisao" };
         const mudou = alterarRegra(acl, acao, pedido.regra);
         return { estado: mudou ? "alterada" : "inalterada", revisao: acl.revisao };
