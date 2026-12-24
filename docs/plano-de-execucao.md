@@ -160,13 +160,13 @@ Estender o piloto aos músicos do evento com captura pela porta comum, origem de
 | --- | --- | --- | --- |
 | [CAPTURA-AUDIO](estado/entregas.md#captura-audio) | Captura de áudio | simulado | proximo |
 | [VOZ-VINCULO-ENTRADA-COMPUTADOR](estado/entregas.md#voz-vinculo-entrada-computador) | Vínculo da pessoa com a entrada de áudio do computador | simulado | proximo |
-| [VOZ-ORIGEM](estado/entregas.md#voz-origem) | Origem de voz por microfone da mesa | proposto | proximo |
 | [VOZ-LOOP-HARNESS](estado/entregas.md#voz-loop-harness) | Voz no mesmo loop do texto, com operações genéricas e contexto pela ACL | contrato | proximo |
 | [VOZ-EVENTO-PADRAO](estado/entregas.md#voz-evento-padrao) | Evento padrão sem evento definido: todos os canais como operador de mesa | contrato | proximo |
 | [VOZ-CADASTROS](estado/entregas.md#voz-cadastros) | Cadastros, vínculos e eventos por voz no loop do Jev | simulado | proximo |
 | [EVENTO-ETAPA-ATUAL](estado/entregas.md#evento-etapa-atual) | Etapa atual do evento, com início em passagem de som e acesso por etapa | simulado | proximo |
 | [ACL-UNICA](estado/entregas.md#acl-unica) | ACL como única regra de acesso, com alcance resolvido pelos cadastros | simulado | proximo |
 | [VOZ-PALAVRA-DE-AVISO](estado/entregas.md#voz-palavra-de-aviso) | Escuta contínua dos microfones com palavra de aviso configurável | simulado | proximo |
+| [VOZ-ORIGEM](estado/entregas.md#voz-origem) | Voz pelo USB da mesa segue quem usa o microfone no evento | contrato | proximo |
 
 ### M5 — Terminal administrativo em Ink (proximo)
 

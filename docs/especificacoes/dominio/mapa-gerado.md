@@ -40,6 +40,7 @@ flowchart LR
     n91b14b2df30c017b["modelo.de_esser"]
     n6e4e45723985a85f["modelo.entrada_audio_sistema"]
     nad1e925c2cbcf597["modelo.entrada_digital"]
+    n0ffafd68bf446493["modelo.entrada_usb_mesa"]
     n23694e1709c76154["modelo.envio"]
     nd6c5fb66ec8d646d["modelo.equalizador_grafico"]
     n3d4e840e917b3290["modelo.equalizador_parametrico"]
@@ -148,6 +149,8 @@ flowchart LR
   n6e4e45723985a85f -. "entidade" .-> n3f4a94c555a401e6
   nad1e925c2cbcf597 -. "entidade" .-> n8f434f15e56a4898
   nad1e925c2cbcf597 -. "entidade" .-> n62e78c85b41f60a9
+  n0ffafd68bf446493 -. "entidade" .-> n6e4e45723985a85f
+  n0ffafd68bf446493 -. "entidade" .-> n3f4a94c555a401e6
   n23694e1709c76154 -. "entidade" .-> n8f434f15e56a4898
   n23694e1709c76154 -. "entidade" .-> n152e31c909ef8efc
   nd6c5fb66ec8d646d -. "entidade" .-> n152e31c909ef8efc
@@ -300,6 +303,7 @@ flowchart LR
 | [modelo.de_esser](mesa/processamentos/de-esser.md) | proposto | ativo: booleano<br>frequenciaHz: numero<br>thresholdDb: numero<br>ratio: numero ou infinito |
 | [modelo.entrada_audio_sistema](voz/entrada-audio.md) | proposto | identificador: identificador<br>nome: texto<br>tipo: texto<br>canais: colecao de referencias a modelo.canal_captura<br>equipamento: referencia a modelo.equipamento<br>provider: referencia a contrato de captura |
 | [modelo.entrada_digital](mesa/entrada-digital.md) | proposto | id: identificador<br>codigo: texto<br>nome: texto |
+| [modelo.entrada_usb_mesa](voz/entrada-usb-mesa.md) | proposto | mesa: referencia a modelo.equipamento<br>dispositivo: texto<br>api: texto |
 | [modelo.envio](mesa/envio.md) | proposto | canal: referencia<br>saida: referencia<br>fader: controle de nivel<br>pan: controle de posicionamento opcional<br>mute: controle<br>prePosFader: controle<br>pontoCaptacao: controle ou referencia |
 | [modelo.equalizador_grafico](mesa/processamentos/equalizador-grafico.md) | proposto | ativo: booleano<br>bandas: lista de objetos embutidos<br>bandas.frequenciaHz: numero<br>bandas.ganhoDb: numero |
 | [modelo.equalizador_parametrico](mesa/processamentos/equalizador.md) | proposto | ativo: booleano<br>bandas: lista ordenada de modelo.banda_equalizacao<br>modo: texto |

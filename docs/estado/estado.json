@@ -227,13 +227,13 @@
       "entregas": [
         "CAPTURA-AUDIO",
         "VOZ-VINCULO-ENTRADA-COMPUTADOR",
-        "VOZ-ORIGEM",
         "VOZ-LOOP-HARNESS",
         "VOZ-EVENTO-PADRAO",
         "VOZ-CADASTROS",
         "EVENTO-ETAPA-ATUAL",
         "ACL-UNICA",
-        "VOZ-PALAVRA-DE-AVISO"
+        "VOZ-PALAVRA-DE-AVISO",
+        "VOZ-ORIGEM"
       ]
     },
     {
@@ -7007,25 +7007,33 @@
     },
     {
       "id": "VOZ-ORIGEM",
-      "titulo": "Origem de voz por microfone da mesa",
+      "titulo": "Voz pelo USB da mesa segue quem usa o microfone no evento",
       "area": "voz",
-      "nivel": "proposto",
+      "nivel": "contrato",
       "andamento": "proximo",
       "depende_de": [
         "CAPTURA-AUDIO",
-        "PERSIST-EVENTOS"
+        "PERSIST-EVENTOS",
+        "VOZ-VINCULO-ENTRADA-COMPUTADOR",
+        "ACL-UNICA",
+        "VOZ-PALAVRA-DE-AVISO"
       ],
       "spec": [
         "docs/especificacoes/dominio/voz/origem-voz.md",
         "docs/especificacoes/dominio/voz/origem-microfone-mesa.md",
-        "docs/avaliacoes.md"
+        "docs/avaliacoes.md",
+        "docs/especificacoes/dominio/voz/entrada-usb-mesa.md",
+        "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md"
       ],
       "limitacoes": [
-        "A atribuição do microfone não autentica quem fala"
+        "A atribuição do microfone não autentica quem fala",
+        "Só as entradas 19 e 20 tiveram a via USB medida (T2); as demais seguem o manual",
+        "A mesma fala captada por dois microfones vizinhos pode gerar dois pedidos, um por pessoa; a medição e a regra ficam para o ensaio"
       ],
-      "proximo_passo": "Validar o caminho microfone, mesa, driver e canal. A palavra de aviso e a escuta contínua ficaram em VOZ-PALAVRA-DE-AVISO, e a etapa atual, em EVENTO-ETAPA-ATUAL.",
+      "proximo_passo": "Implementar depois da ACL na voz e dos canais vindos dos cadastros: USB da mesa, via pela entrada física e pessoa pelo uso no evento atual",
       "pendencias_usuario": [
-        "PU-21"
+        "PU-21",
+        "PU-35"
       ]
     },
     {

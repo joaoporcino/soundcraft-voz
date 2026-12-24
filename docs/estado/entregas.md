@@ -122,7 +122,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [TRANSCRICAO-MOTOR-REAL](#transcricao-motor-real) | Motor real de transcrição | ci | proximo |
 | [TRANSCRICAO-PORTA](#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo |
 | [VOZ-CADASTROS](#voz-cadastros) | Cadastros, vínculos e eventos por voz no loop do Jev | simulado | proximo |
-| [VOZ-ORIGEM](#voz-origem) | Origem de voz por microfone da mesa | proposto | proximo |
+| [VOZ-ORIGEM](#voz-origem) | Voz pelo USB da mesa segue quem usa o microfone no evento | contrato | proximo |
 | [VOZ-PALAVRA-DE-AVISO](#voz-palavra-de-aviso) | Escuta contínua dos microfones com palavra de aviso configurável | simulado | proximo |
 | [VOZ-VINCULO-ENTRADA-COMPUTADOR](#voz-vinculo-entrada-computador) | Vínculo da pessoa com a entrada de áudio do computador | simulado | proximo |
 
@@ -1848,13 +1848,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 ### VOZ-ORIGEM
 
-- **Título:** Origem de voz por microfone da mesa
-- **Nível/andamento:** proposto / proximo
-- **Depende de:** CAPTURA-AUDIO, PERSIST-EVENTOS
-- **Especificação:** [docs/especificacoes/dominio/voz/origem-voz.md](../especificacoes/dominio/voz/origem-voz.md), [docs/especificacoes/dominio/voz/origem-microfone-mesa.md](../especificacoes/dominio/voz/origem-microfone-mesa.md), [docs/avaliacoes.md](../avaliacoes.md)
+- **Título:** Voz pelo USB da mesa segue quem usa o microfone no evento
+- **Nível/andamento:** contrato / proximo
+- **Depende de:** CAPTURA-AUDIO, PERSIST-EVENTOS, VOZ-VINCULO-ENTRADA-COMPUTADOR, ACL-UNICA, VOZ-PALAVRA-DE-AVISO
+- **Especificação:** [docs/especificacoes/dominio/voz/origem-voz.md](../especificacoes/dominio/voz/origem-voz.md), [docs/especificacoes/dominio/voz/origem-microfone-mesa.md](../especificacoes/dominio/voz/origem-microfone-mesa.md), [docs/avaliacoes.md](../avaliacoes.md), [docs/especificacoes/dominio/voz/entrada-usb-mesa.md](../especificacoes/dominio/voz/entrada-usb-mesa.md), [docs/especificacoes/dominio/voz/vinculo-entrada-computador.md](../especificacoes/dominio/voz/vinculo-entrada-computador.md)
 - **Limitações:**
   - A atribuição do microfone não autentica quem fala
-- **Próximo passo:** Validar o caminho microfone, mesa, driver e canal. A palavra de aviso e a escuta contínua ficaram em VOZ-PALAVRA-DE-AVISO, e a etapa atual, em EVENTO-ETAPA-ATUAL.
+  - Só as entradas 19 e 20 tiveram a via USB medida (T2); as demais seguem o manual
+  - A mesma fala captada por dois microfones vizinhos pode gerar dois pedidos, um por pessoa; a medição e a regra ficam para o ensaio
+- **Próximo passo:** Implementar depois da ACL na voz e dos canais vindos dos cadastros: USB da mesa, via pela entrada física e pessoa pelo uso no evento atual
 
 ### VOZ-PALAVRA-DE-AVISO
 

@@ -1,9 +1,9 @@
 ---
 nome: "Origem de comando por microfone da mesa"
-resumo: "Implementação proposta de origem de comando para microfone conectado à mesa e via de captura verificável."
+resumo: "A voz que chega pelo USB da mesa segue quem usa o microfone no evento atual, sem vínculo fixo com a pessoa."
 status: "em_construcao"
-ultima_alteracao: "2026-11-30"
-links_referencia: ["origem-voz.md", "canal-captura.md", "../eventos/uso-equipamento-evento.md", "../mesa/roteamento-mesa.md"]
+ultima_alteracao: "2026-12-24"
+links_referencia: ["origem-voz.md", "entrada-usb-mesa.md", "vinculo-entrada-computador.md", "canal-captura.md", "../eventos/uso-equipamento-evento.md", "../mesa/roteamento-mesa.md"]
 ---
 ## Situação atual
 
@@ -11,7 +11,36 @@ links_referencia: ["origem-voz.md", "canal-captura.md", "../eventos/uso-equipame
 
 # Origem de comando por microfone da mesa
 
-Vincula uma origem configurada no evento ao uso de um microfone e à via pela qual seu áudio chega ao computador. Os campos comuns `evento` e `comandosHabilitados` pertencem à interface e não são copiados no contrato específico abaixo.
+**Decisão do usuário (24/12/2026, "Seguir o microfone"):** nas entradas que chegam pelo USB da mesa, quem fala é a pessoa que usa aquele microfone no evento atual. O vínculo fixo com a pessoa fica para o que não passa pela mesa, como o microfone do notebook e os headsets.
+
+## Origens do momento
+
+A origem é calculada pelos cadastros a cada uso. Nada dela é gravado.
+
+1. O [USB da mesa](entrada-usb-mesa.md) diz o dispositivo.
+2. Cada equipamento ativo cujo tipo começa com `microfone` e que tem [entrada física resolvida](entrada-usb-mesa.md#da-entrada-física-à-via) tem uma via.
+3. A pessoa da via é a do [uso individual](../eventos/uso-equipamento-evento.md) daquele microfone no evento atual, inclusive no [evento padrão](../acesso/gestao-acesso.md#evento-padrão-sem-evento-definido).
+
+| Situação do microfone | Efeito |
+| --- | --- |
+| Uma pessoa ativa o usa no evento | A via comanda como ela |
+| Ninguém o usa, ou o uso é coletivo | A via não comanda (`sem_pessoa`) |
+| Duas ou mais pessoas o usam | A via não comanda (`pessoa_ambigua`) |
+| Sem entrada física resolvida | Não há via (`entrada_fisica_nao_definida`) |
+
+- Instrumento ligado à mesa não é origem de voz.
+- O serviço abre uma vez as vias de todos os microfones com entrada resolvida. Trecho de via sem pessoa é descartado antes da transcrição.
+- A pessoa é resolvida no início de cada trecho e conferida de novo antes da transcrição, da interpretação e do efeito. Trocar o uso, o evento ou o vínculo no meio invalida o trecho. A mudança vale do trecho seguinte em diante, sem reiniciar o serviço.
+- Microfone cadastrado, ou com entrada alterada, depois do início só é escutado ao reiniciar o serviço. A consulta mostra a diferença.
+- A mesma pessoa pode ter o microfone do evento e uma entrada fixa. As duas são escutadas.
+- Com o USB da mesa cadastrado, um [vínculo fixo](vinculo-entrada-computador.md) no mesmo dispositivo deixa de valer, continua gravado e aparece como `substituido_pelo_microfone`. Definir outro nele é recusado com `dispositivo_da_mesa`. Sem o USB cadastrado, nada muda para os vínculos existentes.
+- A origem diz quem fala. O que a pessoa pode vem só da [ACL](../acesso/gestao-acesso.md#alcance). Quem troca o uso de um microfone muda de quem são os acessos daquela via; a trava para isso está na PU-35.
+
+### Critérios de aceite
+
+- `ORIGEM-SEGUE-MICROFONE`: com a mesa simulada, o mesmo microfone comanda como a pessoa que o usa no evento atual; trocar o uso ou o evento muda a pessoa no trecho seguinte, sem reiniciar; o que estava em andamento com a pessoa anterior não produz efeito.
+- `ORIGEM-SEM-PESSOA`: via sem pessoa, com uso coletivo ou com duas pessoas não é transcrita nem chega ao intérprete; instrumento não é escutado.
+- `ORIGEM-FIXA`: notebook e headset continuam pelo vínculo fixo; no dispositivo da mesa o vínculo fixo não vale e o novo é recusado.
 
 ## Contrato estruturado
 
@@ -39,7 +68,7 @@ Vincula uma origem configurada no evento ao uso de um microfone e à via pela qu
     "modelo.canal_captura"
   ],
   "operacoes": "nao definidas",
-  "limitacoes": "Proposta nao implementada; verificacao de microfone, mapeamento USB e roteamento, validade da evidencia, revisoes e confirmacao pendentes. Atribuicao nao autentica o falante."
+  "limitacoes": "Origem calculada, sem persistencia propria (decisao de 24/12/2026): as referencias saem do uso no evento, do vinculo de entrada e da entrada USB da mesa. Atribuicao nao autentica o falante."
 }
 ```
 
@@ -50,7 +79,8 @@ Vincula uma origem configurada no evento ao uso de um microfone e à via pela qu
 - Para habilitar comandos, os vínculos de uso e captura devem ser inequívocos, atuais e verificáveis, com participante individual. Microfone coletivo pode existir no evento, mas comandos por ele estão fora do recorte inicial. A origem desabilitada não autoriza comandos; o tratamento de campos ausentes na configuração desabilitada ainda precisa ser definido.
 - Atribuir um microfone a alguém não comprova quem fala. Por decisão do usuário, o executor resolve o ator a partir da última atribuição persistida sem autenticar o falante; depois verifica ACL, confirmação e revisão segundo suas políticas. Nenhum valor da LLM ou habilitação do vínculo concede acesso por si só.
 
-O vínculo é uma configuração proposta: não prova que o sinal esteja chegando, que o falante esteja autenticado ou que o comando tenha sido aplicado. A decisão proposta é reter os vínculos explicitamente configurados entre sessões; mecanismo, esquema, identidade estável e recuperação de referências ainda não estão implementados. Após reinício, a referência a `canalCaptura` precisa ser resolvida contra canais redescobertos pelo provider/driver e revalidada com evidência atual; sem correspondência verificável, permanece desconhecida e não habilita comandos. Operações de cadastro, valor inicial da habilitação, revisões e critérios de atualidade permanecem pendentes. Não há implementação de outras origens neste documento.
+A origem não prova que o sinal esteja chegando, que o falante esteja autenticado ou que o comando tenha sido aplicado.
+
 ## Ciclo de vida comum
 
-Decisão: reter configuração e vínculos explícitos entre sessões; o mecanismo e o esquema não estão implementados. Referências a hardware são resolvidas novamente após reinício ou reconexão; sem vínculo verificável comandos não são habilitados. O ator para ACL é o participante da atribuição persistida, sem autenticação do falante; autoria real e consentimento não são comprovados.
+O que persiste são os cadastros de origem: o uso no evento, o vínculo de entrada e o USB da mesa. O dispositivo é descoberto de novo a cada início. O ator para a ACL é a pessoa do uso atual, sem autenticação do falante.

@@ -2,7 +2,7 @@
 nome: "Origem de comando de voz"
 resumo: "Interface proposta para vínculos de origem de comandos de voz configurados por evento."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-24"
 links_referencia: ["origem-microfone-mesa.md", "../eventos/evento.md", "../acesso/gestao-acesso.md", "../../integracoes/capturador-audio.md"]
 ---
 ## Situação atual
@@ -51,11 +51,11 @@ A [interface de captura](../../integracoes/capturador-audio.md) descreve como ob
 
 **Decisão de 23/12/2026 (usuário):** o residente de voz escuta o tempo todo as entradas de áudio que são microfone, e um comando só começa depois da palavra de aviso. A palavra é configurável em cada instalação e pode mudar depois; o padrão é "mesa de som". Esta regra substitui a proposta de habilitar a palavra apenas na passagem de som. A [etapa atual](../eventos/etapa.md#etapa-inicial-e-acesso) pode limitar o que o pedido alcança, sem desligar a escuta. Está implementada somente em simulação, pelo [residente de voz](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md) (entrega VOZ-PALAVRA-DE-AVISO); nenhum comando abre dispositivo real.
 
-1. A captura abre as entradas do computador com [vínculo salvo](vinculo-entrada-computador.md) de pessoa ativa. Uma via sem vínculo não é escutada.
+1. A captura abre as entradas do computador com [vínculo fixo](vinculo-entrada-computador.md) de pessoa ativa e, no USB da mesa, as vias dos [microfones do evento](origem-microfone-mesa.md#origens-do-momento). Via sem pessoa não é transcrita.
 2. O detector de voz separa os trechos de fala de cada via, sem misturar vias, e a transcrição ocorre neste computador.
 3. A palavra é procurada no início do trecho transcrito, sem diferenciar acento, caixa ou pontuação. Palavra parecida não vale.
 4. Sem a palavra, áudio e texto são descartados. Não vão ao provedor, ao histórico nem ao log.
-5. Com a palavra, só o que vem depois dela segue para o [laço do harness](../../harness-interpretacao.md#voz-e-texto-no-mesmo-loop), com a pessoa do vínculo como ator. A palavra ouvida não concede permissão.
+5. Com a palavra, só o que vem depois dela segue para o [laço do harness](../../harness-interpretacao.md#voz-e-texto-no-mesmo-loop), com a pessoa da origem como ator. A palavra ouvida não concede permissão.
 6. A palavra sozinha, sem pedido em seguida, não gera comando.
 
 A palavra é um texto de uma a cinco palavras; quanto mais curta ou comum, maior o risco de disparo em conversa. Fica com a configuração da instalação, ao lado do limite de horas do [calendário](../eventos/calendario.md), e muda pelas três interfaces por quem administra a instalação. As operações são `instalacao_palavra_aviso_consultar` e `instalacao_palavra_aviso_definir` (`palavra`, `revisao`), na CLI e no terminal; a alteração por voz ainda não existe. A palavra é gravada no documento JSON de cadastros; sem gravação, vale o padrão, e a consulta não reescreve o arquivo. O SQLite experimental não tem o campo.
