@@ -36,22 +36,26 @@ export async function ajustarRetornoSimulado({
 
   let observacao;
   try {
-    observacao = await mesa.consultarParaTeste(alvo);
+    observacao = await mesa.observar(alvo);
   } catch {
     return { estado: "observacao_indisponivel" };
   }
-  const anterior = observacao?.nivel?.valor;
+  const anterior = observacao?.nivel;
   const revisao = observacao?.revisao;
-  if (!nivelValido(anterior) || observacao.nivel.unidade !== UNIDADE
+  if (!nivelValido(anterior) || observacao.unidade !== UNIDADE
     || typeof revisao !== "string" || revisao.trim() === "") return { estado: "observacao_indisponivel" };
   if (revisaoEsperada !== undefined && revisao !== revisaoEsperada) return { estado: "conflito" };
   if (nivel > teto) return { estado: "teto_excedido" };
   if (Math.abs(nivel - anterior) > passoMaximo) return { estado: "passo_excedido" };
 
+  let revisaoMudou = false;
   const mesaProtegida = {
     async observar(destino) {
       const atual = await mesa.observar(destino);
-      if (atual?.revisao !== revisao) return null;
+      if (atual?.revisao !== revisao) {
+        revisaoMudou = typeof atual?.revisao === "string" && atual.revisao.trim() !== "";
+        return null;
+      }
       return atual;
     },
     aplicarNivel(pedido) {
@@ -67,6 +71,7 @@ export async function ajustarRetornoSimulado({
   const resultado = await executarFaderEnvioSimulado({
     ator: pessoa, alvo, nivel: { valor: nivel, unidade: UNIDADE }, acesso, mesa: mesaProtegida, sinal,
   });
+  if (revisaoMudou) return { estado: "conflito" };
   if (resultado.estado !== "aplicado_simulado") return resultado;
   return { estado: resultado.estado, destino: { pessoa, canal: fonte, aux }, anterior, posterior: nivel };
 }

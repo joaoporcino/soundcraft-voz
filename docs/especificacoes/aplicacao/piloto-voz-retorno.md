@@ -110,6 +110,7 @@ O caso de uso monta o catálogo determinístico a partir da configuração e man
   "fonte": "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
   "campos": [
     { "nome": "estado", "tipo": "texto", "restricoes": "obrigatório; valores: comando, sem_comando, duvida, frase_vazia, pessoa_desconhecida, configuracao_invalida, provedor_nao_autorizado, falha_provedor, cancelado" },
+    { "nome": "motivo", "tipo": "texto", "restricoes": "presente somente quando estado = duvida vem da guarda local da frase; valores: negacao_na_frase, pedido_composto" },
     { "nome": "comando", "tipo": "objeto", "restricoes": "presente somente quando estado = comando", "campos": [
       { "nome": "intencao", "tipo": "texto", "restricoes": "obrigatório; valores: aumentar, diminuir, mutar, desmutar, desfazer" },
       { "nome": "pessoa", "tipo": "identificador", "restricoes": "obrigatório; id da pessoa na configuração" },
@@ -330,7 +331,7 @@ O arquivo segue `piloto.configuracao`. A leitura valida as faixas, a unicidade d
 
 O domínio valida o conteúdo da configuração. A composição fornece ao caso de uso de ajuste as portas de verificação de escopo e de mesa simulada. O caso de uso resolve o destino configurado, aplica as travas do ajuste e encaminha a intenção com a revisão da leitura.
 
-`--pessoa` identifica uma pessoa do cenário e `--fonte` seleciona um canal configurado (1–24). O destino é o AUX da pessoa no arquivo. `--nivel` indica o alvo e `--nivel-simulado` inicializa o nível do cenário, ambos inteiros de 0 a 100. A composição da CLI usa um canal mono e AUX sem vínculo e em modo normal como dados da simulação. A verificação de escopo recebe a topologia do cenário. Somente o par configurado é aceito. Escopo incompleto, ambíguo ou com mais de um par impede o ajuste. A observação do nível deve estar disponível e a escrita usa a revisão observada. Uma diferença de revisão, o nível acima do teto ou uma variação acima de `passo_maximo` impede o efeito.
+`--pessoa` identifica uma pessoa do cenário e `--fonte` seleciona um canal configurado (1–24). O destino é o AUX da pessoa no arquivo. `--nivel` indica o alvo e `--nivel-simulado` inicializa o nível do cenário, ambos inteiros de 0 a 100. A composição da CLI usa um canal mono e AUX sem vínculo e em modo normal como dados da simulação. A verificação de escopo recebe a topologia do cenário. Somente o par configurado é aceito. Escopo incompleto, ambíguo ou com mais de um par impede o ajuste. A observação do nível deve estar disponível e a escrita usa a revisão observada. Uma diferença de revisão, o nível acima do teto ou uma variação acima de `passo_maximo` impede o efeito. A diferença de revisão retorna `conflito`, inclusive quando surge entre a primeira leitura e a escrita.
 
 Cada invocação demonstra um ajuste em sessão isolada. O JSON de sucesso contém o estado `aplicado_simulado`, o destino e os níveis anterior e posterior. A saída usa código zero quando o ajuste simulado é aplicado, código 2 em erro de argumentos e código 1 em configuração inválida, recusa ou falha de execução. O comando usa apenas dados em memória para a mesa.
 

@@ -39,7 +39,7 @@ Exige `autorizado === true` para enviar a frase ao provedor. A pessoa e o canal 
 
 ## Casos de uso usados
 
-[Guarda local da frase](guarda-frase.md).
+Nenhum. A [guarda local da frase](../../piloto-voz-retorno.md#guarda-local-da-frase) é uma função auxiliar em `apoio/`.
 
 ## Critérios de aceite
 

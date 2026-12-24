@@ -44,6 +44,8 @@ Nenhum. O comando é executado pela porta da sessão.
 
 ## Critérios de aceite
 
-Nenhum critério de `rastreabilidade` lista este arquivo. O comportamento é exercido pelo critério de quem o chama:
+- `AJUSTES-NUMA-SO-SESSAO`: os ajustes seguem a ordem numa única sessão, param na primeira interrupção, sem reenvio, e a sessão é encerrada mesmo após falha.
+
+O comportamento também é exercido pelo critério de quem o chama:
 
 - `REVOGACAO-ANTES-DA-ESCRITA`: a concessão é reavaliada antes da escrita, e o plano revalida antes da segunda, conservando o primeiro efeito.
