@@ -45,7 +45,7 @@ export function criarCatalogoOperacoesPiloto({
   observar, acompanharMesa, validarConfig, simularAjuste, simularSessao, controlarRetorno, testarJevRetorno, erroUsoObservacao,
   registrarInstalacao, lerInstalacao, opcoesRetorno, simularTrocaEtapa,
   registrarMusico, escolherRetorno, consultarEscolha,
-  transcreverAudio, interpretarRetorno, consultarRegistro, testarVoz, comissionarEnvio, comissionarVoz,
+  transcreverAudio, interpretarRetorno, testarVoz, comissionarEnvio, comissionarVoz,
 }) {
   const inteiroCanonico = /^(?:0|[1-9]\d*)(?![\s\S])/.source;
   const nivel = { minimo: 0, maximo: 100, formato: inteiroCanonico };
@@ -226,14 +226,6 @@ export function criarCatalogoOperacoesPiloto({
           ...prazo, obrigatorio: false, valorPadrao: 3000,
         }),
       ], interpretarRetorno),
-    operacaoPiloto("historico_consultar_piloto", ["registro", "consultar"],
-      "Consulta o histórico local autorizado do piloto.", [
-        parametro("evento", "texto", "Evento a consultar. Padrão: último evento registrado.", { obrigatorio: false }),
-        parametro("pedido", "texto", "Identificador do pedido.", { obrigatorio: false }),
-        parametro("resultado", "texto", "Estado final do pedido.", { obrigatorio: false }),
-        parametro("de", "texto", "Início inclusivo em ISO 8601 UTC.", { obrigatorio: false }),
-        parametro("ate", "texto", "Fim inclusivo em ISO 8601 UTC.", { obrigatorio: false }),
-      ], consultarRegistro),
     operacaoPiloto("transcrever_audio_local", ["audio", "transcrever"],
       "Transcreve um trecho WAV com Whisper local.", [
         parametro("arquivo", "texto", "Caminho do trecho WAV local."),

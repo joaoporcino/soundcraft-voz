@@ -41,7 +41,7 @@ export function criarComposicaoRegistroPiloto({ caminho, banco, terminal, reposi
       });
     },
 
-    async consultar({ evento, pedido, resultado, de, ate }) {
+    async consultar({ evento, pedido, resultado, de, ate, somenteLeitura }) {
       const inicio = de === undefined ? -Infinity : instanteUtc(de);
       const fim = ate === undefined ? Infinity : instanteUtc(ate);
       if (!(inicio <= fim)) return { estado: "filtros_invalidos" };
@@ -50,8 +50,10 @@ export function criarComposicaoRegistroPiloto({ caminho, banco, terminal, reposi
         if (!ehTerminalLocal(terminal)) return { estado: "acesso_negado" };
         const contexto = evento ?? eventoAtual();
         if (!contexto) return { estado: "sem_evento_atual" };
-        const registros = await obterRepositorio().consultar({ evento: contexto, pedido, resultado, de: inicio, ate: fim });
-        return { estado: "consultado", registros };
+        const filtros = { evento: contexto, pedido, resultado, de: inicio, ate: fim };
+        if (!somenteLeitura) return { estado: "consultado", registros: await obterRepositorio().consultar(filtros) };
+        const { registros, ignoradas } = await obterRepositorio().consultarSemGravar(filtros);
+        return { estado: "consultado", evento: contexto, registros, linhas_ignoradas: ignoradas };
       } catch {
         return { estado: "falha_registro" };
       }

@@ -31,7 +31,7 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 77,1% (81/105) · 278 critérios declarados
+**Total em docs/** — 77,1% (81/105) · 280 critérios declarados
 
 O percentual conta entregas vinculadas no nível `simulado` ou superior. A contagem de critérios indica onde há rastreabilidade declarada.
 
@@ -45,7 +45,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 79,4% (81/102) · 271 critérios declarados</summary>
+<summary>especificacoes/ — 79,4% (81/102) · 273 critérios declarados</summary>
 
 - [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 76,5% (13/17) · 34 critérios declarados
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
@@ -95,7 +95,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
       - [transcrever-arquivo-local.md](especificacoes/aplicacao/casos/voz/transcrever-arquivo-local.md) — 100% (1/1) · 0 critérios declarados
   - **mesa/** — 100% (1/1) · 1 critério declarado
     - [mute-contribuicoes.md](especificacoes/aplicacao/mesa/mute-contribuicoes.md) — 100% (1/1) · 1 critério declarado
-- **dominio/** — 83,8% (31/37) · 56 critérios declarados
+- **dominio/** — 83,8% (31/37) · 57 critérios declarados
   - [formato.md](especificacoes/dominio/formato.md) — 100% (1/1) · 0 critérios declarados
   - [indice.md](especificacoes/dominio/indice.md) — Sem entrega vinculada
   - [inventario-metodos.md](especificacoes/dominio/inventario-metodos.md) — Sem entrega vinculada
@@ -104,9 +104,9 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [gestao-acesso.md](especificacoes/dominio/acesso/gestao-acesso.md) — 62,5% (5/8) · 8 critérios declarados
     - [permissao.md](especificacoes/dominio/acesso/permissao.md) — 100% (2/2) · 0 critérios declarados
     - [regra-acesso.md](especificacoes/dominio/acesso/regra-acesso.md) — 100% (1/1) · 0 critérios declarados
-  - **analise/** — 88,9% (8/9) · 15 critérios declarados
+  - **analise/** — 88,9% (8/9) · 16 critérios declarados
     - [aviso-microfonia.md](especificacoes/dominio/analise/aviso-microfonia.md) — 100% (1/1) · 3 critérios declarados
-    - [registro-operacional.md](especificacoes/dominio/analise/registro-operacional.md) — 85,7% (6/7) · 9 critérios declarados
+    - [registro-operacional.md](especificacoes/dominio/analise/registro-operacional.md) — 85,7% (6/7) · 10 critérios declarados
     - [sugestao-equalizacao.md](especificacoes/dominio/analise/sugestao-equalizacao.md) — 100% (1/1) · 3 critérios declarados
   - **equipamentos/** — 100% (4/4) · 3 critérios declarados
     - [equipamento-conector.md](especificacoes/dominio/equipamentos/equipamento-conector.md) — 100% (2/2) · 0 critérios declarados
@@ -182,12 +182,12 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [soundcraft-ui-ferramentas.md](especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md) — 50% (1/2) · 2 critérios declarados
     - [soundcraft-ui.md](especificacoes/integracoes/adapters/soundcraft-ui.md) — 55,6% (10/18) · 11 critérios declarados
     - [whisper.md](especificacoes/integracoes/adapters/whisper.md) — 100% (2/2) · 1 critério declarado
-- **interfaces/** — 92,3% (12/13) · 32 critérios declarados
+- **interfaces/** — 92,3% (12/13) · 33 critérios declarados
   - [indice.md](especificacoes/interfaces/indice.md) — 75% (3/4) · 2 critérios declarados
   - **cli/** — 100% (10/10) · 11 critérios declarados
     - [especificacao.md](especificacoes/interfaces/cli/especificacao.md) — 100% (10/10) · 11 critérios declarados
-  - **tui/** — 100% (2/2) · 19 critérios declarados
-    - [especificacao.md](especificacoes/interfaces/tui/especificacao.md) — 100% (2/2) · 19 critérios declarados
+  - **tui/** — 100% (2/2) · 20 critérios declarados
+    - [especificacao.md](especificacoes/interfaces/tui/especificacao.md) — 100% (2/2) · 20 critérios declarados
 
 </details>
 

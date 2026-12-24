@@ -106,12 +106,6 @@ export async function executarCliSimulacao({
   return resultado.estado === "aplicado_simulado" ? 0 : 1;
 }
 
-export async function executarCliConsultarRegistro(filtros, { publicar, registro }) {
-  const resultado = registro ? await registro.consultar(filtros) : { estado: "falha_registro" };
-  publicar(resultado);
-  return resultado.estado === "consultado" ? 0 : 1;
-}
-
 async function abrirRegistro(registro, publicar) {
   try { return { gravar: await registro?.iniciarGravacao() }; }
   catch (erro) {

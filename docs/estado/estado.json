@@ -8959,7 +8959,8 @@
         "src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js",
         "src/aplicacao/composicao-registro-piloto.js",
         "src/dominio/analise/registro-operacional.js",
-        "src/integracoes/registro-piloto-jsonl.js"
+        "src/integracoes/registro-piloto-jsonl.js",
+        "src/aplicacao/operacoes/catalogo-historico.js"
       ],
       "testes": [
         "test/aplicacao/composicao-escolha-comando-jev.test.js",
@@ -8969,7 +8970,8 @@
         "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
         "test/interfaces/cli-voz-piloto-e2e.test.js",
         "test/aplicacao/executar-cadastro-voz.test.js",
-        "test/integracoes/registro-troca-evento.test.js"
+        "test/integracoes/registro-troca-evento.test.js",
+        "test/interfaces/tui-pedidos-voz.test.js"
       ],
       "rastreabilidade": [
         {
@@ -9161,6 +9163,29 @@
               "cenario": "CAL-10: dois processos percebendo a mesma transição gravam uma única linha"
             }
           ]
+        },
+        {
+          "id": "HISTORICO-SOMENTE-LEITURA",
+          "secao": "docs/especificacoes/dominio/analise/registro-operacional.md#consulta-e-análise",
+          "codigo": [
+            "src/aplicacao/operacoes/catalogo-historico.js",
+            "src/aplicacao/composicao-registro-piloto.js",
+            "src/integracoes/registro-piloto-jsonl.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "lista os três tipos do mais recente ao mais antigo e detalha cada um sem gravar nada"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "linha inválida, de versão desconhecida ou incompleta é contada, sem derrubar a tela nem mudar o arquivo"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "a consulta sem a opção de somente leitura continua recusando arquivo com linha ilegível"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -9236,6 +9261,12 @@
           "data": "2026-12-23",
           "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
           "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/tui-pedidos-voz.test.js",
+          "descricao": "A mesma operação historico_consultar_piloto atende CLI e TUI; a opção somente-leitura não altera o arquivo, conta linhas ilegíveis e omite as vencidas; Windows, Node 24"
         }
       ]
     },
@@ -10469,7 +10500,8 @@
         "src/interfaces/tui/audio-voz.js",
         "src/interfaces/tui/mesa.js",
         "src/interfaces/tui/mesa-alvos.js",
-        "src/interfaces/tui/mesa-desfechos.js"
+        "src/interfaces/tui/mesa-desfechos.js",
+        "src/interfaces/tui/pedidos-voz.js"
       ],
       "testes": [
         "test/interfaces/tui.test.js",
@@ -10480,7 +10512,8 @@
         "test/interfaces/tui-instalacao.test.js",
         "test/interfaces/tui-audio-voz.test.js",
         "test/interfaces/cli-entrada-computador-e2e.test.js",
-        "test/interfaces/tui-mesa.test.js"
+        "test/interfaces/tui-mesa.test.js",
+        "test/interfaces/tui-pedidos-voz.test.js"
       ],
       "rastreabilidade": [
         {
@@ -11202,6 +11235,45 @@
               "cenario": "resultado em linguagem simples separa recusa, parcial e desconhecido"
             }
           ]
+        },
+        {
+          "id": "TUI-PEDIDOS-VOZ",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#pedidos-de-voz",
+          "codigo": [
+            "src/interfaces/tui/pedidos-voz.js",
+            "src/interfaces/tui/audio-voz.js",
+            "src/interfaces/tui/navegacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "lista os três tipos do mais recente ao mais antigo e detalha cada um sem gravar nada"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "a busca filtra por pessoa e tipo"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "sem histórico configurado a tela explica como ligar, sem marcar erro"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "histórico vazio não cria o arquivo"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "sem evento atual, a tela oferece a escolha do evento"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "linha inválida, de versão desconhecida ou incompleta é contada, sem derrubar a tela nem mudar o arquivo"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "histórico grande mostra os mais recentes e diz quantos ficaram de fora; linha vencida não aparece"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -11298,6 +11370,12 @@
           "data": "2026-12-23",
           "ref": "test/interfaces/tui-mesa.test.js",
           "descricao": "TUI-06 (tela Mesa) com a composição real do terminal, JSON temporário e mesa Ui simulada em loopback: gate ajustado e desfeito com os quadros conferidos, recusas sem escrita, resultado desconhecido sem reenvio e operação fictícia montada pela declaração; Windows, Node 24"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/tui-pedidos-voz.test.js",
+          "descricao": "Pedidos de voz na TUI com a composição e a fachada reais, JSON e JSONL temporários e ink-testing-library; banco e histórico idênticos após a navegação; Windows, Node 24"
         }
       ],
       "limitacoes": [
@@ -11316,7 +11394,8 @@
         "Sair de uma tela da TUI-07 descarta a resposta, mas não interrompe o processo Python da descoberta, que termina sozinho ou no prazo de 15 s",
         "TUI-06 opera só a mesa simulada em loopback. Nível e mute aparecem, mas respondem mesa_indisponivel: nenhum executável, nem a CLI, compõe porta de mesa para eles; só gate, compressor, de-esser e equalizador escrevem",
         "TUI-06 reconhece os alvos pelo nome do parâmetro (mesa, canal, destino, saida, saidas); outro parâmetro é digitado. Canais 1 a 24 e AUX 1 a 10 são fixos na tela; o nome do AUX depende de o levantamento citar o AUX na saída do retorno",
-        "TUI-06 não atualiza sozinha o valor atual: ele é lido ao escolher mesa e canal e depois de cada envio. Sem verificação em terminal real"
+        "TUI-06 não atualiza sozinha o valor atual: ele é lido ao escolher mesa e canal e depois de cada envio. Sem verificação em terminal real",
+        "Pedidos de voz: só as ações tentadas existem no histórico, sem as planejadas depois da falha; no máximo 200 pedidos, de um evento por vez, sem filtro de data; evento excluído não pode ser escolhido; ocorrência, uso e etapa aparecem pelo ID; sem verificação em terminal real"
       ],
       "criterio_promocao": "CI verde em Windows e Linux com os testes do terminal e aceite do marco M5.",
       "proximo_passo": "Conferir a tela Instalação em terminal real com o arquivo do usuário, rodar o CI verde em Windows e Linux e obter o aceite do marco M5. Compor a porta de mesa de nível e mute, para a tela Mesa e a CLI, e conferir a tela Mesa em terminal real com o simulador.",

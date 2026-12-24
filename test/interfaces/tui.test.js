@@ -46,7 +46,7 @@ const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar
   'papel_cadastrar', 'papel_consultar', 'papel_listar', 'papel_atualizar', 'papel_excluir',
   'pessoa_associar_papel', 'pessoa_remover_papel', 'acl_consultar', 'acl_conceder', 'acl_revogar',
   'vinculo_entrada_consultar', 'vinculo_entrada_definir', 'vinculo_entrada_remover', 'instalacao_topologia_consultar',
-  'entrada_computador_listar', 'entrada_computador_consultar', 'entrada_computador_definir', 'entrada_computador_remover',
+  'entrada_computador_listar', 'entrada_computador_consultar', 'entrada_computador_definir', 'entrada_computador_remover', 'historico_consultar_piloto',
   'mute_contribuicoes_mesa', 'ajustar_nivel', 'definir_mute', 'desfazer_ajuste', 'mute_envio_mesa', 'nivel_envio_mesa',
   'mute_canal_mesa', 'nivel_canal_mesa', 'processamentos_canal_mesa', 'gate_canal_mesa', 'compressor_canal_mesa',
   'deesser_canal_mesa', 'eq_canal_mesa'];
@@ -54,7 +54,7 @@ const CONSULTAS = ['papel_listar', 'papel_consultar', 'acl_consultar', 'equipe_l
   'evento_etapa_listar', 'evento_etapa_consultar', 'pessoa_listar', 'pessoa_consultar', 'equipamento_listar', 'equipamento_consultar',
   'conexao_mesa_consultar', 'vinculo_entrada_consultar', 'evento_ocorrencia_listar',
   'instalacao_limite_evento_consultar', 'instalacao_topologia_consultar',
-  'entrada_computador_listar', 'entrada_computador_consultar'];
+  'entrada_computador_listar', 'entrada_computador_consultar', 'historico_consultar_piloto'];
 const catalogo = new Map(criarFachadaPiloto().listar('tui').map((r) => [r.id, r]));
 
 const ANA = { id: 'ana', nome: 'Ana', ativa: true };

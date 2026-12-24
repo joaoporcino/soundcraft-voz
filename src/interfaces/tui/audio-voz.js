@@ -3,6 +3,7 @@ import { Box, Text } from "ink";
 import { DetalheAcoes, FormularioOperacao, ListaCadastro, useLayout } from "./componentes.js";
 import { useConsulta } from "./contexto.js";
 import { classificar, limpar } from "./desfechos.js";
+import { TELAS_PEDIDOS_VOZ } from "./pedidos-voz.js";
 
 const PROCURANDO = "procurando dispositivos…";
 const VIAS_MAXIMAS = 64;
@@ -53,6 +54,8 @@ function Lista(props) {
   return h(ListaCadastro, {
     ...props, titulo: "ÁUDIO E VOZ", consulta: "pessoa_listar", parametros: { inativas: true }, colecao: "pessoas",
     vazio: "Nenhuma pessoa cadastrada.", aoRecarregar: recarregar,
+    rodape: [{ chave: "pedidos", rotulo: "Pedidos de voz já feitos", tela: "pedidos" }],
+    atalhos: { p: () => props.abrir("pedidos") }, legenda: "p: pedidos de voz · ",
     item: (pessoa) => (pessoa.ativa === false && !porPessoa.has(pessoa.id) ? null : {
       chave: `p:${pessoa.id}`, tela: "voz-pessoa", params: { pessoa },
       colunas: [pessoa.nome, ...entrada(pessoa)], marca: pessoa.ativa === false ? "[inativa]" : undefined,
@@ -148,4 +151,6 @@ function Definir(props) {
 }
 
 /** TUI-07: vínculo de cada pessoa com a entrada de áudio do computador. */
-export const TELAS_AUDIO_VOZ = Object.freeze({ voz: Lista, "voz-pessoa": Pessoa, "voz-definir": Definir });
+export const TELAS_AUDIO_VOZ = Object.freeze({
+  voz: Lista, "voz-pessoa": Pessoa, "voz-definir": Definir, ...TELAS_PEDIDOS_VOZ,
+});
