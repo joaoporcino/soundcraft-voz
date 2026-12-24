@@ -3784,8 +3784,7 @@
       ],
       "limitacoes": [
         "Autorização por ACL persistida; a porta composta opera só a mesa simulada e a corrida entre a última verificação e o efeito continua aberta",
-        "O ajuste de nível de canal ainda usa a saída fixa 'principal' como decisão provisória",
-        "A regra do desfazer do contrato do executor diverge da frase do contrato do harness que descarta o desfazer em qualquer tentativa de escrita; falta alinhar o texto do harness"
+        "O ajuste de nível de canal ainda usa a saída fixa 'principal' como decisão provisória"
       ],
       "criterio_promocao": "validação física autorizada (PU-01) com restauração observada",
       "proximo_passo": "Validar a porta de nível e mute na mesa real em sessão autorizada (PU-01).",

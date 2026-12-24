@@ -1910,7 +1910,6 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - Autorização por ACL persistida; a porta composta opera só a mesa simulada e a corrida entre a última verificação e o efeito continua aberta
   - O ajuste de nível de canal ainda usa a saída fixa 'principal' como decisão provisória
-  - A regra do desfazer do contrato do executor diverge da frase do contrato do harness que descarta o desfazer em qualquer tentativa de escrita; falta alinhar o texto do harness
 - **Critério de promoção:** validação física autorizada (PU-01) com restauração observada
 - **Próximo passo:** Validar a porta de nível e mute na mesa real em sessão autorizada (PU-01).
 - **Bloqueio:** Executor e porta sobre a mesa simulada prontos; a mesa física exige autorização para teste (PU-01).
