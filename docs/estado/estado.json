@@ -2122,7 +2122,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-registro-piloto-e2e.test.js",
-              "cenario": "consulta sem a identidade do terminal é negada sem ler, e sem evento recusa por falta de evento"
+              "cenario": "consulta sem a identidade do terminal é negada sem ler, e sem evento o piloto não grava"
             }
           ]
         },
@@ -9035,7 +9035,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-registro-piloto-e2e.test.js",
-              "cenario": "consulta sem a identidade do terminal é negada sem ler, e sem evento recusa por falta de evento"
+              "cenario": "consulta sem a identidade do terminal é negada sem ler, e sem evento o piloto não grava"
             },
             {
               "arquivo": "test/interfaces/cli-registro-piloto-e2e.test.js",
