@@ -14570,7 +14570,9 @@
         "Chaves, escalas e alcance vêm do fork 7.1.0 instalado; nada foi conferido no firmware, no áudio ou em mesa física, e a composição só abre mesa em loopback",
         "O harness e a voz não recebem estas operações; só o perfil inicial do operador de mesa recebe as permissões e instalações já semeadas precisam ser semeadas de novo",
         "O desfazer volta o valor com o passo da leitura; o tempo de resposta do automix usa uma curva do fork reproduzida no adapter, que o fork não exporta",
-        "Filtros passa-altas e passa-baixas do EQ gráfico e o vínculo das curvas da principal não são ajustados"
+        "Filtros passa-altas e passa-baixas do EQ gráfico e o vínculo das curvas da principal não são ajustados",
+        "O modo matriz muda o roteamento e não tem desfazer; o que a mesa física faz com os envios na troca de modo não foi observado",
+        "Nome somente das entradas 1 a 24; a mensagem SETS do nome, o dim e as chaves mtx não foram conferidos em mesa física"
       ],
       "proximo_passo": "Conferir chaves, escalas, mensagens e repasse de confirmação em mesa física autorizada; expor na voz em outra frente",
       "codigo": [
@@ -14582,7 +14584,8 @@
       "testes": [
         "test/fixtures/cli-mesa-controles.js",
         "test/interfaces/cli-mesa-automix-eq-e2e.test.js",
-        "test/interfaces/tui-mesa.test.js"
+        "test/interfaces/tui-mesa.test.js",
+        "test/interfaces/cli-mesa-nome-dim-matriz-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -14626,6 +14629,48 @@
             {
               "arquivo": "test/interfaces/tui-mesa.test.js",
               "cenario": "automix e EQ gráfico aparecem na tela com o valor atual e chegam à mesa simulada"
+            }
+          ]
+        },
+        {
+          "id": "SAIDAS-NOME-DIM-MATRIZ",
+          "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#segunda-leva-saídas-mesa-inteira-e-transporte",
+          "codigo": [
+            "src/dominio/mesa/controle-mesa-saidas.js",
+            "src/integracoes/adapters/soundcraft-ui-controles-saidas.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-nome-dim-matriz-e2e.test.js",
+              "cenario": "consultas mostram o nome, o dim e a matriz com o valor atual e o limite, sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-nome-dim-matriz-e2e.test.js",
+              "cenario": "nome, dim, envios e modo da matriz escrevem somente o quadro pedido"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-nome-dim-matriz-e2e.test.js",
+              "cenario": "matriz em par estéreo escreve e autoriza os dois lados, e o pan só existe em par"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-nome-dim-matriz-e2e.test.js",
+              "cenario": "sem permissão, alvo inexistente, nome inválido, fora da matriz e fora do loopback não escrevem"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-nome-dim-matriz-e2e.test.js",
+              "cenario": "mudança entre a leitura e o efeito no nome, no dim ou na matriz é conflito sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-nome-dim-matriz-e2e.test.js",
+              "cenario": "nome, dim e matriz sem confirmação ficam desconhecidos sem reenvio"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-nome-dim-matriz-e2e.test.js",
+              "cenario": "desfazer restaura o dim e os envios da matriz"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "o nome, o dim e o modo matriz chegam à mesa simulada pela tela, com o aviso antes do envio"
             }
           ]
         }

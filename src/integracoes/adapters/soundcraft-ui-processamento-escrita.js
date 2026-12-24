@@ -265,6 +265,14 @@ const EMISSORES = Object.freeze({
     if (!unidas) ui.master.graphicEq.right.band(banda).setGain(destino);
     return undefined;
   },
+  nome_canal: (ui, { numero }, destino) => ui.master.input(numero).setName(destino),
+  dim: (ui, emissor, destino) => ui.master.setDim(Boolean(destino)),
+  modo_matriz: (ui, { aux }, destino) => (destino ? ui.aux(aux).switchToMatrix() : ui.mtx(aux).switchToAux()),
+  matriz: (ui, { metodo, aux, fonte, numero }, destino) => {
+    const bus = ui.mtx(aux);
+    const canal = fonte === "master" ? bus.master() : bus[fonte](numero);
+    canal[metodo](metodo === "setMute" || metodo === "setPostProc" ? Boolean(destino) : destino);
+  },
   grupo_mute: (ui, { grupo }, destino, valor) => {
     const alvo = ui.muteGroup(grupo);
     if (valor) alvo.mute();
@@ -358,7 +366,7 @@ export function criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservac
     }),
     leitor.conn.inbound$.subscribe(mensagem => {
       const texto = /^SETS\^([^^]+)\^(.*)$/.exec(mensagem);
-      if (texto) { textos.set(texto[1], texto[2]); return; }
+      if (texto) { sequencia += 1; textos.set(texto[1], { valor: texto[2], sequencia }); return; }
       const partes = /^SETD\^([^^]+)\^(.*)$/.exec(mensagem);
       if (!partes) return;
       const valor = partes[2].trim() === "" ? NaN : Number(partes[2]);
@@ -371,6 +379,8 @@ export function criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservac
 
   const conectada = () => leitor.conn.status === "OPEN" && escritor.conn.status === "OPEN" && socket.aberto();
   const ler = chave => valores.get(chave)?.valor;
+  const lerTexto = chave => textos.get(chave)?.valor;
+  const lerDoCampo = ({ origem }) => (origem === "texto" ? lerTexto : ler);
 
   function iniciar() {
     if (iniciada) return;
@@ -495,7 +505,7 @@ export function criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservac
   function confirmar(emissao) {
     const geracaoDaEmissao = geracao;
     return aguardar(() => geracao === geracaoDaEmissao && emissao.esperados.every(([chave, valor]) => {
-      const recebido = valores.get(chave);
+      const recebido = valores.get(chave) ?? textos.get(chave);
       return recebido?.sequencia > emissao.antes && recebido.valor === valor;
     }), prazoConfirmacaoMs);
   }
@@ -517,7 +527,7 @@ export function criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservac
     };
     const leitura = {
       numero: chave => obter(ler, chave),
-      texto: chave => obter(destino => textos.get(destino), chave),
+      texto: chave => obter(lerTexto, chave),
       vinculoCanal: numero => vinculo(numero, ENTRADAS, chaveVinculo),
       vinculoAux: numero => vinculo(numero, AUXILIARES, lado => `a.${lado - 1}.stereoIndex`),
       coincide: chave => {
@@ -536,7 +546,7 @@ export function criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservac
         limite: campo.limite,
         alvos: campo.locais.map(({ alvo }) => ({ ...alvo })),
         lidos: campo.locais.map(({ chave }) => {
-          const bruto = leitura.numero(chave);
+          const bruto = leitura[campo.origem === "texto" ? "texto" : "numero"](chave);
           return bruto === undefined ? undefined : campo.ler(bruto);
         }),
       }])) };
@@ -566,8 +576,9 @@ export function criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservac
     for (const [nome, valor] of Object.entries(pedido)) {
       const campo = campos[nome];
       if (!campo) return recusar("campo_sem_mapeamento");
-      if (campo.locais.every(({ chave }) => campo.ler(ler(chave)) === valor)) continue;
-      alteracoes.push({ campo, valor, destino: campo.bruto(valor, ler(campo.locais[0].chave)) });
+      const lerAqui = lerDoCampo(campo);
+      if (campo.locais.every(({ chave }) => campo.ler(lerAqui(chave)) === valor)) continue;
+      alteracoes.push({ campo, valor, destino: campo.bruto(valor, lerAqui(campo.locais[0].chave)) });
     }
     if (!alteracoes.length) return { estado: "sem_alteracao" };
 
@@ -575,7 +586,8 @@ export function criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservac
     const esperados = [];
     for (const { campo, valor, destino } of alteracoes) {
       const chaves = campo.locais.map(({ chave }) => chave);
-      const quadros = [...new Set(chaves.map(chave => `3:::SETD^${chave}^${destino}`))];
+      const comando = campo.origem === "texto" ? "SETS" : "SETD";
+      const quadros = [...new Set(chaves.map(chave => `3:::${comando}^${chave}^${destino}`))];
       let falhou = false;
       const restantes = socket.emitir(quadros, () => {
         try { EMISSORES[campo.emissor.tipo](escritor, campo.emissor, destino, valor); }

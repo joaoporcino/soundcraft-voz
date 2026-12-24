@@ -1,32 +1,15 @@
 // Mapeamento puro dos controles de canal, envio, efeito e grupo de mute: onde cada campo mora na mesa, quem a
 // escrita alcança, a faixa, o passo e a conversão. Não escreve: a emissão fica no adapter de escrita.
 // Contrato: docs/especificacoes/integracoes/adapters/soundcraft-ui.md#porta-de-controles
-import { DBToFaderValue, faderValueToDB } from "soundcraft-ui-fork";
 import { ALGORITMOS_FX, CONTROLES_MESA } from "../../dominio/mesa/controle-mesa.js";
 import {
-  arredondar, campo, CHAVE, ENTRADAS, numeroDoAux, numeroDoCanal, numeroDoEfeito, recusa, tresCasas,
+  arredondar, campo, CHAVE, ENTRADAS, NIVEL, numeroDoAux, numeroDoCanal, numeroDoEfeito, PAN, recusa,
 } from "./soundcraft-ui-controles-escalas.js";
 import { CAMPOS_SAIDAS } from "./soundcraft-ui-controles-saidas.js";
 
 // Entradas físicas com pré-amplificador da Ui24R (`hw.0` a `hw.19`).
 const ENTRADAS_FISICAS = 20;
 
-const PAN = Object.freeze({
-  limite: { tipo: "numero", unidade: "posição", minimo: -100, maximo: 100, passo: 0.2 },
-  ler: bruto => bruto >= 0 && bruto <= 1 ? arredondar(tresCasas(bruto) * 200 - 100, 1) : undefined,
-  // O fork arredonda o pan a três casas antes de enviar.
-  bruto: valor => tresCasas((valor + 100) / 200),
-});
-
-const NIVEL = Object.freeze({
-  limite: { tipo: "numero", unidade: "dB", minimo: -90, maximo: 10, passo: 0.1, silencio: true },
-  ler: bruto => {
-    if (!(bruto >= 0 && bruto <= 1)) return undefined;
-    const db = faderValueToDB(bruto);
-    return db === -Infinity ? "-infinito" : db;
-  },
-  bruto: valor => valor === "-infinito" ? 0 : DBToFaderValue(valor),
-});
 const PARAMETRO = Object.freeze({
   limite: { tipo: "numero", unidade: "linear", minimo: 0, maximo: 1, passo: 0.001 },
   ler: bruto => bruto >= 0 && bruto <= 1 ? arredondar(bruto, 3) : undefined,

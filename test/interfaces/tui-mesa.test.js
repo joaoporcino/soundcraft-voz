@@ -378,3 +378,16 @@ test('automix e EQ gráfico aparecem na tela com o valor atual e chegam à mesa 
   await app.ir(/OK: Aplicado na mesa simulada\./, ENTER);
   assert.deepEqual(await c.escritas(), ['3:::SETD^m.eq.peak.l.0^0.4', '3:::SETD^m.eq.peak.r.0^0.4']);
 });
+
+test('o nome, o dim e o modo matriz chegam à mesa simulada pela tela, com o aviso antes do envio', async (t) => {
+  const c = await preparar(t);
+  const app = await abrir(c.porta);
+  await operacao(app, 'matriz modo', /MATRIZ MODO[\s\S]*Atenção: trocar o modo[\s\S]*não há desfazer/);
+  await escolherMesa(app);
+  await app.ir(/ESCOLHER SAÍDA/, ENTER);
+  await app.ir(/> matriz \*\s+< manter >/, ENTER);
+  await app.ir(/> matriz \*\s+< sim >/, DIREITA);
+  await app.ir(/> \[Enviar\]/, SETA_BAIXO);
+  await app.ir(/OK: Aplicado na mesa simulada\. Não há desfazer\./, ENTER);
+  assert.deepEqual(await c.escritas(), ['3:::SETD^a.0.matrix^1']);
+});

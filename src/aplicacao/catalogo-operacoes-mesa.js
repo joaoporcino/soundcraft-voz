@@ -1,6 +1,7 @@
 import {
   ALVOS_CONTROLE, CONSULTAS_CONTROLE, consultaDoControle, CONTROLES_MESA, GRUPOS_MUTE,
 } from '../dominio/mesa/controle-mesa.js';
+import { FONTES_MATRIZ } from '../dominio/mesa/controle-mesa-saidas.js';
 import { CONSULTAR_PROCESSAMENTOS, PROCESSAMENTOS_CANAL } from '../dominio/mesa/processamento-canal.js';
 import {
   ajusteNivelValido, AJUSTAR_NIVEL, DEFINIR_MUTE, DESFAZER_AJUSTE, executarOperacaoMesa, MUTE_CONTRIBUICOES,
@@ -97,7 +98,10 @@ function operacoesProcessamento() {
 const EFEITO = parametro('efeito', 'texto', 'Identificador do efeito, de fx-1 a fx-4.');
 const GRUPO = parametro('grupo', 'enum', 'Grupo de mute: 1 a 6, todos (MUTE ALL) ou efeitos (MUTE FX).',
   { valores: [...GRUPOS_MUTE] });
+const FONTE = parametro('fonte', 'enum', 'Fonte da matriz: principal, aux-1 a aux-10 ou sub-1 a sub-6.',
+  { valores: [...FONTES_MATRIZ] });
 const PARAMETROS_DO_ALVO = Object.freeze({
+  fonte: FONTE,
   mesa: MESA, canal: CANAL, saida: SAIDA, efeito: EFEITO, grupo: GRUPO, destino: DESTINO,
 });
 
@@ -110,6 +114,8 @@ const TUI_DA_CONSULTA = Object.freeze({
   grupos: 'grupos-mute',
   geral: 'mesa',
   mixagem: 'saidas',
+  saida_matriz: 'matriz',
+  envio_matriz: 'matriz',
 });
 const PROCESSADOR = 'Vale para todos os canais que usam o efeito.';
 /** Avisos que a tela mostra sempre, antes do envio. */
@@ -123,6 +129,9 @@ const AJUDA_NA_TUI = Object.freeze({
   grupo_mute: 'Atenção: todos silencia a mesa inteira e efeitos, todos os efeitos.',
   automix_canal: 'O grupo e o peso valem também para o par estéreo do canal. Informe ao menos um dos dois.',
   eq_grafico: 'Vale para o AUX e o seu par estéreo, ou para a principal. Preencha só o que for mudar.',
+  modo_matriz: 'Atenção: trocar o modo muda o que sai nesta saída e no par estéreo, e não há desfazer.',
+  envio_matriz: 'A saída precisa estar em modo matriz. Preencha só o que for mudar.',
+  pan_matriz: 'A saída precisa estar em modo matriz e em par estéreo.',
 });
 
 /**

@@ -462,8 +462,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** simulado / pausado
 - **Especificação:** [docs/especificacoes/aplicacao/executor-operacoes.md](../especificacoes/aplicacao/executor-operacoes.md), [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md), [docs/especificacoes/aplicacao/casos/mesa/consultar-controles.md](../especificacoes/aplicacao/casos/mesa/consultar-controles.md), [docs/especificacoes/aplicacao/casos/mesa/ajustar-controle.md](../especificacoes/aplicacao/casos/mesa/ajustar-controle.md)
 - **Código:** [src/dominio/mesa/controle-definicao.js](../../src/dominio/mesa/controle-definicao.js), [src/dominio/mesa/controle-mesa-saidas.js](../../src/dominio/mesa/controle-mesa-saidas.js), [src/integracoes/adapters/soundcraft-ui-controles-escalas.js](../../src/integracoes/adapters/soundcraft-ui-controles-escalas.js), [src/integracoes/adapters/soundcraft-ui-controles-saidas.js](../../src/integracoes/adapters/soundcraft-ui-controles-saidas.js)
-- **Testes:** [test/fixtures/cli-mesa-controles.js](../../test/fixtures/cli-mesa-controles.js), [test/interfaces/cli-mesa-automix-eq-e2e.test.js](../../test/interfaces/cli-mesa-automix-eq-e2e.test.js), [test/interfaces/tui-mesa.test.js](../../test/interfaces/tui-mesa.test.js)
-- **Critérios rastreados:** [SAIDAS-AUTOMIX-EQ](../especificacoes/aplicacao/executor-operacoes.md#segunda-leva-sa%C3%ADdas-mesa-inteira-e-transporte)
+- **Testes:** [test/fixtures/cli-mesa-controles.js](../../test/fixtures/cli-mesa-controles.js), [test/interfaces/cli-mesa-automix-eq-e2e.test.js](../../test/interfaces/cli-mesa-automix-eq-e2e.test.js), [test/interfaces/tui-mesa.test.js](../../test/interfaces/tui-mesa.test.js), [test/interfaces/cli-mesa-nome-dim-matriz-e2e.test.js](../../test/interfaces/cli-mesa-nome-dim-matriz-e2e.test.js)
+- **Critérios rastreados:** [SAIDAS-AUTOMIX-EQ](../especificacoes/aplicacao/executor-operacoes.md#segunda-leva-sa%C3%ADdas-mesa-inteira-e-transporte), [SAIDAS-NOME-DIM-MATRIZ](../especificacoes/aplicacao/executor-operacoes.md#segunda-leva-sa%C3%ADdas-mesa-inteira-e-transporte)
 - **Evidências:**
   - **CONTROLES-MESA-SIMULADA** · 2026-12-24 — teste_local: Testes e2e de CLI e tela Mesa com ACL persistida, fork instalado e mesa Ui simulada em duas conexões: destino e valor de cada quadro, recusas sem escrita, conflito, perda de confirmação sem reenvio e desfazer. Sem mesa física.
 - **Limitações:**
@@ -471,6 +471,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - O harness e a voz não recebem estas operações; só o perfil inicial do operador de mesa recebe as permissões e instalações já semeadas precisam ser semeadas de novo
   - O desfazer volta o valor com o passo da leitura; o tempo de resposta do automix usa uma curva do fork reproduzida no adapter, que o fork não exporta
   - Filtros passa-altas e passa-baixas do EQ gráfico e o vínculo das curvas da principal não são ajustados
+  - O modo matriz muda o roteamento e não tem desfazer; o que a mesa física faz com os envios na troca de modo não foi observado
+  - Nome somente das entradas 1 a 24; a mensagem SETS do nome, o dim e as chaves mtx não foram conferidos em mesa física
 - **Critério de promoção:** Conferência em mesa física autorizada de cada chave, escala, alcance e repasse de confirmação, com restauração observada
 - **Próximo passo:** Conferir chaves, escalas, mensagens e repasse de confirmação em mesa física autorizada; expor na voz em outra frente
 

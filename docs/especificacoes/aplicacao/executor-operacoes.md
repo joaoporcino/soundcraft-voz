@@ -154,8 +154,19 @@ Entrega SOUNDCRAFT-CONTROLES-MESA, para CLI e tela Mesa; o harness e a voz não 
 | `automix_mesa` | `mesa automix definir` | mesa | `grupo-a-ligado`, `grupo-b-ligado`, `tempo-resposta-ms` de 20 a 4000 |
 | `controles_saida_mesa` | `mesa saida controles` | mesa, destino | nenhum: consulta |
 | `eq_grafico_mesa` | `mesa saida eq-grafico` | mesa, destino | `bypass`, `banda1-ganho-db` a `banda31-ganho-db` de -15 a 15, passo 0,1 |
+| `nome_canal_mesa` | `mesa canal nome` | mesa, canal | `nome` |
+| `dim_mesa` | `mesa dim definir` | mesa | `ligado` |
+| `controles_matriz_mesa` | `mesa matriz controles` | mesa, saida | nenhum: consulta |
+| `modo_matriz_mesa` | `mesa matriz modo` | mesa, saida | `matriz` |
+| `controles_envio_matriz_mesa` | `mesa matriz-envio controles` | mesa, saida, fonte | nenhum: consulta |
+| `envio_matriz_mesa` | `mesa matriz-envio definir` | mesa, saida, fonte | `nivel-db` de -90 a 10, `mute`, `pos-processamento` |
+| `pan_matriz_mesa` | `mesa matriz-envio pan` | mesa, saida, fonte | `posicao` |
 
-O automix do canal alcança o par estéreo. O EQ gráfico de um AUX alcança o par do AUX; o da principal escreve os lados esquerdo e direito. A consulta do canal passa a devolver também o automix.
+O automix do canal alcança o par estéreo. O EQ gráfico de um AUX alcança o par do AUX; o da principal escreve os lados esquerdo e direito. A consulta do canal passa a devolver também o automix e o nome.
+
+**Nome.** Até 20 caracteres, sem `^`, quebra de linha ou outro caractere de controle, porque o nome viaja entre delimitadores; o pedido fora disso é `nome_invalido`. A mesa grava em maiúsculas, e o adapter envia assim. Só o canal pedido muda, mesmo em par. O desfazer só existe quando o nome anterior pode ser regravado igual.
+
+**Matriz.** `saida` é o AUX que vira bus de matriz e `fonte` é `principal`, `aux-1` a `aux-10` ou `sub-1` a `sub-6`. Os envios exigem a saída em modo matriz (`aux_fora_do_modo_matriz`), a fonte AUX fora dele (`fonte_em_modo_matriz`) e diferente do próprio bus (`fonte_invalida`). Nível, mute e pós-processamento alcançam o par da fonte e o par do bus; o pan, só o par do bus, e exige bus em par. A troca de modo alcança o par, muda o que sai na saída e não tem desfazer: o resultado traz `sem_desfazer`.
 
 ## Contrato estruturado
 

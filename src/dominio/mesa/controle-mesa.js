@@ -21,6 +21,8 @@ export const ALVOS_CONTROLE = Object.freeze({
   efeito: Object.freeze(['mesa', 'efeito']),
   grupo: Object.freeze(['mesa', 'grupo']),
   mixagem: Object.freeze(['mesa', 'destino']),
+  saida_matriz: Object.freeze(['mesa', 'saida']),
+  envio_matriz: Object.freeze(['mesa', 'saida', 'fonte']),
   mesa: Object.freeze(['mesa']),
 });
 
@@ -116,6 +118,10 @@ export const CONSULTAS_CONTROLE = Object.freeze({
     'Consulta os controles gerais da mesa, como o automix.', controlesDaConsulta('geral')),
   mixagem: consulta('controles_saida_mesa', 'mixagem', ['mesa', 'saida', 'controles'],
     'Consulta os controles de um AUX ou da principal.', controlesDaConsulta('mixagem')),
+  saida_matriz: consulta('controles_matriz_mesa', 'saida_matriz', ['mesa', 'matriz', 'controles'],
+    'Consulta se uma saída está em modo matriz.', controlesDaConsulta('saida_matriz')),
+  envio_matriz: consulta('controles_envio_matriz_mesa', 'envio_matriz', ['mesa', 'matriz-envio', 'controles'],
+    'Consulta o que uma fonte manda para uma matriz.', controlesDaConsulta('envio_matriz')),
 });
 
 export const AJUSTES_CONTROLE = Object.freeze(Object.values(CONTROLES_MESA).map(({ operacao }) => operacao));
@@ -128,6 +134,7 @@ export function permissoesDeControle(tipo) {
 
 function valorDoTipo(valor, { tipo, valores }) {
   if (tipo === 'booleano') return typeof valor === 'boolean';
+  if (tipo === 'texto') return typeof valor === 'string';
   return tipo === 'enum' ? valores.includes(valor) : Number.isFinite(valor);
 }
 
@@ -148,9 +155,14 @@ export function motivoControleInvalido(nome, valores) {
   return pedidos.some(([campo]) => !campos[campo].condicao) ? null : 'sem_campos';
 }
 
+/** Os nomes vão entre delimitadores na mensagem da mesa: nem `^`, nem quebra de linha ou controle. */
+// eslint-disable-next-line no-control-regex
+const nomeSeguro = (valor) => typeof valor === 'string' && !/[\^\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(valor);
+
 /** O silêncio (`-infinito`) só existe onde o adapter o declara; o resto segue a faixa e o passo. */
 export function motivoForaDoControle(valor, limite) {
   if (valor === '-infinito' && limite.silencio === true) return null;
   if (limite.tipo === 'enum') return limite.opcoes.includes(valor) ? null : 'valor_invalido';
+  if (limite.tipo === 'texto') return nomeSeguro(valor) && valor.length <= limite.maximo ? null : 'nome_invalido';
   return motivoForaDoLimite(valor, limite);
 }

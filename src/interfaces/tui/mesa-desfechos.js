@@ -39,6 +39,10 @@ const MOTIVOS = {
   algoritmo_desconhecido: "o algoritmo do efeito não é conhecido.",
   algoritmo_divergente: "o efeito está usando outro algoritmo.",
   algoritmo_sem_bpm: "o BPM só existe quando o efeito é um delay.",
+  nome_invalido: "o nome aceita até 20 caracteres, sem ^ nem caractere de controle.",
+  aux_fora_do_modo_matriz: "a saída não está em modo matriz.",
+  fonte_invalida: "a fonte não pode alimentar esta matriz.",
+  fonte_em_modo_matriz: "o AUX de origem está em modo matriz.",
 };
 
 export const motivoLegivel = (motivo) => (Object.hasOwn(MOTIVOS, motivo ?? "") ? MOTIVOS[motivo]
@@ -67,7 +71,9 @@ const comAfetados = (afetados, verbo) => (afetados?.length > 1
 function simples(resposta) {
   const { estado, motivo, campo, erros } = resposta ?? {};
   if (estado === "aplicado_simulado") {
-    return { tipo: "ok", texto: `Aplicado na mesa simulada.${comPar(resposta.canais)}${comAfetados(resposta.afetados, "Mudaram")}` };
+    const semVolta = resposta.sem_desfazer ? " Não há desfazer." : "";
+    return { tipo: "ok",
+      texto: `Aplicado na mesa simulada.${comPar(resposta.canais)}${comAfetados(resposta.afetados, "Mudaram")}${semVolta}` };
   }
   if (estado === "sem_alteracao") return { tipo: "info", texto: "Sem alteração: a mesa já estava assim." };
   if (estado === "consultado") return { tipo: "ok", texto: "Consultado na mesa simulada." };

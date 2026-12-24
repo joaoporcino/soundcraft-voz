@@ -391,6 +391,10 @@ O fork calcula a máscara nova pelo estado da conexão de escrita; quando ele di
 | tempo do automix | `automix.time` | `automix.setResponseTimeMs` | curva do fork: ms = 3980 × v^3,0517 + 20 |
 | EQ gráfico do AUX | `a.M.eq.peak.B`, `a.M.eq.bypass` | `master.aux(m).graphicEq` | (dB + 15) / 30; banda 1 é a chave 0; AUX em par: os dois |
 | EQ gráfico da principal | `m.eq.peak.l.B`, `.r.B`, `m.eq.bypass`; `m.eq.linked` (só leitura) | `master.graphicEq` | idem; o adapter escreve os dois lados, unidos ou não |
+| nome do canal | `i.N.name` (`SETS`) | `master.input(n).setName` | maiúsculas, até 20 |
+| dim | `m.dim` | `master.setDim` | 0 ou 1 |
+| modo matriz | `a.M.matrix` | `aux(m).switchToMatrix`, `mtx(m).switchToAux` | 0 ou 1, no AUX e no par |
+| envio para matriz | `a.S.mtx.B.*`, `s.S.mtx.B.*`, `m.mtx.B.*`: `value`, `mute`, `postproc`, `pan` | `mtx(b).aux/sub/master` | como nível, mute e pan |
 
 O vínculo do AUX vem de `a.M.stereoIndex`, com par recíproco, e o modo matriz de `a.M.matrix`. Nenhuma chave foi conferida em mesa física.
 

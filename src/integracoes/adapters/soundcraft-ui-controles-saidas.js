@@ -1,8 +1,8 @@
-// Mapeamento puro de automix e EQ gráfico. Não escreve: a emissão fica no adapter de escrita.
+// Mapeamento puro de automix, nome do canal, dim, matriz e EQ gráfico. Não escreve: a emissão fica no adapter de escrita.
 // Contrato: docs/especificacoes/integracoes/adapters/soundcraft-ui.md#porta-de-controles
 import { BANDAS_EQ_GRAFICO } from "../../dominio/mesa/controle-mesa-saidas.js";
 import {
-  arredondar, campo, CHAVE, numeroDoAux, numeroDoCanal, recusa,
+  arredondar, campo, CHAVE, NIVEL, numeroDoAux, numeroDoCanal, numeroDoSubgrupo, PAN, recusa,
 } from "./soundcraft-ui-controles-escalas.js";
 
 const GRUPO_NA_MESA = Object.freeze({ nenhum: -1, a: 0, b: 1 });
@@ -81,7 +81,70 @@ const bandaDoEq = banda => (alvo, leitura) => {
   return campo(GANHO_DE_BANDA, curvas.locais(banda - 1), { tipo: "eq_grafico_banda", banda, ...curvas.emissor });
 };
 
+/** Nome como a mesa o guarda; o fork escreve somente no canal pedido. */
+const NOME = Object.freeze({
+  limite: { tipo: "texto", maximo: 20 }, origem: "texto", ler: valor => valor, bruto: valor => valor,
+});
+function nomeDoCanal(alvo) {
+  const numero = numeroDoCanal(alvo.canal);
+  if (!numero) return recusa("canal_nao_resolvido");
+  return campo(NOME, [{ chave: `i.${numero - 1}.name`, alvo: { mesa: alvo.mesa, canal: alvo.canal } }],
+    { tipo: "nome_canal", numero });
+}
+
+/** Modo de um AUX: o fork troca também o par. */
+function modoDaMatriz(alvo, leitura) {
+  const aux = numeroDoAux(alvo.saida);
+  if (!aux) return recusa("saida_nao_resolvida");
+  const par = leitura.vinculoAux(aux);
+  if (par.vinculo === "desconhecido") return recusa("vinculo_desconhecido");
+  return campo(CHAVE, par.numeros.map(lado => ({
+    chave: `a.${lado - 1}.matrix`, alvo: { mesa: alvo.mesa, saida: `aux-${lado}` },
+  })), { tipo: "modo_matriz", aux });
+}
+
+/** Prefixos das chaves da fonte: ela e, no AUX em par, o outro lado. */
+function fonteDaMatriz(fonte, buses, leitura) {
+  if (fonte === "principal") return { tipo: "master", prefixos: ["m"] };
+  const sub = numeroDoSubgrupo(fonte);
+  if (sub) return { tipo: "sub", numero: sub, prefixos: [`s.${sub - 1}`] };
+  const aux = numeroDoAux(fonte);
+  if (!aux || buses.includes(aux)) return recusa("fonte_invalida");
+  const modo = leitura.numero(`a.${aux - 1}.matrix`);
+  if (modo !== 0) return recusa(modo === 1 ? "fonte_em_modo_matriz" : "vinculo_desconhecido");
+  const par = leitura.vinculoAux(aux);
+  if (par.vinculo === "desconhecido") return recusa("vinculo_desconhecido");
+  return { tipo: "aux", numero: aux, prefixos: par.numeros.map(lado => `a.${lado - 1}`) };
+}
+
+/** O pan alcança só o par do bus; o resto, também o par da fonte. */
+const naMatriz = (escala, parametro, metodo) => (alvo, leitura) => {
+  const aux = numeroDoAux(alvo.saida);
+  if (!aux) return recusa("saida_nao_resolvida");
+  const modo = leitura.numero(`a.${aux - 1}.matrix`);
+  if (modo !== 1) return recusa(modo === 0 ? "aux_fora_do_modo_matriz" : "vinculo_desconhecido");
+  const bus = leitura.vinculoAux(aux);
+  if (bus.vinculo === "desconhecido") return recusa("vinculo_desconhecido");
+  if (parametro === "pan" && bus.vinculo !== "vinculado") return recusa("aux_sem_par_estereo");
+  const fonte = fonteDaMatriz(alvo.fonte, bus.numeros, leitura);
+  if (fonte.motivo) return fonte;
+  const prefixos = parametro === "pan" ? fonte.prefixos.slice(0, 1) : fonte.prefixos;
+  return campo(escala, prefixos.flatMap(prefixo => bus.numeros.map(lado => ({
+    chave: `${prefixo}.mtx.${lado - 1}.${parametro}`,
+    alvo: { mesa: alvo.mesa, saida: `aux-${lado}`, fonte: alvo.fonte },
+  }))), { tipo: "matriz", metodo, aux, fonte: fonte.tipo, numero: fonte.numero });
+};
+
 export const CAMPOS_SAIDAS = Object.freeze({
+  nome_canal: { nome: nomeDoCanal },
+  dim: { ligado: daMesa(CHAVE, "m.dim", { tipo: "dim" }) },
+  modo_matriz: { matriz: modoDaMatriz },
+  envio_matriz: {
+    "nivel-db": naMatriz(NIVEL, "value", "setFaderLevel"),
+    mute: naMatriz(CHAVE, "mute", "setMute"),
+    "pos-processamento": naMatriz(CHAVE, "postproc", "setPostProc"),
+  },
+  pan_matriz: { posicao: naMatriz(PAN, "pan", "setPan") },
   automix_canal: {
     "grupo-automix": automixDoCanal(GRUPO_AUTOMIX, "amixgroup", "automix_grupo"),
     "peso-db": automixDoCanal(PESO_AUTOMIX, "amix", "automix_peso"),

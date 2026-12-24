@@ -1,6 +1,8 @@
 // Construtores do vocabulário dos controles da mesa: tipos de campo, controles e consultas.
 export const numero = (descricao) => Object.freeze({ tipo: 'numero', descricao });
 export const booleano = (descricao) => Object.freeze({ tipo: 'booleano', descricao });
+/** `canonico` diz a forma em que a mesa guarda o texto. */
+export const texto = (descricao, canonico) => Object.freeze({ tipo: 'texto', descricao, canonico });
 export const enumeracao = (valores, descricao) => Object.freeze({ tipo: 'enum', valores: Object.freeze(valores), descricao });
 export const opcional = (definicao) => Object.freeze({ ...definicao, opcional: true });
 /** Não é escrito: precisa coincidir com o que a mesa mostra para o pedido valer. */

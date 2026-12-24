@@ -1,6 +1,7 @@
 import { ID_PAPEL_ADMINISTRADOR, PAPEL_ADMINISTRADOR } from '../dominio/acesso/perfis.js';
 import { ALVO_HISTORICO, CONSULTAR_HISTORICO } from "../dominio/analise/registro-operacional.js";
 import { GRUPOS_MUTE, permissoesDeControle } from "../dominio/mesa/controle-mesa.js";
+import { FONTES_MATRIZ } from "../dominio/mesa/controle-mesa-saidas.js";
 import { PERMISSOES_PROCESSAMENTO } from "../dominio/mesa/processamento-canal.js";
 import { RESTAURAR_ENVIO_PILOTO } from "../dominio/mesa/restauracao-retorno.js";
 import { criarCatalogoGestaoCadastros } from './catalogo-gestao-cadastros.js';
@@ -87,6 +88,12 @@ export function concessoesIniciais({ contexto, envios, canais, retornosDosMusico
       .flatMap((alvo) => permissoesDeControle('grupo').map((permissao) => ({ permissao, escopo: alvo }))),
     ...todasMesas.flatMap((mesa) => MIXAGENS.map((destino) => ({ mesa, destino })))
       .flatMap((alvo) => permissoesDeControle('mixagem').map((permissao) => ({ permissao, escopo: alvo }))),
+    ...todasMesas.flatMap((mesa) => MIXAGENS.slice(1).map((saida) => ({ mesa, saida })))
+      .flatMap((alvo) => [
+        ...permissoesDeControle('saida_matriz').map((permissao) => ({ permissao, escopo: alvo })),
+        ...FONTES_MATRIZ.flatMap((fonte) => permissoesDeControle('envio_matriz')
+          .map((permissao) => ({ permissao, escopo: { ...alvo, fonte } }))),
+      ]),
     ...todasMesas.flatMap((mesa) => permissoesDeControle('mesa').map((permissao) => ({ permissao, escopo: { mesa } }))),
     ...permissoesGestao(null),
     { permissao: CONSULTAR_HISTORICO, escopo: ALVO_HISTORICO },
