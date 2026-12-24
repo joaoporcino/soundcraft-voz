@@ -1857,6 +1857,27 @@
               "cenario": "variação que sai da escala é recusada sem cortar o valor"
             }
           ]
+        },
+        {
+          "id": "OBSERVACAO-REVISADA-FADER-SIMULADO",
+          "secao": "docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md#mesa-03--ajustar-nível-de-envio",
+          "codigo": [
+            "src/integracoes/fader-simulada.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/fader-simulada.test.js",
+              "cenario": "lê capacidade e aplica nível absoluto com revisão nova"
+            },
+            {
+              "arquivo": "test/integracoes/fader-simulada.test.js",
+              "cenario": "limites inclusivos aplicam e valores incompatíveis não alteram estado"
+            },
+            {
+              "arquivo": "test/integracoes/fader-simulada.test.js",
+              "cenario": "revisão otimista impede sobrescrita concorrente"
+            }
+          ]
         }
       ]
     },

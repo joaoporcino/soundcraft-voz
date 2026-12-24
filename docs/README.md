@@ -31,7 +31,7 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 76,4% (81/106) · 287 critérios declarados
+**Total em docs/** — 76,4% (81/106) · 288 critérios declarados
 
 O percentual conta entregas vinculadas no nível `simulado` ou superior. A contagem de critérios indica onde há rastreabilidade declarada.
 
@@ -45,15 +45,15 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 78,6% (81/103) · 280 critérios declarados</summary>
+<summary>especificacoes/ — 78,6% (81/103) · 281 critérios declarados</summary>
 
 - [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 82,4% (14/17) · 38 critérios declarados
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
 - [verificacao-documental.md](especificacoes/verificacao-documental.md) — 100% (4/4) · 4 critérios declarados
-- **aplicacao/** — 84,8% (39/46) · 75 critérios declarados
+- **aplicacao/** — 84,8% (39/46) · 76 critérios declarados
   - [cadastro-instalacao.md](especificacoes/aplicacao/cadastro-instalacao.md) — 100% (4/4) · 6 critérios declarados
   - [casos-uso-equipamentos.md](especificacoes/aplicacao/casos-uso-equipamentos.md) — 100% (1/1) · 0 critérios declarados
-  - [casos-uso-mesa-detalhados.md](especificacoes/aplicacao/casos-uso-mesa-detalhados.md) — 100% (4/4) · 2 critérios declarados
+  - [casos-uso-mesa-detalhados.md](especificacoes/aplicacao/casos-uso-mesa-detalhados.md) — 100% (4/4) · 3 critérios declarados
   - [casos-uso-mesa.md](especificacoes/aplicacao/casos-uso-mesa.md) — 100% (1/1) · 0 critérios declarados
   - [casos-uso-pessoas-eventos.md](especificacoes/aplicacao/casos-uso-pessoas-eventos.md) — 100% (2/2) · 0 critérios declarados
   - [confronto-codigo-mesa.md](especificacoes/aplicacao/confronto-codigo-mesa.md) — Sem entrega vinculada
