@@ -5,12 +5,12 @@ import { criarFaderSimulado } from "../integracoes/fader-simulada.js";
 import { resolverEscopoEnvioSoundcraft } from "../integracoes/adapters/soundcraft-ui-escopo-envio.js";
 import {
   ajustarRetornoSimulado as ajustar, alvoEnvio, envioInicial, GERACAO,
-} from "./casos-de-uso/mesa/ajustar-retorno-simulado.js";
-import { criarSessaoRetorno, nivelPilotoValido } from "./casos-de-uso/mesa/sessao-retorno.js";
-import { iniciarCiclosDoPedido, registrarDesfechoPiloto } from "./casos-de-uso/voz/registrar-desfecho-piloto.js";
-import { registrarPedidoSimulado } from "./casos-de-uso/voz/registrar-pedido-simulado.js";
-import { escolherComandoPessoaJev } from "./composicao-escolha-comando-jev.js";
-import { criarSessaoRetornoSoundcraftSimulada } from "./composicao-controle-retorno.js";
+} from "../aplicacao/casos-de-uso/mesa/index.js";
+import { criarSessaoRetorno, nivelPilotoValido } from "../aplicacao/casos-de-uso/mesa/index.js";
+import { iniciarCiclosDoPedido, registrarDesfechoPiloto } from "../aplicacao/casos-de-uso/voz/index.js";
+import { registrarPedidoSimulado } from "../aplicacao/casos-de-uso/voz/index.js";
+import { escolherComandoPessoaJev } from "./escolha-comando-jev.js";
+import { criarSessaoRetornoSoundcraftSimulada } from "../aplicacao/composicao-controle-retorno.js";
 
 function escopoUnico(fonte, aux, topologia = {
   canais: [{ indice: fonte, geracao: GERACAO, stereoIndex: -1 }],

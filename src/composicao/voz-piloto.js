@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { executarTesteVozPiloto } from "./casos-de-uso/voz/testar-voz-piloto.js";
-import { iniciarCiclosDoPedido, registrarDesfechoPiloto } from "./casos-de-uso/voz/registrar-desfecho-piloto.js";
+import { executarTesteVozPiloto } from "../aplicacao/casos-de-uso/voz/index.js";
+import { iniciarCiclosDoPedido, registrarDesfechoPiloto } from "../aplicacao/casos-de-uso/voz/index.js";
 import {
   executarPlanoDoLaco, interpretarPedidoNoLaco, resolverEntradaDaPessoa,
-} from "./casos-de-uso/voz/index.js";
-import { criarAcessoPeloEventoAtual } from "./casos-de-uso/acesso/index.js";
-import { idEventoAtual } from "./casos-de-uso/eventos/index.js";
-import { concessoesIniciais } from "./perfis-iniciais.js";
+} from "../aplicacao/casos-de-uso/voz/index.js";
+import { criarAcessoPeloEventoAtual } from "../aplicacao/casos-de-uso/acesso/index.js";
+import { idEventoAtual } from "../aplicacao/casos-de-uso/eventos/index.js";
+import { concessoesIniciais } from "../aplicacao/perfis-iniciais.js";
 import { CONTROLES_MESA } from "../dominio/mesa/controle-mesa.js";
 import { alvoRestauracaoPiloto } from "../dominio/mesa/restauracao-retorno.js";
 import { planejarRetornoTexto } from "../harness/planejar-retorno-texto.js";
@@ -24,14 +24,14 @@ import {
 import { criarSessaoParakeet } from "../integracoes/adapters/parakeet-local.js";
 import { criarTranscritorLocal } from "../integracoes/transcricao-porta.js";
 import { lerConfigPiloto } from "../integracoes/configuracao-piloto.js";
-import { ENDPOINT, escolherComandoPessoaJev, MODELO } from "./composicao-escolha-comando-jev.js";
-import { criarCatalogoOperacoesMesa } from "./catalogo-operacoes-mesa.js";
-import { criarComposicaoContextoAcl } from "./composicao-contexto-acl.js";
-import { criarComposicaoFilaHarness } from "./composicao-fila-harness.js";
-import { criarComposicaoOperacoesMesa } from "./composicao-operacoes-mesa.js";
-import { SAIDA_CANAL } from "./executor-operacoes-mesa.js";
-import { criarSessaoRetornoSimulado } from "./composicao-retorno-simulado.js";
-import { executarComissionamentoEnvio, validarComissionamentoEnvio } from "./composicao-comissionamento-envio.js";
+import { ENDPOINT, escolherComandoPessoaJev, MODELO } from "./escolha-comando-jev.js";
+import { criarCatalogoOperacoesMesa } from "../aplicacao/catalogo-operacoes-mesa.js";
+import { criarComposicaoContextoAcl } from "../aplicacao/composicao-contexto-acl.js";
+import { criarComposicaoFilaHarness } from "../aplicacao/composicao-fila-harness.js";
+import { criarComposicaoOperacoesMesa } from "../aplicacao/composicao-operacoes-mesa.js";
+import { SAIDA_CANAL } from "../aplicacao/executor-operacoes-mesa.js";
+import { criarSessaoRetornoSimulado } from "./retorno-simulado.js";
+import { executarComissionamentoEnvio, validarComissionamentoEnvio } from "./comissionamento-envio.js";
 
 function prepararExecucaoSimulada({ config, nivelSimulado, vinculo }) {
   const sessao = criarSessaoRetornoSimulado({

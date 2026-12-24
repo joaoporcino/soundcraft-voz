@@ -1,6 +1,6 @@
 import { criarControleRetornoSoundcraft } from "../integracoes/adapters/soundcraft-ui-controle-retorno.js";
-import { ehTerminalLocal } from "./casos-de-uso/acesso/index.js";
-import { comissionarEnvio, NIVEL_COMISSIONAMENTO } from "./casos-de-uso/mesa/comissionar-envio.js";
+import { ehTerminalLocal } from "../aplicacao/casos-de-uso/acesso/index.js";
+import { comissionarEnvio, NIVEL_COMISSIONAMENTO } from "../aplicacao/casos-de-uso/mesa/index.js";
 
 const MODELOS_UI24R = new Set(["ui24", "ui24r"]);
 const VERSAO_UI24R = /^([0-9]{1,4}\.[0-9]{1,8}\.[0-9]{1,8})(?:-ui24)?$/;

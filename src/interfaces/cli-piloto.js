@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
 import { once } from "node:events";
-import { criarAcessoRestauracaoPiloto } from "../aplicacao/composicao-acesso-restauracao-piloto.js";
-import { registrarDesfechoPiloto } from "../aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js";
-import { ajustarRetornoSimulado, criarSessaoRetornoSimulado } from "../aplicacao/composicao-retorno-simulado.js";
+import { criarAcessoRestauracaoPiloto } from "../composicao/acesso-restauracao-piloto.js";
+import { registrarDesfechoPiloto } from "../aplicacao/casos-de-uso/voz/index.js";
+import { ajustarRetornoSimulado, criarSessaoRetornoSimulado } from "../composicao/retorno-simulado.js";
 import { criarInterpretadorRetornoTexto } from "../composicao/retorno-texto.js";
 import { criarLeitorConfiguracaoPiloto } from "../composicao/configuracao-piloto.js";
 
@@ -89,7 +89,7 @@ async function testarVozPelaCli(args, contexto, lacoDaMesa) {
   const abertura = cadastro ? await abrirRegistroCadastro(registro, publicar) : await abrirRegistro(registro, publicar);
   if (!abertura) return 1;
   const laco = cadastro ?? lacoDaMesa;
-  const { testarVozPiloto } = await import("../aplicacao/composicao-teste-voz-piloto.js");
+  const { testarVozPiloto } = await import("../composicao/voz-piloto.js");
   const resultado = await testarVozPiloto(parametrosVoz(args, ambiente, sinalAbortar), {
     ...dependenciasVoz(contexto), gravarHistorico: abertura.gravar, ...(laco ? { laco } : {}),
     // Só é lido quando --dispositivo e --api são omitidos.
@@ -200,7 +200,7 @@ export async function executarCliSessao({
 export async function executarCliComissionamentoVoz(args, contexto) {
   const { publicar, solicitarSaidaAposPublicar, sinalAbortar, cadastros, terminal, ambiente } = contexto;
   const { mesa, "revisao-conexao": revisao, canal, aux, firmware, "autorizar-teste": autorizarTeste, "prazo-ms": prazoMs } = args;
-  const { comissionarVozPiloto } = await import("../aplicacao/composicao-teste-voz-piloto.js");
+  const { comissionarVozPiloto } = await import("../composicao/voz-piloto.js");
   solicitarSaidaAposPublicar?.();
   const resultado = await comissionarVozPiloto({
     ...parametrosVoz(args, ambiente, sinalAbortar),
@@ -217,7 +217,7 @@ export async function executarCliComissionamentoVoz(args, contexto) {
 export async function executarCliComissionamento({
   mesa, "revisao-conexao": revisao, canal, aux, firmware, "autorizar-teste": autorizarTeste, "prazo-ms": prazoMs,
 }, { publicar, solicitarSaidaAposPublicar, sinalAbortar, cadastros, terminal }) {
-  const { executarComissionamentoEnvio } = await import("../aplicacao/composicao-comissionamento-envio.js");
+  const { executarComissionamentoEnvio } = await import("../composicao/comissionamento-envio.js");
   solicitarSaidaAposPublicar?.();
   const resultado = await executarComissionamentoEnvio({
     mesa, revisao, canal, aux, firmware, autorizarTeste, prazoMs, sinal: sinalAbortar,

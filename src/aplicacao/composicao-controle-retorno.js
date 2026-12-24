@@ -4,7 +4,7 @@ import {
 import { criarControleRetornoSoundcraft } from "../integracoes/adapters/soundcraft-ui-controle-retorno.js";
 import { avaliarCapacidadeMesa } from "../integracoes/avaliar-capacidade-mesa.js";
 import { resolverCapacidadeMesa } from "../integracoes/capacidade-mesa.js";
-import { criarSessaoRetorno } from "./casos-de-uso/mesa/sessao-retorno.js";
+import { criarSessaoRetorno } from "./casos-de-uso/mesa/index.js";
 
 function comporSessao({ config, prazoMs, autorizarAjuste, criarAcessoRestauracao, nivelEnvioSuportado, vozSimulada = false }) {
   if (!validarConfigPiloto(config) || !bibliotecaControleCompativel(config)

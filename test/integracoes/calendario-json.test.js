@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { consultarEventoAtual } from '../../src/aplicacao/casos-de-uso/eventos/consultar-evento-atual.js';
 import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/composicao-operacoes-mesa.js';
-import { criarOperacoesComuns } from '../../src/aplicacao/composicao-terminal.js';
+import { criarOperacoesComuns } from '../../src/composicao/terminal.js';
 import { TERMINAL } from '../fixtures/terminal.js';
 import { semearPerfisIniciais } from '../../src/aplicacao/perfis-iniciais.js';
 import { instanteLocal } from '../../src/dominio/eventos/ocorrencia.js';

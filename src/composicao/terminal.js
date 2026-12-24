@@ -4,16 +4,16 @@ import { fileURLToPath } from "node:url";
 import { criarCapturadorAudio } from "../integracoes/captura-porta.js";
 import { criarBackendSounddevice } from "../integracoes/adapters/captura-continua-sounddevice.js";
 import { ID_PAPEL_ADMINISTRADOR } from "../dominio/acesso/perfis.js";
-import { semearPerfisIniciais } from "./perfis-iniciais.js";
-import { criarIdentidadeTerminal } from "./casos-de-uso/acesso/index.js";
-import { criarCatalogoGestaoCadastros, criarConsultaTopologiaInstalacao } from "./catalogo-gestao-cadastros.js";
-import { criarCatalogoOperacoesMesa } from "./catalogo-operacoes-mesa.js";
-import { contextoOperadorPiloto } from "./catalogo-operacoes-piloto.js";
-import { criarComposicaoInstalacao } from "./composicao-instalacao.js";
-import { criarComposicaoOperacoesMesa } from "./composicao-operacoes-mesa.js";
-import { criarComposicaoRegistroPiloto } from "./composicao-registro-piloto.js";
-import { criarCatalogoEntradasComputador } from "./operacoes/catalogo-entradas-computador.js";
-import { criarCatalogoHistorico } from "./operacoes/catalogo-historico.js";
+import { semearPerfisIniciais } from "../aplicacao/perfis-iniciais.js";
+import { criarIdentidadeTerminal } from "../aplicacao/casos-de-uso/acesso/index.js";
+import { criarCatalogoGestaoCadastros, criarConsultaTopologiaInstalacao } from "../aplicacao/catalogo-gestao-cadastros.js";
+import { criarCatalogoOperacoesMesa } from "../aplicacao/catalogo-operacoes-mesa.js";
+import { contextoOperadorPiloto } from "../aplicacao/catalogo-operacoes-piloto.js";
+import { criarComposicaoInstalacao } from "./instalacao.js";
+import { criarComposicaoOperacoesMesa } from "../aplicacao/composicao-operacoes-mesa.js";
+import { criarComposicaoRegistroPiloto } from "./registro-piloto.js";
+import { criarCatalogoEntradasComputador } from "../aplicacao/operacoes/catalogo-entradas-computador.js";
+import { criarCatalogoHistorico } from "../aplicacao/operacoes/catalogo-historico.js";
 
 /** Registros do catálogo comum que não dependem de uma interface; a CLI e o terminal partem deles. */
 export function criarOperacoesComuns() {

@@ -9,8 +9,8 @@ import { render, cleanup } from "ink-testing-library";
 import { Aplicativo } from "../../src/interfaces/tui/aplicativo.js";
 import { criarFronteiraTui } from "../../src/interfaces/tui/fronteira.js";
 import { criarFachadaOperacoes } from "../../src/interfaces/dispatch-operacoes.js";
-import { criarComposicaoTerminal } from "../../src/aplicacao/composicao-terminal.js";
-import { criarComposicaoInstalacao } from "../../src/aplicacao/composicao-instalacao.js";
+import { criarComposicaoTerminal } from "../../src/composicao/terminal.js";
+import { criarComposicaoInstalacao } from "../../src/composicao/instalacao.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { instanteLocal } from "../../src/dominio/eventos/ocorrencia.js";
 

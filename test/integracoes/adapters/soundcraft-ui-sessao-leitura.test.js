@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { consultarLeituraSoundcraft } from "../../../src/aplicacao/composicao-consulta-leitura.js";
+import { consultarLeituraSoundcraft } from "../../../src/composicao/consulta-leitura.js";
 import { iniciarObservacaoContinuaSoundcraft } from "../../../src/integracoes/adapters/soundcraft-ui-observacao-continua.js";
 import { criarSessaoLeituraSoundcraft } from "../../../src/integracoes/adapters/soundcraft-ui-sessao-leitura.js";
 

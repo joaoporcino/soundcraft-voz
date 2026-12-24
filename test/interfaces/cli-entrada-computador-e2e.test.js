@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { criarDescobertaEntradas, criarOperacoesComuns } from "../../src/aplicacao/composicao-terminal.js";
+import { criarDescobertaEntradas, criarOperacoesComuns } from "../../src/composicao/terminal.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { criarFachadaOperacoes } from "../../src/interfaces/dispatch-operacoes.js";
 import { criarBancoJsonTeste } from "../fixtures/banco-local-json.js";

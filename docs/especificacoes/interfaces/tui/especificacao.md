@@ -79,7 +79,7 @@ As páginas foram lidas como texto em 23/12/2026; nenhuma captura de tela foi vi
 
 | Nível | Módulo | Conhece |
 | --- | --- | --- |
-| Composição | [composicao-terminal.js](../../../../src/aplicacao/composicao-terminal.js) | banco, identidade do terminal e registros do catálogo |
+| Composição | [composicao/terminal.js](../../../../src/composicao/terminal.js) | banco, identidade do terminal e registros do catálogo |
 | Entrada | [tui-entrada.js](../../../../src/interfaces/tui-entrada.js) | composição, fachada, Ink e fluxos do processo |
 | Telas | [src/interfaces/tui](../../../../src/interfaces/tui/aplicativo.js) | a porta `{listar, despachar}`, Ink e React |
 

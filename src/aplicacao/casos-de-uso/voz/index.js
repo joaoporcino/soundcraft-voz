@@ -10,3 +10,8 @@ export { listarEntradasComputador } from "./listar-entradas-computador.js";
 export { resolverEntradaDaPessoa } from "./resolver-entrada-da-pessoa.js";
 export { escutarPalavraDeAviso } from "./escutar-palavra-de-aviso.js";
 export { rotearPedidoPorTipo } from "./rotear-pedido-por-tipo.js";
+export { escolherComandoPessoa } from "./escolher-comando-pessoa.js";
+export { iniciarCiclosDoPedido, registrarDesfechoPiloto } from "./registrar-desfecho-piloto.js";
+export { registrarPedidoSimulado } from "./registrar-pedido-simulado.js";
+export { transcreverArquivoLocal } from "./transcrever-arquivo-local.js";
+export { executarTesteVozPiloto } from "./testar-voz-piloto.js";

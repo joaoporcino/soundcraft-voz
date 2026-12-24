@@ -1,4 +1,4 @@
-import { escolherComandoPessoa } from "./casos-de-uso/voz/escolher-comando-pessoa.js";
+import { escolherComandoPessoa } from "../aplicacao/casos-de-uso/voz/index.js";
 import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
 import { consultarEscolhaJev } from "../integracoes/adapters/jev-escolha-comando.js";
 import { validarConfigPiloto } from "../dominio/instalacao/configuracao-piloto.js";

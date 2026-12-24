@@ -4,8 +4,8 @@ import { spawn } from "node:child_process";
 import { appendFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { criarComposicaoRegistroPiloto } from "../../src/aplicacao/composicao-registro-piloto.js";
-import { criarOperacoesComuns } from "../../src/aplicacao/composicao-terminal.js";
+import { criarComposicaoRegistroPiloto } from "../../src/composicao/registro-piloto.js";
+import { criarOperacoesComuns } from "../../src/composicao/terminal.js";
 import { criarFachadaOperacoes } from "../../src/interfaces/dispatch-operacoes.js";
 import { prepararRegistroEvento } from "../fixtures/registro-evento.js";
 import { TERMINAL } from "../fixtures/terminal.js";
@@ -135,7 +135,7 @@ test("CAL-10: dois processos percebendo a mesma transição gravam uma única li
   const modulo = (caminho) => JSON.stringify(pathToFileURL(path.resolve(caminho)).href);
   const script = `
     const { abrirBancoJsonTeste } = await import(${modulo("test/fixtures/banco-local-json.js")});
-    const { criarComposicaoRegistroPiloto } = await import(${modulo("src/aplicacao/composicao-registro-piloto.js")});
+    const { criarComposicaoRegistroPiloto } = await import(${modulo("src/composicao/registro-piloto.js")});
     const relogio = { agora: () => Date.parse("2099-01-02T13:00:00Z"), fuso: () => "America/Sao_Paulo" };
     const banco = abrirBancoJsonTeste(${JSON.stringify(c.arquivo)}, { relogio });
     const registro = criarComposicaoRegistroPiloto({ banco, caminho: ${JSON.stringify(c.historico)} });

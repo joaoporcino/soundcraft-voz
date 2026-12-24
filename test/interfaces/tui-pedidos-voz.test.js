@@ -10,7 +10,7 @@ import { Aplicativo } from "../../src/interfaces/tui/aplicativo.js";
 import { criarFronteiraTui } from "../../src/interfaces/tui/fronteira.js";
 import { horaLocal, LIMITE_PEDIDOS } from "../../src/interfaces/tui/pedidos-voz.js";
 import { criarFachadaOperacoes } from "../../src/interfaces/dispatch-operacoes.js";
-import { criarComposicaoTerminal } from "../../src/aplicacao/composicao-terminal.js";
+import { criarComposicaoTerminal } from "../../src/composicao/terminal.js";
 import { criarRegistroOperacional } from "../../src/dominio/analise/registro-operacional.js";
 import { criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 

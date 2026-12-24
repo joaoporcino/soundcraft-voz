@@ -9,7 +9,7 @@ import {
   motivoDaDuvidaNoCadastro, selecionarCandidatosCadastro, temNegacao,
 } from "../aplicacao/casos-de-uso/voz/index.js";
 import { criarCatalogoGestaoCadastros } from "../aplicacao/catalogo-gestao-cadastros.js";
-import { ENDPOINT, MODELO } from "../aplicacao/composicao-escolha-comando-jev.js";
+import { ENDPOINT, MODELO } from "./escolha-comando-jev.js";
 import { criarComposicaoContextoAcl } from "../aplicacao/composicao-contexto-acl.js";
 import { montarContextoCadastro, traduzirReferenciasCadastro } from "../harness/contexto-cadastro.js";
 import { planejarRetornoTexto } from "../harness/planejar-retorno-texto.js";
@@ -21,7 +21,7 @@ import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
 import { errosDeParametros } from "../aplicacao/validacao-parametros.js";
 import { criarComposicaoOperacoesMesa } from "../aplicacao/composicao-operacoes-mesa.js";
 import { concessoesIniciais, semearPerfisIniciais } from "../aplicacao/perfis-iniciais.js";
-import { alvosDosPerfisDoPiloto } from "../aplicacao/composicao-teste-voz-piloto.js";
+import { alvosDosPerfisDoPiloto } from "./voz-piloto.js";
 
 /** Origem atual do ator: a pessoa ligada à via de captura na configuração do piloto. */
 export function atorDaEntradaDoPiloto(config, pessoa) {

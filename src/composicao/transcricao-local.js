@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { criarMotorWhisper, LIMITE_AUDIO_WHISPER } from "../integracoes/adapters/whisper-local.js";
 import { criarTranscritorLocal } from "../integracoes/transcricao-porta.js";
-import { transcreverArquivoLocal } from "./casos-de-uso/voz/transcrever-arquivo-local.js";
+import { transcreverArquivoLocal } from "../aplicacao/casos-de-uso/voz/index.js";
 
 const PYTHON = fileURLToPath(new URL(
   process.platform === "win32" ? "../../.venv/Scripts/python.exe" : "../../.venv/bin/python",

@@ -1,4 +1,4 @@
-import { criarComposicaoTerminal } from "../aplicacao/composicao-terminal.js";
+import { criarComposicaoTerminal } from "../composicao/terminal.js";
 import { criarComposicaoPortasMesa } from "../composicao/portas-mesa.js";
 import { criarFachadaOperacoes } from "./dispatch-operacoes.js";
 import { criarFronteiraTui } from "./tui/fronteira.js";

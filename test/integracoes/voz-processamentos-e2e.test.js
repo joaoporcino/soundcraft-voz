@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { setTimeout as esperar } from "node:timers/promises";
-import { criarLacoVozPiloto } from "../../src/aplicacao/composicao-teste-voz-piloto.js";
+import { criarLacoVozPiloto } from "../../src/composicao/voz-piloto.js";
 import { concessoesIniciais, semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
 import { criarComposicaoProcessamentos } from "../../src/composicao/processamentos.js";
 import { converterParametroProcessamento } from "../../src/integracoes/adapters/soundcraft-ui-processamentos.js";

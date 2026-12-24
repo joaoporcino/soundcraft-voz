@@ -1,5 +1,5 @@
 import { writeFileSync } from "node:fs";
-import { criarComposicaoInstalacao } from "../../src/aplicacao/composicao-instalacao.js";
+import { criarComposicaoInstalacao } from "../../src/composicao/instalacao.js";
 
 export function abrirBancoJsonTeste(arquivo, { relogio } = {}) {
   return criarComposicaoInstalacao({ caminhoPadrao: arquivo, relogio }).banco;

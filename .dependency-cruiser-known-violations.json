@@ -242,48 +242,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/aplicacao/composicao-acesso-restauracao-piloto.js",
-    "to": "src/aplicacao/casos-de-uso/eventos/consultar-evento-atual.js",
-    "unresolvedTo": "./casos-de-uso/eventos/consultar-evento-atual.js",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "so-via-index-de-fora"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/aplicacao/composicao-comissionamento-envio.js",
-    "to": "src/aplicacao/casos-de-uso/mesa/comissionar-envio.js",
-    "unresolvedTo": "./casos-de-uso/mesa/comissionar-envio.js",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "so-via-index-de-fora"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/aplicacao/composicao-consulta-leitura.js",
-    "to": "src/aplicacao/casos-de-uso/mesa/consulta-limitada-mesa.js",
-    "unresolvedTo": "./casos-de-uso/mesa/consulta-limitada-mesa.js",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "so-via-index-de-fora"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/aplicacao/composicao-contexto-acl.js",
     "to": "src/aplicacao/casos-de-uso/eventos/consultar-evento-atual.js",
     "unresolvedTo": "./casos-de-uso/eventos/consultar-evento-atual.js",
@@ -298,149 +256,9 @@
   },
   {
     "type": "dependency",
-    "from": "src/aplicacao/composicao-controle-retorno.js",
-    "to": "src/aplicacao/casos-de-uso/mesa/sessao-retorno.js",
-    "unresolvedTo": "./casos-de-uso/mesa/sessao-retorno.js",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "so-via-index-de-fora"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/aplicacao/composicao-escolha-comando-jev.js",
-    "to": "src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js",
-    "unresolvedTo": "./casos-de-uso/voz/escolher-comando-pessoa.js",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "so-via-index-de-fora"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/aplicacao/composicao-operacoes-mesa.js",
     "to": "src/aplicacao/casos-de-uso/eventos/consultar-evento-atual.js",
     "unresolvedTo": "./casos-de-uso/eventos/consultar-evento-atual.js",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "so-via-index-de-fora"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/aplicacao/composicao-registro-piloto.js",
-    "to": "src/aplicacao/casos-de-uso/eventos/consultar-evento-atual.js",
-    "unresolvedTo": "./casos-de-uso/eventos/consultar-evento-atual.js",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "so-via-index-de-fora"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/aplicacao/composicao-retorno-simulado.js",
-    "to": "src/aplicacao/casos-de-uso/mesa/ajustar-retorno-simulado.js",
-    "unresolvedTo": "./casos-de-uso/mesa/ajustar-retorno-simulado.js",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "so-via-index-de-fora"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/aplicacao/composicao-retorno-simulado.js",
-    "to": "src/aplicacao/casos-de-uso/mesa/sessao-retorno.js",
-    "unresolvedTo": "./casos-de-uso/mesa/sessao-retorno.js",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "so-via-index-de-fora"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/aplicacao/composicao-retorno-simulado.js",
-    "to": "src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js",
-    "unresolvedTo": "./casos-de-uso/voz/registrar-desfecho-piloto.js",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "so-via-index-de-fora"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/aplicacao/composicao-retorno-simulado.js",
-    "to": "src/aplicacao/casos-de-uso/voz/registrar-pedido-simulado.js",
-    "unresolvedTo": "./casos-de-uso/voz/registrar-pedido-simulado.js",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "so-via-index-de-fora"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/aplicacao/composicao-teste-voz-piloto.js",
-    "to": "src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js",
-    "unresolvedTo": "./casos-de-uso/voz/registrar-desfecho-piloto.js",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "so-via-index-de-fora"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/aplicacao/composicao-teste-voz-piloto.js",
-    "to": "src/aplicacao/casos-de-uso/voz/testar-voz-piloto.js",
-    "unresolvedTo": "./casos-de-uso/voz/testar-voz-piloto.js",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "so-via-index-de-fora"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/aplicacao/composicao-transcricao-local.js",
-    "to": "src/aplicacao/casos-de-uso/voz/transcrever-arquivo-local.js",
-    "unresolvedTo": "./casos-de-uso/voz/transcrever-arquivo-local.js",
     "dependencyTypes": [
       "local",
       "import"
@@ -539,20 +357,6 @@
     "from": "src/aplicacao/retorno-texto-acl.js",
     "to": "src/aplicacao/casos-de-uso/mesa/sessao-retorno.js",
     "unresolvedTo": "./casos-de-uso/mesa/sessao-retorno.js",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "so-via-index-de-fora"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/interfaces/cli-piloto.js",
-    "to": "src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js",
-    "unresolvedTo": "../aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js",
     "dependencyTypes": [
       "local",
       "import"

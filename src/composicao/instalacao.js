@@ -4,10 +4,10 @@ import {
   atualizarCanaisFonteInstalacao, atualizarMapeamentoRetornoInstalacao, atualizarPortaInstalacao,
   consultarCadastroInstalacao, consultarOpcoesRetorno, consultarTopologiaInstalacao, explicarFalhaCadastro,
   registrarCadastroInstalacao,
-} from "./cadastro-instalacao.js";
+} from "../aplicacao/cadastro-instalacao.js";
 import {
   consultarEscolhaRetornoLocal, escolherRetornoLocal, registrarMusicoLocal,
-} from "./escolha-retorno-local.js";
+} from "../aplicacao/escolha-retorno-local.js";
 import { criarRepositorioInstalacaoJson } from "../integracoes/repositorio-instalacao-json.js";
 import { criarBancoLocalJson } from "../integracoes/banco-local-json.js";
 

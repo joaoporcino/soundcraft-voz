@@ -1,5 +1,5 @@
-import { ehTerminalLocal } from "./casos-de-uso/acesso/index.js";
-import { idEventoAtual } from "./casos-de-uso/eventos/consultar-evento-atual.js";
+import { ehTerminalLocal } from "../aplicacao/casos-de-uso/acesso/index.js";
+import { idEventoAtual } from "../aplicacao/casos-de-uso/eventos/index.js";
 
 /** Restauração pelo terminal local: exige o evento atual e nega se ele mudar durante a sessão. */
 export function criarAcessoRestauracaoPiloto({ banco, terminal }) {
