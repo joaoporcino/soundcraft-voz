@@ -66,7 +66,9 @@ const RECUSAS_CALENDARIO = {
 const RECUSAS_ETAPA = {
   perfil_igual_ao_papel: "escolha um perfil diferente do papel.",
   papel_nao_encontrado: "papel ou perfil não encontrado. Recarregue a lista.",
-  perfil_nao_encontrado: "este papel já está sem indicação de perfil nesta etapa.",
+  perfil_nao_encontrado: "não há perfil indicado nesta etapa para este papel ou pessoa.",
+  pessoa_nao_encontrada: "pessoa não encontrada. Volte e consulte de novo.",
+  pessoa_fora_da_escala: "a pessoa não está na escala deste evento. Adicione-a antes de dar um perfil.",
   privilegio_protegido: "o papel de administrador é protegido.",
   mesa_nao_encontrada_ou_inativa: "mesa não encontrada ou inativa. Escolha uma mesa ativa.",
   posicao_ocupada: "já há uma configuração nesta posição. Desvincule-a antes ou escolha outra posição.",
@@ -75,7 +77,6 @@ const RECUSAS_ETAPA = {
   mesa_indisponivel: "a mesa simulada está indisponível para a troca de etapa.",
   mesa_fora_da_simulacao: "a carga só é permitida no simulador em loopback.",
   falha_persistencia: "falha ao gravar a etapa.",
-  passagem_sempre_liberada: "a passagem de som é sempre liberada.",
   etapa_inicial_fixa: "a passagem de som faz parte de todo evento: não é renomeada nem excluída.",
   etapa_atual_em_uso: "esta é a etapa atual. Troque de etapa antes de excluir.",
   etapa_com_vinculos: "remova antes os perfis e as configurações da mesa desta etapa.",

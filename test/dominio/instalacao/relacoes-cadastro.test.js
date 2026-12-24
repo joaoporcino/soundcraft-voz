@@ -22,7 +22,7 @@ function documento() {
     eventos: [{ id: "#evento", nome: "Evento", revisao: { encarnacao: 1, contador: 0 },
       participantes: [{ id: "#participante", evento: "#evento", pessoa: "#pessoa", papeis: ["#papel"], retornoDigital: 1 }],
       etapas: [{ id: "#etapa", evento: "#evento", nome: "Etapa", acesso: "liberado",
-        perfis: [{ papel: "#papel", perfil: "#perfil" }],
+        perfis: [{ papel: "#papel", perfil: "#perfil" }, { pessoa: "#pessoa", perfil: "#perfil" }],
         configuracoes: [{ posicao: 1, mesa: "#mesa", tipo: "cue", show: "Culto", nome: "Abertura" }] }],
       usosEquipamento: [{ id: "#uso", evento: "#evento", equipamento: "#mic", participante: "#participante", canal: 2 }] }],
     pessoasInativas: ["#fora"], equipamentosInativos: ["#velho"], ultimoEvento: "#evento", ultimaEncarnacao: 1,
@@ -83,6 +83,9 @@ const AUSENTES_SEM_ID = {
   "cadastros.ocorrencias[].encerradaEm": "data e hora de encerramento",
 };
 
+/** Cada perfil da etapa é de um papel ou de uma pessoa: o outro campo fica ausente no item. */
+const ALTERNATIVOS = ["cadastros.eventos[].etapas[].perfis[].papel", "cadastros.eventos[].etapas[].perfis[].pessoa"];
+
 function caminhoDoCampo(caminho, chave) {
   return caminho ? `${caminho}.${chave}` : chave;
 }
@@ -117,7 +120,7 @@ test("o documento de referência é válido e cobre todas as coleções do cadas
   const dados = documento();
   const ausentes = new Set();
   assert.equal(campoInvalidoCadastroInstalacao(observarLeituras(dados, ausentes)), null);
-  assert.deepEqual(ausentes, new Set(Object.keys(AUSENTES_SEM_ID)));
+  assert.deepEqual(ausentes, new Set([...Object.keys(AUSENTES_SEM_ID), ...ALTERNATIVOS]));
   assert.ok(Object.values(AUSENTES_SEM_ID).every((motivo) => motivo.trim()));
   assert.deepEqual([...listasSemItem(dados)].filter(([, tamanho]) => !tamanho).map(([caminho]) => caminho), []);
   for (const chave of Object.keys(criarCadastrosLocais())) assert.ok(chave in dados.cadastros, chave);

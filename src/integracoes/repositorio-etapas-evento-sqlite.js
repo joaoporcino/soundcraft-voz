@@ -1,5 +1,5 @@
 import {
-  efeitoDaEtapa, etapaComAcesso, etapasDoEvento, ID_ETAPA_PASSAGEM, pedidoDeEtapaValido, recusaNaPassagem,
+  efeitoDaEtapa, etapaPublica, etapasDoEvento, ID_ETAPA_PASSAGEM, pedidoDeEtapaValido, recusaNaPassagem,
 } from '../dominio/eventos/etapa.js';
 import { T_EVENTO, T_REVISAO, emSnapshot, lerRevisao, transacionar } from './persistencia-eventos-sqlite.js';
 
@@ -17,7 +17,8 @@ export function verificarTabelaEtapasEvento(db) { verificar(db, TABELA_ETAPAS_EV
 
 export const TABELA_ETAPA_ACESSO = 'evento_etapa_acesso_local';
 export const TABELA_ETAPA_ATUAL = 'evento_etapa_atual_local';
-// Tabelas à parte: a etapa gravada antes não muda, e sem linha de acesso ela vale como restrita.
+// Tabelas à parte: a etapa gravada antes não muda. A de acesso não é mais lida nem escrita, e fica no schema
+// para os bancos já migrados abrirem; a linha sai junto com a etapa.
 const SQL_ACESSO = `CREATE TABLE ${TABELA_ETAPA_ACESSO} (
   evento TEXT NOT NULL,
   id TEXT NOT NULL,
@@ -47,8 +48,8 @@ const recusar = (motivo) => ({ estado: "recusado", motivo });
 const comEfeito = (etapa) => ({ etapa, efeito: efeitoDaEtapa(etapa) });
 
 /**
- * `esquemaDisponivel` e `migrar` são do cadastro de etapas; `acessoDisponivel` e `migrarAcesso`, do acesso e
- * da etapa atual. `eventoAtual()` é a seleção registrada: o SQLite experimental não tem calendário.
+ * `esquemaDisponivel` e `migrar` são do cadastro de etapas; `acessoDisponivel` e `migrarAcesso`, da etapa
+ * atual. `eventoAtual()` é a seleção registrada: o SQLite experimental não tem calendário.
  */
 export function criarRepositorioEtapasEvento({
   db, esquemaDisponivel, migrar, acessoDisponivel, migrarAcesso, eventoAtual,
@@ -57,11 +58,8 @@ export function criarRepositorioEtapasEvento({
 
   function gravadas(evento) {
     if (!esquemaDisponivel()) return [];
-    const acessos = acessoDisponivel() ? new Map(db.prepare(
-      `SELECT id, acesso FROM ${TABELA_ETAPA_ACESSO} WHERE evento = ?`,
-    ).all(evento).map(({ id, acesso }) => [id, acesso])) : new Map();
     return db.prepare(`SELECT id, evento, nome FROM ${TABELA_ETAPAS_EVENTO} WHERE evento = ? ORDER BY id`)
-      .all(evento).map((etapa) => ({ ...etapa, acesso: acessos.get(etapa.id) }));
+      .all(evento).map((etapa) => ({ ...etapa }));
   }
 
   function idDaAtual(evento) {
@@ -102,25 +100,17 @@ export function criarRepositorioEtapasEvento({
     return { estado: "etapa_trocada", ...comEfeito(etapa) };
   }
 
-  function gravarAcesso(evento, id, acesso) {
-    db.prepare(`INSERT INTO ${TABELA_ETAPA_ACESSO} (evento, id, acesso) VALUES (?, ?, ?)
-      ON CONFLICT (evento, id) DO UPDATE SET acesso = excluded.acesso`).run(evento, id, acesso);
-  }
-
-  function alterar(acao, { evento, id, nome, acesso, encarnacao, revisao: contador }, atualDoEvento) {
+  function alterar(acao, { evento, id, nome, encarnacao, revisao: contador }, atualDoEvento) {
     if (!eventoExiste(evento)) return recusar("evento_nao_encontrado");
     const revisao = lerRevisao(db, evento);
     if (encarnacao !== revisao.encarnacao || contador !== revisao.contador) return recusar("conflito_revisao");
-    const fixa = recusaNaPassagem(acao, { id, acesso });
+    const fixa = recusaNaPassagem(acao, { id });
     if (fixa) return recusar(fixa);
     const atual = gravadas(evento).find((item) => item.id === id);
-    const publica = (item) => etapaComAcesso(evento, item);
-    if (acao === "definir_acesso" && id === ID_ETAPA_PASSAGEM) {
-      return { estado: "inalterada", etapa: publica(atual ?? etapasDoEvento(evento, [])[0]), revisao };
-    }
+    const publica = (item) => etapaPublica(evento, item);
     if (acao === "criar" && atual) return recusar("etapa_ja_existe");
     if (acao !== "criar" && !atual) return recusar("etapa_nao_encontrada");
-    if ((acao === "renomear" && atual.nome === nome) || (acao === "definir_acesso" && atual.acesso === acesso)) {
+    if (acao === "renomear" && atual.nome === nome) {
       return { estado: "inalterada", etapa: publica(atual), revisao };
     }
     if (acao === "excluir" && atualDoEvento === evento && idDaAtual(evento) === id) {
@@ -128,14 +118,10 @@ export function criarRepositorioEtapasEvento({
     }
     if (revisao.contador >= Number.MAX_SAFE_INTEGER) return recusar("limite_revisao");
     if (!esquemaDisponivel()) migrar();
-    if (["criar", "definir_acesso"].includes(acao) && !acessoDisponivel()) migrarAcesso();
     if (acao === "criar") {
       db.prepare(`INSERT INTO ${TABELA_ETAPAS_EVENTO} (evento, id, nome) VALUES (?, ?, ?)`).run(evento, id, nome);
-      gravarAcesso(evento, id, acesso);
     } else if (acao === "renomear") {
       db.prepare(`UPDATE ${TABELA_ETAPAS_EVENTO} SET nome = ? WHERE evento = ? AND id = ?`).run(nome, evento, id);
-    } else if (acao === "definir_acesso") {
-      gravarAcesso(evento, id, acesso);
     } else if (acao === "excluir") {
       db.prepare(`DELETE FROM ${TABELA_ETAPAS_EVENTO} WHERE evento = ? AND id = ?`).run(evento, id);
     } else {
@@ -145,7 +131,7 @@ export function criarRepositorioEtapasEvento({
     const incremento = db.prepare(`UPDATE ${T_REVISAO} SET contador = ?
       WHERE evento_id = ? AND encarnacao = ? AND contador = ?`).run(novaRevisao.contador, evento, encarnacao, contador);
     if (incremento.changes !== 1) throw new Error("revisão do evento não avançou");
-    const etapa = publica({ ...atual, id, nome: nome ?? atual?.nome, acesso: acesso ?? atual?.acesso });
+    const etapa = publica({ ...atual, id, nome: nome ?? atual?.nome });
     return { estado: "alterada", etapa, revisao: novaRevisao };
   }
 

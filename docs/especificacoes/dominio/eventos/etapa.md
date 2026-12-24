@@ -21,7 +21,7 @@ Na fachada da CLI, `evento etapa listar --evento ID` e `evento etapa consultar -
 
 Criação, renomeação e exclusão comparam a encarnação e o contador do evento em uma transação. Uma alteração efetiva incrementa o contador. Revisão vencida, etapa de outro evento ou erro de persistência impedem a alteração. Excluir exige etapa sem vínculo ou uso. Com perfis ou configurações, a recusa é `etapa_com_vinculos`, com as quantidades em `perfis` e `configuracoes`, sem gravar. A exclusão de um evento com etapas é recusada até que as etapas sejam removidas de forma explícita.
 
-O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json) guarda as etapas no evento e avança sua revisão na mesma escrita. Após reabrir, o cadastro da etapa e a revisão refletem a última gravação confirmada. A persistência experimental SQLite guarda o cadastro no schema v4 e o acesso e a etapa atual em tabelas do v6, e migra na primeira escrita válida que precise delas.
+O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json) guarda as etapas no evento e avança sua revisão na mesma escrita. Após reabrir, o cadastro da etapa e a revisão refletem a última gravação confirmada. A persistência experimental SQLite guarda o cadastro no schema v4 e a etapa atual em tabela do v6, e migra na primeira escrita válida que precise delas.
 
 ## Etapa inicial e acesso
 
@@ -147,7 +147,7 @@ A saída contém `tentativas` na ordem executada, `etapaConfirmada` e `efeitosOb
       "regras": "Predicado sobre a associação registrada na etapa; não adiciona participante, não infere presença, acesso ou aplicação de configuração da mesa. A identidade do participante e a relação de participantes por etapa ainda precisam ser definidas."
     }
   ],
-  "limitacoes": "O JSON persiste acesso, perfis e configurações no evento. Participantes por etapa e aplicação na mesa real continuam pendentes. As alterações de ACL passam por suas próprias operações autorizadas."
+  "limitacoes": "O JSON persiste perfis e configurações no evento. Participantes por etapa e aplicação na mesa real continuam pendentes. As alterações de ACL passam por suas próprias operações autorizadas."
 }
 ```
 
@@ -162,15 +162,14 @@ O JSON grava os dados da etapa e seus vínculos sob a revisão do evento. A pers
 | `evento` | referencia a modelo.evento | ID obrigatório de evento existente |
 | `id` | texto | ID estável e único dentro do evento |
 | `nome` | texto | Nome obrigatório, alterável com revisão |
-| `acesso` | enum | `liberado` ou `restrito`, pela [decisão de 23/12/2026](#etapa-inicial-e-acesso) |
-| `perfis` | lista de `{ papel, perfil }` | [perfil por etapa](#perfil-por-etapa); pode estar vazia |
+| `perfis` | lista de `{ papel, perfil }` ou `{ pessoa, perfil }` | [perfil por etapa](#perfil-por-etapa); pode estar vazia |
 | `configuracoes` | lista de `{ posicao, mesa, tipo, show, nome }` | [configurações da mesa](#configurações-da-mesa-na-etapa); pode estar vazia |
 | `participantes` | colecao de referencias a modelo.participante_evento | proposta de participantes por etapa; cardinalidade, efeito e presenca pendentes |
 | `configuracoesMesa` | colecao de referencias a modelo.configuracao_salva_mesa | configurações vinculadas para aplicação na troca explícita, com a posição e o comportamento de falha aprovados na PU-08 |
 
 ## Regras e pendências
 
-A troca de etapa é solicitada explicitamente por pessoa autorizada e aciona a aplicação das configurações vinculadas, como cue ou snapshot quando a mesa e o adapter oferecerem suporte. A etapa pode não ter configuração vinculada; não escolher configuração por suposição. Não há confirmação posterior. A troca não reescreve concessões; o [acesso da etapa](#etapa-inicial-e-acesso) e os [perfis](#perfil-por-etapa) dizem quais delas valem. A política de ordenação, falha e confirmação está definida na seção de simulação. A integração com configurações reais depende de capacidade e efeito observado no adapter. Ordenação de etapas e equipamentos por etapa também seguem pendentes.
+A troca de etapa é solicitada explicitamente por pessoa autorizada e aciona a aplicação das configurações vinculadas, como cue ou snapshot quando a mesa e o adapter oferecerem suporte. A etapa pode não ter configuração vinculada; não escolher configuração por suposição. Não há confirmação posterior. A troca não reescreve concessões; os [perfis](#perfil-por-etapa) dizem quais delas valem. A política de ordenação, falha e confirmação está definida na seção de simulação. A integração com configurações reais depende de capacidade e efeito observado no adapter. Ordenação de etapas e equipamentos por etapa também seguem pendentes.
 
 A modelagem de participantes e transições continua em proposta. Ausência de informação não comprova estado, permissão ou ligação.
 

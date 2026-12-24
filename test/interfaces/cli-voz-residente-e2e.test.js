@@ -25,7 +25,7 @@ const comConfianca = (resposta) => resposta && {
 };
 
 async function preparar(t, {
-  endereco, papelBia = "musico", etapaRestrita = false, sobrescritas = {}, listas, mesaCadastrada = false,
+  endereco, papelBia = "musico", perfilRestrito = false, sobrescritas = {}, listas, mesaCadastrada = false,
 } = {}) {
   const pasta = await mkdtemp(join(tmpdir(), "soundcraft-residente-"));
   t.after(() => rm(pasta, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
@@ -70,9 +70,15 @@ async function preparar(t, {
     banco.entradasComputador.definir({ pessoa, dispositivo: "Interface Fictícia", api: "ASIO", via,
       revisao: banco.entradasComputador.consultar().revisao });
   }
-  if (etapaRestrita) {
-    const { encarnacao, contador: revisao } = banco.etapas.executar("listar", { evento: "ev" }, () => true).revisao;
-    banco.etapas.executar("criar", { evento: "ev", id: "coral", nome: "Coral", acesso: "restrito", encarnacao, revisao }, () => true);
+  if (perfilRestrito) {
+    // No coral o músico vale como `ouvinte`, um perfil sem concessão.
+    banco.pessoas.cadastrarPapel({ id: "ouvinte", codigo: "ouvinte", nome: "Ouvinte" });
+    const executar = (acao, pedido) => {
+      const { encarnacao, contador: revisao } = banco.etapas.executar("listar", { evento: "ev" }, () => true).revisao;
+      return banco.etapas.executar(acao, { evento: "ev", id: "coral", ...pedido, encarnacao, revisao }, () => true);
+    };
+    executar("criar", { nome: "Coral" });
+    executar("definir_perfil", { papel: "musico", perfil: "ouvinte" });
     assert.equal(banco.etapas.executar("trocar", { id: "coral" }, () => true).estado, "etapa_trocada");
   }
   descartarTrocasPreparo(banco);
@@ -148,20 +154,20 @@ test("PALAVRA-SIMULACAO: o pedido com a palavra altera só o retorno da pessoa d
   }
 });
 
-test("PALAVRA-SIMULACAO: os filtros e os controles do laço também valem, e a etapa restrita só aceita o operador", async (t) => {
+test("PALAVRA-SIMULACAO: os filtros e os controles do laço também valem, e o perfil da etapa não limita o operador", async (t) => {
   const pedidos = [
     ["liga o solo do canal 4", [operacao("solo_canal_mesa"), resposta({ canal: "c1", solo: "k1" }), operacao("fim")], "solo^1"],
     ["desliga o compressor do violão",
       [operacao("compressor_canal_mesa"), resposta({ canal: "c1", bypass: "v1" }), operacao("fim")], "dyn.bypass^1"],
   ];
   for (const [frase, roteiro, quadro] of pedidos) {
-    const c = await preparar(t, { papelBia: "administrador", etapaRestrita: true });
+    const c = await preparar(t, { papelBia: "administrador", perfilRestrito: true });
     const { linhas } = await c.rodar({ frases: { ...FRASES, 1000: `Mesa de som, ${frase}` }, roteiro });
     assert.deepEqual([linhas[1].estado, c.simulador.comandos], ["aplicado_simulado", [`3:::SETD^i.3.${quadro}`]], frase);
   }
-  const musico = await preparar(t, { etapaRestrita: true });
+  const musico = await preparar(t, { perfilRestrito: true });
   const { corpos, linhas } = await musico.rodar();
-  assert.deepEqual([linhas[1].estado, linhas[1].motivo], ["recusado", "etapa_restrita"]);
+  assert.deepEqual([linhas[1].estado, linhas[1].motivo], ["recusado", "perfil_da_etapa"]);
   assert.deepEqual([corpos, musico.simulador.comandos], [[], []]);
 });
 
@@ -231,12 +237,12 @@ test("PALAVRA-CADASTRO: o cadastro dito grava com o ator da via e um só desfech
   assert.deepEqual(c.simulador.comandos, []);
 });
 
-test("PALAVRA-CADASTRO: sem concessão, com negação ou em etapa restrita, a pergunta do tipo não é feita e nada é gravado", async (t) => {
+test("PALAVRA-CADASTRO: sem concessão, com negação ou com perfil de etapa que não concede, a pergunta do tipo não é feita e nada é gravado", async (t) => {
   // Sem cadastro possível, o pedido segue o laço de som como sem a opção, com as mesmas chamadas.
   for (const [preparo, frase, roteiro, estado, motivo] of [
     [{}, "cadastra a Maria Souza", [operacao("duvida")], "duvida"],
     [{ papelBia: "administrador" }, "não cadastra a Maria Souza", [operacao("duvida")], "duvida"],
-    [{ etapaRestrita: true }, "cadastra a Maria Souza", [], "recusado", "etapa_restrita"],
+    [{ perfilRestrito: true }, "cadastra a Maria Souza", [], "recusado", "perfil_da_etapa"],
   ]) {
     const c = await preparar(t, preparo);
     const antes = await gravado(c);
@@ -337,7 +343,7 @@ async function comEtapaComCue(t) {
     const { encarnacao, contador } = c.banco.etapas.executar("listar", { evento: "ev" }, () => true).revisao;
     return { encarnacao, revisao: contador };
   };
-  c.banco.etapas.executar("criar", { evento: "ev", id: "louvor", nome: "Louvor", acesso: "liberado", ...revisao() },
+  c.banco.etapas.executar("criar", { evento: "ev", id: "louvor", nome: "Louvor", ...revisao() },
     () => true);
   for (const [posicao, tipo, nome] of [[1, "cue", "Palavra"], [2, "snapshot", "Louvor"]]) {
     const vinculada = c.banco.etapas.executar("vincular_configuracao", {

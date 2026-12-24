@@ -1,3 +1,4 @@
+import { ID_EVENTO_PADRAO } from '../../dominio/eventos/etapa.js';
 import { criarAcessoPorContexto } from './acesso-concessoes.js';
 
 export function papeisDoAtor(banco, ator, contexto) {
@@ -7,6 +8,13 @@ export function papeisDoAtor(banco, ator, contexto) {
   const papeis = evento.participantes.filter((participante) => participante.pessoa === ator)
     .flatMap((participante) => participante.papeis);
   return [...new Set(papeis)];
+}
+
+/** O perfil da etapa só vale para quem está ativo e na escala; no evento padrão basta estar ativo. */
+function podeTerPerfilNaEtapa(banco, ator, contexto) {
+  if (!banco.pessoas.estaAtiva(ator)) return false;
+  return contexto === ID_EVENTO_PADRAO
+    || banco.eventos.consultarEvento(contexto)?.participantes.some(({ pessoa }) => pessoa === ator) === true;
 }
 
 /**
@@ -34,6 +42,7 @@ export function criarFabricaAcessoPersistido({ banco, contextoConfiavel, resolve
       if ((papelObrigatorio !== undefined && !papeisDoAtor(banco, ator, contexto).includes(papelObrigatorio))
         || !banco.acesso.estaAtualizada(fixado.revisao)) return { papeis: [], regras: [] };
       if (!vigentes) return { papeis: fixado.papeis, regras: fixado.regras };
+      if (!podeTerPerfilNaEtapa(banco, ator, contexto)) return { papeis: [], regras: [] };
       const papeis = vigentes(fixado.papeis);
       if (!papeis.length) return { papeis, regras: [] };
       const atual = banco.acesso.listarComRevisao({ papeis, contexto });

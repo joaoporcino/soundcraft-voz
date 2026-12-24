@@ -5,7 +5,7 @@ import { criarEquipe } from "../pessoas/equipe.js";
 import { exigirNomeEventoUnico } from "../eventos/nome-evento.js";
 import { criarParticipanteEvento } from "../eventos/participante-evento.js";
 import { substituirUsosEquipamentoEvento } from "../eventos/uso-equipamento-evento.js";
-import { ACESSOS_ETAPA, configuracaoDeEtapaValida, recusaDoPerfil } from "../eventos/etapa.js";
+import { configuracaoDeEtapaValida } from "../eventos/etapa.js";
 import { dataHoraLocalValida } from "../eventos/ocorrencia.js";
 import { vinculosComputadorValidos } from "../voz/vinculo-entrada-computador.js";
 import { palavraValida } from "../voz/palavra-de-aviso.js";
@@ -45,11 +45,16 @@ function conferirNomes(eventos) {
   });
 }
 
-function perfisValidos(perfis = [], papeis) {
-  referencias(perfis.flatMap(({ papel, perfil }) => [papel, perfil]).filter((item, i, todos) => todos.indexOf(item) === i),
-    papeis);
-  return new Set(perfis.map(({ papel }) => papel)).size === perfis.length
-    && !perfis.some((item) => recusaDoPerfil(item));
+/** Cada item é de um papel ou de uma pessoa, um por alvo, e o perfil difere do papel que troca. */
+function perfisValidos(perfis = [], papeis, pessoas) {
+  const alvos = new Set();
+  for (const { papel, pessoa, perfil } of perfis) {
+    if ((papel === undefined) === (pessoa === undefined) || papel === perfil) return false;
+    referencias(papel === undefined ? [perfil] : [papel, perfil], papeis);
+    if (pessoa !== undefined) referencias([pessoa], pessoas);
+    alvos.add(JSON.stringify([papel ?? null, pessoa ?? null]));
+  }
+  return alvos.size === perfis.length;
 }
 
 function configuracoesValidas(configuracoes = [], equipamentos) {
@@ -70,8 +75,7 @@ function eventoValido(evento, banco, pessoas, papeis, equipamentos) {
   }
   ids(etapas);
   if (!etapas.every((etapa) => etapa.evento === id && texto(etapa.nome)
-    && (etapa.acesso === undefined || ACESSOS_ETAPA.includes(etapa.acesso))
-    && perfisValidos(etapa.perfis, papeis) && configuracoesValidas(etapa.configuracoes, equipamentos))) return false;
+    && perfisValidos(etapa.perfis, papeis, pessoas) && configuracoesValidas(etapa.configuracoes, equipamentos))) return false;
   for (const uso of substituirUsosEquipamentoEvento(id, usosEquipamento)) {
     referencias([uso.equipamento], equipamentos);
     if (uso.participante !== undefined) referencias([uso.participante], idsParticipantes);

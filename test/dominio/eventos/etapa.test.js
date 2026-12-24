@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  ID_ETAPA_PASSAGEM, mesmasConfiguracoes, recusaDaExclusao, transicaoDosProprios,
+  etapaPublica, etapasSemPessoa, ID_ETAPA_PASSAGEM, mesmasConfiguracoes, recusaDaExclusao,
+  transicaoDosProprios,
 } from "../../../src/dominio/eventos/etapa.js";
+import { papeisEfetivos } from "../../../src/dominio/eventos/perfil-da-etapa.js";
 
 const perfil = { papel: "cantor", perfil: "tecnico" };
 const cue = { posicao: 2, mesa: "mesa-1", tipo: "cue", show: "Culto", nome: "Palavra" };
 const snapshot = { posicao: 1, mesa: "mesa-1", tipo: "snapshot", show: "Culto", nome: "Louvor" };
-const louvor = { id: "louvor", evento: "culto", nome: "Louvor", acesso: "liberado" };
+const louvor = { id: "louvor", evento: "culto", nome: "Louvor" };
 const pedido = (id, dados) => ({ evento: "culto", id, ...dados });
 const existe = { papeisExistem: true, mesaAtiva: true };
 
@@ -15,7 +17,6 @@ test("transição do perfil da etapa: recusa, repetição, troca e retirada", ()
   const definir = (etapa, dados, contexto = existe) =>
     transicaoDosProprios("definir_perfil", etapa, pedido("louvor", dados), contexto);
   assert.deepEqual(definir(undefined, perfil), { motivo: "etapa_nao_encontrada" });
-  assert.deepEqual(definir(louvor, { papel: "administrador", perfil: "tecnico" }), { motivo: "privilegio_protegido" });
   assert.deepEqual(definir(louvor, perfil, { papeisExistem: false }), { motivo: "papel_nao_encontrado" });
   const nova = { ...louvor, perfis: [perfil] };
   assert.deepEqual(definir(louvor, perfil), { alterada: true, etapa: nova, gravar: nova });
@@ -25,6 +26,52 @@ test("transição do perfil da etapa: recusa, repetição, troca e retirada", ()
   const remover = (etapa) => transicaoDosProprios("remover_perfil", etapa, pedido("louvor", { papel: "cantor" }));
   assert.deepEqual(remover(nova), { alterada: true, etapa: louvor, gravar: louvor });
   assert.deepEqual(remover(louvor), { motivo: "perfil_nao_encontrado" });
+});
+
+test("o perfil da pessoa prevalece sobre o do papel e sai quando ela sai da escala", () => {
+  const perfis = [perfil, { pessoa: "ana", perfil: "ouvinte" }];
+  const etapa = { ...louvor, perfis };
+  assert.deepEqual(papeisEfetivos(["cantor", "coral"], etapa, "ana"), ["ouvinte"]);
+  assert.deepEqual(papeisEfetivos(["cantor", "coral"], etapa, "beto"), ["coral", "tecnico"]);
+  assert.deepEqual(papeisEfetivos(["cantor"], louvor, "ana"), ["cantor"]);
+  const definir = (dados, contexto) => transicaoDosProprios("definir_perfil", louvor, pedido("louvor", dados),
+    { papeisExistem: true, pessoaExiste: true, naEscala: true, ...contexto });
+  const daAna = { pessoa: "ana", perfil: "ouvinte" };
+  assert.deepEqual(definir(daAna).etapa.perfis, [daAna]);
+  assert.deepEqual(definir(daAna, { pessoaExiste: false }), { motivo: "pessoa_nao_encontrada" });
+  assert.deepEqual(definir(daAna, { naEscala: false }), { motivo: "pessoa_fora_da_escala" });
+  // A passagem de som que só tinha o perfil da pessoa deixa de ser gravada.
+  const passagem = { id: ID_ETAPA_PASSAGEM, evento: "culto", nome: "Passagem de som", perfis: [daAna] };
+  assert.deepEqual(etapasSemPessoa([etapa, passagem], "ana"), [{ ...louvor, perfis: [perfil] }]);
+  assert.deepEqual(etapasSemPessoa([etapa], "beto"), [etapa]);
+});
+
+test("dar ou retirar o perfil de administrador por etapa exige a permissão própria", () => {
+  const acao = (nome, etapa, dados, contexto) => transicaoDosProprios(nome, etapa, pedido("louvor", dados),
+    { papeisExistem: true, pessoaExiste: true, naEscala: true, ...contexto });
+  const comAdministrador = { ...louvor, perfis: [{ papel: "cantor", perfil: "administrador" }] };
+  const doAdministrador = { ...louvor, perfis: [{ pessoa: "ana", perfil: "ouvinte" }] };
+  for (const [nome, etapa, dados, extra] of [
+    ["definir_perfil", louvor, { papel: "cantor", perfil: "administrador" }],
+    ["definir_perfil", louvor, { papel: "administrador", perfil: "cantor" }],
+    ["definir_perfil", comAdministrador, { papel: "cantor", perfil: "tecnico" }],
+    ["remover_perfil", comAdministrador, { papel: "cantor" }],
+    ["definir_perfil", louvor, { pessoa: "ana", perfil: "administrador" }],
+    ["definir_perfil", louvor, { pessoa: "ana", perfil: "ouvinte" }, { pessoaAdministradora: true }],
+    ["remover_perfil", doAdministrador, { pessoa: "ana" }, { pessoaAdministradora: true }],
+  ]) {
+    for (const podeAtribuirAdministrador of [undefined, () => false]) {
+      assert.deepEqual(acao(nome, etapa, dados, { ...extra, podeAtribuirAdministrador }), { motivo: "acesso_negado" });
+    }
+    assert.equal(acao(nome, etapa, dados, { ...extra, podeAtribuirAdministrador: () => true }).alterada, true);
+  }
+});
+
+test("o acesso gravado antes é ignorado e não volta a ser gravado", () => {
+  const antiga = { ...louvor, acesso: "restrito", perfis: [perfil] };
+  assert.deepEqual(etapaPublica("culto", antiga), { ...louvor, perfis: [perfil] });
+  assert.deepEqual(transicaoDosProprios("vincular_configuracao", antiga, pedido("louvor", cue), existe).gravar,
+    { ...louvor, perfis: [perfil], configuracoes: [cue] });
 });
 
 test("transição da configuração da etapa: mesa inativa, posição ocupada e ordem", () => {

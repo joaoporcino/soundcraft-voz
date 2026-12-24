@@ -823,10 +823,18 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** contrato / proximo
 - **Depende de:** ACL-CONCESSOES, EVENTO-ETAPA-ATUAL, VOZ-EVENTO-PADRAO, CADASTRO-VINCULOS
 - **Especificação:** [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md), [docs/especificacoes/dominio/acesso/regra-acesso.md](../especificacoes/dominio/acesso/regra-acesso.md), [docs/especificacoes/dominio/instalacao/vinculo-retorno.md](../especificacoes/dominio/instalacao/vinculo-retorno.md), [docs/especificacoes/dominio/eventos/etapa.md](../especificacoes/dominio/eventos/etapa.md), [docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md](../especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md)
+- **Código:** [src/dominio/eventos/perfil-da-etapa.js](../../src/dominio/eventos/perfil-da-etapa.js)
+- **Testes:** [test/dominio/eventos/etapa.test.js](../../test/dominio/eventos/etapa.test.js), [test/interfaces/cli-etapa-atual-e2e.test.js](../../test/interfaces/cli-etapa-atual-e2e.test.js), [test/interfaces/cli-etapa-perfis-e2e.test.js](../../test/interfaces/cli-etapa-perfis-e2e.test.js), [test/interfaces/tui.test.js](../../test/interfaces/tui.test.js), [test/integracoes/voz-etapa-evento-e2e.test.js](../../test/integracoes/voz-etapa-evento-e2e.test.js)
+- **Critérios rastreados:** [ETAPA-PERFIL-PESSOA](../especificacoes/dominio/eventos/etapa.md#perfil-por-etapa)
+- **Evidências:**
+  - 2026-12-24 — teste_local: Perfil por pessoa na etapa sobre banco JSON temporário, pelo domínio, CLI, TUI e voz (Jev falso e mesa Ui simulada): prevalece sobre o do papel, volta à participação, troca no meio do pedido nega, sai com a pessoa da escala e o acesso liberado ou restrito antigo é ignorado; SQLite experimental recusa o perfil sem gravar (`test/integracoes/voz-etapa-evento-e2e.test.js`)
 - **Limitações:**
-  - O contrato ainda não tem código: hoje a ACL casa alvo fixo por evento, o evento padrão só existe em memória e a etapa restrita, a lista de operações com evento definido e as recusas privilegio_protegido decidem fora da ACL.
+  - Só o perfil por pessoa na etapa tem código: a ACL ainda casa alvo fixo por evento, o evento padrão só existe em memória e a lista de operações com evento definido, o operador de mesa em memória e as demais recusas privilegio_protegido decidem fora da ACL
+  - A permissão atribuir_perfil_administrador na etapa é uma função injetada: o terminal responde sim e os demais não, sem consulta à ACL
+  - No evento padrão, o perfil próprio de quem só está cadastrado aparece no terminal apenas na lista de perfis; a tabela de pessoas traz a escala
+  - Sem avaliação com fala real nem com a mesa física
 - **Critério de promoção:** Os critérios do acesso pelo evento atual e do vínculo de retorno passam pelas três interfaces com a mesa simulada.
-- **Próximo passo:** Implementar a avaliação com alcance, o vínculo de retorno, o evento padrão gravado e o perfil por pessoa na etapa; depois retirar as regras de acesso do código e entregar as telas.
+- **Próximo passo:** Implementar a avaliação com alcance, o vínculo de retorno e o evento padrão gravado; depois ligar tudo na voz, retirar as regras de acesso do código e consultar a permissão de administrador pela ACL.
 
 ### EVENTO-ETAPA-ATUAL
 
@@ -839,7 +847,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Critérios rastreados:** [ETAPA-NASCE-EM-PASSAGEM](../especificacoes/dominio/eventos/etapa.md#etapa-inicial-e-acesso), [ETAPA-RESTRITA-VOZ](../especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md#crit%C3%A9rios-de-aceite), [ETAPA-TROCA-VOZ](../especificacoes/harness-interpretacao.md#trocar-de-etapa-por-voz), [ETAPA-TERMINAL](../especificacoes/dominio/eventos/etapa.md#opera%C3%A7%C3%B5es), [ETAPA-PERFIL](../especificacoes/dominio/eventos/etapa.md#perfil-por-etapa), [ETAPA-PERFIL-VOZ](../especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md#crit%C3%A9rios-de-aceite), [ETAPA-CONFIGURACOES](../especificacoes/dominio/eventos/etapa.md#configura%C3%A7%C3%B5es-da-mesa-na-etapa), [ETAPA-TROCA-CARREGA](../especificacoes/aplicacao/casos/eventos/trocar-etapa-com-configuracoes.md#crit%C3%A9rios-de-aceite)
 - **Evidências:**
   - 2026-12-23 — documental: Decisão do usuário: "todo evento deve iniciar com etapa de passagem de som, que permite envio de comandos, mas outras etapas podem ter o acesso mais restrito". Substitui a regra anterior, em que a etapa não mudava o acesso. (`docs/especificacoes/dominio/eventos/etapa.md`)
-  - 2026-12-24 — teste_local: Em simulação, sobre banco JSON e SQLite temporários, transporte Jev falso e mesa Ui simulada: evento em passagem de som, troca e acesso pela CLI, pela TUI e por voz, etapa restrita negando a música sem escrita e aceitando o operador, troca no meio do pedido, falha de leitura e terminal sem limite; nenhuma chamada ao provedor nem à mesa física (`test/integracoes/voz-etapa-evento-e2e.test.js`)
+  - 2026-12-24 — teste_local: Em simulação, sobre banco JSON e SQLite temporários, transporte Jev falso e mesa Ui simulada: evento em passagem de som, troca e acesso pela CLI, pela TUI e por voz, perfil mais restrito na etapa negando a música sem escrita e aceitando o operador, troca no meio do pedido, falha de leitura e terminal sem limite; nenhuma chamada ao provedor nem à mesa física (`test/integracoes/voz-etapa-evento-e2e.test.js`)
   - 2026-12-24 — teste_local: Perfil por etapa sobre banco JSON temporário, pela CLI e pela voz (Jev falso e mesa Ui simulada): indicação, recusas sem alterar o arquivo, alcance de cada pessoa, perfil que amplia e que restringe, e volta de etapa devolvendo o alcance (`test/interfaces/cli-etapa-perfis-e2e.test.js`)
   - 2026-12-24 — teste_local: Cue e snapshot vinculados a etapas pela CLI sobre JSON temporário, em ordem, com recusas sem alterar o arquivo; nada é enviado à mesa (`test/interfaces/cli-etapa-perfis-e2e.test.js`)
   - 2026-12-24 — teste_local: Troca de etapa pela CLI carrega cue e snapshot na mesa Ui simulada em loopback: ordem, falha parcial, confirmação perdida sem reenvio, permissão negada e fora do loopback (`test/interfaces/cli-etapa-troca-e2e.test.js`)
@@ -847,21 +855,19 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-24 — teste_local: CLI sobre JSON temporário e simulador em loopback: lista de configurações conferida na gravação da troca e exclusão de etapa com perfis ou configurações recusada. Os testes falharam sem a correção. (`test/interfaces/cli-etapa-troca-e2e.test.js`)
   - 2026-12-24 — teste_local: Troca de etapa por voz (testar-voz e residente) com Jev falso e mesa Ui simulada em loopback: cue e snapshot em ordem, permissão de carregar negada, confirmação ausente sem reenvio, carga parcial, fora do loopback, etapa sem configurações sem conexão e, no residente, a mesma conexão do pedido de som (`test/interfaces/cli-voz-etapa-e2e.test.js`)
 - **Limitações:**
-  - Até a PU-49, etapa restrita deixa só o operador de mesa com efeito pela voz, inclusive na gestão e na troca de etapa: quem tem só gestão precisa do operador, da CLI ou da TUI para liberar
   - O testar-voz sem --cadastro usa a sessão simulada sem ACL e não consulta a etapa; a restrição vale nos laços compostos com a ACL
   - Concessão de gestao_evento_etapa_trocar de evento semeado antes não é criada retroativamente
   - Sem avaliação com fala real nem com a mesa física
   - O SQLite experimental não grava perfis por etapa (armazenamento_sem_suporte)
-  - Os perfis por etapa não têm tela própria no terminal; a CLI cadastra
-  - No cadastro por voz, a explicação da recusa por etapa é o texto fixo de etapa restrita, mesmo quando foi o perfil indicado que negou
   - O alcance de evento etapa consultar sai das concessões gravadas no evento e do papel de operador; não confere se o alvo existe na mesa nem se há entrada de áudio vinculada à pessoa
   - Preset não se vincula a etapa: o fork não carrega preset identificado (soundcraft-ui.md, UI-V049)
   - Vincular cue ou snapshot é cadastro e não comprova que o show ou o item existem na mesa
   - O SQLite experimental não grava configurações por etapa (armazenamento_sem_suporte)
   - A cue da etapa seguinte sobrescreve inclusive os volumes de retorno ajustados; o sistema não os reaplica (PU-63)
   - O carregamento na troca de etapa só foi provado no simulador em loopback; não houve verificação na mesa física
+  - No cadastro por voz, a explicação da recusa de uma ação é um texto fixo, sem o nome da etapa nem o do perfil; a recusa da seleção e a do pedido de som dizem os dois
 - **Critério de promoção:** CI verde em Windows e Linux sobre a revisão integrada.
-- **Próximo passo:** Retirar o acesso liberado ou restrito e aceitar perfil por pessoa, pela entrega ACL-UNICA; depois, decidir a PU-63
+- **Próximo passo:** Decidir a PU-63; o perfil por pessoa e o fim do acesso liberado ou restrito estão na entrega ACL-UNICA
 
 ### VOZ-EVENTO-PADRAO
 
