@@ -110,12 +110,12 @@ export function criarCadastrosJson(ler, alterar) {
     removerOpcaoEquipamento: (id, equipamento) => removerOpcao(id, "equipamentos", equipamento),
     associarOpcaoPapel: (id, papel) => alterar((banco) => {
       exigir(banco.papeis, papel, "papel");
-      const pessoa = exigir(banco.pessoas, id, "pessoa");
+      const pessoa = exigirAtivo(banco.pessoas, banco.pessoasInativas, id, "pessoa");
       return Object.assign(pessoa, adicionarOpcaoPapel(pessoa, papel));
     }),
     associarOpcaoEquipamento: (id, equipamento) => alterar((banco, documento) => {
       exigirAtivo(catalogoEquipamentos(documento), banco.equipamentosInativos, equipamento, "equipamento");
-      const pessoa = exigir(banco.pessoas, id, "pessoa");
+      const pessoa = exigirAtivo(banco.pessoas, banco.pessoasInativas, id, "pessoa");
       return Object.assign(pessoa, adicionarOpcaoEquipamento(pessoa, equipamento));
     }),
   };

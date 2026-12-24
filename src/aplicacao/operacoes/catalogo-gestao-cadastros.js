@@ -1,5 +1,11 @@
 import { administrarConcessoesLocais, PERMISSOES_OPERACIONAIS_ACL } from './administracao-acl-local.js';
-import { consultarEventoAtual, idEventoAtual } from '../casos-de-uso/eventos/index.js';
+import {
+  consultarEventoAtual, definirPapeisNoEvento, idEventoAtual, vincularEventosAPessoa, vincularPessoasAoEvento,
+} from '../casos-de-uso/eventos/index.js';
+import {
+  vincularEquipamentosAPessoa, vincularEquipesAPessoa, vincularPapeisAPessoa, vincularPessoasAEquipe,
+  vincularPessoasAoEquipamento, vincularPessoasAoPapel,
+} from '../casos-de-uso/pessoas/index.js';
 import { consultarVinculos } from '../casos-de-uso/instalacao/index.js';
 import { conectarPortas, consultarConexoesPortas, desconectarPortas } from '../casos-de-uso/equipamentos/index.js';
 import { SENTIDOS_SINAL } from '../../dominio/instalacao/conexao-portas.js';
@@ -330,6 +336,7 @@ export function criarCatalogoGestaoCadastros({ semearPerfilAdministrador } = {})
     ...catalogoVinculosEntrada(mesa),
     ...catalogoConexoesPortas(),
     ...catalogoFichas(),
+    ...catalogoVinculosEmLote(),
 
     ...catalogoEtapasEvento(),
     naVoz(naTui(operacao('evento_criar', ['evento', 'criar'], 'Cria um evento, com um participante opcional.',
@@ -460,6 +467,32 @@ function catalogoFichas() {
       retrato: b.relacoesCadastro, eventoAtual: () => idEventoAtual(b),
       etapas: (evento) => b.etapas.executar('listar', { evento }, () => true),
     }, { tipo, id: v.id }))));
+}
+
+/** Vínculos em lote, um par de sentidos por relação; fora da voz. */
+function catalogoVinculosEmLote() {
+  const lista = (nome, descricao) => opcional(parametro(nome, 'lista', descricao));
+  const habitual = opcional(parametro('papel-habitual', 'booleano', 'Entrar com o único papel habitual da pessoa.'));
+  const vinculo = (tipo, outro, plural, caso, extras = []) => naTui(operacao(
+    `${tipo}_vincular_${plural}`, [tipo, `vincular-${plural}`], `Vincula e desvincula ${plural} no cadastro de ${tipo}.`,
+    [ID(`Identificador de ${tipo}.`), lista('adicionar', `IDs de ${outro} a vincular.`),
+      lista('remover', `IDs de ${outro} a desvincular.`), ...extras],
+    ['vinculado', 'inalterado'], (b, v) => caso(b.relacoesCadastro,
+      { id: v.id, adicionar: v.adicionar, remover: v.remover, papelHabitual: v['papel-habitual'] })));
+  return [
+    vinculo('evento', 'pessoa', 'pessoas', vincularPessoasAoEvento, [habitual]),
+    vinculo('pessoa', 'evento', 'eventos', vincularEventosAPessoa, [habitual]),
+    vinculo('pessoa', 'equipamento', 'equipamentos', vincularEquipamentosAPessoa),
+    vinculo('equipamento', 'pessoa', 'pessoas', vincularPessoasAoEquipamento),
+    vinculo('pessoa', 'papel', 'papeis', vincularPapeisAPessoa),
+    vinculo('papel', 'pessoa', 'pessoas', vincularPessoasAoPapel),
+    vinculo('equipe', 'pessoa', 'pessoas', vincularPessoasAEquipe),
+    vinculo('pessoa', 'equipe', 'equipes', vincularEquipesAPessoa),
+    naTui(operacao('evento_definir_papeis', ['evento', 'definir-papeis'], 'Substitui os papéis de um participante.',
+      [parametro('evento', 'texto', 'Identificador do evento.'), parametro('pessoa', 'texto', 'Pessoa participante.'),
+        lista('papeis', 'IDs dos papéis; sem eles, ficam só os protegidos.')],
+      ['vinculado', 'inalterado'], (b, v) => definirPapeisNoEvento(b.relacoesCadastro, v))),
+  ];
 }
 
 /** Conexões externas entre portas, na CLI e no terminal; registro da instalação, fora da voz. */

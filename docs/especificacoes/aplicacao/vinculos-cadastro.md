@@ -66,11 +66,12 @@ Resposta comum: `estado: "lido"`, `id`, `nome`, `ativo` (pessoa e equipamento), 
 - Parâmetros: `id` (o registro de partida), `adicionar` e `remover` (listas de IDs do outro lado, ao menos uma). O mesmo ID nas duas é `alteracao_invalida`.
 - **Tudo ou nada, uma gravação.** Um ID inexistente, inativo ou protegido recusa o lote, com o `id` na recusa, sem alterar o arquivo. Vincular exige os dois registros ativos; desvincular exige só que existam.
 - Repetir não duplica: o que já está como pedido é ignorado; sem mudança, `inalterado`, sem gravar.
-- Resposta: `{estado: "vinculado"|"inalterado", adicionados, removidos, <registro de partida>}`.
+- Resposta: `{estado: "vinculado"|"inalterado", adicionados, removidos}` mais o registro de partida na chave do seu tipo (`pessoa`, `equipamento`, `evento`, `papel` ou `equipe`); `evento_definir_papeis` devolve `evento`.
+- Recusa: `{estado: "recusado", motivo, id}`; `alteracao_invalida` vem sem `id`.
 - O papel `administrador` não entra em lote (`privilegio_protegido`). O último administrador do evento e a saída dos usos do participante removido seguem as regras atuais.
 - `evento_vincular_pessoas` e `pessoa_vincular_eventos` aceitam `papel-habitual`: quem tem exatamente um papel habitual, diferente de `administrador`, entra com ele; os demais entram sem papel. A resposta traz `papeis[{id,papeis}]` dos adicionados.
 - `evento_definir_papeis` substitui os papéis do participante; sem `papeis`, ficam só os protegidos. O `administrador` já atribuído é preservado e não pode ser dado por aqui.
-- As operações unitárias continuam com os mesmos IDs, estados e mensagens.
+- As operações unitárias continuam com os mesmos IDs, estados e mensagens, sobre as mesmas portas. `pessoa_associar_equipamento` e `pessoa_associar_papel` passam a recusar pessoa inativa, como os lotes.
 - Fora da voz e do adapter SQLite.
 
 ## Identificador derivado do nome
