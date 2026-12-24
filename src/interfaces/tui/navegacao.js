@@ -13,6 +13,7 @@ const NOMES = {
   "equipamento-alteracao": "Alterar", "equipamento-porta": ({ porta }) => `Porta ${porta.codigo}`,
   "equipamento-conexao": "Conexão da mesa", "equipamento-conexao-alteracao": "Salvar",
   "equipamento-vinculos": "Entrada na mesa", "equipamento-vinculo": ({ porta }) => `Porta ${porta.codigo}`,
+  "equipamento-portas": "Conexões entre portas", "equipamento-ligar": ({ porta }) => `Conectar ${porta.codigo}`,
   equipes: "Equipes e eventos", "equipes-lista": "Equipes", equipe: ({ id }) => id, "equipe-cadastro": "Cadastrar",
   "equipe-alteracao": "Alterar", "equipe-integrantes": "Integrantes", "equipe-integrante": ({ pessoa }) => pessoa,
   "equipe-integrante-inclusao": "Adicionar", eventos: "Eventos", evento: ({ id }) => id,

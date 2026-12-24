@@ -8,7 +8,7 @@ links_referencia: ["../indice.md", "../../aplicacao/piloto-voz-retorno.md", "../
 
 ## Situação atual
 
-- Entregas: INTERFACE-CLI, INTERFACE-DISPATCH, PILOTO-VOZ-CLI, INSTALACAO-VINCULO-ENTRADA, SOUNDCRAFT-PROCESSAMENTOS, VOZ-CADASTROS, SOUNDCRAFT-CONTROLES-MESA
+- Entregas: INTERFACE-CLI, INTERFACE-DISPATCH, PILOTO-VOZ-CLI, INSTALACAO-VINCULO-ENTRADA, SOUNDCRAFT-PROCESSAMENTOS, VOZ-CADASTROS, SOUNDCRAFT-CONTROLES-MESA, INSTALACAO-CONEXAO-PORTAS
 
 # Interface de linha de comando
 
@@ -72,6 +72,8 @@ Com `--somente-leitura`, a consulta não altera o arquivo e responde conforme a 
 Os comandos `instalacao conexao consultar` e `instalacao conexao salvar` usam o [cadastro de conexão](../../dominio/instalacao/conexao-mesa.md#administração-e-leitura-pela-cli). A leitura `observar --mesa ID` resolve o endereço pelo cadastro.
 
 Os comandos `instalacao vinculo consultar --mesa ID`, `instalacao vinculo definir --mesa ID --equipamento ID --porta CODIGO [--entrada N] [--canal N] --revisao N` e `instalacao vinculo remover --mesa ID --equipamento ID --porta CODIGO --revisao N` usam o [vínculo com a entrada da mesa](../../dominio/instalacao/vinculo-entrada.md#operações).
+
+Os comandos `instalacao portas consultar [--equipamento ID]`, `instalacao portas conectar --equipamento-a ID --porta-a CODIGO --equipamento-b ID --porta-b CODIGO [--sentido VALOR]` e `instalacao portas desconectar --equipamento-a ID --porta-a CODIGO --equipamento-b ID --porta-b CODIGO` usam a [conexão entre portas](../../dominio/instalacao/conexao-portas.md#operações).
 
 Os comandos `audio entrada-computador listar`, `consultar`, `definir --pessoa ID --dispositivo NOME --api API --via N [--canal-mesa N] --revisao N` e `remover --pessoa ID --revisao N` usam o [vínculo com a entrada do computador](../../dominio/voz/vinculo-entrada-computador.md#operações), que é outro cadastro: liga uma pessoa a um dispositivo de áudio do computador.
 

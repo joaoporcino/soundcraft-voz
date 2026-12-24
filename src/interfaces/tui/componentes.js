@@ -11,7 +11,8 @@ export const ROTULOS = {
   equipamento: "Equipamento (identificador)", canal: "Canal", "retorno-digital": "Retorno digital",
   permissao: "Permissão", saida: "Saída", cor: "Cor", conexao: "Conexão", modelo: "Modelo",
   fabricante: "Fabricante", entrada: "Entrada na mesa", via: "Via do dispositivo", "canal-mesa": "Canal da mesa",
-  dispositivo: "Dispositivo", api: "API de áudio",
+  dispositivo: "Dispositivo", api: "API de áudio", sentido: "Sentido do sinal",
+  "equipamento-a": "Equipamento A", "porta-a": "Porta A", "equipamento-b": "Equipamento B", "porta-b": "Porta B",
 };
 
 const INDISPONIVEIS = "AINDA NÃO DISPONÍVEL";
