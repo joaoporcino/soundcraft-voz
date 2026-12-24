@@ -715,6 +715,7 @@ O ID não muda ao renomear. Inativar e remover exigem o verbo na frase. Reativar
 - `evento_etapa_trocar` escolhe pelo nome entre as [etapas](dominio/eventos/etapa.md#etapa-inicial-e-acesso) do evento atual, que vai como parâmetro local. Exige `gestao_evento_etapa_trocar`.
 - A frase precisa de verbo de troca (trocar, mudar, passar, vamos, começar, iniciar, voltar ou "agora"). Negação, número não usado e nomes indistinguíveis resultam em `duvida`, sem gravar.
 - Em etapa restrita, quem não é operador de mesa recebe `etapa_restrita` com a explicação, sem envio ao Jev quando nada lhe resta.
+- Etapa com [configurações da mesa](dominio/eventos/etapa.md#configurações-da-mesa-na-etapa) as carrega na mesa simulada antes de ser confirmada. Além da permissão de trocar, cada carga exige `carregar_cue_mesa` ou `carregar_snapshot_mesa`, que não valem sem evento definido. Troca sem confirmação não é sucesso e encerra o pedido.
 - O acesso de uma etapa não é oferecido por voz.
 
 ### Execução do cadastro por voz

@@ -36,7 +36,7 @@ Código: [executar-acao-cadastro.js](../../../../../src/aplicacao/casos-de-uso/v
 
 ## Resultado e falhas
 
-`concluido` com `referencias`; `recusado` com o código do domínio; `falha` com `resultado_desconhecido` quando o motivo não é uma recusa conhecida, sem repetição.
+`concluido` com `referencias`; `recusado` com o código do domínio; `falha` com `resultado_desconhecido` quando o motivo não é uma recusa conhecida, sem repetição. A troca de etapa `nao_confirmada` é `falha` com `troca_nao_confirmada` quando alguma carga foi observada ou ficou indeterminada, e `recusado` com o motivo da primeira quando nenhuma teve efeito.
 
 ## Casos de uso usados
 
@@ -47,3 +47,4 @@ Nenhum.
 - `VOZ-ESCALA-E-VINCULOS` e `VOZ-VINCULOS-PESSOA-EQUIPE` verificam o destino, a gravação e as recusas sem efeito.
 - `VOZ-CADASTRO-ONDA1`: a frase de exemplo grava pessoa, equipamento e vínculo, em ordem.
 - `VOZ-CADASTRO-RECUSAS`: recusa, dúvida e perda de confirmação não repetem a gravação.
+- `VOZ-CARREGA-ETAPA`: a troca carrega as configurações na ordem com a ACL da pessoa, e sem confirmação mantém a etapa anterior sem reenviar.

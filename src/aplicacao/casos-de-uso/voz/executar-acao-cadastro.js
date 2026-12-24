@@ -13,7 +13,7 @@ const RECUSAS = new Set([
   "nome_invalido", "parametro_invalido", "porta_invalida", "privilegio_protegido", "repositorio_ocupado",
   "ultimo_administrador", "vinculo_em_uso", "participacao_ambigua", "uso_nao_encontrado",
   "etapa_nao_encontrada", "evento_nao_e_o_atual", "sem_evento_atual",
-  // Etapa com configurações: a voz não tem a porta da mesa, e nada é trocado.
+  // Etapa com configurações sem porta de mesa composta: nada é trocado.
   "mesa_indisponivel",
 ]);
 const RECUSAS_VINCULOS = new Map([
@@ -40,8 +40,15 @@ function resolverReferencias(parametros, criados) {
   return resolvidos;
 }
 
-function classificar({ sucesso, motivo } = {}) {
+/** Só a carga que falhou seguramente não alterou a mesa; observada ou indeterminada pode ter alterado. */
+function classificarTrocaNaoConfirmada(tentativas) {
+  return tentativas.length && tentativas.every(({ estado }) => estado === "falhou")
+    ? recusado(tentativas[0].motivo) : { estado: "falha", motivo: "troca_nao_confirmada" };
+}
+
+function classificar({ sucesso, motivo, estado, tentativas = [] } = {}) {
   if (sucesso === true) return { estado: "concluido" };
+  if (estado === "nao_confirmada") return classificarTrocaNaoConfirmada(tentativas);
   const codigo = typeof motivo === "string" ? motivo.split(":")[0] : undefined;
   if (RECUSAS_VINCULOS.has(codigo)) return recusado(RECUSAS_VINCULOS.get(codigo));
   if (codigo === "atributo_invalido" || RECUSAS.has(codigo)) return recusado(codigo);

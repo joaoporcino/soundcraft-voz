@@ -13792,20 +13792,41 @@
           ]
         },
         {
-          "id": "VOZ-SEM-CARREGAMENTO-DE-ETAPA",
-          "secao": "docs/especificacoes/dominio/eventos/etapa.md#configurações-da-mesa-na-etapa",
+          "id": "VOZ-CARREGA-ETAPA",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/executar-acao-cadastro.md#critérios-de-aceite",
           "codigo": [
-            "src/aplicacao/casos-de-uso/voz/executar-acao-cadastro.js"
+            "src/aplicacao/casos-de-uso/voz/executar-acao-cadastro.js",
+            "src/composicao/voz-cadastro.js"
           ],
           "testes": [
             {
               "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
-              "cenario": "voz não troca para etapa com configurações da mesa, que ela ainda não carrega"
+              "cenario": "voz troca para etapa com cue e snapshot carregando na ordem das posições antes de gravar"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
+              "cenario": "voz não carrega para quem pode trocar mas não pode carregar, e a etapa fica"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
+              "cenario": "voz mantém a etapa sem confirmação da mesa, emite uma vez e não segue o pedido"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
+              "cenario": "voz com uma carga observada e outra recusada pela mesa não diz que nada foi aplicado"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
+              "cenario": "voz recusa a conexão fora do loopback sem emitir e mantém a etapa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
+              "cenario": "voz troca para etapa sem configurações sem abrir conexão com a mesa"
             }
           ]
         },
         {
-          "id": "VOZ-EXPLICA-ETAPA-COM-CONFIGURACOES",
+          "id": "VOZ-EXPLICA-TROCA-NAO-CONFIRMADA",
           "secao": "docs/especificacoes/dominio/eventos/etapa.md#configurações-da-mesa-na-etapa",
           "codigo": [
             "src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js"
@@ -13813,7 +13834,7 @@
           "testes": [
             {
               "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
-              "cenario": "voz não troca para etapa com configurações da mesa, que ela ainda não carrega"
+              "cenario": "voz mantém a etapa sem confirmação da mesa, emite uma vez e não segue o pedido"
             }
           ]
         },
@@ -15229,13 +15250,18 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/cli-etapa-perfis-e2e.test.js",
           "descricao": "CLI sobre JSON temporário com ID derivado por evento, troca de perfil em uma revisão, links na consulta e recusa da exclusão com as etapas em uso. Os testes detectaram revisão ignorada e gravação na recusa."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-etapa-e2e.test.js",
+          "descricao": "Troca de etapa por voz (testar-voz e residente) com Jev falso e mesa Ui simulada em loopback: cue e snapshot em ordem, permissão de carregar negada, confirmação ausente sem reenvio, carga parcial, fora do loopback, etapa sem configurações sem conexão e, no residente, a mesma conexão do pedido de som"
         }
       ],
       "limitacoes": [
         "Até a PU-49, etapa restrita deixa só o operador de mesa com efeito pela voz, inclusive na gestão e na troca de etapa: quem tem só gestão precisa do operador, da CLI ou da TUI para liberar",
         "O testar-voz sem --cadastro usa a sessão simulada sem ACL e não consulta a etapa; a restrição vale nos laços compostos com a ACL",
         "Concessão de gestao_evento_etapa_trocar de evento semeado antes não é criada retroativamente",
-        "A troca de etapa não aplica cue nem snapshot, e a simulação de troca continua separada",
         "Sem avaliação com fala real nem com a mesa física",
         "O SQLite experimental não grava perfis por etapa (armazenamento_sem_suporte)",
         "Os perfis por etapa não têm tela própria no terminal; a CLI cadastra",
@@ -15246,11 +15272,11 @@
         "O SQLite experimental não grava configurações por etapa (armazenamento_sem_suporte)",
         "A cue da etapa seguinte sobrescreve inclusive os volumes de retorno ajustados; o sistema não os reaplica (PU-63)",
         "O carregamento na troca de etapa só foi provado no simulador em loopback; não houve verificação na mesa física",
-        "A voz não carrega configurações de etapa: responde mesa_indisponivel (falta entregar a porta de mesa em src/composicao/voz-piloto.js e no residente)",
-        "A TUI não tem apresentação própria para nao_confirmada nem telas de vínculo de perfil e configuração na etapa"
+        "A TUI não tem apresentação própria para nao_confirmada nem telas de vínculo de perfil e configuração na etapa",
+        "No residente, o carregamento da etapa por voz não descarta o último ajuste guardado para o desfaz do laço de som"
       ],
       "criterio_promocao": "CI verde em Windows e Linux sobre a revisão integrada.",
-      "proximo_passo": "Entregar a porta de mesa à voz e as telas de etapa na TUI; depois, decidir a PU-63 e o conteúdo dos perfis de cantor (PU-49)",
+      "proximo_passo": "Entregar as telas de etapa na TUI e descartar o desfaz do residente após o carregamento; depois, decidir a PU-63 e o conteúdo dos perfis de cantor (PU-49)",
       "pendencias_usuario": [
         "PU-49",
         "PU-63"
@@ -15751,6 +15777,10 @@
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "PALAVRA-CADASTRO: sem os limites do cadastro a opção é recusada antes de capturar e do Jev"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-CADASTRO: a troca de etapa dita carrega cue e snapshot pela mesma conexão do pedido de som"
             }
           ]
         }

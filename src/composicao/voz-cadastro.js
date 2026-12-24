@@ -21,6 +21,8 @@ import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
 import { errosDeParametros } from "../aplicacao/operacoes/validacao-parametros.js";
 import { criarComposicaoOperacoesMesa } from "../aplicacao/operacoes/acesso-operacoes-mesa.js";
 import { concessoesIniciais, semearPerfisIniciais } from "../aplicacao/operacoes/perfis-iniciais.js";
+import { ehEquipamentoMesa } from "../dominio/instalacao/conexao-mesa.js";
+import { criarComposicaoPortasMesa } from "./portas-mesa.js";
 import { alvosDosPerfisDoPiloto } from "./voz-piloto.js";
 
 /** Origem atual do ator: a pessoa ligada à via de captura na configuração do piloto. */
@@ -28,17 +30,31 @@ export function atorDaEntradaDoPiloto(config, pessoa) {
   return config.pessoas.find(({ id, canal_usb }) => id === pessoa && canal_usb !== undefined)?.id;
 }
 
-/** Confere `gestao_<id>` da pessoa no evento atual ou, sem evento, no perfil de operador de mesa. */
-export function criarPermissaoCadastroVoz({ banco, pessoa }) {
+/** ACL da pessoa no evento atual; `mesas` são as que o perfil de operador de mesa em memória alcança. */
+function acessoDaPessoa({ banco, pessoa, mesas = () => [], exigeEventoDefinido }) {
   const { fabricaAcesso } = criarComposicaoOperacoesMesa({ banco, mesa: undefined, operador: pessoa });
-  const acessoDaOperacao = criarAcessoPeloEventoAtual({
+  return criarAcessoPeloEventoAtual({
     eventoAtual: () => idEventoAtual(banco),
+    exigeEventoDefinido,
     acessoDoEvento: fabricaAcesso,
     papeisNoEvento: (evento, ator) => (banco.pessoas.listarPessoas().some(({ id }) => id === ator)
       ? banco.eventos.papeisDaPessoaNoEvento(evento, ator) : []),
-    concessoesPadrao: (contexto) => concessoesIniciais({ contexto, envios: [], canais: [] }),
+    concessoesPadrao: (contexto) => concessoesIniciais({ contexto, envios: [], canais: [], mesas: mesas() }),
     etapaAtual: (evento) => banco.etapas.atual(evento),
   });
+}
+
+/** Acesso dos carregamentos da troca de etapa, que nunca valem sem evento definido. */
+function acessoDeCarregamento({ banco, pessoa }) {
+  return acessoDaPessoa({
+    banco, pessoa, exigeEventoDefinido: () => true,
+    mesas: () => banco.equipamentos.listarEquipamentos().filter(ehEquipamentoMesa).map(({ id }) => id),
+  });
+}
+
+/** Confere `gestao_<id>` da pessoa no evento atual ou, sem evento, no perfil de operador de mesa. */
+export function criarPermissaoCadastroVoz({ banco, pessoa }) {
+  const acessoDaOperacao = acessoDaPessoa({ banco, pessoa });
   const permitir = async (registro) => await acessoDaOperacao().permite({
     ator: pessoa, operacao: `gestao_${registro.id}`, alvo: { cadastro: registro.exposicao.cli.caminho[0] },
   }) === true;
@@ -75,15 +91,25 @@ export function limitesDeVozDoAmbiente(ambiente) {
   };
 }
 
-/** Laço do cadastro com os limites do ambiente e o histórico, para os executáveis; ou `{ falha }`. */
-export function montarLacoCadastroVoz({ banco, ambiente, registro }) {
+/**
+ * Laço do cadastro com os limites do ambiente e o histórico, para os executáveis; ou `{ falha }`. `portas`
+ * são as de mesa que o chamador já tem e encerra; sem elas, o laço monta as suas, que `encerrar` fecha.
+ * Nenhuma conecta antes de uma troca de etapa com configurações.
+ */
+export function montarLacoCadastroVoz({ banco, ambiente, registro, portas }) {
   const limites = limitesDeVozDoAmbiente(ambiente);
   const motivo = banco ? motivoDosLimitesDeVoz(limites) : "cadastros_indisponiveis";
   if (motivo) return { falha: { estado: "recusado", motivo } };
-  return { limites, laco: criarLacoCadastroVoz({
-    banco, limites, limiteBytes: 65536,
-    abrirRegistro: () => registro?.iniciarGravacaoCadastro() ?? Promise.reject(new Error("sem_registro")),
-  }) };
+  const usadas = portas
+    ?? criarComposicaoPortasMesa({ consultarConexao: (mesa) => banco.conexaoMesa?.consultar(mesa) });
+  return {
+    limites,
+    laco: criarLacoCadastroVoz({
+      banco, limites, limiteBytes: 65536, processamentos: usadas.processamentos,
+      abrirRegistro: () => registro?.iniciarGravacaoCadastro() ?? Promise.reject(new Error("sem_registro")),
+    }),
+    encerrar: portas ? async () => {} : usadas.encerrar,
+  };
 }
 
 /** Rótulos dos candidatos que o plano referencia: um número do nome de um item já cadastrado está usado. */
@@ -138,7 +164,9 @@ function vigencia(banco, revisoesAcl, interpretadas, config) {
 }
 
 /** Portas de uma execução: vigência, concessão, consultas locais e a operação do catálogo comum. */
-function portasDeExecucao({ banco, registros, permitir, vigente, aplicarPerfis, atualizarRevisaoDaEscala }) {
+function portasDeExecucao({
+  banco, registros, permitir, vigente, aplicarPerfis, atualizarRevisaoDaEscala, carregamento,
+}) {
   const registroDe = (id) => registros.find((registro) => registro.id === id);
   const permitido = (id) => permitir(registroDe(id));
   return {
@@ -167,11 +195,13 @@ function portasDeExecucao({ banco, registros, permitir, vigente, aplicarPerfis, 
       const concedido = await permitido(id);
       let publicado;
       const contexto = {
+        ...carregamento,
         cadastros: banco, permitirCadastro: () => concedido, publicar: (resultado) => { publicado = resultado; },
       };
       if (registro.autorizar({ operacao: id, parametros }, contexto) !== true) return { motivo: "negado" };
       const codigo = await registro.executar(parametros, contexto);
-      return { sucesso: codigo === 0, motivo: publicado?.motivo };
+      const { estado, motivo, tentativas } = publicado ?? {};
+      return { sucesso: codigo === 0, estado, motivo, tentativas };
     },
   };
 }
@@ -179,9 +209,11 @@ function portasDeExecucao({ banco, registros, permitir, vigente, aplicarPerfis, 
 /**
  * Laço do cadastro por voz. `abrirRegistro` é a porta do histórico: sem ela disponível nada é executado.
  * `limites` (PU-30) e `limiteBytes` vêm do chamador. `resolverAtor` liga a entrada de áudio à pessoa.
+ * Sem a porta `processamentos`, etapa com configurações da mesa não é trocada.
  */
 export function criarLacoCadastroVoz({
   banco, abrirRegistro, limites, limiteBytes, resolverAtor = atorDaEntradaDoPiloto, registrarUso = () => {},
+  processamentos,
 } = {}) {
   if (!banco || typeof abrirRegistro !== "function" || !inteiro(limiteBytes)) {
     throw new TypeError("laco_de_voz_invalido");
@@ -293,7 +325,11 @@ export function criarLacoCadastroVoz({
     },
 
     async executar({ plano, pedidoId, iniciadoEm, ator, canal, ciclos, permitir, ...vigenciaDoPedido }, sinal) {
-      const portas = portasDeExecucao({ banco, registros, permitir, ...vigenciaDoPedido });
+      const carregamento = processamentos && {
+        processamentos, operador: ator, sinalAbortar: sinal,
+        fabricaAcesso: acessoDeCarregamento({ banco, pessoa: ator }),
+      };
+      const portas = portasDeExecucao({ banco, registros, permitir, carregamento, ...vigenciaDoPedido });
       const criados = new Map();
       return executarCadastroVoz({ pedidoId, iniciadoEm, pessoa: ator, canal, plano, ciclos }, {
         abrirRegistro,

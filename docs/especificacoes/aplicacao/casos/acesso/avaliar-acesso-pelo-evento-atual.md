@@ -28,7 +28,7 @@ Portas injetadas pela composição:
 - `etapaAtual(evento)`: a [etapa atual](../../../dominio/eventos/etapa.md#etapa-inicial-e-acesso) `{ nome, acesso, perfis }`; lança quando não dá para afirmá-la, inclusive se o evento deixou de ser o atual.
 - O acesso de `acessoDoEvento()` aceita `permite(solicitacao, { vigentes })`, que troca os papéis da participação pelos que valem na etapa sob a mesma revisão da ACL.
 - `exigeEventoDefinido(operacao)`: opcional; marca o que o evento padrão não concede. Na voz, são as [operações que exigem evento definido](../../../harness-interpretacao.md#operações-que-exigem-evento-definido), pela declaração `exigeEvento` da exposição ao harness.
-- `concessoesPadrao(contexto)`: o [perfil de operador de mesa](../../../dominio/acesso/gestao-acesso.md#perfis-iniciais-pu-05) sobre os alvos candidatos do pedido. Na voz, são as `fontes` da configuração nos AUX das pessoas configuradas e na principal.
+- `concessoesPadrao(contexto)`: o [perfil de operador de mesa](../../../dominio/acesso/gestao-acesso.md#perfis-iniciais-pu-05) sobre os alvos candidatos do pedido. Na voz, são as `fontes` da configuração nos AUX das pessoas configuradas e na principal; no carregamento da troca de etapa, os alvos da mesa inteira de cada mesa cadastrada.
 
 ## Fluxo
 

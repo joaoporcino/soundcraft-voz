@@ -66,7 +66,9 @@ O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json)
 - O SQLite experimental não grava configurações por etapa: as duas operações respondem `armazenamento_sem_suporte`.
 - **Carregamento na troca (somente simulação em loopback):** trocar para uma etapa com configurações as carrega na ordem das posições, pela mesma porta e permissão de `carregar_cue_mesa` e `carregar_snapshot_mesa`, pelo caso de uso [trocar etapa com configurações](../../aplicacao/casos/eventos/trocar-etapa-com-configuracoes.md). Segue a PU-08: tenta os demais após uma falha, preserva o que entrou e mantém a última etapa confirmada se algum item ficar sem confirmação. Nunca há reenvio. Etapa sem configurações, ou que já é a atual, não usa a mesa.
 - Quem troca precisa também da permissão de carregar; sem ela, `negado` antes de qualquer envio.
-- **Limite:** a voz não tem a porta da mesa e responde `mesa_indisponivel` para etapa com configurações. A TUI envia o pedido, mas não tem apresentação própria para `nao_confirmada`.
+- **Por voz** (`retorno testar-voz --cadastro true` e residente com `--cadastro true`): a mesma troca, na mesa cadastrada em cada configuração, pela conexão de rede cadastrada dela. O ator é a pessoa da entrada de áudio; a permissão vem da ACL do evento, e quem participa como operador de mesa alcança cada mesa cadastrada inteira pelo perfil em memória. A conexão só é aberta quando a etapa carrega configurações; o residente reusa a que já tiver com o mesmo endereço, e todas fecham ao fim do teste ou do residente.
+- Desfechos por voz de uma `nao_confirmada`: se alguma tentativa foi observada ou ficou indeterminada, a ação é `falha` com `troca_nao_confirmada` (parte pode ter sido aplicada), a etapa anterior vale, nada é reenviado e as ações seguintes do pedido não rodam. Se todas falharam sem efeito, é `recusado` com o motivo da primeira, como `mesa_fora_da_simulacao`.
+- **Limite:** o carregamento da etapa por voz não descarta o último ajuste guardado para o "desfaz" do laço de som no residente. A TUI envia o pedido, mas não tem apresentação própria para `nao_confirmada`.
 
 ### Operações
 

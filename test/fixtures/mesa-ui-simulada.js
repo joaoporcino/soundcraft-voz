@@ -71,6 +71,7 @@ export function criarMesaUiSimulada({
   const reproducoes = new Map();
   const comandos = [];
   let recebidos = 0;
+  let conectados = 0;
   let derrubarApos = derrubarAposComandos;
   const ativo = Promise.withResolvers();
 
@@ -134,6 +135,7 @@ export function criarMesaUiSimulada({
   const ws = criarServidorWebSocketLocal({
     aoConectar(peer) {
       peers.add(peer);
+      conectados += 1;
       if (roteiro) reproduzir(peer);
       else despejar(peer);
     },
@@ -181,6 +183,8 @@ export function criarMesaUiSimulada({
     /** Resolve quando algum cliente envia o primeiro ALIVE (conexão estabelecida). */
     ativo: ativo.promise,
     get clientes() { return peers.size; },
+    /** Conexões já aceitas, inclusive as encerradas. */
+    get conexoes() { return conectados; },
     ler: (chave) => valores.get(chave),
     snapshot: () => Object.fromEntries(valores),
     salvar,

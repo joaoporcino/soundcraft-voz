@@ -24,16 +24,22 @@ const comConfianca = (resposta) => resposta && {
     .map(([id, escolha]) => [id, { confidence: 1, ...escolha }])),
 };
 
-async function preparar(t, { endereco, papelBia = "musico", etapaRestrita = false, sobrescritas = {} } = {}) {
+async function preparar(t, {
+  endereco, papelBia = "musico", etapaRestrita = false, sobrescritas = {}, listas, mesaCadastrada = false,
+} = {}) {
   const pasta = await mkdtemp(join(tmpdir(), "soundcraft-residente-"));
   t.after(() => rm(pasta, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
   const arquivo = (nome) => join(pasta, nome);
-  const simulador = criarMesaUiSimulada({ sobrescritas: { [NIVEL_BIA]: 0.5, [NIVEL_CAIO]: 0.5, ...sobrescritas } });
+  const simulador = criarMesaUiSimulada({
+    sobrescritas: { [NIVEL_BIA]: 0.5, [NIVEL_CAIO]: 0.5, ...sobrescritas }, listas,
+  });
   const porta = await simulador.listen();
   t.after(() => simulador.close());
-  const mesa = endereco ?? `127.0.0.1:${porta}`;
+  const conexao = endereco ?? `127.0.0.1:${porta}`;
+  // Sem mesa cadastrada no endereço do piloto, o ID dela nas concessões é o próprio endereço.
+  const mesa = mesaCadastrada ? "mesa-residente" : conexao;
   await writeFile(arquivo("piloto.json"), JSON.stringify({
-    mesa: { endereco: mesa, biblioteca: "fork-fixado" },
+    mesa: { endereco: conexao, biblioteca: "fork-fixado" },
     pessoas: [{ id: "bia", nome: "Bia Fictícia", aux_retorno: 10 }, { id: "caio", nome: "Caio Fictício", aux_retorno: 9 }],
     fontes: [{ canal: 4, nomes: ["violão"] }],
     travas: { passo: 5, passo_maximo: 5, teto: 70, comandos_por_minuto: 6, duracao_maxima_fala_ms: 8000 },
@@ -46,6 +52,12 @@ async function preparar(t, { endereco, papelBia = "musico", etapaRestrita = fals
   banco.pessoas.cadastrarPapel({ id: "musico", codigo: "musico", nome: "musico" });
   banco.pessoas.cadastrarPessoa({ id: "bia", nome: "Bia Fictícia" });
   banco.pessoas.cadastrarPessoa({ id: "caio", nome: "Caio Fictício" });
+  if (mesaCadastrada) {
+    banco.equipamentos.cadastrarEquipamento({
+      id: mesa, nome: "Mesa", tipo: "mesa_digital", portas: [{ codigo: "AUX1", nome: "AUX1", funcaoAudio: "saida" }],
+    });
+    banco.conexaoMesa.salvar({ mesa, endereco: conexao, adapter: "fork-fixado", revisao: 0 });
+  }
   const envio = (saida) => [{ mesa, canal: "canal-4", saida }];
   semearPerfisIniciais({
     banco, contexto: "ev", envios: [...envio("aux-10"), ...envio("aux-9")], canais: [{ mesa, canal: "canal-4" }],
@@ -84,7 +96,8 @@ async function preparar(t, { endereco, papelBia = "musico", etapaRestrita = fals
       },
       async fetchJev(_url, { body }) {
         corpos.push(JSON.parse(body));
-        const rodada = roteiro[corpos.length - 1];
+        // Pedidos sobrepostos chamam o provedor em qualquer ordem: aí o roteiro é separado pela frase.
+        const rodada = Array.isArray(roteiro) ? roteiro[corpos.length - 1] : roteiro[corpos.at(-1).state.pedido]?.shift();
         if (rodada === undefined) throw new Error("chamada além do roteiro");
         // Uma resposta pronta vem com `answers`; as demais rodadas são as do cadastro por voz.
         return Response.json(rodada.answers ? comConfianca(rodada) : responder(corpos.at(-1), rodada));
@@ -312,6 +325,42 @@ test("PALAVRA-CADASTRO: sem os limites do cadastro a opção é recusada antes d
   const { codigo, corpos, transcritos, linhas } = await c.rodar({ extras: COM_CADASTRO });
   assert.deepEqual([codigo, linhas], [1, [{ estado: "recusado", motivo: "limites_de_voz_ausentes" }]]);
   assert.deepEqual([corpos, transcritos, c.simulador.comandos], [[], [], []]);
+});
+
+test("PALAVRA-CADASTRO: a troca de etapa dita carrega cue e snapshot pela mesma conexão do pedido de som", async (t) => {
+  const c = await preparar(t, {
+    papelBia: "administrador", mesaCadastrada: true,
+    listas: { shows: { Culto: { snapshots: ["Louvor"], cues: ["Palavra"] } } },
+  });
+  const revisao = () => {
+    const { encarnacao, contador } = c.banco.etapas.executar("listar", { evento: "ev" }, () => true).revisao;
+    return { encarnacao, revisao: contador };
+  };
+  c.banco.etapas.executar("criar", { evento: "ev", id: "louvor", nome: "Louvor", acesso: "liberado", ...revisao() },
+    () => true);
+  for (const [posicao, tipo, nome] of [[1, "cue", "Palavra"], [2, "snapshot", "Louvor"]]) {
+    const vinculada = c.banco.etapas.executar("vincular_configuracao", {
+      evento: "ev", id: "louvor", posicao, mesa: "mesa-residente", tipo, show: "Culto", nome, ...revisao(),
+    }, () => true);
+    assert.equal(vinculada.estado, "alterada", JSON.stringify(vinculada));
+  }
+  const { codigo, saida, linhas } = await c.rodar(porVoz({
+    frases: frases("troca para o louvor", "Mesa de som, aumenta meu retorno"),
+    roteiro: {
+      "troca para o louvor": ["cadastro", "evento_etapa_trocar", { id: "louvor" }, "fim"],
+      "aumenta meu retorno": [operacao("ajustar_nivel"), ajuste(), operacao("fim")],
+    },
+  }));
+  assert.equal(codigo, 0, saida.stdout + saida.stderr);
+  assert.deepEqual(linhas.filter(({ tipo }) => tipo === "pedido").map(({ estado, pessoa }) => [estado, pessoa]),
+    [["concluido", "bia"], ["aplicado_simulado", "caio"]], saida.stdout);
+  assert.deepEqual(c.simulador.comandos,
+    ["3:::LOADCUE^Culto^Palavra", "3:::LOADSNAPSHOT^Culto^Louvor", `3:::SETD^${NIVEL_BIA}^0.55`]);
+  assert.equal(c.banco.etapas.executar("atual", {}, () => true).etapa?.id, "louvor");
+  // Um só par de conexões para os dois laços, encerrado com o residente.
+  assert.equal(c.simulador.conexoes, 2);
+  await esperar(100);
+  assert.equal(c.simulador.clientes, 0);
 });
 
 test("PALAVRA-SIMULACAO: um pedido dos controles de mesa passa pelo laço do residente", async (t) => {
