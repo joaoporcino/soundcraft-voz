@@ -1893,8 +1893,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** DOMINIO-ENVIO, MESA-CAPACIDADE, ACL-CONCESSOES
 - **Especificação:** [docs/especificacoes/aplicacao/executor-operacoes.md](../especificacoes/aplicacao/executor-operacoes.md), [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
 - **Código:** [src/aplicacao/executar-mute-envio.js](../../src/aplicacao/executar-mute-envio.js), [src/aplicacao/executor-operacoes-mesa.js](../../src/aplicacao/executor-operacoes-mesa.js), [src/integracoes/mesa-operacoes-simulada.js](../../src/integracoes/mesa-operacoes-simulada.js)
-- **Testes:** [test/aplicacao/executar-mute-envio.test.js](../../test/aplicacao/executar-mute-envio.test.js), [test/interfaces/cli-mesa-acl-e2e.test.js](../../test/interfaces/cli-mesa-acl-e2e.test.js), [test/integracoes/operacoes-genericas-mesa-e2e.test.js](../../test/integracoes/operacoes-genericas-mesa-e2e.test.js)
-- **Critérios rastreados:** [ACL-MUTE-NO-EXECUTOR](../especificacoes/aplicacao/executor-operacoes.md#autoriza%C3%A7%C3%A3o-do-mute-por-destino), [MASTER-FORA-DO-ENVIO](../especificacoes/aplicacao/executor-operacoes.md#master-fora-das-opera%C3%A7%C3%B5es-de-envio), [GENERICAS-PERMISSAO-POR-DESTINO](../especificacoes/harness-interpretacao.md#execu%C3%A7%C3%A3o-das-opera%C3%A7%C3%B5es-gen%C3%A9ricas)
+- **Testes:** [test/aplicacao/executar-mute-envio.test.js](../../test/aplicacao/executar-mute-envio.test.js), [test/interfaces/cli-mesa-acl-e2e.test.js](../../test/interfaces/cli-mesa-acl-e2e.test.js), [test/integracoes/operacoes-genericas-mesa-e2e.test.js](../../test/integracoes/operacoes-genericas-mesa-e2e.test.js), [test/interfaces/cli-mesa-controles-e2e.test.js](../../test/interfaces/cli-mesa-controles-e2e.test.js)
+- **Critérios rastreados:** [ACL-MUTE-NO-EXECUTOR](../especificacoes/aplicacao/executor-operacoes.md#autoriza%C3%A7%C3%A3o-do-mute-por-destino), [MASTER-FORA-DO-ENVIO](../especificacoes/aplicacao/executor-operacoes.md#master-fora-das-opera%C3%A7%C3%B5es-de-envio), [GENERICAS-PERMISSAO-POR-DESTINO](../especificacoes/harness-interpretacao.md#execu%C3%A7%C3%A3o-das-opera%C3%A7%C3%B5es-gen%C3%A9ricas), [DESFAZER-SO-APOS-EMISSAO](../especificacoes/aplicacao/executor-operacoes.md#o-que-encerra-o-desfazer)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — teste_local: Oito testes: autorização antes de leitura e de envio, capacidade, revisão, cancelamento e resultado desconhecido
@@ -1905,9 +1905,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-09 — teste_local: O executor autoriza antes da leitura, revalida a intenção preparada e entrega à porta apenas o alvo, o mute e a revisão. (`test/aplicacao/executar-mute-envio.test.js`)
   - 2026-12-23 — teste_local: Correção de segurança: nivel_envio_mesa e mute_envio_mesa com saida principal são recusados sem chamar a mesa. Antes da correção, o teste obtinha aplicado_simulado na master. (`test/interfaces/cli-mesa-acl-e2e.test.js`)
   - 2026-12-24 — teste_local: As operações genéricas passaram a ser provadas com a porta real sobre a mesa simulada, no lugar da porta de teste. (`test/integracoes/operacoes-genericas-mesa-e2e.test.js`)
+  - 2026-12-24 — teste_local: Nível ou mute já no valor atual deixa de substituir o ajuste a desfazer. Antes da correção, o desfazer respondia aplicado_simulado sem escrever e o ajuste anterior ficava na mesa. (`test/integracoes/operacoes-genericas-mesa-e2e.test.js`)
 - **Limitações:**
   - Autorização por ACL persistida; a porta composta opera só a mesa simulada e a corrida entre a última verificação e o efeito continua aberta
   - O ajuste de nível de canal ainda usa a saída fixa 'principal' como decisão provisória
+  - A regra do desfazer do contrato do executor diverge da frase do contrato do harness que descarta o desfazer em qualquer tentativa de escrita; falta alinhar o texto do harness
 - **Critério de promoção:** validação física autorizada (PU-01) com restauração observada
 - **Próximo passo:** Validar a porta de nível e mute na mesa real em sessão autorizada (PU-01).
 - **Bloqueio:** Executor e porta sobre a mesa simulada prontos; a mesa física exige autorização para teste (PU-01).

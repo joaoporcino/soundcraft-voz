@@ -73,6 +73,9 @@ export function concessoesDaOperacaoGenerica(operacao, { mesa, canal, saida }) {
   }));
 }
 
+// Em pontos, a mesma tolerância com que a porta deixa de reescrever a fração lida.
+const mesmoNivel = (a, b) => Math.abs(a - b) < 1e-7;
+
 async function executarDestino({
   operacao, ator, alvo, tipo, envio, mute, nivel, sinal, acesso, mesa, historico, revisaoEsperada, aoObservar, aoAplicar,
 }) {
@@ -85,15 +88,20 @@ async function executarDestino({
   };
   let recusaEscopo = null;
   let conflito = false;
-  // Qualquer tentativa de escrita do operador, salvo conflito, encerra o desfazer anterior.
+  let lido;
+  // Só o que pode ter sido emitido encerra o desfazer anterior.
   async function escrever(aplicar, pedido) {
+    // A porta não escreve o valor que já leu, e a revisão garante que ele ainda é o atual.
+    const jaEstava = tipo === 'mute' ? pedido.mute === lido?.mute : mesmoNivel(pedido.nivel.valor, lido?.nivel);
     let estado;
     try {
       estado = await aplicar(pedido);
       return estado;
     } finally {
-      if (estado !== 'conflito') historico?.delete(ator);
-      if (estado === 'aplicado_simulado') aoAplicar?.(pedido);
+      if (estado !== 'conflito' && !(jaEstava && estado === 'aplicado_simulado')) {
+        historico?.delete(ator);
+        if (estado === 'aplicado_simulado') aoAplicar?.(pedido);
+      }
     }
   }
   const mesaComEscopo = {
@@ -108,6 +116,7 @@ async function executarDestino({
         conflito = true;
         return { suportado: false };
       }
+      lido = retrato;
       aoObservar?.(retrato);
       return retrato;
     },
@@ -135,7 +144,8 @@ async function executarAjuste({ dependencias, tipo, alvo, mute, nivel }) {
     aoObservar: (retrato) => { observado ??= retrato; },
     aoAplicar: (pedido) => { posterior = tipo === 'mute' ? pedido.mute : pedido.nivel.valor; },
   });
-  if (resultado.estado !== 'aplicado_simulado') return resultado;
+  // Sem emissão não há posterior, e o desfazer guardado continua valendo.
+  if (resultado.estado !== 'aplicado_simulado' || posterior === undefined) return resultado;
   const anterior = observado?.[campo];
   const valido = tipo === 'mute' ? typeof anterior === 'boolean' : Number.isFinite(anterior);
   if (historico && valido) {
@@ -167,7 +177,7 @@ async function executarProcessamento({
     permite: (destino) => acesso.permite({ ator, operacao, alvo: destino }),
   });
   const { desfazer, ...publico } = resultado;
-  // Toda tentativa de escrita encerra o desfazer anterior.
+  // Só o que foi ou pode ter sido emitido encerra o desfazer anterior.
   if (['aplicado_simulado', 'resultado_desconhecido'].includes(resultado.estado)) historico?.delete(ator);
   if (desfazer && revisaoEsperada === undefined) {
     historico?.set(ator, { tipo: 'processamento', processamento, alvo, anterior: desfazer.valores, revisao: desfazer.revisao });

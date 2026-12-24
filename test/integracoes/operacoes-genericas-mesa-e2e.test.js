@@ -147,6 +147,26 @@ test('desfazer restaura o último ajuste observado uma única vez', async (t) =>
   ]);
 });
 
+test('pedido que não emitiu nada não muda o que desfazer desfaz', async (t) => {
+  const c = await preparar(t);
+  await c.cli('operador', 'ajustar-nivel', { ...MASTER, variacao: -10 });
+  const emitidos = [`3:::SETD^${NIVEL_MASTER}^0.5`];
+  // Valor já atual, em outro destino e no próprio; a resposta continua a mesma.
+  for (const [comando, pedido] of [
+    ['ajustar-nivel', { ...AUX, valor: 50 }], ['definir-mute', { ...AUX, mute: false }],
+    ['ajustar-nivel', { ...MASTER, valor: 50 }], ['definir-mute', { ...MASTER, mute: false }],
+  ]) {
+    assert.deepEqual(await c.cli('operador', comando, pedido), APLICADO);
+  }
+  // Recusas: inválido, fora da escala e sem permissão no alvo.
+  assert.equal((await c.cli('operador', 'ajustar-nivel', { ...AUX, variacao: 0 })).resultado.estado, 'invalido');
+  assert.equal((await c.cli('operador', 'ajustar-nivel', { ...AUX, variacao: 60 })).resultado.estado, 'invalido');
+  assert.deepEqual(await c.cli('operador', 'ajustar-nivel', { ...AUX, canal: 'canal-2', valor: 10 }), NEGADO);
+  assert.deepEqual(await c.mensagens(), emitidos);
+  assert.deepEqual(await c.cli('operador', 'desfazer'), APLICADO);
+  assert.deepEqual(await c.mensagens(), [...emitidos, `3:::SETD^${NIVEL_MASTER}^0.6`]);
+});
+
 test('desfazer recusa mesa alterada por fora e concessão revogada sem escrever', async (t) => {
   const c = await preparar(t);
   await c.cli('operador', 'ajustar-nivel', { ...MASTER, variacao: -10 });

@@ -128,6 +128,31 @@ test('desfazer restaura pan do canal, pan do envio e pré/pós', async (t) => {
   ]);
 });
 
+test('controle e processamento sem emissão não mudam o desfazer', async (t) => {
+  const c = await preparar(t);
+  const pan = { ...ALVO, posicao: 0 };
+  const gate = { ...ALVO, 'limiar-db': -42 };
+  for (const [comando, campos, volta] of [
+    ['canal pan', pan, 'i.0.pan^0.321'],
+    ['canal gate', gate, 'i.0.gate.thresh^0'],
+  ]) {
+    assert.deepEqual(await c.mesa(comando, campos), APLICADO, comando);
+    const antes = (await c.escritas()).length;
+    const estados = [];
+    for (const [outro, pedido, opcoes] of [
+      ['canal pan', { ...ALVO, posicao: comando === 'canal pan' ? 0 : -35.8 }], ['canal pan', { ...ALVO, posicao: 200 }], ['canal pan', pan, { operador: 'musico' }],
+      ['canal gate', { ...ALVO, 'limiar-db': comando === 'canal gate' ? -42 : '-infinito' }],
+      ['canal gate', { ...ALVO, 'limiar-db': 90 }],
+    ]) {
+      estados.push((await c.mesa(outro, pedido, opcoes)).resultado?.estado ?? 'uso');
+    }
+    assert.ok(estados.every((estado) => ['sem_alteracao', 'invalido', 'negado', 'uso'].includes(estado)), String(estados));
+    assert.equal((await c.escritas()).length, antes, comando);
+    assert.deepEqual(await c.cli(['mesa', 'desfazer']), APLICADO, comando);
+    assert.deepEqual((await c.escritas()).slice(antes), quadros(volta), comando);
+  }
+});
+
 test('mesa cadastrada fora do loopback não é aberta pelos controles', async (t) => {
   const c = await preparar(t, { endereco: '192.168.0.10' });
   assert.deepEqual(await c.mesa('canal pan', { ...ALVO, posicao: 0 }),

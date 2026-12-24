@@ -3610,7 +3610,8 @@
       "testes": [
         "test/aplicacao/executar-mute-envio.test.js",
         "test/interfaces/cli-mesa-acl-e2e.test.js",
-        "test/integracoes/operacoes-genericas-mesa-e2e.test.js"
+        "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
+        "test/interfaces/cli-mesa-controles-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -3666,6 +3667,23 @@
               "cenario": "desfazer recusa mesa alterada por fora e concessão revogada sem escrever"
             }
           ]
+        },
+        {
+          "id": "DESFAZER-SO-APOS-EMISSAO",
+          "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#o-que-encerra-o-desfazer",
+          "codigo": [
+            "src/aplicacao/executor-operacoes-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
+              "cenario": "pedido que não emitiu nada não muda o que desfazer desfaz"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "controle e processamento sem emissão não mudam o desfazer"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -3719,11 +3737,18 @@
           "data": "2026-12-24",
           "ref": "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
           "descricao": "As operações genéricas passaram a ser provadas com a porta real sobre a mesa simulada, no lugar da porta de teste."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
+          "descricao": "Nível ou mute já no valor atual deixa de substituir o ajuste a desfazer. Antes da correção, o desfazer respondia aplicado_simulado sem escrever e o ajuste anterior ficava na mesa."
         }
       ],
       "limitacoes": [
         "Autorização por ACL persistida; a porta composta opera só a mesa simulada e a corrida entre a última verificação e o efeito continua aberta",
-        "O ajuste de nível de canal ainda usa a saída fixa 'principal' como decisão provisória"
+        "O ajuste de nível de canal ainda usa a saída fixa 'principal' como decisão provisória",
+        "A regra do desfazer do contrato do executor diverge da frase do contrato do harness que descarta o desfazer em qualquer tentativa de escrita; falta alinhar o texto do harness"
       ],
       "criterio_promocao": "validação física autorizada (PU-01) com restauração observada",
       "proximo_passo": "Validar a porta de nível e mute na mesa real em sessão autorizada (PU-01).",
