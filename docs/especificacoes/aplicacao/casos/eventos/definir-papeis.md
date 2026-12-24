@@ -33,7 +33,7 @@ Catálogo de gestão: somente o [terminal local](../acesso/identificar-terminal-
 
 ## Resultado e falhas
 
-`vinculado` ou `inalterado`, com `adicionados` e `removidos`, conforme o [contrato](../../vinculos-cadastro.md#operações-de-vínculo). Recusa `pessoa_fora_do_evento`, `participacao_ambigua`, papel inexistente e dar o `administrador` (`privilegio_protegido`). Qualquer recusa desfaz o lote inteiro, sem gravar.
+`vinculado` ou `inalterado`, com `adicionados` e `removidos`, conforme o [contrato](../../vinculos-cadastro.md#operações-de-vínculo). Recusa `pessoa_fora_do_evento`, `participacao_ambigua`, papel inexistente e, sem a permissão `atribuir_perfil_administrador`, dar ou retirar o `administrador` (`acesso_negado`); o último administrador do evento não é retirado (`ultimo_administrador`). Qualquer recusa desfaz o lote inteiro, sem gravar.
 
 ## Casos de uso usados
 

@@ -56,6 +56,10 @@ function preparar(t) {
   return { banco, arquivo, texto: () => readFileSync(arquivo, "utf8") };
 }
 
+/** O alcance do administrador e o de quem só tem concessões fixas, como a consulta os devolve. */
+const TUDO = { onde: "qualquer", permissoes: ["todas"], alvos: [] };
+const ALVOS_DE_ANA = [{ cadastro: "evento" },
+  ...["canal-1", "canal-2"].map((canal) => ({ mesa: "mesa-1", canal, saida: "aux-3" }))];
 const link = (id, rotulo = id, ativo = true) => ({ id, rotulo, ativo });
 const pessoas = async (banco, id) => Object.fromEntries(
   (await etapa(banco, "consultar", "--evento", "culto", "--id", id)).pessoas.map((item) => [item.pessoa.id, item]));
@@ -81,13 +85,13 @@ test("a etapa indica o perfil de um papel e a consulta diz o alcance de cada pes
   assert.deepEqual(ana, {
     pessoa: link("ana", "Ana Fictícia · ana"), nome: "Ana Fictícia",
     papeis: [link("cantor")], perfis: [link("cantor-passagem-de-som")],
-    alcance: [
-      { cadastro: "evento", permissoes: ["gestao_evento_etapa_trocar"] },
-      { mesa: "mesa-1", saida: "aux-3", permissoes: ["mute_envio_mesa", "nivel_envio_mesa"], canais: 2 },
-    ],
+    alcance: [{ onde: "fixo",
+      permissoes: ["gestao_evento_etapa_excluir", "gestao_evento_etapa_trocar", "mute_envio_mesa", "nivel_envio_mesa"],
+      alvos: ALVOS_DE_ANA,
+    }],
   });
   assert.deepEqual([beto.pessoa, beto.perfis, beto.alcance], [link("beto", "Beto Fictício", false), [link("tecnico")], []]);
-  assert.deepEqual(caio.alcance, [{ operadorDeMesa: true }]);
+  assert.deepEqual(caio.alcance, [TUDO]);
 
   assert.equal((await definir(reaberto, PASSAGEM, "cantor", "cantor-passagem-de-som")).estado, "inalterada");
   assert.equal((await remover(reaberto, PASSAGEM, "cantor")).estado, "alterada");
@@ -105,11 +109,11 @@ test("sem perfil indicado valem os da participação e a etapa não restringe", 
   const sem = await pessoas(c.banco, "louvor");
   assert.deepEqual([sem.ana.perfis, sem.beto.perfis], [[link("cantor")], [link("tecnico")]]);
   assert.equal(sem.ana.alcance.length, 1);
-  assert.deepEqual(sem.caio.alcance, [{ operadorDeMesa: true }]);
+  assert.deepEqual(sem.caio.alcance, [TUDO]);
   await definir(c.banco, "louvor", "cantor", "cantor-passagem-de-som");
   const com = await pessoas(c.banco, "louvor");
   assert.deepEqual(com.ana.perfis, [link("cantor-passagem-de-som")]);
-  assert.equal(com.ana.alcance.length, 2);
+  assert.deepEqual(com.ana.alcance.map(({ onde, alvos }) => [onde, alvos]), [["fixo", ALVOS_DE_ANA]]);
   assert.deepEqual(com.beto.perfis, [link("tecnico")]);
 });
 
@@ -254,7 +258,7 @@ test("o terminal dá o perfil de administrador pela etapa e quem não tem a perm
   const pedido = { evento: "culto", id: PASSAGEM, pessoa: "ana", perfil: "administrador",
     encarnacao: atual.encarnacao, revisao: atual.contador };
   assert.deepEqual(c.banco.etapas.executar("definir_perfil", pedido, () => true),
-    { estado: "recusado", motivo: "acesso_negado" });
+    { estado: "recusado", motivo: "acesso_negado", permissao: "atribuir_perfil_administrador" });
   assert.equal(c.texto(), gravado);
   assert.equal((await daPessoa(c.banco, PASSAGEM, "ana", "administrador")).estado, "alterada");
   assert.equal((await definir(c.banco, PASSAGEM, "cantor", "administrador")).estado, "alterada");
@@ -262,7 +266,8 @@ test("o terminal dá o perfil de administrador pela etapa e quem não tem a perm
     { evento: "culto", id: PASSAGEM, pessoa: "ana", ...await (async () => {
       const { revisao: lida } = await etapa(c.banco, "listar", "--evento", "culto");
       return { encarnacao: lida.encarnacao, revisao: lida.contador };
-    })() }, () => true), { estado: "recusado", motivo: "acesso_negado" });
+    })() }, () => true),
+    { estado: "recusado", motivo: "acesso_negado", permissao: "atribuir_perfil_administrador" });
 });
 
 test("o evento com perfil só na passagem de som continua podendo ser excluído", async (t) => {

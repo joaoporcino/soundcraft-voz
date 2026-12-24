@@ -87,6 +87,16 @@ test("VOZ-CADASTROS C7: vínculos de pessoa e equipe seguem a CLI sem duplicar",
   assert.deepEqual(await ler(), antes);
 });
 
+test("ACL-VOZ: com a permissão própria concedida, a voz dá o perfil de administrador", async (t) => {
+  const c = await preparado(t);
+  c.banco.acesso.conceder({ papel: "administrador", permissao: "atribuir_perfil_administrador",
+    contexto: "ev-voz", escopo: { cadastro: "pessoa" } });
+  const { resultado } = await c.falar(["pessoa_associar_papel", { id: "Maria Souza", papel: "Administrador" }, "fim"],
+    { frase: "associa Administrador à Maria Souza" });
+  assert.equal(resultado.estado, "concluido", JSON.stringify(resultado));
+  assert.deepEqual(c.banco.pessoas.consultarPessoa("maria-souza").papeis.includes("administrador"), true);
+});
+
 test("VOZ-CADASTROS C7: vínculos protegem administrador e respeitam a concessão por operação", async (t) => {
   const c = await preparado(t);
   c.banco.equipes.criarEquipe({ id: "coral", codigo: "cor", nome: "Coral",
@@ -104,7 +114,8 @@ test("VOZ-CADASTROS C7: vínculos protegem administrador e respeitam a concessã
       "põe Maria Souza no Coral como Administrador"],
   ]) {
     const { resultado } = await c.falar([operacao, parametros, "fim"], { frase });
-    assert.deepEqual([resultado.estado, resultado.motivo], ["recusado", "privilegio_protegido"]);
+    assert.deepEqual([resultado.estado, resultado.motivo, resultado.permissao],
+      ["recusado", "acesso_negado", "atribuir_perfil_administrador"]);
     assert.equal(await readFile(c.documento, "utf8"), antes);
   }
   const { resultado, corpos } = await c.falar(["pessoa_associar_papel", { id: "Maria Souza", papel: "Tocador" }, "fim"],

@@ -1,3 +1,4 @@
+import { ID_PAPEL_ADMINISTRADOR } from "../dominio/acesso/perfis.js";
 import { criarPapel } from "../dominio/pessoas/papel.js";
 import { criarPessoa, adicionarOpcaoEquipamento, adicionarOpcaoPapel } from "../dominio/pessoas/pessoa.js";
 import { adicionarIntegrante, criarEquipe, substituirPapeisHabituais } from "../dominio/pessoas/equipe.js";
@@ -198,6 +199,11 @@ export function criarCadastrosJson(ler, alterar) {
         .filter((etapa) => etapa.perfis?.some(({ papel, perfil }) => papel === id || perfil === id))
         .map((etapa) => ({ evento: evento.id, etapa: etapa.id })));
       if (etapas.length) return { estado: "recusado", motivo: "papel_em_uso_na_etapa", etapas };
+      // Excluir o papel reservado retiraria de uma vez o último administrador de cada evento.
+      if (id === ID_PAPEL_ADMINISTRADOR
+        && banco.eventos.some(({ participantes }) => participantes.some(({ papeis }) => papeis.includes(id)))) {
+        return { estado: "recusado", motivo: "ultimo_administrador" };
+      }
       banco.papeis = banco.papeis.filter((papel) => papel.id !== id);
       for (const pessoa of banco.pessoas) pessoa.papeis = retirar(pessoa.papeis, id);
       for (const equipe of banco.equipes) {

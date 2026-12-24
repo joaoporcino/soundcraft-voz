@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { criarPilotoVozSimulado } from "../../src/composicao/retorno-simulado.js";
 import { criarComposicaoRegistroPiloto } from "../../src/composicao/registro-piloto.js";
-import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
+import { cadastrarPerfis } from "../fixtures/perfis.js";
 import { ALVO_HISTORICO, CONSULTAR_HISTORICO } from "../../src/dominio/analise/registro-operacional.js";
 import { descartarTrocasPreparo, abrirBancoJsonTeste, criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 import { TERMINAL } from "../fixtures/terminal.js";
@@ -33,7 +33,7 @@ function preparar(t) {
   writeFileSync(config, JSON.stringify(dados));
   const base = criarBancoJsonTeste(banco);
   for (const id of ["ana", "bia"]) base.pessoas.cadastrarPessoa({ id, nome: id });
-  semearPerfisIniciais({ banco: base, contexto: "ev-1", envios: [], canais: [] });
+  cadastrarPerfis(base);
   base.eventos.criarEvento({ id: "ev-1", nome: "Evento ev-1", participantes: [
     { id: "p-ana", evento: "ev-1", pessoa: "ana", papeis: ["administrador"] },
     { id: "p-bia", evento: "ev-1", pessoa: "bia", papeis: ["dirigente"] },

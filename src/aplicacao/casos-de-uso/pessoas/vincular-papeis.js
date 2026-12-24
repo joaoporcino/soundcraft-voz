@@ -1,14 +1,14 @@
 /**
- * Pessoa e papel habitual, nos dois sentidos; o dono é `pessoa.papeis`. O administrador não entra em lote.
+ * Pessoa e papel habitual, nos dois sentidos; o dono é `pessoa.papeis`.
  * Contrato: docs/especificacoes/aplicacao/casos/pessoas/vincular-papeis.md.
  * Porta: `emLote(executar)`, que entrega `{pessoas}` numa única transação.
  */
-import { ID_PAPEL_ADMINISTRADOR } from "../../../dominio/acesso/perfis.js";
+import { exigirPermissaoDoPerfil } from "../../../dominio/acesso/perfis.js";
 import { aplicarLote, emLote, exigirAtivo, existente, paraId, respostaDoLote } from "../../../dominio/instalacao/lote-vinculos.js";
 
-function regra({ pessoas }) {
+function regra({ pessoas }, podeAtribuirAdministrador) {
   const papel = (id) => {
-    if (id === ID_PAPEL_ADMINISTRADOR) throw new RangeError("privilegio_protegido");
+    exigirPermissaoDoPerfil(id, podeAtribuirAdministrador);
     return existente(pessoas.consultarPapel(id), "papel", id);
   };
   const pessoa = (id) => existente(pessoas.consultarPessoa(id), "pessoa", id);
@@ -27,7 +27,7 @@ function regra({ pessoas }) {
 
 export function vincularPapeisAPessoa(portas, { id, adicionar, remover }) {
   return emLote(portas.emLote, (transacao) => {
-    const r = regra(transacao);
+    const r = regra(transacao, portas.podeAtribuirAdministrador);
     paraId(id, () => r.pessoa(id));
     const alteracao = aplicarLote({ adicionar, remover }, {
       conferirAdicao: (outro) => { r.papel(outro); r.ativa(id); },
@@ -41,7 +41,7 @@ export function vincularPapeisAPessoa(portas, { id, adicionar, remover }) {
 
 export function vincularPessoasAoPapel(portas, { id, adicionar, remover }) {
   return emLote(portas.emLote, (transacao) => {
-    const r = regra(transacao);
+    const r = regra(transacao, portas.podeAtribuirAdministrador);
     paraId(id, () => r.papel(id));
     const alteracao = aplicarLote({ adicionar, remover }, {
       conferirAdicao: (outro) => r.ativa(outro),

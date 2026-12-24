@@ -8,7 +8,6 @@ import { consultarEventoAtual, eventoEmUso, idEventoAtual } from '../../src/apli
 import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/operacoes/acesso-operacoes-mesa.js';
 import { criarOperacoesComuns } from '../../src/composicao/terminal.js';
 import { TERMINAL } from '../fixtures/terminal.js';
-import { semearPerfisIniciais } from '../../src/aplicacao/operacoes/perfis-iniciais.js';
 import { instanteLocal } from '../../src/dominio/eventos/ocorrencia.js';
 import { criarFachadaOperacoes } from '../../src/interfaces/dispatch-operacoes.js';
 import { abrirBancoJsonTeste, criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
@@ -120,11 +119,10 @@ test('CAL-11 e CAL-15: a troca de origem troca o contexto da ACL e o pedido pend
   c.banco.eventos.adicionarUsoEquipamento('culto', { id: 'culto-mesa', equipamento: mesa });
   c.banco.eventos.restaurarPapelOperador('culto', 'ana', 'dirigente');
   const alvo = { mesa, canal: 'ch.0', saida: 'aux.0' };
-  semearPerfisIniciais({ banco: c.banco, contexto: 'culto', envios: [alvo], canais: [] });
   marcar(c.banco);
   c.ir('2026-12-27T19:59');
   const acesso = criarComposicaoOperacoesMesa({ banco: c.banco, operador: 'ana' }).fabricaAcesso();
-  const permite = () => acesso.permite({ operacao: 'mute_envio_mesa', alvo });
+  const permite = () => acesso.permite({ ator: 'ana', operacao: 'mute_envio_mesa', alvo });
   assert.equal(await permite(), true);
   c.ir('2026-12-27T20:00');
   assert.equal(await permite(), false);
@@ -250,7 +248,7 @@ test('papéis habituais somam aos da escala só no padrão e a última proteçã
   retirar(padrao);
   assert.deepEqual(papeis(padrao), ['cantor', 'dirigente']);
   eventos.adicionarPapelParticipante(padrao, 'p', 'administrador');
-  eventos.removerParticipante(padrao, 'p', { protegerPapel: 'administrador' });
+  eventos.removerParticipante(padrao, 'p',  { podeAtribuirAdministrador: () => true });
   assert.deepEqual(papeis(padrao), ['dirigente']);
   assert.equal(c.documento().cadastros.eventos.some(({ id }) => id === padrao), false);
 });

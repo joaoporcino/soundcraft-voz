@@ -1,18 +1,16 @@
+import { comporAcessoPessoa } from "./acesso-pessoa.js";
 import { randomUUID } from "node:crypto";
 import {
   executarPlanoDoLaco, executarTesteVozPiloto, iniciarCiclosDoPedido, interpretarPedidoPiloto,
   registrarDesfechoPiloto, resolverEntradaDaPessoa,
 } from "../aplicacao/casos-de-uso/voz/index.js";
-import { criarAcessoPeloEventoAtual } from "../aplicacao/casos-de-uso/acesso/index.js";
-import { idEventoAtual } from "../aplicacao/casos-de-uso/eventos/index.js";
-import { concessoesIniciais } from "../aplicacao/operacoes/perfis-iniciais.js";
 import { planejarRetornoTexto } from "../harness/planejar-retorno-texto.js";
 import { criarEtapasInterpretacao, criarPortaInterpretacaoAcl } from "../harness/porta-interpretacao-acl.js";
 import {
   analisarPedidoControle, conferirPlanoControle, ehAcaoDeControle, listaPendente, resolverListas, revelarNomes,
 } from "../harness/valores-controle.js";
 import {
-  analisarPedidoProcessamento, conferirPlanoProcessamento, operacoesCitadas,
+  analisarPedidoProcessamento, conferirPlanoProcessamento,
 } from "../harness/valores-processamento.js";
 import { preflightLoteProposto } from "../harness/preflight-lote-proposto.js";
 import { criarAdapterJevInterpretacao } from "../integracoes/adapters/jev-interpretacao.js";
@@ -25,9 +23,7 @@ import { criarTranscritorLocal } from "../integracoes/transcricao-porta.js";
 import { lerConfigPiloto } from "../integracoes/configuracao-piloto.js";
 import { ENDPOINT, escolherComandoPessoaJev, MODELO } from "./escolha-comando-jev.js";
 import { criarCatalogoOperacoesMesa } from "../aplicacao/operacoes/catalogo-operacoes-mesa.js";
-import { criarComposicaoContextoAcl } from "../aplicacao/operacoes/contexto-acl.js";
 import { criarComposicaoFilaHarness } from "../aplicacao/operacoes/fila-harness.js";
-import { criarComposicaoOperacoesMesa } from "../aplicacao/operacoes/acesso-operacoes-mesa.js";
 import { criarSessaoRetornoSimulado } from "./retorno-simulado.js";
 import { executarComissionamentoEnvio, validarComissionamentoEnvio } from "./comissionamento-envio.js";
 
@@ -37,7 +33,7 @@ function prepararExecucaoSimulada({ config, nivelSimulado, autorizarAjuste }) {
 
 const harness = {
   analisarPedidoControle, conferirPlanoControle, ehAcaoDeControle, listaPendente, resolverListas, revelarNomes,
-  analisarPedidoProcessamento, conferirPlanoProcessamento, operacoesCitadas,
+  analisarPedidoProcessamento, conferirPlanoProcessamento,
 };
 
 /**
@@ -59,27 +55,11 @@ export function criarLacoVozPiloto({
   }
   const registros = criarCatalogoOperacoesMesa();
   const regras = Object.fromEntries(registros.filter(({ regra }) => regra).map(({ id, regra }) => [id, regra]));
-  const exigemEvento = new Set(registros.filter(({ exposicao }) => exposicao.harness?.exigeEvento).map(({ id }) => id));
-  const eventoAtual = () => idEventoAtual(banco);
-
-  function montarContexto({ operador, controles, consentimentoId, concessoesPadrao, autorizarEnvio, papeisNoEvento }, pedido, transporte) {
+  function montarContexto({ operador, controles, consentimentoId, autorizarEnvio }, pedido, transporte) {
     const { prazoMs, sinal, pedidoId } = pedido;
     const { fetchImpl, obterCredencial } = transporte;
-    const doEvento = criarComposicaoOperacoesMesa({ banco, mesa, operador });
-    const operacoesMesa = Object.freeze({
-      ...doEvento, historico,
-      fabricaAcesso: criarAcessoPeloEventoAtual({
-        eventoAtual,
-        acessoDoEvento: doEvento.fabricaAcesso,
-        papeisNoEvento,
-        concessoesPadrao,
-        etapaAtual: (evento) => banco.etapas.atual(evento),
-        nomeDoPerfil: (id) => banco.pessoas.consultarPapel(id)?.nome ?? id,
-        exigeEventoDefinido: (operacao) => exigemEvento.has(operacao),
-      }),
-    });
-    const acl = criarComposicaoContextoAcl({
-      banco, operacoesMesa, eventoPadrao: true, processamentos: processamentos !== undefined, controles,
+    const { operacoesMesa, acl } = comporAcessoPessoa({
+      banco, mesa, operador, historico, processamentos: processamentos !== undefined, controles,
     });
     const porta = criarPortaInterpretacaoAcl({
       provedores: { jev: criarAdapterJevInterpretacao({
@@ -93,7 +73,7 @@ export function criarLacoVozPiloto({
       registrarUso, limiteBytes, prazoMs,
     });
     return {
-      operacoesMesa, acl, projetar: acl.projetar, pelaEtapa: operacoesMesa.fabricaAcesso.recusaPelaEtapa,
+      operacoesMesa, acl, projetar: acl.projetar, pelaEtapa: operacoesMesa.fabricaAcesso.motivoDaRecusa,
       planejar(comValores) {
         const { dados, etapas } = criarEtapasInterpretacao(porta, {
           selecao: { id: "jev", revisao: MODELO }, consentimentoId, pedidoId, contexto: comValores, signal: sinal,
@@ -106,15 +86,14 @@ export function criarLacoVozPiloto({
   return Object.freeze({
     interpretar(pedido, transporte) {
       return interpretarPedidoPiloto({ ...pedido, mesaId }, {
-        eventoAtual, exigemEvento, processamentos, harness, concessoesIniciais,
-        listarPessoas: () => banco.pessoas.listarPessoas(),
-        papeisDaPessoaNoEvento: (evento, ator) => banco.eventos.papeisDaPessoaNoEvento(evento, ator),
+        processamentos, harness,
         montarContexto: (opcoes) => montarContexto(opcoes, pedido, transporte),
       });
     },
     executar({ operacoesMesa, acl, ...comando }, sinal) {
       const fila = criarComposicaoFilaHarness({
-        operacoesMesa, processamentos,
+        operacoesMesa: { ...operacoesMesa, fabricaAcesso: () => operacoesMesa.fabricaAcesso(comando.contexto.revisoes) },
+        processamentos,
         revalidarContexto: () => ({ valido: acl.revalidarEfeito(comando.contexto.revisoes) }),
       });
       return executarPlanoDoLaco(

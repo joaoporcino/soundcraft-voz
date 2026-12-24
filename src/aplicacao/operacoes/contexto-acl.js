@@ -1,12 +1,10 @@
 import { CONTROLES_MESA, GRUPOS_MUTE } from '../../dominio/mesa/controle-mesa.js';
 import { FONTES_MATRIZ } from '../../dominio/mesa/controle-mesa-saidas.js';
 import { AJUSTES_PROCESSAMENTO } from '../../dominio/mesa/processamento-canal.js';
-import { tokenRevisaoEvento } from '../../dominio/eventos/revisao-evento.js';
 import { projetarContextoPelaAcl } from '../../harness/projetar-contexto-acl.js';
 import { projetarOperacoesHarness } from '../../harness/projetar-catalogo.js';
 import { criarCatalogoOperacoesMesa } from './catalogo-operacoes-mesa.js';
-import { contextoPermiteSeguir, revisoesDoContexto } from '../casos-de-uso/acesso/index.js';
-import { idEventoAtual } from '../casos-de-uso/eventos/index.js';
+import { contextoPermiteSeguir } from '../casos-de-uso/acesso/index.js';
 import {
   concessoesDaOperacaoGenerica, DESFAZER_AJUSTE, OPERACOES_GENERICAS, SAIDA_CANAL,
 } from './executor-operacoes-mesa.js';
@@ -22,7 +20,7 @@ const tipoDoControle = (id) => Object.values(CONTROLES_MESA).find(({ operacao })
  * Liga a projeção do contexto ao autor, à ACL persistida e ao catálogo comum da composição de mesa,
  * os mesmos usados pelo executor. O autor é o operador confiável da composição: o pedido não o informa.
  */
-export function criarComposicaoContextoAcl({ banco, operacoesMesa, eventoPadrao = false, processamentos = false, controles = false } = {}) {
+export function criarComposicaoContextoAcl({ banco, operacoesMesa, processamentos = false, controles = false } = {}) {
   if (!banco?.acesso || !banco?.eventos) throw new TypeError('banco local com acesso e eventos deve ser fornecido');
   if (typeof operacoesMesa?.fabricaAcesso !== 'function') throw new TypeError('composição de mesa deve ser fornecida');
   // Os processamentos só entram quando a composição também leva a porta deles à fila.
@@ -36,14 +34,13 @@ export function criarComposicaoContextoAcl({ banco, operacoesMesa, eventoPadrao 
     && (OPERACOES_GENERICAS.includes(id) || ajustes.includes(id) || deControle.includes(id)));
   const catalogo = projetarOperacoesHarness(registros);
 
+  const { fabricaAcesso, operador } = operacoesMesa;
   function lerRevisoes() {
-    const evento = idEventoAtual(banco);
-    if (!evento) return eventoPadrao ? revisoesDoContexto({}) : null;
-    return revisoesDoContexto({
-      evento,
-      fonte: tokenRevisaoEvento(banco.eventos.consultarEventoComRevisao(evento)?.revisao),
-      acl: `acl:${banco.acesso.revisaoAtual()}`,
-    });
+    try {
+      return fabricaAcesso.retratar(operador).revisoes;
+    } catch {
+      return null;
+    }
   }
 
   /**
@@ -77,12 +74,22 @@ export function criarComposicaoContextoAcl({ banco, operacoesMesa, eventoPadrao 
    */
   async function projetar({ pedido, mesa, destinos, canais, proprio } = {}) {
     if (typeof mesa !== 'string' || mesa.trim() === '') return { valido: false, erro: 'entrada_invalida' };
-    const acesso = operacoesMesa.fabricaAcesso();
+    let acesso;
+    try {
+      acesso = fabricaAcesso.retratar?.(operador) ?? fabricaAcesso();
+    } catch {
+      return { valido: false, erro: 'indisponivel' };
+    }
+    if (acesso.proprios?.saidas.length && banco.relacoesCadastro) {
+      proprio = acesso.proprios.saidas.find((item) => item.mesa === mesa)?.saida;
+    }
+
     // A matriz tem muitos alvos para conferir na ACL: só entra quando o pedido fala nela.
     const daMesa = /matriz/i.test(String(pedido)) ? deMesa
       : deMesa.filter((id) => !DA_MATRIZ.includes(tipoDoControle(id)));
     const resultado = await projetarContextoPelaAcl({
-      pedido, destinos, canais, proprio, lerRevisoes,
+      pedido, destinos, canais, proprio,
+      lerRevisoes: () => acesso.revisoes ?? { fonte: 'terminal', acl: 'terminal' },
       operacoes: catalogo.map(({ id }) => id)
         .filter((id) => !deCanal.includes(id) && !deMesa.includes(id) && !deDestino.includes(id)),
       operacoesDeCanal: deCanal.length ? [...deCanal, DESFAZER_AJUSTE] : [],
@@ -91,12 +98,13 @@ export function criarComposicaoContextoAcl({ banco, operacoesMesa, eventoPadrao 
       async permite({ operacao, destino, canal }) {
         const concessoes = concessoesExigidas({ operacao, destino, canal }, mesa);
         for (const concessao of concessoes) {
-          if (await acesso.permite({ ator: operacoesMesa.operador, ...concessao }) === true) return true;
+          if (await acesso.permite({ ator: operador, ...concessao }) === true) return true;
         }
         return false;
       },
     });
     if (!resultado.valido) return resultado;
+    if (acesso.revisoes && !revalidar(acesso.revisoes)) return { valido: false, erro: 'conflito' };
     const { operacoes, mapa, ...resto } = resultado;
     return {
       ...resto,

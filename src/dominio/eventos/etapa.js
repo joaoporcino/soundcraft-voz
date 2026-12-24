@@ -82,10 +82,10 @@ export function transicaoDosProprios(acao, gravada, pedido, contexto = {}) {
   if (!etapa) return { motivo: "etapa_nao_encontrada" };
   const campo = acao.endsWith("perfil") ? "perfis" : "configuracoes";
   const atuais = etapa[campo] ?? [];
-  const { valor, motivo } = campo === "perfis"
+  const { valor, motivo, permissao } = campo === "perfis"
     ? perfisAlterados(acao, atuais, pedido, contexto)
     : configuracoesAlteradas(acao, atuais, pedido, contexto.mesaAtiva === true);
-  if (motivo) return { motivo };
+  if (motivo) return { motivo, ...(permissao && { permissao }) };
   return valor === atuais ? { alterada: false, etapa } : comColecao(etapa, campo, valor);
 }
 

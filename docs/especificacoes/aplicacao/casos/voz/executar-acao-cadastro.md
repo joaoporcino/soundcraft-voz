@@ -25,10 +25,9 @@ Código: [executar-acao-cadastro.js](../../../../../src/aplicacao/casos-de-uso/v
 
 1. Recusa operação sem preenchimento local, contexto obsoleto, ou concessão ausente.
 2. Troca as referências pelos IDs, inclusive o criado por ação anterior.
-3. Preenche os parâmetros locais e recusa nome ou ID já existente, evento a selecionar sem operador de mesa, etapa fora do evento atual e encerramento que não é do evento atual.
-   Na escala, usa o evento indicado ou o atual. Confere a pessoa e o uso a remover, incluindo o canal quando dito. Recusa uso ambíguo e protege o perfil administrador na escala e nos vínculos.
+3. Preenche os parâmetros locais e recusa nome ou ID já existente, etapa fora do evento atual e encerramento que não é do evento atual.
+   Na escala, usa o evento indicado ou o atual. Confere a pessoa e o uso a remover, incluindo o canal quando dito. Recusa uso ambíguo e dar ou retirar o perfil administrador exige a permissão própria.
 4. Despacha uma única vez pela operação do catálogo e classifica a resposta.
-5. Depois de criar um evento, aplica os perfis iniciais nele. Falha aqui é `resultado_desconhecido`.
 
 ## Autorização
 

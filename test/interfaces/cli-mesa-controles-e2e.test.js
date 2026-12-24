@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { DBToFaderValue } from 'soundcraft-ui-fork';
 import {
   ALVO, APLICADO, conferirAcl, conferirDesfazer, conferirEscritas, conferirLimites, conferirSemEco, ENVIO,
-  PAR_AUX, PAR_CANAL, preparar, quadros, recusa,
+  PAR_AUX, PAR_CANAL, operadorRestrito, preparar, quadros, recusa,
 } from '../fixtures/cli-mesa-controles.js';
 
 const CLI = fileURLToPath(new URL('../../src/interfaces/soundcraft.js', import.meta.url));
@@ -57,9 +57,13 @@ test('AUX em par estéreo recebe o pan do envio nos dois lados e o pré/pós alc
 });
 
 test('par sem permissão em algum lado alcançado é negado sem escrever', async (t) => {
-  for (const opcoes of [{ saidas: ['aux-1'] }, { canais: ['canal-1'] }]) {
-    const c = await preparar(t, { sobrescritas: { ...PAR_AUX, ...PAR_CANAL }, ...opcoes });
-    assert.deepEqual(await c.mesa('envio pre-pos', { ...ENVIO, pos: true }), recusa({ estado: 'negado' }));
+  for (const { canais, saidas } of [
+    { canais: ['canal-1', 'canal-2'], saidas: ['aux-1'] }, { canais: ['canal-1'], saidas: ['aux-1', 'aux-2'] },
+  ]) {
+    const c = await preparar(t, { sobrescritas: { ...PAR_AUX, ...PAR_CANAL } });
+    const operador = operadorRestrito(c, canais.flatMap((canal) => saidas
+      .map((saida) => ['prepos_envio_mesa', { mesa: 'mesa-1', canal, saida }])));
+    assert.deepEqual(await c.mesa('envio pre-pos', { ...ENVIO, pos: true }, { operador }), recusa({ estado: 'negado' }));
     assert.deepEqual(await c.escritas(), []);
   }
 });
@@ -78,7 +82,10 @@ test('pan fora da faixa ou do passo e envio sem suporte recusam sem escrever', a
   ]);
   assert.deepEqual(await c.mesa('envio pan', { ...ENVIO, posicao: 0 }),
     recusa({ estado: 'escopo_negado', motivo: 'aux_sem_par_estereo' }));
-  assert.deepEqual(await c.mesa('canal pan', { ...ALVO, canal: 'canal-3', posicao: 0 }), recusa({ estado: 'negado' }));
+  const operador = operadorRestrito(c, ['canal-1', 'canal-2']
+    .map((canal) => ['pan_canal_mesa', { mesa: 'mesa-1', canal }]));
+  assert.deepEqual(await c.mesa('canal pan', { ...ALVO, canal: 'canal-3', posicao: 0 }, { operador }),
+    recusa({ estado: 'negado' }));
   assert.deepEqual(await c.escritas(), []);
 });
 
@@ -226,8 +233,10 @@ test('o envio para efeito de canal em par escreve e autoriza os dois lados', asy
   const afetados = [FX, { ...FX, canal: 'canal-2' }];
   await conferirEscritas(c, [['envio-fx mute', { ...FX, mute: true }, ['i.0.fx.0.mute^1', 'i.1.fx.0.mute^1'],
     { ...APLICADO, resultado: { estado: 'aplicado_simulado', afetados } }]]);
-  const semPar = await preparar(t, { sobrescritas: PAR_CANAL, canais: ['canal-1'] });
-  assert.deepEqual(await semPar.mesa('envio-fx mute', { ...FX, mute: true }), recusa({ estado: 'negado' }));
+  const semPar = await preparar(t, { sobrescritas: PAR_CANAL });
+  const operador = operadorRestrito(semPar, [['mute_envio_fx_mesa', FX]]);
+  assert.deepEqual(await semPar.mesa('envio-fx mute', { ...FX, mute: true }, { operador }),
+    recusa({ estado: 'negado' }));
   assert.deepEqual(await semPar.escritas(), []);
 });
 

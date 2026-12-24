@@ -64,12 +64,13 @@ test('par de canais e de AUX recebem o automix e o EQ gráfico nos dois lados', 
 test('sem permissão, com alvo inexistente ou fora do loopback, automix e EQ gráfico não escrevem', async (t) => {
   const c = await preparar(t);
   await conferirAcl(c, [...PEDIDOS, ...CONSULTAS]);
-  for (const [comando, campos] of [
-    ['canal automix', { ...ALVO, canal: 'canal-25', 'peso-db': 0 }],
-    ['saida eq-grafico', { ...AUX, destino: 'aux-99', bypass: true }],
-    ['geral controles', { mesa: 'mesa-9' }],
+  // O administrador tem `todas`: alvo que não existe é recusado pela resolução do alvo, sem escrever.
+  for (const [comando, campos, motivo] of [
+    ['canal automix', { ...ALVO, canal: 'canal-25', 'peso-db': 0 }, 'canal_nao_resolvido'],
+    ['saida eq-grafico', { ...AUX, destino: 'aux-99', bypass: true }, 'saida_nao_resolvida'],
+    ['geral controles', { mesa: 'mesa-9' }, 'conexao_mesa_indisponivel'],
   ]) {
-    assert.deepEqual(await c.mesa(comando, campos), recusa({ estado: 'negado' }), comando);
+    assert.deepEqual(await c.mesa(comando, campos), recusa({ estado: 'indisponivel', motivo }), comando);
   }
   await conferirLimites(c, [
     ['canal automix', { ...ALVO, 'peso-db': 12.1 }, 'fora_da_faixa'],

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ALVO, APLICADO, conferirAcl, conferirDesfazer, conferirEscritas, conferirLimites, conferirSemEco, PAR_CANAL,
-  preparar, quadros, recusa,
+  operadorRestrito, preparar, quadros, recusa,
 } from '../fixtures/cli-mesa-controles.js';
 
 const MESA = { mesa: 'mesa-1' };
@@ -125,8 +125,10 @@ test('ganho e phantom seguem a entrada do patch e alcançam todos os canais liga
     ['canal phantom', { ...ALVO, ligado: true }, ['hw.5.phantom^1'], aplicado],
     ['canal ganho', { ...ALVO, 'ganho-db': 57 }, ['hw.5.gain^1'], aplicado],
   ]);
-  const semConcessao = await preparar(t, { sobrescritas: { 'i.1.src': 'hw.0' }, canais: ['canal-1'] });
-  assert.deepEqual(await semConcessao.mesa('canal phantom', { ...ALVO, ligado: true }), recusa({ estado: 'negado' }));
+  const semConcessao = await preparar(t, { sobrescritas: { 'i.1.src': 'hw.0' } });
+  const operador = operadorRestrito(semConcessao, [['phantom_canal_mesa', ALVO]]);
+  assert.deepEqual(await semConcessao.mesa('canal phantom', { ...ALVO, ligado: true }, { operador }),
+    recusa({ estado: 'negado' }));
   assert.deepEqual(await semConcessao.escritas(), []);
 });
 

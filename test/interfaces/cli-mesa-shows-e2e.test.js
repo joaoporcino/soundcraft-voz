@@ -64,8 +64,9 @@ test('nome fora da lista ou com delimitador, sem permissão e fora do loopback n
     ['shows snapshot', { ...MESA, show: 'Culto', snapshot: 'Louvor\n3:::SETD' }, 'nome_invalido'],
     ['shows cue', { ...MESA, show: 'Culto', cue: 'Pala\u0007vra' }, 'nome_invalido'],
   ]);
+  // O administrador tem `todas`: alvo que não existe é recusado pela resolução do alvo, sem escrever.
   assert.deepEqual(await c.mesa('shows snapshot', { ...MESA, mesa: 'mesa-9', show: 'Culto', snapshot: 'Louvor' }),
-    recusa({ estado: 'negado' }));
+    recusa({ estado: 'indisponivel', motivo: 'conexao_mesa_indisponivel' }));
   const fora = await preparado(t, { endereco: '192.168.0.10' });
   assert.deepEqual(await fora.mesa(...SNAPSHOT), recusa({ estado: 'indisponivel', motivo: 'mesa_fora_da_simulacao' }));
   const semListas = await preparar(t);

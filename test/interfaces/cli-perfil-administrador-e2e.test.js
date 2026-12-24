@@ -77,8 +77,8 @@ test("CLI recusa pessoa inexistente, inativa ou fora do evento e o perfil entra 
   }
   assert.equal(c.documento(), antes);
   assert.equal((await c.cli(...dar("caio", ...NO_CULTO))).motivo, "pessoa_fora_do_evento");
-  assert.equal((await c.cli("pessoa", "associar-papel", "--id", "ana", "--papel", "musico", ...NO_CULTO)).motivo,
-    "evento_somente_para_administrador");
+  assert.equal((await c.cli("pessoa", "associar-papel", "--id", "caio", "--papel", "musico", ...NO_CULTO)).motivo,
+    "pessoa_fora_do_evento");
   assert.equal((await c.cli("evento", "adicionar-participante", "--id", "culto", "--pessoa", "caio",
     "--papel", "administrador")).estado, "participante_adicionado");
   assert.deepEqual(c.papeisNoEvento("caio"), ["administrador"]);
@@ -87,7 +87,27 @@ test("CLI recusa pessoa inexistente, inativa ou fora do evento e o perfil entra 
   assert.equal((await c.cli("evento", "criar", "--id", "ensaio", "--nome", "Ensaio", "--pessoa", "ana",
     "--papel", "administrador")).estado, "evento_criado");
   assert.ok(concedidas("ensaio") > 0);
-  assert.equal((await c.cli("papel", "excluir", "--id", "administrador")).motivo, "privilegio_protegido");
+  assert.equal((await c.cli("papel", "excluir", "--id", "administrador")).motivo, "ultimo_administrador");
+});
+
+test("CLI dá e retira qualquer perfil na participação do evento, sem mexer no habitual", async (t) => {
+  const c = preparar(t);
+  const perfil = (acao, pessoa, papel = "dirigente") =>
+    c.cli("pessoa", acao, "--id", pessoa, "--papel", papel, ...NO_CULTO);
+  c.banco.pessoas.cadastrarPapel({ id: "dirigente", codigo: "dirigente", nome: "Dirigente" });
+  const habitual = () => abrirBancoJsonTeste(c.arquivo).pessoas.consultarPessoa("ana").papeis;
+
+  assert.equal((await perfil("associar-papel", "ana")).estado, "papel_associado");
+  assert.deepEqual([c.papeisNoEvento("ana"), habitual()], [["dirigente", "musico"], []]);
+  assert.equal((await perfil("associar-papel", "ana")).motivo, "perfil_ja_atribuido");
+  assert.equal((await perfil("remover-papel", "ana")).estado, "papel_removido");
+  assert.deepEqual(c.papeisNoEvento("ana"), ["musico"]);
+  assert.equal((await perfil("remover-papel", "ana")).motivo, "perfil_nao_atribuido");
+
+  const antes = c.documento();
+  assert.equal((await perfil("associar-papel", "davi")).motivo, "pessoa_ausente_ou_inativa");
+  assert.equal((await perfil("associar-papel", "caio")).motivo, "pessoa_fora_do_evento");
+  assert.equal(c.documento(), antes);
 });
 
 test("a voz, mesmo com a gestão concedida, não dá nem retira o perfil e nada é gravado", async (t) => {
@@ -108,7 +128,8 @@ test("a voz, mesmo com a gestão concedida, não dá nem retira o perfil e nada 
       await catalogo.find((registro) => registro.id === id).executar(parametros, {
         cadastros: c.banco, terminal, permitirCadastro: () => true, publicar: (resultado) => { publicado = resultado; },
       });
-      assert.deepEqual(publicado, { estado: "recusado", motivo: "privilegio_protegido" }, id);
+      assert.deepEqual(publicado,
+        { estado: "recusado", motivo: "acesso_negado", permissao: "atribuir_perfil_administrador" }, id);
     }
   }
   assert.equal(c.documento(), antes);

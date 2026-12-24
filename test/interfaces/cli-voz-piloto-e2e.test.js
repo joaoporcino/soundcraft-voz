@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
-import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
+import { cadastrarPerfis } from "../fixtures/perfis.js";
 import { descartarTrocasPreparo, criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";
 import { TERMINAL } from "../fixtures/terminal.js";
@@ -117,7 +117,7 @@ async function prepararHistorico(t) {
   const arquivo = join(pasta, "historico.jsonl");
   const cadastros = criarBancoJsonTeste(join(pasta, "cadastro.json"));
   for (const id of ["administrador-local", "operador"]) cadastros.pessoas.cadastrarPessoa({ id, nome: id });
-  semearPerfisIniciais({ banco: cadastros, contexto: "ev-voz", envios: [], canais: [] });
+  cadastrarPerfis(cadastros);
   cadastros.eventos.criarEvento({ id: "ev-voz", nome: "Evento ev-voz", participantes: [
     { id: "p-admin", evento: "ev-voz", pessoa: "administrador-local", papeis: ["administrador"] },
     { id: "p-musico", evento: "ev-voz", pessoa: "operador", papeis: ["dirigente"] },

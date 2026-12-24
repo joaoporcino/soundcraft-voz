@@ -9,7 +9,7 @@ import { setTimeout as esperar } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { criarComposicaoFilaHarness } from '../../src/aplicacao/operacoes/fila-harness.js';
 import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/operacoes/acesso-operacoes-mesa.js';
-import { semearPerfisIniciais } from '../../src/aplicacao/operacoes/perfis-iniciais.js';
+import { cadastrarPerfis, concederEnvios } from '../fixtures/perfis.js';
 import { criarComposicaoProcessamentos } from '../../src/composicao/processamentos.js';
 import { executarCli, fachadaPiloto } from '../../src/interfaces/cli-leitura.js';
 import { criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
@@ -20,7 +20,7 @@ const ALVO = { mesa: 'mesa-1', canal: 'canal-1' };
 const PAR = { 'i.0.stereoIndex': 0, 'i.1.stereoIndex': 1 };
 
 async function preparar(t, {
-  sobrescritas = {}, atrasoMs, prazoConfirmacaoMs = 2000, canais = ['canal-1', 'canal-2'], endereco,
+  sobrescritas = {}, atrasoMs, prazoConfirmacaoMs = 2000, endereco,
 } = {}) {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'soundcraft-processamentos-'));
   const arquivo = path.join(dir, 'instalacao.json');
@@ -42,11 +42,8 @@ async function preparar(t, {
       .map((pessoa) => ({ id: `p-${pessoa}`, evento: 'ev-1', pessoa, papeis: [] })),
   });
   banco.eventos.registrarUltimoEvento('ev-1');
-  semearPerfisIniciais({
-    banco, contexto: 'ev-1', canais: canais.map((canal) => ({ mesa: 'mesa-1', canal })),
-    envios: [{ ...ALVO, saida: 'aux-1' }],
-    retornosDosMusicos: [{ papel: 'musico', alvos: [{ ...ALVO, saida: 'aux-1' }] }],
-  });
+  cadastrarPerfis(banco);
+  concederEnvios(banco, 'ev-1', 'musico', [{ ...ALVO, saida: 'aux-1' }]);
   for (const [pessoa, papel] of [['operador', 'administrador'], ['dirigente', 'dirigente'], ['musico', 'musico']]) {
     banco.eventos.restaurarPapelOperador('ev-1', pessoa, papel);
   }

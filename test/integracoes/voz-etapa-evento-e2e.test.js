@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { criarComposicaoOperacoesMesa } from "../../src/aplicacao/operacoes/acesso-operacoes-mesa.js";
 import { criarLacoVozPiloto } from "../../src/composicao/voz-piloto.js";
-import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
+import { cadastrarPerfis, concederEnvios } from "../fixtures/perfis.js";
 import { criarComposicaoProcessamentos } from "../../src/composicao/processamentos.js";
 import { criarBancoLocalSQLite } from "../../src/integracoes/banco-local-sqlite.js";
 import { criarMesaOperacoesSimulada } from "../../src/integracoes/mesa-operacoes-simulada.js";
@@ -69,10 +69,8 @@ async function preparar(t, armazenamento, { envolverMesa = (porta) => porta, env
   });
   for (const id of ["musico-bia", "ouvinte"]) banco.pessoas.cadastrarPapel({ id, codigo: id, nome: id });
   for (const { id, nome } of CONFIG.pessoas) banco.pessoas.cadastrarPessoa({ id, nome });
-  semearPerfisIniciais({
-    banco, contexto: "ev", envios: [ENVIO_BIA], canais: [],
-    retornosDosMusicos: [{ papel: "musico-bia", alvos: [ENVIO_BIA] }],
-  });
+  cadastrarPerfis(banco);
+  concederEnvios(banco, "ev", "musico-bia", [ENVIO_BIA]);
   banco.eventos.criarEvento({ id: "ev", ...armazenamento.dadosDoEvento, participantes: [
     { id: "p-bia", evento: "ev", pessoa: "bia", papeis: ["musico-bia"] },
     { id: "p-caio", evento: "ev", pessoa: "caio", papeis: ["administrador"] },

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { setTimeout as esperar } from "node:timers/promises";
-import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
+import { cadastrarPerfis, concederEnvios } from "../fixtures/perfis.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { amplitudeDe, fala, wav } from "../fixtures/audio-sintetico.js";
 import { criarBancoJsonTeste, descartarTrocasPreparo } from "../fixtures/banco-local-json.js";
@@ -59,10 +59,8 @@ async function preparar(t, {
     banco.conexaoMesa.salvar({ mesa, endereco: conexao, adapter: "fork-fixado", revisao: 0 });
   }
   const envio = (saida) => [{ mesa, canal: "canal-4", saida }];
-  semearPerfisIniciais({
-    banco, contexto: "ev", envios: [...envio("aux-10"), ...envio("aux-9")], canais: [{ mesa, canal: "canal-4" }],
-    retornosDosMusicos: [{ papel: "musico", alvos: [...envio("aux-10"), ...envio("aux-9")] }],
-  });
+  cadastrarPerfis(banco);
+  concederEnvios(banco, "ev", "musico", [...envio("aux-10"), ...envio("aux-9")]);
   banco.eventos.criarEvento({ id: "ev", nome: "Culto", participantes: ["bia", "caio"].map((pessoa) => (
     { id: `p-${pessoa}`, evento: "ev", pessoa, papeis: [pessoa === "bia" ? papelBia : "musico"] })) });
   banco.eventos.registrarUltimoEvento("ev");
@@ -171,7 +169,7 @@ test("PALAVRA-SIMULACAO: os filtros e os controles do laço também valem, e o p
   assert.deepEqual([corpos, musico.simulador.comandos], [[], []]);
 });
 
-test("PALAVRA-SIMULACAO: sem evento definido o residente recusa ganho, grupo de mute e filtro antes do Jev", async (t) => {
+test("PALAVRA-SIMULACAO: sem evento definido e sem perfil habitual o residente recusa ganho, grupo de mute e filtro antes do Jev", async (t) => {
   for (const frase of [
     "coloca o ganho do canal 4 em 20 dB", "liga o grupo de mute 2", "desliga o compressor do violão",
   ]) {
@@ -179,9 +177,18 @@ test("PALAVRA-SIMULACAO: sem evento definido o residente recusa ganho, grupo de 
     c.banco.calendario.encerrar({});
     descartarTrocasPreparo(c.banco);
     const { corpos, linhas } = await c.rodar({ frases: { ...FRASES, 1000: `Mesa de som, ${frase}` }, roteiro: [] });
-    assert.deepEqual([linhas[1].estado, linhas[1].motivo], ["recusado", "evento_nao_definido"], frase);
+    assert.deepEqual([linhas[1].estado, linhas[1].motivo], ["recusado", "nada_concedido"], frase);
     assert.deepEqual([corpos, c.simulador.comandos], [[], []], frase);
   }
+});
+
+test("ACL-VOZ: o residente esvazia o evento padrão ao iniciar o serviço", async (t) => {
+  const c = await preparar(t);
+  c.banco.eventos.adicionarParticipante("evento-padrao", { id: "evento-padrao-bia", pessoa: "bia", papeis: ["musico"] });
+  assert.equal(c.banco.eventos.consultarEvento("evento-padrao").participantes.length, 1);
+  const { codigo, saida } = await c.rodar();
+  assert.equal(codigo, 0, saida.stdout + saida.stderr);
+  assert.deepEqual(c.banco.eventos.consultarEvento("evento-padrao").participantes, []);
 });
 
 test("PALAVRA-SIMULACAO: mesa fora do loopback, áudio inválido e falta de autorização não produzem efeito", async (t) => {
@@ -306,7 +313,6 @@ test("PALAVRA-CADASTRO: evento ou pessoa mudados por voz invalidam o trecho que 
       (dados) => assert.deepEqual(dados.cadastros.pessoasInativas, ["caio"])],
   ]) {
     const c = await preparar(t, { papelBia: "administrador" });
-    semearPerfisIniciais({ banco: c.banco, contexto: "ensaio", envios: [], canais: [] });
     c.banco.eventos.criarEvento({ id: "ensaio", nome: "Ensaio geral", participantes: [
       { id: "ensaio-bia", evento: "ensaio", pessoa: "bia", papeis: ["administrador"] },
     ] });

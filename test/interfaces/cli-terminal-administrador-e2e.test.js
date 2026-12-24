@@ -12,7 +12,6 @@ import { criarComposicaoContextoAcl } from "../../src/aplicacao/operacoes/contex
 import { criarComposicaoOperacoesMesa } from "../../src/aplicacao/operacoes/acesso-operacoes-mesa.js";
 import { criarOperacoesComuns } from "../../src/composicao/terminal.js";
 import { criarLacoVozPiloto } from "../../src/composicao/voz-piloto.js";
-import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
 import { criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 import { TERMINAL } from "../fixtures/terminal.js";
 
@@ -61,9 +60,9 @@ test("o terminal administra sem pessoa na escala e sem evento recusa por falta d
   assert.deepEqual((await cli(banco, TERMINAL, ...concessao("conceder", 1))).resultado, { estado: "inalterada", revisao: 1 });
   assert.equal((await cli(banco, TERMINAL, ...concessao("conceder", 0))).resultado.motivo, "conflito_revisao");
   assert.deepEqual((await cli(banco, TERMINAL, ...concessao("revogar", 1))).resultado, { estado: "alterada", revisao: 2 });
-  // A definição do papel segue reservada; o terminal dá o perfil a uma pessoa.
+  // O terminal tem a permissão do perfil de administrador: cadastra o papel e o dá a uma pessoa.
   assert.equal((await cli(banco, TERMINAL, "papel", "cadastrar", "--id", "administrador", "--codigo", "adm", "--nome",
-    "Administrador")).resultado.motivo, "privilegio_protegido");
+    "Administrador")).resultado.estado, "papel_cadastrado");
   assert.equal((await cli(banco, TERMINAL, "evento", "adicionar-participante", "--id", "ev", "--pessoa", "bia",
     "--papel", "administrador")).resultado.estado, "participante_adicionado");
 });
@@ -117,10 +116,6 @@ test("a identidade do terminal não alcança o contexto do Jev nem o executor do
 
 test("pela CLI de voz, pessoa sem concessão continua negada no terminal, sem chamar o Jev nem a mesa", async (t) => {
   const { pasta, banco } = preparar(t);
-  semearPerfisIniciais({
-    banco, contexto: "ev", canais: [{ mesa: "mesa.invalid", canal: "canal-4" }],
-    envios: [{ mesa: "mesa.invalid", canal: "canal-4", saida: "aux-10" }],
-  });
   banco.eventos.registrarUltimoEvento("ev");
   const config = path.join(pasta, "piloto.json");
   writeFileSync(config, JSON.stringify({

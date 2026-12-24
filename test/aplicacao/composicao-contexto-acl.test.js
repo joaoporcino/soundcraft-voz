@@ -6,7 +6,7 @@ import path from 'node:path';
 import { criarBancoLocalSQLite } from '../../src/integracoes/banco-local-sqlite.js';
 import { criarComposicaoContextoAcl } from '../../src/aplicacao/operacoes/contexto-acl.js';
 import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/operacoes/acesso-operacoes-mesa.js';
-import { semearPerfisIniciais } from '../../src/aplicacao/operacoes/perfis-iniciais.js';
+import { cadastrarPerfis, concederEnvios } from '../fixtures/perfis.js';
 
 const MESA = 'mesa-x';
 const destinos = [
@@ -32,11 +32,8 @@ function preparar(t) {
   });
   for (const id of ['musico-bia', 'so-mute']) banco.pessoas.cadastrarPapel({ id, codigo: id, nome: id });
   for (const id of ['ana', 'carla', 'bia', 'davi', 'eva']) banco.pessoas.cadastrarPessoa({ id, nome: id });
-  semearPerfisIniciais({
-    banco, contexto: 'ev', envios,
-    canais: concedidos.map(({ id }) => ({ mesa: MESA, canal: id })),
-    retornosDosMusicos: [{ papel: 'musico-bia', alvos: envios.filter(({ saida }) => saida === 'aux-baixo') }],
-  });
+  cadastrarPerfis(banco);
+  concederEnvios(banco, 'ev', 'musico-bia', envios.filter(({ saida }) => saida === 'aux-baixo'));
   banco.acesso.conceder({
     papel: 'so-mute', permissao: 'mute_envio_mesa', contexto: 'ev',
     escopo: { mesa: MESA, canal: 'ch-voz', saida: 'aux-canto' },
@@ -51,7 +48,7 @@ function preparar(t) {
   });
   banco.eventos.registrarUltimoEvento('ev');
   const projetar = (operador, extras = {}, bancoUsado = banco) => {
-    const operacoesMesa = criarComposicaoOperacoesMesa({ banco, mesa: undefined, operador });
+    const operacoesMesa = criarComposicaoOperacoesMesa({ banco: bancoUsado, mesa: undefined, operador });
     return criarComposicaoContextoAcl({ banco: bancoUsado, operacoesMesa })
       .projetar({ pedido: 'aumenta um pouco o violão', mesa: MESA, destinos, canais, ...extras });
   };
@@ -130,6 +127,8 @@ test('sem concessão, sem papel ou sem evento nada é projetado', async (t) => {
 test('mudança da ACL durante a projeção recusa o contexto', async (t) => {
   const { banco, projetar } = preparar(t);
   let leituras = 0;
-  const acesso = { revisaoAtual: () => banco.acesso.revisaoAtual() + leituras++ };
-  assert.deepEqual(await projetar('ana', {}, { acesso, eventos: banco.eventos }), { valido: false, erro: 'conflito' });
+  const acesso = { listarComRevisao: (filtro) => ({
+    ...banco.acesso.listarComRevisao(filtro), revisao: banco.acesso.revisaoAtual() + leituras++,
+  }) };
+  assert.deepEqual(await projetar('ana', {}, { ...banco, acesso }), { valido: false, erro: 'conflito' });
 });

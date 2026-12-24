@@ -1343,7 +1343,7 @@ test('concessões: conceder e revogar levam evento, escopo e a revisão consulta
 });
 
 test('concessões: recusa e conflito de revisão preservam a tela e não reenviam', async (t) => {
-  let revogar = { estado: 'recusado', motivo: 'privilegio_protegido' };
+  let revogar = { estado: 'recusado', motivo: 'acesso_negado', permissao: 'atribuir_perfil_administrador' };
   const fronteira = fronteiraSimulada({ acl_revogar: () => revogar,
     acl_conceder: { estado: 'recusado', motivo: 'conflito_revisao' } });
   const c = await abrirConcessoes(t, fronteira);
@@ -1360,7 +1360,7 @@ test('concessões: recusa e conflito de revisão preservam a tela e não reenvia
   await c.ir(/CONCESSÕES DO PERFIL[\s\S]*Revisão\s+5/, ESC);
   await escolher(c, />\s+Silenciar envio/);
   await c.ir(/RETIRAR REGRAS/, '');
-  await c.ir(/Recusado: este perfil é protegido/, ENTER);
+  await c.ir(/Recusado: falta a permissão para dar ou retirar o perfil de administrador/, ENTER);
   revogar = { estado: 'recusado', motivo: 'evento_divergente' };
   await c.ir(/Recusado: o evento atual mudou/, ENTER);
   assert.match(c.tela(), /\[x\] Silenciar envio/);
@@ -1511,8 +1511,9 @@ test('acessos pela fronteira real: a CLI vê a concessão e a revisão antiga co
   });
   assert.deepEqual(JSON.parse(stdout).regras.map((r) => r.permissao), ['mute_envio_mesa']);
   assert.equal((await fronteira.despachar('acl_revogar', { ...alvo, revisao: JSON.parse(stdout).revisao })).estado, 'alterada');
+  // O papel de administrador não é mais reservado: aqui ele nem está cadastrado.
   assert.equal(classificar(await fronteira.despachar('papel_excluir', { id: 'administrador' }), { mutacao: true }).mensagem,
-    'Recusado: este perfil é protegido.');
+    'Registro não encontrado.');
   assert.equal(classificar(await fronteira.despachar('pessoa_remover_papel', { id: 'admin', papel: 'baixo' }),
     { mutacao: true }).mensagem, 'Recusado: papel não associado à pessoa');
   assert.deepEqual(await fronteiraReal(banco, undefined).despachar('acl_conceder', alvo), { estado: 'negado' });

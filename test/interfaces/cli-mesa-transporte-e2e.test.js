@@ -87,8 +87,9 @@ test('sem permissão, nome fora da lista, gravador ocupado e fora do loopback n�
     ['player faixa', { ...MESA, playlist: 'Saida', faixa: 'um.mp3' }, 'nome_fora_da_lista'],
     ['player faixa', { ...MESA, playlist: 'Entrada', faixa: 'um^dois' }, 'nome_invalido'],
   ]);
+  // O administrador tem `todas`: alvo que não existe é recusado pela resolução do alvo, sem escrever.
   assert.deepEqual(await c.mesa('canal multipista', { ...ALVO, canal: 'canal-25', selecionado: true }),
-    recusa({ estado: 'negado' }));
+    recusa({ estado: 'indisponivel', motivo: 'canal_nao_resolvido' }));
   const ocupado = await preparado(t, { sobrescritas: { 'var.recBusy': 1, 'var.mtk.rec.busy': 1 } });
   for (const comando of ['gravacao estereo', 'gravacao multipista-gravar']) {
     assert.deepEqual(await ocupado.mesa(comando, { ...MESA, gravando: true }),

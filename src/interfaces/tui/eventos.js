@@ -236,10 +236,10 @@ const trocar = (evento, id) => ({ chave: "trocar", rotulo: "Tornar etapa atual",
 
 /** O que uma pessoa alcança pela voz, em dados; a consulta decide, a tela só escreve. */
 function descreverAlcance(alcance) {
-  const partes = (alcance ?? []).map(({ operadorDeMesa, permissoes = [], canais, ...alvo }) => {
-    if (operadorDeMesa) return "operador de mesa";
-    return [Object.values(alvo).join(" "), permissoes.join(", "), canais === undefined ? "" : `${canais} canais`]
-      .filter(Boolean).join(": ");
+  const partes = (alcance ?? []).map(({ onde, permissoes, alvos }) => {
+    const destinos = alvos.map((alvo) => Object.values(alvo).join(" ")).join(", ");
+    // O destino vem primeiro: a linha é cortada à direita em telas estreitas.
+    return [destinos, permissoes.join(", "), onde.replaceAll("_", " ")].filter(Boolean).join(": ");
   });
   return partes.filter(Boolean).join("; ") || "sem alcance";
 }
