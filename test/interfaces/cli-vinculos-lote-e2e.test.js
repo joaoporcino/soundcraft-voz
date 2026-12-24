@@ -148,3 +148,37 @@ test("equipamento, papel e equipe gravam pelos dois lados e os papéis do evento
     await vinculado(c, "evento definir-papeis", { evento: "culto", pessoa: "caio" }, [], ["cantor"]);
     assert.deepEqual(papeis(), ["administrador"]);
   });
+
+test("lote recusa vínculo repetido com inativo nos dois sentidos e permite retirar",
+  { timeout: LIMITE_TRAVAMENTO_MS }, async (t) => {
+    const c = preparar(t);
+    const banco = c.banco();
+    banco.pessoas.associarOpcaoEquipamento("ana", "mic");
+    banco.equipes.adicionarIntegrante("louvor", "ana", []);
+    banco.eventos.adicionarParticipante("culto", { id: "p-ana", pessoa: "ana", papeis: ["cantor"] });
+    banco.pessoas.inativarPessoa("ana");
+    for (const [tipo, plural, id] of [
+      ["papel", "papeis", "cantor"], ["equipe", "equipes", "louvor"],
+      ["equipamento", "equipamentos", "mic"], ["evento", "eventos", "culto"],
+    ]) {
+      await recusado(c, tipo + " vincular-pessoas", { id, adicionar: "ana" }, /inativo/u, "ana");
+      await recusado(c, "pessoa vincular-" + plural, { id: "ana", adicionar: id }, /inativo/u, id);
+    }
+    await recusado(c, "evento vincular-pessoas", { id: "culto", adicionar: "bia,ana" }, /inativo/u, "ana");
+    await vinculado(c, "evento vincular-pessoas", { id: "culto", remover: "ana" }, [], ["ana"]);
+    banco.pessoas.reativarPessoa("ana");
+    banco.equipamentos.inativarEquipamento("mic");
+    await recusado(c, "pessoa vincular-equipamentos", { id: "ana", adicionar: "mic" }, /inativo/u, "mic");
+    await recusado(c, "equipamento vincular-pessoas", { id: "mic", adicionar: "ana" }, /inativo/u, "ana");
+    await vinculado(c, "pessoa vincular-equipamentos", { id: "ana", remover: "mic" }, [], ["mic"]);
+  });
+
+test("definir papéis de pessoa inativa permite retirar e recusa acrescentar sem gravar", async (t) => {
+  const c = preparar(t);
+  const banco = c.banco();
+  banco.eventos.adicionarParticipante("culto", { id: "p-ana", pessoa: "ana", papeis: ["cantor"] });
+  banco.pessoas.inativarPessoa("ana");
+  const dados = { evento: "culto", pessoa: "ana" };
+  await recusado(c, "evento definir-papeis", { ...dados, papeis: "baixista" }, /inativo/u, "ana");
+  await vinculado(c, "evento definir-papeis", dados, [], ["cantor"]);
+});

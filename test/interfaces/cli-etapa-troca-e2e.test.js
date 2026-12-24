@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { setTimeout as esperar } from "node:timers/promises";
+import { trocarEtapaComConfiguracoes } from "../../src/aplicacao/casos-de-uso/eventos/index.js";
 import { criarOperacoesComuns, criarComposicaoTerminal } from "../../src/composicao/terminal.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { criarComposicaoOperacoesMesa } from "../../src/aplicacao/operacoes/acesso-operacoes-mesa.js";
@@ -117,4 +118,48 @@ test("quem pode trocar mas não pode carregar é recusado sem enviar nem trocar"
   assert.deepEqual([codigo, publicado.estado, publicado.motivo], [1, "recusado", "negado"]);
   assert.equal(readFileSync(c.arquivo, "utf8"), antes);
   assert.deepEqual(await c.escritas(), []);
+});
+
+test("configuração vinculada durante a carga impede confirmar a etapa", async (t) => {
+  const c = await preparado(t, { atrasoMs: 400 });
+  await c.vincular(1, "snapshot", "Louvor");
+  const troca = c.trocar();
+  while (!c.simulador.comandos.length) await esperar(5, undefined, { signal: t.signal });
+  await c.vincular(2, "cue", "Palavra");
+  const resposta = await troca;
+  assert.deepEqual([resposta.estado, resposta.motivo, resposta.etapaConfirmada],
+    ["nao_confirmada", "conflito_revisao", "passagem-de-som"]);
+  assert.deepEqual(referencias(resposta.tentativas), [[1, "snapshot", "Louvor", "observado"]]);
+  assert.deepEqual(resposta.efeitosObservados, [{ posicao: 1, mesa: "mesa-1", tipo: "snapshot", show: "Culto", nome: "Louvor" }]);
+  assert.deepEqual(await c.escritas(), [SNAPSHOT]);
+  assert.equal(await c.atual(), "passagem-de-som");
+});
+
+test("configuração surgida antes da troca sem carga recusa a gravação", async (t) => {
+  const c = await preparado(t);
+  const etapas = (acao, pedido) => {
+    if (acao === "trocar") {
+      const { encarnacao, contador } = c.banco.eventos.consultarEventoComRevisao("ev-1").revisao;
+      assert.equal(c.banco.etapas.executar("vincular_configuracao", {
+        evento: "ev-1", id: "louvor", encarnacao, revisao: contador,
+        posicao: 1, mesa: "mesa-1", tipo: "cue", show: "Culto", nome: "Palavra",
+      }, () => true).estado, "alterada");
+    }
+    return c.banco.etapas.executar(acao, pedido, () => true);
+  };
+  const resposta = await trocarEtapaComConfiguracoes({ id: "louvor" }, { etapas });
+  assert.deepEqual(resposta, { estado: "recusado", motivo: "conflito_revisao" });
+  assert.equal(await c.atual(), "passagem-de-som");
+  assert.deepEqual(await c.escritas(), []);
+});
+
+test("mudança na escala durante a carga permite confirmar a etapa", async (t) => {
+  const c = await preparado(t, { atrasoMs: 400 });
+  await c.vincular(1, "snapshot", "Louvor");
+  const troca = c.trocar();
+  while (!c.simulador.comandos.length) await esperar(5, undefined, { signal: t.signal });
+  c.banco.eventos.adicionarPapelParticipante("ev-1", "p-musico", "dirigente");
+  assert.equal((await troca).estado, "etapa_trocada");
+  assert.equal(await c.atual(), "louvor");
+  assert.deepEqual(await c.escritas(), [SNAPSHOT]);
 });

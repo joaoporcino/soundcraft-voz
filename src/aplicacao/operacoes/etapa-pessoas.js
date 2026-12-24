@@ -52,7 +52,7 @@ export function detalhesDaEtapa(banco, etapa, operacoesDaVoz) {
     const perfis = papeisEfetivos(papeis, etapa, operador);
     let alcance = [];
     if (operador) alcance = [{ operadorDeMesa: true }];
-    else if (perfis.length) {
+    else if (link.ativo && perfis.length) {
       alcance = resumir(banco.acesso.listarComRevisao({ papeis: perfis, contexto: etapa.evento }).regras, operacoesDaVoz);
     }
     return { pessoa: link, nome: pessoas.find(({ id }) => id === pessoa)?.nome,
