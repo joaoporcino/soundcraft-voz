@@ -12000,7 +12000,7 @@
         "Controles por voz só nas formas de frase do contrato, sem avaliação com fala, transcrição real ou provedor; consultas dos controles não vão à voz",
         "Na opção --laco, evento criado por voz concede pelo endereço da configuração: com mesa cadastrada de outro ID, o resultado é nada_concedido",
         "As frequências do EQ gráfico por voz são as centrais ISO de 1/3 de oitava, suposição não conferida na mesa; o EQ gráfico por voz só alcança os retornos das pessoas e a master",
-        "Por voz, snapshot, cue, soundcheck e modo matriz exigem evento definido (regra provisória, PU-52 aberta); no residente com --cadastro, a pergunta do tipo de pedido pode ir ao Jev antes da recusa"
+        "Por voz, phantom, snapshot, cue, soundcheck e modo matriz exigem evento definido (PU-52); no residente com --cadastro, a pergunta do tipo de pedido pode ir ao Jev antes da recusa"
       ],
       "rastreabilidade": [
         {
@@ -12737,7 +12737,8 @@
         "PU-34",
         "PU-37",
         "PU-38",
-        "PU-52"
+        "PU-52",
+        "PU-62"
       ],
       "proximo_passo": "P1 e P2 implementadas em simulação. Pendem a PU-37 (operador de mesa no evento novo por voz) e a avaliação com fala real antes do uso.",
       "codigo": [
@@ -15312,7 +15313,8 @@
       ],
       "pendencias_usuario": [
         "PU-52",
-        "PU-58"
+        "PU-58",
+        "PU-62"
       ]
     },
     {
@@ -15963,7 +15965,8 @@
       "tipo": "decisao",
       "titulo": "Comandos de risco por voz sem evento definido",
       "descricao": "Sem evento definido, todo canal vinculado tem o perfil de operador de mesa. Assim, qualquer microfone vinculado alcança por voz também filtros, ganho, phantom e grupos de mute, por enquanto só na mesa simulada. Confirmar, ou limitar esses comandos a quem é operador de mesa num evento definido. Até a decisão, sem evento definido a voz recusa phantom, snapshot, cue, soundcheck e modo matriz; nos demais comandos vale a regra geral do evento padrão.",
-      "estado": "aberta"
+      "estado": "resolvida",
+      "resolucao": "Em 24/12/2026, confirmado pelo usuário (\"Só com evento\"): por voz, phantom, snapshot, cue, soundcheck e modo matriz só valem com evento definido. A pergunta tratou desses cinco comandos; ganho, filtros e grupos de mute seguem na PU-62. CLI e TUI não mudam."
     },
     {
       "id": "PU-53",
@@ -16026,6 +16029,13 @@
       "tipo": "decisao",
       "titulo": "Mudança da palavra de aviso por voz",
       "descricao": "A palavra de aviso muda pela CLI e pela TUI. Deve mudar também por voz? Nesse caso o texto novo viria da transcrição, com risco de gravar uma palavra errada. Até a decisão, não muda por voz.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-62",
+      "tipo": "decisao",
+      "titulo": "Ganho, filtros e grupos de mute por voz sem evento definido",
+      "descricao": "A PU-52 limitou phantom, snapshot, cue, soundcheck e modo matriz a evento definido. Sem evento definido, qualquer microfone vinculado ainda alcança por voz ganho de entrada, filtros e grupos de mute, porque todos têm o perfil de operador de mesa. Confirmar, ou exigir evento definido também para eles. Até a decisão, vale a regra geral do evento padrão.",
       "estado": "aberta"
     }
   ]

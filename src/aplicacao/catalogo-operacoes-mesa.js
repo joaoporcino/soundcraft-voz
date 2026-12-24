@@ -174,7 +174,7 @@ function exposicaoDoControle(id, alvo, exigeEvento) {
 
 /**
  * Trocam a mesa inteira ou o roteamento, sem volta, ou põem 48 V na entrada: por voz só valem com evento
- * definido, nunca no evento padrão. Regra provisória enquanto a PU-52 está aberta; CLI e tela Mesa não mudam.
+ * definido, nunca no evento padrão. Decisão do usuário de 24/12/2026 (PU-52); CLI e tela Mesa não mudam.
  */
 const EXIGEM_EVENTO_NA_VOZ = new Set(['carregar_snapshot', 'carregar_cue', 'soundcheck', 'modo_matriz', 'phantom_canal']);
 
