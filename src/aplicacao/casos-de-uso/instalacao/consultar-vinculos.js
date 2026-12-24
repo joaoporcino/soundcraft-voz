@@ -1,7 +1,7 @@
 /**
  * Ficha de um cadastro com os vínculos nos dois sentidos, com nomes. Contrato:
  * docs/especificacoes/aplicacao/casos/instalacao/consultar-vinculos.md.
- * Portas: `retrato.ler()`, `eventoAtual()` e, só para a ficha do evento, `etapas(evento)`.
+ * Portas: `retrato.ler(consultar)`, `eventoAtual()` e, só para a ficha do evento, `etapas(evento)`.
  */
 import { ID_ETAPA_PASSAGEM } from "../../../dominio/eventos/etapa.js";
 import {
@@ -121,7 +121,11 @@ const FICHAS = {
 
 /** `undefined` quando o registro não existe. */
 export function consultarVinculos({ retrato: porta, eventoAtual, etapas }, { tipo, id }) {
-  const retrato = porta.ler();
+  // Tudo é lido dentro do retrato: uma gravação no meio não mistura seções antigas com revisão nova.
+  return porta.ler((retrato) => ficha(retrato, { eventoAtual, etapas }, { tipo, id }));
+}
+
+function ficha(retrato, { eventoAtual, etapas }, { tipo, id }) {
   const registro = registroDoCadastro(retrato, tipo, id);
   if (!registro) return undefined;
   const atual = eventoAtual();

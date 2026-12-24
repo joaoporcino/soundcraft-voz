@@ -177,7 +177,7 @@ function ficha(tipo, id, mudancas = {}) {
       ...mudancas,
     },
   };
-  return consultarVinculos({ retrato: { ler: () => retrato }, eventoAtual: () => 'culto',
+  return consultarVinculos({ retrato: { ler: (consultar) => consultar(retrato) }, eventoAtual: () => 'culto',
     etapas: () => ({ revisao: REVISAO, etapas: [ETAPA], etapaAtual: undefined }) }, { tipo, id })
     ?? { estado: 'nao_encontrado' };
 }

@@ -2186,7 +2186,8 @@
         "test/integracoes/voz-evento-padrao-e2e.test.js",
         "test/interfaces/tui.test.js",
         "test/integracoes/persistencia-eventos-sqlite.test.js",
-        "test/integracoes/voz-etapa-evento-e2e.test.js"
+        "test/integracoes/voz-etapa-evento-e2e.test.js",
+        "test/interfaces/cli-voz-etapa-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -2249,6 +2250,12 @@
           "tipo": "teste_local",
           "data": "2026-12-24",
           "descricao": "Semeadura em lote nos bancos JSON e SQLite em arquivo; com 24 canais e 10 auxiliares (2766 concessões novas) levou 0,2 s no JSON e 0,06 s no SQLite"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-etapa-e2e.test.js",
+          "descricao": "Pessoa inativada não usa os papéis da escala, inclusive no meio da operação. Os testes falharam sem a correção."
         }
       ],
       "limitacoes": [
@@ -2467,6 +2474,14 @@
             {
               "arquivo": "test/integracoes/voz-etapa-evento-e2e.test.js",
               "cenario": "o perfil indicado na etapa amplia ou restringe o alcance, e voltar de etapa o devolve"
+            },
+            {
+              "arquivo": "test/aplicacao/acesso-local-persistido.test.js",
+              "cenario": "inativação durante a operação nega o efeito antes de aplicar"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-etapa-e2e.test.js",
+              "cenario": "músico inativo não troca para o coral por voz nem grava a etapa"
             }
           ]
         }
@@ -15172,6 +15187,12 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/cli-etapa-perfis-e2e.test.js",
           "descricao": "CLI sobre JSON temporário com ID derivado por evento, troca de perfil em uma revisão, links na consulta e recusa da exclusão com as etapas em uso. Os testes detectaram revisão ignorada e gravação na recusa."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-etapa-troca-e2e.test.js",
+          "descricao": "CLI sobre JSON temporário e simulador em loopback: lista de configurações conferida na gravação da troca e exclusão de etapa com perfis ou configurações recusada. Os testes falharam sem a correção."
         }
       ],
       "limitacoes": [
@@ -15330,6 +15351,22 @@
             {
               "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
               "cenario": "definir perfil substitui só o do papel, com uma revisão e sem gravar se repetido ou vencido"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "excluir etapa com perfis ou configurações recusa com as quantidades sem gravar"
+            },
+            {
+              "arquivo": "test/dominio/eventos/etapa.test.js",
+              "cenario": "transição do perfil da etapa: recusa, repetição, troca e retirada"
+            },
+            {
+              "arquivo": "test/dominio/eventos/etapa.test.js",
+              "cenario": "a passagem de som só fica gravada enquanto tiver perfil ou configuração"
+            },
+            {
+              "arquivo": "test/dominio/eventos/etapa.test.js",
+              "cenario": "exclusão com vínculos é recusada e a troca compara a lista carregada"
             }
           ]
         },
@@ -15365,6 +15402,18 @@
             {
               "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
               "cenario": "o SQLite experimental recusa a configuração por etapa sem gravar"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "excluir etapa com perfis ou configurações recusa com as quantidades sem gravar"
+            },
+            {
+              "arquivo": "test/dominio/eventos/etapa.test.js",
+              "cenario": "transição da configuração da etapa: mesa inativa, posição ocupada e ordem"
+            },
+            {
+              "arquivo": "test/dominio/eventos/etapa.test.js",
+              "cenario": "a passagem de som só fica gravada enquanto tiver perfil ou configuração"
             }
           ]
         },
@@ -15396,6 +15445,18 @@
             {
               "arquivo": "test/interfaces/cli-etapa-troca-e2e.test.js",
               "cenario": "quem pode trocar mas não pode carregar é recusado sem enviar nem trocar"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-troca-e2e.test.js",
+              "cenario": "configuração vinculada durante a carga impede confirmar a etapa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-troca-e2e.test.js",
+              "cenario": "configuração surgida antes da troca sem carga recusa a gravação"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-troca-e2e.test.js",
+              "cenario": "mudança na escala durante a carga permite confirmar a etapa"
             }
           ]
         }
@@ -15415,7 +15476,8 @@
         "test/interfaces/cli-etapas-evento-e2e.test.js",
         "test/integracoes/calendario-json.test.js",
         "test/interfaces/cli-etapa-perfis-e2e.test.js",
-        "test/interfaces/cli-etapa-troca-e2e.test.js"
+        "test/interfaces/cli-etapa-troca-e2e.test.js",
+        "test/dominio/eventos/etapa.test.js"
       ]
     },
     {
@@ -16582,6 +16644,10 @@
             {
               "arquivo": "test/interfaces/cli-fichas-vinculos-e2e.test.js",
               "cenario": "CLI mostra cada vínculo pelos dois lados com nomes, a Passagem de som e sem gravar"
+            },
+            {
+              "arquivo": "test/interfaces/cli-fichas-vinculos-e2e.test.js",
+              "cenario": "ficha do evento usa o mesmo documento para seções, etapa atual e revisão"
             }
           ]
         },
@@ -16613,6 +16679,10 @@
             {
               "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
               "cenario": "lote com ID inexistente, inativo ou protegido não grava nada e aponta o ID"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "lote recusa vínculo repetido com inativo nos dois sentidos e permite retirar"
             }
           ]
         },
@@ -16630,6 +16700,10 @@
             {
               "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
               "cenario": "equipamento, papel e equipe gravam pelos dois lados e os papéis do evento preservam o administrador"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "definir papéis de pessoa inativa permite retirar e recusa acrescentar sem gravar"
             }
           ]
         },
@@ -16648,6 +16722,10 @@
             {
               "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
               "cenario": "equipamento, papel e equipe gravam pelos dois lados e os papéis do evento preservam o administrador"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "lote recusa vínculo repetido com inativo nos dois sentidos e permite retirar"
             }
           ]
         },
@@ -16665,6 +16743,10 @@
             {
               "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
               "cenario": "equipamento, papel e equipe gravam pelos dois lados e os papéis do evento preservam o administrador"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "lote recusa vínculo repetido com inativo nos dois sentidos e permite retirar"
             }
           ]
         },
@@ -16682,6 +16764,10 @@
             {
               "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
               "cenario": "equipamento, papel e equipe gravam pelos dois lados e os papéis do evento preservam o administrador"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "lote recusa vínculo repetido com inativo nos dois sentidos e permite retirar"
             }
           ]
         }
@@ -16698,6 +16784,12 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/cli-fichas-vinculos-e2e.test.js",
           "descricao": "CLI em processos separados sobre JSON temporário com perfis e configurações nas fichas dos dois lados. O teste detectou a inversão do perfil e a troca do nome da etapa pelo ID do evento."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+          "descricao": "Lotes e papéis recusam registro inativo mesmo com o vínculo repetido, e a ficha do evento sai de um só documento. Os testes falharam sem a correção."
         }
       ],
       "limitacoes": [

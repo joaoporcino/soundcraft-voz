@@ -53,7 +53,7 @@ function retrato({ pessoas = PESSOAS, eventos = [CULTO], equipes = [], conexoesP
 /** Consultas de ficha dos cinco tipos sobre o retrato. */
 function fichas(dados = retrato(), etapas = ETAPAS) {
   return Object.fromEntries(['pessoa', 'equipamento', 'evento', 'equipe', 'papel'].map((tipo) => [
-    `${tipo}_vinculos_consultar`, ({ id }) => consultarVinculos({ retrato: { ler: () => dados },
+    `${tipo}_vinculos_consultar`, ({ id }) => consultarVinculos({ retrato: { ler: (consultar) => consultar(dados) },
       eventoAtual: () => 'culto',
       etapas: () => ({ revisao: { encarnacao: 1, contador: 0 }, etapas, etapaAtual: PASSAGEM.id }),
     }, { tipo, id })]));

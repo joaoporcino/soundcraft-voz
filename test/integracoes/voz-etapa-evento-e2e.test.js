@@ -227,7 +227,7 @@ test("o perfil indicado na etapa amplia ou restringe o alcance, e voltar de etap
   const naMaster = [operacao("ajustar_nivel"), ajuste({ destino: "d2" }), operacao("fim")];
   const amplo = await c.falar(naMaster);
   assert.equal(amplo.resultado.estado, "aplicado_simulado", JSON.stringify(amplo.resultado));
-  assert.equal(c.simulador.comandos.length, 2);
+  assert.deepEqual(c.simulador.comandos.slice(1), [`3:::SETD^${MASTER}^0.45`]);
 
   // Etapa liberada com um perfil sem concessão: o papel de base não vale nela.
   assert.equal(definir("louvor", "bia-sem-alcance"), "alterada");

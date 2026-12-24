@@ -28,18 +28,26 @@ export function existente(registro, tipo, id) {
   return registro;
 }
 
-/** `ligado(id)` confirma que o outro lado existe e diz se o vínculo já está gravado. */
-export function aplicarLote({ adicionar = [], remover = [] }, { ligado, vincular, desvincular }) {
+export function exigirAtivo(ativo, tipo, id) {
+  if (!ativo) throw new RangeError(`${tipo} inativo: ${id}`);
+}
+
+/**
+ * `ligado(id)` confirma que o outro lado existe e diz se o vínculo já está gravado. `conferirAdicao(id)` recusa
+ * registro inativo nos dois lados, antes de olhar o vínculo: repetir um vínculo não dispensa a atividade.
+ */
+export function aplicarLote({ adicionar = [], remover = [] }, { ligado, vincular, desvincular, conferirAdicao }) {
   if ((!adicionar.length && !remover.length) || adicionar.some((id) => remover.includes(id))) {
     throw new RangeError("alteracao_invalida");
   }
-  const aplicar = (ids, estava, gravar) => ids.filter((id) => paraId(id, () => {
+  const aplicar = (ids, estava, gravar, conferir) => ids.filter((id) => paraId(id, () => {
+    conferir?.(id);
     if (ligado(id) !== estava) return false;
     gravar(id);
     return true;
   }));
   const removidos = aplicar(remover, true, desvincular);
-  return { adicionados: aplicar(adicionar, false, vincular), removidos };
+  return { adicionados: aplicar(adicionar, false, vincular, conferirAdicao), removidos };
 }
 
 export function respostaDoLote(alteracao, registro) {

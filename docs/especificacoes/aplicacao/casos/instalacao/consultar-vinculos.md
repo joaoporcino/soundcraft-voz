@@ -19,7 +19,7 @@ Ver, em uma consulta, a que um cadastro está ligado. Nível: básico.
 
 ## Entrada
 
-`tipo` e `id`. Portas: `retrato.ler()`, `eventoAtual()` e, para o evento, `etapas(evento)`, todas somente leitura.
+`tipo` e `id`. Portas: `retrato.ler(consultar)`, `eventoAtual()` e, para o evento, `etapas(evento)`, todas somente leitura. `ler` entrega o retrato a `consultar`, e o que este lê pelas outras portas sai do mesmo documento: evento atual, revisão, etapas e seções não misturam dois momentos.
 
 ## Fluxo
 

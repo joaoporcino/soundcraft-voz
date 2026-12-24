@@ -73,6 +73,9 @@ test("a etapa indica o perfil de um papel e a consulta diz o alcance de cada pes
 
   const reaberto = abrirBancoJsonTeste(c.arquivo);
   reaberto.pessoas.cadastrarPessoa({ id: "outra-ana", nome: "Ana Fictícia" });
+  reaberto.acesso.conceder({
+    papel: "tecnico", permissao: "gestao_evento_etapa_trocar", contexto: "culto", escopo: { cadastro: "evento" },
+  });
   reaberto.pessoas.inativarPessoa("beto");
   const { ana, beto, caio } = await pessoas(reaberto, PASSAGEM);
   assert.deepEqual(ana, {
@@ -265,4 +268,22 @@ test("o SQLite experimental recusa a configuração por etapa sem gravar", async
     "--mesa", "mesa-1", "--tipo", "cue", "--show", "Culto", "--nome", "Palavra", "--encarnacao", "1", "--revisao", "0");
   assert.equal(recusado.motivo, "armazenamento_sem_suporte");
   assert.deepEqual(readFileSync(join(pasta, "banco.sqlite")), antes);
+});
+
+test("excluir etapa com perfis ou configurações recusa com as quantidades sem gravar", async (t) => {
+  const c = preparar(t);
+  const args = ["--evento", "culto", "--id", "louvor"];
+  await etapa(c.banco, "criar", ...args, "--nome", "Louvor", "--acesso", "liberado", ...await revisao(c.banco));
+  const conferir = async (perfis, configuracoes) => {
+    const antes = c.texto();
+    const resposta = await etapa(c.banco, "excluir", ...args, ...await revisao(c.banco));
+    assert.deepEqual(resposta, { codigo: 1, estado: "recusado", motivo: "etapa_com_vinculos", perfis, configuracoes });
+    assert.equal(c.texto(), antes);
+  };
+  await definir(c.banco, "louvor", "cantor", "tecnico");
+  await conferir(1, 0);
+  await vincular(c.banco, "louvor", 1);
+  await conferir(1, 1);
+  await remover(c.banco, "louvor", "cantor");
+  await conferir(0, 1);
 });

@@ -108,3 +108,13 @@ test("voz não troca para etapa com configurações da mesa, que ela ainda não 
   assert.match(resultado.explicacao, /a voz ainda não as carrega/);
   assert.deepEqual(await c.conteudo(), antes);
 });
+
+test("músico inativo não troca para o coral por voz nem grava a etapa", async (t) => {
+  const c = await preparado(t);
+  c.banco.pessoas.inativarPessoa("musico");
+  const antes = await c.conteudo();
+  const { codigo, resultado } = await c.falar(TROCAR("coral"),
+    { frase: "troca para o coral", pessoa: "musico" });
+  assert.deepEqual(await c.conteudo(), antes);
+  assert.equal(codigo, 1, JSON.stringify(resultado));
+});

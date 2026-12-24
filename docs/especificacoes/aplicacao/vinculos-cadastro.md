@@ -87,7 +87,7 @@ Uma relação nova na tabela aparece em `secoes` das duas fichas sem código por
 | `pessoa_vincular_equipes` | `pessoa vincular-equipes` | pessoa e equipes |
 
 - Parâmetros: `id` (o registro de partida), `adicionar` e `remover` (listas de IDs do outro lado, ao menos uma). O mesmo ID nas duas é `alteracao_invalida`.
-- **Tudo ou nada, uma gravação.** Um ID inexistente, inativo ou protegido recusa o lote, com o `id` na recusa, sem alterar o arquivo. Vincular exige os dois registros ativos; desvincular exige só que existam.
+- **Tudo ou nada, uma gravação.** Um ID inexistente, inativo ou protegido recusa o lote, com o `id` na recusa, sem alterar o arquivo. Vincular exige os dois registros ativos, conferidos antes de olhar se o vínculo já existe: repetir o vínculo de um inativo também é recusado. Desvincular exige só que existam.
 - Repetir não duplica: o que já está como pedido é ignorado; sem mudança, `inalterado`, sem gravar.
 - Resposta: `{estado: "vinculado"|"inalterado", adicionados, removidos}` mais o registro de partida na chave do seu tipo (`pessoa`, `equipamento`, `evento`, `papel` ou `equipe`); `evento_definir_papeis` devolve `evento`.
 - Recusa: `{estado: "recusado", motivo, id}`; `alteracao_invalida` vem sem `id`.
