@@ -51,6 +51,7 @@ function wav() {
 
 export async function preparar(t, {
   sobrescritas = {}, simulacao = {}, endereco, fontes = FONTES, cadastrarMesa = true, papelOperador = "administrador",
+  semEvento = false,
 } = {}) {
   const pasta = await mkdtemp(join(tmpdir(), "soundcraft-voz-laco-cli-"));
   const simulador = criarMesaUiSimulada({
@@ -90,7 +91,7 @@ export async function preparar(t, {
     { id: "p-operador", evento: "ev-voz", pessoa: "operador", papeis: [papelOperador] },
     { id: "p-musico", evento: "ev-voz", pessoa: "musico", papeis: ["tocador"] },
   ] });
-  banco.eventos.registrarUltimoEvento("ev-voz");
+  if (!semEvento) banco.eventos.registrarUltimoEvento("ev-voz");
   descartarTrocasPreparo(banco);
 
   const config = join(pasta, "piloto.json");

@@ -71,3 +71,33 @@ test("o nome de playlist e faixa precisa coincidir com exatamente um item, sem a
   assert.equal(conferirPlanoControle({ analise: pendente, mapa: { canais: {}, destinos: {} },
     acoes: [{ operacao_id: "playlist_player_mesa", parametros: {} }] }), false);
 });
+
+test("snapshot, cue, soundcheck e modo matriz pedem verbo explícito e são o único pedido", () => {
+  aceita("soundcheck", { ligado: true }, "liga o soundcheck", "ativa o soundcheck");
+  aceita("soundcheck", { ligado: false }, "desliga o soundcheck", "desativa o soundcheck");
+  aceita("modo_matriz", { matriz: true }, "coloca o aux 3 em modo matriz");
+  recusa("soundcheck", "coloca o soundcheck", "não liga o soundcheck", "liga o soundcheck?",
+    "coloca o snapshot Abertura", "troca o cue Um", "abre o snapshot Abertura", "snapshot Abertura",
+    "não carrega o snapshot Abertura", "carrega o snapshot", "toca o player e carrega o snapshot Abertura");
+  for (const frase of ["liga o soundcheck", "carrega o snapshot Abertura", "carrega o cue Um"]) {
+    assert.equal(analisar(frase).intencoes[0].unica, true, frase);
+  }
+  const composto = analisar("liga o dim e liga o soundcheck");
+  assert.equal(conferirPlanoControle({ analise: composto, mapa: { canais: {}, destinos: {} }, acoes: [
+    { operacao_id: "dim_mesa", parametros: {} }, { operacao_id: "soundcheck_mesa", parametros: {} }] }), false);
+});
+
+test("sem show dito, snapshot e cue só valem com o nome em exatamente um show", () => {
+  const porShow = (opcoes) => ({ show: lista(["Domingo", "Ensaio"]), ...opcoes });
+  const snapshots = porShow({ snapshot: lista({ Domingo: ["Louvor", "Abertura"], Ensaio: ["Louvor"] }) });
+  const escolhidos = (frase, campos) => resolverListas(analisar(frase), campos).intencoes.map((item) => item.campos);
+  assert.deepEqual(escolhidos("carrega o snapshot abertura", snapshots), [{ show: "Domingo", snapshot: "Abertura" }]);
+  assert.deepEqual(escolhidos("carrega o snapshot louvor do show ensaio", snapshots),
+    [{ show: "Ensaio", snapshot: "Louvor" }]);
+  assert.deepEqual(escolhidos("carrega o cue um", porShow({ cue: lista({ Domingo: ["Um"], Ensaio: [] }) })),
+    [{ show: "Domingo", cue: "Um" }]);
+  for (const frase of ["carrega o snapshot louvor", "carrega o snapshot fim",
+    "carrega o snapshot abertura do show ensaio", "carrega o snapshot abertura do show outro"]) {
+    assert.equal(resolverListas(analisar(frase), snapshots).incerto, true, frase);
+  }
+});

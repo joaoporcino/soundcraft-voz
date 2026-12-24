@@ -24,11 +24,11 @@ const comConfianca = (resposta) => resposta && {
     .map(([id, escolha]) => [id, { confidence: 1, ...escolha }])),
 };
 
-async function preparar(t, { endereco, papelBia = "musico", etapaRestrita = false } = {}) {
+async function preparar(t, { endereco, papelBia = "musico", etapaRestrita = false, sobrescritas = {} } = {}) {
   const pasta = await mkdtemp(join(tmpdir(), "soundcraft-residente-"));
   t.after(() => rm(pasta, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
   const arquivo = (nome) => join(pasta, nome);
-  const simulador = criarMesaUiSimulada({ sobrescritas: { [NIVEL_BIA]: 0.5, [NIVEL_CAIO]: 0.5 } });
+  const simulador = criarMesaUiSimulada({ sobrescritas: { [NIVEL_BIA]: 0.5, [NIVEL_CAIO]: 0.5, ...sobrescritas } });
   const porta = await simulador.listen();
   t.after(() => simulador.close());
   const mesa = endereco ?? `127.0.0.1:${porta}`;
@@ -299,4 +299,17 @@ test("PALAVRA-CADASTRO: sem os limites do cadastro a opção é recusada antes d
   const { codigo, corpos, transcritos, linhas } = await c.rodar({ extras: COM_CADASTRO });
   assert.deepEqual([codigo, linhas], [1, [{ estado: "recusado", motivo: "limites_de_voz_ausentes" }]]);
   assert.deepEqual([corpos, transcritos, c.simulador.comandos], [[], [], []]);
+});
+
+test("PALAVRA-SIMULACAO: um pedido dos controles de mesa passa pelo laço do residente", async (t) => {
+  const c = await preparar(t, { papelBia: "administrador", sobrescritas: { "var.currentState": 0 } });
+  const { codigo, saida, linhas, corpos } = await c.rodar({
+    audios: `bia=${c.arquivo("bia.wav")}`, frases: { 1000: "Mesa de som, toca o player" },
+    roteiro: [operacao("player_mesa"), resposta({ estado: "k1" }), operacao("fim")],
+  });
+  assert.equal(codigo, 0, saida.stdout + saida.stderr);
+  assert.deepEqual(linhas.filter(({ tipo }) => tipo === "pedido").map(({ estado, pessoa }) => [estado, pessoa]),
+    [["aplicado_simulado", "bia"]]);
+  assert.deepEqual(c.simulador.comandos, ["3:::MEDIA_PLAY"]);
+  assert.equal(corpos.length, 3);
 });

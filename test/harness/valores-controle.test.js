@@ -96,13 +96,17 @@ test("o plano precisa repetir as intenções na ordem, e o phantom é o único e
 test("o catálogo só expõe à voz os controles que a análise da fala reconhece", () => {
   const porVoz = criarCatalogoOperacoesMesa()
     .filter(({ id, exposicao }) => AJUSTES_CONTROLE.includes(id) && exposicao.harness).map(({ id }) => id);
+  // O que troca a mesa inteira ou o roteamento declara que não vale no evento padrão.
+  assert.deepEqual(criarCatalogoOperacoesMesa().filter(({ exposicao }) => exposicao.harness?.exigeEvento)
+    .map(({ id }) => id).toSorted(), ["carregar_cue_mesa", "carregar_snapshot_mesa", "modo_matriz_mesa", "soundcheck_mesa"]);
   assert.deepEqual(porVoz.toSorted(), [
-    "aleatorio_player_mesa", "automix_canal_mesa", "automix_mesa", "bpm_fx_mesa", "delay_canal_mesa",
-    "digitech_canal_mesa", "dim_mesa", "envio_matriz_mesa", "eq_grafico_mesa", "faixa_player_mesa",
-    "ganho_canal_mesa", "gravacao_estereo_mesa", "gravacao_multipista_mesa", "grupo_mute_mesa",
-    "inversao_canal_mesa", "modo_player_mesa", "multipista_mesa", "mute_envio_fx_mesa", "mute_retorno_fx_mesa",
-    "nivel_envio_fx_mesa", "nivel_retorno_fx_mesa", "nome_canal_mesa", "pan_canal_mesa", "pan_envio_mesa",
-    "pan_matriz_mesa", "parametros_fx_mesa", "phantom_canal_mesa", "player_mesa", "playlist_player_mesa",
-    "prepos_envio_fx_mesa", "prepos_envio_mesa", "selecao_multipista_mesa", "solo_canal_mesa",
+    "aleatorio_player_mesa", "automix_canal_mesa", "automix_mesa", "bpm_fx_mesa", "carregar_cue_mesa",
+    "carregar_snapshot_mesa", "delay_canal_mesa", "digitech_canal_mesa", "dim_mesa", "envio_matriz_mesa",
+    "eq_grafico_mesa", "faixa_player_mesa", "ganho_canal_mesa", "gravacao_estereo_mesa", "gravacao_multipista_mesa",
+    "grupo_mute_mesa", "inversao_canal_mesa", "modo_matriz_mesa", "modo_player_mesa", "multipista_mesa",
+    "mute_envio_fx_mesa", "mute_retorno_fx_mesa", "nivel_envio_fx_mesa", "nivel_retorno_fx_mesa", "nome_canal_mesa",
+    "pan_canal_mesa", "pan_envio_mesa", "pan_matriz_mesa", "parametros_fx_mesa", "phantom_canal_mesa",
+    "player_mesa", "playlist_player_mesa", "prepos_envio_fx_mesa", "prepos_envio_mesa", "selecao_multipista_mesa",
+    "solo_canal_mesa", "soundcheck_mesa",
   ]);
 });

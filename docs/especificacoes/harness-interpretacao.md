@@ -366,6 +366,22 @@ O alvo é sempre dito: "toca a música" e "para a gravação" são recusados. "P
 
 **Playlist e faixa.** O pedido inteiro é o comando. O trecho dito é comparado com as listas que a mesa informa naquele pedido, sem acento, sem caixa e sem espaço repetido; a extensão faz parte do nome. A playlist precisa coincidir com exatamente uma, e a faixa, com exatamente um item dela. A lista só é lida para quem tem a permissão da operação. Sem permissão, sem lista ou sem coincidência única, o desfecho é `duvida` sem chamar o Jev. O provedor recebe o nome somente dentro do texto do pedido; a lista nunca.
 
+#### Comandos que trocam a mesa inteira ou o roteamento
+
+Sem volta. Valem as regras acima e, além delas, as desta seção.
+
+| Controle | Forma aceita |
+| --- | --- |
+| snapshot e cue | "carrega o snapshot Abertura", "carrega o cue Um do show Domingo" |
+| soundcheck | "liga o soundcheck", "ativa o soundcheck", "desliga o soundcheck", "desativa o soundcheck" |
+| modo matriz | "coloca o aux 3 em modo matriz", "tira o aux 3 do modo matriz" |
+
+- O comando é o único pedido da frase. Snapshot e cue só aceitam "carregar".
+- Nome de snapshot e cue segue a regra de playlist e faixa. Sem show dito, só vale o nome que existe em exatamente um show.
+- **Evento definido (regra provisória).** No [evento padrão](dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido), em que qualquer pessoa tem o perfil de operador de mesa, a voz não aceita estes quatro comandos: o pedido é `recusado` com `evento_nao_definido`, sem chamar o Jev, ler a mesa ou escrever. A operação declara `exigeEvento` na exposição ao harness, e o [acesso](aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md) a nega no evento padrão, também quando o evento é encerrado antes do efeito. CLI e tela Mesa não mudam. É a opção mais restritiva enquanto a PU-52 está aberta; não a resolve.
+- Um comando aplicado, ou de resultado desconhecido, descarta o histórico: "desfaz" em seguida não escreve nada.
+- Limite: no residente com `--cadastro`, a pergunta sobre o tipo do pedido pode ir ao Jev antes desta recusa.
+
 **Autorização.** O EQ gráfico é oferecido por saída (`permitidosNaSaida`); automix da mesa, dim, player e matriz, em `permitidosSemCanal`. A matriz só entra na projeção quando o pedido diz "matriz".
 
 ### Contexto projetado pela ACL

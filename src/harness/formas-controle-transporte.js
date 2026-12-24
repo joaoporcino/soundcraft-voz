@@ -1,5 +1,5 @@
 /**
- * Formas de fala do player, dos gravadores e da seleção de canais do multipista.
+ * Formas de fala do player, dos gravadores, do soundcheck e da seleção de canais do multipista.
  * Contrato: docs/especificacoes/harness-interpretacao.md#controles-por-voz
  */
 import {
@@ -15,6 +15,9 @@ for (const [controle, alvo] of [["player", `${ARTIGO}player`], ["multipista", `$
     forma(controle, `${verbo} ${alvo}`, fixo("estado", estado));
   }
 }
+
+// Troca a fonte dos canais e não há desfazer: é o único pedido da frase.
+chave("soundcheck", "ligado", `${LIGAR} ${ARTIGO}soundcheck`, `${DESLIGAR} ${ARTIGO}soundcheck`, { unica: true });
 
 const INICIAR = "(?:inicia|inicie|iniciar|comeca|comece|comecar|liga|ligue|ligar)";
 const ENCERRAR = "(?:para|pare|parar|encerra|encerre|encerrar|desliga|desligue|desligar)";

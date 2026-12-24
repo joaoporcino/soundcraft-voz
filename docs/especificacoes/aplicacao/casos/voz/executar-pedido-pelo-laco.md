@@ -44,6 +44,7 @@ O envio exige `autorizar-jev` para o pedido. Cada efeito exige a concessão do d
 - `sem_alteracao` quando todas as ações já tinham os valores pedidos.
 - `aplicado_simulado` com `acoes` (`posicao`, `operacao_id`, `estado`).
 - Sem chamada ao Jev: via sem vínculo, falta de autorização, `recusado` com `nada_concedido` (inclui pessoa fora do evento), `conflito` ou `indisponivel`, e `duvida` com `rotulo_ambiguo`.
+- Também sem chamada ao Jev: `recusado` com `evento_nao_definido`, para [comando sem volta no evento padrão](../../../harness-interpretacao.md#comandos-que-trocam-a-mesa-inteira-ou-o-roteamento), e `duvida` quando o nome dito de playlist, faixa, snapshot ou cue não tem coincidência única.
 - Sem escrita: `sem_comando`, `duvida`, falha ou recusa da porta, `contexto_obsoleto` e lote inválido.
 - Uma ação que não conclui interrompe a fila e dá o estado do pedido, como `negado`, `conflito` ou `resultado_desconhecido`. Nada é reenviado, as ações anteriores permanecem e não há rollback.
 - O desfazer vale por pessoa enquanto o mesmo laço existir.

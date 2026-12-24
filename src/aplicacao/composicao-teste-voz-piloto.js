@@ -80,6 +80,10 @@ async function comListasDaMesa(analise, { catalogo, processamentos, mesa }) {
   return resolvida.incerto ? null : resolvida;
 }
 
+/** Há, entre o que foi dito, comando que o evento padrão não aceita por voz. */
+const pedeEvento = (analise, exigemEvento) => analise.intencoes
+  .some(({ controle }) => exigemEvento.has(CONTROLES_MESA[controle].operacao));
+
 /** Alvos de mesa da configuração do piloto, para os perfis de um evento criado por voz. */
 export const alvosDosPerfisDoPiloto = (config) => alvosDosPerfis(candidatosDoPiloto(config, config.pessoas[0]));
 
@@ -103,8 +107,9 @@ export function criarLacoVozPiloto({
     || !Number.isSafeInteger(maximoAcoes) || maximoAcoes < 1) {
     throw new TypeError("laco_de_voz_invalido");
   }
-  const regras = Object.fromEntries(criarCatalogoOperacoesMesa().filter(({ regra }) => regra)
-    .map(({ id, regra }) => [id, regra]));
+  const registros = criarCatalogoOperacoesMesa();
+  const regras = Object.fromEntries(registros.filter(({ regra }) => regra).map(({ id, regra }) => [id, regra]));
+  const exigemEvento = new Set(registros.filter(({ exposicao }) => exposicao.harness?.exigeEvento).map(({ id }) => id));
   const historico = new Map();
 
   return Object.freeze({
@@ -125,10 +130,17 @@ export function criarLacoVozPiloto({
             ? banco.eventos.papeisDaPessoaNoEvento(evento, ator) : []),
           concessoesPadrao: (contexto) => concessoesDoEventoPadrao(candidatos, contexto),
           etapaAtual: (evento) => banco.etapas.atual(evento),
+          exigeEventoDefinido: (operacao) => exigemEvento.has(operacao),
         }),
       });
       // Os controles exigem a porta que os lê; sem ela o laço não os oferece.
       const controles = typeof processamentos?.observarControles === "function";
+      const analisarControles = () => analisarPedidoControle(texto,
+        { canais: candidatos.canais, proprio: vinculo.aux_retorno });
+      // Recusa antes do provedor e de qualquer leitura da mesa.
+      if (controles && pedeEvento(analisarControles(), exigemEvento) && idEventoAtual(banco) === undefined) {
+        return { estado: "recusado", motivo: "evento_nao_definido" };
+      }
 
       // Só troca o motivo quando foi a etapa que negou o que a concessão permitia.
       const pelaEtapa = () => operacoesMesa.fabricaAcesso.recusaPelaEtapa();
@@ -150,8 +162,7 @@ export function criarLacoVozPiloto({
       const escolha = await interpretarPedidoNoLaco({ texto, sinal }, {
         projetar: (pedido) => acl.projetar({ pedido, ...candidatos }),
         async planejar(contexto) {
-          let controle = controles
-            ? analisarPedidoControle(texto, { canais: candidatos.canais, proprio: vinculo.aux_retorno }) : undefined;
+          let controle = controles ? analisarControles() : undefined;
           if (controle && listaPendente(controle)) {
             controle = await comListasDaMesa(controle, {
               catalogo: contexto.catalogo, processamentos, mesa: candidatos.mesa,

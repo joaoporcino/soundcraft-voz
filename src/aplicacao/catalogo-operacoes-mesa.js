@@ -163,19 +163,22 @@ function tuiDoControle(nome, definicao) {
 }
 
 /** Exposição de um controle ao harness: canal e saída saem das opções da projeção pela ACL. */
-function exposicaoDoControle(id, alvo) {
+function exposicaoDoControle(id, alvo, exigeEvento) {
   const referencias = {
     ...(ALVOS_CONTROLE[alvo].includes('canal') ? { canal: REFERENCIAS.canal } : {}),
     ...(alvo === 'envio' ? { saida: REFERENCIAS.destino } : {}),
     ...(alvo === 'mixagem' ? { destino: REFERENCIAS.destino } : {}),
   };
-  return exposicaoMesa(id, referencias);
+  return { ...exposicaoMesa(id, referencias), ...(exigeEvento ? { exigeEvento } : {}) };
 }
 
-/** Sem contrato de voz: a análise da fala ainda não reconhece estes controles. */
-const SEM_VOZ = new Set(['carregar_snapshot', 'carregar_cue', 'soundcheck', 'modo_matriz']);
+/**
+ * Trocam a mesa inteira ou o roteamento, sem volta: por voz só valem com evento definido, nunca no evento
+ * padrão. Regra provisória enquanto a PU-52 está aberta; CLI e tela Mesa não mudam.
+ */
+const EXIGEM_EVENTO_NA_VOZ = new Set(['carregar_snapshot', 'carregar_cue', 'soundcheck', 'modo_matriz']);
 
-/** Os ajustes vão à CLI, à tela Mesa e, fora os de `SEM_VOZ`, ao harness; as consultas, à CLI e à tela Mesa. */
+/** Os ajustes vão à CLI, à tela Mesa e ao harness; as consultas, à CLI e à tela Mesa. */
 function operacoesControle() {
   const portas = ['processamentos'];
   const doAlvo = (tipo) => ALVOS_CONTROLE[tipo].map((chave) => PARAMETROS_DO_ALVO[chave]);
@@ -191,7 +194,7 @@ function operacoesControle() {
           // O nome da lista chega como texto; o caso de uso o confere contra a lista da mesa.
           parametro(campo, tipo === 'nome' ? 'texto' : tipo, texto,
             { ...(valores ? { valores: [...valores] } : {}), obrigatorio: !opcional }))],
-        SEM_VOZ.has(nome) ? undefined : exposicaoDoControle(id, alvo), undefined, portas, tuiDoControle(nome, controle),
+        exposicaoDoControle(id, alvo, EXIGEM_EVENTO_NA_VOZ.has(nome)), undefined, portas, tuiDoControle(nome, controle),
       );
     }),
   ];

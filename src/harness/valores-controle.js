@@ -25,7 +25,7 @@ const VERBO = new RegExp(`^(?:${VERBOS})$`);
 
 /** "para" é preposição: só é verbo de parar diante do que se para. */
 const PARADA = /^(?:para|pare) (?:(?:o|a) )?(?:player|multipista|gravacao|de gravar)\b/;
-const PALAVRA_DE_CONTROLE = /\b(phantom|fantasma|solo|pan|panorama|polaridade|fase|inversao|inverte|inverta|inverter|desinvert\w*|ganho|atraso|delay|efeitos?|fx|grupo|bpm|parametros?|pre-fader|pos-fader|reverb|chorus|room|centraliz\w*)\b|\b(automix|dim|grafico|nome|renomei\w*|matriz|aleatori\w*|shuffle|player|multipista|digitech|pre-processamento|pos-processamento|playlist|faixa|gravacao|gravar|grava|2 pistas)\b|@grupo|@fx/;
+const PALAVRA_DE_CONTROLE = /\b(phantom|fantasma|solo|pan|panorama|polaridade|fase|inversao|inverte|inverta|inverter|desinvert\w*|ganho|atraso|delay|efeitos?|fx|grupo|bpm|parametros?|pre-fader|pos-fader|reverb|chorus|room|centraliz\w*)\b|\b(automix|dim|grafico|nome|renomei\w*|matriz|aleatori\w*|shuffle|player|multipista|digitech|pre-processamento|pos-processamento|playlist|faixa|snapshot|cue|soundcheck|gravacao|gravar|grava|2 pistas)\b|@grupo|@fx/;
 const PROCESSAMENTO = /\b(gate|porta de ruido|compressor|compressao|de-?ess?er|de esser|equalizador|equalizacao|eq|banda|passa[- ]?altas?|hpf|low[- ]?cut|razao|limiar|threshold)\b/;
 
 const FX = de("@fx");

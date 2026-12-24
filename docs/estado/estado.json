@@ -11844,6 +11844,12 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/cli-voz-transporte-e2e.test.js",
           "descricao": "Player, gravadores, playlist e faixa por voz pela entrada da CLI, com Jev e transcrição falsos, ACL persistida e mesa Ui simulada: mensagem conferida, listas fora dos corpos do provedor e recusas sem quadro. Sem fala real, provedor nem mesa física"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-sem-volta-e2e.test.js",
+          "descricao": "Snapshot, cue, soundcheck e modo matriz por voz, com Jev falso e mesa Ui simulada: recusa no evento padrão sem chamada nem quadro, evento encerrado antes do efeito e desfazer sem efeito depois de comando sem volta. Sem fala real, provedor nem mesa física"
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
@@ -11879,7 +11885,9 @@
         "test/harness/valores-controle-saidas.test.js",
         "test/interfaces/cli-voz-saidas-e2e.test.js",
         "test/harness/valores-controle-transporte.test.js",
-        "test/interfaces/cli-voz-transporte-e2e.test.js"
+        "test/interfaces/cli-voz-transporte-e2e.test.js",
+        "test/interfaces/cli-voz-sem-volta-e2e.test.js",
+        "test/interfaces/cli-voz-residente-e2e.test.js"
       ],
       "limitacoes": [
         "Somente as etapas E1 a E5, em simulação; o nível permanece contrato até a voz ter o loop na sessão real",
@@ -11902,7 +11910,8 @@
         "Faixa e passo são conferidos na vez de cada ação: a recusa de uma ação posterior conserva as anteriores",
         "Controles por voz só nas formas de frase do contrato, sem avaliação com fala, transcrição real ou provedor; consultas dos controles não vão à voz",
         "Na opção --laco, evento criado por voz concede pelo endereço da configuração: com mesa cadastrada de outro ID, o resultado é nada_concedido",
-        "As frequências do EQ gráfico por voz são as centrais ISO de 1/3 de oitava, suposição não conferida na mesa; o EQ gráfico por voz só alcança os retornos das pessoas e a master"
+        "As frequências do EQ gráfico por voz são as centrais ISO de 1/3 de oitava, suposição não conferida na mesa; o EQ gráfico por voz só alcança os retornos das pessoas e a master",
+        "Por voz, snapshot, cue, soundcheck e modo matriz exigem evento definido (regra provisória, PU-52 aberta); no residente com --cadastro, a pergunta do tipo de pedido pode ir ao Jev antes da recusa"
       ],
       "rastreabilidade": [
         {
@@ -12372,6 +12381,53 @@
             {
               "arquivo": "test/interfaces/cli-voz-transporte-e2e.test.js",
               "cenario": "nome fora da lista, pedido composto e pessoa sem concessão não chegam ao provedor nem à mesa"
+            }
+          ]
+        },
+        {
+          "id": "LACO-CONTROLES-SEM-VOLTA",
+          "secao": "docs/especificacoes/harness-interpretacao.md#comandos-que-trocam-a-mesa-inteira-ou-o-roteamento",
+          "codigo": [
+            "src/harness/formas-controle-transporte.js",
+            "src/harness/nomes-ditos.js",
+            "src/harness/valores-controle.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/valores-controle-transporte.test.js",
+              "cenario": "snapshot, cue, soundcheck e modo matriz pedem verbo explícito e são o único pedido"
+            },
+            {
+              "arquivo": "test/harness/valores-controle-transporte.test.js",
+              "cenario": "sem show dito, snapshot e cue só valem com o nome em exatamente um show"
+            },
+            {
+              "arquivo": "test/harness/valores-controle.test.js",
+              "cenario": "o catálogo só expõe à voz os controles que a análise da fala reconhece"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-sem-volta-e2e.test.js",
+              "cenario": "com evento definido, o comando sem volta dito sozinho chega à mesa sem as listas no provedor"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-sem-volta-e2e.test.js",
+              "cenario": "no evento padrão o comando sem volta é recusado sem chamar o provedor nem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-sem-volta-e2e.test.js",
+              "cenario": "evento encerrado entre a interpretação e o efeito não escreve o comando sem volta"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-sem-volta-e2e.test.js",
+              "cenario": "forma recusada, nome fora dos shows, pedido composto e pessoa sem concessão não escrevem"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-sem-volta-e2e.test.js",
+              "cenario": "desfaz depois de um comando sem volta não desfaz nada"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-SIMULACAO: um pedido dos controles de mesa passa pelo laço do residente"
             }
           ]
         }

@@ -17,11 +17,12 @@ export const CONTEXTO_EVENTO_PADRAO = "evento-padrao";
  * lança em falha de leitura. `acessoDoEvento()` é a fábrica da ACL persistida e `concessoesPadrao(contexto)`
  * devolve as concessões do perfil de operador de mesa. `papeisNoEvento(evento, ator)` devolve os papéis da
  * participação; quem tem o de administrador recebe o mesmo perfil no evento. `etapaAtual(evento)` devolve a
- * etapa atual `{ nome, acesso }` e lança em falha: a etapa restringe a concessão e nunca concede. Devolve a
+ * etapa atual `{ nome, acesso }` e lança em falha: a etapa restringe a concessão e nunca concede.
+ * `exigeEventoDefinido(operacao)` marca o que o evento padrão não concede. Devolve a
  * fábrica de um acesso por operação; `recusaPelaEtapa()` dela diz se a etapa negou algo que a ACL concedia.
  */
 export function criarAcessoPeloEventoAtual({
-  eventoAtual, acessoDoEvento, concessoesPadrao, papeisNoEvento, etapaAtual,
+  eventoAtual, acessoDoEvento, concessoesPadrao, papeisNoEvento, etapaAtual, exigeEventoDefinido = () => false,
 }) {
   let restritiva;
   const operadorDeMesa = (contexto, { operacao, alvo }) => avaliarConcessao({
@@ -47,7 +48,7 @@ export function criarAcessoPeloEventoAtual({
           const evento = eventoAtual();
           if (evento !== undefined) return await noEvento(doEvento, evento, solicitacao);
           // No evento padrão a origem é o canal: todos têm o perfil, com ou sem pessoa vinculada.
-          return operadorDeMesa(CONTEXTO_EVENTO_PADRAO, solicitacao);
+          return !exigeEventoDefinido(solicitacao.operacao) && operadorDeMesa(CONTEXTO_EVENTO_PADRAO, solicitacao);
         } catch {
           return false;
         }

@@ -2,7 +2,7 @@
  * Pedidos que levam um nome dito pela pessoa. O nome é o trecho literal da transcrição, separado do comando por
  * uma forma que começa com o verbo, e só vale como o único pedido da frase. Nome de playlist ou faixa precisa
  * coincidir, sem acento e sem caixa, com exatamente um item da lista que a mesa informa; esses nomes não vão ao
- * provedor.
+ * provedor. Snapshot e cue seguem a mesma regra e aceitam somente o verbo "carregar".
  * Contrato: docs/especificacoes/harness-interpretacao.md#controles-por-voz
  */
 
@@ -16,6 +16,7 @@ function comparavelPorPonto(pontos) {
 
 const INICIO = "^\\s*(?:(?:por favor|agora|entao)\\b[, ]*)?";
 const FIM = /(?:\s*[.!]+|,?\s+por favor\b[.!]*)+\s*$/;
+const CARREGAR = "(?:carrega|carregue|carregar)";
 const BOTAR = "(?:carrega|carregue|carregar|coloca|coloque|colocar|bota|bote|botar)";
 const POR_NOME = "(?:muda|mude|mudar|troca|troque|trocar|define|defina|definir|coloca|coloque|colocar|bota|bote|botar|poe|ponha|altera|altere|alterar)";
 
@@ -27,6 +28,8 @@ const COMANDOS = [
     padrao: new RegExp(`${INICIO}(?:renomeia|renomeie|renomear) (?:o |a )?(?<alvo>.+?) (?:para|pra|como) `, "d") },
   { controle: "carregar_playlist", lista: true,
     padrao: new RegExp(`${INICIO}(?:${BOTAR}|troca|troque|trocar) (?:a )?playlist (?:do player )?`) },
+  ...["snapshot", "cue"].map((tipo) => ({ controle: `carregar_${tipo}`, lista: true,
+    padrao: new RegExp(`${INICIO}${CARREGAR} (?:o )?${tipo} `) })),
   { controle: "carregar_faixa", lista: true, padrao: new RegExp(`${INICIO}${BOTAR} (?:a )?faixa `) },
 ];
 
@@ -67,7 +70,22 @@ function partes(dito, separador) {
     [dito.slice(0, casou.index), dito.slice(casou.index + casou[0].length)]);
 }
 
+/** Sem show dito, o nome precisa existir em exatamente um show. */
+function doShow(tipo, resto, { show, [tipo]: itens }) {
+  const nosShows = (dito, shows) => shows.flatMap((nome) => coincidentes(itens.limite.opcoes[nome] ?? [], dito)
+    .map((item) => ({ show: nome, [tipo]: item })));
+  return unico([
+    ...nosShows(resto, show.limite.opcoes),
+    ...partes(resto, /\s+do show\s+/gi).flatMap(([dito, ditoDoShow]) => {
+      const nome = unico(coincidentes(show.limite.opcoes, ditoDoShow));
+      return nome === null ? [] : nosShows(dito, [nome]);
+    }),
+  ]);
+}
+
 const ESCOLHAS = {
+  carregar_snapshot: (resto, campos) => doShow("snapshot", resto, campos),
+  carregar_cue: (resto, campos) => doShow("cue", resto, campos),
   carregar_playlist: (resto, { playlist }) => unico(alternativas(resto)
     .flatMap((dito) => coincidentes(playlist.limite.opcoes, dito).map((nome) => ({ playlist: nome })))),
   carregar_faixa: (resto, { playlist, faixa }) => unico(partes(resto, /\s+da playlist\s+/gi)

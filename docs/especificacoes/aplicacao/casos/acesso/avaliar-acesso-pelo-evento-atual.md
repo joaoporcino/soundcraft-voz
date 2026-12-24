@@ -26,6 +26,7 @@ Portas injetadas pela composição:
 - `acessoDoEvento()`: a fábrica da ACL persistida.
 - `papeisNoEvento(evento, ator)`: os papéis do ator na participação do evento; vazio para pessoa inativa, ausente ou fora dele.
 - `etapaAtual(evento)`: a [etapa atual](../../../dominio/eventos/etapa.md#etapa-inicial-e-acesso) `{ nome, acesso }`; lança quando não dá para afirmá-la, inclusive se o evento deixou de ser o atual.
+- `exigeEventoDefinido(operacao)`: opcional; marca o que o evento padrão não concede. Na voz, são as operações cuja exposição ao harness declara `exigeEvento` (regra provisória, PU-52 aberta).
 - `concessoesPadrao(contexto)`: o [perfil de operador de mesa](../../../dominio/acesso/gestao-acesso.md#perfis-iniciais-pu-05) sobre os alvos candidatos do pedido. Na voz, são as `fontes` da configuração nos AUX das pessoas configuradas e na principal.
 
 ## Fluxo
@@ -33,7 +34,7 @@ Portas injetadas pela composição:
 1. Cada consulta de acesso resolve o evento atual de novo.
 2. Com evento, responde a ACL persistida dele. Quem participa com o papel `administrador` recebe também o [perfil Administrador](../../../dominio/acesso/gestao-acesso.md#perfil-administrador-de-pessoas), avaliado em memória no contexto do evento. Evento não encontrado não tem papéis e nega.
 3. Com a concessão, lê a etapa atual por último. `liberado` mantém a resposta; qualquer outro valor nega quem não participa como `administrador`. A etapa nunca concede.
-4. No evento padrão, avalia o alvo contra as concessões em memória, no contexto reservado `evento-padrao`, sem olhar a pessoa: a origem é o canal.
+4. No evento padrão, avalia o alvo contra as concessões em memória, no contexto reservado `evento-padrao`, sem olhar a pessoa: a origem é o canal. O que `exigeEventoDefinido` marca é negado.
 5. As revisões do contexto interpretado identificam o evento. Antes de cada efeito, no mesmo contexto elas precisam ser iguais; se o evento mudou, a ação segue para o executor, que a avalia pela ACL do contexto novo.
 
 ## Autorização
