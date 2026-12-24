@@ -3,44 +3,18 @@
  * operação do catálogo e classifica o desfecho. Nada é repetido.
  * Contrato: docs/especificacoes/aplicacao/casos/voz/executar-acao-cadastro.md.
  */
-import { identificadorDoNome, mesmoNome } from "./apoio/identificador-cadastro.js";
+import { PARAMETROS_LOCAIS } from "./apoio/parametros-locais-cadastro.js";
 
 /** Recusas que o domínio levanta antes de gravar. Qualquer outro motivo deixa o efeito desconhecido. */
 const RECUSAS = new Set([
   "alteracao_invalida", "conflito_revisao", "entrada_ocupada", "equipamento_invalido", "fonte_ambigua",
-  "limite_revisao", "mesa_nao_encontrada_ou_inativa", "negado", "parametro_invalido", "porta_invalida",
-  "repositorio_ocupado", "vinculo_em_uso",
+  "id_reservado", "limite_revisao", "mesa_nao_encontrada_ou_inativa", "negado", "nome_duplicado",
+  "nome_invalido", "parametro_invalido", "porta_invalida", "privilegio_protegido", "repositorio_ocupado",
+  "ultimo_administrador", "vinculo_em_uso",
 ]);
+/** Por voz, a escala e os usos só mudam no evento que o próprio pedido cria (PU-35 aberta). */
+const SO_NO_EVENTO_DO_PEDIDO = new Set(["evento_adicionar_participante", "evento_adicionar_equipamento"]);
 const recusado = (motivo) => ({ estado: "recusado", motivo });
-
-/** Nome novo: recusa homônimo, ativo ou inativo, e deriva o ID. */
-function itemNovo(tipo, parametros, { existentes }) {
-  const id = identificadorDoNome(parametros.nome);
-  if (!id) return recusado("nome_invalido");
-  const itens = existentes(tipo);
-  if (itens.some(({ nome }) => mesmoNome(nome, parametros.nome))) return recusado("nome_duplicado");
-  if (itens.some((item) => item.id === id)) return recusado("id_duplicado");
-  return { parametros: { id, ...parametros } };
-}
-
-/** Parâmetros de origem local, por operação. Operação sem entrada aqui não é executada por voz. */
-const LOCAIS = Object.freeze({
-  pessoa_cadastrar: (parametros, portas) => itemNovo("modelo.pessoa", parametros, portas),
-  equipamento_cadastrar(parametros, portas) {
-    const novo = itemNovo("modelo.equipamento", parametros, portas);
-    if (novo.estado) return novo;
-    // Microfone e instrumento entregam sinal por uma única porta.
-    return { parametros: { ...novo.parametros, porta: "saida", "funcao-audio": "saida" } };
-  },
-  vinculo_entrada_definir(parametros, { mesa, portasDeSaida, revisaoVinculos }) {
-    const portas = portasDeSaida(parametros.equipamento);
-    if (portas.length !== 1) return recusado(portas.length ? "porta_ambigua" : "porta_invalida");
-    const id = mesa();
-    const revisao = revisaoVinculos(id);
-    if (revisao === undefined) return recusado("mesa_nao_encontrada_ou_inativa");
-    return { parametros: { mesa: id, ...parametros, porta: portas[0], revisao } };
-  },
-});
 
 /** `criados` guarda, por posição, o ID que cada ação anterior criou. */
 function resolverReferencias(parametros, criados) {
@@ -65,17 +39,23 @@ function classificar({ sucesso, motivo } = {}) {
 
 export async function executarAcaoCadastro({ acao, criados }, portas) {
   const { operacao_id: operacao, posicao } = acao;
-  if (!Object.hasOwn(LOCAIS, operacao)) return recusado("operacao_sem_voz");
+  if (!Object.hasOwn(PARAMETROS_LOCAIS, operacao)) return recusado("operacao_sem_voz");
   if (await portas.vigente() !== true) return recusado("contexto_obsoleto");
   if (await portas.permitido(operacao) !== true) return recusado("negado");
+  if (SO_NO_EVENTO_DO_PEDIDO.has(operacao) && acao.parametros.id?.acao === undefined) {
+    return recusado("evento_fora_do_pedido");
+  }
   const ditos = resolverReferencias(acao.parametros, criados);
   if (!ditos) return { estado: "falha", motivo: "referencia_invalida" };
-  const preparado = LOCAIS[operacao](ditos, portas);
+  const preparado = PARAMETROS_LOCAIS[operacao](ditos, portas);
   if (preparado.estado) return preparado;
 
   const { parametros } = preparado;
   const resposta = classificar(await portas.despachar(operacao, parametros));
   if (resposta.estado !== "concluido") return resposta;
+  // O plano só aceita referência à ação que cria; guardar o ID das demais não tem efeito.
   if (parametros.id !== undefined) criados.set(posicao, parametros.id);
+  // O evento novo nasce com os perfis dos papéis, ou ninguém o comandaria depois de selecionado.
+  if (operacao === "evento_criar") await portas.aplicarPerfis(parametros.id);
   return { ...resposta, referencias: parametros };
 }

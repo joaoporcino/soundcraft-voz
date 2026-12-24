@@ -11,7 +11,7 @@ links_referencia: ["gestao-acesso.md", "../eventos/evento.md", "../pessoas/papel
 
 # Regra de acesso
 
-Representa uma concessão proposta de uma permissão a um papel. A pessoa acumula as concessões aplicáveis dos seus papéis; não há negações explícitas. O acesso permanece até alteração solicitada explicitamente por perfil superior autorizado, sem mudança automática por etapa. Hierarquia e escopo continuam pendentes.
+Representa uma concessão proposta de uma permissão a um papel. A pessoa acumula as concessões aplicáveis dos seus papéis; não há negações explícitas. O acesso permanece até alteração solicitada explicitamente por perfil superior autorizado, e a etapa não a reescreve; a etapa atual pode [limitar o alcance](../eventos/etapa.md#etapa-inicial-e-acesso). Hierarquia e escopo continuam pendentes.
 
 ## Contrato estruturado
 
@@ -35,7 +35,7 @@ Representa uma concessão proposta de uma permissão a um papel. A pessoa acumul
     {
       "nome": "contexto",
       "tipo": "referencia a contexto configuravel",
-      "restricoes": "contexto de aplicacao ainda a definir; nao altera acesso automaticamente por etapa; Classificação: desconhecido; fonte/configuração e persistência pendentes."
+      "restricoes": "contexto de aplicacao ainda a definir; a etapa atual limita o alcance sem reescrever a concessao; Classificação: desconhecido; fonte/configuração e persistência pendentes."
     },
     {
       "nome": "escopo",
@@ -64,7 +64,7 @@ Todos os campos permanecem desconhecidos quanto à persistência e ao mecanismo 
 | --- | --- | --- |
 | `papel` | referencia a modelo.papel | papel ao qual se associa a regra; identificacao, escopo e obrigatoriedade pendentes |
 | `permissao` | referencia a modelo.permissao | permissao de campo ou comando concedida pela regra; identificacao e obrigatoriedade pendentes |
-| `contexto` | referencia a contexto configuravel | contexto e obrigatoriedade pendentes; etapa não altera acessos automaticamente |
+| `contexto` | referencia a contexto configuravel | contexto e obrigatoriedade pendentes; a etapa limita o alcance sem alterar a concessão |
 | `escopo` | estrutura de alvos a definir | delimita instancias, alvos e limites quando aplicavel; formato, valores e obrigatoriedade pendentes |
 
 A estrutura não define uma API executável, valores padrão, persistência ou assinaturas. Ausência de regra ou informação não constitui autorização.

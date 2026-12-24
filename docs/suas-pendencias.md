@@ -27,6 +27,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 - [ ] **PU-46 — EQ do sistema antes da EQ de canais.** O PA e os retornos podem ser ajustados à sala pelo GEQ da master e dos AUX, com microfone de medição e REW ou Smaart. Pesquisar e incluir como etapa anterior à EQ de canais? _Bloqueia:_ EQ-SUGESTAO-CURVA-ALVO
 - [ ] **PU-47 — Operação de limpar filtros do AFS2.** Limpar os filtros pode trazer a microfonia de volta. A operação exige confirmação? Pode ser usada durante o culto? _Bloqueia:_ EQ-AFS2-CATALOGO
 - [ ] **PU-48 — Limites da aplicação assistida de EQ.** Definir o corte máximo (a pesquisa sugere até 6 dB no início) e se a aplicação é de um canal por vez. _Bloqueia:_ EQ-APLICACAO-ASSISTIDA
+- [ ] **PU-49 — O que uma etapa restrita ainda permite.** O usuário decidiu em 23/12/2026 que todo evento começa em passagem de som, com comandos liberados, e que outras etapas podem ter acesso mais restrito. Falta definir o que continua permitido numa etapa restrita. Recomendação: operador de mesa com tudo e as demais pessoas só com o próprio retorno. Até a decisão, só o operador de mesa envia comandos em etapa restrita. _Bloqueia:_ EVENTO-ETAPA-ATUAL
+- [ ] **PU-50 — Posição da palavra de aviso e pausa antes do pedido.** Definir se a palavra de aviso vale no meio da frase e se o pedido pode vir num trecho seguinte, depois de uma pausa, e por quanto tempo. Até a decisão, a palavra precisa iniciar a fala e o pedido precisa vir na mesma fala. _Bloqueia:_ VOZ-PALAVRA-DE-AVISO
 
 ### Testes físicos
 
