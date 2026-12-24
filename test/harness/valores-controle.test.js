@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { analisarPedidoControle, conferirPlanoControle } from "../../src/harness/valores-controle.js";
+import { criarCatalogoOperacoesMesa } from "../../src/aplicacao/catalogo-operacoes-mesa.js";
+import { AJUSTES_CONTROLE } from "../../src/dominio/mesa/controle-mesa.js";
 
 const canais = [{ id: "canal-1", rotulo: "violão", numero: 1 }, { id: "canal-3", rotulo: "voz guia", numero: 3 }];
 const analisar = (frase) => analisarPedidoControle(frase, { canais, proprio: 10 });
@@ -89,4 +91,15 @@ test("o plano precisa repetir as intenções na ordem, e o phantom é o único e
   assert.equal(conferir("quando o culto acabar, liga o solo do canal 3", [solo]), false);
   assert.equal(conferir("por favor, liga o solo do canal 3", [solo]), true);
   assert.equal(conferir("liga o solo do canal 3 e muta a voz guia no meu retorno", [solo, mute]), true);
+});
+
+test("o catálogo só expõe à voz os controles que a análise da fala reconhece", () => {
+  const porVoz = criarCatalogoOperacoesMesa()
+    .filter(({ id, exposicao }) => AJUSTES_CONTROLE.includes(id) && exposicao.harness).map(({ id }) => id);
+  assert.deepEqual(porVoz.toSorted(), [
+    "bpm_fx_mesa", "delay_canal_mesa", "ganho_canal_mesa", "grupo_mute_mesa", "inversao_canal_mesa",
+    "mute_envio_fx_mesa", "mute_retorno_fx_mesa", "nivel_envio_fx_mesa", "nivel_retorno_fx_mesa", "pan_canal_mesa",
+    "pan_envio_mesa", "parametros_fx_mesa", "phantom_canal_mesa", "prepos_envio_fx_mesa", "prepos_envio_mesa",
+    "solo_canal_mesa",
+  ]);
 });

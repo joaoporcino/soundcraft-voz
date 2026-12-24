@@ -12262,6 +12262,10 @@
             {
               "arquivo": "test/harness/valores-controle.test.js",
               "cenario": "o plano precisa repetir as intenções na ordem, e o phantom é o único efeito do pedido"
+            },
+            {
+              "arquivo": "test/harness/valores-controle.test.js",
+              "cenario": "o catálogo só expõe à voz os controles que a análise da fala reconhece"
             }
           ]
         }
