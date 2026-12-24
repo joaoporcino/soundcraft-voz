@@ -75,7 +75,7 @@ const SO_DE_PROCESSAMENTO = /\b(limiar|threshold|atenuacao|inclinacao|ataque|ret
 /** Timbre não é nível: só um processamento pode atender. */
 const TIMBRE = /^(graves?|medios?|agudos?)$/;
 const VAGO = /\b(um pouco|um pouquinho|um tanto|um tiquinho|bastante|mais ou menos|levemente)\b/;
-const NEGACAO = /\b(nao|nem|nunca|evita|evite)\b|\b(sem|deixa de|deixe de|para de|pare de) (cortar|mexer|alterar|ligar|desligar|ativar|desativar)\b/;
+export const NEGACAO = /\b(nao|nem|nunca|evita|evite)\b|\b(sem|deixa de|deixe de|para de|pare de) (cortar|mexer|alterar|ligar|desligar|ativar|desativar)\b/;
 const RELATIVO = /\b(aument\w*|diminu\w*|abaix\w*|reduz\w*|acrescent\w*|sobe|suba|subir|some|somar|soma|baixa|baixe|baixar|tira|tire|tirar|mais)\b/;
 const CORTE = /\b(corta|corte|cortar)\b/;
 const REFORCO = /\b(reforc\w*|realc\w*)\b/;
@@ -94,7 +94,7 @@ export function normalizarFala(texto) {
     .replace(/\s+/g, " ").trim();
 }
 
-const separar = (texto) => texto.replace(/([,;!?|])/g, " $1 ").replace(/\.(?!\d)/g, " . ").split(/\s+/).filter(Boolean);
+export const separar = (texto) => texto.replace(/([,;!?|])/g, " $1 ").replace(/\.(?!\d)/g, " . ").split(/\s+/).filter(Boolean);
 
 /** Lê um número por extenso a partir de `indice`; devolve `{ valor, fim }` ou `null`. */
 function lerExtenso(palavras, indice) {
@@ -135,7 +135,7 @@ function ehArtigo(palavras, indice, fim) {
 }
 
 /** Troca números por extenso e ordinais de banda por algarismos. */
-function converterNumeros(palavras) {
+export function converterNumeros(palavras) {
   const saida = [];
   for (let indice = 0; indice < palavras.length;) {
     if (Object.hasOwn(ORDINAIS, palavras[indice]) && palavras[indice + 1] === "banda") {

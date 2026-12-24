@@ -50,11 +50,11 @@ function wav() {
 }
 
 export async function preparar(t, {
-  sobrescritas = {}, atrasoMs, endereco, fontes = FONTES, cadastrarMesa = true,
+  sobrescritas = {}, simulacao = {}, endereco, fontes = FONTES, cadastrarMesa = true, papelOperador = "administrador",
 } = {}) {
   const pasta = await mkdtemp(join(tmpdir(), "soundcraft-voz-laco-cli-"));
   const simulador = criarMesaUiSimulada({
-    sobrescritas: { "i.0.aux.9.value": 0.5, "i.0.aux.9.mute": 0, ...sobrescritas }, atrasoMs,
+    sobrescritas: { "i.0.aux.9.value": 0.5, "i.0.aux.9.mute": 0, ...sobrescritas }, ...simulacao,
   });
   const porta = await simulador.listen();
   t.after(async () => {
@@ -79,8 +79,15 @@ export async function preparar(t, {
     banco, contexto: "ev-voz", canais, envios,
     retornosDosMusicos: [{ papel: "tocador", alvos: envios.filter(({ saida }) => saida === "aux-9") }],
   });
+  // Quem tem o papel administrador no evento recebe o perfil em memória; um papel próprio, com as mesmas
+  // concessões persistidas, permite retirar uma delas durante o pedido.
+  if (papelOperador !== "administrador") {
+    banco.pessoas.cadastrarPapel({ id: papelOperador, codigo: papelOperador, nome: papelOperador });
+    banco.acesso.concederLote(banco.acesso.listarComRevisao({ papeis: ["administrador"], contexto: "ev-voz" }).regras
+      .map((regra) => ({ ...regra, papel: papelOperador })));
+  }
   banco.eventos.criarEvento({ id: "ev-voz", nome: "Evento de voz", participantes: [
-    { id: "p-operador", evento: "ev-voz", pessoa: "operador", papeis: ["administrador"] },
+    { id: "p-operador", evento: "ev-voz", pessoa: "operador", papeis: [papelOperador] },
     { id: "p-musico", evento: "ev-voz", pessoa: "musico", papeis: ["tocador"] },
   ] });
   banco.eventos.registrarUltimoEvento("ev-voz");

@@ -1,3 +1,4 @@
+import { AJUSTES_CONTROLE, CONTROLES_MESA } from '../dominio/mesa/controle-mesa.js';
 import { AJUSTES_PROCESSAMENTO } from '../dominio/mesa/processamento-canal.js';
 import { executarFilaSimulada } from '../harness/executar-fila-simulada.js';
 import { projetarOperacoesHarness } from '../harness/projetar-catalogo.js';
@@ -27,9 +28,9 @@ function parametrosDoExecutor(registro, parametros) {
 }
 
 function respostaDaFila(operacao, resultado) {
-  // Processamento já no valor pedido não interrompe as ações seguintes.
+  // Processamento ou controle já no valor pedido não interrompe as ações seguintes.
   const concluido = resultado?.estado === 'aplicado_simulado'
-    || (resultado?.estado === 'sem_alteracao' && AJUSTES_PROCESSAMENTO.includes(operacao));
+    || (resultado?.estado === 'sem_alteracao' && (AJUSTES_PROCESSAMENTO.includes(operacao) || AJUSTES_CONTROLE.includes(operacao)));
   if (concluido) return { estado: 'concluido', retorno: resultado };
   return { estado: Object.hasOwn(ESTADOS_DA_FILA, resultado?.estado) ? ESTADOS_DA_FILA[resultado.estado] : 'falha' };
 }
@@ -37,12 +38,15 @@ function respostaDaFila(operacao, resultado) {
 /**
  * Compõe a fila do harness com os registros do catálogo comum que despacham pelo executor de operações.
  * Operador, porta de mesa e ACL vêm da composição de mesa; o lote só fornece operação e parâmetros.
- * Os processamentos de canal só são registrados quando a porta deles é entregue.
+ * Os processamentos de canal só são registrados quando a porta deles é entregue, e os controles de canal,
+ * envio, efeito e grupo de mute quando ela também os lê.
  */
 export function criarComposicaoFilaHarness({ operacoesMesa, revalidarContexto, processamentos } = {}) {
   if (typeof revalidarContexto !== 'function') throw new TypeError('revalidarContexto deve ser função');
+  const controles = typeof processamentos?.observarControles === 'function';
   const registros = criarCatalogoOperacoesMesa().filter(({ id, exposicao }) => exposicao.harness
-    && (processamentos || !AJUSTES_PROCESSAMENTO.includes(id)));
+    && (processamentos || !AJUSTES_PROCESSAMENTO.includes(id))
+    && (controles || !AJUSTES_CONTROLE.includes(id)));
   const operacoes = projetarOperacoesHarness(registros);
 
   async function executar({ preflight, signal } = {}) {
@@ -71,6 +75,10 @@ export function criarComposicaoFilaHarness({ operacoesMesa, revalidarContexto, p
       const solicitacao = { ator: contexto.operador, operacao: registro.id, parametros: structuredClone(parametros) };
       if (await registro.autorizar(solicitacao, contexto) !== true) return { estado: 'negado' };
       const resultado = await registro.executar(parametros, contexto);
+      // Por voz o phantom só liga com o pedido dito: o desfazer nunca o religa.
+      if (registro.id === CONTROLES_MESA.phantom_canal.operacao && resultado?.estado === 'aplicado_simulado') {
+        operacoesMesa?.historico?.delete(operacoesMesa.operador);
+      }
       execucoes.push({ posicao: acao.posicao, operacao_id: registro.id, resultado });
       return respostaDaFila(registro.id, resultado);
     }]));

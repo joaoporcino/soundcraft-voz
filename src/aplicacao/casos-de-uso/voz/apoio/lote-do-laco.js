@@ -3,8 +3,8 @@
  * mapa local da projeção. Devolve `null` quando o plano cita um ID fora do mapa.
  */
 const VERSAO = "harness.v1";
-const TIPOS = Object.freeze({ destino: "modelo.saida_digital", canal: "modelo.canal" });
-const TABELAS = Object.freeze({ destino: "destinos", canal: "canais" });
+const TIPOS = Object.freeze({ destino: "modelo.saida_digital", saida: "modelo.saida_digital", canal: "modelo.canal" });
+const TABELAS = Object.freeze({ destino: "destinos", saida: "destinos", canal: "canais" });
 
 export function montarLoteDoLaco({ pedidoId, provedor, consentimentoId, texto, via, geradoEm, contexto, acoes }) {
   const { mesa } = contexto.mapa;

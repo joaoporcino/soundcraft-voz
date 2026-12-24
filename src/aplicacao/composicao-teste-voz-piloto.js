@@ -10,6 +10,7 @@ import { concessoesIniciais } from "./perfis-iniciais.js";
 import { alvoRestauracaoPiloto } from "../dominio/mesa/restauracao-retorno.js";
 import { planejarRetornoTexto } from "../harness/planejar-retorno-texto.js";
 import { criarEtapasInterpretacao, criarPortaInterpretacaoAcl } from "../harness/porta-interpretacao-acl.js";
+import { analisarPedidoControle, conferirPlanoControle, ehAcaoDeControle } from "../harness/valores-controle.js";
 import { analisarPedidoProcessamento, conferirPlanoProcessamento } from "../harness/valores-processamento.js";
 import { preflightLoteProposto } from "../harness/preflight-lote-proposto.js";
 import { criarAdapterJevInterpretacao } from "../integracoes/adapters/jev-interpretacao.js";
@@ -110,8 +111,10 @@ export function criarLacoVozPiloto({
           concessoesPadrao: (contexto) => concessoesDoEventoPadrao(candidatos, contexto),
         }),
       });
+      // Os controles exigem a porta que os lê; sem ela o laço não os oferece.
+      const controles = typeof processamentos?.observarControles === "function";
       const acl = criarComposicaoContextoAcl({
-        banco, operacoesMesa, eventoPadrao: true, processamentos: processamentos !== undefined,
+        banco, operacoesMesa, eventoPadrao: true, processamentos: processamentos !== undefined, controles,
       });
       const consentimentoId = `autorizar-jev:${pedidoId}`;
       const porta = criarPortaInterpretacaoAcl({
@@ -128,9 +131,16 @@ export function criarLacoVozPiloto({
       const escolha = await interpretarPedidoNoLaco({ texto, sinal }, {
         projetar: (pedido) => acl.projetar({ pedido, ...candidatos }),
         async planejar(contexto) {
-          const analise = processamentos && analisarPedidoProcessamento(texto);
-          const comValores = analise?.ditos.length
-            ? { ...contexto, projecao: { ...contexto.projecao, valoresDitos: analise.ditos } } : contexto;
+          const controle = controles
+            ? analisarPedidoControle(texto, { canais: candidatos.canais, proprio: vinculo.aux_retorno }) : undefined;
+          // As orações de controle têm conferência própria; os processamentos leem só o resto do pedido.
+          const analise = processamentos
+            && analisarPedidoProcessamento(controle?.temControle ? controle.restante : texto);
+          const ditos = {
+            ...(analise?.ditos.length ? { valoresDitos: analise.ditos } : {}),
+            ...(controle?.ditos.length ? { controlesDitos: controle.ditos } : {}),
+          };
+          const comValores = { ...contexto, projecao: { ...contexto.projecao, ...ditos } };
           const { dados, etapas } = criarEtapasInterpretacao(porta, {
             selecao: { id: "jev", revisao: MODELO }, consentimentoId, pedidoId, contexto: comValores, signal: sinal,
           });
@@ -139,7 +149,11 @@ export function criarLacoVozPiloto({
           // Canais pelos mesmos IDs opacos do plano, inclusive os que a pessoa não alcança nos processamentos.
           const locais = new Map(candidatos.canais.map((canal) => [canal.id, canal]));
           const canais = Object.entries(contexto.mapa.canais).map(([id, local]) => ({ ...locais.get(local), id }));
-          return conferirPlanoProcessamento({ analise, acoes: plano.acoes, canais }) ? plano : { estado: "duvida" };
+          if (controle && !conferirPlanoControle({ analise: controle, acoes: plano.acoes, mapa: contexto.mapa })) {
+            return { estado: "duvida" };
+          }
+          const acoes = plano.acoes.filter((acao) => !ehAcaoDeControle(acao));
+          return conferirPlanoProcessamento({ analise, acoes, canais }) ? plano : { estado: "duvida" };
         },
       });
       if (!escolha.comando) return escolha;

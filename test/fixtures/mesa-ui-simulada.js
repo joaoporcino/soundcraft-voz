@@ -21,12 +21,12 @@ function linha(chave, valor) {
  * Dump inicial na conexão; SETD/SETS gravam no estado e são repassados aos outros clientes
  * (sem eco ao emissor, salvo `eco: true`). Hipótese de simulador, não contrato da mesa.
  *
- * Opções: estado (objeto ou caminho JSON), sobrescritas (chaves trocadas sobre o estado), eco, atrasoMs, derrubarAposComandos,
+ * Opções: estado (objeto ou caminho JSON), sobrescritas (chaves trocadas sobre o estado), eco, atrasoMs, derrubarAposComandos, semRepasse (grava o comando sem repassá-lo, e o cliente não o confirma),
  * registro (caminho JSONL com cada frame), persistirEm (caminho JSON gravado a cada mudança).
  */
 export function criarMesaUiSimulada({
   estado = ESTADO_BASE, sobrescritas = {}, eco = false, atrasoMs = 0, derrubarAposComandos = null,
-  registro = null, persistirEm = null, traco = null,
+  registro = null, persistirEm = null, traco = null, semRepasse = false,
 } = {}) {
   const roteiro = traco === null ? null : carregarReproducao(traco);
   if (roteiro && (eco || atrasoMs !== 0 || derrubarAposComandos !== null || registro || persistirEm
@@ -120,7 +120,7 @@ export function criarMesaUiSimulada({
       comandos.push(mensagem);
       gravar(chave, valor);
       const repasse = [linha(chave, valor)];
-      for (const outro of peers) if (eco || outro !== peer) enviar(outro, repasse);
+      for (const outro of peers) if (!semRepasse && (eco || outro !== peer)) enviar(outro, repasse);
       recebidos += 1;
       if (derrubarApos !== null && recebidos >= derrubarApos) {
         derrubarApos = null;

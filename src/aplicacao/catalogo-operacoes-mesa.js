@@ -139,7 +139,16 @@ function tuiDoControle(nome, { alvo, campos }) {
   };
 }
 
-/** Controles e suas consultas vão à CLI e à tela Mesa; a voz os recebe depois. */
+/** Exposição de um controle ao harness: canal e saída saem das opções da projeção pela ACL. */
+function exposicaoDoControle(id, alvo) {
+  const referencias = {
+    ...(ALVOS_CONTROLE[alvo].includes('canal') ? { canal: REFERENCIAS.canal } : {}),
+    ...(ALVOS_CONTROLE[alvo].includes('saida') ? { saida: REFERENCIAS.destino } : {}),
+  };
+  return exposicaoMesa(id, referencias);
+}
+
+/** Os ajustes vão à CLI, à tela Mesa e ao harness; as consultas, à CLI e à tela Mesa. */
 function operacoesControle() {
   const portas = ['processamentos'];
   const doAlvo = (tipo) => ALVOS_CONTROLE[tipo].map((chave) => PARAMETROS_DO_ALVO[chave]);
@@ -153,7 +162,7 @@ function operacoesControle() {
         id, [...comando], descricao,
         [...doAlvo(alvo), ...Object.entries(campos).map(([campo, { tipo, descricao: texto, valores, opcional }]) =>
           parametro(campo, tipo, texto, { ...(valores ? { valores: [...valores] } : {}), obrigatorio: !opcional }))],
-        undefined, undefined, portas, tuiDoControle(nome, controle),
+        exposicaoDoControle(id, alvo), undefined, portas, tuiDoControle(nome, controle),
       );
     }),
   ];
