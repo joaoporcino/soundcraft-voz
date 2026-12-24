@@ -198,10 +198,9 @@ No Windows, o ambiente de captura usa o pacote `sounddevice` instalado por wheel
 ```powershell
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements-captura.txt
-$env:SOUNDCRAFT_PYTHON_CAPTURA = (Resolve-Path .venv\Scripts\python.exe).Path
 ```
 
-Com essa variável, `npm run soundcraft -- audio entrada-computador listar` mostra os dispositivos que podem ser [vinculados a uma pessoa](especificacoes/dominio/voz/vinculo-entrada-computador.md), sem abrir nenhum.
+A CLI (`audio entrada-computador`) e a tela **Áudio e voz** do `soundcraft tui` usam esse `.venv` sem variável de ambiente. `SOUNDCRAFT_PYTHON_CAPTURA` ou `SOUNDCRAFT_PYTHON`, quando definidas, têm preferência; as demais provas de captura e de voz continuam a pedir o caminho do Python. Depois de instalar, `npm run soundcraft -- audio entrada-computador listar` mostra os dispositivos que podem ser [vinculados a uma pessoa](especificacoes/dominio/voz/vinculo-entrada-computador.md), sem abrir nenhum.
 
 ### Prova de voz supervisionada
 
