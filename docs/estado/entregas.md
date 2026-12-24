@@ -54,6 +54,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | --- | --- | --- | --- |
 | [ACL-CAMPOS](#acl-campos) | Projeção de campos autorizados | ci | pausado |
 | [ACL-CONCESSOES](#acl-concessoes) | Concessões de acesso e administração | ci | pausado |
+| [ACL-UNICA](#acl-unica) | ACL como única regra de acesso, com alcance resolvido pelos cadastros | contrato | proximo |
 | [EVENTO-ETAPA-ATUAL](#evento-etapa-atual) | Etapa atual do evento, com início em passagem de som e acesso por etapa | simulado | proximo |
 | [VOZ-EVENTO-PADRAO](#voz-evento-padrao) | Evento padrão sem evento definido: todos os canais como operador de mesa | contrato | proximo |
 
@@ -816,6 +817,17 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Critério de promoção:** Rodar no CI os cenários da administração local de concessões. Derivar os alvos dos músicos da instalação após PU-21.
 - **Próximo passo:** Decidir com o usuário se o perfil habitual da pessoa deve valer em todo evento de que ela participa. Receber os dados do piloto (PU-21) para derivar as concessões dos músicos.
 
+### ACL-UNICA
+
+- **Título:** ACL como única regra de acesso, com alcance resolvido pelos cadastros
+- **Nível/andamento:** contrato / proximo
+- **Depende de:** ACL-CONCESSOES, EVENTO-ETAPA-ATUAL, VOZ-EVENTO-PADRAO, CADASTRO-VINCULOS
+- **Especificação:** [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md), [docs/especificacoes/dominio/acesso/regra-acesso.md](../especificacoes/dominio/acesso/regra-acesso.md), [docs/especificacoes/dominio/instalacao/vinculo-retorno.md](../especificacoes/dominio/instalacao/vinculo-retorno.md), [docs/especificacoes/dominio/eventos/etapa.md](../especificacoes/dominio/eventos/etapa.md), [docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md](../especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md)
+- **Limitações:**
+  - O contrato ainda não tem código: hoje a ACL casa alvo fixo por evento, o evento padrão só existe em memória e a etapa restrita, a lista de operações com evento definido e as recusas privilegio_protegido decidem fora da ACL.
+- **Critério de promoção:** Os critérios do acesso pelo evento atual e do vínculo de retorno passam pelas três interfaces com a mesa simulada.
+- **Próximo passo:** Implementar a avaliação com alcance, o vínculo de retorno, o evento padrão gravado e o perfil por pessoa na etapa; depois retirar as regras de acesso do código e entregar as telas.
+
 ### EVENTO-ETAPA-ATUAL
 
 - **Título:** Etapa atual do evento, com início em passagem de som e acesso por etapa
@@ -849,7 +861,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - A cue da etapa seguinte sobrescreve inclusive os volumes de retorno ajustados; o sistema não os reaplica (PU-63)
   - O carregamento na troca de etapa só foi provado no simulador em loopback; não houve verificação na mesa física
 - **Critério de promoção:** CI verde em Windows e Linux sobre a revisão integrada.
-- **Próximo passo:** Entregar as telas de etapa na TUI e descartar o desfaz do residente após o carregamento; depois, decidir a PU-63 e o conteúdo dos perfis de cantor (PU-49)
+- **Próximo passo:** Retirar o acesso liberado ou restrito e aceitar perfil por pessoa, pela entrega ACL-UNICA; depois, decidir a PU-63
 
 ### VOZ-EVENTO-PADRAO
 

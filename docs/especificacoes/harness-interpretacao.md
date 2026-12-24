@@ -383,27 +383,7 @@ Sem volta. Valem as regras acima e, além delas, as desta seção.
 
 ### Operações que exigem evento definido
 
-**Decisão do usuário (24/12/2026, PU-52 e PU-62).** Por voz, as operações abaixo só valem com evento definido, nunca no [evento padrão](dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido), em que qualquer pessoa tem o perfil de operador de mesa. Esta é a lista única; as demais operações continuam valendo sem evento.
-
-| Operação | Controle ou processamento |
-| --- | --- |
-| `carregar_snapshot_mesa`, `carregar_cue_mesa`, `soundcheck_mesa`, `modo_matriz_mesa` | trocam a mesa inteira ou o roteamento |
-| `phantom_canal_mesa` | 48 V na entrada física |
-| `ganho_canal_mesa` | ganho de entrada |
-| `grupo_mute_mesa` | grupos de mute, inclusive todos e efeitos |
-| `eq_grafico_mesa` | equalizador gráfico de saída |
-| `gate_canal_mesa`, `compressor_canal_mesa`, `deesser_canal_mesa`, `eq_canal_mesa` | processamentos de canal |
-
-O equalizador gráfico de saída não foi citado na pergunta feita ao usuário; entra por ser equalizador.
-
-- O catálogo declara `exigeEvento` na exposição ao harness, e só essa declaração é consultada.
-- O pedido em que a análise local reconhece um desses controles, ou que cita pelo nome um processamento, é `recusado` com `evento_nao_definido`, sem chamar o Jev, ler a mesa ou escrever. Vale para `testar-voz` e para o residente. Um pedido que mistura um comando permitido com um destes é recusado inteiro.
-- Forma de controle que a análise não reconhece continua `duvida`, sem escrita. A projeção ao provedor não oferece estas operações.
-- O [acesso](aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md) as nega no evento padrão antes de cada efeito, também quando o evento é encerrado depois da interpretação. Por isso "desfaz" no evento padrão não reverte um ajuste delas feito quando havia evento: o desfecho é `negado`, sem escrita.
-- CLI e tela Mesa não mudam.
-- Limite: no residente com `--cadastro`, a pergunta sobre o tipo do pedido pode ir ao Jev antes desta recusa.
-
-**Autorização.** O EQ gráfico é oferecido por saída (`permitidosNaSaida`); automix da mesa, dim, player e matriz, em `permitidosSemCanal`. A matriz só entra na projeção quando o pedido diz "matriz".
+**Retirada em 24/12/2026.** A lista de operações que só valiam com evento definido (PU-52 e PU-62) saiu do código pela decisão da [ACL única](dominio/acesso/gestao-acesso.md#acl-única). Phantom, ganho, filtros, cue e as demais dependem só do perfil de quem pede, com ou sem evento definido. O catálogo deixa de declarar `exigeEvento`, e o motivo `evento_nao_definido` deixa de existir.
 
 ### Contexto projetado pela ACL
 

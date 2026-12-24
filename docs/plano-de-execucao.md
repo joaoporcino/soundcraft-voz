@@ -17,7 +17,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 | M1 | 27 | 25 | 4 | 0 | 25 | 1 | 0/6 |
 | M2 | 13 | 13 | 2 | 0 | 10 | 6 | 4/5 |
 | M3 | 10 | 10 | 0 | 0 | 10 | 0 | 1/5 |
-| M4 | 8 | 5 | 0 | 0 | 7 | 0 | 0/4 |
+| M4 | 9 | 5 | 0 | 0 | 7 | 0 | 0/4 |
 | M5 | 1 | 1 | 0 | 0 | 1 | 0 | 0/4 |
 | M6 | 8 | 2 | 0 | 0 | 2 | 0 | 0/7 |
 
@@ -165,6 +165,7 @@ Estender o piloto aos músicos do evento com captura pela porta comum, origem de
 | [VOZ-EVENTO-PADRAO](estado/entregas.md#voz-evento-padrao) | Evento padrão sem evento definido: todos os canais como operador de mesa | contrato | proximo |
 | [VOZ-CADASTROS](estado/entregas.md#voz-cadastros) | Cadastros, vínculos e eventos por voz no loop do Jev | simulado | proximo |
 | [EVENTO-ETAPA-ATUAL](estado/entregas.md#evento-etapa-atual) | Etapa atual do evento, com início em passagem de som e acesso por etapa | simulado | proximo |
+| [ACL-UNICA](estado/entregas.md#acl-unica) | ACL como única regra de acesso, com alcance resolvido pelos cadastros | contrato | proximo |
 | [VOZ-PALAVRA-DE-AVISO](estado/entregas.md#voz-palavra-de-aviso) | Escuta contínua dos microfones com palavra de aviso configurável | simulado | proximo |
 
 ### M5 — Terminal administrativo em Ink (proximo)

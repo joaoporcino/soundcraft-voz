@@ -232,6 +232,7 @@
         "VOZ-EVENTO-PADRAO",
         "VOZ-CADASTROS",
         "EVENTO-ETAPA-ATUAL",
+        "ACL-UNICA",
         "VOZ-PALAVRA-DE-AVISO"
       ]
     },
@@ -15454,9 +15455,8 @@
         "O carregamento na troca de etapa só foi provado no simulador em loopback; não houve verificação na mesa física"
       ],
       "criterio_promocao": "CI verde em Windows e Linux sobre a revisão integrada.",
-      "proximo_passo": "Entregar as telas de etapa na TUI e descartar o desfaz do residente após o carregamento; depois, decidir a PU-63 e o conteúdo dos perfis de cantor (PU-49)",
+      "proximo_passo": "Retirar o acesso liberado ou restrito e aceitar perfil por pessoa, pela entrega ACL-UNICA; depois, decidir a PU-63",
       "pendencias_usuario": [
-        "PU-49",
         "PU-63"
       ],
       "rastreabilidade": [
@@ -15724,6 +15724,35 @@
         "test/interfaces/tui-fichas.test.js",
         "test/dominio/eventos/etapa.test.js"
       ]
+    },
+    {
+      "id": "ACL-UNICA",
+      "titulo": "ACL como única regra de acesso, com alcance resolvido pelos cadastros",
+      "area": "acesso",
+      "nivel": "contrato",
+      "andamento": "proximo",
+      "depende_de": [
+        "ACL-CONCESSOES",
+        "EVENTO-ETAPA-ATUAL",
+        "VOZ-EVENTO-PADRAO",
+        "CADASTRO-VINCULOS"
+      ],
+      "spec": [
+        "docs/especificacoes/dominio/acesso/gestao-acesso.md",
+        "docs/especificacoes/dominio/acesso/regra-acesso.md",
+        "docs/especificacoes/dominio/instalacao/vinculo-retorno.md",
+        "docs/especificacoes/dominio/eventos/etapa.md",
+        "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md"
+      ],
+      "codigo": [],
+      "testes": [],
+      "evidencias": [],
+      "limitacoes": [
+        "O contrato ainda não tem código: hoje a ACL casa alvo fixo por evento, o evento padrão só existe em memória e a etapa restrita, a lista de operações com evento definido e as recusas privilegio_protegido decidem fora da ACL."
+      ],
+      "criterio_promocao": "Os critérios do acesso pelo evento atual e do vínculo de retorno passam pelas três interfaces com a mesa simulada.",
+      "proximo_passo": "Implementar a avaliação com alcance, o vínculo de retorno, o evento padrão gravado e o perfil por pessoa na etapa; depois retirar as regras de acesso do código e entregar as telas.",
+      "rastreabilidade": []
     },
     {
       "id": "VOZ-PALAVRA-DE-AVISO",
@@ -17319,7 +17348,7 @@
       "titulo": "Concessões de um evento novo",
       "descricao": "Um evento criado hoje nasce sem concessões e sem administrador, e a CLI não atribui o papel administrador. Ao selecioná-lo, a voz passa a negar tudo, inclusive a quem o criou. Definir: semear os perfis iniciais na criação, copiar as concessões do evento anterior, ou recusar por voz a seleção que deixe o ator sem acesso. Recomendação: semear os perfis iniciais na criação, com o administrador definido na instalação (PU-06), e recusar por voz a seleção que deixe o ator sem acesso.",
       "estado": "resolvida",
-      "resolucao": "Em 23/12/2026, confirmado pelo usuário. Parte-se do geral para o restrito. Sem evento vale o evento padrão, e qualquer microfone pode selecionar um evento existente, cujos perfis passam a valer. Um evento novo é pedido numa única frase, que traz participantes, papéis, equipamentos, vínculos e canais, e depois é aplicado como o atual. Assim o evento novo deixa de nascer sem administrador. Nas palavras do usuário: \"partir de um perfil mais geral para um perfil mais limitado, qualquer pessoa pode pegar qualquer microfone e iniciar falando 'agora é o culto da equipe do Felipe', o Jev escolhe o evento e nesse momento aplica os perfis do evento pré-existente, ou então falar 'teremos um novo evento, será a cantata de natal, usaremos o microfone azul sem fio para a Michele, violão no canal 7 da medusa e quem vai tocar é o Felipe, o Felipe vai cantar no microfone preto com fio e ele será o dirigente, o operador da mesa vai usar o canal 20, ...', nesse caso vamos cadastrar um novo evento, ainda é necessário aplicar ele como o atual\"."
+      "resolucao": "Em 23/12/2026, confirmado pelo usuário. Parte-se do geral para o restrito. Sem evento vale o evento padrão, e qualquer microfone pode selecionar um evento existente, cujos perfis passam a valer. Um evento novo é pedido numa única frase, que traz participantes, papéis, equipamentos, vínculos e canais, e depois é aplicado como o atual. Assim o evento novo deixa de nascer sem administrador. Nas palavras do usuário: \"partir de um perfil mais geral para um perfil mais limitado, qualquer pessoa pode pegar qualquer microfone e iniciar falando 'agora é o culto da equipe do Felipe', o Jev escolhe o evento e nesse momento aplica os perfis do evento pré-existente, ou então falar 'teremos um novo evento, será a cantata de natal, usaremos o microfone azul sem fio para a Michele, violão no canal 7 da medusa e quem vai tocar é o Felipe, o Felipe vai cantar no microfone preto com fio e ele será o dirigente, o operador da mesa vai usar o canal 20, ...', nesse caso vamos cadastrar um novo evento, ainda é necessário aplicar ele como o atual\". Revista em 24/12/2026 pela ACL única (\"nada no script injeta uma restricao especifica\", com \"Pode implementar\" depois de informado do efeito): no evento padrão comanda só quem tem perfil habitual ou está na escala dele, e os perfis valem em todos os eventos, sem semeadura por evento."
     },
     {
       "id": "PU-35",
@@ -17431,7 +17460,8 @@
       "tipo": "decisao",
       "titulo": "Conteúdo dos perfis iniciais de cantor por etapa",
       "descricao": "Direção dada pelo usuário em 24/12/2026: o que cada pessoa pode numa etapa vem do perfil indicado nela (por exemplo, um perfil de cantor para a passagem de som e um perfil de cantor mais restrito para o restante). Implementado em simulação: a etapa indica o perfil de cada papel. Falta definir o que cada perfil inicial de cantor concede; eles não são criados até a decisão. Sem perfil indicado, etapa restrita continua só com o operador de mesa, inclusive na gestão e na troca de etapa por voz.",
-      "estado": "aberta"
+      "estado": "resolvida",
+      "resolucao": "Em 24/12/2026, à pergunta \"Fora da passagem de som, o que o cantor ajusta no próprio retorno?\", o usuário respondeu \"Volumes do retorno\" e acrescentou que \"essas configuracoes serao somente via perfil\". Os perfis de cantor não são criados pelo sistema: são cadastrados na instalação, com regras no próprio retorno (gestao-acesso.md#acl-única)."
     },
     {
       "id": "PU-50",
@@ -17453,7 +17483,7 @@
       "titulo": "Comandos de risco por voz sem evento definido",
       "descricao": "Sem evento definido, todo canal vinculado tem o perfil de operador de mesa. Assim, qualquer microfone vinculado alcança por voz também filtros, ganho, phantom e grupos de mute, por enquanto só na mesa simulada. Confirmar, ou limitar esses comandos a quem é operador de mesa num evento definido. Até a decisão, sem evento definido a voz recusa phantom, snapshot, cue, soundcheck e modo matriz; nos demais comandos vale a regra geral do evento padrão.",
       "estado": "resolvida",
-      "resolucao": "Em 24/12/2026, confirmado pelo usuário (\"Só com evento\"): por voz, phantom, snapshot, cue, soundcheck e modo matriz só valem com evento definido. A pergunta tratou desses cinco comandos; ganho, filtros e grupos de mute seguem na PU-62. CLI e TUI não mudam."
+      "resolucao": "Em 24/12/2026, confirmado pelo usuário (\"Só com evento\"): por voz, phantom, snapshot, cue, soundcheck e modo matriz só valem com evento definido. A pergunta tratou desses cinco comandos; ganho, filtros e grupos de mute seguem na PU-62. CLI e TUI não mudam. Revista em 24/12/2026 pela ACL única (\"nada no script injeta uma restricao especifica\", com \"Pode implementar\" depois de informado do efeito): a lista sai do código e phantom, snapshot, cue, soundcheck e modo matriz dependem só do perfil, com ou sem evento definido."
     },
     {
       "id": "PU-53",
@@ -17524,7 +17554,7 @@
       "titulo": "Ganho, filtros e grupos de mute por voz sem evento definido",
       "descricao": "A PU-52 limitou phantom, snapshot, cue, soundcheck e modo matriz a evento definido. Sem evento definido, qualquer microfone vinculado ainda alcança por voz ganho de entrada, filtros e grupos de mute, porque todos têm o perfil de operador de mesa. Confirmar, ou exigir evento definido também para eles. Até a decisão, vale a regra geral do evento padrão.",
       "estado": "resolvida",
-      "resolucao": "Em 24/12/2026, confirmado pelo usuário (\"Também só com evento\"): por voz, ganho de entrada, filtros e grupos de mute só valem com evento definido, como os comandos da PU-52. As operações são ganho_canal_mesa, grupo_mute_mesa, gate_canal_mesa, compressor_canal_mesa, deesser_canal_mesa, eq_canal_mesa e eq_grafico_mesa. O equalizador gráfico de saída não foi citado na pergunta feita ao usuário; entra por ser equalizador. CLI e TUI não mudam."
+      "resolucao": "Em 24/12/2026, confirmado pelo usuário (\"Também só com evento\"): por voz, ganho de entrada, filtros e grupos de mute só valem com evento definido, como os comandos da PU-52. As operações são ganho_canal_mesa, grupo_mute_mesa, gate_canal_mesa, compressor_canal_mesa, deesser_canal_mesa, eq_canal_mesa e eq_grafico_mesa. O equalizador gráfico de saída não foi citado na pergunta feita ao usuário; entra por ser equalizador. CLI e TUI não mudam. Revista em 24/12/2026 pela ACL única (\"nada no script injeta uma restricao especifica\", com \"Pode implementar\" depois de informado do efeito): ganho, filtros e grupos de mute dependem só do perfil, com ou sem evento definido."
     },
     {
       "id": "PU-63",

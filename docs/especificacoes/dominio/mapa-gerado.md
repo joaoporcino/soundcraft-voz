@@ -102,6 +102,7 @@ flowchart LR
     n83bbe42c3101015d["modelo.vinculo_entrada_computador"]
     n61220dc9413cf070["modelo.vinculo_estereo"]
     ne24c657293c56d5b["modelo.vinculo_pessoa_preset"]
+    nefec5b93f2ad4919["modelo.vinculo_retorno"]
     n9bbf72e0c07478b8["piloto.configuracao"]
     nff96a25dae6e687e["piloto.escolha_comando_resultado"]
     ne548ccb4f489d9ac["piloto.sessao_retorno_texto"]
@@ -267,6 +268,7 @@ flowchart LR
   n61220dc9413cf070 -. "entidade" .-> n152e31c909ef8efc
   ne24c657293c56d5b -. "entidade" .-> ne77a00e4d83f5238
   ne24c657293c56d5b -. "entidade" .-> nd65345350f0a5cf2
+  nefec5b93f2ad4919 -. "entidade" .-> n3f4a94c555a401e6
   ne548ccb4f489d9ac -. "entidade" .-> n633f233ed63384bd
   ne548ccb4f489d9ac -. "entidade" .-> nee6f3401e0db7ad7
   ne548ccb4f489d9ac -. "entidade" .-> n9bbf72e0c07478b8
@@ -308,7 +310,7 @@ flowchart LR
 | [modelo.equipamento_saida](equipamentos/equipamento-saida.md) | proposto | tipo: texto ou tipo a definir<br>nome: texto<br>portas: lista de porta embutida |
 | [modelo.equipe](pessoas/equipe.md) | proposto | id: texto<br>codigo: texto<br>nome: texto<br>integrantes: colecao de objetos embutidos<br>integrantes.pessoa: ID opaco de modelo.pessoa<br>integrantes.papeis: colecao de IDs opacos de modelo.papel |
 | [modelo.escolha_retorno_local](../aplicacao/escolha-retorno-local.md) | proposto | musico: referência<br>equipamento: referência<br>medusa: referência<br>via: inteiro |
-| [modelo.etapa_evento](eventos/etapa.md) | proposto | id: texto<br>evento: referencia a modelo.evento<br>nome: texto<br>acesso: enum<br>perfis: colecao de pares de referencias a modelo.papel<br>participantes: colecao de referencias a modelo.participante_evento<br>configuracoesMesa: colecao de referencias a modelo.configuracao_salva_mesa |
+| [modelo.etapa_evento](eventos/etapa.md) | proposto | id: texto<br>evento: referencia a modelo.evento<br>nome: texto<br>perfis: colecao de pares de referencias a modelo.papel<br>participantes: colecao de referencias a modelo.participante_evento<br>configuracoesMesa: colecao de referencias a modelo.configuracao_salva_mesa |
 | [modelo.evento](eventos/evento.md) | proposto | codigo: texto<br>nome: texto<br>equipe: referencia a modelo.equipe<br>participantes: colecao de referencias a modelo.participante_evento<br>status: referencia a estado configuravel<br>usosEquipamento: colecao de referencias a modelo.uso_equipamento_evento<br>equipamentosPorParticipante: visao de referencias a modelo.uso_equipamento_evento<br>etapas: colecao de referencias a modelo.etapa_evento |
 | [modelo.evidencia_comissionamento_envio](../aplicacao/piloto-voz-retorno.md) | proposto | estado: enum<br>motivo: texto<br>alvo: objeto<br>adapter: texto<br>firmware_declarado: texto<br>identidade_observada: objeto<br>inicial: objeto<br>ajuste: objeto<br>restauracao: objeto<br>recuperacao: enum<br>encerramento: objeto |
 | [modelo.executor_operacoes_autorizadas](../aplicacao/executor-operacoes.md) | proposto | catalogo: dependencia de catalogo de operacoes tipadas<br>avaliadorAcesso: dependencia de avaliacao de acesso<br>despachante: dependencia de despacho explicito<br>confirmacao: dependencia de verificacao de confirmacao |
@@ -346,7 +348,7 @@ flowchart LR
 | [modelo.registro_cadastro_voz](analise/registro-operacional.md) | proposto | pedido_id: identificador<br>iniciado_em: texto<br>resultado: texto<br>motivo: texto<br>evento_id: referencia<br>pessoa_id: referencia<br>papeis: lista<br>canal_origem: inteiro<br>acoes: lista<br>ciclos: lista |
 | [modelo.registro_operacional](analise/registro-operacional.md) | proposto | pedido_id: identificador<br>iniciado_em: texto<br>origem: texto<br>evento_id: referencia<br>pessoa_id: referencia<br>papeis: lista<br>pedido_original_id: identificador<br>intencao: texto<br>alvo: objeto<br>anterior: numero<br>posterior: numero<br>unidade: texto<br>resultado: texto<br>motivo: texto<br>ciclos: lista |
 | [modelo.registro_troca_evento](analise/registro-operacional.md) | proposto | pedido_id: identificador<br>iniciado_em: texto<br>resultado: texto<br>causa: texto<br>origem_anterior: texto<br>evento_anterior: referencia<br>origem_nova: texto<br>evento_novo: referencia<br>efetivo_em: texto<br>percebido_em: texto |
-| [modelo.regra_acesso](acesso/regra-acesso.md) | proposto | papel: referencia a modelo.papel<br>permissao: referencia a modelo.permissao<br>contexto: referencia a contexto configuravel<br>escopo: estrutura de alvos a definir |
+| [modelo.regra_acesso](acesso/regra-acesso.md) | proposto | papel: referencia a modelo.papel<br>permissao: referencia a modelo.permissao<br>contexto: referencia a modelo.evento ou todos-os-eventos<br>escopo: alcance ou alvo fixo |
 | [modelo.relatorio_aderencia](../infra/aderencia.md) | proposto | formato: texto<br>base: texto ou nulo<br>arquivos_alterados: lista de textos<br>ci: objeto<br>ci.evento: enum<br>ci.testada: texto<br>ci.ponta_pr: texto<br>ci.padrao: texto<br>estado: enum<br>erro_operacional: booleano<br>medicao: objeto<br>criterios: lista de objetos<br>criterios.entrega: texto<br>criterios.id: texto<br>criterios.secao: texto<br>criterios.codigo: lista de textos<br>criterios.testes: lista de objetos<br>criterios.estado: enum<br>criterios.revisao_jev: enum<br>criterios.evidencia_jev: objeto<br>sem_rastro: lista de objetos<br>inventario: objeto<br>inventario.arquivos: lista de objetos<br>inventario.lacunas: lista de objetos<br>inventario.mudancas: objeto<br>tolerancias_fronteiras: objeto |
 | [modelo.resultado_operacao](../aplicacao/executor-operacoes.md) | proposto | versao: texto<br>solicitacaoId: texto<br>estado: enum<br>dados: objeto ou lista ou nulo<br>motivo: texto ou nulo<br>confirmacaoId: texto ou nulo<br>itens: lista de objeto<br>itens.alvo: referencia tipada<br>itens.estado: enum<br>itens.motivo: texto ou nulo |
 | [modelo.roteamento_mesa](mesa/roteamento-mesa.md) | proposto | origem: referencia a ponto de sinal<br>destino: referencia a ponto de sinal<br>pontoCaptacao: referencia ou valor<br>via: identificacao de via |
@@ -361,6 +363,7 @@ flowchart LR
 | [modelo.vinculo_entrada_computador](voz/vinculo-entrada-computador.md) | proposto | pessoa: referencia a modelo.pessoa<br>dispositivo: texto<br>api: texto<br>via: inteiro<br>canalMesa: inteiro |
 | [modelo.vinculo_estereo](mesa/vinculo-estereo.md) | proposto | id: identificador<br>tipo: tipo de vinculo<br>membros: referencias<br>lados: associacao opcional de referencia de membro a lado<br>parametrosVinculados: conjunto de referencias a parametros<br>ativo: booleano ou nulo |
 | [modelo.vinculo_pessoa_preset](pessoas/vinculo-pessoa-preset.md) | proposto | pessoa: referencia a modelo.pessoa<br>preset: referencia a modelo.preset<br>observacao: texto |
+| [modelo.vinculo_retorno](instalacao/vinculo-retorno.md) | proposto | equipamento: referencia a modelo.equipamento<br>auxiliares: colecao de inteiros |
 | [piloto.configuracao](../aplicacao/piloto-voz-retorno.md) | proposto | mesa: objeto<br>mesa.endereco: texto<br>mesa.biblioteca: texto<br>pessoas: lista<br>pessoas.id: identificador<br>pessoas.nome: texto<br>pessoas.canal_microfone: inteiro<br>pessoas.canal_usb: inteiro<br>pessoas.aux_retorno: inteiro<br>pessoas.pedal: objeto<br>pessoas.pedal.tipo: texto<br>pessoas.pedal.identificador: texto<br>fontes: lista<br>fontes.canal: inteiro<br>fontes.nomes: lista de texto<br>travas: objeto<br>travas.passo: inteiro<br>travas.passo_maximo: inteiro<br>travas.teto: inteiro<br>travas.comandos_por_minuto: inteiro<br>travas.duracao_maxima_fala_ms: inteiro<br>transcricao: objeto<br>transcricao.modelo: texto<br>registro: objeto<br>registro.guardar_texto: booleano |
 | [piloto.escolha_comando_resultado](../aplicacao/piloto-voz-retorno.md) | proposto | estado: texto<br>motivo: texto<br>comando: objeto<br>comando.intencao: texto<br>comando.pessoa: identificador<br>comando.fonte: inteiro |
 | [piloto.sessao_retorno_texto](../aplicacao/retorno-texto-acl.md) | proposto | formato: texto<br>config_piloto: texto<br>pessoa: texto<br>contexto: texto<br>papeis: lista de texto<br>regras: lista<br>rotulos_compartilhaveis: objeto |

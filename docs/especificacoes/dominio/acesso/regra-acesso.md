@@ -2,16 +2,16 @@
 nome: "Regra de acesso"
 resumo: "Contrato proposto de regra de acesso na gestão de acesso."
 status: "em_construcao"
-ultima_alteracao: "2026-11-30"
+ultima_alteracao: "2026-12-24"
 links_referencia: ["gestao-acesso.md", "../eventos/evento.md", "../pessoas/papel.md"]
 ---
 ## Situação atual
 
-- Entregas: ACL-CONCESSOES
+- Entregas: ACL-UNICA, ACL-CONCESSOES
 
 # Regra de acesso
 
-Representa uma concessão proposta de uma permissão a um papel. A pessoa acumula as concessões aplicáveis dos seus papéis; não há negações explícitas. O acesso permanece até alteração solicitada explicitamente por perfil superior autorizado, e a etapa não a reescreve; a etapa atual pode [limitar o alcance](../eventos/etapa.md#etapa-inicial-e-acesso). Hierarquia e escopo continuam pendentes.
+Concede a um perfil uma operação em um alcance. A pessoa acumula as regras dos perfis que valem para ela. Não há negação: ausência de regra não autoriza. O modelo está em [ACL única](gestao-acesso.md#acl-única).
 
 ## Contrato estruturado
 
@@ -25,22 +25,22 @@ Representa uma concessão proposta de uma permissão a um papel. A pessoa acumul
     {
       "nome": "papel",
       "tipo": "referencia a modelo.papel",
-      "restricoes": "papel ao qual se associa a regra; identificacao, escopo e obrigatoriedade pendentes; Classificação: desconhecido; vínculo de política ACL proposto, identidade e persistência da política pendentes."
+      "restricoes": "Obrigatório. O perfil que recebe a regra. Persistido."
     },
     {
       "nome": "permissao",
       "tipo": "referencia a modelo.permissao",
-      "restricoes": "permissao de campo ou comando concedida pela regra; identificacao e obrigatoriedade pendentes; Classificação: desconhecido; referência à permissão ACL proposta, persistência não definida."
+      "restricoes": "Obrigatória. ID da operação do catálogo, `todas` ou `atribuir_perfil_administrador`. Persistida."
     },
     {
       "nome": "contexto",
-      "tipo": "referencia a contexto configuravel",
-      "restricoes": "contexto de aplicacao ainda a definir; a etapa atual limita o alcance sem reescrever a concessao; Classificação: desconhecido; fonte/configuração e persistência pendentes."
+      "tipo": "referencia a modelo.evento ou todos-os-eventos",
+      "restricoes": "Obrigatório. `todos-os-eventos` é reservado e vale em qualquer evento, inclusive o padrão. Um ID de evento restringe a regra a ele. Persistido."
     },
     {
       "nome": "escopo",
-      "tipo": "estrutura de alvos a definir",
-      "restricoes": "delimita instancias, alvos e limites quando aplicavel; formato, valores e obrigatoriedade pendentes; Classificação: desconhecido; estrutura de alvos ACL ainda não definida."
+      "tipo": "alcance ou alvo fixo",
+      "restricoes": "Obrigatório. `{ alcance }` com proprio_retorno, proprio_canal ou qualquer, ou o alvo fixo da operação, como `{ mesa, canal, saida }`. Persistido; o alvo de um alcance próprio é resolvido a cada efeito e nunca é gravado."
     }
   ],
   "referencias_entidades": [
@@ -49,29 +49,17 @@ Representa uma concessão proposta de uma permissão a um papel. A pessoa acumul
     "modelo.evento"
   ],
   "operacoes": "nao definidas",
-  "limitacoes": "Modelo proposto; sem implementacao ou validacao. Escopos, hierarquia, persistencia, concorrencia e operacoes exigem definicao; nao ha negacoes explicitas."
+  "limitacoes": "Sem negação explícita. Hierarquia entre perfis e trava de escalada seguem na PU-35."
 }
 ```
 
-## Persistência, identidade e ciclo de vida
+## Avaliação
 
-Todos os campos permanecem desconhecidos quanto à persistência e ao mecanismo de atualização/revogação da política ACL. Identidade, aplicação do contexto, semântica do escopo e invalidação de decisões continuam pendentes; ausência ou desatualização não concede acesso. A regra proposta não está implementada nem deve ser tratada como autorização.
+A avaliação é uma função pura: recebe os perfis que valem para a pessoa, as regras, a operação, o evento, o alvo pedido e os alvos próprios da pessoa já resolvidos (`{ canais: [{ mesa, canal }], saidas: [{ mesa, saida }] }`). Concede se alguma regra tiver o perfil, a operação ou `todas`, o evento ou `todos-os-eventos`, e o escopo que cobre o alvo:
 
+- alvo fixo: as mesmas chaves e os mesmos valores;
+- `qualquer`: sempre;
+- `proprio_retorno`: o alvo tem saída (`saida` ou `destino`) e ela está nas saídas da pessoa;
+- `proprio_canal`: o alvo tem canal, ele está nos canais da pessoa e, se o alvo também tiver saída, ela está nas saídas da pessoa.
 
-## Campos e regras
-
-| Campo | Tipo | Regra |
-| --- | --- | --- |
-| `papel` | referencia a modelo.papel | papel ao qual se associa a regra; identificacao, escopo e obrigatoriedade pendentes |
-| `permissao` | referencia a modelo.permissao | permissao de campo ou comando concedida pela regra; identificacao e obrigatoriedade pendentes |
-| `contexto` | referencia a contexto configuravel | contexto e obrigatoriedade pendentes; a etapa limita o alcance sem alterar a concessão |
-| `escopo` | estrutura de alvos a definir | delimita instancias, alvos e limites quando aplicavel; formato, valores e obrigatoriedade pendentes |
-
-A estrutura não define uma API executável, valores padrão, persistência ou assinaturas. Ausência de regra ou informação não constitui autorização.
-
-
-Uma regra pode conceder leitura ou alteração de um campo, ou execução de um comando específico. O escopo restringe a quais instâncias e alvos essa concessão se aplica; seus tipos e regras ainda não foram definidos. Concessões por papéis são combinadas somente quando aplicáveis ao contexto e ao alvo.
-
-## Métodos de domínio
-
-Nenhum método próprio foi definido. A avaliação ainda depende de origem, contexto e semântica do escopo; não inferir autorização por correspondência de campos. Não há implementação ou exposição decorrente deste registro.
+`todas` não cobre `atribuir_perfil_administrador`. Regra malformada, alvo inválido ou erro não concedem.

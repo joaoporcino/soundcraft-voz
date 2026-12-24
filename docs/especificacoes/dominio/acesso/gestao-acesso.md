@@ -7,11 +7,42 @@ links_referencia: ["permissao.md", "regra-acesso.md", "../eventos/evento.md", ".
 ---
 ## Situação atual
 
-- Entregas: VOZ-EVENTO-PADRAO, VOZ-CADASTROS, VOZ-LOOP-HARNESS, ACL-CONCESSOES, PERSIST-ACESSO, ACL-CAMPOS, EVENTO-ETAPA-ATUAL
+- Entregas: VOZ-EVENTO-PADRAO, VOZ-CADASTROS, VOZ-LOOP-HARNESS, ACL-UNICA, ACL-CONCESSOES, PERSIST-ACESSO, ACL-CAMPOS, EVENTO-ETAPA-ATUAL
 
 Uma integração experimental de teste poderá compor um vínculo explícito de principal a pessoa, papéis efetivos persistidos de um participante único no evento, concessões ACL SQLite e mesa simulada. O vínculo de identidade é fixture, não autenticação ou vínculo real de microfone; ausência, ambiguidade ou falha de resolução devem negar. Papéis habituais da equipe não são papéis ativos por inferência. Esta composição não comprova transação comum entre evento, ACL e mesa, nem autoriza operação real.
 
 # Gestão de acesso
+
+## ACL única
+
+**Decisão do usuário (24/12/2026):** "tudo que é relacionado a acesso é responsabilidade unica da acl, nada no script injeta uma restricao especifica". A proposta abaixo foi apresentada e aprovada no mesmo dia ("Pode implementar"). Ela prevalece sobre os trechos anteriores desta página que digam o contrário. Entrega: ACL-UNICA.
+
+1. O que uma pessoa pode fazer é decidido só pelas [regras de acesso](regra-acesso.md) dos perfis dela. Nenhum outro ponto do código permite ou recusa por causa de quem pede, do evento ou da etapa.
+2. O código continua recusando o que não é acesso: mesa desconectada ou fora do simulador, valor fora da faixa, revisão vencida, alvo inexistente ou inativo, pedido ambíguo.
+3. Um perfil é um papel com regras. Cada regra diz **o que** (a operação do catálogo) e **onde** (o [alcance](#alcance)). O perfil é cadastrado uma vez e vale em todos os eventos. Uma regra também pode valer em um só evento.
+4. O evento e a [etapa](../eventos/etapa.md#perfil-por-etapa) só dizem qual perfil cada pessoa usa.
+5. O alcance é resolvido pelos cadastros a cada efeito, sem cópia na regra. Trocar o fone de uma pessoa muda o retorno que ela alcança, sem alterar a ACL.
+6. O [contexto enviado ao provedor](../../harness-interpretacao.md#contexto-projetado-pela-acl) sai da ACL e serve para entender o pedido. Ele não autoriza: o executor avalia a ACL de novo antes de cada efeito.
+7. O [terminal local](#terminal-local-é-administrador) continua administrador.
+
+### Alcance
+
+| Alcance | Vale para | Origem |
+| --- | --- | --- |
+| `proprio_retorno` | o AUX da pessoa: qualquer canal enviado a ele e os controles dessa saída | [vínculo de retorno](../instalacao/vinculo-retorno.md) dos equipamentos que ela usa no evento |
+| `proprio_canal` | o canal do microfone ou instrumento da pessoa. Se a operação tiver uma saída, ela também precisa ser a da pessoa | [vínculo de entrada](../instalacao/vinculo-entrada.md) dos equipamentos que ela usa no evento |
+| `qualquer` | todo alvo que a operação aceite | — |
+| alvo fixo | exatamente a mesa, o canal e a saída informados | a própria regra |
+
+- Os equipamentos da pessoa são os do uso individual dela no evento atual. O que ela pode usar segundo o cadastro não conta.
+- O canal vem do patch confirmado quando houver, e dos canais informados sem ele. Divergência entre os dois não resolve o canal.
+- Sem equipamento, sem vínculo ou com equipamento inativo, o alcance próprio não concede nada. A recusa diz o que falta: `retorno_nao_vinculado` ou `canal_nao_vinculado`.
+- Mais de um retorno ou canal da mesma pessoa vale para todos eles.
+
+### Perfil de administrador e última proteção
+
+- Dar ou retirar o perfil `administrador`, inclusive por etapa ou no evento padrão, exige a permissão `atribuir_perfil_administrador`. Ela é concedida à parte: a permissão `todas` não a inclui, e nenhum perfil inicial a recebe. Substitui as recusas fixas `privilegio_protegido`. O terminal local a tem.
+- Retirar ou inativar o último administrador ativo continua recusado (`ultimo_administrador`). É integridade do cadastro, não acesso.
 
 ## Decisões acordadas
 
@@ -35,22 +66,21 @@ Uma integração experimental de teste poderá compor um vínculo explícito de 
 
 ## Evento padrão sem evento definido
 
-**Decisão do usuário (23/12/2026):** "Todos os canais". Enquanto nenhum evento estiver definido, vale um evento padrão em que todos os canais têm o perfil de operador de mesa. A regra deixa de valer quando um evento é selecionado, e a partir daí vale a ACL desse evento. Tem código somente no [pedido de voz pelo laço](../../aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md), em simulação; nas demais interfaces, o contrato segue proposto.
+**Decisão do usuário (24/12/2026):** o sistema "vai sempre iniciar com o evento atual vazio ou já escolhido pelo calendário, o que permite poucas pessoas com perfis mais elevados fazem algumas configuracoes". Substitui a decisão de 23/12/2026 ("Todos os canais"), em que qualquer microfone tinha o perfil de operador de mesa.
 
-**Risco apresentado e aceito:** enquanto não houver evento, qualquer microfone pode mexer na master, nos cadastros e na ACL. Isso inclui microfone de pregador, de público ou aberto perto de uma caixa de som, e uma frase dita sem intenção de comando. Foram apresentadas como alternativas o operador só no canal administrador, sem acesso nos demais, e essa mesma regra com os músicos no próprio AUX.
+- Sem ocorrência no calendário nem seleção, vale o evento padrão, de ID reservado `evento-padrao` e nome "Evento sem nome". Sempre há um evento atual, e `sem_evento_atual` deixa de existir.
+- Ele aceita escala, uso de equipamento e etapas como os demais. Não aparece na lista de eventos, não é renomeado nem excluído (`evento_padrao_fixo`) e não entra em ocorrência do calendário. Vazio, não é gravado.
+- Ele começa vazio: a escala, os usos e as etapas são esvaziados quando o serviço de voz inicia e por `evento_encerrar` no próprio evento padrão.
+- Nele, os perfis da pessoa são os da participação somados aos habituais do cadastro dela. Assim o dirigente e o operador comandam sem estar na escala. Nos demais eventos valem só os da participação.
+- O ator é a pessoa vinculada à entrada de áudio. Entrada sem pessoa vinculada não comanda.
+- A lista de comandos que só valiam com evento definido (PU-52 e PU-62) deixa de existir: phantom, ganho, filtros e os demais dependem só do perfil. O usuário foi informado deste efeito.
+- Falha de leitura, documento inválido e evento selecionado que não é encontrado negam o pedido, sem cair no evento padrão.
 
-- O perfil de operador de mesa é o [administrador dos perfis iniciais](#perfis-iniciais-pu-05): as concessões de envio, canal e master e as de gestão, materializadas em memória para o contexto reservado do evento padrão. Elas não são gravadas na ACL persistida nem herdadas por um evento criado depois.
-- Por voz, as [operações que exigem evento definido](../../harness-interpretacao.md#operações-que-exigem-evento-definido), entre elas ganho de entrada, filtros e grupos de mute, não valem no evento padrão (PU-52 e PU-62, 24/12/2026). O risco aceito acima não as alcança.
-- Vale para todo canal capturado, com ou sem pessoa vinculada. A origem do pedido é o canal, e a pessoa vinculada, quando houver, só é registrada no histórico. Falha técnica do mapeamento da via (ambígua ou de geração anterior) continua impedindo o pedido.
-- O gatilho é a ausência de seleção, lida com sucesso. Falha de leitura, documento ausente ou inválido e evento selecionado que não é encontrado negam o pedido.
-- Selecionar um evento encerra a regra na avaliação seguinte. Um pedido em andamento é reavaliado antes de cada efeito e pode passar a ser negado.
-- Continuam valendo as travas do operador, a capacidade da mesa, as revisões, a proteção do papel administrador nas concessões e a ausência de confirmação adicional.
+**Exemplo do usuário:** sem evento definido, o dirigente diz que a Michele é cantora e está com o microfone sem fio verde e o fone verde. O sistema grava no evento padrão a participação dela como cantora e o uso dos dois equipamentos. Pelos vínculos, a entrada de voz e o retorno dela já são conhecidos, e o perfil de cantora vale no retorno dela.
 
-**Do geral para o restrito (decisão do usuário, 23/12/2026, PU-34):** no evento padrão, qualquer microfone pode selecionar um evento cadastrado, e a seleção aplica os perfis e as concessões dele. Um evento novo é pedido numa única frase, com participantes, papéis, equipamentos, vínculos e canais. Criar o evento não o torna ativo: a ativação exige um pedido explícito de seleção por voz, CLI ou TUI (PU-38, resolvida em 23/12/2026). O plano esperado está no [cenário de referência](../../harness-interpretacao.md#cenário-de-referência-evento-novo-por-voz).
+**Do geral para o restrito (PU-34, revista):** criar um evento não o torna atual; a seleção é pedido explícito (PU-38). Quem pode selecionar é decidido pela ACL.
 
-Evento definido é o que o [calendário](../eventos/calendario.md#resolução-do-evento-atual) resolve como atual, por ocorrência ou por pedido explícito (PU-32, resolvida). O cadastro por voz sem evento é [registrado no contexto do evento padrão](../analise/registro-operacional.md#cadastro-sem-evento-atual) (PU-33, resolvida). Os pontos ainda abertos são o operador de mesa do evento novo e a ativação sem operador (PU-37) e a falha no meio do plano (PU-39). A resolução já define o contexto da ACL. O evento padrão está implementado somente no pedido de voz pelo laço, em simulação; nos demais caminhos, os pedidos sem evento definido são negados.
-
-Proposta em aberto, sem decisão do usuário (PU-37): sempre haver uma operação para encerrar o evento atual e voltar ao evento padrão. Ver [PU-37](../../../estado/estado.json).
+O histórico registra os pedidos do evento padrão no [contexto dele](../analise/registro-operacional.md#cadastro-sem-evento-atual) (PU-33).
 
 ## Master
 
@@ -78,34 +108,35 @@ A regra é configuração da ACL, e no [evento padrão](#evento-padrão-sem-even
 
 **Pedido do usuário (23/12/2026):** dar o perfil Administrador (o operador de mesa) a pessoas cadastradas. O caso de uso é [atribuir o perfil Administrador](../../aplicacao/casos/acesso/atribuir-perfil-administrador.md).
 
-- Somente o [terminal local](#terminal-local-é-administrador) (CLI e TUI) dá e retira o perfil. Qualquer outro ator, inclusive a voz de quem já é administrador, é recusado com `privilegio_protegido`, sem gravação.
-- O papel que concede acesso é o da **participação no evento**. Com evento, o perfil vale para a pessoa ativa que participa dele com o papel `administrador`.
-- O perfil associado à pessoa, sem evento, é o registro habitual e não concede acesso, como os demais perfis habituais. Sem evento definido vale o [evento padrão](#evento-padrão-sem-evento-definido).
-- Ao dar o perfil num evento, o terminal grava na ACL dele as concessões do papel `administrador` que não dependem de alvo de mesa (gestão e histórico), pela mesma semeadura dos [perfis iniciais](#perfis-iniciais-pu-05). O dirigente não é semeado. Assim o evento passa a ter operador com perfil concedido.
-- Os alvos de mesa (envios, canais e principal) não são conhecidos pelo terminal. A participação com o perfil os recebe na avaliação de cada pedido, em memória, sobre os alvos candidatos. Esse papel não é editável pela ACL, então não há configuração do evento a preservar. Retirar o perfil não apaga as concessões gravadas, que sem a participação não concedem nada.
+- Dar e retirar o perfil exige a permissão [`atribuir_perfil_administrador`](#perfil-de-administrador-e-última-proteção). Só o terminal local a tem de início.
+- Num evento definido, vale o perfil da **participação**: a pessoa ativa que participa dele com o papel `administrador`. O perfil habitual do cadastro vale no [evento padrão](#evento-padrão-sem-evento-definido).
+- Nada é semeado por evento: as regras do perfil são gerais e estão nos [perfis iniciais](#perfis-iniciais-pu-05).
 - A retirada da escala e a inativação da pessoa continuam recusadas com `ultimo_administrador`, e o mesmo vale para retirar o perfil do último administrador ativo do evento.
 
 ## Perfis iniciais (PU-05)
 
-Decididos pelo usuário em 2026-12-09 e oferecidos pelo instalador. A hierarquia é por herança: cada perfil recebe o que os inferiores podem.
+São o conteúdo inicial da ACL, e não regra do código: aparecem na consulta, podem ser alterados e, depois da primeira alteração da ACL, vale só o que está gravado. Um cadastro anterior, sem regras gerais, lê os perfis iniciais.
 
-| Perfil | Pode |
-| --- | --- |
-| Músico | Volume e mute somente do seu auxiliar. |
-| Dirigente | O do músico para todos os auxiliares; acessa eventos, pessoas e equipamentos. |
-| Administrador (o operador de som, ou operador de mesa) | O do dirigente, volume e mute de canal (a [master](#master), exclusiva deste perfil), os [processamentos de canal](../../aplicacao/executor-operacoes.md#processamentos-de-canal), os [controles de canal, envio, efeito e grupo de mute](../../aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute), toda a gestão, consulta ao histórico do evento e restauração administrativa nos envios concedidos. |
+| Perfil | Pode | Onde |
+| --- | --- | --- |
+| `musico` | volume e mute dos envios | `proprio_retorno` |
+| `dirigente` | volume e mute dos envios; gestão de eventos, pessoas e equipamentos | `qualquer` |
+| `administrador` (operador de mesa) | `todas` as operações | `qualquer` |
 
-A ACL casa o escopo por igualdade; por isso a herança é materializada no momento da semeadura, alvo a alvo (`src/aplicacao/operacoes/perfis-iniciais.js`). O músico recebe concessões por papel próprio, com os alvos do seu auxiliar vindos do cadastro da instalação (PU-21). O primeiro administrador é criado pelo script de instalação, ainda inexistente; a escolha do canal associado ao administrador ocorre no instalador. A CLI e a TUI não dependem desses perfis: o [terminal local é administrador](#terminal-local-é-administrador).
+- `todas` cobre as operações do catálogo, inclusive as acrescentadas depois, menos `atribuir_perfil_administrador`.
+- Os perfis de cantor não são criados pelo sistema: são cadastrados na instalação. Em 24/12/2026 o usuário definiu que, fora da passagem de som, o cantor ajusta os "Volumes do retorno", isto é, o volume dos envios em `proprio_retorno` (PU-49).
+- As regras gravadas antes, com alvo fixo e em um evento, continuam valendo nele.
 
 ## Administração local de concessões
 
-A [TUI-05](../../interfaces/tui/especificacao.md#tui-05-perfis-e-acessos) usa as mesmas operações, com os mesmos IDs e regras. A administração é do [terminal local](#terminal-local-é-administrador). O evento vem da seleção persistida. A alteração recebe o evento esperado, o papel alvo e a permissão operacional com seu escopo. Se a seleção mudar, a revisão da consulta não vale para o novo evento. Sem a identidade do terminal, recusar com `acesso_negado`; sem evento atual, com `sem_evento_atual`.
+A [TUI-05](../../interfaces/tui/especificacao.md#tui-05-perfis-e-acessos) e a CLI usam as mesmas operações. A administração é do [terminal local](#terminal-local-é-administrador); a voz não as tem (PU-35).
 
-- `acl consultar --papel ID` devolve o evento atual, as regras do papel e a revisão da ACL. Cada alteração exige o ID desse evento e a revisão em `--revisao N`. Repetir uma alteração com a revisão atual retorna `inalterada` e conserva a revisão.
-- `acl conceder` e `acl revogar` aceitam `--evento ID --papel ID --permissao OPERACAO --mesa ID --canal ID --revisao N`. Para `mute_envio_mesa` e `nivel_envio_mesa`, exigir também `--saida ID`. Para `mute_canal_mesa`, `nivel_canal_mesa` e as permissões de [processamento de canal](../../aplicacao/executor-operacoes.md#processamentos-de-canal), recusar `--saida`. A concessão exige uma mesa ativa vinculada ao evento. A revogação remove a variante exata, inclusive quando o alvo deixou de participar do evento.
-- A CLI de ACL não altera concessões do papel `administrador` nem delega permissões administrativas, de histórico ou de restauração. Os comandos gerais de cadastro protegem a definição do papel reservado; a atribuição dele é [do terminal local](#perfil-administrador-de-pessoas). Também recusam inativar ou retirar da escala o último administrador ativo.
-- O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json) confere a seleção do evento, a revisão e as referências na mesma leitura. A escrita guarda a regra e a revisão no mesmo documento sob a trava. Recusa, conflito ou erro preservam a revisão anterior.
-- A recuperação é uma operação do instalador sobre pessoa ativa e evento existente sem administrador ativo. Ela recompõe o papel na escala do evento. A recuperação é chamada pela porta de instalação local; a integração com o script e as credenciais de instalação depende da PU-06.
+- `acl consultar --papel ID` devolve as regras do perfil, cada uma com permissão, alcance e, quando for de um só evento, o evento. Devolve também a revisão da ACL.
+- `acl conceder` e `acl revogar` recebem `--papel ID --permissao OPERACAO --alcance ALCANCE --revisao N`. `ALCANCE` é `proprio_retorno`, `proprio_canal`, `qualquer` ou `fixo`. Com `fixo`, informar `--mesa`, `--canal` e `--saida` conforme a operação. `--evento ID` restringe a regra a um evento; sem ele, vale em todos.
+- `--permissao` aceita as operações do catálogo que passam pela ACL, `todas` e `atribuir_perfil_administrador`. `acl permissoes` lista cada uma com o caso de uso, a descrição e os alcances que fazem sentido.
+- Alcance que a operação não aceita é recusado com `alcance_invalido`: cadastro não tem retorno próprio, e uma operação sem canal não aceita `proprio_canal`.
+- Repetir uma alteração com a revisão atual retorna `inalterada` e conserva a revisão. Revisão vencida é `conflito_revisao`, sem gravar.
+- A escrita guarda a regra e a revisão no mesmo documento, sob a trava. Recusa, conflito ou erro preservam a revisão anterior.
 
 ## Acesso às operações de cadastro pela voz
 
