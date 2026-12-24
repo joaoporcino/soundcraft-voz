@@ -212,6 +212,7 @@ Ajudar o operador a equalizar os canais em modo sugestão, com aprovação e des
 | ID | Título | Nível | Depende de |
 | --- | --- | --- | --- |
 | [CADASTRO-EVENTOS](estado/entregas.md#cadastro-eventos) | Cadastro local de eventos e participantes | ci | DOMINIO-EVENTOS |
+| [CADASTRO-VINCULOS](estado/entregas.md#cadastro-vinculos) | Vínculos entre cadastros nos dois sentidos e consultas de ficha | simulado | GESTAO-CADASTROS-CLI, INSTALACAO-CONEXAO-PORTAS |
 | [DOMINIO-CALENDARIO](estado/entregas.md#dominio-calendario) | Domínio de calendário dos eventos: ocorrências com início e fim | simulado | DOMINIO-EVENTOS, CADASTRO-INSTALACAO-JSON, GESTAO-CADASTROS-CLI, INTERFACE-TUI, VOZ-EVENTO-PADRAO |
 | [INFRA-ADERENCIA](estado/entregas.md#infra-aderencia) | Verificação de aderência entre contrato, código e testes | ci | INFRA-ESTADO, JEV-TRANSPORTE |
 | [INFRA-CI](estado/entregas.md#infra-ci) | Integração contínua em Windows e Linux | ci |  |

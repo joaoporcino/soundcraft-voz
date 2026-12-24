@@ -1,5 +1,6 @@
 import { administrarConcessoesLocais, PERMISSOES_OPERACIONAIS_ACL } from './administracao-acl-local.js';
-import { consultarEventoAtual } from '../casos-de-uso/eventos/index.js';
+import { consultarEventoAtual, idEventoAtual } from '../casos-de-uso/eventos/index.js';
+import { consultarVinculos } from '../casos-de-uso/instalacao/index.js';
 import { conectarPortas, consultarConexoesPortas, desconectarPortas } from '../casos-de-uso/equipamentos/index.js';
 import { SENTIDOS_SINAL } from '../../dominio/instalacao/conexao-portas.js';
 import { ATRIBUTOS_DESCRITIVOS, CONEXOES_EQUIPAMENTO } from '../../dominio/equipamentos/atributos-descritivos.js';
@@ -328,6 +329,7 @@ export function criarCatalogoGestaoCadastros({ semearPerfilAdministrador } = {})
 
     ...catalogoVinculosEntrada(mesa),
     ...catalogoConexoesPortas(),
+    ...catalogoFichas(),
 
     ...catalogoEtapasEvento(),
     naVoz(naTui(operacao('evento_criar', ['evento', 'criar'], 'Cria um evento, com um participante opcional.',
@@ -448,6 +450,16 @@ function catalogoVinculosEntrada(mesa) {
       referencias: { equipamento: 'modelo.equipamento' }, revisao: true,
     }),
   ];
+}
+
+/** Fichas com os vínculos nos dois sentidos, lidas da tabela de relações; fora da voz. */
+function catalogoFichas() {
+  return ['pessoa', 'equipamento', 'evento', 'papel', 'equipe'].map((tipo) => naTui(operacao(tipo + '_vinculos_consultar',
+    [tipo, 'vinculos'], `Consulta a ficha de ${tipo} com os vínculos nos dois sentidos.`, [ID(`Identificador de ${tipo}.`)],
+    'lido', (b, v) => consultarVinculos({
+      retrato: b.relacoesCadastro, eventoAtual: () => idEventoAtual(b),
+      etapas: (evento) => b.etapas.executar('listar', { evento }, () => true),
+    }, { tipo, id: v.id }))));
 }
 
 /** Conexões externas entre portas, na CLI e no terminal; registro da instalação, fora da voz. */

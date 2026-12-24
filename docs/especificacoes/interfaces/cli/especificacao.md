@@ -8,7 +8,7 @@ links_referencia: ["../indice.md", "../../aplicacao/piloto-voz-retorno.md", "../
 
 ## Situação atual
 
-- Entregas: INTERFACE-CLI, INTERFACE-DISPATCH, PILOTO-VOZ-CLI, INSTALACAO-VINCULO-ENTRADA, SOUNDCRAFT-PROCESSAMENTOS, VOZ-CADASTROS, SOUNDCRAFT-CONTROLES-MESA, INSTALACAO-CONEXAO-PORTAS
+- Entregas: INTERFACE-CLI, INTERFACE-DISPATCH, PILOTO-VOZ-CLI, INSTALACAO-VINCULO-ENTRADA, SOUNDCRAFT-PROCESSAMENTOS, VOZ-CADASTROS, SOUNDCRAFT-CONTROLES-MESA, INSTALACAO-CONEXAO-PORTAS, CADASTRO-VINCULOS
 
 # Interface de linha de comando
 
@@ -74,6 +74,8 @@ Os comandos `instalacao conexao consultar` e `instalacao conexao salvar` usam o 
 Os comandos `instalacao vinculo consultar --mesa ID`, `instalacao vinculo definir --mesa ID --equipamento ID --porta CODIGO [--entrada N] [--canal N] --revisao N` e `instalacao vinculo remover --mesa ID --equipamento ID --porta CODIGO --revisao N` usam o [vínculo com a entrada da mesa](../../dominio/instalacao/vinculo-entrada.md#operações).
 
 Os comandos `instalacao portas consultar [--equipamento ID]`, `instalacao portas conectar --equipamento-a ID --porta-a CODIGO --equipamento-b ID --porta-b CODIGO [--sentido VALOR]` e `instalacao portas desconectar --equipamento-a ID --porta-a CODIGO --equipamento-b ID --porta-b CODIGO` usam a [conexão entre portas](../../dominio/instalacao/conexao-portas.md#operações).
+
+Os comandos `pessoa|equipamento|evento|papel|equipe vinculos --id ID` mostram a [ficha com os vínculos nos dois sentidos](../../aplicacao/vinculos-cadastro.md#consultas-de-ficha), e os comandos `vincular-*` e `evento definir-papeis` são os da [tabela de operações](../../aplicacao/vinculos-cadastro.md#operações-de-vínculo).
 
 Os comandos `audio entrada-computador listar`, `consultar`, `definir --pessoa ID --dispositivo NOME --api API --via N [--canal-mesa N] --revisao N` e `remover --pessoa ID --revisao N` usam o [vínculo com a entrada do computador](../../dominio/voz/vinculo-entrada-computador.md#operações), que é outro cadastro: liga uma pessoa a um dispositivo de áudio do computador.
 
