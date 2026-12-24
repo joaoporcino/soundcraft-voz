@@ -71,8 +71,9 @@ test("CLI protege a autoridade administrativa e o instalador recupera o evento s
   const { banco } = preparar(t);
   banco.eventos.registrarUltimoEvento("ensaio");
   const como = (operador, ...args) => cli(banco, operador, ...args);
-  assert.equal((await como("dirigente", "evento", "adicionar-participante", "--id", "ensaio", "--pessoa", "dirigente",
-    "--papel", "administrador")).resultado.motivo, "privilegio_protegido");
+  // A atribuição é do terminal (cli-perfil-administrador-e2e); a definição do papel segue protegida.
+  assert.equal((await como("dirigente", "papel", "cadastrar", "--id", "administrador", "--codigo", "adm", "--nome", "Adm"))
+    .resultado.motivo, "privilegio_protegido");
   assert.equal(recuperarAdministradorDoEvento({ banco, evento: "ensaio", pessoa: "tecnico" }), true);
   assert.equal(recuperarAdministradorDoEvento({ banco, evento: "ensaio", pessoa: "dirigente" }), false);
   assert.equal((await como("tecnico", "acl", "revogar", "--evento", "ensaio", "--papel", "administrador", "--permissao", "mute_canal_mesa",

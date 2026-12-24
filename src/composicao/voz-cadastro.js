@@ -34,6 +34,8 @@ export function criarPermissaoCadastroVoz({ banco, pessoa }) {
   const acessoDaOperacao = criarAcessoPeloEventoAtual({
     eventoAtual: () => idEventoAtual(banco),
     acessoDoEvento: fabricaAcesso,
+    papeisNoEvento: (evento, ator) => (banco.pessoas.listarPessoas().some(({ id }) => id === ator)
+      ? banco.eventos.papeisDaPessoaNoEvento(evento, ator) : []),
     concessoesPadrao: (contexto) => concessoesIniciais({ contexto, envios: [], canais: [] }),
   });
   return async (registro) => await acessoDaOperacao().permite({

@@ -1116,7 +1116,7 @@ test('perfis das pessoas: associar e remover levam a pessoa e o perfil, sem conf
   await c.ir(/PERFIS DA PESSOA[\s\S]*\+ Associar perfil/, ENTER);
   assert.deepEqual(fronteira.pedidos.at(-1), ['pessoa_consultar', { id: 'ana' }]);
   await c.ir(/ASSOCIAR PERFIL/, ENTER);
-  await c.ir(/Perfil associado\./, 'voz', ENTER, ENTER);
+  await c.ir(/Perfil associado\./, 'voz', ENTER, ENTER, ENTER);
   await c.ir(/Remover da pessoa/, SETA_BAIXO, ENTER);
   await c.ir(/Perfil removido da pessoa\./, ENTER);
   assert.deepEqual(fronteira.escritas(), [
@@ -1469,3 +1469,26 @@ test('CAL-16: a declaração de carregamento só dispensa a marca, sem mudar res
   await fronteira.despachar('evento_selecionar', { id: 'culto' });
   assert.equal(c.marca(), c.instante('12:30'));
 });
+
+test('perfil Administrador pela TUI: associa no evento e retira, pela fronteira real', async (t) => {
+  const { banco } = cadastrosTemporarios(t);
+  for (const id of ['ana', 'bia']) banco.pessoas.cadastrarPessoa({ id, nome: id });
+  banco.eventos.criarEvento({ id: 'culto', nome: 'Culto',
+    participantes: ['ana', 'bia'].map((pessoa) => ({ id: `culto-${pessoa}`, evento: 'culto', pessoa, papeis: [] })) });
+  const fronteira = fronteiraReal(banco, 'admin');
+  // Os dois primeiros perfis passam pela fachada; a tela faz o da Ana e a retirada.
+  assert.equal((await fronteira.despachar('pessoa_associar_papel',
+    { id: 'bia', papel: 'administrador', evento: 'culto' })).estado, 'papel_associado');
+  const papeis = (pessoa) => banco.eventos.papeisDaPessoaNoEvento('culto', pessoa);
+
+  const c = await abrirAcessos(t, fronteira, 2);
+  await c.ir(/PERFIS DA PESSOA[\s\S]*\+ Associar perfil/, ENTER);
+  await c.ir(/ASSOCIAR PERFIL/, ENTER);
+  await c.ir(/Perfil associado\./, 'administrador', ENTER, 'culto', ENTER, ENTER);
+  assert.deepEqual(papeis('ana'), ['administrador']);
+  await c.ir(/RETIRAR ADMINISTRADOR DO EVENTO/, SETA_BAIXO, ENTER);
+  await c.ir(/Perfil retirado\./, 'culto', ENTER, ENTER);
+  assert.deepEqual(papeis('ana'), []);
+  assert.deepEqual(papeis('bia'), ['administrador']);
+});
+

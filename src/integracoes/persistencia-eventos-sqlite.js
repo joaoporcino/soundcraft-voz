@@ -568,6 +568,36 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
       });
     },
 
+    adicionarPapelParticipante(eventoId, participanteId, papel) {
+      return transacionar(db, () => {
+        const atual = consultar(eventoId);
+        const alvo = atual?.participantes.find((item) => item.id === participanteId);
+        if (!alvo) throw new RangeError('participante não encontrado');
+        if (db.prepare(`SELECT id FROM ${T_FUNCAO} WHERE id = ?`).get(papel) === undefined) {
+          throw new ReferenceError(`papel não cadastrado: ${papel}`);
+        }
+        if (alvo.papeis.includes(papel)) throw new RangeError('papel já atribuído no evento');
+        inserirPapel.run(eventoId, participanteId, papel, alvo.papeis.length);
+        return copiar(consultar(eventoId));
+      });
+    },
+
+    removerPapelParticipante(eventoId, participanteId, papel, { proteger } = {}) {
+      return transacionar(db, () => {
+        const atual = consultar(eventoId);
+        const alvo = atual?.participantes.find((item) => item.id === participanteId);
+        if (!alvo?.papeis.includes(papel)) throw new RangeError('papel não atribuído no evento');
+        if (proteger && !atual.participantes.some((item) =>
+          item.id !== participanteId && item.papeis.includes(papel) && !estaInativo(db, 'pessoa', item.pessoa))) {
+          throw new RangeError('ultimo_administrador');
+        }
+        db.prepare(`DELETE FROM ${T_PAPEL} WHERE evento_id = ? AND participante_id = ?`).run(eventoId, participanteId);
+        alvo.papeis.filter((item) => item !== papel)
+          .forEach((item, ordem) => inserirPapel.run(eventoId, participanteId, item, ordem));
+        return copiar(consultar(eventoId));
+      });
+    },
+
     removerUsoEquipamento(eventoId, usoId) {
       const id = texto(eventoId, 'id do evento');
       const uso = texto(usoId, 'id do uso de equipamento');
