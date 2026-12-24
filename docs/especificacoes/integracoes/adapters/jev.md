@@ -317,6 +317,18 @@ Para os [processamentos por voz](../../harness-interpretacao.md#processamentos-d
 
 Os candidatos vão somente como opções, não no `state`. A tradução copia o valor da tabela local. `indefinido`, canal fora de `permitidosNoCanal` ou nenhum campo escolhido resultam em `duvida`.
 
+### Perguntas dos controles
+
+Para os [controles por voz](../../harness-interpretacao.md#controles-por-voz). Implementadas em `src/integracoes/adapters/jev-controle.js`, com transporte falso nos testes.
+
+| Pergunta `Choice` | Opções |
+| --- | --- |
+| `canal`, `saida` | Canais e destinos concedidos para a operação, e `indefinido`. |
+| `efeito`, `grupo` | `fx-1` a `fx-4`; `1` a `6`, `todos` e `efeitos`; e `indefinido`. |
+| Uma por campo com valor dito | Os valores que a análise local tirou da fala (`k1`), `nao_informado` e `indefinido`. |
+
+Os candidatos vão somente como opções, não no `state`. Sentido e número são copiados da tabela local. Alvo não oferecido, envio fora de um par concedido, campo obrigatório sem valor ou nenhum campo resultam em `duvida`.
+
 ### Perguntas dos cadastros por voz
 
 Para os [cadastros por voz](../../harness-interpretacao.md#cadastros-por-voz). Implementadas em `src/integracoes/adapters/jev-cadastro.js`, com transporte falso nos testes e sem operação real exposta. A escolha da operação é a mesma do loop. Uma operação é de cadastro quando seus parâmetros têm `restricoes.origem`. A rodada de argumentos faz uma pergunta por parâmetro que o provedor precisa resolver:

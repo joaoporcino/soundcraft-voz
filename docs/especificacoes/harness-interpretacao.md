@@ -299,6 +299,38 @@ O número precisa da unidade (dB, Hz ou kHz, ms ou segundos), salvo razão e Q. 
 
 **Limites.** A associação entre dois valores do mesmo campo e dois canais é escolha do modelo, como nos demais argumentos. Nenhuma fala real, mesa física ou provedor foi avaliado.
 
+### Controles por voz
+
+Pedido do usuário em 24/12/2026: os [controles de canal, envio, efeito e grupo de mute](aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute) ficam disponíveis também à voz. Os 16 ajustes são os mesmos registros do catálogo comum, com a exposição `harness`: mesmo ID, parâmetros, executor e permissão. `canal` é referência `modelo.canal`, `saida` é referência `modelo.saida_digital`, `efeito` vai de `fx-1` a `fx-4` e `mesa` é preenchida localmente. As cinco consultas ficam fora enquanto não houver resposta a quem falou.
+
+**Ativação.** Como nos processamentos, e somente quando a porta composta também lê os controles. Hoje, o [pedido de voz pelo laço](aplicacao/casos/voz/executar-pedido-pelo-laco.md), na CLI com `retorno testar-voz --laco true`, em loopback.
+
+**Autorização.** Só a ACL decide o alcance. A projeção oferece o controle de canal em `permitidosNoCanal`, o de envio AUX nos pares (destino, canal), sem `principal`, e o de efeito e grupo em `permitidosSemCanal`, quando há concessão para algum efeito ou grupo. O executor confere o alvo exato e tudo o que a escrita alcança, antes da leitura e do efeito. Hoje apenas o perfil do operador de mesa tem essas permissões; no evento padrão, todo pedido tem esse perfil, inclusive para phantom e grupo de mute.
+
+**Sentido, alvo e valor.** Uma [análise local](../../src/harness/valores-controle.js) exige que cada oração de um controle case por inteiro com uma forma conhecida. O Jev só escolhe entre opções oferecidas e entre os valores que saíram da transcrição. O pedido é separado em orações pela pontuação e por "e" ou "depois" seguidos de verbo.
+
+| Controle | Forma aceita (exemplos) |
+| --- | --- |
+| phantom | "liga o phantom do canal 3"; "tira", "desliga" ou "deixa o phantom do canal 3 desligado". Só liga com "liga" ou "ativa" |
+| solo | "liga o solo do canal 3", "coloca o canal 3 em solo"; "desliga o solo", "tira o canal 3 do solo" |
+| polaridade | "inverte a polaridade do violão"; "desinverte a fase", "restaura a polaridade" |
+| pan | "coloca o pan do canal 3 no centro", "joga o pan do violão 30 para a esquerda", "tudo para a direita". Envio: com "no aux 1" ou "no meu retorno" |
+| pré/pós | "coloca o envio do canal 3 no aux 2 em pós-fader"; o mesmo com "para o efeito 1" |
+| envio e retorno de efeito | "manda o canal 3 no efeito 1 em menos 6 dB"; "silencia o retorno do efeito 1"; "libera" |
+| grupo de mute | "liga o grupo de mute 2"; "desliga o grupo de mute dois". `todos` e `efeitos` só como "grupo de mute todos", "grupo de mute dos efeitos", "mute all" ou "mute fx" |
+| ganho e atraso | "coloca o ganho do canal 3 em 20 dB"; "coloca o atraso do canal 3 em 10 milissegundos". Verbo de variar exige "para" |
+| BPM e parâmetro | "coloca o bpm do efeito 2 em 120"; "coloca o parâmetro 1 do reverb no efeito 1 em zero vírgula três" |
+
+O algoritmo de um parâmetro é o dito na fala, e o executor o confere contra o que a mesa mostra; o modelo não o escolhe.
+
+**Incerto, e por isso sem escrita.** Negação ou pergunta em qualquer parte de um pedido com controle; oração que não é controle e não gera ação, como uma condição; frase sem verbo; número sem unidade ou direção; variação ("em 3 dB" com verbo de variar); dois canais, saídas, efeitos ou grupos na mesma oração; "ganho" em forma de controle num pedido que cita um processamento.
+
+**Conferência local do plano.** As ações de controle precisam ser as intenções ditas, uma a uma e na ordem, com o mesmo alvo e os mesmos valores. Um pedido com phantom não tem nenhuma outra ação nem outra oração. Outra ação do mesmo pedido só alcança canal citado fora das orações de controle. Ação de controle sem fala de controle é `duvida`.
+
+**Efeito.** Preflight, semântica, fila e executor, como nos processamentos. Depois de um phantom aplicado por voz o operador fica sem ajuste a desfazer: "desfaz" nunca religa os 48 V.
+
+**Limites.** Nenhuma fala real, mesa física ou provedor foi avaliado. As formas são um recorte: fala fora delas é recusada, não adivinhada.
+
 ### Contexto projetado pela ACL
 
 O retrato local conserva referências, fontes e revisões. O provedor recebe uma projeção com IDs opacos por pedido, mapeados localmente. Regras de inclusão:

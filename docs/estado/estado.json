@@ -11780,6 +11780,12 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/cli-voz-laco-e2e.test.js",
           "descricao": "retorno testar-voz --laco pela entrada da CLI, com captura, transcrição e Jev falsos, ACL persistida e mesa Ui simulada em loopback: nível, mute e filtro com quadro conferido, recusa fora do loopback e sem limites antes da captura, e o comando sem a opção inalterado. Sem fala real, provedor nem mesa física"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-controles-e2e.test.js",
+          "descricao": "Controles por voz pela entrada da CLI (retorno testar-voz --laco), com transcrição e Jev falsos, ACL persistida e mesa Ui simulada: quadro conferido por controle, recusas sem escrita, permissão retirada e confirmação perdida sem reenvio. Sem fala real, provedor nem mesa física"
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
@@ -11807,7 +11813,9 @@
         "test/harness/cadastro-perguntas.test.js",
         "test/harness/valores-processamento.test.js",
         "test/integracoes/voz-processamentos-e2e.test.js",
-        "test/interfaces/cli-voz-laco-e2e.test.js"
+        "test/interfaces/cli-voz-laco-e2e.test.js",
+        "test/interfaces/cli-voz-controles-e2e.test.js",
+        "test/harness/valores-controle.test.js"
       ],
       "limitacoes": [
         "Somente as etapas E1 a E5, em simulação; o nível permanece contrato até a voz ter o loop na sessão real",
@@ -11826,8 +11834,10 @@
         "Processamentos por voz só com a porta composta, em loopback",
         "Os valores ditos vêm de regras locais de pt-BR sem avaliação com fala ou transcrição real; frase fora delas vira duvida, e a associação de dois valores do mesmo campo a dois canais é escolha do modelo",
         "Sem consulta de processamentos por voz; master e barramentos fora; os canais oferecidos são as fontes da configuração (PU-31)",
-        "No evento padrão, quem fala recebe o perfil de operador de mesa e, com ele, os processamentos dos canais em uso",
-        "Faixa e passo são conferidos na vez de cada ação: a recusa de uma ação posterior conserva as anteriores"
+        "No evento padrão, quem fala recebe o perfil de operador de mesa e, com ele, os processamentos e os controles, inclusive ganho, phantom e grupo de mute",
+        "Faixa e passo são conferidos na vez de cada ação: a recusa de uma ação posterior conserva as anteriores",
+        "Controles por voz só nas formas de frase do contrato, sem avaliação com fala, transcrição real ou provedor; consultas dos controles não vão à voz",
+        "Na opção --laco, evento criado por voz concede pelo endereço da configuração: com mesa cadastrada de outro ID, o resultado é nada_concedido"
       ],
       "rastreabilidade": [
         {
@@ -12156,6 +12166,56 @@
               "cenario": "com --laco, limites de voz ausentes ou inválidos recusam antes da captura"
             }
           ]
+        },
+        {
+          "id": "LACO-CONTROLES",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md#critérios-de-aceite",
+          "codigo": [
+            "src/harness/valores-controle.js",
+            "src/integracoes/adapters/jev-controle.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-controles-e2e.test.js",
+              "cenario": "controles por voz chegam à mesa com a ferramenta, o destino e o valor ditos"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-controles-e2e.test.js",
+              "cenario": "duas ações do mesmo pedido escrevem na ordem dita"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-controles-e2e.test.js",
+              "cenario": "frase de sentido duvidoso ou plano diferente do dito não escreve"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-controles-e2e.test.js",
+              "cenario": "músico não recebe os controles e a resposta forçada do provedor não escreve"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-controles-e2e.test.js",
+              "cenario": "permissão retirada entre a interpretação e o efeito não escreve"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-controles-e2e.test.js",
+              "cenario": "confirmação perdida vira resultado desconhecido, sem reenvio nem a ação seguinte"
+            },
+            {
+              "arquivo": "test/harness/valores-controle.test.js",
+              "cenario": "cada chave tem um verbo para cada sentido"
+            },
+            {
+              "arquivo": "test/harness/valores-controle.test.js",
+              "cenario": "valores ditos com unidade ou direção"
+            },
+            {
+              "arquivo": "test/harness/valores-controle.test.js",
+              "cenario": "negação, forma sem verbo, valor ausente e alvo duplo são incertos"
+            },
+            {
+              "arquivo": "test/harness/valores-controle.test.js",
+              "cenario": "o plano precisa repetir as intenções na ordem, e o phantom é o único efeito do pedido"
+            }
+          ]
         }
       ],
       "codigo": [
@@ -12168,7 +12228,9 @@
         "src/aplicacao/casos-de-uso/voz/index.js",
         "src/harness/valores-processamento.js",
         "src/integracoes/adapters/jev-processamento.js",
-        "src/composicao/voz-mesa.js"
+        "src/composicao/voz-mesa.js",
+        "src/harness/valores-controle.js",
+        "src/integracoes/adapters/jev-controle.js"
       ]
     },
     {
@@ -14251,14 +14313,14 @@
         "Chaves, escalas e alcance vêm do fork b644662; nada foi conferido no firmware, no áudio ou em mesa física",
         "Somente canais de entrada 1 a 24 e AUX 1 a 10",
         "A composição só abre mesa em loopback (simulada); a confirmação depende de a mesa repassar o SETD a outra conexão, o que não foi conferido na mesa física",
-        "CLI e tela Mesa (provada em INTERFACE-TUI, critério TUI-06): o harness e a voz não recebem estas operações; a tela não foi conferida em terminal real",
+        "CLI, tela Mesa (provada em INTERFACE-TUI, critério TUI-06) e, para os 16 ajustes, a voz pelo laço (provada em VOZ-LOOP-HARNESS, critério LACO-CONTROLES); as consultas não vão à voz; a tela não foi conferida em terminal real",
         "Só o perfil inicial do operador de mesa recebe as permissões; a administração manual de concessões não as oferece e instalações já semeadas precisam ser semeadas de novo",
         "Desfazer só dentro do mesmo processo e quando os locais alcançados tinham o mesmo valor; o valor volta com o passo da leitura",
         "O fork não diz o significado dos parâmetros de efeito por algoritmo: o valor é linear, sem unidade; BPM só com delay observado; o algoritmo não é trocado",
         "Grupos de mute só são acionados; o fork não altera membros. O retrato de base do simulador não traz `mgmask`: os testes a injetam, e a mesa sem a máscara observada recusa",
         "Ganho e phantom só nos canais cuja origem é `hw.0` a `hw.19`; a faixa de ganho -6 a 57 dB é a do fork e o manual cita +58 dB; o efeito elétrico do phantom não foi observado"
       ],
-      "proximo_passo": "Conferir chaves, escalas e repasse de confirmação em mesa física autorizada; expor na voz; decidir se o operador pode conceder estas permissões a outros papéis",
+      "proximo_passo": "Conferir chaves, escalas e repasse de confirmação em mesa física autorizada; avaliar as frases dos controles com fala e provedor reais; decidir se o operador pode conceder estas permissões a outros papéis",
       "codigo": [
         "src/dominio/mesa/controle-mesa.js",
         "src/integracoes/adapters/soundcraft-ui-controles.js",
@@ -14269,7 +14331,8 @@
       "testes": [
         "test/interfaces/cli-mesa-controles-e2e.test.js",
         "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
-        "test/fixtures/cli-mesa-controles.js"
+        "test/fixtures/cli-mesa-controles.js",
+        "test/interfaces/cli-voz-controles-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -14462,6 +14525,12 @@
           "tipo": "teste_local",
           "data": "2026-12-24",
           "descricao": "node --test test/interfaces/cli-mesa-controles-e2e.test.js e cli-mesa-grupos-entrada-e2e.test.js: CLI, ACL persistida, fork b644662 e mesa Ui simulada com duas conexões; destino e valor de cada SETD, alcance em par, recusas sem escrita, conflito, perda de confirmação sem reenvio e desfazer. Sem mesa física."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-controles-e2e.test.js",
+          "descricao": "Controles por voz pela entrada da CLI (retorno testar-voz --laco), com transcrição e Jev falsos, ACL persistida e mesa Ui simulada: quadro conferido por controle, recusas sem escrita, permissão retirada e confirmação perdida sem reenvio. Sem fala real, provedor nem mesa física"
         }
       ]
     }
